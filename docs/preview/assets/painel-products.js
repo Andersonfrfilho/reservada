@@ -85,16 +85,36 @@
     if (product.id === V.eventSpace.id) V.panelModules.eventPrice = price;
   }
 
-  function renderPanelProducts(view) {
-    const state = { tab: 'availability', category: ALL, period: PERIODS[0], paused: new Set() };
-    const builders = { availability: buildAvailability, catalog: buildCatalog };
+  const productsState = { tab: 'availability', category: ALL, period: PERIODS[0], paused: new Set(), catalogCategory: ALL, catalogStatus: ALL, query: '' };
+
+  function renderPanelProducts(view, productId) {
+    if (productId) return V.renderProductEditor(view, productId);
+    view.oninput = null;
+    view.onchange = null;
+    view.onclick = null;
+    window.onbeforeunload = null;
+    const state = productsState;
+    const builders = { availability: buildAvailability, catalog: () => V.panelCatalog.catalogListHtml({ category: state.catalogCategory, status: state.catalogStatus, query: state.query }) };
 
     function draw() {
       const tabs = TABS.map((tab) => `<button type="button" class="module-tab" data-tab="${tab.id}" aria-pressed="${tab.id === state.tab}">${V.icon(tab.icon)}${tab.label}</button>`).join('');
       view.innerHTML = `<div class="module-tabs" role="group" aria-label="Seções de produtos">${tabs}</div><div class="module-body">${builders[state.tab](state)}</div>`;
     }
 
-    view.addEventListener('click', (event) => {
+    view.oninput = (event) => {
+      if (!event.target.matches('[data-catalog-search]')) return;
+      state.query = event.target.value;
+      draw();
+      const search = view.querySelector('[data-catalog-search]');
+      search.focus();
+      search.setSelectionRange(search.value.length, search.value.length);
+    };
+    view.onclick = (event) => {
+      const catalogState = { category: state.catalogCategory, status: state.catalogStatus };
+      if (V.panelCatalog.handleCatalogClick(event, catalogState)) {
+        Object.assign(state, { catalogCategory: catalogState.category, catalogStatus: catalogState.status });
+        return draw();
+      }
       const target = event.target.closest('[data-tab], [data-category], [data-period], .av-cell, [data-edit-price], [data-pause]');
       if (!target) return undefined;
       if (target.dataset.tab) state.tab = target.dataset.tab;
@@ -111,8 +131,9 @@
         return openPriceEditor(product, (price) => { savePrice(product, price); draw(); });
       }
       return draw();
-    });
+    };
     draw();
+    return undefined;
   }
 
   V.renderPanelProducts = renderPanelProducts;

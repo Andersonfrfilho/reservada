@@ -48,13 +48,14 @@
     { id: 'extras', label: 'Extras', icon: 'sparkles' }
   ];
 
+  // Restaurant and extras are example data: the client's document does not list them.
   const SERVICE_PRODUCTS = [
     { id: 'lunch', category: 'restaurant', name: 'Almoço no fogão a lenha', price: 89, unit: 'por pessoa', capacity: 60, openDays: WEEKEND, icon: 'utensils', photo: 'restaurante-fogao-a-lenha' },
     { id: 'dinner', category: 'restaurant', name: 'Jantar de sábado', price: 119, unit: 'por pessoa', capacity: 40, openDays: [6], icon: 'moon', photo: 'restaurante-salao-mesas' },
     { id: 'tea', category: 'restaurant', name: 'Café colonial (visitante)', price: 69, unit: 'por pessoa', capacity: 30, openDays: [0, 6], icon: 'coffee' },
     { id: 'horse', category: 'extras', name: 'Cavalgada guiada', price: 150, unit: 'por pessoa', capacity: 6, openDays: [0, 1, 2, 3, 4, 5, 6], icon: 'compass' },
     { id: 'romance', category: 'extras', name: 'Decoração romântica', price: 220, unit: 'por estadia', capacity: 2, openDays: [0, 1, 2, 3, 4, 5, 6], icon: 'heart' },
-    { id: 'pet', category: 'extras', name: 'Taxa pet', price: 60, unit: 'por noite', capacity: 3, openDays: [0, 1, 2, 3, 4, 5, 6], icon: 'paw' },
+    { id: 'pet', category: 'extras', name: 'Taxa pet', price: 60, unit: 'por noite', capacity: 3, openDays: [0, 1, 2, 3, 4, 5, 6], icon: 'paw', note: 'Revisar: na Casa da Roça o pet não paga taxa e nos chalés não é permitido' },
     { id: 'late', category: 'extras', name: 'Late checkout (até 15h)', price: 120, unit: 'por estadia', capacity: 2, openDays: [0, 1, 2, 3, 4, 5, 6], icon: 'clock' }
   ];
 
@@ -63,15 +64,25 @@
     return Math.min(product.capacity, Math.round((product.capacity * seed) / 9));
   }
 
+  const EVENT_PRODUCTS = [
+    { id: 'evento-semana', category: 'events', name: 'Evento de dia de semana', price: 5000, unit: 'por evento (seg a qui)', capacity: 1, photo: 'ponei', detail: 'Até 60 convidados', days: [1, 2, 3, 4] },
+    { id: 'evento-fim-de-semana', category: 'events', name: 'Evento de fim de semana', price: 21000, unit: 'por evento (sex a dom)', capacity: 1, photo: 'piscina-natural-fogueira', detail: 'Até 100 convidados', days: [5, 6, 0] },
+    { id: 'evento-master', category: 'events', name: 'Evento Master', price: 28000, unit: 'por evento', capacity: 1, photo: 'lago-chafariz', detail: 'Até 200 convidados', days: [0, 1, 2, 3, 4, 5, 6] },
+    { id: 'festa-casa-da-roca', category: 'events', name: 'Festa na Casa da Roça', price: 2500, unit: 'seg a qui (sex a dom R$ 3.800)', capacity: 1, photo: 'casa', detail: 'Até 60 convidados', days: [0, 1, 2, 3, 4, 5, 6] }
+  ];
+
   function lodgingProducts() {
     return [
-      ...V.units.map((unit) => ({ id: unit.id, category: 'lodging', name: unit.name, price: unit.price, unit: 'por noite', capacity: 1, photo: unit.id, detail: `Até ${unit.capacity} pessoas` })),
-      { id: V.eventSpace.id, category: 'events', name: V.eventSpace.name, price: V.panelModules?.eventPrice ?? 18500, unit: 'por diária', capacity: 1, photo: 'eventos', detail: 'Até 200 convidados' }
+      ...V.units.map((unit) => (unit.kind === 'house'
+        ? { id: unit.id, category: 'lodging', name: unit.name, price: 4500, unit: 'pacote sex 10h → dom 18h', capacity: 1, photo: unit.id, detail: `Até ${unit.capacity} hóspedes` }
+        : { id: unit.id, category: 'lodging', name: unit.name, price: unit.price, unit: 'por noite', capacity: 1, photo: unit.id, detail: `Até ${unit.capacity} pessoas` })),
+      ...EVENT_PRODUCTS
     ];
   }
 
   function availabilityFor(product, date) {
     if (product.category === 'lodging') return V.isNightBusy(product.id, date) ? { state: 'full', free: 0 } : { state: 'free', free: 1 };
+    if (product.category === 'events' && !product.days.includes(date.getDay())) return { state: 'closed', free: 0 };
     if (product.category === 'events') return V.diffInDays(date, V.dayDate(V.eventDay)) === 0 ? { state: 'full', free: 0 } : { state: 'free', free: 1 };
     if (!product.openDays.includes(date.getDay())) return { state: 'closed', free: 0 };
     const free = product.capacity - serviceBookedOn(product, date);

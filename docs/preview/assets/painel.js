@@ -339,8 +339,12 @@
   const rendered = new Set();
 
   function showView(viewId) {
-    const target = VIEWS.includes(viewId) ? viewId : 'overview';
-    if (!rendered.has(target)) {
+    const [base, sub] = viewId.split('/');
+    const target = VIEWS.includes(base) ? base : 'overview';
+    if (target === 'products') {
+      V.renderPanelProducts(document.getElementById('view-products'), sub);
+      rendered.add(target);
+    } else if (!rendered.has(target)) {
       renderers[target]();
       rendered.add(target);
     }
@@ -351,7 +355,8 @@
     });
     document.getElementById('viewTitle').textContent = document.getElementById(`view-${target}`).dataset.title;
     document.getElementById('viewArea').scrollTop = 0;
-    if (location.hash !== `#${target}`) history.replaceState(null, '', `#${target}`);
+    const hash = target === 'products' && sub ? `#products/${sub}` : `#${target}`;
+    if (location.hash !== hash) history.replaceState(null, '', hash);
     tickCountdowns();
   }
 

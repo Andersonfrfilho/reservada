@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="assets/ada-attribution.css">
   <link rel="stylesheet" href="assets/tooltip.css">
   <link rel="stylesheet" href="assets/card-form.css">
+  <link rel="stylesheet" href="assets/account-chat.css">
 </head>
 <body class="account-page">
   <div class="proto-banner"><a href="index.html">&larr; Voltar às telas</a><span class="tag">Protótipo — dados ilustrativos</span></div>
@@ -55,10 +56,12 @@
       <div class="tabs" role="tablist" aria-label="Minha conta">
         <button type="button" role="tab" id="tab-bookings" aria-controls="panel-bookings" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span>Reservas</span></button>
         <button type="button" role="tab" id="tab-reminders" aria-controls="panel-reminders" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><span>Lembretes</span></button>
+        <button type="button" role="tab" id="tab-chat" aria-controls="panel-chat" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><span>Conversas</span></button>
         <button type="button" role="tab" id="tab-profile" aria-controls="panel-profile" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><span>Perfil</span></button>
       </div>
       <div class="tab-panel" role="tabpanel" id="panel-bookings" aria-labelledby="tab-bookings"></div>
       <div class="tab-panel" role="tabpanel" id="panel-reminders" aria-labelledby="tab-reminders" hidden></div>
+      <div class="tab-panel" role="tabpanel" id="panel-chat" aria-labelledby="tab-chat" hidden></div>
       <div class="tab-panel" role="tabpanel" id="panel-profile" aria-labelledby="tab-profile" hidden></div>
     </section>
   </main>
@@ -84,6 +87,8 @@
   <script src="assets/calendar-links.js"></script>
   <script src="assets/account-bookings.js"></script>
   <script src="assets/account-reminders.js"></script>
+  <script src="assets/portal-actions.js"></script>
+  <script src="assets/account-chat.js"></script>
   <script src="assets/account-profile.js"></script>
   <script src="assets/account.js"></script>
   <script src="assets/ada-attribution.js"></script>

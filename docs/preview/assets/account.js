@@ -90,6 +90,7 @@
     V.renderBookingsTab(document.getElementById('panel-bookings'), account);
     refreshReminders();
     V.renderProfileTab(document.getElementById('panel-profile'), account);
+    V.renderAccountChat(document.getElementById('panel-chat'), account);
     V.observeReveals(dashboardView);
     document.getElementById('accountMain').focus({ preventScroll: true });
   }

@@ -16,6 +16,8 @@
     'pay:card': 'credit-card',
     'pay:boleto': 'barcode',
     'pay:debit': 'credit-card',
+    'plan:deposit': 'shield',
+    'plan:total': 'check-circle',
     'pay:transfer': 'refresh'
   };
 

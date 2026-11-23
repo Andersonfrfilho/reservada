@@ -31,6 +31,15 @@
     return `<ul class="accepted-methods" aria-label="Formas de pagamento">${items}</ul>`;
   }
 
+  function buildPlanPickerHtml(params) {
+    const { booking, stay, plan } = params;
+    if (!V.canPayDeposit(booking.checkInISO)) return `<p class="plan-note">${V.icon('clock')}A entrada é em menos de 7 dias úteis: o pagamento é do valor total, <strong>${V.formatBRL(stay.total)}</strong>.</p>`;
+    const due = V.formatWeekdayDate(V.balanceDueDate(booking.checkInISO));
+    const options = [[V.PAYMENT_PLANS.DEPOSIT, 'Pagar o sinal agora', stay.deposit, `Saldo de ${V.formatBRL(stay.total - stay.deposit)} até ${due}`], [V.PAYMENT_PLANS.TOTAL, 'Pagar o total', stay.total, 'Nada a pagar depois']];
+    const items = options.map(([id, label, amount, hint]) => `<label class="plan-option"><input type="radio" name="paymentPlan" value="${id}"${id === plan ? ' checked' : ''}><span><strong>${label}</strong><b>${V.formatBRL(amount)}</b><small>${hint}</small></span></label>`).join('');
+    return `<fieldset class="plan-picker"><legend class="plan-legend">Quanto quer pagar agora?</legend>${items}</fieldset>`;
+  }
+
   function buildMethodPickerHtml(booking, selectedId) {
     const items = V.PAYMENT_METHODS.map((method) => {
       const isAvailable = V.isPaymentMethodAvailable(method.id, booking.checkInISO);
@@ -38,7 +47,7 @@
       const checked = method.id === selectedId ? ' checked' : '';
       return `<label class="method-option${isAvailable ? '' : ' is-disabled'}"><input type="radio" name="paymentMethod" value="${method.id}"${checked}${isAvailable ? '' : ' disabled'}>${V.icon(method.icon)}<span><strong>${method.label}${V.pendingBadgeHtml(method)}</strong><small>${hint}</small></span></label>`;
     }).join('');
-    return `<h3 tabindex="-1" class="step-title">Como prefere pagar?</h3><fieldset class="method-picker"><legend class="visually-hidden">Forma de pagamento</legend>${items}</fieldset><div class="method-panel" aria-live="polite"></div>`;
+    return `<h3 tabindex="-1" class="step-title">Como prefere pagar?</h3>${buildPlanPickerHtml({ booking, stay: booking.stay, plan: booking.plan })}<fieldset class="method-picker"><legend class="visually-hidden">Forma de pagamento</legend>${items}</fieldset><div class="method-panel" aria-live="polite"></div>`;
   }
 
   function validateGuest(values) {
@@ -75,6 +84,7 @@
     const releaseTrap = V.trapFocus(dialog);
     let disposePix = null;
     const guest = { name: '', phone: '', email: '', notes: '', ...(booking.guest ?? {}) };
+    const payment = { plan: V.canPayDeposit(booking.checkInISO) ? V.PAYMENT_PLANS.DEPOSIT : V.PAYMENT_PLANS.TOTAL };
 
     function close() {
       if (disposePix) disposePix();
@@ -143,16 +153,16 @@
     }
 
     function createMethodPanel(methodId) {
-      const charge = V.chargeFor(methodId, stay);
+      const charge = V.chargeFor({ stay, plan: payment.plan });
       const handlePay = (details) => showSuccess({ methodId, charge, installments: details?.installments ?? 1 });
       if (methodId === 'card' || methodId === 'debit') return V.createCardPanel({ amount: charge.amount, kind: methodId === 'card' ? 'credit' : 'debit', guest, onPay: handlePay });
-      if (methodId === 'boleto') return V.createBoletoPanel({ total: charge.amount, onPay: handlePay });
-      if (methodId === 'transfer') return V.createTransferPanel({ amount: charge.amount, onPay: handlePay });
-      return V.createPixPanel({ amount: charge.amount, seedText: `${booking.unitId}${booking.checkInISO}`, remainingSeconds: booking.remainingSeconds, onPay: () => handlePay() });
+      if (methodId === 'boleto') return V.createBoletoPanel({ total: charge.amount, amountLabel: charge.label, onPay: handlePay });
+      if (methodId === 'transfer') return V.createTransferPanel({ amount: charge.amount, amountLabel: charge.label, onPay: handlePay });
+      return V.createPixPanel({ amount: charge.amount, amountLabel: charge.label, seedText: `${booking.unitId}${booking.checkInISO}`, remainingSeconds: booking.remainingSeconds, onPay: () => handlePay() });
     }
 
     function showPayment(methodId) {
-      show(3, buildMethodPickerHtml(booking, methodId));
+      show(3, buildMethodPickerHtml({ ...booking, stay, plan: payment.plan }, methodId));
       const target = body.querySelector('.method-panel');
       const render = (selectedId) => {
         if (disposePix) disposePix();
@@ -162,6 +172,10 @@
         disposePix = panel.dispose;
       };
       body.querySelectorAll('input[name="paymentMethod"]').forEach((input) => input.addEventListener('change', () => render(input.value)));
+      body.querySelectorAll('input[name="paymentPlan"]').forEach((input) => input.addEventListener('change', () => {
+        payment.plan = input.value;
+        render(body.querySelector('input[name="paymentMethod"]:checked')?.value ?? methodId);
+      }));
       render(methodId);
     }
 
@@ -177,7 +191,7 @@
         reservationCode,
         calendarHtml,
         unitId: booking.unitId,
-        rows: [['Unidade', unit.name], ['Período', V.formatRangeLabel(V.parseISO(booking.checkInISO), V.parseISO(booking.checkOutISO))], ['Pago com', V.describePayment(payment.methodId, payment.installments)], ['Valor pago', V.formatBRL(payment.charge.amount)], ['Saldo (até 7 dias úteis antes)', payment.charge.balance > 0 ? V.formatBRL(payment.charge.balance) : 'Nada a pagar']]
+        rows: [['Unidade', unit.name], ['Período', V.formatRangeLabel(V.parseISO(booking.checkInISO), V.parseISO(booking.checkOutISO))], ['Pago com', V.describePayment(payment.methodId, payment.installments)], ['Pagamento', payment.charge.label], ['Valor pago', V.formatBRL(payment.charge.amount)], ['Saldo', V.describeBalance(payment.charge, booking.checkInISO)]]
       });
       show(4, panel);
       panel.querySelector('[data-close-checkout]').addEventListener('click', close);

@@ -109,18 +109,21 @@ Como contato, quero saber na hora se tem vaga e quanto custa.
 
 ### H4 — Pré-reserva com pagamento
 Como contato, quero garantir a data pagando pelo WhatsApp ou pelo portal, do jeito que preferir.
-- Contato aceita → sistema cria pré-reserva (`hold`) e pergunta a forma de pagamento:
-  - **Pix**: sinal de 30% a 50%, configurável por pacote; o robô segura as unidades do pacote por **24 h**; QR e
+- Contato aceita → sistema cria pré-reserva (`hold`) e pergunta **quanto pagar agora**: o sinal (30% a 50%, configurável
+  por pacote) ou o valor total. Vale para todas as formas abaixo. Com o sinal, o saldo vence 7 dias úteis antes (H4b);
+  entrada a menos de 7 dias úteis → só o valor total aparece, com aviso. Parcelas do cartão incidem sobre o valor escolhido.
+- Depois pergunta a forma de pagamento:
+  - **Pix**: sinal ou total; o robô segura as unidades do pacote por **24 h**; QR e
     copia-e-cola na conversa.
-  - **Cartão de crédito**: valor total em até N parcelas (padrão 6, juros: Q6); link de pagamento do provedor —
+  - **Cartão de crédito**: sinal ou total, em até N parcelas (padrão 6, juros: Q6); link de pagamento do provedor —
     o número do cartão é digitado só na página do provedor, nunca no sistema; hold de 2 h.
-  - **Cartão de débito**: sinal pelo mesmo link do provedor (débito online); hold de 2 h, como o crédito.
-  - **Boleto**: valor total; só aparece com entrada a 7 dias ou mais; vence em 2 dias; hold até o vencimento mais o
+  - **Cartão de débito**: sinal ou total, pelo mesmo link do provedor (débito online); hold de 2 h, como o crédito.
+  - **Boleto**: sinal ou total; só aparece com entrada a 7 dias ou mais; vence em 2 dias; hold até o vencimento mais o
     prazo de compensação; confirma só na compensação.
-  - **Transferência**: sinal por TED/PIX para a conta do sítio, sem provedor; o contato envia o comprovante e uma
+  - **Transferência**: sinal ou total, por TED/Pix para a conta do sítio, sem provedor; o contato envia o comprovante e uma
     pessoa confere e confirma no painel (com auditoria); hold de até **24 h**.
 - As mesmas formas e prazos valem no portal: a pré-reserva feita no site segue as regras acima.
-- Sinal pago dentro do prazo → reserva `deposit_paid`; vira `confirmed` só com o sinal pago **e** o contrato marcado
+- Sinal (ou total) pago dentro do prazo → reserva `deposit_paid` (no pagamento do total, com saldo zero); vira `confirmed` só com o sinal pago **e** o contrato marcado
   como assinado no painel. Mensagem de confirmação com resumo, regras e política de cancelamento.
 - Prazo vencido sem pagamento → `hold` expira, unidade volta a ficar livre, contato recebe aviso.
 - **Duas pessoas nunca seguram a mesma unidade no mesmo período**, nem em pedidos simultâneos.

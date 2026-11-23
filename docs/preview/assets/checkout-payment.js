@@ -27,11 +27,11 @@
   }
 
   function createPixPanel(params) {
-    const { amount, seedText, remainingSeconds, onPay, holdLabel } = params;
+    const { amount, seedText, remainingSeconds, onPay, holdLabel, amountLabel } = params;
     const code = V.buildPixCode(amount);
     const panel = document.createElement('div');
     panel.className = 'pix-panel';
-    panel.innerHTML = `<div class="pix-hold">${V.icon('clock')}<span>${V.escapeHtml(holdLabel ?? 'Unidade segurada por')} <strong data-countdown></strong></span></div><div class="pix-qr-wrap" data-qr></div><p class="pix-amount">Sinal de 30% <strong>${V.formatBRL(amount)}</strong></p><p class="pix-label">${V.icon('qr')}Pix copia e cola</p><code class="pix-code">${V.escapeHtml(code)}</code><button type="button" class="btn btn-ghost pix-copy">${V.icon('copy')}<span>Copiar código</span></button><button type="button" class="btn btn-primary pix-pay">${V.icon('check-circle')}<span>Simular pagamento</span></button><p class="pix-demo">Demonstração: nenhum pagamento real é feito.</p>`;
+    panel.innerHTML = `<div class="pix-hold">${V.icon('clock')}<span>${V.escapeHtml(holdLabel ?? 'Unidade segurada por')} <strong data-countdown></strong></span></div><div class="pix-qr-wrap" data-qr></div><p class="pix-amount">${V.escapeHtml(amountLabel ?? 'Sinal de 30%')} <strong>${V.formatBRL(amount)}</strong></p><p class="pix-label">${V.icon('qr')}Pix copia e cola</p><code class="pix-code">${V.escapeHtml(code)}</code><button type="button" class="btn btn-ghost pix-copy">${V.icon('copy')}<span>Copiar código</span></button><button type="button" class="btn btn-primary pix-pay">${V.icon('check-circle')}<span>Simular pagamento</span></button><p class="pix-demo">Demonstração: nenhum pagamento real é feito.</p>`;
     panel.querySelector('[data-qr]').append(V.createPixQr(seedText));
     panel.querySelector('.pix-copy').addEventListener('click', (event) => copyText(code, event.currentTarget));
     panel.querySelector('.pix-pay').addEventListener('click', onPay);
@@ -46,22 +46,22 @@
   }
 
   function createBoletoPanel(params) {
-    const { total, onPay } = params;
+    const { total, onPay, amountLabel } = params;
     const line = V.buildBoletoLine(total);
     const panel = document.createElement('div');
     panel.className = 'pay-panel boleto-panel';
-    panel.innerHTML = `<div class="pix-hold">${V.icon('calendar')}<span>Vence em <strong>${V.formatWeekdayDate(V.boletoDueDate())}</strong></span></div><p class="pix-amount">Total <strong>${V.formatBRL(total)}</strong></p><p class="pix-label">${V.icon('barcode')}Linha digitável</p><code class="pix-code">${V.escapeHtml(line)}</code><button type="button" class="btn btn-ghost pix-copy">${V.icon('copy')}<span>Copiar código</span></button><p class="pay-secure">${V.icon('clock')}A unidade fica segurada até o vencimento. O boleto leva até 2 dias úteis para compensar.</p><button type="button" class="btn btn-primary pix-pay">${V.icon('check-circle')}<span>Simular pagamento</span></button><p class="pix-demo">Demonstração: nenhum pagamento real é feito.</p>`;
+    panel.innerHTML = `<div class="pix-hold">${V.icon('calendar')}<span>Vence em <strong>${V.formatWeekdayDate(V.boletoDueDate())}</strong></span></div><p class="pix-amount">${V.escapeHtml(amountLabel ?? 'Total')} <strong>${V.formatBRL(total)}</strong></p><p class="pix-label">${V.icon('barcode')}Linha digitável</p><code class="pix-code">${V.escapeHtml(line)}</code><button type="button" class="btn btn-ghost pix-copy">${V.icon('copy')}<span>Copiar código</span></button><p class="pay-secure">${V.icon('clock')}A unidade fica segurada até o vencimento. O boleto leva até 2 dias úteis para compensar.</p><button type="button" class="btn btn-primary pix-pay">${V.icon('check-circle')}<span>Simular pagamento</span></button><p class="pix-demo">Demonstração: nenhum pagamento real é feito.</p>`;
     panel.querySelector('.pix-copy').addEventListener('click', (event) => copyText(line, event.currentTarget));
     panel.querySelector('.pix-pay').addEventListener('click', () => onPay({}));
     return { element: panel, dispose: () => {} };
   }
 
   function createTransferPanel(params) {
-    const { amount, onPay } = params;
+    const { amount, onPay, amountLabel } = params;
     const rows = DEMO_BANK_ROWS.map(([term, value]) => `<div><dt>${term}</dt><dd>${V.escapeHtml(value)}</dd></div>`).join('');
     const panel = document.createElement('div');
     panel.className = 'pay-panel transfer-panel';
-    panel.innerHTML = `<div class="pix-hold">${V.icon('clock')}<span>Unidade segurada por até <strong>24 horas</strong></span></div><p class="pix-amount">Sinal de 30% <strong>${V.formatBRL(amount)}</strong></p><dl class="price-list">${rows}</dl><p class="pay-secure">${V.icon('users')}Envie o comprovante: a equipe confere no painel e confirma a reserva em até 24 h.</p><button type="button" class="btn btn-primary pix-pay">${V.icon('receipt')}<span>Enviar comprovante (simulação)</span></button><p class="pix-demo">Demonstração: dados bancários fictícios.</p>`;
+    panel.innerHTML = `<div class="pix-hold">${V.icon('clock')}<span>Unidade segurada por até <strong>24 horas</strong></span></div><p class="pix-amount">${V.escapeHtml(amountLabel ?? 'Sinal de 30%')} <strong>${V.formatBRL(amount)}</strong></p><dl class="price-list">${rows}</dl><p class="pay-secure">${V.icon('users')}Envie o comprovante: a equipe confere no painel e confirma a reserva em até 24 h.</p><button type="button" class="btn btn-primary pix-pay">${V.icon('receipt')}<span>Enviar comprovante (simulação)</span></button><p class="pix-demo">Demonstração: dados bancários fictícios.</p>`;
     panel.querySelector('.pix-pay').addEventListener('click', () => onPay({}));
     return { element: panel, dispose: () => {} };
   }

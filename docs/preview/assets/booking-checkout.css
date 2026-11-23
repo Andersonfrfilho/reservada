@@ -72,6 +72,17 @@
 .method-option:has(input:checked) { border-color: var(--teal-dark); background: var(--teal-tint); }
 .method-option:has(input:focus-visible) { outline: 3px solid var(--teal); outline-offset: 2px; }
 .method-option.is-disabled { opacity: 0.55; cursor: not-allowed; }
+.plan-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; padding: 0; border: 0; }
+.plan-legend { grid-column: 1 / -1; margin-bottom: 4px; font-weight: 700; color: var(--ink); }
+.plan-option { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 2px solid var(--line); border-radius: 16px; background: #fff; cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease; }
+.plan-option input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--teal-dark); }
+.plan-option span { display: grid; gap: 2px; min-width: 0; }
+.plan-option b { font-size: 1.15rem; color: var(--teal-deep); }
+.plan-option small { font-size: 0.78rem; color: var(--ink-soft); }
+.plan-option:has(input:checked) { border-color: var(--teal-dark); background: var(--teal-tint); }
+.plan-option:has(input:focus-visible) { outline: 3px solid var(--teal); outline-offset: 2px; }
+.plan-note { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 16px; padding: 12px 14px; border-radius: 14px; background: var(--teal-tint); color: var(--teal-deep); font-size: 0.9rem; }
+@media (max-width: 380px) { .plan-picker { grid-template-columns: 1fr; } }
 .method-panel > * { animation: slide-in 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 .pay-panel { display: grid; justify-items: center; gap: 10px; text-align: center; }
 .pay-panel .form-field { width: 100%; text-align: left; }

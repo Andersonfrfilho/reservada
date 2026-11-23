@@ -7,6 +7,8 @@
   const BOLETO_MIN_DAYS_AHEAD = 7;
   const BOLETO_DUE_DAYS = 2;
   const DAY_MS = 24 * 60 * 60 * 1000;
+  const BALANCE_BUSINESS_DAYS = 7;
+  const PAYMENT_PLANS = { DEPOSIT: 'deposit', TOTAL: 'total' };
 
   // Only Pix is confirmed by the client's document; every method with isConfirmed: false still needs the owner's OK before launch.
   const PAYMENT_METHODS = [
@@ -62,9 +64,37 @@
     return methodId === 'boleto' ? `Só para entradas com ${BOLETO_MIN_DAYS_AHEAD} dias ou mais de antecedência` : '';
   }
 
-  function chargeFor(methodId, stay) {
-    const amount = methodId === 'boleto' ? stay.total : stay.deposit;
-    return { amount, balance: Math.round((stay.total - amount) * 100) / 100 };
+  function isBusinessDay(date) {
+    const weekday = date.getDay();
+    return weekday !== 0 && weekday !== 6 && !V.findHoliday(date);
+  }
+
+  function balanceDueDate(checkInISO) {
+    let date = V.parseISO(checkInISO);
+    let counted = 0;
+    while (counted < BALANCE_BUSINESS_DAYS) {
+      date = V.addDays(date, -1);
+      if (isBusinessDay(date)) counted += 1;
+    }
+    return date;
+  }
+
+  function canPayDeposit(checkInISO) {
+    return balanceDueDate(checkInISO) > V.today;
+  }
+
+  function planLabel(plan) {
+    return plan === PAYMENT_PLANS.TOTAL ? 'Valor total' : 'Sinal de 30%';
+  }
+
+  function chargeFor(params) {
+    const { stay, plan } = params;
+    const amount = plan === PAYMENT_PLANS.TOTAL ? stay.total : stay.deposit;
+    return { plan, amount, label: planLabel(plan), balance: Math.round((stay.total - amount) * 100) / 100 };
+  }
+
+  function describeBalance(charge, checkInISO) {
+    return charge.balance > 0 ? `${V.formatBRL(charge.balance)} até ${V.formatWeekdayDate(balanceDueDate(checkInISO))}` : 'Nada a pagar';
   }
 
   function buildInstallments(total) {
@@ -100,6 +130,11 @@
     isPaymentMethodAvailable: isMethodAvailable,
     paymentUnavailableReason: unavailableReason,
     chargeFor,
+    PAYMENT_PLANS,
+    balanceDueDate,
+    canPayDeposit,
+    planLabel,
+    describeBalance,
     buildInstallments,
     buildBoletoLine,
     boletoDueDate,

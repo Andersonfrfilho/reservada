@@ -86,6 +86,14 @@
         'Se o boleto não for pago, a unidade volta para a agenda sozinha.'
       ]
     },
+    plan: {
+      title: 'Sinal ou valor total',
+      bullets: [
+        'Em qualquer forma de pagamento, o cliente escolhe pagar só o sinal ou tudo de uma vez.',
+        'Com o sinal, o saldo vence 7 dias úteis antes da chegada e o robô cobra sozinho.',
+        'Entrada em menos de 7 dias úteis: só o valor total aparece.'
+      ]
+    },
     transfer: {
       title: 'Transferência conferida pela equipe',
       bullets: [
@@ -314,17 +322,34 @@
           ['Valor total', V.formatBRL(stay.total)]
         ]
       };
-      const hold = `Segurei ${unit.kind === 'house' ? 'a' : 'o'} *${unit.name}* para você. Como prefere pagar?`;
+      const held = `Segurei ${unit.kind === 'house' ? 'a' : 'o'} *${unit.name}* para você.`;
       const unitCard = { kind: 'unit', unitId, name: unit.name, detail: `${pluralize(stay.nights, 'noite', 'noites')} · ${describePeople(state.adults, state.children)}`, price: V.formatBRL(stay.total) };
-      const checkInISO = V.toISO(choice.checkIn);
-      const options = V.PAYMENT_METHODS.filter((method) => V.isPaymentMethodAvailable(method.id, checkInISO)).map((method) => ({ id: `pay:${method.id}`, label: method.short }));
-      return makeTurn([unitCard, summary, text(hold)], options, NOTES.payment);
+      if (!V.canPayDeposit(V.toISO(choice.checkIn))) {
+        state.plan = V.PAYMENT_PLANS.TOTAL;
+        const note = `A entrada é em menos de 7 dias úteis, então o pagamento é do valor total: *${V.formatBRL(stay.total)}*. Como prefere pagar?`;
+        return makeTurn([unitCard, summary, text(held), text(note)], methodOptions(), NOTES.payment, 'list');
+      }
+      const due = V.formatWeekdayDate(V.balanceDueDate(V.toISO(choice.checkIn)));
+      const question = `Quer pagar só o sinal agora (saldo até *${due}*) ou o valor total?`;
+      const plans = [{ id: 'plan:deposit', label: `Sinal · ${V.formatBRL(stay.deposit)}` }, { id: 'plan:total', label: `Total · ${V.formatBRL(stay.total)}` }];
+      return makeTurn([unitCard, summary, text(held), text(question)], plans, NOTES.plan);
+    }
+
+    function methodOptions() {
+      const checkInISO = V.toISO(state.choice.checkIn);
+      return V.PAYMENT_METHODS.filter((method) => V.isPaymentMethodAvailable(method.id, checkInISO)).map((method) => ({ id: `pay:${method.id}`, label: method.short }));
+    }
+
+    function askMethod(plan) {
+      state.plan = plan;
+      const charge = V.chargeFor({ stay: state.stay, plan });
+      return makeTurn([text(`${charge.label}: *${V.formatBRL(charge.amount)}*. Como prefere pagar?`)], methodOptions(), NOTES.payment, 'list');
     }
 
     function showPayment(methodId) {
       state.paymentMethod = methodId;
       const { stay } = state;
-      const charge = V.chargeFor(methodId, stay);
+      const charge = V.chargeFor({ stay, plan: state.plan });
       const paid = [{ id: 'paid', label: 'Já paguei' }];
       if (methodId === 'card' || methodId === 'debit') {
         const lastInstallment = V.buildInstallments(charge.amount).at(-1);
@@ -337,17 +362,17 @@
         return makeTurn([text(intro), { kind: 'pix', label: `Boleto · ${V.formatBRL(charge.amount)}`, code: V.buildBoletoLine(charge.amount) }], paid, NOTES.boleto);
       }
       if (methodId === 'transfer') {
-        const intro = `Sinal de 30%: *${V.formatBRL(charge.amount)}* por transferência. Segurei a unidade por até *24 horas*; mande o comprovante aqui que a equipe confere.`;
+        const intro = `${charge.label}: *${V.formatBRL(charge.amount)}* por transferência. Segurei a unidade por até *24 horas*; mande o comprovante aqui que a equipe confere.`;
         return makeTurn([text(intro), { kind: 'pix', label: 'Chave Pix (CNPJ) para TED', code: '00.000.000/0001-00', copyLabel: 'Copiar chave' }], [{ id: 'paid', label: 'Enviei o comprovante' }], NOTES.transfer);
       }
-      const intro = `Segurei a unidade por *24 horas*. Sinal de 30%: *${V.formatBRL(charge.amount)}*. É só pagar o Pix abaixo.`;
+      const intro = `Segurei a unidade por *24 horas*. ${charge.label}: *${V.formatBRL(charge.amount)}*. É só pagar o Pix abaixo.`;
       return makeTurn([text(intro), { kind: 'pix', amount: V.formatBRL(charge.amount), code: buildPixCode(charge.amount) }], paid, NOTES.pix);
     }
 
     function showConfirmation() {
       const unit = V.findUnit(state.unitId);
       const { stay, choice } = state;
-      const charge = V.chargeFor(state.paymentMethod, stay);
+      const charge = V.chargeFor({ stay, plan: state.plan });
       const receipt = {
         kind: 'receipt',
         title: 'Reserva R-1054',
@@ -355,8 +380,9 @@
           ['Unidade', unit.name],
           ['Período', `${V.formatShortDate(choice.checkIn)} a ${V.formatShortDate(choice.checkOut)}`],
           ['Pago com', V.findPaymentMethod(state.paymentMethod).label],
+          ['Pagamento', charge.label],
           ['Valor pago', V.formatBRL(charge.amount)],
-          ['Saldo no check-in', charge.balance > 0 ? V.formatBRL(charge.balance) : 'Nada a pagar']
+          ['Saldo', V.describeBalance(charge, V.toISO(choice.checkIn))]
         ]
       };
       const info = `${V.stayTermsFor(state.unitId).summary} *Cancelamento:* até 7 dias antes, devolvemos o sinal; depois disso, remarcamos sem custo em até 6 meses.`;
@@ -409,6 +435,7 @@
       if (scope === 'guests') return showUnits(Number(first), Number(second));
       if (optionId === 'others') return showOthers();
       if (scope === 'unit') return showReservation(first);
+      if (scope === 'plan') return askMethod(first);
       if (scope === 'pay') return showPayment(first);
       if (optionId === 'paid') return showConfirmation();
       if (scope === 'event' && first === 'kind') return askEventDate(second);

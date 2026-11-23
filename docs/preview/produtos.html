@@ -38,16 +38,25 @@
   <main class="catalog" id="catalog">
     <a class="detail-back" href="landing.html"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span>Voltar ao início</span></a>
     <h1>Tudo o que o sítio oferece</h1>
-    <div class="catalog-tools">
-      <div class="catalog-filters" role="group" aria-label="Filtrar por tipo" id="catalogFilters"></div>
-      <div class="catalog-controls">
-        <label class="catalog-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="visually-hidden">Buscar</span><input type="search" id="catalogSearch" placeholder="Buscar: piscina, chalé, casamento…" autocomplete="off"></label>
-        <label class="catalog-sort"><span>Ordenar</span><select id="catalogSort"><option value="relevancia">Relevância</option><option value="preco">Menor preço</option><option value="capacidade">Maior capacidade</option></select></label>
+    <div class="catalog-bar" id="catalogBar">
+      <button type="button" class="btn btn-ghost filters-toggle" id="filtersToggle" aria-controls="catalogTools" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>Filtros <span id="filtersCount"></span></span></button>
+      <div class="catalog-tools" id="catalogTools" role="group" aria-label="Filtros">
+        <header class="sheet-head"><strong>Filtros</strong><button type="button" class="icon-button" data-sheet-close aria-label="Fechar filtros"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+        <div class="catalog-filters" role="group" aria-label="Filtrar por tipo" id="catalogFilters"></div>
+        <div class="catalog-controls">
+          <label class="catalog-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="visually-hidden">Buscar</span><input type="search" id="catalogSearch" placeholder="Buscar: piscina, chalé, casamento…" autocomplete="off"></label>
+          <div class="field" id="datesField"><span class="field-label" id="datesLabel"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Quando?</span><button type="button" class="field-trigger" data-trigger aria-haspopup="dialog" aria-expanded="false" aria-labelledby="datesLabel datesValue"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span class="field-value" id="datesValue" data-value></span><svg class="icon icon-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></div>
+          <div class="field" id="guestsField"><span class="field-label" id="guestsLabel"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>Pessoas</span><button type="button" class="field-trigger" data-trigger aria-haspopup="dialog" aria-expanded="false" aria-labelledby="guestsLabel guestsValue"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><span class="field-value" id="guestsValue" data-value></span><svg class="icon icon-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></div>
+          <div id="sortMenu"></div>
+        </div>
+        <button type="button" class="btn btn-primary sheet-apply" data-sheet-close>Ver resultados</button>
       </div>
+      <div class="active-chips" id="activeChips" aria-label="Filtros ativos"></div>
     </div>
     <p class="catalog-count" id="catalogCount" aria-live="polite"></p>
     <div class="offer-grid" id="catalogGrid"></div>
     <nav class="pagination" id="catalogPagination" aria-label="Páginas"></nav>
+    <details class="unavailable-block" id="unavailableBlock" hidden><summary><span></span></summary><div class="offer-grid is-muted"></div></details>
   </main>
 
   <footer class="site-footer landing-footer">
@@ -80,6 +89,14 @@
   <script src="assets/portal-actions.js"></script>
   <script src="assets/event-booking.js"></script>
   <script src="assets/quote-request.js"></script>
+  <script src="assets/holidays.js"></script>
+  <script src="assets/date-range-markup.js"></script>
+  <script src="assets/date-range-picker.js"></script>
+  <script src="assets/guests-picker.js"></script>
+  <script src="assets/booking-fields.js"></script>
+  <script src="assets/availability-cards.js"></script>
+  <script src="assets/catalog-availability.js"></script>
+  <script src="assets/sort-menu.js"></script>
   <script src="assets/products-page.js"></script>
   <script src="assets/ada-attribution.js"></script>
   <script src="assets/tooltip.js"></script>

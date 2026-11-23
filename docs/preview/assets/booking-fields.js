@@ -7,11 +7,11 @@
   function createBookingFields(params) {
     const { datesRoot, guestsRoot, onChange } = params;
     const initial = params.initial ?? {};
-    const initialStart = initial.checkIn ?? V.scenario.start;
+    const initialStart = initial.startEmpty ? null : initial.checkIn ?? V.scenario.start;
     const dates = V.createDateRangePicker({
       root: datesRoot,
       checkIn: initialStart,
-      checkOut: initial.checkOut ?? V.addDays(initialStart, 2),
+      checkOut: initial.startEmpty ? null : initial.checkOut ?? V.addDays(initialStart, 2),
       onChange: () => onChange(readSelection())
     });
     const guests = V.createGuestsPicker({ root: guestsRoot, adults: initial.adults ?? 2, children: initial.children ?? 0, onChange: () => onChange(readSelection()) });
@@ -22,7 +22,7 @@
       return { checkIn, checkOut, adults, children, guests: adults + children };
     }
 
-    return { getSelection: readSelection, openDates: dates.open };
+    return { getSelection: readSelection, openDates: dates.open, clearDates: dates.clear, setGuests: guests.setGuests };
   }
 
   V.createBookingFields = createBookingFields;

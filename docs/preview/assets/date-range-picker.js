@@ -211,7 +211,12 @@
     trigger.addEventListener('click', () => (popover.hidden ? open() : close(true)));
 
     updateTrigger();
-    return { getRange: () => ({ checkIn: state.checkIn, checkOut: state.checkOut }), open };
+    function clear() {
+      Object.assign(state, { checkIn: null, checkOut: null, hover: null, editing: 'in' });
+      updateTrigger();
+    }
+
+    return { getRange: () => ({ checkIn: state.checkIn, checkOut: state.checkOut }), open, clear };
   }
 
   V.createDateRangePicker = createDateRangePicker;

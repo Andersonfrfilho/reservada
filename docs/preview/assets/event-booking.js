@@ -76,7 +76,7 @@
 
   function openEventBooking(params) {
     const dialog = V.openPortalDialog('Reservar data do evento');
-    const selection = { offerId: params?.offerId ?? V.eventOffers[0].id, date: null, guests: 50 };
+    const selection = { offerId: params?.offerId ?? V.eventOffers[0].id, date: params?.date ?? null, guests: params?.guests ?? 50 };
     let result = evaluate(selection);
 
     function showSelection() {
@@ -126,5 +126,6 @@
   }
 
   V.openEventBooking = openEventBooking;
+  V.evaluateEventSelection = evaluate;
   V.EVENT_CONTRACT_NOTE = CONTRACT_NOTE;
 }(window));

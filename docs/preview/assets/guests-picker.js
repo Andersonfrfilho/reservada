@@ -75,7 +75,12 @@
     trigger.addEventListener('click', () => (popover.hidden ? open() : close(true)));
 
     paint();
-    return { getGuests: () => ({ adults: state.adults, children: state.children }) };
+    function setGuests(adults, children) {
+      Object.assign(state, { adults, children });
+      paint();
+    }
+
+    return { getGuests: () => ({ adults: state.adults, children: state.children }), setGuests };
   }
 
   V.createGuestsPicker = createGuestsPicker;

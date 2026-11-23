@@ -4,7 +4,7 @@
   'use strict';
 
   const V = global.Veinha;
-  const photo = (name) => `assets/photos/${name}.webp`;
+  const photo = (name) => `../assets/photos/${name}.webp`;
   const POST_TEXT = 'Fim de tarde no lago: o cenário da cerimônia de sábado. Datas de 2027 abertas para visita.';
   const CHANNELS = [
     ['Site', 'home', true, ''], ['Instagram', 'camera', true, ''], ['Facebook', 'users', true, ''], ['Google', 'search', true, ''],

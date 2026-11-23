@@ -4,7 +4,7 @@
   'use strict';
 
   const ADA_WEBSITE_URL = 'https://adatechnology.com.br';
-  const ADA_MARK_SOURCE = 'assets/icons/ada-technology.png';
+  const ADA_MARK_SOURCE = new URL('icons/ada-technology.png', document.currentScript.src).href;
   const PLATFORM_NAME = 'Reservada';
   const CLIENT_NAME = 'Sítio da Véinha';
 

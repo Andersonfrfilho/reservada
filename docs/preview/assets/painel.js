@@ -3,7 +3,7 @@
 
   const V = window.Veinha;
   const esc = V.escapeHtml;
-  const VIEWS = ['overview', 'agenda', 'bookings', 'conversations', 'products', 'users', 'whatsapp', 'housekeeping', 'inventory', 'purchases'];
+  const VIEWS = ['overview', 'agenda', 'bookings', 'conversations', 'products', 'users', 'whatsapp', 'housekeeping', 'inventory', 'purchases', 'counter'];
   const ROBOT_ATTENDED_RATE = 86;
   const CHECK_IN_TIME = '14h';
   const CHECK_OUT_TIME = '11h';
@@ -335,7 +335,7 @@
     document.getElementById('navBadge').textContent = waiting > 0 ? String(waiting) : '';
   }
 
-  const renderers = { overview: renderOverview, agenda: renderAgenda, bookings: renderBookings, conversations: renderConversations, products: () => V.renderPanelProducts(document.getElementById('view-products')), users: () => V.renderPanelUsers(document.getElementById('view-users')), whatsapp: () => V.renderPanelWhatsapp(document.getElementById('view-whatsapp')), housekeeping: () => V.renderPanelHousekeeping(document.getElementById('view-housekeeping')), inventory: () => V.renderPanelInventory(document.getElementById('view-inventory')), purchases: () => V.renderPanelPurchases(document.getElementById('view-purchases')) };
+  const renderers = { overview: renderOverview, agenda: renderAgenda, bookings: renderBookings, conversations: renderConversations, products: () => V.renderPanelProducts(document.getElementById('view-products')), users: () => V.renderPanelUsers(document.getElementById('view-users')), whatsapp: () => V.renderPanelWhatsapp(document.getElementById('view-whatsapp')), housekeeping: () => V.renderPanelHousekeeping(document.getElementById('view-housekeeping')), inventory: () => V.renderPanelInventory(document.getElementById('view-inventory')), purchases: () => V.renderPanelPurchases(document.getElementById('view-purchases')), counter: () => V.renderPanelCounter(document.getElementById('view-counter')) };
   const rendered = new Set();
 
   function showView(viewId) {

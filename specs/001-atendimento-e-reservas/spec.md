@@ -131,6 +131,11 @@ Como contato, quero garantir a data pagando pelo WhatsApp ou pelo portal, do jei
 - A cobrança vence junto com o hold, em qualquer forma de pagamento.
 - Pagamento que chega depois do vencimento: unidade ainda livre → confirma; ocupada → vai para o atendente com
   estorno indicado.
+- **Provedor único** (Q6) recebe Pix, cartão de crédito, débito e boleto direto na conta PJ do sítio. A confirmação vem
+  pelo webhook do provedor (assinatura validada, fail-closed), nunca por comprovante; cada cobrança leva **chave de
+  idempotência**, e o webhook repetido não paga duas vezes. Conciliação diária: o que o provedor diz que caiu bate
+  com os `payments` do sistema, e a diferença vai para o Financeiro. Estorno e devolução saem pela API do provedor,
+  com auditoria (§6). Transferência fica fora do provedor (conferência no painel).
 - Cartão recusado não cancela o hold: o contato pode tentar de novo ou trocar a forma dentro do prazo.
 - Limite de holds ativos por contato: 1 por padrão, configurável.
 
@@ -169,6 +174,16 @@ Como recepção, quero registrar a reserva de quem ligou ou chegou no sítio e o
   crédito e débito online e boleto vindos do provedor nunca são lançados à mão; a transferência do sinal é conferida
   no painel (H4).
 - Lista de reservas com canal, forma de pagamento (e parcelas), valor pago e saldo; filtros por status, canal e forma.
+
+### H8b — Venda no balcão com maquininha integrada (opcional, fora da fase 1)
+Como recepção, quero vender itens do catálogo no balcão e cobrar na maquininha sem digitar o valor duas vezes.
+- O catálogo do painel (restaurante, extras, empório, com estoque) é a fonte: o atendente escolhe os itens no painel
+  ou no celular e o sistema manda a cobrança para a maquininha (Stone Connect, Mercado Pago Point Orders ou Cielo
+  Order Manager; ver `docs/orcamento.md` §5c).
+- Pagamento aprovado (webhook da maquininha) → baixa o estoque dos itens e lança a venda na conta da reserva ou como
+  venda avulsa; estorno na maquininha → estorna a venda e devolve o estoque.
+- "Lançar na conta da reserva" não cobra na hora: vai para o saldo do check-out.
+- Maquininha sem integração: lançamento manual (H8) e conciliação pelo extrato da maquininha.
 
 ### H9 — Usuários do sistema
 Como dono, quero dar acesso à minha equipe só ao que cada um precisa.
@@ -232,6 +247,12 @@ Como dono, quero ver qual produto está livre e quando, e mudar preço sem pedir
 | Venda de extras pelo robô ou pelo site | Na fase 1 a equipe adiciona o extra à reserva no painel |
 | Área do hóspede (minhas reservas, cancelar, lembretes) | Aparece no protótipo; orçamento à parte |
 | Permissões personalizáveis por usuário | Fase 1 usa os 4 perfis fixos |
+| Maquininha integrada e venda no balcão (H8b) | Avulso; depende de qual maquininha o sítio usa (Q20) |
+| 2º provedor de pagamento | Só se o provedor escolhido não cobrir uma forma; avulso |
+| NFC-e do restaurante e do empório | Depende do regime fiscal (Q21) |
+| Conciliação bancária (OFX/CSV ou Open Finance) | Avulso; na fase 1 a conciliação é a do provedor |
+| Sistema de gestão (Conta Azul, Omie, Bling) e e-mail transacional | Avulso; na fase 1 há exportação em planilha para o contador |
+| TEF/PDV do restaurante | Só se o restaurante usar PDV; sob consulta |
 
 ## 8. Perguntas abertas — `[NEEDS CLARIFICATION]`
 
@@ -244,7 +265,7 @@ Sem estas respostas a spec não ganha prompt de execução.
 | Q3 | ✅ Respondida pelo documento (§3.2). Evento ocupa o sítio inteiro? Quais unidades ficam bloqueadas em cada tipo de evento? Preço de evento semana × fim de semana | Cliente | H5, cálculo de evento |
 | Q4 | Restaurante: aceita reserva de mesa de não hóspede? Horários, capacidade, dias que abre | Cliente | Fluxo do restaurante |
 | Q5 | ✅ Respondida pelo documento (§6, H4, H4b). Sinal da hospedagem: % e prazo para pagar antes de liberar a data | Cliente | H4 |
-| Q6 | Provedor de pagamento com Pix, cartão e boleto (Asaas, Mercado Pago, Pagar.me)? Parcelas máximas no cartão e quem paga os juros? A taxa (cartão ~3–5%) é absorvida ou repassada? CNPJ e conta do sítio | Cliente + Anderson | H4, T0.3 |
+| Q6 | Provedor único sem mensalidade, com Pix de valor fixo de preferência (AbacatePay, Asaas, Stone/Pagar.me, Efí ou Mercado Pago; tabela em `docs/orcamento.md` §5c), na conta PJ do sítio: qual? Parcelas máximas no cartão e quem paga os juros? A taxa do cartão é absorvida ou repassada? CNPJ e conta do sítio | Cliente + Anderson | H4, T0.3 |
 | Q7 | Número de WhatsApp: usar o atual (35) 99235-3897 na API oficial (ele sai do app comum) ou um número novo? | Cliente | Implantação |
 | Q8 | "Acompanhar o site": trocar a agência atual ou só colocar link/widget de reserva? Quem tem acesso ao WordPress e ao domínio? | Cliente | Escopo de site |
 | Q9 | Quantas conversas por mês hoje (ordem de grandeza) e quantos atendentes | Cliente | Custo de Meta/IA, preço da mensalidade |
@@ -258,6 +279,8 @@ Sem estas respostas a spec não ganha prompt de execução.
 | Q17 | Os chalés são vendidos sozinhos? Por quanto? | Cliente | §3, T0.2 |
 | Q18 | A caução passa pelo sistema ou fica com o gerente? | Cliente | H4b, T0.3 |
 | Q19 | O contrato continua como hoje ou passa a ter assinatura digital pelo WhatsApp? | Cliente | §7 |
+| Q20 | Quais maquininhas o sítio usa hoje (marca, aluguel, taxa)? Quer vender produtos do empório e do restaurante pela maquininha integrada? | Cliente | H8b |
+| Q21 | Regime fiscal do sítio (Simples, Lucro Presumido) e se o restaurante/empório precisa de NFC-e | Cliente | §7 |
 | Q10 | Divisão com quem indicou: "metade do lucro" é de lucro ou receita, da implantação e/ou da mensalidade? | Anderson | Orçamento |
 
 ## 9. Requisitos não funcionais

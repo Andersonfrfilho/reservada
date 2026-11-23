@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada prototype. All rights reserved.
-// Ada attribution footer shared by every screen (rule: ~/.claude/rules/ada-branding.md, "Atribuição no rodapé do produto").
+// Ada attribution footer shared by every screen ("Atribuição no rodapé do produto" branding rule).
 (function () {
   'use strict';
 

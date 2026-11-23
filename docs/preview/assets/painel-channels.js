@@ -19,7 +19,7 @@
   function channelsHtml() {
     const conflict = `<p class="channel-conflict" role="alert">${V.icon('bell')}<span><strong>Conflito (exemplo):</strong> Chalé 3 vendido no Airbnb em 12/12, mas já tinha uma pré-reserva aqui. O calendário por iCal leva até 2 h para atualizar; com o gerenciador de canais, a agenda única fecha a data na hora.</span></p>`;
     const ical = cardHtml({ brands: ['airbnb', 'booking'], title: 'Calendário por iCal', status: 'Conectado — última sincronização há 12 min', statusKind: 'ok', body: `${copyFieldHtml('Exportar (cole no portal)', ICAL_EXPORT)}${copyFieldHtml('Importar (link do portal)', ICAL_IMPORT)}<p class="muted">Bloqueia as datas nos dois sentidos. Não leva preço.</p>` });
-    const manager = cardHtml({ brands: ['stays', 'omnibees', 'cloudbeds'], title: 'Gerenciador de canais', status: 'Não contratado — fase 2', statusKind: 'off', body: `<p class="muted">Preço e disponibilidade em tempo real no Airbnb, Booking.com, Expedia e Decolar.</p><div class="channel-logos is-small">${['airbnb', 'booking', 'expedia', 'decolar'].map(V.brandLogoHtml).join('')}</div><button type="button" class="btn btn-ghost btn-small" data-channel-more>${V.icon('arrow-right')}<span>Saber mais</span></button>` });
+    const manager = cardHtml({ brands: ['stays', 'omnibees', 'cloudbeds'], title: 'Gerenciador de canais', status: 'Opcional — não contratado', statusKind: 'off', body: `<p class="muted">Preço e disponibilidade em tempo real no Airbnb, Booking.com, Expedia e Decolar.</p><div class="channel-logos is-small">${['airbnb', 'booking', 'expedia', 'decolar'].map(V.brandLogoHtml).join('')}</div><button type="button" class="btn btn-ghost btn-small" data-channel-more>${V.icon('arrow-right')}<span>Saber mais</span></button>` });
     const google = cardHtml({ brands: ['google'], title: 'Google', status: 'Perfil a configurar', statusKind: 'pending', body: '<p class="muted">Perfil da empresa com o link de reserva do site, sem comissão.</p>' });
     const tripadvisor = cardHtml({ brands: ['tripadvisor'], title: 'Tripadvisor', status: 'Perfil a configurar', statusKind: 'pending', body: '<p class="muted">Vitrine com fotos e avaliações, levando ao site.</p>' });
     return `${conflict}<div class="channel-grid">${ical}${manager}${google}${tripadvisor}</div><p class="muted">Marcas pertencem aos respectivos donos; indicam canais com que o Reservada se integra, não parceria oficial.</p>`;
@@ -37,7 +37,7 @@
       return true;
     }
     if (event.target.closest('[data-channel-more]')) {
-      V.showToast('O gerenciador entra na fase 2: veja a proposta, seção “Venda também nos grandes portais”');
+      V.showToast('O gerenciador é opcional (etapa 2): veja a proposta, seção “Venda também nos grandes portais”');
       return true;
     }
     return false;

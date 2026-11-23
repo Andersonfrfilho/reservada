@@ -1,0 +1,216 @@
+# Spec 001 — Atendimento por WhatsApp e agenda de reservas
+
+> Situação: **rascunho** · Criada em 2026-11-20 · Revisada em 2026-11-22 (pagamentos, usuários, produtos, feriados,
+> lembretes) · Cliente: Sítio da Véinha (Ibiraci-MG)
+> Fontes: áudios de 2026-11-20 (transcritos) e o site https://www.sitiodaveinha.com.br/ (lido em 2026-11-20).
+
+## 1. Problema
+
+Todo o comercial do sítio passa pelo WhatsApp de uma pessoa, das 8h às 18h de segunda a sábado. O site só abre
+a conversa com uma mensagem pronta. Não há agenda única, preço publicado, pagamento online nem canal de viagem
+(Booking/Airbnb). O dono mora em São Paulo, a 4 h do sítio.
+
+Consequências:
+
+- Atendente gasta tempo com curioso que não vai fechar e responde as mesmas perguntas toda vez.
+- Fora do horário o contato esfria.
+- Agenda controlada de cabeça ou em papel: risco de reservar a mesma unidade duas vezes, que piora com 5 chalés
+  e com locação do espaço inteiro para evento.
+- O dono não tem visão do que foi vendido sem perguntar a alguém.
+
+## 2. Objetivo da fase 1
+
+1. Robô no WhatsApp que atende 24 h, qualifica o contato e coleta o que o atendente precisa para fechar.
+2. Agenda única que torna **impossível** reservar a mesma unidade duas vezes.
+3. Pré-reserva com pagamento online — Pix (sinal), cartão de crédito parcelado ou boleto: a data fica segura por um
+   prazo e só vira reserva com o pagamento conferido.
+4. Painel em que o dono e a equipe veem agenda, reservas e conversas, e assumem o atendimento.
+5. Catálogo de produtos (hospedagem, espaço, restaurante, extras) com preço e disponibilidade por dia.
+6. Usuários do sistema com perfis de acesso e trilha de quem fez o quê.
+
+## 3. O que o cliente vende
+
+| Produto | Unidades | Regra de agenda |
+|---|---|---|
+| Hospedagem — Casa Principal | 1 casa (o "sítio"; ver Q1 sobre "sítio 1 e sítio 2") | Diária, check-in 14h, check-out 11h |
+| Hospedagem — Chalé | 5 chalés (site diz 85% prontos) | Diária, mesmo horário |
+| Restaurante | Turnos (almoço, jantar, café colonial); hóspede e público externo "quando possível" | Capacidade por turno e dias de funcionamento (Q4) |
+| Locação do espaço | Sítio inteiro para casamento, festa, corporativo, retiro (até 200 pessoas) | Por dia, com janela de montagem/devolução própria (Q12); preço de semana ≠ fim de semana; **bloqueia** as unidades que o evento usar (Q3) |
+| Extras | Cavalgada, decoração romântica, taxa pet, late checkout (lista e preços: Q14) | Estoque por dia; a equipe adiciona à reserva no painel; o robô só informa (venda pelo robô: fase 2) |
+
+## 4. Atores
+
+- **Contato**: quem chama no WhatsApp (hóspede, noivo, empresa, cliente do restaurante).
+- **Usuários do sistema**, por perfil (detalhe em H9):
+  - **Dono**: acesso total, inclusive usuários e valores.
+  - **Gerente**: opera agenda, reservas, conversas e catálogo; não gerencia usuários.
+  - **Recepção**: reservas, conversas e check-in; não vê faturamento.
+  - **Financeiro**: pagamentos, estornos e relatórios.
+- **Robô**: primeiro atendimento.
+
+## 5. Histórias e critérios de aceite
+
+### H1 — Primeiro atendimento
+Como contato, quero saber logo o que o sítio oferece e se tem data, sem esperar alguém responder.
+- Robô responde em até 10 s com o menu principal em **list message** (a Meta limita reply buttons a 3, título ≤ 20
+  caracteres): Hospedagem, Restaurante, Eventos e casamentos, Falar com atendente. Botões só para escolhas de 2–3 opções.
+- Cada caminho coleta os dados mínimos (tabela §5.1) com botões/listas sempre que possível, texto livre só onde
+  não há alternativa.
+- Pergunta fora do roteiro é respondida pela IA a partir de uma base de conhecimento do estabelecimento
+  (FAQ, regras, política de cancelamento). Sem resposta na base → passa para o atendente; nunca inventa preço,
+  data ou regra.
+- "Falar com atendente" funciona em qualquer ponto da conversa.
+
+#### 5.1 Dados mínimos por caminho
+
+| Caminho | Coleta |
+|---|---|
+| Hospedagem | Datas de entrada e saída, adultos, crianças (idades), pet, unidade preferida |
+| Eventos | Tipo, data (ou mês), nº de convidados, precisa de hospedagem, orçamento estimado (faixas) |
+| Restaurante | Data, horário, nº de pessoas, se é hóspede |
+
+### H2 — Qualificação
+Como atendente, quero receber só conversas prontas para fechar, com tudo já perguntado.
+- Toda conversa termina num estado: `qualified`, `information_only`, `unavailable_date`, `abandoned`, `handed_off`.
+- Conversa `qualified` aparece no painel com o resumo dos dados coletados, a disponibilidade já consultada e o
+  valor calculado (quando houver tabela de preço).
+- Evento sempre vai para humano depois da coleta (orçamento sob medida); o robô não fecha evento.
+
+### H3 — Disponibilidade e preço de hospedagem
+Como contato, quero saber na hora se tem vaga e quanto custa.
+- Robô consulta a agenda e responde com as unidades livres no período e o valor total (diárias × tabela vigente,
+  com regra de fim de semana/feriado/temporada se existir — Q2).
+- Sem tabela de preço cadastrada para o período → responde a disponibilidade e passa o valor para o atendente.
+
+### H4 — Pré-reserva com pagamento
+Como contato, quero garantir a data pagando pelo próprio WhatsApp, do jeito que preferir.
+- Contato aceita → sistema cria pré-reserva (`hold`) e pergunta a forma de pagamento:
+  - **Pix**: sinal (padrão 30%, Q5); hold de 2 h (Q5); QR e copia-e-cola na conversa.
+  - **Cartão de crédito**: valor total em até N parcelas (padrão 6, juros: Q6); link de pagamento do provedor —
+    o número do cartão é digitado só na página do provedor, nunca no sistema; hold de 2 h.
+  - **Boleto**: valor total; só aparece com entrada a 7 dias ou mais; vence em 2 dias; hold até o vencimento mais o
+    prazo de compensação.
+- Pagamento confirmado dentro do prazo → reserva `confirmed`, mensagem de confirmação com resumo, regras de
+  check-in e política de cancelamento.
+- Prazo vencido sem pagamento → `hold` expira, unidade volta a ficar livre, contato recebe aviso.
+- **Duas pessoas nunca seguram a mesma unidade no mesmo período**, nem em pedidos simultâneos.
+- Hold vencido libera a unidade no instante do vencimento, não na próxima rodada de um cron.
+- A cobrança vence junto com o hold, em qualquer forma de pagamento.
+- Pagamento que chega depois do vencimento: unidade ainda livre → confirma; ocupada → vai para o atendente com
+  estorno indicado.
+- Cartão recusado não cancela o hold: o contato pode tentar de novo ou trocar a forma dentro do prazo.
+- Limite de holds ativos por contato: 1 por padrão, configurável.
+
+### H5 — Agenda e bloqueios
+Como dono, quero uma agenda única de tudo.
+- Calendário por unidade com reservas, pré-reservas, eventos e bloqueios (manutenção, uso da família); a barra vai da
+  tarde da entrada à manhã da saída; feriados e o dia de hoje destacados.
+- Resumo do dia (entradas, saídas, unidades ocupadas, aguardando pagamento) e linha de ocupação por dia.
+- Reserva de evento que ocupa o sítio inteiro bloqueia as unidades configuradas para aquele tipo de evento.
+- Reserva criada à mão pelo atendente (cliente que ligou) passa pela mesma regra de disponibilidade.
+
+### H6 — Atendente assume a conversa
+- Atendente vê a fila de conversas (qualificadas primeiro), abre e responde pelo painel; o robô para de responder
+  naquela conversa até o atendente devolver.
+- Fora do horário de atendimento, "falar com atendente" avisa o horário e registra o pedido de retorno. Como o
+  retorno pode cair depois da janela de 24 h da Meta (sábado à noite → segunda), ele é feito por template aprovado.
+- Toda assunção de conversa grava trilha de auditoria (ator, conversa, hora).
+
+### H7 — Visão do dono
+- Painel com: reservas do mês, ocupação por unidade, valores recebidos por forma de pagamento, conversas por estado
+  (funil).
+
+### H8 — Pagamento no balcão e canal de origem
+Como recepção, quero registrar a reserva de quem ligou ou chegou no sítio e o pagamento feito na hora.
+- Reserva manual passa pela mesma regra de disponibilidade (H5) e registra o **canal de origem**: WhatsApp e site
+  automáticos; telefone, Instagram e balcão escolhidos por quem lança.
+- Pagamento de balcão registrado à mão: cartão de débito, dinheiro, transferência, com auditoria. Pix, cartão de
+  crédito e boleto vindos do provedor nunca são lançados à mão.
+- Lista de reservas com canal, forma de pagamento (e parcelas), valor pago e saldo; filtros por status, canal e forma.
+
+### H9 — Usuários do sistema
+Como dono, quero dar acesso à minha equipe só ao que cada um precisa.
+- Quatro perfis fixos (§4) com matriz de permissões fixa na fase 1: ver agenda, criar e alterar reservas, bloquear
+  datas, responder conversas, ver valores e pagamentos, estornar, editar produtos e preços, gerenciar usuários.
+- Convite por link (WhatsApp ou e-mail) válido por 48 h; entrada por código, sem senha (decisão em T0.5).
+- Usuário que sai é desativado, nunca apagado; o histórico continua com o nome dele.
+- Tela de atividade com a trilha de ações sensíveis (estorno, mudança de preço, bloqueio, convite, assunção de
+  conversa, login bloqueado).
+
+### H10 — Produtos e disponibilidade
+Como dono, quero ver qual produto está livre e quando, e mudar preço sem pedir a ninguém.
+- Catálogo por categoria (hospedagem, eventos, restaurante, extras) com preço, unidade de cobrança (noite, diária,
+  pessoa, estadia) e capacidade por dia.
+- Grade produto × dia (14 ou 30 dias): livre, últimas vagas, esgotado, fechado; nos serviços, quantas vagas restam.
+- Mudar preço vale para reservas novas e grava auditoria; "pausar venda" tira o produto do robô e do painel sem apagar.
+
+### H11 — Feriados
+- Feriados nacionais carregados para 2 anos; municipais e estaduais cadastrados pelo dono (Q15).
+- Noite de feriado e véspera seguem a regra de preço de feriado (Q2).
+- O robô sugere o próximo feriado prolongado com vaga junto das datas.
+
+### H12 — Lembretes automáticos
+- Lembretes por template ao hóspede: pagamento pendente, véspera da chegada (como chegar), dia da chegada, saída,
+  pedido de avaliação, e aviso de expiração do hold. Cada um liga e desliga no painel (custo por template: Q9).
+
+## 6. Regras de negócio já conhecidas (do site)
+
+- Check-in a partir das 14h; check-out até as 11h.
+- Cancelamento de hospedagem, contando até o check-in (14h, fuso do tenant): `≥ 7 dias` → reembolso integral;
+  `≥ 3 e < 7 dias` → 50%; `< 3 dias` → nada. Base do percentual (sinal ou total): Q11.
+- Casamento: sinal de 50%, "não reembolsável após 30 dias da data do evento" — sentido ambíguo, ver Q11.
+- Estorno é disparado pelo painel na fase 1 (perfis Dono e Financeiro), com auditoria. Pix e cartão estornam pelo
+  provedor; boleto, dinheiro e transferência são devolvidos fora do sistema e só registrados.
+- Taxa do provedor (Pix, cartão, boleto) é do sítio, a menos que ele decida repassar (Q6).
+- Café da manhã incluso na diária; almoço/jantar contratado à parte.
+- Pet: "consulte antes".
+
+## 7. Fora da fase 1
+
+| Item | Por quê fica para depois |
+|---|---|
+| Booking / Airbnb | API do Booking exige parceria ou channel manager pago. Alternativa barata (iCal) tem atraso e não elimina overbooking. Decisão comercial e de custo — fase 2 |
+| Nota fiscal | Depende do regime tributário e município do cliente (Ibiraci-MG); o `fiscal-provider` existe, mas é integração à parte |
+| Instagram (Direct) | Mesmo motor de conversa, outro canal; entra depois de o WhatsApp estabilizar |
+| Site / motor de reservas no site | Site é da agência MAX Conversão; definir com o cliente antes (Q8) |
+| Comanda e cardápio do restaurante | Cardápio QR já existe (`cardapio-sitio-da-veinha`); pedido na mesa é o `comandada` |
+| Venda de extras pelo robô ou pelo site | Na fase 1 a equipe adiciona o extra à reserva no painel |
+| Área do hóspede (minhas reservas, cancelar, lembretes) | Aparece no protótipo; orçamento à parte |
+| Permissões personalizáveis por usuário | Fase 1 usa os 4 perfis fixos |
+
+## 8. Perguntas abertas — `[NEEDS CLARIFICATION]`
+
+Sem estas respostas a spec não ganha prompt de execução.
+
+| # | Pergunta | Para quem | Bloqueia |
+|---|---|---|---|
+| Q1 | "Sítio 1 e sítio 2 / casa na roça 1": são duas casas alugáveis separadas ou uma só (Casa Principal)? Capacidade de cada unidade? | Cliente | Modelo de unidades |
+| Q2 | Tabela de preços: diária por unidade, fim de semana, feriado, temporada, mínimo de diárias, preço por pessoa extra, criança | Cliente | H3 |
+| Q3 | Evento ocupa o sítio inteiro? Quais unidades ficam bloqueadas em cada tipo de evento? Preço de evento semana × fim de semana | Cliente | H5, cálculo de evento |
+| Q4 | Restaurante: aceita reserva de mesa de não hóspede? Horários, capacidade, dias que abre | Cliente | Fluxo do restaurante |
+| Q5 | Sinal da hospedagem: % e prazo para pagar antes de liberar a data | Cliente | H4 |
+| Q6 | Provedor de pagamento com Pix, cartão e boleto (Asaas, Mercado Pago, Pagar.me)? Parcelas máximas no cartão e quem paga os juros? A taxa (cartão ~3–5%) é absorvida ou repassada? CNPJ e conta do sítio | Cliente + Anderson | H4, T0.3 |
+| Q7 | Número de WhatsApp: usar o atual (35) 99235-3897 na API oficial (ele sai do app comum) ou um número novo? | Cliente | Implantação |
+| Q8 | "Acompanhar o site": trocar a agência atual ou só colocar link/widget de reserva? Quem tem acesso ao WordPress e ao domínio? | Cliente | Escopo de site |
+| Q9 | Quantas conversas por mês hoje (ordem de grandeza) e quantos atendentes | Cliente | Custo de Meta/IA, preço da mensalidade |
+| Q11 | Cancelamento: o percentual incide sobre o sinal ou sobre o total? No casamento, o sinal deixa de ser reembolsável 30 dias **antes** do evento ou 30 dias **depois de pago**? | Cliente | T2.4 |
+| Q12 | Evento: horário de montagem e de devolução do espaço (ex.: 11h do dia até 11h do dia seguinte)? | Cliente | T0.2 |
+| Q13 | Quem da equipe vai usar o sistema e com qual perfil? Alguém precisa de acesso só ao financeiro? | Cliente | H9 |
+| Q14 | Extras: quais vende, preço e limite por dia (cavalgada, decoração, pet, late checkout…) | Cliente | H10 |
+| Q15 | Feriados municipais de Ibiraci e datas especiais (festa da cidade, réveillon) com regra própria? | Cliente | H11 |
+| Q10 | Divisão com quem indicou: "metade do lucro" é de lucro ou receita, da implantação e/ou da mensalidade? | Anderson | Orçamento |
+
+## 9. Requisitos não funcionais
+
+- LGPD: telefone e nome são dado pessoal; nada de PII em log; retenção de conversas definida (sugestão: 12 meses).
+- Webhook da Meta com assinatura HMAC validada, fail-closed.
+- Disponibilidade garantida por constraint no Postgres, não só por código.
+- Disponível 24 h; a perda do robô não pode perder mensagem (fila com retry).
+- Painel funciona no celular (o dono está em SP).
+
+## 10. Métricas de sucesso (90 dias após o go-live)
+
+- ≥ 70% das conversas resolvidas ou qualificadas sem humano.
+- Zero reserva duplicada.
+- Tempo de primeira resposta < 10 s, 24 h por dia.
+- Dono acompanha reservas e sinais sem perguntar a ninguém.

@@ -11,7 +11,8 @@
     { id: 'hours', label: 'Horário', icon: 'clock' },
     { id: 'automatic', label: 'Mensagens automáticas', icon: 'bell' },
     { id: 'quick', label: 'Respostas rápidas', icon: 'edit' },
-    { id: 'handoff', label: 'Chamar pessoa', icon: 'users' }
+    { id: 'handoff', label: 'Chamar pessoa', icon: 'users' },
+    { id: 'channels', label: 'Canais de venda', icon: 'home' }
   ];
   const TEMPLATE_STATUS = { approved: ['Aprovado', 'check-circle'], review: ['Em análise', 'clock'], rejected: ['Rejeitado', 'x-circle'] };
   const TEMPLATES = [
@@ -59,7 +60,7 @@
 
   function panelFor(tabId, container) {
     if (tabId === 'menu') return V.renderWhatsappMenuEditor(container);
-    const html = { account: accountHtml, templates: templatesHtml, hours: hoursHtml, automatic: () => `<section class="card-panel"><h2>${V.icon('bell')}Mensagens automáticas</h2>${switchListHtml(AUTOMATIC)}</section>`, quick: quickHtml, handoff: handoffHtml }[tabId];
+    const html = { account: accountHtml, templates: templatesHtml, hours: hoursHtml, automatic: () => `<section class="card-panel"><h2>${V.icon('bell')}Mensagens automáticas</h2>${switchListHtml(AUTOMATIC)}</section>`, quick: quickHtml, handoff: handoffHtml, channels: () => V.panelChannels.channelsHtml() }[tabId];
     container.innerHTML = html();
     return undefined;
   }
@@ -73,6 +74,7 @@
     }
 
     view.addEventListener('click', (event) => {
+      if (V.panelChannels.handleChannelClick(event) instanceof Promise && event.target.closest('[data-copy-channel], [data-channel-more]')) return;
       const tab = event.target.closest('[data-wa-tab]');
       const toggle = event.target.closest('[data-switch]');
       if (tab) {

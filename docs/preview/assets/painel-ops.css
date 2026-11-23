@@ -106,3 +106,8 @@
 @media (prefers-reduced-motion: reduce) {
   .switch::before, .switch-knob { transition: none; }
 }
+.hk-checklist label { align-items: flex-start; }
+.hk-checklist label span { display: grid; }
+.hk-checklist small { color: var(--ink-soft); }
+.hk-checklist input { margin-top: 4px; }
+.hk-tip { display: flex; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--teal-tint, #e3f2f2); font-size: 0.86rem; }

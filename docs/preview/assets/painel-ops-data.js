@@ -60,18 +60,37 @@
     { id: 'hk-6', place: 'Chalé 4', kind: 'chalet', status: 'dirty', assignee: 'Rosa', origin: 'Check-out 11h', due: 'sex 14h', hoursLeft: 100, day: 'week' }
   ];
 
-  // Example lists: replace with the inspection checklist from the client's document before launch.
+  // Inspection checklist from the client's rental document (the Casa da Roça has no bunk bed, so it is left out).
   const CHECKLISTS = {
-    house: ['Suíte japonesa: cama e banheiro privativo', 'Quarto de casal e sala com sofá-cama', 'Banheiro social', 'Cozinha e fogão a lenha', 'Varanda e jogos', 'Travesseiros com capa e cobertores contados', 'Mezanino'],
-    chalet: ['Cama e roupa de cama', 'Banheiro com chuveiro', 'Frigobar limpo', 'Ar-condicionado ou ventilador', 'Toalhas repostas', 'Lixo recolhido'],
-    sede: ['Piscina natural', 'Sauna e ofurô', 'Salão e varanda', 'Banheiros da Sede', 'Mesas e cadeiras contadas']
+    house: [
+      ['Quartos e mezanino', 'Colchões, camas, sofá-cama, travesseiros com capas e cobertores básicos, sem manchas ou rasgos.'],
+      ['Cozinha e fogão a lenha', 'Testar fogão a gás, forno e micro-ondas; contar pratos, talheres, copos e panelas; chapa do fogão a lenha limpa.'],
+      ['Varanda, jogos e home office', 'Mesa e 12 cadeiras, jogos de salão inteiros e roteador Wi-Fi funcionando.'],
+      ['Banheiros (suíte japonesa e social)', 'Descarga, chuveiros elétricos, torneiras, espelhos e nada entupido.'],
+      ['Área externa e limites', 'Gramado sem lixo ou bitucas e isolamento com a Sede respeitado (em festas).']
+    ],
+    chalet: [
+      ['Chaves e fechaduras', 'Entrega e devolução das 5 chaves e cópias; trancas de portas e janelas funcionando.'],
+      ['Camas, enxoval e mobiliário', 'Colchões, roupa de cama e banho (quando inclusa), luminárias e tomadas, sem manchas ou queimaduras.'],
+      ['Banheiros e climatização', 'Chuveiros, descargas, frigobares e controles de ar-condicionado ou ventiladores.']
+    ],
+    sede: [
+      ['Piso superior e mobiliário de festa', 'Quantidade e estado de mesas e cadeiras (até 60 nos pacotes de semana); paredes e madeiramento sem pregos ou fitas.'],
+      ['Piscina, sauna, ofurô e sala SPA', 'Qualidade da água, bombas e aquecedores, espreguiçadeiras, sem copos de vidro quebrados.'],
+      ['Campo, gramados e estacionamento', 'Lixo de fornecedores e buffet recolhido, sem confetes metalizados ou restos de fogos.']
+    ],
+    closing: [
+      ['Avarias com foto', 'Registrar as avarias com foto antes da saída do cliente.'],
+      ['Termo de encerramento', 'Assinar o termo para devolver a caução em até 48 h.']
+    ]
   };
+  const CHECKLIST_TIP = 'Na entrada, caminhada de até 10 min com o responsável mostrando disjuntores, aquecimento e SPA e os limites do terreno. Na saída, peça ao cliente para avisar 30 min antes, para o gerente conferir na presença dele e liberar a caução.';
 
   const DAMAGES = [
     { id: 'AV-07', place: 'Chalé 4', description: 'Lâmpada do banheiro queimada', estimate: 25, deposit: 'Não cobrar', when: 'ontem' },
     { id: 'AV-06', place: 'Casa da Roça', description: 'Taça quebrada', estimate: 40, deposit: 'Descontar da caução', when: '15/11' }
   ];
 
-  V.panelOps = { INVENTORY_CATEGORIES, INVENTORY, MOVEMENTS, PURCHASE_ORDERS, HOUSEKEEPING_STATUSES, HOUSEKEEPING_TASKS, CHECKLISTS, DAMAGES };
+  V.panelOps = { INVENTORY_CATEGORIES, INVENTORY, MOVEMENTS, PURCHASE_ORDERS, HOUSEKEEPING_STATUSES, HOUSEKEEPING_TASKS, CHECKLISTS, CHECKLIST_TIP, DAMAGES };
   V.findInventoryItem = (itemId) => INVENTORY.find((item) => item.id === itemId);
 }(window));

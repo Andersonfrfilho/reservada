@@ -5,7 +5,7 @@
   const V = global.Veinha;
   const esc = (text) => V.escapeHtml(String(text));
   const TIGHT_HOURS = 3;
-  const CHECKLIST_LABELS = { house: 'Casa da Roça', chalet: 'Chalés', sede: 'Áreas da Sede' };
+  const CHECKLIST_LABELS = { house: 'Casa da Roça', chalet: 'Chalés', sede: 'Áreas externas e eventos', closing: 'Fechamento e caução' };
 
   function statusOf(statusId) {
     return V.panelOps.HOUSEKEEPING_STATUSES.find((status) => status.id === statusId);
@@ -30,8 +30,8 @@
 
   function checklistHtml(kind) {
     const tabs = Object.entries(CHECKLIST_LABELS).map(([id, label]) => `<button type="button" class="module-tab" data-checklist="${id}" aria-pressed="${id === kind}">${label}</button>`).join('');
-    const items = V.panelOps.CHECKLISTS[kind].map((item, index) => `<li><label><input type="checkbox" data-check-index="${index}"> ${esc(item)}</label></li>`).join('');
-    return `<section class="card-panel"><h2>${V.icon('check-circle')}Checklist de vistoria</h2><div class="module-tabs">${tabs}</div><ul class="hk-checklist">${items}</ul><p class="muted">Exemplo: completar com o checklist de vistoria do documento do cliente.</p></section>`;
+    const items = V.panelOps.CHECKLISTS[kind].map(([title, detail], index) => `<li><label><input type="checkbox" data-check-index="${index}"><span><strong>${esc(title)}</strong><small>${esc(detail)}</small></span></label></li>`).join('');
+    return `<section class="card-panel"><h2>${V.icon('check-circle')}Checklist de vistoria</h2><div class="module-tabs">${tabs}</div><ul class="hk-checklist">${items}</ul><p class="hk-tip">${V.icon('key')}<span>${esc(V.panelOps.CHECKLIST_TIP)}</span></p></section>`;
   }
 
   function damagesHtml() {

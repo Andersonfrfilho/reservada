@@ -213,6 +213,7 @@ Como dono, quero ver qual produto está livre e quando, e mudar preço sem pedir
 | Item | Por quê fica para depois |
 |---|---|
 | Portais de venda (Airbnb, Booking.com, Expedia, Decolar, Google, TripAdvisor) | Fase 2 em degraus: (1) iCal com Airbnb e Booking.com, sem parceria, atraso de 15 min a 2 h e sem preço — reduz, não zera, a reserva duplicada; (2) channel manager (Stays, Omnibees ou Cloudbeds) para preço e disponibilidade em tempo real em todos os portais; (3) Google (links gratuitos/Hotel Ads) e TripAdvisor como vitrine que leva ao portal próprio, sem comissão. A agenda do Reservada é sempre a fonte da verdade. Ver `docs/orcamento.md` §5b |
+| Conexão direta certificada com Booking.com/Expedia (e Airbnb se convidado) | Roadmap da plataforma; depende da análise e aprovação de cada portal (empresa, integração testada no ambiente deles, estabilidade, número de propriedades, suporte) e de várias propriedades conectadas; sem prazo; substitui o channel manager. Ver `docs/orcamento.md` §5b, etapa 3 |
 | Contrato digital | Hoje é assinado fora; avulso (Q19) |
 | Checklist de vistoria no celular com fotos | Hoje é em papel; avulso. Na fase 1 o painel só registra o resultado |
 | Nota fiscal | Depende do regime tributário e município do cliente (Ibiraci-MG); o `fiscal-provider` existe, mas é integração à parte |

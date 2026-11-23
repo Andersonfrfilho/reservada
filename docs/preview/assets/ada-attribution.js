@@ -26,4 +26,5 @@
   }
 
   document.querySelectorAll('[data-ada-attribution]').forEach(renderAttribution);
+  if (window.Veinha) window.Veinha.renderAdaAttribution = renderAttribution;
 }());

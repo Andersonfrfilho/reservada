@@ -40,18 +40,21 @@ Classificação de modelo pelo `model-economy.md` §1. ⛔ = o autopilot para e 
 ## Fase 2 — Agenda e reservas
 > 🤖 Modelo: `sonnet` (T2.8 e T2.9 → `haiku`; T2.2 vira 🧠 se o teste de concorrência falhar)
 
-- [ ] T2.1 `tenants`, `units`, `unit_groups`, `rates`, `holidays` + rotas CRUD (owner). Aceite: testes de rota
+- [ ] T2.1 `tenants`, `units`, `packages`, `package_units`, `package_prices`, `holidays` + rotas CRUD (owner). Aceite: testes de rota
   feliz/falha e de BOLA (tenant A não lê unidade do tenant B).
 - [ ] T2.2 `reservations` + `reservation_units`, migration SQL manual com `btree_gist` e `EXCLUDE`, trigger de
   propagação de status, `23P01` → `UNIT_UNAVAILABLE` (409). Aceite: (a) 20 holds simultâneos na mesma unidade e
   período → 1 sucesso e 19 × 409; (b) cancelar a reserva libera as unidades filhas; (c) saída e entrada no mesmo
   dia passam.
-- [ ] T2.3 `Availability`: unidades livres por período e preço por noite na data local do tenant.
-  Aceite: testes de fim de semana, feriado, temporada (`priority`), mínimo de diárias, adulto extra, criança, e
-  período sem tabela → preço `undefined`.
-- [ ] T2.4 Hold → confirm → cancel com as regras do `spec.md` §6 (Q11). Limite de holds ativos por contato.
-  Aceite: testes nos limites exatos de 7 e 3 dias, e teste do limite de holds.
-- [ ] T2.5 Bloqueio manual e reserva de evento por grupo de unidades. Aceite: evento sobre hospedagem confirmada → 409.
+- [ ] T2.3 `Availability` por pacote: pacotes que cabem no pedido, livres em **todas** as unidades do pacote, com o
+  preço fixo na data local do tenant. Aceite: 80 convidados → pacote de 100; festa na Casa da Roça seg–qui × sex–dom;
+  pacote seg–qui da Sede não bloqueia chalés; Master bloqueia os 5 chalés; pacote sob consulta → preço `undefined`.
+- [ ] T2.4 Hold de 24 h → `deposit_paid` → `confirmed` (contrato) → `completed`; cancelamento com as faixas de 60 e
+  30 dias e carta de crédito; troca de data única com 45 dias. Limite de holds ativos por contato. Aceite: testes com
+  60, 59, 30 e 29 dias (60 exatos segue Q11b); 2ª troca → 422; troca com 44 dias → 422; troca para faixa mais cara cobra
+  a diferença; teste do limite de holds.
+- [ ] T2.5 Bloqueio manual e reserva de pacote em todas as suas unidades numa transação. Aceite: evento sobre
+  hospedagem confirmada → 409; Master sobre chalé com hold → 409.
 - [ ] T2.7 `Products`: `service_products` e `service_bookings` com capacidade por dia/turno e pausa de venda.
   Aceite: 10 reservas simultâneas no último lugar do turno → 1 sucesso; produto pausado não aparece na consulta.
 - [ ] T2.8 `Holidays`: carga de feriados nacionais (2 anos) por seed via use-case, cadastro de municipais, sugestão de
@@ -77,8 +80,9 @@ Classificação de modelo pelo `model-economy.md` §1. ⛔ = o autopilot para e 
   disponibilidade nunca saem da IA; sem resposta na base → handoff.
 - [ ] T3.6 Handoff: atendente assume, robô cala, devolução; horário de atendimento; pedido de retorno; auditoria.
   Aceite: teste de que o robô não responde conversa assumida; evento de auditoria gravado.
-- [ ] T3.7 Templates: confirmação, lembrete de hold, expiração, **retorno do atendente**. Textos no repositório +
-  submissão na WABA (depende de T0.4). Aceite: os 4 aprovados na Meta.
+- [ ] T3.7 Templates: confirmação, lembrete de hold, expiração, **retorno do atendente**, cobrança de saldo + caução,
+  lembrete de saldo e devolução de caução. Textos no repositório + submissão na WABA (depende de T0.4). Aceite: os 7
+  aprovados na Meta.
 - [ ] T3.8 Escolha da forma de pagamento na conversa (Pix, cartão, boleto quando permitido) e envio da cobrança.
   Aceite: entrada a menos de 7 dias não oferece boleto; cartão recusado mantém o hold.
 - [ ] T3.9 Lembretes automáticos (`spec.md` H12): templates, agendamento por job com delay, liga/desliga por tenant.
@@ -93,8 +97,12 @@ Classificação de modelo pelo `model-economy.md` §1. ⛔ = o autopilot para e 
 - [ ] T4.2 Confirmação manual de Pix no painel (fallback), com auditoria. Aceite: teste de rota + auditoria.
 - [ ] T4.3 Pagamento tardio (qualquer forma): unidade livre → confirma; ocupada → handoff com estorno indicado.
   Aceite: os dois casos testados.
-- [ ] T4.4 Estorno pelo painel (Dono/Financeiro) com valor calculado pela regra de cancelamento: Pix e cartão pelo
-  provedor; boleto, dinheiro e transferência só registrados. Aceite: perfil Recepção recebe 403; auditoria gravada.
+- [ ] T4.4 Estorno pelo painel (Dono/Financeiro) com valor calculado pela regra de cancelamento, ou carta de crédito
+  de 12 meses: Pix e cartão pelo provedor; boleto, dinheiro e transferência só registrados. Aceite: perfil Recepção
+  recebe 403; auditoria gravada; carta de crédito usada numa nova reserva abate o valor.
+- [ ] T4.4b Saldo + caução: cobrança 5 dias antes do vencimento (7 dias úteis antes da chegada), lembretes, saldo
+  vencido vai ao atendente; vistoria de saída registra o resultado e devolve a caução por Pix em até 48 h ou retém com
+  motivo e foto (Q18). Aceite: dias úteis com feriado no meio; saldo vencido não cancela; retenção exige motivo.
 - [ ] T4.5 Boleto: hold até vencimento + compensação; boleto vencido expira o hold. Chargeback de cartão vira alerta
   para o Financeiro. Aceite: os dois casos testados contra o mock do provedor.
 - [ ] T4.6 Registro de pagamento de balcão (débito, dinheiro, transferência) com auditoria. Aceite: Pix/cartão/boleto
@@ -135,11 +143,12 @@ Classificação de modelo pelo `model-economy.md` §1. ⛔ = o autopilot para e 
 
 ## Prompt de execução
 
-**Ainda não há prompt de autopilot:** a spec tem `[NEEDS CLARIFICATION]` aberto (`spec.md` §8, Q1–Q12).
+**Ainda não há prompt de autopilot:** a spec tem `[NEEDS CLARIFICATION]` aberto (`spec.md` §8). Q1, Q3 e Q5 foram
+respondidas pelo documento "Locações do sítio"; Q2, Q11 e Q12 em parte.
 O que cada pergunta bloqueia:
 
-- T0.2: Q1, Q3, Q12. T0.3: Q6. T0.4: Q7. T0.5: Q13.
-- Fase 2: Q2, Q5, Q11, Q14, Q15.
+- T0.2: Q12, Q17. T0.3: Q6, Q18. T0.4: Q7. T0.5: Q13.
+- Fase 2: Q2 (temporada e feriado), Q11b, Q14, Q15, Q16.
 - Fase 3: Q4.
 - Orçamento: Q9, Q10.
 

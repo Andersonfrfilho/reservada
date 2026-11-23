@@ -1,0 +1,18 @@
+/* Copyright (c) 2026 Ada Technology — Reservada prototype. All rights reserved. */
+.wa-alt { flex: none; text-decoration: none; color: var(--teal-deep); }
+.wa-alt.is-light { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.4); color: #fff; }
+.wa-alt.is-light:hover { background: rgba(255, 255, 255, 0.24); }
+.offer-actions .wa-alt { flex: none; }
+.booking-actions { display: flex; align-items: center; gap: 8px; }
+.booking-actions .btn { flex: 1; justify-content: center; }
+.booking-hint { margin: 6px 0 0; font-size: 0.85rem; color: var(--ink-soft); }
+.portal-note { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--teal-tint); color: var(--ink); font-size: 0.88rem; text-align: left; }
+.portal-note .icon { flex: none; margin-top: 2px; color: var(--teal-dark); }
+.event-status { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 8px 12px; border-radius: 12px; font-weight: 600; }
+.event-status.is-ok { background: #d6f0e0; color: #145a35; }
+.event-status.is-blocked { background: var(--amber); color: var(--amber-ink); }
+.portal-dialog select, .portal-dialog input[type="date"], .portal-dialog input[type="number"], .portal-dialog textarea { min-height: 48px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--cream); font: inherit; width: 100%; }
+.portal-dialog select:focus, .portal-dialog input:focus, .portal-dialog textarea:focus { border-color: var(--teal); }
+.quote-dates { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+.portal-dialog .checkout-actions { align-items: center; }
+.portal-dialog .success-panel .price-list { width: 100%; }

@@ -1,0 +1,51 @@
+/* Copyright (c) 2026 Ada Technology — Reservada prototype. All rights reserved. */
+.calendar-menu { position: relative; display: inline-block; }
+.calendar-menu [data-calendar-toggle] .icon:last-child { width: 14px; height: 14px; transition: transform 0.18s ease-out; }
+.calendar-menu [aria-expanded="true"] .icon:last-child { transform: rotate(180deg); }
+.calendar-options { position: absolute; left: 0; top: calc(100% + 6px); z-index: 50; display: grid; min-width: 250px; padding: 6px; border-radius: 14px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); }
+.calendar-options[hidden] { display: none; }
+.calendar-options [role="menuitem"] { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--teal-deep); font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+.calendar-options [role="menuitem"]:hover, .calendar-options [role="menuitem"]:focus-visible { background: var(--teal-tint); }
+.success-panel .calendar-menu { display: block; margin: 4px 0 12px; }
+.success-panel .calendar-options { position: static; margin-top: 6px; box-shadow: none; }
+
+.pending-badge, .confirmed-badge { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; vertical-align: middle; white-space: nowrap; }
+.pending-badge { background: var(--amber); color: var(--amber-ink); }
+.confirmed-badge { background: #d6f0e0; color: #145a35; }
+.confirmed-badge .icon { width: 12px; height: 12px; }
+.pay-info { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.pay-pix, .pay-others { padding: 20px; border-radius: 20px; background: #fff; border: 1px solid var(--line); }
+.pay-pix { border: 2px solid var(--teal-dark); }
+.pay-info h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 1.15rem; color: var(--teal-deep); }
+.pay-terms, .pay-methods { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.pay-terms li { display: flex; align-items: center; gap: 10px; }
+.pay-terms .icon { color: var(--teal-dark); }
+.pay-methods li { display: flex; align-items: flex-start; gap: 10px; }
+.pay-method-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--teal-tint); color: var(--teal-deep); }
+.pay-method-text { display: grid; }
+.pay-method-text small { color: var(--ink-soft); }
+.pay-compact { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pay-compact h3 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.95rem; color: var(--teal-deep); }
+.pay-compact ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 0.88rem; }
+.pay-compact li { display: flex; align-items: center; gap: 8px; }
+.pay-compact li .pending-badge { margin-left: auto; }
+.pay-compact p { display: flex; gap: 6px; margin: 0; font-size: 0.82rem; color: var(--ink-soft); }
+
+.distance-widget { display: grid; gap: 10px; justify-items: start; }
+.distance-result:empty { display: none; }
+.distance-result p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.distance-main strong { font-size: 1.25rem; color: var(--teal-deep); }
+.distance-main span, .distance-drive em { color: var(--ink-soft); font-style: normal; }
+.distance-drive, .distance-fallback, .distance-loading { color: var(--ink); }
+.distance-route { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 600; }
+.distance-privacy { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.8rem; color: var(--ink-soft); }
+.location-card { display: grid; gap: 14px; padding: 22px; border-radius: 20px; background: #fff; border: 1px solid var(--line); }
+.location-card h3 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--teal-deep); }
+.location-card > p { margin: 0; color: var(--ink-soft); }
+.booking-box .distance-widget { padding-top: 12px; border-top: 1px solid var(--line); }
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar-menu [data-calendar-toggle] .icon:last-child { transition: none; }
+}
+
+.stay-card:has(.calendar-options:not([hidden])), .reminder:has(.calendar-options:not([hidden])) { position: relative; z-index: 5; overflow: visible; }

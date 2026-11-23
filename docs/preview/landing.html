@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="pt-BR" class="js-motion">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sítio da Véinha — Resort rural em Ibiraci-MG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/icons.css">
+  <link rel="stylesheet" href="assets/motion.css">
+  <link rel="stylesheet" href="assets/landing.css">
+  <link rel="stylesheet" href="assets/booking-fields.css">
+  <link rel="stylesheet" href="assets/booking-checkout.css">
+  <link rel="stylesheet" href="assets/gallery.css">
+  <link rel="stylesheet" href="assets/landing-chat.css">
+  <link rel="stylesheet" href="assets/offers.css">
+  <link rel="stylesheet" href="assets/services.css">
+  <link rel="stylesheet" href="assets/portal.css">
+  <link rel="stylesheet" href="assets/ada-attribution.css">
+  <link rel="stylesheet" href="assets/tooltip.css">
+  <link rel="stylesheet" href="assets/card-form.css">
+</head>
+<body>
+  <div class="proto-banner"><a href="index.html">&larr; Voltar às telas</a><span class="tag">Protótipo — dados ilustrativos</span></div>
+
+  <header class="site-nav" data-shrink-on-scroll>
+    <a class="logo" href="#topo" aria-label="Sítio da Véinha, início">
+      <img class="logo-mark" src="assets/logo-veinha-mark.svg" alt="" width="44" height="46">
+      <span>Sítio da Véinha</span>
+    </a>
+    <nav aria-label="Seções">
+      <a href="#hospedagem"><svg class="icon" aria-hidden="true"><use href="#i-bed"/></svg>Hospedagem</a>
+      <a href="#restaurante"><svg class="icon" aria-hidden="true"><use href="#i-utensils"/></svg>Restaurante</a>
+      <a href="#eventos"><svg class="icon" aria-hidden="true"><use href="#i-party"/></svg>Eventos</a>
+      <a href="#sustentabilidade"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg>Valores</a>
+    </nav>
+    <a class="icon-button account-link" href="conta.html" aria-label="Minha conta" title="Minha conta"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></a>
+    <a class="btn btn-primary" href="#disponibilidade"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span>Reservar</span></a>
+  </header>
+
+  <main id="topo">
+    <section class="hero on-dark">
+      <img class="hero-photo" src="assets/photos/vista-aerea.webp" alt="Vista aérea do Sítio da Véinha, com a mata, os lagos e a casa sede" fetchpriority="high" decoding="async">
+      <div class="hero-text">
+        <span class="eyebrow hero-anim"><svg class="icon" aria-hidden="true"><use href="#i-map-pin"/></svg>Ibiraci-MG · perto da Serra da Canastra</span>
+        <h1 class="hero-anim">Sítio da Véinha</h1>
+        <p class="hero-lead hero-anim">Resort rural com jeito de casa de vó</p>
+        <ul class="hero-facts hero-anim">
+          <li><svg class="icon" aria-hidden="true"><use href="#i-coffee"/></svg>Café colonial nos chalés</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg>Piscina natural, sauna e ofurô</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-flame"/></svg>Fogão a lenha</li>
+        </ul>
+        <div class="hero-actions hero-anim">
+          <a class="btn btn-light" href="#disponibilidade"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Ver datas e reservar</a>
+          <button type="button" class="btn btn-ghost-light" data-open-chat><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg>Conversar</button>
+          <a class="icon-button wa-alt is-light" href="whatsapp.html" aria-label="Prefere pelo WhatsApp?" title="Prefere pelo WhatsApp?"><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg></a>
+        </div>
+      </div>
+      <img class="hero-logo hero-anim" src="assets/logo-veinha-light.svg" alt="Logotipo do Sítio da Véinha" width="220" height="358">
+    </section>
+
+    <section class="availability" id="disponibilidade" aria-labelledby="availability-title">
+      <h2 id="availability-title"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Ver disponibilidade</h2>
+      <form id="availabilityForm" class="availability-form" novalidate>
+        <div class="field" id="datesField">
+          <span class="field-label" id="datesLabel"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Datas</span>
+          <button type="button" class="field-trigger" data-trigger aria-haspopup="dialog" aria-expanded="false" aria-labelledby="datesLabel datesValue">
+            <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span class="field-value" id="datesValue" data-value></span><svg class="icon icon-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </button>
+        </div>
+        <div class="field" id="guestsField">
+          <span class="field-label" id="guestsLabel"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>Hóspedes</span>
+          <button type="button" class="field-trigger" data-trigger aria-haspopup="dialog" aria-expanded="false" aria-labelledby="guestsLabel guestsValue">
+            <svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><span class="field-value" id="guestsValue" data-value></span><svg class="icon icon-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </button>
+        </div>
+        <button type="submit" class="btn btn-primary submit-button"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Verificar</button>
+      </form>
+      <p class="booking-hint">Reserve aqui em poucos passos — ou fale com a gente no WhatsApp.</p>
+      <div id="availabilityResults" class="availability-results" aria-live="polite"></div>
+      <section class="results-terms" aria-labelledby="terms-title">
+        <h3 id="terms-title"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>Condições</h3>
+        <ul>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>Sinal de 30% por Pix</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg>Chalés: sex e sáb +20%</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-coffee"/></svg>Chalés: café colonial incluso</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Casa da Roça: pacote sex 10h → dom 18h</li>
+        </ul>
+      </section>
+    </section>
+
+    <section class="section" id="hospedagem">
+      <div class="section-head" data-reveal>
+        <span class="eyebrow-dark">Hospedagem</span>
+        <h2>Seis jeitos de ficar</h2>
+        <ul class="fact-row">
+          <li><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg>Chalés: check-in 14h · check-out 11h</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-coffee"/></svg>Café colonial nos chalés</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Casa da Roça: sex 10h → dom 18h</li>
+        </ul>
+      </div>
+      <div id="houseOffer"></div>
+      <h3 class="offer-subhead" data-reveal>Chalés</h3>
+      <div class="offer-grid" id="chaletGrid"></div>
+      <div class="see-all-row"><a class="btn btn-ghost" href="produtos.html?tipo=hospedagem" data-see-all="hospedagem"></a></div>
+    </section>
+
+    <section class="section section-warm" id="restaurante">
+      <div class="split">
+        <div data-reveal>
+          <span class="eyebrow-dark">Restaurante</span>
+          <h2>Comida mineira no fogão a lenha</h2>
+          <ul class="icon-list">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-utensils"/></svg>Almoço sex a dom · 11h30–15h30</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-music"/></svg>Jantar com música ao vivo · sáb</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg>Horta e pomar do sítio</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>Aberto a visitantes</li>
+          </ul>
+          <div class="button-row">
+            <button type="button" class="btn btn-primary" data-open-chat><svg class="icon" aria-hidden="true"><use href="#i-utensils"/></svg>Reservar mesa</button>
+            <a class="btn btn-ghost" href="detalhe.html?id=restaurante"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg>Fotos e detalhes</a>
+            <a class="icon-button wa-alt" href="whatsapp.html" aria-label="Prefere pelo WhatsApp?" title="Prefere pelo WhatsApp?"><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg></a>
+          </div>
+        </div>
+        <div class="media media-tall" data-reveal><img src="assets/photos/restaurante-salao-mesas.webp" alt="Salão do restaurante do sítio com mesas de madeira postas" loading="lazy" decoding="async" width="1400" height="933"></div>
+      </div>
+    </section>
+
+    <section class="section" id="eventos">
+      <div class="split is-reverse">
+        <div data-reveal>
+          <span class="eyebrow-dark">Casamentos e eventos</span>
+          <h2>O seu dia, no seu ritmo</h2>
+          <ul class="icon-list">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>Até 200 pessoas</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg>Casamentos, festas e encontros</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-tent"/></svg>Sítio inteiro só para você</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-handshake"/></svg>Equipe própria do início ao fim</li>
+          </ul>
+          <div class="button-row">
+            <button type="button" class="btn btn-primary" data-book-event=""><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Reservar data</button>
+            <a class="icon-button wa-alt" href="whatsapp.html" aria-label="Prefere pelo WhatsApp?" title="Prefere pelo WhatsApp?"><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg></a>
+          </div>
+          <p class="booking-hint">Reserve aqui em poucos passos — ou fale com a gente no WhatsApp.</p>
+        </div>
+        <div class="media media-tall" data-reveal><img src="assets/photos/casa-sede.webp" alt="Casa sede do Sítio da Véinha, onde acontecem os eventos" loading="lazy" decoding="async" width="1024" height="682"></div>
+      </div>
+      <h3 class="offer-subhead" data-reveal>Pacotes de evento</h3>
+      <div class="offer-grid" id="eventPackages"></div>
+      <div class="see-all-row"><a class="btn btn-ghost" href="produtos.html?tipo=eventos" data-see-all="eventos"></a></div>
+    </section>
+
+    <section class="section section-gallery" aria-labelledby="gallery-title">
+      <div class="section-head" data-reveal>
+        <span class="eyebrow-dark">Galeria</span>
+        <h2 id="gallery-title">Um pouquinho do sítio</h2>
+      </div>
+      <div class="gallery" id="gallery">
+        <button type="button" class="gallery-item" data-gallery-item data-reveal><img src="assets/photos/fim-de-tarde-lago-campo.webp" alt="Fim de tarde sobre o lago e o campo do sítio" loading="lazy" decoding="async"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+        <button type="button" class="gallery-item" data-gallery-item data-reveal><img src="assets/photos/restaurante-fogao-a-lenha.webp" alt="Fogão a lenha do restaurante com panelas de barro" loading="lazy" decoding="async"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+        <button type="button" class="gallery-item" data-gallery-item data-reveal><img src="assets/photos/restaurante-varanda-vista.webp" alt="Salão envidraçado com mesas de madeira e vista para o campo" loading="lazy" decoding="async"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+        <button type="button" class="gallery-item" data-gallery-item data-reveal><img src="assets/photos/queijo-artesanal.webp" alt="Queijo artesanal servido no sítio" loading="lazy" decoding="async"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+        <button type="button" class="gallery-item" data-gallery-item data-reveal><img src="assets/photos/embutidos-artesanais.webp" alt="Embutidos artesanais do sítio" loading="lazy" decoding="async"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+        <button type="button" class="gallery-item" data-gallery-item data-reveal><img src="assets/photos/piscina-natural-fogueira.webp" alt="Piscina natural com fogueira acesa ao lado" loading="lazy" decoding="async"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+        <button type="button" class="gallery-item" data-gallery-item data-reveal><img src="assets/photos/casa-sede.webp" alt="Casa sede do Sítio da Véinha" loading="lazy" decoding="async"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+      </div>
+    </section>
+
+    <section class="section" id="pagamento" aria-labelledby="payment-title">
+      <div class="section-head" data-reveal>
+        <span class="eyebrow-dark">Pagamento</span>
+        <h2 id="payment-title">Formas de pagamento</h2>
+      </div>
+      <div id="paymentInfo" data-reveal></div>
+    </section>
+
+    <section class="section" id="como-chegar" aria-labelledby="location-title">
+      <div class="location-card" data-reveal>
+        <h3 id="location-title"><svg class="icon" aria-hidden="true"><use href="#i-map-pin"/></svg>Como chegar</h3>
+        <p>Ibiraci-MG, perto de Franca-SP e da Serra da Canastra.</p>
+        <div id="distanceWidget"></div>
+      </div>
+    </section>
+
+    <section class="section section-teal on-dark" id="sustentabilidade">
+      <div class="section-head" data-reveal>
+        <span class="eyebrow">O que nos move</span>
+        <h2>Cuidar do lugar e de quem vive nele</h2>
+      </div>
+      <div class="values">
+        <article data-reveal><span class="value-icon"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg></span><h3>Sustentabilidade</h3><p>Energia solar, reúso de água e horta orgânica.</p></article>
+        <article data-reveal><span class="value-icon"><svg class="icon" aria-hidden="true"><use href="#i-accessibility"/></svg></span><h3>Acessibilidade</h3><p>Chalé adaptado e caminhos nivelados.</p></article>
+        <article data-reveal><span class="value-icon"><svg class="icon" aria-hidden="true"><use href="#i-handshake"/></svg></span><h3>Comunidade</h3><p>Produtores e equipe de Ibiraci.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer landing-footer">
+    <img class="footer-logo" src="assets/logo-veinha.svg" alt="Logotipo do Sítio da Véinha" width="84" height="137" loading="lazy">
+    <ul class="footer-contact">
+      <li><svg class="icon" aria-hidden="true"><use href="#i-map-pin"/></svg>Ibiraci-MG</li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Check-in 14h · Check-out 11h</li>
+      <li><a href="whatsapp.html"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg>WhatsApp</a></li>
+      <li><a href="conta.html"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>Minha conta</a></li>
+    </ul>
+    <div data-ada-attribution data-variant="white-label"></div>
+  </footer>
+
+  <button type="button" class="chat-fab on-dark" id="chatFab" aria-expanded="false" aria-controls="chatPanel" aria-label="Fale com a gente">
+    <svg class="icon icon-lg" aria-hidden="true"><use href="#i-message"/></svg>
+    <span>Fale com a gente</span>
+  </button>
+
+  <section class="chat-panel" id="chatPanel" role="dialog" aria-label="Assistente do Sítio da Véinha" hidden>
+    <header class="chat-head on-dark">
+      <span class="chat-avatar"><img src="assets/logo-veinha-mark.svg" alt="" width="30" height="30"></span>
+      <div class="chat-title"><strong>Assistente da Véinha</strong><small>Responde na hora</small></div>
+      <button type="button" class="chat-icon-button" id="chatRestart" aria-label="Recomeçar conversa" title="Recomeçar conversa"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+      <button type="button" class="chat-icon-button" id="chatClose" aria-label="Fechar chat"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="chat-log" id="chatLog" aria-live="polite"></div>
+    <div class="chat-options" id="chatOptions"></div>
+    <p class="chat-foot">Atendimento automático · Reservada</p>
+  </section>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/icons.js"></script>
+  <script src="assets/payment-methods.js"></script>
+  <script src="assets/holidays.js"></script>
+  <script src="assets/chat-flow.js"></script>
+  <script src="assets/ui-utils.js"></script>
+  <script src="assets/unit-meta.js"></script>
+  <script src="assets/motion.js"></script>
+  <script src="assets/chat-options.js"></script>
+  <script src="assets/date-range-markup.js"></script>
+  <script src="assets/date-range-picker.js"></script>
+  <script src="assets/guests-picker.js"></script>
+  <script src="assets/booking-fields.js"></script>
+  <script src="assets/pix-qr.js"></script>
+  <script src="assets/checkout-payment.js"></script>
+  <script src="assets/card-brands.js"></script>
+  <script src="assets/card-form.js"></script>
+  <script src="assets/card-panel.js"></script>
+  <script src="assets/booking-checkout.js"></script>
+  <script src="assets/gallery.js"></script>
+  <script src="assets/landing-chat.js"></script>
+  <script src="assets/painel-modules-data.js"></script>
+  <script src="assets/offer-photos.js"></script>
+  <script src="assets/offer-lodging.js"></script>
+  <script src="assets/offer-events.js"></script>
+  <script src="assets/offer-experiences.js"></script>
+  <script src="assets/offer-catalog.js"></script>
+  <script src="assets/offer-cards.js"></script>
+  <script src="assets/card-carousel.js"></script>
+  <script src="assets/calendar-links.js"></script>
+  <script src="assets/payment-info.js"></script>
+  <script src="assets/site-distance.js"></script>
+  <script src="assets/availability-cards.js"></script>
+  <script src="assets/portal-actions.js"></script>
+  <script src="assets/event-booking.js"></script>
+  <script src="assets/quote-request.js"></script>
+  <script src="assets/landing.js"></script>
+  <script src="assets/ada-attribution.js"></script>
+  <script src="assets/tooltip.js"></script>
+</body>
+</html>

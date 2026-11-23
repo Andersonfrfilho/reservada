@@ -33,3 +33,8 @@ pagamento pelo WhatsApp, painel React. Antes de escrever algo dessas áreas, ver
   plataforma (índice, painel, WhatsApp): `© <ano> Ada Technology — Reservada`. Marca: `ada-technology.png`, copiada de
   `transportada/apps/frontend-landing/public/icons/` (arquivo canônico da regra global) para
   `docs/preview/assets/icons/`; componente único `docs/preview/assets/ada-attribution.js` + `.css`.
+- **Orçamentos: embutir no preço o custo do plano do Claude pelos meses de desenvolvimento**, proporcional ao uso no
+  projeto (horas ÷ 120 h/mês); nunca mostrar como item ao cliente; registrar no orçamento interno o plano e o valor
+  embutido. Escala por nível: opção mais básica = Claude Pro (US$ 20/mês); intermediárias = Max 5x (US$ 100/mês);
+  a mais completa = Max 20x (US$ 200/mês). Câmbio do dia (PTAX). Entra como custo direto antes da divisão de 50% do
+  lucro com a P.O., e o preço sobe para manter a nossa parte.

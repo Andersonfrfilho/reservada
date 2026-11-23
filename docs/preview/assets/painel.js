@@ -69,7 +69,7 @@
       <div class="kpis">
         <article class="kpi"><span>Reservas do mês</span><strong>${countedBookings.length}</strong><small>+18% sobre o mês anterior</small></article>
         <article class="kpi"><span>Ocupação</span><strong>${averageOccupancy}%</strong><small>+7 pontos sobre o mês anterior</small></article>
-        <article class="kpi"><span>Sinais recebidos</span><strong>${V.formatBRL(depositsReceived)}</strong><small>Pix, cartão e boleto, conferidos sozinhos</small></article>
+        <article class="kpi"><span>Sinais recebidos</span><strong>${V.formatBRL(depositsReceived)}</strong><small>Pix, cartão e boleto sozinhos; transferência pela equipe</small></article>
         <article class="kpi"><span>Atendidas pelo robô</span><strong>${ROBOT_ATTENDED_RATE}%</strong><small>sem a equipe precisar entrar</small></article>
       </div>
       <div class="charts">

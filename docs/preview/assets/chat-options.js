@@ -14,7 +14,9 @@
     paid: 'check-circle',
     'pay:pix': 'qr',
     'pay:card': 'credit-card',
-    'pay:boleto': 'barcode'
+    'pay:boleto': 'barcode',
+    'pay:debit': 'credit-card',
+    'pay:transfer': 'refresh'
   };
 
   const PREFIX_ICONS = [

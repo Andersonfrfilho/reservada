@@ -320,8 +320,8 @@
         { from: 'client', text: 'Boa tarde! Vocês têm chalé livre para o dia 9?', time: '14:21' },
         { from: 'bot', text: 'Boa tarde, Helena! Consultei a agenda: o Chalé 4 está livre por 2 noites. Quer que eu segure?', time: '14:21' },
         { from: 'client', text: 'Quero sim, somos em 2.', time: '14:24' },
-        { from: 'bot', text: 'Segurei o Chalé 4 por 2 horas. Segue o Pix do sinal de 30%.', time: '14:24' },
-        { from: 'client', text: 'Vou pagar agora, só um minuto.', time: '14:32' }
+        { from: 'bot', text: 'Segurei o Chalé 4 por 24 horas. O sinal de 30% pode ser por Pix, cartão, boleto ou transferência. Como prefere?', time: '14:24' },
+        { from: 'client', text: 'Pix. Vou pagar agora, só um minuto.', time: '14:32' }
       ]
     },
     {

@@ -24,8 +24,8 @@ Consequências:
 
 1. Robô no WhatsApp que atende 24 h, qualifica o contato e coleta o que o atendente precisa para fechar.
 2. Agenda única que torna **impossível** reservar a mesma unidade duas vezes.
-3. Pré-reserva com pagamento online — Pix (sinal), cartão de crédito parcelado ou boleto: a data fica segura por um
-   prazo e só vira reserva com o pagamento conferido.
+3. Pré-reserva com pagamento do sinal, pelo WhatsApp e pelo portal — Pix, cartão (crédito parcelado ou débito), boleto
+   ou transferência: a data fica segura por um prazo e só vira reserva com o pagamento conferido.
 4. Painel em que o dono e a equipe veem agenda, reservas e conversas, e assumem o atendimento.
 5. Catálogo de produtos (hospedagem, espaço, restaurante, extras) com preço e disponibilidade por dia.
 6. Usuários do sistema com perfis de acesso e trilha de quem fez o quê.
@@ -108,14 +108,18 @@ Como contato, quero saber na hora se tem vaga e quanto custa.
 - Pacote "sob consulta" ou sem preço cadastrado → responde a disponibilidade e passa o valor para o atendente.
 
 ### H4 — Pré-reserva com pagamento
-Como contato, quero garantir a data pagando pelo próprio WhatsApp, do jeito que preferir.
+Como contato, quero garantir a data pagando pelo WhatsApp ou pelo portal, do jeito que preferir.
 - Contato aceita → sistema cria pré-reserva (`hold`) e pergunta a forma de pagamento:
   - **Pix**: sinal de 30% a 50%, configurável por pacote; o robô segura as unidades do pacote por **24 h**; QR e
     copia-e-cola na conversa.
   - **Cartão de crédito**: valor total em até N parcelas (padrão 6, juros: Q6); link de pagamento do provedor —
     o número do cartão é digitado só na página do provedor, nunca no sistema; hold de 2 h.
+  - **Cartão de débito**: sinal pelo mesmo link do provedor (débito online); hold de 2 h, como o crédito.
   - **Boleto**: valor total; só aparece com entrada a 7 dias ou mais; vence em 2 dias; hold até o vencimento mais o
-    prazo de compensação.
+    prazo de compensação; confirma só na compensação.
+  - **Transferência**: sinal por TED/PIX para a conta do sítio, sem provedor; o contato envia o comprovante e uma
+    pessoa confere e confirma no painel (com auditoria); hold de até **24 h**.
+- As mesmas formas e prazos valem no portal: a pré-reserva feita no site segue as regras acima.
 - Sinal pago dentro do prazo → reserva `deposit_paid`; vira `confirmed` só com o sinal pago **e** o contrato marcado
   como assinado no painel. Mensagem de confirmação com resumo, regras e política de cancelamento.
 - Prazo vencido sem pagamento → `hold` expira, unidade volta a ficar livre, contato recebe aviso.
@@ -128,11 +132,12 @@ Como contato, quero garantir a data pagando pelo próprio WhatsApp, do jeito que
 - Limite de holds ativos por contato: 1 por padrão, configurável.
 
 ### H4b — Saldo e caução
-- O saldo vence 7 dias úteis antes (calendário do tenant); nada é pago na entrada.
+- O saldo vence 7 dias úteis antes (calendário do tenant); nada é pago na entrada. Pode ser pago por Pix, cartão,
+  boleto ou transferência, pelo WhatsApp e pelo portal.
 - Cobrança do saldo + caução com antecedência configurável (padrão: 5 dias antes do vencimento) e lembretes por
   template.
 - Saldo vencido vai para o atendente; o sistema não cancela sozinho.
-- Caução devolvida por Pix depois da vistoria (até 48 h), ou retida com motivo e foto (Q18).
+- Caução devolvida por Pix ou transferência depois da vistoria (até 48 h), ou retida com motivo e foto (Q18).
 
 ### H5 — Agenda e bloqueios
 Como dono, quero uma agenda única de tudo.
@@ -158,7 +163,8 @@ Como recepção, quero registrar a reserva de quem ligou ou chegou no sítio e o
 - Reserva manual passa pela mesma regra de disponibilidade (H5) e registra o **canal de origem**: WhatsApp e site
   automáticos; telefone, Instagram e balcão escolhidos por quem lança.
 - Pagamento de balcão registrado à mão: cartão de débito, dinheiro, transferência, com auditoria. Pix, cartão de
-  crédito e boleto vindos do provedor nunca são lançados à mão.
+  crédito e débito online e boleto vindos do provedor nunca são lançados à mão; a transferência do sinal é conferida
+  no painel (H4).
 - Lista de reservas com canal, forma de pagamento (e parcelas), valor pago e saldo; filtros por status, canal e forma.
 
 ### H9 — Usuários do sistema

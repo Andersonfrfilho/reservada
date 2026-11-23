@@ -3,7 +3,8 @@
   'use strict';
 
   const V = global.Veinha;
-  const HOLD_SECONDS = 2 * 60 * 60;
+  const HOLD_SECONDS = 24 * 60 * 60;
+  const DEMO_BANK_ROWS = [['Favorecido', 'Sítio da Véinha (demonstração)'], ['Banco', '000 · Agência 0001'], ['Conta', '00000-0'], ['Chave Pix (CNPJ)', '00.000.000/0001-00']];
   const STORAGE_KEY = 'veinha.newReservations';
 
   function formatCountdown(totalSeconds) {
@@ -55,13 +56,23 @@
     return { element: panel, dispose: () => {} };
   }
 
+  function createTransferPanel(params) {
+    const { amount, onPay } = params;
+    const rows = DEMO_BANK_ROWS.map(([term, value]) => `<div><dt>${term}</dt><dd>${V.escapeHtml(value)}</dd></div>`).join('');
+    const panel = document.createElement('div');
+    panel.className = 'pay-panel transfer-panel';
+    panel.innerHTML = `<div class="pix-hold">${V.icon('clock')}<span>Unidade segurada por até <strong>24 horas</strong></span></div><p class="pix-amount">Sinal de 30% <strong>${V.formatBRL(amount)}</strong></p><dl class="price-list">${rows}</dl><p class="pay-secure">${V.icon('users')}Envie o comprovante: a equipe confere no painel e confirma a reserva em até 24 h.</p><button type="button" class="btn btn-primary pix-pay">${V.icon('receipt')}<span>Enviar comprovante (simulação)</span></button><p class="pix-demo">Demonstração: dados bancários fictícios.</p>`;
+    panel.querySelector('.pix-pay').addEventListener('click', () => onPay({}));
+    return { element: panel, dispose: () => {} };
+  }
+
   function createSuccessPanel(params) {
-    const { reservationCode, rows, calendarHtml, unitId } = params;
+    const { reservationCode, rows, calendarHtml, unitId, title } = params;
     const terms = V.stayTermsFor(unitId);
     const panel = document.createElement('div');
     panel.className = 'success-panel';
     const list = rows.map(([term, value]) => `<div><dt>${V.escapeHtml(term)}</dt><dd>${V.escapeHtml(value)}</dd></div>`).join('');
-    panel.innerHTML = `<svg class="success-check" viewBox="0 0 52 52" aria-hidden="true"><circle class="success-circle" cx="26" cy="26" r="24" fill="none"/><path class="success-tick" d="M14 27l8 8 16-17" fill="none"/></svg><h3 tabindex="-1">Reserva confirmada</h3><p class="success-code">${V.icon('receipt')}<span>Código <strong>${V.escapeHtml(reservationCode)}</strong></span></p><dl class="price-list">${list}</dl><p class="success-note">${V.icon('clock')}${terms.shortCheckIn} · ${terms.shortCheckOut} · ${V.icon(terms.highlight.icon)}${terms.highlight.label}</p>${calendarHtml ?? ''}<div class="checkout-actions"><a class="btn btn-primary" href="conta.html">${V.icon('user')}<span>Ver minha reserva</span></a><button type="button" class="btn btn-ghost" data-close-checkout>Fechar</button></div>`;
+    panel.innerHTML = `<svg class="success-check" viewBox="0 0 52 52" aria-hidden="true"><circle class="success-circle" cx="26" cy="26" r="24" fill="none"/><path class="success-tick" d="M14 27l8 8 16-17" fill="none"/></svg><h3 tabindex="-1">${V.escapeHtml(title ?? 'Reserva confirmada')}</h3><p class="success-code">${V.icon('receipt')}<span>Código <strong>${V.escapeHtml(reservationCode)}</strong></span></p><dl class="price-list">${list}</dl><p class="success-note">${V.icon('clock')}${terms.shortCheckIn} · ${terms.shortCheckOut} · ${V.icon(terms.highlight.icon)}${terms.highlight.label}</p>${calendarHtml ?? ''}<div class="checkout-actions"><a class="btn btn-primary" href="conta.html">${V.icon('user')}<span>Ver minha reserva</span></a><button type="button" class="btn btn-ghost" data-close-checkout>Fechar</button></div>`;
     return panel;
   }
 
@@ -76,6 +87,7 @@
 
   V.createPixPanel = createPixPanel;
   V.createBoletoPanel = createBoletoPanel;
+  V.createTransferPanel = createTransferPanel;
   V.createSuccessPanel = createSuccessPanel;
   V.saveNewReservation = saveReservation;
   V.NEW_RESERVATIONS_KEY = STORAGE_KEY;

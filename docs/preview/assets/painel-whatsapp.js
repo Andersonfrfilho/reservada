@@ -16,9 +16,9 @@
   ];
   const TEMPLATE_STATUS = { approved: ['Aprovado', 'check-circle'], review: ['Em análise', 'clock'], rejected: ['Rejeitado', 'x-circle'] };
   const TEMPLATES = [
-    { name: 'pre_reserva_pix', category: 'Utilidade', language: 'pt_BR', status: 'approved', preview: 'Oi, {{1}}! Sua pré-reserva do {{2}} está segurada até {{3}}. Pague o sinal pelo Pix: {{4}}' },
+    { name: 'pre_reserva_sinal', category: 'Utilidade', language: 'pt_BR', status: 'approved', preview: 'Oi, {{1}}! Sua pré-reserva do {{2}} está segurada até {{3}}. Pague o sinal por Pix, cartão, boleto ou transferência: {{4}}' },
     { name: 'lembrete_saldo', category: 'Utilidade', language: 'pt_BR', status: 'approved', preview: 'Faltam {{1}} dias para sua estadia. O saldo de {{2}} vence em {{3}}.' },
-    { name: 'devolucao_caucao', category: 'Utilidade', language: 'pt_BR', status: 'review', preview: 'A caução de {{1}} foi devolvida por Pix. Obrigado por ficar com a gente!' },
+    { name: 'devolucao_caucao', category: 'Utilidade', language: 'pt_BR', status: 'review', preview: 'A caução de {{1}} foi devolvida por Pix ou transferência. Obrigado por ficar com a gente!' },
     { name: 'promo_feriado', category: 'Marketing', language: 'pt_BR', status: 'rejected', preview: 'Feriado chegando! Chalés com café colonial a partir de {{1}}.' }
   ];
   const AUTOMATIC = [
@@ -27,7 +27,7 @@
     ['Lembrete de saldo', '7 dias úteis antes da chegada', true],
     ['Devolução de caução', 'Depois da vistoria de saída', false]
   ];
-  const QUICK_REPLIES = ['/pix — Segue o Pix do sinal: …', '/endereco — Estamos em Ibiraci-MG. Mando a localização?', '/checkin — Check-in nos chalés a partir das 14h.'];
+  const QUICK_REPLIES = ['/sinal — Pode pagar o sinal por Pix, cartão, boleto ou transferência: …', '/endereco — Estamos em Ibiraci-MG. Mando a localização?', '/checkin — Check-in nos chalés a partir das 14h.'];
   const HANDOFF_WORDS = ['atendente', 'pessoa', 'humano', 'reclamação', 'cancelar'];
 
   function accountHtml() {

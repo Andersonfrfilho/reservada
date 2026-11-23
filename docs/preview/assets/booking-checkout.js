@@ -147,6 +147,7 @@
       const handlePay = (details) => showSuccess({ methodId, charge, installments: details?.installments ?? 1 });
       if (methodId === 'card' || methodId === 'debit') return V.createCardPanel({ amount: charge.amount, kind: methodId === 'card' ? 'credit' : 'debit', guest, onPay: handlePay });
       if (methodId === 'boleto') return V.createBoletoPanel({ total: charge.amount, onPay: handlePay });
+      if (methodId === 'transfer') return V.createTransferPanel({ amount: charge.amount, onPay: handlePay });
       return V.createPixPanel({ amount: charge.amount, seedText: `${booking.unitId}${booking.checkInISO}`, remainingSeconds: booking.remainingSeconds, onPay: () => handlePay() });
     }
 
@@ -172,6 +173,7 @@
       else V.saveNewReservation({ code: reservationCode, unitId: booking.unitId, checkInISO: booking.checkInISO, checkOutISO: booking.checkOutISO, adults: booking.adults, children: booking.children, guestName: guest.name, paymentMethod: payment.methodId });
       const calendarHtml = V.calendarMenuHtml?.(V.stayCalendarEvent({ code: reservationCode, unitId: booking.unitId, checkInISO: booking.checkInISO, checkOutISO: booking.checkOutISO, adults: booking.adults, children: booking.children }));
       const panel = V.createSuccessPanel({
+        title: payment.methodId === 'transfer' ? 'Comprovante enviado: a equipe confere em até 24 h' : undefined,
         reservationCode,
         calendarHtml,
         unitId: booking.unitId,

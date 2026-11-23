@@ -13,12 +13,12 @@
     { id: 'pix', icon: 'qr', label: 'Pix', short: 'Pix · sinal para garantir a data', hint: 'Sinal agora, confirmação na hora', isConfirmed: true },
     { id: 'card', icon: 'credit-card', label: 'Cartão de crédito', short: 'Cartão de crédito', hint: 'À vista ou parcelado, condições a confirmar', isConfirmed: false },
     { id: 'debit', icon: 'credit-card', label: 'Cartão de débito', short: 'Cartão de débito', hint: 'À vista, no cartão de débito', isConfirmed: false },
-    { id: 'boleto', icon: 'barcode', label: 'Boleto', short: 'Boleto · à vista', hint: `Valor total, vence em ${BOLETO_DUE_DAYS} dias`, isConfirmed: false }
+    { id: 'boleto', icon: 'barcode', label: 'Boleto', short: 'Boleto · à vista', hint: `Valor total, vence em ${BOLETO_DUE_DAYS} dias`, isConfirmed: false },
+    { id: 'transfer', icon: 'refresh', label: 'Transferência', short: 'Transferência', hint: 'Sinal por TED, conferido pela equipe em até 24 h', isConfirmed: false }
   ];
 
   const DESK_PAYMENT_METHODS = [
-    { id: 'cash', icon: 'wallet', label: 'Dinheiro', short: 'Dinheiro no balcão', hint: 'Recebido pela equipe no check-in', isConfirmed: false },
-    { id: 'transfer', icon: 'refresh', label: 'Transferência / TED', short: 'TED/DOC', hint: 'Para eventos e grupos', isConfirmed: false }
+    { id: 'cash', icon: 'wallet', label: 'Dinheiro', short: 'Dinheiro no balcão', hint: 'Recebido pela equipe no check-in', isConfirmed: false }
   ];
   const PIX_TERMS = [
     { icon: 'shield', label: 'Sinal de 30% a 50% garante a data' },

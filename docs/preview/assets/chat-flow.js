@@ -57,7 +57,7 @@
     pix: {
       title: 'Unidade segurada, aguardando o Pix',
       bullets: [
-        'O robô bloqueou a unidade por 2 horas enquanto o Pix não chega.',
+        'O robô bloqueou a unidade por 24 horas enquanto o Pix não chega.',
         'O sinal de 30% é calculado e o Pix copia-e-cola gerado na hora.',
         'No painel, essa reserva aparece em âmbar, com contagem regressiva.'
       ]
@@ -65,7 +65,7 @@
     payment: {
       title: 'O cliente escolhe como pagar',
       bullets: [
-        'Pix com sinal, cartão ou boleto (cartão e boleto a confirmar), no mesmo fluxo.',
+        'Pix, cartão de crédito ou débito, boleto ou transferência (formas além do Pix a confirmar), no mesmo fluxo.',
         'Boleto só aparece quando a entrada é daqui a 7 dias ou mais.',
         'A unidade fica segurada enquanto o pagamento não chega.'
       ]
@@ -84,6 +84,14 @@
         'A linha digitável sai na hora, com vencimento em 2 dias.',
         'A unidade fica segurada até o vencimento.',
         'Se o boleto não for pago, a unidade volta para a agenda sozinha.'
+      ]
+    },
+    transfer: {
+      title: 'Transferência conferida pela equipe',
+      bullets: [
+        'O cliente recebe os dados da conta e envia o comprovante na conversa.',
+        'Uma pessoa confere no painel e confirma a reserva em até 24 horas.',
+        'Sem comprovante conferido no prazo, a unidade volta para a agenda.'
       ]
     },
     paid: {
@@ -309,7 +317,7 @@
       const hold = `Segurei ${unit.kind === 'house' ? 'a' : 'o'} *${unit.name}* para você. Como prefere pagar?`;
       const unitCard = { kind: 'unit', unitId, name: unit.name, detail: `${pluralize(stay.nights, 'noite', 'noites')} · ${describePeople(state.adults, state.children)}`, price: V.formatBRL(stay.total) };
       const checkInISO = V.toISO(choice.checkIn);
-      const options = V.PAYMENT_METHODS.filter((method) => method.id !== 'debit' && V.isPaymentMethodAvailable(method.id, checkInISO)).map((method) => ({ id: `pay:${method.id}`, label: method.short }));
+      const options = V.PAYMENT_METHODS.filter((method) => V.isPaymentMethodAvailable(method.id, checkInISO)).map((method) => ({ id: `pay:${method.id}`, label: method.short }));
       return makeTurn([unitCard, summary, text(hold)], options, NOTES.payment);
     }
 
@@ -318,16 +326,21 @@
       const { stay } = state;
       const charge = V.chargeFor(methodId, stay);
       const paid = [{ id: 'paid', label: 'Já paguei' }];
-      if (methodId === 'card') {
+      if (methodId === 'card' || methodId === 'debit') {
         const lastInstallment = V.buildInstallments(charge.amount).at(-1);
-        const intro = `Aqui está o link seguro para pagar *${V.formatBRL(charge.amount)}* no cartão, em até *${lastInstallment.label}*. A unidade fica segurada por *2 horas*.`;
+        const terms = methodId === 'card' ? `no cartão de crédito, em até *${lastInstallment.label}*` : 'no cartão de débito';
+        const intro = `Aqui está o link seguro para pagar *${V.formatBRL(charge.amount)}* ${terms}. A unidade fica segurada por *2 horas*.`;
         return makeTurn([text(intro), { kind: 'pix', label: 'Pagamento com cartão', code: 'https://pagar.sitiodaveinha.demo/R-1054', copyLabel: 'Copiar link' }], paid, NOTES.card);
       }
       if (methodId === 'boleto') {
         const intro = `Boleto de *${V.formatBRL(charge.amount)}*, com vencimento em *${V.formatWeekdayDate(V.boletoDueDate())}*. Segurei a unidade até lá.`;
         return makeTurn([text(intro), { kind: 'pix', label: `Boleto · ${V.formatBRL(charge.amount)}`, code: V.buildBoletoLine(charge.amount) }], paid, NOTES.boleto);
       }
-      const intro = `Segurei a unidade por *2 horas*. Sinal de 30%: *${V.formatBRL(charge.amount)}*. É só pagar o Pix abaixo.`;
+      if (methodId === 'transfer') {
+        const intro = `Sinal de 30%: *${V.formatBRL(charge.amount)}* por transferência. Segurei a unidade por até *24 horas*; mande o comprovante aqui que a equipe confere.`;
+        return makeTurn([text(intro), { kind: 'pix', label: 'Chave Pix (CNPJ) para TED', code: '00.000.000/0001-00', copyLabel: 'Copiar chave' }], [{ id: 'paid', label: 'Enviei o comprovante' }], NOTES.transfer);
+      }
+      const intro = `Segurei a unidade por *24 horas*. Sinal de 30%: *${V.formatBRL(charge.amount)}*. É só pagar o Pix abaixo.`;
       return makeTurn([text(intro), { kind: 'pix', amount: V.formatBRL(charge.amount), code: buildPixCode(charge.amount) }], paid, NOTES.pix);
     }
 
@@ -347,7 +360,7 @@
         ]
       };
       const info = `${V.stayTermsFor(state.unitId).summary} *Cancelamento:* até 7 dias antes, devolvemos o sinal; depois disso, remarcamos sem custo em até 6 meses.`;
-      return makeTurn([text('*Pagamento confirmado* ✅'), receipt, text(info), text('Estamos te esperando! Posso ajudar em mais alguma coisa?')], [BACK_TO_MENU], NOTES.paid);
+      return makeTurn([text(state.paymentMethod === 'transfer' ? '*Transferência conferida pela equipe* ✅' : '*Pagamento confirmado* ✅'), receipt, text(info), text('Estamos te esperando! Posso ajudar em mais alguma coisa?')], [BACK_TO_MENU], NOTES.paid);
     }
 
     function showRestaurant() {

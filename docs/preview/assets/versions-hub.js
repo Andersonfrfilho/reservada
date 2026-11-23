@@ -13,7 +13,7 @@
 
   function cardHtml(version) {
     const items = version.items.map((item) => `<li>${V.icon('check')}${esc(item)}</li>`).join('');
-    return `<article class="version-card"><h3>${esc(version.label)}</h3><p class="version-price">${esc(version.price)}<small> + ${esc(version.monthly)}</small></p><p class="version-term">${V.icon('clock')}${esc(version.term)}</p><ul>${items}</ul><a class="btn btn-primary btn-small" href="${startHref(version)}">Ver esta versão${V.icon('arrow-right')}</a></article>`;
+    return `<article class="version-card"><h3>${esc(version.label)}</h3><p class="version-price"><s class="version-list">${esc(version.listPrice)}</s> ${esc(version.price)}<small> + ${esc(version.monthly)}</small></p><p class="version-discount">2% de desconto na implantação e na mensalidade</p><p class="version-term">${V.icon('clock')}${esc(version.term)}</p><ul>${items}</ul><a class="btn btn-primary btn-small" href="${startHref(version)}">Ver esta versão${V.icon('arrow-right')}</a></article>`;
   }
 
   document.querySelectorAll('[data-versions]').forEach((grid) => {

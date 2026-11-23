@@ -5,14 +5,14 @@
 
   const V = global.Veinha || (global.Veinha = {});
   const VERSIONS = [
-    { id: 'v1', label: 'V1 — Vitrine', price: 'R$ 6.500', monthly: 'R$ 150/mês', term: '2 a 3 semanas', items: ['Site atual renovado', 'Catálogo de hospedagens e espaços por link'], start: 'produtos.html' },
-    { id: 'v2', label: 'V2 — Vitrine + robô e painel', price: 'R$ 14.500', monthly: 'R$ 690/mês', term: '4 a 6 semanas', items: ['Tudo da V1', 'Robô no WhatsApp oficial', 'Painel de conversas da equipe'], start: 'whatsapp.html' },
-    { id: 'v3', label: 'V3 — Eventos 1', price: 'R$ 29.800', monthly: 'R$ 690/mês', term: '7 a 8 semanas', items: ['Site novo de eventos', 'Robô no WhatsApp e chat no site', 'Conta do cliente e painel da equipe'], start: 'eventos.html#site' },
-    { id: 'v4', label: 'V4 — Eventos 2', price: 'R$ 44.500', monthly: 'R$ 990/mês', term: '10 a 12 semanas', items: ['Tudo da V3', 'Postagem única no site e nas redes', 'Funil de eventos'], start: 'eventos.html#postagem' },
-    { id: 'v5', label: 'V5 — Eventos 3', price: 'R$ 53.000', monthly: 'R$ 1.190/mês', term: '12 a 14 semanas', items: ['Tudo da V4', 'Visualização do evento com IA', 'Presença nos portais de casamento e eventos'], start: 'eventos.html#ia' },
-    { id: 'v6', label: 'V6 — Reservas A', price: 'R$ 7.800', monthly: 'R$ 690/mês', term: '8 a 10 semanas', items: ['Robô no WhatsApp', 'Painel de conversas', 'Usuários da equipe'], start: 'whatsapp.html' },
-    { id: 'v7', label: 'V7 — Reservas B', price: 'R$ 24.400', monthly: 'R$ 1.290/mês', term: '8 a 10 semanas', items: ['Tudo da V6', 'Agenda única e pré-reserva com pagamento', 'Catálogo com disponibilidade e painel do dono'], start: 'painel.html#agenda' },
-    { id: 'v8', label: 'V8 — Reservas C', price: 'R$ 34.400', monthly: 'R$ 1.690/mês', term: '8 a 10 semanas', items: ['Tudo da V7', 'Agenda sincronizada com Booking e Airbnb', 'Nota fiscal de serviço'], start: 'painel.html#whatsapp' }
+    { id: 'v1', label: 'V1 — Vitrine', listPrice: 'R$ 6.500', price: 'R$ 6.370', listMonthly: 'R$ 150/mês', monthly: 'R$ 147/mês', term: '2 a 3 semanas', items: ['Site atual renovado', 'Catálogo de hospedagens e espaços por link'], start: 'produtos.html' },
+    { id: 'v2', label: 'V2 — Vitrine + robô e painel', listPrice: 'R$ 14.500', price: 'R$ 14.210', listMonthly: 'R$ 690/mês', monthly: 'R$ 676,20/mês', term: '4 a 6 semanas', items: ['Tudo da V1', 'Robô no WhatsApp oficial', 'Painel de conversas da equipe'], start: 'whatsapp.html' },
+    { id: 'v3', label: 'V3 — Eventos 1', listPrice: 'R$ 29.800', price: 'R$ 29.204', listMonthly: 'R$ 690/mês', monthly: 'R$ 676,20/mês', term: '7 a 8 semanas', items: ['Site novo de eventos', 'Robô no WhatsApp e chat no site', 'Conta do cliente e painel da equipe'], start: 'eventos.html#site' },
+    { id: 'v4', label: 'V4 — Eventos 2', listPrice: 'R$ 44.500', price: 'R$ 43.610', listMonthly: 'R$ 990/mês', monthly: 'R$ 970,20/mês', term: '10 a 12 semanas', items: ['Tudo da V3', 'Postagem única no site e nas redes', 'Funil de eventos'], start: 'eventos.html#postagem' },
+    { id: 'v5', label: 'V5 — Eventos 3', listPrice: 'R$ 53.000', price: 'R$ 51.940', listMonthly: 'R$ 1.190/mês', monthly: 'R$ 1.166,20/mês', term: '12 a 14 semanas', items: ['Tudo da V4', 'Visualização do evento com IA', 'Presença nos portais de casamento e eventos'], start: 'eventos.html#ia' },
+    { id: 'v6', label: 'V6 — Reservas A', listPrice: 'R$ 7.800', price: 'R$ 7.644', listMonthly: 'R$ 690/mês', monthly: 'R$ 676,20/mês', term: '8 a 10 semanas', items: ['Robô no WhatsApp', 'Painel de conversas', 'Usuários da equipe'], start: 'whatsapp.html' },
+    { id: 'v7', label: 'V7 — Reservas B', listPrice: 'R$ 24.400', price: 'R$ 23.912', listMonthly: 'R$ 1.290/mês', monthly: 'R$ 1.264,20/mês', term: '8 a 10 semanas', items: ['Tudo da V6', 'Agenda única e pré-reserva com pagamento', 'Catálogo com disponibilidade e painel do dono'], start: 'painel.html#agenda' },
+    { id: 'v8', label: 'V8 — Reservas C', listPrice: 'R$ 34.400', price: 'R$ 33.712', listMonthly: 'R$ 1.690/mês', monthly: 'R$ 1.656,20/mês', term: '8 a 10 semanas', items: ['Tudo da V7', 'Agenda sincronizada com Booking e Airbnb', 'Nota fiscal de serviço'], start: 'painel.html#whatsapp' }
   ];
   const ALL = VERSIONS.map((version) => version.id);
   const OPTIONAL = [];

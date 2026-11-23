@@ -33,3 +33,5 @@ a.card.is-version-locked .version-lock { position: absolute; top: 12px; right: 1
 .version-card li .icon { color: var(--teal-dark); flex: none; margin-top: 2px; }
 .version-card .btn { justify-self: start; }
 @media (max-width: 900px) { .versions-grid { grid-template-columns: minmax(0, 1fr); } }
+.version-list { font-size: 0.9rem; font-weight: 500; color: var(--ink-soft); letter-spacing: 0; }
+.version-discount { justify-self: start; margin: 0; padding: 2px 8px; border-radius: 999px; background: #e6f4ea; color: #1b6b3a; font-size: 0.75rem; font-weight: 700; }

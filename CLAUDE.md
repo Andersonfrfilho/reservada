@@ -37,6 +37,8 @@ pagamento pelo WhatsApp, painel React. Antes de escrever algo dessas áreas, ver
   abaixo do logo (rodapés), usar só o símbolo** (`docs/preview/assets/icons/ada-technology.png`, a pirâmide), nunca o
   logo completo com "ADA TECHNOLOGY" — senão o nome aparece duas vezes. O logo completo fica só onde o nome não
   está escrito (topbar).
+  No rodapé, o nome aparece **uma vez só**: símbolo + a linha "© <ano> Ada Technology. Todos os direitos reservados.",
+  sem título "Ada Technology" em negrito.
 - **Orçamentos: embutir no preço o custo do plano do Claude pelos meses de desenvolvimento**, proporcional ao uso no
   projeto (horas ÷ 120 h/mês); nunca mostrar como item ao cliente; registrar no orçamento interno o plano e o valor
   embutido. Escala por nível: opção mais básica = Claude Pro (US$ 20/mês); intermediárias = Max 5x (US$ 100/mês);

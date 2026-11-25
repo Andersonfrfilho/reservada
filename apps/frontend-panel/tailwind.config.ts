@@ -18,7 +18,7 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
-      colors: { blue: RESERVADA_TEAL, indigo: RESERVADA_TEAL, sky: RESERVADA_TEAL },
+      colors: { blue: RESERVADA_TEAL, indigo: RESERVADA_TEAL, sky: RESERVADA_TEAL, brand: RESERVADA_TEAL },
       fontFamily: { sans: ['"Space Grotesk"', 'system-ui', 'sans-serif'] },
     },
   },

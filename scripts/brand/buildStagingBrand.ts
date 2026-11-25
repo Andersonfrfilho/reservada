@@ -35,16 +35,16 @@ function buildFavicon(mark: ParsedSvg): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvas} ${canvas}" role="img" aria-label="Sítio da Véinha — ambiente de homologação"><svg x="${canvas - iconSize}" y="0" width="${iconSize}" height="${iconSize}" viewBox="${x} ${y} ${width} ${height}">${mark.body}</svg>${emoji({ x: emojiSize * EMOJI_HALF_WIDTH, y: canvas - emojiSize * EMOJI_HALF_HEIGHT, size: emojiSize })}</svg>\n`;
 }
 
-/** Fica antes do nome, na faixa do texto: o canvas cresce só para a esquerda e o selo não cobre a marca. */
-const WORDMARK_CENTER_RATIO = 0.885;
+/**
+ * Dentro do desenho, no canto inferior esquerdo livre: entre a base do arco e o "• SÍTIO DA".
+ * Medido no logo de 1120×1824; o canvas não cresce, então o selo nunca fica para fora.
+ */
+const LOGO_BADGE = { centerXRatio: 0.1, centerYRatio: 0.752, sizeRatio: 0.15 } as const;
 
 function buildLogo(logo: ParsedSvg): string {
   const [x, y, width, height] = logo.viewBox;
-  const emojiSize = width * 0.3;
-  const padding = emojiSize * EMOJI_HALF_WIDTH * 2;
-  const viewBox = `${x - padding} ${y} ${width + padding} ${height}`;
-  const center = { x: x - padding + emojiSize * EMOJI_HALF_WIDTH, y: y + height * WORDMARK_CENTER_RATIO };
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" role="img" aria-label="Sítio da Véinha — ambiente de homologação">${logo.body}${emoji({ ...center, size: emojiSize })}</svg>\n`;
+  const center = { x: x + width * LOGO_BADGE.centerXRatio, y: y + height * LOGO_BADGE.centerYRatio };
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${width} ${height}" role="img" aria-label="Sítio da Véinha — ambiente de homologação">${logo.body}${emoji({ ...center, size: width * LOGO_BADGE.sizeRatio })}</svg>\n`;
 }
 
 async function readSvg(name: string): Promise<ParsedSvg> {

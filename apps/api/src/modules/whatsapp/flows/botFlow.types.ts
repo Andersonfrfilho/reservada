@@ -8,6 +8,7 @@ import type { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.servi
 import type { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import type { PackagesService } from '@/modules/catalog/packages.service';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
+import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
 
 // Product services the robot's actions and choice providers call.
@@ -16,6 +17,7 @@ export type BotFlowServices = {
   readonly realtimeHub: RealtimeHub;
   readonly contactsRepository: ContactsRepository;
   readonly botSettings: BotSettingsService;
+  readonly botTexts: BotTextRenderer;
   readonly packagesService: PackagesService;
   readonly menuItemsService: MenuItemsService;
   readonly advanceOrdersService: AdvanceOrdersService;

@@ -40,7 +40,7 @@
 - [x] T2.3 `catalog-module` + `products-ui`: cardápio (categoria = seção, agenda de disponibilidade, foto) e pacotes
   (preço sob consulta, `attributes` com capacidade e o que inclui). Migração dos dados do seed. Remove tabelas e telas
   próprias de cardápio e pacotes.
-- [ ] T2.4 `notification-module` + `notification-ui`: textos do robô e a resposta sugerida da reserva como modelos
+- [x] T2.4 `notification-module` + `notification-ui`: textos do robô e a resposta sugerida da reserva como modelos
   declarados (`templateDefinitions`), editor `TemplateDefinitionsEditor` no painel. Remove `bot_texts`.
 
 ## Fase 3 — Fica no Reservada (lógica de produto)

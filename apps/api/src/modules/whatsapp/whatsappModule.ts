@@ -10,6 +10,7 @@ import type { RealtimeHub } from '@/infra/http/realtimeHub';
 import { BOT_TEXT_DEFINITIONS } from '@/modules/bot/shared/botTexts.constant';
 import { describeBusinessHours, toModuleBusinessHours } from '@/modules/bot/shared/businessHours';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
+import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
 import { createPostgresInboundQueue, InboundWorker } from './postgresInboundQueue';
@@ -38,7 +39,8 @@ export type CreateWhatsAppModuleParams = {
   readonly realtimeHub: RealtimeHub;
   readonly tenantsService: TenantsService;
   readonly contactsRepository: ContactsRepository;
-  readonly services: Omit<BotFlowServices, 'database' | 'realtimeHub' | 'contactsRepository'>;
+  readonly botTexts: BotTextRenderer;
+  readonly services: Omit<BotFlowServices, 'database' | 'realtimeHub' | 'contactsRepository' | 'botTexts'>;
   readonly now?: (() => Date) | undefined;
   readonly graphBaseUrl?: string | undefined;
 };
@@ -92,10 +94,11 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
         params.contactsRepository.findName({ executor: params.database, tenantId: session.companyId, phone: session.whatsappNumber }),
       ]);
       const name = (profileName ?? storedName)?.trim();
-      return {
+      const variables = {
         tenantName: tenant.name, businessHoursText: describeBusinessHours(tenant.businessHours),
         contactName: name ?? '', contactFirstName: name?.split(/\s+/)[0] || NAMELESS_GREETING,
       };
+      return { ...variables, ...(await params.botTexts.flowVariables({ tenantId: session.companyId, variables })) };
     },
     ...(params.now ? { now: params.now } : {}),
   };
@@ -118,7 +121,9 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
     },
     hooks: createWhatsAppHooks({ database, contactsRepository: params.contactsRepository }),
   });
-  registerBotFlows({ module, services: { ...params.services, database, realtimeHub: params.realtimeHub, contactsRepository: params.contactsRepository } });
+  registerBotFlows({
+    module, services: { ...params.services, database, realtimeHub: params.realtimeHub, contactsRepository: params.contactsRepository, botTexts: params.botTexts },
+  });
   const worker = new InboundWorker({ database, process: (job) => module.webhook.processInboundDispatch.execute(job) });
   return { module, worker, isSimulator: params.environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR, appSecret: config.appSecret };
 }

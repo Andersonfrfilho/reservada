@@ -2,24 +2,13 @@
 import { and, asc, eq } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
-import { botMenuOptions, botTexts, faqEntries } from '@/infra/database/schema';
+import { botMenuOptions, faqEntries } from '@/infra/database/schema';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
-import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
+import { NotFoundError } from '@/shared/errors/AppError';
 
 import type { BotFaqEntry, BotMenuOption } from './shared/bot.types';
-import { BOT_TEXT_DEFINITIONS, BOT_TEXT_KEYS, isBotTextKey, type BotTextKey } from './shared/botTexts.constant';
 import type { MenuOptionAction } from './shared/menuActions.constant';
-
-export type BotTextView = {
-  readonly key: BotTextKey;
-  readonly label: string;
-  readonly description: string;
-  readonly body: string;
-  readonly defaultBody: string;
-  readonly isCustomized: boolean;
-  readonly placeholders: readonly string[];
-};
 
 export type MenuOptionInput = {
   readonly title: string;
@@ -47,35 +36,6 @@ type TenantQuery = { readonly executor?: DatabaseExecutor; readonly tenantId: st
 
 export class BotSettingsService {
   constructor(private readonly database: Database) {}
-
-  async loadTexts(params: TenantQuery): Promise<Record<BotTextKey, string>> {
-    const rows = await (params.executor ?? this.database).select().from(botTexts).where(eq(botTexts.tenantId, params.tenantId));
-    const custom = new Map(rows.map((row) => [row.key, row.body]));
-    return Object.fromEntries(BOT_TEXT_KEYS.map((key) => [key, custom.get(key) ?? BOT_TEXT_DEFINITIONS[key].defaultBody])) as Record<BotTextKey, string>;
-  }
-
-  async listTexts(tenantId: string): Promise<BotTextView[]> {
-    const rows = await this.database.select().from(botTexts).where(eq(botTexts.tenantId, tenantId));
-    const custom = new Map(rows.map((row) => [row.key, row.body]));
-    return BOT_TEXT_KEYS.map((key) => toTextView({ key, customBody: custom.get(key) }));
-  }
-
-  async updateText(params: ActorParams & { readonly key: string; readonly body: string }): Promise<BotTextView> {
-    const key = requireTextKey(params.key);
-    const body = params.body.trim();
-    if (!body) throw new ValidationError('O texto não pode ficar vazio');
-    await this.database.insert(botTexts).values({ tenantId: params.tenantId, key, body })
-      .onConflictDoUpdate({ target: [botTexts.tenantId, botTexts.key], set: { body, updatedAt: new Date() } });
-    await this.audit({ ...params, metadata: { text: key } });
-    return toTextView({ key, customBody: body });
-  }
-
-  async restoreText(params: ActorParams & { readonly key: string }): Promise<BotTextView> {
-    const key = requireTextKey(params.key);
-    await this.database.delete(botTexts).where(and(eq(botTexts.tenantId, params.tenantId), eq(botTexts.key, key)));
-    await this.audit({ ...params, metadata: { text: key, restored: true } });
-    return toTextView({ key, customBody: undefined });
-  }
 
   async listMenuOptions(params: TenantQuery): Promise<MenuOptionView[]> {
     const conditions = [eq(botMenuOptions.tenantId, params.tenantId)];
@@ -152,24 +112,6 @@ export class BotSettingsService {
       action: AUDIT_ACTION.BOT_SETTINGS_CHANGED, metadata: params.metadata,
     });
   }
-}
-
-function requireTextKey(key: string): BotTextKey {
-  if (!isBotTextKey(key)) throw new NotFoundError('Texto do robô');
-  return key;
-}
-
-function toTextView(params: { readonly key: BotTextKey; readonly customBody: string | undefined }): BotTextView {
-  const definition = BOT_TEXT_DEFINITIONS[params.key];
-  return {
-    key: params.key,
-    label: definition.label,
-    description: definition.description,
-    body: params.customBody ?? definition.defaultBody,
-    defaultBody: definition.defaultBody,
-    isCustomized: params.customBody !== undefined,
-    placeholders: definition.placeholders,
-  };
 }
 
 function toMenuOptionView(row: typeof botMenuOptions.$inferSelect): MenuOptionView {

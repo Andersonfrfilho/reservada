@@ -6,6 +6,8 @@ import { formatMoney } from '@/shared/text/formatters';
 import { describeIsoDate, parseTimeOfDay } from '@/shared/time/dates';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
+import { botTextVariable } from '@/modules/notification/templates.constant';
+
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
 import { availableItems, categoriesOf, failedCheck, listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 
@@ -65,7 +67,7 @@ export function createOrderProviders(services: BotFlowServices): ChoiceProviders
 }
 
 export function createOrderActions(services: BotFlowServices): FlowActions {
-  const { menuItemsService, contactsRepository, advanceOrdersService, database, realtimeHub } = services;
+  const { menuItemsService, contactsRepository, advanceOrdersService, database, realtimeHub, botTexts } = services;
   const findItem = async (params: { readonly tenantId: string; readonly menuItemId: string | undefined }) =>
     (await menuItemsService.list({ tenantId: params.tenantId, onlyAvailable: true })).find((item) => item.id === params.menuItemId);
   return {
@@ -83,7 +85,8 @@ export function createOrderActions(services: BotFlowServices): FlowActions {
     [FLOW_ACTION.PREPARE_QUANTITY]: async ({ node, session, context }) => {
       const item = await findItem({ tenantId: session.companyId, menuItemId: readText(context, CONTEXT_KEY.ORDER_ITEM_ID) });
       if (!item) return { next: String(node.actionParams?.['whenMissing'] ?? '') };
-      return { context: { [CONTEXT_KEY.ORDER_ITEM_NAME]: item.name } };
+      const question = await botTexts.renderBotText({ tenantId: session.companyId, key: 'order_ask_quantity', variables: { orderItemName: item.name } });
+      return { context: { [CONTEXT_KEY.ORDER_ITEM_NAME]: item.name, [botTextVariable('order_ask_quantity')]: question } };
     },
     [FLOW_ACTION.ADD_ORDER_ITEM]: async ({ session, context }) => {
       const quantity = parseFlowInteger(String(context[CONTEXT_KEY.ORDER_QUANTITY] ?? ''));
@@ -116,7 +119,8 @@ export function createOrderActions(services: BotFlowServices): FlowActions {
         items: lines.map((line) => ({ menuItemId: line.menuItemId, quantity: line.quantity })),
       });
       realtimeHub.publish({ tenantId: session.companyId, event: REALTIME_EVENT.ORDER, payload: { id: order.id } });
-      return { context: { [CONTEXT_KEY.ORDER_CODE]: order.code } };
+      const confirmation = await botTexts.renderBotText({ tenantId: session.companyId, key: 'order_confirmed', variables: { orderCode: order.code } });
+      return { context: { [CONTEXT_KEY.ORDER_CODE]: order.code, [botTextVariable('order_confirmed')]: confirmation } };
     },
   };
 }

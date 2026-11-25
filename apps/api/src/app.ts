@@ -14,6 +14,8 @@ import { buildCatalogHttp } from '@/modules/catalog/catalogHttp';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { ProductImagesStore } from '@/modules/catalog/productImages';
 import { PackagesService } from '@/modules/catalog/packages.service';
+import { BotTextRenderer } from '@/modules/notification/botTextRenderer';
+import { buildNotificationHttp, createReservadaNotificationModule, ensureBotTemplates } from '@/modules/notification/notificationModule';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { buildGuestsRoutes } from '@/modules/guests/guests.routes';
 import { GUEST_SESSION_COOKIE, GuestsService } from '@/modules/guests/guests.service';
@@ -65,6 +67,8 @@ export function createApplication(params: CreateApplicationParams): Application 
   const staffUsersService = new StaffUsersService(database, userModule);
   const contactsRepository = new ContactsRepository();
   const botSettings = new BotSettingsService(database);
+  const notification = createReservadaNotificationModule({ database, environment });
+  const botTexts = new BotTextRenderer(notification);
   const catalog = createReservadaCatalogModule(database);
   const packagesService = new PackagesService(catalog);
   const menuItemsService = new MenuItemsService(catalog);
@@ -72,7 +76,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
   const guestsService = new GuestsService(database, reservationsService);
   const whatsapp = createWhatsAppModule({
-    environment, database, realtimeHub, tenantsService, contactsRepository, now: params.now, graphBaseUrl: params.graphBaseUrl,
+    environment, database, realtimeHub, tenantsService, contactsRepository, botTexts, now: params.now, graphBaseUrl: params.graphBaseUrl,
     services: { botSettings, packagesService, menuItemsService, advanceOrdersService, reservationsService },
   });
   const conversationsService = new ConversationsService({ database, whatsapp });
@@ -82,7 +86,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildConversationsRoutes({ conversationsService, realtimeHub }),
     ...buildWhatsAppRoutes({ environment, database, whatsapp, conversationsService, tenantsService }),
     ...buildFlowsRoutes({ whatsapp }),
-    ...buildReservationsRoutes({ reservationsService, conversationsService, tenantsService }),
+    ...buildReservationsRoutes({ reservationsService, conversationsService, tenantsService, botTexts }),
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
     ...buildTenantsRoutes({ tenantsService, packagesService }),
@@ -101,13 +105,28 @@ export function createApplication(params: CreateApplicationParams): Application 
     },
     authenticateGuest: async (cookies) => guestsService.authenticate(cookies[GUEST_SESSION_COOKIE]),
     isSecureCookie: environment.PUBLIC_BASE_URL.startsWith('https://'),
-    fallback: buildCatalogHttp({ catalog, userModule }),
+    fallback: combineModuleHttp([buildCatalogHttp({ catalog, userModule }), buildNotificationHttp({ notification, userModule })]),
   });
   async function initialize(): Promise<void> {
     const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
-    if (tenant) await ensureBotFlows({ module: whatsapp.module, botSettings, tenantId: tenant.id });
+    if (!tenant) return;
+    await ensureBotTemplates({ notification, tenantId: tenant.id });
+    await ensureBotFlows({ module: whatsapp.module, botSettings, tenantId: tenant.id });
   }
   return { router, whatsapp, initialize, services: { tenantsService, staffUsersService, reservationsService, conversationsService } };
+}
+
+type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;
+
+// Each SDK module brings its own fetch router; the first one that recognises the request answers it.
+function combineModuleHttp(routers: readonly ModuleHttp[]): ModuleHttp {
+  return {
+    match: (request) => routers.some((router) => router.match(request)),
+    handle: async (request) => {
+      const router = routers.find((candidate) => candidate.match(request));
+      return router ? router.handle(request) : new Response('Not found', { status: 404 });
+    },
+  };
 }
 
 function buildSystemRoutes(params: { readonly routes: readonly RouteDefinition[]; readonly isProduction: boolean }): RouteDefinition[] {

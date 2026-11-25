@@ -45,14 +45,14 @@ function describeDish(item: MenuItemView): string {
 }
 
 export function createCatalogProviders(services: BotFlowServices): ChoiceProviders {
-  const { packagesService, menuItemsService, botSettings } = services;
+  const { packagesService, menuItemsService, botSettings, botTexts } = services;
   const packagesProvider = (category: PackageCategory): DynamicChoiceProvider => async ({ session, page, pageSize }) => {
-    const [items, texts] = await Promise.all([
+    const [items, quoteOnlyText] = await Promise.all([
       packagesService.list({ tenantId: session.companyId, onlyActive: true, category }),
-      botSettings.loadTexts({ tenantId: session.companyId }),
+      botTexts.renderBotText({ tenantId: session.companyId, key: 'package_quote_only' }),
     ]);
     const options = items.map((item) => listRow({
-      id: item.id, title: `${CATEGORY_EMOJI[category]} ${item.name}`, description: describePackagePrice({ item, quoteOnlyText: texts.package_quote_only }),
+      id: item.id, title: `${CATEGORY_EMOJI[category]} ${item.name}`, description: describePackagePrice({ item, quoteOnlyText }),
     }));
     return pageOf({ options, page, pageSize });
   };
@@ -75,19 +75,19 @@ export function createCatalogProviders(services: BotFlowServices): ChoiceProvide
 }
 
 export function createCatalogActions(services: BotFlowServices): FlowActions {
-  const { packagesService, menuItemsService, botSettings } = services;
+  const { packagesService, menuItemsService, botSettings, botTexts } = services;
   return {
     [FLOW_ACTION.DESCRIBE_PACKAGE]: async ({ node, session, context }) => {
       const category = node.actionParams?.['category'] === 'event' ? 'event' : 'lodging';
-      const [items, texts] = await Promise.all([
+      const [items, quoteOnlyText] = await Promise.all([
         packagesService.list({ tenantId: session.companyId, onlyActive: true, category }),
-        botSettings.loadTexts({ tenantId: session.companyId }),
+        botTexts.renderBotText({ tenantId: session.companyId, key: 'package_quote_only' }),
       ]);
       const item = items.find((candidate) => candidate.id === readText(context, CONTEXT_KEY.PACKAGE_ID));
       if (!item) return { next: String(node.actionParams?.['whenMissing'] ?? '') };
       return { context: {
         [CONTEXT_KEY.PACKAGE_NAME]: item.name, [CONTEXT_KEY.RESERVATION_KIND]: item.category,
-        [CONTEXT_KEY.PACKAGE_DETAILS]: describePackage({ item, quoteOnlyText: texts.package_quote_only }),
+        [CONTEXT_KEY.PACKAGE_DETAILS]: describePackage({ item, quoteOnlyText }),
       } };
     },
     [FLOW_ACTION.DESCRIBE_MENU_CATEGORY]: async ({ node, session, context }) => {

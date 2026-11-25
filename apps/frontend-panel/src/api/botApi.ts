@@ -1,16 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { request } from './http';
 import type {
-  BotText, BusinessHoursEntry, FaqEntry, FaqInput, SiteSettings, StaffUser, Role,
+  BusinessHoursEntry, FaqEntry, FaqInput, SiteSettings, StaffUser, Role,
 } from './types';
-
-export function listBotTexts(): Promise<BotText[]> { return request('/bot/texts'); }
-export function saveBotText(key: string, body: string): Promise<BotText> {
-  return request(`/bot/texts/${key}`, { method: 'PUT', body: { body } });
-}
-export function restoreBotText(key: string): Promise<BotText> {
-  return request(`/bot/texts/${key}/restore`, { method: 'POST' });
-}
 
 
 export function listFaq(): Promise<FaqEntry[]> { return request('/bot/faq'); }

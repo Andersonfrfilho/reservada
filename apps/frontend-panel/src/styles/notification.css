@@ -1,0 +1,11 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Text editor of the notification module, on the panel's tokens (the SDK accent `blue` is already the Reservada teal). */
+.reservada-templates {
+  min-height: 60vh;
+  border: 1px solid var(--line, #d9e4e4);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink, #1c2b2b);
+  font-family: inherit;
+  overflow: hidden;
+}

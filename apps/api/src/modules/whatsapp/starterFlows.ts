@@ -5,6 +5,7 @@ import type { MetaWhatsAppModule } from '@adatechnology/meta-whatsapp-module';
 import type { BotSettingsService } from '@/modules/bot/botSettings.service';
 
 import { FLOW_KEY, NODE } from './flows/botFlows.constant';
+import { buildFlowTexts } from './flows/flowTexts';
 import { buildPackagesFlow, buildRestaurantFlow } from './flows/catalogFlows';
 import type { BotFlowGraph } from './flows/flowNodes';
 import {
@@ -26,8 +27,8 @@ export type BotFlowSeedParams = {
 
 async function buildBotFlows(params: BotFlowSeedParams): Promise<BotFlowGraph[]> {
   const tenantId = params.tenantId;
-  const [texts, options, faq] = await Promise.all([
-    params.botSettings.loadTexts({ tenantId }),
+  const texts = buildFlowTexts();
+  const [options, faq] = await Promise.all([
     params.botSettings.activeMenuOptions({ tenantId }),
     params.botSettings.activeFaq({ tenantId }),
   ]);

@@ -39,19 +39,6 @@ export function buildBotRoutes(params: BuildBotRoutesParams): RouteDefinition[] 
   const idOf = (params: Readonly<Record<string, string>>): string => params['id'] ?? '';
   return [
     defineRoute({
-      method: 'GET', path: '/v1/bot/texts', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Textos do robô',
-      handler: async (context) => ({ data: await botSettings.listTexts(actorOf(context).tenantId) }),
-    }),
-    defineRoute({
-      method: 'PUT', path: '/v1/bot/texts/:key', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Alterar texto',
-      bodySchema: z.object({ body: z.string().max(WHATSAPP_CHOICE_LIMIT.BODY, 'Até 1024 caracteres') }),
-      handler: async (context) => ({ data: await botSettings.updateText({ ...actorOf(context), key: context.params['key'] ?? '', body: context.body.body }) }),
-    }),
-    defineRoute({
-      method: 'POST', path: '/v1/bot/texts/:key/restore', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Restaurar texto padrão',
-      handler: async (context) => ({ data: await botSettings.restoreText({ ...actorOf(context), key: context.params['key'] ?? '' }) }),
-    }),
-    defineRoute({
       method: 'GET', path: '/v1/bot/menu-options', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Opções do menu',
       handler: async (context) => ({ data: await botSettings.listMenuOptions({ tenantId: actorOf(context).tenantId }) }),
     }),

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { PackageCategory } from '@/modules/catalog/packages.service';
+import { botTextVariable } from '@/modules/notification/templates.constant';
 import { truncate } from '@/shared/text/normalizeText';
 import { formatMoney } from '@/shared/text/formatters';
 import { describeIsoDate } from '@/shared/time/dates';
@@ -57,7 +58,7 @@ export function createReservationProviders(services: BotFlowServices): ChoicePro
 }
 
 export function createReservationActions(services: BotFlowServices): FlowActions {
-  const { packagesService, contactsRepository, reservationsService, database } = services;
+  const { packagesService, contactsRepository, reservationsService, database, botTexts } = services;
   const contactName = (params: { readonly tenantId: string; readonly phone: string }) =>
     contactsRepository.findName({ executor: database, ...params });
   return {
@@ -114,7 +115,8 @@ export function createReservationActions(services: BotFlowServices): FlowActions
           guests, notes: readText(context, CONTEXT_KEY.NOTES) ?? '',
         },
       });
-      return { context: { [CONTEXT_KEY.RESERVATION_CODE]: reservation.code } };
+      const confirmation = await botTexts.renderBotText({ tenantId: session.companyId, key: 'reservation_confirmed', variables: { reservationCode: reservation.code } });
+      return { context: { [CONTEXT_KEY.RESERVATION_CODE]: reservation.code, [botTextVariable('reservation_confirmed')]: confirmation } };
     },
   };
 }

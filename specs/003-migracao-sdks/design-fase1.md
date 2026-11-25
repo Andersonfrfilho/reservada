@@ -168,18 +168,31 @@ rodar `bun` direto com `DATABASE_URL` sobrescrito (conferir que variável explí
   fotos com os mesmos ids. Antes do boot no `reservada_sdk`, os grafos `reservation` e `order` foram apagados para o
   seed recriar com o resumo novo (a versão do banco manda).
 
-### Próximo: T2.4 (não feita)
-1. `notification-module` 0.5.0 já está no `package.json` da API; `notification-ui` 0.7.2 e `notification-client` 0.5.0
-   no painel (precisa de `@tanstack/react-query`, já instalado). Ler o README do módulo (seção de modelos declarados
-   pelo host: `templateDefinitions`, semente, restaurar padrão) e montar com fila em processo.
-2. Declarar um modelo por chave de `bot/shared/botTexts.constant.ts` (rótulo, descrição, variáveis `{{…}}`) e o da
-   resposta sugerida (`suggestReply` em `reservations.routes.ts`).
-3. `createWhatsAppModule`/`registerBotFlows` e `ensureBotFlows` passam a ler o texto renderizado do módulo por
-   empresa em vez de `botSettings` (`bot_texts`). Textos de `rejectionMessages`/`handoff.message` continuam fixos até o
-   runner aceitar resolvedor por empresa (lacuna 7).
-4. Painel: aba Robô → Textos com `TemplateDefinitionsEditor` (sai `BotTextsTab`, `MessageBubble`, tipos `BotText`,
-   `Message`). Migration: copiar `bot_texts` editados para versões do módulo e remover a tabela.
-5. Testes: texto editado no editor chega ao robô; restaurar padrão.
+### T2.4 feita (notification-module + notification-ui)
+- `meta-whatsapp-module` continua 0.10.0 no npm: **sem resolvedores de texto por empresa** (`FlowConfigText` é estático).
+  Por isso os textos entram pelas variáveis do fluxo: os nós levam `{{botText_<chave>}}` (`flows/flowTexts.ts`) e
+  `resolveVariables` devolve, por mensagem, o texto da versão ativa de cada modelo, já com `{{contactFirstName}}` etc.
+  (`notification/botTextRenderer.ts`, uma consulta `listTemplateEditorItems`). Os três textos que citam algo do fluxo
+  (`order_ask_quantity`, `order_confirmed`, `reservation_confirmed`) são renderizados pelas ações
+  (`prepare_quantity`, `create_advance_order`, `create_reservation_request`) e gravados no contexto com o mesmo nome;
+  `package_quote_only` é renderizado nas ações/provedores de pacotes.
+- `modules/notification/`: `templates.constant.ts` (chaves `bot.<chave>` e `reservation.reply.<status>`, canal
+  whatsapp, pt-BR), `templateDefinitions.ts` (definições a partir de `botTexts.constant.ts`, variáveis com descrição e
+  exemplo; 4 respostas sugeridas de reserva), `notificationModule.ts` (módulo com fila em processo, sem canais; só as
+  rotas `/notification-template*` montadas, com `bot:manage`; `ensureTemplateDefinitions` no `initialize()`).
+- `suggestReply` agora é renderizado pelo modelo `reservation.reply.<status>`.
+- Ficam como texto do código (o runner só aceita config estática): `menu_button`, `invalid_date`, `past_date`,
+  `unsupported_message`, e o texto do handoff por palavra global/excesso de inválidas (lacuna 7). Saíram do editor.
+- Migration 0005 copia `bot_texts` (menos essas 4 chaves) para `notification.templates` (versão 1) e apaga a tabela.
+  Grafos já gravados têm o texto antigo: apagar `meta_whatsapp.flow_graphs` do tenant para o seed recriar (feito no
+  `reservada_sdk`).
+- Painel: Robô → Textos = `TemplateDefinitionsEditor` (`pages/bot/TextsTab.tsx`, cliente em
+  `notification/notificationClient.ts`, QueryClient próprio, tokens em `styles/notification.css`). Saíram `BotTextsTab`,
+  `MessageBubble`, `chat.css`, tipo `BotText`, rotas `/v1/bot/texts*` e a tabela.
+- Testes 38/38 em `reservada_sdk_test` (A5: texto editado chega ao robô, restaurar padrão, acesso sem login, resposta
+  sugerida). Navegador: capturas `docs/shots-004/t24-*.png`.
+- Lacuna 14: o editor de fluxos mostra o texto do nó como `{{botText_welcome}}`; o caminho de edição é o modelo.
+  Lacuna 15: sem resolvedor por empresa no runner, mensagens de nova tentativa e a do handoff global seguem fixas.
 
 ### Lacunas do SDK vistas na fase 2
 10. `module-http` não confere a lista de escopos em rota `admin`: o host precisa negar identidade a quem não pode

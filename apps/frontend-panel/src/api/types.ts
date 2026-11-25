@@ -99,15 +99,6 @@ type PackageInput = {
 };
 export type ServicePackage = PackageInput & { id: string };
 
-export type BotText = {
-  key: string;
-  label: string;
-  description: string;
-  body: string;
-  defaultBody: string;
-  isCustomized: boolean;
-  placeholders: string[];
-};
 export type FaqInput = { question: string; answer: string; keywords: string[]; isActive: boolean; position: number };
 export type FaqEntry = FaqInput & { id: string };
 

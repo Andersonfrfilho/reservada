@@ -32,6 +32,10 @@ export function setAccessToken(token: string | undefined): void {
   accessToken = token;
 }
 
+export function currentAccessToken(): string | undefined {
+  return accessToken;
+}
+
 export function registerAuthHooks(hooks: AuthHooks): void {
   authHooks = hooks;
 }

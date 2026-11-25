@@ -36,6 +36,13 @@
       "when": 1795647585684,
       "tag": "0004_catalog_module",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795648505629,
+      "tag": "0005_bot_texts_to_notification",
+      "breakpoints": true
     }
   ]
 }

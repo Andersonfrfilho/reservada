@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
 import type { ConversationsService } from '@/modules/whatsapp/conversations.service';
+import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
@@ -44,30 +45,23 @@ function describeDates(reservation: ReservationView): string {
   return reservation.checkOut ? `${describeIsoDate(reservation.checkIn)} a ${describeIsoDate(reservation.checkOut)}` : describeIsoDate(reservation.checkIn);
 }
 
-export function suggestReply(params: { readonly reservation: ReservationView; readonly tenantName: string }): string {
-  const { reservation, tenantName } = params;
-  const name = firstName(reservation.guestName);
-  const dates = describeDates(reservation);
-  switch (reservation.status) {
-    case 'confirmed':
-      return `Oi, ${name}! 🎉 Sua reserva *${reservation.code}* para ${dates} está *confirmada*. Estamos te esperando com muito carinho no ${tenantName}! Qualquer dúvida, é só chamar por aqui.`;
-    case 'refused':
-      return `Oi, ${name}. Infelizmente não temos disponibilidade para ${dates} 😕 Se quiser, posso te sugerir outras datas. É só me dizer!`;
-    case 'cancelled':
-      return `Oi, ${name}. Sua reserva *${reservation.code}* para ${dates} foi cancelada. Se precisar de algo, estamos por aqui. 💚`;
-    case 'pending':
-      return `Oi, ${name}! Recebemos seu pedido de reserva *${reservation.code}* para ${dates} 🌿 Estamos conferindo a disponibilidade e já te respondemos.`;
-  }
+export function suggestReply(params: { readonly botTexts: BotTextRenderer; readonly tenantId: string; readonly reservation: ReservationView; readonly tenantName: string }): Promise<string> {
+  const { reservation } = params;
+  return params.botTexts.renderReservationReply({
+    tenantId: params.tenantId, status: reservation.status,
+    variables: { guestFirstName: firstName(reservation.guestName), reservationCode: reservation.code, reservationDates: describeDates(reservation), tenantName: params.tenantName },
+  });
 }
 
 export type ReservationsRoutesDependencies = {
   readonly reservationsService: ReservationsService;
   readonly conversationsService: ConversationsService;
   readonly tenantsService: TenantsService;
+  readonly botTexts: BotTextRenderer;
 };
 
 export function buildReservationsRoutes(dependencies: ReservationsRoutesDependencies): RouteDefinition[] {
-  const { reservationsService, conversationsService, tenantsService } = dependencies;
+  const { reservationsService, conversationsService, tenantsService, botTexts } = dependencies;
   const permission = PERMISSION.RESERVATIONS_MANAGE;
   const reservationId = (params: Readonly<Record<string, string>>): string => params['id'] ?? '';
   return [
@@ -119,7 +113,7 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
         const { tenantId } = actorOf(context);
         const reservation = await reservationsService.findById({ tenantId, reservationId: reservationId(context.params) });
         const window = await conversationsService.windowStateForPhone({ tenantId, phone: reservation.guestPhone });
-        return { data: { conversationId: window.conversationId, text: suggestReply({ reservation, tenantName: (await tenantsService.findById(tenantId)).name }), isWindowOpen: window.isWindowOpen } };
+        return { data: { conversationId: window.conversationId, text: await suggestReply({ botTexts, tenantId, reservation, tenantName: (await tenantsService.findById(tenantId)).name }), isWindowOpen: window.isWindowOpen } };
       },
     }),
     defineRoute({

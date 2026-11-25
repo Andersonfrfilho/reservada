@@ -1,0 +1,60 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { NotificationModuleConfig } from '@adatechnology/notification-module';
+
+import { BOT_TEXT_DEFINITIONS, BOT_TEXT_KEYS, type BotTextKey } from '@/modules/bot/shared/botTexts.constant';
+
+import {
+  RESERVATION_REPLY_KEY, STATIC_BOT_TEXT_KEYS, TEMPLATE_CHANNEL, TEMPLATE_LOCALE, VARIABLE_DETAILS, botTemplateKey, type ReservationReplyStatus,
+} from './templates.constant';
+
+export type TemplateDefinition = NonNullable<NotificationModuleConfig['templateDefinitions']>[number];
+type TemplateVariableDefinition = TemplateDefinition['variables'][number];
+
+const PLACEHOLDER_PATTERN = /\{\{\s*(\w+)\s*\}\}/g;
+
+function variablesOf(body: string): TemplateVariableDefinition[] {
+  const names = [...new Set([...body.matchAll(PLACEHOLDER_PATTERN)].map((match) => match[1] ?? ''))];
+  return names.map((name) => ({
+    name, required: false, example: VARIABLE_DETAILS[name]?.example ?? '', ...(VARIABLE_DETAILS[name] ? { description: VARIABLE_DETAILS[name].description } : {}),
+  }));
+}
+
+function definitionOf(params: { readonly key: string; readonly label: string; readonly description: string; readonly body: string }): TemplateDefinition {
+  return {
+    key: params.key, channel: TEMPLATE_CHANNEL, locale: TEMPLATE_LOCALE, label: params.label, description: params.description,
+    body: params.body, variables: variablesOf(params.body),
+  };
+}
+
+const RESERVATION_REPLIES: Readonly<Record<ReservationReplyStatus, { readonly label: string; readonly body: string }>> = {
+  confirmed: {
+    label: 'Resposta: reserva confirmada',
+    body: 'Oi, {{guestFirstName}}! 🎉 Sua reserva *{{reservationCode}}* para {{reservationDates}} está *confirmada*. Estamos te esperando com muito carinho no {{tenantName}}! Qualquer dúvida, é só chamar por aqui.',
+  },
+  refused: {
+    label: 'Resposta: reserva recusada',
+    body: 'Oi, {{guestFirstName}}. Infelizmente não temos disponibilidade para {{reservationDates}} 😕 Se quiser, posso te sugerir outras datas. É só me dizer!',
+  },
+  cancelled: {
+    label: 'Resposta: reserva cancelada',
+    body: 'Oi, {{guestFirstName}}. Sua reserva *{{reservationCode}}* para {{reservationDates}} foi cancelada. Se precisar de algo, estamos por aqui. 💚',
+  },
+  pending: {
+    label: 'Resposta: pedido recebido',
+    body: 'Oi, {{guestFirstName}}! Recebemos seu pedido de reserva *{{reservationCode}}* para {{reservationDates}} 🌿 Estamos conferindo a disponibilidade e já te respondemos.',
+  },
+};
+
+export const EDITABLE_BOT_TEXT_KEYS: readonly BotTextKey[] = BOT_TEXT_KEYS.filter((key) => !STATIC_BOT_TEXT_KEYS.includes(key));
+
+// Every robot text the runner can render per tenant, plus the reply suggested for each reservation status.
+export function buildTemplateDefinitions(): TemplateDefinition[] {
+  const botTexts = EDITABLE_BOT_TEXT_KEYS.map((key) => definitionOf({
+    key: botTemplateKey(key), label: BOT_TEXT_DEFINITIONS[key].label, description: BOT_TEXT_DEFINITIONS[key].description, body: BOT_TEXT_DEFINITIONS[key].defaultBody,
+  }));
+  const replies = (Object.keys(RESERVATION_REPLIES) as ReservationReplyStatus[]).map((status) => definitionOf({
+    key: RESERVATION_REPLY_KEY[status], label: RESERVATION_REPLIES[status].label,
+    description: 'Mensagem sugerida na tela da reserva, antes de enviar ao hóspede.', body: RESERVATION_REPLIES[status].body,
+  }));
+  return [...botTexts, ...replies];
+}

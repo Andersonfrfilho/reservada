@@ -269,7 +269,3 @@ export const BOT_TEXT_DEFINITIONS = {
 
 export type BotTextKey = keyof typeof BOT_TEXT_DEFINITIONS;
 export const BOT_TEXT_KEYS = Object.keys(BOT_TEXT_DEFINITIONS) as BotTextKey[];
-
-export function isBotTextKey(value: string): value is BotTextKey {
-  return Object.hasOwn(BOT_TEXT_DEFINITIONS, value);
-}

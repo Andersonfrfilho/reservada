@@ -47,7 +47,9 @@ Meta; o **Simulador** do painel conversa com o robô. Em staging/produção `WHA
   equipe pelo `user-module` (público `staff`) + `user-ui`; cardápio e pacotes pelo `catalog-module` + `products-ui`
   (rotas do módulo montadas pelo `module-http`, fotos em `product_images`). Estado e lacunas em
   `specs/003-migracao-sdks/design-fase1.md` ("Estado fase 2").
-- Textos padrão do robô em `bot/shared/botTexts.constant.ts` (com `{{…}}`); o banco manda depois de editar no painel.
+- Textos do robô e a resposta sugerida da reserva = modelos do `notification-module` (`modules/notification/`; padrão em
+  `bot/shared/botTexts.constant.ts` com `{{…}}`). Painel: Robô → Textos (`TemplateDefinitionsEditor`). Os nós dos fluxos
+  levam `{{botText_<chave>}}`, resolvido por empresa em `resolveVariables`; 4 textos seguem fixos no código (lacuna 7).
 - Seed por serviços (`apps/api/src/infra/database/seed.ts`); cardápio real em `seed-data/menuItems.json`
   (gerado de `../cardapio-sitio-da-veinha/src/menu.json`).
 - Dinheiro em centavos inteiros (exato; a regra de banco proíbe ponto flutuante).

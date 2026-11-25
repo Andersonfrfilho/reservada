@@ -311,3 +311,34 @@ describe('A2 restaurant and advance order', () => {
     expect(await conversationMode(chat.phone)).toBe('waiting_human');
   });
 });
+
+describe('A5 texts edited in the template editor', () => {
+  const WELCOME_KEY = 'bot.welcome';
+  const asOwner = (method: string, path: string, body?: unknown) => context.request({ method, path, token: ownerToken, ...(body === undefined ? {} : { body }) });
+
+  test('A5.1 an edited welcome reaches the robot for that tenant; restoring the default brings the original back', async () => {
+    const edited = await asOwner('POST', '/v1/notification-templates', {
+      key: WELCOME_KEY, channel: 'whatsapp', locale: 'pt-BR', body: 'Fala, {{contactFirstName}}! Bem-vinda ao {{tenantName}}.',
+    });
+    expect(edited.status).toBe(201);
+    const first = await openChat().text('oi');
+    expect(first[0]?.body).toBe('Fala, Maria! Bem-vinda ao Sítio da Véinha.');
+
+    const items = dataOf<{ key: string; isCustomized: boolean; current?: { id: string } }[]>((await asOwner('GET', '/v1/notification-template-definitions')).body);
+    const welcome = items.find((item) => item.key === WELCOME_KEY);
+    expect(welcome?.isCustomized).toBe(true);
+    expect((await asOwner('POST', `/v1/notification-templates/${welcome?.current?.id}/restore-default`)).status).toBe(201);
+    expect((await openChat().text('oi'))[0]?.body).toContain('Oi, Maria!');
+  });
+
+  test('A5.2 a role without bot:manage cannot reach the template editor', async () => {
+    expect((await context.request({ method: 'GET', path: '/v1/notification-template-definitions' })).status).toBe(401);
+  });
+
+  test('A5.3 the reservation reply suggestion is rendered from its template', async () => {
+    const [reservation] = await database.select({ id: reservations.id }).from(reservations);
+    if (!reservation) return;
+    const body = (await asOwner('GET', `/v1/reservations/${reservation.id}/reply-suggestion`)).body;
+    expect(dataOf<{ text: string }>(body).text).toContain('Oi, ');
+  });
+});

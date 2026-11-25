@@ -8,7 +8,10 @@ const STAGING_EMOJI = '🚧';
 const EMOJI_FONT_FAMILY = 'Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif';
 /** Mesmo desenho do painel da AdA: a marca recua para o canto de trás e o 🚧 ocupa o canto da frente. */
 const ICON_SCALE = 0.78;
-const EMOJI_SCALE = 0.62;
+const EMOJI_SCALE = 0.56;
+/** O glifo colorido sai mais largo que o font-size: sem essa folga o 🚧 fica cortado na borda. */
+const EMOJI_HALF_WIDTH = 0.62;
+const EMOJI_HALF_HEIGHT = 0.56;
 
 type ParsedSvg = { readonly viewBox: readonly [number, number, number, number]; readonly body: string };
 
@@ -29,7 +32,7 @@ function buildFavicon(mark: ParsedSvg): string {
   const iconSize = canvas * ICON_SCALE;
   const emojiSize = canvas * EMOJI_SCALE;
   const [x, y, width, height] = mark.viewBox;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvas} ${canvas}" role="img" aria-label="Sítio da Véinha — ambiente de homologação"><svg x="${canvas - iconSize}" y="0" width="${iconSize}" height="${iconSize}" viewBox="${x} ${y} ${width} ${height}">${mark.body}</svg>${emoji({ x: emojiSize / 2, y: canvas - emojiSize / 2, size: emojiSize })}</svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvas} ${canvas}" role="img" aria-label="Sítio da Véinha — ambiente de homologação"><svg x="${canvas - iconSize}" y="0" width="${iconSize}" height="${iconSize}" viewBox="${x} ${y} ${width} ${height}">${mark.body}</svg>${emoji({ x: emojiSize * EMOJI_HALF_WIDTH, y: canvas - emojiSize * EMOJI_HALF_HEIGHT, size: emojiSize })}</svg>\n`;
 }
 
 /** Fica antes do nome, na faixa do texto: o canvas cresce só para a esquerda e o selo não cobre a marca. */
@@ -38,9 +41,9 @@ const WORDMARK_CENTER_RATIO = 0.885;
 function buildLogo(logo: ParsedSvg): string {
   const [x, y, width, height] = logo.viewBox;
   const emojiSize = width * 0.3;
-  const padding = emojiSize * 0.9;
+  const padding = emojiSize * EMOJI_HALF_WIDTH * 2;
   const viewBox = `${x - padding} ${y} ${width + padding} ${height}`;
-  const center = { x: x - padding + emojiSize / 2, y: y + height * WORDMARK_CENTER_RATIO };
+  const center = { x: x - padding + emojiSize * EMOJI_HALF_WIDTH, y: y + height * WORDMARK_CENTER_RATIO };
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" role="img" aria-label="Sítio da Véinha — ambiente de homologação">${logo.body}${emoji({ ...center, size: emojiSize })}</svg>\n`;
 }
 

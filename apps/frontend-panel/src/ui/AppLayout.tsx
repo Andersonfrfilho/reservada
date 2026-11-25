@@ -9,11 +9,10 @@ import { AdaFooter } from './AdaFooter';
 import { Icon, type IconName } from './Icon';
 import { LoadingState } from './StateViews';
 
-type NavEntry = { to: string; label: string; icon: IconName; permission: string; requiresSimulator?: boolean };
+type NavEntry = { to: string; label: string; icon: IconName; permission: string };
 
 const NAV_ENTRIES: NavEntry[] = [
   { to: '/conversas', label: 'Conversas', icon: 'chat', permission: 'conversations:manage' },
-  { to: '/simulador', label: 'Simulador', icon: 'phone', permission: 'simulator:use', requiresSimulator: true },
   { to: '/reservas', label: 'Reservas', icon: 'calendar', permission: 'reservations:manage' },
   { to: '/pedidos', label: 'Pedidos', icon: 'bag', permission: 'orders:manage' },
   { to: '/cardapio', label: 'Cardápio', icon: 'menu', permission: 'catalog:read' },
@@ -33,8 +32,8 @@ export function AppLayout(): ReactNode {
   useEffect(() => { setIsNavOpen(false); }, [location.pathname]);
 
   if (!staff) return null;
-  const entries = NAV_ENTRIES.filter((entry) => can(entry.permission) && (!entry.requiresSimulator || staff.isSimulatorEnabled));
-  const isFullBleed = location.pathname.startsWith('/conversas') || location.pathname.startsWith('/simulador');
+  const entries = NAV_ENTRIES.filter((entry) => can(entry.permission));
+  const isFullBleed = location.pathname.startsWith('/conversas');
 
   return (
     <div className="app-shell">

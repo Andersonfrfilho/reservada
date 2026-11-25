@@ -26,10 +26,10 @@ export function runWithRequestIp<TResult>(params: { readonly ip: string; readonl
 // Module events go to `conv:<number>`; the panel listens per tenant with the session id.
 export function createRealtimeBridge(params: { readonly database: Database; readonly realtimeHub: RealtimeHub }): RealtimeNotifierInterface {
   async function publish(whatsappNumber: string): Promise<void> {
-    const rows = await params.database.select({ id: sessions.id, companyId: sessions.companyId }).from(sessions)
+    const rows = await params.database.select({ id: sessions.id, companyId: sessions.companyId, whatsappNumber: sessions.whatsappNumber }).from(sessions)
       .where(eq(sessions.whatsappNumber, whatsappNumber));
     for (const row of rows) {
-      params.realtimeHub.publish({ tenantId: row.companyId, event: REALTIME_EVENT.CONVERSATION, payload: { conversationId: row.id } });
+      params.realtimeHub.publish({ tenantId: row.companyId, event: REALTIME_EVENT.CONVERSATION, payload: { conversationId: row.id, whatsappNumber: row.whatsappNumber } });
     }
   }
   return {

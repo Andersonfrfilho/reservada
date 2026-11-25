@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { request } from './http';
 import type {
-  BotText, BusinessHoursEntry, FaqEntry, FaqInput, MenuOption, MenuOptionInput, SiteSettings, StaffUser, Role,
+  BotText, BusinessHoursEntry, FaqEntry, FaqInput, SiteSettings, StaffUser, Role,
 } from './types';
 
 export function listBotTexts(): Promise<BotText[]> { return request('/bot/texts'); }
@@ -12,16 +12,6 @@ export function restoreBotText(key: string): Promise<BotText> {
   return request(`/bot/texts/${key}/restore`, { method: 'POST' });
 }
 
-export function listMenuOptions(): Promise<MenuOption[]> { return request('/bot/menu-options'); }
-export function createMenuOption(input: MenuOptionInput): Promise<MenuOption> {
-  return request('/bot/menu-options', { method: 'POST', body: input });
-}
-export function updateMenuOption(id: string, input: MenuOptionInput): Promise<MenuOption> {
-  return request(`/bot/menu-options/${id}`, { method: 'PUT', body: input });
-}
-export function deleteMenuOption(id: string): Promise<void> {
-  return request(`/bot/menu-options/${id}`, { method: 'DELETE' });
-}
 
 export function listFaq(): Promise<FaqEntry[]> { return request('/bot/faq'); }
 export function createFaq(input: FaqInput): Promise<FaqEntry> {

@@ -1,44 +1,9 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-.conv-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr) ; }
-.conv-list-pane { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--white); }
-.conv-list-head { display: grid; gap: 10px; padding: 14px; border-bottom: 1px solid var(--line); }
-.conv-list-head h1 { font-size: 1.25rem; color: var(--teal-deep); }
-.conv-search { position: relative; }
-.conv-search input { width: 100%; min-height: 42px; padding: 8px 14px; border: 1.5px solid var(--line); border-radius: 999px; }
-.conv-filters { display: flex; flex-wrap: wrap; gap: 6px; }
-.conv-filter { min-height: 34px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--white); cursor: pointer; font-size: 0.85rem; font-weight: 600; }
-.conv-filter.is-active { background: var(--teal); border-color: var(--teal); color: #fff; }
-.conv-items { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 0; }
-.conv-item { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; width: 100%; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--line); background: var(--white); text-align: left; cursor: pointer; text-decoration: none; color: inherit; }
-.conv-item:hover { background: var(--teal-tint); }
-.conv-item.is-active { background: var(--peach); }
-.conv-item.is-waiting { border-left: 4px solid var(--amber); }
-.conv-item strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.conv-item time { font-size: 0.75rem; color: var(--ink-soft); }
-.conv-item .conv-preview { grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); font-size: 0.9rem; }
-.conv-item .conv-badges { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
-.unread-badge { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--teal); color: #fff; font-size: 0.75rem; font-weight: 700; }
-.conv-detail-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #efeae2; }
-.conv-empty { margin: auto; }
-.conv-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--white); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-.conv-head-title { display: grid; flex: 1; min-width: 160px; line-height: 1.25; }
-.conv-head-title small { color: var(--ink-soft); }
-.conv-back { display: none; }
-.conv-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 260px; }
-.conv-thread { display: flex; flex-direction: column; min-height: 0; }
-.conv-summary { overflow-y: auto; padding: 14px; background: var(--white); border-left: 1px solid var(--line); }
-.conv-summary h2 { margin-bottom: 10px; font-size: 1rem; color: var(--teal-deep); }
-.conv-summary dl { margin: 0; display: grid; gap: 10px; }
-.conv-summary dt { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-soft); }
-.conv-summary dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-.conv-composer { display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px; background: #f0f2f5; }
-.conv-composer textarea { flex: 1; min-height: 44px; max-height: 120px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 22px; resize: none; }
-.conv-notice { margin: 0; padding: 10px 14px; background: #fdeccb; color: var(--amber-ink); font-weight: 600; font-size: 0.9rem; }
-.conv-notice.is-info { background: var(--teal-tint); color: var(--teal-deep); }
-@media (max-width: 1100px) { .conv-body { grid-template-columns: 1fr; } .conv-summary { display: none; } .conv-summary.is-open { display: block; max-height: 40%; border-left: 0; border-top: 1px solid var(--line); } }
-@media (max-width: 860px) {
-  .conv-layout { grid-template-columns: 1fr; }
-  .conv-layout.has-selection .conv-list-pane { display: none; }
-  .conv-layout:not(.has-selection) .conv-detail-pane { display: none; }
-  .conv-back { display: inline-grid; }
+/* The workspace and the flow editor come from @adatechnology/conversations-ui; only the frame and the tokens are ours. */
+.reservada-conversations, .reservada-flows {
+  flex: 1; min-height: 0; height: 100%;
+  --cv-p-surface: var(--surface); --cv-p-surface-raised: var(--white); --cv-p-text: var(--ink); --cv-p-text-muted: var(--ink-soft);
+  --cv-p-border: var(--line); --cv-p-accent: var(--teal-dark); --cv-p-highlight: var(--teal-tint);
 }
+.reservada-flows { display: flex; flex-direction: column; min-height: 70vh; }
+.simulator-note { padding: 16px; color: var(--ink-soft); }

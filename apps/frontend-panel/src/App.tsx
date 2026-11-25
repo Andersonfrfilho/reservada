@@ -9,7 +9,6 @@ import { LoadingState } from '@/ui/StateViews';
 import { LoginPage } from '@/pages/LoginPage';
 
 const ConversationsPage = lazy(() => import('@/pages/ConversationsPage').then((module) => ({ default: module.ConversationsPage })));
-const SimulatorPage = lazy(() => import('@/pages/SimulatorPage').then((module) => ({ default: module.SimulatorPage })));
 const ReservationsPage = lazy(() => import('@/pages/ReservationsPage').then((module) => ({ default: module.ReservationsPage })));
 const OrdersPage = lazy(() => import('@/pages/OrdersPage').then((module) => ({ default: module.OrdersPage })));
 const MenuPage = lazy(() => import('@/pages/MenuPage').then((module) => ({ default: module.MenuPage })));
@@ -54,7 +53,6 @@ export function App(): ReactNode {
         <Route element={<RequireSession />}>
           <Route index element={<HomeRedirect />} />
           <Route path="conversas/:conversationId?" element={<Protected permission="conversations:manage"><ConversationsPage /></Protected>} />
-          <Route path="simulador" element={<Protected permission="simulator:use"><SimulatorPage /></Protected>} />
           <Route path="reservas" element={<Protected permission="reservations:manage"><ReservationsPage /></Protected>} />
           <Route path="pedidos" element={<Protected permission="orders:manage"><OrdersPage /></Protected>} />
           <Route path="cardapio" element={<Protected permission="catalog:read"><MenuPage /></Protected>} />

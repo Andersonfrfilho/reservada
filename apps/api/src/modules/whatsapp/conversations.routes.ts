@@ -8,7 +8,6 @@ import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { UnauthenticatedError } from '@/shared/errors/AppError';
 
 import type { ConversationsService } from './conversations.service';
-import { PANEL_MODES } from './conversationViews';
 
 const TAG = 'Conversas';
 const MAXIMUM_PAGE = 200;
@@ -24,12 +23,18 @@ export function buildConversationsRoutes({ conversationsService, realtimeHub }: 
   return [
     defineRoute({
       method: 'GET', path: '/v1/conversations', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Listar conversas',
-      querySchema: z.object({ mode: z.enum(PANEL_MODES).optional(), search: z.string().max(100).optional() }),
-      handler: async (context) => ({ data: await conversationsService.list({ tenantId: actorOf(context).tenantId, ...context.query }) }),
+      querySchema: z.object({ waitingHuman: z.enum(['true', 'false']).optional(), search: z.string().max(100).optional() }),
+      handler: async (context) => ({
+        data: await conversationsService.list({ tenantId: actorOf(context).tenantId, waitingHuman: context.query.waitingHuman === 'true', search: context.query.search }),
+      }),
     }),
     defineRoute({
-      method: 'GET', path: '/v1/conversations/:id', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Detalhe da conversa',
-      handler: async (context) => ({ data: await conversationsService.detail({ tenantId: actorOf(context).tenantId, conversationId: conversationId(context.params) }) }),
+      method: 'GET', path: '/v1/conversations/:id', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Resumo da conversa',
+      handler: async (context) => ({ data: await conversationsService.summary({ tenantId: actorOf(context).tenantId, conversationId: conversationId(context.params) }) }),
+    }),
+    defineRoute({
+      method: 'GET', path: '/v1/conversations/:id/context', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Respostas que o robô guardou',
+      handler: async (context) => ({ data: await conversationsService.context({ tenantId: actorOf(context).tenantId, conversationId: conversationId(context.params) }) }),
     }),
     defineRoute({
       method: 'GET', path: '/v1/conversations/:id/messages', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Mensagens da conversa',

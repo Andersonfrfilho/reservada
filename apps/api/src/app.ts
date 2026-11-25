@@ -25,6 +25,7 @@ import { TenantsService } from '@/modules/tenants/tenants.service';
 import { buildConversationsRoutes } from '@/modules/whatsapp/conversations.routes';
 import { ConversationsService } from '@/modules/whatsapp/conversations.service';
 import { ensureBotFlows, syncFaqRoutes } from '@/modules/whatsapp/starterFlows';
+import { buildFlowsRoutes } from '@/modules/whatsapp/flows.routes';
 import { buildWhatsAppRoutes } from '@/modules/whatsapp/whatsapp.routes';
 import { createWhatsAppModule, type WhatsAppModule } from '@/modules/whatsapp/whatsappModule';
 
@@ -74,6 +75,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildStaffRoutes({ database, staffAuthService, staffUsersService, tenantsService }),
     ...buildConversationsRoutes({ conversationsService, realtimeHub }),
     ...buildWhatsAppRoutes({ environment, database, whatsapp, conversationsService, tenantsService }),
+    ...buildFlowsRoutes({ whatsapp }),
     ...buildReservationsRoutes({ reservationsService, conversationsService, tenantsService }),
     ...buildCatalogRoutes({ menuItemsService, packagesService, advanceOrdersService }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),

@@ -7,7 +7,7 @@ import { describeIsoDate, parseTimeOfDay } from '@/shared/time/dates';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
-import { availableItems, categoriesOf, failedCheck, listRow, pageOf, passedCheck, pluralize, readNumber, readText } from './flowContext';
+import { availableItems, categoriesOf, failedCheck, listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 
 const MAXIMUM_QUANTITY = 50;
 
@@ -16,7 +16,7 @@ export type OrderLine = { readonly menuItemId: string; readonly name: string; re
 const ORDER_KEYS_TO_CLEAR = [
   CONTEXT_KEY.ORDER_DATE, CONTEXT_KEY.ORDER_TIME, CONTEXT_KEY.PEOPLE, CONTEXT_KEY.ORDER_CATEGORY, CONTEXT_KEY.ORDER_ITEM_ID,
   CONTEXT_KEY.ORDER_ITEM_NAME, CONTEXT_KEY.ORDER_QUANTITY, CONTEXT_KEY.ORDER_CUSTOMER_NAME, CONTEXT_KEY.ORDER_CODE, CONTEXT_KEY.NOTES,
-  CONTEXT_KEY.NOTES_LINE,
+  CONTEXT_KEY.ORDER_RECEIPT,
 ];
 
 function readLines(context: Readonly<Record<string, unknown>>): OrderLine[] {
@@ -24,9 +24,21 @@ function readLines(context: Readonly<Record<string, unknown>>): OrderLine[] {
   return Array.isArray(value) ? (value as OrderLine[]) : [];
 }
 
-export function notesLine(context: Readonly<Record<string, unknown>>): string {
+// Receipt in the approved prototype format: "Label: value" per line, after the "*Resumo do pedido*" header.
+export function buildOrderReceipt(context: Readonly<Record<string, unknown>>): string {
+  const lines = readLines(context);
+  const people = readNumber(context, CONTEXT_KEY.PEOPLE) ?? 0;
+  const date = readText(context, CONTEXT_KEY.ORDER_DATE);
   const notes = readText(context, CONTEXT_KEY.NOTES);
-  return notes ? `\n📝 ${notes}` : '';
+  const total = lines.reduce((sum, line) => sum + line.priceCents * line.quantity, 0);
+  return [
+    ...(date ? [`Dia: ${describeIsoDate(date)}`] : []),
+    `Horário: ${readText(context, CONTEXT_KEY.ORDER_TIME) ?? ''}`,
+    `Pessoas: ${people}`,
+    ...lines.map((line) => `${line.quantity}x ${line.name}: ${formatMoney(line.priceCents * line.quantity)}`),
+    `Total: *${formatMoney(total)}* (pago no sítio)`,
+    ...(notes ? [`Observação: ${notes}`] : []),
+  ].join('\n');
 }
 
 export function createOrderProviders(services: BotFlowServices): ChoiceProviders {
@@ -85,19 +97,7 @@ export function createOrderActions(services: BotFlowServices): FlowActions {
       const name = await contactsRepository.findName({ executor: database, tenantId: session.companyId, phone: session.whatsappNumber });
       return { context: name ? passedCheck({ [CONTEXT_KEY.ORDER_CUSTOMER_NAME]: name }) : { [CONTEXT_KEY.CHECK_PASSED]: false } };
     },
-    [FLOW_ACTION.BUILD_ORDER_SUMMARY]: async ({ context }) => {
-      const lines = readLines(context);
-      const people = readNumber(context, CONTEXT_KEY.PEOPLE) ?? 0;
-      const date = readText(context, CONTEXT_KEY.ORDER_DATE);
-      const total = lines.reduce((sum, line) => sum + line.priceCents * line.quantity, 0);
-      return { context: {
-        orderDateText: date ? describeIsoDate(date) : '',
-        peopleLabel: pluralize({ count: people, one: 'pessoa', many: 'pessoas' }),
-        orderItemsText: lines.map((line) => `• ${line.quantity}x ${line.name} — ${formatMoney(line.priceCents * line.quantity)}`).join('\n'),
-        orderTotalText: formatMoney(total),
-        [CONTEXT_KEY.NOTES_LINE]: notesLine(context),
-      } };
-    },
+    [FLOW_ACTION.BUILD_ORDER_SUMMARY]: async ({ context }) => ({ context: { [CONTEXT_KEY.ORDER_RECEIPT]: buildOrderReceipt(context) } }),
     [FLOW_ACTION.CREATE_ADVANCE_ORDER]: async ({ node, session, context }) => {
       const lines = readLines(context);
       const scheduledFor = readText(context, CONTEXT_KEY.ORDER_DATE);

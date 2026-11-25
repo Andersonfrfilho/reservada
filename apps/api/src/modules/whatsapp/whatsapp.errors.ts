@@ -35,3 +35,15 @@ export class SimulatorDisabledError extends DomainError {
     super({ code: ERROR_CODES.SIMULATOR_DISABLED, message: 'O simulador está desligado neste ambiente', status: 404 });
   }
 }
+
+export class FlowVersionConflictError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.FLOW_VERSION_CONFLICT, message: 'Outra pessoa salvou este fluxo antes. Recarregue para ver a versão nova.', status: 409 });
+  }
+}
+
+export class InvalidFlowGraphPayloadError extends DomainError {
+  constructor(message: string) {
+    super({ code: ERROR_CODES.INVALID_FLOW_GRAPH, message, status: 422 });
+  }
+}

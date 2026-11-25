@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { MenuAction, ReservationChannel, ReservationKind, ReservationStatus, OrderStatus, Role, ConversationMode } from '@/api/types';
+import type { ReservationChannel, ReservationKind, ReservationStatus, OrderStatus, Role } from '@/api/types';
 
 export const WEEKDAY_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
 export const WEEKDAY_LONG = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'] as const;
@@ -19,21 +19,7 @@ export const ORDER_STATUS_TONE: Record<OrderStatus, string> = {
   pending: 'amber', confirmed: 'teal', cancelled: 'gray', delivered: 'green',
 };
 export const ROLE_LABEL: Record<Role, string> = { owner: 'Dono', manager: 'Gerente', front_desk: 'Recepção' };
-export const MODE_LABEL: Record<ConversationMode, string> = {
-  bot: 'Robô', waiting_human: 'Aguardando atendente', human: 'Em atendimento',
-};
-export const MODE_TONE: Record<ConversationMode, string> = { bot: 'gray', waiting_human: 'amber', human: 'teal' };
 
-export const MENU_ACTION_LABEL: Record<MenuAction, string> = {
-  lodging_packages: 'Pacotes de hospedagem',
-  event_packages: 'Pacotes de eventos',
-  restaurant_menu: 'Cardápio do restaurante',
-  advance_order: 'Pedido antecipado',
-  reservation_request: 'Pedido de reserva',
-  faq: 'Dúvidas frequentes',
-  human: 'Falar com atendente',
-  text_reply: 'Resposta de texto',
-};
 
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'staff.login': 'Entrou no painel',

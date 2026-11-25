@@ -8,14 +8,7 @@ import { ANYTHING_ELSE } from './frontDeskFlows';
 const MAXIMUM_GUESTS = 500;
 const EVENT_WORDS = ['festa', 'casamento', 'aniversario', 'confraternizacao'];
 const LODGING_WORDS = ['casa', 'chale', 'pernoite', 'fim de semana'];
-const RESERVATION_SUMMARY_TEXT = [
-  'Confere se está tudo certinho 👇',
-  '',
-  '{{reservationHeadline}}',
-  '📅 {{reservationDatesText}}',
-  `👥 {{${CONTEXT_KEY.GUESTS}}} {{guestsLabel}}`,
-  `🙂 {{${CONTEXT_KEY.GUEST_NAME}}}{{${CONTEXT_KEY.NOTES_LINE}}}`,
-].join('\n');
+const RESERVATION_SUMMARY_TEXT = ['Confere se está tudo certinho 👇', '', '*Resumo da reserva*', `{{${CONTEXT_KEY.RESERVATION_RECEIPT}}}`].join('\n');
 
 function kindKeywordRoutes(): Record<string, string> {
   return {

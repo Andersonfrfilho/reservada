@@ -7,14 +7,7 @@ import { ANYTHING_ELSE } from './frontDeskFlows';
 
 const MAXIMUM_PEOPLE = 200;
 const QUANTITY_OPTIONS = [['1', '🍽️ 1'], ['2', '🍽️ 2'], ['3', '🍽️ 3']] as const;
-const ORDER_SUMMARY_TEXT = [
-  'Confere seu pedido 👇',
-  '',
-  `📅 {{orderDateText}} às {{${CONTEXT_KEY.ORDER_TIME}}}`,
-  `👥 {{${CONTEXT_KEY.PEOPLE}}} {{peopleLabel}}`,
-  '{{orderItemsText}}',
-  `💰 Total: *{{orderTotalText}}* (pago no sítio){{${CONTEXT_KEY.NOTES_LINE}}}`,
-].join('\n');
+const ORDER_SUMMARY_TEXT = ['Confere seu pedido 👇', '', '*Resumo do pedido*', `{{${CONTEXT_KEY.ORDER_RECEIPT}}}`].join('\n');
 
 export function buildOrderFlow(texts: BotTexts): BotFlowGraph {
   return {

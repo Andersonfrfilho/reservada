@@ -1,8 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { createHmac } from 'node:crypto';
 
-import { InvalidWebhookSignatureError as ModuleInvalidSignatureError, toPreviewContact } from '@adatechnology/meta-whatsapp-contracts';
-import type { PreviewInboundCommand } from '@adatechnology/meta-whatsapp-contracts/testing';
+import { InvalidWebhookSignatureError as ModuleInvalidSignatureError, isPreviewContact, toPreviewContact } from '@adatechnology/meta-whatsapp-contracts';
 import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -79,44 +78,42 @@ function buildWebhookRoutes(dependencies: WhatsAppRoutesDependencies): RouteDefi
   ];
 }
 
-const simulatorMessageSchema = z.object({
-  phone: z.string().trim().min(8).max(20),
-  name: z.string().trim().min(1).max(120),
-  text: z.string().trim().min(1).max(1000).optional(),
-  replyId: z.string().min(1).max(200).optional(),
-  replyTitle: z.string().min(1).max(100).optional(),
-}).refine((value) => Boolean(value.text) !== Boolean(value.replyId), { message: 'Envie um texto ou uma opção' });
-
-function toCommand(params: { readonly from: string; readonly body: z.infer<typeof simulatorMessageSchema> }): PreviewInboundCommand {
-  const { body } = params;
-  if (!body.replyId) return { kind: 'text', from: params.from, text: body.text ?? '' };
-  return { kind: 'listReply', from: params.from, reply: { id: body.replyId, title: body.replyTitle ?? body.replyId } };
-}
+const replySchema = z.object({ id: z.string().min(1).max(200), title: z.string().min(1).max(100) });
+const previewNumberSchema = z.string().regex(/^0\d{8,19}$/, 'Número de teste inválido');
+const simulatorCommandSchema = z.object({
+  profileName: z.string().trim().min(1).max(120).optional(),
+  command: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('text'), from: previewNumberSchema, text: z.string().trim().min(1).max(1000) }),
+    z.object({ kind: z.literal('buttonReply'), from: previewNumberSchema, reply: replySchema }),
+    z.object({ kind: z.literal('listReply'), from: previewNumberSchema, reply: replySchema }),
+  ]),
+});
 
 function buildSimulatorRoutes(dependencies: WhatsAppRoutesDependencies): RouteDefinition[] {
   const { database, whatsapp, conversationsService } = dependencies;
   const permission = PERMISSION.SIMULATOR_USE;
   const ensureEnabled = (): void => { if (!whatsapp.isSimulator) throw new SimulatorDisabledError(); };
   const previewNumberOf = (raw: string): string => {
+    if (isPreviewContact(raw)) return previewNumberSchema.parse(raw);
     const phone = normalizePhone(raw);
     if (!phone) throw new ValidationError('Telefone inválido');
     return toPreviewContact(phone);
   };
   async function historyFor(params: { readonly tenantId: string; readonly whatsappNumber: string }) {
     const session = await conversationsService.sessionForPhone({ tenantId: params.tenantId, phone: params.whatsappNumber });
-    if (!session) return null;
-    const messages = await conversationsService.messages({ tenantId: params.tenantId, conversationId: session.id, limit: SIMULATOR_HISTORY_LIMIT });
-    return { conversationId: session.id, messages };
+    if (!session) return [];
+    return conversationsService.messages({ tenantId: params.tenantId, conversationId: session.id, limit: SIMULATOR_HISTORY_LIMIT });
   }
   return [
     defineRoute({
-      method: 'POST', path: '/v1/simulator/messages', auth: ROUTE_AUTH.STAFF, permission, tag: 'Simulador', summary: 'Enviar mensagem como cliente',
-      bodySchema: simulatorMessageSchema,
+      method: 'POST', path: '/v1/simulator/inbound', auth: ROUTE_AUTH.STAFF, permission, tag: 'Simulador', summary: 'Mensagem do cliente de teste (ponte do simulador)',
+      bodySchema: simulatorCommandSchema,
       handler: async (context) => {
         ensureEnabled();
         const { tenantId } = actorOf(context);
-        const whatsappNumber = previewNumberOf(context.body.phone);
-        const payload = whatsapp.module.webhook.buildPreviewPayload(toCommand({ from: whatsappNumber, body: context.body }), { profileName: context.body.name });
+        const { command, profileName } = context.body;
+        const whatsappNumber = command.from;
+        const payload = whatsapp.module.webhook.buildPreviewPayload(command, profileName ? { profileName } : undefined);
         const rawBody = JSON.stringify(payload);
         const signatureHeader = `${SIGNATURE_PREFIX}${createHmac('sha256', whatsapp.appSecret).update(rawBody).digest('hex')}`;
         await whatsapp.module.webhook.receive.execute({ companyId: tenantId, rawBody, signatureHeader });
@@ -125,7 +122,7 @@ function buildSimulatorRoutes(dependencies: WhatsAppRoutesDependencies): RouteDe
       },
     }),
     defineRoute({
-      method: 'GET', path: '/v1/simulator/conversations', auth: ROUTE_AUTH.STAFF, permission, tag: 'Simulador', summary: 'Conversa de teste',
+      method: 'GET', path: '/v1/simulator/conversations', auth: ROUTE_AUTH.STAFF, permission, tag: 'Simulador', summary: 'Mensagens da conversa de teste',
       querySchema: z.object({ phone: z.string().min(8).max(20) }),
       handler: async (context) => {
         ensureEnabled();

@@ -39,7 +39,7 @@ async function sendInbound(params: { readonly id: string; readonly text: string;
   return deliver(rawBody, headers);
 }
 
-async function listConversations(query = ''): Promise<{ id: string; mode: string; contact: { name: string | null } }[]> {
+async function listConversations(query = ''): Promise<{ id: string; mode: string; waitingHuman: boolean; clientName?: string }[]> {
   return dataOf((await context.request({ method: 'GET', path: `/v1/conversations${query}`, token: ownerToken })).body);
 }
 
@@ -90,19 +90,19 @@ describe('A1.1 A1.7 A1.8 inbound processing', () => {
     expect(lines.join('\n')).not.toContain(CONTACT_PHONE);
     expect(lines.join('\n')).not.toContain('Olá');
     const [conversation] = await listConversations();
-    expect(conversation?.contact.name).toBe('Carla Souza');
-    const history = dataOf<{ author: string; kind: string }[]>((await context.request({
+    expect(conversation?.clientName).toBe('Carla Souza');
+    const history = dataOf<{ sender: string; type: string; payload?: { type: string } }[]>((await context.request({
       method: 'GET', path: `/v1/conversations/${conversation?.id}/messages`, token: ownerToken,
     })).body);
-    expect(history.map((message) => `${message.author}:${message.kind}`)).toEqual(['contact:text', 'bot:text', 'bot:list']);
+    expect(history.map((message) => `${message.sender}:${message.type}:${message.payload?.type ?? ''}`)).toEqual(['customer:text:', 'bot:text:', 'bot:interactive:list']);
   });
 
   test('message pages are the newest ones, in chronological order', async () => {
     const [conversation] = await listConversations();
-    const page = dataOf<{ author: string }[]>((await context.request({
+    const page = dataOf<{ sender: string }[]>((await context.request({
       method: 'GET', path: `/v1/conversations/${conversation?.id}/messages?limit=2`, token: ownerToken,
     })).body);
-    expect(page.map((message) => message.author)).toEqual(['bot', 'bot']);
+    expect(page.map((message) => message.sender)).toEqual(['bot', 'bot']);
   });
 
   test('A1.3 FAQ answer comes from the seeded knowledge base', async () => {
@@ -115,19 +115,20 @@ describe('A5.2 handoff in the panel', () => {
   test('takeover silences the bot, staff replies go out, release brings the menu back', async () => {
     await sendInbound({ id: 'wamid.3', text: 'quero falar com um atendente' });
     const conversation = (await listConversations())[0];
-    expect(conversation?.mode).toBe('waiting_human');
-    expect(await listConversations('?mode=waiting_human')).toHaveLength(1);
+    expect(conversation).toMatchObject({ mode: 'bot', waitingHuman: true });
+    expect(await listConversations('?waitingHuman=true')).toHaveLength(1);
     const id = conversation?.id ?? '';
     const blocked = await context.request({ method: 'POST', path: `/v1/conversations/${id}/messages`, token: ownerToken, body: { text: 'Oi!' } });
     expect((blocked.body['error'] as { code: string }).code).toBe('CONVERSATION_NOT_IN_HUMAN_MODE');
     const taken = await context.request({ method: 'POST', path: `/v1/conversations/${id}/takeover`, token: ownerToken, ip: '10.0.0.7' });
-    expect(dataOf<{ mode: string; assignedStaff: unknown }>(taken.body)).toMatchObject({ mode: 'human', assignedStaff: { name: 'Dono do Sítio' } });
+    expect(dataOf<{ mode: string; assignedUserId: string | null }>(taken.body)).toMatchObject({ mode: 'human', waitingHuman: false });
+    expect(dataOf<{ assignedUserId: string | null }>(taken.body).assignedUserId).toBeString();
     const sentBefore = context.sent.length;
     await sendInbound({ id: 'wamid.4', text: 'alguém aí?' });
     expect(context.sent.length).toBe(sentBefore);
     const reply = await context.request({ method: 'POST', path: `/v1/conversations/${id}/messages`, token: ownerToken, body: { text: 'Oi, Carla! Sou a Ana.' } });
     expect(reply.status).toBe(201);
-    expect(dataOf<{ author: string; staffName: string }>(reply.body)).toMatchObject({ author: 'staff', staffName: 'Dono do Sítio' });
+    expect(dataOf<{ sender: string; agentName: string }>(reply.body)).toMatchObject({ sender: 'agent', agentName: 'Dono do Sítio' });
     expect(context.sent.at(-1)?.body).toBe('Oi, Carla! Sou a Ana.');
     const released = await context.request({ method: 'POST', path: `/v1/conversations/${id}/release`, token: ownerToken });
     expect(dataOf<{ mode: string }>(released.body).mode).toBe('bot');
@@ -136,6 +137,22 @@ describe('A5.2 handoff in the panel', () => {
     const actions = dataOf<{ action: string; targetId: string | null }[]>(audit.body)
       .filter((entry) => entry.targetId === id).map((entry) => entry.action);
     expect(actions).toEqual(expect.arrayContaining(['conversation.taken_over', 'conversation.released']));
+  });
+});
+
+describe('flow editor routes', () => {
+  test('the editor reads the seeded graphs, saves with the right version and refuses a stale one', async () => {
+    const list = dataOf<{ key: string }[]>((await context.request({ method: 'GET', path: '/v1/flows', token: ownerToken })).body);
+    expect(list.map((flow) => flow.key)).toEqual(expect.arrayContaining(['main', 'menu', 'reservation', 'order']));
+    const graph = dataOf<{ key: string; version: number; label: string; nodes: Record<string, unknown> }>(
+      (await context.request({ method: 'GET', path: '/v1/flows/released', token: ownerToken })).body,
+    );
+    const saved = await context.request({ method: 'PUT', path: '/v1/flows/released', token: ownerToken, body: { graph, expectedVersion: graph.version } });
+    expect(saved.status).toBe(200);
+    const stale = await context.request({ method: 'PUT', path: '/v1/flows/released', token: ownerToken, body: { graph, expectedVersion: graph.version } });
+    expect((stale.body['error'] as { code: string }).code).toBe('FLOW_VERSION_CONFLICT');
+    const live = await context.request({ method: 'GET', path: '/v1/flows/live-positions', token: ownerToken });
+    expect(live.status).toBe(200);
   });
 });
 

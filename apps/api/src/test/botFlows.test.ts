@@ -74,11 +74,12 @@ const bodies = (messages: readonly SentMessage[]): string => messages.map((messa
 const optionIds = (message: SentMessage | undefined): string[] => (message?.options ?? []).map((option) => option.id);
 
 async function conversationMode(phone: string): Promise<string | undefined> {
-  const list = dataOf<{ id: string; mode: string; contact: { phone?: string; phoneFormatted?: string } }[]>(
+  const list = dataOf<{ id: string; mode: string; waitingHuman: boolean; whatsappNumber: string }[]>(
     (await context.request({ method: 'GET', path: '/v1/conversations', token: ownerToken })).body,
   );
-  const suffix = phone.slice(-4);
-  return list.find((item) => JSON.stringify(item.contact).includes(suffix))?.mode;
+  const conversation = list.find((item) => item.whatsappNumber.endsWith(phone.slice(-4)));
+  if (!conversation) return undefined;
+  return conversation.waitingHuman ? 'waiting_human' : conversation.mode;
 }
 
 async function prepareCatalog(): Promise<void> {
@@ -175,8 +176,8 @@ describe('A1 front desk', () => {
     await chat.tap('human', 'list');
     expect(await chat.text('alô?')).toHaveLength(0);
     expect((await chat.text('menu')).at(-1)?.kind).toBe('list');
-    const conversations = dataOf<{ id: string; contact: unknown }[]>((await context.request({ method: 'GET', path: '/v1/conversations', token: ownerToken })).body);
-    const conversation = conversations.find((item) => JSON.stringify(item.contact).includes(chat.phone.slice(-4)));
+    const conversations = dataOf<{ id: string; whatsappNumber: string }[]>((await context.request({ method: 'GET', path: '/v1/conversations', token: ownerToken })).body);
+    const conversation = conversations.find((item) => item.whatsappNumber.endsWith(chat.phone.slice(-4)));
     await context.request({ method: 'POST', path: `/v1/conversations/${conversation?.id}/takeover`, token: ownerToken });
     expect(await chat.text('menu')).toHaveLength(0);
   });
@@ -233,8 +234,10 @@ describe('A4 reservation request', () => {
     await chat.tap('profile');
     const summary = await chat.text('Vamos levar um cachorro');
     expect(summary[0]?.body).toContain('Confere se está tudo certinho');
-    expect(summary[0]?.body).toContain('12/12/2026 (sábado) → 14/12/2026 (segunda)');
-    expect(summary[0]?.body).toContain('📝 Vamos levar um cachorro');
+    expect(summary[0]?.body).toContain('*Resumo da reserva*');
+    expect(summary[0]?.body).toContain('Entrada: 12/12/2026 (sábado)\nSaída: 14/12/2026 (segunda)\nHóspedes: 4 pessoas\nNome: Maria');
+    expect(summary[0]?.body).toMatch(/Valor: (R\$|Valor sob consulta)/);
+    expect(summary[0]?.body).toContain('Observação: Vamos levar um cachorro');
     const done = await chat.tap('confirm');
     expect(bodies(done)).toMatch(/pedido de reserva \*RES-/);
     expect(bodies(done)).toContain('A data só fica garantida depois da nossa confirmação');
@@ -281,9 +284,9 @@ describe('A2 restaurant and advance order', () => {
     await chat.tap('2');
     await chat.tap('finish');
     const summary = await chat.tap('skip');
-    expect(summary[0]?.body).toContain('08/12/2026 (terça) às 12:30');
-    expect(summary[0]?.body).toContain('• 2x Frango caipira — R$ 178,00');
-    expect(summary[0]?.body).toContain('Total: *R$ 178,00*');
+    expect(summary[0]?.body).toContain('*Resumo do pedido*\nDia: 08/12/2026 (terça)\nHorário: 12:30\nPessoas: 2');
+    expect(summary[0]?.body).toContain('2x Frango caipira: R$ 178,00');
+    expect(summary[0]?.body).toContain('Total: *R$ 178,00* (pago no sítio)');
     expect(bodies(await chat.tap('confirm'))).toMatch(/Seu código é \*PED-/);
     const [order] = await database.select().from(advanceOrders).where(eq(advanceOrders.customerName, PROFILE_NAME));
     expect(order).toMatchObject({ scheduledFor: '2026-12-08', scheduledTime: '12:30', people: 2, totalCents: 17_800 });

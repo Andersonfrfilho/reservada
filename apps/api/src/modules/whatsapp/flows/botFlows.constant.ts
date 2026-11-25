@@ -44,7 +44,7 @@ export const CHOICE_PROVIDER = {
   FAQ_QUESTIONS: 'faq_questions',
 } as const;
 
-// Context keys the panel reads (buildCollectedSummary) keep these exact names.
+// Context keys the panel's summary card reads (conversationSummary.ts in the panel) keep these exact names.
 export const CONTEXT_KEY = {
   WELCOMED: 'welcomed',
   PACKAGE_ID: 'packageId',
@@ -58,7 +58,8 @@ export const CONTEXT_KEY = {
   GUEST_NAME: 'guestName',
   NAME_BUTTON_TITLE: 'nameButtonTitle',
   NOTES: 'notes',
-  NOTES_LINE: 'notesLine',
+  RESERVATION_RECEIPT: 'reservationReceipt',
+  ORDER_RECEIPT: 'orderReceipt',
   RESERVATION_CODE: 'reservationCode',
   MENU_CATEGORY: 'menuCategory',
   MENU_CATEGORY_TEXT: 'menuCategoryText',

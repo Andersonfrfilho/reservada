@@ -8,6 +8,7 @@ import { AuthProvider } from '@/auth/AuthContext';
 import { ConfirmProvider } from '@/ui/ConfirmProvider';
 import { ToastProvider } from '@/ui/Toast';
 
+import '@/styles/tailwind.css';
 import '@/styles/base.css';
 import '@/styles/ui.css';
 

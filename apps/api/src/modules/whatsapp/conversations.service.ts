@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { messages, sessions, type SessionRow } from '@adatechnology/meta-whatsapp-module';
 import { WindowExpiredError } from '@adatechnology/meta-whatsapp-contracts';
-import { and, desc, eq, ilike, isNotNull, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, ilike, isNotNull, lt, or, sql, type SQL } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
 import { contacts, staffUsers } from '@/infra/database/schema';
@@ -9,8 +9,8 @@ import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { NotFoundError } from '@/shared/errors/AppError';
 
 import {
-  buildCollectedSummary, isWindowOpen, toConversationSummary, toMessageView, WHATSAPP_WINDOW_MS,
-  type ConversationDetail, type ConversationSummary, type MessageView, type PanelMode,
+  isWindowOpen, toConversationSummary, toMessagePayload, toVisibleContext,
+  type ConversationSummaryView, type MessagePayloadView,
 } from './conversationViews';
 import { FLOW_KEY } from './starterFlows';
 import { ConversationNotInHumanModeError, WhatsAppSendFailedError, WhatsAppWindowClosedError } from './whatsapp.errors';
@@ -22,15 +22,10 @@ const START_STATE = 'start';
 type TenantConversation = { readonly tenantId: string; readonly conversationId: string };
 
 const lastContent = sql<string | null>`(select m.content from ${messages} m where m.session_id = ${sessions}.id order by m.created_at desc limit 1)`;
+const lastDirection = sql<string | null>`(select m.direction from ${messages} m where m.session_id = ${sessions}.id order by m.created_at desc limit 1)`;
 const unread = sql<number>`(select count(*)::int from ${messages} m where m.session_id = ${sessions}.id and m.direction = 'inbound'
   and (${sessions}.last_agent_read_at is null or m.created_at > ${sessions}.last_agent_read_at))`;
 const MODE_PRIORITY = sql`CASE WHEN ${sessions.mode} = 'human' THEN 1 WHEN ${sessions.humanRequestedAt} IS NOT NULL THEN 0 ELSE 2 END`;
-
-function modeCondition(mode: PanelMode): SQL | undefined {
-  if (mode === 'human') return eq(sessions.mode, 'human');
-  if (mode === 'waiting_human') return and(eq(sessions.mode, 'bot'), isNotNull(sessions.humanRequestedAt));
-  return and(eq(sessions.mode, 'bot'), isNull(sessions.humanRequestedAt));
-}
 
 function searchCondition(search: string): SQL | undefined {
   const digits = search.replace(/\D/g, '');
@@ -50,64 +45,62 @@ export class ConversationsService {
     return this.dependencies.whatsapp.module;
   }
 
-  async list(params: { readonly tenantId: string; readonly mode?: PanelMode | undefined; readonly search?: string | undefined }): Promise<ConversationSummary[]> {
+  async list(params: { readonly tenantId: string; readonly waitingHuman?: boolean | undefined; readonly search?: string | undefined }): Promise<ConversationSummaryView[]> {
     const conditions: (SQL | undefined)[] = [eq(sessions.companyId, params.tenantId)];
-    if (params.mode) conditions.push(modeCondition(params.mode));
+    if (params.waitingHuman) conditions.push(and(eq(sessions.mode, 'bot'), isNotNull(sessions.humanRequestedAt)));
     const search = params.search?.trim();
     if (search) conditions.push(searchCondition(search));
     const rows = await this.summaryQuery().where(and(...conditions)).orderBy(MODE_PRIORITY, desc(sessions.lastActivity)).limit(LIST_LIMIT);
-    const now = new Date();
-    return rows.map((row) => toConversationSummary({ row, now }));
+    return rows.map(toConversationSummary);
   }
 
-  async detail(params: TenantConversation): Promise<ConversationDetail> {
+  async summary(params: TenantConversation): Promise<ConversationSummaryView> {
     const [row] = await this.summaryQuery().where(and(eq(sessions.companyId, params.tenantId), eq(sessions.id, params.conversationId)));
     if (!row) throw new NotFoundError('Conversa');
-    const lastInboundAt = row.session.lastInboundAt;
-    return {
-      ...toConversationSummary({ row, now: new Date() }),
-      collectedSummary: buildCollectedSummary(row.session.context),
-      windowClosesAt: lastInboundAt ? new Date(lastInboundAt.getTime() + WHATSAPP_WINDOW_MS).toISOString() : null,
-    };
+    return toConversationSummary(row);
+  }
+
+  async context(params: TenantConversation): Promise<Record<string, unknown>> {
+    return toVisibleContext((await this.findSession(params)).context);
   }
 
   // Newest page first, returned in chronological order (the module's listByConversation returns the oldest N).
-  async messages(params: TenantConversation & { readonly before?: string | undefined; readonly limit: number }): Promise<MessageView[]> {
+  async messages(params: TenantConversation & { readonly before?: string | undefined; readonly limit: number }): Promise<MessagePayloadView[]> {
     await this.findSession(params);
     const conditions = [eq(messages.companyId, params.tenantId), eq(messages.sessionId, params.conversationId)];
     if (params.before) conditions.push(lt(messages.createdAt, new Date(params.before)));
     const rows = await this.database.select({ message: messages, staffName: staffUsers.name }).from(messages)
       .leftJoin(staffUsers, eq(staffUsers.id, messages.agentUserId))
       .where(and(...conditions)).orderBy(desc(messages.createdAt), desc(messages.id)).limit(params.limit);
-    return rows.reverse().map((row) => toMessageView({ row: row.message, staffName: row.staffName }));
+    return rows.reverse().map((row) => toMessagePayload({ row: row.message, agentName: row.staffName }));
   }
 
-  async takeover(params: ActorParams & { readonly conversationId: string }): Promise<ConversationDetail> {
+  async takeover(params: ActorParams & { readonly conversationId: string }): Promise<ConversationSummaryView> {
     const session = await this.findSession(params);
     await runWithRequestIp({
       ip: params.ip,
       run: () => this.module.conversations.takeover.execute({ companyId: params.tenantId, whatsappNumber: session.whatsappNumber, agentUserId: params.actorId }),
     });
-    return this.detail(params);
+    return this.summary(params);
   }
 
-  async release(params: ActorParams & { readonly conversationId: string }): Promise<ConversationDetail> {
+  async release(params: ActorParams & { readonly conversationId: string }): Promise<ConversationSummaryView> {
     const session = await this.findSession(params);
     const target = { companyId: params.tenantId, whatsappNumber: session.whatsappNumber };
     await runWithRequestIp({ ip: params.ip, run: () => this.module.conversations.release.execute({ ...target, actorId: params.actorId }) });
     if (isWindowOpen({ lastInboundAt: session.lastInboundAt, now: new Date() })) {
       await this.module.flows?.runner?.start({ ...target, flowKey: FLOW_KEY.RELEASED });
     }
-    return this.detail(params);
+    return this.summary(params);
   }
 
-  async sendStaffMessage(params: ActorParams & { readonly conversationId: string; readonly text: string }): Promise<MessageView> {
+  async sendStaffMessage(params: ActorParams & { readonly conversationId: string; readonly text: string }): Promise<MessagePayloadView> {
     const session = await this.findSession(params);
     if (session.mode !== 'human') throw new ConversationNotInHumanModeError();
     return this.sendStaffText({ ...params, whatsappNumber: session.whatsappNumber });
   }
 
-  async replyToContact(params: ActorParams & { readonly phone: string; readonly text: string }): Promise<{ message: MessageView; conversationId: string | null }> {
+  async replyToContact(params: ActorParams & { readonly phone: string; readonly text: string }): Promise<{ message: MessagePayloadView; conversationId: string | null }> {
     const message = await this.sendStaffText({ ...params, whatsappNumber: params.phone });
     const session = await this.sessionForPhone({ tenantId: params.tenantId, phone: params.phone });
     return { message, conversationId: session?.id ?? null };
@@ -139,14 +132,13 @@ export class ConversationsService {
 
   private summaryQuery() {
     return this.database
-      .select({ session: sessions, contactId: contacts.id, contactName: contacts.name, staffName: staffUsers.name, lastContent, unread })
+      .select({ session: sessions, contactName: contacts.name, lastContent, lastDirection, unread })
       .from(sessions)
       .leftJoin(contacts, and(eq(contacts.tenantId, sessions.companyId), eq(contacts.phone, sessions.whatsappNumber)))
-      .leftJoin(staffUsers, eq(staffUsers.id, sessions.assignedUserId))
       .$dynamic();
   }
 
-  private async sendStaffText(params: ActorParams & { readonly whatsappNumber: string; readonly text: string }): Promise<MessageView> {
+  private async sendStaffText(params: ActorParams & { readonly whatsappNumber: string; readonly text: string }): Promise<MessagePayloadView> {
     const row = await this.module.conversations.send.sendText({
       companyId: params.tenantId, whatsappNumber: params.whatsappNumber, body: params.text.trim(),
       sender: 'agent', agentUserId: params.actorId, startState: START_STATE,
@@ -156,6 +148,6 @@ export class ConversationsService {
     });
     if (!row) throw new NotFoundError('Mensagem');
     const [staff] = await this.database.select({ name: staffUsers.name }).from(staffUsers).where(eq(staffUsers.id, params.actorId));
-    return toMessageView({ row, staffName: staff?.name ?? null });
+    return toMessagePayload({ row, agentName: staff?.name ?? null });
   }
 }

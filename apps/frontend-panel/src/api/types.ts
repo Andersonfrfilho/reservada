@@ -16,24 +16,6 @@ export type StaffMe = {
 
 export type LoginResult = { accessToken: string; expiresInSeconds: number; staff: StaffMe };
 
-export type ConversationMode = 'bot' | 'waiting_human' | 'human';
-export type ConversationSummary = {
-  id: string;
-  contact: { id: string; name: string; phone: string; phoneFormatted: string };
-  mode: ConversationMode;
-  state: string;
-  lastMessageAt: string | null;
-  lastMessagePreview: string | null;
-  unreadCount: number;
-  handoffRequestedAt: string | null;
-  handoffReason: string | null;
-  assignedStaff: { id: string; name: string } | null;
-  isWindowOpen: boolean;
-};
-export type ConversationDetail = ConversationSummary & {
-  collectedSummary: { label: string; value: string }[];
-  windowClosesAt: string | null;
-};
 export type MessageOption = { id: string; title: string; description?: string };
 export type Message = {
   id: string;
@@ -45,7 +27,6 @@ export type Message = {
   options: MessageOption[];
   createdAt: string;
 };
-export type SimulatorResult = { conversationId: string; messages: Message[] };
 
 export type ReservationKind = 'lodging' | 'event';
 export type ReservationStatus = 'pending' | 'confirmed' | 'refused' | 'cancelled';
@@ -140,18 +121,6 @@ export type BotText = {
   isCustomized: boolean;
   placeholders: string[];
 };
-export type MenuAction =
-  | 'lodging_packages' | 'event_packages' | 'restaurant_menu' | 'advance_order'
-  | 'reservation_request' | 'faq' | 'human' | 'text_reply';
-export type MenuOptionInput = {
-  title: string;
-  description: string;
-  action: MenuAction;
-  replyText: string;
-  position: number;
-  isPaused: boolean;
-};
-export type MenuOption = MenuOptionInput & { id: string };
 export type FaqInput = { question: string; answer: string; keywords: string[]; isActive: boolean; position: number };
 export type FaqEntry = FaqInput & { id: string };
 

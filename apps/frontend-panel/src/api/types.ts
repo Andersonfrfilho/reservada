@@ -85,21 +85,8 @@ export type AdvanceOrder = {
   createdAt: string;
 };
 
-export type MenuItemInput = {
-  category: string;
-  name: string;
-  description: string;
-  priceCents: number;
-  isAvailable: boolean;
-  weekdays: number[];
-  serveFrom: string | null;
-  serveUntil: string | null;
-  position: number;
-};
-export type MenuItem = MenuItemInput & { id: string; photoUrl: string | null };
-
 export type PackageCategory = 'lodging' | 'event';
-export type PackageInput = {
+type PackageInput = {
   category: PackageCategory;
   name: string;
   priceCents: number | null;

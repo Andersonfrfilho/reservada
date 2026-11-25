@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { environment, type Environment } from '@/config/environment';
 import { BotSettingsService } from '@/modules/bot/botSettings.service';
+import type { CatalogModule } from '@adatechnology/catalog-module';
+
+import { CATALOG_NAME, CatalogDirectory, PACKAGE_SECTION, createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { createStaffUserModule } from '@/modules/staff/staffUserModule';
@@ -32,18 +35,33 @@ export async function seedSitioDaVeinha(params: { readonly database: Database; r
   const actor = { tenantId: tenant.id, actorId: owner.id, ip: SEED_IP };
 
   const botSettings = new BotSettingsService(params.database);
-  const packagesService = new PackagesService(params.database);
-  const menuItemsService = new MenuItemsService(params.database);
+  const catalog = createReservadaCatalogModule(params.database);
+  const packagesService = new PackagesService(catalog);
+  const menuItemsService = new MenuItemsService(catalog);
+  await prepareCatalogs({ catalog, tenantId: tenant.id, menuCategories: [...new Set(menuItemsSeed.map((item) => item.category.trim()))] });
   await Promise.all([
     ...SEED_MENU_OPTIONS.map((input) => botSettings.createMenuOption({ ...actor, input })),
     ...SEED_FAQ.map((input) => botSettings.createFaq({ ...actor, input })),
-    ...SEED_PACKAGES.map((input) => packagesService.create({ ...actor, input })),
+    ...SEED_PACKAGES.map((input) => packagesService.create({ tenantId: tenant.id, input })),
     ...menuItemsSeed.map((item) => menuItemsService.create({
-      ...actor,
+      tenantId: tenant.id,
       input: { ...item, isAvailable: true, weekdays: [0, 1, 2, 3, 4, 5, 6], serveFrom: null, serveUntil: null },
     })),
   ]);
   return { created: true };
+}
+
+// Catalogs and sections first, one at a time: products created in parallel would race to create them.
+async function prepareCatalogs(params: { readonly catalog: CatalogModule; readonly tenantId: string; readonly menuCategories: readonly string[] }): Promise<void> {
+  const directory = new CatalogDirectory(params.catalog);
+  const { tenantId } = params;
+  const packagesCatalogId = await directory.catalogId({ tenantId, name: CATALOG_NAME.PACKAGES });
+  const menuCatalogId = await directory.catalogId({ tenantId, name: CATALOG_NAME.MENU });
+  const sections = [
+    ...Object.values(PACKAGE_SECTION).map((name) => ({ catalogId: packagesCatalogId, name })),
+    ...params.menuCategories.map((name) => ({ catalogId: menuCatalogId, name })),
+  ];
+  await sections.reduce<Promise<unknown>>((previous, section) => previous.then(() => directory.sectionId({ tenantId, ...section })), Promise.resolve());
 }
 
 if (import.meta.main) {

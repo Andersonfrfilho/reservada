@@ -9,7 +9,10 @@ import { buildBotRoutes } from '@/modules/bot/bot.routes';
 import { BotSettingsService } from '@/modules/bot/botSettings.service';
 import { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
 import { buildCatalogRoutes } from '@/modules/catalog/catalog.routes';
+import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
+import { buildCatalogHttp } from '@/modules/catalog/catalogHttp';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
+import { ProductImagesStore } from '@/modules/catalog/productImages';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { buildGuestsRoutes } from '@/modules/guests/guests.routes';
@@ -62,8 +65,9 @@ export function createApplication(params: CreateApplicationParams): Application 
   const staffUsersService = new StaffUsersService(database, userModule);
   const contactsRepository = new ContactsRepository();
   const botSettings = new BotSettingsService(database);
-  const packagesService = new PackagesService(database);
-  const menuItemsService = new MenuItemsService(database);
+  const catalog = createReservadaCatalogModule(database);
+  const packagesService = new PackagesService(catalog);
+  const menuItemsService = new MenuItemsService(catalog);
   const advanceOrdersService = new AdvanceOrdersService(database, realtimeHub);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
   const guestsService = new GuestsService(database, reservationsService);
@@ -79,7 +83,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildWhatsAppRoutes({ environment, database, whatsapp, conversationsService, tenantsService }),
     ...buildFlowsRoutes({ whatsapp }),
     ...buildReservationsRoutes({ reservationsService, conversationsService, tenantsService }),
-    ...buildCatalogRoutes({ menuItemsService, packagesService, advanceOrdersService }),
+    ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
     ...buildTenantsRoutes({ tenantsService, packagesService }),
     ...buildGuestsRoutes({ guestsService, reservationsService, tenantsService }),
@@ -97,6 +101,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     },
     authenticateGuest: async (cookies) => guestsService.authenticate(cookies[GUEST_SESSION_COOKIE]),
     isSecureCookie: environment.PUBLIC_BASE_URL.startsWith('https://'),
+    fallback: buildCatalogHttp({ catalog, userModule }),
   });
   async function initialize(): Promise<void> {
     const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);

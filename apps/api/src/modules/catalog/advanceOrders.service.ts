@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { products } from '@adatechnology/catalog-module';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
-import { advanceOrderItems, advanceOrders, contacts, menuItems } from '@/infra/database/schema';
+import { advanceOrderItems, advanceOrders, contacts } from '@/infra/database/schema';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
@@ -48,11 +49,11 @@ export class AdvanceOrdersService {
 
   async create(params: CreateAdvanceOrderParams): Promise<{ id: string; code: string; totalCents: number }> {
     const ids = params.items.map((item) => item.menuItemId);
-    const catalog = await params.executor.select().from(menuItems)
-      .where(and(eq(menuItems.tenantId, params.tenantId), inArray(menuItems.id, ids)));
+    const catalog = await params.executor.select({ id: products.id, name: products.name, priceCents: products.priceInCents }).from(products)
+      .where(and(eq(products.companyId, params.tenantId), inArray(products.id, ids), isNull(products.deletedAt)));
     const lines = params.items.map((item) => {
       const menuItem = catalog.find((candidate) => candidate.id === item.menuItemId);
-      if (!menuItem) throw new ValidationError('Item do cardápio indisponível');
+      if (!menuItem || menuItem.priceCents === null) throw new ValidationError('Item do cardápio indisponível');
       return { menuItemId: menuItem.id, name: menuItem.name, unitPriceCents: menuItem.priceCents, quantity: item.quantity };
     });
     const totalCents = lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);

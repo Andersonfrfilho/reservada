@@ -7,121 +7,49 @@ import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 
 import { ORDER_STATUSES, type AdvanceOrdersService } from './advanceOrders.service';
-import { MAXIMUM_PHOTO_BYTES, PhotoTooLargeError, type MenuItemsService } from './menuItems.service';
 import type { PackagesService } from './packages.service';
+import { MAXIMUM_PHOTO_BYTES, PRODUCT_IMAGE_PATH, PhotoTooLargeError, type ProductImagesStore } from './productImages';
 
-const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const UUID_PATTERN = /^[0-9a-f-]{36}$/;
 const PHOTO_CACHE_SECONDS = 86_400;
 
-const menuItemSchema = z.object({
-  category: z.string().trim().min(1, 'Informe a categoria').max(60),
-  name: z.string().trim().min(1, 'Informe o nome').max(120),
-  description: z.string().trim().max(1000).default(''),
-  priceCents: z.number().int().min(0).max(100_000_000),
-  isAvailable: z.boolean().default(true),
-  weekdays: z.array(z.number().int().min(0).max(6)).min(1, 'Escolha pelo menos um dia').max(7),
-  serveFrom: z.string().regex(TIME_PATTERN, 'Horário inválido').nullable().default(null),
-  serveUntil: z.string().regex(TIME_PATTERN, 'Horário inválido').nullable().default(null),
-  position: z.number().int().min(0).max(10_000).default(0),
-}).refine((value) => (value.serveFrom === null) === (value.serveUntil === null), { message: 'Informe início e fim do horário', path: ['serveUntil'] })
-  .refine((value) => !value.serveFrom || !value.serveUntil || value.serveFrom < value.serveUntil, { message: 'O fim precisa ser depois do início', path: ['serveUntil'] });
-
-const packageSchema = z.object({
-  category: z.enum(['lodging', 'event']),
-  name: z.string().trim().min(1, 'Informe o nome').max(120),
-  priceCents: z.number().int().min(0).max(1_000_000_000).nullable(),
-  priceNote: z.string().trim().max(120).default(''),
-  includes: z.string().trim().max(2000).default(''),
-  capacity: z.string().trim().max(80).default(''),
-  notes: z.string().trim().max(1000).default(''),
-  position: z.number().int().min(0).max(10_000).default(0),
-  isPaused: z.boolean().default(false),
-});
-
 export type CatalogRoutesDependencies = {
-  readonly menuItemsService: MenuItemsService;
-  readonly packagesService: PackagesService;
   readonly advanceOrdersService: AdvanceOrdersService;
+  readonly packagesService: PackagesService;
+  readonly productImages: ProductImagesStore;
 };
 
+// Products, catalogs and sections are served by catalog-module's own routes (mounted in app.ts); here only the
+// photo store for products-ui and the advance orders, which are Reservada product logic.
 export function buildCatalogRoutes(dependencies: CatalogRoutesDependencies): RouteDefinition[] {
-  return [...buildMenuRoutes(dependencies), ...buildPackageRoutes(dependencies), ...buildOrderRoutes(dependencies)];
+  return [...buildImageRoutes(dependencies), ...buildOrderRoutes(dependencies), defineRoute({
+    method: 'GET', path: '/v1/packages', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.RESERVATIONS_MANAGE, tag: 'Pacotes',
+    summary: 'Pacotes ativos (para o pedido de reserva no painel)',
+    handler: async (context) => ({ data: await dependencies.packagesService.list({ tenantId: actorOf(context).tenantId, onlyActive: true }) }),
+  })];
 }
 
-function buildMenuRoutes({ menuItemsService }: CatalogRoutesDependencies): RouteDefinition[] {
-  const TAG = 'Cardápio';
-  const itemId = (params: Readonly<Record<string, string>>): string => params['id'] ?? '';
+function buildImageRoutes({ productImages }: CatalogRoutesDependencies): RouteDefinition[] {
+  const TAG = 'Fotos do catálogo';
   return [
     defineRoute({
-      method: 'GET', path: '/v1/menu-items', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.CATALOG_READ, tag: TAG, summary: 'Listar cardápio',
-      handler: async (context) => ({ data: await menuItemsService.list({ tenantId: actorOf(context).tenantId }) }),
-    }),
-    defineRoute({
-      method: 'POST', path: '/v1/menu-items', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.CATALOG_MANAGE, tag: TAG, summary: 'Criar item',
-      bodySchema: menuItemSchema,
-      handler: async (context) => ({ status: 201, data: await menuItemsService.create({ ...actorOf(context), input: context.body }) }),
-    }),
-    defineRoute({
-      method: 'PUT', path: '/v1/menu-items/:id', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.CATALOG_MANAGE, tag: TAG, summary: 'Alterar item',
-      bodySchema: menuItemSchema,
-      handler: async (context) => ({ data: await menuItemsService.update({ ...actorOf(context), menuItemId: itemId(context.params), input: context.body }) }),
-    }),
-    defineRoute({
-      method: 'DELETE', path: '/v1/menu-items/:id', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.CATALOG_MANAGE, tag: TAG, summary: 'Excluir item',
-      handler: async (context) => {
-        await menuItemsService.remove({ tenantId: actorOf(context).tenantId, menuItemId: itemId(context.params) });
-        return { status: 204 };
-      },
-    }),
-    defineRoute({
-      method: 'PUT', path: '/v1/menu-items/:id/photo', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.CATALOG_MANAGE, tag: TAG, summary: 'Enviar foto',
+      method: 'POST', path: '/v1/catalog/images', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.CATALOG_MANAGE, tag: TAG, summary: 'Enviar foto de produto',
       multipart: true,
       handler: async (context) => {
-        const photo = context.formData?.get('photo');
-        if (!photo || typeof photo === 'string') throw new ValidationError('Envie a foto no campo "photo"');
+        const photo = context.formData?.get('file');
+        if (!photo || typeof photo === 'string') throw new ValidationError('Envie a foto no campo "file"');
         if (photo.size > MAXIMUM_PHOTO_BYTES) throw new PhotoTooLargeError();
-        const bytes = new Uint8Array(await photo.arrayBuffer());
-        return { data: await menuItemsService.setPhoto({ tenantId: actorOf(context).tenantId, menuItemId: itemId(context.params), bytes }) };
+        return { status: 201, data: await productImages.save({ tenantId: actorOf(context).tenantId, bytes: new Uint8Array(await photo.arrayBuffer()) }) };
       },
     }),
     defineRoute({
-      method: 'DELETE', path: '/v1/menu-items/:id/photo', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.CATALOG_MANAGE, tag: TAG, summary: 'Remover foto',
-      handler: async (context) => ({ data: await menuItemsService.removePhoto({ tenantId: actorOf(context).tenantId, menuItemId: itemId(context.params) }) }),
-    }),
-    defineRoute({
-      method: 'GET', path: '/v1/public/menu-items/:id/photo', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Foto pública do item',
+      method: 'GET', path: `${PRODUCT_IMAGE_PATH}/:id`, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Foto pública de produto',
       handler: async (context) => {
-        const photo = await menuItemsService.getPhoto(itemId(context.params));
+        const imageId = context.params['id'] ?? '';
+        const photo = UUID_PATTERN.test(imageId) ? await productImages.find(imageId) : undefined;
         if (!photo) throw new NotFoundError('Foto');
         return { response: new Response(new Uint8Array(photo.bytes), { headers: { 'content-type': photo.mime, 'cache-control': `public, max-age=${PHOTO_CACHE_SECONDS}` } }) };
-      },
-    }),
-  ];
-}
-
-function buildPackageRoutes({ packagesService }: CatalogRoutesDependencies): RouteDefinition[] {
-  const TAG = 'Pacotes';
-  return [
-    defineRoute({
-      method: 'GET', path: '/v1/packages', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.CATALOG_READ, tag: TAG, summary: 'Listar pacotes',
-      handler: async (context) => ({ data: await packagesService.list({ tenantId: actorOf(context).tenantId }) }),
-    }),
-    defineRoute({
-      method: 'POST', path: '/v1/packages', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.CATALOG_MANAGE, tag: TAG, summary: 'Criar pacote',
-      bodySchema: packageSchema,
-      handler: async (context) => ({ status: 201, data: await packagesService.create({ ...actorOf(context), input: context.body }) }),
-    }),
-    defineRoute({
-      method: 'PUT', path: '/v1/packages/:id', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.CATALOG_MANAGE, tag: TAG, summary: 'Alterar pacote',
-      bodySchema: packageSchema,
-      handler: async (context) => ({ data: await packagesService.update({ ...actorOf(context), packageId: context.params['id'] ?? '', input: context.body }) }),
-    }),
-    defineRoute({
-      method: 'DELETE', path: '/v1/packages/:id', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.CATALOG_MANAGE, tag: TAG, summary: 'Excluir pacote',
-      handler: async (context) => {
-        await packagesService.remove({ tenantId: actorOf(context).tenantId, packageId: context.params['id'] ?? '' });
-        return { status: 204 };
       },
     }),
   ];

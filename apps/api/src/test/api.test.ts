@@ -172,7 +172,7 @@ describe('A5.1 A5.3 staff access', () => {
     const login = await context.request({ method: 'POST', path: '/v1/auth/login', body: { email: 'bia@teste.local', password: 'bia-12345' }, ip: 'bia' });
     const token = dataOf<{ accessToken: string }>(login.body).accessToken;
     expect((await context.request({ method: 'GET', path: '/v1/staff', token })).status).toBe(403);
-    expect((await context.request({ method: 'POST', path: '/v1/packages', token, body: { category: 'event', name: 'X', priceCents: 1 } })).status).toBe(403);
+    expect((await context.request({ method: 'POST', path: '/v1/products', token, body: { name: 'X', priceInCents: 1 } })).status).toBe(401);
     expect((await context.request({ method: 'GET', path: '/v1/reservations', token })).status).toBe(200);
   });
 
@@ -272,14 +272,28 @@ describe('security review regressions', () => {
 });
 
 describe('A2.1 A7 catalog and site settings', () => {
-  test('photo upload rejects files that are not images', async () => {
-    const items = dataOf<{ id: string }[]>((await context.request({ method: 'GET', path: '/v1/menu-items', token: ownerToken })).body);
-    const form = new FormData();
-    form.append('photo', new Blob(['not an image']), 'fake.jpg');
-    const response = await context.application.router.handle(new Request(`http://localhost/v1/menu-items/${items[0]?.id}/photo`, {
-      method: 'PUT', body: form, headers: { authorization: `Bearer ${ownerToken}` },
-    }), 'ip');
-    expect(response?.status).toBe(415);
+  test('photo upload rejects files that are not images and serves the ones that are', async () => {
+    const upload = (bytes: Uint8Array) => {
+      const form = new FormData();
+      form.append('file', new Blob([bytes]), 'photo.png');
+      return context.application.router.handle(new Request('http://localhost/v1/catalog/images', {
+        method: 'POST', body: form, headers: { authorization: `Bearer ${ownerToken}` },
+      }), 'ip');
+    };
+    expect((await upload(new TextEncoder().encode('not an image')))?.status).toBe(415);
+    const png = await upload(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    const { url } = dataOf<{ url: string }>(JSON.parse(await png?.text() ?? '{}'));
+    const served = await context.application.router.handle(new Request(`http://localhost${url}`), 'ip');
+    expect(served?.headers.get('content-type')).toBe('image/png');
+  });
+
+  test('the catalog routes of the SDK serve the seeded menu and packages to the panel', async () => {
+    const catalogs = dataOf<{ name: string }[]>((await context.request({ method: 'GET', path: '/v1/catalogs', token: ownerToken })).body);
+    expect(catalogs.map((catalog) => catalog.name).sort()).toEqual(['Cardápio', 'Pacotes']);
+    const site = dataOf<{ packages: { event: { name: string; priceLabel?: string }[] } }>(
+      (await context.request({ method: 'GET', path: `/v1/public/${environment.DEFAULT_TENANT_SLUG}/site` })).body,
+    );
+    expect(site.packages.event.length).toBeGreaterThan(0);
   });
 
   test('the public site shows the announcement only inside its period', async () => {

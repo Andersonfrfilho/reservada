@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { sessions } from '@adatechnology/meta-whatsapp-module';
+import { products } from '@adatechnology/catalog-module';
 import { users } from '@adatechnology/user-module/schema';
-import { and, asc, count, desc, eq, ilike, inArray, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
-import { auditEvents, contacts, packages, reservations } from '@/infra/database/schema';
+import { auditEvents, contacts, reservations } from '@/infra/database/schema';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
@@ -154,8 +155,8 @@ export class ReservationsService {
 
   private async resolvePackageName(params: { executor: DatabaseExecutor; tenantId: string; packageId: string | null }): Promise<string | null> {
     if (!params.packageId) return null;
-    const [row] = await params.executor.select({ name: packages.name }).from(packages)
-      .where(and(eq(packages.tenantId, params.tenantId), eq(packages.id, params.packageId)));
+    const [row] = await params.executor.select({ name: products.name }).from(products)
+      .where(and(eq(products.companyId, params.tenantId), eq(products.id, params.packageId), isNull(products.deletedAt)));
     if (!row) throw new ValidationError('Pacote não encontrado');
     return row.name;
   }

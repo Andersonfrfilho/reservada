@@ -11,8 +11,7 @@ import { LoginPage } from '@/pages/LoginPage';
 const ConversationsPage = lazy(() => import('@/pages/ConversationsPage').then((module) => ({ default: module.ConversationsPage })));
 const ReservationsPage = lazy(() => import('@/pages/ReservationsPage').then((module) => ({ default: module.ReservationsPage })));
 const OrdersPage = lazy(() => import('@/pages/OrdersPage').then((module) => ({ default: module.OrdersPage })));
-const MenuPage = lazy(() => import('@/pages/MenuPage').then((module) => ({ default: module.MenuPage })));
-const PackagesPage = lazy(() => import('@/pages/PackagesPage').then((module) => ({ default: module.PackagesPage })));
+const CatalogPage = lazy(() => import('@/pages/CatalogPage').then((module) => ({ default: module.CatalogPage })));
 const BotPage = lazy(() => import('@/pages/BotPage').then((module) => ({ default: module.BotPage })));
 const BusinessHoursPage = lazy(() => import('@/pages/BusinessHoursPage').then((module) => ({ default: module.BusinessHoursPage })));
 const SitePage = lazy(() => import('@/pages/SitePage').then((module) => ({ default: module.SitePage })));
@@ -22,7 +21,7 @@ const AuditPage = lazy(() => import('@/pages/AuditPage').then((module) => ({ def
 const HOME_BY_PERMISSION: [string, string][] = [
   ['conversations:manage', '/conversas'],
   ['reservations:manage', '/reservas'],
-  ['catalog:read', '/cardapio'],
+  ['catalog:manage', '/cardapio'],
 ];
 
 function HomeRedirect(): ReactNode {
@@ -55,8 +54,8 @@ export function App(): ReactNode {
           <Route path="conversas/:conversationId?" element={<Protected permission="conversations:manage"><ConversationsPage /></Protected>} />
           <Route path="reservas" element={<Protected permission="reservations:manage"><ReservationsPage /></Protected>} />
           <Route path="pedidos" element={<Protected permission="orders:manage"><OrdersPage /></Protected>} />
-          <Route path="cardapio" element={<Protected permission="catalog:read"><MenuPage /></Protected>} />
-          <Route path="pacotes" element={<Protected permission="catalog:read"><PackagesPage /></Protected>} />
+          <Route path="cardapio" element={<Protected permission="catalog:manage"><CatalogPage /></Protected>} />
+          <Route path="pacotes" element={<Navigate to="/cardapio" replace />} />
           <Route path="robo" element={<Protected permission="bot:manage"><BotPage /></Protected>} />
           <Route path="horario" element={<Protected permission="settings:manage"><BusinessHoursPage /></Protected>} />
           <Route path="site" element={<Protected permission="settings:manage"><SitePage /></Protected>} />

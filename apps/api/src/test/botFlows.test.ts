@@ -2,12 +2,16 @@
 import { createHmac } from 'node:crypto';
 
 import { buildInboundInteractivePayload, buildInboundTextPayload } from '@adatechnology/meta-whatsapp-contracts/testing';
+import { products } from '@adatechnology/catalog-module';
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
-import { advanceOrderItems, advanceOrders, menuItems, packages, reservations, tenants } from '@/infra/database/schema';
+import { advanceOrderItems, advanceOrders, reservations, tenants } from '@/infra/database/schema';
+import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
+import { MenuItemsService } from '@/modules/catalog/menuItems.service';
+import { PackagesService } from '@/modules/catalog/packages.service';
 
 import { createTestContext, dataOf, type SentMessage, type TestContext } from './testApplication';
 
@@ -85,21 +89,23 @@ async function conversationMode(phone: string): Promise<string | undefined> {
 async function prepareCatalog(): Promise<void> {
   const [tenant] = await database.select({ id: tenants.id }).from(tenants);
   tenantId = tenant?.id ?? '';
-  await database.update(menuItems).set({ isAvailable: false }).where(eq(menuItems.tenantId, tenantId));
-  const [chicken] = await database.insert(menuItems).values({
-    tenantId, category: 'Pratos', name: 'Frango caipira', description: '', priceCents: 8_900, isAvailable: true,
+  const catalog = createReservadaCatalogModule(database);
+  await database.update(products).set({ availability: 'out of stock' }).where(eq(products.companyId, tenantId));
+  const menu = new MenuItemsService(catalog);
+  const chicken = await menu.create({ tenantId, input: {
+    category: 'Pratos', name: 'Frango caipira', description: '', priceCents: 8_900, isAvailable: true,
     weekdays: [0, 1, 2, 3, 4, 5, 6], serveFrom: '11:00', serveUntil: '15:00', position: 1,
-  }).returning({ id: menuItems.id });
-  await database.insert(menuItems).values({
-    tenantId, category: 'Pratos', name: 'Leitoa à pururuca', description: '', priceCents: 12_000, isAvailable: true,
+  } });
+  await menu.create({ tenantId, input: {
+    category: 'Pratos', name: 'Leitoa à pururuca', description: '', priceCents: 12_000, isAvailable: true,
     weekdays: [6], serveFrom: null, serveUntil: null, position: 2,
-  });
-  chickenId = chicken?.id ?? '';
-  const [quoteOnly] = await database.insert(packages).values({
-    tenantId, category: 'event', name: 'Master (até 200)', priceCents: null, priceNote: '', includes: 'Área + chalés',
+  } });
+  chickenId = chicken.id;
+  const quoteOnly = await new PackagesService(catalog).create({ tenantId, input: {
+    category: 'event', name: 'Master (até 200)', priceCents: null, priceNote: '', includes: 'Área + chalés',
     capacity: '200', notes: '', position: 0, isPaused: false,
-  }).returning({ id: packages.id });
-  quoteOnlyPackageId = quoteOnly?.id ?? '';
+  } });
+  quoteOnlyPackageId = quoteOnly.id;
 }
 
 beforeAll(async () => {

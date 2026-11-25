@@ -2,7 +2,6 @@
 import { sql } from 'drizzle-orm';
 import { check, date, index, integer, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 
-import { packages } from './catalog';
 import { contacts } from './contacts';
 import { tenants } from './tenants';
 
@@ -40,7 +39,8 @@ export const reservations = pgTable(
     guestAccountId: uuid('guest_account_id').references(() => guestAccounts.id),
     channel: varchar('channel', { length: 20 }).notNull(),
     kind: varchar('kind', { length: 20 }).notNull(),
-    packageId: uuid('package_id').references(() => packages.id, { onDelete: 'set null' }),
+    // catalog-module product id (schema catalog, no FK across schemas).
+    packageId: uuid('package_id'),
     packageName: varchar('package_name', { length: 120 }),
     guestName: varchar('guest_name', { length: 120 }).notNull(),
     guestPhone: varchar('guest_phone', { length: 20 }).notNull(),

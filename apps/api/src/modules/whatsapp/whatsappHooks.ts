@@ -1,0 +1,83 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { AsyncLocalStorage } from 'node:async_hooks';
+
+import { sessions } from '@adatechnology/meta-whatsapp-module';
+import type { ConversationModeChange, MetaWhatsAppHooks, RealtimeNotifierInterface } from '@adatechnology/meta-whatsapp-contracts';
+import { and, eq } from 'drizzle-orm';
+
+import type { Database } from '@/infra/database/connection';
+import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
+import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
+import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
+import { describeError } from '@/shared/errors/describeError';
+import { createLogger } from '@/shared/logging/logger';
+import { maskPhone } from '@/shared/logging/redact';
+
+const logger = createLogger('whatsapp');
+const CONVERSATION_CHANNEL_PREFIX = 'conv:';
+
+// IP of the staff request that triggered a mode change; the module hook has no access to the request.
+const requestIp = new AsyncLocalStorage<string>();
+
+export function runWithRequestIp<TResult>(params: { readonly ip: string; readonly run: () => Promise<TResult> }): Promise<TResult> {
+  return requestIp.run(params.ip, params.run);
+}
+
+// Module events go to `conv:<number>`; the panel listens per tenant with the session id.
+export function createRealtimeBridge(params: { readonly database: Database; readonly realtimeHub: RealtimeHub }): RealtimeNotifierInterface {
+  async function publish(whatsappNumber: string): Promise<void> {
+    const rows = await params.database.select({ id: sessions.id, companyId: sessions.companyId }).from(sessions)
+      .where(eq(sessions.whatsappNumber, whatsappNumber));
+    for (const row of rows) {
+      params.realtimeHub.publish({ tenantId: row.companyId, event: REALTIME_EVENT.CONVERSATION, payload: { conversationId: row.id } });
+    }
+  }
+  return {
+    emit(channel) {
+      if (!channel.startsWith(CONVERSATION_CHANNEL_PREFIX)) return;
+      publish(channel.slice(CONVERSATION_CHANNEL_PREFIX.length))
+        .catch((error: unknown) => logger.error('realtime bridge failed', { error: describeError(error) }));
+    },
+  };
+}
+
+const AUDIT_BY_KIND: Partial<Record<ConversationModeChange['kind'], (typeof AUDIT_ACTION)[keyof typeof AUDIT_ACTION]>> = {
+  takeover: AUDIT_ACTION.CONVERSATION_TAKEN_OVER,
+  release: AUDIT_ACTION.CONVERSATION_RELEASED,
+};
+
+export type WhatsAppHooksDependencies = {
+  readonly database: Database;
+  readonly contactsRepository: ContactsRepository;
+};
+
+export function createWhatsAppHooks(dependencies: WhatsAppHooksDependencies): MetaWhatsAppHooks {
+  const { database, contactsRepository } = dependencies;
+  return {
+    onMessageReceived: async (_message, session, contact) => {
+      await contactsRepository.upsert({
+        executor: database, tenantId: session.companyId, phone: session.whatsappNumber, name: contact?.profileName, isInternationalDigits: true,
+      });
+      return { outcome: 'continue' };
+    },
+    onConversationModeChanged: async (change) => {
+      const action = AUDIT_BY_KIND[change.kind];
+      if (!action) return;
+      const [session] = await database.select({ id: sessions.id }).from(sessions)
+        .where(and(eq(sessions.companyId, change.companyId), eq(sessions.whatsappNumber, change.whatsappNumber)));
+      await recordAudit({
+        executor: database, tenantId: change.companyId, actorId: change.actorId ?? undefined, ip: requestIp.getStore(),
+        ...(change.actorId ? {} : { actorKind: 'system' as const }),
+        action, targetKind: 'conversation', targetId: session?.id,
+      });
+    },
+    onFlowRunnerError: (error, details) => {
+      logger.error('flow runner failed', {
+        stage: details.stage, flowKey: details.flowKey, nodeId: details.nodeId, contact: maskPhone(details.whatsappNumber), error: describeError(error),
+      });
+    },
+    onInboundEffectRejected: (details) => {
+      logger.warn('inbound effect rejected by Meta', { kind: details.kind, code: details.code });
+    },
+  };
+}

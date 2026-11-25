@@ -8,14 +8,14 @@
 ## Fase 0 — Dependências
 > 🤖 Modelo: `haiku`
 
-- [ ] T0.1 Conferir no npm as versões publicadas (`npm view @adatechnology/<pkg> dist-tags`) e fixar as exatas no
+- [x] T0.1 Conferir no npm as versões publicadas (`npm view @adatechnology/<pkg> dist-tags`) e fixar as exatas no
   `package.json` de `apps/api`, `apps/frontend-panel` e `apps/frontend-site`. Aceite: `bun install --frozen-lockfile` e
   `bun run typecheck` verdes.
 
 ## Fase 1 — WhatsApp e robô
 > 🤖 Modelo: `sonnet` (T1.2 é 🧠)
 
-- [ ] T1.1 `meta-whatsapp-module` na API: migrations no formato journal, `NonceStoreInterface` e fila de entrada em
+- [x] T1.1 `meta-whatsapp-module` na API: migrations no formato journal, `NonceStoreInterface` e fila de entrada em
   Postgres (exemplo em `docs/postgres-only.md` do módulo), webhook e envio pelo módulo, `features.flowRunner` ligado
   com `timeZone`, `businessHours` vindo do horário cadastrado, palavras globais (menu, atendente), handoff com mensagem
   de dentro e de fora do horário. Remove `modules/conversations` próprio (fila, outbound, views) e `modules/bot/engine`.

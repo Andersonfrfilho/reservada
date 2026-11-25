@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { sessions } from '@adatechnology/meta-whatsapp-module';
 import { and, asc, count, desc, eq, ilike, inArray, or, type SQL } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
-import { auditEvents, conversations, packages, reservations, staffUsers } from '@/infra/database/schema';
+import { auditEvents, contacts, packages, reservations, staffUsers } from '@/infra/database/schema';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
@@ -165,9 +166,11 @@ export class ReservationsService {
   private async toViews(params: { tenantId: string; rows: readonly ReservationRow[]; executor?: DatabaseExecutor }): Promise<ReservationView[]> {
     const executor = params.executor ?? this.database;
     const contactIds = params.rows.map((row) => row.contactId).filter((id): id is string => id !== null);
+    // The conversation is the WhatsApp module session of the contact's number.
     const conversationRows = contactIds.length === 0 ? [] : await executor
-      .select({ id: conversations.id, contactId: conversations.contactId }).from(conversations)
-      .where(and(eq(conversations.tenantId, params.tenantId), inArray(conversations.contactId, contactIds)));
+      .select({ id: sessions.id, contactId: contacts.id }).from(contacts)
+      .innerJoin(sessions, and(eq(sessions.companyId, contacts.tenantId), eq(sessions.whatsappNumber, contacts.phone)))
+      .where(and(eq(contacts.tenantId, params.tenantId), inArray(contacts.id, contactIds)));
     const conversationByContact = new Map(conversationRows.map((row) => [row.contactId, row.id]));
     return params.rows.map((row) => toReservationView({
       row, conversationId: row.contactId ? conversationByContact.get(row.contactId) ?? null : null, phoneFormatted: formatPhone(row.guestPhone),

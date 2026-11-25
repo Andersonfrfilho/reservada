@@ -1,0 +1,123 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { InboundDispatchJob, InboundDispatchQueueInterface } from '@adatechnology/meta-whatsapp-module';
+import { sql } from 'drizzle-orm';
+
+import type { Database } from '@/infra/database/connection';
+import { describeError } from '@/shared/errors/describeError';
+import { createLogger } from '@/shared/logging/logger';
+
+const logger = createLogger('whatsapp.inbound-worker');
+const MAXIMUM_ATTEMPTS = 8;
+const LEASE_SECONDS = 120;
+const IDLE_WAIT_MS = 1_000;
+
+export function conversationKeyOf(params: { readonly companyId: string; readonly whatsappNumber: string }): string {
+  return `${params.companyId}:${params.whatsappNumber}`;
+}
+
+function jobConversationKey(job: InboundDispatchJob): string {
+  const whatsappNumber = job.kind === 'message' ? job.message.from : job.whatsappNumber;
+  return conversationKeyOf({ companyId: job.companyId, whatsappNumber });
+}
+
+// Host side of the module's inbound queue without Redis (docs/postgres-only.md).
+export function createPostgresInboundQueue(database: Database): InboundDispatchQueueInterface {
+  return {
+    async enqueue(job, options) {
+      await database.execute(sql`
+        INSERT INTO whatsapp_inbound_jobs (job_id, conversation_key, payload)
+        VALUES (${options.jobId}, ${jobConversationKey(job)}, ${JSON.stringify(job)}::jsonb)
+        ON CONFLICT (job_id) DO NOTHING`);
+    },
+  };
+}
+
+type ClaimedJob = { readonly job_id: string; readonly payload: InboundDispatchJob; readonly attempts: number };
+
+async function claimNextJob(database: Database): Promise<ClaimedJob | undefined> {
+  const rows = await database.execute(sql`
+    UPDATE whatsapp_inbound_jobs AS job
+    SET taken_until = now() + make_interval(secs => ${LEASE_SECONDS})
+    WHERE job.job_id = (
+      SELECT candidate.job_id FROM whatsapp_inbound_jobs AS candidate
+      WHERE candidate.run_at <= now()
+        AND candidate.attempts < ${MAXIMUM_ATTEMPTS}
+        AND (candidate.taken_until IS NULL OR candidate.taken_until < now())
+        AND NOT EXISTS (
+          SELECT 1 FROM whatsapp_inbound_jobs AS older
+          WHERE older.conversation_key = candidate.conversation_key
+            AND older.created_at < candidate.created_at
+            AND older.attempts < ${MAXIMUM_ATTEMPTS}
+        )
+      ORDER BY candidate.run_at
+      LIMIT 1
+      FOR UPDATE SKIP LOCKED
+    )
+    RETURNING job.job_id, job.payload, job.attempts`);
+  return rows[0] as ClaimedJob | undefined;
+}
+
+export type InboundWorkerParams = {
+  readonly database: Database;
+  readonly process: (job: InboundDispatchJob) => Promise<void>;
+};
+
+// One loop (never setInterval): a tick only starts after the previous one ended.
+export class InboundWorker {
+  private isRunning = false;
+  private wakeUp: (() => void) | undefined;
+
+  constructor(private readonly params: InboundWorkerParams) {}
+
+  async processNext(): Promise<boolean> {
+    const row = await claimNextJob(this.params.database);
+    if (!row) return false;
+    try {
+      await this.params.process(row.payload);
+      await this.params.database.execute(sql`DELETE FROM whatsapp_inbound_jobs WHERE job_id = ${row.job_id}`);
+    } catch (error) {
+      logger.error('inbound job failed', { attempts: row.attempts + 1, error: describeError(error) });
+      await this.params.database.execute(sql`
+        UPDATE whatsapp_inbound_jobs
+        SET attempts = attempts + 1, taken_until = NULL,
+            run_at = now() + make_interval(secs => ${3 * 2 ** row.attempts}),
+            last_error = ${error instanceof Error ? error.name : 'unknown error'}
+        WHERE job_id = ${row.job_id}`);
+    }
+    return true;
+  }
+
+  async drain(): Promise<void> {
+    while (await this.processNext()) {
+      // keeps going until no job is ready
+    }
+  }
+
+  start(): void {
+    if (this.isRunning) return;
+    this.isRunning = true;
+    void this.loop();
+  }
+
+  stop(): void {
+    this.isRunning = false;
+    this.wake();
+  }
+
+  wake(): void {
+    this.wakeUp?.();
+  }
+
+  private async loop(): Promise<void> {
+    while (this.isRunning) {
+      const hasProcessed = await this.processNext().catch((error: unknown) => {
+        logger.error('inbound worker tick failed', { error: describeError(error) });
+        return false;
+      });
+      if (!hasProcessed) await new Promise<void>((resolve) => {
+        this.wakeUp = resolve;
+        setTimeout(resolve, IDLE_WAIT_MS);
+      });
+    }
+  }
+}

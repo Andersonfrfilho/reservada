@@ -69,3 +69,37 @@ rodar `bun` direto com `DATABASE_URL` sobrescrito (conferir que variável explí
 2. Palavras globais só casam exatas (modo `'word'` em PR separado no SDK).
 3. Depois do turno reivindicado, envio que falha vai para `onFlowRunnerError` e não é refeito (no máximo uma vez) —
    o teste antigo de reenvio vira teste desse comportamento.
+
+## Estado (2026-11-25, depois da T1.1)
+- T0.1: `meta-whatsapp-module` 0.10.0 e `meta-whatsapp-contracts` 0.8.0 fixos em `apps/api` (o `meta-whatsapp-provider`
+  saiu: vem pelo módulo). `conversations-ui` fica para T1.3/T2.2.
+- T1.1 feita: `modules/conversations/*` e `modules/bot/engine/*` apagados (o `conversationEngine.test.ts` antigo, base
+  dos cenários da T1.2, está em `git show 1ef7ea0:apps/api/src/modules/bot/engine/conversationEngine.test.ts`).
+  `bot/shared/bot.types.ts` e `bot/shared/businessHours.ts` (descrição do horário + conversão para o módulo) ficaram.
+- Migration `0002_sdk_whatsapp`: cria as tabelas de nonce e fila; derruba só `conversations`, `messages`,
+  `inbound_messages` (antes solta a FK de `advance_orders.conversation_id` e zera a coluna).
+- Testes: 19/19 em `reservada_sdk_test`. Graph falso em `testApplication.ts` (`config.baseUrl`).
+- Rodar: `DATABASE_URL=postgres://reservada:reservada@localhost:5442/reservada_sdk PORT=4110
+  PUBLIC_BASE_URL=http://localhost:4110 bun --env-file=../../envs/env.dev src/main.ts` (em `apps/api`; seed: mesmo
+  prefixo com `src/infra/database/seed.ts`). Testes: `DATABASE_URL=…/reservada_sdk_test bun --env-file=../../envs/env.test test`.
+
+### Para a T1.2
+- Fluxos provisórios em `modules/whatsapp/starterFlows.ts` (`main` = boas-vindas → `flow:menu`; `menu` = lista das
+  opções do tenant + FAQ por `byKeyword` + handoff; `released` = texto de devolução → `flow:menu`). Opções que ainda
+  não têm fluxo vão para `not_ready`. `ensureStarterFlows` só cria o que falta e roda em `application.initialize()`
+  (boot e testes): é o ponto para trocar pelo seed completo (e para o `syncFaqRoutes`).
+- Registrar ações e provedores em `createWhatsAppModule` (depois de `createMetaWhatsAppModule`):
+  `module.flows!.registerFlowAction(kind, handler)` e `module.flows!.registerDynamicChoiceProvider(key, provider)`.
+  Os serviços (`reservationsService`, `advanceOrdersService`, `packagesService`, `menuItemsService`, `botSettings`)
+  estão em `app.ts`; passar o que for preciso em `CreateWhatsAppModuleParams`.
+- `resolveVariables` já dá `tenantName` e `businessHoursText`; as mensagens de handoff usam o texto padrão do código
+  (o texto editado no painel ainda não chega lá — o `FlowHandoffConfig.message` é estático).
+- Devolver ao robô chama `flows.runner.start({ flowKey: 'released' })` quando a janela está aberta.
+- Palavras globais hoje: menu/inicio/voltar/comecar/recomecar/opcoes → `restart`; atendente/humano/humana → handoff
+  (só casam exatas; frase com "atendente" é pega pelo `byKeyword` do nó `menu`).
+- Painel: mensagem de entrada que é toque em opção vem com `kind: 'interactive'` (antes era texto); conferir na T2.2.
+
+### Lacunas do SDK vistas na T1.1
+4. `MetaWhatsAppDatabase` é `PgAsyncDatabase` (drizzle 1.x); com drizzle 0.45 o tipo some (vira `any` sob
+   `skipLibCheck`) — funciona, mas sem checagem de tipo no `db` passado ao módulo.
+5. O canal de tempo real `conv:<número>` não leva a empresa; a ponte (`whatsappHooks.ts`) procura as sessões pelo número.

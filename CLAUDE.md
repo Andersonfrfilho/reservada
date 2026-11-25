@@ -32,12 +32,15 @@ Meta; o **Simulador** do painel conversa com o robô. Em staging/produção `WHA
 ## Arquitetura (Pacote A)
 
 - Um serviço só: `apps/api` (Bun.serve) serve a API `/v1`, o painel (`/painel`), o site (`/reservas`) e `/aviso.js`.
-- Fila do WhatsApp = tabela `inbound_messages` (grava antes de processar; retry com backoff; advisory lock por
-  telefone). Sem Redis nesta fase.
-- Motor do robô: `apps/api/src/modules/bot/engine/` (máquina de estados pura, testada sem banco). Textos padrão em
-  `bot/shared/botTexts.constant.ts`; o banco manda depois de editar no painel ("Restaurar padrão" volta ao código).
-- Envio atrás de `MessageSender` (`MetaCloudMessageSender` com `@adatechnology/meta-whatsapp-provider`, ou
-  `RecordingMessageSender` no simulador).
+- WhatsApp e robô pelo `@adatechnology/meta-whatsapp-module` (spec 003, T1.1): montagem em
+  `apps/api/src/modules/whatsapp/whatsappModule.ts`; nonce e fila de entrada em Postgres (`whatsapp_webhook_nonces`,
+  `whatsapp_inbound_jobs`, laço em `postgresInboundQueue.ts` com `drain()` para testes); migrations do módulo no schema
+  `meta_whatsapp`, rodadas depois das do app (`runMigrations`). O robô são grafos de fluxo (`features.flowRunner`,
+  fuso America/Sao_Paulo, horário do tenant); `starterFlows.ts` cria no boot os fluxos que faltam (`main`, `menu`,
+  `released`) — os fluxos completos são da T1.2. Conversa do painel = sessão do módulo (`conversations.service.ts`).
+  Contatos (nome) em `contacts`, atualizados pelo hook `onMessageReceived`. Simulador: `WHATSAPP_MODE=simulator`,
+  `appSecret` aleatório por boot, número de teste com `0` na frente (`toPreviewContact`), sem rota de webhook.
+- Textos padrão do robô em `bot/shared/botTexts.constant.ts` (com `{{…}}`); o banco manda depois de editar no painel.
 - Seed por serviços (`apps/api/src/infra/database/seed.ts`); cardápio real em `seed-data/menuItems.json`
   (gerado de `../cardapio-sitio-da-veinha/src/menu.json`).
 - Dinheiro em centavos inteiros (exato; a regra de banco proíbe ponto flutuante).

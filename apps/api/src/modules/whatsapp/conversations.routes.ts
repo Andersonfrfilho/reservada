@@ -8,6 +8,7 @@ import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { UnauthenticatedError } from '@/shared/errors/AppError';
 
 import type { ConversationsService } from './conversations.service';
+import { PANEL_MODES } from './conversationViews';
 
 const TAG = 'Conversas';
 const MAXIMUM_PAGE = 200;
@@ -23,7 +24,7 @@ export function buildConversationsRoutes({ conversationsService, realtimeHub }: 
   return [
     defineRoute({
       method: 'GET', path: '/v1/conversations', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Listar conversas',
-      querySchema: z.object({ mode: z.enum(['bot', 'waiting_human', 'human']).optional(), search: z.string().max(100).optional() }),
+      querySchema: z.object({ mode: z.enum(PANEL_MODES).optional(), search: z.string().max(100).optional() }),
       handler: async (context) => ({ data: await conversationsService.list({ tenantId: actorOf(context).tenantId, ...context.query }) }),
     }),
     defineRoute({

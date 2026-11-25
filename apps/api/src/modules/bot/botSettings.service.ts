@@ -7,7 +7,7 @@ import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 
-import type { BotFaqEntry, BotMenuOption } from './engine/engine.types';
+import type { BotFaqEntry, BotMenuOption } from './shared/bot.types';
 import { BOT_TEXT_DEFINITIONS, BOT_TEXT_KEYS, isBotTextKey, type BotTextKey } from './shared/botTexts.constant';
 import type { MenuOptionAction } from './shared/menuActions.constant';
 

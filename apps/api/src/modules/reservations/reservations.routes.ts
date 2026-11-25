@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
-import type { ConversationsService } from '@/modules/conversations/conversations.service';
+import type { ConversationsService } from '@/modules/whatsapp/conversations.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';

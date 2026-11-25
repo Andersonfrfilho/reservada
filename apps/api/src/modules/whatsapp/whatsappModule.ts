@@ -1,0 +1,99 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { randomBytes } from 'node:crypto';
+
+import { createMetaWhatsAppModule, type MetaWhatsAppModule, type MetaWhatsAppModuleConfig } from '@adatechnology/meta-whatsapp-module';
+import type { FlowRunnerConfig } from '@adatechnology/meta-whatsapp-module';
+
+import { WHATSAPP_MODE, type Environment } from '@/config/environment';
+import type { Database } from '@/infra/database/connection';
+import type { RealtimeHub } from '@/infra/http/realtimeHub';
+import { BOT_TEXT_DEFINITIONS } from '@/modules/bot/shared/botTexts.constant';
+import { describeBusinessHours, toModuleBusinessHours } from '@/modules/bot/shared/businessHours';
+import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
+import type { TenantsService } from '@/modules/tenants/tenants.service';
+
+import { createPostgresInboundQueue, InboundWorker } from './postgresInboundQueue';
+import { createPostgresNonceStore } from './postgresNonceStore';
+import { FLOW_KEY } from './starterFlows';
+import { createRealtimeBridge, createWhatsAppHooks } from './whatsappHooks';
+
+const FLOW_TIME_ZONE = 'America/Sao_Paulo';
+const SIMULATOR_CREDENTIAL = 'simulator';
+const RESTART_KEYWORDS = ['menu', 'inicio', 'voltar', 'comecar', 'recomecar', 'opcoes'];
+const HANDOFF_KEYWORDS = ['atendente', 'humano', 'humana'];
+
+export type WhatsAppModule = {
+  readonly module: MetaWhatsAppModule;
+  readonly worker: InboundWorker;
+  readonly isSimulator: boolean;
+  // Signs simulator deliveries; random per boot in simulator mode, so nothing outside this process can forge one.
+  readonly appSecret: string;
+};
+
+export type CreateWhatsAppModuleParams = {
+  readonly environment: Environment;
+  readonly database: Database;
+  readonly realtimeHub: RealtimeHub;
+  readonly tenantsService: TenantsService;
+  readonly contactsRepository: ContactsRepository;
+  readonly now?: (() => Date) | undefined;
+  readonly graphBaseUrl?: string | undefined;
+};
+
+function buildConfig(params: CreateWhatsAppModuleParams): MetaWhatsAppModuleConfig {
+  const { environment } = params;
+  if (environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR) {
+    return {
+      phoneNumberId: SIMULATOR_CREDENTIAL, accessToken: SIMULATOR_CREDENTIAL, apiVersion: environment.META_API_VERSION,
+      webhookVerifyToken: randomBytes(24).toString('hex'), appSecret: randomBytes(32).toString('hex'),
+    };
+  }
+  return {
+    phoneNumberId: environment.META_PHONE_NUMBER_ID ?? '', accessToken: environment.META_ACCESS_TOKEN ?? '',
+    webhookVerifyToken: environment.META_VERIFY_TOKEN ?? '', appSecret: environment.META_APP_SECRET ?? '',
+    apiVersion: environment.META_API_VERSION, ...(params.graphBaseUrl ? { baseUrl: params.graphBaseUrl } : {}),
+  };
+}
+
+function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
+  const { tenantsService } = params;
+  return {
+    startFlowKey: FLOW_KEY.MAIN,
+    timeZone: FLOW_TIME_ZONE,
+    globalKeywords: [{ keywords: RESTART_KEYWORDS, target: 'restart' }, { keywords: HANDOFF_KEYWORDS, target: 'handoff' }],
+    handoff: {
+      message: BOT_TEXT_DEFINITIONS.human_in_hours.defaultBody,
+      outOfHoursMessage: BOT_TEXT_DEFINITIONS.human_out_of_hours.defaultBody,
+      businessHours: async (companyId) => {
+        const tenant = await tenantsService.findById(companyId);
+        return toModuleBusinessHours({ timezone: tenant.timezone, entries: tenant.businessHours });
+      },
+    },
+    resolveVariables: async ({ session }) => {
+      const tenant = await tenantsService.findById(session.companyId);
+      return { tenantName: tenant.name, businessHoursText: describeBusinessHours(tenant.businessHours) };
+    },
+    ...(params.now ? { now: params.now } : {}),
+  };
+}
+
+export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsAppModule {
+  const { database } = params;
+  const config = buildConfig(params);
+  const module = createMetaWhatsAppModule({
+    db: database,
+    config,
+    nonceStore: createPostgresNonceStore(database),
+    providers: {
+      inboundQueue: createPostgresInboundQueue(database),
+      realtime: createRealtimeBridge({ database, realtimeHub: params.realtimeHub }),
+    },
+    features: {
+      flowRunner: buildFlowRunner(params),
+      previewContacts: params.environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR,
+    },
+    hooks: createWhatsAppHooks({ database, contactsRepository: params.contactsRepository }),
+  });
+  const worker = new InboundWorker({ database, process: (job) => module.webhook.processInboundDispatch.execute(job) });
+  return { module, worker, isSimulator: params.environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR, appSecret: config.appSecret };
+}

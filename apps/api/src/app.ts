@@ -11,14 +11,7 @@ import { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
 import { buildCatalogRoutes } from '@/modules/catalog/catalog.routes';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
-import { BotRuntime } from '@/modules/conversations/botRuntime';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
-import { buildConversationsRoutes } from '@/modules/conversations/conversations.routes';
-import { ConversationsService } from '@/modules/conversations/conversations.service';
-import { InboundProcessor } from '@/modules/conversations/inboundProcessor';
-import type { MessageSender } from '@/modules/conversations/messageSender';
-import { OutboundMessages } from '@/modules/conversations/outboundMessages';
-import { buildWhatsAppRoutes } from '@/modules/conversations/whatsapp.routes';
 import { buildGuestsRoutes } from '@/modules/guests/guests.routes';
 import { GUEST_SESSION_COOKIE, GuestsService } from '@/modules/guests/guests.service';
 import { buildReservationsRoutes } from '@/modules/reservations/reservations.routes';
@@ -29,19 +22,27 @@ import { StaffUsersService } from '@/modules/staff/staffUsers.service';
 import { verifyAccessToken } from '@/modules/staff/shared/tokens';
 import { buildTenantsRoutes } from '@/modules/tenants/tenants.routes';
 import { TenantsService } from '@/modules/tenants/tenants.service';
+import { buildConversationsRoutes } from '@/modules/whatsapp/conversations.routes';
+import { ConversationsService } from '@/modules/whatsapp/conversations.service';
+import { ensureStarterFlows } from '@/modules/whatsapp/starterFlows';
+import { buildWhatsAppRoutes } from '@/modules/whatsapp/whatsapp.routes';
+import { createWhatsAppModule, type WhatsAppModule } from '@/modules/whatsapp/whatsappModule';
 
 const BEARER_PREFIX = 'Bearer ';
 
 export type CreateApplicationParams = {
   readonly environment: Environment;
   readonly database: Database;
-  readonly sender: MessageSender;
   readonly now?: () => Date;
+  // Graph API base URL; tests point it at a local fake that records the sends.
+  readonly graphBaseUrl?: string;
 };
 
 export type Application = {
   readonly router: Router;
-  readonly inboundProcessor: InboundProcessor;
+  readonly whatsapp: WhatsAppModule;
+  // Creates what the bot needs to answer (starter flows of the default tenant); safe to run on every boot.
+  readonly initialize: () => Promise<void>;
   readonly services: {
     readonly tenantsService: TenantsService;
     readonly staffUsersService: StaffUsersService;
@@ -63,17 +64,15 @@ export function createApplication(params: CreateApplicationParams): Application 
   const advanceOrdersService = new AdvanceOrdersService(database, realtimeHub);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
   const guestsService = new GuestsService(database, reservationsService);
-  const outbound = new OutboundMessages(database, params.sender);
-  const botRuntime = new BotRuntime({ botSettings, packagesService, menuItemsService, reservationsService, advanceOrdersService });
-  const inboundProcessor = new InboundProcessor({
-    database, tenantsService, contactsRepository, botRuntime, outbound, realtimeHub, ...(params.now ? { now: params.now } : {}),
+  const whatsapp = createWhatsAppModule({
+    environment, database, realtimeHub, tenantsService, contactsRepository, now: params.now, graphBaseUrl: params.graphBaseUrl,
   });
-  const conversationsService = new ConversationsService({ database, outbound, realtimeHub, botSettings, tenantsService, contactsRepository });
+  const conversationsService = new ConversationsService({ database, whatsapp });
 
   const routes: RouteDefinition[] = [
     ...buildStaffRoutes({ database, staffAuthService, staffUsersService, tenantsService }),
     ...buildConversationsRoutes({ conversationsService, realtimeHub }),
-    ...buildWhatsAppRoutes({ environment, database, inboundProcessor, conversationsService, tenantsService, isSimulator: params.sender.isSimulator }),
+    ...buildWhatsAppRoutes({ environment, database, whatsapp, conversationsService, tenantsService }),
     ...buildReservationsRoutes({ reservationsService, conversationsService, tenantsService }),
     ...buildCatalogRoutes({ menuItemsService, packagesService, advanceOrdersService }),
     ...buildBotRoutes(botSettings),
@@ -90,7 +89,11 @@ export function createApplication(params: CreateApplicationParams): Application 
     authenticateGuest: async (cookies) => guestsService.authenticate(cookies[GUEST_SESSION_COOKIE]),
     isSecureCookie: environment.PUBLIC_BASE_URL.startsWith('https://'),
   });
-  return { router, inboundProcessor, services: { tenantsService, staffUsersService, reservationsService, conversationsService } };
+  async function initialize(): Promise<void> {
+    const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
+    if (tenant) await ensureStarterFlows({ whatsapp, botSettings, tenantId: tenant.id });
+  }
+  return { router, whatsapp, initialize, services: { tenantsService, staffUsersService, reservationsService, conversationsService } };
 }
 
 function buildSystemRoutes(params: { readonly routes: readonly RouteDefinition[]; readonly isProduction: boolean }): RouteDefinition[] {

@@ -1,18 +1,15 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { BusinessHours, BusinessWeekday } from '@adatechnology/meta-whatsapp-contracts';
+
 import type { BusinessHoursEntry } from '@/infra/database/schema';
-import { WEEKDAY_NAMES, minutesFromTime, readLocalClock } from '@/shared/time/dates';
+import { WEEKDAY_NAMES } from '@/shared/time/dates';
 
-export type BusinessHoursCheckParams = {
-  readonly now: Date;
-  readonly timezone: string;
-  readonly entries: readonly BusinessHoursEntry[];
-};
-
-export function isWithinBusinessHours(params: BusinessHoursCheckParams): boolean {
-  const clock = readLocalClock({ now: params.now, timezone: params.timezone });
-  return params.entries.some((entry) => entry.weekday === clock.weekday
-    && clock.minutesOfDay >= minutesFromTime(entry.opensAt)
-    && clock.minutesOfDay < minutesFromTime(entry.closesAt));
+// Tenant hours in the shape the WhatsApp module uses for handoff in/out of hours.
+export function toModuleBusinessHours(params: { readonly timezone: string; readonly entries: readonly BusinessHoursEntry[] }): BusinessHours {
+  return {
+    timeZone: params.timezone,
+    windows: params.entries.map((entry) => ({ weekday: entry.weekday as BusinessWeekday, start: entry.opensAt, end: entry.closesAt })),
+  };
 }
 
 function formatHour(time: string): string {

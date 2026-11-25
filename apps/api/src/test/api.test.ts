@@ -1,12 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { createHmac } from 'node:crypto';
 
+import { buildInboundTextPayload } from '@adatechnology/meta-whatsapp-contracts/testing';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 import { environment } from '@/config/environment';
-import { sql } from 'drizzle-orm';
-
-import { closeDatabase, database } from '@/infra/database/connection';
+import { closeDatabase } from '@/infra/database/connection';
 import { setLogSink } from '@/shared/logging/logger';
 
 import { createTestContext, dataOf, type TestContext } from './testApplication';
@@ -21,18 +20,28 @@ function signedWebhook(payload: unknown): { rawBody: string; headers: Record<str
   return { rawBody, headers: { 'x-hub-signature-256': `sha256=${signature}`, 'content-type': 'application/json' } };
 }
 
-function textMessage(params: { readonly id: string; readonly text: string }): unknown {
-  return { entry: [{ changes: [{ value: {
-    contacts: [{ wa_id: CONTACT_PHONE, profile: { name: 'Carla Souza' } }],
-    messages: [{ id: params.id, from: CONTACT_PHONE, type: 'text', text: { body: params.text } }],
-  } }] }] };
+function textMessage(params: { readonly id: string; readonly text: string; readonly from?: string; readonly phoneNumberId?: string }): unknown {
+  const payload = buildInboundTextPayload({
+    from: params.from ?? CONTACT_PHONE, text: params.text, profileName: 'Carla Souza', phoneNumberId: params.phoneNumberId ?? environment.META_PHONE_NUMBER_ID ?? '',
+  }) as { entry: { changes: { value: { messages: { id: string }[] } }[] }[] };
+  const message = payload.entry[0]?.changes[0]?.value.messages[0];
+  if (message) message.id = params.id;
+  return payload;
 }
 
-async function sendInbound(params: { readonly id: string; readonly text: string }) {
-  const { rawBody, headers } = signedWebhook(textMessage(params));
+async function deliver(rawBody: string, headers: Record<string, string>) {
   const response = await context.request({ method: 'POST', path: '/v1/webhooks/whatsapp', rawBody, headers });
-  await context.application.inboundProcessor.trigger();
+  await context.application.whatsapp.worker.drain();
   return response;
+}
+
+async function sendInbound(params: { readonly id: string; readonly text: string; readonly from?: string }) {
+  const { rawBody, headers } = signedWebhook(textMessage(params));
+  return deliver(rawBody, headers);
+}
+
+async function listConversations(query = ''): Promise<{ id: string; mode: string; contact: { name: string | null } }[]> {
+  return dataOf((await context.request({ method: 'GET', path: `/v1/conversations${query}`, token: ownerToken })).body);
 }
 
 beforeAll(async () => {
@@ -41,6 +50,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await context.stop();
   await closeDatabase();
 });
 
@@ -54,57 +64,79 @@ describe('A1.6 webhook security', () => {
 
   test('POST without a valid signature is rejected and nothing is stored', async () => {
     const { rawBody } = signedWebhook(textMessage({ id: 'wamid.forged', text: 'oi' }));
-    const response = await context.request({ method: 'POST', path: '/v1/webhooks/whatsapp', rawBody, headers: { 'x-hub-signature-256': 'sha256=00' } });
+    const response = await deliver(rawBody, { 'x-hub-signature-256': 'sha256=00' });
     expect(response.status).toBe(401);
-    const conversations = await context.request({ method: 'GET', path: '/v1/conversations', token: ownerToken });
-    expect(dataOf<unknown[]>(conversations.body)).toHaveLength(0);
+    expect((response.body['error'] as { code: string }).code).toBe('INVALID_WEBHOOK_SIGNATURE');
+    expect(await listConversations()).toHaveLength(0);
+    expect(context.sent).toHaveLength(0);
   });
 });
 
 describe('A1.1 A1.7 A1.8 inbound processing', () => {
-  test('first message is answered with welcome and menu, and a repeated id is processed once', async () => {
+  test('first message is answered with welcome and menu, a repeated id is processed once, and logs carry no phone or text', async () => {
     const lines: string[] = [];
     setLogSink((line) => lines.push(line));
-    expect((await sendInbound({ id: 'wamid.1', text: 'Olá' })).status).toBe(200);
-    await sendInbound({ id: 'wamid.1', text: 'Olá' });
+    const first = signedWebhook(textMessage({ id: 'wamid.1', text: 'Olá' }));
+    expect((await deliver(first.rawBody, first.headers)).status).toBe(200);
+    await deliver(first.rawBody, first.headers);
+    const spacedBody = ` ${first.rawBody}`;
+    const spacedSignature = createHmac('sha256', environment.META_APP_SECRET ?? '').update(spacedBody).digest('hex');
+    await deliver(spacedBody, { 'x-hub-signature-256': `sha256=${spacedSignature}` });
+    const sameIdOtherBody = signedWebhook(textMessage({ id: 'wamid.1', text: 'Olá de novo' }));
+    await deliver(sameIdOtherBody.rawBody, sameIdOtherBody.headers);
     setLogSink(undefined);
     expect(context.sent).toHaveLength(2);
-    expect(context.sent[0]?.message.body).toContain('Oi, Carla!');
-    expect(context.sent[1]?.message.kind).toBe('list');
+    expect(context.sent[0]?.body).toContain('Oi, Carla!');
+    expect(context.sent[1]?.kind).toBe('list');
     expect(lines.join('\n')).not.toContain(CONTACT_PHONE);
     expect(lines.join('\n')).not.toContain('Olá');
-    const [conversation] = dataOf<{ id: string }[]>((await context.request({ method: 'GET', path: '/v1/conversations', token: ownerToken })).body);
+    const [conversation] = await listConversations();
+    expect(conversation?.contact.name).toBe('Carla Souza');
     const history = dataOf<{ author: string; kind: string }[]>((await context.request({
       method: 'GET', path: `/v1/conversations/${conversation?.id}/messages`, token: ownerToken,
     })).body);
     expect(history.map((message) => `${message.author}:${message.kind}`)).toEqual(['contact:text', 'bot:text', 'bot:list']);
   });
 
+  test('message pages are the newest ones, in chronological order', async () => {
+    const [conversation] = await listConversations();
+    const page = dataOf<{ author: string }[]>((await context.request({
+      method: 'GET', path: `/v1/conversations/${conversation?.id}/messages?limit=2`, token: ownerToken,
+    })).body);
+    expect(page.map((message) => message.author)).toEqual(['bot', 'bot']);
+  });
+
   test('A1.3 FAQ answer comes from the seeded knowledge base', async () => {
     await sendInbound({ id: 'wamid.2', text: 'posso levar meu cachorro?' });
-    expect(context.sent.at(-2)?.message.body).toContain('Pets são muito bem-vindos');
+    expect(context.sent.at(-2)?.body).toContain('Pets são muito bem-vindos');
   });
 });
 
 describe('A5.2 handoff in the panel', () => {
   test('takeover silences the bot, staff replies go out, release brings the menu back', async () => {
     await sendInbound({ id: 'wamid.3', text: 'quero falar com um atendente' });
-    const list = dataOf<{ id: string; mode: string }[]>((await context.request({ method: 'GET', path: '/v1/conversations', token: ownerToken })).body);
-    const conversation = list[0];
+    const conversation = (await listConversations())[0];
     expect(conversation?.mode).toBe('waiting_human');
+    expect(await listConversations('?mode=waiting_human')).toHaveLength(1);
     const id = conversation?.id ?? '';
     const blocked = await context.request({ method: 'POST', path: `/v1/conversations/${id}/messages`, token: ownerToken, body: { text: 'Oi!' } });
     expect((blocked.body['error'] as { code: string }).code).toBe('CONVERSATION_NOT_IN_HUMAN_MODE');
-    await context.request({ method: 'POST', path: `/v1/conversations/${id}/takeover`, token: ownerToken });
+    const taken = await context.request({ method: 'POST', path: `/v1/conversations/${id}/takeover`, token: ownerToken, ip: '10.0.0.7' });
+    expect(dataOf<{ mode: string; assignedStaff: unknown }>(taken.body)).toMatchObject({ mode: 'human', assignedStaff: { name: 'Dono do Sítio' } });
     const sentBefore = context.sent.length;
     await sendInbound({ id: 'wamid.4', text: 'alguém aí?' });
     expect(context.sent.length).toBe(sentBefore);
     const reply = await context.request({ method: 'POST', path: `/v1/conversations/${id}/messages`, token: ownerToken, body: { text: 'Oi, Carla! Sou a Ana.' } });
     expect(reply.status).toBe(201);
-    expect(context.sent.at(-1)?.message.body).toBe('Oi, Carla! Sou a Ana.');
+    expect(dataOf<{ author: string; staffName: string }>(reply.body)).toMatchObject({ author: 'staff', staffName: 'Dono do Sítio' });
+    expect(context.sent.at(-1)?.body).toBe('Oi, Carla! Sou a Ana.');
     const released = await context.request({ method: 'POST', path: `/v1/conversations/${id}/release`, token: ownerToken });
     expect(dataOf<{ mode: string }>(released.body).mode).toBe('bot');
-    expect(context.sent.at(-1)?.message.kind).toBe('list');
+    expect(context.sent.at(-1)?.kind).toBe('list');
+    const audit = await context.request({ method: 'GET', path: '/v1/audit', token: ownerToken });
+    const actions = dataOf<{ action: string; targetId: string | null }[]>(audit.body)
+      .filter((entry) => entry.targetId === id).map((entry) => entry.action);
+    expect(actions).toEqual(expect.arrayContaining(['conversation.taken_over', 'conversation.released']));
   });
 });
 
@@ -197,30 +229,25 @@ describe('security review regressions', () => {
     expect((await context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie: rotatedCookie } })).status).toBe(401);
   });
 
-  test('a reply that fails to send is retried by the outbox sweep', async () => {
+  test('a reply that fails after the turn was claimed is not resent, and the next message is answered', async () => {
+    const lines: string[] = [];
+    setLogSink((line) => lines.push(line));
     context.failures.remaining = 1;
     const before = context.sent.length;
     await sendInbound({ id: 'wamid.retry', text: 'menu' });
+    await context.application.whatsapp.worker.drain();
+    setLogSink(undefined);
     expect(context.sent.length).toBe(before);
-    await database.execute(sql`UPDATE messages SET created_at = created_at - interval '1 minute' WHERE delivery_status = 'failed'`);
-    await context.application.inboundProcessor.trigger();
+    expect(lines.join('\n')).toContain('flow runner failed');
+    await sendInbound({ id: 'wamid.after-retry', text: 'menu' });
     expect(context.sent.length).toBeGreaterThan(before);
   });
 
   test('a foreign number from Meta is kept as is, and another phone number id is ignored', async () => {
-    const payload = { entry: [{ changes: [{ value: {
-      metadata: { phone_number_id: environment.META_PHONE_NUMBER_ID },
-      messages: [{ id: 'wamid.us', from: '14155550123', type: 'text', text: { body: 'hi' } }],
-    } }] }] };
-    const { rawBody, headers } = signedWebhook(payload);
-    await context.request({ method: 'POST', path: '/v1/webhooks/whatsapp', rawBody, headers });
-    await context.application.inboundProcessor.trigger();
+    await sendInbound({ id: 'wamid.us', text: 'hi', from: '14155550123' });
     expect(context.sent.at(-1)?.to).toBe('14155550123');
-    const other = signedWebhook({ entry: [{ changes: [{ value: {
-      metadata: { phone_number_id: 'another-number' },
-      messages: [{ id: 'wamid.other', from: '5511911112222', type: 'text', text: { body: 'oi' } }],
-    } }] }] });
-    const response = await context.request({ method: 'POST', path: '/v1/webhooks/whatsapp', rawBody: other.rawBody, headers: other.headers });
+    const other = signedWebhook(textMessage({ id: 'wamid.other', text: 'oi', from: '5511911112222', phoneNumberId: 'another-number' }));
+    const response = await deliver(other.rawBody, other.headers);
     expect(dataOf<{ received: number }>(response.body).received).toBe(0);
   });
 });

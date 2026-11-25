@@ -15,6 +15,13 @@
       "when": 1795619657043,
       "tag": "0001_delivery_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795644473421,
+      "tag": "0002_sdk_whatsapp",
+      "breakpoints": true
     }
   ]
 }

@@ -1,11 +1,10 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { resolve } from 'node:path';
 
-import { WHATSAPP_MODE, environment } from '@/config/environment';
+import { environment } from '@/config/environment';
 import { closeDatabase, database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
 import { createStaticHandler } from '@/infra/http/staticFiles';
-import { MetaCloudMessageSender, RecordingMessageSender, type MessageSender } from '@/modules/conversations/messageSender';
 import { createLogger } from '@/shared/logging/logger';
 
 import { createApplication } from './app';
@@ -22,18 +21,10 @@ function resolveClientIp(params: { readonly request: Request; readonly socketAdd
 }
 const REPOSITORY_ROOT = environment.STATIC_ROOT ?? resolve(import.meta.dir, '../../..');
 
-function createSender(): MessageSender {
-  if (environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR) return new RecordingMessageSender();
-  return new MetaCloudMessageSender({
-    accessToken: environment.META_ACCESS_TOKEN ?? '',
-    phoneNumberId: environment.META_PHONE_NUMBER_ID ?? '',
-    apiVersion: environment.META_API_VERSION,
-  });
-}
-
 if (environment.NODE_ENV === 'production') await runMigrations();
 
-const application = createApplication({ environment, database, sender: createSender() });
+const application = createApplication({ environment, database });
+await application.initialize();
 const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT });
 
 const server = Bun.serve({
@@ -50,8 +41,7 @@ const server = Bun.serve({
   },
 });
 
-application.inboundProcessor.start();
-void application.inboundProcessor.trigger();
+application.whatsapp.worker.start();
 logger.info('server started', { port: server.port, whatsappMode: environment.WHATSAPP_MODE });
 
 let isShuttingDown = false;
@@ -60,7 +50,7 @@ async function shutdown(signal: string): Promise<void> {
   isShuttingDown = true;
   logger.info('shutting down', { signal });
   const forceExit = setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS);
-  application.inboundProcessor.stop();
+  application.whatsapp.worker.stop();
   await server.stop();
   await closeDatabase();
   clearTimeout(forceExit);

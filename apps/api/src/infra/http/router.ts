@@ -2,16 +2,17 @@
 import { z } from 'zod';
 
 import { hasPermission } from '@/modules/staff/shared/permissions.constant';
-import { AppError, ForbiddenError, RateLimitedError, UnauthenticatedError, ValidationError } from '@/shared/errors/AppError';
+import { AppError, ForbiddenError, NotFoundError, RateLimitedError, UnauthenticatedError, ValidationError } from '@/shared/errors/AppError';
 import { ERROR_CODES } from '@/shared/errors/codes';
 import { createLogger } from '@/shared/logging/logger';
 
 import { parseCookies, serializeCookie } from './cookies';
-import { ROUTE_AUTH, type GuestPrincipal, type HttpResult, type RequestContext, type RouteDefinition, type StaffPrincipal } from './http.types';
+import { ROUTE_AUTH, type RequestFormData, type GuestPrincipal, type HttpResult, type RequestContext, type RouteDefinition, type StaffPrincipal } from './http.types';
 import { SECURITY_HEADERS } from './securityHeaders.constant';
 
 const logger = createLogger('http.router');
 const MAX_JSON_BODY_BYTES = 1_000_000;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type CompiledRoute = {
   readonly route: RouteDefinition;
@@ -98,6 +99,8 @@ async function buildContext(params: {
   readonly dependencies: RouterDependencies;
 }): Promise<RequestContext> {
   const { request, route, dependencies } = params;
+  const identifier = params.params['id'];
+  if (identifier !== undefined && !UUID_PATTERN.test(identifier)) throw new NotFoundError('Registro');
   const cookies = parseCookies(request.headers.get('cookie'));
   const staff = route.auth === ROUTE_AUTH.STAFF ? await requireStaff({ request, route, dependencies }) : undefined;
   const guest = route.auth === ROUTE_AUTH.GUEST ? await requireGuest({ cookies, dependencies }) : undefined;
@@ -142,7 +145,7 @@ async function requireGuest(params: {
 async function readBody(params: {
   readonly request: Request;
   readonly isMultipart: boolean;
-}): Promise<{ rawBody: string; formData: FormData | undefined }> {
+}): Promise<{ rawBody: string; formData: RequestFormData | undefined }> {
   if (params.request.method === 'GET' || params.request.method === 'DELETE') return { rawBody: '', formData: undefined };
   if (params.isMultipart) return { rawBody: '', formData: await params.request.formData() };
   const rawBody = await params.request.text();

@@ -31,10 +31,10 @@ export type RecordAuditParams = {
   readonly actorId: string | undefined;
   readonly actorKind?: (typeof AUDIT_ACTOR)[keyof typeof AUDIT_ACTOR];
   readonly action: AuditAction;
-  readonly targetKind?: string;
-  readonly targetId?: string;
-  readonly ip?: string;
-  readonly metadata?: Record<string, unknown>;
+  readonly targetKind?: string | undefined;
+  readonly targetId?: string | undefined;
+  readonly ip?: string | undefined;
+  readonly metadata?: Record<string, unknown> | undefined;
 };
 
 export async function recordAudit(params: RecordAuditParams): Promise<void> {

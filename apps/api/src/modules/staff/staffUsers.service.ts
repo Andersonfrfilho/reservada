@@ -76,6 +76,19 @@ export class StaffUsersService {
     return toListItem(row);
   }
 
+  async createInitialOwner(params: Omit<CreateStaffParams, 'actorId' | 'role'>): Promise<StaffListItem> {
+    const [row] = await this.database.insert(staffUsers).values({
+      tenantId: params.tenantId, name: params.name.trim(), email: params.email.trim().toLowerCase(),
+      passwordHash: await Bun.password.hash(params.password), role: STAFF_ROLE.OWNER,
+    }).returning();
+    if (!row) throw new NotFoundError('Usuário');
+    await recordAudit({
+      executor: this.database, tenantId: params.tenantId, actorId: undefined, actorKind: 'system', ip: params.ip,
+      action: AUDIT_ACTION.STAFF_CREATED, targetKind: 'staff', targetId: row.id, metadata: { role: STAFF_ROLE.OWNER },
+    });
+    return toListItem(row);
+  }
+
   async update(params: UpdateStaffParams): Promise<StaffListItem> {
     const current = await this.findRow(params);
     const isLosingOwner = current.role === STAFF_ROLE.OWNER && current.status === STAFF_STATUS.ACTIVE

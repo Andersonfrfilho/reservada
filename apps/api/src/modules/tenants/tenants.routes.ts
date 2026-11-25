@@ -1,0 +1,104 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { z } from 'zod';
+
+import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
+import type { PackagesService } from '@/modules/catalog/packages.service';
+import { actorOf } from '@/modules/staff/staff.routes';
+import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
+import { ValidationError } from '@/shared/errors/AppError';
+
+import { activeAnnouncement, type TenantsService } from './tenants.service';
+
+const TAG = 'Configurações';
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const PUBLIC_SITE_CACHE_SECONDS = 60;
+
+const optionalUrl = z.string().trim().max(300).refine((value) => value === '' || /^https?:\/\//.test(value), 'Use um link começando com https://')
+  .transform((value) => value || undefined).optional();
+
+const siteSettingsSchema = z.object({
+  socialLinks: z.object({
+    instagram: optionalUrl,
+    facebook: optionalUrl,
+    tiktok: optionalUrl,
+    youtube: optionalUrl,
+    whatsapp: z.string().trim().max(300).transform((value) => value || undefined).optional(),
+  }),
+  metaPixelId: z.string().trim().regex(/^\d{0,20}$/, 'O ID do Pixel tem só números').default(''),
+  googleTagId: z.string().trim().regex(/^(|G-[A-Z0-9]{4,20}|AW-\d{4,20}|GT-[A-Z0-9]{4,20})$/, 'Use o ID no formato G-XXXXXXX').default(''),
+  announcement: z.object({
+    isEnabled: z.boolean(),
+    title: z.string().trim().max(120),
+    message: z.string().trim().max(600),
+    discountText: z.string().trim().max(80),
+    conditions: z.string().trim().max(800),
+    buttonLabel: z.string().trim().max(40),
+    buttonUrl: z.string().trim().max(300).refine((value) => value === '' || /^https?:\/\//.test(value), 'Use um link começando com https://'),
+    startsOn: z.string().regex(DATE_PATTERN, 'Data inválida').or(z.literal('')),
+    endsOn: z.string().regex(DATE_PATTERN, 'Data inválida').or(z.literal('')),
+  }).refine((value) => !value.isEnabled || value.title.length > 0, { message: 'Informe o título do aviso', path: ['title'] })
+    .refine((value) => !value.startsOn || !value.endsOn || value.startsOn <= value.endsOn, { message: 'O fim precisa ser depois do início', path: ['endsOn'] }),
+});
+
+const businessHoursSchema = z.object({
+  entries: z.array(z.object({
+    weekday: z.number().int().min(0).max(6),
+    opensAt: z.string().regex(TIME_PATTERN, 'Horário inválido'),
+    closesAt: z.string().regex(TIME_PATTERN, 'Horário inválido'),
+  }).refine((entry) => entry.opensAt < entry.closesAt, { message: 'O fechamento precisa ser depois da abertura' })).max(7),
+});
+
+export type TenantsRoutesDependencies = {
+  readonly tenantsService: TenantsService;
+  readonly packagesService: PackagesService;
+};
+
+export function buildTenantsRoutes({ tenantsService, packagesService }: TenantsRoutesDependencies): RouteDefinition[] {
+  const permission = PERMISSION.SETTINGS_MANAGE;
+  return [
+    defineRoute({
+      method: 'GET', path: '/v1/settings/business-hours', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Horário de atendimento',
+      handler: async (context) => ({ data: { entries: await tenantsService.getBusinessHours(actorOf(context).tenantId) } }),
+    }),
+    defineRoute({
+      method: 'PUT', path: '/v1/settings/business-hours', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Alterar horário de atendimento',
+      bodySchema: businessHoursSchema,
+      handler: async (context) => {
+        const weekdays = context.body.entries.map((entry) => entry.weekday);
+        if (new Set(weekdays).size !== weekdays.length) throw new ValidationError('Cada dia da semana aparece uma vez só');
+        return { data: { entries: await tenantsService.updateBusinessHours({ ...actorOf(context), entries: context.body.entries }) } };
+      },
+    }),
+    defineRoute({
+      method: 'GET', path: '/v1/settings/site', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Redes, Pixel, Google e aviso',
+      handler: async (context) => ({ data: await tenantsService.getSiteSettings(actorOf(context).tenantId) }),
+    }),
+    defineRoute({
+      method: 'PUT', path: '/v1/settings/site', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Alterar redes, Pixel, Google e aviso',
+      bodySchema: siteSettingsSchema,
+      handler: async (context) => ({ data: await tenantsService.updateSiteSettings({ ...actorOf(context), settings: context.body }) }),
+    }),
+    defineRoute({
+      method: 'GET', path: '/v1/public/:slug/site', auth: ROUTE_AUTH.PUBLIC, tag: 'Público', summary: 'Configuração pública do site',
+      handler: async (context) => {
+        const tenant = await tenantsService.findBySlug(context.params['slug'] ?? '');
+        const active = await packagesService.list({ tenantId: tenant.id, onlyActive: true });
+        const toPublic = (category: 'lodging' | 'event') => active.filter((item) => item.category === category).map((item) => ({
+          id: item.id, name: item.name, priceCents: item.priceCents, priceNote: item.priceNote, includes: item.includes, capacity: item.capacity,
+        }));
+        const { socialLinks, metaPixelId, googleTagId } = tenant.siteSettings;
+        const body = JSON.stringify({ data: {
+          name: tenant.name, socialLinks, metaPixelId, googleTagId,
+          announcement: activeAnnouncement({ tenant, now: new Date() }),
+          packages: { lodging: toPublic('lodging'), event: toPublic('event') },
+        } });
+        return { response: new Response(body, { headers: {
+          'content-type': 'application/json; charset=utf-8',
+          'access-control-allow-origin': '*',
+          'cache-control': `public, max-age=${PUBLIC_SITE_CACHE_SECONDS}`,
+        } }) };
+      },
+    }),
+  ];
+}

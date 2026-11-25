@@ -1,0 +1,32 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { sql } from 'drizzle-orm';
+
+import type { DatabaseExecutor } from '@/infra/database/connection';
+import { contacts } from '@/infra/database/schema';
+import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
+import { normalizePhone } from '@/shared/text/formatters';
+
+export type ContactRow = typeof contacts.$inferSelect;
+
+export type UpsertContactParams = {
+  readonly executor: DatabaseExecutor;
+  readonly tenantId: string;
+  readonly phone: string;
+  readonly name?: string | undefined;
+};
+
+export class ContactsRepository {
+  async upsert(params: UpsertContactParams): Promise<ContactRow> {
+    const phone = normalizePhone(params.phone);
+    if (!phone) throw new ValidationError('Telefone inválido. Use DDD + número, ex.: (35) 99999-0000');
+    const name = params.name?.trim() || null;
+    const [row] = await params.executor.insert(contacts).values({ tenantId: params.tenantId, phone, name })
+      .onConflictDoUpdate({
+        target: [contacts.tenantId, contacts.phone],
+        set: { name: sql`COALESCE(${contacts.name}, EXCLUDED.name)` },
+      })
+      .returning();
+    if (!row) throw new NotFoundError('Contato');
+    return row;
+  }
+}

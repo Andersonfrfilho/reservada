@@ -1,0 +1,125 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { and, desc, eq, inArray } from 'drizzle-orm';
+
+import type { Database, DatabaseExecutor } from '@/infra/database/connection';
+import { advanceOrderItems, advanceOrders, contacts, menuItems } from '@/infra/database/schema';
+import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
+import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
+import type { ActorParams } from '@/modules/tenants/tenants.service';
+import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
+import { formatPhone } from '@/shared/text/formatters';
+import { insertWithUniqueCode } from '@/shared/text/publicCode';
+
+export const ORDER_STATUSES = ['pending', 'confirmed', 'cancelled', 'delivered'] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+const ORDER_CODE_PREFIX = 'PED';
+
+export type CreateAdvanceOrderParams = {
+  readonly executor: DatabaseExecutor;
+  readonly tenantId: string;
+  readonly contactId: string;
+  readonly conversationId: string;
+  readonly customerName: string;
+  readonly scheduledFor: string;
+  readonly scheduledTime: string;
+  readonly people: number;
+  readonly notes: string;
+  readonly items: readonly { readonly menuItemId: string; readonly quantity: number }[];
+};
+
+export type AdvanceOrderView = {
+  readonly id: string;
+  readonly code: string;
+  readonly customerName: string;
+  readonly contactPhoneFormatted: string;
+  readonly conversationId: string | null;
+  readonly scheduledFor: string;
+  readonly scheduledTime: string;
+  readonly people: number;
+  readonly notes: string;
+  readonly status: OrderStatus;
+  readonly totalCents: number;
+  readonly items: { name: string; unitPriceCents: number; quantity: number }[];
+  readonly createdAt: string;
+};
+
+export class AdvanceOrdersService {
+  constructor(private readonly database: Database, private readonly realtimeHub: RealtimeHub) {}
+
+  async create(params: CreateAdvanceOrderParams): Promise<{ id: string; code: string; totalCents: number }> {
+    const ids = params.items.map((item) => item.menuItemId);
+    const catalog = await params.executor.select().from(menuItems)
+      .where(and(eq(menuItems.tenantId, params.tenantId), inArray(menuItems.id, ids)));
+    const lines = params.items.map((item) => {
+      const menuItem = catalog.find((candidate) => candidate.id === item.menuItemId);
+      if (!menuItem) throw new ValidationError('Item do cardápio indisponível');
+      return { menuItemId: menuItem.id, name: menuItem.name, unitPriceCents: menuItem.priceCents, quantity: item.quantity };
+    });
+    const totalCents = lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
+    const order = await insertWithUniqueCode({
+      prefix: ORDER_CODE_PREFIX,
+      insert: async (code) => {
+        const [row] = await params.executor.insert(advanceOrders).values({
+          tenantId: params.tenantId, code, contactId: params.contactId, conversationId: params.conversationId,
+          customerName: params.customerName, scheduledFor: params.scheduledFor, scheduledTime: params.scheduledTime,
+          people: params.people, notes: params.notes, totalCents,
+        }).returning();
+        if (!row) throw new NotFoundError('Pedido');
+        return row;
+      },
+    });
+    await params.executor.insert(advanceOrderItems).values(lines.map((line) => ({ orderId: order.id, ...line })));
+    return { id: order.id, code: order.code, totalCents };
+  }
+
+  async list(params: { readonly tenantId: string; readonly status?: OrderStatus | undefined; readonly date?: string | undefined }): Promise<AdvanceOrderView[]> {
+    const conditions = [eq(advanceOrders.tenantId, params.tenantId)];
+    if (params.status) conditions.push(eq(advanceOrders.status, params.status));
+    if (params.date) conditions.push(eq(advanceOrders.scheduledFor, params.date));
+    const rows = await this.database.select({ order: advanceOrders, phone: contacts.phone }).from(advanceOrders)
+      .innerJoin(contacts, eq(contacts.id, advanceOrders.contactId))
+      .where(and(...conditions)).orderBy(desc(advanceOrders.scheduledFor), desc(advanceOrders.createdAt)).limit(200);
+    const orderIds = rows.map((row) => row.order.id);
+    const items = orderIds.length === 0 ? [] : await this.database.select().from(advanceOrderItems).where(inArray(advanceOrderItems.orderId, orderIds));
+    return rows.map(({ order, phone }) => toView({
+      order, phone, items: items.filter((item) => item.orderId === order.id),
+    }));
+  }
+
+  async setStatus(params: ActorParams & { readonly orderId: string; readonly status: OrderStatus }): Promise<AdvanceOrderView> {
+    const [row] = await this.database.update(advanceOrders).set({ status: params.status, updatedAt: new Date() })
+      .where(and(eq(advanceOrders.tenantId, params.tenantId), eq(advanceOrders.id, params.orderId))).returning();
+    if (!row) throw new NotFoundError('Pedido');
+    await recordAudit({
+      executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
+      action: AUDIT_ACTION.ORDER_STATUS_CHANGED, targetKind: 'order', targetId: row.id, metadata: { status: params.status },
+    });
+    this.realtimeHub.publish({ tenantId: params.tenantId, event: REALTIME_EVENT.ORDER, payload: { id: row.id } });
+    const [view] = (await this.list({ tenantId: params.tenantId })).filter((order) => order.id === row.id);
+    if (!view) throw new NotFoundError('Pedido');
+    return view;
+  }
+}
+
+function toView(params: {
+  readonly order: typeof advanceOrders.$inferSelect;
+  readonly phone: string;
+  readonly items: (typeof advanceOrderItems.$inferSelect)[];
+}): AdvanceOrderView {
+  const { order } = params;
+  return {
+    id: order.id,
+    code: order.code,
+    customerName: order.customerName,
+    contactPhoneFormatted: formatPhone(params.phone),
+    conversationId: order.conversationId,
+    scheduledFor: order.scheduledFor,
+    scheduledTime: order.scheduledTime,
+    people: order.people,
+    notes: order.notes,
+    status: order.status as OrderStatus,
+    totalCents: order.totalCents,
+    items: params.items.map((item) => ({ name: item.name, unitPriceCents: item.unitPriceCents, quantity: item.quantity })),
+    createdAt: order.createdAt.toISOString(),
+  };
+}

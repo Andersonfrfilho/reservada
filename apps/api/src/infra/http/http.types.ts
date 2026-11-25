@@ -3,6 +3,8 @@ import type { z } from 'zod';
 
 import type { Permission, StaffRole } from '@/modules/staff/shared/permissions.constant';
 
+export type RequestFormData = Awaited<ReturnType<Request['formData']>>;
+
 export const ROUTE_AUTH = { PUBLIC: 'public', STAFF: 'staff', GUEST: 'guest' } as const;
 export type RouteAuth = (typeof ROUTE_AUTH)[keyof typeof ROUTE_AUTH];
 
@@ -40,7 +42,7 @@ export type RequestContext<TBody = unknown, TQuery = unknown> = {
   readonly query: TQuery;
   readonly body: TBody;
   readonly rawBody: string;
-  readonly formData: FormData | undefined;
+  readonly formData: RequestFormData | undefined;
   readonly ip: string;
   readonly staff: StaffPrincipal | undefined;
   readonly guest: GuestPrincipal | undefined;

@@ -1,0 +1,394 @@
+[
+ {
+  "category": "Entradas",
+  "name": "Batata Frita da Fazenda",
+  "description": "Batatas douradas, sequinhas e crocantes, finalizadas com sal e ervas.",
+  "priceCents": 5900,
+  "position": 1
+ },
+ {
+  "category": "Entradas",
+  "name": "Mandioca Frita Crocante",
+  "description": "Mandioca selecionada, macia por dentro e dourada por fora, acompanhada de molho especial da casa.",
+  "priceCents": 5900,
+  "position": 2
+ },
+ {
+  "category": "Entradas",
+  "name": "Bolinho de Feijoada (6 unidades)",
+  "description": "Pequenas porções de feijoada artesanal, moldadas, empanadas e fritas até atingir uma casquinha dourada e crocante. Servidas com molho de pimenta da casa.",
+  "priceCents": 6900,
+  "position": 3
+ },
+ {
+  "category": "Entradas",
+  "name": "Salada César do Sítio",
+  "description": "Folhas frescas selecionadas, croutons artesanais dourados, lascas de queijo regional e molho César exclusivo da casa.",
+  "priceCents": 7900,
+  "position": 4
+ },
+ {
+  "category": "Entradas",
+  "name": "Salada Especial da Horta",
+  "description": "Mix de folhas e hortaliças frescas, vegetais grelhados, sementes tostadas e molho delicado de ervas e azeite.",
+  "priceCents": 8900,
+  "position": 5
+ },
+ {
+  "category": "Entradas",
+  "name": "Torresmo de Rolo",
+  "description": "Tradicional torresmo pururucado, com exterior extremamente crocante e interior macio e suculento, acompanhado de limão e molho especial da casa.",
+  "priceCents": 8900,
+  "position": 6
+ },
+ {
+  "category": "Entradas",
+  "name": "Ceviche de Tilápia do Sítio",
+  "description": "Cubos de tilápia marinados em limão, cebola roxa, coentro fresco e delicado toque de pimenta dedo-de-moça, acompanhados de chips crocantes.",
+  "priceCents": 11900,
+  "position": 7
+ },
+ {
+  "category": "Entradas",
+  "name": "Tilápia Crocante",
+  "description": "Cubos de tilápia empanados e fritos até ficarem dourados e crocantes, servidos com limão e molho tártaro artesanal.",
+  "priceCents": 11900,
+  "position": 8
+ },
+ {
+  "category": "Entradas",
+  "name": "Tábua de Queijos e Salames da Região",
+  "description": "Seleção de queijos artesanais e embutidos, acompanhada de pão rústico, geleia artesanal e frutas da estação.",
+  "priceCents": 14900,
+  "position": 9
+ },
+ {
+  "category": "Pratos",
+  "name": "Costela Bovina do Sítio",
+  "description": "Costela bovina selecionada, temperada e cozida lentamente até atingir textura extremamente macia, desmanchando naturalmente, acompanhada de molho reduzido do próprio cozimento.",
+  "priceCents": 17900,
+  "position": 10
+ },
+ {
+  "category": "Pratos",
+  "name": "Linguiça de Rolo da Casa",
+  "description": "Linguiça artesanal enrolada, dourada e grelhada no ponto certo, com exterior crocante e interior suculento, acompanhada de molho de ervas da fazenda.",
+  "priceCents": 17900,
+  "position": 11
+ },
+ {
+  "category": "Pratos",
+  "name": "Filé de Tilápia Empanado",
+  "description": "Filés de tilápia envolvidos em empanamento leve e crocante, dourados na hora e servidos com limão e molho tártaro artesanal.",
+  "priceCents": 19900,
+  "position": 12
+ },
+ {
+  "category": "Pratos",
+  "name": "Tilápia ao Molho do Pescador",
+  "description": "Filés de tilápia delicadamente preparados em molho artesanal de tomates frescos, cebola, pimentões e ervas da horta, com toque de azeite e coentro fresco.",
+  "priceCents": 21900,
+  "position": 13
+ },
+ {
+  "category": "Pratos",
+  "name": "Camarão com Chuchu à Moda da Fazenda",
+  "description": "Camarões selecionados salteados e envolvidos em creme delicado de chuchu, alho, cebola, coentro fresco e toque de pimenta rosa. Uma combinação de memória afetiva e sofisticação rural.",
+  "priceCents": 21900,
+  "position": 14
+ },
+ {
+  "category": "Banquete",
+  "name": "Galinha Caipira Completa",
+  "description": "Um clássico da cozinha rural brasileira, preparado lentamente em caldo encorpado, com alho, cebola, ervas frescas e temperos selecionados da horta. Servida em travessa especial acompanhada dos oito acompanhamentos da casa",
+  "priceCents": 38900,
+  "position": 15
+ },
+ {
+  "category": "Banquete",
+  "name": "Peixe do Dia (Frito ou Assado)",
+  "description": "Peixe inteiro selecionado conforme a disponibilidade da represa e da estação, preparado frito ou assado com batatas e ervas aromáticas. Servido em travessa especial acompanhado dos oito acompanhamentos da casa",
+  "priceCents": 38900,
+  "position": 16
+ },
+ {
+  "category": "Sob consulta",
+  "name": "Fígado Acebolado com Batatas Assadas",
+  "description": "Fatias de fígado bovino preparadas na chapa, com cebolas douradas e batatas assadas com ervas finas.",
+  "priceCents": 8900,
+  "position": 17
+ },
+ {
+  "category": "Sob consulta",
+  "name": "Moela da Casa com Pães",
+  "description": "Moelas cozidas lentamente em molho artesanal de tomates, alho, cebola e temperos da fazenda, servidas com pão rústico.",
+  "priceCents": 8900,
+  "position": 18
+ },
+ {
+  "category": "Sob consulta",
+  "name": "Carne de Panela da Casa com Pães",
+  "description": "Carne bovina cozida lentamente em molho encorpado, com cebolas, alho e ervas, servida com fatias de pão rústico para aproveitar cada gota do molho.",
+  "priceCents": 12900,
+  "position": 19
+ },
+ {
+  "category": "Sobremesas",
+  "name": "Pudim Tradicional da Casa (Individual)",
+  "description": "Receita clássica, de textura lisa e cremosa, com calda artesanal de caramelo dourado.",
+  "priceCents": 2200,
+  "position": 20
+ },
+ {
+  "category": "Sobremesas",
+  "name": "Taça de Frutas da Estação",
+  "description": "Seleção colorida de frutas frescas e maduras, preferencialmente colhidas nos pomares do sítio.",
+  "priceCents": 2900,
+  "position": 21
+ },
+ {
+  "category": "Sobremesas",
+  "name": "Sorvete de Queijo com Goiabada Cascão",
+  "description": "Sorvete artesanal de queijo, cremoso e delicado, servido com calda quente de goiabada cascão. Uma releitura elegante do clássico Romeu e Julieta.",
+  "priceCents": 4800,
+  "position": 22
+ },
+ {
+  "category": "Sobremesas",
+  "name": "Cocada Assada com Sorvete de Queijo",
+  "description": "Cocada artesanal dourada no forno, crocante por fora e úmida por dentro, acompanhada de sorvete de queijo.",
+  "priceCents": 6900,
+  "position": 23
+ },
+ {
+  "category": "Sobremesas",
+  "name": "Trio de Compotas da Fazenda",
+  "description": "Seleção de doces artesanais em calda, preparados conforme a estação: figo, abóbora e pêssego.",
+  "priceCents": 6900,
+  "position": 24
+ },
+ {
+  "category": "Sobremesas",
+  "name": "Degustação de Queijo Canastra e Trio Mineiro",
+  "description": "Fatias generosas de queijo Canastra curado, acompanhadas de goiabada cascão, doce de leite artesanal e doce de abóbora.",
+  "priceCents": 9900,
+  "position": 25
+ },
+ {
+  "category": "Sucos, Caldos e Águas",
+  "name": "Sucos Naturais da Estação (500 ml)",
+  "description": "Preparados na hora com frutas selecionadas dos pomares do sítio e produtores regionais",
+  "priceCents": 1900,
+  "position": 26
+ },
+ {
+  "category": "Sucos, Caldos e Águas",
+  "name": "Caldo de Cana (copo 500 ml)",
+  "description": "Caldo de cana fresco, extraído na hora, leve, doce na medida certa e extremamente refrescante.",
+  "priceCents": 2200,
+  "position": 27
+ },
+ {
+  "category": "Sucos, Caldos e Águas",
+  "name": "Águas Aromatizadas",
+  "description": "Água naturalmente aromatizada com frutas, ervas e especiarias.",
+  "priceCents": 1900,
+  "position": 28
+ },
+ {
+  "category": "Cafés e Bebidas Quentes",
+  "name": "Café Especial Coado na Hora",
+  "description": "Grãos selecionados da Alta Mogiana, moídos e preparados na hora, valorizando os aromas, a doçura natural e as notas características dos cafés da região.",
+  "priceCents": 3200,
+  "position": 29
+ },
+ {
+  "category": "Cafés e Bebidas Quentes",
+  "name": "Café Espresso",
+  "description": "Extração encorpada e aromática, com crema aveludada.",
+  "priceCents": 1800,
+  "position": 30
+ },
+ {
+  "category": "Cafés e Bebidas Quentes",
+  "name": "Chás e Infusões Naturais",
+  "description": "Seleção de chás e infusões preparados com ervas aromáticas, folhas e flores, conforme a disponibilidade da horta.",
+  "priceCents": 1800,
+  "position": 31
+ },
+ {
+  "category": "Chopp Artesanal",
+  "name": "Chopp Pilsen",
+  "description": "Leve, dourado e refrescante, com amargor suave e espuma cremosa. Clássico e fácil de beber.",
+  "priceCents": 1900,
+  "position": 32
+ },
+ {
+  "category": "Chopp Artesanal",
+  "name": "Chopp Sem Glúten",
+  "description": "Leve, cristalino e refrescante, produzido com maltes selecionados para garantir sabor autêntico sem glúten.",
+  "priceCents": 1900,
+  "position": 33
+ },
+ {
+  "category": "Chopp Artesanal",
+  "name": "Chopp IPA (India Pale Ale)",
+  "description": "Encorpado e aromático, com notas cítricas e florais de lúpulo e amargor marcante.",
+  "priceCents": 2300,
+  "position": 34
+ },
+ {
+  "category": "Chopp Artesanal",
+  "name": "Chopp Black (Escuro)",
+  "description": "Coloração escura e espuma densa, com notas suaves de malte torrado, café e chocolate, levemente adocicado.",
+  "priceCents": 2300,
+  "position": 35
+ },
+ {
+  "category": "Coquetelaria Brasileira",
+  "name": "Caipirinha Tradicional",
+  "description": "O clássico brasileiro preparado com limão-tahiti fresco macerado na hora, açúcar e cachaça artesanal.",
+  "priceCents": 4200,
+  "position": 36
+ },
+ {
+  "category": "Coquetelaria Brasileira",
+  "name": "Caipi da Véinha",
+  "description": "Caipirinha de tangerina com pimenta rosa.",
+  "priceCents": 4200,
+  "position": 37
+ },
+ {
+  "category": "Coquetelaria Brasileira",
+  "name": "Caipicana",
+  "description": "A união autêntica da cachaça com caldo de cana fresco gelado e um toque cítrico de limão. Leve, doce na medida certa e extremamente refrescante.",
+  "priceCents": 4200,
+  "position": 38
+ },
+ {
+  "category": "Coquetelaria Brasileira",
+  "name": "Nega Rosa",
+  "description": "Refrescante e aromático, combina cachaça, melancia fresca, um toque picante de gengibre e notas herbais de capim-santo.",
+  "priceCents": 4600,
+  "position": 39
+ },
+ {
+  "category": "Coquetelaria Brasileira",
+  "name": "Bombeirinho",
+  "description": "Clássico nostálgico e descomplicado de cachaça artesanal, groselha e um toque cítrico.",
+  "priceCents": 4600,
+  "position": 40
+ },
+ {
+  "category": "Coquetelaria Brasileira",
+  "name": "Cachaça, Limão e Rapadura",
+  "description": "Uma releitura rústica e cheia de identidade da caipirinha, onde a rapadura derretida traz notas caramelizadas que equilibram a acidez do limão.",
+  "priceCents": 4900,
+  "position": 41
+ },
+ {
+  "category": "Coquetelaria Brasileira",
+  "name": "Drink de Caju",
+  "description": "Sabor marcante e brasileiro, elaborado com cachaça, suco concentrado e pedaços de compota artesanal de caju.",
+  "priceCents": 4900,
+  "position": 42
+ },
+ {
+  "category": "Coquetelaria Brasileira",
+  "name": "Drink de Hibisco",
+  "description": "Floral, leve e de cor rubi encantadora, preparado com infusão artesanal de flor de hibisco, cachaça e toque cítrico.",
+  "priceCents": 4900,
+  "position": 43
+ },
+ {
+  "category": "Vinhos",
+  "name": "Don Simón Selección Tempranillo (Espanha · Tempranillo)",
+  "description": "Leve, frutado e fácil de beber, com notas de frutas vermelhas frescas. Ideal para entradas e pratos mais suaves.",
+  "priceCents": 13900,
+  "position": 44
+ },
+ {
+  "category": "Vinhos",
+  "name": "La Grupa Gran Selección Malbec (Argentina · Malbec)",
+  "description": "Encorpado na medida certa, macio, com notas de ameixa madura e sutil toque de carvalho. Excelente para carnes vermelhas.",
+  "priceCents": 13900,
+  "position": 45
+ },
+ {
+  "category": "Vinhos",
+  "name": "La Grupa Limited Edition Malbec (Argentina · Malbec)",
+  "description": "Rótulo especial de maior estrutura e persistência, perfeito para cortes nobres e pratos mais intensos.",
+  "priceCents": 13900,
+  "position": 46
+ },
+ {
+  "category": "Vinhos",
+  "name": "Finca Patagonia Expedición Cabernet Sauvignon (Chile · Cabernet Sauvignon)",
+  "description": "Clássico chileno de corpo médio a encorpado, com taninos elegantes e notas de cassis e especiarias.",
+  "priceCents": 13900,
+  "position": 47
+ },
+ {
+  "category": "Vinhos",
+  "name": "Finca Patagonia Expedición Carménère (Chile · Carménère)",
+  "description": "Aveludado e aromático, trazendo notas de frutas escuras e um toque herbáceo característico da uva emblemática do Chile.",
+  "priceCents": 13900,
+  "position": 48
+ },
+ {
+  "category": "Vinhos",
+  "name": "Finca Patagonia Expedición Single Vineyard Tinto (Chile · Blend de tintas)",
+  "description": "Equilibrado, frutado e versátil, ótimo para acompanhar tábuas de frios e refeições descontraídas.",
+  "priceCents": 13900,
+  "position": 49
+ },
+ {
+  "category": "Vinhos",
+  "name": "Nevado El Plomo Sacred Mountain Single Vineyard (Chile · Blend tinto)",
+  "description": "Vinho de personalidade marcante, frutado e com boa estrutura.",
+  "priceCents": 13900,
+  "position": 50
+ },
+ {
+  "category": "Vinhos",
+  "name": "Seleção Tintos do Novo Mundo (Chile / Argentina)",
+  "description": "Rótulos especiais selecionados pela casa (El Origen, Las Colinas de Los Andes, Casa Pastene, Playa Blanca, Alpha Austral). Consulte as opções disponíveis no dia.",
+  "priceCents": 13900,
+  "position": 51
+ },
+ {
+  "category": "Vinhos",
+  "name": "Terre di Mario Vino Rosso Abboccato (Itália)",
+  "description": "Levemente adocicado (abboccato), fresco e frutado. Ótima opção para quem prefere vinhos menos secos.",
+  "priceCents": 13900,
+  "position": 52
+ },
+ {
+  "category": "Vinhos",
+  "name": "Portada Winemaker's Selection Branco (Portugal)",
+  "description": "Fresco, aromático e cítrico, com acidez vibrante. Harmoniza perfeitamente com peixes, camarões e entradas leves.",
+  "priceCents": 13900,
+  "position": 53
+ },
+ {
+  "category": "Vinhos",
+  "name": "Finca Patagonia Expedición Sauvignon Blanc (Chile · Sauvignon Blanc)",
+  "description": "Refrescante, leve e muito aromático, com notas de frutas tropicais e maracujá.",
+  "priceCents": 13900,
+  "position": 54
+ },
+ {
+  "category": "Vinhos",
+  "name": "Portada Winemaker's Selection Rosé (Portugal)",
+  "description": "Delicado, refrescante e frutado, ideal para dias quentes e petiscos na varanda.",
+  "priceCents": 13900,
+  "position": 55
+ },
+ {
+  "category": "Vinhos",
+  "name": "Finca Patagonia Expedición Syrah Rosé (Chile · Syrah)",
+  "description": "Rosé vibrante com notas de morango e cereja fresca, excelente companhia para entradas, peixes e saladas.",
+  "priceCents": 13900,
+  "position": 56
+ }
+]

@@ -42,6 +42,13 @@ Meta; o **Simulador** do painel conversa com o robô. Em staging/produção `WHA
   (gerado de `../cardapio-sitio-da-veinha/src/menu.json`).
 - Dinheiro em centavos inteiros (exato; a regra de banco proíbe ponto flutuante).
 
+## SDKs da casa primeiro (regra, 2026-11-25)
+
+Antes de escrever qualquer peça de WhatsApp, robô/fluxo, simulador, painel de conversas, login, catálogo, modelos de
+mensagem ou agenda, consultar `../adatechnology-packages/docs/CATALOGO.md` e usar o módulo. O Pacote A foi escrito à mão
+por engano (só `meta-whatsapp-provider` veio do SDK) e está sendo migrado — plano em `specs/003-migracao-sdks/plan.md`.
+Nos SDKs só entra melhoria geral; nada do Sítio ou do Reservada.
+
 ## Base reaproveitada
 
 O `../comandada` já tem: webhook da Meta Cloud API, fluxo de conversa, atendente humano assumindo a conversa,

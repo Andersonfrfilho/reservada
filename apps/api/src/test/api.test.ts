@@ -5,7 +5,6 @@ import { buildInboundTextPayload } from '@adatechnology/meta-whatsapp-contracts/
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 import { environment } from '@/config/environment';
-import { closeDatabase } from '@/infra/database/connection';
 import { setLogSink } from '@/shared/logging/logger';
 
 import { createTestContext, dataOf, type TestContext } from './testApplication';
@@ -50,8 +49,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // The connection is shared by every test file in the run; bun closes it when the process ends.
   await context.stop();
-  await closeDatabase();
 });
 
 describe('A1.6 webhook security', () => {

@@ -97,5 +97,5 @@ export const HANDOFF_KEYWORDS = ['atendente', 'humano', 'humana'];
 export const RESTART_KEYWORDS = ['menu', 'inicio', 'voltar', 'comecar', 'recomecar', 'opcoes'];
 export const GREETING_KEYWORDS = ['oi', 'ola', 'bom dia', 'boa tarde', 'boa noite'];
 
-// Wrong answers to the app's own checks (time, quantity) before calling a person, like the runner's default.
-export const MAXIMUM_INVALID_ANSWERS = 2;
+// Third wrong answer in a row calls a person (two warnings first), for the runner's questions and the app's own checks.
+export const MAXIMUM_INVALID_ANSWERS = 3;

@@ -15,7 +15,7 @@ import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { createPostgresInboundQueue, InboundWorker } from './postgresInboundQueue';
 import { createPostgresNonceStore } from './postgresNonceStore';
 import type { BotFlowServices } from './flows/botFlow.types';
-import { GREETING_KEYWORDS, HANDOFF_KEYWORDS, RESTART_KEYWORDS } from './flows/botFlows.constant';
+import { GREETING_KEYWORDS, HANDOFF_KEYWORDS, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS } from './flows/botFlows.constant';
 import { registerBotFlows } from './flows/registerBotFlows';
 import { FLOW_KEY } from './starterFlows';
 import { createRealtimeBridge, createWhatsAppHooks } from './whatsappHooks';
@@ -68,6 +68,7 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
       { keywords: GREETING_KEYWORDS, target: 'restart' },
       { keywords: HANDOFF_KEYWORDS, target: 'handoff' },
     ],
+    maxInvalidAnswers: MAXIMUM_INVALID_ANSWERS,
     defaultFallbackMessage: BOT_TEXT_DEFINITIONS.fallback.defaultBody,
     nonTextAnswerMessage: BOT_TEXT_DEFINITIONS.unsupported_message.defaultBody,
     rejectionMessages: {

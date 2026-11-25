@@ -8,7 +8,8 @@ import { runMigrations } from '@/infra/database/migrate';
 import { seedSitioDaVeinha } from '@/infra/database/seed';
 
 // One message the fake Graph API accepted: `kind` is text, list or buttons; `body` is the text the contact reads.
-export type SentMessage = { readonly to: string; readonly kind: string; readonly body: string };
+export type SentOption = { readonly id: string; readonly title: string; readonly description?: string };
+export type SentMessage = { readonly to: string; readonly kind: string; readonly body: string; readonly options: readonly SentOption[] };
 
 export type RequestParams = {
   readonly method: string;
@@ -47,13 +48,19 @@ type GraphMessage = {
   readonly to: string;
   readonly type: string;
   readonly text?: { body: string };
-  readonly interactive?: { type: string; body?: { text: string } };
+  readonly interactive?: {
+    type: string;
+    body?: { text: string };
+    action?: { buttons?: { reply: { id: string; title: string } }[]; sections?: { rows: SentOption[] }[] };
+  };
 };
 
 function toSentMessage(message: GraphMessage): SentMessage {
-  if (message.type !== 'interactive') return { to: message.to, kind: message.type, body: message.text?.body ?? '' };
+  if (message.type !== 'interactive') return { to: message.to, kind: message.type, body: message.text?.body ?? '', options: [] };
   const kind = message.interactive?.type === 'button' ? 'buttons' : message.interactive?.type ?? 'interactive';
-  return { to: message.to, kind, body: message.interactive?.body?.text ?? '' };
+  const action = message.interactive?.action;
+  const options = [...(action?.buttons ?? []).map((button) => button.reply), ...(action?.sections ?? []).flatMap((section) => section.rows)];
+  return { to: message.to, kind, body: message.interactive?.body?.text ?? '', options };
 }
 
 // Stands in for the Graph API (config.baseUrl): records every send and fails on demand.
@@ -71,12 +78,14 @@ function startFakeGraph(params: { readonly sent: SentMessage[]; readonly failure
   });
 }
 
-export async function createTestContext(): Promise<TestContext> {
+export async function createTestContext(options: { readonly now?: () => Date } = {}): Promise<TestContext> {
   await resetDatabase();
   const sent: SentMessage[] = [];
   const failures = { remaining: 0 };
   const graph = startFakeGraph({ sent, failures });
-  const application = createApplication({ environment, database, graphBaseUrl: `http://localhost:${graph.port}` });
+  const application = createApplication({
+    environment, database, graphBaseUrl: `http://localhost:${graph.port}`, ...(options.now ? { now: options.now } : {}),
+  });
   await application.initialize();
 
   async function request(params: RequestParams): Promise<TestResponse> {

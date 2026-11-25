@@ -1,0 +1,304 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { createHmac } from 'node:crypto';
+
+import { buildInboundInteractivePayload, buildInboundTextPayload } from '@adatechnology/meta-whatsapp-contracts/testing';
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
+
+import { environment } from '@/config/environment';
+import { database } from '@/infra/database/connection';
+import { advanceOrderItems, advanceOrders, menuItems, packages, reservations, tenants } from '@/infra/database/schema';
+
+import { createTestContext, dataOf, type SentMessage, type TestContext } from './testApplication';
+
+// Old engine scenarios (conversationEngine.test.ts) driven through the signed webhook and the module's flow runner.
+const MONDAY_10_AM_SAO_PAULO = new Date('2026-12-07T13:00:00Z');
+const SUNDAY_10_PM_SAO_PAULO = new Date('2026-12-07T01:00:00Z');
+const PROFILE_NAME = 'Maria Silva';
+
+setDefaultTimeout(30_000);
+
+let context: TestContext;
+let ownerToken: string;
+let clock = MONDAY_10_AM_SAO_PAULO;
+let messageCounter = 0;
+let phoneCounter = 0;
+let tenantId = '';
+let chickenId = '';
+let quoteOnlyPackageId = '';
+
+type Chat = {
+  readonly phone: string;
+  readonly text: (text: string) => Promise<SentMessage[]>;
+  readonly tap: (id: string, kind?: 'button' | 'list') => Promise<SentMessage[]>;
+};
+
+function sign(payload: unknown): { rawBody: string; headers: Record<string, string> } {
+  const rawBody = JSON.stringify(payload);
+  const signature = createHmac('sha256', environment.META_APP_SECRET ?? '').update(rawBody).digest('hex');
+  return { rawBody, headers: { 'x-hub-signature-256': `sha256=${signature}`, 'content-type': 'application/json' } };
+}
+
+function withMessageId(payload: unknown): unknown {
+  const message = (payload as { entry: { changes: { value: { messages: { id: string }[] } }[] }[] }).entry[0]?.changes[0]?.value.messages[0];
+  messageCounter += 1;
+  if (message) message.id = `wamid.flow-${messageCounter}`;
+  return payload;
+}
+
+async function deliver(payload: unknown): Promise<void> {
+  const { rawBody, headers } = sign(withMessageId(payload));
+  await context.request({ method: 'POST', path: '/v1/webhooks/whatsapp', rawBody, headers });
+  await context.application.whatsapp.worker.drain();
+}
+
+function openChat(): Chat {
+  phoneCounter += 1;
+  const phone = `55359900000${String(phoneCounter).padStart(2, '0')}`;
+  const envelope = { from: phone, profileName: PROFILE_NAME, phoneNumberId: environment.META_PHONE_NUMBER_ID ?? '' };
+  async function capture(payload: unknown): Promise<SentMessage[]> {
+    const before = context.sent.length;
+    await deliver(payload);
+    return context.sent.slice(before).filter((message) => message.to === phone);
+  }
+  return {
+    phone,
+    text: (text) => capture(buildInboundTextPayload({ ...envelope, text })),
+    tap: (id, kind = 'button') => capture(buildInboundInteractivePayload(
+      kind === 'button' ? { ...envelope, buttonReply: { id, title: id } } : { ...envelope, listReply: { id, title: id } },
+    )),
+  };
+}
+
+const bodies = (messages: readonly SentMessage[]): string => messages.map((message) => message.body).join('\n');
+const optionIds = (message: SentMessage | undefined): string[] => (message?.options ?? []).map((option) => option.id);
+
+async function conversationMode(phone: string): Promise<string | undefined> {
+  const list = dataOf<{ id: string; mode: string; contact: { phone?: string; phoneFormatted?: string } }[]>(
+    (await context.request({ method: 'GET', path: '/v1/conversations', token: ownerToken })).body,
+  );
+  const suffix = phone.slice(-4);
+  return list.find((item) => JSON.stringify(item.contact).includes(suffix))?.mode;
+}
+
+async function prepareCatalog(): Promise<void> {
+  const [tenant] = await database.select({ id: tenants.id }).from(tenants);
+  tenantId = tenant?.id ?? '';
+  await database.update(menuItems).set({ isAvailable: false }).where(eq(menuItems.tenantId, tenantId));
+  const [chicken] = await database.insert(menuItems).values({
+    tenantId, category: 'Pratos', name: 'Frango caipira', description: '', priceCents: 8_900, isAvailable: true,
+    weekdays: [0, 1, 2, 3, 4, 5, 6], serveFrom: '11:00', serveUntil: '15:00', position: 1,
+  }).returning({ id: menuItems.id });
+  await database.insert(menuItems).values({
+    tenantId, category: 'Pratos', name: 'Leitoa à pururuca', description: '', priceCents: 12_000, isAvailable: true,
+    weekdays: [6], serveFrom: null, serveUntil: null, position: 2,
+  });
+  chickenId = chicken?.id ?? '';
+  const [quoteOnly] = await database.insert(packages).values({
+    tenantId, category: 'event', name: 'Master (até 200)', priceCents: null, priceNote: '', includes: 'Área + chalés',
+    capacity: '200', notes: '', position: 0, isPaused: false,
+  }).returning({ id: packages.id });
+  quoteOnlyPackageId = quoteOnly?.id ?? '';
+}
+
+beforeAll(async () => {
+  context = await createTestContext({ now: () => clock });
+  ownerToken = await context.loginAsOwner();
+  await prepareCatalog();
+}, 30_000);
+
+afterAll(async () => {
+  // The connection is shared by every test file in the run; bun closes it when the process ends.
+  await context.stop();
+});
+
+describe('A1 front desk', () => {
+  test('A1.1 first message greets by first name and shows the menu as a list with descriptions', async () => {
+    const replies = await openChat().text('oi');
+    expect(replies[0]?.body).toContain('Oi, Maria!');
+    expect(replies[1]?.kind).toBe('list');
+    expect(optionIds(replies[1])).toEqual(['lodging_packages', 'event_packages', 'restaurant_menu', 'advance_order', 'reservation_request', 'faq', 'human']);
+    expect(replies[1]?.options[0]?.description).toBe('Fim de semana na Casa da Roça');
+  });
+
+  test('A1.3 free text answered from the FAQ by keyword, then "anything else?"', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    const replies = await chat.text('Posso levar meu CACHORRO?');
+    expect(replies[0]?.body).toContain('Pets são muito bem-vindos');
+    expect(replies[1]?.body).toContain('Posso te ajudar em mais alguma coisa? 💚');
+    expect(optionIds(replies[1])).toEqual(['faq', 'menu', 'human']);
+  });
+
+  test('A1.3 the FAQ list answers the question picked', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    const list = await chat.tap('faq', 'list');
+    expect(list[0]?.body).toContain('dúvidas mais comuns');
+    const firstQuestion = list[0]?.options[0]?.id ?? '';
+    expect(bodies(await chat.tap(firstQuestion, 'list'))).toContain('Pets são muito bem-vindos');
+  });
+
+  test('A1.3 unknown text twice gets "not understood" and the menu again; the third time calls the team', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    const first = await chat.text('qual a cor do céu');
+    expect(bodies(first)).toContain('não entendi');
+    expect(first.at(-1)?.kind).toBe('list');
+    expect(bodies(await chat.text('xpto'))).toContain('não entendi');
+    expect(bodies(await chat.text('abc'))).toContain('Já chamei alguém');
+    expect(await conversationMode(chat.phone)).toBe('waiting_human');
+  });
+
+  test('A1.4 asking for a person inside business hours goes to the queue', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    expect(bodies(await chat.text('quero falar com um atendente'))).toContain('Já chamei alguém');
+    expect(await conversationMode(chat.phone)).toBe('waiting_human');
+  });
+
+  test('A1.4 out of hours tells the business hours', async () => {
+    const chat = openChat();
+    clock = SUNDAY_10_PM_SAO_PAULO;
+    try {
+      await chat.text('oi');
+      expect(bodies(await chat.tap('human', 'list'))).toContain('de segunda a sábado, das 8h às 18h');
+    } finally {
+      clock = MONDAY_10_AM_SAO_PAULO;
+    }
+    expect(await conversationMode(chat.phone)).toBe('waiting_human');
+  });
+
+  test('A1.4 the bot stays silent while waiting or in human mode, but "menu" brings it back while waiting', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('human', 'list');
+    expect(await chat.text('alô?')).toHaveLength(0);
+    expect((await chat.text('menu')).at(-1)?.kind).toBe('list');
+    const conversations = dataOf<{ id: string; contact: unknown }[]>((await context.request({ method: 'GET', path: '/v1/conversations', token: ownerToken })).body);
+    const conversation = conversations.find((item) => JSON.stringify(item.contact).includes(chat.phone.slice(-4)));
+    await context.request({ method: 'POST', path: `/v1/conversations/${conversation?.id}/takeover`, token: ownerToken });
+    expect(await chat.text('menu')).toHaveLength(0);
+  });
+
+  test('A1.1 a greeting while browsing packages shows the menu again', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('lodging_packages', 'list');
+    const replies = await chat.text('Olá');
+    expect(bodies(replies)).not.toContain('não entendi');
+    expect(replies.at(-1)?.kind).toBe('list');
+    expect(optionIds(replies.at(-1))).toContain('reservation_request');
+  });
+
+  test('A1.5 "voltar" in the middle of a flow returns to the menu', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('reservation_request', 'list');
+    const replies = await chat.text('Voltar');
+    expect(optionIds(replies.at(-1))).toContain('reservation_request');
+  });
+});
+
+describe('A3 packages', () => {
+  test('A3.2 packages show price or the quote-only label, then details with the reserve button', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    const list = await chat.tap('event_packages', 'list');
+    const quoteOnly = list[0]?.options.find((option) => option.id === quoteOnlyPackageId);
+    expect(quoteOnly?.description).toBe('Valor sob consulta');
+    expect(list[0]?.options.some((option) => option.description?.startsWith('R$'))).toBe(true);
+    const details = await chat.tap(quoteOnlyPackageId, 'list');
+    expect(details[0]?.body).toContain('*Master (até 200)*');
+    expect(optionIds(details[1])).toEqual(['reserve', 'others', 'human']);
+  });
+});
+
+describe('A4 reservation request', () => {
+  test('A4.1 lodging from a package: rejects bad and past dates and check-out before check-in, then records it', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    const list = await chat.tap('lodging_packages', 'list');
+    const packageId = list[0]?.options[0]?.id ?? '';
+    await chat.tap(packageId, 'list');
+    expect(bodies(await chat.tap('reserve'))).toContain('Qual a data de entrada?');
+    expect(bodies(await chat.text('32/13'))).toContain('Não consegui entender essa data');
+    expect(bodies(await chat.text('01/01/2020'))).toContain('Essa data não dá certo');
+    expect(bodies(await chat.text('12/12'))).toContain('E a data de saída?');
+    expect(bodies(await chat.text('11/12'))).toContain('Essa data não dá certo');
+    await chat.text('14/12');
+    const name = await chat.text('4 pessoas');
+    expect(optionIds(name[0])).toEqual(['profile']);
+    expect(name[0]?.options[0]?.title).toBe('✅ Maria');
+    await chat.tap('profile');
+    const summary = await chat.text('Vamos levar um cachorro');
+    expect(summary[0]?.body).toContain('Confere se está tudo certinho');
+    expect(summary[0]?.body).toContain('12/12/2026 (sábado) → 14/12/2026 (segunda)');
+    expect(summary[0]?.body).toContain('📝 Vamos levar um cachorro');
+    const done = await chat.tap('confirm');
+    expect(bodies(done)).toMatch(/pedido de reserva \*RES-/);
+    expect(bodies(done)).toContain('A data só fica garantida depois da nossa confirmação');
+    const [row] = await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone));
+    expect(row).toMatchObject({
+      kind: 'lodging', packageId, guestName: PROFILE_NAME, checkIn: '2026-12-12', checkOut: '2026-12-14', guests: 4,
+      notes: 'Vamos levar um cachorro', channel: 'whatsapp', status: 'pending',
+    });
+  });
+
+  test('A4.1 event from the menu: "not sure yet" package, no check-out, typed name, skipped notes', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('reservation_request', 'list');
+    const packagesList = await chat.tap('event');
+    expect(optionIds(packagesList[0])).toContain('none');
+    expect(bodies(await chat.tap('none', 'list'))).toContain('Qual a data do evento?');
+    await chat.text('20/03');
+    await chat.text('50');
+    await chat.text('Joana Prado');
+    await chat.tap('skip');
+    await chat.tap('confirm');
+    const [row] = await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone));
+    expect(row).toMatchObject({ kind: 'event', packageId: null, checkIn: '2027-03-20', checkOut: null, guests: 50, guestName: 'Joana Prado', notes: '' });
+  });
+});
+
+describe('A2 restaurant and advance order', () => {
+  test('A2.2 and A2.3 only dishes served that day and time are offered, and the order is recorded', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('restaurant_menu', 'list');
+    const dishes = await chat.tap('Pratos');
+    expect(bodies(dishes)).toContain('*Frango caipira* — R$ 89,00');
+    expect(optionIds(dishes.at(-1))).toEqual(['order', 'categories', 'human']);
+    expect(bodies(await chat.tap('order'))).toContain('Para qual dia é o pedido?');
+    expect(bodies(await chat.text('08/12'))).toContain('E para que horas?');
+    expect(bodies(await chat.text('20:00'))).toContain('horário');
+    await chat.text('12:30');
+    expect(optionIds((await chat.text('2'))[0])).toEqual(['Pratos']);
+    const items = await chat.tap('Pratos');
+    expect(optionIds(items[0])).toEqual([chickenId]);
+    expect(bodies(await chat.tap(chickenId))).toContain('Quantas porções de *Frango caipira*?');
+    await chat.tap('2');
+    await chat.tap('finish');
+    const summary = await chat.tap('skip');
+    expect(summary[0]?.body).toContain('08/12/2026 (terça) às 12:30');
+    expect(summary[0]?.body).toContain('• 2x Frango caipira — R$ 178,00');
+    expect(summary[0]?.body).toContain('Total: *R$ 178,00*');
+    expect(bodies(await chat.tap('confirm'))).toMatch(/Seu código é \*PED-/);
+    const [order] = await database.select().from(advanceOrders).where(eq(advanceOrders.customerName, PROFILE_NAME));
+    expect(order).toMatchObject({ scheduledFor: '2026-12-08', scheduledTime: '12:30', people: 2, totalCents: 17_800 });
+    const lines = await database.select().from(advanceOrderItems).where(eq(advanceOrderItems.orderId, order?.id ?? ''));
+    expect(lines.map((line) => ({ menuItemId: line.menuItemId, quantity: line.quantity }))).toEqual([{ menuItemId: chickenId, quantity: 2 }]);
+  });
+
+  test('A2.2 a wrong time three times calls the team', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('advance_order', 'list');
+    await chat.text('amanhã');
+    expect(bodies(await chat.text('meia-noite'))).toContain('Não consegui entender esse horário');
+    expect(bodies(await chat.text('23:00'))).toContain('Não consegui entender esse horário');
+    expect(bodies(await chat.text('25h'))).toContain('Já chamei alguém');
+    expect(await conversationMode(chat.phone)).toBe('waiting_human');
+  });
+});

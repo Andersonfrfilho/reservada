@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
 import { staffSessions, staffUsers } from '@/infra/database/schema';
@@ -38,7 +38,6 @@ export type LoginStaffParams = {
 type RegisterFailureParams = {
   readonly staffId: string;
   readonly tenantId: string;
-  readonly failedLogins: number;
   readonly ip: string;
 };
 
@@ -54,11 +53,12 @@ export class StaffAuthService {
       throw new InvalidCredentialsError();
     }
     if (staff.lockedUntil && staff.lockedUntil.getTime() > Date.now()) {
+      await Bun.password.verify(params.password, DUMMY_PASSWORD_HASH);
       throw new AccountLockedError(Math.ceil((staff.lockedUntil.getTime() - Date.now()) / 60_000));
     }
     const isValid = await Bun.password.verify(params.password, staff.passwordHash);
     if (!isValid) {
-      return this.registerFailure({ staffId: staff.id, tenantId: staff.tenantId, failedLogins: staff.failedLogins, ip: params.ip });
+      return this.registerFailure({ staffId: staff.id, tenantId: staff.tenantId, ip: params.ip });
     }
     if (staff.status !== STAFF_STATUS.ACTIVE) throw new AccountInactiveError();
     await this.database.update(staffUsers)
@@ -69,17 +69,18 @@ export class StaffAuthService {
   }
 
   async refresh(refreshToken: string): Promise<StaffSessionResult> {
-    const [row] = await this.database.select({ session: staffSessions, staff: staffUsers })
-      .from(staffSessions)
-      .innerJoin(staffUsers, eq(staffUsers.id, staffSessions.staffId))
-      .where(and(
-        eq(staffSessions.refreshHash, hashToken(refreshToken)),
-        isNull(staffSessions.revokedAt),
-        gt(staffSessions.expiresAt, new Date()),
-      ));
-    if (!row || row.staff.status !== STAFF_STATUS.ACTIVE) throw new UnauthenticatedError();
-    await this.database.update(staffSessions).set({ revokedAt: new Date() }).where(eq(staffSessions.id, row.session.id));
-    return this.openSession(toProfile(row.staff));
+    const refreshHash = hashToken(refreshToken);
+    const [rotated] = await this.database.update(staffSessions).set({ revokedAt: new Date() })
+      .where(and(eq(staffSessions.refreshHash, refreshHash), isNull(staffSessions.revokedAt), gt(staffSessions.expiresAt, new Date())))
+      .returning({ staffId: staffSessions.staffId });
+    if (!rotated) {
+      const [reused] = await this.database.select({ staffId: staffSessions.staffId }).from(staffSessions).where(eq(staffSessions.refreshHash, refreshHash));
+      if (reused) await this.revokeAllSessions(reused.staffId);
+      throw new UnauthenticatedError();
+    }
+    const [staff] = await this.database.select().from(staffUsers).where(eq(staffUsers.id, rotated.staffId));
+    if (!staff || staff.status !== STAFF_STATUS.ACTIVE) throw new UnauthenticatedError();
+    return this.openSession(toProfile(staff));
   }
 
   async logout(refreshToken: string | undefined): Promise<void> {
@@ -96,12 +97,11 @@ export class StaffAuthService {
   }
 
   private async registerFailure(params: RegisterFailureParams): Promise<never> {
-    const failedLogins = params.failedLogins + 1;
-    const shouldLock = failedLogins >= MAX_FAILED_LOGINS;
-    await this.database.update(staffUsers).set({
-      failedLogins: shouldLock ? 0 : failedLogins,
-      lockedUntil: shouldLock ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null,
-    }).where(eq(staffUsers.id, params.staffId));
+    const [updated] = await this.database.update(staffUsers).set({
+      failedLogins: sql`CASE WHEN ${staffUsers.failedLogins} + 1 >= ${MAX_FAILED_LOGINS} THEN 0 ELSE ${staffUsers.failedLogins} + 1 END`,
+      lockedUntil: sql`CASE WHEN ${staffUsers.failedLogins} + 1 >= ${MAX_FAILED_LOGINS} THEN now() + make_interval(mins => ${LOCK_MINUTES}) ELSE ${staffUsers.lockedUntil} END`,
+    }).where(eq(staffUsers.id, params.staffId)).returning({ lockedUntil: staffUsers.lockedUntil });
+    const shouldLock = Boolean(updated?.lockedUntil && updated.lockedUntil.getTime() > Date.now());
     await recordAudit({
       executor: this.database,
       tenantId: params.tenantId,

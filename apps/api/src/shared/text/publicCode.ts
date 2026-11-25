@@ -21,6 +21,7 @@ export async function insertWithUniqueCode<TResult>(params: {
   readonly prefix: string;
   readonly insert: (code: string) => Promise<TResult>;
 }): Promise<TResult> {
+  // Each attempt is expected to run inside its own savepoint (see callers) so a collision does not abort the outer transaction.
   const maximumAttempts = 5;
   for (let attempt = 1; ; attempt += 1) {
     try {

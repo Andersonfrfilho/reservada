@@ -26,6 +26,7 @@ export type TestResponse = { status: number; body: Record<string, unknown>; head
 export type TestContext = {
   readonly application: Application;
   readonly sent: SentMessage[];
+  readonly failures: { remaining: number };
   readonly request: (params: RequestParams) => Promise<TestResponse>;
   readonly loginAsOwner: () => Promise<string>;
 };
@@ -44,9 +45,14 @@ export async function resetDatabase(): Promise<void> {
 export async function createTestContext(): Promise<TestContext> {
   await resetDatabase();
   const sent: SentMessage[] = [];
+  const failures = { remaining: 0 };
   const sender: MessageSender = {
     isSimulator: false,
     send: async (params) => {
+      if (failures.remaining > 0) {
+        failures.remaining -= 1;
+        throw new Error('meta unavailable');
+      }
       sent.push(params);
       return { waMessageId: `wamid.test-${sent.length}` };
     },
@@ -74,7 +80,7 @@ export async function createTestContext(): Promise<TestContext> {
     return (response.body['data'] as { accessToken: string }).accessToken;
   }
 
-  return { application, sent, request, loginAsOwner };
+  return { application, sent, failures, request, loginAsOwner };
 }
 
 export function dataOf<TValue>(body: Record<string, unknown>): TValue {

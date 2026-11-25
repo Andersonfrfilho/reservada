@@ -54,8 +54,8 @@ export class ReservationsService {
     const contact = await this.contactsRepository.upsert({ executor, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
     const row = await insertWithUniqueCode({
       prefix: RESERVATION_CODE_PREFIX,
-      insert: async (code) => {
-        const [inserted] = await executor.insert(reservations).values({
+      insert: (code) => executor.transaction(async (savepoint) => {
+        const [inserted] = await savepoint.insert(reservations).values({
           tenantId: params.tenantId, code, contactId: contact.id, guestAccountId: params.guestAccountId ?? null,
           channel: params.channel, kind: input.kind, packageId: input.packageId, packageName,
           guestName: input.guestName.trim(), guestPhone: contact.phone, guestEmail: input.guestEmail?.trim().toLowerCase() || null,
@@ -64,7 +64,7 @@ export class ReservationsService {
         }).returning();
         if (!inserted) throw new NotFoundError('Reserva');
         return inserted;
-      },
+      }),
     });
     await recordAudit({
       executor, tenantId: params.tenantId, actorId: params.createdByStaffId ?? params.guestAccountId, ip: params.ip,

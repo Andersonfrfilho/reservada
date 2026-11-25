@@ -7,6 +7,7 @@ import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
 import { runConversationStep } from '@/modules/bot/engine/conversationEngine';
 import type { InboundInput } from '@/modules/bot/engine/engine.types';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
+import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
 import type { BotRuntime, CreatedRecord } from './botRuntime';
@@ -18,6 +19,7 @@ const BATCH_SIZE = 20;
 const POLL_INTERVAL_MS = 5_000;
 const MAXIMUM_ATTEMPTS = 20;
 const MAXIMUM_BACKOFF_SECONDS = 3_600;
+const PURGE_INTERVAL_MS = 60 * 60 * 1000;
 
 export type InboundPayload = {
   readonly phone: string;
@@ -48,6 +50,7 @@ type ProcessOutcome = { readonly tenantId: string; readonly conversationId: stri
 export class InboundProcessor {
   private timer: ReturnType<typeof setInterval> | undefined;
   private draining: Promise<void> = Promise.resolve();
+  private lastPurgeAt = 0;
 
   constructor(private readonly dependencies: InboundProcessorDependencies) {}
 
@@ -79,6 +82,10 @@ export class InboundProcessor {
   private async drainOnce(): Promise<void> {
     const claimed = await this.claimBatch();
     for (const row of claimed) await this.processRow(row);
+    await this.dependencies.outbound.retryUndelivered();
+    if (Date.now() - this.lastPurgeAt < PURGE_INTERVAL_MS) return;
+    this.lastPurgeAt = Date.now();
+    await this.dependencies.outbound.purgeExpired();
   }
 
   private async claimBatch(): Promise<InboundRow[]> {
@@ -87,8 +94,13 @@ export class InboundProcessor {
       UPDATE inbound_messages SET attempts = attempts + 1,
         next_attempt_at = now() + make_interval(secs => LEAST(${MAXIMUM_BACKOFF_SECONDS}, 5 * power(2, attempts)))
       WHERE id IN (
-        SELECT id FROM inbound_messages
+        SELECT id FROM inbound_messages AS candidate
         WHERE processed_at IS NULL AND next_attempt_at <= now() AND attempts < ${MAXIMUM_ATTEMPTS}
+          AND NOT EXISTS (
+            SELECT 1 FROM inbound_messages AS earlier
+            WHERE earlier.tenant_id = candidate.tenant_id AND earlier.phone = candidate.phone AND earlier.processed_at IS NULL
+              AND earlier.attempts < ${MAXIMUM_ATTEMPTS} AND earlier.received_at < candidate.received_at
+          )
         ORDER BY received_at LIMIT ${BATCH_SIZE} FOR UPDATE SKIP LOCKED
       )
       RETURNING id, tenant_id AS "tenantId", wa_message_id AS "waMessageId", phone, payload, attempts,
@@ -101,9 +113,9 @@ export class InboundProcessor {
       const outcome = await this.dependencies.database.transaction((transaction) => this.processInTransaction({ transaction, row }));
       if (outcome) await this.afterCommit(outcome);
     } catch (error) {
-      logger.error('inbound processing failed', { inboundId: row.id, attempts: row.attempts, errorName: error instanceof Error ? error.name : 'unknown' });
+      logger.error('inbound processing failed', { inboundId: row.id, attempts: row.attempts, error: describeError(error) });
       await this.dependencies.database.update(inboundMessages)
-        .set({ lastError: error instanceof Error ? error.message.slice(0, 500) : 'unknown' })
+        .set({ lastError: describeError(error) })
         .where(eq(inboundMessages.id, row.id));
     }
   }
@@ -116,7 +128,9 @@ export class InboundProcessor {
       .where(and(eq(inboundMessages.id, row.id), isNull(inboundMessages.processedAt)));
     if (!fresh) return undefined;
     const tenant = await this.dependencies.tenantsService.findById(row.tenantId);
-    const contact = await this.dependencies.contactsRepository.upsert({ executor: transaction, tenantId: tenant.id, phone: payload.phone, name: payload.profileName });
+    const contact = await this.dependencies.contactsRepository.upsert({
+      executor: transaction, tenantId: tenant.id, phone: payload.phone, name: payload.profileName, isInternationalDigits: true,
+    });
     const { conversation, isNew } = await findOrCreateConversation({ transaction, tenantId: tenant.id, contactId: contact.id });
     const now = this.dependencies.now?.() ?? new Date();
     await transaction.insert(messages).values({
@@ -170,7 +184,7 @@ async function findOrCreateConversation(params: {
   const [inserted] = await params.transaction.insert(conversations).values({ tenantId: params.tenantId, contactId: params.contactId })
     .onConflictDoNothing({ target: conversations.contactId }).returning();
   if (inserted) return { conversation: inserted, isNew: true };
-  const [existing] = await params.transaction.select().from(conversations).where(eq(conversations.contactId, params.contactId));
+  const [existing] = await params.transaction.select().from(conversations).where(eq(conversations.contactId, params.contactId)).for('update');
   if (!existing) throw new Error('conversation not found after conflict');
   return { conversation: existing, isNew: false };
 }

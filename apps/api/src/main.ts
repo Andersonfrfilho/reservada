@@ -12,6 +12,14 @@ import { createApplication } from './app';
 
 const logger = createLogger('main');
 const SHUTDOWN_TIMEOUT_MS = 10_000;
+const MAXIMUM_REQUEST_BODY_BYTES = 4 * 1024 * 1024;
+
+function resolveClientIp(params: { readonly request: Request; readonly socketAddress: string | undefined }): string {
+  const realIp = params.request.headers.get('x-real-ip')?.trim();
+  if (realIp) return realIp;
+  const forwardedHop = params.request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim();
+  return forwardedHop || params.socketAddress || 'unknown';
+}
 const REPOSITORY_ROOT = environment.STATIC_ROOT ?? resolve(import.meta.dir, '../../..');
 
 function createSender(): MessageSender {
@@ -31,8 +39,11 @@ const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT });
 const server = Bun.serve({
   port: environment.PORT,
   idleTimeout: 120,
+  development: false,
+  maxRequestBodySize: MAXIMUM_REQUEST_BODY_BYTES,
+  error: () => new Response('Erro interno', { status: 500 }),
   fetch: async (request, bunServer) => {
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || bunServer.requestIP(request)?.address || 'unknown';
+    const ip = resolveClientIp({ request, socketAddress: bunServer.requestIP(request)?.address });
     const apiResponse = await application.router.handle(request, ip);
     if (apiResponse) return apiResponse;
     return (await serveStatic(request)) ?? new Response('Not found', { status: 404 });

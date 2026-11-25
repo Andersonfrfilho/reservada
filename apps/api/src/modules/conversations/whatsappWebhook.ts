@@ -28,7 +28,7 @@ export function verifyChallengeToken(params: { readonly expected: string; readon
 
 const messageSchema = z.object({
   id: z.string().min(1),
-  from: z.string().min(5),
+  from: z.string().regex(/^\d{8,15}$/),
   type: z.string(),
   text: z.object({ body: z.string() }).optional(),
   button: z.object({ text: z.string(), payload: z.string().optional() }).optional(),
@@ -43,6 +43,7 @@ const webhookSchema = z.object({
   entry: z.array(z.object({
     changes: z.array(z.object({
       value: z.object({
+        metadata: z.object({ phone_number_id: z.string() }).optional(),
         contacts: z.array(z.object({ wa_id: z.string(), profile: z.object({ name: z.string() }).optional() })).optional(),
         messages: z.array(z.unknown()).optional(),
         statuses: z.array(z.object({ id: z.string(), status: z.string() })).optional(),
@@ -61,12 +62,14 @@ export type ParsedInbound = {
 
 export type ParsedStatus = { readonly waMessageId: string; readonly status: string };
 
-export function parseWebhookPayload(payload: unknown): { inbound: ParsedInbound[]; statuses: ParsedStatus[] } {
-  const parsed = webhookSchema.safeParse(payload);
+export function parseWebhookPayload(params: { readonly payload: unknown; readonly phoneNumberId: string | undefined }): { inbound: ParsedInbound[]; statuses: ParsedStatus[] } {
+  const parsed = webhookSchema.safeParse(params.payload);
   if (!parsed.success) return { inbound: [], statuses: [] };
   const inbound: ParsedInbound[] = [];
   const statuses: ParsedStatus[] = [];
   for (const change of parsed.data.entry.flatMap((entry) => entry.changes)) {
+    const receivingNumber = change.value.metadata?.phone_number_id;
+    if (params.phoneNumberId && receivingNumber && receivingNumber !== params.phoneNumberId) continue;
     const names = new Map((change.value.contacts ?? []).map((contact) => [contact.wa_id, contact.profile?.name]));
     for (const raw of change.value.messages ?? []) {
       const message = messageSchema.safeParse(raw);

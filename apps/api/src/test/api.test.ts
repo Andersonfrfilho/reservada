@@ -4,7 +4,9 @@ import { createHmac } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 import { environment } from '@/config/environment';
-import { closeDatabase } from '@/infra/database/connection';
+import { sql } from 'drizzle-orm';
+
+import { closeDatabase, database } from '@/infra/database/connection';
 import { setLogSink } from '@/shared/logging/logger';
 
 import { createTestContext, dataOf, type TestContext } from './testApplication';
@@ -169,6 +171,57 @@ describe('A4 reservations from the site and the guest area', () => {
     const detail = dataOf<{ status: string; history: { action: string }[] }>((await context.request({ method: 'GET', path: `/v1/reservations/${id}`, token: ownerToken })).body);
     expect(detail.status).toBe('confirmed');
     expect(detail.history.map((entry) => entry.action)).toContain('reservation.status_changed');
+  });
+});
+
+describe('security review regressions', () => {
+  test('PATCH with one field keeps the other reservation fields', async () => {
+    const created = await context.request({ method: 'POST', path: '/v1/reservations', token: ownerToken, body: {
+      kind: 'lodging', packageId: null, guestName: 'Lia Costa', guestPhone: '35999995555', guestEmail: 'lia@teste.local',
+      checkIn: '2030-05-01', checkOut: '2030-05-03', guests: 2, notes: 'Lua de mel',
+    } });
+    const id = dataOf<{ id: string }>(created.body).id;
+    const patched = dataOf<{ guests: number; notes: string; checkOut: string; guestEmail: string }>((await context.request({
+      method: 'PATCH', path: `/v1/reservations/${id}`, token: ownerToken, body: { guests: 3 },
+    })).body);
+    expect(patched).toMatchObject({ guests: 3, notes: 'Lua de mel', checkOut: '2030-05-03', guestEmail: 'lia@teste.local' });
+  });
+
+  test('a reused refresh token revokes every session of that user', async () => {
+    const login = await context.request({ method: 'POST', path: '/v1/auth/login', body: { email: environment.SEED_OWNER_EMAIL, password: environment.SEED_OWNER_PASSWORD }, ip: 'refresh-test' });
+    const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const first = await context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie } });
+    expect(first.status).toBe(200);
+    const rotatedCookie = (first.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    expect((await context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie } })).status).toBe(401);
+    expect((await context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie: rotatedCookie } })).status).toBe(401);
+  });
+
+  test('a reply that fails to send is retried by the outbox sweep', async () => {
+    context.failures.remaining = 1;
+    const before = context.sent.length;
+    await sendInbound({ id: 'wamid.retry', text: 'menu' });
+    expect(context.sent.length).toBe(before);
+    await database.execute(sql`UPDATE messages SET created_at = created_at - interval '1 minute' WHERE delivery_status = 'failed'`);
+    await context.application.inboundProcessor.trigger();
+    expect(context.sent.length).toBeGreaterThan(before);
+  });
+
+  test('a foreign number from Meta is kept as is, and another phone number id is ignored', async () => {
+    const payload = { entry: [{ changes: [{ value: {
+      metadata: { phone_number_id: environment.META_PHONE_NUMBER_ID },
+      messages: [{ id: 'wamid.us', from: '14155550123', type: 'text', text: { body: 'hi' } }],
+    } }] }] };
+    const { rawBody, headers } = signedWebhook(payload);
+    await context.request({ method: 'POST', path: '/v1/webhooks/whatsapp', rawBody, headers });
+    await context.application.inboundProcessor.trigger();
+    expect(context.sent.at(-1)?.to).toBe('14155550123');
+    const other = signedWebhook({ entry: [{ changes: [{ value: {
+      metadata: { phone_number_id: 'another-number' },
+      messages: [{ id: 'wamid.other', from: '5511911112222', type: 'text', text: { body: 'oi' } }],
+    } }] }] });
+    const response = await context.request({ method: 'POST', path: '/v1/webhooks/whatsapp', rawBody: other.rawBody, headers: other.headers });
+    expect(dataOf<{ received: number }>(response.body).received).toBe(0);
   });
 });
 

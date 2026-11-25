@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { randomUUID } from 'node:crypto';
 
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import type { Environment } from '@/config/environment';
@@ -22,7 +22,8 @@ import type { InboundProcessor } from './inboundProcessor';
 import { parseWebhookPayload, verifyChallengeToken, verifyWebhookSignature } from './whatsappWebhook';
 
 const logger = createLogger('whatsapp.webhook');
-const webhookLimiter = createRateLimiter({ limit: 600, windowMs: 60_000 });
+const invalidSignatureLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
+const DELIVERY_STATUS_RANK: Readonly<Record<string, number>> = { pending: 0, sent: 1, delivered: 2, read: 3, failed: 4 };
 const SIMULATOR_HISTORY_LIMIT = 200;
 
 class InvalidWebhookSignatureError extends DomainError {
@@ -69,17 +70,20 @@ function buildWebhookRoutes(dependencies: WhatsAppRoutesDependencies): RouteDefi
     defineRoute({
       method: 'POST', path: '/v1/webhooks/whatsapp', auth: ROUTE_AUTH.PUBLIC, tag: 'WhatsApp', summary: 'Mensagens recebidas (Meta)',
       handler: async (context) => {
-        webhookLimiter.consume(context.ip);
         if (!verifyWebhookSignature({ rawBody: context.rawBody, signatureHeader: context.request.headers.get('x-hub-signature-256'), appSecret })) {
+          invalidSignatureLimiter.consume(context.ip);
           throw new InvalidWebhookSignatureError();
         }
-        const { inbound, statuses } = parseWebhookPayload(safeJson(context.rawBody));
+        const { inbound, statuses } = parseWebhookPayload({ payload: safeJson(context.rawBody), phoneNumberId: environment.META_PHONE_NUMBER_ID });
         const tenant = await tenantsService.findBySlug(environment.DEFAULT_TENANT_SLUG);
         for (const item of inbound) {
           await inboundProcessor.enqueue({ tenantId: tenant.id, waMessageId: item.waMessageId, payload: item });
         }
         for (const status of statuses) {
-          await database.update(messages).set({ deliveryStatus: status.status }).where(eq(messages.waMessageId, status.waMessageId));
+          const rank = DELIVERY_STATUS_RANK[status.status];
+          if (rank === undefined) continue;
+          await database.execute(sql`UPDATE messages SET delivery_status = ${status.status} WHERE wa_message_id = ${status.waMessageId}
+            AND COALESCE(CASE delivery_status WHEN 'pending' THEN 0 WHEN 'sent' THEN 1 WHEN 'delivered' THEN 2 WHEN 'read' THEN 3 WHEN 'failed' THEN 4 END, -1) < ${rank}`);
         }
         logger.info('webhook processed', { messages: inbound.length, statuses: statuses.length, failedStatuses: statuses.filter((status) => status.status === 'failed').length });
         void inboundProcessor.trigger();

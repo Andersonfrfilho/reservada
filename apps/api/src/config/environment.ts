@@ -6,6 +6,7 @@ const WHATSAPP_MODE = { META: 'meta', SIMULATOR: 'simulator' } as const;
 const environmentSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']),
+    APP_ENV: z.enum(['development', 'test', 'staging', 'production']).optional(),
     PORT: z.coerce.number().int().positive().default(4100),
     DATABASE_URL: z.string().url(),
     JWT_SECRET: z.string().min(32),
@@ -26,7 +27,7 @@ const environmentSchema = z
   })
   .superRefine((value, context) => {
     if (value.WHATSAPP_MODE !== WHATSAPP_MODE.META) {
-      if (value.NODE_ENV === 'production') {
+      if (resolveAppEnvironment(value) === 'production') {
         context.addIssue({ code: 'custom', path: ['WHATSAPP_MODE'], message: 'simulator is not allowed in production' });
       }
       return;
@@ -38,6 +39,12 @@ const environmentSchema = z
   });
 
 export type Environment = z.infer<typeof environmentSchema>;
+type AppEnvironment = 'development' | 'test' | 'staging' | 'production';
+
+export function resolveAppEnvironment(value: { readonly NODE_ENV: string; readonly APP_ENV?: AppEnvironment | undefined }): AppEnvironment {
+  if (value.APP_ENV) return value.APP_ENV;
+  return value.NODE_ENV === 'production' ? 'production' : value.NODE_ENV === 'test' ? 'test' : 'development';
+}
 
 export function parseEnvironment(source: Record<string, string | undefined>): Environment {
   return environmentSchema.parse(source);

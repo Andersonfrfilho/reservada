@@ -14,17 +14,27 @@ import type { ReservationsService } from './reservations.service';
 const TAG = 'Reservas';
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-export const reservationInputSchema = z.object({
+const reservationFields = {
   kind: z.enum(['lodging', 'event']),
-  packageId: z.string().uuid().nullable().default(null),
+  packageId: z.string().uuid().nullable(),
   guestName: z.string().trim().min(2, 'Informe o nome').max(120),
   guestPhone: z.string().trim().min(8, 'Informe o telefone com DDD').max(30),
-  guestEmail: z.string().trim().email('E-mail inválido').max(200).nullable().default(null),
+  guestEmail: z.string().trim().email('E-mail inválido').max(200).nullable(),
   checkIn: z.string().regex(DATE_PATTERN, 'Data inválida'),
-  checkOut: z.string().regex(DATE_PATTERN, 'Data inválida').nullable().default(null),
+  checkOut: z.string().regex(DATE_PATTERN, 'Data inválida').nullable(),
   guests: z.number().int().min(1, 'Informe quantas pessoas').max(1000),
-  notes: z.string().trim().max(1000).default(''),
+  notes: z.string().trim().max(1000),
+};
+
+export const reservationInputSchema = z.object({
+  ...reservationFields,
+  packageId: reservationFields.packageId.default(null),
+  guestEmail: reservationFields.guestEmail.default(null),
+  checkOut: reservationFields.checkOut.default(null),
+  notes: reservationFields.notes.default(''),
 });
+
+const reservationPatchSchema = z.object(reservationFields).partial();
 
 function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
@@ -86,7 +96,7 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
     }),
     defineRoute({
       method: 'PATCH', path: '/v1/reservations/:id', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Alterar reserva',
-      bodySchema: reservationInputSchema.partial(),
+      bodySchema: reservationPatchSchema,
       handler: async (context) => {
         const actor = actorOf(context);
         const current = await reservationsService.findRow({ tenantId: actor.tenantId, reservationId: reservationId(context.params) });

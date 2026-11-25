@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { Environment } from '@/config/environment';
+import { resolveAppEnvironment, type Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
 import { SCALAR_DOCS_HTML, buildOpenApiDocument } from '@/infra/http/openApi';
@@ -80,7 +80,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildTenantsRoutes({ tenantsService, packagesService }),
     ...buildGuestsRoutes({ guestsService, reservationsService, tenantsService }),
   ];
-  routes.push(...buildSystemRoutes({ routes, isProduction: environment.NODE_ENV === 'production' }));
+  routes.push(...buildSystemRoutes({ routes, isProduction: resolveAppEnvironment(environment) === 'production' }));
 
   const router = createRouter({
     routes,

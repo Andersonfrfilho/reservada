@@ -34,7 +34,12 @@ export function createStaticHandler(params: { readonly repositoryRoot: string })
 async function serveFromMount(params: { readonly mount: StaticMount; readonly pathname: string }): Promise<Response> {
   const { mount } = params;
   if (params.pathname === mount.prefix) return Response.redirect(`${mount.prefix}/`, 301);
-  const relative = decodeURIComponent(params.pathname.slice(mount.prefix.length + 1));
+  let relative: string;
+  try {
+    relative = decodeURIComponent(params.pathname.slice(mount.prefix.length + 1));
+  } catch {
+    return new Response('Not found', { status: 404 });
+  }
   const candidate = resolve(mount.root, relative || 'index.html');
   const isInsideRoot = candidate === mount.root || candidate.startsWith(`${mount.root}${sep}`);
   const isAsset = relative.startsWith('assets/');

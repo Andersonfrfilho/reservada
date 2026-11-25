@@ -13,11 +13,12 @@ export type UpsertContactParams = {
   readonly tenantId: string;
   readonly phone: string;
   readonly name?: string | undefined;
+  readonly isInternationalDigits?: boolean;
 };
 
 export class ContactsRepository {
   async upsert(params: UpsertContactParams): Promise<ContactRow> {
-    const phone = normalizePhone(params.phone);
+    const phone = params.isInternationalDigits && /^\d{8,15}$/.test(params.phone) ? params.phone : normalizePhone(params.phone);
     if (!phone) throw new ValidationError('Telefone inválido. Use DDD + número, ex.: (35) 99999-0000');
     const name = params.name?.trim() || null;
     const [row] = await params.executor.insert(contacts).values({ tenantId: params.tenantId, phone, name })

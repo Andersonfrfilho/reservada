@@ -55,6 +55,7 @@ export const messages = pgTable(
     payload: jsonb('payload').$type<Record<string, unknown>>().notNull().default({}),
     waMessageId: varchar('wa_message_id', { length: 128 }),
     deliveryStatus: varchar('delivery_status', { length: 20 }),
+    deliveryAttempts: integer('delivery_attempts').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

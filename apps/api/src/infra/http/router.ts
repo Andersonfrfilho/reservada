@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { hasPermission } from '@/modules/staff/shared/permissions.constant';
 import { AppError, ForbiddenError, NotFoundError, RateLimitedError, UnauthenticatedError, ValidationError } from '@/shared/errors/AppError';
 import { ERROR_CODES } from '@/shared/errors/codes';
+import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
 import { parseCookies, serializeCookie } from './cookies';
@@ -55,6 +56,14 @@ export function createRouter(dependencies: RouterDependencies): Router {
   return { handle, routes: dependencies.routes };
 }
 
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 function splitPath(path: string): string[] {
   return path.split('/').filter(Boolean);
 }
@@ -82,7 +91,7 @@ function matchSegments(params: {
   for (const [index, segment] of params.routeSegments.entries()) {
     const value = params.requestSegments[index] ?? '';
     if (segment.startsWith(':')) {
-      result[segment.slice(1)] = decodeURIComponent(value);
+      result[segment.slice(1)] = safeDecode(value);
       continue;
     }
     if (segment !== value) return undefined;
@@ -218,8 +227,8 @@ function errorResponse(params: { readonly error: unknown; readonly headers: Head
   logger.error('unexpected error', {
     path: new URL(params.request.url).pathname,
     method: params.request.method,
-    errorName: error instanceof Error ? error.name : 'unknown',
-    stack: error instanceof Error ? error.stack : undefined,
+    error: describeError(error),
+    stackFrames: error instanceof Error ? error.stack?.split('\n').filter((line) => line.trim().startsWith('at ')).slice(0, 8).join('\n') : undefined,
   });
   return jsonResponse({ status: 500, payload: errorPayload(ERROR_CODES.INTERNAL_ERROR, 'Erro interno. Tente de novo.'), headers });
 }

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, eq, gt } from 'drizzle-orm';
+import { and, eq, gt, sql } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
 import { guestAccounts, guestSessions } from '@/infra/database/schema';
@@ -71,6 +71,7 @@ export class GuestsService {
       throw new InvalidCredentialsError();
     }
     if (row.lockedUntil && row.lockedUntil.getTime() > Date.now()) {
+      await Bun.password.verify(params.password, DUMMY_PASSWORD_HASH);
       throw new AccountLockedError(Math.ceil((row.lockedUntil.getTime() - Date.now()) / 60_000));
     }
     if (!(await Bun.password.verify(params.password, row.passwordHash))) return this.registerFailure(row);
@@ -110,12 +111,11 @@ export class GuestsService {
   }
 
   private async registerFailure(row: GuestRow): Promise<never> {
-    const failedLogins = row.failedLogins + 1;
-    const shouldLock = failedLogins >= MAX_FAILED_LOGINS;
-    await this.database.update(guestAccounts).set({
-      failedLogins: shouldLock ? 0 : failedLogins,
-      lockedUntil: shouldLock ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null,
-    }).where(eq(guestAccounts.id, row.id));
+    const [updated] = await this.database.update(guestAccounts).set({
+      failedLogins: sql`CASE WHEN ${guestAccounts.failedLogins} + 1 >= ${MAX_FAILED_LOGINS} THEN 0 ELSE ${guestAccounts.failedLogins} + 1 END`,
+      lockedUntil: sql`CASE WHEN ${guestAccounts.failedLogins} + 1 >= ${MAX_FAILED_LOGINS} THEN now() + make_interval(mins => ${LOCK_MINUTES}) ELSE ${guestAccounts.lockedUntil} END`,
+    }).where(eq(guestAccounts.id, row.id)).returning({ lockedUntil: guestAccounts.lockedUntil });
+    const shouldLock = Boolean(updated?.lockedUntil && updated.lockedUntil.getTime() > Date.now());
     if (shouldLock) throw new AccountLockedError(LOCK_MINUTES);
     throw new InvalidCredentialsError();
   }

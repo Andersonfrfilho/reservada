@@ -36,10 +36,10 @@ function buildFavicon(mark: ParsedSvg): string {
 }
 
 /**
- * Dentro do desenho, no canto inferior esquerdo livre: entre a base do arco e o "• SÍTIO DA".
+ * Dentro do arco, no canto inferior esquerdo da ilustração (sobre o ombro), como marcado pelo dono.
  * Medido no logo de 1120×1824; o canvas não cresce, então o selo nunca fica para fora.
  */
-const LOGO_BADGE = { centerXRatio: 0.1, centerYRatio: 0.752, sizeRatio: 0.15 } as const;
+const LOGO_BADGE = { centerXRatio: 0.244, centerYRatio: 0.5855, sizeRatio: 0.357 } as const;
 
 function buildLogo(logo: ParsedSvg): string {
   const [x, y, width, height] = logo.viewBox;

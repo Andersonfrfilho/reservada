@@ -12,7 +12,7 @@ import { buildCatalogRoutes } from '@/modules/catalog/catalog.routes';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { BotRuntime } from '@/modules/conversations/botRuntime';
-import { ContactsRepository } from '@/modules/conversations/contacts.repository';
+import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { buildConversationsRoutes } from '@/modules/conversations/conversations.routes';
 import { ConversationsService } from '@/modules/conversations/conversations.service';
 import { InboundProcessor } from '@/modules/conversations/inboundProcessor';

@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { check, date, index, integer, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { packages } from './catalog';
-import { contacts } from './conversations';
+import { contacts } from './contacts';
 import { staffUsers } from './staff';
 import { tenants } from './tenants';
 

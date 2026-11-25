@@ -4,7 +4,7 @@ import {
   boolean, check, customType, date, index, integer, pgTable, text, timestamp, uuid, varchar,
 } from 'drizzle-orm/pg-core';
 
-import { contacts, conversations } from './conversations';
+import { contacts } from './contacts';
 import { tenants } from './tenants';
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
@@ -44,7 +44,8 @@ export const advanceOrders = pgTable(
     tenantId: uuid('tenant_id').notNull().references(() => tenants.id),
     code: varchar('code', { length: 12 }).notNull().unique(),
     contactId: uuid('contact_id').notNull().references(() => contacts.id),
-    conversationId: uuid('conversation_id').references(() => conversations.id),
+    // Id of the meta-whatsapp-module session the order came from (schema meta_whatsapp, no FK across schemas).
+    conversationId: uuid('conversation_id'),
     customerName: varchar('customer_name', { length: 120 }).notNull(),
     scheduledFor: date('scheduled_for', { mode: 'string' }).notNull(),
     scheduledTime: varchar('scheduled_time', { length: 5 }).notNull(),

@@ -10,14 +10,14 @@ export const BOT_TEXT_DEFINITIONS = {
   welcome: {
     label: 'Boas-vindas',
     description: 'Primeira mensagem de quem chama pela primeira vez.',
-    defaultBody: 'Oi, {nome}! 🌿 Que alegria receber você aqui no *{estabelecimento}*.\n\nSou a assistente virtual do sítio e vou te ajudar rapidinho, a qualquer hora do dia.',
-    placeholders: ['{nome}', '{estabelecimento}'],
+    defaultBody: 'Oi, {{contactFirstName}}! 🌿 Que alegria receber você aqui no *{{tenantName}}*.\n\nSou a assistente virtual do sítio e vou te ajudar rapidinho, a qualquer hora do dia.',
+    placeholders: ['{{contactFirstName}}', '{{tenantName}}'],
   },
   welcome_back: {
     label: 'Boas-vindas (retorno)',
     description: 'Quando a pessoa já conversou antes e volta ao menu.',
-    defaultBody: 'Que bom te ver de novo, {nome}! 😊',
-    placeholders: ['{nome}'],
+    defaultBody: 'Que bom te ver de novo, {{contactFirstName}}! 😊',
+    placeholders: ['{{contactFirstName}}'],
   },
   menu_prompt: {
     label: 'Pergunta do menu',
@@ -51,9 +51,9 @@ export const BOT_TEXT_DEFINITIONS = {
   },
   human_out_of_hours: {
     label: 'Atendente (fora do horário)',
-    description: 'Quando a pessoa pede atendente fora do horário. {horario} vira o horário cadastrado.',
-    defaultBody: 'Nossa equipe atende {horario} 🕗\n\nDeixei seu pedido anotado e alguém te responde assim que voltarmos. Enquanto isso, posso te ajudar pelo *menu*.',
-    placeholders: ['{horario}'],
+    description: 'Quando a pessoa pede atendente fora do horário. {{businessHoursText}} vira o horário cadastrado.',
+    defaultBody: 'Nossa equipe atende {{businessHoursText}} 🕗\n\nDeixei seu pedido anotado e alguém te responde assim que voltarmos. Enquanto isso, posso te ajudar pelo *menu*.',
+    placeholders: ['{{businessHoursText}}'],
   },
   released_by_staff: {
     label: 'Volta ao robô',
@@ -106,7 +106,7 @@ export const BOT_TEXT_DEFINITIONS = {
   order_ask_date: {
     label: 'Pedido: dia',
     description: 'Pergunta o dia do pedido.',
-    defaultBody: 'Para qual dia é o pedido? Pode tocar abaixo ou escrever a data (ex.: 12/12).',
+    defaultBody: 'Para qual dia é o pedido? Pode escrever a data (ex.: 12/12), *hoje* ou *amanhã*.',
     placeholders: [],
   },
   order_ask_time: {
@@ -135,9 +135,9 @@ export const BOT_TEXT_DEFINITIONS = {
   },
   order_ask_quantity: {
     label: 'Pedido: quantidade',
-    description: 'Pergunta a quantidade do prato escolhido. {prato} vira o nome.',
-    defaultBody: 'Quantas porções de *{prato}*?',
-    placeholders: ['{prato}'],
+    description: 'Pergunta a quantidade do prato escolhido. {{orderItemName}} vira o nome.',
+    defaultBody: 'Quantas porções de *{{orderItemName}}*?',
+    placeholders: ['{{orderItemName}}'],
   },
   order_more: {
     label: 'Pedido: mais itens',
@@ -153,9 +153,9 @@ export const BOT_TEXT_DEFINITIONS = {
   },
   order_confirmed: {
     label: 'Pedido registrado',
-    description: 'Depois de registrar o pedido. {codigo} vira o código.',
-    defaultBody: 'Pedido anotado! 🎉 Seu código é *{codigo}*.\n\nNossa equipe vai confirmar com você por aqui. O pagamento é feito no sítio, no dia.',
-    placeholders: ['{codigo}'],
+    description: 'Depois de registrar o pedido. {{orderCode}} vira o código.',
+    defaultBody: 'Pedido anotado! 🎉 Seu código é *{{orderCode}}*.\n\nNossa equipe vai confirmar com você por aqui. O pagamento é feito no sítio, no dia.',
+    placeholders: ['{{orderCode}}'],
   },
   reservation_intro: {
     label: 'Pedido de reserva',
@@ -213,9 +213,9 @@ export const BOT_TEXT_DEFINITIONS = {
   },
   reservation_confirmed: {
     label: 'Pré-reserva registrada',
-    description: 'Depois de registrar a pré-reserva. {codigo} vira o código.',
-    defaultBody: 'Prontinho! 🎉 Seu pedido de reserva *{codigo}* foi anotado.\n\nNossa equipe confere a disponibilidade e te responde por aqui. A data só fica garantida depois da nossa confirmação.',
-    placeholders: ['{codigo}'],
+    description: 'Depois de registrar a pré-reserva. {{reservationCode}} vira o código.',
+    defaultBody: 'Prontinho! 🎉 Seu pedido de reserva *{{reservationCode}}* foi anotado.\n\nNossa equipe confere a disponibilidade e te responde por aqui. A data só fica garantida depois da nossa confirmação.',
+    placeholders: ['{{reservationCode}}'],
   },
   flow_cancelled: {
     label: 'Pedido cancelado',
@@ -272,8 +272,4 @@ export const BOT_TEXT_KEYS = Object.keys(BOT_TEXT_DEFINITIONS) as BotTextKey[];
 
 export function isBotTextKey(value: string): value is BotTextKey {
   return Object.hasOwn(BOT_TEXT_DEFINITIONS, value);
-}
-
-export function fillPlaceholders(params: { readonly template: string; readonly values: Readonly<Record<string, string>> }): string {
-  return params.template.replace(/\{(\w+)\}/g, (match, key: string) => params.values[key] ?? match);
 }

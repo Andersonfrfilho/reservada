@@ -9,7 +9,7 @@ import { useToast } from '@/ui/Toast';
 
 import '@/styles/notification.css';
 
-const THEME: NotificationTheme = { rootClassName: 'reservada-templates' };
+const THEME: NotificationTheme = { rootClassName: 'reservada-templates sdk-panel' };
 const WHATSAPP_ONLY = ['whatsapp'] as const;
 
 // Everything the robot says, and the reply suggested on a reservation, as templates of the notification module.

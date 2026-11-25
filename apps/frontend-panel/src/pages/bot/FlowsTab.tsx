@@ -25,7 +25,7 @@ const FLOWS_API: FlowsWorkspaceApi = {
 
 export function FlowsTab(): ReactNode {
   return (
-    <div className="reservada-flows">
+    <div className="reservada-flows sdk-panel">
       <FlowsWorkspace api={FLOWS_API} rootFlowKey={ROOT_FLOW_KEY} />
     </div>
   );

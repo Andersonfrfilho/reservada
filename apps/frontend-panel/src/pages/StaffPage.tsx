@@ -9,7 +9,7 @@ export function StaffPage(): ReactNode {
   return (
     <>
       <PageHeader title="Usuários" subtitle="Quem pode entrar no painel e o que cada perfil enxerga. O sítio sempre tem ao menos um dono ativo." />
-      <TeamWorkspace api={teamApi} roles={TEAM_ROLES} />
+      <div className="sdk-panel"><TeamWorkspace api={teamApi} roles={TEAM_ROLES} /></div>
     </>
   );
 }

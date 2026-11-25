@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 
 import { useAuth } from '@/auth/AuthContext';
@@ -11,54 +11,60 @@ import { LoadingState } from './StateViews';
 
 type NavEntry = { to: string; label: string; icon: IconName; permission: string };
 
+// Shell markup follows the panel approved by the client (docs/preview/painel.html).
 const NAV_ENTRIES: NavEntry[] = [
   { to: '/conversas', label: 'Conversas', icon: 'chat', permission: 'conversations:manage' },
-  { to: '/reservas', label: 'Reservas', icon: 'calendar', permission: 'reservations:manage' },
+  { to: '/reservas', label: 'Reservas', icon: 'list', permission: 'reservations:manage' },
   { to: '/pedidos', label: 'Pedidos', icon: 'bag', permission: 'orders:manage' },
-  { to: '/cardapio', label: 'Cardápio e pacotes', icon: 'menu', permission: 'catalog:manage' },
+  { to: '/cardapio', label: 'Cardápio e pacotes', icon: 'box', permission: 'catalog:manage' },
   { to: '/robo', label: 'Robô', icon: 'bot', permission: 'bot:manage' },
   { to: '/horario', label: 'Horário', icon: 'clock', permission: 'settings:manage' },
   { to: '/site', label: 'Site', icon: 'globe', permission: 'settings:manage' },
   { to: '/usuarios', label: 'Usuários', icon: 'users', permission: 'staff:manage' },
-  { to: '/atividade', label: 'Atividade', icon: 'list', permission: 'audit:read' },
+  { to: '/atividade', label: 'Atividade', icon: 'activity', permission: 'audit:read' },
 ];
+
+const TENANT_NAME = 'Sítio da Véinha';
 
 export function AppLayout(): ReactNode {
   const { staff, can, signOut } = useAuth();
   const location = useLocation();
-  const [isNavOpen, setIsNavOpen] = useState(false);
+  const viewAreaRef = useRef<HTMLElement>(null);
 
-  useEffect(() => { setIsNavOpen(false); }, [location.pathname]);
+  useEffect(() => { viewAreaRef.current?.scrollTo({ top: 0 }); }, [location.pathname]);
 
   if (!staff) return null;
   const entries = NAV_ENTRIES.filter((entry) => can(entry.permission));
-  const isFullBleed = location.pathname.startsWith('/conversas');
+  const current = NAV_ENTRIES.find((entry) => location.pathname.startsWith(entry.to));
+  const firstName = staff.name.split(' ')[0] ?? staff.name;
+  const isConversations = location.pathname.startsWith('/conversas');
 
   return (
-    <div className="app-shell">
-      <header className="mobile-bar">
-        <button type="button" className="icon-btn" onClick={() => setIsNavOpen(true)} aria-label="Abrir menu" aria-expanded={isNavOpen}><Icon name="menu" /></button>
-        <img src="/painel/assets/logo-veinha-light.svg" alt="Sítio da Véinha" height="30" />
-      </header>
-      {isNavOpen ? <button type="button" className="nav-scrim" aria-label="Fechar menu" onClick={() => setIsNavOpen(false)} /> : null}
-      <aside className={isNavOpen ? 'sidebar is-open' : 'sidebar'}>
-        <div className="sidebar-brand"><img src="/painel/assets/logo-veinha-light.svg" alt="Sítio da Véinha" height="34" /></div>
-        <nav aria-label="Principal" className="sidebar-nav">
+    <div className="app">
+      <aside className="sidebar on-dark">
+        <div className="sidebar-brand"><span className="brand-mark" aria-hidden="true">R</span><span>Reservada</span></div>
+        <nav className="sidebar-nav" aria-label="Principal">
           {entries.map((entry) => (
-            <NavLink key={entry.to} to={entry.to} className={({ isActive }) => (isActive ? 'nav-link is-active' : 'nav-link')}>
-              <Icon name={entry.icon} /> {entry.label}
-            </NavLink>
+            <NavLink key={entry.to} to={entry.to}><Icon name={entry.icon} /><span>{entry.label}</span></NavLink>
           ))}
         </nav>
-        <div className="sidebar-user">
-          <strong>{staff.name}</strong>
-          <small>{ROLE_LABEL[staff.role]}</small>
-          <button type="button" className="btn btn-ghost-light" onClick={() => void signOut()}><Icon name="out" /> Sair</button>
-        </div>
       </aside>
       <div className="app-main">
-        <main className={isFullBleed ? 'app-content is-full' : 'app-content'}><Suspense fallback={<LoadingState />}><Outlet /></Suspense></main>
-        <div className="app-footer"><AdaFooter /></div>
+        <header className="topbar">
+          <div className="topbar-title">
+            <span className="topbar-place"><img className="tenant-mark" src="/painel/assets/logo-veinha-mark.svg" alt="" width="22" height="23" />{TENANT_NAME}</span>
+            <h1>{current?.label ?? 'Painel'}</h1>
+          </div>
+          <div className="user">
+            <span className="user-name" title={ROLE_LABEL[staff.role]}>{firstName}</span>
+            <span className="user-avatar" role="img" aria-label={`Avatar de ${firstName}`}>{firstName.charAt(0).toUpperCase()}</span>
+            <button type="button" className="user-signout" onClick={() => void signOut()} aria-label="Sair" title="Sair"><Icon name="out" /></button>
+          </div>
+        </header>
+        <main className={isConversations ? 'view-area is-conversations' : 'view-area'} ref={viewAreaRef} tabIndex={-1}>
+          <section className="view"><Suspense fallback={<LoadingState />}><Outlet /></Suspense></section>
+          <footer className="app-footer"><AdaFooter /></footer>
+        </main>
       </div>
     </div>
   );

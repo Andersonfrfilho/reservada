@@ -30,7 +30,7 @@ export function CatalogPage(): ReactNode {
     <>
       <PageHeader title="Cardápio e pacotes" subtitle="O que o robô e o site oferecem: pratos por categoria e pacotes de hospedagem e eventos." />
       <ProductsProvider api={productsApi} config={PRODUCTS_CONFIG}>
-        <ProductsWorkspace sections={sections} />
+        <div className="sdk-panel"><ProductsWorkspace sections={sections} /></div>
       </ProductsProvider>
     </>
   );

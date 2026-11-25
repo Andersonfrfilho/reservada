@@ -1,9 +1,66 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-/* The workspace and the flow editor come from @adatechnology/conversations-ui; only the frame and the tokens are ours. */
+/* @adatechnology/conversations-ui on the look of the approved panel (docs/preview/assets/painel.css): tokens and scoped overrides only. */
 .reservada-conversations, .reservada-flows {
-  flex: 1; min-height: 0; height: 100%;
-  --cv-p-surface: var(--surface); --cv-p-surface-raised: var(--white); --cv-p-text: var(--ink); --cv-p-text-muted: var(--ink-soft);
-  --cv-p-border: var(--line); --cv-p-accent: var(--teal-dark); --cv-p-highlight: var(--teal-tint);
+  --cv-p-surface: #f3f6f6; --cv-p-surface-raised: var(--white); --cv-p-text: var(--ink); --cv-p-text-muted: var(--ink-soft);
+  --cv-p-border: #dfe6e6; --cv-p-accent: var(--teal-dark); --cv-p-highlight: var(--teal-tint); --cv-border: #edf1f1;
+  --cv-p-wallpaper: none;
 }
+.reservada-conversations { height: calc(100dvh - 150px); min-height: 440px; }
+.view-area.is-conversations .app-footer { margin-top: 16px; }
 .reservada-flows { display: flex; flex-direction: column; min-height: 70vh; }
 .simulator-note { padding: 16px; color: var(--ink-soft); }
+
+/* The title is the topbar's; the counters and actions stay. */
+.reservada-conversations .cv-workspace-header { padding: 0 0 12px; border: 0; }
+.reservada-conversations .cv-workspace-header__titles h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.reservada-conversations .cv-workspace-header__titles p { color: var(--ink-soft); font-size: 0.88rem; }
+.reservada-conversations .cv-workspace-toggle { min-height: 40px; padding: 0 16px; border: 2px solid #cdd9d9; border-radius: 999px; background: #fff; font-weight: 600; color: var(--ink); }
+.reservada-conversations .cv-workspace-toggle--on { background: var(--teal-dark); border-color: var(--teal-dark); color: #fff; }
+.reservada-conversations .cv-workspace-header .btn { min-height: 40px; padding: 0 16px; }
+
+.reservada-conversations .cv-workspace-grid { gap: 16px; padding: 0; background: transparent; }
+@media (min-width: 1024px) { .reservada-conversations .cv-workspace-grid { grid-template-columns: 340px minmax(0, 1fr); } }
+.reservada-conversations .cv-workspace-list, .reservada-conversations .cv-workspace-detail, .reservada-conversations .cv-workspace-simulator { border: 1px solid #dfe6e6; border-radius: 16px; }
+
+/* List: prototype rows (name, badge, time, preview); active row tinted with the teal edge. */
+.reservada-conversations .cv-workspace-filters { padding: 12px 14px; border-color: #edf1f1; }
+.reservada-conversations .cv-workspace-search { min-height: 40px; border: 1.5px solid #dfe6e6; border-radius: 10px; font-size: 0.88rem; }
+.reservada-conversations .cv-workspace-chip { border-radius: 999px; padding: 3px 10px; font-weight: 600; }
+.reservada-conversations .cv-workspace-chip--on { background: var(--teal-dark); color: #fff; }
+.reservada-conversations .cv-row { border-color: #edf1f1; background: #fff; }
+.reservada-conversations .cv-row:hover { background: #f7fafa; }
+.reservada-conversations .cv-row--active, .reservada-conversations .cv-row--active:hover { background: var(--teal-tint); box-shadow: inset 4px 0 0 var(--teal-dark); }
+.reservada-conversations .cv-row > span:first-child { display: none; }
+.reservada-conversations .cv-row button .w-10 { width: 36px; height: 36px; font-size: 0.85rem; background: var(--teal-dark); }
+.reservada-conversations .cv-row button span.truncate { color: var(--ink); }
+.reservada-conversations .cv-row button .text-\[16px\] { font-weight: 700; font-size: 1rem; }
+.reservada-conversations .cv-row button .text-xs, .reservada-conversations .cv-row button .text-sm { color: var(--ink-soft); }
+.reservada-conversations .cv-pill { background: var(--teal-tint); color: var(--teal-deep); font-weight: 700; }
+.reservada-conversations .cv-pill--danger { background: #f5d9d6; color: #7a2a22; }
+.reservada-conversations .cv-workspace-pager { color: var(--ink-soft); font-size: 0.85rem; }
+
+/* Thread: prototype header, peach summary, bubbles on the light-grey thread. */
+.reservada-conversations .cv-workspace-pane > header { padding: 14px 16px; border-color: #edf1f1; }
+.reservada-conversations .cv-workspace-pane > header p.font-medium { font-size: 1.05rem; font-weight: 700; }
+.reservada-conversations .cv-header-icon { width: 40px; height: 40px; justify-content: center; border: 1.5px solid #dfe6e6; border-radius: 50%; color: var(--ink-soft); }
+.reservada-conversations .cv-header-action { min-height: 40px; border: 2px solid var(--teal-dark); border-radius: 999px; padding: 0 16px; font-weight: 600; color: var(--teal-dark); }
+.reservada-conversations .cv-header-action--primary { min-height: 44px; padding: 0 20px; background: var(--teal-dark); border-color: var(--teal-dark); color: #fff; font-size: 0.95rem; }
+.reservada-conversations .cv-workspace-pane > div.border-b:not(.cv-workspace-transcript) { padding: 12px 16px 0; border: 0; background: transparent; }
+.reservada-conversations .cv-workspace-pane > div.border-b > section { border: 0; border-radius: 12px; background: var(--peach); }
+.reservada-conversations .cv-workspace-pane > div.border-b > section > button span.font-semibold { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal-deep); }
+.reservada-conversations .cv-workspace-pane > div.border-b > section > button span.text-base { display: none; }
+.reservada-conversations .cv-workspace-pane > div.border-b > section > div { border-color: rgba(13, 74, 76, 0.12); }
+.reservada-conversations .cv-workspace-transcript { margin-top: 12px; padding: 16px; background: #f3f6f6; }
+.reservada-conversations .cv-workspace-transcript .shadow-sm { border-radius: 14px; font-size: 0.92rem; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06); }
+.reservada-conversations .cv-workspace-transcript .bg-white { border-top-left-radius: 4px; }
+.reservada-conversations .cv-workspace-transcript .bg-\[\#d7f0ec\] { background: var(--teal-tint); border-top-right-radius: 4px; }
+.reservada-conversations .cv-workspace-transcript .text-teal-700 { color: var(--teal-deep); }
+.reservada-conversations .cv-workspace-notice { padding: 14px 16px; border-color: #edf1f1; background: #fff; color: var(--ink-soft); font-size: 0.9rem; text-align: left; }
+
+/* "Simular cliente": the customer's WhatsApp, as in docs/preview/whatsapp.html. */
+.reservada-conversations .cv-workspace-simulator { border: 10px solid #0b2625; border-radius: 34px; background: #efeae2; }
+
+@media (max-width: 760px) {
+  .reservada-conversations { height: calc(100dvh - 230px); }
+}
+.reservada-conversations .cv-wallpaper { background-color: #f3f6f6; background-image: none; }

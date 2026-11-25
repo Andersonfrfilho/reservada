@@ -49,7 +49,7 @@ export function toConversationSummary(params: {
   readonly now: Date;
 }): ConversationSummary {
   const { conversation, contact } = params;
-  const preview = params.lastMessage ?? '';
+  const preview = (params.lastMessage ?? '').replace(/[*_~]/g, '').replace(/\s+/g, ' ').trim();
   return {
     id: conversation.id,
     contact: { id: contact.id, name: contact.name, phone: contact.phone, phoneFormatted: formatPhone(contact.phone) },

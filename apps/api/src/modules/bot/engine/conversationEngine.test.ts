@@ -128,6 +128,15 @@ describe('conversation engine', () => {
     expect(await harness.text('menu')).toBeUndefined();
   });
 
+  test('A1.1 a greeting while browsing packages shows the menu again instead of "not understood"', async () => {
+    const harness = createHarness();
+    await harness.text('oi');
+    await harness.reply('menu:o1');
+    const result = await harness.text('Olá');
+    expect(result?.state).toBe('menu');
+    expect(bodies(result)).not.toContain('não entendi');
+  });
+
   test('A1.5 "voltar" in the middle of a flow returns to the menu', async () => {
     const harness = createHarness();
     await harness.reply('menu:o4');

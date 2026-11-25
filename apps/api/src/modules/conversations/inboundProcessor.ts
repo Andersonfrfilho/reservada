@@ -123,6 +123,7 @@ export class InboundProcessor {
       tenantId: tenant.id, conversationId: conversation.id, direction: 'inbound', author: MESSAGE_AUTHOR.CONTACT,
       kind: payload.input.kind === 'reply' ? 'interactive_reply' : payload.input.kind, body: payload.displayText,
       payload: payload.input.kind === 'reply' ? { replyId: payload.input.replyId } : {}, waMessageId: row.waMessageId,
+      createdAt: sql`clock_timestamp()`,
     }).onConflictDoNothing();
     await transaction.update(conversations).set({ lastInboundAt: now, lastMessageAt: now, unreadCount: sql`${conversations.unreadCount} + 1` })
       .where(eq(conversations.id, conversation.id));

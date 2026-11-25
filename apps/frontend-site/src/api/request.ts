@@ -25,5 +25,5 @@ export async function request<TResponse>(path: string, init: { method?: string; 
       message: envelope.error?.message ?? GENERIC_ERROR_MESSAGE,
     });
   }
-  return payload as TResponse;
+  return (payload as { readonly data: TResponse }).data;
 }

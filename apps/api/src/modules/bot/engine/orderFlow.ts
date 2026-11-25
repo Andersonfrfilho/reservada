@@ -3,20 +3,23 @@ import { formatMoney } from '@/shared/text/formatters';
 import { describeIsoDate, minutesFromTime, weekdayOf } from '@/shared/time/dates';
 
 import type { BotTextKey } from '../shared/botTexts.constant';
+import { WHATSAPP_CHOICE_LIMIT } from '../shared/menuActions.constant';
 import { STATE, anythingElseMessage, invalidAnswer, say, withoutCounters } from './commonReplies';
 import type { BotContext, BotMenuItem, ConversationData, InboundInput, OutgoingMessage, StepParams, StepResult } from './engine.types';
 import { readDate, readGuests, readName, readNotes, readPositiveInteger, readTime } from './inputReaders';
 import { COMMON_OPTION, REPLY_ID, buttonsMessage, listMessage, parseMorePage, textMessage } from './messageBuilders';
 
 export const ORDER_STATE = {
-  DATE: 'order.date', TIME: 'order.time', PEOPLE: 'order.people', ITEM: 'order.item', QUANTITY: 'order.quantity',
+  DATE: 'order.date', TIME: 'order.time', PEOPLE: 'order.people', CATEGORY: 'order.category', ITEM: 'order.item', QUANTITY: 'order.quantity',
   MORE: 'order.more', NOTES: 'order.notes', NAME: 'order.name', CONFIRM: 'order.confirm',
 } as const;
 const MAXIMUM_QUANTITY = 50;
 const ITEMS_MORE_PREFIX = 'order-items';
 
 type OrderLine = { readonly menuItemId: string; readonly name: string; readonly priceCents: number; readonly quantity: number };
-type OrderDraft = { date?: string; time?: string; people?: number; items?: OrderLine[]; pendingItemId?: string; notes?: string; name?: string };
+type OrderDraft = {
+  date?: string; time?: string; people?: number; category?: string; items?: OrderLine[]; pendingItemId?: string; notes?: string; name?: string;
+};
 type Outcome = { readonly invalid: BotTextKey } | 'submit' | { readonly draft: OrderDraft; readonly next: string; readonly prefix?: OutgoingMessage[] };
 
 const draftOf = (data: ConversationData): OrderDraft => (data['order'] as OrderDraft | undefined) ?? {};
@@ -52,8 +55,16 @@ async function questionFor(params: { context: BotContext; data: ConversationData
       ] });
     case ORDER_STATE.TIME: return textMessage(say({ context, key: 'order_ask_time' }));
     case ORDER_STATE.PEOPLE: return textMessage(say({ context, key: 'order_ask_people' }));
+    case ORDER_STATE.CATEGORY: {
+      const categories = categoriesOf(availableItems({ items: await context.ports.listMenuItems(), draft }));
+      return listMessage({
+        body: say({ context, key: 'order_pick_item' }), buttonText: 'Ver categorias',
+        options: categories.map((category) => ({ id: `${REPLY_ID.CATEGORY_PREFIX}${category}`, title: `🍽️ ${category}` })),
+      });
+    }
     case ORDER_STATE.ITEM: {
-      const items = availableItems({ items: await context.ports.listMenuItems(), draft });
+      const items = availableItems({ items: await context.ports.listMenuItems(), draft })
+        .filter((item) => !draft.category || item.category === draft.category);
       return listMessage({
         body: say({ context, key: 'order_pick_item' }), buttonText: 'Ver pratos', page: params.page ?? 0, morePrefix: ITEMS_MORE_PREFIX,
         options: items.map((item) => ({ id: `${REPLY_ID.ITEM_PREFIX}${item.id}`, title: item.name, description: formatMoney(item.priceCents) })),
@@ -112,12 +123,17 @@ async function applyAnswer(params: { input: InboundInput; context: BotContext; s
     case ORDER_STATE.TIME: return applyTime({ input, context, draft });
     case ORDER_STATE.PEOPLE: {
       const people = readGuests(input);
-      return people ? { draft: { ...draft, people }, next: ORDER_STATE.ITEM } : { invalid: 'invalid_number' };
+      return people ? { draft: { ...draft, people }, next: await itemStepFor({ context, draft }) } : { invalid: 'invalid_number' };
+    }
+    case ORDER_STATE.CATEGORY: {
+      const category = input.kind === 'reply' && input.replyId.startsWith(REPLY_ID.CATEGORY_PREFIX) ? input.replyId.slice(REPLY_ID.CATEGORY_PREFIX.length) : undefined;
+      const categories = categoriesOf(availableItems({ items: await context.ports.listMenuItems(), draft }));
+      return category && categories.includes(category) ? { draft: { ...draft, category }, next: ORDER_STATE.ITEM } : { invalid: 'fallback' };
     }
     case ORDER_STATE.ITEM: return applyItem({ input, context, draft });
     case ORDER_STATE.QUANTITY: return applyQuantity({ input, context, draft });
     case ORDER_STATE.MORE:
-      if (isReply(input, REPLY_ID.ORDER_ADD)) return { draft, next: ORDER_STATE.ITEM };
+      if (isReply(input, REPLY_ID.ORDER_ADD)) return { draft, next: await itemStepFor({ context, draft }) };
       if (isReply(input, REPLY_ID.ORDER_FINISH)) return { draft, next: ORDER_STATE.NOTES };
       return { invalid: 'fallback' };
     case ORDER_STATE.NOTES: {
@@ -131,6 +147,15 @@ async function applyAnswer(params: { input: InboundInput; context: BotContext; s
     }
     default: return isReply(input, REPLY_ID.CONFIRM) ? 'submit' : { invalid: 'fallback' };
   }
+}
+
+function categoriesOf(items: readonly BotMenuItem[]): string[] {
+  return [...new Set(items.map((item) => item.category))].slice(0, WHATSAPP_CHOICE_LIMIT.LIST_ROWS);
+}
+
+async function itemStepFor(params: { readonly context: BotContext; readonly draft: OrderDraft }): Promise<string> {
+  const items = availableItems({ items: await params.context.ports.listMenuItems(), draft: params.draft });
+  return items.length > WHATSAPP_CHOICE_LIMIT.LIST_ROWS && categoriesOf(items).length > 1 ? ORDER_STATE.CATEGORY : ORDER_STATE.ITEM;
 }
 
 async function applyDate(params: { input: InboundInput; context: BotContext; draft: OrderDraft }): Promise<Outcome> {

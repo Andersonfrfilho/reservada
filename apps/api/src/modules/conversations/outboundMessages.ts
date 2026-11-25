@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { conversations, messages } from '@/infra/database/schema';
@@ -46,6 +46,7 @@ export class OutboundMessages {
       body: message.body,
       payload,
       deliveryStatus: DELIVERY_STATUS.PENDING,
+      createdAt: sql`clock_timestamp()`,
     }).returning({ id: messages.id });
     await params.executor.update(conversations).set({ lastMessageAt: new Date() }).where(eq(conversations.id, params.conversationId));
     if (!row) throw new Error('outbound message not persisted');

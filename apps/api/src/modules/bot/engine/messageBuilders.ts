@@ -37,7 +37,7 @@ export const REPLY_ID = {
 
 export const COMMON_OPTION = {
   MENU: { id: REPLY_ID.MENU, title: '📋 Ver menu' },
-  HUMAN: { id: REPLY_ID.HUMAN, title: '🙋 Falar com a equipe' },
+  HUMAN: { id: REPLY_ID.HUMAN, title: '🙋 Chamar a equipe' },
   CANCEL: { id: REPLY_ID.CANCEL, title: '❌ Cancelar' },
   RESTART: { id: REPLY_ID.RESTART, title: '✏️ Recomeçar' },
   SKIP: { id: REPLY_ID.SKIP, title: '⏭️ Sem observação' },

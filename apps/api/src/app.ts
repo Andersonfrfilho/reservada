@@ -74,7 +74,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildStaffRoutes({ database, staffAuthService, staffUsersService, tenantsService }),
     ...buildConversationsRoutes({ conversationsService, realtimeHub }),
     ...buildWhatsAppRoutes({ environment, database, inboundProcessor, conversationsService, tenantsService, isSimulator: params.sender.isSimulator }),
-    ...buildReservationsRoutes({ reservationsService, conversationsService }),
+    ...buildReservationsRoutes({ reservationsService, conversationsService, tenantsService }),
     ...buildCatalogRoutes({ menuItemsService, packagesService, advanceOrdersService }),
     ...buildBotRoutes(botSettings),
     ...buildTenantsRoutes({ tenantsService, packagesService }),

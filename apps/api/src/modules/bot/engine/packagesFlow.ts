@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { formatMoney } from '@/shared/text/formatters';
 
-import { WHATSAPP_CHOICE_LIMIT } from '../shared/menuActions.constant';
 import { fallback, say } from './commonReplies';
 import type { BotContext, BotPackage, ConversationData, StepParams, StepResult } from './engine.types';
 import { COMMON_OPTION, REPLY_ID, buttonsMessage, listMessage, parseMorePage, textMessage } from './messageBuilders';
@@ -37,9 +36,12 @@ export async function startPackages(params: {
     title: `${CATEGORY_EMOJI[category]} ${item.name}`,
     description: describePackagePrice({ context, item }),
   }));
-  const isFewOptions = options.length <= WHATSAPP_CHOICE_LIMIT.BUTTONS && params.page === undefined;
-  const message = isFewOptions
-    ? buttonsMessage({ body: `${intro}\n\n${items.map((item) => `• *${item.name}* — ${describePackagePrice({ context, item })}`).join('\n')}`, options })
+  const [onlyItem] = items;
+  const message = items.length === 1 && onlyItem && params.page === undefined
+    ? buttonsMessage({
+      body: `${intro}\n\n• *${onlyItem.name}* — ${describePackagePrice({ context, item: onlyItem })}`,
+      options: [{ id: `${REPLY_ID.PACKAGE_PREFIX}${onlyItem.id}`, title: '🔎 Ver detalhes' }, COMMON_OPTION.MENU],
+    })
     : listMessage({ body: intro, buttonText: 'Ver pacotes', options, page: params.page ?? 0, morePrefix: `pkgs-${category}` });
   return { replies: [message], state: PACKAGES_STATE, data: { category } };
 }

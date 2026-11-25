@@ -56,7 +56,7 @@ export function ReservationForm({ site }: { site: SiteData }): ReactNode {
         </label>
         {errors.acceptsPrivacy !== undefined && <p className="field-error">{errors.acceptsPrivacy}</p>}
         <p id="privacy-note" className="field-hint">
-          Seus dados (LGPD, Cláusula 10.5) são usados apenas para atender este pedido e não são compartilhados para outros fins.
+          Seus dados (nome, contato e datas) são usados apenas para atender este pedido de reserva e não são compartilhados para outros fins, conforme a LGPD.
         </p>
       </div>
       {form.submitError !== undefined && <p className="notice notice-error" role="alert">{form.submitError}</p>}

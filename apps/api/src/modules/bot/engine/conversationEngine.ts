@@ -81,6 +81,7 @@ async function routeByState(params: StepParams): Promise<StepResult> {
   const { state } = params;
   if (state.startsWith('reservation.')) return handleReservation(params);
   if (state.startsWith('order.')) return handleOrder(params);
+  if (params.input.kind === 'text') return handleMenuText(params);
   if (state === PACKAGES_STATE) return handlePackages(params);
   if (state === RESTAURANT_STATE) return handleRestaurant(params);
   if (state === FAQ_STATE) return handleFaq(params);

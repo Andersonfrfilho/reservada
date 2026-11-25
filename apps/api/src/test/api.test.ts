@@ -71,6 +71,11 @@ describe('A1.1 A1.7 A1.8 inbound processing', () => {
     expect(context.sent[1]?.message.kind).toBe('list');
     expect(lines.join('\n')).not.toContain(CONTACT_PHONE);
     expect(lines.join('\n')).not.toContain('Olá');
+    const [conversation] = dataOf<{ id: string }[]>((await context.request({ method: 'GET', path: '/v1/conversations', token: ownerToken })).body);
+    const history = dataOf<{ author: string; kind: string }[]>((await context.request({
+      method: 'GET', path: `/v1/conversations/${conversation?.id}/messages`, token: ownerToken,
+    })).body);
+    expect(history.map((message) => `${message.author}:${message.kind}`)).toEqual(['contact:text', 'bot:text', 'bot:list']);
   });
 
   test('A1.3 FAQ answer comes from the seeded knowledge base', async () => {

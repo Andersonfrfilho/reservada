@@ -55,7 +55,7 @@ export class MenuItemsService {
     const conditions = [eq(menuItems.tenantId, params.tenantId)];
     if (params.onlyAvailable) conditions.push(eq(menuItems.isAvailable, true));
     const rows = await this.database.select(SUMMARY_COLUMNS).from(menuItems).where(and(...conditions))
-      .orderBy(asc(menuItems.category), asc(menuItems.position), asc(menuItems.name));
+      .orderBy(asc(menuItems.position), asc(menuItems.name));
     return rows.map(toView);
   }
 

@@ -112,8 +112,8 @@ async function run(): Promise<void> {
   const origin = new URL(script.src).origin;
   const response = await fetch(`${origin}/v1/public/${tenant}/site`);
   if (!response.ok) return;
-  const data = (await response.json()) as { announcement?: EmbeddedAnnouncement | null };
-  const announcement = data.announcement;
+  const envelope = (await response.json()) as { data?: { announcement?: EmbeddedAnnouncement | null } };
+  const announcement = envelope.data?.announcement;
   if (announcement === null || announcement === undefined) return;
   if (isAnnouncementDismissed(announcement)) return;
   if (document.body === null) await new Promise<void>((resolve) => document.addEventListener('DOMContentLoaded', () => resolve(), { once: true }));

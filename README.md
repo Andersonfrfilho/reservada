@@ -19,4 +19,13 @@ Fora da fase 1: Booking/Airbnb, nota fiscal, Instagram, site. Ver `specs/001-ate
 
 | Spec | Situação |
 |---|---|
-| [001 — Atendimento e reservas](specs/001-atendimento-e-reservas/spec.md) | Rascunho, com perguntas abertas |
+| [001 — Atendimento e reservas](specs/001-atendimento-e-reservas/spec.md) | Desenho dos Pacotes B e C, com perguntas abertas |
+| [002 — Pacote A](specs/002-pacote-a/spec.md) | Implementada; versão de testes local pronta |
+
+## Rodar local
+
+```bash
+make install && make dev && make api
+```
+
+Painel: http://localhost:4100/painel · Site: http://localhost:4100/reservas · Docs da API: http://localhost:4100/v1/docs

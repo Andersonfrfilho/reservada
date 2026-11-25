@@ -10,8 +10,35 @@ Multi-estabelecimento desde o início (`tenant`), mas com um cliente só: Sítio
 
 ## Estado
 
-Só a spec 001 existe (`specs/001-atendimento-e-reservas/`). Nenhum código ainda.
-Spec com `[NEEDS CLARIFICATION]` aberto: **não executar** antes de as perguntas do `spec.md` §8 serem respondidas.
+- **Spec 002 (Pacote A) implementada e rodando local** (`specs/002-pacote-a/`): robô WhatsApp, painel, site
+  (formulário, área do hóspede, aviso de inauguração, `aviso.js`). Contrato da API em `specs/002-pacote-a/api-contract.md`.
+- Spec 001 é o desenho do produto inteiro (Pacotes B e C), com perguntas abertas — não executar ainda.
+
+## Como rodar (local)
+
+```bash
+make install && make dev       # Postgres (compose -p reservada, porta 5442) + migration + seed
+make api                       # API em http://localhost:4100 (serve /painel e /reservas já compilados)
+make panel / make site         # Vite com hot reload em 5180 / 5181 (proxy /v1 → 4100)
+make test                      # bun test (banco reservada_test)
+```
+
+Login de dev: `dono@sitiodaveinha.local` / `veinha-dev-2026`. `WHATSAPP_MODE=simulator` em dev: nada sai para a
+Meta; o **Simulador** do painel conversa com o robô. Em staging/produção `WHATSAPP_MODE=meta` exige
+`META_APP_SECRET`, `META_VERIFY_TOKEN`, `META_ACCESS_TOKEN`, `META_PHONE_NUMBER_ID` (boot falha sem eles).
+
+## Arquitetura (Pacote A)
+
+- Um serviço só: `apps/api` (Bun.serve) serve a API `/v1`, o painel (`/painel`), o site (`/reservas`) e `/aviso.js`.
+- Fila do WhatsApp = tabela `inbound_messages` (grava antes de processar; retry com backoff; advisory lock por
+  telefone). Sem Redis nesta fase.
+- Motor do robô: `apps/api/src/modules/bot/engine/` (máquina de estados pura, testada sem banco). Textos padrão em
+  `bot/shared/botTexts.constant.ts`; o banco manda depois de editar no painel ("Restaurar padrão" volta ao código).
+- Envio atrás de `MessageSender` (`MetaCloudMessageSender` com `@adatechnology/meta-whatsapp-provider`, ou
+  `RecordingMessageSender` no simulador).
+- Seed por serviços (`apps/api/src/infra/database/seed.ts`); cardápio real em `seed-data/menuItems.json`
+  (gerado de `../cardapio-sitio-da-veinha/src/menu.json`).
+- Dinheiro em centavos inteiros (exato; a regra de banco proíbe ponto flutuante).
 
 ## Base reaproveitada
 

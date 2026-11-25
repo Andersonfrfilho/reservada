@@ -21,7 +21,7 @@
   border: 1.5px solid #d9e6e3; border-radius: 22px; text-align: center;
 }
 .ann-logo { width: 84px; height: auto; margin: 0; }
-.ann-title { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(1.6rem, 6vw, 2.1rem); line-height: 1.12; color: var(--ann-teal-deep); }
+.ann-title { margin: 0; font-family: Fraunces, Georgia, 'Times New Roman', serif; font-size: clamp(1.6rem, 6vw, 2.1rem); line-height: 1.12; color: var(--ann-teal-deep); }
 .ann-ornament { width: 180px; height: 18px; color: var(--ann-teal); }
 .ann-message { margin: 0; font-size: 1.02rem; white-space: pre-line; }
 .ann-badge {

@@ -1,0 +1,28 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { CookieInstruction } from './http.types';
+
+export function parseCookies(header: string | null): Record<string, string> {
+  const result: Record<string, string> = {};
+  if (!header) return result;
+  for (const pair of header.split(';')) {
+    const separatorIndex = pair.indexOf('=');
+    if (separatorIndex < 0) continue;
+    const name = pair.slice(0, separatorIndex).trim();
+    const value = pair.slice(separatorIndex + 1).trim();
+    if (name) result[name] = decodeURIComponent(value);
+  }
+  return result;
+}
+
+export function serializeCookie(params: { readonly cookie: CookieInstruction; readonly isSecure: boolean }): string {
+  const { cookie } = params;
+  const parts = [
+    `${cookie.name}=${encodeURIComponent(cookie.value)}`,
+    `Path=${cookie.path}`,
+    `Max-Age=${cookie.maxAgeSeconds}`,
+    'HttpOnly',
+    `SameSite=${cookie.sameSite}`,
+  ];
+  if (params.isSecure) parts.push('Secure');
+  return parts.join('; ');
+}

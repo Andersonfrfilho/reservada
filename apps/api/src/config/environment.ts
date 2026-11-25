@@ -1,0 +1,49 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { z } from 'zod';
+
+const WHATSAPP_MODE = { META: 'meta', SIMULATOR: 'simulator' } as const;
+
+const environmentSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']),
+    PORT: z.coerce.number().int().positive().default(4100),
+    DATABASE_URL: z.string().url(),
+    JWT_SECRET: z.string().min(32),
+    PUBLIC_BASE_URL: z.string().url(),
+    PANEL_ORIGIN: z.string().url(),
+    SITE_ORIGIN: z.string().url(),
+    EXTRA_ALLOWED_ORIGINS: z.string().default(''),
+    WHATSAPP_MODE: z.enum([WHATSAPP_MODE.META, WHATSAPP_MODE.SIMULATOR]),
+    META_APP_SECRET: z.string().min(1).optional(),
+    META_VERIFY_TOKEN: z.string().min(1).optional(),
+    META_ACCESS_TOKEN: z.string().min(1).optional(),
+    META_PHONE_NUMBER_ID: z.string().min(1).optional(),
+    META_API_VERSION: z.string().default('v21.0'),
+    DEFAULT_TENANT_SLUG: z.string().min(1),
+    SEED_OWNER_EMAIL: z.string().email().optional(),
+    SEED_OWNER_PASSWORD: z.string().min(8).optional(),
+    STATIC_ROOT: z.string().optional(),
+  })
+  .superRefine((value, context) => {
+    if (value.WHATSAPP_MODE !== WHATSAPP_MODE.META) {
+      if (value.NODE_ENV === 'production') {
+        context.addIssue({ code: 'custom', path: ['WHATSAPP_MODE'], message: 'simulator is not allowed in production' });
+      }
+      return;
+    }
+    const requiredMetaKeys = ['META_APP_SECRET', 'META_VERIFY_TOKEN', 'META_ACCESS_TOKEN', 'META_PHONE_NUMBER_ID'] as const;
+    for (const key of requiredMetaKeys) {
+      if (!value[key]) context.addIssue({ code: 'custom', path: [key], message: 'required when WHATSAPP_MODE=meta' });
+    }
+  });
+
+export type Environment = z.infer<typeof environmentSchema>;
+
+export function parseEnvironment(source: Record<string, string | undefined>): Environment {
+  return environmentSchema.parse(source);
+}
+
+export const environment: Environment = parseEnvironment(process.env);
+
+export const isSimulatorEnabled = environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR;
+export { WHATSAPP_MODE };

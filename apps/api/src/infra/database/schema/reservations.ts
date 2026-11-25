@@ -1,0 +1,68 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { sql } from 'drizzle-orm';
+import { check, date, index, integer, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+
+import { packages } from './catalog';
+import { contacts } from './conversations';
+import { staffUsers } from './staff';
+import { tenants } from './tenants';
+
+export const guestAccounts = pgTable(
+  'guest_accounts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id').notNull().references(() => tenants.id),
+    name: varchar('name', { length: 120 }).notNull(),
+    email: varchar('email', { length: 200 }).notNull(),
+    phone: varchar('phone', { length: 20 }).notNull(),
+    passwordHash: varchar('password_hash', { length: 255 }).notNull(),
+    failedLogins: integer('failed_logins').notNull().default(0),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex('guest_accounts_tenant_email_unique').on(table.tenantId, table.email)],
+);
+
+export const guestSessions = pgTable('guest_sessions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  guestId: uuid('guest_id').notNull().references(() => guestAccounts.id),
+  tokenHash: varchar('token_hash', { length: 128 }).notNull().unique(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const reservations = pgTable(
+  'reservations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id').notNull().references(() => tenants.id),
+    code: varchar('code', { length: 12 }).notNull().unique(),
+    contactId: uuid('contact_id').references(() => contacts.id),
+    guestAccountId: uuid('guest_account_id').references(() => guestAccounts.id),
+    channel: varchar('channel', { length: 20 }).notNull(),
+    kind: varchar('kind', { length: 20 }).notNull(),
+    packageId: uuid('package_id').references(() => packages.id, { onDelete: 'set null' }),
+    packageName: varchar('package_name', { length: 120 }),
+    guestName: varchar('guest_name', { length: 120 }).notNull(),
+    guestPhone: varchar('guest_phone', { length: 20 }).notNull(),
+    guestEmail: varchar('guest_email', { length: 200 }),
+    checkIn: date('check_in', { mode: 'string' }).notNull(),
+    checkOut: date('check_out', { mode: 'string' }),
+    guests: integer('guests').notNull(),
+    notes: text('notes').notNull().default(''),
+    status: varchar('status', { length: 20 }).notNull().default('pending'),
+    statusNote: text('status_note').notNull().default(''),
+    createdByStaffId: uuid('created_by_staff_id').references(() => staffUsers.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('reservations_tenant_status_idx').on(table.tenantId, table.status, table.checkIn),
+    index('reservations_guest_idx').on(table.guestAccountId),
+    check('reservations_status_check', sql`${table.status} IN ('pending', 'confirmed', 'refused', 'cancelled')`),
+    check('reservations_channel_check', sql`${table.channel} IN ('whatsapp', 'site', 'panel')`),
+    check('reservations_kind_check', sql`${table.kind} IN ('lodging', 'event')`),
+    check('reservations_guests_check', sql`${table.guests} > 0`),
+    check('reservations_dates_check', sql`${table.checkOut} IS NULL OR ${table.checkOut} >= ${table.checkIn}`),
+  ],
+);

@@ -1,0 +1,175 @@
+# Contrato da API — Spec 002
+
+Base: `/v1`. JSON em `camelCase`. Sucesso: `{ "data": … }` (listas paginadas: `{ "data": [...], "pagination": {...} }`).
+Erro: `{ "error": { "code": "CODIGO", "message": "texto em pt-BR", "details"?: … } }`. O front decide pelo `code`.
+Datas: `YYYY-MM-DD`; horários `HH:MM`; instantes ISO 8601. Dinheiro em centavos inteiros (`priceCents`).
+Em dev, os fronts falam com a API por proxy do Vite (`/v1` → `http://localhost:4100`), então cookies são do mesmo site.
+Docs interativas (dev): `GET /v1/docs` (Scalar) sobre `GET /v1/openapi.json`.
+
+## Autenticação da equipe (painel)
+
+| Método | Rota | Corpo | Resposta |
+|---|---|---|---|
+| POST | `/v1/auth/login` | `{ email, password }` | `{ accessToken, expiresInSeconds, staff: StaffMe }` + cookie `reservada_refresh` (HttpOnly) |
+| POST | `/v1/auth/refresh` | — (cookie) | igual ao login; 401 `UNAUTHENTICATED` se o cookie não vale |
+| POST | `/v1/auth/logout` | — | 204 |
+| GET | `/v1/me` | — | `StaffMe` |
+
+`StaffMe = { id, name, email, role: 'owner'|'manager'|'front_desk', permissions: string[], tenant: { id, name, slug, timezone }, isSimulatorEnabled: boolean }`.
+Rotas da equipe exigem `Authorization: Bearer <accessToken>`. Access token dura 15 min: em 401, chamar `/v1/auth/refresh`
+uma vez e repetir; se falhar, voltar ao login. Erros de login: `INVALID_CREDENTIALS` (401), `ACCOUNT_LOCKED` (423,
+`details.minutesRemaining`), `ACCOUNT_INACTIVE` (403), `RATE_LIMITED` (429).
+
+Permissões (`permissions` do `StaffMe`): `conversations:manage`, `reservations:manage`, `orders:manage`, `catalog:read`,
+`catalog:manage`, `bot:manage`, `settings:manage`, `staff:manage`, `audit:read`, `simulator:use`.
+Dono tem todas; gerente todas menos `staff:manage`; recepção: conversations, reservations, orders, catalog:read, simulator.
+
+## Conversas (`conversations:manage`)
+
+| Método | Rota | Corpo / query | Resposta |
+|---|---|---|---|
+| GET | `/v1/conversations` | `?mode=bot|waiting_human|human&search=` | `ConversationSummary[]` (pedidos de atendente primeiro, depois mais recentes) |
+| GET | `/v1/conversations/:id` | — | `ConversationDetail` |
+| GET | `/v1/conversations/:id/messages` | `?before=<iso>&limit=50` | `Message[]` (ordem cronológica) |
+| POST | `/v1/conversations/:id/takeover` | — | `ConversationDetail` (mode `human`) |
+| POST | `/v1/conversations/:id/release` | — | `ConversationDetail` (mode `bot`; o robô manda o menu de novo) |
+| POST | `/v1/conversations/:id/messages` | `{ text }` | `Message`; 409 `CONVERSATION_NOT_IN_HUMAN_MODE` se não assumida; 409 `WHATSAPP_WINDOW_CLOSED` fora da janela de 24 h |
+| POST | `/v1/conversations/:id/read` | — | 204 (zera não lidas) |
+| POST | `/v1/realtime/tickets` | — | `{ ticket }` (vale 60 s) |
+| GET | `/v1/realtime/stream?ticket=` | — | SSE: `event: conversation` `data: {"conversationId":"…"}`; `event: reservation`, `event: order` com `{ id }`; `event: ping` a cada 25 s |
+
+```
+ConversationSummary = { id, contact: { id, name, phone, phoneFormatted }, mode, state, lastMessageAt, lastMessagePreview,
+  unreadCount, handoffRequestedAt, handoffReason, assignedStaff: { id, name } | null, isWindowOpen }
+ConversationDetail = ConversationSummary & { collectedSummary: { label, value }[], windowClosesAt: string | null }
+Message = { id, direction: 'inbound'|'outbound', author: 'contact'|'bot'|'staff', staffName: string | null, kind, body,
+  options: { id, title, description? }[], createdAt }
+```
+`kind`: `text`, `buttons`, `list`, `interactive_reply`, `template`, `unsupported`. Em `buttons`/`list` o `body` é o texto e
+`options` são as escolhas mostradas; em `interactive_reply` o `body` é o título escolhido. `body` usa `*negrito*` e
+`_itálico_` do WhatsApp: o painel renderiza com elementos (nunca `innerHTML`).
+
+## Simulador do WhatsApp (`simulator:use`, só quando `isSimulatorEnabled`)
+
+| Método | Rota | Corpo | Resposta |
+|---|---|---|---|
+| POST | `/v1/simulator/messages` | `{ phone, name, text }` ou `{ phone, name, replyId, replyTitle }` | `{ conversationId, messages: Message[] }` (todas as mensagens da conversa depois do processamento) |
+| GET | `/v1/simulator/conversations?phone=` | — | `{ conversationId, messages: Message[] }` ou `data: null` |
+| DELETE | `/v1/simulator/conversations?phone=` | — | 204 (apaga a conversa de teste daquele telefone) |
+Desligado → 404 `SIMULATOR_DISABLED`.
+
+## Reservas (`reservations:manage`)
+
+| Método | Rota | Corpo / query | Resposta |
+|---|---|---|---|
+| GET | `/v1/reservations` | `?status=&channel=&search=&page=1&perPage=20` | `Reservation[]` + `pagination: { total, page, perPage }` |
+| GET | `/v1/reservations/:id` | — | `Reservation` + `history: AuditEntry[]` |
+| POST | `/v1/reservations` | `ReservationInput` | `Reservation` (canal `panel`) |
+| PATCH | `/v1/reservations/:id` | `Partial<ReservationInput>` | `Reservation` |
+| POST | `/v1/reservations/:id/status` | `{ status: 'confirmed'|'refused'|'cancelled'|'pending', note? }` | `Reservation` |
+| GET | `/v1/reservations/:id/reply-suggestion` | — | `{ conversationId: string | null, text, isWindowOpen }` |
+| POST | `/v1/reservations/:id/reply` | `{ text }` | `Message`; abre/usa a conversa do telefone; fora da janela → 409 `WHATSAPP_WINDOW_CLOSED` |
+
+```
+ReservationInput = { kind: 'lodging'|'event', packageId: string | null, guestName, guestPhone, guestEmail: string | null,
+  checkIn, checkOut: string | null, guests, notes }
+Reservation = { id, code, channel: 'whatsapp'|'site'|'panel', kind, status: 'pending'|'confirmed'|'refused'|'cancelled',
+  statusNote, packageId, packageName, guestName, guestPhone, guestPhoneFormatted, guestEmail, checkIn, checkOut, guests,
+  notes, conversationId: string | null, createdAt, updatedAt }
+AuditEntry = { id, action, actorName: string | null, metadata, createdAt }
+```
+
+## Pedidos antecipados (`orders:manage`)
+
+| Método | Rota | Corpo / query | Resposta |
+|---|---|---|---|
+| GET | `/v1/orders` | `?status=&date=` | `AdvanceOrder[]` |
+| POST | `/v1/orders/:id/status` | `{ status: 'pending'|'confirmed'|'cancelled'|'delivered' }` | `AdvanceOrder` |
+
+`AdvanceOrder = { id, code, customerName, contactPhoneFormatted, conversationId, scheduledFor, scheduledTime, people, notes, status, totalCents, items: { name, unitPriceCents, quantity }[], createdAt }`
+
+## Cardápio (ler: `catalog:read`; escrever: `catalog:manage`)
+
+| Método | Rota | Corpo | Resposta |
+|---|---|---|---|
+| GET | `/v1/menu-items` | — | `MenuItem[]` (ordenado por categoria e posição) |
+| POST | `/v1/menu-items` | `MenuItemInput` | `MenuItem` |
+| PUT | `/v1/menu-items/:id` | `MenuItemInput` | `MenuItem` |
+| DELETE | `/v1/menu-items/:id` | — | 204 |
+| PUT | `/v1/menu-items/:id/photo` | `multipart/form-data` campo `photo` (JPEG/PNG/WebP ≤ 2 MB) | `MenuItem`; erros `PHOTO_TOO_LARGE`, `PHOTO_TYPE_NOT_ALLOWED` |
+| DELETE | `/v1/menu-items/:id/photo` | — | `MenuItem` |
+| GET | `/v1/public/menu-items/:id/photo` | — | a imagem (pública) |
+
+```
+MenuItemInput = { category, name, description, priceCents, isAvailable, weekdays: number[] (0=dom … 6=sáb),
+  serveFrom: 'HH:MM' | null, serveUntil: 'HH:MM' | null, position }
+MenuItem = MenuItemInput & { id, photoUrl: string | null }
+```
+
+## Pacotes (ler: `catalog:read`; escrever: `catalog:manage`)
+
+| GET `/v1/packages` · POST `/v1/packages` · PUT `/v1/packages/:id` · DELETE `/v1/packages/:id` |
+|---|
+
+`PackageInput = { category: 'lodging'|'event', name, priceCents: number | null, priceNote, includes, capacity, notes, position, isPaused }`
+`Package = PackageInput & { id }`. `priceCents: null` = sob consulta.
+
+## Robô (`bot:manage`)
+
+| Método | Rota | Corpo | Resposta |
+|---|---|---|---|
+| GET | `/v1/bot/texts` | — | `BotText[]` |
+| PUT | `/v1/bot/texts/:key` | `{ body }` | `BotText` |
+| POST | `/v1/bot/texts/:key/restore` | — | `BotText` (volta ao texto padrão) |
+| GET/POST | `/v1/bot/menu-options` | `MenuOptionInput` | `MenuOption[]` / `MenuOption` |
+| PUT/DELETE | `/v1/bot/menu-options/:id` | `MenuOptionInput` | `MenuOption` / 204 |
+| GET/POST | `/v1/bot/faq` | `FaqInput` | `FaqEntry[]` / `FaqEntry` |
+| PUT/DELETE | `/v1/bot/faq/:id` | `FaqInput` | `FaqEntry` / 204 |
+
+```
+BotText = { key, label, description, body, defaultBody, isCustomized, placeholders: string[] }
+MenuOptionInput = { title (≤ 24), description (≤ 72), action, replyText, position, isPaused }
+action ∈ lodging_packages | event_packages | restaurant_menu | advance_order | reservation_request | faq | human | text_reply
+MenuOption = MenuOptionInput & { id }
+FaqInput = { question, answer, keywords: string[], isActive, position }   FaqEntry = FaqInput & { id }
+```
+
+## Configurações (`settings:manage`)
+
+| Método | Rota | Corpo | Resposta |
+|---|---|---|---|
+| GET/PUT | `/v1/settings/business-hours` | `{ entries: { weekday, opensAt, closesAt }[] }` | mesmo formato (dia sem entrada = fechado) |
+| GET/PUT | `/v1/settings/site` | `SiteSettings` | `SiteSettings` |
+
+```
+SiteSettings = { socialLinks: { instagram?, facebook?, tiktok?, youtube?, whatsapp? }, metaPixelId, googleTagId,
+  announcement: { isEnabled, title, message, discountText, conditions, buttonLabel, buttonUrl, startsOn, endsOn } }
+```
+
+## Usuários (`staff:manage`) e atividade (`audit:read`)
+
+| GET `/v1/staff` · POST `/v1/staff` `{ name, email, password, role }` · PATCH `/v1/staff/:id` `{ name?, role?, status?, password? }` |
+|---|
+
+`StaffUser = { id, name, email, role, status: 'active'|'inactive', lastLoginAt, createdAt }`. Erros: `EMAIL_ALREADY_USED`, `LAST_OWNER`.
+`GET /v1/audit?page=` → `AuditEntry[]` + `targetKind`, `targetId`.
+
+## Público (site) — `/v1/public/:tenantSlug/...` (slug do Sítio: `sitio-da-veinha`)
+
+| Método | Rota | Corpo | Resposta |
+|---|---|---|---|
+| GET | `/v1/public/:slug/site` | — | `{ name, socialLinks, metaPixelId, googleTagId, announcement: Announcement | null, packages: { lodging: PublicPackage[], event: PublicPackage[] } }` (`announcement` só vem dentro do período e ligado) |
+| POST | `/v1/public/:slug/reservation-requests` | `{ kind, packageId, guestName, guestPhone, guestEmail, checkIn, checkOut, guests, notes, acceptsPrivacy: true }` | 201 `{ code, status: 'pending' }`; liga à conta do hóspede se houver sessão |
+| POST | `/v1/public/:slug/guests` | `{ name, email, phone, password }` | 201 `GuestMe` + cookie de sessão; `EMAIL_ALREADY_USED` |
+| POST | `/v1/public/:slug/guests/login` | `{ email, password }` | `GuestMe` + cookie; `INVALID_CREDENTIALS`, `ACCOUNT_LOCKED` |
+| POST | `/v1/public/:slug/guests/logout` | — | 204 |
+| GET | `/v1/public/:slug/guests/me` | — | `GuestMe`; 401 sem sessão |
+| GET | `/v1/public/:slug/guests/me/reservations` | — | `GuestReservation[]` |
+
+```
+PublicPackage = { id, name, priceCents: number | null, priceNote, includes, capacity }
+GuestMe = { id, name, email, phone }
+GuestReservation = { code, kind, packageName, checkIn, checkOut, guests, status, statusLabel, createdAt }
+statusLabel: pending → "Pré-reserva (aguardando confirmação)", confirmed → "Confirmada", refused → "Recusada", cancelled → "Cancelada"
+```
+Aviso no site atual: `<script src="https://<api>/aviso.js" data-tenant="sitio-da-veinha" async></script>`.

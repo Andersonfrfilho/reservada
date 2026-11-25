@@ -1,0 +1,26 @@
+{
+  "name": "@reservada/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --env-file=../../envs/env.dev --watch src/main.ts",
+    "start": "bun src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun --env-file=../../envs/env.test test",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "bun --env-file=../../envs/env.dev src/infra/database/migrate.ts",
+    "db:seed": "bun --env-file=../../envs/env.dev src/infra/database/seed.ts"
+  },
+  "dependencies": {
+    "@adatechnology/meta-whatsapp-provider": "0.4.0",
+    "drizzle-orm": "0.45.4",
+    "jose": "6",
+    "postgres": "3.4.9",
+    "zod": "4"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "drizzle-kit": "0.31.11",
+    "typescript": "5.9.3"
+  }
+}

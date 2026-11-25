@@ -1,0 +1,51 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { auditEvents } from '@/infra/database/schema';
+import type { DatabaseExecutor } from '@/infra/database/connection';
+
+export const AUDIT_ACTION = {
+  STAFF_LOGIN: 'staff.login',
+  STAFF_LOGIN_FAILED: 'staff.login_failed',
+  STAFF_LOCKED: 'staff.locked',
+  STAFF_CREATED: 'staff.created',
+  STAFF_UPDATED: 'staff.updated',
+  STAFF_DEACTIVATED: 'staff.deactivated',
+  CONVERSATION_TAKEN_OVER: 'conversation.taken_over',
+  CONVERSATION_RELEASED: 'conversation.released',
+  RESERVATION_CREATED: 'reservation.created',
+  RESERVATION_UPDATED: 'reservation.updated',
+  RESERVATION_STATUS_CHANGED: 'reservation.status_changed',
+  ORDER_STATUS_CHANGED: 'order.status_changed',
+  PACKAGE_PRICE_CHANGED: 'package.price_changed',
+  MENU_ITEM_PRICE_CHANGED: 'menu_item.price_changed',
+  BOT_SETTINGS_CHANGED: 'bot.settings_changed',
+  SITE_SETTINGS_CHANGED: 'site.settings_changed',
+  BUSINESS_HOURS_CHANGED: 'business_hours.changed',
+} as const;
+export type AuditAction = (typeof AUDIT_ACTION)[keyof typeof AUDIT_ACTION];
+
+export const AUDIT_ACTOR = { STAFF: 'staff', GUEST: 'guest', SYSTEM: 'system' } as const;
+
+export type RecordAuditParams = {
+  readonly executor: DatabaseExecutor;
+  readonly tenantId: string;
+  readonly actorId: string | undefined;
+  readonly actorKind?: (typeof AUDIT_ACTOR)[keyof typeof AUDIT_ACTOR];
+  readonly action: AuditAction;
+  readonly targetKind?: string;
+  readonly targetId?: string;
+  readonly ip?: string;
+  readonly metadata?: Record<string, unknown>;
+};
+
+export async function recordAudit(params: RecordAuditParams): Promise<void> {
+  await params.executor.insert(auditEvents).values({
+    tenantId: params.tenantId,
+    actorKind: params.actorKind ?? AUDIT_ACTOR.STAFF,
+    actorId: params.actorId ?? null,
+    action: params.action,
+    targetKind: params.targetKind ?? null,
+    targetId: params.targetId ?? null,
+    ip: params.ip ?? null,
+    metadata: params.metadata ?? {},
+  });
+}

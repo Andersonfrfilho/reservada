@@ -1,0 +1,57 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { ERROR_CODES, type ErrorCode } from './codes';
+
+type AppErrorParams = {
+  readonly code: ErrorCode;
+  readonly message: string;
+  readonly status: number;
+  readonly details?: unknown;
+};
+
+export class AppError extends Error {
+  readonly code: ErrorCode;
+  readonly status: number;
+  readonly details: unknown;
+
+  constructor({ code, message, status, details }: AppErrorParams) {
+    super(message);
+    this.code = code;
+    this.status = status;
+    this.details = details;
+  }
+}
+
+export class DomainError extends AppError {}
+
+export class ValidationError extends DomainError {
+  constructor(message: string, details?: unknown) {
+    super({ code: ERROR_CODES.VALIDATION_FAILED, message, status: 400, details });
+  }
+}
+
+export class NotFoundError extends DomainError {
+  constructor(resource: string) {
+    super({ code: ERROR_CODES.NOT_FOUND, message: `${resource} não encontrado`, status: 404 });
+  }
+}
+
+export class UnauthenticatedError extends DomainError {
+  constructor(message = 'Sessão inválida ou expirada') {
+    super({ code: ERROR_CODES.UNAUTHENTICATED, message, status: 401 });
+  }
+}
+
+export class ForbiddenError extends DomainError {
+  constructor(message = 'Sem permissão para esta ação') {
+    super({ code: ERROR_CODES.FORBIDDEN, message, status: 403 });
+  }
+}
+
+export class RateLimitedError extends DomainError {
+  readonly retryAfterSeconds: number;
+
+  constructor(retryAfterSeconds: number) {
+    super({ code: ERROR_CODES.RATE_LIMITED, message: 'Muitas tentativas. Tente de novo em instantes.', status: 429 });
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}

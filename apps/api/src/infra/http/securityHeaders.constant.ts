@@ -1,0 +1,35 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  'x-frame-options': 'DENY',
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  'strict-transport-security': 'max-age=31536000; includeSubDomains',
+};
+
+const META_PIXEL_SOURCES = 'https://connect.facebook.net https://www.facebook.com';
+const GOOGLE_TAG_SOURCES = 'https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com';
+
+export const PANEL_CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "img-src 'self' data: blob:",
+  "style-src 'self' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "script-src 'self'",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
+export const SITE_CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  `img-src 'self' data: ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES}`,
+  "style-src 'self' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  `script-src 'self' ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES}`,
+  `connect-src 'self' ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES}`,
+  "frame-ancestors 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');

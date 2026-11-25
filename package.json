@@ -1,0 +1,11 @@
+{
+  "name": "reservada",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "typecheck": "bun run --filter '*' typecheck",
+    "test": "bun run --cwd apps/api test",
+    "build": "bun run --cwd apps/frontend-panel build && bun run --cwd apps/frontend-site build"
+  }
+}

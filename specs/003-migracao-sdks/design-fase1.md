@@ -103,3 +103,45 @@ rodar `bun` direto com `DATABASE_URL` sobrescrito (conferir que variável explí
 4. `MetaWhatsAppDatabase` é `PgAsyncDatabase` (drizzle 1.x); com drizzle 0.45 o tipo some (vira `any` sob
    `skipLibCheck`) — funciona, mas sem checagem de tipo no `db` passado ao módulo.
 5. O canal de tempo real `conv:<número>` não leva a empresa; a ponte (`whatsappHooks.ts`) procura as sessões pelo número.
+
+## Estado (2026-11-25, depois da T1.2 e da T1.3)
+- Commits: 08fc105 (fluxos), 781c7b7 (testes). `meta-whatsapp-module` 0.11.0 ainda não está no npm (latest 0.10.0):
+  "atendente"/"humano" seguem como `byKeyword` nos nós de escolha (frase) e como palavra global exata.
+- Grafos (seed `ensureBotFlows` em `starterFlows.ts`, só cria o que falta; código em `modules/whatsapp/flows/`):
+  `main` (condição `welcomed` → `welcome`/`welcome_back` → `flow:menu`), `menu`, `anything_else`, `released`, `faq`,
+  `lodging`, `events`, `restaurant`, `order`, `reservation`. Todo ramo aparece no editor: as ações gravam
+  `checkPassed` e um nó `condition` decide (o `next` devolvido pela ação fica só para "item sumiu, volta à lista").
+- Ações: `set_context`, `check_options` (o provedor tem opção?), `describe_package`, `describe_menu_category`,
+  `load_faq_answer`, `start_order`, `check_order_time`, `prepare_quantity`, `add_order_item`, `resolve_order_name`,
+  `build_order_summary`, `create_advance_order`, `start_reservation`, `route_reservation_kind`,
+  `set_reservation_package`, `prepare_guest_name`, `use_profile_name`, `build_reservation_summary`,
+  `create_reservation_request`. Provedores: `lodging_packages`, `event_packages`, `reservation_packages`,
+  `menu_categories`, `order_categories`, `order_items`, `faq_questions`.
+- Palavras globais: menu/inicio/voltar/comecar/recomecar/opcoes → `flow:menu`; oi/ola/bom dia/boa tarde/boa noite →
+  `restart` (`main`); atendente/humano/humana → handoff. `maxInvalidAnswers: 3` (como o motor antigo: dois avisos, a
+  terceira chama a equipe); as checagens do app (horário, quantidade) contam igual (`invalidCount` + nó `retry`).
+- `resolveVariables`: `tenantName`, `businessHoursText`, `contactName`, `contactFirstName` (perfil ou `contacts`;
+  "tudo bem" sem nome). Os nós de handoff levam os textos editados do tenant em `actionParams`.
+- Testes: `src/test/botFlows.test.ts` (14 cenários pelo webhook assinado, relógio fixo) + `api.test.ts`: 33/33 em
+  `reservada_sdk_test`; `bunx tsc --noEmit` limpo. `closeDatabase` saiu dos `afterAll` (a conexão serve à execução toda).
+- Navegador (Playwright, painel em 4110 sobre `reservada_sdk`): os 5 roteiros passaram; capturas em `docs/shots-003/`
+  (ignorado no git). Antes de subir, os grafos provisórios da T1.1 foram removidos do `reservada_sdk` para o seed criar
+  os novos.
+
+### Diferenças do comportamento antigo
+- Pedido antecipado sempre passa por categoria → prato (antes, até 10 pratos iam direto para a lista).
+- Data do pedido sem botões Hoje/Amanhã (o texto cita *hoje*/*amanhã*, aceitos digitados).
+- Pacote único sai como lista de um item (antes, mensagem com botão "Ver detalhes").
+- "Posso ajudar em mais algo?" tem três botões (outras dúvidas, menu, equipe); antes eram dois.
+- Saudação no meio de um fluxo mostra "Que bom te ver de novo" + menu (antes, só o menu).
+- Mensagens de nova tentativa (`invalid_date`, `past_date`, `invalid_number`, `fallback`, `unsupported_message`) e a
+  do handoff por palavra global/excesso de inválidas usam o texto padrão do código (config do runner é estática).
+- Mudar opções do menu em Robô → Menu não altera mais o grafo `menu` já criado (o menu passa a ser editado no editor de
+  fluxos, T2.2). Só a FAQ é sincronizada.
+
+### Lacunas do SDK vistas na T1.2
+6. Sem `questionType` de horário: horário do pedido é texto + ação do app (`check_order_time`), com contagem de
+   inválidas refeita no grafo.
+7. `rejectionMessages`, `defaultFallbackMessage` e `handoff.message` são estáticos; falta resolvedor por empresa.
+8. `next` devolvido por uma ação não aparece no grafo: o editor não enxerga o ramo (contornado com `condition`).
+9. Rótulo de opção é interpolado no envio, mas o casamento de texto digitado usa o rótulo cru (`{{…}}`).

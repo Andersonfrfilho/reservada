@@ -19,14 +19,14 @@
   Postgres (exemplo em `docs/postgres-only.md` do módulo), webhook e envio pelo módulo, `features.flowRunner` ligado
   com `timeZone`, `businessHours` vindo do horário cadastrado, palavras globais (menu, atendente), handoff com mensagem
   de dentro e de fora do horário. Remove `modules/conversations` próprio (fila, outbound, views) e `modules/bot/engine`.
-- [ ] T1.2 🧠 Robô como fluxos publicados por seed (grafo do módulo, editável no editor do painel): menu principal com
+- [x] T1.2 🧠 Robô como fluxos publicados por seed (grafo do módulo, editável no editor do painel): menu principal com
   descrições; hospedagem/eventos via `dynamic_choice` de pacotes do catálogo; cardápio por categoria via
   `dynamic_choice`; pedido antecipado (data ≥ hoje, horário, pessoas, itens/quantidade, observação, resumo com
   `{{…}}`, ação `create_advance_order` que devolve o código); pedido de reserva (tipo, pacote, entrada ≥ hoje, saída
   depois da entrada, pessoas, nome, observação, resumo, ação `create_reservation_request` que devolve o código); FAQ por
   `byKeyword`. Textos calorosos com emojis (os da spec 002). Aceite: os cenários de `conversationEngine.test.ts`
   reescritos contra o executor do módulo passam.
-- [ ] T1.3 Simulador: rota-ponte autenticada (só fora de produção) com `webhook.buildPreviewPayload`,
+- [x] T1.3 Simulador: rota-ponte autenticada (só fora de produção) com `webhook.buildPreviewPayload`,
   `features.previewContacts`, e o `ConversationSimulatorPanel` do `conversations-ui` no painel.
 
 ## Fase 2 — Painel e login

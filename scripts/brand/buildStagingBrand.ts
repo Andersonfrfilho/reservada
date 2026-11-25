@@ -32,13 +32,15 @@ function buildFavicon(mark: ParsedSvg): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvas} ${canvas}" role="img" aria-label="Sítio da Véinha — ambiente de homologação"><svg x="${canvas - iconSize}" y="0" width="${iconSize}" height="${iconSize}" viewBox="${x} ${y} ${width} ${height}">${mark.body}</svg>${emoji({ x: emojiSize / 2, y: canvas - emojiSize / 2, size: emojiSize })}</svg>\n`;
 }
 
-/** O canvas cresce para a esquerda e para baixo: o 🚧 fica no canto inferior esquerdo sem cobrir o nome. */
+/** Fica antes do nome, na faixa do texto: o canvas cresce só para a esquerda e o selo não cobre a marca. */
+const WORDMARK_CENTER_RATIO = 0.885;
+
 function buildLogo(logo: ParsedSvg): string {
   const [x, y, width, height] = logo.viewBox;
   const emojiSize = width * 0.3;
-  const padding = emojiSize * 0.75;
-  const viewBox = `${x - padding} ${y} ${width + padding} ${height + padding}`;
-  const center = { x: x - padding + emojiSize / 2, y: y + height + padding - emojiSize / 2 };
+  const padding = emojiSize * 0.9;
+  const viewBox = `${x - padding} ${y} ${width + padding} ${height}`;
+  const center = { x: x - padding + emojiSize / 2, y: y + height * WORDMARK_CENTER_RATIO };
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" role="img" aria-label="Sítio da Véinha — ambiente de homologação">${logo.body}${emoji({ ...center, size: emojiSize })}</svg>\n`;
 }
 

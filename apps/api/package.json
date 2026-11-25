@@ -12,6 +12,8 @@
     "db:seed": "bun --env-file=../../envs/env.dev src/infra/database/seed.ts"
   },
   "dependencies": {
+    "@adatechnology/meta-whatsapp-contracts": "0.8.0",
+    "@adatechnology/meta-whatsapp-module": "0.10.0",
     "@adatechnology/meta-whatsapp-provider": "0.4.0",
     "drizzle-orm": "0.45.4",
     "jose": "6",

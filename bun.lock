@@ -8,6 +8,8 @@
     "apps/api": {
       "name": "@reservada/api",
       "dependencies": {
+        "@adatechnology/meta-whatsapp-contracts": "0.8.0",
+        "@adatechnology/meta-whatsapp-module": "0.10.0",
         "@adatechnology/meta-whatsapp-provider": "0.4.0",
         "drizzle-orm": "0.45.4",
         "jose": "6",
@@ -54,6 +56,10 @@
   },
   "packages": {
     "@adatechnology/meta-graph-core": ["@adatechnology/meta-graph-core@0.3.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-A9pkmtbeItNN/LjZmu22gGdX5S3mHXWxX5sHT36VTDDAMDNie0YZyyT4sVAIIhDue2JG+jGuLMs/PKIKaTlqRw=="],
+
+    "@adatechnology/meta-whatsapp-contracts": ["@adatechnology/meta-whatsapp-contracts@0.8.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-9XKfJ+fXbWKbC1+cBAL3F4t6rJWhgEqgHCxL2TLzJSkqdvA5NyrLEgftWjSOrE4xrUB/L59hcgGVxoSZix6eKQ=="],
+
+    "@adatechnology/meta-whatsapp-module": ["@adatechnology/meta-whatsapp-module@0.10.0", "", { "dependencies": { "@adatechnology/meta-graph-core": "0.3.0", "@adatechnology/meta-whatsapp-contracts": "0.8.0", "@adatechnology/meta-whatsapp-provider": "0.4.0" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <2" } }, "sha512-XpvqGCMDA4u2Z7gTw97Aa4Uvs2r9eJETJK/jyJa0JNkkG2BVPT1bxXYekYt/IWNmuehFzO0XVv8d4eQcTYUJ8g=="],
 
     "@adatechnology/meta-whatsapp-provider": ["@adatechnology/meta-whatsapp-provider@0.4.0", "", { "dependencies": { "@adatechnology/meta-graph-core": "0.3.0", "zod": "^3.24.1" } }, "sha512-AikPVp2sYrgAE3QlyAWkc0PT1VswKLtSvk7FFCpJUi/Q8JKmcYk0BHnyTrTyQWlLZ5lVbmxflKwvge4CiPbvOg=="],
 
@@ -346,6 +352,8 @@
     "zod": ["zod@4.6.7", "", {}, "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="],
 
     "@adatechnology/meta-graph-core/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
+
+    "@adatechnology/meta-whatsapp-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 
     "@adatechnology/meta-whatsapp-provider/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 

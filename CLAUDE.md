@@ -12,6 +12,8 @@ Multi-estabelecimento desde o início (`tenant`), mas com um cliente só: Sítio
 
 - **Spec 002 (Pacote A) implementada e rodando local** (`specs/002-pacote-a/`): robô WhatsApp, painel, site
   (formulário, área do hóspede, aviso de inauguração, `aviso.js`). Contrato da API em `specs/002-pacote-a/api-contract.md`.
+- Spec 003 (`specs/003-migracao-sdks/plan.md`): plano para passar o Reservada aos SDKs de `adatechnology-packages`;
+  nos SDKs só entra o que é geral (regra do Anderson, 2026-11-25).
 - Spec 001 é o desenho do produto inteiro (Pacotes B e C), com perguntas abertas — não executar ainda.
 
 ## Como rodar (local)

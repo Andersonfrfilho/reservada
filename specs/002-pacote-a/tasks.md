@@ -30,5 +30,5 @@ Telas fecham também com verificação no navegador (375 px e desktop) contra `d
 > 🤖 Modelo: `sonnet`
 
 - [x] T4.1 E2E no navegador dos fluxos principais (robô pelo simulador → pré-reserva → painel confirma → hóspede vê).
-- [ ] T4.2 Revisão de segurança (§15 do code-standart) e `CLAUDE.md`/`README.md` atualizados.
+- [x] T4.2 Revisão de segurança (§15 do code-standart) e `CLAUDE.md`/`README.md` atualizados.
 - [ ] T4.3 ⛔ Railway staging — só com confirmação do Anderson.

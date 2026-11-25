@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { resolve } from 'node:path';
 
-import { WHATSAPP_MODE, environment } from '@/config/environment';
+import { WHATSAPP_MODE, environment, resolveAppEnvironment } from '@/config/environment';
 import { closeDatabase, database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
 import { createStaticHandler } from '@/infra/http/staticFiles';
@@ -34,7 +34,7 @@ function createSender(): MessageSender {
 if (environment.NODE_ENV === 'production') await runMigrations();
 
 const application = createApplication({ environment, database, sender: createSender() });
-const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT });
+const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, isProduction: resolveAppEnvironment(environment) === 'production' });
 
 const server = Bun.serve({
   port: environment.PORT,

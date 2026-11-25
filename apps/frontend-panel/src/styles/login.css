@@ -1,0 +1,6 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.login-page { min-height: 100dvh; display: grid; grid-template-rows: 1fr auto; gap: 16px; padding: 24px 16px 16px; background: linear-gradient(160deg, var(--peach), var(--cream) 60%); }
+.login-card { align-self: center; justify-self: center; width: min(420px, 100%); display: grid; gap: 8px; padding: 32px 28px; border-radius: 24px; background: var(--white); box-shadow: var(--shadow); }
+.login-card h1 { margin-top: 10px; font-size: 1.5rem; color: var(--teal-deep); }
+.login-card > p { margin-bottom: 14px; color: var(--ink-soft); }
+.login-card img { justify-self: start; }

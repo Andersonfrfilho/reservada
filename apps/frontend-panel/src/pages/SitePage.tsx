@@ -1,0 +1,115 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { useEffect, useState, type ReactNode } from 'react';
+
+import { getSiteSettings, saveSiteSettings } from '@/api/botApi';
+import { errorMessage } from '@/api/http';
+import type { SiteSettings, SocialLinks } from '@/api/types';
+import { useAuth } from '@/auth/AuthContext';
+import { useResource } from '@/hooks/useResource';
+import { Field } from '@/ui/Field';
+import { PageHeader } from '@/ui/PageHeader';
+import { ErrorState, LoadingState } from '@/ui/StateViews';
+import { useToast } from '@/ui/Toast';
+
+import '@/styles/settings.css';
+
+import { AnnouncementEditor } from './site/AnnouncementEditor';
+import { AnnouncementPreview } from './site/AnnouncementPreview';
+import { EmbedSnippet } from './site/EmbedSnippet';
+
+const SOCIAL_FIELDS: { key: keyof SocialLinks; label: string; placeholder: string }[] = [
+  { key: 'instagram', label: 'Instagram', placeholder: 'https://instagram.com/…' },
+  { key: 'facebook', label: 'Facebook', placeholder: 'https://facebook.com/…' },
+  { key: 'tiktok', label: 'TikTok', placeholder: 'https://tiktok.com/@…' },
+  { key: 'youtube', label: 'YouTube', placeholder: 'https://youtube.com/@…' },
+  { key: 'whatsapp', label: 'WhatsApp', placeholder: 'https://wa.me/55…' },
+];
+
+function isValidUrl(value: string): boolean {
+  try {
+    return ['http:', 'https:'].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
+
+function validate(settings: SiteSettings): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const field of SOCIAL_FIELDS) {
+    const value = settings.socialLinks[field.key];
+    if (value && !isValidUrl(value)) errors[field.key] = 'Informe um endereço completo, começando com https://';
+  }
+  const { announcement } = settings;
+  if (announcement.isEnabled && !announcement.title.trim()) errors.title = 'Informe o título do aviso.';
+  if (announcement.buttonUrl && !isValidUrl(announcement.buttonUrl)) errors.buttonUrl = 'Informe um endereço completo, começando com https://';
+  if (announcement.startsOn && announcement.endsOn && announcement.endsOn < announcement.startsOn) errors.endsOn = 'O fim não pode ser antes do início.';
+  return errors;
+}
+
+export function SitePage(): ReactNode {
+  const { staff } = useAuth();
+  const toast = useToast();
+  const resource = useResource(getSiteSettings, []);
+  const [settings, setSettings] = useState<SiteSettings | undefined>(undefined);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => { setSettings(resource.data); }, [resource.data]);
+
+  async function handleSave(): Promise<void> {
+    if (!settings) return;
+    const found = validate(settings);
+    setErrors(found);
+    if (Object.keys(found).length > 0) {
+      toast.error('Corrija os campos destacados.');
+      return;
+    }
+    setIsSaving(true);
+    try {
+      const links = Object.fromEntries(Object.entries(settings.socialLinks).filter(([, value]) => value)) as SocialLinks;
+      resource.setData(await saveSiteSettings({ ...settings, socialLinks: links }));
+      toast.success('Configurações do site salvas.');
+    } catch (caught) {
+      toast.error(errorMessage(caught));
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <PageHeader title="Site" subtitle="Redes sociais, rastreamento e o aviso de inauguração." />
+      {resource.isLoading && !settings ? <LoadingState /> : null}
+      {resource.error && !settings ? <ErrorState message={resource.error} onRetry={resource.reload} /> : null}
+      {settings ? (
+        <>
+          <div className="site-grid">
+            <div className="site-column">
+              <section className="card">
+                <h2>Redes sociais</h2>
+                <div className="form-grid">
+                  {SOCIAL_FIELDS.map((field) => (
+                    <Field key={field.key} label={field.label} error={errors[field.key]}>
+                      {(props) => <input {...props} type="url" placeholder={field.placeholder} value={settings.socialLinks[field.key] ?? ''} onChange={(event) => setSettings({ ...settings, socialLinks: { ...settings.socialLinks, [field.key]: event.target.value.trim() } })} />}
+                    </Field>
+                  ))}
+                </div>
+              </section>
+              <section className="card">
+                <h2>Rastreamento</h2>
+                <div className="form-grid">
+                  <Field label="ID do Meta Pixel" hint="Só carrega depois que o visitante aceita os cookies.">{(props) => <input {...props} value={settings.metaPixelId} onChange={(event) => setSettings({ ...settings, metaPixelId: event.target.value.trim() })} />}</Field>
+                  <Field label="ID do Google Tag" hint="Ex.: G-XXXXXXXXXX">{(props) => <input {...props} value={settings.googleTagId} onChange={(event) => setSettings({ ...settings, googleTagId: event.target.value.trim() })} />}</Field>
+                </div>
+              </section>
+              <AnnouncementEditor value={settings.announcement} errors={errors} onChange={(announcement) => setSettings({ ...settings, announcement })} />
+              {staff ? <EmbedSnippet tenantSlug={staff.tenant.slug} /> : null}
+            </div>
+            <AnnouncementPreview announcement={settings.announcement} />
+          </div>
+          <div className="sticky-save"><button type="button" className="btn btn-primary" disabled={isSaving} onClick={() => void handleSave()}>{isSaving ? 'Salvando…' : 'Salvar configurações'}</button></div>
+        </>
+      ) : null}
+    </>
+  );
+}

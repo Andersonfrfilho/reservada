@@ -1,0 +1,68 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+export type ReservationKind = 'lodging' | 'event';
+export type ReservationStatus = 'pending' | 'confirmed' | 'refused' | 'cancelled';
+
+export type Announcement = {
+  readonly title: string;
+  readonly message: string;
+  readonly discountText: string;
+  readonly conditions: string;
+  readonly buttonLabel: string;
+  readonly buttonUrl: string;
+  readonly startsOn: string;
+  readonly endsOn: string;
+};
+
+export type PublicPackage = {
+  readonly id: string;
+  readonly name: string;
+  readonly priceCents: number | null;
+  readonly priceNote: string;
+  readonly includes: string;
+  readonly capacity: number | null;
+};
+
+export type SocialLinks = Partial<Record<'instagram' | 'facebook' | 'tiktok' | 'youtube' | 'whatsapp', string>>;
+
+export type SiteData = {
+  readonly name: string;
+  readonly socialLinks: SocialLinks;
+  readonly metaPixelId: string | null;
+  readonly googleTagId: string | null;
+  readonly announcement: Announcement | null;
+  readonly packages: { readonly lodging: readonly PublicPackage[]; readonly event: readonly PublicPackage[] };
+};
+
+export type GuestMe = {
+  readonly id: string;
+  readonly name: string;
+  readonly email: string;
+  readonly phone: string;
+};
+
+export type GuestReservation = {
+  readonly code: string;
+  readonly kind: ReservationKind;
+  readonly packageName: string | null;
+  readonly checkIn: string;
+  readonly checkOut: string | null;
+  readonly guests: number;
+  readonly status: ReservationStatus;
+  readonly statusLabel: string;
+  readonly createdAt: string;
+};
+
+export type ReservationRequestBody = {
+  readonly kind: ReservationKind;
+  readonly packageId: string | null;
+  readonly guestName: string;
+  readonly guestPhone: string;
+  readonly guestEmail: string;
+  readonly checkIn: string;
+  readonly checkOut: string | null;
+  readonly guests: number;
+  readonly notes: string;
+  readonly acceptsPrivacy: true;
+};
+
+export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' };

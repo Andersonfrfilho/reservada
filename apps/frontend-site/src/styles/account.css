@@ -1,0 +1,17 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.auth-card { display: grid; gap: 18px; max-width: 480px; margin: 0 auto; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.section-head h2 { margin: 0; }
+.section-head .btn { min-height: 40px; padding: 6px 18px; }
+.reservation-list { display: grid; gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; }
+.reservation-item { padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 14px; }
+.reservation-item p { margin: 0; }
+.reservation-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.reservation-code-small { letter-spacing: 0.06em; color: var(--teal-deep); }
+.reservation-meta { color: var(--ink-soft); font-size: 0.9rem; }
+.status-chip { padding: 3px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+.status-pending { background: #fdecc4; color: var(--amber-ink); }
+.status-confirmed { background: var(--success-tint); color: var(--success); }
+.status-refused { background: var(--danger-tint); color: var(--danger); }
+.status-cancelled { background: #e3e7e7; color: #3b4747; }
+.empty-state { display: grid; justify-items: center; gap: 12px; padding: 28px 0 8px; text-align: center; color: var(--ink-soft); }

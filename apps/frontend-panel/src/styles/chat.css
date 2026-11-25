@@ -1,0 +1,29 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.wa-chat { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 14px 12px; background-color: #efeae2; background-image: radial-gradient(rgba(0, 0, 0, 0.045) 1px, transparent 1px); background-size: 18px 18px; }
+.wa-row { display: flex; flex-direction: column; max-width: 84%; animation: wa-rise 0.25s ease; }
+.wa-row.is-in { align-self: flex-start; }
+.wa-row.is-out { align-self: flex-end; align-items: flex-end; }
+.wa-bubble { padding: 7px 10px 5px; border-radius: 10px; background: #fff; color: #111b21; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1); overflow-wrap: anywhere; }
+.is-out .wa-bubble { background: #d9fdd3; border-top-right-radius: 2px; }
+.is-in .wa-bubble { border-top-left-radius: 2px; }
+.wa-author { display: block; margin-bottom: 2px; font-size: 0.78rem; font-weight: 700; color: var(--teal-dark); }
+.wa-reply { font-weight: 600; }
+.wa-unsupported { color: #667781; }
+.wa-meta { display: block; margin-top: 2px; text-align: right; font-size: 0.68rem; color: #667781; }
+.wa-options { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.is-out .wa-options { justify-content: flex-end; }
+.wa-option { display: grid; gap: 0; min-height: 36px; padding: 6px 12px; border: 0; border-radius: 10px; background: #fff; color: #0a6e9c; font-weight: 600; text-align: left; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1); }
+.wa-option small { font-weight: 400; color: #54656f; }
+button.wa-option { cursor: pointer; min-height: 44px; }
+button.wa-option:hover { background: #f0f7fa; }
+.wa-option.is-static { cursor: default; min-height: 0; padding: 3px 10px; font-size: 0.85rem; }
+.wa-typing { align-self: flex-start; display: inline-flex; gap: 4px; padding: 12px 14px; border-radius: 10px; background: #fff; }
+.wa-typing i { width: 7px; height: 7px; border-radius: 50%; background: #8696a0; animation: wa-blink 1s infinite; }
+.wa-typing i:nth-child(2) { animation-delay: 0.15s; }
+.wa-typing i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes wa-blink { 50% { opacity: 0.35; transform: translateY(-2px); } }
+@keyframes wa-rise { from { opacity: 0; transform: translateY(6px); } }
+.wa-day { align-self: center; padding: 3px 12px; border-radius: 8px; background: #fff; font-size: 0.75rem; color: #54656f; }
+.wa-row-group { display: flex; flex-direction: column; gap: 4px; }
+.wa-row-group > .wa-row { max-width: 84%; }
+.wa-row-group > .sim-open-list { align-self: flex-start; max-width: 84%; }

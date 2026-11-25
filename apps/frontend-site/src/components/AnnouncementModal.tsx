@@ -1,0 +1,50 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { useCallback, useRef, type ReactNode } from 'react';
+
+import type { Announcement } from '../api/types';
+import { useFocusTrap } from '../hooks/useFocusTrap';
+import { dismissAnnouncement } from '../lib/announcementDismissal';
+import { ANNOUNCEMENT_FALLBACK_CONDITIONS } from '../lib/constants';
+import { isSafeUrl } from '../lib/safeUrl';
+import '../styles/announcement.css';
+
+type AnnouncementModalProps = {
+  readonly announcement: Announcement;
+  readonly onClose: () => void;
+};
+
+export function AnnouncementModal({ announcement, onClose }: AnnouncementModalProps): ReactNode {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const handleClose = useCallback((): void => {
+    dismissAnnouncement(announcement);
+    onClose();
+  }, [announcement, onClose]);
+  useFocusTrap(dialogRef, handleClose);
+
+  const conditions = announcement.conditions.trim() === '' ? ANNOUNCEMENT_FALLBACK_CONDITIONS : announcement.conditions;
+  const hasLink = announcement.buttonUrl.trim() !== '' && isSafeUrl(announcement.buttonUrl);
+  const buttonLabel = announcement.buttonLabel.trim() === '' ? 'Entendi' : announcement.buttonLabel;
+
+  return (
+    <div className="ann-overlay" onMouseDown={(event) => event.target === event.currentTarget && handleClose()}>
+      <div className="ann-dialog" role="dialog" aria-modal="true" aria-labelledby="ann-title" tabIndex={-1} ref={dialogRef}>
+        <div className="ann-inner">
+          <img className="ann-logo" src={`${import.meta.env.BASE_URL}logo-veinha.svg`} alt="" width="96" height="156" />
+          <h2 id="ann-title" className="ann-title">{announcement.title}</h2>
+          <svg className="ann-ornament" viewBox="0 0 200 20" aria-hidden="true" focusable="false">
+            <path d="M5 10h60c10 0 14-8 22-8 6 0 8 6 3 8 5 2 3 8-3 8-8 0-12-8-22-8M195 10h-60c-10 0-14-8-22-8-6 0-8 6-3 8-5 2-3 8 3 8 8 0 12-8 22-8" fill="none" stroke="currentColor" strokeWidth="1.4" />
+            <path d="M100 5l4 5-4 5-4-5z" fill="currentColor" />
+          </svg>
+          <p className="ann-message">{announcement.message}</p>
+          {announcement.discountText.trim() !== '' && <p className="ann-badge">{announcement.discountText}</p>}
+          <p className="ann-conditions"><strong>Condições:</strong> {conditions}</p>
+          {hasLink ? (
+            <a className="ann-button" data-autofocus href={announcement.buttonUrl} onClick={handleClose}>{buttonLabel}</a>
+          ) : (
+            <button type="button" className="ann-button" data-autofocus onClick={handleClose}>{buttonLabel}</button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

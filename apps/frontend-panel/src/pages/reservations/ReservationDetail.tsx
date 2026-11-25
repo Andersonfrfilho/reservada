@@ -1,0 +1,100 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+
+import { errorMessage } from '@/api/http';
+import { changeReservationStatus, getReservation } from '@/api/reservationsApi';
+import type { ReservationStatus } from '@/api/types';
+import { useResource } from '@/hooks/useResource';
+import { formatDateTime, formatIsoDate } from '@/lib/format';
+import { auditActionLabel, CHANNEL_LABEL, KIND_LABEL, RESERVATION_STATUS_LABEL, RESERVATION_STATUS_TONE } from '@/lib/labels';
+import { Chip } from '@/ui/Chip';
+import { useConfirm } from '@/ui/ConfirmProvider';
+import { Modal } from '@/ui/Modal';
+import { ErrorState, LoadingState } from '@/ui/StateViews';
+import { useToast } from '@/ui/Toast';
+
+import { ReplyPanel } from './ReplyPanel';
+
+type ReservationDetailProps = { reservationId: string; onClose: () => void; onEdit: () => void; onChanged: () => void; refreshToken: number };
+
+const ACTIONS: { status: ReservationStatus; label: string; from: ReservationStatus[]; isDestructive: boolean }[] = [
+  { status: 'confirmed', label: 'Confirmar', from: ['pending', 'refused', 'cancelled'], isDestructive: false },
+  { status: 'refused', label: 'Recusar', from: ['pending'], isDestructive: true },
+  { status: 'cancelled', label: 'Cancelar', from: ['pending', 'confirmed'], isDestructive: true },
+  { status: 'pending', label: 'Voltar para pré-reserva', from: ['confirmed', 'refused', 'cancelled'], isDestructive: false },
+];
+
+export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, refreshToken }: ReservationDetailProps): ReactNode {
+  const toast = useToast();
+  const confirm = useConfirm();
+  const resource = useResource(() => getReservation(reservationId), [reservationId, refreshToken]);
+  const [note, setNote] = useState('');
+  const [isBusy, setIsBusy] = useState(false);
+  const reservation = resource.data;
+
+  async function handleStatus(status: ReservationStatus, label: string, isDestructive: boolean): Promise<void> {
+    if (isDestructive) {
+      const isConfirmed = await confirm({ title: `${label} esta reserva?`, message: 'O hóspede não é avisado automaticamente; use “Responder pelo WhatsApp” para contar a ele.', confirmLabel: label });
+      if (!isConfirmed) return;
+    }
+    setIsBusy(true);
+    try {
+      await changeReservationStatus(reservationId, { status, ...(note.trim() ? { note: note.trim() } : {}) });
+      toast.success('Status atualizado.');
+      setNote('');
+      resource.reload();
+      onChanged();
+    } catch (caught) {
+      toast.error(errorMessage(caught));
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  return (
+    <Modal title={reservation ? `Reserva ${reservation.code}` : 'Reserva'} onClose={onClose} isWide>
+      {resource.error && !reservation ? <ErrorState message={resource.error} onRetry={resource.reload} /> : null}
+      {!reservation && !resource.error ? <LoadingState /> : null}
+      {reservation ? (
+        <>
+          <div className="row"><Chip tone={RESERVATION_STATUS_TONE[reservation.status]}>{RESERVATION_STATUS_LABEL[reservation.status]}</Chip><Chip tone="peach">{CHANNEL_LABEL[reservation.channel]}</Chip><Chip tone="gray">{KIND_LABEL[reservation.kind]}</Chip></div>
+          <dl className="detail-grid detail-section">
+            <div><dt>Hóspede</dt><dd>{reservation.guestName}</dd></div>
+            <div><dt>Telefone</dt><dd>{reservation.guestPhoneFormatted}</dd></div>
+            <div><dt>E-mail</dt><dd>{reservation.guestEmail ?? '—'}</dd></div>
+            <div><dt>Pacote</dt><dd>{reservation.packageName ?? 'Sem pacote definido'}</dd></div>
+            <div><dt>{reservation.kind === 'lodging' ? 'Entrada' : 'Data do evento'}</dt><dd>{formatIsoDate(reservation.checkIn)}</dd></div>
+            <div><dt>{reservation.kind === 'lodging' ? 'Saída' : 'Fim'}</dt><dd>{formatIsoDate(reservation.checkOut)}</dd></div>
+            <div><dt>Pessoas</dt><dd>{reservation.guests}</dd></div>
+            <div><dt>Criada em</dt><dd>{formatDateTime(reservation.createdAt)}</dd></div>
+            <div className="is-wide"><dt>Observações</dt><dd>{reservation.notes || '—'}</dd></div>
+            {reservation.statusNote ? <div className="is-wide"><dt>Nota do status</dt><dd>{reservation.statusNote}</dd></div> : null}
+          </dl>
+          <section className="detail-section">
+            <h3>Ações</h3>
+            <div className="field"><label htmlFor="status-note">Observação para o histórico (opcional)</label><input id="status-note" value={note} onChange={(event) => setNote(event.target.value)} /></div>
+            <div className="action-row">
+              {ACTIONS.filter((action) => action.from.includes(reservation.status)).map((action) => (
+                <button key={action.status} type="button" className={action.isDestructive ? 'btn btn-secondary' : 'btn btn-primary'} disabled={isBusy} onClick={() => void handleStatus(action.status, action.label, action.isDestructive)}>{action.label}</button>
+              ))}
+              <button type="button" className="btn btn-secondary" onClick={onEdit}>Editar</button>
+              {reservation.conversationId ? <Link className="btn btn-secondary" to={`/conversas/${reservation.conversationId}`}>Ver conversa</Link> : null}
+            </div>
+          </section>
+          <section className="detail-section"><h3>Responder o hóspede</h3><ReplyPanel reservationId={reservation.id} onSent={resource.reload} /></section>
+          <section className="detail-section">
+            <h3>Histórico</h3>
+            {reservation.history.length === 0 ? <p className="muted">Sem registros ainda.</p> : (
+              <ul className="history">
+                {reservation.history.map((entry) => (
+                  <li key={entry.id}><strong>{auditActionLabel(entry.action)}</strong><small>{entry.actorName ?? 'Sistema'} · {formatDateTime(entry.createdAt)}{typeof entry.metadata?.note === 'string' && entry.metadata.note ? ` · “${entry.metadata.note}”` : ''}</small></li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      ) : null}
+    </Modal>
+  );
+}

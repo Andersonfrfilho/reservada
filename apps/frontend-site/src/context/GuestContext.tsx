@@ -1,0 +1,59 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+
+import { publicApi, type LoginGuestBody, type RegisterGuestBody } from '../api/publicApi';
+import type { GuestMe } from '../api/types';
+
+type GuestSession = {
+  readonly isChecking: boolean;
+  readonly guest: GuestMe | undefined;
+  readonly login: (body: LoginGuestBody) => Promise<void>;
+  readonly register: (body: RegisterGuestBody) => Promise<void>;
+  readonly logout: () => Promise<void>;
+};
+
+const GuestContext = createContext<GuestSession | undefined>(undefined);
+
+export function GuestProvider({ children }: { children: ReactNode }): ReactNode {
+  const [isChecking, setIsChecking] = useState(true);
+  const [guest, setGuest] = useState<GuestMe | undefined>(undefined);
+
+  useEffect(() => {
+    let isActive = true;
+    publicApi
+      .fetchGuest()
+      .then((me) => {
+        if (isActive) setGuest(me);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (isActive) setIsChecking(false);
+      });
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  const login = useCallback(async (body: LoginGuestBody): Promise<void> => {
+    setGuest(await publicApi.loginGuest(body));
+  }, []);
+  const register = useCallback(async (body: RegisterGuestBody): Promise<void> => {
+    setGuest(await publicApi.registerGuest(body));
+  }, []);
+  const logout = useCallback(async (): Promise<void> => {
+    await publicApi.logoutGuest();
+    setGuest(undefined);
+  }, []);
+
+  const value = useMemo(
+    () => ({ isChecking, guest, login, register, logout }),
+    [isChecking, guest, login, register, logout],
+  );
+  return <GuestContext.Provider value={value}>{children}</GuestContext.Provider>;
+}
+
+export function useGuest(): GuestSession {
+  const session = useContext(GuestContext);
+  if (session === undefined) throw new Error('useGuest must be used inside GuestProvider');
+  return session;
+}

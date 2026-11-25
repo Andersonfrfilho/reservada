@@ -1,0 +1,21 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.res-cards { display: none; }
+.detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin: 0 0 16px; }
+.detail-grid dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-soft); }
+.detail-grid dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.detail-grid .is-wide { grid-column: 1 / -1; }
+.detail-section { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.detail-section h3 { margin-bottom: 10px; font-size: 1rem; color: var(--teal-deep); }
+.history { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.history li { display: grid; padding: 8px 12px; border-radius: 12px; background: var(--surface); }
+.history small { color: var(--ink-soft); }
+.action-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.reply-box { display: grid; gap: 10px; }
+.reply-box textarea { min-height: 120px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 12px; resize: vertical; width: 100%; }
+.notice { margin: 0; padding: 10px 14px; border-radius: 12px; background: #fdeccb; color: var(--amber-ink); font-weight: 600; }
+@media (max-width: 760px) {
+  .res-table { display: none; }
+  .res-cards { display: grid; gap: 10px; }
+  .res-card { display: grid; gap: 4px; width: 100%; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); text-align: left; cursor: pointer; }
+  .detail-grid { grid-template-columns: 1fr; }
+}

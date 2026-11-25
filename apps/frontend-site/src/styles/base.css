@@ -1,0 +1,54 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+:root {
+  --teal: #1f8a8c;
+  --teal-dark: #146466;
+  --teal-deep: #0d4a4c;
+  --teal-tint: #e3f2f2;
+  --peach: #fbe6dc;
+  --cream: #fff8f4;
+  --ink: #12302f;
+  --ink-soft: #3f5a59;
+  --line: #e6dad2;
+  --amber: #f3b13f;
+  --amber-ink: #4a2f00;
+  --danger: #a12622;
+  --danger-tint: #fdeceb;
+  --success: #1c6b3a;
+  --success-tint: #e2f4e8;
+  --radius: 16px;
+  --shadow: 0 10px 30px rgba(13, 74, 76, 0.14);
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; color: var(--ink); background: var(--cream); line-height: 1.55; font-size: 16px; overflow-x: hidden; }
+img, svg { max-width: 100%; }
+h1, h2, h3, p { margin-top: 0; }
+a { color: var(--teal-dark); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--teal-deep); outline-offset: 2px; }
+.skip-link { position: absolute; left: 8px; top: -60px; z-index: 3000; padding: 10px 16px; border-radius: 999px; background: var(--teal-deep); color: #fff; }
+.skip-link:focus { top: 8px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 22px;
+  border-radius: 999px; border: 2px solid transparent; font-weight: 600; text-decoration: none; transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.btn:hover:not(:disabled) { transform: translateY(-1px); }
+.btn:disabled { opacity: 0.6; cursor: progress; }
+.btn-primary { background: var(--teal-dark); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--teal-deep); }
+.btn-ghost { background: transparent; color: var(--teal-dark); border-color: var(--teal-dark); }
+.btn-block { width: 100%; min-height: 54px; font-size: 1.05rem; }
+.text-link { display: inline-block; margin-top: 14px; font-weight: 600; }
+
+.notice { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--peach); font-size: 0.92rem; }
+.notice-info { background: var(--teal-tint); color: var(--teal-deep); }
+.notice-error { background: var(--danger-tint); color: var(--danger); font-weight: 500; }
+.state-message { padding: 40px 0; text-align: center; color: var(--ink-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .btn { transition: none; }
+}

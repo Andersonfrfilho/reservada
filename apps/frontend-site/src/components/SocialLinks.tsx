@@ -1,0 +1,29 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { ReactNode } from 'react';
+
+import type { SocialLinks as SocialLinksData } from '../api/types';
+import { resolveSocialUrl, SOCIAL_LABELS, SOCIAL_ORDER } from '../lib/socialLinks';
+import { SocialIcon } from './SocialIcon';
+
+export function SocialLinks({ links }: { links: SocialLinksData }): ReactNode {
+  const entries = SOCIAL_ORDER.flatMap((network) => {
+    const url = resolveSocialUrl(network, links[network]);
+    return url === undefined ? [] : [{ network, url }];
+  });
+  if (entries.length === 0) return null;
+  return (
+    <div className="share-group">
+      <h2 className="share-title">Siga o Sítio</h2>
+      <ul className="icon-row">
+        {entries.map(({ network, url }) => (
+          <li key={network}>
+            <a className="icon-button" href={url} target="_blank" rel="noreferrer" aria-label={`${SOCIAL_LABELS[network]} do Sítio da Véinha`}>
+              <SocialIcon network={network} />
+              <span>{SOCIAL_LABELS[network]}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

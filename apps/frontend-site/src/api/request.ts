@@ -1,0 +1,29 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { ApiError, GENERIC_ERROR_MESSAGE } from './ApiError';
+
+type ErrorEnvelope = { readonly error?: { readonly code?: string; readonly message?: string } };
+
+export async function request<TResponse>(path: string, init: { method?: string; body?: unknown } = {}): Promise<TResponse> {
+  let response: Response;
+  try {
+    const options: RequestInit = { method: init.method ?? 'GET', credentials: 'include' };
+    if (init.body !== undefined) {
+      options.headers = { 'Content-Type': 'application/json' };
+      options.body = JSON.stringify(init.body);
+    }
+    response = await fetch(path, options);
+  } catch {
+    throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: 'Sem conexão com o servidor. Verifique sua internet.' });
+  }
+  if (response.status === 204) return undefined as TResponse;
+  const payload: unknown = await response.json().catch(() => undefined);
+  if (!response.ok) {
+    const envelope = (payload ?? {}) as ErrorEnvelope;
+    throw new ApiError({
+      status: response.status,
+      code: envelope.error?.code ?? 'UNKNOWN',
+      message: envelope.error?.message ?? GENERIC_ERROR_MESSAGE,
+    });
+  }
+  return payload as TResponse;
+}

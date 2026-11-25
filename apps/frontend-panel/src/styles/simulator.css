@@ -1,0 +1,24 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.sim-layout { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(280px, 380px) auto; gap: 40px; justify-content: center; align-items: start; padding: 24px 16px; background: var(--peach); }
+.sim-side { display: grid; gap: 14px; }
+.sim-side h1 { font-size: 1.5rem; color: var(--teal-deep); }
+.sim-side .field { margin-bottom: 0; }
+.phone { position: relative; display: flex; flex-direction: column; width: min(390px, 100%); min-width: 0; max-width: 100%; height: min(720px, calc(100dvh - 140px)); min-height: 480px; overflow: hidden; border-radius: 40px; background: #efeae2; border: 10px solid #0b2625; box-shadow: 0 28px 60px rgba(13, 74, 76, 0.35); }
+.sim-header { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #008069; color: #fff; }
+.sim-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--peach); overflow: hidden; }
+.sim-avatar img { width: 28px; height: 28px; }
+.sim-contact { display: grid; line-height: 1.2; }
+.sim-contact small { opacity: 0.9; }
+.sim-input { display: flex; gap: 8px; align-items: center; padding: 8px 10px; background: #f0f2f5; }
+.sim-input input { flex: 1; min-width: 0; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; }
+.sim-send { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #008069; color: #fff; cursor: pointer; }
+.sim-send:disabled { opacity: 0.5; cursor: not-allowed; }
+.sim-sheet-scrim { position: absolute; inset: 0; z-index: 5; border: 0; background: rgba(0, 0, 0, 0.4); }
+.sim-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; max-height: 78%; display: flex; flex-direction: column; border-radius: 18px 18px 0 0; background: #fff; animation: wa-rise 0.25s ease; }
+.sim-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 16px; border-bottom: 1px solid #e9edef; }
+.sim-sheet-rows { overflow-y: auto; margin: 0; padding: 0 0 8px; list-style: none; }
+.sim-sheet-row { display: grid; width: 100%; padding: 12px 18px; border: 0; border-bottom: 1px solid #f0f2f5; background: #fff; text-align: left; cursor: pointer; min-height: 52px; }
+.sim-sheet-row:hover { background: #f5f6f6; }
+.sim-sheet-row small { color: #54656f; }
+.sim-open-list { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-width: 220px; min-height: 44px; margin-top: 4px; border: 0; border-radius: 10px; background: #fff; color: #0a6e9c; font-weight: 600; cursor: pointer; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1); }
+@media (max-width: 860px) { .sim-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; justify-items: center; } .phone { border-width: 6px; border-radius: 28px; } .sim-side { width: 100%; } }

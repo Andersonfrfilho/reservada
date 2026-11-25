@@ -1,0 +1,26 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.tabs { display: flex; gap: 6px; margin-bottom: 18px; overflow-x: auto; border-bottom: 2px solid var(--line); }
+.tab { min-height: 44px; padding: 0 18px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px; background: transparent; font-weight: 700; color: var(--ink-soft); cursor: pointer; white-space: nowrap; }
+.tab[aria-selected='true'] { color: var(--teal-dark); border-bottom-color: var(--teal); }
+.bot-text-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 18px; margin-bottom: 14px; }
+.bot-text-card h3 { color: var(--teal-deep); }
+.bot-text-card textarea { width: 100%; min-height: 130px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 12px; resize: vertical; }
+.placeholder-hint { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.85rem; color: var(--ink-soft); }
+.placeholder-hint code { padding: 2px 8px; border-radius: 8px; background: var(--teal-tint); color: var(--teal-deep); }
+.wa-preview { display: flex; flex-direction: column; justify-content: flex-start; padding: 14px; border-radius: 14px; background-color: #efeae2; min-height: 140px; }
+.wa-preview .wa-row { max-width: 100%; }
+.preview-label { margin-bottom: 6px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-soft); }
+.list-rows { display: grid; gap: 10px; }
+.list-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
+.list-row.is-paused { opacity: 0.65; }
+.list-row-main { min-width: 0; }
+.list-row-main small { display: block; color: var(--ink-soft); }
+.list-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: flex-end; }
+.reorder { display: grid; }
+.counter { text-align: right; font-size: 0.8rem; color: var(--ink-soft); }
+.tag-input { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 8px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--white); }
+.tag-input:focus-within { border-color: var(--teal); outline: 3px solid var(--teal-tint); }
+.tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 10px; border-radius: 999px; background: var(--teal-tint); color: var(--teal-deep); font-weight: 600; }
+.tag button { width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.tag-input input { flex: 1; min-width: 120px; min-height: 34px; border: 0; outline: 0; background: transparent; }
+@media (max-width: 760px) { .bot-text-card { grid-template-columns: 1fr; } .list-row { grid-template-columns: 1fr; } .list-row-actions { justify-content: flex-start; } }

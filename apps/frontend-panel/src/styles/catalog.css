@@ -1,0 +1,25 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.order-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.order-card { display: grid; gap: 10px; align-content: start; }
+.order-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.order-items { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.order-items li { display: flex; justify-content: space-between; gap: 10px; }
+.order-total { display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px dashed var(--line); font-weight: 700; }
+.menu-group { margin-bottom: 26px; }
+.menu-group h2 { margin-bottom: 10px; font-size: 1.15rem; color: var(--teal-deep); }
+.menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.menu-item { display: grid; grid-template-columns: 84px 1fr; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
+.menu-item.is-off { opacity: 0.65; }
+.menu-photo { width: 84px; height: 84px; border-radius: 12px; object-fit: cover; background: var(--peach); display: grid; place-items: center; }
+.menu-item h3 { font-size: 1rem; }
+.menu-item p { color: var(--ink-soft); font-size: 0.9rem; }
+.menu-item-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.weekday-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.photo-edit { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.photo-edit img, .photo-edit .menu-photo { width: 96px; height: 96px; }
+.pkg-group { margin-bottom: 26px; }
+.pkg-group h2 { margin-bottom: 10px; color: var(--teal-deep); font-size: 1.15rem; }
+.pkg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.pkg-card { display: grid; gap: 8px; align-content: start; }
+.pkg-price { font-size: 1.3rem; font-weight: 700; color: var(--teal-dark); }
+.pkg-includes { white-space: pre-line; color: var(--ink-soft); font-size: 0.92rem; }

@@ -28,7 +28,14 @@ const faqSchema = z.object({
   position: z.number().int().min(0).max(1000).default(0),
 });
 
-export function buildBotRoutes(botSettings: BotSettingsService): RouteDefinition[] {
+export type BuildBotRoutesParams = {
+  readonly botSettings: BotSettingsService;
+  // The robot's FAQ keyword routes live in the flow graphs; they are rewritten after every FAQ change.
+  readonly onFaqChanged: (tenantId: string) => Promise<void>;
+};
+
+export function buildBotRoutes(params: BuildBotRoutesParams): RouteDefinition[] {
+  const { botSettings, onFaqChanged } = params;
   const idOf = (params: Readonly<Record<string, string>>): string => params['id'] ?? '';
   return [
     defineRoute({
@@ -72,17 +79,26 @@ export function buildBotRoutes(botSettings: BotSettingsService): RouteDefinition
     defineRoute({
       method: 'POST', path: '/v1/bot/faq', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Criar pergunta frequente',
       bodySchema: faqSchema,
-      handler: async (context) => ({ status: 201, data: await botSettings.createFaq({ ...actorOf(context), input: context.body }) }),
+      handler: async (context) => {
+        const faq = await botSettings.createFaq({ ...actorOf(context), input: context.body });
+        await onFaqChanged(actorOf(context).tenantId);
+        return { status: 201, data: faq };
+      },
     }),
     defineRoute({
       method: 'PUT', path: '/v1/bot/faq/:id', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Alterar pergunta frequente',
       bodySchema: faqSchema,
-      handler: async (context) => ({ data: await botSettings.updateFaq({ ...actorOf(context), id: idOf(context.params), input: context.body }) }),
+      handler: async (context) => {
+        const faq = await botSettings.updateFaq({ ...actorOf(context), id: idOf(context.params), input: context.body });
+        await onFaqChanged(actorOf(context).tenantId);
+        return { data: faq };
+      },
     }),
     defineRoute({
       method: 'DELETE', path: '/v1/bot/faq/:id', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Excluir pergunta frequente',
       handler: async (context) => {
         await botSettings.removeFaq({ ...actorOf(context), id: idOf(context.params) });
+        await onFaqChanged(actorOf(context).tenantId);
         return { status: 204 };
       },
     }),

@@ -1,0 +1,122 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { parseFlowInteger, type ConversationSession } from '@adatechnology/meta-whatsapp-contracts';
+
+import { REALTIME_EVENT } from '@/infra/http/realtimeHub';
+import { formatMoney } from '@/shared/text/formatters';
+import { describeIsoDate, parseTimeOfDay } from '@/shared/time/dates';
+
+import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
+import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
+import { availableItems, categoriesOf, failedCheck, listRow, pageOf, passedCheck, pluralize, readNumber, readText } from './flowContext';
+
+const MAXIMUM_QUANTITY = 50;
+
+export type OrderLine = { readonly menuItemId: string; readonly name: string; readonly priceCents: number; readonly quantity: number };
+
+const ORDER_KEYS_TO_CLEAR = [
+  CONTEXT_KEY.ORDER_DATE, CONTEXT_KEY.ORDER_TIME, CONTEXT_KEY.PEOPLE, CONTEXT_KEY.ORDER_CATEGORY, CONTEXT_KEY.ORDER_ITEM_ID,
+  CONTEXT_KEY.ORDER_ITEM_NAME, CONTEXT_KEY.ORDER_QUANTITY, CONTEXT_KEY.ORDER_CUSTOMER_NAME, CONTEXT_KEY.ORDER_CODE, CONTEXT_KEY.NOTES,
+  CONTEXT_KEY.NOTES_LINE,
+];
+
+function readLines(context: Readonly<Record<string, unknown>>): OrderLine[] {
+  const value = context[CONTEXT_KEY.ORDER_ITEMS];
+  return Array.isArray(value) ? (value as OrderLine[]) : [];
+}
+
+export function notesLine(context: Readonly<Record<string, unknown>>): string {
+  const notes = readText(context, CONTEXT_KEY.NOTES);
+  return notes ? `\n📝 ${notes}` : '';
+}
+
+export function createOrderProviders(services: BotFlowServices): ChoiceProviders {
+  const { menuItemsService } = services;
+  async function itemsFor(params: { readonly session: ConversationSession; readonly context: Readonly<Record<string, unknown>> }) {
+    const items = await menuItemsService.list({ tenantId: params.session.companyId, onlyAvailable: true });
+    const date = readText(params.context, CONTEXT_KEY.ORDER_DATE);
+    const time = readText(params.context, CONTEXT_KEY.ORDER_TIME);
+    return availableItems({ items, ...(date ? { date } : {}), ...(time ? { time } : {}) });
+  }
+  return {
+    [CHOICE_PROVIDER.ORDER_CATEGORIES]: async ({ session, context, page, pageSize }) => {
+      const options = categoriesOf(await itemsFor({ session, context })).map((category) => listRow({ id: category, title: `🍽️ ${category}` }));
+      return pageOf({ options, page, pageSize });
+    },
+    [CHOICE_PROVIDER.ORDER_ITEMS]: async ({ session, context, page, pageSize }) => {
+      const category = readText(context, CONTEXT_KEY.ORDER_CATEGORY);
+      const options = (await itemsFor({ session, context }))
+        .filter((item) => item.category === category)
+        .map((item) => listRow({ id: item.id, title: item.name, description: formatMoney(item.priceCents) }));
+      return pageOf({ options, page, pageSize });
+    },
+  };
+}
+
+export function createOrderActions(services: BotFlowServices): FlowActions {
+  const { menuItemsService, contactsRepository, advanceOrdersService, database, realtimeHub } = services;
+  const findItem = async (params: { readonly tenantId: string; readonly menuItemId: string | undefined }) =>
+    (await menuItemsService.list({ tenantId: params.tenantId, onlyAvailable: true })).find((item) => item.id === params.menuItemId);
+  return {
+    [FLOW_ACTION.START_ORDER]: async () => ({
+      context: { ...Object.fromEntries(ORDER_KEYS_TO_CLEAR.map((key) => [key, null])), [CONTEXT_KEY.ORDER_ITEMS]: [], [CONTEXT_KEY.INVALID_COUNT]: 0 },
+    }),
+    [FLOW_ACTION.CHECK_ORDER_TIME]: async ({ session, context }) => {
+      const time = parseTimeOfDay(readText(context, CONTEXT_KEY.ORDER_TIME) ?? '');
+      if (!time) return { context: failedCheck(context) };
+      const items = await menuItemsService.list({ tenantId: session.companyId, onlyAvailable: true });
+      const date = readText(context, CONTEXT_KEY.ORDER_DATE);
+      const served = availableItems({ items, time, ...(date ? { date } : {}) });
+      return { context: served.length > 0 ? passedCheck({ [CONTEXT_KEY.ORDER_TIME]: time }) : failedCheck(context) };
+    },
+    [FLOW_ACTION.PREPARE_QUANTITY]: async ({ node, session, context }) => {
+      const item = await findItem({ tenantId: session.companyId, menuItemId: readText(context, CONTEXT_KEY.ORDER_ITEM_ID) });
+      if (!item) return { next: String(node.actionParams?.['whenMissing'] ?? '') };
+      return { context: { [CONTEXT_KEY.ORDER_ITEM_NAME]: item.name } };
+    },
+    [FLOW_ACTION.ADD_ORDER_ITEM]: async ({ session, context }) => {
+      const quantity = parseFlowInteger(String(context[CONTEXT_KEY.ORDER_QUANTITY] ?? ''));
+      const item = await findItem({ tenantId: session.companyId, menuItemId: readText(context, CONTEXT_KEY.ORDER_ITEM_ID) });
+      if (!item || !quantity || quantity < 1 || quantity > MAXIMUM_QUANTITY) return { context: failedCheck(context) };
+      const others = readLines(context).filter((line) => line.menuItemId !== item.id);
+      const line: OrderLine = { menuItemId: item.id, name: item.name, priceCents: item.priceCents, quantity };
+      return { context: passedCheck({ [CONTEXT_KEY.ORDER_ITEMS]: [...others, line], [CONTEXT_KEY.ORDER_QUANTITY]: quantity }) };
+    },
+    [FLOW_ACTION.RESOLVE_ORDER_NAME]: async ({ session }) => {
+      const name = await contactsRepository.findName({ executor: database, tenantId: session.companyId, phone: session.whatsappNumber });
+      return { context: name ? passedCheck({ [CONTEXT_KEY.ORDER_CUSTOMER_NAME]: name }) : { [CONTEXT_KEY.CHECK_PASSED]: false } };
+    },
+    [FLOW_ACTION.BUILD_ORDER_SUMMARY]: async ({ context }) => {
+      const lines = readLines(context);
+      const people = readNumber(context, CONTEXT_KEY.PEOPLE) ?? 0;
+      const date = readText(context, CONTEXT_KEY.ORDER_DATE);
+      const total = lines.reduce((sum, line) => sum + line.priceCents * line.quantity, 0);
+      return { context: {
+        orderDateText: date ? describeIsoDate(date) : '',
+        peopleLabel: pluralize({ count: people, one: 'pessoa', many: 'pessoas' }),
+        orderItemsText: lines.map((line) => `• ${line.quantity}x ${line.name} — ${formatMoney(line.priceCents * line.quantity)}`).join('\n'),
+        orderTotalText: formatMoney(total),
+        [CONTEXT_KEY.NOTES_LINE]: notesLine(context),
+      } };
+    },
+    [FLOW_ACTION.CREATE_ADVANCE_ORDER]: async ({ node, session, context }) => {
+      const lines = readLines(context);
+      const scheduledFor = readText(context, CONTEXT_KEY.ORDER_DATE);
+      const scheduledTime = readText(context, CONTEXT_KEY.ORDER_TIME);
+      const people = readNumber(context, CONTEXT_KEY.PEOPLE);
+      const customerName = readText(context, CONTEXT_KEY.ORDER_CUSTOMER_NAME);
+      if (!scheduledFor || !scheduledTime || !people || !customerName || lines.length === 0) {
+        return { next: String(node.actionParams?.['whenIncomplete'] ?? '') };
+      }
+      const contact = await contactsRepository.upsert({
+        executor: database, tenantId: session.companyId, phone: session.whatsappNumber, isInternationalDigits: true,
+      });
+      const order = await advanceOrdersService.create({
+        executor: database, tenantId: session.companyId, contactId: contact.id, conversationId: session.id, customerName,
+        scheduledFor, scheduledTime, people, notes: readText(context, CONTEXT_KEY.NOTES) ?? '',
+        items: lines.map((line) => ({ menuItemId: line.menuItemId, quantity: line.quantity })),
+      });
+      realtimeHub.publish({ tenantId: session.companyId, event: REALTIME_EVENT.ORDER, payload: { id: order.id } });
+      return { context: { [CONTEXT_KEY.ORDER_CODE]: order.code } };
+    },
+  };
+}

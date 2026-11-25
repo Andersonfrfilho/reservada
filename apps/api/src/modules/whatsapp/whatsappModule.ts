@@ -14,13 +14,15 @@ import type { TenantsService } from '@/modules/tenants/tenants.service';
 
 import { createPostgresInboundQueue, InboundWorker } from './postgresInboundQueue';
 import { createPostgresNonceStore } from './postgresNonceStore';
+import type { BotFlowServices } from './flows/botFlow.types';
+import { GREETING_KEYWORDS, HANDOFF_KEYWORDS, RESTART_KEYWORDS } from './flows/botFlows.constant';
+import { registerBotFlows } from './flows/registerBotFlows';
 import { FLOW_KEY } from './starterFlows';
 import { createRealtimeBridge, createWhatsAppHooks } from './whatsappHooks';
 
 const FLOW_TIME_ZONE = 'America/Sao_Paulo';
 const SIMULATOR_CREDENTIAL = 'simulator';
-const RESTART_KEYWORDS = ['menu', 'inicio', 'voltar', 'comecar', 'recomecar', 'opcoes'];
-const HANDOFF_KEYWORDS = ['atendente', 'humano', 'humana'];
+const NAMELESS_GREETING = 'tudo bem';
 
 export type WhatsAppModule = {
   readonly module: MetaWhatsAppModule;
@@ -36,6 +38,7 @@ export type CreateWhatsAppModuleParams = {
   readonly realtimeHub: RealtimeHub;
   readonly tenantsService: TenantsService;
   readonly contactsRepository: ContactsRepository;
+  readonly services: Omit<BotFlowServices, 'database' | 'realtimeHub' | 'contactsRepository'>;
   readonly now?: (() => Date) | undefined;
   readonly graphBaseUrl?: string | undefined;
 };
@@ -60,7 +63,20 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
   return {
     startFlowKey: FLOW_KEY.MAIN,
     timeZone: FLOW_TIME_ZONE,
-    globalKeywords: [{ keywords: RESTART_KEYWORDS, target: 'restart' }, { keywords: HANDOFF_KEYWORDS, target: 'handoff' }],
+    globalKeywords: [
+      { keywords: RESTART_KEYWORDS, target: `flow:${FLOW_KEY.MENU}` },
+      { keywords: GREETING_KEYWORDS, target: 'restart' },
+      { keywords: HANDOFF_KEYWORDS, target: 'handoff' },
+    ],
+    defaultFallbackMessage: BOT_TEXT_DEFINITIONS.fallback.defaultBody,
+    nonTextAnswerMessage: BOT_TEXT_DEFINITIONS.unsupported_message.defaultBody,
+    rejectionMessages: {
+      'invalid-format': BOT_TEXT_DEFINITIONS.invalid_date.defaultBody,
+      'before-min-date': BOT_TEXT_DEFINITIONS.past_date.defaultBody,
+      'not-after-reference': BOT_TEXT_DEFINITIONS.past_date.defaultBody,
+      'below-min': BOT_TEXT_DEFINITIONS.invalid_number.defaultBody,
+      'above-max': BOT_TEXT_DEFINITIONS.invalid_number.defaultBody,
+    },
     handoff: {
       message: BOT_TEXT_DEFINITIONS.human_in_hours.defaultBody,
       outOfHoursMessage: BOT_TEXT_DEFINITIONS.human_out_of_hours.defaultBody,
@@ -69,9 +85,16 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
         return toModuleBusinessHours({ timezone: tenant.timezone, entries: tenant.businessHours });
       },
     },
-    resolveVariables: async ({ session }) => {
-      const tenant = await tenantsService.findById(session.companyId);
-      return { tenantName: tenant.name, businessHoursText: describeBusinessHours(tenant.businessHours) };
+    resolveVariables: async ({ session, profileName }) => {
+      const [tenant, storedName] = await Promise.all([
+        tenantsService.findById(session.companyId),
+        params.contactsRepository.findName({ executor: params.database, tenantId: session.companyId, phone: session.whatsappNumber }),
+      ]);
+      const name = (profileName ?? storedName)?.trim();
+      return {
+        tenantName: tenant.name, businessHoursText: describeBusinessHours(tenant.businessHours),
+        contactName: name ?? '', contactFirstName: name?.split(/\s+/)[0] || NAMELESS_GREETING,
+      };
     },
     ...(params.now ? { now: params.now } : {}),
   };
@@ -94,6 +117,7 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
     },
     hooks: createWhatsAppHooks({ database, contactsRepository: params.contactsRepository }),
   });
+  registerBotFlows({ module, services: { ...params.services, database, realtimeHub: params.realtimeHub, contactsRepository: params.contactsRepository } });
   const worker = new InboundWorker({ database, process: (job) => module.webhook.processInboundDispatch.execute(job) });
   return { module, worker, isSimulator: params.environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR, appSecret: config.appSecret };
 }

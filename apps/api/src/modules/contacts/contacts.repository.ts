@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import type { DatabaseExecutor } from '@/infra/database/connection';
 import { contacts } from '@/infra/database/schema';
@@ -29,5 +29,11 @@ export class ContactsRepository {
       .returning();
     if (!row) throw new NotFoundError('Contato');
     return row;
+  }
+
+  async findName(params: { readonly executor: DatabaseExecutor; readonly tenantId: string; readonly phone: string }): Promise<string | undefined> {
+    const [row] = await params.executor.select({ name: contacts.name }).from(contacts)
+      .where(and(eq(contacts.tenantId, params.tenantId), eq(contacts.phone, params.phone)));
+    return row?.name ?? undefined;
   }
 }

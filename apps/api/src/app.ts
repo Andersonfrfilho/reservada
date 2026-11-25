@@ -24,7 +24,7 @@ import { buildTenantsRoutes } from '@/modules/tenants/tenants.routes';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 import { buildConversationsRoutes } from '@/modules/whatsapp/conversations.routes';
 import { ConversationsService } from '@/modules/whatsapp/conversations.service';
-import { ensureStarterFlows } from '@/modules/whatsapp/starterFlows';
+import { ensureBotFlows, syncFaqRoutes } from '@/modules/whatsapp/starterFlows';
 import { buildWhatsAppRoutes } from '@/modules/whatsapp/whatsapp.routes';
 import { createWhatsAppModule, type WhatsAppModule } from '@/modules/whatsapp/whatsappModule';
 
@@ -66,6 +66,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const guestsService = new GuestsService(database, reservationsService);
   const whatsapp = createWhatsAppModule({
     environment, database, realtimeHub, tenantsService, contactsRepository, now: params.now, graphBaseUrl: params.graphBaseUrl,
+    services: { botSettings, packagesService, menuItemsService, advanceOrdersService, reservationsService },
   });
   const conversationsService = new ConversationsService({ database, whatsapp });
 
@@ -75,7 +76,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildWhatsAppRoutes({ environment, database, whatsapp, conversationsService, tenantsService }),
     ...buildReservationsRoutes({ reservationsService, conversationsService, tenantsService }),
     ...buildCatalogRoutes({ menuItemsService, packagesService, advanceOrdersService }),
-    ...buildBotRoutes(botSettings),
+    ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
     ...buildTenantsRoutes({ tenantsService, packagesService }),
     ...buildGuestsRoutes({ guestsService, reservationsService, tenantsService }),
   ];
@@ -91,7 +92,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   });
   async function initialize(): Promise<void> {
     const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
-    if (tenant) await ensureStarterFlows({ whatsapp, botSettings, tenantId: tenant.id });
+    if (tenant) await ensureBotFlows({ module: whatsapp.module, botSettings, tenantId: tenant.id });
   }
   return { router, whatsapp, initialize, services: { tenantsService, staffUsersService, reservationsService, conversationsService } };
 }

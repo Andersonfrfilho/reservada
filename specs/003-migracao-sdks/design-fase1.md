@@ -145,3 +145,48 @@ rodar `bun` direto com `DATABASE_URL` sobrescrito (conferir que variável explí
 7. `rejectionMessages`, `defaultFallbackMessage` e `handoff.message` são estáticos; falta resolvedor por empresa.
 8. `next` devolvido por uma ação não aparece no grafo: o editor não enxerga o ramo (contornado com `condition`).
 9. Rótulo de opção é interpolado no envio, mas o casamento de texto digitado usa o rótulo cru (`{{…}}`).
+
+## Estado fase 2 (2026-11-25)
+- Commits: b85b85d (T2.2), 6d04cc9 (T2.1), ad5ffad (T2.3). Testes 35/35 em `reservada_sdk_test`; `tsc` limpo nos três apps.
+- **T2.2** `conversations-ui` 0.16.0: `ConversationsWorkspace` sobre `/v1/conversations` (respostas no formato do SDK:
+  `ConversationSummary`, `MessagePayload`, `/context`); SSE do Reservada como `SSEProvider` (evento `conversation` →
+  `message`, chave = id da sessão ou número). Resumo coletado = `ConversationContextPanel` (todos os campos do caminho;
+  pendentes como não informados) em `renderAboveTranscript`. Simulador no padrão da casa: `simulator` do workspace
+  ("Simular cliente (dev)") abre o `ConversationSimulatorPanel` ao lado da conversa; ponte `POST /v1/simulator/inbound`
+  (comando do `createPreviewBridgeClient` + `profileName`, só números de teste `0…`); "Nova conversa de teste" no
+  cabeçalho abre um contato novo. Robô → Fluxos: `FlowsWorkspace` sobre `GET/PUT /v1/flows`, `/v1/flows/live-positions`
+  (sem criar/excluir: as ações do app dependem das chaves do seed). Resumo no chat no formato do protótipo
+  (`reservationReceipt`/`orderReceipt`). Painel ganhou Tailwind 3 (o pacote usa classes Tailwind; `blue` → teal).
+- **T2.1** `user-module` 0.3.0 / `user-ui` 0.3.0: público `staff`, empresa = tenant, bloqueio 5×/15 min, cookie
+  `reservada_staff_refresh` em `/v1/auth`, reuso estrito. Migration 0003 copia `staff_users` (mesmo id e hash).
+  Painel: `SignInScreen` e `TeamWorkspace`. Trocar a senha de outra pessoa saiu (o módulo não tem rota de admin para
+  isso; o fluxo de redefinição precisa de provedor de e-mail).
+- **T2.3** `catalog-module` 0.2.0 / `products-ui` 0.2.0: catálogos "Cardápio" e "Pacotes"; rotas do módulo montadas
+  pelo `module-http` como fallback do router, só com `catalog:manage` (a recepção perdeu a tela do cardápio; o
+  formulário de reserva usa `/v1/packages`, só leitura). Foto: `product_images` (bytea) + `/v1/catalog/images`, sem
+  bucket; trocar pela porta de imagem do módulo muda só `productImages.ts`. Migration 0004 copia cardápio, pacotes e
+  fotos com os mesmos ids. Antes do boot no `reservada_sdk`, os grafos `reservation` e `order` foram apagados para o
+  seed recriar com o resumo novo (a versão do banco manda).
+
+### Próximo: T2.4 (não feita)
+1. `notification-module` 0.5.0 já está no `package.json` da API; `notification-ui` 0.7.2 e `notification-client` 0.5.0
+   no painel (precisa de `@tanstack/react-query`, já instalado). Ler o README do módulo (seção de modelos declarados
+   pelo host: `templateDefinitions`, semente, restaurar padrão) e montar com fila em processo.
+2. Declarar um modelo por chave de `bot/shared/botTexts.constant.ts` (rótulo, descrição, variáveis `{{…}}`) e o da
+   resposta sugerida (`suggestReply` em `reservations.routes.ts`).
+3. `createWhatsAppModule`/`registerBotFlows` e `ensureBotFlows` passam a ler o texto renderizado do módulo por
+   empresa em vez de `botSettings` (`bot_texts`). Textos de `rejectionMessages`/`handoff.message` continuam fixos até o
+   runner aceitar resolvedor por empresa (lacuna 7).
+4. Painel: aba Robô → Textos com `TemplateDefinitionsEditor` (sai `BotTextsTab`, `MessageBubble`, tipos `BotText`,
+   `Message`). Migration: copiar `bot_texts` editados para versões do módulo e remover a tabela.
+5. Testes: texto editado no editor chega ao robô; restaurar padrão.
+
+### Lacunas do SDK vistas na fase 2
+10. `module-http` não confere a lista de escopos em rota `admin`: o host precisa negar identidade a quem não pode
+    escrever (não há escopo só de leitura nas rotas do catálogo).
+11. Rotas do `catalog-module` respondem `{ data, pagination }`, e o `products-ui` espera `{ data, total, page,
+    pageSize, totalPages }`; a listagem não traz `catalogName` e `productCount` do catálogo vem 0.
+12. `conversations-ui`: o simulador do workspace só abre sobre uma conversa já existente (não há "novo contato de
+    teste"); o contexto do `ConversationsWorkspace` não aceita rótulos do `ConversationContextPanel` (por isso o
+    resumo vai em `renderAboveTranscript`); o cabeçalho mostra `contactId` como telefone quando ele existe.
+13. `user-module`: sem troca de senha de outra pessoa pelo admin; `sameSite` não aceita `strict`.

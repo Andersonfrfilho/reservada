@@ -43,6 +43,10 @@ Meta; o **Simulador** do painel conversa com o robô. Em staging/produção `WHA
   seguida chama a equipe. Conversa do painel = sessão do módulo (`conversations.service.ts`).
   Contatos (nome) em `contacts`, atualizados pelo hook `onMessageReceived`. Simulador: `WHATSAPP_MODE=simulator`,
   `appSecret` aleatório por boot, número de teste com `0` na frente (`toPreviewContact`), sem rota de webhook.
+- Painel e login pelos SDKs (spec 003 fase 2): conversas, simulador e fluxos pelo `conversations-ui`; login e
+  equipe pelo `user-module` (público `staff`) + `user-ui`; cardápio e pacotes pelo `catalog-module` + `products-ui`
+  (rotas do módulo montadas pelo `module-http`, fotos em `product_images`). Estado e lacunas em
+  `specs/003-migracao-sdks/design-fase1.md` ("Estado fase 2").
 - Textos padrão do robô em `bot/shared/botTexts.constant.ts` (com `{{…}}`); o banco manda depois de editar no painel.
 - Seed por serviços (`apps/api/src/infra/database/seed.ts`); cardápio real em `seed-data/menuItems.json`
   (gerado de `../cardapio-sitio-da-veinha/src/menu.json`).

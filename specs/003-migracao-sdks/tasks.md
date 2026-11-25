@@ -32,12 +32,12 @@
 ## Fase 2 — Painel e login
 > 🤖 Modelo: `sonnet`
 
-- [ ] T2.1 `user-module` (público `staff`, bloqueio 5×/15 min, cookie próprio) + `user-ui` no painel; perfis
+- [x] T2.1 `user-module` (público `staff`, bloqueio 5×/15 min, cookie próprio) + `user-ui` no painel; perfis
   owner/manager/front_desk mapeados para as permissões atuais; regra do último dono no Reservada. Remove
   `modules/staff` próprio (mantém a auditoria do Reservada).
-- [ ] T2.2 `conversations-ui` no painel: workspace de conversas (assumir/devolver, resposta, janela de 24 h), editor de
+- [x] T2.2 `conversations-ui` no painel: workspace de conversas (assumir/devolver, resposta, janela de 24 h), editor de
   fluxos, respostas rápidas. Remove as telas próprias de conversas e simulador.
-- [ ] T2.3 `catalog-module` + `products-ui`: cardápio (categoria = seção, agenda de disponibilidade, foto) e pacotes
+- [x] T2.3 `catalog-module` + `products-ui`: cardápio (categoria = seção, agenda de disponibilidade, foto) e pacotes
   (preço sob consulta, `attributes` com capacidade e o que inclui). Migração dos dados do seed. Remove tabelas e telas
   próprias de cardápio e pacotes.
 - [ ] T2.4 `notification-module` + `notification-ui`: textos do robô e a resposta sugerida da reserva como modelos

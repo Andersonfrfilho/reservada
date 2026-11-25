@@ -28,7 +28,7 @@ export async function seedSitioDaVeinha(params: { readonly database: Database; r
   if (!email || !password) throw new Error('SEED_OWNER_EMAIL and SEED_OWNER_PASSWORD are required to seed a new tenant');
 
   const tenant = await tenantsService.create({
-    slug, ...SEED_TENANT, siteSettings: buildSeedSiteSettings({ reservationUrl: `${params.environment.PUBLIC_BASE_URL}/reservas/` }),
+    slug, ...SEED_TENANT, siteSettings: buildSeedSiteSettings({ reservationUrl: `${params.environment.PUBLIC_BASE_URL}/reservas/#disponibilidade` }),
   });
   const staffUsersService = new StaffUsersService(params.database, await createStaffUserModule(params));
   const owner = await staffUsersService.createInitialOwner({ tenantId: tenant.id, ip: SEED_IP, name: OWNER_NAME, email, password });

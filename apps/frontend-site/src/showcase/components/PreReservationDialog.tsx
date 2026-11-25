@@ -1,0 +1,118 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { useCallback, useRef, type FormEvent, type MouseEvent, type ReactNode } from 'react';
+
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useReservationForm } from '../../hooks/useReservationForm';
+import { maskPhone } from '../../lib/phoneMask';
+import type { BookingRequest } from '../BookingContext';
+import { useScrollLock } from '../hooks/useScrollLock';
+import { useShowcase } from '../ShowcaseContext';
+import { Icon } from './Icon';
+import { PortalField } from './PortalField';
+import { PreReservationSuccess } from './PreReservationSuccess';
+import { WhatsAppAlt } from './WhatsAppAlt';
+
+type PreReservationDialogProps = { readonly request: BookingRequest; readonly onClose: () => void };
+
+export function PreReservationDialog({ request, onClose }: PreReservationDialogProps): ReactNode {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const showcase = useShowcase();
+  const form = useReservationForm({
+    kind: request.kind, packageId: request.packageId ?? '', checkIn: request.checkIn ?? '', checkOut: request.checkOut ?? '',
+    guests: String(request.guests ?? 2),
+  });
+  const { values, errors } = form;
+  const offers = showcase.status === 'ready' ? [...showcase.offers.lodging, ...showcase.offers.event] : [];
+  const selected = offers.find((offer) => offer.id === values.packageId);
+  const handleEscape = useCallback(() => onClose(), [onClose]);
+  useFocusTrap(dialogRef, handleEscape);
+  useScrollLock(true);
+
+  function handleScrimClick(event: MouseEvent<HTMLDivElement>): void {
+    if (event.target === event.currentTarget) onClose();
+  }
+
+  function handlePackageChange(packageId: string): void {
+    form.setField('packageId', packageId);
+    const offer = offers.find((candidate) => candidate.id === packageId);
+    if (offer?.packageCategory !== undefined) form.setField('kind', offer.packageCategory);
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    void form.submit();
+  }
+
+  const title = values.kind === 'event' ? 'Reservar data do evento' : 'Reservar';
+  return (
+    <div className="checkout-scrim" onClick={handleScrimClick}>
+      <div className="checkout portal-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" ref={dialogRef} tabIndex={-1}>
+        <header className="checkout-head">
+          <h2 id="portalDialogTitle">{title}</h2>
+          <button type="button" className="icon-button" aria-label="Fechar" onClick={onClose}><Icon name="x" /></button>
+        </header>
+        <div className="checkout-body">
+          <div className="checkout-stage">
+            {form.confirmationCode !== undefined ? (
+              <PreReservationSuccess code={form.confirmationCode} title={selected?.title} onClose={onClose} />
+            ) : (
+              <>
+                <h3 className="step-title" tabIndex={-1}>{selected?.title ?? 'Pedido de reserva'}</h3>
+                <p className="portal-note">
+                  <Icon name="calendar" />
+                  <span>É um pedido de pré-reserva: a equipe confirma a data e o valor pelo WhatsApp. Nenhum pagamento é feito aqui.</span>
+                </p>
+                <form className="guest-form" noValidate onSubmit={handleSubmit}>
+                  <PortalField id="portalPackage" label="Pacote" icon="home" error={undefined}>
+                    <select id="portalPackage" value={values.packageId} onChange={(event) => handlePackageChange(event.target.value)}>
+                      <option value="">Ainda não sei</option>
+                      {offers.map((offer) => <option key={offer.id} value={offer.id}>{offer.title}</option>)}
+                    </select>
+                  </PortalField>
+                  <div className="quote-dates">
+                    <PortalField id="checkIn" label={values.kind === 'event' ? 'Data' : 'Entrada'} icon="calendar" error={errors.checkIn}>
+                      <input id="checkIn" type="date" value={values.checkIn} aria-invalid={errors.checkIn !== undefined} aria-describedby="checkInError" onChange={(event) => form.setField('checkIn', event.target.value)} />
+                    </PortalField>
+                    <PortalField id="checkOut" label={values.kind === 'event' ? 'Até' : 'Saída'} icon="calendar" error={errors.checkOut} {...(values.kind === 'event' ? { hint: 'opcional' } : {})}>
+                      <input id="checkOut" type="date" value={values.checkOut} min={values.checkIn} aria-invalid={errors.checkOut !== undefined} aria-describedby="checkOutError" onChange={(event) => form.setField('checkOut', event.target.value)} />
+                    </PortalField>
+                  </div>
+                  <PortalField id="guests" label="Pessoas" icon="users" error={errors.guests}>
+                    <input id="guests" type="number" inputMode="numeric" min={1} value={values.guests} aria-invalid={errors.guests !== undefined} aria-describedby="guestsError" onChange={(event) => form.setField('guests', event.target.value)} />
+                  </PortalField>
+                  <PortalField id="guestName" label="Nome" icon="user" error={errors.guestName}>
+                    <input id="guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} aria-describedby="guestNameError" onChange={(event) => form.setField('guestName', event.target.value)} />
+                  </PortalField>
+                  <PortalField id="guestPhone" label="WhatsApp" icon="phone" error={errors.guestPhone}>
+                    <input id="guestPhone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(35) 99999-9999" value={values.guestPhone} aria-invalid={errors.guestPhone !== undefined} aria-describedby="guestPhoneError" onChange={(event) => form.setField('guestPhone', maskPhone(event.target.value))} />
+                  </PortalField>
+                  <PortalField id="guestEmail" label="E-mail" icon="mail" error={errors.guestEmail}>
+                    <input id="guestEmail" type="email" autoComplete="email" value={values.guestEmail} aria-invalid={errors.guestEmail !== undefined} aria-describedby="guestEmailError" onChange={(event) => form.setField('guestEmail', event.target.value)} />
+                  </PortalField>
+                  <PortalField id="notes" label="Mensagem" icon="message" hint="opcional" error={undefined}>
+                    <textarea id="notes" rows={3} maxLength={1000} value={values.notes} onChange={(event) => form.setField('notes', event.target.value)} />
+                  </PortalField>
+                  <div className="form-field consent-field">
+                    <label htmlFor="acceptsPrivacy">
+                      <input id="acceptsPrivacy" type="checkbox" checked={values.acceptsPrivacy} aria-invalid={errors.acceptsPrivacy !== undefined} aria-describedby="acceptsPrivacyError" onChange={(event) => form.setField('acceptsPrivacy', event.target.checked)} />
+                      <span>Aceito que meus dados sejam usados só para tratar este pedido (LGPD)</span>
+                    </label>
+                    <span className="field-error" id="acceptsPrivacyError" role="alert">{errors.acceptsPrivacy ?? ''}</span>
+                  </div>
+                  {form.submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{form.submitError}</span></p>}
+                  <div className="checkout-actions">
+                    <WhatsAppAlt />
+                    <button type="submit" className="btn btn-primary" disabled={form.isSubmitting}>
+                      <Icon name="check" />
+                      <span>{form.isSubmitting ? 'Enviando…' : 'Enviar pedido'}</span>
+                    </button>
+                  </div>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -66,3 +66,31 @@ export type ReservationRequestBody = {
 };
 
 export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' };
+
+export type PackageCategory = 'lodging' | 'event';
+
+export type ShowcasePackage = {
+  readonly id: string;
+  readonly category: PackageCategory;
+  readonly name: string;
+  readonly description: string;
+  readonly priceCents: number | null;
+  readonly priceNote: string;
+  readonly includes: string;
+  readonly capacity: string;
+  readonly notes: string;
+  readonly photoUrl: string | null;
+};
+
+export type ShowcaseMenuItem = {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  readonly priceCents: number;
+  readonly photoUrl: string | null;
+};
+
+export type ShowcaseData = {
+  readonly packages: readonly ShowcasePackage[];
+  readonly menu: { readonly sections: readonly { readonly name: string; readonly items: readonly ShowcaseMenuItem[] }[] };
+};

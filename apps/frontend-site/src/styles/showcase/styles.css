@@ -1,0 +1,93 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Copied from docs/preview/assets/styles.css (client-approved prototype) and scoped under .showcase; edit the prototype first. */
+.showcase {
+  --teal: #1f8a8c;
+  --teal-dark: #146466;
+  --teal-deep: #0d4a4c;
+  --teal-tint: #e3f2f2;
+  --peach: #fbe6dc;
+  --peach-deep: #f4cdb9;
+  --cream: #fff8f4;
+  --ink: #12302f;
+  --ink-soft: #3f5a59;
+  --line: #e6dad2;
+  --white: #ffffff;
+  --amber: #f3b13f;
+  --amber-ink: #4a2f00;
+  --violet: #5b3fa6;
+  --slate: #d3d9d9;
+  --banner-h: 34px;
+  --radius: 16px;
+  --shadow: 0 10px 30px rgba(13, 74, 76, 0.14);
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+}
+
+.showcase *, .showcase *::before, .showcase *::after { box-sizing: border-box; }
+.showcase { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+.showcase { margin: 0; color: var(--ink); background: var(--cream); line-height: 1.55; font-size: 16px; overflow-x: hidden; }
+.showcase img, .showcase svg { max-width: 100%; }
+.showcase h1, .showcase h2, .showcase h3, .showcase p { margin-top: 0; }
+.showcase a { color: var(--teal-dark); }
+.showcase button, .showcase input, .showcase select, .showcase textarea { font: inherit; color: inherit; }
+.showcase button { cursor: pointer; }
+
+.showcase :focus-visible { outline: 3px solid var(--teal-deep); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
+.showcase .on-dark :focus-visible { outline-color: #fff; box-shadow: 0 0 0 2px var(--teal-deep); }
+
+.showcase .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.showcase .proto-banner {
+  position: sticky; top: 0; z-index: 1000; height: var(--banner-h);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px;
+  background: #0b2625; color: #fbe6dc; font-size: 0.8rem; letter-spacing: 0.01em;
+}
+.showcase .proto-banner a { color: #fff; text-decoration: none; font-weight: 600; white-space: nowrap; }
+.showcase .proto-banner a:hover { text-decoration: underline; }
+.showcase .proto-banner .tag { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.showcase .proto-banner .tag::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+.showcase .proto-banner.is-centered { justify-content: center; }
+.showcase .proto-banner.is-centered .tag { margin-left: 0; }
+
+.showcase .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 10px 20px; border-radius: 999px; border: 2px solid transparent;
+  font-weight: 600; text-decoration: none; transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.showcase .btn:hover { transform: translateY(-1px); }
+.showcase .btn-primary { background: var(--teal-dark); color: #fff; }
+.showcase .btn-primary:hover { background: var(--teal-deep); }
+.showcase .btn-light { background: var(--peach); color: var(--teal-deep); }
+.showcase .btn-ghost { background: transparent; color: var(--teal-dark); border-color: var(--teal-dark); }
+.showcase .btn-ghost-light { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.7); }
+
+.showcase .site-footer { padding: 28px 16px; text-align: center; color: var(--ink-soft); font-size: 0.9rem; }
+.showcase .site-footer p { margin: 2px 0; }
+
+.showcase .rich { font-size: 0.95rem; }
+.showcase .rich p { margin: 0; }
+.showcase .rich-title { font-weight: 700; margin-bottom: 6px !important; }
+.showcase .rich-units ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 220px; }
+.showcase .rich-units li, .showcase .rich-unit { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; column-gap: 10px; padding: 6px; border-radius: 12px; background: rgba(31, 138, 140, 0.1); }
+.showcase .rich-unit { min-width: 240px; }
+.showcase .rich-unit-body { display: grid; }
+.showcase .rich-unit-photo { grid-row: 1 / span 2; width: 56px; height: 56px; border-radius: 10px; object-fit: cover; }
+.showcase .rich-unit .rich-unit-photo { grid-row: 1; }
+.showcase .rich-unit-name { grid-column: 2; font-weight: 700; }
+.showcase .rich-unit .rich-unit-name, .showcase .rich-unit .rich-unit-detail { grid-column: auto; }
+.showcase .rich-unit .rich-unit-price { grid-column: auto; grid-row: 1; }
+.showcase .rich-unit-detail { grid-column: 2; font-size: 0.82rem; color: var(--ink-soft); }
+.showcase .rich-unit-price { grid-column: 3; grid-row: 1 / span 2; align-self: center; color: var(--teal-deep); }
+.showcase .rich-receipt dl { margin: 0; display: grid; gap: 4px; min-width: 220px; }
+.showcase .rich-receipt dl div { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px dashed rgba(0, 0, 0, 0.15); padding-bottom: 4px; }
+.showcase .rich-receipt dt { color: var(--ink-soft); }
+.showcase .rich-receipt dd { margin: 0; font-weight: 600; text-align: right; }
+.showcase .rich-pix code { display: block; padding: 8px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.06); font-size: 0.72rem; line-height: 1.4; word-break: break-all; max-height: 4.4em; overflow: hidden; }
+.showcase .rich-copy { margin-top: 8px; min-height: 40px; width: 100%; border: 1px solid var(--teal-dark); background: #fff; color: var(--teal-dark); border-radius: 10px; font-weight: 600; }
+.showcase .rich-copy:hover { background: var(--teal-tint); }
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase { scroll-behavior: auto; }
+  .showcase *, .showcase *::before, .showcase *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+.showcase [hidden] { display: none !important; }

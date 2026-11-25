@@ -296,6 +296,21 @@ describe('A2.1 A7 catalog and site settings', () => {
     expect(site.packages.event.length).toBeGreaterThan(0);
   });
 
+  test('the public showcase serves active packages and the available menu without internal fields', async () => {
+    const slug = environment.DEFAULT_TENANT_SLUG;
+    const response = await context.request({ method: 'GET', path: `/v1/public/${slug}/showcase` });
+    expect(response.status).toBe(200);
+    const showcase = dataOf<{ packages: Record<string, unknown>[]; menu: { sections: { name: string; items: Record<string, unknown>[] }[] } }>(response.body);
+    expect(showcase.packages.length).toBeGreaterThan(0);
+    expect(Object.keys(showcase.packages[0] ?? {}).sort()).toEqual(
+      ['capacity', 'category', 'description', 'id', 'includes', 'name', 'notes', 'photoUrl', 'priceCents', 'priceNote'],
+    );
+    expect(showcase.packages.every((item) => item['category'] === 'lodging' || item['category'] === 'event')).toBe(true);
+    expect(showcase.menu.sections.length).toBeGreaterThan(0);
+    expect(Object.keys(showcase.menu.sections[0]?.items[0] ?? {}).sort()).toEqual(['description', 'id', 'name', 'photoUrl', 'priceCents']);
+    expect((await context.request({ method: 'GET', path: '/v1/public/nao-existe/showcase' })).status).toBe(404);
+  });
+
   test('the public site shows the announcement only inside its period', async () => {
     const slug = environment.DEFAULT_TENANT_SLUG;
     const settings = dataOf<Record<string, unknown>>((await context.request({ method: 'GET', path: '/v1/settings/site', token: ownerToken })).body);

@@ -1,0 +1,19 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Copied from docs/preview/assets/portal.css (client-approved prototype) and scoped under .showcase; edit the prototype first. */
+.showcase .wa-alt { flex: none; text-decoration: none; color: var(--teal-deep); }
+.showcase .wa-alt.is-light { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.4); color: #fff; }
+.showcase .wa-alt.is-light:hover { background: rgba(255, 255, 255, 0.24); }
+.showcase .offer-actions .wa-alt { flex: none; }
+.showcase .booking-actions { display: flex; align-items: center; gap: 8px; }
+.showcase .booking-actions .btn { flex: 1; justify-content: center; }
+.showcase .booking-hint { margin: 6px 0 0; font-size: 0.85rem; color: var(--ink-soft); }
+.showcase .portal-note { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--teal-tint); color: var(--ink); font-size: 0.88rem; text-align: left; }
+.showcase .portal-note .icon { flex: none; margin-top: 2px; color: var(--teal-dark); }
+.showcase .event-status { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 8px 12px; border-radius: 12px; font-weight: 600; }
+.showcase .event-status.is-ok { background: #d6f0e0; color: #145a35; }
+.showcase .event-status.is-blocked { background: var(--amber); color: var(--amber-ink); }
+.showcase .portal-dialog select, .showcase .portal-dialog input[type="date"], .showcase .portal-dialog input[type="number"], .showcase .portal-dialog textarea { min-height: 48px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--cream); font: inherit; width: 100%; }
+.showcase .portal-dialog select:focus, .showcase .portal-dialog input:focus, .showcase .portal-dialog textarea:focus { border-color: var(--teal); }
+.showcase .quote-dates { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+.showcase .portal-dialog .checkout-actions { align-items: center; }
+.showcase .portal-dialog .success-panel .price-list { width: 100%; }

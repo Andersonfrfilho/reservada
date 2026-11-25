@@ -20,7 +20,7 @@ export type PackageInput = {
   readonly isPaused: boolean;
 };
 
-export type PackageView = PackageInput & { readonly id: string };
+export type PackageView = PackageInput & { readonly id: string; readonly description: string; readonly photoUrl: string | null };
 
 export type ListPackagesParams = {
   readonly tenantId: string;
@@ -78,5 +78,7 @@ function toView(product: Product): PackageView {
     notes: readAttribute(product, 'notes'),
     position: product.sortOrder,
     isPaused: !product.active,
+    description: product.description ?? '',
+    photoUrl: product.imageUrl,
   };
 }

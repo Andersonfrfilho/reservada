@@ -12,6 +12,7 @@ import { buildCatalogRoutes } from '@/modules/catalog/catalog.routes';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { buildCatalogHttp } from '@/modules/catalog/catalogHttp';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
+import { buildShowcaseRoutes } from '@/modules/catalog/showcase.routes';
 import { ProductImagesStore } from '@/modules/catalog/productImages';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { BotTextRenderer } from '@/modules/notification/botTextRenderer';
@@ -90,6 +91,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
     ...buildTenantsRoutes({ tenantsService, packagesService }),
+    ...buildShowcaseRoutes({ tenantsService, packagesService, menuItemsService }),
     ...buildGuestsRoutes({ guestsService, reservationsService, tenantsService }),
   ];
   routes.push(...buildSystemRoutes({ routes, isProduction: resolveAppEnvironment(environment) === 'production' }));

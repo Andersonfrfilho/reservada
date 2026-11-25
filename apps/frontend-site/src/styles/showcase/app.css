@@ -1,0 +1,7 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Differences from the prototype that the app needs: no prototype banner, sticky header inside the wrapper, LGPD consent. */
+.showcase { --banner-h: 0px; overflow-x: clip; }
+.showcase .consent-field label { align-items: flex-start; font-weight: 500; }
+.showcase .consent-field input[type='checkbox'] { flex: none; width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; padding: 0; accent-color: var(--teal-dark); }
+.showcase .showcase-state { max-width: 1120px; margin: 0 auto; padding: 72px 16px; text-align: center; color: var(--ink-soft); }
+.showcase a.chat-fab { text-decoration: none; }

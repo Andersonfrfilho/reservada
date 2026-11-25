@@ -16,10 +16,11 @@ import { buildGuestsRoutes } from '@/modules/guests/guests.routes';
 import { GUEST_SESSION_COOKIE, GuestsService } from '@/modules/guests/guests.service';
 import { buildReservationsRoutes } from '@/modules/reservations/reservations.routes';
 import { ReservationsService } from '@/modules/reservations/reservations.service';
+import type { UserModule } from '@adatechnology/user-module';
+
 import { buildStaffRoutes } from '@/modules/staff/staff.routes';
-import { StaffAuthService } from '@/modules/staff/staffAuth.service';
 import { StaffUsersService } from '@/modules/staff/staffUsers.service';
-import { verifyAccessToken } from '@/modules/staff/shared/tokens';
+import { toStaffRole } from '@/modules/staff/staffUsers.service';
 import { buildTenantsRoutes } from '@/modules/tenants/tenants.routes';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 import { buildConversationsRoutes } from '@/modules/whatsapp/conversations.routes';
@@ -32,6 +33,7 @@ import { createWhatsAppModule, type WhatsAppModule } from '@/modules/whatsapp/wh
 const BEARER_PREFIX = 'Bearer ';
 
 export type CreateApplicationParams = {
+  readonly userModule: UserModule;
   readonly environment: Environment;
   readonly database: Database;
   readonly now?: () => Date;
@@ -56,8 +58,8 @@ export function createApplication(params: CreateApplicationParams): Application 
   const { database, environment } = params;
   const realtimeHub = new RealtimeHub();
   const tenantsService = new TenantsService(database);
-  const staffAuthService = new StaffAuthService(database);
-  const staffUsersService = new StaffUsersService(database, staffAuthService);
+  const { userModule } = params;
+  const staffUsersService = new StaffUsersService(database, userModule);
   const contactsRepository = new ContactsRepository();
   const botSettings = new BotSettingsService(database);
   const packagesService = new PackagesService(database);
@@ -72,7 +74,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const conversationsService = new ConversationsService({ database, whatsapp });
 
   const routes: RouteDefinition[] = [
-    ...buildStaffRoutes({ database, staffAuthService, staffUsersService, tenantsService }),
+    ...buildStaffRoutes({ database, userModule, staffUsersService, tenantsService }),
     ...buildConversationsRoutes({ conversationsService, realtimeHub }),
     ...buildWhatsAppRoutes({ environment, database, whatsapp, conversationsService, tenantsService }),
     ...buildFlowsRoutes({ whatsapp }),
@@ -88,7 +90,11 @@ export function createApplication(params: CreateApplicationParams): Application 
     routes,
     allowedOrigins: new Set([environment.PANEL_ORIGIN, environment.SITE_ORIGIN, environment.PUBLIC_BASE_URL,
       ...environment.EXTRA_ALLOWED_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean)]),
-    authenticateStaff: async (header) => (header?.startsWith(BEARER_PREFIX) ? verifyAccessToken(header.slice(BEARER_PREFIX.length)) : undefined),
+    authenticateStaff: async (header) => {
+      if (!header?.startsWith(BEARER_PREFIX)) return undefined;
+      const claims = await userModule.verifyAccessToken(header.slice(BEARER_PREFIX.length));
+      return claims?.companyId ? { staffId: claims.sub, tenantId: claims.companyId, role: toStaffRole(claims.role) } : undefined;
+    },
     authenticateGuest: async (cookies) => guestsService.authenticate(cookies[GUEST_SESSION_COOKIE]),
     isSecureCookie: environment.PUBLIC_BASE_URL.startsWith('https://'),
   });

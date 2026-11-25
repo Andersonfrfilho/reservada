@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { sql } from 'drizzle-orm';
 
+import { createStaffUserModule } from '@/modules/staff/staffUserModule';
 import { createApplication, type Application } from '@/app';
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
@@ -38,6 +39,7 @@ export async function resetDatabase(): Promise<void> {
   if (!environment.DATABASE_URL.includes('_test')) throw new Error('refusing to reset a non-test database');
   await database.execute(sql`DROP SCHEMA IF EXISTS public CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS meta_whatsapp CASCADE`);
+  await database.execute(sql`DROP SCHEMA IF EXISTS "user" CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS drizzle CASCADE`);
   await database.execute(sql`CREATE SCHEMA public`);
   await runMigrations();
@@ -84,7 +86,7 @@ export async function createTestContext(options: { readonly now?: () => Date } =
   const failures = { remaining: 0 };
   const graph = startFakeGraph({ sent, failures });
   const application = createApplication({
-    environment, database, graphBaseUrl: `http://localhost:${graph.port}`, ...(options.now ? { now: options.now } : {}),
+    environment, database, userModule: await createStaffUserModule({ database, environment }), graphBaseUrl: `http://localhost:${graph.port}`, ...(options.now ? { now: options.now } : {}),
   });
   await application.initialize();
 

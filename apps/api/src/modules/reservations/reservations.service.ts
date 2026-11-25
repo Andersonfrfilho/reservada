@@ -1,9 +1,10 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { sessions } from '@adatechnology/meta-whatsapp-module';
+import { users } from '@adatechnology/user-module/schema';
 import { and, asc, count, desc, eq, ilike, inArray, or, type SQL } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
-import { auditEvents, contacts, packages, reservations, staffUsers } from '@/infra/database/schema';
+import { auditEvents, contacts, packages, reservations } from '@/infra/database/schema';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
@@ -91,8 +92,8 @@ export class ReservationsService {
 
   async findById(params: TenantReservation): Promise<ReservationView & { history: AuditEntryView[] }> {
     const row = await this.findRow(params);
-    const history = await this.database.select({ event: auditEvents, actorName: staffUsers.name }).from(auditEvents)
-      .leftJoin(staffUsers, eq(staffUsers.id, auditEvents.actorId))
+    const history = await this.database.select({ event: auditEvents, actorName: users.name }).from(auditEvents)
+      .leftJoin(users, eq(users.id, auditEvents.actorId))
       .where(and(eq(auditEvents.tenantId, params.tenantId), eq(auditEvents.targetKind, 'reservation'), eq(auditEvents.targetId, row.id)))
       .orderBy(desc(auditEvents.createdAt));
     return {

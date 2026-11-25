@@ -4,7 +4,6 @@ import { check, date, index, integer, pgTable, text, timestamp, uniqueIndex, uui
 
 import { packages } from './catalog';
 import { contacts } from './contacts';
-import { staffUsers } from './staff';
 import { tenants } from './tenants';
 
 export const guestAccounts = pgTable(
@@ -52,7 +51,8 @@ export const reservations = pgTable(
     notes: text('notes').notNull().default(''),
     status: varchar('status', { length: 20 }).notNull().default('pending'),
     statusNote: text('status_note').notNull().default(''),
-    createdByStaffId: uuid('created_by_staff_id').references(() => staffUsers.id),
+    // Panel user id (user-module, audience `staff`); no FK across schemas.
+    createdByStaffId: uuid('created_by_staff_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

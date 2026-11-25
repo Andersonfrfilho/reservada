@@ -1,14 +1,16 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, asc, eq, ne } from 'drizzle-orm';
+import { EmailAlreadyExistsError, type UserProfile } from '@adatechnology/user-contracts';
+import type { UserModule } from '@adatechnology/user-module';
 
 import type { Database } from '@/infra/database/connection';
-import { staffUsers } from '@/infra/database/schema';
 import { NotFoundError } from '@/shared/errors/AppError';
 
 import { AUDIT_ACTION, recordAudit } from './shared/audit';
-import { STAFF_ROLE, STAFF_STATUS, type StaffRole, type StaffStatus } from './shared/permissions.constant';
+import { STAFF_ROLE, STAFF_ROLES, STAFF_STATUS, type StaffRole, type StaffStatus } from './shared/permissions.constant';
 import { EmailAlreadyUsedError, LastOwnerError } from './shared/staff.errors';
-import type { StaffAuthService } from './staffAuth.service';
+
+// A tenant's whole team fits in one page; the last-owner rule needs every member.
+const TEAM_PAGE_SIZE = 200;
 
 export type StaffListItem = {
   readonly id: string;
@@ -16,136 +18,116 @@ export type StaffListItem = {
   readonly email: string;
   readonly role: StaffRole;
   readonly status: StaffStatus;
+  readonly isLocked: boolean;
   readonly lastLoginAt: string | null;
-  readonly createdAt: string;
 };
 
-export type CreateStaffParams = {
-  readonly tenantId: string;
-  readonly actorId: string;
-  readonly ip: string;
+type Actor = { readonly tenantId: string; readonly actorId: string; readonly ip: string };
+
+export type CreateStaffParams = Actor & {
   readonly name: string;
   readonly email: string;
   readonly password: string;
   readonly role: StaffRole;
 };
 
-export type UpdateStaffParams = {
-  readonly tenantId: string;
-  readonly actorId: string;
-  readonly ip: string;
+export type UpdateStaffParams = Actor & {
   readonly staffId: string;
   readonly name?: string | undefined;
   readonly role?: StaffRole | undefined;
   readonly status?: StaffStatus | undefined;
-  readonly password?: string | undefined;
+  readonly unlock?: boolean | undefined;
 };
 
+export function toStaffRole(role: string): StaffRole {
+  return (STAFF_ROLES as readonly string[]).includes(role) ? (role as StaffRole) : STAFF_ROLE.FRONT_DESK;
+}
+
+function toListItem(profile: UserProfile): StaffListItem {
+  return {
+    id: profile.id,
+    name: profile.name,
+    email: profile.email,
+    role: toStaffRole(profile.role),
+    status: profile.isActive ? STAFF_STATUS.ACTIVE : STAFF_STATUS.INACTIVE,
+    isLocked: profile.lockedUntil !== undefined,
+    lastLoginAt: profile.lastSeenAt ? new Date(profile.lastSeenAt).toISOString() : null,
+  };
+}
+
+// The team lives in `user-module` (audience `staff`); the Reservada keeps its roles, the last-owner rule and the audit.
 export class StaffUsersService {
-  constructor(private readonly database: Database, private readonly staffAuthService: StaffAuthService) {}
+  constructor(private readonly database: Database, private readonly userModule: UserModule) {}
 
   async list(tenantId: string): Promise<StaffListItem[]> {
-    const rows = await this.database.select().from(staffUsers)
-      .where(eq(staffUsers.tenantId, tenantId))
-      .orderBy(asc(staffUsers.status), asc(staffUsers.name));
-    return rows.map(toListItem);
+    const page = await this.userModule.useCases.listUsers.execute({ companyId: tenantId, page: 1, perPage: TEAM_PAGE_SIZE });
+    return page.data.map(toListItem)
+      .sort((left, right) => left.status.localeCompare(right.status) || left.name.localeCompare(right.name, 'pt-BR'));
   }
 
   async findProfile(params: { readonly tenantId: string; readonly staffId: string }): Promise<StaffListItem> {
-    const [row] = await this.database.select().from(staffUsers)
-      .where(and(eq(staffUsers.tenantId, params.tenantId), eq(staffUsers.id, params.staffId)));
-    if (!row) throw new NotFoundError('Usuário');
-    return toListItem(row);
+    const profile = await this.userModule.useCases.getProfile.execute({ id: params.staffId, companyId: params.tenantId })
+      .catch(() => { throw new NotFoundError('Usuário'); });
+    return toListItem(profile);
   }
 
   async create(params: CreateStaffParams): Promise<StaffListItem> {
-    const email = params.email.trim().toLowerCase();
-    await this.ensureEmailFree({ tenantId: params.tenantId, email, exceptId: undefined });
-    const [row] = await this.database.insert(staffUsers).values({
-      tenantId: params.tenantId,
-      name: params.name.trim(),
-      email,
-      passwordHash: await Bun.password.hash(params.password),
-      role: params.role,
-    }).returning();
-    if (!row) throw new NotFoundError('Usuário');
+    const created = await this.createUser(params);
     await recordAudit({
       executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
-      action: AUDIT_ACTION.STAFF_CREATED, targetKind: 'staff', targetId: row.id, metadata: { role: params.role },
+      action: AUDIT_ACTION.STAFF_CREATED, targetKind: 'staff', targetId: created.id, metadata: { role: params.role },
     });
-    return toListItem(row);
+    return created;
   }
 
   async createInitialOwner(params: Omit<CreateStaffParams, 'actorId' | 'role'>): Promise<StaffListItem> {
-    const [row] = await this.database.insert(staffUsers).values({
-      tenantId: params.tenantId, name: params.name.trim(), email: params.email.trim().toLowerCase(),
-      passwordHash: await Bun.password.hash(params.password), role: STAFF_ROLE.OWNER,
-    }).returning();
-    if (!row) throw new NotFoundError('Usuário');
+    const created = await this.createUser({ ...params, role: STAFF_ROLE.OWNER });
     await recordAudit({
       executor: this.database, tenantId: params.tenantId, actorId: undefined, actorKind: 'system', ip: params.ip,
-      action: AUDIT_ACTION.STAFF_CREATED, targetKind: 'staff', targetId: row.id, metadata: { role: STAFF_ROLE.OWNER },
+      action: AUDIT_ACTION.STAFF_CREATED, targetKind: 'staff', targetId: created.id, metadata: { role: STAFF_ROLE.OWNER },
     });
-    return toListItem(row);
+    return created;
   }
 
   async update(params: UpdateStaffParams): Promise<StaffListItem> {
-    const current = await this.findRow(params);
+    const current = await this.findProfile(params);
     const isLosingOwner = current.role === STAFF_ROLE.OWNER && current.status === STAFF_STATUS.ACTIVE
       && ((params.role !== undefined && params.role !== STAFF_ROLE.OWNER) || params.status === STAFF_STATUS.INACTIVE);
     if (isLosingOwner) await this.ensureAnotherActiveOwner({ tenantId: params.tenantId, staffId: current.id });
-    const [row] = await this.database.update(staffUsers).set({
-      ...(params.name !== undefined ? { name: params.name.trim() } : {}),
-      ...(params.role !== undefined ? { role: params.role } : {}),
-      ...(params.status !== undefined ? { status: params.status } : {}),
-      ...(params.password !== undefined ? { passwordHash: await Bun.password.hash(params.password), failedLogins: 0, lockedUntil: null } : {}),
-      updatedAt: new Date(),
-    }).where(eq(staffUsers.id, current.id)).returning();
-    if (!row) throw new NotFoundError('Usuário');
-    if (params.status === STAFF_STATUS.INACTIVE || params.role !== undefined || params.password !== undefined) {
-      await this.staffAuthService.revokeAllSessions(current.id);
+    const { useCases } = this.userModule;
+    if (params.name !== undefined && params.name.trim() !== current.name) {
+      await useCases.updateProfile.execute({ id: current.id, name: params.name.trim(), companyId: params.tenantId });
     }
+    const hasAdminChange = params.role !== undefined || params.status !== undefined || params.unlock === true;
+    const updated = hasAdminChange
+      ? await useCases.updateUser.execute({
+        id: current.id, companyId: params.tenantId,
+        ...(params.role !== undefined ? { role: params.role } : {}),
+        ...(params.status !== undefined ? { isActive: params.status === STAFF_STATUS.ACTIVE } : {}),
+        ...(params.unlock ? { unlock: true } : {}),
+      })
+      : await useCases.getProfile.execute({ id: current.id, companyId: params.tenantId });
     await recordAudit({
       executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
       action: params.status === STAFF_STATUS.INACTIVE ? AUDIT_ACTION.STAFF_DEACTIVATED : AUDIT_ACTION.STAFF_UPDATED,
-      targetKind: 'staff', targetId: current.id,
-      metadata: { role: params.role, status: params.status, passwordChanged: params.password !== undefined },
+      targetKind: 'staff', targetId: current.id, metadata: { role: params.role, status: params.status, unlocked: params.unlock === true },
     });
-    return toListItem(row);
+    return toListItem(updated);
   }
 
-  private async findRow(params: { readonly tenantId: string; readonly staffId: string }): Promise<typeof staffUsers.$inferSelect> {
-    const [row] = await this.database.select().from(staffUsers)
-      .where(and(eq(staffUsers.tenantId, params.tenantId), eq(staffUsers.id, params.staffId)));
-    if (!row) throw new NotFoundError('Usuário');
-    return row;
+  private async createUser(params: Omit<CreateStaffParams, 'actorId' | 'ip'>): Promise<StaffListItem> {
+    const profile = await this.userModule.useCases.createUser.execute({
+      email: params.email.trim().toLowerCase(), name: params.name.trim(), password: params.password, role: params.role, companyId: params.tenantId,
+    }).catch((error: unknown) => {
+      if (error instanceof EmailAlreadyExistsError) throw new EmailAlreadyUsedError();
+      throw error;
+    });
+    return toListItem(profile);
   }
 
-  private async ensureEmailFree(params: { tenantId: string; email: string; exceptId: string | undefined }): Promise<void> {
-    const [existing] = await this.database.select({ id: staffUsers.id }).from(staffUsers)
-      .where(and(eq(staffUsers.tenantId, params.tenantId), eq(staffUsers.email, params.email)));
-    if (existing && existing.id !== params.exceptId) throw new EmailAlreadyUsedError();
+  private async ensureAnotherActiveOwner(params: { readonly tenantId: string; readonly staffId: string }): Promise<void> {
+    const team = await this.list(params.tenantId);
+    const hasOther = team.some((member) => member.id !== params.staffId && member.role === STAFF_ROLE.OWNER && member.status === STAFF_STATUS.ACTIVE);
+    if (!hasOther) throw new LastOwnerError();
   }
-
-  private async ensureAnotherActiveOwner(params: { tenantId: string; staffId: string }): Promise<void> {
-    const [other] = await this.database.select({ id: staffUsers.id }).from(staffUsers).where(and(
-      eq(staffUsers.tenantId, params.tenantId),
-      eq(staffUsers.role, STAFF_ROLE.OWNER),
-      eq(staffUsers.status, STAFF_STATUS.ACTIVE),
-      ne(staffUsers.id, params.staffId),
-    ));
-    if (!other) throw new LastOwnerError();
-  }
-}
-
-function toListItem(row: typeof staffUsers.$inferSelect): StaffListItem {
-  return {
-    id: row.id,
-    name: row.name,
-    email: row.email,
-    role: row.role as StaffRole,
-    status: row.status as StaffStatus,
-    lastLoginAt: row.lastLoginAt?.toISOString() ?? null,
-    createdAt: row.createdAt.toISOString(),
-  };
 }

@@ -20,3 +20,8 @@ a { color: var(--teal-dark); }
 .ada-attribution-mark { flex: none; width: 1.75rem; height: 1.75rem; object-fit: contain; }
 .ada-attribution-text { display: grid; opacity: 0.85; }
 .ada-attribution a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.15em; }
+
+/* Tailwind preflight (img { height: auto }) overrides the logos height attribute. */
+.mobile-bar img { height: 30px; width: auto; }
+.sidebar-brand img { height: 34px; width: auto; }
+.login-card img { height: 64px; width: auto; }

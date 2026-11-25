@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { messages, sessions, type SessionRow } from '@adatechnology/meta-whatsapp-module';
 import { WindowExpiredError } from '@adatechnology/meta-whatsapp-contracts';
+import { users } from '@adatechnology/user-module/schema';
 import { and, desc, eq, ilike, isNotNull, lt, or, sql, type SQL } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
-import { contacts, staffUsers } from '@/infra/database/schema';
+import { contacts } from '@/infra/database/schema';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { NotFoundError } from '@/shared/errors/AppError';
 
@@ -69,8 +70,8 @@ export class ConversationsService {
     await this.findSession(params);
     const conditions = [eq(messages.companyId, params.tenantId), eq(messages.sessionId, params.conversationId)];
     if (params.before) conditions.push(lt(messages.createdAt, new Date(params.before)));
-    const rows = await this.database.select({ message: messages, staffName: staffUsers.name }).from(messages)
-      .leftJoin(staffUsers, eq(staffUsers.id, messages.agentUserId))
+    const rows = await this.database.select({ message: messages, staffName: users.name }).from(messages)
+      .leftJoin(users, eq(users.id, messages.agentUserId))
       .where(and(...conditions)).orderBy(desc(messages.createdAt), desc(messages.id)).limit(params.limit);
     return rows.reverse().map((row) => toMessagePayload({ row: row.message, agentName: row.staffName }));
   }
@@ -147,7 +148,7 @@ export class ConversationsService {
       throw new WhatsAppSendFailedError();
     });
     if (!row) throw new NotFoundError('Mensagem');
-    const [staff] = await this.database.select({ name: staffUsers.name }).from(staffUsers).where(eq(staffUsers.id, params.actorId));
+    const [staff] = await this.database.select({ name: users.name }).from(users).where(eq(users.id, params.actorId));
     return toMessagePayload({ row, agentName: staff?.name ?? null });
   }
 }

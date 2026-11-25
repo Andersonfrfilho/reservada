@@ -3,7 +3,7 @@ import { environment, type Environment } from '@/config/environment';
 import { BotSettingsService } from '@/modules/bot/botSettings.service';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
-import { StaffAuthService } from '@/modules/staff/staffAuth.service';
+import { createStaffUserModule } from '@/modules/staff/staffUserModule';
 import { StaffUsersService } from '@/modules/staff/staffUsers.service';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 import { createLogger } from '@/shared/logging/logger';
@@ -27,7 +27,7 @@ export async function seedSitioDaVeinha(params: { readonly database: Database; r
   const tenant = await tenantsService.create({
     slug, ...SEED_TENANT, siteSettings: buildSeedSiteSettings({ reservationUrl: `${params.environment.PUBLIC_BASE_URL}/reservas/` }),
   });
-  const staffUsersService = new StaffUsersService(params.database, new StaffAuthService(params.database));
+  const staffUsersService = new StaffUsersService(params.database, await createStaffUserModule(params));
   const owner = await staffUsersService.createInitialOwner({ tenantId: tenant.id, ip: SEED_IP, name: OWNER_NAME, email, password });
   const actor = { tenantId: tenant.id, actorId: owner.id, ip: SEED_IP };
 

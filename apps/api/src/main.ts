@@ -7,6 +7,7 @@ import { runMigrations } from '@/infra/database/migrate';
 import { createStaticHandler } from '@/infra/http/staticFiles';
 import { createLogger } from '@/shared/logging/logger';
 
+import { createStaffUserModule } from '@/modules/staff/staffUserModule';
 import { createApplication } from './app';
 
 const logger = createLogger('main');
@@ -23,7 +24,7 @@ const REPOSITORY_ROOT = environment.STATIC_ROOT ?? resolve(import.meta.dir, '../
 
 if (environment.NODE_ENV === 'production') await runMigrations();
 
-const application = createApplication({ environment, database });
+const application = createApplication({ environment, database, userModule: await createStaffUserModule({ database, environment }) });
 await application.initialize();
 const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT });
 

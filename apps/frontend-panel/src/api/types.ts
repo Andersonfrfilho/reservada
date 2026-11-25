@@ -150,6 +150,6 @@ export type StaffUser = {
   email: string;
   role: Role;
   status: 'active' | 'inactive';
+  isLocked: boolean;
   lastLoginAt: string | null;
-  createdAt: string;
 };

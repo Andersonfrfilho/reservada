@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { environment } from '@/config/environment';
 
 import { buildPng } from './imageFixtures';
-import { createTestContext, dataOf, type TestContext } from './testApplication';
+import { clearCompanyMedia, createTestContext, dataOf, type TestContext } from './testApplication';
 
 setDefaultTimeout(30_000);
 
@@ -40,6 +40,7 @@ async function listPhotos(): Promise<Photos> {
 beforeAll(async () => {
   context = await createTestContext();
   ownerToken = await context.loginAsOwner();
+  await clearCompanyMedia({ context, token: ownerToken });
   const password = 'senha-forte-123';
   await context.request({ method: 'POST', path: '/v1/staff', token: ownerToken, body: { name: 'Recepção', email: 'recepcao-fotos@teste.local', role: 'front_desk', password } });
   const login = await context.request({ method: 'POST', path: '/v1/auth/login', body: { email: 'recepcao-fotos@teste.local', password }, ip: 'login-recepcao-fotos' });

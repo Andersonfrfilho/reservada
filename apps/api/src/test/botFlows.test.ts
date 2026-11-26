@@ -150,7 +150,7 @@ describe('A1 front desk', () => {
     expect(replies[0]?.body).toContain('Oi, Maria!');
     expect(replies[1]?.kind).toBe('list');
     expect(optionIds(replies[1])).toEqual(['lodging_packages', 'event_packages', 'restaurant_menu', 'advance_order', 'reservation_request', 'site_link', 'faq', 'human']);
-    expect(replies[1]?.options[0]?.description).toBe('Fim de semana na Casa da Roça');
+    expect(replies[1]?.options[0]?.description).toBe('Fim de semana na Casa do Lago');
   });
 
   test('A1.3 free text answered from the FAQ by keyword, then "anything else?"', async () => {
@@ -462,7 +462,7 @@ describe('B packages ask dates and people before the list', () => {
     await chat.text('14/12');
     const list = await chat.text('4');
     expect(list.at(-1)?.kind).toBe('list');
-    expect(titlesOf(list)).toContain('Casa da Roça');
+    expect(titlesOf(list)).toContain('Casa do Lago');
     expect(titlesOf(list)).not.toContain('Chalé de teste');
     const small = openChat();
     const smallList = await browsePackages({ chat: small, menuId: 'lodging_packages', answers: ['12/12', '14/12', '2'] });
@@ -649,7 +649,7 @@ describe('A5 texts edited in the template editor', () => {
     });
     expect(edited.status).toBe(201);
     const first = await openChat().text('oi');
-    expect(first[0]?.body).toBe('Fala, Maria! Bem-vinda ao Sítio da Véinha.');
+    expect(first[0]?.body).toBe('Fala, Maria! Bem-vinda ao Pousada Exemplo.');
 
     const items = dataOf<{ key: string; isCustomized: boolean; current?: { id: string } }[]>((await asOwner('GET', '/v1/notification-template-definitions')).body);
     const welcome = items.find((item) => item.key === WELCOME_KEY);

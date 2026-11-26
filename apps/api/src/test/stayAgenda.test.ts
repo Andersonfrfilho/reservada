@@ -37,7 +37,7 @@ describe('contagem de dias até a estadia (America/Sao_Paulo)', () => {
 
 describe('arquivo .ics da estadia', () => {
   const PLACE = { siteName: 'Pousada Exemplo', locationLabel: 'Cidade Exemplo' };
-  const ics = buildStayIcs({ code: 'RSV-AB12', packageName: 'Casa da Roça', checkIn: '2026-12-11', checkOut: '2026-12-13', guests: 4, now: MIDDAY, ...PLACE });
+  const ics = buildStayIcs({ code: 'RSV-AB12', packageName: 'Casa do Lago', checkIn: '2026-12-11', checkOut: '2026-12-13', guests: 4, now: MIDDAY, ...PLACE });
 
   test('é um calendário válido, com CRLF e dias inteiros cobrindo o check-out', () => {
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
@@ -46,7 +46,7 @@ describe('arquivo .ics da estadia', () => {
     expect(ics).toContain('DTSTAMP:20261210T150000Z\r\n');
     expect(ics).toContain('DTSTART;VALUE=DATE:20261211\r\n');
     expect(ics).toContain('DTEND;VALUE=DATE:20261214\r\n');
-    expect(ics).toContain('SUMMARY:Pousada Exemplo · Casa da Roça\r\n');
+    expect(ics).toContain('SUMMARY:Pousada Exemplo · Casa do Lago\r\n');
     expect(ics).toContain('DESCRIPTION:4 pessoas. Reserva RSV-AB12.\r\n');
   });
 

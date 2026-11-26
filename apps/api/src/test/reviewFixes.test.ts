@@ -6,9 +6,8 @@ import { and, eq, sql } from 'drizzle-orm';
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
 import { botMenuOptions, tenants } from '@/infra/database/schema';
-import { seedMenuOptions, seedPrototypeLodging } from '@/infra/database/seed';
-import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
-import { PackagesService } from '@/modules/catalog/packages.service';
+import { EXAMPLE_TENANT_PACK_DIRECTORY } from '@/infra/database/seed';
+import { createTenantPackImporter } from '@/modules/tenantPack/tenantPack.importer';
 import { STAFF_ROLE, STAFF_STATUS } from '@/modules/staff/shared/permissions.constant';
 import { LastOwnerError } from '@/modules/staff/shared/staff.errors';
 import { ValidationError } from '@/shared/errors/AppError';
@@ -121,26 +120,17 @@ describe('L5 message pages by (createdAt, id)', () => {
   });
 });
 
-describe('M3 existing tenants get the site link option from the seed', () => {
+describe('M3 re-importing the example pack restores a missing menu option', () => {
   test('a missing site_link row is created once, in place, and a second run changes nothing', async () => {
     await database.delete(botMenuOptions).where(and(eq(botMenuOptions.tenantId, tenantId), eq(botMenuOptions.action, 'site_link')));
-    expect(await seedMenuOptions({ database, environment })).toEqual({ created: 1 });
-    expect(await seedMenuOptions({ database, environment })).toEqual({ created: 0 });
+    const importer = await createTenantPackImporter({ database, environment });
+    const importExample = () => importer.import({ directory: EXAMPLE_TENANT_PACK_DIRECTORY, isDryRun: false });
+    expect((await importExample()).report.menuOptions).toEqual({ created: 1, updated: 0, unchanged: 7 });
+    expect((await importExample()).report.menuOptions).toEqual({ created: 0, updated: 0, unchanged: 8 });
     const options = await database.select({ action: botMenuOptions.action, position: botMenuOptions.position }).from(botMenuOptions)
       .where(eq(botMenuOptions.tenantId, tenantId));
     const ordered = [...options].sort((first, second) => first.position - second.position).map((option) => option.action);
     expect(ordered.indexOf('site_link')).toBe(ordered.indexOf('reservation_request') + 1);
     expect(new Set(options.map((option) => option.position)).size).toBe(options.length);
-  });
-});
-
-describe('L3 prototype lodging is demo data', () => {
-  test('production never gets the chalets; any other environment does, once', async () => {
-    const packages = new PackagesService(createReservadaCatalogModule(database));
-    const production = { ...environment, NODE_ENV: 'production' as const };
-    expect(await seedPrototypeLodging({ database, environment: production })).toEqual({ created: 0 });
-    expect((await packages.list({ tenantId })).some((item) => item.name.startsWith('Chalé'))).toBe(false);
-    expect((await seedPrototypeLodging({ database, environment })).created).toBeGreaterThan(0);
-    expect(await seedPrototypeLodging({ database, environment })).toEqual({ created: 0 });
   });
 });

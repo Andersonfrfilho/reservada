@@ -133,7 +133,7 @@ describe('A5.2 handoff in the panel', () => {
     expect(context.sent.length).toBe(sentBefore);
     const reply = await context.request({ method: 'POST', path: `/v1/conversations/${id}/messages`, token: ownerToken, body: { text: 'Oi, Carla! Sou a Ana.' } });
     expect(reply.status).toBe(201);
-    expect(dataOf<{ sender: string; agentName: string }>(reply.body)).toMatchObject({ sender: 'agent', agentName: 'Dono do Sítio' });
+    expect(dataOf<{ sender: string; agentName: string }>(reply.body)).toMatchObject({ sender: 'agent', agentName: 'Proprietário' });
     expect(context.sent.at(-1)?.body).toBe('Oi, Carla! Sou a Ana.');
     const released = await context.request({ method: 'POST', path: `/v1/conversations/${id}/release`, token: ownerToken });
     expect(dataOf<{ mode: string }>(released.body).mode).toBe('bot');

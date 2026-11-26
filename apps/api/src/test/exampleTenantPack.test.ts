@@ -1,0 +1,52 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+
+import { environment } from '@/config/environment';
+import { database } from '@/infra/database/connection';
+import { EXAMPLE_TENANT_PACK_DIRECTORY } from '@/infra/database/seed';
+import { createTenantPackImporter } from '@/modules/tenantPack/tenantPack.importer';
+import { readTenantPack } from '@/modules/tenantPack/tenantPack.reader';
+import { ENTITY_KINDS } from '@/modules/tenantPack/tenantPack.types';
+
+import { createTestContext, dataOf, type TestContext } from './testApplication';
+
+setDefaultTimeout(30_000);
+
+let context: TestContext;
+
+beforeAll(async () => {
+  context = await createTestContext();
+});
+
+afterAll(async () => {
+  await context.stop();
+});
+
+describe('T3.2 example pack (Pousada Exemplo)', () => {
+  test('is a valid tenant-pack/v1 with the content the product shows off', async () => {
+    const pack = await readTenantPack({ directory: EXAMPLE_TENANT_PACK_DIRECTORY, publicBaseUrl: environment.PUBLIC_BASE_URL });
+    expect(pack.tenant.slug).toBe(environment.DEFAULT_TENANT_SLUG);
+    expect(pack.packages.length).toBeGreaterThanOrEqual(4);
+    expect(pack.packages.length).toBeLessThanOrEqual(6);
+    expect(pack.menuItems.length).toBeGreaterThanOrEqual(10);
+    expect(pack.faq.length).toBeGreaterThan(0);
+    expect(pack.quickReplies.length).toBeGreaterThan(0);
+    expect(pack.tenant.units[0]?.name).toBe('Sede');
+    expect(pack.images.size).toBeGreaterThanOrEqual(8);
+  });
+
+  test('the seeded company comes from the pack: public site has its identity, brand and photos', async () => {
+    const response = await context.request({ method: 'GET', path: `/v1/public/${environment.DEFAULT_TENANT_SLUG}/site` });
+    const site = dataOf<{ name: string; photos: { hero: string[]; gallery: string[] }; brand: { logoUrl: string | null } }>(response.body);
+    expect(site.name).toBe('Pousada Exemplo');
+    expect(site.photos.hero).toHaveLength(1);
+    expect(site.photos.gallery).toHaveLength(4);
+    expect(site.brand.logoUrl).toMatch(/\/media\//);
+  });
+
+  test('importing it again changes nothing', async () => {
+    const importer = await createTenantPackImporter({ database, environment });
+    const { report } = await importer.import({ directory: EXAMPLE_TENANT_PACK_DIRECTORY, isDryRun: false });
+    for (const kind of ENTITY_KINDS) expect({ kind, ...report[kind], created: report[kind].created, updated: report[kind].updated }).toMatchObject({ created: 0, updated: 0 });
+  });
+});

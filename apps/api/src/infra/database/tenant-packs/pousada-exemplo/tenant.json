@@ -1,0 +1,159 @@
+{
+  "format": "tenant-pack/v1",
+  "slug": "pousada-exemplo",
+  "name": "Pousada Exemplo",
+  "timezone": "America/Sao_Paulo",
+  "businessHours": [
+    {
+      "weekday": 1,
+      "opensAt": "08:00",
+      "closesAt": "18:00"
+    },
+    {
+      "weekday": 2,
+      "opensAt": "08:00",
+      "closesAt": "18:00"
+    },
+    {
+      "weekday": 3,
+      "opensAt": "08:00",
+      "closesAt": "18:00"
+    },
+    {
+      "weekday": 4,
+      "opensAt": "08:00",
+      "closesAt": "18:00"
+    },
+    {
+      "weekday": 5,
+      "opensAt": "08:00",
+      "closesAt": "18:00"
+    },
+    {
+      "weekday": 6,
+      "opensAt": "08:00",
+      "closesAt": "18:00"
+    }
+  ],
+  "siteSettings": {
+    "tagline": "Hospedagem de exemplo, com jeito de casa de campo",
+    "cityLabel": "Cidade Exemplo-EX",
+    "regionLabel": "região de exemplo",
+    "socialLinks": {
+      "instagram": "https://www.instagram.com/pousadaexemplo/",
+      "whatsapp": "5500000000000"
+    },
+    "metaPixelId": "",
+    "googleTagId": "",
+    "announcement": {
+      "isEnabled": true,
+      "title": "Aviso de exemplo 🎉",
+      "message": "Este é um aviso de demonstração da Pousada Exemplo. Edite ou desligue em Painel → Site.",
+      "discountText": "Condição especial de exemplo",
+      "conditions": "",
+      "buttonLabel": "Quero reservar",
+      "buttonUrl": "{{PUBLIC_BASE_URL}}/reservas/#disponibilidade",
+      "startsOn": "2026-01-01",
+      "endsOn": "2099-12-31"
+    }
+  },
+  "menuOptions": [
+    {
+      "title": "🏡 Hospedagem",
+      "description": "Fim de semana na Casa do Lago",
+      "action": "lodging_packages",
+      "replyText": "",
+      "position": 1,
+      "isPaused": false
+    },
+    {
+      "title": "🎉 Eventos e festas",
+      "description": "Casamentos, aniversários e confraternizações",
+      "action": "event_packages",
+      "replyText": "",
+      "position": 2,
+      "isPaused": false
+    },
+    {
+      "title": "🍲 Restaurante",
+      "description": "Cardápio da nossa cozinha",
+      "action": "restaurant_menu",
+      "replyText": "",
+      "position": 3,
+      "isPaused": false
+    },
+    {
+      "title": "🍽️ Pedido antecipado",
+      "description": "Garanta seu prato com antecedência",
+      "action": "advance_order",
+      "replyText": "",
+      "position": 4,
+      "isPaused": false
+    },
+    {
+      "title": "📝 Pedido de reserva",
+      "description": "Peça sua data e a equipe confirma",
+      "action": "reservation_request",
+      "replyText": "",
+      "position": 5,
+      "isPaused": false
+    },
+    {
+      "title": "🌐 Ver no site",
+      "description": "Fotos, valores e detalhes na vitrine",
+      "action": "site_link",
+      "replyText": "",
+      "position": 6,
+      "isPaused": false
+    },
+    {
+      "title": "❓ Dúvidas frequentes",
+      "description": "Pet, cancelamento, som e mais",
+      "action": "faq",
+      "replyText": "",
+      "position": 7,
+      "isPaused": false
+    },
+    {
+      "title": "🙋 Falar com a equipe",
+      "description": "Atendimento com uma pessoa",
+      "action": "human",
+      "replyText": "",
+      "position": 8,
+      "isPaused": false
+    }
+  ],
+  "newsPost": {
+    "slug": "bem-vindo-as-novidades",
+    "title": "Bem-vindo às novidades da Pousada Exemplo",
+    "excerpt": "Aqui a pousada conta o que há de novo: temporadas, eventos e o que sai do fogão.",
+    "body": "Este é um **post de exemplo**, ainda em rascunho. Edite ou apague pelo painel, em **Novidades**.\n\n## O que dá para contar por aqui\n\n- datas de eventos e temporadas;\n- pratos novos no restaurante;\n- avisos de funcionamento.",
+    "tags": [
+      "novidades"
+    ],
+    "authorName": "Pousada Exemplo"
+  },
+  "brand": {
+    "logo": "brand/logo.svg",
+    "mark": "brand/mark.svg",
+    "light": "brand/light.svg",
+    "favicon": "brand/favicon.svg"
+  },
+  "photos": {
+    "hero": [
+      "photos/hero.png"
+    ],
+    "gallery": [
+      "photos/gallery-1.png",
+      "photos/gallery-2.png",
+      "photos/gallery-3.png",
+      "photos/gallery-4.png"
+    ]
+  },
+  "units": [
+    {
+      "name": "Sede",
+      "address": "Rua das Flores, 100 — Cidade Exemplo-EX"
+    }
+  ]
+}

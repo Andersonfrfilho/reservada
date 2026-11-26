@@ -1,0 +1,77 @@
+[
+  {
+    "category": "lodging",
+    "name": "Casa do Lago",
+    "priceCents": 450000,
+    "priceNote": "sexta 10h a domingo 18h",
+    "includes": "Casa do Lago com suíte, quarto amplo, sofá-cama e cozinha equipada, mais acesso à área comum das 8h às 18h (piscina, sauna e campo).",
+    "capacity": "até 8 hóspedes",
+    "notes": "Caução de R$ 800 a R$ 1.000. Pet bem-vindo na Casa do Lago.",
+    "position": 1,
+    "isPaused": false,
+    "description": "Casa inteira à beira do lago, para a família toda.",
+    "amenities": "Cozinha equipada, Piscina, Sauna",
+    "photoFile": "photos/lake-house.png"
+  },
+  {
+    "category": "lodging",
+    "name": "Chalé Jardim",
+    "priceCents": 42000,
+    "priceNote": "por noite · sex e sáb +20%",
+    "includes": "Café da manhã, banheiro com chuveiro, frigobar e ar-condicionado ou ventilador.",
+    "capacity": "até 2 hóspedes",
+    "notes": "Pet não permitido nos chalés\nSinal de 30% por Pix\nCheck-in a partir das 14h · check-out até as 11h",
+    "position": 2,
+    "isPaused": false,
+    "description": "Refúgio de casal com banheira e vista para o jardim.",
+    "amenities": "Banheira, Chuveiro, Frigobar, Ar ou ventilador",
+    "photoFile": "photos/garden-chalet.png"
+  },
+  {
+    "category": "lodging",
+    "name": "Chalé Mirante",
+    "priceCents": 48000,
+    "priceNote": "por noite · sex e sáb +20%",
+    "includes": "Café da manhã, banheiro com chuveiro, frigobar e ar-condicionado ou ventilador.",
+    "capacity": "até 4 hóspedes",
+    "notes": "Pet não permitido nos chalés\nSinal de 30% por Pix\nCheck-in a partir das 14h · check-out até as 11h",
+    "position": 3,
+    "isPaused": false,
+    "description": "Ideal para família: dois ambientes e varanda com rede.",
+    "amenities": "Varanda com rede, Chuveiro, Frigobar, Ar ou ventilador",
+    "photoFile": "photos/lookout-chalet.png"
+  },
+  {
+    "category": "event",
+    "name": "Festa na Casa do Lago",
+    "priceCents": 250000,
+    "priceNote": "por dia, segunda a quinta (sexta a domingo: R$ 3.800)",
+    "includes": "Casa do Lago para a sua festa, sem acesso à área comum.",
+    "capacity": "até 60 convidados",
+    "notes": "Caução de R$ 800 a R$ 1.000.",
+    "position": 2,
+    "isPaused": false
+  },
+  {
+    "category": "event",
+    "name": "Evento pequeno no Salão",
+    "priceCents": 500000,
+    "priceNote": "segunda a quinta, 13h às 23h",
+    "includes": "Salão de eventos com piscina, campo e piso superior coberto.",
+    "capacity": "até 60 convidados",
+    "notes": "Caução de R$ 1.500.",
+    "position": 3,
+    "isPaused": false
+  },
+  {
+    "category": "event",
+    "name": "Festa de fim de semana no Salão",
+    "priceCents": 2100000,
+    "priceNote": "fim de semana",
+    "includes": "Salão de eventos e os chalés.",
+    "capacity": "até 100 convidados",
+    "notes": "Caução de R$ 2.500 a R$ 3.500.",
+    "position": 4,
+    "isPaused": false
+  }
+]

@@ -8,7 +8,7 @@ import { hashToken } from '@/modules/staff/shared/tokens';
 
 import { createTestContext, dataOf, type TestContext } from './testApplication';
 
-const SLUG = 'sitio-da-veinha';
+const SLUG = 'pousada-exemplo';
 const CLAIM_PATH = `/v1/public/${SLUG}/guests/me/reservations/claim`;
 let context: TestContext;
 let tenantId = '';

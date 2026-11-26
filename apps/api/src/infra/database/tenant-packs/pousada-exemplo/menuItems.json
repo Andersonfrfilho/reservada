@@ -1,0 +1,72 @@
+[
+  {
+    "category": "Entradas",
+    "name": "Batata Frita da Casa",
+    "description": "Batatas douradas e crocantes, finalizadas com sal e ervas.",
+    "priceCents": 3500,
+    "position": 1
+  },
+  {
+    "category": "Entradas",
+    "name": "Bolinho de Aipim (6 unidades)",
+    "description": "Bolinhos de aipim com recheio de queijo, servidos com molho de pimenta.",
+    "priceCents": 3200,
+    "position": 2
+  },
+  {
+    "category": "Entradas",
+    "name": "Salada da Casa",
+    "description": "Folhas frescas, tomate, cenoura ralada e molho de ervas.",
+    "priceCents": 2800,
+    "position": 3
+  },
+  {
+    "category": "Pratos",
+    "name": "Frango Caipira com Quiabo",
+    "description": "Frango caipira refogado com quiabo, acompanha arroz e angu.",
+    "priceCents": 6200,
+    "position": 1
+  },
+  {
+    "category": "Pratos",
+    "name": "Feijoada Completa",
+    "description": "Feijoada com acompanhamentos tradicionais, para duas pessoas.",
+    "priceCents": 7000,
+    "position": 2
+  },
+  {
+    "category": "Pratos",
+    "name": "Peixe Grelhado",
+    "description": "Filé de peixe grelhado com legumes e arroz de ervas.",
+    "priceCents": 7800,
+    "position": 3
+  },
+  {
+    "category": "Pratos",
+    "name": "Risoto de Cogumelos",
+    "description": "Risoto cremoso de cogumelos frescos com parmesão.",
+    "priceCents": 6500,
+    "position": 4
+  },
+  {
+    "category": "Sobremesas",
+    "name": "Pudim de Leite",
+    "description": "Pudim caseiro com calda de caramelo.",
+    "priceCents": 1800,
+    "position": 1
+  },
+  {
+    "category": "Sobremesas",
+    "name": "Doce de Abóbora com Coco",
+    "description": "Doce em calda com coco fresco ralado.",
+    "priceCents": 2000,
+    "position": 2
+  },
+  {
+    "category": "Bebidas",
+    "name": "Suco Natural",
+    "description": "Suco da fruta da estação, 400 ml.",
+    "priceCents": 1200,
+    "position": 1
+  }
+]

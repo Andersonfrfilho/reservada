@@ -31,12 +31,12 @@ let repositoryRoot: string;
 
 const announcement = {
   isEnabled: true, title: 'Inauguração', message: 'Venha conhecer', discountText: '10% de desconto', conditions: 'Até o fim do mês',
-  buttonLabel: 'Reservar', buttonUrl: 'https://sitiodaveinha.example/reservas', startsOn: '', endsOn: '',
+  buttonLabel: 'Reservar', buttonUrl: 'https://pousadaexemplo.example/reservas', startsOn: '', endsOn: '',
 };
 
 function siteSettings(overrides: Record<string, unknown> = {}) {
   return {
-    socialLinks: { instagram: 'https://instagram.com/sitiodaveinha', facebook: 'https://facebook.com/sitiodaveinha', whatsapp: '5535999990000' },
+    socialLinks: { instagram: 'https://instagram.com/pousadaexemplo', facebook: 'https://facebook.com/pousadaexemplo', whatsapp: '5535999990000' },
     metaPixelId: '1234567890123', googleTagId: 'G-ABCD1234', announcement, ...overrides,
   };
 }
@@ -88,9 +88,9 @@ describe('T3.3 site: notice script, social links, Pixel and Google', () => {
     expect(response.headers.get('access-control-allow-origin')).toBe('*');
     expect(response.headers.get('cache-control')).toBe('public, max-age=60');
     const site = dataOf<PublicSite>(response.body);
-    expect(site.socialLinks).toMatchObject({ instagram: 'https://instagram.com/sitiodaveinha', whatsapp: '5535999990000' });
+    expect(site.socialLinks).toMatchObject({ instagram: 'https://instagram.com/pousadaexemplo', whatsapp: '5535999990000' });
     expect(site).toMatchObject({ metaPixelId: '1234567890123', googleTagId: 'G-ABCD1234' });
-    expect(site.announcement).toMatchObject({ title: 'Inauguração', buttonUrl: 'https://sitiodaveinha.example/reservas' });
+    expect(site.announcement).toMatchObject({ title: 'Inauguração', buttonUrl: 'https://pousadaexemplo.example/reservas' });
   });
 
   test('a disabled notice, one that has not started and one that has ended do not reach the public', async () => {

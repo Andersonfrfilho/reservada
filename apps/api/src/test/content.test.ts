@@ -3,11 +3,11 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
-import { seedSampleNewsPost } from '@/infra/database/seed';
-import { SEED_TENANT, buildSeedSiteSettings } from '@/infra/database/seed-data/sitioDaVeinha.seed';
+import { EXAMPLE_TENANT_PACK_DIRECTORY } from '@/infra/database/seed';
+import { createTenantPackImporter } from '@/modules/tenantPack/tenantPack.importer';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 
-import { createTestContext, dataOf, type TestContext } from './testApplication';
+import { buildExtraTenantParams, createTestContext, dataOf, type TestContext } from './testApplication';
 
 setDefaultTimeout(30_000);
 
@@ -61,11 +61,9 @@ describe('T2b.5 news (content-module)', () => {
   });
 
   test('a post of another tenant is a 404 on the public site and in the admin', async () => {
-    const other = await new TenantsService(database).create({
-      slug: 'outro-sitio', ...SEED_TENANT, name: 'Outro Sítio', siteSettings: buildSeedSiteSettings({ reservationUrl: 'http://localhost/x' }),
-    });
+    const other = await new TenantsService(database).create(buildExtraTenantParams('outro-estabelecimento'));
     const { useCases } = context.application.content;
-    const foreign = await useCases.createPost.execute({ companyId: other.id, input: { title: 'Post de outro sítio', body: 'x' } });
+    const foreign = await useCases.createPost.execute({ companyId: other.id, input: { title: 'Post de outro estabelecimento', body: 'x' } });
     await useCases.publishPost.execute({ companyId: other.id, id: foreign.id, input: {} });
 
     expect((await context.request({ method: 'GET', path: `/v1/content/public/posts/${foreign.slug}` })).status).toBe(404);
@@ -94,7 +92,7 @@ describe('T2b.5 news (content-module)', () => {
     expect(image?.status).toBe(200);
   });
 
-  test('the sitemap lists the site pages and published posts only, and the sample seed is an idempotent draft', async () => {
+  test('the sitemap lists the site pages and published posts only, and the sample post of the example pack stays a draft', async () => {
     const published = await createPost('Post no sitemap');
     await context.request({ method: 'POST', path: `/v1/content/posts/${published.id}/publish`, token: ownerToken, body: {} });
     const draft = await createPost('Rascunho fora do sitemap');
@@ -104,8 +102,8 @@ describe('T2b.5 news (content-module)', () => {
     expect(xml).toContain('/reservas/novidades</loc>');
     expect(xml).not.toContain(draft.slug);
 
-    expect((await seedSampleNewsPost({ database, environment })).created).toBe(true);
-    expect((await seedSampleNewsPost({ database, environment })).created).toBe(false);
+    const importer = await createTenantPackImporter({ database, environment });
+    expect((await importer.import({ directory: EXAMPLE_TENANT_PACK_DIRECTORY, isDryRun: false })).report.newsPost).toEqual({ created: 0, updated: 0, unchanged: 1 });
     expect(await publicSlugs()).not.toContain('bem-vindo-as-novidades');
   });
 });

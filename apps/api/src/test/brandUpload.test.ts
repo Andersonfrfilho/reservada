@@ -9,7 +9,7 @@ import { productImages } from '@/infra/database/schema';
 import { sanitizeSvg } from '@/modules/media/svgSafety';
 
 import { buildPng } from './imageFixtures';
-import { createTestContext, dataOf, type TestContext } from './testApplication';
+import { clearCompanyMedia, createTestContext, dataOf, type TestContext } from './testApplication';
 
 setDefaultTimeout(30_000);
 
@@ -75,6 +75,7 @@ async function fetchMedia(url: string): Promise<Response | undefined> {
 beforeAll(async () => {
   context = await createTestContext();
   ownerToken = await context.loginAsOwner();
+  await clearCompanyMedia({ context, token: ownerToken });
   const password = 'senha-forte-123';
   await context.request({ method: 'POST', path: '/v1/staff', token: ownerToken, body: { name: 'Recepção', email: 'recepcao-marca@teste.local', role: 'front_desk', password } });
   const login = await context.request({ method: 'POST', path: '/v1/auth/login', body: { email: 'recepcao-marca@teste.local', password }, ip: 'login-recepcao-marca' });

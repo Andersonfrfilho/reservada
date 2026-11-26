@@ -6,7 +6,8 @@ import { createApplication, type Application } from '@/app';
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
-import { seedSitioDaVeinha } from '@/infra/database/seed';
+import { seedExampleTenant } from '@/infra/database/seed';
+import type { TenantsService } from '@/modules/tenants/tenants.service';
 
 // One message the fake Graph API accepted: `kind` is text, list or buttons; `body` is the text the contact reads.
 export type SentOption = { readonly id: string; readonly title: string; readonly description?: string };
@@ -43,6 +44,25 @@ export type TestContext = {
 
 const BASE_URL = 'http://localhost';
 
+// A second, empty company in the same database, to prove one tenant never sees another's data.
+export function buildExtraTenantParams(slug: string): Parameters<TenantsService['create']>[0] {
+  return {
+    slug, name: 'Outro Estabelecimento', timezone: 'America/Sao_Paulo', businessHours: [],
+    siteSettings: {
+      socialLinks: {}, metaPixelId: '', googleTagId: '',
+      announcement: { isEnabled: false, title: '', message: '', discountText: '', conditions: '', buttonLabel: '', buttonUrl: '', startsOn: '', endsOn: '' },
+    },
+  };
+}
+
+// The example pack brings brand and photos; tests of the upload routes start from a company with none.
+export async function clearCompanyMedia(params: { readonly context: TestContext; readonly token: string }): Promise<void> {
+  const { context, token } = params;
+  const photos = dataOf<Record<'hero' | 'gallery', { id: string }[]>>((await context.request({ method: 'GET', path: '/v1/settings/photos', token })).body);
+  await Promise.all((['hero', 'gallery'] as const).flatMap((kind) => photos[kind].map((photo) => context.request({ method: 'DELETE', path: `/v1/settings/photos/${kind}/${photo.id}`, token }))));
+  await Promise.all(['logo', 'mark', 'light', 'favicon'].map((slot) => context.request({ method: 'DELETE', path: `/v1/settings/brand/${slot}`, token })));
+}
+
 export async function resetDatabase(): Promise<void> {
   if (!environment.DATABASE_URL.includes('_test')) throw new Error('refusing to reset a non-test database');
   await database.execute(sql`DROP SCHEMA IF EXISTS public CASCADE`);
@@ -54,7 +74,7 @@ export async function resetDatabase(): Promise<void> {
   await database.execute(sql`DROP SCHEMA IF EXISTS drizzle CASCADE`);
   await database.execute(sql`CREATE SCHEMA public`);
   await runMigrations();
-  await seedSitioDaVeinha({ database, environment });
+  await seedExampleTenant({ database, environment });
 }
 
 type GraphMessage = {

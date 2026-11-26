@@ -28,7 +28,7 @@ make test ENV=test             # bun test (banco reservada_test); sem ENV=test o
 make e2e                       # roteiro Playwright (scripts/e2e/README.md)
 ```
 
-Login de dev: `dono@sitiodaveinha.local` / `veinha-dev-2026`. `WHATSAPP_MODE=simulator` em dev: nada sai para a
+Login de dev: `dono@exemplo.local` / `exemplo-dev-2026` (empresa de demonstração "Pousada Exemplo", slug `pousada-exemplo`). `WHATSAPP_MODE=simulator` em dev: nada sai para a
 Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conversa (Conversas → "Novo contato de teste"). Em staging/produção `WHATSAPP_MODE=meta` exige
 `META_APP_SECRET`, `META_VERIFY_TOKEN`, `META_ACCESS_TOKEN`, `META_PHONE_NUMBER_ID` (boot falha sem eles).
 
@@ -50,7 +50,7 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   `user-contracts` 0.5.0, `user-module`/`user-ui` 0.5.1, `products-ui` 0.3.1.
 - Respostas rápidas (`meta-whatsapp-module` 0.14.0): rotas `/v1/whatsapp/quick-replies` (`modules/whatsapp/quickRepliesHttp.ts`, no `combineModuleHttp`);
   leitura com `conversations:manage`, escrita só com `bot:manage` (dono e gerente). Painel: picker na conversa e Robô → Respostas rápidas
-  (`QuickRepliesWorkspace`). Seed `seedQuickReplies` (5 textos do sítio, idempotente por atalho). Só texto.
+  (`QuickRepliesWorkspace`). As respostas iniciais vêm do pacote da empresa (`quickReplies.json`, idempotente por atalho). Só texto.
 - Grafos do robô: cada um nasce com `seedVersion` (`v1-` + hash do conteúdo) e `ensureBotFlows` chama `flows.reseed` no boot; `syncFaqRoutes` faz o mesmo ao mudar a
   FAQ. Grafo que o dono editou no painel nunca é tocado; os criados antes do campo contam como editados (passo único de recriação em `evidence.md`).
 - Localização do sítio ("Como chegar"): o dono cola link do Google Maps (allowlist estrita) ou lat/lng em Painel > Site;
@@ -71,8 +71,8 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   (`DEFAULT_TENANT_SLUG`); cache público de 60 s (padrão do módulo). Capa pela loja do catálogo (`product_images`, URL absoluta com
   `PUBLIC_BASE_URL`). `GET /reservas/sitemap.xml` (`modules/content/sitemap.ts`, tratado em `main.ts` antes do estático) junta as
   páginas do site e os posts. Painel: `/painel/novidades` (`NewsPage`, `ContentWorkspace`). Site: `/reservas/novidades` (lista, `?page=`,
-  `?tag=`) e `/reservas/novidades/:slug` (`frontend-site/src/news/`, `buildPostMeta` no `<head>`), link no topo e no rodapé. Seed:
-  `seedSampleNewsPost` (post de exemplo em rascunho, idempotente por slug).
+  `?tag=`) e `/reservas/novidades/:slug` (`frontend-site/src/news/`, `buildPostMeta` no `<head>`), link no topo e no rodapé. O post de exemplo
+  (`newsPost` do `tenant.json`) entra em rascunho, idempotente por slug.
 - Textos do robô e a resposta sugerida da reserva = modelos do `notification-module` (`modules/notification/`; padrão em
   `bot/shared/botTexts.constant.ts` com `{{…}}`). Painel: Robô → Textos (`TemplateDefinitionsEditor`). Os nós dos fluxos
   levam `{{botText_<chave>}}`, resolvido por empresa em `resolveVariables`; erros por tipo de pergunta, handoff e
@@ -92,8 +92,15 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
 - Área do hóspede fica fora do `user-module` (decisão T3.2 em `plan.md`): contagem de dias, `.ics`, "Como chegar"
   (coordenada provisória do centro de Ibiraci); sem Pagar/Cancelar (fora do Pacote A).
 - `APP_ENV`: com `NODE_ENV=production` aceita só ausente, `staging` (favicon 🚧, simulador permitido) ou `production`.
-- Seed por serviços (`apps/api/src/infra/database/seed.ts`); cardápio real em `seed-data/menuItems.json`
-  (gerado de `../cardapio-sitio-da-veinha/src/menu.json`).
+- **Empresa = pacote** (`tenant-pack/v1`, módulo `apps/api/src/modules/tenantPack/`): tudo o que é de uma empresa (cadastro, site, aviso,
+  horário, opções do menu do robô, FAQ, cardápio, pacotes, respostas rápidas, textos do robô editados, marca, fotos e `units`) mora num
+  diretório com `tenant.json`, `faq.json`, `menuItems.json`, `packages.json`, `quickReplies.json`, `botTexts.json` (opcional),
+  `brand/` e `photos/`. `make tenant-import PACK=<dir> [DRY_RUN=1]` valida o pacote inteiro (todos os erros de uma vez) e aplica pelos
+  serviços do produto, idempotente por chave natural (slug, nome do pacote, nome do prato, pergunta, atalho, ação do menu), com
+  relatório criado/atualizado/inalterado; imagens passam pelo `TenantMediaStore`. O exemplo completo e versionado é a **Pousada Exemplo**
+  (`apps/api/src/infra/database/tenant-packs/pousada-exemplo/`): `make dev` (`db:seed`) importa esse pacote. O pacote de uma empresa real
+  fica **fora** do repositório (`ada-technology/projetos-fechados/<cliente>/dados/tenant-pack/`).
+  Só a primeira unidade de `units` (sede) é usada hoje; as demais esperam a spec 005.
 - Dinheiro em centavos inteiros (exato; a regra de banco proíbe ponto flutuante).
 
 ## SDKs da casa primeiro (regra, 2026-11-25)

@@ -112,7 +112,7 @@ describe('A1.1 A1.7 A1.8 inbound processing', () => {
 
   test('A1.3 FAQ answer comes from the seeded knowledge base', async () => {
     await sendInbound({ id: 'wamid.2', text: 'posso levar meu cachorro?' });
-    expect(context.sent.at(-2)?.body).toContain('Pets são muito bem-vindos');
+    expect(context.sent.at(-2)?.body).toContain('Pets de pequeno porte são aceitos');
   });
 });
 

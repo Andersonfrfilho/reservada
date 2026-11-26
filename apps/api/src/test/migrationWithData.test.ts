@@ -51,7 +51,7 @@ async function insertMainFormatRows(): Promise<void> {
   await database.execute(sql`INSERT INTO menu_items (id, tenant_id, category, name, price_cents, position)
     VALUES (${MENU_ITEM_ID}, ${TENANT_ID}, 'Pratos', 'Galinhada', 4500, 1)`);
   await database.execute(sql`INSERT INTO packages (id, tenant_id, category, name, price_cents, capacity)
-    VALUES (${PACKAGE_ID}, ${TENANT_ID}, 'lodging', 'Chalé 1', 48000, 'até 4 hóspedes')`);
+    VALUES (${PACKAGE_ID}, ${TENANT_ID}, 'lodging', 'Chalé 1', 39000, 'até 4 hóspedes')`);
   for (const [key, body] of Object.entries(botTexts)) {
     await database.execute(sql`INSERT INTO bot_texts (tenant_id, key, body) VALUES (${TENANT_ID}, ${key}, ${body})`);
   }

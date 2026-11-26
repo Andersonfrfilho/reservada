@@ -128,7 +128,7 @@ async function prepareCatalog(): Promise<void> {
   } });
   quoteOnlyPackageId = quoteOnly.id;
   await new PackagesService(catalog).create({ tenantId, input: {
-    category: 'lodging', name: 'Chalé de teste', priceCents: 42_000, priceNote: 'por noite · sex e sáb +20%', includes: 'Café',
+    category: 'lodging', name: 'Chalé de teste', priceCents: 33_000, priceNote: 'por noite · feriados +15%', includes: 'Café',
     capacity: 'até 2 hóspedes', notes: '', position: 99, isPaused: false,
   } });
 }
@@ -157,7 +157,7 @@ describe('A1 front desk', () => {
     const chat = openChat();
     await chat.text('oi');
     const replies = await chat.text('Posso levar meu CACHORRO?');
-    expect(replies[0]?.body).toContain('Pets são muito bem-vindos');
+    expect(replies[0]?.body).toContain('Pets de pequeno porte são aceitos');
     expect(replies[1]?.body).toContain('Posso te ajudar em mais alguma coisa? 💚');
     expect(optionIds(replies[1])).toEqual(['faq', 'menu', 'human']);
   });
@@ -168,7 +168,7 @@ describe('A1 front desk', () => {
     const list = await chat.tap('faq', 'list');
     expect(list[0]?.body).toContain('dúvidas mais comuns');
     const firstQuestion = list[0]?.options[0]?.id ?? '';
-    expect(bodies(await chat.tap(firstQuestion, 'list'))).toContain('Pets são muito bem-vindos');
+    expect(bodies(await chat.tap(firstQuestion, 'list'))).toContain('Pets de pequeno porte são aceitos');
   });
 
   test('A1.3 unknown text twice gets "not understood" and the menu again; the third time calls the team', async () => {
@@ -195,7 +195,7 @@ describe('A1 front desk', () => {
     try {
       await chat.text('oi');
       const reply = bodies(await chat.tap('human', 'list'));
-      expect(reply).toContain('de segunda a sábado, das 8h às 18h');
+      expect(reply).toContain('de segunda a sexta, das 9h às 17h');
       expect(reply).toContain('Deixei seu pedido anotado');
     } finally {
       clock = MONDAY_10_AM_SAO_PAULO;
@@ -444,8 +444,8 @@ describe('A4 error texts follow the question asked', () => {
     const sixtyGuests = packages[0]?.options.find((option) => option.title.includes('Evento pequeno'));
     await chat.tap(sixtyGuests?.id ?? '', 'list');
     await chat.text('20/03');
-    expect(bodies(await chat.text('80'))).toContain('comporta até 60 pessoas');
-    expect(bodies(await chat.text('60'))).toContain('Em nome de quem');
+    expect(bodies(await chat.text('80'))).toContain('comporta até 50 pessoas');
+    expect(bodies(await chat.text('50'))).toContain('Em nome de quem');
   });
 });
 

@@ -39,6 +39,10 @@ describe('T3.2 example pack (Pousada Exemplo)', () => {
     const response = await context.request({ method: 'GET', path: `/v1/public/${environment.DEFAULT_TENANT_SLUG}/site` });
     const site = dataOf<{ name: string; photos: { hero: string[]; gallery: string[] }; brand: { logoUrl: string | null } }>(response.body);
     expect(site.name).toBe('Pousada Exemplo');
+    expect(site).toMatchObject({
+      restaurant: { openToVisitors: true }, stay: { checkIn: '15h', checkOut: '12h' }, eventSpace: { hours: expect.stringContaining('Salão') },
+    });
+    expect((site as unknown as { values: unknown[] }).values).toHaveLength(3);
     expect(site.photos.hero).toHaveLength(1);
     expect(site.photos.gallery).toHaveLength(4);
     expect(site.brand.logoUrl).toMatch(/\/media\//);

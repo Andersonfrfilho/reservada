@@ -35,8 +35,8 @@ afterAll(async () => {
 describe('T2b.6 card details of the site', () => {
   test('a new tenant starts with the example house and its amenity tags', async () => {
     const packages = await listByName();
-    expect(packages.get('Casa do Lago')?.priceNote).toBe('sexta 10h a domingo 18h');
-    expect(packages.get('Chalé Jardim')?.amenities).toBe('Banheira, Chuveiro, Frigobar, Ar ou ventilador');
+    expect(packages.get('Casa do Lago')?.priceNote).toBe('sábado 9h a segunda 17h');
+    expect(packages.get('Chalé Jardim')?.amenities).toBe('Banheira, Ducha, Frigobar, Ventilador');
   });
 
   test('a re-import restores what the pack defines and never duplicates a package', async () => {
@@ -47,7 +47,7 @@ describe('T2b.6 card details of the site', () => {
     expect((await importer.import({ directory: EXAMPLE_TENANT_PACK_DIRECTORY, isDryRun: false })).report.packages).toEqual({ created: 0, updated: 1, unchanged: 5 });
     const after = await listByName();
     expect(after.size).toBe(before.size);
-    expect(after.get('Chalé Jardim')?.amenities).toBe('Banheira, Chuveiro, Frigobar, Ar ou ventilador');
+    expect(after.get('Chalé Jardim')?.amenities).toBe('Banheira, Ducha, Frigobar, Ventilador');
   });
 
   test('the public showcase carries the amenity tags', async () => {

@@ -1,7 +1,7 @@
 [
   {
     "question": "Posso levar meu pet?",
-    "answer": "Pode sim! 🐶 Pets são muito bem-vindos na Casa do Lago. Só pedimos que não entrem nas piscinas nem nos chalés.",
+    "answer": "Pode sim, com algumas regras 🐶 Pets de pequeno porte são aceitos na Casa do Lago e, até 8 kg, nos chalés mediante taxa. Só pedimos que não entrem nas piscinas.",
     "keywords": [
       "pet",
       "cachorro",
@@ -15,7 +15,7 @@
   },
   {
     "question": "Como garanto a minha data?",
-    "answer": "A data só fica garantida depois da confirmação da nossa equipe 📝 Forma de pagamento combinada com a equipe na confirmação.",
+    "answer": "A data só fica garantida depois da confirmação da nossa equipe 📝 O sinal de 25% é combinado com a equipe na confirmação.",
     "keywords": [
       "sinal",
       "garantir",
@@ -29,7 +29,7 @@
   },
   {
     "question": "Qual a política de cancelamento?",
-    "answer": "Com mais de 60 dias, devolvemos 80% do valor pago ou damos carta de crédito integral por 12 meses. De 30 a 59 dias, retemos 50%. Com menos de 30 dias ou não comparecimento, não há devolução 🌧️",
+    "answer": "Com mais de 45 dias, devolvemos 70% do valor pago ou damos carta de crédito integral por 6 meses. De 15 a 44 dias, retemos 40%. Com menos de 15 dias ou não comparecimento, não há devolução 🌧️",
     "keywords": [
       "cancelar",
       "cancelamento",
@@ -43,7 +43,7 @@
   },
   {
     "question": "Posso trocar a data?",
-    "answer": "Pode, uma única vez, com pelo menos 45 dias de antecedência 📅 Se a nova data for de outra faixa de preço, ajustamos o valor.",
+    "answer": "Pode, uma única vez, com pelo menos 30 dias de antecedência 📅 Se a nova data for de outra faixa de preço, ajustamos o valor.",
     "keywords": [
       "trocar data",
       "remarcar",
@@ -56,7 +56,7 @@
   },
   {
     "question": "Tem caução?",
-    "answer": "Tem sim. A caução é devolvida depois da vistoria, em até 48 horas 🏡 O valor depende do pacote e aparece na descrição de cada um.",
+    "answer": "Tem sim. A caução é devolvida depois da vistoria, em até 72 horas 🏡 O valor depende do pacote e aparece na descrição de cada um.",
     "keywords": [
       "caucao",
       "deposito",
@@ -67,7 +67,7 @@
   },
   {
     "question": "Até que horas pode ter som?",
-    "answer": "Som moderado depois das 22h (23h de segunda a quinta) 🎶 Não são permitidos fogos com estampido nem confete metalizado.",
+    "answer": "Som moderado até as 23h (22h de domingo a quinta) 🎶 Não são permitidos fogos com estampido nem confete metalizado.",
     "keywords": [
       "som",
       "musica",

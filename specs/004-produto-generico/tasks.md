@@ -60,6 +60,9 @@
 
 - [x] T5.1 `scripts/guard/forbiddenTerms.ts` + teste + alvo `make guard`; padrões fixos de arquivo comercial versionados;
   CI (quando houver) com segredo `FORBIDDEN_TERMS`.
+- [x] T5.3 Regressão de a32561c: restaurante, valores, entrada/saída, café e horário do espaço de eventos voltam como dado da
+  empresa (`siteSettings`, painel → Site, pacote `tenant-pack/v1`); bloco só aparece preenchido.
+- [x] T5.4 Pacote de exemplo sem nenhuma condição comercial do primeiro cliente (valores inventados) + e2e na 4120.
 - [ ] T5.2 Varredura independente do conteúdo exato a publicar (árvore do commit órfão): termos, imagens (EXIF/metadados),
   PDFs, base64 embutido, `bun.lock`, cabeçalhos.
 

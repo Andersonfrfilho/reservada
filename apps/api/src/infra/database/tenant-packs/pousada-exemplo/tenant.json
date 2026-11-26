@@ -6,33 +6,28 @@
   "businessHours": [
     {
       "weekday": 1,
-      "opensAt": "08:00",
-      "closesAt": "18:00"
+      "opensAt": "09:00",
+      "closesAt": "17:00"
     },
     {
       "weekday": 2,
-      "opensAt": "08:00",
-      "closesAt": "18:00"
+      "opensAt": "09:00",
+      "closesAt": "17:00"
     },
     {
       "weekday": 3,
-      "opensAt": "08:00",
-      "closesAt": "18:00"
+      "opensAt": "09:00",
+      "closesAt": "17:00"
     },
     {
       "weekday": 4,
-      "opensAt": "08:00",
-      "closesAt": "18:00"
+      "opensAt": "09:00",
+      "closesAt": "17:00"
     },
     {
       "weekday": 5,
-      "opensAt": "08:00",
-      "closesAt": "18:00"
-    },
-    {
-      "weekday": 6,
-      "opensAt": "08:00",
-      "closesAt": "18:00"
+      "opensAt": "09:00",
+      "closesAt": "17:00"
     }
   ],
   "siteSettings": {
@@ -55,6 +50,50 @@
       "buttonUrl": "{{PUBLIC_BASE_URL}}/reservas/#disponibilidade",
       "startsOn": "2026-01-01",
       "endsOn": "2099-12-31"
+    },
+    "restaurant": {
+      "title": "Cozinha da Pousada Exemplo",
+      "headline": "Sabores de exemplo, feitos na hora",
+      "summary": "Pratos caseiros de demonstração, preparados com ingredientes da horta fictícia da pousada.",
+      "hours": [
+        "Almoço de terça a domingo · 12h às 16h",
+        "Jantar de quinta a sábado · 19h às 22h"
+      ],
+      "highlights": [
+        "Forno a lenha",
+        "Almoço de terça a domingo",
+        "Jantar de quinta a sábado"
+      ],
+      "amenities": [
+        "Horta e pomar de exemplo",
+        "Mesas na varanda"
+      ],
+      "openToVisitors": true
+    },
+    "values": [
+      {
+        "icon": "leaf",
+        "title": "Natureza",
+        "text": "Trilhas e jardins de exemplo, cuidados com água de reúso."
+      },
+      {
+        "icon": "accessibility",
+        "title": "Acessibilidade",
+        "text": "Rampas e quarto adaptado, em texto de demonstração."
+      },
+      {
+        "icon": "handshake",
+        "title": "Vizinhança",
+        "text": "Fornecedores e equipe da região, só para ilustrar."
+      }
+    ],
+    "stay": {
+      "checkIn": "15h",
+      "checkOut": "12h",
+      "breakfast": "Café da manhã continental incluso nos chalés"
+    },
+    "eventSpace": {
+      "hours": "Salão de eventos: sábado 9h → segunda 17h"
     }
   },
   "menuOptions": [

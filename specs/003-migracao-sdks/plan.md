@@ -2,7 +2,7 @@
 
 > Criada em 2026-11-25 a partir do levantamento de `adatechnology-packages`. Regra do Anderson (2026-11-25): os SDKs
 > servem a qualquer app; nada do cliente piloto ou do Reservada entra neles — só configuração, extensão por portas e melhorias
-> gerais. Decisão de data pendente com o Anderson; a recomendação é entregar 03/12 com o código atual e migrar depois.
+> gerais. Decisão de prazo pendente com o Anderson; a recomendação é entregar com o código atual e migrar depois.
 
 ## 1. Mapa pacote → recurso do Reservada
 
@@ -16,7 +16,7 @@
 | `notification-module` | Textos do robô e resposta sugerida como modelos versionados | Fila em processo (sem Redis) | 8–12 h |
 | `catalog-module` + `products-ui` | Cardápio e pacotes | Depois das melhorias gerais abaixo | 14–20 h |
 | `customer-module` | Contatos do WhatsApp | Opcional no Pacote A | 6–8 h |
-| `scheduling-*` | Agenda do Pacote B | Não serve ao Pacote A (bloqueia pedido pendente; Cláusula 1.9) | — |
+| `scheduling-*` | Agenda do Pacote B | Não serve ao Pacote A (bloqueia pedido pendente; fora do escopo do Pacote A) | — |
 
 Fica no Reservada (lógica de produto): menu e fluxos do robô, FAQ por palavra-chave, pedidos antecipados, pedidos de
 reserva e área do hóspede (até a separação de públicos no `user-module`).
@@ -36,7 +36,7 @@ reserva e área do hóspede (até a separação de públicos no `user-module`).
   intervalo de datas / dia inteiro.
 - **notification-module:** metadados de modelo para editores (rótulo, descrição, variáveis declaradas) — a conferir.
 
-## 3. Ordem recomendada (depois de 03/12)
+## 3. Ordem recomendada (depois da entrega do Pacote A)
 
 1. PRs gerais nos SDKs (meta-whatsapp-module e user-module primeiro), com revisão e publicação.
 2. `meta-whatsapp-module` na API, migrando as conversas e mensagens existentes.

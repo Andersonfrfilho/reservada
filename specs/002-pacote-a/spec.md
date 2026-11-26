@@ -1,30 +1,30 @@
 # Spec 002 — Pacote A (Atendente) do cliente piloto
 
-> Situação: **em execução** · Criada em 2026-11-25 · Fonte normativa: o contrato do cliente (arquivado fora do repositório)
-> (Cláusula 1) — onde esta spec e o contrato divergirem, vale o contrato. A spec 001 continua sendo o desenho do
+> Situação: **em execução** · Criada em 2026-11-25 · Fonte normativa: o escopo contratado (arquivado fora do repositório)
+> — onde esta spec e o escopo contratado divergirem, vale o escopo contratado. A spec 001 continua sendo o desenho do
 > produto inteiro (Pacotes B e C); esta é o recorte contratado agora.
-> Versão testável prevista: **03/12/2026** (Cláusula 2.2). Pedido extra do cliente: aviso de inauguração em 11/12.
+> Pedido extra do cliente: aviso (pop-up) no site.
 > Orientação do Anderson (2026-11-25): mensagens do robô humanizadas, calorosas e com emojis; telas caprichadas,
 > verificadas no navegador contra o protótipo; nenhum fluxo pela metade.
 
 ## 1. Escopo
 
-Entra (Cláusulas 1.2 a 1.8):
+Entra (conforme o escopo contratado):
 
-| # | Item | Cláusula |
+| # | Item | Origem |
 |---|---|---|
-| A1 | Robô no WhatsApp oficial: boas-vindas, menu, caminhos hospedagem, restaurante e eventos, dúvidas frequentes por palavra-chave, passagem ao atendente com resumo, horário de atendimento | 1.2 |
-| A2 | Cardápio no painel (CRUD, foto opcional, disponível/indisponível, dias e horários), consulta pelo robô e pedido antecipado registrado pelo robô | 1.3 |
-| A3 | Tabela de pacotes e valores no painel, informada pelo robô; preço fixo, sem variação por data | 1.4 |
-| A4 | Pedido de reserva pelo formulário do site e pelo WhatsApp, como pré-reserva no painel; atendente confirma ou recusa e responde pelo WhatsApp a partir do painel; CRUD de reservas; acesso do hóspede (cadastro, login, consulta do status) | 1.5 |
-| A5 | Painel da equipe no computador e no celular: conversas, assumir e devolver, usuários com perfis, menus e respostas do robô, FAQ, cardápio, pacotes, reservas, horário | 1.6 |
-| A6 | Botões das redes sociais e de compartilhar, Meta Pixel e Google Tag com aviso de cookies e evento de pedido de reserva | 1.8 (a, c) |
-| A7 | Aviso (pop-up) de inauguração no site, com período, desconto e condições definidos pela empresa | pedido do cliente, 2026-11-25 |
+| A1 | Robô no WhatsApp oficial: boas-vindas, menu, caminhos hospedagem, restaurante e eventos, dúvidas frequentes por palavra-chave, passagem ao atendente com resumo, horário de atendimento | escopo contratado |
+| A2 | Cardápio no painel (CRUD, foto opcional, disponível/indisponível, dias e horários), consulta pelo robô e pedido antecipado registrado pelo robô | escopo contratado |
+| A3 | Tabela de pacotes e valores no painel, informada pelo robô; preço fixo, sem variação por data | escopo contratado |
+| A4 | Pedido de reserva pelo formulário do site e pelo WhatsApp, como pré-reserva no painel; atendente confirma ou recusa e responde pelo WhatsApp a partir do painel; CRUD de reservas; acesso do hóspede (cadastro, login, consulta do status) | escopo contratado |
+| A5 | Painel da equipe no computador e no celular: conversas, assumir e devolver, usuários com perfis, menus e respostas do robô, FAQ, cardápio, pacotes, reservas, horário | escopo contratado |
+| A6 | Botões das redes sociais e de compartilhar, Meta Pixel e Google Tag com aviso de cookies e evento de pedido de reserva | escopo contratado |
+| A7 | Aviso (pop-up) no site, com período, desconto e condições definidos pela empresa | pedido extra do cliente, 2026-11-25 |
 
-Não entra (Cláusula 1.9): agenda, bloqueio de datas, consulta automática de disponibilidade, preço por data,
+Não entra (fora do escopo do Pacote A): agenda, bloqueio de datas, consulta automática de disponibilidade, preço por data,
 pagamento de qualquer coisa pelo sistema, chat no site, portais (Booking/Airbnb/Expedia), lembretes e notificações
 automáticas, área completa do cliente, painel do dono com indicadores, Instagram/Facebook Direct, IA paga, nota
-fiscal, site novo. Cláusula 1.8 (b) e (d) — bio dos perfis e conta de anúncios — são tarefas manuais, fora do código.
+fiscal, site novo. Bio dos perfis e conta de anúncios são tarefas manuais, fora do código.
 
 ## 2. Atores
 
@@ -85,7 +85,7 @@ Cada critério tem um id; os testes automatizados citam o id no nome (`A1.3 …`
   limite de envios por IP → pré-reserva `pending`, canal `site`. Dispara o evento de conversão (A6.3).
 - **A4.3** Painel: lista de reservas com filtro por status e canal; detalhe; criar, editar e cancelar com status
   `pending`, `confirmed`, `refused`, `cancelled`; toda mudança de status grava auditoria. O sistema não confere
-  disponibilidade (Cláusula 1.9).
+  disponibilidade (fora do escopo do Pacote A).
 - **A4.4** Painel: "Responder pelo WhatsApp" abre a conversa do contato com uma mensagem sugerida, editável, enviada
   só quando o atendente clica (sem disparo automático). Fora da janela de 24 h da Meta, o envio só sai por modelo
   aprovado e o painel avisa.
@@ -118,7 +118,7 @@ Cada critério tem um id; os testes automatizados citam o id no nome (`A1.3 …`
 - **A6.3** Aviso de cookies: Pixel e Google Tag só carregam depois do aceite; pedido de reserva enviado dispara `Lead`
   no Pixel e `generate_lead` no Google.
 
-### A7 — Aviso de inauguração
+### A7 — Aviso do site (pop-up)
 
 - **A7.1** Painel: ligar/desligar, título, texto, desconto, condições (pode ficar vazio: aparece "Condições completas
   em breve"), botão (texto e link) e período de exibição (início e fim).
@@ -132,4 +132,4 @@ Cada critério tem um id; os testes automatizados citam o id no nome (`A1.3 …`
 - Roda local com um comando (`make up`, `make dev`); depois, Railway no workspace AdA Technology (com confirmação).
 - Postgres + Drizzle; sem ENUM nativo; UUID nas PKs; `tenant_id` em toda tabela de negócio.
 - Envio ao WhatsApp atrás de uma interface: em dev, o simulador do painel grava as mensagens sem chamar a Meta.
-- LGPD: sem PII em log; hóspede informado da finalidade no formulário (Cláusula 10.5).
+- LGPD: sem PII em log; hóspede informado da finalidade no formulário (conforme o escopo contratado).

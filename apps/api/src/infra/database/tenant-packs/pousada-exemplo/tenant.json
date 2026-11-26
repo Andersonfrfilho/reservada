@@ -6,34 +6,34 @@
   "businessHours": [
     {
       "weekday": 1,
-      "opensAt": "09:00",
-      "closesAt": "17:00"
+      "opensAt": "08:00",
+      "closesAt": "18:00"
     },
     {
       "weekday": 2,
-      "opensAt": "09:00",
-      "closesAt": "17:00"
+      "opensAt": "08:00",
+      "closesAt": "18:00"
     },
     {
       "weekday": 3,
-      "opensAt": "09:00",
-      "closesAt": "17:00"
+      "opensAt": "08:00",
+      "closesAt": "18:00"
     },
     {
       "weekday": 4,
-      "opensAt": "09:00",
-      "closesAt": "17:00"
+      "opensAt": "08:00",
+      "closesAt": "18:00"
     },
     {
       "weekday": 5,
-      "opensAt": "09:00",
-      "closesAt": "17:00"
+      "opensAt": "08:00",
+      "closesAt": "18:00"
     }
   ],
   "siteSettings": {
-    "tagline": "Hospedagem de exemplo, com jeito de casa de campo",
-    "cityLabel": "Cidade Exemplo-EX",
-    "regionLabel": "região de exemplo",
+    "tagline": "Pousada urbana a duas quadras do calçadão",
+    "cityLabel": "Cidade Praiana-EX",
+    "regionLabel": "litoral de exemplo",
     "socialLinks": {
       "instagram": "https://www.instagram.com/pousadaexemplo/",
       "whatsapp": "5500000000000"
@@ -42,94 +42,94 @@
     "googleTagId": "",
     "announcement": {
       "isEnabled": true,
-      "title": "Aviso de exemplo 🎉",
-      "message": "Este é um aviso de demonstração da Pousada Exemplo. Edite ou desligue em Painel → Site.",
-      "discountText": "Condição especial de exemplo",
+      "title": "Novidade de exemplo ✨",
+      "message": "Aviso de demonstração da Pousada Exemplo. Edite ou desligue em Painel → Site.",
+      "discountText": "Oferta ilustrativa",
       "conditions": "",
-      "buttonLabel": "Quero reservar",
+      "buttonLabel": "Ver quartos",
       "buttonUrl": "{{PUBLIC_BASE_URL}}/reservas/#disponibilidade",
       "startsOn": "2026-01-01",
       "endsOn": "2099-12-31"
     },
     "restaurant": {
-      "title": "Cozinha da Pousada Exemplo",
-      "headline": "Sabores de exemplo, feitos na hora",
-      "summary": "Pratos caseiros de demonstração, preparados com ingredientes da horta fictícia da pousada.",
+      "title": "Café da Pousada Exemplo",
+      "headline": "Café e lanches ao longo do dia",
+      "summary": "Café da manhã no salão térreo e lanches leves à tarde, abertos também a quem não está hospedado.",
       "hours": [
-        "Almoço de terça a domingo · 12h às 16h",
-        "Jantar de quinta a sábado · 19h às 22h"
+        "Café da manhã · 7h às 10h30",
+        "Lanches · 14h às 19h"
       ],
       "highlights": [
-        "Forno a lenha",
-        "Almoço de terça a domingo",
-        "Jantar de quinta a sábado"
+        "Pão de queijo quentinho",
+        "Grãos de torra local",
+        "Opções sem lactose"
       ],
       "amenities": [
-        "Horta e pomar de exemplo",
-        "Mesas na varanda"
+        "Salão com ar-condicionado",
+        "Mesas na calçada"
       ],
       "openToVisitors": true
     },
     "values": [
       {
         "icon": "leaf",
-        "title": "Natureza",
-        "text": "Trilhas e jardins de exemplo, cuidados com água de reúso."
+        "title": "Consumo consciente",
+        "text": "Coleta seletiva e lâmpadas econômicas em todos os quartos."
       },
       {
         "icon": "accessibility",
-        "title": "Acessibilidade",
-        "text": "Rampas e quarto adaptado, em texto de demonstração."
+        "title": "Inclusão",
+        "text": "Entrada sem degraus e um quarto no térreo preparado para cadeira de rodas."
       },
       {
         "icon": "handshake",
-        "title": "Vizinhança",
-        "text": "Fornecedores e equipe da região, só para ilustrar."
+        "title": "Comércio do bairro",
+        "text": "Pães e enxoval vêm de pequenos negócios próximos da pousada."
       }
     ],
     "heroHighlights": [
       {
         "icon": "coffee",
-        "label": "Café da manhã de exemplo"
+        "label": "Café da manhã incluso"
       },
       {
-        "icon": "sun",
-        "label": "Piscina de exemplo"
+        "icon": "wifi",
+        "label": "Wi-Fi em toda a pousada"
       },
       {
-        "icon": "flame",
-        "label": "Lareira de exemplo"
+        "icon": "car",
+        "label": "Garagem coberta"
       }
     ],
     "stay": {
-      "checkIn": "15h",
-      "checkOut": "12h",
-      "breakfast": "Café da manhã continental incluso nos chalés"
+      "checkIn": "14h",
+      "checkOut": "11h",
+      "breakfast": "Café da manhã incluso em todas as diárias"
     },
     "eventSpace": {
-      "hours": "Salão de eventos: sábado 9h → segunda 17h"
+      "hours": "Reuniões: dias úteis, das 8h às 18h"
     }
   },
   "menuOptions": [
     {
-      "title": "🏡 Hospedagem",
-      "description": "Fim de semana na Casa do Lago",
+      "title": "🛏️ Quartos",
+      "description": "Veja os quartos e as diárias",
       "action": "lodging_packages",
       "replyText": "",
       "position": 1,
       "isPaused": false
     },
     {
-      "title": "🎉 Eventos e festas",
-      "description": "Casamentos, aniversários e confraternizações",
+      "title": "💼 Sala de reuniões",
+      "description": "Reserve o espaço por período",
       "action": "event_packages",
       "replyText": "",
       "position": 2,
       "isPaused": false
     },
     {
-      "title": "🍲 Restaurante",
-      "description": "Cardápio da nossa cozinha",
+      "title": "☕ Café e lanches",
+      "description": "Confira o que servimos",
       "action": "restaurant_menu",
       "replyText": "",
       "position": 3,
@@ -137,7 +137,7 @@
     },
     {
       "title": "🍽️ Pedido antecipado",
-      "description": "Garanta seu prato com antecedência",
+      "description": "Peça o lanche antes de chegar",
       "action": "advance_order",
       "replyText": "",
       "position": 4,
@@ -145,7 +145,7 @@
     },
     {
       "title": "📝 Pedido de reserva",
-      "description": "Peça sua data e a equipe confirma",
+      "description": "Mande as datas e a recepção volta com a confirmação",
       "action": "reservation_request",
       "replyText": "",
       "position": 5,
@@ -153,7 +153,7 @@
     },
     {
       "title": "🌐 Ver no site",
-      "description": "Fotos, valores e detalhes na vitrine",
+      "description": "Galeria, preços e informações completas",
       "action": "site_link",
       "replyText": "",
       "position": 6,
@@ -161,15 +161,15 @@
     },
     {
       "title": "❓ Dúvidas frequentes",
-      "description": "Pet, cancelamento, som e mais",
+      "description": "Respostas sobre estacionamento, café e mais",
       "action": "faq",
       "replyText": "",
       "position": 7,
       "isPaused": false
     },
     {
-      "title": "🙋 Falar com a equipe",
-      "description": "Atendimento com uma pessoa",
+      "title": "🙋 Chamar a recepção",
+      "description": "Fale com alguém da recepção",
       "action": "human",
       "replyText": "",
       "position": 8,
@@ -178,9 +178,9 @@
   ],
   "newsPost": {
     "slug": "bem-vindo-as-novidades",
-    "title": "Bem-vindo às novidades da Pousada Exemplo",
-    "excerpt": "Aqui a pousada conta o que há de novo: temporadas, eventos e o que sai do fogão.",
-    "body": "Este é um **post de exemplo**, ainda em rascunho. Edite ou apague pelo painel, em **Novidades**.\n\n## O que dá para contar por aqui\n\n- datas de eventos e temporadas;\n- pratos novos no restaurante;\n- avisos de funcionamento.",
+    "title": "Novidades da Pousada Exemplo",
+    "excerpt": "Espaço para contar o que muda na pousada: reformas, pacotes e horários especiais.",
+    "body": "Rascunho de demonstração. Troque este texto em **Novidades**, no painel, quando quiser publicar algo real.\n\n- quartos reformados\n- ofertas de baixa temporada\n- horário especial do café",
     "tags": [
       "novidades"
     ],
@@ -205,8 +205,8 @@
   },
   "units": [
     {
-      "name": "Sede",
-      "address": "Rua das Flores, 100 — Cidade Exemplo-EX"
+      "name": "Unidade Principal",
+      "address": "Rua das Palmeiras, 250 — Cidade Praiana-EX"
     }
   ]
 }

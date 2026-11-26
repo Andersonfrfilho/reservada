@@ -118,8 +118,8 @@ O diff do design assumia as rotas do SDK (`createUserRoutes`), mas o Reservada t
 
 
 ## T2b.6 — Diferenças do site em relação ao protótipo (feito exceto os 2 NEEDS CLARIFICATION)
-- Título da Casa: vinha do dado (seed `clientePiloto.seed.ts`, "Fim de semana na Casa do Lago"), não do componente. A constante virou
-  `HOUSE_PACKAGE_NAME = 'Casa do Lago'` (tenant novo já nasce certo). Para tenant existente, `seedPrototypeLodging` chama `applyPrototypeCardDetails`:
+- Título da Casa: vinha do dado (seed `clientePiloto.seed.ts`, um título de exemplo), não do componente. A constante virou
+  `HOUSE_PACKAGE_NAME` (tenant novo já nasce certo). Para tenant existente, `seedPrototypeLodging` chama `applyPrototypeCardDetails`:
   renomeia só se ainda existir o título antigo e o novo estiver livre. Idempotente e aditivo; preço, nota e fotos não mudam.
 - Etiquetas de comodidades: `attributes.amenities` (texto separado por vírgula) entra em `PackageInput`/`PackageView`, na vitrine pública
   (`/v1/public/:slug/showcase` ganhou o campo `amenities`) e vira `pills` (ícone check) no card e itens de "O que tem" no detalhe (`buildOffers.ts`).
@@ -137,14 +137,14 @@ O diff do design assumia as rotas do SDK (`createUserRoutes`), mas o Reservada t
   preferências nem assinatura de calendário); (3) "Adicionar à agenda" só baixa o `.ics`, sem o atalho do Google Agenda do protótipo; (4) comodidades
   usam um ícone único (check) por etiqueta, o protótipo tinha um ícone por comodidade; (5) a Casa não recebeu etiquetas (o pedido era dos chalés).
 - FICOU DE FORA por [NEEDS CLARIFICATION] (aguardam o Anderson): (a) nomes dos eventos (mantidos os atuais do estabelecimento); (b) botões "Pagar" e "Cancelar" da
-  área do hóspede (fora do Pacote A, Cláusula 1.9): não foram criados, nem como placeholder.
+  área do hóspede (fora do escopo do Pacote A): não foram criados, nem como placeholder.
 - Testes novos: `stayAgenda.test.ts` (countdown hoje/amanhã/em dias/passado/em andamento/data inválida, virada de dia UTC x São Paulo; `.ics`: estrutura,
-  CRLF, DTEND, escape, linhas <= 75 bytes, sem PII) e `packageCardDetails.test.ts` (título Casa do Lago no tenant novo; seed renomeia o título antigo,
+  CRLF, DTEND, escape, linhas <= 75 bytes, sem PII) e `packageCardDetails.test.ts` (título da casa no tenant novo; seed renomeia o título antigo,
   preenche etiquetas vazias, preserva edição e roda 2x sem duplicar; vitrine traz `amenities`). Teste existente da vitrine ganhou a chave `amenities`.
 - Gates: `make typecheck` verde (api, painel, site); `make test ENV=test DATABASE_URL=…/reservada_sdk_test`: 62 pass, 0 fail.
-- Navegador (Playwright headless, sem screenshot, 4120 sobre `reservada_sdk`, seed rodado antes): `/reservas/produtos` mostra "Casa do Lago" (sem o
+- Navegador (Playwright headless, sem screenshot, 4120 sobre `reservada_sdk`, seed rodado antes): `/reservas/produtos` mostra o título da casa (sem o
   título antigo) e as etiquetas (Acessível, Banheira, Chuveiro, Frigobar...); hóspede de teste criado pelo fluxo existente (cadastro + pré-reserva
-  Casa do Lago +9 dias) entra em `/reservas/conta`: abas Reservas e Perfil (Perfil mostra os dados do próprio hóspede, somente leitura), "Faltam 9 dias",
+  casa +9 dias) entra em `/reservas/conta`: abas Reservas e Perfil (Perfil mostra os dados do próprio hóspede, somente leitura), "Faltam 9 dias",
   `.ics` baixado `RES-….ics` com BEGIN/END:VCALENDAR, DTSTART/DTEND de dia inteiro e sem PII; pendente mostra só "Adicionar à agenda"; depois de
   confirmar no painel aparece "Como chegar" com `maps/dir/?api=1&destination=-10,-50`; rodapé "Plataforma Reservada — uma solução Ada
   Technology". Console: só 401 de `/guests/me` antes do login (já existia).
@@ -168,7 +168,7 @@ O diff do design assumia as rotas do SDK (`createUserRoutes`), mas o Reservada t
 - Gates: `make typecheck` verde (api, painel, site); `make test ENV=test DATABASE_URL=…/reservada_sdk_test`: 67 pass, 0 fail.
 - Navegador (Playwright headless, sem screenshot, 4120 sobre `reservada_sdk`): pedido enviado pelo formulário do site (Reservar, dados, privacidade)
   mostra o código `RES-…` e aparece no painel como Site / Pré-reserva; pedido feito no Simulador da tela dividida de Conversas (Pedido de
-  reserva, Hospedagem, Chalé 5 do catálogo, datas, pessoas, nome, sem observação, Enviar pedido) aparece no painel como WhatsApp / Pré-reserva
+  reserva, Hospedagem, um quarto do catálogo, datas, pessoas, nome, sem observação, Enviar pedido) aparece no painel como WhatsApp / Pré-reserva
   com valor R$ <valor>; Confirmar na reserva muda para Confirmada, "Responder pelo WhatsApp" traz o texto sugerido (modelo) e "Enviar" grava a
   mensagem no histórico da conversa do simulador. Rodapé da Ada presente. Console: só 401 de `/auth/refresh` antes do login e de `/guests/me`
   (visitante sem conta, já existia).
@@ -202,7 +202,7 @@ O diff do design assumia as rotas do SDK (`createUserRoutes`), mas o Reservada t
   pendente com telefone normalizado; data passada e e-mail ausente dão 400 sem gravar.
 - Gates: `make typecheck` verde (api, painel, site); `make test ENV=test DATABASE_URL=…/reservada_sdk_test`: 77 pass, 0 fail.
 - Navegador (Playwright headless, sem screenshot, 4120 sobre `reservada_sdk`; Pixel `1234567890123`, Google `G-ABCD1234` e Facebook configurados
-  temporariamente pelo painel/API e restaurados depois, com os domínios de rastreio interceptados): `/reservas/` mostra o aviso de inauguração e o
+  temporariamente pelo painel/API e restaurados depois, com os domínios de rastreio interceptados): `/reservas/` mostra o aviso do site e o
   banner de cookies; nenhum rastreador antes do consentimento e 2 scripts (Meta e Google) depois de aceitar; botão do aviso fecha e, depois de
   recarregar, o aviso não volta; faixa de redes traz Instagram, Facebook e WhatsApp do cadastro mais compartilhar; `/aviso.js` responde 200; CTA
   Reservar presente (formulário do site já provado na T3.1); rodapé "uma solução Ada Technology". Console: só 401 de `/guests/me` (visitante sem
@@ -266,9 +266,9 @@ e-mail nem texto de mensagem.
 
 | Passo | Resultado |
 |---|---|
-| a) painel (dono), Conversas, "Novo contato de teste" em tela dividida; Pedido de reserva > Hospedagem > Chalé 5 > 20/03/2027 a 22/03/2027 > 3 pessoas > nome > sem observação | OK: resumo com pacote, datas, 3 pessoas e R$ <valor>; "foi anotado" com o código `RES-xxxxx` no chat |
+| a) painel (dono), Conversas, "Novo contato de teste" em tela dividida; Pedido de reserva > Hospedagem > um quarto > 20/03/2027 a 22/03/2027 > 3 pessoas > nome > sem observação | OK: resumo com pacote, datas, 3 pessoas e R$ <valor>; "foi anotado" com o código `RES-xxxxx` no chat |
 | b) Reservas: pedido em Pré-reserva, canal WhatsApp; Confirmar; "Responder pelo WhatsApp" (texto sugerido cita o código e "confirmada"); Enviar; Ver conversa | OK: a mensagem de confirmação aparece na conversa |
-| c) site `/reservas/conta`: cadastro (nome, e-mail, WhatsApp, senha) e entrada; lista vazia; `/reservas/produtos`: aviso de inauguração fecha com Esc, recusa cookies, Reservar logado (datas, pessoas, aceite LGPD); painel mostra canal Site e confirma; recarrega a conta | OK: reserva Confirmada, "Faltam 136 dias", "Adicionar à agenda" baixa `RES-xxxxx.ics` (VCALENDAR com o código, sem nome nem e-mail), "Como chegar" abre a rota do Google Maps em nova aba (`target=_blank`) |
+| c) site `/reservas/conta`: cadastro (nome, e-mail, WhatsApp, senha) e entrada; lista vazia; `/reservas/produtos`: aviso do site fecha com Esc, recusa cookies, Reservar logado (datas, pessoas, aceite LGPD); painel mostra canal Site e confirma; recarrega a conta | OK: reserva Confirmada, "Faltam 136 dias", "Adicionar à agenda" baixa `RES-xxxxx.ics` (VCALENDAR com o código, sem nome nem e-mail), "Como chegar" abre a rota do Google Maps em nova aba (`target=_blank`) |
 | d) rodapé da Ada em: login do painel, Conversas, Reservas, login da área do hóspede, reservas do hóspede, landing do site | OK (6 telas). Console: só os 401 conhecidos de `/auth/refresh` e `/guests/me` antes do login |
 
 Achados (sem bug de código):
@@ -289,24 +289,24 @@ Screenshots de prova (uma por tela, `docs/shots-003/`, ignorado no git): `1-conv
 
 ## Conformidade (pós-T4.1)
 Origem: relatório do verificador independente (`/tmp/claude-1000/conformidade-003.md`, comparação com proposta, protótipo e fluxos). Contrato: o sistema não
-processa pagamento nem garante disponibilidade (Cláusulas 1.5 e 1.9); o pedido é pré-reserva que a equipe confirma. Nomes dos eventos, ausência de Pagar/Cancelar
+processa pagamento nem garante disponibilidade (conforme o escopo contratado); o pedido é pré-reserva que a equipe confirma. Nomes dos eventos, ausência de Pagar/Cancelar
 e simulador só do conversations-ui ficaram como estavam.
 
 | # | Item | Resultado | Teste / prova |
 |---|---|---|---|
 | 1 | Erro de resposta por tipo de pergunta | **Corrigido.** "Quantas pessoas?" (pedido e reserva) usa o texto de número (`fallback` do nó `people`/`guests`); data passada sem citar saída; saída antes da entrada tem texto próprio (`checkout_before_checkin`, editável em Robô → Textos) | `botFlows.test.ts` › "A4 error texts follow the question asked" (2 testes) |
-| 2 | Site prometia disponibilidade | **Corrigido.** "Escolha as datas e peça sua pré-reserva", "Ver opções", "Opções de hospedagem" + "a equipe confirma as datas"; sem filtro novo | Navegador (texto): sem "Verificar" nem "livre(s)" na landing |
-| 3 | Detalhe anunciava formas de pagamento | **Corrigido.** Lista de meios e sinal de 30% a 50% saíram (detalhe e seção da landing); fica "Pagamento combinado com a equipe do estabelecimento depois da confirmação." | Navegador (texto): detalhe e landing sem Pix/cartão/boleto/"a confirmar" |
+| 2 | Landing parecia consultar vagas | **Corrigido.** Novos rótulos: "Escolha as datas e peça sua pré-reserva", "Ver opções", "Opções de hospedagem". Quem confirma é a recepção | Conferido no navegador (texto): a landing não traz "Verificar" nem "livre(s)" |
+| 3 | A página de detalhe listava meios de pagamento | **Corrigido.** A lista de meios e o percentual de sinal saíram do detalhe e da landing; ficou só um aviso de que o pagamento é acertado com o estabelecimento depois da confirmação. | Navegador (texto): detalhe e landing sem Pix/cartão/boleto/"a confirmar" |
 | 4 | Valores | **Corrigido.** Resumo do robô: "Valor: Diária a partir de R$ <valor> (valor final confirmado pela equipe)" (pacote por noite) ou "A partir de …" (demais); card do site: "Diária a partir de R$ 480 · valor final confirmado pela equipe", sem noites × tabela | `botFlows.test.ts` (resumo da Casa e do chalé; `not.toMatch(/Valor: R\$/)`); e2e |
 | 5 | Editor de Fluxos "1 erro(s)" | **Corrigido no seed.** Erro: rótulo `✅ {{nameButtonTitle}}` (22 > 20) no validador do SDK, que não interpola variável (lacuna 24 em `design-fase1.md`); avisos: opções 1/2/3 sem destino. Banco de dev: grafos `order` e `reservation` (versão 1, sem edição) apagados e recriados | `seededFlowsValidation.test.ts`: `validateGraph` do conversations-ui em todos os grafos do seed, 0 erro, 0 aviso |
 | 6 | Respostas rápidas no painel | **Lacuna, item parado.** UI existe (picker/workspace) mas depende de porta do host; `meta-whatsapp-module` 0.11.0 não tem backend (só o `conversation-module`, outro núcleo, sem rotas). Lacuna 25 em `design-fase1.md`; T2.2 reaberta nesse ponto | — |
-| 7 | Capacidade do pacote | **Corrigido.** `parseGuestLimit` lê o 1º número de `capacity` ("até 60 convidados"); `ReservationsService` (site, painel e robô, criar e editar) recusa com 400 "O pacote X comporta até N pessoas"; no robô o validador repergunta com o texto `over_capacity` (editável) | `reservationRequests.test.ts` (site e painel: 5 > 4 recusado, 4 passa); `botFlows.test.ts` (80 > 60 no chat, 60 segue); e2e (3 > 2 no Chalé 5); curl 400 no banco de dev |
+| 7 | Capacidade do pacote | **Corrigido.** `parseGuestLimit` lê o 1º número de `capacity` ("até 60 convidados"); `ReservationsService` (site, painel e robô, criar e editar) recusa com 400 "O pacote X comporta até N pessoas"; no robô o validador repergunta com o texto `over_capacity` (editável) | `reservationRequests.test.ts` (site e painel: 5 > 4 recusado, 4 passa); `botFlows.test.ts` (80 > 60 no chat, 60 segue); e2e (3 > 2 num pacote para 2); curl 400 no banco de dev |
 
 Observações:
 - O robô só valida a capacidade quando o pacote foi escolhido (quem escolhe "Ainda não sei" não tem limite); sem número em `capacity`, nada é validado.
 - Grafos já gravados não mudam com o seed (só cria o que falta): a correção do `fallback` de pessoas e do rótulo do botão vale para banco novo; em banco existente o reseed do boot (0.14.0) cobre, ver "SDKs publicados em 2026-11-26".
 - Dependência nova só de teste: `@adatechnology/conversations-ui` 0.17.0 em `devDependencies` da API (mesma versão do painel).
-- E2E ajustado: o resumo agora espera "Diária a partir de R$ <valor> … valor final confirmado pela equipe" e o roteiro tenta 3 pessoas no Chalé 5 (até 2), vê a recusa e segue com 2.
+- E2E: o resumo esperado é "Diária a partir de R$ <valor> … valor final confirmado pela equipe"; 3 pessoas num pacote para 2 são recusadas e o fluxo continua com 2.
 
 ### Gates (pós-conformidade)
 - `make typecheck`: verde (api, painel, site).
@@ -326,7 +326,7 @@ Observações:
 ### B. Datas e pessoas antes dos pacotes
 - Hospedagem: entrada (hoje em diante) -> saída (depois da entrada) -> pessoas (inteiro, 1 a 500). Eventos: data única -> pessoas. Só então a lista, filtrada pelos pacotes que comportam o grupo (mesma leitura `parseGuestLimit` da validação de capacidade da 868204c; pacote sem número em `capacity` aceita qualquer grupo).
 - Nenhum pacote comporta: texto `package_none_fit` (editável) com as opções "Chamar a equipe" e "Ver menu". Sem pacote nenhum cadastrado continua `packages_empty`, antes de perguntar qualquer coisa.
-- Sem promessa de disponibilidade (Cláusulas 1.5/1.9): o texto `package_search_intro` (editável) avisa "A equipe confirma a disponibilidade depois" e nenhuma data é consultada.
+- Sem promessa de disponibilidade (conforme o escopo contratado): o texto editável `package_search_intro` avisa que a disponibilidade é confirmada depois pela equipe; nenhuma data é consultada.
 - "Quero reservar" reaproveita pacote, datas e pessoas: `start_reservation` guarda `checkIn`/`checkOut`/`guests` quando o preset tem tudo (`datesKnown`) e o grafo `reservation` pula para o nome. Preset sem datas (grafo editado) volta a perguntar. O "Pedido de reserva" direto do menu continua perguntando tudo, na ordem de antes (tipo, pacote, datas, pessoas).
 - Erros por tipo (868204c) preservados: data inválida, data passada, saída antes da entrada e número inválido usam os mesmos textos editáveis. A capacidade continua validada no fluxo direto (pacote escolhido antes das pessoas).
 - Grafos alterados: `lodging`, `events`, `restaurant`, `menu` (A) e `reservation`. Ação nova do app: `start_package_search` (limpa o contexto de reserva antes de perguntar). `check_options` passou a filtrar por `guests` do contexto.
@@ -341,7 +341,7 @@ Passos para um banco que já tem os grafos do robô (dev, e qualquer ambiente cr
 ### Gates
 - `make typecheck`: verde (api, painel, site).
 - `make test ENV=test DATABASE_URL=postgres://reservada:reservada@localhost:5442/reservada_sdk_test`: **95 pass, 0 fail** (89 antes de B; +6 de B). Uma execução isolada falhou 3 testes com a máquina sobrecarregada (58 s); repetida duas vezes, 95/95.
-- `make build` e `make e2e` (API da 4120 reiniciada, grafos recriados): **25/25 verificações ok**. O roteiro agora segue o fluxo novo (Hospedagem -> datas -> pessoas -> lista -> Chalé 5 -> Quero reservar); a recusa de 3 pessoas no Chalé 5 saiu do e2e (a lista nem oferece o chalé a 3 pessoas) e segue coberta em `botFlows.test.ts` pelo fluxo direto.
+- `make build` e `make e2e` (API da 4120 reiniciada, grafos recriados): **25/25 verificações ok**. O roteiro agora segue o fluxo novo (Hospedagem -> datas -> pessoas -> lista -> um quarto -> Quero reservar); a recusa de 3 pessoas num pacote para 2 saiu do e2e (a lista nem oferece o chalé a 3 pessoas) e segue coberta em `botFlows.test.ts` pelo fluxo direto.
 
 ## T4.2 — correções da revisão (2026-11-26)
 Revisão independente pediu mudanças; abaixo cada achado e onde foi tratado. As migrations 0002-0006 não foram aplicadas em ambiente compartilhado, então a 0005 foi editada no lugar (sem migration nova). O `DROP` da 0002 e o plano de rollback seguem aguardando decisão do dono.
@@ -362,7 +362,7 @@ Revisão independente pediu mudanças; abaixo cada achado e onde foi tratado. As
 | L1 código morto | Removidos `parseBrazilianDate` (com `RELATIVE_DAYS`, `buildIsoDate`, `addDays`) e `FALLBACK_LIMIT_BEFORE_HANDOFF`. Varredura de exports sem nenhuma referência: nada mais. |
 | L2 fuso único | `BUSINESS_TIME_ZONE` em `shared/time/dates.ts`, usado pelo catálogo, pelo runner do robô, pelo módulo de notificação e pelo seed do tenant. Não dá para ser por tenant no runner: `timeZone` é configuração única do módulo (o horário de atendimento já usa o fuso do tenant). |
 | L3 hospedagem exige saída > entrada | `ReservationsService` (site e painel): lodging sem saída ou com saída <= entrada vira 400; evento continua podendo não ter saída. Teste: `reviewFixes.test.ts`. |
-| L5 FAQ com sinal | Resposta neutra: "Forma de pagamento combinada com a equipe na confirmação". |
+| L5 FAQ com sinal | Texto neutro, sem valor nem forma: quem trata do pagamento é a equipe, depois da confirmação. |
 | L5 `BUILD_RESERVATION_SUMMARY` engolia erro | `findPackageOrUndefined` trata só `NotFoundError`; o resto propaga (o mesmo no validador de limite de pessoas). |
 | L5 último dono atômico | `StaffUsersService.update`: transação com `pg_advisory_xact_lock` por tenant em torno de checagem + alteração (a segunda demissão espera e enxerga o resultado da primeira). Teste: `reviewFixes.test.ts` (duas demissões simultâneas, uma falha com `LastOwnerError`). |
 | L5 paginação de mensagens | Serviço é do Reservada: `GET /v1/conversations/:id/messages` aceita `beforeId` e pagina por `(createdAt, id)`. O painel (`conversations-ui` 0.17.0) só envia `before` (timestamp em ms), então ele ainda pode pular mensagens com o mesmo instante; pedido ao SDK registrado em `design-fase1.md`. Teste: `reviewFixes.test.ts`. |
@@ -461,12 +461,12 @@ Gates G1: `make typecheck` verde; `make test` (banco `reservada_sdk_test`) 126/1
   sem login (401, token intacto), rate limit. `botFlows.test.ts`: o link aparece na mensagem do robô e o token não aparece em nenhuma linha de log (sink em DEBUG durante a confirmação).
   E2E (29 verificações): reserva pelo simulador → link no chat → hóspede cadastra → abre o link → reserva aparece, token some da barra, mesmo link de novo é recusado.
 - **Riscos residuais.** O link com token fica na mensagem do chat (transcript do módulo, visível à equipe) e no histórico do WhatsApp do cliente; quem tiver o link e uma conta vincula a reserva — por isso o uso único e os 30 dias.
-  Logs de acesso da borda do Railway podem registrar a query da página `/reservas/conta` (não confirmado); o token é de uso único e só o hash fica no banco.
+  O log de acesso da borda do Railway talvez grave a query de `/reservas/conta` (não confirmado). O token vale uma vez e só o hash dele fica no banco.
 
 ### G3 — Logo 🚧 fora de produção
 `staticFiles.ts` troca, fora de produção, `logo-cliente.svg`, `logo-cliente-mark.svg`, `logo-cliente-light.svg` (e o favicon) pelas variantes `-staging` no mesmo caminho, em `/reservas/*` e `/painel/assets/*`; a troca não recebe cache imutável.
 A fonte é o protótipo, copiada para `apps/frontend-site/public/` e `apps/frontend-panel/public/assets/`; `-mark-staging` (viewBox `0 10 1120 1270`, para o selo caber no recorte) e `-light-staging`
-(cor `#fbe6dc`) são derivados dela por `sed`. Usos conferidos: topbar do site e do painel (mark), login do painel, rodapé, aviso de inauguração e `aviso.js` (logo), hero (light), conta (logo e mark).
+(cor `#fbe6dc`) são derivados dela por `sed`. Usos conferidos: topbar do site e do painel (mark), login do painel, rodapé, aviso do site e `aviso.js` (logo), hero (light), conta (logo e mark).
 Conferência por HTTP (API da 4120, `APP_ENV` de desenvolvimento): os seis caminhos acima respondem 200 com o 🚧 e `Cache-Control: public, max-age=300`; os bundles do site e do painel só referenciam os nomes de sempre (a troca é do servidor).
 Testes: `staticFiles.test.ts` (produção serve os logos de sempre; fora de produção serve os `-staging` em site e painel; cache não imutável).
 
@@ -559,7 +559,7 @@ Base: relatório medido `animacoes-003.md`. Só `transform`/`opacity` (e cor em 
 - Resultados de disponibilidade: `stagger-in` (slide-in 500 ms, 80 ms por cartão, teto 400 ms) em `AvailabilityResults.tsx`; o contêiner remonta a cada mudança de datas/hóspedes (nova busca).
 - Abas da área do hóspede: `.tab-panel` slide-in 250 ms (`account.css`), painel remonta por aba; transição de cor das abas passou a 250 ms.
 - "Link copiado" (`ShareButtons.tsx`): ícone vira check com pop (250 ms), toast `.site-shell .toast` entra 250 ms, fica 1,5 s e sai em 150 ms.
-- Aviso de inauguração: saída com fade 150 ms (`AnnouncementModal.tsx`, `announcement.css`); o embed `aviso.js` não ganhou saída.
+- aviso do site: saída com fade 150 ms (`AnnouncementModal.tsx`, `announcement.css`); o embed `aviso.js` não ganhou saída.
 - Banner de cookies: entrada rise-in 250 ms e saída 150 ms (`CookieBanner.tsx`, `layout.css`, com regra de movimento reduzido no próprio arquivo).
 - Pré-reserva: botão "Enviar" com `aria-busy` e spinner; erro de campo com slide-in 250 ms; foco no primeiro campo inválido; login com erro em slide-in; abas Entrar/Criar conta com transição de cor.
 - CSS morto do chat removido de `landing-chat.css` (ficou só `.chat-fab`, `pulse` e a regra mobile do FAB).
@@ -612,5 +612,5 @@ Base: relatório medido `animacoes-003.md`. Só `transform`/`opacity` (e cor em 
 - Site: `useSiteLocation()` alimenta "Como chegar" da reserva confirmada (área do hóspede), o bloco da landing e o `DistanceWidget` (distância só com coordenadas; só o botão de rota com link curto). Sem localização nada disso aparece. Seed sem localização.
 - Testes de API (`siteBehavior.test.ts`): sem localização o público recebe `null`; lat/lng viram rota; três formas de link longo; link curto; recusas com 400 (lat 91, lng -181, coordenada sozinha, host alheio, subdomínio enganoso, `http`, `javascript:`, usuário/senha, `/search`, lat -95 no link) sem alterar o valor salvo; recepção não altera; limpar os campos remove.
 - Gates: `make typecheck` ok; `make test ENV=test DATABASE_URL=…/reservada_sdk_test` 169 pass, 0 fail (uma rodada anterior teve 4 falhas de `beforeAll` por tempo esgotado com o banco ocupado; repetida, passou); `make build` ok; API da 4120 reiniciada; `make e2e` 62/62: sem localização o botão e o bloco da landing somem; o e2e preenche latitude/longitude de teste pelo painel (prévia "Abrir no mapa" conferida), o link do hóspede e o da landing apontam para ela, e o valor anterior é restaurado no `finally`. O e2e usa `page.route` na rota `/site` para não ler o cache público de 60 s. Uma rodada intermediária falhou no vínculo do WhatsApp (passo anterior a esta mudança) e passou na repetição.
-- Limpeza do `reservada_sdk` pós-e2e: reservas 7, hóspedes 4 e sessões 4, contatos 7, mensagens 126, sessões do WhatsApp 9, nonces 40, mensagens de fila 0, usuários `e2e-equipe-*` 2 (+ tokens), eventos de auditoria 242 (a limpeza zerou a tabela inteira, não só os do e2e: perdeu-se o histórico de auditoria de dev). Dono intacto; sem localização configurada no banco (valor original).
+- Faxina do `reservada_sdk` depois do e2e: reservas 7, hóspedes 4 e sessões 4, contatos 7, mensagens 126, sessões do WhatsApp 9, nonces 40, mensagens de fila 0, usuários `e2e-equipe-*` 2 (+ tokens), eventos de auditoria 242 (a limpeza zerou a tabela inteira, não só os do e2e: perdeu-se o histórico de auditoria de dev). Dono intacto; sem localização configurada no banco (valor original).
 

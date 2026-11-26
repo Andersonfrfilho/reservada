@@ -34,7 +34,7 @@ Data: 2026-11-25. Ambiente: local (Postgres em Docker `-p reservada`, API em `:4
   reserva" no histórico; "Responder pelo WhatsApp" traz a mensagem sugerida e envia ("Mensagem enviada pelo WhatsApp").
 - Pedido antecipado pelo simulador (API): dia → horário → pessoas → categoria → prato → quantidade → observação →
   confirmação; pedido `PED-…` aparece em Pedidos com total R$ <total>.
-- Site: pop-up de inauguração com "Condições completas em breve"; Esc fecha e não volta; pedido enviado com código;
+- Site: pop-up do aviso com "Condições completas em breve"; Esc fecha e não volta; pedido enviado com código;
   conta criada e "Minhas reservas" vazia (pedido feito sem login não aparece, de propósito).
 - Cookies: sem aceite nenhum rastreador carrega; com IDs de teste e aceite, carregam `fbevents.js` e `gtag/js`
   (CSP liberada só para Meta e Google). IDs de teste removidos depois.

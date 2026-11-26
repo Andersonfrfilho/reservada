@@ -42,14 +42,14 @@ const tenant = (overrides: Record<string, unknown> = {}) => ({
   },
   menuOptions: [{ title: 'Hospedagem', description: 'Quartos', action: 'lodging_packages', position: 1 }, { title: 'Falar com a equipe', action: 'human', position: 2 }],
   brand: { logo: 'brand/logo.svg' }, photos: { hero: ['photos/hero.png'], gallery: ['photos/g1.png'] },
-  units: [{ name: 'Sede', address: 'Rua Exemplo, 1' }],
+  units: [{ name: 'Unidade Teste', address: 'Rua Exemplo, 1' }],
   ...overrides,
 });
 const packages = (price = 30_000) => [
   { category: 'lodging', name: 'Quarto Azul', priceCents: price, priceNote: 'por noite', includes: 'Café', capacity: '2 pessoas', notes: '', position: 1, photoFile: 'photos/room.png' },
   { category: 'event', name: 'Salão', priceCents: null, position: 2 },
 ];
-const menuItems = () => [{ category: 'Pratos', name: 'Feijoada', description: 'Completa', priceCents: 5_000, position: 1 }];
+const menuItems = () => [{ category: 'Pratos', name: 'Sopa de legumes', description: 'Da casa', priceCents: 5_000, position: 1 }];
 const faq = (answer = 'Sim.') => [{ question: 'Aceita pet?', answer, keywords: ['Pet', 'cachorro', 'pet'], position: 1 }];
 const quickReplies = () => [{ title: 'Oi', shortcut: 'oi', body: 'Olá!' }];
 

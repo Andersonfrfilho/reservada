@@ -91,7 +91,7 @@ export function SitePage(): ReactNode {
 
   return (
     <>
-      <PageHeader title="Site" subtitle="Redes sociais, localização, rastreamento e o aviso de inauguração." />
+      <PageHeader title="Site" subtitle="Redes sociais, localização, rastreamento e o aviso do site." />
       {resource.isLoading && !settings ? <LoadingState /> : null}
       {resource.error && !settings ? <ErrorState message={resource.error} onRetry={resource.reload} /> : null}
       {settings ? (

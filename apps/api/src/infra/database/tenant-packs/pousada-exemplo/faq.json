@@ -1,119 +1,109 @@
 [
   {
-    "question": "Posso levar meu pet?",
-    "answer": "Pode sim, com algumas regras 🐶 Pets de pequeno porte são aceitos na Casa do Lago e, até 8 kg, nos chalés mediante taxa. Só pedimos que não entrem nas piscinas.",
+    "question": "Tem estacionamento?",
+    "answer": "Temos garagem coberta com 12 vagas, sem custo para hóspedes 🚗 As vagas são por ordem de chegada; se vier de van ou ônibus, avise antes.",
     "keywords": [
-      "pet",
-      "cachorro",
-      "cachorra",
-      "gato",
-      "animal",
-      "cao"
+      "estacionamento",
+      "garagem",
+      "vaga",
+      "carro",
+      "estacionar"
     ],
     "isActive": true,
     "position": 1
   },
   {
-    "question": "Como garanto a minha data?",
-    "answer": "A data só fica garantida depois da confirmação da nossa equipe 📝 O sinal de 25% é combinado com a equipe na confirmação.",
+    "question": "O wi-fi é grátis?",
+    "answer": "É sim, em todos os quartos e nas áreas comuns 📶 A senha vem no cartão entregue no check-in.",
     "keywords": [
-      "sinal",
-      "garantir",
-      "garanto",
-      "contrato",
-      "pagamento",
-      "pagar"
+      "wifi",
+      "wi-fi",
+      "internet",
+      "senha",
+      "sinal"
     ],
     "isActive": true,
     "position": 2
   },
   {
-    "question": "Qual a política de cancelamento?",
-    "answer": "Com mais de 45 dias, devolvemos 70% do valor pago ou damos carta de crédito integral por 6 meses. De 15 a 44 dias, retemos 40%. Com menos de 15 dias ou não comparecimento, não há devolução 🌧️",
+    "question": "Qual o horário de silêncio?",
+    "answer": "Pedimos silêncio nos corredores e no pátio das 22h às 7h 🤫 A recepção funciona 24 horas caso precise de algo.",
     "keywords": [
-      "cancelar",
-      "cancelamento",
-      "desistir",
-      "reembolso",
-      "devolucao",
-      "chuva"
+      "silencio",
+      "barulho",
+      "som",
+      "horario",
+      "recepcao"
     ],
     "isActive": true,
     "position": 3
   },
   {
-    "question": "Posso trocar a data?",
-    "answer": "Pode, uma única vez, com pelo menos 30 dias de antecedência 📅 Se a nova data for de outra faixa de preço, ajustamos o valor.",
+    "question": "Aceitam crianças?",
+    "answer": "Claro 👶 Até 5 anos não pagam diária se dormirem na cama dos pais. O Quarto Família tem espaço para berço, sem custo extra.",
     "keywords": [
-      "trocar data",
-      "remarcar",
-      "mudar data",
-      "alterar data",
-      "troca de data"
+      "crianca",
+      "criancas",
+      "filho",
+      "bebe",
+      "berco",
+      "menor"
     ],
     "isActive": true,
     "position": 4
   },
   {
-    "question": "Tem caução?",
-    "answer": "Tem sim. A caução é devolvida depois da vistoria, em até 72 horas 🏡 O valor depende do pacote e aparece na descrição de cada um.",
+    "question": "O café da manhã está incluso?",
+    "answer": "Está incluso em todas as diárias ☕ É servido no salão térreo, das 7h às 10h30.",
     "keywords": [
-      "caucao",
-      "deposito",
-      "garantia"
+      "cafe",
+      "manha",
+      "desjejum",
+      "incluso",
+      "refeicao"
     ],
     "isActive": true,
     "position": 5
   },
   {
-    "question": "Até que horas pode ter som?",
-    "answer": "Som moderado até as 23h (22h de domingo a quinta) 🎶 Não são permitidos fogos com estampido nem confete metalizado.",
+    "question": "Posso sair depois do horário de check-out?",
+    "answer": "Dependendo da ocupação, liberamos saída até as 14h por um valor simbólico 🕑 Peça na recepção ou pelo WhatsApp com antecedência.",
     "keywords": [
-      "som",
-      "musica",
-      "barulho",
-      "fogos",
-      "dj",
-      "banda"
+      "late",
+      "check-out",
+      "checkout",
+      "saida",
+      "atrasar",
+      "depois do horario"
     ],
     "isActive": true,
     "position": 6
   },
   {
-    "question": "Onde fica a pousada?",
-    "answer": "Estamos na Cidade Exemplo 📍 Peça a localização para a nossa equipe que mandamos o link do mapa.",
+    "question": "Como cancelo uma reserva?",
+    "answer": "O cancelamento é gratuito até 48 horas antes da entrada. Depois disso, cobramos uma diária 📅",
     "keywords": [
-      "onde fica",
-      "endereco",
-      "localizacao",
-      "como chegar",
-      "mapa"
+      "cancelar",
+      "cancelamento",
+      "desistir",
+      "reembolso",
+      "devolucao"
     ],
     "isActive": true,
     "position": 7
   },
   {
-    "question": "Como funciona o restaurante?",
-    "answer": "Nosso restaurante atende com pedido antecipado 🍲 Faça seu pedido com pelo menos 1 dia de antecedência para a cozinha preparar tudo com carinho.",
+    "question": "Como chego à pousada?",
+    "answer": "Fica na Rua das Palmeiras, a duas quadras do calçadão 📍 No WhatsApp a recepção manda o mapa e orienta quem vem de carro ou de ônibus.",
     "keywords": [
-      "restaurante",
-      "almoco",
-      "jantar",
-      "comida"
+      "onde fica",
+      "endereco",
+      "localizacao",
+      "como chegar",
+      "mapa",
+      "calcadao"
     ],
     "isActive": true,
     "position": 8
-  },
-  {
-    "question": "Posso levar mais convidados?",
-    "answer": "Cada pacote tem a sua capacidade e os espaços são separados. Convidado excedente é cobrado à parte 👥 Nossa equipe te ajuda a escolher o pacote certo.",
-    "keywords": [
-      "convidados a mais",
-      "excedente",
-      "mais pessoas",
-      "capacidade"
-    ],
-    "isActive": true,
-    "position": 9
   }
 ]

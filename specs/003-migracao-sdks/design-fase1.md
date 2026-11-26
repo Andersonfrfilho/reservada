@@ -267,7 +267,7 @@ para aplicar depois da publicação e do bump das três dependências.
   **13 e 17 FECHADAS (2026-11-26, `user-ui` 0.5.0, PR #24):** `setTeamMemberPassword` + `TeamMemberPasswordForm`; `sameSite: 'strict'` aceito.
 
 ## T2b.5 feita (2026-11-26): blog Novidades com content-module/ui 0.1.0
-- **18 (menor, contornada).** `ContentImageStoragePort.upload({ buffer, mimeType, key })` não recebe o `companyId`; o Reservada o tira da
+- **18 (menor, contornada).** Em `ContentImageStoragePort`, o `upload({ buffer, mimeType, key })` não traz o `companyId`; o Reservada extrai o id da
   chave (`content/posts/<companyId>/<arquivo>`, penúltimo segmento) para gravar na loja `product_images` (que guarda o `tenantId`).
   Funciona, mas depende do formato da chave. Pedido geral ao SDK: passar `companyId` no `upload` (e no `delete`).
 - **19 (menor).** A capa só aceita URL absoluta `http(s)` (`httpUrlSchema`), então a loja própria devolve `PUBLIC_BASE_URL` + caminho; com

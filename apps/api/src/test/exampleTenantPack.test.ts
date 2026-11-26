@@ -31,7 +31,7 @@ describe('T3.2 example pack (Pousada Exemplo)', () => {
     expect(pack.menuItems.length).toBeGreaterThanOrEqual(10);
     expect(pack.faq.length).toBeGreaterThan(0);
     expect(pack.quickReplies.length).toBeGreaterThan(0);
-    expect(pack.tenant.units[0]?.name).toBe('Sede');
+    expect(pack.tenant.units[0]?.name).toBe('Unidade Principal');
     expect(pack.images.size).toBeGreaterThanOrEqual(8);
   });
 
@@ -40,7 +40,7 @@ describe('T3.2 example pack (Pousada Exemplo)', () => {
     const site = dataOf<{ name: string; photos: { hero: string[]; gallery: string[] }; brand: { logoUrl: string | null } }>(response.body);
     expect(site.name).toBe('Pousada Exemplo');
     expect(site).toMatchObject({
-      restaurant: { openToVisitors: true }, stay: { checkIn: '15h', checkOut: '12h' }, eventSpace: { hours: expect.stringContaining('Salão') },
+      restaurant: { openToVisitors: true }, stay: { checkIn: '14h', checkOut: '11h' }, eventSpace: { hours: expect.stringContaining('Reuniões') },
     });
     expect((site as unknown as { values: unknown[] }).values).toHaveLength(3);
     expect((site as unknown as { heroHighlights: unknown[] }).heroHighlights).toHaveLength(3);

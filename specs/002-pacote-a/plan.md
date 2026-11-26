@@ -14,7 +14,7 @@ WhatsApp ─► Meta Cloud API ─► api (Bun.serve)  POST /v1/webhooks/whatsap
                                                                       └ RecordingMessageSender (dev: só grava)
                                  ▲
 frontend-panel (React + Vite) ───┤  /painel   — equipe (JWT 15 min + refresh em cookie HttpOnly), SSE de conversas
-frontend-site  (React + Vite) ───┘  /reservas — formulário, área do hóspede, aviso de inauguração (+ /aviso.js)
+frontend-site  (React + Vite) ───┘  /reservas — formulário, área do hóspede, aviso do site (+ /aviso.js)
 PostgreSQL (Drizzle)
 ```
 

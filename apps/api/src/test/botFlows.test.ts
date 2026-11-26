@@ -114,11 +114,11 @@ async function prepareCatalog(): Promise<void> {
   await database.update(products).set({ availability: 'out of stock' }).where(eq(products.companyId, tenantId));
   const menu = new MenuItemsService(catalog);
   const chicken = await menu.create({ tenantId, input: {
-    category: 'Pratos', name: 'Frango caipira', description: '', priceCents: 8_900, isAvailable: true,
+    category: 'Pratos', name: 'Omelete da casa', description: '', priceCents: 8_900, isAvailable: true,
     weekdays: [0, 1, 2, 3, 4, 5, 6], serveFrom: '11:00', serveUntil: '15:00', position: 1,
   } });
   await menu.create({ tenantId, input: {
-    category: 'Pratos', name: 'Leitoa à pururuca', description: '', priceCents: 12_000, isAvailable: true,
+    category: 'Pratos', name: 'Sopa do dia', description: '', priceCents: 12_000, isAvailable: true,
     weekdays: [6], serveFrom: null, serveUntil: null, position: 2,
   } });
   chickenId = chicken.id;
@@ -128,7 +128,7 @@ async function prepareCatalog(): Promise<void> {
   } });
   quoteOnlyPackageId = quoteOnly.id;
   await new PackagesService(catalog).create({ tenantId, input: {
-    category: 'lodging', name: 'Chalé de teste', priceCents: 33_000, priceNote: 'por noite · feriados +15%', includes: 'Café',
+    category: 'lodging', name: 'Cabana de teste', priceCents: 33_000, priceNote: 'por noite · feriados +15%', includes: 'Café',
     capacity: 'até 2 hóspedes', notes: '', position: 99, isPaused: false,
   } });
 }
@@ -150,14 +150,14 @@ describe('A1 front desk', () => {
     expect(replies[0]?.body).toContain('Oi, Maria!');
     expect(replies[1]?.kind).toBe('list');
     expect(optionIds(replies[1])).toEqual(['lodging_packages', 'event_packages', 'restaurant_menu', 'advance_order', 'reservation_request', 'site_link', 'faq', 'human']);
-    expect(replies[1]?.options[0]?.description).toBe('Fim de semana na Casa do Lago');
+    expect(replies[1]?.options[0]?.description).toBe('Veja os quartos e as diárias');
   });
 
   test('A1.3 free text answered from the FAQ by keyword, then "anything else?"', async () => {
     const chat = openChat();
     await chat.text('oi');
-    const replies = await chat.text('Posso levar meu CACHORRO?');
-    expect(replies[0]?.body).toContain('Pets de pequeno porte são aceitos');
+    const replies = await chat.text('Tem vaga para o CARRO?');
+    expect(replies[0]?.body).toContain('garagem coberta');
     expect(replies[1]?.body).toContain('Posso te ajudar em mais alguma coisa? 💚');
     expect(optionIds(replies[1])).toEqual(['faq', 'menu', 'human']);
   });
@@ -168,7 +168,7 @@ describe('A1 front desk', () => {
     const list = await chat.tap('faq', 'list');
     expect(list[0]?.body).toContain('dúvidas mais comuns');
     const firstQuestion = list[0]?.options[0]?.id ?? '';
-    expect(bodies(await chat.tap(firstQuestion, 'list'))).toContain('Pets de pequeno porte são aceitos');
+    expect(bodies(await chat.tap(firstQuestion, 'list'))).toContain('garagem coberta');
   });
 
   test('A1.3 unknown text twice gets "not understood" and the menu again; the third time calls the team', async () => {
@@ -195,7 +195,7 @@ describe('A1 front desk', () => {
     try {
       await chat.text('oi');
       const reply = bodies(await chat.tap('human', 'list'));
-      expect(reply).toContain('de segunda a sexta, das 9h às 17h');
+      expect(reply).toContain('de segunda a sexta, das 8h às 18h');
       expect(reply).toContain('Deixei seu pedido anotado');
     } finally {
       clock = MONDAY_10_AM_SAO_PAULO;
@@ -238,7 +238,7 @@ describe('A1 front desk', () => {
 describe('A3 packages', () => {
   test('A3.2 packages show price or the quote-only label, then details with the reserve button', async () => {
     const chat = openChat();
-    const list = await browsePackages({ chat, menuId: 'event_packages', answers: ['20/03', '50'] });
+    const list = await browsePackages({ chat, menuId: 'event_packages', answers: ['20/03', '30'] });
     const quoteOnly = list[0]?.options.find((option) => option.id === quoteOnlyPackageId);
     expect(quoteOnly?.description).toBe('Valor sob consulta');
     expect(list[0]?.options.some((option) => option.description?.startsWith('R$'))).toBe(true);
@@ -428,7 +428,7 @@ describe('A4 error texts follow the question asked', () => {
   test('a lodging package summary shows the table price as "a partir de", never as the total of the stay', async () => {
     const chat = openChat();
     const list = await browsePackages({ chat, menuId: 'lodging_packages', answers: ['11/12', '14/12', '2'] });
-    const chalet = list.at(-1)?.options.find((option) => option.title.includes('Chalé'));
+    const chalet = list.at(-1)?.options.find((option) => option.title.includes('Quarto'));
     await chat.tap(chalet?.id ?? '', 'list');
     await chat.tap('reserve');
     await chat.tap('profile');
@@ -441,11 +441,11 @@ describe('A4 error texts follow the question asked', () => {
     await chat.text('oi');
     await chat.tap('reservation_request', 'list');
     const packages = await chat.tap('event');
-    const sixtyGuests = packages[0]?.options.find((option) => option.title.includes('Evento pequeno'));
+    const sixtyGuests = packages[0]?.options.find((option) => option.title.includes('Reserva do espaço'));
     await chat.tap(sixtyGuests?.id ?? '', 'list');
     await chat.text('20/03');
-    expect(bodies(await chat.text('80'))).toContain('comporta até 50 pessoas');
-    expect(bodies(await chat.text('50'))).toContain('Em nome de quem');
+    expect(bodies(await chat.text('40'))).toContain('comporta até 30 pessoas');
+    expect(bodies(await chat.text('30'))).toContain('Em nome de quem');
   });
 });
 
@@ -462,11 +462,11 @@ describe('B packages ask dates and people before the list', () => {
     await chat.text('14/12');
     const list = await chat.text('4');
     expect(list.at(-1)?.kind).toBe('list');
-    expect(titlesOf(list)).toContain('Casa do Lago');
-    expect(titlesOf(list)).not.toContain('Chalé de teste');
+    expect(titlesOf(list)).toContain('Quarto Família');
+    expect(titlesOf(list)).not.toContain('Cabana de teste');
     const small = openChat();
     const smallList = await browsePackages({ chat: small, menuId: 'lodging_packages', answers: ['12/12', '14/12', '2'] });
-    expect(titlesOf(smallList)).toContain('Chalé de teste');
+    expect(titlesOf(smallList)).toContain('Cabana de teste');
   });
 
   test('event: a single date, then people, and "other packages" keeps the answers', async () => {
@@ -477,11 +477,11 @@ describe('B packages ask dates and people before the list', () => {
     await chat.text('20/03');
     const list = await chat.text('80');
     expect(titlesOf(list)).toContain('Master');
-    expect(titlesOf(list)).not.toContain('Evento pequeno');
+    expect(titlesOf(list)).not.toContain('Reserva do espaço');
     await chat.tap(quoteOnlyPackageId, 'list');
     const again = await chat.tap('others');
     expect(titlesOf(again)).toContain('Master');
-    expect(titlesOf(again)).not.toContain('Evento pequeno');
+    expect(titlesOf(again)).not.toContain('Reserva do espaço');
   });
 
   test('past date, exit before entry and a bad number are refused with the text of the question', async () => {
@@ -509,8 +509,8 @@ describe('B packages ask dates and people before the list', () => {
 
   test('the request that follows reuses dates and people, and the summary shows them', async () => {
     const chat = openChat();
-    const list = await browsePackages({ chat, menuId: 'event_packages', answers: ['20/03', '50'] });
-    const sixty = list.at(-1)?.options.find((option) => option.title.includes('Evento pequeno'));
+    const list = await browsePackages({ chat, menuId: 'event_packages', answers: ['20/03', '30'] });
+    const sixty = list.at(-1)?.options.find((option) => option.title.includes('Reserva do espaço'));
     await chat.tap(sixty?.id ?? '', 'list');
     const name = await chat.tap('reserve');
     expect(bodies(name)).not.toContain('Qual a data');
@@ -518,10 +518,10 @@ describe('B packages ask dates and people before the list', () => {
     await chat.tap('profile');
     const summary = await chat.tap('skip');
     expect(summary[0]?.body).toContain('Data: 20/03/2027');
-    expect(summary[0]?.body).toContain('Convidados: 50 pessoas');
+    expect(summary[0]?.body).toContain('Convidados: 30 pessoas');
     await chat.tap('confirm');
     const [row] = await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone));
-    expect(row).toMatchObject({ kind: 'event', checkIn: '2027-03-20', checkOut: null, guests: 50 });
+    expect(row).toMatchObject({ kind: 'event', checkIn: '2027-03-20', checkOut: null, guests: 30 });
   });
 
   test('the request from the menu still asks everything', async () => {
@@ -581,7 +581,7 @@ describe('A2 restaurant and advance order', () => {
     await chat.text('oi');
     await chat.tap('restaurant_menu', 'list');
     const dishes = await chat.tap('Pratos');
-    expect(bodies(dishes)).toContain('*Frango caipira* — R$ 89,00');
+    expect(bodies(dishes)).toContain('*Omelete da casa* — R$ 89,00');
     expect(optionIds(dishes.at(-1))).toEqual(['order', 'categories', 'human']);
     expect(bodies(await chat.tap('order'))).toContain('Para qual dia é o pedido?');
     expect(bodies(await chat.text('08/12'))).toContain('E para que horas?');
@@ -590,12 +590,12 @@ describe('A2 restaurant and advance order', () => {
     expect(optionIds((await chat.text('2'))[0])).toEqual(['Pratos']);
     const items = await chat.tap('Pratos');
     expect(optionIds(items[0])).toEqual([chickenId]);
-    expect(bodies(await chat.tap(chickenId))).toContain('Quantas porções de *Frango caipira*?');
+    expect(bodies(await chat.tap(chickenId))).toContain('Quantas porções de *Omelete da casa*?');
     await chat.tap('2');
     await chat.tap('finish');
     const summary = await chat.tap('skip');
     expect(summary[0]?.body).toContain('*Resumo do pedido*\nDia: 08/12/2026 (terça)\nHorário: 12:30\nPessoas: 2');
-    expect(summary[0]?.body).toContain('2x Frango caipira: R$ 178,00');
+    expect(summary[0]?.body).toContain('2x Omelete da casa: R$ 178,00');
     expect(summary[0]?.body).toContain('Total: *R$ 178,00* (pago no local)');
     expect(bodies(await chat.tap('confirm'))).toMatch(/Seu código é \*PED-/);
     const [order] = await database.select().from(advanceOrders).where(eq(advanceOrders.customerName, PROFILE_NAME));

@@ -15,7 +15,7 @@ runtime por `GET /v1/public/site-config`). Sem configuração, site e painel mos
 ## Estado
 
 - **Spec 002 (Pacote A)** implementada (`specs/002-pacote-a/`): robô WhatsApp, painel, site (formulário, área do hóspede,
-  aviso de inauguração, `aviso.js`). Contrato da API em `specs/002-pacote-a/api-contract.md`.
+  aviso do site, `aviso.js`). Contrato da API em `specs/002-pacote-a/api-contract.md`.
 - **Spec 003 (migração para os SDKs)** concluída até a T4.2 (`specs/003-migracao-sdks/`; evidência em `evidence.md`,
   lacunas dos SDKs em `design-fase1.md`). Pendente: T4.3 (Railway staging, só com OK do Anderson; roteiro em `plan.md`
   § "Decisão: migrations destrutivas": `pg_dump` antes, histórico de conversas descartado por decisão do dono).
@@ -85,7 +85,7 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   `text_too_long` e o rótulo do botão do menu (`menu_button`) também são editáveis.
 - Robô (decisões do dono, 2026-11-26): hospedagem e eventos perguntam datas e pessoas antes de listar pacotes e só
   mostram os que comportam o grupo; menu tem "Ver no site" (`PUBLIC_BASE_URL` + `/reservas/produtos`). Nunca prometer
-  disponibilidade nem pagamento online (Cláusulas 1.5/1.9): valor é "Diária a partir de …, valor final confirmado pela
+  disponibilidade nem pagamento online (conforme o escopo contratado): valor é "Diária a partir de …, valor final confirmado pela
   equipe". Grafos que o dono editou mandam sobre o seed; os que ninguém editou são atualizados no boot (reseed, ver "Grafos do robô" abaixo).
 - Reserva do WhatsApp na área do hóspede (2026-11-26): o robô cria um token de uso único (hash em `reservation_claim_tokens`, 30 dias) e o texto
   `reservation_confirmed` leva `{{reservationClaimUrl}}` (`PUBLIC_BASE_URL/reservas/conta?vincular=<token>`). O site lê o token só em memória,

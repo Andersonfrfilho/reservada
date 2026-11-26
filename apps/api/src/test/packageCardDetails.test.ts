@@ -33,26 +33,26 @@ afterAll(async () => {
 });
 
 describe('T2b.6 card details of the site', () => {
-  test('a new tenant starts with the example house and its amenity tags', async () => {
+  test('a new tenant starts with the example rooms and their amenity tags', async () => {
     const packages = await listByName();
-    expect(packages.get('Casa do Lago')?.priceNote).toBe('sábado 9h a segunda 17h');
-    expect(packages.get('Chalé Jardim')?.amenities).toBe('Banheira, Ducha, Frigobar, Ventilador');
+    expect(packages.get('Suíte 101')?.priceNote).toBe('por diária');
+    expect(packages.get('Quarto Duplo')?.amenities).toBe('Ventilador, TV, Wi-Fi');
   });
 
   test('a re-import restores what the pack defines and never duplicates a package', async () => {
     const before = await listByName();
-    await packagesService.update({ tenantId, packageId: before.get('Chalé Jardim')?.id ?? '', changes: { amenities: 'Editado no painel' } });
+    await packagesService.update({ tenantId, packageId: before.get('Quarto Duplo')?.id ?? '', changes: { amenities: 'Editado no painel' } });
     const importer = await createTenantPackImporter({ database, environment });
 
-    expect((await importer.import({ directory: EXAMPLE_TENANT_PACK_DIRECTORY, isDryRun: false })).report.packages).toEqual({ created: 0, updated: 1, unchanged: 5 });
+    expect((await importer.import({ directory: EXAMPLE_TENANT_PACK_DIRECTORY, isDryRun: false })).report.packages).toEqual({ created: 0, updated: 1, unchanged: 4 });
     const after = await listByName();
     expect(after.size).toBe(before.size);
-    expect(after.get('Chalé Jardim')?.amenities).toBe('Banheira, Ducha, Frigobar, Ventilador');
+    expect(after.get('Quarto Duplo')?.amenities).toBe('Ventilador, TV, Wi-Fi');
   });
 
   test('the public showcase carries the amenity tags', async () => {
     const response = await context.request({ method: 'GET', path: `/v1/public/${environment.DEFAULT_TENANT_SLUG}/showcase` });
     const packages = (response.body['data'] as { packages: { name: string; amenities: string }[] }).packages;
-    expect(packages.find((item) => item.name === 'Chalé Mirante')?.amenities).toContain('Varanda com rede');
+    expect(packages.find((item) => item.name === 'Loft')?.amenities).toContain('Mesa de trabalho');
   });
 });

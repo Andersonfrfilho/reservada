@@ -49,13 +49,11 @@ Cada pacote define: categoria (hospedagem ou evento), dias da semana, **janela d
 
 | Pacote | Quando | Ocupa |
 |---|---|---|
-| Fim de semana na casa | janela de fim de semana da empresa | Casa (e acesso a áreas, se houver) |
-| Festa na casa | janela da empresa (Q12) | Casa, sem acesso às demais áreas |
-| Evento pequeno no espaço de eventos | dias úteis, janela da empresa | Espaço de eventos; chalés livres |
-| Evento diurno | dias úteis, janela da empresa | Espaço de eventos |
-| Festa de fim de semana (faixa maior) | fim de semana | Espaço + chalés |
-| Pacote completo (maior faixa) | fim de semana | Espaço + chalés + áreas extras |
-| Adicional de casa com pacote de evento | — | Casa |
+| Estadia em um quarto | diárias consecutivas | Um quarto |
+| Estadia em grupo | diárias consecutivas | Vários quartos |
+| Evento em sala | janela da empresa (Q12) | Sala de eventos; quartos livres |
+| Evento com hospedagem | janela da empresa | Sala + quartos |
+| Complemento de evento | — | Área extra |
 
 Preço, sinal, caução e janela de horário de cada pacote são dado da empresa (cadastro do pacote), não da spec.
 
@@ -81,9 +79,8 @@ Como contato, quero saber logo o que a empresa oferece e se tem data, sem espera
   caracteres): Hospedagem, Restaurante, Eventos e casamentos, Falar com atendente. Botões só para escolhas de 2–3 opções.
 - Cada caminho coleta os dados mínimos (tabela §5.1) com botões/listas sempre que possível, texto livre só onde
   não há alternativa.
-- Pergunta fora do roteiro é respondida pela IA a partir de uma base de conhecimento do estabelecimento
-  (FAQ, regras, política de cancelamento). Sem resposta na base → passa para o atendente; nunca inventa preço,
-  data ou regra.
+- Fora do roteiro, a IA responde só com o que está na base do estabelecimento (FAQ, regras, cancelamento).
+  Se a resposta não está lá, o atendente assume; o robô jamais improvisa valor, data ou regra.
 - "Falar com atendente" funciona em qualquer ponto da conversa.
 - O roteiro e os textos são os do documento do cliente: boas-vindas com 3 perguntas → oferta do pacote → segurar a data
   por 24 h.
@@ -226,8 +223,8 @@ arquivo privado. O produto garante o mecanismo, não o número.
 
 - Sinal (percentual por pacote) + contrato assinado garantem a data; saldo com antecedência configurável; caução
   devolvida depois da vistoria.
-- Política de cancelamento configurável: faixas de antecedência, com percentual devolvido ou retido por faixa, carta de
-  crédito opcional com validade, regra de no-show e de chuva. A fronteira exata entre faixas (Q11b) é decisão da empresa.
+- Cancelamento: a empresa cadastra as faixas e o que cada uma devolve; carta de crédito, não comparecimento e mau
+  tempo também são regras dela. Onde cada faixa termina (Q11b) é decisão da empresa.
 - Troca de data configurável (quantidade de trocas, antecedência mínima, reajuste ao mudar de faixa de preço).
 - Convidado excedente é cobrado conforme o pacote.
 - Regras da casa (som, fogos, animais de estimação e similares) são texto da empresa, mostrado na confirmação.
@@ -257,7 +254,7 @@ arquivo privado. O produto garante o mecanismo, não o número.
 | NFC-e do restaurante e do empório | Depende do regime fiscal (Q21) |
 | Conciliação bancária (OFX/CSV ou Open Finance) | Avulso; na fase 1 a conciliação é a do provedor |
 | Sistema de gestão (Conta Azul, Omie, Bling) e e-mail transacional | Avulso; na fase 1 há exportação em planilha para o contador |
-| TEF/PDV do restaurante | Só se o restaurante usar PDV; sob consulta |
+| Integração com PDV de restaurante | Apenas quando a empresa usa PDV; orçada à parte |
 
 ## 8. Perguntas abertas — `[NEEDS CLARIFICATION]`
 

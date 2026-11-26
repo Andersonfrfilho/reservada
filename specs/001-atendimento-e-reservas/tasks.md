@@ -47,8 +47,8 @@ Classificação de modelo pelo `model-economy.md` §1. ⛔ = o autopilot para e 
   período → 1 sucesso e 19 × 409; (b) cancelar a reserva libera as unidades filhas; (c) saída e entrada no mesmo
   dia passam.
 - [ ] T2.3 `Availability` por pacote: pacotes que cabem no pedido, livres em **todas** as unidades do pacote, com o
-  preço fixo na data local do tenant. Aceite: 80 convidados → pacote de 100; festa na casa dia útil × fim de semana;
-  pacote de evento de dia útil não bloqueia chalés; pacote completo bloqueia todos os chalés; pacote sob consulta → preço `undefined`.
+  preço fixo na data local do tenant. Aceite: 80 convidados → pacote de 100; evento em dia útil × em fim de semana;
+  evento em sala não bloqueia os quartos; evento com hospedagem bloqueia todos os quartos; pacote sob consulta → preço `undefined`.
 - [ ] T2.4 Hold (prazo configurável, padrão 24 h) → `deposit_paid` → `confirmed` (contrato) → `completed`; cancelamento pelas faixas da política da empresa
   e carta de crédito; troca de data conforme a política. Limite de holds ativos por contato. Aceite: testes nas fronteiras de cada faixa (a fronteira exata segue Q11b); troca além do limite da política → 422; troca fora da antecedência → 422; troca para faixa mais cara cobra
   a diferença; teste do limite de holds.

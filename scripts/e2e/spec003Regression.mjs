@@ -19,8 +19,8 @@ const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4120';
 const SHOTS_DIR = process.env.SHOTS_DIR ?? 'docs/shots-003';
 const OWNER_EMAIL = process.env.OWNER_EMAIL ?? 'dono@exemplo.local';
 const OWNER_PASSWORD = process.env.OWNER_PASSWORD ?? 'exemplo-dev-2026';
-const LODGING_PACKAGE = process.env.E2E_LODGING_PACKAGE ?? 'Chalé Jardim';
-const LODGING_PRICE = process.env.E2E_LODGING_PRICE ?? 'R$ 330,00';
+const LODGING_PACKAGE = process.env.E2E_LODGING_PACKAGE ?? 'Quarto Duplo';
+const LODGING_PRICE = process.env.E2E_LODGING_PRICE ?? 'R$ 220,00';
 const KNOWN_UNAUTHORIZED = ['/auth/refresh', '/guests/me'];
 const requireFromPlaywright = createRequire(join(process.env.PLAYWRIGHT_DIR ?? process.cwd(), 'package.json'));
 const { chromium } = requireFromPlaywright('playwright');
@@ -86,7 +86,7 @@ async function stepA(page, shotsDir) {
   check('a', 'simulador abre em tela dividida ao lado da lista', await page.locator('.cv-workspace-search').isVisible());
   await typeAsContact(simulator, 'oi');
   await simulator.getByRole('button', { name: 'Ver opções' }).click();
-  await tapLast(simulator, 'Hospedagem');
+  await tapLast(simulator, 'Quartos');
   await simulator.getByText('Qual a data de entrada?').waitFor();
   check('a', 'a hospedagem pergunta datas e pessoas antes dos pacotes e avisa que a equipe confirma', (await simulator.innerText()).includes('A equipe confirma a disponibilidade'));
   await typeAsContact(simulator, '20/03/2027');
@@ -184,7 +184,7 @@ async function stepC(browser, ownerPage, shotsDir, whatsapp) {
   if (await notice.isVisible()) {
     await page.keyboard.press('Escape');
     await notice.waitFor({ state: 'hidden' });
-    check('c', 'aviso de inauguração aparece e fecha com Esc (A7.2)', true);
+    check('c', 'aviso do site aparece e fecha com Esc (A7.2)', true);
   }
   await page.getByRole('button', { name: 'Recusar' }).click();
   await page.getByRole('button', { name: /^Reservar$/ }).first().click();

@@ -81,7 +81,7 @@ export async function checkSiteOverlays(browser, baseUrl, watch, check) {
     await recordFirstMatch(page, '.ann-overlay.is-closing');
     await page.keyboard.press('Escape');
     const closing = await readFirstMatch(page, '.ann-overlay.is-closing');
-    check('m', 'aviso de inauguração sai com fade (150 ms)', closing.name === 'ann-fade-out' && closing.duration === '0.15s', `${closing.name} ${closing.duration}`);
+    check('m', 'aviso do site sai com fade (150 ms)', closing.name === 'ann-fade-out' && closing.duration === '0.15s', `${closing.name} ${closing.duration}`);
     await notice.waitFor({ state: 'detached' });
   }
   const banner = await computedAnimation(page, '.cookie-banner');

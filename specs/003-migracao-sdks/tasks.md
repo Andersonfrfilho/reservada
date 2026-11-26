@@ -87,7 +87,7 @@
   pedidos antecipados, agora lendo pacotes e pratos do `catalog-module`.
 - [x] T3.2 Área do hóspede: `user-module` com público `guest` e cadastro aberto (`signUp`), ou manter a atual se a
   separação de públicos não cobrir — decidir e registrar no `plan.md`.
-- [x] T3.3 Site (formulário, aviso de inauguração, redes, Pixel/Google) sem mudança de comportamento.
+- [x] T3.3 Site (formulário, aviso do site, redes, Pixel/Google) sem mudança de comportamento.
 
 ## Fase 4 — Fechamento
 > 🤖 Modelo: `sonnet`

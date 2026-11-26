@@ -30,7 +30,7 @@ let ownerToken: string;
 let repositoryRoot: string;
 
 const announcement = {
-  isEnabled: true, title: 'Inauguração', message: 'Venha conhecer', discountText: '10% de desconto', conditions: 'Até o fim do mês',
+  isEnabled: true, title: 'Novidade', message: 'Venha conhecer', discountText: '10% de desconto', conditions: 'Até o fim do mês',
   buttonLabel: 'Reservar', buttonUrl: 'https://pousadaexemplo.example/reservas', startsOn: '', endsOn: '',
 };
 
@@ -109,7 +109,7 @@ describe('T3.3 site: notice script, social links, Pixel and Google', () => {
     const site = dataOf<PublicSite>(response.body);
     expect(site.socialLinks).toMatchObject({ instagram: 'https://instagram.com/pousadaexemplo', whatsapp: '5500999990000' });
     expect(site).toMatchObject({ metaPixelId: '1234567890123', googleTagId: 'G-ABCD1234' });
-    expect(site.announcement).toMatchObject({ title: 'Inauguração', buttonUrl: 'https://pousadaexemplo.example/reservas' });
+    expect(site.announcement).toMatchObject({ title: 'Novidade', buttonUrl: 'https://pousadaexemplo.example/reservas' });
   });
 
   test('a disabled notice, one that has not started and one that has ended do not reach the public', async () => {

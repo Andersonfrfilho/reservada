@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 
+import { EnvironmentBanner } from './components/EnvironmentBanner';
 import { GuestProvider } from './context/GuestContext';
 import { SiteProvider } from './context/SiteContext';
 import { ROUTER_BASENAME } from './lib/constants';
@@ -19,6 +20,7 @@ export function App(): ReactNode {
   return (
     <BrowserRouter basename={ROUTER_BASENAME}>
       <SiteProvider>
+        <EnvironmentBanner />
         <GuestProvider>
           <ShowcaseProvider>
             <Routes>

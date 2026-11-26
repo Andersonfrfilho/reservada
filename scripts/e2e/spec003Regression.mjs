@@ -9,6 +9,7 @@ import { join } from 'node:path';
 
 import { checkProductSwitch, checkUserSwitch } from './switchChecks.mjs';
 import { checkConcurrentRefresh } from './sessionChecks.mjs';
+import { expectedRouteUrl, openLocationSettings, restoreLocation, setTestLocation } from './locationChecks.mjs';
 import { checkChipTransition, checkPanelModal, checkPanelToast, checkReducedMotion, checkSiteOverlays, checkTabSlide } from './motionChecks.mjs';
 
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4120';
@@ -137,6 +138,7 @@ async function stepB(page, code, shotsDir) {
 
 async function stepC(browser, ownerPage, shotsDir, whatsapp) {
   const page = await (await browser.newContext({ viewport: { width: 1200, height: 900 }, acceptDownloads: true })).newPage();
+  await page.route('**/v1/public/*/site', (route) => route.continue({ headers: { ...route.request().headers(), 'cache-control': 'no-cache' } }));
   watch(page, 'site');
   await page.goto(`${BASE_URL}/reservas/conta`);
   await page.getByRole('heading', { name: 'Área do hóspede' }).waitFor();
@@ -202,8 +204,26 @@ async function stepC(browser, ownerPage, shotsDir, whatsapp) {
   let ics = '';
   for await (const chunk of createReadStream(icsPath)) ics += chunk;
   check('c', '.ics baixado é um calendário com a reserva, sem dado pessoal', ics.startsWith('BEGIN:VCALENDAR') && ics.includes(siteCode) && !ics.includes(guestName) && !ics.includes(guestEmail), download.suggestedFilename());
-  const route = card.getByRole('link', { name: 'Como chegar' });
-  check('c', 'Como chegar abre a rota do mapa em nova aba', (await route.getAttribute('href'))?.includes('google.com/maps') === true && (await route.getAttribute('target')) === '_blank');
+  check('c', 'sem localização configurada, "Como chegar" não aparece na reserva confirmada', (await card.getByRole('link', { name: 'Como chegar' }).count()) === 0);
+  await page.goto(`${BASE_URL}/reservas/`);
+  await page.waitForSelector('footer');
+  await page.waitForLoadState('networkidle');
+  check('c', 'sem localização configurada, o bloco "Como chegar" some da landing', (await page.locator('#como-chegar').count()) === 0);
+
+  const previousLocation = await openLocationSettings(ownerPage, BASE_URL);
+  try {
+    await setTestLocation(ownerPage, check);
+    await page.goto(`${BASE_URL}/reservas/conta`);
+    const route = page.locator('article.stay-card', { hasText: siteCode }).getByRole('link', { name: 'Como chegar' });
+    await route.waitFor();
+    check('c', 'Como chegar abre a rota da localização do dono em nova aba', (await route.getAttribute('href')) === expectedRouteUrl() && (await route.getAttribute('target')) === '_blank', await route.getAttribute('href'));
+    await page.goto(`${BASE_URL}/reservas/`);
+    await page.locator('#como-chegar').waitFor();
+    check('c', 'com localização, a landing mostra "Como chegar" com a rota do dono', (await page.locator('#como-chegar a.distance-route').getAttribute('href')) === expectedRouteUrl());
+  } finally {
+    await restoreLocation(ownerPage, previousLocation, check);
+  }
+  await page.goto(`${BASE_URL}/reservas/conta`);
   await expectAdaFooter(page, 'd', 'área do hóspede (reservas)');
   await page.screenshot({ path: join(shotsDir, '3-area-do-hospede.png') });
 

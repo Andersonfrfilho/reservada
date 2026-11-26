@@ -8,7 +8,7 @@ import { describeCountdown } from '../../lib/stayCountdown';
 import { downloadStayIcs } from '../../lib/downloadStayIcs';
 import { useShowcase } from '../ShowcaseContext';
 import { formatGuestsLabel, formatRangeLabel, parseIso } from '../stayDates';
-import { MAPS_ROUTE_URL } from '../hooks/useDistance';
+import { useSiteLocation } from '../hooks/useSiteLocation';
 import { Icon } from './Icon';
 
 type ListState =
@@ -26,6 +26,7 @@ const UPCOMING: readonly ReservationStatus[] = ['pending', 'confirmed'];
 const FALLBACK_PHOTO = `${import.meta.env.BASE_URL}photos/vista-aerea.webp`;
 
 function StayCard({ item, photo, isHero }: { readonly item: GuestReservation; readonly photo: string; readonly isHero: boolean }): ReactNode {
+  const location = useSiteLocation();
   const style = STATUS_STYLE[item.status];
   const checkIn = parseIso(item.checkIn);
   const checkOut = item.checkOut === null ? undefined : parseIso(item.checkOut);
@@ -43,8 +44,8 @@ function StayCard({ item, photo, isHero }: { readonly item: GuestReservation; re
         {UPCOMING.includes(item.status) && (
           <div className="stay-actions">
             <button type="button" className="stay-action" onClick={() => downloadStayIcs({ ...item, now: new Date() })}><Icon name="calendar" /><span>Adicionar à agenda</span></button>
-            {item.status === 'confirmed' && (
-              <a className="stay-action" href={MAPS_ROUTE_URL} target="_blank" rel="noopener noreferrer"><Icon name="compass" /><span>Como chegar</span></a>
+            {item.status === 'confirmed' && location !== undefined && (
+              <a className="stay-action" href={location.routeUrl} target="_blank" rel="noopener noreferrer"><Icon name="compass" /><span>Como chegar</span></a>
             )}
           </div>
         )}

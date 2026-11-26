@@ -115,12 +115,16 @@ export type Announcement = {
   startsOn: string | null;
   endsOn: string | null;
 };
+export type SiteLocation = { latitude?: number; longitude?: number; mapsUrl?: string; routeUrl: string };
+export type SiteLocationInput = { mapsUrl: string; latitude: number | null; longitude: number | null };
 export type SiteSettings = {
   socialLinks: SocialLinks;
   metaPixelId: string;
   googleTagId: string;
   announcement: Announcement;
+  location?: SiteLocation;
 };
+export type SiteSettingsInput = Omit<SiteSettings, 'location'> & { location: SiteLocationInput };
 
 export type StaffUser = {
   id: string;

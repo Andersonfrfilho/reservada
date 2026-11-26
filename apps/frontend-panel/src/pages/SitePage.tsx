@@ -16,6 +16,7 @@ import '@/styles/settings.css';
 import { AnnouncementEditor } from './site/AnnouncementEditor';
 import { AnnouncementPreview } from './site/AnnouncementPreview';
 import { EmbedSnippet } from './site/EmbedSnippet';
+import { LocationEditor, toLocationDraft, toLocationInput, validateLocationDraft, type LocationDraft } from './site/LocationEditor';
 
 const SOCIAL_FIELDS: { key: keyof SocialLinks; label: string; placeholder: string }[] = [
   { key: 'instagram', label: 'Instagram', placeholder: 'https://instagram.com/…' },
@@ -37,7 +38,7 @@ function validate(settings: SiteSettings): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const field of SOCIAL_FIELDS) {
     const value = settings.socialLinks[field.key];
-    if (value && !isValidUrl(value)) errors[field.key] = 'Informe um endereço completo, começando com https://';
+    if (field.key !== 'whatsapp' && value && !isValidUrl(value)) errors[field.key] = 'Informe um endereço completo, começando com https://';
   }
   const { announcement } = settings;
   if (announcement.isEnabled && !announcement.title.trim()) errors.title = 'Informe o título do aviso.';
@@ -51,14 +52,18 @@ export function SitePage(): ReactNode {
   const toast = useToast();
   const resource = useResource(getSiteSettings, []);
   const [settings, setSettings] = useState<SiteSettings | undefined>(undefined);
+  const [locationDraft, setLocationDraft] = useState<LocationDraft>(toLocationDraft(undefined));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
 
-  useEffect(() => { setSettings(resource.data); }, [resource.data]);
+  useEffect(() => {
+    setSettings(resource.data);
+    setLocationDraft(toLocationDraft(resource.data?.location));
+  }, [resource.data]);
 
   async function handleSave(): Promise<void> {
     if (!settings) return;
-    const found = validate(settings);
+    const found = { ...validate(settings), ...validateLocationDraft(locationDraft) };
     setErrors(found);
     if (Object.keys(found).length > 0) {
       toast.error('Corrija os campos destacados.');
@@ -67,7 +72,7 @@ export function SitePage(): ReactNode {
     setIsSaving(true);
     try {
       const links = Object.fromEntries(Object.entries(settings.socialLinks).filter(([, value]) => value)) as SocialLinks;
-      resource.setData(await saveSiteSettings({ ...settings, socialLinks: links }));
+      resource.setData(await saveSiteSettings({ ...settings, socialLinks: links, location: toLocationInput(locationDraft) }));
       toast.success('Configurações do site salvas.');
     } catch (caught) {
       toast.error(errorMessage(caught));
@@ -78,7 +83,7 @@ export function SitePage(): ReactNode {
 
   return (
     <>
-      <PageHeader title="Site" subtitle="Redes sociais, rastreamento e o aviso de inauguração." />
+      <PageHeader title="Site" subtitle="Redes sociais, localização, rastreamento e o aviso de inauguração." />
       {resource.isLoading && !settings ? <LoadingState /> : null}
       {resource.error && !settings ? <ErrorState message={resource.error} onRetry={resource.reload} /> : null}
       {settings ? (
@@ -102,6 +107,7 @@ export function SitePage(): ReactNode {
                   <Field label="ID do Google Tag" hint="Ex.: G-XXXXXXXXXX">{(props) => <input {...props} value={settings.googleTagId} onChange={(event) => setSettings({ ...settings, googleTagId: event.target.value.trim() })} />}</Field>
                 </div>
               </section>
+              <LocationEditor value={locationDraft} errors={errors} onChange={setLocationDraft} />
               <AnnouncementEditor value={settings.announcement} errors={errors} onChange={(announcement) => setSettings({ ...settings, announcement })} />
               {staff ? <EmbedSnippet tenantSlug={staff.tenant.slug} /> : null}
             </div>

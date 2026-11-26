@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { request } from './http';
 import type {
-  BusinessHoursEntry, FaqEntry, FaqInput, SiteSettings, StaffUser, Role,
+  BusinessHoursEntry, FaqEntry, FaqInput, SiteSettings, SiteSettingsInput, StaffUser, Role,
 } from './types';
 
 
@@ -23,7 +23,7 @@ export function saveBusinessHours(entries: BusinessHoursEntry[]): Promise<{ entr
   return request('/settings/business-hours', { method: 'PUT', body: { entries } });
 }
 export function getSiteSettings(): Promise<SiteSettings> { return request('/settings/site'); }
-export function saveSiteSettings(settings: SiteSettings): Promise<SiteSettings> {
+export function saveSiteSettings(settings: SiteSettingsInput): Promise<SiteSettings> {
   return request('/settings/site', { method: 'PUT', body: settings });
 }
 

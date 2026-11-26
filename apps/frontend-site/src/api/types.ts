@@ -24,12 +24,19 @@ export type PublicPackage = {
 
 export type SocialLinks = Partial<Record<'instagram' | 'facebook' | 'tiktok' | 'youtube' | 'whatsapp', string>>;
 
+export type SiteLocation = {
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+  readonly routeUrl: string;
+};
+
 export type SiteData = {
   readonly name: string;
   readonly socialLinks: SocialLinks;
   readonly metaPixelId: string | null;
   readonly googleTagId: string | null;
   readonly announcement: Announcement | null;
+  readonly location: SiteLocation | null;
   readonly packages: { readonly lodging: readonly PublicPackage[]; readonly event: readonly PublicPackage[] };
 };
 

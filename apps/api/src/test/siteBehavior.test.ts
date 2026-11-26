@@ -19,6 +19,7 @@ type PublicSite = {
   metaPixelId: string;
   googleTagId: string;
   announcement: { title: string; message: string; buttonUrl: string } | null;
+  location: { latitude: number | null; longitude: number | null; routeUrl: string } | null;
 };
 
 let context: TestContext;
@@ -119,5 +120,61 @@ describe('T3.3 site: reservation form', () => {
     expect(noEmail.status).toBe(400);
     const after = dataOf<unknown[]>((await context.request({ method: 'GET', path: '/v1/reservations?channel=site', token: ownerToken })).body).length;
     expect(after).toBe(before);
+  });
+});
+
+describe('site location: where "Como chegar" points', () => {
+  const dirUrl = (latitude: number, longitude: number) => `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`;
+  const withLocation = (location: unknown) => siteSettings({ location });
+
+  test('without a configured location the public site exposes none', async () => {
+    expect((await saveSettings(siteSettings())).status).toBe(200);
+    expect((await publicSite()).location).toBeNull();
+  });
+
+  test('latitude and longitude become a route link, exposing only what the site needs', async () => {
+    expect((await saveSettings(withLocation({ latitude: -20.5, longitude: -47.1 }))).status).toBe(200);
+    const location = (await publicSite()).location;
+    expect(location).toEqual({ latitude: -20.5, longitude: -47.1, routeUrl: dirUrl(-20.5, -47.1) });
+  });
+
+  test('a long Google Maps link has its coordinates read (?q=, /@ and !3d!4d forms)', async () => {
+    const links = [
+      'https://www.google.com/maps?q=-20.4611,-47.1222',
+      'https://www.google.com/maps/place/Sitio/@-20.4611,-47.1222,17z/data=!3m1',
+      'https://www.google.com/maps/place/Sitio/data=!3d-20.4611!4d-47.1222',
+    ];
+    for (const mapsUrl of links) {
+      expect((await saveSettings(withLocation({ mapsUrl }))).status).toBe(200);
+      expect((await publicSite()).location).toEqual({ latitude: -20.4611, longitude: -47.1222, routeUrl: dirUrl(-20.4611, -47.1222) });
+    }
+  });
+
+  test('a short link is kept as the route link, with no coordinates', async () => {
+    expect((await saveSettings(withLocation({ mapsUrl: 'https://maps.app.goo.gl/AbCdEf123' }))).status).toBe(200);
+    expect((await publicSite()).location).toEqual({ latitude: null, longitude: null, routeUrl: 'https://maps.app.goo.gl/AbCdEf123' });
+  });
+
+  test('out of range coordinates, a lone coordinate and foreign or unsafe links are refused with 400', async () => {
+    const refused = [
+      { latitude: 91, longitude: 0 }, { latitude: 0, longitude: -181 }, { latitude: 10, longitude: null },
+      { mapsUrl: 'https://evil.example/maps?q=-20,-47' }, { mapsUrl: 'https://www.google.com.evil.example/maps' },
+      { mapsUrl: 'http://www.google.com/maps?q=-20,-47' }, { mapsUrl: 'javascript:alert(1)' },
+      { mapsUrl: 'https://user:pass@www.google.com/maps' }, { mapsUrl: 'https://www.google.com/search?q=-20,-47' },
+      { mapsUrl: 'https://www.google.com/maps?q=-95.0,-47.1' },
+    ];
+    for (const location of refused) expect([location, (await saveSettings(withLocation(location))).status]).toEqual([location, 400]);
+    expect((await publicSite()).location?.routeUrl).toBe('https://maps.app.goo.gl/AbCdEf123');
+  });
+
+  test('clearing the fields removes the location, and front desk cannot change it', async () => {
+    await context.request({ method: 'POST', path: '/v1/staff', token: ownerToken, body: { name: 'Lia', email: 'lia@teste.local', password: 'lia-123456', role: 'front_desk' } });
+    const login = await context.request({ method: 'POST', path: '/v1/auth/login', body: { email: 'lia@teste.local', password: 'lia-123456' }, ip: 'lia-location' });
+    const frontDeskToken = dataOf<{ accessToken: string }>(login.body).accessToken;
+    const denied = await context.request({ method: 'PUT', path: '/v1/settings/site', token: frontDeskToken, body: withLocation({ latitude: 1, longitude: 1 }) });
+    expect([401, 403]).toContain(denied.status);
+    expect((await publicSite()).location?.routeUrl).toBe('https://maps.app.goo.gl/AbCdEf123');
+    expect((await saveSettings(withLocation({ mapsUrl: '', latitude: null, longitude: null }))).status).toBe(200);
+    expect((await publicSite()).location).toBeNull();
   });
 });

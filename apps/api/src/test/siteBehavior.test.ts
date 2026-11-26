@@ -15,6 +15,9 @@ const NOTICE_SCRIPT = 'window.avisoEmbed = true;';
 
 type PublicSite = {
   name: string;
+  tagline: string;
+  cityLabel: string;
+  regionLabel: string;
   socialLinks: Record<string, string>;
   metaPixelId: string;
   googleTagId: string;
@@ -69,6 +72,14 @@ describe('T3.3 site: notice script, social links, Pixel and Google', () => {
     expect(response?.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
     expect(response?.headers.get('content-security-policy')).toBeNull();
     expect(await response?.text()).toBe(NOTICE_SCRIPT);
+  });
+
+  test('the public site data carries the presentation fields, empty when never set', async () => {
+    expect((await saveSettings(siteSettings())).status).toBe(200);
+    expect(await publicSite()).toMatchObject({ tagline: '', cityLabel: '', regionLabel: '' });
+    expect((await saveSettings(siteSettings({ tagline: 'Descanso no campo', cityLabel: 'Cidade Exemplo', regionLabel: 'Serra Exemplo' }))).status).toBe(200);
+    expect(await publicSite()).toMatchObject({ tagline: 'Descanso no campo', cityLabel: 'Cidade Exemplo', regionLabel: 'Serra Exemplo' });
+    expect((await saveSettings(siteSettings({ tagline: 'x'.repeat(161) }))).status).toBe(400);
   });
 
   test('the public site data carries social links, Pixel, Google tag and the open notice, with CORS and a short cache', async () => {

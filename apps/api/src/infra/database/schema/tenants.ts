@@ -38,6 +38,9 @@ export type SiteSettings = {
   readonly socialLinks: SocialLinks;
   readonly metaPixelId: string;
   readonly googleTagId: string;
+  readonly tagline?: string | undefined;
+  readonly cityLabel?: string | undefined;
+  readonly regionLabel?: string | undefined;
   readonly announcement: Announcement;
   readonly location?: SiteLocation | undefined;
 };

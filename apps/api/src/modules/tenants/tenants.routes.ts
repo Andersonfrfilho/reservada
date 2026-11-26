@@ -31,6 +31,9 @@ const locationSchema = z.object({
 });
 
 const siteSettingsSchema = z.object({
+  tagline: z.string().trim().max(160).default(''),
+  cityLabel: z.string().trim().max(80).default(''),
+  regionLabel: z.string().trim().max(80).default(''),
   socialLinks: z.object({
     instagram: optionalUrl,
     facebook: optionalUrl,
@@ -112,9 +115,9 @@ export function buildTenantsRoutes({ tenantsService, packagesService, defaultTen
         const toPublic = (category: 'lodging' | 'event') => active.filter((item) => item.category === category).map((item) => ({
           id: item.id, name: item.name, priceCents: item.priceCents, priceNote: item.priceNote, includes: item.includes, capacity: item.capacity,
         }));
-        const { socialLinks, metaPixelId, googleTagId, location } = tenant.siteSettings;
+        const { socialLinks, metaPixelId, googleTagId, location, tagline = '', cityLabel = '', regionLabel = '' } = tenant.siteSettings;
         const body = JSON.stringify({ data: {
-          name: tenant.name, socialLinks, metaPixelId, googleTagId,
+          name: tenant.name, tagline, cityLabel, regionLabel, socialLinks, metaPixelId, googleTagId,
           location: location === undefined ? null : { latitude: location.latitude ?? null, longitude: location.longitude ?? null, routeUrl: location.routeUrl },
           announcement: activeAnnouncement({ tenant, now: new Date() }),
           packages: { lodging: toPublic('lodging'), event: toPublic('event') },

@@ -91,6 +91,14 @@ export function SitePage(): ReactNode {
           <div className="site-grid">
             <div className="site-column">
               <section className="card">
+                <h2>Apresentação</h2>
+                <div className="form-grid">
+                  <Field label="Frase de apresentação" hint="Aparece no topo do site.">{(props) => <input {...props} maxLength={160} value={settings.tagline ?? ''} onChange={(event) => setSettings({ ...settings, tagline: event.target.value })} />}</Field>
+                  <Field label="Cidade">{(props) => <input {...props} maxLength={80} value={settings.cityLabel ?? ''} onChange={(event) => setSettings({ ...settings, cityLabel: event.target.value })} />}</Field>
+                  <Field label="Região">{(props) => <input {...props} maxLength={80} value={settings.regionLabel ?? ''} onChange={(event) => setSettings({ ...settings, regionLabel: event.target.value })} />}</Field>
+                </div>
+              </section>
+              <section className="card">
                 <h2>Redes sociais</h2>
                 <div className="form-grid">
                   {SOCIAL_FIELDS.map((field) => (

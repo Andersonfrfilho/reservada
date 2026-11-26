@@ -121,6 +121,9 @@ export type SiteSettings = {
   socialLinks: SocialLinks;
   metaPixelId: string;
   googleTagId: string;
+  tagline?: string;
+  cityLabel?: string;
+  regionLabel?: string;
   announcement: Announcement;
   location?: SiteLocation;
 };

@@ -32,6 +32,9 @@ export type SiteLocation = {
 
 export type SiteData = {
   readonly name: string;
+  readonly tagline: string;
+  readonly cityLabel: string;
+  readonly regionLabel: string;
   readonly socialLinks: SocialLinks;
   readonly metaPixelId: string | null;
   readonly googleTagId: string | null;

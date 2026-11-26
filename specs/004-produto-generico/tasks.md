@@ -15,8 +15,8 @@
 ## Fase 1 — Dados da empresa em runtime
 > 🤖 Modelo: `sonnet`
 
-- [ ] T1.1 `GET /v1/public/site-config` (`tenantSlug`, `environment`); site sem slug no bundle.
-- [ ] T1.2 Campos de apresentação do tenant (`tagline`, `cityLabel`, `regionLabel`) no `siteSettings` + painel → Site.
+- [x] T1.1 `GET /v1/public/site-config` (`tenantSlug`, `environment`); site sem slug no bundle.
+- [x] T1.2 Campos de apresentação do tenant (`tagline`, `cityLabel`, `regionLabel`) no `siteSettings` + painel → Site.
 - [ ] T1.3 Site: landing, detalhe, produtos, rodapé, `.ics`, compartilhar, aviso e `aviso.js` leem nome/cidade/região/links
   do tenant; sem texto de cliente no código.
 - [ ] T1.4 Painel: nome do tenant da sessão (sai `TENANT_NAME`); "sítio" → "estabelecimento" nos textos do produto;

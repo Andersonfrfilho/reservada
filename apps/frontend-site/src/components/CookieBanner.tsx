@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+
+import { readMotionMs } from '../lib/motion';
 
 type CookieBannerProps = {
   readonly hasTrackers: boolean;
@@ -7,8 +9,16 @@ type CookieBannerProps = {
 };
 
 export function CookieBanner({ hasTrackers, onDecide }: CookieBannerProps): ReactNode {
+  const [isClosing, setIsClosing] = useState(false);
+
+  function handleDecide(choice: 'accepted' | 'declined'): void {
+    if (isClosing) return;
+    setIsClosing(true);
+    window.setTimeout(() => onDecide(choice), readMotionMs('--motion-fast'));
+  }
+
   return (
-    <section className="cookie-banner" aria-labelledby="cookie-banner-title">
+    <section className={isClosing ? 'cookie-banner is-closing' : 'cookie-banner'} aria-labelledby="cookie-banner-title">
       <div>
         <h2 id="cookie-banner-title">Cookies e privacidade</h2>
         <p>
@@ -18,10 +28,10 @@ export function CookieBanner({ hasTrackers, onDecide }: CookieBannerProps): Reac
         </p>
       </div>
       <div className="cookie-actions">
-        <button type="button" className="btn btn-ghost" onClick={() => onDecide('declined')}>
+        <button type="button" className="btn btn-ghost" onClick={() => handleDecide('declined')}>
           Recusar
         </button>
-        <button type="button" className="btn btn-primary" onClick={() => onDecide('accepted')}>
+        <button type="button" className="btn btn-primary" onClick={() => handleDecide('accepted')}>
           Aceitar
         </button>
       </div>

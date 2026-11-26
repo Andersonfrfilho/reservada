@@ -15,5 +15,7 @@ PLAYWRIGHT_DIR=/caminho/com/node_modules/playwright make e2e
 Variáveis: `BASE_URL` (http://localhost:4120), `PLAYWRIGHT_DIR` (pasta que contém `node_modules/playwright`; o repo não
 depende de Playwright), `SHOTS_DIR` (docs/shots-003, ignorado no git), `OWNER_EMAIL`, `OWNER_PASSWORD`.
 
+Também mede o movimento (`motionChecks.mjs`: cascata, abas, modal, toasts, aviso, cookies e `reducedMotion`).
+
 Cada execução cria dados novos no banco de dev (hóspede `e2e-<id>@example.test`, duas reservas). Saída: uma linha
 `OK`/`FALHA` por verificação e código de saída 1 se algo falhar. Só roda com `WHATSAPP_MODE=simulator`.

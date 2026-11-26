@@ -102,7 +102,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   {form.submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{form.submitError}</span></p>}
                   <div className="checkout-actions">
                     <WhatsAppAlt />
-                    <button type="submit" className="btn btn-primary" disabled={form.isSubmitting}>
+                    <button type="submit" className="btn btn-primary" aria-busy={form.isSubmitting} disabled={form.isSubmitting}>
                       <Icon name="check" />
                       <span>{form.isSubmitting ? 'Enviando…' : 'Enviar pedido'}</span>
                     </button>

@@ -51,7 +51,7 @@ export function AccountTabs({ guest }: { readonly guest: GuestMe }): ReactNode {
           </button>
         ))}
       </div>
-      <div role="tabpanel" id={`panel-${selected}`} aria-labelledby={`tab-${selected}`} className="tab-panel">
+      <div key={selected} role="tabpanel" id={`panel-${selected}`} aria-labelledby={`tab-${selected}`} className="tab-panel">
         {selected === 'bookings' ? <AccountBookings /> : <ProfilePanel guest={guest} />}
       </div>
     </>

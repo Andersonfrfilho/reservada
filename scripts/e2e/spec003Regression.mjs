@@ -7,6 +7,8 @@ import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
+import { checkChipTransition, checkPanelModal, checkPanelToast, checkReducedMotion, checkSiteOverlays, checkTabSlide } from './motionChecks.mjs';
+
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4120';
 const SHOTS_DIR = process.env.SHOTS_DIR ?? 'docs/shots-003';
 const OWNER_EMAIL = process.env.OWNER_EMAIL ?? 'dono@sitiodaveinha.local';
@@ -56,8 +58,8 @@ async function tapLast(simulator, label) {
   await button.click();
 }
 
-async function openOwnerPanel(browser) {
-  const page = await (await browser.newContext({ viewport: { width: 1500, height: 900 } })).newPage();
+async function openOwnerPanel(browser, contextOptions = {}) {
+  const page = await (await browser.newContext({ viewport: { width: 1500, height: 900 }, ...contextOptions })).newPage();
   watch(page, 'painel');
   await page.goto(`${BASE_URL}/painel/login`);
   await expectAdaFooter(page, 'd', 'login do painel');
@@ -116,6 +118,8 @@ async function stepB(page, code, shotsDir) {
   await expectAdaFooter(page, 'd', 'Reservas do painel');
   await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await page.getByText('Status atualizado.').waitFor();
+  await checkPanelToast(page, check);
+  await checkChipTransition(page, check);
   await page.getByRole('button', { name: 'Responder pelo WhatsApp' }).click();
   const suggestion = await page.locator('textarea').last().inputValue();
   check('b', 'a resposta sugerida cita o código e "confirmada"', suggestion.includes(code) && suggestion.includes('confirmada'));
@@ -146,6 +150,7 @@ async function stepC(browser, ownerPage, shotsDir, whatsapp) {
   check('c', 'hóspede se cadastra e entra na área', true, guestEmail.replace(/^.*@/, '***@'));
   await page.getByText('Você ainda não tem pedidos de reserva.').waitFor();
   check('c', 'conta nova não vê reserva alheia: lista vazia até usar o link do WhatsApp (A4.5)', true);
+  await checkTabSlide(page, check);
 
   const claimUrl = new URL(whatsapp.claimLink);
   await page.goto(`${BASE_URL}${claimUrl.pathname}${claimUrl.search}`);
@@ -163,7 +168,8 @@ async function stepC(browser, ownerPage, shotsDir, whatsapp) {
   await notice.waitFor({ timeout: 5000 }).catch(() => undefined);
   if (await notice.isVisible()) {
     await page.keyboard.press('Escape');
-    check('c', 'aviso de inauguração aparece e fecha com Esc (A7.2)', await notice.isHidden());
+    await notice.waitFor({ state: 'hidden' });
+    check('c', 'aviso de inauguração aparece e fecha com Esc (A7.2)', true);
   }
   await page.getByRole('button', { name: 'Recusar' }).click();
   await page.getByRole('button', { name: /^Reservar$/ }).first().click();
@@ -232,6 +238,10 @@ async function main() {
     await stepB(ownerPage, code, SHOTS_DIR);
     await stepC(browser, ownerPage, SHOTS_DIR, whatsapp);
     await stepReveal(browser);
+    await checkSiteOverlays(browser, BASE_URL, watch, check);
+    ownerPage.baseUrl = BASE_URL;
+    await checkPanelModal(ownerPage, check);
+    await checkReducedMotion(browser, BASE_URL, openOwnerPanel, watch, check);
   } finally {
     await browser.close();
   }

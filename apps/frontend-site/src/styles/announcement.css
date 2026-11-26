@@ -41,6 +41,8 @@
   .ann-overlay { animation: ann-fade 0.25s ease-out; }
   .ann-dialog { animation: ann-rise 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
   .ann-button { transition: background-color 0.15s ease; }
+  .ann-overlay.is-closing { animation: ann-fade-out var(--motion-fast, 150ms) ease forwards; pointer-events: none; }
 }
 @keyframes ann-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ann-rise { from { opacity: 0; transform: translateY(16px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes ann-fade-out { to { opacity: 0; } }

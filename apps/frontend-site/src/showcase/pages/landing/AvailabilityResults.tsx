@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import { useBooking } from '../../BookingContext';
@@ -13,6 +13,11 @@ import { formatDayMonth, formatGuestsLabel, toIso } from '../../stayDates';
 import { priceStay } from './availabilityPricing';
 
 const MAX_CARD_PILLS = 4;
+const MAX_STAGGER_INDEX = 5;
+
+function staggerStyle(index: number): CSSProperties {
+  return { '--stagger-index': Math.min(index, MAX_STAGGER_INDEX) } as CSSProperties;
+}
 
 type AvailabilityResultsProps = {
   readonly offers: readonly Offer[];
@@ -35,16 +40,16 @@ export function AvailabilityResults({ offers, range, adults, childCount }: Avail
     return <div className="availability-results"><p className="availability-empty"><Icon name="calendar" /><span>Nenhuma opção comporta esse grupo. Que tal falar pelo chat?</span></p></div>;
   }
   return (
-    <div className="availability-results" aria-live="polite">
-      <header className="results-head">
+    <div key={`${toIso(checkIn)}|${toIso(checkOut)}|${guests}`} className="availability-results stagger-in" aria-live="polite">
+      <header className="results-head" style={staggerStyle(0)}>
         <h3><Icon name="calendar" /><span>Opções de hospedagem</span></h3>
         <p>{formatDayMonth(checkIn)} a {formatDayMonth(checkOut)} · {formatGuestsLabel(adults, childCount)} · a equipe confirma as datas</p>
       </header>
-      {fitting.map((offer) => {
+      {fitting.map((offer, index) => {
         const href = `/detalhe?id=${encodeURIComponent(offer.id)}`;
         const pricing = priceStay({ offer, checkIn, checkOut });
         return (
-          <article key={offer.id} className="offer-card result-offer">
+          <article key={offer.id} className="offer-card result-offer" style={staggerStyle(index + 1)}>
             <CardCarousel offer={offer} href={href} />
             <div className="offer-body">
               <span className="offer-eyebrow">{offer.eyebrow}</span>

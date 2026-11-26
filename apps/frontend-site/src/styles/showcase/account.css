@@ -49,11 +49,15 @@
 .showcase .stay-action:hover { background: var(--teal-tint); transform: translateY(-1px); }
 .showcase .stay-action:active { transform: scale(0.96); }
 .showcase .tabs { display: flex; gap: 6px; padding: 5px; border-radius: 999px; background: #fff; border: 1px solid var(--line); }
-.showcase .tabs [role="tab"] { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border: 0; border-radius: 999px; background: transparent; font-weight: 600; color: var(--ink-soft); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease; }
+.showcase .tabs [role="tab"] { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border: 0; border-radius: 999px; background: transparent; font-weight: 600; color: var(--ink-soft); cursor: pointer; transition: background-color var(--motion-base) ease, color var(--motion-base) ease; }
 .showcase .tabs [role="tab"]:hover { background: var(--teal-tint); }
 .showcase .tabs [role="tab"][aria-selected="true"] { background: var(--teal-dark); color: #fff; }
 .showcase .tab-panel { margin-top: 16px; }
 .showcase .tab-panel .tab-panel { margin-top: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .showcase .tab-panel { animation: slide-in var(--motion-base) var(--motion-ease); }
+  .showcase .tab-panel .tab-panel { animation: none; }
+}
 .showcase .profile-form { display: grid; gap: 14px; padding: 20px; border-radius: 22px; background: #fff; border: 1px solid var(--line); }
 .showcase .profile-column { display: grid; gap: 14px; align-content: start; min-width: 0; }
 .showcase .profile-column h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.05rem; color: var(--teal-deep); }

@@ -195,7 +195,7 @@ describe('A1 front desk', () => {
     try {
       await chat.text('oi');
       const reply = bodies(await chat.tap('human', 'list'));
-      expect(reply).toContain('de segunda a sexta, das 8h às 18h');
+      expect(reply).toContain('de segunda a sexta, das 9h às 17h');
       expect(reply).toContain('Deixei seu pedido anotado');
     } finally {
       clock = MONDAY_10_AM_SAO_PAULO;

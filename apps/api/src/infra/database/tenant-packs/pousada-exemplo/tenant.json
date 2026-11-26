@@ -6,28 +6,28 @@
   "businessHours": [
     {
       "weekday": 1,
-      "opensAt": "08:00",
-      "closesAt": "18:00"
+      "opensAt": "09:00",
+      "closesAt": "17:00"
     },
     {
       "weekday": 2,
-      "opensAt": "08:00",
-      "closesAt": "18:00"
+      "opensAt": "09:00",
+      "closesAt": "17:00"
     },
     {
       "weekday": 3,
-      "opensAt": "08:00",
-      "closesAt": "18:00"
+      "opensAt": "09:00",
+      "closesAt": "17:00"
     },
     {
       "weekday": 4,
-      "opensAt": "08:00",
-      "closesAt": "18:00"
+      "opensAt": "09:00",
+      "closesAt": "17:00"
     },
     {
       "weekday": 5,
-      "opensAt": "08:00",
-      "closesAt": "18:00"
+      "opensAt": "09:00",
+      "closesAt": "17:00"
     }
   ],
   "siteSettings": {
@@ -107,7 +107,7 @@
       "breakfast": "Café da manhã incluso em todas as diárias"
     },
     "eventSpace": {
-      "hours": "Reuniões: dias úteis, das 8h às 18h"
+      "hours": "Reuniões: dias úteis, das 9h às 17h"
     }
   },
   "menuOptions": [

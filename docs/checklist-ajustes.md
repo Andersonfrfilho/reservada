@@ -1,0 +1,91 @@
+# Checklist de ajustes (2026-11-26)
+
+Tudo o que o dono apontou e tudo o que foi achado na revisão. Servidor de validação: http://localhost:4120 (cliente piloto).
+Capturas lado a lado em `docs/shots-007/` (fora do git).
+
+Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência final · ⏳ em andamento · ❓ aguarda decisão do dono
+
+## Apontado pelo dono
+
+| # | Item | Status | Captura |
+|---|---|---|---|
+| 1 | Login do painel com logo e dados da empresa do banco; login do dono funcionando | ✅ | conta-4120.png |
+| 2 | Servidor único (4120) refletindo cada ajuste na hora | ✅ | — |
+| 3 | Rodapé do site igual ao preview (Siga/Compartilhe alinhados) | ✅ | footer-1366/375.png |
+| 4 | Rodapé sempre no fim da tela (painel e site, páginas curtas) | ✅ | medido em 1366, 1115×1400 e 375 |
+| 5 | Seletor de datas do preview com feriados em todo o site | ✅ | picker-desktop/mobile.png |
+| 6 | Card sem foto com espaço reservado | ✅ | card-sem-foto-desktop.png |
+| 7 | Seleção de pacote agrupada (sem select nativo) | ✅ | a-select-desktop.png |
+| 8 | Tooltip em todas as pílulas (mouse, teclado, toque) | ✅ | tooltip-1366/375.png |
+| 9 | Tela do restaurante: fotos, cardápio agrupado, lateral com horário e "Reservar mesa" | ✅ | restaurante-1366.png |
+| 10 | Galeria do detalhe adapta ao número de fotos | 🟡 | galeria-*.png |
+| 11 | Datas já reservadas bloqueadas por unidade; reserva sobreposta recusada | 🟡 | picker-ocupado-*.png |
+| 12 | Botões "Ver datas", "Reservar" e "Pedir orçamento" com fluxos próprios | 🟡 | botoes-*.png |
+| 13 | Nada pelo WhatsApp por enquanto; sem textos prometendo resposta por lá | 🟡 | — |
+| 14 | Login do hóspede por telefone + CPF; conta criada na reserva; e-mail opcional | 🟡 | conta-cpf-1366/375.png |
+| 15 | Tela de login da Área do hóspede igual ao preview | 🟡 | login-desktop.png |
+| 16 | Logo do login do painel maior | ✅ | — |
+| 17 | Logo gigante em Reservas/Pedidos | ✅ | — |
+| 18 | Menu lateral e telas em branco | ✅ | — |
+| 19 | Horário em 24 h (sem AM/PM) | ✅ | sweep-horario-timeinput-1366.png |
+| 20 | Horário com intervalos, "copiar para todos", exceções por data; layout do cartão | ⏳ | — |
+| 21 | Horário dentro de Empresa (sai do menu) | ⏳ | — |
+| 22 | Ícone da aba com a marca da empresa | 🟡 | — |
+| 23 | Nenhum select nativo no painel e no site | 🟡 | — |
+| 24 | /painel/site: formulário alinhado, seletor visual de ícone, botões no padrão | 🟡 | site-settings-*.png |
+| 25 | Prévia ao vivo do site com destaque e rolagem até o trecho editado | 🟡 | site-settings-preview-*.png |
+| 26 | Prévia: zoom, expandir, coluna fixa, destaque da seção em foco | ⏳ | — |
+| 27 | Seletor de ícone sem sobrepor o campo vizinho | ⏳ | — |
+| 28 | Faixa cinza ao salvar o Site; logos da Marca cortados | ⏳ | — |
+| 29 | Redes sociais com logos oficiais e telefone com máscara | ⏳ | — |
+| 30 | Botão "Copiar código" com espaçamento e URL pública | ⏳ | — |
+| 31 | Fotos em lote: várias de uma vez, arrastar, reordenar, remover em lote | ⏳ | — |
+| 32 | Editor de foto (recorte, girar, brilho, ponto focal, versões) | ⏳ | — |
+| 33 | Usuários: foto (enviar, recortar, editar, remover) e papel com descrição | ✅ | usuarios-*.png, usuarios-foto-*.png |
+| 34 | Catálogo: aviso ao salvar produto, miniaturas, fechar painel ao trocar de aba | 🟡 | — |
+| 35 | Catálogo: clicar no catálogo abre os produtos dele | ⏳ | — |
+| 36 | Novidades com as cores do painel | 🟡 | sweep-novidades-teal-1366.png |
+| 37 | Editor de Novidades: formatação, emoji, imagens no texto, data/hora do preview | 🟡 | PR #33 da lib |
+| 38 | Novidades: abas por status, modelos, republicar, agendamento recorrente | ⏳ | — |
+| 39 | Novidades: link curto (id + slug) e redirecionamento | ⏳ | — |
+| 40 | Novidades: posts de demonstração | ✅ | — |
+| 41 | Novidades: tag selecionada legível e rótulos legíveis das tags | 🟡 / ⏳ | — |
+| 42 | Página do post e lista de Novidades no visual do site | 🟡 | post-*.png, novidades-lista-*.png |
+| 43 | Logos oficiais das redes e do botão do WhatsApp | 🟡 | fab-*.png |
+| 44 | Reserva de mesa no site, sem WhatsApp | ⏳ | — |
+| 45 | Pedido antecipado pelo site (reserva de mesa e Área do hóspede) | ⏳ | — |
+| 46 | Pedidos de demonstração (pelo robô) | ✅ | pedidos-demo-1366.png |
+| 47 | Busca por dígitos do telefone, enquanto digita | ⏳ | — |
+| 48 | Filtros de data por período, com digitação e atalhos | ⏳ | — |
+| 49 | Listas pelo web.md §7 (tabela, ordenação, filtros múltiplos, lote, paginação, busca à esquerda) | ⏳ | — |
+| 50 | Tabela de Reservas cortada à direita; pré-reservas de teste repetidas | ⏳ | — |
+| 51 | Páginas Clientes e Documentos | ⏳ | — |
+| 52 | Área WhatsApp no menu (Conversas, Modelos, Respostas rápidas, Documentos, Conexão) | ⏳ | — |
+| 53 | Menu Empresa (CNPJ, marca, cores, fonte, endereço, certificado A1) | ⏳ | — |
+| 54 | Sino de notificações em tempo real | ⏳ | — |
+| 55 | Resumo da conversa sem texto inacessível (tooltip ou lista completa) | ⏳ | — |
+| 56 | Fontes do projeto | ❓ escolher A, B ou C | fontes-landing.png |
+| 57 | Pacote "Master": tirar ou renomear | ❓ | — |
+| 58 | Três domínios (site, app, painel) | ❓ | — |
+| 59 | Juntar o trabalho na `main` | ❓ | — |
+| 60 | Merge dos PRs da lib (#14–#18, #33, #34 e os novos) | ❓ | — |
+| 61 | Auditoria completa de todas as telas pelas regras e relatório único | ⏳ ao final | — |
+
+## Achado na revisão
+
+| # | Item | Status |
+|---|---|---|
+| R1 | Aba aberta antes de um build novo ficava em branco (chunks trocados) → recarrega uma vez | ✅ |
+| R2 | Salvar produto com foto falhava em silêncio (URL da imagem relativa recusada pelo catálogo) | 🟡 |
+| R3 | Tag ativa de Novidades com texto da mesma cor do fundo (SDK) | 🟡 app / ⏳ SDK |
+| R4 | Capas de Novidades importadas apontando para a porta errada (falta `PUBLIC_BASE_URL` no import local) | ✅ dados corrigidos; documentar |
+| R5 | Commits cruzados entre trabalhos paralelos: HEAD só compila quando Clientes/reserva de mesa forem commitados; journal de migrations com numeração a conferir | ⏳ |
+| R6 | Busca de Clientes com erro de SQL (42601) | ⏳ |
+| R7 | Testes de reserva/orçamento quebrados pela exigência de CPF (atualizar testes) | ⏳ |
+| R8 | Selects nativos ainda dentro dos SDKs (conversas: modelos, fluxos, documentos; produtos: formulário) | ⏳ PR geral nos SDKs |
+| R9 | Painel sem componente de tooltip próprio (botões só de ícone usam só `aria-label`) | ⏳ |
+| R10 | Contraste AA não medido por ferramenta, só no olho | ⏳ auditoria |
+| R11 | URL assinada da foto do usuário expira em ~3 h e volta para a inicial até recarregar a lista | ⏳ |
+| R12 | Bancos de teste extras criados durante o trabalho (reservada_test_avatar, reservada_guestcpf_test, reservada_007_test) | ⏳ limpar ao final |
+| R13 | Conversas de simulador soltas em números de teste | ⏳ limpar ao final |
+| R14 | Pré-reservas de teste do hóspede fictício no banco do cliente piloto (RES-ADS5R, RES-7298H…) | ⏳ limpar |

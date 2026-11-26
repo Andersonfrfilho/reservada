@@ -65,7 +65,7 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 50 | Tabela de Reservas cortada à direita; pré-reservas de teste repetidas | 🟡 tabela; ❓ limpeza aguarda OK | — |
 | 51 | Páginas Clientes e Documentos | ⏳ | — |
 | 52 | Área WhatsApp no menu (Conversas, Modelos, Respostas rápidas, Documentos, Conexão) | ⏳ | — |
-| 53 | Menu Empresa (CNPJ, marca, cores, fonte, endereço, certificado A1) | ⏳ | — |
+| 53 | Menu Empresa (CNPJ, marca, cores, fonte, endereço, certificado A1) | 🟡 | empresa-*.png |
 | 54 | Sino de notificações em tempo real | ⏳ | — |
 | 55 | Resumo da conversa sem texto inacessível (tooltip ou lista completa) | 🟡 PR #37 da lib | resumo-lista-*.png |
 | 55b | Robô: "sair/cancelar/voltar/menu/atendente" em qualquer passo + teste real de todos os fluxos (tabela passou/falhou) | ⏳ | docs/bot-e2e-matrix.md |
@@ -95,4 +95,6 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | R13 | Conversas de simulador soltas em números de teste | ⏳ limpar ao final |
 | R15 | Servidor local sem PUBLIC_BASE_URL gerava links com a porta errada (4100) → reiniciado com a URL certa | ✅ |
 | R16 | Afirmei que todos os fluxos do robô estavam testados sem ter testado os comandos globais no meio dos fluxos | ⏳ matriz completa |
+| R17 | Integração pendente: journal de migrations (0012–0015) e bun.lock fora de commit; tsc quebrado em arquivos em andamento; overlays de SDK em node_modules | ⏳ passo de integração ao final |
+| R18 | Lista de UF (27 itens) sem busca no seletor (§11 pede busca acima de ~8) | ⏳ |
 | R14 | Pré-reservas de teste do hóspede fictício no banco do cliente piloto (RES-ADS5R, RES-7298H…) | ⏳ limpar |

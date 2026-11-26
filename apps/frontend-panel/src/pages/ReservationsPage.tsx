@@ -79,7 +79,7 @@ export function ReservationsPage(): ReactNode {
                   <tr key={row.id} className="is-clickable" onClick={() => setOpenId(row.id)}>
                     <td><button type="button" className="btn btn-small btn-secondary" onClick={() => setOpenId(row.id)}>{row.code}</button></td>
                     <td><strong>{row.guestName}</strong><br /><small className="muted">{row.guestPhoneFormatted}</small></td>
-                    <td>{KIND_LABEL[row.kind]}</td>
+                    <td>{KIND_LABEL[row.kind]}{row.requestType === 'quote' ? <><br /><small className="muted">Pedido de orçamento</small></> : null}</td>
                     <td>{formatIsoDate(row.checkIn)}{row.checkOut ? ` → ${formatIsoDate(row.checkOut)}` : ''}</td>
                     <td>{row.guests}</td>
                     <td>{CHANNEL_LABEL[row.channel]}</td>
@@ -93,7 +93,7 @@ export function ReservationsPage(): ReactNode {
             {rows.map((row) => (
               <button key={row.id} type="button" className="res-card" onClick={() => setOpenId(row.id)}>
                 <span className="row"><strong>{row.guestName}</strong><Chip tone={RESERVATION_STATUS_TONE[row.status]}>{RESERVATION_STATUS_LABEL[row.status]}</Chip></span>
-                <span className="muted">{row.code} · {KIND_LABEL[row.kind]} · {CHANNEL_LABEL[row.channel]}</span>
+                <span className="muted">{row.code} · {KIND_LABEL[row.kind]}{row.requestType === 'quote' ? ' (orçamento)' : ''} · {CHANNEL_LABEL[row.channel]}</span>
                 <span>{formatIsoDate(row.checkIn)}{row.checkOut ? ` → ${formatIsoDate(row.checkOut)}` : ''} · {row.guests} pessoas</span>
               </button>
             ))}

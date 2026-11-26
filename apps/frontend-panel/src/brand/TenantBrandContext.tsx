@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 export type BrandVariant = 'logo' | 'mark' | 'light';
 
 type SiteConfig = { readonly tenantSlug: string; readonly environment: string };
-type PublicSite = { readonly name: string; readonly brand: Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl', string | null>> };
+type PublicSite = { readonly name: string; readonly brand: Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>> };
 
 export type TenantBrand = {
   readonly name: string;
@@ -18,6 +18,8 @@ const DEFAULT_URLS: Readonly<Record<BrandVariant, string>> = {
   logo: '/painel/assets/logo.svg', mark: '/painel/assets/logo-mark.svg', light: '/painel/assets/logo-light.svg',
 };
 const FALLBACK_BRAND: TenantBrand = { name: DEFAULT_BRAND_NAME, environment: 'production', urlOf: (variant) => DEFAULT_URLS[variant], reload: () => undefined };
+
+const DEFAULT_FAVICON_URL = '/painel/favicon.svg';
 
 const TenantBrandContext = createContext<TenantBrand>(FALLBACK_BRAND);
 
@@ -48,7 +50,15 @@ export function TenantBrandProvider({ children }: { children: ReactNode }): Reac
     return { name: loaded.site.name, environment: loaded.environment, urlOf: (variant) => tenantUrls[variant] ?? DEFAULT_URLS[variant], reload };
   }, [loaded, reload]);
 
-  useEffect(() => { document.title = `Painel — ${value.name}`; }, [value.name]);
+  useEffect(() => { document.title = `${value.name} · Painel`; }, [value.name]);
+
+  const faviconUrl = loaded?.site.brand.faviconUrl ?? DEFAULT_FAVICON_URL;
+  useEffect(() => {
+    for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]')) {
+      link.removeAttribute('type');
+      link.href = faviconUrl;
+    }
+  }, [faviconUrl]);
 
   return <TenantBrandContext.Provider value={value}>{children}</TenantBrandContext.Provider>;
 }

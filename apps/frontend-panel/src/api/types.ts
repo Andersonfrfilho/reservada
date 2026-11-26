@@ -43,6 +43,7 @@ export type ReservationInput = {
   notes: string;
 };
 export type Reservation = ReservationInput & {
+  requestType: 'reservation' | 'quote';
   id: string;
   code: string;
   channel: ReservationChannel;

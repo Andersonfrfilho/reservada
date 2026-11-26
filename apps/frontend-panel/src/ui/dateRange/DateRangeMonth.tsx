@@ -20,6 +20,8 @@ type DateRangeMonthProps = {
   readonly selection: DateRangeSelection;
   readonly onPick: (date: Date) => void;
   readonly onHover: (date: Date) => void;
+  // Filters and past records pick days before today; bookings never do.
+  readonly isPastAllowed?: boolean;
 };
 
 function isSameDay(first: Date | undefined, second: Date | undefined): boolean {
@@ -55,7 +57,7 @@ function buildTip(date: Date): string | undefined {
   return parts.length > 0 ? parts.join(' · ') : undefined;
 }
 
-function DayButton({ date, selection, onPick, onHover }: { readonly date: Date } & Omit<DateRangeMonthProps, 'monthStart'>): ReactNode {
+function DayButton({ date, selection, onPick, onHover, isPastAllowed }: { readonly date: Date } & Omit<DateRangeMonthProps, 'monthStart'>): ReactNode {
   const { checkIn, checkOut, hover, focusDate } = selection;
   const end = checkOut ?? (hover !== undefined && checkIn !== undefined && hover > checkIn ? hover : undefined);
   const holiday = findHoliday(date);
@@ -66,7 +68,7 @@ function DayButton({ date, selection, onPick, onHover }: { readonly date: Date }
       data-nights={isPreviewEnd && checkIn !== undefined ? pluralize(diffInDays(checkIn, date), 'noite', 'noites') : undefined}
       data-tip={buildTip(date)} aria-label={`${formatFullDate(date)}${holiday === undefined ? '' : `, feriado: ${holiday}`}`}
       aria-pressed={isSameDay(date, checkIn) || isSameDay(date, checkOut)} tabIndex={isSameDay(date, focusDate) ? 0 : -1}
-      disabled={date < today()} onClick={() => onPick(date)} onMouseOver={() => onHover(date)}>
+      disabled={!isPastAllowed && date < today()} onClick={() => onPick(date)} onMouseOver={() => onHover(date)}>
       <i className="day-band" aria-hidden="true" />
       <span>{date.getDate()}</span>
     </button>
@@ -84,7 +86,7 @@ function HolidayNotes({ monthStart }: { readonly monthStart: Date }): ReactNode 
 }
 
 // The prototype's buildMonth: day grid with range band, holiday ring and the month's holiday notes.
-export function DateRangeMonth({ monthStart, selection, onPick, onHover }: DateRangeMonthProps): ReactNode {
+export function DateRangeMonth({ monthStart, selection, onPick, onHover, isPastAllowed }: DateRangeMonthProps): ReactNode {
   const total = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
   const title = `${MONTH_NAMES[monthStart.getMonth()]} ${monthStart.getFullYear()}`;
   return (
@@ -94,7 +96,7 @@ export function DateRangeMonth({ monthStart, selection, onPick, onHover }: DateR
         {WEEKDAY_HEADERS.map((letter, index) => <span key={index} className="day-header" aria-hidden="true">{letter}</span>)}
         {Array.from({ length: monthStart.getDay() }, (_, index) => <span key={`blank-${index}`} className="day-blank" />)}
         {Array.from({ length: total }, (_, index) => (
-          <DayButton key={index} date={new Date(monthStart.getFullYear(), monthStart.getMonth(), index + 1)} selection={selection} onPick={onPick} onHover={onHover} />
+          <DayButton key={index} date={new Date(monthStart.getFullYear(), monthStart.getMonth(), index + 1)} selection={selection} onPick={onPick} onHover={onHover} {...(isPastAllowed ? { isPastAllowed } : {})} />
         ))}
       </div>
       <HolidayNotes monthStart={monthStart} />

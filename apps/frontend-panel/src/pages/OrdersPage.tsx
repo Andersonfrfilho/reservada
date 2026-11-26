@@ -9,6 +9,7 @@ import { useRealtime } from '@/hooks/useRealtime';
 import { useResource } from '@/hooks/useResource';
 import { formatCents, formatIsoDate } from '@/lib/format';
 import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from '@/lib/labels';
+import { SingleDatePicker } from '@/ui/dateRange/SingleDatePicker';
 import { Chip } from '@/ui/Chip';
 import { useConfirm } from '@/ui/ConfirmProvider';
 import { PageHeader } from '@/ui/PageHeader';
@@ -58,7 +59,7 @@ export function OrdersPage(): ReactNode {
             <option value="">Todos</option>
             {Object.entries(ORDER_STATUS_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></div>
-        <div className="field"><label htmlFor="o-date">Data do pedido</label><input id="o-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} /></div>
+        <div className="field"><label htmlFor="o-date">Data do pedido</label><SingleDatePicker id="o-date" value={date} onChange={setDate} isPastAllowed placeholder="Todas as datas" /></div>
       </div>
       {list.isLoading && !list.data ? <LoadingState label="Carregando pedidos…" /> : null}
       {list.error && !list.data ? <ErrorState message={list.error} onRetry={list.reload} /> : null}

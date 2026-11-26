@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 
 import type { Announcement } from '@/api/types';
+import { SingleDatePicker } from '@/ui/dateRange/SingleDatePicker';
 import { Field, Toggle } from '@/ui/Field';
 
 type AnnouncementEditorProps = { value: Announcement; errors: Record<string, string>; onChange: (next: Announcement) => void };
@@ -22,8 +23,8 @@ export function AnnouncementEditor({ value, errors, onChange }: AnnouncementEdit
         <div className="is-wide"><Field label="Condições" hint="Deixe vazio para mostrar “Condições completas em breve”.">{(props) => <textarea {...props} value={value.conditions} onChange={(event) => patch({ conditions: event.target.value })} />}</Field></div>
         <Field label="Texto do botão">{(props) => <input {...props} value={value.buttonLabel} onChange={(event) => patch({ buttonLabel: event.target.value })} />}</Field>
         <Field label="Link do botão" error={errors.buttonUrl}>{(props) => <input {...props} type="url" placeholder="https://" value={value.buttonUrl} onChange={(event) => patch({ buttonUrl: event.target.value })} />}</Field>
-        <Field label="Começa em">{(props) => <input {...props} type="date" value={value.startsOn ?? ''} onChange={(event) => patch({ startsOn: event.target.value || null })} />}</Field>
-        <Field label="Termina em" error={errors.endsOn}>{(props) => <input {...props} type="date" value={value.endsOn ?? ''} onChange={(event) => patch({ endsOn: event.target.value || null })} />}</Field>
+        <Field label="Começa em">{(props) => <SingleDatePicker id={props.id} isInvalid={props['aria-invalid']} describedBy={props['aria-describedby']} value={value.startsOn ?? ''} onChange={(startsOn) => patch({ startsOn: startsOn || null })} isPastAllowed placeholder="Sem data" />}</Field>
+        <Field label="Termina em" error={errors.endsOn}>{(props) => <SingleDatePicker id={props.id} isInvalid={props['aria-invalid']} describedBy={props['aria-describedby']} value={value.endsOn ?? ''} onChange={(endsOn) => patch({ endsOn: endsOn || null })} isPastAllowed placeholder="Sem data" />}</Field>
       </div>
     </section>
   );

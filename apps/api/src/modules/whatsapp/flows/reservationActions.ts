@@ -6,54 +6,19 @@ import type { PackageCategory, PackageView } from '@/modules/catalog/packages.se
 import { botTextVariable } from '@/modules/notification/templates.constant';
 import { NotFoundError } from '@/shared/errors/AppError';
 import { truncate } from '@/shared/text/normalizeText';
-import { formatMoney } from '@/shared/text/formatters';
-import { describeIsoDate } from '@/shared/time/dates';
+import { daysBetweenIso } from '@/shared/time/holidays';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { reservationRequestInputSchema } from './actionInputs';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
-import { listRow, pageOf, passedCheck, pluralize, readNumber, readText } from './flowContext';
+import { listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
+import { loadOccasions } from './dateActions';
+import { loadTenantPlace } from './locationActions';
+import { buildReservationSummaryText, exceedsPackageWindow, findPackageWindow } from './summaryBuilders';
 
 const UNKNOWN_PACKAGE_ID = 'none';
 const BUTTON_TITLE_LIMIT = 20;
 const BUTTON_EMOJI_SPACE = 3;
-const KIND_LABEL: Readonly<Record<PackageCategory, string>> = { lodging: 'Hospedagem', event: 'Evento' };
-const PRICE_ON_REQUEST = 'Valor sob consulta';
-const PER_NIGHT_NOTE = /noite|diária/i;
-const FINAL_VALUE_NOTE = 'valor final confirmado pela equipe';
-
-// The package price is a table price, not the total of the stay: the team confirms the final value.
-function describePrice(params: { readonly priceCents: number | null; readonly priceNote: string }): string {
-  if (params.priceCents === null) return PRICE_ON_REQUEST;
-  const label = PER_NIGHT_NOTE.test(params.priceNote) ? 'Diária a partir de' : 'A partir de';
-  return `${label} ${formatMoney(params.priceCents)} (${FINAL_VALUE_NOTE})`;
-}
-
-// Receipt in the approved prototype format: "Label: value" per line, after the "*Resumo da reserva*" header.
-export function buildReservationReceipt(params: {
-  readonly context: Readonly<Record<string, unknown>>;
-  readonly priceCents: number | null;
-  readonly priceNote?: string;
-}): string {
-  const { context } = params;
-  const isEvent = kindOf(context) === 'event';
-  const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
-  const checkOut = readText(context, CONTEXT_KEY.CHECK_OUT);
-  const guests = readNumber(context, CONTEXT_KEY.GUESTS) ?? 0;
-  const notes = readText(context, CONTEXT_KEY.NOTES);
-  const rows: [string, string | undefined][] = [
-    ['Tipo', KIND_LABEL[kindOf(context)]],
-    ['Pacote', readText(context, CONTEXT_KEY.PACKAGE_NAME) ?? 'A combinar'],
-    [isEvent ? 'Data' : 'Entrada', checkIn ? describeIsoDate(checkIn) : undefined],
-    ['Saída', !isEvent && checkOut ? describeIsoDate(checkOut) : undefined],
-    [isEvent ? 'Convidados' : 'Hóspedes', `${guests} ${pluralize({ count: guests, one: 'pessoa', many: 'pessoas' })}`],
-    ['Nome', readText(context, CONTEXT_KEY.GUEST_NAME)],
-    ['Valor', describePrice({ priceCents: params.priceCents, priceNote: params.priceNote ?? '' })],
-    ['Observação', notes ?? undefined],
-  ];
-  return rows.filter((row): row is [string, string] => Boolean(row[1])).map(([label, value]) => `${label}: ${value}`).join('\n');
-}
-
 const RESERVATION_KEYS_TO_CLEAR = [
   CONTEXT_KEY.RESERVATION_KIND, CONTEXT_KEY.PACKAGE_ID, CONTEXT_KEY.PACKAGE_NAME, CONTEXT_KEY.CHECK_IN, CONTEXT_KEY.CHECK_OUT,
   CONTEXT_KEY.GUESTS, CONTEXT_KEY.GUEST_NAME, CONTEXT_KEY.NOTES, CONTEXT_KEY.RESERVATION_RECEIPT, CONTEXT_KEY.RESERVATION_CODE,
@@ -149,11 +114,20 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       return { context: name ? passedCheck({ [CONTEXT_KEY.GUEST_NAME]: name }) : { [CONTEXT_KEY.CHECK_PASSED]: false } };
     },
     [FLOW_ACTION.BUILD_RESERVATION_SUMMARY]: async ({ session, context }) => {
+      const tenantId = session.companyId;
       const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
-      const chosen = packageId && packageId !== UNKNOWN_PACKAGE_ID
-        ? await findPackageOrUndefined({ packagesService, tenantId: session.companyId, packageId })
+      const chosen = packageId && packageId !== UNKNOWN_PACKAGE_ID ? await findPackageOrUndefined({ packagesService, tenantId, packageId }) : undefined;
+      const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
+      const checkOut = kindOf(context) === 'lodging' ? readText(context, CONTEXT_KEY.CHECK_OUT) : undefined;
+      const isoDates = [checkIn, checkOut].filter((date): date is string => Boolean(date));
+      const [occasions, place] = await Promise.all([loadOccasions({ services, tenantId, isoDates }), loadTenantPlace({ services, tenantId })]);
+      const nights = checkIn && checkOut ? daysBetweenIso({ from: checkIn, to: checkOut }) : 0;
+      const window = findPackageWindow(chosen);
+      const windowNote = exceedsPackageWindow({ window, nights }) && window
+        ? await botTexts.renderBotText({ tenantId, key: 'summary_window_note', variables: { windowFrom: window.fromName, windowTo: window.toName } })
         : undefined;
-      return { context: { [CONTEXT_KEY.RESERVATION_RECEIPT]: buildReservationReceipt({ context, priceCents: chosen?.priceCents ?? null, priceNote: chosen?.priceNote ?? '' }) } };
+      const receipt = buildReservationSummaryText({ context, item: chosen, kind: kindOf(context), occasions, address: place.address, ...(windowNote ? { windowNote } : {}) });
+      return { context: { [CONTEXT_KEY.RESERVATION_RECEIPT]: receipt } };
     },
     [FLOW_ACTION.CREATE_RESERVATION_REQUEST]: async ({ node, session, context }) => {
       const kind = kindOf(context);

@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { tenants } from '@/infra/database/schema';
 import type { BotTextKey } from '@/modules/bot/shared/botTexts.constant';
 import { formatIsoDateBr, WEEKDAY_NAMES, weekdayOf } from '@/shared/time/dates';
-import { daysBetweenIso, occasionOf, type CommemorativeDate } from '@/shared/time/holidays';
+import { daysBetweenIso, occasionOf, type CommemorativeDate, type DateOccasion } from '@/shared/time/holidays';
 
 import type { BotFlowServices, FlowActions } from './botFlow.types';
 import { CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
@@ -68,4 +68,11 @@ export function createDateActions(services: BotFlowServices): FlowActions {
       return { context: { [CONTEXT_KEY.DATE_CONFIRMATION]: lines.filter((line): line is string => Boolean(line)).join('\n') } };
     },
   };
+}
+
+// Holidays and commemorative dates of the given days (the tenant's own dates included), for the summaries.
+export async function loadOccasions(params: { readonly services: Pick<BotFlowServices, 'database'>; readonly tenantId: string; readonly isoDates: readonly string[] }): Promise<Record<string, DateOccasion>> {
+  const [row] = await params.services.database.select({ siteSettings: tenants.siteSettings }).from(tenants).where(eq(tenants.id, params.tenantId));
+  const commemorativeDates = parseCommemorativeDates((row?.siteSettings as { commemorativeDates?: unknown } | undefined)?.commemorativeDates);
+  return Object.fromEntries(params.isoDates.map((isoDate) => [isoDate, occasionOf({ isoDate, commemorativeDates })]));
 }

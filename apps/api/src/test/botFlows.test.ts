@@ -273,10 +273,11 @@ describe('A4 reservation request', () => {
     const summary = await chat.text('Vamos levar um cachorro');
     expect(summary[0]?.body).toContain('Confere se está tudo certinho');
     expect(summary[0]?.body).toContain('*Resumo da reserva*');
-    expect(summary[0]?.body).toContain('Entrada: 12/12/2026 (sábado)\nSaída: 14/12/2026 (segunda)\nHóspedes: 4 pessoas\nNome: Maria');
-    expect(summary[0]?.body).toMatch(/Valor: ((Diária a partir de|A partir de) R\$ [\d.,]+ \(valor final confirmado pela equipe\)|Valor sob consulta)/);
-    expect(summary[0]?.body).not.toMatch(/Valor: R\$/);
+    expect(summary[0]?.body).toContain('Entrada: sábado, 12/12/2026\nSaída: segunda-feira, 14/12/2026\n2 noites');
+    expect(summary[0]?.body).toContain('*🙋 Hóspedes*\n4 pessoas\nNome: Maria');
+    expect(summary[0]?.body).toMatch(/\*💰 Valor\*\n((Diária a partir de|A partir de) \*R\$ [\d.,]+\*\n_Valor final confirmado pela equipe_|Valor sob consulta)/);
     expect(summary[0]?.body).toContain('Observação: Vamos levar um cachorro');
+    expect(optionIds(summary.at(-1))).toEqual(['confirm', 'fix', 'cancel']);
     const logLines: string[] = [];
     setLogSink((line) => logLines.push(line));
     const done = await chat.tap('confirm');
@@ -436,7 +437,7 @@ describe('A4 error texts follow the question asked', () => {
     await chat.tap('reserve');
     await chat.tap('profile');
     const summary = await chat.tap('skip');
-    expect(summary[0]?.body).toMatch(/Valor: Diária a partir de R\$ [\d.,]+ \(valor final confirmado pela equipe\)/);
+    expect(summary[0]?.body).toMatch(/\*💰 Valor\*\nDiária a partir de \*R\$ [\d.,]+\*\n_Valor final confirmado pela equipe_/);
   });
 
   test('more people than the chosen package holds is refused in the chat with the capacity', async () => {
@@ -520,8 +521,8 @@ describe('B packages ask dates and people before the list', () => {
     expect(bodies(name)).not.toContain('Quantas pessoas');
     await chat.tap('profile');
     const summary = await chat.tap('skip');
-    expect(summary[0]?.body).toContain('Data: 20/03/2027');
-    expect(summary[0]?.body).toContain('Convidados: 30 pessoas');
+    expect(summary[0]?.body).toContain('*📅 Data*\nsábado, 20/03/2027');
+    expect(summary[0]?.body).toContain('*🙋 Convidados*\n30 pessoas');
     await chat.tap('confirm');
     const [row] = await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone));
     expect(row).toMatchObject({ kind: 'event', checkIn: '2027-03-20', checkOut: null, guests: 30 });
@@ -603,9 +604,9 @@ describe('A2 restaurant and advance order', () => {
     await chat.tap('2');
     await chat.tap('finish');
     const summary = await chat.tap('skip');
-    expect(summary[0]?.body).toContain('*Resumo do pedido*\nDia: 08/12/2026 (terça)\nHorário: 12:30\nPessoas: 2');
-    expect(summary[0]?.body).toContain('2x Omelete da casa: R$ 178,00');
-    expect(summary[0]?.body).toContain('Total: *R$ 178,00* (pago no local)');
+    expect(summary[0]?.body).toContain('*Resumo do pedido*');
+    expect(summary[0]?.body).toContain('2x Omelete da casa: R$ 178,00\nTotal: *R$ 178,00*\n_Pago no local_');
+    expect(summary[0]?.body).toContain('*📅 Quando*\nterça-feira, 08/12/2026\nHorário: 12:30\n2 pessoas');
     expect(bodies(await chat.tap('confirm'))).toMatch(/```PED-\w+```/);
     const [order] = await database.select().from(advanceOrders).where(eq(advanceOrders.customerName, PROFILE_NAME));
     expect(order).toMatchObject({ scheduledFor: '2026-12-08', scheduledTime: '12:30', people: 2, totalCents: 17_800 });

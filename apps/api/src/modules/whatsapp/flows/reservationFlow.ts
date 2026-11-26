@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, LINK_BUTTON, NAV_OPTION, NODE } from './botFlows.constant';
 import {
-  actionNode, checkNode, choiceNode, conditionNode, ctaUrlNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, messageNode, questionNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
+  actionNode, checkNode, choiceNode, conditionNode, ctaUrlNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, locationNodes, messageNode, questionNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
 } from './flowNodes';
 import { MAXIMUM_NAME_LENGTH, MAXIMUM_NOTES_LENGTH } from './actionInputs';
 import { ANYTHING_ELSE } from './frontDeskFlows';
@@ -9,7 +9,7 @@ import { peopleQuestionNodes } from './peopleNodes';
 
 const EVENT_WORDS = ['festa', 'casamento', 'aniversario', 'confraternizacao'];
 const LODGING_WORDS = ['casa', 'chale', 'pernoite', 'fim de semana'];
-const RESERVATION_SUMMARY_TEXT = ['Confere se está tudo certinho 👇', '', '*Resumo da reserva*', `{{${CONTEXT_KEY.RESERVATION_RECEIPT}}}`].join('\n');
+const RESERVATION_SUMMARY_TEXT = ['Confere se está tudo certinho 👇', '', `{{${CONTEXT_KEY.RESERVATION_RECEIPT}}}`].join('\n');
 
 function kindKeywordRoutes(): Record<string, string> {
   return {
@@ -89,13 +89,47 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         id: 'notes_length', contextKey: CONTEXT_KEY.NOTES, maximum: MAXIMUM_NOTES_LENGTH, text: texts.text_too_long, whenPassed: 'build_summary', askAgain: 'notes',
       }),
       skip_notes: setContextNode({ id: 'skip_notes', values: { [CONTEXT_KEY.NOTES]: null }, next: 'build_summary' }),
-      build_summary: actionNode({ id: 'build_summary', kind: FLOW_ACTION.BUILD_RESERVATION_SUMMARY, next: 'summary' }),
+      build_summary: actionNode({ id: 'build_summary', kind: FLOW_ACTION.BUILD_RESERVATION_SUMMARY, next: 'summary_text' }),
+      summary_text: messageNode({ id: 'summary_text', text: RESERVATION_SUMMARY_TEXT, next: 'summary_place' }),
+      ...locationNodes({ id: 'summary_place', next: 'summary' }),
       summary: choiceNode({
-        id: 'summary', question: RESERVATION_SUMMARY_TEXT, options: [['confirm', '✅ Enviar pedido'], NAV_OPTION.RESTART, NAV_OPTION.CANCEL],
-        byAnswer: { confirm: 'create', restart: 'restart', cancel: 'cancelled' }, fallback: texts.fallback,
+        id: 'summary', question: texts.summary_buttons_question, options: [NAV_OPTION.CONFIRM, NAV_OPTION.FIX, NAV_OPTION.CANCEL],
+        byAnswer: { confirm: 'create', fix: 'fix', cancel: 'cancelled' }, fallback: texts.fallback,
       }),
+      fix: choiceNode({
+        id: 'fix', question: texts.summary_fix_question, options: [['dates', '📅 Datas'], ['people', '👥 Pessoas'], ['name', '🙋 Nome'], ['package', '📦 Pacote'], NAV_OPTION.BACK_TO_SUMMARY],
+        byAnswer: { dates: 'fix_dates', people: 'fix_guests', name: 'fix_name', package: 'fix_package', back: 'build_summary' }, fallback: texts.fallback,
+      }),
+      fix_dates: conditionNode({ id: 'fix_dates', contextKey: CONTEXT_KEY.RESERVATION_KIND, value: 'event', whenTrue: 'fix_event_date', whenFalse: 'fix_checkin' }),
+      fix_checkin: questionNode({
+        id: 'fix_checkin', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_IN, question: texts.reservation_ask_checkin,
+        validation: { minDate: 'today' }, next: 'fix_checkin_confirm',
+      }),
+      ...dateConfirmationNodes({ id: 'fix_checkin', role: 'checkIn', contextKey: CONTEXT_KEY.CHECK_IN, next: 'fix_checkout' }),
+      fix_checkout: questionNode({
+        id: 'fix_checkout', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_OUT, question: texts.reservation_ask_checkout,
+        validation: { minDate: 'today', afterContextKey: CONTEXT_KEY.CHECK_IN }, next: 'fix_checkout_confirm',
+      }),
+      ...dateConfirmationNodes({ id: 'fix_checkout', role: 'checkOut', contextKey: CONTEXT_KEY.CHECK_OUT, next: 'build_summary' }),
+      fix_event_date: questionNode({
+        id: 'fix_event_date', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_IN, question: texts.reservation_ask_event_date,
+        validation: { minDate: 'today' }, next: 'fix_event_date_confirm',
+      }),
+      ...dateConfirmationNodes({ id: 'fix_event_date', role: 'event', contextKey: CONTEXT_KEY.CHECK_IN, next: 'build_summary' }),
+      ...peopleQuestionNodes({
+        id: 'fix_guests', texts, contextKey: CONTEXT_KEY.GUESTS, category: 'reservation', question: texts.reservation_ask_guests, next: 'build_summary',
+      }),
+      fix_name: questionNode({
+        id: 'fix_name', questionType: 'text', contextKey: CONTEXT_KEY.GUEST_NAME, question: texts.reservation_ask_name,
+        validation: { minLength: 2, maxLength: 120 }, next: 'build_summary',
+      }),
+      fix_package: dynamicChoiceNode({
+        id: 'fix_package', provider: CHOICE_PROVIDER.RESERVATION_PACKAGES, contextKey: CONTEXT_KEY.PACKAGE_ID, question: texts.reservation_ask_package,
+        listButtonLabel: 'Ver pacotes', fallback: texts.fallback, next: 'fix_set_package',
+      }),
+      fix_set_package: actionNode({ id: 'fix_set_package', kind: FLOW_ACTION.SET_RESERVATION_PACKAGE, next: 'build_summary' }),
       restart: setContextNode({ id: 'restart', values: { [CONTEXT_KEY.RESERVATION_PRESET]: false }, next: 'start' }),
-      create: actionNode({ id: 'create', kind: FLOW_ACTION.CREATE_RESERVATION_REQUEST, params: { whenIncomplete: 'restart' }, next: 'confirmed' }),
+      create: { ...actionNode({ id: 'create', kind: FLOW_ACTION.CREATE_RESERVATION_REQUEST, params: { whenIncomplete: 'restart' }, next: 'confirmed' }), possibleNext: ['restart'] },
       confirmed: messageNode({ id: 'confirmed', text: texts.reservation_confirmed, next: 'confirmed_code' }),
       // The code goes alone, in monospace, so it is easy to copy.
       confirmed_code: messageNode({ id: 'confirmed_code', text: `\`\`\`{{${CONTEXT_KEY.RESERVATION_CODE}}}\`\`\``, next: 'confirmed_link' }),

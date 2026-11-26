@@ -1,14 +1,14 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, NAV_OPTION, NODE } from './botFlows.constant';
 import {
-  actionNode, checkNode, choiceNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, messageNode, questionNode, retryNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
+  actionNode, checkNode, choiceNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, locationNodes, messageNode, questionNode, retryNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
 } from './flowNodes';
 import { MAXIMUM_NOTES_LENGTH } from './actionInputs';
 import { ANYTHING_ELSE } from './frontDeskFlows';
 import { peopleQuestionNodes } from './peopleNodes';
 
 const QUANTITY_OPTIONS = [['1', '🍽️ 1'], ['2', '🍽️ 2'], ['3', '🍽️ 3']] as const;
-const ORDER_SUMMARY_TEXT = ['Confere seu pedido 👇', '', '*Resumo do pedido*', `{{${CONTEXT_KEY.ORDER_RECEIPT}}}`].join('\n');
+const ORDER_SUMMARY_TEXT = ['Confere seu pedido 👇', '', `{{${CONTEXT_KEY.ORDER_RECEIPT}}}`].join('\n');
 
 export function buildOrderFlow(texts: BotTexts): BotFlowGraph {
   return {
@@ -68,10 +68,37 @@ export function buildOrderFlow(texts: BotTexts): BotFlowGraph {
         id: 'name', questionType: 'text', contextKey: CONTEXT_KEY.ORDER_CUSTOMER_NAME, question: texts.reservation_ask_name,
         validation: { minLength: 2, maxLength: 120 }, next: 'build_summary',
       }),
-      build_summary: actionNode({ id: 'build_summary', kind: FLOW_ACTION.BUILD_ORDER_SUMMARY, next: 'summary' }),
+      build_summary: actionNode({ id: 'build_summary', kind: FLOW_ACTION.BUILD_ORDER_SUMMARY, next: 'summary_text' }),
+      summary_text: messageNode({ id: 'summary_text', text: ORDER_SUMMARY_TEXT, next: 'summary_place' }),
+      ...locationNodes({ id: 'summary_place', next: 'summary' }),
       summary: choiceNode({
-        id: 'summary', question: ORDER_SUMMARY_TEXT, options: [['confirm', '✅ Confirmar pedido'], NAV_OPTION.RESTART, NAV_OPTION.CANCEL],
-        byAnswer: { confirm: 'create', restart: 'start', cancel: 'cancelled' }, fallback: texts.fallback,
+        id: 'summary', question: texts.summary_buttons_question, options: [NAV_OPTION.CONFIRM, NAV_OPTION.FIX, NAV_OPTION.CANCEL],
+        byAnswer: { confirm: 'create', fix: 'fix', cancel: 'cancelled' }, fallback: texts.fallback,
+      }),
+      fix: choiceNode({
+        id: 'fix', question: texts.summary_fix_question,
+        options: [['datetime', '📅 Dia e hora'], ['people', '👥 Pessoas'], ['items', '🍽️ Pratos'], ['name', '🙋 Nome'], NAV_OPTION.BACK_TO_SUMMARY],
+        byAnswer: { datetime: 'fix_date', people: 'fix_people', items: 'fix_items', name: 'fix_name', back: 'build_summary' }, fallback: texts.fallback,
+      }),
+      // A new day or time changes which dishes are served, so the dishes are picked again.
+      fix_date: questionNode({
+        id: 'fix_date', questionType: 'date', contextKey: CONTEXT_KEY.ORDER_DATE, question: texts.order_ask_date,
+        validation: { minDate: 'today' }, next: 'fix_date_confirm',
+      }),
+      ...dateConfirmationNodes({ id: 'fix_date', role: 'order', contextKey: CONTEXT_KEY.ORDER_DATE, next: 'fix_check_day' }),
+      fix_check_day: actionNode({ id: 'fix_check_day', kind: FLOW_ACTION.CHECK_OPTIONS, params: { provider: CHOICE_PROVIDER.ORDER_CATEGORIES }, next: 'fix_day_ok' }),
+      fix_day_ok: checkNode({ id: 'fix_day_ok', whenPassed: 'fix_time', whenFailed: 'fix_no_items' }),
+      fix_no_items: messageNode({ id: 'fix_no_items', text: texts.order_no_items_day, next: 'fix_date' }),
+      fix_time: questionNode({
+        id: 'fix_time', questionType: 'text', contextKey: CONTEXT_KEY.ORDER_TIME, question: texts.order_ask_time, fallback: texts.invalid_time,
+        validation: { maxLength: 20 }, hasHandoffKeywords: true, next: 'fix_time_normalize',
+      }),
+      fix_time_normalize: actionNode({ id: 'fix_time_normalize', kind: FLOW_ACTION.NORMALIZE_ORDER_TIME, next: 'fix_items' }),
+      ...peopleQuestionNodes({ id: 'fix_people', texts, contextKey: CONTEXT_KEY.PEOPLE, category: 'order', question: texts.order_ask_people, next: 'build_summary' }),
+      fix_items: setContextNode({ id: 'fix_items', values: { [CONTEXT_KEY.ORDER_ITEMS]: [] }, next: 'category' }),
+      fix_name: questionNode({
+        id: 'fix_name', questionType: 'text', contextKey: CONTEXT_KEY.ORDER_CUSTOMER_NAME, question: texts.reservation_ask_name,
+        validation: { minLength: 2, maxLength: 120 }, next: 'build_summary',
       }),
       create: actionNode({ id: 'create', kind: FLOW_ACTION.CREATE_ADVANCE_ORDER, params: { whenIncomplete: 'start' }, next: 'confirmed' }),
       confirmed: messageNode({ id: 'confirmed', text: texts.order_confirmed, next: 'confirmed_code' }),

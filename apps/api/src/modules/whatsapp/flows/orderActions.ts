@@ -10,6 +10,9 @@ import { botTextVariable } from '@/modules/notification/templates.constant';
 
 import { MAXIMUM_ORDER_QUANTITY, advanceOrderInputSchema } from './actionInputs';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
+import { loadOccasions } from './dateActions';
+import { loadTenantPlace } from './locationActions';
+import { buildOrderSummaryText } from './summaryBuilders';
 import { availableItems, categoriesOf, failedCheck, listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 
 
@@ -24,23 +27,6 @@ const ORDER_KEYS_TO_CLEAR = [
 function readLines(context: Readonly<Record<string, unknown>>): OrderLine[] {
   const value = context[CONTEXT_KEY.ORDER_ITEMS];
   return Array.isArray(value) ? (value as OrderLine[]) : [];
-}
-
-// Receipt in the approved prototype format: "Label: value" per line, after the "*Resumo do pedido*" header.
-export function buildOrderReceipt(context: Readonly<Record<string, unknown>>): string {
-  const lines = readLines(context);
-  const people = readNumber(context, CONTEXT_KEY.PEOPLE) ?? 0;
-  const date = readText(context, CONTEXT_KEY.ORDER_DATE);
-  const notes = readText(context, CONTEXT_KEY.NOTES);
-  const total = lines.reduce((sum, line) => sum + line.priceCents * line.quantity, 0);
-  return [
-    ...(date ? [`Dia: ${describeIsoDate(date)}`] : []),
-    `Horário: ${readText(context, CONTEXT_KEY.ORDER_TIME) ?? ''}`,
-    `Pessoas: ${people}`,
-    ...lines.map((line) => `${line.quantity}x ${line.name}: ${formatMoney(line.priceCents * line.quantity)}`),
-    `Total: *${formatMoney(total)}* (pago no local)`,
-    ...(notes ? [`Observação: ${notes}`] : []),
-  ].join('\n');
 }
 
 export function createOrderProviders(services: BotFlowServices): ChoiceProviders {
@@ -109,7 +95,13 @@ export function createOrderActions(services: BotFlowServices): FlowActions {
       const name = await contactsRepository.findName({ executor: database, tenantId: session.companyId, phone: session.whatsappNumber });
       return { context: name ? passedCheck({ [CONTEXT_KEY.ORDER_CUSTOMER_NAME]: name }) : { [CONTEXT_KEY.CHECK_PASSED]: false } };
     },
-    [FLOW_ACTION.BUILD_ORDER_SUMMARY]: async ({ context }) => ({ context: { [CONTEXT_KEY.ORDER_RECEIPT]: buildOrderReceipt(context) } }),
+    [FLOW_ACTION.BUILD_ORDER_SUMMARY]: async ({ session, context }) => {
+      const date = readText(context, CONTEXT_KEY.ORDER_DATE);
+      const [occasions, place] = await Promise.all([
+        loadOccasions({ services, tenantId: session.companyId, isoDates: date ? [date] : [] }), loadTenantPlace({ services, tenantId: session.companyId }),
+      ]);
+      return { context: { [CONTEXT_KEY.ORDER_RECEIPT]: buildOrderSummaryText({ context, lines: readLines(context), occasions, address: place.address }) } };
+    },
     [FLOW_ACTION.CREATE_ADVANCE_ORDER]: async ({ node, session, context }) => {
       const parsed = advanceOrderInputSchema.safeParse({
         scheduledFor: readText(context, CONTEXT_KEY.ORDER_DATE), scheduledTime: readText(context, CONTEXT_KEY.ORDER_TIME),

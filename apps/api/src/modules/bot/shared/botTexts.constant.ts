@@ -217,6 +217,24 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Prontinho! 🎉 Seu pedido de reserva foi anotado. O código vem na mensagem abaixo 👇\n\nNossa equipe confere a disponibilidade e te responde por aqui. A data só fica garantida depois da nossa confirmação.',
     placeholders: ['{{reservationCode}}'],
   },
+  summary_window_note: {
+    label: 'Resumo: estadia fora do pacote',
+    description: 'No resumo, quando a estadia passa do período do pacote ({{windowFrom}} a {{windowTo}}).',
+    defaultBody: 'ℹ️ O pacote vai de {{windowFrom}} a {{windowTo}}; a noite extra a equipe confirma com você.',
+    placeholders: ['{{windowFrom}}', '{{windowTo}}'],
+  },
+  summary_buttons_question: {
+    label: 'Resumo: pergunta dos botões',
+    description: 'Depois do resumo (e da localização): pergunta se pode enviar.',
+    defaultBody: 'Está tudo certo? Toque em *Confirmar* para enviar ou em *Corrigir* para mudar algo.',
+    placeholders: [],
+  },
+  summary_fix_question: {
+    label: 'Resumo: o que corrigir',
+    description: 'Quando a pessoa toca em Corrigir no resumo.',
+    defaultBody: 'Claro! O que você quer corrigir?',
+    placeholders: [],
+  },
   reservation_track: {
     label: 'Reserva: acompanhar no site',
     description: 'Texto do botão "Acompanhar reserva", depois do código da reserva.',

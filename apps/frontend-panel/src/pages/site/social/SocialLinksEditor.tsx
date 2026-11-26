@@ -19,7 +19,7 @@ export function SocialLinksEditor({ value, errors, onChange }: SocialLinksEditor
   return (
     <section className="card" data-preview-field="socialLinks">
       <h2>Redes sociais</h2>
-      <p className="hint">Cole o link ou só o @usuário: o link do perfil é completado ao sair do campo.</p>
+      <p className="hint">Cole o link ou só o @usuário.</p>
       <div className="form-grid">
         {SOCIAL_FIELDS.map((field) => {
           const isPhone = field.key === 'whatsapp';

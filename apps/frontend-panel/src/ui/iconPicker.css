@@ -18,3 +18,4 @@
 .icon-picker-cell[aria-selected="true"] { background: var(--teal-dark); color: #fff; }
 .icon-picker-cell[aria-selected="true"] small { color: #fff; }
 .icon-picker-none { color: var(--ink-soft); text-align: center; }
+@media (max-width: 480px) { .icon-picker-popover { position: fixed; top: auto; right: 16px; bottom: 76px; left: 16px; width: auto; max-height: 60dvh; overflow-y: auto; } }

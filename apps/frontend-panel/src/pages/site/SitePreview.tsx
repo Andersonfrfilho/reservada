@@ -2,12 +2,16 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import type { SiteSettings } from '@/api/types';
+import { GlyphIcon } from '@/ui/GlyphIcon';
 import { Icon } from '@/ui/Icon';
 import { SpriteIcon } from '@/ui/SpriteIcon';
 import { Tooltip } from '@/ui/Tooltip';
 
 import { buildPreviewPayload, PREVIEW_READY_SOURCE } from './buildPreviewOverrides';
 import type { LocationDraft } from './LocationEditor';
+import { PreviewDivider } from './preview/PreviewDivider';
+import type { PreviewSplit } from './preview/usePreviewSplit';
+import { usePreviewPan } from './preview/usePreviewPan';
 
 const DEBOUNCE_MS = 250;
 const DESKTOP_WIDTH = 1366;
@@ -19,19 +23,19 @@ const ZOOM_STEP = 10;
 const FOCUSABLE = 'button:not(:disabled), a[href]';
 
 type Device = 'desktop' | 'mobile';
-type SitePreviewProps = { settings: SiteSettings; locationDraft: LocationDraft; focus: string | undefined };
+type SitePreviewProps = { settings: SiteSettings; locationDraft: LocationDraft; focus: string | undefined; split: PreviewSplit };
 
-export function SitePreview({ settings, locationDraft, focus }: SitePreviewProps): ReactNode {
+export function SitePreview({ settings, locationDraft, focus, split }: SitePreviewProps): ReactNode {
   const rootRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const expandRef = useRef<HTMLButtonElement>(null);
+  const openRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const shouldRestoreFocusRef = useRef(false);
   const latestRef = useRef({ settings, locationDraft, focus });
   const [device, setDevice] = useState<Device>('desktop');
   const [zoom, setZoom] = useState<number | 'fit'>('fit');
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [stage, setStage] = useState({ width: DESKTOP_WIDTH, height: 600 });
   latestRef.current = { settings, locationDraft, focus };
   const frameWidth = device === 'desktop' ? DESKTOP_WIDTH : MOBILE_WIDTH;
@@ -39,6 +43,7 @@ export function SitePreview({ settings, locationDraft, focus }: SitePreviewProps
   const scale = zoom === 'fit' ? fitScale : zoom / 100;
   const percent = Math.round(scale * 100);
   const frameHeight = Math.max(stage.height / scale, 200);
+  const pan = usePreviewPan({ stageRef, frameRef, scale });
 
   function send(): void {
     const { settings: currentSettings, locationDraft: currentDraft, focus: currentFocus } = latestRef.current;
@@ -51,12 +56,12 @@ export function SitePreview({ settings, locationDraft, focus }: SitePreviewProps
   }
 
   function handleClose(): void {
-    setIsExpanded(false);
+    setIsFullscreen(false);
     shouldRestoreFocusRef.current = true;
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLElement>): void {
-    if (!isExpanded) return;
+    if (!isFullscreen) return;
     if (event.key === 'Escape') {
       event.stopPropagation();
       handleClose();
@@ -93,27 +98,28 @@ export function SitePreview({ settings, locationDraft, focus }: SitePreviewProps
     observer.observe(element);
     setStage({ width: element.clientWidth, height: element.clientHeight });
     return () => observer.disconnect();
-  }, [isExpanded]);
+  }, [isFullscreen, split.isSplit]);
 
   useEffect(() => {
-    if (isExpanded || !shouldRestoreFocusRef.current) return;
+    if (isFullscreen || !shouldRestoreFocusRef.current) return;
     shouldRestoreFocusRef.current = false;
-    expandRef.current?.focus();
-  }, [isExpanded]);
+    openRef.current?.focus();
+  }, [isFullscreen]);
 
   useEffect(() => {
-    if (!isExpanded) return undefined;
+    if (!isFullscreen) return undefined;
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     closeRef.current?.focus();
     return () => { document.body.style.overflow = previous; };
-  }, [isExpanded]);
+  }, [isFullscreen]);
 
   return (
     <>
-      {isExpanded ? null : <button type="button" className="btn btn-secondary site-preview-open" onClick={() => setIsExpanded(true)}><SpriteIcon name="expand" />Ver prévia</button>}
-      {isExpanded ? <div className="site-preview-scrim" onClick={handleClose} aria-hidden="true" /> : null}
-      <aside ref={rootRef} className={isExpanded ? 'site-preview is-expanded' : 'site-preview'} aria-label="Prévia do site" role={isExpanded ? 'dialog' : undefined} aria-modal={isExpanded ? true : undefined} onKeyDown={handleKeyDown}>
+      {isFullscreen ? null : <button type="button" ref={openRef} className="btn btn-secondary site-preview-open" onClick={() => setIsFullscreen(true)}><SpriteIcon name="expand" />Ver prévia</button>}
+      {isFullscreen ? <div className="site-preview-scrim" onClick={handleClose} aria-hidden="true" /> : null}
+      {split.isSplit && !isFullscreen ? <PreviewDivider ratio={split.ratio} onRatioChange={split.setRatio} /> : null}
+      <aside ref={rootRef} className={isFullscreen ? 'site-preview is-expanded' : 'site-preview'} aria-label="Prévia do site" role={isFullscreen ? 'dialog' : undefined} aria-modal={isFullscreen ? true : undefined} onKeyDown={handleKeyDown}>
         <div className="site-preview-bar">
           <h2>Prévia do site</h2>
           <div className="site-preview-toggle" role="group" aria-label="Tamanho da tela">
@@ -127,17 +133,23 @@ export function SitePreview({ settings, locationDraft, focus }: SitePreviewProps
             <output className="site-preview-percent" aria-live="polite">{percent}%</output>
             <Tooltip text="Aumentar zoom"><button type="button" className="icon-btn site-preview-icon" aria-label="Aumentar zoom" disabled={percent >= MAX_ZOOM} onClick={() => stepZoom(1)}><Icon name="plus" /></button></Tooltip>
             <button type="button" className="btn btn-secondary btn-small" aria-pressed={zoom === 'fit'} onClick={() => setZoom('fit')}>Ajustar</button>
+            <Tooltip text="Arrastar a prévia para os lados (ou Shift + roda do mouse)"><button type="button" className={pan.isHandOn ? 'btn btn-primary btn-small' : 'btn btn-secondary btn-small'} aria-pressed={pan.isHandOn} onClick={pan.toggleHand}><GlyphIcon name="hand" />Mão</button></Tooltip>
           </div>
-          {isExpanded ? (
+          {isFullscreen ? (
             <button type="button" ref={closeRef} className="btn btn-secondary btn-small" onClick={handleClose}><Icon name="close" />Fechar</button>
           ) : (
-            <button type="button" ref={expandRef} className="btn btn-secondary btn-small" onClick={() => setIsExpanded(true)}><SpriteIcon name="expand" />Expandir</button>
+            <Tooltip text={split.isSplit ? 'Voltar ao tamanho normal' : 'Formulário e prévia lado a lado'}>
+              <button type="button" className="btn btn-secondary btn-small site-preview-expand" aria-pressed={split.isSplit} onClick={split.toggle}>
+                {split.isSplit ? <GlyphIcon name="split" /> : <SpriteIcon name="expand" />}{split.isSplit ? 'Restaurar' : 'Expandir'}
+              </button>
+            </Tooltip>
           )}
         </div>
         <div className="site-preview-stage" ref={stageRef}>
           <div className="site-preview-sizer" style={{ width: frameWidth * scale, height: frameHeight * scale }}>
             <iframe ref={frameRef} className="site-preview-frame" title="Prévia do site" src={PREVIEW_SRC}
               style={{ width: frameWidth, height: frameHeight, transform: `scale(${scale})` }} />
+            {pan.isHandOn ? <div className={pan.isPanning ? 'site-preview-pan is-panning' : 'site-preview-pan'} aria-hidden="true" {...pan.overlayHandlers} /> : null}
           </div>
         </div>
         <a className="btn btn-secondary btn-small" href="/" target="_blank" rel="noopener noreferrer"><Icon name="arrow-right" />Abrir o site em nova aba</a>

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useEffect, useState, type FocusEvent, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
 
 import { getSiteSettings, saveSiteSettings } from '@/api/botApi';
 import { errorMessage } from '@/api/http';
@@ -22,6 +22,7 @@ import { HeroHighlightsEditor } from './site/HeroHighlightsEditor';
 import { SocialLinksEditor } from './site/social/SocialLinksEditor';
 import { validateSocialLinks } from './site/social/socialNetworks';
 import { PhotosEditor } from './site/PhotosEditor';
+import { usePreviewSplit } from './site/preview/usePreviewSplit';
 import { EmbedSnippet } from './site/EmbedSnippet';
 import { SitePreview } from './site/SitePreview';
 import { LocationEditor, toLocationDraft, toLocationInput, validateLocationDraft, type LocationDraft } from './site/LocationEditor';
@@ -53,6 +54,7 @@ export function SitePage(): ReactNode {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [focusField, setFocusField] = useState<string | undefined>(undefined);
+  const split = usePreviewSplit();
   const [scrollField, setScrollField] = useState<string | undefined>(undefined);
 
   function handleBlurCapture(event: FocusEvent<HTMLElement>): void {
@@ -111,7 +113,7 @@ export function SitePage(): ReactNode {
       {resource.error && !settings ? <ErrorState message={resource.error} onRetry={resource.reload} /> : null}
       {settings ? (
         <>
-          <div className="site-grid">
+          <div className={split.isSplit ? 'site-grid is-split' : 'site-grid'} style={split.isSplit ? ({ '--split-percent': split.ratio } as CSSProperties) : undefined}>
             <div className="site-column" onFocusCapture={handleFocusCapture} onBlurCapture={handleBlurCapture}>
               <section className="card">
                 <h2>Apresentação</h2>
@@ -139,7 +141,7 @@ export function SitePage(): ReactNode {
               <AnnouncementEditor value={settings.announcement} errors={errors} onChange={(announcement) => setSettings({ ...settings, announcement })} />
               {staff ? <EmbedSnippet tenantSlug={staff.tenant.slug} /> : null}
             </div>
-            <SitePreview settings={settings} locationDraft={locationDraft} focus={focusField ?? scrollField} />
+            <SitePreview settings={settings} locationDraft={locationDraft} focus={focusField ?? scrollField} split={split} />
           </div>
           <div className="sticky-save"><button type="button" className="btn btn-primary" aria-busy={isSaving} disabled={isSaving} onClick={() => void handleSave()}>{isSaving ? 'Salvando…' : 'Salvar configurações'}</button></div>
         </>

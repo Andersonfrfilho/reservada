@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 export const MAXIMUM_IMAGE_SIDE = 4096;
-export const MAXIMUM_IMAGE_PIXELS = 16_000_000;
+export const MAXIMUM_IMAGE_PIXELS = MAXIMUM_IMAGE_SIDE * MAXIMUM_IMAGE_SIDE;
 
 export type ImageDimensions = { readonly width: number; readonly height: number };
 

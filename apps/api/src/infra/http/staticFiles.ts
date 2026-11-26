@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { createHash } from 'node:crypto';
 import { resolve, sep } from 'node:path';
 
 import type { TenantMedia } from '@/modules/media/tenantMedia.store';
@@ -15,6 +16,7 @@ type StaticMount = {
 const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
 const SHORT_CACHE = 'public, max-age=300';
 const FAVICON_FILE = 'favicon.svg';
+const faviconTags = new WeakMap<TenantMedia, string>();
 const TENANT_SVG_CONTENT_SECURITY_POLICY = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
 
 export type StaticHandlerParams = {
@@ -39,11 +41,11 @@ export function createStaticHandler(params: StaticHandlerParams): (request: Requ
     if (pathname === '/aviso.js') return serveFile({ path: resolve(siteRoot, 'aviso.js'), cacheControl: SHORT_CACHE, csp: undefined, isCrossOrigin: true });
     const mount = mounts.find((candidate) => pathname === candidate.prefix || pathname.startsWith(`${candidate.prefix}/`));
     if (!mount) return undefined;
-    return serveFromMount({ mount, pathname, ...params });
+    return serveFromMount({ mount, pathname, request, ...params });
   };
 }
 
-async function serveFromMount(params: { readonly mount: StaticMount; readonly pathname: string } & StaticHandlerParams): Promise<Response> {
+async function serveFromMount(params: { readonly mount: StaticMount; readonly pathname: string; readonly request: Request } & StaticHandlerParams): Promise<Response> {
   const { mount } = params;
   if (params.pathname === mount.prefix) return Response.redirect(`${mount.prefix}/`, 301);
   let relative: string;
@@ -79,13 +81,23 @@ async function serveFile(params: { path: string; cacheControl: string; csp: stri
   return new Response(file, { headers });
 }
 
-async function serveFavicon(params: StaticHandlerParams & { readonly defaultPath: string }): Promise<Response> {
+function tagOf(icon: TenantMedia): string {
+  const known = faviconTags.get(icon);
+  if (known) return known;
+  const tag = `"${createHash('sha256').update(icon.mime).update(icon.bytes).digest('hex').slice(0, 32)}"`;
+  faviconTags.set(icon, tag);
+  return tag;
+}
+
+async function serveFavicon(params: StaticHandlerParams & { readonly defaultPath: string; readonly request: Request }): Promise<Response> {
   const tenantFavicon = await params.loadTenantFavicon?.();
   const defaultFile = Bun.file(params.defaultPath);
   if (!tenantFavicon && !(await defaultFile.exists())) return new Response('Not found', { status: 404 });
   const icon = tenantFavicon ?? { mime: 'image/svg+xml', bytes: new Uint8Array(await defaultFile.arrayBuffer()) };
   const headers = new Headers(SECURITY_HEADERS);
   headers.set('cache-control', SHORT_CACHE);
+  headers.set('etag', tenantFavicon ? tagOf(tenantFavicon) : `W/"${defaultFile.size}-${defaultFile.lastModified}"`);
+  if (params.request.headers.get('if-none-match') === headers.get('etag')) return new Response(null, { status: 304, headers });
   if (!params.isProduction) {
     headers.set('content-type', 'image/svg+xml');
     headers.set('content-security-policy', STAGING_FAVICON_CONTENT_SECURITY_POLICY);

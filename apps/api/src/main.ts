@@ -6,6 +6,7 @@ import { closeDatabase, database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
 import { TRUSTED_PROXY_HEADER, resolveClientIp } from '@/infra/http/clientIp';
 import { createStaticHandler } from '@/infra/http/staticFiles';
+import { TenantFaviconCache } from '@/infra/http/tenantFaviconCache';
 import type { TenantMedia } from '@/modules/media/tenantMedia.store';
 import { createLogger } from '@/shared/logging/logger';
 
@@ -20,7 +21,10 @@ const REPOSITORY_ROOT = environment.STATIC_ROOT ?? resolve(import.meta.dir, '../
 
 if (environment.NODE_ENV === 'production') await runMigrations();
 
-const application = createApplication({ environment, database, userModule: await createStaffUserModule({ database, environment }) });
+const faviconCache = new TenantFaviconCache(loadTenantFavicon);
+const application = createApplication({
+  environment, database, userModule: await createStaffUserModule({ database, environment }), onFaviconChanged: () => faviconCache.invalidate(),
+});
 await application.initialize();
 const { tenantsService, mediaStore } = application.services;
 async function loadTenantFavicon(): Promise<TenantMedia | undefined> {
@@ -28,7 +32,7 @@ async function loadTenantFavicon(): Promise<TenantMedia | undefined> {
   const mediaId = tenant?.siteSettings.brand?.faviconId;
   return tenant && mediaId ? mediaStore.find({ tenantId: tenant.id, mediaId }) : undefined;
 }
-const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, isProduction: resolveAppEnvironment(environment) === 'production', loadTenantFavicon });
+const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, isProduction: resolveAppEnvironment(environment) === 'production', loadTenantFavicon: () => faviconCache.get() });
 
 const server = Bun.serve({
   port: environment.PORT,

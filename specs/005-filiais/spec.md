@@ -25,6 +25,7 @@ unidade só (sem pergunta) e o que acontece com uma reserva que precisa mudar de
 
 ## Impacto já previsto
 
+- Favicon/marca resolvidos por `DEFAULT_TENANT_SLUG`; se um dia uma instância servir várias empresas, resolver o tenant pelo host.
 - O pacote da empresa (`tenant-pack/v1`, spec 004) nasce com `units: []`; com uma unidade só, ela é a sede.
 - Reservas, pedidos, conversas, horários, catálogo, permissões e relatórios ganham `unitId`.
 - O `meta-whatsapp-module` precisa de vários números por empresa (checar suporte nos SDKs antes de desenhar).

@@ -54,6 +54,8 @@ export type CreateApplicationParams = {
   readonly environment: Environment;
   readonly database: Database;
   readonly now?: () => Date;
+  // Called when the company's favicon changes, so a process-local copy of it can be dropped.
+  readonly onFaviconChanged?: () => void;
   // Graph API base URL; tests point it at a local fake that records the sends.
   readonly graphBaseUrl?: string;
 };
@@ -112,7 +114,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildTenantsRoutes({ tenantsService, packagesService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment) }),
     ...buildMediaRoutes({ tenantsService, mediaStore }),
     ...buildPhotosRoutes({ sitePhotosService: new SitePhotosService(tenantsService, mediaStore) }),
-    ...buildBrandRoutes({ brandService: new BrandService(tenantsService, mediaStore) }),
+    ...buildBrandRoutes({ brandService: new BrandService(tenantsService, mediaStore, params.onFaviconChanged) }),
     ...buildShowcaseRoutes({ tenantsService, packagesService, menuItemsService }),
     ...buildGuestsRoutes({ guestsService, reservationClaimsService, reservationsService, tenantsService }),
   ];

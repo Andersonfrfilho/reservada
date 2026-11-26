@@ -6,6 +6,8 @@ const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const XLINK_NAMESPACE = 'http://www.w3.org/1999/xlink';
 const MAXIMUM_DEPTH = 32;
 const MAXIMUM_ELEMENTS = 5_000;
+// A logo or favicon is a few shapes; the generic ceiling above is for any other SVG use.
+export const MAXIMUM_BRAND_ELEMENTS = 500;
 const MAXIMUM_USE_ELEMENTS = 20;
 
 const TEXT_ELEMENTS = new Set(['title', 'desc', 'text', 'tspan']);
@@ -94,9 +96,9 @@ function decodeSvg(bytes: Uint8Array): string | undefined {
 }
 
 // Returns the validated document without comments and XML declaration (what is stored), or undefined when refused.
-export function sanitizeSvg(bytes: Uint8Array): Uint8Array | undefined {
+export function sanitizeSvg(bytes: Uint8Array, options: { readonly maximumElements?: number } = {}): Uint8Array | undefined {
   const source = decodeSvg(bytes);
-  if (source === undefined || !source.startsWith('<svg') || !isSvgDocumentSafe(source)) return undefined;
+  if (source === undefined || !source.startsWith('<svg') || !isSvgDocumentSafe({ source, maximumElements: options.maximumElements ?? MAXIMUM_ELEMENTS })) return undefined;
   return new TextEncoder().encode(source);
 }
 
@@ -125,7 +127,8 @@ function attributeValue(params: { readonly source: string; readonly name: string
   return undefined;
 }
 
-function isSvgDocumentSafe(source: string): boolean {
+function isSvgDocumentSafe(params: { readonly source: string; readonly maximumElements: number }): boolean {
+  const { source, maximumElements } = params;
   const stack: string[] = [];
   const openIds: (string | undefined)[] = [];
   const uses = new UseTracker();
@@ -148,7 +151,7 @@ function isSvgDocumentSafe(source: string): boolean {
     if (hasRoot && stack.length === 0) return false;
     if (!hasRoot && tag.name !== 'svg') return false;
     elementCount += 1;
-    if (elementCount > MAXIMUM_ELEMENTS || !areAttributesSafe({ element: tag.name, source: tag.attributes })) return false;
+    if (elementCount > maximumElements || !areAttributesSafe({ element: tag.name, source: tag.attributes })) return false;
     if (!hasRoot && !tag.attributes.includes(`xmlns="${SVG_NAMESPACE}"`)) return false;
     if (tag.name === 'use' && !uses.noteUse({ attributes: tag.attributes, openIds })) return false;
     hasRoot = true;

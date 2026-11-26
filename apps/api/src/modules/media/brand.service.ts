@@ -27,7 +27,11 @@ export function buildBrandUrls(params: { readonly slug: string; readonly brand: 
 }
 
 export class BrandService {
-  constructor(private readonly tenantsService: TenantsService, private readonly mediaStore: TenantMediaStore) {}
+  constructor(
+    private readonly tenantsService: TenantsService,
+    private readonly mediaStore: TenantMediaStore,
+    private readonly onFaviconChanged: () => void = () => undefined,
+  ) {}
 
   async get(tenantId: string): Promise<BrandUrls> {
     const tenant = await this.tenantsService.findById(tenantId);
@@ -57,6 +61,7 @@ export class BrandService {
         return { ...current, brand: { ...current.brand, [key]: mediaId } };
       },
     });
+    if (params.slot === 'favicon') this.onFaviconChanged();
     const { slug } = await this.tenantsService.findById(params.tenantId);
     return buildBrandUrls({ slug, brand: settings.brand });
   }

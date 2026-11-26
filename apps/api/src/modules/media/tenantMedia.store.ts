@@ -8,7 +8,7 @@ import { DomainError } from '@/shared/errors/AppError';
 import { ERROR_CODES } from '@/shared/errors/codes';
 
 import { MAXIMUM_IMAGE_PIXELS, MAXIMUM_IMAGE_SIDE, isWithinImageLimits, readImageDimensions } from './imageDimensions';
-import { sanitizeSvg } from './svgSafety';
+import { MAXIMUM_BRAND_ELEMENTS, sanitizeSvg } from './svgSafety';
 
 export const SVG_MIME = 'image/svg+xml';
 export const MAXIMUM_VECTOR_BYTES = 256 * 1024;
@@ -23,7 +23,7 @@ export class ImageDimensionsNotAllowedError extends DomainError {
   constructor() {
     super({
       code: ERROR_CODES.IMAGE_DIMENSIONS_NOT_ALLOWED, status: 413,
-      message: `A imagem pode ter no máximo ${MAXIMUM_IMAGE_SIDE} × ${MAXIMUM_IMAGE_SIDE} pixels (${MAXIMUM_IMAGE_PIXELS / 1_000_000} megapixels)`,
+      message: `A imagem pode ter no máximo ${MAXIMUM_IMAGE_SIDE} × ${MAXIMUM_IMAGE_SIDE} pixels (${Math.round(MAXIMUM_IMAGE_PIXELS / 100_000) / 10} megapixels)`,
     });
   }
 }
@@ -74,7 +74,7 @@ export function classifyTenantMedia(params: Pick<SaveTenantMediaParams, 'bytes' 
   }
   if (!params.allowVector) throw new PhotoTypeNotAllowedError();
   if (params.bytes.byteLength > MAXIMUM_VECTOR_BYTES) throw new PhotoTooLargeError();
-  const safe = sanitizeSvg(params.bytes);
+  const safe = sanitizeSvg(params.bytes, { maximumElements: MAXIMUM_BRAND_ELEMENTS });
   if (!safe) throw new BrandImageNotAllowedError();
   return { mime: SVG_MIME, bytes: safe };
 }

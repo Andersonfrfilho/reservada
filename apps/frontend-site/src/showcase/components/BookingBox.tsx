@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 
 import { useBooking } from '../BookingContext';
 import type { Offer } from '../offer.types';
@@ -13,7 +14,7 @@ const EVENT_CONTRACT_NOTE = 'A data fica confirmada com o sinal pago e o contrat
 
 // the prototype bookingHtml.
 export function BookingBox({ offer }: { readonly offer: Offer }): ReactNode {
-  const { openBooking } = useBooking();
+  const { openQuote } = useBooking();
   const isHouse = offer.kind === 'lodging' && offer.eyebrow === 'Casa inteira';
   return (
     <aside className="booking-box" aria-label="Valores e reserva">
@@ -23,12 +24,22 @@ export function BookingBox({ offer }: { readonly offer: Offer }): ReactNode {
         ))}
       </ul>
       <div className="booking-actions">
-        <OfferPrimaryAction offer={offer} {...(offer.kind === 'lodging' ? { label: 'Ver datas e reservar' } : {})} />
+        {offer.kind === 'lodging' ? (
+          // The prototype's primaryCtaHref: the availability section of the landing page with this unit picked.
+          <Link className="btn btn-primary" to={{ pathname: '/', search: `?unidade=${encodeURIComponent(offer.id)}`, hash: '#disponibilidade' }}>
+            <Icon name="calendar" /><span>Ver datas e reservar</span>
+          </Link>
+        ) : <OfferPrimaryAction offer={offer} />}
         <WhatsAppAlt />
       </div>
       {isHouse && (
-        <button type="button" className="btn btn-ghost" onClick={() => openBooking({ kind: 'lodging', packageId: offer.id })}>
+        <button type="button" className="btn btn-ghost" onClick={() => openQuote({ kind: 'lodging', packageId: offer.id })}>
           <Icon name="edit" /><span>Outras datas: pedir orçamento</span>
+        </button>
+      )}
+      {offer.kind === 'event' && (
+        <button type="button" className="btn btn-ghost" onClick={() => openQuote({ kind: 'event', packageId: offer.id, guests: Math.max(offer.capacity, 1) })}>
+          <Icon name="edit" /><span>Pedir orçamento</span>
         </button>
       )}
       {offer.kind === 'event' && <p className="portal-note"><Icon name="clock" /><span>{EVENT_CONTRACT_NOTE}</span></p>}

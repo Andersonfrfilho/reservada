@@ -54,6 +54,7 @@
 .showcase .day:hover:not(:disabled) > span { background: var(--teal-tint); }
 .showcase .day:disabled { color: #b9c4c3; cursor: not-allowed; }
 .showcase .day:disabled > span { text-decoration: line-through; }
+.showcase .quick-pick:disabled { opacity: 0.45; cursor: not-allowed; }
 .showcase .day.is-today > span { box-shadow: inset 0 0 0 1.5px var(--ink-soft); }
 .showcase .day.is-weekend::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--amber); }
 .showcase .day.is-holiday > span { box-shadow: inset 0 0 0 2px var(--amber); color: var(--amber-ink, #8a5a00); }

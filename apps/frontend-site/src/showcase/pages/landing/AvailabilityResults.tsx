@@ -24,20 +24,25 @@ type AvailabilityResultsProps = {
   readonly range: DateRange;
   readonly adults: number;
   readonly childCount: number;
+  readonly occupiedIds: ReadonlySet<string>;
+  readonly preferredId?: string;
 };
 
 // the prototype, same markup. The units come from the catalog and every one that fits the
 // group is listed: Pacote A has no live availability check, so "Reservar agora" opens a pre-reservation the team confirms.
-export function AvailabilityResults({ offers, range, adults, childCount }: AvailabilityResultsProps): ReactNode {
-  const { openBooking } = useBooking();
+export function AvailabilityResults({ offers, range, adults, childCount, occupiedIds, preferredId }: AvailabilityResultsProps): ReactNode {
+  const { openBooking, openQuote } = useBooking();
   const { checkIn, checkOut } = range;
   if (checkIn === undefined || checkOut === undefined) {
     return <div className="availability-results"><p className="availability-empty"><Icon name="calendar" /><span>Escolha a data de entrada e a de saída.</span></p></div>;
   }
   const guests = adults + childCount;
-  const fitting = offers.filter((offer) => offer.capacity === 0 || offer.capacity >= guests);
+  const missed = preferredId !== undefined ? offers.find((offer) => offer.id === preferredId && (occupiedIds.has(offer.id) || (offer.capacity !== 0 && offer.capacity < guests))) : undefined;
+  const fitting = offers
+    .filter((offer) => (offer.capacity === 0 || offer.capacity >= guests) && !occupiedIds.has(offer.id))
+    .sort((first, second) => Number(second.id === preferredId) - Number(first.id === preferredId));
   if (fitting.length === 0) {
-    return <div className="availability-results"><p className="availability-empty"><Icon name="calendar" /><span>Nenhuma opção comporta esse grupo. Que tal falar pelo chat?</span></p></div>;
+    return <div className="availability-results"><p className="availability-empty"><Icon name="calendar" /><span>Sem unidade livre nessas datas para esse grupo. Que tal falar pelo chat?</span></p></div>;
   }
   return (
     <div key={`${toIso(checkIn)}|${toIso(checkOut)}|${guests}`} className="availability-results stagger-in" aria-live="polite">
@@ -45,11 +50,12 @@ export function AvailabilityResults({ offers, range, adults, childCount }: Avail
         <h3><Icon name="calendar" /><span>Opções de hospedagem</span></h3>
         <p>{formatDayMonth(checkIn)} a {formatDayMonth(checkOut)} · {formatGuestsLabel(adults, childCount)} · a equipe confirma as datas</p>
       </header>
+      {missed !== undefined && <p className="availability-empty"><Icon name="calendar" /><span>{missed.title} está ocupado ou não comporta o grupo. Veja as alternativas.</span></p>}
       {fitting.map((offer, index) => {
         const href = `/detalhe?id=${encodeURIComponent(offer.id)}`;
         const pricing = priceStay({ offer, checkIn, checkOut });
         return (
-          <article key={offer.id} className="offer-card result-offer" style={staggerStyle(index + 1)}>
+          <article key={offer.id} className={`offer-card result-offer${offer.id === preferredId ? ' is-preferred' : ''}`} style={staggerStyle(index + 1)}>
             <CardCarousel offer={offer} href={href} />
             <div className="offer-body">
               <span className="offer-eyebrow">{offer.eyebrow}</span>
@@ -59,7 +65,9 @@ export function AvailabilityResults({ offers, range, adults, childCount }: Avail
               <div className="offer-foot">
                 <p className="offer-price"><small>{pricing.caption}</small><strong>{pricing.value}</strong><span>{pricing.note}</span></p>
                 <div className="offer-actions">
-                  <button type="button" className="btn btn-primary btn-small" onClick={() => openBooking({ kind: 'lodging', packageId: offer.id, checkIn: toIso(checkIn), checkOut: toIso(checkOut), guests })}>
+                  <button type="button" className="btn btn-primary btn-small" onClick={() => (pricing.action === 'book'
+                    ? openBooking({ kind: 'lodging', packageId: offer.id, checkIn: toIso(checkIn), checkOut: toIso(checkOut), guests })
+                    : openQuote({ kind: 'lodging', packageId: offer.id, checkIn: toIso(checkIn), checkOut: toIso(checkOut), guests }))}>
                     <Icon name={pricing.action === 'book' ? 'key' : 'edit'} /><span>{pricing.action === 'book' ? 'Reservar agora' : 'Pedir orçamento'}</span>
                   </button>
                   <Link className="btn btn-ghost btn-small" to={href}><Icon name="arrow-right" /><span>Detalhes</span></Link>

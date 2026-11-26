@@ -1,12 +1,13 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useCallback, useEffect, useState, type RefObject } from 'react';
 
-export type PopoverState = { readonly isOpen: boolean; readonly toggle: () => void; readonly close: () => void };
+export type PopoverState = { readonly isOpen: boolean; readonly toggle: () => void; readonly open: () => void; readonly close: () => void };
 
 // Closes on Escape and on a press outside the field, like the prototype's pickers.
 export function usePopover(rootRef: RefObject<HTMLElement | null>): PopoverState {
   const [isOpen, setIsOpen] = useState(false);
   const close = useCallback(() => setIsOpen(false), []);
+  const open = useCallback(() => setIsOpen(true), []);
   const toggle = useCallback(() => setIsOpen((current) => !current), []);
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -23,5 +24,5 @@ export function usePopover(rootRef: RefObject<HTMLElement | null>): PopoverState
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, rootRef]);
-  return { isOpen, toggle, close };
+  return { isOpen, toggle, open, close };
 }

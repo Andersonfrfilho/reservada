@@ -1,0 +1,108 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { useCallback, useRef, type FormEvent, type MouseEvent, type ReactNode } from 'react';
+
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useQuoteForm } from '../../hooks/useQuoteForm';
+import { maskPhone } from '../../lib/phoneMask';
+import type { BookingRequest } from '../BookingContext';
+import { useBookedDays } from '../hooks/useBookedDays';
+import { useScrollLock } from '../hooks/useScrollLock';
+import { useShowcase } from '../ShowcaseContext';
+import { parseIso, toIso } from '../stayDates';
+import { DateRangePicker } from './DateRangePicker';
+import { Icon } from './Icon';
+import { PortalField } from './PortalField';
+import { WhatsAppAlt } from './WhatsAppAlt';
+
+type QuoteRequestDialogProps = { readonly request: BookingRequest; readonly onClose: () => void };
+
+// The prototype's "Pedir orçamento" (quote-request.js): its own short form, an answer by the contact left, no dates held.
+export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps): ReactNode {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const showcase = useShowcase();
+  const form = useQuoteForm({
+    kind: request.kind, packageId: request.packageId ?? '', checkIn: request.checkIn ?? '', checkOut: request.checkOut ?? '',
+    guests: String(request.guests ?? 2), guestName: '', guestPhone: '', guestEmail: '', notes: '',
+  });
+  const { values, errors } = form;
+  const offers = showcase.status === 'ready' ? [...showcase.offers.lodging, ...showcase.offers.event] : [];
+  const offer = offers.find((candidate) => candidate.id === values.packageId);
+  const blockedDays = useBookedDays(values.packageId === '' ? undefined : values.packageId);
+  const range = { checkIn: parseIso(values.checkIn), checkOut: parseIso(values.checkOut) };
+  const handleEscape = useCallback(() => onClose(), [onClose]);
+  useFocusTrap(dialogRef, handleEscape);
+  useScrollLock(true);
+
+  function handleScrimClick(event: MouseEvent<HTMLDivElement>): void {
+    if (event.target === event.currentTarget) onClose();
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    void form.submit();
+  }
+
+  return (
+    <div className="checkout-scrim" onClick={handleScrimClick}>
+      <div className="checkout portal-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" ref={dialogRef} tabIndex={-1}>
+        <header className="checkout-head">
+          <h2 id="portalDialogTitle">Pedir orçamento</h2>
+          <button type="button" className="icon-button" aria-label="Fechar" onClick={onClose}><Icon name="x" /></button>
+        </header>
+        <div className="checkout-body">
+          <div className="checkout-stage">
+            {form.confirmationCode !== undefined ? (
+              <div className="success-panel" role="status">
+                <svg className="success-check" viewBox="0 0 52 52" aria-hidden="true">
+                  <circle className="success-circle" cx="26" cy="26" r="24" fill="none" />
+                  <path className="success-tick" d="M14 27l8 8 16-17" fill="none" />
+                </svg>
+                <h3 tabIndex={-1}>Recebemos seu pedido</h3>
+                <p className="success-code"><Icon name="receipt" /><span>Protocolo <strong>{form.confirmationCode}</strong></span></p>
+                <p className="portal-note"><Icon name="message" /><span>Pedido de orçamento{offer === undefined ? '' : <> para <strong>{offer.title}</strong></>}. A equipe responde pelo contato que você deixou.</span></p>
+                <div className="checkout-actions">
+                  <button type="button" className="btn btn-primary" onClick={onClose}><Icon name="check" /><span>Concluir</span></button>
+                  <WhatsAppAlt />
+                </div>
+              </div>
+            ) : (
+              <>
+                <h3 className="step-title" tabIndex={-1}>{offer?.title ?? 'Orçamento'}</h3>
+                <p className="portal-note"><Icon name="edit" /><span>Conte quando e para quantas pessoas: a equipe responde com o valor pelo contato que você deixar.</span></p>
+                <form className="guest-form" noValidate onSubmit={handleSubmit}>
+                  <div className="form-field">
+                    <DateRangePicker id="quoteDates" label={values.kind === 'event' ? 'Data (e até, se for mais de um dia)' : 'Datas'} isCheckOutOptional={values.kind === 'event'} range={range} blockedDays={blockedDays}
+                      onChange={(next) => { form.setField('checkIn', next.checkIn === undefined ? '' : toIso(next.checkIn)); form.setField('checkOut', next.checkOut === undefined ? '' : toIso(next.checkOut)); }} />
+                    <span className="field-error" role="alert">{errors.checkIn ?? errors.checkOut ?? ''}</span>
+                  </div>
+                  <PortalField id="quote-guests" label="Pessoas" icon="users" error={errors.guests}>
+                    <input id="quote-guests" type="number" inputMode="numeric" min={1} value={values.guests} aria-invalid={errors.guests !== undefined} onChange={(event) => form.setField('guests', event.target.value)} />
+                  </PortalField>
+                  <PortalField id="quote-guestName" label="Nome" icon="user" error={errors.guestName}>
+                    <input id="quote-guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} onChange={(event) => form.setField('guestName', event.target.value)} />
+                  </PortalField>
+                  <PortalField id="quote-guestPhone" label="WhatsApp" icon="phone" error={errors.guestPhone}>
+                    <input id="quote-guestPhone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(00) 99999-9999" value={values.guestPhone} aria-invalid={errors.guestPhone !== undefined} onChange={(event) => form.setField('guestPhone', maskPhone(event.target.value))} />
+                  </PortalField>
+                  <PortalField id="quote-guestEmail" label="E-mail" icon="mail" hint="opcional" error={errors.guestEmail}>
+                    <input id="quote-guestEmail" type="email" autoComplete="email" value={values.guestEmail} aria-invalid={errors.guestEmail !== undefined} onChange={(event) => form.setField('guestEmail', event.target.value)} />
+                  </PortalField>
+                  <PortalField id="quote-notes" label="Mensagem" icon="message" hint="opcional" error={undefined}>
+                    <textarea id="quote-notes" rows={3} maxLength={400} value={values.notes} onChange={(event) => form.setField('notes', event.target.value)} />
+                  </PortalField>
+                  {form.submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{form.submitError}</span></p>}
+                  <div className="checkout-actions">
+                    <WhatsAppAlt />
+                    <button type="submit" className="btn btn-primary" aria-busy={form.isSubmitting} disabled={form.isSubmitting}>
+                      <Icon name="check" /><span>{form.isSubmitting ? 'Enviando…' : 'Enviar pedido'}</span>
+                    </button>
+                  </div>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

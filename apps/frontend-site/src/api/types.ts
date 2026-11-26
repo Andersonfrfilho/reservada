@@ -103,6 +103,11 @@ export type ReservationRequestBody = {
   readonly acceptsPrivacy: true;
 };
 
+// Nights held by confirmed reservations; `to` is exclusive (the check-out day, or the day after an event).
+export type BookedRange = { readonly from: string; readonly to: string };
+
+export type QuoteRequestBody = Omit<ReservationRequestBody, 'guestEmail'> & { readonly guestEmail: string | null };
+
 export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' };
 
 export type PackageCategory = 'lodging' | 'event';

@@ -1,12 +1,15 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import { useBooking } from '../../BookingContext';
 import { DateRangePicker } from '../../components/DateRangePicker';
 import { GuestsField, type Guests } from '../../components/GuestsField';
 import { Icon } from '../../components/Icon';
 import type { DateRange } from '../../hooks/dateRange.types';
-import { defaultStay, toIso } from '../../stayDates';
+import { useBookedDays } from '../../hooks/useBookedDays';
+import { useOccupiedPackageIds } from '../../hooks/useOccupiedPackageIds';
+import { defaultStay, parseIso, toIso } from '../../stayDates';
 import { useShowcase } from '../../ShowcaseContext';
 import type { Offer } from '../../offer.types';
 import { AvailabilityResults } from './AvailabilityResults';
@@ -20,7 +23,22 @@ function uniqueRules(offers: readonly Offer[]): readonly string[] {
 export function AvailabilitySection(): ReactNode {
   const { openBooking } = useBooking();
   const showcase = useShowcase();
-  const [range, setRange] = useState<DateRange>(() => defaultStay());
+  const [searchParams] = useSearchParams();
+  // "Ver datas e reservar" of a detail page arrives as ?unidade=<id>[&entrada=&saida=]: that unit's days are the ones struck through.
+  const preferredId = searchParams.get('unidade') ?? undefined;
+  const [range, setRange] = useState<DateRange>(() => {
+    const checkIn = parseIso(searchParams.get('entrada') ?? '');
+    const checkOut = parseIso(searchParams.get('saida') ?? '');
+    return checkIn !== undefined && checkOut !== undefined ? { checkIn, checkOut } : defaultStay();
+  });
+  const [openSignal, setOpenSignal] = useState(0);
+  const blockedDays = useBookedDays(preferredId);
+  const occupiedIds = useOccupiedPackageIds(range);
+  useEffect(() => {
+    if (preferredId === undefined) return undefined;
+    const timer = window.setTimeout(() => setOpenSignal((current) => current + 1), 500);
+    return () => window.clearTimeout(timer);
+  }, [preferredId]);
   const [guests, setGuests] = useState<Guests>({ adults: 2, children: 0 });
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -38,12 +56,12 @@ export function AvailabilitySection(): ReactNode {
     <section className="availability" id="disponibilidade" aria-labelledby="availability-title">
       <h2 id="availability-title"><Icon name="calendar" />Escolha as datas e peça sua pré-reserva</h2>
       <form className="availability-form" noValidate onSubmit={handleSubmit}>
-        <DateRangePicker id="datesField" label="Datas" range={range} onChange={setRange} />
+        <DateRangePicker id="datesField" label="Datas" range={range} onChange={setRange} blockedDays={blockedDays} openSignal={openSignal} />
         <GuestsField label="Hóspedes" guests={guests} onChange={setGuests} />
         <button type="submit" className="btn btn-primary submit-button"><Icon name="search" />Ver opções</button>
       </form>
       <p className="booking-hint">Reserve aqui em poucos passos — ou fale com a gente no WhatsApp.</p>
-      {showcase.status === 'ready' && <AvailabilityResults offers={showcase.offers.lodging} range={range} adults={guests.adults} childCount={guests.children} />}
+      {showcase.status === 'ready' && <AvailabilityResults offers={showcase.offers.lodging} range={range} adults={guests.adults} childCount={guests.children} occupiedIds={occupiedIds} {...(preferredId === undefined ? {} : { preferredId })} />}
       <p className="booking-hint">Pré-reserva sem pagamento: a equipe confirma a disponibilidade e o valor, e você acompanha o status na Área do hóspede.</p>
       {terms.length > 0 && (
         <section className="results-terms" aria-labelledby="terms-title">

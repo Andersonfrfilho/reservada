@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useCallback, useRef, type FormEvent, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useReservationForm } from '../../hooks/useReservationForm';
 import { maskPhone } from '../../lib/phoneMask';
 import type { BookingRequest } from '../BookingContext';
+import { crossesBlockedDays } from '../bookedNights';
+import { useBookedDays } from '../hooks/useBookedDays';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { useShowcase } from '../ShowcaseContext';
 import { parseIso, toIso } from '../stayDates';
@@ -35,6 +37,15 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
     ...eventOffers.map((offer) => ({ id: offer.id, label: offer.title, group: 'Eventos' })),
   ];
   const selected = offers.find((offer) => offer.id === values.packageId);
+  const blockedDays = useBookedDays(values.packageId === '' ? undefined : values.packageId);
+  const { setField } = form;
+  const isEvent = values.kind === 'event';
+  useEffect(() => {
+    const { checkIn, checkOut } = range;
+    if (checkIn === undefined || !crossesBlockedDays({ checkIn, checkOut, blocked: blockedDays, isInclusive: isEvent })) return;
+    setField('checkIn', '');
+    setField('checkOut', '');
+  }, [blockedDays, range, isEvent, setField]);
   const handleEscape = useCallback(() => onClose(), [onClose]);
   useFocusTrap(dialogRef, handleEscape);
   useScrollLock(true);
@@ -78,7 +89,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                     <SelectMenu id="portalPackage" label="Pacote" value={values.packageId} options={packageOptions} onChange={handlePackageChange} />
                   </PortalField>
                   <div className="form-field">
-                    <DateRangePicker id="portalDates" label={values.kind === 'event' ? 'Data do evento' : 'Datas'} range={range} isCheckOutOptional={values.kind === 'event'}
+                    <DateRangePicker id="portalDates" label={values.kind === 'event' ? 'Data do evento' : 'Datas'} range={range} isCheckOutOptional={values.kind === 'event'} blockedDays={blockedDays}
                       onChange={(next) => { form.setField('checkIn', next.checkIn === undefined ? '' : toIso(next.checkIn)); form.setField('checkOut', next.checkOut === undefined ? '' : toIso(next.checkOut)); }} />
                     <span className="field-error" id="checkInError" role="alert">{errors.checkIn ?? ''}</span>
                     <span className="field-error" id="checkOutError" role="alert">{errors.checkOut ?? ''}</span>

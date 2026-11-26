@@ -20,6 +20,9 @@ type DateRangeMonthProps = {
   readonly selection: DateRangeSelection;
   readonly onPick: (date: Date) => void;
   readonly onHover: (date: Date) => void;
+  // Days a confirmed reservation holds (shown struck through, like past days) and days that cannot be chosen right now.
+  readonly isHeld?: (date: Date) => boolean;
+  readonly isBlocked?: (date: Date) => boolean;
 };
 
 function isSameDay(first: Date | undefined, second: Date | undefined): boolean {
@@ -49,24 +52,25 @@ function buildClassName(date: Date, selection: DateRangeSelection, end: Date | u
   return classes.join(' ');
 }
 
-function buildTip(date: Date): string | undefined {
+function buildTip(date: Date, isHeld: boolean): string | undefined {
   const holiday = findHoliday(date);
-  const parts = [date < today() ? 'Data passada' : '', isSameDay(date, today()) ? 'Hoje' : '', holiday === undefined ? '' : `Feriado: ${holiday}`].filter(Boolean);
+  const parts = [date < today() ? 'Data passada' : '', isHeld ? 'Ocupado' : '', isSameDay(date, today()) ? 'Hoje' : '', holiday === undefined ? '' : `Feriado: ${holiday}`].filter(Boolean);
   return parts.length > 0 ? parts.join(' · ') : undefined;
 }
 
-function DayButton({ date, selection, onPick, onHover }: { readonly date: Date } & Omit<DateRangeMonthProps, 'monthStart'>): ReactNode {
+function DayButton({ date, selection, onPick, onHover, isHeld, isBlocked }: { readonly date: Date } & Omit<DateRangeMonthProps, 'monthStart'>): ReactNode {
   const { checkIn, checkOut, hover, focusDate } = selection;
   const end = checkOut ?? (hover !== undefined && checkIn !== undefined && hover > checkIn ? hover : undefined);
   const holiday = findHoliday(date);
   const isPreviewEnd = checkOut === undefined && checkIn !== undefined && hover !== undefined && isSameDay(date, hover) && date > checkIn;
   const band = bandOf(date, checkIn, end);
+  const held = isHeld?.(date) ?? false;
   return (
-    <button type="button" className={buildClassName(date, selection, end)} data-iso={toIso(date)} data-band={band === '' ? undefined : band}
+    <button type="button" className={`${buildClassName(date, selection, end)}${held ? ' is-held' : ''}`} data-iso={toIso(date)} data-band={band === '' ? undefined : band}
       data-nights={isPreviewEnd && checkIn !== undefined ? pluralize(diffInDays(checkIn, date), 'noite', 'noites') : undefined}
-      data-tip={buildTip(date)} aria-label={`${formatFullDate(date)}${holiday === undefined ? '' : `, feriado: ${holiday}`}`}
+      data-tip={buildTip(date, held)} aria-label={`${formatFullDate(date)}${holiday === undefined ? '' : `, feriado: ${holiday}`}${held ? ', ocupado' : ''}`}
       aria-pressed={isSameDay(date, checkIn) || isSameDay(date, checkOut)} tabIndex={isSameDay(date, focusDate) ? 0 : -1}
-      disabled={date < today()} onClick={() => onPick(date)} onMouseOver={() => onHover(date)}>
+      disabled={date < today() || held || (isBlocked?.(date) ?? false)} onClick={() => onPick(date)} onMouseOver={() => onHover(date)}>
       <i className="day-band" aria-hidden="true" />
       <span>{date.getDate()}</span>
     </button>
@@ -84,7 +88,7 @@ function HolidayNotes({ monthStart }: { readonly monthStart: Date }): ReactNode 
 }
 
 // The prototype's buildMonth: day grid with range band, holiday ring and the month's holiday notes.
-export function DateRangeMonth({ monthStart, selection, onPick, onHover }: DateRangeMonthProps): ReactNode {
+export function DateRangeMonth({ monthStart, selection, onPick, onHover, isHeld, isBlocked }: DateRangeMonthProps): ReactNode {
   const total = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
   const title = `${MONTH_NAMES[monthStart.getMonth()]} ${monthStart.getFullYear()}`;
   return (
@@ -94,7 +98,7 @@ export function DateRangeMonth({ monthStart, selection, onPick, onHover }: DateR
         {WEEKDAY_HEADERS.map((letter, index) => <span key={index} className="day-header" aria-hidden="true">{letter}</span>)}
         {Array.from({ length: monthStart.getDay() }, (_, index) => <span key={`blank-${index}`} className="day-blank" />)}
         {Array.from({ length: total }, (_, index) => (
-          <DayButton key={index} date={new Date(monthStart.getFullYear(), monthStart.getMonth(), index + 1)} selection={selection} onPick={onPick} onHover={onHover} />
+          <DayButton key={index} date={new Date(monthStart.getFullYear(), monthStart.getMonth(), index + 1)} selection={selection} onPick={onPick} onHover={onHover} {...(isHeld ? { isHeld } : {})} {...(isBlocked ? { isBlocked } : {})} />
         ))}
       </div>
       <HolidayNotes monthStart={monthStart} />

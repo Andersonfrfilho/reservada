@@ -62,15 +62,6 @@ function buildIsoDate(params: { readonly year: number; readonly month: number; r
   return isValidIsoDate(isoDate) ? isoDate : undefined;
 }
 
-export function parseTimeOfDay(input: string): string | undefined {
-  const match = /^(\d{1,2})(?:\s*[:h]\s*(\d{2})?)?\s*(?:h|hs|horas)?$/i.exec(input.trim());
-  if (!match) return undefined;
-  const hours = Number(match[1]);
-  const minutes = match[2] ? Number(match[2]) : 0;
-  if (hours > 23 || minutes > 59) return undefined;
-  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-}
-
 export function minutesFromTime(time: string): number {
   const [hours, minutes] = time.split(':').map(Number);
   return (hours ?? 0) * 60 + (minutes ?? 0);

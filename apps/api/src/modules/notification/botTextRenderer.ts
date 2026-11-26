@@ -23,11 +23,16 @@ export class BotTextRenderer {
 
   // One query for all the texts that only need tenant/contact data: they enter the flow as `{{botText_<key>}}` variables.
   async flowVariables(params: { readonly tenantId: string; readonly variables: TextVariables }): Promise<Record<string, string>> {
-    const items = await this.notification.useCases.listTemplateEditorItems.execute({ companyId: params.tenantId });
-    const bodies = new Map(items.map((item) => [item.key, item.current?.body ?? item.defaultBody]));
+    const bodies = await this.loadBodies(params.tenantId);
     return Object.fromEntries(FLOW_TEXT_KEYS.map((key) => [
       botTextVariable(key), interpolate(bodies.get(botTemplateKey(key)) ?? BOT_TEXT_DEFINITIONS[key].defaultBody, params.variables),
     ]));
+  }
+
+  // Body as edited for the tenant, with its `{{…}}` still in place: the runner fills them when it sends (runner text resolvers).
+  async bodyOf(params: { readonly tenantId: string; readonly key: BotTextKey }): Promise<string> {
+    const bodies = await this.loadBodies(params.tenantId);
+    return bodies.get(botTemplateKey(params.key)) ?? BOT_TEXT_DEFINITIONS[params.key].defaultBody;
   }
 
   renderBotText(params: { readonly tenantId: string; readonly key: BotTextKey; readonly variables?: TextVariables }): Promise<string> {
@@ -36,6 +41,11 @@ export class BotTextRenderer {
 
   renderReservationReply(params: { readonly tenantId: string; readonly status: ReservationReplyStatus; readonly variables: TextVariables }): Promise<string> {
     return this.render({ tenantId: params.tenantId, templateKey: RESERVATION_REPLY_KEY[params.status], variables: params.variables });
+  }
+
+  private async loadBodies(tenantId: string): Promise<Map<string, string>> {
+    const items = await this.notification.useCases.listTemplateEditorItems.execute({ companyId: tenantId });
+    return new Map(items.map((item) => [item.key, item.current?.body ?? item.defaultBody]));
   }
 
   private async render(params: { readonly tenantId: string; readonly templateKey: string; readonly variables: TextVariables }): Promise<string> {

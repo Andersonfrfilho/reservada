@@ -115,6 +115,15 @@ export async function requestRaw<TResult>(path: string, options: RequestOptions 
   return (await response.json()) as TResult;
 }
 
+// `fetch` for SDK clients that bring their own requests: same bearer, same renewal on 401 as `request`.
+export async function authorizedFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const withToken = (): RequestInit => ({ ...init, credentials: 'same-origin', headers: { ...(init.headers as Record<string, string>), ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) } });
+  let response = await fetch(input, withToken());
+  if (response.status === 401 && (await refreshSession())) response = await fetch(input, withToken());
+  if (response.status === 401) authHooks.onSessionLost();
+  return response;
+}
+
 export async function requestPaged<TItem>(path: string, query: RequestOptions['query']): Promise<{
   data: TItem[];
   pagination: { total: number; page: number; perPage: number };

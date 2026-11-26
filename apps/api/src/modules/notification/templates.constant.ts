@@ -16,8 +16,8 @@ export function botTextVariable(key: BotTextKey): string {
   return `${BOT_TEXT_VARIABLE_PREFIX}${key}`;
 }
 
-// The installed runner takes these only from its static config (no per-tenant resolver), so they stay code defaults.
-export const STATIC_BOT_TEXT_KEYS: readonly BotTextKey[] = ['menu_button', 'invalid_date', 'past_date', 'unsupported_message'];
+// The runner does not interpolate or resolve a node's list button label, so this one stays a code default.
+export const STATIC_BOT_TEXT_KEYS: readonly BotTextKey[] = ['menu_button'];
 
 // These texts cite what the guest just did (dish, order code); the actions render them from the flow context.
 export const CONTEXT_BOT_TEXT_KEYS: readonly BotTextKey[] = ['order_ask_quantity', 'order_confirmed', 'reservation_confirmed'];

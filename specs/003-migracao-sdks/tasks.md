@@ -57,7 +57,7 @@
   `scopes: { read: ['admin'], write: ['admin'] }` a `createCatalogRoutes`; `buildNotificationHttp` passa
   `scopes: { admin: ['admin'] }`. Teste de API: recepção (sem `catalog:manage`) recebe 401/403 nas rotas do catálogo;
   dono recebe 200. Apagar o comentário "module-http does not check the scope list" de `catalogHttp.ts`.
-- [ ] T2b.3 Adotar o que veio no #15/#17: pergunta de horário do fluxo no lugar da validação própria do pedido
+- [x] T2b.3 Adotar o que veio no #15/#17: pergunta de horário do fluxo no lugar da validação própria do pedido
   antecipado; os 4 textos que ficaram no código (botão do menu, data inválida, data passada, mensagem sem texto) viram
   textos por empresa editáveis em Robô → Textos; `createCatalogModuleProductsApi` do products-ui no lugar do adaptador
   próprio de paginação; "Novo contato de teste" do preview; redefinir senha de outro usuário na tela de Usuários.

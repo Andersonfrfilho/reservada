@@ -2,12 +2,12 @@
 import { randomBytes } from 'node:crypto';
 
 import { createMetaWhatsAppModule, type MetaWhatsAppModule, type MetaWhatsAppModuleConfig } from '@adatechnology/meta-whatsapp-module';
-import type { FlowRunnerConfig } from '@adatechnology/meta-whatsapp-module';
+import type { FlowRunnerConfig, FlowTextResolver } from '@adatechnology/meta-whatsapp-module';
 
 import { WHATSAPP_MODE, type Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
 import type { RealtimeHub } from '@/infra/http/realtimeHub';
-import { BOT_TEXT_DEFINITIONS } from '@/modules/bot/shared/botTexts.constant';
+import type { BotTextKey } from '@/modules/bot/shared/botTexts.constant';
 import { describeBusinessHours, toModuleBusinessHours } from '@/modules/bot/shared/businessHours';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
@@ -17,6 +17,7 @@ import { createPostgresInboundQueue, InboundWorker } from './postgresInboundQueu
 import { createPostgresNonceStore } from './postgresNonceStore';
 import type { BotFlowServices } from './flows/botFlow.types';
 import { GREETING_KEYWORDS, HANDOFF_KEYWORDS, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS } from './flows/botFlows.constant';
+import { createOrderTimeValidator } from './flows/orderActions';
 import { registerBotFlows } from './flows/registerBotFlows';
 import { FLOW_KEY } from './starterFlows';
 import { createRealtimeBridge, createWhatsAppHooks } from './whatsappHooks';
@@ -62,6 +63,8 @@ function buildConfig(params: CreateWhatsAppModuleParams): MetaWhatsAppModuleConf
 
 function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
   const { tenantsService } = params;
+  // The text the tenant edited in Robô → Textos, read each time the runner needs it.
+  const editedText = (key: BotTextKey): FlowTextResolver => ({ companyId }) => params.botTexts.bodyOf({ tenantId: companyId, key });
   return {
     startFlowKey: FLOW_KEY.MAIN,
     timeZone: FLOW_TIME_ZONE,
@@ -71,18 +74,19 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
       { keywords: HANDOFF_KEYWORDS, target: 'handoff' },
     ],
     maxInvalidAnswers: MAXIMUM_INVALID_ANSWERS,
-    defaultFallbackMessage: BOT_TEXT_DEFINITIONS.fallback.defaultBody,
-    nonTextAnswerMessage: BOT_TEXT_DEFINITIONS.unsupported_message.defaultBody,
+    defaultFallbackMessage: editedText('fallback'),
+    nonTextAnswerMessage: editedText('unsupported_message'),
     rejectionMessages: {
-      'invalid-format': BOT_TEXT_DEFINITIONS.invalid_date.defaultBody,
-      'before-min-date': BOT_TEXT_DEFINITIONS.past_date.defaultBody,
-      'not-after-reference': BOT_TEXT_DEFINITIONS.past_date.defaultBody,
-      'below-min': BOT_TEXT_DEFINITIONS.invalid_number.defaultBody,
-      'above-max': BOT_TEXT_DEFINITIONS.invalid_number.defaultBody,
+      'invalid-format': editedText('invalid_date'),
+      'before-min-date': editedText('past_date'),
+      'not-after-reference': editedText('past_date'),
+      'below-min': editedText('invalid_number'),
+      'above-max': editedText('invalid_number'),
     },
+    validateAnswer: createOrderTimeValidator(params.services),
     handoff: {
-      message: BOT_TEXT_DEFINITIONS.human_in_hours.defaultBody,
-      outOfHoursMessage: BOT_TEXT_DEFINITIONS.human_out_of_hours.defaultBody,
+      message: editedText('human_in_hours'),
+      outOfHoursMessage: editedText('human_out_of_hours'),
       businessHours: async (companyId) => {
         const tenant = await tenantsService.findById(companyId);
         return toModuleBusinessHours({ timezone: tenant.timezone, entries: tenant.businessHours });

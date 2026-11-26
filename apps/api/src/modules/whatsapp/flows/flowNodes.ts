@@ -102,16 +102,18 @@ export function dynamicChoiceNode(params: {
 
 export function questionNode(params: {
   readonly id: string;
-  readonly questionType: 'date' | 'int' | 'text';
+  readonly questionType: 'date' | 'int' | 'text' | 'time';
   readonly contextKey: string;
   readonly question: string;
   readonly next: string;
   readonly validation?: FlowNodeData['validation'];
+  readonly fallback?: string;
 }): FlowNodeData {
   const keywordRoutes = params.questionType === 'text' ? undefined : handoffKeywordRoutes();
   return {
     id: params.id, type: 'question', questionType: params.questionType, contextKey: params.contextKey, question: params.question,
     ...(params.validation ? { validation: params.validation } : {}),
+    ...(params.fallback ? { fallbackMessage: params.fallback } : {}),
     next: keywordRoutes ? { byAnswer: {}, byKeyword: keywordRoutes, default: params.next } : params.next,
   };
 }

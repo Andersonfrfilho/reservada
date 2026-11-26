@@ -131,6 +131,14 @@ export function buildStaffRoutes(dependencies: StaffRoutesDependencies): RouteDe
       handler: async (context) => ({ data: await staffUsersService.update({ ...actorOf(context), staffId: context.params['id'] ?? '', ...context.body }) }),
     }),
     defineRoute({
+      method: 'PUT', path: '/v1/staff/:id/password', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.STAFF_MANAGE, tag: TAG, summary: 'Definir a senha de outro usuário',
+      bodySchema: z.object({ password: passwordSchema }),
+      handler: async (context) => {
+        await staffUsersService.resetPassword({ ...actorOf(context), staffId: context.params['id'] ?? '', password: context.body.password });
+        return { status: 204 };
+      },
+    }),
+    defineRoute({
       method: 'GET', path: '/v1/audit', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.AUDIT_READ, tag: TAG, summary: 'Atividade (trilha de auditoria)',
       querySchema: z.object({ page: z.coerce.number().int().min(1).default(1), perPage: z.coerce.number().int().min(1).max(100).default(30) }),
       handler: async (context) => {

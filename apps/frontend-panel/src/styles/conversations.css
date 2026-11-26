@@ -8,7 +8,6 @@
 .reservada-conversations { height: calc(100dvh - 150px); min-height: 440px; }
 .view-area.is-conversations .app-footer { margin-top: 16px; }
 .reservada-flows { display: flex; flex-direction: column; min-height: 70vh; }
-.simulator-note { padding: 16px; color: var(--ink-soft); }
 
 /* The title is the topbar's; the counters and actions stay. */
 .reservada-conversations .cv-workspace-header { padding: 0 0 12px; border: 0; }
@@ -20,6 +19,15 @@
 
 .reservada-conversations .cv-workspace-grid { gap: 16px; padding: 0; background: transparent; }
 @media (min-width: 1024px) { .reservada-conversations .cv-workspace-grid { grid-template-columns: 340px minmax(0, 1fr); } }
+/* The SDK's split with the simulator beside the conversation (the rule above has more weight than the SDK's own). */
+@media (min-width: 1024px) {
+  .reservada-conversations .cv-workspace-grid--with-simulator { grid-template-columns: minmax(0, 1fr) 24rem; }
+  .reservada-conversations .cv-workspace-grid--with-simulator .cv-workspace-list { display: none; }
+}
+@media (min-width: 1280px) {
+  .reservada-conversations .cv-workspace-grid--with-simulator { grid-template-columns: 320px minmax(0, 1fr) 24rem; }
+  .reservada-conversations .cv-workspace-grid--with-simulator .cv-workspace-list { display: flex; }
+}
 .reservada-conversations .cv-workspace-list, .reservada-conversations .cv-workspace-detail, .reservada-conversations .cv-workspace-simulator { border: 1px solid #dfe6e6; border-radius: 16px; }
 
 /* List: prototype rows (name, badge, time, preview); active row tinted with the teal edge. */

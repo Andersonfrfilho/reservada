@@ -1,9 +1,10 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { FlowAnswerValidator } from '@adatechnology/meta-whatsapp-module';
 import { parseFlowInteger, type ConversationSession } from '@adatechnology/meta-whatsapp-contracts';
 
 import { REALTIME_EVENT } from '@/infra/http/realtimeHub';
 import { formatMoney } from '@/shared/text/formatters';
-import { describeIsoDate, parseTimeOfDay } from '@/shared/time/dates';
+import { describeIsoDate } from '@/shared/time/dates';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { botTextVariable } from '@/modules/notification/templates.constant';
@@ -66,6 +67,17 @@ export function createOrderProviders(services: BotFlowServices): ChoiceProviders
   };
 }
 
+// The runner has already turned the answer into HH:MM; this refuses an hour when no dish is served then on that day.
+export function createOrderTimeValidator(services: Pick<BotFlowServices, 'menuItemsService'>): FlowAnswerValidator {
+  return async ({ companyId, node, value, context }) => {
+    if (node.contextKey !== CONTEXT_KEY.ORDER_TIME) return undefined;
+    const items = await services.menuItemsService.list({ tenantId: companyId, onlyAvailable: true });
+    const date = readText(context, CONTEXT_KEY.ORDER_DATE);
+    const isServed = availableItems({ items, time: String(value), ...(date ? { date } : {}) }).length > 0;
+    return isServed ? undefined : { isValid: false };
+  };
+}
+
 export function createOrderActions(services: BotFlowServices): FlowActions {
   const { menuItemsService, contactsRepository, advanceOrdersService, database, realtimeHub, botTexts } = services;
   const findItem = async (params: { readonly tenantId: string; readonly menuItemId: string | undefined }) =>
@@ -74,14 +86,6 @@ export function createOrderActions(services: BotFlowServices): FlowActions {
     [FLOW_ACTION.START_ORDER]: async () => ({
       context: { ...Object.fromEntries(ORDER_KEYS_TO_CLEAR.map((key) => [key, null])), [CONTEXT_KEY.ORDER_ITEMS]: [], [CONTEXT_KEY.INVALID_COUNT]: 0 },
     }),
-    [FLOW_ACTION.CHECK_ORDER_TIME]: async ({ session, context }) => {
-      const time = parseTimeOfDay(readText(context, CONTEXT_KEY.ORDER_TIME) ?? '');
-      if (!time) return { context: failedCheck(context) };
-      const items = await menuItemsService.list({ tenantId: session.companyId, onlyAvailable: true });
-      const date = readText(context, CONTEXT_KEY.ORDER_DATE);
-      const served = availableItems({ items, time, ...(date ? { date } : {}) });
-      return { context: served.length > 0 ? passedCheck({ [CONTEXT_KEY.ORDER_TIME]: time }) : failedCheck(context) };
-    },
     [FLOW_ACTION.PREPARE_QUANTITY]: async ({ node, session, context }) => {
       const item = await findItem({ tenantId: session.companyId, menuItemId: readText(context, CONTEXT_KEY.ORDER_ITEM_ID) });
       if (!item) return { next: String(node.actionParams?.['whenMissing'] ?? '') };

@@ -235,3 +235,23 @@ para aplicar depois da publicação e do bump das três dependências.
 6. `apps/api/src/test/api.test.ts`: login com `rememberMe: true` devolve `Set-Cookie` com `m~` e `Max-Age`;
    `false` devolve `s~` sem `Max-Age`; sem o campo, o cookie é o de hoje. O `restoreSession` (`/v1/auth/refresh`)
    já funciona porque o cookie carrega a escolha.
+
+## T2b.3 feita (2026-11-26): lacunas fechadas com os SDKs novos
+- **6 fechada.** `questionType: 'time'` + `validateAnswer` (`createOrderTimeValidator`: recusa horário em que nenhum prato é servido no dia).
+  Saíram a ação `check_order_time`, os nós `check_time`/`time_ok`/`time_retry`/`invalid_time` e `parseTimeOfDay`. O nó `time` leva
+  `fallbackMessage` = `{{botText_invalid_time}}` (editável). Diferença: número solto ("12") agora é recusado (regra do pacote).
+- **7 fechada, com uma sobra.** `defaultFallbackMessage`, `rejectionMessages`, `nonTextAnswerMessage` e `handoff.message/outOfHoursMessage`
+  são resolvedores por empresa (`BotTextRenderer.bodyOf`, texto editado em Robô → Textos, `{{…}}` preenchido pelo runner).
+  `invalid_date`, `past_date`, `unsupported_message` e o handoff por palavra global/excesso de inválidas agora são editáveis.
+- **11 fechada.** `createCatalogModuleProductsApi` (`baseUrl: '/v1'`, `fetch` com renovação de sessão); a listagem já traz `catalogName`
+  e `productCount`. Só o upload de foto segue próprio (`/v1/catalog/images`).
+- **12 fechada.** `simulator.transports` + `createTestContact` do `ConversationsWorkspace`; o painel do simulador abre ao lado da
+  conversa (grade de 3 colunas do SDK). Saíram o botão "Nova conversa de teste", `ConversationSimulator.tsx` e `testContact.ts`.
+  O resumo coletado continua em `renderAboveTranscript` (0.17 tem `contextLabels`; troca possível depois, fora desta task).
+- **13 parcial.** O `user-module` 0.4.0 tem `PUT /admin/users/:id/password`, mas o `user-ui` 0.4.0 só oferece `sendPasswordReset(userId)`
+  (e-mail), sem entrada de senha. O Reservada usa esse botão da linha ("Redefinir senha") com um diálogo próprio que pede a senha e chama
+  `PUT /v1/staff/:id/password` (só `staff:manage`, ou seja o dono; auditoria `staff.password_reset`).
+- **16 (nova).** O `listButtonLabel` do nó não é interpolado nem aceita resolvedor (`FlowRunnerConfig.listButtonLabel` é texto fixo):
+  `menu_button` segue como texto do código. Pedido geral ao SDK: aceitar `{{chave}}`/resolvedor no rótulo do botão da lista.
+- **17 (nova).** `user-ui`: falta ação "Definir nova senha" (com campo de senha) ligada ao `setUserPassword` do módulo.
+- Tipos: `{{…}}` em modelo só vale com variável declarada no texto padrão (o editor recusa as outras com 400).

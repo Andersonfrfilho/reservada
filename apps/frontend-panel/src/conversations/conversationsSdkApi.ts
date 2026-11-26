@@ -35,7 +35,3 @@ export const conversationsSdkApi: ConversationsApi = {
   getDocumentUrl: () => unsupported('Documento'),
   getMediaProxyUrl: () => unsupported('Mídia'),
 };
-
-export function fetchConversationSummary(conversationId: string): Promise<ConversationSummary> {
-  return request<ConversationSummary>(`/conversations/${encodeURIComponent(conversationId)}`);
-}

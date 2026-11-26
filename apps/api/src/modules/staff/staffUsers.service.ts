@@ -115,6 +115,18 @@ export class StaffUsersService {
     return toListItem(updated);
   }
 
+  // Another user's password, set by the owner; the module revokes that user's sessions and clears a lockout.
+  async resetPassword(params: Actor & { readonly staffId: string; readonly password: string }): Promise<void> {
+    const target = await this.findProfile({ tenantId: params.tenantId, staffId: params.staffId });
+    await this.userModule.useCases.setUserPassword.execute({
+      id: target.id, password: params.password, companyId: params.tenantId, actorUserId: params.actorId,
+    });
+    await recordAudit({
+      executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
+      action: AUDIT_ACTION.STAFF_PASSWORD_RESET, targetKind: 'staff', targetId: target.id,
+    });
+  }
+
   private async createUser(params: Omit<CreateStaffParams, 'actorId' | 'ip'>): Promise<StaffListItem> {
     const profile = await this.userModule.useCases.createUser.execute({
       email: params.email.trim().toLowerCase(), name: params.name.trim(), password: params.password, role: params.role, companyId: params.tenantId,

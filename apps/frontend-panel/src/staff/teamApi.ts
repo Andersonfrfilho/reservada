@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { TeamApi, TeamRoleOption, UserProfile } from '@adatechnology/user-ui';
 
-import { createStaff, listStaff, updateStaff } from '@/api/botApi';
+import { createStaff, listStaff, resetStaffPassword, updateStaff } from '@/api/botApi';
 import type { Role, StaffUser } from '@/api/types';
 import { ROLE_LABEL } from '@/lib/labels';
 
@@ -22,8 +22,11 @@ function toProfile(user: StaffUser): UserProfile {
   };
 }
 
+export type AskNewPassword = (userId: string) => Promise<string | undefined>;
+
 // The team screen of `@adatechnology/user-ui` over /v1/staff (user-module behind it, last-owner rule in the API).
-export const teamApi: TeamApi = {
+// The screen's "send password reset" action sends no e-mail here: the owner types the new password in `askNewPassword`.
+export const createTeamApi = (askNewPassword: AskNewPassword): TeamApi => ({
   listTeam: async ({ page, pageSize }) => {
     const team = await listStaff();
     const start = (page - 1) * pageSize;
@@ -33,4 +36,9 @@ export const teamApi: TeamApi = {
   updateTeamMember: async (userId, input) => toProfile(await updateStaff(userId, { name: input.name, role: toRole(input.role) })),
   setTeamMemberActive: async (userId, isActive) => toProfile(await updateStaff(userId, { status: isActive ? 'active' : 'inactive' })),
   unlockTeamMember: async (userId) => toProfile(await updateStaff(userId, { unlock: true })),
-};
+  sendPasswordReset: async (userId) => {
+    const password = await askNewPassword(userId);
+    if (!password) throw new Error('Redefinição cancelada.');
+    await resetStaffPassword(userId, password);
+  },
+});

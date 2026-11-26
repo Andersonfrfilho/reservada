@@ -31,6 +31,9 @@ export function listStaff(): Promise<StaffUser[]> { return request('/staff'); }
 export function createStaff(input: { name: string; email: string; password: string; role: Role }): Promise<StaffUser> {
   return request('/staff', { method: 'POST', body: input });
 }
+export function resetStaffPassword(id: string, password: string): Promise<void> {
+  return request(`/staff/${id}/password`, { method: 'PUT', body: { password } });
+}
 export type UpdateStaffInput = { name?: string; role?: Role; status?: 'active' | 'inactive'; unlock?: true };
 export function updateStaff(id: string, input: UpdateStaffInput): Promise<StaffUser> {
   return request(`/staff/${id}`, { method: 'PATCH', body: input });

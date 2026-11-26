@@ -19,7 +19,6 @@ export const FLOW_ACTION = {
   DESCRIBE_MENU_CATEGORY: 'describe_menu_category',
   LOAD_FAQ_ANSWER: 'load_faq_answer',
   START_ORDER: 'start_order',
-  CHECK_ORDER_TIME: 'check_order_time',
   PREPARE_QUANTITY: 'prepare_quantity',
   ADD_ORDER_ITEM: 'add_order_item',
   RESOLVE_ORDER_NAME: 'resolve_order_name',

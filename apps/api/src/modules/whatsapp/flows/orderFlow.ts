@@ -23,11 +23,9 @@ export function buildOrderFlow(texts: BotTexts): BotFlowGraph {
       }),
       day_ok: checkNode({ id: 'day_ok', whenPassed: 'time', whenFailed: 'no_items' }),
       no_items: messageNode({ id: 'no_items', text: texts.order_no_items_day, next: 'date' }),
-      time: questionNode({ id: 'time', questionType: 'text', contextKey: CONTEXT_KEY.ORDER_TIME, question: texts.order_ask_time, next: 'check_time' }),
-      check_time: actionNode({ id: 'check_time', kind: FLOW_ACTION.CHECK_ORDER_TIME, next: 'time_ok' }),
-      time_ok: checkNode({ id: 'time_ok', whenPassed: 'people', whenFailed: 'time_retry' }),
-      time_retry: retryNode({ id: 'time_retry', retry: 'invalid_time' }),
-      invalid_time: messageNode({ id: 'invalid_time', text: texts.invalid_time, next: 'time' }),
+      time: questionNode({
+        id: 'time', questionType: 'time', contextKey: CONTEXT_KEY.ORDER_TIME, question: texts.order_ask_time, fallback: texts.invalid_time, next: 'people',
+      }),
       people: questionNode({
         id: 'people', questionType: 'int', contextKey: CONTEXT_KEY.PEOPLE, question: texts.order_ask_people,
         validation: { min: 1, max: MAXIMUM_PEOPLE }, next: 'category',

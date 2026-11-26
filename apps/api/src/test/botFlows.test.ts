@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { createHmac } from 'node:crypto';
 
-import { buildInboundInteractivePayload, buildInboundTextPayload } from '@adatechnology/meta-whatsapp-contracts/testing';
+import { buildInboundInteractivePayload, buildInboundLocationPayload, buildInboundTextPayload } from '@adatechnology/meta-whatsapp-contracts/testing';
 import { products } from '@adatechnology/catalog-module';
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
@@ -35,6 +35,7 @@ type Chat = {
   readonly phone: string;
   readonly text: (text: string) => Promise<SentMessage[]>;
   readonly tap: (id: string, kind?: 'button' | 'list') => Promise<SentMessage[]>;
+  readonly sendLocation: () => Promise<SentMessage[]>;
 };
 
 function sign(payload: unknown): { rawBody: string; headers: Record<string, string> } {
@@ -68,6 +69,7 @@ function openChat(): Chat {
   return {
     phone,
     text: (text) => capture(buildInboundTextPayload({ ...envelope, text })),
+    sendLocation: () => capture(buildInboundLocationPayload({ ...envelope, latitude: -21.5, longitude: -45.4 })),
     tap: (id, kind = 'button') => capture(buildInboundInteractivePayload(
       kind === 'button' ? { ...envelope, buttonReply: { id, title: id } } : { ...envelope, listReply: { id, title: id } },
     )),
@@ -84,6 +86,12 @@ async function conversationMode(phone: string): Promise<string | undefined> {
   const conversation = list.find((item) => item.whatsappNumber.endsWith(phone.slice(-4)));
   if (!conversation) return undefined;
   return conversation.waitingHuman ? 'waiting_human' : conversation.mode;
+}
+
+async function conversationContext(phone: string): ReturnType<TestContext['request']> {
+  const list = dataOf<{ id: string; whatsappNumber: string }[]>((await context.request({ method: 'GET', path: '/v1/conversations', token: ownerToken })).body);
+  const conversation = list.find((item) => item.whatsappNumber.endsWith(phone.slice(-4)));
+  return context.request({ method: 'GET', path: `/v1/conversations/${conversation?.id}/context`, token: ownerToken });
 }
 
 async function prepareCatalog(): Promise<void> {
@@ -300,6 +308,19 @@ describe('A2 restaurant and advance order', () => {
     expect(lines.map((line) => ({ menuItemId: line.menuItemId, quantity: line.quantity }))).toEqual([{ menuItemId: chickenId, quantity: 2 }]);
   });
 
+  test('A2.4 the time is a time question: "12h30" is stored as 12:30; a bare number and an hour with no dish are refused', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('advance_order', 'list');
+    await chat.text('08/12');
+    expect(bodies(await chat.text('12'))).toContain('Não consegui entender esse horário');
+    expect(bodies(await chat.text('08h'))).toContain('Não consegui entender esse horário');
+    expect(bodies(await chat.text('12h30'))).toContain('Para quantas pessoas?');
+    expect(await conversationMode(chat.phone)).toBe('bot');
+    const flowContext = dataOf<Record<string, unknown>>((await conversationContext(chat.phone)).body);
+    expect(flowContext['orderTime']).toBe('12:30');
+  });
+
   test('A2.2 a wrong time three times calls the team', async () => {
     const chat = openChat();
     await chat.text('oi');
@@ -329,6 +350,30 @@ describe('A5 texts edited in the template editor', () => {
     expect(welcome?.isCustomized).toBe(true);
     expect((await asOwner('POST', `/v1/notification-templates/${welcome?.current?.id}/restore-default`)).status).toBe(201);
     expect((await openChat().text('oi'))[0]?.body).toContain('Oi, Maria!');
+  });
+
+  test('A5.4 edited texts for invalid date, past date, no-text message, fallback and handoff reach the robot, and restore', async () => {
+    const edited = { invalid_date: 'Data zoada.', past_date: 'Essa já passou.', unsupported_message: 'Só texto, por favor.', human_in_hours: 'A equipe já vem.' };
+    for (const [key, body] of Object.entries(edited)) {
+      expect((await asOwner('POST', '/v1/notification-templates', { key: `bot.${key}`, channel: 'whatsapp', locale: 'pt-BR', body })).status).toBe(201);
+    }
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('advance_order', 'list');
+    expect(bodies(await chat.text('32/13'))).toContain('Data zoada.');
+    expect(bodies(await chat.text('01/01/2020'))).toContain('Essa já passou.');
+    expect(bodies(await chat.sendLocation())).toContain('Só texto, por favor.');
+    expect(bodies(await chat.text('quero falar com o atendente'))).toContain('A equipe já vem.');
+
+    const items = dataOf<{ key: string; current?: { id: string } }[]>((await asOwner('GET', '/v1/notification-template-definitions')).body);
+    for (const key of Object.keys(edited)) {
+      const item = items.find((candidate) => candidate.key === `bot.${key}`);
+      expect((await asOwner('POST', `/v1/notification-templates/${item?.current?.id}/restore-default`)).status).toBe(201);
+    }
+    const again = openChat();
+    await again.text('oi');
+    await again.tap('advance_order', 'list');
+    expect(bodies(await again.text('32/13'))).toContain('Não consegui entender essa data');
   });
 
   test('A5.2 a role without bot:manage cannot reach the template editor', async () => {

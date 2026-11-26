@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { createHmac } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 
 import { buildInboundTextPayload } from '@adatechnology/meta-whatsapp-contracts/testing';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -174,6 +174,23 @@ describe('A5.1 A5.3 staff access', () => {
     expect((await context.request({ method: 'GET', path: '/v1/staff', token })).status).toBe(403);
     expect((await context.request({ method: 'POST', path: '/v1/products', token, body: { name: 'X', priceInCents: 1 } })).status).toBe(401);
     expect((await context.request({ method: 'GET', path: '/v1/reservations', token })).status).toBe(200);
+  });
+
+  test('the owner sets another user\'s password; front desk cannot', async () => {
+    const created = await context.request({ method: 'POST', path: '/v1/staff', token: ownerToken, body: { name: 'Duda', email: 'duda@teste.local', password: 'duda-12345', role: 'front_desk' } });
+    const staffId = dataOf<{ id: string }>(created.body).id;
+    const login = (password: string) => context.request({ method: 'POST', path: '/v1/auth/login', body: { email: 'duda@teste.local', password }, ip: 'duda' });
+    const frontDeskToken = dataOf<{ accessToken: string }>((await login('duda-12345')).body).accessToken;
+
+    expect((await context.request({ method: 'PUT', path: `/v1/staff/${staffId}/password`, token: frontDeskToken, body: { password: 'outra-senha-1' } })).status).toBe(403);
+    expect((await context.request({ method: 'PUT', path: `/v1/staff/${staffId}/password`, token: ownerToken, body: { password: 'curta' } })).status).toBe(400);
+    expect((await context.request({ method: 'PUT', path: `/v1/staff/${randomUUID()}/password`, token: ownerToken, body: { password: 'outra-senha-1' } })).status).toBe(404);
+    expect((await context.request({ method: 'PUT', path: `/v1/staff/${staffId}/password`, token: ownerToken, body: { password: 'nova-senha-123' } })).status).toBe(204);
+
+    expect((await login('duda-12345')).status).toBe(401);
+    expect((await login('nova-senha-123')).status).toBe(200);
+    const audit = dataOf<{ action: string; targetId: string }[]>((await context.request({ method: 'GET', path: '/v1/audit', token: ownerToken })).body);
+    expect(audit.some((entry) => entry.action === 'staff.password_reset' && entry.targetId === staffId)).toBe(true);
   });
 
   test('front desk gets no identity on the catalog and message-template routes; the owner gets 200', async () => {

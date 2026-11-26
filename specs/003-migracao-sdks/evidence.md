@@ -47,3 +47,35 @@
 - HTTP na 4120 (API reiniciada, banco reservada_sdk): dono 200 em `/v1/catalogs`, `/v1/products`, `/v1/notification-template-definitions`,
   `/v1/notification-templates`; sem token 401 nas quatro; usuário `front_desk` criado pelo dono (`recep-t2b2@teste.local`, só no banco de dev
   reservada_sdk) recebe 401 em `/v1/catalogs`, `/v1/products`, `/v1/notification-template-definitions`. Sem screenshot.
+
+## T2b.3 — adotar o que veio nos SDKs (#15/#17)
+
+Adotado:
+- **a) Horário do pedido antecipado:** `questionType: 'time'` no nó `time` + `validateAnswer` (`createOrderTimeValidator` em `orderActions.ts`)
+  que recusa hora sem prato servido no dia. Removidos `check_order_time`, 4 nós do grafo e `parseTimeOfDay`. O grafo `order` do tenant em
+  `meta_whatsapp.flow_graphs` do `reservada_sdk` foi apagado para o seed recriar (dado de dev). Diferença de comportamento: "12" solto é recusado.
+- **b) Textos por empresa:** resolvedores do runner (`BotTextRenderer.bodyOf`) para fallback, `invalid_date`, `past_date`, `invalid_number`,
+  `unsupported_message` e handoff dentro/fora do horário. `invalid_date`, `past_date`, `unsupported_message` entraram em Robô → Textos (46 modelos;
+  `ensureTemplateDefinitions` cria os que faltam, sem migration). **Não deu:** `menu_button` (o `listButtonLabel` do nó não é interpolado nem
+  resolvido) — lacuna 16, segue texto do código.
+- **c) Produtos:** `createCatalogModuleProductsApi` (`/v1`, `authorizedFetch` com renovação de sessão); `catalogName`/`productCount` já vêm do módulo.
+  Foto segue na rota própria (`/v1/catalog/images`). O botão de importação por planilha do SDK passa a funcionar (antes dava 501).
+- **d) Contato de teste:** só o `simulator` do `ConversationsWorkspace` (`transports.whatsapp` + `createTestContact`, `simulatorTransport.ts`), ponte
+  `/v1/simulator/inbound` só fora de produção e só números `0…` (contato real recebe erro claro). Nada próprio de tela: removidos o botão
+  "Nova conversa de teste", `ConversationSimulator.tsx`, `testContact.ts`, `.simulator-note`. Corrigida a grade do CSS do painel, que forçava 2
+  colunas e jogava o simulador abaixo da lista; agora o simulador abre ao lado da conversa (3 colunas do SDK).
+- **e) Redefinir senha:** `PUT /v1/staff/:id/password` (`staff:manage` = dono; `setUserPassword` do módulo, que derruba as sessões; auditoria
+  `staff.password_reset`). **Parcial no SDK:** o `user-ui` 0.4.0 só tem `sendPasswordReset` (e-mail), sem campo de senha — lacuna 17. Uso o botão da
+  linha ("Redefinir senha") com `NewPasswordDialog` próprio. Último dono: regra de papel/status intocada.
+- Lacunas fechadas/abertas: ver "T2b.3 feita" em `design-fase1.md` (6, 7, 11, 12, 15 fechadas; 13 parcial; 16 e 17 novas).
+
+Testes (novos): `botFlows.test.ts` A2.4 (hora "12h30" vira 12:30; "12" e "08h" recusados; hora sem prato recusada em A2.2), A5.4 (textos editados de
+data inválida, data passada, localização/sem texto e handoff por "atendente" chegam ao robô; restaurar volta o padrão); `api.test.ts` (dono redefine:
+204, login antigo 401/novo 200, auditoria; recepção 403; senha curta 400; id inexistente 404).
+Gates: `make typecheck` verde (api, painel, site); `make test ENV=test DATABASE_URL=…/reservada_sdk_test`: 45 pass, 0 fail.
+
+Conferência por texto (Playwright headless, sem screenshot, API reiniciada na 4120 sobre `reservada_sdk`): Robô → Textos lista Data inválida, Data
+no passado, Mensagem sem texto, Atendente (no horário) (e não Botão do menu); Usuários mostra "Redefinir senha" e abre o diálogo; Conversas mostra
+"Novo contato de teste" (sem "Nova conversa de teste"); ao enviar "oi" o robô responde e o contato aparece como "Contato de teste"; geometria via JS: lista
+(x320), conversa (x590) e simulador (x992) lado a lado, mesma altura, nenhum `dialog` aberto; cardápio pagina ("Página 1 de 2", Próxima); rodapé da Ada
+presente em Robô, Usuários, Conversas e Cardápio; só dois 401 de `/auth/refresh` antes do login, nenhum erro de página.

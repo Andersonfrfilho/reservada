@@ -13,3 +13,7 @@
   --adc-max-content-width: 46rem;
 }
 .showcase .news-page .adc-root { background: transparent; }
+/* Selected tag chip: the SDK paints text and background with the same accent; keep the label readable in every state. */
+.showcase .news-page .adc-tag-chip--active,
+.showcase .news-page .adc-tag-chip--active:hover,
+.showcase .news-page .adc-tag-chip--active:focus-visible { color: var(--white); background: var(--teal-dark); border-color: var(--teal-dark); }

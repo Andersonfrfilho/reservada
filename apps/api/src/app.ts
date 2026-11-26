@@ -11,6 +11,11 @@ import { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
 import { buildCatalogRoutes } from '@/modules/catalog/catalog.routes';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { buildCatalogHttp } from '@/modules/catalog/catalogHttp';
+import { CertificateExpiryCheck } from '@/modules/company/certificateExpiry.service';
+import { CertificateService } from '@/modules/company/certificate.service';
+import { createCertificateVault } from '@/modules/company/certificateVault';
+import { buildCompanyRoutes } from '@/modules/company/company.routes';
+import { CompanyService } from '@/modules/company/company.service';
 import { buildContentHttp, createReservadaContentModule } from '@/modules/content/contentModule';
 import { createSitemapHandler } from '@/modules/content/sitemap';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
@@ -71,6 +76,7 @@ export type Application = {
   // Creates what the bot needs to answer (starter flows of the default tenant); safe to run on every boot.
   readonly initialize: () => Promise<void>;
   readonly services: {
+    readonly certificateExpiryCheck: CertificateExpiryCheck;
     readonly tenantsService: TenantsService;
     readonly mediaStore: TenantMediaStore;
     readonly staffUsersService: StaffUsersService;
@@ -87,6 +93,9 @@ export function createApplication(params: CreateApplicationParams): Application 
   const { userModule } = params;
   const staffUsersService = new StaffUsersService(database, userModule);
   const contactsRepository = new ContactsRepository();
+  const companyService = new CompanyService(database, tenantsService);
+  const certificateService = new CertificateService(database, createCertificateVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), (tenantId) => companyService.findTaxId(tenantId), params.now);
+  const certificateExpiryCheck = new CertificateExpiryCheck(database, undefined, params.now);
   const botSettings = new BotSettingsService(database);
   const notification = createReservadaNotificationModule({ database, environment });
   const botTexts = new BotTextRenderer(notification);
@@ -116,6 +125,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
     ...buildTenantsRoutes({ tenantsService, packagesService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL }),
+    ...buildCompanyRoutes({ companyService, certificateService }),
     ...buildMediaRoutes({ tenantsService, mediaStore }),
     ...buildPhotosRoutes({ sitePhotosService: new SitePhotosService(tenantsService, mediaStore) }),
     ...buildBrandRoutes({ brandService: new BrandService(tenantsService, mediaStore, params.onFaviconChanged) }),
@@ -146,7 +156,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     await ensureBotFlows({ module: whatsapp.module, botSettings, tenantId: tenant.id });
   }
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });
-  return { router, handleSitemap, content, whatsapp, initialize, services: { tenantsService, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService } };
+  return { router, handleSitemap, content, whatsapp, initialize, services: { certificateExpiryCheck, tenantsService, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

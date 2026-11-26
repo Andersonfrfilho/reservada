@@ -14,6 +14,8 @@ const environmentSchema = z
     DATABASE_URL: z.string().url(),
     JWT_SECRET: z.string().min(32),
     GUEST_IDENTITY_PEPPER: z.string().min(32).optional(),
+    SECRET_ENVELOPE_KEY: z.string().refine((value) => Buffer.from(value, 'base64').length === 32, 'must be 32 bytes in base64').optional(),
+    SECRET_ENVELOPE_KEY_ID: z.string().regex(/^[A-Za-z0-9._-]{1,32}$/).default('v1'),
     PUBLIC_BASE_URL: z.string().url(),
     PANEL_ORIGIN: z.string().url(),
     SITE_ORIGIN: z.string().url(),
@@ -38,6 +40,9 @@ const environmentSchema = z
     }
     if (value.NODE_ENV !== 'test' && !value.GUEST_IDENTITY_PEPPER) {
       context.addIssue({ code: 'custom', path: ['GUEST_IDENTITY_PEPPER'], message: 'required outside test (keyed hash of the guest CPF)' });
+    }
+    if (value.NODE_ENV !== 'test' && !value.SECRET_ENVELOPE_KEY) {
+      context.addIssue({ code: 'custom', path: ['SECRET_ENVELOPE_KEY'], message: 'required outside test (seals the A1 certificate and its password)' });
     }
     if (value.WHATSAPP_MODE !== WHATSAPP_MODE.META) {
       if (resolveAppEnvironment(value) === 'production') {

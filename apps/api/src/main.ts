@@ -27,6 +27,7 @@ const application = createApplication({
   environment, database, userModule: await createStaffUserModule({ database, environment }), onFaviconChanged: () => faviconCache.invalidate(),
 });
 await application.initialize();
+application.services.certificateExpiryCheck.start();
 const { tenantsService, mediaStore } = application.services;
 async function loadTenantFavicon(): Promise<TenantMedia | undefined> {
   const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);

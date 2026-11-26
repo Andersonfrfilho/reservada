@@ -19,6 +19,7 @@ export const PERMISSION = {
   CONTENT_MANAGE: 'content:manage',
   BOT_MANAGE: 'bot:manage',
   SETTINGS_MANAGE: 'settings:manage',
+  COMPANY_MANAGE: 'company:manage',
   STAFF_MANAGE: 'staff:manage',
   AUDIT_READ: 'audit:read',
   SIMULATOR_USE: 'simulator:use',

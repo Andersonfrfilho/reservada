@@ -23,6 +23,10 @@ export const AUDIT_ACTION = {
   BOT_SETTINGS_CHANGED: 'bot.settings_changed',
   SITE_SETTINGS_CHANGED: 'site.settings_changed',
   BUSINESS_HOURS_CHANGED: 'business_hours.changed',
+  COMPANY_PROFILE_CHANGED: 'company.profile_changed',
+  COMPANY_THEME_CHANGED: 'company.theme_changed',
+  COMPANY_CERTIFICATE_UPLOADED: 'company.certificate_uploaded',
+  COMPANY_CERTIFICATE_REMOVED: 'company.certificate_removed',
 } as const;
 export type AuditAction = (typeof AUDIT_ACTION)[keyof typeof AUDIT_ACTION];
 

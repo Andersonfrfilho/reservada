@@ -1,0 +1,78 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { eq } from 'drizzle-orm';
+
+import type { Database } from '@/infra/database/connection';
+import { companyProfiles, tenants } from '@/infra/database/schema';
+import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
+import type { ActorParams, TenantsService } from '@/modules/tenants/tenants.service';
+import { isValidCnpj, normalizeCnpj } from '@/shared/text/cnpj';
+import { normalizePostalCode } from '@/shared/text/postalCode';
+
+import { CompanyTaxIdInvalidError } from './company.errors';
+import type { CompanyProfile, CompanyProfileInput, CompanyThemeInput } from './company.types';
+import { buildPublicTheme, type PublicTheme } from './companyTheme';
+
+type ProfileRow = typeof companyProfiles.$inferSelect;
+
+function toProfile(params: { readonly tradeName: string; readonly row: ProfileRow | undefined }): CompanyProfile {
+  const { row } = params;
+  return {
+    tradeName: params.tradeName, legalName: row?.legalName ?? '', taxId: row?.taxId ?? '',
+    municipalRegistration: row?.municipalRegistration ?? '', stateRegistration: row?.stateRegistration ?? '',
+    email: row?.email ?? '', phone: row?.phone ?? '',
+    address: {
+      postalCode: row?.postalCode ?? '', street: row?.street ?? '', streetNumber: row?.streetNumber ?? '', complement: row?.complement ?? '',
+      district: row?.district ?? '', city: row?.city ?? '', state: row?.state ?? '',
+    },
+  };
+}
+
+export class CompanyService {
+  constructor(private readonly database: Database, private readonly tenantsService: TenantsService) {}
+
+  async getProfile(tenantId: string): Promise<CompanyProfile> {
+    const tenant = await this.tenantsService.findById(tenantId);
+    const [row] = await this.database.select().from(companyProfiles).where(eq(companyProfiles.tenantId, tenantId));
+    return toProfile({ tradeName: tenant.name, row });
+  }
+
+  async findTaxId(tenantId: string): Promise<string | undefined> {
+    const [row] = await this.database.select({ taxId: companyProfiles.taxId }).from(companyProfiles).where(eq(companyProfiles.tenantId, tenantId));
+    return row?.taxId || undefined;
+  }
+
+  async updateProfile(params: ActorParams & { readonly input: CompanyProfileInput }): Promise<CompanyProfile> {
+    const { input } = params;
+    const taxId = normalizeCnpj(input.taxId);
+    if (taxId !== '' && !isValidCnpj(taxId)) throw new CompanyTaxIdInvalidError();
+    const values = {
+      legalName: input.legalName, taxId, municipalRegistration: input.municipalRegistration, stateRegistration: input.stateRegistration,
+      email: input.email, phone: input.phone.replace(/\D/g, ''), postalCode: normalizePostalCode(input.address.postalCode),
+      street: input.address.street, streetNumber: input.address.streetNumber, complement: input.address.complement,
+      district: input.address.district, city: input.address.city, state: input.address.state, updatedAt: new Date(),
+    };
+    await this.database.transaction(async (transaction) => {
+      await transaction.update(tenants).set({ name: input.tradeName, updatedAt: new Date() }).where(eq(tenants.id, params.tenantId));
+      await transaction.insert(companyProfiles).values({ tenantId: params.tenantId, ...values }).onConflictDoUpdate({ target: companyProfiles.tenantId, set: values });
+      // Field names only: the values (CNPJ, e-mail, address) never go to the audit trail.
+      await recordAudit({
+        executor: transaction, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.COMPANY_PROFILE_CHANGED,
+        targetKind: 'company', targetId: params.tenantId, metadata: { fields: Object.keys(values).filter((field) => field !== 'updatedAt') },
+      });
+    });
+    return this.getProfile(params.tenantId);
+  }
+
+  async getTheme(tenantId: string): Promise<CompanyThemeInput> {
+    return (await this.tenantsService.getSiteSettings(tenantId)).theme ?? {};
+  }
+
+  // Unset colors and the product font pair are stored as absent: the product look stays the default.
+  async updateTheme(params: ActorParams & { readonly theme: CompanyThemeInput }): Promise<PublicTheme> {
+    const settings = await this.tenantsService.mutateSiteSettings({
+      ...params, auditAction: AUDIT_ACTION.COMPANY_THEME_CHANGED,
+      mutate: async (current) => ({ ...current, theme: params.theme }),
+    });
+    return buildPublicTheme(settings.theme);
+  }
+}

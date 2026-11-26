@@ -7,6 +7,7 @@ const BASE = {
   DATABASE_URL: 'postgres://user:password@localhost:5442/reservada_test',
   JWT_SECRET: 'x'.repeat(32),
   GUEST_IDENTITY_PEPPER: 'p'.repeat(32),
+  SECRET_ENVELOPE_KEY: Buffer.alloc(32, 7).toString('base64'),
   PUBLIC_BASE_URL: 'https://reservada.example.com',
   PANEL_ORIGIN: 'https://reservada.example.com',
   SITE_ORIGIN: 'https://reservada.example.com',
@@ -50,5 +51,14 @@ describe('SITE_BASE_PATH', () => {
     for (const invalid of ['reservas', '/reservas/', '/a/../b', '']) {
       expect(() => parseEnvironment({ ...BASE, NODE_ENV: 'development', SITE_BASE_PATH: invalid })).toThrow('SITE_BASE_PATH');
     }
+  });
+});
+
+describe('SECRET_ENVELOPE_KEY', () => {
+  test('is required outside test and must decode to 32 bytes', () => {
+    const { SECRET_ENVELOPE_KEY: _removed, ...withoutKey } = BASE;
+    expect(() => parseEnvironment({ ...withoutKey, NODE_ENV: 'production' })).toThrow('SECRET_ENVELOPE_KEY');
+    expect(() => parseEnvironment({ ...BASE, NODE_ENV: 'production', SECRET_ENVELOPE_KEY: 'curta' })).toThrow('SECRET_ENVELOPE_KEY');
+    expect(parseEnvironment({ ...withoutKey, NODE_ENV: 'test' }).NODE_ENV).toBe('test');
   });
 });

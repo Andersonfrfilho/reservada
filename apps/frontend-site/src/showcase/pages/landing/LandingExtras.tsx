@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { DistanceWidget } from '../../components/DistanceWidget';
 import { Icon } from '../../components/Icon';
 import { PaymentInfo } from '../../components/PaymentInfo';
+import { useSiteLocation } from '../../hooks/useSiteLocation';
 
 const VALUES = [
   { icon: 'leaf', title: 'Sustentabilidade', text: 'Energia solar, reúso de água e horta orgânica.' },
@@ -24,6 +25,8 @@ export function PaymentSection(): ReactNode {
 }
 
 export function LocationSection(): ReactNode {
+  const location = useSiteLocation();
+  if (location === undefined) return null;
   return (
     <section className="section" id="como-chegar" aria-labelledby="location-title">
       <div className="location-card" data-reveal="">

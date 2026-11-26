@@ -1,13 +1,19 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
-import { MAPS_ROUTE_URL, useDistance } from '../hooks/useDistance';
+import type { SiteLocation } from '../../api/types';
+import { useDistance } from '../hooks/useDistance';
+import { useSiteLocation } from '../hooks/useSiteLocation';
 import { Icon } from './Icon';
 
 const FALLBACK_TEXT = 'Sem problema: o sítio fica em Ibiraci-MG, perto de Franca-SP e da Serra da Canastra.';
 
-export function DistanceWidget(): ReactNode {
-  const { state, request } = useDistance();
+function RouteLink({ routeUrl }: { readonly routeUrl: string }): ReactNode {
+  return <a className="distance-route" href={routeUrl} target="_blank" rel="noopener noreferrer"><Icon name="compass" /><span>Abrir rota no Google Maps</span></a>;
+}
+
+function DistanceWithCoordinates({ latitude, longitude, routeUrl }: { readonly latitude: number; readonly longitude: number; readonly routeUrl: SiteLocation['routeUrl'] }): ReactNode {
+  const { state, request } = useDistance({ latitude, longitude });
   return (
     <div className="distance-widget">
       <button type="button" className="btn btn-ghost btn-small" disabled={state.status === 'loading'} title="Usa sua localização só neste navegador, sem salvar" onClick={request}>
@@ -23,8 +29,15 @@ export function DistanceWidget(): ReactNode {
           </>
         )}
       </div>
-      <a className="distance-route" href={MAPS_ROUTE_URL} target="_blank" rel="noopener noreferrer"><Icon name="compass" /><span>Abrir rota no Google Maps</span></a>
+      <RouteLink routeUrl={routeUrl} />
       <p className="distance-privacy"><Icon name="lock" /><span>Sua localização é usada só no seu navegador e não é salva.</span></p>
     </div>
   );
+}
+
+export function DistanceWidget(): ReactNode {
+  const location = useSiteLocation();
+  if (location === undefined) return null;
+  if (location.latitude === null || location.longitude === null) return <div className="distance-widget"><RouteLink routeUrl={location.routeUrl} /></div>;
+  return <DistanceWithCoordinates latitude={location.latitude} longitude={location.longitude} routeUrl={location.routeUrl} />;
 }

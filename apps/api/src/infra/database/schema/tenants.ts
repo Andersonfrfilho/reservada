@@ -27,11 +27,19 @@ export type Announcement = {
   readonly endsOn: string;
 };
 
+export type SiteLocation = {
+  readonly latitude?: number | undefined;
+  readonly longitude?: number | undefined;
+  readonly mapsUrl?: string | undefined;
+  readonly routeUrl: string;
+};
+
 export type SiteSettings = {
   readonly socialLinks: SocialLinks;
   readonly metaPixelId: string;
   readonly googleTagId: string;
   readonly announcement: Announcement;
+  readonly location?: SiteLocation | undefined;
 };
 
 export const tenants = pgTable('tenants', {

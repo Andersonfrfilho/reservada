@@ -7,6 +7,7 @@ import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { ValidationError } from '@/shared/errors/AppError';
 
+import { normalizeSiteLocation } from './shared/siteLocation';
 import { activeAnnouncement, type TenantsService } from './tenants.service';
 
 const TAG = 'Configurações';
@@ -16,6 +17,17 @@ const PUBLIC_SITE_CACHE_SECONDS = 60;
 
 const optionalUrl = z.string().trim().max(300).refine((value) => value === '' || /^https?:\/\//.test(value), 'Use um link começando com https://')
   .transform((value) => value || undefined).optional();
+
+const locationSchema = z.object({
+  mapsUrl: z.string().trim().max(500).default(''),
+  latitude: z.number().finite().nullable().default(null),
+  longitude: z.number().finite().nullable().default(null),
+}).transform((value, context) => {
+  const result = normalizeSiteLocation(value);
+  if (result.isValid) return result.location;
+  context.addIssue({ code: 'custom', message: result.message });
+  return z.NEVER;
+});
 
 const siteSettingsSchema = z.object({
   socialLinks: z.object({
@@ -39,6 +51,7 @@ const siteSettingsSchema = z.object({
     endsOn: z.string().regex(DATE_PATTERN, 'Data inválida').or(z.literal('')),
   }).refine((value) => !value.isEnabled || value.title.length > 0, { message: 'Informe o título do aviso', path: ['title'] })
     .refine((value) => !value.startsOn || !value.endsOn || value.startsOn <= value.endsOn, { message: 'O fim precisa ser depois do início', path: ['endsOn'] }),
+  location: locationSchema.optional(),
 });
 
 const businessHoursSchema = z.object({
@@ -87,9 +100,10 @@ export function buildTenantsRoutes({ tenantsService, packagesService }: TenantsR
         const toPublic = (category: 'lodging' | 'event') => active.filter((item) => item.category === category).map((item) => ({
           id: item.id, name: item.name, priceCents: item.priceCents, priceNote: item.priceNote, includes: item.includes, capacity: item.capacity,
         }));
-        const { socialLinks, metaPixelId, googleTagId } = tenant.siteSettings;
+        const { socialLinks, metaPixelId, googleTagId, location } = tenant.siteSettings;
         const body = JSON.stringify({ data: {
           name: tenant.name, socialLinks, metaPixelId, googleTagId,
+          location: location === undefined ? null : { latitude: location.latitude ?? null, longitude: location.longitude ?? null, routeUrl: location.routeUrl },
           announcement: activeAnnouncement({ tenant, now: new Date() }),
           packages: { lodging: toPublic('lodging'), event: toPublic('event') },
         } });

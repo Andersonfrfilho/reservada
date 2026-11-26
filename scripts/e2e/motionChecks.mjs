@@ -119,7 +119,7 @@ export async function checkPanelModal(page, check) {
   await page.keyboard.press('Escape');
 }
 
-export async function checkReducedMotion(browser, baseUrl, openOwnerPanel, watch, check) {
+export async function checkReducedMotion(browser, baseUrl, openOwnerPanel, watch, check, extra = async () => undefined) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'] });
   const site = await context.newPage();
   watch(site, 'movimento-reduzido');
@@ -145,5 +145,6 @@ export async function checkReducedMotion(browser, baseUrl, openOwnerPanel, watch
   await panel.getByRole('button', { name: 'Nova reserva' }).click();
   await panel.waitForSelector('dialog.modal[open]');
   check('m', 'reducedMotion: modal do painel abre sem animação rodando', (await panel.evaluate(() => document.getAnimations().length)) === 0);
+  await extra(panel);
   await panel.context().close();
 }

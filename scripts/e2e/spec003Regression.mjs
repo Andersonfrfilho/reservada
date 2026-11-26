@@ -7,6 +7,7 @@ import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
+import { checkProductSwitch, checkUserSwitch } from './switchChecks.mjs';
 import { checkConcurrentRefresh } from './sessionChecks.mjs';
 import { checkChipTransition, checkPanelModal, checkPanelToast, checkReducedMotion, checkSiteOverlays, checkTabSlide } from './motionChecks.mjs';
 
@@ -243,7 +244,12 @@ async function main() {
     ownerPage.baseUrl = BASE_URL;
     await checkPanelModal(ownerPage, check);
     await checkConcurrentRefresh(ownerPage, BASE_URL, check);
-    await checkReducedMotion(browser, BASE_URL, openOwnerPanel, watch, check);
+    await checkUserSwitch(ownerPage, { baseUrl: BASE_URL, owner: { email: OWNER_EMAIL, password: OWNER_PASSWORD }, runId, isReduced: false }, check);
+    await checkProductSwitch(ownerPage, BASE_URL, false, check);
+    await checkReducedMotion(browser, BASE_URL, openOwnerPanel, watch, check, async (reducedPanel) => {
+      await checkUserSwitch(reducedPanel, { baseUrl: BASE_URL, owner: { email: OWNER_EMAIL, password: OWNER_PASSWORD }, runId: `${runId}r`, isReduced: true }, check);
+      await checkProductSwitch(reducedPanel, BASE_URL, true, check);
+    });
   } finally {
     await browser.close();
   }

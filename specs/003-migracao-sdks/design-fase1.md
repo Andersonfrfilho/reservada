@@ -328,3 +328,19 @@ para aplicar depois da publicação e do bump das três dependências.
 - **28 (geral).** `conversations-ui`: a paginação de mensagens manda só `before` (timestamp em ms). O Reservada já aceita `beforeId`; pedido ao UI: enviar o id
   da mensagem mais antiga da tela como cursor, para a ordem `(createdAt, id)` valer ponta a ponta.
   **28 FECHADA (2026-11-26, `conversations-ui` 0.19.0, PR #25):** o painel envia `beforeId` junto com `before` (ms); a rota passou a aceitar `before` em milissegundos além de ISO (antes responderia 400).
+
+## Novidades: editor (aguarda PR)
+
+SDK PR #33 (`feat/content-ui-editor`): content-ui minor (barra de formatação, emoji, imagem no corpo por upload, seletor de arquivo em pt-BR, `showFormattingToolbar`, `renderDateTimeInput`), products-ui minor (`renderTimeInput`), conversations-ui minor (`renderDateInput`).
+
+Feito no app (commit `ec1f686`, depende da versão publicada): `apps/frontend-panel/src/ui/DateTimeInput.tsx` (SingleDatePicker + TimeInput 24h do painel) injetado em `NewsPage`:
+
+```tsx
+<ContentWorkspace newPostDefaults={...} renderDateTimeInput={(props) => <DateTimeInput {...props} />} />
+```
+
+Verificado localmente com o `dist` do PR sobreposto em `node_modules/.bun/@adatechnology+content-ui@0.1.0+*/…/content-ui/dist` (original em `dist.orig`; `node_modules` é ignorado pelo git). Ao publicar: subir a versão de `@adatechnology/content-ui` em `apps/frontend-panel/package.json` + lockfile, e apagar `dist.orig`.
+
+Pendente do mesmo PR (mesmo padrão, após publicar products-ui / conversations-ui):
+- `ProductForm renderTimeInput={({ id, label, value, onChange }) => <Field…><TimeInput aria-label={label} value={value} onChange={onChange} /></Field>}`
+- `DocumentsWorkspace renderDateInput={({ label, value, onChange }) => <SingleDatePicker id={label} value={value} onChange={onChange} />}`

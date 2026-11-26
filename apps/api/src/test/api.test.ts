@@ -176,6 +176,19 @@ describe('A5.1 A5.3 staff access', () => {
     expect((await context.request({ method: 'GET', path: '/v1/reservations', token })).status).toBe(200);
   });
 
+  test('front desk gets no identity on the catalog and message-template routes; the owner gets 200', async () => {
+    await context.request({ method: 'POST', path: '/v1/staff', token: ownerToken, body: { name: 'Cris', email: 'cris@teste.local', password: 'cris-12345', role: 'front_desk' } });
+    const login = await context.request({ method: 'POST', path: '/v1/auth/login', body: { email: 'cris@teste.local', password: 'cris-12345' }, ip: 'cris' });
+    const frontDeskToken = dataOf<{ accessToken: string }>(login.body).accessToken;
+    const adminRoutes = ['/v1/catalogs', '/v1/products', '/v1/notification-template-definitions'];
+    for (const path of adminRoutes) {
+      expect([401, 403]).toContain((await context.request({ method: 'GET', path, token: frontDeskToken })).status);
+      expect((await context.request({ method: 'GET', path, token: ownerToken })).status).toBe(200);
+    }
+    const template = { key: 'bot.welcome', channel: 'whatsapp', locale: 'pt-BR', body: 'Oi' };
+    expect([401, 403]).toContain((await context.request({ method: 'POST', path: '/v1/notification-templates', token: frontDeskToken, body: template })).status);
+  });
+
   test('the last owner cannot be deactivated', async () => {
     const me = dataOf<{ id: string }>((await context.request({ method: 'GET', path: '/v1/me', token: ownerToken })).body);
     const response = await context.request({ method: 'PATCH', path: `/v1/staff/${me.id}`, token: ownerToken, body: { status: 'inactive' } });

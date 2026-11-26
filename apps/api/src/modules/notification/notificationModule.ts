@@ -33,7 +33,7 @@ export function createReservadaNotificationModule(params: { readonly database: D
 
 // Templates only (list, edit, restore default, variables), for staff who can manage the robot.
 export function buildNotificationHttp(params: { readonly notification: NotificationModule; readonly userModule: UserModule }): ModuleFetchRouter {
-  const routes = createNotificationRoutes({ module: params.notification }).filter((route) => route.path.startsWith(TEMPLATE_ROUTE_PREFIX));
+  const routes = createNotificationRoutes({ module: params.notification, scopes: { admin: [ADMIN_SCOPE] } }).filter((route) => route.path.startsWith(TEMPLATE_ROUTE_PREFIX));
   return createModuleFetchRouter({
     routes,
     basePath: '/v1',

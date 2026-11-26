@@ -53,7 +53,7 @@
 
 - [x] T2b.1 Fixar as versões exatas acima nos `package.json` de `apps/*`; `bun install`; `make typecheck` e `make test`
   verdes, corrigindo só quebra mecânica de tipo.
-- [ ] T2b.2 Escopos de admin (module-http 0.2.0 nega rota de admin sem escopo): `buildCatalogHttp` passa
+- [x] T2b.2 Escopos de admin (module-http 0.2.0 nega rota de admin sem escopo): `buildCatalogHttp` passa
   `scopes: { read: ['admin'], write: ['admin'] }` a `createCatalogRoutes`; `buildNotificationHttp` passa
   `scopes: { admin: ['admin'] }`. Teste de API: recepção (sem `catalog:manage`) recebe 401/403 nas rotas do catálogo;
   dono recebe 200. Apagar o comentário "module-http does not check the scope list" de `catalogHttp.ts`.

@@ -45,8 +45,6 @@ export function CompanyPage(): ReactNode {
   const activeId = tabs.find((tab) => `#${tab.id}` === location.hash)?.id ?? tabs[0]?.id;
   const isProfileTab = activeId === 'identificacao' || activeId === 'contato';
 
-  useEffect(() => { document.getElementById(`tab-${activeId}`)?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [activeId]);
-
   useEffect(() => {
     if (!isProfileTab || !form.isDirty) return undefined;
     const warn = (event: BeforeUnloadEvent): void => event.preventDefault();

@@ -1,6 +1,4 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { RuntimeTheme } from '../lib/applyTheme';
-
 export type ReservationKind = 'lodging' | 'event';
 export type ReservationStatus = 'pending' | 'confirmed' | 'refused' | 'cancelled';
 
@@ -61,7 +59,6 @@ export type SiteBrand = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'fa
 export type SiteData = SitePresentation & {
   readonly name: string;
   readonly brand: SiteBrand;
-  readonly theme?: RuntimeTheme;
   readonly photos: { readonly hero: readonly string[]; readonly gallery: readonly string[] };
   readonly tagline: string;
   readonly cityLabel: string;

@@ -19,10 +19,8 @@
   --banner-h: 34px;
   --radius: 16px;
   --shadow: 0 10px 30px rgba(13, 74, 76, 0.14);
-  font-family: var(--font-body, 'Space Grotesk', system-ui, sans-serif);
+  font-family: 'Space Grotesk', system-ui, sans-serif;
 }
-
-.showcase h1, .showcase h2, .showcase h3 { font-family: var(--font-heading, inherit); }
 
 .showcase *, .showcase *::before, .showcase *::after { box-sizing: border-box; }
 .showcase { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }

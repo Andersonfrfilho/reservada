@@ -4,7 +4,6 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { SiteData, SitePresentation } from '../api/types';
-import { applyTheme } from '../lib/applyTheme';
 import { DEFAULT_SITE_NAME, SITE_ASSET_PREFIX } from '../lib/constants';
 import { fetchSiteConfig, type SiteConfig } from '../lib/tenant';
 import { usePreviewedSite } from '../preview/usePreviewedSite';
@@ -32,9 +31,6 @@ export function SiteProvider({ children }: { children: ReactNode }): ReactNode {
       isActive = false;
     };
   }, []);
-
-  const theme = state.status === 'ready' ? state.site.theme : undefined;
-  useEffect(() => { applyTheme(theme); }, [theme]);
 
   const faviconUrl = state.status === 'ready' ? state.site.brand.faviconUrl : null;
   useEffect(() => {

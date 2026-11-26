@@ -67,7 +67,7 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 52 | Área WhatsApp no menu (Conversas, Modelos, Respostas rápidas, Documentos, Conexão) | ⏳ | — |
 | 53 | Menu Empresa (CNPJ, marca, cores, fonte, endereço, certificado A1) | ⏳ | — |
 | 54 | Sino de notificações em tempo real | ⏳ | — |
-| 55 | Resumo da conversa sem texto inacessível (tooltip ou lista completa) | ⏳ | — |
+| 55 | Resumo da conversa sem texto inacessível (tooltip ou lista completa) | 🟡 PR #37 da lib | resumo-lista-*.png |
 | 55b | Robô: "sair/cancelar/voltar/menu/atendente" em qualquer passo + teste real de todos os fluxos (tabela passou/falhou) | ⏳ | docs/bot-e2e-matrix.md |
 | 56 | Fontes do projeto | ❓ escolher A, B ou C | fontes-landing.png |
 | 57 | Pacote "Master": tirar ou renomear | ❓ | — |

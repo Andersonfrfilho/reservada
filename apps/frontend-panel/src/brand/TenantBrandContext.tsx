@@ -1,12 +1,10 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { applyTheme, type RuntimeTheme } from './applyTheme';
-
 export type BrandVariant = 'logo' | 'mark' | 'light';
 
 type SiteConfig = { readonly tenantSlug: string; readonly environment: string };
-type PublicSite = { readonly name: string; readonly brand: Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>>; readonly theme?: RuntimeTheme };
+type PublicSite = { readonly name: string; readonly brand: Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>> };
 
 export type TenantBrand = {
   readonly name: string;
@@ -53,9 +51,6 @@ export function TenantBrandProvider({ children }: { children: ReactNode }): Reac
   }, [loaded, reload]);
 
   useEffect(() => { document.title = `${value.name} · Painel`; }, [value.name]);
-
-  const theme = loaded?.site.theme;
-  useEffect(() => { applyTheme(theme); }, [theme]);
 
   const faviconUrl = loaded?.site.brand.faviconUrl ?? DEFAULT_FAVICON_URL;
   useEffect(() => {

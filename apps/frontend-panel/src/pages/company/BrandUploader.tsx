@@ -1,15 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useState, type ReactNode } from 'react';
 
-import type { ImageEditResult } from '@adatechnology/image-editor-ui';
-
 import { getBrand, removeBrandImage, uploadBrandImage, type BrandSlot, type BrandUrls } from '@/api/brandApi';
 import { errorMessage } from '@/api/http';
 import { useTenantBrand } from '@/brand/TenantBrandContext';
 import { useResource } from '@/hooks/useResource';
 import { FilePicker } from '@/ui/FilePicker';
-import { Icon } from '@/ui/Icon';
-import { PhotoEditorDialog, resultToFile } from '@/ui/PhotoEditorDialog';
 import { Tooltip } from '@/ui/Tooltip';
 import { useToast } from '@/ui/Toast';
 
@@ -23,17 +19,12 @@ const SLOTS: readonly SlotDefinition[] = [
 ];
 const ACCEPTED_TYPES = 'image/png,image/webp,image/jpeg,image/svg+xml';
 
-type BrandSlotCardProps = { definition: SlotDefinition; url: string | null; isBusy: boolean; onPick: (slot: BrandSlot, file: File) => void; onRemove: (slot: BrandSlot) => void; onEdit: (slot: BrandSlot) => void };
+type BrandSlotCardProps = { definition: SlotDefinition; url: string | null; isBusy: boolean; onPick: (slot: BrandSlot, file: File) => void; onRemove: (slot: BrandSlot) => void };
 
-function BrandSlotCard({ definition, url, isBusy, onPick, onRemove, onEdit }: BrandSlotCardProps): ReactNode {
+function BrandSlotCard({ definition, url, isBusy, onPick, onRemove }: BrandSlotCardProps): ReactNode {
   return (
     <div className="brand-slot">
-      {url ? (
-        <button type="button" className="photo-thumb brand-thumb" disabled={isBusy} aria-label={`Editar ${definition.label}`} onClick={() => onEdit(definition.slot)}>
-          <span className="brand-preview" data-slot={definition.slot}><img src={url} alt={`${definition.label} atual`} /></span>
-          <span className="photo-thumb-badge"><Icon name="edit" />Editar</span>
-        </button>
-      ) : <div className="brand-preview" data-slot={definition.slot}><span>Padrão do sistema</span></div>}
+      <div className="brand-preview" data-slot={definition.slot}>{url ? <img src={url} alt={`${definition.label} atual`} /> : <span>Padrão do sistema</span>}</div>
       <strong>{definition.label}</strong>
       <Tooltip text={definition.hint}><small className="brand-hint">{definition.hint}</small></Tooltip>
       <div className="brand-actions">
@@ -49,30 +40,19 @@ export function BrandUploader(): ReactNode {
   const brand = useTenantBrand();
   const resource = useResource(getBrand, []);
   const [isBusy, setIsBusy] = useState(false);
-  const [editingSlot, setEditingSlot] = useState<BrandSlot>();
 
-  async function handleChange(action: () => Promise<BrandUrls>, successMessage: string): Promise<boolean> {
+  async function handleChange(action: () => Promise<BrandUrls>, successMessage: string): Promise<void> {
     setIsBusy(true);
     try {
       resource.setData(await action());
       brand.reload();
       toast.success(successMessage);
-      return true;
     } catch (caught) {
       toast.error(errorMessage(caught));
-      return false;
     } finally {
       setIsBusy(false);
     }
   }
-
-  async function handleSaveEdit(result: ImageEditResult): Promise<void> {
-    if (!editingSlot) return;
-    const isSaved = await handleChange(() => uploadBrandImage({ slot: editingSlot, file: resultToFile(result, editingSlot) }), 'Imagem atualizada.');
-    if (isSaved) setEditingSlot(undefined);
-  }
-
-  const editingUrl = editingSlot ? resource.data?.[SLOTS.find((definition) => definition.slot === editingSlot)?.urlKey ?? 'logoUrl'] : null;
 
   return (
     <section className="card">
@@ -82,12 +62,9 @@ export function BrandUploader(): ReactNode {
         {SLOTS.map((definition) => (
           <BrandSlotCard key={definition.slot} definition={definition} url={resource.data?.[definition.urlKey] ?? null} isBusy={isBusy || resource.isLoading}
             onPick={(slot, file) => void handleChange(() => uploadBrandImage({ slot, file }), 'Imagem enviada.')}
-            onRemove={(slot) => void handleChange(() => removeBrandImage(slot), 'Voltou para a imagem padrão.')} onEdit={setEditingSlot} />
+            onRemove={(slot) => void handleChange(() => removeBrandImage(slot), 'Voltou para a imagem padrão.')} />
         ))}
       </div>
-      {editingSlot && editingUrl ? (
-        <PhotoEditorDialog source={editingUrl} use="brand" outputType="image/png" maxOutputSide={1024} isSaving={isBusy} onSave={(result) => void handleSaveEdit(result)} onClose={() => setEditingSlot(undefined)} />
-      ) : null}
     </section>
   );
 }

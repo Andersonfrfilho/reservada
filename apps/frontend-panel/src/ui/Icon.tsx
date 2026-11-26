@@ -26,13 +26,19 @@ const PATHS = {
   copy: 'M9 9h10v11H9V9Zm-4 6V4h10',
   check: 'm5 12 5 5 9-10',
   news: 'M4 5h13a1 1 0 0 1 1 1v13H6a2 2 0 0 1-2-2V5Zm14 4h2v8a2 2 0 0 1-2 2M7 9h7M7 13h7',
+  'chevron-left': 'm15 18-6-6 6-6',
+  'chevron-right': 'm9 18 6-6-6-6',
+  'chevron-down': 'm6 9 6 6 6-6',
+  'arrow-right': 'M5 12h14M12 5l7 7-7 7',
+  sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4',
+  party: 'M5.8 11.3 2 22l10.7-3.8M6 12l6 6M4 3h.01M22 8h.01M15 2h.01M22 20h.01M11 8c1-3 4-3 5 0M13 13c3-1 3-4 0-5',
 } as const;
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name }: { name: IconName }): ReactNode {
+export function Icon({ name, className }: { name: IconName; className?: string }): ReactNode {
   return (
-    <svg className="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className={className ? `icon ${className}` : 'icon'} viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={PATHS[name]} />
     </svg>
   );

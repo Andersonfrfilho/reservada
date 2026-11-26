@@ -8,6 +8,8 @@ import type { Reservation, ReservationInput } from '@/api/types';
 import { useResource } from '@/hooks/useResource';
 import { todayIsoDate } from '@/lib/format';
 import { KIND_LABEL } from '@/lib/labels';
+import { DateRangePicker } from '@/ui/dateRange/DateRangePicker';
+import { parseIso, toIso } from '@/ui/dateRange/dateHelpers';
 import { Field } from '@/ui/Field';
 import { Modal } from '@/ui/Modal';
 import { useToast } from '@/ui/Toast';
@@ -93,12 +95,15 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
           <Field label="Número de pessoas" error={errors.guests}>
             {(props) => <input {...props} type="number" min={1} value={values.guests} onChange={(event) => patch({ guests: Number(event.target.value) })} />}
           </Field>
-          <Field label={values.kind === 'lodging' ? 'Entrada' : 'Data do evento'} error={errors.checkIn}>
-            {(props) => <input {...props} type="date" value={values.checkIn} onChange={(event) => patch({ checkIn: event.target.value })} />}
-          </Field>
-          <Field label={values.kind === 'lodging' ? 'Saída' : 'Fim do evento (opcional)'} error={errors.checkOut}>
-            {(props) => <input {...props} type="date" min={values.checkIn} value={values.checkOut ?? ''} onChange={(event) => patch({ checkOut: event.target.value || null })} />}
-          </Field>
+          <div className="is-wide">
+            <Field label={values.kind === 'lodging' ? 'Datas de entrada e saída' : 'Data do evento'} error={errors.checkIn ?? errors.checkOut}>
+              {(props) => (
+                <DateRangePicker id={props.id} isInvalid={props['aria-invalid']} describedBy={props['aria-describedby']} isCheckOutOptional={values.kind !== 'lodging'}
+                  range={{ checkIn: parseIso(values.checkIn), checkOut: values.checkOut ? parseIso(values.checkOut) : undefined }}
+                  onChange={(next) => patch({ checkIn: next.checkIn ? toIso(next.checkIn) : '', checkOut: next.checkOut ? toIso(next.checkOut) : null })} />
+              )}
+            </Field>
+          </div>
           <div className="is-wide">
             <Field label="Observações">
               {(props) => <textarea {...props} value={values.notes} onChange={(event) => patch({ notes: event.target.value })} />}

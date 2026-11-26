@@ -1,0 +1,103 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { ReactNode } from 'react';
+
+import { findHoliday, listHolidaysInMonth } from './holidays';
+import { MONTH_NAMES, WEEKDAY_ABBREVIATIONS, addDays, diffInDays, formatFullDate, pluralize, toIso, today } from './dateHelpers';
+
+const WEEKDAY_HEADERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const SUNDAY = 0;
+const SATURDAY = 6;
+
+export type DateRangeSelection = {
+  readonly checkIn: Date | undefined;
+  readonly checkOut: Date | undefined;
+  readonly hover: Date | undefined;
+  readonly focusDate: Date;
+};
+
+type DateRangeMonthProps = {
+  readonly monthStart: Date;
+  readonly selection: DateRangeSelection;
+  readonly onPick: (date: Date) => void;
+  readonly onHover: (date: Date) => void;
+};
+
+function isSameDay(first: Date | undefined, second: Date | undefined): boolean {
+  return first !== undefined && second !== undefined && diffInDays(first, second) === 0;
+}
+
+function bandOf(date: Date, checkIn: Date | undefined, end: Date | undefined): string {
+  if (checkIn === undefined || end === undefined) return '';
+  const startsRow = date.getDay() === SUNDAY || date.getDate() === 1;
+  const endsRow = date.getDay() === SATURDAY || addDays(date, 1).getDate() === 1;
+  if (date > checkIn && date < end) return `mid${startsRow ? ' cap-left' : ''}${endsRow ? ' cap-right' : ''}`;
+  if (isSameDay(date, checkIn) && !endsRow) return 'start';
+  if (isSameDay(date, end) && !startsRow) return 'end';
+  return '';
+}
+
+function buildClassName(date: Date, selection: DateRangeSelection, end: Date | undefined): string {
+  const { checkIn, checkOut, hover } = selection;
+  const classes = ['day'];
+  if (findHoliday(date) !== undefined) classes.push('is-holiday');
+  if (isSameDay(date, today())) classes.push('is-today');
+  if (isSameDay(date, checkIn)) classes.push('is-start');
+  if (isSameDay(date, checkOut)) classes.push('is-end');
+  if (checkOut === undefined && end !== undefined) classes.push('is-preview');
+  const isPreviewEnd = checkOut === undefined && checkIn !== undefined && hover !== undefined && isSameDay(date, hover) && date > checkIn;
+  if (isPreviewEnd) classes.push('is-preview-end');
+  return classes.join(' ');
+}
+
+function buildTip(date: Date): string | undefined {
+  const holiday = findHoliday(date);
+  const parts = [date < today() ? 'Data passada' : '', isSameDay(date, today()) ? 'Hoje' : '', holiday === undefined ? '' : `Feriado: ${holiday}`].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : undefined;
+}
+
+function DayButton({ date, selection, onPick, onHover }: { readonly date: Date } & Omit<DateRangeMonthProps, 'monthStart'>): ReactNode {
+  const { checkIn, checkOut, hover, focusDate } = selection;
+  const end = checkOut ?? (hover !== undefined && checkIn !== undefined && hover > checkIn ? hover : undefined);
+  const holiday = findHoliday(date);
+  const isPreviewEnd = checkOut === undefined && checkIn !== undefined && hover !== undefined && isSameDay(date, hover) && date > checkIn;
+  const band = bandOf(date, checkIn, end);
+  return (
+    <button type="button" className={buildClassName(date, selection, end)} data-iso={toIso(date)} data-band={band === '' ? undefined : band}
+      data-nights={isPreviewEnd && checkIn !== undefined ? pluralize(diffInDays(checkIn, date), 'noite', 'noites') : undefined}
+      data-tip={buildTip(date)} aria-label={`${formatFullDate(date)}${holiday === undefined ? '' : `, feriado: ${holiday}`}`}
+      aria-pressed={isSameDay(date, checkIn) || isSameDay(date, checkOut)} tabIndex={isSameDay(date, focusDate) ? 0 : -1}
+      disabled={date < today()} onClick={() => onPick(date)} onMouseOver={() => onHover(date)}>
+      <i className="day-band" aria-hidden="true" />
+      <span>{date.getDate()}</span>
+    </button>
+  );
+}
+
+function HolidayNotes({ monthStart }: { readonly monthStart: Date }): ReactNode {
+  const holidays = listHolidaysInMonth(monthStart);
+  if (holidays.length === 0) return null;
+  return (
+    <ul className="holiday-notes" aria-label="Feriados do mês">
+      {holidays.map(({ date, name }) => <li key={name + date.getDate()}><span className="holiday-day">{WEEKDAY_ABBREVIATIONS[date.getDay()]} {date.getDate()}</span>{name}</li>)}
+    </ul>
+  );
+}
+
+// The prototype's buildMonth: day grid with range band, holiday ring and the month's holiday notes.
+export function DateRangeMonth({ monthStart, selection, onPick, onHover }: DateRangeMonthProps): ReactNode {
+  const total = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
+  const title = `${MONTH_NAMES[monthStart.getMonth()]} ${monthStart.getFullYear()}`;
+  return (
+    <section className="month" aria-label={title}>
+      <h3>{title}</h3>
+      <div className="month-grid">
+        {WEEKDAY_HEADERS.map((letter, index) => <span key={index} className="day-header" aria-hidden="true">{letter}</span>)}
+        {Array.from({ length: monthStart.getDay() }, (_, index) => <span key={`blank-${index}`} className="day-blank" />)}
+        {Array.from({ length: total }, (_, index) => (
+          <DayButton key={index} date={new Date(monthStart.getFullYear(), monthStart.getMonth(), index + 1)} selection={selection} onPick={onPick} onHover={onHover} />
+        ))}
+      </div>
+      <HolidayNotes monthStart={monthStart} />
+    </section>
+  );
+}

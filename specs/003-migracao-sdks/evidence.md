@@ -533,3 +533,9 @@ Versões: `meta-whatsapp-contracts` 0.11.0, `meta-whatsapp-module` 0.14.0, `conv
 - `onFlowRunnerError` só dispara com as tentativas esgotadas; a atividade `bot.reply_failed` passa a guardar `attempts`, `messageKind` e `isTransient` (de `details.send`) e a conversa vai para "aguardando atendimento".
 - Testes (`api.test.ts`, com `failures.connectionDrops` no Graph falso: o `fetch` rejeita antes de chegar ao servidor, como queda de rede): cai 1x -> a resposta chega, sem `bot.reply_failed` e sem pedir humano;
   cai sempre -> 3 tentativas, `bot.reply_failed` com `attempts: 3, isTransient: true` e humano chamado. O teste antigo do 503 (recusa, sem retry) segue valendo.
+
+### Extra. Reveal da landing deixava 15 de 29 `[data-reveal]` com `opacity: 0` (achado de `animacoes-003.md`)
+- Causa: `useRevealOnScroll` marcava os elementos com `data-reveal-observed` no DOM; o `StrictMode` roda o efeito duas vezes, o 1º observer era desconectado e o 2º pulava os já marcados.
+- Correção (`frontend-site/src/showcase/hooks/useRevealOnScroll.ts`): a marca saiu do DOM; cada execução do efeito guarda os observados num `WeakSet` próprio, então é idempotente. O `MutationObserver` segue reobservando o que entra depois (cartões do catálogo) e
+  `prefers-reduced-motion`/sem `IntersectionObserver` continua tornando tudo visível sem animação.
+- `make e2e`: etapa nova `e` (`stepReveal`) rola a landing até o fim em passos de 400 px, esperando 300 ms, e exige 0 elementos `[data-reveal]` com opacidade computada 0 contra o build servido na 4120.

@@ -204,6 +204,23 @@ async function stepC(browser, ownerPage, shotsDir, whatsapp) {
   await expectAdaFooter(page, 'd', 'site (landing)');
 }
 
+// Scrolls the landing to the end in steps; every [data-reveal] must end visible (StrictMode ran the reveal effect twice and left half of them at opacity 0).
+async function stepReveal(browser) {
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  await page.goto(`${BASE_URL}/reservas/`);
+  await page.waitForSelector('footer');
+  const total = await page.locator('[data-reveal]').count();
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y <= height; y += 400) {
+    await page.evaluate((top) => window.scrollTo(0, top), y);
+    await page.waitForTimeout(300);
+  }
+  await page.waitForTimeout(900);
+  const hidden = await page.evaluate(() => [...document.querySelectorAll('[data-reveal]')].filter((element) => getComputedStyle(element).opacity === '0').length);
+  check('e', 'landing rolada até o fim: nenhum [data-reveal] fica com opacity 0', total > 0 && hidden === 0, `${total - hidden}/${total} visíveis`);
+  await page.context().close();
+}
+
 async function main() {
   mkdirSync(SHOTS_DIR, { recursive: true });
   const browser = await chromium.launch();
@@ -214,6 +231,7 @@ async function main() {
     await expectAdaFooter(ownerPage, 'd', 'Conversas com simulador');
     await stepB(ownerPage, code, SHOTS_DIR);
     await stepC(browser, ownerPage, SHOTS_DIR, whatsapp);
+    await stepReveal(browser);
   } finally {
     await browser.close();
   }

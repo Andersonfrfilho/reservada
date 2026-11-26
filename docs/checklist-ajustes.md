@@ -101,25 +101,27 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | R2 | Salvar produto com foto falhava em silêncio (URL da imagem relativa recusada pelo catálogo) | 🟡 |
 | R3 | Tag ativa de Novidades com texto da mesma cor do fundo (SDK) | 🟡 app / ⏳ SDK |
 | R4 | Capas de Novidades importadas apontando para a porta errada (falta `PUBLIC_BASE_URL` no import local) | ✅ dados corrigidos; documentar |
-| R5 | Commits cruzados entre trabalhos paralelos: HEAD só compila quando Clientes/reserva de mesa forem commitados; journal de migrations com numeração a conferir | ⏳ |
+| R5 | Commits cruzados entre trabalhos paralelos: HEAD só compila quando Clientes/reserva de mesa forem commitados; journal de migrations com numeração a conferir | ✅ integração (migrations 0000–0016, lockfile, tsc 0 erros, 528 testes) |
 | R6 | Busca de Clientes com erro de SQL (42601) | ✅ suíte completa passa (528) |
 | R7 | Testes de reserva/orçamento quebrados pela exigência de CPF (atualizar testes) | ✅ suíte completa passa (528) |
 | R8 | Selects nativos ainda dentro dos SDKs (conversas: modelos, fluxos, documentos; produtos: formulário) | ⏳ PR geral nos SDKs |
 | R9 | Painel sem componente de tooltip próprio (botões só de ícone usam só `aria-label`) | ⏳ |
 | R10 | Contraste AA não medido por ferramenta, só no olho | ⏳ auditoria |
 | R11 | URL assinada da foto do usuário expira em ~3 h e volta para a inicial até recarregar a lista | ⏳ |
-| R12 | Bancos de teste extras criados durante o trabalho (reservada_test_avatar, reservada_guestcpf_test, reservada_007_test) | ⏳ limpar ao final |
+| R12 | Bancos de teste extras criados durante o trabalho (reservada_test_avatar, reservada_guestcpf_test, reservada_007_test) | ✅ integração (migrations 0000–0016, lockfile, tsc 0 erros, 528 testes) |
 | R13 | Conversas de simulador soltas em números de teste | ⏳ limpar ao final |
 | R15 | Servidor local sem PUBLIC_BASE_URL gerava links com a porta errada (4100) → reiniciado com a URL certa | ✅ |
 | R16 | Afirmei que todos os fluxos do robô estavam testados sem ter testado os comandos globais no meio dos fluxos | ✅ matriz completa 139/139 numa rodada |
-| R17 | Integração pendente: journal de migrations (0012–0015) e bun.lock fora de commit; tsc quebrado em arquivos em andamento; overlays de SDK em node_modules | ⏳ passo de integração ao final |
+| R17 | Integração pendente: journal de migrations (0012–0015) e bun.lock fora de commit; tsc quebrado em arquivos em andamento; overlays de SDK em node_modules | ✅ integração (migrations 0000–0016, lockfile, tsc 0 erros, 528 testes) |
 | R18 | Lista de UF (27 itens) sem busca no seletor (§11 pede busca acima de ~8) | ⏳ |
 | R19 | Sino: renovar a conexão em tempo real quando o token expira (hoje cai para atualização a cada 60 s) | ⏳ |
 | R20 | Sino: silenciar por categoria depende de melhoria no SDK de notificações | ⏳ |
-| R21 | Tabela de mídia do WhatsApp criada fora do journal de migrations (passar para migration Drizzle na integração) | ⏳ |
+| R21 | Tabela de mídia do WhatsApp criada fora do journal de migrations (passar para migration Drizzle na integração) | ✅ integração (migrations 0000–0016, lockfile, tsc 0 erros, 528 testes) |
 | R22 | SDK grava todo arquivo do simulador como audio/ogg; customers-ui sem telefone na lista; customer-module sem busca por documento | ⏳ PR geral |
 | R23 | Caixas de seleção de linha nativas (só com a cor do painel) | ⏳ |
-| R24 | Tabelas da figurinha criadas fora do journal de migrations (passar para migration Drizzle na integração) | ⏳ |
-| R25 | Tokens de campo definidos em dois lugares (base.css e fieldTokens.css) — unificar na integração | ⏳ |
-| R26 | CLAUDE.md sendo reescrito por outra sessão a partir de base antiga — reconciliar na integração | ⏳ |
+| R24 | Tabelas da figurinha criadas fora do journal de migrations (passar para migration Drizzle na integração) | ✅ integração (migrations 0000–0016, lockfile, tsc 0 erros, 528 testes) |
+| R25 | Tokens de campo definidos em dois lugares (base.css e fieldTokens.css) — unificar na integração | ✅ integração (migrations 0000–0016, lockfile, tsc 0 erros, 528 testes) |
+| R26 | CLAUDE.md sendo reescrito por outra sessão a partir de base antiga — reconciliar na integração | ✅ integração (migrations 0000–0016, lockfile, tsc 0 erros, 528 testes) |
+| R27 | Lista de termos proibidos tinha linha em branco (casava tudo) — corrigida; árvore atual limpa; 2 commits antigos da spec 004 citam termos no histórico (repo privado; publicar só com histórico novo) | ✅ / ℹ️ |
+| R28 | Tema da empresa bloqueado pelo CSP (style inline) — trocado por folha construída | ✅ |
 | R14 | Pré-reservas de teste do hóspede fictício no banco do cliente piloto (RES-ADS5R, RES-7298H…) | ⏳ limpar |

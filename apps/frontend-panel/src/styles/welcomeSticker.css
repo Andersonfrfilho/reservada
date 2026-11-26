@@ -1,0 +1,13 @@
+.sticker-settings { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) 240px; align-items: start; }
+.sticker-settings fieldset { border: 0; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.sticker-settings legend { font-weight: 600; margin-bottom: 4px; }
+.sticker-option { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.sticker-preview { display: grid; gap: 12px; justify-items: center; }
+.sticker-preview-frame {
+  width: 220px; height: 220px; border-radius: 16px; border: 1px solid var(--line, #d9d9d9);
+  background: repeating-conic-gradient(#eceff1 0% 25%, #fff 0% 50%) 0 0 / 20px 20px;
+  display: flex; align-items: center; justify-content: center;
+}
+.sticker-preview-frame img { width: 100%; height: 100%; object-fit: contain; }
+.sticker-preview-empty { padding: 16px; text-align: center; font-size: 0.9rem; }
+@media (max-width: 720px) { .sticker-settings { grid-template-columns: minmax(0, 1fr); } }

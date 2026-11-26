@@ -7,6 +7,8 @@ import { RealtimeHub } from '@/infra/http/realtimeHub';
 import { createRouter, type Router } from '@/infra/http/router';
 import { buildBotRoutes } from '@/modules/bot/bot.routes';
 import { BotSettingsService } from '@/modules/bot/botSettings.service';
+import { buildWelcomeStickerRoutes } from '@/modules/bot/welcomeSticker/welcomeSticker.routes';
+import { WelcomeStickerService } from '@/modules/bot/welcomeSticker/welcomeSticker.service';
 import { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
 import { buildCatalogRoutes } from '@/modules/catalog/catalog.routes';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
@@ -122,13 +124,14 @@ export function createApplication(params: CreateApplicationParams): Application 
   const menuItemsService = new MenuItemsService(catalog);
   const advanceOrdersService = new AdvanceOrdersService(database, realtimeHub);
   const mediaStore = new DatabaseTenantMediaStore(database);
+  const welcomeSticker = new WelcomeStickerService(database, tenantsService, mediaStore);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
   const guestsService = new GuestsService(database, reservationsService, environment.GUEST_IDENTITY_PEPPER ?? '');
   guestsService.onAccountCreated = (account) => customersSync.linkQuietly({ tenantId: account.tenantId, phone: account.phone, name: account.name, email: account.email ?? undefined });
   const reservationClaimsService = new ReservationClaimsService(database, environment.PUBLIC_BASE_URL, environment.SITE_BASE_PATH);
   const whatsapp = createWhatsAppModule({
     environment, database, realtimeHub, tenantsService, contactsRepository, botTexts, now: params.now, graphBaseUrl: params.graphBaseUrl,
-    services: { botSettings, packagesService, menuItemsService, advanceOrdersService, reservationsService, reservationClaimsService },
+    services: { botSettings, welcomeSticker, packagesService, menuItemsService, advanceOrdersService, reservationsService, reservationClaimsService },
   });
   const staffNotifier = new StaffNotifier(notification, staffUsersService);
   const certificateExpiryCheck = new CertificateExpiryCheck(database, staffNotifier.notifyStaff, params.now);
@@ -146,6 +149,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildAvailabilityRoutes({ reservationsService, tenantsService }),
     ...buildReservationsRoutes({ reservationsService, conversationsService, tenantsService, botTexts }),
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
+    ...buildWelcomeStickerRoutes({ welcomeSticker }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
     ...buildTenantsRoutes({ tenantsService, packagesService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL }),
     ...buildCompanyRoutes({ companyService, certificateService }),

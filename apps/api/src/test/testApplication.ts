@@ -109,6 +109,7 @@ function startFakeGraph(params: { readonly sent: SentMessage[]; readonly failure
         params.failures.remaining -= 1;
         return Response.json({ error: { message: 'unavailable', code: 2 } }, { status: 503 });
       }
+      if (new URL(request.url).pathname.endsWith('/media')) return Response.json({ id: `media.test-${params.sent.length}` });
       params.sent.push(toSentMessage((await request.json()) as GraphMessage));
       return Response.json({ messaging_product: 'whatsapp', messages: [{ id: `wamid.test-${params.sent.length}` }] });
     },

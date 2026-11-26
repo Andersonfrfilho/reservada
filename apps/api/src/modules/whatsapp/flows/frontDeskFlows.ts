@@ -36,8 +36,9 @@ export function buildFaqEntries(faq: readonly BotFaqEntry[]): { nodes: Record<st
 
 export function buildMainFlow(texts: BotTexts): BotFlowGraph {
   return {
-    key: FLOW_KEY.MAIN, label: 'Boas-vindas', startNodeId: 'check_welcomed',
+    key: FLOW_KEY.MAIN, label: 'Boas-vindas', startNodeId: 'welcome_sticker',
     nodes: {
+      welcome_sticker: actionNode({ id: 'welcome_sticker', kind: FLOW_ACTION.SEND_WELCOME_STICKER, next: 'check_welcomed' }),
       check_welcomed: {
         id: 'check_welcomed', type: 'condition', conditionContextKey: CONTEXT_KEY.WELCOMED, conditionOperator: '==', conditionValue: 'true',
         next: { byAnswer: { true: 'welcome_back', false: 'welcome' }, default: 'welcome' },

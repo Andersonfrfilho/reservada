@@ -123,6 +123,12 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   (`apps/api/src/infra/database/tenant-packs/pousada-exemplo/`): `make dev` (`db:seed`) importa esse pacote. O pacote de uma empresa real
   fica **fora** do repositório (`ada-technology/projetos-fechados/<cliente>/dados/tenant-pack/`).
   Só a primeira unidade de `units` (sede) é usada hoje; as demais esperam a spec 005.
+- Figurinha de boas-vindas (2026-11-26): o nó `welcome_sticker` (ação `send_sticker`) abre o grafo `main`; `createWelcomeStickerAction` manda um WebP estático 512x512 (≤100 KB, fundo transparente, `sendMedia({ asSticker: true })`) gerado
+  com `sharp` (módulo `modules/bot/welcomeSticker/`) a partir do **logo** da empresa, ou do **símbolo** quando o logo é largo (proporção > 1,5) ou só há símbolo. Sem logo nem símbolo não envia nada (nunca usa a marca do produto).
+  Guardada em `product_images` e regerada sozinha quando a imagem da marca muda (`source_key`) ou em "Gerar de novo". Ajustes por empresa em Robô → Figurinha (`/v1/bot/welcome-sticker`, `bot:manage`): ligada por padrão, "só no
+  primeiro contato" (padrão; `welcome_sticker_deliveries` com claim atômico por telefone) ou "a cada nova conversa". Tabelas `welcome_sticker_settings`/`welcome_sticker_deliveries` criadas por `ensureWelcomeStickerTables`
+  (fora do journal do drizzle, como `whatsapp_media_objects`). O transcript guarda `payload.mediaUrl` (link público estável) e `conversationViews` o repassa. Depende do contracts/provider/module com `asSticker` (PR draft no adatechnology-packages,
+  branch `feat/send-sticker`); quando sair, trocar o corpo de `welcomeStickerAction.ts` por `createSendStickerAction`.
 - Dinheiro em centavos inteiros (exato; a regra de banco proíbe ponto flutuante).
 - Clientes (2026-11-26): `customer-module` 0.1.3 + `customers-ui` 0.1.0 (`modules/customers/`; migrations no schema `customer`, rodadas em `runMigrations`).
   Rotas do módulo no `combineModuleHttp`, base `/v1/clients` (`/customers`, `/customer-settings`): leitura `customers:read` (dono, gerente, recepção), escrita

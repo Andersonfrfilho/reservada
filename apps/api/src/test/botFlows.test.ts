@@ -65,7 +65,8 @@ function openChat(): Chat {
   async function capture(payload: unknown): Promise<SentMessage[]> {
     const before = context.sent.length;
     await deliver(payload);
-    return context.sent.slice(before).filter((message) => message.to === phone);
+    // The welcome sticker has its own test (welcomeSticker.test.ts); here only what the contact reads.
+    return context.sent.slice(before).filter((message) => message.to === phone && message.kind !== 'sticker');
   }
   return {
     phone,

@@ -14,6 +14,8 @@ export const FLOW_KEY = {
 
 export const FLOW_ACTION = {
   SET_CONTEXT: 'set_context',
+  // Same key as the SDK's `FLOW_ACTION_KIND.SEND_STICKER`, which only exists from the next contracts release.
+  SEND_WELCOME_STICKER: 'send_sticker',
   CHECK_OPTIONS: 'check_options',
   CHECK_TEXT_LENGTH: 'check_text_length',
   NORMALIZE_ORDER_TIME: 'normalize_order_time',

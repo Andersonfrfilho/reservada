@@ -9,6 +9,7 @@ import type { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import type { PackagesService } from '@/modules/catalog/packages.service';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
+import type { WelcomeStickerService } from '@/modules/bot/welcomeSticker/welcomeSticker.service';
 import type { ReservationClaimsService } from '@/modules/guests/reservationClaims.service';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
 
@@ -19,6 +20,7 @@ export type BotFlowServices = {
   readonly contactsRepository: ContactsRepository;
   readonly botSettings: BotSettingsService;
   readonly botTexts: BotTextRenderer;
+  readonly welcomeSticker: WelcomeStickerService;
   readonly packagesService: PackagesService;
   readonly menuItemsService: MenuItemsService;
   readonly advanceOrdersService: AdvanceOrdersService;

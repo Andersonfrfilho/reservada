@@ -39,7 +39,7 @@ function openChat(): Chat {
   async function capture(payload: unknown): Promise<SentMessage[]> {
     const before = context.sent.length;
     await deliver(payload);
-    return context.sent.slice(before).filter((message) => message.to === phone);
+    return context.sent.slice(before).filter((message) => message.to === phone && message.kind !== 'sticker');
   }
   return {
     text: (text) => capture(buildInboundTextPayload({ ...envelope, text })),

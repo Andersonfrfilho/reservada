@@ -7,6 +7,7 @@ import { failedCheck, passedCheck, readText } from './flowContext';
 import { createDateActions } from './dateActions';
 import { createCatalogActions, createCatalogProviders } from './catalogActions';
 import { createOrderActions, createOrderProviders } from './orderActions';
+import { createWelcomeStickerAction } from './welcomeStickerAction';
 import { createReservationActions, createReservationProviders } from './reservationActions';
 
 function createGenericActions(providers: ChoiceProviders): FlowActions {
@@ -45,6 +46,7 @@ export function registerBotFlows(params: { readonly module: MetaWhatsAppModule; 
   };
   const actions: FlowActions = {
     ...createGenericActions(providers),
+    [FLOW_ACTION.SEND_WELCOME_STICKER]: createWelcomeStickerAction({ module: params.module, welcomeSticker: services.welcomeSticker }),
     ...createCatalogActions(services),
     ...createDateActions(services),
     ...createOrderActions(services),

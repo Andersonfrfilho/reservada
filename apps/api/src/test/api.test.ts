@@ -90,9 +90,10 @@ describe('A1.1 A1.7 A1.8 inbound processing', () => {
     const sameIdOtherBody = signedWebhook(textMessage({ id: 'wamid.1', text: 'Olá de novo' }));
     await deliver(sameIdOtherBody.rawBody, sameIdOtherBody.headers);
     setLogSink(undefined);
-    expect(context.sent).toHaveLength(2);
-    expect(context.sent[0]?.body).toContain('Oi, Carla!');
-    expect(context.sent[1]?.kind).toBe('list');
+    expect(context.sent).toHaveLength(3);
+    expect(context.sent[0]?.kind).toBe('sticker');
+    expect(context.sent[1]?.body).toContain('Oi, Carla!');
+    expect(context.sent[2]?.kind).toBe('list');
     expect(lines.join('\n')).not.toContain(CONTACT_PHONE);
     expect(lines.join('\n')).not.toContain('Olá');
     const [conversation] = await listConversations();
@@ -100,7 +101,7 @@ describe('A1.1 A1.7 A1.8 inbound processing', () => {
     const history = dataOf<{ sender: string; type: string; payload?: { type: string } }[]>((await context.request({
       method: 'GET', path: `/v1/conversations/${conversation?.id}/messages`, token: ownerToken,
     })).body);
-    expect(history.map((message) => `${message.sender}:${message.type}:${message.payload?.type ?? ''}`)).toEqual(['customer:text:', 'bot:text:', 'bot:interactive:list']);
+    expect(history.map((message) => `${message.sender}:${message.type}:${message.payload?.type ?? ''}`)).toEqual(['customer:text:', 'bot:sticker:', 'bot:text:', 'bot:interactive:list']);
   });
 
   test('message pages are the newest ones, in chronological order', async () => {

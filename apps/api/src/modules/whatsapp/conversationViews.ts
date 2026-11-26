@@ -36,6 +36,10 @@ export type MessagePayloadView = {
   readonly type: 'text' | 'interactive' | 'image' | 'video' | 'audio' | 'document' | 'sticker' | 'template';
   readonly payload?: InteractivePayloadView;
   readonly content?: string;
+  // Ready-to-show link of a file the company itself sends (the welcome sticker); files of customers go through `uploadId` and signed links.
+  readonly mediaUrl?: string;
+  readonly mimeType?: string;
+  readonly filename?: string;
   readonly direction: 'inbound' | 'outbound';
   readonly sender: 'bot' | 'customer' | 'agent';
   readonly timestamp: string;
@@ -101,6 +105,16 @@ function toInteractivePayload(params: { readonly interactive: StoredInteractive;
 
 const MEDIA_TYPES = new Set(['image', 'video', 'audio', 'document', 'sticker', 'template']);
 
+function readOwnMedia(row: MessageRow): Pick<MessagePayloadView, 'mediaUrl' | 'mimeType' | 'filename'> {
+  if (row.direction !== 'outbound' || !MEDIA_TYPES.has(row.type)) return {};
+  const { mediaUrl, mimeType, filename } = row.payload ?? {};
+  return {
+    ...(typeof mediaUrl === 'string' ? { mediaUrl } : {}),
+    ...(typeof mimeType === 'string' ? { mimeType } : {}),
+    ...(typeof filename === 'string' ? { filename } : {}),
+  };
+}
+
 function messageTypeOf(row: MessageRow): MessagePayloadView['type'] {
   return MEDIA_TYPES.has(row.type) ? (row.type as MessagePayloadView['type']) : 'text';
 }
@@ -114,6 +128,7 @@ export function toMessagePayload(params: { readonly row: MessageRow; readonly ag
     type: interactive ? 'interactive' : messageTypeOf(row),
     ...(interactive ? { payload: toInteractivePayload({ interactive, body: content }) } : {}),
     content,
+    ...readOwnMedia(row),
     direction: row.direction === 'inbound' ? 'inbound' : 'outbound',
     sender: row.sender === 'customer' || row.sender === 'agent' ? row.sender : 'bot',
     timestamp: row.createdAt.toISOString(),

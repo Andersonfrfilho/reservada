@@ -1,0 +1,186 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { createHmac } from 'node:crypto';
+
+import { buildInboundTextPayload } from '@adatechnology/meta-whatsapp-contracts/testing';
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import sharp from 'sharp';
+
+import { environment } from '@/config/environment';
+import { database } from '@/infra/database/connection';
+import { tenants } from '@/infra/database/schema';
+import { WelcomeStickerService } from '@/modules/bot/welcomeSticker/welcomeSticker.service';
+import { MAXIMUM_STICKER_BYTES, STICKER_SIDE } from '@/modules/bot/welcomeSticker/welcomeSticker.constant';
+import { pickStickerSource, renderStickerWebp } from '@/modules/bot/welcomeSticker/stickerImage';
+
+import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
+
+setDefaultTimeout(30_000);
+
+type StickerView = { isEnabled: boolean; sendMode: string; previewUrl: string | null; generatedAt: string | null };
+
+const SOLID = { r: 26, g: 122, b: 109, alpha: 1 } as const;
+let context: TestContext;
+let ownerToken: string;
+let messageCounter = 0;
+let phoneCounter = 0;
+
+async function solidPng(params: { readonly width: number; readonly height: number }): Promise<Uint8Array> {
+  return sharp({ create: { width: params.width, height: params.height, channels: 4, background: SOLID } }).png().toBuffer();
+}
+
+async function uploadBrand(params: { readonly slot: 'logo' | 'mark'; readonly bytes: Uint8Array }): Promise<void> {
+  const form = new FormData();
+  form.set('file', new File([params.bytes], `${params.slot}.png`, { type: 'image/png' }));
+  const response = await context.application.router.handle(new Request(`http://localhost/v1/settings/brand/${params.slot}`, {
+    method: 'POST', headers: { authorization: `Bearer ${ownerToken}` }, body: form,
+  }), '127.0.0.1');
+  expect(response?.status).toBe(200);
+}
+
+async function readSticker(): Promise<StickerView> {
+  return dataOf<StickerView>((await context.request({ method: 'GET', path: '/v1/bot/welcome-sticker', token: ownerToken })).body);
+}
+
+async function saveSettings(settings: { isEnabled: boolean; sendMode: string }): Promise<void> {
+  const response = await context.request({ method: 'PUT', path: '/v1/bot/welcome-sticker', token: ownerToken, body: settings });
+  expect(response.status).toBe(200);
+}
+
+// One message from a phone nobody wrote from before; returns how many stickers the contact got.
+async function stickersAfterMessage(params: { readonly phone: string; readonly text: string }): Promise<number> {
+  const before = context.sent.length;
+  messageCounter += 1;
+  const payload = buildInboundTextPayload({ from: params.phone, profileName: 'Maria', phoneNumberId: environment.META_PHONE_NUMBER_ID ?? '', text: params.text });
+  (payload as { entry: { changes: { value: { messages: { id: string }[] } }[] }[] }).entry[0]!.changes[0]!.value.messages[0]!.id = `wamid.sticker-${messageCounter}`;
+  const rawBody = JSON.stringify(payload);
+  const signature = createHmac('sha256', environment.META_APP_SECRET ?? '').update(rawBody).digest('hex');
+  await context.request({ method: 'POST', path: '/v1/webhooks/whatsapp', rawBody, headers: { 'x-hub-signature-256': `sha256=${signature}`, 'content-type': 'application/json' } });
+  await context.application.whatsapp.worker.drain();
+  return context.sent.slice(before).filter((message) => message.kind === 'sticker').length;
+}
+
+function newPhone(): string {
+  phoneCounter += 1;
+  return `55009911${String(phoneCounter).padStart(4, '0')}`;
+}
+
+async function fetchPreview(url: string): Promise<Buffer> {
+  const response = await context.application.router.handle(new Request(`http://localhost${url}`), '127.0.0.1');
+  return Buffer.from(await response!.arrayBuffer());
+}
+
+beforeAll(async () => {
+  context = await createTestContext();
+  ownerToken = await context.loginAsOwner();
+}, HOOK_TIMEOUT_MILLISECONDS);
+afterAll(() => context.stop());
+
+describe('sticker image', () => {
+  test('is a static 512 × 512 WebP with a transparent background and at most 100 KB', async () => {
+    const webp = await renderStickerWebp(await solidPng({ width: 400, height: 100 }));
+    const { width, height, format, hasAlpha, pages } = await sharp(webp).metadata();
+    expect({ width, height, format, hasAlpha }).toEqual({ width: STICKER_SIDE, height: STICKER_SIDE, format: 'webp', hasAlpha: true });
+    expect(pages ?? 1).toBe(1);
+    expect(webp.byteLength).toBeLessThanOrEqual(MAXIMUM_STICKER_BYTES);
+    const { data } = await sharp(webp).raw().toBuffer({ resolveWithObject: true });
+    expect(data[3]).toBe(0);
+  });
+
+  test('draws a vector logo, never cropping or stretching it', async () => {
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100"><rect width="300" height="100" fill="#123456"/></svg>');
+    const webp = await renderStickerWebp(svg);
+    const { data, info } = await sharp(webp).raw().toBuffer({ resolveWithObject: true });
+    const pixelAt = (x: number, y: number): number => data[(y * info.width + x) * info.channels + 3] ?? 0;
+    expect(pixelAt(STICKER_SIDE / 2, STICKER_SIDE / 2)).toBe(255);
+    expect(pixelAt(STICKER_SIDE / 2, 20)).toBe(0);
+    expect(pixelAt(2, STICKER_SIDE / 2)).toBe(0);
+  });
+
+  test('uses the symbol instead of a wide logo, and the logo when it is not wide or there is no symbol', () => {
+    expect(pickStickerSource({ hasLogo: true, hasMark: true, logoAspectRatio: 4 })).toBe('mark');
+    expect(pickStickerSource({ hasLogo: true, hasMark: true, logoAspectRatio: 1.2 })).toBe('logo');
+    expect(pickStickerSource({ hasLogo: true, hasMark: false, logoAspectRatio: 4 })).toBe('logo');
+    expect(pickStickerSource({ hasLogo: false, hasMark: true, logoAspectRatio: undefined })).toBe('mark');
+    expect(pickStickerSource({ hasLogo: false, hasMark: false, logoAspectRatio: undefined })).toBeUndefined();
+  });
+});
+
+describe('welcome sticker', () => {
+  test('is on for the first contact by default and the preview is the generated sticker', async () => {
+    await uploadBrand({ slot: 'logo', bytes: await solidPng({ width: 300, height: 300 }) });
+    const view = await readSticker();
+    expect(view).toMatchObject({ isEnabled: true, sendMode: 'first_contact' });
+    const preview = await sharp(await fetchPreview(view.previewUrl ?? '')).metadata();
+    expect({ width: preview.width, height: preview.height, format: preview.format }).toEqual({ width: 512, height: 512, format: 'webp' });
+  });
+
+  test('goes out once per first contact, before the welcome, and never again to the same contact', async () => {
+    const phone = newPhone();
+    const before = context.sent.length;
+    expect(await stickersAfterMessage({ phone, text: 'oi' })).toBe(1);
+    const kinds = context.sent.slice(before).map((message) => message.kind);
+    expect(kinds[0]).toBe('sticker');
+    expect(kinds.slice(1)).not.toContain('sticker');
+    expect(await stickersAfterMessage({ phone, text: 'oi de novo' })).toBe(0);
+    expect(await stickersAfterMessage({ phone: newPhone(), text: 'oi' })).toBe(1);
+  });
+
+  test('shows in the conversation as a sticker with a link the panel can display', async () => {
+    const phone = newPhone();
+    await stickersAfterMessage({ phone, text: 'oi' });
+    const conversations = dataOf<{ id: string; whatsappNumber: string }[]>((await context.request({ method: 'GET', path: '/v1/conversations', token: ownerToken })).body);
+    const conversation = conversations.find((item) => item.whatsappNumber.endsWith(phone.slice(-6)));
+    const messages = dataOf<{ type: string; mediaUrl?: string; mimeType?: string }[]>(
+      (await context.request({ method: 'GET', path: `/v1/conversations/${conversation?.id}/messages`, token: ownerToken })).body,
+    );
+    const sticker = messages.find((message) => message.type === 'sticker');
+    expect(sticker?.mimeType).toBe('image/webp');
+    expect(sticker?.mediaUrl).toStartWith('/v1/public/');
+    expect((await fetchPreview(sticker?.mediaUrl ?? '')).byteLength).toBeGreaterThan(0);
+  });
+
+  test('does not go out when switched off', async () => {
+    await saveSettings({ isEnabled: false, sendMode: 'first_contact' });
+    expect(await stickersAfterMessage({ phone: newPhone(), text: 'oi' })).toBe(0);
+    expect((await readSticker()).isEnabled).toBe(false);
+  });
+
+  test('every-session mode hands the sticker over each time, first-contact mode only the first time', async () => {
+    const { tenantsService, mediaStore } = context.application.services;
+    const service = new WelcomeStickerService(database, tenantsService, mediaStore);
+    const [{ id: tenantId = '' } = {}] = await database.select({ id: tenants.id }).from(tenants);
+    const phone = newPhone();
+    await saveSettings({ isEnabled: true, sendMode: 'first_contact' });
+    expect(await service.resolveToSend({ tenantId, phone })).toBeDefined();
+    expect(await service.resolveToSend({ tenantId, phone })).toBeUndefined();
+    await saveSettings({ isEnabled: true, sendMode: 'every_session' });
+    expect(await service.resolveToSend({ tenantId, phone })).toBeDefined();
+    expect(await service.resolveToSend({ tenantId, phone })).toBeDefined();
+  });
+
+  test('is not sent by a company without a logo or symbol', async () => {
+    await Promise.all(['logo', 'mark'].map((slot) => context.request({ method: 'DELETE', path: `/v1/settings/brand/${slot}`, token: ownerToken })));
+    expect(await stickersAfterMessage({ phone: newPhone(), text: 'oi' })).toBe(0);
+    expect((await readSticker()).previewUrl).toBeNull();
+  });
+
+  test('is drawn again when the brand changes, and on demand', async () => {
+    await uploadBrand({ slot: 'logo', bytes: await solidPng({ width: 200, height: 200 }) });
+    const first = await readSticker();
+    await uploadBrand({ slot: 'logo', bytes: await solidPng({ width: 220, height: 220 }) });
+    const afterBrandChange = await readSticker();
+    expect(afterBrandChange.previewUrl).not.toBe(first.previewUrl);
+    const regenerated = dataOf<StickerView>((await context.request({ method: 'POST', path: '/v1/bot/welcome-sticker/regenerate', token: ownerToken })).body);
+    expect(regenerated.previewUrl).not.toBe(afterBrandChange.previewUrl);
+  });
+
+  test('only staff with the robot permission can change it', async () => {
+    const response = await context.request({ method: 'PUT', path: '/v1/bot/welcome-sticker', body: { isEnabled: true, sendMode: 'first_contact' } });
+    expect(response.status).toBe(401);
+  });
+
+  test('refuses a send mode that does not exist', async () => {
+    const response = await context.request({ method: 'PUT', path: '/v1/bot/welcome-sticker', token: ownerToken, body: { isEnabled: true, sendMode: 'always' } });
+    expect(response.status).toBe(400);
+  });
+});

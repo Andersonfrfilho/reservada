@@ -30,7 +30,6 @@ import { buildShowcaseRoutes } from '@/modules/catalog/showcase.routes';
 import { ProductImagesStore } from '@/modules/catalog/productImages';
 import { buildDashboardRoutes } from '@/modules/dashboard/dashboard.routes';
 import { DashboardService } from '@/modules/dashboard/dashboard.service';
-import { buildExportRoutes } from '@/modules/exports/exportRoutes';
 import { BrandService } from '@/modules/media/brand.service';
 import { buildBrandRoutes } from '@/modules/media/brand.routes';
 import { buildPhotosRoutes } from '@/modules/media/photos.routes';
@@ -175,7 +174,6 @@ export function createApplication(params: CreateApplicationParams): Application 
   ];
   routes.push(...buildSystemRoutes({ routes, isProduction: resolveAppEnvironment(environment) === 'production' }));
 
-  routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   const router = createRouter({
     routes,
     allowedOrigins: new Set([environment.PANEL_ORIGIN, environment.SITE_ORIGIN, environment.PUBLIC_BASE_URL,

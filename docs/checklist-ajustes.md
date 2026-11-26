@@ -88,6 +88,7 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 67 | Equipe: lista pelo §7, "Papel" no mesmo visual, avatar com iniciais | 🟡 (paginação no navegador; equipe ≤200) | equipe-*.png |
 | 68 | Todos os campos com a mesma altura, borda, fundo e fonte (tokens de campo) | 🟡 parcial (multisseleção, hora e calendário na auditoria) | — |
 | 69 | Selects e pop-ups abrindo dentro da tela (sem quebrar para a direita) | 🟡 painel medido; site falta abrir nos diálogos | select-borda-*.png |
+| 72 | Exportar listas em CSV e Excel (todos do filtro ou só a página) e total de resultados | 🟡 Reservas, Pedidos, Clientes, Atividade; Documentos/Usuários/Novidades aguardam PR #40; Conversas precisa de lista paginada no servidor | exportar-*.png |
 | 71 | Agenda em grade (unidades × dias), só visualização | ⏸ depois (decisão do dono) | tela-painel-agenda.jpg |
 | 70 | Ficha do cliente: abas Reservas, Pedidos, Conversas e Documentos em lista §7; resumo completo; avatar com iniciais; filtro "Reserva" na lista | 🟡 abas Pedidos/Conversas/Documentos a conferir na tela | cliente-ficha-*.png |
 
@@ -119,4 +120,5 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | R23 | Caixas de seleção de linha nativas (só com a cor do painel) | ⏳ |
 | R24 | Tabelas da figurinha criadas fora do journal de migrations (passar para migration Drizzle na integração) | ⏳ |
 | R25 | Tokens de campo definidos em dois lugares (base.css e fieldTokens.css) — unificar na integração | ⏳ |
+| R26 | CLAUDE.md sendo reescrito por outra sessão a partir de base antiga — reconciliar na integração | ⏳ |
 | R14 | Pré-reservas de teste do hóspede fictício no banco do cliente piloto (RES-ADS5R, RES-7298H…) | ⏳ limpar |

@@ -10,7 +10,6 @@ import { formatDateTime } from '@/lib/format';
 import { auditActionLabel } from '@/lib/labels';
 import { DataTable, type DataTableColumn } from '@/ui/DataTable';
 import { PeriodFilter } from '@/ui/dateRange/PeriodFilter';
-import { ExportMenu } from '@/ui/ExportMenu';
 import { FilterBar } from '@/ui/FilterBar';
 import { PageHeader } from '@/ui/PageHeader';
 import { PaginationBar } from '@/ui/Pagination';
@@ -34,8 +33,7 @@ export function AuditPage(): ReactNode {
   return (
     <>
       <PageHeader title="Atividade" subtitle="Registro de quem fez o quê no painel." />
-      <FilterBar searchId="a-search" searchValue={listQuery.search} searchPlaceholder="Quem fez ou o que foi feito" onSearchChange={listQuery.setSearch} hasActiveFilters={listQuery.hasActiveFilters} onClear={listQuery.clear} total={list.data?.pagination.total}
-        actions={<ExportMenu area="audit" query={apiQuery} total={list.data?.pagination.total} pageCount={rows.length} />}>
+      <FilterBar searchId="a-search" searchValue={listQuery.search} searchPlaceholder="Quem fez ou o que foi feito" onSearchChange={listQuery.setSearch} hasActiveFilters={listQuery.hasActiveFilters} onClear={listQuery.clear}>
         <PeriodFilter id="a-period" label="Período" period={listQuery.period} onChange={listQuery.setPeriod} />
       </FilterBar>
       {list.isLoading && !list.data ? <LoadingState /> : null}

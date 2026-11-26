@@ -14,7 +14,6 @@ import { useListQuery } from '@/hooks/useListQuery';
 import { formatDateTime } from '@/lib/format';
 import { BatchActionBar } from '@/ui/BatchActionBar';
 import { DataTable, type DataTableColumn } from '@/ui/DataTable';
-import { ExportMenu } from '@/ui/ExportMenu';
 import { FilterBar, FilterField } from '@/ui/FilterBar';
 import { MultiSelectMenu } from '@/ui/MultiSelectMenu';
 import { PaginationBar } from '@/ui/Pagination';
@@ -141,7 +140,6 @@ function CustomersList(): ReactNode {
 
   const actions = (
     <>
-      <ExportMenu area="customers" query={listQuery.query} total={list.data?.pagination.total} pageCount={rows.length} />
       {can('staff:manage') ? <Link className="btn btn-secondary" to={`/clientes/${SETTINGS_SEGMENT}`}>Campos do cadastro</Link> : null}
       {canWrite ? <button type="button" className="btn btn-secondary" aria-busy={isSyncing} disabled={isSyncing} onClick={() => void handleSync()}>Reunir contatos</button> : null}
       {canWrite ? <button type="button" className="btn btn-primary" onClick={() => setIsCreating(true)}>Novo cliente</button> : null}
@@ -152,7 +150,7 @@ function CustomersList(): ReactNode {
     <>
       <PageHeader title="Clientes" subtitle="Quem já falou com você: hóspedes do site, contatos do WhatsApp e quem fez reserva. O mesmo telefone é sempre o mesmo cliente." />
       <FilterBar searchId="f-customer-search" searchValue={typed} searchPlaceholder="Nome, e-mail, telefone ou documento" onSearchChange={setTyped}
-        hasActiveFilters={listQuery.hasActiveFilters || typed !== ''} onClear={handleClear} total={list.data?.pagination.total} actions={actions}>
+        hasActiveFilters={listQuery.hasActiveFilters || typed !== ''} onClear={handleClear} actions={actions}>
         <FilterField id="f-customer-has" label="Possui">
           <MultiSelectMenu id="f-customer-has" label="Possui" values={listQuery.multi.has} onChange={(next) => listQuery.setMulti('has', next)} options={HAS_OPTIONS} />
         </FilterField>

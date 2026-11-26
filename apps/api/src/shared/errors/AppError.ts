@@ -67,12 +67,3 @@ export class RateLimitedError extends DomainError {
     this.retryAfterSeconds = retryAfterSeconds;
   }
 }
-
-export class ExportTooLargeError extends DomainError {
-  constructor(params: { readonly total: number; readonly maximumRows: number }) {
-    super({
-      code: ERROR_CODES.EXPORT_TOO_LARGE, status: 422, details: params,
-      message: `São ${params.total} resultados e o limite de uma planilha é ${params.maximumRows}. Filtre mais (período, status) e exporte de novo.`,
-    });
-  }
-}

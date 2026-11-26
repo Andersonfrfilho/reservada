@@ -28,8 +28,8 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 17 | Logo gigante em Reservas/Pedidos | ✅ | — |
 | 18 | Menu lateral e telas em branco | ✅ | — |
 | 19 | Horário em 24 h (sem AM/PM) | ✅ | sweep-horario-timeinput-1366.png |
-| 20 | Horário com intervalos, "copiar para todos", exceções por data; layout do cartão | ⏳ | — |
-| 21 | Horário dentro de Empresa (sai do menu) | ⏳ | — |
+| 20 | Horário com intervalos, "copiar para todos", exceções por data; layout do cartão | 🟡 | horario-1366.jpg, horario-375-datas-especiais.jpg |
+| 21 | Horário dentro de Empresa (sai do menu) | 🟡 | — |
 | 22 | Ícone da aba com a marca da empresa | 🟡 | — |
 | 23 | Nenhum select nativo no painel e no site | 🟡 | — |
 | 24 | /painel/site: formulário alinhado, seletor visual de ícone, botões no padrão | 🟡 | site-settings-*.png |

@@ -7,10 +7,11 @@ import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
+import { csvEnumList, sortFields } from '@/shared/http/listQuery';
 import { withDateRange } from '@/shared/time/dateRangeQuery';
 import { describeIsoDate } from '@/shared/time/dates';
 
-import { RESERVATION_CHANNELS, RESERVATION_STATUSES, type ReservationView } from './reservation.types';
+import { RESERVATION_CHANNELS, RESERVATION_KINDS, RESERVATION_STATUSES, type ReservationView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
 
 const TAG = 'Reservas';
@@ -43,6 +44,7 @@ function firstName(name: string): string {
 }
 
 function describeDates(reservation: ReservationView): string {
+  if (reservation.reservedTime) return `${describeIsoDate(reservation.checkIn)} às ${reservation.reservedTime}`;
   return reservation.checkOut ? `${describeIsoDate(reservation.checkIn)} a ${describeIsoDate(reservation.checkOut)}` : describeIsoDate(reservation.checkIn);
 }
 
@@ -69,7 +71,8 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
     defineRoute({
       method: 'GET', path: '/v1/reservations', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Listar reservas',
       querySchema: withDateRange({
-        status: z.enum(RESERVATION_STATUSES).optional(), channel: z.enum(RESERVATION_CHANNELS).optional(), search: z.string().max(100).optional(),
+        status: csvEnumList(RESERVATION_STATUSES), channel: csvEnumList(RESERVATION_CHANNELS), kind: csvEnumList(RESERVATION_KINDS), search: z.string().max(100).optional(),
+        ...sortFields(['code', 'guestName', 'kind', 'checkIn', 'guests', 'channel', 'status', 'createdAt']),
         page: z.coerce.number().int().min(1).default(1), perPage: z.coerce.number().int().min(1).max(100).default(20),
       }),
       handler: async (context) => {

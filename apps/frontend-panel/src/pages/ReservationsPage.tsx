@@ -15,6 +15,7 @@ import { Chip } from '@/ui/Chip';
 import { useConfirm } from '@/ui/ConfirmProvider';
 import { DataTable, type DataTableColumn } from '@/ui/DataTable';
 import { PeriodFilter } from '@/ui/dateRange/PeriodFilter';
+import { ExportMenu } from '@/ui/ExportMenu';
 import { FilterBar, FilterField } from '@/ui/FilterBar';
 import { MultiSelectMenu } from '@/ui/MultiSelectMenu';
 import { PageHeader } from '@/ui/PageHeader';
@@ -42,7 +43,7 @@ function describeDates(row: Reservation): string {
 const COLUMNS: readonly DataTableColumn<Reservation>[] = [
   { id: 'code', header: 'Código', isSortable: true, render: (row) => row.code },
   { id: 'guestName', header: 'Hóspede', isSortable: true, render: (row) => <><strong>{row.guestName}</strong><br /><small className="muted">{row.guestPhoneFormatted}</small></> },
-  { id: 'kind', header: 'Tipo', isSortable: true, render: (row) => <>{KIND_LABEL[row.kind]}{row.requestType === 'quote' ? <><br /><small className="muted">Pedido de orçamento</small></> : null}</> },
+  { id: 'kind', header: 'Tipo', isSortable: true, render: (row) => <>{row.kind === 'restaurant' ? <Chip tone="teal">{KIND_LABEL[row.kind]}</Chip> : KIND_LABEL[row.kind]}{row.requestType === 'quote' ? <><br /><small className="muted">Pedido de orçamento</small></> : null}</> },
   { id: 'checkIn', header: 'Datas', isSortable: true, render: describeDates },
   { id: 'guests', header: 'Pessoas', isSortable: true, render: (row) => row.guests },
   { id: 'channel', header: 'Canal', isSortable: true, render: (row) => CHANNEL_LABEL[row.channel] },
@@ -93,8 +94,8 @@ export function ReservationsPage(): ReactNode {
   return (
     <>
       <PageHeader title="Reservas" subtitle="Pré-reservas chegam do WhatsApp e do site; a equipe confirma ou recusa." />
-      <FilterBar searchId="f-search" searchValue={listQuery.search} searchPlaceholder="Nome, telefone ou código" onSearchChange={listQuery.setSearch} hasActiveFilters={listQuery.hasActiveFilters} onClear={listQuery.clear}
-        actions={<button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>Nova reserva</button>}>
+      <FilterBar searchId="f-search" searchValue={listQuery.search} searchPlaceholder="Nome, telefone ou código" onSearchChange={listQuery.setSearch} hasActiveFilters={listQuery.hasActiveFilters} onClear={listQuery.clear} total={list.data?.pagination.total}
+        actions={<><ExportMenu area="reservations" query={apiQuery} total={list.data?.pagination.total} pageCount={rows.length} /><button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>Nova reserva</button></>}>
         <FilterField id="f-status" label="Status"><MultiSelectMenu id="f-status" label="Status" values={listQuery.multi.status} onChange={(next) => listQuery.setMulti('status', next)}
           options={Object.entries(RESERVATION_STATUS_LABEL).map(([id, label]) => ({ id, label }))} /></FilterField>
         <FilterField id="f-channel" label="Canal"><MultiSelectMenu id="f-channel" label="Canal" values={listQuery.multi.channel} onChange={(next) => listQuery.setMulti('channel', next)}

@@ -42,6 +42,11 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'bot.settings_changed': 'Alterou o robô (textos, menu ou dúvidas)',
   'site.settings_changed': 'Alterou redes, Pixel, Google ou aviso do site',
   'business_hours.changed': 'Alterou o horário de atendimento',
+  'company.profile_changed': 'Alterou os dados da empresa',
+  'company.theme_changed': 'Alterou as cores e fontes',
+  'company.certificate_uploaded': 'Enviou o certificado digital',
+  'company.certificate_removed': 'Removeu o certificado digital',
+  'list.exported': 'Exportou uma listagem',
 };
 
 export function auditActionLabel(action: string): string {

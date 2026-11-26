@@ -1,9 +1,16 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { PRODUCT_OPTIONAL_FIELD, PRODUCTS_WORKSPACE_AREA, ProductsProvider, ProductsWorkspace, type ProductsApi, type ProductsConfig, type ProductsWorkspaceArea, type Section } from '@adatechnology/products-ui';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  PRODUCT_OPTIONAL_FIELD, PRODUCTS_LIST_QUERY_KEYS, PRODUCTS_WORKSPACE_AREA, ProductsProvider, ProductsWorkspace, parseProductsListQuery, serializeProductsListQuery,
+  type ProductsApi, type ProductsConfig, type ProductsListQuery, type ProductsListingOptions, type ProductsWorkspaceArea, type Section,
+} from '@adatechnology/products-ui';
 
 import { listSections, productsApi } from '@/catalog/productsApi';
+import { useUrlFilters } from '@/hooks/useUrlFilters';
+import { FilterField } from '@/ui/FilterBar';
+import { MultiSelectMenu } from '@/ui/MultiSelectMenu';
 import { PageHeader } from '@/ui/PageHeader';
+import { SelectMenu } from '@/ui/SelectMenu';
 import { useToast } from '@/ui/Toast';
 
 // Menu (sections = categories, serving schedule, photo) and packages (price on request, capacity/includes in the
@@ -19,6 +26,12 @@ const PRODUCTS_CONFIG: Partial<ProductsConfig> = {
 };
 
 type Toaster = ReturnType<typeof useToast>;
+
+// The list's own selects are the panel's (no native <select>); the filters sit in the same labelled fields as the other lists.
+const LISTING_SELECTS: Pick<ProductsListingOptions, 'renderSelect' | 'renderMultiSelect'> = {
+  renderSelect: (props) => <SelectMenu {...props} />,
+  renderMultiSelect: (props) => <FilterField id={props.id} label={props.label}><MultiSelectMenu {...props} /></FilterField>,
+};
 
 // The SDK screen closes the drawer on success and stays silent on failure: the toast is the feedback in both cases.
 function withFeedback(api: ProductsApi, toast: Toaster): ProductsApi {
@@ -37,6 +50,19 @@ function withFeedback(api: ProductsApi, toast: Toaster): ProductsApi {
     createProduct: (input) => report(() => api.createProduct(input), 'Produto criado.', 'Não foi possível criar o produto'),
     updateProduct: (productId, input) => report(() => api.updateProduct(productId, input), 'Produto atualizado.', 'Não foi possível atualizar o produto'),
     deleteProduct: (productId) => report(() => api.deleteProduct(productId), 'Produto removido.', 'Não foi possível remover o produto'),
+    // Batch actions answer once for the whole selection, not once per product.
+    updateProducts: async (ids, input) => {
+      const result = await (api.updateProducts?.(ids, input) ?? Promise.resolve({ succeeded: 0, failed: ids.length }));
+      if (result.failed === 0) toast.success(result.succeeded === 1 ? 'Produto atualizado.' : `${result.succeeded} produtos atualizados.`);
+      else toast.error(`${result.failed} de ${ids.length} produtos não foram atualizados.`);
+      return result;
+    },
+    deleteProducts: async (ids) => {
+      const result = await (api.deleteProducts?.(ids) ?? Promise.resolve({ succeeded: 0, failed: ids.length }));
+      if (result.failed === 0) toast.success(result.succeeded === 1 ? 'Produto removido.' : `${result.succeeded} produtos removidos.`);
+      else toast.error(`${result.failed} de ${ids.length} produtos não foram removidos.`);
+      return result;
+    },
   };
 }
 
@@ -44,6 +70,11 @@ export function CatalogPage(): ReactNode {
   const toast = useToast();
   const feedbackApi = useMemo(() => withFeedback(productsApi, toast), [toast]);
   const [area, setArea] = useState<ProductsWorkspaceArea>(PRODUCTS_WORKSPACE_AREA.PRODUCTS);
+  const urlFilters = useUrlFilters(PRODUCTS_LIST_QUERY_KEYS);
+  const listQuery = useMemo(() => parseProductsListQuery(urlFilters.values), [urlFilters.values]);
+  const { update } = urlFilters;
+  const handleQueryChange = useCallback((next: ProductsListQuery): void => update(serializeProductsListQuery(next)), [update]);
+  const listing = useMemo<ProductsListingOptions>(() => ({ ...LISTING_SELECTS, query: listQuery, onQueryChange: handleQueryChange }), [listQuery, handleQueryChange]);
   const [sections, setSections] = useState<readonly Section[]>([]);
 
   useEffect(() => {
@@ -57,7 +88,7 @@ export function CatalogPage(): ReactNode {
       <PageHeader title="Cardápio e pacotes" subtitle="O que o robô e o site oferecem: pratos por categoria e pacotes de hospedagem e eventos." />
       <ProductsProvider api={feedbackApi} config={PRODUCTS_CONFIG}>
         {/* Keyed by the tab: switching tabs remounts the workspace, which closes an open product drawer. */}
-        <div className="sdk-panel"><ProductsWorkspace key={area} area={area} onAreaChange={setArea} sections={sections} /></div>
+        <div className="sdk-panel"><ProductsWorkspace key={area} area={area} onAreaChange={setArea} sections={sections} listing={listing} /></div>
       </ProductsProvider>
     </>
   );

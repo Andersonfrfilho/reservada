@@ -39,6 +39,7 @@ export function AppLayout(): ReactNode {
             <h1>{current?.label ?? 'Painel'}</h1>
           </div>
           <div className="user">
+            <NotificationCenter />
             <span className="user-name" title={ROLE_LABEL[staff.role]}>{firstName}</span>
             <OwnAvatar name={staff.name} />
             <button type="button" className="user-signout" onClick={() => void signOut()} aria-label="Sair" title="Sair"><Icon name="out" /></button>
@@ -48,7 +49,6 @@ export function AppLayout(): ReactNode {
           <section className="view"><Suspense fallback={<LoadingState />}><Outlet /></Suspense></section>
           <footer className="app-footer"><AdaFooter /></footer>
         </main>
-            <NotificationCenter />
       </div>
     </div>
   );

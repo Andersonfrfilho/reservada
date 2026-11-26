@@ -13,6 +13,7 @@ import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ReservationDatesUnavailableError, ValidationError } from '@/shared/errors/AppError';
 import { canonicalPhoneSql, formatPhone } from '@/shared/text/formatters';
+import { anyOf, buildOrderBy, type SortDirection } from '@/shared/http/listQuery';
 import { buildSearchCondition } from '@/shared/text/searchFilter';
 import { insertWithUniqueCode } from '@/shared/text/publicCode';
 import { dateColumnInRange } from '@/shared/time/dateRangeQuery';
@@ -57,9 +58,11 @@ export type CreateReservationParams = {
 
 export type ListReservationsParams = {
   readonly tenantId: string;
-  readonly status?: ReservationStatus | undefined;
-  readonly channel?: ReservationChannel | undefined;
-  readonly kind?: ReservationKind | undefined;
+  readonly status?: readonly ReservationStatus[] | undefined;
+  readonly channel?: readonly ReservationChannel[] | undefined;
+  readonly sortBy?: string | undefined;
+  readonly sortDirection?: SortDirection | undefined;
+  readonly kind?: readonly ReservationKind[] | undefined;
   readonly search?: string | undefined;
   readonly from?: string | undefined;
   readonly to?: string | undefined;
@@ -70,12 +73,12 @@ export type ListReservationsParams = {
 type TenantReservation = { readonly tenantId: string; readonly reservationId: string };
 
 export class ReservationsService {
-  constructor(
-    private readonly database: Database,
-    private readonly contactsRepository: ContactsRepository,
   // Plugged by the application: tells the team a request arrived (after the commit, never inside it).
   onCreated?: (tenantId: string, view: ReservationView) => Promise<void>;
 
+  constructor(
+    private readonly database: Database,
+    private readonly contactsRepository: ContactsRepository,
     private readonly realtimeHub: RealtimeHub,
   ) {}
 
@@ -122,7 +125,7 @@ export class ReservationsService {
     const where = and(...buildFilters(params));
     const [totalRow] = await this.database.select({ total: count() }).from(reservations).where(where);
     const rows = await this.database.select().from(reservations).where(where)
-      .orderBy(asc(reservations.status), desc(reservations.createdAt))
+      .orderBy(...buildOrderBy({ ...params, columns: RESERVATION_SORT_COLUMNS, fallback: [asc(reservations.status), desc(reservations.createdAt)] }))
       .limit(params.perPage).offset((params.page - 1) * params.perPage);
     return { items: await this.toViews({ tenantId: params.tenantId, rows }), total: totalRow?.total ?? 0 };
   }
@@ -248,11 +251,15 @@ function ensureDateOrder(input: ReservationInput): void {
   if (input.kind === 'event' && input.checkOut && input.checkOut < input.checkIn) throw new ValidationError('A saída precisa ser depois da entrada');
 }
 
+const RESERVATION_SORT_COLUMNS = {
+  code: reservations.code, guestName: reservations.guestName, kind: reservations.kind, checkIn: reservations.checkIn,
+  guests: reservations.guests, channel: reservations.channel, status: reservations.status, createdAt: reservations.createdAt,
+} as const;
+
 function buildFilters(params: ListReservationsParams): SQL[] {
   const conditions: SQL[] = [eq(reservations.tenantId, params.tenantId)];
-  if (params.status) conditions.push(eq(reservations.status, params.status));
-  if (params.channel) conditions.push(eq(reservations.channel, params.channel));
-  if (params.kind) conditions.push(eq(reservations.kind, params.kind));
+  conditions.push(...anyOf(reservations.status, params.status), ...anyOf(reservations.channel, params.channel));
+  conditions.push(...anyOf(reservations.kind, params.kind));
   conditions.push(...dateColumnInRange(reservations.checkIn, params));
   const searchCondition = buildSearchCondition({ search: params.search, textColumns: [reservations.guestName, reservations.code], phoneColumn: reservations.guestPhone });
   if (searchCondition) conditions.push(searchCondition);

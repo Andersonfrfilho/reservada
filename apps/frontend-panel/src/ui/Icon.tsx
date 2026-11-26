@@ -38,6 +38,8 @@ const PATHS = {
   zap: 'M13 2 4 14h7l-1 8 9-12h-7l1-8Z',
   dots: 'M5 12h.01M12 12h.01M19 12h.01',
   party: 'M5.8 11.3 2 22l10.7-3.8M6 12l6 6M4 3h.01M22 8h.01M15 2h.01M22 20h.01M11 8c1-3 4-3 5 0M13 13c3-1 3-4 0-5',
+  download: 'M12 3v12m0 0-4-4m4 4 4-4M4 21h16',
+  sheet: 'M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM4 9h16M4 15h16M10 3v18',
 } as const;
 
 export type IconName = keyof typeof PATHS;

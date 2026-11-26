@@ -110,14 +110,14 @@ export type FaqInput = { question: string; answer: string; keywords: string[]; i
 export type FaqEntry = FaqInput & { id: string };
 
 export type BusinessHoursEntry = { weekday: number; opensAt: string; closesAt: string };
+export type BusinessException = { date: string; kind: 'closed' | 'special'; label: string; intervals: { opensAt: string; closesAt: string }[] };
+export type BusinessSchedule = { entries: BusinessHoursEntry[]; exceptions: BusinessException[] };
 export type SocialLinks = { instagram?: string; facebook?: string; tiktok?: string; youtube?: string; x?: string; linkedin?: string; whatsapp?: string };
 export type Announcement = {
   isEnabled: boolean;
   title: string;
   message: string;
   discountText: string;
-export type BusinessException = { date: string; kind: 'closed' | 'special'; label: string; intervals: { opensAt: string; closesAt: string }[] };
-export type BusinessSchedule = { entries: BusinessHoursEntry[]; exceptions: BusinessException[] };
   conditions: string;
   buttonLabel: string;
   buttonUrl: string;

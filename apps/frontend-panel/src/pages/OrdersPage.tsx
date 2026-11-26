@@ -16,6 +16,7 @@ import { Chip } from '@/ui/Chip';
 import { useConfirm } from '@/ui/ConfirmProvider';
 import { DataTable, type DataTableColumn } from '@/ui/DataTable';
 import { PeriodFilter } from '@/ui/dateRange/PeriodFilter';
+import { ExportMenu } from '@/ui/ExportMenu';
 import { FilterBar, FilterField } from '@/ui/FilterBar';
 import { MultiSelectMenu } from '@/ui/MultiSelectMenu';
 import { PageHeader } from '@/ui/PageHeader';
@@ -40,7 +41,7 @@ const COLUMNS: readonly DataTableColumn<AdvanceOrder>[] = [
   { id: 'scheduledFor', header: 'Para quando', isSortable: true, render: (order) => `${formatIsoDate(order.scheduledFor)} às ${order.scheduledTime}` },
   { id: 'people', header: 'Pessoas', isSortable: true, render: (order) => order.people },
   { id: 'totalCents', header: 'Total', isSortable: true, render: (order) => formatCents(order.totalCents) },
-  { id: 'channel', header: 'Canal', isSortable: true, render: (order) => ORDER_CHANNEL_LABEL[order.channel] },
+  { id: 'channel', header: 'Canal', isSortable: true, render: (order) => <Chip tone={order.channel === 'site' ? 'teal' : 'peach'}>{ORDER_CHANNEL_LABEL[order.channel]}</Chip> },
   { id: 'status', header: 'Status', isSortable: true, render: (order) => <Chip tone={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</Chip> },
 ];
 
@@ -109,7 +110,8 @@ export function OrdersPage(): ReactNode {
   return (
     <>
       <PageHeader title="Pedidos antecipados" subtitle="Pedidos antecipados do restaurante, pelo robô no WhatsApp e pelo site. O pagamento é feito no estabelecimento." />
-      <FilterBar searchId="o-search" searchValue={listQuery.search} searchPlaceholder="Nome, telefone ou código" onSearchChange={listQuery.setSearch} hasActiveFilters={listQuery.hasActiveFilters} onClear={listQuery.clear}>
+      <FilterBar searchId="o-search" searchValue={listQuery.search} searchPlaceholder="Nome, telefone ou código" onSearchChange={listQuery.setSearch} hasActiveFilters={listQuery.hasActiveFilters} onClear={listQuery.clear} total={list.data?.pagination.total}
+        actions={<ExportMenu area="orders" query={apiQuery} total={list.data?.pagination.total} pageCount={rows.length} />}>
         <FilterField id="o-status" label="Status"><MultiSelectMenu id="o-status" label="Status" values={listQuery.multi.status} onChange={(next) => listQuery.setMulti('status', next)}
           options={Object.entries(ORDER_STATUS_LABEL).map(([id, label]) => ({ id, label }))} /></FilterField>
         <FilterField id="o-channel" label="Canal"><MultiSelectMenu id="o-channel" label="Canal" values={listQuery.multi.channel} onChange={(next) => listQuery.setMulti('channel', next)}

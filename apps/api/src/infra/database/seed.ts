@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { DuplicateSlugError } from '@adatechnology/content-contracts';
 
-import { environment, type Environment } from '@/config/environment';
+import { environment, resolveAppEnvironment, type Environment } from '@/config/environment';
 import { createReservadaContentModule } from '@/modules/content/contentModule';
 import { BotSettingsService } from '@/modules/bot/botSettings.service';
 import type { CatalogModule } from '@adatechnology/catalog-module';
@@ -45,8 +45,8 @@ export async function seedSitioDaVeinha(params: { readonly database: Database; r
   const packagesService = new PackagesService(catalog);
   const menuItemsService = new MenuItemsService(catalog);
   await prepareCatalogs({ catalog, tenantId: tenant.id, menuCategories: [...new Set(menuItemsSeed.map((item) => item.category.trim()))] });
+  await botSettings.ensureMenuOptions({ tenantId: tenant.id, options: SEED_MENU_OPTIONS });
   await Promise.all([
-    ...SEED_MENU_OPTIONS.map((input) => botSettings.createMenuOption({ ...actor, input })),
     ...SEED_FAQ.map((input) => botSettings.createFaq({ ...actor, input })),
     ...SEED_PACKAGES.map((input) => packagesService.create({ tenantId: tenant.id, input })),
     ...menuItemsSeed.map((item) => menuItemsService.create({
@@ -57,8 +57,17 @@ export async function seedSitioDaVeinha(params: { readonly database: Database; r
   return { created: true };
 }
 
+// Idempotent, by action: a tenant that predates an option (like "Ver no site") gets the row on the next `db:seed`.
+export async function seedMenuOptions(params: { readonly database: Database; readonly environment: Environment }): Promise<{ created: number }> {
+  const tenant = await new TenantsService(params.database).findBySlugOrUndefined(params.environment.DEFAULT_TENANT_SLUG);
+  if (!tenant) return { created: 0 };
+  return new BotSettingsService(params.database).ensureMenuOptions({ tenantId: tenant.id, options: SEED_MENU_OPTIONS });
+}
+
 // Idempotent, by package name: also runs on a tenant that already exists (the prototype's chalets arrived after it).
+// Demo data of the prototype, never for production.
 export async function seedPrototypeLodging(params: { readonly database: Database; readonly environment: Environment }): Promise<{ created: number }> {
+  if (resolveAppEnvironment(params.environment) === 'production') return { created: 0 };
   const tenant = await new TenantsService(params.database).findBySlugOrUndefined(params.environment.DEFAULT_TENANT_SLUG);
   if (!tenant) return { created: 0 };
   const packagesService = new PackagesService(createReservadaCatalogModule(params.database));
@@ -122,6 +131,8 @@ if (import.meta.main) {
   await runMigrations();
   const { created } = await seedSitioDaVeinha({ database, environment });
   logger.info(created ? 'tenant seeded' : 'tenant already exists, nothing to seed', { slug: environment.DEFAULT_TENANT_SLUG });
+  const menuOptions = await seedMenuOptions({ database, environment });
+  logger.info('menu options seeded', { created: menuOptions.created });
   const lodging = await seedPrototypeLodging({ database, environment });
   logger.info('prototype lodging seeded', { slug: environment.DEFAULT_TENANT_SLUG, created: lodging.created });
   const news = await seedSampleNewsPost({ database, environment });

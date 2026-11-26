@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, gte, sql } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { botMenuOptions, faqEntries } from '@/infra/database/schema';
@@ -49,26 +49,21 @@ export class BotSettingsService {
     return this.listMenuOptions({ ...params, onlyActive: true });
   }
 
-  async createMenuOption(params: ActorParams & { readonly input: MenuOptionInput }): Promise<MenuOptionView> {
-    const [row] = await this.database.insert(botMenuOptions).values({ tenantId: params.tenantId, ...params.input }).returning();
-    if (!row) throw new NotFoundError('Opção do menu');
-    await this.audit({ ...params, metadata: { menuOption: 'created' } });
-    return toMenuOptionView(row);
-  }
-
-  async updateMenuOption(params: ActorParams & TenantItem & { readonly input: MenuOptionInput }): Promise<MenuOptionView> {
-    const [row] = await this.database.update(botMenuOptions).set(params.input)
-      .where(and(eq(botMenuOptions.tenantId, params.tenantId), eq(botMenuOptions.id, params.id))).returning();
-    if (!row) throw new NotFoundError('Opção do menu');
-    await this.audit({ ...params, metadata: { menuOption: 'updated' } });
-    return toMenuOptionView(row);
-  }
-
-  async removeMenuOption(params: ActorParams & TenantItem): Promise<void> {
-    const deleted = await this.database.delete(botMenuOptions)
-      .where(and(eq(botMenuOptions.tenantId, params.tenantId), eq(botMenuOptions.id, params.id))).returning({ id: botMenuOptions.id });
-    if (deleted.length === 0) throw new NotFoundError('Opção do menu');
-    await this.audit({ ...params, metadata: { menuOption: 'removed' } });
+  // Idempotent, by action: adds only the options the tenant lacks, pushing the ones at or after its position down by one.
+  async ensureMenuOptions(params: { readonly tenantId: string; readonly options: readonly MenuOptionInput[] }): Promise<{ created: number }> {
+    return this.database.transaction(async (transaction) => {
+      let created = 0;
+      for (const option of [...params.options].sort((first, second) => first.position - second.position)) {
+        const [existing] = await transaction.select({ id: botMenuOptions.id }).from(botMenuOptions)
+          .where(and(eq(botMenuOptions.tenantId, params.tenantId), eq(botMenuOptions.action, option.action)));
+        if (existing) continue;
+        await transaction.update(botMenuOptions).set({ position: sql`${botMenuOptions.position} + 1` })
+          .where(and(eq(botMenuOptions.tenantId, params.tenantId), gte(botMenuOptions.position, option.position)));
+        await transaction.insert(botMenuOptions).values({ tenantId: params.tenantId, ...option });
+        created += 1;
+      }
+      return { created };
+    });
   }
 
   async listFaq(params: TenantQuery): Promise<FaqView[]> {

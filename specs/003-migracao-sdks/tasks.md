@@ -43,6 +43,42 @@
 - [x] T2.4 `notification-module` + `notification-ui`: textos do robô e a resposta sugerida da reserva como modelos
   declarados (`templateDefinitions`), editor `TemplateDefinitionsEditor` no painel. Remove `bot_texts`.
 
+## Fase 2b — Versões novas dos SDKs, blog e lembrar de mim
+> 🤖 Modelo: `sonnet` (T2b.1 → `haiku`)
+>
+> SDKs publicados em 2026-11-26 (PRs #14–#19): `meta-whatsapp-module` 0.11.0, `meta-whatsapp-contracts` 0.9.0,
+> `conversations-ui` 0.17.0, `catalog-module` 0.3.0, `notification-module` 0.6.0, `notification-ui` 0.7.3,
+> `module-http` 0.2.0, `products-ui` 0.3.0, `user-contracts`/`user-module`/`user-ui` 0.4.0,
+> `content-contracts`/`content-module`/`content-ui` 0.1.0. Conferir com `npm view` antes de fixar.
+
+- [ ] T2b.1 Fixar as versões exatas acima nos `package.json` de `apps/*`; `bun install`; `make typecheck` e `make test`
+  verdes, corrigindo só quebra mecânica de tipo.
+- [ ] T2b.2 Escopos de admin (module-http 0.2.0 nega rota de admin sem escopo): `buildCatalogHttp` passa
+  `scopes: { read: ['admin'], write: ['admin'] }` a `createCatalogRoutes`; `buildNotificationHttp` passa
+  `scopes: { admin: ['admin'] }`. Teste de API: recepção (sem `catalog:manage`) recebe 401/403 nas rotas do catálogo;
+  dono recebe 200. Apagar o comentário "module-http does not check the scope list" de `catalogHttp.ts`.
+- [ ] T2b.3 Adotar o que veio no #15/#17: pergunta de horário do fluxo no lugar da validação própria do pedido
+  antecipado; os 4 textos que ficaram no código (botão do menu, data inválida, data passada, mensagem sem texto) viram
+  textos por empresa editáveis em Robô → Textos; `createCatalogModuleProductsApi` do products-ui no lugar do adaptador
+  próprio de paginação; "Novo contato de teste" do preview; redefinir senha de outro usuário na tela de Usuários.
+  Nada disso muda comportamento visível além de passar a ser editável.
+- [ ] T2b.4 Lembrar de mim no login do painel: aplicar o diff de `design-fase1.md` § "Lembrar de mim" (lembrado 30 dias,
+  sem marcar 12 h) e os testes do item 6 de lá.
+- [ ] T2b.5 Blog "Novidades": `content-module` (migrations no `migrate.ts`, router montado no `combineModuleHttp`,
+  `adminScopes: ['admin']`, identidade só para quem tem a permissão nova `content:manage` — dono e gerente, não a
+  recepção; `publicCompanyResolver` pelo tenant padrão; `feed` com `postPathTemplate: '/reservas/novidades/{slug}'`;
+  capa pela mesma loja de fotos do catálogo, se couber na porta `ContentImageStoragePort`). Painel: item de menu
+  "Novidades" com `ContentWorkspace`. Site: `/reservas/novidades` (lista) e `/reservas/novidades/:slug` (post com
+  compartilhar), `buildPostMeta` no `<head>`, link "Novidades" no topo e no rodapé, botões das redes do cadastro.
+  Sitemap do site junta `/public/sitemap-entries`. Seed: um post de exemplo em rascunho. Testes: post rascunho não
+  aparece no público; post de outro tenant 404; recepção sem acesso ao admin.
+- [ ] T2b.6 Diferenças do site em relação ao protótipo (`docs/preview/`): título do card da Casa "Casa da Roça";
+  etiquetas de comodidades nos cards dos chalés a partir de `attributes.amenities` do catálogo (editável no
+  products-ui); contagem de dias até a estadia e botões "Adicionar à agenda" (arquivo .ics) e "Como chegar" (link de
+  mapa) na área do hóspede, com as abas do protótipo. [NEEDS CLARIFICATION] nomes dos eventos (manter os do sítio ou
+  usar os do protótipo?) e botões "Pagar" e "Cancelar" da área do hóspede (pagamento online e cancelamento pelo
+  hóspede estão fora do Pacote A, Cláusula 1.9) — não implementar sem resposta do Anderson.
+
 ## Fase 3 — Fica no Reservada (lógica de produto)
 > 🤖 Modelo: `sonnet`
 
@@ -58,3 +94,23 @@
 - [ ] T4.1 Regressão: testes da spec 002 adaptados + e2e no navegador (simulador → pré-reserva → painel → hóspede).
 - [ ] T4.2 Revisão independente (segurança e regressão) e `CLAUDE.md`/`README.md` atualizados.
 - [ ] T4.3 ⛔ Railway staging — só com OK do Anderson.
+
+## Prompt de execução
+
+```text
+/oh-my-claudecode:autopilot Execute a spec specs/003-migracao-sdks/ no worktree
+~/Documents/personal/reservada-wt/sdk-migration (branch feat/sdk-migration). Leia spec/plan.md, tasks.md e
+design-fase1.md antes de tocar em código. Uma task por vez, na ordem: T2b.1 → T2b.6, T3.1 → T3.3, T4.1, T4.2.
+Modelos: T2b.1 → executor model=haiku · T2b.2–T2b.6, Fase 3 e T4.1 → executor model=sonnet ·
+T4.2 → code-reviewer + security-reviewer model=sonnet (revisão independente, nunca quem escreveu).
+Escalada: gate falhou 2x → sobe um nível (haiku→sonnet→opus) e registra em evidence.md.
+Cada task fecha com `make typecheck` + `make test` verdes, conferência no navegador por texto (read_page/console,
+screenshot só no fim) na instância local da porta 4120, commit isolado e evidência em
+specs/003-migracao-sdks/evidence.md.
+Regras do projeto: SDK da casa antes de código à mão; nada específico do Sítio entra nos SDKs (lacuna geral = PR em
+adatechnology-packages, sem merge sem OK); sem PII em log; toda tela com o rodapé da Ada; login centralizado.
+Pare e pergunte antes de: merge de PR nos SDKs, deploy/Railway (T4.3), migration destrutiva, e os dois
+[NEEDS CLARIFICATION] da T2b.6 (nomes dos eventos; botões Pagar/Cancelar) — siga com o resto da task sem eles.
+Ao fim: atualize CLAUDE.md, marque as tasks, e entregue a lista do que validar no painel e no site.
+```
+

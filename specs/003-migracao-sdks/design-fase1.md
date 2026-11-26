@@ -203,3 +203,35 @@ rodar `bun` direto com `DATABASE_URL` sobrescrito (conferir que variável explí
     teste"); o contexto do `ConversationsWorkspace` não aceita rótulos do `ConversationContextPanel` (por isso o
     resumo vai em `renderAboveTranscript`); o cabeçalho mostra `contactId` como telefone quando ele existe.
 13. `user-module`: sem troca de senha de outra pessoa pelo admin; `sameSite` não aceita `strict`.
+
+## Lembrar de mim (aguarda PR)
+
+Pedido do dono: "cadê o lembrar-me" no login do painel. SDK: PR draft `adatechnology-packages#18`
+(`feat/user-remember-me`, minor em `user-contracts`/`user-module`/`user-ui`). Nada abaixo compila contra
+`user-ui` 0.3.0 publicado (`showRememberMe` e `SignInParams.rememberMe` não existem), então fica como diff
+para aplicar depois da publicação e do bump das três dependências.
+
+1. `apps/api/src/modules/staff/staffUserModule.ts`, em `refreshToken` (opcional; sem isso valem os padrões
+   do SDK: lembrado = 30 dias, sem marcar = cookie de sessão, 24 h no servidor):
+   ```diff
+   -        cookieName: STAFF_REFRESH_COOKIE, cookiePath: STAFF_REFRESH_COOKIE_PATH, sameSite: 'lax', reuseGraceSeconds: REFRESH_REUSE_GRACE_SECONDS,
+   +        cookieName: STAFF_REFRESH_COOKIE, cookiePath: STAFF_REFRESH_COOKIE_PATH, sameSite: 'lax', reuseGraceSeconds: REFRESH_REUSE_GRACE_SECONDS,
+   +        rememberExpiresInSeconds: 30 * 24 * 60 * 60, sessionExpiresInSeconds: 12 * 60 * 60,
+   ```
+2. `apps/frontend-panel/src/api/authApi.ts`: `login(params: { email: string; password: string; rememberMe?: boolean })`
+   (o `body: params` já repassa o campo).
+3. `apps/frontend-panel/src/auth/AuthContext.tsx`: tipo de `signIn` (interface e `useCallback`) ganha
+   `rememberMe?: boolean`.
+4. `apps/frontend-panel/src/auth/panelUserApi.ts`:
+   ```diff
+   -export function createPanelUserApi(signIn: (params: { email: string; password: string }) => Promise<StaffMe>): UserApi {
+   +export function createPanelUserApi(signIn: (params: { email: string; password: string; rememberMe?: boolean }) => Promise<StaffMe>): UserApi {
+   -      const staff = await signIn({ email: params.email.trim(), password: params.password });
+   +      const staff = await signIn({ email: params.email.trim(), password: params.password, ...(params.rememberMe === undefined ? {} : { rememberMe: params.rememberMe }) });
+   ```
+5. `apps/frontend-panel/src/pages/LoginPage.tsx`: `<SignInScreen showRememberMe labels={LOGIN_LABELS} ... />`
+   (o rótulo padrão "Lembrar de mim" serve). Estilo da caixa: usa as classes `brand-*` do SDK; só mexer em
+   `styles/login.css` se o visual novo do painel exigir.
+6. `apps/api/src/test/api.test.ts`: login com `rememberMe: true` devolve `Set-Cookie` com `m~` e `Max-Age`;
+   `false` devolve `s~` sem `Max-Age`; sem o campo, o cookie é o de hoje. O `restoreSession` (`/v1/auth/refresh`)
+   já funciona porque o cookie carrega a escolha.

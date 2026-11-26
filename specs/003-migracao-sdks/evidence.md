@@ -186,3 +186,24 @@ O diff do design assumia as rotas do SDK (`createUserRoutes`), mas o Reservada t
 - Gates: `make typecheck` verde (api, painel, site); `make test ENV=test DATABASE_URL=…/reservada_sdk_test`: 71 pass, 0 fail.
 - Navegador (Playwright headless, sem screenshot, 4120 sobre `reservada_sdk`): hóspede criado, entra em `/reservas/conta` (abas Reservas e Perfil, Perfil
   mostra o e-mail), sai e volta ao formulário de login; rodapé "uma solução Ada Technology". Console: só 401 de `/guests/me` antes do login (já existia).
+
+
+## T3.3 — Site sem mudança de comportamento
+- Conferência contra o `main` (`git diff main -- apps/frontend-site`): sem nenhuma diferença em `lib/tracking.ts` (Pixel e Google, só com consentimento),
+  `embed/aviso.ts` e `vite.aviso.config.ts` (`/aviso.js`), `lib/announcementDismissal.ts`, `AnnouncementModal.tsx`, `CookieBanner.tsx`,
+  `useCookieConsent.ts`, `SocialLinks.tsx`, `lib/socialLinks.ts`, `lib/safeUrl.ts`, `lib/reservationValidation.ts`, `SiteContext.tsx`. Diferenças só
+  aditivas: `fetchShowcase` e tipos da vitrine, `useReservationForm(initial)` (valores iniciais do diálogo de pré-reserva), estilos da vitrine,
+  favicon por ambiente e dependências do blog. As peças antigas (`SiteLayout`, `ReservationForm`) viraram `ShowcaseLayout` + `SiteOverlays` (aviso,
+  banner de cookies, carregamento dos rastreadores) + `PreReservationDialog` (que usa o mesmo `useReservationForm`, com `trackLead` no envio) e a
+  faixa de redes/compartilhar continua no layout. Nenhuma regressão encontrada; nenhum código de produção mudou.
+- Testes novos (`apps/api/src/test/siteBehavior.test.ts`, 6): `/aviso.js` servido como JavaScript, cross-origin, sem CSP do site; dados públicos
+  `/v1/public/:slug/site` trazem redes, Pixel, tag Google e aviso aberto (CORS e cache de 60 s); aviso desligado, futuro e encerrado não chegam ao
+  público; Pixel/Google/links/botão do aviso inválidos (`javascript:`, script) dão 400 e o salvo permanece; pedido de evento sem saída entra como
+  pendente com telefone normalizado; data passada e e-mail ausente dão 400 sem gravar.
+- Gates: `make typecheck` verde (api, painel, site); `make test ENV=test DATABASE_URL=…/reservada_sdk_test`: 77 pass, 0 fail.
+- Navegador (Playwright headless, sem screenshot, 4120 sobre `reservada_sdk`; Pixel `1234567890123`, Google `G-ABCD1234` e Facebook configurados
+  temporariamente pelo painel/API e restaurados depois, com os domínios de rastreio interceptados): `/reservas/` mostra o aviso de inauguração e o
+  banner de cookies; nenhum rastreador antes do consentimento e 2 scripts (Meta e Google) depois de aceitar; botão do aviso fecha e, depois de
+  recarregar, o aviso não volta; faixa de redes traz Instagram, Facebook e WhatsApp do cadastro mais compartilhar; `/aviso.js` responde 200; CTA
+  Reservar presente (formulário do site já provado na T3.1); rodapé "uma solução Ada Technology". Console: só 401 de `/guests/me` (visitante sem
+  conta, já existia).

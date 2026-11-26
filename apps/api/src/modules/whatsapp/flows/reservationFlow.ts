@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, MAXIMUM_GUESTS, NAV_OPTION, NODE } from './botFlows.constant';
+import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, NAV_OPTION, NODE } from './botFlows.constant';
 import {
   actionNode, checkNode, choiceNode, conditionNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, messageNode, questionNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
 } from './flowNodes';
 import { MAXIMUM_NAME_LENGTH, MAXIMUM_NOTES_LENGTH } from './actionInputs';
 import { ANYTHING_ELSE } from './frontDeskFlows';
+import { peopleQuestionNodes } from './peopleNodes';
 
 const EVENT_WORDS = ['festa', 'casamento', 'aniversario', 'confraternizacao'];
 const LODGING_WORDS = ['casa', 'chale', 'pernoite', 'fim de semana'];
@@ -61,9 +62,8 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         validation: { minDate: 'today' }, next: 'event_date_confirm',
       }),
       ...dateConfirmationNodes({ id: 'event_date', role: 'event', contextKey: CONTEXT_KEY.CHECK_IN, next: 'guests' }),
-      guests: questionNode({
-        id: 'guests', questionType: 'int', contextKey: CONTEXT_KEY.GUESTS, question: texts.reservation_ask_guests,
-        validation: { min: 1, max: MAXIMUM_GUESTS }, fallback: texts.invalid_number, next: 'prepare_name',
+      ...peopleQuestionNodes({
+        id: 'guests', texts, contextKey: CONTEXT_KEY.GUESTS, category: 'reservation', question: texts.reservation_ask_guests, next: 'prepare_name',
       }),
       prepare_name: actionNode({ id: 'prepare_name', kind: FLOW_ACTION.PREPARE_GUEST_NAME, next: 'name_known' }),
       name_known: checkNode({ id: 'name_known', whenPassed: 'name', whenFailed: 'name_typed' }),

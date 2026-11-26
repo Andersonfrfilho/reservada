@@ -118,7 +118,7 @@ export const BOT_TEXT_DEFINITIONS = {
   order_ask_people: {
     label: 'Pedido: pessoas',
     description: 'Pergunta quantas pessoas.',
-    defaultBody: 'Para quantas pessoas? 👨‍👩‍👧',
+    defaultBody: 'Para quantas pessoas? 👨‍👩‍👧 Toque em *Escolher* ou escreva o número.',
     placeholders: [],
   },
   order_pick_item: {
@@ -196,7 +196,7 @@ export const BOT_TEXT_DEFINITIONS = {
   reservation_ask_guests: {
     label: 'Reserva: pessoas',
     description: 'Pergunta o número de pessoas.',
-    defaultBody: 'Quantas pessoas vêm? 👨‍👩‍👧‍👦',
+    defaultBody: 'Quantas pessoas vêm? 👨‍👩‍👧‍👦 Toque em *Escolher* ou escreva o número.',
     placeholders: [],
   },
   reservation_ask_name: {
@@ -329,6 +329,18 @@ export const BOT_TEXT_DEFINITIONS = {
     label: 'Horário inválido',
     description: 'Quando o horário não é entendido ou está fora do horário do prato.',
     defaultBody: 'Não consegui entender esse horário 🕐 Pode escrever assim: *12:30*?',
+    placeholders: [],
+  },
+  people_ask_exact_range: {
+    label: 'Pessoas: número exato (7 a 10)',
+    description: 'Depois de "7 a 10 pessoas": pede o número exato.',
+    defaultBody: 'Quantas pessoas, ao certo? Escreva o número, de 7 a 10 😊',
+    placeholders: [],
+  },
+  people_ask_exact_more: {
+    label: 'Pessoas: número exato (mais de 10)',
+    description: 'Depois de "Mais de 10 pessoas": pede o número exato.',
+    defaultBody: 'Quantas pessoas, mais ou menos? Escreva o número (a partir de 11) 😊',
     placeholders: [],
   },
   invalid_number: {

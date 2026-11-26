@@ -37,6 +37,7 @@ export const FLOW_ACTION = {
   BUILD_RESERVATION_SUMMARY: 'build_reservation_summary',
   CREATE_RESERVATION_REQUEST: 'create_reservation_request',
   DESCRIBE_DATE: 'describe_date',
+  RESOLVE_PEOPLE: 'resolve_people',
 } as const;
 
 export const CHOICE_PROVIDER = {
@@ -47,6 +48,7 @@ export const CHOICE_PROVIDER = {
   ORDER_CATEGORIES: 'order_categories',
   ORDER_ITEMS: 'order_items',
   FAQ_QUESTIONS: 'faq_questions',
+  PEOPLE_COUNTS: 'people_counts',
 } as const;
 
 // Context keys the panel's summary card reads (conversationSummary.ts in the panel) keep these exact names.
@@ -85,6 +87,7 @@ export const CONTEXT_KEY = {
   FAQ_ID: 'faqId',
   FAQ_ANSWER: 'faqAnswer',
   DATE_CONFIRMATION: 'dateConfirmation',
+  PEOPLE_ERROR: 'peopleError',
 } as const;
 
 export const NODE = {
@@ -106,6 +109,8 @@ export const NAV_OPTION = {
 // Site page that lists the catalog; the full URL comes from PUBLIC_BASE_URL.
 export const CATALOG_PATH = '/produtos';
 export const MAXIMUM_GUESTS = 500;
+// Shortcut rows of "quantas pessoas": 1 to 6, then a range and "more than", each of the last two asking the exact number.
+export const PEOPLE_CHOICE = { RANGE_ID: 'range_7_10', MORE_ID: 'more_than_10', RANGE_MINIMUM: 7, RANGE_MAXIMUM: 10 } as const;
 
 export const HANDOFF_KEYWORDS = ['atendente', 'humano', 'humana'];
 export const RESTART_KEYWORDS = ['menu', 'inicio', 'comecar', 'recomecar', 'opcoes'];

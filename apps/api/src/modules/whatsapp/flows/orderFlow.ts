@@ -5,8 +5,8 @@ import {
 } from './flowNodes';
 import { MAXIMUM_NOTES_LENGTH } from './actionInputs';
 import { ANYTHING_ELSE } from './frontDeskFlows';
+import { peopleQuestionNodes } from './peopleNodes';
 
-const MAXIMUM_PEOPLE = 200;
 const QUANTITY_OPTIONS = [['1', '🍽️ 1'], ['2', '🍽️ 2'], ['3', '🍽️ 3']] as const;
 const ORDER_SUMMARY_TEXT = ['Confere seu pedido 👇', '', '*Resumo do pedido*', `{{${CONTEXT_KEY.ORDER_RECEIPT}}}`].join('\n');
 
@@ -30,9 +30,8 @@ export function buildOrderFlow(texts: BotTexts): BotFlowGraph {
         validation: { maxLength: 20 }, hasHandoffKeywords: true, next: 'time_normalize',
       }),
       time_normalize: actionNode({ id: 'time_normalize', kind: FLOW_ACTION.NORMALIZE_ORDER_TIME, next: 'people' }),
-      people: questionNode({
-        id: 'people', questionType: 'int', contextKey: CONTEXT_KEY.PEOPLE, question: texts.order_ask_people,
-        validation: { min: 1, max: MAXIMUM_PEOPLE }, fallback: texts.invalid_number, next: 'category',
+      ...peopleQuestionNodes({
+        id: 'people', texts, contextKey: CONTEXT_KEY.PEOPLE, category: 'order', question: texts.order_ask_people, next: 'category',
       }),
       category: dynamicChoiceNode({
         id: 'category', provider: CHOICE_PROVIDER.ORDER_CATEGORIES, contextKey: CONTEXT_KEY.ORDER_CATEGORY, question: texts.order_pick_item,

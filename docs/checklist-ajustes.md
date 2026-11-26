@@ -87,7 +87,7 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 66 | Papéis e permissões (matriz por área e ação, papéis personalizados) | ⏳ | — |
 | 67 | Equipe: lista pelo §7, "Papel" no mesmo visual, avatar com iniciais | ⏳ | — |
 | 68 | Todos os campos com a mesma altura, borda, fundo e fonte (tokens de campo) | 🟡 parcial (multisseleção, hora e calendário na auditoria) | — |
-| 69 | Selects e pop-ups abrindo dentro da tela (sem quebrar para a direita) | ⏳ | — |
+| 69 | Selects e pop-ups abrindo dentro da tela (sem quebrar para a direita) | 🟡 painel medido; site falta abrir nos diálogos | select-borda-*.png |
 | 71 | Agenda em grade (unidades × dias), só visualização | ⏸ depois (decisão do dono) | tela-painel-agenda.jpg |
 | 70 | Ficha do cliente: abas Reservas, Pedidos, Conversas e Documentos em lista §7; resumo completo; avatar com iniciais | ⏳ | — |
 

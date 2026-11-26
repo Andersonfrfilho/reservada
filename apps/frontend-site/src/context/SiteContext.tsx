@@ -31,6 +31,15 @@ export function SiteProvider({ children }: { children: ReactNode }): ReactNode {
     };
   }, []);
 
+  const faviconUrl = state.status === 'ready' ? state.site.brand.faviconUrl : null;
+  useEffect(() => {
+    if (faviconUrl === null) return;
+    for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]')) {
+      link.removeAttribute('type');
+      link.href = faviconUrl;
+    }
+  }, [faviconUrl]);
+
   return <SiteContext.Provider value={state}>{children}</SiteContext.Provider>;
 }
 

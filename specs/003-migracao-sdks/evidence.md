@@ -94,3 +94,25 @@ O diff do design assumia as rotas do SDK (`createUserRoutes`), mas o Reservada t
 - Navegador (Playwright headless, sem screenshot, 4120): caixa "Lembrar de mim" e rodapé da Ada no login; login do dono marcado gera cookie
   `reservada_staff_refresh` persistente (expira em ~30 dias, valor `m~…`); recarregar mantém `/painel/conversas`; erros de console: só 401 de `/auth/refresh`
   antes do login (sem cookie), nenhum erro de página.
+
+## T2b.5 — Blog "Novidades" (content-module, content-contracts e content-ui 0.1.0, exatos)
+- API: `modules/content/contentModule.ts` (módulo com `adminScopes: ['admin']`, `feed` com `postPathTemplate: '/reservas/novidades/{slug}'`,
+  capa na loja `product_images` pela porta `ContentImageStoragePort`; router em `/v1/content` com `publicCompanyResolver` do tenant padrão e
+  identidade admin só com a permissão nova `content:manage`: dono e gerente, não a recepção). `runContentMigrations` no `migrate.ts` (schema
+  `content`, aditivo). `combineModuleHttp` ganhou o router. `GET /reservas/sitemap.xml` (`sitemap.ts`) junta as páginas do site com os posts
+  do módulo. Seed `seedSampleNewsPost`: post de exemplo em rascunho, idempotente por slug.
+- Painel: item "Novidades" (`/painel/novidades`, `content:manage`) com `ContentWorkspace`; rodapé da Ada vem do layout.
+- Site: `/reservas/novidades` e `/reservas/novidades/:slug` (`PostListPage`/`PostPage`, tema nas cores do site em `styles/news.css`), `buildPostMeta`
+  no `<head>`, "Novidades" no topo e no rodapé; botões das redes do cadastro e rodapé da Ada vêm do layout do site.
+- Lacunas (18 a 21) em `design-fase1.md` § "T2b.5 feita": todas menores e contornadas.
+- Testes novos (`content.test.ts`, 5): rascunho não aparece no público e some de novo ao despublicar; post de outro tenant 404 no público e no admin;
+  recepção 401/403 e dono/gerente 200; capa vai para a loja do catálogo e é servida; sitemap só com publicados e seed idempotente em rascunho.
+- Gates: `make typecheck` verde (api, painel, site); `make test ENV=test DATABASE_URL=…/reservada_sdk_test`: 51 pass, 0 fail.
+- Navegador (Playwright headless, sem screenshot, 4120 sobre `reservada_sdk`): painel do dono lista Novidades (com o rascunho do seed) e abre o
+  editor; criado post com capa enviada (URL da loja do catálogo) e salvo como rascunho; `/reservas/novidades` mostra "Nenhum post publicado"
+  (rascunho fora); depois de "Publicar agora" a lista traz o post e não o rascunho do seed; link "Novidades" no topo e no rodapé; faixa de redes
+  (Instagram, WhatsApp) e rodapé da Ada presentes; o post abre com título, `description`, `canonical`, `og:title`, `og:image` e `og:type=article` no
+  `<head>`, botões WhatsApp/Facebook/X/LinkedIn/Copiar link, capa carregada; sitemap inclui o post e não o rascunho; slug inexistente mostra
+  "Post não encontrado". Console: só 401 de `/auth/refresh` antes do login e de `/guests/me` (visitante sem conta, já existia) e o 404 esperado do slug inexistente.
+  Post de teste despublicado e arquivado depois.
+

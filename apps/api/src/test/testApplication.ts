@@ -42,6 +42,7 @@ export async function resetDatabase(): Promise<void> {
   await database.execute(sql`DROP SCHEMA IF EXISTS "user" CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS catalog CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS notification CASCADE`);
+  await database.execute(sql`DROP SCHEMA IF EXISTS content CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS drizzle CASCADE`);
   await database.execute(sql`CREATE SCHEMA public`);
   await runMigrations();

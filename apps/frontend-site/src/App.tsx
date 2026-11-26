@@ -5,6 +5,8 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { GuestProvider } from './context/GuestContext';
 import { SiteProvider } from './context/SiteContext';
 import { ROUTER_BASENAME } from './lib/constants';
+import { NewsListPage } from './news/NewsListPage';
+import { NewsPostPage } from './news/NewsPostPage';
 import { AccountPage } from './pages/AccountPage';
 import { ShowcaseLayout } from './showcase/components/ShowcaseLayout';
 import { DetailPage } from './showcase/pages/DetailPage';
@@ -12,7 +14,7 @@ import { LandingPage } from './showcase/pages/LandingPage';
 import { ProductsPage } from './showcase/pages/ProductsPage';
 import { ShowcaseProvider } from './showcase/ShowcaseContext';
 
-// Routes mirror the prototype pages: landing.html, produtos.html, detalhe.html and conta.html.
+// Routes mirror the prototype pages: landing.html, produtos.html, detalhe.html and conta.html; novidades is the blog.
 export function App(): ReactNode {
   return (
     <BrowserRouter basename={ROUTER_BASENAME}>
@@ -25,6 +27,8 @@ export function App(): ReactNode {
                 <Route index element={<LandingPage />} />
                 <Route path="produtos" element={<ProductsPage />} />
                 <Route path="detalhe" element={<DetailPage />} />
+                <Route path="novidades" element={<NewsListPage />} />
+                <Route path="novidades/:slug" element={<NewsPostPage />} />
                 <Route path="*" element={<LandingPage />} />
               </Route>
             </Routes>

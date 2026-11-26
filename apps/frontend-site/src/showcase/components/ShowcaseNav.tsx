@@ -29,6 +29,7 @@ export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): Rea
         {sections.map((section) => (
           <Link key={section.hash} to={{ pathname: '/', hash: section.hash }}><Icon name={section.icon} />{section.label}</Link>
         ))}
+        <Link to="/novidades"><Icon name="sparkles" />Novidades</Link>
       </nav>
       <Link className="icon-button account-link" to="/conta" aria-label="Minha conta" title="Minha conta"><Icon name="user" /></Link>
       {isLanding && (

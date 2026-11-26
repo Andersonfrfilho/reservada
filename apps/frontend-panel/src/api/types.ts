@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 export type Role = 'owner' | 'manager' | 'front_desk';
 export type Permission =
-  | 'conversations:manage' | 'reservations:manage' | 'orders:manage' | 'catalog:read' | 'catalog:manage'
+  | 'conversations:manage' | 'reservations:manage' | 'orders:manage' | 'catalog:read' | 'catalog:manage' | 'content:manage'
   | 'bot:manage' | 'settings:manage' | 'staff:manage' | 'audit:read' | 'simulator:use';
 
 export type StaffMe = {

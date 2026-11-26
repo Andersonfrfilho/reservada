@@ -47,6 +47,15 @@ Meta; o **Simulador** do painel conversa com o robô. Em staging/produção `WHA
   equipe pelo `user-module` (público `staff`) + `user-ui`; cardápio e pacotes pelo `catalog-module` + `products-ui`
   (rotas do módulo montadas pelo `module-http`, fotos em `product_images`). Estado e lacunas em
   `specs/003-migracao-sdks/design-fase1.md` ("Estado fase 2").
+- Blog "Novidades" (T2b.5): `content-module` + `content-contracts` + `content-ui` 0.1.0 (`modules/content/contentModule.ts`; migrations no
+  schema `content`, rodadas em `runMigrations`). Rotas do módulo no `combineModuleHttp`, base `/v1/content`: admin `/v1/content/posts*`
+  (lista, CRUD, `publish`, `unpublish`, `tags`, `cover-images`) só com a permissão nova `content:manage` (dono e gerente; recepção sem
+  identidade) e públicas `/v1/content/public/{posts,posts/:slug,tags,feed.xml,atom.xml,sitemap-entries}` do tenant padrão
+  (`DEFAULT_TENANT_SLUG`); cache público de 60 s (padrão do módulo). Capa pela loja do catálogo (`product_images`, URL absoluta com
+  `PUBLIC_BASE_URL`). `GET /reservas/sitemap.xml` (`modules/content/sitemap.ts`, tratado em `main.ts` antes do estático) junta as
+  páginas do site e os posts. Painel: `/painel/novidades` (`NewsPage`, `ContentWorkspace`). Site: `/reservas/novidades` (lista, `?page=`,
+  `?tag=`) e `/reservas/novidades/:slug` (`frontend-site/src/news/`, `buildPostMeta` no `<head>`), link no topo e no rodapé. Seed:
+  `seedSampleNewsPost` (post de exemplo em rascunho, idempotente por slug).
 - Textos do robô e a resposta sugerida da reserva = modelos do `notification-module` (`modules/notification/`; padrão em
   `bot/shared/botTexts.constant.ts` com `{{…}}`). Painel: Robô → Textos (`TemplateDefinitionsEditor`). Os nós dos fluxos
   levam `{{botText_<chave>}}`, resolvido por empresa em `resolveVariables`; 4 textos seguem fixos no código (lacuna 7).

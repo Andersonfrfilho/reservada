@@ -14,6 +14,8 @@
   "dependencies": {
     "@adatechnology/catalog-contracts": "0.2.0",
     "@adatechnology/catalog-module": "0.3.0",
+    "@adatechnology/content-contracts": "0.1.0",
+    "@adatechnology/content-module": "0.1.0",
     "@adatechnology/meta-whatsapp-contracts": "0.9.0",
     "@adatechnology/meta-whatsapp-module": "0.11.0",
     "@adatechnology/module-http": "0.2.0",

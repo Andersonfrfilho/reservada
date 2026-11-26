@@ -11,6 +11,8 @@ import { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
 import { buildCatalogRoutes } from '@/modules/catalog/catalog.routes';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { buildCatalogHttp } from '@/modules/catalog/catalogHttp';
+import { buildContentHttp, createReservadaContentModule } from '@/modules/content/contentModule';
+import { createSitemapHandler } from '@/modules/content/sitemap';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { buildShowcaseRoutes } from '@/modules/catalog/showcase.routes';
 import { ProductImagesStore } from '@/modules/catalog/productImages';
@@ -22,6 +24,7 @@ import { buildGuestsRoutes } from '@/modules/guests/guests.routes';
 import { GUEST_SESSION_COOKIE, GuestsService } from '@/modules/guests/guests.service';
 import { buildReservationsRoutes } from '@/modules/reservations/reservations.routes';
 import { ReservationsService } from '@/modules/reservations/reservations.service';
+import type { ContentModule } from '@adatechnology/content-module';
 import type { UserModule } from '@adatechnology/user-module';
 
 import { buildStaffRoutes } from '@/modules/staff/staff.routes';
@@ -49,6 +52,9 @@ export type CreateApplicationParams = {
 
 export type Application = {
   readonly router: Router;
+  // Answers /reservas/sitemap.xml (site pages + published posts); undefined for any other request.
+  readonly handleSitemap: (request: Request) => Promise<Response | undefined>;
+  readonly content: ContentModule;
   readonly whatsapp: WhatsAppModule;
   // Creates what the bot needs to answer (starter flows of the default tenant); safe to run on every boot.
   readonly initialize: () => Promise<void>;
@@ -71,6 +77,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const notification = createReservadaNotificationModule({ database, environment });
   const botTexts = new BotTextRenderer(notification);
   const catalog = createReservadaCatalogModule(database);
+  const content = createReservadaContentModule({ database, environment });
   const packagesService = new PackagesService(catalog);
   const menuItemsService = new MenuItemsService(catalog);
   const advanceOrdersService = new AdvanceOrdersService(database, realtimeHub);
@@ -107,7 +114,8 @@ export function createApplication(params: CreateApplicationParams): Application 
     },
     authenticateGuest: async (cookies) => guestsService.authenticate(cookies[GUEST_SESSION_COOKIE]),
     isSecureCookie: environment.PUBLIC_BASE_URL.startsWith('https://'),
-    fallback: combineModuleHttp([buildCatalogHttp({ catalog, userModule }), buildNotificationHttp({ notification, userModule })]),
+    fallback: combineModuleHttp([buildCatalogHttp({ catalog, userModule }), buildNotificationHttp({ notification, userModule }),
+      buildContentHttp({ content, userModule, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG })]),
   });
   async function initialize(): Promise<void> {
     const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
@@ -115,7 +123,8 @@ export function createApplication(params: CreateApplicationParams): Application 
     await ensureBotTemplates({ notification, tenantId: tenant.id });
     await ensureBotFlows({ module: whatsapp.module, botSettings, tenantId: tenant.id });
   }
-  return { router, whatsapp, initialize, services: { tenantsService, staffUsersService, reservationsService, conversationsService } };
+  const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL });
+  return { router, handleSitemap, content, whatsapp, initialize, services: { tenantsService, staffUsersService, reservationsService, conversationsService } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

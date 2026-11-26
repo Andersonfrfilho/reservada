@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { runMetaWhatsAppMigrations } from '@adatechnology/meta-whatsapp-module';
 import { runCatalogMigrations } from '@adatechnology/catalog-module';
+import { runContentMigrations } from '@adatechnology/content-module';
 import { runNotificationMigrations } from '@adatechnology/notification-module';
 import { runUserMigrations } from '@adatechnology/user-module';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
@@ -17,6 +18,7 @@ export async function runMigrations(): Promise<void> {
   await runUserMigrations({ db: database, migrate });
   await runCatalogMigrations({ db: database, migrate });
   await runNotificationMigrations({ db: database, migrate });
+  await runContentMigrations({ db: database, migrate });
   await migrate(database, { migrationsFolder: MIGRATIONS_FOLDER });
   // The module keeps its own journal (drizzle.meta_whatsapp_migrations) in the `meta_whatsapp` schema.
   await runMetaWhatsAppMigrations({ db: database, migrate, layout: 'journal' });

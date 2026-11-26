@@ -15,6 +15,7 @@ export function ShowcaseFooter({ isLanding }: { readonly isLanding: boolean }): 
         <li><Icon name="map-pin" />Ibiraci-MG</li>
         {isLanding && <li><Icon name="clock" />Check-in 14h · Check-out 11h</li>}
         {whatsAppUrl !== undefined && <li><a href={whatsAppUrl} target="_blank" rel="noreferrer"><Icon name="message" />WhatsApp</a></li>}
+        <li><Link to="/novidades"><Icon name="sparkles" />Novidades</Link></li>
         <li><Link to="/conta"><Icon name="user" />Minha conta</Link></li>
       </ul>
       <AdaAttribution />

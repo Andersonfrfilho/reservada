@@ -1,5 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { DuplicateSlugError } from '@adatechnology/content-contracts';
+
 import { environment, type Environment } from '@/config/environment';
+import { createReservadaContentModule } from '@/modules/content/contentModule';
 import { BotSettingsService } from '@/modules/bot/botSettings.service';
 import type { CatalogModule } from '@adatechnology/catalog-module';
 
@@ -15,6 +18,7 @@ import { createLogger } from '@/shared/logging/logger';
 import { closeDatabase, database, type Database } from './connection';
 import { runMigrations } from './migrate';
 import menuItemsSeed from './seed-data/menuItems.json';
+import { SAMPLE_NEWS_POST } from './seed-data/sampleNewsPost.seed';
 import { SEED_PROTOTYPE_CHALETS } from './seed-data/prototypeLodging.seed';
 import { SEED_FAQ, SEED_MENU_OPTIONS, SEED_PACKAGES, SEED_TENANT, buildSeedSiteSettings } from './seed-data/sitioDaVeinha.seed';
 
@@ -70,6 +74,20 @@ export async function seedPrototypeLodging(params: { readonly database: Database
   return { created: missing.length };
 }
 
+// Idempotent, by slug: one example post, left as a draft so nothing reaches the public site until the owner publishes.
+export async function seedSampleNewsPost(params: { readonly database: Database; readonly environment: Environment }): Promise<{ created: boolean }> {
+  const tenant = await new TenantsService(params.database).findBySlugOrUndefined(params.environment.DEFAULT_TENANT_SLUG);
+  if (!tenant) return { created: false };
+  const content = createReservadaContentModule(params);
+  try {
+    await content.useCases.createPost.execute({ companyId: tenant.id, input: SAMPLE_NEWS_POST });
+    return { created: true };
+  } catch (error) {
+    if (error instanceof DuplicateSlugError) return { created: false };
+    throw error;
+  }
+}
+
 // Catalogs and sections first, one at a time: products created in parallel would race to create them.
 async function prepareCatalogs(params: { readonly catalog: CatalogModule; readonly tenantId: string; readonly menuCategories: readonly string[] }): Promise<void> {
   const directory = new CatalogDirectory(params.catalog);
@@ -89,5 +107,7 @@ if (import.meta.main) {
   logger.info(created ? 'tenant seeded' : 'tenant already exists, nothing to seed', { slug: environment.DEFAULT_TENANT_SLUG });
   const lodging = await seedPrototypeLodging({ database, environment });
   logger.info('prototype lodging seeded', { slug: environment.DEFAULT_TENANT_SLUG, created: lodging.created });
+  const news = await seedSampleNewsPost({ database, environment });
+  logger.info('sample news post seeded', { created: news.created });
   await closeDatabase();
 }

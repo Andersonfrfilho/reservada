@@ -17,6 +17,7 @@ const NAV_ENTRIES: NavEntry[] = [
   { to: '/reservas', label: 'Reservas', icon: 'list', permission: 'reservations:manage' },
   { to: '/pedidos', label: 'Pedidos', icon: 'bag', permission: 'orders:manage' },
   { to: '/cardapio', label: 'Cardápio e pacotes', icon: 'box', permission: 'catalog:manage' },
+  { to: '/novidades', label: 'Novidades', icon: 'news', permission: 'content:manage' },
   { to: '/robo', label: 'Robô', icon: 'bot', permission: 'bot:manage' },
   { to: '/horario', label: 'Horário', icon: 'clock', permission: 'settings:manage' },
   { to: '/site', label: 'Site', icon: 'globe', permission: 'settings:manage' },

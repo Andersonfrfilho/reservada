@@ -255,3 +255,17 @@ para aplicar depois da publicação e do bump das três dependências.
   `menu_button` segue como texto do código. Pedido geral ao SDK: aceitar `{{chave}}`/resolvedor no rótulo do botão da lista.
 - **17 (nova).** `user-ui`: falta ação "Definir nova senha" (com campo de senha) ligada ao `setUserPassword` do módulo.
 - Tipos: `{{…}}` em modelo só vale com variável declarada no texto padrão (o editor recusa as outras com 400).
+
+## T2b.5 feita (2026-11-26): blog Novidades com content-module/ui 0.1.0
+- **18 (menor, contornada).** `ContentImageStoragePort.upload({ buffer, mimeType, key })` não recebe o `companyId`; o Reservada o tira da
+  chave (`content/posts/<companyId>/<arquivo>`, penúltimo segmento) para gravar na loja `product_images` (que guarda o `tenantId`).
+  Funciona, mas depende do formato da chave. Pedido geral ao SDK: passar `companyId` no `upload` (e no `delete`).
+- **19 (menor).** A capa só aceita URL absoluta `http(s)` (`httpUrlSchema`), então a loja própria devolve `PUBLIC_BASE_URL` + caminho; com
+  bucket seria a URL do bucket. Sem ação; só registrado.
+- **20 (menor).** Cabeçalho do `<head>` é do host: `buildPostMeta` devolve só os dados (título já com o nome do site, canonical, Open Graph);
+  o Reservada escreve as tags no `<head>` em `news/applyPostMeta.ts` (SPA, sem SSR: rastreadores que não rodam JavaScript não veem as
+  tags; pré-renderizar o post fica fora desta task).
+- **21 (menor).** `PostPage` traz o próprio bloco "Compartilhar"; o rodapé de redes do site já tem o seu ("Compartilhe", da página), então a
+  página do post mostra os dois. Sem ação.
+- Cache público de 60 s das rotas `/public/*` (padrão do módulo): post publicado/despublicado leva até 1 min para aparecer/sumir no site.
+

@@ -38,6 +38,8 @@ const server = Bun.serve({
     const ip = resolveClientIp({ request, socketAddress: bunServer.requestIP(request)?.address });
     const apiResponse = await application.router.handle(request, ip);
     if (apiResponse) return apiResponse;
+    const sitemapResponse = await application.handleSitemap(request);
+    if (sitemapResponse) return sitemapResponse;
     return (await serveStatic(request)) ?? new Response('Not found', { status: 404 });
   },
 });

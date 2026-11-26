@@ -25,6 +25,7 @@ const PATHS = {
   trash: 'M5 7h14M10 7V4h4v3m-8 0 1 13h10l1-13',
   copy: 'M9 9h10v11H9V9Zm-4 6V4h10',
   check: 'm5 12 5 5 9-10',
+  news: 'M4 5h13a1 1 0 0 1 1 1v13H6a2 2 0 0 1-2-2V5Zm14 4h2v8a2 2 0 0 1-2 2M7 9h7M7 13h7',
 } as const;
 
 export type IconName = keyof typeof PATHS;

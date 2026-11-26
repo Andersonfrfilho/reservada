@@ -592,3 +592,13 @@ Base: relatório medido `animacoes-003.md`. Só `transform`/`opacity` (e cor em 
 - Testes de API: dois refresh concorrentes com o mesmo cookie = um 200 e um 401, o cookie rotacionado e outra sessão do mesmo usuário seguem válidos; reuso depois da janela (marcador recuado 11 s no banco, já que o relógio do SDK não é injetável) revoga tudo, inclusive outra sessão.
 - e2e (`sessionChecks.mjs`): duas abas do painel no mesmo contexto recarregadas juntas, 3 rodadas, continuam logadas.
 - Pendente (aguarda o `@adatechnology/user-module` 0.5.1 no npm): subir a versão e ligar o teto absoluto.
+
+## SDKs 0.5.1 / switches (2026-11-26)
+- Versões exatas: `user-module` 0.5.1 (API), `user-ui` 0.5.1, `products-ui` 0.3.1, `conversations-ui` 0.19.1 (painel e dependência da API); `user-contracts` ficou em 0.5.0 (sem versão nova pedida).
+- Teto absoluto ligado em `staffUserModule.ts`: `refreshToken.absoluteExpiresInSeconds` = 30 dias. O SDK aceita um valor único (não há valor por modo), então vale o mais longo para as duas sessões; a não lembrada continua com 12 h por renovação.
+- Testes de API: refresh com teto ligado = 200; sessão com `session_started_at` de 31 dias atrás = 401 (duas vezes, sem virar "reuso") e outra sessão do mesmo usuário continua em 200; o caso concorrente (grace 10 s) e o reuso fora da janela seguem passando (163 testes).
+- e2e (`switchChecks.mjs`), 57/57:
+  - user-ui (Usuários, usuário de teste criado pela API): thumb com `transition: transform` 150 ms e trilha com transição de cor 150 ms; com `reducedMotion: 'reduce'` as duas viram `none`/0 s e nenhum `transitionrun` dispara.
+  - products-ui (Cardápio, formulário "Novo produto" aberto e descartado, nada gravado): trilha com transição de cor e thumb (`::after`) com transform, 150 ms; no clique disparam `transform` e cores; com reduce, sem transição.
+- Achado para o SDK (user-ui 0.5.1): depois do PATCH a linha é remontada, então ao clicar só a cor transiciona e o thumb salta (medido: só `transitionrun` de `background-color`, o elemento do switch é outro nó). Pede `key` estável por usuário (e `aria-label` fora da identidade do nó). O e2e não exige a transição do thumb no clique, só a configuração e a troca de estado.
+- Limpeza: não existe DELETE de equipe na API; os usuários `e2e-equipe-*@example.test` (e seus refresh tokens) foram apagados direto no banco `reservada_sdk`, com o resto dos dados do e2e (hóspedes, reservas, contatos). Dono intacto.

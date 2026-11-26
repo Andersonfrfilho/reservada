@@ -46,8 +46,8 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   seguida chama a equipe. Conversa do painel = sessão do módulo (`conversations.service.ts`).
   Contatos (nome) em `contacts`, atualizados pelo hook `onMessageReceived`. Simulador: `WHATSAPP_MODE=simulator`,
   `appSecret` aleatório por boot, número de teste com `0` na frente (`toPreviewContact`), sem rota de webhook.
-- SDKs da casa (versões exatas): `meta-whatsapp-contracts` 0.11.0, `meta-whatsapp-module` 0.14.0, `conversations-ui` 0.19.0,
-  `user-contracts`/`user-module`/`user-ui` 0.5.0.
+- SDKs da casa (versões exatas): `meta-whatsapp-contracts` 0.11.0, `meta-whatsapp-module` 0.14.0, `conversations-ui` 0.19.1,
+  `user-contracts` 0.5.0, `user-module`/`user-ui` 0.5.1, `products-ui` 0.3.1.
 - Respostas rápidas (`meta-whatsapp-module` 0.14.0): rotas `/v1/whatsapp/quick-replies` (`modules/whatsapp/quickRepliesHttp.ts`, no `combineModuleHttp`);
   leitura com `conversations:manage`, escrita só com `bot:manage` (dono e gerente). Painel: picker na conversa e Robô → Respostas rápidas
   (`QuickRepliesWorkspace`). Seed `seedQuickReplies` (5 textos do sítio, idempotente por atalho). Só texto.
@@ -55,7 +55,8 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   FAQ. Grafo que o dono editou no painel nunca é tocado; os criados antes do campo contam como editados (passo único de recriação em `evidence.md`).
 - Envio do robô: `sendRetry` (3 tentativas, só falha de rede; timeout não repete); esgotado, `bot.reply_failed` guarda `attempts` e a conversa vai para a equipe.
 - Login "lembrar de mim": `session.rememberMe` do `user-module`; cookie de refresh só com o token (cookie `m~`/`s~` antigo vale uma vez como dica). Teto absoluto de
-  sessão (`absoluteExpiresInSeconds`) desligado: quebra o refresh com postgres-js (bug do SDK, ver `design-fase1.md` lacuna 27).
+  sessão (`absoluteExpiresInSeconds`) ligado em 30 dias (valor único do SDK para os dois modos; a sessão não lembrada segue limitada a 12 h por renovação).
+  Refresh concorrente: janela de 10 s (`DEFAULT_REFRESH_REUSE_GRACE_SECONDS`); o painel usa um refresh único por aba (`refreshLogin`).
 - Painel e login pelos SDKs (spec 003 fase 2): conversas, simulador e fluxos pelo `conversations-ui`; login e
   equipe pelo `user-module` (público `staff`) + `user-ui`; cardápio e pacotes pelo `catalog-module` + `products-ui`
   (rotas do módulo montadas pelo `module-http`, fotos em `product_images`). Estado e lacunas em

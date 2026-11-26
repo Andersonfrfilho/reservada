@@ -546,3 +546,7 @@ Versões: `meta-whatsapp-contracts` 0.11.0, `meta-whatsapp-module` 0.14.0, `conv
 - **Bug do SDK que impediu o teto absoluto:** `refreshToken.absoluteExpiresInSeconds` (30 dias) fez `/v1/auth/refresh` responder 500 (`ERR_INVALID_ARG_TYPE` do postgres-js: o `rotate` interpola um `Date` em `sql` cru). Primeira ocorrência, causa confirmada ao remover a opção (4 falhas viram 160/160). Fica desligado até o SDK corrigir; lembrado = 30 dias por renovação, sem lembrar = 12 h.
 - `buildRefreshTokenCookie` do SDK não usado (força `Secure`; o router decide pela `PUBLIC_BASE_URL`).
 - Testes: cookie sem prefixo nos dois casos, escolha mantida na renovação, cookie `m~` antigo aceito uma vez.
+
+### 6. Cursor das mensagens (#25, lacuna 28)
+- `conversationsSdkApi.fetchMessages` repassa `beforeId`. A rota `/v1/conversations/:id/messages` só aceitava `before` em ISO e o UI manda milissegundos: o schema agora aceita os dois (`beforeSchema`); com `beforeId` o cursor é `(createdAt, id)`.
+- Teste (`reviewFixes.test.ts`): 5 mensagens no mesmo instante paginadas de 2 em 2 com `before=<ms>&beforeId=<id>`: nenhuma pulada nem repetida.

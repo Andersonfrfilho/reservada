@@ -19,7 +19,7 @@ export const conversationsSdkApi: ConversationsApi = {
     query: { search: params?.search, waitingHuman: params?.waitingHuman ? 'true' : undefined },
   }),
   fetchMessages: (conversationId, params) => request<MessagePayload[]>(`/conversations/${encodeURIComponent(conversationId)}/messages`, {
-    query: { limit: params?.limit ?? MESSAGE_PAGE, before: params?.before },
+    query: { limit: params?.limit ?? MESSAGE_PAGE, before: params?.before, beforeId: params?.beforeId },
   }),
   sendMessage: (conversationId, text) => request<MessagePayload>(`/conversations/${encodeURIComponent(conversationId)}/messages`, {
     method: 'POST', body: { text },

@@ -24,7 +24,7 @@
    nome do prato, pergunta da FAQ, atalho). O exemplo versionado é a Pousada Exemplo em
    `apps/api/src/infra/database/tenant-packs/pousada-exemplo/`; o `make dev` importa esse pacote (o seed atual some).
 7. **Extração do primeiro cliente:** um script único (não versionado depois) gera o pacote do primeiro cliente a partir
-   do seed atual + fotos + logos, numa pasta **fora** do worktree (`~/Documents/personal/.reservada-private/packs/`), e um
+   do seed atual + fotos + logos, numa pasta **fora** do worktree (`~/Documents/personal/ada-technology/projetos-fechados/<cliente>/dados/`), e um
    teste local de equivalência importa esse pacote num banco descartável e compara com o seed antigo. Só depois o seed e
    os arquivos do cliente saem do repositório.
 8. **Trava** `scripts/guard/forbiddenTerms.ts` + teste: lê termos de `FORBIDDEN_TERMS_FILE` (padrão
@@ -55,4 +55,4 @@
 | 3 Pacote da empresa + importação + extração do primeiro cliente | `sonnet` |
 | 4 Limpeza (renomes, Pousada Exemplo nos testes/envs/e2e, specs anonimizadas) | `haiku` (T4.3 specs → `sonnet`) |
 | 5 Trava + varredura independente | `sonnet`; varredura por `verifier` que não escreveu o código |
-| 6 Publicação (bundle, histórico novo, repositório público) | orquestrador, com OK do Anderson nas [NEEDS CLARIFICATION] |
+| 6 Publicação (bundle, histórico novo, repositório público) | orquestrador, com o OK final do Anderson |

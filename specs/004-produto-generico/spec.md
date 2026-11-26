@@ -59,8 +59,8 @@ comportamento ao cliente (não só o texto):
   `menuItems.json`, `packages.json`, `quickReplies.json`, `botTexts.json` (só os textos editados), `brand/` (logos,
   favicon), `photos/` (vitrine e galeria). Schema zod no repositório; **exemplo completo = a Pousada Exemplo**.
 - Comando `make tenant-import PACK=<dir>` idempotente, pelos serviços do produto; relatório do que criou/atualizou.
-- O pacote do primeiro cliente sai do código atual e fica **fora do repositório** (local privado; destino final:
-  [NEEDS CLARIFICATION] armazenamento privado da Ada — Drive ou repositório privado `ada-comercial`).
+- O pacote do primeiro cliente sai do código atual e fica **fora do repositório**, em
+  `ada-technology/projetos-fechados/<cliente>/dados/tenant-pack/` (ignorado pelo git; decisão de 2026-11-26).
 
 ### R4 — Repositório sem cliente e sem comercial
 - Saem do repositório: documentos comerciais, protótipo do cliente (`docs/preview`, zip, capturas), fotos e logos do
@@ -79,8 +79,8 @@ comportamento ao cliente (não só o texto):
 - Repositório `Andersonfrfilho/reservada`, **público**, criado com **um commit** do estado limpo.
 - O histórico atual (151+ commits) vira `git bundle` guardado no armazenamento privado (R3) antes de qualquer
   publicação.
-- [NEEDS CLARIFICATION] Licença: os arquivos dizem "Proprietary, all rights reserved"; publicar código proprietário é
-  possível (fonte visível, sem permissão de uso), mas a decisão é do Anderson.
+- Licença (decisão de 2026-11-26): PolyForm Noncommercial 1.0.0, copyright Ada Technology — análise e uso como exemplo
+  liberados, uso comercial só da Ada.
 - Publicar só depois de um **varredor independente** confirmar R4/R5 no conteúdo exato que vai subir.
 
 ## 5. Critérios de aceite

@@ -8,6 +8,8 @@ import { listQuickPicks, type QuickPick } from './dateRangeQuickPicks';
 import { DateRangeMonth } from './DateRangeMonth';
 import { useMediaQuery } from './useMediaQuery';
 import { usePopover } from './usePopover';
+import { PopoverPortal } from '../popover/PopoverPortal';
+import { useAnchoredPosition } from '../popover/useAnchoredPosition';
 import { useScrollLock } from './useScrollLock';
 import './dateRange.css';
 
@@ -43,8 +45,9 @@ export function DateRangePicker({ id, isInvalid = false, describedBy, range, onC
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
-  const popover = usePopover(rootRef);
+  const popover = usePopover(rootRef, popoverRef);
   const isWide = useMediaQuery(WIDE_QUERY);
+  useAnchoredPosition({ anchorRef: rootRef, panelRef: popoverRef, isOpen: popover.isOpen, isEnabled: isWide, shouldMatchWidth: false, maxHeight: Infinity });
   const { checkIn, checkOut } = range;
   const [viewMonth, setViewMonth] = useState(() => startOfMonth(checkIn ?? today()));
   const [focusDate, setFocusDate] = useState(() => checkIn ?? today());
@@ -134,49 +137,51 @@ export function DateRangePicker({ id, isInvalid = false, describedBy, range, onC
         <span className={value === '' ? 'field-value is-placeholder' : 'field-value'} id={`${id}Value`}>{value === '' ? 'Escolha as datas' : value}</span>
         <Icon name="chevron-down" className="icon-chevron" />
       </button>
-      {popover.isOpen && <div className="popover-scrim" onClick={handleClose} />}
       {popover.isOpen && (
-        <div className="popover date-popover" role="dialog" aria-label="Escolher datas de entrada e saída" aria-modal={!isWide} ref={popoverRef} onKeyDown={handleDayKeyDown}>
-          <div className="popover-head">
-            <div className="range-tabs">
-              <button type="button" className={edge === 'in' ? 'range-tab is-active' : 'range-tab'} onClick={() => setEdge('in')}>
-                <small>{isCheckOutOptional ? 'Data' : 'Entrada'}</small><strong>{checkIn === undefined ? 'Escolher' : formatDayMonth(checkIn)}</strong>
-              </button>
-              <Icon name="arrow-right" />
-              <button type="button" className={edge === 'out' ? 'range-tab is-active' : 'range-tab'} disabled={checkIn === undefined} onClick={() => setEdge('out')}>
-                <small>{isCheckOutOptional ? 'Até' : 'Saída'}</small><strong>{checkOut === undefined ? 'Escolher' : formatDayMonth(checkOut)}</strong>
-              </button>
-            </div>
-            <div className="month-nav">
-              <button type="button" className="icon-button" aria-label="Mês anterior" disabled={viewMonth <= startOfMonth(today())} onClick={() => handleNavigate(-1)}><Icon name="chevron-left" /></button>
-              <button type="button" className="icon-button" aria-label="Próximo mês" onClick={() => handleNavigate(1)}><Icon name="chevron-right" /></button>
-            </div>
-          </div>
-          <div className="quick-picks" role="group" aria-label="Sugestões de datas">
-            {picks.map((pick) => {
-              const isSelected = checkIn !== undefined && checkOut !== undefined && diffInDays(pick.checkIn, checkIn) === 0 && diffInDays(pick.checkOut, checkOut) === 0;
-              return (
-                <button key={toIso(pick.checkIn)} type="button" className="quick-pick" aria-pressed={isSelected} onClick={() => handleQuickPick(pick)}>
-                  <Icon name={pick.icon} />
-                  <span><strong>{pick.label}</strong><small>{formatRangeLabel(pick.checkIn, pick.checkOut)}</small></span>
+        <PopoverPortal anchorRef={rootRef} hostClassName="date-range">
+        <div className="popover-scrim" onClick={handleClose} />
+          <div className="popover date-popover" role="dialog" aria-label="Escolher datas de entrada e saída" aria-modal={!isWide} ref={popoverRef} onKeyDown={handleDayKeyDown}>
+            <div className="popover-head">
+              <div className="range-tabs">
+                <button type="button" className={edge === 'in' ? 'range-tab is-active' : 'range-tab'} onClick={() => setEdge('in')}>
+                  <small>{isCheckOutOptional ? 'Data' : 'Entrada'}</small><strong>{checkIn === undefined ? 'Escolher' : formatDayMonth(checkIn)}</strong>
                 </button>
-              );
-            })}
-          </div>
-          <div className="months" onMouseLeave={() => setHover(undefined)}>
-            {Array.from({ length: monthCount }, (_, index) => addMonths(viewMonth, index)).map((monthStart) => (
-              <DateRangeMonth key={monthStart.getTime()} monthStart={monthStart} selection={selection} onPick={handlePick} onHover={handleHover} />
-            ))}
-          </div>
-          <div className="popover-foot">
-            <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />Feriado</span></div>
-            <strong>{summaryOf(checkIn, checkOut)}</strong>
-            <div className="foot-actions">
-              <button type="button" className="btn btn-secondary btn-small" onClick={handleClear}>Limpar</button>
-              <button type="button" className="btn btn-primary btn-small" disabled={!isComplete} onClick={handleClose}>Pronto</button>
+                <Icon name="arrow-right" />
+                <button type="button" className={edge === 'out' ? 'range-tab is-active' : 'range-tab'} disabled={checkIn === undefined} onClick={() => setEdge('out')}>
+                  <small>{isCheckOutOptional ? 'Até' : 'Saída'}</small><strong>{checkOut === undefined ? 'Escolher' : formatDayMonth(checkOut)}</strong>
+                </button>
+              </div>
+              <div className="month-nav">
+                <button type="button" className="icon-button" aria-label="Mês anterior" disabled={viewMonth <= startOfMonth(today())} onClick={() => handleNavigate(-1)}><Icon name="chevron-left" /></button>
+                <button type="button" className="icon-button" aria-label="Próximo mês" onClick={() => handleNavigate(1)}><Icon name="chevron-right" /></button>
+              </div>
+            </div>
+            <div className="quick-picks" role="group" aria-label="Sugestões de datas">
+              {picks.map((pick) => {
+                const isSelected = checkIn !== undefined && checkOut !== undefined && diffInDays(pick.checkIn, checkIn) === 0 && diffInDays(pick.checkOut, checkOut) === 0;
+                return (
+                  <button key={toIso(pick.checkIn)} type="button" className="quick-pick" aria-pressed={isSelected} onClick={() => handleQuickPick(pick)}>
+                    <Icon name={pick.icon} />
+                    <span><strong>{pick.label}</strong><small>{formatRangeLabel(pick.checkIn, pick.checkOut)}</small></span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="months" onMouseLeave={() => setHover(undefined)}>
+              {Array.from({ length: monthCount }, (_, index) => addMonths(viewMonth, index)).map((monthStart) => (
+                <DateRangeMonth key={monthStart.getTime()} monthStart={monthStart} selection={selection} onPick={handlePick} onHover={handleHover} />
+              ))}
+            </div>
+            <div className="popover-foot">
+              <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />Feriado</span></div>
+              <strong>{summaryOf(checkIn, checkOut)}</strong>
+              <div className="foot-actions">
+                <button type="button" className="btn btn-secondary btn-small" onClick={handleClear}>Limpar</button>
+                <button type="button" className="btn btn-primary btn-small" disabled={!isComplete} onClick={handleClose}>Pronto</button>
+              </div>
             </div>
           </div>
-        </div>
+        </PopoverPortal>
       )}
     </div>
   );

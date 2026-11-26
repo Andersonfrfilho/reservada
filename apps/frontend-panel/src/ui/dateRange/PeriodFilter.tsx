@@ -8,6 +8,8 @@ import { DateRangeMonth } from './DateRangeMonth';
 import { formatBrazilianDate, isCompleteDateText, isoToBrazilian, isSamePeriod, listPeriodQuickPicks, maskDateInput, parseBrazilianDate } from './periodHelpers';
 import { useMediaQuery } from './useMediaQuery';
 import { usePopover } from './usePopover';
+import { PopoverPortal } from '../popover/PopoverPortal';
+import { useAnchoredPosition } from '../popover/useAnchoredPosition';
 import { useScrollLock } from './useScrollLock';
 import './dateRange.css';
 import './periodFilter.css';
@@ -45,8 +47,9 @@ export function PeriodFilter({ id, label, period, onChange }: PeriodFilterProps)
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const errorId = useId();
-  const popover = usePopover(rootRef);
+  const popover = usePopover(rootRef, popoverRef);
   const isWide = useMediaQuery(WIDE_QUERY);
+  useAnchoredPosition({ anchorRef: rootRef, panelRef: popoverRef, isOpen: popover.isOpen, isEnabled: isWide, shouldMatchWidth: false, maxHeight: Infinity });
   const [texts, setTexts] = useState({ from: isoToBrazilian(period.from), to: isoToBrazilian(period.to) });
   const [errors, setErrors] = useState<Partial<Record<PeriodEdge, string>>>({});
   const fromDate = parseIso(period.from);
@@ -172,44 +175,46 @@ export function PeriodFilter({ id, label, period, onChange }: PeriodFilterProps)
           </button>
         </div>
         {errorMessage === undefined ? null : <small id={errorId} className="field-error" role="alert">{errorMessage}</small>}
-        {popover.isOpen && <div className="popover-scrim" onClick={handleClose} />}
         {popover.isOpen && (
-          <div className="popover date-popover" role="dialog" aria-label={`Escolher o período: ${label}`} aria-modal={!isWide} ref={popoverRef} onKeyDown={handleDayKeyDown}>
-            <div className="popover-head">
-              <div className="range-tabs">
-                <button type="button" className={pickEdge === 'from' ? 'range-tab is-active' : 'range-tab'} onClick={() => setPickEdge('from')}>
-                  <small>De</small><strong>{fromDate === undefined ? 'Escolher' : formatBrazilianDate(fromDate)}</strong>
-                </button>
-                <Icon name="arrow-right" />
-                <button type="button" className={pickEdge === 'to' ? 'range-tab is-active' : 'range-tab'} disabled={fromDate === undefined} onClick={() => setPickEdge('to')}>
-                  <small>Até</small><strong>{toDate === undefined ? 'Escolher' : formatBrazilianDate(toDate)}</strong>
-                </button>
+          <PopoverPortal anchorRef={rootRef} hostClassName="date-range period-filter">
+          <div className="popover-scrim" onClick={handleClose} />
+            <div className="popover date-popover" role="dialog" aria-label={`Escolher o período: ${label}`} aria-modal={!isWide} ref={popoverRef} onKeyDown={handleDayKeyDown}>
+              <div className="popover-head">
+                <div className="range-tabs">
+                  <button type="button" className={pickEdge === 'from' ? 'range-tab is-active' : 'range-tab'} onClick={() => setPickEdge('from')}>
+                    <small>De</small><strong>{fromDate === undefined ? 'Escolher' : formatBrazilianDate(fromDate)}</strong>
+                  </button>
+                  <Icon name="arrow-right" />
+                  <button type="button" className={pickEdge === 'to' ? 'range-tab is-active' : 'range-tab'} disabled={fromDate === undefined} onClick={() => setPickEdge('to')}>
+                    <small>Até</small><strong>{toDate === undefined ? 'Escolher' : formatBrazilianDate(toDate)}</strong>
+                  </button>
+                </div>
+                <div className="month-nav">
+                  <button type="button" className="icon-button" aria-label="Mês anterior" onClick={() => setViewMonth((current) => addMonths(current, -1))}><Icon name="chevron-left" /></button>
+                  <button type="button" className="icon-button" aria-label="Próximo mês" onClick={() => setViewMonth((current) => addMonths(current, 1))}><Icon name="chevron-right" /></button>
+                </div>
               </div>
-              <div className="month-nav">
-                <button type="button" className="icon-button" aria-label="Mês anterior" onClick={() => setViewMonth((current) => addMonths(current, -1))}><Icon name="chevron-left" /></button>
-                <button type="button" className="icon-button" aria-label="Próximo mês" onClick={() => setViewMonth((current) => addMonths(current, 1))}><Icon name="chevron-right" /></button>
+              <div className="quick-picks" role="group" aria-label="Atalhos de período">
+                {listPeriodQuickPicks().map((pick) => (
+                  <button key={pick.id} type="button" className="quick-pick" aria-pressed={isSamePeriod(pick, period.from, period.to)} onClick={() => handleQuickPick(pick.from, pick.to)}>
+                    <strong>{pick.label}</strong>
+                  </button>
+                ))}
+              </div>
+              <div className="months" onMouseLeave={() => setHover(undefined)}>
+                {Array.from({ length: monthCount }, (_, index) => addMonths(viewMonth, index)).map((monthStart) => (
+                  <DateRangeMonth key={monthStart.getTime()} monthStart={monthStart} selection={selection} onPick={handlePick} onHover={setHover} isPastAllowed />
+                ))}
+              </div>
+              <div className="popover-foot">
+                <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />Feriado</span></div>
+                <div className="foot-actions">
+                  <button type="button" className="btn btn-secondary btn-small" disabled={!hasPeriod} onClick={handleClear}>Limpar</button>
+                  <button type="button" className="btn btn-primary btn-small" onClick={handleClose}>Pronto</button>
+                </div>
               </div>
             </div>
-            <div className="quick-picks" role="group" aria-label="Atalhos de período">
-              {listPeriodQuickPicks().map((pick) => (
-                <button key={pick.id} type="button" className="quick-pick" aria-pressed={isSamePeriod(pick, period.from, period.to)} onClick={() => handleQuickPick(pick.from, pick.to)}>
-                  <strong>{pick.label}</strong>
-                </button>
-              ))}
-            </div>
-            <div className="months" onMouseLeave={() => setHover(undefined)}>
-              {Array.from({ length: monthCount }, (_, index) => addMonths(viewMonth, index)).map((monthStart) => (
-                <DateRangeMonth key={monthStart.getTime()} monthStart={monthStart} selection={selection} onPick={handlePick} onHover={setHover} isPastAllowed />
-              ))}
-            </div>
-            <div className="popover-foot">
-              <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />Feriado</span></div>
-              <div className="foot-actions">
-                <button type="button" className="btn btn-secondary btn-small" disabled={!hasPeriod} onClick={handleClear}>Limpar</button>
-                <button type="button" className="btn btn-primary btn-small" onClick={handleClose}>Pronto</button>
-              </div>
-            </div>
-          </div>
+          </PopoverPortal>
         )}
       </div>
     </div>

@@ -5,3 +5,6 @@
 .showcase .select-menu .sort-list { left: 0; right: 0; max-height: 280px; overflow-y: auto; }
 .showcase .sort-list .sort-group { min-height: 0; padding: 10px 12px 4px; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); cursor: default; }
 .showcase .sort-list .sort-group:hover { background: transparent; }
+/* The list is portaled into a fixed .anchored-popover placed by popover/useAnchoredPosition. */
+.showcase .anchored-popover { position: fixed; top: 0; left: 0; z-index: 1700; box-sizing: border-box; width: max-content; max-width: calc(100vw - 16px); overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: var(--shadow); }
+.showcase .anchored-popover .sort-list { position: static; min-width: 0; max-height: none; overflow: visible; border: 0; border-radius: 0; box-shadow: none; }

@@ -7,6 +7,8 @@ import { Tooltip } from '@/ui/Tooltip';
 import { ICON_CHOICES } from '@/ui/iconCatalog';
 
 import { usePopover } from './dateRange/usePopover';
+import { PopoverPortal } from './popover/PopoverPortal';
+import { useAnchoredPosition } from './popover/useAnchoredPosition';
 import './iconPicker.css';
 
 type IconPickerProps = {
@@ -25,7 +27,9 @@ export function IconPicker({ id, label, value, onChange, describedBy }: IconPick
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const popover = usePopover(rootRef);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const popover = usePopover(rootRef, panelRef);
+  useAnchoredPosition({ anchorRef: triggerRef, panelRef, isOpen: popover.isOpen, shouldMatchWidth: false });
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const listId = `${id}-list`;
@@ -76,22 +80,24 @@ export function IconPicker({ id, label, value, onChange, describedBy }: IconPick
       </button>
       </Tooltip>
       {popover.isOpen ? (
-        <div className="icon-picker-popover" id={listId} role="dialog" aria-label={label} onKeyDown={handleKeyDown}>
-          <input ref={searchRef} className="icon-picker-search" type="search" placeholder="Buscar ícone" aria-label="Buscar ícone" value={query}
-            onChange={(event) => { setQuery(event.target.value); setActiveIndex(0); }} />
-          <div className="icon-picker-grid" role="listbox" aria-label={label}>
-            <button type="button" role="option" aria-selected={value === ''} className="icon-picker-cell is-none" onClick={() => choose('')}>
-              <span className="icon-picker-empty">–</span><small>Nenhum</small>
-            </button>
-            {matches.map((choice, index) => (
-              <button key={choice.name} type="button" role="option" aria-selected={choice.name === value} aria-label={choice.label} tabIndex={-1}
-                className={index === activeIndex ? 'icon-picker-cell is-active' : 'icon-picker-cell'} onClick={() => choose(choice.name)} onMouseMove={() => setActiveIndex(index)}>
-                <SpriteIcon name={choice.name} /><small>{choice.label}</small>
+        <PopoverPortal anchorRef={triggerRef}>
+          <div className="anchored-popover icon-picker-popover" id={listId} role="dialog" aria-label={label} ref={panelRef} onKeyDown={handleKeyDown}>
+            <input ref={searchRef} className="icon-picker-search" type="search" placeholder="Buscar ícone" aria-label="Buscar ícone" value={query}
+              onChange={(event) => { setQuery(event.target.value); setActiveIndex(0); }} />
+            <div className="icon-picker-grid" role="listbox" aria-label={label}>
+              <button type="button" role="option" aria-selected={value === ''} className="icon-picker-cell is-none" onClick={() => choose('')}>
+                <span className="icon-picker-empty">–</span><small>Nenhum</small>
               </button>
-            ))}
+              {matches.map((choice, index) => (
+                <button key={choice.name} type="button" role="option" aria-selected={choice.name === value} aria-label={choice.label} tabIndex={-1}
+                  className={index === activeIndex ? 'icon-picker-cell is-active' : 'icon-picker-cell'} onClick={() => choose(choice.name)} onMouseMove={() => setActiveIndex(index)}>
+                  <SpriteIcon name={choice.name} /><small>{choice.label}</small>
+                </button>
+              ))}
+            </div>
+            {matches.length === 0 ? <p className="icon-picker-none">Nenhum ícone com esse nome.</p> : null}
           </div>
-          {matches.length === 0 ? <p className="icon-picker-none">Nenhum ícone com esse nome.</p> : null}
-        </div>
+        </PopoverPortal>
       ) : null}
     </div>
   );

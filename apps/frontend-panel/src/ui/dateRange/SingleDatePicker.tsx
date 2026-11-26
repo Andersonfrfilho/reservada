@@ -7,6 +7,8 @@ import { addDays, formatDayMonth, parseIso, toIso, today } from './dateHelpers';
 import { DateRangeMonth } from './DateRangeMonth';
 import { useMediaQuery } from './useMediaQuery';
 import { usePopover } from './usePopover';
+import { PopoverPortal } from '../popover/PopoverPortal';
+import { useAnchoredPosition } from '../popover/useAnchoredPosition';
 import { useScrollLock } from './useScrollLock';
 import './dateRange.css';
 
@@ -37,8 +39,9 @@ export function SingleDatePicker({ id, value, onChange, isInvalid = false, descr
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
-  const popover = usePopover(rootRef);
+  const popover = usePopover(rootRef, popoverRef);
   const isWide = useMediaQuery(WIDE_QUERY);
+  useAnchoredPosition({ anchorRef: rootRef, panelRef: popoverRef, isOpen: popover.isOpen, isEnabled: isWide, shouldMatchWidth: false, maxHeight: Infinity });
   const selected = parseIso(value);
   const [viewMonth, setViewMonth] = useState(() => startOfMonth(selected ?? today()));
   const [focusDate, setFocusDate] = useState(() => selected ?? today());
@@ -97,29 +100,31 @@ export function SingleDatePicker({ id, value, onChange, isInvalid = false, descr
         <span className={label === '' ? 'field-value is-placeholder' : 'field-value'} id={`${id}Value`}>{label === '' ? placeholder : label}</span>
         <Icon name="chevron-down" className="icon-chevron" />
       </button>
-      {popover.isOpen && <div className="popover-scrim" onClick={handleClose} />}
       {popover.isOpen && (
-        <div className="popover date-popover is-single" role="dialog" aria-label="Escolher a data" aria-modal={!isWide} ref={popoverRef} onKeyDown={handleDayKeyDown}>
-          <div className="popover-head">
-            <div className="range-tabs">
-              <span className="range-tab is-active"><small>Data</small><strong>{selected === undefined ? 'Escolher' : formatDayMonth(selected)}</strong></span>
+        <PopoverPortal anchorRef={rootRef} hostClassName="date-range">
+        <div className="popover-scrim" onClick={handleClose} />
+          <div className="popover date-popover is-single" role="dialog" aria-label="Escolher a data" aria-modal={!isWide} ref={popoverRef} onKeyDown={handleDayKeyDown}>
+            <div className="popover-head">
+              <div className="range-tabs">
+                <span className="range-tab is-active"><small>Data</small><strong>{selected === undefined ? 'Escolher' : formatDayMonth(selected)}</strong></span>
+              </div>
+              <div className="month-nav">
+                <button type="button" className="icon-button" aria-label="Mês anterior" disabled={!isPastAllowed && viewMonth <= startOfMonth(today())} onClick={() => setViewMonth((current) => addMonths(current, -1))}><Icon name="chevron-left" /></button>
+                <button type="button" className="icon-button" aria-label="Próximo mês" onClick={() => setViewMonth((current) => addMonths(current, 1))}><Icon name="chevron-right" /></button>
+              </div>
             </div>
-            <div className="month-nav">
-              <button type="button" className="icon-button" aria-label="Mês anterior" disabled={!isPastAllowed && viewMonth <= startOfMonth(today())} onClick={() => setViewMonth((current) => addMonths(current, -1))}><Icon name="chevron-left" /></button>
-              <button type="button" className="icon-button" aria-label="Próximo mês" onClick={() => setViewMonth((current) => addMonths(current, 1))}><Icon name="chevron-right" /></button>
+            <div className="months">
+              <DateRangeMonth monthStart={viewMonth} selection={{ checkIn: selected, checkOut: undefined, hover: undefined, focusDate }} onPick={handlePick} onHover={() => undefined} isPastAllowed={isPastAllowed} />
+            </div>
+            <div className="popover-foot">
+              <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />Feriado</span></div>
+              <div className="foot-actions">
+                <button type="button" className="btn btn-secondary btn-small" onClick={handleClear}>Limpar</button>
+                <button type="button" className="btn btn-primary btn-small" onClick={handleClose}>Pronto</button>
+              </div>
             </div>
           </div>
-          <div className="months">
-            <DateRangeMonth monthStart={viewMonth} selection={{ checkIn: selected, checkOut: undefined, hover: undefined, focusDate }} onPick={handlePick} onHover={() => undefined} isPastAllowed={isPastAllowed} />
-          </div>
-          <div className="popover-foot">
-            <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />Feriado</span></div>
-            <div className="foot-actions">
-              <button type="button" className="btn btn-secondary btn-small" onClick={handleClear}>Limpar</button>
-              <button type="button" className="btn btn-primary btn-small" onClick={handleClose}>Pronto</button>
-            </div>
-          </div>
-        </div>
+        </PopoverPortal>
       )}
     </div>
   );

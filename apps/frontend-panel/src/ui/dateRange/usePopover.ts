@@ -3,15 +3,17 @@ import { useCallback, useEffect, useState, type RefObject } from 'react';
 
 export type PopoverState = { readonly isOpen: boolean; readonly toggle: () => void; readonly close: () => void };
 
-// Closes on Escape and on a press outside the field, like the prototype's pickers.
-export function usePopover(rootRef: RefObject<HTMLElement | null>): PopoverState {
+// Closes on Escape and on a press outside the field (and its portaled panel), like the prototype's pickers.
+export function usePopover(rootRef: RefObject<HTMLElement | null>, panelRef?: RefObject<HTMLElement | null>): PopoverState {
   const [isOpen, setIsOpen] = useState(false);
   const close = useCallback(() => setIsOpen(false), []);
   const toggle = useCallback(() => setIsOpen((current) => !current), []);
   useEffect(() => {
     if (!isOpen) return undefined;
     function handlePointerDown(event: MouseEvent): void {
-      if (rootRef.current !== null && !rootRef.current.contains(event.target as Node)) setIsOpen(false);
+      const target = event.target as Node;
+      const isInside = rootRef.current?.contains(target) === true || panelRef?.current?.contains(target) === true;
+      if (rootRef.current !== null && !isInside) setIsOpen(false);
     }
     function handleKeyDown(event: KeyboardEvent): void {
       if (event.key === 'Escape') setIsOpen(false);
@@ -22,6 +24,6 @@ export function usePopover(rootRef: RefObject<HTMLElement | null>): PopoverState
       document.removeEventListener('mousedown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, rootRef]);
+  }, [isOpen, rootRef, panelRef]);
   return { isOpen, toggle, close };
 }

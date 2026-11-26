@@ -6,7 +6,7 @@ div.time-input > input[aria-invalid="true"] { border-color: var(--red); }
 div.time-input > input:disabled { background: transparent; }
 .time-input-toggle { position: absolute; right: 2px; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 10px; background: transparent; color: var(--teal-dark); cursor: pointer; }
 .time-input-toggle:hover:not(:disabled) { background: var(--teal-tint); }
-.time-input-popover { position: absolute; z-index: 60; top: calc(100% + 6px); left: 0; display: flex; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: var(--shadow); }
+.time-input-popover { display: flex; gap: 4px; padding: 6px; }
 .time-input-popover ul { display: grid; gap: 2px; max-height: 240px; margin: 0; padding: 0 2px; overflow-y: auto; list-style: none; }
 .time-input-popover ul + ul { border-left: 1px solid var(--line); padding-left: 6px; }
 .time-input-popover button { width: 56px; min-height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }

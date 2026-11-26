@@ -2,6 +2,8 @@
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import { usePopover } from '../hooks/usePopover';
+import { PopoverPortal } from '../popover/PopoverPortal';
+import { useAnchoredPosition } from '../popover/useAnchoredPosition';
 import { Icon } from './Icon';
 
 export type SelectOption = { readonly id: string; readonly label: string; readonly group?: string };
@@ -19,7 +21,9 @@ export function SelectMenu({ id, label, options, value, onChange }: SelectMenuPr
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const popover = usePopover(rootRef);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const popover = usePopover(rootRef, panelRef);
+  useAnchoredPosition({ anchorRef: triggerRef, panelRef, isOpen: popover.isOpen });
   const listId = `${id}-list`;
   const selectedIndex = Math.max(options.findIndex((option) => option.id === value), 0);
   const [activeIndex, setActiveIndex] = useState(selectedIndex);
@@ -74,18 +78,24 @@ export function SelectMenu({ id, label, options, value, onChange }: SelectMenuPr
         aria-label={`${label}: ${current?.label ?? ''}`} onClick={handleToggle} onKeyDown={handleTriggerKeyDown}>
         <span><strong>{current?.label}</strong></span><Icon name="chevron-down" />
       </button>
-      <ul className="sort-list" id={listId} role="listbox" tabIndex={-1} aria-label={label} hidden={!popover.isOpen} ref={listRef}
-        aria-activedescendant={`${listId}-${activeIndex}`} onKeyDown={handleListKeyDown}>
-        {options.map((option, index) => (
-          <Fragment key={option.id}>
-            {option.group !== undefined && option.group !== options[index - 1]?.group && <li role="presentation" className="sort-group">{option.group}</li>}
-            <li role="option" id={`${listId}-${index}`} aria-selected={option.id === value} className={index === activeIndex ? 'is-active' : undefined}
-              onClick={() => choose(index)} onMouseMove={() => setActiveIndex(index)}>
-              <Icon name="check" /><span>{option.label}</span>
-            </li>
-          </Fragment>
-        ))}
-      </ul>
+      {popover.isOpen ? (
+        <PopoverPortal anchorRef={triggerRef}>
+          <div className="anchored-popover" ref={panelRef}>
+          <ul className="sort-list" id={listId} role="listbox" tabIndex={-1} aria-label={label} ref={listRef}
+            aria-activedescendant={`${listId}-${activeIndex}`} onKeyDown={handleListKeyDown}>
+            {options.map((option, index) => (
+              <Fragment key={option.id}>
+                {option.group !== undefined && option.group !== options[index - 1]?.group && <li role="presentation" className="sort-group">{option.group}</li>}
+                <li role="option" id={`${listId}-${index}`} aria-selected={option.id === value} className={index === activeIndex ? 'is-active' : undefined}
+                  onClick={() => choose(index)} onMouseMove={() => setActiveIndex(index)}>
+                  <Icon name="check" /><span>{option.label}</span>
+                </li>
+              </Fragment>
+            ))}
+          </ul>
+          </div>
+        </PopoverPortal>
+      ) : null}
     </div>
   );
 }

@@ -53,8 +53,9 @@
 .site-preview-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
 .site-preview-bar h2 { font-size: 1.1rem; color: var(--teal-deep); }
 .site-preview-toggle { display: flex; gap: 8px; }
-.site-preview-stage { position: relative; width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.site-preview-frame { position: absolute; top: 0; border: 0; transform-origin: top left; background: var(--white); }
+.site-preview-stage { position: relative; width: 100%; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.site-preview-sizer { position: relative; margin-inline: auto; }
+.site-preview-frame { position: absolute; top: 0; left: 0; border: 0; transform-origin: top left; background: var(--white); }
 @media (max-width: 1100px) { .site-grid { grid-template-columns: 1fr; } .site-preview { position: static; } }
 @media (max-width: 560px) {
   .site-column .form-grid, .item-row-highlight, .item-row-value { grid-template-columns: 1fr; }
@@ -62,3 +63,12 @@
   .item-remove { justify-self: start; }
 }
 .site-column .date-range .field-trigger { min-height: 46px; padding: 0 14px; border-width: 1.5px; border-radius: 12px; background: var(--white); }
+.site-preview-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
+.site-preview-zoom { display: flex; align-items: center; gap: 6px; }
+.site-preview-icon { width: 36px; height: 36px; border: 1.5px solid var(--line); color: var(--teal-dark); }
+.site-preview-icon .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.site-preview-percent { min-width: 48px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--teal-deep); }
+.site-preview-scrim { position: fixed; inset: 0; z-index: 79; background: rgba(13, 74, 76, 0.55); }
+.site-preview.is-expanded { position: fixed; inset: 16px; z-index: 80; grid-template-rows: auto auto minmax(0, 1fr) auto; box-shadow: var(--shadow); }
+.site-preview.is-expanded .site-preview-stage { height: auto; min-height: 0; }
+.site-preview .btn .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

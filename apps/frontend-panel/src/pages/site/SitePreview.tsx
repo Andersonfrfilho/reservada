@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import type { SiteSettings } from '@/api/types';
 import { Icon } from '@/ui/Icon';
+import { SpriteIcon } from '@/ui/SpriteIcon';
+import { Tooltip } from '@/ui/Tooltip';
 
 import { buildPreviewPayload, PREVIEW_READY_SOURCE } from './buildPreviewOverrides';
 import type { LocationDraft } from './LocationEditor';
@@ -12,23 +14,62 @@ const DESKTOP_WIDTH = 1366;
 const MOBILE_WIDTH = 375;
 const FRAME_HEIGHT = 900;
 const PREVIEW_SRC = '/?preview=1';
+const MIN_ZOOM = 50;
+const MAX_ZOOM = 150;
+const ZOOM_STEP = 10;
+const FOCUSABLE = 'button:not(:disabled), a[href]';
 
 type Device = 'desktop' | 'mobile';
 type SitePreviewProps = { settings: SiteSettings; locationDraft: LocationDraft; focus: string | undefined };
 
 export function SitePreview({ settings, locationDraft, focus }: SitePreviewProps): ReactNode {
+  const rootRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const expandRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const shouldRestoreFocusRef = useRef(false);
   const latestRef = useRef({ settings, locationDraft, focus });
   const [device, setDevice] = useState<Device>('desktop');
-  const [stageWidth, setStageWidth] = useState(DESKTOP_WIDTH);
+  const [zoom, setZoom] = useState<number | 'fit'>('fit');
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [stage, setStage] = useState({ width: DESKTOP_WIDTH, height: FRAME_HEIGHT });
   latestRef.current = { settings, locationDraft, focus };
   const frameWidth = device === 'desktop' ? DESKTOP_WIDTH : MOBILE_WIDTH;
-  const scale = Math.min(1, stageWidth / frameWidth);
+  const fitScale = Math.min(1, stage.width / frameWidth);
+  const scale = zoom === 'fit' ? fitScale : zoom / 100;
+  const percent = Math.round(scale * 100);
+  const frameHeight = isExpanded ? Math.max(stage.height / scale, 200) : FRAME_HEIGHT;
 
   function send(): void {
     const { settings: currentSettings, locationDraft: currentDraft, focus: currentFocus } = latestRef.current;
     frameRef.current?.contentWindow?.postMessage(buildPreviewPayload(currentSettings, currentDraft, currentFocus), window.location.origin);
+  }
+
+  function stepZoom(direction: -1 | 1): void {
+    const next = Math.round(percent / ZOOM_STEP) * ZOOM_STEP + direction * ZOOM_STEP;
+    setZoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next)));
+  }
+
+  function handleClose(): void {
+    setIsExpanded(false);
+    shouldRestoreFocusRef.current = true;
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>): void {
+    if (!isExpanded) return;
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      handleClose();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const items = [...(rootRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (first === undefined || last === undefined) return;
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   }
 
   useEffect(() => {
@@ -47,28 +88,60 @@ export function SitePreview({ settings, locationDraft, focus }: SitePreviewProps
   }, []);
 
   useEffect(() => {
-    const stage = stageRef.current;
-    if (stage === null) return undefined;
-    const observer = new ResizeObserver(() => setStageWidth(stage.clientWidth));
-    observer.observe(stage);
-    setStageWidth(stage.clientWidth);
+    const element = stageRef.current;
+    if (element === null) return undefined;
+    const observer = new ResizeObserver(() => setStage({ width: element.clientWidth, height: element.clientHeight }));
+    observer.observe(element);
+    setStage({ width: element.clientWidth, height: element.clientHeight });
     return () => observer.disconnect();
-  }, []);
+  }, [isExpanded]);
+
+  useEffect(() => {
+    if (isExpanded || !shouldRestoreFocusRef.current) return;
+    shouldRestoreFocusRef.current = false;
+    expandRef.current?.focus();
+  }, [isExpanded]);
+
+  useEffect(() => {
+    if (!isExpanded) return undefined;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeRef.current?.focus();
+    return () => { document.body.style.overflow = previous; };
+  }, [isExpanded]);
 
   return (
-    <aside className="site-preview" aria-label="Prévia do site">
-      <div className="site-preview-bar">
-        <h2>Prévia do site</h2>
-        <div className="site-preview-toggle" role="group" aria-label="Tamanho da tela">
-          <button type="button" className={device === 'desktop' ? 'btn btn-primary btn-small' : 'btn btn-secondary btn-small'} aria-pressed={device === 'desktop'} onClick={() => setDevice('desktop')}>Computador</button>
-          <button type="button" className={device === 'mobile' ? 'btn btn-primary btn-small' : 'btn btn-secondary btn-small'} aria-pressed={device === 'mobile'} onClick={() => setDevice('mobile')}>Celular</button>
+    <>
+      {isExpanded ? <div className="site-preview-scrim" onClick={handleClose} aria-hidden="true" /> : null}
+      <aside ref={rootRef} className={isExpanded ? 'site-preview is-expanded' : 'site-preview'} aria-label="Prévia do site" role={isExpanded ? 'dialog' : undefined} aria-modal={isExpanded ? true : undefined} onKeyDown={handleKeyDown}>
+        <div className="site-preview-bar">
+          <h2>Prévia do site</h2>
+          <div className="site-preview-toggle" role="group" aria-label="Tamanho da tela">
+            <button type="button" className={device === 'desktop' ? 'btn btn-primary btn-small' : 'btn btn-secondary btn-small'} aria-pressed={device === 'desktop'} onClick={() => setDevice('desktop')}>Computador</button>
+            <button type="button" className={device === 'mobile' ? 'btn btn-primary btn-small' : 'btn btn-secondary btn-small'} aria-pressed={device === 'mobile'} onClick={() => setDevice('mobile')}>Celular</button>
+          </div>
         </div>
-      </div>
-      <div className="site-preview-stage" ref={stageRef} style={{ height: FRAME_HEIGHT * scale }}>
-        <iframe ref={frameRef} className="site-preview-frame" title="Prévia do site" src={PREVIEW_SRC}
-          style={{ width: frameWidth, height: FRAME_HEIGHT, transform: `scale(${scale})`, left: (stageWidth - frameWidth * scale) / 2 }} />
-      </div>
-      <a className="btn btn-secondary btn-small" href="/" target="_blank" rel="noopener noreferrer"><Icon name="arrow-right" />Abrir o site em nova aba</a>
-    </aside>
+        <div className="site-preview-tools">
+          <div className="site-preview-zoom" role="group" aria-label="Zoom da prévia">
+            <Tooltip text="Diminuir zoom"><button type="button" className="icon-btn site-preview-icon" aria-label="Diminuir zoom" disabled={percent <= MIN_ZOOM} onClick={() => stepZoom(-1)}><SpriteIcon name="minus" /></button></Tooltip>
+            <output className="site-preview-percent" aria-live="polite">{percent}%</output>
+            <Tooltip text="Aumentar zoom"><button type="button" className="icon-btn site-preview-icon" aria-label="Aumentar zoom" disabled={percent >= MAX_ZOOM} onClick={() => stepZoom(1)}><Icon name="plus" /></button></Tooltip>
+            <button type="button" className="btn btn-secondary btn-small" aria-pressed={zoom === 'fit'} onClick={() => setZoom('fit')}>Ajustar</button>
+          </div>
+          {isExpanded ? (
+            <button type="button" ref={closeRef} className="btn btn-secondary btn-small" onClick={handleClose}><Icon name="close" />Fechar</button>
+          ) : (
+            <button type="button" ref={expandRef} className="btn btn-secondary btn-small" onClick={() => setIsExpanded(true)}><SpriteIcon name="expand" />Expandir</button>
+          )}
+        </div>
+        <div className="site-preview-stage" ref={stageRef} style={isExpanded ? undefined : { height: Math.min(FRAME_HEIGHT * scale, 640) }}>
+          <div className="site-preview-sizer" style={{ width: frameWidth * scale, height: frameHeight * scale }}>
+            <iframe ref={frameRef} className="site-preview-frame" title="Prévia do site" src={PREVIEW_SRC}
+              style={{ width: frameWidth, height: frameHeight, transform: `scale(${scale})` }} />
+          </div>
+        </div>
+        <a className="btn btn-secondary btn-small" href="/" target="_blank" rel="noopener noreferrer"><Icon name="arrow-right" />Abrir o site em nova aba</a>
+      </aside>
+    </>
   );
 }

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { products } from '@adatechnology/catalog-module';
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { advanceOrderItems, advanceOrders, contacts, reservations } from '@/infra/database/schema';
@@ -9,6 +9,7 @@ import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 import { dateColumnInRange } from '@/shared/time/dateRangeQuery';
+import { anyOf, buildOrderBy, type SortDirection } from '@/shared/http/listQuery';
 import { buildSearchCondition } from '@/shared/text/searchFilter';
 import { formatPhone } from '@/shared/text/formatters';
 import { insertWithUniqueCode } from '@/shared/text/publicCode';
@@ -53,6 +54,26 @@ export type AdvanceOrderView = {
   readonly createdAt: string;
 };
 
+export type ListOrdersParams = {
+  readonly tenantId: string;
+  readonly orderId?: string | undefined;
+  readonly status?: readonly OrderStatus[] | undefined;
+  readonly channel?: readonly OrderChannel[] | undefined;
+  readonly sortBy?: string | undefined;
+  readonly sortDirection?: SortDirection | undefined;
+  readonly search?: string | undefined;
+  readonly from?: string | undefined;
+  readonly to?: string | undefined;
+  readonly page?: number | undefined;
+  readonly perPage?: number | undefined;
+};
+
+const DEFAULT_ORDERS_PER_PAGE = 20;
+const ORDER_SORT_COLUMNS = {
+  code: advanceOrders.code, customerName: advanceOrders.customerName, scheduledFor: advanceOrders.scheduledFor,
+  people: advanceOrders.people, totalCents: advanceOrders.totalCents, channel: advanceOrders.channel, status: advanceOrders.status,
+} as const;
+
 export class AdvanceOrdersService {
   constructor(private readonly database: Database, private readonly realtimeHub: RealtimeHub) {}
 
@@ -87,22 +108,26 @@ export class AdvanceOrdersService {
     return { id: order.id, code: order.code, totalCents };
   }
 
-  async list(params: { readonly tenantId: string; readonly status?: OrderStatus | undefined; readonly channel?: OrderChannel | undefined; readonly from?: string | undefined; readonly to?: string | undefined; readonly search?: string | undefined }): Promise<AdvanceOrderView[]> {
+  async list(params: ListOrdersParams): Promise<{ items: AdvanceOrderView[]; total: number }> {
     const conditions = [eq(advanceOrders.tenantId, params.tenantId)];
-    if (params.status) conditions.push(eq(advanceOrders.status, params.status));
-    if (params.channel) conditions.push(eq(advanceOrders.channel, params.channel));
+    if (params.orderId) conditions.push(eq(advanceOrders.id, params.orderId));
+    conditions.push(...anyOf(advanceOrders.status, params.status), ...anyOf(advanceOrders.channel, params.channel));
     conditions.push(...dateColumnInRange(advanceOrders.scheduledFor, params));
     const searchCondition = buildSearchCondition({ search: params.search, textColumns: [advanceOrders.customerName, advanceOrders.code], phoneColumn: contacts.phone });
     if (searchCondition) conditions.push(searchCondition);
+    const where = and(...conditions);
+    const [totalRow] = await this.database.select({ total: count() }).from(advanceOrders).innerJoin(contacts, eq(contacts.id, advanceOrders.contactId)).where(where);
     const rows = await this.database.select({ order: advanceOrders, phone: contacts.phone, reservationCode: reservations.code }).from(advanceOrders)
       .innerJoin(contacts, eq(contacts.id, advanceOrders.contactId))
       .leftJoin(reservations, eq(reservations.id, advanceOrders.reservationId))
-      .where(and(...conditions)).orderBy(desc(advanceOrders.scheduledFor), desc(advanceOrders.createdAt)).limit(200);
+      .where(where).orderBy(...buildOrderBy({ ...params, columns: ORDER_SORT_COLUMNS, fallback: [desc(advanceOrders.scheduledFor), desc(advanceOrders.createdAt)] }))
+      .limit(params.perPage ?? DEFAULT_ORDERS_PER_PAGE).offset(((params.page ?? 1) - 1) * (params.perPage ?? DEFAULT_ORDERS_PER_PAGE));
     const orderIds = rows.map((row) => row.order.id);
     const items = orderIds.length === 0 ? [] : await this.database.select().from(advanceOrderItems).where(inArray(advanceOrderItems.orderId, orderIds));
-    return rows.map(({ order, phone, reservationCode }) => toView({
-      order, phone, reservationCode, items: items.filter((item) => item.orderId === order.id),
-    }));
+    return {
+      items: rows.map(({ order, phone, reservationCode }) => toView({ order, phone, reservationCode, items: items.filter((item) => item.orderId === order.id) })),
+      total: totalRow?.total ?? 0,
+    };
   }
 
   async setStatus(params: ActorParams & { readonly orderId: string; readonly status: OrderStatus }): Promise<AdvanceOrderView> {
@@ -114,7 +139,7 @@ export class AdvanceOrdersService {
       action: AUDIT_ACTION.ORDER_STATUS_CHANGED, targetKind: 'order', targetId: row.id, metadata: { status: params.status },
     });
     this.realtimeHub.publish({ tenantId: params.tenantId, event: REALTIME_EVENT.ORDER, payload: { id: row.id } });
-    const [view] = (await this.list({ tenantId: params.tenantId })).filter((order) => order.id === row.id);
+    const [view] = (await this.list({ tenantId: params.tenantId, orderId: row.id })).items;
     if (!view) throw new NotFoundError('Pedido');
     return view;
   }

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, count, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, or } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { environment, isSimulatorEnabled } from '@/config/environment';
@@ -13,6 +13,8 @@ import { ROUTE_AUTH, defineRoute, type RequestContext, type RouteDefinition, typ
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { UnauthenticatedError } from '@/shared/errors/AppError';
+import { buildOrderBy, sortFields } from '@/shared/http/listQuery';
+import { escapeLike } from '@/shared/text/searchFilter';
 import { timestampColumnInRange, withDateRange } from '@/shared/time/dateRangeQuery';
 
 import { PERMISSION, ROLE_PERMISSIONS, STAFF_ROLES, STAFF_STATUS } from './shared/permissions.constant';
@@ -150,14 +152,15 @@ export function buildStaffRoutes(dependencies: StaffRoutesDependencies): RouteDe
     }),
     defineRoute({
       method: 'GET', path: '/v1/audit', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.AUDIT_READ, tag: TAG, summary: 'Atividade (trilha de auditoria)',
-      querySchema: withDateRange({ page: z.coerce.number().int().min(1).default(1), perPage: z.coerce.number().int().min(1).max(100).default(30) }),
+      querySchema: withDateRange({ search: z.string().max(100).optional(), ...sortFields(['createdAt', 'actorName', 'action']), page: z.coerce.number().int().min(1).default(1), perPage: z.coerce.number().int().min(1).max(100).default(30) }),
       handler: async (context) => {
         const { tenantId } = actorOf(context);
-        const where = and(eq(auditEvents.tenantId, tenantId), ...timestampColumnInRange(auditEvents.createdAt, context.query));
-        const [total] = await database.select({ total: count() }).from(auditEvents).where(where);
+        const searchCondition = context.query.search?.trim() ? or(ilike(users.name, `%${escapeLike(context.query.search.trim())}%`), ilike(auditEvents.action, `%${escapeLike(context.query.search.trim())}%`)) : undefined;
+        const where = and(eq(auditEvents.tenantId, tenantId), ...timestampColumnInRange(auditEvents.createdAt, context.query), searchCondition);
+        const [total] = await database.select({ total: count() }).from(auditEvents).leftJoin(users, eq(users.id, auditEvents.actorId)).where(where);
         const rows = await database.select({ event: auditEvents, actorName: users.name }).from(auditEvents)
           .leftJoin(users, eq(users.id, auditEvents.actorId)).where(where)
-          .orderBy(desc(auditEvents.createdAt)).limit(context.query.perPage).offset((context.query.page - 1) * context.query.perPage);
+          .orderBy(...buildOrderBy({ ...context.query, columns: { createdAt: auditEvents.createdAt, actorName: users.name, action: auditEvents.action }, fallback: [desc(auditEvents.createdAt)] })).limit(context.query.perPage).offset((context.query.page - 1) * context.query.perPage);
         return {
           data: rows.map(({ event, actorName }) => ({
             id: event.id, action: event.action, actorName, targetKind: event.targetKind, targetId: event.targetId,

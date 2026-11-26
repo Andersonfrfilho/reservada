@@ -123,11 +123,40 @@ describe('list filters by period (from/to, inclusive, tenant time zone)', () => 
     expect(await orderHits('Zeferino')).toBe(false);
   });
 
+  test('multi-select filters, server-side sorting and pagination on reservations and orders', async () => {
+    const listBody = async (path: string): Promise<{ data: { status: string; guestName?: string; customerName?: string }[]; pagination: { total: number; page: number; perPage: number } }> =>
+      (await listOf(path)).body as never;
+    const multi = await listBody('/v1/reservations?status=pending,confirmed&perPage=100');
+    expect(multi.data.every((row) => ['pending', 'confirmed'].includes(row.status))).toBe(true);
+    const cancelledOnly = await listBody('/v1/reservations?status=cancelled&perPage=100');
+    expect(cancelledOnly.data.every((row) => row.status === 'cancelled')).toBe(true);
+    const ascending = (await listBody('/v1/reservations?sortBy=guestName&sortDirection=asc&perPage=100')).data.map((row) => row.guestName ?? '');
+    const descending = (await listBody('/v1/reservations?sortBy=guestName&sortDirection=desc&perPage=100')).data.map((row) => row.guestName ?? '');
+    expect(ascending.length).toBeGreaterThan(1);
+    expect(descending[0]?.localeCompare(descending[descending.length - 1] ?? '', 'pt-BR') ?? 0).toBeGreaterThanOrEqual(0);
+    expect(ascending[0]?.localeCompare(ascending[ascending.length - 1] ?? '', 'pt-BR') ?? 0).toBeLessThanOrEqual(0);
+    expect((await listOf('/v1/reservations?status=bogus')).status).toBe(400);
+    expect((await listOf('/v1/reservations?sortBy=password')).status).toBe(400);
+    const paged = await listBody('/v1/reservations?perPage=1&page=2');
+    expect(paged.data).toHaveLength(1);
+    expect(paged.pagination).toMatchObject({ page: 2, perPage: 1 });
+    expect(paged.pagination.total).toBeGreaterThan(1);
+    const orders = await listBody('/v1/orders?status=pending,confirmed&sortBy=customerName&sortDirection=desc&perPage=100');
+    expect(orders.data.every((row) => ['pending', 'confirmed'].includes(row.status))).toBe(true);
+    const names = orders.data.map((row) => row.customerName ?? '');
+    expect([...names].sort((first, second) => second.localeCompare(first, 'pt-BR'))).toEqual(names);
+    expect((await listOf('/v1/orders?perPage=1')).body['pagination']).toMatchObject({ perPage: 1 });
+    expect((await listOf('/v1/orders?sortBy=nope')).status).toBe(400);
+  });
+
   test('activity: day boundaries follow America/Sao_Paulo', async () => {
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
     const countOf = async (query: string): Promise<number> => dataOf<unknown[]>((await listOf(`/v1/audit?${query}`)).body).length;
     expect(await countOf(`from=${today}&to=${today}`)).toBeGreaterThan(0);
     expect(await countOf('from=2001-01-01&to=2001-01-02')).toBe(0);
+    expect(await countOf('search=zzzz-nobody')).toBe(0);
+    expect(await countOf('sortBy=actorName&sortDirection=asc')).toBeGreaterThan(0);
+    expect((await listOf('/v1/audit?sortBy=metadata')).status).toBe(400);
     expect((await listOf('/v1/audit?from=2001-01-02&to=2001-01-01')).status).toBe(400);
   });
 });

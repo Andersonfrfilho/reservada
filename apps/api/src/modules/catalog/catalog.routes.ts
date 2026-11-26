@@ -5,6 +5,7 @@ import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
+import { csvEnumList, sortFields } from '@/shared/http/listQuery';
 import { withDateRange } from '@/shared/time/dateRangeQuery';
 
 import { ORDER_CHANNELS, ORDER_STATUSES, type AdvanceOrdersService } from './advanceOrders.service';
@@ -60,8 +61,11 @@ function buildOrderRoutes({ advanceOrdersService }: CatalogRoutesDependencies): 
   return [
     defineRoute({
       method: 'GET', path: '/v1/orders', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.ORDERS_MANAGE, tag: TAG, summary: 'Listar pedidos',
-      querySchema: withDateRange({ status: z.enum(ORDER_STATUSES).optional(), channel: z.enum(ORDER_CHANNELS).optional(), search: z.string().max(100).optional() }),
-      handler: async (context) => ({ data: await advanceOrdersService.list({ tenantId: actorOf(context).tenantId, ...context.query }) }),
+      querySchema: withDateRange({ status: csvEnumList(ORDER_STATUSES), channel: csvEnumList(ORDER_CHANNELS), search: z.string().max(100).optional(), ...sortFields(['code', 'customerName', 'scheduledFor', 'people', 'totalCents', 'channel', 'status']), page: z.coerce.number().int().min(1).default(1), perPage: z.coerce.number().int().min(1).max(100).default(20) }),
+      handler: async (context) => {
+        const { items, total } = await advanceOrdersService.list({ tenantId: actorOf(context).tenantId, ...context.query });
+        return { data: items, pagination: { total, page: context.query.page, perPage: context.query.perPage } };
+      },
     }),
     defineRoute({
       method: 'POST', path: '/v1/orders/:id/status', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.ORDERS_MANAGE, tag: TAG, summary: 'Mudar status do pedido',

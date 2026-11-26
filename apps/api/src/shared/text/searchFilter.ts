@@ -5,7 +5,7 @@ const SEARCH_MAXIMUM_LENGTH = 100;
 const PHONE_DIGITS_FROM_LETTERS = 4;
 const WITHOUT_NINTH_DIGIT_ARGUMENTS = String.raw`'^55([0-9]{2})9([0-9]{8})$', '55\1\2'`;
 
-function escapeLike(text: string): string {
+export function escapeLike(text: string): string {
   return text.replace(/[%_\\]/g, (character) => `\\${character}`);
 }
 

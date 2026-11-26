@@ -7,6 +7,8 @@ import { maskPhone } from '../../lib/phoneMask';
 import type { BookingRequest } from '../BookingContext';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { useShowcase } from '../ShowcaseContext';
+import { parseIso, toIso } from '../stayDates';
+import { DateRangePicker } from './DateRangePicker';
 import { Icon } from './Icon';
 import { PortalField } from './PortalField';
 import { PreReservationSuccess } from './PreReservationSuccess';
@@ -22,6 +24,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
     guests: String(request.guests ?? 2),
   });
   const { values, errors } = form;
+  const range = { checkIn: parseIso(values.checkIn), checkOut: parseIso(values.checkOut) };
   const offers = showcase.status === 'ready' ? [...showcase.offers.lodging, ...showcase.offers.event] : [];
   const selected = offers.find((offer) => offer.id === values.packageId);
   const handleEscape = useCallback(() => onClose(), [onClose]);
@@ -69,13 +72,11 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                       {offers.map((offer) => <option key={offer.id} value={offer.id}>{offer.title}</option>)}
                     </select>
                   </PortalField>
-                  <div className="quote-dates">
-                    <PortalField id="checkIn" label={values.kind === 'event' ? 'Data' : 'Entrada'} icon="calendar" error={errors.checkIn}>
-                      <input id="checkIn" type="date" value={values.checkIn} aria-invalid={errors.checkIn !== undefined} aria-describedby="checkInError" onChange={(event) => form.setField('checkIn', event.target.value)} />
-                    </PortalField>
-                    <PortalField id="checkOut" label={values.kind === 'event' ? 'Até' : 'Saída'} icon="calendar" error={errors.checkOut} {...(values.kind === 'event' ? { hint: 'opcional' } : {})}>
-                      <input id="checkOut" type="date" value={values.checkOut} min={values.checkIn} aria-invalid={errors.checkOut !== undefined} aria-describedby="checkOutError" onChange={(event) => form.setField('checkOut', event.target.value)} />
-                    </PortalField>
+                  <div className="form-field">
+                    <DateRangePicker id="portalDates" label={values.kind === 'event' ? 'Data do evento' : 'Datas'} range={range} isCheckOutOptional={values.kind === 'event'}
+                      onChange={(next) => { form.setField('checkIn', next.checkIn === undefined ? '' : toIso(next.checkIn)); form.setField('checkOut', next.checkOut === undefined ? '' : toIso(next.checkOut)); }} />
+                    <span className="field-error" id="checkInError" role="alert">{errors.checkIn ?? ''}</span>
+                    <span className="field-error" id="checkOutError" role="alert">{errors.checkOut ?? ''}</span>
                   </div>
                   <PortalField id="guests" label="Pessoas" icon="users" error={errors.guests}>
                     <input id="guests" type="number" inputMode="numeric" min={1} value={values.guests} aria-invalid={errors.guests !== undefined} aria-describedby="guestsError" onChange={(event) => form.setField('guests', event.target.value)} />

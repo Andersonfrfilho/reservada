@@ -2,10 +2,10 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { useBooking } from '../../BookingContext';
-import { DatesField } from '../../components/DatesField';
+import { DateRangePicker } from '../../components/DateRangePicker';
 import { GuestsField, type Guests } from '../../components/GuestsField';
 import { Icon } from '../../components/Icon';
-import type { DateRange } from '../../hooks/useDateRange';
+import type { DateRange } from '../../hooks/dateRange.types';
 import { defaultStay, toIso } from '../../stayDates';
 import { useShowcase } from '../../ShowcaseContext';
 import type { Offer } from '../../offer.types';
@@ -38,7 +38,7 @@ export function AvailabilitySection(): ReactNode {
     <section className="availability" id="disponibilidade" aria-labelledby="availability-title">
       <h2 id="availability-title"><Icon name="calendar" />Escolha as datas e peça sua pré-reserva</h2>
       <form className="availability-form" noValidate onSubmit={handleSubmit}>
-        <DatesField label="Datas" range={range} onChange={setRange} />
+        <DateRangePicker id="datesField" label="Datas" range={range} onChange={setRange} />
         <GuestsField label="Hóspedes" guests={guests} onChange={setGuests} />
         <button type="submit" className="btn btn-primary submit-button"><Icon name="search" />Ver opções</button>
       </form>

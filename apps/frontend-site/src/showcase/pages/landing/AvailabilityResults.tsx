@@ -7,7 +7,7 @@ import { CardCarousel } from '../../components/CardCarousel';
 import { Icon } from '../../components/Icon';
 import { PillList } from '../../components/PillList';
 import { WhatsAppAlt } from '../../components/WhatsAppAlt';
-import type { DateRange } from '../../hooks/useDateRange';
+import type { DateRange } from '../../hooks/dateRange.types';
 import type { Offer } from '../../offer.types';
 import { formatDayMonth, formatGuestsLabel, toIso } from '../../stayDates';
 import { priceStay } from './availabilityPricing';

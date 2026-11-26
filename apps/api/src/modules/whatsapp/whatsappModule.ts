@@ -16,7 +16,7 @@ import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { createPostgresInboundQueue, InboundWorker } from './postgresInboundQueue';
 import { createPostgresNonceStore } from './postgresNonceStore';
 import type { BotFlowServices } from './flows/botFlow.types';
-import { GREETING_KEYWORDS, HANDOFF_KEYWORDS, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS } from './flows/botFlows.constant';
+import { CATALOG_PATH, GREETING_KEYWORDS, HANDOFF_KEYWORDS, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS } from './flows/botFlows.constant';
 import { createOrderTimeValidator } from './flows/orderActions';
 import { createGuestLimitValidator } from './flows/reservationActions';
 import { registerBotFlows } from './flows/registerBotFlows';
@@ -64,6 +64,7 @@ function buildConfig(params: CreateWhatsAppModuleParams): MetaWhatsAppModuleConf
 
 function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
   const { tenantsService } = params;
+  const catalogUrl = `${params.environment.PUBLIC_BASE_URL.replace(/\/$/, '')}${CATALOG_PATH}`;
   const orderTimeValidator = createOrderTimeValidator(params.services);
   const guestLimitValidator = createGuestLimitValidator({ packagesService: params.services.packagesService, botTexts: params.botTexts });
   // The text the tenant edited in Robô → Textos, read each time the runner needs it.
@@ -103,6 +104,7 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
       const name = (profileName ?? storedName)?.trim();
       const variables = {
         tenantName: tenant.name, businessHoursText: describeBusinessHours(tenant.businessHours),
+        catalogUrl,
         contactName: name ?? '', contactFirstName: name?.split(/\s+/)[0] || NAMELESS_GREETING,
       };
       return { ...variables, ...(await params.botTexts.flowVariables({ tenantId: session.companyId, variables })) };

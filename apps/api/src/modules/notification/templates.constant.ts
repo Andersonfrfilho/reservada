@@ -38,6 +38,7 @@ export const VARIABLE_DETAILS: Readonly<Record<string, { readonly description: s
   orderCode: { description: 'Código do pedido antecipado', example: 'PED-1042' },
   reservationCode: { description: 'Código da reserva', example: 'RES-2031' },
   guestFirstName: { description: 'Primeiro nome do hóspede', example: 'Maria' },
+  catalogUrl: { description: 'Link da vitrine de produtos no site', example: 'https://reservada.exemplo.com.br/reservas/produtos' },
   capacity: { description: 'Quantas pessoas o pacote comporta', example: '60' },
   reservationDates: { description: 'Datas da reserva', example: '12/12 a 14/12' },
 };

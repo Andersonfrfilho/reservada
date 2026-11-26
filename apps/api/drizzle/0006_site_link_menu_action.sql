@@ -1,0 +1,2 @@
+ALTER TABLE "bot_menu_options" DROP CONSTRAINT "bot_menu_options_action_check";--> statement-breakpoint
+ALTER TABLE "bot_menu_options" ADD CONSTRAINT "bot_menu_options_action_check" CHECK ("bot_menu_options"."action" IN ('lodging_packages', 'event_packages', 'restaurant_menu', 'advance_order', 'reservation_request', 'site_link', 'faq', 'human', 'text_reply'));

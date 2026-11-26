@@ -24,7 +24,8 @@ export function buildPackagesFlow(params: { readonly texts: BotTexts; readonly c
         listButtonLabel: 'Ver pacotes', fallback: texts.fallback, next: 'describe',
       }),
       describe: actionNode({ id: 'describe', kind: FLOW_ACTION.DESCRIBE_PACKAGE, params: { category, whenMissing: 'pick' }, next: 'details' }),
-      details: messageNode({ id: 'details', text: `{{${CONTEXT_KEY.PACKAGE_DETAILS}}}`, next: 'actions' }),
+      details: messageNode({ id: 'details', text: `{{${CONTEXT_KEY.PACKAGE_DETAILS}}}`, next: isLodging ? 'catalog_link' : 'actions' }),
+      ...(isLodging ? { catalog_link: messageNode({ id: 'catalog_link', text: texts.catalog_link, next: 'actions' }) } : {}),
       actions: choiceNode({
         id: 'actions', question: PACKAGE_ACTIONS_TEXT, options: [['reserve', '📝 Quero reservar'], ['others', '📦 Outros pacotes'], NAV_OPTION.HUMAN],
         byAnswer: { reserve: 'reserve', others: 'pick', human: NODE.HANDOFF }, fallback: texts.fallback,
@@ -48,7 +49,8 @@ export function buildRestaurantFlow(texts: BotTexts): BotFlowGraph {
         listButtonLabel: 'Ver categorias', fallback: texts.fallback, next: 'describe',
       }),
       describe: actionNode({ id: 'describe', kind: FLOW_ACTION.DESCRIBE_MENU_CATEGORY, params: { whenMissing: 'categories' }, next: 'dishes' }),
-      dishes: messageNode({ id: 'dishes', text: `{{${CONTEXT_KEY.MENU_CATEGORY_TEXT}}}`, next: 'actions' }),
+      dishes: messageNode({ id: 'dishes', text: `{{${CONTEXT_KEY.MENU_CATEGORY_TEXT}}}`, next: 'catalog_link' }),
+      catalog_link: messageNode({ id: 'catalog_link', text: texts.catalog_link, next: 'actions' }),
       actions: choiceNode({
         id: 'actions', question: RESTAURANT_ACTIONS_TEXT,
         options: [['order', '🍽️ Fazer pedido'], ['categories', '📋 Outras categorias'], NAV_OPTION.HUMAN],

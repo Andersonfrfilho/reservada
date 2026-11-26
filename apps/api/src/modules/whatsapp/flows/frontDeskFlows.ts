@@ -65,6 +65,12 @@ export function buildMenuFlow(params: { readonly texts: BotTexts; readonly optio
       byAnswer[optionId] = replyNodeId;
       return;
     }
+    if (option.action === MENU_OPTION_ACTION.SITE_LINK) {
+      const linkNodeId = `${NODE.SITE_LINK_PREFIX}${index}`;
+      nodes[linkNodeId] = messageNode({ id: linkNodeId, text: texts.menu_site_link, next: ANYTHING_ELSE });
+      byAnswer[optionId] = linkNodeId;
+      return;
+    }
     byAnswer[optionId] = TARGET_BY_ACTION[option.action] ?? NODE.HANDOFF;
   });
   nodes['menu'] = choiceNode({
@@ -117,9 +123,9 @@ export function buildFaqFlow(texts: BotTexts): BotFlowGraph {
 }
 
 // "Nothing to show here": offer the team or the menu.
-export function emptyChoiceNode(params: { readonly texts: BotTexts; readonly question: string }): FlowNodeData {
+export function emptyChoiceNode(params: { readonly texts: BotTexts; readonly question: string; readonly id?: string }): FlowNodeData {
   return choiceNode({
-    id: 'empty', question: params.question, options: [NAV_OPTION.HUMAN, NAV_OPTION.MENU],
+    id: params.id ?? 'empty', question: params.question, options: [NAV_OPTION.HUMAN, NAV_OPTION.MENU],
     byAnswer: { human: NODE.HANDOFF, menu: flowTarget(FLOW_KEY.MENU) }, fallback: params.texts.fallback,
   });
 }

@@ -81,6 +81,7 @@ export const CONTEXT_KEY = {
 
 export const NODE = {
   HANDOFF: 'handoff',
+  SITE_LINK_PREFIX: 'site_link_',
   FAQ_ENTRY_PREFIX: 'faq_entry_',
 } as const;
 
@@ -92,6 +93,9 @@ export const NAV_OPTION = {
   RESTART: ['restart', '✏️ Recomeçar'],
   SKIP: ['skip', '⏭️ Sem observação'],
 } as const satisfies Record<string, readonly [string, string]>;
+
+// Site page that lists the catalog; the full URL comes from PUBLIC_BASE_URL.
+export const CATALOG_PATH = '/reservas/produtos';
 
 export const HANDOFF_KEYWORDS = ['atendente', 'humano', 'humana'];
 export const RESTART_KEYWORDS = ['menu', 'inicio', 'voltar', 'comecar', 'recomecar', 'opcoes'];

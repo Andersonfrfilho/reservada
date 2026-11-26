@@ -217,6 +217,18 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Prontinho! 🎉 Seu pedido de reserva *{{reservationCode}}* foi anotado.\n\nNossa equipe confere a disponibilidade e te responde por aqui. A data só fica garantida depois da nossa confirmação.',
     placeholders: ['{{reservationCode}}'],
   },
+  menu_site_link: {
+    label: 'Ver no site',
+    description: 'Resposta da opção "Ver no site" do menu. {{catalogUrl}} vira o link da vitrine.',
+    defaultBody: 'Aqui está a nossa vitrine, com fotos, valores e detalhes de tudo 🌿\n{{catalogUrl}}',
+    placeholders: ['{{catalogUrl}}'],
+  },
+  catalog_link: {
+    label: 'Link da vitrine',
+    description: 'No fim das respostas de hospedagem e de cardápio. {{catalogUrl}} vira o link da vitrine.',
+    defaultBody: 'Quer ver fotos e todos os detalhes? Acesse a nossa vitrine 👉 {{catalogUrl}}',
+    placeholders: ['{{catalogUrl}}'],
+  },
   flow_cancelled: {
     label: 'Pedido cancelado',
     description: 'Quando a pessoa cancela no meio de um pedido.',

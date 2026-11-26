@@ -129,7 +129,7 @@ MenuItem = MenuItemInput & { id, photoUrl: string | null }
 ```
 BotText = { key, label, description, body, defaultBody, isCustomized, placeholders: string[] }
 MenuOptionInput = { title (≤ 24), description (≤ 72), action, replyText, position, isPaused }
-action ∈ lodging_packages | event_packages | restaurant_menu | advance_order | reservation_request | faq | human | text_reply
+action ∈ lodging_packages | event_packages | restaurant_menu | advance_order | reservation_request | site_link | faq | human | text_reply
 MenuOption = MenuOptionInput & { id }
 FaqInput = { question, answer, keywords: string[], isActive, position }   FaqEntry = FaqInput & { id }
 ```

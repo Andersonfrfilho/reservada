@@ -20,7 +20,7 @@ export const botMenuOptions = pgTable(
   (table) => [
     check(
       'bot_menu_options_action_check',
-      sql`${table.action} IN ('lodging_packages', 'event_packages', 'restaurant_menu', 'advance_order', 'reservation_request', 'faq', 'human', 'text_reply')`,
+      sql`${table.action} IN ('lodging_packages', 'event_packages', 'restaurant_menu', 'advance_order', 'reservation_request', 'site_link', 'faq', 'human', 'text_reply')`,
     ),
   ],
 );

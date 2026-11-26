@@ -39,8 +39,9 @@ export const SEED_MENU_OPTIONS: MenuOptionInput[] = [
   { title: '🍲 Restaurante', description: 'Cardápio da cozinha da fazenda', action: 'restaurant_menu', replyText: '', position: 3, isPaused: false },
   { title: '🍽️ Pedido antecipado', description: 'Garanta seu prato com antecedência', action: 'advance_order', replyText: '', position: 4, isPaused: false },
   { title: '📝 Pedido de reserva', description: 'Peça sua data e a equipe confirma', action: 'reservation_request', replyText: '', position: 5, isPaused: false },
-  { title: '❓ Dúvidas frequentes', description: 'Pet, cancelamento, som e mais', action: 'faq', replyText: '', position: 6, isPaused: false },
-  { title: '🙋 Falar com a equipe', description: 'Atendimento com uma pessoa', action: 'human', replyText: '', position: 7, isPaused: false },
+  { title: '🌐 Ver no site', description: 'Fotos, valores e detalhes na vitrine', action: 'site_link', replyText: '', position: 6, isPaused: false },
+  { title: '❓ Dúvidas frequentes', description: 'Pet, cancelamento, som e mais', action: 'faq', replyText: '', position: 7, isPaused: false },
+  { title: '🙋 Falar com a equipe', description: 'Atendimento com uma pessoa', action: 'human', replyText: '', position: 8, isPaused: false },
 ];
 
 export const SEED_PACKAGES: PackageInput[] = [

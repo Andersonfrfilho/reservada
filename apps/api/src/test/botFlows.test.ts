@@ -76,6 +76,8 @@ function openChat(): Chat {
   };
 }
 
+const CATALOG_URL = `${environment.PUBLIC_BASE_URL}/reservas/produtos`;
+
 const bodies = (messages: readonly SentMessage[]): string => messages.map((message) => message.body).join('\n');
 const optionIds = (message: SentMessage | undefined): string[] => (message?.options ?? []).map((option) => option.id);
 
@@ -136,7 +138,7 @@ describe('A1 front desk', () => {
     const replies = await openChat().text('oi');
     expect(replies[0]?.body).toContain('Oi, Maria!');
     expect(replies[1]?.kind).toBe('list');
-    expect(optionIds(replies[1])).toEqual(['lodging_packages', 'event_packages', 'restaurant_menu', 'advance_order', 'reservation_request', 'faq', 'human']);
+    expect(optionIds(replies[1])).toEqual(['lodging_packages', 'event_packages', 'restaurant_menu', 'advance_order', 'reservation_request', 'site_link', 'faq', 'human']);
     expect(replies[1]?.options[0]?.description).toBe('Fim de semana na Casa da Roça');
   });
 
@@ -460,5 +462,49 @@ describe('A5 texts edited in the template editor', () => {
     if (!reservation) return;
     const body = (await asOwner('GET', `/v1/reservations/${reservation.id}/reply-suggestion`)).body;
     expect(dataOf<{ text: string }>(body).text).toContain('Oi, ');
+  });
+});
+
+describe('A site link to the catalog', () => {
+  test('the "Ver no site" menu option sends the showcase URL built from the public base URL, then offers more help', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    const replies = await chat.tap('site_link', 'list');
+    expect(bodies(replies)).toContain(CATALOG_URL);
+    expect(replies.at(-1)?.kind).toBe('buttons');
+    expect(bodies(replies)).toContain('Posso te ajudar em mais alguma coisa');
+  });
+
+  test('lodging details and the restaurant dishes end with the link; events do not', async () => {
+    const lodging = openChat();
+    await lodging.text('oi');
+    const list = await lodging.tap('lodging_packages', 'list');
+    const details = await lodging.tap(list.at(-1)?.options[0]?.id ?? '', 'list');
+    expect(bodies(details)).toContain(CATALOG_URL);
+    const restaurant = openChat();
+    await restaurant.text('oi');
+    await restaurant.tap('restaurant_menu', 'list');
+    expect(bodies(await restaurant.tap('Pratos', 'list'))).toContain(CATALOG_URL);
+    const event = openChat();
+    await event.text('oi');
+    const events = await event.tap('event_packages', 'list');
+    expect(bodies(await event.tap(events.at(-1)?.options[0]?.id ?? '', 'list'))).not.toContain(CATALOG_URL);
+  });
+
+  test('an edited link text reaches the chat with the URL filled in, and restoring brings the default back', async () => {
+    const asOwner = (method: string, path: string, body?: unknown) => context.request({ method, path, token: ownerToken, ...(body === undefined ? {} : { body }) });
+    expect((await asOwner('POST', '/v1/notification-templates', {
+      key: 'bot.menu_site_link', channel: 'whatsapp', locale: 'pt-BR', body: 'Vitrine nova: {{catalogUrl}}',
+    })).status).toBe(201);
+    const chat = openChat();
+    await chat.text('oi');
+    expect(bodies(await chat.tap('site_link', 'list'))).toContain(`Vitrine nova: ${CATALOG_URL}`);
+    const items = dataOf<{ key: string; variables: { name: string }[]; current?: { id: string } }[]>((await asOwner('GET', '/v1/notification-template-definitions')).body);
+    const item = items.find((candidate) => candidate.key === 'bot.menu_site_link');
+    expect(item?.variables.map((variable) => variable.name)).toContain('catalogUrl');
+    expect((await asOwner('POST', `/v1/notification-templates/${item?.current?.id}/restore-default`)).status).toBe(201);
+    const again = openChat();
+    await again.text('oi');
+    expect(bodies(await again.tap('site_link', 'list'))).toContain('Aqui está a nossa vitrine');
   });
 });

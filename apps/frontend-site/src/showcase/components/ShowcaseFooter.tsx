@@ -2,13 +2,16 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
-import { useSiteIdentity, useSitePresentation } from '../../context/SiteContext';
+import { useSite, useSiteIdentity, useSitePresentation } from '../../context/SiteContext';
 import { BrandImage } from '../../components/BrandImage';
+import { ShareButtons } from '../../components/ShareButtons';
+import { SocialLinks } from '../../components/SocialLinks';
 import { AdaAttribution } from './AdaAttribution';
 import { Icon } from './Icon';
 
 export function ShowcaseFooter({ isLanding }: { readonly isLanding: boolean }): ReactNode {
   const { name, cityLabel } = useSiteIdentity();
+  const state = useSite();
   const { checkIn, checkOut } = useSitePresentation().stay;
   return (
     <footer className="site-footer landing-footer">
@@ -19,6 +22,8 @@ export function ShowcaseFooter({ isLanding }: { readonly isLanding: boolean }): 
         <li><Link to="/novidades"><Icon name="sparkles" />Novidades</Link></li>
         <li><Link to="/conta"><Icon name="user" />Minha conta</Link></li>
       </ul>
+      {state.status === 'ready' && <SocialLinks links={state.site.socialLinks} />}
+      <ShareButtons />
       <AdaAttribution />
     </footer>
   );

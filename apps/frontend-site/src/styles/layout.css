@@ -25,14 +25,6 @@
 .site-shell .card h2 { margin-bottom: 8px; color: var(--teal-deep); font-size: 1.5rem; }
 .site-shell .state-card { text-align: center; }
 
-.site-shell .social-band { display: grid; gap: 22px; max-width: 720px; margin: 0 auto; padding: 8px 16px 36px; }
-.site-shell .share-group { text-align: center; }
-.site-shell .share-title { margin-bottom: 10px; font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
-.site-shell .icon-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.site-shell .icon-button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; color: var(--teal-deep); font-size: 0.92rem; font-weight: 600; text-decoration: none; }
-.site-shell .icon-button:hover { border-color: var(--teal); background: var(--teal-tint); }
-.site-shell .share-feedback { min-height: 1.5em; margin: 8px 0 0; font-size: 0.88rem; color: var(--teal-dark); }
-
 .site-shell .site-footer { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 26px 16px 30px; background: var(--teal-deep); color: #e3f2f2; font-size: 0.82rem; text-align: center; }
 .site-shell .site-footer a { color: #fff; font-weight: 600; text-underline-offset: 0.15em; }
 .site-shell .ada-mark { flex: none; width: 28px; height: 28px; object-fit: contain; }
@@ -58,6 +50,4 @@
   .site-shell .card { padding: 32px; }
   .site-shell .container { margin-top: -88px; }
   .site-shell .cookie-banner { grid-template-columns: 1fr auto; align-items: center; }
-  .site-shell .social-band { grid-template-columns: 1fr 1fr; align-items: start; }
-  .site-shell .social-band:has(> :only-child) { grid-template-columns: 1fr; }
 }

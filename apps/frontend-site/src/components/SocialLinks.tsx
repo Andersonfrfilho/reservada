@@ -15,12 +15,12 @@ export function SocialLinks({ links }: { links: SocialLinksData }): ReactNode {
   });
   if (entries.length === 0) return null;
   return (
-    <div className="share-group">
-      <h2 className="share-title">Siga {siteName}</h2>
-      <ul className="icon-row">
+    <div className="footer-group">
+      <h2 className="footer-group-title">Siga {siteName}</h2>
+      <ul className="footer-links">
         {entries.map(({ network, url }) => (
           <li key={network}>
-            <a className="icon-button" href={url} target="_blank" rel="noreferrer" aria-label={`${SOCIAL_LABELS[network]} de ${siteName}`}>
+            <a className="footer-link" href={url} target="_blank" rel="noreferrer" aria-label={`${SOCIAL_LABELS[network]} de ${siteName}`}>
               <SocialIcon network={network} />
               <span>{SOCIAL_LABELS[network]}</span>
             </a>

@@ -40,23 +40,23 @@ export function ShareButtons(): ReactNode {
   }
 
   return (
-    <div className="share-group">
-      <h2 className="share-title">Compartilhe</h2>
-      <ul className="icon-row">
+    <div className="footer-group">
+      <h2 className="footer-group-title">Compartilhe</h2>
+      <ul className="footer-links">
         <li>
-          <a className="icon-button" href={whatsappUrl} target="_blank" rel="noreferrer">
+          <a className="footer-link" href={whatsappUrl} target="_blank" rel="noreferrer">
             <SocialIcon network="whatsapp" />
             <span>WhatsApp</span>
           </a>
         </li>
         <li>
-          <a className="icon-button" href={facebookUrl} target="_blank" rel="noreferrer">
+          <a className="footer-link" href={facebookUrl} target="_blank" rel="noreferrer">
             <SocialIcon network="facebook" />
             <span>Facebook</span>
           </a>
         </li>
         <li>
-          <button type="button" className="icon-button" onClick={() => void handleCopyClick()}>
+          <button type="button" className="footer-link" onClick={() => void handleCopyClick()}>
             {copyState === 'copied' ? (
               <svg className="icon copy-done" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
                 <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />

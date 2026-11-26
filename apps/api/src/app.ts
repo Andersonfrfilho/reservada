@@ -35,6 +35,7 @@ import { ReservationsService } from '@/modules/reservations/reservations.service
 import type { ContentModule } from '@adatechnology/content-module';
 import type { UserModule } from '@adatechnology/user-module';
 
+import { buildStaffAvatarRoutes } from '@/modules/staff/staffAvatar.routes';
 import { buildStaffRoutes } from '@/modules/staff/staff.routes';
 import { StaffUsersService } from '@/modules/staff/staffUsers.service';
 import { toStaffRole } from '@/modules/staff/staffUsers.service';
@@ -106,6 +107,7 @@ export function createApplication(params: CreateApplicationParams): Application 
 
   const routes: RouteDefinition[] = [
     ...buildStaffRoutes({ database, userModule, staffUsersService, tenantsService }),
+    ...buildStaffAvatarRoutes({ database, staffUsersService }),
     ...buildConversationsRoutes({ conversationsService, realtimeHub }),
     ...buildWhatsAppRoutes({ environment, database, whatsapp, conversationsService, tenantsService }),
     ...buildFlowsRoutes({ whatsapp }),

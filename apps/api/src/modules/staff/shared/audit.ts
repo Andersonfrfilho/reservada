@@ -10,6 +10,7 @@ export const AUDIT_ACTION = {
   STAFF_UPDATED: 'staff.updated',
   STAFF_DEACTIVATED: 'staff.deactivated',
   STAFF_PASSWORD_RESET: 'staff.password_reset',
+  STAFF_AVATAR_CHANGED: 'staff.avatar_changed',
   CONVERSATION_TAKEN_OVER: 'conversation.taken_over',
   CONVERSATION_RELEASED: 'conversation.released',
   BOT_REPLY_FAILED: 'bot.reply_failed',

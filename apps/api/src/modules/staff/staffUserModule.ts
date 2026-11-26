@@ -6,6 +6,7 @@ import type { Database } from '@/infra/database/connection';
 
 import { AUDIT_ACTION, recordAudit } from './shared/audit';
 import { ACCESS_TOKEN_TTL_SECONDS } from './shared/tokens';
+import { StaffAvatarStorage } from './staffAvatarStorage';
 
 export const STAFF_AUDIENCE = 'staff';
 export const STAFF_REFRESH_COOKIE = 'reservada_staff_refresh';
@@ -36,6 +37,7 @@ export function createStaffUserModule(params: { readonly database: Database; rea
         rememberExpiresInSeconds: REMEMBERED_SESSION_SECONDS, absoluteExpiresInSeconds: REMEMBERED_SESSION_SECONDS, sessionExpiresInSeconds: SESSION_ONLY_SECONDS,
       },
     },
+    providers: { avatar: new StaffAvatarStorage(database, params.environment.JWT_SECRET) },
     hooks: {
       onLoginSucceeded: (event) => audit(event, { actorId: event.userId, action: AUDIT_ACTION.STAFF_LOGIN, ip: event.ipAddress }),
       onLoginFailed: (event) => audit(event, {

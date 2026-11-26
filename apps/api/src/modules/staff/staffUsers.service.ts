@@ -4,7 +4,8 @@ import type { UserModule } from '@adatechnology/user-module';
 import { sql } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
-import { NotFoundError } from '@/shared/errors/AppError';
+import { detectImageMime } from '@/modules/catalog/productImages';
+import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 
 import { AUDIT_ACTION, recordAudit } from './shared/audit';
 import { STAFF_ROLE, STAFF_ROLES, STAFF_STATUS, type StaffRole, type StaffStatus } from './shared/permissions.constant';
@@ -21,6 +22,8 @@ export type StaffListItem = {
   readonly status: StaffStatus;
   readonly isLocked: boolean;
   readonly lastLoginAt: string | null;
+  // Short-lived signed URL (`StaffAvatarStorage.sign`); null = no photo, the screen shows the initial.
+  readonly avatarUrl: string | null;
 };
 
 type Actor = { readonly tenantId: string; readonly actorId: string; readonly ip: string };
@@ -53,6 +56,7 @@ function toListItem(profile: UserProfile): StaffListItem {
     status: profile.isActive ? STAFF_STATUS.ACTIVE : STAFF_STATUS.INACTIVE,
     isLocked: profile.lockedUntil !== undefined,
     lastLoginAt: profile.lastSeenAt ? new Date(profile.lastSeenAt).toISOString() : null,
+    avatarUrl: profile.avatarUrl ?? null,
   };
 }
 
@@ -136,6 +140,19 @@ export class StaffUsersService {
       executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
       action: AUDIT_ACTION.STAFF_PASSWORD_RESET, targetKind: 'staff', targetId: target.id,
     });
+  }
+
+  // The tenant check is `findProfile`: another company's id is a 404 before any byte is stored.
+  async setAvatar(params: Actor & { readonly staffId: string; readonly bytes: Uint8Array }): Promise<StaffListItem> {
+    const target = await this.findProfile({ tenantId: params.tenantId, staffId: params.staffId });
+    const contentType = detectImageMime(params.bytes);
+    if (!contentType) throw new ValidationError('Use uma foto JPEG, PNG ou WebP');
+    const updated = await this.userModule.useCases.setAvatar.execute({ userId: target.id, body: params.bytes, contentType });
+    await recordAudit({
+      executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
+      action: AUDIT_ACTION.STAFF_AVATAR_CHANGED, targetKind: 'staff', targetId: target.id,
+    });
+    return toListItem(updated);
   }
 
   private async createUser(params: Omit<CreateStaffParams, 'actorId' | 'ip'>): Promise<StaffListItem> {

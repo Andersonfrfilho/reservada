@@ -1,4 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { FlowAnswerValidator } from '@adatechnology/meta-whatsapp-module';
+
+import { parseGuestLimit } from '@/modules/catalog/packageCapacity';
 import type { PackageCategory } from '@/modules/catalog/packages.service';
 import { botTextVariable } from '@/modules/notification/templates.constant';
 import { truncate } from '@/shared/text/normalizeText';
@@ -14,9 +17,22 @@ const BUTTON_TITLE_LIMIT = 20;
 const BUTTON_EMOJI_SPACE = 3;
 const KIND_LABEL: Readonly<Record<PackageCategory, string>> = { lodging: 'Hospedagem', event: 'Evento' };
 const PRICE_ON_REQUEST = 'Valor sob consulta';
+const PER_NIGHT_NOTE = /noite|diária/i;
+const FINAL_VALUE_NOTE = 'valor final confirmado pela equipe';
+
+// The package price is a table price, not the total of the stay: the team confirms the final value.
+function describePrice(params: { readonly priceCents: number | null; readonly priceNote: string }): string {
+  if (params.priceCents === null) return PRICE_ON_REQUEST;
+  const label = PER_NIGHT_NOTE.test(params.priceNote) ? 'Diária a partir de' : 'A partir de';
+  return `${label} ${formatMoney(params.priceCents)} (${FINAL_VALUE_NOTE})`;
+}
 
 // Receipt in the approved prototype format: "Label: value" per line, after the "*Resumo da reserva*" header.
-export function buildReservationReceipt(params: { readonly context: Readonly<Record<string, unknown>>; readonly priceCents: number | null }): string {
+export function buildReservationReceipt(params: {
+  readonly context: Readonly<Record<string, unknown>>;
+  readonly priceCents: number | null;
+  readonly priceNote?: string;
+}): string {
   const { context } = params;
   const isEvent = kindOf(context) === 'event';
   const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
@@ -30,7 +46,7 @@ export function buildReservationReceipt(params: { readonly context: Readonly<Rec
     ['Saída', !isEvent && checkOut ? describeIsoDate(checkOut) : undefined],
     [isEvent ? 'Convidados' : 'Hóspedes', `${guests} ${pluralize({ count: guests, one: 'pessoa', many: 'pessoas' })}`],
     ['Nome', readText(context, CONTEXT_KEY.GUEST_NAME)],
-    ['Valor', params.priceCents === null ? PRICE_ON_REQUEST : formatMoney(params.priceCents)],
+    ['Valor', describePrice({ priceCents: params.priceCents, priceNote: params.priceNote ?? '' })],
     ['Observação', notes ?? undefined],
   ];
   return rows.filter((row): row is [string, string] => Boolean(row[1])).map(([label, value]) => `${label}: ${value}`).join('\n');
@@ -43,6 +59,19 @@ const RESERVATION_KEYS_TO_CLEAR = [
 
 const kindOf = (context: Readonly<Record<string, unknown>>): PackageCategory =>
   (context[CONTEXT_KEY.RESERVATION_KIND] === 'event' ? 'event' : 'lodging');
+
+// The package is picked before the guests question; a number over what it holds is refused with the capacity in the retry text.
+export function createGuestLimitValidator(services: Pick<BotFlowServices, 'packagesService' | 'botTexts'>): FlowAnswerValidator {
+  return async ({ companyId, node, value, context }) => {
+    const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
+    if (node.contextKey !== CONTEXT_KEY.GUESTS || !packageId || packageId === UNKNOWN_PACKAGE_ID || typeof value !== 'number') return undefined;
+    const chosen = await services.packagesService.findById({ tenantId: companyId, packageId }).catch(() => undefined);
+    const limit = chosen ? parseGuestLimit(chosen.capacity) : undefined;
+    if (limit === undefined || value <= limit) return undefined;
+    const message = await services.botTexts.renderBotText({ tenantId: companyId, key: 'over_capacity', variables: { capacity: String(limit) } });
+    return { isValid: false, message };
+  };
+}
 
 export function createReservationProviders(services: BotFlowServices): ChoiceProviders {
   return {
@@ -97,7 +126,7 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const chosen = packageId && packageId !== UNKNOWN_PACKAGE_ID
         ? await packagesService.findById({ tenantId: session.companyId, packageId }).catch(() => undefined)
         : undefined;
-      return { context: { [CONTEXT_KEY.RESERVATION_RECEIPT]: buildReservationReceipt({ context, priceCents: chosen?.priceCents ?? null }) } };
+      return { context: { [CONTEXT_KEY.RESERVATION_RECEIPT]: buildReservationReceipt({ context, priceCents: chosen?.priceCents ?? null, priceNote: chosen?.priceNote ?? '' }) } };
     },
     [FLOW_ACTION.CREATE_RESERVATION_REQUEST]: async ({ node, session, context }) => {
       const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);

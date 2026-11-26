@@ -114,6 +114,10 @@ async function prepareCatalog(): Promise<void> {
     capacity: '200', notes: '', position: 0, isPaused: false,
   } });
   quoteOnlyPackageId = quoteOnly.id;
+  await new PackagesService(catalog).create({ tenantId, input: {
+    category: 'lodging', name: 'Chalé de teste', priceCents: 42_000, priceNote: 'por noite · sex e sáb +20%', includes: 'Café',
+    capacity: 'até 2 hóspedes', notes: '', position: 99, isPaused: false,
+  } });
 }
 
 beforeAll(async () => {
@@ -253,7 +257,8 @@ describe('A4 reservation request', () => {
     expect(summary[0]?.body).toContain('Confere se está tudo certinho');
     expect(summary[0]?.body).toContain('*Resumo da reserva*');
     expect(summary[0]?.body).toContain('Entrada: 12/12/2026 (sábado)\nSaída: 14/12/2026 (segunda)\nHóspedes: 4 pessoas\nNome: Maria');
-    expect(summary[0]?.body).toMatch(/Valor: (R\$|Valor sob consulta)/);
+    expect(summary[0]?.body).toMatch(/Valor: ((Diária a partir de|A partir de) R\$ [\d.,]+ \(valor final confirmado pela equipe\)|Valor sob consulta)/);
+    expect(summary[0]?.body).not.toMatch(/Valor: R\$/);
     expect(summary[0]?.body).toContain('Observação: Vamos levar um cachorro');
     const done = await chat.tap('confirm');
     expect(bodies(done)).toMatch(/pedido de reserva \*RES-/);
@@ -279,6 +284,73 @@ describe('A4 reservation request', () => {
     await chat.tap('confirm');
     const [row] = await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone));
     expect(row).toMatchObject({ kind: 'event', packageId: null, checkIn: '2027-03-20', checkOut: null, guests: 50, guestName: 'Joana Prado', notes: '' });
+  });
+});
+
+describe('A4 error texts follow the question asked', () => {
+  test('a bad answer to "how many people" gets the number text, not the date text, in the order and in the reservation', async () => {
+    const order = openChat();
+    await order.text('oi');
+    await order.tap('advance_order', 'list');
+    await order.text('08/12');
+    await order.text('12:30');
+    const orderReply = bodies(await order.text('abc'));
+    expect(orderReply).toContain('Pode me mandar só o número');
+    expect(orderReply).not.toContain('data');
+    const reservation = openChat();
+    await reservation.text('oi');
+    await reservation.tap('reservation_request', 'list');
+    await reservation.tap('event');
+    await reservation.tap('none', 'list');
+    await reservation.text('20/03');
+    const reservationReply = bodies(await reservation.text('muitas'));
+    expect(reservationReply).toContain('Pode me mandar só o número');
+    expect(reservationReply).not.toContain('data');
+  });
+
+  test('a past single date does not talk about check-out; a check-out before the entry does', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('reservation_request', 'list');
+    await chat.tap('event');
+    await chat.tap('none', 'list');
+    const past = bodies(await chat.text('01/01/2020'));
+    expect(past).toContain('Essa data não dá certo');
+    expect(past).not.toContain('saída');
+    const lodging = openChat();
+    await lodging.text('oi');
+    await lodging.tap('reservation_request', 'list');
+    await lodging.tap('lodging');
+    await lodging.tap('none', 'list');
+    await lodging.text('12/12');
+    expect(bodies(await lodging.text('11/12'))).toContain('A saída precisa ser depois da entrada');
+  });
+
+  test('a lodging package summary shows the table price as "a partir de", never as the total of the stay', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    const list = await chat.tap('lodging_packages', 'list');
+    const chalet = list[0]?.options.find((option) => option.title.includes('Chalé'));
+    await chat.tap(chalet?.id ?? '', 'list');
+    await chat.tap('reserve');
+    await chat.text('11/12');
+    await chat.text('14/12');
+    await chat.text('2');
+    await chat.tap('profile');
+    const summary = await chat.tap('skip');
+    expect(summary[0]?.body).toMatch(/Valor: Diária a partir de R\$ [\d.,]+ \(valor final confirmado pela equipe\)/);
+  });
+
+  test('more people than the chosen package holds is refused in the chat with the capacity', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    const list = await chat.tap('event_packages', 'list');
+    const sixtyGuests = list[0]?.options.find((option) => option.title.includes('Evento pequeno'));
+    await chat.tap(sixtyGuests?.id ?? '', 'list');
+    await chat.tap('reserve');
+    await chat.text('20/03');
+    expect(bodies(await chat.text('80'))).toContain('comporta até 60 pessoas');
+    expect(bodies(await chat.text('60'))).toContain('Em nome de quem');
   });
 });
 

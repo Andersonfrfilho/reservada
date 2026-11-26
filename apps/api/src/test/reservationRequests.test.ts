@@ -98,6 +98,18 @@ describe('T3.1 reservation requests read packages from the catalog', () => {
     expect(panel.status).toBe(400);
   });
 
+  test('more guests than the package holds is refused with its capacity on the site and in the panel; the exact capacity passes', async () => {
+    const tooMany = { ...BASE_REQUEST, packageId: catalogPackage.id, guests: 5 };
+    const site = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: 'site-capacity', body: { ...tooMany, acceptsPrivacy: true } });
+    expect(site.status).toBe(400);
+    expect(JSON.stringify(site.body)).toContain('comporta até 4 pessoas');
+    const panel = await context.request({ method: 'POST', path: '/v1/reservations', token: ownerToken, body: tooMany });
+    expect(panel.status).toBe(400);
+    expect(JSON.stringify(panel.body)).toContain('comporta até 4 pessoas');
+    const exact = await context.request({ method: 'POST', path: '/v1/reservations', token: ownerToken, body: { ...tooMany, guestPhone: '35988880003', guests: 4 } });
+    expect(exact.status).toBe(201);
+  });
+
   test('confirm, refuse and cancel in the panel send the suggested reply through WhatsApp', async () => {
     const outcomes = [['confirmed', 'confirmed'], ['refused', 'refused'], ['cancelled', 'cancelled']] as const;
     for (const [index, [next]] of outcomes.entries()) {

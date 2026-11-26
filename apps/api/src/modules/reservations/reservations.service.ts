@@ -7,6 +7,7 @@ import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL } from 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { auditEvents, contacts, reservations } from '@/infra/database/schema';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
+import { parseGuestLimit } from '@/modules/catalog/packageCapacity';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
@@ -53,7 +54,7 @@ export class ReservationsService {
     const executor = params.executor ?? this.database;
     const { input } = params;
     ensureDateOrder(input);
-    const packageName = await this.resolvePackageName({ executor, tenantId: params.tenantId, packageId: input.packageId });
+    const packageName = await this.resolvePackageName({ executor, tenantId: params.tenantId, packageId: input.packageId, guests: input.guests });
     const contact = await this.contactsRepository.upsert({ executor, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
     const row = await insertWithUniqueCode({
       prefix: RESERVATION_CODE_PREFIX,
@@ -109,7 +110,7 @@ export class ReservationsService {
     await this.findRow(params);
     const { input } = params;
     ensureDateOrder(input);
-    const packageName = await this.resolvePackageName({ executor: this.database, tenantId: params.tenantId, packageId: input.packageId });
+    const packageName = await this.resolvePackageName({ executor: this.database, tenantId: params.tenantId, packageId: input.packageId, guests: input.guests });
     const contact = await this.contactsRepository.upsert({ executor: this.database, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
     const [row] = await this.database.update(reservations).set({
       kind: input.kind, packageId: input.packageId, packageName, guestName: input.guestName.trim(), guestPhone: contact.phone,
@@ -153,11 +154,16 @@ export class ReservationsService {
     return row;
   }
 
-  private async resolvePackageName(params: { executor: DatabaseExecutor; tenantId: string; packageId: string | null }): Promise<string | null> {
+  private async resolvePackageName(
+    params: { executor: DatabaseExecutor; tenantId: string; packageId: string | null; guests: number },
+  ): Promise<string | null> {
     if (!params.packageId) return null;
-    const [row] = await params.executor.select({ name: products.name }).from(products)
+    const [row] = await params.executor.select({ name: products.name, attributes: products.attributes }).from(products)
       .where(and(eq(products.companyId, params.tenantId), eq(products.id, params.packageId), isNull(products.deletedAt)));
     if (!row) throw new ValidationError('Pacote não encontrado');
+    const capacity = row.attributes?.['capacity'];
+    const limit = typeof capacity === 'string' || typeof capacity === 'number' ? parseGuestLimit(String(capacity)) : undefined;
+    if (limit !== undefined && params.guests > limit) throw new ValidationError(`O pacote ${row.name} comporta até ${limit} pessoas`);
     return row.name;
   }
 

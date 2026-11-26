@@ -28,7 +28,7 @@ export function buildOrderFlow(texts: BotTexts): BotFlowGraph {
       }),
       people: questionNode({
         id: 'people', questionType: 'int', contextKey: CONTEXT_KEY.PEOPLE, question: texts.order_ask_people,
-        validation: { min: 1, max: MAXIMUM_PEOPLE }, next: 'category',
+        validation: { min: 1, max: MAXIMUM_PEOPLE }, fallback: texts.invalid_number, next: 'category',
       }),
       category: dynamicChoiceNode({
         id: 'category', provider: CHOICE_PROVIDER.ORDER_CATEGORIES, contextKey: CONTEXT_KEY.ORDER_CATEGORY, question: texts.order_pick_item,

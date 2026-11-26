@@ -56,7 +56,7 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       }),
       guests: questionNode({
         id: 'guests', questionType: 'int', contextKey: CONTEXT_KEY.GUESTS, question: texts.reservation_ask_guests,
-        validation: { min: 1, max: MAXIMUM_GUESTS }, next: 'prepare_name',
+        validation: { min: 1, max: MAXIMUM_GUESTS }, fallback: texts.invalid_number, next: 'prepare_name',
       }),
       prepare_name: actionNode({ id: 'prepare_name', kind: FLOW_ACTION.PREPARE_GUEST_NAME, next: 'name_known' }),
       name_known: checkNode({ id: 'name_known', whenPassed: 'name', whenFailed: 'name_typed' }),

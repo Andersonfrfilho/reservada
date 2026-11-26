@@ -18,6 +18,7 @@ import { createPostgresNonceStore } from './postgresNonceStore';
 import type { BotFlowServices } from './flows/botFlow.types';
 import { GREETING_KEYWORDS, HANDOFF_KEYWORDS, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS } from './flows/botFlows.constant';
 import { createOrderTimeValidator } from './flows/orderActions';
+import { createGuestLimitValidator } from './flows/reservationActions';
 import { registerBotFlows } from './flows/registerBotFlows';
 import { FLOW_KEY } from './starterFlows';
 import { createRealtimeBridge, createWhatsAppHooks } from './whatsappHooks';
@@ -63,6 +64,8 @@ function buildConfig(params: CreateWhatsAppModuleParams): MetaWhatsAppModuleConf
 
 function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
   const { tenantsService } = params;
+  const orderTimeValidator = createOrderTimeValidator(params.services);
+  const guestLimitValidator = createGuestLimitValidator({ packagesService: params.services.packagesService, botTexts: params.botTexts });
   // The text the tenant edited in Robô → Textos, read each time the runner needs it.
   const editedText = (key: BotTextKey): FlowTextResolver => ({ companyId }) => params.botTexts.bodyOf({ tenantId: companyId, key });
   return {
@@ -79,11 +82,11 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
     rejectionMessages: {
       'invalid-format': editedText('invalid_date'),
       'before-min-date': editedText('past_date'),
-      'not-after-reference': editedText('past_date'),
+      'not-after-reference': editedText('checkout_before_checkin'),
       'below-min': editedText('invalid_number'),
       'above-max': editedText('invalid_number'),
     },
-    validateAnswer: createOrderTimeValidator(params.services),
+    validateAnswer: async (answer) => (await orderTimeValidator(answer)) ?? guestLimitValidator(answer),
     handoff: {
       message: editedText('human_in_hours'),
       outOfHoursMessage: editedText('human_out_of_hours'),

@@ -231,9 +231,21 @@ export const BOT_TEXT_DEFINITIONS = {
   },
   past_date: {
     label: 'Data no passado',
-    description: 'Quando a data já passou ou a saída é antes da entrada.',
-    defaultBody: 'Essa data não dá certo 😅 Escolha uma data de hoje em diante (e a saída depois da entrada).',
+    description: 'Quando a data escolhida já passou.',
+    defaultBody: 'Essa data não dá certo 😅 Escolha uma data de hoje em diante.',
     placeholders: [],
+  },
+  checkout_before_checkin: {
+    label: 'Saída antes da entrada',
+    description: 'Quando a data de saída não é depois da entrada.',
+    defaultBody: 'Essa data não dá certo 😅 A saída precisa ser depois da entrada.',
+    placeholders: [],
+  },
+  over_capacity: {
+    label: 'Pacote sem essa capacidade',
+    description: 'Quando o número de pessoas passa do que o pacote escolhido comporta. {{capacity}} vira o limite.',
+    defaultBody: 'Esse pacote comporta até {{capacity}} pessoas 👥 Pode me dizer outro número? Se for mais gente, é só chamar a equipe.',
+    placeholders: ['{{capacity}}'],
   },
   invalid_time: {
     label: 'Horário inválido',

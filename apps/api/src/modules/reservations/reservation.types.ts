@@ -5,7 +5,8 @@ export const RESERVATION_STATUSES = ['pending', 'confirmed', 'refused', 'cancell
 export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
 export const RESERVATION_CHANNELS = ['whatsapp', 'site', 'panel'] as const;
 export type ReservationChannel = (typeof RESERVATION_CHANNELS)[number];
-export type ReservationKind = 'lodging' | 'event';
+export type ReservationKind = 'lodging' | 'event' | 'restaurant';
+export const RESERVATION_KINDS = ['lodging', 'event', 'restaurant'] as const;
 export type ReservationRequestType = 'reservation' | 'quote';
 
 export const RESERVATION_STATUS_LABEL: Readonly<Record<ReservationStatus, string>> = {
@@ -27,6 +28,7 @@ export type ReservationInput = {
   readonly checkOut: string | null;
   readonly guests: number;
   readonly notes: string;
+  readonly reservedTime?: string | null;
 };
 
 export type ReservationView = {
@@ -46,6 +48,7 @@ export type ReservationView = {
   readonly checkIn: string;
   readonly checkOut: string | null;
   readonly guests: number;
+  readonly reservedTime: string | null;
   readonly notes: string;
   readonly conversationId: string | null;
   readonly createdAt: string;
@@ -83,6 +86,7 @@ export function toReservationView(params: {
     checkIn: row.checkIn,
     checkOut: row.checkOut,
     guests: row.guests,
+    reservedTime: row.reservedTime,
     notes: row.notes,
     conversationId: params.conversationId,
     createdAt: row.createdAt.toISOString(),

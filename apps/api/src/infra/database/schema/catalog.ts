@@ -5,6 +5,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { contacts } from './contacts';
+import { reservations } from './reservations';
 import { tenants } from './tenants';
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
@@ -35,6 +36,9 @@ export const advanceOrders = pgTable(
     people: integer('people').notNull().default(1),
     notes: text('notes').notNull().default(''),
     status: varchar('status', { length: 20 }).notNull().default('pending'),
+    // `whatsapp` (the bot) or `site` (table booking / guest area); a site order may hang from a reservation.
+    channel: varchar('channel', { length: 20 }).notNull().default('whatsapp'),
+    reservationId: uuid('reservation_id').references(() => reservations.id),
     totalCents: integer('total_cents').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -42,6 +46,8 @@ export const advanceOrders = pgTable(
   (table) => [
     index('advance_orders_tenant_date_idx').on(table.tenantId, table.scheduledFor),
     check('advance_orders_status_check', sql`${table.status} IN ('pending', 'confirmed', 'cancelled', 'delivered')`),
+    check('advance_orders_channel_check', sql`${table.channel} IN ('whatsapp', 'site')`),
+    index('advance_orders_reservation_idx').on(table.reservationId),
   ],
 );
 
@@ -53,4 +59,5 @@ export const advanceOrderItems = pgTable('advance_order_items', {
   name: varchar('name', { length: 120 }).notNull(),
   unitPriceCents: integer('unit_price_cents').notNull(),
   quantity: integer('quantity').notNull(),
+  note: varchar('note', { length: 200 }).notNull().default(''),
 });

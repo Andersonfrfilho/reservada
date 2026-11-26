@@ -43,6 +43,7 @@ import { buildReservationsRoutes } from '@/modules/reservations/reservations.rou
 import { PANEL_LINK, STAFF_NOTIFICATION_CATEGORY } from '@/modules/notification/staffNotification.constant';
 import { buildHandoffDedupeKey, registerStaffNotifications } from '@/modules/notification/staffNotificationEvents';
 import { StaffNotifier, type NotifyStaff } from '@/modules/notification/staffNotifier';
+import { SiteBookingsService } from '@/modules/reservations/siteBookings.service';
 import { ReservationsService } from '@/modules/reservations/reservations.service';
 import type { ContentModule } from '@adatechnology/content-module';
 import type { CustomerModule } from '@adatechnology/customer-module';
@@ -131,6 +132,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   });
   const staffNotifier = new StaffNotifier(notification, staffUsersService);
   const certificateExpiryCheck = new CertificateExpiryCheck(database, staffNotifier.notifyStaff, params.now);
+  const siteBookingsService = new SiteBookingsService(database, reservationsService, advanceOrdersService, menuItemsService, contactsRepository);
   const conversationsService = new ConversationsService({ database, whatsapp });
 
   const routes: RouteDefinition[] = [
@@ -159,7 +161,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildShowcaseRoutes({ tenantsService, packagesService, menuItemsService }),
     ...buildCustomerSearchRoutes({ database, customers }),
     ...buildCustomerActivityRoutes({ database, customers, sync: customersSync }),
-    ...buildGuestsRoutes({ guestsService, reservationClaimsService, reservationsService, tenantsService }),
+    ...buildGuestsRoutes({ siteBookingsService, guestsService, reservationClaimsService, reservationsService, tenantsService }),
   ];
   routes.push(...buildSystemRoutes({ routes, isProduction: resolveAppEnvironment(environment) === 'production' }));
 

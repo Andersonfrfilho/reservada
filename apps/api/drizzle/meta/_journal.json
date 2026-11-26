@@ -87,17 +87,10 @@
       "breakpoints": true
     },
     {
-      "idx": 9,
+      "idx": 12,
       "version": "7",
-      "when": 1795728224267,
-      "tag": "0009_reservation_request_type",
-      "breakpoints": true
-    },
-    {
-      "idx": 10,
-      "version": "7",
-      "when": 1795728224585,
-      "tag": "0010_reservation_no_overlap",
+      "when": 1795730000000,
+      "tag": "0012_table_booking",
       "breakpoints": true
     }
   ]

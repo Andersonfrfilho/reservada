@@ -10,6 +10,7 @@ import { formatIsoDate } from '@/lib/format';
 import { CHANNEL_LABEL, KIND_LABEL, RESERVATION_STATUS_LABEL, RESERVATION_STATUS_TONE } from '@/lib/labels';
 import { Chip } from '@/ui/Chip';
 import { PageHeader } from '@/ui/PageHeader';
+import { SelectMenu } from '@/ui/SelectMenu';
 import { PaginationBar } from '@/ui/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/StateViews';
 
@@ -54,15 +55,11 @@ export function ReservationsPage(): ReactNode {
       <PageHeader title="Reservas" subtitle="Pré-reservas chegam do WhatsApp e do site; a equipe confirma ou recusa." actions={<button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>Nova reserva</button>} />
       <div className="filters">
         <div className="field"><label htmlFor="f-status">Status</label>
-          <select id="f-status" value={status} onChange={(event) => handleFilter(() => setStatus(event.target.value))}>
-            <option value="">Todos</option>
-            {Object.entries(RESERVATION_STATUS_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select></div>
+          <SelectMenu id="f-status" label="Status" value={status} onChange={(next) => handleFilter(() => setStatus(next))}
+            options={[{ id: '', label: 'Todos' }, ...Object.entries(RESERVATION_STATUS_LABEL).map(([id, label]) => ({ id, label }))]} /></div>
         <div className="field"><label htmlFor="f-channel">Canal</label>
-          <select id="f-channel" value={channel} onChange={(event) => handleFilter(() => setChannel(event.target.value))}>
-            <option value="">Todos</option>
-            {Object.entries(CHANNEL_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select></div>
+          <SelectMenu id="f-channel" label="Canal" value={channel} onChange={(next) => handleFilter(() => setChannel(next))}
+            options={[{ id: '', label: 'Todos' }, ...Object.entries(CHANNEL_LABEL).map(([id, label]) => ({ id, label }))]} /></div>
         <div className="field"><label htmlFor="f-search">Buscar</label>
           <input id="f-search" type="search" placeholder="Nome, telefone ou código" value={search} onChange={(event) => handleFilter(() => setSearch(event.target.value))} /></div>
       </div>

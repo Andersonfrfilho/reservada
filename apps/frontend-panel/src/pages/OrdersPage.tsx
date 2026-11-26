@@ -13,6 +13,7 @@ import { SingleDatePicker } from '@/ui/dateRange/SingleDatePicker';
 import { Chip } from '@/ui/Chip';
 import { useConfirm } from '@/ui/ConfirmProvider';
 import { PageHeader } from '@/ui/PageHeader';
+import { SelectMenu } from '@/ui/SelectMenu';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/StateViews';
 import { useToast } from '@/ui/Toast';
 
@@ -55,10 +56,8 @@ export function OrdersPage(): ReactNode {
       <PageHeader title="Pedidos antecipados" subtitle="Pedidos do restaurante feitos pelo WhatsApp. O pagamento é feito no estabelecimento." />
       <div className="filters">
         <div className="field"><label htmlFor="o-status">Status</label>
-          <select id="o-status" value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option value="">Todos</option>
-            {Object.entries(ORDER_STATUS_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select></div>
+          <SelectMenu id="o-status" label="Status" value={status} onChange={setStatus}
+            options={[{ id: '', label: 'Todos' }, ...Object.entries(ORDER_STATUS_LABEL).map(([id, label]) => ({ id, label }))]} /></div>
         <div className="field"><label htmlFor="o-date">Data do pedido</label><SingleDatePicker id="o-date" value={date} onChange={setDate} isPastAllowed placeholder="Todas as datas" /></div>
       </div>
       {list.isLoading && !list.data ? <LoadingState label="Carregando pedidos…" /> : null}

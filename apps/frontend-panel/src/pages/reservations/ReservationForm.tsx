@@ -81,9 +81,8 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
         <div className="form-grid">
           <Field label="Tipo">
             {(props) => (
-              <select {...props} value={values.kind} onChange={(event) => patch({ kind: event.target.value as ReservationInput['kind'], packageId: null })}>
-                {Object.entries(KIND_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
+              <SelectMenu id={props.id} label="Tipo" value={values.kind} onChange={(kind) => patch({ kind: kind as ReservationInput['kind'], packageId: null })}
+                options={Object.entries(KIND_LABEL).map(([id, label]) => ({ id, label }))} />
             )}
           </Field>
           <Field label="Pacote (opcional)">

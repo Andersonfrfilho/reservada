@@ -1,0 +1,21 @@
+# Evidência — spec 003
+
+## Passo 0 — merge feat/logo-staging
+
+- Merge: `83b9fa3` (`git merge --no-ff feat/logo-staging`, commits 6eac812..74993fb).
+- Conflito único: `apps/api/src/main.ts`. Os dois lados mexeram nas linhas do `createApplication` e no import de `@/config/environment`.
+  Resolução: ficou o lado da feat/sdk-migration (`createApplication` com `userModule: await createStaffUserModule(...)` + `application.initialize()`)
+  e entrou do lado da feat/logo-staging o `isProduction: resolveAppEnvironment(environment) === 'production'` no `createStaticHandler`.
+  Import final: `{ environment, resolveAppEnvironment }` (`createSender`/`WHATSAPP_MODE` não existem mais nesta branch).
+- Gates:
+  - `make typecheck`: api, frontend-panel e frontend-site com código 0.
+  - `make test DATABASE_URL=...reservada_sdk_test`: 41 testes, 18 passam, 23 falham. As mesmas 23 falhas existem no commit anterior ao merge
+    (`faac754`: 39 testes, 16 passam, 23 falham), todas na rota de webhook/robô (`404 Rota não encontrada`), ou seja, migração para os SDKs em andamento,
+    não causadas pelo merge. Os 2 testes novos (`staticFiles.test.ts`, favicon por ambiente) passam.
+  - `make build`: painel e site compilam.
+- Logo/favicon: a API na 4120 foi reiniciada (rodava código anterior ao merge). Por HTTP:
+  `/painel/favicon.svg` e `/reservas/favicon.svg` respondem 200 com 48193 bytes (o favicon de homologação; o de produção tem 47877);
+  `/painel/` e `/reservas/` 200. O selo é escolhido no servidor (`staticFiles.ts`): fora de produção (`resolveAppEnvironment` != `production`,
+  ou seja `APP_ENV`/`NODE_ENV`), o pedido de `favicon.svg` serve `favicon-staging.svg`. Em dev local o selo aparece, só produção serve o favicon normal.
+- Lacuna: `logo-veinha-staging.svg` existe só em `docs/preview/assets/` (prévia de documentos); as telas do painel e do site continuam com
+  `logo-veinha.svg` (200, sem selo; `logo-veinha-staging.svg` dá 404 nos dois). Só o favicon da aba carrega o selo.

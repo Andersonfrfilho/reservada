@@ -14,6 +14,7 @@ import { checkTenantPhotos } from './photoChecks.mjs';
 import { checkConcurrentRefresh } from './sessionChecks.mjs';
 import { expectedRouteUrl, openLocationSettings, restoreLocation, setTestLocation } from './locationChecks.mjs';
 import { checkChipTransition, checkPanelModal, checkPanelToast, checkReducedMotion, checkSiteOverlays, checkTabSlide } from './motionChecks.mjs';
+import { checkLandingLayout, checkSingleWhatsAppButton } from './layoutChecks.mjs';
 
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4120';
 const SHOTS_DIR = process.env.SHOTS_DIR ?? 'docs/shots-003';
@@ -275,6 +276,8 @@ async function main() {
     await stepC(browser, ownerPage, SHOTS_DIR, whatsapp);
     await stepReveal(browser);
     await checkSiteOverlays(browser, BASE_URL, watch, check);
+    await checkLandingLayout(browser, BASE_URL, check);
+    await checkSingleWhatsAppButton(browser, BASE_URL, check);
     ownerPage.baseUrl = BASE_URL;
     await checkPanelModal(ownerPage, check);
     await checkConcurrentRefresh(ownerPage, BASE_URL, check);

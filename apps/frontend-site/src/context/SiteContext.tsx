@@ -71,7 +71,9 @@ export function useSiteBrand(): SiteBrandAssets {
   if (state.status !== 'ready') return { urlOf: (variant) => defaults[variant] };
   const { brand } = state.site;
   const tenantUrls: Record<BrandVariant, string | null> = { logo: brand.logoUrl, mark: brand.markUrl, light: brand.lightUrl };
-  return { urlOf: (variant) => tenantUrls[variant] ?? defaults[variant] };
+  const lightUrl = tenantUrls.light ?? tenantUrls.logo;
+  // The light version only when the company registered one; otherwise its own logo, never a generated variant.
+  return { urlOf: (variant) => (variant === 'light' ? lightUrl : tenantUrls[variant]) ?? defaults[variant] };
 }
 
 // Photos the company uploaded; empty lists mean the blocks that need them are not drawn (never another company's picture).

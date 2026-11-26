@@ -217,6 +217,18 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Prontinho! 🎉 Seu pedido de reserva *{{reservationCode}}* foi anotado.\n\nNossa equipe confere a disponibilidade e te responde por aqui. A data só fica garantida depois da nossa confirmação.',
     placeholders: ['{{reservationCode}}'],
   },
+  package_search_intro: {
+    label: 'Pacotes: antes de perguntar',
+    description: 'Antes de perguntar as datas e o número de pessoas, nos pacotes de hospedagem e de eventos.',
+    defaultBody: 'Para mostrar só os pacotes que cabem no seu grupo, preciso de duas informações: a data e quantas pessoas 😊 A equipe confirma a disponibilidade depois.',
+    placeholders: [],
+  },
+  package_none_fit: {
+    label: 'Pacotes: nenhum comporta',
+    description: 'Quando nenhum pacote comporta o número de pessoas informado.',
+    defaultBody: 'Não temos um pacote que comporte esse número de pessoas 😕 Quer falar com a equipe para ver o que dá para fazer?',
+    placeholders: [],
+  },
   menu_site_link: {
     label: 'Ver no site',
     description: 'Resposta da opção "Ver no site" do menu. {{catalogUrl}} vira o link da vitrine.',

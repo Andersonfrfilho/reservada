@@ -24,6 +24,7 @@ export const FLOW_ACTION = {
   RESOLVE_ORDER_NAME: 'resolve_order_name',
   BUILD_ORDER_SUMMARY: 'build_order_summary',
   CREATE_ADVANCE_ORDER: 'create_advance_order',
+  START_PACKAGE_SEARCH: 'start_package_search',
   START_RESERVATION: 'start_reservation',
   ROUTE_RESERVATION_KIND: 'route_reservation_kind',
   SET_RESERVATION_PACKAGE: 'set_reservation_package',
@@ -75,6 +76,7 @@ export const CONTEXT_KEY = {
   INVALID_COUNT: 'invalidCount',
   CHECK_PASSED: 'checkPassed',
   PRESET_APPLIED: 'presetApplied',
+  DATES_KNOWN: 'datesKnown',
   FAQ_ID: 'faqId',
   FAQ_ANSWER: 'faqAnswer',
 } as const;
@@ -96,6 +98,7 @@ export const NAV_OPTION = {
 
 // Site page that lists the catalog; the full URL comes from PUBLIC_BASE_URL.
 export const CATALOG_PATH = '/reservas/produtos';
+export const MAXIMUM_GUESTS = 500;
 
 export const HANDOFF_KEYWORDS = ['atendente', 'humano', 'humana'];
 export const RESTART_KEYWORDS = ['menu', 'inicio', 'voltar', 'comecar', 'recomecar', 'opcoes'];

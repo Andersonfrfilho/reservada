@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { DynamicChoiceProvider } from '@adatechnology/meta-whatsapp-contracts';
 
+import { parseGuestLimit } from '@/modules/catalog/packageCapacity';
 import type { MenuItemView } from '@/modules/catalog/menuItems.service';
 import type { PackageCategory, PackageView } from '@/modules/catalog/packages.service';
 import { formatMoney } from '@/shared/text/formatters';
@@ -8,11 +9,18 @@ import { WEEKDAY_NAMES } from '@/shared/time/dates';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
-import { categoriesOf, listRow, pageOf, pluralize, readText } from './flowContext';
+import { categoriesOf, listRow, pageOf, pluralize, readNumber, readText } from './flowContext';
 
 const CATEGORY_EMOJI: Readonly<Record<PackageCategory, string>> = { lodging: '🏡', event: '🎉' };
 const ALL_WEEKDAYS = 7;
 const TEXT_MESSAGE_LIMIT = 4000;
+
+// Same reading as the guest-limit validator: a package without a number in its capacity accepts any group.
+function holdsGuests(params: { readonly capacity: string; readonly guests: number | undefined }): boolean {
+  if (params.guests === undefined) return true;
+  const limit = parseGuestLimit(params.capacity);
+  return limit === undefined || params.guests <= limit;
+}
 
 export function describePackagePrice(params: { readonly item: PackageView; readonly quoteOnlyText: string }): string {
   if (params.item.priceCents === null) return params.quoteOnlyText;
@@ -46,12 +54,13 @@ function describeDish(item: MenuItemView): string {
 
 export function createCatalogProviders(services: BotFlowServices): ChoiceProviders {
   const { packagesService, menuItemsService, botSettings, botTexts } = services;
-  const packagesProvider = (category: PackageCategory): DynamicChoiceProvider => async ({ session, page, pageSize }) => {
+  const packagesProvider = (category: PackageCategory): DynamicChoiceProvider => async ({ session, context, page, pageSize }) => {
+    const guests = readNumber(context, CONTEXT_KEY.GUESTS);
     const [items, quoteOnlyText] = await Promise.all([
       packagesService.list({ tenantId: session.companyId, onlyActive: true, category }),
       botTexts.renderBotText({ tenantId: session.companyId, key: 'package_quote_only' }),
     ]);
-    const options = items.map((item) => listRow({
+    const options = items.filter((item) => holdsGuests({ capacity: item.capacity, guests })).map((item) => listRow({
       id: item.id, title: `${CATEGORY_EMOJI[category]} ${item.name}`, description: describePackagePrice({ item, quoteOnlyText }),
     }));
     return pageOf({ options, page, pageSize });

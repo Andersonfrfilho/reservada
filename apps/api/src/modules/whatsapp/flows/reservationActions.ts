@@ -91,14 +91,25 @@ export function createReservationActions(services: BotFlowServices): FlowActions
   const contactName = (params: { readonly tenantId: string; readonly phone: string }) =>
     contactsRepository.findName({ executor: database, ...params });
   return {
-    // Coming from "Quero reservar" keeps the package already chosen; otherwise starts clean.
+    // The package list asks dates and people first, over a clean slate.
+    [FLOW_ACTION.START_PACKAGE_SEARCH]: async () => ({ context: {
+      ...Object.fromEntries(RESERVATION_KEYS_TO_CLEAR.map((key) => [key, null])),
+      [CONTEXT_KEY.RESERVATION_PRESET]: false, [CONTEXT_KEY.PRESET_APPLIED]: false, [CONTEXT_KEY.DATES_KNOWN]: false, [CONTEXT_KEY.INVALID_COUNT]: 0,
+    } }),
+    // Coming from "Quero reservar" keeps the package and the dates and people already answered; otherwise starts clean.
     [FLOW_ACTION.START_RESERVATION]: async ({ context }) => {
       const isPreset = context[CONTEXT_KEY.RESERVATION_PRESET] === true && Boolean(readText(context, CONTEXT_KEY.PACKAGE_ID));
-      const kept: readonly string[] = isPreset ? [CONTEXT_KEY.RESERVATION_KIND, CONTEXT_KEY.PACKAGE_ID, CONTEXT_KEY.PACKAGE_NAME] : [];
+      const hasStayDates = kindOf(context) === 'event' || Boolean(readText(context, CONTEXT_KEY.CHECK_OUT));
+      const isDatesKnown = isPreset && Boolean(readText(context, CONTEXT_KEY.CHECK_IN)) && Boolean(readNumber(context, CONTEXT_KEY.GUESTS)) && hasStayDates;
+      const kept: readonly string[] = [
+        ...(isPreset ? [CONTEXT_KEY.RESERVATION_KIND, CONTEXT_KEY.PACKAGE_ID, CONTEXT_KEY.PACKAGE_NAME] : []),
+        ...(isDatesKnown ? [CONTEXT_KEY.CHECK_IN, CONTEXT_KEY.CHECK_OUT, CONTEXT_KEY.GUESTS] : []),
+      ];
       const cleared = RESERVATION_KEYS_TO_CLEAR.filter((key) => !kept.includes(key));
       return { context: {
         ...Object.fromEntries(cleared.map((key) => [key, null])),
-        [CONTEXT_KEY.RESERVATION_PRESET]: false, [CONTEXT_KEY.PRESET_APPLIED]: isPreset, [CONTEXT_KEY.INVALID_COUNT]: 0,
+        [CONTEXT_KEY.RESERVATION_PRESET]: false, [CONTEXT_KEY.PRESET_APPLIED]: isPreset, [CONTEXT_KEY.DATES_KNOWN]: isDatesKnown,
+        [CONTEXT_KEY.INVALID_COUNT]: 0,
       } };
     },
     [FLOW_ACTION.ROUTE_RESERVATION_KIND]: async ({ session, context }) => {

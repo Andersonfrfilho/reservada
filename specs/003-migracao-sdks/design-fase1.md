@@ -138,6 +138,14 @@ rodar `bun` direto com `DATABASE_URL` sobrescrito (conferir que variável explí
   do handoff por palavra global/excesso de inválidas usam o texto padrão do código (config do runner é estática).
 - Mudar opções do menu em Robô → Menu não altera mais o grafo `menu` já criado (o menu passa a ser editado no editor de
   fluxos, T2.2). Só a FAQ é sincronizada.
+- (2026-11-26) Hospedagem e eventos perguntam datas e número de pessoas **antes** da lista e mostram só os pacotes que
+  comportam o grupo (antes, a lista vinha primeiro e as datas só no pedido). "Quero reservar" reaproveita o que já foi
+  respondido; o "Pedido de reserva" do menu continua perguntando tudo. Nenhum pacote comporta: mensagem + equipe. O texto
+  avisa que a equipe confirma as datas (sem consulta de disponibilidade).
+- (2026-11-26) Menu com opção "Ver no site" (ação `site_link`) e link da vitrine (`PUBLIC_BASE_URL` + `/reservas/produtos`,
+  variável `catalogUrl`) no fim das respostas de hospedagem e de cardápio; textos `menu_site_link` e `catalog_link`.
+- (2026-11-26) Grafos já gravados não mudam: bancos existentes precisam apagar `menu`, `lodging`, `events`, `restaurant` e
+  `reservation` para o seed recriar (ver `evidence.md`, "Decisões do dono 2026-11-26 (robô)").
 
 ### Lacunas do SDK vistas na T1.2
 6. Sem `questionType` de horário: horário do pedido é texto + ação do app (`check_order_time`), com contagem de
@@ -296,3 +304,8 @@ para aplicar depois da publicação e do bump das três dependências.
   outro núcleo (conversas e mensagens próprias, "não são o mesmo módulo" no CATALOGO) e não entrega rotas. Ligar o picker exigiria tabela e rotas do próprio Reservada
   (backend que o SDK não oferece para sessões do `meta-whatsapp-module`); pedido geral ao SDK: respostas rápidas por empresa no `meta-whatsapp-module`
   (ou `conversation-module` exportando só esse recurso, com rotas via `module-http`). Item parado, sem código; T2.2 reaberta nesse ponto.
+
+### Lacuna do SDK vista em 2026-11-26
+- Grafo sem origem/versão do seed: `FlowGraphData` só tem `version`. O produto não consegue atualizar grafos que o dono
+  nunca editou quando o seed muda (hoje: apagar e recriar). Sugestão geral para o `meta-whatsapp-module`: `seedVersion`
+  (ou `origin`) no grafo, preservado ao salvar, para o `ensure` do produto comparar.

@@ -312,3 +312,32 @@ Observações:
 - `make typecheck`: verde (api, painel, site).
 - `make test ENV=test DATABASE_URL=postgres://reservada:reservada@localhost:5442/reservada_sdk_test`: **86 pass, 0 fail**.
 - `make e2e` (depois de `make build` e de reiniciar a API da 4120): **24/24 verificações ok**.
+
+
+## Decisões do dono 2026-11-26 (robô)
+
+### A. Link da vitrine (commit `feat: link da vitrine no robô`)
+- Menu principal ganhou a opção "🌐 Ver no site" (ação nova `site_link`, migration `0006_site_link_menu_action`): envia o texto `menu_site_link` com `{{catalogUrl}}` e segue para "Posso ajudar em mais algo?".
+- O mesmo link (`catalog_link`) fecha a resposta de **hospedagem** (depois dos detalhes do pacote) e a de **cardápio** (depois dos pratos). Eventos não levam o link (pedido do dono cita só hospedagem e cardápio).
+- `catalogUrl` = `PUBLIC_BASE_URL` (sem barra final) + `/reservas/produtos` (`CATALOG_PATH`), montada em `whatsappModule.ts`; nada de host fixo. Está declarada no catálogo de variáveis do editor (`VARIABLE_DETAILS`).
+- Os dois textos são modelos `bot.menu_site_link` e `bot.catalog_link` do notification-module, editáveis em Robô → Textos. Menu: 8 linhas (limite da lista do WhatsApp é 10); título da opção 14 caracteres (limite 24), descrição 36 (limite 72).
+- Testes (`botFlows.test.ts`, "A site link to the catalog"): opção envia a URL certa e volta a "mais algo"; link no fim de hospedagem e de cardápio e ausente em eventos; texto editado chega com a URL preenchida, a variável aparece no catálogo e "Restaurar padrão" volta o original.
+
+### B. Datas e pessoas antes dos pacotes
+- Hospedagem: entrada (hoje em diante) -> saída (depois da entrada) -> pessoas (inteiro, 1 a 500). Eventos: data única -> pessoas. Só então a lista, filtrada pelos pacotes que comportam o grupo (mesma leitura `parseGuestLimit` da validação de capacidade da 868204c; pacote sem número em `capacity` aceita qualquer grupo).
+- Nenhum pacote comporta: texto `package_none_fit` (editável) com as opções "Chamar a equipe" e "Ver menu". Sem pacote nenhum cadastrado continua `packages_empty`, antes de perguntar qualquer coisa.
+- Sem promessa de disponibilidade (Cláusulas 1.5/1.9): o texto `package_search_intro` (editável) avisa "A equipe confirma a disponibilidade depois" e nenhuma data é consultada.
+- "Quero reservar" reaproveita pacote, datas e pessoas: `start_reservation` guarda `checkIn`/`checkOut`/`guests` quando o preset tem tudo (`datesKnown`) e o grafo `reservation` pula para o nome. Preset sem datas (grafo editado) volta a perguntar. O "Pedido de reserva" direto do menu continua perguntando tudo, na ordem de antes (tipo, pacote, datas, pessoas).
+- Erros por tipo (868204c) preservados: data inválida, data passada, saída antes da entrada e número inválido usam os mesmos textos editáveis. A capacidade continua validada no fluxo direto (pacote escolhido antes das pessoas).
+- Grafos alterados: `lodging`, `events`, `restaurant`, `menu` (A) e `reservation`. Ação nova do app: `start_package_search` (limpa o contexto de reserva antes de perguntar). `check_options` passou a filtrar por `guests` do contexto.
+- Testes (`botFlows.test.ts`, "B packages ask dates and people before the list"): hospedagem (datas, pessoas, lista só dos que cabem, aviso da equipe), evento (data única; "Outros pacotes" mantém as respostas), recusas por tipo, nenhum pacote comporta (evento 300 e hospedagem 40 -> mensagem + equipe), pedido seguinte sem repergunta e resumo com os valores (e linha gravada no banco), pedido direto do menu ainda pergunta tudo. `seededFlowsValidation.test.ts`: 0 erro e 0 aviso.
+
+### Bancos existentes (importante)
+- Grafos gravados mandam sobre o seed (`ensureBotFlows` só cria o que falta). Em banco que já tem os grafos é preciso apagar `menu`, `lodging`, `events`, `restaurant` e `reservation` do tenant em `meta_whatsapp.flow_graphs` para o seed recriar (perde edição do dono nesses grafos). Feito no banco de dev `reservada_sdk` (5 grafos, todos na versão 1, sem edição).
+- A opção "Ver no site" do menu só é criada pelo seed de tenant novo. Em tenant existente: criar em Robô -> Menu com ação `site_link` (ou SQL, como feito no banco de dev, deslocando as posições de FAQ e equipe) **antes** de recriar o grafo `menu`.
+- Atualizar sozinho os grafos ainda na versão do seed: **não feito**. O grafo (`FlowGraphData`) expõe só `version`, sem autor nem hash do seed; `version = 1` não prova "sem edição" depois do primeiro `save` e a próxima mudança do seed não teria como se distinguir de edição do dono. Lacuna geral do `meta-whatsapp-module`: falta marcar a origem/versão do seed no grafo (ex.: `seedVersion`) para o produto atualizar só o que o dono não tocou.
+
+### Gates
+- `make typecheck`: verde (api, painel, site).
+- `make test ENV=test DATABASE_URL=postgres://reservada:reservada@localhost:5442/reservada_sdk_test`: **95 pass, 0 fail** (89 antes de B; +6 de B). Uma execução isolada falhou 3 testes com a máquina sobrecarregada (58 s); repetida duas vezes, 95/95.
+- `make build` e `make e2e` (API da 4120 reiniciada, grafos recriados): **25/25 verificações ok**. O roteiro agora segue o fluxo novo (Hospedagem -> datas -> pessoas -> lista -> Chalé 5 -> Quero reservar); a recusa de 3 pessoas no Chalé 5 saiu do e2e (a lista nem oferece o chalé a 3 pessoas) e segue coberta em `botFlows.test.ts` pelo fluxo direto.

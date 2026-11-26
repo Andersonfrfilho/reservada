@@ -78,6 +78,16 @@ function openChat(): Chat {
 
 const CATALOG_URL = `${environment.PUBLIC_BASE_URL}/reservas/produtos`;
 
+// Menu → lodging/events → the answers the flow asks before the package list (dates, then people).
+async function browsePackages(params: { readonly chat: Chat; readonly menuId: 'lodging_packages' | 'event_packages'; readonly answers: readonly string[] }): Promise<SentMessage[]> {
+  await params.chat.text('oi');
+  const asked = await params.chat.tap(params.menuId, 'list');
+  return params.answers.reduce<Promise<SentMessage[]>>(async (previous, answer) => {
+    await previous;
+    return params.chat.text(answer);
+  }, Promise.resolve(asked));
+}
+
 const bodies = (messages: readonly SentMessage[]): string => messages.map((message) => message.body).join('\n');
 const optionIds = (message: SentMessage | undefined): string[] => (message?.options ?? []).map((option) => option.id);
 
@@ -227,8 +237,7 @@ describe('A1 front desk', () => {
 describe('A3 packages', () => {
   test('A3.2 packages show price or the quote-only label, then details with the reserve button', async () => {
     const chat = openChat();
-    await chat.text('oi');
-    const list = await chat.tap('event_packages', 'list');
+    const list = await browsePackages({ chat, menuId: 'event_packages', answers: ['20/03', '50'] });
     const quoteOnly = list[0]?.options.find((option) => option.id === quoteOnlyPackageId);
     expect(quoteOnly?.description).toBe('Valor sob consulta');
     expect(list[0]?.options.some((option) => option.description?.startsWith('R$'))).toBe(true);
@@ -242,18 +251,21 @@ describe('A4 reservation request', () => {
   test('A4.1 lodging from a package: rejects bad and past dates and check-out before check-in, then records it', async () => {
     const chat = openChat();
     await chat.text('oi');
-    const list = await chat.tap('lodging_packages', 'list');
-    const packageId = list[0]?.options[0]?.id ?? '';
-    await chat.tap(packageId, 'list');
-    expect(bodies(await chat.tap('reserve'))).toContain('Qual a data de entrada?');
+    expect(bodies(await chat.tap('lodging_packages', 'list'))).toContain('Qual a data de entrada?');
     expect(bodies(await chat.text('32/13'))).toContain('Não consegui entender essa data');
     expect(bodies(await chat.text('01/01/2020'))).toContain('Essa data não dá certo');
     expect(bodies(await chat.text('12/12'))).toContain('E a data de saída?');
     expect(bodies(await chat.text('11/12'))).toContain('Essa data não dá certo');
-    await chat.text('14/12');
-    const name = await chat.text('4 pessoas');
-    expect(optionIds(name[0])).toEqual(['profile']);
-    expect(name[0]?.options[0]?.title).toBe('✅ Maria');
+    expect(bodies(await chat.text('14/12'))).toContain('Quantas pessoas');
+    expect(bodies(await chat.text('0'))).toContain('Pode me mandar só o número');
+    const list = await chat.text('4 pessoas');
+    const packageId = list.at(-1)?.options[0]?.id ?? '';
+    await chat.tap(packageId, 'list');
+    const name = await chat.tap('reserve');
+    expect(bodies(name)).not.toContain('data de entrada');
+    expect(bodies(name)).not.toContain('Quantas pessoas');
+    expect(optionIds(name.at(-1))).toEqual(['profile']);
+    expect(name.at(-1)?.options[0]?.title).toBe('✅ Maria');
     await chat.tap('profile');
     const summary = await chat.text('Vamos levar um cachorro');
     expect(summary[0]?.body).toContain('Confere se está tudo certinho');
@@ -330,14 +342,10 @@ describe('A4 error texts follow the question asked', () => {
 
   test('a lodging package summary shows the table price as "a partir de", never as the total of the stay', async () => {
     const chat = openChat();
-    await chat.text('oi');
-    const list = await chat.tap('lodging_packages', 'list');
-    const chalet = list[0]?.options.find((option) => option.title.includes('Chalé'));
+    const list = await browsePackages({ chat, menuId: 'lodging_packages', answers: ['11/12', '14/12', '2'] });
+    const chalet = list.at(-1)?.options.find((option) => option.title.includes('Chalé'));
     await chat.tap(chalet?.id ?? '', 'list');
     await chat.tap('reserve');
-    await chat.text('11/12');
-    await chat.text('14/12');
-    await chat.text('2');
     await chat.tap('profile');
     const summary = await chat.tap('skip');
     expect(summary[0]?.body).toMatch(/Valor: Diária a partir de R\$ [\d.,]+ \(valor final confirmado pela equipe\)/);
@@ -346,13 +354,139 @@ describe('A4 error texts follow the question asked', () => {
   test('more people than the chosen package holds is refused in the chat with the capacity', async () => {
     const chat = openChat();
     await chat.text('oi');
-    const list = await chat.tap('event_packages', 'list');
-    const sixtyGuests = list[0]?.options.find((option) => option.title.includes('Evento pequeno'));
+    await chat.tap('reservation_request', 'list');
+    const packages = await chat.tap('event');
+    const sixtyGuests = packages[0]?.options.find((option) => option.title.includes('Evento pequeno'));
     await chat.tap(sixtyGuests?.id ?? '', 'list');
-    await chat.tap('reserve');
     await chat.text('20/03');
     expect(bodies(await chat.text('80'))).toContain('comporta até 60 pessoas');
     expect(bodies(await chat.text('60'))).toContain('Em nome de quem');
+  });
+});
+
+describe('B packages ask dates and people before the list', () => {
+  const titlesOf = (messages: readonly SentMessage[]): string => (messages.at(-1)?.options ?? []).map((option) => option.title).join('|');
+
+  test('lodging: entry, exit and people come first; the list holds only the packages that fit, and the team confirms the dates', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    const asked = await chat.tap('lodging_packages', 'list');
+    expect(bodies(asked)).toContain('A equipe confirma a disponibilidade');
+    expect(bodies(asked)).toContain('Qual a data de entrada?');
+    await chat.text('12/12');
+    await chat.text('14/12');
+    const list = await chat.text('4');
+    expect(list.at(-1)?.kind).toBe('list');
+    expect(titlesOf(list)).toContain('Casa da Roça');
+    expect(titlesOf(list)).not.toContain('Chalé de teste');
+    const small = openChat();
+    const smallList = await browsePackages({ chat: small, menuId: 'lodging_packages', answers: ['12/12', '14/12', '2'] });
+    expect(titlesOf(smallList)).toContain('Chalé de teste');
+  });
+
+  test('event: a single date, then people, and "other packages" keeps the answers', async () => {
+    const chat = openChat();
+    const asked = await browsePackages({ chat, menuId: 'event_packages', answers: [] });
+    expect(bodies(asked)).toContain('Qual a data do evento?');
+    expect(bodies(asked)).not.toContain('saída');
+    await chat.text('20/03');
+    const list = await chat.text('80');
+    expect(titlesOf(list)).toContain('Master');
+    expect(titlesOf(list)).not.toContain('Evento pequeno');
+    await chat.tap(quoteOnlyPackageId, 'list');
+    const again = await chat.tap('others');
+    expect(titlesOf(again)).toContain('Master');
+    expect(titlesOf(again)).not.toContain('Evento pequeno');
+  });
+
+  test('past date, exit before entry and a bad number are refused with the text of the question', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('lodging_packages', 'list');
+    expect(bodies(await chat.text('01/01/2020'))).toContain('Essa data não dá certo');
+    await chat.text('12/12');
+    expect(bodies(await chat.text('11/12'))).toContain('A saída precisa ser depois da entrada');
+    await chat.text('14/12');
+    expect(bodies(await chat.text('muitas'))).toContain('Pode me mandar só o número');
+  });
+
+  test('no package holds that many people: clear message and the option to call the team', async () => {
+    const chat = openChat();
+    const replies = await browsePackages({ chat, menuId: 'event_packages', answers: ['20/03', '300'] });
+    expect(bodies(replies)).toContain('Não temos um pacote que comporte');
+    expect(optionIds(replies.at(-1))).toEqual(['human', 'menu']);
+    const lodging = openChat();
+    const lodgingReplies = await browsePackages({ chat: lodging, menuId: 'lodging_packages', answers: ['12/12', '14/12', '40'] });
+    expect(bodies(lodgingReplies)).toContain('Não temos um pacote que comporte');
+    await lodging.tap('human');
+    expect(await conversationMode(lodging.phone)).toBeDefined();
+  });
+
+  test('the request that follows reuses dates and people, and the summary shows them', async () => {
+    const chat = openChat();
+    const list = await browsePackages({ chat, menuId: 'event_packages', answers: ['20/03', '50'] });
+    const sixty = list.at(-1)?.options.find((option) => option.title.includes('Evento pequeno'));
+    await chat.tap(sixty?.id ?? '', 'list');
+    const name = await chat.tap('reserve');
+    expect(bodies(name)).not.toContain('Qual a data');
+    expect(bodies(name)).not.toContain('Quantas pessoas');
+    await chat.tap('profile');
+    const summary = await chat.tap('skip');
+    expect(summary[0]?.body).toContain('Data: 20/03/2027');
+    expect(summary[0]?.body).toContain('Convidados: 50 pessoas');
+    await chat.tap('confirm');
+    const [row] = await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone));
+    expect(row).toMatchObject({ kind: 'event', checkIn: '2027-03-20', checkOut: null, guests: 50 });
+  });
+
+  test('the request from the menu still asks everything', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('reservation_request', 'list');
+    await chat.tap('lodging');
+    expect(bodies(await chat.tap('none', 'list'))).toContain('Qual a data de entrada?');
+  });
+});
+
+describe('A site link to the catalog', () => {
+  test('the "Ver no site" menu option sends the showcase URL built from the public base URL, then offers more help', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    const replies = await chat.tap('site_link', 'list');
+    expect(bodies(replies)).toContain(CATALOG_URL);
+    expect(replies.at(-1)?.kind).toBe('buttons');
+    expect(bodies(replies)).toContain('Posso te ajudar em mais alguma coisa');
+  });
+
+  test('lodging details and the restaurant dishes end with the link; events do not', async () => {
+    const lodging = openChat();
+    const list = await browsePackages({ chat: lodging, menuId: 'lodging_packages', answers: ['12/12', '14/12', '2'] });
+    const details = await lodging.tap(list.at(-1)?.options[0]?.id ?? '', 'list');
+    expect(bodies(details)).toContain(CATALOG_URL);
+    const restaurant = openChat();
+    await restaurant.text('oi');
+    await restaurant.tap('restaurant_menu', 'list');
+    expect(bodies(await restaurant.tap('Pratos', 'list'))).toContain(CATALOG_URL);
+    const event = openChat();
+    const events = await browsePackages({ chat: event, menuId: 'event_packages', answers: ['20/03', '50'] });
+    expect(bodies(await event.tap(events.at(-1)?.options[0]?.id ?? '', 'list'))).not.toContain(CATALOG_URL);
+  });
+
+  test('an edited link text reaches the chat with the URL filled in, and restoring brings the default back', async () => {
+    const asOwner = (method: string, path: string, body?: unknown) => context.request({ method, path, token: ownerToken, ...(body === undefined ? {} : { body }) });
+    expect((await asOwner('POST', '/v1/notification-templates', {
+      key: 'bot.menu_site_link', channel: 'whatsapp', locale: 'pt-BR', body: 'Vitrine nova: {{catalogUrl}}',
+    })).status).toBe(201);
+    const chat = openChat();
+    await chat.text('oi');
+    expect(bodies(await chat.tap('site_link', 'list'))).toContain(`Vitrine nova: ${CATALOG_URL}`);
+    const items = dataOf<{ key: string; variables: { name: string }[]; current?: { id: string } }[]>((await asOwner('GET', '/v1/notification-template-definitions')).body);
+    const item = items.find((candidate) => candidate.key === 'bot.menu_site_link');
+    expect(item?.variables.map((variable) => variable.name)).toContain('catalogUrl');
+    expect((await asOwner('POST', `/v1/notification-templates/${item?.current?.id}/restore-default`)).status).toBe(201);
+    const again = openChat();
+    await again.text('oi');
+    expect(bodies(await again.tap('site_link', 'list'))).toContain('Aqui está a nossa vitrine');
   });
 });
 
@@ -462,49 +596,5 @@ describe('A5 texts edited in the template editor', () => {
     if (!reservation) return;
     const body = (await asOwner('GET', `/v1/reservations/${reservation.id}/reply-suggestion`)).body;
     expect(dataOf<{ text: string }>(body).text).toContain('Oi, ');
-  });
-});
-
-describe('A site link to the catalog', () => {
-  test('the "Ver no site" menu option sends the showcase URL built from the public base URL, then offers more help', async () => {
-    const chat = openChat();
-    await chat.text('oi');
-    const replies = await chat.tap('site_link', 'list');
-    expect(bodies(replies)).toContain(CATALOG_URL);
-    expect(replies.at(-1)?.kind).toBe('buttons');
-    expect(bodies(replies)).toContain('Posso te ajudar em mais alguma coisa');
-  });
-
-  test('lodging details and the restaurant dishes end with the link; events do not', async () => {
-    const lodging = openChat();
-    await lodging.text('oi');
-    const list = await lodging.tap('lodging_packages', 'list');
-    const details = await lodging.tap(list.at(-1)?.options[0]?.id ?? '', 'list');
-    expect(bodies(details)).toContain(CATALOG_URL);
-    const restaurant = openChat();
-    await restaurant.text('oi');
-    await restaurant.tap('restaurant_menu', 'list');
-    expect(bodies(await restaurant.tap('Pratos', 'list'))).toContain(CATALOG_URL);
-    const event = openChat();
-    await event.text('oi');
-    const events = await event.tap('event_packages', 'list');
-    expect(bodies(await event.tap(events.at(-1)?.options[0]?.id ?? '', 'list'))).not.toContain(CATALOG_URL);
-  });
-
-  test('an edited link text reaches the chat with the URL filled in, and restoring brings the default back', async () => {
-    const asOwner = (method: string, path: string, body?: unknown) => context.request({ method, path, token: ownerToken, ...(body === undefined ? {} : { body }) });
-    expect((await asOwner('POST', '/v1/notification-templates', {
-      key: 'bot.menu_site_link', channel: 'whatsapp', locale: 'pt-BR', body: 'Vitrine nova: {{catalogUrl}}',
-    })).status).toBe(201);
-    const chat = openChat();
-    await chat.text('oi');
-    expect(bodies(await chat.tap('site_link', 'list'))).toContain(`Vitrine nova: ${CATALOG_URL}`);
-    const items = dataOf<{ key: string; variables: { name: string }[]; current?: { id: string } }[]>((await asOwner('GET', '/v1/notification-template-definitions')).body);
-    const item = items.find((candidate) => candidate.key === 'bot.menu_site_link');
-    expect(item?.variables.map((variable) => variable.name)).toContain('catalogUrl');
-    expect((await asOwner('POST', `/v1/notification-templates/${item?.current?.id}/restore-default`)).status).toBe(201);
-    const again = openChat();
-    await again.text('oi');
-    expect(bodies(await again.tap('site_link', 'list'))).toContain('Aqui está a nossa vitrine');
   });
 });

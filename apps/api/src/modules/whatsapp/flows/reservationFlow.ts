@@ -1,11 +1,10 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, NAV_OPTION, NODE } from './botFlows.constant';
+import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, MAXIMUM_GUESTS, NAV_OPTION, NODE } from './botFlows.constant';
 import {
   actionNode, checkNode, choiceNode, conditionNode, dynamicChoiceNode, handoffNode, messageNode, questionNode, setContextNode, type BotFlowGraph, type BotTexts,
 } from './flowNodes';
 import { ANYTHING_ELSE } from './frontDeskFlows';
 
-const MAXIMUM_GUESTS = 500;
 const EVENT_WORDS = ['festa', 'casamento', 'aniversario', 'confraternizacao'];
 const LODGING_WORDS = ['casa', 'chale', 'pernoite', 'fim de semana'];
 const RESERVATION_SUMMARY_TEXT = ['Confere se está tudo certinho 👇', '', '*Resumo da reserva*', `{{${CONTEXT_KEY.RESERVATION_RECEIPT}}}`].join('\n');
@@ -24,7 +23,11 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
     nodes: {
       start: actionNode({ id: 'start', kind: FLOW_ACTION.START_RESERVATION, message: texts.reservation_intro, next: 'has_preset' }),
       has_preset: conditionNode({
-        id: 'has_preset', contextKey: CONTEXT_KEY.PRESET_APPLIED, value: 'true', whenTrue: 'date_by_kind', whenFalse: 'kind',
+        id: 'has_preset', contextKey: CONTEXT_KEY.PRESET_APPLIED, value: 'true', whenTrue: 'has_dates', whenFalse: 'kind',
+      }),
+      // Dates and people already answered before the package list are not asked again.
+      has_dates: conditionNode({
+        id: 'has_dates', contextKey: CONTEXT_KEY.DATES_KNOWN, value: 'true', whenTrue: 'prepare_name', whenFalse: 'date_by_kind',
       }),
       kind: choiceNode({
         id: 'kind', question: texts.reservation_ask_kind, options: [['lodging', '🏡 Hospedagem'], ['event', '🎉 Evento']],

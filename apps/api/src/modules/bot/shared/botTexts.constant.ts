@@ -10,7 +10,7 @@ export const BOT_TEXT_DEFINITIONS = {
   welcome: {
     label: 'Boas-vindas',
     description: 'Primeira mensagem de quem chama pela primeira vez.',
-    defaultBody: 'Oi, {{contactFirstName}}! 🌿 Que alegria receber você aqui no *{{tenantName}}*.\n\nSou a assistente virtual do sítio e vou te ajudar rapidinho, a qualquer hora do dia.',
+    defaultBody: 'Oi, {{contactFirstName}}! 🌿 Que alegria receber você aqui no *{{tenantName}}*.\n\nSou a assistente virtual e vou te ajudar rapidinho, a qualquer hora do dia.',
     placeholders: ['{{contactFirstName}}', '{{tenantName}}'],
   },
   welcome_back: {
@@ -154,7 +154,7 @@ export const BOT_TEXT_DEFINITIONS = {
   order_confirmed: {
     label: 'Pedido registrado',
     description: 'Depois de registrar o pedido. {{orderCode}} vira o código.',
-    defaultBody: 'Pedido anotado! 🎉 Seu código é *{{orderCode}}*.\n\nNossa equipe vai confirmar com você por aqui. O pagamento é feito no sítio, no dia.',
+    defaultBody: 'Pedido anotado! 🎉 Seu código é *{{orderCode}}*.\n\nNossa equipe vai confirmar com você por aqui. O pagamento é feito no local, no dia.',
     placeholders: ['{{orderCode}}'],
   },
   reservation_intro: {

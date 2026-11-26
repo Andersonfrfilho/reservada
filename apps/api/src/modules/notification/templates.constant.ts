@@ -29,7 +29,7 @@ export type ReservationReplyStatus = keyof typeof RESERVATION_REPLY_KEY;
 
 export const VARIABLE_DETAILS: Readonly<Record<string, { readonly description: string; readonly example: string }>> = {
   contactFirstName: { description: 'Primeiro nome de quem conversa', example: 'Maria' },
-  tenantName: { description: 'Nome do estabelecimento', example: 'Sítio da Veinha' },
+  tenantName: { description: 'Nome do estabelecimento', example: 'Pousada Exemplo' },
   businessHoursText: { description: 'Horário de atendimento cadastrado', example: 'de segunda a sexta, das 8h às 18h' },
   orderItemName: { description: 'Nome do prato escolhido', example: 'Galinhada' },
   orderCode: { description: 'Código do pedido antecipado', example: 'PED-1042' },

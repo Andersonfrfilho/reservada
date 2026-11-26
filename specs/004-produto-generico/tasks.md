@@ -21,7 +21,7 @@
   do tenant; sem texto de cliente no código.
 - [x] T1.4 Painel: nome do tenant da sessão (sai `TENANT_NAME`); "sítio" → "estabelecimento" nos textos do produto;
   placeholders neutros.
-- [ ] T1.5 Textos padrão do robô e exemplos do catálogo de variáveis neutros (`{{tenantName}}`); título das Novidades
+- [x] T1.5 Textos padrão do robô e exemplos do catálogo de variáveis neutros (`{{tenantName}}`); título das Novidades
   a partir do tenant.
 
 ## Fase 2 — Marca por empresa

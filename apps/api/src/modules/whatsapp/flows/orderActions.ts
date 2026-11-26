@@ -39,7 +39,7 @@ export function buildOrderReceipt(context: Readonly<Record<string, unknown>>): s
     `Horário: ${readText(context, CONTEXT_KEY.ORDER_TIME) ?? ''}`,
     `Pessoas: ${people}`,
     ...lines.map((line) => `${line.quantity}x ${line.name}: ${formatMoney(line.priceCents * line.quantity)}`),
-    `Total: *${formatMoney(total)}* (pago no sítio)`,
+    `Total: *${formatMoney(total)}* (pago no local)`,
     ...(notes ? [`Observação: ${notes}`] : []),
   ].join('\n');
 }

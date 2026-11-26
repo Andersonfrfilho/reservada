@@ -27,6 +27,6 @@ export class EmailAlreadyUsedError extends DomainError {
 
 export class LastOwnerError extends DomainError {
   constructor() {
-    super({ code: ERROR_CODES.LAST_OWNER, message: 'O sítio precisa de pelo menos um dono ativo', status: 409 });
+    super({ code: ERROR_CODES.LAST_OWNER, message: 'O estabelecimento precisa de pelo menos um dono ativo', status: 409 });
   }
 }

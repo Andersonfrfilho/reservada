@@ -15,7 +15,7 @@ const BEARER_PREFIX = 'Bearer ';
 const ADMIN_SCOPE = 'admin';
 export const CONTENT_BASE_PATH = '/v1/content';
 export const NEWS_POST_PATH_TEMPLATE = '/reservas/novidades/{slug}';
-const NEWS_TITLE = 'Novidades do Sítio da Véinha';
+const NEWS_TITLE = 'Novidades';
 
 // Covers use the catalog's photo store (bytes in Postgres, no bucket). The port only carries the key
 // `content/posts/<companyId>/<file>`, so the tenant comes from it.

@@ -17,3 +17,9 @@
 ## T1.4
 - Painel: nome do tenant vem da sessão (`staff.tenant.name`), some `TENANT_NAME`; "sítio" virou "estabelecimento" nos textos; título e alt de login neutros ("Reservada"). Placeholders já eram neutros. Sobram só os arquivos de logo (Fase 2).
 - typecheck ok; test 171 pass; build ok; e2e 62/62 (o e2e de localização acompanha o novo título).
+
+## T1.5
+- Textos padrão do robô sem "sítio" ("assistente virtual", "pago no local"), erro de último dono e exemplo do catálogo (`tenantName` = "Pousada Exemplo") neutros.
+- Título do feed de Novidades virou "Novidades": o módulo recebe o título fixo na criação (síncrona), então o nome do tenant não entra ali; o título da página de Novidades no site já usa o nome do tenant (T1.1).
+- Textos já gravados no banco não mudam (o banco manda sobre o padrão).
+- typecheck ok; test 171 pass; build ok; e2e 62/62.

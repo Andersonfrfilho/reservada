@@ -596,7 +596,7 @@ describe('A2 restaurant and advance order', () => {
     const summary = await chat.tap('skip');
     expect(summary[0]?.body).toContain('*Resumo do pedido*\nDia: 08/12/2026 (terça)\nHorário: 12:30\nPessoas: 2');
     expect(summary[0]?.body).toContain('2x Frango caipira: R$ 178,00');
-    expect(summary[0]?.body).toContain('Total: *R$ 178,00* (pago no sítio)');
+    expect(summary[0]?.body).toContain('Total: *R$ 178,00* (pago no local)');
     expect(bodies(await chat.tap('confirm'))).toMatch(/Seu código é \*PED-/);
     const [order] = await database.select().from(advanceOrders).where(eq(advanceOrders.customerName, PROFILE_NAME));
     expect(order).toMatchObject({ scheduledFor: '2026-12-08', scheduledTime: '12:30', people: 2, totalCents: 17_800 });

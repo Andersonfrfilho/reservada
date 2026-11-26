@@ -2,7 +2,7 @@
 import { sessions } from '@adatechnology/meta-whatsapp-module';
 import { products } from '@adatechnology/catalog-module';
 import { users } from '@adatechnology/user-module/schema';
-import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt, sql, type SQL } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { auditEvents, contacts, reservationClaimTokens, reservations } from '@/infra/database/schema';
@@ -13,12 +13,13 @@ import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ReservationDatesUnavailableError, ValidationError } from '@/shared/errors/AppError';
 import { canonicalPhoneSql, formatPhone } from '@/shared/text/formatters';
+import { buildSearchCondition } from '@/shared/text/searchFilter';
 import { insertWithUniqueCode } from '@/shared/text/publicCode';
 import { dateColumnInRange } from '@/shared/time/dateRangeQuery';
 import { addDaysToIso } from '@/shared/time/dates';
 
 import {
-  toReservationView, type AuditEntryView, type ReservationChannel, type ReservationInput, type ReservationRow,
+  toReservationView, type AuditEntryView, type ReservationChannel, type ReservationInput, type ReservationKind, type ReservationRow,
   type ReservationRequestType, type ReservationStatus, type ReservationView,
 } from './reservation.types';
 
@@ -58,6 +59,7 @@ export type ListReservationsParams = {
   readonly tenantId: string;
   readonly status?: ReservationStatus | undefined;
   readonly channel?: ReservationChannel | undefined;
+  readonly kind?: ReservationKind | undefined;
   readonly search?: string | undefined;
   readonly from?: string | undefined;
   readonly to?: string | undefined;
@@ -87,7 +89,7 @@ export class ReservationsService {
           tenantId: params.tenantId, code, contactId: contact.id, guestAccountId: params.guestAccountId ?? null,
           channel: params.channel, kind: input.kind, requestType: params.requestType ?? 'reservation', packageId: input.packageId, packageName,
           guestName: input.guestName.trim(), guestPhone: contact.phone, guestEmail: input.guestEmail?.trim().toLowerCase() || null,
-          checkIn: input.checkIn, checkOut: input.checkOut, guests: input.guests, notes: input.notes.trim(),
+          checkIn: input.checkIn, checkOut: input.checkOut, guests: input.guests, reservedTime: input.reservedTime ?? null, notes: input.notes.trim(),
           createdByStaffId: params.createdByStaffId ?? null,
         }).returning();
         if (!inserted) throw new NotFoundError('Reserva');
@@ -241,13 +243,9 @@ function buildFilters(params: ListReservationsParams): SQL[] {
   const conditions: SQL[] = [eq(reservations.tenantId, params.tenantId)];
   if (params.status) conditions.push(eq(reservations.status, params.status));
   if (params.channel) conditions.push(eq(reservations.channel, params.channel));
+  if (params.kind) conditions.push(eq(reservations.kind, params.kind));
   conditions.push(...dateColumnInRange(reservations.checkIn, params));
-  const search = params.search?.trim();
-  if (!search) return conditions;
-  const pattern = `%${search.replace(/[%_\\]/g, (character) => `\\${character}`)}%`;
-  const digits = search.replace(/\D/g, '');
-  const searchConditions = [ilike(reservations.guestName, pattern), ilike(reservations.code, pattern)];
-  if (digits.length >= 4) searchConditions.push(ilike(reservations.guestPhone, `%${digits}%`));
-  conditions.push(or(...searchConditions) as SQL);
+  const searchCondition = buildSearchCondition({ search: params.search, textColumns: [reservations.guestName, reservations.code], phoneColumn: reservations.guestPhone });
+  if (searchCondition) conditions.push(searchCondition);
   return conditions;
 }

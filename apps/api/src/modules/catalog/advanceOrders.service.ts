@@ -3,30 +3,35 @@ import { products } from '@adatechnology/catalog-module';
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
-import { advanceOrderItems, advanceOrders, contacts } from '@/infra/database/schema';
+import { advanceOrderItems, advanceOrders, contacts, reservations } from '@/infra/database/schema';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 import { dateColumnInRange } from '@/shared/time/dateRangeQuery';
+import { buildSearchCondition } from '@/shared/text/searchFilter';
 import { formatPhone } from '@/shared/text/formatters';
 import { insertWithUniqueCode } from '@/shared/text/publicCode';
 
 export const ORDER_STATUSES = ['pending', 'confirmed', 'cancelled', 'delivered'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export const ORDER_CHANNELS = ['whatsapp', 'site'] as const;
+export type OrderChannel = (typeof ORDER_CHANNELS)[number];
 const ORDER_CODE_PREFIX = 'PED';
 
 export type CreateAdvanceOrderParams = {
   readonly executor: DatabaseExecutor;
   readonly tenantId: string;
   readonly contactId: string;
-  readonly conversationId: string;
+  readonly conversationId?: string | undefined;
+  readonly channel?: OrderChannel | undefined;
+  readonly reservationId?: string | undefined;
   readonly customerName: string;
   readonly scheduledFor: string;
   readonly scheduledTime: string;
   readonly people: number;
   readonly notes: string;
-  readonly items: readonly { readonly menuItemId: string; readonly quantity: number }[];
+  readonly items: readonly { readonly menuItemId: string; readonly quantity: number; readonly note?: string | undefined }[];
 };
 
 export type AdvanceOrderView = {
@@ -40,8 +45,11 @@ export type AdvanceOrderView = {
   readonly people: number;
   readonly notes: string;
   readonly status: OrderStatus;
+  readonly channel: OrderChannel;
+  readonly reservationId: string | null;
+  readonly reservationCode: string | null;
   readonly totalCents: number;
-  readonly items: { name: string; unitPriceCents: number; quantity: number }[];
+  readonly items: { name: string; unitPriceCents: number; quantity: number; note: string }[];
   readonly createdAt: string;
 };
 
@@ -55,7 +63,7 @@ export class AdvanceOrdersService {
     const lines = params.items.map((item) => {
       const menuItem = catalog.find((candidate) => candidate.id === item.menuItemId);
       if (!menuItem || menuItem.priceCents === null) throw new ValidationError('Item do cardápio indisponível');
-      return { menuItemId: menuItem.id, name: menuItem.name, unitPriceCents: menuItem.priceCents, quantity: item.quantity };
+      return { menuItemId: menuItem.id, name: menuItem.name, unitPriceCents: menuItem.priceCents, quantity: item.quantity, note: (item.note ?? '').trim().slice(0, 200) };
     });
     const totalCents = lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
     // Order and items commit together: a failure on the items must not leave an order without lines.
@@ -64,7 +72,8 @@ export class AdvanceOrdersService {
         prefix: ORDER_CODE_PREFIX,
         insert: (code) => transaction.transaction(async (savepoint) => {
           const [row] = await savepoint.insert(advanceOrders).values({
-            tenantId: params.tenantId, code, contactId: params.contactId, conversationId: params.conversationId,
+            tenantId: params.tenantId, code, contactId: params.contactId, conversationId: params.conversationId ?? null,
+            channel: params.channel ?? 'whatsapp', reservationId: params.reservationId ?? null,
             customerName: params.customerName, scheduledFor: params.scheduledFor, scheduledTime: params.scheduledTime,
             people: params.people, notes: params.notes, totalCents,
           }).returning();
@@ -78,17 +87,21 @@ export class AdvanceOrdersService {
     return { id: order.id, code: order.code, totalCents };
   }
 
-  async list(params: { readonly tenantId: string; readonly status?: OrderStatus | undefined; readonly from?: string | undefined; readonly to?: string | undefined }): Promise<AdvanceOrderView[]> {
+  async list(params: { readonly tenantId: string; readonly status?: OrderStatus | undefined; readonly channel?: OrderChannel | undefined; readonly from?: string | undefined; readonly to?: string | undefined; readonly search?: string | undefined }): Promise<AdvanceOrderView[]> {
     const conditions = [eq(advanceOrders.tenantId, params.tenantId)];
     if (params.status) conditions.push(eq(advanceOrders.status, params.status));
+    if (params.channel) conditions.push(eq(advanceOrders.channel, params.channel));
     conditions.push(...dateColumnInRange(advanceOrders.scheduledFor, params));
-    const rows = await this.database.select({ order: advanceOrders, phone: contacts.phone }).from(advanceOrders)
+    const searchCondition = buildSearchCondition({ search: params.search, textColumns: [advanceOrders.customerName, advanceOrders.code], phoneColumn: contacts.phone });
+    if (searchCondition) conditions.push(searchCondition);
+    const rows = await this.database.select({ order: advanceOrders, phone: contacts.phone, reservationCode: reservations.code }).from(advanceOrders)
       .innerJoin(contacts, eq(contacts.id, advanceOrders.contactId))
+      .leftJoin(reservations, eq(reservations.id, advanceOrders.reservationId))
       .where(and(...conditions)).orderBy(desc(advanceOrders.scheduledFor), desc(advanceOrders.createdAt)).limit(200);
     const orderIds = rows.map((row) => row.order.id);
     const items = orderIds.length === 0 ? [] : await this.database.select().from(advanceOrderItems).where(inArray(advanceOrderItems.orderId, orderIds));
-    return rows.map(({ order, phone }) => toView({
-      order, phone, items: items.filter((item) => item.orderId === order.id),
+    return rows.map(({ order, phone, reservationCode }) => toView({
+      order, phone, reservationCode, items: items.filter((item) => item.orderId === order.id),
     }));
   }
 
@@ -110,6 +123,7 @@ export class AdvanceOrdersService {
 function toView(params: {
   readonly order: typeof advanceOrders.$inferSelect;
   readonly phone: string;
+  readonly reservationCode: string | null;
   readonly items: (typeof advanceOrderItems.$inferSelect)[];
 }): AdvanceOrderView {
   const { order } = params;
@@ -124,8 +138,11 @@ function toView(params: {
     people: order.people,
     notes: order.notes,
     status: order.status as OrderStatus,
+    channel: order.channel as OrderChannel,
+    reservationId: order.reservationId,
+    reservationCode: params.reservationCode,
     totalCents: order.totalCents,
-    items: params.items.map((item) => ({ name: item.name, unitPriceCents: item.unitPriceCents, quantity: item.quantity })),
+    items: params.items.map((item) => ({ name: item.name, unitPriceCents: item.unitPriceCents, quantity: item.quantity, note: item.note })),
     createdAt: order.createdAt.toISOString(),
   };
 }

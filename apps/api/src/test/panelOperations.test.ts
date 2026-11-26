@@ -70,7 +70,7 @@ describe('A2.4 advance orders in the panel', () => {
 });
 
 describe('list filters by period (from/to, inclusive, tenant time zone)', () => {
-  const listOf = async (path: string): Promise<{ status: number; body: unknown }> => context.request({ method: 'GET', path, token: ownerToken });
+  const listOf = async (path: string): Promise<{ status: number; body: Record<string, unknown> }> => context.request({ method: 'GET', path, token: ownerToken });
 
   test('orders: both ends are inclusive, an open end is allowed, bad or reversed dates answer 400', async () => {
     const order = await createOrder('Rita Prado', '00988880103');
@@ -99,6 +99,28 @@ describe('list filters by period (from/to, inclusive, tenant time zone)', () => 
     expect(await idsOf('to=2032-05-14')).not.toContain(id);
     expect((await listOf('/v1/reservations?to=nope')).status).toBe(400);
     expect((await listOf('/v1/reservations?from=2032-06-01&to=2032-05-01')).status).toBe(400);
+  });
+
+  test('search matches name, code and phone digits as you type, ignoring mask, +55 and the ninth digit', async () => {
+    const created = await context.request({
+      method: 'POST', path: '/v1/reservations', token: ownerToken,
+      body: { kind: 'event', guestName: 'Valéria Buscada', guestPhone: '(00) 98877-6655', checkIn: '2033-07-10', guests: 5 },
+    });
+    expect(created.status).toBe(201);
+    const { id, code } = dataOf<{ id: string; code: string }>(created.body);
+    const hits = async (term: string): Promise<boolean> => dataOf<{ id: string }[]>((await listOf(`/v1/reservations?search=${encodeURIComponent(term)}`)).body).some((entry) => entry.id === id);
+    for (const term of ['Valéria', 'buscada', code.toLowerCase(), '9', '98877', '8877-66', '(00) 98877-6655', '+55 00 98877 6655', '5500988776655', '0 8877 6655']) {
+      expect({ term, found: await hits(term) }).toEqual({ term, found: true });
+    }
+    for (const term of ['98877-6600', 'Zeferino', '+55 00 11111']) {
+      expect({ term, found: await hits(term) }).toEqual({ term, found: false });
+    }
+    const orderCreated = await createOrder('Sérgio Buscado', '00977665544');
+    const orderHits = async (term: string): Promise<boolean> => dataOf<OrderBody[]>((await listOf(`/v1/orders?search=${encodeURIComponent(term)}`)).body).some((entry) => entry.id === orderCreated.id);
+    for (const term of ['sérgio', '7766', '(00) 97766-5544', '+55 00 97766 5544']) {
+      expect({ term, found: await orderHits(term) }).toEqual({ term, found: true });
+    }
+    expect(await orderHits('Zeferino')).toBe(false);
   });
 
   test('activity: day boundaries follow America/Sao_Paulo', async () => {

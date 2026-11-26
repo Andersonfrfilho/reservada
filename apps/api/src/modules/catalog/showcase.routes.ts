@@ -1,5 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { z } from 'zod';
+
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
+import { availableItems } from '@/modules/whatsapp/flows/flowContext';
+import { isValidIsoDate } from '@/shared/time/dates';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
 import type { MenuItemView, MenuItemsService } from './menuItems.service';
@@ -21,6 +25,15 @@ export type ShowcaseMenuSection = { readonly name: string; readonly items: Showc
 // the catalog-module. Explicit projection: positions, pause flags and anything internal stay on the server.
 export function buildShowcaseRoutes(dependencies: ShowcaseRoutesDependencies): RouteDefinition[] {
   return [defineRoute({
+    method: 'GET', path: '/v1/public/:slug/menu', auth: ROUTE_AUTH.PUBLIC, tag: 'Público', summary: 'Pratos servidos num dia e horário',
+    querySchema: z.object({ date: z.string().refine(isValidIsoDate).optional(), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional() }),
+    handler: async (context) => {
+      const tenant = await dependencies.tenantsService.findBySlug(context.params['slug'] ?? '');
+      const items = await dependencies.menuItemsService.list({ tenantId: tenant.id, onlyAvailable: true });
+      const { date, time } = context.query;
+      return { data: { sections: groupMenu(availableItems({ items, ...(date ? { date } : {}), ...(time ? { time } : {}) })) } };
+    },
+  }), defineRoute({
     method: 'GET', path: '/v1/public/:slug/showcase', auth: ROUTE_AUTH.PUBLIC, tag: 'Público', summary: 'Vitrine pública: pacotes e cardápio',
     handler: async (context) => {
       const tenant = await dependencies.tenantsService.findBySlug(context.params['slug'] ?? '');

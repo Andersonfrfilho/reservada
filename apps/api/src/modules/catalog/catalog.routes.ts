@@ -7,7 +7,7 @@ import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 import { withDateRange } from '@/shared/time/dateRangeQuery';
 
-import { ORDER_STATUSES, type AdvanceOrdersService } from './advanceOrders.service';
+import { ORDER_CHANNELS, ORDER_STATUSES, type AdvanceOrdersService } from './advanceOrders.service';
 import type { PackagesService } from './packages.service';
 import { MAXIMUM_PHOTO_BYTES, PRODUCT_IMAGE_PATH, PhotoTooLargeError, type ProductImagesStore } from './productImages';
 
@@ -60,7 +60,7 @@ function buildOrderRoutes({ advanceOrdersService }: CatalogRoutesDependencies): 
   return [
     defineRoute({
       method: 'GET', path: '/v1/orders', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.ORDERS_MANAGE, tag: TAG, summary: 'Listar pedidos',
-      querySchema: withDateRange({ status: z.enum(ORDER_STATUSES).optional() }),
+      querySchema: withDateRange({ status: z.enum(ORDER_STATUSES).optional(), channel: z.enum(ORDER_CHANNELS).optional(), search: z.string().max(100).optional() }),
       handler: async (context) => ({ data: await advanceOrdersService.list({ tenantId: actorOf(context).tenantId, ...context.query }) }),
     }),
     defineRoute({

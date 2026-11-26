@@ -8,6 +8,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { useResource } from '@/hooks/useResource';
 import { WEEKDAY_LONG } from '@/lib/labels';
 import { Toggle } from '@/ui/Field';
+import { TimeInput } from '@/ui/TimeInput';
 import { PageHeader } from '@/ui/PageHeader';
 import { ErrorState, LoadingState } from '@/ui/StateViews';
 import { useToast } from '@/ui/Toast';
@@ -70,9 +71,9 @@ export function BusinessHoursPage(): ReactNode {
                 <div key={label} className="hours-row">
                   <Toggle label={label} isChecked={day.isOpen} onChange={(isOpen) => patchDay(weekday, { isOpen })} />
                   <div className={day.isOpen ? 'hours-times' : 'hours-times is-closed'}>
-                    <input type="time" aria-label={`${label}: abre às`} value={day.opensAt} disabled={!day.isOpen} onChange={(event) => patchDay(weekday, { opensAt: event.target.value })} />
+                    <TimeInput aria-label={`${label}: abre às`} value={day.opensAt} disabled={!day.isOpen} onChange={(opensAt) => patchDay(weekday, { opensAt })} />
                     <span>às</span>
-                    <input type="time" aria-label={`${label}: fecha às`} value={day.closesAt} disabled={!day.isOpen} onChange={(event) => patchDay(weekday, { closesAt: event.target.value })} />
+                    <TimeInput aria-label={`${label}: fecha às`} value={day.closesAt} disabled={!day.isOpen} onChange={(closesAt) => patchDay(weekday, { closesAt })} />
                     {day.isOpen ? null : <span className="muted">Fechado</span>}
                   </div>
                 </div>

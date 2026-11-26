@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { Suspense, useEffect, useRef, type ReactNode } from 'react';
+import { Fragment, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 
 import { useAuth } from '@/auth/AuthContext';
@@ -12,11 +12,17 @@ import { Icon, type IconName } from './Icon';
 import { OwnAvatar } from './OwnAvatar';
 import { LoadingState } from './StateViews';
 
-type NavEntry = { to: string; label: string; icon: IconName; permission: string };
+type NavEntry = { to: string; label: string; icon: IconName; permission: string; group?: string };
+
+const WHATSAPP_GROUP = 'WhatsApp';
 
 // Shell markup follows the panel approved.
 const NAV_ENTRIES: NavEntry[] = [
-  { to: '/conversas', label: 'Conversas', icon: 'chat', permission: 'conversations:manage' },
+  { to: '/conversas', label: 'Conversas', icon: 'chat', permission: 'conversations:manage', group: WHATSAPP_GROUP },
+  { to: '/documentos', label: 'Documentos', icon: 'file', permission: 'conversations:manage', group: WHATSAPP_GROUP },
+  { to: '/whatsapp/respostas', label: 'Respostas rápidas', icon: 'zap', permission: 'conversations:manage', group: WHATSAPP_GROUP },
+  { to: '/whatsapp/conexao', label: 'Conexão', icon: 'plug', permission: 'bot:manage', group: WHATSAPP_GROUP },
+  { to: '/clientes', label: 'Clientes', icon: 'contact', permission: 'customers:read' },
   { to: '/reservas', label: 'Reservas', icon: 'list', permission: 'reservations:manage' },
   { to: '/pedidos', label: 'Pedidos', icon: 'bag', permission: 'orders:manage' },
   { to: '/cardapio', label: 'Cardápio e pacotes', icon: 'box', permission: 'catalog:manage' },
@@ -46,8 +52,11 @@ export function AppLayout(): ReactNode {
       <aside className="sidebar on-dark">
         <div className="sidebar-brand"><BrandImage variant="light" className="sidebar-logo" alt="" /><span>{staff.tenant.name}</span></div>
         <nav className="sidebar-nav" aria-label="Principal">
-          {entries.map((entry) => (
-            <NavLink key={entry.to} to={entry.to}><Icon name={entry.icon} /><span>{entry.label}</span></NavLink>
+          {entries.map((entry, index) => (
+            <Fragment key={entry.to}>
+              {entry.group && entry.group !== entries[index - 1]?.group ? <span className="sidebar-group">{entry.group}</span> : null}
+              <NavLink to={entry.to}><Icon name={entry.icon} /><span>{entry.label}</span></NavLink>
+            </Fragment>
           ))}
         </nav>
       </aside>

@@ -9,6 +9,10 @@ import { LoadingState } from '@/ui/StateViews';
 import { LoginPage } from '@/pages/LoginPage';
 
 const ConversationsPage = lazy(() => import('@/pages/ConversationsPage').then((module) => ({ default: module.ConversationsPage })));
+const ClientsPage = lazy(() => import('@/pages/ClientsPage').then((module) => ({ default: module.ClientsPage })));
+const DocumentsPage = lazy(() => import('@/pages/DocumentsPage').then((module) => ({ default: module.DocumentsPage })));
+const WhatsAppQuickRepliesPage = lazy(() => import('@/pages/WhatsAppQuickRepliesPage').then((module) => ({ default: module.WhatsAppQuickRepliesPage })));
+const WhatsAppConnectionPage = lazy(() => import('@/pages/WhatsAppConnectionPage').then((module) => ({ default: module.WhatsAppConnectionPage })));
 const ReservationsPage = lazy(() => import('@/pages/ReservationsPage').then((module) => ({ default: module.ReservationsPage })));
 const OrdersPage = lazy(() => import('@/pages/OrdersPage').then((module) => ({ default: module.OrdersPage })));
 const CatalogPage = lazy(() => import('@/pages/CatalogPage').then((module) => ({ default: module.CatalogPage })));
@@ -53,6 +57,10 @@ export function App(): ReactNode {
         <Route element={<RequireSession />}>
           <Route index element={<HomeRedirect />} />
           <Route path="conversas/:conversationId?" element={<Protected permission="conversations:manage"><ConversationsPage /></Protected>} />
+          <Route path="documentos" element={<Protected permission="conversations:manage"><DocumentsPage /></Protected>} />
+          <Route path="whatsapp/respostas" element={<Protected permission="conversations:manage"><WhatsAppQuickRepliesPage /></Protected>} />
+          <Route path="whatsapp/conexao" element={<Protected permission="bot:manage"><WhatsAppConnectionPage /></Protected>} />
+          <Route path="clientes/:customerId?" element={<Protected permission="customers:read"><ClientsPage /></Protected>} />
           <Route path="reservas" element={<Protected permission="reservations:manage"><ReservationsPage /></Protected>} />
           <Route path="pedidos" element={<Protected permission="orders:manage"><OrdersPage /></Protected>} />
           <Route path="cardapio" element={<Protected permission="catalog:manage"><CatalogPage /></Protected>} />

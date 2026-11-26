@@ -1,0 +1,14 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.reservada-documents.sdk-panel { padding: 16px; max-width: 100%; overflow-x: auto; }
+.reservada-documents input[type='checkbox'] { accent-color: var(--teal-dark); }
+.reservada-documents td:nth-child(2) svg { color: var(--teal-dark); }
+.reservada-documents [class*='text-purple'], .reservada-documents [class*='text-violet'], .reservada-documents [class*='text-indigo'] { color: var(--teal-dark); }
+.reservada-documents td:nth-child(2) svg[class*='text-'] { color: var(--teal-dark); }
+/* Narrow screens: the table fits the card, the name wraps and the three actions stay visible (never cut off on the right). */
+@media (max-width: 760px) {
+  .reservada-documents.sdk-panel { padding: 10px; overflow-x: visible; }
+  .reservada-documents table { width: 100%; table-layout: fixed; }
+  .reservada-documents th, .reservada-documents td { padding-inline: 6px; overflow-wrap: anywhere; }
+  .reservada-documents th:first-child, .reservada-documents td:first-child { width: 34px; }
+  .reservada-documents th:last-child, .reservada-documents td:last-child { width: 124px; }
+}

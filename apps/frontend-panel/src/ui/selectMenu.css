@@ -22,3 +22,7 @@
 .select-menu-root .sort-list li:has(small) .icon { margin-top: 3px; }
 .select-menu-root .select-option-text { display: grid; gap: 1px; min-width: 0; }
 .select-menu-root .select-option-text small { font-size: 0.8rem; font-weight: 500; line-height: 1.3; color: var(--ink-soft); }
+/* Native <select> of an SDK screen, replaced by SdkSelectSkin. */
+.select-skin select { display: none; }
+.select-skin-host { display: inline-block; min-width: 88px; }
+.select-skin-host .select-menu-root .sort-trigger { min-height: 40px; border-radius: 12px; }

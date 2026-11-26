@@ -1,0 +1,16 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.connection-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.connection-state, .connection-note { grid-column: 1 / -1; display: grid; gap: 12px; }
+.connection-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.connection-head h3 { margin: 0; color: var(--teal-deep); }
+.connection-head .chip { margin-left: auto; }
+.connection-checks { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.connection-check { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--surface); }
+.connection-check span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.connection-webhook { display: grid; gap: 6px; }
+.connection-copy { display: flex; flex-wrap: wrap; gap: 8px; }
+.connection-copy input { flex: 1 1 260px; min-width: 0; min-height: 40px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--white); }
+.connection-traffic { display: grid; gap: 4px; align-content: start; }
+.connection-traffic h3 { margin: 0; font-size: 0.95rem; color: var(--ink-soft); }
+.connection-count { font-size: 2rem; color: var(--teal-dark); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .connection-grid { grid-template-columns: minmax(0, 1fr); } }

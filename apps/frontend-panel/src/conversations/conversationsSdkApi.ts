@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { ConversationsApi, ConversationSummary, MessagePayload } from '@adatechnology/conversations-ui';
+import type { CompanyDocument, ConversationDocument, ConversationsApi, ConversationSummary, MessagePayload } from '@adatechnology/conversations-ui';
 
-import { ApiError, request } from '@/api/http';
+import { ApiError, request, requestPaged } from '@/api/http';
 
 import { quickRepliesApi } from './quickRepliesApi';
 
@@ -12,7 +12,7 @@ function unsupported(feature: string): Promise<never> {
 }
 
 // The API answers in the SDK shapes (ConversationSummary, MessagePayload); this adapter only maps routes.
-// Media, documents and templates are left out on purpose: the Reservada only sends text in the 24 h window.
+// Files are read-only (inbound media and the simulator's uploads); templates stay out: the Reservada only sends text in the 24 h window.
 export const conversationsSdkApi: ConversationsApi = {
   ...quickRepliesApi,
   fetchConversations: (params) => request<ConversationSummary[]>('/conversations', {
@@ -32,9 +32,28 @@ export const conversationsSdkApi: ConversationsApi = {
   release: async (conversationId) => {
     await request(`/conversations/${encodeURIComponent(conversationId)}/release`, { method: 'POST' });
   },
-  getDocuments: async () => [],
+  getDocuments: async (conversationId, params) => {
+    const page = await requestPaged<ConversationDocument>('/whatsapp/documents', {
+      conversationId, search: params?.search, page: params?.page, limit: params?.limit, source: params?.source, fileCategory: params?.fileCategory,
+      sortDirection: params?.sortDirection, from: params?.startDate, to: params?.endDate,
+    });
+    return { documents: page.data, total: page.pagination.total };
+  },
+  getAllDocuments: async (params) => {
+    const page = await requestPaged<CompanyDocument>('/whatsapp/documents', {
+      search: params?.search, page: params?.page, limit: params?.limit, source: params?.source, fileCategory: params?.fileCategory, sortDirection: params?.sortDirection,
+      from: String(params?.extra?.['from'] ?? params?.startDate ?? '') || undefined, to: String(params?.extra?.['to'] ?? params?.endDate ?? '') || undefined,
+    });
+    return { documents: page.data, total: page.pagination.total };
+  },
+  getDocumentUrl: async (uploadId, disposition) => (await request<{ url: string }>('/whatsapp/documents/url', { query: { uploadId, disposition: disposition ?? 'inline' } })).url,
   sendMedia: () => unsupported('Envio de arquivo'),
   sendTemplate: () => unsupported('Envio de modelo da Meta'),
-  getDocumentUrl: () => unsupported('Documento'),
   getMediaProxyUrl: () => unsupported('Mídia'),
 };
+
+// Deleting a file is for owner and manager (bot:manage); everyone with conversations:manage reads. Without the capability the screen draws no delete button.
+export function conversationsApiFor(params: { readonly canDeleteDocuments: boolean }): ConversationsApi {
+  if (!params.canDeleteDocuments) return conversationsSdkApi;
+  return { ...conversationsSdkApi, deleteDocument: async (uploadId) => { await request<void>(`/whatsapp/documents/${encodeURIComponent(uploadId)}`, { method: 'DELETE' }); } };
+}

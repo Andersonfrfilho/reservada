@@ -36,7 +36,7 @@ export function ProductsPage(): ReactNode {
   return (
     <main className="catalog" id="catalog">
       <Link className="detail-back" to="/"><Icon name="arrow-left" /><span>Voltar ao início</span></Link>
-      <h1>Tudo o que o sítio oferece</h1>
+      <h1>Tudo o que oferecemos</h1>
       <CatalogBar filters={filters} countFor={countFor} />
       {showcase.status !== 'ready' ? <ShowcaseState state={showcase} /> : (
         <>

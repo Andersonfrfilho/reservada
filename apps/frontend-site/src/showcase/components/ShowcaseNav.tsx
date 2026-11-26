@@ -11,16 +11,12 @@ const SECTIONS = [
   { hash: '#hospedagem', icon: 'bed', label: 'Hospedagem' },
   { hash: '#restaurante', icon: 'utensils', label: 'Restaurante' },
   { hash: '#eventos', icon: 'party', label: 'Eventos' },
-  { hash: '#sustentabilidade', icon: 'leaf', label: 'Valores' },
 ] as const;
-
-const LANDING_ONLY_HASH = '#sustentabilidade';
 
 // the prototype header; on the other pages the links go back to the landing sections.
 export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): ReactNode {
   const isScrolled = useIsScrolled();
   const siteName = useSiteName();
-  const sections = isLanding ? SECTIONS : SECTIONS.filter((section) => section.hash !== LANDING_ONLY_HASH);
   return (
     <header className={isScrolled ? 'site-nav is-scrolled' : 'site-nav'}>
       <Link className="logo" to={isLanding ? { hash: '#topo' } : '/'} aria-label={`${siteName}, início`}>
@@ -28,7 +24,7 @@ export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): Rea
         <span>{siteName}</span>
       </Link>
       <nav aria-label="Seções">
-        {sections.map((section) => (
+        {SECTIONS.map((section) => (
           <Link key={section.hash} to={{ pathname: '/', hash: section.hash }}><Icon name={section.icon} />{section.label}</Link>
         ))}
         <Link to="/novidades"><Icon name="sparkles" />Novidades</Link>

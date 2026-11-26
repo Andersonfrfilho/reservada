@@ -34,11 +34,9 @@ function photosOf(pack: ShowcasePackage): readonly OfferPhoto[] {
 }
 
 function eyebrowOf(pack: ShowcasePackage): string {
-  const text = textOf(pack);
-  if (pack.category === 'lodging') return textOf(pack).startsWith('chalé') ? 'Chalé' : pack.name.toLowerCase().includes('casa') ? 'Casa inteira' : 'Hospedagem';
-  if (text.includes('sede')) return 'Evento na Sede';
-  if (text.includes('casa da roça')) return 'Evento na Casa da Roça';
-  return 'Evento';
+  if (pack.category !== 'lodging') return 'Evento';
+  if (textOf(pack).startsWith('chalé')) return 'Chalé';
+  return pack.name.toLowerCase().includes('casa') ? 'Casa inteira' : 'Hospedagem';
 }
 
 function isPerNight(pack: ShowcasePackage): boolean {
@@ -101,16 +99,16 @@ function restaurantOffer(data: ShowcaseData): Offer {
     .filter((dish) => dish.photoUrl !== null)
     .map((dish) => ({ src: dish.photoUrl ?? '', alt: dish.name, label: PHOTO_LABEL.RESTAURANT }));
   return {
-    id: RESTAURANT_OFFER_ID, kind: 'restaurant', packageCategory: undefined, title: 'Restaurante do sítio', eyebrow: 'Restaurante',
-    summary: 'Comida mineira no fogão a lenha, com queijos e embutidos artesanais. Aberto a visitantes.',
+    id: RESTAURANT_OFFER_ID, kind: 'restaurant', packageCategory: undefined, title: 'Restaurante', eyebrow: 'Restaurante',
+    summary: 'Veja o cardápio e reserve a sua mesa.',
     capacity: 0,
     isPerNight: false,
-    pills: [item('flame', 'Fogão a lenha'), item('utensils', 'Almoço sex a dom'), item('music', 'Música ao vivo sáb'), item('users', 'Aberto a visitantes')],
+    pills: [],
     prices: restaurantPrices(data),
     priceCents: undefined,
-    amenities: [item('flame', 'Fogão a lenha e panelas de barro'), item('leaf', 'Horta e pomar do sítio'), item('users', 'Aberto a visitantes')],
+    amenities: [],
     included: [],
-    schedule: [item('utensils', 'Almoço sexta a domingo, 11h30–15h30'), item('music', 'Jantar com música ao vivo aos sábados')],
+    schedule: [],
     rules: [],
     photos: dishPhotos,
   };

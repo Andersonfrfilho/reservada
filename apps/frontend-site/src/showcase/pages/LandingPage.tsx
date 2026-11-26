@@ -8,7 +8,7 @@ import { AvailabilitySection } from './landing/AvailabilitySection';
 import { EventsSection } from './landing/EventsSection';
 import { GallerySection } from './landing/GallerySection';
 import { HeroSection } from './landing/HeroSection';
-import { LocationSection, PaymentSection, ValuesSection } from './landing/LandingExtras';
+import { LocationSection, PaymentSection } from './landing/LandingExtras';
 import { LodgingSection } from './landing/LodgingSection';
 import { RestaurantSection } from './landing/RestaurantSection';
 
@@ -35,7 +35,6 @@ export function LandingPage(): ReactNode {
       <GallerySection />
       <PaymentSection />
       <LocationSection />
-      <ValuesSection />
     </main>
   );
 }

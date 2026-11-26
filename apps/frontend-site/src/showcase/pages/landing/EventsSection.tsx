@@ -24,7 +24,7 @@ export function EventsSection({ offers }: { readonly offers: readonly Offer[] })
           <ul className="icon-list">
             <li><Icon name="users" />Até {largest > 0 ? largest : 200} pessoas</li>
             <li><Icon name="heart" />Casamentos, festas e encontros</li>
-            <li><Icon name="tent" />Sítio inteiro só para você</li>
+            <li><Icon name="tent" />O espaço inteiro só para você</li>
             <li><Icon name="handshake" />Equipe própria do início ao fim</li>
           </ul>
           <div className="button-row">

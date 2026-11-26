@@ -16,13 +16,7 @@ export function RestaurantSection(): ReactNode {
       <div className="split">
         <div data-reveal="">
           <span className="eyebrow-dark">Restaurante</span>
-          <h2>Comida mineira no fogão a lenha</h2>
-          <ul className="icon-list">
-            <li><Icon name="utensils" />Almoço sex a dom · 11h30–15h30</li>
-            <li><Icon name="music" />Jantar com música ao vivo · sáb</li>
-            <li><Icon name="leaf" />Horta e pomar do sítio</li>
-            <li><Icon name="users" />Aberto a visitantes</li>
-          </ul>
+          <h2>Restaurante</h2>
           <div className="button-row">
             {whatsAppUrl !== undefined && (
               <a className="btn btn-primary" href={whatsAppUrl} target="_blank" rel="noreferrer"><Icon name="utensils" />Reservar mesa</a>

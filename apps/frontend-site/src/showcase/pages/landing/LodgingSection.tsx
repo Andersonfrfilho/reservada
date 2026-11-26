@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
-import { Icon } from '../../components/Icon';
 import { OfferCard } from '../../components/OfferCard';
 import { SeeAllLink } from '../../components/SeeAllLink';
 import type { Offer } from '../../offer.types';
@@ -22,16 +21,11 @@ export function LodgingSection({ offers }: { readonly offers: readonly Offer[] }
       <div className="section-head" data-reveal="">
         <span className="eyebrow-dark">Hospedagem</span>
         <h2>{headingFor(offers.length)}</h2>
-        <ul className="fact-row">
-          <li><Icon name="key" />Chalés: check-in 14h · check-out 11h</li>
-          <li><Icon name="coffee" />Café colonial nos chalés</li>
-          <li><Icon name="home" />Casa da Roça: sex 10h → dom 18h</li>
-        </ul>
       </div>
       <div id="houseOffer">{featured !== undefined && <OfferCard offer={featured} variant="feature" />}</div>
       {others.length > 0 && (
         <>
-          <h3 className="offer-subhead" data-reveal="">Chalés</h3>
+          <h3 className="offer-subhead" data-reveal="">Outras acomodações</h3>
           <div className="offer-grid">
             {others.slice(0, LANDING_CARD_LIMIT).map((offer) => <OfferCard key={offer.id} offer={offer} variant="compact" />)}
           </div>

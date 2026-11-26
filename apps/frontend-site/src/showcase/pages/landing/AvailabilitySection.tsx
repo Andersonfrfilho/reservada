@@ -8,14 +8,12 @@ import { Icon } from '../../components/Icon';
 import type { DateRange } from '../../hooks/useDateRange';
 import { defaultStay, toIso } from '../../stayDates';
 import { useShowcase } from '../../ShowcaseContext';
+import type { Offer } from '../../offer.types';
 import { AvailabilityResults } from './AvailabilityResults';
 
-const TERMS = [
-  { icon: 'shield', label: 'Sinal de 30% por Pix' },
-  { icon: 'moon', label: 'Chalés: sex e sáb +20%' },
-  { icon: 'coffee', label: 'Chalés: café colonial incluso' },
-  { icon: 'home', label: 'Casa da Roça: pacote sex 10h → dom 18h' },
-] as const;
+function uniqueRules(offers: readonly Offer[]): readonly string[] {
+  return [...new Set(offers.flatMap((offer) => offer.rules.map((rule) => rule.label)))];
+}
 
 // "Ver disponibilidade" of the prototype, reworded: Pacote A has no live availability, so "Ver opções" opens the
 // pre-reservation with the chosen dates and guests, and the team confirms by WhatsApp.
@@ -34,6 +32,8 @@ export function AvailabilitySection(): ReactNode {
     });
   }
 
+  const terms = showcase.status === 'ready' ? uniqueRules(showcase.offers.lodging) : [];
+
   return (
     <section className="availability" id="disponibilidade" aria-labelledby="availability-title">
       <h2 id="availability-title"><Icon name="calendar" />Escolha as datas e peça sua pré-reserva</h2>
@@ -45,12 +45,14 @@ export function AvailabilitySection(): ReactNode {
       <p className="booking-hint">Reserve aqui em poucos passos — ou fale com a gente no WhatsApp.</p>
       {showcase.status === 'ready' && <AvailabilityResults offers={showcase.offers.lodging} range={range} adults={guests.adults} childCount={guests.children} />}
       <p className="booking-hint">Pré-reserva sem pagamento: a equipe confirma a disponibilidade e o valor pelo WhatsApp.</p>
-      <section className="results-terms" aria-labelledby="terms-title">
-        <h3 id="terms-title"><Icon name="shield" />Condições</h3>
-        <ul>
-          {TERMS.map((term) => <li key={term.label}><Icon name={term.icon} />{term.label}</li>)}
-        </ul>
-      </section>
+      {terms.length > 0 && (
+        <section className="results-terms" aria-labelledby="terms-title">
+          <h3 id="terms-title"><Icon name="shield" />Condições</h3>
+          <ul>
+            {terms.map((term) => <li key={term}><Icon name="shield" />{term}</li>)}
+          </ul>
+        </section>
+      )}
     </section>
   );
 }

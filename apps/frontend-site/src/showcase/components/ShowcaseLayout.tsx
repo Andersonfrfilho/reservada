@@ -37,7 +37,7 @@ export function ShowcaseLayout(): ReactNode {
         </section>
       </div>
       <div className="showcase">
-        <ShowcaseFooter isLanding={isLanding} />
+        <ShowcaseFooter />
         <ChatFab />
       </div>
       <SiteOverlays />

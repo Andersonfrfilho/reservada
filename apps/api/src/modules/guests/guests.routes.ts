@@ -25,6 +25,9 @@ const reservationRequestSchema = reservationInputSchema.extend({
   acceptsPrivacy: z.literal(true, { message: 'É preciso aceitar o uso dos dados para enviar o pedido' }),
 });
 
+// A quote asks for a price, not for held dates: the e-mail is optional (the phone is the contact) and a stay still needs both dates.
+const quoteRequestSchema = reservationRequestSchema.extend({ guestEmail: z.string().trim().email('E-mail inválido').max(200).nullable().default(null) });
+
 export type GuestsRoutesDependencies = {
   readonly guestsService: GuestsService;
   readonly reservationClaimsService: ReservationClaimsService;
@@ -81,6 +84,21 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         const { guestAccountId, cookies } = await resolveRequester({ context, tenantId: tenant.id, fields: context.body });
         const reservation = await reservationsService.create({ tenantId: tenant.id, channel: 'site', requestType: 'quote', input, guestAccountId, ip: context.ip });
         return { status: 201, data: { code: reservation.code, status: reservation.status }, ...(cookies ? { cookies } : {}) };
+      },
+    }),
+    defineRoute({
+      method: 'POST', path: '/v1/public/:slug/quote-requests', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pedido de orçamento pelo site',
+      bodySchema: quoteRequestSchema,
+      handler: async (context) => {
+        requestLimiter.consume(context.ip);
+        const tenant = await tenantOf(context);
+        const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
+        if (context.body.checkIn < today) throw new ValidationError('Escolha uma data de hoje em diante');
+        const principal = await guestsService.authenticate(context.cookies[GUEST_SESSION_COOKIE]);
+        const guestAccountId = principal?.tenantId === tenant.id ? principal.guestId : undefined;
+        const { acceptsPrivacy: _acceptsPrivacy, ...input } = context.body;
+        const reservation = await reservationsService.create({ tenantId: tenant.id, channel: 'site', requestType: 'quote', input, guestAccountId, ip: context.ip });
+        return { status: 201, data: { code: reservation.code, status: reservation.status } };
       },
     }),
     defineRoute({

@@ -85,6 +85,20 @@
       "when": 1795728327552,
       "tag": "0011_guest_phone_cpf_login",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795728224267,
+      "tag": "0009_reservation_request_type",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795728224585,
+      "tag": "0010_reservation_no_overlap",
+      "breakpoints": true
     }
   ]
 }

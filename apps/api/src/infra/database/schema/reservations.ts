@@ -72,6 +72,7 @@ export const reservations = pgTable(
     check('reservations_channel_check', sql`${table.channel} IN ('whatsapp', 'site', 'panel')`),
     check('reservations_kind_check', sql`${table.kind} IN ('lodging', 'event')`),
     check('reservations_request_type_check', sql`${table.requestType} IN ('reservation', 'quote')`),
+    check('reservations_request_type_check', sql`${table.requestType} IN ('reservation', 'quote')`),
     check('reservations_guests_check', sql`${table.guests} > 0`),
     check('reservations_dates_check', sql`${table.checkOut} IS NULL OR ${table.checkOut} >= ${table.checkIn}`),
   ],

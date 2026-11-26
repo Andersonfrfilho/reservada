@@ -1,7 +1,10 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { resolve, sep } from 'node:path';
 
+import type { TenantMedia } from '@/modules/media/tenantMedia.store';
+
 import { PANEL_CONTENT_SECURITY_POLICY, SECURITY_HEADERS, SITE_CONTENT_SECURITY_POLICY } from './securityHeaders.constant';
+import { STAGING_FAVICON_CONTENT_SECURITY_POLICY, buildStagingFavicon } from './stagingFavicon';
 
 type StaticMount = {
   readonly prefix: string;
@@ -11,18 +14,17 @@ type StaticMount = {
 
 const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
 const SHORT_CACHE = 'public, max-age=300';
-/** Fora de produção a aba e os logos levam o 🚧: mesma imagem Docker, então a troca é na hora de servir. */
-const STAGING_FILE_BY_NAME: Readonly<Record<string, string>> = {
-  'favicon.svg': 'favicon-staging.svg',
-  'logo-veinha.svg': 'logo-veinha-staging.svg',
-  'logo-veinha-mark.svg': 'logo-veinha-mark-staging.svg',
-  'logo-veinha-light.svg': 'logo-veinha-light-staging.svg',
-};
+const FAVICON_FILE = 'favicon.svg';
+const TENANT_SVG_CONTENT_SECURITY_POLICY = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
 
-export function createStaticHandler(params: {
+export type StaticHandlerParams = {
   readonly repositoryRoot: string;
   readonly isProduction: boolean;
-}): (request: Request) => Promise<Response | undefined> {
+  // The company's own tab icon, when it uploaded one; without it the product's default favicon is served.
+  readonly loadTenantFavicon?: () => Promise<TenantMedia | undefined>;
+};
+
+export function createStaticHandler(params: StaticHandlerParams): (request: Request) => Promise<Response | undefined> {
   const panelRoot = resolve(params.repositoryRoot, 'apps/frontend-panel/dist');
   const siteRoot = resolve(params.repositoryRoot, 'apps/frontend-site/dist');
   const mounts: StaticMount[] = [
@@ -37,32 +39,23 @@ export function createStaticHandler(params: {
     if (pathname === '/aviso.js') return serveFile({ path: resolve(siteRoot, 'aviso.js'), cacheControl: SHORT_CACHE, csp: undefined, isCrossOrigin: true });
     const mount = mounts.find((candidate) => pathname === candidate.prefix || pathname.startsWith(`${candidate.prefix}/`));
     if (!mount) return undefined;
-    return serveFromMount({ mount, pathname, isProduction: params.isProduction });
+    return serveFromMount({ mount, pathname, ...params });
   };
 }
 
-function resolveEnvironmentFile(params: { readonly relative: string; readonly isProduction: boolean }): string {
-  if (params.isProduction) return params.relative;
-  const separatorIndex = params.relative.lastIndexOf('/');
-  const directory = params.relative.slice(0, separatorIndex + 1);
-  const stagingName = STAGING_FILE_BY_NAME[params.relative.slice(separatorIndex + 1)];
-  return stagingName ? `${directory}${stagingName}` : params.relative;
-}
-
-async function serveFromMount(params: { readonly mount: StaticMount; readonly pathname: string; readonly isProduction: boolean }): Promise<Response> {
+async function serveFromMount(params: { readonly mount: StaticMount; readonly pathname: string } & StaticHandlerParams): Promise<Response> {
   const { mount } = params;
   if (params.pathname === mount.prefix) return Response.redirect(`${mount.prefix}/`, 301);
   let relative: string;
-  let requested: string;
   try {
-    requested = decodeURIComponent(params.pathname.slice(mount.prefix.length + 1));
-    relative = resolveEnvironmentFile({ relative: requested, isProduction: params.isProduction });
+    relative = decodeURIComponent(params.pathname.slice(mount.prefix.length + 1));
   } catch {
     return new Response('Not found', { status: 404 });
   }
+  if (relative === FAVICON_FILE) return serveFavicon({ ...params, defaultPath: resolve(mount.root, FAVICON_FILE) });
   const candidate = resolve(mount.root, relative || 'index.html');
   const isInsideRoot = candidate === mount.root || candidate.startsWith(`${mount.root}${sep}`);
-  const isAsset = relative.startsWith('assets/') && relative === requested;
+  const isAsset = relative.startsWith('assets/');
   if (isInsideRoot && relative && (await Bun.file(candidate).exists())) {
     return serveFile({ path: candidate, cacheControl: isAsset ? IMMUTABLE_CACHE : SHORT_CACHE, csp: mount.contentSecurityPolicy, isCrossOrigin: false });
   }
@@ -84,4 +77,21 @@ async function serveFile(params: { path: string; cacheControl: string; csp: stri
     headers.set('cross-origin-resource-policy', 'cross-origin');
   }
   return new Response(file, { headers });
+}
+
+async function serveFavicon(params: StaticHandlerParams & { readonly defaultPath: string }): Promise<Response> {
+  const tenantFavicon = await params.loadTenantFavicon?.();
+  const defaultFile = Bun.file(params.defaultPath);
+  if (!tenantFavicon && !(await defaultFile.exists())) return new Response('Not found', { status: 404 });
+  const icon = tenantFavicon ?? { mime: 'image/svg+xml', bytes: new Uint8Array(await defaultFile.arrayBuffer()) };
+  const headers = new Headers(SECURITY_HEADERS);
+  headers.set('cache-control', SHORT_CACHE);
+  if (!params.isProduction) {
+    headers.set('content-type', 'image/svg+xml');
+    headers.set('content-security-policy', STAGING_FAVICON_CONTENT_SECURITY_POLICY);
+    return new Response(buildStagingFavicon(icon), { headers });
+  }
+  headers.set('content-type', icon.mime);
+  if (icon.mime === 'image/svg+xml') headers.set('content-security-policy', TENANT_SVG_CONTENT_SECURITY_POLICY);
+  return new Response(new Uint8Array(icon.bytes), { headers });
 }

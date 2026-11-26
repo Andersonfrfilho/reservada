@@ -2,6 +2,7 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 
 import type { Announcement } from '../api/types';
+import { BrandImage } from './BrandImage';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { dismissAnnouncement } from '../lib/announcementDismissal';
 import { ANNOUNCEMENT_FALLBACK_CONDITIONS } from '../lib/constants';
@@ -35,7 +36,7 @@ export function AnnouncementModal({ announcement, onClose }: AnnouncementModalPr
     <div className={isClosing ? 'ann-overlay is-closing' : 'ann-overlay'} onMouseDown={(event) => event.target === event.currentTarget && handleClose()}>
       <div className="ann-dialog" role="dialog" aria-modal="true" aria-labelledby="ann-title" tabIndex={-1} ref={dialogRef}>
         <div className="ann-inner">
-          <img className="ann-logo" src={`${import.meta.env.BASE_URL}logo-veinha.svg`} alt="" width="96" height="156" />
+          <BrandImage variant="logo" className="ann-logo" alt="" />
           <h2 id="ann-title" className="ann-title">{announcement.title}</h2>
           <svg className="ann-ornament" viewBox="0 0 200 20" aria-hidden="true" focusable="false">
             <path d="M5 10h60c10 0 14-8 22-8 6 0 8 6 3 8 5 2 3 8-3 8-8 0-12-8-22-8M195 10h-60c-10 0-14-8-22-8-6 0-8 6-3 8-5 2-3 8 3 8 8 0 12-8 22-8" fill="none" stroke="currentColor" strokeWidth="1.4" />

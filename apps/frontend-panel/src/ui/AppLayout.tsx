@@ -6,6 +6,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { ROLE_LABEL } from '@/lib/labels';
 
 import { AdaFooter } from './AdaFooter';
+import { BrandImage } from './BrandImage';
 import { Icon, type IconName } from './Icon';
 import { LoadingState } from './StateViews';
 
@@ -41,7 +42,7 @@ export function AppLayout(): ReactNode {
   return (
     <div className="app">
       <aside className="sidebar on-dark">
-        <div className="sidebar-brand"><span className="brand-mark" aria-hidden="true">R</span><span>Reservada</span></div>
+        <div className="sidebar-brand"><BrandImage variant="light" className="sidebar-logo" alt="" /><span>{staff.tenant.name}</span></div>
         <nav className="sidebar-nav" aria-label="Principal">
           {entries.map((entry) => (
             <NavLink key={entry.to} to={entry.to}><Icon name={entry.icon} /><span>{entry.label}</span></NavLink>
@@ -51,7 +52,7 @@ export function AppLayout(): ReactNode {
       <div className="app-main">
         <header className="topbar">
           <div className="topbar-title">
-            <span className="topbar-place"><img className="tenant-mark" src="/painel/assets/logo-veinha-mark.svg" alt="" width="22" height="23" />{staff.tenant.name}</span>
+            <span className="topbar-place"><BrandImage variant="mark" className="tenant-mark" alt="" />{staff.tenant.name}</span>
             <h1>{current?.label ?? 'Painel'}</h1>
           </div>
           <div className="user">

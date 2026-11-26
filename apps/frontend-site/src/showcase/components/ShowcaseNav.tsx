@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import { useSiteName } from '../../context/SiteContext';
+import { BrandImage } from '../../components/BrandImage';
 import { useIsScrolled } from '../hooks/useIsScrolled';
 import { Icon } from './Icon';
 
@@ -23,7 +24,7 @@ export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): Rea
   return (
     <header className={isScrolled ? 'site-nav is-scrolled' : 'site-nav'}>
       <Link className="logo" to={isLanding ? { hash: '#topo' } : '/'} aria-label={`${siteName}, início`}>
-        <img className="logo-mark" src={`${import.meta.env.BASE_URL}logo-veinha-mark.svg`} alt="" width="44" height="46" />
+        <BrandImage variant="mark" className="logo-mark" alt="" />
         <span>{siteName}</span>
       </Link>
       <nav aria-label="Seções">

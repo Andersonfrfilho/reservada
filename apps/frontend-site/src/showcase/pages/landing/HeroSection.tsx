@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import { Icon } from '../../components/Icon';
+import { BrandImage } from '../../../components/BrandImage';
 import { WhatsAppAlt } from '../../components/WhatsAppAlt';
 import { useSiteIdentity } from '../../../context/SiteContext';
 import { useWhatsAppUrl } from '../../hooks/useWhatsAppUrl';
@@ -27,7 +28,7 @@ export function HeroSection(): ReactNode {
           <WhatsAppAlt isLight />
         </div>
       </div>
-      <img className="hero-logo hero-anim" src={`${BASE}logo-veinha-light.svg`} alt={`Logotipo de ${name}`} width="220" height="358" />
+      <BrandImage variant="light" className="hero-logo hero-anim" alt={`Logotipo de ${name}`} />
     </section>
   );
 }

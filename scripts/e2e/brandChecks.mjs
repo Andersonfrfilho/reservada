@@ -36,3 +36,71 @@ export async function removeBrandUploads(ownerPage, baseUrl) {
     await image.waitFor({ state: 'detached' });
   }
 }
+
+async function readPublicData(baseUrl) {
+  const config = (await (await fetch(`${baseUrl}/v1/public/site-config`)).json()).data;
+  const site = (await (await fetch(`${baseUrl}/v1/public/${config.tenantSlug}/site`)).json()).data;
+  return { config, site };
+}
+
+async function openWithoutSiteConfig(browser, url) {
+  const page = await (await browser.newContext()).newPage();
+  await page.route('**/v1/public/site-config', (route) => route.abort());
+  await page.goto(url);
+  await page.waitForTimeout(800);
+  return page;
+}
+
+async function checkFallbackBrand(browser, baseUrl, check) {
+  const site = await openWithoutSiteConfig(browser, `${baseUrl}/reservas/`);
+  const siteMark = (await site.locator('img.logo-mark').first().getAttribute('src')) ?? '';
+  check('m', 'site sem dados da empresa: título "Reservada" e marca padrão (nunca vazio, nunca de outro cliente)', (await site.title()) === 'Reservada' && siteMark.endsWith('/reservas/logo-mark.svg'), `${await site.title()} ${siteMark}`);
+  await site.context().close();
+  const panel = await openWithoutSiteConfig(browser, `${baseUrl}/painel/login`);
+  const panelLogo = panel.locator('.login-card img').first();
+  check('m', 'painel sem dados da empresa: título "Painel — Reservada", logo padrão e alt "Reservada"',
+    (await panel.title()) === 'Painel — Reservada' && ((await panelLogo.getAttribute('src')) ?? '').endsWith('/painel/assets/logo.svg') && (await panelLogo.getAttribute('alt')) === 'Reservada');
+  await panel.context().close();
+}
+
+async function checkConfiguredBrand(browser, ownerPage, baseUrl, check) {
+  const { config, site } = await readPublicData(baseUrl);
+  const mediaPattern = new RegExp(`^/v1/public/${config.tenantSlug}/media/[0-9a-f-]{36}$`);
+  check('m', 'endpoint público devolve as URLs da marca enviada', mediaPattern.test(site.brand.logoUrl ?? '') && mediaPattern.test(site.brand.markUrl ?? ''), JSON.stringify(site.brand));
+
+  const sitePage = await (await browser.newContext()).newPage();
+  await sitePage.goto(`${baseUrl}/reservas/`);
+  await sitePage.waitForSelector('img.logo-mark[src*="/media/"]');
+  check('m', 'site: logo da empresa no topo e título com o nome da empresa', (await sitePage.title()).includes(site.name), await sitePage.title());
+  check('m', 'site fora de produção: selo 🚧 sobre o logo', (await sitePage.locator('[data-testid="staging-badge"]').count()) > 0);
+  await sitePage.context().close();
+
+  const panelPage = await ownerPage.context().newPage();
+  await panelPage.goto(`${baseUrl}/painel/site`);
+  await panelPage.waitForSelector('.tenant-mark[src*="/media/"]');
+  check('m', 'painel: símbolo da empresa no cabeçalho, título com o nome e selo 🚧', (await panelPage.title()) === `Painel — ${site.name}` && (await panelPage.locator('[data-testid="staging-badge"]').count()) > 0, await panelPage.title());
+  await panelPage.close();
+
+  const favicon = await (await fetch(`${baseUrl}/reservas/favicon.svg`)).text();
+  check('m', 'favicon de homologação: gerado pelo servidor com o 🚧', favicon.includes('🚧') && favicon.includes('<image'));
+}
+
+async function checkProductionHidesBadge(browser, baseUrl, check) {
+  const page = await (await browser.newContext()).newPage();
+  await page.route('**/v1/public/site-config', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({ response, json: { data: { ...body.data, environment: 'production' } } });
+  });
+  await page.goto(`${baseUrl}/reservas/`);
+  await page.waitForSelector('img.logo-mark');
+  await page.waitForTimeout(500);
+  check('m', 'site em produção: sem selo 🚧', (await page.locator('[data-testid="staging-badge"]').count()) === 0);
+  await page.context().close();
+}
+
+export async function checkBrandSurfaces(browser, ownerPage, baseUrl, check) {
+  await checkFallbackBrand(browser, baseUrl, check);
+  await checkConfiguredBrand(browser, ownerPage, baseUrl, check);
+  await checkProductionHidesBadge(browser, baseUrl, check);
+}

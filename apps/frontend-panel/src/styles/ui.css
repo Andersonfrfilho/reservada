@@ -4,7 +4,7 @@
 .app { height: 100dvh; display: grid; grid-template-columns: 230px minmax(0, 1fr); overflow: hidden; background: #f2f5f5; }
 .sidebar { display: flex; flex-direction: column; gap: 24px; min-height: 0; padding: 20px 14px; background: var(--teal-deep); color: #fff; }
 .sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; font-weight: 700; font-size: 1.2rem; }
-.brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--peach); color: var(--teal-deep); }
+.sidebar-logo { height: 34px; width: auto; }
 .sidebar-nav { display: grid; align-content: start; gap: 4px; overflow-y: auto; }
 .sidebar-nav a { position: relative; display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 14px; border-radius: 12px; color: rgba(255, 255, 255, 0.85); font-weight: 500; text-decoration: none; }
 .sidebar-nav a:hover { background: rgba(255, 255, 255, 0.1); }
@@ -146,3 +146,6 @@ fieldset.field { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
 .sdk-panel table th { font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-soft); background: #f7fafa; }
 .sdk-panel table td { border-color: #edf1f1; }
 .sdk-panel h1, .sdk-panel h2 { font-weight: 700; color: var(--ink); }
+.brand-image { position: relative; display: inline-block; line-height: 0; }
+.brand-image > img { display: block; }
+.brand-staging-badge { position: absolute; left: 2%; bottom: 2%; width: 42%; max-width: 40px; height: auto; pointer-events: none; }

@@ -4,8 +4,10 @@ import { Navigate } from 'react-router-dom';
 import { SignInScreen, UserProvider } from '@adatechnology/user-ui';
 
 import { useAuth } from '@/auth/AuthContext';
+import { useTenantBrand } from '@/brand/TenantBrandContext';
 import { createPanelUserApi } from '@/auth/panelUserApi';
 import { AdaFooter } from '@/ui/AdaFooter';
+import { BrandImage } from '@/ui/BrandImage';
 
 import '@/styles/login.css';
 
@@ -13,6 +15,7 @@ const LOGIN_LABELS = { signInTitle: 'Painel de atendimento', signInGenericError:
 
 export function LoginPage(): ReactNode {
   const { staff, signIn } = useAuth();
+  const { name: brandName } = useTenantBrand();
   const api = useMemo(() => createPanelUserApi(signIn), [signIn]);
 
   if (staff) return <Navigate to="/" replace />;
@@ -24,7 +27,7 @@ export function LoginPage(): ReactNode {
           <SignInScreen
             showRememberMe
             labels={LOGIN_LABELS}
-            header={<img src="/painel/assets/logo-veinha.svg" alt="Reservada" height="64" />}
+            header={<BrandImage variant="logo" alt={brandName} height={64} />}
             footer={<p>Entre para cuidar das conversas, reservas e pedidos.</p>}
           />
         </UserProvider>

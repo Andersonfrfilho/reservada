@@ -30,8 +30,11 @@ export type SiteLocation = {
   readonly routeUrl: string;
 };
 
+export type SiteBrand = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>>;
+
 export type SiteData = {
   readonly name: string;
+  readonly brand: SiteBrand;
   readonly tagline: string;
   readonly cityLabel: string;
   readonly regionLabel: string;

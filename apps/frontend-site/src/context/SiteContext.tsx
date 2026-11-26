@@ -5,11 +5,12 @@ import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { SiteData } from '../api/types';
 import { DEFAULT_SITE_NAME } from '../lib/constants';
+import { fetchSiteConfig, type SiteConfig } from '../lib/tenant';
 
 type SiteState =
   | { readonly status: 'loading' }
   | { readonly status: 'error'; readonly message: string }
-  | { readonly status: 'ready'; readonly site: SiteData };
+  | { readonly status: 'ready'; readonly site: SiteData; readonly environment: SiteConfig['environment'] };
 
 const SiteContext = createContext<SiteState>({ status: 'loading' });
 
@@ -18,10 +19,9 @@ export function SiteProvider({ children }: { children: ReactNode }): ReactNode {
 
   useEffect(() => {
     let isActive = true;
-    publicApi
-      .fetchSite()
-      .then((site) => {
-        if (isActive) setState({ status: 'ready', site });
+    Promise.all([publicApi.fetchSite(), fetchSiteConfig()])
+      .then(([site, config]) => {
+        if (isActive) setState({ status: 'ready', site, environment: config.environment });
       })
       .catch((error: unknown) => {
         if (isActive) setState({ status: 'error', message: describeError(error) });
@@ -46,7 +46,7 @@ export type SiteIdentity = {
   readonly placeLabel: string;
 };
 
-// Name, tagline and place come from the tenant; before the site loads (or if it fails) they are empty and the page shows only what is generic.
+// Name, tagline and place come from the tenant; before the site loads (or if it fails) the name is the product's and the rest is empty.
 export function useSiteIdentity(): SiteIdentity {
   const state = useSite();
   if (state.status !== 'ready') return { name: DEFAULT_SITE_NAME, tagline: '', cityLabel: '', regionLabel: '', placeLabel: '' };
@@ -54,8 +54,22 @@ export function useSiteIdentity(): SiteIdentity {
   return { name, tagline, cityLabel, regionLabel, placeLabel: [cityLabel, regionLabel].filter((part) => part !== '').join(' · ') };
 }
 
-// The company's name comes from the tenant; until the site loads (or if it fails) the page says only "Reservas".
+// The company's name comes from the tenant; until the site loads (or if it fails) the page says "Reservada".
 export function useSiteName(): string {
   const state = useSite();
   return state.status === 'ready' ? state.site.name : DEFAULT_SITE_NAME;
+}
+
+export type BrandVariant = 'logo' | 'mark' | 'light';
+export type SiteBrandAssets = { readonly urlOf: (variant: BrandVariant) => string; readonly isStaging: boolean };
+
+// The company's logo for the slot, or the product's default asset; the 🚧 badge shows whenever the deploy is not production.
+export function useSiteBrand(): SiteBrandAssets {
+  const state = useSite();
+  const base = import.meta.env.BASE_URL;
+  const defaults: Record<BrandVariant, string> = { logo: `${base}logo.svg`, mark: `${base}logo-mark.svg`, light: `${base}logo-light.svg` };
+  if (state.status !== 'ready') return { urlOf: (variant) => defaults[variant], isStaging: false };
+  const { brand } = state.site;
+  const tenantUrls: Record<BrandVariant, string | null> = { logo: brand.logoUrl, mark: brand.markUrl, light: brand.lightUrl };
+  return { urlOf: (variant) => tenantUrls[variant] ?? defaults[variant], isStaging: state.environment !== 'production' };
 }

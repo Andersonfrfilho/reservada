@@ -52,3 +52,6 @@ button { cursor: pointer; }
   html { scroll-behavior: auto; }
   .btn { transition: none; }
 }
+.brand-image { position: relative; display: inline-block; line-height: 0; }
+.brand-image > img { display: block; }
+.brand-staging-badge { position: absolute; left: 4%; bottom: 4%; width: 38%; max-width: 44px; height: auto; pointer-events: none; }

@@ -19,7 +19,7 @@ import { ProductImagesStore } from '@/modules/catalog/productImages';
 import { BrandService } from '@/modules/media/brand.service';
 import { buildBrandRoutes } from '@/modules/media/brand.routes';
 import { buildMediaRoutes } from '@/modules/media/media.routes';
-import { DatabaseTenantMediaStore } from '@/modules/media/tenantMedia.store';
+import { DatabaseTenantMediaStore, type TenantMediaStore } from '@/modules/media/tenantMedia.store';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import { buildNotificationHttp, createReservadaNotificationModule, ensureBotTemplates } from '@/modules/notification/notificationModule';
@@ -66,6 +66,7 @@ export type Application = {
   readonly initialize: () => Promise<void>;
   readonly services: {
     readonly tenantsService: TenantsService;
+    readonly mediaStore: TenantMediaStore;
     readonly staffUsersService: StaffUsersService;
     readonly reservationsService: ReservationsService;
     readonly conversationsService: ConversationsService;
@@ -136,7 +137,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     await ensureBotFlows({ module: whatsapp.module, botSettings, tenantId: tenant.id });
   }
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL });
-  return { router, handleSitemap, content, whatsapp, initialize, services: { tenantsService, staffUsersService, reservationsService, conversationsService, reservationClaimsService } };
+  return { router, handleSitemap, content, whatsapp, initialize, services: { tenantsService, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

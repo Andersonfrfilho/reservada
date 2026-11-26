@@ -14,6 +14,8 @@ type EmbeddedAnnouncement = {
   startsOn: string;
 };
 
+const DEFAULT_LOGO_PATH = '/reservas/logo.svg';
+
 const FOCUSABLE = 'a[href], button:not([disabled])';
 const SLUG_PATTERN = /^[a-z0-9-]{1,64}$/;
 
@@ -24,7 +26,7 @@ function createElementWith(tag: string, className: string, text?: string): HTMLE
   return element;
 }
 
-function buildDialog(announcement: EmbeddedAnnouncement, origin: string, close: () => void): { overlay: HTMLElement; dialog: HTMLElement } {
+function buildDialog(announcement: EmbeddedAnnouncement, logoUrl: string, close: () => void): { overlay: HTMLElement; dialog: HTMLElement } {
   const overlay = createElementWith('div', 'ann-overlay');
   const dialog = createElementWith('div', 'ann-dialog');
   dialog.setAttribute('role', 'dialog');
@@ -35,7 +37,7 @@ function buildDialog(announcement: EmbeddedAnnouncement, origin: string, close: 
 
   const logo = document.createElement('img');
   logo.className = 'ann-logo';
-  logo.src = `${origin}/reservas/logo-veinha.svg`;
+  logo.src = logoUrl;
   logo.alt = '';
   logo.setAttribute('aria-hidden', 'true');
   const title = createElementWith('h2', 'ann-title', announcement.title);
@@ -63,7 +65,7 @@ function buildDialog(announcement: EmbeddedAnnouncement, origin: string, close: 
   return { overlay, dialog };
 }
 
-function showAnnouncement(announcement: EmbeddedAnnouncement, origin: string): void {
+function showAnnouncement(announcement: EmbeddedAnnouncement, logoUrl: string): void {
   const host = document.createElement('div');
   const shadow = host.attachShadow({ mode: 'open' });
   const style = document.createElement('style');
@@ -97,7 +99,7 @@ function showAnnouncement(announcement: EmbeddedAnnouncement, origin: string): v
     }
   }
 
-  const { overlay, dialog } = buildDialog(announcement, origin, close);
+  const { overlay, dialog } = buildDialog(announcement, logoUrl, close);
   shadow.append(style, overlay);
   document.body.appendChild(host);
   document.addEventListener('keydown', handleKeyDown, true);
@@ -119,12 +121,12 @@ async function run(): Promise<void> {
   if (!SLUG_PATTERN.test(tenant)) return;
   const response = await fetch(`${origin}/v1/public/${tenant}/site`);
   if (!response.ok) return;
-  const envelope = (await response.json()) as { data?: { announcement?: EmbeddedAnnouncement | null } };
+  const envelope = (await response.json()) as { data?: { announcement?: EmbeddedAnnouncement | null; brand?: { logoUrl?: string | null } } };
   const announcement = envelope.data?.announcement;
   if (announcement === null || announcement === undefined) return;
   if (isAnnouncementDismissed(announcement)) return;
   if (document.body === null) await new Promise<void>((resolve) => document.addEventListener('DOMContentLoaded', () => resolve(), { once: true }));
-  showAnnouncement(announcement, origin);
+  showAnnouncement(announcement, `${origin}${envelope.data?.brand?.logoUrl ?? DEFAULT_LOGO_PATH}`);
 }
 
 try {

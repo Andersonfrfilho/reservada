@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
+import { BrandImage } from './BrandImage';
+
 export function LoadingState({ label = 'Carregando…' }: { label?: string }): ReactNode {
   return (
     <div className="state-view" role="status">
@@ -13,7 +15,7 @@ export function LoadingState({ label = 'Carregando…' }: { label?: string }): R
 export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }): ReactNode {
   return (
     <div className="state-view">
-      <img src="/painel/assets/logo-veinha-mark.svg" alt="" width="48" height="48" />
+      <BrandImage variant="mark" alt="" height={48} />
       <h3>{title}</h3>
       {hint ? <p>{hint}</p> : null}
       {action}

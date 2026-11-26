@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom';
 
 import { App } from '@/App';
 import { AuthProvider } from '@/auth/AuthContext';
+import { TenantBrandProvider } from '@/brand/TenantBrandContext';
 import { ConfirmProvider } from '@/ui/ConfirmProvider';
 import { ToastProvider } from '@/ui/Toast';
 
@@ -21,9 +22,11 @@ createRoot(rootElement).render(
     <BrowserRouter basename="/painel">
       <ToastProvider>
         <ConfirmProvider>
-          <AuthProvider>
-            <App />
-          </AuthProvider>
+          <TenantBrandProvider>
+            <AuthProvider>
+              <App />
+            </AuthProvider>
+          </TenantBrandProvider>
         </ConfirmProvider>
       </ToastProvider>
     </BrowserRouter>

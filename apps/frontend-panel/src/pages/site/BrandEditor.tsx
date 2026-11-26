@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from 'react';
 
 import { getBrand, removeBrandImage, uploadBrandImage, type BrandSlot, type BrandUrls } from '@/api/brandApi';
 import { errorMessage } from '@/api/http';
+import { useTenantBrand } from '@/brand/TenantBrandContext';
 import { useResource } from '@/hooks/useResource';
 import { useToast } from '@/ui/Toast';
 
@@ -37,6 +38,7 @@ function BrandSlotCard({ definition, url, isBusy, onPick, onRemove }: BrandSlotC
 
 export function BrandEditor(): ReactNode {
   const toast = useToast();
+  const brand = useTenantBrand();
   const resource = useResource(getBrand, []);
   const [isBusy, setIsBusy] = useState(false);
 
@@ -44,6 +46,7 @@ export function BrandEditor(): ReactNode {
     setIsBusy(true);
     try {
       resource.setData(await action());
+      brand.reload();
       toast.success(successMessage);
     } catch (caught) {
       toast.error(errorMessage(caught));

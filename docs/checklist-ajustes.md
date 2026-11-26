@@ -68,7 +68,7 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 53 | Menu Empresa (CNPJ, marca, cores, fonte, endereço, certificado A1) | 🟡 | empresa-*.png |
 | 54 | Sino de notificações em tempo real | 🟡 | sino-1366/375.png |
 | 55 | Resumo da conversa sem texto inacessível (tooltip ou lista completa) | 🟡 PR #37 da lib | resumo-lista-*.png |
-| 55b | Robô: "sair/cancelar/voltar/menu/atendente" em qualquer passo + teste real de todos os fluxos (tabela passou/falhou) | ⏳ | docs/bot-e2e-matrix.md |
+| 55b | Robô: "sair/cancelar/voltar/menu/atendente" em qualquer passo + teste real de todos os fluxos (tabela passou/falhou) | 🟡 PR #36; matriz completa roda de novo no fim | docs/bot-e2e-matrix.md |
 | 55c | Robô: oferta de mesa no restaurante depois da hospedagem (só esta combinação) | ⏳ | — |
 | 55d | Robô: horário de atendimento nas mensagens de entrada e saída | ⏳ | — |
 | 55e | Robô: confirmar data com dia da semana e feriado; opções rápidas de pessoas; paginação das listas; botões de link; localização; resumo completo; código copiável; "Não, obrigado" | ⏳ | — |

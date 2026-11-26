@@ -42,7 +42,7 @@ export function AvailabilityResults({ offers, range, adults, childCount, occupie
     .filter((offer) => (offer.capacity === 0 || offer.capacity >= guests) && !occupiedIds.has(offer.id))
     .sort((first, second) => Number(second.id === preferredId) - Number(first.id === preferredId));
   if (fitting.length === 0) {
-    return <div className="availability-results"><p className="availability-empty"><Icon name="calendar" /><span>Sem unidade livre nessas datas para esse grupo. Que tal falar pelo chat?</span></p></div>;
+    return <div className="availability-results"><p className="availability-empty"><Icon name="calendar" /><span>Sem unidade livre nessas datas para esse grupo.</span></p></div>;
   }
   return (
     <div key={`${toIso(checkIn)}|${toIso(checkOut)}|${guests}`} className="availability-results stagger-in" aria-live="polite">

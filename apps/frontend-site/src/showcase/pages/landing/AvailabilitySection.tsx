@@ -60,7 +60,7 @@ export function AvailabilitySection(): ReactNode {
         <GuestsField label="Hóspedes" guests={guests} onChange={setGuests} />
         <button type="submit" className="btn btn-primary submit-button"><Icon name="search" />Ver opções</button>
       </form>
-      <p className="booking-hint">Reserve aqui em poucos passos — ou fale com a gente no WhatsApp.</p>
+      <p className="booking-hint">Reserve aqui em poucos passos: a equipe confirma a data e o valor, e o status aparece na sua Área do hóspede.</p>
       {showcase.status === 'ready' && <AvailabilityResults offers={showcase.offers.lodging} range={range} adults={guests.adults} childCount={guests.children} occupiedIds={occupiedIds} {...(preferredId === undefined ? {} : { preferredId })} />}
       <p className="booking-hint">Pré-reserva sem pagamento: a equipe confirma a disponibilidade e o valor, e você acompanha o status na Área do hóspede.</p>
       {terms.length > 0 && (

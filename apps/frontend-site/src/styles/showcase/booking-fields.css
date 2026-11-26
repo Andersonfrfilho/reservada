@@ -21,6 +21,7 @@
 @keyframes popover-in { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
 .showcase .popover-scrim { display: none; }
 .showcase .date-popover { width: max-content; max-width: calc(100vw - 32px); }
+.showcase .portal-dialog .date-popover { width: 100%; max-width: 100%; }
 .showcase .guests-popover { width: min(340px, calc(100vw - 32px)); display: grid; gap: 14px; }
 .showcase .popover-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .showcase .range-tabs { display: flex; align-items: center; gap: 6px; flex: 1; }

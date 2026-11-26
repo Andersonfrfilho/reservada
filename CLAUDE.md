@@ -100,6 +100,16 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   Site > Fotos (`/v1/settings/photos`); ficam em `product_images` pelo `TenantMediaStore`, servidas por `/v1/public/:slug/media/:id` (cache, ETag, tipo pelos bytes;
   SVG só por lista fechada que recusa, `modules/media/svgSafety.ts`). Sem marca configurada vale a marca padrão do produto. Logo e favicon são sempre os da empresa (ou o padrão): nenhum selo, nenhuma variante gerada.
   Fora de produção, uma faixa fixa no topo do site e do painel (`EnvironmentBanner`, `role=status`) avisa "Ambiente de homologação — dados de teste".
+- Login do hóspede por **telefone (WhatsApp) + CPF**, sem e-mail nem senha (decisão do dono, 2026-11-26): a conta nasce na pré-reserva do site
+  (`guestCpf` obrigatório sem sessão, e-mail opcional) ou em `POST /guests`; o CPF só existe como HMAC-SHA256 com `GUEST_IDENTITY_PEPPER`
+  (obrigatório fora de `NODE_ENV=test`) + 3 últimos dígitos (`***.***.**9-01`); login só lê as reservas do próprio hóspede; 5 falhas por telefone
+  bloqueiam 15 min (existente ou não, mesma resposta). Contas antigas e-mail/senha ficam nas linhas, sem entrada na tela (`guest_accounts.email`/`password_hash` nulos nas novas).
+- Datas ocupadas (2026-11-26): só reserva `confirmed` segura noites; a constraint `reservations_no_overlap` (btree_gist, migration 0010: mesmo
+  tenant+pacote, hospedagem `[entrada, saída)`, evento do dia inicial até o final inclusive) é a garantia, e `ReservationsService` traduz a violação
+  (23P01) em 409 `RESERVATION_DATES_UNAVAILABLE`. Público e sem PII: `GET /v1/public/:slug/packages/:id/booked-dates?from&to` →
+  `{data:{packageId,ranges:[{from,to}]}}` (`to` exclusivo, período ≤ 400 dias, cache 30 s, 120/min por IP) e o lote
+  `GET /v1/public/:slug/occupied-packages?from&to` → `{data:{packageIds}}`. O site risca os dias ocupados e não deixa a faixa cruzá-los.
+  `POST /v1/public/:slug/quote-requests` (e-mail opcional) grava a reserva com `request_type='quote'` (painel mostra "Pedido de orçamento").
 - Área do hóspede fica fora do `user-module` (decisão T3.2 em `plan.md`): contagem de dias, `.ics`, "Como chegar"
   (a coordenada vem da localização cadastrada pela empresa); sem Pagar/Cancelar (fora do Pacote A).
 - `SITE_BASE_PATH` (padrão `/`): onde o site é servido; começa com `/`, sem barra final (exceto `/`), sem `..`. O bundle é igual para qualquer base: o servidor injeta `<meta name="site-base-path">` e reescreve os caminhos de asset do `index.html`; `site-config` devolve `basePath`.

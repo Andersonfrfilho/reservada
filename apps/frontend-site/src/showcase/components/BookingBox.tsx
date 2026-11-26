@@ -43,7 +43,7 @@ export function BookingBox({ offer }: { readonly offer: Offer }): ReactNode {
         </button>
       )}
       {offer.kind === 'event' && <p className="portal-note"><Icon name="clock" /><span>{EVENT_CONTRACT_NOTE}</span></p>}
-      <p className="booking-hint">Reserve aqui em poucos passos — ou fale com a gente no WhatsApp.</p>
+      <p className="booking-hint">Reserve aqui em poucos passos: a equipe confirma a data e o valor, e o status aparece na sua Área do hóspede.</p>
       <PaymentInfo />
       <DistanceWidget />
     </aside>

@@ -71,7 +71,7 @@ export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps
                 <p className="portal-note"><Icon name="edit" /><span>Conte quando e para quantas pessoas: a equipe responde com o valor pelo contato que você deixar.</span></p>
                 <form className="guest-form" noValidate onSubmit={handleSubmit}>
                   <div className="form-field">
-                    <DateRangePicker id="quoteDates" label={values.kind === 'event' ? 'Data (e até, se for mais de um dia)' : 'Datas'} isCheckOutOptional={values.kind === 'event'} range={range} blockedDays={blockedDays}
+                    <DateRangePicker id="quoteDates" label={values.kind === 'event' ? 'Data (e até, se for mais de um dia)' : 'Datas'} isCheckOutOptional={values.kind === 'event'} range={range} blockedDays={blockedDays} isCompact
                       onChange={(next) => { form.setField('checkIn', next.checkIn === undefined ? '' : toIso(next.checkIn)); form.setField('checkOut', next.checkOut === undefined ? '' : toIso(next.checkOut)); }} />
                     <span className="field-error" role="alert">{errors.checkIn ?? errors.checkOut ?? ''}</span>
                   </div>
@@ -81,7 +81,7 @@ export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps
                   <PortalField id="quote-guestName" label="Nome" icon="user" error={errors.guestName}>
                     <input id="quote-guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} onChange={(event) => form.setField('guestName', event.target.value)} />
                   </PortalField>
-                  <PortalField id="quote-guestPhone" label="WhatsApp" icon="phone" error={errors.guestPhone}>
+                  <PortalField id="quote-guestPhone" label="Telefone" icon="phone" error={errors.guestPhone}>
                     <input id="quote-guestPhone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(00) 99999-9999" value={values.guestPhone} aria-invalid={errors.guestPhone !== undefined} onChange={(event) => form.setField('guestPhone', maskPhone(event.target.value))} />
                   </PortalField>
                   <PortalField id="quote-guestEmail" label="E-mail" icon="mail" hint="opcional" error={errors.guestEmail}>

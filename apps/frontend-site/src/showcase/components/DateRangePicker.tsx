@@ -25,6 +25,8 @@ type DateRangePickerProps = {
   readonly blockedDays?: BlockedDays;
   // Opens the calendar when this number changes (the prototype's `openDates` after picking a unit).
   readonly openSignal?: number;
+  // Inside a dialog: one month, so the calendar fits the dialog width instead of being clipped.
+  readonly isCompact?: boolean;
 };
 
 function startOfMonth(date: Date): Date {
@@ -42,7 +44,7 @@ function summaryOf(checkIn: Date | undefined, checkOut: Date | undefined): strin
 
 // The prototype's date range picker (docs/preview date-range-picker.js + date-range-markup.js): trigger, Entrada/Saída
 // tabs, quick picks, months with national holidays, hover preview and a bottom sheet on narrow screens.
-export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional = false, blockedDays = NO_BLOCKED_DAYS, openSignal = 0 }: DateRangePickerProps): ReactNode {
+export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional = false, blockedDays = NO_BLOCKED_DAYS, openSignal = 0, isCompact = false }: DateRangePickerProps): ReactNode {
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -55,7 +57,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   const [hover, setHover] = useState<Date | undefined>(undefined);
   const [edge, setEdge] = useState<'in' | 'out'>('in');
   const picks = useMemo<readonly QuickPick[]>(() => (popover.isOpen ? listQuickPicks() : []), [popover.isOpen]);
-  const monthCount = isWide ? 2 : 1;
+  const monthCount = isWide && !isCompact ? 2 : 1;
   const isComplete = checkIn !== undefined && (checkOut !== undefined || isCheckOutOptional);
   const value = formatRangeLabel(checkIn, checkOut);
   useScrollLock(popover.isOpen && !isWide);

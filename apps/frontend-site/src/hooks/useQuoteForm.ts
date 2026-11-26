@@ -28,7 +28,7 @@ export type QuoteFieldErrors = { readonly [Key in keyof QuoteFormValues]?: strin
 export function validateQuote(values: QuoteFormValues): QuoteFieldErrors {
   const errors: { -readonly [Key in keyof QuoteFormValues]?: string } = {};
   if (values.guestName.trim().length < 2) errors.guestName = 'Informe seu nome.';
-  if (!isCompletePhone(values.guestPhone)) errors.guestPhone = 'Informe um WhatsApp com DDD.';
+  if (!isCompletePhone(values.guestPhone)) errors.guestPhone = 'Informe o telefone com DDD.';
   if (values.guestEmail.trim() !== '' && !EMAIL_PATTERN.test(values.guestEmail.trim())) errors.guestEmail = 'E-mail inválido.';
   if (values.checkIn === '') errors.checkIn = 'Escolha a data.';
   else if (values.checkIn < todayIso()) errors.checkIn = 'A data não pode estar no passado.';

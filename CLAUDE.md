@@ -15,7 +15,7 @@ Multi-estabelecimento desde o início (`tenant`), mas com um cliente só: Sítio
 - **Spec 003 (migração para os SDKs) concluída até a T4.2** (`specs/003-migracao-sdks/`; evidência em `evidence.md`,
   lacunas dos SDKs em `design-fase1.md`). Pendentes: T4.3 (Railway staging, só com OK do Anderson; seguir o roteiro de
   `plan.md` § "Decisão: migrations destrutivas" — `pg_dump` antes, histórico de conversas descartado por decisão do
-  dono), respostas rápidas (PR draft `adatechnology-packages#20`, ligar depois da publicação) e remoto git.
+  dono), e remoto git. Em 2026-11-26 entraram os SDKs publicados (PRs #20–#26, ver `evidence.md` § "SDKs publicados em 2026-11-26").
 - Spec 001 é o desenho do produto inteiro (Pacotes B e C), com perguntas abertas — não executar ainda.
 
 ## Como rodar (local)
@@ -46,6 +46,16 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   seguida chama a equipe. Conversa do painel = sessão do módulo (`conversations.service.ts`).
   Contatos (nome) em `contacts`, atualizados pelo hook `onMessageReceived`. Simulador: `WHATSAPP_MODE=simulator`,
   `appSecret` aleatório por boot, número de teste com `0` na frente (`toPreviewContact`), sem rota de webhook.
+- SDKs da casa (versões exatas): `meta-whatsapp-contracts` 0.11.0, `meta-whatsapp-module` 0.14.0, `conversations-ui` 0.19.0,
+  `user-contracts`/`user-module`/`user-ui` 0.5.0.
+- Respostas rápidas (`meta-whatsapp-module` 0.14.0): rotas `/v1/whatsapp/quick-replies` (`modules/whatsapp/quickRepliesHttp.ts`, no `combineModuleHttp`);
+  leitura com `conversations:manage`, escrita só com `bot:manage` (dono e gerente). Painel: picker na conversa e Robô → Respostas rápidas
+  (`QuickRepliesWorkspace`). Seed `seedQuickReplies` (5 textos do sítio, idempotente por atalho). Só texto.
+- Grafos do robô: cada um nasce com `seedVersion` (`v1-` + hash do conteúdo) e `ensureBotFlows` chama `flows.reseed` no boot; `syncFaqRoutes` faz o mesmo ao mudar a
+  FAQ. Grafo que o dono editou no painel nunca é tocado; os criados antes do campo contam como editados (passo único de recriação em `evidence.md`).
+- Envio do robô: `sendRetry` (3 tentativas, só falha de rede; timeout não repete); esgotado, `bot.reply_failed` guarda `attempts` e a conversa vai para a equipe.
+- Login "lembrar de mim": `session.rememberMe` do `user-module`; cookie de refresh só com o token (cookie `m~`/`s~` antigo vale uma vez como dica). Teto absoluto de
+  sessão (`absoluteExpiresInSeconds`) desligado: quebra o refresh com postgres-js (bug do SDK, ver `design-fase1.md` lacuna 27).
 - Painel e login pelos SDKs (spec 003 fase 2): conversas, simulador e fluxos pelo `conversations-ui`; login e
   equipe pelo `user-module` (público `staff`) + `user-ui`; cardápio e pacotes pelo `catalog-module` + `products-ui`
   (rotas do módulo montadas pelo `module-http`, fotos em `product_images`). Estado e lacunas em
@@ -62,7 +72,7 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
 - Textos do robô e a resposta sugerida da reserva = modelos do `notification-module` (`modules/notification/`; padrão em
   `bot/shared/botTexts.constant.ts` com `{{…}}`). Painel: Robô → Textos (`TemplateDefinitionsEditor`). Os nós dos fluxos
   levam `{{botText_<chave>}}`, resolvido por empresa em `resolveVariables`; erros por tipo de pergunta, handoff e
-  `text_too_long` também são editáveis; só o rótulo do botão do menu segue no código (lacuna 16).
+  `text_too_long` e o rótulo do botão do menu (`menu_button`) também são editáveis.
 - Robô (decisões do dono, 2026-11-26): hospedagem e eventos perguntam datas e pessoas antes de listar pacotes e só
   mostram os que comportam o grupo; menu tem "Ver no site" (`PUBLIC_BASE_URL` + `/reservas/produtos`). Nunca prometer
   disponibilidade nem pagamento online (Cláusulas 1.5/1.9): valor é "Diária a partir de …, valor final confirmado pela

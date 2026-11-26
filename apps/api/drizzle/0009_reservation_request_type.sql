@@ -1,0 +1,2 @@
+ALTER TABLE "reservations" ADD COLUMN "request_type" varchar(20) DEFAULT 'reservation' NOT NULL;--> statement-breakpoint
+ALTER TABLE "reservations" ADD CONSTRAINT "reservations_request_type_check" CHECK ("reservations"."request_type" IN ('reservation', 'quote'));

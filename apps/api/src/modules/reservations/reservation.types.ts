@@ -6,6 +6,7 @@ export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
 export const RESERVATION_CHANNELS = ['whatsapp', 'site', 'panel'] as const;
 export type ReservationChannel = (typeof RESERVATION_CHANNELS)[number];
 export type ReservationKind = 'lodging' | 'event';
+export type ReservationRequestType = 'reservation' | 'quote';
 
 export const RESERVATION_STATUS_LABEL: Readonly<Record<ReservationStatus, string>> = {
   pending: 'Pré-reserva (aguardando confirmação)',
@@ -33,6 +34,7 @@ export type ReservationView = {
   readonly code: string;
   readonly channel: ReservationChannel;
   readonly kind: ReservationKind;
+  readonly requestType: ReservationRequestType;
   readonly status: ReservationStatus;
   readonly statusNote: string;
   readonly packageId: string | null;
@@ -69,6 +71,7 @@ export function toReservationView(params: {
     code: row.code,
     channel: row.channel as ReservationChannel,
     kind: row.kind as ReservationKind,
+    requestType: row.requestType as ReservationRequestType,
     status: row.status as ReservationStatus,
     statusNote: row.statusNote,
     packageId: row.packageId,

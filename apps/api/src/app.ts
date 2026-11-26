@@ -29,6 +29,7 @@ import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { buildGuestsRoutes } from '@/modules/guests/guests.routes';
 import { GUEST_SESSION_COOKIE, GuestsService } from '@/modules/guests/guests.service';
 import { ReservationClaimsService } from '@/modules/guests/reservationClaims.service';
+import { buildAvailabilityRoutes } from '@/modules/reservations/availability.routes';
 import { buildReservationsRoutes } from '@/modules/reservations/reservations.routes';
 import { ReservationsService } from '@/modules/reservations/reservations.service';
 import type { ContentModule } from '@adatechnology/content-module';
@@ -108,6 +109,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildConversationsRoutes({ conversationsService, realtimeHub }),
     ...buildWhatsAppRoutes({ environment, database, whatsapp, conversationsService, tenantsService }),
     ...buildFlowsRoutes({ whatsapp }),
+    ...buildAvailabilityRoutes({ reservationsService, tenantsService }),
     ...buildReservationsRoutes({ reservationsService, conversationsService, tenantsService, botTexts }),
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),

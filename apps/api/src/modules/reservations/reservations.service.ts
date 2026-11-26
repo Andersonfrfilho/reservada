@@ -2,7 +2,7 @@
 import { sessions } from '@adatechnology/meta-whatsapp-module';
 import { products } from '@adatechnology/catalog-module';
 import { users } from '@adatechnology/user-module/schema';
-import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { auditEvents, contacts, reservationClaimTokens, reservations } from '@/infra/database/schema';
@@ -11,22 +11,43 @@ import { parseGuestLimit } from '@/modules/catalog/packageCapacity';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
-import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
+import { NotFoundError, ReservationDatesUnavailableError, ValidationError } from '@/shared/errors/AppError';
 import { canonicalPhoneSql, formatPhone } from '@/shared/text/formatters';
 import { insertWithUniqueCode } from '@/shared/text/publicCode';
+import { addDaysToIso } from '@/shared/time/dates';
 
 import {
   toReservationView, type AuditEntryView, type ReservationChannel, type ReservationInput, type ReservationRow,
-  type ReservationStatus, type ReservationView,
+  type ReservationRequestType, type ReservationStatus, type ReservationView,
 } from './reservation.types';
 
 const RESERVATION_CODE_PREFIX = 'RES';
+const EXCLUSION_VIOLATION = '23P01';
+
+export type BookedRange = { readonly packageId: string; readonly from: string; readonly to: string };
+
+function isExclusionViolation(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const code = (error as { code?: unknown }).code ?? (error as { cause?: { code?: unknown } }).cause?.code;
+  return code === EXCLUSION_VIOLATION;
+}
+
+// The `reservations_no_overlap` constraint is the guarantee; this only turns its violation into the 409 the panel shows.
+async function guardOverlap<TResult>(run: () => Promise<TResult>): Promise<TResult> {
+  try {
+    return await run();
+  } catch (error) {
+    if (isExclusionViolation(error)) throw new ReservationDatesUnavailableError();
+    throw error;
+  }
+}
 
 export type CreateReservationParams = {
   readonly executor?: DatabaseExecutor;
   readonly tenantId: string;
   readonly channel: ReservationChannel;
   readonly input: ReservationInput;
+  readonly requestType?: ReservationRequestType | undefined;
   readonly guestAccountId?: string | undefined;
   readonly createdByStaffId?: string | undefined;
   readonly ip?: string | undefined;
@@ -61,7 +82,7 @@ export class ReservationsService {
       insert: (code) => executor.transaction(async (savepoint) => {
         const [inserted] = await savepoint.insert(reservations).values({
           tenantId: params.tenantId, code, contactId: contact.id, guestAccountId: params.guestAccountId ?? null,
-          channel: params.channel, kind: input.kind, packageId: input.packageId, packageName,
+          channel: params.channel, kind: input.kind, requestType: params.requestType ?? 'reservation', packageId: input.packageId, packageName,
           guestName: input.guestName.trim(), guestPhone: contact.phone, guestEmail: input.guestEmail?.trim().toLowerCase() || null,
           checkIn: input.checkIn, checkOut: input.checkOut, guests: input.guests, notes: input.notes.trim(),
           createdByStaffId: params.createdByStaffId ?? null,
@@ -112,11 +133,11 @@ export class ReservationsService {
     ensureDateOrder(input);
     const packageName = await this.resolvePackageName({ executor: this.database, tenantId: params.tenantId, packageId: input.packageId, guests: input.guests });
     const contact = await this.contactsRepository.upsert({ executor: this.database, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
-    const [row] = await this.database.update(reservations).set({
+    const [row] = await guardOverlap(() => this.database.update(reservations).set({
       kind: input.kind, packageId: input.packageId, packageName, guestName: input.guestName.trim(), guestPhone: contact.phone,
       contactId: contact.id, guestEmail: input.guestEmail?.trim().toLowerCase() || null, checkIn: input.checkIn,
       checkOut: input.checkOut, guests: input.guests, notes: input.notes.trim(), updatedAt: new Date(),
-    }).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).returning();
+    }).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).returning());
     if (!row) throw new NotFoundError('Reserva');
     await recordAudit({
       executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
@@ -128,9 +149,9 @@ export class ReservationsService {
 
   async setStatus(params: ActorParams & { readonly reservationId: string; readonly status: ReservationStatus; readonly note: string }): Promise<ReservationView> {
     const current = await this.findRow(params);
-    const [row] = await this.database.update(reservations)
+    const [row] = await guardOverlap(() => this.database.update(reservations)
       .set({ status: params.status, statusNote: params.note.trim(), updatedAt: new Date() })
-      .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).returning();
+      .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).returning());
     if (!row) throw new NotFoundError('Reserva');
     if (params.status === 'cancelled' || params.status === 'refused') {
       await this.database.update(reservationClaimTokens).set({ usedAt: new Date() })
@@ -143,6 +164,22 @@ export class ReservationsService {
     });
     this.publish({ tenantId: params.tenantId, reservationId: row.id });
     return this.toView({ tenantId: params.tenantId, row, executor: this.database });
+  }
+
+  // Nights held by confirmed reservations (pending ones hold nothing). `to` is exclusive: the check-out day for a stay, the day after for an event.
+  async listBookedRanges(params: { readonly tenantId: string; readonly from: string; readonly to: string; readonly packageId?: string }): Promise<BookedRange[]> {
+    const conditions: SQL[] = [
+      eq(reservations.tenantId, params.tenantId), eq(reservations.status, 'confirmed'), lt(reservations.checkIn, params.to),
+      gte(sql`COALESCE(${reservations.checkOut}, ${reservations.checkIn})`, params.from),
+    ];
+    conditions.push(params.packageId ? eq(reservations.packageId, params.packageId) : sql`${reservations.packageId} IS NOT NULL`);
+    const rows = await this.database.select({ packageId: reservations.packageId, kind: reservations.kind, checkIn: reservations.checkIn, checkOut: reservations.checkOut })
+      .from(reservations).where(and(...conditions)).orderBy(asc(reservations.checkIn));
+    return rows.flatMap((row) => {
+      if (row.packageId === null) return [];
+      const to = row.kind === 'lodging' ? row.checkOut : addDaysToIso({ isoDate: row.checkOut ?? row.checkIn, days: 1 });
+      return to === null || to <= params.from ? [] : [{ packageId: row.packageId, from: row.checkIn, to }];
+    });
   }
 
   async listForGuest(params: { readonly tenantId: string; readonly guestAccountId: string }): Promise<ReservationRow[]> {

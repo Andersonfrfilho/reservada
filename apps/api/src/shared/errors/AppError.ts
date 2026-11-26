@@ -41,6 +41,12 @@ export class ReservationAlreadyLinkedError extends DomainError {
   }
 }
 
+export class ReservationDatesUnavailableError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.RESERVATION_DATES_UNAVAILABLE, message: 'Estas datas já estão reservadas para este pacote', status: 409 });
+  }
+}
+
 export class UnauthenticatedError extends DomainError {
   constructor(message = 'Sessão inválida ou expirada') {
     super({ code: ERROR_CODES.UNAUTHENTICATED, message, status: 401 });

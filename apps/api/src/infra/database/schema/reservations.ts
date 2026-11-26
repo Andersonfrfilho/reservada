@@ -11,14 +11,21 @@ export const guestAccounts = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     tenantId: uuid('tenant_id').notNull().references(() => tenants.id),
     name: varchar('name', { length: 120 }).notNull(),
-    email: varchar('email', { length: 200 }).notNull(),
+    // Nullable since the phone + CPF login: legacy e-mail/password rows keep their values, new rows carry none.
+    email: varchar('email', { length: 200 }),
     phone: varchar('phone', { length: 20 }).notNull(),
-    passwordHash: varchar('password_hash', { length: 255 }).notNull(),
+    passwordHash: varchar('password_hash', { length: 255 }),
+    // HMAC-SHA256 (server pepper) of phone + CPF digits; only the last 3 digits are kept for the masked display.
+    cpfHash: varchar('cpf_hash', { length: 64 }),
+    cpfLastDigits: varchar('cpf_last_digits', { length: 3 }),
     failedLogins: integer('failed_logins').notNull().default(0),
     lockedUntil: timestamp('locked_until', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [uniqueIndex('guest_accounts_tenant_email_unique').on(table.tenantId, table.email)],
+  (table) => [
+    uniqueIndex('guest_accounts_tenant_email_unique').on(table.tenantId, table.email),
+    uniqueIndex('guest_accounts_tenant_phone_cpf_unique').on(table.tenantId, table.phone).where(sql`${table.cpfHash} IS NOT NULL`),
+  ],
 );
 
 export const guestSessions = pgTable('guest_sessions', {
@@ -39,6 +46,8 @@ export const reservations = pgTable(
     guestAccountId: uuid('guest_account_id').references(() => guestAccounts.id),
     channel: varchar('channel', { length: 20 }).notNull(),
     kind: varchar('kind', { length: 20 }).notNull(),
+    // `quote`: a request for a price, not for held dates (site "Pedir orçamento").
+    requestType: varchar('request_type', { length: 20 }).notNull().default('reservation'),
     // catalog-module product id (schema catalog, no FK across schemas).
     packageId: uuid('package_id'),
     packageName: varchar('package_name', { length: 120 }),
@@ -62,6 +71,7 @@ export const reservations = pgTable(
     check('reservations_status_check', sql`${table.status} IN ('pending', 'confirmed', 'refused', 'cancelled')`),
     check('reservations_channel_check', sql`${table.channel} IN ('whatsapp', 'site', 'panel')`),
     check('reservations_kind_check', sql`${table.kind} IN ('lodging', 'event')`),
+    check('reservations_request_type_check', sql`${table.requestType} IN ('reservation', 'quote')`),
     check('reservations_guests_check', sql`${table.guests} > 0`),
     check('reservations_dates_check', sql`${table.checkOut} IS NULL OR ${table.checkOut} >= ${table.checkIn}`),
   ],

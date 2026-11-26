@@ -27,7 +27,7 @@ export function LoginPage(): ReactNode {
           <SignInScreen
             showRememberMe
             labels={LOGIN_LABELS}
-            header={<BrandImage variant="logo" alt={brandName} height={64} />}
+            header={<BrandImage variant="logo" alt={brandName} height={150} />}
             footer={<p>Entre para cuidar das conversas, reservas e pedidos.</p>}
           />
         </UserProvider>

@@ -57,3 +57,9 @@ export function formatIsoDateBr(isoDate: string): string {
 export function describeIsoDate(isoDate: string): string {
   return `${formatIsoDateBr(isoDate)} (${WEEKDAY_NAMES[weekdayOf(isoDate)]})`;
 }
+
+export function addDaysToIso(params: { readonly isoDate: string; readonly days: number }): string {
+  const moment = new Date(`${params.isoDate}T00:00:00Z`);
+  moment.setUTCDate(moment.getUTCDate() + params.days);
+  return moment.toISOString().slice(0, 10);
+}

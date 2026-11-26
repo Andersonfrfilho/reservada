@@ -34,7 +34,7 @@ make tenant-import PACK=<dir> [DATABASE_URL=<url>] [DRY_RUN=1] [CONFIRM=1]   # i
 make e2e                       # roteiro Playwright (scripts/e2e/README.md)
 ```
 
-Login de dev: `dono@exemplo.local` / `exemplo-dev-2026` (empresa de demonstração "Pousada Exemplo", slug `pousada-exemplo`). `WHATSAPP_MODE=simulator` em dev: nada sai para a
+Login de dev: `dono@exemplo.local` / `exemplo-dev-2026` (empresa de demonstração "Pousada Exemplo", slug `pousada-exemplo`). Servidor local extra na porta 4120 (`bun src/main.ts` com `envs/env.dev` e `DATABASE_URL`/`DEFAULT_TENANT_SLUG` de outro banco, só para demonstrar um pacote de empresa real ao dono): depois de `make build`, reiniciar o processo para pegar código novo da API. `WHATSAPP_MODE=simulator` em dev: nada sai para a
 Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conversa (Conversas → "Novo contato de teste"). Em staging/produção `WHATSAPP_MODE=meta` exige
 `META_APP_SECRET`, `META_VERIFY_TOKEN`, `META_ACCESS_TOKEN`, `META_PHONE_NUMBER_ID` (boot falha sem eles).
 
@@ -53,7 +53,7 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   Contatos (nome) em `contacts`, atualizados pelo hook `onMessageReceived`. Simulador: `WHATSAPP_MODE=simulator`,
   `appSecret` aleatório por boot, número de teste com `0` na frente (`toPreviewContact`), sem rota de webhook.
 - SDKs da casa (versões exatas): `meta-whatsapp-contracts` 0.11.0, `meta-whatsapp-module` 0.14.0, `conversations-ui` 0.19.1,
-  `user-contracts` 0.5.0, `user-module`/`user-ui` 0.5.1, `products-ui` 0.3.1, `customer-module` 0.1.3, `customer-contracts` 0.1.1, `customers-ui` 0.1.0.
+  `user-contracts` 0.5.0, `user-module`/`user-ui` 0.5.1, `products-ui` 0.3.1, `customer-module` 0.1.3, `customer-contracts` 0.1.1, `customers-ui` 0.1.0, `secret-envelope` 0.1.0.
 - Respostas rápidas (`meta-whatsapp-module` 0.14.0): rotas `/v1/whatsapp/quick-replies` (`modules/whatsapp/quickRepliesHttp.ts`, no `combineModuleHttp`);
   leitura com `conversations:manage`, escrita só com `bot:manage` (dono e gerente). Painel: picker na conversa e Robô → Respostas rápidas
   (`QuickRepliesWorkspace`). As respostas iniciais vêm do pacote da empresa (`quickReplies.json`, idempotente por atalho). Só texto.
@@ -96,7 +96,14 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
 - IP do cliente (rate limit): `TRUSTED_PROXY_HEADER` (`none` padrão, `x-real-ip`, `x-forwarded-for` = último salto) em `infra/http/clientIp.ts`; staging e
   produção usam `x-real-ip` (a borda do Railway sobrescreve; confirmar no staging, ver `evidence.md`). Telefone: `canonicalPhone` (com/sem o nono dígito) liga reserva e conversa.
 - Horário do pedido antecipado aceita `12`, `12h`, `12h30`, `12:30` (nó de texto + `parseClockTime` + ação `normalize_order_time`).
-- Marca por empresa (spec 004): logo, símbolo, versão clara e favicon enviados em Painel > Site > Marca (`/v1/settings/brand`), fotos de abertura e galeria em
+- Migrations do app (`apps/api/drizzle`, 0000–0016, todas com snapshot e entrada no journal; `make db-migrate`): 0012 mesa, 0013 exceções de horário, 0014 perfil e certificado da empresa,
+  0015 `media_versions`, 0016 `whatsapp_media_objects` e as tabelas da figurinha (`IF NOT EXISTS`, idempotente em bancos que já as tinham). Não há mais tabela criada fora do journal (`ensure*Table` removidos).
+  Os SDKs rodam as próprias migrations antes (`runMigrations`). Para gerar: `cd apps/api && bunx drizzle-kit generate --name <nome>`.
+- Editor de foto (2026-11-26): `@adatechnology/image-editor-ui` (ainda sobreposto em `node_modules` do painel, PR draft no adatechnology-packages; **não** declarado no `package.json` até publicar, ver `design-fase1.md`).
+  Versões de foto em `media_versions` (original intacta, `is_current`, texto alternativo e ponto focal): `POST /v1/settings/photos/:kind/:id/versions` e `/revert`; `GET /v1/public/:slug/site` traz `photoDetails`
+  e o site aplica `object-position`. Painel: `PhotoEditorDialog` em Fotos do site, Marca, Minha foto e Usuários.
+- Empresa (2026-11-26): página `/painel/empresa` com abas Identificação, Contato e endereço, Marca, Horário e Certificado (`CompanyPage`); `/v1/company*` exige a permissão `company:manage` (só o dono; a aba Horário também abre para o gerente). Nome fantasia = `tenants.name`; razão social, CNPJ (`isValidCnpj`, módulo puro compartilhado `shared/text/cnpj.ts`), inscrições, contato e endereço em `company_profiles`; cores e par de fontes em `site_settings.theme` (catálogo fechado `FONT_PAIRS`; vazio = visual do produto; o site e o painel aplicam em runtime por `applyTheme`, vindo de `theme` em `GET /v1/public/:slug/site`; cor principal = `--teal-dark`, apoio = `--peach`, contraste ≥ 4,5:1 conferido no servidor). Certificado A1 (.pfx/.p12): `PUT /v1/company/certificate` (multipart `file` + `password`) abre o PKCS#12 (`node-forge`), guarda arquivo e senha cifrados no `@adatechnology/secret-envelope` (AAD por empresa e campo) em `company_certificates`; a senha nunca volta. Chave: `SECRET_ENVELOPE_KEY` (32 bytes em base64, obrigatória fora de `NODE_ENV=test`) e `SECRET_ENVELOPE_KEY_ID`. Aviso de vencimento (30/7/1 dias e vencido, uma vez por marco) em `CertificateExpiryCheck` (laço diário com trava consultiva no Postgres); o envio ao dono é `notifyOwnersOfCertificate`, ainda sem o `notifyStaff` do painel ligado. O certificado serve à NFS-e (pacote futuro).
+- Marca por empresa (spec 004): logo, símbolo, versão clara e favicon enviados em Painel > Empresa > Marca (`/v1/settings/brand`), fotos de abertura e galeria em
   Site > Fotos (`/v1/settings/photos`); ficam em `product_images` pelo `TenantMediaStore`, servidas por `/v1/public/:slug/media/:id` (cache, ETag, tipo pelos bytes;
   SVG só por lista fechada que recusa, `modules/media/svgSafety.ts`). Sem marca configurada vale a marca padrão do produto. Logo e favicon são sempre os da empresa (ou o padrão): nenhum selo, nenhuma variante gerada.
   Fora de produção, uma faixa fixa no topo do site e do painel (`EnvironmentBanner`, `role=status`) avisa "Ambiente de homologação — dados de teste".
@@ -123,28 +130,27 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   (`apps/api/src/infra/database/tenant-packs/pousada-exemplo/`): `make dev` (`db:seed`) importa esse pacote. O pacote de uma empresa real
   fica **fora** do repositório (`ada-technology/projetos-fechados/<cliente>/dados/tenant-pack/`).
   Só a primeira unidade de `units` (sede) é usada hoje; as demais esperam a spec 005.
-- Figurinha de boas-vindas (2026-11-26): o nó `welcome_sticker` (ação `send_sticker`) abre o grafo `main`; `createWelcomeStickerAction` manda um WebP estático 512x512 (≤100 KB, fundo transparente, `sendMedia({ asSticker: true })`) gerado
-  com `sharp` (módulo `modules/bot/welcomeSticker/`) a partir do **logo** da empresa, ou do **símbolo** quando o logo é largo (proporção > 1,5) ou só há símbolo. Sem logo nem símbolo não envia nada (nunca usa a marca do produto).
-  Guardada em `product_images` e regerada sozinha quando a imagem da marca muda (`source_key`) ou em "Gerar de novo". Ajustes por empresa em Robô → Figurinha (`/v1/bot/welcome-sticker`, `bot:manage`): ligada por padrão, "só no
-  primeiro contato" (padrão; `welcome_sticker_deliveries` com claim atômico por telefone) ou "a cada nova conversa". Tabelas `welcome_sticker_settings`/`welcome_sticker_deliveries` criadas por `ensureWelcomeStickerTables`
-  (fora do journal do drizzle, como `whatsapp_media_objects`). O transcript guarda `payload.mediaUrl` (link público estável) e `conversationViews` o repassa. Depende do contracts/provider/module com `asSticker` (PR draft no adatechnology-packages,
-  branch `feat/send-sticker`); quando sair, trocar o corpo de `welcomeStickerAction.ts` por `createSendStickerAction`.
-- Exportação de listas (2026-11-26): `GET /v1/exports/<área>?format=csv|xlsx&scope=all|page&<filtros da lista>` (`reservations`, `orders`, `customers`, `audit`, `documents`, `staff`; `modules/exports/`, `shared/http/listExport.ts`). Roda o handler da própria lista (mesma permissão, busca, filtros e ordenação), CSV em streaming (BOM, `;`, vírgula decimal, aspa simples antes de `=+-@`), XLSX por `write-excel-file`; teto de 20.000 linhas (422 `EXPORT_TOO_LARGE`), 20 pedidos/min por usuário, auditoria `list.exported` (área, formato, escopo, linhas, filtros; a busca vira `[informada]`). Painel: `ExportMenu` + total em `FilterBar` (Reservas, Pedidos, Clientes, Atividade). Documentos e Usuários têm o endpoint e esperam o slot `renderExport` do PR draft adatechnology-packages#40 (Novidades também, sem endpoint ainda); Conversas filtra em memória no SDK, falta lista paginada no servidor.
-- Dinheiro em centavos inteiros (exato; a regra de banco proíbe ponto flutuante).
+- Horário de atendimento (2026-11-26): vários intervalos por dia (pausa para almoço) e exceções por data. `tenants.business_hours` (jsonb) é a lista plana de
+  intervalos (o mesmo `weekday` repete; dado antigo, um por dia, continua válido) e `tenants.business_exceptions` (jsonb, migration 0013) guarda as datas
+  `closed` ou `special`. Regra de negócio em `modules/tenants/shared/businessSchedule.ts` (`resolveBusinessDay`, `isOpenAt`: fim exclusivo, fuso do tenant) e zod em
+  `businessSchedule.schema.ts` (API e pacote da empresa). O `meta-whatsapp-module` já aceita várias janelas por dia e `closedDates`; o horário especial de uma data é
+  resolvido no app, no momento da checagem (`toModuleBusinessHours`), sem mudar o SDK. Reserva de mesa lê por `tableBookingHours.ts`; o site, por
+  `GET /v1/public/:slug/business-hours`. Painel: seção `BusinessHoursSection` (aba Horário da página Empresa; `/painel/horario` redireciona para `/painel/empresa#horario`).
 - Clientes (2026-11-26): `customer-module` 0.1.3 + `customers-ui` 0.1.0 (`modules/customers/`; migrations no schema `customer`, rodadas em `runMigrations`).
   Rotas do módulo no `combineModuleHttp`, base `/v1/clients` (`/customers`, `/customer-settings`): leitura `customers:read` (dono, gerente, recepção), escrita
+  `customers:write` (dono, gerente), catálogo de campos e máscara do telefone só o dono; `companyId` sempre do token (BOLA por objeto). Lista própria
+  `GET /v1/clients/list` (busca por nome, e-mail, telefone só dígitos com `canonicalPhone` e documento; ordenação; filtro "Possui" e-mail/reservas/conversas),
   histórico `GET /v1/clients/customers/:id/activity` (reservas, pedidos, conversas e conta do site pelo telefone canônico) e `POST /v1/clients/backfill`.
   `CustomersSyncService` liga tudo por telefone sem duplicar: hook `ContactsRepository.onUpserted` (WhatsApp, reserva, pedido), `GuestsService.onAccountCreated`
+  e backfill idempotente no boot (`initialize`). Contato de teste (começa com 0) nunca vira cliente. Documento nunca sai em claro (`maskCustomerDocuments`); o CPF
+  da conta do site só existe como hash + 3 últimos dígitos. Painel: `/painel/clientes[/:id|/campos]` (`ClientsPage`, lista com `DataTable`).
 - Documentos e Conexão do WhatsApp (2026-11-26): arquivos das conversas pelo `meta-whatsapp-module` (`documents`) com `PostgresMediaStorage` (tabela
+  `whatsapp_media_objects`, migration 0016) e hook `onMediaReceived` -> `ingestInboundMedia`. Download por link
   assinado de 5 min (`mediaUrlSigner.ts`, `GET /v1/whatsapp/files/:token`, `nosniff`, `Content-Disposition`); lista `GET /v1/whatsapp/documents` (busca, tipo, período, quem
+  enviou; `conversations:manage`), link `GET /v1/whatsapp/documents/url`, exclusão só `bot:manage`. Simulador: `POST /v1/preview/media` + comandos `media`/`audio`
   (`features.previewMedia`, só `WHATSAPP_MODE=simulator`). `GET /v1/whatsapp/connection` (`bot:manage`) mostra modo de teste ou credenciais configuradas, sem segredo.
   Painel: grupo "WhatsApp" no menu (Conversas, Documentos `/painel/documentos`, Respostas rápidas `/painel/whatsapp/respostas`, Conexão `/painel/whatsapp/conexao`);
   `SdkSelectSkin` troca o `<select>` nativo das telas dos SDKs pelo `SelectMenu`.
-
-## SDKs da casa primeiro (regra, 2026-11-25)
-
-Antes de escrever qualquer peça de WhatsApp, robô/fluxo, simulador, painel de conversas, login, catálogo, modelos de
-mensagem ou agenda, consultar `../adatechnology-packages/docs/CATALOGO.md` e usar o módulo. O Pacote A foi escrito à mão
 - Sino da equipe (2026-11-26): `notification-module` (canal inbox, SSE em `/v1/notifications/stream`) + `notification-ui` (`NotificationBell`/`NotificationList`) no topo do painel
   (`notification/NotificationCenter.tsx`). Avisos pelo `StaffNotifier.notifyStaff({ tenantId, category, title, link, message?, dedupeKey? })`
   (`modules/notification/`, também em `application.services.notifyStaff`): destinatários = equipe ativa com a permissão da categoria
@@ -161,8 +167,8 @@ mensagem ou agenda, consultar `../adatechnology-packages/docs/CATALOGO.md` e usa
 - Figurinha de boas-vindas (2026-11-26): o nó `welcome_sticker` (ação `send_sticker`) abre o grafo `main`; `createWelcomeStickerAction` manda um WebP estático 512x512 (≤100 KB, fundo transparente, `sendMedia({ asSticker: true })`) gerado
   com `sharp` (módulo `modules/bot/welcomeSticker/`) a partir do **logo** da empresa, ou do **símbolo** quando o logo é largo (proporção > 1,5) ou só há símbolo. Sem logo nem símbolo não envia nada (nunca usa a marca do produto).
   Guardada em `product_images` e regerada sozinha quando a imagem da marca muda (`source_key`) ou em "Gerar de novo". Ajustes por empresa em Robô → Figurinha (`/v1/bot/welcome-sticker`, `bot:manage`): ligada por padrão, "só no
-  primeiro contato" (padrão; `welcome_sticker_deliveries` com claim atômico por telefone) ou "a cada nova conversa". Tabelas `welcome_sticker_settings`/`welcome_sticker_deliveries` criadas por `ensureWelcomeStickerTables`
-  (fora do journal do drizzle, como `whatsapp_media_objects`). O transcript guarda `payload.mediaUrl` (link público estável) e `conversationViews` o repassa. Depende do contracts/provider/module com `asSticker` (PR draft no adatechnology-packages,
+  primeiro contato" (padrão; `welcome_sticker_deliveries` com claim atômico por telefone) ou "a cada nova conversa". Tabelas `welcome_sticker_settings`/`welcome_sticker_deliveries` na migration 0016
+  (schema em `infra/database/schema/welcomeSticker.ts`). O transcript guarda `payload.mediaUrl` (link público estável) e `conversationViews` o repassa. Depende do contracts/provider/module com `asSticker` (PR draft no adatechnology-packages,
   branch `feat/send-sticker`); quando sair, trocar o corpo de `welcomeStickerAction.ts` por `createSendStickerAction`.
 - Exportação de listas (2026-11-26): `GET /v1/exports/<área>?format=csv|xlsx&scope=all|page&<filtros da lista>` (`reservations`, `orders`, `customers`, `audit`, `documents`, `staff`; `modules/exports/`, `shared/http/listExport.ts`). Roda o handler da própria lista (mesma permissão, busca, filtros e ordenação), CSV em streaming (BOM, `;`, vírgula decimal, aspa simples antes de `=+-@`), XLSX por `write-excel-file`; teto de 20.000 linhas (422 `EXPORT_TOO_LARGE`), 20 pedidos/min por usuário, auditoria `list.exported` (área, formato, escopo, linhas, filtros; a busca vira `[informada]`). Painel: `ExportMenu` + total em `FilterBar` (Reservas, Pedidos, Clientes, Atividade). Documentos e Usuários têm o endpoint e esperam o slot `renderExport` do PR draft adatechnology-packages#40 (Novidades também, sem endpoint ainda); Conversas filtra em memória no SDK, falta lista paginada no servidor.
 - Robô, mensagens ricas (2026-11-26): "Posso ajudar em mais algo?" tem Ver menu, Chamar a equipe e Não, obrigado (`goodbye`, encerra); `{{horarioAtendimento}}` e `{{statusAgora}}`
@@ -172,6 +178,11 @@ mensagem ou agenda, consultar `../adatechnology-packages/docs/CATALOGO.md` e usa
   (grafo `table`, `tableActions.ts`, mesma reserva `restaurant` do site). Textos já salvos de uma empresa não mudam sozinhos: "Restaurar padrão" em Robô → Textos. Depende das branches do SDK
   `feat/flow-global-cancel-back` (PR draft #36) com o dist sobreposto em `node_modules` (backup `dist.orig`).
 - Dinheiro em centavos inteiros (exato; a regra de banco proíbe ponto flutuante).
+
+## SDKs da casa primeiro (regra, 2026-11-25)
+
+Antes de escrever qualquer peça de WhatsApp, robô/fluxo, simulador, painel de conversas, login, catálogo, modelos de
+mensagem ou agenda, consultar `../adatechnology-packages/docs/CATALOGO.md` e usar o módulo. O Pacote A foi escrito à mão
 por engano (só `meta-whatsapp-provider` veio do SDK) e está sendo migrado — plano em `specs/003-migracao-sdks/plan.md`.
 Nos SDKs só entra melhoria geral; nada de empresa específica nem do Reservada.
 

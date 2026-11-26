@@ -137,7 +137,8 @@ FaqInput = { question, answer, keywords: string[], isActive, position }   FaqEnt
 
 | Método | Rota | Corpo | Resposta |
 |---|---|---|---|
-| GET/PUT | `/v1/settings/business-hours` | `{ entries: { weekday, opensAt, closesAt }[] }` | mesmo formato (dia sem entrada = fechado) |
+| GET/PUT | `/v1/settings/business-hours` | `{ entries: { weekday, opensAt, closesAt }[], exceptions?: { date, kind: 'closed'\|'special', label, intervals: { opensAt, closesAt }[] }[] }` | mesmo formato. `entries` é lista plana de intervalos: o mesmo `weekday` pode repetir (pausa para almoço = dois intervalos); por dia: início antes do fim, em ordem e sem sobreposição (400 com o campo). `exceptions` por data vencem a semana (`closed` sem intervalos; `special` com 1 a 6); omitir `exceptions` mantém as salvas. Dia sem entrada = fechado |
+| GET | `/v1/public/:slug/business-hours?from&to` | público, sem login (padrão: hoje + 13 dias; até 62 dias; 120/min por IP; cache 30 s) | `{ data: { timezone, today, openNow, weekly: { weekday, intervals }[7], days: { date, weekday, isClosed, source: 'weekly'\|'exception', label, intervals: { opensAt, closesAt }[] }[] } }`. Fim do intervalo é exclusivo; `days` já resolve as exceções (é o que o site e a reserva de mesa devem usar) |
 | GET/PUT | `/v1/settings/site` | `SiteSettings` | `SiteSettings` |
 
 ```

@@ -344,3 +344,44 @@ Verificado localmente com o `dist` do PR sobreposto em `node_modules/.bun/@adate
 Pendente do mesmo PR (mesmo padrão, após publicar products-ui / conversations-ui):
 - `ProductForm renderTimeInput={({ id, label, value, onChange }) => <Field…><TimeInput aria-label={label} value={value} onChange={onChange} /></Field>}`
 - `DocumentsWorkspace renderDateInput={({ label, value, onChange }) => <SingleDatePicker id={label} value={value} onChange={onChange} />}`
+
+## Editor de foto (aguarda PR)
+
+Pedido do dono (2026-11-26): "cadê o editar foto?". Pacote geral novo `@adatechnology/image-editor-ui` 0.1.0, em PR rascunho
+no `adatechnology-packages` (#38, ramo `feat/image-editor-ui`). **Dependência pendente:** enquanto o PR não é mesclado e publicado
+no npm, o `apps/frontend-panel/package.json` e o `bun.lock` **não** o declaram (declarar quebraria o `bun install` de quem clona).
+
+Para ver o editor agora (cópia local, não versionada; `node_modules` é ignorado):
+
+```bash
+cd ~/Documents/personal/adatechnology-packages-wt/image-editor-ui/packages/frontend/image-editor-ui
+pnpm install && pnpm build
+mkdir -p ~/Documents/personal/reservada-wt/sdk-migration/apps/frontend-panel/node_modules/@adatechnology/image-editor-ui
+cp -r dist package.json ~/Documents/personal/reservada-wt/sdk-migration/apps/frontend-panel/node_modules/@adatechnology/image-editor-ui/
+# depois: make build (ou o vite do painel)
+```
+
+Ao publicar: `cd apps/frontend-panel && bun add @adatechnology/image-editor-ui@0.1.0` e commitar `package.json` + `bun.lock`.
+
+O que entrou no Reservada:
+- **API (migration 0015, aditiva):** tabela `media_versions` (`asset_id` = id estável da foto nas listas do site, `media_id` = bytes da versão em `product_images`,
+  `is_original`, `is_current`, `alt_text`, `focal_x/y`, `edit` jsonb). Foto sem linhas = nunca editada (sem backfill). A original nunca é alterada.
+  Rotas: `POST /v1/settings/photos/:kind/:id/versions` (multipart `file` + `edit`, valida o JSON no zod), `POST .../:id/revert`; `GET /v1/settings/photos`
+  devolve `originalUrl`, `altText`, `focalPoint`, `versionCount`, `isEdited`, `edit`. Remover a foto apaga original e versões.
+  `GET /v1/public/:slug/site` ganha `photoDetails` (`{altText, focalPoint}` em paralelo a `photos`). Testes: `mediaVersions.test.ts`.
+- **Painel:** `ui/PhotoEditorDialog.tsx` (+ `photoEditor.css`, paleta do painel), ligado a: fotos do site (gancho `onEdit` do `ImageGalleryManager`), marca
+  (`BrandUploader`, miniatura clicável; sem versões: o envio substitui a imagem), "Minha foto" (`OwnAvatar`) e Usuários (`onEditAvatar` do `TeamWorkspace`, user-ui #34).
+- **Site:** `focalPositionStyle` aplica `object-position` na abertura (`HeroSection`, `PageHero`) e na galeria, e o texto alternativo da galeria.
+
+Lacunas: avatar e marca não têm versões (só a foto atual); `products-ui` não expõe gancho para editar a foto do produto (pedir `onEditImage` ao SDK);
+a miniatura da galeria ainda não abre o editor ao clicar (só o botão "Editar"; ajuste de uma linha no `GalleryCard`, arquivo do `ImageGalleryManager`).
+
+## Lista de produtos em tabela (2026-11-26)
+
+Pedido do dono: "em produtos falta paginação, lista zebrada com colunas e filtros". Entregue no SDK (draft PR no `adatechnology-packages`, ramo `feat/products-list-table`, base `origin/main`) como opt-in:
+`<ProductsWorkspace listing={...} />` (products-ui) + `GET /products` com `catalogIds`, `sectionIds`, `priceOnRequest`, `sortBy`, `sortDirection` e `sectionName` (catalog-module/contracts).
+No painel: `CatalogPage` liga `listing` com `SelectMenu`/`MultiSelectMenu` (`renderSelect`/`renderMultiSelect`), estado na URL (`parseProductsListQuery`/`serializeProductsListQuery`) e aviso único por lote (`updateProducts`/`deleteProducts`).
+Encaixe de exportação pronto (`renderExport`), ainda sem ligar: falta a área `products` em `exports/exportRoutes.ts` (`listPath: '/v1/products'`) — é do agente do `ExportMenu`.
+
+**Bump pendente** (depois do merge e da publicação do PR): `@adatechnology/products-ui` 0.3.1 → **0.4.0**, `@adatechnology/catalog-module` 0.3.0 → **0.4.0**, `@adatechnology/catalog-contracts` 0.2.0 → **0.3.0**
+(minor de cada um pelo changeset; confirmar com `npm view`). Enquanto isso, os `dist` construídos estão sobrepostos no `node_modules` do worktree (`dist.orig` guarda o original); `CatalogPage.tsx` usa exports que só existem nessa versão.

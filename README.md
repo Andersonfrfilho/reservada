@@ -43,3 +43,7 @@ exportado só no shell, o include do Makefile o sobrescreve e o comando recusa e
 
 Variável de ambiente `GUEST_IDENTITY_PEPPER` (mín. 32 caracteres, obrigatória fora de `NODE_ENV=test`): chave do HMAC do CPF do hóspede (login por telefone + CPF). Gere com
 `openssl rand -hex 32`, guarde fora do repositório e **não troque** em ambiente com contas: trocar invalida todos os logins por CPF existentes.
+
+Variáveis de ambiente (ver `envs/env.example`, validadas no boot por `apps/api/src/config/environment.ts`): `PUBLIC_BASE_URL` (obrigatória; origem pública, usada nos links do robô e nas URLs de mídia),
+`SECRET_ENVELOPE_KEY` (32 bytes em base64, `openssl rand -base64 32`; obrigatória fora de `NODE_ENV=test`; cifra o certificado digital A1 e a senha dele; guarde uma segunda cópia fora do ambiente e
+**não troque** com certificado já enviado) com `SECRET_ENVELOPE_KEY_ID` (padrão `v1`), `EXTRA_ALLOWED_ORIGINS` e `STATIC_ROOT` (opcionais).

@@ -383,3 +383,9 @@ Revisão independente pediu mudanças; abaixo cada achado e onde foi tratado. As
 | L7 zod nas ações do robô | `flows/actionInputs.ts`: `create_reservation_request` (datas ISO válidas, pessoas 1..500, nome <= 120, observação <= 1000) e `create_advance_order` (data, hora `HH:MM`, pessoas, nome, observação, itens com uuid e quantidade 1..50). Entrada fora do limite segue o ramo `whenIncomplete`. Teste: `botFlows.test.ts` (nome com 130 caracteres não grava reserva). |
 | L8 `;` no `.ics` | `stayCalendar.ts` escapa `;` como `\\;`. Teste: `stayAgenda.test.ts`. |
 | M1 `x-real-ip` | **Pendência da T4.3, sem alteração de código:** conferir se a borda do Railway sobrescreve `x-real-ip`; se não, usar o último salto do `x-forwarded-for` (hoje `main.ts` confia em `x-real-ip` primeiro). |
+
+### Gates da T4.2
+- `make typecheck`: verde (api, painel, site).
+- `make test ENV=test DATABASE_URL=postgres://reservada:reservada@localhost:5442/reservada_sdk_test`: **114 pass, 0 fail** (99 antes da T4.2). Uma execução intermediária falhou 2 testes (`schema "meta_whatsapp" already exists` no teste de migração); repetida 3 vezes, 114/114 (suspeita: outra execução no mesmo banco de teste ao mesmo tempo).
+- `make build`: verde. API da 4120 reiniciada; `make e2e`: **25/25 verificações ok**. Uma execução anterior falhou na etapa C porque a reserva do site caiu na 2ª página da lista do painel (20 confirmadas acumuladas no banco de dev); o roteiro agora filtra a lista pelo código.
+- Commits intermediários não compilam sozinhos: `whatsappModule.ts` (commit do M1) já importa `BUSINESS_TIME_ZONE`, definido no commit seguinte de limpeza. A árvore final passa nos gates.

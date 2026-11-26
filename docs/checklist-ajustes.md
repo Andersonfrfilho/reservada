@@ -34,12 +34,15 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 23 | Nenhum select nativo no painel e no site | 🟡 | — |
 | 24 | /painel/site: formulário alinhado, seletor visual de ícone, botões no padrão | 🟡 | site-settings-*.png |
 | 25 | Prévia ao vivo do site com destaque e rolagem até o trecho editado | 🟡 | site-settings-preview-*.png |
-| 26 | Prévia: zoom, expandir, coluna fixa, destaque da seção em foco | ⏳ | — |
-| 27 | Seletor de ícone sem sobrepor o campo vizinho | ⏳ | — |
-| 28 | Faixa cinza ao salvar o Site; logos da Marca cortados | ⏳ | — |
+| 26 | Prévia: zoom, expandir, coluna fixa, destaque da seção em foco | 🟡 | site-preview-zoom-*.png | — |
+| 26b | Prévia com zoom: arrastar para os lados; "Expandir" em 50% com divisória arrastável | ⏳ | — |
+| 27 | Seletor de ícone sem sobrepor o campo vizinho | 🟡 | — |
+| 28 | Faixa cinza ao salvar o Site; logos da Marca cortados | ✅ | site-salvar-1366/1115/375.png | — |
+| 28b | Cards da mesma linha com a mesma altura e botões alinhados no rodapé (Marca e todas as grades de cards do painel e do site) | ⏳ Marca; resto na auditoria | — |
 | 29 | Redes sociais com logos oficiais e telefone com máscara | ⏳ | — |
-| 30 | Botão "Copiar código" com espaçamento e URL pública | ⏳ | — |
+| 30 | Botão "Copiar código" com espaçamento e URL pública | 🟡 | — |
 | 31 | Fotos em lote: várias de uma vez, arrastar, reordenar, remover em lote | ⏳ | — |
+| 31b | "Enviar foto" como tile tracejado no fim da grade (não colado ao primeiro card) | ⏳ | — |
 | 32 | Editor de foto (recorte, girar, brilho, ponto focal, versões) | ⏳ | — |
 | 33 | Usuários: foto (enviar, recortar, editar, remover) e papel com descrição | ✅ | usuarios-*.png, usuarios-foto-*.png |
 | 34 | Catálogo: aviso ao salvar produto, miniaturas, fechar painel ao trocar de aba | 🟡 | — |

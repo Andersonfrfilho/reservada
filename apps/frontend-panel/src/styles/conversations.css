@@ -72,3 +72,9 @@
   .reservada-conversations { height: calc(100dvh - 230px); }
 }
 .reservada-conversations .cv-wallpaper { background-color: #f3f6f6; background-image: none; }
+
+.summary-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.summary-items li { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--line, #e3e8e8); overflow-wrap: anywhere; }
+.summary-items strong { white-space: nowrap; }
+.summary-items-total { border-bottom: 0; padding-top: 4px; font-size: 1.05rem; }
+.summary-full-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -4,7 +4,7 @@ import type { ConversationContextEntry, ConversationSummary } from '@adatechnolo
 import { formatCents, formatIsoDate } from '@/lib/format';
 
 type Context = Readonly<Record<string, unknown>>;
-type OrderLine = { readonly name: string; readonly priceCents: number; readonly quantity: number };
+export type OrderLine = { readonly name: string; readonly priceCents: number; readonly quantity: number };
 type Field = readonly [key: string, label: string, value: string | undefined];
 
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'] as const;
@@ -22,7 +22,7 @@ function weekdayDate(isoDate: string | undefined): string | undefined {
   return `${weekday} ${formatIsoDate(isoDate)}`;
 }
 
-function orderLines(context: Context): OrderLine[] {
+export function orderLines(context: Context): OrderLine[] {
   const value = context['orderItems'];
   return Array.isArray(value) ? (value as OrderLine[]) : [];
 }
@@ -69,10 +69,20 @@ function handoffReason(params: { readonly conversation: ConversationSummary; rea
 }
 
 // Every field of the current path is listed, so what the bot still has to ask shows as not collected.
-export function toSummaryEntries(params: { readonly conversation: ConversationSummary; readonly context: Context | undefined }): ConversationContextEntry[] {
+export type SummaryField = { readonly key: string; readonly label: string; readonly value: string };
+
+export function toSummaryEntries(params: {
+  readonly conversation: ConversationSummary;
+  readonly context: Context | undefined;
+  readonly onSelect?: (field: SummaryField) => void;
+}): ConversationContextEntry[] {
   const context = params.context ?? {};
   const fields = pathFields(context);
   const reason = handoffReason({ conversation: params.conversation, context });
   const all: Field[] = reason ? [...fields, ['handoffReason', 'Motivo do atendimento', reason]] : fields;
-  return all.map(([key, label, value]) => ({ key, label, value, status: value ? 'completed' : 'pending' }));
+  const { onSelect } = params;
+  return all.map(([key, label, value]) => ({
+    key, label, value, status: value ? 'completed' : 'pending',
+    ...(value && onSelect ? { onSelect: () => onSelect({ key, label, value }) } : {}),
+  }));
 }

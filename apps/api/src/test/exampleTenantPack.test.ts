@@ -43,6 +43,7 @@ describe('T3.2 example pack (Pousada Exemplo)', () => {
       restaurant: { openToVisitors: true }, stay: { checkIn: '15h', checkOut: '12h' }, eventSpace: { hours: expect.stringContaining('Salão') },
     });
     expect((site as unknown as { values: unknown[] }).values).toHaveLength(3);
+    expect((site as unknown as { heroHighlights: unknown[] }).heroHighlights).toHaveLength(3);
     expect(site.photos.hero).toHaveLength(1);
     expect(site.photos.gallery).toHaveLength(4);
     expect(site.brand.logoUrl).toMatch(/\/media\//);

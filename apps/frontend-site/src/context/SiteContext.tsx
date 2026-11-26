@@ -83,6 +83,7 @@ export function useSitePhotos(): SiteData['photos'] {
 const EMPTY_PRESENTATION: SitePresentation = {
   restaurant: { title: '', headline: '', summary: '', hours: [], highlights: [], amenities: [], openToVisitors: false },
   values: [],
+  heroHighlights: [],
   stay: { checkIn: '', checkOut: '', breakfast: '' },
   eventSpace: { hours: '' },
 };

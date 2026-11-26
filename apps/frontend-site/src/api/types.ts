@@ -42,11 +42,14 @@ export type SiteRestaurant = {
 
 export type SiteValue = { readonly icon?: string; readonly title: string; readonly text: string };
 
+export type SiteHeroHighlight = { readonly icon?: string; readonly label: string };
+
 export type SiteStay = { readonly checkIn: string; readonly checkOut: string; readonly breakfast: string };
 
 export type SitePresentation = {
   readonly restaurant: SiteRestaurant;
   readonly values: readonly SiteValue[];
+  readonly heroHighlights: readonly SiteHeroHighlight[];
   readonly stay: SiteStay;
   readonly eventSpace: { readonly hours: string };
 };

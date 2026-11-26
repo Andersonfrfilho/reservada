@@ -125,6 +125,7 @@ export type RestaurantPresentation = {
   openToVisitors: boolean;
 };
 export type SiteValue = { icon?: string; title: string; text: string };
+export type HeroHighlight = { icon?: string; label: string };
 export type StayPresentation = { checkIn: string; checkOut: string; breakfast: string };
 export type EventSpacePresentation = { hours: string };
 export type SiteLocation = { latitude?: number; longitude?: number; mapsUrl?: string; routeUrl: string };
@@ -138,6 +139,7 @@ export type SiteSettings = {
   regionLabel?: string;
   restaurant?: RestaurantPresentation;
   values?: SiteValue[];
+  heroHighlights?: HeroHighlight[];
   stay?: StayPresentation;
   eventSpace?: EventSpacePresentation;
   announcement: Announcement;

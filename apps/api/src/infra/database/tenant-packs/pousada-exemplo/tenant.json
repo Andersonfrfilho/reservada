@@ -87,6 +87,20 @@
         "text": "Fornecedores e equipe da região, só para ilustrar."
       }
     ],
+    "heroHighlights": [
+      {
+        "icon": "coffee",
+        "label": "Café da manhã de exemplo"
+      },
+      {
+        "icon": "sun",
+        "label": "Piscina de exemplo"
+      },
+      {
+        "icon": "flame",
+        "label": "Lareira de exemplo"
+      }
+    ],
     "stay": {
       "checkIn": "15h",
       "checkOut": "12h",

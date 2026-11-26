@@ -86,16 +86,18 @@ describe('T3.3 site: notice script, social links, Pixel and Google', () => {
     expect((await saveSettings(siteSettings())).status).toBe(200);
     expect(await publicSite()).toMatchObject({
       restaurant: { title: '', headline: '', summary: '', hours: [], highlights: [], amenities: [], openToVisitors: false },
-      values: [], stay: { checkIn: '', checkOut: '', breakfast: '' }, eventSpace: { hours: '' },
+      values: [], heroHighlights: [], stay: { checkIn: '', checkOut: '', breakfast: '' }, eventSpace: { hours: '' },
     });
     const filled = {
       restaurant: { title: 'Cozinha', headline: 'Sabores', summary: 'Resumo', hours: ['Almoço 12h'], highlights: ['Forno'], amenities: ['Varanda'], openToVisitors: true },
       values: [{ icon: 'leaf', title: 'Natureza', text: 'Cuidado com o lugar' }, { title: 'Gente', text: 'Equipe local' }],
+      heroHighlights: [{ icon: 'sun', label: 'Piscina' }, { label: 'Lareira' }],
       stay: { checkIn: '15h', checkOut: '12h', breakfast: 'Café incluso' }, eventSpace: { hours: 'Salão até as 22h' },
     };
     expect((await saveSettings(siteSettings(filled))).status).toBe(200);
     expect(await publicSite()).toMatchObject(filled);
     expect((await saveSettings(siteSettings({ values: [{ title: '', text: 'sem título' }] }))).status).toBe(400);
+    expect((await saveSettings(siteSettings({ heroHighlights: Array.from({ length: 7 }, (_, index) => ({ label: `x${index}` })) }))).status).toBe(400);
     expect((await saveSettings(siteSettings({ restaurant: { hours: Array.from({ length: 7 }, () => 'x') } }))).status).toBe(400);
   });
 

@@ -53,6 +53,8 @@ export type RestaurantPresentation = {
 
 export type SiteValue = { readonly icon?: string | undefined; readonly title: string; readonly text: string };
 
+export type HeroHighlight = { readonly icon?: string | undefined; readonly label: string };
+
 export type StayPresentation = { readonly checkIn: string; readonly checkOut: string; readonly breakfast: string };
 
 export type EventSpacePresentation = { readonly hours: string };
@@ -69,6 +71,7 @@ export type SiteSettings = {
   readonly regionLabel?: string | undefined;
   readonly restaurant?: RestaurantPresentation | undefined;
   readonly values?: readonly SiteValue[] | undefined;
+  readonly heroHighlights?: readonly HeroHighlight[] | undefined;
   readonly stay?: StayPresentation | undefined;
   readonly eventSpace?: EventSpacePresentation | undefined;
   readonly announcement: Announcement;

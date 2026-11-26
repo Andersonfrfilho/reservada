@@ -51,6 +51,11 @@ export const siteValuesSchema = z.array(z.object({
   text: z.string().trim().min(1).max(200),
 })).max(6).default([]);
 
+export const heroHighlightsSchema = z.array(z.object({
+  icon: z.string().trim().regex(/^[a-z0-9-]{0,30}$/, 'Nome de ícone inválido').transform((value) => value || undefined).optional(),
+  label: z.string().trim().min(1).max(60),
+})).max(6).default([]);
+
 export const staySchema = z.object({
   checkIn: z.string().trim().max(40).default(''),
   checkOut: z.string().trim().max(40).default(''),
@@ -62,6 +67,7 @@ export const eventSpaceSchema = z.object({ hours: z.string().trim().max(160).def
 export const siteSettingsSchema = z.object({
   restaurant: restaurantSchema.optional(),
   values: siteValuesSchema,
+  heroHighlights: heroHighlightsSchema,
   stay: staySchema.optional(),
   eventSpace: eventSpaceSchema.optional(),
   tagline: z.string().trim().max(160).default(''),
@@ -92,10 +98,11 @@ export const siteSettingsSchema = z.object({
 });
 
 // Blocks the company did not fill come out empty, so the site can hide them.
-function publicPresentation(settings: SiteSettings): Pick<Required<SiteSettings>, 'restaurant' | 'values' | 'stay' | 'eventSpace'> {
+function publicPresentation(settings: SiteSettings): Pick<Required<SiteSettings>, 'restaurant' | 'values' | 'heroHighlights' | 'stay' | 'eventSpace'> {
   return {
     restaurant: settings.restaurant ?? restaurantSchema.parse({}),
     values: settings.values ?? [],
+    heroHighlights: settings.heroHighlights ?? [],
     stay: settings.stay ?? staySchema.parse({}),
     eventSpace: settings.eventSpace ?? eventSpaceSchema.parse({}),
   };

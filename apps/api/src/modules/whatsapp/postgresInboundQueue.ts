@@ -14,6 +14,7 @@ const LEASE_SECONDS = 120;
 const IDLE_WAIT_MS = 1_000;
 const MAINTENANCE_INTERVAL_MS = 60 * 60 * 1_000;
 const EXHAUSTED_JOB_RETENTION_DAYS = 7;
+const EXPIRED_CLAIM_TOKEN_RETENTION_DAYS = 30;
 
 export function conversationKeyOf(params: { readonly companyId: string; readonly whatsappNumber: string }): string {
   return `${params.companyId}:${params.whatsappNumber}`;
@@ -95,12 +96,14 @@ export class InboundWorker {
     return true;
   }
 
-  // Expired anti-replay nonces and jobs that gave up more than a week ago; neither is read again.
+  // Expired anti-replay nonces, claim links expired for a month, and jobs that gave up more than a week ago; neither is read again.
   async runMaintenance(): Promise<void> {
     await purgeExpiredNonces(this.params.database);
     await this.params.database.execute(sql`
       DELETE FROM whatsapp_inbound_jobs
       WHERE attempts >= ${MAXIMUM_ATTEMPTS} AND created_at < now() - make_interval(days => ${EXHAUSTED_JOB_RETENTION_DAYS})`);
+    await this.params.database.execute(sql`
+      DELETE FROM reservation_claim_tokens WHERE expires_at < now() - make_interval(days => ${EXPIRED_CLAIM_TOKEN_RETENTION_DAYS})`);
   }
 
   async drain(): Promise<void> {

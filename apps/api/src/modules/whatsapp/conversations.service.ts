@@ -124,7 +124,8 @@ export class ConversationsService {
 
   async sessionForPhone(params: { readonly tenantId: string; readonly phone: string }): Promise<SessionRow | undefined> {
     const [row] = await this.database.select().from(sessions)
-      .where(and(eq(sessions.companyId, params.tenantId), sql`${canonicalPhoneSql(sessions.whatsappNumber)} = ${canonicalPhone(params.phone)}`));
+      .where(and(eq(sessions.companyId, params.tenantId), sql`${canonicalPhoneSql(sessions.whatsappNumber)} = ${canonicalPhone(params.phone)}`))
+      .orderBy(desc(sessions.updatedAt)).limit(1);
     return row;
   }
 

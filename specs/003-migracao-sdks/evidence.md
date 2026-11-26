@@ -481,3 +481,20 @@ Testes: `staticFiles.test.ts` (produção serve os logos de sempre; fora de prod
 ### Gates finais
 - `make typecheck`: verde. `make test ENV=test DATABASE_URL=postgres://reservada:reservada@localhost:5442/reservada_sdk_test`: **137 pass, 0 fail**.
 - `make build`: verde. API da 4120 reiniciada (migrations 0007 e 0008 aplicadas em `reservada_sdk`); `make e2e`: **29/29 verificações ok**.
+
+## Revisão de segurança pós-merge (APPROVE) e ajustes
+Revisão dos commits `1ea0ee6..7ff0bc3`, aprovada com ajustes. Testes novos em `apps/api/src/test/securityFollowups.test.ts`.
+
+| # | Achado | Feito | Teste |
+|---|---|---|---|
+| 1 | Claim consumia o limite antes de autenticar | `guests.routes.ts`: `guestOf` primeiro, depois `claimLimiter.consume(`${ip}:${guestId}`)` | flood anônimo (401) não gasta o orçamento do hóspede logado; dois hóspedes no mesmo IP têm orçamentos separados |
+| 2 | Limite por IP derruba todos atrás do proxy | Login da equipe, login e cadastro do hóspede: limite apertado (o de antes) passou para `${ip}:${e-mail minúsculo}`; o por IP ficou como trava de enxurrada (60 por janela). Bloqueio por conta (5x/15 min) intocado. Pedido de reserva do site segue por IP, sem e-mail (registrado em comentário no código) | mesmo e-mail repetido leva 429, outro e-mail no mesmo IP não (login equipe, login hóspede, cadastro) |
+| 3 | Proxy não confiável em produção | `main.ts`: `logger.warn` (sem PII) com `NODE_ENV=production` e `TRUSTED_PROXY_HEADER=none`; `envs/env.example` com `x-real-ip` e comentário da T4.3 | sem teste (aviso de boot) |
+| 4 | Tokens pendentes acumulavam | `issue()` invalida os pendentes da reserva na mesma transação; `setStatus` para `cancelled`/`refused` invalida os pendentes; `runMaintenance` apaga expirados há mais de 30 dias | novo link invalida o antigo; cancelada e recusada dão 404 sem vincular; manutenção apaga só os com mais de 30 dias |
+| 5 | Mais de uma sessão por número | `sessionForPhone`: `orderBy(desc(updatedAt)).limit(1)`; junção de `toViews`: `selectDistinctOn(contacts.id)` ordenado por `updatedAt` desc | duas sessões do mesmo número: ambas as rotas escolhem a mais recente, e a lista não duplica a reserva |
+| 6 | Concorrência no claim | já era atômico (`UPDATE ... WHERE used_at IS NULL RETURNING`); agora provado | dois claims simultâneos (`Promise.all`) do mesmo token: um 200, outro 404, reserva ligada uma vez |
+
+**Pendência T4.3:** medir em staging o `X-Real-IP` forjado contra a borda do Railway; se o valor forjado passar, trocar para `x-forwarded-for`.
+
+Gates: `make typecheck` verde; `make test` (banco `reservada_sdk_test`) 148 pass, 0 fail; `make build` verde; API da 4120 reiniciada; `make e2e` 29/29.
+Limpeza do `reservada_sdk` pós-e2e (transação única): 1 token de vínculo, 2 reservas, 1 conta e 1 sessão de hóspede, 2 contatos, 1 sessão e 27 mensagens do WhatsApp, 10 nonces, 160 eventos de auditoria, 13 refresh tokens. Engano na limpeza: o único usuário da equipe era o dono do seed (não havia usuário de teste da equipe nesta rodada) e foi apagado; recriado com `createInitialOwner` (mesmos e-mail e senha de dev, id novo), login conferido. Perdeu-se só o histórico de auditoria e sessões de dev.

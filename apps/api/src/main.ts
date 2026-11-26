@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { environment, resolveAppEnvironment } from '@/config/environment';
 import { closeDatabase, database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
-import { resolveClientIp } from '@/infra/http/clientIp';
+import { TRUSTED_PROXY_HEADER, resolveClientIp } from '@/infra/http/clientIp';
 import { createStaticHandler } from '@/infra/http/staticFiles';
 import { createLogger } from '@/shared/logging/logger';
 
@@ -38,6 +38,10 @@ const server = Bun.serve({
     return (await serveStatic(request)) ?? new Response('Not found', { status: 404 });
   },
 });
+
+if (environment.NODE_ENV === 'production' && environment.TRUSTED_PROXY_HEADER === TRUSTED_PROXY_HEADER.NONE) {
+  logger.warn('TRUSTED_PROXY_HEADER is none in production: every client shares the proxy IP and rate limits collapse');
+}
 
 application.whatsapp.worker.start();
 logger.info('server started', { port: server.port, whatsappMode: environment.WHATSAPP_MODE });

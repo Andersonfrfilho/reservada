@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { and, eq, gt, isNull, or } from 'drizzle-orm';
 
-import type { Database } from '@/infra/database/connection';
+import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { reservationClaimTokens, reservations } from '@/infra/database/schema';
 import { generateOpaqueToken, hashToken } from '@/modules/staff/shared/tokens';
 import { NotFoundError, ReservationAlreadyLinkedError } from '@/shared/errors/AppError';
@@ -17,11 +17,20 @@ export class ReservationClaimsService {
 
   async issue(params: { readonly tenantId: string; readonly reservationId: string }): Promise<string> {
     const token = generateOpaqueToken();
-    await this.database.insert(reservationClaimTokens).values({
-      tenantId: params.tenantId, reservationId: params.reservationId, tokenHash: hashToken(token),
-      expiresAt: new Date(Date.now() + CLAIM_TOKEN_TTL_DAYS * MILLISECONDS_PER_DAY),
+    await this.database.transaction(async (transaction) => {
+      await this.invalidatePending({ reservationId: params.reservationId, executor: transaction });
+      await transaction.insert(reservationClaimTokens).values({
+        tenantId: params.tenantId, reservationId: params.reservationId, tokenHash: hashToken(token),
+        expiresAt: new Date(Date.now() + CLAIM_TOKEN_TTL_DAYS * MILLISECONDS_PER_DAY),
+      });
     });
     return token;
+  }
+
+  // A newer link replaces the older ones, and a cancelled or refused reservation must not be claimable.
+  async invalidatePending(params: { readonly reservationId: string; readonly executor?: DatabaseExecutor }): Promise<void> {
+    await (params.executor ?? this.database).update(reservationClaimTokens).set({ usedAt: new Date() })
+      .where(and(eq(reservationClaimTokens.reservationId, params.reservationId), isNull(reservationClaimTokens.usedAt)));
   }
 
   buildLink(token: string): string {

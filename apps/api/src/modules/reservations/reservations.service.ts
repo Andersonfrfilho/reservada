@@ -5,7 +5,7 @@ import { users } from '@adatechnology/user-module/schema';
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
-import { auditEvents, contacts, reservations } from '@/infra/database/schema';
+import { auditEvents, contacts, reservationClaimTokens, reservations } from '@/infra/database/schema';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
 import { parseGuestLimit } from '@/modules/catalog/packageCapacity';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
@@ -132,6 +132,10 @@ export class ReservationsService {
       .set({ status: params.status, statusNote: params.note.trim(), updatedAt: new Date() })
       .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).returning();
     if (!row) throw new NotFoundError('Reserva');
+    if (params.status === 'cancelled' || params.status === 'refused') {
+      await this.database.update(reservationClaimTokens).set({ usedAt: new Date() })
+        .where(and(eq(reservationClaimTokens.reservationId, row.id), isNull(reservationClaimTokens.usedAt)));
+    }
     await recordAudit({
       executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
       action: AUDIT_ACTION.RESERVATION_STATUS_CHANGED, targetKind: 'reservation', targetId: row.id,
@@ -176,9 +180,10 @@ export class ReservationsService {
     const contactIds = params.rows.map((row) => row.contactId).filter((id): id is string => id !== null);
     // The conversation is the WhatsApp module session of the contact's number.
     const conversationRows = contactIds.length === 0 ? [] : await executor
-      .select({ id: sessions.id, contactId: contacts.id }).from(contacts)
+      .selectDistinctOn([contacts.id], { id: sessions.id, contactId: contacts.id }).from(contacts)
       .innerJoin(sessions, and(eq(sessions.companyId, contacts.tenantId), sql`${canonicalPhoneSql(sessions.whatsappNumber)} = ${canonicalPhoneSql(contacts.phone)}`))
-      .where(and(eq(contacts.tenantId, params.tenantId), inArray(contacts.id, contactIds)));
+      .where(and(eq(contacts.tenantId, params.tenantId), inArray(contacts.id, contactIds)))
+      .orderBy(contacts.id, desc(sessions.updatedAt));
     const conversationByContact = new Map(conversationRows.map((row) => [row.contactId, row.id]));
     return params.rows.map((row) => toReservationView({
       row, conversationId: row.contactId ? conversationByContact.get(row.contactId) ?? null : null, phoneFormatted: formatPhone(row.guestPhone),

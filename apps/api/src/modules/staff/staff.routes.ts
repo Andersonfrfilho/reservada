@@ -22,6 +22,8 @@ import { toStaffRole, type StaffUsersService } from './staffUsers.service';
 const TAG = 'Equipe';
 const REMEMBER_COOKIE_PREFIX = 'm~';
 const SESSION_COOKIE_PREFIX = 's~';
+// Per IP is only a flood guard (staff may share one proxy IP); the tight limit is per IP + e-mail, on top of the per-account lock.
+const loginFloodLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 const loginLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
 const passwordSchema = z.string().min(8, 'A senha precisa ter pelo menos 8 caracteres').max(200);
 const roleSchema = z.enum(STAFF_ROLES as [string, ...string[]]).transform((value) => value as (typeof STAFF_ROLES)[number]);
@@ -86,7 +88,8 @@ export function buildStaffRoutes(dependencies: StaffRoutesDependencies): RouteDe
       method: 'POST', path: '/v1/auth/login', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Entrar no painel',
       bodySchema: z.object({ email: z.string().trim().email('E-mail inválido'), password: z.string().min(1).max(200), rememberMe: z.boolean().optional() }),
       handler: async (context) => {
-        loginLimiter.consume(context.ip);
+        loginFloodLimiter.consume(context.ip);
+        loginLimiter.consume(`${context.ip}:${context.body.email.toLowerCase()}`);
         const tenant = await tenantsService.findBySlug(environment.DEFAULT_TENANT_SLUG);
         const session = await useCases.authenticateLocal.execute({
           email: context.body.email.toLowerCase(), password: context.body.password, companyId: tenant.id, ipAddress: context.ip,

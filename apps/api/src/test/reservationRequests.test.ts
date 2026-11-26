@@ -25,7 +25,7 @@ type ReservationBody = {
 
 const SLUG = environment.DEFAULT_TENANT_SLUG;
 const BASE_REQUEST = {
-  kind: 'lodging', guestName: 'Rita Alves', guestPhone: '(35) 98888-0001', guestEmail: 'rita@teste.local',
+  kind: 'lodging', guestName: 'Rita Alves', guestPhone: '(00) 98888-0001', guestEmail: 'rita@teste.local',
   checkIn: '2031-02-10', checkOut: '2031-02-12', guests: 3, notes: '',
 };
 
@@ -82,7 +82,7 @@ describe('T3.1 reservation requests read packages from the catalog', () => {
       body: { ...BASE_REQUEST, packageId: catalogPackage.id, acceptsPrivacy: true },
     });
     expect(site.status).toBe(201);
-    const panel = await context.request({ method: 'POST', path: '/v1/reservations', token: ownerToken, body: { ...BASE_REQUEST, guestPhone: '35988880002', packageId: catalogPackage.id } });
+    const panel = await context.request({ method: 'POST', path: '/v1/reservations', token: ownerToken, body: { ...BASE_REQUEST, guestPhone: '00988880002', packageId: catalogPackage.id } });
     expect(panel.status).toBe(201);
     const listed = dataOf<ReservationBody[]>((await context.request({ method: 'GET', path: '/v1/reservations', token: ownerToken })).body);
     const byChannel = new Map(listed.map((item) => [item.channel, item]));
@@ -106,14 +106,14 @@ describe('T3.1 reservation requests read packages from the catalog', () => {
     const panel = await context.request({ method: 'POST', path: '/v1/reservations', token: ownerToken, body: tooMany });
     expect(panel.status).toBe(400);
     expect(JSON.stringify(panel.body)).toContain('comporta até 4 pessoas');
-    const exact = await context.request({ method: 'POST', path: '/v1/reservations', token: ownerToken, body: { ...tooMany, guestPhone: '35988880003', guests: 4 } });
+    const exact = await context.request({ method: 'POST', path: '/v1/reservations', token: ownerToken, body: { ...tooMany, guestPhone: '00988880003', guests: 4 } });
     expect(exact.status).toBe(201);
   });
 
   test('confirm, refuse and cancel in the panel send the suggested reply through WhatsApp', async () => {
     const outcomes = [['confirmed', 'confirmed'], ['refused', 'refused'], ['cancelled', 'cancelled']] as const;
     for (const [index, [next]] of outcomes.entries()) {
-      const phone = `3598888010${index}`;
+      const phone = `0098888010${index}`;
       await guestWrites(`55${phone}`, `wamid.t31-${index}`);
       const created = dataOf<ReservationBody>((await context.request({
         method: 'POST', path: '/v1/reservations', token: ownerToken, body: { ...BASE_REQUEST, guestPhone: phone, packageId: catalogPackage.id },
@@ -132,7 +132,7 @@ describe('T3.1 reservation requests read packages from the catalog', () => {
 describe('T3.1 reply window', () => {
   test('without a message from the guest in the last 24 h the reply is refused and nothing is sent', async () => {
     const created = dataOf<ReservationBody>((await context.request({
-      method: 'POST', path: '/v1/reservations', token: ownerToken, body: { ...BASE_REQUEST, guestPhone: '35988880200', packageId: catalogPackage.id },
+      method: 'POST', path: '/v1/reservations', token: ownerToken, body: { ...BASE_REQUEST, guestPhone: '00988880200', packageId: catalogPackage.id },
     })).body);
     const before = context.sent.length;
     const reply = await context.request({ method: 'POST', path: `/v1/reservations/${created.id}/reply`, token: ownerToken, body: { text: 'Oi' } });
@@ -147,7 +147,7 @@ describe('T3.1 advance orders read dishes from the catalog', () => {
       category: 'Pratos', name: 'Costela no bafo', description: '', priceCents: 9_500, isAvailable: true,
       weekdays: [0, 1, 2, 3, 4, 5, 6], serveFrom: null, serveUntil: null, position: 5,
     } });
-    const contact = await new ContactsRepository().upsert({ executor: database, tenantId, phone: '35988880003', name: 'Rita Alves' });
+    const contact = await new ContactsRepository().upsert({ executor: database, tenantId, phone: '00988880003', name: 'Rita Alves' });
     const service = new AdvanceOrdersService(database, new RealtimeHub());
     const base = { executor: database, tenantId, contactId: contact.id, conversationId: randomUUID(), customerName: 'Rita Alves', scheduledFor: '2031-02-11', scheduledTime: '12:30', people: 2, notes: '' };
     const order = await service.create({ ...base, items: [{ menuItemId: dish.id, quantity: 2 }] });

@@ -47,7 +47,7 @@
 ## Fase 4 — Limpeza do repositório
 > 🤖 Modelo: `haiku` (T4.3 → `sonnet`)
 
-- [ ] T4.1 Testes, e2e, envs e scripts com a Pousada Exemplo (`pousada-exemplo`, `dono@exemplo.local`); telefones de
+- [x] T4.1 Testes, e2e, envs e scripts com a Pousada Exemplo (`pousada-exemplo`, `dono@exemplo.local`); telefones de
   teste neutros.
 - [ ] T4.2 Saem do repositório (movidos para o privado): `docs/contratos`, `docs/orcamento*`, `docs/proposta*`,
   `docs/arquivo`, `docs/imagens/proposta*`, `docs/preview`, `docs/prototipo-*.zip`, `docs/cardapio-preview`,

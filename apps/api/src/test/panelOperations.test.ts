@@ -49,8 +49,8 @@ async function createOrder(customerName: string, phone: string): Promise<{ id: s
 
 describe('A2.4 advance orders in the panel', () => {
   test('the list filters by status and the team confirms, cancels or delivers, each change audited', async () => {
-    const first = await createOrder('Pedro Lima', '35988880101');
-    const second = await createOrder('Paula Lima', '35988880102');
+    const first = await createOrder('Pedro Lima', '00988880101');
+    const second = await createOrder('Paula Lima', '00988880102');
     const pending = dataOf<OrderBody[]>((await context.request({ method: 'GET', path: '/v1/orders?status=pending', token: ownerToken })).body);
     expect(pending.map((order) => order.id)).toEqual(expect.arrayContaining([first.id, second.id]));
 
@@ -96,7 +96,7 @@ describe('M1 advance order is atomic', () => {
       category: 'Pratos', name: 'Prato atômico', description: '', priceCents: 1_000, isAvailable: true,
       weekdays: [0, 1, 2, 3, 4, 5, 6], serveFrom: null, serveUntil: null, position: 9,
     } });
-    const contact = await new ContactsRepository().upsert({ executor: database, tenantId, phone: '35988880199', name: 'Atômico' });
+    const contact = await new ContactsRepository().upsert({ executor: database, tenantId, phone: '00988880199', name: 'Atômico' });
     const service = new AdvanceOrdersService(database, new RealtimeHub());
     await expect(service.create({
       executor: withFailingItems(), tenantId, contactId: contact.id, conversationId: randomUUID(), customerName: 'Atômico',

@@ -36,7 +36,7 @@ const announcement = {
 
 function siteSettings(overrides: Record<string, unknown> = {}) {
   return {
-    socialLinks: { instagram: 'https://instagram.com/pousadaexemplo', facebook: 'https://facebook.com/pousadaexemplo', whatsapp: '5535999990000' },
+    socialLinks: { instagram: 'https://instagram.com/pousadaexemplo', facebook: 'https://facebook.com/pousadaexemplo', whatsapp: '5500999990000' },
     metaPixelId: '1234567890123', googleTagId: 'G-ABCD1234', announcement, ...overrides,
   };
 }
@@ -88,7 +88,7 @@ describe('T3.3 site: notice script, social links, Pixel and Google', () => {
     expect(response.headers.get('access-control-allow-origin')).toBe('*');
     expect(response.headers.get('cache-control')).toBe('public, max-age=60');
     const site = dataOf<PublicSite>(response.body);
-    expect(site.socialLinks).toMatchObject({ instagram: 'https://instagram.com/pousadaexemplo', whatsapp: '5535999990000' });
+    expect(site.socialLinks).toMatchObject({ instagram: 'https://instagram.com/pousadaexemplo', whatsapp: '5500999990000' });
     expect(site).toMatchObject({ metaPixelId: '1234567890123', googleTagId: 'G-ABCD1234' });
     expect(site.announcement).toMatchObject({ title: 'Inauguração', buttonUrl: 'https://pousadaexemplo.example/reservas' });
   });
@@ -113,14 +113,14 @@ describe('T3.3 site: notice script, social links, Pixel and Google', () => {
 });
 
 describe('T3.3 site: reservation form', () => {
-  const base = { kind: 'event', guestName: 'Paulo Reis', guestPhone: '(35) 97777-0001', guestEmail: 'paulo@teste.local', checkIn: '2032-04-10', checkOut: null, guests: 60, notes: '' };
+  const base = { kind: 'event', guestName: 'Paulo Reis', guestPhone: '(00) 97777-0001', guestEmail: 'paulo@teste.local', checkIn: '2032-04-10', checkOut: null, guests: 60, notes: '' };
 
   test('an event request without check-out is recorded as pending with the phone normalized', async () => {
     const created = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: 'form-1', body: { ...base, acceptsPrivacy: true } });
     expect(created.status).toBe(201);
     expect(dataOf<{ code: string; status: string }>(created.body)).toMatchObject({ status: 'pending' });
     const listed = dataOf<{ kind: string; guestPhone: string; checkOut: string | null }[]>((await context.request({ method: 'GET', path: '/v1/reservations?channel=site', token: ownerToken })).body);
-    expect(listed.find((item) => item.guestPhone === '5535977770001')).toMatchObject({ kind: 'event', checkOut: null });
+    expect(listed.find((item) => item.guestPhone === '5500977770001')).toMatchObject({ kind: 'event', checkOut: null });
   });
 
   test('a past date and a missing e-mail are refused with 400 and nothing is stored', async () => {

@@ -31,7 +31,7 @@ afterAll(async () => {
 });
 
 const stay = (overrides: Record<string, unknown>) => ({
-  kind: 'lodging', packageId: null, guestName: 'Lia Costa', guestPhone: '35999990001', guestEmail: null,
+  kind: 'lodging', packageId: null, guestName: 'Lia Costa', guestPhone: '00999990001', guestEmail: null,
   checkIn: '2031-05-01', checkOut: '2031-05-03', guests: 2, notes: '', ...overrides,
 });
 
@@ -71,10 +71,10 @@ describe('L5 the last owner rule holds under concurrent demotions', () => {
 
 describe('L5 message pages by (createdAt, id)', () => {
   test('messages that share a database timestamp (microseconds) are never skipped between pages', async () => {
-    const [session] = await database.insert(sessions).values({ companyId: tenantId, whatsappNumber: '5535999990077' } as never).returning();
+    const [session] = await database.insert(sessions).values({ companyId: tenantId, whatsappNumber: '5500999990077' } as never).returning();
     const ids = Array.from({ length: 5 }, (_, index) => `00000000-0000-4000-8000-00000000010${index}`);
     await database.insert(messages).values(ids.map((id, index) => ({
-      id, companyId: tenantId, sessionId: session?.id ?? '', whatsappNumber: '5535999990077', direction: 'inbound', sender: 'customer',
+      id, companyId: tenantId, sessionId: session?.id ?? '', whatsappNumber: '5500999990077', direction: 'inbound', sender: 'customer',
       type: 'text', content: `m${index}`,
     })) as never);
     const fetchPage = async (beforeId?: string) => dataOf<{ id: string }[]>((await context.request({
@@ -95,10 +95,10 @@ describe('L5 message pages by (createdAt, id)', () => {
   });
 
   test('the panel sends the cursor as before (milliseconds) plus beforeId, and the pages still do not skip or repeat', async () => {
-    const [session] = await database.insert(sessions).values({ companyId: tenantId, whatsappNumber: '5535999990078' } as never).returning();
+    const [session] = await database.insert(sessions).values({ companyId: tenantId, whatsappNumber: '5500999990078' } as never).returning();
     const ids = Array.from({ length: 5 }, (_, index) => `00000000-0000-4000-8000-00000000020${index}`);
     await database.insert(messages).values(ids.map((id, index) => ({
-      id, companyId: tenantId, sessionId: session?.id ?? '', whatsappNumber: '5535999990078', direction: 'inbound', sender: 'customer',
+      id, companyId: tenantId, sessionId: session?.id ?? '', whatsappNumber: '5500999990078', direction: 'inbound', sender: 'customer',
       type: 'text', content: `n${index}`,
     })) as never);
     const fetchPage = async (cursor?: { readonly id: string; readonly timestamp: string }) => {

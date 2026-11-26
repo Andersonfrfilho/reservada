@@ -38,7 +38,7 @@ async function whatsappReservation(): Promise<{ id: string; code: string; token:
   counter += 1;
   const created = await context.application.services.reservationsService.create({
     tenantId, channel: 'whatsapp',
-    input: { kind: 'lodging', packageId: null, guestName: 'Maria', guestPhone: `+5535999${String(70000 + counter)}`, guestEmail: null, checkIn: '2031-07-01', checkOut: '2031-07-03', guests: 2, notes: '' },
+    input: { kind: 'lodging', packageId: null, guestName: 'Maria', guestPhone: `+5500999${String(70000 + counter)}`, guestEmail: null, checkIn: '2031-07-01', checkOut: '2031-07-03', guests: 2, notes: '' },
   });
   const token = await context.application.services.reservationClaimsService.issue({ tenantId, reservationId: created.id });
   return { id: created.id, code: created.code, token };

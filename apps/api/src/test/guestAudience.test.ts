@@ -26,7 +26,7 @@ const pairOf = (setCookie: string): string => setCookie.split(';')[0] ?? '';
 async function registerGuest(email: string): Promise<string> {
   const response = await context.request({
     method: 'POST', path: `/v1/public/${SLUG}/guests`, ip: `register-${email}`,
-    body: { name: 'Hóspede Teste', email, phone: '35999990010', password: GUEST_PASSWORD },
+    body: { name: 'Hóspede Teste', email, phone: '00999990010', password: GUEST_PASSWORD },
   });
   expect(response.status).toBe(201);
   return setCookieOf(response);

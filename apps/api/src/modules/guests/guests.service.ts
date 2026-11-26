@@ -49,7 +49,7 @@ export class GuestsService {
 
   async register(params: RegisterGuestParams): Promise<GuestSession> {
     const phone = normalizePhone(params.phone);
-    if (!phone) throw new ValidationError('Telefone inválido. Use DDD + número, ex.: (35) 99999-0000');
+    if (!phone) throw new ValidationError('Telefone inválido. Use DDD + número, ex.: (00) 99999-0000');
     try {
       const [row] = await this.database.insert(guestAccounts).values({
         tenantId: params.tenantId, name: params.name.trim(), email: params.email.trim().toLowerCase(), phone,

@@ -23,17 +23,17 @@ afterAll(async () => {
 
 describe('canonical Brazilian phone', () => {
   test('a mobile with and without the ninth digit is the same number; landlines and foreign numbers stay', () => {
-    expect(canonicalPhone('553599990901')).toBe('5535999990901');
-    expect(canonicalPhone('5535999990901')).toBe('5535999990901');
-    expect(canonicalPhone('553532221111')).toBe('553532221111');
+    expect(canonicalPhone('550099990901')).toBe('5500999990901');
+    expect(canonicalPhone('5500999990901')).toBe('5500999990901');
+    expect(canonicalPhone('550032221111')).toBe('550032221111');
     expect(canonicalPhone('351912345678')).toBe('351912345678');
   });
 });
 
 describe('reservation and conversation are linked whatever the ninth digit', () => {
   test.each([
-    { label: 'contact with the 9, session without', contact: '35999990901', session: '553599990901' },
-    { label: 'contact without the 9, session with', contact: '3599990902', session: '5535999990902' },
+    { label: 'contact with the 9, session without', contact: '00999990901', session: '550099990901' },
+    { label: 'contact without the 9, session with', contact: '0099990902', session: '5500999990902' },
   ])('$label', async ({ contact, session }) => {
     const { reservationsService, conversationsService } = context.application.services;
     const [inserted] = await database.insert(sessions).values({ companyId: tenantId, whatsappNumber: session } as never).returning();

@@ -84,7 +84,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                     <input id="guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} aria-describedby="guestNameError" onChange={(event) => form.setField('guestName', event.target.value)} />
                   </PortalField>
                   <PortalField id="guestPhone" label="WhatsApp" icon="phone" error={errors.guestPhone}>
-                    <input id="guestPhone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(35) 99999-9999" value={values.guestPhone} aria-invalid={errors.guestPhone !== undefined} aria-describedby="guestPhoneError" onChange={(event) => form.setField('guestPhone', maskPhone(event.target.value))} />
+                    <input id="guestPhone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(00) 99999-9999" value={values.guestPhone} aria-invalid={errors.guestPhone !== undefined} aria-describedby="guestPhoneError" onChange={(event) => form.setField('guestPhone', maskPhone(event.target.value))} />
                   </PortalField>
                   <PortalField id="guestEmail" label="E-mail" icon="mail" error={errors.guestEmail}>
                     <input id="guestEmail" type="email" autoComplete="email" value={values.guestEmail} aria-invalid={errors.guestEmail !== undefined} aria-describedby="guestEmailError" onChange={(event) => form.setField('guestEmail', event.target.value)} />

@@ -98,3 +98,11 @@
 - **Dimensões**: o limite passou a ser coerente com a mensagem: lado máximo 4096 e `MAXIMUM_IMAGE_PIXELS = 4096 × 4096` (antes 16.000.000, que recusava 4096 × 4096); a mensagem diz "4096 × 4096 pixels (16.8 megapixels)".
 - Testes: `faviconCache.test.ts` (cache carrega uma vez, expira em 60 s, lembra "sem favicon", invalida, carga concorrente com troca, listener só no favicon, ETag estável/304/muda com o ícone) e `tenantMedia.test.ts` (4096 × 4096 aceito, 4097 × 4096 e 4096 × 4097 recusados, mensagem, 500 elementos aceitos e 501 recusados na marca, teto geral intacto). Pacote privado do primeiro cliente continua válido com o novo teto.
 - typecheck ok; test 262 pass; build ok; e2e 76/76.
+
+## Fase 4
+- Fase 4 executada com sonnet em vez de haiku: limpeza com risco de vazamento.
+
+### T4.1
+- Telefones de teste (testes, placeholders do site e mensagens de validação) passaram para o DDD fictício `00` (`5500...`, `(00) 99999-0000`); e2e usa `dono@exemplo.local` / senha de dev do exemplo como padrão (a instância de dev, que tem outra empresa, roda com `OWNER_EMAIL`/`OWNER_PASSWORD` do ambiente); `aviso-demo.html` aponta para `pousada-exemplo`.
+- E2E: `companyMediaBackup.mjs` guarda a marca e as fotos da empresa (por API, bytes baixados da rota pública) antes dos roteiros e as restaura no `finally`, na mesma ordem; conferido na instância de dev depois do e2e (4 imagens de marca, 2 fotos de abertura, 7 da galeria, iguais ao pacote).
+- typecheck ok; test 262 pass; build ok; e2e 76/76.

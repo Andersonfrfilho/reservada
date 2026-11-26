@@ -9,6 +9,7 @@ import { join } from 'node:path';
 
 import { checkProductSwitch, checkUserSwitch } from './switchChecks.mjs';
 import { checkBrandSurfaces, checkBrandUpload, removeBrandUploads } from './brandChecks.mjs';
+import { restoreCompanyMedia, saveCompanyMedia } from './companyMediaBackup.mjs';
 import { checkTenantPhotos } from './photoChecks.mjs';
 import { checkConcurrentRefresh } from './sessionChecks.mjs';
 import { expectedRouteUrl, openLocationSettings, restoreLocation, setTestLocation } from './locationChecks.mjs';
@@ -16,8 +17,8 @@ import { checkChipTransition, checkPanelModal, checkPanelToast, checkReducedMoti
 
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4120';
 const SHOTS_DIR = process.env.SHOTS_DIR ?? 'docs/shots-003';
-const OWNER_EMAIL = process.env.OWNER_EMAIL ?? 'dono@sitiodaveinha.local';
-const OWNER_PASSWORD = process.env.OWNER_PASSWORD ?? 'veinha-dev-2026';
+const OWNER_EMAIL = process.env.OWNER_EMAIL ?? 'dono@exemplo.local';
+const OWNER_PASSWORD = process.env.OWNER_PASSWORD ?? 'exemplo-dev-2026';
 const KNOWN_UNAUTHORIZED = ['/auth/refresh', '/guests/me'];
 const requireFromPlaywright = createRequire(join(process.env.PLAYWRIGHT_DIR ?? process.cwd(), 'package.json'));
 const { chromium } = requireFromPlaywright('playwright');
@@ -259,6 +260,8 @@ async function stepReveal(browser) {
 
 async function main() {
   mkdirSync(SHOTS_DIR, { recursive: true });
+  const owner = { email: OWNER_EMAIL, password: OWNER_PASSWORD };
+  const savedMedia = await saveCompanyMedia(BASE_URL, owner);
   const browser = await chromium.launch();
   try {
     const ownerPage = await openOwnerPanel(browser);
@@ -284,6 +287,7 @@ async function main() {
     });
   } finally {
     await browser.close();
+    await restoreCompanyMedia(BASE_URL, owner, savedMedia);
   }
   check('d', 'console sem erro novo', consoleProblems.length === 0, consoleProblems.join(' | '));
   console.log(`\n${results.filter((r) => r.isOk).length}/${results.length} verificações ok`);

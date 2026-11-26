@@ -49,7 +49,7 @@ export function RegisterForm(): ReactNode {
         {() => <input id="register-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />}
       </FormField>
       <FormField id="register-phone" label="WhatsApp">
-        {() => <input id="register-phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(35) 99999-9999" required value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} />}
+        {() => <input id="register-phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(00) 99999-9999" required value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} />}
       </FormField>
       <FormField id="register-password" label="Senha" hint="Mínimo de 8 caracteres.">
         {(describedBy) => <input id="register-password" type="password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} required aria-describedby={describedBy} value={password} onChange={(event) => setPassword(event.target.value)} />}

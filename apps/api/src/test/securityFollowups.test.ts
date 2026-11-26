@@ -39,7 +39,7 @@ async function whatsappReservation(phone?: string): Promise<{ id: string; token:
   counter += 1;
   const created = await context.application.services.reservationsService.create({
     tenantId, channel: 'whatsapp',
-    input: { kind: 'lodging', packageId: null, guestName: 'Maria', guestPhone: phone ?? `+5535998${String(60000 + counter)}`, guestEmail: null, checkIn: '2031-08-01', checkOut: '2031-08-03', guests: 2, notes: '' },
+    input: { kind: 'lodging', packageId: null, guestName: 'Maria', guestPhone: phone ?? `+5500998${String(60000 + counter)}`, guestEmail: null, checkIn: '2031-08-01', checkOut: '2031-08-03', guests: 2, notes: '' },
   });
   const token = await context.application.services.reservationClaimsService.issue({ tenantId, reservationId: created.id });
   return { id: created.id, token };
@@ -88,7 +88,7 @@ describe('finding 2: login and sign-up limits per IP + e-mail', () => {
     const ip = 'followup-register-ip';
     const register = (email: string) => context.request({
       method: 'POST', path: `/v1/public/${SLUG}/guests`, ip,
-      body: { name: 'Hóspede', email, phone: '35999000000', password: 'senha-forte-123' },
+      body: { name: 'Hóspede', email, phone: '00999000000', password: 'senha-forte-123' },
     });
     const statuses: number[] = [];
     for (let attempt = 0; attempt < 12; attempt += 1) statuses.push((await register('repetido@example.invalid')).status);
@@ -130,10 +130,10 @@ describe('finding 4: claim links are invalidated and cleaned up', () => {
 
 describe('finding 5: the most recent session wins when a number has several', () => {
   test('sessionForPhone and the reservation view both pick the newest session, without duplicate rows', async () => {
-    const phone = '5535997712345';
+    const phone = '5500997712345';
     const [older] = await database.insert(sessions).values({ companyId: tenantId, whatsappNumber: phone, updatedAt: new Date('2031-01-01') } as never).returning();
-    const [newer] = await database.insert(sessions).values({ companyId: tenantId, whatsappNumber: '553597712345', updatedAt: new Date('2031-02-01') } as never).returning();
-    const reservation = await whatsappReservation('35997712345');
+    const [newer] = await database.insert(sessions).values({ companyId: tenantId, whatsappNumber: '550097712345', updatedAt: new Date('2031-02-01') } as never).returning();
+    const reservation = await whatsappReservation('00997712345');
     const found = await context.application.services.conversationsService.sessionForPhone({ tenantId, phone });
     expect(found?.id).toBe(newer?.id ?? '');
     expect(found?.id).not.toBe(older?.id ?? '');

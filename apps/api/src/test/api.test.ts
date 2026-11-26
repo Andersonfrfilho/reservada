@@ -16,7 +16,7 @@ import { createTestContext, dataOf, type TestContext } from './testApplication';
 
 let context: TestContext;
 let ownerToken: string;
-const CONTACT_PHONE = '5535988887777';
+const CONTACT_PHONE = '5500988887777';
 
 function signedWebhook(payload: unknown): { rawBody: string; headers: Record<string, string> } {
   const rawBody = JSON.stringify(payload);
@@ -222,25 +222,25 @@ describe('A4 reservations from the site and the guest area', () => {
   const slug = environment.DEFAULT_TENANT_SLUG;
 
   test('A4.2 site request needs the privacy consent and lands as pending', async () => {
-    const base = { kind: 'lodging', guestName: 'João Lima', guestPhone: '(35) 99999-1234', guestEmail: 'joao@teste.local', checkIn: '2030-01-10', checkOut: '2030-01-12', guests: 4, notes: '' };
+    const base = { kind: 'lodging', guestName: 'João Lima', guestPhone: '(00) 99999-1234', guestEmail: 'joao@teste.local', checkIn: '2030-01-10', checkOut: '2030-01-12', guests: 4, notes: '' };
     const refused = await context.request({ method: 'POST', path: `/v1/public/${slug}/reservation-requests`, body: base, ip: 'site-1' });
     expect(refused.status).toBe(400);
     const created = await context.request({ method: 'POST', path: `/v1/public/${slug}/reservation-requests`, body: { ...base, acceptsPrivacy: true }, ip: 'site-1' });
     expect(created.status).toBe(201);
     const list = dataOf<{ channel: string; status: string; guestPhone: string }[]>((await context.request({ method: 'GET', path: '/v1/reservations?channel=site', token: ownerToken })).body);
-    expect(list[0]).toMatchObject({ channel: 'site', status: 'pending', guestPhone: '5535999991234' });
+    expect(list[0]).toMatchObject({ channel: 'site', status: 'pending', guestPhone: '5500999991234' });
   });
 
   test('A4.5 a guest only sees the reservations made in their own account', async () => {
     const register = async (email: string) => {
-      const response = await context.request({ method: 'POST', path: `/v1/public/${slug}/guests`, body: { name: 'Ana', email, phone: '35999990001', password: 'senha-forte-1' }, ip: email });
+      const response = await context.request({ method: 'POST', path: `/v1/public/${slug}/guests`, body: { name: 'Ana', email, phone: '00999990001', password: 'senha-forte-1' }, ip: email });
       return (response.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
     };
     const anaCookie = await register('ana@teste.local');
     const beaCookie = await register('bea@teste.local');
     await context.request({
       method: 'POST', path: `/v1/public/${slug}/reservation-requests`, headers: { cookie: anaCookie }, ip: 'ana-request',
-      body: { kind: 'event', guestName: 'Ana', guestPhone: '35999990001', guestEmail: 'ana@teste.local', checkIn: '2030-03-01', checkOut: null, guests: 50, notes: '', acceptsPrivacy: true },
+      body: { kind: 'event', guestName: 'Ana', guestPhone: '00999990001', guestEmail: 'ana@teste.local', checkIn: '2030-03-01', checkOut: null, guests: 50, notes: '', acceptsPrivacy: true },
     });
     const anaList = dataOf<{ statusLabel: string }[]>((await context.request({ method: 'GET', path: `/v1/public/${slug}/guests/me/reservations`, headers: { cookie: anaCookie } })).body);
     const beaList = dataOf<unknown[]>((await context.request({ method: 'GET', path: `/v1/public/${slug}/guests/me/reservations`, headers: { cookie: beaCookie } })).body);
@@ -263,7 +263,7 @@ describe('A4 reservations from the site and the guest area', () => {
 describe('security review regressions', () => {
   test('PATCH with one field keeps the other reservation fields', async () => {
     const created = await context.request({ method: 'POST', path: '/v1/reservations', token: ownerToken, body: {
-      kind: 'lodging', packageId: null, guestName: 'Lia Costa', guestPhone: '35999995555', guestEmail: 'lia@teste.local',
+      kind: 'lodging', packageId: null, guestName: 'Lia Costa', guestPhone: '00999995555', guestEmail: 'lia@teste.local',
       checkIn: '2030-05-01', checkOut: '2030-05-03', guests: 2, notes: 'Lua de mel',
     } });
     const id = dataOf<{ id: string }>(created.body).id;
@@ -378,7 +378,7 @@ describe('security review regressions', () => {
   });
 
   test('a send that fails on the network once is retried and the contact gets the reply, without calling the team', async () => {
-    const phone = '5535977771111';
+    const phone = '5500977771111';
     context.failures.connectionDrops = 1;
     const before = context.sent.length;
     await sendInbound({ id: 'wamid.retry-recovers', text: 'menu', from: phone });
@@ -392,7 +392,7 @@ describe('security review regressions', () => {
   });
 
   test('a send that keeps failing on the network exhausts the retries, records the attempts and calls the team', async () => {
-    const phone = '5535977772222';
+    const phone = '5500977772222';
     context.failures.connectionDrops = 99;
     const before = context.sent.length;
     await sendInbound({ id: 'wamid.retry-exhausts', text: 'menu', from: phone });

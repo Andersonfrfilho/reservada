@@ -60,7 +60,7 @@ async function deliver(payload: unknown): Promise<void> {
 
 function openChat(): Chat {
   phoneCounter += 1;
-  const phone = `55359900000${String(phoneCounter).padStart(2, '0')}`;
+  const phone = `55009900000${String(phoneCounter).padStart(2, '0')}`;
   const envelope = { from: phone, profileName: PROFILE_NAME, phoneNumberId: environment.META_PHONE_NUMBER_ID ?? '' };
   async function capture(payload: unknown): Promise<SentMessage[]> {
     const before = context.sent.length;

@@ -20,7 +20,7 @@ export function SocialLinks({ links }: { links: SocialLinksData }): ReactNode {
       <ul className="footer-links">
         {entries.map(({ network, url }) => (
           <li key={network}>
-            <a className="footer-link" href={url} target="_blank" rel="noreferrer" aria-label={`${SOCIAL_LABELS[network]} de ${siteName}`}>
+            <a className="footer-link" href={url} target="_blank" rel="noreferrer" aria-label={`${SOCIAL_LABELS[network]} de ${siteName}`} data-tip={`${SOCIAL_LABELS[network]} de ${siteName}`}>
               <SocialIcon network={network} />
               <span>{SOCIAL_LABELS[network]}</span>
             </a>

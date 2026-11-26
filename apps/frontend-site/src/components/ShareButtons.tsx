@@ -44,13 +44,13 @@ export function ShareButtons(): ReactNode {
       <h2 className="footer-group-title">Compartilhe</h2>
       <ul className="footer-links">
         <li>
-          <a className="footer-link" href={whatsappUrl} target="_blank" rel="noreferrer">
+          <a className="footer-link" href={whatsappUrl} target="_blank" rel="noreferrer" aria-label="Compartilhar no WhatsApp" data-tip="Compartilhar no WhatsApp">
             <SocialIcon network="whatsapp" />
             <span>WhatsApp</span>
           </a>
         </li>
         <li>
-          <a className="footer-link" href={facebookUrl} target="_blank" rel="noreferrer">
+          <a className="footer-link" href={facebookUrl} target="_blank" rel="noreferrer" aria-label="Compartilhar no Facebook" data-tip="Compartilhar no Facebook">
             <SocialIcon network="facebook" />
             <span>Facebook</span>
           </a>

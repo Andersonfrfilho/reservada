@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 
 import { useWhatsAppUrl } from '../hooks/useWhatsAppUrl';
-import { Icon } from './Icon';
+import { BrandIcon } from '../../components/BrandIcon';
 
 // The page's single WhatsApp entry point; only drawn when the company has a WhatsApp configured.
 export function WhatsAppFab(): ReactNode {
@@ -10,7 +10,7 @@ export function WhatsAppFab(): ReactNode {
   if (url === undefined) return null;
   return (
     <a className="whatsapp-fab on-dark" href={url} target="_blank" rel="noreferrer" aria-label="Falar no WhatsApp" data-testid="whatsapp-fab">
-      <Icon name="whatsapp" className="icon-lg" />
+      <BrandIcon brand="whatsapp" className="icon-lg" />
       <span>WhatsApp</span>
     </a>
   );

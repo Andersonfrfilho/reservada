@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 
 import { useWhatsAppUrl } from '../hooks/useWhatsAppUrl';
-import { Icon } from './Icon';
+import { BrandIcon } from '../../components/BrandIcon';
 
 const WHATSAPP_LABEL = 'Prefere pelo WhatsApp?';
 
@@ -11,7 +11,7 @@ export function WhatsAppAlt(): ReactNode {
   if (url === undefined) return null;
   return (
     <a className="icon-button wa-alt" href={url} target="_blank" rel="noreferrer" aria-label={WHATSAPP_LABEL} title={WHATSAPP_LABEL}>
-      <Icon name="whatsapp" />
+      <BrandIcon brand="whatsapp" />
     </a>
   );
 }

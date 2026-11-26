@@ -4,9 +4,9 @@ import { Link } from 'react-router-dom';
 
 import { AuthTabs } from '../components/AuthTabs';
 import { useGuest } from '../context/GuestContext';
-import { AccountBookings } from '../showcase/components/AccountBookings';
 import { AdaAttribution } from '../showcase/components/AdaAttribution';
 import { Icon } from '../showcase/components/Icon';
+import { AccountTabs } from './AccountTabs';
 
 // docs/preview/conta.html: own header, login card, then the guest's bookings. Pacote A has no chat tab nor profile editing.
 export function AccountPage(): ReactNode {
@@ -39,7 +39,7 @@ export function AccountPage(): ReactNode {
               <span className="avatar" aria-hidden="true"><Icon name="user" /></span>
               <div><p>Olá,</p><h1>{guest.name.split(' ')[0] ?? guest.name}</h1></div>
             </div>
-            <AccountBookings />
+            <AccountTabs guest={guest} />
           </section>
         )}
       </main>

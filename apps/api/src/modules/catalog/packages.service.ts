@@ -20,9 +20,12 @@ export type PackageInput = {
   readonly isPaused: boolean;
   readonly description?: string;
   readonly photoUrl?: string;
+  readonly amenities?: string;
 };
 
-export type PackageView = Omit<PackageInput, 'description' | 'photoUrl'> & { readonly id: string; readonly description: string; readonly photoUrl: string | null };
+export type PackageView = Omit<PackageInput, 'description' | 'photoUrl' | 'amenities'> & { readonly id: string; readonly description: string; readonly photoUrl: string | null; readonly amenities: string };
+
+export type PackageChanges = { readonly name?: string; readonly amenities?: string };
 
 export type ListPackagesParams = {
   readonly tenantId: string;
@@ -33,7 +36,7 @@ export type ListPackagesParams = {
 const CATEGORY_BY_SECTION: Readonly<Record<string, PackageCategory>> = { [PACKAGE_SECTION.lodging]: 'lodging', [PACKAGE_SECTION.event]: 'event' };
 
 // Packages are products of the "Pacotes" catalog (catalog-module): section = lodging/event, price null = on request,
-// attributes = capacity, includes, notes and the price note. Edited in the panel by products-ui.
+// attributes = capacity, includes, notes, the price note and amenities (comma-separated tags). Edited in the panel by products-ui.
 export class PackagesService {
   private readonly directory: CatalogDirectory;
 
@@ -63,10 +66,20 @@ export class PackagesService {
       companyId: tenantId, catalogId, sectionId, name: input.name, priceInCents: input.priceCents, sortOrder: input.position,
       ...(input.description === undefined ? {} : { description: input.description }),
       ...(input.photoUrl === undefined ? {} : { imageUrl: input.photoUrl }),
-      attributes: { capacity: input.capacity, includes: input.includes, notes: input.notes, priceNote: input.priceNote },
+      attributes: { capacity: input.capacity, includes: input.includes, notes: input.notes, priceNote: input.priceNote, ...(input.amenities === undefined ? {} : { amenities: input.amenities }) },
     });
     if (input.isPaused) await this.catalog.useCases.updateProduct.execute({ companyId: tenantId, id: product.id, active: false });
     return toView({ ...product, sectionName: PACKAGE_SECTION[input.category], active: !input.isPaused });
+  }
+
+  // Merges into the stored attributes: the four known ones are rebuilt from the view, so none is lost.
+  async update(params: { readonly tenantId: string; readonly packageId: string; readonly changes: PackageChanges }): Promise<void> {
+    const current = await this.findById({ tenantId: params.tenantId, packageId: params.packageId });
+    const { name = current.name, amenities = current.amenities } = params.changes;
+    await this.catalog.useCases.updateProduct.execute({
+      companyId: params.tenantId, id: current.id, name,
+      attributes: { capacity: current.capacity, includes: current.includes, notes: current.notes, priceNote: current.priceNote, amenities },
+    });
   }
 }
 
@@ -80,6 +93,7 @@ function toView(product: Product): PackageView {
     includes: readAttribute(product, 'includes'),
     capacity: readAttribute(product, 'capacity'),
     notes: readAttribute(product, 'notes'),
+    amenities: readAttribute(product, 'amenities'),
     position: product.sortOrder,
     isPaused: !product.active,
     description: product.description ?? '',

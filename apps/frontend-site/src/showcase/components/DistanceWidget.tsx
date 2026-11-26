@@ -1,10 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
-import { SITE_COORDINATES, useDistance } from '../hooks/useDistance';
+import { MAPS_ROUTE_URL, useDistance } from '../hooks/useDistance';
 import { Icon } from './Icon';
 
-const ROUTE_URL = `https://www.google.com/maps/dir/?api=1&destination=${SITE_COORDINATES.latitude},${SITE_COORDINATES.longitude}`;
 const FALLBACK_TEXT = 'Sem problema: o sítio fica em Ibiraci-MG, perto de Franca-SP e da Serra da Canastra.';
 
 export function DistanceWidget(): ReactNode {
@@ -24,7 +23,7 @@ export function DistanceWidget(): ReactNode {
           </>
         )}
       </div>
-      <a className="distance-route" href={ROUTE_URL} target="_blank" rel="noopener noreferrer"><Icon name="compass" /><span>Abrir rota no Google Maps</span></a>
+      <a className="distance-route" href={MAPS_ROUTE_URL} target="_blank" rel="noopener noreferrer"><Icon name="compass" /><span>Abrir rota no Google Maps</span></a>
       <p className="distance-privacy"><Icon name="lock" /><span>Sua localização é usada só no seu navegador e não é salva.</span></p>
     </div>
   );

@@ -79,6 +79,7 @@ export type ShowcasePackage = {
   readonly includes: string;
   readonly capacity: string;
   readonly notes: string;
+  readonly amenities: string;
   readonly photoUrl: string | null;
 };
 

@@ -20,7 +20,7 @@ import { runMigrations } from './migrate';
 import menuItemsSeed from './seed-data/menuItems.json';
 import { SAMPLE_NEWS_POST } from './seed-data/sampleNewsPost.seed';
 import { SEED_PROTOTYPE_CHALETS } from './seed-data/prototypeLodging.seed';
-import { SEED_FAQ, SEED_MENU_OPTIONS, SEED_PACKAGES, SEED_TENANT, buildSeedSiteSettings } from './seed-data/sitioDaVeinha.seed';
+import { HOUSE_PACKAGE_NAME, LEGACY_HOUSE_PACKAGE_NAME, SEED_FAQ, SEED_MENU_OPTIONS, SEED_PACKAGES, SEED_TENANT, buildSeedSiteSettings } from './seed-data/sitioDaVeinha.seed';
 
 const logger = createLogger('database.seed');
 const SEED_IP = 'seed';
@@ -71,7 +71,24 @@ export async function seedPrototypeLodging(params: { readonly database: Database
     const { url } = await images.save({ tenantId: tenant.id, bytes });
     return packagesService.create({ tenantId: tenant.id, input: { ...input, photoUrl: url } });
   }, Promise.resolve());
+  await applyPrototypeCardDetails({ packagesService, tenantId: tenant.id });
   return { created: missing.length };
+}
+
+// Additive and idempotent: the house gets the prototype's title only while the old one stands (and the new one is free),
+// and a chalet gets its amenity tags only while it has none, so edits made in the panel are never overwritten.
+async function applyPrototypeCardDetails(params: { readonly packagesService: PackagesService; readonly tenantId: string }): Promise<void> {
+  const { packagesService, tenantId } = params;
+  const packages = await packagesService.list({ tenantId });
+  const legacyHouse = packages.find((item) => item.name === LEGACY_HOUSE_PACKAGE_NAME);
+  if (legacyHouse && !packages.some((item) => item.name === HOUSE_PACKAGE_NAME)) {
+    await packagesService.update({ tenantId, packageId: legacyHouse.id, changes: { name: HOUSE_PACKAGE_NAME } });
+  }
+  const chaletsWithoutAmenities = SEED_PROTOTYPE_CHALETS.flatMap((chalet) => {
+    const stored = packages.find((item) => item.name === chalet.name);
+    return stored && stored.amenities === '' && chalet.amenities !== undefined ? [{ id: stored.id, amenities: chalet.amenities }] : [];
+  });
+  await Promise.all(chaletsWithoutAmenities.map(({ id, amenities }) => packagesService.update({ tenantId, packageId: id, changes: { amenities } })));
 }
 
 // Idempotent, by slug: one example post, left as a draft so nothing reaches the public site until the owner publishes.

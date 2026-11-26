@@ -68,12 +68,18 @@ function priceOf(pack: ShowcasePackage): OfferPrice {
   };
 }
 
+function amenityTags(pack: ShowcasePackage): readonly string[] {
+  return pack.amenities.split(',').map((tag) => tag.trim()).filter(Boolean);
+}
+
 function packageToOffer(pack: ShowcasePackage): Offer {
   const capacity = parseCapacity(pack.capacity);
   const capacityLabel = capitalize(pack.capacity.trim());
   const schedule = pack.priceNote.trim() === '' ? [] : [item('clock', capitalize(pack.priceNote.trim()))];
+  const tags = amenityTags(pack).map((tag) => item('check-circle', tag));
   const pills = [
     ...(capacity > 0 ? [item('users', `Até ${capacity}`, capacityLabel)] : []),
+    ...tags,
     ...schedule.map((entry) => item('calendar', entry.label)),
   ];
   return {
@@ -88,7 +94,7 @@ function packageToOffer(pack: ShowcasePackage): Offer {
     pills,
     prices: [priceOf(pack)],
     priceCents: pack.priceCents ?? undefined,
-    amenities: capacity > 0 ? [item('users', capacityLabel)] : [],
+    amenities: [...(capacity > 0 ? [item('users', capacityLabel)] : []), ...tags],
     included: pack.includes.trim() === '' ? [] : [item('sparkles', pack.includes.trim())],
     schedule,
     rules: pack.notes.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => item('shield', line)),

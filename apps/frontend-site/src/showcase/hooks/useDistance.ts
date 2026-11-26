@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 // Port of docs/preview/assets/site-distance.js. Center of Ibiraci-MG until the owner sends the sítio's exact point.
 export const SITE_COORDINATES = { latitude: -20.461, longitude: -47.122 } as const;
+export const MAPS_ROUTE_URL = `https://www.google.com/maps/dir/?api=1&destination=${SITE_COORDINATES.latitude},${SITE_COORDINATES.longitude}`;
 const EARTH_RADIUS_KM = 6371;
 const ROAD_FACTOR = 1.25;
 const AVERAGE_SPEED_KMH = 70;

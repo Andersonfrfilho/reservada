@@ -116,3 +116,35 @@ O diff do design assumia as rotas do SDK (`createUserRoutes`), mas o Reservada t
   "Post não encontrado". Console: só 401 de `/auth/refresh` antes do login e de `/guests/me` (visitante sem conta, já existia) e o 404 esperado do slug inexistente.
   Post de teste despublicado e arquivado depois.
 
+
+## T2b.6 — Diferenças do site em relação ao protótipo (feito exceto os 2 NEEDS CLARIFICATION)
+- Título da Casa: vinha do dado (seed `sitioDaVeinha.seed.ts`, "Fim de semana na Casa da Roça"), não do componente. A constante virou
+  `HOUSE_PACKAGE_NAME = 'Casa da Roça'` (tenant novo já nasce certo). Para tenant existente, `seedPrototypeLodging` chama `applyPrototypeCardDetails`:
+  renomeia só se ainda existir o título antigo e o novo estiver livre. Idempotente e aditivo; preço, nota e fotos não mudam.
+- Etiquetas de comodidades: `attributes.amenities` (texto separado por vírgula) entra em `PackageInput`/`PackageView`, na vitrine pública
+  (`/v1/public/:slug/showcase` ganhou o campo `amenities`) e vira `pills` (ícone check) no card e itens de "O que tem" no detalhe (`buildOffers.ts`).
+  products-ui 0.3.0 EDITA `attributes` (editor chave/valor, campo `PRODUCT_OPTIONAL_FIELD.ATTRIBUTES` já ligado no `CatalogPage`): o dono edita a
+  chave `amenities` no painel, sem código novo. Seed dos 5 chalés (destaque do protótipo + Chuveiro, Frigobar, Ar ou ventilador), preenchido só
+  quando vazio: edição do painel nunca é sobrescrita. Novo `PackagesService.update` (mescla os atributos conhecidos).
+- Área do hóspede (`AccountTabs.tsx`, `AccountBookings.tsx`): contagem de dias (`lib/stayCountdown.ts`, relógio de America/Sao_Paulo: "É hoje",
+  "Falta 1 dia: é amanhã", "Faltam N dias", "Estadia em andamento"; passada não mostra); "Adicionar à agenda" gera `.ics` no cliente
+  (`lib/stayCalendar.ts` + `downloadStayIcs.ts`; dias inteiros cobrindo o check-out; só código, pacote e nº de pessoas, sem nome, telefone ou e-mail;
+  alarme de 1 dia antes); "Como chegar" (só em reserva confirmada) abre rota no Google Maps para `SITE_COORDINATES`; abas Reservas e Perfil (somente
+  leitura) com teclas de seta.
+- Lacunas registradas: (1) o cadastro do tenant NÃO tem endereço nem coordenadas; "Como chegar" usa `SITE_COORDINATES` (centro de Ibiraci, constante
+  do site, a mesma do widget de distância) até o dono mandar o ponto exato, e então vale um campo no cadastro; (2) abas Lembretes e Conversas do
+  protótipo ficaram de fora: pedem serviço de lembretes/chat da área do hóspede que o Pacote A não tem (a aba Perfil é só leitura, sem
+  preferências nem assinatura de calendário); (3) "Adicionar à agenda" só baixa o `.ics`, sem o atalho do Google Agenda do protótipo; (4) comodidades
+  usam um ícone único (check) por etiqueta, o protótipo tinha um ícone por comodidade; (5) a Casa não recebeu etiquetas (o pedido era dos chalés).
+- FICOU DE FORA por [NEEDS CLARIFICATION] (aguardam o Anderson): (a) nomes dos eventos (mantidos os atuais do sítio); (b) botões "Pagar" e "Cancelar" da
+  área do hóspede (fora do Pacote A, Cláusula 1.9): não foram criados, nem como placeholder.
+- Testes novos: `stayAgenda.test.ts` (countdown hoje/amanhã/em dias/passado/em andamento/data inválida, virada de dia UTC x São Paulo; `.ics`: estrutura,
+  CRLF, DTEND, escape, linhas <= 75 bytes, sem PII) e `packageCardDetails.test.ts` (título Casa da Roça no tenant novo; seed renomeia o título antigo,
+  preenche etiquetas vazias, preserva edição e roda 2x sem duplicar; vitrine traz `amenities`). Teste existente da vitrine ganhou a chave `amenities`.
+- Gates: `make typecheck` verde (api, painel, site); `make test ENV=test DATABASE_URL=…/reservada_sdk_test`: 62 pass, 0 fail.
+- Navegador (Playwright headless, sem screenshot, 4120 sobre `reservada_sdk`, seed rodado antes): `/reservas/produtos` mostra "Casa da Roça" (sem o
+  título antigo) e as etiquetas (Acessível, Banheira, Chuveiro, Frigobar...); hóspede de teste criado pelo fluxo existente (cadastro + pré-reserva
+  Casa da Roça +9 dias) entra em `/reservas/conta`: abas Reservas e Perfil (Perfil mostra os dados do próprio hóspede, somente leitura), "Faltam 9 dias",
+  `.ics` baixado `RES-….ics` com BEGIN/END:VCALENDAR, DTSTART/DTEND de dia inteiro e sem PII; pendente mostra só "Adicionar à agenda"; depois de
+  confirmar no painel aparece "Como chegar" com `maps/dir/?api=1&destination=-20.461,-47.122`; rodapé "Plataforma Reservada — uma solução Ada
+  Technology". Console: só 401 de `/guests/me` antes do login (já existia).

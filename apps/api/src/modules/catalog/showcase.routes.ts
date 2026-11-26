@@ -13,7 +13,7 @@ export type ShowcaseRoutesDependencies = {
   readonly menuItemsService: MenuItemsService;
 };
 
-export type ShowcasePackage = Pick<PackageView, 'id' | 'category' | 'name' | 'description' | 'priceCents' | 'priceNote' | 'includes' | 'capacity' | 'notes' | 'photoUrl'>;
+export type ShowcasePackage = Pick<PackageView, 'id' | 'category' | 'name' | 'description' | 'priceCents' | 'priceNote' | 'includes' | 'capacity' | 'notes' | 'amenities' | 'photoUrl'>;
 export type ShowcaseMenuItem = Pick<MenuItemView, 'id' | 'name' | 'description' | 'priceCents' | 'photoUrl'>;
 export type ShowcaseMenuSection = { readonly name: string; readonly items: ShowcaseMenuItem[] };
 
@@ -40,7 +40,7 @@ export function buildShowcaseRoutes(dependencies: ShowcaseRoutesDependencies): R
 function toShowcasePackage(item: PackageView): ShowcasePackage {
   return {
     id: item.id, category: item.category, name: item.name, description: item.description, priceCents: item.priceCents,
-    priceNote: item.priceNote, includes: item.includes, capacity: item.capacity, notes: item.notes, photoUrl: item.photoUrl,
+    priceNote: item.priceNote, includes: item.includes, capacity: item.capacity, notes: item.notes, amenities: item.amenities, photoUrl: item.photoUrl,
   };
 }
 

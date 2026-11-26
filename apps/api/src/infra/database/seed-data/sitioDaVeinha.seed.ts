@@ -3,6 +3,9 @@ import type { BusinessHoursEntry, SiteSettings } from '@/infra/database/schema';
 import type { FaqInput, MenuOptionInput } from '@/modules/bot/botSettings.service';
 import type { PackageInput } from '@/modules/catalog/packages.service';
 
+export const HOUSE_PACKAGE_NAME = 'Casa da Roça';
+export const LEGACY_HOUSE_PACKAGE_NAME = 'Fim de semana na Casa da Roça';
+
 const MONDAY_TO_SATURDAY = [1, 2, 3, 4, 5, 6];
 
 export const SEED_TENANT = {
@@ -42,7 +45,7 @@ export const SEED_MENU_OPTIONS: MenuOptionInput[] = [
 
 export const SEED_PACKAGES: PackageInput[] = [
   {
-    category: 'lodging', name: 'Fim de semana na Casa da Roça', priceCents: 450_000, priceNote: 'sexta 10h a domingo 18h',
+    category: 'lodging', name: HOUSE_PACKAGE_NAME, priceCents: 450_000, priceNote: 'sexta 10h a domingo 18h',
     includes: 'Casa da Roça com suíte japonesa, quarto amplo, sofá-cama, cozinha com fogão a lenha e 4 vagas, mais acesso à Sede das 8h às 18h (piscina, sauna, ofurô e campo).',
     capacity: 'até 8 hóspedes', notes: 'Caução de R$ 800 a R$ 1.000. Pet bem-vindo na Casa da Roça.', position: 1, isPaused: false,
   },

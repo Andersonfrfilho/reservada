@@ -12,6 +12,8 @@ type FilterBarProps = {
   readonly onSearchChange: (text: string) => void;
   readonly hasActiveFilters: boolean;
   readonly onClear: () => void;
+  // Results of the current filter, always shown in the bar ("128 resultados"); undefined while the first answer is loading.
+  readonly total?: number | undefined;
   // Structured filters (MultiSelectMenu, PeriodFilter), each already wrapped in a `.field`.
   readonly children?: ReactNode;
   // List actions (new, export), pinned to the right.
@@ -30,6 +32,7 @@ export function FilterBar({ searchId, searchValue, searchPlaceholder, onSearchCh
       </div>}
       {children}
       {hasActiveFilters ? <button type="button" className="btn btn-secondary btn-small filter-clear" onClick={onClear}><Icon name="close" />Limpar filtros</button> : null}
+      {total === undefined ? null : <span className="filter-total" role="status"><strong>{total}</strong> {total === 1 ? 'resultado' : 'resultados'}</span>}
       {actions ? <div className="filter-actions">{actions}</div> : null}
     </div>
   );

@@ -18,6 +18,7 @@ export const AUDIT_ACTION = {
   RESERVATION_UPDATED: 'reservation.updated',
   RESERVATION_STATUS_CHANGED: 'reservation.status_changed',
   ORDER_STATUS_CHANGED: 'order.status_changed',
+  LIST_EXPORTED: 'list.exported',
   CUSTOMER_ANNOTATIONS_CHANGED: 'customer.annotations_changed',
   LIST_EXPORTED: 'list.exported',
   PACKAGE_PRICE_CHANGED: 'package.price_changed',

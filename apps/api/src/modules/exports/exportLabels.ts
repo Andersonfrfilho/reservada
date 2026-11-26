@@ -1,0 +1,47 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+// The wording of the panel (apps/frontend-panel/src/lib/labels.ts), so a sheet reads like the screen it came from.
+export const EXPORT_LABEL = {
+  reservationStatus: { pending: 'Pré-reserva', confirmed: 'Confirmada', refused: 'Recusada', cancelled: 'Cancelada' },
+  reservationChannel: { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel' },
+  reservationKind: { lodging: 'Hospedagem', event: 'Evento', restaurant: 'Mesa' },
+  orderStatus: { pending: 'Aguardando', confirmed: 'Confirmado', cancelled: 'Cancelado', delivered: 'Entregue' },
+  orderChannel: { whatsapp: 'WhatsApp', site: 'Site' },
+  role: { owner: 'Dono', manager: 'Gerente', front_desk: 'Recepção' },
+  staffStatus: { active: 'Ativo', inactive: 'Inativo' },
+  documentSource: { customer: 'Cliente', agent: 'Equipe', bot: 'Robô' },
+} as const satisfies Record<string, Readonly<Record<string, string>>>;
+
+const AUDIT_ACTION_LABEL: Readonly<Record<string, string>> = {
+  'staff.login': 'Entrou no painel',
+  'staff.login_failed': 'Tentativa de entrada recusada',
+  'staff.locked': 'Conta bloqueada por tentativas',
+  'staff.created': 'Criou um usuário',
+  'staff.updated': 'Alterou um usuário',
+  'staff.deactivated': 'Desativou um usuário',
+  'staff.password_reset': 'Redefiniu a senha de um usuário',
+  'conversation.taken_over': 'Assumiu uma conversa',
+  'conversation.released': 'Devolveu uma conversa ao robô',
+  'bot.reply_failed': 'O robô não conseguiu responder uma conversa (chamar a equipe)',
+  'reservation.created': 'Registrou uma reserva',
+  'reservation.updated': 'Editou uma reserva',
+  'reservation.status_changed': 'Mudou o status de uma reserva',
+  'order.status_changed': 'Mudou o status de um pedido',
+  'package.price_changed': 'Mudou o preço de um pacote',
+  'menu_item.price_changed': 'Mudou o preço de um prato',
+  'bot.settings_changed': 'Alterou o robô (textos, menu ou dúvidas)',
+  'site.settings_changed': 'Alterou redes, Pixel, Google ou aviso do site',
+  'business_hours.changed': 'Alterou o horário de atendimento',
+  'company.profile_changed': 'Alterou os dados da empresa',
+  'company.theme_changed': 'Alterou as cores e fontes',
+  'company.certificate_uploaded': 'Enviou o certificado digital',
+  'company.certificate_removed': 'Removeu o certificado digital',
+  'list.exported': 'Exportou uma listagem',
+};
+
+export function labelOf(labels: Readonly<Record<string, string>>, key: string): string {
+  return labels[key] ?? key;
+}
+
+export function auditActionLabel(action: string): string {
+  return AUDIT_ACTION_LABEL[action] ?? action.replace(/[._]/g, ' ');
+}

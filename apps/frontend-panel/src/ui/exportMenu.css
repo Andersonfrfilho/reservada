@@ -1,0 +1,10 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.export-menu { position: relative; display: inline-flex; }
+.export-menu > .btn .icon:last-child { width: 18px; height: 18px; }
+.export-menu-panel { padding: 6px; min-width: 240px; }
+.export-menu-group + .export-menu-group { margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--line); }
+.export-menu-title { margin: 0; padding: 10px 12px 4px; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+.export-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-weight: 500; text-align: left; cursor: pointer; }
+.export-menu-item .icon { color: var(--teal-dark); }
+.export-menu-item:hover { background: var(--teal-tint); }
+.export-menu-item:focus-visible { outline: 3px solid var(--teal-deep); outline-offset: -3px; }

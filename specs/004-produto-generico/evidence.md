@@ -23,3 +23,9 @@
 - Título do feed de Novidades virou "Novidades": o módulo recebe o título fixo na criação (síncrona), então o nome do tenant não entra ali; o título da página de Novidades no site já usa o nome do tenant (T1.1).
 - Textos já gravados no banco não mudam (o banco manda sobre o padrão).
 - typecheck ok; test 171 pass; build ok; e2e 62/62.
+
+## T2.1
+- Porta `TenantMediaStore` (`modules/media/tenantMedia.store.ts`) com adaptador sobre `product_images` (sem DDL); leitura e remoção sempre filtradas pelo tenant.
+- `GET /v1/public/:slug/media/:id`: `Cache-Control` (1 dia), `ETag` (304 com `If-None-Match`), `X-Content-Type-Options: nosniff`, tipo detectado pelos bytes na gravação; mídia de outro tenant ou slug inexistente = 404. SVG, quando existir (T2.2), sai com CSP `default-src 'none'; style-src 'unsafe-inline'; sandbox` e `Content-Disposition: inline`.
+- typecheck ok; test 176 pass; build ok; e2e 62/62.
+- Nota do e2e: o roteiro falhou por acúmulo de usuários de teste (`e2e-equipe-*`, 22 no banco de dev; o usuário recém-desativado sai da primeira página da lista) e uma vez no passo "c" (mesmo flake da T1.1). Removidos só os usuários de teste `e2e-equipe-*` do banco de dev; depois 62/62. Playwright 1.57.0 instalado em `~/.cache/reservada-playwright` (a instalação apagou do cache compartilhado o Chromium 1148 e o ffmpeg-1010, não usados mais por esta versão).

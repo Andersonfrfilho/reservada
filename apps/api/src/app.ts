@@ -16,6 +16,8 @@ import { createSitemapHandler } from '@/modules/content/sitemap';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { buildShowcaseRoutes } from '@/modules/catalog/showcase.routes';
 import { ProductImagesStore } from '@/modules/catalog/productImages';
+import { buildMediaRoutes } from '@/modules/media/media.routes';
+import { DatabaseTenantMediaStore } from '@/modules/media/tenantMedia.store';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import { buildNotificationHttp, createReservadaNotificationModule, ensureBotTemplates } from '@/modules/notification/notificationModule';
@@ -84,6 +86,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const packagesService = new PackagesService(catalog);
   const menuItemsService = new MenuItemsService(catalog);
   const advanceOrdersService = new AdvanceOrdersService(database, realtimeHub);
+  const mediaStore = new DatabaseTenantMediaStore(database);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
   const guestsService = new GuestsService(database, reservationsService);
   const reservationClaimsService = new ReservationClaimsService(database, environment.PUBLIC_BASE_URL);
@@ -102,6 +105,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
     ...buildTenantsRoutes({ tenantsService, packagesService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment) }),
+    ...buildMediaRoutes({ tenantsService, mediaStore }),
     ...buildShowcaseRoutes({ tenantsService, packagesService, menuItemsService }),
     ...buildGuestsRoutes({ guestsService, reservationClaimsService, reservationsService, tenantsService }),
   ];

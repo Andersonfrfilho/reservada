@@ -304,6 +304,9 @@ para aplicar depois da publicação e do bump das três dependências.
   outro núcleo (conversas e mensagens próprias, "não são o mesmo módulo" no CATALOGO) e não entrega rotas. Ligar o picker exigiria tabela e rotas do próprio Reservada
   (backend que o SDK não oferece para sessões do `meta-whatsapp-module`); pedido geral ao SDK: respostas rápidas por empresa no `meta-whatsapp-module`
   (ou `conversation-module` exportando só esse recurso, com rotas via `module-http`). Item parado, sem código; T2.2 reaberta nesse ponto.
+- **25 FECHADA (2026-11-26, `meta-whatsapp-module` 0.14.0 / `conversations-ui` 0.19.0, PR #20).** `createMetaWhatsAppQuickReplyRoutes` montado em `/v1/whatsapp`
+  (`modules/whatsapp/quickRepliesHttp.ts`): leitura com `conversations:manage`, escrita com `bot:manage` (dono e gerente). Painel: picker na conversa
+  (`createMetaWhatsAppQuickRepliesClient` espalhado no `conversationsSdkApi`) e Robô → Respostas rápidas (`QuickRepliesWorkspace`). Só texto (sem anexos).
 
 ### Lacuna do SDK vista em 2026-11-26
 - Grafo sem origem/versão do seed: `FlowGraphData` só tem `version`. O produto não consegue atualizar grafos que o dono

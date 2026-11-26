@@ -3,6 +3,8 @@ import type { ConversationsApi, ConversationSummary, MessagePayload } from '@ada
 
 import { ApiError, request } from '@/api/http';
 
+import { quickRepliesApi } from './quickRepliesApi';
+
 const MESSAGE_PAGE = 100;
 
 function unsupported(feature: string): Promise<never> {
@@ -12,6 +14,7 @@ function unsupported(feature: string): Promise<never> {
 // The API answers in the SDK shapes (ConversationSummary, MessagePayload); this adapter only maps routes.
 // Media, documents and templates are left out on purpose: the Reservada only sends text in the 24 h window.
 export const conversationsSdkApi: ConversationsApi = {
+  ...quickRepliesApi,
   fetchConversations: (params) => request<ConversationSummary[]>('/conversations', {
     query: { search: params?.search, waitingHuman: params?.waitingHuman ? 'true' : undefined },
   }),

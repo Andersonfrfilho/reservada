@@ -12,18 +12,18 @@
         "@adatechnology/catalog-module": "0.3.0",
         "@adatechnology/content-contracts": "0.1.0",
         "@adatechnology/content-module": "0.1.0",
-        "@adatechnology/meta-whatsapp-contracts": "0.9.0",
-        "@adatechnology/meta-whatsapp-module": "0.11.0",
+        "@adatechnology/meta-whatsapp-contracts": "0.11.0",
+        "@adatechnology/meta-whatsapp-module": "0.14.0",
         "@adatechnology/module-http": "0.2.0",
         "@adatechnology/notification-module": "0.6.0",
-        "@adatechnology/user-contracts": "0.4.0",
-        "@adatechnology/user-module": "0.4.0",
+        "@adatechnology/user-contracts": "0.5.0",
+        "@adatechnology/user-module": "0.5.0",
         "drizzle-orm": "0.45.4",
         "postgres": "3.4.9",
         "zod": "4",
       },
       "devDependencies": {
-        "@adatechnology/conversations-ui": "0.17.0",
+        "@adatechnology/conversations-ui": "0.19.0",
         "@types/bun": "^1.4.5",
         "drizzle-kit": "0.31.11",
         "typescript": "5.9.3",
@@ -34,12 +34,12 @@
       "dependencies": {
         "@adatechnology/content-contracts": "0.1.0",
         "@adatechnology/content-ui": "0.1.0",
-        "@adatechnology/conversations-ui": "0.17.0",
-        "@adatechnology/meta-whatsapp-contracts": "0.9.0",
+        "@adatechnology/conversations-ui": "0.19.0",
+        "@adatechnology/meta-whatsapp-contracts": "0.11.0",
         "@adatechnology/notification-client": "0.5.0",
         "@adatechnology/notification-ui": "0.7.3",
         "@adatechnology/products-ui": "0.3.0",
-        "@adatechnology/user-ui": "0.4.0",
+        "@adatechnology/user-ui": "0.5.0",
         "@tanstack/react-query": "5.108.4",
         "@xyflow/react": "12.12.1",
         "react": "^19.3.1",
@@ -91,7 +91,7 @@
 
     "@adatechnology/conversation-contracts": ["@adatechnology/conversation-contracts@0.7.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-eoGmBc+WMmPjL5FwcTMxYRoAd8clrMBc9aZNrHvyMeIOGNcvhysHfjmFcc8bv7tQBzmQUtwPf9ojkRuA76Rxuw=="],
 
-    "@adatechnology/conversations-ui": ["@adatechnology/conversations-ui@0.17.0", "", { "dependencies": { "@adatechnology/conversation-contracts": "0.7.0", "@adatechnology/meta-whatsapp-contracts": "0.9.0", "clsx": "^2.1.1", "lucide-react": "^1.21.0", "tailwind-merge": "^3.6.0" }, "peerDependencies": { "@xyflow/react": "^12", "react": "^18 || ^19", "react-dom": "^18 || ^19" }, "optionalPeers": ["@xyflow/react"] }, "sha512-jkJVUVwyJjj5qphMLhrw8Q3Jb8nmYejFBEsi7Dk+ZgZWgBdQivlfpLwOgOJMlbObcyPr03V/9ChHWyBevnJK9w=="],
+    "@adatechnology/conversations-ui": ["@adatechnology/conversations-ui@0.19.0", "", { "dependencies": { "@adatechnology/conversation-contracts": "0.7.0", "@adatechnology/meta-whatsapp-contracts": "0.11.0", "clsx": "^2.1.1", "lucide-react": "^1.21.0", "tailwind-merge": "^3.6.0" }, "peerDependencies": { "@xyflow/react": "^12", "react": "^18 || ^19", "react-dom": "^18 || ^19" }, "optionalPeers": ["@xyflow/react"] }, "sha512-PdxAEJYyEDva4i8/laM+YoaOdxtpL8iz+NxQk22gHghtf1ePgQxusRa4OAoXPCwArPW8NNsathNiP7Zx6xATRA=="],
 
     "@adatechnology/image-cutout": ["@adatechnology/image-cutout@0.1.0", "", { "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-jYczeZrl/SdgOWGpFSVBwSIeKbRToDo+fj/iugxjmCCARixSlHO/QD2mbrvYsjkIBsQEZxjwx6w4KjGliRB1+g=="],
 
@@ -99,9 +99,9 @@
 
     "@adatechnology/meta-graph-core": ["@adatechnology/meta-graph-core@0.3.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-A9pkmtbeItNN/LjZmu22gGdX5S3mHXWxX5sHT36VTDDAMDNie0YZyyT4sVAIIhDue2JG+jGuLMs/PKIKaTlqRw=="],
 
-    "@adatechnology/meta-whatsapp-contracts": ["@adatechnology/meta-whatsapp-contracts@0.9.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-mPzQlWNjXYTh8hJBte1kHn5GqEAQcL3/UbsPpPd9xJjoJdoOtnvHJxbZ8UYhZrd/9lWVXauaFg603Q/7ZhbD6g=="],
+    "@adatechnology/meta-whatsapp-contracts": ["@adatechnology/meta-whatsapp-contracts@0.11.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-0OzK24ppEr/kNj8sxDWOKYsHxFkyEPpz/Jpn6jlzzcpFt6xe5lp/64wxtHlI5y/gSDIlYcjoYAZ+ZG8F4nYP+g=="],
 
-    "@adatechnology/meta-whatsapp-module": ["@adatechnology/meta-whatsapp-module@0.11.0", "", { "dependencies": { "@adatechnology/meta-graph-core": "0.3.0", "@adatechnology/meta-whatsapp-contracts": "0.9.0", "@adatechnology/meta-whatsapp-provider": "0.4.0" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <2" } }, "sha512-2ZjdS95tYULXH2SF6fDN0JF3IE5JiClNC2BQW6w5gl8mUUsNqKVP2kWoNNrwkYZ7ixPLARNrkM5Ne4bBRrPmxg=="],
+    "@adatechnology/meta-whatsapp-module": ["@adatechnology/meta-whatsapp-module@0.14.0", "", { "dependencies": { "@adatechnology/meta-graph-core": "0.3.0", "@adatechnology/meta-whatsapp-contracts": "0.11.0", "@adatechnology/meta-whatsapp-provider": "0.4.0", "@adatechnology/module-http": "0.2.0" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <2" } }, "sha512-FNqmrwXGDoZhiT6/X0a5JAFQv3WkMrQVQZcTKYD0iJJgbrmZkLT8C+VBQsd93t2xOtr84pfeTQhXj2wFCA3ZoA=="],
 
     "@adatechnology/meta-whatsapp-provider": ["@adatechnology/meta-whatsapp-provider@0.4.0", "", { "dependencies": { "@adatechnology/meta-graph-core": "0.3.0", "zod": "^3.24.1" } }, "sha512-AikPVp2sYrgAE3QlyAWkc0PT1VswKLtSvk7FFCpJUi/Q8JKmcYk0BHnyTrTyQWlLZ5lVbmxflKwvge4CiPbvOg=="],
 
@@ -117,11 +117,11 @@
 
     "@adatechnology/products-ui": ["@adatechnology/products-ui@0.3.0", "", { "dependencies": { "@adatechnology/image-cutout": "0.1.0", "lucide-react": "^1.21.0" }, "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-zpwy9YN31MzpWOEf1NjlL0lrrA7IqS+99AGD5eRSdxNFWYKaeOHKWW4UvrwM0Xwg8zDOy3z7GXxzVUCG7/gAKg=="],
 
-    "@adatechnology/user-contracts": ["@adatechnology/user-contracts@0.4.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-u9kMNiA2d8LPgyxWKKQvVvm+MWsX0je0jekqGPDEwu/WOVb6WmtCOyo3EbAr4jTOqwVjmYEHVdEI/sb0r2GhPw=="],
+    "@adatechnology/user-contracts": ["@adatechnology/user-contracts@0.5.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-ngUD6kwYOUZ+xagCQ2fwip1TmjA6An1aEXO5g/d2z77wG0papEVJboJFkPO/9+BiuUztxOnaJXSQ/U9K7vekEg=="],
 
-    "@adatechnology/user-module": ["@adatechnology/user-module@0.4.0", "", { "dependencies": { "@adatechnology/module-http": "0.2.0", "@adatechnology/user-contracts": "0.4.0", "jose": "^5.9.6", "zod": "^3.24.1" }, "optionalDependencies": { "@adatechnology/auth-keycloak": "1.0.0" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <2" } }, "sha512-hzdvtJsf5yd9nMiY4kP6KV0U8cr8N/v4qeVu74xC13bSGu4VTN/FfXZAInYjYoEGTsjCqvI2C1cC8or/tcRjAQ=="],
+    "@adatechnology/user-module": ["@adatechnology/user-module@0.5.0", "", { "dependencies": { "@adatechnology/module-http": "0.2.0", "@adatechnology/user-contracts": "0.5.0", "jose": "^5.9.6", "zod": "^3.24.1" }, "optionalDependencies": { "@adatechnology/auth-keycloak": "1.0.0" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <2" } }, "sha512-+nWFqKE8xMb43nCe8QfNGGog6IomsX9sVoRCG9weVtQzXiPO7rlE9P+/X+o0CIFqKHOId5VWr5nWekiVLa8vaA=="],
 
-    "@adatechnology/user-ui": ["@adatechnology/user-ui@0.4.0", "", { "dependencies": { "@adatechnology/image-cutout": "0.1.0", "lucide-react": "^1.21.0" }, "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-FhcJqLIiold2832KcHsVlCHLozmAS+cqCxIRvN+ycV4M6z7KpFbKtDGxYE1JK9QM+DsJxZ2DSx6Rv+9zubrDjA=="],
+    "@adatechnology/user-ui": ["@adatechnology/user-ui@0.5.0", "", { "dependencies": { "@adatechnology/image-cutout": "0.1.0", "lucide-react": "^1.21.0" }, "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-yZtSvmz1tkndjBxjCH2FIZn2g1N48/A3cMMV0pJrKKwEL6BmZ4Rzo5QC7MGpqndDCO75D2gOFfEtyvd3lXcNGQ=="],
 
     "@alloc/quick-lru": ["@alloc/quick-lru@5.3.0", "", {}, "sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA=="],
 
@@ -601,6 +601,8 @@
 
     "@adatechnology/notification-module/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 
+    "@adatechnology/notification-ui/@adatechnology/conversations-ui": ["@adatechnology/conversations-ui@0.17.0", "", { "dependencies": { "@adatechnology/conversation-contracts": "0.7.0", "@adatechnology/meta-whatsapp-contracts": "0.9.0", "clsx": "^2.1.1", "lucide-react": "^1.21.0", "tailwind-merge": "^3.6.0" }, "peerDependencies": { "@xyflow/react": "^12", "react": "^18 || ^19", "react-dom": "^18 || ^19" }, "optionalPeers": ["@xyflow/react"] }, "sha512-jkJVUVwyJjj5qphMLhrw8Q3Jb8nmYejFBEsi7Dk+ZgZWgBdQivlfpLwOgOJMlbObcyPr03V/9ChHWyBevnJK9w=="],
+
     "@adatechnology/user-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 
     "@adatechnology/user-module/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
@@ -622,6 +624,8 @@
     "tsx/esbuild": ["esbuild@0.28.2", "", { "optionalDependencies": { "@esbuild/aix-ppc64": "0.28.2", "@esbuild/android-arm": "0.28.2", "@esbuild/android-arm64": "0.28.2", "@esbuild/android-x64": "0.28.2", "@esbuild/darwin-arm64": "0.28.2", "@esbuild/darwin-x64": "0.28.2", "@esbuild/freebsd-arm64": "0.28.2", "@esbuild/freebsd-x64": "0.28.2", "@esbuild/linux-arm": "0.28.2", "@esbuild/linux-arm64": "0.28.2", "@esbuild/linux-ia32": "0.28.2", "@esbuild/linux-loong64": "0.28.2", "@esbuild/linux-mips64el": "0.28.2", "@esbuild/linux-ppc64": "0.28.2", "@esbuild/linux-riscv64": "0.28.2", "@esbuild/linux-s390x": "0.28.2", "@esbuild/linux-x64": "0.28.2", "@esbuild/netbsd-arm64": "0.28.2", "@esbuild/netbsd-x64": "0.28.2", "@esbuild/openbsd-arm64": "0.28.2", "@esbuild/openbsd-x64": "0.28.2", "@esbuild/openharmony-arm64": "0.28.2", "@esbuild/sunos-x64": "0.28.2", "@esbuild/win32-arm64": "0.28.2", "@esbuild/win32-ia32": "0.28.2", "@esbuild/win32-x64": "0.28.2" }, "bin": { "esbuild": "bin/esbuild" } }, "sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA=="],
 
     "vite/esbuild": ["esbuild@0.28.2", "", { "optionalDependencies": { "@esbuild/aix-ppc64": "0.28.2", "@esbuild/android-arm": "0.28.2", "@esbuild/android-arm64": "0.28.2", "@esbuild/android-x64": "0.28.2", "@esbuild/darwin-arm64": "0.28.2", "@esbuild/darwin-x64": "0.28.2", "@esbuild/freebsd-arm64": "0.28.2", "@esbuild/freebsd-x64": "0.28.2", "@esbuild/linux-arm": "0.28.2", "@esbuild/linux-arm64": "0.28.2", "@esbuild/linux-ia32": "0.28.2", "@esbuild/linux-loong64": "0.28.2", "@esbuild/linux-mips64el": "0.28.2", "@esbuild/linux-ppc64": "0.28.2", "@esbuild/linux-riscv64": "0.28.2", "@esbuild/linux-s390x": "0.28.2", "@esbuild/linux-x64": "0.28.2", "@esbuild/netbsd-arm64": "0.28.2", "@esbuild/netbsd-x64": "0.28.2", "@esbuild/openbsd-arm64": "0.28.2", "@esbuild/openbsd-x64": "0.28.2", "@esbuild/openharmony-arm64": "0.28.2", "@esbuild/sunos-x64": "0.28.2", "@esbuild/win32-arm64": "0.28.2", "@esbuild/win32-ia32": "0.28.2", "@esbuild/win32-x64": "0.28.2" }, "bin": { "esbuild": "bin/esbuild" } }, "sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA=="],
+
+    "@adatechnology/notification-ui/@adatechnology/conversations-ui/@adatechnology/meta-whatsapp-contracts": ["@adatechnology/meta-whatsapp-contracts@0.9.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-mPzQlWNjXYTh8hJBte1kHn5GqEAQcL3/UbsPpPd9xJjoJdoOtnvHJxbZ8UYhZrd/9lWVXauaFg603Q/7ZhbD6g=="],
 
     "@esbuild-kit/core-utils/esbuild/@esbuild/android-arm": ["@esbuild/android-arm@0.18.20", "", { "os": "android", "cpu": "arm" }, "sha512-fyi7TDI/ijKKNZTUJAQqiG5T7YjJXgnzkURqmGj13C6dCqckZBLdl4h7bkhHt/t0WP+zO9/zwroDvANaOqO5Sw=="],
 
@@ -770,5 +774,7 @@
     "vite/esbuild/@esbuild/win32-ia32": ["@esbuild/win32-ia32@0.28.2", "", { "os": "win32", "cpu": "ia32" }, "sha512-YmJbfTlvU7Sdn9BB+4PRES4oB6pxgS37MAONj+hBr/cpXS1aBPKXxNnDbu+QCWPj0o9dgyxeq79g6c5P8KeuYA=="],
 
     "vite/esbuild/@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
+
+    "@adatechnology/notification-ui/@adatechnology/conversations-ui/@adatechnology/meta-whatsapp-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
   }
 }

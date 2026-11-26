@@ -37,6 +37,8 @@
   `modules/staff` próprio (mantém a auditoria do Reservada).
 - [x] T2.2 `conversations-ui` no painel: workspace de conversas (assumir/devolver, resposta, janela de 24 h), editor de
   fluxos, respostas rápidas. Remove as telas próprias de conversas e simulador.
+  Reaberta em 2026-11-26 (lacuna 25: o SDK não tinha respostas rápidas) e fechada no mesmo dia com `meta-whatsapp-module` 0.14.0
+  (`/v1/whatsapp/quick-replies`, picker na conversa, Robô → Respostas rápidas, seed do sítio).
 - [x] T2.3 `catalog-module` + `products-ui`: cardápio (categoria = seção, agenda de disponibilidade, foto) e pacotes
   (preço sob consulta, `attributes` com capacidade e o que inclui). Migração dos dados do seed. Remove tabelas e telas
   próprias de cardápio e pacotes.

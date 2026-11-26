@@ -72,10 +72,10 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 55c | Robô: oferta de mesa no restaurante depois da hospedagem (só esta combinação) | ⏳ | — |
 | 55d | Robô: horário de atendimento nas mensagens de entrada e saída | ⏳ | — |
 | 55e | Robô: confirmar data com dia da semana e feriado; opções rápidas de pessoas; paginação das listas; botões de link; localização; resumo completo; código copiável; "Não, obrigado" | ⏳ | — |
-| 56 | Fontes do projeto | ❓ escolher A, B ou C | fontes-landing.png |
+| 56 | Fontes do projeto: A (Fraunces + Space Grotesk) escolhida | ⏳ dono seleciona em Empresa → Marca; pacote da empresa aceitar o tema | fontes-landing.png |
 | 57 | Pacote "Master": tirar ou renomear | ❓ | — |
 | 58 | Três domínios (site, app, painel) | ❓ | — |
-| 59 | Juntar o trabalho na `main` | ❓ | — |
+| 59 | Juntar o trabalho na `main` (aprovado) | ⏳ após a integração final | — |
 | 60 | Merge dos PRs da lib (#14–#18, #33, #34 e os novos) | ❓ | — |
 | 61 | Auditoria completa de todas as telas pelas regras e relatório único | ⏳ ao final | — |
 

@@ -14,16 +14,15 @@ import { useToast } from '@/ui/Toast';
 import '@/styles/settings.css';
 
 import { AnnouncementEditor } from './site/AnnouncementEditor';
-import { BrandEditor } from './site/BrandEditor';
 import { RestaurantEditor } from './site/RestaurantEditor';
 import { StayEditor } from './site/StayEditor';
 import { ValuesEditor } from './site/ValuesEditor';
 import { HeroHighlightsEditor } from './site/HeroHighlightsEditor';
+import { PhotosEditor } from './site/PhotosEditor';
 import { SocialLinksEditor } from './site/social/SocialLinksEditor';
 import { validateSocialLinks } from './site/social/socialNetworks';
-import { PhotosEditor } from './site/PhotosEditor';
-import { usePreviewSplit } from './site/preview/usePreviewSplit';
 import { EmbedSnippet } from './site/EmbedSnippet';
+import { usePreviewSplit } from './site/preview/usePreviewSplit';
 import { SitePreview } from './site/SitePreview';
 import { LocationEditor, toLocationDraft, toLocationInput, validateLocationDraft, type LocationDraft } from './site/LocationEditor';
 
@@ -54,8 +53,8 @@ export function SitePage(): ReactNode {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [focusField, setFocusField] = useState<string | undefined>(undefined);
-  const split = usePreviewSplit();
   const [scrollField, setScrollField] = useState<string | undefined>(undefined);
+  const split = usePreviewSplit();
 
   function handleBlurCapture(event: FocusEvent<HTMLElement>): void {
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusField(undefined);
@@ -127,7 +126,6 @@ export function SitePage(): ReactNode {
               <RestaurantEditor value={settings.restaurant} onChange={(restaurant) => setSettings({ ...settings, restaurant })} />
               <StayEditor stay={settings.stay} eventSpace={settings.eventSpace} onChange={(next) => setSettings({ ...settings, ...next })} />
               <ValuesEditor value={settings.values} onChange={(values) => setSettings({ ...settings, values })} />
-              <BrandEditor />
               <PhotosEditor />
               <SocialLinksEditor value={settings.socialLinks} errors={errors} onChange={(socialLinks) => setSettings({ ...settings, socialLinks })} />
               <section className="card">

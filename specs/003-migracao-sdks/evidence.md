@@ -148,3 +148,7 @@ O diff do design assumia as rotas do SDK (`createUserRoutes`), mas o Reservada t
   `.ics` baixado `RES-….ics` com BEGIN/END:VCALENDAR, DTSTART/DTEND de dia inteiro e sem PII; pendente mostra só "Adicionar à agenda"; depois de
   confirmar no painel aparece "Como chegar" com `maps/dir/?api=1&destination=-20.461,-47.122`; rodapé "Plataforma Reservada — uma solução Ada
   Technology". Console: só 401 de `/guests/me` antes do login (já existia).
+
+### T2b.6 — decisões do Anderson (2026-11-25)
+- Nomes dos eventos: mantidos os do sítio.
+- Botões "Pagar" e "Cancelar" da área do hóspede: não aparecem (fora do Pacote A). Implementação de 48b472f já segue isso.

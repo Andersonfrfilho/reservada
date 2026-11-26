@@ -1,0 +1,25 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.data-table-wide { max-width: 100%; overflow-x: auto; }
+.data-table-cards { display: none; }
+.data-table th, .data-table td { padding: 12px 10px; }
+.data-table tbody tr:not(.detail-row):nth-child(odd) { background: var(--white); }
+.data-table tbody tr:not(.detail-row):nth-child(even) { background: #fbf7f4; }
+.data-table tbody tr.is-clickable:hover { background: var(--teal-tint); }
+.data-table tbody tr.is-selected { background: var(--teal-tint); }
+.data-table tbody tr.is-clickable:focus-visible { outline: 3px solid var(--teal-deep); outline-offset: -3px; }
+.data-table .select-cell { width: 44px; text-align: center; }
+.data-table input[type='checkbox'], .data-card-select input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--teal-dark); cursor: pointer; }
+.data-table .sort-header { display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; border: 0; background: transparent; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; }
+.data-table .sort-header:hover, .data-table .sort-header.is-active { color: var(--teal-deep); }
+.data-table .sort-header .icon { width: 14px; height: 14px; }
+.data-table .sort-neutral { opacity: 0.45; }
+.data-table .detail-row > td { padding: 16px 18px; background: var(--white); border-bottom: 1px solid var(--line); }
+.data-card { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
+.data-card:nth-child(even) { background: #fbf7f4; }
+.data-card.is-selected { border-color: var(--teal); background: var(--teal-tint); }
+.data-card-select { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--ink-soft); }
+/* The sidebar takes 230px, so the table gives way to cards before the phone breakpoint. */
+@media (max-width: 1100px) {
+  .data-table-wide { display: none; }
+  .data-table-cards { display: grid; gap: 10px; }
+}

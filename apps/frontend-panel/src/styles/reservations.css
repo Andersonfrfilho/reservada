@@ -21,6 +21,7 @@
   .res-cards { display: grid; gap: 10px; }
   .res-card { display: grid; gap: 4px; width: 100%; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); text-align: left; cursor: pointer; }
 }
+.data-card .res-card { padding: 0; border: 0; background: transparent; }
 @media (max-width: 760px) {
   .detail-grid { grid-template-columns: 1fr; }
 }

@@ -1,0 +1,12 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.multi-select .multi-select-list { padding: 6px; }
+.multi-select .multi-select-list[hidden] { display: none; }
+.multi-select .multi-select-option { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 10px; cursor: pointer; font-weight: 500; }
+.multi-select .multi-select-option:hover { background: var(--teal-tint); }
+.multi-select .multi-select-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.multi-select .multi-select-box { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border: 2px solid var(--line); border-radius: 6px; background: var(--white); color: transparent; transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease; }
+.multi-select .multi-select-option input:checked + .multi-select-box { border-color: var(--teal-dark); background: var(--teal-dark); color: var(--white); }
+.multi-select .multi-select-option input:focus-visible + .multi-select-box { outline: 3px solid var(--teal-deep); outline-offset: 2px; }
+.multi-select .multi-select-box .icon { width: 14px; height: 14px; }
+.multi-select .multi-select-clear { width: 100%; min-height: 40px; margin-top: 4px; border: 0; border-top: 1px dashed var(--line); background: transparent; color: var(--teal-dark); font-weight: 600; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .multi-select .multi-select-box { transition: none; } }

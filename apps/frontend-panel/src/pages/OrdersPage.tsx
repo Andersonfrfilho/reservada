@@ -6,17 +6,20 @@ import { errorMessage } from '@/api/http';
 import { changeOrderStatus, listOrders } from '@/api/reservationsApi';
 import type { AdvanceOrder, OrderStatus } from '@/api/types';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useUrlFilters } from '@/hooks/useUrlFilters';
+import { useListQuery } from '@/hooks/useListQuery';
 import { useRealtime } from '@/hooks/useRealtime';
 import { useResource } from '@/hooks/useResource';
 import { formatCents, formatIsoDate } from '@/lib/format';
-import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from '@/lib/labels';
-import { PeriodFilter } from '@/ui/dateRange/PeriodFilter';
-import { normalizeIsoDate } from '@/ui/dateRange/periodHelpers';
+import { ORDER_CHANNEL_LABEL, ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from '@/lib/labels';
+import { BatchActionBar } from '@/ui/BatchActionBar';
 import { Chip } from '@/ui/Chip';
 import { useConfirm } from '@/ui/ConfirmProvider';
+import { DataTable, type DataTableColumn } from '@/ui/DataTable';
+import { PeriodFilter } from '@/ui/dateRange/PeriodFilter';
+import { FilterBar, FilterField } from '@/ui/FilterBar';
+import { MultiSelectMenu } from '@/ui/MultiSelectMenu';
 import { PageHeader } from '@/ui/PageHeader';
-import { SelectMenu } from '@/ui/SelectMenu';
+import { PaginationBar } from '@/ui/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/StateViews';
 import { useToast } from '@/ui/Toast';
 
@@ -27,19 +30,50 @@ const ORDER_ACTIONS: { status: OrderStatus; label: string; from: OrderStatus[]; 
   { status: 'delivered', label: 'Entregue', from: ['confirmed'], isDestructive: false },
   { status: 'cancelled', label: 'Cancelar', from: ['pending', 'confirmed'], isDestructive: true },
 ];
-
+const BATCH_ACTIONS = ORDER_ACTIONS.filter((action) => action.status !== 'delivered');
 const SEARCH_DEBOUNCE_MS = 250;
+const SORTABLE_COLUMNS = ['code', 'customerName', 'scheduledFor', 'people', 'totalCents', 'channel', 'status'];
+
+const COLUMNS: readonly DataTableColumn<AdvanceOrder>[] = [
+  { id: 'code', header: 'Código', isSortable: true, render: (order) => order.code },
+  { id: 'customerName', header: 'Cliente', isSortable: true, render: (order) => <><strong>{order.customerName}</strong><br /><small className="muted">{order.contactPhoneFormatted}</small></> },
+  { id: 'scheduledFor', header: 'Para quando', isSortable: true, render: (order) => `${formatIsoDate(order.scheduledFor)} às ${order.scheduledTime}` },
+  { id: 'people', header: 'Pessoas', isSortable: true, render: (order) => order.people },
+  { id: 'totalCents', header: 'Total', isSortable: true, render: (order) => formatCents(order.totalCents) },
+  { id: 'channel', header: 'Canal', isSortable: true, render: (order) => ORDER_CHANNEL_LABEL[order.channel] },
+  { id: 'status', header: 'Status', isSortable: true, render: (order) => <Chip tone={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</Chip> },
+];
+
+function OrderDetail({ order, busyId, onAction }: { order: AdvanceOrder; busyId: string | undefined; onAction: (order: AdvanceOrder, status: OrderStatus, label: string, isDestructive: boolean) => void }): ReactNode {
+  return (
+    <div className="order-detail">
+      <ul className="order-items">
+        {order.items.map((item) => <li key={item.name}><span>{item.quantity}× {item.name}{item.note ? <small className="muted"> · {item.note}</small> : null}</span><span>{formatCents(item.unitPriceCents * item.quantity)}</span></li>)}
+      </ul>
+      <div className="order-total"><span>Total</span><span>{formatCents(order.totalCents)}</span></div>
+      {order.notes ? <p className="muted">Obs.: {order.notes}</p> : null}
+      <div className="action-row">
+        {ORDER_ACTIONS.filter((action) => action.from.includes(order.status)).map((action) => (
+          <button key={action.status} type="button" className={action.isDestructive ? 'btn btn-secondary btn-small' : 'btn btn-primary btn-small'} disabled={busyId === order.id} onClick={() => onAction(order, action.status, action.label, action.isDestructive)}>{action.label}</button>
+        ))}
+        {order.reservationCode ? <Link className="btn btn-secondary btn-small" to={`/reservas?q=${order.reservationCode}`}>Reserva {order.reservationCode}</Link> : null}
+        {order.conversationId ? <Link className="btn btn-secondary btn-small" to={`/conversas/${order.conversationId}`}>Ver conversa</Link> : null}
+      </div>
+    </div>
+  );
+}
 
 export function OrdersPage(): ReactNode {
   const toast = useToast();
   const confirm = useConfirm();
-  const { values, update } = useUrlFilters(['status', 'q', 'from', 'to']);
-  const { status, q: search } = values;
-  const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
-  const period = { from: normalizeIsoDate(values.from), to: normalizeIsoDate(values.to) };
+  const listQuery = useListQuery({ multiKeys: ['status', 'channel'], sortableColumns: SORTABLE_COLUMNS });
+  const debouncedSearch = useDebouncedValue(listQuery.search, SEARCH_DEBOUNCE_MS);
   const [busyId, setBusyId] = useState<string | undefined>(undefined);
-  const list = useResource(() => listOrders({ status, search: debouncedSearch, ...period }), [status, debouncedSearch, period.from, period.to]);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+  const apiQuery = { ...listQuery.query, search: debouncedSearch };
+  const list = useResource(() => listOrders(apiQuery), [JSON.stringify(apiQuery)]);
   useRealtime((eventName) => { if (eventName === 'order') list.reload(); });
+  const rows = list.data?.data ?? [];
 
   async function handleAction(order: AdvanceOrder, nextStatus: OrderStatus, label: string, isDestructive: boolean): Promise<void> {
     if (isDestructive) {
@@ -58,42 +92,49 @@ export function OrdersPage(): ReactNode {
     }
   }
 
+  async function handleBatch(nextStatus: OrderStatus, label: string, isDestructive: boolean): Promise<void> {
+    const ids = [...selectedIds];
+    if (isDestructive) {
+      const isConfirmed = await confirm({ title: `${label} ${ids.length} pedido(s)?`, message: 'A mudança vale para todos os pedidos selecionados. Avise os clientes pela conversa, se precisar.', confirmLabel: label });
+      if (!isConfirmed) return;
+    }
+    const results = await Promise.allSettled(ids.map((id) => changeOrderStatus(id, nextStatus)));
+    const failed = results.filter((result) => result.status === 'rejected').length;
+    if (failed === 0) toast.success(`${ids.length} pedido(s) atualizado(s).`);
+    else toast.error(`${ids.length - failed} atualizado(s); ${failed} não puderam mudar de status.`);
+    setSelectedIds(new Set());
+    list.reload();
+  }
+
   return (
     <>
-      <PageHeader title="Pedidos antecipados" subtitle="Pedidos antecipados do restaurante (pelo robô no WhatsApp). O pagamento é feito no estabelecimento." />
-      <div className="filters">
-        <div className="field"><label htmlFor="o-status">Status</label>
-          <SelectMenu id="o-status" label="Status" value={status} onChange={(next) => update({ status: next })}
-            options={[{ id: '', label: 'Todos' }, ...Object.entries(ORDER_STATUS_LABEL).map(([id, label]) => ({ id, label }))]} /></div>
-        <PeriodFilter id="o-period" label="Data do pedido" period={period} onChange={update} />
-        <div className="field"><label htmlFor="o-search">Buscar</label>
-          <input id="o-search" type="search" placeholder="Nome, telefone ou código" value={search} onChange={(event) => update({ q: event.target.value })} /></div>
-      </div>
+      <PageHeader title="Pedidos antecipados" subtitle="Pedidos antecipados do restaurante, pelo robô no WhatsApp e pelo site. O pagamento é feito no estabelecimento." />
+      <FilterBar searchId="o-search" searchValue={listQuery.search} searchPlaceholder="Nome, telefone ou código" onSearchChange={listQuery.setSearch} hasActiveFilters={listQuery.hasActiveFilters} onClear={listQuery.clear}>
+        <FilterField id="o-status" label="Status"><MultiSelectMenu id="o-status" label="Status" values={listQuery.multi.status} onChange={(next) => listQuery.setMulti('status', next)}
+          options={Object.entries(ORDER_STATUS_LABEL).map(([id, label]) => ({ id, label }))} /></FilterField>
+        <FilterField id="o-channel" label="Canal"><MultiSelectMenu id="o-channel" label="Canal" values={listQuery.multi.channel} onChange={(next) => listQuery.setMulti('channel', next)}
+          options={Object.entries(ORDER_CHANNEL_LABEL).map(([id, label]) => ({ id, label }))} /></FilterField>
+        <PeriodFilter id="o-period" label="Data do pedido" period={listQuery.period} onChange={listQuery.setPeriod} />
+      </FilterBar>
+      <BatchActionBar selectedCount={selectedIds.size} onClearSelection={() => setSelectedIds(new Set())}>
+        {BATCH_ACTIONS.map((action) => <button key={action.status} type="button" className={action.isDestructive ? 'btn btn-secondary btn-small' : 'btn btn-primary btn-small'} onClick={() => void handleBatch(action.status, action.label, action.isDestructive)}>{action.label} selecionados</button>)}
+      </BatchActionBar>
       {list.isLoading && !list.data ? <LoadingState label="Carregando pedidos…" /> : null}
       {list.error && !list.data ? <ErrorState message={list.error} onRetry={list.reload} /> : null}
-      {list.data?.length === 0 ? <EmptyState title="Nenhum pedido por aqui" hint="Quando alguém pedir antecipado pelo robô, o pedido aparece nesta tela." /> : null}
-      <div className="order-list">
-        {list.data?.map((order) => (
-          <article key={order.id} className="card order-card">
-            <div className="order-head">
-              <div><strong>{order.customerName}</strong><br /><small className="muted">{order.code} · {order.contactPhoneFormatted}</small></div>
-              <Chip tone={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</Chip>
-            </div>
-            <p>Para <strong>{formatIsoDate(order.scheduledFor)}</strong> às <strong>{order.scheduledTime}</strong> · {order.people} {order.people === 1 ? 'pessoa' : 'pessoas'}</p>
-            <ul className="order-items">
-              {order.items.map((item) => <li key={item.name}><span>{item.quantity}× {item.name}</span><span>{formatCents(item.unitPriceCents * item.quantity)}</span></li>)}
-            </ul>
-            <div className="order-total"><span>Total</span><span>{formatCents(order.totalCents)}</span></div>
-            {order.notes ? <p className="muted">Obs.: {order.notes}</p> : null}
-            <div className="action-row">
-              {ORDER_ACTIONS.filter((action) => action.from.includes(order.status)).map((action) => (
-                <button key={action.status} type="button" className={action.isDestructive ? 'btn btn-secondary btn-small' : 'btn btn-primary btn-small'} disabled={busyId === order.id} onClick={() => void handleAction(order, action.status, action.label, action.isDestructive)}>{action.label}</button>
-              ))}
-              {order.conversationId ? <Link className="btn btn-secondary btn-small" to={`/conversas/${order.conversationId}`}>Ver conversa</Link> : null}
-            </div>
-          </article>
-        ))}
-      </div>
+      {list.data && rows.length === 0 ? <EmptyState title="Nenhum pedido por aqui" hint="Quando alguém pedir antecipado pelo robô, o pedido aparece nesta tela." /> : null}
+      {rows.length > 0 ? (
+        <DataTable label="Pedidos antecipados" columns={COLUMNS} rows={rows} getRowId={(order) => order.id} sortBy={listQuery.sortBy} sortDirection={listQuery.sortDirection} onSortChange={listQuery.setSort}
+          selectedIds={selectedIds} onSelectedIdsChange={setSelectedIds}
+          renderDetail={(order) => <OrderDetail order={order} busyId={busyId} onAction={(...args) => void handleAction(...args)} />}
+          renderCard={(order) => (
+            <>
+              <div className="order-head"><div><strong>{order.customerName}</strong><br /><small className="muted">{order.code} · {order.contactPhoneFormatted}</small></div><Chip tone={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</Chip></div>
+              <p>Para <strong>{formatIsoDate(order.scheduledFor)}</strong> às <strong>{order.scheduledTime}</strong> · {order.people} {order.people === 1 ? 'pessoa' : 'pessoas'} · {formatCents(order.totalCents)}</p>
+              <OrderDetail order={order} busyId={busyId} onAction={(...args) => void handleAction(...args)} />
+            </>
+          )} />
+      ) : null}
+      {list.data ? <PaginationBar pagination={list.data.pagination} onPageChange={listQuery.setPage} onPerPageChange={listQuery.setPerPage} /> : null}
     </>
   );
 }

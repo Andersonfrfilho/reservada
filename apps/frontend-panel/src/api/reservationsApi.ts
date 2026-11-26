@@ -5,9 +5,9 @@ import type {
   ReservationInput, ReservationStatus, AuditEntry,
 } from './types';
 
-export type ReservationFilters = { status?: string; channel?: string; search?: string; from?: string; to?: string; page?: number };
-export function listReservations(filters: ReservationFilters): Promise<{ data: Reservation[]; pagination: Pagination }> {
-  return requestPaged('/reservations', { ...filters, perPage: 20 });
+export type ListQuery = Record<string, string | number | undefined>;
+export function listReservations(query: ListQuery): Promise<{ data: Reservation[]; pagination: Pagination }> {
+  return requestPaged('/reservations', query);
 }
 export function getReservation(id: string): Promise<ReservationDetail> {
   return request(`/reservations/${id}`);
@@ -28,13 +28,13 @@ export function sendReservationReply(id: string, text: string): Promise<Message>
   return request(`/reservations/${id}/reply`, { method: 'POST', body: { text } });
 }
 
-export function listOrders(params: { status?: string; search?: string; from?: string; to?: string }): Promise<AdvanceOrder[]> {
-  return request('/orders', { query: params });
+export function listOrders(query: ListQuery): Promise<{ data: AdvanceOrder[]; pagination: Pagination }> {
+  return requestPaged('/orders', query);
 }
 export function changeOrderStatus(id: string, status: OrderStatus): Promise<AdvanceOrder> {
   return request(`/orders/${id}/status`, { method: 'POST', body: { status } });
 }
 
-export function listAudit(period: { from?: string; to?: string }, page: number): Promise<{ data: AuditEntry[]; pagination: Pagination }> {
-  return requestPaged('/audit', { ...period, page });
+export function listAudit(query: ListQuery): Promise<{ data: AuditEntry[]; pagination: Pagination }> {
+  return requestPaged('/audit', query);
 }

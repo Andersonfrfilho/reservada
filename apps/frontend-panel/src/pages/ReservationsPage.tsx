@@ -1,21 +1,26 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useState, type ReactNode } from 'react';
 
-import { listReservations } from '@/api/reservationsApi';
-import type { Reservation } from '@/api/types';
+import { errorMessage } from '@/api/http';
+import { changeReservationStatus, listReservations } from '@/api/reservationsApi';
+import type { Reservation, ReservationStatus } from '@/api/types';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useUrlFilters } from '@/hooks/useUrlFilters';
+import { useListQuery } from '@/hooks/useListQuery';
 import { useRealtime } from '@/hooks/useRealtime';
 import { useResource } from '@/hooks/useResource';
 import { formatIsoDate } from '@/lib/format';
 import { CHANNEL_LABEL, KIND_LABEL, RESERVATION_STATUS_LABEL, RESERVATION_STATUS_TONE } from '@/lib/labels';
+import { BatchActionBar } from '@/ui/BatchActionBar';
 import { Chip } from '@/ui/Chip';
+import { useConfirm } from '@/ui/ConfirmProvider';
+import { DataTable, type DataTableColumn } from '@/ui/DataTable';
 import { PeriodFilter } from '@/ui/dateRange/PeriodFilter';
-import { normalizeIsoDate } from '@/ui/dateRange/periodHelpers';
+import { FilterBar, FilterField } from '@/ui/FilterBar';
+import { MultiSelectMenu } from '@/ui/MultiSelectMenu';
 import { PageHeader } from '@/ui/PageHeader';
-import { SelectMenu } from '@/ui/SelectMenu';
 import { PaginationBar } from '@/ui/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/StateViews';
+import { useToast } from '@/ui/Toast';
 
 import '@/styles/reservations.css';
 
@@ -23,27 +28,44 @@ import { ReservationDetail } from './reservations/ReservationDetail';
 import { ReservationForm } from './reservations/ReservationForm';
 
 const SEARCH_DEBOUNCE_MS = 250;
+const SORTABLE_COLUMNS = ['code', 'guestName', 'kind', 'checkIn', 'guests', 'channel', 'status'];
+const BATCH_ACTIONS: { status: ReservationStatus; label: string; isDestructive: boolean }[] = [
+  { status: 'confirmed', label: 'Confirmar', isDestructive: false },
+  { status: 'refused', label: 'Recusar', isDestructive: true },
+  { status: 'cancelled', label: 'Cancelar', isDestructive: true },
+];
+
+function describeDates(row: Reservation): string {
+  return `${formatIsoDate(row.checkIn)}${row.checkOut ? ` → ${formatIsoDate(row.checkOut)}` : ''}${row.reservedTime ? ` às ${row.reservedTime}` : ''}`;
+}
+
+const COLUMNS: readonly DataTableColumn<Reservation>[] = [
+  { id: 'code', header: 'Código', isSortable: true, render: (row) => row.code },
+  { id: 'guestName', header: 'Hóspede', isSortable: true, render: (row) => <><strong>{row.guestName}</strong><br /><small className="muted">{row.guestPhoneFormatted}</small></> },
+  { id: 'kind', header: 'Tipo', isSortable: true, render: (row) => <>{KIND_LABEL[row.kind]}{row.requestType === 'quote' ? <><br /><small className="muted">Pedido de orçamento</small></> : null}</> },
+  { id: 'checkIn', header: 'Datas', isSortable: true, render: describeDates },
+  { id: 'guests', header: 'Pessoas', isSortable: true, render: (row) => row.guests },
+  { id: 'channel', header: 'Canal', isSortable: true, render: (row) => CHANNEL_LABEL[row.channel] },
+  { id: 'status', header: 'Status', isSortable: true, render: (row) => <Chip tone={RESERVATION_STATUS_TONE[row.status]}>{RESERVATION_STATUS_LABEL[row.status]}</Chip> },
+];
 
 export function ReservationsPage(): ReactNode {
-  const { values, update } = useUrlFilters(['status', 'channel', 'q', 'from', 'to', 'page']);
-  const { status, channel, q: search } = values;
-  const period = { from: normalizeIsoDate(values.from), to: normalizeIsoDate(values.to) };
-  const page = Math.max(Number.parseInt(values.page, 10) || 1, 1);
+  const toast = useToast();
+  const confirm = useConfirm();
+  const listQuery = useListQuery({ multiKeys: ['status', 'channel', 'kind'], sortableColumns: SORTABLE_COLUMNS });
   const [openId, setOpenId] = useState<string | undefined>(undefined);
   const [editing, setEditing] = useState<Reservation | 'new' | undefined>(undefined);
   const [refreshToken, setRefreshToken] = useState(0);
-  const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
-  const list = useResource(() => listReservations({ status, channel, search: debouncedSearch, ...period, page }), [status, channel, debouncedSearch, period.from, period.to, page]);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+  const debouncedSearch = useDebouncedValue(listQuery.search, SEARCH_DEBOUNCE_MS);
+  const apiQuery = { ...listQuery.query, search: debouncedSearch };
+  const list = useResource(() => listReservations(apiQuery), [JSON.stringify(apiQuery)]);
 
   useRealtime((eventName) => {
     if (eventName !== 'reservation') return;
     list.reload();
     setRefreshToken((value) => value + 1);
   });
-
-  function handleFilter(patch: Partial<Record<'status' | 'channel' | 'q' | 'from' | 'to', string>>): void {
-    update({ ...patch, page: '' });
-  }
 
   function handleSaved(saved: Reservation): void {
     setEditing(undefined);
@@ -52,57 +74,53 @@ export function ReservationsPage(): ReactNode {
     setOpenId(saved.id);
   }
 
+  async function handleBatch(status: ReservationStatus, label: string, isDestructive: boolean): Promise<void> {
+    const ids = [...selectedIds];
+    if (isDestructive) {
+      const isConfirmed = await confirm({ title: `${label} ${ids.length} reserva(s)?`, message: 'A mudança vale para todas as reservas selecionadas. Avise os hóspedes pela conversa, se precisar.', confirmLabel: label });
+      if (!isConfirmed) return;
+    }
+    const results = await Promise.allSettled(ids.map((id) => changeReservationStatus(id, { status })));
+    const failed = results.filter((result) => result.status === 'rejected');
+    if (failed.length === 0) toast.success(`${ids.length} reserva(s) atualizada(s).`);
+    else toast.error(`${ids.length - failed.length} atualizada(s); ${failed.length} não puderam mudar (${errorMessage((failed[0] as PromiseRejectedResult).reason)}).`);
+    setSelectedIds(new Set());
+    list.reload();
+  }
+
   const rows = list.data?.data ?? [];
 
   return (
     <>
-      <PageHeader title="Reservas" subtitle="Pré-reservas chegam do WhatsApp e do site; a equipe confirma ou recusa." actions={<button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>Nova reserva</button>} />
-      <div className="filters">
-        <div className="field"><label htmlFor="f-status">Status</label>
-          <SelectMenu id="f-status" label="Status" value={status} onChange={(next) => handleFilter({ status: next })}
-            options={[{ id: '', label: 'Todos' }, ...Object.entries(RESERVATION_STATUS_LABEL).map(([id, label]) => ({ id, label }))]} /></div>
-        <div className="field"><label htmlFor="f-channel">Canal</label>
-          <SelectMenu id="f-channel" label="Canal" value={channel} onChange={(next) => handleFilter({ channel: next })}
-            options={[{ id: '', label: 'Todos' }, ...Object.entries(CHANNEL_LABEL).map(([id, label]) => ({ id, label }))]} /></div>
-        <PeriodFilter id="f-period" label="Entrada" period={period} onChange={handleFilter} />
-        <div className="field"><label htmlFor="f-search">Buscar</label>
-          <input id="f-search" type="search" placeholder="Nome, telefone ou código" value={search} onChange={(event) => handleFilter({ q: event.target.value })} /></div>
-      </div>
+      <PageHeader title="Reservas" subtitle="Pré-reservas chegam do WhatsApp e do site; a equipe confirma ou recusa." />
+      <FilterBar searchId="f-search" searchValue={listQuery.search} searchPlaceholder="Nome, telefone ou código" onSearchChange={listQuery.setSearch} hasActiveFilters={listQuery.hasActiveFilters} onClear={listQuery.clear}
+        actions={<button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>Nova reserva</button>}>
+        <FilterField id="f-status" label="Status"><MultiSelectMenu id="f-status" label="Status" values={listQuery.multi.status} onChange={(next) => listQuery.setMulti('status', next)}
+          options={Object.entries(RESERVATION_STATUS_LABEL).map(([id, label]) => ({ id, label }))} /></FilterField>
+        <FilterField id="f-channel" label="Canal"><MultiSelectMenu id="f-channel" label="Canal" values={listQuery.multi.channel} onChange={(next) => listQuery.setMulti('channel', next)}
+          options={Object.entries(CHANNEL_LABEL).map(([id, label]) => ({ id, label }))} /></FilterField>
+        <FilterField id="f-kind" label="Tipo"><MultiSelectMenu id="f-kind" label="Tipo" values={listQuery.multi.kind} onChange={(next) => listQuery.setMulti('kind', next)}
+          options={Object.entries(KIND_LABEL).map(([id, label]) => ({ id, label }))} /></FilterField>
+        <PeriodFilter id="f-period" label="Entrada" period={listQuery.period} onChange={listQuery.setPeriod} />
+      </FilterBar>
+      <BatchActionBar selectedCount={selectedIds.size} onClearSelection={() => setSelectedIds(new Set())}>
+        {BATCH_ACTIONS.map((action) => <button key={action.status} type="button" className={action.isDestructive ? 'btn btn-secondary btn-small' : 'btn btn-primary btn-small'} onClick={() => void handleBatch(action.status, action.label, action.isDestructive)}>{action.label}</button>)}
+      </BatchActionBar>
       {list.isLoading && !list.data ? <LoadingState label="Carregando reservas…" /> : null}
       {list.error && !list.data ? <ErrorState message={list.error} onRetry={list.reload} /> : null}
-      {list.data && rows.length === 0 ? <EmptyState title="Nenhuma reserva encontrada" hint="Ajuste os filtros ou crie uma reserva pelo botão acima." /> : null}
+      {list.data && rows.length === 0 ? <EmptyState title="Nenhuma reserva encontrada" hint="Ajuste os filtros ou crie uma reserva pelo botão Nova reserva." /> : null}
       {rows.length > 0 ? (
-        <>
-          <div className="table-wrap res-table">
-            <table className="data">
-              <thead><tr><th>Código</th><th>Hóspede</th><th>Tipo</th><th>Datas</th><th>Pessoas</th><th>Canal</th><th>Status</th></tr></thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id} className="is-clickable" onClick={() => setOpenId(row.id)}>
-                    <td><button type="button" className="btn btn-small btn-secondary" onClick={() => setOpenId(row.id)}>{row.code}</button></td>
-                    <td><strong>{row.guestName}</strong><br /><small className="muted">{row.guestPhoneFormatted}</small></td>
-                    <td>{KIND_LABEL[row.kind]}{row.requestType === 'quote' ? <><br /><small className="muted">Pedido de orçamento</small></> : null}</td>
-                    <td>{formatIsoDate(row.checkIn)}{row.checkOut ? ` → ${formatIsoDate(row.checkOut)}` : ''}</td>
-                    <td>{row.guests}</td>
-                    <td>{CHANNEL_LABEL[row.channel]}</td>
-                    <td><Chip tone={RESERVATION_STATUS_TONE[row.status]}>{RESERVATION_STATUS_LABEL[row.status]}</Chip></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="res-cards">
-            {rows.map((row) => (
-              <button key={row.id} type="button" className="res-card" onClick={() => setOpenId(row.id)}>
-                <span className="row"><strong>{row.guestName}</strong><Chip tone={RESERVATION_STATUS_TONE[row.status]}>{RESERVATION_STATUS_LABEL[row.status]}</Chip></span>
-                <span className="muted">{row.code} · {KIND_LABEL[row.kind]}{row.requestType === 'quote' ? ' (orçamento)' : ''} · {CHANNEL_LABEL[row.channel]}</span>
-                <span>{formatIsoDate(row.checkIn)}{row.checkOut ? ` → ${formatIsoDate(row.checkOut)}` : ''} · {row.guests} pessoas</span>
-              </button>
-            ))}
-          </div>
-        </>
+        <DataTable label="Reservas" columns={COLUMNS} rows={rows} getRowId={(row) => row.id} sortBy={listQuery.sortBy} sortDirection={listQuery.sortDirection} onSortChange={listQuery.setSort}
+          selectedIds={selectedIds} onSelectedIdsChange={setSelectedIds} onRowOpen={(row) => setOpenId(row.id)}
+          renderCard={(row) => (
+            <button type="button" className="res-card" onClick={() => setOpenId(row.id)}>
+              <span className="row"><strong>{row.guestName}</strong><Chip tone={RESERVATION_STATUS_TONE[row.status]}>{RESERVATION_STATUS_LABEL[row.status]}</Chip></span>
+              <span className="muted">{row.code} · {KIND_LABEL[row.kind]}{row.requestType === 'quote' ? ' (orçamento)' : ''} · {CHANNEL_LABEL[row.channel]}</span>
+              <span>{describeDates(row)} · {row.guests} pessoas</span>
+            </button>
+          )} />
       ) : null}
-      {list.data ? <PaginationBar pagination={list.data.pagination} onPageChange={(next) => update({ page: next > 1 ? String(next) : '' })} /> : null}
+      {list.data ? <PaginationBar pagination={list.data.pagination} onPageChange={listQuery.setPage} onPerPageChange={listQuery.setPerPage} /> : null}
       {openId && !editing ? <ReservationDetail reservationId={openId} refreshToken={refreshToken} onClose={() => setOpenId(undefined)} onChanged={list.reload} onEdit={() => { const current = rows.find((row) => row.id === openId); if (current) setEditing(current); }} /> : null}
       {editing ? <ReservationForm {...(editing === 'new' ? {} : { reservation: editing })} onClose={() => setEditing(undefined)} onSaved={handleSaved} /> : null}
     </>

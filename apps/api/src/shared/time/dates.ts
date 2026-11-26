@@ -1,8 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { normalizeText } from '../text/normalizeText';
-
-const MILLISECONDS_PER_DAY = 86_400_000;
-const RELATIVE_DAYS: Record<string, number> = { hoje: 0, amanha: 1, 'depois de amanha': 2 };
+// The only business time zone of the product (one client); tenants.timezone is seeded with it.
+export const BUSINESS_TIME_ZONE = 'America/Sao_Paulo';
 export const WEEKDAY_NAMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'] as const;
 
 export type LocalClock = {
@@ -30,36 +28,10 @@ export function weekdayOf(isoDate: string): number {
   return new Date(`${isoDate}T12:00:00Z`).getUTCDay();
 }
 
-export function addDays(params: { readonly isoDate: string; readonly days: number }): string {
-  const base = new Date(`${params.isoDate}T12:00:00Z`).getTime();
-  return new Date(base + params.days * MILLISECONDS_PER_DAY).toISOString().slice(0, 10);
-}
-
 export function isValidIsoDate(isoDate: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
   const parsed = new Date(`${isoDate}T12:00:00Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === isoDate;
-}
-
-export function parseBrazilianDate(params: { readonly input: string; readonly today: string }): string | undefined {
-  const text = normalizeText(params.input);
-  const relative = RELATIVE_DAYS[text];
-  if (relative !== undefined) return addDays({ isoDate: params.today, days: relative });
-  const match = /^(\d{1,2})\s*[/.-]\s*(\d{1,2})(?:\s*[/.-]\s*(\d{2}|\d{4}))?$/.exec(params.input.trim());
-  if (!match) return undefined;
-  const day = Number(match[1]);
-  const month = Number(match[2]);
-  const todayYear = Number(params.today.slice(0, 4));
-  const explicitYear = match[3] ? Number(match[3].length === 2 ? `20${match[3]}` : match[3]) : undefined;
-  const candidate = buildIsoDate({ year: explicitYear ?? todayYear, month, day });
-  if (!candidate) return undefined;
-  if (explicitYear === undefined && candidate < params.today) return buildIsoDate({ year: todayYear + 1, month, day });
-  return candidate;
-}
-
-function buildIsoDate(params: { readonly year: number; readonly month: number; readonly day: number }): string | undefined {
-  const isoDate = `${params.year}-${String(params.month).padStart(2, '0')}-${String(params.day).padStart(2, '0')}`;
-  return isValidIsoDate(isoDate) ? isoDate : undefined;
 }
 
 export function minutesFromTime(time: string): number {

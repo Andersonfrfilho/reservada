@@ -2,6 +2,7 @@
 import type { BusinessHoursEntry, SiteSettings } from '@/infra/database/schema';
 import type { FaqInput, MenuOptionInput } from '@/modules/bot/botSettings.service';
 import type { PackageInput } from '@/modules/catalog/packages.service';
+import { BUSINESS_TIME_ZONE } from '@/shared/time/dates';
 
 export const HOUSE_PACKAGE_NAME = 'Casa da Roça';
 export const LEGACY_HOUSE_PACKAGE_NAME = 'Fim de semana na Casa da Roça';
@@ -10,7 +11,7 @@ const MONDAY_TO_SATURDAY = [1, 2, 3, 4, 5, 6];
 
 export const SEED_TENANT = {
   name: 'Sítio da Véinha',
-  timezone: 'America/Sao_Paulo',
+  timezone: BUSINESS_TIME_ZONE,
   businessHours: MONDAY_TO_SATURDAY.map((weekday): BusinessHoursEntry => ({ weekday, opensAt: '08:00', closesAt: '18:00' })),
 };
 
@@ -74,7 +75,7 @@ export const SEED_PACKAGES: PackageInput[] = [
 
 export const SEED_FAQ: FaqInput[] = [
   { question: 'Posso levar meu pet?', answer: 'Pode sim! 🐶 Pets são muito bem-vindos na Casa da Roça. Só pedimos que não entrem nas piscinas nem nos chalés.', keywords: ['pet', 'cachorro', 'cachorra', 'gato', 'animal', 'cao'], isActive: true, position: 1 },
-  { question: 'Como garanto a minha data?', answer: 'A data fica garantida com um sinal de 30% a 50% e o contrato assinado 📝 O saldo é pago até 7 dias úteis antes. Nossa equipe passa todos os detalhes ao confirmar o seu pedido.', keywords: ['sinal', 'garantir', 'garanto', 'contrato', 'pagamento', 'pagar'], isActive: true, position: 2 },
+  { question: 'Como garanto a minha data?', answer: 'A data só fica garantida depois da confirmação da nossa equipe 📝 Forma de pagamento combinada com a equipe na confirmação.', keywords: ['sinal', 'garantir', 'garanto', 'contrato', 'pagamento', 'pagar'], isActive: true, position: 2 },
   { question: 'Qual a política de cancelamento?', answer: 'Com mais de 60 dias, devolvemos 80% do valor pago ou damos carta de crédito integral por 12 meses. De 30 a 59 dias, retemos 50% do contrato. Com menos de 30 dias ou não comparecimento, não há devolução. Chuva não dá direito a reembolso 🌧️', keywords: ['cancelar', 'cancelamento', 'desistir', 'reembolso', 'devolucao', 'chuva'], isActive: true, position: 3 },
   { question: 'Posso trocar a data?', answer: 'Pode, uma única vez, com pelo menos 45 dias de antecedência 📅 Se a nova data for de outra faixa de preço, ajustamos o valor.', keywords: ['trocar data', 'remarcar', 'mudar data', 'alterar data', 'troca de data'], isActive: true, position: 4 },
   { question: 'Tem caução?', answer: 'Tem sim. A caução é devolvida depois da vistoria, em até 48 horas 🏡 O valor depende do pacote e aparece na descrição de cada um.', keywords: ['caucao', 'deposito', 'garantia'], isActive: true, position: 5 },

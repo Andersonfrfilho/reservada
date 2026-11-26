@@ -3,11 +3,11 @@ import type { Product, Section } from '@adatechnology/catalog-contracts';
 import { createCatalogModule, type CatalogModule } from '@adatechnology/catalog-module';
 
 import type { Database } from '@/infra/database/connection';
+import { BUSINESS_TIME_ZONE } from '@/shared/time/dates';
 
 // Two catalogs per tenant: the restaurant menu (sections = categories) and the packages (sections = lodging/event).
 export const CATALOG_NAME = { MENU: 'Cardápio', PACKAGES: 'Pacotes' } as const;
 export const PACKAGE_SECTION = { lodging: 'Hospedagem', event: 'Eventos' } as const;
-export const BUSINESS_TIME_ZONE = 'America/Sao_Paulo';
 const PAGE_SIZE = 100;
 
 export function createReservadaCatalogModule(database: Database): CatalogModule {

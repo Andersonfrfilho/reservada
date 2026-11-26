@@ -9,6 +9,7 @@ import type { Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
 import { PERMISSION, hasPermission } from '@/modules/staff/shared/permissions.constant';
 import { toStaffRole } from '@/modules/staff/staffUsers.service';
+import { BUSINESS_TIME_ZONE } from '@/shared/time/dates';
 
 import { buildTemplateDefinitions } from './templateDefinitions';
 import { TEMPLATE_LOCALE } from './templates.constant';
@@ -23,7 +24,7 @@ export function createReservadaNotificationModule(params: { readonly database: D
   return createNotificationModule({
     db: params.database,
     config: {
-      defaultLocale: TEMPLATE_LOCALE, defaultTimezone: 'America/Sao_Paulo',
+      defaultLocale: TEMPLATE_LOCALE, defaultTimezone: BUSINESS_TIME_ZONE,
       suppressionHmacKey: createHmac('sha256', params.environment.JWT_SECRET).update(SUPPRESSION_KEY_PURPOSE).digest('hex'),
       templateDefinitions: buildTemplateDefinitions(),
     },

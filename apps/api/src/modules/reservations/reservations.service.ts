@@ -14,6 +14,7 @@ import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ReservationDatesUnavailableError, ValidationError } from '@/shared/errors/AppError';
 import { canonicalPhoneSql, formatPhone } from '@/shared/text/formatters';
 import { insertWithUniqueCode } from '@/shared/text/publicCode';
+import { dateColumnInRange } from '@/shared/time/dateRangeQuery';
 import { addDaysToIso } from '@/shared/time/dates';
 
 import {
@@ -58,6 +59,8 @@ export type ListReservationsParams = {
   readonly status?: ReservationStatus | undefined;
   readonly channel?: ReservationChannel | undefined;
   readonly search?: string | undefined;
+  readonly from?: string | undefined;
+  readonly to?: string | undefined;
   readonly page: number;
   readonly perPage: number;
 };
@@ -238,6 +241,7 @@ function buildFilters(params: ListReservationsParams): SQL[] {
   const conditions: SQL[] = [eq(reservations.tenantId, params.tenantId)];
   if (params.status) conditions.push(eq(reservations.status, params.status));
   if (params.channel) conditions.push(eq(reservations.channel, params.channel));
+  conditions.push(...dateColumnInRange(reservations.checkIn, params));
   const search = params.search?.trim();
   if (!search) return conditions;
   const pattern = `%${search.replace(/[%_\\]/g, (character) => `\\${character}`)}%`;

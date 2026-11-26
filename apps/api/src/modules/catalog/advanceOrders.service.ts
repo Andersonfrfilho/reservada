@@ -8,6 +8,7 @@ import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
+import { dateColumnInRange } from '@/shared/time/dateRangeQuery';
 import { formatPhone } from '@/shared/text/formatters';
 import { insertWithUniqueCode } from '@/shared/text/publicCode';
 
@@ -77,10 +78,10 @@ export class AdvanceOrdersService {
     return { id: order.id, code: order.code, totalCents };
   }
 
-  async list(params: { readonly tenantId: string; readonly status?: OrderStatus | undefined; readonly date?: string | undefined }): Promise<AdvanceOrderView[]> {
+  async list(params: { readonly tenantId: string; readonly status?: OrderStatus | undefined; readonly from?: string | undefined; readonly to?: string | undefined }): Promise<AdvanceOrderView[]> {
     const conditions = [eq(advanceOrders.tenantId, params.tenantId)];
     if (params.status) conditions.push(eq(advanceOrders.status, params.status));
-    if (params.date) conditions.push(eq(advanceOrders.scheduledFor, params.date));
+    conditions.push(...dateColumnInRange(advanceOrders.scheduledFor, params));
     const rows = await this.database.select({ order: advanceOrders, phone: contacts.phone }).from(advanceOrders)
       .innerJoin(contacts, eq(contacts.id, advanceOrders.contactId))
       .where(and(...conditions)).orderBy(desc(advanceOrders.scheduledFor), desc(advanceOrders.createdAt)).limit(200);

@@ -13,6 +13,7 @@ import { ROUTE_AUTH, defineRoute, type RequestContext, type RouteDefinition, typ
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { UnauthenticatedError } from '@/shared/errors/AppError';
+import { timestampColumnInRange, withDateRange } from '@/shared/time/dateRangeQuery';
 
 import { PERMISSION, ROLE_PERMISSIONS, STAFF_ROLES, STAFF_STATUS } from './shared/permissions.constant';
 import { InvalidCredentialsError } from './shared/staff.errors';
@@ -149,10 +150,10 @@ export function buildStaffRoutes(dependencies: StaffRoutesDependencies): RouteDe
     }),
     defineRoute({
       method: 'GET', path: '/v1/audit', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.AUDIT_READ, tag: TAG, summary: 'Atividade (trilha de auditoria)',
-      querySchema: z.object({ page: z.coerce.number().int().min(1).default(1), perPage: z.coerce.number().int().min(1).max(100).default(30) }),
+      querySchema: withDateRange({ page: z.coerce.number().int().min(1).default(1), perPage: z.coerce.number().int().min(1).max(100).default(30) }),
       handler: async (context) => {
         const { tenantId } = actorOf(context);
-        const where = and(eq(auditEvents.tenantId, tenantId));
+        const where = and(eq(auditEvents.tenantId, tenantId), ...timestampColumnInRange(auditEvents.createdAt, context.query));
         const [total] = await database.select({ total: count() }).from(auditEvents).where(where);
         const rows = await database.select({ event: auditEvents, actorName: users.name }).from(auditEvents)
           .leftJoin(users, eq(users.id, auditEvents.actorId)).where(where)

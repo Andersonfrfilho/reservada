@@ -5,12 +5,12 @@ import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
+import { withDateRange } from '@/shared/time/dateRangeQuery';
 
 import { ORDER_STATUSES, type AdvanceOrdersService } from './advanceOrders.service';
 import type { PackagesService } from './packages.service';
 import { MAXIMUM_PHOTO_BYTES, PRODUCT_IMAGE_PATH, PhotoTooLargeError, type ProductImagesStore } from './productImages';
 
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const UUID_PATTERN = /^[0-9a-f-]{36}$/;
 const PHOTO_CACHE_SECONDS = 86_400;
 
@@ -60,7 +60,7 @@ function buildOrderRoutes({ advanceOrdersService }: CatalogRoutesDependencies): 
   return [
     defineRoute({
       method: 'GET', path: '/v1/orders', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.ORDERS_MANAGE, tag: TAG, summary: 'Listar pedidos',
-      querySchema: z.object({ status: z.enum(ORDER_STATUSES).optional(), date: z.string().regex(DATE_PATTERN).optional() }),
+      querySchema: withDateRange({ status: z.enum(ORDER_STATUSES).optional() }),
       handler: async (context) => ({ data: await advanceOrdersService.list({ tenantId: actorOf(context).tenantId, ...context.query }) }),
     }),
     defineRoute({

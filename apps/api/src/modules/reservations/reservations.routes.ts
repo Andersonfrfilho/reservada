@@ -7,6 +7,7 @@ import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
+import { withDateRange } from '@/shared/time/dateRangeQuery';
 import { describeIsoDate } from '@/shared/time/dates';
 
 import { RESERVATION_CHANNELS, RESERVATION_STATUSES, type ReservationView } from './reservation.types';
@@ -67,7 +68,7 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
   return [
     defineRoute({
       method: 'GET', path: '/v1/reservations', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Listar reservas',
-      querySchema: z.object({
+      querySchema: withDateRange({
         status: z.enum(RESERVATION_STATUSES).optional(), channel: z.enum(RESERVATION_CHANNELS).optional(), search: z.string().max(100).optional(),
         page: z.coerce.number().int().min(1).default(1), perPage: z.coerce.number().int().min(1).max(100).default(20),
       }),

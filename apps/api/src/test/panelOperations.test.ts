@@ -69,6 +69,47 @@ describe('A2.4 advance orders in the panel', () => {
   });
 });
 
+describe('list filters by period (from/to, inclusive, tenant time zone)', () => {
+  const listOf = async (path: string): Promise<{ status: number; body: unknown }> => context.request({ method: 'GET', path, token: ownerToken });
+
+  test('orders: both ends are inclusive, an open end is allowed, bad or reversed dates answer 400', async () => {
+    const order = await createOrder('Rita Prado', '00988880103');
+    const idsOf = async (query: string): Promise<string[]> => dataOf<OrderBody[]>((await listOf(`/v1/orders?${query}`)).body).map((entry) => entry.id);
+    expect(await idsOf('from=2031-03-10&to=2031-03-10')).toContain(order.id);
+    expect(await idsOf('from=2031-03-01&to=2031-03-31')).toContain(order.id);
+    expect(await idsOf('from=2031-03-10')).toContain(order.id);
+    expect(await idsOf('to=2031-03-10')).toContain(order.id);
+    expect(await idsOf('from=2031-03-11&to=2031-03-20')).not.toContain(order.id);
+    expect(await idsOf('to=2031-03-09')).not.toContain(order.id);
+    expect((await listOf('/v1/orders?from=31/03/2031')).status).toBe(400);
+    expect((await listOf('/v1/orders?from=2031-02-30')).status).toBe(400);
+    expect((await listOf('/v1/orders?from=2031-03-20&to=2031-03-10')).status).toBe(400);
+  });
+
+  test('reservations filter by check-in day and validate the range', async () => {
+    const created = await context.request({
+      method: 'POST', path: '/v1/reservations', token: ownerToken,
+      body: { kind: 'event', guestName: 'Cláudia Prado', guestPhone: '00988880104', checkIn: '2032-05-15', guests: 10 },
+    });
+    expect(created.status).toBe(201);
+    const id = dataOf<{ id: string }>(created.body).id;
+    const idsOf = async (query: string): Promise<string[]> => dataOf<{ id: string }[]>((await listOf(`/v1/reservations?${query}`)).body).map((entry) => entry.id);
+    expect(await idsOf('from=2032-05-15&to=2032-05-15')).toContain(id);
+    expect(await idsOf('from=2032-05-16&to=2032-05-20')).not.toContain(id);
+    expect(await idsOf('to=2032-05-14')).not.toContain(id);
+    expect((await listOf('/v1/reservations?to=nope')).status).toBe(400);
+    expect((await listOf('/v1/reservations?from=2032-06-01&to=2032-05-01')).status).toBe(400);
+  });
+
+  test('activity: day boundaries follow America/Sao_Paulo', async () => {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+    const countOf = async (query: string): Promise<number> => dataOf<unknown[]>((await listOf(`/v1/audit?${query}`)).body).length;
+    expect(await countOf(`from=${today}&to=${today}`)).toBeGreaterThan(0);
+    expect(await countOf('from=2001-01-01&to=2001-01-02')).toBe(0);
+    expect((await listOf('/v1/audit?from=2001-01-02&to=2001-01-01')).status).toBe(400);
+  });
+});
+
 // Executor whose transaction refuses to write the order items, to prove the order is not left behind.
 function withFailingItems(): Database {
   return new Proxy(database, {

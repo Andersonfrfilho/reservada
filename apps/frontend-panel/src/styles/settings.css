@@ -19,3 +19,8 @@
 .sticky-save { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 10px; padding: 12px 0; background: linear-gradient(transparent, var(--surface) 30%); }
 @media (max-width: 960px) { .site-grid { grid-template-columns: 1fr; } .popup-preview { position: static; } }
 @media (max-width: 520px) { .hours-row { grid-template-columns: 1fr; } }
+.brand-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.brand-slot { display: grid; gap: 6px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
+.brand-preview { display: grid; place-items: center; height: 96px; border-radius: 10px; background: var(--surface); color: var(--ink-soft); font-size: 0.8rem; overflow: hidden; }
+.brand-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.brand-actions { display: flex; gap: 8px; flex-wrap: wrap; }

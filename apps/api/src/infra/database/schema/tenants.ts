@@ -34,7 +34,15 @@ export type SiteLocation = {
   readonly routeUrl: string;
 };
 
+export type BrandMediaIds = {
+  readonly logoId?: string | undefined;
+  readonly markId?: string | undefined;
+  readonly lightId?: string | undefined;
+  readonly faviconId?: string | undefined;
+};
+
 export type SiteSettings = {
+  readonly brand?: BrandMediaIds | undefined;
   readonly socialLinks: SocialLinks;
   readonly metaPixelId: string;
   readonly googleTagId: string;

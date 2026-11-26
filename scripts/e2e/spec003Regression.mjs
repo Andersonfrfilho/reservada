@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
 import { checkProductSwitch, checkUserSwitch } from './switchChecks.mjs';
+import { checkBrandUpload, removeBrandUploads } from './brandChecks.mjs';
 import { checkConcurrentRefresh } from './sessionChecks.mjs';
 import { expectedRouteUrl, openLocationSettings, restoreLocation, setTestLocation } from './locationChecks.mjs';
 import { checkChipTransition, checkPanelModal, checkPanelToast, checkReducedMotion, checkSiteOverlays, checkTabSlide } from './motionChecks.mjs';
@@ -40,6 +41,7 @@ function watch(page, label) {
     const url = message.location().url ?? '';
     if (message.text().includes('401') && KNOWN_UNAUTHORIZED.some((path) => url.includes(path))) return;
     if (message.text().includes('404') && url.includes('/reservations/claim')) return;
+    if (message.text().includes('415') && url.includes('/settings/brand/')) return;
     consoleProblems.push(`${label}: ${message.text()} (${url})`);
   });
   page.on('pageerror', (error) => consoleProblems.push(`${label}: pageerror ${error.message}`));
@@ -267,6 +269,8 @@ async function main() {
     await checkConcurrentRefresh(ownerPage, BASE_URL, check);
     await checkUserSwitch(ownerPage, { baseUrl: BASE_URL, owner: { email: OWNER_EMAIL, password: OWNER_PASSWORD }, runId, isReduced: false }, check);
     await checkProductSwitch(ownerPage, BASE_URL, false, check);
+    await checkBrandUpload(ownerPage, BASE_URL, check);
+    await removeBrandUploads(ownerPage, BASE_URL);
     await checkReducedMotion(browser, BASE_URL, openOwnerPanel, watch, check, async (reducedPanel) => {
       await checkUserSwitch(reducedPanel, { baseUrl: BASE_URL, owner: { email: OWNER_EMAIL, password: OWNER_PASSWORD }, runId: `${runId}r`, isReduced: true }, check);
       await checkProductSwitch(reducedPanel, BASE_URL, true, check);

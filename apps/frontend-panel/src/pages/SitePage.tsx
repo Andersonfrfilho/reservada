@@ -14,6 +14,7 @@ import { useToast } from '@/ui/Toast';
 import '@/styles/settings.css';
 
 import { AnnouncementEditor } from './site/AnnouncementEditor';
+import { BrandEditor } from './site/BrandEditor';
 import { AnnouncementPreview } from './site/AnnouncementPreview';
 import { EmbedSnippet } from './site/EmbedSnippet';
 import { LocationEditor, toLocationDraft, toLocationInput, validateLocationDraft, type LocationDraft } from './site/LocationEditor';
@@ -98,6 +99,7 @@ export function SitePage(): ReactNode {
                   <Field label="Região">{(props) => <input {...props} maxLength={80} value={settings.regionLabel ?? ''} onChange={(event) => setSettings({ ...settings, regionLabel: event.target.value })} />}</Field>
                 </div>
               </section>
+              <BrandEditor />
               <section className="card">
                 <h2>Redes sociais</h2>
                 <div className="form-grid">

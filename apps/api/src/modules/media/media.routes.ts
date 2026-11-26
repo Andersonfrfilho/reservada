@@ -5,10 +5,9 @@ import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { NotFoundError } from '@/shared/errors/AppError';
 
-import type { TenantMediaStore } from './tenantMedia.store';
+import { SVG_MIME, type TenantMediaStore } from './tenantMedia.store';
 
 const MEDIA_CACHE_SECONDS = 86_400;
-const SVG_MIME = 'image/svg+xml';
 // SVG is a document, not a picture: served locked down so that opening the URL directly can never run anything.
 const SVG_CONTENT_SECURITY_POLICY = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
 

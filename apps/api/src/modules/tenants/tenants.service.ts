@@ -58,12 +58,25 @@ export class TenantsService {
     return (await this.findById(tenantId)).siteSettings;
   }
 
+  // The form never carries the company's media (brand, photos): they have their own routes and survive a form save.
   async updateSiteSettings(params: ActorParams & { readonly settings: SiteSettings }): Promise<SiteSettings> {
+    const { brand } = await this.getSiteSettings(params.tenantId);
+    const settings: SiteSettings = { ...params.settings, ...(brand ? { brand } : {}) };
+    await this.saveSiteSettings({ ...params, settings });
+    return settings;
+  }
+
+  async patchSiteSettings(params: ActorParams & { readonly patch: Partial<SiteSettings> }): Promise<SiteSettings> {
+    const settings: SiteSettings = { ...(await this.getSiteSettings(params.tenantId)), ...params.patch };
+    await this.saveSiteSettings({ ...params, settings });
+    return settings;
+  }
+
+  private async saveSiteSettings(params: ActorParams & { readonly settings: SiteSettings }): Promise<void> {
     await this.database.update(tenants).set({ siteSettings: params.settings, updatedAt: new Date() }).where(eq(tenants.id, params.tenantId));
     await recordAudit({
       executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.SITE_SETTINGS_CHANGED,
     });
-    return params.settings;
   }
 }
 

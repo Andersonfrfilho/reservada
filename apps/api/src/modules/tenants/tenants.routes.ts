@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { AppEnvironment } from '@/config/environment';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
 import type { PackagesService } from '@/modules/catalog/packages.service';
+import { buildBrandUrls } from '@/modules/media/brand.service';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { ValidationError } from '@/shared/errors/AppError';
@@ -117,7 +118,7 @@ export function buildTenantsRoutes({ tenantsService, packagesService, defaultTen
         }));
         const { socialLinks, metaPixelId, googleTagId, location, tagline = '', cityLabel = '', regionLabel = '' } = tenant.siteSettings;
         const body = JSON.stringify({ data: {
-          name: tenant.name, tagline, cityLabel, regionLabel, socialLinks, metaPixelId, googleTagId,
+          name: tenant.name, tagline, cityLabel, regionLabel, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), socialLinks, metaPixelId, googleTagId,
           location: location === undefined ? null : { latitude: location.latitude ?? null, longitude: location.longitude ?? null, routeUrl: location.routeUrl },
           announcement: activeAnnouncement({ tenant, now: new Date() }),
           packages: { lodging: toPublic('lodging'), event: toPublic('event') },

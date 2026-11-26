@@ -4,10 +4,23 @@ import { and, eq } from 'drizzle-orm';
 import type { Database } from '@/infra/database/connection';
 import { productImages } from '@/infra/database/schema';
 import { MAXIMUM_PHOTO_BYTES, PhotoTooLargeError, PhotoTypeNotAllowedError, detectImageMime } from '@/modules/catalog/productImages';
+import { DomainError } from '@/shared/errors/AppError';
+import { ERROR_CODES } from '@/shared/errors/codes';
+
+import { sanitizeSvg } from './svgSafety';
+
+export const SVG_MIME = 'image/svg+xml';
+export const MAXIMUM_VECTOR_BYTES = 256 * 1024;
+
+export class BrandImageNotAllowedError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.BRAND_IMAGE_NOT_ALLOWED, message: 'Use PNG, WebP, JPEG ou um SVG simples (sem scripts, links ou fontes externas)', status: 415 });
+  }
+}
 
 export type TenantMedia = { readonly bytes: Buffer; readonly mime: string };
 
-export type SaveTenantMediaParams = { readonly tenantId: string; readonly bytes: Uint8Array };
+export type SaveTenantMediaParams = { readonly tenantId: string; readonly bytes: Uint8Array; readonly allowVector?: boolean };
 export type TenantMediaLookup = { readonly tenantId: string; readonly mediaId: string };
 
 // Port: where a company's brand and photos live. Swapping the bytea table for object storage only changes the adapter.
@@ -22,11 +35,9 @@ export class DatabaseTenantMediaStore implements TenantMediaStore {
   constructor(private readonly database: Database) {}
 
   async save(params: SaveTenantMediaParams): Promise<{ readonly id: string }> {
-    if (params.bytes.byteLength > MAXIMUM_PHOTO_BYTES) throw new PhotoTooLargeError();
-    const mime = detectImageMime(params.bytes);
-    if (!mime) throw new PhotoTypeNotAllowedError();
+    const { mime, bytes } = classify(params);
     const [row] = await this.database.insert(productImages)
-      .values({ tenantId: params.tenantId, mime, bytes: Buffer.from(params.bytes) }).returning({ id: productImages.id });
+      .values({ tenantId: params.tenantId, mime, bytes: Buffer.from(bytes) }).returning({ id: productImages.id });
     return { id: row?.id ?? '' };
   }
 
@@ -39,4 +50,18 @@ export class DatabaseTenantMediaStore implements TenantMediaStore {
   async remove(params: TenantMediaLookup): Promise<void> {
     await this.database.delete(productImages).where(and(eq(productImages.id, params.mediaId), eq(productImages.tenantId, params.tenantId)));
   }
+}
+
+// The type comes from the bytes, never from the filename or the declared content type; SVG only when the caller allows it and it passes the allowlist.
+function classify(params: SaveTenantMediaParams): { readonly mime: string; readonly bytes: Uint8Array } {
+  const raster = detectImageMime(params.bytes);
+  if (raster) {
+    if (params.bytes.byteLength > MAXIMUM_PHOTO_BYTES) throw new PhotoTooLargeError();
+    return { mime: raster, bytes: params.bytes };
+  }
+  if (!params.allowVector) throw new PhotoTypeNotAllowedError();
+  if (params.bytes.byteLength > MAXIMUM_VECTOR_BYTES) throw new PhotoTooLargeError();
+  const safe = sanitizeSvg(params.bytes);
+  if (!safe) throw new BrandImageNotAllowedError();
+  return { mime: SVG_MIME, bytes: safe };
 }

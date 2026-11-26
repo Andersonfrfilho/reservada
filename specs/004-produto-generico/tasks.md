@@ -28,7 +28,7 @@
 > 🤖 Modelo: `sonnet` (T2.2 🧠 revisada por `security-reviewer`)
 
 - [x] T2.1 `TenantMediaStore` sobre a loja de imagens; rota pública de mídia com cache e tipo por bytes.
-- [ ] T2.2 🧠 Envio de logo/símbolo/versão clara/favicon no painel → Site → Marca; SVG sanitizado ou recusado.
+- [x] T2.2 🧠 Envio de logo/símbolo/versão clara/favicon no painel → Site → Marca; SVG sanitizado ou recusado.
 - [ ] T2.3 Painel e site usam a marca do tenant com fallback para a marca Reservada; selo 🚧 por sobreposição fora de
   produção; favicon de homologação gerado a partir do favicon do tenant; `staticFiles.ts` sem nomes de cliente;
   `scripts/brand/` genérico.

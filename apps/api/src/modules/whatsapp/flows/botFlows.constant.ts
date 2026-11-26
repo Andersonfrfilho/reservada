@@ -103,7 +103,10 @@ export const CATALOG_PATH = '/produtos';
 export const MAXIMUM_GUESTS = 500;
 
 export const HANDOFF_KEYWORDS = ['atendente', 'humano', 'humana'];
-export const RESTART_KEYWORDS = ['menu', 'inicio', 'voltar', 'comecar', 'recomecar', 'opcoes'];
+export const RESTART_KEYWORDS = ['menu', 'inicio', 'comecar', 'recomecar', 'opcoes'];
+// Global commands match only when the whole message is the command ("quero sair para jantar" is just a sentence).
+export const CANCEL_KEYWORDS = ['sair', 'cancelar', 'encerrar', 'parar'];
+export const BACK_KEYWORDS = ['voltar'];
 export const GREETING_KEYWORDS = ['oi', 'ola', 'bom dia', 'boa tarde', 'boa noite'];
 
 // Third wrong answer in a row calls a person (two warnings first), for the runner's questions and the app's own checks.

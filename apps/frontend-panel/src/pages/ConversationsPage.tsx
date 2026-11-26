@@ -8,6 +8,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { ConversationSummaryCard } from '@/conversations/ConversationSummaryCard';
 import { conversationsRealtime } from '@/conversations/conversationsRealtime';
 import { conversationsSdkApi } from '@/conversations/conversationsSdkApi';
+import { resetSimulatorConversation } from '@/api/conversationsApi';
 import { createSimulatorTransport, createTestContact } from '@/conversations/simulatorTransport';
 
 import '@/styles/conversations.css';
@@ -32,6 +33,7 @@ export function ConversationsPage(): ReactNode {
           labels: { title: 'Simular cliente', placeholder: 'Escreva como o cliente…' },
           transports: { whatsapp: createSimulatorTransport },
           createTestContact,
+          resetConversation: ({ handle }) => resetSimulatorConversation(handle),
         }}
       />
     </ConversationsProvider>

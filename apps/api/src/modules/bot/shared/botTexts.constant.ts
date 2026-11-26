@@ -247,6 +247,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Tudo bem, cancelei por aqui 👍 Quando quiser, é só chamar.',
     placeholders: [],
   },
+  session_cancelled: {
+    label: 'Conversa cancelada',
+    description: 'Quando a pessoa escreve sair, cancelar, encerrar ou parar: o que ela estava preenchendo é descartado.',
+    defaultBody: 'Tudo bem! Cancelei por aqui. Quando quiser, é só mandar um oi 😊',
+    placeholders: [],
+  },
   invalid_date: {
     label: 'Data inválida',
     description: 'Quando a data não é entendida.',

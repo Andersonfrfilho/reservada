@@ -21,7 +21,7 @@ import { PostgresMediaStorage } from './postgresMediaStorage';
 import { createPostgresNonceStore } from './postgresNonceStore';
 import { restoreSimulatorMimeType } from './simulatorMime';
 import type { BotFlowServices } from './flows/botFlow.types';
-import { CATALOG_PATH, GREETING_KEYWORDS, HANDOFF_KEYWORDS, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS, SEND_RETRY } from './flows/botFlows.constant';
+import { BACK_KEYWORDS, CANCEL_KEYWORDS, CATALOG_PATH, CONTEXT_KEY, GREETING_KEYWORDS, HANDOFF_KEYWORDS, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS, SEND_RETRY } from './flows/botFlows.constant';
 import { createOrderTimeValidator } from './flows/orderActions';
 import { createGuestLimitValidator } from './flows/reservationActions';
 import { registerBotFlows } from './flows/registerBotFlows';
@@ -83,7 +83,11 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
       { keywords: RESTART_KEYWORDS, target: `flow:${FLOW_KEY.MENU}` },
       { keywords: GREETING_KEYWORDS, target: 'restart' },
       { keywords: HANDOFF_KEYWORDS, target: 'handoff' },
+      { keywords: CANCEL_KEYWORDS, target: 'cancel' },
+      { keywords: BACK_KEYWORDS, target: 'back' },
     ],
+    cancelMessage: editedText('session_cancelled'),
+    preserveOnCancel: [CONTEXT_KEY.WELCOMED],
     maxInvalidAnswers: MAXIMUM_INVALID_ANSWERS,
     sendRetry: SEND_RETRY,
     defaultFallbackMessage: editedText('fallback'),

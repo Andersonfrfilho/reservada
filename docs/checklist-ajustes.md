@@ -63,8 +63,8 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 48 | Filtros de data por período, com digitação e atalhos | 🟡 | filtros-*.png | — |
 | 49 | Listas pelo web.md §7 (tabela, ordenação, filtros múltiplos, lote, paginação, busca à esquerda) | 🟡 Pedidos/Reservas/Atividade; ⏳ Clientes/Documentos/Usuários/Conversas/Novidades | — |
 | 50 | Tabela de Reservas cortada à direita; pré-reservas de teste repetidas | 🟡 tabela; ❓ limpeza aguarda OK | — |
-| 51 | Páginas Clientes e Documentos | ⏳ | — |
-| 52 | Área WhatsApp no menu (Conversas, Modelos, Respostas rápidas, Documentos, Conexão) | ⏳ | — |
+| 51 | Páginas Clientes e Documentos | 🟡 | clientes-*.png, documentos-*.png |
+| 52 | Área WhatsApp no menu (Conversas, Documentos, Respostas rápidas, Conexão; Modelos da Meta fora do Pacote A) | 🟡 | whatsapp-conexao-*.png |
 | 53 | Menu Empresa (CNPJ, marca, cores, fonte, endereço, certificado A1) | 🟡 | empresa-*.png |
 | 54 | Sino de notificações em tempo real | 🟡 | sino-1366/375.png |
 | 55 | Resumo da conversa sem texto inacessível (tooltip ou lista completa) | 🟡 PR #37 da lib | resumo-lista-*.png |
@@ -99,4 +99,7 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | R18 | Lista de UF (27 itens) sem busca no seletor (§11 pede busca acima de ~8) | ⏳ |
 | R19 | Sino: renovar a conexão em tempo real quando o token expira (hoje cai para atualização a cada 60 s) | ⏳ |
 | R20 | Sino: silenciar por categoria depende de melhoria no SDK de notificações | ⏳ |
+| R21 | Tabela de mídia do WhatsApp criada fora do journal de migrations (passar para migration Drizzle na integração) | ⏳ |
+| R22 | SDK grava todo arquivo do simulador como audio/ogg; customers-ui sem telefone na lista; customer-module sem busca por documento | ⏳ PR geral |
+| R23 | Caixas de seleção de linha nativas (só com a cor do painel) | ⏳ |
 | R14 | Pré-reservas de teste do hóspede fictício no banco do cliente piloto (RES-ADS5R, RES-7298H…) | ⏳ limpar |

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { Post, PostSummary } from '@adatechnology/content-contracts';
+import { buildTagLabels, normalizeTags, type Post, type PostSummary } from '@adatechnology/content-contracts';
 
 import { classifyTenantMedia } from '@/modules/media/tenantMedia.store';
 
@@ -30,12 +30,19 @@ function isSameInstant(left: string | null | undefined, right: string | undefine
   return right === undefined || (left != null && new Date(left).getTime() === new Date(right).getTime());
 }
 
+// jsonb does not keep the key order, so labels are compared as sorted entries.
+function isSameLabels(left: Readonly<Record<string, string>> | undefined, right: Readonly<Record<string, string>>): boolean {
+  const sorted = (labels: Readonly<Record<string, string>>) => JSON.stringify(Object.entries(labels).sort(([a], [b]) => a.localeCompare(b)));
+  return sorted(left ?? {}) === sorted(right);
+}
+
 function isUpToDate(params: { readonly existing: Post; readonly entry: NewsEntry }): boolean {
   const { existing, entry } = params;
   const isPublished = existing.status === PUBLISHED_STATUS;
   return existing.title === entry.title && existing.excerpt === entry.excerpt && existing.body === entry.body
     && existing.authorName === (entry.authorName ?? null) && existing.coverImageAlt === (entry.coverAlt ?? null)
-    && JSON.stringify(existing.tags) === JSON.stringify(entry.tags.map((tag) => tag.toLowerCase()))
+    && JSON.stringify(existing.tags) === JSON.stringify(normalizeTags(entry.tags))
+    && isSameLabels(existing.tagLabels, buildTagLabels({ typed: entry.tags }))
     && isPublished === (entry.status === NEWS_STATUS.PUBLISHED) && isSameInstant(existing.publishedAt, entry.publishedAt)
     && (existing.coverImageUrl !== null || !entry.coverFile);
 }

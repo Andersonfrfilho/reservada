@@ -15,7 +15,7 @@ import type { TenantsService } from '@/modules/tenants/tenants.service';
 const BEARER_PREFIX = 'Bearer ';
 const ADMIN_SCOPE = 'admin';
 export const CONTENT_BASE_PATH = '/v1/content';
-export const NEWS_POST_PATH_TEMPLATE = '/novidades/{slug}';
+export const NEWS_POST_PATH_TEMPLATE = '/novidades/{shortId}-{slug}';
 const NEWS_TITLE = 'Novidades';
 
 // Covers use the catalog's photo store (bytes in Postgres, no bucket). The port only carries the key

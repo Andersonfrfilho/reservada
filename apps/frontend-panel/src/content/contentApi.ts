@@ -4,6 +4,7 @@ import type { ContentAdminApi } from '@adatechnology/content-ui';
 import { authorizedFetch } from '@/api/http';
 
 const POSTS_URL = '/v1/content/posts';
+const RECURRENCES_URL = '/v1/content/recurrences';
 
 type ErrorBody = { readonly error?: { readonly message?: string } };
 
@@ -23,7 +24,7 @@ function jsonInit(params: { readonly method: string; readonly body?: unknown }):
   return { method: params.method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params.body) };
 }
 
-function toQuery(params: Record<string, string | number | undefined>): string {
+function toQuery(params: Record<string, string | number | boolean | undefined>): string {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== '') query.set(key, String(value));
   const text = query.toString();
@@ -40,6 +41,14 @@ export const contentAdminApi: ContentAdminApi = {
   unpublishPost: async (id) => readData(await send({ url: `${POSTS_URL}/${id}/unpublish`, init: jsonInit({ method: 'POST' }) })),
   archivePost: async (id) => { await send({ url: `${POSTS_URL}/${id}`, init: jsonInit({ method: 'DELETE' }) }); },
   listTags: async () => readData(await send({ url: `${POSTS_URL}/tags` })),
+  countPosts: async () => readData(await send({ url: `${POSTS_URL}/counts` })),
+  saveAsTemplate: async (id, input) => readData(await send({ url: `${POSTS_URL}/${id}/save-as-template`, init: jsonInit({ method: 'POST', body: input ?? {} }) })),
+  createFromTemplate: async (id, input) => readData(await send({ url: `${POSTS_URL}/${id}/from-template`, init: jsonInit({ method: 'POST', body: input ?? {} }) })),
+  republishPost: async (id, input) => readData(await send({ url: `${POSTS_URL}/${id}/republish`, init: jsonInit({ method: 'POST', body: input ?? {} }) })),
+  listRecurrences: async () => readData(await send({ url: RECURRENCES_URL })),
+  createRecurrence: async (input) => readData(await send({ url: RECURRENCES_URL, init: jsonInit({ method: 'POST', body: input }) })),
+  updateRecurrence: async (id, input) => readData(await send({ url: `${RECURRENCES_URL}/${id}`, init: jsonInit({ method: 'PATCH', body: input }) })),
+  removeRecurrence: async (id) => { await send({ url: `${RECURRENCES_URL}/${id}`, init: jsonInit({ method: 'DELETE' }) }); },
   uploadCoverImage: async (file) => readData(await send({
     url: `${POSTS_URL}/cover-images`, init: { method: 'POST', headers: { 'Content-Type': file.type }, body: file },
   })),

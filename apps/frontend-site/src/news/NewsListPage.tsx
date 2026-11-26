@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { formatTagLabel } from '@adatechnology/content-contracts';
 import { useEffect, type ReactNode } from 'react';
 import { useAsyncResource, useContentPublicApi, useContentText } from '@adatechnology/content-ui';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -27,7 +28,7 @@ function NewsList({ page, tag }: { readonly page: number; readonly tag: string |
           <Link className="filter-pill" to={getListHref({ page: FIRST_PAGE })} {...(tag === undefined ? { 'aria-current': "page" as const } : {})}>Todos</Link>
           {tags.data?.map((entry) => (
             <Link key={entry.tag} className="filter-pill" to={getListHref({ page: FIRST_PAGE, tag: entry.tag })} {...(entry.tag === tag ? { 'aria-current': "page" as const } : {})}>
-              {entry.tag}<span className="filter-count">{entry.count}</span>
+              {formatTagLabel(entry.tag)}<span className="filter-count">{entry.count}</span>
             </Link>
           ))}
         </nav>

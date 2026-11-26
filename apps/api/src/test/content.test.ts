@@ -15,7 +15,7 @@ const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 let context: TestContext;
 let ownerToken: string;
 
-type PostView = { id: string; slug: string; status: string };
+type PostView = { id: string; slug: string; shortId: string; status: string };
 
 async function loginAs(params: { readonly name: string; readonly email: string; readonly role: string }): Promise<string> {
   const password = 'senha-forte-123';
@@ -98,7 +98,7 @@ describe('T2b.5 news (content-module)', () => {
     const draft = await createPost('Rascunho fora do sitemap');
     const sitemap = await context.application.handleSitemap(new Request('http://localhost/sitemap.xml'));
     const xml = await sitemap?.text();
-    expect(xml).toContain(`/novidades/${published.slug}`);
+    expect(xml).toContain(`/novidades/${published.shortId}-${published.slug}`);
     expect(xml).toContain('/novidades</loc>');
     expect(xml).not.toContain(draft.slug);
 

@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { environment } from '@/config/environment';
 import { closeDatabase, database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
+import { startContentScheduler } from '@adatechnology/content-module';
 import { TRUSTED_PROXY_HEADER, resolveClientIp } from '@/infra/http/clientIp';
 import { createStaticHandler } from '@/infra/http/staticFiles';
 import { TenantFaviconCache } from '@/infra/http/tenantFaviconCache';
@@ -55,6 +56,8 @@ if (environment.NODE_ENV === 'production' && environment.TRUSTED_PROXY_HEADER ==
 }
 
 application.whatsapp.worker.start();
+// Publishes due scheduled posts and recurrences every minute (one cycle at a time; rows locked in Postgres).
+const stopContentScheduler = startContentScheduler({ module: application.content, logger: createLogger('content-scheduler') });
 logger.info('server started', { port: server.port, whatsappMode: environment.WHATSAPP_MODE });
 
 let isShuttingDown = false;
@@ -63,6 +66,7 @@ async function shutdown(signal: string): Promise<void> {
   isShuttingDown = true;
   logger.info('shutting down', { signal });
   const forceExit = setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS);
+  stopContentScheduler();
   application.whatsapp.worker.stop();
   await server.stop();
   await closeDatabase();

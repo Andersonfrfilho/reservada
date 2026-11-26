@@ -1,8 +1,12 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-const FIRST_PAGE = 1;
+import { buildPostPath } from '@adatechnology/content-contracts';
 
-export function getPostHref(slug: string): string {
-  return `/novidades/${slug}`;
+const FIRST_PAGE = 1;
+const NEWS_BASE_PATH = '/novidades';
+
+// The public address is /novidades/<shortId>-<slug>: the short id finds the post, the slug is only for reading.
+export function getPostHref(post: { readonly shortId: string; readonly slug: string }): string {
+  return buildPostPath({ basePath: NEWS_BASE_PATH, shortId: post.shortId, slug: post.slug });
 }
 
 export function getTagHref(tag: string): string {

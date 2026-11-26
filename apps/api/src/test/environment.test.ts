@@ -18,14 +18,20 @@ const BASE = {
 };
 
 describe('L2 APP_ENV against NODE_ENV', () => {
-  test('a production runtime accepts APP_ENV absent or "production"', () => {
+  test('a production runtime accepts APP_ENV absent, "staging" or "production"', () => {
     expect(parseEnvironment({ ...BASE, NODE_ENV: 'production' }).NODE_ENV).toBe('production');
     expect(parseEnvironment({ ...BASE, NODE_ENV: 'production', APP_ENV: 'production' }).APP_ENV).toBe('production');
+    expect(parseEnvironment({ ...BASE, NODE_ENV: 'production', APP_ENV: 'staging' }).APP_ENV).toBe('staging');
   });
 
-  test('a production runtime refuses APP_ENV=staging or development', () => {
-    expect(() => parseEnvironment({ ...BASE, NODE_ENV: 'production', APP_ENV: 'staging' })).toThrow('APP_ENV');
+  test('a production runtime refuses APP_ENV=development or test', () => {
     expect(() => parseEnvironment({ ...BASE, NODE_ENV: 'production', APP_ENV: 'development' })).toThrow('APP_ENV');
+    expect(() => parseEnvironment({ ...BASE, NODE_ENV: 'production', APP_ENV: 'test' })).toThrow('APP_ENV');
+  });
+
+  test('production refuses the simulator; staging on the production image allows it', () => {
+    expect(() => parseEnvironment({ ...BASE, NODE_ENV: 'production', WHATSAPP_MODE: 'simulator' })).toThrow('WHATSAPP_MODE');
+    expect(parseEnvironment({ ...BASE, NODE_ENV: 'production', APP_ENV: 'staging', WHATSAPP_MODE: 'simulator' }).WHATSAPP_MODE).toBe('simulator');
   });
 
   test('outside production APP_ENV=staging is fine', () => {

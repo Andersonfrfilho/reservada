@@ -76,3 +76,19 @@ na mesma empresa estaria resolvida. Mesmo assim, migrar hoje **não é viável s
 
 Mudaria a decisão: o `user-module` oferecer atributos por usuário (ou telefone) e sessão por cookie opaco, ou o Anderson aprovar a mudança de
 contrato do site e a migration de dados. Lacunas gerais registradas em `design-fase1.md` (22 e 23); nada do Sítio entra no SDK.
+
+## Decisão: migrations destrutivas (T4.2, 2026-11-26)
+
+Decidido pelo Anderson: **aceita-se perder o histórico de conversas e mensagens** do Pacote A (tabelas próprias
+`conversations`, `messages`, `inbound_messages`, derrubadas pela `0002_sdk_whatsapp`). Não há conversa real ainda; o
+robô recomeça cada contato do zero. Equipe (`0003`), cardápio/pacotes/fotos (`0004`) e textos editados do robô
+(`0005`, com as variáveis traduzidas) são copiados com os mesmos ids; as tabelas de origem saem depois da cópia.
+
+Roteiro obrigatório em qualquer banco com dados (T4.3 e produção):
+1. **Antes:** `pg_dump -Fc` do banco inteiro, guardado fora do Railway (nome com data e commit), e conferir que o
+   arquivo restaura (`pg_restore --list`).
+2. Deploy da branch; as migrations 0002–0006 rodam no boot. Conferir: login da equipe, cardápio e pacotes no painel,
+   Robô → Textos com os textos editados, simulador/WhatsApp respondendo.
+3. Passos de "Bancos existentes" do `evidence.md` (grafos afetados recriados pelo seed).
+4. **Volta:** parar o serviço, `pg_restore --clean --if-exists` do dump do passo 1 num banco novo (ou no mesmo, vazio),
+   e redeploy do commit do `main` anterior ao merge. Nada das tabelas do SDK precisa ser preservado na volta.

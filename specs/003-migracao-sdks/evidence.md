@@ -389,3 +389,13 @@ Revisão independente pediu mudanças; abaixo cada achado e onde foi tratado. As
 - `make test ENV=test DATABASE_URL=postgres://reservada:reservada@localhost:5442/reservada_sdk_test`: **114 pass, 0 fail** (99 antes da T4.2). Uma execução intermediária falhou 2 testes (`schema "meta_whatsapp" already exists` no teste de migração); repetida 3 vezes, 114/114 (suspeita: outra execução no mesmo banco de teste ao mesmo tempo).
 - `make build`: verde. API da 4120 reiniciada; `make e2e`: **25/25 verificações ok**. Uma execução anterior falhou na etapa C porque a reserva do site caiu na 2ª página da lista do painel (20 confirmadas acumuladas no banco de dev); o roteiro agora filtra a lista pelo código.
 - Commits intermediários não compilam sozinhos: `whatsappModule.ts` (commit do M1) já importa `BUSINESS_TIME_ZONE`, definido no commit seguinte de limpeza. A árvore final passa nos gates.
+
+### T4.2 — ajustes do orquestrador
+- H2 / segurança L4: decisão do Anderson (perder o histórico de conversas) e roteiro de backup/volta registrados em
+  `plan.md` § "Decisão: migrations destrutivas".
+- Segurança L2 revisto: a primeira correção proibia `APP_ENV=staging` com `NODE_ENV=production`, o que faria o
+  staging (mesma imagem Docker) perder o favicon 🚧 do Passo 0 e o simulador. Agora com `NODE_ENV=production` o
+  `APP_ENV` só pode ser ausente, `staging` ou `production` (dev/test recusados); produção continua recusando o
+  simulador. `envs/env.example` volta a ter `APP_ENV=staging`. Testes em `environment.test.ts`; 115/115.
+- Commits intermediários da correção (`c076917`…`f16a3b3`) não compilam isolados (import antecipado de
+  `BUSINESS_TIME_ZONE`); a ponta compila e passa.

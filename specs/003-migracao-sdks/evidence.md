@@ -9,9 +9,11 @@
   Import final: `{ environment, resolveAppEnvironment }` (`createSender`/`WHATSAPP_MODE` não existem mais nesta branch).
 - Gates:
   - `make typecheck`: api, frontend-panel e frontend-site com código 0.
-  - `make test DATABASE_URL=...reservada_sdk_test`: 41 testes, 18 passam, 23 falham. As mesmas 23 falhas existem no commit anterior ao merge
-    (`faac754`: 39 testes, 16 passam, 23 falham), todas na rota de webhook/robô (`404 Rota não encontrada`), ou seja, migração para os SDKs em andamento,
-    não causadas pelo merge. Os 2 testes novos (`staticFiles.test.ts`, favicon por ambiente) passam.
+  - `make test ENV=test DATABASE_URL=...reservada_sdk_test`: 41/41. (Uma primeira rodada sem `ENV=test` deu 23 falhas
+    `404 Rota não encontrada`: o Makefile exporta o `env.dev`, que vence o `--env-file` do `env.test`. Não era regressão.)
+    **Gate de teste desta spec:** `make test ENV=test DATABASE_URL=postgres://…/reservada_sdk_test`.
+  - Logo nas telas: a feat/logo-staging só troca o **favicon** (`favicon-staging.svg` fora de produção). O
+    `logo-veinha-staging.svg` existe só em `docs/preview/assets/`; painel e site seguem com `logo-veinha.svg`.
   - `make build`: painel e site compilam.
 - Logo/favicon: a API na 4120 foi reiniciada (rodava código anterior ao merge). Por HTTP:
   `/painel/favicon.svg` e `/reservas/favicon.svg` respondem 200 com 48193 bytes (o favicon de homologação; o de produção tem 47877);

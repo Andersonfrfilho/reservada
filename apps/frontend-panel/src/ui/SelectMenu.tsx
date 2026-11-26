@@ -6,7 +6,7 @@ import { Icon } from '@/ui/Icon';
 import { usePopover } from './dateRange/usePopover';
 import './selectMenu.css';
 
-export type SelectOption = { readonly id: string; readonly label: string; readonly group?: string };
+export type SelectOption = { readonly id: string; readonly label: string; readonly group?: string; readonly description?: string };
 
 type SelectMenuProps = {
   readonly id: string;
@@ -83,7 +83,8 @@ export function SelectMenu({ id, label, options, value, onChange }: SelectMenuPr
             {option.group !== undefined && option.group !== options[index - 1]?.group && <li role="presentation" className="sort-group">{option.group}</li>}
             <li role="option" id={`${listId}-${index}`} aria-selected={option.id === value} className={index === activeIndex ? 'is-active' : undefined}
               onClick={() => choose(index)} onMouseMove={() => setActiveIndex(index)}>
-              <Icon name="check" /><span>{option.label}</span>
+              <Icon name="check" />
+              <span className="select-option-text"><span>{option.label}</span>{option.description !== undefined && <small>{option.description}</small>}</span>
             </li>
           </Fragment>
         ))}

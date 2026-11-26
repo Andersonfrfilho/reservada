@@ -8,6 +8,7 @@ import { ROLE_LABEL } from '@/lib/labels';
 import { AdaFooter } from './AdaFooter';
 import { BrandImage } from './BrandImage';
 import { Icon, type IconName } from './Icon';
+import { OwnAvatar } from './OwnAvatar';
 import { LoadingState } from './StateViews';
 
 type NavEntry = { to: string; label: string; icon: IconName; permission: string };
@@ -57,7 +58,7 @@ export function AppLayout(): ReactNode {
           </div>
           <div className="user">
             <span className="user-name" title={ROLE_LABEL[staff.role]}>{firstName}</span>
-            <span className="user-avatar" role="img" aria-label={`Avatar de ${firstName}`}>{firstName.charAt(0).toUpperCase()}</span>
+            <OwnAvatar name={staff.name} />
             <button type="button" className="user-signout" onClick={() => void signOut()} aria-label="Sair" title="Sair"><Icon name="out" /></button>
           </div>
         </header>

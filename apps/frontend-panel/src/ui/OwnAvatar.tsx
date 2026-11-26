@@ -1,0 +1,72 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { useEffect, useState, type ReactNode } from 'react';
+import { AvatarPicker } from '@adatechnology/user-ui';
+
+import { request } from '@/api/http';
+import { uploadStaffAvatar } from '@/api/staffAvatarApi';
+import type { StaffUser } from '@/api/types';
+
+import { FilePicker } from './FilePicker';
+import { Modal } from './Modal';
+import { useToast } from './Toast';
+import { UserPhoto } from './UserPhoto';
+
+const AVATAR_SIDE_PIXELS = 512;
+const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
+
+// The topbar avatar is the self-service entry: it opens the person's own photo (preview, square crop, replace).
+export function OwnAvatar({ name }: { readonly name: string }): ReactNode {
+  const toast = useToast();
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [pendingFile, setPendingFile] = useState<File>();
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    request<Pick<StaffUser, 'avatarUrl'>>('/me').then((me) => setPhotoUrl(me.avatarUrl)).catch(() => undefined);
+  }, []);
+
+  function handleClose(): void {
+    setIsOpen(false);
+    setPendingFile(undefined);
+  }
+
+  async function handleConfirm(file: File): Promise<void> {
+    setIsSaving(true);
+    try {
+      const saved = await uploadStaffAvatar({ file });
+      setPhotoUrl(saved.avatarUrl);
+      setPendingFile(undefined);
+      toast.success('Foto atualizada');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Não foi possível trocar a foto');
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <button type="button" className="user-avatar-button" onClick={() => setIsOpen(true)} aria-label="Minha foto" title="Minha foto">
+        <UserPhoto name={name} url={photoUrl} />
+      </button>
+      {isOpen ? (
+        <Modal title="Minha foto" onClose={handleClose}>
+          <div className="own-photo">
+            {pendingFile ? (
+              <div className="sdk-panel own-photo-review">
+                <AvatarPicker file={pendingFile} busy={isSaving} squareSize={AVATAR_SIDE_PIXELS} onCancel={() => setPendingFile(undefined)} onConfirm={(file) => void handleConfirm(file)} />
+              </div>
+            ) : (
+              <>
+                <UserPhoto name={name} url={photoUrl} className="user-avatar is-large" />
+                <p className="own-photo-hint">Aparece no topo do painel e na lista de usuários. A foto é cortada em quadrado.</p>
+                <FilePicker label={photoUrl ? 'Trocar foto' : 'Escolher foto'} accept={PHOTO_TYPES} isDisabled={isSaving} onPick={setPendingFile} />
+              </>
+            )}
+          </div>
+        </Modal>
+      ) : null}
+    </>
+  );
+}

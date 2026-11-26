@@ -156,4 +156,6 @@ export type StaffUser = {
   status: 'active' | 'inactive';
   isLocked: boolean;
   lastLoginAt: string | null;
+  // Short-lived signed URL; null = no photo (the screen shows the initial).
+  avatarUrl: string | null;
 };

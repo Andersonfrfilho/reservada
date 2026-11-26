@@ -18,7 +18,15 @@
 .tenant-mark { height: 24px; width: auto; }
 .topbar h1 { margin: 0; font-weight: 700; font-size: 1.4rem; line-height: 1.15; color: var(--ink); }
 .user { display: flex; align-items: center; gap: 10px; font-weight: 600; }
-.user-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--teal-dark); color: #fff; }
+.user-avatar { display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 50%; background: var(--teal-dark); color: #fff; }
+.user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.user-avatar.is-large { width: 96px; height: 96px; font-size: 2rem; }
+.user-avatar-button { display: grid; padding: 0; border: 0; border-radius: 50%; background: none; font: inherit; cursor: pointer; }
+.user-avatar-button:focus-visible { outline: 3px solid var(--teal-tint); outline-offset: 2px; }
+.user-avatar-button:hover .user-avatar { box-shadow: 0 0 0 3px var(--teal-tint); }
+.own-photo { display: grid; justify-items: start; gap: 14px; }
+.own-photo-hint { color: var(--ink-soft); }
+.own-photo-review { padding: 0; border: 0; }
 .user-signout { display: grid; place-items: center; width: 40px; height: 40px; border: 1.5px solid #dfe6e6; border-radius: 50%; background: #fff; color: var(--ink-soft); cursor: pointer; }
 .user-signout:hover { background: var(--teal-tint); color: var(--teal-deep); }
 .view-area { flex: 1; min-height: 0; overflow-y: auto; padding: 24px; outline: none; }

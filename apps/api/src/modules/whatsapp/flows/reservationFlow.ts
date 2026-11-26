@@ -4,7 +4,7 @@ import {
   actionNode, checkNode, choiceNode, conditionNode, ctaUrlNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, locationNodes, messageNode, questionNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
 } from './flowNodes';
 import { MAXIMUM_NAME_LENGTH, MAXIMUM_NOTES_LENGTH } from './actionInputs';
-import { ANYTHING_ELSE } from './frontDeskFlows';
+import { ANYTHING_ELSE, flowTarget } from './frontDeskFlows';
 import { peopleQuestionNodes } from './peopleNodes';
 
 const EVENT_WORDS = ['festa', 'casamento', 'aniversario', 'confraternizacao'];
@@ -134,7 +134,14 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       // The code goes alone, in monospace, so it is easy to copy.
       confirmed_code: messageNode({ id: 'confirmed_code', text: `\`\`\`{{${CONTEXT_KEY.RESERVATION_CODE}}}\`\`\``, next: 'confirmed_link' }),
       confirmed_link: ctaUrlNode({
-        id: 'confirmed_link', body: texts.reservation_track, displayText: LINK_BUTTON.RESERVATION, url: `{{${CONTEXT_KEY.RESERVATION_CLAIM_URL}}}`, next: ANYTHING_ELSE,
+        id: 'confirmed_link', body: texts.reservation_track, displayText: LINK_BUTTON.RESERVATION, url: `{{${CONTEXT_KEY.RESERVATION_CLAIM_URL}}}`, next: 'table_check',
+      }),
+      // Once per conversation, after a lodging request: offers a table on the stay days the restaurant opens.
+      table_check: actionNode({ id: 'table_check', kind: FLOW_ACTION.CHECK_TABLE_OFFER, next: 'table_check_ok' }),
+      table_check_ok: checkNode({ id: 'table_check_ok', whenPassed: 'table_offer', whenFailed: ANYTHING_ELSE }),
+      table_offer: choiceNode({
+        id: 'table_offer', question: texts.table_offer, options: [['table', '🍽️ Reservar mesa'], ['no', 'Agora não']],
+        byAnswer: { table: flowTarget(FLOW_KEY.TABLE), no: ANYTHING_ELSE }, fallback: texts.fallback,
       }),
       cancelled: messageNode({ id: 'cancelled', text: texts.flow_cancelled, next: ANYTHING_ELSE }),
       [NODE.HANDOFF]: handoffNode(texts),

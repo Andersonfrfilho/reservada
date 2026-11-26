@@ -235,6 +235,36 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Claro! O que você quer corrigir?',
     placeholders: [],
   },
+  table_offer: {
+    label: 'Mesa: oferta depois da hospedagem',
+    description: 'Uma vez por conversa, depois de registrar um pedido de hospedagem.',
+    defaultBody: 'Quer reservar mesa durante a sua estadia? 🍲',
+    placeholders: [],
+  },
+  table_ask_day: {
+    label: 'Mesa: dia',
+    description: 'Pergunta o dia da mesa (só dias da estadia em que o restaurante abre).',
+    defaultBody: 'Em qual dia da sua estadia? Toque em *Escolher* 👇',
+    placeholders: [],
+  },
+  table_ask_time: {
+    label: 'Mesa: horário',
+    description: 'Pergunta o horário da mesa.',
+    defaultBody: 'Para que horas? 🕐 Pode escrever assim: *12:30*',
+    placeholders: [],
+  },
+  table_time_closed: {
+    label: 'Mesa: horário fechado',
+    description: 'Quando o restaurante não atende no horário escolhido.',
+    defaultBody: 'Nesse horário o restaurante não atende 😕 Pode escolher outro? Ex.: *12:30*',
+    placeholders: [],
+  },
+  table_confirmed: {
+    label: 'Mesa: pedido registrado',
+    description: 'Depois de registrar o pedido de mesa.',
+    defaultBody: 'Pedido de mesa anotado! 🍽️ O código vem na mensagem abaixo 👇\n\nNossa equipe confirma com você por aqui.',
+    placeholders: [],
+  },
   reservation_track: {
     label: 'Reserva: acompanhar no site',
     description: 'Texto do botão "Acompanhar reserva", depois do código da reserva.',

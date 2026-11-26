@@ -15,6 +15,7 @@ import {
 } from './flows/frontDeskFlows';
 import { buildOrderFlow } from './flows/orderFlow';
 import { buildReservationFlow } from './flows/reservationFlow';
+import { buildTableFlow } from './flows/tableFlow';
 
 export { FLOW_KEY } from './flows/botFlows.constant';
 
@@ -45,6 +46,7 @@ async function buildBotFlows(params: BotFlowSeedParams): Promise<BotFlowGraph[]>
     buildRestaurantFlow(texts),
     buildOrderFlow(texts),
     buildReservationFlow(texts),
+    buildTableFlow(texts),
   ];
 }
 

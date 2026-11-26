@@ -10,6 +10,7 @@ export const FLOW_KEY = {
   RESTAURANT: 'restaurant',
   ORDER: 'order',
   RESERVATION: 'reservation',
+  TABLE: 'table',
 } as const;
 
 export const FLOW_ACTION = {
@@ -39,6 +40,12 @@ export const FLOW_ACTION = {
   DESCRIBE_DATE: 'describe_date',
   RESOLVE_PEOPLE: 'resolve_people',
   LOAD_LOCATION: 'load_location',
+  CHECK_TABLE_OFFER: 'check_table_offer',
+  START_TABLE_BOOKING: 'start_table_booking',
+  CHECK_TABLE_TIME: 'check_table_time',
+  RESOLVE_TABLE_NAME: 'resolve_table_name',
+  BUILD_TABLE_SUMMARY: 'build_table_summary',
+  CREATE_TABLE_BOOKING: 'create_table_booking',
 } as const;
 
 export const CHOICE_PROVIDER = {
@@ -50,6 +57,7 @@ export const CHOICE_PROVIDER = {
   ORDER_ITEMS: 'order_items',
   FAQ_QUESTIONS: 'faq_questions',
   PEOPLE_COUNTS: 'people_counts',
+  TABLE_DAYS: 'table_days',
 } as const;
 
 // Context keys the panel's summary card reads (conversationSummary.ts in the panel) keep these exact names.
@@ -91,6 +99,13 @@ export const CONTEXT_KEY = {
   DATE_CONFIRMATION: 'dateConfirmation',
   PEOPLE_ERROR: 'peopleError',
   PACKAGE_URL: 'packageUrl',
+  TABLE_OFFERED: 'tableOffered',
+  TABLE_STAY_DAYS: 'tableStayDays',
+  TABLE_DATE: 'tableDate',
+  TABLE_TIME: 'tableTime',
+  TABLE_PEOPLE: 'tablePeople',
+  TABLE_CODE: 'tableCode',
+  TABLE_ERROR: 'tableError',
   RESERVATION_CLAIM_URL: 'reservationClaimUrl',
   LOCATION_LATITUDE: 'locationLatitude',
   LOCATION_LONGITUDE: 'locationLongitude',

@@ -127,3 +127,16 @@ export function buildOrderSummaryText(params: {
   ];
   return ['*Resumo do pedido*', ...blocks.map(block)].join('\n\n');
 }
+
+export function buildTableSummaryText(params: { readonly context: FlowContext; readonly occasions: Occasions; readonly address: string }): string {
+  const { context } = params;
+  const date = readText(context, CONTEXT_KEY.TABLE_DATE);
+  const people = readNumber(context, CONTEXT_KEY.TABLE_PEOPLE) ?? 0;
+  const name = readText(context, CONTEXT_KEY.GUEST_NAME);
+  const blocks = [
+    ['*🍽️ Mesa no restaurante*', ...(date ? [describeSummaryDate({ isoDate: date, occasions: params.occasions })] : []), `Horário: ${readText(context, CONTEXT_KEY.TABLE_TIME) ?? ''}`],
+    ['*🙋 Reserva*', `${people} ${pluralize({ count: people, one: 'pessoa', many: 'pessoas' })}`, ...(name ? [`Nome: ${name}`] : [])],
+    ...(params.address ? [['*📍 Local*', params.address]] : []),
+  ];
+  return ['*Resumo da mesa*', ...blocks.map(block)].join('\n\n');
+}

@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { loadTerms, maskPath, maskTerm, normalizeText, parseTerms, runGuard, scanFiles } from './forbiddenTerms';
+import { hasRealCoordinatePair, hasRealPlaceUrl, loadTerms, maskPath, maskTerm, normalizeText, parseTerms, runGuard, scanFiles } from './forbiddenTerms';
 
 const FICTIONAL_TERM = 'empresa-ficticia-xyz';
 let root: string;
@@ -71,5 +71,51 @@ describe('loadTerms and runGuard', () => {
     const missing = { FORBIDDEN_TERMS_FILE: join(root, 'does-not-exist.txt') };
     expect(await runGuard(missing)).toBe(0);
     expect(await runGuard({ ...missing, CI: 'true' })).toBe(1);
+  });
+});
+
+describe('regex terms (re: lines)', () => {
+  const REGEX_TERM = 're:\\bzzfict\\b';
+
+  test('parseTerms keeps the regex line as written', () => {
+    expect(parseTerms(`${REGEX_TERM}\nAlpha`)).toEqual([REGEX_TERM, 'alpha']);
+  });
+
+  test('matches with word boundary, accent-insensitive, and masks the output', async () => {
+    await writeFile(join(root, 'regex.txt'), 'zzfict aqui\nZZFÍCT também\nzzfictional não conta\n');
+    const findings = await scanFiles({ root, files: ['regex.txt'], terms: [REGEX_TERM] });
+    expect(findings.map((finding) => finding.location)).toEqual(['regex.txt:1', 'regex.txt:2']);
+    expect(JSON.stringify(findings).toLowerCase()).not.toContain('zzfict');
+  });
+
+  test('maskPath and filename scan cover regex terms', () => {
+    expect(maskTerm(REGEX_TERM)).toBe('re***');
+    expect(maskPath('docs/zzfict-logo.png', [REGEX_TERM])).toBe('docs/re***-logo.png');
+  });
+});
+
+describe('fixed rules', () => {
+  const pair = (latitude: string, longitude: string): string => `${latitude},${longitude}`;
+  const placeUrl = (name: string): string => `https://www.google.com/maps/${'place'}/${name}/data`;
+
+  test('flags a decimal coordinate pair but not the fictional allowlist or short numbers', () => {
+    expect(hasRealCoordinatePair(`ponto ${pair('-12.3456', '-45.6789')} fim`)).toBe(true);
+    expect(hasRealCoordinatePair(`ponto ${pair('12.3456', ' 45.6789')}`)).toBe(true);
+    expect(hasRealCoordinatePair(pair('-10.0000', '-50.0000'))).toBe(false);
+    expect(hasRealCoordinatePair(pair('-10.5', '-50.5'))).toBe(false);
+  });
+
+  test('flags a maps place URL unless the name is Exemplo', () => {
+    expect(hasRealPlaceUrl(placeUrl('Algum+Lugar'))).toBe(true);
+    expect(hasRealPlaceUrl(placeUrl('Exemplo'))).toBe(false);
+    expect(hasRealPlaceUrl('https://www.google.com/maps/dir/?api=1')).toBe(false);
+  });
+
+  test('scanFiles reports fixed rules without printing the value', async () => {
+    await writeFile(join(root, 'fixed.txt'), `${pair('-12.3456', '-45.6789')}\n${placeUrl('Algum')}\nok ${pair('-10.0000', '-50.0000')}\n`);
+    const findings = await scanFiles({ root, files: ['fixed.txt'], terms: [] });
+    expect(findings.map((finding) => finding.location)).toEqual(['fixed.txt:1', 'fixed.txt:2']);
+    expect(JSON.stringify(findings)).not.toContain('12.3456');
+    expect(JSON.stringify(findings)).not.toContain('Algum');
   });
 });

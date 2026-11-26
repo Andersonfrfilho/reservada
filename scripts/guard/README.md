@@ -6,6 +6,10 @@ termo mascarado (duas letras + `***`); nunca imprime o termo inteiro.
 
 - Lista: `FORBIDDEN_TERMS` (um termo por linha) ou `FORBIDDEN_TERMS_FILE` (padrão `~/.config/reservada/forbidden-terms.txt`).
 - Sem lista: aviso e saída 0 localmente; com `CI=true`, saída 1. Em CI, definir o segredo `FORBIDDEN_TERMS`.
+- Linha `re:<regex>` na lista é expressão regular (case-insensitive, aplicada ao texto já sem acento e ao caminho); a saída mascara como `re***`.
+  Use fronteira de palavra (`\b`) para não pegar palavras maiores.
+- Regras fixas versionadas no script (valem mesmo sem lista): par `latitude,longitude` com 3+ casas decimais fora da allowlist de
+  valores fictícios (`-10.0000,-50.0000`) e URL de lugar do Google Maps (caminho `/maps/` + `place/` + nome) com nome diferente de `Exemplo`. A saída nunca imprime o valor.
 - Nomes comerciais versionados no próprio script: `orcamento*`, `proposta*`, `contrato*` (qualquer pasta) e `docs/**/*.pdf`.
 - `make guard-test` roda o teste unitário (lista fictícia em diretório temporário); `make check` roda os dois.
 

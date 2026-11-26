@@ -13,17 +13,53 @@ const COMMERCIAL_BASENAME = /^(orcamento|proposta|contrato)/;
 const COMMERCIAL_DOCS_PDF = /^docs\/.*\.pdf$/;
 const BINARY_SNIFF_BYTES = 8000;
 const MASK_VISIBLE_LETTERS = 2;
+const REGEX_TERM_PREFIX = 're:';
+const REGEX_MASK = 're***';
+const COORDINATE_PAIR = /-?\d{1,2}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}/g;
+const MAPS_PLACE_URL = /google\.com\/maps\/place\/([^/@?#\s'"`)]+)/gi;
+const ALLOWED_PLACE_NAME = 'exemplo';
+// Obviously fictional pairs used by tests and docs; any other decimal pair is treated as a real location.
+const ALLOWED_COORDINATE_PAIRS: ReadonlySet<string> = new Set(['-10.0000,-50.0000']);
 
 export function normalizeText(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
+function normalizeTermLine(line: string): string {
+  const trimmed = line.trim();
+  return trimmed.startsWith(REGEX_TERM_PREFIX) ? trimmed : normalizeText(trimmed);
+}
+
 export function parseTerms(raw: string): readonly string[] {
-  const normalized = raw.split('\n').map((line) => normalizeText(line.trim())).filter((line) => line !== '');
+  const normalized = raw.split('\n').map(normalizeTermLine).filter((line) => line !== '');
   return [...new Set(normalized)];
 }
 
+function isRegexTerm(term: string): boolean {
+  return term.startsWith(REGEX_TERM_PREFIX);
+}
+
+function toRegex(term: string): RegExp {
+  return new RegExp(term.slice(REGEX_TERM_PREFIX.length), 'giu');
+}
+
+// Ranges are [start, end) offsets in already-normalized text.
+function findRanges(normalized: string, term: string): readonly (readonly [number, number])[] {
+  const ranges: (readonly [number, number])[] = [];
+  if (isRegexTerm(term)) {
+    for (const match of normalized.matchAll(toRegex(term))) {
+      if (match[0] !== '') ranges.push([match.index, match.index + match[0].length]);
+    }
+    return ranges;
+  }
+  for (let from = normalized.indexOf(term); from !== -1; from = normalized.indexOf(term, from + term.length)) {
+    ranges.push([from, from + term.length]);
+  }
+  return ranges;
+}
+
 export function maskTerm(term: string): string {
+  if (isRegexTerm(term)) return REGEX_MASK;
   const visible = Math.min(MASK_VISIBLE_LETTERS, Math.floor(term.length / 2));
   return `${term.slice(0, visible)}***`;
 }
@@ -41,9 +77,9 @@ export function maskPath(path: string, terms: readonly string[]): string {
   normalizedParts.forEach((part, index) => { for (let offset = 0; offset < part.length; offset += 1) startOfCharacter.push(index); });
   const masked = [...characters];
   for (const term of terms) {
-    for (let from = normalized.indexOf(term); from !== -1; from = normalized.indexOf(term, from + term.length)) {
-      const first = startOfCharacter[from] ?? 0;
-      const last = startOfCharacter[from + term.length - 1] ?? first;
+    for (const [start, end] of findRanges(normalized, term)) {
+      const first = startOfCharacter[start] ?? 0;
+      const last = startOfCharacter[end - 1] ?? first;
       for (let index = first; index <= last; index += 1) masked[index] = index === first ? maskTerm(term) : '';
     }
   }
@@ -56,13 +92,34 @@ function findCommercialName(file: string): Finding | undefined {
   return isCommercial ? { location: file, reason: 'nome de arquivo comercial' } : undefined;
 }
 
+function matchesTerm(normalizedLine: string, term: string): boolean {
+  return isRegexTerm(term) ? toRegex(term).test(normalizedLine) : normalizedLine.includes(term);
+}
+
+export function hasRealCoordinatePair(line: string): boolean {
+  return (line.match(COORDINATE_PAIR) ?? []).some((pair) => !ALLOWED_COORDINATE_PAIRS.has(pair.replace(/\s+/g, '')));
+}
+
+export function hasRealPlaceUrl(line: string): boolean {
+  return [...line.matchAll(MAPS_PLACE_URL)].some((match) => normalizeText(match[1] ?? '') !== ALLOWED_PLACE_NAME);
+}
+
+function findFixedRules(location: string, line: string): readonly Finding[] {
+  const findings: Finding[] = [];
+  if (hasRealCoordinatePair(line)) findings.push({ location, reason: 'par de coordenadas decimais' });
+  if (hasRealPlaceUrl(line)) findings.push({ location, reason: 'URL de lugar do Google Maps' });
+  return findings;
+}
+
 function findInContent(file: string, content: string, terms: readonly string[]): readonly Finding[] {
   const findings: Finding[] = [];
   content.split('\n').forEach((line, index) => {
+    const location = `${file}:${index + 1}`;
     const normalizedLine = normalizeText(line);
     for (const term of terms) {
-      if (normalizedLine.includes(term)) findings.push({ location: `${file}:${index + 1}`, reason: `termo ${maskTerm(term)}` });
+      if (matchesTerm(normalizedLine, term)) findings.push({ location, reason: `termo ${maskTerm(term)}` });
     }
+    findings.push(...findFixedRules(location, line));
   });
   return findings;
 }
@@ -70,7 +127,7 @@ function findInContent(file: string, content: string, terms: readonly string[]):
 async function scanFile(root: string, file: string, terms: readonly string[]): Promise<readonly Finding[]> {
   const findings: Finding[] = [];
   const normalizedPath = normalizeText(file);
-  if (terms.some((term) => normalizedPath.includes(term))) {
+  if (terms.some((term) => matchesTerm(normalizedPath, term))) {
     findings.push({ location: maskPath(file, terms), reason: 'termo no nome do arquivo' });
   }
   const commercial = findCommercialName(file);
@@ -109,16 +166,17 @@ async function findRepositoryRoot(): Promise<string> {
 
 export async function runGuard(environment: Record<string, string | undefined>): Promise<number> {
   const loaded = await loadTerms(environment);
+  const isCi = environment['CI'] === 'true';
   if (loaded === undefined) {
-    const isCi = environment['CI'] === 'true';
-    console.error(`guard: lista de termos proibidos não configurada (FORBIDDEN_TERMS_FILE ou FORBIDDEN_TERMS)${isCi ? ' — falha em CI' : ' — varredura de termos ignorada'}`);
-    return isCi ? 1 : 0;
+    console.error(`guard: lista de termos proibidos não configurada (FORBIDDEN_TERMS_FILE ou FORBIDDEN_TERMS)${isCi ? ' — falha em CI' : ' — só as regras fixas foram aplicadas'}`);
   }
   const root = await findRepositoryRoot();
-  const findings = await scanFiles({ root, files: await listTrackedFiles(root), terms: loaded.terms });
+  const terms = loaded?.terms ?? [];
+  const findings = await scanFiles({ root, files: await listTrackedFiles(root), terms });
   for (const finding of findings) console.error(`${finding.location}: ${finding.reason}`);
-  console.error(`guard: ${findings.length} ocorrência(s); ${loaded.terms.length} termo(s) (${loaded.source})`);
-  return findings.length === 0 ? 0 : 1;
+  console.error(`guard: ${findings.length} ocorrência(s); ${terms.length} termo(s) (${loaded?.source ?? 'sem lista'}) + regras fixas`);
+  if (findings.length > 0) return 1;
+  return loaded === undefined && isCi ? 1 : 0;
 }
 
 if (import.meta.main) process.exit(await runGuard(process.env));

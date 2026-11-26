@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useMatch } from 'react-router-dom';
 
 import { useSite, useSiteIdentity, useSitePresentation } from '../../context/SiteContext';
 import { BrandImage } from '../../components/BrandImage';
@@ -12,6 +12,8 @@ import { Icon } from './Icon';
 export function ShowcaseFooter({ isLanding }: { readonly isLanding: boolean }): ReactNode {
   const { name, cityLabel } = useSiteIdentity();
   const state = useSite();
+  // A post page has its own share block for that post; the footer one shares the site, so it stays off there.
+  const isPostPage = useMatch('/novidades/:slug') !== null;
   const { checkIn, checkOut } = useSitePresentation().stay;
   return (
     <footer className="site-footer landing-footer">
@@ -23,7 +25,7 @@ export function ShowcaseFooter({ isLanding }: { readonly isLanding: boolean }): 
         <li><Link to="/conta"><Icon name="user" />Minha conta</Link></li>
       </ul>
       {state.status === 'ready' && <SocialLinks links={state.site.socialLinks} />}
-      <ShareButtons />
+      {!isPostPage && <ShareButtons />}
       <AdaAttribution />
     </footer>
   );

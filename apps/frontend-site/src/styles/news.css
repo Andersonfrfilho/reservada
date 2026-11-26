@@ -1,19 +1,73 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-/* Colors and fonts of the site for the content-ui blocks. */
-.showcase .news-page {
-  --adc-accent: var(--teal-dark);
-  --adc-surface: var(--white);
-  --adc-text: var(--ink);
-  --adc-muted: var(--ink-soft);
-  --adc-border: var(--line);
-  --adc-canvas: var(--cream);
-  --adc-radius-base: var(--radius);
-  --adc-font-body: 'Space Grotesk', system-ui, sans-serif;
-  --adc-font-title: 'Fraunces', Georgia, serif;
-  --adc-max-content-width: 46rem;
+/* News list and post in the prototype's design system: its tokens, cards, chips and pager. */
+.showcase .news-page { --adc-accent: var(--teal-dark); --adc-text: var(--ink); --adc-muted: var(--ink-soft); --adc-border: var(--line); --adc-font-body: 'Space Grotesk', system-ui, sans-serif; --adc-font-title: 'Fraunces', Georgia, serif; }
+.showcase .news-lead { margin: -8px 0 22px; max-width: 60ch; color: var(--ink-soft); font-size: 1.05rem; }
+.showcase .news-state { display: grid; justify-items: center; gap: 10px; margin: 28px 0; padding: 40px 16px; border: 1px dashed var(--line); border-radius: 20px; background: #fff; color: var(--ink-soft); text-align: center; }
+.showcase .news-state p { margin: 0; }
+.showcase .news-tags-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 22px; }
+.showcase .news-tags-label { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.showcase .news-page a.filter-pill { text-decoration: none; }
+.showcase .news-page a.filter-pill[aria-current="page"] { background: var(--teal-dark); border-color: var(--teal-dark); color: #fff; }
+.showcase .news-page a.filter-pill[aria-current="page"] .filter-count { background: color-mix(in srgb, #fff 22%, transparent); color: #fff; }
+.showcase .news-grid { margin-top: 0; }
+.showcase .news-card-media { display: block; flex: none; aspect-ratio: 3 / 2; overflow: hidden; background: var(--teal-tint); }
+.showcase .news-card-media img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease-out; }
+.showcase .news-card:hover .news-card-media img { transform: scale(1.04); }
+.showcase .news-card .offer-eyebrow { text-transform: none; letter-spacing: 0.02em; font-size: 0.8rem; color: var(--teal-dark); }
+.showcase .news-page .pagination .page-button { text-decoration: none; }
+.showcase .news-page .page-button.is-disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Post: hero, then one comfortable reading column */
+.showcase .news-post-page { --news-measure: 51rem; max-width: 1120px; } /* ~68 characters of the 18px body text */
+.showcase .news-hero { position: relative; margin: 8px 0 0; aspect-ratio: 21 / 9; overflow: hidden; border-radius: 24px; background: var(--teal-tint); box-shadow: var(--shadow); }
+.showcase .news-hero img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.showcase .news-article-header, .showcase .news-prose, .showcase .news-article > .news-tags-bar, .showcase .news-share { width: min(100%, var(--news-measure)); margin-inline: auto; }
+.showcase .news-article-header { padding-top: 28px; }
+.showcase .news-article-header h1 { margin: 0 0 14px; font-family: Fraunces, Georgia, serif; font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.01em; color: var(--teal-deep); }
+.showcase .news-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 18px; padding: 0; list-style: none; color: var(--ink-soft); font-size: 0.92rem; font-weight: 500; }
+.showcase .news-meta li { display: inline-flex; align-items: center; gap: 6px; }
+.showcase .news-lede { margin: 0; padding-left: 16px; border-left: 4px solid var(--teal); color: var(--ink-soft); font-size: 1.2rem; line-height: 1.5; }
+.showcase .news-prose { padding: 18px 0 8px; color: var(--ink); font-size: 1.125rem; line-height: 1.75; }
+.showcase .news-prose > :first-child { margin-top: 0; }
+.showcase .news-prose p, .showcase .news-prose ul, .showcase .news-prose ol { margin: 0 0 1.1em; }
+.showcase .news-prose h2, .showcase .news-prose h3, .showcase .news-prose h4 { margin: 1.8em 0 0.5em; font-family: Fraunces, Georgia, serif; line-height: 1.2; color: var(--teal-deep); }
+.showcase .news-prose h2 { font-size: 1.65rem; }
+.showcase .news-prose h3 { font-size: 1.3rem; }
+.showcase .news-prose h4 { font-size: 1.1rem; }
+.showcase .news-prose ul, .showcase .news-prose ol { padding-left: 1.4em; }
+.showcase .news-prose li { margin-bottom: 0.4em; }
+.showcase .news-prose li::marker { color: var(--teal); font-weight: 700; }
+.showcase .news-prose a { color: var(--teal-dark); font-weight: 600; text-underline-offset: 3px; }
+.showcase .news-prose a:hover { color: var(--teal-deep); }
+.showcase .news-prose blockquote { margin: 1.6em 0; padding: 14px 20px; border-left: 4px solid var(--teal); border-radius: 0 16px 16px 0; background: var(--teal-tint); color: var(--teal-deep); font-family: Fraunces, Georgia, serif; font-size: 1.2rem; }
+.showcase .news-prose blockquote p:last-child { margin-bottom: 0; }
+.showcase .news-prose img { display: block; max-width: 100%; height: auto; margin: 1.6em auto; border-radius: 16px; }
+.showcase .news-prose hr { margin: 2em 0; border: 0; border-top: 1px solid var(--line); }
+.showcase .news-prose code { padding: 2px 6px; border-radius: 6px; background: var(--peach); color: var(--amber-ink); font-size: 0.92em; }
+.showcase .news-prose pre { overflow-x: auto; padding: 14px 16px; border-radius: 12px; background: var(--teal-deep); color: #fff; }
+.showcase .news-prose pre code { padding: 0; background: none; color: inherit; }
+.showcase .news-article > .news-tags-bar { padding: 16px 0; border-top: 1px solid var(--line); margin-bottom: 0; }
+.showcase .news-chip { display: inline-flex; align-items: center; min-height: 40px; padding: 4px 14px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--teal-tint); color: var(--teal-deep); font-size: 0.92rem; font-weight: 600; text-decoration: none; transition: background-color 0.15s ease-out; }
+.showcase .news-chip:hover { background: var(--peach); }
+
+/* Share: one block, official brand logos, icon only (name in aria-label and tooltip) */
+.showcase .news-share { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 16px 0 8px; border-top: 1px solid var(--line); }
+.showcase .news-share h2 { margin: 0; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.showcase .news-share-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.showcase .news-share-button { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--line); border-radius: 50%; background: #fff; color: var(--teal-deep); text-decoration: none; transition: background-color 0.15s ease-out, color 0.15s ease-out; }
+.showcase .news-share-button:hover { background: var(--teal-dark); border-color: var(--teal-dark); color: #fff; }
+.showcase .news-share-button .icon { width: 20px; height: 20px; vertical-align: 0; }
+.showcase .news-share .share-feedback { flex-basis: 100%; }
+
+.showcase .news-related { margin-top: 48px; }
+.showcase .news-related h2 { margin: 0 0 16px; font-size: 1.5rem; color: var(--teal-deep); }
+.showcase .news-post-page > .detail-back:last-child, .showcase .news-article + .news-related + .detail-back { margin-top: 28px; }
+
+@media (max-width: 600px) {
+  .showcase .news-hero { aspect-ratio: 16 / 10; border-radius: 18px; }
+  .showcase .news-prose { font-size: 1.05rem; }
 }
-.showcase .news-page .adc-root { background: transparent; }
-/* Selected tag chip: the SDK paints text and background with the same accent; keep the label readable in every state. */
-.showcase .news-page .adc-tag-chip--active,
-.showcase .news-page .adc-tag-chip--active:hover,
-.showcase .news-page .adc-tag-chip--active:focus-visible { color: var(--white); background: var(--teal-dark); border-color: var(--teal-dark); }
+@media (prefers-reduced-motion: reduce) {
+  .showcase .news-card-media img, .showcase .news-chip, .showcase .news-share-button { transition: none; }
+  .showcase .news-card:hover .news-card-media img { transform: none; }
+}

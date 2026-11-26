@@ -1,0 +1,29 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+
+import { Icon } from '../showcase/components/Icon';
+
+type NewsPaginationProps = { readonly page: number; readonly totalPages: number; readonly getPageHref: (page: number) => string };
+
+// Panel-style pagination as links (every page stays addressable); same classes as the catalog pager.
+export function NewsPagination({ page, totalPages, getPageHref }: NewsPaginationProps): ReactNode {
+  if (totalPages <= 1) return null;
+  const numbers = Array.from({ length: totalPages }, (_, index) => index + 1);
+  return (
+    <nav className="pagination" aria-label="Páginas">
+      {page > 1
+        ? <Link className="page-button is-step" to={getPageHref(page - 1)} aria-label="Página anterior"><Icon name="chevron-left" /><span>Anterior</span></Link>
+        : <span className="page-button is-step is-disabled" aria-hidden="true"><Icon name="chevron-left" /><span>Anterior</span></span>}
+      <span className="page-numbers">
+        {numbers.map((number) => (
+          <Link key={number} className="page-button" to={getPageHref(number)} aria-label={`Página ${number}`} {...(number === page ? { 'aria-current': 'page' as const } : {})}>{number}</Link>
+        ))}
+      </span>
+      <span className="page-status">Página {page} de {totalPages}</span>
+      {page < totalPages
+        ? <Link className="page-button is-step" to={getPageHref(page + 1)} aria-label="Próxima página"><span>Próxima</span><Icon name="chevron-right" /></Link>
+        : <span className="page-button is-step is-disabled" aria-hidden="true"><span>Próxima</span><Icon name="chevron-right" /></span>}
+    </nav>
+  );
+}

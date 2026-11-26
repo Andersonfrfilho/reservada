@@ -1,15 +1,20 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { count } from 'drizzle-orm';
+
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 
 import { environment } from '@/config/environment';
+import { database } from '@/infra/database/connection';
+import { productImages } from '@/infra/database/schema';
 import { sanitizeSvg } from '@/modules/media/svgSafety';
 
+import { buildPng } from './imageFixtures';
 import { createTestContext, dataOf, type TestContext } from './testApplication';
 
 setDefaultTimeout(30_000);
 
 const SLUG = environment.DEFAULT_TENANT_SLUG;
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+const PNG = buildPng({ width: 8, height: 8 });
 const VALID_SVG = '<?xml version="1.0" encoding="UTF-8"?><!-- gerado --><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" role="img" aria-label="Marca">'
   + '<defs><linearGradient id="g"><stop offset="0" stop-color="#123456"/></linearGradient></defs>'
   + '<path fill="url(#g)" d="M0 0 L10 0 L10 10 Z"/><text x="1" y="1">A &amp; B</text></svg>';
@@ -41,6 +46,10 @@ const MALICIOUS_SVGS: Readonly<Record<string, string>> = {
   'atributo duplicado': `${SVG_OPEN}<path d="M0 0" d="M1 1"/></svg>`,
   'namespace trocado': '<svg xmlns="http://www.w3.org/1999/xhtml" viewBox="0 0 1 1"></svg>',
   'byte nulo': `${SVG_OPEN}<path d="M0\u00000"/></svg>`,
+  'use apontando para grupo que contém use': `${SVG_OPEN}<g id="a"><use href="#b"/></g><path id="b" d="M0 0"/><use href="#a"/></svg>`,
+  'use apontando para outro use': `${SVG_OPEN}<use id="a" href="#b"/><path id="b" d="M0 0"/><use href="#a"/></svg>`,
+  'use que aponta para o próprio grupo': `${SVG_OPEN}<g id="a"><use href="#a"/></g></svg>`,
+  'mais de 20 use': `${SVG_OPEN}<path id="p" d="M0 0"/>${'<use href="#p"/>'.repeat(21)}</svg>`,
 };
 
 let context: TestContext;
@@ -152,7 +161,7 @@ describe('envio da marca pelo painel', () => {
 
   test('trocar a imagem apaga a anterior; remover volta ao padrão; salvar o formulário do site preserva a marca', async () => {
     const first = dataOf<{ faviconUrl: string }>(await bodyOf(await upload({ slot: 'favicon', bytes: PNG, token: ownerToken })));
-    const second = dataOf<{ faviconUrl: string }>(await bodyOf(await upload({ slot: 'favicon', bytes: new Uint8Array([...PNG, 9]), token: ownerToken })));
+    const second = dataOf<{ faviconUrl: string }>(await bodyOf(await upload({ slot: 'favicon', bytes: buildPng({ width: 8, height: 8, marker: 9 }), token: ownerToken })));
     expect(second.faviconUrl).not.toBe(first.faviconUrl);
     expect((await fetchMedia(first.faviconUrl))?.status).toBe(404);
     expect((await fetchMedia(second.faviconUrl))?.status).toBe(200);
@@ -168,3 +177,48 @@ describe('envio da marca pelo painel', () => {
     expect((await fetchMedia(second.faviconUrl))?.status).toBe(404);
   });
 });
+
+describe('use no SVG', () => {
+  test('até 20 use apontando para formas simples é aceito', () => {
+    const svg = `${SVG_OPEN}<defs><path id="p" d="M0 0 L1 1"/></defs>${'<use href="#p"/>'.repeat(20)}</svg>`;
+    expect(sanitizeSvg(new TextEncoder().encode(svg))).toBeDefined();
+  });
+});
+
+describe('dimensões e concorrência no envio da marca', () => {
+  test('imagem com cabeçalho forjado gigante é recusada com 413 e nada fica gravado', async () => {
+    const before = await countMedia();
+    const response = await upload({ slot: 'logo', bytes: buildPng({ width: 65_535, height: 65_535 }), token: ownerToken });
+    expect(response?.status).toBe(413);
+    expect(((await bodyOf(response)) as { error: { code: string } }).error.code).toBe('IMAGE_DIMENSIONS_NOT_ALLOWED');
+    expect(await countMedia()).toBe(before);
+  });
+
+  async function countMedia(): Promise<number> {
+    const [row] = await database.select({ total: count() }).from(productImages);
+    return row?.total ?? 0;
+  }
+
+  test('dois envios simultâneos em slots diferentes ficam os dois, sem mídia órfã', async () => {
+    await context.request({ method: 'DELETE', path: '/v1/settings/brand/logo', token: ownerToken });
+    await context.request({ method: 'DELETE', path: '/v1/settings/brand/mark', token: ownerToken });
+    const before = await countMedia();
+    const [first, second] = await Promise.all([
+      upload({ slot: 'logo', bytes: buildPng({ width: 8, height: 8, marker: 21 }), token: ownerToken }),
+      upload({ slot: 'mark', bytes: buildPng({ width: 8, height: 8, marker: 22 }), token: ownerToken }),
+    ]);
+    expect([first?.status, second?.status]).toEqual([200, 200]);
+    const brand = dataOf<{ logoUrl: string | null; markUrl: string | null }>((await context.request({ method: 'GET', path: '/v1/settings/brand', token: ownerToken })).body);
+    expect(brand.logoUrl).not.toBeNull();
+    expect(brand.markUrl).not.toBeNull();
+    expect(await countMedia()).toBe(before + 2);
+  });
+
+  test('dois envios simultâneos no mesmo slot deixam uma imagem só, sem órfã', async () => {
+    const before = await countMedia();
+    const results = await Promise.all([31, 32, 33].map((marker) => upload({ slot: 'light', bytes: buildPng({ width: 8, height: 8, marker }), token: ownerToken })));
+    expect(results.map((response) => response?.status)).toEqual([200, 200, 200]);
+    expect(await countMedia()).toBe(before + 1);
+  });
+});
+

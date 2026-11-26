@@ -6,6 +6,7 @@ const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const XLINK_NAMESPACE = 'http://www.w3.org/1999/xlink';
 const MAXIMUM_DEPTH = 32;
 const MAXIMUM_ELEMENTS = 5_000;
+const MAXIMUM_USE_ELEMENTS = 20;
 
 const TEXT_ELEMENTS = new Set(['title', 'desc', 'text', 'tspan']);
 const ALLOWED_ELEMENTS = new Set([
@@ -99,8 +100,35 @@ export function sanitizeSvg(bytes: Uint8Array): Uint8Array | undefined {
   return new TextEncoder().encode(source);
 }
 
+// `<use>` is the only element that can multiply content: capped, and never pointing at an element that itself holds a `<use>`.
+class UseTracker {
+  private count = 0;
+  private readonly references: string[] = [];
+  private readonly idsHoldingUse = new Set<string>();
+
+  noteUse(params: { readonly attributes: string; readonly openIds: readonly (string | undefined)[] }): boolean {
+    this.count += 1;
+    if (this.count > MAXIMUM_USE_ELEMENTS) return false;
+    const reference = attributeValue({ source: params.attributes, name: 'href' }) ?? attributeValue({ source: params.attributes, name: 'xlink:href' });
+    if (reference) this.references.push(reference.slice(1));
+    for (const id of [...params.openIds, attributeValue({ source: params.attributes, name: 'id' })]) if (id) this.idsHoldingUse.add(id);
+    return true;
+  }
+
+  hasNestedReference(): boolean {
+    return this.references.some((id) => this.idsHoldingUse.has(id));
+  }
+}
+
+function attributeValue(params: { readonly source: string; readonly name: string }): string | undefined {
+  for (const match of params.source.matchAll(ATTRIBUTE_GLOBAL)) if (match[1] === params.name) return match[2] ?? match[3] ?? '';
+  return undefined;
+}
+
 function isSvgDocumentSafe(source: string): boolean {
   const stack: string[] = [];
+  const openIds: (string | undefined)[] = [];
+  const uses = new UseTracker();
   let position = 0;
   let elementCount = 0;
   let hasRoot = false;
@@ -114,6 +142,7 @@ function isSvgDocumentSafe(source: string): boolean {
     position = next + tag.length;
     if (tag.isClosing) {
       if (tag.attributes !== '' || stack.pop() !== tag.name) return false;
+      openIds.pop();
       continue;
     }
     if (hasRoot && stack.length === 0) return false;
@@ -121,10 +150,12 @@ function isSvgDocumentSafe(source: string): boolean {
     elementCount += 1;
     if (elementCount > MAXIMUM_ELEMENTS || !areAttributesSafe({ element: tag.name, source: tag.attributes })) return false;
     if (!hasRoot && !tag.attributes.includes(`xmlns="${SVG_NAMESPACE}"`)) return false;
+    if (tag.name === 'use' && !uses.noteUse({ attributes: tag.attributes, openIds })) return false;
     hasRoot = true;
     if (tag.isSelfClosing) continue;
     stack.push(tag.name);
+    openIds.push(attributeValue({ source: tag.attributes, name: 'id' }));
     if (stack.length > MAXIMUM_DEPTH) return false;
   }
-  return hasRoot && stack.length === 0;
+  return hasRoot && stack.length === 0 && !uses.hasNestedReference();
 }

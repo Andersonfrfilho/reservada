@@ -3,12 +3,13 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 
 import { environment } from '@/config/environment';
 
+import { buildPng } from './imageFixtures';
 import { createTestContext, dataOf, type TestContext } from './testApplication';
 
 setDefaultTimeout(30_000);
 
 const SLUG = environment.DEFAULT_TENANT_SLUG;
-const pngWith = (marker: number): Uint8Array => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, marker]);
+const pngWith = (marker: number): Uint8Array => buildPng({ width: 16, height: 16, marker });
 type Photos = { hero: { id: string; url: string }[]; gallery: { id: string; url: string }[] };
 let context: TestContext;
 let ownerToken: string;

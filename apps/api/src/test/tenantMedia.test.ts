@@ -6,12 +6,13 @@ import { database } from '@/infra/database/connection';
 import { DatabaseTenantMediaStore } from '@/modules/media/tenantMedia.store';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 
+import { buildJpeg, buildPng, buildWebp } from './imageFixtures';
 import { createTestContext, type TestContext } from './testApplication';
 
 setDefaultTimeout(30_000);
 
 const SLUG = environment.DEFAULT_TENANT_SLUG;
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+const PNG = buildPng({ width: 10, height: 10 });
 let context: TestContext;
 let store: DatabaseTenantMediaStore;
 let tenantId: string;
@@ -83,3 +84,46 @@ describe('mídia pública da empresa', () => {
     expect((await fetchMedia({ slug: SLUG, id })).status).toBe(404);
   });
 });
+
+describe('dimensões das imagens', () => {
+  const ACCEPTED = [
+    ['PNG', buildPng({ width: 4096, height: 3906 })],
+    ['JPEG', buildJpeg({ width: 800, height: 600 })],
+    ['WebP VP8X', buildWebp({ kind: 'VP8X', width: 1024, height: 768 })],
+    ['WebP VP8L', buildWebp({ kind: 'VP8L', width: 1024, height: 768 })],
+    ['WebP VP8', buildWebp({ kind: 'VP8 ', width: 1024, height: 768 })],
+  ] as const;
+  const REFUSED = [
+    ['PNG com cabeçalho forjado gigante', buildPng({ width: 65_535, height: 65_535 })],
+    ['PNG de 4 bilhões de pixels de lado', buildPng({ width: 4_000_000_000, height: 1 })],
+    ['PNG com um lado acima de 4096', buildPng({ width: 4097, height: 10 })],
+    ['PNG com mais de 16 megapixels', buildPng({ width: 4096, height: 4000 })],
+    ['JPEG gigante', buildJpeg({ width: 60_000, height: 60_000 })],
+    ['WebP VP8X gigante', buildWebp({ kind: 'VP8X', width: 16_000_000, height: 16_000_000 })],
+    ['WebP VP8L gigante', buildWebp({ kind: 'VP8L', width: 16_384, height: 16_384 })],
+    ['WebP VP8 gigante', buildWebp({ kind: 'VP8 ', width: 16_383, height: 16_383 })],
+    ['PNG de largura zero', buildPng({ width: 0, height: 10 })],
+  ] as const;
+
+  for (const [name, bytes] of ACCEPTED) {
+    test(`aceita ${name} dentro do limite`, async () => {
+      await expect(store.save({ tenantId, bytes })).resolves.toHaveProperty('id');
+    });
+  }
+
+  for (const [name, bytes] of REFUSED) {
+    test(`recusa ${name}`, async () => {
+      await expect(store.save({ tenantId, bytes })).rejects.toThrow();
+    });
+  }
+
+  test('a recusa por dimensão é um erro de domínio claro (413)', async () => {
+    const error = await store.save({ tenantId, bytes: buildPng({ width: 65_535, height: 65_535 }) }).catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ code: 'IMAGE_DIMENSIONS_NOT_ALLOWED', status: 413 });
+  });
+
+  test('cabeçalho que não dá para ler é recusado, não aceito às cegas', async () => {
+    await expect(store.save({ tenantId, bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]) })).rejects.toThrow();
+  });
+});
+

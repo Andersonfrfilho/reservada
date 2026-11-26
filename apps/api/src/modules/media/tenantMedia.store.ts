@@ -7,6 +7,7 @@ import { MAXIMUM_PHOTO_BYTES, PhotoTooLargeError, PhotoTypeNotAllowedError, dete
 import { DomainError } from '@/shared/errors/AppError';
 import { ERROR_CODES } from '@/shared/errors/codes';
 
+import { MAXIMUM_IMAGE_PIXELS, MAXIMUM_IMAGE_SIDE, isWithinImageLimits, readImageDimensions } from './imageDimensions';
 import { sanitizeSvg } from './svgSafety';
 
 export const SVG_MIME = 'image/svg+xml';
@@ -15,6 +16,15 @@ export const MAXIMUM_VECTOR_BYTES = 256 * 1024;
 export class BrandImageNotAllowedError extends DomainError {
   constructor() {
     super({ code: ERROR_CODES.BRAND_IMAGE_NOT_ALLOWED, message: 'Use PNG, WebP, JPEG ou um SVG simples (sem scripts, links ou fontes externas)', status: 415 });
+  }
+}
+
+export class ImageDimensionsNotAllowedError extends DomainError {
+  constructor() {
+    super({
+      code: ERROR_CODES.IMAGE_DIMENSIONS_NOT_ALLOWED, status: 413,
+      message: `A imagem pode ter no máximo ${MAXIMUM_IMAGE_SIDE} × ${MAXIMUM_IMAGE_SIDE} pixels (${MAXIMUM_IMAGE_PIXELS / 1_000_000} megapixels)`,
+    });
   }
 }
 
@@ -57,6 +67,9 @@ function classify(params: SaveTenantMediaParams): { readonly mime: string; reado
   const raster = detectImageMime(params.bytes);
   if (raster) {
     if (params.bytes.byteLength > MAXIMUM_PHOTO_BYTES) throw new PhotoTooLargeError();
+    const dimensions = readImageDimensions({ mime: raster, bytes: params.bytes });
+    if (!dimensions) throw new PhotoTypeNotAllowedError();
+    if (!isWithinImageLimits(dimensions)) throw new ImageDimensionsNotAllowedError();
     return { mime: raster, bytes: params.bytes };
   }
   if (!params.allowVector) throw new PhotoTypeNotAllowedError();

@@ -1,0 +1,13 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.showcase .menu-list { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.showcase .menu-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 1px dashed var(--line); }
+.showcase .menu-list li:last-child { padding-bottom: 0; border-bottom: 0; }
+.showcase .menu-dish { display: grid; gap: 2px; }
+.showcase .menu-dish small { color: var(--ink-soft); font-size: 0.85rem; }
+.showcase .menu-price { font-weight: 700; color: var(--teal-deep); white-space: nowrap; }
+.showcase .menu-empty { margin: 0; color: var(--ink-soft); }
+.showcase .restaurant-summary { gap: 16px; }
+.showcase .summary-group h3 { margin: 0 0 8px; font-size: 0.95rem; color: var(--teal-deep); }
+.showcase .summary-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.showcase .summary-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.92rem; }
+.showcase .summary-list .icon { flex: none; color: var(--teal-deep); }

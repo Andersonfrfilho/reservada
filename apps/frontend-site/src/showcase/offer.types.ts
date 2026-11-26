@@ -9,6 +9,10 @@ export type OfferPrice = { readonly label: string; readonly value: string; reado
 
 export type OfferPhoto = { readonly src: string; readonly alt: string; readonly label: string };
 
+export type OfferMenuItem = { readonly id: string; readonly name: string; readonly description: string; readonly priceCents: number };
+
+export type OfferMenuSection = { readonly name: string; readonly items: readonly OfferMenuItem[] };
+
 // Same shape the prototype renders (offer cards), filled from the catalog.
 export type Offer = {
   readonly id: string;
@@ -27,6 +31,7 @@ export type Offer = {
   readonly schedule: readonly OfferItem[];
   readonly rules: readonly OfferItem[];
   readonly photos: readonly OfferPhoto[];
+  readonly menuSections?: readonly OfferMenuSection[];
 };
 
 export const CATALOG_TYPES = [

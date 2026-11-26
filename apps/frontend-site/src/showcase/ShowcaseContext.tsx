@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { ShowcaseData } from '../api/types';
-import { useSitePresentation } from '../context/SiteContext';
+import { useSitePhotos, useSitePresentation } from '../context/SiteContext';
 import { buildOffers, type ShowcaseOffers } from './buildOffers';
 
 type ShowcaseState =
@@ -22,6 +22,7 @@ const ShowcaseContext = createContext<ShowcaseState>({ status: 'loading' });
 export function ShowcaseProvider({ children }: { children: ReactNode }): ReactNode {
   const [loaded, setLoaded] = useState<LoadState>({ status: 'loading' });
   const { restaurant } = useSitePresentation();
+  const sitePhotos = useSitePhotos().gallery;
 
   useEffect(() => {
     let isActive = true;
@@ -39,8 +40,8 @@ export function ShowcaseProvider({ children }: { children: ReactNode }): ReactNo
   }, []);
 
   const state = useMemo<ShowcaseState>(
-    () => (loaded.status === 'ready' ? { status: 'ready', offers: buildOffers({ data: loaded.data, restaurant }) } : loaded),
-    [loaded, restaurant],
+    () => (loaded.status === 'ready' ? { status: 'ready', offers: buildOffers({ data: loaded.data, restaurant, sitePhotos }) } : loaded),
+    [loaded, restaurant, sitePhotos],
   );
 
   return <ShowcaseContext.Provider value={state}>{children}</ShowcaseContext.Provider>;

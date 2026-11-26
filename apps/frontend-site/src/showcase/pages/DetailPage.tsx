@@ -8,6 +8,8 @@ import { DetailGallery } from '../components/DetailGallery';
 import { Icon } from '../components/Icon';
 import { OfferCard } from '../components/OfferCard';
 import { PillList } from '../components/PillList';
+import { RestaurantMenu } from '../components/RestaurantMenu';
+import { RestaurantSummary } from '../components/RestaurantSummary';
 import { ShowcaseState } from '../components/ShowcaseState';
 import type { Offer, OfferItem } from '../offer.types';
 import { useShowcase } from '../ShowcaseContext';
@@ -42,10 +44,19 @@ function OfferDetail({ offer, related }: { readonly offer: Offer; readonly relat
       </div>
       <DetailGallery key={offer.id} photos={offer.photos} />
       <div className="detail-layout">
-        <div className="detail-main">
-          {SECTION_TITLES.map((section) => <DetailSection key={section.key} title={section.title} icon={section.icon} items={offer[section.key]} />)}
-        </div>
-        <BookingBox offer={offer} />
+        {offer.kind === 'restaurant' ? (
+          <>
+            <div className="detail-main"><RestaurantMenu sections={offer.menuSections ?? []} /></div>
+            <RestaurantSummary offer={offer} />
+          </>
+        ) : (
+          <>
+            <div className="detail-main">
+              {SECTION_TITLES.map((section) => <DetailSection key={section.key} title={section.title} icon={section.icon} items={offer[section.key]} />)}
+            </div>
+            <BookingBox offer={offer} />
+          </>
+        )}
       </div>
       {related.length > 0 && (
         <section className="detail-related">

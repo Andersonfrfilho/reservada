@@ -66,29 +66,17 @@
 ## Fase 6 — Publicação
 > 🤖 Orquestrador.
 
-<<<<<<< Updated upstream
 - [x] T6.1 Decidido (Anderson, 2026-11-26): `~/Documents/personal/ada-technology/projetos-fechados/<cliente>/`
   (`comercial/`, `dados/`, `prototipo/`, `historico/`), ignorado pelo gitignore global (`ia/global/gitignore_global`) e
   pelo `.gitignore` do `ada-technology`.
 - [ ] T6.2 Decidido (Anderson, 2026-11-26): propriedade da Ada, visível para análise e uso como exemplo, sem uso
   comercial (só a Ada). `LICENSE` = PolyForm Noncommercial 1.0.0 (copyright Ada Technology); cabeçalhos citam a licença.
-=======
-- [x] T6.1 Decidido (2026-11-26): o privado fica numa pasta local fora do repositório (`~/Documents/personal/.reservada-private/`:
-  packs/, docs/, history/, tools/). Sem repositório privado por enquanto.
-- [x] T6.2 Decidido (2026-11-26): licença proprietária da Ada Technology, código visível para análise e uso como exemplo, sem uso
-  comercial; só a Ada tem uso comercial. Implementação na Fase 6: LICENSE com PolyForm Noncommercial License 1.0.0 (copyright
-  Ada Technology) e cabeçalhos dos arquivos trocados de "Proprietary, all rights reserved" para a referência a essa licença.
->>>>>>> Stashed changes
 - [ ] T6.3 Commit órfão do estado limpo → `Andersonfrfilho/reservada` público; `origin` local aponta para ele; aviso à
   sessão que usa `~/Documents/personal/reservada`.
 
 ## Prompt de execução
 
-<<<<<<< Updated upstream
 Sem [NEEDS CLARIFICATION] aberto. A Fase 6 (publicação) ainda pede o OK final do Anderson depois da varredura T5.2.
-=======
-T6.1 e T6.2 decididos em 2026-11-26; a Fase 6 ainda pede OK explícito antes de qualquer push.
->>>>>>> Stashed changes
 
 ```text
 /oh-my-claudecode:autopilot Execute a spec specs/004-produto-generico/ no worktree

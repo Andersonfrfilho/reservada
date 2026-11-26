@@ -136,7 +136,7 @@ O diff do design assumia as rotas do SDK (`createUserRoutes`), mas o Reservada t
   protótipo ficaram de fora: pedem serviço de lembretes/chat da área do hóspede que o Pacote A não tem (a aba Perfil é só leitura, sem
   preferências nem assinatura de calendário); (3) "Adicionar à agenda" só baixa o `.ics`, sem o atalho do Google Agenda do protótipo; (4) comodidades
   usam um ícone único (check) por etiqueta, o protótipo tinha um ícone por comodidade; (5) a Casa não recebeu etiquetas (o pedido era dos chalés).
-- FICOU DE FORA por [NEEDS CLARIFICATION] (aguardam o Anderson): (a) nomes dos eventos (mantidos os atuais do sítio); (b) botões "Pagar" e "Cancelar" da
+- FICOU DE FORA por [NEEDS CLARIFICATION] (aguardam o Anderson): (a) nomes dos eventos (mantidos os atuais do estabelecimento); (b) botões "Pagar" e "Cancelar" da
   área do hóspede (fora do Pacote A, Cláusula 1.9): não foram criados, nem como placeholder.
 - Testes novos: `stayAgenda.test.ts` (countdown hoje/amanhã/em dias/passado/em andamento/data inválida, virada de dia UTC x São Paulo; `.ics`: estrutura,
   CRLF, DTEND, escape, linhas <= 75 bytes, sem PII) e `packageCardDetails.test.ts` (título Casa do Lago no tenant novo; seed renomeia o título antigo,
@@ -146,11 +146,11 @@ O diff do design assumia as rotas do SDK (`createUserRoutes`), mas o Reservada t
   título antigo) e as etiquetas (Acessível, Banheira, Chuveiro, Frigobar...); hóspede de teste criado pelo fluxo existente (cadastro + pré-reserva
   Casa do Lago +9 dias) entra em `/reservas/conta`: abas Reservas e Perfil (Perfil mostra os dados do próprio hóspede, somente leitura), "Faltam 9 dias",
   `.ics` baixado `RES-….ics` com BEGIN/END:VCALENDAR, DTSTART/DTEND de dia inteiro e sem PII; pendente mostra só "Adicionar à agenda"; depois de
-  confirmar no painel aparece "Como chegar" com `maps/dir/?api=1&destination=-20.461,-47.122`; rodapé "Plataforma Reservada — uma solução Ada
+  confirmar no painel aparece "Como chegar" com `maps/dir/?api=1&destination=-10,-50`; rodapé "Plataforma Reservada — uma solução Ada
   Technology". Console: só 401 de `/guests/me` antes do login (já existia).
 
 ### T2b.6 — decisões do Anderson (2026-11-25)
-- Nomes dos eventos: mantidos os do sítio.
+- Nomes dos eventos: mantidos os do estabelecimento.
 - Botões "Pagar" e "Cancelar" da área do hóspede: não aparecem (fora do Pacote A). Implementação de 48b472f já segue isso.
 
 
@@ -296,7 +296,7 @@ e simulador só do conversations-ui ficaram como estavam.
 |---|---|---|---|
 | 1 | Erro de resposta por tipo de pergunta | **Corrigido.** "Quantas pessoas?" (pedido e reserva) usa o texto de número (`fallback` do nó `people`/`guests`); data passada sem citar saída; saída antes da entrada tem texto próprio (`checkout_before_checkin`, editável em Robô → Textos) | `botFlows.test.ts` › "A4 error texts follow the question asked" (2 testes) |
 | 2 | Site prometia disponibilidade | **Corrigido.** "Escolha as datas e peça sua pré-reserva", "Ver opções", "Opções de hospedagem" + "a equipe confirma as datas"; sem filtro novo | Navegador (texto): sem "Verificar" nem "livre(s)" na landing |
-| 3 | Detalhe anunciava formas de pagamento | **Corrigido.** Lista de meios e sinal de 30% a 50% saíram (detalhe e seção da landing); fica "Pagamento combinado com a equipe do sítio depois da confirmação." | Navegador (texto): detalhe e landing sem Pix/cartão/boleto/"a confirmar" |
+| 3 | Detalhe anunciava formas de pagamento | **Corrigido.** Lista de meios e sinal de 30% a 50% saíram (detalhe e seção da landing); fica "Pagamento combinado com a equipe do estabelecimento depois da confirmação." | Navegador (texto): detalhe e landing sem Pix/cartão/boleto/"a confirmar" |
 | 4 | Valores | **Corrigido.** Resumo do robô: "Valor: Diária a partir de R$ <valor> (valor final confirmado pela equipe)" (pacote por noite) ou "A partir de …" (demais); card do site: "Diária a partir de R$ 480 · valor final confirmado pela equipe", sem noites × tabela | `botFlows.test.ts` (resumo da Casa e do chalé; `not.toMatch(/Valor: R\$/)`); e2e |
 | 5 | Editor de Fluxos "1 erro(s)" | **Corrigido no seed.** Erro: rótulo `✅ {{nameButtonTitle}}` (22 > 20) no validador do SDK, que não interpola variável (lacuna 24 em `design-fase1.md`); avisos: opções 1/2/3 sem destino. Banco de dev: grafos `order` e `reservation` (versão 1, sem edição) apagados e recriados | `seededFlowsValidation.test.ts`: `validateGraph` do conversations-ui em todos os grafos do seed, 0 erro, 0 aviso |
 | 6 | Respostas rápidas no painel | **Lacuna, item parado.** UI existe (picker/workspace) mas depende de porta do host; `meta-whatsapp-module` 0.11.0 não tem backend (só o `conversation-module`, outro núcleo, sem rotas). Lacuna 25 em `design-fase1.md`; T2.2 reaberta nesse ponto | — |
@@ -503,7 +503,7 @@ Versões: `meta-whatsapp-contracts` 0.11.0, `meta-whatsapp-module` 0.14.0, `conv
   Migration do módulo (`meta_whatsapp.quick_replies`) já roda em `runMetaWhatsAppMigrations`.
 - Painel: `conversations/quickRepliesApi.ts` (`createMetaWhatsAppQuickRepliesClient` com `authorizedFetch`) espalhado no `conversationsSdkApi` (botão de raio e `/atalho`
   no composer) e aba Robô → Respostas rápidas (`QuickRepliesWorkspace`).
-- Seed `seedQuickReplies` (`db:seed`): 5 textos do sítio (`ola`, `momento`, `reserva`, `pedido`, `obrigado`), sem prometer disponibilidade nem pagamento; idempotente por atalho.
+- Seed `seedQuickReplies` (`db:seed`): 5 textos do estabelecimento (`ola`, `momento`, `reserva`, `pedido`, `obrigado`), sem prometer disponibilidade nem pagamento; idempotente por atalho.
 - Testes (`quickReplies.test.ts`): dono cria/edita/apaga; recepção lista e leva 401/403 ao escrever; atalho repetido 409; sem login nega; outro tenant invisível e 404 em PUT/DELETE; seed roda uma vez.
 
 ### 2. Seed dos grafos (#22, lacuna "seedVersion")
@@ -603,12 +603,12 @@ Base: relatório medido `animacoes-003.md`. Só `transform`/`opacity` (e cor em 
 - Achado para o SDK (user-ui 0.5.1): depois do PATCH a linha é remontada, então ao clicar só a cor transiciona e o thumb salta (medido: só `transitionrun` de `background-color`, o elemento do switch é outro nó). Pede `key` estável por usuário (e `aria-label` fora da identidade do nó). O e2e não exige a transição do thumb no clique, só a configuração e a troca de estado.
 - Limpeza: não existe DELETE de equipe na API; os usuários `e2e-equipe-*@example.test` (e seus refresh tokens) foram apagados direto no banco `reservada_sdk`, com o resto dos dados do e2e (hóspedes, reservas, contatos). Dono intacto.
 
-## Localização do sítio editável (2026-11-26)
+## Localização do estabelecimento editável (2026-11-26)
 - Problema: "Como chegar" apontava para `SITE_COORDINATES` (centro da cidade do cliente, constante no app); o endereço real não existe no repositório. O dono agora informa o ponto no painel e a constante saiu do código do app (fica só no protótipo o protótipo).
 - API: `siteSettings.location` (jsonb existente, campo opcional: **não há DDL**, então não há migration nova; as migrations rodaram sem pendência em `reservada_sdk`). Guarda `latitude`, `longitude`, `mapsUrl` e `routeUrl` já montado. Normalização em `modules/tenants/shared/siteLocation.ts`, chamada pelo Zod de `PUT /v1/settings/site` (só `settings:manage`).
 - Entrada aceita: link do Google Maps e/ou latitude+longitude. Link: só `https`, sem usuário/senha/porta, host em allowlist estrita (`maps.app.goo.gl`; `google.com`, `www.google.com`, `maps.google.com`, `google.com.br`, `www.google.com.br` com caminho `/maps…`). Coordenadas lidas de `?q=`/`query=`/`destination=`/`ll=`, de `/@lat,lng,` e de `!3d…!4d…`; faixas -90..90 e -180..180; latitude sem longitude é recusada. Coordenada digitada vale mais que a do link. Link curto não é resolvido (sem chamada externa): é guardado e usado direto; com coordenadas, `routeUrl` = `https://www.google.com/maps/dir/?api=1&destination=lat,lng`.
 - Público (`GET /v1/public/:slug/site`): `location` = `null` ou `{ latitude, longitude, routeUrl }` (o link original não sai).
-- Painel (Site): cartão "Localização do sítio" (link, latitude, longitude, texto de ajuda de como copiar o link no Google Maps, botão "Abrir no mapa" com a prévia). Achado corrigido de passagem: a validação do painel recusava o WhatsApp do seed (`<whatsapp do cliente>`, número e não URL) e **impedia salvar qualquer coisa na tela Site**; o campo WhatsApp deixou de exigir URL no cliente (o servidor sempre aceitou).
+- Painel (Site): cartão "Localização do estabelecimento" (link, latitude, longitude, texto de ajuda de como copiar o link no Google Maps, botão "Abrir no mapa" com a prévia). Achado corrigido de passagem: a validação do painel recusava o WhatsApp do seed (`<whatsapp do cliente>`, número e não URL) e **impedia salvar qualquer coisa na tela Site**; o campo WhatsApp deixou de exigir URL no cliente (o servidor sempre aceitou).
 - Site: `useSiteLocation()` alimenta "Como chegar" da reserva confirmada (área do hóspede), o bloco da landing e o `DistanceWidget` (distância só com coordenadas; só o botão de rota com link curto). Sem localização nada disso aparece. Seed sem localização.
 - Testes de API (`siteBehavior.test.ts`): sem localização o público recebe `null`; lat/lng viram rota; três formas de link longo; link curto; recusas com 400 (lat 91, lng -181, coordenada sozinha, host alheio, subdomínio enganoso, `http`, `javascript:`, usuário/senha, `/search`, lat -95 no link) sem alterar o valor salvo; recepção não altera; limpar os campos remove.
 - Gates: `make typecheck` ok; `make test ENV=test DATABASE_URL=…/reservada_sdk_test` 169 pass, 0 fail (uma rodada anterior teve 4 falhas de `beforeAll` por tempo esgotado com o banco ocupado; repetida, passou); `make build` ok; API da 4120 reiniciada; `make e2e` 62/62: sem localização o botão e o bloco da landing somem; o e2e preenche latitude/longitude de teste pelo painel (prévia "Abrir no mapa" conferida), o link do hóspede e o da landing apontam para ela, e o valor anterior é restaurado no `finally`. O e2e usa `page.route` na rota `/site` para não ler o cache público de 60 s. Uma rodada intermediária falhou no vínculo do WhatsApp (passo anterior a esta mudança) e passou na repetição.

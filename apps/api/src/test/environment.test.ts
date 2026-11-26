@@ -14,7 +14,7 @@ const BASE = {
   META_VERIFY_TOKEN: 'verify',
   META_ACCESS_TOKEN: 'token',
   META_PHONE_NUMBER_ID: '123',
-  DEFAULT_TENANT_SLUG: 'sitio',
+  DEFAULT_TENANT_SLUG: 'exemplo',
 };
 
 describe('L2 APP_ENV against NODE_ENV', () => {

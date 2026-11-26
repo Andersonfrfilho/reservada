@@ -151,7 +151,7 @@ de assinatura para um pacote; reescrever o motor de conversa como máquina de es
 - Templates (confirmação, lembrete de hold, expiração, retorno do atendente) são aprovados **na WABA do cliente**,
   não no número de teste. Isso exige a conta Meta Business do cliente verificada (CNPJ) — T0.4, cedo: leva dias.
 
-## 9. Custos recorrentes a repassar no orçamento
+## 9. Custos recorrentes da operação
 
 | Item | Ordem de grandeza | Observação |
 |---|---|---|

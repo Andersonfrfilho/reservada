@@ -67,7 +67,7 @@ comportamento ao cliente (não só o texto):
   cliente, o número real de WhatsApp, a regra comercial do `CLAUDE.md`.
 - Specs 001–003 ficam, **anonimizadas** ("cliente piloto"), sem tabelas de preço nem divisão de lucro.
 - Testes, e2e, envs e scripts usam a Pousada Exemplo, slug `pousada-exemplo`, `dono@exemplo.local`.
-- Palavra "sítio" como tipo de propriedade vira "estabelecimento" onde o produto fala com qualquer empresa.
+- A palavra do primeiro cliente para o tipo de propriedade vira "estabelecimento" onde o produto fala com qualquer empresa.
 
 ### R5 — Trava contra vazamento
 - Teste/CI que varre os arquivos rastreados contra uma lista de termos proibidos lida de **fora** do repositório

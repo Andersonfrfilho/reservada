@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Proprietary, all rights reserved.
 // Localização do estabelecimento: o dono configura no painel e o "Como chegar" do site passa a existir; sem ela, o botão some.
-const TEST_LATITUDE = '-20.5';
-const TEST_LONGITUDE = '-47.1';
+const TEST_LATITUDE = '-10.5';
+const TEST_LONGITUDE = '-50.5';
 const SAVED_TOAST = 'Configurações do site salvas.';
 
 async function readLocationFields(ownerPage) {

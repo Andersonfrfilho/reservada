@@ -163,20 +163,20 @@ describe('site location: where "Como chegar" points', () => {
   });
 
   test('latitude and longitude become a route link, exposing only what the site needs', async () => {
-    expect((await saveSettings(withLocation({ latitude: -20.5, longitude: -47.1 }))).status).toBe(200);
+    expect((await saveSettings(withLocation({ latitude: -10.5, longitude: -50.5 }))).status).toBe(200);
     const location = (await publicSite()).location;
-    expect(location).toEqual({ latitude: -20.5, longitude: -47.1, routeUrl: dirUrl(-20.5, -47.1) });
+    expect(location).toEqual({ latitude: -10.5, longitude: -50.5, routeUrl: dirUrl(-10.5, -50.5) });
   });
 
   test('a long Google Maps link has its coordinates read (?q=, /@ and !3d!4d forms)', async () => {
     const links = [
-      'https://www.google.com/maps?q=-20.4611,-47.1222',
-      'https://www.google.com/maps/place/Sitio/@-20.4611,-47.1222,17z/data=!3m1',
-      'https://www.google.com/maps/place/Sitio/data=!3d-20.4611!4d-47.1222',
+      'https://www.google.com/maps?q=-10.0000,-50.0000',
+      'https://www.google.com/maps/place/Exemplo/@-10.0000,-50.0000,17z/data=!3m1',
+      'https://www.google.com/maps/place/Exemplo/data=!3d-10.0000!4d-50.0000',
     ];
     for (const mapsUrl of links) {
       expect((await saveSettings(withLocation({ mapsUrl }))).status).toBe(200);
-      expect((await publicSite()).location).toEqual({ latitude: -20.4611, longitude: -47.1222, routeUrl: dirUrl(-20.4611, -47.1222) });
+      expect((await publicSite()).location).toEqual({ latitude: -10, longitude: -50, routeUrl: dirUrl(-10, -50) });
     }
   });
 
@@ -191,7 +191,7 @@ describe('site location: where "Como chegar" points', () => {
       { mapsUrl: 'https://evil.example/maps?q=-20,-47' }, { mapsUrl: 'https://www.google.com.evil.example/maps' },
       { mapsUrl: 'http://www.google.com/maps?q=-20,-47' }, { mapsUrl: 'javascript:alert(1)' },
       { mapsUrl: 'https://user:pass@www.google.com/maps' }, { mapsUrl: 'https://www.google.com/search?q=-20,-47' },
-      { mapsUrl: 'https://www.google.com/maps?q=-95.0,-47.1' },
+      { mapsUrl: 'https://www.google.com/maps?q=-95.0,-50.5' },
     ];
     for (const location of refused) expect([location, (await saveSettings(withLocation(location))).status]).toEqual([location, 400]);
     expect((await publicSite()).location?.routeUrl).toBe('https://maps.app.goo.gl/AbCdEf123');

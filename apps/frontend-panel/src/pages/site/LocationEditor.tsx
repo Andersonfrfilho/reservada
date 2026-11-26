@@ -58,10 +58,10 @@ export function LocationEditor({ value, errors, onChange }: LocationEditorProps)
         <Field label="Link do Google Maps" hint="No Google Maps, abra o estabelecimento, toque em Compartilhar e em Copiar link; cole aqui. Links maps.app.goo.gl e google.com/maps servem." error={errors.mapsUrl}>
           {(props) => <input {...props} type="url" placeholder="https://maps.app.goo.gl/…" value={value.mapsUrl} onChange={(event) => onChange({ ...value, mapsUrl: event.target.value })} />}
         </Field>
-        <Field label="Latitude" hint="Opcional. Ex.: -20.4610" error={errors.latitude}>
+        <Field label="Latitude" hint="Opcional. Ex.: -00.0000" error={errors.latitude}>
           {(props) => <input {...props} inputMode="decimal" value={value.latitude} onChange={(event) => onChange({ ...value, latitude: event.target.value })} />}
         </Field>
-        <Field label="Longitude" hint="Opcional. Ex.: -47.1220" error={errors.longitude}>
+        <Field label="Longitude" hint="Opcional. Ex.: -00.0000" error={errors.longitude}>
           {(props) => <input {...props} inputMode="decimal" value={value.longitude} onChange={(event) => onChange({ ...value, longitude: event.target.value })} />}
         </Field>
       </div>

@@ -70,7 +70,7 @@ function openChat(): Chat {
   return {
     phone,
     text: (text) => capture(buildInboundTextPayload({ ...envelope, text })),
-    sendLocation: () => capture(buildInboundLocationPayload({ ...envelope, latitude: -21.5, longitude: -45.4 })),
+    sendLocation: () => capture(buildInboundLocationPayload({ ...envelope, latitude: -10.5, longitude: -50.5 })),
     tap: (id, kind = 'button') => capture(buildInboundInteractivePayload(
       kind === 'button' ? { ...envelope, buttonReply: { id, title: id } } : { ...envelope, listReply: { id, title: id } },
     )),

@@ -19,7 +19,7 @@
 - [x] T1.2 Campos de apresentação do tenant (`tagline`, `cityLabel`, `regionLabel`) no `siteSettings` + painel → Site.
 - [x] T1.3 Site: landing, detalhe, produtos, rodapé, `.ics`, compartilhar, aviso e `aviso.js` leem nome/cidade/região/links
   do tenant; sem texto de cliente no código.
-- [x] T1.4 Painel: nome do tenant da sessão (sai `TENANT_NAME`); "sítio" → "estabelecimento" nos textos do produto;
+- [x] T1.4 Painel: nome do tenant da sessão (sai `TENANT_NAME`); termo do primeiro cliente → "estabelecimento" nos textos do produto;
   placeholders neutros.
 - [x] T1.5 Textos padrão do robô e exemplos do catálogo de variáveis neutros (`{{tenantName}}`); título das Novidades
   a partir do tenant.

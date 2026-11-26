@@ -45,9 +45,9 @@ async function appMigrationTags(): Promise<string[]> {
 }
 
 async function insertMainFormatRows(): Promise<void> {
-  await database.execute(sql`INSERT INTO tenants (id, slug, name, site_settings) VALUES (${TENANT_ID}, 'sitio', 'Sítio', '{}'::jsonb)`);
+  await database.execute(sql`INSERT INTO tenants (id, slug, name, site_settings) VALUES (${TENANT_ID}, 'exemplo', 'Exemplo', '{}'::jsonb)`);
   await database.execute(sql`INSERT INTO staff_users (id, tenant_id, name, email, password_hash, role)
-    VALUES (${STAFF_ID}, ${TENANT_ID}, 'Dona', 'Dona@Sitio.Local', '$argon2id$hash', 'owner')`);
+    VALUES (${STAFF_ID}, ${TENANT_ID}, 'Dona', 'Dona@Exemplo.Local', '$argon2id$hash', 'owner')`);
   await database.execute(sql`INSERT INTO menu_items (id, tenant_id, category, name, price_cents, position)
     VALUES (${MENU_ITEM_ID}, ${TENANT_ID}, 'Pratos', 'Galinhada', 4500, 1)`);
   await database.execute(sql`INSERT INTO packages (id, tenant_id, category, name, price_cents, capacity)
@@ -84,7 +84,7 @@ describe('migrations 0002-0006 over data in the main format', () => {
 
   test('staff keep their id, e-mail (lowercase) and role in the user-module', async () => {
     const rows = await database.execute(sql`SELECT id, email, role, audience, company_id FROM "user"."users" WHERE id = ${STAFF_ID}`);
-    expect(rows[0]).toMatchObject({ id: STAFF_ID, email: 'dona@sitio.local', role: 'owner', audience: 'staff', company_id: TENANT_ID });
+    expect(rows[0]).toMatchObject({ id: STAFF_ID, email: 'dona@exemplo.local', role: 'owner', audience: 'staff', company_id: TENANT_ID });
   });
 
   test('menu item and package keep their ids in the catalog and the reservation still points at the package', async () => {

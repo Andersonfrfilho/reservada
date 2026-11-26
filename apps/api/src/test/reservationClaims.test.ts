@@ -89,7 +89,7 @@ describe('G2 reservation claim link', () => {
   test('a token of another tenant is a 404', async () => {
     const cookie = await registerGuest();
     const reservation = await whatsappReservation();
-    const [other] = await database.insert(tenants).values({ slug: 'outro-sitio', name: 'Outro', timezone: 'America/Sao_Paulo', siteSettings: {} } as never).returning();
+    const [other] = await database.insert(tenants).values({ slug: 'outro-exemplo', name: 'Outro', timezone: 'America/Sao_Paulo', siteSettings: {} } as never).returning();
     await database.update(reservationClaimTokens).set({ tenantId: other?.id ?? '' }).where(eq(reservationClaimTokens.reservationId, reservation.id));
     expect((await claim({ cookie, token: reservation.token })).status).toBe(404);
     const [row] = await database.select().from(reservations).where(eq(reservations.id, reservation.id));

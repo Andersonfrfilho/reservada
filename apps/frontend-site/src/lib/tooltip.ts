@@ -1,0 +1,158 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+// One shared tooltip: declare data-tip="text" (optional data-tip-pos="bottom"); hover, focus and touch tap show it.
+const SHOW_DELAY_MS = 300;
+const VIEWPORT_MARGIN = 8;
+const GAP = 8;
+const SCROLL_HIDE_PX = 24;
+const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
+const TIP_SELECTOR = '[data-tip]';
+const DEFAULT_TIPS: readonly (readonly [string, string])[] = [
+  ['.media-flag.is-common, .mosaic-label.is-common', 'Área comum, não faz parte da unidade'],
+  ['.media-flag:not(.is-common), .mosaic-label:not(.is-common)', 'Foto do prato servido no restaurante'],
+  ['.carousel-dots', 'Posição da foto no carrossel'],
+  ['.ann-badge', 'Condição especial da oferta em destaque'],
+  ['.status-chip', 'Situação atual desta reserva'],
+  ['.filter-pill', 'Filtrar a lista por este tipo de oferta'],
+  ['.active-chip', 'Filtro ativo: toque para remover'],
+];
+
+function elementTarget(event: Event): HTMLElement | undefined {
+  const node = event.target;
+  if (!(node instanceof Element)) return undefined;
+  return node.closest<HTMLElement>(TIP_SELECTOR) ?? undefined;
+}
+
+function prepare(root: ParentNode): void {
+  for (const [selector, text] of DEFAULT_TIPS) {
+    root.querySelectorAll<HTMLElement>(selector).forEach((node) => { if (node.dataset['tip'] === undefined) node.dataset['tip'] = text; });
+  }
+  root.querySelectorAll<HTMLElement>('[title]').forEach((node) => {
+    if (node.closest('svg') !== null || node.tagName === 'IFRAME') return;
+    node.dataset['tip'] ??= node.getAttribute('title') ?? '';
+    node.removeAttribute('title');
+  });
+  root.querySelectorAll<HTMLElement>(TIP_SELECTOR).forEach((node) => {
+    if (!node.matches(FOCUSABLE) && node.closest('[aria-hidden="true"]') === null) node.tabIndex = 0;
+  });
+}
+
+export function startTooltips(): () => void {
+  const tip = document.createElement('div');
+  tip.id = 'ada-tooltip';
+  tip.className = 'ada-tooltip';
+  tip.setAttribute('role', 'tooltip');
+  tip.hidden = true;
+  tip.innerHTML = '<span class="ada-tooltip-text"></span><i class="ada-tooltip-arrow" aria-hidden="true"></i>';
+  document.body.append(tip);
+  const tipText = tip.querySelector<HTMLElement>('.ada-tooltip-text');
+  let current: HTMLElement | undefined;
+  let showTimer = 0;
+  let shownAtScroll = 0;
+
+  function place(target: HTMLElement): void {
+    const rect = target.getBoundingClientRect();
+    const box = tip.getBoundingClientRect();
+    const wantsBottom = target.dataset['tipPos'] === 'bottom';
+    const fitsTop = rect.top - box.height - GAP >= VIEWPORT_MARGIN;
+    const fitsBottom = rect.bottom + box.height + GAP <= window.innerHeight - VIEWPORT_MARGIN;
+    const isBelow = wantsBottom ? fitsBottom || !fitsTop : !fitsTop && fitsBottom;
+    const center = rect.left + rect.width / 2;
+    const left = Math.min(Math.max(center - box.width / 2, VIEWPORT_MARGIN), window.innerWidth - box.width - VIEWPORT_MARGIN);
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top = `${Math.round(isBelow ? rect.bottom + GAP : rect.top - box.height - GAP)}px`;
+    tip.dataset['side'] = isBelow ? 'bottom' : 'top';
+    tip.style.setProperty('--arrow-x', `${Math.round(Math.min(Math.max(center - left, 12), box.width - 12))}px`);
+  }
+
+  function hide(): void {
+    window.clearTimeout(showTimer);
+    current?.removeAttribute('aria-describedby');
+    current = undefined;
+    tip.hidden = true;
+    tip.classList.remove('is-visible');
+  }
+
+  function show(target: HTMLElement): void {
+    window.clearTimeout(showTimer);
+    if (!target.isConnected || !target.dataset['tip']) return;
+    current?.removeAttribute('aria-describedby');
+    current = target;
+    if (tipText !== null) tipText.textContent = target.dataset['tip'] ?? '';
+    tip.hidden = false;
+    tip.classList.remove('is-visible');
+    target.setAttribute('aria-describedby', tip.id);
+    shownAtScroll = window.scrollY;
+    place(target);
+    requestAnimationFrame(() => tip.classList.add('is-visible'));
+  }
+
+  function handlePointerOver(event: PointerEvent): void {
+    if (event.pointerType === 'touch') return;
+    const target = elementTarget(event);
+    if (target === undefined || target === current) return;
+    window.clearTimeout(showTimer);
+    showTimer = window.setTimeout(() => show(target), SHOW_DELAY_MS);
+  }
+
+  function handlePointerOut(event: PointerEvent): void {
+    if (event.pointerType === 'touch') return;
+    const target = elementTarget(event);
+    if (target !== undefined && !(event.relatedTarget instanceof Node && target.contains(event.relatedTarget))) hide();
+  }
+
+  function handlePointerDown(event: PointerEvent): void {
+    if (elementTarget(event) === undefined) hide();
+  }
+
+  // Touch has no hover: a tap toggles the tip (it never blocks the element's own action).
+  function handleClick(event: MouseEvent): void {
+    const target = elementTarget(event);
+    if (target === undefined) return;
+    if ((event as PointerEvent).pointerType !== 'touch') return;
+    if (current === target) hide();
+    else show(target);
+  }
+
+  function handleFocusIn(event: FocusEvent): void {
+    const target = elementTarget(event);
+    if (target?.matches(':focus-visible')) show(target);
+  }
+
+  function handleKeyDown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && current !== undefined) hide();
+  }
+
+  function handleScroll(): void {
+    if (current === undefined) return;
+    if (Math.abs(window.scrollY - shownAtScroll) > SCROLL_HIDE_PX) hide();
+    else place(current);
+  }
+
+  prepare(document);
+  const observer = new MutationObserver((records) => records.forEach((record) => record.addedNodes.forEach((node) => {
+    if (node instanceof HTMLElement && node !== tip) prepare(node.parentElement ?? node);
+  })));
+  observer.observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('pointerover', handlePointerOver);
+  document.addEventListener('pointerout', handlePointerOut);
+  document.addEventListener('pointerdown', handlePointerDown, true);
+  document.addEventListener('click', handleClick, true);
+  document.addEventListener('focusin', handleFocusIn);
+  document.addEventListener('focusout', hide);
+  document.addEventListener('keydown', handleKeyDown);
+  window.addEventListener('scroll', handleScroll, { passive: true, capture: true });
+  window.addEventListener('resize', hide);
+  return () => {
+    observer.disconnect();
+    document.removeEventListener('pointerover', handlePointerOver);
+    document.removeEventListener('pointerout', handlePointerOut);
+    document.removeEventListener('pointerdown', handlePointerDown, true);
+    document.removeEventListener('click', handleClick, true);
+    document.removeEventListener('focusin', handleFocusIn);
+    document.removeEventListener('focusout', hide);
+    document.removeEventListener('keydown', handleKeyDown);
+    window.removeEventListener('scroll', handleScroll, true);
+    window.removeEventListener('resize', hide);
+    tip.remove();
+  };
+}

@@ -2,13 +2,13 @@
 import type { ReactNode } from 'react';
 
 import type { OfferItem } from '../offer.types';
-import { Icon } from './Icon';
+import { Chip } from './Chip';
 
 export function PillList({ pills }: { readonly pills: readonly OfferItem[] }): ReactNode {
   return (
     <ul className="pill-list">
       {pills.map((pill) => (
-        <li key={`${pill.icon}-${pill.label}`} title={pill.tip}><Icon name={pill.icon} /><span>{pill.label}</span></li>
+        <Chip key={`${pill.icon}-${pill.label}`} item={pill} />
       ))}
     </ul>
   );

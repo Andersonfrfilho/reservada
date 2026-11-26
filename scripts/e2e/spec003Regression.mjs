@@ -86,11 +86,14 @@ async function stepA(page, shotsDir) {
   await typeAsContact(simulator, '22/03/2027');
   await simulator.getByText('Quantas pessoas vêm?').last().waitFor();
   await typeAsContact(simulator, '3');
+  await simulator.getByText('comporta até 2 pessoas').waitFor();
+  check('a', 'pessoas acima da capacidade do chalé são recusadas no chat', true);
+  await typeAsContact(simulator, '2');
   await simulator.getByText('Em nome de quem fica o pedido?').waitFor();
   await typeAsContact(simulator, guestName);
   await tapLast(simulator, 'Sem observação');
   await simulator.getByText('Resumo da reserva').waitFor();
-  check('a', 'resumo mostra pacote, datas, pessoas e valor', /Chalé 5[\s\S]*20\/03\/2027[\s\S]*3 pessoas[\s\S]*R\$ 420,00/.test(await simulator.innerText()));
+  check('a', 'resumo mostra pacote, datas, pessoas e valor', /Chalé 5[\s\S]*20\/03\/2027[\s\S]*2 pessoas[\s\S]*Diária a partir de R\$ 420,00[\s\S]*valor final confirmado pela equipe/.test(await simulator.innerText()));
   await tapLast(simulator, 'Enviar pedido');
   await simulator.getByText('foi anotado').waitFor();
   const code = (await simulator.innerText()).match(/RES-[A-Z0-9]{5}/)?.[0];

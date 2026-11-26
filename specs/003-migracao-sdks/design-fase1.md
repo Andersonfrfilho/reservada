@@ -288,3 +288,11 @@ para aplicar depois da publicação e do bump das três dependências.
   ignorar `{{…}}` na contagem (ou contar o tamanho do exemplo da variável). Contornado com nome de variável curto.
 - Grafos já gravados no banco não mudam com o seed (só cria o que falta): em banco antigo, apagar os grafos `order` e `reservation` do tenant
   (`meta_whatsapp.flow_graphs`) para o seed recriar, ou corrigir pelo editor.
+
+## Conformidade (pós-T4.1): respostas rápidas no painel (2026-11-26)
+- **25 (geral, bloqueia a T2.2 nesse ponto).** O `conversations-ui` 0.17.0 traz `QuickRepliesPicker`/`QuickRepliesWorkspace`, mas ambos leem e gravam por uma
+  porta do host (`listQuickReplies`, `createQuickReply`, `updateQuickReply`, `deleteQuickReply`, `uploadQuickReplyAttachment`) e o `meta-whatsapp-module` 0.11.0 não
+  tem tabela, caso de uso nem rota de respostas rápidas. O armazenamento está só no `conversation-module` 0.4.x (`createQuickReply`, `reorderQuickReplies`), que é
+  outro núcleo (conversas e mensagens próprias, "não são o mesmo módulo" no CATALOGO) e não entrega rotas. Ligar o picker exigiria tabela e rotas do próprio Reservada
+  (backend que o SDK não oferece para sessões do `meta-whatsapp-module`); pedido geral ao SDK: respostas rápidas por empresa no `meta-whatsapp-module`
+  (ou `conversation-module` exportando só esse recurso, com rotas via `module-http`). Item parado, sem código; T2.2 reaberta nesse ponto.

@@ -285,3 +285,30 @@ Screenshots de prova (uma por tela, `docs/shots-003/`, ignorado no git): `1-conv
 ### Gates
 - `make typecheck`: verde (api, painel, site).
 - `make test ENV=test DATABASE_URL=postgres://reservada:reservada@localhost:5442/reservada_sdk_test`: **80 pass, 0 fail** (77 antes; +3 de `panelOperations.test.ts`; `botFlows` ganhou asserções no A1.4).
+
+
+## Conformidade (pós-T4.1)
+Origem: relatório do verificador independente (`/tmp/claude-1000/conformidade-003.md`, comparação com proposta, protótipo e fluxos). Contrato: o sistema não
+processa pagamento nem garante disponibilidade (Cláusulas 1.5 e 1.9); o pedido é pré-reserva que a equipe confirma. Nomes dos eventos, ausência de Pagar/Cancelar
+e simulador só do conversations-ui ficaram como estavam.
+
+| # | Item | Resultado | Teste / prova |
+|---|---|---|---|
+| 1 | Erro de resposta por tipo de pergunta | **Corrigido.** "Quantas pessoas?" (pedido e reserva) usa o texto de número (`fallback` do nó `people`/`guests`); data passada sem citar saída; saída antes da entrada tem texto próprio (`checkout_before_checkin`, editável em Robô → Textos) | `botFlows.test.ts` › "A4 error texts follow the question asked" (2 testes) |
+| 2 | Site prometia disponibilidade | **Corrigido.** "Escolha as datas e peça sua pré-reserva", "Ver opções", "Opções de hospedagem" + "a equipe confirma as datas"; sem filtro novo | Navegador (texto): sem "Verificar" nem "livre(s)" na landing |
+| 3 | Detalhe anunciava formas de pagamento | **Corrigido.** Lista de meios e sinal de 30% a 50% saíram (detalhe e seção da landing); fica "Pagamento combinado com a equipe do sítio depois da confirmação." | Navegador (texto): detalhe e landing sem Pix/cartão/boleto/"a confirmar" |
+| 4 | Valores | **Corrigido.** Resumo do robô: "Valor: Diária a partir de R$ 420,00 (valor final confirmado pela equipe)" (pacote por noite) ou "A partir de …" (demais); card do site: "Diária a partir de R$ 480 · valor final confirmado pela equipe", sem noites × tabela | `botFlows.test.ts` (resumo da Casa e do chalé; `not.toMatch(/Valor: R\$/)`); e2e |
+| 5 | Editor de Fluxos "1 erro(s)" | **Corrigido no seed.** Erro: rótulo `✅ {{nameButtonTitle}}` (22 > 20) no validador do SDK, que não interpola variável (lacuna 24 em `design-fase1.md`); avisos: opções 1/2/3 sem destino. Banco de dev: grafos `order` e `reservation` (versão 1, sem edição) apagados e recriados | `seededFlowsValidation.test.ts`: `validateGraph` do conversations-ui em todos os grafos do seed, 0 erro, 0 aviso |
+| 6 | Respostas rápidas no painel | **Lacuna, item parado.** UI existe (picker/workspace) mas depende de porta do host; `meta-whatsapp-module` 0.11.0 não tem backend (só o `conversation-module`, outro núcleo, sem rotas). Lacuna 25 em `design-fase1.md`; T2.2 reaberta nesse ponto | — |
+| 7 | Capacidade do pacote | **Corrigido.** `parseGuestLimit` lê o 1º número de `capacity` ("até 60 convidados"); `ReservationsService` (site, painel e robô, criar e editar) recusa com 400 "O pacote X comporta até N pessoas"; no robô o validador repergunta com o texto `over_capacity` (editável) | `reservationRequests.test.ts` (site e painel: 5 > 4 recusado, 4 passa); `botFlows.test.ts` (80 > 60 no chat, 60 segue); e2e (3 > 2 no Chalé 5); curl 400 no banco de dev |
+
+Observações:
+- O robô só valida a capacidade quando o pacote foi escolhido (quem escolhe "Ainda não sei" não tem limite); sem número em `capacity`, nada é validado.
+- Grafos já gravados não mudam com o seed (só cria o que falta): a correção do `fallback` de pessoas e do rótulo do botão vale para banco novo ou depois de apagar os grafos `order`/`reservation`.
+- Dependência nova só de teste: `@adatechnology/conversations-ui` 0.17.0 em `devDependencies` da API (mesma versão do painel).
+- E2E ajustado: o resumo agora espera "Diária a partir de R$ 420,00 … valor final confirmado pela equipe" e o roteiro tenta 3 pessoas no Chalé 5 (até 2), vê a recusa e segue com 2.
+
+### Gates (pós-conformidade)
+- `make typecheck`: verde (api, painel, site).
+- `make test ENV=test DATABASE_URL=postgres://reservada:reservada@localhost:5442/reservada_sdk_test`: **86 pass, 0 fail**.
+- `make e2e` (depois de `make build` e de reiniciar a API da 4120): **24/24 verificações ok**.

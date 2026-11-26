@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, MAXIMUM_GUESTS, NAV_OPTION, NODE } from './botFlows.constant';
 import {
-  actionNode, checkNode, choiceNode, conditionNode, dynamicChoiceNode, handoffNode, messageNode, questionNode, setContextNode, type BotFlowGraph, type BotTexts,
+  actionNode, checkNode, choiceNode, conditionNode, dynamicChoiceNode, handoffNode, messageNode, questionNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
 } from './flowNodes';
+import { MAXIMUM_NAME_LENGTH, MAXIMUM_NOTES_LENGTH } from './actionInputs';
 import { ANYTHING_ELSE } from './frontDeskFlows';
 
 const EVENT_WORDS = ['festa', 'casamento', 'aniversario', 'confraternizacao'];
@@ -66,7 +67,10 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       name: choiceNode({
         id: 'name', question: `${texts.reservation_ask_name} Se for outro nome, é só escrever.`,
         options: [['profile', `✅ {{${CONTEXT_KEY.NAME_BUTTON_TITLE}}}`]], contextKey: CONTEXT_KEY.GUEST_NAME, acceptsFreeText: true,
-        byAnswer: { profile: 'use_profile_name' }, defaultNext: 'notes', fallback: texts.fallback,
+        byAnswer: { profile: 'use_profile_name' }, defaultNext: 'name_length', fallback: texts.fallback,
+      }),
+      ...textLengthGuardNodes({
+        id: 'name_length', contextKey: CONTEXT_KEY.GUEST_NAME, maximum: MAXIMUM_NAME_LENGTH, text: texts.text_too_long, whenPassed: 'notes', askAgain: 'name',
       }),
       use_profile_name: actionNode({ id: 'use_profile_name', kind: FLOW_ACTION.USE_PROFILE_NAME, next: 'profile_ok' }),
       profile_ok: checkNode({ id: 'profile_ok', whenPassed: 'notes', whenFailed: 'name_typed' }),
@@ -76,7 +80,10 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       }),
       notes: choiceNode({
         id: 'notes', question: texts.reservation_ask_notes, options: [NAV_OPTION.SKIP], contextKey: CONTEXT_KEY.NOTES, acceptsFreeText: true,
-        byAnswer: { skip: 'skip_notes' }, defaultNext: 'build_summary', fallback: texts.fallback,
+        byAnswer: { skip: 'skip_notes' }, defaultNext: 'notes_length', fallback: texts.fallback,
+      }),
+      ...textLengthGuardNodes({
+        id: 'notes_length', contextKey: CONTEXT_KEY.NOTES, maximum: MAXIMUM_NOTES_LENGTH, text: texts.text_too_long, whenPassed: 'build_summary', askAgain: 'notes',
       }),
       skip_notes: setContextNode({ id: 'skip_notes', values: { [CONTEXT_KEY.NOTES]: null }, next: 'build_summary' }),
       build_summary: actionNode({ id: 'build_summary', kind: FLOW_ACTION.BUILD_RESERVATION_SUMMARY, next: 'summary' }),

@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, NAV_OPTION, NODE } from './botFlows.constant';
 import {
-  actionNode, checkNode, choiceNode, dynamicChoiceNode, handoffNode, messageNode, questionNode, retryNode, setContextNode, type BotFlowGraph, type BotTexts,
+  actionNode, checkNode, choiceNode, dynamicChoiceNode, handoffNode, messageNode, questionNode, retryNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
 } from './flowNodes';
+import { MAXIMUM_NOTES_LENGTH } from './actionInputs';
 import { ANYTHING_ELSE } from './frontDeskFlows';
 
 const MAXIMUM_PEOPLE = 200;
@@ -53,7 +54,10 @@ export function buildOrderFlow(texts: BotTexts): BotFlowGraph {
       }),
       notes: choiceNode({
         id: 'notes', question: texts.order_ask_notes, options: [NAV_OPTION.SKIP], contextKey: CONTEXT_KEY.NOTES, acceptsFreeText: true,
-        byAnswer: { skip: 'skip_notes' }, defaultNext: 'resolve_name', fallback: texts.fallback,
+        byAnswer: { skip: 'skip_notes' }, defaultNext: 'notes_length', fallback: texts.fallback,
+      }),
+      ...textLengthGuardNodes({
+        id: 'notes_length', contextKey: CONTEXT_KEY.NOTES, maximum: MAXIMUM_NOTES_LENGTH, text: texts.text_too_long, whenPassed: 'resolve_name', askAgain: 'notes',
       }),
       skip_notes: setContextNode({ id: 'skip_notes', values: { [CONTEXT_KEY.NOTES]: null }, next: 'resolve_name' }),
       resolve_name: actionNode({ id: 'resolve_name', kind: FLOW_ACTION.RESOLVE_ORDER_NAME, next: 'name_known' }),

@@ -283,6 +283,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Pode me mandar só o número? Por exemplo: *4*',
     placeholders: [],
   },
+  text_too_long: {
+    label: 'Texto grande demais',
+    description: 'Quando o nome ou a observação digitados passam do limite de caracteres.',
+    defaultBody: 'Esse texto ficou grande demais 📝 Pode resumir em poucas palavras?',
+    placeholders: [],
+  },
   faq_intro: {
     label: 'Dúvidas frequentes',
     description: 'Antes da lista de perguntas frequentes.',

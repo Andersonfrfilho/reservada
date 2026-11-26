@@ -143,3 +143,21 @@ export function retryNode(params: { readonly id: string; readonly retry: string 
     id: params.id, contextKey: INVALID_COUNT, operator: '>=', value: String(MAXIMUM_INVALID_ANSWERS), whenTrue: NODE.HANDOFF, whenFalse: params.retry,
   });
 }
+
+// Free text typed into a choice node: refuse over-long answers with the text and ask again, instead of failing at the action.
+export function textLengthGuardNodes(params: {
+  readonly id: string;
+  readonly contextKey: string;
+  readonly maximum: number;
+  readonly text: string;
+  readonly whenPassed: string;
+  readonly askAgain: string;
+}): Record<string, FlowNodeData> {
+  const { id } = params;
+  return {
+    [id]: actionNode({ id, kind: FLOW_ACTION.CHECK_TEXT_LENGTH, params: { contextKey: params.contextKey, maximum: params.maximum }, next: `${id}_ok` }),
+    [`${id}_ok`]: checkNode({ id: `${id}_ok`, whenPassed: params.whenPassed, whenFailed: `${id}_retry` }),
+    [`${id}_retry`]: retryNode({ id: `${id}_retry`, retry: `${id}_too_long` }),
+    [`${id}_too_long`]: messageNode({ id: `${id}_too_long`, text: params.text, next: params.askAgain }),
+  };
+}

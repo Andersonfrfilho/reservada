@@ -339,6 +339,45 @@ describe('L7 the robot actions refuse input outside the limits', () => {
   });
 });
 
+describe('N3 over-long free text is refused by the flow itself', () => {
+  const TOO_LONG = 'a'.repeat(1001);
+
+  test('a 1001 character reservation note is refused and the flow keeps asking for the note', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('reservation_request', 'list');
+    await chat.tap('event');
+    await chat.tap('none', 'list');
+    await chat.text('22/03');
+    await chat.text('40');
+    await chat.text('Rita Prado');
+    expect(bodies(await chat.text(TOO_LONG))).toContain('grande demais');
+    const summary = await chat.tap('skip');
+    expect(bodies(summary)).toContain('*Resumo da reserva*');
+    expect(bodies(await chat.tap('confirm'))).not.toContain('grande demais');
+    expect(await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone))).toHaveLength(1);
+  });
+
+  test('a 1001 character order note is refused and the flow keeps asking for the note', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('restaurant_menu', 'list');
+    await chat.tap('Pratos');
+    await chat.tap('order');
+    await chat.text('08/12');
+    await chat.text('12:30');
+    await chat.text('2');
+    await chat.tap('Pratos');
+    await chat.tap(chickenId);
+    await chat.tap('2');
+    await chat.tap('finish');
+    expect(bodies(await chat.text(TOO_LONG))).toContain('grande demais');
+    const summary = await chat.text('sem cebola');
+    expect(bodies(summary)).toContain('*Resumo do pedido*');
+    expect(bodies(summary)).toContain('Observação: sem cebola');
+  });
+});
+
 describe('A4 error texts follow the question asked', () => {
   test('a bad answer to "how many people" gets the number text, not the date text, in the order and in the reservation', async () => {
     const order = openChat();

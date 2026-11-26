@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { messages, sessions } from '@adatechnology/meta-whatsapp-module';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
@@ -71,13 +71,12 @@ describe('L5 the last owner rule holds under concurrent demotions', () => {
 });
 
 describe('L5 message pages by (createdAt, id)', () => {
-  test('messages that share a timestamp are never skipped between pages', async () => {
+  test('messages that share a database timestamp (microseconds) are never skipped between pages', async () => {
     const [session] = await database.insert(sessions).values({ companyId: tenantId, whatsappNumber: '5535999990077' } as never).returning();
-    const sameInstant = new Date('2031-06-01T12:00:00.000Z');
     const ids = Array.from({ length: 5 }, (_, index) => `00000000-0000-4000-8000-00000000010${index}`);
     await database.insert(messages).values(ids.map((id, index) => ({
       id, companyId: tenantId, sessionId: session?.id ?? '', whatsappNumber: '5535999990077', direction: 'inbound', sender: 'customer',
-      type: 'text', content: `m${index}`, createdAt: sameInstant,
+      type: 'text', content: `m${index}`,
     })) as never);
     const fetchPage = async (beforeId?: string) => dataOf<{ id: string }[]>((await context.request({
       method: 'GET', path: `/v1/conversations/${session?.id}/messages?limit=2${beforeId ? `&beforeId=${beforeId}` : ''}`, token: ownerToken,
@@ -90,6 +89,8 @@ describe('L5 message pages by (createdAt, id)', () => {
       seen.push(...page.map((message) => message.id));
       cursor = page[0]?.id;
     }
+    const stamps = await database.execute(sql`SELECT count(DISTINCT created_at)::int AS distinct_stamps FROM meta_whatsapp.messages WHERE session_id = ${session?.id}`);
+    expect(stamps[0]?.['distinct_stamps']).toBe(1);
     expect(new Set(seen)).toEqual(new Set(ids));
     expect(seen).toHaveLength(ids.length);
   });

@@ -3,6 +3,7 @@ import type { MetaWhatsAppModule } from '@adatechnology/meta-whatsapp-module';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
+import { failedCheck, passedCheck, readText } from './flowContext';
 import { createCatalogActions, createCatalogProviders } from './catalogActions';
 import { createOrderActions, createOrderProviders } from './orderActions';
 import { createReservationActions, createReservationProviders } from './reservationActions';
@@ -12,6 +13,14 @@ function createGenericActions(providers: ChoiceProviders): FlowActions {
     [FLOW_ACTION.SET_CONTEXT]: async ({ node }) => {
       const values = node.actionParams?.['values'];
       return { context: typeof values === 'object' && values !== null ? { ...(values as Record<string, unknown>) } : {} };
+    },
+    // Free-text answers on choice nodes skip the runner's own length validation, so the graph checks them here.
+    [FLOW_ACTION.CHECK_TEXT_LENGTH]: async ({ node, context }) => {
+      const contextKey = String(node.actionParams?.['contextKey'] ?? '');
+      const maximum = Number(node.actionParams?.['maximum']);
+      const text = readText(context, contextKey);
+      if (text === undefined || Array.from(text.trim()).length <= maximum) return { context: passedCheck() };
+      return { context: { ...failedCheck(context), [contextKey]: null } };
     },
     // Whether a choice provider has anything to offer, so the graph can say "nothing here" instead of an empty list.
     [FLOW_ACTION.CHECK_OPTIONS]: async ({ node, session, context }) => {

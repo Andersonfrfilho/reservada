@@ -135,11 +135,12 @@ export class ConversationsService {
   }
 
   private async olderThanMessage(params: TenantConversation & { readonly messageId: string }): Promise<SQL | undefined> {
-    const [cursor] = await this.database.select({ createdAt: messages.createdAt }).from(messages).where(and(
+    const [cursor] = await this.database.select({ id: messages.id }).from(messages).where(and(
       eq(messages.companyId, params.tenantId), eq(messages.sessionId, params.conversationId), eq(messages.id, params.messageId),
     ));
     if (!cursor) throw new NotFoundError('Mensagem');
-    return or(lt(messages.createdAt, cursor.createdAt), and(eq(messages.createdAt, cursor.createdAt), lt(messages.id, params.messageId)));
+    // Compared in SQL: a JS Date keeps milliseconds and the column keeps microseconds, so siblings from the same instant would vanish.
+    return sql`(${messages.createdAt}, ${messages.id}) < (select c.created_at, c.id from ${messages} c where c.id = ${params.messageId})`;
   }
 
   private summaryQuery() {

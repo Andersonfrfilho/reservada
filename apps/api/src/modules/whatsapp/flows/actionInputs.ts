@@ -6,8 +6,8 @@ import { isValidIsoDate } from '@/shared/time/dates';
 import { MAXIMUM_GUESTS } from './botFlows.constant';
 
 export const MAXIMUM_ORDER_QUANTITY = 50;
-const MAXIMUM_NAME_LENGTH = 120;
-const MAXIMUM_NOTES_LENGTH = 1000;
+export const MAXIMUM_NAME_LENGTH = 120;
+export const MAXIMUM_NOTES_LENGTH = 1000;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 // What the conversation collected is the contact's input: the actions validate it again before writing anything.

@@ -399,3 +399,20 @@ Revisão independente pediu mudanças; abaixo cada achado e onde foi tratado. As
   simulador. `envs/env.example` volta a ter `APP_ENV=staging`. Testes em `environment.test.ts`; 115/115.
 - Commits intermediários da correção (`c076917`…`f16a3b3`) não compilam isolados (import antecipado de
   `BUSINESS_TIME_ZONE`); a ponta compila e passa.
+
+## T4.2 — re-revisão (APPROVE) e N1/N3
+
+A re-revisão aprovou a T4.2 e apontou cinco itens (N1–N5). N1 e N3 foram corrigidos; N2, N4 e N5 ficam como pendências registradas.
+
+| Item | Situação | Tratamento |
+|---|---|---|
+| N1 cursor `beforeId` das mensagens | Corrigido | `conversations.service.ts` (`olderThanMessage`) compara `(created_at, id) < (select created_at, id ... where id = $1)` no SQL, sem passar por `Date` (ms) — irmã com mesmo instante em µs não some. Teste em `reviewFixes.test.ts`: mensagens inseridas num único `INSERT` com o `created_at` padrão do banco (1 timestamp distinto, conferido), paginadas de 2 em 2 sem perder nenhuma. |
+| N2 reservas de hospedagem antigas | Pendência | Conferir antes de produção se há reservas de hospedagem antigas com saída nula ou igual à entrada. |
+| N3 observação/nome sem limite no nó | Corrigido | O runner do SDK (meta-whatsapp-module 0.10.0) **ignora `validation` em nó de menu** (só `question` valida), então `maxLength` no nó `notes` não teria efeito. Em vez disso: ação genérica `check_text_length` + nós `*_length` (`textLengthGuardNodes` em `flowNodes.ts`) depois do texto livre; acima do limite o robô responde o texto `text_too_long` (editável no painel), limpa o campo e pergunta de novo no mesmo passo (conta para o handoff). Cobre `notes` (1000) do pedido e da reserva e o nome digitado no nó `name` da reserva (120; `name_typed` e o nome do pedido já eram `question` com `maxLength: 120`). Testes em `botFlows.test.ts` (observação de 1001 caracteres recusada nos dois fluxos; o fluxo segue no passo). `seededFlowsValidation`: 0 erro/0 aviso. Dev `reservada_sdk`: grafos `order` e `reservation` apagados e recriados pelo seed; API da 4120 reiniciada. |
+| N4 `seedMenuOptions` | Pendência | Recria a opção de menu removida pelo dono. |
+| N5 teste de migração | Pendência | Exige banco de teste exclusivo (não rodar duas execuções no mesmo banco). |
+
+### Gates
+- `make typecheck`: verde (api, painel, site).
+- `make test ENV=test DATABASE_URL=postgres://reservada:reservada@localhost:5442/reservada_sdk_test`: **117 pass, 0 fail**.
+- `make build`: verde. `make e2e` (PLAYWRIGHT_DIR=/tmp/claude-1000/pw): **25/25 verificações ok**.

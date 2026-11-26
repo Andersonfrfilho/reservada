@@ -5,7 +5,7 @@ const SAFE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><p
 const UNSAFE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(1)</script></svg>';
 
 async function openBrandSection(ownerPage, baseUrl) {
-  await ownerPage.goto(`${baseUrl}/painel/site`);
+  await ownerPage.goto(`${baseUrl}/painel/empresa#marca`);
   await ownerPage.getByRole('heading', { name: 'Marca', exact: true }).waitFor();
 }
 

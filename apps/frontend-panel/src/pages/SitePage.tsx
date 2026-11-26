@@ -14,7 +14,6 @@ import { useToast } from '@/ui/Toast';
 import '@/styles/settings.css';
 
 import { AnnouncementEditor } from './site/AnnouncementEditor';
-import { BrandEditor } from './site/BrandEditor';
 import { RestaurantEditor } from './site/RestaurantEditor';
 import { StayEditor } from './site/StayEditor';
 import { ValuesEditor } from './site/ValuesEditor';
@@ -125,7 +124,6 @@ export function SitePage(): ReactNode {
               <RestaurantEditor value={settings.restaurant} onChange={(restaurant) => setSettings({ ...settings, restaurant })} />
               <StayEditor stay={settings.stay} eventSpace={settings.eventSpace} onChange={(next) => setSettings({ ...settings, ...next })} />
               <ValuesEditor value={settings.values} onChange={(values) => setSettings({ ...settings, values })} />
-              <BrandEditor />
               <PhotosEditor />
               <SocialLinksEditor value={settings.socialLinks} errors={errors} onChange={(socialLinks) => setSettings({ ...settings, socialLinks })} />
               <section className="card">

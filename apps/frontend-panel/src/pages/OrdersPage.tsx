@@ -5,11 +5,14 @@ import { Link } from 'react-router-dom';
 import { errorMessage } from '@/api/http';
 import { changeOrderStatus, listOrders } from '@/api/reservationsApi';
 import type { AdvanceOrder, OrderStatus } from '@/api/types';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useUrlFilters } from '@/hooks/useUrlFilters';
 import { useRealtime } from '@/hooks/useRealtime';
 import { useResource } from '@/hooks/useResource';
 import { formatCents, formatIsoDate } from '@/lib/format';
 import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from '@/lib/labels';
-import { SingleDatePicker } from '@/ui/dateRange/SingleDatePicker';
+import { PeriodFilter } from '@/ui/dateRange/PeriodFilter';
+import { normalizeIsoDate } from '@/ui/dateRange/periodHelpers';
 import { Chip } from '@/ui/Chip';
 import { useConfirm } from '@/ui/ConfirmProvider';
 import { PageHeader } from '@/ui/PageHeader';
@@ -25,13 +28,17 @@ const ORDER_ACTIONS: { status: OrderStatus; label: string; from: OrderStatus[]; 
   { status: 'cancelled', label: 'Cancelar', from: ['pending', 'confirmed'], isDestructive: true },
 ];
 
+const SEARCH_DEBOUNCE_MS = 250;
+
 export function OrdersPage(): ReactNode {
   const toast = useToast();
   const confirm = useConfirm();
-  const [status, setStatus] = useState('');
-  const [date, setDate] = useState('');
+  const { values, update } = useUrlFilters(['status', 'q', 'from', 'to']);
+  const { status, q: search } = values;
+  const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
+  const period = { from: normalizeIsoDate(values.from), to: normalizeIsoDate(values.to) };
   const [busyId, setBusyId] = useState<string | undefined>(undefined);
-  const list = useResource(() => listOrders({ status, date }), [status, date]);
+  const list = useResource(() => listOrders({ status, search: debouncedSearch, ...period }), [status, debouncedSearch, period.from, period.to]);
   useRealtime((eventName) => { if (eventName === 'order') list.reload(); });
 
   async function handleAction(order: AdvanceOrder, nextStatus: OrderStatus, label: string, isDestructive: boolean): Promise<void> {
@@ -53,12 +60,14 @@ export function OrdersPage(): ReactNode {
 
   return (
     <>
-      <PageHeader title="Pedidos antecipados" subtitle="Pedidos do restaurante feitos pelo WhatsApp. O pagamento é feito no estabelecimento." />
+      <PageHeader title="Pedidos antecipados" subtitle="Pedidos antecipados do restaurante (pelo robô no WhatsApp). O pagamento é feito no estabelecimento." />
       <div className="filters">
         <div className="field"><label htmlFor="o-status">Status</label>
-          <SelectMenu id="o-status" label="Status" value={status} onChange={setStatus}
+          <SelectMenu id="o-status" label="Status" value={status} onChange={(next) => update({ status: next })}
             options={[{ id: '', label: 'Todos' }, ...Object.entries(ORDER_STATUS_LABEL).map(([id, label]) => ({ id, label }))]} /></div>
-        <div className="field"><label htmlFor="o-date">Data do pedido</label><SingleDatePicker id="o-date" value={date} onChange={setDate} isPastAllowed placeholder="Todas as datas" /></div>
+        <PeriodFilter id="o-period" label="Data do pedido" period={period} onChange={update} />
+        <div className="field"><label htmlFor="o-search">Buscar</label>
+          <input id="o-search" type="search" placeholder="Nome, telefone ou código" value={search} onChange={(event) => update({ q: event.target.value })} /></div>
       </div>
       {list.isLoading && !list.data ? <LoadingState label="Carregando pedidos…" /> : null}
       {list.error && !list.data ? <ErrorState message={list.error} onRetry={list.reload} /> : null}

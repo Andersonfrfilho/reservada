@@ -1,0 +1,30 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Period filter: two typed dd/mm/aaaa fields styled like the select menu trigger, plus the calendar button. */
+.filters .period-field { min-width: min(100%, 360px); flex: 2 1 360px; }
+.period-filter .period-inputs { display: flex; align-items: center; gap: 8px; }
+.period-filter .period-input-wrap { display: flex; flex: 1 1 0; align-items: center; gap: 8px; min-width: 0; }
+.period-filter .period-arrow { flex: none; color: var(--ink-soft); }
+.period-filter .period-input { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; min-height: 48px; padding: 0 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--cream); font-weight: 400; transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease; }
+.period-filter .period-input:hover, .period-filter .period-input:focus-within { border-color: var(--teal); box-shadow: 0 0 0 4px var(--teal-tint); }
+.period-filter .period-input.has-error { border-color: var(--red); background: var(--red-tint); box-shadow: none; }
+.period-filter .period-input > span { flex: none; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+.period-filter .period-input input { flex: 1; width: 100%; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; font-weight: 600; color: var(--teal-deep); }
+.period-filter .period-input input:focus { border: 0; outline: none; }
+.period-filter .period-input input::placeholder { color: var(--ink-soft); font-weight: 400; opacity: 0.8; }
+.period-filter .period-calendar { display: grid; flex: none; place-items: center; width: 48px; height: 48px; border: 2px solid var(--line); border-radius: 12px; background: var(--cream); color: var(--teal-dark); cursor: pointer; transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease; }
+.period-filter .period-calendar:hover, .period-filter .period-calendar[aria-expanded="true"] { border-color: var(--teal); box-shadow: 0 0 0 4px var(--teal-tint); }
+.period-filter .field-error { display: block; margin-top: 6px; }
+.period-filter .popover { left: auto; right: 0; }
+@media (max-width: 859px) {
+  .period-filter .period-inputs { flex-wrap: wrap; }
+  .period-filter .period-input-wrap { flex-basis: calc(50% - 32px); }
+  .period-filter .popover.date-popover { left: 0; right: 0; }
+}
+@media (max-width: 420px) {
+  .period-filter .period-input > span { display: none; }
+  .period-filter .period-arrow { display: none; }
+  .period-filter .period-input-wrap { flex-basis: calc(50% - 32px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .period-filter .period-input, .period-filter .period-calendar { transition: none; }
+}

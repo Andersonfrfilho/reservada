@@ -53,6 +53,9 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   (`QuickRepliesWorkspace`). Seed `seedQuickReplies` (5 textos do sítio, idempotente por atalho). Só texto.
 - Grafos do robô: cada um nasce com `seedVersion` (`v1-` + hash do conteúdo) e `ensureBotFlows` chama `flows.reseed` no boot; `syncFaqRoutes` faz o mesmo ao mudar a
   FAQ. Grafo que o dono editou no painel nunca é tocado; os criados antes do campo contam como editados (passo único de recriação em `evidence.md`).
+- Localização do sítio ("Como chegar"): o dono cola link do Google Maps (allowlist estrita) ou lat/lng em Painel > Site;
+  vai em `tenants.site_settings.location` (jsonb, sem coluna) e o público expõe `location` (`null` = sem botão/bloco no
+  site). Normalização em `modules/tenants/shared/siteLocation.ts`. Não há coordenada fixa no código do app.
 - Envio do robô: `sendRetry` (3 tentativas, só falha de rede; timeout não repete); esgotado, `bot.reply_failed` guarda `attempts` e a conversa vai para a equipe.
 - Login "lembrar de mim": `session.rememberMe` do `user-module`; cookie de refresh só com o token (cookie `m~`/`s~` antigo vale uma vez como dica). Teto absoluto de
   sessão (`absoluteExpiresInSeconds`) ligado em 30 dias (valor único do SDK para os dois modos; a sessão não lembrada segue limitada a 12 h por renovação).

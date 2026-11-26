@@ -59,6 +59,39 @@ export class SitePhotosService {
     });
   }
 
+  async removeMany(params: ActorParams & { readonly kind: PhotoKind; readonly mediaIds: readonly string[] }): Promise<SitePhotos> {
+    const key = KEY_BY_KIND[params.kind];
+    return this.change({
+      ...params,
+      apply: async (current, executor) => {
+        const ids = current[key] ?? [];
+        const unique = [...new Set(params.mediaIds)];
+        if (unique.length === 0 || unique.some((id) => !ids.includes(id))) throw new NotFoundError('Foto');
+        // One transaction on the locked settings row: the deletes must run in order.
+        for (const mediaId of unique) await this.mediaStore.remove({ tenantId: params.tenantId, mediaId, executor });
+        return { ...current, [key]: ids.filter((id) => !unique.includes(id)) };
+      },
+    });
+  }
+
+  // Moves photos between hero and gallery keeping the same media row; the target receives them at the end, in their current order.
+  async move(params: ActorParams & { readonly kind: PhotoKind; readonly to: PhotoKind; readonly mediaIds: readonly string[] }): Promise<SitePhotos> {
+    if (params.kind === params.to) throw new ValidationError('Escolha a outra área');
+    const fromKey = KEY_BY_KIND[params.kind];
+    const toKey = KEY_BY_KIND[params.to];
+    return this.change({
+      ...params,
+      apply: async (current) => {
+        const fromIds = current[fromKey] ?? [];
+        const toIds = current[toKey] ?? [];
+        const moved = fromIds.filter((id) => params.mediaIds.includes(id));
+        if (moved.length === 0 || moved.length !== new Set(params.mediaIds).size) throw new NotFoundError('Foto');
+        if (toIds.length + moved.length > MAXIMUM_PHOTOS[params.to]) throw new ValidationError(`Limite de ${MAXIMUM_PHOTOS[params.to]} fotos nesta área`);
+        return { ...current, [fromKey]: fromIds.filter((id) => !moved.includes(id)), [toKey]: [...toIds, ...moved] };
+      },
+    });
+  }
+
   async reorder(params: ActorParams & { readonly kind: PhotoKind; readonly ids: readonly string[] }): Promise<SitePhotos> {
     const key = KEY_BY_KIND[params.kind];
     return this.change({

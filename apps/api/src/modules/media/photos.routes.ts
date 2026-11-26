@@ -41,6 +41,16 @@ export function buildPhotosRoutes({ sitePhotosService }: { readonly sitePhotosSe
       handler: async (context) => ({ data: await sitePhotosService.reorder({ ...actorOf(context), kind: kindOf(context), ids: context.body.ids }) }),
     }),
     defineRoute({
+      method: 'POST', path: '/v1/settings/photos/:kind/remove', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Remover várias fotos de uma área',
+      bodySchema: z.object({ ids: z.array(z.string().uuid()).min(1).max(50) }),
+      handler: async (context) => ({ data: await sitePhotosService.removeMany({ ...actorOf(context), kind: kindOf(context), mediaIds: context.body.ids }) }),
+    }),
+    defineRoute({
+      method: 'POST', path: '/v1/settings/photos/:kind/move', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Mover fotos para a outra área (abertura ou galeria)',
+      bodySchema: z.object({ ids: z.array(z.string().uuid()).min(1).max(50), to: z.enum(['hero', 'gallery']) }),
+      handler: async (context) => ({ data: await sitePhotosService.move({ ...actorOf(context), kind: kindOf(context), to: context.body.to, mediaIds: context.body.ids }) }),
+    }),
+    defineRoute({
       method: 'DELETE', path: '/v1/settings/photos/:kind/:id', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Remover uma foto',
       handler: async (context) => ({ data: await sitePhotosService.remove({ ...actorOf(context), kind: kindOf(context), mediaId: context.params['id'] ?? '' }) }),
     }),

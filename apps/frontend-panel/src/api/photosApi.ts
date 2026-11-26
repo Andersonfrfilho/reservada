@@ -20,3 +20,11 @@ export function reorderPhotos(params: { readonly kind: PhotoKind; readonly ids: 
 export function removePhoto(params: { readonly kind: PhotoKind; readonly id: string }): Promise<SitePhotos> {
   return request(`/settings/photos/${params.kind}/${params.id}`, { method: 'DELETE' });
 }
+
+export function removePhotos(params: { readonly kind: PhotoKind; readonly ids: readonly string[] }): Promise<SitePhotos> {
+  return request(`/settings/photos/${params.kind}/remove`, { method: 'POST', body: { ids: params.ids } });
+}
+
+export function movePhotos(params: { readonly kind: PhotoKind; readonly to: PhotoKind; readonly ids: readonly string[] }): Promise<SitePhotos> {
+  return request(`/settings/photos/${params.kind}/move`, { method: 'POST', body: { ids: params.ids, to: params.to } });
+}

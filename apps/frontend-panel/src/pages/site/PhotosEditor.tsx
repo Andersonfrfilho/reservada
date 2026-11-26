@@ -1,48 +1,22 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useState, type ReactNode } from 'react';
 
-import { getPhotos, removePhoto, reorderPhotos, uploadPhoto, type PhotoKind, type SitePhoto, type SitePhotos } from '@/api/photosApi';
+import { getPhotos, movePhotos, removePhotos, reorderPhotos, uploadPhoto, type PhotoKind, type SitePhoto, type SitePhotos } from '@/api/photosApi';
 import { errorMessage } from '@/api/http';
 import { useResource } from '@/hooks/useResource';
-import { FilePicker } from '@/ui/FilePicker';
-import { Icon } from '@/ui/Icon';
+import { ImageGalleryManager, type GalleryImage } from '@/ui/ImageGalleryManager';
 import { useToast } from '@/ui/Toast';
 
-const AREAS: readonly { kind: PhotoKind; title: string; hint: string }[] = [
-  { kind: 'hero', title: 'Foto de abertura', hint: 'A primeira foto é o fundo do topo do site. Sem foto, o topo fica só com a cor da marca.' },
-  { kind: 'gallery', title: 'Galeria', hint: 'Aparece na landing, abaixo das ofertas. Sem fotos, a galeria some do site.' },
+const BYTES_PER_MEGABYTE = 1024 * 1024;
+const ACCEPTED_TYPES = ['image/png', 'image/webp', 'image/jpeg'] as const;
+// Same limits as the API (sitePhotos.service: 5 in the opening, 24 in the gallery; productImages: 2 MB, PNG/WebP/JPEG).
+const AREAS: readonly { kind: PhotoKind; title: string; hint: string; maximum: number; moveLabel: string; moveTo: PhotoKind }[] = [
+  { kind: 'hero', title: 'Abertura', hint: 'A primeira foto é o fundo do topo do site. Sem foto, o topo fica só com a cor da marca.', maximum: 5, moveLabel: 'Mover para a Galeria', moveTo: 'gallery' },
+  { kind: 'gallery', title: 'Galeria', hint: 'Aparece na landing, abaixo das ofertas. Sem fotos, a galeria some do site.', maximum: 24, moveLabel: 'Mover para a Abertura', moveTo: 'hero' },
 ];
-const ACCEPTED_TYPES = 'image/png,image/webp,image/jpeg';
 
-type PhotoAreaProps = {
-  area: (typeof AREAS)[number];
-  photos: SitePhoto[];
-  isBusy: boolean;
-  onAdd: (kind: PhotoKind, file: File) => void;
-  onMove: (kind: PhotoKind, index: number, direction: -1 | 1) => void;
-  onRemove: (kind: PhotoKind, id: string) => void;
-};
-
-function PhotoArea({ area, photos, isBusy, onAdd, onMove, onRemove }: PhotoAreaProps): ReactNode {
-  return (
-    <div className="photo-area">
-      <h3>{area.title}</h3>
-      <p className="hint">{area.hint}</p>
-      <ul className="photo-list">
-        {photos.map((photo, index) => (
-          <li key={photo.id} className="photo-item">
-            <img src={photo.url} alt={`${area.title}, foto ${index + 1}`} />
-            <div className="photo-actions">
-              <button type="button" className="icon-btn photo-move" disabled={isBusy || index === 0} aria-label={`Mover ${area.title}, foto ${index + 1}, para antes`} onClick={() => onMove(area.kind, index, -1)}><Icon name="chevron-left" /></button>
-              <button type="button" className="icon-btn photo-move" disabled={isBusy || index === photos.length - 1} aria-label={`Mover ${area.title}, foto ${index + 1}, para depois`} onClick={() => onMove(area.kind, index, 1)}><Icon name="chevron-right" /></button>
-              <button type="button" className="btn btn-secondary btn-small" disabled={isBusy} aria-label={`Remover ${area.title}, foto ${index + 1}`} onClick={() => onRemove(area.kind, photo.id)}><Icon name="trash" />Remover</button>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <FilePicker label="Enviar foto" ariaLabel={`Enviar foto: ${area.title}`} accept={ACCEPTED_TYPES} isDisabled={isBusy} onPick={(file) => onAdd(area.kind, file)} />
-    </div>
-  );
+function toGalleryImage(params: { readonly photo: SitePhoto; readonly title: string; readonly position: number }): GalleryImage {
+  return { id: params.photo.id, url: params.photo.url, alt: `${params.title}, foto ${params.position}` };
 }
 
 export function PhotosEditor(): ReactNode {
@@ -50,38 +24,41 @@ export function PhotosEditor(): ReactNode {
   const resource = useResource(getPhotos, []);
   const [isBusy, setIsBusy] = useState(false);
 
-  async function handleChange(action: () => Promise<SitePhotos>, successMessage: string): Promise<void> {
+  // Reports the failure to the owner and rethrows, so the gallery can keep its selection or mark the file as not sent.
+  async function handleChange(action: () => Promise<SitePhotos>, successMessage: string | undefined): Promise<void> {
     setIsBusy(true);
     try {
       resource.setData(await action());
-      toast.success(successMessage);
+      if (successMessage !== undefined) toast.success(successMessage);
     } catch (caught) {
       toast.error(errorMessage(caught));
+      throw caught;
     } finally {
       setIsBusy(false);
     }
   }
 
-  function handleMove(kind: PhotoKind, index: number, direction: -1 | 1): void {
-    const ids = (resource.data?.[kind] ?? []).map((photo) => photo.id);
-    const target = index + direction;
-    const moved = ids[index];
-    const swapped = ids[target];
-    if (moved === undefined || swapped === undefined) return;
-    ids[index] = swapped;
-    ids[target] = moved;
-    void handleChange(() => reorderPhotos({ kind, ids }), 'Ordem salva.');
+  async function handleUpload(params: { readonly kind: PhotoKind; readonly file: File }): Promise<void> {
+    resource.setData(await uploadPhoto(params));
   }
 
   return (
     <section className="card" data-preview-field="photos">
       <h2>Fotos</h2>
-      <p className="hint">PNG, WebP ou JPEG, até 2 MB cada. As fotos são da empresa: o site só mostra o que for enviado aqui.</p>
-      {AREAS.map((area) => (
-        <PhotoArea key={area.kind} area={area} photos={resource.data?.[area.kind] ?? []} isBusy={isBusy || resource.isLoading}
-          onAdd={(kind, file) => void handleChange(() => uploadPhoto({ kind, file }), 'Foto enviada.')} onMove={handleMove}
-          onRemove={(kind, id) => void handleChange(() => removePhoto({ kind, id }), 'Foto removida.')} />
-      ))}
+      {AREAS.map((area) => {
+        const photos = resource.data?.[area.kind] ?? [];
+        return (
+          <ImageGalleryManager key={area.kind} content={{ title: area.title, hint: area.hint }} isBusy={isBusy || resource.isLoading}
+            images={photos.map((photo, index) => toGalleryImage({ photo, title: area.title, position: index + 1 }))}
+            limits={{ maximumImages: area.maximum, maximumBytes: 2 * BYTES_PER_MEGABYTE, acceptedTypes: ACCEPTED_TYPES }}
+            actions={{
+              upload: (file) => handleUpload({ kind: area.kind, file }),
+              reorder: (ids) => handleChange(() => reorderPhotos({ kind: area.kind, ids }), 'Ordem salva.'),
+              remove: (ids) => handleChange(() => removePhotos({ kind: area.kind, ids }), ids.length === 1 ? 'Foto removida.' : 'Fotos removidas.'),
+              moveTo: { label: area.moveLabel, run: (ids) => handleChange(() => movePhotos({ kind: area.kind, to: area.moveTo, ids }), 'Fotos movidas.') },
+            }} />
+        );
+      })}
     </section>
   );
 }

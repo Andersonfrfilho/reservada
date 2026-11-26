@@ -49,16 +49,20 @@ function photosOf(pack: ShowcasePackage): readonly OfferPhoto[] {
 
 function eyebrowOf(pack: ShowcasePackage): string {
   const text = textOf(pack);
-  if (pack.category === 'lodging') return pack.name.toLowerCase().includes('casa') ? 'Casa inteira' : 'Hospedagem';
+  if (pack.category === 'lodging') return textOf(pack).startsWith('chalé') ? 'Chalé' : pack.name.toLowerCase().includes('casa') ? 'Casa inteira' : 'Hospedagem';
   if (text.includes('sede')) return 'Evento na Sede';
   if (text.includes('casa da roça')) return 'Evento na Casa da Roça';
   return 'Evento';
 }
 
+function isPerNight(pack: ShowcasePackage): boolean {
+  return pack.category === 'lodging' && pack.priceCents !== null && pack.priceNote.toLowerCase().includes('noite');
+}
+
 function priceOf(pack: ShowcasePackage): OfferPrice {
   const fallbackNote = pack.category === 'lodging' ? 'por estadia' : 'por evento';
   return {
-    label: 'Pacote',
+    label: isPerNight(pack) ? 'Diária' : 'Pacote',
     value: pack.priceCents === null ? ON_REQUEST : formatBrl(pack.priceCents),
     note: pack.priceNote.trim() === '' ? fallbackNote : pack.priceNote,
   };
@@ -80,6 +84,7 @@ function packageToOffer(pack: ShowcasePackage): Offer {
     eyebrow: eyebrowOf(pack),
     summary: pack.description.trim() === '' ? pack.includes : pack.description,
     capacity,
+    isPerNight: isPerNight(pack),
     pills,
     prices: [priceOf(pack)],
     priceCents: pack.priceCents ?? undefined,
@@ -107,6 +112,7 @@ function restaurantOffer(data: ShowcaseData): Offer {
     id: RESTAURANT_OFFER_ID, kind: 'restaurant', packageCategory: undefined, title: 'Restaurante do sítio', eyebrow: 'Restaurante',
     summary: 'Comida mineira no fogão a lenha, com queijos e embutidos artesanais. Aberto a visitantes.',
     capacity: 0,
+    isPerNight: false,
     pills: [item('flame', 'Fogão a lenha'), item('utensils', 'Almoço sex a dom'), item('music', 'Música ao vivo sáb'), item('users', 'Aberto a visitantes')],
     prices: restaurantPrices(data),
     priceCents: undefined,

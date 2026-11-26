@@ -22,6 +22,7 @@ import './styles/showcase/ada-attribution.css';
 import './styles/showcase/detail.css';
 import './styles/showcase/products.css';
 import './styles/showcase/app.css';
+import './styles/showcase/account.css';
 
 const rootElement = document.getElementById('root');
 if (rootElement === null) throw new Error('Root element not found');

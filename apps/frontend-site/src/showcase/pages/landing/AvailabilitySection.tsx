@@ -7,6 +7,8 @@ import { GuestsField, type Guests } from '../../components/GuestsField';
 import { Icon } from '../../components/Icon';
 import type { DateRange } from '../../hooks/useDateRange';
 import { defaultStay, toIso } from '../../stayDates';
+import { useShowcase } from '../../ShowcaseContext';
+import { AvailabilityResults } from './AvailabilityResults';
 
 const TERMS = [
   { icon: 'shield', label: 'Sinal de 30% por Pix' },
@@ -19,6 +21,7 @@ const TERMS = [
 // pre-reservation with the chosen dates and guests, and the team confirms by WhatsApp.
 export function AvailabilitySection(): ReactNode {
   const { openBooking } = useBooking();
+  const showcase = useShowcase();
   const [range, setRange] = useState<DateRange>(() => defaultStay());
   const [guests, setGuests] = useState<Guests>({ adults: 2, children: 0 });
 
@@ -40,6 +43,8 @@ export function AvailabilitySection(): ReactNode {
         <button type="submit" className="btn btn-primary submit-button"><Icon name="search" />Verificar</button>
       </form>
       <p className="booking-hint">Reserve aqui em poucos passos — ou fale com a gente no WhatsApp.</p>
+      {showcase.status === 'ready' && <AvailabilityResults offers={showcase.offers.lodging} range={range} adults={guests.adults} childCount={guests.children} />}
+      <p className="booking-hint">Pré-reserva sem pagamento: a equipe confirma a disponibilidade e o valor pelo WhatsApp.</p>
       <section className="results-terms" aria-labelledby="terms-title">
         <h3 id="terms-title"><Icon name="shield" />Condições</h3>
         <ul>

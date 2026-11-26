@@ -18,6 +18,7 @@ export type Offer = {
   readonly eyebrow: string;
   readonly summary: string;
   readonly capacity: number;
+  readonly isPerNight: boolean;
   readonly pills: readonly OfferItem[];
   readonly prices: readonly OfferPrice[];
   readonly priceCents: number | undefined;

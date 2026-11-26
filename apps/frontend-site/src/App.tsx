@@ -20,11 +20,11 @@ export function App(): ReactNode {
         <GuestProvider>
           <ShowcaseProvider>
             <Routes>
+              <Route path="conta" element={<AccountPage />} />
               <Route element={<ShowcaseLayout />}>
                 <Route index element={<LandingPage />} />
                 <Route path="produtos" element={<ProductsPage />} />
                 <Route path="detalhe" element={<DetailPage />} />
-                <Route path="conta" element={<AccountPage />} />
                 <Route path="*" element={<LandingPage />} />
               </Route>
             </Routes>

@@ -4,6 +4,7 @@ import { BotSettingsService } from '@/modules/bot/botSettings.service';
 import type { CatalogModule } from '@adatechnology/catalog-module';
 
 import { CATALOG_NAME, CatalogDirectory, PACKAGE_SECTION, createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
+import { ProductImagesStore } from '@/modules/catalog/productImages';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { createStaffUserModule } from '@/modules/staff/staffUserModule';
@@ -14,6 +15,7 @@ import { createLogger } from '@/shared/logging/logger';
 import { closeDatabase, database, type Database } from './connection';
 import { runMigrations } from './migrate';
 import menuItemsSeed from './seed-data/menuItems.json';
+import { SEED_PROTOTYPE_CHALETS } from './seed-data/prototypeLodging.seed';
 import { SEED_FAQ, SEED_MENU_OPTIONS, SEED_PACKAGES, SEED_TENANT, buildSeedSiteSettings } from './seed-data/sitioDaVeinha.seed';
 
 const logger = createLogger('database.seed');
@@ -51,6 +53,23 @@ export async function seedSitioDaVeinha(params: { readonly database: Database; r
   return { created: true };
 }
 
+// Idempotent, by package name: also runs on a tenant that already exists (the prototype's chalets arrived after it).
+export async function seedPrototypeLodging(params: { readonly database: Database; readonly environment: Environment }): Promise<{ created: number }> {
+  const tenant = await new TenantsService(params.database).findBySlugOrUndefined(params.environment.DEFAULT_TENANT_SLUG);
+  if (!tenant) return { created: 0 };
+  const packagesService = new PackagesService(createReservadaCatalogModule(params.database));
+  const existingNames = new Set((await packagesService.list({ tenantId: tenant.id })).map((item) => item.name));
+  const missing = SEED_PROTOTYPE_CHALETS.filter((chalet) => !existingNames.has(chalet.name));
+  const images = new ProductImagesStore(params.database);
+  await missing.reduce<Promise<unknown>>(async (previous, { photoFile, ...input }) => {
+    await previous;
+    const bytes = new Uint8Array(await Bun.file(new URL(`./seed-data/photos/${photoFile}`, import.meta.url)).arrayBuffer());
+    const { url } = await images.save({ tenantId: tenant.id, bytes });
+    return packagesService.create({ tenantId: tenant.id, input: { ...input, photoUrl: url } });
+  }, Promise.resolve());
+  return { created: missing.length };
+}
+
 // Catalogs and sections first, one at a time: products created in parallel would race to create them.
 async function prepareCatalogs(params: { readonly catalog: CatalogModule; readonly tenantId: string; readonly menuCategories: readonly string[] }): Promise<void> {
   const directory = new CatalogDirectory(params.catalog);
@@ -68,5 +87,7 @@ if (import.meta.main) {
   await runMigrations();
   const { created } = await seedSitioDaVeinha({ database, environment });
   logger.info(created ? 'tenant seeded' : 'tenant already exists, nothing to seed', { slug: environment.DEFAULT_TENANT_SLUG });
+  const lodging = await seedPrototypeLodging({ database, environment });
+  logger.info('prototype lodging seeded', { slug: environment.DEFAULT_TENANT_SLUG, created: lodging.created });
   await closeDatabase();
 }

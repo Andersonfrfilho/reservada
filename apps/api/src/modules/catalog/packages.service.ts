@@ -18,9 +18,11 @@ export type PackageInput = {
   readonly notes: string;
   readonly position: number;
   readonly isPaused: boolean;
+  readonly description?: string;
+  readonly photoUrl?: string;
 };
 
-export type PackageView = PackageInput & { readonly id: string; readonly description: string; readonly photoUrl: string | null };
+export type PackageView = Omit<PackageInput, 'description' | 'photoUrl'> & { readonly id: string; readonly description: string; readonly photoUrl: string | null };
 
 export type ListPackagesParams = {
   readonly tenantId: string;
@@ -59,6 +61,8 @@ export class PackagesService {
     const sectionId = await this.directory.sectionId({ tenantId, catalogId, name: PACKAGE_SECTION[input.category] });
     const product = await this.catalog.useCases.createProduct.execute({
       companyId: tenantId, catalogId, sectionId, name: input.name, priceInCents: input.priceCents, sortOrder: input.position,
+      ...(input.description === undefined ? {} : { description: input.description }),
+      ...(input.photoUrl === undefined ? {} : { imageUrl: input.photoUrl }),
       attributes: { capacity: input.capacity, includes: input.includes, notes: input.notes, priceNote: input.priceNote },
     });
     if (input.isPaused) await this.catalog.useCases.updateProduct.execute({ companyId: tenantId, id: product.id, active: false });

@@ -172,3 +172,17 @@ O diff do design assumia as rotas do SDK (`createUserRoutes`), mas o Reservada t
   com valor R$ 420,00; Confirmar na reserva muda para Confirmada, "Responder pelo WhatsApp" traz o texto sugerido (modelo) e "Enviar" grava a
   mensagem no histórico da conversa do simulador. Rodapé da Ada presente. Console: só 401 de `/auth/refresh` antes do login e de `/guests/me`
   (visitante sem conta, já existia).
+
+
+## T3.2 — Área do hóspede: decisão MANTER a atual (motivos em `plan.md` "Decisão T3.2")
+- Leitura do `user-module` 0.4.0 (README, `user-contracts`, `dist`): `audience`, `lockout` e `signUp` existem e são seguros, mas o módulo não tem
+  telefone/atributos por usuário e entrega JWT + refresh em vez de cookie opaco; migrar mudaria o contrato do site e pediria migration destrutiva
+  (`guest_accounts`, FK de `reservations`). Nenhum código de produção mudou.
+- Testes novos (`apps/api/src/test/guestAudience.test.ts`, 4): cookies de equipe (`reservada_staff_refresh`, `/v1/auth`) e de hóspede
+  (`reservada_guest`, `/v1/public`) com nomes e caminhos distintos e ambos `HttpOnly`; sessão de hóspede (inclusive com o e-mail do dono) não abre
+  rota de equipe (`/v1/reservations`, `/v1/staff`, `/v1/conversations`, `/v1/audit`: 401), nem serve de refresh da equipe, e a senha do hóspede não
+  loga como equipe; token e cookie da equipe não abrem `/guests/me` nem `/guests/me/reservations`, enquanto o hóspede lê a própria sessão; cinco
+  senhas erradas bloqueiam a conta do hóspede e a senha certa depois não abre sessão.
+- Gates: `make typecheck` verde (api, painel, site); `make test ENV=test DATABASE_URL=…/reservada_sdk_test`: 71 pass, 0 fail.
+- Navegador (Playwright headless, sem screenshot, 4120 sobre `reservada_sdk`): hóspede criado, entra em `/reservas/conta` (abas Reservas e Perfil, Perfil
+  mostra o e-mail), sai e volta ao formulário de login; rodapé "uma solução Ada Technology". Console: só 401 de `/guests/me` antes do login (já existia).

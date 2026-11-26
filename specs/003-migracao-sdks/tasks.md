@@ -83,7 +83,7 @@
 
 - [x] T3.1 Pedidos de reserva (canais WhatsApp, site e painel; confirmar/recusar/cancelar; resposta pelo WhatsApp) e
   pedidos antecipados, agora lendo pacotes e pratos do `catalog-module`.
-- [ ] T3.2 Área do hóspede: `user-module` com público `guest` e cadastro aberto (`signUp`), ou manter a atual se a
+- [x] T3.2 Área do hóspede: `user-module` com público `guest` e cadastro aberto (`signUp`), ou manter a atual se a
   separação de públicos não cobrir — decidir e registrar no `plan.md`.
 - [ ] T3.3 Site (formulário, aviso de inauguração, redes, Pixel/Google) sem mudança de comportamento.
 

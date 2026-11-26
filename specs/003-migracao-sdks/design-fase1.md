@@ -269,3 +269,10 @@ para aplicar depois da publicação e do bump das três dependências.
   página do post mostra os dois. Sem ação.
 - Cache público de 60 s das rotas `/public/*` (padrão do módulo): post publicado/despublicado leva até 1 min para aparecer/sumir no site.
 
+
+## T3.2 decidida (2026-11-26): área do hóspede fica no Reservada (ver "Decisão T3.2" no `plan.md`)
+- **22 (geral, bloqueia a migração).** `user-module`: sem atributos por usuário (telefone, preferências). Pedido geral: coluna `attributes jsonb`
+  (como `customer-module`/`catalog-module`) em `signUp`, no perfil e na atualização.
+- **23 (geral, bloqueia a migração).** `user-module`: sessão só por JWT de acesso + cookie de refresh. Apps de site público que usam só cookie
+  opaco de sessão não migram sem mudar o contrato do front. Pedido geral: modo "sessão por cookie" (token opaco rotativo, resolução no servidor)
+  como alternativa ao JWT para o público de clientes.

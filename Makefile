@@ -4,7 +4,7 @@ include envs/env.$(ENV)
 export
 COMPOSE = docker compose -p $(PROJECT_NAME) --env-file envs/env.$(ENV)
 
-.PHONY: up down logs install db-migrate db-seed tenant-import dev api panel site test typecheck build check e2e
+.PHONY: up down logs install db-migrate db-seed tenant-import dev api panel site test typecheck build guard guard-test check e2e
 
 up:
 	$(COMPOSE) up -d --wait
@@ -36,7 +36,12 @@ typecheck:
 	bun run typecheck
 build:
 	bun run build
-check: typecheck test
+# Varre os arquivos rastreados contra FORBIDDEN_TERMS_FILE (padrão ~/.config/reservada/forbidden-terms.txt) ou FORBIDDEN_TERMS; CI=true sem lista falha.
+guard:
+	bun scripts/guard/forbiddenTerms.ts
+guard-test:
+	bun test scripts/guard
+check: typecheck test guard-test guard
 # Precisa da API no ar em BASE_URL (padrão http://localhost:4120) e do Playwright em PLAYWRIGHT_DIR; ver scripts/e2e/README.md.
 e2e:
 	node scripts/e2e/spec003Regression.mjs

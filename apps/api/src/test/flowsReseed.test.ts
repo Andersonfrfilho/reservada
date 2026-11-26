@@ -4,7 +4,7 @@ import { sql } from 'drizzle-orm';
 
 import { database } from '@/infra/database/connection';
 
-import { createTestContext, dataOf, type TestContext } from './testApplication';
+import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 setDefaultTimeout(30_000);
 
@@ -23,7 +23,7 @@ async function graphRow(key: string): Promise<GraphRow> {
 beforeAll(async () => {
   context = await createTestContext();
   ownerToken = await context.loginAsOwner();
-});
+}, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
   await context.stop();

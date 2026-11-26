@@ -6,7 +6,7 @@ import { database } from '@/infra/database/connection';
 import { reservationClaimTokens, reservations, tenants } from '@/infra/database/schema';
 import { hashToken } from '@/modules/staff/shared/tokens';
 
-import { createTestContext, dataOf, type TestContext } from './testApplication';
+import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 const SLUG = 'pousada-exemplo';
 const CLAIM_PATH = `/v1/public/${SLUG}/guests/me/reservations/claim`;
@@ -18,7 +18,7 @@ beforeAll(async () => {
   context = await createTestContext();
   const [tenant] = await database.select({ id: tenants.id }).from(tenants);
   tenantId = tenant?.id ?? '';
-});
+}, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
   await context.stop();

@@ -6,7 +6,7 @@ import { database } from '@/infra/database/connection';
 import exampleQuickReplies from '@/infra/database/tenant-packs/pousada-exemplo/quickReplies.json';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 
-import { buildExtraTenantParams, createTestContext, dataOf, type TestContext } from './testApplication';
+import { buildExtraTenantParams, createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 setDefaultTimeout(30_000);
 
@@ -27,7 +27,7 @@ beforeAll(async () => {
   context = await createTestContext();
   ownerToken = await context.loginAsOwner();
   frontDeskToken = await loginAs({ name: 'Recepção', email: 'recepcao-qr@teste.local', role: 'front_desk' });
-});
+}, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
   await context.stop();

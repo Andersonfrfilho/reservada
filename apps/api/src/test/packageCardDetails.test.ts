@@ -9,7 +9,7 @@ import { PackagesService } from '@/modules/catalog/packages.service';
 import { createTenantPackImporter } from '@/modules/tenantPack/tenantPack.importer';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 
-import { createTestContext, type TestContext } from './testApplication';
+import { createTestContext, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 setDefaultTimeout(30_000);
 
@@ -26,7 +26,7 @@ beforeAll(async () => {
   packagesService = new PackagesService(createReservadaCatalogModule(database));
   const tenant = await new TenantsService(database).findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
   tenantId = tenant?.id ?? '';
-});
+}, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
   await context.stop();

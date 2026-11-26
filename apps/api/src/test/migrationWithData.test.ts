@@ -15,7 +15,7 @@ import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
 import { MIGRATIONS_FOLDER } from '@/infra/database/migrate';
 
-import { resetDatabase } from './testApplication';
+import { HOOK_TIMEOUT_MILLISECONDS, resetDatabase } from './testApplication';
 
 const LAST_MAIN_MIGRATION_INDEX = 1;
 const TENANT_ID = '11111111-1111-4111-8111-111111111111';
@@ -76,11 +76,11 @@ describe('migrations 0002-0006 over data in the main format', () => {
     await insertMainFormatRows();
     for (const tag of tags.slice(LAST_MAIN_MIGRATION_INDEX + 1)) await runStatements(tag);
     await runMetaWhatsAppMigrations({ db: database, migrate, layout: 'journal' });
-  });
+  }, HOOK_TIMEOUT_MILLISECONDS);
 
   afterAll(async () => {
     await resetDatabase();
-  });
+  }, HOOK_TIMEOUT_MILLISECONDS);
 
   test('staff keep their id, e-mail (lowercase) and role in the user-module', async () => {
     const rows = await database.execute(sql`SELECT id, email, role, audience, company_id FROM "user"."users" WHERE id = ${STAFF_ID}`);

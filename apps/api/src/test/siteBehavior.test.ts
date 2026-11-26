@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { environment } from '@/config/environment';
 import { createStaticHandler } from '@/infra/http/staticFiles';
 
-import { createTestContext, dataOf, type TestContext } from './testApplication';
+import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 const SLUG = environment.DEFAULT_TENANT_SLUG;
 const NOTICE_SCRIPT = 'window.avisoEmbed = true;';
@@ -55,7 +55,7 @@ beforeAll(async () => {
   repositoryRoot = await mkdtemp(join(tmpdir(), 'reservada-site-'));
   await mkdir(join(repositoryRoot, 'apps/frontend-site/dist'), { recursive: true });
   await writeFile(join(repositoryRoot, 'apps/frontend-site/dist/aviso.js'), NOTICE_SCRIPT);
-});
+}, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
   await rm(repositoryRoot, { recursive: true, force: true });

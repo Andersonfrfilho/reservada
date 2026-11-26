@@ -6,13 +6,13 @@ import { database } from '@/infra/database/connection';
 import { InboundWorker } from '@/modules/whatsapp/postgresInboundQueue';
 import { setLogSink } from '@/shared/logging/logger';
 
-import { createTestContext, type TestContext } from './testApplication';
+import { createTestContext, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 let context: TestContext;
 
 beforeAll(async () => {
   context = await createTestContext();
-});
+}, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
   await context.stop();

@@ -18,7 +18,7 @@ import { createTenantPackImporter, type TenantPackImporter } from '@/modules/ten
 import { ENTITY_KINDS, type TenantPackReport } from '@/modules/tenantPack/tenantPack.types';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 
-import { createTestContext, type TestContext } from './testApplication';
+import { createTestContext, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 setDefaultTimeout(30_000);
 
@@ -79,7 +79,7 @@ async function imageCount(tenantId: string): Promise<number> {
 beforeAll(async () => {
   context = await createTestContext();
   importer = await createTenantPackImporter({ database, environment });
-});
+}, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
   await rm(directory, { recursive: true, force: true });

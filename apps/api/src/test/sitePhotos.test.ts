@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { environment } from '@/config/environment';
 
 import { buildPng } from './imageFixtures';
-import { clearCompanyMedia, createTestContext, dataOf, type TestContext } from './testApplication';
+import { clearCompanyMedia, createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 setDefaultTimeout(30_000);
 
@@ -45,7 +45,7 @@ beforeAll(async () => {
   await context.request({ method: 'POST', path: '/v1/staff', token: ownerToken, body: { name: 'Recepção', email: 'recepcao-fotos@teste.local', role: 'front_desk', password } });
   const login = await context.request({ method: 'POST', path: '/v1/auth/login', body: { email: 'recepcao-fotos@teste.local', password }, ip: 'login-recepcao-fotos' });
   frontDeskToken = dataOf<{ accessToken: string }>(login.body).accessToken;
-});
+}, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
   await context.stop();

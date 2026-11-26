@@ -12,7 +12,7 @@ import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
 import { setLogSink } from '@/shared/logging/logger';
 
-import { createTestContext, dataOf, type TestContext } from './testApplication';
+import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 let context: TestContext;
 let ownerToken: string;
@@ -51,7 +51,7 @@ async function listConversations(query = ''): Promise<{ id: string; mode: string
 beforeAll(async () => {
   context = await createTestContext();
   ownerToken = await context.loginAsOwner();
-});
+}, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
   // The connection is shared by every test file in the run; bun closes it when the process ends.

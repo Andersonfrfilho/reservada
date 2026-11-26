@@ -14,7 +14,7 @@ import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { setLogSink } from '@/shared/logging/logger';
 
-import { createTestContext, dataOf, type SentMessage, type TestContext } from './testApplication';
+import { createTestContext, dataOf, type SentMessage, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 // Old engine scenarios (conversationEngine.test.ts) driven through the signed webhook and the module's flow runner.
 const MONDAY_10_AM_SAO_PAULO = new Date('2026-12-07T13:00:00Z');
@@ -142,7 +142,7 @@ beforeAll(async () => {
 afterAll(async () => {
   // The connection is shared by every test file in the run; bun closes it when the process ends.
   await context.stop();
-});
+}, HOOK_TIMEOUT_MILLISECONDS);
 
 describe('A1 front desk', () => {
   test('A1.1 first message greets by first name and shows the menu as a list with descriptions', async () => {

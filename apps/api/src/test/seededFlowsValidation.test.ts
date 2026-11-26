@@ -3,7 +3,7 @@ import { DEFAULT_FLOW_EDITOR_LABELS, validateGraph } from '@adatechnology/conver
 import type { FlowGraphData } from '@adatechnology/meta-whatsapp-contracts';
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 
-import { createTestContext, dataOf, type TestContext } from './testApplication';
+import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 setDefaultTimeout(30_000);
 
@@ -17,7 +17,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await context.stop();
-});
+}, HOOK_TIMEOUT_MILLISECONDS);
 
 // Same examples the panel passes to FlowsWorkspace (`pages/bot/FlowsTab.tsx`).
 const VARIABLE_EXAMPLES = { nameButtonTitle: 'Maria Aparecida', botText_menu_button: 'Ver opções' };

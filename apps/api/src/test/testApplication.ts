@@ -10,6 +10,9 @@ import { seedExampleTenant } from '@/infra/database/seed';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
 // One message the fake Graph API accepted: `kind` is text, list or buttons; `body` is the text the contact reads.
+// Bun's default hook timeout is 5 s and ignores bunfig; a loaded machine makes migrate + seed pass it.
+export const HOOK_TIMEOUT_MILLISECONDS = 60_000;
+
 export type SentOption = { readonly id: string; readonly title: string; readonly description?: string };
 export type SentMessage = {
   readonly to: string;

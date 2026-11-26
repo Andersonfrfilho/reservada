@@ -6,7 +6,7 @@ import { database } from '@/infra/database/connection';
 import { tenants } from '@/infra/database/schema';
 import { canonicalPhone } from '@/shared/text/formatters';
 
-import { createTestContext, type TestContext } from './testApplication';
+import { createTestContext, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 let context: TestContext;
 let tenantId = '';
@@ -15,7 +15,7 @@ beforeAll(async () => {
   context = await createTestContext();
   const [tenant] = await database.select({ id: tenants.id }).from(tenants);
   tenantId = tenant?.id ?? '';
-});
+}, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
   await context.stop();

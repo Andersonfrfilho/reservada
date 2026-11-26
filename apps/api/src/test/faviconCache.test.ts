@@ -10,7 +10,7 @@ import { DatabaseTenantMediaStore, type TenantMedia } from '@/modules/media/tena
 import { TenantsService } from '@/modules/tenants/tenants.service';
 
 import { buildPng } from './imageFixtures';
-import { createTestContext, type TestContext } from './testApplication';
+import { createTestContext, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
 
 setDefaultTimeout(30_000);
 
@@ -69,7 +69,7 @@ describe('TenantFaviconCache', () => {
 
 describe('BrandService drops the favicon copy only when the favicon slot changes', () => {
   let context: TestContext;
-  beforeAll(async () => { context = await createTestContext(); });
+  beforeAll(async () => { context = await createTestContext(); }, HOOK_TIMEOUT_MILLISECONDS);
   afterAll(async () => { await context.stop(); });
 
   test('replace and clear of favicon call the listener; logo does not', async () => {

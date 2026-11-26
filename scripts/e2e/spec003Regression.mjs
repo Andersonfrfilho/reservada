@@ -2,7 +2,7 @@
 // E2E da T4.1 (spec 003): simulador -> pré-reserva -> painel -> área do hóspede. Roda contra uma API já no ar.
 //   make build && (API em BASE_URL) && node scripts/e2e/spec003Regression.mjs
 // Env: BASE_URL (http://localhost:4120), PLAYWRIGHT_DIR (pasta com node_modules/playwright), SHOTS_DIR (docs/shots-003),
-//      OWNER_EMAIL, OWNER_PASSWORD. Verifica por texto/DOM/console/rede; screenshot só como prova final de 3 telas.
+//      OWNER_EMAIL, OWNER_PASSWORD, E2E_LODGING_PACKAGE, E2E_LODGING_PRICE (padrão: Pousada Exemplo). Verifica por texto/DOM/console/rede; screenshot só como prova final de 3 telas.
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -19,6 +19,8 @@ const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4120';
 const SHOTS_DIR = process.env.SHOTS_DIR ?? 'docs/shots-003';
 const OWNER_EMAIL = process.env.OWNER_EMAIL ?? 'dono@exemplo.local';
 const OWNER_PASSWORD = process.env.OWNER_PASSWORD ?? 'exemplo-dev-2026';
+const LODGING_PACKAGE = process.env.E2E_LODGING_PACKAGE ?? 'Chalé Jardim';
+const LODGING_PRICE = process.env.E2E_LODGING_PRICE ?? 'R$ 420,00';
 const KNOWN_UNAUTHORIZED = ['/auth/refresh', '/guests/me'];
 const requireFromPlaywright = createRequire(join(process.env.PLAYWRIGHT_DIR ?? process.cwd(), 'package.json'));
 const { chromium } = requireFromPlaywright('playwright');
@@ -93,14 +95,15 @@ async function stepA(page, shotsDir) {
   await simulator.getByText('Quantas pessoas vêm?').last().waitFor();
   await typeAsContact(simulator, '2');
   await tapLast(simulator, 'Ver pacotes');
-  await tapLast(simulator, 'Chalé 5');
+  await tapLast(simulator, LODGING_PACKAGE);
   await tapLast(simulator, 'Quero reservar');
   check('a', 'o pedido de reserva reaproveita datas e pessoas e o fim da hospedagem leva o link da vitrine', (await simulator.innerText()).includes('/reservas/produtos'));
   await simulator.getByText('Em nome de quem fica o pedido?').waitFor();
   await typeAsContact(simulator, guestName);
   await tapLast(simulator, 'Sem observação');
   await simulator.getByText('Resumo da reserva').waitFor();
-  check('a', 'resumo mostra pacote, datas, pessoas e valor', /Chalé 5[\s\S]*20\/03\/2027[\s\S]*2 pessoas[\s\S]*Diária a partir de R\$ 420,00[\s\S]*valor final confirmado pela equipe/.test(await simulator.innerText()));
+  const summary = await simulator.innerText();
+  check('a', 'resumo mostra pacote, datas, pessoas e valor', [LODGING_PACKAGE, '20/03/2027', '2 pessoas', `Diária a partir de ${LODGING_PRICE}`, 'valor final confirmado pela equipe'].every((part) => summary.includes(part)));
   await tapLast(simulator, 'Enviar pedido');
   await simulator.getByText('foi anotado').waitFor();
   const code = (await simulator.innerText()).match(/RES-[A-Z0-9]{5}/)?.[0];

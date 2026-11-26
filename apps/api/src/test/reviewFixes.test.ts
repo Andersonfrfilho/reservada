@@ -12,7 +12,7 @@ import { STAFF_ROLE, STAFF_STATUS } from '@/modules/staff/shared/permissions.con
 import { LastOwnerError } from '@/modules/staff/shared/staff.errors';
 import { ValidationError } from '@/shared/errors/AppError';
 
-import { createTestContext, dataOf, type TestContext } from './testApplication';
+import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 // Fixes asked by the T4.2 review that need the application and a database.
 let context: TestContext;
@@ -24,7 +24,7 @@ beforeAll(async () => {
   ownerToken = await context.loginAsOwner();
   const [tenant] = await database.select({ id: tenants.id }).from(tenants);
   tenantId = tenant?.id ?? '';
-});
+}, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
   await context.stop();

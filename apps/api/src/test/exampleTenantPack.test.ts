@@ -8,7 +8,7 @@ import { createTenantPackImporter } from '@/modules/tenantPack/tenantPack.import
 import { readTenantPack } from '@/modules/tenantPack/tenantPack.reader';
 import { ENTITY_KINDS } from '@/modules/tenantPack/tenantPack.types';
 
-import { createTestContext, dataOf, type TestContext } from './testApplication';
+import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 setDefaultTimeout(30_000);
 
@@ -16,7 +16,7 @@ let context: TestContext;
 
 beforeAll(async () => {
   context = await createTestContext();
-});
+}, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
   await context.stop();

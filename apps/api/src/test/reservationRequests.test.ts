@@ -15,7 +15,7 @@ import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 
-import { createTestContext, dataOf, type TestContext } from './testApplication';
+import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 setDefaultTimeout(30_000);
 
@@ -48,7 +48,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await context.stop();
-});
+}, HOOK_TIMEOUT_MILLISECONDS);
 
 async function guestWrites(phone: string, messageId: string): Promise<void> {
   const payload = buildInboundTextPayload({ from: phone, text: 'oi', profileName: 'Rita Alves', phoneNumberId: environment.META_PHONE_NUMBER_ID ?? '' }) as {

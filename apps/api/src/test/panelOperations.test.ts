@@ -12,7 +12,7 @@ import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 
-import { createTestContext, dataOf, type TestContext } from './testApplication';
+import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 setDefaultTimeout(30_000);
 
@@ -32,7 +32,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await context.stop();
-});
+}, HOOK_TIMEOUT_MILLISECONDS);
 
 async function createOrder(customerName: string, phone: string): Promise<{ id: string }> {
   const dish = await new MenuItemsService(createReservadaCatalogModule(database)).create({ tenantId, input: {

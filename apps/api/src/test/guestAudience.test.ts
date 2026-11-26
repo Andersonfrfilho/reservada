@@ -5,7 +5,7 @@ import { environment } from '@/config/environment';
 import { GUEST_SESSION_COOKIE, GUEST_SESSION_COOKIE_PATH } from '@/modules/guests/guests.service';
 import { STAFF_REFRESH_COOKIE, STAFF_REFRESH_COOKIE_PATH } from '@/modules/staff/staffUserModule';
 
-import { createTestContext, type TestContext } from './testApplication';
+import { createTestContext, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 const SLUG = environment.DEFAULT_TENANT_SLUG;
 const GUEST_PASSWORD = 'senha-forte-hospede';
@@ -14,7 +14,7 @@ let context: TestContext;
 
 beforeAll(async () => {
   context = await createTestContext();
-});
+}, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
   await context.stop();

@@ -9,7 +9,7 @@ import { MAXIMUM_BRAND_ELEMENTS, sanitizeSvg } from '@/modules/media/svgSafety';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 
 import { buildJpeg, buildPng, buildWebp } from './imageFixtures';
-import { createTestContext, type TestContext } from './testApplication';
+import { createTestContext, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 setDefaultTimeout(30_000);
 
@@ -42,7 +42,7 @@ beforeAll(async () => {
   store = new DatabaseTenantMediaStore(database);
   tenantId = (await new TenantsService(database).findBySlug(SLUG)).id;
   otherSlug = (await createOtherTenant()).slug;
-});
+}, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {
   await context.stop();

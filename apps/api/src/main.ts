@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { resolve } from 'node:path';
 
-import { environment } from '@/config/environment';
+import { environment, resolveAppEnvironment } from '@/config/environment';
 import { closeDatabase, database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
 import { createStaticHandler } from '@/infra/http/staticFiles';
@@ -26,7 +26,7 @@ if (environment.NODE_ENV === 'production') await runMigrations();
 
 const application = createApplication({ environment, database, userModule: await createStaffUserModule({ database, environment }) });
 await application.initialize();
-const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT });
+const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, isProduction: resolveAppEnvironment(environment) === 'production' });
 
 const server = Bun.serve({
   port: environment.PORT,

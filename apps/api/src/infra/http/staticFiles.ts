@@ -11,8 +11,14 @@ type StaticMount = {
 
 const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
 const SHORT_CACHE = 'public, max-age=300';
+const FAVICON_FILE = 'favicon.svg';
+/** Fora de produção a aba leva o 🚧 sobre a marca: mesma imagem Docker, então a troca é na hora de servir. */
+const STAGING_FAVICON_FILE = 'favicon-staging.svg';
 
-export function createStaticHandler(params: { readonly repositoryRoot: string }): (request: Request) => Promise<Response | undefined> {
+export function createStaticHandler(params: {
+  readonly repositoryRoot: string;
+  readonly isProduction: boolean;
+}): (request: Request) => Promise<Response | undefined> {
   const panelRoot = resolve(params.repositoryRoot, 'apps/frontend-panel/dist');
   const siteRoot = resolve(params.repositoryRoot, 'apps/frontend-site/dist');
   const mounts: StaticMount[] = [
@@ -27,16 +33,21 @@ export function createStaticHandler(params: { readonly repositoryRoot: string })
     if (pathname === '/aviso.js') return serveFile({ path: resolve(siteRoot, 'aviso.js'), cacheControl: SHORT_CACHE, csp: undefined, isCrossOrigin: true });
     const mount = mounts.find((candidate) => pathname === candidate.prefix || pathname.startsWith(`${candidate.prefix}/`));
     if (!mount) return undefined;
-    return serveFromMount({ mount, pathname });
+    return serveFromMount({ mount, pathname, isProduction: params.isProduction });
   };
 }
 
-async function serveFromMount(params: { readonly mount: StaticMount; readonly pathname: string }): Promise<Response> {
+function resolveEnvironmentFile(params: { readonly relative: string; readonly isProduction: boolean }): string {
+  if (params.isProduction || params.relative !== FAVICON_FILE) return params.relative;
+  return STAGING_FAVICON_FILE;
+}
+
+async function serveFromMount(params: { readonly mount: StaticMount; readonly pathname: string; readonly isProduction: boolean }): Promise<Response> {
   const { mount } = params;
   if (params.pathname === mount.prefix) return Response.redirect(`${mount.prefix}/`, 301);
   let relative: string;
   try {
-    relative = decodeURIComponent(params.pathname.slice(mount.prefix.length + 1));
+    relative = resolveEnvironmentFile({ relative: decodeURIComponent(params.pathname.slice(mount.prefix.length + 1)), isProduction: params.isProduction });
   } catch {
     return new Response('Not found', { status: 404 });
   }

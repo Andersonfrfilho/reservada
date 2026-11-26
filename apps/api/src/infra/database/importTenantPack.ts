@@ -1,27 +1,21 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-// Usage: bun src/infra/database/importTenantPack.ts <pack directory> [--dry-run]   (or: make tenant-import PACK=<dir>)
+// Usage: bun src/infra/database/importTenantPack.ts <pack directory> [--dry-run] [--yes]   (or: make tenant-import PACK=<dir> [DRY_RUN=1] [CONFIRM=1])
+// Writing needs --yes; this script never applies migrations (run make db-migrate on the intended database first).
 import { resolve } from 'node:path';
 
 import { environment } from '@/config/environment';
-import { TenantPackInvalidError } from '@/modules/tenantPack/tenantPack.reader';
+import { readTenantPack, TenantPackInvalidError } from '@/modules/tenantPack/tenantPack.reader';
 import { createTenantPackImporter } from '@/modules/tenantPack/tenantPack.importer';
 import { formatReport, type InitialOwner } from '@/modules/tenantPack/tenantPack.types';
 
 import { closeDatabase, database } from './connection';
-import { runMigrations } from './migrate';
+import { listPendingMigrations, maskDatabaseTarget } from './importGuard';
 
 const OWNER_NAME = 'Proprietário';
 
 function readOwner(): InitialOwner | undefined {
   const { SEED_OWNER_EMAIL: email, SEED_OWNER_PASSWORD: password } = environment;
   return email && password ? { name: OWNER_NAME, email, password } : undefined;
-}
-
-const UNDEFINED_TABLE_CODE = '42P01';
-
-function isMissingTableError(error: unknown): boolean {
-  const cause = typeof error === 'object' && error !== null && 'cause' in error ? error.cause : undefined;
-  return typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === UNDEFINED_TABLE_CODE;
 }
 
 const write = (line: string): void => void process.stdout.write(`${line}\n`);
@@ -33,18 +27,25 @@ async function main(): Promise<number> {
     return 2;
   }
   const isDryRun = process.argv.includes('--dry-run');
+  const absoluteDirectory = resolve(directory);
   try {
-    if (!isDryRun) await runMigrations();
+    const { tenant } = await readTenantPack({ directory: absoluteDirectory, publicBaseUrl: environment.PUBLIC_BASE_URL });
+    write(`Destino: ${maskDatabaseTarget(environment.DATABASE_URL)} · empresa: ${tenant.slug}`);
+    const pending = await listPendingMigrations(database);
+    if (pending.length > 0) {
+      write(`O banco de destino não tem as migrations aplicadas (${pending.length} pendente(s)): rode make db-migrate nele antes. O import nunca aplica migrations.`);
+      return 2;
+    }
+    if (!isDryRun && !process.argv.includes('--yes')) {
+      write('Nada foi gravado. Confira o destino acima e repita com CONFIRM=1 (make) ou --yes (script); use DRY_RUN=1 para só simular.');
+      return 2;
+    }
     const importer = await createTenantPackImporter({ database, environment });
-    const { slug, report } = await importer.import({ directory: resolve(directory), isDryRun, owner: readOwner() });
+    const { slug, report } = await importer.import({ directory: absoluteDirectory, isDryRun, owner: readOwner() });
     write(`${isDryRun ? 'Simulação (nada foi gravado)' : 'Importação concluída'}: ${slug}`);
     formatReport(report).forEach(write);
     return 0;
   } catch (error) {
-    if (isMissingTableError(error)) {
-      write('O banco ainda não tem as tabelas: rode make db-migrate antes (a simulação não aplica migrations).');
-      return 2;
-    }
     if (!(error instanceof TenantPackInvalidError)) throw error;
     write(`${error.message}:`);
     error.issues.forEach((issue) => write(`  - ${issue.file}: ${issue.message}`));

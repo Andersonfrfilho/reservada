@@ -30,7 +30,7 @@ make install && make dev       # Postgres (compose -p reservada, porta 5442) + m
 make api                       # API em http://localhost:4100 (serve /painel e /reservas já compilados)
 make panel / make site         # Vite com hot reload em 5180 / 5181 (proxy /v1 → 4100)
 make test ENV=test             # bun test (banco reservada_test); sem ENV=test o Makefile exporta o env.dev
-make tenant-import PACK=<dir> [DRY_RUN=1]   # importa o pacote de uma empresa (idempotente, com relatório)
+make tenant-import PACK=<dir> [DATABASE_URL=<url>] [DRY_RUN=1] [CONFIRM=1]   # importa o pacote (idempotente, com relatório); sem CONFIRM=1 só mostra o destino
 make e2e                       # roteiro Playwright (scripts/e2e/README.md)
 ```
 
@@ -104,7 +104,7 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
 - **Empresa = pacote** (`tenant-pack/v1`, módulo `apps/api/src/modules/tenantPack/`): tudo o que é de uma empresa (cadastro, site, aviso,
   horário, opções do menu do robô, FAQ, cardápio, pacotes, respostas rápidas, textos do robô editados, marca, fotos e `units`) mora num
   diretório com `tenant.json`, `faq.json`, `menuItems.json`, `packages.json`, `quickReplies.json`, `botTexts.json` (opcional),
-  `brand/` e `photos/`. `make tenant-import PACK=<dir> [DRY_RUN=1]` valida o pacote inteiro (todos os erros de uma vez) e aplica pelos
+  `brand/` e `photos/`. `make tenant-import PACK=<dir> [DRY_RUN=1] [CONFIRM=1]` valida o pacote inteiro (todos os erros de uma vez) e aplica pelos
   serviços do produto, idempotente por chave natural (slug, nome do pacote, nome do prato, pergunta, atalho, ação do menu), com
   relatório criado/atualizado/inalterado; imagens passam pelo `TenantMediaStore`. O exemplo completo e versionado é a **Pousada Exemplo**
   (`apps/api/src/infra/database/tenant-packs/pousada-exemplo/`): `make dev` (`db:seed`) importa esse pacote. O pacote de uma empresa real
@@ -145,5 +145,7 @@ pagamento pelo WhatsApp, painel React. Antes de escrever algo dessas áreas, ver
 - Orçamento, proposta, contrato, margem, divisão de lucro e custo de ferramenta embutido no preço não ficam no repositório.
 - O pacote de uma empresa real (`tenant-pack/v1`), os documentos comerciais e o protótipo ficam em
   `~/Documents/personal/ada-technology/projetos-fechados/<cliente>/` (`comercial/`, `dados/tenant-pack/`, `prototipo/`,
-  `historico/`), fora do git. Para subir uma empresa: `make tenant-import PACK=<dir>` e `DEFAULT_TENANT_SLUG` no deploy.
+  `historico/`), fora do git. Para subir uma empresa: `make tenant-import PACK=<dir> DATABASE_URL=<url> CONFIRM=1` e `DEFAULT_TENANT_SLUG` no deploy.
+  O import imprime o destino mascarado (host:porta/banco) e o slug antes de gravar, exige `CONFIRM=1`/`--yes`, recusa banco sem migrations e nunca as aplica.
+  `DATABASE_URL` vai na linha do make (vence o `env.dev`); exportado só no shell o Makefile recusa (o include o sobrescreve). `bun --env-file` já deixa a variável de ambiente vencer.
 - Antes de commitar: `git diff --cached | grep '^+' | grep -iFf ~/.config/reservada/forbidden-terms.txt` tem de sair vazio.

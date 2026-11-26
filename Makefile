@@ -1,5 +1,7 @@
 # Copyright (c) 2026 Ada Technology — Reservada. Proprietary, all rights reserved.
 ENV ?= dev
+# Value from the command line or the shell, before the env file is included (used by tenant-import's guard).
+INCOMING_DATABASE_URL := $(DATABASE_URL)
 include envs/env.$(ENV)
 export
 COMPOSE = docker compose -p $(PROJECT_NAME) --env-file envs/env.$(ENV)
@@ -24,10 +26,13 @@ panel:
 	bun run --cwd apps/frontend-panel dev
 site:
 	bun run --cwd apps/frontend-site dev
-# Applies a company pack (see apps/api/src/modules/tenantPack): make tenant-import PACK=<dir> [DRY_RUN=1]. Prints what was created/updated/left alone.
+# Applies a company pack (apps/api/src/modules/tenantPack): make tenant-import PACK=<dir> [DRY_RUN=1] [CONFIRM=1] [DATABASE_URL=<url>].
+# Without CONFIRM=1 (or DRY_RUN=1) it only shows the masked destination. DATABASE_URL must be a make argument: it beats the env file;
+# a DATABASE_URL exported in the shell does not (the include overrides it), so that case is refused. Never applies migrations.
 tenant-import:
 	@test -n "$(PACK)" || (echo "Informe PACK=<diretorio do pacote>"; exit 2)
-	bun run --cwd apps/api db:import-pack $(abspath $(PACK)) $(if $(DRY_RUN),--dry-run,)
+	@if [ -n "$(INCOMING_DATABASE_URL)" ] && [ "$(origin DATABASE_URL)" != "command line" ] && [ "$(INCOMING_DATABASE_URL)" != "$(DATABASE_URL)" ]; then echo "DATABASE_URL do shell seria ignorado (envs/env.$(ENV) vence). Use: make tenant-import PACK=... DATABASE_URL=<url>"; exit 2; fi
+	bun run --cwd apps/api db:import-pack $(abspath $(PACK)) $(if $(DRY_RUN),--dry-run,) $(if $(CONFIRM),--yes,)
 dev: up db-migrate db-seed
 	@echo "API: make api · Painel: make panel (http://localhost:5180) · Site: make site (http://localhost:5181)"
 test:

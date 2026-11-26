@@ -33,5 +33,8 @@ make install && make dev && make api
 
 Painel: http://localhost:4100/painel · Site: http://localhost:4100/reservas · Docs da API: http://localhost:4100/v1/docs
 
-Importar uma empresa: `make tenant-import PACK=<diretório do pacote> [DRY_RUN=1]` (formato `tenant-pack/v1`; exemplo em
+Importar uma empresa: `make tenant-import PACK=<diretório do pacote> [DATABASE_URL=<url>] [DRY_RUN=1] [CONFIRM=1]` (formato `tenant-pack/v1`; exemplo em
 `apps/api/src/infra/database/tenant-packs/pousada-exemplo/`). O deploy escolhe a empresa por `DEFAULT_TENANT_SLUG`.
+Sem `CONFIRM=1` o comando só mostra o destino (host:porta/banco, sem usuário nem senha) e a empresa; com `DRY_RUN=1` simula. Nunca aplica migrations
+(recusa banco sem elas: rode `make db-migrate` antes, no mesmo `DATABASE_URL`). `DATABASE_URL` tem de ir **na linha do make**: ele vence o `envs/env.dev`;
+exportado só no shell, o include do Makefile o sobrescreve e o comando recusa em vez de gravar no banco errado.

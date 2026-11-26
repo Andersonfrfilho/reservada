@@ -17,6 +17,9 @@ export type UpsertContactParams = {
 };
 
 export class ContactsRepository {
+  // Set by the composition root: keeps the customer registry in step with every phone that reaches the product.
+  onUpserted: ((contact: ContactRow) => void) | undefined;
+
   async upsert(params: UpsertContactParams): Promise<ContactRow> {
     const phone = params.isInternationalDigits && /^\d{8,15}$/.test(params.phone) ? params.phone : normalizePhone(params.phone);
     if (!phone) throw new ValidationError('Telefone inválido. Use DDD + número, ex.: (00) 99999-0000');
@@ -28,6 +31,7 @@ export class ContactsRepository {
       })
       .returning();
     if (!row) throw new NotFoundError('Contato');
+    this.onUpserted?.(row);
     return row;
   }
 

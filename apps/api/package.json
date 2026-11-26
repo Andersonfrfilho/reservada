@@ -17,6 +17,8 @@
     "@adatechnology/catalog-module": "0.3.0",
     "@adatechnology/content-contracts": "0.1.0",
     "@adatechnology/content-module": "0.1.0",
+    "@adatechnology/customer-contracts": "0.1.1",
+    "@adatechnology/customer-module": "0.1.3",
     "@adatechnology/meta-whatsapp-contracts": "0.11.0",
     "@adatechnology/meta-whatsapp-module": "0.14.0",
     "@adatechnology/module-http": "0.2.0",

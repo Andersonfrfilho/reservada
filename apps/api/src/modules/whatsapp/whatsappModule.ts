@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 
 import { createMetaWhatsAppModule, type MetaWhatsAppModule, type MetaWhatsAppModuleConfig } from '@adatechnology/meta-whatsapp-module';
 import type { FlowRunnerConfig, FlowTextResolver } from '@adatechnology/meta-whatsapp-module';
+import { PREVIEW_MEDIA_ID_PREFIX } from '@adatechnology/meta-whatsapp-contracts';
 
 import { WHATSAPP_MODE, type Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
@@ -16,7 +17,9 @@ import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { BUSINESS_TIME_ZONE } from '@/shared/time/dates';
 
 import { createPostgresInboundQueue, InboundWorker } from './postgresInboundQueue';
+import { PostgresMediaStorage } from './postgresMediaStorage';
 import { createPostgresNonceStore } from './postgresNonceStore';
+import { restoreSimulatorMimeType } from './simulatorMime';
 import type { BotFlowServices } from './flows/botFlow.types';
 import { CATALOG_PATH, GREETING_KEYWORDS, HANDOFF_KEYWORDS, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS, SEND_RETRY } from './flows/botFlows.constant';
 import { createOrderTimeValidator } from './flows/orderActions';
@@ -32,6 +35,8 @@ export type WhatsAppModule = {
   readonly module: MetaWhatsAppModule;
   readonly worker: InboundWorker;
   readonly isSimulator: boolean;
+  // Conversation files (inbound media, simulator uploads): bytes in Postgres, downloads by short-lived signed link.
+  readonly mediaStorage: PostgresMediaStorage;
   // Signs simulator deliveries; random per boot in simulator mode, so nothing outside this process can forge one.
   readonly appSecret: string;
 };
@@ -120,21 +125,30 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
   const { database } = params;
   const config = buildConfig(params);
   let createdModule: MetaWhatsAppModule | undefined;
+  const mediaStorage = new PostgresMediaStorage(database, config.appSecret);
+  const isSimulator = params.environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR;
   const module = createMetaWhatsAppModule({
     db: database,
     config,
     nonceStore: createPostgresNonceStore(database),
     providers: {
       inboundQueue: createPostgresInboundQueue(database),
+      objectStorage: mediaStorage,
       realtime: createRealtimeBridge({ database, realtimeHub: params.realtimeHub }),
     },
     features: {
       flowRunner: buildFlowRunner(params),
-      previewContacts: params.environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR,
+      previewContacts: isSimulator,
+      // Simulator only: lets the test customer "send" a file; never on in staging or production with the real Meta.
+      previewMedia: isSimulator,
     },
     hooks: createWhatsAppHooks({
       database, contactsRepository: params.contactsRepository,
       requestHuman: async (request) => { await createdModule?.conversations.requestHuman.execute(request); },
+      ingestMedia: async (media) => {
+        const stored = await createdModule?.ingestInboundMedia?.execute(media);
+        if (stored && media.sourceMediaId.startsWith(PREVIEW_MEDIA_ID_PREFIX)) await restoreSimulatorMimeType({ database, uploadId: stored.uploadId, mimeType: media.mimeType });
+      },
     }),
   });
   createdModule = module;
@@ -142,7 +156,7 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
     module, services: { ...params.services, database, realtimeHub: params.realtimeHub, contactsRepository: params.contactsRepository, botTexts: params.botTexts },
   });
   const worker = new InboundWorker({ database, process: (job) => module.webhook.processInboundDispatch.execute(job) });
-  return { module, worker, isSimulator: params.environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR, appSecret: config.appSecret };
+  return { module, worker, isSimulator, mediaStorage, appSecret: config.appSecret };
 }
       ...(params.onHumanRequested ? { onHumanRequested: params.onHumanRequested } : {}),
       ingestMedia: async (media) => {

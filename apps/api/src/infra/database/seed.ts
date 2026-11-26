@@ -2,6 +2,8 @@
 import { join } from 'node:path';
 
 import { environment, type Environment } from '@/config/environment';
+import { seedExampleCustomers } from '@/modules/customers/exampleCustomers';
+import { TenantsService } from '@/modules/tenants/tenants.service';
 import { createTenantPackImporter } from '@/modules/tenantPack/tenantPack.importer';
 import type { ImportTenantPackResult } from '@/modules/tenantPack/tenantPack.importer';
 import { createLogger } from '@/shared/logging/logger';
@@ -25,6 +27,8 @@ export async function seedExampleTenant(params: { readonly database: Database; r
 if (import.meta.main) {
   await runMigrations();
   const { slug, report } = await seedExampleTenant({ database, environment });
+  const tenant = await new TenantsService(database).findBySlug(slug);
+  await seedExampleCustomers({ database, tenantId: tenant.id });
   logger.info('example tenant seeded', { slug, tenant: report.tenant, packages: report.packages, menuItems: report.menuItems });
   await closeDatabase();
 }

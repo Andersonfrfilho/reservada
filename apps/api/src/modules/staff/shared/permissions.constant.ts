@@ -12,6 +12,8 @@ export type StaffStatus = (typeof STAFF_STATUS)[keyof typeof STAFF_STATUS];
 
 export const PERMISSION = {
   CONVERSATIONS_MANAGE: 'conversations:manage',
+  CUSTOMERS_READ: 'customers:read',
+  CUSTOMERS_WRITE: 'customers:write',
   RESERVATIONS_MANAGE: 'reservations:manage',
   ORDERS_MANAGE: 'orders:manage',
   CATALOG_READ: 'catalog:read',
@@ -28,6 +30,7 @@ export type Permission = (typeof PERMISSION)[keyof typeof PERMISSION];
 
 const FRONT_DESK_PERMISSIONS: readonly Permission[] = [
   PERMISSION.CONVERSATIONS_MANAGE,
+  PERMISSION.CUSTOMERS_READ,
   PERMISSION.RESERVATIONS_MANAGE,
   PERMISSION.ORDERS_MANAGE,
   PERMISSION.CATALOG_READ,
@@ -36,6 +39,7 @@ const FRONT_DESK_PERMISSIONS: readonly Permission[] = [
 
 const MANAGER_PERMISSIONS: readonly Permission[] = [
   ...FRONT_DESK_PERMISSIONS,
+  PERMISSION.CUSTOMERS_WRITE,
   PERMISSION.CATALOG_MANAGE,
   PERMISSION.CONTENT_MANAGE,
   PERMISSION.BOT_MANAGE,

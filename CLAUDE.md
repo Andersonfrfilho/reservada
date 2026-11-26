@@ -53,7 +53,7 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   Contatos (nome) em `contacts`, atualizados pelo hook `onMessageReceived`. Simulador: `WHATSAPP_MODE=simulator`,
   `appSecret` aleatório por boot, número de teste com `0` na frente (`toPreviewContact`), sem rota de webhook.
 - SDKs da casa (versões exatas): `meta-whatsapp-contracts` 0.11.0, `meta-whatsapp-module` 0.14.0, `conversations-ui` 0.19.1,
-  `user-contracts` 0.5.0, `user-module`/`user-ui` 0.5.1, `products-ui` 0.3.1.
+  `user-contracts` 0.5.0, `user-module`/`user-ui` 0.5.1, `products-ui` 0.3.1, `customer-module` 0.1.3, `customer-contracts` 0.1.1, `customers-ui` 0.1.0.
 - Respostas rápidas (`meta-whatsapp-module` 0.14.0): rotas `/v1/whatsapp/quick-replies` (`modules/whatsapp/quickRepliesHttp.ts`, no `combineModuleHttp`);
   leitura com `conversations:manage`, escrita só com `bot:manage` (dono e gerente). Painel: picker na conversa e Robô → Respostas rápidas
   (`QuickRepliesWorkspace`). As respostas iniciais vêm do pacote da empresa (`quickReplies.json`, idempotente por atalho). Só texto.
@@ -124,6 +124,15 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   fica **fora** do repositório (`ada-technology/projetos-fechados/<cliente>/dados/tenant-pack/`).
   Só a primeira unidade de `units` (sede) é usada hoje; as demais esperam a spec 005.
 - Dinheiro em centavos inteiros (exato; a regra de banco proíbe ponto flutuante).
+- Clientes (2026-11-26): `customer-module` 0.1.3 + `customers-ui` 0.1.0 (`modules/customers/`; migrations no schema `customer`, rodadas em `runMigrations`).
+  Rotas do módulo no `combineModuleHttp`, base `/v1/clients` (`/customers`, `/customer-settings`): leitura `customers:read` (dono, gerente, recepção), escrita
+  histórico `GET /v1/clients/customers/:id/activity` (reservas, pedidos, conversas e conta do site pelo telefone canônico) e `POST /v1/clients/backfill`.
+  `CustomersSyncService` liga tudo por telefone sem duplicar: hook `ContactsRepository.onUpserted` (WhatsApp, reserva, pedido), `GuestsService.onAccountCreated`
+- Documentos e Conexão do WhatsApp (2026-11-26): arquivos das conversas pelo `meta-whatsapp-module` (`documents`) com `PostgresMediaStorage` (tabela
+  assinado de 5 min (`mediaUrlSigner.ts`, `GET /v1/whatsapp/files/:token`, `nosniff`, `Content-Disposition`); lista `GET /v1/whatsapp/documents` (busca, tipo, período, quem
+  (`features.previewMedia`, só `WHATSAPP_MODE=simulator`). `GET /v1/whatsapp/connection` (`bot:manage`) mostra modo de teste ou credenciais configuradas, sem segredo.
+  Painel: grupo "WhatsApp" no menu (Conversas, Documentos `/painel/documentos`, Respostas rápidas `/painel/whatsapp/respostas`, Conexão `/painel/whatsapp/conexao`);
+  `SdkSelectSkin` troca o `<select>` nativo das telas dos SDKs pelo `SelectMenu`.
 
 ## SDKs da casa primeiro (regra, 2026-11-25)
 

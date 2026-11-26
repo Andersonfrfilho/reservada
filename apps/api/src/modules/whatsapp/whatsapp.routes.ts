@@ -86,8 +86,18 @@ const simulatorCommandSchema = z.object({
     z.object({ kind: z.literal('text'), from: previewNumberSchema, text: z.string().trim().min(1).max(1000) }),
     z.object({ kind: z.literal('buttonReply'), from: previewNumberSchema, reply: replySchema }),
     z.object({ kind: z.literal('listReply'), from: previewNumberSchema, reply: replySchema }),
+    z.object({ kind: z.literal('audio'), from: previewNumberSchema, mediaId: z.string().min(1).max(300) }),
+    z.object({
+      kind: z.literal('media'), from: previewNumberSchema, mediaType: z.enum(['image', 'video', 'audio', 'document', 'sticker']), mediaId: z.string().min(1).max(300),
+      mimeType: z.string().max(128).optional(), filename: z.string().max(200).optional(), caption: z.string().max(1000).optional(),
+    }),
   ]),
 });
+
+// Zod marks an absent optional field as `undefined`; the SDK's command type wants it missing.
+function withoutUndefined<TCommand extends object>(command: TCommand): Parameters<WhatsAppModule['module']['webhook']['buildPreviewPayload']>[0] {
+  return Object.fromEntries(Object.entries(command).filter(([, value]) => value !== undefined)) as Parameters<WhatsAppModule['module']['webhook']['buildPreviewPayload']>[0];
+}
 
 function buildSimulatorRoutes(dependencies: WhatsAppRoutesDependencies): RouteDefinition[] {
   const { database, whatsapp, conversationsService } = dependencies;
@@ -113,7 +123,7 @@ function buildSimulatorRoutes(dependencies: WhatsAppRoutesDependencies): RouteDe
         const { tenantId } = actorOf(context);
         const { command, profileName } = context.body;
         const whatsappNumber = command.from;
-        const payload = whatsapp.module.webhook.buildPreviewPayload(command, profileName ? { profileName } : undefined);
+        const payload = whatsapp.module.webhook.buildPreviewPayload(withoutUndefined(command), profileName ? { profileName } : undefined);
         const rawBody = JSON.stringify(payload);
         const signatureHeader = `${SIGNATURE_PREFIX}${createHmac('sha256', whatsapp.appSecret).update(rawBody).digest('hex')}`;
         await whatsapp.module.webhook.receive.execute({ companyId: tenantId, rawBody, signatureHeader });

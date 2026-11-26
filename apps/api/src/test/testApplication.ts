@@ -74,6 +74,7 @@ export async function resetDatabase(): Promise<void> {
   await database.execute(sql`DROP SCHEMA IF EXISTS catalog CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS notification CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS content CASCADE`);
+  await database.execute(sql`DROP SCHEMA IF EXISTS customer CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS drizzle CASCADE`);
   await database.execute(sql`CREATE SCHEMA public`);
   await runMigrations();
@@ -114,7 +115,8 @@ function startFakeGraph(params: { readonly sent: SentMessage[]; readonly failure
   });
 }
 
-export async function createTestContext(options: { readonly now?: () => Date } = {}): Promise<TestContext> {
+export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment> } = {}): Promise<TestContext> {
+  const appEnvironment = { ...environment, ...options.environmentOverride };
   await resetDatabase();
   const sent: SentMessage[] = [];
   const failures = { remaining: 0, connectionDrops: 0 };
@@ -130,7 +132,7 @@ export async function createTestContext(options: { readonly now?: () => Date } =
     return realFetch(input, init);
   }, realFetch) as typeof fetch;
   const application = createApplication({
-    environment, database, userModule: await createStaffUserModule({ database, environment }), graphBaseUrl, ...(options.now ? { now: options.now } : {}),
+    environment: appEnvironment, database, userModule: await createStaffUserModule({ database, environment: appEnvironment }), graphBaseUrl, ...(options.now ? { now: options.now } : {}),
   });
   await application.initialize();
 

@@ -148,3 +148,16 @@ fieldset.field { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
 .sdk-panel table th { font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-soft); background: #f7fafa; }
 .sdk-panel table td { border-color: #edf1f1; }
 .sdk-panel h1, .sdk-panel h2 { font-weight: 700; color: var(--ink); }
+
+/* content-ui (Novidades) reads its own --adc-* tokens: map them to the panel palette so no SDK blue is left. */
+.sdk-panel {
+  --adc-accent: var(--teal-dark);
+  --adc-on-accent: #fff;
+  --adc-text: var(--ink);
+  --adc-muted: var(--ink-soft);
+  --adc-border: #dfe6e6;
+  --adc-canvas: #f7fafa;
+  --adc-danger: var(--red);
+  --adc-radius-base: 12px;
+  --adc-font-title: inherit;
+}

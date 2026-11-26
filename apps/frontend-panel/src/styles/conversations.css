@@ -80,5 +80,6 @@
 .summary-full-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Composer: the text field sits inside the rounded pill; focus shows on the pill, not as a square box around the text. */
-.reservada-conversations :is(textarea, input[type='text']):focus-visible { outline: none; box-shadow: none; }
-.reservada-conversations :has(> :is(textarea, input[type='text']):focus-visible) { box-shadow: 0 0 0 3px var(--teal-tint); }
+.reservada-conversations :has(> textarea) > textarea { border-color: transparent; background: transparent; }
+.reservada-conversations textarea:focus-visible { outline: none; box-shadow: none; }
+.reservada-conversations :has(> textarea:focus-visible) { box-shadow: 0 0 0 3px var(--teal-tint); }

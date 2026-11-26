@@ -58,7 +58,6 @@
 .showcase .btn-primary:hover { background: var(--teal-deep); }
 .showcase .btn-light { background: var(--peach); color: var(--teal-deep); }
 .showcase .btn-ghost { background: transparent; color: var(--teal-dark); border-color: var(--teal-dark); }
-.showcase .btn-ghost-light { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.7); }
 
 .showcase .site-footer { padding: 28px 16px; text-align: center; color: var(--ink-soft); font-size: 0.9rem; }
 .showcase .site-footer p { margin: 2px 0; }

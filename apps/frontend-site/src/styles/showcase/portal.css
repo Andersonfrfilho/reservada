@@ -1,8 +1,6 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
 /* Ported from the approved prototype, scoped under .showcase. */
 .showcase .wa-alt { flex: none; text-decoration: none; color: var(--teal-deep); }
-.showcase .wa-alt.is-light { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.4); color: #fff; }
-.showcase .wa-alt.is-light:hover { background: rgba(255, 255, 255, 0.24); }
 .showcase .offer-actions .wa-alt { flex: none; }
 .showcase .booking-actions { display: flex; align-items: center; gap: 8px; }
 .showcase .booking-actions .btn { flex: 1; justify-content: center; }

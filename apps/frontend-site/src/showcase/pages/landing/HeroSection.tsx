@@ -4,12 +4,9 @@ import { Link } from 'react-router-dom';
 
 import { Icon } from '../../components/Icon';
 import { BrandImage } from '../../../components/BrandImage';
-import { WhatsAppAlt } from '../../components/WhatsAppAlt';
 import { useSiteIdentity, useSitePhotos, useSitePresentation } from '../../../context/SiteContext';
-import { useWhatsAppUrl } from '../../hooks/useWhatsAppUrl';
 
 export function HeroSection(): ReactNode {
-  const whatsAppUrl = useWhatsAppUrl();
   const { name, tagline, placeLabel } = useSiteIdentity();
   const [heroPhoto] = useSitePhotos().hero;
   const { heroHighlights } = useSitePresentation();
@@ -29,10 +26,6 @@ export function HeroSection(): ReactNode {
         )}
         <div className="hero-actions hero-anim">
           <Link className="btn btn-light" to={{ hash: '#disponibilidade' }}><Icon name="calendar" />Ver datas e reservar</Link>
-          {whatsAppUrl !== undefined && (
-            <a className="btn btn-ghost-light" href={whatsAppUrl} target="_blank" rel="noreferrer"><Icon name="message" />Conversar</a>
-          )}
-          <WhatsAppAlt isLight />
         </div>
       </div>
       <BrandImage variant="light" className="hero-logo hero-anim" alt={`Logotipo de ${name}`} />

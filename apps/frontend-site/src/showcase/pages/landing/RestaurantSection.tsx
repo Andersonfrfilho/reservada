@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 
 import { useSitePhotos, useSitePresentation } from '../../../context/SiteContext';
 import { Icon } from '../../components/Icon';
-import { WhatsAppAlt } from '../../components/WhatsAppAlt';
 import { useWhatsAppUrl } from '../../hooks/useWhatsAppUrl';
 import { RESTAURANT_OFFER_ID } from '../../buildOffers';
 
@@ -31,7 +30,6 @@ export function RestaurantSection(): ReactNode {
               <a className="btn btn-primary" href={whatsAppUrl} target="_blank" rel="noreferrer"><Icon name="utensils" />Reservar mesa</a>
             )}
             <Link className="btn btn-ghost" to={`/detalhe?id=${RESTAURANT_OFFER_ID}`}><Icon name="camera" />Fotos e detalhes</Link>
-            <WhatsAppAlt />
           </div>
         </div>
         {sidePhoto !== undefined && (

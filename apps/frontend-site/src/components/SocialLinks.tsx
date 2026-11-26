@@ -6,10 +6,11 @@ import { useSiteName } from '../context/SiteContext';
 import { resolveSocialUrl, SOCIAL_LABELS, SOCIAL_ORDER } from '../lib/socialLinks';
 import { SocialIcon } from './SocialIcon';
 
+// WhatsApp is the page's floating button, not a second link here.
 export function SocialLinks({ links }: { links: SocialLinksData }): ReactNode {
   const siteName = useSiteName();
   const entries = SOCIAL_ORDER.flatMap((network) => {
-    const url = resolveSocialUrl(network, links[network]);
+    const url = network === 'whatsapp' ? undefined : resolveSocialUrl(network, links[network]);
     return url === undefined ? [] : [{ network, url }];
   });
   if (entries.length === 0) return null;

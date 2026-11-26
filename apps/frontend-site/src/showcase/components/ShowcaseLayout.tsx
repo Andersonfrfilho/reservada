@@ -10,11 +10,11 @@ import { BookingProvider } from '../BookingContext';
 import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
 import { useScrollToHash } from '../hooks/useScrollToHash';
 import { useShowcase } from '../ShowcaseContext';
-import { ChatFab } from './ChatFab';
 import { ShowcaseFooter } from './ShowcaseFooter';
 import { ShowcaseNav } from './ShowcaseNav';
+import { WhatsAppFab } from './WhatsAppFab';
 
-// Shell of every page, as in the prototype: sticky nav, page, social band, footer with the Ada attribution, chat button.
+// Shell of every page, as in the prototype: sticky nav, page, social band, footer with the Ada attribution, WhatsApp button.
 export function ShowcaseLayout(): ReactNode {
   const rootRef = useRef<HTMLDivElement>(null);
   const state = useSite();
@@ -38,7 +38,7 @@ export function ShowcaseLayout(): ReactNode {
       </div>
       <div className="showcase">
         <ShowcaseFooter isLanding={isLanding} />
-        <ChatFab />
+        <WhatsAppFab />
       </div>
       <SiteOverlays />
     </BookingProvider>

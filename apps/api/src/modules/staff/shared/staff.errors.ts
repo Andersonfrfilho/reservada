@@ -19,12 +19,6 @@ export class AccountLockedError extends DomainError {
   }
 }
 
-export class AccountInactiveError extends DomainError {
-  constructor() {
-    super({ code: ERROR_CODES.ACCOUNT_INACTIVE, message: 'Este acesso foi desativado', status: 403 });
-  }
-}
-
 export class EmailAlreadyUsedError extends DomainError {
   constructor() {
     super({ code: ERROR_CODES.EMAIL_ALREADY_USED, message: 'Já existe um cadastro com este e-mail', status: 409 });

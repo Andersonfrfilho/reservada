@@ -15,6 +15,41 @@
       "when": 1795619657043,
       "tag": "0001_delivery_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795644473421,
+      "tag": "0002_sdk_whatsapp",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795647064327,
+      "tag": "0003_staff_to_user_module",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795647585684,
+      "tag": "0004_catalog_module",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795648505629,
+      "tag": "0005_bot_texts_to_notification",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795663427112,
+      "tag": "0006_site_link_menu_action",
+      "breakpoints": true
     }
   ]
 }

@@ -53,3 +53,42 @@ Total estimado: 100–140 h, mais os ciclos de revisão e publicação dos pacot
 - Nenhum app hoje roda o `meta-whatsapp-module` em `Bun.serve` sem Redis: o Reservada seria o primeiro.
 - O formato de migrations do `meta-whatsapp-module` provavelmente não roda no drizzle 0.45 (não testado).
 - Migração de dados das tabelas próprias (conversas, mensagens, usuários) com o sistema em uso.
+
+## Decisão T3.2 — Área do hóspede (2026-11-26): MANTER a atual
+Pergunta: passar o hóspede para o `user-module` 0.4.0 (público `guest`, `signUp`) ou manter `guest_accounts` + `guest_sessions`?
+
+O que o 0.4.0 cobre, e é seguro: `audience` por instância (o índice único, toda leitura e toda escrita levam o público; o `aud` do JWT
+muda; refresh de um público não abre sessão no outro), `lockout` com hooks e `signUp` com perfil fixado pelo app. A separação equipe × hóspede
+na mesma empresa estaria resolvida. Mesmo assim, migrar hoje **não é viável sem mudar comportamento visível ou sem migration destrutiva**:
+
+1. **Telefone e dados do hóspede.** `user.users` não tem telefone nem atributos livres (`UserProfile`: id, e-mail, nome, perfil, empresa,
+   ativo). A área do hóspede mostra o telefone, o pré-reserva o usa e `GuestMe` o devolve. Exigiria tabela própria ao lado, a mesma
+   `guest_accounts` com outro nome.
+2. **Modelo de sessão.** O hóspede tem cookie opaco de 30 dias (`reservada_guest`, `Path=/v1/public`) e o site só conhece cookie. O módulo
+   entrega token de acesso JWT (15 min) + cookie de refresh em `/auth/*`: o site precisaria guardar o token em memória, renovar e mudar o
+   contrato `/v1/public/:slug/guests*` (`api-contract.md`). É mudança visível e de contrato, fora do "sem mudar comportamento".
+3. **Dados existentes e FK.** `reservations.guest_account_id` aponta para `guest_accounts`. Migrar contas para `user.users` pede copiar as
+   linhas (os hashes são `Bun.password`, compatíveis nos dois lados), remapear os ids e trocar a FK; aposentar as tabelas é `DROP`, e migration
+   destrutiva só com OK do dono. Mantendo as duas fontes, o risco é maior que o ganho.
+4. **Sem ganho de segurança.** O código atual já tem o que o módulo ofereceria: bloqueio após 5 tentativas (15 min, `UPDATE` atômico), hash
+   com verificação fantasma contra enumeração por tempo, cookie `HttpOnly` com caminho próprio, e nenhuma ligação com a identidade da equipe
+   (equipe é JWT do módulo `staff`; hóspede não tem JWT). Provado por testes novos (`guestAudience.test.ts`).
+
+Mudaria a decisão: o `user-module` oferecer atributos por usuário (ou telefone) e sessão por cookie opaco, ou o Anderson aprovar a mudança de
+contrato do site e a migration de dados. Lacunas gerais registradas em `design-fase1.md` (22 e 23); nada do Sítio entra no SDK.
+
+## Decisão: migrations destrutivas (T4.2, 2026-11-26)
+
+Decidido pelo Anderson: **aceita-se perder o histórico de conversas e mensagens** do Pacote A (tabelas próprias
+`conversations`, `messages`, `inbound_messages`, derrubadas pela `0002_sdk_whatsapp`). Não há conversa real ainda; o
+robô recomeça cada contato do zero. Equipe (`0003`), cardápio/pacotes/fotos (`0004`) e textos editados do robô
+(`0005`, com as variáveis traduzidas) são copiados com os mesmos ids; as tabelas de origem saem depois da cópia.
+
+Roteiro obrigatório em qualquer banco com dados (T4.3 e produção):
+1. **Antes:** `pg_dump -Fc` do banco inteiro, guardado fora do Railway (nome com data e commit), e conferir que o
+   arquivo restaura (`pg_restore --list`).
+2. Deploy da branch; as migrations 0002–0006 rodam no boot. Conferir: login da equipe, cardápio e pacotes no painel,
+   Robô → Textos com os textos editados, simulador/WhatsApp respondendo.
+3. Passos de "Bancos existentes" do `evidence.md` (grafos afetados recriados pelo seed).
+4. **Volta:** parar o serviço, `pg_restore --clean --if-exists` do dump do passo 1 num banco novo (ou no mesmo, vazio),
+   e redeploy do commit do `main` anterior ao merge. Nada das tabelas do SDK precisa ser preservado na volta.

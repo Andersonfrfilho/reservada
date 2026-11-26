@@ -1,0 +1,55 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
+import type { TenantsService } from '@/modules/tenants/tenants.service';
+
+import type { MenuItemView, MenuItemsService } from './menuItems.service';
+import type { PackageView, PackagesService } from './packages.service';
+
+const SHOWCASE_CACHE_SECONDS = 60;
+
+export type ShowcaseRoutesDependencies = {
+  readonly tenantsService: TenantsService;
+  readonly packagesService: PackagesService;
+  readonly menuItemsService: MenuItemsService;
+};
+
+export type ShowcasePackage = Pick<PackageView, 'id' | 'category' | 'name' | 'description' | 'priceCents' | 'priceNote' | 'includes' | 'capacity' | 'notes' | 'amenities' | 'photoUrl'>;
+export type ShowcaseMenuItem = Pick<MenuItemView, 'id' | 'name' | 'description' | 'priceCents' | 'photoUrl'>;
+export type ShowcaseMenuSection = { readonly name: string; readonly items: ShowcaseMenuItem[] };
+
+// Public showcase of the site (landing, products and detail pages): active packages and available dishes, read from
+// the catalog-module. Explicit projection: positions, pause flags and anything internal stay on the server.
+export function buildShowcaseRoutes(dependencies: ShowcaseRoutesDependencies): RouteDefinition[] {
+  return [defineRoute({
+    method: 'GET', path: '/v1/public/:slug/showcase', auth: ROUTE_AUTH.PUBLIC, tag: 'Público', summary: 'Vitrine pública: pacotes e cardápio',
+    handler: async (context) => {
+      const tenant = await dependencies.tenantsService.findBySlug(context.params['slug'] ?? '');
+      const [packages, menuItems] = await Promise.all([
+        dependencies.packagesService.list({ tenantId: tenant.id, onlyActive: true }),
+        dependencies.menuItemsService.list({ tenantId: tenant.id, onlyAvailable: true }),
+      ]);
+      const body = JSON.stringify({ data: { packages: packages.map(toShowcasePackage), menu: { sections: groupMenu(menuItems) } } });
+      return { response: new Response(body, { headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': `public, max-age=${SHOWCASE_CACHE_SECONDS}`,
+      } }) };
+    },
+  })];
+}
+
+function toShowcasePackage(item: PackageView): ShowcasePackage {
+  return {
+    id: item.id, category: item.category, name: item.name, description: item.description, priceCents: item.priceCents,
+    priceNote: item.priceNote, includes: item.includes, capacity: item.capacity, notes: item.notes, amenities: item.amenities, photoUrl: item.photoUrl,
+  };
+}
+
+function groupMenu(items: readonly MenuItemView[]): ShowcaseMenuSection[] {
+  const sections = new Map<string, ShowcaseMenuItem[]>();
+  for (const item of items) {
+    const section = sections.get(item.category) ?? [];
+    section.push({ id: item.id, name: item.name, description: item.description, priceCents: item.priceCents, photoUrl: item.photoUrl });
+    sections.set(item.category, section);
+  }
+  return [...sections].map(([name, sectionItems]) => ({ name, items: sectionItems }));
+}

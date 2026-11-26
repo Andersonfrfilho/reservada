@@ -8,6 +8,16 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@adatechnology/content-contracts": "0.1.0",
+    "@adatechnology/content-ui": "0.1.0",
+    "@adatechnology/conversations-ui": "0.17.0",
+    "@adatechnology/meta-whatsapp-contracts": "0.9.0",
+    "@adatechnology/notification-client": "0.5.0",
+    "@adatechnology/notification-ui": "0.7.3",
+    "@adatechnology/products-ui": "0.3.0",
+    "@adatechnology/user-ui": "0.4.0",
+    "@tanstack/react-query": "5.108.4",
+    "@xyflow/react": "12.12.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"
@@ -17,6 +27,9 @@
     "@types/react": "^19.3.2",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "5",
+    "autoprefixer": "10.7.0",
+    "postcss": "8.5.33",
+    "tailwindcss": "3.4.19",
     "typescript": "5.9",
     "vite": "7"
   }

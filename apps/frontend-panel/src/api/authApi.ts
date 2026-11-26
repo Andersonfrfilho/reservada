@@ -2,7 +2,7 @@
 import { request, setAccessToken } from './http';
 import type { LoginResult, StaffMe } from './types';
 
-export async function login(params: { email: string; password: string }): Promise<StaffMe> {
+export async function login(params: { email: string; password: string; rememberMe?: boolean }): Promise<StaffMe> {
   const result = await request<LoginResult>('/auth/login', { method: 'POST', body: params, isAuthless: true });
   setAccessToken(result.accessToken);
   return result.staff;

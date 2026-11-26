@@ -1,0 +1,82 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { useEffect, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+
+import { BookingBox } from '../components/BookingBox';
+import { DetailGallery } from '../components/DetailGallery';
+import { Icon } from '../components/Icon';
+import { OfferCard } from '../components/OfferCard';
+import { PillList } from '../components/PillList';
+import { ShowcaseState } from '../components/ShowcaseState';
+import type { Offer, OfferItem } from '../offer.types';
+import { useShowcase } from '../ShowcaseContext';
+
+const BACK_LINKS = { lodging: '/#hospedagem', event: '/#eventos', restaurant: '/#restaurante' } as const;
+const SECTION_TITLES = [
+  { key: 'amenities', title: 'O que tem', icon: 'check-circle' },
+  { key: 'included', title: 'Incluso', icon: 'sparkles' },
+  { key: 'schedule', title: 'Horários', icon: 'clock' },
+  { key: 'rules', title: 'Regras e condições', icon: 'shield' },
+] as const;
+
+function DetailSection({ title, icon, items }: { readonly title: string; readonly icon: string; readonly items: readonly OfferItem[] }): ReactNode {
+  if (items.length === 0) return null;
+  return (
+    <section className="detail-card" data-reveal="">
+      <h2><Icon name={icon} />{title}</h2>
+      <ul className="detail-list">{items.map((item) => <li key={item.label}><Icon name={item.icon} /><span>{item.label}</span></li>)}</ul>
+    </section>
+  );
+}
+
+function OfferDetail({ offer, related }: { readonly offer: Offer; readonly related: readonly Offer[] }): ReactNode {
+  return (
+    <>
+      <div className="detail-head">
+        <Link className="detail-back" to={BACK_LINKS[offer.kind]}><Icon name="arrow-left" /><span>Voltar</span></Link>
+        <span className="offer-eyebrow">{offer.eyebrow}</span>
+        <h1>{offer.title}</h1>
+        <p className="detail-summary">{offer.summary}</p>
+        <PillList pills={offer.pills} />
+      </div>
+      <DetailGallery key={offer.id} photos={offer.photos} />
+      <div className="detail-layout">
+        <div className="detail-main">
+          {SECTION_TITLES.map((section) => <DetailSection key={section.key} title={section.title} icon={section.icon} items={offer[section.key]} />)}
+        </div>
+        <BookingBox offer={offer} />
+      </div>
+      {related.length > 0 && (
+        <section className="detail-related">
+          <h2>Outras opções</h2>
+          <div className="offer-grid">{related.map((other) => <OfferCard key={other.id} offer={other} variant="compact" />)}</div>
+        </section>
+      )}
+    </>
+  );
+}
+
+// docs/preview/detalhe.html (?id=…), filled from the catalog.
+export function DetailPage(): ReactNode {
+  const showcase = useShowcase();
+  const offerId = useSearchParams()[0].get('id') ?? '';
+  const offers = showcase.status === 'ready' ? showcase.offers.all : [];
+  const offer = offers.find((candidate) => candidate.id === offerId);
+  useEffect(() => {
+    if (offer !== undefined) document.title = `${offer.title} — Sítio da Véinha`;
+  }, [offer]);
+  if (showcase.status !== 'ready') return <main className="detail" id="detail"><ShowcaseState state={showcase} /></main>;
+  return (
+    <main className="detail" id="detail">
+      {offer === undefined ? (
+        <div className="detail-head">
+          <h1>Não encontramos essa opção</h1>
+          <p className="detail-summary">O link pode estar incompleto.</p>
+          <Link className="btn btn-primary" to="/#hospedagem"><Icon name="arrow-left" /><span>Ver hospedagens</span></Link>
+        </div>
+      ) : (
+        <OfferDetail offer={offer} related={offers.filter((other) => other.id !== offer.id && other.kind === offer.kind)} />
+      )}
+    </main>
+  );
+}

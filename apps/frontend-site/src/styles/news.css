@@ -1,0 +1,15 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Colors and fonts of the site (docs/preview) for the content-ui blocks. */
+.showcase .news-page {
+  --adc-accent: var(--teal-dark);
+  --adc-surface: var(--white);
+  --adc-text: var(--ink);
+  --adc-muted: var(--ink-soft);
+  --adc-border: var(--line);
+  --adc-canvas: var(--cream);
+  --adc-radius-base: var(--radius);
+  --adc-font-body: 'Space Grotesk', system-ui, sans-serif;
+  --adc-font-title: 'Fraunces', Georgia, serif;
+  --adc-max-content-width: 46rem;
+}
+.showcase .news-page .adc-root { background: transparent; }

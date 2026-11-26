@@ -23,7 +23,7 @@ export type CookieInstruction = {
   readonly name: string;
   readonly value: string;
   readonly path: string;
-  readonly maxAgeSeconds: number;
+  readonly maxAgeSeconds?: number;
   readonly sameSite: 'Strict' | 'Lax';
 };
 

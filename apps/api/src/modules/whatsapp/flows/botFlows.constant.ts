@@ -1,0 +1,109 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+export const FLOW_KEY = {
+  MAIN: 'main',
+  MENU: 'menu',
+  ANYTHING_ELSE: 'anything_else',
+  RELEASED: 'released',
+  FAQ: 'faq',
+  LODGING: 'lodging',
+  EVENTS: 'events',
+  RESTAURANT: 'restaurant',
+  ORDER: 'order',
+  RESERVATION: 'reservation',
+} as const;
+
+export const FLOW_ACTION = {
+  SET_CONTEXT: 'set_context',
+  CHECK_OPTIONS: 'check_options',
+  CHECK_TEXT_LENGTH: 'check_text_length',
+  DESCRIBE_PACKAGE: 'describe_package',
+  DESCRIBE_MENU_CATEGORY: 'describe_menu_category',
+  LOAD_FAQ_ANSWER: 'load_faq_answer',
+  START_ORDER: 'start_order',
+  PREPARE_QUANTITY: 'prepare_quantity',
+  ADD_ORDER_ITEM: 'add_order_item',
+  RESOLVE_ORDER_NAME: 'resolve_order_name',
+  BUILD_ORDER_SUMMARY: 'build_order_summary',
+  CREATE_ADVANCE_ORDER: 'create_advance_order',
+  START_PACKAGE_SEARCH: 'start_package_search',
+  START_RESERVATION: 'start_reservation',
+  ROUTE_RESERVATION_KIND: 'route_reservation_kind',
+  SET_RESERVATION_PACKAGE: 'set_reservation_package',
+  PREPARE_GUEST_NAME: 'prepare_guest_name',
+  USE_PROFILE_NAME: 'use_profile_name',
+  BUILD_RESERVATION_SUMMARY: 'build_reservation_summary',
+  CREATE_RESERVATION_REQUEST: 'create_reservation_request',
+} as const;
+
+export const CHOICE_PROVIDER = {
+  LODGING_PACKAGES: 'lodging_packages',
+  EVENT_PACKAGES: 'event_packages',
+  RESERVATION_PACKAGES: 'reservation_packages',
+  MENU_CATEGORIES: 'menu_categories',
+  ORDER_CATEGORIES: 'order_categories',
+  ORDER_ITEMS: 'order_items',
+  FAQ_QUESTIONS: 'faq_questions',
+} as const;
+
+// Context keys the panel's summary card reads (conversationSummary.ts in the panel) keep these exact names.
+export const CONTEXT_KEY = {
+  WELCOMED: 'welcomed',
+  PACKAGE_ID: 'packageId',
+  PACKAGE_NAME: 'packageName',
+  PACKAGE_DETAILS: 'packageDetails',
+  RESERVATION_KIND: 'reservationKind',
+  RESERVATION_PRESET: 'reservationPreset',
+  CHECK_IN: 'checkIn',
+  CHECK_OUT: 'checkOut',
+  GUESTS: 'guests',
+  GUEST_NAME: 'guestName',
+  NAME_BUTTON_TITLE: 'buttonName',
+  NOTES: 'notes',
+  RESERVATION_RECEIPT: 'reservationReceipt',
+  ORDER_RECEIPT: 'orderReceipt',
+  RESERVATION_CODE: 'reservationCode',
+  MENU_CATEGORY: 'menuCategory',
+  MENU_CATEGORY_TEXT: 'menuCategoryText',
+  ORDER_DATE: 'orderDate',
+  ORDER_TIME: 'orderTime',
+  PEOPLE: 'people',
+  ORDER_CATEGORY: 'orderCategory',
+  ORDER_ITEM_ID: 'orderItemId',
+  ORDER_ITEM_NAME: 'orderItemName',
+  ORDER_QUANTITY: 'orderQuantity',
+  ORDER_ITEMS: 'orderItems',
+  ORDER_CUSTOMER_NAME: 'orderCustomerName',
+  ORDER_CODE: 'orderCode',
+  INVALID_COUNT: 'invalidCount',
+  CHECK_PASSED: 'checkPassed',
+  PRESET_APPLIED: 'presetApplied',
+  DATES_KNOWN: 'datesKnown',
+  FAQ_ID: 'faqId',
+  FAQ_ANSWER: 'faqAnswer',
+} as const;
+
+export const NODE = {
+  HANDOFF: 'handoff',
+  SITE_LINK_PREFIX: 'site_link_',
+  FAQ_ENTRY_PREFIX: 'faq_entry_',
+} as const;
+
+export const NAV_OPTION = {
+  MENU: ['menu', '📋 Ver menu'],
+  HUMAN: ['human', '🙋 Chamar a equipe'],
+  FAQ: ['faq', '❓ Outras dúvidas'],
+  CANCEL: ['cancel', '❌ Cancelar'],
+  RESTART: ['restart', '✏️ Recomeçar'],
+  SKIP: ['skip', '⏭️ Sem observação'],
+} as const satisfies Record<string, readonly [string, string]>;
+
+// Site page that lists the catalog; the full URL comes from PUBLIC_BASE_URL.
+export const CATALOG_PATH = '/reservas/produtos';
+export const MAXIMUM_GUESTS = 500;
+
+export const HANDOFF_KEYWORDS = ['atendente', 'humano', 'humana'];
+export const RESTART_KEYWORDS = ['menu', 'inicio', 'voltar', 'comecar', 'recomecar', 'opcoes'];
+export const GREETING_KEYWORDS = ['oi', 'ola', 'bom dia', 'boa tarde', 'boa noite'];
+
+// Third wrong answer in a row calls a person (two warnings first), for the runner's questions and the app's own checks.
+export const MAXIMUM_INVALID_ANSWERS = 3;

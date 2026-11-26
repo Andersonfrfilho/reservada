@@ -1,0 +1,143 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { randomBytes } from 'node:crypto';
+
+import { createMetaWhatsAppModule, type MetaWhatsAppModule, type MetaWhatsAppModuleConfig } from '@adatechnology/meta-whatsapp-module';
+import type { FlowRunnerConfig, FlowTextResolver } from '@adatechnology/meta-whatsapp-module';
+
+import { WHATSAPP_MODE, type Environment } from '@/config/environment';
+import type { Database } from '@/infra/database/connection';
+import type { RealtimeHub } from '@/infra/http/realtimeHub';
+import type { BotTextKey } from '@/modules/bot/shared/botTexts.constant';
+import { describeBusinessHours, toModuleBusinessHours } from '@/modules/bot/shared/businessHours';
+import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
+import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
+import type { TenantsService } from '@/modules/tenants/tenants.service';
+import { BUSINESS_TIME_ZONE } from '@/shared/time/dates';
+
+import { createPostgresInboundQueue, InboundWorker } from './postgresInboundQueue';
+import { createPostgresNonceStore } from './postgresNonceStore';
+import type { BotFlowServices } from './flows/botFlow.types';
+import { CATALOG_PATH, GREETING_KEYWORDS, HANDOFF_KEYWORDS, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS } from './flows/botFlows.constant';
+import { createOrderTimeValidator } from './flows/orderActions';
+import { createGuestLimitValidator } from './flows/reservationActions';
+import { registerBotFlows } from './flows/registerBotFlows';
+import { FLOW_KEY } from './starterFlows';
+import { createRealtimeBridge, createWhatsAppHooks } from './whatsappHooks';
+
+const SIMULATOR_CREDENTIAL = 'simulator';
+const NAMELESS_GREETING = 'tudo bem';
+
+export type WhatsAppModule = {
+  readonly module: MetaWhatsAppModule;
+  readonly worker: InboundWorker;
+  readonly isSimulator: boolean;
+  // Signs simulator deliveries; random per boot in simulator mode, so nothing outside this process can forge one.
+  readonly appSecret: string;
+};
+
+export type CreateWhatsAppModuleParams = {
+  readonly environment: Environment;
+  readonly database: Database;
+  readonly realtimeHub: RealtimeHub;
+  readonly tenantsService: TenantsService;
+  readonly contactsRepository: ContactsRepository;
+  readonly botTexts: BotTextRenderer;
+  readonly services: Omit<BotFlowServices, 'database' | 'realtimeHub' | 'contactsRepository' | 'botTexts'>;
+  readonly now?: (() => Date) | undefined;
+  readonly graphBaseUrl?: string | undefined;
+};
+
+function buildConfig(params: CreateWhatsAppModuleParams): MetaWhatsAppModuleConfig {
+  const { environment } = params;
+  if (environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR) {
+    return {
+      phoneNumberId: SIMULATOR_CREDENTIAL, accessToken: SIMULATOR_CREDENTIAL, apiVersion: environment.META_API_VERSION,
+      webhookVerifyToken: randomBytes(24).toString('hex'), appSecret: randomBytes(32).toString('hex'),
+    };
+  }
+  return {
+    phoneNumberId: environment.META_PHONE_NUMBER_ID ?? '', accessToken: environment.META_ACCESS_TOKEN ?? '',
+    webhookVerifyToken: environment.META_VERIFY_TOKEN ?? '', appSecret: environment.META_APP_SECRET ?? '',
+    apiVersion: environment.META_API_VERSION, ...(params.graphBaseUrl ? { baseUrl: params.graphBaseUrl } : {}),
+  };
+}
+
+function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
+  const { tenantsService } = params;
+  const catalogUrl = `${params.environment.PUBLIC_BASE_URL.replace(/\/$/, '')}${CATALOG_PATH}`;
+  const orderTimeValidator = createOrderTimeValidator(params.services);
+  const guestLimitValidator = createGuestLimitValidator({ packagesService: params.services.packagesService, botTexts: params.botTexts });
+  // The text the tenant edited in Robô → Textos, read each time the runner needs it.
+  const editedText = (key: BotTextKey): FlowTextResolver => ({ companyId }) => params.botTexts.bodyOf({ tenantId: companyId, key });
+  return {
+    startFlowKey: FLOW_KEY.MAIN,
+    timeZone: BUSINESS_TIME_ZONE,
+    globalKeywords: [
+      { keywords: RESTART_KEYWORDS, target: `flow:${FLOW_KEY.MENU}` },
+      { keywords: GREETING_KEYWORDS, target: 'restart' },
+      { keywords: HANDOFF_KEYWORDS, target: 'handoff' },
+    ],
+    maxInvalidAnswers: MAXIMUM_INVALID_ANSWERS,
+    defaultFallbackMessage: editedText('fallback'),
+    nonTextAnswerMessage: editedText('unsupported_message'),
+    rejectionMessages: {
+      'invalid-format': editedText('invalid_date'),
+      'before-min-date': editedText('past_date'),
+      'not-after-reference': editedText('checkout_before_checkin'),
+      'below-min': editedText('invalid_number'),
+      'above-max': editedText('invalid_number'),
+    },
+    validateAnswer: async (answer) => (await orderTimeValidator(answer)) ?? guestLimitValidator(answer),
+    handoff: {
+      message: editedText('human_in_hours'),
+      outOfHoursMessage: editedText('human_out_of_hours'),
+      businessHours: async (companyId) => {
+        const tenant = await tenantsService.findById(companyId);
+        return toModuleBusinessHours({ timezone: tenant.timezone, entries: tenant.businessHours });
+      },
+    },
+    resolveVariables: async ({ session, profileName }) => {
+      const [tenant, storedName] = await Promise.all([
+        tenantsService.findById(session.companyId),
+        params.contactsRepository.findName({ executor: params.database, tenantId: session.companyId, phone: session.whatsappNumber }),
+      ]);
+      const name = (profileName ?? storedName)?.trim();
+      const variables = {
+        tenantName: tenant.name, businessHoursText: describeBusinessHours(tenant.businessHours),
+        catalogUrl,
+        contactName: name ?? '', contactFirstName: name?.split(/\s+/)[0] || NAMELESS_GREETING,
+      };
+      return { ...variables, ...(await params.botTexts.flowVariables({ tenantId: session.companyId, variables })) };
+    },
+    ...(params.now ? { now: params.now } : {}),
+  };
+}
+
+export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsAppModule {
+  const { database } = params;
+  const config = buildConfig(params);
+  let createdModule: MetaWhatsAppModule | undefined;
+  const module = createMetaWhatsAppModule({
+    db: database,
+    config,
+    nonceStore: createPostgresNonceStore(database),
+    providers: {
+      inboundQueue: createPostgresInboundQueue(database),
+      realtime: createRealtimeBridge({ database, realtimeHub: params.realtimeHub }),
+    },
+    features: {
+      flowRunner: buildFlowRunner(params),
+      previewContacts: params.environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR,
+    },
+    hooks: createWhatsAppHooks({
+      database, contactsRepository: params.contactsRepository,
+      requestHuman: async (request) => { await createdModule?.conversations.requestHuman.execute(request); },
+    }),
+  });
+  createdModule = module;
+  registerBotFlows({
+    module, services: { ...params.services, database, realtimeHub: params.realtimeHub, contactsRepository: params.contactsRepository, botTexts: params.botTexts },
+  });
+  const worker = new InboundWorker({ database, process: (job) => module.webhook.processInboundDispatch.execute(job) });
+  return { module, worker, isSimulator: params.environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR, appSecret: config.appSecret };
+}

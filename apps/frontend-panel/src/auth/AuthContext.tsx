@@ -8,7 +8,7 @@ import type { StaffMe } from '@/api/types';
 type AuthContextValue = {
   staff: StaffMe | undefined;
   isRestoring: boolean;
-  signIn: (params: { email: string; password: string }) => Promise<void>;
+  signIn: (params: { email: string; password: string; rememberMe?: boolean }) => Promise<StaffMe>;
   signOut: () => Promise<void>;
   can: (permission: string) => boolean;
 };
@@ -26,8 +26,10 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
       .finally(() => setIsRestoring(false));
   }, []);
 
-  const signIn = useCallback(async (params: { email: string; password: string }) => {
-    setStaff(await loginRequest(params));
+  const signIn = useCallback(async (params: { email: string; password: string; rememberMe?: boolean }) => {
+    const signedIn = await loginRequest(params);
+    setStaff(signedIn);
+    return signedIn;
   }, []);
 
   const signOut = useCallback(async () => {

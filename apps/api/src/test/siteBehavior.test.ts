@@ -1,0 +1,123 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+
+import { environment } from '@/config/environment';
+import { createStaticHandler } from '@/infra/http/staticFiles';
+
+import { createTestContext, dataOf, type TestContext } from './testApplication';
+
+const SLUG = environment.DEFAULT_TENANT_SLUG;
+const NOTICE_SCRIPT = 'window.avisoEmbed = true;';
+
+type PublicSite = {
+  name: string;
+  socialLinks: Record<string, string>;
+  metaPixelId: string;
+  googleTagId: string;
+  announcement: { title: string; message: string; buttonUrl: string } | null;
+};
+
+let context: TestContext;
+let ownerToken: string;
+let repositoryRoot: string;
+
+const announcement = {
+  isEnabled: true, title: 'Inauguração', message: 'Venha conhecer', discountText: '10% de desconto', conditions: 'Até o fim do mês',
+  buttonLabel: 'Reservar', buttonUrl: 'https://sitiodaveinha.example/reservas', startsOn: '', endsOn: '',
+};
+
+function siteSettings(overrides: Record<string, unknown> = {}) {
+  return {
+    socialLinks: { instagram: 'https://instagram.com/sitiodaveinha', facebook: 'https://facebook.com/sitiodaveinha', whatsapp: '5535999990000' },
+    metaPixelId: '1234567890123', googleTagId: 'G-ABCD1234', announcement, ...overrides,
+  };
+}
+
+async function saveSettings(body: unknown) {
+  return context.request({ method: 'PUT', path: '/v1/settings/site', token: ownerToken, body });
+}
+
+async function publicSite(): Promise<PublicSite> {
+  return dataOf<PublicSite>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/site` })).body);
+}
+
+beforeAll(async () => {
+  context = await createTestContext();
+  ownerToken = await context.loginAsOwner();
+  repositoryRoot = await mkdtemp(join(tmpdir(), 'reservada-site-'));
+  await mkdir(join(repositoryRoot, 'apps/frontend-site/dist'), { recursive: true });
+  await writeFile(join(repositoryRoot, 'apps/frontend-site/dist/aviso.js'), NOTICE_SCRIPT);
+});
+
+afterAll(async () => {
+  await rm(repositoryRoot, { recursive: true, force: true });
+  await context.stop();
+});
+
+describe('T3.3 site: notice script, social links, Pixel and Google', () => {
+  test('/aviso.js is served as JavaScript, cross-origin and without the site CSP', async () => {
+    const handler = createStaticHandler({ repositoryRoot, isProduction: true });
+    const response = await handler(new Request('http://localhost/aviso.js'));
+    expect(response?.status).toBe(200);
+    expect(response?.headers.get('content-type')).toContain('javascript');
+    expect(response?.headers.get('access-control-allow-origin')).toBe('*');
+    expect(response?.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
+    expect(response?.headers.get('content-security-policy')).toBeNull();
+    expect(await response?.text()).toBe(NOTICE_SCRIPT);
+  });
+
+  test('the public site data carries social links, Pixel, Google tag and the open notice, with CORS and a short cache', async () => {
+    expect((await saveSettings(siteSettings())).status).toBe(200);
+    const response = await context.request({ method: 'GET', path: `/v1/public/${SLUG}/site` });
+    expect(response.headers.get('access-control-allow-origin')).toBe('*');
+    expect(response.headers.get('cache-control')).toBe('public, max-age=60');
+    const site = dataOf<PublicSite>(response.body);
+    expect(site.socialLinks).toMatchObject({ instagram: 'https://instagram.com/sitiodaveinha', whatsapp: '5535999990000' });
+    expect(site).toMatchObject({ metaPixelId: '1234567890123', googleTagId: 'G-ABCD1234' });
+    expect(site.announcement).toMatchObject({ title: 'Inauguração', buttonUrl: 'https://sitiodaveinha.example/reservas' });
+  });
+
+  test('a disabled notice, one that has not started and one that has ended do not reach the public', async () => {
+    await saveSettings(siteSettings({ announcement: { ...announcement, isEnabled: false } }));
+    expect((await publicSite()).announcement).toBeNull();
+    await saveSettings(siteSettings({ announcement: { ...announcement, startsOn: '2999-01-01' } }));
+    expect((await publicSite()).announcement).toBeNull();
+    await saveSettings(siteSettings({ announcement: { ...announcement, endsOn: '2000-01-01' } }));
+    expect((await publicSite()).announcement).toBeNull();
+  });
+
+  test('invalid Pixel, Google tag and links are refused and the saved settings stay', async () => {
+    await saveSettings(siteSettings());
+    expect((await saveSettings(siteSettings({ metaPixelId: 'abc' }))).status).toBe(400);
+    expect((await saveSettings(siteSettings({ googleTagId: '<script>' }))).status).toBe(400);
+    expect((await saveSettings(siteSettings({ socialLinks: { instagram: 'javascript:alert(1)' } }))).status).toBe(400);
+    expect((await saveSettings(siteSettings({ announcement: { ...announcement, buttonUrl: 'javascript:alert(1)' } }))).status).toBe(400);
+    expect(await publicSite()).toMatchObject({ metaPixelId: '1234567890123', googleTagId: 'G-ABCD1234' });
+  });
+});
+
+describe('T3.3 site: reservation form', () => {
+  const base = { kind: 'event', guestName: 'Paulo Reis', guestPhone: '(35) 97777-0001', guestEmail: 'paulo@teste.local', checkIn: '2032-04-10', checkOut: null, guests: 60, notes: '' };
+
+  test('an event request without check-out is recorded as pending with the phone normalized', async () => {
+    const created = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: 'form-1', body: { ...base, acceptsPrivacy: true } });
+    expect(created.status).toBe(201);
+    expect(dataOf<{ code: string; status: string }>(created.body)).toMatchObject({ status: 'pending' });
+    const listed = dataOf<{ kind: string; guestPhone: string; checkOut: string | null }[]>((await context.request({ method: 'GET', path: '/v1/reservations?channel=site', token: ownerToken })).body);
+    expect(listed.find((item) => item.guestPhone === '5535977770001')).toMatchObject({ kind: 'event', checkOut: null });
+  });
+
+  test('a past date and a missing e-mail are refused with 400 and nothing is stored', async () => {
+    const before = dataOf<unknown[]>((await context.request({ method: 'GET', path: '/v1/reservations?channel=site', token: ownerToken })).body).length;
+    const past = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: 'form-2', body: { ...base, checkIn: '2020-01-01', acceptsPrivacy: true } });
+    expect(past.status).toBe(400);
+    const noEmail = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: 'form-3', body: { ...base, guestEmail: null, acceptsPrivacy: true } });
+    expect(noEmail.status).toBe(400);
+    const after = dataOf<unknown[]>((await context.request({ method: 'GET', path: '/v1/reservations?channel=site', token: ownerToken })).body).length;
+    expect(after).toBe(before);
+  });
+});

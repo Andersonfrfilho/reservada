@@ -34,9 +34,9 @@ export type ReservationFormState = {
   readonly reset: () => void;
 };
 
-export function useReservationForm(): ReservationFormState {
+export function useReservationForm(initial: Partial<ReservationFormValues> = {}): ReservationFormState {
   const { guest } = useGuest();
-  const [values, setValues] = useState<ReservationFormValues>(EMPTY_VALUES);
+  const [values, setValues] = useState<ReservationFormValues>(() => ({ ...EMPTY_VALUES, ...initial }));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);

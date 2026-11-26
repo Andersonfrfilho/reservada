@@ -14,9 +14,13 @@ h1, h2, h3, p { margin: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
 img { max-width: 100%; }
 a { color: var(--teal-dark); }
-:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--teal-deep); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
 
 .ada-attribution { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; color: var(--ink-soft); font-size: 0.78rem; line-height: 1.5; text-align: center; }
 .ada-attribution-mark { flex: none; width: 1.75rem; height: 1.75rem; object-fit: contain; }
 .ada-attribution-text { display: grid; opacity: 0.85; }
 .ada-attribution a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.15em; }
+
+/* Tailwind preflight (img { height: auto }) overrides the logos height attribute. */
+.login-card img { height: 64px; width: auto; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

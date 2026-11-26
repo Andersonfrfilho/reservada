@@ -1,15 +1,16 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { sql } from 'drizzle-orm';
 
+import { createStaffUserModule } from '@/modules/staff/staffUserModule';
 import { createApplication, type Application } from '@/app';
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
 import { seedSitioDaVeinha } from '@/infra/database/seed';
-import type { OutgoingMessage } from '@/modules/bot/engine/engine.types';
-import type { MessageSender } from '@/modules/conversations/messageSender';
 
-export type SentMessage = { readonly to: string; readonly message: OutgoingMessage };
+// One message the fake Graph API accepted: `kind` is text, list or buttons; `body` is the text the contact reads.
+export type SentOption = { readonly id: string; readonly title: string; readonly description?: string };
+export type SentMessage = { readonly to: string; readonly kind: string; readonly body: string; readonly options: readonly SentOption[] };
 
 export type RequestParams = {
   readonly method: string;
@@ -29,6 +30,7 @@ export type TestContext = {
   readonly failures: { remaining: number };
   readonly request: (params: RequestParams) => Promise<TestResponse>;
   readonly loginAsOwner: () => Promise<string>;
+  readonly stop: () => Promise<void>;
 };
 
 const BASE_URL = 'http://localhost';
@@ -36,28 +38,60 @@ const BASE_URL = 'http://localhost';
 export async function resetDatabase(): Promise<void> {
   if (!environment.DATABASE_URL.includes('_test')) throw new Error('refusing to reset a non-test database');
   await database.execute(sql`DROP SCHEMA IF EXISTS public CASCADE`);
+  await database.execute(sql`DROP SCHEMA IF EXISTS meta_whatsapp CASCADE`);
+  await database.execute(sql`DROP SCHEMA IF EXISTS "user" CASCADE`);
+  await database.execute(sql`DROP SCHEMA IF EXISTS catalog CASCADE`);
+  await database.execute(sql`DROP SCHEMA IF EXISTS notification CASCADE`);
+  await database.execute(sql`DROP SCHEMA IF EXISTS content CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS drizzle CASCADE`);
   await database.execute(sql`CREATE SCHEMA public`);
   await runMigrations();
   await seedSitioDaVeinha({ database, environment });
 }
 
-export async function createTestContext(): Promise<TestContext> {
+type GraphMessage = {
+  readonly to: string;
+  readonly type: string;
+  readonly text?: { body: string };
+  readonly interactive?: {
+    type: string;
+    body?: { text: string };
+    action?: { buttons?: { reply: { id: string; title: string } }[]; sections?: { rows: SentOption[] }[] };
+  };
+};
+
+function toSentMessage(message: GraphMessage): SentMessage {
+  if (message.type !== 'interactive') return { to: message.to, kind: message.type, body: message.text?.body ?? '', options: [] };
+  const kind = message.interactive?.type === 'button' ? 'buttons' : message.interactive?.type ?? 'interactive';
+  const action = message.interactive?.action;
+  const options = [...(action?.buttons ?? []).map((button) => button.reply), ...(action?.sections ?? []).flatMap((section) => section.rows)];
+  return { to: message.to, kind, body: message.interactive?.body?.text ?? '', options };
+}
+
+// Stands in for the Graph API (config.baseUrl): records every send and fails on demand.
+function startFakeGraph(params: { readonly sent: SentMessage[]; readonly failures: { remaining: number } }) {
+  return Bun.serve({
+    port: 0,
+    fetch: async (request) => {
+      if (params.failures.remaining > 0) {
+        params.failures.remaining -= 1;
+        return Response.json({ error: { message: 'unavailable', code: 2 } }, { status: 503 });
+      }
+      params.sent.push(toSentMessage((await request.json()) as GraphMessage));
+      return Response.json({ messaging_product: 'whatsapp', messages: [{ id: `wamid.test-${params.sent.length}` }] });
+    },
+  });
+}
+
+export async function createTestContext(options: { readonly now?: () => Date } = {}): Promise<TestContext> {
   await resetDatabase();
   const sent: SentMessage[] = [];
   const failures = { remaining: 0 };
-  const sender: MessageSender = {
-    isSimulator: false,
-    send: async (params) => {
-      if (failures.remaining > 0) {
-        failures.remaining -= 1;
-        throw new Error('meta unavailable');
-      }
-      sent.push(params);
-      return { waMessageId: `wamid.test-${sent.length}` };
-    },
-  };
-  const application = createApplication({ environment, database, sender });
+  const graph = startFakeGraph({ sent, failures });
+  const application = createApplication({
+    environment, database, userModule: await createStaffUserModule({ database, environment }), graphBaseUrl: `http://localhost:${graph.port}`, ...(options.now ? { now: options.now } : {}),
+  });
+  await application.initialize();
 
   async function request(params: RequestParams): Promise<TestResponse> {
     const headers = new Headers(params.headers);
@@ -80,7 +114,7 @@ export async function createTestContext(): Promise<TestContext> {
     return (response.body['data'] as { accessToken: string }).accessToken;
   }
 
-  return { application, sent, failures, request, loginAsOwner };
+  return { application, sent, failures, request, loginAsOwner, stop: async () => { await graph.stop(true); } };
 }
 
 export function dataOf<TValue>(body: Record<string, unknown>): TValue {

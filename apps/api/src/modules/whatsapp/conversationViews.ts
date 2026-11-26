@@ -1,0 +1,128 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { MessageRow, SessionRow } from '@adatechnology/meta-whatsapp-module';
+
+// Shapes of `@adatechnology/conversations-ui` (ConversationSummary, MessagePayload): the panel renders them as they come.
+export const WHATSAPP_WINDOW_MS = 24 * 60 * 60 * 1000;
+const RUNTIME_CONTEXT_PREFIX = '__';
+
+export type ConversationSummaryView = {
+  readonly id: string;
+  readonly whatsappNumber: string;
+  readonly clientName?: string;
+  readonly lastContent?: string;
+  readonly lastDirection?: 'inbound' | 'outbound';
+  readonly lastAt: string;
+  readonly lastInboundAt: string | null;
+  readonly mode: 'bot' | 'human';
+  readonly assignedUserId: string | null;
+  readonly waitingHuman: boolean;
+  readonly unread: number;
+  readonly currentState: string;
+};
+
+type InteractiveOptionView = { readonly id: string; readonly title: string; readonly description?: string };
+type InteractivePayloadView = {
+  readonly type: 'button' | 'list';
+  readonly body: { readonly text: string };
+  readonly action: {
+    readonly button?: string;
+    readonly buttons?: readonly { readonly reply: InteractiveOptionView }[];
+    readonly sections?: readonly { readonly title?: string; readonly rows: readonly InteractiveOptionView[] }[];
+  };
+};
+
+export type MessagePayloadView = {
+  readonly id: string;
+  readonly type: 'text' | 'interactive' | 'image' | 'video' | 'audio' | 'document' | 'sticker' | 'template';
+  readonly payload?: InteractivePayloadView;
+  readonly content?: string;
+  readonly direction: 'inbound' | 'outbound';
+  readonly sender: 'bot' | 'customer' | 'agent';
+  readonly timestamp: string;
+  readonly status?: string;
+  readonly agentName?: string | null;
+};
+
+export function isWindowOpen(params: { readonly lastInboundAt: Date | null; readonly now: Date }): boolean {
+  return params.lastInboundAt !== null && params.now.getTime() - params.lastInboundAt.getTime() < WHATSAPP_WINDOW_MS;
+}
+
+export type SummaryRow = {
+  readonly session: SessionRow;
+  readonly contactName: string | null;
+  readonly lastContent: string | null;
+  readonly lastDirection: string | null;
+  readonly unread: number;
+};
+
+export function toConversationSummary(row: SummaryRow): ConversationSummaryView {
+  const { session } = row;
+  return {
+    id: session.id,
+    whatsappNumber: session.whatsappNumber,
+    ...(row.contactName ? { clientName: row.contactName } : {}),
+    ...(row.lastContent ? { lastContent: row.lastContent } : {}),
+    ...(row.lastDirection === 'inbound' || row.lastDirection === 'outbound' ? { lastDirection: row.lastDirection } : {}),
+    lastAt: session.lastActivity.toISOString(),
+    lastInboundAt: session.lastInboundAt?.toISOString() ?? null,
+    mode: session.mode === 'human' ? 'human' : 'bot',
+    assignedUserId: session.assignedUserId,
+    waitingHuman: session.mode !== 'human' && session.humanRequestedAt !== null,
+    unread: Number(row.unread),
+    currentState: session.flowKey ? `${session.flowKey}:${session.currentNodeId ?? ''}` : session.currentState,
+  };
+}
+
+type StoredInteractive = {
+  readonly kind?: string;
+  readonly body?: string;
+  readonly buttonLabel?: string;
+  readonly buttons?: readonly InteractiveOptionView[];
+  readonly sections?: readonly { readonly title?: string; readonly rows: readonly InteractiveOptionView[] }[];
+};
+
+function readInteractive(row: MessageRow): StoredInteractive | undefined {
+  if (row.direction !== 'outbound') return undefined;
+  const interactive = row.payload?.['interactive'];
+  return interactive && typeof interactive === 'object' ? (interactive as StoredInteractive) : undefined;
+}
+
+function toInteractivePayload(params: { readonly interactive: StoredInteractive; readonly body: string }): InteractivePayloadView {
+  const { interactive } = params;
+  if (interactive.kind === 'buttons') {
+    return { type: 'button', body: { text: params.body }, action: { buttons: (interactive.buttons ?? []).map((reply) => ({ reply })) } };
+  }
+  return {
+    type: 'list',
+    body: { text: params.body },
+    action: { ...(interactive.buttonLabel ? { button: interactive.buttonLabel } : {}), sections: interactive.sections ?? [] },
+  };
+}
+
+const MEDIA_TYPES = new Set(['image', 'video', 'audio', 'document', 'sticker', 'template']);
+
+function messageTypeOf(row: MessageRow): MessagePayloadView['type'] {
+  return MEDIA_TYPES.has(row.type) ? (row.type as MessagePayloadView['type']) : 'text';
+}
+
+export function toMessagePayload(params: { readonly row: MessageRow; readonly agentName: string | null }): MessagePayloadView {
+  const { row } = params;
+  const interactive = readInteractive(row);
+  const content = row.content ?? '';
+  return {
+    id: row.id,
+    type: interactive ? 'interactive' : messageTypeOf(row),
+    ...(interactive ? { payload: toInteractivePayload({ interactive, body: content }) } : {}),
+    content,
+    direction: row.direction === 'inbound' ? 'inbound' : 'outbound',
+    sender: row.sender === 'customer' || row.sender === 'agent' ? row.sender : 'bot',
+    timestamp: row.createdAt.toISOString(),
+    ...(row.status ? { status: row.status } : {}),
+    agentName: params.agentName,
+  };
+}
+
+// Answers the bot collected; the flow runner's own bookkeeping (`__flow`) stays out of the panel.
+export function toVisibleContext(context: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(context).filter(([key]) => !key.startsWith(RUNTIME_CONTEXT_PREFIX)));
+}

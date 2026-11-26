@@ -9,39 +9,55 @@ import { buildBotRoutes } from '@/modules/bot/bot.routes';
 import { BotSettingsService } from '@/modules/bot/botSettings.service';
 import { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
 import { buildCatalogRoutes } from '@/modules/catalog/catalog.routes';
+import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
+import { buildCatalogHttp } from '@/modules/catalog/catalogHttp';
+import { buildContentHttp, createReservadaContentModule } from '@/modules/content/contentModule';
+import { createSitemapHandler } from '@/modules/content/sitemap';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
+import { buildShowcaseRoutes } from '@/modules/catalog/showcase.routes';
+import { ProductImagesStore } from '@/modules/catalog/productImages';
 import { PackagesService } from '@/modules/catalog/packages.service';
-import { BotRuntime } from '@/modules/conversations/botRuntime';
-import { ContactsRepository } from '@/modules/conversations/contacts.repository';
-import { buildConversationsRoutes } from '@/modules/conversations/conversations.routes';
-import { ConversationsService } from '@/modules/conversations/conversations.service';
-import { InboundProcessor } from '@/modules/conversations/inboundProcessor';
-import type { MessageSender } from '@/modules/conversations/messageSender';
-import { OutboundMessages } from '@/modules/conversations/outboundMessages';
-import { buildWhatsAppRoutes } from '@/modules/conversations/whatsapp.routes';
+import { BotTextRenderer } from '@/modules/notification/botTextRenderer';
+import { buildNotificationHttp, createReservadaNotificationModule, ensureBotTemplates } from '@/modules/notification/notificationModule';
+import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { buildGuestsRoutes } from '@/modules/guests/guests.routes';
 import { GUEST_SESSION_COOKIE, GuestsService } from '@/modules/guests/guests.service';
 import { buildReservationsRoutes } from '@/modules/reservations/reservations.routes';
 import { ReservationsService } from '@/modules/reservations/reservations.service';
+import type { ContentModule } from '@adatechnology/content-module';
+import type { UserModule } from '@adatechnology/user-module';
+
 import { buildStaffRoutes } from '@/modules/staff/staff.routes';
-import { StaffAuthService } from '@/modules/staff/staffAuth.service';
 import { StaffUsersService } from '@/modules/staff/staffUsers.service';
-import { verifyAccessToken } from '@/modules/staff/shared/tokens';
+import { toStaffRole } from '@/modules/staff/staffUsers.service';
 import { buildTenantsRoutes } from '@/modules/tenants/tenants.routes';
 import { TenantsService } from '@/modules/tenants/tenants.service';
+import { buildConversationsRoutes } from '@/modules/whatsapp/conversations.routes';
+import { ConversationsService } from '@/modules/whatsapp/conversations.service';
+import { ensureBotFlows, syncFaqRoutes } from '@/modules/whatsapp/starterFlows';
+import { buildFlowsRoutes } from '@/modules/whatsapp/flows.routes';
+import { buildWhatsAppRoutes } from '@/modules/whatsapp/whatsapp.routes';
+import { createWhatsAppModule, type WhatsAppModule } from '@/modules/whatsapp/whatsappModule';
 
 const BEARER_PREFIX = 'Bearer ';
 
 export type CreateApplicationParams = {
+  readonly userModule: UserModule;
   readonly environment: Environment;
   readonly database: Database;
-  readonly sender: MessageSender;
   readonly now?: () => Date;
+  // Graph API base URL; tests point it at a local fake that records the sends.
+  readonly graphBaseUrl?: string;
 };
 
 export type Application = {
   readonly router: Router;
-  readonly inboundProcessor: InboundProcessor;
+  // Answers /reservas/sitemap.xml (site pages + published posts); undefined for any other request.
+  readonly handleSitemap: (request: Request) => Promise<Response | undefined>;
+  readonly content: ContentModule;
+  readonly whatsapp: WhatsAppModule;
+  // Creates what the bot needs to answer (starter flows of the default tenant); safe to run on every boot.
+  readonly initialize: () => Promise<void>;
   readonly services: {
     readonly tenantsService: TenantsService;
     readonly staffUsersService: StaffUsersService;
@@ -54,30 +70,35 @@ export function createApplication(params: CreateApplicationParams): Application 
   const { database, environment } = params;
   const realtimeHub = new RealtimeHub();
   const tenantsService = new TenantsService(database);
-  const staffAuthService = new StaffAuthService(database);
-  const staffUsersService = new StaffUsersService(database, staffAuthService);
+  const { userModule } = params;
+  const staffUsersService = new StaffUsersService(database, userModule);
   const contactsRepository = new ContactsRepository();
   const botSettings = new BotSettingsService(database);
-  const packagesService = new PackagesService(database);
-  const menuItemsService = new MenuItemsService(database);
+  const notification = createReservadaNotificationModule({ database, environment });
+  const botTexts = new BotTextRenderer(notification);
+  const catalog = createReservadaCatalogModule(database);
+  const content = createReservadaContentModule({ database, environment });
+  const packagesService = new PackagesService(catalog);
+  const menuItemsService = new MenuItemsService(catalog);
   const advanceOrdersService = new AdvanceOrdersService(database, realtimeHub);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
   const guestsService = new GuestsService(database, reservationsService);
-  const outbound = new OutboundMessages(database, params.sender);
-  const botRuntime = new BotRuntime({ botSettings, packagesService, menuItemsService, reservationsService, advanceOrdersService });
-  const inboundProcessor = new InboundProcessor({
-    database, tenantsService, contactsRepository, botRuntime, outbound, realtimeHub, ...(params.now ? { now: params.now } : {}),
+  const whatsapp = createWhatsAppModule({
+    environment, database, realtimeHub, tenantsService, contactsRepository, botTexts, now: params.now, graphBaseUrl: params.graphBaseUrl,
+    services: { botSettings, packagesService, menuItemsService, advanceOrdersService, reservationsService },
   });
-  const conversationsService = new ConversationsService({ database, outbound, realtimeHub, botSettings, tenantsService, contactsRepository });
+  const conversationsService = new ConversationsService({ database, whatsapp });
 
   const routes: RouteDefinition[] = [
-    ...buildStaffRoutes({ database, staffAuthService, staffUsersService, tenantsService }),
+    ...buildStaffRoutes({ database, userModule, staffUsersService, tenantsService }),
     ...buildConversationsRoutes({ conversationsService, realtimeHub }),
-    ...buildWhatsAppRoutes({ environment, database, inboundProcessor, conversationsService, tenantsService, isSimulator: params.sender.isSimulator }),
-    ...buildReservationsRoutes({ reservationsService, conversationsService, tenantsService }),
-    ...buildCatalogRoutes({ menuItemsService, packagesService, advanceOrdersService }),
-    ...buildBotRoutes(botSettings),
+    ...buildWhatsAppRoutes({ environment, database, whatsapp, conversationsService, tenantsService }),
+    ...buildFlowsRoutes({ whatsapp }),
+    ...buildReservationsRoutes({ reservationsService, conversationsService, tenantsService, botTexts }),
+    ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
+    ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
     ...buildTenantsRoutes({ tenantsService, packagesService }),
+    ...buildShowcaseRoutes({ tenantsService, packagesService, menuItemsService }),
     ...buildGuestsRoutes({ guestsService, reservationsService, tenantsService }),
   ];
   routes.push(...buildSystemRoutes({ routes, isProduction: resolveAppEnvironment(environment) === 'production' }));
@@ -86,11 +107,37 @@ export function createApplication(params: CreateApplicationParams): Application 
     routes,
     allowedOrigins: new Set([environment.PANEL_ORIGIN, environment.SITE_ORIGIN, environment.PUBLIC_BASE_URL,
       ...environment.EXTRA_ALLOWED_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean)]),
-    authenticateStaff: async (header) => (header?.startsWith(BEARER_PREFIX) ? verifyAccessToken(header.slice(BEARER_PREFIX.length)) : undefined),
+    authenticateStaff: async (header) => {
+      if (!header?.startsWith(BEARER_PREFIX)) return undefined;
+      const claims = await userModule.verifyAccessToken(header.slice(BEARER_PREFIX.length));
+      return claims?.companyId ? { staffId: claims.sub, tenantId: claims.companyId, role: toStaffRole(claims.role) } : undefined;
+    },
     authenticateGuest: async (cookies) => guestsService.authenticate(cookies[GUEST_SESSION_COOKIE]),
     isSecureCookie: environment.PUBLIC_BASE_URL.startsWith('https://'),
+    fallback: combineModuleHttp([buildCatalogHttp({ catalog, userModule }), buildNotificationHttp({ notification, userModule }),
+      buildContentHttp({ content, userModule, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG })]),
   });
-  return { router, inboundProcessor, services: { tenantsService, staffUsersService, reservationsService, conversationsService } };
+  async function initialize(): Promise<void> {
+    const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
+    if (!tenant) return;
+    await ensureBotTemplates({ notification, tenantId: tenant.id });
+    await ensureBotFlows({ module: whatsapp.module, botSettings, tenantId: tenant.id });
+  }
+  const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL });
+  return { router, handleSitemap, content, whatsapp, initialize, services: { tenantsService, staffUsersService, reservationsService, conversationsService } };
+}
+
+type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;
+
+// Each SDK module brings its own fetch router; the first one that recognises the request answers it.
+function combineModuleHttp(routers: readonly ModuleHttp[]): ModuleHttp {
+  return {
+    match: (request) => routers.some((router) => router.match(request)),
+    handle: async (request) => {
+      const router = routers.find((candidate) => candidate.match(request));
+      return router ? router.handle(request) : new Response('Not found', { status: 404 });
+    },
+  };
 }
 
 function buildSystemRoutes(params: { readonly routes: readonly RouteDefinition[]; readonly isProduction: boolean }): RouteDefinition[] {

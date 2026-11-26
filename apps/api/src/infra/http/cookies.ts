@@ -24,10 +24,10 @@ export function serializeCookie(params: { readonly cookie: CookieInstruction; re
   const parts = [
     `${cookie.name}=${encodeURIComponent(cookie.value)}`,
     `Path=${cookie.path}`,
-    `Max-Age=${cookie.maxAgeSeconds}`,
     'HttpOnly',
     `SameSite=${cookie.sameSite}`,
   ];
+  if (cookie.maxAgeSeconds !== undefined) parts.splice(2, 0, `Max-Age=${cookie.maxAgeSeconds}`);
   if (params.isSecure) parts.push('Secure');
   return parts.join('; ');
 }

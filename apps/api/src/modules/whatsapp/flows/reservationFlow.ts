@@ -1,0 +1,101 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, MAXIMUM_GUESTS, NAV_OPTION, NODE } from './botFlows.constant';
+import {
+  actionNode, checkNode, choiceNode, conditionNode, dynamicChoiceNode, handoffNode, messageNode, questionNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
+} from './flowNodes';
+import { MAXIMUM_NAME_LENGTH, MAXIMUM_NOTES_LENGTH } from './actionInputs';
+import { ANYTHING_ELSE } from './frontDeskFlows';
+
+const EVENT_WORDS = ['festa', 'casamento', 'aniversario', 'confraternizacao'];
+const LODGING_WORDS = ['casa', 'chale', 'pernoite', 'fim de semana'];
+const RESERVATION_SUMMARY_TEXT = ['Confere se está tudo certinho 👇', '', '*Resumo da reserva*', `{{${CONTEXT_KEY.RESERVATION_RECEIPT}}}`].join('\n');
+
+function kindKeywordRoutes(): Record<string, string> {
+  return {
+    ...Object.fromEntries(EVENT_WORDS.map((word) => [word, 'kind_event'])),
+    ...Object.fromEntries(LODGING_WORDS.map((word) => [word, 'kind_lodging'])),
+  };
+}
+
+export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
+  const kindNext = 'route_kind';
+  return {
+    key: FLOW_KEY.RESERVATION, label: 'Pedido de reserva', startNodeId: 'start',
+    nodes: {
+      start: actionNode({ id: 'start', kind: FLOW_ACTION.START_RESERVATION, message: texts.reservation_intro, next: 'has_preset' }),
+      has_preset: conditionNode({
+        id: 'has_preset', contextKey: CONTEXT_KEY.PRESET_APPLIED, value: 'true', whenTrue: 'has_dates', whenFalse: 'kind',
+      }),
+      // Dates and people already answered before the package list are not asked again.
+      has_dates: conditionNode({
+        id: 'has_dates', contextKey: CONTEXT_KEY.DATES_KNOWN, value: 'true', whenTrue: 'prepare_name', whenFalse: 'date_by_kind',
+      }),
+      kind: choiceNode({
+        id: 'kind', question: texts.reservation_ask_kind, options: [['lodging', '🏡 Hospedagem'], ['event', '🎉 Evento']],
+        contextKey: CONTEXT_KEY.RESERVATION_KIND, byAnswer: { lodging: kindNext, event: kindNext }, byKeyword: kindKeywordRoutes(), fallback: texts.fallback,
+      }),
+      kind_event: setContextNode({ id: 'kind_event', values: { [CONTEXT_KEY.RESERVATION_KIND]: 'event' }, next: kindNext }),
+      kind_lodging: setContextNode({ id: 'kind_lodging', values: { [CONTEXT_KEY.RESERVATION_KIND]: 'lodging' }, next: kindNext }),
+      route_kind: actionNode({ id: 'route_kind', kind: FLOW_ACTION.ROUTE_RESERVATION_KIND, next: 'has_packages' }),
+      has_packages: checkNode({ id: 'has_packages', whenPassed: 'package', whenFailed: 'date_by_kind' }),
+      package: dynamicChoiceNode({
+        id: 'package', provider: CHOICE_PROVIDER.RESERVATION_PACKAGES, contextKey: CONTEXT_KEY.PACKAGE_ID, question: texts.reservation_ask_package,
+        listButtonLabel: 'Ver pacotes', fallback: texts.fallback, next: 'set_package',
+      }),
+      set_package: actionNode({ id: 'set_package', kind: FLOW_ACTION.SET_RESERVATION_PACKAGE, next: 'date_by_kind' }),
+      date_by_kind: conditionNode({
+        id: 'date_by_kind', contextKey: CONTEXT_KEY.RESERVATION_KIND, value: 'event', whenTrue: 'event_date', whenFalse: 'checkin',
+      }),
+      checkin: questionNode({
+        id: 'checkin', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_IN, question: texts.reservation_ask_checkin,
+        validation: { minDate: 'today' }, next: 'checkout',
+      }),
+      checkout: questionNode({
+        id: 'checkout', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_OUT, question: texts.reservation_ask_checkout,
+        validation: { minDate: 'today', afterContextKey: CONTEXT_KEY.CHECK_IN }, next: 'guests',
+      }),
+      event_date: questionNode({
+        id: 'event_date', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_IN, question: texts.reservation_ask_event_date,
+        validation: { minDate: 'today' }, next: 'guests',
+      }),
+      guests: questionNode({
+        id: 'guests', questionType: 'int', contextKey: CONTEXT_KEY.GUESTS, question: texts.reservation_ask_guests,
+        validation: { min: 1, max: MAXIMUM_GUESTS }, fallback: texts.invalid_number, next: 'prepare_name',
+      }),
+      prepare_name: actionNode({ id: 'prepare_name', kind: FLOW_ACTION.PREPARE_GUEST_NAME, next: 'name_known' }),
+      name_known: checkNode({ id: 'name_known', whenPassed: 'name', whenFailed: 'name_typed' }),
+      name: choiceNode({
+        id: 'name', question: `${texts.reservation_ask_name} Se for outro nome, é só escrever.`,
+        options: [['profile', `✅ {{${CONTEXT_KEY.NAME_BUTTON_TITLE}}}`]], contextKey: CONTEXT_KEY.GUEST_NAME, acceptsFreeText: true,
+        byAnswer: { profile: 'use_profile_name' }, defaultNext: 'name_length', fallback: texts.fallback,
+      }),
+      ...textLengthGuardNodes({
+        id: 'name_length', contextKey: CONTEXT_KEY.GUEST_NAME, maximum: MAXIMUM_NAME_LENGTH, text: texts.text_too_long, whenPassed: 'notes', askAgain: 'name',
+      }),
+      use_profile_name: actionNode({ id: 'use_profile_name', kind: FLOW_ACTION.USE_PROFILE_NAME, next: 'profile_ok' }),
+      profile_ok: checkNode({ id: 'profile_ok', whenPassed: 'notes', whenFailed: 'name_typed' }),
+      name_typed: questionNode({
+        id: 'name_typed', questionType: 'text', contextKey: CONTEXT_KEY.GUEST_NAME, question: texts.reservation_ask_name,
+        validation: { minLength: 2, maxLength: 120 }, next: 'notes',
+      }),
+      notes: choiceNode({
+        id: 'notes', question: texts.reservation_ask_notes, options: [NAV_OPTION.SKIP], contextKey: CONTEXT_KEY.NOTES, acceptsFreeText: true,
+        byAnswer: { skip: 'skip_notes' }, defaultNext: 'notes_length', fallback: texts.fallback,
+      }),
+      ...textLengthGuardNodes({
+        id: 'notes_length', contextKey: CONTEXT_KEY.NOTES, maximum: MAXIMUM_NOTES_LENGTH, text: texts.text_too_long, whenPassed: 'build_summary', askAgain: 'notes',
+      }),
+      skip_notes: setContextNode({ id: 'skip_notes', values: { [CONTEXT_KEY.NOTES]: null }, next: 'build_summary' }),
+      build_summary: actionNode({ id: 'build_summary', kind: FLOW_ACTION.BUILD_RESERVATION_SUMMARY, next: 'summary' }),
+      summary: choiceNode({
+        id: 'summary', question: RESERVATION_SUMMARY_TEXT, options: [['confirm', '✅ Enviar pedido'], NAV_OPTION.RESTART, NAV_OPTION.CANCEL],
+        byAnswer: { confirm: 'create', restart: 'restart', cancel: 'cancelled' }, fallback: texts.fallback,
+      }),
+      restart: setContextNode({ id: 'restart', values: { [CONTEXT_KEY.RESERVATION_PRESET]: false }, next: 'start' }),
+      create: actionNode({ id: 'create', kind: FLOW_ACTION.CREATE_RESERVATION_REQUEST, params: { whenIncomplete: 'restart' }, next: 'confirmed' }),
+      confirmed: messageNode({ id: 'confirmed', text: texts.reservation_confirmed, next: ANYTHING_ELSE }),
+      cancelled: messageNode({ id: 'cancelled', text: texts.flow_cancelled, next: ANYTHING_ELSE }),
+      [NODE.HANDOFF]: handoffNode(texts),
+    },
+  };
+}

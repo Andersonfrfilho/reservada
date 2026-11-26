@@ -1,10 +1,14 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, asc, count, desc, eq, ilike, inArray, or, type SQL } from 'drizzle-orm';
+import { sessions } from '@adatechnology/meta-whatsapp-module';
+import { products } from '@adatechnology/catalog-module';
+import { users } from '@adatechnology/user-module/schema';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
-import { auditEvents, conversations, packages, reservations, staffUsers } from '@/infra/database/schema';
+import { auditEvents, contacts, reservations } from '@/infra/database/schema';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
-import type { ContactsRepository } from '@/modules/conversations/contacts.repository';
+import { parseGuestLimit } from '@/modules/catalog/packageCapacity';
+import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
@@ -50,7 +54,7 @@ export class ReservationsService {
     const executor = params.executor ?? this.database;
     const { input } = params;
     ensureDateOrder(input);
-    const packageName = await this.resolvePackageName({ executor, tenantId: params.tenantId, packageId: input.packageId });
+    const packageName = await this.resolvePackageName({ executor, tenantId: params.tenantId, packageId: input.packageId, guests: input.guests });
     const contact = await this.contactsRepository.upsert({ executor, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
     const row = await insertWithUniqueCode({
       prefix: RESERVATION_CODE_PREFIX,
@@ -90,8 +94,8 @@ export class ReservationsService {
 
   async findById(params: TenantReservation): Promise<ReservationView & { history: AuditEntryView[] }> {
     const row = await this.findRow(params);
-    const history = await this.database.select({ event: auditEvents, actorName: staffUsers.name }).from(auditEvents)
-      .leftJoin(staffUsers, eq(staffUsers.id, auditEvents.actorId))
+    const history = await this.database.select({ event: auditEvents, actorName: users.name }).from(auditEvents)
+      .leftJoin(users, eq(users.id, auditEvents.actorId))
       .where(and(eq(auditEvents.tenantId, params.tenantId), eq(auditEvents.targetKind, 'reservation'), eq(auditEvents.targetId, row.id)))
       .orderBy(desc(auditEvents.createdAt));
     return {
@@ -106,7 +110,7 @@ export class ReservationsService {
     await this.findRow(params);
     const { input } = params;
     ensureDateOrder(input);
-    const packageName = await this.resolvePackageName({ executor: this.database, tenantId: params.tenantId, packageId: input.packageId });
+    const packageName = await this.resolvePackageName({ executor: this.database, tenantId: params.tenantId, packageId: input.packageId, guests: input.guests });
     const contact = await this.contactsRepository.upsert({ executor: this.database, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
     const [row] = await this.database.update(reservations).set({
       kind: input.kind, packageId: input.packageId, packageName, guestName: input.guestName.trim(), guestPhone: contact.phone,
@@ -150,11 +154,16 @@ export class ReservationsService {
     return row;
   }
 
-  private async resolvePackageName(params: { executor: DatabaseExecutor; tenantId: string; packageId: string | null }): Promise<string | null> {
+  private async resolvePackageName(
+    params: { executor: DatabaseExecutor; tenantId: string; packageId: string | null; guests: number },
+  ): Promise<string | null> {
     if (!params.packageId) return null;
-    const [row] = await params.executor.select({ name: packages.name }).from(packages)
-      .where(and(eq(packages.tenantId, params.tenantId), eq(packages.id, params.packageId)));
+    const [row] = await params.executor.select({ name: products.name, attributes: products.attributes }).from(products)
+      .where(and(eq(products.companyId, params.tenantId), eq(products.id, params.packageId), isNull(products.deletedAt)));
     if (!row) throw new ValidationError('Pacote não encontrado');
+    const capacity = row.attributes?.['capacity'];
+    const limit = typeof capacity === 'string' || typeof capacity === 'number' ? parseGuestLimit(String(capacity)) : undefined;
+    if (limit !== undefined && params.guests > limit) throw new ValidationError(`O pacote ${row.name} comporta até ${limit} pessoas`);
     return row.name;
   }
 
@@ -165,9 +174,11 @@ export class ReservationsService {
   private async toViews(params: { tenantId: string; rows: readonly ReservationRow[]; executor?: DatabaseExecutor }): Promise<ReservationView[]> {
     const executor = params.executor ?? this.database;
     const contactIds = params.rows.map((row) => row.contactId).filter((id): id is string => id !== null);
+    // The conversation is the WhatsApp module session of the contact's number.
     const conversationRows = contactIds.length === 0 ? [] : await executor
-      .select({ id: conversations.id, contactId: conversations.contactId }).from(conversations)
-      .where(and(eq(conversations.tenantId, params.tenantId), inArray(conversations.contactId, contactIds)));
+      .select({ id: sessions.id, contactId: contacts.id }).from(contacts)
+      .innerJoin(sessions, and(eq(sessions.companyId, contacts.tenantId), eq(sessions.whatsappNumber, contacts.phone)))
+      .where(and(eq(contacts.tenantId, params.tenantId), inArray(contacts.id, contactIds)));
     const conversationByContact = new Map(conversationRows.map((row) => [row.contactId, row.id]));
     return params.rows.map((row) => toReservationView({
       row, conversationId: row.contactId ? conversationByContact.get(row.contactId) ?? null : null, phoneFormatted: formatPhone(row.guestPhone),
@@ -175,8 +186,10 @@ export class ReservationsService {
   }
 }
 
+// A stay needs a departure after the arrival; an event is a single day (no departure) or ends no earlier than it starts.
 function ensureDateOrder(input: ReservationInput): void {
-  if (input.checkOut && input.checkOut < input.checkIn) throw new ValidationError('A saída precisa ser depois da entrada');
+  if (input.kind === 'lodging' && (!input.checkOut || input.checkOut <= input.checkIn)) throw new ValidationError('A saída precisa ser depois da entrada');
+  if (input.kind === 'event' && input.checkOut && input.checkOut < input.checkIn) throw new ValidationError('A saída precisa ser depois da entrada');
 }
 
 function buildFilters(params: ListReservationsParams): SQL[] {

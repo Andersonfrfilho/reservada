@@ -1,0 +1,25 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Copied from docs/preview/assets/gallery.css (client-approved prototype) and scoped under .showcase; edit the prototype first. */
+.showcase .gallery { display: grid; gap: 10px; grid-template-columns: repeat(2, 1fr); }
+.showcase .gallery-item { position: relative; display: block; padding: 0; border: 0; border-radius: 18px; overflow: hidden; aspect-ratio: 4 / 3; background: var(--teal-tint); }
+.showcase .gallery-item:first-child { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+.showcase .gallery-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.showcase .gallery-item:hover img, .showcase .gallery-item:focus-visible img { transform: scale(1.08); }
+.showcase .gallery-item .icon { position: absolute; right: 10px; bottom: 10px; padding: 7px; box-sizing: content-box; border-radius: 50%; background: rgba(13, 74, 76, 0.75); color: #fff; opacity: 0; transition: opacity 0.2s ease; }
+.showcase .gallery-item:hover .icon, .showcase .gallery-item:focus-visible .icon { opacity: 1; }
+@media (min-width: 760px) {
+  .showcase .gallery { grid-template-columns: repeat(6, 1fr); }
+  .showcase .gallery-item, .showcase .gallery-item:first-child { grid-column: span 2; aspect-ratio: 4 / 5; }
+  .showcase .gallery-item:first-child { grid-column: span 2; grid-row: span 1; }
+  .showcase .gallery-item:nth-child(n+4) { grid-column: span 3; aspect-ratio: 16 / 9; }
+}
+
+.showcase .lightbox { position: fixed; inset: 0; z-index: 1400; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 16px; background: rgba(6, 28, 28, 0.94); animation: fade-scrim 0.25s ease; }
+.showcase .lightbox figure { margin: 0; display: grid; justify-items: center; gap: 10px; min-width: 0; }
+.showcase .lightbox img { max-width: 100%; max-height: 78dvh; border-radius: 14px; object-fit: contain; }
+.showcase .lightbox img.is-swapping { animation: pop-in 0.35s ease; }
+.showcase .lightbox figcaption { color: #fff; font-size: 0.9rem; text-align: center; }
+.showcase .lightbox .icon-button { background: rgba(255, 255, 255, 0.14); border-color: transparent; color: #fff; }
+.showcase .lightbox .icon-button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.28); }
+.showcase .lightbox-close { position: absolute; top: 12px; right: 12px; z-index: 1; }
+@media (max-width: 520px) { .showcase .lightbox { grid-template-columns: 1fr; align-content: center; } .showcase .lightbox-nav { position: absolute; bottom: 14px; } .showcase .lightbox-nav.is-prev { left: 16px; } .showcase .lightbox-nav.is-next { right: 16px; } }

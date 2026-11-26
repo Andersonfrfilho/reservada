@@ -4,15 +4,14 @@ import { useState, type ReactNode } from 'react';
 import { PageHeader } from '@/ui/PageHeader';
 
 import '@/styles/bot.css';
-import '@/styles/chat.css';
 
-import { BotMenuTab } from './bot/BotMenuTab';
-import { BotTextsTab } from './bot/BotTextsTab';
+import { FlowsTab } from './bot/FlowsTab';
+import { TextsTab } from './bot/TextsTab';
 import { FaqTab } from './bot/FaqTab';
 
 const TABS = [
   { id: 'texts', label: 'Textos' },
-  { id: 'menu', label: 'Menu' },
+  { id: 'flows', label: 'Fluxos' },
   { id: 'faq', label: 'Perguntas frequentes' },
 ] as const;
 
@@ -29,8 +28,8 @@ export function BotPage(): ReactNode {
         ))}
       </div>
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-        {tab === 'texts' ? <BotTextsTab /> : null}
-        {tab === 'menu' ? <BotMenuTab /> : null}
+        {tab === 'texts' ? <TextsTab /> : null}
+        {tab === 'flows' ? <FlowsTab /> : null}
         {tab === 'faq' ? <FaqTab /> : null}
       </div>
     </>

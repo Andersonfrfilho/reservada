@@ -1,0 +1,48 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Copied from docs/preview/assets/landing-chat.css (client-approved prototype) and scoped under .showcase; edit the prototype first. */
+.showcase .chat-fab { position: fixed; right: 20px; bottom: 20px; z-index: 950; display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 22px 0 18px; border: 0; border-radius: 999px; background: var(--teal-dark); color: #fff; font-weight: 700; box-shadow: 0 10px 28px rgba(13, 74, 76, 0.45); animation: pulse 2.6s ease-out 1.2s 3; transition: transform 0.2s ease, background-color 0.2s ease; }
+.showcase .chat-fab:hover { background: var(--teal-deep); transform: translateY(-2px); }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(31, 138, 140, 0.6), 0 10px 28px rgba(13, 74, 76, 0.45); } 100% { box-shadow: 0 0 0 22px rgba(31, 138, 140, 0), 0 10px 28px rgba(13, 74, 76, 0.45); } }
+
+.showcase .chat-panel { position: fixed; right: 20px; bottom: 88px; z-index: 960; display: flex; flex-direction: column; width: min(380px, calc(100vw - 24px)); height: min(620px, calc(100dvh - var(--banner-h) - 110px)); border-radius: 22px; background: #fff; box-shadow: 0 20px 60px rgba(8, 40, 40, 0.38); overflow: hidden; transform-origin: bottom right; }
+.showcase .chat-panel[hidden] { display: none; }
+.showcase .chat-panel.is-opening { animation: panel-open 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes panel-open { from { opacity: 0; transform: scale(0.82) translateY(16px); } }
+.showcase .chat-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--teal-dark); color: #fff; }
+.showcase .chat-avatar { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--peach); overflow: hidden; }
+.showcase .chat-avatar img { width: 30px; height: 30px; object-fit: contain; }
+.showcase .chat-title { display: grid; line-height: 1.2; margin-right: auto; }
+.showcase .chat-title small { display: inline-flex; align-items: center; gap: 6px; opacity: 0.9; }
+.showcase .chat-title small::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #6be39a; }
+.showcase .chat-icon-button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: #fff; transition: background-color 0.15s ease, transform 0.15s ease; }
+.showcase .chat-icon-button:hover { background: rgba(255, 255, 255, 0.26); }
+.showcase .chat-icon-button:active { transform: scale(0.92); }
+.showcase .chat-log { flex: 1; overflow-y: auto; padding: 16px 14px; display: flex; flex-direction: column; gap: 8px; background: #f7f1ec; }
+.showcase .bubble { max-width: 90%; padding: 10px 14px; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); animation: rise 0.28s ease; }
+.showcase .bubble.is-bot { align-self: flex-start; border-bottom-left-radius: 4px; }
+.showcase .bubble.is-user { align-self: flex-end; border-bottom-right-radius: 4px; background: var(--teal-dark); color: #fff; }
+.showcase .bubble.is-typing { display: inline-flex; gap: 4px; padding: 14px 16px; }
+.showcase .bubble.is-typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--teal-dark); opacity: 0.4; animation: blink 1s infinite; }
+.showcase .bubble.is-typing i:nth-child(2) { animation-delay: 0.15s; }
+.showcase .bubble.is-typing i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes blink { 50% { opacity: 1; transform: translateY(-2px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
+
+.showcase .chat-options { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; max-height: 44%; overflow-y: auto; border-top: 1px solid var(--line); background: #fff; }
+.showcase .chat-options:empty { display: none; }
+.showcase .chat-choice { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; border: 1.5px solid var(--teal-dark); background: #fff; color: var(--teal-deep); text-align: left; font-weight: 600; transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease, color 0.15s ease; animation: pop-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--stagger-index, 0) * 60ms); }
+.showcase .chat-choice:hover { background: var(--teal-tint); transform: translateY(-1px); box-shadow: 0 4px 10px rgba(13, 74, 76, 0.15); }
+.showcase .chat-choice:active { transform: scale(0.96); background: var(--teal-dark); color: #fff; }
+.showcase .chat-choice.is-chip { padding: 8px 16px 8px 12px; border-radius: 999px; font-size: 0.92rem; }
+.showcase .chat-choice.is-card { flex: 1 1 calc(50% - 4px); min-width: 140px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; }
+.showcase .chat-choice-icon { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--teal-tint); }
+.showcase .is-card .chat-choice-icon { width: 34px; height: 34px; border-radius: 10px; }
+.showcase .chat-choice-text { display: grid; line-height: 1.25; }
+.showcase .chat-choice-text small { font-weight: 400; font-size: 0.76rem; color: var(--ink-soft); }
+.showcase .chat-foot { margin: 0; padding: 6px; text-align: center; font-size: 0.72rem; color: var(--ink-soft); background: #fff; }
+
+@media (max-width: 520px) {
+  .showcase .chat-fab span { display: none; }
+  .showcase .chat-fab { padding: 0; width: 56px; justify-content: center; right: 16px; bottom: 16px; }
+  .showcase .chat-panel { right: 12px; left: 12px; width: auto; bottom: 84px; }
+}

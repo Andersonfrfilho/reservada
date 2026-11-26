@@ -26,6 +26,10 @@ const environmentSchema = z
     STATIC_ROOT: z.string().optional(),
   })
   .superRefine((value, context) => {
+    // Staging shares the production image (NODE_ENV=production); a dev/test APP_ENV there would be a misconfiguration.
+    if (value.NODE_ENV === 'production' && value.APP_ENV !== undefined && !PRODUCTION_RUNTIME_APP_ENVIRONMENTS.has(value.APP_ENV)) {
+      context.addIssue({ code: 'custom', path: ['APP_ENV'], message: 'must be absent, "staging" or "production" when NODE_ENV=production' });
+    }
     if (value.WHATSAPP_MODE !== WHATSAPP_MODE.META) {
       if (resolveAppEnvironment(value) === 'production') {
         context.addIssue({ code: 'custom', path: ['WHATSAPP_MODE'], message: 'simulator is not allowed in production' });
@@ -37,6 +41,8 @@ const environmentSchema = z
       if (!value[key]) context.addIssue({ code: 'custom', path: [key], message: 'required when WHATSAPP_MODE=meta' });
     }
   });
+
+const PRODUCTION_RUNTIME_APP_ENVIRONMENTS: ReadonlySet<string> = new Set(['staging', 'production']);
 
 export type Environment = z.infer<typeof environmentSchema>;
 type AppEnvironment = 'development' | 'test' | 'staging' | 'production';

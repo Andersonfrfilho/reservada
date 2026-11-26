@@ -12,13 +12,22 @@
     "db:seed": "bun --env-file=../../envs/env.dev src/infra/database/seed.ts"
   },
   "dependencies": {
-    "@adatechnology/meta-whatsapp-provider": "0.4.0",
+    "@adatechnology/catalog-contracts": "0.2.0",
+    "@adatechnology/catalog-module": "0.3.0",
+    "@adatechnology/content-contracts": "0.1.0",
+    "@adatechnology/content-module": "0.1.0",
+    "@adatechnology/meta-whatsapp-contracts": "0.9.0",
+    "@adatechnology/meta-whatsapp-module": "0.11.0",
+    "@adatechnology/module-http": "0.2.0",
+    "@adatechnology/notification-module": "0.6.0",
+    "@adatechnology/user-contracts": "0.4.0",
+    "@adatechnology/user-module": "0.4.0",
     "drizzle-orm": "0.45.4",
-    "jose": "6",
     "postgres": "3.4.9",
     "zod": "4"
   },
   "devDependencies": {
+    "@adatechnology/conversations-ui": "0.17.0",
     "@types/bun": "^1.4.5",
     "drizzle-kit": "0.31.11",
     "typescript": "5.9.3"

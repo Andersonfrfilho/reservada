@@ -5,6 +5,7 @@ export const MENU_OPTION_ACTION = {
   RESTAURANT_MENU: 'restaurant_menu',
   ADVANCE_ORDER: 'advance_order',
   RESERVATION_REQUEST: 'reservation_request',
+  SITE_LINK: 'site_link',
   FAQ: 'faq',
   HUMAN: 'human',
   TEXT_REPLY: 'text_reply',
@@ -21,5 +22,3 @@ export const WHATSAPP_CHOICE_LIMIT = {
   LIST_BUTTON_TEXT: 20,
   BODY: 1024,
 } as const;
-
-export const FALLBACK_LIMIT_BEFORE_HANDOFF = 2;

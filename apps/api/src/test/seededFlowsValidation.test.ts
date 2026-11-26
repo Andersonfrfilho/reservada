@@ -1,0 +1,35 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { DEFAULT_FLOW_EDITOR_LABELS, validateGraph } from '@adatechnology/conversations-ui/flows';
+import type { FlowGraphData } from '@adatechnology/meta-whatsapp-contracts';
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+
+import { createTestContext, dataOf, type TestContext } from './testApplication';
+
+setDefaultTimeout(30_000);
+
+let context: TestContext;
+let ownerToken: string;
+
+beforeAll(async () => {
+  context = await createTestContext();
+  ownerToken = await context.loginAsOwner();
+}, 30_000);
+
+afterAll(async () => {
+  await context.stop();
+});
+
+// The panel's flow editor runs this same validator on open: an error there blocks the owner's first save.
+describe('flows published by the seed pass the flow editor validator', () => {
+  test('every seeded graph has no error and no warning', async () => {
+    const summaries = dataOf<{ key: string }[]>((await context.request({ method: 'GET', path: '/v1/flows', token: ownerToken })).body);
+    expect(summaries.length).toBeGreaterThanOrEqual(10);
+    const problems: string[] = [];
+    for (const { key } of summaries) {
+      const graph = dataOf<FlowGraphData>((await context.request({ method: 'GET', path: `/v1/flows/${key}`, token: ownerToken })).body);
+      const issues = validateGraph(graph, DEFAULT_FLOW_EDITOR_LABELS.validation);
+      problems.push(...issues.map((issue) => `${key}: ${issue.severity}: ${issue.message}`));
+    }
+    expect(problems).toEqual([]);
+  });
+});

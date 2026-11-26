@@ -32,6 +32,10 @@ export function setAccessToken(token: string | undefined): void {
   accessToken = token;
 }
 
+export function currentAccessToken(): string | undefined {
+  return accessToken;
+}
+
 export function registerAuthHooks(hooks: AuthHooks): void {
   authHooks = hooks;
 }
@@ -98,6 +102,26 @@ export async function request<TResult>(path: string, options: RequestOptions = {
   if (response.status === 204) return undefined as TResult;
   const payload = (await response.json()) as { data: TResult };
   return payload.data;
+}
+
+// Full JSON body, for SDK routes whose answer is not the `{ data }` envelope (paginated lists of catalog-module).
+export async function requestRaw<TResult>(path: string, options: RequestOptions = {}): Promise<TResult> {
+  const url = buildUrl(path, options.query);
+  let response = await fetch(url, buildInit(options));
+  if (response.status === 401 && (await refreshSession())) response = await fetch(url, buildInit(options));
+  if (response.status === 401) authHooks.onSessionLost();
+  if (!response.ok) throw await parseError(response);
+  if (response.status === 204) return undefined as TResult;
+  return (await response.json()) as TResult;
+}
+
+// `fetch` for SDK clients that bring their own requests: same bearer, same renewal on 401 as `request`.
+export async function authorizedFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const withToken = (): RequestInit => ({ ...init, credentials: 'same-origin', headers: { ...(init.headers as Record<string, string>), ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) } });
+  let response = await fetch(input, withToken());
+  if (response.status === 401 && (await refreshSession())) response = await fetch(input, withToken());
+  if (response.status === 401) authHooks.onSessionLost();
+  return response;
 }
 
 export async function requestPaged<TItem>(path: string, query: RequestOptions['query']): Promise<{

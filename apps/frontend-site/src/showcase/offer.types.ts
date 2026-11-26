@@ -1,0 +1,38 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { PackageCategory } from '../api/types';
+
+export type OfferKind = 'lodging' | 'event' | 'restaurant';
+
+export type OfferItem = { readonly icon: string; readonly label: string; readonly tip?: string };
+
+export type OfferPrice = { readonly label: string; readonly value: string; readonly note: string };
+
+export type OfferPhoto = { readonly src: string; readonly alt: string; readonly label: string };
+
+// Same shape the prototype renders (docs/preview/assets/offer-*.js), filled from the catalog.
+export type Offer = {
+  readonly id: string;
+  readonly kind: OfferKind;
+  readonly packageCategory: PackageCategory | undefined;
+  readonly title: string;
+  readonly eyebrow: string;
+  readonly summary: string;
+  readonly capacity: number;
+  readonly isPerNight: boolean;
+  readonly pills: readonly OfferItem[];
+  readonly prices: readonly OfferPrice[];
+  readonly priceCents: number | undefined;
+  readonly amenities: readonly OfferItem[];
+  readonly included: readonly OfferItem[];
+  readonly schedule: readonly OfferItem[];
+  readonly rules: readonly OfferItem[];
+  readonly photos: readonly OfferPhoto[];
+};
+
+export const CATALOG_TYPES = [
+  { id: 'hospedagem', label: 'Hospedagem', icon: 'bed', kind: 'lodging' },
+  { id: 'eventos', label: 'Eventos', icon: 'party', kind: 'event' },
+  { id: 'restaurante', label: 'Restaurante', icon: 'utensils', kind: 'restaurant' },
+] as const;
+
+export type CatalogType = (typeof CATALOG_TYPES)[number];

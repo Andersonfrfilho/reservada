@@ -1,0 +1,74 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Copied from docs/preview/assets/offers.css (client-approved prototype) and scoped under .showcase; edit the prototype first. */
+.showcase .offer-subhead { margin: 36px 0 4px; font-size: 1.3rem; color: var(--teal-deep); }
+.showcase .offer-grid { display: grid; gap: 18px; margin-top: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); align-items: stretch; }
+.showcase .button-row { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.showcase .offer-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 20px; background: #fff; border: 1px solid var(--line); transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.7s ease; }
+.showcase .offer-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.showcase .offer-card.is-preferred { border: 2px solid var(--teal-dark); }
+
+.showcase .card-carousel { position: relative; flex: none; min-height: 0; aspect-ratio: 3 / 2; overflow: hidden; background: var(--teal-tint); }
+.showcase .carousel-track { position: absolute; inset: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.showcase .carousel-track::-webkit-scrollbar { display: none; }
+.showcase .carousel-slide { position: relative; flex: 0 0 100%; height: 100%; scroll-snap-align: start; }
+.showcase .carousel-slide img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.showcase .media-count, .showcase .media-flag { position: absolute; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; pointer-events: none; }
+.showcase .media-count { right: 10px; top: 10px; background: rgba(13, 74, 76, 0.85); color: #fff; }
+.showcase .media-flag { left: 10px; top: 10px; background: rgba(255, 255, 255, 0.92); color: var(--ink-soft); }
+.showcase .carousel-nav { position: absolute; top: 50%; display: grid; place-items: center; width: 40px; height: 40px; margin-top: -20px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.92); color: var(--teal-deep); box-shadow: 0 4px 14px rgba(13, 74, 76, 0.25); cursor: pointer; opacity: 0; transition: opacity 0.18s ease-out; }
+.showcase .carousel-nav.is-prev { left: 10px; }
+.showcase .carousel-nav.is-next { right: 10px; }
+.showcase .card-carousel:hover .carousel-nav, .showcase .card-carousel:focus-within .carousel-nav { opacity: 1; }
+.showcase .carousel-dots { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.showcase .carousel-dots span { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 0 1px rgba(13, 74, 76, 0.25); transition: transform 0.18s ease-out, background-color 0.18s ease-out; }
+.showcase .carousel-dots .is-active { background: #fff; transform: scale(1.3); }
+@media (hover: none) { .showcase .carousel-nav { display: none; } }
+
+.showcase .offer-body { display: flex; flex-direction: column; gap: 10px; flex: 1; padding: 14px 16px 16px; }
+.showcase .offer-eyebrow { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal); }
+.showcase .offer-body h3 { margin: 0; font-size: 1.2rem; line-height: 1.2; }
+.showcase .offer-body h3 a { color: var(--teal-deep); text-decoration: none; }
+.showcase .offer-body h3 a:hover { text-decoration: underline; }
+.showcase .offer-summary { display: -webkit-box; margin: 0; overflow: hidden; color: var(--ink-soft); font-size: 0.92rem; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
+.showcase .offer-summary-short { -webkit-line-clamp: 2; line-clamp: 2; }
+
+.showcase .pill-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.showcase .pill-list li { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: var(--teal-tint); color: var(--teal-deep); font-size: 0.8rem; font-weight: 600; }
+.showcase .pill-list .icon { width: 15px; height: 15px; }
+
+.showcase .offer-foot { display: grid; gap: 12px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
+.showcase .offer-price { display: grid; margin: 0; line-height: 1.25; color: var(--teal-deep); }
+.showcase .offer-price small { font-size: 0.76rem; color: var(--ink-soft); }
+.showcase .offer-price strong { font-size: 1.3rem; letter-spacing: -0.03em; }
+.showcase .offer-price span { font-size: 0.78rem; color: var(--ink-soft); }
+.showcase .offer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.showcase .offer-actions .btn { flex: 1 1 auto; justify-content: center; min-height: 44px; white-space: nowrap; }
+
+.showcase .offer-card-feature { display: grid; grid-template-columns: 1.1fr 1fr; border-radius: 24px; box-shadow: var(--shadow); }
+.showcase .offer-card-feature .card-carousel { aspect-ratio: auto; min-height: 340px; height: 100%; }
+.showcase .offer-card-feature .offer-body { padding: 24px; gap: 12px; }
+.showcase .offer-card-feature h3 { font-size: 1.7rem; }
+
+.showcase .results-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.showcase .results-head h3 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 1.2rem; color: var(--teal-deep); }
+.showcase .results-head p { margin: 0; color: var(--ink-soft); }
+.showcase .results-terms { margin-top: 16px; padding: 14px 16px; border-radius: 16px; background: var(--teal-tint); }
+.showcase .results-terms h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 0.95rem; color: var(--teal-deep); }
+.showcase .results-terms ul { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 0; list-style: none; font-size: 0.88rem; color: var(--ink); }
+.showcase .results-terms li { display: inline-flex; align-items: center; gap: 6px; }
+.showcase .results-terms .icon { color: var(--teal-dark); }
+
+@media (max-width: 860px) {
+  .showcase .offer-card-feature { grid-template-columns: 1fr; }
+  .showcase .offer-card-feature .card-carousel { min-height: 0; aspect-ratio: 3 / 2; }
+  .showcase .offer-card-feature .offer-body { padding: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase .offer-card, .showcase .carousel-nav, .showcase .carousel-dots span { transition: none; }
+  .showcase .offer-card:hover { transform: none; }
+  .showcase .carousel-track { scroll-behavior: auto; }
+}
+
+.showcase .see-all-row { display: flex; justify-content: center; margin-top: 20px; }

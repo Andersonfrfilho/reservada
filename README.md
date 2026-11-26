@@ -21,7 +21,7 @@ Fora da fase 1: Booking/Airbnb, nota fiscal, Instagram, site. Ver `specs/001-ate
 |---|---|
 | [001 — Atendimento e reservas](specs/001-atendimento-e-reservas/spec.md) | Desenho dos Pacotes B e C, com perguntas abertas |
 | [002 — Pacote A](specs/002-pacote-a/spec.md) | Implementada; versão de testes local pronta |
-| [003 — Migração para os SDKs](specs/003-migracao-sdks/plan.md) | Rascunho; data a decidir |
+| [003 — Migração para os SDKs](specs/003-migracao-sdks/plan.md) | Implementada até a T4.2 (revisão aprovada); falta T4.3 (staging) |
 
 ## Rodar local
 

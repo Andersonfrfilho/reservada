@@ -16,6 +16,7 @@ export const PERMISSION = {
   ORDERS_MANAGE: 'orders:manage',
   CATALOG_READ: 'catalog:read',
   CATALOG_MANAGE: 'catalog:manage',
+  CONTENT_MANAGE: 'content:manage',
   BOT_MANAGE: 'bot:manage',
   SETTINGS_MANAGE: 'settings:manage',
   STAFF_MANAGE: 'staff:manage',
@@ -35,6 +36,7 @@ const FRONT_DESK_PERMISSIONS: readonly Permission[] = [
 const MANAGER_PERMISSIONS: readonly Permission[] = [
   ...FRONT_DESK_PERMISSIONS,
   PERMISSION.CATALOG_MANAGE,
+  PERMISSION.CONTENT_MANAGE,
   PERMISSION.BOT_MANAGE,
   PERMISSION.SETTINGS_MANAGE,
   PERMISSION.AUDIT_READ,

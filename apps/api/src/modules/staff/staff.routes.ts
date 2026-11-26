@@ -4,27 +4,31 @@ import { z } from 'zod';
 
 import { environment, isSimulatorEnabled } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
-import { auditEvents, staffUsers } from '@/infra/database/schema';
+import { InvalidCredentialsError as ModuleInvalidCredentialsError, NotAuthenticatedError, type UserSession } from '@adatechnology/user-contracts';
+import type { UserModule } from '@adatechnology/user-module';
+import { users } from '@adatechnology/user-module/schema';
+
+import { auditEvents } from '@/infra/database/schema';
 import { ROUTE_AUTH, defineRoute, type RequestContext, type RouteDefinition, type StaffPrincipal } from '@/infra/http/http.types';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { UnauthenticatedError } from '@/shared/errors/AppError';
 
 import { PERMISSION, ROLE_PERMISSIONS, STAFF_ROLES, STAFF_STATUS } from './shared/permissions.constant';
-import {
-  ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_SECONDS, STAFF_REFRESH_COOKIE, STAFF_REFRESH_COOKIE_PATH,
-} from './shared/tokens';
-import type { StaffAuthService, StaffSessionResult } from './staffAuth.service';
-import type { StaffUsersService } from './staffUsers.service';
+import { InvalidCredentialsError } from './shared/staff.errors';
+import { STAFF_REFRESH_COOKIE, STAFF_REFRESH_COOKIE_PATH } from './staffUserModule';
+import { toStaffRole, type StaffUsersService } from './staffUsers.service';
 
 const TAG = 'Equipe';
+const REMEMBER_COOKIE_PREFIX = 'm~';
+const SESSION_COOKIE_PREFIX = 's~';
 const loginLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
 const passwordSchema = z.string().min(8, 'A senha precisa ter pelo menos 8 caracteres').max(200);
 const roleSchema = z.enum(STAFF_ROLES as [string, ...string[]]).transform((value) => value as (typeof STAFF_ROLES)[number]);
 
 export type StaffRoutesDependencies = {
   readonly database: Database;
-  readonly staffAuthService: StaffAuthService;
+  readonly userModule: UserModule;
   readonly staffUsersService: StaffUsersService;
   readonly tenantsService: TenantsService;
 };
@@ -40,47 +44,72 @@ export function actorOf(context: RequestContext<unknown, unknown>): { tenantId: 
 }
 
 export function buildStaffRoutes(dependencies: StaffRoutesDependencies): RouteDefinition[] {
-  const { staffAuthService, staffUsersService, tenantsService, database } = dependencies;
+  const { userModule, staffUsersService, tenantsService, database } = dependencies;
+  const { useCases } = userModule;
 
-  async function sessionResult(session: StaffSessionResult) {
-    const tenant = await tenantsService.findById(session.staff.tenantId);
+  function splitRefreshCookie(value: string): { token: string; rememberMe?: boolean } {
+    if (value.startsWith(REMEMBER_COOKIE_PREFIX)) return { token: value.slice(REMEMBER_COOKIE_PREFIX.length), rememberMe: true };
+    if (value.startsWith(SESSION_COOKIE_PREFIX)) return { token: value.slice(SESSION_COOKIE_PREFIX.length), rememberMe: false };
+    return { token: value };
+  }
+
+  async function sessionResult(session: UserSession, rememberMe?: boolean) {
+    const tenant = await tenantsService.findById(session.user.companyId ?? '');
+    const role = toStaffRole(session.user.role);
     return {
       data: {
         accessToken: session.accessToken,
-        expiresInSeconds: ACCESS_TOKEN_TTL_SECONDS,
+        expiresInSeconds: session.expiresInSeconds,
         staff: {
-          ...session.staff,
-          permissions: [...ROLE_PERMISSIONS[session.staff.role]],
+          id: session.user.id, tenantId: tenant.id, name: session.user.name, email: session.user.email, role,
+          permissions: [...ROLE_PERMISSIONS[role]],
           tenant: { id: tenant.id, name: tenant.name, slug: tenant.slug, timezone: tenant.timezone },
           isSimulatorEnabled,
         },
       },
-      cookies: [{ name: STAFF_REFRESH_COOKIE, value: session.refreshToken, path: STAFF_REFRESH_COOKIE_PATH, maxAgeSeconds: REFRESH_TOKEN_TTL_SECONDS, sameSite: 'Strict' as const }],
+      cookies: [{
+        name: STAFF_REFRESH_COOKIE, path: STAFF_REFRESH_COOKIE_PATH, sameSite: 'Strict' as const,
+        value: `${rememberMe === undefined ? '' : rememberMe ? REMEMBER_COOKIE_PREFIX : SESSION_COOKIE_PREFIX}${session.refreshToken}`,
+        ...(rememberMe === false ? {} : { maxAgeSeconds: session.refreshExpiresInSeconds }),
+      }],
     };
   }
+  // Wrong password, unknown, inactive and locked accounts all answer the same (no account oracle).
+  const toAppError = (error: unknown): never => {
+    if (error instanceof ModuleInvalidCredentialsError) throw new InvalidCredentialsError();
+    if (error instanceof NotAuthenticatedError) throw new UnauthenticatedError();
+    throw error;
+  };
 
   return [
     defineRoute({
       method: 'POST', path: '/v1/auth/login', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Entrar no painel',
-      bodySchema: z.object({ email: z.string().trim().email('E-mail inválido'), password: z.string().min(1).max(200) }),
+      bodySchema: z.object({ email: z.string().trim().email('E-mail inválido'), password: z.string().min(1).max(200), rememberMe: z.boolean().optional() }),
       handler: async (context) => {
         loginLimiter.consume(context.ip);
         const tenant = await tenantsService.findBySlug(environment.DEFAULT_TENANT_SLUG);
-        return sessionResult(await staffAuthService.login({ tenantId: tenant.id, email: context.body.email, password: context.body.password, ip: context.ip }));
+        const session = await useCases.authenticateLocal.execute({
+          email: context.body.email.toLowerCase(), password: context.body.password, companyId: tenant.id, ipAddress: context.ip,
+          ...(context.body.rememberMe === undefined ? {} : { rememberMe: context.body.rememberMe }),
+        }).catch(toAppError);
+        return sessionResult(session, context.body.rememberMe);
       },
     }),
     defineRoute({
       method: 'POST', path: '/v1/auth/refresh', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Renovar a sessão do painel',
       handler: async (context) => {
-        const refreshToken = context.cookies[STAFF_REFRESH_COOKIE];
-        if (!refreshToken) throw new UnauthenticatedError();
-        return sessionResult(await staffAuthService.refresh(refreshToken));
+        const rawCookie = context.cookies[STAFF_REFRESH_COOKIE];
+        if (!rawCookie) throw new UnauthenticatedError();
+        const { token: refreshToken, rememberMe } = splitRefreshCookie(rawCookie);
+        const session = await useCases.refreshSession.execute({ refreshToken, ...(rememberMe === undefined ? {} : { rememberMe }) }).catch(toAppError);
+        return sessionResult(session, rememberMe);
       },
     }),
     defineRoute({
       method: 'POST', path: '/v1/auth/logout', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Sair do painel',
       handler: async (context) => {
-        await staffAuthService.logout(context.cookies[STAFF_REFRESH_COOKIE]);
+        const rawCookie = context.cookies[STAFF_REFRESH_COOKIE];
+        if (rawCookie) await useCases.signOut.execute({ refreshToken: splitRefreshCookie(rawCookie).token }).catch(() => undefined);
         return { status: 204, cookies: [{ name: STAFF_REFRESH_COOKIE, value: '', path: STAFF_REFRESH_COOKIE_PATH, maxAgeSeconds: 0, sameSite: 'Strict' }] };
       },
     }),
@@ -109,9 +138,17 @@ export function buildStaffRoutes(dependencies: StaffRoutesDependencies): RouteDe
       method: 'PATCH', path: '/v1/staff/:id', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.STAFF_MANAGE, tag: TAG, summary: 'Alterar usuário',
       bodySchema: z.object({
         name: z.string().trim().min(2).max(120).optional(), role: roleSchema.optional(),
-        status: z.enum([STAFF_STATUS.ACTIVE, STAFF_STATUS.INACTIVE]).optional(), password: passwordSchema.optional(),
+        status: z.enum([STAFF_STATUS.ACTIVE, STAFF_STATUS.INACTIVE]).optional(), unlock: z.literal(true).optional(),
       }),
       handler: async (context) => ({ data: await staffUsersService.update({ ...actorOf(context), staffId: context.params['id'] ?? '', ...context.body }) }),
+    }),
+    defineRoute({
+      method: 'PUT', path: '/v1/staff/:id/password', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.STAFF_MANAGE, tag: TAG, summary: 'Definir a senha de outro usuário',
+      bodySchema: z.object({ password: passwordSchema }),
+      handler: async (context) => {
+        await staffUsersService.resetPassword({ ...actorOf(context), staffId: context.params['id'] ?? '', password: context.body.password });
+        return { status: 204 };
+      },
     }),
     defineRoute({
       method: 'GET', path: '/v1/audit', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.AUDIT_READ, tag: TAG, summary: 'Atividade (trilha de auditoria)',
@@ -120,8 +157,8 @@ export function buildStaffRoutes(dependencies: StaffRoutesDependencies): RouteDe
         const { tenantId } = actorOf(context);
         const where = and(eq(auditEvents.tenantId, tenantId));
         const [total] = await database.select({ total: count() }).from(auditEvents).where(where);
-        const rows = await database.select({ event: auditEvents, actorName: staffUsers.name }).from(auditEvents)
-          .leftJoin(staffUsers, eq(staffUsers.id, auditEvents.actorId)).where(where)
+        const rows = await database.select({ event: auditEvents, actorName: users.name }).from(auditEvents)
+          .leftJoin(users, eq(users.id, auditEvents.actorId)).where(where)
           .orderBy(desc(auditEvents.createdAt)).limit(context.query.perPage).offset((context.query.page - 1) * context.query.perPage);
         return {
           data: rows.map(({ event, actorName }) => ({

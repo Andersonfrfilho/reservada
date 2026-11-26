@@ -1,0 +1,100 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { FlowNodeData } from '@adatechnology/meta-whatsapp-contracts';
+
+import type { PackageCategory } from '@/modules/catalog/packages.service';
+
+import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, MAXIMUM_GUESTS, NAV_OPTION, NODE } from './botFlows.constant';
+import {
+  actionNode, checkNode, choiceNode, dynamicChoiceNode, handoffNode, messageNode, questionNode, setContextNode, type BotFlowGraph, type BotTexts,
+} from './flowNodes';
+import { emptyChoiceNode, flowTarget } from './frontDeskFlows';
+
+const PACKAGE_ACTIONS_TEXT = 'Gostou? Posso anotar um pedido de reserva para você 😊';
+const RESTAURANT_ACTIONS_TEXT = 'Quer garantir seu prato? Faça um pedido antecipado e a cozinha prepara tudo para você 😋';
+
+export function buildPackagesFlow(params: { readonly texts: BotTexts; readonly category: PackageCategory }): BotFlowGraph {
+  const { texts, category } = params;
+  const isLodging = category === 'lodging';
+  const provider = isLodging ? CHOICE_PROVIDER.LODGING_PACKAGES : CHOICE_PROVIDER.EVENT_PACKAGES;
+  return {
+    key: isLodging ? FLOW_KEY.LODGING : FLOW_KEY.EVENTS,
+    label: isLodging ? 'Pacotes de hospedagem' : 'Pacotes de eventos',
+    startNodeId: 'start',
+    nodes: {
+      start: actionNode({ id: 'start', kind: FLOW_ACTION.START_PACKAGE_SEARCH, next: 'check' }),
+      check: actionNode({ id: 'check', kind: FLOW_ACTION.CHECK_OPTIONS, params: { provider }, next: 'has_options' }),
+      has_options: checkNode({ id: 'has_options', whenPassed: 'intro', whenFailed: 'empty' }),
+      intro: messageNode({ id: 'intro', text: texts.package_search_intro, next: isLodging ? 'checkin' : 'event_date' }),
+      ...buildDateQuestions({ texts, isLodging }),
+      guests: questionNode({
+        id: 'guests', questionType: 'int', contextKey: CONTEXT_KEY.GUESTS, question: texts.reservation_ask_guests,
+        validation: { min: 1, max: MAXIMUM_GUESTS }, fallback: texts.invalid_number, next: 'check_fit',
+      }),
+      check_fit: actionNode({ id: 'check_fit', kind: FLOW_ACTION.CHECK_OPTIONS, params: { provider }, next: 'has_fit' }),
+      has_fit: checkNode({ id: 'has_fit', whenPassed: 'pick', whenFailed: 'none_fit' }),
+      pick: dynamicChoiceNode({
+        id: 'pick', provider, contextKey: CONTEXT_KEY.PACKAGE_ID, question: isLodging ? texts.lodging_intro : texts.event_intro,
+        listButtonLabel: 'Ver pacotes', fallback: texts.fallback, next: 'describe',
+      }),
+      describe: actionNode({ id: 'describe', kind: FLOW_ACTION.DESCRIBE_PACKAGE, params: { category, whenMissing: 'pick' }, next: 'details' }),
+      details: messageNode({ id: 'details', text: `{{${CONTEXT_KEY.PACKAGE_DETAILS}}}`, next: isLodging ? 'catalog_link' : 'actions' }),
+      ...(isLodging ? { catalog_link: messageNode({ id: 'catalog_link', text: texts.catalog_link, next: 'actions' }) } : {}),
+      actions: choiceNode({
+        id: 'actions', question: PACKAGE_ACTIONS_TEXT, options: [['reserve', '📝 Quero reservar'], ['others', '📦 Outros pacotes'], NAV_OPTION.HUMAN],
+        byAnswer: { reserve: 'reserve', others: 'pick', human: NODE.HANDOFF }, fallback: texts.fallback,
+      }),
+      reserve: setContextNode({ id: 'reserve', values: { [CONTEXT_KEY.RESERVATION_PRESET]: true }, next: flowTarget(FLOW_KEY.RESERVATION) }),
+      none_fit: emptyChoiceNode({ id: 'none_fit', texts, question: texts.package_none_fit }),
+      empty: emptyChoiceNode({ texts, question: texts.packages_empty }),
+      [NODE.HANDOFF]: handoffNode(texts),
+    },
+  };
+}
+
+// Dates come before the package list: lodging asks entry then exit, an event is a single day.
+function buildDateQuestions(params: { readonly texts: BotTexts; readonly isLodging: boolean }): Record<string, FlowNodeData> {
+  const { texts } = params;
+  if (!params.isLodging) {
+    return {
+      event_date: questionNode({
+        id: 'event_date', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_IN, question: texts.reservation_ask_event_date,
+        validation: { minDate: 'today' }, next: 'guests',
+      }),
+    };
+  }
+  return {
+    checkin: questionNode({
+      id: 'checkin', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_IN, question: texts.reservation_ask_checkin,
+      validation: { minDate: 'today' }, next: 'checkout',
+    }),
+    checkout: questionNode({
+      id: 'checkout', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_OUT, question: texts.reservation_ask_checkout,
+      validation: { minDate: 'today', afterContextKey: CONTEXT_KEY.CHECK_IN }, next: 'guests',
+    }),
+  };
+}
+
+export function buildRestaurantFlow(texts: BotTexts): BotFlowGraph {
+  const provider = CHOICE_PROVIDER.MENU_CATEGORIES;
+  return {
+    key: FLOW_KEY.RESTAURANT, label: 'Cardápio', startNodeId: 'check',
+    nodes: {
+      check: actionNode({ id: 'check', kind: FLOW_ACTION.CHECK_OPTIONS, params: { provider }, next: 'has_options' }),
+      has_options: checkNode({ id: 'has_options', whenPassed: 'categories', whenFailed: 'empty' }),
+      categories: dynamicChoiceNode({
+        id: 'categories', provider, contextKey: CONTEXT_KEY.MENU_CATEGORY, question: texts.restaurant_intro,
+        listButtonLabel: 'Ver categorias', fallback: texts.fallback, next: 'describe',
+      }),
+      describe: actionNode({ id: 'describe', kind: FLOW_ACTION.DESCRIBE_MENU_CATEGORY, params: { whenMissing: 'categories' }, next: 'dishes' }),
+      dishes: messageNode({ id: 'dishes', text: `{{${CONTEXT_KEY.MENU_CATEGORY_TEXT}}}`, next: 'catalog_link' }),
+      catalog_link: messageNode({ id: 'catalog_link', text: texts.catalog_link, next: 'actions' }),
+      actions: choiceNode({
+        id: 'actions', question: RESTAURANT_ACTIONS_TEXT,
+        options: [['order', '🍽️ Fazer pedido'], ['categories', '📋 Outras categorias'], NAV_OPTION.HUMAN],
+        byAnswer: { order: flowTarget(FLOW_KEY.ORDER), categories: 'categories', human: NODE.HANDOFF }, fallback: texts.fallback,
+      }),
+      empty: emptyChoiceNode({ texts, question: texts.restaurant_empty }),
+      [NODE.HANDOFF]: handoffNode(texts),
+    },
+  };
+}

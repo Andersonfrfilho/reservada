@@ -1,0 +1,40 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { describe, expect, test } from 'bun:test';
+
+import { parseEnvironment } from '@/config/environment';
+
+const BASE = {
+  DATABASE_URL: 'postgres://user:password@localhost:5442/reservada_test',
+  JWT_SECRET: 'x'.repeat(32),
+  PUBLIC_BASE_URL: 'https://reservada.example.com',
+  PANEL_ORIGIN: 'https://reservada.example.com',
+  SITE_ORIGIN: 'https://reservada.example.com',
+  WHATSAPP_MODE: 'meta',
+  META_APP_SECRET: 'secret',
+  META_VERIFY_TOKEN: 'verify',
+  META_ACCESS_TOKEN: 'token',
+  META_PHONE_NUMBER_ID: '123',
+  DEFAULT_TENANT_SLUG: 'sitio',
+};
+
+describe('L2 APP_ENV against NODE_ENV', () => {
+  test('a production runtime accepts APP_ENV absent, "staging" or "production"', () => {
+    expect(parseEnvironment({ ...BASE, NODE_ENV: 'production' }).NODE_ENV).toBe('production');
+    expect(parseEnvironment({ ...BASE, NODE_ENV: 'production', APP_ENV: 'production' }).APP_ENV).toBe('production');
+    expect(parseEnvironment({ ...BASE, NODE_ENV: 'production', APP_ENV: 'staging' }).APP_ENV).toBe('staging');
+  });
+
+  test('a production runtime refuses APP_ENV=development or test', () => {
+    expect(() => parseEnvironment({ ...BASE, NODE_ENV: 'production', APP_ENV: 'development' })).toThrow('APP_ENV');
+    expect(() => parseEnvironment({ ...BASE, NODE_ENV: 'production', APP_ENV: 'test' })).toThrow('APP_ENV');
+  });
+
+  test('production refuses the simulator; staging on the production image allows it', () => {
+    expect(() => parseEnvironment({ ...BASE, NODE_ENV: 'production', WHATSAPP_MODE: 'simulator' })).toThrow('WHATSAPP_MODE');
+    expect(parseEnvironment({ ...BASE, NODE_ENV: 'production', APP_ENV: 'staging', WHATSAPP_MODE: 'simulator' }).WHATSAPP_MODE).toBe('simulator');
+  });
+
+  test('outside production APP_ENV=staging is fine', () => {
+    expect(parseEnvironment({ ...BASE, NODE_ENV: 'development', APP_ENV: 'staging' }).APP_ENV).toBe('staging');
+  });
+});

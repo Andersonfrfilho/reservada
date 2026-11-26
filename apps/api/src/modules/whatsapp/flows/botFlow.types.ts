@@ -1,0 +1,28 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { DynamicChoiceProvider, FlowActionHandler } from '@adatechnology/meta-whatsapp-contracts';
+
+import type { Database } from '@/infra/database/connection';
+import type { RealtimeHub } from '@/infra/http/realtimeHub';
+import type { BotSettingsService } from '@/modules/bot/botSettings.service';
+import type { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
+import type { MenuItemsService } from '@/modules/catalog/menuItems.service';
+import type { PackagesService } from '@/modules/catalog/packages.service';
+import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
+import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
+import type { ReservationsService } from '@/modules/reservations/reservations.service';
+
+// Product services the robot's actions and choice providers call.
+export type BotFlowServices = {
+  readonly database: Database;
+  readonly realtimeHub: RealtimeHub;
+  readonly contactsRepository: ContactsRepository;
+  readonly botSettings: BotSettingsService;
+  readonly botTexts: BotTextRenderer;
+  readonly packagesService: PackagesService;
+  readonly menuItemsService: MenuItemsService;
+  readonly advanceOrdersService: AdvanceOrdersService;
+  readonly reservationsService: ReservationsService;
+};
+
+export type FlowActions = Record<string, FlowActionHandler>;
+export type ChoiceProviders = Record<string, DynamicChoiceProvider>;

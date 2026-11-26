@@ -12,8 +12,10 @@ Multi-estabelecimento desde o início (`tenant`), mas com um cliente só: Sítio
 
 - **Spec 002 (Pacote A) implementada e rodando local** (`specs/002-pacote-a/`): robô WhatsApp, painel, site
   (formulário, área do hóspede, aviso de inauguração, `aviso.js`). Contrato da API em `specs/002-pacote-a/api-contract.md`.
-- Spec 003 (`specs/003-migracao-sdks/plan.md`): plano para passar o Reservada aos SDKs de `adatechnology-packages`;
-  nos SDKs só entra o que é geral (regra do Anderson, 2026-11-25).
+- **Spec 003 (migração para os SDKs) concluída até a T4.2** (`specs/003-migracao-sdks/`; evidência em `evidence.md`,
+  lacunas dos SDKs em `design-fase1.md`). Pendentes: T4.3 (Railway staging, só com OK do Anderson; seguir o roteiro de
+  `plan.md` § "Decisão: migrations destrutivas" — `pg_dump` antes, histórico de conversas descartado por decisão do
+  dono), respostas rápidas (PR draft `adatechnology-packages#20`, ligar depois da publicação) e remoto git.
 - Spec 001 é o desenho do produto inteiro (Pacotes B e C), com perguntas abertas — não executar ainda.
 
 ## Como rodar (local)
@@ -22,22 +24,53 @@ Multi-estabelecimento desde o início (`tenant`), mas com um cliente só: Sítio
 make install && make dev       # Postgres (compose -p reservada, porta 5442) + migration + seed
 make api                       # API em http://localhost:4100 (serve /painel e /reservas já compilados)
 make panel / make site         # Vite com hot reload em 5180 / 5181 (proxy /v1 → 4100)
-make test                      # bun test (banco reservada_test)
+make test ENV=test             # bun test (banco reservada_test); sem ENV=test o Makefile exporta o env.dev
+make e2e                       # roteiro Playwright (scripts/e2e/README.md)
 ```
 
 Login de dev: `dono@sitiodaveinha.local` / `veinha-dev-2026`. `WHATSAPP_MODE=simulator` em dev: nada sai para a
-Meta; o **Simulador** do painel conversa com o robô. Em staging/produção `WHATSAPP_MODE=meta` exige
+Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conversa (Conversas → "Novo contato de teste"). Em staging/produção `WHATSAPP_MODE=meta` exige
 `META_APP_SECRET`, `META_VERIFY_TOKEN`, `META_ACCESS_TOKEN`, `META_PHONE_NUMBER_ID` (boot falha sem eles).
 
 ## Arquitetura (Pacote A)
 
 - Um serviço só: `apps/api` (Bun.serve) serve a API `/v1`, o painel (`/painel`), o site (`/reservas`) e `/aviso.js`.
-- Fila do WhatsApp = tabela `inbound_messages` (grava antes de processar; retry com backoff; advisory lock por
-  telefone). Sem Redis nesta fase.
-- Motor do robô: `apps/api/src/modules/bot/engine/` (máquina de estados pura, testada sem banco). Textos padrão em
-  `bot/shared/botTexts.constant.ts`; o banco manda depois de editar no painel ("Restaurar padrão" volta ao código).
-- Envio atrás de `MessageSender` (`MetaCloudMessageSender` com `@adatechnology/meta-whatsapp-provider`, ou
-  `RecordingMessageSender` no simulador).
+- WhatsApp e robô pelo `@adatechnology/meta-whatsapp-module` (spec 003, T1.1): montagem em
+  `apps/api/src/modules/whatsapp/whatsappModule.ts`; nonce e fila de entrada em Postgres (`whatsapp_webhook_nonces`,
+  `whatsapp_inbound_jobs`, laço em `postgresInboundQueue.ts` com `drain()` para testes); migrations do módulo no schema
+  `meta_whatsapp`, rodadas depois das do app (`runMigrations`). O robô são grafos de fluxo (`features.flowRunner`,
+  fuso America/Sao_Paulo, horário do tenant); `starterFlows.ts` cria no boot os grafos que faltam (`main`, `menu`,
+  `anything_else`, `released`, `faq`, `lodging`, `events`, `restaurant`, `order`, `reservation`; montados em
+  `modules/whatsapp/flows/`) e `syncFaqRoutes` reescreve as respostas por palavra-chave depois de cada mudança na FAQ.
+  Ações e provedores de opções do Reservada registrados em `flows/registerBotFlows.ts`. Terceira resposta inválida
+  seguida chama a equipe. Conversa do painel = sessão do módulo (`conversations.service.ts`).
+  Contatos (nome) em `contacts`, atualizados pelo hook `onMessageReceived`. Simulador: `WHATSAPP_MODE=simulator`,
+  `appSecret` aleatório por boot, número de teste com `0` na frente (`toPreviewContact`), sem rota de webhook.
+- Painel e login pelos SDKs (spec 003 fase 2): conversas, simulador e fluxos pelo `conversations-ui`; login e
+  equipe pelo `user-module` (público `staff`) + `user-ui`; cardápio e pacotes pelo `catalog-module` + `products-ui`
+  (rotas do módulo montadas pelo `module-http`, fotos em `product_images`). Estado e lacunas em
+  `specs/003-migracao-sdks/design-fase1.md` ("Estado fase 2").
+- Blog "Novidades" (T2b.5): `content-module` + `content-contracts` + `content-ui` 0.1.0 (`modules/content/contentModule.ts`; migrations no
+  schema `content`, rodadas em `runMigrations`). Rotas do módulo no `combineModuleHttp`, base `/v1/content`: admin `/v1/content/posts*`
+  (lista, CRUD, `publish`, `unpublish`, `tags`, `cover-images`) só com a permissão nova `content:manage` (dono e gerente; recepção sem
+  identidade) e públicas `/v1/content/public/{posts,posts/:slug,tags,feed.xml,atom.xml,sitemap-entries}` do tenant padrão
+  (`DEFAULT_TENANT_SLUG`); cache público de 60 s (padrão do módulo). Capa pela loja do catálogo (`product_images`, URL absoluta com
+  `PUBLIC_BASE_URL`). `GET /reservas/sitemap.xml` (`modules/content/sitemap.ts`, tratado em `main.ts` antes do estático) junta as
+  páginas do site e os posts. Painel: `/painel/novidades` (`NewsPage`, `ContentWorkspace`). Site: `/reservas/novidades` (lista, `?page=`,
+  `?tag=`) e `/reservas/novidades/:slug` (`frontend-site/src/news/`, `buildPostMeta` no `<head>`), link no topo e no rodapé. Seed:
+  `seedSampleNewsPost` (post de exemplo em rascunho, idempotente por slug).
+- Textos do robô e a resposta sugerida da reserva = modelos do `notification-module` (`modules/notification/`; padrão em
+  `bot/shared/botTexts.constant.ts` com `{{…}}`). Painel: Robô → Textos (`TemplateDefinitionsEditor`). Os nós dos fluxos
+  levam `{{botText_<chave>}}`, resolvido por empresa em `resolveVariables`; erros por tipo de pergunta, handoff e
+  `text_too_long` também são editáveis; só o rótulo do botão do menu segue no código (lacuna 16).
+- Robô (decisões do dono, 2026-11-26): hospedagem e eventos perguntam datas e pessoas antes de listar pacotes e só
+  mostram os que comportam o grupo; menu tem "Ver no site" (`PUBLIC_BASE_URL` + `/reservas/produtos`). Nunca prometer
+  disponibilidade nem pagamento online (Cláusulas 1.5/1.9): valor é "Diária a partir de …, valor final confirmado pela
+  equipe". Grafos gravados mandam sobre o seed: mudança de fluxo em banco existente exige apagar o grafo afetado
+  (`evidence.md` § "Bancos existentes").
+- Área do hóspede fica fora do `user-module` (decisão T3.2 em `plan.md`): contagem de dias, `.ics`, "Como chegar"
+  (coordenada provisória do centro de Ibiraci); sem Pagar/Cancelar (fora do Pacote A).
+- `APP_ENV`: com `NODE_ENV=production` aceita só ausente, `staging` (favicon 🚧, simulador permitido) ou `production`.
 - Seed por serviços (`apps/api/src/infra/database/seed.ts`); cardápio real em `seed-data/menuItems.json`
   (gerado de `../cardapio-sitio-da-veinha/src/menu.json`).
 - Dinheiro em centavos inteiros (exato; a regra de banco proíbe ponto flutuante).

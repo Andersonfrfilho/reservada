@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { TENANT_SLUG } from '../lib/tenant';
 import { request } from './request';
-import type { GuestMe, GuestReservation, ReservationRequestBody, ReservationRequestResult, SiteData } from './types';
+import type { GuestMe, GuestReservation, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData } from './types';
 
 const BASE_PATH = `/v1/public/${TENANT_SLUG}`;
 
@@ -10,6 +10,7 @@ export type LoginGuestBody = { email: string; password: string };
 
 export const publicApi = {
   fetchSite: (): Promise<SiteData> => request<SiteData>(`${BASE_PATH}/site`),
+  fetchShowcase: (): Promise<ShowcaseData> => request<ShowcaseData>(`${BASE_PATH}/showcase`),
   submitReservationRequest: (body: ReservationRequestBody): Promise<ReservationRequestResult> =>
     request<ReservationRequestResult>(`${BASE_PATH}/reservation-requests`, { method: 'POST', body }),
   registerGuest: (body: RegisterGuestBody): Promise<GuestMe> =>

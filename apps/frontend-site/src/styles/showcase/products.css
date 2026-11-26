@@ -1,0 +1,84 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Copied from docs/preview/assets/products.css (client-approved prototype) and scoped under .showcase; edit the prototype first. */
+.showcase .catalog { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+.showcase .catalog h1 { margin: 6px 0 18px; font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.05; letter-spacing: -0.02em; color: var(--teal-deep); }
+.showcase .catalog-tools { display: grid; gap: 14px; }
+.showcase .catalog-filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.showcase .catalog-filters::-webkit-scrollbar { display: none; }
+.showcase .filter-pill { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; color: var(--teal-deep); font: inherit; font-weight: 600; cursor: pointer; transition: background-color 0.15s ease-out; }
+.showcase .filter-pill:hover { background: var(--teal-tint); }
+.showcase .filter-pill[aria-pressed="true"] { background: var(--teal-dark); border-color: var(--teal-dark); color: #fff; }
+.showcase .filter-count { display: inline-grid; place-items: center; min-width: 24px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--teal-tint); color: var(--teal-deep); font-size: 0.76rem; }
+.showcase .filter-pill[aria-pressed="true"] .filter-count { background: rgba(255, 255, 255, 0.22); color: #fff; }
+.showcase .catalog-controls { display: flex; flex-wrap: wrap; gap: 10px; }
+.showcase .catalog-search { display: flex; flex: 1 1 260px; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border: 2px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink-soft); }
+.showcase .catalog-search:focus-within { border-color: var(--teal); }
+.showcase .catalog-search input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; color: var(--ink); outline: none; }
+.showcase .catalog-sort { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--ink-soft); }
+.showcase .catalog-sort select { min-height: 48px; padding: 0 14px; border: 2px solid var(--line); border-radius: 999px; background: #fff; font: inherit; color: var(--teal-deep); }
+.showcase .catalog-count { margin: 18px 0 0; color: var(--ink-soft); }
+.showcase .catalog-empty { grid-column: 1 / -1; display: grid; justify-items: center; gap: 10px; padding: 40px 16px; border-radius: 20px; background: #fff; border: 1px dashed var(--line); color: var(--ink-soft); text-align: center; }
+.showcase .catalog-empty p { margin: 0; }
+
+.showcase .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 28px; }
+.showcase .pagination:empty { display: none; }
+.showcase .page-numbers { display: flex; gap: 6px; }
+.showcase .page-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; color: var(--teal-deep); font: inherit; font-weight: 600; cursor: pointer; }
+.showcase .page-button:hover:not(:disabled) { background: var(--teal-tint); }
+.showcase .page-button[aria-current="page"] { background: var(--teal-dark); border-color: var(--teal-dark); color: #fff; }
+.showcase .page-button:disabled { opacity: 0.4; cursor: not-allowed; }
+.showcase .page-status { display: none; font-weight: 600; color: var(--ink-soft); }
+
+@media (max-width: 600px) {
+  .showcase .page-numbers { display: none; }
+  .showcase .page-status { display: inline; }
+  .showcase .page-button.is-step span { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase .filter-pill { transition: none; }
+}
+
+.showcase .catalog-bar { position: sticky; top: calc(var(--banner-h, 0px) + 64px); z-index: 40; display: grid; gap: 10px; margin: 0 -16px; padding: 12px 16px; background: rgba(255, 248, 244, 0.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.showcase .catalog-controls { align-items: end; }
+.showcase .catalog-controls .field { flex: 1 1 220px; min-width: 0; position: relative; }
+.showcase .catalog-controls .field-label { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 0.8rem; font-weight: 600; color: var(--ink-soft); }
+.showcase .filters-toggle, .showcase .sheet-head, .showcase .sheet-apply { display: none; }
+.showcase .active-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.showcase .active-chips:empty { display: none; }
+.showcase .active-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 8px 4px 12px; border: 0; border-radius: 999px; background: var(--teal-dark); color: #fff; font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.showcase .active-chip .icon { width: 16px; height: 16px; }
+.showcase .sort-menu { position: relative; flex: none; }
+.showcase .sort-trigger { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; color: var(--teal-deep); font: inherit; font-weight: 600; cursor: pointer; }
+.showcase .sort-trigger[aria-expanded="true"] { border-color: var(--teal); }
+.showcase .sort-trigger strong { font-weight: 700; }
+.showcase .sort-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; display: grid; min-width: 220px; margin: 0; padding: 6px; list-style: none; border-radius: 14px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); }
+.showcase .sort-list[hidden] { display: none; }
+.showcase .sort-list:focus { outline: none; }
+.showcase .sort-list li { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; cursor: pointer; }
+.showcase .sort-list li .icon { visibility: hidden; color: var(--teal-dark); }
+.showcase .sort-list li[aria-selected="true"] { font-weight: 700; color: var(--teal-deep); }
+.showcase .sort-list li[aria-selected="true"] .icon { visibility: visible; }
+.showcase .sort-list li.is-active, .showcase .sort-list li:hover { background: var(--teal-tint); }
+.showcase .sort-list:focus-visible li.is-active { box-shadow: inset 0 0 0 2px var(--teal-deep); }
+.showcase .availability-badge { display: inline-flex; align-items: center; gap: 5px; justify-self: start; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+.showcase .availability-badge.is-free { background: #d6f0e0; color: #145a35; }
+.showcase .availability-badge.is-busy { background: #f3e6e4; color: #8c1d18; }
+.showcase .availability-badge .icon { width: 14px; height: 14px; }
+.showcase .unavailable-block { margin-top: 32px; }
+.showcase .unavailable-block summary { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--ink-soft); cursor: pointer; }
+.showcase .offer-grid.is-muted .offer-card { opacity: 0.6; }
+
+@media (max-width: 860px) {
+  .showcase .catalog-bar { top: calc(var(--banner-h, 0px) + 60px); grid-template-columns: auto 1fr; align-items: center; backdrop-filter: none; background: var(--cream, #fff8f4); }
+  .showcase .filters-toggle { display: inline-flex; justify-self: start; }
+  .showcase .catalog-tools { display: none; }
+  .showcase .catalog-tools.is-open { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1100; display: grid; gap: 14px; max-height: 88dvh; overflow-y: auto; padding: 16px 16px 24px; border-radius: 24px 24px 0 0; background: #fff; box-shadow: 0 -12px 40px rgba(8, 40, 40, 0.3); }
+  .showcase .catalog-tools.is-open .sheet-head { display: flex; justify-content: space-between; align-items: center; }
+  .showcase .catalog-tools.is-open .sheet-apply { display: inline-flex; justify-content: center; }
+  .showcase .catalog-tools.is-open .catalog-filters { flex-wrap: wrap; }
+  .showcase .catalog-controls { flex-direction: column; align-items: stretch; }
+  .showcase .catalog-controls .field, .showcase .catalog-search { flex: none; }
+  .showcase .sort-menu, .showcase .sort-trigger { width: 100%; }
+  .showcase .sort-list { left: 0; right: 0; }
+}

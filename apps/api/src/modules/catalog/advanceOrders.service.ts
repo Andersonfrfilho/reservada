@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { products } from '@adatechnology/catalog-module';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
-import { advanceOrderItems, advanceOrders, contacts, menuItems } from '@/infra/database/schema';
+import { advanceOrderItems, advanceOrders, contacts } from '@/infra/database/schema';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
@@ -48,27 +49,31 @@ export class AdvanceOrdersService {
 
   async create(params: CreateAdvanceOrderParams): Promise<{ id: string; code: string; totalCents: number }> {
     const ids = params.items.map((item) => item.menuItemId);
-    const catalog = await params.executor.select().from(menuItems)
-      .where(and(eq(menuItems.tenantId, params.tenantId), inArray(menuItems.id, ids)));
+    const catalog = await params.executor.select({ id: products.id, name: products.name, priceCents: products.priceInCents }).from(products)
+      .where(and(eq(products.companyId, params.tenantId), inArray(products.id, ids), isNull(products.deletedAt)));
     const lines = params.items.map((item) => {
       const menuItem = catalog.find((candidate) => candidate.id === item.menuItemId);
-      if (!menuItem) throw new ValidationError('Item do cardápio indisponível');
+      if (!menuItem || menuItem.priceCents === null) throw new ValidationError('Item do cardápio indisponível');
       return { menuItemId: menuItem.id, name: menuItem.name, unitPriceCents: menuItem.priceCents, quantity: item.quantity };
     });
     const totalCents = lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
-    const order = await insertWithUniqueCode({
-      prefix: ORDER_CODE_PREFIX,
-      insert: (code) => params.executor.transaction(async (savepoint) => {
-        const [row] = await savepoint.insert(advanceOrders).values({
-          tenantId: params.tenantId, code, contactId: params.contactId, conversationId: params.conversationId,
-          customerName: params.customerName, scheduledFor: params.scheduledFor, scheduledTime: params.scheduledTime,
-          people: params.people, notes: params.notes, totalCents,
-        }).returning();
-        if (!row) throw new NotFoundError('Pedido');
-        return row;
-      }),
+    // Order and items commit together: a failure on the items must not leave an order without lines.
+    const order = await params.executor.transaction(async (transaction) => {
+      const inserted = await insertWithUniqueCode({
+        prefix: ORDER_CODE_PREFIX,
+        insert: (code) => transaction.transaction(async (savepoint) => {
+          const [row] = await savepoint.insert(advanceOrders).values({
+            tenantId: params.tenantId, code, contactId: params.contactId, conversationId: params.conversationId,
+            customerName: params.customerName, scheduledFor: params.scheduledFor, scheduledTime: params.scheduledTime,
+            people: params.people, notes: params.notes, totalCents,
+          }).returning();
+          if (!row) throw new NotFoundError('Pedido');
+          return row;
+        }),
+      });
+      await transaction.insert(advanceOrderItems).values(lines.map((line) => ({ orderId: inserted.id, ...line })));
+      return inserted;
     });
-    await params.executor.insert(advanceOrderItems).values(lines.map((line) => ({ orderId: order.id, ...line })));
     return { id: order.id, code: order.code, totalCents };
   }
 

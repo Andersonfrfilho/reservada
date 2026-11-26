@@ -1,0 +1,44 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { BotTextKey } from '@/modules/bot/shared/botTexts.constant';
+
+export const TEMPLATE_CHANNEL = 'whatsapp';
+export const TEMPLATE_LOCALE = 'pt-BR';
+
+const BOT_TEMPLATE_PREFIX = 'bot.';
+const BOT_TEXT_VARIABLE_PREFIX = 'botText_';
+
+export function botTemplateKey(key: BotTextKey): string {
+  return `${BOT_TEMPLATE_PREFIX}${key}`;
+}
+
+// Name of the flow variable that carries a text into the graph nodes: `{{botText_welcome}}`.
+export function botTextVariable(key: BotTextKey): string {
+  return `${BOT_TEXT_VARIABLE_PREFIX}${key}`;
+}
+
+// The runner does not interpolate or resolve a node's list button label, so this one stays a code default.
+export const STATIC_BOT_TEXT_KEYS: readonly BotTextKey[] = ['menu_button'];
+
+// These texts cite what the guest just did (dish, order code); the actions render them from the flow context.
+export const CONTEXT_BOT_TEXT_KEYS: readonly BotTextKey[] = ['order_ask_quantity', 'order_confirmed', 'reservation_confirmed'];
+
+export const RESERVATION_REPLY_KEY = {
+  confirmed: 'reservation.reply.confirmed',
+  refused: 'reservation.reply.refused',
+  cancelled: 'reservation.reply.cancelled',
+  pending: 'reservation.reply.pending',
+} as const;
+export type ReservationReplyStatus = keyof typeof RESERVATION_REPLY_KEY;
+
+export const VARIABLE_DETAILS: Readonly<Record<string, { readonly description: string; readonly example: string }>> = {
+  contactFirstName: { description: 'Primeiro nome de quem conversa', example: 'Maria' },
+  tenantName: { description: 'Nome do estabelecimento', example: 'Sítio da Veinha' },
+  businessHoursText: { description: 'Horário de atendimento cadastrado', example: 'de segunda a sexta, das 8h às 18h' },
+  orderItemName: { description: 'Nome do prato escolhido', example: 'Galinhada' },
+  orderCode: { description: 'Código do pedido antecipado', example: 'PED-1042' },
+  reservationCode: { description: 'Código da reserva', example: 'RES-2031' },
+  guestFirstName: { description: 'Primeiro nome do hóspede', example: 'Maria' },
+  catalogUrl: { description: 'Link da vitrine de produtos no site', example: 'https://reservada.exemplo.com.br/reservas/produtos' },
+  capacity: { description: 'Quantas pessoas o pacote comporta', example: '60' },
+  reservationDates: { description: 'Datas da reserva', example: '12/12 a 14/12' },
+};

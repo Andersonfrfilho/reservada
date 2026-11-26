@@ -1,0 +1,75 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { ContentImageStoragePort } from '@adatechnology/content-contracts';
+import { createContentModule, createContentRoutes, type ContentModule } from '@adatechnology/content-module';
+import { createModuleFetchRouter, type ModuleFetchRouter } from '@adatechnology/module-http/fetch';
+import type { UserModule } from '@adatechnology/user-module';
+
+import type { Environment } from '@/config/environment';
+import type { Database } from '@/infra/database/connection';
+import { PRODUCT_IMAGE_PATH, ProductImagesStore } from '@/modules/catalog/productImages';
+import { PERMISSION, hasPermission } from '@/modules/staff/shared/permissions.constant';
+import { toStaffRole } from '@/modules/staff/staffUsers.service';
+import type { TenantsService } from '@/modules/tenants/tenants.service';
+
+const BEARER_PREFIX = 'Bearer ';
+const ADMIN_SCOPE = 'admin';
+export const CONTENT_BASE_PATH = '/v1/content';
+export const NEWS_POST_PATH_TEMPLATE = '/reservas/novidades/{slug}';
+const NEWS_TITLE = 'Novidades do Sítio da Véinha';
+
+// Covers use the catalog's photo store (bytes in Postgres, no bucket). The port only carries the key
+// `content/posts/<companyId>/<file>`, so the tenant comes from it.
+class CoverImageStorage implements ContentImageStoragePort {
+  constructor(private readonly images: ProductImagesStore, private readonly publicBaseUrl: string) {}
+
+  async upload(params: { readonly buffer: Uint8Array; readonly mimeType: string; readonly key: string }): Promise<{ url: string; key: string }> {
+    const tenantId = params.key.split('/').at(-2) ?? '';
+    const saved = await this.images.save({ tenantId, bytes: params.buffer });
+    // The post schema only accepts absolute http(s) cover URLs.
+    return { url: `${this.publicBaseUrl}${PRODUCT_IMAGE_PATH}/${saved.key}`, key: saved.key };
+  }
+}
+
+export function createReservadaContentModule(params: { readonly database: Database; readonly environment: Environment }): ContentModule {
+  const publicBaseUrl = params.environment.PUBLIC_BASE_URL.replace(/\/$/, '');
+  return createContentModule({
+    db: params.database,
+    config: {
+      adminScopes: [ADMIN_SCOPE],
+      feed: { siteUrl: publicBaseUrl, title: NEWS_TITLE, language: 'pt-BR', postPathTemplate: NEWS_POST_PATH_TEMPLATE },
+    },
+    providers: { imageStorage: new CoverImageStorage(new ProductImagesStore(params.database), publicBaseUrl) },
+  });
+}
+
+// /v1/content/posts* only for staff with content:manage (owner and manager); /v1/content/public/* is the news of the default tenant.
+export function buildContentHttp(params: {
+  readonly content: ContentModule;
+  readonly userModule: UserModule;
+  readonly tenantsService: TenantsService;
+  readonly defaultTenantSlug: string;
+}): ModuleFetchRouter {
+  let defaultTenantId: string | undefined;
+  return createModuleFetchRouter({
+    routes: createContentRoutes({
+      module: params.content,
+      publicCompanyResolver: {
+        resolve: async () => {
+          defaultTenantId ??= (await params.tenantsService.findBySlugOrUndefined(params.defaultTenantSlug))?.id;
+          return defaultTenantId;
+        },
+      },
+    }),
+    basePath: CONTENT_BASE_PATH,
+    authResolver: {
+      resolve: async ({ headers }) => {
+        const authorization = headers['authorization'];
+        if (!authorization?.startsWith(BEARER_PREFIX)) return undefined;
+        const claims = await params.userModule.verifyAccessToken(authorization.slice(BEARER_PREFIX.length));
+        if (!claims?.companyId) return undefined;
+        if (!hasPermission({ role: toStaffRole(claims.role), permission: PERMISSION.CONTENT_MANAGE })) return undefined;
+        return { companyId: claims.companyId, userId: claims.sub, scopes: [ADMIN_SCOPE] };
+      },
+    },
+  });
+}

@@ -121,15 +121,14 @@ MenuItem = MenuItemInput & { id, photoUrl: string | null }
 | GET | `/v1/bot/texts` | — | `BotText[]` |
 | PUT | `/v1/bot/texts/:key` | `{ body }` | `BotText` |
 | POST | `/v1/bot/texts/:key/restore` | — | `BotText` (volta ao texto padrão) |
-| GET/POST | `/v1/bot/menu-options` | `MenuOptionInput` | `MenuOption[]` / `MenuOption` |
-| PUT/DELETE | `/v1/bot/menu-options/:id` | `MenuOptionInput` | `MenuOption` / 204 |
+| — | `/v1/bot/menu-options` | removido na T4.2 | Sem tela no painel e sem efeito no robô em tempo real; as opções do menu vêm do seed (`seedMenuOptions`). |
 | GET/POST | `/v1/bot/faq` | `FaqInput` | `FaqEntry[]` / `FaqEntry` |
 | PUT/DELETE | `/v1/bot/faq/:id` | `FaqInput` | `FaqEntry` / 204 |
 
 ```
 BotText = { key, label, description, body, defaultBody, isCustomized, placeholders: string[] }
 MenuOptionInput = { title (≤ 24), description (≤ 72), action, replyText, position, isPaused }
-action ∈ lodging_packages | event_packages | restaurant_menu | advance_order | reservation_request | faq | human | text_reply
+action ∈ lodging_packages | event_packages | restaurant_menu | advance_order | reservation_request | site_link | faq | human | text_reply
 MenuOption = MenuOptionInput & { id }
 FaqInput = { question, answer, keywords: string[], isActive, position }   FaqEntry = FaqInput & { id }
 ```

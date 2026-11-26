@@ -1,34 +1,38 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useRef, type ReactNode } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { useRef, type ReactNode } from "react";
+import { Outlet, useLocation } from "react-router-dom";
 
-import { SiteOverlays } from '../../components/SiteOverlays';
-import { BookingProvider } from '../BookingContext';
-import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
-import { useScrollToHash } from '../hooks/useScrollToHash';
-import { useShowcase } from '../ShowcaseContext';
-import { ShowcaseFooter } from './ShowcaseFooter';
-import { ShowcaseNav } from './ShowcaseNav';
-import { WhatsAppFab } from './WhatsAppFab';
+import { SiteOverlays } from "../../components/SiteOverlays";
+import { BookingProvider } from "../BookingContext";
+import { useRevealOnScroll } from "../hooks/useRevealOnScroll";
+import { useScrollToHash } from "../hooks/useScrollToHash";
+import { useShowcase } from "../ShowcaseContext";
+import { ShowcaseFooter } from "./ShowcaseFooter";
+import { ShowcaseNav } from "./ShowcaseNav";
+import { WhatsAppFab } from "./WhatsAppFab";
 
 // Shell of every page, as in the prototype: sticky nav, page, footer (contact, social and share links, Ada attribution), WhatsApp button.
 export function ShowcaseLayout(): ReactNode {
   const rootRef = useRef<HTMLDivElement>(null);
-  const isLanding = useLocation().pathname === '/';
+  const isLanding = useLocation().pathname === "/";
   useRevealOnScroll(rootRef);
-  useScrollToHash(useShowcase().status !== 'loading');
+  useScrollToHash(useShowcase().status !== "loading");
   return (
     <BookingProvider>
-      <a className="skip-link" href="#conteudo">Ir para o conteúdo</a>
-      <div className="showcase js-motion" ref={rootRef}>
-        <ShowcaseNav isLanding={isLanding} />
-        <div id="conteudo">
-          <Outlet />
+      <a className="skip-link" href="#conteudo">
+        Ir para o conteúdo
+      </a>
+      <div className="site-frame">
+        <div className="showcase js-motion site-frame-body" ref={rootRef}>
+          <ShowcaseNav isLanding={isLanding} />
+          <div id="conteudo">
+            <Outlet />
+          </div>
         </div>
-      </div>
-      <div className="showcase">
-        <ShowcaseFooter isLanding={isLanding} />
-        <WhatsAppFab />
+        <div className="showcase">
+          <ShowcaseFooter isLanding={isLanding} />
+          <WhatsAppFab />
+        </div>
       </div>
       <SiteOverlays />
     </BookingProvider>

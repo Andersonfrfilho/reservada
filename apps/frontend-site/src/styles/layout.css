@@ -51,3 +51,6 @@
   .site-shell .container { margin-top: -88px; }
   .site-shell .cookie-banner { grid-template-columns: 1fr auto; align-items: center; }
 }
+/* Footer pinned to the bottom of the window when the page content is short. */
+.site-frame { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+.site-frame-body { flex: 1 0 auto; }

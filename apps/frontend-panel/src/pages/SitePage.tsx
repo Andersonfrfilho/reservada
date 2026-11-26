@@ -139,7 +139,7 @@ export function SitePage(): ReactNode {
               </section>
               <LocationEditor value={locationDraft} errors={errors} onChange={setLocationDraft} />
               <AnnouncementEditor value={settings.announcement} errors={errors} onChange={(announcement) => setSettings({ ...settings, announcement })} />
-              {staff ? <EmbedSnippet tenantSlug={staff.tenant.slug} /> : null}
+              {staff ? <EmbedSnippet tenantSlug={staff.tenant.slug} announcement={settings.announcement} /> : null}
             </div>
             <SitePreview settings={settings} locationDraft={locationDraft} focus={focusField ?? scrollField} split={split} />
           </div>

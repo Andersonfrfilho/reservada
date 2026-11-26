@@ -1,0 +1,21 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Neutral stand-in for a company's current website (no brand): the panel frames it to preview the notice published by aviso.js. */
+:root { --mock-page: #fff; --mock-block: #f1f3f4; --mock-line: #d9dde0; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.4 system-ui, sans-serif; background: var(--mock-page); }
+header { display: flex; align-items: center; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--mock-line); }
+.logo { width: 96px; height: 28px; border-radius: 6px; background: var(--mock-block); }
+.nav { display: flex; gap: 12px; margin-left: auto; }
+.nav span { width: 48px; height: 10px; border-radius: 5px; background: var(--mock-line); }
+.hero { display: grid; gap: 12px; padding: 56px 24px; background: var(--mock-block); }
+.bar { display: block; height: 12px; border-radius: 6px; background: var(--mock-line); }
+.hero .bar:nth-child(1) { height: 28px; width: 55%; }
+.hero .bar:nth-child(2) { width: 70%; }
+.hero .bar:nth-child(3) { width: 40%; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 24px; }
+.card { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--mock-line); border-radius: 12px; }
+.card .pic { height: 90px; border-radius: 8px; background: var(--mock-block); }
+.card .bar:last-child { width: 60%; }
+footer { padding: 20px 24px; border-top: 1px solid var(--mock-line); }
+footer .bar { width: 30%; }
+@media (max-width: 520px) { .cards { grid-template-columns: 1fr; } .nav { display: none; } .hero { padding: 32px 16px; } }

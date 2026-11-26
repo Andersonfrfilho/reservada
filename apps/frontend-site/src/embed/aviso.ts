@@ -15,6 +15,9 @@ type EmbeddedAnnouncement = {
 };
 
 const DEFAULT_LOGO_FILE = 'logo.svg';
+// The panel's "Publicar no site atual" card embeds this script with data-preview and feeds it the notice being edited.
+export const AVISO_PREVIEW_MESSAGE_SOURCE = 'reservada-aviso-preview';
+export const AVISO_PREVIEW_READY_SOURCE = 'reservada-aviso-preview-ready';
 
 const FOCUSABLE = 'a[href], button:not([disabled])';
 const SLUG_PATTERN = /^[a-z0-9-]{1,64}$/;
@@ -65,18 +68,30 @@ function buildDialog(announcement: EmbeddedAnnouncement, logoUrl: string, close:
   return { overlay, dialog };
 }
 
-function showAnnouncement(announcement: EmbeddedAnnouncement, logoUrl: string): void {
+// A constructed stylesheet is not blocked by a host page's style-src; <style> is the fallback for old browsers.
+function applyStyles(shadow: ShadowRoot): void {
+  try {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(announcementStyles);
+    shadow.adoptedStyleSheets = [sheet];
+  } catch {
+    const style = document.createElement('style');
+    style.textContent = announcementStyles;
+    shadow.append(style);
+  }
+}
+
+function showAnnouncement(params: { readonly announcement: EmbeddedAnnouncement; readonly logoUrl: string; readonly isPreview: boolean }): () => void {
+  const { announcement, logoUrl, isPreview } = params;
   const host = document.createElement('div');
   const shadow = host.attachShadow({ mode: 'open' });
-  const style = document.createElement('style');
-  style.textContent = announcementStyles;
   const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
 
   function close(): void {
-    dismissAnnouncement(announcement);
+    if (!isPreview) dismissAnnouncement(announcement);
     document.removeEventListener('keydown', handleKeyDown, true);
     host.remove();
-    previouslyFocused?.focus();
+    if (!isPreview) previouslyFocused?.focus();
   }
 
   function handleKeyDown(event: KeyboardEvent): void {
@@ -100,10 +115,13 @@ function showAnnouncement(announcement: EmbeddedAnnouncement, logoUrl: string): 
   }
 
   const { overlay, dialog } = buildDialog(announcement, logoUrl, close);
-  shadow.append(style, overlay);
+  applyStyles(shadow);
+  shadow.append(overlay);
   document.body.appendChild(host);
   document.addEventListener('keydown', handleKeyDown, true);
-  (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus();
+  // A live preview must not take the focus from the field the owner is typing in.
+  if (!isPreview) (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus();
+  return close;
 }
 
 type DeploymentConfig = { readonly tenantSlug: string; readonly basePath: string };
@@ -113,6 +131,25 @@ async function fetchDeploymentConfig(origin: string): Promise<DeploymentConfig> 
   if (!response.ok) return { tenantSlug: '', basePath: '/' };
   const envelope = (await response.json()) as { data?: { tenantSlug?: string; basePath?: string } };
   return { tenantSlug: envelope.data?.tenantSlug ?? '', basePath: envelope.data?.basePath ?? '/' };
+}
+
+function isPreviewAnnouncement(value: unknown): value is EmbeddedAnnouncement {
+  if (typeof value !== 'object' || value === null) return false;
+  const record = value as Record<string, unknown>;
+  return ['title', 'message', 'discountText', 'conditions', 'buttonLabel', 'buttonUrl', 'startsOn'].every((key) => typeof record[key] === 'string');
+}
+
+function listenForPreview(logoUrl: string): void {
+  let closeCurrent: (() => void) | undefined;
+  window.addEventListener('message', (event) => {
+    const data: unknown = event.data;
+    if (event.source !== window.parent || event.origin !== window.origin || typeof data !== 'object' || data === null) return;
+    const message = data as { source?: unknown; announcement?: unknown };
+    if (message.source !== AVISO_PREVIEW_MESSAGE_SOURCE) return;
+    closeCurrent?.();
+    closeCurrent = isPreviewAnnouncement(message.announcement) ? showAnnouncement({ announcement: message.announcement, logoUrl, isPreview: true }) : undefined;
+  });
+  window.parent.postMessage({ source: AVISO_PREVIEW_READY_SOURCE }, window.origin);
 }
 
 async function run(): Promise<void> {
@@ -125,11 +162,16 @@ async function run(): Promise<void> {
   const response = await fetch(`${origin}/v1/public/${tenant}/site`);
   if (!response.ok) return;
   const envelope = (await response.json()) as { data?: { announcement?: EmbeddedAnnouncement | null; brand?: { logoUrl?: string | null } } };
+  const logoUrl = `${origin}${envelope.data?.brand?.logoUrl ?? `${config.basePath === '/' ? '' : config.basePath}/${DEFAULT_LOGO_FILE}`}`;
+  if (script.dataset.preview !== undefined) {
+    listenForPreview(logoUrl);
+    return;
+  }
   const announcement = envelope.data?.announcement;
   if (announcement === null || announcement === undefined) return;
   if (isAnnouncementDismissed(announcement)) return;
   if (document.body === null) await new Promise<void>((resolve) => document.addEventListener('DOMContentLoaded', () => resolve(), { once: true }));
-  showAnnouncement(announcement, `${origin}${envelope.data?.brand?.logoUrl ?? `${config.basePath === '/' ? '' : config.basePath}/${DEFAULT_LOGO_FILE}`}`);
+  showAnnouncement({ announcement, logoUrl, isPreview: false });
 }
 
 try {

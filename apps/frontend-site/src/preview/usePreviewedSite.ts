@@ -2,15 +2,12 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import type { SiteData } from '../api/types';
+import { isPreviewMode } from './previewMode';
 import { PREVIEW_READY_SOURCE, parsePreviewMessage, type PreviewMessage } from './previewMessage';
 import './preview.css';
 
 const FLASH_CLASS = 'preview-flash';
 const FLASH_MS = 1000;
-
-export function isPreviewMode(): boolean {
-  return new URLSearchParams(window.location.search).get('preview') === '1' && window.parent !== window;
-}
 
 function flash(field: string): void {
   for (const element of elementsOf(field)) {

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { ANNOUNCEMENT_STORAGE_PREFIX } from './constants';
-import { isPreviewMode } from '../preview/usePreviewedSite';
+import { isPreviewMode } from '../preview/previewMode';
 import { readStorage, writeStorage } from './safeStorage';
 
 export type AnnouncementIdentity = {

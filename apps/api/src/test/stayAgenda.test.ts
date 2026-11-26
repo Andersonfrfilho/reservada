@@ -56,6 +56,11 @@ describe('arquivo .ics da estadia', () => {
     expect(single).toContain('LOCATION:Sítio da Véinha\\, Ibiraci-MG');
   });
 
+  test('ponto e vírgula e barra invertida do nome do pacote são escapados', () => {
+    const escaped = buildStayIcs({ code: 'RSV-2', packageName: 'Chalé 1; vista\\mata', checkIn: '2026-12-11', checkOut: '2026-12-12', guests: 2, now: MIDDAY });
+    expect(escaped).toContain('SUMMARY:Sítio da Véinha · Chalé 1\\; vista\\\\mata\r\n');
+  });
+
   test('nenhuma linha passa de 75 bytes e não há dado pessoal do hóspede', () => {
     const encoder = new TextEncoder();
     expect(ics.split('\r\n').every((line) => encoder.encode(line).length <= 75)).toBe(true);

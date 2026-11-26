@@ -2,13 +2,15 @@
 import type { FlowAnswerValidator } from '@adatechnology/meta-whatsapp-module';
 
 import { parseGuestLimit } from '@/modules/catalog/packageCapacity';
-import type { PackageCategory } from '@/modules/catalog/packages.service';
+import type { PackageCategory, PackageView } from '@/modules/catalog/packages.service';
 import { botTextVariable } from '@/modules/notification/templates.constant';
+import { NotFoundError } from '@/shared/errors/AppError';
 import { truncate } from '@/shared/text/normalizeText';
 import { formatMoney } from '@/shared/text/formatters';
 import { describeIsoDate } from '@/shared/time/dates';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
+import { reservationRequestInputSchema } from './actionInputs';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
 import { listRow, pageOf, passedCheck, pluralize, readNumber, readText } from './flowContext';
 
@@ -57,6 +59,20 @@ const RESERVATION_KEYS_TO_CLEAR = [
   CONTEXT_KEY.GUESTS, CONTEXT_KEY.GUEST_NAME, CONTEXT_KEY.NOTES, CONTEXT_KEY.RESERVATION_RECEIPT, CONTEXT_KEY.RESERVATION_CODE,
 ];
 
+// Only "not found" means the package is gone; any other failure (database, catalog) must surface, not read as "no package".
+async function findPackageOrUndefined(params: {
+  readonly packagesService: BotFlowServices['packagesService'];
+  readonly tenantId: string;
+  readonly packageId: string;
+}): Promise<PackageView | undefined> {
+  try {
+    return await params.packagesService.findById({ tenantId: params.tenantId, packageId: params.packageId });
+  } catch (error) {
+    if (error instanceof NotFoundError) return undefined;
+    throw error;
+  }
+}
+
 const kindOf = (context: Readonly<Record<string, unknown>>): PackageCategory =>
   (context[CONTEXT_KEY.RESERVATION_KIND] === 'event' ? 'event' : 'lodging');
 
@@ -65,7 +81,7 @@ export function createGuestLimitValidator(services: Pick<BotFlowServices, 'packa
   return async ({ companyId, node, value, context }) => {
     const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
     if (node.contextKey !== CONTEXT_KEY.GUESTS || !packageId || packageId === UNKNOWN_PACKAGE_ID || typeof value !== 'number') return undefined;
-    const chosen = await services.packagesService.findById({ tenantId: companyId, packageId }).catch(() => undefined);
+    const chosen = await findPackageOrUndefined({ packagesService: services.packagesService, tenantId: companyId, packageId });
     const limit = chosen ? parseGuestLimit(chosen.capacity) : undefined;
     if (limit === undefined || value <= limit) return undefined;
     const message = await services.botTexts.renderBotText({ tenantId: companyId, key: 'over_capacity', variables: { capacity: String(limit) } });
@@ -135,24 +151,25 @@ export function createReservationActions(services: BotFlowServices): FlowActions
     [FLOW_ACTION.BUILD_RESERVATION_SUMMARY]: async ({ session, context }) => {
       const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
       const chosen = packageId && packageId !== UNKNOWN_PACKAGE_ID
-        ? await packagesService.findById({ tenantId: session.companyId, packageId }).catch(() => undefined)
+        ? await findPackageOrUndefined({ packagesService, tenantId: session.companyId, packageId })
         : undefined;
       return { context: { [CONTEXT_KEY.RESERVATION_RECEIPT]: buildReservationReceipt({ context, priceCents: chosen?.priceCents ?? null, priceNote: chosen?.priceNote ?? '' }) } };
     },
     [FLOW_ACTION.CREATE_RESERVATION_REQUEST]: async ({ node, session, context }) => {
-      const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
-      const guests = readNumber(context, CONTEXT_KEY.GUESTS);
-      const guestName = readText(context, CONTEXT_KEY.GUEST_NAME);
-      if (!checkIn || !guests || !guestName) return { next: String(node.actionParams?.['whenIncomplete'] ?? '') };
       const kind = kindOf(context);
+      const parsed = reservationRequestInputSchema.safeParse({
+        checkIn: readText(context, CONTEXT_KEY.CHECK_IN), checkOut: kind === 'lodging' ? readText(context, CONTEXT_KEY.CHECK_OUT) ?? null : null,
+        guests: readNumber(context, CONTEXT_KEY.GUESTS), guestName: readText(context, CONTEXT_KEY.GUEST_NAME), notes: readText(context, CONTEXT_KEY.NOTES) ?? '',
+      });
+      if (!parsed.success) return { next: String(node.actionParams?.['whenIncomplete'] ?? '') };
+      const { checkIn, checkOut, guests, guestName, notes } = parsed.data;
+      const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID) ?? null;
       const reservation = await reservationsService.create({
         tenantId: session.companyId, channel: 'whatsapp',
         input: {
-          kind, packageId: readText(context, CONTEXT_KEY.PACKAGE_ID) ?? null, guestName,
+          kind, packageId, guestName,
           // "+" keeps the number as WhatsApp sent it (simulator numbers start with 0).
-          guestPhone: `+${session.whatsappNumber}`, guestEmail: null, checkIn,
-          checkOut: kind === 'lodging' ? readText(context, CONTEXT_KEY.CHECK_OUT) ?? null : null,
-          guests, notes: readText(context, CONTEXT_KEY.NOTES) ?? '',
+          guestPhone: `+${session.whatsappNumber}`, guestEmail: null, checkIn, checkOut, guests, notes,
         },
       });
       const confirmation = await botTexts.renderBotText({ tenantId: session.companyId, key: 'reservation_confirmed', variables: { reservationCode: reservation.code } });

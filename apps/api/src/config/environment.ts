@@ -26,6 +26,10 @@ const environmentSchema = z
     STATIC_ROOT: z.string().optional(),
   })
   .superRefine((value, context) => {
+    // APP_ENV=staging on a production runtime would switch off the production-only guards (docs, seeds, static cache).
+    if (value.NODE_ENV === 'production' && value.APP_ENV !== undefined && value.APP_ENV !== 'production') {
+      context.addIssue({ code: 'custom', path: ['APP_ENV'], message: 'must be absent or "production" when NODE_ENV=production' });
+    }
     if (value.WHATSAPP_MODE !== WHATSAPP_MODE.META) {
       if (resolveAppEnvironment(value) === 'production') {
         context.addIssue({ code: 'custom', path: ['WHATSAPP_MODE'], message: 'simulator is not allowed in production' });

@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto';
 import { buildInboundInteractivePayload, buildInboundLocationPayload, buildInboundTextPayload } from '@adatechnology/meta-whatsapp-contracts/testing';
 import { products } from '@adatechnology/catalog-module';
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
@@ -298,6 +298,44 @@ describe('A4 reservation request', () => {
     await chat.tap('confirm');
     const [row] = await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone));
     expect(row).toMatchObject({ kind: 'event', packageId: null, checkIn: '2027-03-20', checkOut: null, guests: 50, guestName: 'Joana Prado', notes: '' });
+  });
+});
+
+describe('M1 a failure after the reservation was created', () => {
+  test('is not replayed by the queue (no second reservation) and reaches the team', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('reservation_request', 'list');
+    await chat.tap('event');
+    await chat.tap('none', 'list');
+    await chat.text('21/03');
+    await chat.text('40');
+    await chat.text('Rita Prado');
+    await chat.tap('skip');
+    context.failures.remaining = 1;
+    expect(await chat.tap('confirm')).toHaveLength(0);
+    expect(await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone))).toHaveLength(1);
+    // The module marks the message as handled before running the flow, so the job is done and a forced retry has nothing to run.
+    expect(await database.execute(sql`SELECT 1 FROM whatsapp_inbound_jobs`)).toHaveLength(0);
+    await context.application.whatsapp.worker.drain();
+    expect(await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone))).toHaveLength(1);
+  });
+});
+
+describe('L7 the robot actions refuse input outside the limits', () => {
+  test('a guest name over 120 characters sends the contact back instead of writing a reservation', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('reservation_request', 'list');
+    await chat.tap('event');
+    await chat.tap('none', 'list');
+    await chat.text('22/03');
+    await chat.text('40');
+    await chat.text('Rita Prado');
+    await chat.tap('skip');
+    await database.execute(sql`UPDATE meta_whatsapp.sessions SET context = jsonb_set(context, '{guestName}', to_jsonb(repeat('a', 130)::text)) WHERE whatsapp_number = ${chat.phone}`);
+    await chat.tap('confirm');
+    expect(await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone))).toHaveLength(0);
   });
 });
 

@@ -9,10 +9,10 @@ import { describeIsoDate } from '@/shared/time/dates';
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { botTextVariable } from '@/modules/notification/templates.constant';
 
+import { MAXIMUM_ORDER_QUANTITY, advanceOrderInputSchema } from './actionInputs';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
 import { availableItems, categoriesOf, failedCheck, listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 
-const MAXIMUM_QUANTITY = 50;
 
 export type OrderLine = { readonly menuItemId: string; readonly name: string; readonly priceCents: number; readonly quantity: number };
 
@@ -95,7 +95,7 @@ export function createOrderActions(services: BotFlowServices): FlowActions {
     [FLOW_ACTION.ADD_ORDER_ITEM]: async ({ session, context }) => {
       const quantity = parseFlowInteger(String(context[CONTEXT_KEY.ORDER_QUANTITY] ?? ''));
       const item = await findItem({ tenantId: session.companyId, menuItemId: readText(context, CONTEXT_KEY.ORDER_ITEM_ID) });
-      if (!item || !quantity || quantity < 1 || quantity > MAXIMUM_QUANTITY) return { context: failedCheck(context) };
+      if (!item || !quantity || quantity < 1 || quantity > MAXIMUM_ORDER_QUANTITY) return { context: failedCheck(context) };
       const others = readLines(context).filter((line) => line.menuItemId !== item.id);
       const line: OrderLine = { menuItemId: item.id, name: item.name, priceCents: item.priceCents, quantity };
       return { context: passedCheck({ [CONTEXT_KEY.ORDER_ITEMS]: [...others, line], [CONTEXT_KEY.ORDER_QUANTITY]: quantity }) };
@@ -106,21 +106,20 @@ export function createOrderActions(services: BotFlowServices): FlowActions {
     },
     [FLOW_ACTION.BUILD_ORDER_SUMMARY]: async ({ context }) => ({ context: { [CONTEXT_KEY.ORDER_RECEIPT]: buildOrderReceipt(context) } }),
     [FLOW_ACTION.CREATE_ADVANCE_ORDER]: async ({ node, session, context }) => {
-      const lines = readLines(context);
-      const scheduledFor = readText(context, CONTEXT_KEY.ORDER_DATE);
-      const scheduledTime = readText(context, CONTEXT_KEY.ORDER_TIME);
-      const people = readNumber(context, CONTEXT_KEY.PEOPLE);
-      const customerName = readText(context, CONTEXT_KEY.ORDER_CUSTOMER_NAME);
-      if (!scheduledFor || !scheduledTime || !people || !customerName || lines.length === 0) {
-        return { next: String(node.actionParams?.['whenIncomplete'] ?? '') };
-      }
+      const parsed = advanceOrderInputSchema.safeParse({
+        scheduledFor: readText(context, CONTEXT_KEY.ORDER_DATE), scheduledTime: readText(context, CONTEXT_KEY.ORDER_TIME),
+        people: readNumber(context, CONTEXT_KEY.PEOPLE), customerName: readText(context, CONTEXT_KEY.ORDER_CUSTOMER_NAME),
+        notes: readText(context, CONTEXT_KEY.NOTES) ?? '',
+        lines: readLines(context).map((line) => ({ menuItemId: line.menuItemId, quantity: line.quantity })),
+      });
+      if (!parsed.success) return { next: String(node.actionParams?.['whenIncomplete'] ?? '') };
+      const { scheduledFor, scheduledTime, people, customerName, notes, lines } = parsed.data;
       const contact = await contactsRepository.upsert({
         executor: database, tenantId: session.companyId, phone: session.whatsappNumber, isInternationalDigits: true,
       });
       const order = await advanceOrdersService.create({
         executor: database, tenantId: session.companyId, contactId: contact.id, conversationId: session.id, customerName,
-        scheduledFor, scheduledTime, people, notes: readText(context, CONTEXT_KEY.NOTES) ?? '',
-        items: lines.map((line) => ({ menuItemId: line.menuItemId, quantity: line.quantity })),
+        scheduledFor, scheduledTime, people, notes, items: lines,
       });
       realtimeHub.publish({ tenantId: session.companyId, event: REALTIME_EVENT.ORDER, payload: { id: order.id } });
       const confirmation = await botTexts.renderBotText({ tenantId: session.companyId, key: 'order_confirmed', variables: { orderCode: order.code } });

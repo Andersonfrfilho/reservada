@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { createUserModule, type UserModule } from '@adatechnology/user-module';
+import { createUserModule, DEFAULT_REFRESH_REUSE_GRACE_SECONDS, type UserModule } from '@adatechnology/user-module';
 
 import type { Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
@@ -11,8 +11,8 @@ export const STAFF_AUDIENCE = 'staff';
 export const STAFF_REFRESH_COOKIE = 'reservada_staff_refresh';
 export const STAFF_REFRESH_COOKIE_PATH = '/v1/auth';
 const LOCKOUT = { maxFailedAttempts: 5, lockMinutes: 15 } as const;
-// Strict reuse: a rotated token shown again revokes every session of that user.
-const REFRESH_REUSE_GRACE_SECONDS = 0;
+// Two tabs (or StrictMode) refreshing the same cookie together is a race, not theft: inside this window the loser only gets 401.
+const REFRESH_REUSE_GRACE_SECONDS = DEFAULT_REFRESH_REUSE_GRACE_SECONDS;
 const DAY_SECONDS = 24 * 60 * 60;
 // Remembered login: 30 days per renewal; without it, 12 h. `absoluteExpiresInSeconds` stays off: in 0.5.0 it binds a Date in a raw `sql` fragment, which postgres-js rejects (refresh answers 500).
 const REMEMBERED_SESSION_SECONDS = 30 * DAY_SECONDS;

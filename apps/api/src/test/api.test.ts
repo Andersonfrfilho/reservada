@@ -3,8 +3,10 @@ import { createHmac, randomUUID } from 'node:crypto';
 
 import { buildInboundTextPayload } from '@adatechnology/meta-whatsapp-contracts/testing';
 import { sessions } from '@adatechnology/meta-whatsapp-module';
+import { DEFAULT_REFRESH_REUSE_GRACE_SECONDS } from '@adatechnology/user-module';
+import { refreshTokens } from '@adatechnology/user-module/schema';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, isNotNull } from 'drizzle-orm';
 
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
@@ -271,14 +273,33 @@ describe('security review regressions', () => {
     expect(patched).toMatchObject({ guests: 3, notes: 'Lua de mel', checkOut: '2030-05-03', guestEmail: 'lia@teste.local' });
   });
 
-  test('a reused refresh token revokes every session of that user', async () => {
+  async function loginOwner(): Promise<string> {
     const login = await context.request({ method: 'POST', path: '/v1/auth/login', body: { email: environment.SEED_OWNER_EMAIL, password: environment.SEED_OWNER_PASSWORD }, ip: 'refresh-test' });
-    const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
-    const first = await context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie } });
+    return (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+  }
+  const refreshWith = (cookie: string) => context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie } });
+
+  test('two concurrent refreshes of the same cookie: one wins, the loser gets 401 and no session is revoked', async () => {
+    const cookie = await loginOwner();
+    const otherSession = await loginOwner();
+    const [first, second] = await Promise.all([refreshWith(cookie), refreshWith(cookie)]);
+    expect([first.status, second.status].sort()).toEqual([200, 401]);
+    const winner = first.status === 200 ? first : second;
+    const rotatedCookie = (winner.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    expect((await refreshWith(rotatedCookie)).status).toBe(200);
+    expect((await refreshWith(otherSession)).status).toBe(200);
+  });
+
+  test('a refresh token reused after the grace window revokes every session of that user', async () => {
+    const cookie = await loginOwner();
+    const otherSession = await loginOwner();
+    const first = await refreshWith(cookie);
     expect(first.status).toBe(200);
     const rotatedCookie = (first.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
-    expect((await context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie } })).status).toBe(401);
-    expect((await context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie: rotatedCookie } })).status).toBe(401);
+    await database.update(refreshTokens).set({ revokedAt: new Date(Date.now() - (DEFAULT_REFRESH_REUSE_GRACE_SECONDS + 1) * 1000) }).where(isNotNull(refreshTokens.revokedAt));
+    expect((await refreshWith(cookie)).status).toBe(401);
+    expect((await refreshWith(rotatedCookie)).status).toBe(401);
+    expect((await refreshWith(otherSession)).status).toBe(401);
   });
 
   test('refresh cookie follows the remember-me choice at login', async () => {

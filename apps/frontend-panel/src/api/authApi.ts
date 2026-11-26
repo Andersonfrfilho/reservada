@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { request, setAccessToken } from './http';
+import { refreshLogin, request, setAccessToken } from './http';
 import type { LoginResult, StaffMe } from './types';
 
 export async function login(params: { email: string; password: string; rememberMe?: boolean }): Promise<StaffMe> {
@@ -14,9 +14,5 @@ export async function logout(): Promise<void> {
 }
 
 export async function restoreSession(): Promise<StaffMe | undefined> {
-  const response = await fetch('/v1/auth/refresh', { method: 'POST', credentials: 'same-origin' }).catch(() => undefined);
-  if (!response?.ok) return undefined;
-  const payload = (await response.json()) as { data: LoginResult };
-  setAccessToken(payload.data.accessToken);
-  return payload.data.staff;
+  return (await refreshLogin())?.staff;
 }

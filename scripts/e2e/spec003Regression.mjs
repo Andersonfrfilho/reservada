@@ -7,6 +7,7 @@ import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
+import { checkConcurrentRefresh } from './sessionChecks.mjs';
 import { checkChipTransition, checkPanelModal, checkPanelToast, checkReducedMotion, checkSiteOverlays, checkTabSlide } from './motionChecks.mjs';
 
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4120';
@@ -241,6 +242,7 @@ async function main() {
     await checkSiteOverlays(browser, BASE_URL, watch, check);
     ownerPage.baseUrl = BASE_URL;
     await checkPanelModal(ownerPage, check);
+    await checkConcurrentRefresh(ownerPage, BASE_URL, check);
     await checkReducedMotion(browser, BASE_URL, openOwnerPanel, watch, check);
   } finally {
     await browser.close();

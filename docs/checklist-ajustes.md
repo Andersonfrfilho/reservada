@@ -80,6 +80,15 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 60 | Merge dos PRs da lib (#14–#18, #33, #34 e os novos) | ❓ | — |
 | 61 | Auditoria completa de todas as telas pelas regras e relatório único | ⏳ ao final | — |
 
+| 62 | Campo de mensagem das conversas sem borda quadrada | ✅ | — |
+| 63 | Borda branca no foco dos campos de data (e campos compostos) | ✅ período e tags; demais na auditoria | — |
+| 64 | Dashboard (início do painel) | ⏳ | — |
+| 65 | Menu lateral em categorias, recolhível, com busca (Ctrl+K) | ⏳ | — |
+| 66 | Papéis e permissões (matriz por área e ação, papéis personalizados) | ⏳ | — |
+| 67 | Equipe: lista pelo §7, "Papel" no mesmo visual, avatar com iniciais | ⏳ | — |
+| 68 | Todos os campos com a mesma altura, borda, fundo e fonte (tokens de campo) | ⏳ | — |
+| 69 | Selects e pop-ups abrindo dentro da tela (sem quebrar para a direita) | ⏳ | — |
+
 ## Achado na revisão
 
 | # | Item | Status |

@@ -35,15 +35,15 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 24 | /painel/site: formulário alinhado, seletor visual de ícone, botões no padrão | 🟡 | site-settings-*.png |
 | 25 | Prévia ao vivo do site com destaque e rolagem até o trecho editado | 🟡 | site-settings-preview-*.png |
 | 26 | Prévia: zoom, expandir, coluna fixa, destaque da seção em foco | 🟡 | site-preview-zoom-*.png | — |
-| 26b | Prévia com zoom: arrastar para os lados; "Expandir" em 50% com divisória arrastável | ⏳ | — |
+| 26b | Prévia com zoom: arrastar para os lados; "Expandir" em 50% com divisória arrastável | ✅ | site-preview-split-1366/375.png |
 | 27 | Seletor de ícone sem sobrepor o campo vizinho | 🟡 | — |
 | 28 | Faixa cinza ao salvar o Site; logos da Marca cortados | ✅ | site-salvar-1366/1115/375.png | — |
 | 28b | Cards da mesma linha com a mesma altura e botões alinhados no rodapé (Marca e todas as grades de cards do painel e do site) | ⏳ Marca; resto na auditoria | — |
-| 29 | Redes sociais com logos oficiais e telefone com máscara | ⏳ | — |
-| 30 | Botão "Copiar código" com espaçamento e URL pública | 🟡 | — |
-| 30b | Prévia do aviso no site atual dentro de "Publicar no site atual" (ao vivo) | ⏳ | — |
-| 31 | Fotos em lote: várias de uma vez, arrastar, reordenar, remover em lote | ⏳ | — |
-| 31b | "Enviar foto" como tile tracejado no fim da grade (não colado ao primeiro card) | ⏳ | — |
+| 29 | Redes sociais com logos oficiais e telefone com máscara | ✅ | redes-1366/375.png |
+| 30 | Botão "Copiar código" com espaçamento e URL pública | ✅ | aviso-preview-1366/375.png |
+| 30b | Prévia do aviso no site atual dentro de "Publicar no site atual" (ao vivo) | ✅ | aviso-preview-1366/375.png |
+| 31 | Fotos em lote: várias de uma vez, arrastar, reordenar, remover em lote | ✅ | fotos-lote-1366/375.png |
+| 31b | "Enviar foto" como tile tracejado no fim da grade (não colado ao primeiro card) | ✅ | fotos-lote-1366/375.png |
 | 32 | Editor de foto (recorte, girar, brilho, ponto focal, versões) | 🟡 PR #38 da lib; lado do app ainda fora de commit | editor-foto-1366/375.png |
 | 33 | Usuários: foto (enviar, recortar, editar, remover) e papel com descrição | ✅ | usuarios-*.png, usuarios-foto-*.png |
 | 34 | Catálogo: aviso ao salvar produto, miniaturas, fechar painel ao trocar de aba | 🟡 | — |

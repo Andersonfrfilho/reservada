@@ -276,3 +276,15 @@ para aplicar depois da publicação e do bump das três dependências.
 - **23 (geral, bloqueia a migração).** `user-module`: sessão só por JWT de acesso + cookie de refresh. Apps de site público que usam só cookie
   opaco de sessão não migram sem mudar o contrato do front. Pedido geral: modo "sessão por cookie" (token opaco rotativo, resolução no servidor)
   como alternativa ao JWT para o público de clientes.
+
+
+## Conformidade (pós-T4.1): editor de Fluxos abria com "1 erro(s)" (2026-11-26)
+- Causa: o validador do editor (`validateGraph`, `@adatechnology/conversations-ui/flows`) conta o texto do botão com o `{{variável}}` ainda escrito:
+  `✅ {{nameButtonTitle}}` (22 caracteres) passava dos 20 de botão da Meta, embora em tempo de execução o título seja truncado a 20. Os 3 avisos eram
+  as opções 1/2/3 do nó `quantity` sem destino em `byAnswer` (o destino era só o `default`).
+- Corrigido no seed: variável renomeada para `{{buttonName}}` (`✅ {{buttonName}}` = 16) e `byAnswer` com 1, 2 e 3 → `add`.
+  Teste: `seededFlowsValidation.test.ts` roda o validador do SDK sobre todos os grafos do seed (0 erro, 0 aviso).
+- **24 (menor, geral).** `validateGraph` mede o rótulo de botão/linha sem interpolar variáveis: um rótulo com `{{variável}}` longa dá erro falso. Pedido ao SDK:
+  ignorar `{{…}}` na contagem (ou contar o tamanho do exemplo da variável). Contornado com nome de variável curto.
+- Grafos já gravados no banco não mudam com o seed (só cria o que falta): em banco antigo, apagar os grafos `order` e `reservation` do tenant
+  (`meta_whatsapp.flow_graphs`) para o seed recriar, ou corrigir pelo editor.

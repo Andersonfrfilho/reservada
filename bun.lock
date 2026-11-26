@@ -23,6 +23,7 @@
         "zod": "4",
       },
       "devDependencies": {
+        "@adatechnology/conversations-ui": "0.17.0",
         "@types/bun": "^1.4.5",
         "drizzle-kit": "0.31.11",
         "typescript": "5.9.3",

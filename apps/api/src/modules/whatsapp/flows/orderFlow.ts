@@ -41,7 +41,7 @@ export function buildOrderFlow(texts: BotTexts): BotFlowGraph {
       prepare_quantity: actionNode({ id: 'prepare_quantity', kind: FLOW_ACTION.PREPARE_QUANTITY, params: { whenMissing: 'item' }, next: 'quantity' }),
       quantity: choiceNode({
         id: 'quantity', question: texts.order_ask_quantity, options: QUANTITY_OPTIONS, contextKey: CONTEXT_KEY.ORDER_QUANTITY,
-        acceptsFreeText: true, byAnswer: {}, defaultNext: 'add', fallback: texts.invalid_number,
+        acceptsFreeText: true, byAnswer: Object.fromEntries(QUANTITY_OPTIONS.map(([id]) => [id, 'add'])), defaultNext: 'add', fallback: texts.invalid_number,
       }),
       add: actionNode({ id: 'add', kind: FLOW_ACTION.ADD_ORDER_ITEM, next: 'quantity_ok' }),
       quantity_ok: checkNode({ id: 'quantity_ok', whenPassed: 'more', whenFailed: 'quantity_retry' }),

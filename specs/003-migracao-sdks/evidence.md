@@ -526,3 +526,10 @@ Versões: `meta-whatsapp-contracts` 0.11.0, `meta-whatsapp-module` 0.14.0, `conv
   interpolado acima disso a lista sai numerada, regra do SDK). A migration 0005 continua sem copiar `menu_button` do banco antigo (nenhum ambiente compartilhado o tinha); vale o padrão "Ver opções".
 - `seededFlowsValidation.test.ts` passa os mesmos exemplos: **0 erro e 0 aviso** nos 10 grafos. Teste novo A5.5: texto editado vira o rótulo do botão da lista no Graph falso e restaurar volta a "Ver opções".
 - O reseed do item 2 troca o `menu` e os grafos com `{{buttonName}}` (`reservation`) sozinho nos bancos já recriados.
+
+### 4. Reenvio do envio de saída (#23, lacuna 26)
+- `features.flowRunner.sendRetry = SEND_RETRY` (`flows/botFlows.constant.ts`): os padrões do SDK escritos (3 tentativas, 500 ms dobrando, teto 5 s). Decisão mantida: **timeout não repete** (a Meta pode ter aceitado a mensagem e a Cloud API
+  não tem chave de idempotência); recusa da Meta (inclusive 503 com corpo JSON) também sobe na primeira.
+- `onFlowRunnerError` só dispara com as tentativas esgotadas; a atividade `bot.reply_failed` passa a guardar `attempts`, `messageKind` e `isTransient` (de `details.send`) e a conversa vai para "aguardando atendimento".
+- Testes (`api.test.ts`, com `failures.connectionDrops` no Graph falso: o `fetch` rejeita antes de chegar ao servidor, como queda de rede): cai 1x -> a resposta chega, sem `bot.reply_failed` e sem pedir humano;
+  cai sempre -> 3 tentativas, `bot.reply_failed` com `attempts: 3, isTransient: true` e humano chamado. O teste antigo do 503 (recusa, sem retry) segue valendo.

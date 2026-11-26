@@ -34,7 +34,8 @@ export type TestResponse = { status: number; body: Record<string, unknown>; head
 export type TestContext = {
   readonly application: Application;
   readonly sent: SentMessage[];
-  readonly failures: { remaining: number };
+  // `remaining`: Graph answers 503 (a Meta refusal, never retried); `connectionDrops`: the request never reaches the Graph (a network failure, retried).
+  readonly failures: { remaining: number; connectionDrops: number };
   readonly request: (params: RequestParams) => Promise<TestResponse>;
   readonly loginAsOwner: () => Promise<string>;
   readonly stop: () => Promise<void>;
@@ -76,7 +77,7 @@ function toSentMessage(message: GraphMessage): SentMessage {
 }
 
 // Stands in for the Graph API (config.baseUrl): records every send and fails on demand.
-function startFakeGraph(params: { readonly sent: SentMessage[]; readonly failures: { remaining: number } }) {
+function startFakeGraph(params: { readonly sent: SentMessage[]; readonly failures: { remaining: number; connectionDrops: number } }) {
   return Bun.serve({
     port: 0,
     fetch: async (request) => {
@@ -93,10 +94,20 @@ function startFakeGraph(params: { readonly sent: SentMessage[]; readonly failure
 export async function createTestContext(options: { readonly now?: () => Date } = {}): Promise<TestContext> {
   await resetDatabase();
   const sent: SentMessage[] = [];
-  const failures = { remaining: 0 };
+  const failures = { remaining: 0, connectionDrops: 0 };
   const graph = startFakeGraph({ sent, failures });
+  const graphBaseUrl = `http://localhost:${graph.port}`;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = Object.assign((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (url.startsWith(graphBaseUrl) && failures.connectionDrops > 0) {
+      failures.connectionDrops -= 1;
+      return Promise.reject(new TypeError('fetch failed'));
+    }
+    return realFetch(input, init);
+  }, realFetch) as typeof fetch;
   const application = createApplication({
-    environment, database, userModule: await createStaffUserModule({ database, environment }), graphBaseUrl: `http://localhost:${graph.port}`, ...(options.now ? { now: options.now } : {}),
+    environment, database, userModule: await createStaffUserModule({ database, environment }), graphBaseUrl, ...(options.now ? { now: options.now } : {}),
   });
   await application.initialize();
 
@@ -121,7 +132,7 @@ export async function createTestContext(options: { readonly now?: () => Date } =
     return (response.body['data'] as { accessToken: string }).accessToken;
   }
 
-  return { application, sent, failures, request, loginAsOwner, stop: async () => { await graph.stop(true); } };
+  return { application, sent, failures, request, loginAsOwner, stop: async () => { globalThis.fetch = realFetch; await graph.stop(true); } };
 }
 
 export function dataOf<TValue>(body: Record<string, unknown>): TValue {

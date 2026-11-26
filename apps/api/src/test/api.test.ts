@@ -326,6 +326,37 @@ describe('security review regressions', () => {
     expect(context.sent.length).toBeGreaterThan(before);
   });
 
+  test('a send that fails on the network once is retried and the contact gets the reply, without calling the team', async () => {
+    const phone = '5535977771111';
+    context.failures.connectionDrops = 1;
+    const before = context.sent.length;
+    await sendInbound({ id: 'wamid.retry-recovers', text: 'menu', from: phone });
+    await context.application.whatsapp.worker.drain();
+    expect(context.failures.connectionDrops).toBe(0);
+    expect(context.sent.slice(before).some((message) => message.to === phone)).toBe(true);
+    const [session] = await database.select({ id: sessions.id, humanRequestedAt: sessions.humanRequestedAt }).from(sessions).where(eq(sessions.whatsappNumber, phone));
+    expect(session?.humanRequestedAt).toBeNull();
+    const audit = dataOf<{ action: string; targetId: string | null }[]>((await context.request({ method: 'GET', path: '/v1/audit', token: ownerToken })).body);
+    expect(audit.some((entry) => entry.action === 'bot.reply_failed' && entry.targetId === session?.id)).toBe(false);
+  });
+
+  test('a send that keeps failing on the network exhausts the retries, records the attempts and calls the team', async () => {
+    const phone = '5535977772222';
+    context.failures.connectionDrops = 99;
+    const before = context.sent.length;
+    await sendInbound({ id: 'wamid.retry-exhausts', text: 'menu', from: phone });
+    await context.application.whatsapp.worker.drain();
+    const attempts = 99 - context.failures.connectionDrops;
+    context.failures.connectionDrops = 0;
+    expect(attempts).toBe(3);
+    expect(context.sent.slice(before).some((message) => message.to === phone)).toBe(false);
+    const [session] = await database.select({ id: sessions.id, humanRequestedAt: sessions.humanRequestedAt }).from(sessions).where(eq(sessions.whatsappNumber, phone));
+    expect(session?.humanRequestedAt).not.toBeNull();
+    const audit = dataOf<{ action: string; targetId: string | null; metadata: Record<string, unknown> }[]>((await context.request({ method: 'GET', path: '/v1/audit', token: ownerToken })).body);
+    const lost = audit.find((entry) => entry.action === 'bot.reply_failed' && entry.targetId === session?.id);
+    expect(lost?.metadata).toMatchObject({ attempts: 3, isTransient: true });
+  });
+
   test('a foreign number from Meta is kept as is, and another phone number id is ignored', async () => {
     await sendInbound({ id: 'wamid.us', text: 'hi', from: '14155550123' });
     expect(context.sent.at(-1)?.to).toBe('14155550123');

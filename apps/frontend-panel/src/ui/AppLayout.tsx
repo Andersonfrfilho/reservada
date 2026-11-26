@@ -25,8 +25,6 @@ const NAV_ENTRIES: NavEntry[] = [
   { to: '/atividade', label: 'Atividade', icon: 'activity', permission: 'audit:read' },
 ];
 
-const TENANT_NAME = 'Sítio da Véinha';
-
 export function AppLayout(): ReactNode {
   const { staff, can, signOut } = useAuth();
   const location = useLocation();
@@ -53,7 +51,7 @@ export function AppLayout(): ReactNode {
       <div className="app-main">
         <header className="topbar">
           <div className="topbar-title">
-            <span className="topbar-place"><img className="tenant-mark" src="/painel/assets/logo-veinha-mark.svg" alt="" width="22" height="23" />{TENANT_NAME}</span>
+            <span className="topbar-place"><img className="tenant-mark" src="/painel/assets/logo-veinha-mark.svg" alt="" width="22" height="23" />{staff.tenant.name}</span>
             <h1>{current?.label ?? 'Painel'}</h1>
           </div>
           <div className="user">

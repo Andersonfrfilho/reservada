@@ -24,7 +24,7 @@ export function LoginPage(): ReactNode {
           <SignInScreen
             showRememberMe
             labels={LOGIN_LABELS}
-            header={<img src="/painel/assets/logo-veinha.svg" alt="Sítio da Véinha" height="64" />}
+            header={<img src="/painel/assets/logo-veinha.svg" alt="Reservada" height="64" />}
             footer={<p>Entre para cuidar das conversas, reservas e pedidos.</p>}
           />
         </UserProvider>

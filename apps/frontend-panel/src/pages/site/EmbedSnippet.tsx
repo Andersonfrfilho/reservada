@@ -19,7 +19,7 @@ export function EmbedSnippet({ tenantSlug }: { tenantSlug: string }): ReactNode 
   return (
     <section className="card snippet">
       <h2>Publicar no site atual</h2>
-      <p className="muted">Cole esta linha no site do sítio (WordPress) para o aviso aparecer lá também.</p>
+      <p className="muted">Cole esta linha no site do estabelecimento (WordPress) para o aviso aparecer lá também.</p>
       <code>{snippet}</code>
       <div><button type="button" className="btn btn-secondary btn-small" onClick={() => void handleCopy()}>Copiar código</button></div>
     </section>

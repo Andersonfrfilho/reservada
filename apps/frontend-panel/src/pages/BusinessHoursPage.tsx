@@ -58,7 +58,7 @@ export function BusinessHoursPage(): ReactNode {
 
   return (
     <>
-      <PageHeader title="Horário de atendimento" subtitle={`Quando a equipe responde. Fuso do sítio: ${staff?.tenant.timezone ?? 'America/Sao_Paulo'}.`} />
+      <PageHeader title="Horário de atendimento" subtitle={`Quando a equipe responde. Fuso do estabelecimento: ${staff?.tenant.timezone ?? 'America/Sao_Paulo'}.`} />
       {resource.isLoading && !resource.data ? <LoadingState /> : null}
       {resource.error && !resource.data ? <ErrorState message={resource.error} onRetry={resource.reload} /> : null}
       {resource.data ? (

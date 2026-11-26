@@ -51,7 +51,7 @@ export function OrdersPage(): ReactNode {
 
   return (
     <>
-      <PageHeader title="Pedidos antecipados" subtitle="Pedidos do restaurante feitos pelo WhatsApp. O pagamento é feito no sítio." />
+      <PageHeader title="Pedidos antecipados" subtitle="Pedidos do restaurante feitos pelo WhatsApp. O pagamento é feito no estabelecimento." />
       <div className="filters">
         <div className="field"><label htmlFor="o-status">Status</label>
           <select id="o-status" value={status} onChange={(event) => setStatus(event.target.value)}>

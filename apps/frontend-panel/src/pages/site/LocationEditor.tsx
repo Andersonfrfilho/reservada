@@ -52,10 +52,10 @@ export function LocationEditor({ value, errors, onChange }: LocationEditorProps)
   const previewUrl = buildPreviewUrl(value);
   return (
     <section className="card">
-      <h2>Localização do sítio</h2>
+      <h2>Localização do estabelecimento</h2>
       <p className="muted">Usada no botão "Como chegar" do site e da área do hóspede. Sem localização, o botão não aparece.</p>
       <div className="form-grid">
-        <Field label="Link do Google Maps" hint="No Google Maps, abra o sítio, toque em Compartilhar e em Copiar link; cole aqui. Links maps.app.goo.gl e google.com/maps servem." error={errors.mapsUrl}>
+        <Field label="Link do Google Maps" hint="No Google Maps, abra o estabelecimento, toque em Compartilhar e em Copiar link; cole aqui. Links maps.app.goo.gl e google.com/maps servem." error={errors.mapsUrl}>
           {(props) => <input {...props} type="url" placeholder="https://maps.app.goo.gl/…" value={value.mapsUrl} onChange={(event) => onChange({ ...value, mapsUrl: event.target.value })} />}
         </Field>
         <Field label="Latitude" hint="Opcional. Ex.: -20.4610" error={errors.latitude}>
@@ -65,7 +65,7 @@ export function LocationEditor({ value, errors, onChange }: LocationEditorProps)
           {(props) => <input {...props} inputMode="decimal" value={value.longitude} onChange={(event) => onChange({ ...value, longitude: event.target.value })} />}
         </Field>
       </div>
-      <p className="muted">Com latitude e longitude, o site também mostra a distância até o sítio. Com link curto, só o botão de rota.</p>
+      <p className="muted">Com latitude e longitude, o site também mostra a distância até o estabelecimento. Com link curto, só o botão de rota.</p>
       {previewUrl ? <a className="btn btn-secondary btn-small" href={previewUrl} target="_blank" rel="noopener noreferrer">Abrir no mapa</a> : null}
     </section>
   );

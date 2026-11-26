@@ -13,3 +13,7 @@
 - Saiu a lista de destaques do hero (café colonial, piscina...), porque não há dado do tenant para ela; fica para a Fase 3 se o pacote precisar.
 - Sobram só nomes de arquivo de logo (`logo-veinha*.svg`, favicon), tratados na Fase 2 (T2.3).
 - typecheck ok; test 171 pass; build ok; e2e 62/62.
+
+## T1.4
+- Painel: nome do tenant vem da sessão (`staff.tenant.name`), some `TENANT_NAME`; "sítio" virou "estabelecimento" nos textos; título e alt de login neutros ("Reservada"). Placeholders já eram neutros. Sobram só os arquivos de logo (Fase 2).
+- typecheck ok; test 171 pass; build ok; e2e 62/62 (o e2e de localização acompanha o novo título).

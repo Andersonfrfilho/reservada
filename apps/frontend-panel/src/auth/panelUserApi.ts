@@ -4,7 +4,7 @@ import type { UserApi } from '@adatechnology/user-ui';
 import { ApiError } from '@/api/http';
 import type { StaffMe } from '@/api/types';
 
-const NOT_AVAILABLE = new ApiError(501, { code: 'NOT_AVAILABLE', message: 'Peça ao dono do sítio para trocar sua senha.' });
+const NOT_AVAILABLE = new ApiError(501, { code: 'NOT_AVAILABLE', message: 'Peça ao dono do estabelecimento para trocar sua senha.' });
 
 // Only the sign-in screen of `@adatechnology/user-ui` is used: the session itself stays in AuthContext (permissions,
 // tenant, simulator flag), so the screen signs in through it.

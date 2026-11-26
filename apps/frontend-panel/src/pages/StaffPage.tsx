@@ -15,7 +15,7 @@ const TEAM_LABELS: Partial<UserLabels> = {
 export function StaffPage(): ReactNode {
   return (
     <>
-      <PageHeader title="Usuários" subtitle="Quem pode entrar no painel e o que cada perfil enxerga. O sítio sempre tem ao menos um dono ativo." />
+      <PageHeader title="Usuários" subtitle="Quem pode entrar no painel e o que cada perfil enxerga. O estabelecimento sempre tem ao menos um dono ativo." />
       <div className="sdk-panel"><TeamWorkspace api={teamApi} roles={TEAM_ROLES} labels={TEAM_LABELS} /></div>
     </>
   );

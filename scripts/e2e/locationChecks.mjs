@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Proprietary, all rights reserved.
-// Localização do sítio: o dono configura no painel e o "Como chegar" do site passa a existir; sem ela, o botão some.
+// Localização do estabelecimento: o dono configura no painel e o "Como chegar" do site passa a existir; sem ela, o botão some.
 const TEST_LATITUDE = '-20.5';
 const TEST_LONGITUDE = '-47.1';
 const SAVED_TOAST = 'Configurações do site salvas.';
@@ -22,7 +22,7 @@ async function saveLocationFields(ownerPage, fields) {
 
 export async function openLocationSettings(ownerPage, baseUrl) {
   await ownerPage.goto(`${baseUrl}/painel/site`);
-  await ownerPage.getByRole('heading', { name: 'Localização do sítio' }).waitFor();
+  await ownerPage.getByRole('heading', { name: 'Localização do estabelecimento' }).waitFor();
   return readLocationFields(ownerPage);
 }
 

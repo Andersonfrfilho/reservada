@@ -88,6 +88,7 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 67 | Equipe: lista pelo §7, "Papel" no mesmo visual, avatar com iniciais | ⏳ | — |
 | 68 | Todos os campos com a mesma altura, borda, fundo e fonte (tokens de campo) | ⏳ | — |
 | 69 | Selects e pop-ups abrindo dentro da tela (sem quebrar para a direita) | ⏳ | — |
+| 70 | Ficha do cliente: abas Reservas, Pedidos, Conversas e Documentos em lista §7; resumo completo; avatar com iniciais | ⏳ | — |
 
 ## Achado na revisão
 

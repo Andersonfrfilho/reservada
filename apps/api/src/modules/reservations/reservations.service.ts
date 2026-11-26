@@ -186,8 +186,10 @@ export class ReservationsService {
   }
 }
 
+// A stay needs a departure after the arrival; an event is a single day (no departure) or ends no earlier than it starts.
 function ensureDateOrder(input: ReservationInput): void {
-  if (input.checkOut && input.checkOut < input.checkIn) throw new ValidationError('A saída precisa ser depois da entrada');
+  if (input.kind === 'lodging' && (!input.checkOut || input.checkOut <= input.checkIn)) throw new ValidationError('A saída precisa ser depois da entrada');
+  if (input.kind === 'event' && input.checkOut && input.checkOut < input.checkIn) throw new ValidationError('A saída precisa ser depois da entrada');
 }
 
 function buildFilters(params: ListReservationsParams): SQL[] {

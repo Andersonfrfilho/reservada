@@ -38,7 +38,7 @@ export function buildConversationsRoutes({ conversationsService, realtimeHub }: 
     }),
     defineRoute({
       method: 'GET', path: '/v1/conversations/:id/messages', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Mensagens da conversa',
-      querySchema: z.object({ before: z.string().datetime().optional(), limit: z.coerce.number().int().min(1).max(MAXIMUM_PAGE).default(50) }),
+      querySchema: z.object({ before: z.string().datetime().optional(), beforeId: z.string().uuid().optional(), limit: z.coerce.number().int().min(1).max(MAXIMUM_PAGE).default(50) }),
       handler: async (context) => ({
         data: await conversationsService.messages({ tenantId: actorOf(context).tenantId, conversationId: conversationId(context.params), ...context.query }),
       }),

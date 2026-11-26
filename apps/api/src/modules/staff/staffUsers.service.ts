@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { EmailAlreadyExistsError, type UserProfile } from '@adatechnology/user-contracts';
 import type { UserModule } from '@adatechnology/user-module';
+import { sql } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
 import { NotFoundError } from '@/shared/errors/AppError';
@@ -93,7 +94,17 @@ export class StaffUsersService {
     const current = await this.findProfile(params);
     const isLosingOwner = current.role === STAFF_ROLE.OWNER && current.status === STAFF_STATUS.ACTIVE
       && ((params.role !== undefined && params.role !== STAFF_ROLE.OWNER) || params.status === STAFF_STATUS.INACTIVE);
-    if (isLosingOwner) await this.ensureAnotherActiveOwner({ tenantId: params.tenantId, staffId: current.id });
+    if (!isLosingOwner) return this.applyUpdate({ params, current });
+    // The advisory lock lives until commit, so a second demotion waits here and then sees the first one's result.
+    return this.database.transaction(async (transaction) => {
+      await transaction.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`last-owner:${params.tenantId}`}))`);
+      await this.ensureAnotherActiveOwner({ tenantId: params.tenantId, staffId: current.id });
+      return this.applyUpdate({ params, current });
+    });
+  }
+
+  private async applyUpdate(args: { readonly params: UpdateStaffParams; readonly current: StaffListItem }): Promise<StaffListItem> {
+    const { params, current } = args;
     const { useCases } = this.userModule;
     if (params.name !== undefined && params.name.trim() !== current.name) {
       await useCases.updateProfile.execute({ id: current.id, name: params.name.trim(), companyId: params.tenantId });

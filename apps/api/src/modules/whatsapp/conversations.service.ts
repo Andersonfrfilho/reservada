@@ -66,10 +66,13 @@ export class ConversationsService {
   }
 
   // Newest page first, returned in chronological order (the module's listByConversation returns the oldest N).
-  async messages(params: TenantConversation & { readonly before?: string | undefined; readonly limit: number }): Promise<MessagePayloadView[]> {
+  // `beforeId` is the exact (createdAt, id) cursor: messages that share a timestamp are never skipped between pages.
+  // `before` alone (a millisecond timestamp, what the panel sends today) can skip siblings that share it.
+  async messages(params: TenantConversation & { readonly before?: string | undefined; readonly beforeId?: string | undefined; readonly limit: number }): Promise<MessagePayloadView[]> {
     await this.findSession(params);
-    const conditions = [eq(messages.companyId, params.tenantId), eq(messages.sessionId, params.conversationId)];
-    if (params.before) conditions.push(lt(messages.createdAt, new Date(params.before)));
+    const conditions: (SQL | undefined)[] = [eq(messages.companyId, params.tenantId), eq(messages.sessionId, params.conversationId)];
+    if (params.beforeId) conditions.push(await this.olderThanMessage({ ...params, messageId: params.beforeId }));
+    else if (params.before) conditions.push(lt(messages.createdAt, new Date(params.before)));
     const rows = await this.database.select({ message: messages, staffName: users.name }).from(messages)
       .leftJoin(users, eq(users.id, messages.agentUserId))
       .where(and(...conditions)).orderBy(desc(messages.createdAt), desc(messages.id)).limit(params.limit);
@@ -129,6 +132,14 @@ export class ConversationsService {
       .where(and(eq(sessions.companyId, params.tenantId), eq(sessions.id, params.conversationId)));
     if (!row) throw new NotFoundError('Conversa');
     return row;
+  }
+
+  private async olderThanMessage(params: TenantConversation & { readonly messageId: string }): Promise<SQL | undefined> {
+    const [cursor] = await this.database.select({ createdAt: messages.createdAt }).from(messages).where(and(
+      eq(messages.companyId, params.tenantId), eq(messages.sessionId, params.conversationId), eq(messages.id, params.messageId),
+    ));
+    if (!cursor) throw new NotFoundError('Mensagem');
+    return or(lt(messages.createdAt, cursor.createdAt), and(eq(messages.createdAt, cursor.createdAt), lt(messages.id, params.messageId)));
   }
 
   private summaryQuery() {

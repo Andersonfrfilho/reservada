@@ -3,7 +3,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 
 import { buildInboundTextPayload } from '@adatechnology/meta-whatsapp-contracts/testing';
 import { sessions } from '@adatechnology/meta-whatsapp-module';
-import { DEFAULT_REFRESH_REUSE_GRACE_SECONDS } from '@adatechnology/user-module';
+import { DEFAULT_REFRESH_REUSE_GRACE_SECONDS, hashToken } from '@adatechnology/user-module';
 import { refreshTokens } from '@adatechnology/user-module/schema';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { eq, isNotNull } from 'drizzle-orm';
@@ -287,6 +287,20 @@ describe('security review regressions', () => {
     const winner = first.status === 200 ? first : second;
     const rotatedCookie = (winner.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
     expect((await refreshWith(rotatedCookie)).status).toBe(200);
+    expect((await refreshWith(otherSession)).status).toBe(200);
+  });
+
+  test('with the absolute ceiling on, refresh works; a session past it is refused without revoking the others', async () => {
+    const cookie = await loginOwner();
+    const otherSession = await loginOwner();
+    const renewed = await refreshWith(cookie);
+    expect(renewed.status).toBe(200);
+    const rotatedCookie = (renewed.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const rawToken = rotatedCookie.slice(rotatedCookie.indexOf('=') + 1);
+    const beyondCeiling = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+    await database.update(refreshTokens).set({ sessionStartedAt: beyondCeiling }).where(eq(refreshTokens.tokenHash, hashToken(rawToken)));
+    expect((await refreshWith(rotatedCookie)).status).toBe(401);
+    expect((await refreshWith(rotatedCookie)).status).toBe(401);
     expect((await refreshWith(otherSession)).status).toBe(200);
   });
 

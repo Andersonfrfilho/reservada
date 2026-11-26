@@ -1,0 +1,43 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { IconName } from './Icon';
+
+export type NavEntry = { readonly to: string; readonly label: string; readonly icon: IconName; readonly permission: string; readonly keywords?: string };
+export type NavGroupConfig = { readonly id: string; readonly label: string; readonly entries: readonly NavEntry[] };
+
+export const NAV_GROUPS: readonly NavGroupConfig[] = [
+  { id: 'operation', label: 'Operação', entries: [
+    { to: '/reservas', label: 'Reservas', icon: 'list', permission: 'reservations:manage', keywords: 'pré-reserva orçamento mesa hospedagem' },
+    { to: '/pedidos', label: 'Pedidos', icon: 'bag', permission: 'orders:manage', keywords: 'encomenda antecipado' },
+    { to: '/clientes', label: 'Clientes', icon: 'contact', permission: 'customers:read', keywords: 'hóspedes cadastro' },
+  ] },
+  { id: 'whatsapp', label: 'WhatsApp', entries: [
+    { to: '/conversas', label: 'Conversas', icon: 'chat', permission: 'conversations:manage', keywords: 'atendimento mensagens' },
+    { to: '/documentos', label: 'Documentos', icon: 'file', permission: 'conversations:manage', keywords: 'arquivos anexos' },
+    { to: '/whatsapp/respostas', label: 'Respostas rápidas', icon: 'zap', permission: 'conversations:manage', keywords: 'atalhos modelos' },
+    { to: '/robo', label: 'Robô', icon: 'bot', permission: 'bot:manage', keywords: 'fluxos textos faq' },
+    { to: '/whatsapp/conexao', label: 'Conexão', icon: 'plug', permission: 'bot:manage', keywords: 'número meta' },
+  ] },
+  { id: 'site', label: 'Site', entries: [
+    { to: '/site', label: 'Site', icon: 'globe', permission: 'settings:manage', keywords: 'fotos aviso redes' },
+    { to: '/novidades', label: 'Novidades', icon: 'news', permission: 'content:manage', keywords: 'blog posts' },
+    { to: '/cardapio', label: 'Cardápio e pacotes', icon: 'box', permission: 'catalog:manage', keywords: 'catálogo preços pratos' },
+  ] },
+  { id: 'company', label: 'Empresa', entries: [
+    { to: '/empresa', label: 'Empresa', icon: 'contact', permission: 'settings:manage', keywords: 'marca horário certificado' },
+    { to: '/usuarios', label: 'Usuários', icon: 'users', permission: 'staff:manage', keywords: 'equipe permissões' },
+    { to: '/atividade', label: 'Atividade', icon: 'activity', permission: 'audit:read', keywords: 'auditoria histórico' },
+  ] },
+];
+
+const MOBILE_BAR_ORDER = ['/reservas', '/conversas', '/pedidos', '/clientes', '/robo'];
+const MOBILE_BAR_SIZE = 4;
+
+export function findNavEntry(pathname: string): NavEntry | undefined {
+  return NAV_GROUPS.flatMap((group) => group.entries).find((entry) => pathname === entry.to || pathname.startsWith(`${entry.to}/`));
+}
+
+// The first allowed entries of the preferred order; the rest live behind "Mais".
+export function pickMobileBarEntries(canOpen: (permission: string) => boolean): NavEntry[] {
+  const all = NAV_GROUPS.flatMap((group) => group.entries);
+  return MOBILE_BAR_ORDER.flatMap((to) => all.filter((entry) => entry.to === to && canOpen(entry.permission))).slice(0, MOBILE_BAR_SIZE);
+}

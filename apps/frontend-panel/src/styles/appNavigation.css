@@ -1,0 +1,13 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.nav-desktop { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; --grouped-nav-current-bg: var(--peach); --grouped-nav-current-ink: var(--teal-deep); }
+.nav-mobile-bar { display: none; }
+.nav-sheet { --grouped-nav-current-bg: var(--peach); --grouped-nav-current-ink: var(--teal-deep); --grouped-nav-field-bg: var(--cream); color: var(--ink); }
+.nav-sheet .grouped-nav-search input { border-color: var(--line); }
+.nav-sheet .grouped-nav-item:hover, .nav-sheet .grouped-nav-item.is-highlighted { background: var(--teal-tint); }
+.nav-sheet .grouped-nav-item { min-height: 48px; }
+@media (max-width: 760px) {
+  .nav-desktop { display: none; }
+  .nav-mobile-bar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; gap: 2px; }
+  .nav-mobile-bar a, .nav-mobile-bar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 4px 2px; border: 0; border-radius: 12px; background: transparent; color: rgba(255, 255, 255, 0.85); font: inherit; font-size: 0.72rem; line-height: 1.15; text-align: center; text-decoration: none; cursor: pointer; }
+  .nav-mobile-bar a[aria-current='page'] { background: var(--peach); color: var(--teal-deep); font-weight: 700; }
+}

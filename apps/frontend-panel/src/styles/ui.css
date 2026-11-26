@@ -73,7 +73,7 @@
 
 .field { display: grid; gap: 6px; margin-bottom: 14px; min-width: 0; }
 .field label, .field-label { font-weight: 600; font-size: 0.92rem; }
-.field input, .field select, .field textarea { width: 100%; min-height: 46px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--white); }
+.field input, .field select, .field textarea { width: 100%; min-height: var(--field-height); padding: 10px var(--field-padding-x); border: var(--field-border); border-radius: var(--field-radius); background: var(--field-bg); font: var(--field-font); }
 .field textarea { min-height: 96px; resize: vertical; }
 .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--teal); outline: 3px solid var(--teal-tint); }
 .field small { color: var(--ink-soft); }

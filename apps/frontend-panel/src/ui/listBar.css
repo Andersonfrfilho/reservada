@@ -3,7 +3,7 @@
 .filter-bar .filter-search { flex: 3 1 280px; min-width: min(100%, 240px); }
 .filter-bar .search-input { position: relative; display: flex; align-items: center; }
 .filter-bar .search-input .icon { position: absolute; left: 14px; color: var(--ink-soft); pointer-events: none; }
-.filter-bar .search-input input { padding-left: 42px; min-height: 48px; border-width: 2px; border-radius: 12px; background: var(--cream); }
+.filter-bar .search-input input { padding-left: 42px; }
 .filter-bar .filter-clear { align-self: flex-end; min-height: 48px; }
 .filter-bar .filter-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; align-self: flex-end; }
 .batch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 14px; border: 1.5px solid var(--teal); border-radius: 12px; background: var(--teal-tint); color: var(--teal-deep); font-weight: 600; animation: slide-in var(--motion-base) ease; }

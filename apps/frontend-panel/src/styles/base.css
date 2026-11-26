@@ -4,6 +4,8 @@
   --peach: #fbe6dc; --peach-deep: #f4cdb9; --cream: #fff8f4; --ink: #12302f; --ink-soft: #3f5a59;
   --line: #e6dad2; --white: #fff; --amber: #f3b13f; --amber-ink: #4a2f00; --red: #b3321f; --red-tint: #fbe3df;
   --green: #1f7a4d; --green-tint: #def3e6; --slate: #d3d9d9; --surface: #f2f5f5;
+  --field-height: 48px; --field-padding-x: 14px; --field-border: 2px solid var(--line); --field-radius: 12px; --field-bg: var(--cream);
+  --field-font: 400 1rem/1.4 var(--font-body, 'Space Grotesk', system-ui, sans-serif);
   --radius: 16px; --shadow: 0 10px 30px rgba(13, 74, 76, 0.14);
   font-family: 'Space Grotesk', system-ui, sans-serif;
 }

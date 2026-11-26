@@ -1,49 +1,28 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { Fragment, Suspense, useEffect, useRef, type ReactNode } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Suspense, useEffect, useRef, type ReactNode } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 
 import { useAuth } from '@/auth/AuthContext';
 import { ROLE_LABEL } from '@/lib/labels';
 import { NotificationCenter } from '@/notification/NotificationCenter';
 
 import { AdaFooter } from './AdaFooter';
+import { AppNavigation } from './AppNavigation';
 import { BrandImage } from './BrandImage';
-import { Icon, type IconName } from './Icon';
+import { Icon } from './Icon';
+import { findNavEntry } from './navigation';
 import { OwnAvatar } from './OwnAvatar';
 import { LoadingState } from './StateViews';
 
-type NavEntry = { to: string; label: string; icon: IconName; permission: string; group?: string };
-
-const WHATSAPP_GROUP = 'WhatsApp';
-
-// Shell markup follows the panel approved.
-const NAV_ENTRIES: NavEntry[] = [
-  { to: '/conversas', label: 'Conversas', icon: 'chat', permission: 'conversations:manage', group: WHATSAPP_GROUP },
-  { to: '/documentos', label: 'Documentos', icon: 'file', permission: 'conversations:manage', group: WHATSAPP_GROUP },
-  { to: '/whatsapp/respostas', label: 'Respostas rápidas', icon: 'zap', permission: 'conversations:manage', group: WHATSAPP_GROUP },
-  { to: '/whatsapp/conexao', label: 'Conexão', icon: 'plug', permission: 'bot:manage', group: WHATSAPP_GROUP },
-  { to: '/clientes', label: 'Clientes', icon: 'contact', permission: 'customers:read' },
-  { to: '/reservas', label: 'Reservas', icon: 'list', permission: 'reservations:manage' },
-  { to: '/pedidos', label: 'Pedidos', icon: 'bag', permission: 'orders:manage' },
-  { to: '/cardapio', label: 'Cardápio e pacotes', icon: 'box', permission: 'catalog:manage' },
-  { to: '/novidades', label: 'Novidades', icon: 'news', permission: 'content:manage' },
-  { to: '/robo', label: 'Robô', icon: 'bot', permission: 'bot:manage' },
-  { to: '/empresa', label: 'Empresa', icon: 'contact', permission: 'settings:manage' },
-  { to: '/site', label: 'Site', icon: 'globe', permission: 'settings:manage' },
-  { to: '/usuarios', label: 'Usuários', icon: 'users', permission: 'staff:manage' },
-  { to: '/atividade', label: 'Atividade', icon: 'activity', permission: 'audit:read' },
-];
-
 export function AppLayout(): ReactNode {
-  const { staff, can, signOut } = useAuth();
+  const { staff, signOut } = useAuth();
   const location = useLocation();
   const viewAreaRef = useRef<HTMLElement>(null);
 
   useEffect(() => { viewAreaRef.current?.scrollTo({ top: 0 }); }, [location.pathname]);
 
   if (!staff) return null;
-  const entries = NAV_ENTRIES.filter((entry) => can(entry.permission));
-  const current = NAV_ENTRIES.find((entry) => location.pathname.startsWith(entry.to));
+  const current = findNavEntry(location.pathname);
   const firstName = staff.name.split(' ')[0] ?? staff.name;
   const isConversations = location.pathname.startsWith('/conversas');
 
@@ -51,14 +30,7 @@ export function AppLayout(): ReactNode {
     <div className="app">
       <aside className="sidebar on-dark">
         <div className="sidebar-brand"><BrandImage variant="light" className="sidebar-logo" alt="" /><span>{staff.tenant.name}</span></div>
-        <nav className="sidebar-nav" aria-label="Principal">
-          {entries.map((entry, index) => (
-            <Fragment key={entry.to}>
-              {entry.group && entry.group !== entries[index - 1]?.group ? <span className="sidebar-group">{entry.group}</span> : null}
-              <NavLink to={entry.to}><Icon name={entry.icon} /><span>{entry.label}</span></NavLink>
-            </Fragment>
-          ))}
-        </nav>
+        <AppNavigation />
       </aside>
       <div className="app-main">
         <header className="topbar">

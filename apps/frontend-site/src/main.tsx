@@ -23,6 +23,7 @@ import './styles/showcase/portal.css';
 import './styles/showcase/ada-attribution.css';
 import './styles/showcase/detail.css';
 import './styles/showcase/photo-placeholder.css';
+import './styles/showcase/select-menu.css';
 import './styles/showcase/products.css';
 import './styles/showcase/app.css';
 import './styles/showcase/account.css';

@@ -10,6 +10,7 @@ import { useShowcase } from '../ShowcaseContext';
 import { parseIso, toIso } from '../stayDates';
 import { DateRangePicker } from './DateRangePicker';
 import { Icon } from './Icon';
+import { SelectMenu, type SelectOption } from './SelectMenu';
 import { PortalField } from './PortalField';
 import { PreReservationSuccess } from './PreReservationSuccess';
 import { WhatsAppAlt } from './WhatsAppAlt';
@@ -25,7 +26,14 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   });
   const { values, errors } = form;
   const range = { checkIn: parseIso(values.checkIn), checkOut: parseIso(values.checkOut) };
-  const offers = showcase.status === 'ready' ? [...showcase.offers.lodging, ...showcase.offers.event] : [];
+  const lodgingOffers = showcase.status === 'ready' ? showcase.offers.lodging : [];
+  const eventOffers = showcase.status === 'ready' ? showcase.offers.event : [];
+  const offers = [...lodgingOffers, ...eventOffers];
+  const packageOptions: readonly SelectOption[] = [
+    { id: '', label: 'Ainda não sei' },
+    ...lodgingOffers.map((offer) => ({ id: offer.id, label: offer.title, group: 'Hospedagem' })),
+    ...eventOffers.map((offer) => ({ id: offer.id, label: offer.title, group: 'Eventos' })),
+  ];
   const selected = offers.find((offer) => offer.id === values.packageId);
   const handleEscape = useCallback(() => onClose(), [onClose]);
   useFocusTrap(dialogRef, handleEscape);
@@ -67,10 +75,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                 </p>
                 <form className="guest-form" noValidate onSubmit={handleSubmit}>
                   <PortalField id="portalPackage" label="Pacote" icon="home" error={undefined}>
-                    <select id="portalPackage" value={values.packageId} onChange={(event) => handlePackageChange(event.target.value)}>
-                      <option value="">Ainda não sei</option>
-                      {offers.map((offer) => <option key={offer.id} value={offer.id}>{offer.title}</option>)}
-                    </select>
+                    <SelectMenu id="portalPackage" label="Pacote" value={values.packageId} options={packageOptions} onChange={handlePackageChange} />
                   </PortalField>
                   <div className="form-field">
                     <DateRangePicker id="portalDates" label={values.kind === 'event' ? 'Data do evento' : 'Datas'} range={range} isCheckOutOptional={values.kind === 'event'}

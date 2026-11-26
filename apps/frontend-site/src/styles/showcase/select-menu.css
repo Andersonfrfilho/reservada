@@ -1,0 +1,7 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Form select built on the prototype's sort menu (products.css): same classes, plus group headings. */
+.showcase .select-menu, .showcase .select-menu .sort-trigger { width: 100%; }
+.showcase .select-menu .sort-trigger { justify-content: space-between; border-radius: 12px; border-width: 2px; background: var(--cream); min-height: 48px; }
+.showcase .select-menu .sort-list { left: 0; right: 0; max-height: 280px; overflow-y: auto; }
+.showcase .sort-list .sort-group { min-height: 0; padding: 10px 12px 4px; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); cursor: default; }
+.showcase .sort-list .sort-group:hover { background: transparent; }

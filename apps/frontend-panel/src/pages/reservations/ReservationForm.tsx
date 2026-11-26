@@ -12,6 +12,7 @@ import { DateRangePicker } from '@/ui/dateRange/DateRangePicker';
 import { parseIso, toIso } from '@/ui/dateRange/dateHelpers';
 import { Field } from '@/ui/Field';
 import { Modal } from '@/ui/Modal';
+import { SelectMenu, type SelectOption } from '@/ui/SelectMenu';
 import { useToast } from '@/ui/Toast';
 
 type ReservationFormProps = { reservation?: Reservation; onClose: () => void; onSaved: (saved: Reservation) => void };
@@ -40,7 +41,17 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
   const [errors, setErrors] = useState<FormErrors>({});
   const [apiError, setApiError] = useState<string | undefined>(undefined);
   const [isSaving, setIsSaving] = useState(false);
-  const availablePackages = (packages.data ?? []).filter((item) => (item.category === 'lodging') === (values.kind === 'lodging'));
+  const allPackages = packages.data ?? [];
+  const packageOptions: SelectOption[] = [
+    { id: '', label: 'Sem pacote definido' },
+    ...allPackages.filter((item) => item.category === 'lodging').map((item) => ({ id: item.id, label: item.name, group: 'Hospedagem' })),
+    ...allPackages.filter((item) => item.category !== 'lodging').map((item) => ({ id: item.id, label: item.name, group: 'Eventos' })),
+  ];
+
+  function handlePackageChange(packageId: string): void {
+    const chosen = allPackages.find((item) => item.id === packageId);
+    patch(chosen ? { packageId, kind: chosen.category === 'lodging' ? 'lodging' : 'event' } : { packageId: null });
+  }
 
   function patch(change: Partial<ReservationInput>): void {
     setValues((current) => ({ ...current, ...change }));
@@ -76,12 +87,7 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
             )}
           </Field>
           <Field label="Pacote (opcional)">
-            {(props) => (
-              <select {...props} value={values.packageId ?? ''} onChange={(event) => patch({ packageId: event.target.value || null })}>
-                <option value="">Sem pacote definido</option>
-                {availablePackages.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-              </select>
-            )}
+            {(props) => <SelectMenu id={props.id} label="Pacote" value={values.packageId ?? ''} options={packageOptions} onChange={handlePackageChange} />}
           </Field>
           <Field label="Nome do hóspede" error={errors.guestName}>
             {(props) => <input {...props} value={values.guestName} onChange={(event) => patch({ guestName: event.target.value })} />}

@@ -1,0 +1,20 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Select built on the prototype sort menu (products.css), with group headings. */
+.select-menu-root { position: relative; }
+.select-menu-root .sort-trigger { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; color: var(--teal-deep); font: inherit; font-weight: 600; cursor: pointer; }
+.select-menu-root .sort-trigger[aria-expanded="true"] { border-color: var(--teal); }
+.select-menu-root .sort-trigger strong { font-weight: 700; }
+.select-menu-root .sort-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; display: grid; min-width: 220px; margin: 0; padding: 6px; list-style: none; border-radius: 14px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); }
+.select-menu-root .sort-list[hidden] { display: none; }
+.select-menu-root .sort-list:focus { outline: none; }
+.select-menu-root .sort-list li { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; cursor: pointer; }
+.select-menu-root .sort-list li .icon { visibility: hidden; color: var(--teal-dark); }
+.select-menu-root .sort-list li[aria-selected="true"] { font-weight: 700; color: var(--teal-deep); }
+.select-menu-root .sort-list li[aria-selected="true"] .icon { visibility: visible; }
+.select-menu-root .sort-list li.is-active, .select-menu-root .sort-list li:hover { background: var(--teal-tint); }
+.select-menu-root .sort-list:focus-visible li.is-active { box-shadow: inset 0 0 0 2px var(--teal-deep); }
+.select-menu-root, .select-menu-root .sort-trigger { width: 100%; }
+.select-menu-root .sort-trigger { justify-content: space-between; border-radius: 12px; border-width: 2px; background: var(--cream); min-height: 48px; }
+.select-menu-root .sort-list { left: 0; right: 0; max-height: 280px; overflow-y: auto; }
+.select-menu-root .sort-list .sort-group { min-height: 0; padding: 10px 12px 4px; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); cursor: default; }
+.select-menu-root .sort-list .sort-group:hover { background: transparent; }

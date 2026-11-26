@@ -154,7 +154,7 @@ export const BOT_TEXT_DEFINITIONS = {
   order_confirmed: {
     label: 'Pedido registrado',
     description: 'Depois de registrar o pedido. {{orderCode}} vira o código.',
-    defaultBody: 'Pedido anotado! 🎉 Seu código é *{{orderCode}}*.\n\nNossa equipe vai confirmar com você por aqui. O pagamento é feito no local, no dia.',
+    defaultBody: 'Pedido anotado! 🎉 Seu código vem na mensagem abaixo 👇\n\nNossa equipe vai confirmar com você por aqui. O pagamento é feito no local, no dia.',
     placeholders: ['{{orderCode}}'],
   },
   reservation_intro: {
@@ -214,8 +214,14 @@ export const BOT_TEXT_DEFINITIONS = {
   reservation_confirmed: {
     label: 'Pré-reserva registrada',
     description: 'Depois de registrar a pré-reserva. {{reservationCode}} vira o código; {{reservationClaimUrl}}, o link de uso único para ver a reserva na área do hóspede do site.',
-    defaultBody: 'Prontinho! 🎉 Seu pedido de reserva *{{reservationCode}}* foi anotado.\n\nNossa equipe confere a disponibilidade e te responde por aqui. A data só fica garantida depois da nossa confirmação.\n\nAcompanhe sua reserva no site 👉 {{reservationClaimUrl}}',
-    placeholders: ['{{reservationCode}}', '{{reservationClaimUrl}}'],
+    defaultBody: 'Prontinho! 🎉 Seu pedido de reserva foi anotado. O código vem na mensagem abaixo 👇\n\nNossa equipe confere a disponibilidade e te responde por aqui. A data só fica garantida depois da nossa confirmação.',
+    placeholders: ['{{reservationCode}}'],
+  },
+  reservation_track: {
+    label: 'Reserva: acompanhar no site',
+    description: 'Texto do botão "Acompanhar reserva", depois do código da reserva.',
+    defaultBody: 'Acompanhe sua reserva pelo site 👇',
+    placeholders: [],
   },
   package_search_intro: {
     label: 'Pacotes: antes de perguntar',
@@ -232,13 +238,13 @@ export const BOT_TEXT_DEFINITIONS = {
   menu_site_link: {
     label: 'Ver no site',
     description: 'Resposta da opção "Ver no site" do menu. {{catalogUrl}} vira o link da vitrine.',
-    defaultBody: 'Aqui está a nossa vitrine, com fotos, valores e detalhes de tudo 🌿\n{{catalogUrl}}',
+    defaultBody: 'Aqui está a nossa vitrine, com fotos, valores e detalhes de tudo 🌿 Toque no botão 👇',
     placeholders: ['{{catalogUrl}}'],
   },
   catalog_link: {
     label: 'Link da vitrine',
     description: 'No fim das respostas de hospedagem e de cardápio. {{catalogUrl}} vira o link da vitrine.',
-    defaultBody: 'Quer ver fotos e todos os detalhes? Acesse a nossa vitrine 👉 {{catalogUrl}}',
+    defaultBody: 'Quer ver fotos e todos os detalhes? Toque no botão 👇',
     placeholders: ['{{catalogUrl}}'],
   },
   goodbye: {

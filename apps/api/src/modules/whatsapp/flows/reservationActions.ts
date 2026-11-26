@@ -177,7 +177,10 @@ export function createReservationActions(services: BotFlowServices): FlowActions
         tenantId: session.companyId, key: 'reservation_confirmed',
         variables: { reservationCode: reservation.code, reservationClaimUrl: reservationClaimsService.buildLink(claimToken) },
       });
-      return { context: { [CONTEXT_KEY.RESERVATION_CODE]: reservation.code, [botTextVariable('reservation_confirmed')]: confirmation } };
+      return { context: {
+        [CONTEXT_KEY.RESERVATION_CODE]: reservation.code, [CONTEXT_KEY.RESERVATION_CLAIM_URL]: reservationClaimsService.buildLink(claimToken),
+        [botTextVariable('reservation_confirmed')]: confirmation,
+      } };
     },
   };
 }

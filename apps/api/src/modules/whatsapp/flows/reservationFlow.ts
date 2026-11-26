@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, NAV_OPTION, NODE } from './botFlows.constant';
+import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, LINK_BUTTON, NAV_OPTION, NODE } from './botFlows.constant';
 import {
-  actionNode, checkNode, choiceNode, conditionNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, messageNode, questionNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
+  actionNode, checkNode, choiceNode, conditionNode, ctaUrlNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, messageNode, questionNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
 } from './flowNodes';
 import { MAXIMUM_NAME_LENGTH, MAXIMUM_NOTES_LENGTH } from './actionInputs';
 import { ANYTHING_ELSE } from './frontDeskFlows';
@@ -96,7 +96,12 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       }),
       restart: setContextNode({ id: 'restart', values: { [CONTEXT_KEY.RESERVATION_PRESET]: false }, next: 'start' }),
       create: actionNode({ id: 'create', kind: FLOW_ACTION.CREATE_RESERVATION_REQUEST, params: { whenIncomplete: 'restart' }, next: 'confirmed' }),
-      confirmed: messageNode({ id: 'confirmed', text: texts.reservation_confirmed, next: ANYTHING_ELSE }),
+      confirmed: messageNode({ id: 'confirmed', text: texts.reservation_confirmed, next: 'confirmed_code' }),
+      // The code goes alone, in monospace, so it is easy to copy.
+      confirmed_code: messageNode({ id: 'confirmed_code', text: `\`\`\`{{${CONTEXT_KEY.RESERVATION_CODE}}}\`\`\``, next: 'confirmed_link' }),
+      confirmed_link: ctaUrlNode({
+        id: 'confirmed_link', body: texts.reservation_track, displayText: LINK_BUTTON.RESERVATION, url: `{{${CONTEXT_KEY.RESERVATION_CLAIM_URL}}}`, next: ANYTHING_ELSE,
+      }),
       cancelled: messageNode({ id: 'cancelled', text: texts.flow_cancelled, next: ANYTHING_ELSE }),
       [NODE.HANDOFF]: handoffNode(texts),
     },

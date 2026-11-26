@@ -21,6 +21,10 @@ export type SentMessage = {
   readonly options: readonly SentOption[];
   // Label of the button that opens a list.
   readonly buttonLabel?: string;
+  // `cta_url`: the button that opens a link.
+  readonly link?: { readonly displayText: string; readonly url: string };
+  // Native location message.
+  readonly location?: { readonly latitude: number; readonly longitude: number; readonly name?: string; readonly address?: string };
 };
 
 export type RequestParams = {
@@ -85,17 +89,21 @@ type GraphMessage = {
   readonly to: string;
   readonly type: string;
   readonly text?: { body: string };
+  readonly location?: { latitude: number; longitude: number; name?: string; address?: string };
   readonly interactive?: {
     type: string;
     body?: { text: string };
-    action?: { button?: string; buttons?: { reply: { id: string; title: string } }[]; sections?: { rows: SentOption[] }[] };
+    action?: { name?: string; parameters?: { display_text: string; url: string }; button?: string; buttons?: { reply: { id: string; title: string } }[]; sections?: { rows: SentOption[] }[] };
   };
 };
 
 function toSentMessage(message: GraphMessage): SentMessage {
-  if (message.type !== 'interactive') return { to: message.to, kind: message.type, body: message.text?.body ?? '', options: [] };
+  if (message.type !== 'interactive') return { to: message.to, kind: message.type, body: message.text?.body ?? '', options: [], ...(message.location ? { location: message.location } : {}) };
   const kind = message.interactive?.type === 'button' ? 'buttons' : message.interactive?.type ?? 'interactive';
   const action = message.interactive?.action;
+  if (message.interactive?.type === 'cta_url' && action?.parameters) {
+    return { to: message.to, kind: 'cta_url', body: message.interactive.body?.text ?? '', options: [], link: { displayText: action.parameters.display_text, url: action.parameters.url } };
+  }
   const options = [...(action?.buttons ?? []).map((button) => button.reply), ...(action?.sections ?? []).flatMap((section) => section.rows)];
   return { to: message.to, kind, body: message.interactive?.body?.text ?? '', options, ...(action?.button ? { buttonLabel: action.button } : {}) };
 }

@@ -6,6 +6,7 @@ import { CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
 import { failedCheck, passedCheck, readText } from './flowContext';
 import { createDateActions } from './dateActions';
 import { createCatalogActions, createCatalogProviders } from './catalogActions';
+import { createLocationActions } from './locationActions';
 import { createPeopleActions, createPeopleProviders } from './peopleActions';
 import { createOrderActions, createOrderProviders } from './orderActions';
 import { createWelcomeStickerAction } from './welcomeStickerAction';
@@ -54,6 +55,7 @@ export function registerBotFlows(params: { readonly module: MetaWhatsAppModule; 
     ...createOrderActions(services),
     ...createReservationActions(services),
     ...createPeopleActions(services),
+    ...createLocationActions(services),
   };
   for (const [key, provider] of Object.entries(providers)) flows.registerDynamicChoiceProvider(key, provider);
   for (const [kind, handler] of Object.entries(actions)) flows.registerFlowAction(kind, handler);

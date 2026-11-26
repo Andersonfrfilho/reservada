@@ -22,19 +22,24 @@ export type ConversationSummaryView = {
 
 type InteractiveOptionView = { readonly id: string; readonly title: string; readonly description?: string };
 type InteractivePayloadView = {
-  readonly type: 'button' | 'list';
+  readonly type: 'button' | 'list' | 'cta_url';
   readonly body: { readonly text: string };
   readonly action: {
+    readonly name?: string;
+    readonly parameters?: { readonly display_text: string; readonly url: string };
     readonly button?: string;
     readonly buttons?: readonly { readonly reply: InteractiveOptionView }[];
     readonly sections?: readonly { readonly title?: string; readonly rows: readonly InteractiveOptionView[] }[];
   };
 };
 
+type LocationView = { readonly latitude: number; readonly longitude: number; readonly name?: string; readonly address?: string };
+
 export type MessagePayloadView = {
   readonly id: string;
-  readonly type: 'text' | 'interactive' | 'image' | 'video' | 'audio' | 'document' | 'sticker' | 'template';
+  readonly type: 'text' | 'interactive' | 'image' | 'video' | 'audio' | 'document' | 'sticker' | 'template' | 'location';
   readonly payload?: InteractivePayloadView;
+  readonly location?: LocationView;
   readonly content?: string;
   // Ready-to-show link of a file the company itself sends (the welcome sticker); files of customers go through `uploadId` and signed links.
   readonly mediaUrl?: string;
@@ -80,6 +85,8 @@ export function toConversationSummary(row: SummaryRow): ConversationSummaryView 
 type StoredInteractive = {
   readonly kind?: string;
   readonly body?: string;
+  readonly displayText?: string;
+  readonly url?: string;
   readonly buttonLabel?: string;
   readonly buttons?: readonly InteractiveOptionView[];
   readonly sections?: readonly { readonly title?: string; readonly rows: readonly InteractiveOptionView[] }[];
@@ -93,6 +100,9 @@ function readInteractive(row: MessageRow): StoredInteractive | undefined {
 
 function toInteractivePayload(params: { readonly interactive: StoredInteractive; readonly body: string }): InteractivePayloadView {
   const { interactive } = params;
+  if (interactive.kind === 'cta_url') {
+    return { type: 'cta_url', body: { text: params.body }, action: { name: 'cta_url', parameters: { display_text: interactive.displayText ?? '', url: interactive.url ?? '' } } };
+  }
   if (interactive.kind === 'buttons') {
     return { type: 'button', body: { text: params.body }, action: { buttons: (interactive.buttons ?? []).map((reply) => ({ reply })) } };
   }
@@ -115,6 +125,12 @@ function readOwnMedia(row: MessageRow): Pick<MessagePayloadView, 'mediaUrl' | 'm
   };
 }
 
+function readLocation(row: MessageRow): LocationView | undefined {
+  const location = row.payload?.['location'] as Partial<LocationView> | undefined;
+  if (row.type !== 'location' || typeof location?.latitude !== 'number' || typeof location.longitude !== 'number') return undefined;
+  return { latitude: location.latitude, longitude: location.longitude, ...(location.name ? { name: location.name } : {}), ...(location.address ? { address: location.address } : {}) };
+}
+
 function messageTypeOf(row: MessageRow): MessagePayloadView['type'] {
   return MEDIA_TYPES.has(row.type) ? (row.type as MessagePayloadView['type']) : 'text';
 }
@@ -122,10 +138,12 @@ function messageTypeOf(row: MessageRow): MessagePayloadView['type'] {
 export function toMessagePayload(params: { readonly row: MessageRow; readonly agentName: string | null }): MessagePayloadView {
   const { row } = params;
   const interactive = readInteractive(row);
+  const location = readLocation(row);
   const content = row.content ?? '';
   return {
     id: row.id,
-    type: interactive ? 'interactive' : messageTypeOf(row),
+    type: interactive ? 'interactive' : location ? 'location' : messageTypeOf(row),
+    ...(location ? { location } : {}),
     ...(interactive ? { payload: toInteractivePayload({ interactive, body: content }) } : {}),
     content,
     ...readOwnMedia(row),

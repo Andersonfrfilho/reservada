@@ -9,6 +9,7 @@ import { WEEKDAY_NAMES } from '@/shared/time/dates';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
+import { isLocationFaq } from './frontDeskFlows';
 import { fillScheduleVariables } from './scheduleVariables';
 import { categoriesOf, listRow, pageOf, pluralize, readNumber, readText } from './flowContext';
 
@@ -97,6 +98,7 @@ export function createCatalogActions(services: BotFlowServices): FlowActions {
       if (!item) return { next: String(node.actionParams?.['whenMissing'] ?? '') };
       return { context: {
         [CONTEXT_KEY.PACKAGE_NAME]: item.name, [CONTEXT_KEY.RESERVATION_KIND]: item.category,
+        [CONTEXT_KEY.PACKAGE_URL]: `${services.siteUrl}/detalhe?id=${encodeURIComponent(item.id)}`,
         [CONTEXT_KEY.PACKAGE_DETAILS]: describePackage({ item, quoteOnlyText }),
       } };
     },
@@ -111,7 +113,10 @@ export function createCatalogActions(services: BotFlowServices): FlowActions {
     [FLOW_ACTION.LOAD_FAQ_ANSWER]: async ({ session, context }) => {
       const faq = await botSettings.activeFaq({ tenantId: session.companyId });
       const entry = faq.find((candidate) => candidate.id === readText(context, CONTEXT_KEY.FAQ_ID));
-      return { context: { [CONTEXT_KEY.FAQ_ANSWER]: await fillScheduleVariables({ services, tenantId: session.companyId, text: entry?.answer ?? '' }) } };
+      return { context: {
+        [CONTEXT_KEY.FAQ_ANSWER]: await fillScheduleVariables({ services, tenantId: session.companyId, text: entry?.answer ?? '' }),
+        [CONTEXT_KEY.FAQ_IS_LOCATION]: entry ? isLocationFaq(entry) : false,
+      } };
     },
   };
 }

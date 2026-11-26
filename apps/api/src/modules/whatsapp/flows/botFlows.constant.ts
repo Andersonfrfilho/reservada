@@ -38,6 +38,7 @@ export const FLOW_ACTION = {
   CREATE_RESERVATION_REQUEST: 'create_reservation_request',
   DESCRIBE_DATE: 'describe_date',
   RESOLVE_PEOPLE: 'resolve_people',
+  LOAD_LOCATION: 'load_location',
 } as const;
 
 export const CHOICE_PROVIDER = {
@@ -86,8 +87,15 @@ export const CONTEXT_KEY = {
   DATES_KNOWN: 'datesKnown',
   FAQ_ID: 'faqId',
   FAQ_ANSWER: 'faqAnswer',
+  FAQ_IS_LOCATION: 'faqIsLocation',
   DATE_CONFIRMATION: 'dateConfirmation',
   PEOPLE_ERROR: 'peopleError',
+  PACKAGE_URL: 'packageUrl',
+  RESERVATION_CLAIM_URL: 'reservationClaimUrl',
+  LOCATION_LATITUDE: 'locationLatitude',
+  LOCATION_LONGITUDE: 'locationLongitude',
+  LOCATION_NAME: 'locationName',
+  LOCATION_ADDRESS: 'locationAddress',
 } as const;
 
 export const NODE = {
@@ -109,6 +117,8 @@ export const NAV_OPTION = {
 // Site page that lists the catalog; the full URL comes from PUBLIC_BASE_URL.
 export const CATALOG_PATH = '/produtos';
 export const MAXIMUM_GUESTS = 500;
+// Link button labels (WhatsApp allows 20 characters).
+export const LINK_BUTTON = { SITE: 'Ver no site', MENU: 'Ver cardápio', PACKAGE: 'Ver fotos e detalhes', RESERVATION: 'Acompanhar reserva', DIRECTIONS: 'Como chegar' } as const;
 // Shortcut rows of "quantas pessoas": 1 to 6, then a range and "more than", each of the last two asking the exact number.
 export const PEOPLE_CHOICE = { RANGE_ID: 'range_7_10', MORE_ID: 'more_than_10', RANGE_MINIMUM: 7, RANGE_MAXIMUM: 10 } as const;
 

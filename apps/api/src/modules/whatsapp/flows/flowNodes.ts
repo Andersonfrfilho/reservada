@@ -176,3 +176,33 @@ export function dateConfirmationNodes(params: {
     [`${id}_say`]: messageNode({ id: `${id}_say`, text: `{{${CONTEXT_KEY.DATE_CONFIRMATION}}}`, next: params.next }),
   };
 }
+
+// Text with a button that opens `url` (both accept `{{variable}}`); with no link after filling, nothing is sent and the flow moves on.
+export function ctaUrlNode(params: {
+  readonly id: string;
+  readonly body: string;
+  readonly displayText: string;
+  readonly url: string;
+  readonly next?: string;
+}): FlowNodeData {
+  return actionNode({
+    id: params.id, kind: FLOW_ACTION_KIND.SEND_CTA_URL, params: { body: params.body, displayText: params.displayText, url: params.url },
+    ...(params.next ? { next: params.next } : {}),
+  });
+}
+
+// "📍 Como chegar": loads the tenant's location into the context, then the native location message (skipped when the tenant has none).
+export function locationNodes(params: { readonly id: string; readonly next: string }): Record<string, FlowNodeData> {
+  const { id } = params;
+  const variable = (key: string): string => `{{${key}}}`;
+  return {
+    [id]: actionNode({ id, kind: FLOW_ACTION.LOAD_LOCATION, next: `${id}_send` }),
+    [`${id}_send`]: actionNode({
+      id: `${id}_send`, kind: FLOW_ACTION_KIND.SEND_LOCATION, next: params.next,
+      params: {
+        latitude: variable(CONTEXT_KEY.LOCATION_LATITUDE), longitude: variable(CONTEXT_KEY.LOCATION_LONGITUDE),
+        name: variable(CONTEXT_KEY.LOCATION_NAME), address: variable(CONTEXT_KEY.LOCATION_ADDRESS),
+      },
+    }),
+  };
+}

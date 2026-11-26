@@ -13,17 +13,18 @@ type TemplateVariableDefinition = TemplateDefinition['variables'][number];
 
 const PLACEHOLDER_PATTERN = /\{\{\s*(\w+)\s*\}\}/g;
 
-function variablesOf(body: string): TemplateVariableDefinition[] {
-  const names = [...new Set([...body.matchAll(PLACEHOLDER_PATTERN)].map((match) => match[1] ?? ''))];
+function variablesOf(body: string, declared: readonly string[] = []): TemplateVariableDefinition[] {
+  const used = [...body.matchAll(PLACEHOLDER_PATTERN)].map((match) => match[1] ?? '');
+  const names = [...new Set([...used, ...declared.map((placeholder) => placeholder.replace(/[{}]/g, ''))])];
   return names.map((name) => ({
     name, required: false, example: VARIABLE_DETAILS[name]?.example ?? '', ...(VARIABLE_DETAILS[name] ? { description: VARIABLE_DETAILS[name].description } : {}),
   }));
 }
 
-function definitionOf(params: { readonly key: string; readonly label: string; readonly description: string; readonly body: string }): TemplateDefinition {
+function definitionOf(params: { readonly key: string; readonly label: string; readonly description: string; readonly body: string; readonly placeholders?: readonly string[] }): TemplateDefinition {
   return {
     key: params.key, channel: TEMPLATE_CHANNEL, locale: TEMPLATE_LOCALE, label: params.label, description: params.description,
-    body: params.body, variables: variablesOf(params.body),
+    body: params.body, variables: variablesOf(params.body, params.placeholders),
   };
 }
 
@@ -62,7 +63,7 @@ export const EDITABLE_BOT_TEXT_KEYS: readonly BotTextKey[] = BOT_TEXT_KEYS;
 // Every robot text the runner can render per tenant, plus the reply suggested for each reservation status.
 export function buildTemplateDefinitions(): TemplateDefinition[] {
   const botTexts = EDITABLE_BOT_TEXT_KEYS.map((key) => definitionOf({
-    key: botTemplateKey(key), label: BOT_TEXT_DEFINITIONS[key].label, description: BOT_TEXT_DEFINITIONS[key].description, body: BOT_TEXT_DEFINITIONS[key].defaultBody,
+    key: botTemplateKey(key), label: BOT_TEXT_DEFINITIONS[key].label, description: BOT_TEXT_DEFINITIONS[key].description, body: BOT_TEXT_DEFINITIONS[key].defaultBody, placeholders: BOT_TEXT_DEFINITIONS[key].placeholders,
   }));
   const replies = (Object.keys(RESERVATION_REPLIES) as ReservationReplyStatus[]).map((status) => definitionOf({
     key: RESERVATION_REPLY_KEY[status], label: RESERVATION_REPLIES[status].label,

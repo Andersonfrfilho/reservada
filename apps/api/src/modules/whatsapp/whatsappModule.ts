@@ -49,7 +49,7 @@ export type CreateWhatsAppModuleParams = {
   readonly tenantsService: TenantsService;
   readonly contactsRepository: ContactsRepository;
   readonly botTexts: BotTextRenderer;
-  readonly services: Omit<BotFlowServices, 'database' | 'realtimeHub' | 'contactsRepository' | 'botTexts' | 'now'>;
+  readonly services: Omit<BotFlowServices, 'database' | 'realtimeHub' | 'contactsRepository' | 'botTexts' | 'now' | 'siteUrl'>;
   readonly now?: (() => Date) | undefined;
   readonly graphBaseUrl?: string | undefined;
 };
@@ -68,6 +68,11 @@ function buildConfig(params: CreateWhatsAppModuleParams): MetaWhatsAppModuleConf
     webhookVerifyToken: environment.META_VERIFY_TOKEN ?? '', appSecret: environment.META_APP_SECRET ?? '',
     apiVersion: environment.META_API_VERSION, ...(params.graphBaseUrl ? { baseUrl: params.graphBaseUrl } : {}),
   };
+}
+
+function buildSiteUrl(environment: CreateWhatsAppModuleParams['environment']): string {
+  const base = environment.SITE_BASE_PATH === '/' ? '' : environment.SITE_BASE_PATH;
+  return `${environment.PUBLIC_BASE_URL.replace(/\/$/, '')}${base}`;
 }
 
 function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
@@ -160,7 +165,7 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
   });
   createdModule = module;
   registerBotFlows({
-    module, services: { ...params.services, database, realtimeHub: params.realtimeHub, contactsRepository: params.contactsRepository, botTexts: params.botTexts, now: params.now ?? (() => new Date()) },
+    module, services: { ...params.services, database, realtimeHub: params.realtimeHub, contactsRepository: params.contactsRepository, botTexts: params.botTexts, now: params.now ?? (() => new Date()), siteUrl: buildSiteUrl(params.environment) },
   });
   const worker = new InboundWorker({ database, process: (job) => module.webhook.processInboundDispatch.execute(job) });
   return { module, worker, isSimulator, mediaStorage, appSecret: config.appSecret };

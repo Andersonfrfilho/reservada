@@ -90,6 +90,7 @@ async function browsePackages(params: { readonly chat: Chat; readonly menuId: 'l
   }, Promise.resolve(asked));
 }
 
+const linkOf = (messages: readonly SentMessage[]): SentMessage['link'] => messages.find((message) => message.kind === 'cta_url')?.link;
 const bodies = (messages: readonly SentMessage[]): string => messages.map((message) => message.body).join('\n');
 const optionIds = (message: SentMessage | undefined): string[] => (message?.options ?? []).map((option) => option.id);
 
@@ -245,7 +246,7 @@ describe('A3 packages', () => {
     expect(list[0]?.options.some((option) => option.description?.startsWith('R$'))).toBe(true);
     const details = await chat.tap(quoteOnlyPackageId, 'list');
     expect(details[0]?.body).toContain('*Master (até 200)*');
-    expect(optionIds(details[1])).toEqual(['reserve', 'others', 'human']);
+    expect(optionIds(details.at(-1))).toEqual(['reserve', 'others', 'human']);
   });
 });
 
@@ -280,11 +281,12 @@ describe('A4 reservation request', () => {
     setLogSink((line) => logLines.push(line));
     const done = await chat.tap('confirm');
     setLogSink(undefined);
-    expect(bodies(done)).toMatch(/pedido de reserva \*RES-/);
+    expect(bodies(done)).toMatch(/```RES-\w+```/);
+    expect(linkOf(done)?.displayText).toBe('Acompanhar reserva');
     expect(bodies(done)).toContain('A data só fica garantida depois da nossa confirmação');
-    const claimLink = new RegExp(`${environment.PUBLIC_BASE_URL}/conta\\?vincular=([\\w-]{40,})`).exec(bodies(done));
+    const claimLink = new RegExp(`${environment.PUBLIC_BASE_URL}/conta\\?vincular=([\\w-]{40,})`).exec(linkOf(done)?.url ?? '');
     expect(claimLink?.[1]).toBeDefined();
-    expect(bodies(done)).toContain('Acompanhe sua reserva no site');
+    expect(bodies(done)).toContain('Acompanhe sua reserva pelo site');
     expect(logLines.join('\n')).not.toContain(claimLink?.[1] ?? 'missing');
     const [row] = await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone));
     expect(row).toMatchObject({
@@ -539,7 +541,8 @@ describe('A site link to the catalog', () => {
     const chat = openChat();
     await chat.text('oi');
     const replies = await chat.tap('site_link', 'list');
-    expect(bodies(replies)).toContain(CATALOG_URL);
+    expect(linkOf(replies)).toEqual({ displayText: 'Ver no site', url: CATALOG_URL });
+    expect(bodies(replies)).not.toContain('http');
     expect(replies.at(-1)?.kind).toBe('buttons');
     expect(bodies(replies)).toContain('Posso te ajudar em mais alguma coisa');
   });
@@ -548,24 +551,29 @@ describe('A site link to the catalog', () => {
     const lodging = openChat();
     const list = await browsePackages({ chat: lodging, menuId: 'lodging_packages', answers: ['12/12', '14/12', '2'] });
     const details = await lodging.tap(list.at(-1)?.options[0]?.id ?? '', 'list');
-    expect(bodies(details)).toContain(CATALOG_URL);
+    expect(linkOf(details)?.displayText).toBe('Ver fotos e detalhes');
+    expect(linkOf(details)?.url).toMatch(/\/detalhe\?id=/);
+    expect(bodies(details)).not.toContain('http');
     const restaurant = openChat();
     await restaurant.text('oi');
     await restaurant.tap('restaurant_menu', 'list');
-    expect(bodies(await restaurant.tap('Pratos', 'list'))).toContain(CATALOG_URL);
+    expect(linkOf(await restaurant.tap('Pratos', 'list'))?.url).toBe(CATALOG_URL);
     const event = openChat();
     const events = await browsePackages({ chat: event, menuId: 'event_packages', answers: ['20/03', '50'] });
-    expect(bodies(await event.tap(events.at(-1)?.options[0]?.id ?? '', 'list'))).not.toContain(CATALOG_URL);
+    expect(linkOf(await event.tap(events.at(-1)?.options[0]?.id ?? '', 'list'))?.url).not.toBe(CATALOG_URL);
   });
 
   test('an edited link text reaches the chat with the URL filled in, and restoring brings the default back', async () => {
     const asOwner = (method: string, path: string, body?: unknown) => context.request({ method, path, token: ownerToken, ...(body === undefined ? {} : { body }) });
-    expect((await asOwner('POST', '/v1/notification-templates', {
+    const created = await asOwner('POST', '/v1/notification-templates', {
       key: 'bot.menu_site_link', channel: 'whatsapp', locale: 'pt-BR', body: 'Vitrine nova: {{catalogUrl}}',
-    })).status).toBe(201);
+    });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
     const chat = openChat();
     await chat.text('oi');
-    expect(bodies(await chat.tap('site_link', 'list'))).toContain(`Vitrine nova: ${CATALOG_URL}`);
+    const edited = await chat.tap('site_link', 'list');
+    expect(bodies(edited)).toContain(`Vitrine nova: ${CATALOG_URL}`);
+    expect(linkOf(edited)?.url).toBe(CATALOG_URL);
     const items = dataOf<{ key: string; variables: { name: string }[]; current?: { id: string } }[]>((await asOwner('GET', '/v1/notification-template-definitions')).body);
     const item = items.find((candidate) => candidate.key === 'bot.menu_site_link');
     expect(item?.variables.map((variable) => variable.name)).toContain('catalogUrl');
@@ -598,7 +606,7 @@ describe('A2 restaurant and advance order', () => {
     expect(summary[0]?.body).toContain('*Resumo do pedido*\nDia: 08/12/2026 (terça)\nHorário: 12:30\nPessoas: 2');
     expect(summary[0]?.body).toContain('2x Omelete da casa: R$ 178,00');
     expect(summary[0]?.body).toContain('Total: *R$ 178,00* (pago no local)');
-    expect(bodies(await chat.tap('confirm'))).toMatch(/Seu código é \*PED-/);
+    expect(bodies(await chat.tap('confirm'))).toMatch(/```PED-\w+```/);
     const [order] = await database.select().from(advanceOrders).where(eq(advanceOrders.customerName, PROFILE_NAME));
     expect(order).toMatchObject({ scheduledFor: '2026-12-08', scheduledTime: '12:30', people: 2, totalCents: 17_800 });
     const lines = await database.select().from(advanceOrderItems).where(eq(advanceOrderItems.orderId, order?.id ?? ''));

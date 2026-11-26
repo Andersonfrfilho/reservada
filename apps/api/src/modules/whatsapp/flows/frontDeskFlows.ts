@@ -2,12 +2,20 @@
 import type { FlowNodeData } from '@adatechnology/meta-whatsapp-contracts';
 
 import type { BotFaqEntry, BotMenuOption } from '@/modules/bot/shared/bot.types';
+import { normalizeText } from '@/shared/text/normalizeText';
 import { MENU_OPTION_ACTION, type MenuOptionAction } from '@/modules/bot/shared/menuActions.constant';
 
-import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, NAV_OPTION, NODE } from './botFlows.constant';
+import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, LINK_BUTTON, NAV_OPTION, NODE } from './botFlows.constant';
 import {
-  actionNode, checkNode, choiceNode, dynamicChoiceNode, handoffNode, messageNode, setContextNode, type BotFlowGraph, type BotTexts, type ChoiceOption,
+  actionNode, checkNode, choiceNode, conditionNode, ctaUrlNode, dynamicChoiceNode, handoffNode, locationNodes, messageNode, setContextNode, type BotFlowGraph, type BotTexts, type ChoiceOption,
 } from './flowNodes';
+
+const LOCATION_QUESTION = /onde fica|endereco|localizacao|como chegar|mapa/;
+
+// A FAQ entry about where the place is also gets the native location.
+export function isLocationFaq(entry: Pick<BotFaqEntry, 'question' | 'keywords'>): boolean {
+  return LOCATION_QUESTION.test(normalizeText([entry.question, ...entry.keywords].join(' ')));
+}
 
 const flowTarget = (key: string): string => `flow:${key}`;
 const ANYTHING_ELSE = flowTarget(FLOW_KEY.ANYTHING_ELSE);
@@ -28,7 +36,11 @@ export function buildFaqEntries(faq: readonly BotFaqEntry[]): { nodes: Record<st
   const routes: Record<string, string> = {};
   faq.forEach((entry, index) => {
     const nodeId = `${NODE.FAQ_ENTRY_PREFIX}${index}`;
-    nodes[nodeId] = messageNode({ id: nodeId, text: entry.answer, next: ANYTHING_ELSE });
+    if (isLocationFaq(entry)) {
+      Object.assign(nodes, { [nodeId]: messageNode({ id: nodeId, text: entry.answer, next: `${nodeId}_place` }), ...locationNodes({ id: `${nodeId}_place`, next: ANYTHING_ELSE }) });
+    } else {
+      nodes[nodeId] = messageNode({ id: nodeId, text: entry.answer, next: ANYTHING_ELSE });
+    }
     for (const keyword of entry.keywords) routes[keyword] = nodeId;
   });
   return { nodes, routes };
@@ -68,7 +80,10 @@ export function buildMenuFlow(params: { readonly texts: BotTexts; readonly optio
     }
     if (option.action === MENU_OPTION_ACTION.SITE_LINK) {
       const linkNodeId = `${NODE.SITE_LINK_PREFIX}${index}`;
-      nodes[linkNodeId] = messageNode({ id: linkNodeId, text: texts.menu_site_link, next: ANYTHING_ELSE });
+      Object.assign(nodes, {
+        [linkNodeId]: ctaUrlNode({ id: linkNodeId, body: texts.menu_site_link, displayText: LINK_BUTTON.SITE, url: '{{catalogUrl}}', next: `${linkNodeId}_place` }),
+        ...locationNodes({ id: `${linkNodeId}_place`, next: ANYTHING_ELSE }),
+      });
       byAnswer[optionId] = linkNodeId;
       return;
     }
@@ -118,7 +133,9 @@ export function buildFaqFlow(texts: BotTexts): BotFlowGraph {
         listButtonLabel: 'Ver dúvidas', fallback: texts.fallback, next: 'load',
       }),
       load: actionNode({ id: 'load', kind: FLOW_ACTION.LOAD_FAQ_ANSWER, next: 'answer' }),
-      answer: messageNode({ id: 'answer', text: `{{${CONTEXT_KEY.FAQ_ANSWER}}}`, next: ANYTHING_ELSE }),
+      answer: messageNode({ id: 'answer', text: `{{${CONTEXT_KEY.FAQ_ANSWER}}}`, next: 'answer_place_check' }),
+      answer_place_check: conditionNode({ id: 'answer_place_check', contextKey: CONTEXT_KEY.FAQ_IS_LOCATION, value: 'true', whenTrue: 'answer_place', whenFalse: ANYTHING_ELSE }),
+      ...locationNodes({ id: 'answer_place', next: ANYTHING_ELSE }),
       empty: emptyChoiceNode({ texts, question: texts.faq_empty }),
       [NODE.HANDOFF]: handoffNode(texts),
     },

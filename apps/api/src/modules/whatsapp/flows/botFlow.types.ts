@@ -21,6 +21,8 @@ export type BotFlowServices = {
   readonly botSettings: BotSettingsService;
   readonly botTexts: BotTextRenderer;
   readonly now: () => Date;
+  // Public site root (PUBLIC_BASE_URL + SITE_BASE_PATH, no trailing slash): the base of the links the robot sends.
+  readonly siteUrl: string;
   readonly welcomeSticker: WelcomeStickerService;
   readonly packagesService: PackagesService;
   readonly menuItemsService: MenuItemsService;

@@ -3,9 +3,9 @@ import type { FlowNodeData } from '@adatechnology/meta-whatsapp-contracts';
 
 import type { PackageCategory } from '@/modules/catalog/packages.service';
 
-import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, NAV_OPTION, NODE } from './botFlows.constant';
+import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, LINK_BUTTON, NAV_OPTION, NODE } from './botFlows.constant';
 import {
-  actionNode, checkNode, choiceNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, messageNode, questionNode, setContextNode, type BotFlowGraph, type BotTexts,
+  actionNode, checkNode, choiceNode, ctaUrlNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, locationNodes, messageNode, questionNode, setContextNode, type BotFlowGraph, type BotTexts,
 } from './flowNodes';
 import { emptyChoiceNode, flowTarget } from './frontDeskFlows';
 import { peopleQuestionNodes } from './peopleNodes';
@@ -37,8 +37,11 @@ export function buildPackagesFlow(params: { readonly texts: BotTexts; readonly c
         listButtonLabel: 'Ver pacotes', fallback: texts.fallback, next: 'describe',
       }),
       describe: actionNode({ id: 'describe', kind: FLOW_ACTION.DESCRIBE_PACKAGE, params: { category, whenMissing: 'pick' }, next: 'details' }),
-      details: messageNode({ id: 'details', text: `{{${CONTEXT_KEY.PACKAGE_DETAILS}}}`, next: isLodging ? 'catalog_link' : 'actions' }),
-      ...(isLodging ? { catalog_link: messageNode({ id: 'catalog_link', text: texts.catalog_link, next: 'actions' }) } : {}),
+      details: messageNode({ id: 'details', text: `{{${CONTEXT_KEY.PACKAGE_DETAILS}}}`, next: 'package_link' }),
+      package_link: ctaUrlNode({
+        id: 'package_link', body: texts.catalog_link, displayText: LINK_BUTTON.PACKAGE, url: `{{${CONTEXT_KEY.PACKAGE_URL}}}`, next: 'place',
+      }),
+      ...locationNodes({ id: 'place', next: 'actions' }),
       actions: choiceNode({
         id: 'actions', question: PACKAGE_ACTIONS_TEXT, options: [['reserve', '📝 Quero reservar'], ['others', '📦 Outros pacotes'], NAV_OPTION.HUMAN],
         byAnswer: { reserve: 'reserve', others: 'pick', human: NODE.HANDOFF }, fallback: texts.fallback,
@@ -90,7 +93,7 @@ export function buildRestaurantFlow(texts: BotTexts): BotFlowGraph {
       }),
       describe: actionNode({ id: 'describe', kind: FLOW_ACTION.DESCRIBE_MENU_CATEGORY, params: { whenMissing: 'categories' }, next: 'dishes' }),
       dishes: messageNode({ id: 'dishes', text: `{{${CONTEXT_KEY.MENU_CATEGORY_TEXT}}}`, next: 'catalog_link' }),
-      catalog_link: messageNode({ id: 'catalog_link', text: texts.catalog_link, next: 'actions' }),
+      catalog_link: ctaUrlNode({ id: 'catalog_link', body: texts.catalog_link, displayText: LINK_BUTTON.MENU, url: '{{catalogUrl}}', next: 'actions' }),
       actions: choiceNode({
         id: 'actions', question: RESTAURANT_ACTIONS_TEXT,
         options: [['order', '🍽️ Fazer pedido'], ['categories', '📋 Outras categorias'], NAV_OPTION.HUMAN],

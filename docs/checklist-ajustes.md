@@ -47,6 +47,7 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 32 | Editor de foto (recorte, girar, brilho, ponto focal, versões) | 🟡 PR #38 da lib; lado do app ainda fora de commit | editor-foto-1366/375.png |
 | 33 | Usuários: foto (enviar, recortar, editar, remover) e papel com descrição | ✅ | usuarios-*.png, usuarios-foto-*.png |
 | 34 | Catálogo: aviso ao salvar produto, miniaturas, fechar painel ao trocar de aba | 🟡 | — |
+| 34b | Lista de produtos pelo §7 (tabela, zebra, filtros, ordenação, lote, paginação) | 🟡 PR #41 da lib | produtos-lista-*.png |
 | 35 | Catálogo: clicar no catálogo abre os produtos dele | ⏳ | — |
 | 36 | Novidades com as cores do painel | 🟡 | sweep-novidades-teal-1366.png |
 | 37 | Editor de Novidades: formatação, emoji, imagens no texto, data/hora do preview | 🟡 | PR #33 da lib |
@@ -77,7 +78,7 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 57 | Pacote "Master": tirar ou renomear | ❓ | — |
 | 58 | Três domínios (site, app, painel) | ❓ | — |
 | 59 | Juntar o trabalho na `main` (aprovado) | ⏳ após a integração final | — |
-| 60 | Merge dos PRs da lib (#14–#18, #33, #34 e os novos) | ❓ | — |
+| 60 | Merge dos PRs da lib #33–#41 (os #14–#18 já entraram) | ❓ pedido OK ao dono | — |
 | 61 | Auditoria completa de todas as telas pelas regras e relatório único | ⏳ ao final | — |
 
 | 62 | Campo de mensagem das conversas sem borda quadrada | ✅ | — |

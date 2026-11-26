@@ -59,10 +59,10 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 44 | Reserva de mesa no site, sem WhatsApp | ⏳ | — |
 | 45 | Pedido antecipado pelo site (reserva de mesa e Área do hóspede) | ⏳ | — |
 | 46 | Pedidos de demonstração (pelo robô) | ✅ | pedidos-demo-1366.png |
-| 47 | Busca por dígitos do telefone, enquanto digita | ⏳ | — |
-| 48 | Filtros de data por período, com digitação e atalhos | ⏳ | — |
-| 49 | Listas pelo web.md §7 (tabela, ordenação, filtros múltiplos, lote, paginação, busca à esquerda) | ⏳ | — |
-| 50 | Tabela de Reservas cortada à direita; pré-reservas de teste repetidas | ⏳ | — |
+| 47 | Busca por dígitos do telefone, enquanto digita | 🟡 Pedidos/Reservas/Atividade; Usuários e Conversas dependem dos SDKs | — |
+| 48 | Filtros de data por período, com digitação e atalhos | 🟡 | filtros-*.png | — |
+| 49 | Listas pelo web.md §7 (tabela, ordenação, filtros múltiplos, lote, paginação, busca à esquerda) | 🟡 Pedidos/Reservas/Atividade; ⏳ Clientes/Documentos/Usuários/Conversas/Novidades | — |
+| 50 | Tabela de Reservas cortada à direita; pré-reservas de teste repetidas | 🟡 tabela; ❓ limpeza aguarda OK | — |
 | 51 | Páginas Clientes e Documentos | ⏳ | — |
 | 52 | Área WhatsApp no menu (Conversas, Modelos, Respostas rápidas, Documentos, Conexão) | ⏳ | — |
 | 53 | Menu Empresa (CNPJ, marca, cores, fonte, endereço, certificado A1) | ⏳ | — |

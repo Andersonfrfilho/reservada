@@ -36,7 +36,8 @@ describe('contagem de dias até a estadia (America/Sao_Paulo)', () => {
 });
 
 describe('arquivo .ics da estadia', () => {
-  const ics = buildStayIcs({ code: 'RSV-AB12', packageName: 'Casa da Roça', checkIn: '2026-12-11', checkOut: '2026-12-13', guests: 4, now: MIDDAY });
+  const PLACE = { siteName: 'Pousada Exemplo', locationLabel: 'Cidade Exemplo' };
+  const ics = buildStayIcs({ code: 'RSV-AB12', packageName: 'Casa da Roça', checkIn: '2026-12-11', checkOut: '2026-12-13', guests: 4, now: MIDDAY, ...PLACE });
 
   test('é um calendário válido, com CRLF e dias inteiros cobrindo o check-out', () => {
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
@@ -45,20 +46,20 @@ describe('arquivo .ics da estadia', () => {
     expect(ics).toContain('DTSTAMP:20261210T150000Z\r\n');
     expect(ics).toContain('DTSTART;VALUE=DATE:20261211\r\n');
     expect(ics).toContain('DTEND;VALUE=DATE:20261214\r\n');
-    expect(ics).toContain('SUMMARY:Sítio da Véinha · Casa da Roça\r\n');
+    expect(ics).toContain('SUMMARY:Pousada Exemplo · Casa da Roça\r\n');
     expect(ics).toContain('DESCRIPTION:4 pessoas. Reserva RSV-AB12.\r\n');
   });
 
   test('evento de um dia só termina no dia seguinte e vírgulas são escapadas', () => {
-    const single = buildStayIcs({ code: 'RSV-1', packageName: null, checkIn: '2026-12-31', checkOut: null, guests: 1, now: MIDDAY });
+    const single = buildStayIcs({ code: 'RSV-1', packageName: null, checkIn: '2026-12-31', checkOut: null, guests: 1, now: MIDDAY, ...PLACE });
     expect(single).toContain('DTEND;VALUE=DATE:20270101\r\n');
     expect(single).toContain('DESCRIPTION:1 pessoa. Reserva RSV-1.\r\n');
-    expect(single).toContain('LOCATION:Sítio da Véinha\\, Ibiraci-MG');
+    expect(single).toContain('LOCATION:Pousada Exemplo\\, Cidade Exemplo');
   });
 
   test('ponto e vírgula e barra invertida do nome do pacote são escapados', () => {
-    const escaped = buildStayIcs({ code: 'RSV-2', packageName: 'Chalé 1; vista\\mata', checkIn: '2026-12-11', checkOut: '2026-12-12', guests: 2, now: MIDDAY });
-    expect(escaped).toContain('SUMMARY:Sítio da Véinha · Chalé 1\\; vista\\\\mata\r\n');
+    const escaped = buildStayIcs({ code: 'RSV-2', packageName: 'Chalé 1; vista\\mata', checkIn: '2026-12-11', checkOut: '2026-12-12', guests: 2, now: MIDDAY, ...PLACE });
+    expect(escaped).toContain('SUMMARY:Pousada Exemplo · Chalé 1\\; vista\\\\mata\r\n');
   });
 
   test('nenhuma linha passa de 75 bytes e não há dado pessoal do hóspede', () => {

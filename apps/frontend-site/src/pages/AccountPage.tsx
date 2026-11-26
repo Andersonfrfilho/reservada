@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { AuthTabs } from '../components/AuthTabs';
 import { useGuest } from '../context/GuestContext';
+import { useSiteName } from '../context/SiteContext';
 import { useReservationClaim } from '../hooks/useReservationClaim';
 import { AdaAttribution } from '../showcase/components/AdaAttribution';
 import { Icon } from '../showcase/components/Icon';
@@ -12,16 +13,17 @@ import { AccountTabs } from './AccountTabs';
 // docs/preview/conta.html: own header, login card, then the guest's bookings. Pacote A has no chat tab nor profile editing.
 export function AccountPage(): ReactNode {
   const { guest, isChecking, logout } = useGuest();
+  const siteName = useSiteName();
   const claim = useReservationClaim({ isChecking, isLoggedIn: guest !== undefined });
   const isClaiming = claim.status === 'claiming';
   useEffect(() => {
-    document.title = 'Minha conta — Sítio da Véinha';
-  }, []);
+    document.title = `Minha conta — ${siteName}`;
+  }, [siteName]);
   return (
     <div className="showcase account-page js-motion">
       <header className="account-header">
-        <Link className="account-brand" to="/" aria-label="Voltar ao site do Sítio da Véinha">
-          <img src={`${import.meta.env.BASE_URL}logo-veinha-mark.svg`} alt="" width="40" height="42" /><span>Sítio da Véinha</span>
+        <Link className="account-brand" to="/" aria-label={`Voltar ao site de ${siteName}`}>
+          <img src={`${import.meta.env.BASE_URL}logo-veinha-mark.svg`} alt="" width="40" height="42" /><span>{siteName}</span>
         </Link>
         {guest !== undefined && (
           <button type="button" className="btn btn-ghost btn-small" onClick={() => void logout()}><Icon name="log-out" /><span>Sair</span></button>
@@ -31,7 +33,7 @@ export function AccountPage(): ReactNode {
         {isChecking && <p className="showcase-state" role="status">Verificando sua sessão…</p>}
         {!isChecking && guest === undefined && (
           <section className="login-card" aria-labelledby="loginTitle">
-            <img className="login-logo" src={`${import.meta.env.BASE_URL}logo-veinha.svg`} alt="Logotipo do Sítio da Véinha" width="96" height="156" />
+            <img className="login-logo" src={`${import.meta.env.BASE_URL}logo-veinha.svg`} alt={`Logotipo de ${siteName}`} width="96" height="156" />
             <h1 id="loginTitle">Área do hóspede</h1>
             {claim.status === 'waiting-login' && (
               <p className="empty-note" role="status"><Icon name="receipt" />Entre ou crie sua conta para ver a reserva que você fez pelo WhatsApp.</p>

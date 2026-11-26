@@ -7,3 +7,9 @@
 ## T1.2
 - `tagline`, `cityLabel`, `regionLabel` em `siteSettings` (sem DDL), validados no PUT `/v1/settings/site`, expostos em `/v1/public/:slug/site`, editáveis em painel → Site → Apresentação.
 - typecheck ok; test 171 pass; build ok; e2e 62/62.
+
+## T1.3
+- Site lê nome, frase, cidade e região do tenant (`useSiteIdentity`): hero, rodapé, redes, compartilhar, títulos, "Como chegar", distância, `.ics`; `index.html` neutro.
+- Saiu a lista de destaques do hero (café colonial, piscina...), porque não há dado do tenant para ela; fica para a Fase 3 se o pacote precisar.
+- Sobram só nomes de arquivo de logo (`logo-veinha*.svg`, favicon), tratados na Fase 2 (T2.3).
+- typecheck ok; test 171 pass; build ok; e2e 62/62.

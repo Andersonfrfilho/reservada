@@ -4,12 +4,13 @@ import type { ReactNode } from 'react';
 import { DistanceWidget } from '../../components/DistanceWidget';
 import { Icon } from '../../components/Icon';
 import { PaymentInfo } from '../../components/PaymentInfo';
+import { useSiteIdentity } from '../../../context/SiteContext';
 import { useSiteLocation } from '../../hooks/useSiteLocation';
 
 const VALUES = [
   { icon: 'leaf', title: 'Sustentabilidade', text: 'Energia solar, reúso de água e horta orgânica.' },
   { icon: 'accessibility', title: 'Acessibilidade', text: 'Chalé adaptado e caminhos nivelados.' },
-  { icon: 'handshake', title: 'Comunidade', text: 'Produtores e equipe de Ibiraci.' },
+  { icon: 'handshake', title: 'Comunidade', text: 'Produtores e equipe da região.' },
 ] as const;
 
 export function PaymentSection(): ReactNode {
@@ -26,12 +27,13 @@ export function PaymentSection(): ReactNode {
 
 export function LocationSection(): ReactNode {
   const location = useSiteLocation();
+  const { placeLabel } = useSiteIdentity();
   if (location === undefined) return null;
   return (
     <section className="section" id="como-chegar" aria-labelledby="location-title">
       <div className="location-card" data-reveal="">
         <h3 id="location-title"><Icon name="map-pin" />Como chegar</h3>
-        <p>Ibiraci-MG, perto de Franca-SP e da Serra da Canastra.</p>
+        {placeLabel !== '' && <p>{placeLabel}</p>}
         <DistanceWidget />
       </div>
     </section>

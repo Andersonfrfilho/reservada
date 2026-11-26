@@ -2,6 +2,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
+import { useSiteName } from '../../context/SiteContext';
 import { BookingBox } from '../components/BookingBox';
 import { DetailGallery } from '../components/DetailGallery';
 import { Icon } from '../components/Icon';
@@ -59,12 +60,13 @@ function OfferDetail({ offer, related }: { readonly offer: Offer; readonly relat
 // docs/preview/detalhe.html (?id=…), filled from the catalog.
 export function DetailPage(): ReactNode {
   const showcase = useShowcase();
+  const siteName = useSiteName();
   const offerId = useSearchParams()[0].get('id') ?? '';
   const offers = showcase.status === 'ready' ? showcase.offers.all : [];
   const offer = offers.find((candidate) => candidate.id === offerId);
   useEffect(() => {
-    if (offer !== undefined) document.title = `${offer.title} — Sítio da Véinha`;
-  }, [offer]);
+    if (offer !== undefined) document.title = `${offer.title} — ${siteName}`;
+  }, [offer, siteName]);
   if (showcase.status !== 'ready') return <main className="detail" id="detail"><ShowcaseState state={showcase} /></main>;
   return (
     <main className="detail" id="detail">

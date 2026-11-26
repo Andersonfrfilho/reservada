@@ -1,5 +1,4 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-const LOCATION = 'Sítio da Véinha, Ibiraci-MG';
 const ICS_LINE_LIMIT = 74;
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DAY_MS = 86_400_000;
@@ -11,6 +10,8 @@ export type StayCalendarParams = {
   readonly checkOut: string | null;
   readonly guests: number;
   readonly now: Date;
+  readonly siteName: string;
+  readonly locationLabel: string;
 };
 
 function formatUtcStamp(date: Date): string {
@@ -50,7 +51,7 @@ function foldIcsLine(line: string): string {
 
 // Only the reservation code, package and party size go into the file: no name, phone or e-mail of the guest.
 export function buildStayIcs(params: StayCalendarParams): string {
-  const title = `Sítio da Véinha · ${params.packageName ?? 'Estadia'}`;
+  const title = `${params.siteName} · ${params.packageName ?? 'Estadia'}`;
   const description = `${params.guests === 1 ? '1 pessoa' : `${params.guests} pessoas`}. Reserva ${params.code}.`;
   const lines = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ada Technology//Reservada//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
@@ -60,8 +61,8 @@ export function buildStayIcs(params: StayCalendarParams): string {
     `DTEND;VALUE=DATE:${toBasicDate(dayAfter(params.checkOut ?? params.checkIn))}`,
     `SUMMARY:${escapeIcsText(title)}`,
     `DESCRIPTION:${escapeIcsText(description)}`,
-    `LOCATION:${escapeIcsText(LOCATION)}`,
-    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-P1D', `DESCRIPTION:${escapeIcsText('Sua estadia no Sítio da Véinha começa amanhã')}`, 'END:VALARM',
+    `LOCATION:${escapeIcsText(params.locationLabel === '' ? params.siteName : `${params.siteName}, ${params.locationLabel}`)}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-P1D', `DESCRIPTION:${escapeIcsText(`Sua estadia em ${params.siteName} começa amanhã`)}`, 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR',
   ];
   return `${lines.map(foldIcsLine).join('\r\n')}\r\n`;

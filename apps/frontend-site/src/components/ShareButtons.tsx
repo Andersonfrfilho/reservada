@@ -1,19 +1,21 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { useSiteIdentity } from '../context/SiteContext';
 import { readMotionMs } from '../lib/motion';
 import { SocialIcon } from './SocialIcon';
 
-const SHARE_MESSAGE = 'Faça seu pedido de reserva no Sítio da Véinha, em Ibiraci-MG:';
 const COPY_FEEDBACK_MS = 2500;
 const COPIED_TOAST_VISIBLE_MS = 1500;
 
 export function ShareButtons(): ReactNode {
+  const { name, cityLabel } = useSiteIdentity();
+  const shareMessage = `Faça seu pedido de reserva em ${name}${cityLabel === '' ? '' : `, ${cityLabel}`}:`;
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [isToastLeaving, setIsToastLeaving] = useState(false);
   const timers = useRef<number[]>([]);
   const pageUrl = window.location.href.split('#')[0] ?? window.location.href;
-  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(`${SHARE_MESSAGE} ${pageUrl}`)}`;
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(`${shareMessage} ${pageUrl}`)}`;
   const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}`;
 
   useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), []);

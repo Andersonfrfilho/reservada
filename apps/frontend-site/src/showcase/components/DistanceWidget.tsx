@@ -2,11 +2,11 @@
 import type { ReactNode } from 'react';
 
 import type { SiteLocation } from '../../api/types';
+import { useSiteIdentity } from '../../context/SiteContext';
 import { useDistance } from '../hooks/useDistance';
 import { useSiteLocation } from '../hooks/useSiteLocation';
 import { Icon } from './Icon';
 
-const FALLBACK_TEXT = 'Sem problema: o sítio fica em Ibiraci-MG, perto de Franca-SP e da Serra da Canastra.';
 
 function RouteLink({ routeUrl }: { readonly routeUrl: string }): ReactNode {
   return <a className="distance-route" href={routeUrl} target="_blank" rel="noopener noreferrer"><Icon name="compass" /><span>Abrir rota no Google Maps</span></a>;
@@ -14,14 +14,16 @@ function RouteLink({ routeUrl }: { readonly routeUrl: string }): ReactNode {
 
 function DistanceWithCoordinates({ latitude, longitude, routeUrl }: { readonly latitude: number; readonly longitude: number; readonly routeUrl: SiteLocation['routeUrl'] }): ReactNode {
   const { state, request } = useDistance({ latitude, longitude });
+  const { placeLabel } = useSiteIdentity();
+  const fallbackText = placeLabel === '' ? 'Sem problema: abra a rota no Google Maps.' : `Sem problema: fica em ${placeLabel}.`;
   return (
     <div className="distance-widget">
       <button type="button" className="btn btn-ghost btn-small" disabled={state.status === 'loading'} title="Usa sua localização só neste navegador, sem salvar" onClick={request}>
-        <Icon name="map-pin" /><span>Ver distância até o sítio</span>
+        <Icon name="map-pin" /><span>Ver distância até o local</span>
       </button>
       <div className="distance-result" aria-live="polite">
         {state.status === 'loading' && <p className="distance-loading"><Icon name="clock" /><span>Buscando sua localização…</span></p>}
-        {state.status === 'fallback' && <p className="distance-fallback"><Icon name="map-pin" /><span>{FALLBACK_TEXT}</span></p>}
+        {state.status === 'fallback' && <p className="distance-fallback"><Icon name="map-pin" /><span>{fallbackText}</span></p>}
         {state.status === 'ready' && (
           <>
             <p className="distance-main"><strong>≈ {state.kilometers.toLocaleString('pt-BR')} km de você</strong> <span>(em linha reta)</span></p>

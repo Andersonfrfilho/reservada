@@ -47,5 +47,5 @@ export const GALLERY_PHOTOS: readonly OfferPhoto[] = [
   photo('queijo-artesanal', 'Queijo artesanal servido no sítio', PHOTO_LABEL.RESTAURANT),
   photo('embutidos-artesanais', 'Embutidos artesanais do sítio', PHOTO_LABEL.RESTAURANT),
   photo('piscina-natural-fogueira', 'Piscina natural com fogueira acesa ao lado', PHOTO_LABEL.SEDE),
-  photo('casa-sede', 'Casa sede do Sítio da Véinha', PHOTO_LABEL.SEDE),
+  photo('casa-sede', 'Casa sede', PHOTO_LABEL.SEDE),
 ];

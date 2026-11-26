@@ -2,6 +2,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+import { useSiteName } from '../../context/SiteContext';
 import { CatalogBar } from '../components/CatalogBar';
 import { Icon } from '../components/Icon';
 import { OfferCard } from '../components/OfferCard';
@@ -16,9 +17,10 @@ import { pluralize } from '../stayDates';
 export function ProductsPage(): ReactNode {
   const showcase = useShowcase();
   const filters = useCatalogFilters();
+  const siteName = useSiteName();
   useEffect(() => {
-    document.title = 'Tudo o que o sítio oferece — Sítio da Véinha';
-  }, []);
+    document.title = `Tudo o que oferecemos — ${siteName}`;
+  }, [siteName]);
   const offers = showcase.status === 'ready' ? showcase.offers.all : [];
   const searchable = offers.filter((offer) => matchesQuery(offer, filters.query));
   const ofType = sortOffers(searchable.filter((offer) => filters.type === ALL_TYPES || typeOf(offer) === filters.type), filters.sort);

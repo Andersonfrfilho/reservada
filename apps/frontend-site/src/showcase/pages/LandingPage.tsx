@@ -2,6 +2,7 @@
 import { useEffect, type ReactNode } from 'react';
 
 import { ShowcaseState } from '../components/ShowcaseState';
+import { useSiteIdentity } from '../../context/SiteContext';
 import { useShowcase } from '../ShowcaseContext';
 import { AvailabilitySection } from './landing/AvailabilitySection';
 import { EventsSection } from './landing/EventsSection';
@@ -14,9 +15,10 @@ import { RestaurantSection } from './landing/RestaurantSection';
 // docs/preview/landing.html, section by section; packages come from the catalog.
 export function LandingPage(): ReactNode {
   const showcase = useShowcase();
+  const { name, tagline } = useSiteIdentity();
   useEffect(() => {
-    document.title = 'Sítio da Véinha — Resort rural em Ibiraci-MG';
-  }, []);
+    document.title = tagline === '' ? name : `${name} — ${tagline}`;
+  }, [name, tagline]);
   return (
     <main id="topo">
       <HeroSection />

@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { describeError } from '../../api/ApiError';
 import { publicApi } from '../../api/publicApi';
 import type { GuestReservation, ReservationStatus } from '../../api/types';
+import { useSiteIdentity } from '../../context/SiteContext';
 import { describeCountdown } from '../../lib/stayCountdown';
 import { downloadStayIcs } from '../../lib/downloadStayIcs';
 import { useShowcase } from '../ShowcaseContext';
@@ -27,6 +28,7 @@ const FALLBACK_PHOTO = `${import.meta.env.BASE_URL}photos/vista-aerea.webp`;
 
 function StayCard({ item, photo, isHero }: { readonly item: GuestReservation; readonly photo: string; readonly isHero: boolean }): ReactNode {
   const location = useSiteLocation();
+  const { name, cityLabel } = useSiteIdentity();
   const style = STATUS_STYLE[item.status];
   const checkIn = parseIso(item.checkIn);
   const checkOut = item.checkOut === null ? undefined : parseIso(item.checkOut);
@@ -43,7 +45,7 @@ function StayCard({ item, photo, isHero }: { readonly item: GuestReservation; re
         <p className="stay-code"><Icon name="receipt" />{item.code}</p>
         {UPCOMING.includes(item.status) && (
           <div className="stay-actions">
-            <button type="button" className="stay-action" onClick={() => downloadStayIcs({ ...item, now: new Date() })}><Icon name="calendar" /><span>Adicionar à agenda</span></button>
+            <button type="button" className="stay-action" onClick={() => downloadStayIcs({ ...item, now: new Date(), siteName: name, locationLabel: cityLabel })}><Icon name="calendar" /><span>Adicionar à agenda</span></button>
             {item.status === 'confirmed' && location !== undefined && (
               <a className="stay-action" href={location.routeUrl} target="_blank" rel="noopener noreferrer"><Icon name="compass" /><span>Como chegar</span></a>
             )}

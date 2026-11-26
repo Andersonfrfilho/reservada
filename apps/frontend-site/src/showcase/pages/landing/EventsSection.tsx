@@ -32,7 +32,7 @@ export function EventsSection({ offers }: { readonly offers: readonly Offer[] })
           <p className="booking-hint">Reserve aqui em poucos passos — ou fale com a gente no WhatsApp.</p>
         </div>
         <div className="media media-tall" data-reveal="">
-          <img src={`${import.meta.env.BASE_URL}photos/casa-sede.webp`} alt="Casa sede do Sítio da Véinha, onde acontecem os eventos" loading="lazy" decoding="async" width="1024" height="682" />
+          <img src={`${import.meta.env.BASE_URL}photos/casa-sede.webp`} alt="Casa sede, onde acontecem os eventos" loading="lazy" decoding="async" width="1024" height="682" />
         </div>
       </div>
       <h3 className="offer-subhead" data-reveal="">Pacotes de evento</h3>

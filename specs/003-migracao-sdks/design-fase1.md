@@ -261,6 +261,7 @@ para aplicar depois da publicação e do bump das três dependências.
   `PUT /v1/staff/:id/password` (só `staff:manage`, ou seja o dono; auditoria `staff.password_reset`).
 - **16 (nova).** O `listButtonLabel` do nó não é interpolado nem aceita resolvedor (`FlowRunnerConfig.listButtonLabel` é texto fixo):
   `menu_button` segue como texto do código. Pedido geral ao SDK: aceitar `{{chave}}`/resolvedor no rótulo do botão da lista.
+  **16 FECHADA (2026-11-26, `meta-whatsapp-module` 0.14.0, PR #21):** `listButtonLabel` interpola `{{chave}}`; `menu_button` é o modelo editável `bot.menu_button` (Robô → Textos), nó com `{{botText_menu_button}}`.
 - **17 (nova).** `user-ui`: falta ação "Definir nova senha" (com campo de senha) ligada ao `setUserPassword` do módulo.
 - Tipos: `{{…}}` em modelo só vale com variável declarada no texto padrão (o editor recusa as outras com 400).
 
@@ -294,6 +295,7 @@ para aplicar depois da publicação e do bump das três dependências.
   Teste: `seededFlowsValidation.test.ts` roda o validador do SDK sobre todos os grafos do seed (0 erro, 0 aviso).
 - **24 (menor, geral).** `validateGraph` mede o rótulo de botão/linha sem interpolar variáveis: um rótulo com `{{variável}}` longa dá erro falso. Pedido ao SDK:
   ignorar `{{…}}` na contagem (ou contar o tamanho do exemplo da variável). Contornado com nome de variável curto.
+  **24 FECHADA (2026-11-26, `conversations-ui` 0.19.0, PR #21):** `FlowsWorkspace`/`validateGraph` aceitam `variableExamples`; o painel passa `{ nameButtonTitle, botText_menu_button }` (`FlowsTab.tsx`) e a variável do botão de nome voltou a `nameButtonTitle`.
 - Grafos já gravados no banco: o reseed do boot atualiza os que ninguém editou (0.14.0); em banco anterior ao campo `origin`, usar o passo único do
   `evidence.md` ("SDKs publicados em 2026-11-26").
 

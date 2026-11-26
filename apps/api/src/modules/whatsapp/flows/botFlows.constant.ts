@@ -58,7 +58,7 @@ export const CONTEXT_KEY = {
   CHECK_OUT: 'checkOut',
   GUESTS: 'guests',
   GUEST_NAME: 'guestName',
-  NAME_BUTTON_TITLE: 'buttonName',
+  NAME_BUTTON_TITLE: 'nameButtonTitle',
   NOTES: 'notes',
   RESERVATION_RECEIPT: 'reservationReceipt',
   ORDER_RECEIPT: 'orderReceipt',

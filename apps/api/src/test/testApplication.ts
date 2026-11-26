@@ -10,7 +10,14 @@ import { seedSitioDaVeinha } from '@/infra/database/seed';
 
 // One message the fake Graph API accepted: `kind` is text, list or buttons; `body` is the text the contact reads.
 export type SentOption = { readonly id: string; readonly title: string; readonly description?: string };
-export type SentMessage = { readonly to: string; readonly kind: string; readonly body: string; readonly options: readonly SentOption[] };
+export type SentMessage = {
+  readonly to: string;
+  readonly kind: string;
+  readonly body: string;
+  readonly options: readonly SentOption[];
+  // Label of the button that opens a list.
+  readonly buttonLabel?: string;
+};
 
 export type RequestParams = {
   readonly method: string;
@@ -56,7 +63,7 @@ type GraphMessage = {
   readonly interactive?: {
     type: string;
     body?: { text: string };
-    action?: { buttons?: { reply: { id: string; title: string } }[]; sections?: { rows: SentOption[] }[] };
+    action?: { button?: string; buttons?: { reply: { id: string; title: string } }[]; sections?: { rows: SentOption[] }[] };
   };
 };
 
@@ -65,7 +72,7 @@ function toSentMessage(message: GraphMessage): SentMessage {
   const kind = message.interactive?.type === 'button' ? 'buttons' : message.interactive?.type ?? 'interactive';
   const action = message.interactive?.action;
   const options = [...(action?.buttons ?? []).map((button) => button.reply), ...(action?.sections ?? []).flatMap((section) => section.rows)];
-  return { to: message.to, kind, body: message.interactive?.body?.text ?? '', options };
+  return { to: message.to, kind, body: message.interactive?.body?.text ?? '', options, ...(action?.button ? { buttonLabel: action.button } : {}) };
 }
 
 // Stands in for the Graph API (config.baseUrl): records every send and fails on demand.

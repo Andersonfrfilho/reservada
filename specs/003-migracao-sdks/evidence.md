@@ -518,3 +518,11 @@ Versões: `meta-whatsapp-contracts` 0.11.0, `meta-whatsapp-module` 0.14.0, `conv
   ```
   Conferir: `SELECT key, origin, seed_version FROM meta_whatsapp.flow_graphs ORDER BY key;` (10 linhas, `origin = 'seed'`). As instruções antigas de "apagar 5 grafos" foram trocadas por este passo.
 - Testes (`flowsReseed.test.ts`): grafo criado como `seed` com versão; versão antiga é atualizada; grafo editado pelo dono não é tocado; criar pergunta na FAQ mantém o `menu` como `seed` e com a resposta nova.
+
+### 3. Rótulos com variável (#21, lacunas 16 e 24)
+- `variableExamples` no `FlowsWorkspace` (`pages/bot/FlowsTab.tsx`): `nameButtonTitle` (exemplo "Maria Aparecida") e `botText_menu_button` ("Ver opções"). A variável do botão de nome voltou ao nome claro
+  `nameButtonTitle` (`✅ {{nameButtonTitle}}`), já que o validador mede o exemplo, não o `{{…}}` cru.
+- `menu_button` deixou de ser texto fixo: saiu de `STATIC_BOT_TEXT_KEYS` (constante removida), o nó do menu leva `{{botText_menu_button}}` e o texto é editável em Robô → Textos (limite de 20 caracteres no rótulo;
+  interpolado acima disso a lista sai numerada, regra do SDK). A migration 0005 continua sem copiar `menu_button` do banco antigo (nenhum ambiente compartilhado o tinha); vale o padrão "Ver opções".
+- `seededFlowsValidation.test.ts` passa os mesmos exemplos: **0 erro e 0 aviso** nos 10 grafos. Teste novo A5.5: texto editado vira o rótulo do botão da lista no Graph falso e restaurar volta a "Ver opções".
+- O reseed do item 2 troca o `menu` e os grafos com `{{buttonName}}` (`reservation`) sozinho nos bancos já recriados.

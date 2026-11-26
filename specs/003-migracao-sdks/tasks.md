@@ -72,7 +72,7 @@
   compartilhar), `buildPostMeta` no `<head>`, link "Novidades" no topo e no rodapé, botões das redes do cadastro.
   Sitemap do site junta `/public/sitemap-entries`. Seed: um post de exemplo em rascunho. Testes: post rascunho não
   aparece no público; post de outro tenant 404; recepção sem acesso ao admin.
-- [x] T2b.6 (feito exceto os 2 NEEDS CLARIFICATION) Diferenças do site em relação ao protótipo (`docs/preview/`): título do card da Casa "Casa da Roça";
+- [x] T2b.6 Diferenças do site em relação ao protótipo (`docs/preview/`): título do card da Casa "Casa da Roça";
   etiquetas de comodidades nos cards dos chalés a partir de `attributes.amenities` do catálogo (editável no
   products-ui); contagem de dias até a estadia e botões "Adicionar à agenda" (arquivo .ics) e "Como chegar" (link de
   mapa) na área do hóspede, com as abas do protótipo. Decidido pelo Anderson (2026-11-25): nomes dos eventos ficam os do sítio; botões "Pagar" e "Cancelar" não

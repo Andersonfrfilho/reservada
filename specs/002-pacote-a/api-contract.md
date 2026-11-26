@@ -153,7 +153,7 @@ SiteSettings = { socialLinks: { instagram?, facebook?, tiktok?, youtube?, whatsa
 `StaffUser = { id, name, email, role, status: 'active'|'inactive', lastLoginAt, createdAt }`. Erros: `EMAIL_ALREADY_USED`, `LAST_OWNER`.
 `GET /v1/audit?page=` → `AuditEntry[]` + `targetKind`, `targetId`.
 
-## Público (site) — `/v1/public/:tenantSlug/...` (slug do Sítio: `sitio-da-veinha`)
+## Público (site) — `/v1/public/:tenantSlug/...` (slug do cliente piloto: `<slug-do-cliente>`)
 
 | Método | Rota | Corpo | Resposta |
 |---|---|---|---|
@@ -171,4 +171,4 @@ GuestMe = { id, name, email, phone }
 GuestReservation = { code, kind, packageName, checkIn, checkOut, guests, status, statusLabel, createdAt }
 statusLabel: pending → "Pré-reserva (aguardando confirmação)", confirmed → "Confirmada", refused → "Recusada", cancelled → "Cancelada"
 ```
-Aviso no site atual: `<script src="https://<api>/aviso.js" data-tenant="sitio-da-veinha" async></script>`.
+Aviso no site atual: `<script src="https://<api>/aviso.js" data-tenant="<slug-do-cliente>" async></script>`.

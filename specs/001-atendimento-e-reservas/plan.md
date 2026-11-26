@@ -41,7 +41,7 @@ envs/  docker-compose.yml  Makefile
 | `Tenants` | Estabelecimento, horário de atendimento, configurações (prazo do hold, % do sinal) |
 | `Units` | Unidades reserváveis por período (casa, chalé, espaço de evento), capacidade, tipo |
 | `Products` | Catálogo de serviços com capacidade diária (turnos do restaurante, extras), preço, pausa de venda |
-| `Packages` | Pacotes de preço fixo por faixa de dia, janela de horário, capacidade, unidades que ocupa, % de sinal e caução (Casa da Roça, Sede seg–qui, fim de semana, Master); temporada e feriado em `package_prices` |
+| `Packages` | Pacotes de preço fixo por faixa de dia, janela de horário, capacidade, unidades que ocupa, % de sinal e caução (Casa do Lago, Sede seg–qui, fim de semana, Master); temporada e feriado em `package_prices` |
 | `Availability` | Consulta de livre/ocupado considerando **todas** as unidades do pacote; cálculo de preço |
 | `Reservations` | Hold, confirmação, cancelamento, bloqueio manual; regras de cancelamento |
 | `Payments` | Sinal, saldo + caução, devolução de caução, estorno e carta de crédito; cobrança por forma (Pix, cartão, boleto) no provedor; registro manual de balcão (débito, dinheiro, transferência) |
@@ -78,7 +78,7 @@ Identificadores em inglês; VARCHAR no lugar de ENUM; UUID v7 nas PKs.
 | `messages` | id, conversation_id, direction, meta_message_id (idempotência), body, created_at |
 | `audit_events` | id, actor_id, action, target, ip, created_at |
 
-A janela de cada reserva vem do pacote: Casa da Roça `[sex 10h, dom 18h)`, Sede seg–qui `[13h, 23h)` ou `[8h, 18h)`.
+A janela de cada reserva vem do pacote: Casa do Lago `[sex 10h, dom 18h)`, Sede seg–qui `[13h, 23h)` ou `[8h, 18h)`.
 
 ### Overbooking impossível no banco
 

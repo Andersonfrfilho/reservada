@@ -1,11 +1,11 @@
-# Spec 002 — Pacote A (Atendente) do Sítio da Véinha
+# Spec 002 — Pacote A (Atendente) do cliente piloto
 
-> Situação: **em execução** · Criada em 2026-11-25 · Fonte normativa: `docs/contratos/contrato-pacote-a-sitio-da-veinha.html`
+> Situação: **em execução** · Criada em 2026-11-25 · Fonte normativa: o contrato do cliente (arquivado fora do repositório)
 > (Cláusula 1) — onde esta spec e o contrato divergirem, vale o contrato. A spec 001 continua sendo o desenho do
 > produto inteiro (Pacotes B e C); esta é o recorte contratado agora.
 > Versão testável prevista: **03/12/2026** (Cláusula 2.2). Pedido extra do cliente: aviso de inauguração em 11/12.
 > Orientação do Anderson (2026-11-25): mensagens do robô humanizadas, calorosas e com emojis; telas caprichadas,
-> verificadas no navegador contra `docs/preview`; nenhum fluxo pela metade.
+> verificadas no navegador contra o protótipo; nenhum fluxo pela metade.
 
 ## 1. Escopo
 

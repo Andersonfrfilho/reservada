@@ -1,16 +1,16 @@
 # Spec 001 — Atendimento por WhatsApp e agenda de reservas
 
 > Situação: **rascunho** · Criada em 2026-11-20 · Revisada em 2026-11-22 (pagamentos, usuários, produtos, feriados,
-> lembretes; documento de locações) e 2026-11-23 (portais de venda) · Cliente: Sítio da Véinha (Ibiraci-MG)
-> Fontes: áudios de 2026-11-20 (transcritos), o site https://www.sitiodaveinha.com.br/ (lido em 2026-11-20) e o
-> documento "Locações do sítio" enviado pelo cliente em 2026-11-22 (propostas comerciais, roteiro de WhatsApp, regras,
+> lembretes; documento de locações) e 2026-11-23 (portais de venda) · Cliente: cliente piloto
+> Fontes: áudios de 2026-11-20 (transcritos), o site do cliente (lido em 2026-11-20) e o
+> documento "Locações do sítio" enviado pelo cliente em 2026-11-22 (roteiro de WhatsApp, regras,
 > caução, cancelamento e checklist de vistoria). Onde o site e o documento divergem, vale o documento.
 
 ## 1. Problema
 
 Todo o comercial do sítio passa pelo WhatsApp de uma pessoa, das 8h às 18h de segunda a sábado. O site só abre
 a conversa com uma mensagem pronta. Não há agenda única, preço publicado, pagamento online nem canal de viagem
-(Booking/Airbnb). O dono mora em São Paulo, a 4 h do sítio.
+(Booking/Airbnb). O dono mora longe do sítio.
 
 Consequências:
 
@@ -32,28 +32,30 @@ Consequências:
 
 ## 3. O que o cliente vende
 
-Dois espaços separados: a **Casa da Roça** e a **Sede da Veinha** (piscina, sauna, ofurô, SPA, campo, piso superior
+Dois espaços separados: a **Casa do Lago** e a **Sede** (piscina, sauna, ofurô, SPA, campo, piso superior
 coberto, restaurante e os 5 chalés). O sítio vende **pacotes de preço fixo**, não diária.
 
 ### 3.1 Unidades
 
 | Unidade | Capacidade | Observação |
 |---|---|---|
-| Casa da Roça | 8 hóspedes (colchões extras sob pedido) ou festa até 60 | Suíte japonesa, quarto amplo, sofá-cama, cozinha com fogão a lenha, 4 vagas |
+| Casa do Lago | 8 hóspedes (colchões extras sob pedido) ou festa até 60 | Suíte japonesa, quarto amplo, sofá-cama, cozinha com fogão a lenha, 4 vagas |
 | Chalé 1 a 5 | 20 leitos no total (≈ 4 por chalé — confirmar) | Hoje só entram nos pacotes de evento (Q17) |
 | Área de eventos da Sede | 60, 100 ou 200 convidados | Piscina, campo e piso superior coberto |
 
 ### 3.2 Pacotes
 
-| Pacote | Preço | Quando | Ocupa | Caução |
-|---|---|---|---|---|
-| Fim de semana na Casa da Roça | R$ 4.500 | sex 10h → dom 18h | Casa da Roça + acesso à Sede 8h–18h | R$ 800–1.000 |
-| Festa na Casa da Roça (até 60) | R$ 2.500/dia seg–qui · R$ 3.800/dia sex–dom | horário: Q12 | Casa da Roça, sem acesso à Sede | R$ 800–1.000 |
-| Evento pequeno na Sede (até 60) | R$ 5.000 (ou 6.000: Q16) | seg–qui 13h → 23h | Área de eventos; chalés livres | R$ 1.500 |
-| Evento diurno com charrete e mini animais (até 60) | R$ 5.000 | seg–qui 8h → 18h | Área de eventos | R$ 1.500 |
-| Festa de fim de semana na Sede (até 100) | R$ 21.000 | fim de semana | Área + 5 chalés | R$ 2.500–3.500 |
-| Master (até 200) | R$ 28.000 | fim de semana | Área + 5 chalés + SPA | R$ 2.500–3.500 |
-| Adicional Casa da Roça com pacote da Sede | sob consulta | — | Casa da Roça | — |
+| Pacote | Quando | Ocupa |
+|---|---|---|
+| Fim de semana na Casa do Lago | sex 10h → dom 18h | Casa do Lago + acesso à Sede 8h–18h |
+| Festa na Casa do Lago (até 60) | horário: Q12 | Casa do Lago, sem acesso à Sede |
+| Evento pequeno na Sede (até 60) | seg–qui 13h → 23h | Área de eventos; chalés livres |
+| Evento diurno com atrações (até 60) | seg–qui 8h → 18h | Área de eventos |
+| Festa de fim de semana na Sede (até 100) | fim de semana | Área + 5 chalés |
+| Master (até 200) | fim de semana | Área + 5 chalés + SPA |
+| Adicional Casa do Lago com pacote da Sede | — | Casa do Lago |
+
+Preço, sinal e caução de cada pacote são dado da empresa (cadastro do pacote), não da spec.
 
 - Restaurante: exclusivo da Sede, com pedido antecipado (Q4).
 - Extras (cavalgada, decoração, late checkout…): lista e preços em Q14; a equipe adiciona à reserva no painel; o robô
@@ -178,8 +180,8 @@ Como recepção, quero registrar a reserva de quem ligou ou chegou no sítio e o
 ### H8b — Venda no balcão com maquininha integrada (opcional, fora da fase 1)
 Como recepção, quero vender itens do catálogo no balcão e cobrar na maquininha sem digitar o valor duas vezes.
 - O catálogo do painel (restaurante, extras, empório, com estoque) é a fonte: o atendente escolhe os itens no painel
-  ou no celular e o sistema manda a cobrança para a maquininha (Stone Connect, Mercado Pago Point Orders ou Cielo
-  Order Manager; ver `docs/orcamento.md` §5c).
+  ou no celular e o sistema manda a cobrança para a maquininha (provedores com integração por API para
+  maquininha).
 - Pagamento aprovado (webhook da maquininha) → baixa o estoque dos itens e lança a venda na conta da reserva ou como
   venda avulsa; estorno na maquininha → estorna a venda e devolve o estoque.
 - "Lançar na conta da reserva" não cobra na hora: vai para o saldo do check-out.
@@ -225,7 +227,7 @@ Como dono, quero ver qual produto está livre e quando, e mudar preço sem pedir
 - Troca de data uma única vez, com 45 dias de antecedência, com reajuste se mudar de faixa.
 - Espaços separados; convidado excedente é cobrado.
 - Som moderado depois das 22h (23h de seg a qui); sem fogos com estampido nem confete metalizado.
-- Pet bem-vindo na Casa da Roça; proibido nas piscinas e nos chalés.
+- Pet bem-vindo na Casa do Lago; proibido nas piscinas e nos chalés.
 - Estorno e devolução são executados por uma pessoa, com auditoria (perfis Dono e Financeiro). Pix e cartão estornam
   pelo provedor; boleto, dinheiro e transferência são devolvidos fora do sistema e só registrados.
 - Taxa do provedor (Pix, cartão, boleto) é do sítio, a menos que ele decida repassar (Q6).
@@ -237,13 +239,13 @@ Como dono, quero ver qual produto está livre e quando, e mudar preço sem pedir
 | Item | Por quê fica para depois |
 |---|---|
 | Portais de venda (Airbnb, Booking.com, Expedia, Decolar, Google, TripAdvisor) | Fase 2 em degraus: (1) iCal com Airbnb e Booking.com, sem parceria, atraso de 15 min a 2 h e sem preço — reduz, não zera, a reserva duplicada; (2) channel manager (Stays, Omnibees ou Cloudbeds) para preço e disponibilidade em tempo real em todos os portais; (3) Google (links gratuitos/Hotel Ads) e TripAdvisor como vitrine que leva ao portal próprio, sem comissão. A agenda do Reservada é sempre a fonte da verdade. Ver `docs/orcamento.md` §5b |
-| Conexão direta certificada com Booking.com/Expedia (e Airbnb se convidado) | Roadmap da plataforma; depende da análise e aprovação de cada portal (empresa, integração testada no ambiente deles, estabilidade, número de propriedades, suporte) e de várias propriedades conectadas; sem prazo; substitui o channel manager. Ver `docs/orcamento.md` §5b, etapa 3 |
+| Conexão direta certificada com Booking.com/Expedia (e Airbnb se convidado) | Roadmap da plataforma; depende da análise e aprovação de cada portal (empresa, integração testada no ambiente deles, estabilidade, número de propriedades, suporte) e de várias propriedades conectadas; sem prazo; substitui o channel manager. |
 | Contrato digital | Hoje é assinado fora; avulso (Q19) |
 | Checklist de vistoria no celular com fotos | Hoje é em papel; avulso. Na fase 1 o painel só registra o resultado |
-| Nota fiscal | Depende do regime tributário e município do cliente (Ibiraci-MG); o `fiscal-provider` existe, mas é integração à parte |
+| Nota fiscal | Depende do regime tributário e município do cliente; o `fiscal-provider` existe, mas é integração à parte |
 | Instagram (Direct) | Mesmo motor de conversa, outro canal; entra depois de o WhatsApp estabilizar |
-| Site / motor de reservas no site | Site é da agência MAX Conversão; definir com o cliente antes (Q8) |
-| Comanda e cardápio do restaurante | Cardápio QR já existe (`cardapio-sitio-da-veinha`); pedido na mesa é o `comandada` |
+| Site / motor de reservas no site | Site é de uma agência externa; definir com o cliente antes (Q8) |
+| Comanda e cardápio do restaurante | Cardápio QR já existe (projeto separado); pedido na mesa é o `comandada` |
 | Venda de extras pelo robô ou pelo site | Na fase 1 a equipe adiciona o extra à reserva no painel |
 | Área do hóspede (minhas reservas, cancelar, lembretes) | Aparece no protótipo; orçamento à parte |
 | Permissões personalizáveis por usuário | Fase 1 usa os 4 perfis fixos |
@@ -265,23 +267,22 @@ Sem estas respostas a spec não ganha prompt de execução.
 | Q3 | ✅ Respondida pelo documento (§3.2). Evento ocupa o sítio inteiro? Quais unidades ficam bloqueadas em cada tipo de evento? Preço de evento semana × fim de semana | Cliente | H5, cálculo de evento |
 | Q4 | Restaurante: aceita reserva de mesa de não hóspede? Horários, capacidade, dias que abre | Cliente | Fluxo do restaurante |
 | Q5 | ✅ Respondida pelo documento (§6, H4, H4b). Sinal da hospedagem: % e prazo para pagar antes de liberar a data | Cliente | H4 |
-| Q6 | Provedor único sem mensalidade, com Pix de valor fixo de preferência (AbacatePay, Asaas, Stone/Pagar.me, Efí ou Mercado Pago; tabela em `docs/orcamento.md` §5c), na conta PJ do sítio: qual? Parcelas máximas no cartão e quem paga os juros? A taxa do cartão é absorvida ou repassada? CNPJ e conta do sítio | Cliente + Anderson | H4, T0.3 |
-| Q7 | Número de WhatsApp: usar o atual (35) 99235-3897 na API oficial (ele sai do app comum) ou um número novo? | Cliente | Implantação |
+| Q6 | Provedor único sem mensalidade, com Pix de valor fixo de preferência (AbacatePay, Asaas, Stone/Pagar.me, Efí ou Mercado Pago), na conta PJ do sítio: qual? Parcelas máximas no cartão e quem paga os juros? A taxa do cartão é absorvida ou repassada? CNPJ e conta do sítio | Cliente + Anderson | H4, T0.3 |
+| Q7 | Número de WhatsApp: usar o atual do cliente na API oficial (ele sai do app comum) ou um número novo? | Cliente | Implantação |
 | Q8 | "Acompanhar o site": trocar a agência atual ou só colocar link/widget de reserva? Quem tem acesso ao WordPress e ao domínio? | Cliente | Escopo de site |
-| Q9 | Quantas conversas por mês hoje (ordem de grandeza) e quantos atendentes | Cliente | Custo de Meta/IA, preço da mensalidade |
+| Q9 | Quantas conversas por mês hoje (ordem de grandeza) e quantos atendentes | Cliente | Custo de Meta/IA |
 | Q11 | ✅ em parte: regra no §6; falta Q11b. Cancelamento: o percentual incide sobre o sinal ou sobre o total? No casamento, o sinal deixa de ser reembolsável 30 dias **antes** do evento ou 30 dias **depois de pago**? | Cliente | T2.4 |
-| Q12 | ✅ em parte: falta festa na Casa da Roça e montagem do fim de semana e do Master. Evento: horário de montagem e de devolução do espaço (ex.: 11h do dia até 11h do dia seguinte)? | Cliente | T0.2 |
+| Q12 | ✅ em parte: falta festa na Casa do Lago e montagem do fim de semana e do Master. Evento: horário de montagem e de devolução do espaço (ex.: 11h do dia até 11h do dia seguinte)? | Cliente | T0.2 |
 | Q13 | Quem da equipe vai usar o sistema e com qual perfil? Alguém precisa de acesso só ao financeiro? | Cliente | H9 |
 | Q14 | Extras: quais vende, preço e limite por dia (cavalgada, decoração, pet, late checkout…) | Cliente | H10 |
-| Q15 | Feriados municipais de Ibiraci e datas especiais (festa da cidade, réveillon) com regra própria? | Cliente | H11 |
+| Q15 | Feriados municipais e datas especiais (festa da cidade, réveillon) com regra própria? | Cliente | H11 |
 | Q11b | Cancelamento com exatamente 60 dias de antecedência: entra na faixa de 80% ou na de 50%? | Cliente | T2.4 |
-| Q16 | Evento seg–qui até 23h custa R$ 5.000 (proposta 3) ou R$ 6.000 (roteiro)? | Cliente | §3.2, T2.1 |
+| Q16 | O evento seg–qui até 23h tem o mesmo preço do diurno ou outro valor (proposta e roteiro divergem)? | Cliente | §3.2, T2.1 |
 | Q17 | Os chalés são vendidos sozinhos? Por quanto? | Cliente | §3, T0.2 |
 | Q18 | A caução passa pelo sistema ou fica com o gerente? | Cliente | H4b, T0.3 |
 | Q19 | O contrato continua como hoje ou passa a ter assinatura digital pelo WhatsApp? | Cliente | §7 |
 | Q20 | Quais maquininhas o sítio usa hoje (marca, aluguel, taxa)? Quer vender produtos do empório e do restaurante pela maquininha integrada? | Cliente | H8b |
 | Q21 | Regime fiscal do sítio (Simples, Lucro Presumido) e se o restaurante/empório precisa de NFC-e | Cliente | §7 |
-| Q10 | Divisão com quem indicou: "metade do lucro" é de lucro ou receita, da implantação e/ou da mensalidade? | Anderson | Orçamento |
 
 ## 9. Requisitos não funcionais
 

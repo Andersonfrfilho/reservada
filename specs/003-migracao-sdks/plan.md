@@ -1,7 +1,7 @@
 # Spec 003 — Migrar o Reservada para os SDKs da casa (rascunho)
 
 > Criada em 2026-11-25 a partir do levantamento de `adatechnology-packages`. Regra do Anderson (2026-11-25): os SDKs
-> servem a qualquer app; nada do Sítio ou do Reservada entra neles — só configuração, extensão por portas e melhorias
+> servem a qualquer app; nada do cliente piloto ou do Reservada entra neles — só configuração, extensão por portas e melhorias
 > gerais. Decisão de data pendente com o Anderson; a recomendação é entregar 03/12 com o código atual e migrar depois.
 
 ## 1. Mapa pacote → recurso do Reservada
@@ -75,7 +75,7 @@ na mesma empresa estaria resolvida. Mesmo assim, migrar hoje **não é viável s
    (equipe é JWT do módulo `staff`; hóspede não tem JWT). Provado por testes novos (`guestAudience.test.ts`).
 
 Mudaria a decisão: o `user-module` oferecer atributos por usuário (ou telefone) e sessão por cookie opaco, ou o Anderson aprovar a mudança de
-contrato do site e a migration de dados. Lacunas gerais registradas em `design-fase1.md` (22 e 23); nada do Sítio entra no SDK.
+contrato do site e a migration de dados. Lacunas gerais registradas em `design-fase1.md` (22 e 23); nada do cliente piloto entra no SDK.
 
 ## Decisão: migrations destrutivas (T4.2, 2026-11-26)
 

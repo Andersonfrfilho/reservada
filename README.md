@@ -3,7 +3,8 @@
 Atendimento por WhatsApp e agenda de reservas para hospedagem rural, restaurante e locação de espaço
 para eventos. Produto da Ada Technology, irmão do `comandada`.
 
-**Primeiro cliente:** Sítio da Véinha (Ibiraci-MG), https://www.sitiodaveinha.com.br/
+Produto genérico: um repositório para todas as empresas, um deploy por empresa. A empresa (nome, marca, fotos, textos,
+catálogo) é dado no banco, editável no painel; em desenvolvimento a empresa é a **Pousada Exemplo** (fictícia).
 
 ## O que faz (fase 1)
 
@@ -22,6 +23,7 @@ Fora da fase 1: Booking/Airbnb, nota fiscal, Instagram, site. Ver `specs/001-ate
 | [001 — Atendimento e reservas](specs/001-atendimento-e-reservas/spec.md) | Desenho dos Pacotes B e C, com perguntas abertas |
 | [002 — Pacote A](specs/002-pacote-a/spec.md) | Implementada; versão de testes local pronta |
 | [003 — Migração para os SDKs](specs/003-migracao-sdks/plan.md) | Implementada até a T4.2 (revisão aprovada); falta T4.3 (staging) |
+| [004 — Produto genérico](specs/004-produto-generico/spec.md) | Em execução: empresa como dado, marca, pacote da empresa |
 
 ## Rodar local
 
@@ -30,3 +32,6 @@ make install && make dev && make api
 ```
 
 Painel: http://localhost:4100/painel · Site: http://localhost:4100/reservas · Docs da API: http://localhost:4100/v1/docs
+
+Importar uma empresa: `make tenant-import PACK=<diretório do pacote> [DRY_RUN=1]` (formato `tenant-pack/v1`; exemplo em
+`apps/api/src/infra/database/tenant-packs/pousada-exemplo/`). O deploy escolhe a empresa por `DEFAULT_TENANT_SLUG`.

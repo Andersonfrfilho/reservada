@@ -38,7 +38,7 @@
 - [x] T2.2 `conversations-ui` no painel: workspace de conversas (assumir/devolver, resposta, janela de 24 h), editor de
   fluxos, respostas rápidas. Remove as telas próprias de conversas e simulador.
   Reaberta em 2026-11-26 (lacuna 25: o SDK não tinha respostas rápidas) e fechada no mesmo dia com `meta-whatsapp-module` 0.14.0
-  (`/v1/whatsapp/quick-replies`, picker na conversa, Robô → Respostas rápidas, seed do sítio).
+  (`/v1/whatsapp/quick-replies`, picker na conversa, Robô → Respostas rápidas, pacote da empresa).
 - [x] T2.3 `catalog-module` + `products-ui`: cardápio (categoria = seção, agenda de disponibilidade, foto) e pacotes
   (preço sob consulta, `attributes` com capacidade e o que inclui). Migração dos dados do seed. Remove tabelas e telas
   próprias de cardápio e pacotes.
@@ -74,7 +74,7 @@
   compartilhar), `buildPostMeta` no `<head>`, link "Novidades" no topo e no rodapé, botões das redes do cadastro.
   Sitemap do site junta `/public/sitemap-entries`. Seed: um post de exemplo em rascunho. Testes: post rascunho não
   aparece no público; post de outro tenant 404; recepção sem acesso ao admin.
-- [x] T2b.6 Diferenças do site em relação ao protótipo (`docs/preview/`): título do card da Casa "Casa da Roça";
+- [x] T2b.6 Diferenças do site em relação ao protótipo (o protótipo): título do card da Casa "Casa do Lago";
   etiquetas de comodidades nos cards dos chalés a partir de `attributes.amenities` do catálogo (editável no
   products-ui); contagem de dias até a estadia e botões "Adicionar à agenda" (arquivo .ics) e "Como chegar" (link de
   mapa) na área do hóspede, com as abas do protótipo. Decidido pelo Anderson (2026-11-25): nomes dos eventos ficam os do sítio; botões "Pagar" e "Cancelar" não
@@ -108,7 +108,7 @@ Escalada: gate falhou 2x → sobe um nível (haiku→sonnet→opus) e registra e
 Cada task fecha com `make typecheck` + `make test` verdes, conferência no navegador por texto (read_page/console,
 screenshot só no fim) na instância local da porta 4120, commit isolado e evidência em
 specs/003-migracao-sdks/evidence.md.
-Regras do projeto: SDK da casa antes de código à mão; nada específico do Sítio entra nos SDKs (lacuna geral = PR em
+Regras do projeto: SDK da casa antes de código à mão; nada específico do cliente piloto entra nos SDKs (lacuna geral = PR em
 adatechnology-packages, sem merge sem OK); sem PII em log; toda tela com o rodapé da Ada; login centralizado.
 Pare e pergunte antes de: merge de PR nos SDKs, deploy/Railway (T4.3), migration destrutiva, e os dois
 [NEEDS CLARIFICATION] da T2b.6 (nomes dos eventos; botões Pagar/Cancelar) — siga com o resto da task sem eles.

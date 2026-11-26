@@ -33,7 +33,7 @@ Data: 2026-11-25. Ambiente: local (Postgres em Docker `-p reservada`, API em `:4
 - Reservas: a pré-reserva do robô aparece com canal WhatsApp; Confirmar muda o status e grava "Mudou o status de uma
   reserva" no histórico; "Responder pelo WhatsApp" traz a mensagem sugerida e envia ("Mensagem enviada pelo WhatsApp").
 - Pedido antecipado pelo simulador (API): dia → horário → pessoas → categoria → prato → quantidade → observação →
-  confirmação; pedido `PED-…` aparece em Pedidos com total R$ 778,00.
+  confirmação; pedido `PED-…` aparece em Pedidos com total R$ <total>.
 - Site: pop-up de inauguração com "Condições completas em breve"; Esc fecha e não volta; pedido enviado com código;
   conta criada e "Minhas reservas" vazia (pedido feito sem login não aparece, de propósito).
 - Cookies: sem aceite nenhum rastreador carrega; com IDs de teste e aceite, carregam `fbevents.js` e `gtag/js`

@@ -1,7 +1,7 @@
 # Tasks — Spec 002 (Pacote A)
 
 Cada task fecha com `bun run typecheck` + testes + commit isolado; evidência em `evidence.md`.
-Telas fecham também com verificação no navegador (375 px e desktop) contra `docs/preview`.
+Telas fecham também com verificação no navegador (375 px e desktop) contra o protótipo.
 
 ## Fase 1 — Esqueleto
 > 🤖 Modelo: `sonnet`

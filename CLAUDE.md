@@ -6,17 +6,22 @@ Contexto do projeto para a I.A. Atualizar ao fim de toda mudança de arquitetura
 ## O que é
 
 Atendimento por WhatsApp + agenda de reservas para hospedagem rural, restaurante e locação de espaço para eventos.
-Multi-estabelecimento desde o início (`tenant`), mas com um cliente só: Sítio da Véinha.
+**Produto genérico da Ada** (regra global `~/.claude/rules/rules/generic-products.md`): um repositório para todas as
+empresas, um deploy por empresa. Tudo o que é da empresa (nome, marca, fotos, textos, links, localização, horário,
+catálogo, FAQ) é dado no banco, editável no painel; o deploy só diz qual é a empresa (`DEFAULT_TENANT_SLUG`, exposto em
+runtime por `GET /v1/public/site-config`). Sem configuração, site e painel mostram o nome e a marca do produto
+("Reservada"). Em dev a empresa é a **Pousada Exemplo** (fictícia).
 
 ## Estado
 
-- **Spec 002 (Pacote A) implementada e rodando local** (`specs/002-pacote-a/`): robô WhatsApp, painel, site
-  (formulário, área do hóspede, aviso de inauguração, `aviso.js`). Contrato da API em `specs/002-pacote-a/api-contract.md`.
-- **Spec 003 (migração para os SDKs) concluída até a T4.2** (`specs/003-migracao-sdks/`; evidência em `evidence.md`,
-  lacunas dos SDKs em `design-fase1.md`). Pendentes: T4.3 (Railway staging, só com OK do Anderson; seguir o roteiro de
-  `plan.md` § "Decisão: migrations destrutivas" — `pg_dump` antes, histórico de conversas descartado por decisão do
-  dono), e remoto git. Em 2026-11-26 entraram os SDKs publicados (PRs #20–#26, ver `evidence.md` § "SDKs publicados em 2026-11-26").
-- Spec 001 é o desenho do produto inteiro (Pacotes B e C), com perguntas abertas — não executar ainda.
+- **Spec 002 (Pacote A)** implementada (`specs/002-pacote-a/`): robô WhatsApp, painel, site (formulário, área do hóspede,
+  aviso de inauguração, `aviso.js`). Contrato da API em `specs/002-pacote-a/api-contract.md`.
+- **Spec 003 (migração para os SDKs)** concluída até a T4.2 (`specs/003-migracao-sdks/`; evidência em `evidence.md`,
+  lacunas dos SDKs em `design-fase1.md`). Pendente: T4.3 (Railway staging, só com OK do Anderson; roteiro em `plan.md`
+  § "Decisão: migrations destrutivas": `pg_dump` antes, histórico de conversas descartado por decisão do dono).
+- **Spec 004 (produto genérico)** em execução (`specs/004-produto-generico/`): fases 1–4 feitas (empresa como dado, marca,
+  pacote da empresa, limpeza do repositório); faltam a trava contra vazamento (Fase 5) e a publicação (Fase 6).
+- Spec 005 (filiais) e spec 001 (desenho do produto inteiro, Pacotes B e C, com perguntas abertas) ainda não executadas.
 
 ## Como rodar (local)
 
@@ -25,6 +30,7 @@ make install && make dev       # Postgres (compose -p reservada, porta 5442) + m
 make api                       # API em http://localhost:4100 (serve /painel e /reservas já compilados)
 make panel / make site         # Vite com hot reload em 5180 / 5181 (proxy /v1 → 4100)
 make test ENV=test             # bun test (banco reservada_test); sem ENV=test o Makefile exporta o env.dev
+make tenant-import PACK=<dir> [DRY_RUN=1]   # importa o pacote de uma empresa (idempotente, com relatório)
 make e2e                       # roteiro Playwright (scripts/e2e/README.md)
 ```
 
@@ -53,7 +59,7 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   (`QuickRepliesWorkspace`). As respostas iniciais vêm do pacote da empresa (`quickReplies.json`, idempotente por atalho). Só texto.
 - Grafos do robô: cada um nasce com `seedVersion` (`v1-` + hash do conteúdo) e `ensureBotFlows` chama `flows.reseed` no boot; `syncFaqRoutes` faz o mesmo ao mudar a
   FAQ. Grafo que o dono editou no painel nunca é tocado; os criados antes do campo contam como editados (passo único de recriação em `evidence.md`).
-- Localização do sítio ("Como chegar"): o dono cola link do Google Maps (allowlist estrita) ou lat/lng em Painel > Site;
+- Localização do estabelecimento ("Como chegar"): o dono cola link do Google Maps (allowlist estrita) ou lat/lng em Painel > Site;
   vai em `tenants.site_settings.location` (jsonb, sem coluna) e o público expõe `location` (`null` = sem botão/bloco no
   site). Normalização em `modules/tenants/shared/siteLocation.ts`. Não há coordenada fixa no código do app.
 - Envio do robô: `sendRetry` (3 tentativas, só falha de rede; timeout não repete); esgotado, `bot.reply_failed` guarda `attempts` e a conversa vai para a equipe.
@@ -88,9 +94,12 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
 - IP do cliente (rate limit): `TRUSTED_PROXY_HEADER` (`none` padrão, `x-real-ip`, `x-forwarded-for` = último salto) em `infra/http/clientIp.ts`; staging e
   produção usam `x-real-ip` (a borda do Railway sobrescreve; confirmar no staging, ver `evidence.md`). Telefone: `canonicalPhone` (com/sem o nono dígito) liga reserva e conversa.
 - Horário do pedido antecipado aceita `12`, `12h`, `12h30`, `12:30` (nó de texto + `parseClockTime` + ação `normalize_order_time`).
-- Logo de homologação: fora de produção o servidor troca `logo-veinha(-mark|-light).svg` por `-staging` (painel e site), como o favicon.
+- Marca por empresa (spec 004): logo, símbolo, versão clara e favicon enviados em Painel > Site > Marca (`/v1/settings/brand`), fotos de abertura e galeria em
+  Site > Fotos (`/v1/settings/photos`); ficam em `product_images` pelo `TenantMediaStore`, servidas por `/v1/public/:slug/media/:id` (cache, ETag, tipo pelos bytes;
+  SVG só por lista fechada que recusa, `modules/media/svgSafety.ts`). Sem marca configurada vale a marca padrão do produto. Fora de produção o app sobrepõe o 🚧 ao logo
+  (`BrandImage`) e o servidor gera o favicon de homologação (`infra/http/stagingFavicon.ts`).
 - Área do hóspede fica fora do `user-module` (decisão T3.2 em `plan.md`): contagem de dias, `.ics`, "Como chegar"
-  (coordenada provisória do centro de Ibiraci); sem Pagar/Cancelar (fora do Pacote A).
+  (a coordenada vem da localização cadastrada pela empresa); sem Pagar/Cancelar (fora do Pacote A).
 - `APP_ENV`: com `NODE_ENV=production` aceita só ausente, `staging` (favicon 🚧, simulador permitido) ou `production`.
 - **Empresa = pacote** (`tenant-pack/v1`, módulo `apps/api/src/modules/tenantPack/`): tudo o que é de uma empresa (cadastro, site, aviso,
   horário, opções do menu do robô, FAQ, cardápio, pacotes, respostas rápidas, textos do robô editados, marca, fotos e `units`) mora num
@@ -108,7 +117,7 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
 Antes de escrever qualquer peça de WhatsApp, robô/fluxo, simulador, painel de conversas, login, catálogo, modelos de
 mensagem ou agenda, consultar `../adatechnology-packages/docs/CATALOGO.md` e usar o módulo. O Pacote A foi escrito à mão
 por engano (só `meta-whatsapp-provider` veio do SDK) e está sendo migrado — plano em `specs/003-migracao-sdks/plan.md`.
-Nos SDKs só entra melhoria geral; nada do Sítio ou do Reservada.
+Nos SDKs só entra melhoria geral; nada de empresa específica nem do Reservada.
 
 ## Base reaproveitada
 
@@ -123,21 +132,18 @@ pagamento pelo WhatsApp, painel React. Antes de escrever algo dessas áreas, ver
 - Disponibilidade é garantida pelo banco (constraint de exclusão), nunca só por checagem no código.
 - Railway, workspace AdA Technology, ambientes `staging`/`production`.
 - **Toda tela fecha com a atribuição da Ada Technology no rodapé, com a marca.** Regra global em
-  `~/.claude/rules/ada-branding.md` § "Atribuição no rodapé do produto (software, não documento)"; mesmo padrão do
-  `comandada` (`apps/web/src/components/brand/AppFooter.tsx`) e do `transportada` (`Footer.component.tsx` da landing).
-  Marca branca: `© <ano> Sítio da Véinha. Todos os direitos reservados.` + `Plataforma Reservada — uma solução
-  Ada Technology` (link `https://adatechnology.com.br`, `rel="noreferrer"`, ano do relógio). Telas da própria
-  plataforma (índice, painel, WhatsApp): `© <ano> Ada Technology — Reservada`. Marca: `ada-technology.png`, copiada de
-  `transportada/apps/frontend-landing/public/icons/` (arquivo canônico da regra global) para
-  `docs/preview/assets/icons/`; componente único `docs/preview/assets/ada-attribution.js` + `.css`.
-- **Logo da Ada em documentos (propostas, contratos): onde o nome "Ada Technology" já aparece escrito ao lado ou
-  abaixo do logo (rodapés), usar só o símbolo** (`docs/preview/assets/icons/ada-technology.png`, a pirâmide), nunca o
-  logo completo com "ADA TECHNOLOGY" — senão o nome aparece duas vezes. O logo completo fica só onde o nome não
-  está escrito (topbar).
-  No rodapé, o nome aparece **uma vez só**: símbolo + a linha "© <ano> Ada Technology. Todos os direitos reservados.",
-  sem título "Ada Technology" em negrito.
-- **Orçamentos: embutir no preço o custo do plano do Claude pelos meses de desenvolvimento**, proporcional ao uso no
-  projeto (horas ÷ 120 h/mês); nunca mostrar como item ao cliente; registrar no orçamento interno o plano e o valor
-  embutido. Escala por nível: opção mais básica = Claude Pro (US$ 20/mês); intermediárias = Max 5x (US$ 100/mês);
-  a mais completa = Max 20x (US$ 200/mês). Câmbio do dia (PTAX). Entra como custo direto antes da divisão de 50% do
-  lucro com a P.O., e o preço sobe para manter a nossa parte.
+  `~/.claude/rules/rules/ada-branding.md` § "Atribuição no rodapé do produto (software, não documento)". Marca branca:
+  `© <ano> <nome da empresa>. Todos os direitos reservados.` + `Plataforma Reservada — uma solução Ada Technology` (link
+  `https://adatechnology.com.br`, `rel="noreferrer"`, ano do relógio); telas da própria plataforma: `© <ano> Ada Technology — Reservada`.
+  Implementação: `AdaAttribution.tsx` (site) e `AdaFooter.tsx` (painel), com `ada-technology.png` em `public/`.
+
+## Empresa contratante nunca entra no código (regra global `generic-products.md`)
+
+- Nome, cidade, domínio, telefone, fotos, logo ou qualquer dado de empresa real: **proibido** em seed, teste, e2e, comentário,
+  spec, evidência, commit e nome de arquivo. Specs e docs dizem "cliente piloto"; testes usam a Pousada Exemplo, telefones
+  com DDD fictício `00`.
+- Orçamento, proposta, contrato, margem, divisão de lucro e custo de ferramenta embutido no preço não ficam no repositório.
+- O pacote de uma empresa real (`tenant-pack/v1`), os documentos comerciais e o protótipo ficam em
+  `~/Documents/personal/ada-technology/projetos-fechados/<cliente>/` (`comercial/`, `dados/tenant-pack/`, `prototipo/`,
+  `historico/`), fora do git. Para subir uma empresa: `make tenant-import PACK=<dir>` e `DEFAULT_TENANT_SLUG` no deploy.
+- Antes de commitar: `git diff --cached | grep '^+' | grep -iFf ~/.config/reservada/forbidden-terms.txt` tem de sair vazio.

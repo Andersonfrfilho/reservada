@@ -52,7 +52,7 @@
 - [x] T4.2 Saem do repositório (movidos para o privado): `docs/contratos`, `docs/orcamento*`, `docs/proposta*`,
   `docs/arquivo`, `docs/imagens/proposta*`, `docs/preview`, `docs/prototipo-*.zip`, `docs/cardapio-preview`,
   `deploy/preview`, fotos e logos do cliente, `seed-data` do cliente.
-- [ ] T4.3 Specs 001–003, `README.md`, `CLAUDE.md` anonimizados ("cliente piloto"), sem preços, divisão de lucro nem regra
+- [x] T4.3 Specs 001–003, `README.md`, `CLAUDE.md` anonimizados ("cliente piloto"), sem preços, divisão de lucro nem regra
   comercial; a regra comercial do `CLAUDE.md` vai para o privado.
 
 ## Fase 5 — Trava e varredura

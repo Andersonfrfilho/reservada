@@ -29,7 +29,7 @@ mensagem" com um serviço a menos para pagar e operar.
 | Cliente da Meta (envio de texto, botões, lista, template) | `@adatechnology/meta-whatsapp-provider` (npm) | Pacote pequeno, tipado, já usado em produção no comandada |
 | Validação de assinatura do webhook | Reescrita (15 linhas, `timingSafeEqual`) | O `meta-whatsapp-module` traz fluxo, sessões e schema próprios que não cabem aqui |
 | Motor de conversa | Reescrito como máquina de estados em código + textos no banco | O do comandada é n8n/grafo de fluxo; o Pacote A pede menu editável, não editor de fluxo |
-| Painel | Reescrito, mesma linguagem visual do `docs/preview` | Domínio diferente (reservas, cardápio, pacotes) |
+| Painel | Reescrito, mesma linguagem visual do o protótipo | Domínio diferente (reservas, cardápio, pacotes) |
 
 ## 3. Monorepo
 

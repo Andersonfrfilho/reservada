@@ -11,7 +11,7 @@
 ## T1.3
 - Site lê nome, frase, cidade e região do tenant (`useSiteIdentity`): hero, rodapé, redes, compartilhar, títulos, "Como chegar", distância, `.ics`; `index.html` neutro.
 - Saiu a lista de destaques do hero (café colonial, piscina...), porque não há dado do tenant para ela; fica para a Fase 3 se o pacote precisar.
-- Sobram só nomes de arquivo de logo (`logo-veinha*.svg`, favicon), tratados na Fase 2 (T2.3).
+- Sobram só nomes de arquivo de logo (`logo-cliente*.svg`, favicon), tratados na Fase 2 (T2.3).
 - typecheck ok; test 171 pass; build ok; e2e 62/62.
 
 ## T1.4
@@ -109,5 +109,12 @@
 
 ### T4.2
 - Saíram do repositório (copiados primeiro para o pacote privado do primeiro cliente, `comercial/` e `prototipo/`, mantendo o caminho original; sha256 de cada arquivo conferido igual na cópia antes do `git rm`): comercial = 12 arquivos (contrato HTML e PDF, 2 orçamentos, 2 propostas, 4 documentos de arquivo, 2 imagens de proposta); protótipo = 182 arquivos (protótipo navegável com 37 fotos e logos, zip do protótipo, 13 imagens do cardápio, 7 imagens de tela, `deploy/preview` com 3 arquivos). Total 194 copiados, 0 divergências.
-- O app não dependia de `docs/preview` (marca de Ada e logos padrão já estão em `apps/*/public`); só comentários de código citavam os caminhos e foram neutralizados. `.gitignore` sem a linha de `docs/preview/shots`.
+- O app não dependia de o protótipo (marca de Ada e logos padrão já estão em `apps/*/public`); só comentários de código citavam os caminhos e foram neutralizados. `.gitignore` sem a linha de o protótipo.
 - typecheck ok; test 262 pass; build ok; e2e 76/76; marca (4 imagens) e fotos (2 de abertura, 7 de galeria) da instância de dev restauradas pelo próprio roteiro.
+
+### T4.3
+- Specs 001–003, evidência da 004, `README.md` e `CLAUDE.md` anonimizados: "cliente piloto", "Casa do Lago", slug e arquivos de logo genéricos, sem cidade, domínio, telefone nem agência do cliente. Spec 001: tabela de pacotes sem preço nem caução (preço é dado da empresa), pergunta sobre divisão de lucro removida, referências a documentos comerciais tiradas; decisões técnicas e histórico de engenharia mantidos.
+- `CLAUDE.md` passa a descrever o produto genérico (empresa como dado, Pousada Exemplo em dev, `make tenant-import`, pacote de empresa real em `projetos-fechados`, regra `generic-products`); a regra comercial de orçamento e a regra de logo em documentos foram copiadas para o privado (`comercial/regras-comerciais.md`) antes de sair do repositório.
+- Contagem final: `git ls-files | xargs grep -ilFf <lista>` = 0 arquivos; nenhum documento comercial rastreado (`docs/` só guarda capturas ignoradas pelo git).
+- typecheck ok; test 262 pass; build ok; e2e 76/76; marca e fotos da instância de dev restauradas pelo roteiro.
+- Nota: uma rodada de `make test` desta task terminou com 6 falhas (nomes não capturados), sem mudança de código (só documentação); duas rodadas seguintes 262/262, e o e2e 76/76. Observar se reaparece.

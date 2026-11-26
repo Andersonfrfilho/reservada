@@ -6,10 +6,14 @@ import type { Database } from '@/infra/database/connection';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
+import { purgeExpiredNonces } from './postgresNonceStore';
+
 const logger = createLogger('whatsapp.inbound-worker');
 const MAXIMUM_ATTEMPTS = 8;
 const LEASE_SECONDS = 120;
 const IDLE_WAIT_MS = 1_000;
+const MAINTENANCE_INTERVAL_MS = 60 * 60 * 1_000;
+const EXHAUSTED_JOB_RETENTION_DAYS = 7;
 
 export function conversationKeyOf(params: { readonly companyId: string; readonly whatsappNumber: string }): string {
   return `${params.companyId}:${params.whatsappNumber}`;
@@ -65,6 +69,7 @@ export type InboundWorkerParams = {
 // One loop (never setInterval): a tick only starts after the previous one ended.
 export class InboundWorker {
   private isRunning = false;
+  private lastMaintenanceAt = 0;
   private wakeUp: (() => void) | undefined;
 
   constructor(private readonly params: InboundWorkerParams) {}
@@ -76,7 +81,10 @@ export class InboundWorker {
       await this.params.process(row.payload);
       await this.params.database.execute(sql`DELETE FROM whatsapp_inbound_jobs WHERE job_id = ${row.job_id}`);
     } catch (error) {
-      logger.error('inbound job failed', { attempts: row.attempts + 1, error: describeError(error) });
+      const attempts = row.attempts + 1;
+      logger.error('inbound job failed', { attempts, error: describeError(error) });
+      // The contact's message stays unanswered from here on: this is the line an alert should catch.
+      if (attempts >= MAXIMUM_ATTEMPTS) logger.error('inbound job exhausted its attempts', { kind: row.payload.kind, attempts });
       await this.params.database.execute(sql`
         UPDATE whatsapp_inbound_jobs
         SET attempts = attempts + 1, taken_until = NULL,
@@ -85,6 +93,14 @@ export class InboundWorker {
         WHERE job_id = ${row.job_id}`);
     }
     return true;
+  }
+
+  // Expired anti-replay nonces and jobs that gave up more than a week ago; neither is read again.
+  async runMaintenance(): Promise<void> {
+    await purgeExpiredNonces(this.params.database);
+    await this.params.database.execute(sql`
+      DELETE FROM whatsapp_inbound_jobs
+      WHERE attempts >= ${MAXIMUM_ATTEMPTS} AND created_at < now() - make_interval(days => ${EXHAUSTED_JOB_RETENTION_DAYS})`);
   }
 
   async drain(): Promise<void> {
@@ -108,8 +124,16 @@ export class InboundWorker {
     this.wakeUp?.();
   }
 
+  // First tick after boot runs it, then once per interval; a failure is logged and retried at the next interval.
+  private async maintainIfDue(): Promise<void> {
+    if (Date.now() - this.lastMaintenanceAt < MAINTENANCE_INTERVAL_MS) return;
+    this.lastMaintenanceAt = Date.now();
+    await this.runMaintenance().catch((error: unknown) => logger.error('inbound worker maintenance failed', { error: describeError(error) }));
+  }
+
   private async loop(): Promise<void> {
     while (this.isRunning) {
+      await this.maintainIfDue();
       const hasProcessed = await this.processNext().catch((error: unknown) => {
         logger.error('inbound worker tick failed', { error: describeError(error) });
         return false;

@@ -152,3 +152,23 @@ O diff do design assumia as rotas do SDK (`createUserRoutes`), mas o Reservada t
 ### T2b.6 — decisões do Anderson (2026-11-25)
 - Nomes dos eventos: mantidos os do sítio.
 - Botões "Pagar" e "Cancelar" da área do hóspede: não aparecem (fora do Pacote A). Implementação de 48b472f já segue isso.
+
+
+## T3.1 — Pedidos de reserva e pedidos antecipados sobre o catalog-module
+- Auditoria: nenhuma leitura restante de tabela ou serviço próprio de pacotes/cardápio. As tabelas antigas não existem mais no schema
+  (`apps/api/src/infra/database/schema`: só `product_images`, `advance_orders`, `advance_order_items`, com `package_id`/`menu_item_id` apontando para
+  produtos do catálogo, sem FK entre schemas). `PackagesService` e `MenuItemsService` são fachadas finas sobre `catalog-module` (`createProduct`,
+  `updateProduct`, listagem por catálogo/seção); `ReservationsService.resolvePackageName` e `AdvanceOrdersService.create` leem `products` do
+  `catalog-module`. `/v1/packages` lista pelo `PackagesService` (catálogo). Nenhum código de produção mudou na T3.1.
+- Testes novos (`apps/api/src/test/reservationRequests.test.ts`, 5): pedido do site e do painel com pacote do catálogo guardam id e nome do pacote;
+  pacote inexistente é recusado (400) no site e no painel; confirmar, recusar e cancelar no painel e enviar a resposta sugerida chega ao Graph falso
+  (1 texto, para o telefone do hóspede, corpo igual à sugestão); sem mensagem do hóspede nas últimas 24 h a resposta dá 409 e nada é enviado; pedido
+  antecipado com prato do catálogo grava id, nome e preço do catálogo e prato desconhecido é recusado. O canal WhatsApp com pacote do catálogo já era
+  coberto por `botFlows.test.ts` (A4.1) e o pedido antecipado pelo robô por A2.2/A2.3.
+- Gates: `make typecheck` verde (api, painel, site); `make test ENV=test DATABASE_URL=…/reservada_sdk_test`: 67 pass, 0 fail.
+- Navegador (Playwright headless, sem screenshot, 4120 sobre `reservada_sdk`): pedido enviado pelo formulário do site (Reservar, dados, privacidade)
+  mostra o código `RES-…` e aparece no painel como Site / Pré-reserva; pedido feito no Simulador da tela dividida de Conversas (Pedido de
+  reserva, Hospedagem, Chalé 5 do catálogo, datas, pessoas, nome, sem observação, Enviar pedido) aparece no painel como WhatsApp / Pré-reserva
+  com valor R$ 420,00; Confirmar na reserva muda para Confirmada, "Responder pelo WhatsApp" traz o texto sugerido (modelo) e "Enviar" grava a
+  mensagem no histórico da conversa do simulador. Rodapé da Ada presente. Console: só 401 de `/auth/refresh` antes do login e de `/guests/me`
+  (visitante sem conta, já existia).

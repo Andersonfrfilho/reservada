@@ -1,0 +1,19 @@
+# E2E da spec 003 (T4.1)
+
+Roteiro único no navegador (Playwright, headless): simulador do painel -> pré-reserva -> painel confirma e responde ->
+hóspede cadastra, reserva logado e vê a reserva confirmada (contagem de dias, `.ics`, Como chegar). Confere o rodapé da
+Ada em cada tela e o console. Verificação por texto, DOM, console e rede; só 3 screenshots de prova no fim.
+
+```bash
+make build
+cd apps/api && DATABASE_URL=postgres://reservada:reservada@localhost:5442/reservada_sdk PORT=4120 \
+  PUBLIC_BASE_URL=http://localhost:4120 bun --env-file=../../envs/env.dev src/main.ts   # WHATSAPP_MODE=simulator
+# em outro terminal, na raiz:
+PLAYWRIGHT_DIR=/caminho/com/node_modules/playwright make e2e
+```
+
+Variáveis: `BASE_URL` (http://localhost:4120), `PLAYWRIGHT_DIR` (pasta que contém `node_modules/playwright`; o repo não
+depende de Playwright), `SHOTS_DIR` (docs/shots-003, ignorado no git), `OWNER_EMAIL`, `OWNER_PASSWORD`.
+
+Cada execução cria dados novos no banco de dev (hóspede `e2e-<id>@example.test`, duas reservas). Saída: uma linha
+`OK`/`FALHA` por verificação e código de saída 1 se algo falhar. Só roda com `WHATSAPP_MODE=simulator`.

@@ -90,7 +90,7 @@
 ## Fase 4 — Fechamento
 > 🤖 Modelo: `sonnet`
 
-- [ ] T4.1 Regressão: testes da spec 002 adaptados + e2e no navegador (simulador → pré-reserva → painel → hóspede).
+- [x] T4.1 Regressão: testes da spec 002 adaptados + e2e no navegador (simulador → pré-reserva → painel → hóspede).
 - [ ] T4.2 Revisão independente (segurança e regressão) e `CLAUDE.md`/`README.md` atualizados.
 - [ ] T4.3 ⛔ Railway staging — só com OK do Anderson.
 

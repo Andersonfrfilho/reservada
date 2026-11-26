@@ -207,3 +207,81 @@ O diff do design assumia as rotas do SDK (`createUserRoutes`), mas o Reservada t
   recarregar, o aviso não volta; faixa de redes traz Instagram, Facebook e WhatsApp do cadastro mais compartilhar; `/aviso.js` responde 200; CTA
   Reservar presente (formulário do site já provado na T3.1); rodapé "uma solução Ada Technology". Console: só 401 de `/guests/me` (visitante sem
   conta, já existia).
+
+
+## T4.1 — Regressão da spec 002 e e2e no navegador
+
+### Regressão: cenários do `main` -> suíte atual
+O `main` tem 2 arquivos de teste: `apps/api/src/test/api.test.ts` (17 testes) e `apps/api/src/modules/bot/engine/conversationEngine.test.ts` (11).
+Suíte atual: `apps/api/src/test/*.test.ts` (10 arquivos; `api.test.ts` = `A`, `botFlows.test.ts` = `B`, `reservationRequests.test.ts` = `R`,
+`siteBehavior.test.ts` = `S`, `guestAudience.test.ts` = `G`, `panelOperations.test.ts` = `P`).
+
+| Critério / cenário do `main` | Teste atual (arquivo: nome) |
+|---|---|
+| A1.6 GET devolve o desafio só com o verify token certo | A: `A1.6 webhook security > GET answers the challenge…` |
+| A1.6 POST sem assinatura válida é recusado e nada é gravado | A: `…POST without a valid signature is rejected…` |
+| A1.1/A1.7/A1.8 boas-vindas + menu, id repetido processado uma vez, log sem telefone/texto | A: `A1.1 A1.7 A1.8 inbound processing > first message is answered…` (agora também confere o log) |
+| A1.3 FAQ vem da base semeada | A: `A1.3 FAQ answer comes from the seeded knowledge base` |
+| A5.2 assumir silencia o robô, resposta da equipe sai, devolver traz o menu, auditoria | A: `A5.2 handoff in the panel > takeover silences…` |
+| A5.1 cinco senhas erradas bloqueiam | A: `five wrong passwords lock the account` |
+| A5.3 recepção não gerencia usuários nem cardápio, lista reservas | A: `front desk cannot manage users…` |
+| A5.3 último dono não se desativa | A: `the last owner cannot be deactivated` |
+| A4.2 pedido do site exige consentimento e entra pendente | A: `A4.2 site request needs the privacy consent…` |
+| A4.5 hóspede só vê as próprias reservas | A: `A4.5 a guest only sees the reservations…` (+ G: sessão do hóspede separada da equipe) |
+| A4.3 mudança de status auditada | A: `A4.3 status change is audited` |
+| Regressões de segurança (PATCH parcial, refresh reutilizado, outbox, número estrangeiro) | A: `security review regressions` (4 testes; o do outbox virou "reply that fails after the turn was claimed is not resent" porque a fila é do SDK) |
+| A2.1 upload de foto recusa o que não é imagem | A: `photo upload rejects files that are not images and serves…` |
+| A7 aviso só dentro do período | A: `the public site shows the announcement only inside its period` (+ S: desligado/futuro/encerrado) |
+| Toda rota está no OpenAPI | A: `every route is in the OpenAPI document` |
+| A1.1 primeiro contato: saudação pelo nome e menu em lista | B: `A1.1 first message greets by first name…` |
+| A1.3 FAQ por palavra-chave sem acento/caixa | B: `A1.3 free text answered from the FAQ by keyword…` (+ lista de FAQ) |
+| A1.3 texto desconhecido 2x reapresenta o menu; 3ª chama a equipe | B: `A1.3 unknown text twice…` |
+| A1.4 pedir pessoa dentro do horário vai para a fila | B: `A1.4 asking for a person inside business hours…` |
+| A1.4 fora do horário avisa o horário e **registra o retorno** | B: `A1.4 out of hours tells the business hours and records the callback request` — **adaptado nesta task**: confere o texto "Deixei seu pedido anotado" e `handoffWithinBusinessHours: false` no contexto (substitui o `handoffReason: 'requested:out_of_hours'` do motor antigo, que agora é do SDK) |
+| A1.4 robô calado em espera/humano, "menu" volta | B: `A1.4 the bot stays silent while waiting…` |
+| A1.1 saudação dentro de pacotes reapresenta o menu | B: `A1.1 a greeting while browsing packages…` |
+| A1.5 "voltar" no meio do fluxo volta ao menu | B: `A1.5 "voltar" in the middle of a flow…` |
+| A3.2 pacotes com preço, "sob consulta" e botão reservar | B: `A3.2 packages show price or the quote-only label…` |
+| A4.1 coleta e cria pré-reserva (datas inválidas/passadas recusadas; evento sem saída) | B: `A4.1 lodging from a package…` e `A4.1 event from the menu…` |
+| A2.2/A2.3 só pratos servidos no dia, pedido gravado | B: `A2.2 and A2.3 only dishes served…` (+ `A2.4 the time is a time question`, `A2.2 a wrong time three times calls the team`) |
+| Cenários só da suíte nova (sem par no `main`) | B: textos editados (A5.1/A5.4), A5.2 permissão do editor, A5.3 sugestão de resposta; R: catálogo, janela de 24 h, pedido com prato do catálogo; S: site/Pixel/formulário; G: hóspede isolado; `staticFiles`, `stayAgenda`, `content`, `packageCardDetails` |
+
+Critérios da spec 002 que o `main` nunca testava por nome e agora têm teste (P = `panelOperations.test.ts`, 3 testes novos):
+
+| Critério | Teste novo |
+|---|---|
+| A2.4 lista de pedidos filtra por status; equipe marca `confirmed`/`delivered`/`cancelled`; auditoria; status inválido 400; pedido inexistente 404 | P: `A2.4 advance orders in the panel > the list filters by status…` |
+| A5.5 horário por dia da semana: ler, salvar, dia repetido e faixa invertida 400, sem token 401 | P: `A5.5 business hours > the owner reads and saves…` |
+| A5.7 simulador só fora de produção: com `WHATSAPP_MODE=meta` as rotas respondem 404 e nada sai | P: `A5.7 simulator only outside production > …` (o simulador ligado é provado no e2e abaixo) |
+
+Removidos: nenhum cenário do `main` foi removido sem par. Mudanças de forma: o motor de estados puro (`conversationEngine.test.ts`) deixou de existir
+(o fluxo é grafo do SDK) e seus 11 cenários passaram a `botFlows.test.ts` pelo webhook assinado.
+Critérios fora do alcance de teste de API, cobertos no e2e ou por revisão: A5.6 (375 px; conferido nas tasks do painel), A6.3 (Pixel/Google só após
+aceite: T3.3, navegador), A7.2 (pop-up fecha por Esc: e2e `c`).
+
+### E2E no navegador
+Script: `scripts/e2e/spec003Regression.mjs` (Playwright headless; `make e2e`; instruções em `scripts/e2e/README.md`). API reiniciada na 4120 sobre
+`reservada_sdk` depois de `make build`. Resultado da última execução: **23/23 verificações ok**, console sem erro novo, log do servidor sem telefone,
+e-mail nem texto de mensagem.
+
+| Passo | Resultado |
+|---|---|
+| a) painel (dono), Conversas, "Novo contato de teste" em tela dividida; Pedido de reserva > Hospedagem > Chalé 5 > 20/03/2027 a 22/03/2027 > 3 pessoas > nome > sem observação | OK: resumo com pacote, datas, 3 pessoas e R$ 420,00; "foi anotado" com o código `RES-xxxxx` no chat |
+| b) Reservas: pedido em Pré-reserva, canal WhatsApp; Confirmar; "Responder pelo WhatsApp" (texto sugerido cita o código e "confirmada"); Enviar; Ver conversa | OK: a mensagem de confirmação aparece na conversa |
+| c) site `/reservas/conta`: cadastro (nome, e-mail, WhatsApp, senha) e entrada; lista vazia; `/reservas/produtos`: aviso de inauguração fecha com Esc, recusa cookies, Reservar logado (datas, pessoas, aceite LGPD); painel mostra canal Site e confirma; recarrega a conta | OK: reserva Confirmada, "Faltam 136 dias", "Adicionar à agenda" baixa `RES-xxxxx.ics` (VCALENDAR com o código, sem nome nem e-mail), "Como chegar" abre a rota do Google Maps em nova aba (`target=_blank`) |
+| d) rodapé da Ada em: login do painel, Conversas, Reservas, login da área do hóspede, reservas do hóspede, landing do site | OK (6 telas). Console: só os 401 conhecidos de `/auth/refresh` e `/guests/me` antes do login |
+
+Achados (sem bug de código):
+- O pedido feito **pelo WhatsApp** não aparece na área do hóspede, mesmo com o mesmo telefone: pela A4.5 só a reserva feita logado fica ligada à conta
+  (`reservations.guest_account_id`). O roteiro faz a pré-reserva pelo site, já logado, e confirma pelo painel (autorizado pela tarefa). Se o Anderson
+  quiser vincular por telefone/e-mail, é decisão de produto nova (spec), não regressão.
+- No site, o banner de cookies cobre o botão de envio do diálogo de pré-reserva em 1200x900 até o visitante aceitar ou recusar (o roteiro recusa
+  antes). Não bloqueia o uso real (o botão do banner está à vista), registrado para a revisão T4.2.
+- O telefone do contato de teste do simulador aparece como `+0559…` na lista de Reservas (número fictício de prévia); só cosmético, já existia na T3.1.
+
+Screenshots de prova (uma por tela, `docs/shots-003/`, ignorado no git): `1-conversa-com-codigo.png`, `2-reserva-confirmada-no-painel.png`,
+`3-area-do-hospede.png`.
+
+### Gates
+- `make typecheck`: verde (api, painel, site).
+- `make test ENV=test DATABASE_URL=postgres://reservada:reservada@localhost:5442/reservada_sdk_test`: **80 pass, 0 fail** (77 antes; +3 de `panelOperations.test.ts`; `botFlows` ganhou asserções no A1.4).

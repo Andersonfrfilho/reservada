@@ -4,7 +4,7 @@ include envs/env.$(ENV)
 export
 COMPOSE = docker compose -p $(PROJECT_NAME) --env-file envs/env.$(ENV)
 
-.PHONY: up down logs install db-migrate db-seed dev api panel site test typecheck build check
+.PHONY: up down logs install db-migrate db-seed dev api panel site test typecheck build check e2e
 
 up:
 	$(COMPOSE) up -d --wait
@@ -33,3 +33,6 @@ typecheck:
 build:
 	bun run build
 check: typecheck test
+# Precisa da API no ar em BASE_URL (padrão http://localhost:4120) e do Playwright em PLAYWRIGHT_DIR; ver scripts/e2e/README.md.
+e2e:
+	node scripts/e2e/spec003Regression.mjs

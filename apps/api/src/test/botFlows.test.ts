@@ -172,16 +172,19 @@ describe('A1 front desk', () => {
     expect(await conversationMode(chat.phone)).toBe('waiting_human');
   });
 
-  test('A1.4 out of hours tells the business hours', async () => {
+  test('A1.4 out of hours tells the business hours and records the callback request', async () => {
     const chat = openChat();
     clock = SUNDAY_10_PM_SAO_PAULO;
     try {
       await chat.text('oi');
-      expect(bodies(await chat.tap('human', 'list'))).toContain('de segunda a sábado, das 8h às 18h');
+      const reply = bodies(await chat.tap('human', 'list'));
+      expect(reply).toContain('de segunda a sábado, das 8h às 18h');
+      expect(reply).toContain('Deixei seu pedido anotado');
     } finally {
       clock = MONDAY_10_AM_SAO_PAULO;
     }
     expect(await conversationMode(chat.phone)).toBe('waiting_human');
+    expect(dataOf<{ handoffWithinBusinessHours: boolean }>((await conversationContext(chat.phone)).body).handoffWithinBusinessHours).toBe(false);
   });
 
   test('A1.4 the bot stays silent while waiting or in human mode, but "menu" brings it back while waiting', async () => {

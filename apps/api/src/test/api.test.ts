@@ -278,6 +278,29 @@ describe('security review regressions', () => {
     expect((await context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie: rotatedCookie } })).status).toBe(401);
   });
 
+  test('refresh cookie follows the remember-me choice at login', async () => {
+    const loginWith = async (rememberMe?: boolean) => {
+      const response = await context.request({
+        method: 'POST', path: '/v1/auth/login', ip: 'remember-test',
+        body: { email: environment.SEED_OWNER_EMAIL, password: environment.SEED_OWNER_PASSWORD, ...(rememberMe === undefined ? {} : { rememberMe }) },
+      });
+      expect(response.status).toBe(200);
+      return response.headers.get('set-cookie') ?? '';
+    };
+    const remembered = await loginWith(true);
+    expect(remembered).toContain('=m~');
+    expect(remembered).toContain(`Max-Age=${30 * 24 * 60 * 60}`);
+    const session = await loginWith(false);
+    expect(session).toContain('=s~');
+    expect(session).not.toContain('Max-Age');
+    const standard = await loginWith();
+    expect(standard).not.toContain('=m~');
+    expect(standard).not.toContain('=s~');
+    expect(standard).toContain('Max-Age=');
+    const refreshed = await context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie: remembered.split(';')[0] ?? '' } });
+    expect(refreshed.headers.get('set-cookie') ?? '').toContain('=m~');
+  });
+
   test('a reply that fails after the turn was claimed is not resent, and the next message is answered', async () => {
     const lines: string[] = [];
     setLogSink((line) => lines.push(line));

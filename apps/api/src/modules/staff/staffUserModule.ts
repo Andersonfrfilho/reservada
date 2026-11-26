@@ -29,6 +29,7 @@ export function createStaffUserModule(params: { readonly database: Database; rea
       accessToken: { secret: params.environment.JWT_SECRET, expiresInSeconds: ACCESS_TOKEN_TTL_SECONDS },
       refreshToken: {
         cookieName: STAFF_REFRESH_COOKIE, cookiePath: STAFF_REFRESH_COOKIE_PATH, sameSite: 'lax', reuseGraceSeconds: REFRESH_REUSE_GRACE_SECONDS,
+        rememberExpiresInSeconds: 30 * 24 * 60 * 60, sessionExpiresInSeconds: 12 * 60 * 60,
       },
     },
     hooks: {

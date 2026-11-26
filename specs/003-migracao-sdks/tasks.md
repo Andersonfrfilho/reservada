@@ -62,7 +62,7 @@
   textos por empresa editáveis em Robô → Textos; `createCatalogModuleProductsApi` do products-ui no lugar do adaptador
   próprio de paginação; "Novo contato de teste" do preview; redefinir senha de outro usuário na tela de Usuários.
   Nada disso muda comportamento visível além de passar a ser editável.
-- [ ] T2b.4 Lembrar de mim no login do painel: aplicar o diff de `design-fase1.md` § "Lembrar de mim" (lembrado 30 dias,
+- [x] T2b.4 Lembrar de mim no login do painel: aplicar o diff de `design-fase1.md` § "Lembrar de mim" (lembrado 30 dias,
   sem marcar 12 h) e os testes do item 6 de lá.
 - [ ] T2b.5 Blog "Novidades": `content-module` (migrations no `migrate.ts`, router montado no `combineModuleHttp`,
   `adminScopes: ['admin']`, identidade só para quem tem a permissão nova `content:manage` — dono e gerente, não a

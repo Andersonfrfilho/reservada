@@ -204,7 +204,7 @@ rodar `bun` direto com `DATABASE_URL` sobrescrito (conferir que variável explí
     resumo vai em `renderAboveTranscript`); o cabeçalho mostra `contactId` como telefone quando ele existe.
 13. `user-module`: sem troca de senha de outra pessoa pelo admin; `sameSite` não aceita `strict`.
 
-## Lembrar de mim (aguarda PR)
+## Lembrar de mim (APLICADO na T2b.4, 2026-11-26; as rotas próprias do Reservada tratam o cookie `m~`/`s~`, ver evidence.md)
 
 Pedido do dono: "cadê o lembrar-me" no login do painel. SDK: PR draft `adatechnology-packages#18`
 (`feat/user-remember-me`, minor em `user-contracts`/`user-module`/`user-ui`). Nada abaixo compila contra

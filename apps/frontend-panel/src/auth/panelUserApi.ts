@@ -8,10 +8,10 @@ const NOT_AVAILABLE = new ApiError(501, { code: 'NOT_AVAILABLE', message: 'Peça
 
 // Only the sign-in screen of `@adatechnology/user-ui` is used: the session itself stays in AuthContext (permissions,
 // tenant, simulator flag), so the screen signs in through it.
-export function createPanelUserApi(signIn: (params: { email: string; password: string }) => Promise<StaffMe>): UserApi {
+export function createPanelUserApi(signIn: (params: { email: string; password: string; rememberMe?: boolean }) => Promise<StaffMe>): UserApi {
   return {
     signIn: async (params) => {
-      const staff = await signIn({ email: params.email.trim(), password: params.password });
+      const staff = await signIn({ email: params.email.trim(), password: params.password, ...(params.rememberMe === undefined ? {} : { rememberMe: params.rememberMe }) });
       return {
         accessToken: '', expiresInSeconds: 0, refreshToken: '', refreshExpiresInSeconds: 0,
         user: { id: staff.id, email: staff.email, name: staff.name, role: staff.role, isActive: true },

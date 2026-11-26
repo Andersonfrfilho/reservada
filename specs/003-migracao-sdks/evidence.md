@@ -79,3 +79,18 @@ no passado, Mensagem sem texto, Atendente (no horário) (e não Botão do menu);
 "Novo contato de teste" (sem "Nova conversa de teste"); ao enviar "oi" o robô responde e o contato aparece como "Contato de teste"; geometria via JS: lista
 (x320), conversa (x590) e simulador (x992) lado a lado, mesma altura, nenhum `dialog` aberto; cardápio pagina ("Página 1 de 2", Próxima); rodapé da Ada
 presente em Robô, Usuários, Conversas e Cardápio; só dois 401 de `/auth/refresh` antes do login, nenhum erro de página.
+
+## T2b.4 — Lembrar de mim no login do painel
+O diff do design assumia as rotas do SDK (`createUserRoutes`), mas o Reservada tem rotas próprias de login/refresh/logout em
+`apps/api/src/modules/staff/staff.routes.ts`; por isso o cookie e a escolha são tratados ali, com o formato real do SDK (`m~`/`s~` + `Max-Age`).
+- API: `staffUserModule.ts` com `rememberExpiresInSeconds` 30 dias e `sessionExpiresInSeconds` 12 h. `/v1/auth/login` aceita `rememberMe` e o repassa a
+  `authenticateLocal`; o cookie leva o prefixo `m~` (lembrado, com `Max-Age`), `s~` (sem marcar, sem `Max-Age` = cookie de sessão) ou nada (campo ausente: padrão
+  do SDK, `Max-Age` padrão). `/v1/auth/refresh` lê o prefixo e mantém a escolha na rotação; `/v1/auth/logout` ignora o prefixo. `CookieInstruction.maxAgeSeconds`
+  passou a opcional (`cookies.ts` omite `Max-Age`).
+- Painel: `authApi.login`, `AuthContext.signIn`, `panelUserApi` e `LoginPage` (`showRememberMe`) levam `rememberMe`.
+- Teste novo `refresh cookie follows the remember-me choice at login`: true → `=m~` + `Max-Age=2592000`; false → `=s~` sem `Max-Age`; sem campo → sem prefixo
+  e com `Max-Age`; refresh de cookie lembrado devolve `=m~`.
+- Gates: `make typecheck` verde; `make test` (reservada_sdk_test) 46 pass, 0 fail.
+- Navegador (Playwright headless, sem screenshot, 4120): caixa "Lembrar de mim" e rodapé da Ada no login; login do dono marcado gera cookie
+  `reservada_staff_refresh` persistente (expira em ~30 dias, valor `m~…`); recarregar mantém `/painel/conversas`; erros de console: só 401 de `/auth/refresh`
+  antes do login (sem cookie), nenhum erro de página.

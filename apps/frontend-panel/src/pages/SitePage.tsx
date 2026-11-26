@@ -15,6 +15,9 @@ import '@/styles/settings.css';
 
 import { AnnouncementEditor } from './site/AnnouncementEditor';
 import { BrandEditor } from './site/BrandEditor';
+import { RestaurantEditor } from './site/RestaurantEditor';
+import { StayEditor } from './site/StayEditor';
+import { ValuesEditor } from './site/ValuesEditor';
 import { PhotosEditor } from './site/PhotosEditor';
 import { AnnouncementPreview } from './site/AnnouncementPreview';
 import { EmbedSnippet } from './site/EmbedSnippet';
@@ -74,7 +77,8 @@ export function SitePage(): ReactNode {
     setIsSaving(true);
     try {
       const links = Object.fromEntries(Object.entries(settings.socialLinks).filter(([, value]) => value)) as SocialLinks;
-      resource.setData(await saveSiteSettings({ ...settings, socialLinks: links, location: toLocationInput(locationDraft) }));
+      const values = (settings.values ?? []).filter((entry) => entry.title.trim() !== '' || entry.text.trim() !== '');
+      resource.setData(await saveSiteSettings({ ...settings, values, socialLinks: links, location: toLocationInput(locationDraft) }));
       toast.success('Configurações do site salvas.');
     } catch (caught) {
       toast.error(errorMessage(caught));
@@ -100,6 +104,9 @@ export function SitePage(): ReactNode {
                   <Field label="Região">{(props) => <input {...props} maxLength={80} value={settings.regionLabel ?? ''} onChange={(event) => setSettings({ ...settings, regionLabel: event.target.value })} />}</Field>
                 </div>
               </section>
+              <RestaurantEditor value={settings.restaurant} onChange={(restaurant) => setSettings({ ...settings, restaurant })} />
+              <StayEditor stay={settings.stay} eventSpace={settings.eventSpace} onChange={(next) => setSettings({ ...settings, ...next })} />
+              <ValuesEditor value={settings.values} onChange={(values) => setSettings({ ...settings, values })} />
               <BrandEditor />
               <PhotosEditor />
               <section className="card">

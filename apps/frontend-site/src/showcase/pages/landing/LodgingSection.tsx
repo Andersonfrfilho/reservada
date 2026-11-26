@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
+import { useSitePresentation } from '../../../context/SiteContext';
+import { Icon } from '../../components/Icon';
 import { OfferCard } from '../../components/OfferCard';
 import { SeeAllLink } from '../../components/SeeAllLink';
 import type { Offer } from '../../offer.types';
@@ -16,11 +18,20 @@ function headingFor(count: number): string {
 
 export function LodgingSection({ offers }: { readonly offers: readonly Offer[] }): ReactNode {
   const [featured, ...others] = offers;
+  const { stay: { checkIn, checkOut, breakfast }, eventSpace } = useSitePresentation();
+  const hasStayTimes = checkIn !== '' && checkOut !== '';
   return (
     <section className="section" id="hospedagem">
       <div className="section-head" data-reveal="">
         <span className="eyebrow-dark">Hospedagem</span>
         <h2>{headingFor(offers.length)}</h2>
+        {(hasStayTimes || breakfast !== '' || eventSpace.hours !== '') && (
+          <ul className="fact-row">
+            {hasStayTimes && <li><Icon name="key" />Check-in {checkIn} · check-out {checkOut}</li>}
+            {breakfast !== '' && <li><Icon name="coffee" />{breakfast}</li>}
+            {eventSpace.hours !== '' && <li><Icon name="home" />{eventSpace.hours}</li>}
+          </ul>
+        )}
       </div>
       <div id="houseOffer">{featured !== undefined && <OfferCard offer={featured} variant="feature" />}</div>
       {others.length > 0 && (

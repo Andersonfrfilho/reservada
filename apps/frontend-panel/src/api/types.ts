@@ -115,6 +115,18 @@ export type Announcement = {
   startsOn: string | null;
   endsOn: string | null;
 };
+export type RestaurantPresentation = {
+  title: string;
+  headline: string;
+  summary: string;
+  hours: string[];
+  highlights: string[];
+  amenities: string[];
+  openToVisitors: boolean;
+};
+export type SiteValue = { icon?: string; title: string; text: string };
+export type StayPresentation = { checkIn: string; checkOut: string; breakfast: string };
+export type EventSpacePresentation = { hours: string };
 export type SiteLocation = { latitude?: number; longitude?: number; mapsUrl?: string; routeUrl: string };
 export type SiteLocationInput = { mapsUrl: string; latitude: number | null; longitude: number | null };
 export type SiteSettings = {
@@ -124,6 +136,10 @@ export type SiteSettings = {
   tagline?: string;
   cityLabel?: string;
   regionLabel?: string;
+  restaurant?: RestaurantPresentation;
+  values?: SiteValue[];
+  stay?: StayPresentation;
+  eventSpace?: EventSpacePresentation;
   announcement: Announcement;
   location?: SiteLocation;
 };

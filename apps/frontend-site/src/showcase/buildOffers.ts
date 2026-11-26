@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { ShowcaseData, ShowcaseMenuItem, ShowcasePackage } from '../api/types';
+import type { ShowcaseData, ShowcaseMenuItem, ShowcasePackage, SiteRestaurant } from '../api/types';
 import type { Offer, OfferItem, OfferPhoto, OfferPrice } from './offer.types';
 import { PHOTO_LABEL } from './offerPhotos.constant';
 
@@ -94,21 +94,24 @@ function restaurantPrices(data: ShowcaseData): OfferPrice[] {
   return priced.length > 0 ? priced : [{ label: 'Cardápio', value: ON_REQUEST, note: 'no restaurante' }];
 }
 
-function restaurantOffer(data: ShowcaseData): Offer {
+const OPEN_TO_VISITORS = 'Aberto a visitantes';
+
+function restaurantOffer({ data, restaurant }: { readonly data: ShowcaseData; readonly restaurant: SiteRestaurant }): Offer {
+  const visitors = restaurant.openToVisitors ? [item('users', OPEN_TO_VISITORS)] : [];
   const dishPhotos = data.menu.sections.flatMap((section) => section.items)
     .filter((dish) => dish.photoUrl !== null)
     .map((dish) => ({ src: dish.photoUrl ?? '', alt: dish.name, label: PHOTO_LABEL.RESTAURANT }));
   return {
-    id: RESTAURANT_OFFER_ID, kind: 'restaurant', packageCategory: undefined, title: 'Restaurante', eyebrow: 'Restaurante',
-    summary: 'Veja o cardápio e reserve a sua mesa.',
+    id: RESTAURANT_OFFER_ID, kind: 'restaurant', packageCategory: undefined, title: restaurant.title === '' ? 'Restaurante' : restaurant.title, eyebrow: 'Restaurante',
+    summary: restaurant.summary === '' ? 'Veja o cardápio e reserve a sua mesa.' : restaurant.summary,
     capacity: 0,
     isPerNight: false,
-    pills: [],
+    pills: [...restaurant.highlights.map((label) => item('check-circle', label)), ...visitors],
     prices: restaurantPrices(data),
     priceCents: undefined,
-    amenities: [],
+    amenities: [...restaurant.amenities.map((label) => item('check-circle', label)), ...visitors],
     included: [],
-    schedule: [],
+    schedule: restaurant.hours.map((label) => item('clock', label)),
     rules: [],
     photos: dishPhotos,
   };
@@ -121,9 +124,9 @@ export type ShowcaseOffers = {
   readonly all: readonly Offer[];
 };
 
-export function buildOffers(data: ShowcaseData): ShowcaseOffers {
+export function buildOffers({ data, restaurant }: { readonly data: ShowcaseData; readonly restaurant: SiteRestaurant }): ShowcaseOffers {
   const lodging = data.packages.filter((pack) => pack.category === 'lodging').map(packageToOffer);
   const event = data.packages.filter((pack) => pack.category === 'event').map(packageToOffer);
-  const restaurant = restaurantOffer(data);
-  return { lodging, event, restaurant, all: [...lodging, ...event, restaurant] };
+  const restaurantOfferResult = restaurantOffer({ data, restaurant });
+  return { lodging, event, restaurant: restaurantOfferResult, all: [...lodging, ...event, restaurantOfferResult] };
 }

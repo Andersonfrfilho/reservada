@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
+import type { ShowcaseData } from '../api/types';
+import { useSitePresentation } from '../context/SiteContext';
 import { buildOffers, type ShowcaseOffers } from './buildOffers';
 
 type ShowcaseState =
@@ -10,25 +12,36 @@ type ShowcaseState =
   | { readonly status: 'error'; readonly message: string }
   | { readonly status: 'ready'; readonly offers: ShowcaseOffers };
 
+type LoadState =
+  | { readonly status: 'loading' }
+  | { readonly status: 'error'; readonly message: string }
+  | { readonly status: 'ready'; readonly data: ShowcaseData };
+
 const ShowcaseContext = createContext<ShowcaseState>({ status: 'loading' });
 
 export function ShowcaseProvider({ children }: { children: ReactNode }): ReactNode {
-  const [state, setState] = useState<ShowcaseState>({ status: 'loading' });
+  const [loaded, setLoaded] = useState<LoadState>({ status: 'loading' });
+  const { restaurant } = useSitePresentation();
 
   useEffect(() => {
     let isActive = true;
     publicApi
       .fetchShowcase()
       .then((data) => {
-        if (isActive) setState({ status: 'ready', offers: buildOffers(data) });
+        if (isActive) setLoaded({ status: 'ready', data });
       })
       .catch((error: unknown) => {
-        if (isActive) setState({ status: 'error', message: describeError(error) });
+        if (isActive) setLoaded({ status: 'error', message: describeError(error) });
       });
     return () => {
       isActive = false;
     };
   }, []);
+
+  const state = useMemo<ShowcaseState>(
+    () => (loaded.status === 'ready' ? { status: 'ready', offers: buildOffers({ data: loaded.data, restaurant }) } : loaded),
+    [loaded, restaurant],
+  );
 
   return <ShowcaseContext.Provider value={state}>{children}</ShowcaseContext.Provider>;
 }

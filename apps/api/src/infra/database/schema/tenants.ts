@@ -41,6 +41,22 @@ export type BrandMediaIds = {
   readonly faviconId?: string | undefined;
 };
 
+export type RestaurantPresentation = {
+  readonly title: string;
+  readonly headline: string;
+  readonly summary: string;
+  readonly hours: readonly string[];
+  readonly highlights: readonly string[];
+  readonly amenities: readonly string[];
+  readonly openToVisitors: boolean;
+};
+
+export type SiteValue = { readonly icon?: string | undefined; readonly title: string; readonly text: string };
+
+export type StayPresentation = { readonly checkIn: string; readonly checkOut: string; readonly breakfast: string };
+
+export type EventSpacePresentation = { readonly hours: string };
+
 export type SiteSettings = {
   readonly brand?: BrandMediaIds | undefined;
   readonly heroPhotoIds?: readonly string[] | undefined;
@@ -51,6 +67,10 @@ export type SiteSettings = {
   readonly tagline?: string | undefined;
   readonly cityLabel?: string | undefined;
   readonly regionLabel?: string | undefined;
+  readonly restaurant?: RestaurantPresentation | undefined;
+  readonly values?: readonly SiteValue[] | undefined;
+  readonly stay?: StayPresentation | undefined;
+  readonly eventSpace?: EventSpacePresentation | undefined;
   readonly announcement: Announcement;
   readonly location?: SiteLocation | undefined;
 };

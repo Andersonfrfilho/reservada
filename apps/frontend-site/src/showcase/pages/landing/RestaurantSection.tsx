@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
-import { useSitePhotos } from '../../../context/SiteContext';
+import { useSitePhotos, useSitePresentation } from '../../../context/SiteContext';
 import { Icon } from '../../components/Icon';
 import { WhatsAppAlt } from '../../components/WhatsAppAlt';
 import { useWhatsAppUrl } from '../../hooks/useWhatsAppUrl';
@@ -11,12 +11,21 @@ import { RESTAURANT_OFFER_ID } from '../../buildOffers';
 export function RestaurantSection(): ReactNode {
   const whatsAppUrl = useWhatsAppUrl();
   const sidePhoto = useSitePhotos().gallery[1];
+  const { restaurant } = useSitePresentation();
+  const heading = restaurant.headline !== '' ? restaurant.headline : restaurant.title !== '' ? restaurant.title : 'Restaurante';
   return (
     <section className="section section-warm" id="restaurante">
       <div className="split">
         <div data-reveal="">
           <span className="eyebrow-dark">Restaurante</span>
-          <h2>Restaurante</h2>
+          <h2>{heading}</h2>
+          {(restaurant.hours.length > 0 || restaurant.amenities.length > 0 || restaurant.openToVisitors) && (
+            <ul className="icon-list">
+              {restaurant.hours.map((line) => <li key={line}><Icon name="clock" />{line}</li>)}
+              {restaurant.amenities.map((line) => <li key={line}><Icon name="check-circle" />{line}</li>)}
+              {restaurant.openToVisitors && <li><Icon name="users" />Aberto a visitantes</li>}
+            </ul>
+          )}
           <div className="button-row">
             {whatsAppUrl !== undefined && (
               <a className="btn btn-primary" href={whatsAppUrl} target="_blank" rel="noreferrer"><Icon name="utensils" />Reservar mesa</a>

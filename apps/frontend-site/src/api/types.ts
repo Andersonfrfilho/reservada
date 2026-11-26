@@ -30,9 +30,30 @@ export type SiteLocation = {
   readonly routeUrl: string;
 };
 
+export type SiteRestaurant = {
+  readonly title: string;
+  readonly headline: string;
+  readonly summary: string;
+  readonly hours: readonly string[];
+  readonly highlights: readonly string[];
+  readonly amenities: readonly string[];
+  readonly openToVisitors: boolean;
+};
+
+export type SiteValue = { readonly icon?: string; readonly title: string; readonly text: string };
+
+export type SiteStay = { readonly checkIn: string; readonly checkOut: string; readonly breakfast: string };
+
+export type SitePresentation = {
+  readonly restaurant: SiteRestaurant;
+  readonly values: readonly SiteValue[];
+  readonly stay: SiteStay;
+  readonly eventSpace: { readonly hours: string };
+};
+
 export type SiteBrand = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>>;
 
-export type SiteData = {
+export type SiteData = SitePresentation & {
   readonly name: string;
   readonly brand: SiteBrand;
   readonly photos: { readonly hero: readonly string[]; readonly gallery: readonly string[] };

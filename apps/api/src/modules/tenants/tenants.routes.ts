@@ -2,6 +2,7 @@
 import { z } from 'zod';
 
 import type { AppEnvironment } from '@/config/environment';
+import type { SiteSettings } from '@/infra/database/schema';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
 import type { PackagesService } from '@/modules/catalog/packages.service';
 import { buildBrandUrls } from '@/modules/media/brand.service';
@@ -32,7 +33,37 @@ const locationSchema = z.object({
   return z.NEVER;
 });
 
+const shortTextList = (maximumItems: number, maximumLength: number) => z.array(z.string().trim().min(1).max(maximumLength)).max(maximumItems).default([]);
+
+export const restaurantSchema = z.object({
+  title: z.string().trim().max(80).default(''),
+  headline: z.string().trim().max(120).default(''),
+  summary: z.string().trim().max(400).default(''),
+  hours: shortTextList(6, 120),
+  highlights: shortTextList(6, 40),
+  amenities: shortTextList(8, 80),
+  openToVisitors: z.boolean().default(false),
+});
+
+export const siteValuesSchema = z.array(z.object({
+  icon: z.string().trim().regex(/^[a-z0-9-]{0,30}$/, 'Nome de ícone inválido').transform((value) => value || undefined).optional(),
+  title: z.string().trim().min(1).max(60),
+  text: z.string().trim().min(1).max(200),
+})).max(6).default([]);
+
+export const staySchema = z.object({
+  checkIn: z.string().trim().max(40).default(''),
+  checkOut: z.string().trim().max(40).default(''),
+  breakfast: z.string().trim().max(120).default(''),
+});
+
+export const eventSpaceSchema = z.object({ hours: z.string().trim().max(160).default('') });
+
 export const siteSettingsSchema = z.object({
+  restaurant: restaurantSchema.optional(),
+  values: siteValuesSchema,
+  stay: staySchema.optional(),
+  eventSpace: eventSpaceSchema.optional(),
   tagline: z.string().trim().max(160).default(''),
   cityLabel: z.string().trim().max(80).default(''),
   regionLabel: z.string().trim().max(80).default(''),
@@ -59,6 +90,16 @@ export const siteSettingsSchema = z.object({
     .refine((value) => !value.startsOn || !value.endsOn || value.startsOn <= value.endsOn, { message: 'O fim precisa ser depois do início', path: ['endsOn'] }),
   location: locationSchema.optional(),
 });
+
+// Blocks the company did not fill come out empty, so the site can hide them.
+function publicPresentation(settings: SiteSettings): Pick<Required<SiteSettings>, 'restaurant' | 'values' | 'stay' | 'eventSpace'> {
+  return {
+    restaurant: settings.restaurant ?? restaurantSchema.parse({}),
+    values: settings.values ?? [],
+    stay: settings.stay ?? staySchema.parse({}),
+    eventSpace: settings.eventSpace ?? eventSpaceSchema.parse({}),
+  };
+}
 
 const businessHoursSchema = z.object({
   entries: z.array(z.object({
@@ -118,8 +159,9 @@ export function buildTenantsRoutes({ tenantsService, packagesService, defaultTen
           id: item.id, name: item.name, priceCents: item.priceCents, priceNote: item.priceNote, includes: item.includes, capacity: item.capacity,
         }));
         const { socialLinks, metaPixelId, googleTagId, location, tagline = '', cityLabel = '', regionLabel = '' } = tenant.siteSettings;
+        const presentation = publicPresentation(tenant.siteSettings);
         const body = JSON.stringify({ data: {
-          name: tenant.name, tagline, cityLabel, regionLabel, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), socialLinks, metaPixelId, googleTagId,
+          name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), socialLinks, metaPixelId, googleTagId,
           photos: Object.fromEntries(Object.entries(buildSitePhotos({ slug: tenant.slug, settings: tenant.siteSettings })).map(([kind, photos]) => [kind, photos.map((photo) => photo.url)])),
           location: location === undefined ? null : { latitude: location.latitude ?? null, longitude: location.longitude ?? null, routeUrl: location.routeUrl },
           announcement: activeAnnouncement({ tenant, now: new Date() }),

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { DistanceWidget } from '../../components/DistanceWidget';
 import { Icon } from '../../components/Icon';
 import { PaymentInfo } from '../../components/PaymentInfo';
-import { useSiteIdentity } from '../../../context/SiteContext';
+import { useSiteIdentity, useSitePresentation } from '../../../context/SiteContext';
 import { useSiteLocation } from '../../hooks/useSiteLocation';
 
 export function PaymentSection(): ReactNode {
@@ -29,6 +29,28 @@ export function LocationSection(): ReactNode {
         <h3 id="location-title"><Icon name="map-pin" />Como chegar</h3>
         {placeLabel !== '' && <p>{placeLabel}</p>}
         <DistanceWidget />
+      </div>
+    </section>
+  );
+}
+
+export function ValuesSection(): ReactNode {
+  const { values } = useSitePresentation();
+  if (values.length === 0) return null;
+  return (
+    <section className="section section-teal on-dark" id="sustentabilidade">
+      <div className="section-head" data-reveal="">
+        <span className="eyebrow">O que nos move</span>
+        <h2>Cuidar do lugar e de quem vive nele</h2>
+      </div>
+      <div className="values">
+        {values.map((value) => (
+          <article key={value.title} data-reveal="">
+            <span className="value-icon"><Icon name={value.icon ?? 'sparkles'} /></span>
+            <h3>{value.title}</h3>
+            <p>{value.text}</p>
+          </article>
+        ))}
       </div>
     </section>
   );

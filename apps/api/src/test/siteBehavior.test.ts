@@ -82,6 +82,23 @@ describe('T3.3 site: notice script, social links, Pixel and Google', () => {
     expect((await saveSettings(siteSettings({ tagline: 'x'.repeat(161) }))).status).toBe(400);
   });
 
+  test('company blocks (restaurant, values, stay, event hours) come out empty when never filled and round-trip when saved', async () => {
+    expect((await saveSettings(siteSettings())).status).toBe(200);
+    expect(await publicSite()).toMatchObject({
+      restaurant: { title: '', headline: '', summary: '', hours: [], highlights: [], amenities: [], openToVisitors: false },
+      values: [], stay: { checkIn: '', checkOut: '', breakfast: '' }, eventSpace: { hours: '' },
+    });
+    const filled = {
+      restaurant: { title: 'Cozinha', headline: 'Sabores', summary: 'Resumo', hours: ['Almoço 12h'], highlights: ['Forno'], amenities: ['Varanda'], openToVisitors: true },
+      values: [{ icon: 'leaf', title: 'Natureza', text: 'Cuidado com o lugar' }, { title: 'Gente', text: 'Equipe local' }],
+      stay: { checkIn: '15h', checkOut: '12h', breakfast: 'Café incluso' }, eventSpace: { hours: 'Salão até as 22h' },
+    };
+    expect((await saveSettings(siteSettings(filled))).status).toBe(200);
+    expect(await publicSite()).toMatchObject(filled);
+    expect((await saveSettings(siteSettings({ values: [{ title: '', text: 'sem título' }] }))).status).toBe(400);
+    expect((await saveSettings(siteSettings({ restaurant: { hours: Array.from({ length: 7 }, () => 'x') } }))).status).toBe(400);
+  });
+
   test('the public site data carries social links, Pixel, Google tag and the open notice, with CORS and a short cache', async () => {
     expect((await saveSettings(siteSettings())).status).toBe(200);
     const response = await context.request({ method: 'GET', path: `/v1/public/${SLUG}/site` });

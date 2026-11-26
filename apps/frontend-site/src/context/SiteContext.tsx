@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
-import type { SiteData } from '../api/types';
+import type { SiteData, SitePresentation } from '../api/types';
 import { DEFAULT_SITE_NAME } from '../lib/constants';
 import { fetchSiteConfig, type SiteConfig } from '../lib/tenant';
 
@@ -78,4 +78,17 @@ export function useSiteBrand(): SiteBrandAssets {
 export function useSitePhotos(): SiteData['photos'] {
   const state = useSite();
   return state.status === 'ready' ? state.site.photos : { hero: [], gallery: [] };
+}
+
+const EMPTY_PRESENTATION: SitePresentation = {
+  restaurant: { title: '', headline: '', summary: '', hours: [], highlights: [], amenities: [], openToVisitors: false },
+  values: [],
+  stay: { checkIn: '', checkOut: '', breakfast: '' },
+  eventSpace: { hours: '' },
+};
+
+// Blocks the company filled in (restaurant details, values, stay and event hours); empty ones are not drawn.
+export function useSitePresentation(): SitePresentation {
+  const state = useSite();
+  return state.status === 'ready' ? state.site : EMPTY_PRESENTATION;
 }

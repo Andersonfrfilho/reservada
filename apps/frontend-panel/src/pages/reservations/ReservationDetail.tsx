@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { errorMessage } from '@/api/http';
 import { changeReservationStatus, getReservation } from '@/api/reservationsApi';
-import type { ReservationStatus } from '@/api/types';
+import type { ReservationKind, ReservationStatus } from '@/api/types';
 import { useResource } from '@/hooks/useResource';
 import { formatDateTime, formatIsoDate } from '@/lib/format';
 import { auditActionLabel, CHANNEL_LABEL, KIND_LABEL, RESERVATION_STATUS_LABEL, RESERVATION_STATUS_TONE } from '@/lib/labels';
@@ -18,6 +18,7 @@ import { ReplyPanel } from './ReplyPanel';
 
 type ReservationDetailProps = { reservationId: string; onClose: () => void; onEdit: () => void; onChanged: () => void; refreshToken: number };
 
+const DATE_LABEL: Record<ReservationKind, { start: string }> = { lodging: { start: 'Entrada' }, event: { start: 'Data do evento' }, restaurant: { start: 'Dia' } };
 const ACTIONS: { status: ReservationStatus; label: string; from: ReservationStatus[]; isDestructive: boolean }[] = [
   { status: 'confirmed', label: 'Confirmar', from: ['pending', 'refused', 'cancelled'], isDestructive: false },
   { status: 'refused', label: 'Recusar', from: ['pending'], isDestructive: true },
@@ -58,14 +59,14 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
       {!reservation && !resource.error ? <LoadingState /> : null}
       {reservation ? (
         <>
-          <div className="row"><Chip tone={RESERVATION_STATUS_TONE[reservation.status]}>{RESERVATION_STATUS_LABEL[reservation.status]}</Chip><Chip tone="peach">{CHANNEL_LABEL[reservation.channel]}</Chip><Chip tone="gray">{KIND_LABEL[reservation.kind]}</Chip>{reservation.requestType === 'quote' ? <Chip tone="amber">Pedido de orçamento</Chip> : null}</div>
+          <div className="row"><Chip tone={RESERVATION_STATUS_TONE[reservation.status]}>{RESERVATION_STATUS_LABEL[reservation.status]}</Chip><Chip tone="peach">{CHANNEL_LABEL[reservation.channel]}</Chip><Chip tone={reservation.kind === 'restaurant' ? 'teal' : 'gray'}>{KIND_LABEL[reservation.kind]}</Chip>{reservation.requestType === 'quote' ? <Chip tone="amber">Pedido de orçamento</Chip> : null}</div>
           <dl className="detail-grid detail-section">
             <div><dt>Hóspede</dt><dd>{reservation.guestName}</dd></div>
             <div><dt>Telefone</dt><dd>{reservation.guestPhoneFormatted}</dd></div>
             <div><dt>E-mail</dt><dd>{reservation.guestEmail ?? '—'}</dd></div>
-            <div><dt>Pacote</dt><dd>{reservation.packageName ?? 'Sem pacote definido'}</dd></div>
-            <div><dt>{reservation.kind === 'lodging' ? 'Entrada' : 'Data do evento'}</dt><dd>{formatIsoDate(reservation.checkIn)}</dd></div>
-            <div><dt>{reservation.kind === 'lodging' ? 'Saída' : 'Fim'}</dt><dd>{formatIsoDate(reservation.checkOut)}</dd></div>
+            {reservation.kind === 'restaurant' ? null : <div><dt>Pacote</dt><dd>{reservation.packageName ?? 'Sem pacote definido'}</dd></div>}
+            <div><dt>{DATE_LABEL[reservation.kind].start}</dt><dd>{formatIsoDate(reservation.checkIn)}</dd></div>
+            {reservation.kind === 'restaurant' ? <div><dt>Horário</dt><dd>{reservation.reservedTime ?? '—'}</dd></div> : <div><dt>{reservation.kind === 'lodging' ? 'Saída' : 'Fim'}</dt><dd>{formatIsoDate(reservation.checkOut)}</dd></div>}
             <div><dt>Pessoas</dt><dd>{reservation.guests}</dd></div>
             <div><dt>Criada em</dt><dd>{formatDateTime(reservation.createdAt)}</dd></div>
             <div className="is-wide"><dt>Observações</dt><dd>{reservation.notes || '—'}</dd></div>
@@ -78,7 +79,7 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
               {ACTIONS.filter((action) => action.from.includes(reservation.status)).map((action) => (
                 <button key={action.status} type="button" className={action.isDestructive ? 'btn btn-secondary' : 'btn btn-primary'} disabled={isBusy} onClick={() => void handleStatus(action.status, action.label, action.isDestructive)}>{action.label}</button>
               ))}
-              <button type="button" className="btn btn-secondary" onClick={onEdit}>Editar</button>
+              {reservation.kind === 'restaurant' ? null : <button type="button" className="btn btn-secondary" onClick={onEdit}>Editar</button>}
               {reservation.conversationId ? <Link className="btn btn-secondary" to={`/conversas/${reservation.conversationId}`}>Ver conversa</Link> : null}
             </div>
           </section>

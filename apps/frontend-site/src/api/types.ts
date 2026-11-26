@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 export type ReservationKind = 'lodging' | 'event';
+export type GuestReservationKind = ReservationKind | 'restaurant';
 export type ReservationStatus = 'pending' | 'confirmed' | 'refused' | 'cancelled';
 
 export type Announcement = {
@@ -54,6 +55,13 @@ export type SitePresentation = {
   readonly eventSpace: { readonly hours: string };
 };
 
+export type BusinessInterval = { readonly opensAt: string; readonly closesAt: string };
+export type PublicBusinessDay = { readonly date: string; readonly isClosed: boolean; readonly label: string; readonly intervals: readonly BusinessInterval[] };
+export type PublicBusinessHours = {
+  readonly weekly: readonly { readonly weekday: number; readonly intervals: readonly BusinessInterval[] }[];
+  readonly days: readonly PublicBusinessDay[];
+};
+
 export type SiteBrand = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>>;
 
 export type SiteData = SitePresentation & {
@@ -81,11 +89,12 @@ export type GuestMe = {
 
 export type GuestReservation = {
   readonly code: string;
-  readonly kind: ReservationKind;
+  readonly kind: GuestReservationKind;
   readonly packageName: string | null;
   readonly checkIn: string;
   readonly checkOut: string | null;
   readonly guests: number;
+  readonly reservedTime: string | null;
   readonly status: ReservationStatus;
   readonly statusLabel: string;
   readonly createdAt: string;
@@ -140,3 +149,31 @@ export type ShowcaseData = {
   readonly packages: readonly ShowcasePackage[];
   readonly menu: { readonly sections: readonly { readonly name: string; readonly items: readonly ShowcaseMenuItem[] }[] };
 };
+
+export type OrderLineBody = { readonly menuItemId: string; readonly quantity: number; readonly note: string };
+
+export type TableBookingBody = {
+  readonly guestName: string;
+  readonly guestPhone: string;
+  readonly guestEmail: string | null;
+  readonly guestCpf?: string;
+  readonly date: string;
+  readonly time: string;
+  readonly people: number;
+  readonly notes: string;
+  readonly items: readonly OrderLineBody[];
+  readonly acceptsPrivacy: true;
+};
+
+export type StayOrderBody = {
+  readonly reservationCode: string;
+  readonly date: string;
+  readonly time: string;
+  readonly people: number;
+  readonly notes: string;
+  readonly items: readonly OrderLineBody[];
+};
+
+export type SiteBookingResult = { readonly code: string; readonly status: string; readonly orderCode: string | null };
+
+export type MenuSections = { readonly sections: readonly { readonly name: string; readonly items: readonly ShowcaseMenuItem[] }[] };

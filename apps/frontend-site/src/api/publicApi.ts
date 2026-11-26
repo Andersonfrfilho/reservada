@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { resolveTenantSlug } from '../lib/tenant';
 import { request } from './request';
-import type { BookedRange, GuestMe, GuestReservation, QuoteRequestBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData } from './types';
+import type { BookedRange, GuestMe, GuestReservation, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData } from './types';
 
 const basePath = async (): Promise<string> => `/v1/public/${await resolveTenantSlug()}`;
 
@@ -15,6 +15,14 @@ export const publicApi = {
     basePath().then((base) => request<ReservationRequestResult>(`${base}/reservation-requests`, { method: 'POST', body })),
   submitQuoteRequest: (body: QuoteRequestBody): Promise<ReservationRequestResult> =>
     basePath().then((base) => request<ReservationRequestResult>(`${base}/quote-requests`, { method: 'POST', body })),
+  submitTableBooking: (body: TableBookingBody): Promise<SiteBookingResult> =>
+    basePath().then((base) => request<SiteBookingResult>(`${base}/table-bookings`, { method: 'POST', body })),
+  submitStayOrder: (body: StayOrderBody): Promise<SiteBookingResult> =>
+    basePath().then((base) => request<SiteBookingResult>(`${base}/guests/me/orders`, { method: 'POST', body })),
+  fetchBusinessHours: (params: { readonly from: string; readonly to: string }): Promise<PublicBusinessHours> =>
+    basePath().then((base) => request<PublicBusinessHours>(`${base}/business-hours?from=${params.from}&to=${params.to}`)),
+  fetchMenu: (params: { readonly date: string; readonly time: string }): Promise<MenuSections> =>
+    basePath().then((base) => request<MenuSections>(`${base}/menu?date=${params.date}&time=${params.time}`)),
   fetchBookedRanges: (params: { readonly packageId: string; readonly from: string; readonly to: string }): Promise<{ readonly ranges: readonly BookedRange[] }> =>
     basePath().then((base) => request<{ ranges: readonly BookedRange[] }>(`${base}/packages/${encodeURIComponent(params.packageId)}/booked-dates?from=${params.from}&to=${params.to}`)),
   fetchOccupiedPackageIds: (params: { readonly from: string; readonly to: string }): Promise<{ readonly packageIds: readonly string[] }> =>

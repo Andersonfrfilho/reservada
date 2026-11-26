@@ -7,7 +7,7 @@ import type { DateRange } from '../hooks/dateRange.types';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { usePopover } from '../hooks/usePopover';
 import { useScrollLock } from '../hooks/useScrollLock';
-import { addDays, diffInDays, formatDayMonth, formatRangeLabel, pluralize, toIso, today } from '../stayDates';
+import { addDays, diffInDays, formatDayMonth, formatFullDate, formatRangeLabel, pluralize, toIso, today } from '../stayDates';
 import { DateRangeMonth } from './DateRangeMonth';
 import { Icon } from './Icon';
 
@@ -27,6 +27,12 @@ type DateRangePickerProps = {
   readonly openSignal?: number;
   // Inside a dialog: one month, so the calendar fits the dialog width instead of being clipped.
   readonly isCompact?: boolean;
+  // One day instead of a range (a table booking): no end tab, no range shortcuts, a pick commits at once.
+  readonly isSingleDate?: boolean;
+  // Days that cannot be chosen at all (e.g. weekdays the restaurant is closed).
+  readonly isDayClosed?: (date: Date) => boolean;
+  // Where the calendar opens while nothing is chosen (default: today).
+  readonly startMonth?: Date | undefined;
 };
 
 function startOfMonth(date: Date): Date {
@@ -44,7 +50,7 @@ function summaryOf(checkIn: Date | undefined, checkOut: Date | undefined): strin
 
 // The prototype's date range picker (docs/preview date-range-picker.js + date-range-markup.js): trigger, Entrada/Saída
 // tabs, quick picks, months with national holidays, hover preview and a bottom sheet on narrow screens.
-export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional = false, blockedDays = NO_BLOCKED_DAYS, openSignal = 0, isCompact = false }: DateRangePickerProps): ReactNode {
+export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional = false, blockedDays = NO_BLOCKED_DAYS, openSignal = 0, isCompact = false, isSingleDate = false, isDayClosed, startMonth }: DateRangePickerProps): ReactNode {
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -58,8 +64,8 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   const [edge, setEdge] = useState<'in' | 'out'>('in');
   const picks = useMemo<readonly QuickPick[]>(() => (popover.isOpen ? listQuickPicks() : []), [popover.isOpen]);
   const monthCount = isWide && !isCompact ? 2 : 1;
-  const isComplete = checkIn !== undefined && (checkOut !== undefined || isCheckOutOptional);
-  const value = formatRangeLabel(checkIn, checkOut);
+  const isComplete = checkIn !== undefined && (checkOut !== undefined || isCheckOutOptional || isSingleDate);
+  const value = isSingleDate && checkIn !== undefined ? formatFullDate(checkIn) : formatRangeLabel(checkIn, checkOut);
   useScrollLock(popover.isOpen && !isWide);
   const isInclusive = isCheckOutOptional;
   const lastEnd = useMemo(() => (checkIn !== undefined && checkOut === undefined ? lastSelectableEnd({ checkIn, blocked: blockedDays, isInclusive }) : undefined), [checkIn, checkOut, blockedDays, isInclusive]);
@@ -74,6 +80,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
 
   // While choosing the end, days past the first held night are out of reach; a day before the start restarts the range.
   function isBlocked(date: Date): boolean {
+    if (isDayClosed?.(date) === true) return true;
     return edge === 'out' && checkIn !== undefined && checkOut === undefined && lastEnd !== undefined && date > lastEnd;
   }
 
@@ -83,8 +90,9 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
 
   function handleToggle(): void {
     if (!popover.isOpen) {
-      setFocusDate(checkIn ?? today());
-      setViewMonth(startOfMonth(checkIn ?? today()));
+      const opening = checkIn ?? (startMonth !== undefined && startMonth > today() ? startMonth : today());
+      setFocusDate(opening);
+      setViewMonth(startOfMonth(opening));
       setHover(undefined);
       setEdge('in');
     }
@@ -105,6 +113,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
 
   function handlePick(date: Date): void {
     setFocusDate(date);
+    if (isSingleDate) return commit({ checkIn: date, checkOut: undefined });
     if (edge === 'out' && checkIn !== undefined && date > checkIn) return commit({ checkIn, checkOut: date });
     setEdge('out');
     onChange({ checkIn: date, checkOut: undefined });
@@ -157,28 +166,30 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
       <button type="button" className="field-trigger" id={id} ref={triggerRef} data-trigger aria-haspopup="dialog" aria-expanded={popover.isOpen}
         aria-labelledby={`${id}Label ${id}Value`} onClick={handleToggle}>
         <Icon name="calendar" />
-        <span className={value === '' ? 'field-value is-placeholder' : 'field-value'} id={`${id}Value`}>{value === '' ? 'Escolha as datas' : value}</span>
+        <span className={value === '' ? 'field-value is-placeholder' : 'field-value'} id={`${id}Value`}>{value === '' ? isSingleDate ? 'Escolha a data' : 'Escolha as datas' : value}</span>
         <Icon name="chevron-down" className="icon-chevron" />
       </button>
       {popover.isOpen && <div className="popover-scrim" onClick={handleClose} />}
       {popover.isOpen && (
-        <div className="popover date-popover" role="dialog" aria-label="Escolher datas de entrada e saída" aria-modal={!isWide} ref={popoverRef} onKeyDown={handleDayKeyDown}>
+        <div className="popover date-popover" role="dialog" aria-label={isSingleDate ? 'Escolher a data' : 'Escolher datas de entrada e saída'} aria-modal={!isWide} ref={popoverRef} onKeyDown={handleDayKeyDown}>
           <div className="popover-head">
-            <div className="range-tabs">
+            <div className={isSingleDate ? 'range-tabs is-single' : 'range-tabs'}>
               <button type="button" className={edge === 'in' ? 'range-tab is-active' : 'range-tab'} onClick={() => setEdge('in')}>
-                <small>{isCheckOutOptional ? 'Data' : 'Entrada'}</small><strong>{checkIn === undefined ? 'Escolher' : formatDayMonth(checkIn)}</strong>
+                <small>{isCheckOutOptional || isSingleDate ? 'Data' : 'Entrada'}</small><strong>{checkIn === undefined ? 'Escolher' : formatDayMonth(checkIn)}</strong>
               </button>
-              <Icon name="arrow-right" />
-              <button type="button" className={edge === 'out' ? 'range-tab is-active' : 'range-tab'} disabled={checkIn === undefined} onClick={() => setEdge('out')}>
-                <small>{isCheckOutOptional ? 'Até' : 'Saída'}</small><strong>{checkOut === undefined ? 'Escolher' : formatDayMonth(checkOut)}</strong>
-              </button>
+              {!isSingleDate && <Icon name="arrow-right" />}
+              {!isSingleDate && (
+                <button type="button" className={edge === 'out' ? 'range-tab is-active' : 'range-tab'} disabled={checkIn === undefined} onClick={() => setEdge('out')}>
+                  <small>{isCheckOutOptional ? 'Até' : 'Saída'}</small><strong>{checkOut === undefined ? 'Escolher' : formatDayMonth(checkOut)}</strong>
+                </button>
+              )}
             </div>
             <div className="month-nav">
               <button type="button" className="icon-button" aria-label="Mês anterior" disabled={viewMonth <= startOfMonth(today())} onClick={() => handleNavigate(-1)}><Icon name="chevron-left" /></button>
               <button type="button" className="icon-button" aria-label="Próximo mês" onClick={() => handleNavigate(1)}><Icon name="chevron-right" /></button>
             </div>
           </div>
-          <div className="quick-picks" role="group" aria-label="Sugestões de datas">
+          {!isSingleDate && <div className="quick-picks" role="group" aria-label="Sugestões de datas">
             {picks.map((pick) => {
               const isSelected = checkIn !== undefined && checkOut !== undefined && diffInDays(pick.checkIn, checkIn) === 0 && diffInDays(pick.checkOut, checkOut) === 0;
               return (
@@ -188,7 +199,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
                 </button>
               );
             })}
-          </div>
+          </div>}
           <div className="months" onMouseLeave={() => setHover(undefined)}>
             {Array.from({ length: monthCount }, (_, index) => addMonths(viewMonth, index)).map((monthStart) => (
               <DateRangeMonth key={monthStart.getTime()} monthStart={monthStart} selection={selection} onPick={handlePick} onHover={handleHover} isHeld={isHeld} isBlocked={isBlocked} />
@@ -196,7 +207,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
           </div>
           <div className="popover-foot">
             <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />Feriado</span></div>
-            <strong>{summaryOf(checkIn, checkOut)}</strong>
+            <strong>{isSingleDate ? (checkIn === undefined ? 'Toque na data' : '') : summaryOf(checkIn, checkOut)}</strong>
             <div className="foot-actions">
               <button type="button" className="btn btn-ghost btn-small" onClick={handleClear}>Limpar</button>
               <button type="button" className="btn btn-primary btn-small" disabled={!isComplete} onClick={handleClose}>Pronto</button>

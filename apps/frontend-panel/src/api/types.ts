@@ -28,11 +28,11 @@ export type Message = {
   createdAt: string;
 };
 
-export type ReservationKind = 'lodging' | 'event';
+export type ReservationKind = 'lodging' | 'event' | 'restaurant';
 export type ReservationStatus = 'pending' | 'confirmed' | 'refused' | 'cancelled';
 export type ReservationChannel = 'whatsapp' | 'site' | 'panel';
 export type ReservationInput = {
-  kind: ReservationKind;
+  kind: Exclude<ReservationKind, 'restaurant'>;
   packageId: string | null;
   guestName: string;
   guestPhone: string;
@@ -42,7 +42,9 @@ export type ReservationInput = {
   guests: number;
   notes: string;
 };
-export type Reservation = ReservationInput & {
+export type Reservation = Omit<ReservationInput, 'kind'> & {
+  kind: ReservationKind;
+  reservedTime: string | null;
   requestType: 'reservation' | 'quote';
   id: string;
   code: string;
@@ -70,6 +72,7 @@ export type Pagination = { total: number; page: number; perPage: number };
 export type Paged<TItem> = { data: TItem[]; pagination: Pagination };
 
 export type OrderStatus = 'pending' | 'confirmed' | 'cancelled' | 'delivered';
+export type OrderChannel = 'whatsapp' | 'site';
 export type AdvanceOrder = {
   id: string;
   code: string;
@@ -81,8 +84,11 @@ export type AdvanceOrder = {
   people: number;
   notes: string;
   status: OrderStatus;
+  channel: OrderChannel;
+  reservationId: string | null;
+  reservationCode: string | null;
   totalCents: number;
-  items: { name: string; unitPriceCents: number; quantity: number }[];
+  items: { name: string; unitPriceCents: number; quantity: number; note: string }[];
   createdAt: string;
 };
 

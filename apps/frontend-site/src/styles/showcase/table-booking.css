@@ -1,0 +1,22 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Table booking dialog and advance-order dish picker; built from the prototype's tokens, steppers and fields. */
+.showcase .field-hint { display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; color: var(--ink-soft); font-size: 0.85rem; }
+.showcase .field-hint .icon { color: var(--teal-dark); }
+.showcase .people-stepper { justify-content: flex-start; }
+.showcase .range-tabs.is-single .range-tab { flex: 0 1 220px; }
+.showcase .dish-toggle { display: grid; gap: 12px; }
+.showcase .dish-toggle > .btn { justify-self: start; }
+.showcase .dish-picker { display: grid; gap: 14px; padding: 14px; border: 2px solid var(--line); border-radius: 14px; background: var(--cream); }
+.showcase .dish-section h4 { margin: 0 0 8px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.showcase .dish-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.showcase .dish-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--white); }
+.showcase .dish-row.is-chosen { border-color: var(--teal); background: var(--teal-tint); }
+.showcase .dish-info { display: grid; gap: 2px; line-height: 1.25; }
+.showcase .dish-info small { color: var(--ink-soft); }
+.showcase .dish-info em { font-style: normal; font-weight: 700; color: var(--teal-deep); }
+.showcase .dish-note { grid-column: 1 / -1; min-height: 44px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--white); }
+.showcase .dish-note:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+.showcase .dish-total { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink); }
+.showcase .dish-total .icon { color: var(--teal-dark); }
+.showcase .dish-hint { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--teal-tint); color: var(--ink); font-size: 0.9rem; }
+.showcase .dish-hint .icon { flex: none; color: var(--teal-dark); }

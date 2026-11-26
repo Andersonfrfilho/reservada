@@ -12,7 +12,7 @@ type ListState =
   | { readonly status: 'error'; readonly message: string }
   | { readonly status: 'ready'; readonly items: readonly GuestReservation[] };
 
-const KIND_LABELS = { lodging: 'Hospedagem', event: 'Evento' } as const;
+const KIND_LABELS = { lodging: 'Hospedagem', event: 'Evento', restaurant: 'Mesa no restaurante' } as const;
 
 export function ReservationList(): ReactNode {
   const [state, setState] = useState<ListState>({ status: 'loading' });
@@ -52,7 +52,7 @@ export function ReservationList(): ReactNode {
           </div>
           <p>{KIND_LABELS[item.kind]}{item.packageName !== null && ` · ${item.packageName}`}</p>
           <p className="reservation-meta">
-            {formatDate(item.checkIn)}
+            {formatDate(item.checkIn)}{item.reservedTime !== null && ` às ${item.reservedTime}`}
             {item.checkOut !== null && item.checkOut !== item.checkIn && ` a ${formatDate(item.checkOut)}`}
             {` · ${item.guests} ${item.guests === 1 ? 'pessoa' : 'pessoas'}`}
           </p>

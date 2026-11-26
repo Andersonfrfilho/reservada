@@ -2,7 +2,6 @@
 import type { ReactNode } from 'react';
 
 import { useBooking } from '../BookingContext';
-import { useWhatsAppUrl } from '../hooks/useWhatsAppUrl';
 import type { Offer } from '../offer.types';
 import { defaultStay, toIso } from '../stayDates';
 import { Icon } from './Icon';
@@ -10,14 +9,13 @@ import { Icon } from './Icon';
 type OfferPrimaryActionProps = { readonly offer: Offer; readonly extraClass?: string; readonly label?: string };
 
 // the prototype offerPrimaryAction: lodging "Reservar", event "Reservar data", restaurant
-// "Reservar mesa". Pacote A: the first two open the pre-reservation dialog, the restaurant goes to WhatsApp.
+// "Reservar mesa". Pacote A: the first two open the pre-reservation dialog, the restaurant opens the table booking dialog.
 export function OfferPrimaryAction({ offer, extraClass, label }: OfferPrimaryActionProps): ReactNode {
-  const { openBooking } = useBooking();
-  const whatsAppUrl = useWhatsAppUrl();
+  const { openBooking, openTable } = useBooking();
   const className = extraClass === undefined ? 'btn btn-primary' : `btn btn-primary ${extraClass}`;
   if (offer.kind === 'restaurant') {
     return (
-      <a className={className} href={whatsAppUrl} target="_blank" rel="noreferrer"><Icon name="utensils" /><span>{label ?? 'Reservar mesa'}</span></a>
+      <button type="button" className={className} onClick={openTable}><Icon name="utensils" /><span>{label ?? 'Reservar mesa'}</span></button>
     );
   }
 

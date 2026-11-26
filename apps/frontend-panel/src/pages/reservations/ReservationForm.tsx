@@ -34,7 +34,7 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
   const toast = useToast();
   const packages = useResource(listPackages, []);
   const [values, setValues] = useState<ReservationInput>({
-    kind: reservation?.kind ?? 'lodging', packageId: reservation?.packageId ?? null, guestName: reservation?.guestName ?? '',
+    kind: (reservation?.kind === 'restaurant' ? 'lodging' : reservation?.kind) ?? 'lodging', packageId: reservation?.packageId ?? null, guestName: reservation?.guestName ?? '',
     guestPhone: reservation?.guestPhone ?? '', guestEmail: reservation?.guestEmail ?? null, checkIn: reservation?.checkIn ?? todayIsoDate(),
     checkOut: reservation?.checkOut ?? null, guests: reservation?.guests ?? 2, notes: reservation?.notes ?? '',
   });

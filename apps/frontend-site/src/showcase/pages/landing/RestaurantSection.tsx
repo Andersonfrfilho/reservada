@@ -5,11 +5,11 @@ import { Link } from 'react-router-dom';
 import { useSitePhotos, useSitePresentation } from '../../../context/SiteContext';
 import { Icon } from '../../components/Icon';
 import { PhotoImage } from '../../components/PhotoImage';
-import { useWhatsAppUrl } from '../../hooks/useWhatsAppUrl';
+import { useBooking } from '../../BookingContext';
 import { RESTAURANT_OFFER_ID } from '../../buildOffers';
 
 export function RestaurantSection(): ReactNode {
-  const whatsAppUrl = useWhatsAppUrl();
+  const { openTable } = useBooking();
   const sidePhoto = useSitePhotos().gallery[1];
   const { restaurant } = useSitePresentation();
   const heading = restaurant.headline !== '' ? restaurant.headline : restaurant.title !== '' ? restaurant.title : 'Restaurante';
@@ -27,9 +27,7 @@ export function RestaurantSection(): ReactNode {
             </ul>
           )}
           <div className="button-row">
-            {whatsAppUrl !== undefined && (
-              <a className="btn btn-primary" href={whatsAppUrl} target="_blank" rel="noreferrer"><Icon name="utensils" />Reservar mesa</a>
-            )}
+            <button type="button" className="btn btn-primary" onClick={openTable}><Icon name="utensils" />Reservar mesa</button>
             <Link className="btn btn-ghost" to={`/detalhe?id=${RESTAURANT_OFFER_ID}`}><Icon name="camera" />Fotos e detalhes</Link>
           </div>
         </div>

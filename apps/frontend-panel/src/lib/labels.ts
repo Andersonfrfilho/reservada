@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { ReservationChannel, ReservationKind, ReservationStatus, OrderStatus, Role } from '@/api/types';
+import type { OrderChannel, ReservationChannel, ReservationKind, ReservationStatus, OrderStatus, Role } from '@/api/types';
 
 export const WEEKDAY_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
 export const WEEKDAY_LONG = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'] as const;
@@ -11,7 +11,8 @@ export const RESERVATION_STATUS_TONE: Record<ReservationStatus, string> = {
   pending: 'amber', confirmed: 'green', refused: 'red', cancelled: 'gray',
 };
 export const CHANNEL_LABEL: Record<ReservationChannel, string> = { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel' };
-export const KIND_LABEL: Record<ReservationKind, string> = { lodging: 'Hospedagem', event: 'Evento' };
+export const KIND_LABEL: Record<ReservationKind, string> = { lodging: 'Hospedagem', event: 'Evento', restaurant: 'Mesa' };
+export const ORDER_CHANNEL_LABEL: Record<OrderChannel, string> = { whatsapp: 'WhatsApp', site: 'Site' };
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   pending: 'Aguardando', confirmed: 'Confirmado', cancelled: 'Cancelado', delivered: 'Entregue',
 };

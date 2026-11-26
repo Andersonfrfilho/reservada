@@ -2,10 +2,11 @@
 import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 
-import { database } from '@/infra/database/connection';
+import { database, type Database } from '@/infra/database/connection';
 import { RealtimeHub } from '@/infra/http/realtimeHub';
-import { tenants } from '@/infra/database/schema';
+import { advanceOrderItems, advanceOrders, tenants } from '@/infra/database/schema';
 import { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
@@ -65,6 +66,43 @@ describe('A2.4 advance orders in the panel', () => {
 
     const audit = dataOf<{ action: string; targetId: string | null }[]>((await context.request({ method: 'GET', path: '/v1/audit', token: ownerToken })).body);
     expect(audit.filter((entry) => entry.targetId === first.id && entry.action === 'order.status_changed')).toHaveLength(3);
+  });
+});
+
+// Executor whose transaction refuses to write the order items, to prove the order is not left behind.
+function withFailingItems(): Database {
+  return new Proxy(database, {
+    get: (object, property) => {
+      if (property !== 'transaction') return Reflect.get(object, property);
+      return (callback: (transaction: unknown) => Promise<unknown>) => object.transaction((transaction) => callback(new Proxy(transaction, {
+        get: (inner, innerProperty) => {
+          if (innerProperty === 'insert') {
+            return (table: unknown) => {
+              if (table === advanceOrderItems) throw new Error('items write failed');
+              return inner.insert(table as typeof advanceOrders);
+            };
+          }
+          const value = Reflect.get(inner, innerProperty) as unknown;
+          return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(inner) : value;
+        },
+      })));
+    },
+  });
+}
+
+describe('M1 advance order is atomic', () => {
+  test('a failure writing the items rolls the order back', async () => {
+    const dish = await new MenuItemsService(createReservadaCatalogModule(database)).create({ tenantId, input: {
+      category: 'Pratos', name: 'Prato atômico', description: '', priceCents: 1_000, isAvailable: true,
+      weekdays: [0, 1, 2, 3, 4, 5, 6], serveFrom: null, serveUntil: null, position: 9,
+    } });
+    const contact = await new ContactsRepository().upsert({ executor: database, tenantId, phone: '35988880199', name: 'Atômico' });
+    const service = new AdvanceOrdersService(database, new RealtimeHub());
+    await expect(service.create({
+      executor: withFailingItems(), tenantId, contactId: contact.id, conversationId: randomUUID(), customerName: 'Atômico',
+      scheduledFor: '2031-04-10', scheduledTime: '12:00', people: 1, notes: '', items: [{ menuItemId: dish.id, quantity: 1 }],
+    })).rejects.toThrow('items write failed');
+    expect(await database.select().from(advanceOrders).where(eq(advanceOrders.customerName, 'Atômico'))).toHaveLength(0);
   });
 });
 

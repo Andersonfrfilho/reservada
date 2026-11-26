@@ -31,6 +31,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'staff.password_reset': 'Redefiniu a senha de um usuário',
   'conversation.taken_over': 'Assumiu uma conversa',
   'conversation.released': 'Devolveu uma conversa ao robô',
+  'bot.reply_failed': 'O robô não conseguiu responder uma conversa (chamar a equipe)',
   'reservation.created': 'Registrou uma reserva',
   'reservation.updated': 'Editou uma reserva',
   'reservation.status_changed': 'Mudou o status de uma reserva',

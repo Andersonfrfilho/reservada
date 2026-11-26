@@ -12,6 +12,7 @@ export const AUDIT_ACTION = {
   STAFF_PASSWORD_RESET: 'staff.password_reset',
   CONVERSATION_TAKEN_OVER: 'conversation.taken_over',
   CONVERSATION_RELEASED: 'conversation.released',
+  BOT_REPLY_FAILED: 'bot.reply_failed',
   RESERVATION_CREATED: 'reservation.created',
   RESERVATION_UPDATED: 'reservation.updated',
   RESERVATION_STATUS_CHANGED: 'reservation.status_changed',

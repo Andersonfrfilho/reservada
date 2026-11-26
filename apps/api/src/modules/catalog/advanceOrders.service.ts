@@ -57,19 +57,23 @@ export class AdvanceOrdersService {
       return { menuItemId: menuItem.id, name: menuItem.name, unitPriceCents: menuItem.priceCents, quantity: item.quantity };
     });
     const totalCents = lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
-    const order = await insertWithUniqueCode({
-      prefix: ORDER_CODE_PREFIX,
-      insert: (code) => params.executor.transaction(async (savepoint) => {
-        const [row] = await savepoint.insert(advanceOrders).values({
-          tenantId: params.tenantId, code, contactId: params.contactId, conversationId: params.conversationId,
-          customerName: params.customerName, scheduledFor: params.scheduledFor, scheduledTime: params.scheduledTime,
-          people: params.people, notes: params.notes, totalCents,
-        }).returning();
-        if (!row) throw new NotFoundError('Pedido');
-        return row;
-      }),
+    // Order and items commit together: a failure on the items must not leave an order without lines.
+    const order = await params.executor.transaction(async (transaction) => {
+      const inserted = await insertWithUniqueCode({
+        prefix: ORDER_CODE_PREFIX,
+        insert: (code) => transaction.transaction(async (savepoint) => {
+          const [row] = await savepoint.insert(advanceOrders).values({
+            tenantId: params.tenantId, code, contactId: params.contactId, conversationId: params.conversationId,
+            customerName: params.customerName, scheduledFor: params.scheduledFor, scheduledTime: params.scheduledTime,
+            people: params.people, notes: params.notes, totalCents,
+          }).returning();
+          if (!row) throw new NotFoundError('Pedido');
+          return row;
+        }),
+      });
+      await transaction.insert(advanceOrderItems).values(lines.map((line) => ({ orderId: inserted.id, ...line })));
+      return inserted;
     });
-    await params.executor.insert(advanceOrderItems).values(lines.map((line) => ({ orderId: order.id, ...line })));
     return { id: order.id, code: order.code, totalCents };
   }
 

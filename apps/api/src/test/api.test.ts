@@ -2,9 +2,12 @@
 import { createHmac, randomUUID } from 'node:crypto';
 
 import { buildInboundTextPayload } from '@adatechnology/meta-whatsapp-contracts/testing';
+import { sessions } from '@adatechnology/meta-whatsapp-module';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 
 import { environment } from '@/config/environment';
+import { database } from '@/infra/database/connection';
 import { setLogSink } from '@/shared/logging/logger';
 
 import { createTestContext, dataOf, type TestContext } from './testApplication';
@@ -311,6 +314,14 @@ describe('security review regressions', () => {
     setLogSink(undefined);
     expect(context.sent.length).toBe(before);
     expect(lines.join('\n')).toContain('flow runner failed');
+    const audit = dataOf<{ action: string; targetId: string | null; metadata: Record<string, unknown> }[]>(
+      (await context.request({ method: 'GET', path: '/v1/audit', token: ownerToken })).body,
+    );
+    const lost = audit.find((entry) => entry.action === 'bot.reply_failed');
+    expect(lost?.targetId).toBeTruthy();
+    expect(JSON.stringify(lost)).not.toContain(CONTACT_PHONE);
+    const [waiting] = await database.select({ humanRequestedAt: sessions.humanRequestedAt }).from(sessions).where(eq(sessions.id, lost?.targetId ?? ''));
+    expect(waiting?.humanRequestedAt).not.toBeNull();
     await sendInbound({ id: 'wamid.after-retry', text: 'menu' });
     expect(context.sent.length).toBeGreaterThan(before);
   });

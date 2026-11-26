@@ -2,7 +2,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 import { sessions } from '@adatechnology/meta-whatsapp-module';
-import type { ConversationModeChange, MetaWhatsAppHooks, RealtimeNotifierInterface } from '@adatechnology/meta-whatsapp-contracts';
+import type { ConversationModeChange, FlowRunnerErrorDetails, MetaWhatsAppHooks, RealtimeNotifierInterface } from '@adatechnology/meta-whatsapp-contracts';
 import { and, eq } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
@@ -49,10 +49,27 @@ const AUDIT_BY_KIND: Partial<Record<ConversationModeChange['kind'], (typeof AUDI
 export type WhatsAppHooksDependencies = {
   readonly database: Database;
   readonly contactsRepository: ContactsRepository;
+  // The module is built after its hooks, so the queue action is handed over lazily.
+  readonly requestHuman: (params: { readonly companyId: string; readonly whatsappNumber: string }) => Promise<void>;
 };
+
+// `text` and `validate-answer` fall back to a default and the contact still gets an answer; the other stages lost the reply.
+const REPLY_KEPT_STAGES: readonly FlowRunnerErrorDetails['stage'][] = ['text', 'validate-answer'];
 
 export function createWhatsAppHooks(dependencies: WhatsAppHooksDependencies): MetaWhatsAppHooks {
   const { database, contactsRepository } = dependencies;
+
+  // Without this the team only learns of a lost reply from the log: the contact waits and nobody sees it in the panel.
+  async function surfaceLostReply(details: FlowRunnerErrorDetails): Promise<void> {
+    const [session] = await database.select({ id: sessions.id }).from(sessions)
+      .where(and(eq(sessions.companyId, details.companyId), eq(sessions.whatsappNumber, details.whatsappNumber)));
+    await recordAudit({
+      executor: database, tenantId: details.companyId, actorId: undefined, actorKind: 'system', action: AUDIT_ACTION.BOT_REPLY_FAILED,
+      targetKind: 'conversation', targetId: session?.id, metadata: { stage: details.stage, flowKey: details.flowKey, nodeId: details.nodeId },
+    });
+    if (details.stage !== 'handoff') await dependencies.requestHuman({ companyId: details.companyId, whatsappNumber: details.whatsappNumber });
+  }
+
   return {
     onMessageReceived: async (_message, session, contact) => {
       await contactsRepository.upsert({
@@ -74,6 +91,10 @@ export function createWhatsAppHooks(dependencies: WhatsAppHooksDependencies): Me
     onFlowRunnerError: (error, details) => {
       logger.error('flow runner failed', {
         stage: details.stage, flowKey: details.flowKey, nodeId: details.nodeId, contact: maskPhone(details.whatsappNumber), error: describeError(error),
+      });
+      if (REPLY_KEPT_STAGES.includes(details.stage)) return;
+      return surfaceLostReply(details).catch((surfaceError: unknown) => {
+        logger.error('could not surface the lost reply to the team', { stage: details.stage, error: describeError(surfaceError) });
       });
     },
     onInboundEffectRejected: (details) => {

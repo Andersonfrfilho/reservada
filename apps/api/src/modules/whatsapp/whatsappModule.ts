@@ -12,6 +12,7 @@ import { describeBusinessHours, toModuleBusinessHours } from '@/modules/bot/shar
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
+import { BUSINESS_TIME_ZONE } from '@/shared/time/dates';
 
 import { createPostgresInboundQueue, InboundWorker } from './postgresInboundQueue';
 import { createPostgresNonceStore } from './postgresNonceStore';
@@ -23,7 +24,6 @@ import { registerBotFlows } from './flows/registerBotFlows';
 import { FLOW_KEY } from './starterFlows';
 import { createRealtimeBridge, createWhatsAppHooks } from './whatsappHooks';
 
-const FLOW_TIME_ZONE = 'America/Sao_Paulo';
 const SIMULATOR_CREDENTIAL = 'simulator';
 const NAMELESS_GREETING = 'tudo bem';
 
@@ -71,7 +71,7 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
   const editedText = (key: BotTextKey): FlowTextResolver => ({ companyId }) => params.botTexts.bodyOf({ tenantId: companyId, key });
   return {
     startFlowKey: FLOW_KEY.MAIN,
-    timeZone: FLOW_TIME_ZONE,
+    timeZone: BUSINESS_TIME_ZONE,
     globalKeywords: [
       { keywords: RESTART_KEYWORDS, target: `flow:${FLOW_KEY.MENU}` },
       { keywords: GREETING_KEYWORDS, target: 'restart' },
@@ -116,6 +116,7 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
 export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsAppModule {
   const { database } = params;
   const config = buildConfig(params);
+  let createdModule: MetaWhatsAppModule | undefined;
   const module = createMetaWhatsAppModule({
     db: database,
     config,
@@ -128,8 +129,12 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
       flowRunner: buildFlowRunner(params),
       previewContacts: params.environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR,
     },
-    hooks: createWhatsAppHooks({ database, contactsRepository: params.contactsRepository }),
+    hooks: createWhatsAppHooks({
+      database, contactsRepository: params.contactsRepository,
+      requestHuman: async (request) => { await createdModule?.conversations.requestHuman.execute(request); },
+    }),
   });
+  createdModule = module;
   registerBotFlows({
     module, services: { ...params.services, database, realtimeHub: params.realtimeHub, contactsRepository: params.contactsRepository, botTexts: params.botTexts },
   });

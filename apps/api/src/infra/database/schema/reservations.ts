@@ -66,3 +66,18 @@ export const reservations = pgTable(
     check('reservations_dates_check', sql`${table.checkOut} IS NULL OR ${table.checkOut} >= ${table.checkIn}`),
   ],
 );
+
+// One-use links that tie a reservation made on WhatsApp to a guest account; only the hash is stored.
+export const reservationClaimTokens = pgTable(
+  'reservation_claim_tokens',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id').notNull().references(() => tenants.id),
+    reservationId: uuid('reservation_id').notNull().references(() => reservations.id, { onDelete: 'cascade' }),
+    tokenHash: varchar('token_hash', { length: 128 }).notNull().unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('reservation_claim_tokens_reservation_idx').on(table.reservationId)],
+);

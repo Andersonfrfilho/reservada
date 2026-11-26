@@ -34,6 +34,7 @@ function watch(page, label) {
     if (message.type() !== 'error') return;
     const url = message.location().url ?? '';
     if (message.text().includes('401') && KNOWN_UNAUTHORIZED.some((path) => url.includes(path))) return;
+    if (message.text().includes('404') && url.includes('/reservations/claim')) return;
     consoleProblems.push(`${label}: ${message.text()} (${url})`);
   });
   page.on('pageerror', (error) => consoleProblems.push(`${label}: pageerror ${error.message}`));
@@ -95,8 +96,10 @@ async function stepA(page, shotsDir) {
   await simulator.getByText('foi anotado').waitFor();
   const code = (await simulator.innerText()).match(/RES-[A-Z0-9]{5}/)?.[0];
   check('a', 'o código da pré-reserva aparece no chat', code !== undefined, code);
+  const claimLink = (await simulator.innerText()).match(/https?:\/\/\S+\/reservas\/conta\?vincular=[\w-]{40,}/)?.[0];
+  check('a', 'a confirmação do robô traz o link para acompanhar a reserva no site', claimLink !== undefined && (await simulator.innerText()).includes('Acompanhe sua reserva no site'));
   await page.screenshot({ path: join(shotsDir, '1-conversa-com-codigo.png') });
-  return code;
+  return { code, claimLink };
 }
 
 async function openReservation(page, code) {
@@ -126,7 +129,7 @@ async function stepB(page, code, shotsDir) {
   await expectAdaFooter(page, 'd', 'Conversas do painel');
 }
 
-async function stepC(browser, ownerPage, shotsDir) {
+async function stepC(browser, ownerPage, shotsDir, whatsapp) {
   const page = await (await browser.newContext({ viewport: { width: 1200, height: 900 }, acceptDownloads: true })).newPage();
   watch(page, 'site');
   await page.goto(`${BASE_URL}/reservas/conta`);
@@ -142,7 +145,18 @@ async function stepC(browser, ownerPage, shotsDir) {
   await page.getByRole('heading', { name: 'Olá,' }).or(page.getByText('Olá,')).first().waitFor();
   check('c', 'hóspede se cadastra e entra na área', true, guestEmail.replace(/^.*@/, '***@'));
   await page.getByText('Você ainda não tem pedidos de reserva.').waitFor();
-  check('c', 'pedido feito pelo WhatsApp não é de outra conta: lista vazia (A4.5, só liga reserva feita logado)', true);
+  check('c', 'conta nova não vê reserva alheia: lista vazia até usar o link do WhatsApp (A4.5)', true);
+
+  const claimUrl = new URL(whatsapp.claimLink);
+  await page.goto(`${BASE_URL}${claimUrl.pathname}${claimUrl.search}`);
+  const whatsappCard = page.locator('article.stay-card', { hasText: whatsapp.code });
+  await whatsappCard.waitFor();
+  check('c', 'link do WhatsApp com a conta logada liga a reserva e ela aparece na lista', true, whatsapp.code);
+  check('c', 'o token sai da barra de endereço logo após a leitura', !page.url().includes('vincular'));
+  await page.getByText(`Reserva ${whatsapp.code} ligada à sua conta.`).waitFor();
+  await page.goto(`${BASE_URL}${claimUrl.pathname}${claimUrl.search}`);
+  await page.getByText(/não vale mais/).waitFor();
+  check('c', 'o mesmo link de novo é recusado (uso único)', true);
 
   await page.goto(`${BASE_URL}/reservas/produtos`);
   const notice = page.locator('.ann-dialog');
@@ -195,10 +209,11 @@ async function main() {
   const browser = await chromium.launch();
   try {
     const ownerPage = await openOwnerPanel(browser);
-    const code = await stepA(ownerPage, SHOTS_DIR);
+    const whatsapp = await stepA(ownerPage, SHOTS_DIR);
+    const { code } = whatsapp;
     await expectAdaFooter(ownerPage, 'd', 'Conversas com simulador');
     await stepB(ownerPage, code, SHOTS_DIR);
-    await stepC(browser, ownerPage, SHOTS_DIR);
+    await stepC(browser, ownerPage, SHOTS_DIR, whatsapp);
   } finally {
     await browser.close();
   }

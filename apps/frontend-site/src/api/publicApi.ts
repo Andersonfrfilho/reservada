@@ -19,6 +19,8 @@ export const publicApi = {
     request<GuestMe>(`${BASE_PATH}/guests/login`, { method: 'POST', body }),
   logoutGuest: (): Promise<void> => request<void>(`${BASE_PATH}/guests/logout`, { method: 'POST' }),
   fetchGuest: (): Promise<GuestMe> => request<GuestMe>(`${BASE_PATH}/guests/me`),
+  claimReservation: (token: string): Promise<{ code: string }> =>
+    request<{ code: string }>(`${BASE_PATH}/guests/me/reservations/claim`, { method: 'POST', body: { token } }),
   fetchGuestReservations: (): Promise<GuestReservation[]> =>
     request<GuestReservation[]>(`${BASE_PATH}/guests/me/reservations`),
 };

@@ -39,6 +39,16 @@ export function minutesFromTime(time: string): number {
   return (hours ?? 0) * 60 + (minutes ?? 0);
 }
 
+// "12", "8", "12h", "12h30", "12:30": same grammar as the SDK's time question plus a bare hour.
+export function parseClockTime(text: string): string | undefined {
+  const match = /^(\d{1,2})\s*(?::\s*(\d{2})\s*(?:h|hs|hrs?)?|(?:h|hs|hrs?)\s*(\d{2})?)?$/i.exec(text.trim());
+  if (!match) return undefined;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2] ?? match[3] ?? '0');
+  if (hours > 23 || minutes > 59) return undefined;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
 export function formatIsoDateBr(isoDate: string): string {
   const [year, month, day] = isoDate.split('-');
   return `${day}/${month}/${year}`;

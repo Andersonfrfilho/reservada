@@ -12,6 +12,7 @@ import { advanceOrderItems, advanceOrders, reservations, tenants } from '@/infra
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
+import { setLogSink } from '@/shared/logging/logger';
 
 import { createTestContext, dataOf, type SentMessage, type TestContext } from './testApplication';
 
@@ -274,9 +275,16 @@ describe('A4 reservation request', () => {
     expect(summary[0]?.body).toMatch(/Valor: ((Diária a partir de|A partir de) R\$ [\d.,]+ \(valor final confirmado pela equipe\)|Valor sob consulta)/);
     expect(summary[0]?.body).not.toMatch(/Valor: R\$/);
     expect(summary[0]?.body).toContain('Observação: Vamos levar um cachorro');
+    const logLines: string[] = [];
+    setLogSink((line) => logLines.push(line));
     const done = await chat.tap('confirm');
+    setLogSink(undefined);
     expect(bodies(done)).toMatch(/pedido de reserva \*RES-/);
     expect(bodies(done)).toContain('A data só fica garantida depois da nossa confirmação');
+    const claimLink = new RegExp(`${environment.PUBLIC_BASE_URL}/reservas/conta\\?vincular=([\\w-]{40,})`).exec(bodies(done));
+    expect(claimLink?.[1]).toBeDefined();
+    expect(bodies(done)).toContain('Acompanhe sua reserva no site');
+    expect(logLines.join('\n')).not.toContain(claimLink?.[1] ?? 'missing');
     const [row] = await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone));
     expect(row).toMatchObject({
       kind: 'lodging', packageId, guestName: PROFILE_NAME, checkIn: '2026-12-12', checkOut: '2026-12-14', guests: 4,
@@ -596,17 +604,27 @@ describe('A2 restaurant and advance order', () => {
     expect(lines.map((line) => ({ menuItemId: line.menuItemId, quantity: line.quantity }))).toEqual([{ menuItemId: chickenId, quantity: 2 }]);
   });
 
-  test('A2.4 the time is a time question: "12h30" is stored as 12:30; a bare number and an hour with no dish are refused', async () => {
+  test('A2.4 the time accepts "12" (12:00) and "12h30" (12:30); an hour with no dish and a non-time are refused', async () => {
     const chat = openChat();
     await chat.text('oi');
     await chat.tap('advance_order', 'list');
     await chat.text('08/12');
-    expect(bodies(await chat.text('12'))).toContain('Não consegui entender esse horário');
+    expect(bodies(await chat.text('8'))).toContain('Não consegui entender esse horário');
     expect(bodies(await chat.text('08h'))).toContain('Não consegui entender esse horário');
     expect(bodies(await chat.text('12h30'))).toContain('Para quantas pessoas?');
     expect(await conversationMode(chat.phone)).toBe('bot');
     const flowContext = dataOf<Record<string, unknown>>((await conversationContext(chat.phone)).body);
     expect(flowContext['orderTime']).toBe('12:30');
+  });
+
+  test('A2.5 a bare "12" is stored as 12:00', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('advance_order', 'list');
+    await chat.text('08/12');
+    expect(bodies(await chat.text('12'))).toContain('Para quantas pessoas?');
+    const flowContext = dataOf<Record<string, unknown>>((await conversationContext(chat.phone)).body);
+    expect(flowContext['orderTime']).toBe('12:00');
   });
 
   test('A2.2 a wrong time three times calls the team', async () => {

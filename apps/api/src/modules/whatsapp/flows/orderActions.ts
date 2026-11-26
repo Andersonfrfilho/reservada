@@ -4,7 +4,7 @@ import { parseFlowInteger, type ConversationSession } from '@adatechnology/meta-
 
 import { REALTIME_EVENT } from '@/infra/http/realtimeHub';
 import { formatMoney } from '@/shared/text/formatters';
-import { describeIsoDate } from '@/shared/time/dates';
+import { describeIsoDate, parseClockTime } from '@/shared/time/dates';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { botTextVariable } from '@/modules/notification/templates.constant';
@@ -67,13 +67,16 @@ export function createOrderProviders(services: BotFlowServices): ChoiceProviders
   };
 }
 
-// The runner has already turned the answer into HH:MM; this refuses an hour when no dish is served then on that day.
+// The SDK's time question refuses a bare hour ("12"), so the node is a text question and this parses the answer
+// (the next node stores HH:MM); it also refuses an hour when no dish is served then on that day.
 export function createOrderTimeValidator(services: Pick<BotFlowServices, 'menuItemsService'>): FlowAnswerValidator {
-  return async ({ companyId, node, value, context }) => {
+  return async ({ companyId, node, answer, context }) => {
     if (node.contextKey !== CONTEXT_KEY.ORDER_TIME) return undefined;
+    const time = parseClockTime(answer);
+    if (!time) return { isValid: false };
     const items = await services.menuItemsService.list({ tenantId: companyId, onlyAvailable: true });
     const date = readText(context, CONTEXT_KEY.ORDER_DATE);
-    const isServed = availableItems({ items, time: String(value), ...(date ? { date } : {}) }).length > 0;
+    const isServed = availableItems({ items, time, ...(date ? { date } : {}) }).length > 0;
     return isServed ? undefined : { isValid: false };
   };
 }
@@ -85,6 +88,9 @@ export function createOrderActions(services: BotFlowServices): FlowActions {
   return {
     [FLOW_ACTION.START_ORDER]: async () => ({
       context: { ...Object.fromEntries(ORDER_KEYS_TO_CLEAR.map((key) => [key, null])), [CONTEXT_KEY.ORDER_ITEMS]: [], [CONTEXT_KEY.INVALID_COUNT]: 0 },
+    }),
+    [FLOW_ACTION.NORMALIZE_ORDER_TIME]: async ({ context }) => ({
+      context: { [CONTEXT_KEY.ORDER_TIME]: parseClockTime(readText(context, CONTEXT_KEY.ORDER_TIME) ?? '') ?? null },
     }),
     [FLOW_ACTION.PREPARE_QUANTITY]: async ({ node, session, context }) => {
       const item = await findItem({ tenantId: session.companyId, menuItemId: readText(context, CONTEXT_KEY.ORDER_ITEM_ID) });

@@ -5,6 +5,7 @@ import { ROUTE_AUTH, defineRoute, type RequestContext, type RouteDefinition } fr
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import { reservationInputSchema } from '@/modules/reservations/reservations.routes';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
+import type { ReservationClaimsService } from './reservationClaims.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { UnauthenticatedError, ValidationError } from '@/shared/errors/AppError';
 import { readLocalClock } from '@/shared/time/dates';
@@ -12,8 +13,12 @@ import { readLocalClock } from '@/shared/time/dates';
 import { GUEST_SESSION_COOKIE, GUEST_SESSION_COOKIE_PATH, GUEST_SESSION_TTL_SECONDS, type GuestsService } from './guests.service';
 
 const TAG = 'Público';
+// Site booking requests carry no account, so the limit stays per IP (a shared proxy IP can block a whole lodge; watch for 429s).
 const requestLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
+// Per IP is only a flood guard (many guests can share one proxy IP); the tight limit is per IP + e-mail, on top of the per-account lock.
+const accountFloodLimiter = createRateLimiter({ limit: 60, windowMs: 10 * 60_000 });
 const accountLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
+const claimLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
 
 const reservationRequestSchema = reservationInputSchema.extend({
   guestEmail: z.string().trim().email('E-mail inválido').max(200),
@@ -22,6 +27,7 @@ const reservationRequestSchema = reservationInputSchema.extend({
 
 export type GuestsRoutesDependencies = {
   readonly guestsService: GuestsService;
+  readonly reservationClaimsService: ReservationClaimsService;
   readonly reservationsService: ReservationsService;
   readonly tenantsService: TenantsService;
 };
@@ -31,7 +37,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { guestsService, reservationsService, tenantsService } = dependencies;
+  const { guestsService, reservationClaimsService, reservationsService, tenantsService } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -68,7 +74,8 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         password: z.string().min(8, 'A senha precisa ter pelo menos 8 caracteres').max(200),
       }),
       handler: async (context) => {
-        accountLimiter.consume(context.ip);
+        accountFloodLimiter.consume(context.ip);
+        accountLimiter.consume(`${context.ip}:${context.body.email.toLowerCase()}`);
         const tenant = await tenantOf(context);
         const { guest, sessionToken } = await guestsService.register({ tenantId: tenant.id, ...context.body });
         return { status: 201, data: guest, cookies: [sessionCookie(sessionToken, GUEST_SESSION_TTL_SECONDS)] };
@@ -78,7 +85,8 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
       method: 'POST', path: '/v1/public/:slug/guests/login', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Entrar na área do hóspede',
       bodySchema: z.object({ email: z.string().trim().email('E-mail inválido'), password: z.string().min(1).max(200) }),
       handler: async (context) => {
-        accountLimiter.consume(context.ip);
+        accountFloodLimiter.consume(context.ip);
+        accountLimiter.consume(`${context.ip}:${context.body.email.toLowerCase()}`);
         const tenant = await tenantOf(context);
         const { guest, sessionToken } = await guestsService.login({ tenantId: tenant.id, ...context.body });
         return { data: guest, cookies: [sessionCookie(sessionToken, GUEST_SESSION_TTL_SECONDS)] };
@@ -98,6 +106,17 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     defineRoute({
       method: 'GET', path: '/v1/public/:slug/guests/me/reservations', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Minhas reservas',
       handler: async (context) => ({ data: await guestsService.listReservations(await guestOf(context)) }),
+    }),
+    defineRoute({
+      method: 'POST', path: '/v1/public/:slug/guests/me/reservations/claim', auth: ROUTE_AUTH.PUBLIC, tag: TAG,
+      summary: 'Ligar à minha conta a reserva feita pelo WhatsApp',
+      bodySchema: z.object({ token: z.string().trim().min(20).max(200) }),
+      handler: async (context) => {
+        const principal = await guestOf(context);
+        claimLimiter.consume(`${context.ip}:${principal.guestId}`);
+        const claimed = await reservationClaimsService.claim({ tenantId: principal.tenantId, guestId: principal.guestId, token: context.body.token });
+        return { data: claimed };
+      },
     }),
   ];
 }

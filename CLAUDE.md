@@ -68,6 +68,14 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   disponibilidade nem pagamento online (Cláusulas 1.5/1.9): valor é "Diária a partir de …, valor final confirmado pela
   equipe". Grafos gravados mandam sobre o seed: mudança de fluxo em banco existente exige apagar o grafo afetado
   (`evidence.md` § "Bancos existentes").
+- Reserva do WhatsApp na área do hóspede (2026-11-26): o robô cria um token de uso único (hash em `reservation_claim_tokens`, 30 dias) e o texto
+  `reservation_confirmed` leva `{{reservationClaimUrl}}` (`PUBLIC_BASE_URL/reservas/conta?vincular=<token>`). O site lê o token só em memória,
+  tira da URL (`history.replaceState`) e, com o hóspede logado, chama `POST /v1/public/:slug/guests/me/reservations/claim` `{ token }`
+  (404 genérico, 409 se a reserva é de outra conta, 401 sem login, rate limit). Nunca ligar reserva por telefone digitado no cadastro.
+- IP do cliente (rate limit): `TRUSTED_PROXY_HEADER` (`none` padrão, `x-real-ip`, `x-forwarded-for` = último salto) em `infra/http/clientIp.ts`; staging e
+  produção usam `x-real-ip` (a borda do Railway sobrescreve; confirmar no staging, ver `evidence.md`). Telefone: `canonicalPhone` (com/sem o nono dígito) liga reserva e conversa.
+- Horário do pedido antecipado aceita `12`, `12h`, `12h30`, `12:30` (nó de texto + `parseClockTime` + ação `normalize_order_time`).
+- Logo de homologação: fora de produção o servidor troca `logo-veinha(-mark|-light).svg` por `-staging` (painel e site), como o favicon.
 - Área do hóspede fica fora do `user-module` (decisão T3.2 em `plan.md`): contagem de dias, `.ics`, "Como chegar"
   (coordenada provisória do centro de Ibiraci); sem Pagar/Cancelar (fora do Pacote A).
 - `APP_ENV`: com `NODE_ENV=production` aceita só ausente, `staging` (favicon 🚧, simulador permitido) ou `production`.

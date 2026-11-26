@@ -103,7 +103,7 @@ export function createReservationProviders(services: BotFlowServices): ChoicePro
 }
 
 export function createReservationActions(services: BotFlowServices): FlowActions {
-  const { packagesService, contactsRepository, reservationsService, database, botTexts } = services;
+  const { packagesService, contactsRepository, reservationsService, reservationClaimsService, database, botTexts } = services;
   const contactName = (params: { readonly tenantId: string; readonly phone: string }) =>
     contactsRepository.findName({ executor: database, ...params });
   return {
@@ -172,7 +172,11 @@ export function createReservationActions(services: BotFlowServices): FlowActions
           guestPhone: `+${session.whatsappNumber}`, guestEmail: null, checkIn, checkOut, guests, notes,
         },
       });
-      const confirmation = await botTexts.renderBotText({ tenantId: session.companyId, key: 'reservation_confirmed', variables: { reservationCode: reservation.code } });
+      const claimToken = await reservationClaimsService.issue({ tenantId: session.companyId, reservationId: reservation.id });
+      const confirmation = await botTexts.renderBotText({
+        tenantId: session.companyId, key: 'reservation_confirmed',
+        variables: { reservationCode: reservation.code, reservationClaimUrl: reservationClaimsService.buildLink(claimToken) },
+      });
       return { context: { [CONTEXT_KEY.RESERVATION_CODE]: reservation.code, [botTextVariable('reservation_confirmed')]: confirmation } };
     },
   };

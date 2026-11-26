@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { AuthTabs } from '../components/AuthTabs';
 import { useGuest } from '../context/GuestContext';
+import { useReservationClaim } from '../hooks/useReservationClaim';
 import { AdaAttribution } from '../showcase/components/AdaAttribution';
 import { Icon } from '../showcase/components/Icon';
 import { AccountTabs } from './AccountTabs';
@@ -11,6 +12,8 @@ import { AccountTabs } from './AccountTabs';
 // docs/preview/conta.html: own header, login card, then the guest's bookings. Pacote A has no chat tab nor profile editing.
 export function AccountPage(): ReactNode {
   const { guest, isChecking, logout } = useGuest();
+  const claim = useReservationClaim({ isChecking, isLoggedIn: guest !== undefined });
+  const isClaiming = claim.status === 'claiming';
   useEffect(() => {
     document.title = 'Minha conta — Sítio da Véinha';
   }, []);
@@ -30,15 +33,21 @@ export function AccountPage(): ReactNode {
           <section className="login-card" aria-labelledby="loginTitle">
             <img className="login-logo" src={`${import.meta.env.BASE_URL}logo-veinha.svg`} alt="Logotipo do Sítio da Véinha" width="96" height="156" />
             <h1 id="loginTitle">Área do hóspede</h1>
+            {claim.status === 'waiting-login' && (
+              <p className="empty-note" role="status"><Icon name="receipt" />Entre ou crie sua conta para ver a reserva que você fez pelo WhatsApp.</p>
+            )}
             <AuthTabs />
           </section>
         )}
-        {!isChecking && guest !== undefined && (
+        {!isChecking && guest !== undefined && isClaiming && <p className="showcase-state" role="status">Ligando sua reserva à conta…</p>}
+        {!isChecking && guest !== undefined && !isClaiming && (
           <section className="dashboard">
             <div className="welcome">
               <span className="avatar" aria-hidden="true"><Icon name="user" /></span>
               <div><p>Olá,</p><h1>{guest.name.split(' ')[0] ?? guest.name}</h1></div>
             </div>
+            {claim.status === 'done' && <p className="empty-note" role="status"><Icon name="check-circle" />Reserva {claim.code} ligada à sua conta.</p>}
+            {claim.status === 'failed' && <p className="empty-note" role="alert"><Icon name="x-circle" />{claim.message}</p>}
             <AccountTabs guest={guest} />
           </section>
         )}

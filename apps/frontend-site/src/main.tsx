@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './App';
+import { captureClaimToken } from './lib/claimToken';
 import './styles/base.css';
 import './styles/layout.css';
 import './styles/forms.css';
@@ -23,6 +24,8 @@ import './styles/showcase/detail.css';
 import './styles/showcase/products.css';
 import './styles/showcase/app.css';
 import './styles/showcase/account.css';
+
+captureClaimToken();
 
 const rootElement = document.getElementById('root');
 if (rootElement === null) throw new Error('Root element not found');

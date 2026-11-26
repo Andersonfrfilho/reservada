@@ -68,6 +68,7 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 53 | Menu Empresa (CNPJ, marca, cores, fonte, endereço, certificado A1) | ⏳ | — |
 | 54 | Sino de notificações em tempo real | ⏳ | — |
 | 55 | Resumo da conversa sem texto inacessível (tooltip ou lista completa) | ⏳ | — |
+| 55b | Robô: "sair/cancelar/voltar/menu/atendente" em qualquer passo + teste real de todos os fluxos (tabela passou/falhou) | ⏳ | docs/bot-e2e-matrix.md |
 | 56 | Fontes do projeto | ❓ escolher A, B ou C | fontes-landing.png |
 | 57 | Pacote "Master": tirar ou renomear | ❓ | — |
 | 58 | Três domínios (site, app, painel) | ❓ | — |
@@ -93,4 +94,5 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | R12 | Bancos de teste extras criados durante o trabalho (reservada_test_avatar, reservada_guestcpf_test, reservada_007_test) | ⏳ limpar ao final |
 | R13 | Conversas de simulador soltas em números de teste | ⏳ limpar ao final |
 | R15 | Servidor local sem PUBLIC_BASE_URL gerava links com a porta errada (4100) → reiniciado com a URL certa | ✅ |
+| R16 | Afirmei que todos os fluxos do robô estavam testados sem ter testado os comandos globais no meio dos fluxos | ⏳ matriz completa |
 | R14 | Pré-reservas de teste do hóspede fictício no banco do cliente piloto (RES-ADS5R, RES-7298H…) | ⏳ limpar |

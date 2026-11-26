@@ -237,6 +237,7 @@ async function stepReveal(browser) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   await page.goto(`${BASE_URL}/reservas/`);
   await page.waitForSelector('footer');
+  await page.waitForLoadState('networkidle');
   const total = await page.locator('[data-reveal]').count();
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y <= height; y += 400) {

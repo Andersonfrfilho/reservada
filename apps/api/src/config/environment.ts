@@ -48,7 +48,7 @@ const environmentSchema = z
 const PRODUCTION_RUNTIME_APP_ENVIRONMENTS: ReadonlySet<string> = new Set(['staging', 'production']);
 
 export type Environment = z.infer<typeof environmentSchema>;
-type AppEnvironment = 'development' | 'test' | 'staging' | 'production';
+export type AppEnvironment = 'development' | 'test' | 'staging' | 'production';
 
 export function resolveAppEnvironment(value: { readonly NODE_ENV: string; readonly APP_ENV?: AppEnvironment | undefined }): AppEnvironment {
   if (value.APP_ENV) return value.APP_ENV;

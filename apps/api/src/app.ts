@@ -101,7 +101,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildReservationsRoutes({ reservationsService, conversationsService, tenantsService, botTexts }),
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
-    ...buildTenantsRoutes({ tenantsService, packagesService }),
+    ...buildTenantsRoutes({ tenantsService, packagesService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment) }),
     ...buildShowcaseRoutes({ tenantsService, packagesService, menuItemsService }),
     ...buildGuestsRoutes({ guestsService, reservationClaimsService, reservationsService, tenantsService }),
   ];

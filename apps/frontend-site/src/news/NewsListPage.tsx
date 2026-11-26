@@ -3,7 +3,7 @@ import { useEffect, type ReactNode } from 'react';
 import { PostListPage } from '@adatechnology/content-ui';
 import { Link, useSearchParams } from 'react-router-dom';
 
-import { CLIENT_NAME } from '../lib/constants';
+import { useSiteName } from '../context/SiteContext';
 import { Icon } from '../showcase/components/Icon';
 import { NewsProvider } from './NewsProvider';
 
@@ -22,9 +22,10 @@ export function NewsListPage(): ReactNode {
   const [searchParams] = useSearchParams();
   const page = Math.max(FIRST_PAGE, Number(searchParams.get('page')) || FIRST_PAGE);
   const tag = searchParams.get('tag') ?? undefined;
+  const siteName = useSiteName();
   useEffect(() => {
-    document.title = `Novidades — ${CLIENT_NAME}`;
-  }, []);
+    document.title = `Novidades — ${siteName}`;
+  }, [siteName]);
   return (
     <main className="catalog news-page" id="catalog">
       <Link className="detail-back" to="/"><Icon name="arrow-left" /><span>Voltar ao início</span></Link>

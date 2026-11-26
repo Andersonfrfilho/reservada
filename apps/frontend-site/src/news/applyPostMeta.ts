@@ -1,8 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { buildPostMeta } from '@adatechnology/content-ui';
 
-import { CLIENT_NAME } from '../lib/constants';
-
 type PublicPost = Parameters<typeof buildPostMeta>[0];
 type HeadEntry = { readonly attribute: 'name' | 'property' | 'rel'; readonly key: string; readonly value: string };
 
@@ -16,8 +14,9 @@ function writeEntry(entry: HeadEntry): HTMLElement {
 }
 
 // Puts the post's title, description, canonical and Open Graph tags in the <head>; returns the cleanup.
-export function applyPostMeta(post: PublicPost, url: string): () => void {
-  const meta = buildPostMeta(post, { url, siteName: CLIENT_NAME });
+export function applyPostMeta(params: { readonly post: PublicPost; readonly url: string; readonly siteName: string }): () => void {
+  const { post, url, siteName } = params;
+  const meta = buildPostMeta(post, { url, siteName });
   const previousTitle = document.title;
   document.title = meta.title;
   const { openGraph } = meta;
@@ -28,7 +27,7 @@ export function applyPostMeta(post: PublicPost, url: string): () => void {
     { attribute: 'property', key: 'og:title', value: openGraph.title },
     { attribute: 'property', key: 'og:description', value: openGraph.description },
     { attribute: 'property', key: 'og:url', value: openGraph.url },
-    { attribute: 'property', key: 'og:site_name', value: CLIENT_NAME },
+    { attribute: 'property', key: 'og:site_name', value: siteName },
     { attribute: 'property', key: 'article:published_time', value: openGraph.publishedTime },
     { attribute: 'property', key: 'article:modified_time', value: openGraph.modifiedTime },
     ...(openGraph.image ? [{ attribute: 'property', key: 'og:image', value: openGraph.image } as const] : []),

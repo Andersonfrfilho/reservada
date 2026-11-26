@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
-import { CLIENT_NAME } from '../../lib/constants';
+import { useSiteName } from '../../context/SiteContext';
 import { useIsScrolled } from '../hooks/useIsScrolled';
 import { Icon } from './Icon';
 
@@ -18,12 +18,13 @@ const LANDING_ONLY_HASH = '#sustentabilidade';
 // docs/preview/landing.html header; on the other pages the links go back to the landing sections.
 export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): ReactNode {
   const isScrolled = useIsScrolled();
+  const siteName = useSiteName();
   const sections = isLanding ? SECTIONS : SECTIONS.filter((section) => section.hash !== LANDING_ONLY_HASH);
   return (
     <header className={isScrolled ? 'site-nav is-scrolled' : 'site-nav'}>
-      <Link className="logo" to={isLanding ? { hash: '#topo' } : '/'} aria-label={`${CLIENT_NAME}, início`}>
+      <Link className="logo" to={isLanding ? { hash: '#topo' } : '/'} aria-label={`${siteName}, início`}>
         <img className="logo-mark" src={`${import.meta.env.BASE_URL}logo-veinha-mark.svg`} alt="" width="44" height="46" />
-        <span>{CLIENT_NAME}</span>
+        <span>{siteName}</span>
       </Link>
       <nav aria-label="Seções">
         {sections.map((section) => (

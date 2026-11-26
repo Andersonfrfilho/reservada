@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { z } from 'zod';
 
+import type { AppEnvironment } from '@/config/environment';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
 import type { PackagesService } from '@/modules/catalog/packages.service';
 import { actorOf } from '@/modules/staff/staff.routes';
@@ -65,11 +66,22 @@ const businessHoursSchema = z.object({
 export type TenantsRoutesDependencies = {
   readonly tenantsService: TenantsService;
   readonly packagesService: PackagesService;
+  readonly defaultTenantSlug: string;
+  readonly appEnvironment: AppEnvironment;
 };
 
-export function buildTenantsRoutes({ tenantsService, packagesService }: TenantsRoutesDependencies): RouteDefinition[] {
+export function buildTenantsRoutes({ tenantsService, packagesService, defaultTenantSlug, appEnvironment }: TenantsRoutesDependencies): RouteDefinition[] {
   const permission = PERMISSION.SETTINGS_MANAGE;
+  const publicEnvironment = appEnvironment === 'staging' || appEnvironment === 'production' ? appEnvironment : 'development';
   return [
+    defineRoute({
+      method: 'GET', path: '/v1/public/site-config', auth: ROUTE_AUTH.PUBLIC, tag: 'Público', summary: 'Qual empresa este deploy atende e em que ambiente',
+      handler: async () => ({ response: new Response(JSON.stringify({ data: { tenantSlug: defaultTenantSlug, environment: publicEnvironment } }), { headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'access-control-allow-origin': '*',
+        'cache-control': `public, max-age=${PUBLIC_SITE_CACHE_SECONDS}`,
+      } }) }),
+    }),
     defineRoute({
       method: 'GET', path: '/v1/settings/business-hours', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Horário de atendimento',
       handler: async (context) => ({ data: { entries: await tenantsService.getBusinessHours(actorOf(context).tenantId) } }),

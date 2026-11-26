@@ -104,12 +104,19 @@ function showAnnouncement(announcement: EmbeddedAnnouncement, origin: string): v
   (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus();
 }
 
+async function fetchDeploymentTenantSlug(origin: string): Promise<string> {
+  const response = await fetch(`${origin}/v1/public/site-config`);
+  if (!response.ok) return '';
+  const envelope = (await response.json()) as { data?: { tenantSlug?: string } };
+  return envelope.data?.tenantSlug ?? '';
+}
+
 async function run(): Promise<void> {
   const script = document.currentScript;
   if (!(script instanceof HTMLScriptElement) || script.src === '') return;
-  const tenant = script.dataset.tenant ?? '';
-  if (!SLUG_PATTERN.test(tenant)) return;
   const origin = new URL(script.src).origin;
+  const tenant = script.dataset.tenant ?? (await fetchDeploymentTenantSlug(origin));
+  if (!SLUG_PATTERN.test(tenant)) return;
   const response = await fetch(`${origin}/v1/public/${tenant}/site`);
   if (!response.ok) return;
   const envelope = (await response.json()) as { data?: { announcement?: EmbeddedAnnouncement | null } };

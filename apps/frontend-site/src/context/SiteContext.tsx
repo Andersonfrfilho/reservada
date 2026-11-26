@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { SiteData } from '../api/types';
+import { DEFAULT_SITE_NAME } from '../lib/constants';
 
 type SiteState =
   | { readonly status: 'loading' }
@@ -35,4 +36,10 @@ export function SiteProvider({ children }: { children: ReactNode }): ReactNode {
 
 export function useSite(): SiteState {
   return useContext(SiteContext);
+}
+
+// The company's name comes from the tenant; until the site loads (or if it fails) the page says only "Reservas".
+export function useSiteName(): string {
+  const state = useSite();
+  return state.status === 'ready' ? state.site.name : DEFAULT_SITE_NAME;
 }

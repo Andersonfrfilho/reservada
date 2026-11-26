@@ -52,9 +52,9 @@ async function openWithoutSiteConfig(browser, url) {
 }
 
 async function checkFallbackBrand(browser, baseUrl, check) {
-  const site = await openWithoutSiteConfig(browser, `${baseUrl}/reservas/`);
+  const site = await openWithoutSiteConfig(browser, `${baseUrl}/`);
   const siteMark = (await site.locator('img.logo-mark').first().getAttribute('src')) ?? '';
-  check('m', 'site sem dados da empresa: título "Reservada" e marca padrão (nunca vazio, nunca de outro cliente)', (await site.title()) === 'Reservada' && siteMark.endsWith('/reservas/logo-mark.svg'), `${await site.title()} ${siteMark}`);
+  check('m', 'site sem dados da empresa: título "Reservada" e marca padrão (nunca vazio, nunca de outro cliente)', (await site.title()) === 'Reservada' && siteMark.endsWith('/logo-mark.svg'), `${await site.title()} ${siteMark}`);
   await site.context().close();
   const panel = await openWithoutSiteConfig(browser, `${baseUrl}/painel/login`);
   const panelLogo = panel.locator('.login-card img').first();
@@ -69,20 +69,22 @@ async function checkConfiguredBrand(browser, ownerPage, baseUrl, check) {
   check('m', 'endpoint público devolve as URLs da marca enviada', mediaPattern.test(site.brand.logoUrl ?? '') && mediaPattern.test(site.brand.markUrl ?? ''), JSON.stringify(site.brand));
 
   const sitePage = await (await browser.newContext()).newPage();
-  await sitePage.goto(`${baseUrl}/reservas/`);
+  await sitePage.goto(`${baseUrl}/`);
   await sitePage.waitForSelector('img.logo-mark[src*="/media/"]');
   check('m', 'site: logo da empresa no topo e título com o nome da empresa', (await sitePage.title()).includes(site.name), await sitePage.title());
-  check('m', 'site fora de produção: selo 🚧 sobre o logo', (await sitePage.locator('[data-testid="staging-badge"]').count()) > 0);
+  const siteBanner = sitePage.locator('[data-testid="environment-banner"]');
+  check('m', 'site fora de produção: faixa de ambiente no topo (role=status) e nenhum selo 🚧 nos logos',
+    (await siteBanner.count()) === 1 && (await siteBanner.getAttribute('role')) === 'status' && (await siteBanner.innerText()).includes('Ambiente de') && (await sitePage.locator('[data-testid="staging-badge"]').count()) === 0, await siteBanner.innerText());
   await sitePage.context().close();
 
   const panelPage = await ownerPage.context().newPage();
   await panelPage.goto(`${baseUrl}/painel/site`);
   await panelPage.waitForSelector('.tenant-mark[src*="/media/"]');
-  check('m', 'painel: símbolo da empresa no cabeçalho, título com o nome e selo 🚧', (await panelPage.title()) === `Painel — ${site.name}` && (await panelPage.locator('[data-testid="staging-badge"]').count()) > 0, await panelPage.title());
+  check('m', 'painel: símbolo da empresa no cabeçalho, título com o nome, faixa de ambiente e sem selo 🚧', (await panelPage.title()) === `Painel — ${site.name}` && (await panelPage.locator('[data-testid="environment-banner"]').count()) === 1 && (await panelPage.locator('[data-testid="staging-badge"]').count()) === 0, await panelPage.title());
   await panelPage.close();
 
-  const favicon = await (await fetch(`${baseUrl}/reservas/favicon.svg`)).text();
-  check('m', 'favicon de homologação: gerado pelo servidor com o 🚧', favicon.includes('🚧') && favicon.includes('<image'));
+  const favicon = await (await fetch(`${baseUrl}/favicon.svg`)).text();
+  check('m', 'favicon: sempre o da empresa ou o padrão, nunca gerado com o 🚧', !favicon.includes('🚧') && !favicon.includes('<image'));
 }
 
 async function checkProductionHidesBadge(browser, baseUrl, check) {
@@ -92,10 +94,10 @@ async function checkProductionHidesBadge(browser, baseUrl, check) {
     const body = await response.json();
     await route.fulfill({ response, json: { data: { ...body.data, environment: 'production' } } });
   });
-  await page.goto(`${baseUrl}/reservas/`);
+  await page.goto(`${baseUrl}/`);
   await page.waitForSelector('img.logo-mark');
   await page.waitForTimeout(500);
-  check('m', 'site em produção: sem selo 🚧', (await page.locator('[data-testid="staging-badge"]').count()) === 0);
+  check('m', 'site em produção: sem faixa de ambiente e sem selo 🚧', (await page.locator('[data-testid="environment-banner"]').count()) === 0 && (await page.locator('[data-testid="staging-badge"]').count()) === 0);
   await page.context().close();
 }
 

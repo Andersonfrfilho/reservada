@@ -5,7 +5,7 @@ const photoFile = (marker) => ({ name: `foto-${marker}.png`, mimeType: 'image/pn
 
 async function readLandingPhotos(browser, baseUrl) {
   const page = await (await browser.newContext()).newPage();
-  await page.goto(`${baseUrl}/reservas/`);
+  await page.goto(`${baseUrl}/`);
   await page.waitForSelector('footer');
   await page.waitForTimeout(600);
   const result = {

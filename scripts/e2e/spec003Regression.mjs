@@ -97,7 +97,7 @@ async function stepA(page, shotsDir) {
   await tapLast(simulator, 'Ver pacotes');
   await tapLast(simulator, LODGING_PACKAGE);
   await tapLast(simulator, 'Quero reservar');
-  check('a', 'o pedido de reserva reaproveita datas e pessoas e o fim da hospedagem leva o link da vitrine', (await simulator.innerText()).includes('/reservas/produtos'));
+  check('a', 'o pedido de reserva reaproveita datas e pessoas e o fim da hospedagem leva o link da vitrine', (await simulator.innerText()).includes('/produtos'));
   await simulator.getByText('Em nome de quem fica o pedido?').waitFor();
   await typeAsContact(simulator, guestName);
   await tapLast(simulator, 'Sem observação');
@@ -108,7 +108,7 @@ async function stepA(page, shotsDir) {
   await simulator.getByText('foi anotado').waitFor();
   const code = (await simulator.innerText()).match(/RES-[A-Z0-9]{5}/)?.[0];
   check('a', 'o código da pré-reserva aparece no chat', code !== undefined, code);
-  const claimLink = (await simulator.innerText()).match(/https?:\/\/\S+\/reservas\/conta\?vincular=[\w-]{40,}/)?.[0];
+  const claimLink = (await simulator.innerText()).match(/https?:\/\/\S+\/conta\?vincular=[\w-]{40,}/)?.[0];
   check('a', 'a confirmação do robô traz o link para acompanhar a reserva no site', claimLink !== undefined && (await simulator.innerText()).includes('Acompanhe sua reserva no site'));
   await page.screenshot({ path: join(shotsDir, '1-conversa-com-codigo.png') });
   return { code, claimLink };
@@ -147,7 +147,7 @@ async function stepC(browser, ownerPage, shotsDir, whatsapp) {
   const page = await (await browser.newContext({ viewport: { width: 1200, height: 900 }, acceptDownloads: true })).newPage();
   await page.route('**/v1/public/*/site', (route) => route.continue({ headers: { ...route.request().headers(), 'cache-control': 'no-cache' } }));
   watch(page, 'site');
-  await page.goto(`${BASE_URL}/reservas/conta`);
+  await page.goto(`${BASE_URL}/conta`);
   await page.getByRole('heading', { name: 'Área do hóspede' }).waitFor();
   await expectAdaFooter(page, 'd', 'área do hóspede (login)');
   await page.getByRole('tab', { name: /Cadastr|Criar/i }).click();
@@ -178,7 +178,7 @@ async function stepC(browser, ownerPage, shotsDir, whatsapp) {
   await page.getByText(/não vale mais/).waitFor();
   check('c', 'o mesmo link de novo é recusado (uso único)', true);
 
-  await page.goto(`${BASE_URL}/reservas/produtos`);
+  await page.goto(`${BASE_URL}/produtos`);
   const notice = page.locator('.ann-dialog');
   await notice.waitFor({ timeout: 5000 }).catch(() => undefined);
   if (await notice.isVisible()) {
@@ -203,7 +203,7 @@ async function stepC(browser, ownerPage, shotsDir, whatsapp) {
   await ownerPage.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await ownerPage.getByText('Status atualizado.').waitFor();
 
-  await page.goto(`${BASE_URL}/reservas/conta`);
+  await page.goto(`${BASE_URL}/conta`);
   const card = page.locator('article.stay-card', { hasText: siteCode });
   await card.waitFor();
   const cardText = await card.innerText();
@@ -216,7 +216,7 @@ async function stepC(browser, ownerPage, shotsDir, whatsapp) {
   for await (const chunk of createReadStream(icsPath)) ics += chunk;
   check('c', '.ics baixado é um calendário com a reserva, sem dado pessoal', ics.startsWith('BEGIN:VCALENDAR') && ics.includes(siteCode) && !ics.includes(guestName) && !ics.includes(guestEmail), download.suggestedFilename());
   check('c', 'sem localização configurada, "Como chegar" não aparece na reserva confirmada', (await card.getByRole('link', { name: 'Como chegar' }).count()) === 0);
-  await page.goto(`${BASE_URL}/reservas/`);
+  await page.goto(`${BASE_URL}/`);
   await page.waitForSelector('footer');
   await page.waitForLoadState('networkidle');
   check('c', 'sem localização configurada, o bloco "Como chegar" some da landing', (await page.locator('#como-chegar').count()) === 0);
@@ -224,21 +224,21 @@ async function stepC(browser, ownerPage, shotsDir, whatsapp) {
   const previousLocation = await openLocationSettings(ownerPage, BASE_URL);
   try {
     await setTestLocation(ownerPage, check);
-    await page.goto(`${BASE_URL}/reservas/conta`);
+    await page.goto(`${BASE_URL}/conta`);
     const route = page.locator('article.stay-card', { hasText: siteCode }).getByRole('link', { name: 'Como chegar' });
     await route.waitFor();
     check('c', 'Como chegar abre a rota da localização do dono em nova aba', (await route.getAttribute('href')) === expectedRouteUrl() && (await route.getAttribute('target')) === '_blank', await route.getAttribute('href'));
-    await page.goto(`${BASE_URL}/reservas/`);
+    await page.goto(`${BASE_URL}/`);
     await page.locator('#como-chegar').waitFor();
     check('c', 'com localização, a landing mostra "Como chegar" com a rota do dono', (await page.locator('#como-chegar a.distance-route').getAttribute('href')) === expectedRouteUrl());
   } finally {
     await restoreLocation(ownerPage, previousLocation, check);
   }
-  await page.goto(`${BASE_URL}/reservas/conta`);
+  await page.goto(`${BASE_URL}/conta`);
   await expectAdaFooter(page, 'd', 'área do hóspede (reservas)');
   await page.screenshot({ path: join(shotsDir, '3-area-do-hospede.png') });
 
-  await page.goto(`${BASE_URL}/reservas/`);
+  await page.goto(`${BASE_URL}/`);
   await page.waitForSelector('footer');
   await expectAdaFooter(page, 'd', 'site (landing)');
 }
@@ -246,7 +246,7 @@ async function stepC(browser, ownerPage, shotsDir, whatsapp) {
 // Scrolls the landing to the end in steps; every [data-reveal] must end visible (StrictMode ran the reveal effect twice and left half of them at opacity 0).
 async function stepReveal(browser) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
-  await page.goto(`${BASE_URL}/reservas/`);
+  await page.goto(`${BASE_URL}/`);
   await page.waitForSelector('footer');
   await page.waitForLoadState('networkidle');
   const total = await page.locator('[data-reveal]').count();

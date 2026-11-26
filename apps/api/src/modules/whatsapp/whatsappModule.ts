@@ -11,6 +11,7 @@ import type { BotTextKey } from '@/modules/bot/shared/botTexts.constant';
 import { describeBusinessHours, toModuleBusinessHours } from '@/modules/bot/shared/businessHours';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
+import { joinSitePath } from '@/modules/site/sitePath';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { BUSINESS_TIME_ZONE } from '@/shared/time/dates';
 
@@ -64,7 +65,7 @@ function buildConfig(params: CreateWhatsAppModuleParams): MetaWhatsAppModuleConf
 
 function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
   const { tenantsService } = params;
-  const catalogUrl = `${params.environment.PUBLIC_BASE_URL.replace(/\/$/, '')}${CATALOG_PATH}`;
+  const catalogUrl = `${params.environment.PUBLIC_BASE_URL.replace(/\/$/, '')}${joinSitePath({ basePath: params.environment.SITE_BASE_PATH, path: CATALOG_PATH })}`;
   const orderTimeValidator = createOrderTimeValidator(params.services);
   const guestLimitValidator = createGuestLimitValidator({ packagesService: params.services.packagesService, botTexts: params.botTexts });
   // The text the tenant edited in Robô → Textos, read each time the runner needs it.

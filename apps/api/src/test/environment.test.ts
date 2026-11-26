@@ -38,3 +38,16 @@ describe('L2 APP_ENV against NODE_ENV', () => {
     expect(parseEnvironment({ ...BASE, NODE_ENV: 'development', APP_ENV: 'staging' }).APP_ENV).toBe('staging');
   });
 });
+
+describe('SITE_BASE_PATH', () => {
+  test('defaults to the root and accepts a single clean prefix', () => {
+    expect(parseEnvironment({ ...BASE, NODE_ENV: 'development' }).SITE_BASE_PATH).toBe('/');
+    expect(parseEnvironment({ ...BASE, NODE_ENV: 'development', SITE_BASE_PATH: '/reservas' }).SITE_BASE_PATH).toBe('/reservas');
+  });
+
+  test('refuses a missing leading slash, a trailing slash and ..', () => {
+    for (const invalid of ['reservas', '/reservas/', '/a/../b', '']) {
+      expect(() => parseEnvironment({ ...BASE, NODE_ENV: 'development', SITE_BASE_PATH: invalid })).toThrow('SITE_BASE_PATH');
+    }
+  });
+});

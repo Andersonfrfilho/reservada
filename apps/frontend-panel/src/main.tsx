@@ -6,6 +6,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { App } from '@/App';
 import { AuthProvider } from '@/auth/AuthContext';
 import { TenantBrandProvider } from '@/brand/TenantBrandContext';
+import { EnvironmentBanner } from '@/ui/EnvironmentBanner';
 import { ConfirmProvider } from '@/ui/ConfirmProvider';
 import { ToastProvider } from '@/ui/Toast';
 
@@ -24,6 +25,7 @@ createRoot(rootElement).render(
         <ConfirmProvider>
           <TenantBrandProvider>
             <AuthProvider>
+              <EnvironmentBanner />
               <App />
             </AuthProvider>
           </TenantBrandProvider>

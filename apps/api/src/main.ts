@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { resolve } from 'node:path';
 
-import { environment, resolveAppEnvironment } from '@/config/environment';
+import { environment } from '@/config/environment';
 import { closeDatabase, database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
 import { TRUSTED_PROXY_HEADER, resolveClientIp } from '@/infra/http/clientIp';
@@ -32,7 +32,7 @@ async function loadTenantFavicon(): Promise<TenantMedia | undefined> {
   const mediaId = tenant?.siteSettings.brand?.faviconId;
   return tenant && mediaId ? mediaStore.find({ tenantId: tenant.id, mediaId }) : undefined;
 }
-const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, isProduction: resolveAppEnvironment(environment) === 'production', loadTenantFavicon: () => faviconCache.get() });
+const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, siteBasePath: environment.SITE_BASE_PATH, loadTenantFavicon: () => faviconCache.get() });
 
 const server = Bun.serve({
   port: environment.PORT,

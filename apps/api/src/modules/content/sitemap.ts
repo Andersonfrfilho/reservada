@@ -2,10 +2,10 @@
 import { buildSitemapXml } from '@adatechnology/content-contracts';
 import type { ContentModule } from '@adatechnology/content-module';
 
+import { joinSitePath } from '@/modules/site/sitePath';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
-export const SITEMAP_PATH = '/reservas/sitemap.xml';
-const SITE_PAGES = ['/reservas/', '/reservas/produtos', '/reservas/novidades'] as const;
+const SITE_PAGES = ['/', '/produtos', '/novidades'] as const;
 const SITEMAP_CACHE_CONTROL = 'public, max-age=300';
 
 // The site's own pages plus the published posts that content-module lists (the module does not own the sitemap).
@@ -14,14 +14,16 @@ export function createSitemapHandler(params: {
   readonly tenantsService: TenantsService;
   readonly defaultTenantSlug: string;
   readonly publicBaseUrl: string;
+  readonly siteBasePath: string;
 }): (request: Request) => Promise<Response | undefined> {
   const baseUrl = params.publicBaseUrl.replace(/\/$/, '');
+  const sitemapPath = joinSitePath({ basePath: params.siteBasePath, path: '/sitemap.xml' });
   return async (request) => {
-    if (request.method !== 'GET' || new URL(request.url).pathname !== SITEMAP_PATH) return undefined;
+    if (request.method !== 'GET' || new URL(request.url).pathname !== sitemapPath) return undefined;
     const tenant = await params.tenantsService.findBySlugOrUndefined(params.defaultTenantSlug);
     const listEntries = params.content.useCases.listSitemapEntries;
     const posts = tenant && listEntries ? await listEntries.execute({ companyId: tenant.id }) : [];
-    const pages = SITE_PAGES.map((path) => ({ loc: `${baseUrl}${path}` }));
+    const pages = SITE_PAGES.map((path) => ({ loc: `${baseUrl}${joinSitePath({ basePath: params.siteBasePath, path })}` }));
     return new Response(buildSitemapXml([...pages, ...posts]), {
       headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': SITEMAP_CACHE_CONTROL },
     });

@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { SiteData, SitePresentation } from '../api/types';
-import { DEFAULT_SITE_NAME } from '../lib/constants';
+import { DEFAULT_SITE_NAME, SITE_ASSET_PREFIX } from '../lib/constants';
 import { fetchSiteConfig, type SiteConfig } from '../lib/tenant';
 
 type SiteState =
@@ -61,17 +61,17 @@ export function useSiteName(): string {
 }
 
 export type BrandVariant = 'logo' | 'mark' | 'light';
-export type SiteBrandAssets = { readonly urlOf: (variant: BrandVariant) => string; readonly isStaging: boolean };
+export type SiteBrandAssets = { readonly urlOf: (variant: BrandVariant) => string };
 
-// The company's logo for the slot, or the product's default asset; the 🚧 badge shows whenever the deploy is not production.
+// The company's logo for the slot, or the product's default asset.
 export function useSiteBrand(): SiteBrandAssets {
   const state = useSite();
-  const base = import.meta.env.BASE_URL;
+  const base = SITE_ASSET_PREFIX;
   const defaults: Record<BrandVariant, string> = { logo: `${base}logo.svg`, mark: `${base}logo-mark.svg`, light: `${base}logo-light.svg` };
-  if (state.status !== 'ready') return { urlOf: (variant) => defaults[variant], isStaging: false };
+  if (state.status !== 'ready') return { urlOf: (variant) => defaults[variant] };
   const { brand } = state.site;
   const tenantUrls: Record<BrandVariant, string | null> = { logo: brand.logoUrl, mark: brand.markUrl, light: brand.lightUrl };
-  return { urlOf: (variant) => tenantUrls[variant] ?? defaults[variant], isStaging: state.environment !== 'production' };
+  return { urlOf: (variant) => tenantUrls[variant] ?? defaults[variant] };
 }
 
 // Photos the company uploaded; empty lists mean the blocks that need them are not drawn (never another company's picture).

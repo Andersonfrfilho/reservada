@@ -38,7 +38,7 @@ const tenant = (overrides: Record<string, unknown> = {}) => ({
   siteSettings: {
     tagline: 'Descanso', cityLabel: 'Vila Exemplo', regionLabel: 'Serra',
     socialLinks: { instagram: 'https://instagram.com/exemplo', whatsapp: '5500000000000' },
-    announcement: { isEnabled: false, title: '', message: '', discountText: '', conditions: '', buttonLabel: '', buttonUrl: '{{PUBLIC_BASE_URL}}/reservas', startsOn: '', endsOn: '' },
+    announcement: { isEnabled: false, title: '', message: '', discountText: '', conditions: '', buttonLabel: '', buttonUrl: '{{PUBLIC_BASE_URL}}/', startsOn: '', endsOn: '' },
   },
   menuOptions: [{ title: 'Hospedagem', description: 'Quartos', action: 'lodging_packages', position: 1 }, { title: 'Falar com a equipe', action: 'human', position: 2 }],
   brand: { logo: 'brand/logo.svg' }, photos: { hero: ['photos/hero.png'], gallery: ['photos/g1.png'] },
@@ -104,7 +104,7 @@ describe('T3.1 tenant-pack/v1 import', () => {
       faq: { created: 1 }, packages: { created: 2 }, menuItems: { created: 1 }, quickReplies: { created: 1 }, botTexts: { updated: 1 }, newsPost: { created: 0 },
     });
     const created = await new TenantsService(database).findBySlug(SLUG);
-    expect(created.siteSettings.announcement.buttonUrl).toBe(`${environment.PUBLIC_BASE_URL}/reservas`);
+    expect(created.siteSettings.announcement.buttonUrl).toBe(`${environment.PUBLIC_BASE_URL}/`);
     expect(created.siteSettings.brand?.logoId).toBeDefined();
     expect((await new BotSettingsService(database).listFaq({ tenantId: created.id }))[0]?.keywords).toEqual(['pet', 'cachorro']);
     const room = (await new PackagesService(createReservadaCatalogModule(database)).list({ tenantId: created.id })).find((item) => item.name === 'Quarto Azul');

@@ -4,7 +4,7 @@ import { PostPage } from '@adatechnology/content-ui';
 import { Link, useParams } from 'react-router-dom';
 
 import { useSiteName } from '../context/SiteContext';
-import { ROUTER_BASENAME } from '../lib/constants';
+import { buildSitePath } from '../lib/constants';
 import { Icon } from '../showcase/components/Icon';
 import { applyPostMeta } from './applyPostMeta';
 import { NewsProvider } from './NewsProvider';
@@ -14,7 +14,7 @@ export function NewsPostPage(): ReactNode {
   const { slug = '' } = useParams();
   const siteName = useSiteName();
   const clearMeta = useRef<() => void>(() => undefined);
-  const postUrl = `${window.location.origin}${ROUTER_BASENAME}/novidades/${slug}`;
+  const postUrl = `${window.location.origin}${buildSitePath(`/novidades/${slug}`)}`;
   useEffect(() => () => clearMeta.current(), []);
   return (
     <main className="catalog news-page" id="catalog">

@@ -14,7 +14,7 @@ type EmbeddedAnnouncement = {
   startsOn: string;
 };
 
-const DEFAULT_LOGO_PATH = '/reservas/logo.svg';
+const DEFAULT_LOGO_FILE = 'logo.svg';
 
 const FOCUSABLE = 'a[href], button:not([disabled])';
 const SLUG_PATTERN = /^[a-z0-9-]{1,64}$/;
@@ -106,18 +106,21 @@ function showAnnouncement(announcement: EmbeddedAnnouncement, logoUrl: string): 
   (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus();
 }
 
-async function fetchDeploymentTenantSlug(origin: string): Promise<string> {
+type DeploymentConfig = { readonly tenantSlug: string; readonly basePath: string };
+
+async function fetchDeploymentConfig(origin: string): Promise<DeploymentConfig> {
   const response = await fetch(`${origin}/v1/public/site-config`);
-  if (!response.ok) return '';
-  const envelope = (await response.json()) as { data?: { tenantSlug?: string } };
-  return envelope.data?.tenantSlug ?? '';
+  if (!response.ok) return { tenantSlug: '', basePath: '/' };
+  const envelope = (await response.json()) as { data?: { tenantSlug?: string; basePath?: string } };
+  return { tenantSlug: envelope.data?.tenantSlug ?? '', basePath: envelope.data?.basePath ?? '/' };
 }
 
 async function run(): Promise<void> {
   const script = document.currentScript;
   if (!(script instanceof HTMLScriptElement) || script.src === '') return;
   const origin = new URL(script.src).origin;
-  const tenant = script.dataset.tenant ?? (await fetchDeploymentTenantSlug(origin));
+  const config = await fetchDeploymentConfig(origin);
+  const tenant = script.dataset.tenant ?? config.tenantSlug;
   if (!SLUG_PATTERN.test(tenant)) return;
   const response = await fetch(`${origin}/v1/public/${tenant}/site`);
   if (!response.ok) return;
@@ -126,7 +129,7 @@ async function run(): Promise<void> {
   if (announcement === null || announcement === undefined) return;
   if (isAnnouncementDismissed(announcement)) return;
   if (document.body === null) await new Promise<void>((resolve) => document.addEventListener('DOMContentLoaded', () => resolve(), { once: true }));
-  showAnnouncement(announcement, `${origin}${envelope.data?.brand?.logoUrl ?? DEFAULT_LOGO_PATH}`);
+  showAnnouncement(announcement, `${origin}${envelope.data?.brand?.logoUrl ?? `${config.basePath === '/' ? '' : config.basePath}/${DEFAULT_LOGO_FILE}`}`);
 }
 
 try {

@@ -34,7 +34,7 @@ async function readFirstMatch(page, selector) {
 }
 
 export async function checkStagger(page, check) {
-  await page.goto(`${page.baseUrl}/reservas/`);
+  await page.goto(`${page.baseUrl}/`);
   await page.waitForSelector('.availability-results.stagger-in > article');
   const measured = await page.evaluate(() => {
     const items = [...document.querySelectorAll('.availability-results.stagger-in > *')];
@@ -123,7 +123,7 @@ export async function checkReducedMotion(browser, baseUrl, openOwnerPanel, watch
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'] });
   const site = await context.newPage();
   watch(site, 'movimento-reduzido');
-  await site.goto(`${baseUrl}/reservas/`);
+  await site.goto(`${baseUrl}/`);
   await site.waitForSelector('.availability-results');
   await site.waitForTimeout(1200);
   check('m', 'reducedMotion: landing sem nenhuma animação rodando', (await site.evaluate(() => document.getAnimations().length)) === 0);

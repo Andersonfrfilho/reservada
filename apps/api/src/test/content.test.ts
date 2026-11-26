@@ -96,10 +96,10 @@ describe('T2b.5 news (content-module)', () => {
     const published = await createPost('Post no sitemap');
     await context.request({ method: 'POST', path: `/v1/content/posts/${published.id}/publish`, token: ownerToken, body: {} });
     const draft = await createPost('Rascunho fora do sitemap');
-    const sitemap = await context.application.handleSitemap(new Request('http://localhost/reservas/sitemap.xml'));
+    const sitemap = await context.application.handleSitemap(new Request('http://localhost/sitemap.xml'));
     const xml = await sitemap?.text();
-    expect(xml).toContain(`/reservas/novidades/${published.slug}`);
-    expect(xml).toContain('/reservas/novidades</loc>');
+    expect(xml).toContain(`/novidades/${published.slug}`);
+    expect(xml).toContain('/novidades</loc>');
     expect(xml).not.toContain(draft.slug);
 
     const importer = await createTenantPackImporter({ database, environment });

@@ -5,7 +5,6 @@ import { defineConfig } from 'vite';
 const API_ORIGIN = 'http://localhost:4100';
 
 export default defineConfig({
-  base: '/reservas/',
   plugins: [react()],
   server: {
     port: 5181,

@@ -3,25 +3,27 @@ import { createHash } from 'node:crypto';
 import { resolve, sep } from 'node:path';
 
 import type { TenantMedia } from '@/modules/media/tenantMedia.store';
+import { DEFAULT_SITE_BASE_PATH } from '@/modules/site/sitePath';
 
 import { PANEL_CONTENT_SECURITY_POLICY, SECURITY_HEADERS, SITE_CONTENT_SECURITY_POLICY } from './securityHeaders.constant';
-import { STAGING_FAVICON_CONTENT_SECURITY_POLICY, buildStagingFavicon } from './stagingFavicon';
 
 type StaticMount = {
   readonly prefix: string;
   readonly root: string;
   readonly contentSecurityPolicy: string;
+  readonly siteBasePath?: string;
 };
 
 const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
 const SHORT_CACHE = 'public, max-age=300';
 const FAVICON_FILE = 'favicon.svg';
+const INDEX_FILE = 'index.html';
 const faviconTags = new WeakMap<TenantMedia, string>();
 const TENANT_SVG_CONTENT_SECURITY_POLICY = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
 
 export type StaticHandlerParams = {
   readonly repositoryRoot: string;
-  readonly isProduction: boolean;
+  readonly siteBasePath?: string;
   // The company's own tab icon, when it uploaded one; without it the product's default favicon is served.
   readonly loadTenantFavicon?: () => Promise<TenantMedia | undefined>;
 };
@@ -29,20 +31,45 @@ export type StaticHandlerParams = {
 export function createStaticHandler(params: StaticHandlerParams): (request: Request) => Promise<Response | undefined> {
   const panelRoot = resolve(params.repositoryRoot, 'apps/frontend-panel/dist');
   const siteRoot = resolve(params.repositoryRoot, 'apps/frontend-site/dist');
-  const mounts: StaticMount[] = [
-    { prefix: '/painel', root: panelRoot, contentSecurityPolicy: PANEL_CONTENT_SECURITY_POLICY },
-    { prefix: '/reservas', root: siteRoot, contentSecurityPolicy: SITE_CONTENT_SECURITY_POLICY },
-  ];
+  const siteBasePath = params.siteBasePath ?? DEFAULT_SITE_BASE_PATH;
+  const isSiteAtRoot = siteBasePath === DEFAULT_SITE_BASE_PATH;
+  const panelMount: StaticMount = { prefix: PANEL_PREFIX, root: panelRoot, contentSecurityPolicy: PANEL_CONTENT_SECURITY_POLICY };
+  // At the root the prefix is empty, so every path the other mounts and the API did not claim belongs to the site's SPA.
+  const siteMount: StaticMount = { prefix: isSiteAtRoot ? '' : siteBasePath, root: siteRoot, contentSecurityPolicy: SITE_CONTENT_SECURITY_POLICY, siteBasePath };
 
   return async (request) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') return undefined;
-    const { pathname } = new URL(request.url);
-    if (pathname === '/') return Response.redirect('/reservas/', 302);
+    const url = new URL(request.url);
+    const { pathname } = url;
+    const legacyRedirect = redirectLegacySitePath({ url, siteBasePath });
+    if (legacyRedirect) return legacyRedirect;
+    if (pathname === '/' && !isSiteAtRoot) return Response.redirect(`${siteBasePath}/`, 302);
     if (pathname === '/aviso.js') return serveFile({ path: resolve(siteRoot, 'aviso.js'), cacheControl: SHORT_CACHE, csp: undefined, isCrossOrigin: true });
-    const mount = mounts.find((candidate) => pathname === candidate.prefix || pathname.startsWith(`${candidate.prefix}/`));
-    if (!mount) return undefined;
-    return serveFromMount({ mount, pathname, request, ...params });
+    if (isUnder(pathname, PANEL_PREFIX)) return serveFromMount({ mount: panelMount, pathname, request, ...params });
+    if (isReservedForApi(pathname) || !isUnder(pathname, siteMount.prefix)) return undefined;
+    return serveFromMount({ mount: siteMount, pathname, request, ...params });
   };
+}
+
+const PANEL_PREFIX = '/painel';
+const LEGACY_SITE_PREFIX = '/reservas';
+const API_PREFIX = '/v1';
+
+function isUnder(pathname: string, prefix: string): boolean {
+  return prefix === '' || pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
+function isReservedForApi(pathname: string): boolean {
+  return isUnder(pathname, API_PREFIX);
+}
+
+// Links already sent (reservation claim, indexed sitemap) used /reservas; they keep working after the site moved.
+function redirectLegacySitePath(params: { readonly url: URL; readonly siteBasePath: string }): Response | undefined {
+  const { url, siteBasePath } = params;
+  if (siteBasePath === LEGACY_SITE_PREFIX || !isUnder(url.pathname, LEGACY_SITE_PREFIX)) return undefined;
+  const rest = url.pathname.slice(LEGACY_SITE_PREFIX.length) || '/';
+  const target = `${siteBasePath === DEFAULT_SITE_BASE_PATH ? '' : siteBasePath}${rest}${url.search}`;
+  return new Response(null, { status: 301, headers: { location: target } });
 }
 
 async function serveFromMount(params: { readonly mount: StaticMount; readonly pathname: string; readonly request: Request } & StaticHandlerParams): Promise<Response> {
@@ -55,16 +82,30 @@ async function serveFromMount(params: { readonly mount: StaticMount; readonly pa
     return new Response('Not found', { status: 404 });
   }
   if (relative === FAVICON_FILE) return serveFavicon({ ...params, defaultPath: resolve(mount.root, FAVICON_FILE) });
-  const candidate = resolve(mount.root, relative || 'index.html');
+  const candidate = resolve(mount.root, relative || INDEX_FILE);
   const isInsideRoot = candidate === mount.root || candidate.startsWith(`${mount.root}${sep}`);
   const isAsset = relative.startsWith('assets/');
-  if (isInsideRoot && relative && (await Bun.file(candidate).exists())) {
+  if (isInsideRoot && relative && relative !== INDEX_FILE && (await Bun.file(candidate).exists())) {
     return serveFile({ path: candidate, cacheControl: isAsset ? IMMUTABLE_CACHE : SHORT_CACHE, csp: mount.contentSecurityPolicy, isCrossOrigin: false });
   }
-  if (isAsset || /\.[a-z0-9]{2,5}$/i.test(relative)) return new Response('Not found', { status: 404 });
-  const index = resolve(mount.root, 'index.html');
+  if (isAsset || (relative !== INDEX_FILE && /\.[a-z0-9]{2,5}$/i.test(relative))) return new Response('Not found', { status: 404 });
+  const index = resolve(mount.root, INDEX_FILE);
   if (!(await Bun.file(index).exists())) return new Response('Front não compilado. Rode `make build`.', { status: 503 });
-  return serveFile({ path: index, cacheControl: 'no-cache', csp: mount.contentSecurityPolicy, isCrossOrigin: false });
+  if (mount.siteBasePath === undefined) return serveFile({ path: index, cacheControl: 'no-cache', csp: mount.contentSecurityPolicy, isCrossOrigin: false });
+  return serveSiteIndex({ path: index, siteBasePath: mount.siteBasePath, csp: mount.contentSecurityPolicy });
+}
+
+// The bundle is built with base '/', so the deploy's SITE_BASE_PATH is applied here, when the page is served.
+async function serveSiteIndex(params: { readonly path: string; readonly siteBasePath: string; readonly csp: string }): Promise<Response> {
+  const prefix = params.siteBasePath === DEFAULT_SITE_BASE_PATH ? '' : params.siteBasePath;
+  const html = (await Bun.file(params.path).text())
+    .replace(/(src|href)="\/(?!\/)/g, `$1="${prefix}/`)
+    .replace('<head>', `<head><meta name="site-base-path" content="${params.siteBasePath}" />`);
+  const headers = new Headers(SECURITY_HEADERS);
+  headers.set('cache-control', 'no-cache');
+  headers.set('content-type', 'text/html;charset=utf-8');
+  headers.set('content-security-policy', params.csp);
+  return new Response(html, { headers });
 }
 
 async function serveFile(params: { path: string; cacheControl: string; csp: string | undefined; isCrossOrigin: boolean }): Promise<Response> {
@@ -98,11 +139,6 @@ async function serveFavicon(params: StaticHandlerParams & { readonly defaultPath
   headers.set('cache-control', SHORT_CACHE);
   headers.set('etag', tenantFavicon ? tagOf(tenantFavicon) : `W/"${defaultFile.size}-${defaultFile.lastModified}"`);
   if (params.request.headers.get('if-none-match') === headers.get('etag')) return new Response(null, { status: 304, headers });
-  if (!params.isProduction) {
-    headers.set('content-type', 'image/svg+xml');
-    headers.set('content-security-policy', STAGING_FAVICON_CONTENT_SECURITY_POLICY);
-    return new Response(buildStagingFavicon(icon), { headers });
-  }
   headers.set('content-type', icon.mime);
   if (icon.mime === 'image/svg+xml') headers.set('content-security-policy', TENANT_SVG_CONTENT_SECURITY_POLICY);
   return new Response(new Uint8Array(icon.bytes), { headers });

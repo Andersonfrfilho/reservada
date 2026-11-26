@@ -47,7 +47,7 @@
       "discountText": "Oferta ilustrativa",
       "conditions": "",
       "buttonLabel": "Ver quartos",
-      "buttonUrl": "{{PUBLIC_BASE_URL}}/reservas/#disponibilidade",
+      "buttonUrl": "{{PUBLIC_BASE_URL}}/#disponibilidade",
       "startsOn": "2026-01-01",
       "endsOn": "2099-12-31"
     },

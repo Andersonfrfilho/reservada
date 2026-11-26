@@ -5,18 +5,19 @@ import { and, eq, gt, isNull, or } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { reservationClaimTokens, reservations } from '@/infra/database/schema';
+import { joinSitePath } from '@/modules/site/sitePath';
 import { hashToken } from '@/modules/staff/shared/tokens';
 import { NotFoundError, ReservationAlreadyLinkedError } from '@/shared/errors/AppError';
 
 export const CLAIM_TOKEN_TTL_DAYS = 30;
 const CLAIM_TOKEN_BYTES = 32;
-export const CLAIM_PAGE_PATH = '/reservas/conta';
+export const CLAIM_PAGE_PATH = '/conta';
 const CLAIM_QUERY_PARAMETER = 'vincular';
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 // The token proves the holder received the WhatsApp message; a phone typed at sign-up proves nothing.
 export class ReservationClaimsService {
-  constructor(private readonly database: Database, private readonly publicBaseUrl: string) {}
+  constructor(private readonly database: Database, private readonly publicBaseUrl: string, private readonly siteBasePath: string) {}
 
   async issue(params: { readonly tenantId: string; readonly reservationId: string }): Promise<string> {
     // Hex, not base64url: a `_` in the link pairs up as WhatsApp italics and the displayed link no longer matches the token.
@@ -38,7 +39,7 @@ export class ReservationClaimsService {
   }
 
   buildLink(token: string): string {
-    return `${this.publicBaseUrl.replace(/\/$/, '')}${CLAIM_PAGE_PATH}?${CLAIM_QUERY_PARAMETER}=${token}`;
+    return `${this.publicBaseUrl.replace(/\/$/, '')}${joinSitePath({ basePath: this.siteBasePath, path: CLAIM_PAGE_PATH })}?${CLAIM_QUERY_PARAMETER}=${token}`;
   }
 
   // Unknown, expired, used and other-tenant tokens are all the same 404; an already linked reservation rolls the use back.

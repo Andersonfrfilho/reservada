@@ -8,7 +8,7 @@ type PublicSite = { readonly name: string; readonly brand: Readonly<Record<'logo
 
 export type TenantBrand = {
   readonly name: string;
-  readonly isStaging: boolean;
+  readonly environment: string;
   readonly urlOf: (variant: BrandVariant) => string;
   readonly reload: () => void;
 };
@@ -17,7 +17,7 @@ export const DEFAULT_BRAND_NAME = 'Reservada';
 const DEFAULT_URLS: Readonly<Record<BrandVariant, string>> = {
   logo: '/painel/assets/logo.svg', mark: '/painel/assets/logo-mark.svg', light: '/painel/assets/logo-light.svg',
 };
-const FALLBACK_BRAND: TenantBrand = { name: DEFAULT_BRAND_NAME, isStaging: false, urlOf: (variant) => DEFAULT_URLS[variant], reload: () => undefined };
+const FALLBACK_BRAND: TenantBrand = { name: DEFAULT_BRAND_NAME, environment: 'production', urlOf: (variant) => DEFAULT_URLS[variant], reload: () => undefined };
 
 const TenantBrandContext = createContext<TenantBrand>(FALLBACK_BRAND);
 
@@ -45,7 +45,7 @@ export function TenantBrandProvider({ children }: { children: ReactNode }): Reac
   const value = useMemo<TenantBrand>(() => {
     if (!loaded) return { ...FALLBACK_BRAND, reload };
     const tenantUrls: Record<BrandVariant, string | null> = { logo: loaded.site.brand.logoUrl, mark: loaded.site.brand.markUrl, light: loaded.site.brand.lightUrl };
-    return { name: loaded.site.name, isStaging: loaded.environment !== 'production', urlOf: (variant) => tenantUrls[variant] ?? DEFAULT_URLS[variant], reload };
+    return { name: loaded.site.name, environment: loaded.environment, urlOf: (variant) => tenantUrls[variant] ?? DEFAULT_URLS[variant], reload };
   }, [loaded, reload]);
 
   useEffect(() => { document.title = `Painel — ${value.name}`; }, [value.name]);

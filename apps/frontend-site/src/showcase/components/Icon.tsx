@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
-const SPRITE_URL = `${import.meta.env.BASE_URL}icons.svg`;
+import { SITE_ASSET_PREFIX } from '../../lib/constants';
+
+const SPRITE_URL = `${SITE_ASSET_PREFIX}icons.svg`;
 
 type IconProps = { readonly name: string; readonly className?: string };
 

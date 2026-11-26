@@ -99,7 +99,7 @@ export const NAV_OPTION = {
 } as const satisfies Record<string, readonly [string, string]>;
 
 // Site page that lists the catalog; the full URL comes from PUBLIC_BASE_URL.
-export const CATALOG_PATH = '/reservas/produtos';
+export const CATALOG_PATH = '/produtos';
 export const MAXIMUM_GUESTS = 500;
 
 export const HANDOFF_KEYWORDS = ['atendente', 'humano', 'humana'];

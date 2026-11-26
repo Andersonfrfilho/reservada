@@ -10,17 +10,8 @@ type BrandImageProps = {
   readonly loading?: 'lazy';
 };
 
-// The only place the site draws the company's logo: tenant image or product default, with the 🚧 laid over it outside production.
+// The only place the site draws the company's logo: tenant image or product default, never altered by the environment.
 export function BrandImage({ variant, alt, className, loading }: BrandImageProps): ReactNode {
-  const { urlOf, isStaging } = useSiteBrand();
-  const image = <img className={className} src={urlOf(variant)} alt={alt} loading={loading} />;
-  if (!isStaging) return image;
-  return (
-    <span className="brand-image">
-      {image}
-      <svg className="brand-staging-badge" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-testid="staging-badge">
-        <text x="12" y="12" fontSize="20" textAnchor="middle" dominantBaseline="central">🚧</text>
-      </svg>
-    </span>
-  );
+  const { urlOf } = useSiteBrand();
+  return <img className={className} src={urlOf(variant)} alt={alt} loading={loading} />;
 }

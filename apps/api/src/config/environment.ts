@@ -2,6 +2,7 @@
 import { z } from 'zod';
 
 import { TRUSTED_PROXY_HEADER } from '@/infra/http/clientIp';
+import { DEFAULT_SITE_BASE_PATH, isValidSiteBasePath } from '@/modules/site/sitePath';
 
 const WHATSAPP_MODE = { META: 'meta', SIMULATOR: 'simulator' } as const;
 
@@ -26,6 +27,7 @@ const environmentSchema = z
     SEED_OWNER_EMAIL: z.string().email().optional(),
     SEED_OWNER_PASSWORD: z.string().min(8).optional(),
     STATIC_ROOT: z.string().optional(),
+    SITE_BASE_PATH: z.string().refine(isValidSiteBasePath, 'must start with /, have no trailing / (except "/") and no ..').default(DEFAULT_SITE_BASE_PATH),
     TRUSTED_PROXY_HEADER: z.enum([TRUSTED_PROXY_HEADER.NONE, TRUSTED_PROXY_HEADER.X_REAL_IP, TRUSTED_PROXY_HEADER.X_FORWARDED_FOR]).default(TRUSTED_PROXY_HEADER.NONE),
   })
   .superRefine((value, context) => {

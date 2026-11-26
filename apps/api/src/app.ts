@@ -62,7 +62,7 @@ export type CreateApplicationParams = {
 
 export type Application = {
   readonly router: Router;
-  // Answers /reservas/sitemap.xml (site pages + published posts); undefined for any other request.
+  // Answers <site base>/sitemap.xml (site pages + published posts); undefined for any other request.
   readonly handleSitemap: (request: Request) => Promise<Response | undefined>;
   readonly content: ContentModule;
   readonly whatsapp: WhatsAppModule;
@@ -96,7 +96,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const mediaStore = new DatabaseTenantMediaStore(database);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
   const guestsService = new GuestsService(database, reservationsService);
-  const reservationClaimsService = new ReservationClaimsService(database, environment.PUBLIC_BASE_URL);
+  const reservationClaimsService = new ReservationClaimsService(database, environment.PUBLIC_BASE_URL, environment.SITE_BASE_PATH);
   const whatsapp = createWhatsAppModule({
     environment, database, realtimeHub, tenantsService, contactsRepository, botTexts, now: params.now, graphBaseUrl: params.graphBaseUrl,
     services: { botSettings, packagesService, menuItemsService, advanceOrdersService, reservationsService, reservationClaimsService },
@@ -111,7 +111,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildReservationsRoutes({ reservationsService, conversationsService, tenantsService, botTexts }),
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
-    ...buildTenantsRoutes({ tenantsService, packagesService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment) }),
+    ...buildTenantsRoutes({ tenantsService, packagesService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH }),
     ...buildMediaRoutes({ tenantsService, mediaStore }),
     ...buildPhotosRoutes({ sitePhotosService: new SitePhotosService(tenantsService, mediaStore) }),
     ...buildBrandRoutes({ brandService: new BrandService(tenantsService, mediaStore, params.onFaviconChanged) }),
@@ -141,7 +141,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     await ensureBotTemplates({ notification, tenantId: tenant.id });
     await ensureBotFlows({ module: whatsapp.module, botSettings, tenantId: tenant.id });
   }
-  const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL });
+  const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });
   return { router, handleSitemap, content, whatsapp, initialize, services: { tenantsService, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService } };
 }
 

@@ -77,7 +77,7 @@ function openChat(): Chat {
   };
 }
 
-const CATALOG_URL = `${environment.PUBLIC_BASE_URL}/reservas/produtos`;
+const CATALOG_URL = `${environment.PUBLIC_BASE_URL}/produtos`;
 
 // Menu → lodging/events → the answers the flow asks before the package list (dates, then people).
 async function browsePackages(params: { readonly chat: Chat; readonly menuId: 'lodging_packages' | 'event_packages'; readonly answers: readonly string[] }): Promise<SentMessage[]> {
@@ -281,7 +281,7 @@ describe('A4 reservation request', () => {
     setLogSink(undefined);
     expect(bodies(done)).toMatch(/pedido de reserva \*RES-/);
     expect(bodies(done)).toContain('A data só fica garantida depois da nossa confirmação');
-    const claimLink = new RegExp(`${environment.PUBLIC_BASE_URL}/reservas/conta\\?vincular=([\\w-]{40,})`).exec(bodies(done));
+    const claimLink = new RegExp(`${environment.PUBLIC_BASE_URL}/conta\\?vincular=([\\w-]{40,})`).exec(bodies(done));
     expect(claimLink?.[1]).toBeDefined();
     expect(bodies(done)).toContain('Acompanhe sua reserva no site');
     expect(logLines.join('\n')).not.toContain(claimLink?.[1] ?? 'missing');

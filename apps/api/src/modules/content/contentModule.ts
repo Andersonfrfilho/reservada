@@ -7,6 +7,7 @@ import type { UserModule } from '@adatechnology/user-module';
 import type { Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
 import { PRODUCT_IMAGE_PATH, ProductImagesStore } from '@/modules/catalog/productImages';
+import { joinSitePath } from '@/modules/site/sitePath';
 import { PERMISSION, hasPermission } from '@/modules/staff/shared/permissions.constant';
 import { toStaffRole } from '@/modules/staff/staffUsers.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
@@ -14,7 +15,7 @@ import type { TenantsService } from '@/modules/tenants/tenants.service';
 const BEARER_PREFIX = 'Bearer ';
 const ADMIN_SCOPE = 'admin';
 export const CONTENT_BASE_PATH = '/v1/content';
-export const NEWS_POST_PATH_TEMPLATE = '/reservas/novidades/{slug}';
+export const NEWS_POST_PATH_TEMPLATE = '/novidades/{slug}';
 const NEWS_TITLE = 'Novidades';
 
 // Covers use the catalog's photo store (bytes in Postgres, no bucket). The port only carries the key
@@ -36,7 +37,7 @@ export function createReservadaContentModule(params: { readonly database: Databa
     db: params.database,
     config: {
       adminScopes: [ADMIN_SCOPE],
-      feed: { siteUrl: publicBaseUrl, title: NEWS_TITLE, language: 'pt-BR', postPathTemplate: NEWS_POST_PATH_TEMPLATE },
+      feed: { siteUrl: publicBaseUrl, title: NEWS_TITLE, language: 'pt-BR', postPathTemplate: joinSitePath({ basePath: params.environment.SITE_BASE_PATH, path: NEWS_POST_PATH_TEMPLATE }) },
     },
     providers: { imageStorage: new CoverImageStorage(new ProductImagesStore(params.database), publicBaseUrl) },
   });

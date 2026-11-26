@@ -92,9 +92,9 @@ describe('BrandService drops the favicon copy only when the favicon slot changes
 
 describe('ETag of the favicon response', () => {
   function handler(tenantFavicon: TenantMedia | undefined) {
-    return createStaticHandler({ repositoryRoot: '/nonexistent', isProduction: true, loadTenantFavicon: async () => tenantFavicon });
+    return createStaticHandler({ repositoryRoot: '/nonexistent', loadTenantFavicon: async () => tenantFavicon });
   }
-  const ask = (tenantFavicon: TenantMedia, headers: Record<string, string> = {}) => handler(tenantFavicon)(new Request('http://localhost/reservas/favicon.svg', { headers }));
+  const ask = (tenantFavicon: TenantMedia, headers: Record<string, string> = {}) => handler(tenantFavicon)(new Request('http://localhost/favicon.svg', { headers }));
 
   test('carries a stable ETag, answers 304 to If-None-Match and changes with the icon', async () => {
     const first = await ask(ICON_A);

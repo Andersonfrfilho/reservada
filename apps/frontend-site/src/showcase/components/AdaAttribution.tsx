@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 
 import { useSiteName } from '../../context/SiteContext';
-import { ADA_WEBSITE_URL } from '../../lib/constants';
+import { ADA_WEBSITE_URL, SITE_ASSET_PREFIX } from '../../lib/constants';
 
 // White-label variant of the prototype (ada-branding rule: client copyright, Ada on the second line).
 export function AdaAttribution(): ReactNode {
@@ -10,7 +10,7 @@ export function AdaAttribution(): ReactNode {
   const year = new Date().getFullYear();
   return (
     <div className="ada-attribution">
-      <img className="ada-attribution-mark" src={`${import.meta.env.BASE_URL}icons/ada-technology.png`} alt="" aria-hidden="true" width="96" height="86" />
+      <img className="ada-attribution-mark" src={`${SITE_ASSET_PREFIX}icons/ada-technology.png`} alt="" aria-hidden="true" width="96" height="86" />
       <span className="ada-attribution-text">
         <span>© {year} {siteName}. Todos os direitos reservados.</span>
         <span>

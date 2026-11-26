@@ -64,7 +64,7 @@ afterAll(async () => {
 
 describe('T3.3 site: notice script, social links, Pixel and Google', () => {
   test('/aviso.js is served as JavaScript, cross-origin and without the site CSP', async () => {
-    const handler = createStaticHandler({ repositoryRoot, isProduction: true });
+    const handler = createStaticHandler({ repositoryRoot });
     const response = await handler(new Request('http://localhost/aviso.js'));
     expect(response?.status).toBe(200);
     expect(response?.headers.get('content-type')).toContain('javascript');

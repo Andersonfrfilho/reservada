@@ -2,21 +2,20 @@
 
 > Situação: **rascunho** · Criada em 2026-11-20 · Revisada em 2026-11-22 (pagamentos, usuários, produtos, feriados,
 > lembretes; documento de locações) e 2026-11-23 (portais de venda) · Cliente: cliente piloto
-> Fontes: áudios de 2026-11-20 (transcritos), o site do cliente (lido em 2026-11-20) e o
-> documento "Locações do sítio" enviado pelo cliente em 2026-11-22 (roteiro de WhatsApp, regras,
-> caução, cancelamento e checklist de vistoria). Onde o site e o documento divergem, vale o documento.
+> Fontes: levantamento com o cliente piloto (áudios, site e documento de regras de locação), guardado em arquivo
+> privado fora do repositório. Onde o site e o documento divergem, vale o documento.
 
 ## 1. Problema
 
-Todo o comercial do sítio passa pelo WhatsApp de uma pessoa, das 8h às 18h de segunda a sábado. O site só abre
+Todo o comercial da empresa passa pelo WhatsApp de uma pessoa, em horário comercial. O site só abre
 a conversa com uma mensagem pronta. Não há agenda única, preço publicado, pagamento online nem canal de viagem
-(Booking/Airbnb). O dono mora longe do sítio.
+(Booking/Airbnb). O dono não está no local.
 
 Consequências:
 
 - Atendente gasta tempo com curioso que não vai fechar e responde as mesmas perguntas toda vez.
 - Fora do horário o contato esfria.
-- Agenda controlada de cabeça ou em papel: risco de reservar a mesma unidade duas vezes, que piora com 5 chalés
+- Agenda controlada de cabeça ou em papel: risco de reservar a mesma unidade duas vezes, que piora com várias unidades
   e com locação do espaço inteiro para evento.
 - O dono não tem visão do que foi vendido sem perguntar a alguém.
 
@@ -32,34 +31,37 @@ Consequências:
 
 ## 3. O que o cliente vende
 
-Dois espaços separados: a **Casa do Lago** e a **Sede** (piscina, sauna, ofurô, SPA, campo, piso superior
-coberto, restaurante e os 5 chalés). O sítio vende **pacotes de preço fixo**, não diária.
+A empresa tem espaços de hospedagem (casas e chalés) e, opcionalmente, um espaço de eventos e um restaurante.
+Vende **pacotes de preço fixo**, não diária. Nomes, capacidades e janelas de horário são dado da empresa.
 
 ### 3.1 Unidades
 
-| Unidade | Capacidade | Observação |
+| Tipo de unidade | Capacidade | Observação |
 |---|---|---|
-| Casa do Lago | 8 hóspedes (colchões extras sob pedido) ou festa até 60 | Suíte japonesa, quarto amplo, sofá-cama, cozinha com fogão a lenha, 4 vagas |
-| Chalé 1 a 5 | 20 leitos no total (≈ 4 por chalé — confirmar) | Hoje só entram nos pacotes de evento (Q17) |
-| Área de eventos da Sede | 60, 100 ou 200 convidados | Piscina, campo e piso superior coberto |
+| Casa | por cadastro (colchões extras sob pedido) ou festa até um limite | Comodidades por cadastro |
+| Chalé (um ou vários) | por cadastro | Podem entrar só em pacotes de evento ou ser vendidos avulsos (Q17) |
+| Espaço de eventos | faixas de convidados por cadastro | Áreas externas e cobertas por cadastro |
 
 ### 3.2 Pacotes
 
+Cada pacote define: categoria (hospedagem ou evento), dias da semana, **janela de horário definida pela empresa**
+(início e fim), capacidade, unidades que ocupa e o que inclui. Exemplos de arranjo, sem valores:
+
 | Pacote | Quando | Ocupa |
 |---|---|---|
-| Fim de semana na Casa do Lago | sex 10h → dom 18h | Casa do Lago + acesso à Sede 8h–18h |
-| Festa na Casa do Lago (até 60) | horário: Q12 | Casa do Lago, sem acesso à Sede |
-| Evento pequeno na Sede (até 60) | seg–qui 13h → 23h | Área de eventos; chalés livres |
-| Evento diurno com atrações (até 60) | seg–qui 8h → 18h | Área de eventos |
-| Festa de fim de semana na Sede (até 100) | fim de semana | Área + 5 chalés |
-| Master (até 200) | fim de semana | Área + 5 chalés + SPA |
-| Adicional Casa do Lago com pacote da Sede | — | Casa do Lago |
+| Fim de semana na casa | janela de fim de semana da empresa | Casa (e acesso a áreas, se houver) |
+| Festa na casa | janela da empresa (Q12) | Casa, sem acesso às demais áreas |
+| Evento pequeno no espaço de eventos | dias úteis, janela da empresa | Espaço de eventos; chalés livres |
+| Evento diurno | dias úteis, janela da empresa | Espaço de eventos |
+| Festa de fim de semana (faixa maior) | fim de semana | Espaço + chalés |
+| Pacote completo (maior faixa) | fim de semana | Espaço + chalés + áreas extras |
+| Adicional de casa com pacote de evento | — | Casa |
 
-Preço, sinal e caução de cada pacote são dado da empresa (cadastro do pacote), não da spec.
+Preço, sinal, caução e janela de horário de cada pacote são dado da empresa (cadastro do pacote), não da spec.
 
-- Restaurante: exclusivo da Sede, com pedido antecipado (Q4).
-- Extras (cavalgada, decoração, late checkout…): lista e preços em Q14; a equipe adiciona à reserva no painel; o robô
-  só informa (venda pelo robô: fase 2). Experiências da Sede o robô só informa.
+- Restaurante: quando existe, atende com pedido antecipado (Q4).
+- Extras (passeios, decoração, saída tardia…): lista e preços em Q14; a equipe adiciona à reserva no painel; o robô
+  só informa (venda pelo robô: fase 2). Experiências do espaço o robô só informa.
 
 ## 4. Atores
 
@@ -74,7 +76,7 @@ Preço, sinal e caução de cada pacote são dado da empresa (cadastro do pacote
 ## 5. Histórias e critérios de aceite
 
 ### H1 — Primeiro atendimento
-Como contato, quero saber logo o que o sítio oferece e se tem data, sem esperar alguém responder.
+Como contato, quero saber logo o que a empresa oferece e se tem data, sem esperar alguém responder.
 - Robô responde em até 10 s com o menu principal em **list message** (a Meta limita reply buttons a 3, título ≤ 20
   caracteres): Hospedagem, Restaurante, Eventos e casamentos, Falar com atendente. Botões só para escolhas de 2–3 opções.
 - Cada caminho coleta os dados mínimos (tabela §5.1) com botões/listas sempre que possível, texto livre só onde
@@ -111,18 +113,18 @@ Como contato, quero saber na hora se tem vaga e quanto custa.
 
 ### H4 — Pré-reserva com pagamento
 Como contato, quero garantir a data pagando pelo WhatsApp ou pelo portal, do jeito que preferir.
-- Contato aceita → sistema cria pré-reserva (`hold`) e pergunta **quanto pagar agora**: o sinal (30% a 50%, configurável
-  por pacote) ou o valor total. Vale para todas as formas abaixo. Com o sinal, o saldo vence 7 dias úteis antes (H4b);
-  entrada a menos de 7 dias úteis → só o valor total aparece, com aviso. Parcelas do cartão incidem sobre o valor escolhido.
+- Contato aceita → sistema cria pré-reserva (`hold`) e pergunta **quanto pagar agora**: o sinal (percentual configurável
+  por pacote) ou o valor total. Vale para todas as formas abaixo. Com o sinal, o saldo vence com a antecedência configurada (H4b);
+  entrada dentro desse prazo → só o valor total aparece, com aviso. Parcelas do cartão incidem sobre o valor escolhido.
 - Depois pergunta a forma de pagamento:
   - **Pix**: sinal ou total; o robô segura as unidades do pacote por **24 h**; QR e
     copia-e-cola na conversa.
   - **Cartão de crédito**: sinal ou total, em até N parcelas (padrão 6, juros: Q6); link de pagamento do provedor —
     o número do cartão é digitado só na página do provedor, nunca no sistema; hold de 2 h.
   - **Cartão de débito**: sinal ou total, pelo mesmo link do provedor (débito online); hold de 2 h, como o crédito.
-  - **Boleto**: sinal ou total; só aparece com entrada a 7 dias ou mais; vence em 2 dias; hold até o vencimento mais o
+  - **Boleto**: sinal ou total; só aparece com entrada acima de um prazo mínimo configurável; vence em prazo curto configurável; hold até o vencimento mais o
     prazo de compensação; confirma só na compensação.
-  - **Transferência**: sinal ou total, por TED/Pix para a conta do sítio, sem provedor; o contato envia o comprovante e uma
+  - **Transferência**: sinal ou total, por TED/Pix para a conta da empresa, sem provedor; o contato envia o comprovante e uma
     pessoa confere e confirma no painel (com auditoria); hold de até **24 h**.
 - As mesmas formas e prazos valem no portal: a pré-reserva feita no site segue as regras acima.
 - Sinal (ou total) pago dentro do prazo → reserva `deposit_paid` (no pagamento do total, com saldo zero); vira `confirmed` só com o sinal pago **e** o contrato marcado
@@ -133,7 +135,7 @@ Como contato, quero garantir a data pagando pelo WhatsApp ou pelo portal, do jei
 - A cobrança vence junto com o hold, em qualquer forma de pagamento.
 - Pagamento que chega depois do vencimento: unidade ainda livre → confirma; ocupada → vai para o atendente com
   estorno indicado.
-- **Provedor único** (Q6) recebe Pix, cartão de crédito, débito e boleto direto na conta PJ do sítio. A confirmação vem
+- **Provedor único** (Q6) recebe Pix, cartão de crédito, débito e boleto direto na conta PJ da empresa. A confirmação vem
   pelo webhook do provedor (assinatura validada, fail-closed), nunca por comprovante; cada cobrança leva **chave de
   idempotência**, e o webhook repetido não paga duas vezes. Conciliação diária: o que o provedor diz que caiu bate
   com os `payments` do sistema, e a diferença vai para o Financeiro. Estorno e devolução saem pela API do provedor,
@@ -142,12 +144,12 @@ Como contato, quero garantir a data pagando pelo WhatsApp ou pelo portal, do jei
 - Limite de holds ativos por contato: 1 por padrão, configurável.
 
 ### H4b — Saldo e caução
-- O saldo vence 7 dias úteis antes (calendário do tenant); nada é pago na entrada. Pode ser pago por Pix, cartão,
+- O saldo vence com antecedência configurável em dias úteis (calendário do tenant); nada é pago na entrada. Pode ser pago por Pix, cartão,
   boleto ou transferência, pelo WhatsApp e pelo portal.
-- Cobrança do saldo + caução com antecedência configurável (padrão: 5 dias antes do vencimento) e lembretes por
+- Cobrança do saldo + caução com antecedência configurável (padrão configurável, antes do vencimento) e lembretes por
   template.
 - Saldo vencido vai para o atendente; o sistema não cancela sozinho.
-- Caução devolvida por Pix ou transferência depois da vistoria (até 48 h), ou retida com motivo e foto (Q18).
+- Caução devolvida por Pix ou transferência depois da vistoria (até 48 h), ou retida com motivo e foto (Q18); o prazo de devolução é configurável.
 
 ### H5 — Agenda e bloqueios
 Como dono, quero uma agenda única de tudo.
@@ -169,7 +171,7 @@ Como dono, quero uma agenda única de tudo.
   (funil).
 
 ### H8 — Pagamento no balcão e canal de origem
-Como recepção, quero registrar a reserva de quem ligou ou chegou no sítio e o pagamento feito na hora.
+Como recepção, quero registrar a reserva de quem ligou ou chegou no local e o pagamento feito na hora.
 - Reserva manual passa pela mesma regra de disponibilidade (H5) e registra o **canal de origem**: WhatsApp e site
   automáticos; telefone, Instagram e balcão escolhidos por quem lança.
 - Pagamento de balcão registrado à mão: cartão de débito, dinheiro, transferência, com auditoria. Pix, cartão de
@@ -217,39 +219,40 @@ Como dono, quero ver qual produto está livre e quando, e mudar preço sem pedir
 - Assinatura opcional de um feed .ics por contato (`GET /v1/calendar/{token}.ics`), com token aleatório e revogável,
   sem PII na URL; o feed traz só as reservas daquele contato.
 
-## 6. Regras de negócio (documento "Locações do sítio")
+## 6. Regras de negócio (configuráveis por empresa)
 
-- Data garantida com sinal de 30% a 50% + contrato assinado; saldo até 7 dias úteis antes; caução devolvida depois da
-  vistoria.
-- Cancelamento: mais de 60 dias → devolve 80% do pago ou carta de crédito integral por 12 meses; de 30 a 59 dias →
-  retém 50% do total do contrato; menos de 30 dias ou no-show → sem devolução; 60 dias exatos: Q11b. Chuva não dá
-  reembolso.
-- Troca de data uma única vez, com 45 dias de antecedência, com reajuste se mudar de faixa.
-- Espaços separados; convidado excedente é cobrado.
-- Som moderado depois das 22h (23h de seg a qui); sem fogos com estampido nem confete metalizado.
-- Pet bem-vindo na Casa do Lago; proibido nas piscinas e nos chalés.
+As regras abaixo são **política da empresa**, cadastrada no painel; os valores e prazos do cliente piloto ficam em
+arquivo privado. O produto garante o mecanismo, não o número.
+
+- Sinal (percentual por pacote) + contrato assinado garantem a data; saldo com antecedência configurável; caução
+  devolvida depois da vistoria.
+- Política de cancelamento configurável: faixas de antecedência, com percentual devolvido ou retido por faixa, carta de
+  crédito opcional com validade, regra de no-show e de chuva. A fronteira exata entre faixas (Q11b) é decisão da empresa.
+- Troca de data configurável (quantidade de trocas, antecedência mínima, reajuste ao mudar de faixa de preço).
+- Convidado excedente é cobrado conforme o pacote.
+- Regras da casa (som, fogos, animais de estimação e similares) são texto da empresa, mostrado na confirmação.
 - Estorno e devolução são executados por uma pessoa, com auditoria (perfis Dono e Financeiro). Pix e cartão estornam
   pelo provedor; boleto, dinheiro e transferência são devolvidos fora do sistema e só registrados.
-- Taxa do provedor (Pix, cartão, boleto) é do sítio, a menos que ele decida repassar (Q6).
-- As regras do site (check-in 14h, check-out 11h, cancelamento com 7 e 3 dias, sinal de 50% no casamento, café da
-  manhã incluso) foram substituídas e só valem se houver chalé avulso (Q17).
+- Taxa do provedor (Pix, cartão, boleto) é da empresa, a menos que ela decida repassar (Q6).
+- Regras de hospedagem avulsa (entrada, saída, café da manhã, política própria) só valem se a empresa vender
+  hospedagem avulsa (Q17); entrada e saída são dado da empresa (`siteSettings.stay`).
 
 ## 7. Fora da fase 1
 
 | Item | Por quê fica para depois |
 |---|---|
-| Portais de venda (Airbnb, Booking.com, Expedia, Decolar, Google, TripAdvisor) | Fase 2 em degraus: (1) iCal com Airbnb e Booking.com, sem parceria, atraso de 15 min a 2 h e sem preço — reduz, não zera, a reserva duplicada; (2) channel manager (Stays, Omnibees ou Cloudbeds) para preço e disponibilidade em tempo real em todos os portais; (3) Google (links gratuitos/Hotel Ads) e TripAdvisor como vitrine que leva ao portal próprio, sem comissão. A agenda do Reservada é sempre a fonte da verdade. Ver `docs/orcamento.md` §5b |
+| Portais de venda (Airbnb, Booking.com, Expedia, Decolar, Google, TripAdvisor) | Fase 2 em degraus: (1) iCal com Airbnb e Booking.com, sem parceria, atraso de 15 min a 2 h e sem preço — reduz, não zera, a reserva duplicada; (2) channel manager (Stays, Omnibees ou Cloudbeds) para preço e disponibilidade em tempo real em todos os portais; (3) Google (links gratuitos/Hotel Ads) e TripAdvisor como vitrine que leva ao portal próprio, sem comissão. A agenda do Reservada é sempre a fonte da verdade. |
 | Conexão direta certificada com Booking.com/Expedia (e Airbnb se convidado) | Roadmap da plataforma; depende da análise e aprovação de cada portal (empresa, integração testada no ambiente deles, estabilidade, número de propriedades, suporte) e de várias propriedades conectadas; sem prazo; substitui o channel manager. |
 | Contrato digital | Hoje é assinado fora; avulso (Q19) |
 | Checklist de vistoria no celular com fotos | Hoje é em papel; avulso. Na fase 1 o painel só registra o resultado |
 | Nota fiscal | Depende do regime tributário e município do cliente; o `fiscal-provider` existe, mas é integração à parte |
 | Instagram (Direct) | Mesmo motor de conversa, outro canal; entra depois de o WhatsApp estabilizar |
-| Site / motor de reservas no site | Site é de uma agência externa; definir com o cliente antes (Q8) |
+| Site / motor de reservas no site | Quando o site é de terceiros, definir com a empresa antes (Q8) |
 | Comanda e cardápio do restaurante | Cardápio QR já existe (projeto separado); pedido na mesa é o `comandada` |
 | Venda de extras pelo robô ou pelo site | Na fase 1 a equipe adiciona o extra à reserva no painel |
 | Área do hóspede (minhas reservas, cancelar, lembretes) | Aparece no protótipo; orçamento à parte |
 | Permissões personalizáveis por usuário | Fase 1 usa os 4 perfis fixos |
-| Maquininha integrada e venda no balcão (H8b) | Avulso; depende de qual maquininha o sítio usa (Q20) |
+| Maquininha integrada e venda no balcão (H8b) | Avulso; depende de qual maquininha a empresa usa (Q20) |
 | 2º provedor de pagamento | Só se o provedor escolhido não cobrir uma forma; avulso |
 | NFC-e do restaurante e do empório | Depende do regime fiscal (Q21) |
 | Conciliação bancária (OFX/CSV ou Open Finance) | Avulso; na fase 1 a conciliação é a do provedor |
@@ -262,27 +265,27 @@ Sem estas respostas a spec não ganha prompt de execução.
 
 | # | Pergunta | Para quem | Bloqueia |
 |---|---|---|---|
-| Q1 | ✅ Respondida pelo documento (§3). "Sítio 1 e sítio 2 / casa na roça 1": são duas casas alugáveis separadas ou uma só (Casa Principal)? Capacidade de cada unidade? | Cliente | Modelo de unidades |
-| Q2 | ✅ em parte: pacotes fixos no §3.2; falta temporada e feriado. Tabela de preços: diária por unidade, fim de semana, feriado, temporada, mínimo de diárias, preço por pessoa extra, criança | Cliente | H3 |
-| Q3 | ✅ Respondida pelo documento (§3.2). Evento ocupa o sítio inteiro? Quais unidades ficam bloqueadas em cada tipo de evento? Preço de evento semana × fim de semana | Cliente | H5, cálculo de evento |
-| Q4 | Restaurante: aceita reserva de mesa de não hóspede? Horários, capacidade, dias que abre | Cliente | Fluxo do restaurante |
-| Q5 | ✅ Respondida pelo documento (§6, H4, H4b). Sinal da hospedagem: % e prazo para pagar antes de liberar a data | Cliente | H4 |
-| Q6 | Provedor único sem mensalidade, com Pix de valor fixo de preferência (AbacatePay, Asaas, Stone/Pagar.me, Efí ou Mercado Pago), na conta PJ do sítio: qual? Parcelas máximas no cartão e quem paga os juros? A taxa do cartão é absorvida ou repassada? CNPJ e conta do sítio | Cliente + Anderson | H4, T0.3 |
-| Q7 | Número de WhatsApp: usar o atual do cliente na API oficial (ele sai do app comum) ou um número novo? | Cliente | Implantação |
-| Q8 | "Acompanhar o site": trocar a agência atual ou só colocar link/widget de reserva? Quem tem acesso ao WordPress e ao domínio? | Cliente | Escopo de site |
-| Q9 | Quantas conversas por mês hoje (ordem de grandeza) e quantos atendentes | Cliente | Custo de Meta/IA |
-| Q11 | ✅ em parte: regra no §6; falta Q11b. Cancelamento: o percentual incide sobre o sinal ou sobre o total? No casamento, o sinal deixa de ser reembolsável 30 dias **antes** do evento ou 30 dias **depois de pago**? | Cliente | T2.4 |
-| Q12 | ✅ em parte: falta festa na Casa do Lago e montagem do fim de semana e do Master. Evento: horário de montagem e de devolução do espaço (ex.: 11h do dia até 11h do dia seguinte)? | Cliente | T0.2 |
-| Q13 | Quem da equipe vai usar o sistema e com qual perfil? Alguém precisa de acesso só ao financeiro? | Cliente | H9 |
-| Q14 | Extras: quais vende, preço e limite por dia (cavalgada, decoração, pet, late checkout…) | Cliente | H10 |
-| Q15 | Feriados municipais e datas especiais (festa da cidade, réveillon) com regra própria? | Cliente | H11 |
-| Q11b | Cancelamento com exatamente 60 dias de antecedência: entra na faixa de 80% ou na de 50%? | Cliente | T2.4 |
-| Q16 | O evento seg–qui até 23h tem o mesmo preço do diurno ou outro valor (proposta e roteiro divergem)? | Cliente | §3.2, T2.1 |
-| Q17 | Os chalés são vendidos sozinhos? Por quanto? | Cliente | §3, T0.2 |
-| Q18 | A caução passa pelo sistema ou fica com o gerente? | Cliente | H4b, T0.3 |
-| Q19 | O contrato continua como hoje ou passa a ter assinatura digital pelo WhatsApp? | Cliente | §7 |
-| Q20 | Quais maquininhas o sítio usa hoje (marca, aluguel, taxa)? Quer vender produtos do empório e do restaurante pela maquininha integrada? | Cliente | H8b |
-| Q21 | Regime fiscal do sítio (Simples, Lucro Presumido) e se o restaurante/empório precisa de NFC-e | Cliente | §7 |
+| Q1 | ✅ Respondida (§3). Quantas casas alugáveis separadas a empresa tem e qual a capacidade de cada unidade? | Empresa | Modelo de unidades |
+| Q2 | ✅ em parte: pacotes fixos no §3.2; falta temporada e feriado. Tabela de preços: diária por unidade, fim de semana, feriado, temporada, mínimo de diárias, preço por pessoa extra, criança | Empresa | H3 |
+| Q3 | ✅ Respondida (§3.2). Quais unidades ficam bloqueadas em cada tipo de evento? Preço de evento dia útil × fim de semana | Empresa | H5, cálculo de evento |
+| Q4 | Restaurante: aceita reserva de mesa de não hóspede? Horários, capacidade, dias que abre | Empresa | Fluxo do restaurante |
+| Q5 | ✅ Respondida (§6, H4, H4b). Sinal da hospedagem: % e prazo para pagar antes de liberar a data | Empresa | H4 |
+| Q6 | Provedor único sem mensalidade, com Pix de valor fixo de preferência (AbacatePay, Asaas, Stone/Pagar.me, Efí ou Mercado Pago), na conta PJ da empresa: qual? Parcelas máximas no cartão e quem paga os juros? A taxa do cartão é absorvida ou repassada? CNPJ e conta da empresa | Empresa + Anderson | H4, T0.3 |
+| Q7 | Número de WhatsApp: usar o atual do cliente na API oficial (ele sai do app comum) ou um número novo? | Empresa | Implantação |
+| Q8 | "Acompanhar o site": trocar o site atual ou só colocar link/widget de reserva? Quem tem acesso ao domínio e à hospedagem do site? | Empresa | Escopo de site |
+| Q9 | Quantas conversas por mês hoje (ordem de grandeza) e quantos atendentes | Empresa | Custo de Meta/IA |
+| Q11 | ✅ em parte: política configurável no §6. Cancelamento: o percentual incide sobre o sinal ou sobre o total? Para evento, o sinal deixa de ser reembolsável N dias **antes** do evento ou N dias **depois de pago**? | Empresa | T2.4 |
+| Q12 | ✅ em parte: falta a janela da festa na casa e a montagem dos pacotes de fim de semana. Evento: horário de montagem e de devolução do espaço? | Empresa | T0.2 |
+| Q13 | Quem da equipe vai usar o sistema e com qual perfil? Alguém precisa de acesso só ao financeiro? | Empresa | H9 |
+| Q14 | Extras: quais vende, preço e limite por dia (passeios, decoração, animais, saída tardia…) | Empresa | H10 |
+| Q15 | Feriados municipais e datas especiais (festa da cidade, réveillon) com regra própria? | Empresa | H11 |
+| Q11b | Cancelamento exatamente na antecedência da fronteira entre duas faixas: entra em qual? | Empresa | T2.4 |
+| Q16 | O evento de dia útil até mais tarde tem o mesmo preço do diurno ou outro valor? | Empresa | §3.2, T2.1 |
+| Q17 | Os chalés são vendidos sozinhos? Por quanto? | Empresa | §3, T0.2 |
+| Q18 | A caução passa pelo sistema ou fica com o gerente? | Empresa | H4b, T0.3 |
+| Q19 | O contrato continua como hoje ou passa a ter assinatura digital pelo WhatsApp? | Empresa | §7 |
+| Q20 | Quais maquininhas a empresa usa hoje (marca, aluguel, taxa)? Quer vender produtos do empório e do restaurante pela maquininha integrada? | Empresa | H8b |
+| Q21 | Regime fiscal da empresa (Simples, Lucro Presumido) e se o restaurante/empório precisa de NFC-e | Empresa | §7 |
 
 ## 9. Requisitos não funcionais
 
@@ -290,7 +293,7 @@ Sem estas respostas a spec não ganha prompt de execução.
 - Webhook da Meta com assinatura HMAC validada, fail-closed.
 - Disponibilidade garantida por constraint no Postgres, não só por código.
 - Disponível 24 h; a perda do robô não pode perder mensagem (fila com retry).
-- Painel funciona no celular (o dono está em SP).
+- Painel funciona no celular (o dono acompanha à distância).
 
 ## 10. Métricas de sucesso (90 dias após o go-live)
 

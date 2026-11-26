@@ -41,7 +41,7 @@ envs/  docker-compose.yml  Makefile
 | `Tenants` | Estabelecimento, horário de atendimento, configurações (prazo do hold, % do sinal) |
 | `Units` | Unidades reserváveis por período (casa, chalé, espaço de evento), capacidade, tipo |
 | `Products` | Catálogo de serviços com capacidade diária (turnos do restaurante, extras), preço, pausa de venda |
-| `Packages` | Pacotes de preço fixo por faixa de dia, janela de horário, capacidade, unidades que ocupa, % de sinal e caução (Casa do Lago, Sede seg–qui, fim de semana, Master); temporada e feriado em `package_prices` |
+| `Packages` | Pacotes de preço fixo por faixa de dia, janela de horário, capacidade, unidades que ocupa, % de sinal e caução (cada pacote tem a sua janela e as unidades que ocupa); temporada e feriado em `package_prices` |
 | `Availability` | Consulta de livre/ocupado considerando **todas** as unidades do pacote; cálculo de preço |
 | `Reservations` | Hold, confirmação, cancelamento, bloqueio manual; regras de cancelamento |
 | `Payments` | Sinal, saldo + caução, devolução de caução, estorno e carta de crédito; cobrança por forma (Pix, cartão, boleto) no provedor; registro manual de balcão (débito, dinheiro, transferência) |
@@ -67,7 +67,7 @@ Identificadores em inglês; VARCHAR no lugar de ENUM; UUID v7 nas PKs.
 | `reservations` | id, tenant_id, contact_id, status (`hold`/`deposit_paid`/`confirmed`/`completed`/`cancelled`/`expired`/`blocked`), stay (`tstzrange`), total_cents, deposit_cents, hold_expires_at, channel (`whatsapp`/`site`/`phone`/`instagram`/`desk`), created_by_staff_id, package_id, guests, balance_due_on, security_deposit_cents, contract_signed_at, date_changed_at |
 | `reservation_units` | reservation_id, unit_id, stay (`tstzrange`), status — **com a constraint de exclusão** |
 | `payments` | id, reservation_id, amount_cents, method (`pix`/`credit_card`/`boleto`/`debit_card`/`cash`/`transfer`), installments, status (`pending`/`paid`/`failed`/`refunded`/`chargeback`), due_at, provider_reference, idempotency_key, recorded_by_staff_id, confirmed_at, purpose (`deposit`/`full`/`balance`/`security_deposit`/`security_refund`/`refund`) |
-| `credit_notes` | id, reservation_id, amount_cents, valid_until (12 meses), used_at — carta de crédito do cancelamento com mais de 60 dias |
+| `credit_notes` | id, reservation_id, amount_cents, valid_until (validade configurável), used_at — carta de crédito do cancelamento na faixa que a política da empresa define |
 | `inspections` | id, reservation_id, kind (`check_in`/`check_out`), result, notes, photo_keys, security_refund_cents, staff_id |
 | `service_products` | id, tenant_id, category (`restaurant`/`extra`), name, price_cents, price_unit (`person`/`stay`/`night`), daily_capacity, open_weekdays, is_paused |
 | `service_bookings` | id, product_id, reservation_id (opcional), date, quantity — capacidade garantida por linha de contador por (product_id, date) com `SELECT … FOR UPDATE` |
@@ -78,7 +78,7 @@ Identificadores em inglês; VARCHAR no lugar de ENUM; UUID v7 nas PKs.
 | `messages` | id, conversation_id, direction, meta_message_id (idempotência), body, created_at |
 | `audit_events` | id, actor_id, action, target, ip, created_at |
 
-A janela de cada reserva vem do pacote: Casa do Lago `[sex 10h, dom 18h)`, Sede seg–qui `[13h, 23h)` ou `[8h, 18h)`.
+A janela de cada reserva vem do pacote (início e fim definidos pela empresa), por exemplo `[sex 10h, dom 18h)`.
 
 ### Overbooking impossível no banco
 
@@ -95,7 +95,7 @@ ALTER TABLE reservation_units ADD CONSTRAINT reservation_units_no_overlap
   (com `btree_gist`). SQLSTATE `23P01` → `UnitUnavailableError` (409, `UNIT_UNAVAILABLE`).
 - **Expiração sem atraso:** a transação que cria um hold primeiro marca `expired` os holds vencidos das mesmas
   unidades; um job BullMQ com delay em `hold_expires_at` expira e avisa; o `cron-holds` é só rede de segurança.
-- **Janela por tipo** (fechada no ADR da T0.2): hospedagem `[14h D, 11h D+n)`; evento com janela de montagem e
+- **Janela por tipo** (fechada no ADR da T0.2): hospedagem `[entrada D, saída D+n)` com os horários da empresa; evento com janela de montagem e
   devolução própria (Q12); restaurante e extras **fora** desta constraint — são capacidade por dia/turno em
   `service_bookings`.
 - **Hold por forma de pagamento:** Pix e cartão 2 h; boleto até `due_at` + prazo de compensação (T0.3).
@@ -118,7 +118,7 @@ ALTER TABLE reservation_units ADD CONSTRAINT reservation_units_no_overlap
 - **Provedor único** com Pix dinâmico, cartão com parcelamento (link/checkout hospedado) e boleto, todos com webhook:
   Asaas, Mercado Pago ou Pagar.me (Q6). Checkout hospedado deixa o sistema fora do escopo PCI: o número do cartão
   nunca passa pela nossa API nem pelo painel.
-- Conta no CNPJ do sítio; taxa do provedor é do sítio (ou repassada, Q6).
+- Conta no CNPJ da empresa; taxa do provedor é da empresa (ou repassada, Q6).
 - Status do provedor mapeados para `payments.status`, incluindo `chargeback` em cartão (vira tarefa para o Financeiro).
 - **Balcão** (débito, dinheiro, transferência) é só registro manual com auditoria; nenhuma integração com maquininha
   na fase 1.
@@ -158,5 +158,5 @@ de assinatura para um pacote; reescrever o motor de conversa como máquina de es
 | Railway (api, worker, cron, front, Postgres, Redis) | conferir no painel após staging | Por ambiente |
 | Meta — conversas | Conversa de serviço iniciada pelo cliente é gratuita; template de utilidade/marketing é cobrado | Lembretes e confirmações fora da janela custam |
 | IA | Baixo se usada só fora do roteiro | Depende de Q9 |
-| Provedor de pagamento | Pix ~1%, cartão ~3–5% + antecipação, boleto tarifa fixa | Pago pelo sítio ou repassado (Q6) |
+| Provedor de pagamento | Pix ~1%, cartão ~3–5% + antecipação, boleto tarifa fixa | Pago pela empresa ou repassado (Q6) |
 | Código de login por WhatsApp | Template de autenticação cobrado por envio | Alternativa sem custo: e-mail |

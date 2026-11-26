@@ -19,7 +19,7 @@ Entra (Cláusulas 1.2 a 1.8):
 | A4 | Pedido de reserva pelo formulário do site e pelo WhatsApp, como pré-reserva no painel; atendente confirma ou recusa e responde pelo WhatsApp a partir do painel; CRUD de reservas; acesso do hóspede (cadastro, login, consulta do status) | 1.5 |
 | A5 | Painel da equipe no computador e no celular: conversas, assumir e devolver, usuários com perfis, menus e respostas do robô, FAQ, cardápio, pacotes, reservas, horário | 1.6 |
 | A6 | Botões das redes sociais e de compartilhar, Meta Pixel e Google Tag com aviso de cookies e evento de pedido de reserva | 1.8 (a, c) |
-| A7 | Aviso (pop-up) de inauguração em 11/12 no site, com desconto e condições que o sítio ainda vai completar | pedido do cliente, 2026-11-25 |
+| A7 | Aviso (pop-up) de inauguração no site, com período, desconto e condições definidos pela empresa | pedido do cliente, 2026-11-25 |
 
 Não entra (Cláusula 1.9): agenda, bloqueio de datas, consulta automática de disponibilidade, preço por data,
 pagamento de qualquer coisa pelo sistema, chat no site, portais (Booking/Airbnb/Expedia), lembretes e notificações
@@ -66,7 +66,7 @@ Cada critério tem um id; os testes automatizados citam o id no nome (`A1.3 …`
 - **A2.2** Robô mostra o cardápio por categoria com preço; item indisponível não aparece; item fora do dia escolhido
   não entra no pedido.
 - **A2.3** Pedido antecipado pelo robô: data (hoje ou futura), horário, itens e quantidades (lista), observação,
-  resumo e confirmação → pedido `pending` no painel. O robô diz que a equipe vai confirmar e que o pagamento é no sítio.
+  resumo e confirmação → pedido `pending` no painel. O robô diz que a equipe vai confirmar e que o pagamento é combinado com a empresa.
 - **A2.4** Painel: lista de pedidos com filtro por status; atendente marca `confirmed`, `cancelled` ou `delivered`.
 
 ### A3 — Pacotes e valores
@@ -104,7 +104,7 @@ Cada critério tem um id; os testes automatizados citam o id no nome (`A1.3 …`
   tenant; esconder botão não é controle de acesso.
 - **A5.4** Robô: editar textos (boas-vindas, fora do horário, atendente, não entendi…), opções do menu (ordem,
   título, ação, pausa) e a base de perguntas frequentes (pergunta, resposta, palavras-chave).
-- **A5.5** Horário de atendimento por dia da semana, no fuso do sítio.
+- **A5.5** Horário de atendimento por dia da semana, no fuso da empresa.
 - **A5.6** Funciona em 375 px de largura. Toda tela fecha com a atribuição da Ada no rodapé.
 - **A5.7** Simulador do WhatsApp no painel (só fora de produção): conversar com o robô como um contato, para testar
   sem número da Meta.
@@ -124,8 +124,8 @@ Cada critério tem um id; os testes automatizados citam o id no nome (`A1.3 …`
   em breve"), botão (texto e link) e período de exibição (início e fim).
 - **A7.2** Site: o pop-up aparece dentro do período, uma vez por visitante (dispensado fica dispensado), fecha por
   botão, por Esc e clicando fora; acessível (`role="dialog"`, foco preso).
-- **A7.3** Um `<script>` de uma linha publica o mesmo aviso no site atual do sítio (WordPress).
-- **A7.4** Semente: inauguração em 11/12/2026, desconto e condições a completar pelo sítio.
+- **A7.3** Um `<script>` de uma linha publica o mesmo aviso no site atual da empresa (qualquer gerenciador de site).
+- **A7.4** Semente: aviso de exemplo com janela longa; período, desconto e condições vêm do cadastro da empresa.
 
 ## 4. Requisitos não funcionais
 

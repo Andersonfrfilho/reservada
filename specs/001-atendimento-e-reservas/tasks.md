@@ -47,14 +47,13 @@ Classificação de modelo pelo `model-economy.md` §1. ⛔ = o autopilot para e 
   período → 1 sucesso e 19 × 409; (b) cancelar a reserva libera as unidades filhas; (c) saída e entrada no mesmo
   dia passam.
 - [ ] T2.3 `Availability` por pacote: pacotes que cabem no pedido, livres em **todas** as unidades do pacote, com o
-  preço fixo na data local do tenant. Aceite: 80 convidados → pacote de 100; festa na Casa do Lago seg–qui × sex–dom;
-  pacote seg–qui da Sede não bloqueia chalés; Master bloqueia os 5 chalés; pacote sob consulta → preço `undefined`.
-- [ ] T2.4 Hold de 24 h → `deposit_paid` → `confirmed` (contrato) → `completed`; cancelamento com as faixas de 60 e
-  30 dias e carta de crédito; troca de data única com 45 dias. Limite de holds ativos por contato. Aceite: testes com
-  60, 59, 30 e 29 dias (60 exatos segue Q11b); 2ª troca → 422; troca com 44 dias → 422; troca para faixa mais cara cobra
+  preço fixo na data local do tenant. Aceite: 80 convidados → pacote de 100; festa na casa dia útil × fim de semana;
+  pacote de evento de dia útil não bloqueia chalés; pacote completo bloqueia todos os chalés; pacote sob consulta → preço `undefined`.
+- [ ] T2.4 Hold (prazo configurável, padrão 24 h) → `deposit_paid` → `confirmed` (contrato) → `completed`; cancelamento pelas faixas da política da empresa
+  e carta de crédito; troca de data conforme a política. Limite de holds ativos por contato. Aceite: testes nas fronteiras de cada faixa (a fronteira exata segue Q11b); troca além do limite da política → 422; troca fora da antecedência → 422; troca para faixa mais cara cobra
   a diferença; teste do limite de holds.
 - [ ] T2.5 Bloqueio manual e reserva de pacote em todas as suas unidades numa transação. Aceite: evento sobre
-  hospedagem confirmada → 409; Master sobre chalé com hold → 409.
+  hospedagem confirmada → 409; pacote completo sobre chalé com hold → 409.
 - [ ] T2.7 `Products`: `service_products` e `service_bookings` com capacidade por dia/turno e pausa de venda.
   Aceite: 10 reservas simultâneas no último lugar do turno → 1 sucesso; produto pausado não aparece na consulta.
 - [ ] T2.8 `Holidays`: carga de feriados nacionais (2 anos) por seed via use-case, cadastro de municipais, sugestão de
@@ -84,7 +83,7 @@ Classificação de modelo pelo `model-economy.md` §1. ⛔ = o autopilot para e 
   lembrete de saldo e devolução de caução. Textos no repositório + submissão na WABA (depende de T0.4). Aceite: os 7
   aprovados na Meta.
 - [ ] T3.8 Escolha da forma de pagamento na conversa (Pix, cartão, boleto quando permitido) e envio da cobrança.
-  Aceite: entrada a menos de 7 dias não oferece boleto; cartão recusado mantém o hold.
+  Aceite: entrada dentro do prazo mínimo configurado não oferece boleto; cartão recusado mantém o hold.
 - [ ] T3.9 Lembretes automáticos (`spec.md` H12): templates, agendamento por job com delay, liga/desliga por tenant.
   Aceite: lembrete desligado não envia; reserva cancelada cancela os lembretes pendentes.
 
@@ -100,8 +99,8 @@ Classificação de modelo pelo `model-economy.md` §1. ⛔ = o autopilot para e 
 - [ ] T4.4 Estorno pelo painel (Dono/Financeiro) com valor calculado pela regra de cancelamento, ou carta de crédito
   de 12 meses: Pix e cartão pelo provedor; boleto, dinheiro e transferência só registrados. Aceite: perfil Recepção
   recebe 403; auditoria gravada; carta de crédito usada numa nova reserva abate o valor.
-- [ ] T4.4b Saldo + caução: cobrança 5 dias antes do vencimento (7 dias úteis antes da chegada), lembretes, saldo
-  vencido vai ao atendente; vistoria de saída registra o resultado e devolve a caução por Pix em até 48 h ou retém com
+- [ ] T4.4b Saldo + caução: cobrança com a antecedência configurada antes do vencimento (saldo vence N dias úteis antes da chegada), lembretes, saldo
+  vencido vai ao atendente; vistoria de saída registra o resultado e devolve a caução por Pix no prazo configurado ou retém com
   motivo e foto (Q18). Aceite: dias úteis com feriado no meio; saldo vencido não cancela; retenção exige motivo.
 - [ ] T4.5 Boleto: hold até vencimento + compensação; boleto vencido expira o hold. Chargeback de cartão vira alerta
   para o Financeiro. Aceite: os dois casos testados contra o mock do provedor.
@@ -144,7 +143,7 @@ Classificação de modelo pelo `model-economy.md` §1. ⛔ = o autopilot para e 
 ## Prompt de execução
 
 **Ainda não há prompt de autopilot:** a spec tem `[NEEDS CLARIFICATION]` aberto (`spec.md` §8). Q1, Q3 e Q5 foram
-respondidas pelo documento "Locações do sítio"; Q2, Q11 e Q12 em parte.
+respondidas pelo documento de regras de locação do cliente piloto; Q2, Q11 e Q12 em parte.
 O que cada pergunta bloqueia:
 
 - T0.2: Q12, Q17. T0.3: Q6, Q18. T0.4: Q7. T0.5: Q13.

@@ -26,9 +26,16 @@ export function parseSplitState(raw: string | null): SplitState {
   }
 }
 
+// Typed locally so this file also type-checks in the API test project, which has no DOM lib.
+type StorageLike = { getItem(key: string): string | null; setItem(key: string, value: string): void };
+
+function browserStorage(): StorageLike {
+  return (globalThis as unknown as { readonly localStorage: StorageLike }).localStorage;
+}
+
 export function loadSplitState(): SplitState {
   try {
-    return parseSplitState(window.localStorage.getItem(SPLIT_STORAGE_KEY));
+    return parseSplitState(browserStorage().getItem(SPLIT_STORAGE_KEY));
   } catch {
     return parseSplitState(null);
   }
@@ -36,7 +43,7 @@ export function loadSplitState(): SplitState {
 
 export function saveSplitState(state: SplitState): void {
   try {
-    window.localStorage.setItem(SPLIT_STORAGE_KEY, JSON.stringify(state));
+    browserStorage().setItem(SPLIT_STORAGE_KEY, JSON.stringify(state));
   } catch {
     // Storage can be blocked or full: the split still works, it just is not remembered.
   }

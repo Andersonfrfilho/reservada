@@ -550,3 +550,45 @@ Versões: `meta-whatsapp-contracts` 0.11.0, `meta-whatsapp-module` 0.14.0, `conv
 ### 6. Cursor das mensagens (#25, lacuna 28)
 - `conversationsSdkApi.fetchMessages` repassa `beforeId`. A rota `/v1/conversations/:id/messages` só aceitava `before` em ISO e o UI manda milissegundos: o schema agora aceita os dois (`beforeSchema`); com `beforeId` o cursor é `(createdAt, id)`.
 - Teste (`reviewFixes.test.ts`): 5 mensagens no mesmo instante paginadas de 2 em 2 com `before=<ms>&beforeId=<id>`: nenhuma pulada nem repetida.
+
+## Animações (2026-11-26)
+
+Base: relatório medido `animacoes-003.md`. Só `transform`/`opacity` (e cor em transição curta); nenhuma dependência nova. Durações em tokens únicos por app: `--motion-fast` 150 ms, `--motion-base` 250 ms, `--motion-slow` 600 ms (site: `frontend-site/src/styles/motion-tokens.css`; painel: `frontend-panel/src/styles/motion.css`). Com `prefers-reduced-motion: reduce` os tokens viram `0s` e as animações/transições são zeradas; o JS (`lib/motion.ts` de cada app) lê os mesmos tokens, então atrasos de saída e animações por Web Animations API também zeram.
+
+### Site
+- Resultados de disponibilidade: `stagger-in` (slide-in 500 ms, 80 ms por cartão, teto 400 ms) em `AvailabilityResults.tsx`; o contêiner remonta a cada mudança de datas/hóspedes (nova busca).
+- Abas da área do hóspede: `.tab-panel` slide-in 250 ms (`account.css`), painel remonta por aba; transição de cor das abas passou a 250 ms.
+- "Link copiado" (`ShareButtons.tsx`): ícone vira check com pop (250 ms), toast `.site-shell .toast` entra 250 ms, fica 1,5 s e sai em 150 ms.
+- Aviso de inauguração: saída com fade 150 ms (`AnnouncementModal.tsx`, `announcement.css`); o embed `aviso.js` não ganhou saída.
+- Banner de cookies: entrada rise-in 250 ms e saída 150 ms (`CookieBanner.tsx`, `layout.css`, com regra de movimento reduzido no próprio arquivo).
+- Pré-reserva: botão "Enviar" com `aria-busy` e spinner; erro de campo com slide-in 250 ms; foco no primeiro campo inválido; login com erro em slide-in; abas Entrar/Criar conta com transição de cor.
+- CSS morto do chat removido de `landing-chat.css` (ficou só `.chat-fab`, `pulse` e a regra mobile do FAB).
+
+### Painel
+- Modais (`.modal[open]`): sheet-up 250 ms (24 px + fade) e fade do fundo 250 ms (`::backdrop`), inclusive "Nova reserva".
+- Toast: entrada 250 ms e saída 150 ms (`Toast.tsx`, classe `is-leaving`).
+- Chips `.chip-*`: transição de cor 250 ms; `Chip.tsx` dá pop (scale .85 -> 1, 250 ms) quando o tom muda (status da reserva).
+- Botões de salvar/enviar com `aria-busy` e spinner (Reservas, Site, Horário, FAQ, Resposta no WhatsApp).
+- Horário: campos do dia fechado ficam desabilitados com opacidade .5 em 150 ms; prévia do aviso entra em slide-in ao ligar/desligar o aviso.
+
+### Sugestões extras (seção 5.2)
+- Feitas no app: 1 (código `RES-` com pop 250 ms e botão do WhatsApp pulsando 2 vezes), 3 (chip de status), 5 (toast de link copiado), 6 (erro de campo e foco no primeiro inválido).
+- Não feita: parte da 3 (contador de pendentes na barra lateral; o painel não tem esse contador). Dependem de SDK: 2 e 4.
+
+### Ficou para os SDKs (PR geral, não editado aqui)
+- user-ui: thumb do switch com `translate-x` em vez de `left`, `focus-visible`, `motion-reduce`.
+- products-ui: transição de cor na trilha do switch; `transition-transform` no lugar de `transition-all`; fade ao abrir o editor de horários; realce da linha nova (sugestão 4).
+- conversations-ui: `transition` de cor nos chips de filtro; badge "aguardando" com pop e pulso único no card (sugestão 2).
+- content-ui: fade-up curto dos cartões de Novidades.
+- Não aplicável: "Ver opções" com carregando (o botão só abre a pré-reserva, sem espera) e total de noites trocando com fade (a caixa de reserva não calcula total); indicador deslizante das abas de login ficou como transição de cor.
+
+### Verificação
+- `make e2e` (51/51) mede por `getComputedStyle`/`getAnimations`: cascata (7 itens, atrasos 0/80/.../400 ms), aba da conta slide-in 0.25 s, modal "Nova reserva" com `sheet-up` e `fade-scrim::backdrop`, toast do painel `toast-in` 0.25 s e `toast-out` 0.15 s até sair, toast de link copiado idem, aviso e banner saindo (0.15 s), chips com transição de cor, e com `reducedMotion: 'reduce'` landing, toast e modal do painel com `document.getAnimations().length === 0`.
+
+## Sessão: refresh concorrente (2026-11-26)
+- Causa: `REFRESH_REUSE_GRACE_SECONDS = 0`; dois refresh do mesmo cookie ao mesmo tempo (duas abas, ou `StrictMode`) faziam o perdedor virar "reuso" e o módulo apagava todos os refresh tokens do usuário.
+- API (`staffUserModule.ts`): janela de 10 s (`DEFAULT_REFRESH_REUSE_GRACE_SECONDS` do SDK); dentro dela o perdedor só recebe 401; fora dela o reuso continua revogando todas as sessões.
+- Painel: `restoreSession` e `refreshSession` passam pelo mesmo single-flight (`refreshLogin` em `api/http.ts`); em 401 espera 300 ms e tenta uma vez de novo antes de ir ao login.
+- Testes de API: dois refresh concorrentes com o mesmo cookie = um 200 e um 401, o cookie rotacionado e outra sessão do mesmo usuário seguem válidos; reuso depois da janela (marcador recuado 11 s no banco, já que o relógio do SDK não é injetável) revoga tudo, inclusive outra sessão.
+- e2e (`sessionChecks.mjs`): duas abas do painel no mesmo contexto recarregadas juntas, 3 rodadas, continuam logadas.
+- Pendente (aguarda o `@adatechnology/user-module` 0.5.1 no npm): subir a versão e ligar o teto absoluto.

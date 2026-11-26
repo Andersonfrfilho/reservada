@@ -56,8 +56,8 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 41 | Novidades: tag selecionada legível e rótulos legíveis das tags | 🟡 PR #35 | — |
 | 42 | Página do post e lista de Novidades no visual do site | 🟡 | post-*.png, novidades-lista-*.png |
 | 43 | Logos oficiais das redes e do botão do WhatsApp | 🟡 | fab-*.png |
-| 44 | Reserva de mesa no site, sem WhatsApp | ⏳ | — |
-| 45 | Pedido antecipado pelo site (reserva de mesa e Área do hóspede) | ⏳ | — |
+| 44 | Reserva de mesa no site, sem WhatsApp | 🟡 | mesa-1366/375.png |
+| 45 | Pedido antecipado pelo site (reserva de mesa e Área do hóspede) | 🟡 | pedido-site-1366/375.png |
 | 46 | Pedidos de demonstração (pelo robô) | ✅ | pedidos-demo-1366.png |
 | 47 | Busca por dígitos do telefone, enquanto digita | 🟡 Pedidos/Reservas/Atividade; Usuários e Conversas dependem dos SDKs | — |
 | 48 | Filtros de data por período, com digitação e atalhos | 🟡 | filtros-*.png | — |
@@ -69,6 +69,9 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 54 | Sino de notificações em tempo real | 🟡 | sino-1366/375.png |
 | 55 | Resumo da conversa sem texto inacessível (tooltip ou lista completa) | 🟡 PR #37 da lib | resumo-lista-*.png |
 | 55b | Robô: "sair/cancelar/voltar/menu/atendente" em qualquer passo + teste real de todos os fluxos (tabela passou/falhou) | ⏳ | docs/bot-e2e-matrix.md |
+| 55c | Robô: oferta de mesa no restaurante depois da hospedagem (só esta combinação) | ⏳ | — |
+| 55d | Robô: horário de atendimento nas mensagens de entrada e saída | ⏳ | — |
+| 55e | Robô: confirmar data com dia da semana e feriado; opções rápidas de pessoas; paginação das listas; botões de link; localização; resumo completo; código copiável; "Não, obrigado" | ⏳ | — |
 | 56 | Fontes do projeto | ❓ escolher A, B ou C | fontes-landing.png |
 | 57 | Pacote "Master": tirar ou renomear | ❓ | — |
 | 58 | Três domínios (site, app, painel) | ❓ | — |

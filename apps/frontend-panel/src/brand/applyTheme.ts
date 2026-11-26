@@ -5,7 +5,6 @@ export type RuntimeTheme = {
   readonly fonts: { readonly headingFamily: string; readonly bodyFamily: string; readonly stylesheetUrl: string | null } | null;
 };
 
-const STYLE_ELEMENT_ID = 'tenant-theme';
 const FONTS_LINK_ID = 'tenant-theme-fonts';
 
 // The company primary is the product's --teal-dark (buttons, links); the accent is --peach. The rest is derived, never a new hex.
@@ -44,10 +43,18 @@ function upsertInHead<TElement extends HTMLElement>(params: { readonly id: strin
   return created;
 }
 
+// A constructed stylesheet is not an inline <style>, so the page's `style-src` (no 'unsafe-inline') lets it through.
+const themeSheet = new CSSStyleSheet();
+
+function applyThemeSheet(css: string): void {
+  themeSheet.replaceSync(css);
+  if (!document.adoptedStyleSheets.includes(themeSheet)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, themeSheet];
+}
+
 // Runs again on every change; an unset theme removes everything and the product look returns.
 export function applyTheme(theme: RuntimeTheme | undefined): void {
   const css = theme ? buildThemeCss(theme) : '';
-  upsertInHead({ id: STYLE_ELEMENT_ID, create: () => document.createElement('style') }).textContent = css;
+  applyThemeSheet(css);
   const stylesheetUrl = theme?.fonts?.stylesheetUrl ?? null;
   const link = document.getElementById(FONTS_LINK_ID) as HTMLLinkElement | null;
   if (!stylesheetUrl) { link?.remove(); return; }

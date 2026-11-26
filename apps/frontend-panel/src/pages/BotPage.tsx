@@ -8,11 +8,13 @@ import '@/styles/bot.css';
 import { FlowsTab } from './bot/FlowsTab';
 import { TextsTab } from './bot/TextsTab';
 import { FaqTab } from './bot/FaqTab';
+import { QuickRepliesTab } from './bot/QuickRepliesTab';
 
 const TABS = [
   { id: 'texts', label: 'Textos' },
   { id: 'flows', label: 'Fluxos' },
   { id: 'faq', label: 'Perguntas frequentes' },
+  { id: 'quick-replies', label: 'Respostas rápidas' },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
@@ -31,6 +33,7 @@ export function BotPage(): ReactNode {
         {tab === 'texts' ? <TextsTab /> : null}
         {tab === 'flows' ? <FlowsTab /> : null}
         {tab === 'faq' ? <FaqTab /> : null}
+        {tab === 'quick-replies' ? <QuickRepliesTab /> : null}
       </div>
     </>
   );

@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { LoginResult } from './types';
+
 export type ApiErrorBody = { code: string; message: string; details?: Record<string, unknown> };
 
 export class ApiError extends Error {
@@ -25,7 +27,7 @@ type RequestOptions = {
 type AuthHooks = { onSessionLost: () => void };
 
 let accessToken: string | undefined;
-let refreshInFlight: Promise<string | undefined> | undefined;
+let refreshInFlight: Promise<LoginResult | undefined> | undefined;
 let authHooks: AuthHooks = { onSessionLost: () => undefined };
 
 export function setAccessToken(token: string | undefined): void {
@@ -55,19 +57,35 @@ async function parseError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, error ?? { code: 'UNKNOWN', message: 'Algo deu errado. Tente de novo.' });
 }
 
-export async function refreshSession(): Promise<string | undefined> {
-  refreshInFlight ??= fetch('/v1/auth/refresh', { method: 'POST', credentials: 'same-origin' })
-    .then(async (response) => {
-      if (!response.ok) return undefined;
-      const payload = (await response.json()) as { data: { accessToken: string } };
-      accessToken = payload.data.accessToken;
-      return accessToken;
-    })
-    .catch(() => undefined)
-    .finally(() => {
-      refreshInFlight = undefined;
-    });
+const REFRESH_RETRY_DELAY_MS = 300;
+
+function postRefresh(): Promise<Response | undefined> {
+  return fetch('/v1/auth/refresh', { method: 'POST', credentials: 'same-origin' }).catch(() => undefined);
+}
+
+async function runRefresh(): Promise<LoginResult | undefined> {
+  let response = await postRefresh();
+  if (response?.status === 401) {
+    // Another tab may have rotated the cookie a moment ago: one retry reads the new one.
+    await new Promise((resolve) => window.setTimeout(resolve, REFRESH_RETRY_DELAY_MS));
+    response = await postRefresh();
+  }
+  if (!response?.ok) return undefined;
+  const payload = (await response.json()) as { data: LoginResult };
+  accessToken = payload.data.accessToken;
+  return payload.data;
+}
+
+// Single flight: every simultaneous caller in this tab shares one request.
+export function refreshLogin(): Promise<LoginResult | undefined> {
+  refreshInFlight ??= runRefresh().finally(() => {
+    refreshInFlight = undefined;
+  });
   return refreshInFlight;
+}
+
+export async function refreshSession(): Promise<string | undefined> {
+  return (await refreshLogin())?.accessToken;
 }
 
 function buildInit(options: RequestOptions): RequestInit {

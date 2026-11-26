@@ -47,6 +47,11 @@
 .site-shell .cookie-actions { display: flex; gap: 10px; }
 .site-shell .cookie-actions .btn { flex: 1; min-height: 44px; }
 
+@media (prefers-reduced-motion: no-preference) {
+  .site-shell .cookie-banner { animation: rise-in var(--motion-base) var(--motion-ease); }
+  .site-shell .cookie-banner.is-closing { animation: fade-down-out var(--motion-fast) ease forwards; pointer-events: none; }
+}
+
 @media (min-width: 720px) {
   .site-shell .brand span { display: inline; }
   .site-shell .hero { min-height: 460px; padding: 80px 24px 130px; }

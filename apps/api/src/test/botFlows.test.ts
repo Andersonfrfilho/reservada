@@ -682,6 +682,18 @@ describe('A5 texts edited in the template editor', () => {
     expect(bodies(await again.text('32/13'))).toContain('Não consegui entender essa data');
   });
 
+  test('A5.5 the menu button label is an editable text, and restoring brings back the default', async () => {
+    expect((await asOwner('POST', '/v1/notification-templates', { key: 'bot.menu_button', channel: 'whatsapp', locale: 'pt-BR', body: 'Escolher aqui' })).status).toBe(201);
+    const chat = openChat();
+    const replies = await chat.text('oi');
+    expect(replies.find((reply) => reply.kind === 'list')?.buttonLabel).toBe('Escolher aqui');
+
+    const items = dataOf<{ key: string; current?: { id: string } }[]>((await asOwner('GET', '/v1/notification-template-definitions')).body);
+    const item = items.find((candidate) => candidate.key === 'bot.menu_button');
+    expect((await asOwner('POST', `/v1/notification-templates/${item?.current?.id}/restore-default`)).status).toBe(201);
+    expect((await openChat().text('oi')).find((reply) => reply.kind === 'list')?.buttonLabel).toBe('Ver opções');
+  });
+
   test('A5.2 a role without bot:manage cannot reach the template editor', async () => {
     expect((await context.request({ method: 'GET', path: '/v1/notification-template-definitions' })).status).toBe(401);
   });

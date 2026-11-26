@@ -2,12 +2,14 @@
 .hours-list { display: grid; gap: 10px; max-width: 640px; }
 .hours-row { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
 .hours-times { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hours-times { transition: opacity var(--motion-fast) ease; }
+.hours-times.is-closed { opacity: 0.5; }
 .hours-times input { min-height: 42px; padding: 0 10px; border: 1.5px solid var(--line); border-radius: 12px; }
 .site-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 22px; align-items: start; }
 .site-column { display: grid; gap: 18px; min-width: 0; }
 .card h2 { margin-bottom: 12px; font-size: 1.1rem; color: var(--teal-deep); }
 .popup-preview { position: sticky; top: 16px; display: grid; gap: 10px; padding: 18px; border-radius: 18px; background: rgba(13, 74, 76, 0.55); }
-.popup-card { display: grid; gap: 10px; padding: 24px 20px; border-radius: 20px; background: var(--cream); text-align: center; box-shadow: var(--shadow); }
+.popup-card { animation: slide-in var(--motion-base) var(--motion-ease); display: grid; gap: 10px; padding: 24px 20px; border-radius: 20px; background: var(--cream); text-align: center; box-shadow: var(--shadow); }
 .popup-card h3 { font-size: 1.35rem; color: var(--teal-deep); }
 .popup-discount { justify-self: center; padding: 4px 16px; border-radius: 999px; background: var(--amber); color: var(--amber-ink); font-weight: 700; font-size: 1.1rem; }
 .popup-conditions { font-size: 0.85rem; color: var(--ink-soft); }

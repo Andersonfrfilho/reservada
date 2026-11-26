@@ -42,3 +42,6 @@
   .site-shell .field-grid { grid-template-columns: 1fr 1fr 1fr; }
   .site-shell .field-grid-2 { grid-template-columns: 1fr 1fr; }
 }
+
+.site-shell .segment { transition: background-color var(--motion-base) ease, color var(--motion-base) ease, box-shadow var(--motion-base) ease; }
+.site-shell .notice-error { animation: slide-in var(--motion-base) var(--motion-ease); }

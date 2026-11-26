@@ -43,7 +43,7 @@ export function ReplyPanel({ reservationId, onSent }: { reservationId: string; o
   }
 
   if (!suggestion) {
-    return <button type="button" className="btn btn-secondary" disabled={isBusy} onClick={() => void handleOpen()}>{isBusy ? 'Carregando…' : 'Responder pelo WhatsApp'}</button>;
+    return <button type="button" className="btn btn-secondary" aria-busy={isBusy} disabled={isBusy} onClick={() => void handleOpen()}>{isBusy ? 'Carregando…' : 'Responder pelo WhatsApp'}</button>;
   }
 
   return (
@@ -54,7 +54,7 @@ export function ReplyPanel({ reservationId, onSent }: { reservationId: string; o
         <p className="notice" role="alert">A janela de 24 h do WhatsApp está fechada: o hóspede não escreve há mais de um dia, então o envio livre não é permitido pela Meta. Só será possível responder quando ele mandar uma nova mensagem.</p>
       ) : null}
       <div className="action-row">
-        <button type="button" className="btn btn-primary" disabled={isBusy || isWindowClosed || !text.trim()} onClick={() => void handleSend()}>{isBusy ? 'Enviando…' : 'Enviar pelo WhatsApp'}</button>
+        <button type="button" className="btn btn-primary" aria-busy={isBusy} disabled={isBusy || isWindowClosed || !text.trim()} onClick={() => void handleSend()}>{isBusy ? 'Enviando…' : 'Enviar pelo WhatsApp'}</button>
         <button type="button" className="btn btn-secondary" onClick={() => setSuggestion(undefined)}>Fechar</button>
       </div>
     </div>

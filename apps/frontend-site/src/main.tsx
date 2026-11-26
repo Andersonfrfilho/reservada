@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 
 import { App } from './App';
 import { captureClaimToken } from './lib/claimToken';
+import './styles/motion-tokens.css';
 import './styles/base.css';
 import './styles/layout.css';
 import './styles/forms.css';

@@ -144,8 +144,8 @@ rodar `bun` direto com `DATABASE_URL` sobrescrito (conferir que variável explí
   avisa que a equipe confirma as datas (sem consulta de disponibilidade).
 - (2026-11-26) Menu com opção "Ver no site" (ação `site_link`) e link da vitrine (`PUBLIC_BASE_URL` + `/reservas/produtos`,
   variável `catalogUrl`) no fim das respostas de hospedagem e de cardápio; textos `menu_site_link` e `catalog_link`.
-- (2026-11-26) Grafos já gravados não mudam: bancos existentes precisam apagar `menu`, `lodging`, `events`, `restaurant` e
-  `reservation` para o seed recriar (ver `evidence.md`, "Decisões do dono 2026-11-26 (robô)").
+- (2026-11-26) Grafos já gravados não mudavam; desde o `meta-whatsapp-module` 0.14.0 o boot os atualiza sozinho (lacuna do `seedVersion`
+  fechada; ver `evidence.md`, "SDKs publicados em 2026-11-26"). Só os grafos criados antes do campo precisam do passo único de recriação.
 
 ### Lacunas do SDK vistas na T1.2
 6. Sem `questionType` de horário: horário do pedido é texto + ação do app (`check_order_time`), com contagem de
@@ -192,8 +192,8 @@ rodar `bun` direto com `DATABASE_URL` sobrescrito (conferir que variável explí
 - Ficam como texto do código (o runner só aceita config estática): `menu_button`, `invalid_date`, `past_date`,
   `unsupported_message`, e o texto do handoff por palavra global/excesso de inválidas (lacuna 7). Saíram do editor.
 - Migration 0005 copia `bot_texts` (menos essas 4 chaves) para `notification.templates` (versão 1) e apaga a tabela.
-  Grafos já gravados têm o texto antigo: apagar `meta_whatsapp.flow_graphs` do tenant para o seed recriar (feito no
-  `reservada_sdk`).
+  Grafos já gravados têm o texto antigo: o reseed do boot (0.14.0) os atualiza; os criados antes do campo `origin` entram uma vez pelo
+  passo de recriação do `evidence.md`.
 - Painel: Robô → Textos = `TemplateDefinitionsEditor` (`pages/bot/TextsTab.tsx`, cliente em
   `notification/notificationClient.ts`, QueryClient próprio, tokens em `styles/notification.css`). Saíram `BotTextsTab`,
   `MessageBubble`, `chat.css`, tipo `BotText`, rotas `/v1/bot/texts*` e a tabela.
@@ -261,8 +261,10 @@ para aplicar depois da publicação e do bump das três dependências.
   `PUT /v1/staff/:id/password` (só `staff:manage`, ou seja o dono; auditoria `staff.password_reset`).
 - **16 (nova).** O `listButtonLabel` do nó não é interpolado nem aceita resolvedor (`FlowRunnerConfig.listButtonLabel` é texto fixo):
   `menu_button` segue como texto do código. Pedido geral ao SDK: aceitar `{{chave}}`/resolvedor no rótulo do botão da lista.
+  **16 FECHADA (2026-11-26, `meta-whatsapp-module` 0.14.0, PR #21):** `listButtonLabel` interpola `{{chave}}`; `menu_button` é o modelo editável `bot.menu_button` (Robô → Textos), nó com `{{botText_menu_button}}`.
 - **17 (nova).** `user-ui`: falta ação "Definir nova senha" (com campo de senha) ligada ao `setUserPassword` do módulo.
 - Tipos: `{{…}}` em modelo só vale com variável declarada no texto padrão (o editor recusa as outras com 400).
+  **13 e 17 FECHADAS (2026-11-26, `user-ui` 0.5.0, PR #24):** `setTeamMemberPassword` + `TeamMemberPasswordForm`; `sameSite: 'strict'` aceito.
 
 ## T2b.5 feita (2026-11-26): blog Novidades com content-module/ui 0.1.0
 - **18 (menor, contornada).** `ContentImageStoragePort.upload({ buffer, mimeType, key })` não recebe o `companyId`; o Reservada o tira da
@@ -294,8 +296,9 @@ para aplicar depois da publicação e do bump das três dependências.
   Teste: `seededFlowsValidation.test.ts` roda o validador do SDK sobre todos os grafos do seed (0 erro, 0 aviso).
 - **24 (menor, geral).** `validateGraph` mede o rótulo de botão/linha sem interpolar variáveis: um rótulo com `{{variável}}` longa dá erro falso. Pedido ao SDK:
   ignorar `{{…}}` na contagem (ou contar o tamanho do exemplo da variável). Contornado com nome de variável curto.
-- Grafos já gravados no banco não mudam com o seed (só cria o que falta): em banco antigo, apagar os grafos `order` e `reservation` do tenant
-  (`meta_whatsapp.flow_graphs`) para o seed recriar, ou corrigir pelo editor.
+  **24 FECHADA (2026-11-26, `conversations-ui` 0.19.0, PR #21):** `FlowsWorkspace`/`validateGraph` aceitam `variableExamples`; o painel passa `{ nameButtonTitle, botText_menu_button }` (`FlowsTab.tsx`) e a variável do botão de nome voltou a `nameButtonTitle`.
+- Grafos já gravados no banco: o reseed do boot atualiza os que ninguém editou (0.14.0); em banco anterior ao campo `origin`, usar o passo único do
+  `evidence.md` ("SDKs publicados em 2026-11-26").
 
 ## Conformidade (pós-T4.1): respostas rápidas no painel (2026-11-26)
 - **25 (geral, bloqueia a T2.2 nesse ponto).** O `conversations-ui` 0.17.0 traz `QuickRepliesPicker`/`QuickRepliesWorkspace`, mas ambos leem e gravam por uma
@@ -304,8 +307,11 @@ para aplicar depois da publicação e do bump das três dependências.
   outro núcleo (conversas e mensagens próprias, "não são o mesmo módulo" no CATALOGO) e não entrega rotas. Ligar o picker exigiria tabela e rotas do próprio Reservada
   (backend que o SDK não oferece para sessões do `meta-whatsapp-module`); pedido geral ao SDK: respostas rápidas por empresa no `meta-whatsapp-module`
   (ou `conversation-module` exportando só esse recurso, com rotas via `module-http`). Item parado, sem código; T2.2 reaberta nesse ponto.
+- **25 FECHADA (2026-11-26, `meta-whatsapp-module` 0.14.0 / `conversations-ui` 0.19.0, PR #20).** `createMetaWhatsAppQuickReplyRoutes` montado em `/v1/whatsapp`
+  (`modules/whatsapp/quickRepliesHttp.ts`): leitura com `conversations:manage`, escrita com `bot:manage` (dono e gerente). Painel: picker na conversa
+  (`createMetaWhatsAppQuickRepliesClient` espalhado no `conversationsSdkApi`) e Robô → Respostas rápidas (`QuickRepliesWorkspace`). Só texto (sem anexos).
 
-### Lacuna do SDK vista em 2026-11-26
+### Lacuna do SDK vista em 2026-11-26 (FECHADA: `meta-whatsapp-module` 0.14.0, PR #22; `origin` + `seedVersion` + `flows.reseed`)
 - Grafo sem origem/versão do seed: `FlowGraphData` só tem `version`. O produto não consegue atualizar grafos que o dono
   nunca editou quando o seed muda (hoje: apagar e recriar). Sugestão geral para o `meta-whatsapp-module`: `seedVersion`
   (ou `origin`) no grafo, preservado ao salvar, para o `ensure` do produto comparar.
@@ -314,8 +320,11 @@ para aplicar depois da publicação e do bump das três dependências.
 - **26 (geral).** `meta-whatsapp-module`: falha de envio da resposta do robô não tem retentativa. O runner entrega o erro por `onFlowRunnerError` e a mensagem
   fica tratada; o contato espera sem resposta. O Reservada só consegue avisar a equipe (evento `bot.reply_failed` e conversa em "aguardando atendimento").
   Pedido: retentativa com limite e backoff do envio de saída (ou um estado de saída "não entregue" que a fila do host possa reenviar).
+  **26 FECHADA (2026-11-26, `meta-whatsapp-module` 0.14.0, PR #23):** `sendRetry` (3 tentativas, 500 ms dobrando até 5 s; só falha de rede, timeout não repete) e `details.send` no `onFlowRunnerError`.
 - **27 (geral).** `user-module`: `rememberMe` deve viver no refresh token (registro no servidor), não no prefixo `m~`/`s~` do valor do cookie, e a sessão precisa de um
   teto absoluto (hoje cada renovação por "lembrar de mim" renova o prazo inteiro). O parser do prefixo não é exportado e `buildRefreshTokenCookie` devolve a string de
   `Set-Cookie` já com `Secure`; o Reservada mantém a cópia local dos prefixos em `staff.routes.ts` até o SDK resolver.
+  **27 PARCIAL (2026-11-26, `user-module` 0.5.0, PR #24):** `rememberMe` agora vive no refresh token e o Reservada usa `session.rememberMe` + `parseRefreshCookieValue` (sem prefixo próprio; cookie antigo vale como dica uma vez). **Teto absoluto NÃO ligado:** com `refreshToken.absoluteExpiresInSeconds` o `rotate` do SDK interpola um `Date` em `sql` cru e o postgres-js lança `ERR_INVALID_ARG_TYPE` (`/v1/auth/refresh` responde 500; reproduzido nos testes). Bug do SDK para corrigir (usar `.toISOString()`/parâmetro tipado) antes de ligar. O `buildRefreshTokenCookie` do SDK também não foi usado: ele devolve `Set-Cookie` com `Secure` fixo e o router do Reservada decide `Secure` pela `PUBLIC_BASE_URL` (mesmos atributos).
 - **28 (geral).** `conversations-ui`: a paginação de mensagens manda só `before` (timestamp em ms). O Reservada já aceita `beforeId`; pedido ao UI: enviar o id
   da mensagem mais antiga da tela como cursor, para a ordem `(createdAt, id)` valer ponta a ponta.
+  **28 FECHADA (2026-11-26, `conversations-ui` 0.19.0, PR #25):** o painel envia `beforeId` junto com `before` (ms); a rota passou a aceitar `before` em milissegundos além de ISO (antes responderia 400).

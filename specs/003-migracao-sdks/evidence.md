@@ -304,7 +304,7 @@ e simulador só do conversations-ui ficaram como estavam.
 
 Observações:
 - O robô só valida a capacidade quando o pacote foi escolhido (quem escolhe "Ainda não sei" não tem limite); sem número em `capacity`, nada é validado.
-- Grafos já gravados não mudam com o seed (só cria o que falta): a correção do `fallback` de pessoas e do rótulo do botão vale para banco novo ou depois de apagar os grafos `order`/`reservation`.
+- Grafos já gravados não mudam com o seed (só cria o que falta): a correção do `fallback` de pessoas e do rótulo do botão vale para banco novo; em banco existente o reseed do boot (0.14.0) cobre, ver "SDKs publicados em 2026-11-26".
 - Dependência nova só de teste: `@adatechnology/conversations-ui` 0.17.0 em `devDependencies` da API (mesma versão do painel).
 - E2E ajustado: o resumo agora espera "Diária a partir de R$ 420,00 … valor final confirmado pela equipe" e o roteiro tenta 3 pessoas no Chalé 5 (até 2), vê a recusa e segue com 2.
 
@@ -333,18 +333,10 @@ Observações:
 - Testes (`botFlows.test.ts`, "B packages ask dates and people before the list"): hospedagem (datas, pessoas, lista só dos que cabem, aviso da equipe), evento (data única; "Outros pacotes" mantém as respostas), recusas por tipo, nenhum pacote comporta (evento 300 e hospedagem 40 -> mensagem + equipe), pedido seguinte sem repergunta e resumo com os valores (e linha gravada no banco), pedido direto do menu ainda pergunta tudo. `seededFlowsValidation.test.ts`: 0 erro e 0 aviso.
 
 ### Bancos existentes (importante)
-Passos exatos para um banco que já tem os grafos do robô (dev, e qualquer ambiente criado antes desta versão). Perde a edição do dono nesses 5 grafos.
+Passos para um banco que já tem os grafos do robô (dev, e qualquer ambiente criado antes desta versão):
 1. Criar a opção "Ver no site" (idempotente, por ação, já desloca as posições seguintes): `bun run --cwd apps/api db:seed` (roda `seedMenuOptions`). Em staging/produção o `db:seed` também roda `seedPrototypeLodging`, que se recusa em produção.
-2. Apagar os 5 grafos do tenant, para o `ensureBotFlows` recriar na subida (troque o slug se não for o padrão):
-   ```sql
-   DELETE FROM meta_whatsapp.flow_graphs
-   WHERE company_id = (SELECT id FROM tenants WHERE slug = 'sitio-da-veinha')
-     AND key IN ('menu', 'lodging', 'events', 'restaurant', 'reservation');
-   ```
-   Se o banco também tem os grafos de pedido antigos (`order`), incluir `'order'` na lista.
-3. Reiniciar a API (`initialize()` recria os grafos que faltam; o menu já nasce com `site_link`).
-4. Conferir: `SELECT key, version FROM meta_whatsapp.flow_graphs WHERE company_id = ... ORDER BY key;` mostra os 5 grafos recriados na versão 1.
-- Atualizar sozinho os grafos ainda na versão do seed: **não feito**. O grafo (`FlowGraphData`) expõe só `version`, sem autor nem hash do seed; `version = 1` não prova "sem edição" depois do primeiro `save` e a próxima mudança do seed não teria como se distinguir de edição do dono. Lacuna geral do `meta-whatsapp-module`: falta marcar a origem/versão do seed no grafo (ex.: `seedVersion`) para o produto atualizar só o que o dono não tocou.
+2. Reiniciar a API: `initialize()` cria o que falta e **atualiza sozinho os grafos que ninguém editou** (reseed por hash do conteúdo; ver "SDKs publicados em 2026-11-26"). Grafos de antes do campo `origin` contam como editados: passo único de recriação na seção citada.
+3. Conferir: `SELECT key, origin, version FROM meta_whatsapp.flow_graphs WHERE company_id = ... ORDER BY key;`.
 
 ### Gates
 - `make typecheck`: verde (api, painel, site).
@@ -427,7 +419,7 @@ Solução no app: o nó `time` do grafo `order` virou pergunta de texto (limite 
 `createOrderTimeValidator` interpreta a resposta com `parseClockTime` (`12`, `8`, `12h`, `12h30`, `12:30`) e a ação
 `normalize_order_time` grava `HH:MM`. Continua recusado: hora sem prato servido, "meia-noite", "25h". Lacuna geral para o SDK: aceitar hora
 inteira sem sufixo na pergunta de horário (ou um gancho de normalização). Testes via webhook em `botFlows.test.ts` (A2.4, A2.5).
-Banco existente: apagar o grafo `order` (`DELETE FROM meta_whatsapp.flow_graphs WHERE key = 'order' AND company_id = …`) e reiniciar; feito em `reservada_sdk`.
+Banco existente: o reseed do boot atualiza o grafo `order` (0.14.0); antes disso era apagar a linha e reiniciar (feito em `reservada_sdk`).
 
 **b) IP do cliente.** Fonte: docs.railway.com/networking/public-networking/specs-and-limits ("`X-Real-IP` for identifying client's remote IP").
 A documentação oficial **não diz** se a borda sobrescreve cópias do cliente nem cita `X-Forwarded-For`. Respostas de funcionários do Railway no
@@ -498,3 +490,115 @@ Revisão dos commits `1ea0ee6..7ff0bc3`, aprovada com ajustes. Testes novos em `
 
 Gates: `make typecheck` verde; `make test` (banco `reservada_sdk_test`) 148 pass, 0 fail; `make build` verde; API da 4120 reiniciada; `make e2e` 29/29.
 Limpeza do `reservada_sdk` pós-e2e (transação única): 1 token de vínculo, 2 reservas, 1 conta e 1 sessão de hóspede, 2 contatos, 1 sessão e 27 mensagens do WhatsApp, 10 nonces, 160 eventos de auditoria, 13 refresh tokens. Engano na limpeza: o único usuário da equipe era o dono do seed (não havia usuário de teste da equipe nesta rodada) e foi apagado; recriado com `createInitialOwner` (mesmos e-mail e senha de dev, id novo), login conferido. Perdeu-se só o histórico de auditoria e sessões de dev.
+
+## SDKs publicados em 2026-11-26 (PRs #20–#26)
+Versões: `meta-whatsapp-contracts` 0.11.0, `meta-whatsapp-module` 0.14.0, `conversations-ui` 0.19.0, `user-contracts`/`user-module`/`user-ui` 0.5.0
+(exatas, sem `^`). `catalog-*`, `notification-module`, `content-*`, `products-ui`, `module-http` e `meta-whatsapp-provider` não têm versão nova;
+`notification-ui` 0.7.6 e `notification-contracts`/`notification-client` 0.6.0/0.5.0 saíram, mas nada disto é pedido como peer: ficaram como estavam.
+(Aviso: um teste isolado deste trabalho rodou por engano contra `reservada_test`; as demais execuções usaram `reservada_sdk_test` pelo `make`.)
+
+### 1. Respostas rápidas (#20, lacuna 25, T2.2 reaberta e fechada)
+- API: `modules/whatsapp/quickRepliesHttp.ts` monta `createMetaWhatsAppQuickReplyRoutes` em `/v1/whatsapp` pelo mesmo `combineModuleHttp`. Escopos próprios:
+  leitura (`quick-replies:read`) para quem tem `conversations:manage`; escrita (`quick-replies:write`) só com `bot:manage` (dono e gerente). Sem login, sem identidade.
+  Migration do módulo (`meta_whatsapp.quick_replies`) já roda em `runMetaWhatsAppMigrations`.
+- Painel: `conversations/quickRepliesApi.ts` (`createMetaWhatsAppQuickRepliesClient` com `authorizedFetch`) espalhado no `conversationsSdkApi` (botão de raio e `/atalho`
+  no composer) e aba Robô → Respostas rápidas (`QuickRepliesWorkspace`).
+- Seed `seedQuickReplies` (`db:seed`): 5 textos do sítio (`ola`, `momento`, `reserva`, `pedido`, `obrigado`), sem prometer disponibilidade nem pagamento; idempotente por atalho.
+- Testes (`quickReplies.test.ts`): dono cria/edita/apaga; recepção lista e leva 401/403 ao escrever; atalho repetido 409; sem login nega; outro tenant invisível e 404 em PUT/DELETE; seed roda uma vez.
+
+### 2. Seed dos grafos (#22, lacuna "seedVersion")
+- `ensureBotFlows` cria cada grafo com `seedVersion` e, se ele já existe, chama `module.flows.reseed.execute` (boot). A versão é `v1-` + 16 hex do SHA-256 do conteúdo semeado
+  (`label`, `startNodeId`, `nodes`): qualquer mudança no código, nas FAQ ou nas opções do menu atualiza sozinha os grafos que o dono nunca editou, sem número para lembrar de subir.
+- `syncFaqRoutes` (depois de mudar a FAQ) faz o mesmo para `menu` e `anything_else`: grafo ainda `seed` é reseedado (continua `seed`); só o editado recebe o remendo das respostas por `save`.
+- Grafos que já existem no banco **contam como `edited`** (a migration do módulo põe `origin = 'edited'`). Passo único de recriação (perde edições do dono nesses grafos; fazer uma vez por banco,
+  trocar o slug se não for o padrão), depois reiniciar a API para o `initialize()` recriar como `seed`:
+  ```sql
+  DELETE FROM meta_whatsapp.flow_graphs
+  WHERE company_id = (SELECT id FROM tenants WHERE slug = 'sitio-da-veinha');
+  ```
+  Conferir: `SELECT key, origin, seed_version FROM meta_whatsapp.flow_graphs ORDER BY key;` (10 linhas, `origin = 'seed'`). As instruções antigas de "apagar 5 grafos" foram trocadas por este passo.
+- Testes (`flowsReseed.test.ts`): grafo criado como `seed` com versão; versão antiga é atualizada; grafo editado pelo dono não é tocado; criar pergunta na FAQ mantém o `menu` como `seed` e com a resposta nova.
+
+### 3. Rótulos com variável (#21, lacunas 16 e 24)
+- `variableExamples` no `FlowsWorkspace` (`pages/bot/FlowsTab.tsx`): `nameButtonTitle` (exemplo "Maria Aparecida") e `botText_menu_button` ("Ver opções"). A variável do botão de nome voltou ao nome claro
+  `nameButtonTitle` (`✅ {{nameButtonTitle}}`), já que o validador mede o exemplo, não o `{{…}}` cru.
+- `menu_button` deixou de ser texto fixo: saiu de `STATIC_BOT_TEXT_KEYS` (constante removida), o nó do menu leva `{{botText_menu_button}}` e o texto é editável em Robô → Textos (limite de 20 caracteres no rótulo;
+  interpolado acima disso a lista sai numerada, regra do SDK). A migration 0005 continua sem copiar `menu_button` do banco antigo (nenhum ambiente compartilhado o tinha); vale o padrão "Ver opções".
+- `seededFlowsValidation.test.ts` passa os mesmos exemplos: **0 erro e 0 aviso** nos 10 grafos. Teste novo A5.5: texto editado vira o rótulo do botão da lista no Graph falso e restaurar volta a "Ver opções".
+- O reseed do item 2 troca o `menu` e os grafos com `{{buttonName}}` (`reservation`) sozinho nos bancos já recriados.
+
+### 4. Reenvio do envio de saída (#23, lacuna 26)
+- `features.flowRunner.sendRetry = SEND_RETRY` (`flows/botFlows.constant.ts`): os padrões do SDK escritos (3 tentativas, 500 ms dobrando, teto 5 s). Decisão mantida: **timeout não repete** (a Meta pode ter aceitado a mensagem e a Cloud API
+  não tem chave de idempotência); recusa da Meta (inclusive 503 com corpo JSON) também sobe na primeira.
+- `onFlowRunnerError` só dispara com as tentativas esgotadas; a atividade `bot.reply_failed` passa a guardar `attempts`, `messageKind` e `isTransient` (de `details.send`) e a conversa vai para "aguardando atendimento".
+- Testes (`api.test.ts`, com `failures.connectionDrops` no Graph falso: o `fetch` rejeita antes de chegar ao servidor, como queda de rede): cai 1x -> a resposta chega, sem `bot.reply_failed` e sem pedir humano;
+  cai sempre -> 3 tentativas, `bot.reply_failed` com `attempts: 3, isTransient: true` e humano chamado. O teste antigo do 503 (recusa, sem retry) segue valendo.
+
+### Extra. Reveal da landing deixava 15 de 29 `[data-reveal]` com `opacity: 0` (achado de `animacoes-003.md`)
+- Causa: `useRevealOnScroll` marcava os elementos com `data-reveal-observed` no DOM; o `StrictMode` roda o efeito duas vezes, o 1º observer era desconectado e o 2º pulava os já marcados.
+- Correção (`frontend-site/src/showcase/hooks/useRevealOnScroll.ts`): a marca saiu do DOM; cada execução do efeito guarda os observados num `WeakSet` próprio, então é idempotente. O `MutationObserver` segue reobservando o que entra depois (cartões do catálogo) e
+  `prefers-reduced-motion`/sem `IntersectionObserver` continua tornando tudo visível sem animação.
+- `make e2e`: etapa nova `e` (`stepReveal`) rola a landing até o fim em passos de 400 px, esperando 300 ms, e exige 0 elementos `[data-reveal]` com opacidade computada 0 contra o build servido na 4120.
+
+### 5. Usuários (#24, lacunas 13, 17 e 27)
+- Painel: `teamApi.setTeamMemberPassword` (PUT `/v1/staff/:id/password`) no lugar do diálogo próprio; `NewPasswordDialog.tsx` removido (foi junto no commit do reveal, `e8e00b5`); o formulário é o `TeamMemberPasswordForm` do `user-ui`, com rótulos em pt-BR acentuado.
+- API: `staff.routes.ts` sem a cópia dos prefixos `m~`/`s~`: o cookie leva só o token, `Max-Age` some quando `session.rememberMe === false`; a leitura usa `parseRefreshCookieValue` (cookie antigo vale como dica na 1ª renovação e volta sem prefixo). `sameSite: 'strict'` na config do módulo (já era Strict na emissão).
+- **Bug do SDK que impediu o teto absoluto:** `refreshToken.absoluteExpiresInSeconds` (30 dias) fez `/v1/auth/refresh` responder 500 (`ERR_INVALID_ARG_TYPE` do postgres-js: o `rotate` interpola um `Date` em `sql` cru). Primeira ocorrência, causa confirmada ao remover a opção (4 falhas viram 160/160). Fica desligado até o SDK corrigir; lembrado = 30 dias por renovação, sem lembrar = 12 h.
+- `buildRefreshTokenCookie` do SDK não usado (força `Secure`; o router decide pela `PUBLIC_BASE_URL`).
+- Testes: cookie sem prefixo nos dois casos, escolha mantida na renovação, cookie `m~` antigo aceito uma vez.
+
+### 6. Cursor das mensagens (#25, lacuna 28)
+- `conversationsSdkApi.fetchMessages` repassa `beforeId`. A rota `/v1/conversations/:id/messages` só aceitava `before` em ISO e o UI manda milissegundos: o schema agora aceita os dois (`beforeSchema`); com `beforeId` o cursor é `(createdAt, id)`.
+- Teste (`reviewFixes.test.ts`): 5 mensagens no mesmo instante paginadas de 2 em 2 com `before=<ms>&beforeId=<id>`: nenhuma pulada nem repetida.
+
+## Animações (2026-11-26)
+
+Base: relatório medido `animacoes-003.md`. Só `transform`/`opacity` (e cor em transição curta); nenhuma dependência nova. Durações em tokens únicos por app: `--motion-fast` 150 ms, `--motion-base` 250 ms, `--motion-slow` 600 ms (site: `frontend-site/src/styles/motion-tokens.css`; painel: `frontend-panel/src/styles/motion.css`). Com `prefers-reduced-motion: reduce` os tokens viram `0s` e as animações/transições são zeradas; o JS (`lib/motion.ts` de cada app) lê os mesmos tokens, então atrasos de saída e animações por Web Animations API também zeram.
+
+### Site
+- Resultados de disponibilidade: `stagger-in` (slide-in 500 ms, 80 ms por cartão, teto 400 ms) em `AvailabilityResults.tsx`; o contêiner remonta a cada mudança de datas/hóspedes (nova busca).
+- Abas da área do hóspede: `.tab-panel` slide-in 250 ms (`account.css`), painel remonta por aba; transição de cor das abas passou a 250 ms.
+- "Link copiado" (`ShareButtons.tsx`): ícone vira check com pop (250 ms), toast `.site-shell .toast` entra 250 ms, fica 1,5 s e sai em 150 ms.
+- Aviso de inauguração: saída com fade 150 ms (`AnnouncementModal.tsx`, `announcement.css`); o embed `aviso.js` não ganhou saída.
+- Banner de cookies: entrada rise-in 250 ms e saída 150 ms (`CookieBanner.tsx`, `layout.css`, com regra de movimento reduzido no próprio arquivo).
+- Pré-reserva: botão "Enviar" com `aria-busy` e spinner; erro de campo com slide-in 250 ms; foco no primeiro campo inválido; login com erro em slide-in; abas Entrar/Criar conta com transição de cor.
+- CSS morto do chat removido de `landing-chat.css` (ficou só `.chat-fab`, `pulse` e a regra mobile do FAB).
+
+### Painel
+- Modais (`.modal[open]`): sheet-up 250 ms (24 px + fade) e fade do fundo 250 ms (`::backdrop`), inclusive "Nova reserva".
+- Toast: entrada 250 ms e saída 150 ms (`Toast.tsx`, classe `is-leaving`).
+- Chips `.chip-*`: transição de cor 250 ms; `Chip.tsx` dá pop (scale .85 -> 1, 250 ms) quando o tom muda (status da reserva).
+- Botões de salvar/enviar com `aria-busy` e spinner (Reservas, Site, Horário, FAQ, Resposta no WhatsApp).
+- Horário: campos do dia fechado ficam desabilitados com opacidade .5 em 150 ms; prévia do aviso entra em slide-in ao ligar/desligar o aviso.
+
+### Sugestões extras (seção 5.2)
+- Feitas no app: 1 (código `RES-` com pop 250 ms e botão do WhatsApp pulsando 2 vezes), 3 (chip de status), 5 (toast de link copiado), 6 (erro de campo e foco no primeiro inválido).
+- Não feita: parte da 3 (contador de pendentes na barra lateral; o painel não tem esse contador). Dependem de SDK: 2 e 4.
+
+### Ficou para os SDKs (PR geral, não editado aqui)
+- user-ui: thumb do switch com `translate-x` em vez de `left`, `focus-visible`, `motion-reduce`.
+- products-ui: transição de cor na trilha do switch; `transition-transform` no lugar de `transition-all`; fade ao abrir o editor de horários; realce da linha nova (sugestão 4).
+- conversations-ui: `transition` de cor nos chips de filtro; badge "aguardando" com pop e pulso único no card (sugestão 2).
+- content-ui: fade-up curto dos cartões de Novidades.
+- Não aplicável: "Ver opções" com carregando (o botão só abre a pré-reserva, sem espera) e total de noites trocando com fade (a caixa de reserva não calcula total); indicador deslizante das abas de login ficou como transição de cor.
+
+### Verificação
+- `make e2e` (51/51) mede por `getComputedStyle`/`getAnimations`: cascata (7 itens, atrasos 0/80/.../400 ms), aba da conta slide-in 0.25 s, modal "Nova reserva" com `sheet-up` e `fade-scrim::backdrop`, toast do painel `toast-in` 0.25 s e `toast-out` 0.15 s até sair, toast de link copiado idem, aviso e banner saindo (0.15 s), chips com transição de cor, e com `reducedMotion: 'reduce'` landing, toast e modal do painel com `document.getAnimations().length === 0`.
+
+## Sessão: refresh concorrente (2026-11-26)
+- Causa: `REFRESH_REUSE_GRACE_SECONDS = 0`; dois refresh do mesmo cookie ao mesmo tempo (duas abas, ou `StrictMode`) faziam o perdedor virar "reuso" e o módulo apagava todos os refresh tokens do usuário.
+- API (`staffUserModule.ts`): janela de 10 s (`DEFAULT_REFRESH_REUSE_GRACE_SECONDS` do SDK); dentro dela o perdedor só recebe 401; fora dela o reuso continua revogando todas as sessões.
+- Painel: `restoreSession` e `refreshSession` passam pelo mesmo single-flight (`refreshLogin` em `api/http.ts`); em 401 espera 300 ms e tenta uma vez de novo antes de ir ao login.
+- Testes de API: dois refresh concorrentes com o mesmo cookie = um 200 e um 401, o cookie rotacionado e outra sessão do mesmo usuário seguem válidos; reuso depois da janela (marcador recuado 11 s no banco, já que o relógio do SDK não é injetável) revoga tudo, inclusive outra sessão.
+- e2e (`sessionChecks.mjs`): duas abas do painel no mesmo contexto recarregadas juntas, 3 rodadas, continuam logadas.
+- Pendente (aguarda o `@adatechnology/user-module` 0.5.1 no npm): subir a versão e ligar o teto absoluto.
+
+## SDKs 0.5.1 / switches (2026-11-26)
+- Versões exatas: `user-module` 0.5.1 (API), `user-ui` 0.5.1, `products-ui` 0.3.1, `conversations-ui` 0.19.1 (painel e dependência da API); `user-contracts` ficou em 0.5.0 (sem versão nova pedida).
+- Teto absoluto ligado em `staffUserModule.ts`: `refreshToken.absoluteExpiresInSeconds` = 30 dias. O SDK aceita um valor único (não há valor por modo), então vale o mais longo para as duas sessões; a não lembrada continua com 12 h por renovação.
+- Testes de API: refresh com teto ligado = 200; sessão com `session_started_at` de 31 dias atrás = 401 (duas vezes, sem virar "reuso") e outra sessão do mesmo usuário continua em 200; o caso concorrente (grace 10 s) e o reuso fora da janela seguem passando (163 testes).
+- e2e (`switchChecks.mjs`), 57/57:
+  - user-ui (Usuários, usuário de teste criado pela API): thumb com `transition: transform` 150 ms e trilha com transição de cor 150 ms; com `reducedMotion: 'reduce'` as duas viram `none`/0 s e nenhum `transitionrun` dispara.
+  - products-ui (Cardápio, formulário "Novo produto" aberto e descartado, nada gravado): trilha com transição de cor e thumb (`::after`) com transform, 150 ms; no clique disparam `transform` e cores; com reduce, sem transição.
+- Achado para o SDK (user-ui 0.5.1): depois do PATCH a linha é remontada, então ao clicar só a cor transiciona e o thumb salta (medido: só `transitionrun` de `background-color`, o elemento do switch é outro nó). Pede `key` estável por usuário (e `aria-label` fora da identidade do nó). O e2e não exige a transição do thumb no clique, só a configuração e a troca de estado.
+- Limpeza: não existe DELETE de equipe na API; os usuários `e2e-equipe-*@example.test` (e seus refresh tokens) foram apagados direto no banco `reservada_sdk`, com o resto dos dados do e2e (hóspedes, reservas, contatos). Dono intacto.

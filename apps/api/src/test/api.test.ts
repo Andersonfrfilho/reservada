@@ -3,8 +3,10 @@ import { createHmac, randomUUID } from 'node:crypto';
 
 import { buildInboundTextPayload } from '@adatechnology/meta-whatsapp-contracts/testing';
 import { sessions } from '@adatechnology/meta-whatsapp-module';
+import { DEFAULT_REFRESH_REUSE_GRACE_SECONDS, hashToken } from '@adatechnology/user-module';
+import { refreshTokens } from '@adatechnology/user-module/schema';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, isNotNull } from 'drizzle-orm';
 
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
@@ -271,14 +273,47 @@ describe('security review regressions', () => {
     expect(patched).toMatchObject({ guests: 3, notes: 'Lua de mel', checkOut: '2030-05-03', guestEmail: 'lia@teste.local' });
   });
 
-  test('a reused refresh token revokes every session of that user', async () => {
+  async function loginOwner(): Promise<string> {
     const login = await context.request({ method: 'POST', path: '/v1/auth/login', body: { email: environment.SEED_OWNER_EMAIL, password: environment.SEED_OWNER_PASSWORD }, ip: 'refresh-test' });
-    const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
-    const first = await context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie } });
+    return (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+  }
+  const refreshWith = (cookie: string) => context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie } });
+
+  test('two concurrent refreshes of the same cookie: one wins, the loser gets 401 and no session is revoked', async () => {
+    const cookie = await loginOwner();
+    const otherSession = await loginOwner();
+    const [first, second] = await Promise.all([refreshWith(cookie), refreshWith(cookie)]);
+    expect([first.status, second.status].sort()).toEqual([200, 401]);
+    const winner = first.status === 200 ? first : second;
+    const rotatedCookie = (winner.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    expect((await refreshWith(rotatedCookie)).status).toBe(200);
+    expect((await refreshWith(otherSession)).status).toBe(200);
+  });
+
+  test('with the absolute ceiling on, refresh works; a session past it is refused without revoking the others', async () => {
+    const cookie = await loginOwner();
+    const otherSession = await loginOwner();
+    const renewed = await refreshWith(cookie);
+    expect(renewed.status).toBe(200);
+    const rotatedCookie = (renewed.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const rawToken = rotatedCookie.slice(rotatedCookie.indexOf('=') + 1);
+    const beyondCeiling = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+    await database.update(refreshTokens).set({ sessionStartedAt: beyondCeiling }).where(eq(refreshTokens.tokenHash, hashToken(rawToken)));
+    expect((await refreshWith(rotatedCookie)).status).toBe(401);
+    expect((await refreshWith(rotatedCookie)).status).toBe(401);
+    expect((await refreshWith(otherSession)).status).toBe(200);
+  });
+
+  test('a refresh token reused after the grace window revokes every session of that user', async () => {
+    const cookie = await loginOwner();
+    const otherSession = await loginOwner();
+    const first = await refreshWith(cookie);
     expect(first.status).toBe(200);
     const rotatedCookie = (first.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
-    expect((await context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie } })).status).toBe(401);
-    expect((await context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie: rotatedCookie } })).status).toBe(401);
+    await database.update(refreshTokens).set({ revokedAt: new Date(Date.now() - (DEFAULT_REFRESH_REUSE_GRACE_SECONDS + 1) * 1000) }).where(isNotNull(refreshTokens.revokedAt));
+    expect((await refreshWith(cookie)).status).toBe(401);
+    expect((await refreshWith(rotatedCookie)).status).toBe(401);
+    expect((await refreshWith(otherSession)).status).toBe(401);
   });
 
   test('refresh cookie follows the remember-me choice at login', async () => {
@@ -291,17 +326,33 @@ describe('security review regressions', () => {
       return response.headers.get('set-cookie') ?? '';
     };
     const remembered = await loginWith(true);
-    expect(remembered).toContain('=m~');
+    expect(remembered).not.toMatch(/=[ms]~/);
     expect(remembered).toContain(`Max-Age=${30 * 24 * 60 * 60}`);
     const session = await loginWith(false);
-    expect(session).toContain('=s~');
+    expect(session).not.toMatch(/=[ms]~/);
     expect(session).not.toContain('Max-Age');
     const standard = await loginWith();
-    expect(standard).not.toContain('=m~');
-    expect(standard).not.toContain('=s~');
+    expect(standard).not.toMatch(/=[ms]~/);
     expect(standard).toContain('Max-Age=');
-    const refreshed = await context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie: remembered.split(';')[0] ?? '' } });
-    expect(refreshed.headers.get('set-cookie') ?? '').toContain('=m~');
+    const refresh = (cookie: string) => context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie } });
+    // The choice is stored with the token: the renewed cookie keeps it with no prefix in the value.
+    const renewedRemembered = (await refresh(remembered.split(';')[0] ?? '')).headers.get('set-cookie') ?? '';
+    expect(renewedRemembered).toContain('Max-Age=');
+    expect(renewedRemembered).not.toMatch(/=[ms]~/);
+    const renewedSession = (await refresh(session.split(';')[0] ?? '')).headers.get('set-cookie') ?? '';
+    expect(renewedSession).not.toContain('Max-Age');
+    expect(renewedSession).not.toMatch(/=[ms]~/);
+  });
+
+  test('a cookie in the old format (m~ / s~ prefix) is still accepted once, as a hint, and comes back without the prefix', async () => {
+    const login = await context.request({
+      method: 'POST', path: '/v1/auth/login', ip: 'legacy-cookie-test',
+      body: { email: environment.SEED_OWNER_EMAIL, password: environment.SEED_OWNER_PASSWORD, rememberMe: true },
+    });
+    const [name = '', token = ''] = (login.headers.get('set-cookie') ?? '').split(';')[0]?.split('=') ?? [];
+    const renewed = await context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie: `${name}=m~${token}` } });
+    expect(renewed.status).toBe(200);
+    expect(renewed.headers.get('set-cookie') ?? '').not.toMatch(/=[ms]~/);
   });
 
   test('a reply that fails after the turn was claimed is not resent, and the next message is answered', async () => {
@@ -324,6 +375,37 @@ describe('security review regressions', () => {
     expect(waiting?.humanRequestedAt).not.toBeNull();
     await sendInbound({ id: 'wamid.after-retry', text: 'menu' });
     expect(context.sent.length).toBeGreaterThan(before);
+  });
+
+  test('a send that fails on the network once is retried and the contact gets the reply, without calling the team', async () => {
+    const phone = '5535977771111';
+    context.failures.connectionDrops = 1;
+    const before = context.sent.length;
+    await sendInbound({ id: 'wamid.retry-recovers', text: 'menu', from: phone });
+    await context.application.whatsapp.worker.drain();
+    expect(context.failures.connectionDrops).toBe(0);
+    expect(context.sent.slice(before).some((message) => message.to === phone)).toBe(true);
+    const [session] = await database.select({ id: sessions.id, humanRequestedAt: sessions.humanRequestedAt }).from(sessions).where(eq(sessions.whatsappNumber, phone));
+    expect(session?.humanRequestedAt).toBeNull();
+    const audit = dataOf<{ action: string; targetId: string | null }[]>((await context.request({ method: 'GET', path: '/v1/audit', token: ownerToken })).body);
+    expect(audit.some((entry) => entry.action === 'bot.reply_failed' && entry.targetId === session?.id)).toBe(false);
+  });
+
+  test('a send that keeps failing on the network exhausts the retries, records the attempts and calls the team', async () => {
+    const phone = '5535977772222';
+    context.failures.connectionDrops = 99;
+    const before = context.sent.length;
+    await sendInbound({ id: 'wamid.retry-exhausts', text: 'menu', from: phone });
+    await context.application.whatsapp.worker.drain();
+    const attempts = 99 - context.failures.connectionDrops;
+    context.failures.connectionDrops = 0;
+    expect(attempts).toBe(3);
+    expect(context.sent.slice(before).some((message) => message.to === phone)).toBe(false);
+    const [session] = await database.select({ id: sessions.id, humanRequestedAt: sessions.humanRequestedAt }).from(sessions).where(eq(sessions.whatsappNumber, phone));
+    expect(session?.humanRequestedAt).not.toBeNull();
+    const audit = dataOf<{ action: string; targetId: string | null; metadata: Record<string, unknown> }[]>((await context.request({ method: 'GET', path: '/v1/audit', token: ownerToken })).body);
+    const lost = audit.find((entry) => entry.action === 'bot.reply_failed' && entry.targetId === session?.id);
+    expect(lost?.metadata).toMatchObject({ attempts: 3, isTransient: true });
   });
 
   test('a foreign number from Meta is kept as is, and another phone number id is ignored', async () => {

@@ -37,6 +37,7 @@ import { buildConversationsRoutes } from '@/modules/whatsapp/conversations.route
 import { ConversationsService } from '@/modules/whatsapp/conversations.service';
 import { ensureBotFlows, syncFaqRoutes } from '@/modules/whatsapp/starterFlows';
 import { buildFlowsRoutes } from '@/modules/whatsapp/flows.routes';
+import { buildQuickRepliesHttp } from '@/modules/whatsapp/quickRepliesHttp';
 import { buildWhatsAppRoutes } from '@/modules/whatsapp/whatsapp.routes';
 import { createWhatsAppModule, type WhatsAppModule } from '@/modules/whatsapp/whatsappModule';
 
@@ -118,7 +119,8 @@ export function createApplication(params: CreateApplicationParams): Application 
     authenticateGuest: async (cookies) => guestsService.authenticate(cookies[GUEST_SESSION_COOKIE]),
     isSecureCookie: environment.PUBLIC_BASE_URL.startsWith('https://'),
     fallback: combineModuleHttp([buildCatalogHttp({ catalog, userModule }), buildNotificationHttp({ notification, userModule }),
-      buildContentHttp({ content, userModule, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG })]),
+      buildContentHttp({ content, userModule, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG }),
+      buildQuickRepliesHttp({ whatsapp: whatsapp.module, userModule })]),
   });
   async function initialize(): Promise<void> {
     const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);

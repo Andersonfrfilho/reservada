@@ -9,7 +9,7 @@ export function AnnouncementPreview({ announcement }: { announcement: Announceme
   return (
     <div className="popup-preview">
       <p className="preview-label">Prévia do aviso no site</p>
-      <div className="popup-card">
+      <div key={announcement.isEnabled ? 'on' : 'off'} className="popup-card">
         <h3>{announcement.title || 'Título do aviso'}</h3>
         {announcement.discountText ? <span className="popup-discount">{announcement.discountText}</span> : null}
         <p>{announcement.message || 'A mensagem do aviso aparece aqui.'}</p>

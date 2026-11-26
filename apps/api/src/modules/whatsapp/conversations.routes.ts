@@ -11,6 +11,8 @@ import type { ConversationsService } from './conversations.service';
 
 const TAG = 'Conversas';
 const MAXIMUM_PAGE = 200;
+// The conversations-ui sends `before` as a timestamp in milliseconds; ISO is accepted too.
+const beforeSchema = z.union([z.string().datetime(), z.string().regex(/^\d{10,}$/).transform((milliseconds) => new Date(Number(milliseconds)).toISOString())]);
 
 export type ConversationsRoutesDependencies = {
   readonly conversationsService: ConversationsService;
@@ -38,7 +40,7 @@ export function buildConversationsRoutes({ conversationsService, realtimeHub }: 
     }),
     defineRoute({
       method: 'GET', path: '/v1/conversations/:id/messages', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Mensagens da conversa',
-      querySchema: z.object({ before: z.string().datetime().optional(), beforeId: z.string().uuid().optional(), limit: z.coerce.number().int().min(1).max(MAXIMUM_PAGE).default(50) }),
+      querySchema: z.object({ before: beforeSchema.optional(), beforeId: z.string().uuid().optional(), limit: z.coerce.number().int().min(1).max(MAXIMUM_PAGE).default(50) }),
       handler: async (context) => ({
         data: await conversationsService.messages({ tenantId: actorOf(context).tenantId, conversationId: conversationId(context.params), ...context.query }),
       }),

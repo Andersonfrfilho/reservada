@@ -10,7 +10,14 @@ import { seedSitioDaVeinha } from '@/infra/database/seed';
 
 // One message the fake Graph API accepted: `kind` is text, list or buttons; `body` is the text the contact reads.
 export type SentOption = { readonly id: string; readonly title: string; readonly description?: string };
-export type SentMessage = { readonly to: string; readonly kind: string; readonly body: string; readonly options: readonly SentOption[] };
+export type SentMessage = {
+  readonly to: string;
+  readonly kind: string;
+  readonly body: string;
+  readonly options: readonly SentOption[];
+  // Label of the button that opens a list.
+  readonly buttonLabel?: string;
+};
 
 export type RequestParams = {
   readonly method: string;
@@ -27,7 +34,8 @@ export type TestResponse = { status: number; body: Record<string, unknown>; head
 export type TestContext = {
   readonly application: Application;
   readonly sent: SentMessage[];
-  readonly failures: { remaining: number };
+  // `remaining`: Graph answers 503 (a Meta refusal, never retried); `connectionDrops`: the request never reaches the Graph (a network failure, retried).
+  readonly failures: { remaining: number; connectionDrops: number };
   readonly request: (params: RequestParams) => Promise<TestResponse>;
   readonly loginAsOwner: () => Promise<string>;
   readonly stop: () => Promise<void>;
@@ -56,7 +64,7 @@ type GraphMessage = {
   readonly interactive?: {
     type: string;
     body?: { text: string };
-    action?: { buttons?: { reply: { id: string; title: string } }[]; sections?: { rows: SentOption[] }[] };
+    action?: { button?: string; buttons?: { reply: { id: string; title: string } }[]; sections?: { rows: SentOption[] }[] };
   };
 };
 
@@ -65,11 +73,11 @@ function toSentMessage(message: GraphMessage): SentMessage {
   const kind = message.interactive?.type === 'button' ? 'buttons' : message.interactive?.type ?? 'interactive';
   const action = message.interactive?.action;
   const options = [...(action?.buttons ?? []).map((button) => button.reply), ...(action?.sections ?? []).flatMap((section) => section.rows)];
-  return { to: message.to, kind, body: message.interactive?.body?.text ?? '', options };
+  return { to: message.to, kind, body: message.interactive?.body?.text ?? '', options, ...(action?.button ? { buttonLabel: action.button } : {}) };
 }
 
 // Stands in for the Graph API (config.baseUrl): records every send and fails on demand.
-function startFakeGraph(params: { readonly sent: SentMessage[]; readonly failures: { remaining: number } }) {
+function startFakeGraph(params: { readonly sent: SentMessage[]; readonly failures: { remaining: number; connectionDrops: number } }) {
   return Bun.serve({
     port: 0,
     fetch: async (request) => {
@@ -86,10 +94,20 @@ function startFakeGraph(params: { readonly sent: SentMessage[]; readonly failure
 export async function createTestContext(options: { readonly now?: () => Date } = {}): Promise<TestContext> {
   await resetDatabase();
   const sent: SentMessage[] = [];
-  const failures = { remaining: 0 };
+  const failures = { remaining: 0, connectionDrops: 0 };
   const graph = startFakeGraph({ sent, failures });
+  const graphBaseUrl = `http://localhost:${graph.port}`;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = Object.assign((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (url.startsWith(graphBaseUrl) && failures.connectionDrops > 0) {
+      failures.connectionDrops -= 1;
+      return Promise.reject(new TypeError('fetch failed'));
+    }
+    return realFetch(input, init);
+  }, realFetch) as typeof fetch;
   const application = createApplication({
-    environment, database, userModule: await createStaffUserModule({ database, environment }), graphBaseUrl: `http://localhost:${graph.port}`, ...(options.now ? { now: options.now } : {}),
+    environment, database, userModule: await createStaffUserModule({ database, environment }), graphBaseUrl, ...(options.now ? { now: options.now } : {}),
   });
   await application.initialize();
 
@@ -114,7 +132,7 @@ export async function createTestContext(options: { readonly now?: () => Date } =
     return (response.body['data'] as { accessToken: string }).accessToken;
   }
 
-  return { application, sent, failures, request, loginAsOwner, stop: async () => { await graph.stop(true); } };
+  return { application, sent, failures, request, loginAsOwner, stop: async () => { globalThis.fetch = realFetch; await graph.stop(true); } };
 }
 
 export function dataOf<TValue>(body: Record<string, unknown>): TValue {

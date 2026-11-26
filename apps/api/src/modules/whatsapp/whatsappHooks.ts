@@ -59,13 +59,14 @@ const REPLY_KEPT_STAGES: readonly FlowRunnerErrorDetails['stage'][] = ['text', '
 export function createWhatsAppHooks(dependencies: WhatsAppHooksDependencies): MetaWhatsAppHooks {
   const { database, contactsRepository } = dependencies;
 
-  // Without this the team only learns of a lost reply from the log: the contact waits and nobody sees it in the panel.
+  // The SDK only reports a failed send after its retries ran out (`details.send.attempts`), so reaching here means the contact got no reply.
+  // Without this the team only learns of it from the log: the contact waits and nobody sees it in the panel.
   async function surfaceLostReply(details: FlowRunnerErrorDetails): Promise<void> {
     const [session] = await database.select({ id: sessions.id }).from(sessions)
       .where(and(eq(sessions.companyId, details.companyId), eq(sessions.whatsappNumber, details.whatsappNumber)));
     await recordAudit({
       executor: database, tenantId: details.companyId, actorId: undefined, actorKind: 'system', action: AUDIT_ACTION.BOT_REPLY_FAILED,
-      targetKind: 'conversation', targetId: session?.id, metadata: { stage: details.stage, flowKey: details.flowKey, nodeId: details.nodeId },
+      targetKind: 'conversation', targetId: session?.id, metadata: { stage: details.stage, flowKey: details.flowKey, nodeId: details.nodeId, ...(details.send ?? {}) },
     });
     if (details.stage !== 'handoff') await dependencies.requestHuman({ companyId: details.companyId, whatsappNumber: details.whatsappNumber });
   }

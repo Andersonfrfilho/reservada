@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { DuplicateSlugError } from '@adatechnology/content-contracts';
+import { CreateQuickReplyUseCase, ListQuickRepliesUseCase, QuickReplyRepository } from '@adatechnology/meta-whatsapp-module';
 
 import { environment, resolveAppEnvironment, type Environment } from '@/config/environment';
 import { createReservadaContentModule } from '@/modules/content/contentModule';
@@ -18,6 +19,7 @@ import { createLogger } from '@/shared/logging/logger';
 import { closeDatabase, database, type Database } from './connection';
 import { runMigrations } from './migrate';
 import menuItemsSeed from './seed-data/menuItems.json';
+import { SEED_QUICK_REPLIES } from './seed-data/quickReplies.seed';
 import { SAMPLE_NEWS_POST } from './seed-data/sampleNewsPost.seed';
 import { SEED_PROTOTYPE_CHALETS } from './seed-data/prototypeLodging.seed';
 import { HOUSE_PACKAGE_NAME, LEGACY_HOUSE_PACKAGE_NAME, SEED_FAQ, SEED_MENU_OPTIONS, SEED_PACKAGES, SEED_TENANT, buildSeedSiteSettings } from './seed-data/sitioDaVeinha.seed';
@@ -101,6 +103,19 @@ async function applyPrototypeCardDetails(params: { readonly packagesService: Pac
 }
 
 // Idempotent, by slug: one example post, left as a draft so nothing reaches the public site until the owner publishes.
+// Adds the quick replies whose shortcut the tenant does not have yet; a shortcut already in use is left as the team wrote it.
+export async function seedQuickReplies(params: { readonly database: Database; readonly environment: Environment }): Promise<{ created: number }> {
+  const tenant = await new TenantsService(params.database).findBySlugOrUndefined(params.environment.DEFAULT_TENANT_SLUG);
+  if (!tenant) return { created: 0 };
+  const repository = new QuickReplyRepository(params.database);
+  const existing = await new ListQuickRepliesUseCase(repository).execute({ companyId: tenant.id });
+  const taken = new Set(existing.map((reply) => reply.shortcut));
+  const missing = SEED_QUICK_REPLIES.filter((reply) => !taken.has(reply.shortcut));
+  const create = new CreateQuickReplyUseCase(repository);
+  await missing.reduce<Promise<unknown>>((previous, reply) => previous.then(() => create.execute({ companyId: tenant.id, ...reply })), Promise.resolve());
+  return { created: missing.length };
+}
+
 export async function seedSampleNewsPost(params: { readonly database: Database; readonly environment: Environment }): Promise<{ created: boolean }> {
   const tenant = await new TenantsService(params.database).findBySlugOrUndefined(params.environment.DEFAULT_TENANT_SLUG);
   if (!tenant) return { created: false };
@@ -137,5 +152,7 @@ if (import.meta.main) {
   logger.info('prototype lodging seeded', { slug: environment.DEFAULT_TENANT_SLUG, created: lodging.created });
   const news = await seedSampleNewsPost({ database, environment });
   logger.info('sample news post seeded', { created: news.created });
+  const quickReplies = await seedQuickReplies({ database, environment });
+  logger.info('quick replies seeded', { created: quickReplies.created });
   await closeDatabase();
 }

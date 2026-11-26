@@ -65,7 +65,11 @@ export function useReservationForm(initial: Partial<ReservationFormValues> = {})
   async function submit(): Promise<void> {
     const found = validateReservation(values);
     setErrors(found);
-    if (Object.values(found).some((message) => message !== undefined)) return;
+    const firstInvalidField = (Object.keys(found) as (keyof FieldErrors)[]).find((key) => found[key] !== undefined);
+    if (firstInvalidField !== undefined) {
+      document.getElementById(firstInvalidField)?.focus();
+      return;
+    }
     setIsSubmitting(true);
     setSubmitError(undefined);
     try {

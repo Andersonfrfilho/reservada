@@ -1,0 +1,23 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Single source of durations and of the keyframes used outside .showcase (cookie banner, share toast); reduced motion zeroes the tokens. */
+:root { --motion-fast: 150ms; --motion-base: 250ms; --motion-slow: 600ms; --motion-ease: cubic-bezier(0.22, 1, 0.36, 1); }
+
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes fade-down-out { to { opacity: 0; transform: translateY(8px); } }
+@keyframes toast-rise { from { opacity: 0; transform: translate(-50%, 16px); } }
+@keyframes toast-sink { to { opacity: 0; transform: translate(-50%, 8px); } }
+@keyframes pop-in-icon { from { opacity: 0; transform: scale(0.6); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.site-shell .toast { position: fixed; left: 50%; bottom: 24px; z-index: 1600; display: inline-flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 999px; background: var(--teal-deep); color: #fff; font-weight: 600; box-shadow: 0 12px 30px rgba(8, 40, 40, 0.4); transform: translateX(-50%); animation: toast-rise var(--motion-base) ease; }
+.site-shell .toast.is-leaving { animation: toast-sink var(--motion-fast) ease forwards; }
+
+.site-shell .copy-done { animation: pop-in-icon var(--motion-base) var(--motion-ease); }
+.btn[aria-busy='true']::before { content: ''; flex: none; width: 16px; height: 16px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
+.btn[aria-busy='true'] > svg { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-fast: 0s; --motion-base: 0s; --motion-slow: 0s; }
+  .site-shell *, .site-shell *::before, .site-shell *::after { animation: none !important; transition: none !important; }
+}

@@ -4,7 +4,7 @@ import type { NotificationModuleConfig } from '@adatechnology/notification-modul
 import { BOT_TEXT_DEFINITIONS, BOT_TEXT_KEYS, type BotTextKey } from '@/modules/bot/shared/botTexts.constant';
 
 import {
-  RESERVATION_REPLY_KEY, STATIC_BOT_TEXT_KEYS, TEMPLATE_CHANNEL, TEMPLATE_LOCALE, VARIABLE_DETAILS, botTemplateKey, type ReservationReplyStatus,
+  RESERVATION_REPLY_KEY, TEMPLATE_CHANNEL, TEMPLATE_LOCALE, VARIABLE_DETAILS, botTemplateKey, type ReservationReplyStatus,
 } from './templates.constant';
 
 export type TemplateDefinition = NonNullable<NotificationModuleConfig['templateDefinitions']>[number];
@@ -45,7 +45,7 @@ const RESERVATION_REPLIES: Readonly<Record<ReservationReplyStatus, { readonly la
   },
 };
 
-export const EDITABLE_BOT_TEXT_KEYS: readonly BotTextKey[] = BOT_TEXT_KEYS.filter((key) => !STATIC_BOT_TEXT_KEYS.includes(key));
+export const EDITABLE_BOT_TEXT_KEYS: readonly BotTextKey[] = BOT_TEXT_KEYS;
 
 // Every robot text the runner can render per tenant, plus the reply suggested for each reservation status.
 export function buildTemplateDefinitions(): TemplateDefinition[] {

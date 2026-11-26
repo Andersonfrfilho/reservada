@@ -17,7 +17,7 @@ import { BUSINESS_TIME_ZONE } from '@/shared/time/dates';
 import { createPostgresInboundQueue, InboundWorker } from './postgresInboundQueue';
 import { createPostgresNonceStore } from './postgresNonceStore';
 import type { BotFlowServices } from './flows/botFlow.types';
-import { CATALOG_PATH, GREETING_KEYWORDS, HANDOFF_KEYWORDS, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS } from './flows/botFlows.constant';
+import { CATALOG_PATH, GREETING_KEYWORDS, HANDOFF_KEYWORDS, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS, SEND_RETRY } from './flows/botFlows.constant';
 import { createOrderTimeValidator } from './flows/orderActions';
 import { createGuestLimitValidator } from './flows/reservationActions';
 import { registerBotFlows } from './flows/registerBotFlows';
@@ -78,6 +78,7 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
       { keywords: HANDOFF_KEYWORDS, target: 'handoff' },
     ],
     maxInvalidAnswers: MAXIMUM_INVALID_ANSWERS,
+    sendRetry: SEND_RETRY,
     defaultFallbackMessage: editedText('fallback'),
     nonTextAnswerMessage: editedText('unsupported_message'),
     rejectionMessages: {

@@ -94,6 +94,31 @@ describe('L5 message pages by (createdAt, id)', () => {
     expect(new Set(seen)).toEqual(new Set(ids));
     expect(seen).toHaveLength(ids.length);
   });
+
+  test('the panel sends the cursor as before (milliseconds) plus beforeId, and the pages still do not skip or repeat', async () => {
+    const [session] = await database.insert(sessions).values({ companyId: tenantId, whatsappNumber: '5535999990078' } as never).returning();
+    const ids = Array.from({ length: 5 }, (_, index) => `00000000-0000-4000-8000-00000000020${index}`);
+    await database.insert(messages).values(ids.map((id, index) => ({
+      id, companyId: tenantId, sessionId: session?.id ?? '', whatsappNumber: '5535999990078', direction: 'inbound', sender: 'customer',
+      type: 'text', content: `n${index}`,
+    })) as never);
+    const fetchPage = async (cursor?: { readonly id: string; readonly timestamp: string }) => {
+      const query = cursor ? `&before=${new Date(cursor.timestamp).getTime()}&beforeId=${cursor.id}` : '';
+      const response = await context.request({ method: 'GET', path: `/v1/conversations/${session?.id}/messages?limit=2${query}`, token: ownerToken });
+      expect(response.status).toBe(200);
+      return dataOf<{ id: string; timestamp: string }[]>(response.body);
+    };
+    const seen: string[] = [];
+    let cursor: { id: string; timestamp: string } | undefined;
+    for (let round = 0; round < 5; round += 1) {
+      const page = await fetchPage(cursor);
+      if (page.length === 0) break;
+      seen.push(...page.map((message) => message.id));
+      cursor = page[0];
+    }
+    expect(new Set(seen)).toEqual(new Set(ids));
+    expect(seen).toHaveLength(ids.length);
+  });
 });
 
 describe('M3 existing tenants get the site link option from the seed', () => {

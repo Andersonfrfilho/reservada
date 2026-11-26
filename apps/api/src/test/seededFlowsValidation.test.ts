@@ -19,6 +19,9 @@ afterAll(async () => {
   await context.stop();
 });
 
+// Same examples the panel passes to FlowsWorkspace (`pages/bot/FlowsTab.tsx`).
+const VARIABLE_EXAMPLES = { nameButtonTitle: 'Maria Aparecida', botText_menu_button: 'Ver opções' };
+
 // The panel's flow editor runs this same validator on open: an error there blocks the owner's first save.
 describe('flows published by the seed pass the flow editor validator', () => {
   test('every seeded graph has no error and no warning', async () => {
@@ -27,7 +30,7 @@ describe('flows published by the seed pass the flow editor validator', () => {
     const problems: string[] = [];
     for (const { key } of summaries) {
       const graph = dataOf<FlowGraphData>((await context.request({ method: 'GET', path: `/v1/flows/${key}`, token: ownerToken })).body);
-      const issues = validateGraph(graph, DEFAULT_FLOW_EDITOR_LABELS.validation);
+      const issues = validateGraph(graph, DEFAULT_FLOW_EDITOR_LABELS.validation, { variableExamples: VARIABLE_EXAMPLES });
       problems.push(...issues.map((issue) => `${key}: ${issue.severity}: ${issue.message}`));
     }
     expect(problems).toEqual([]);

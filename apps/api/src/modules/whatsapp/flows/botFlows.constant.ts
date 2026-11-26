@@ -58,7 +58,7 @@ export const CONTEXT_KEY = {
   CHECK_OUT: 'checkOut',
   GUESTS: 'guests',
   GUEST_NAME: 'guestName',
-  NAME_BUTTON_TITLE: 'buttonName',
+  NAME_BUTTON_TITLE: 'nameButtonTitle',
   NOTES: 'notes',
   RESERVATION_RECEIPT: 'reservationReceipt',
   ORDER_RECEIPT: 'orderReceipt',
@@ -108,3 +108,6 @@ export const GREETING_KEYWORDS = ['oi', 'ola', 'bom dia', 'boa tarde', 'boa noit
 
 // Third wrong answer in a row calls a person (two warnings first), for the runner's questions and the app's own checks.
 export const MAXIMUM_INVALID_ANSWERS = 3;
+
+// SDK defaults made explicit. A timeout is not retried: Meta may have accepted the message and the Cloud API has no idempotency key.
+export const SEND_RETRY = { maxAttempts: 3, baseDelayMs: 500, maxDelayMs: 5000 } as const;

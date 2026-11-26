@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useCallback, useRef, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 
 import type { Announcement } from '../api/types';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { dismissAnnouncement } from '../lib/announcementDismissal';
 import { ANNOUNCEMENT_FALLBACK_CONDITIONS } from '../lib/constants';
+import { readMotionMs } from '../lib/motion';
 import { isSafeUrl } from '../lib/safeUrl';
 import '../styles/announcement.css';
 
@@ -15,9 +16,14 @@ type AnnouncementModalProps = {
 
 export function AnnouncementModal({ announcement, onClose }: AnnouncementModalProps): ReactNode {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const isClosingRef = useRef(false);
+  const [isClosing, setIsClosing] = useState(false);
   const handleClose = useCallback((): void => {
+    if (isClosingRef.current) return;
+    isClosingRef.current = true;
     dismissAnnouncement(announcement);
-    onClose();
+    setIsClosing(true);
+    window.setTimeout(onClose, readMotionMs('--motion-fast'));
   }, [announcement, onClose]);
   useFocusTrap(dialogRef, handleClose);
 
@@ -26,7 +32,7 @@ export function AnnouncementModal({ announcement, onClose }: AnnouncementModalPr
   const buttonLabel = announcement.buttonLabel.trim() === '' ? 'Entendi' : announcement.buttonLabel;
 
   return (
-    <div className="ann-overlay" onMouseDown={(event) => event.target === event.currentTarget && handleClose()}>
+    <div className={isClosing ? 'ann-overlay is-closing' : 'ann-overlay'} onMouseDown={(event) => event.target === event.currentTarget && handleClose()}>
       <div className="ann-dialog" role="dialog" aria-modal="true" aria-labelledby="ann-title" tabIndex={-1} ref={dialogRef}>
         <div className="ann-inner">
           <img className="ann-logo" src={`${import.meta.env.BASE_URL}logo-veinha.svg`} alt="" width="96" height="156" />

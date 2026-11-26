@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { environment, isSimulatorEnabled } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
 import { InvalidCredentialsError as ModuleInvalidCredentialsError, NotAuthenticatedError, type UserSession } from '@adatechnology/user-contracts';
-import type { UserModule } from '@adatechnology/user-module';
+import { parseRefreshCookieValue, type UserModule } from '@adatechnology/user-module';
 import { users } from '@adatechnology/user-module/schema';
 
 import { auditEvents } from '@/infra/database/schema';
@@ -20,8 +20,6 @@ import { STAFF_REFRESH_COOKIE, STAFF_REFRESH_COOKIE_PATH } from './staffUserModu
 import { toStaffRole, type StaffUsersService } from './staffUsers.service';
 
 const TAG = 'Equipe';
-const REMEMBER_COOKIE_PREFIX = 'm~';
-const SESSION_COOKIE_PREFIX = 's~';
 // Per IP is only a flood guard (staff may share one proxy IP); the tight limit is per IP + e-mail, on top of the per-account lock.
 const loginFloodLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 const loginLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
@@ -49,13 +47,8 @@ export function buildStaffRoutes(dependencies: StaffRoutesDependencies): RouteDe
   const { userModule, staffUsersService, tenantsService, database } = dependencies;
   const { useCases } = userModule;
 
-  function splitRefreshCookie(value: string): { token: string; rememberMe?: boolean } {
-    if (value.startsWith(REMEMBER_COOKIE_PREFIX)) return { token: value.slice(REMEMBER_COOKIE_PREFIX.length), rememberMe: true };
-    if (value.startsWith(SESSION_COOKIE_PREFIX)) return { token: value.slice(SESSION_COOKIE_PREFIX.length), rememberMe: false };
-    return { token: value };
-  }
-
-  async function sessionResult(session: UserSession, rememberMe?: boolean) {
+  // The remember-me choice lives on the refresh token (`session.rememberMe`); the cookie value is only the token, and `false` is a session cookie.
+  async function sessionResult(session: UserSession) {
     const tenant = await tenantsService.findById(session.user.companyId ?? '');
     const role = toStaffRole(session.user.role);
     return {
@@ -71,8 +64,8 @@ export function buildStaffRoutes(dependencies: StaffRoutesDependencies): RouteDe
       },
       cookies: [{
         name: STAFF_REFRESH_COOKIE, path: STAFF_REFRESH_COOKIE_PATH, sameSite: 'Strict' as const,
-        value: `${rememberMe === undefined ? '' : rememberMe ? REMEMBER_COOKIE_PREFIX : SESSION_COOKIE_PREFIX}${session.refreshToken}`,
-        ...(rememberMe === false ? {} : { maxAgeSeconds: session.refreshExpiresInSeconds }),
+        value: session.refreshToken,
+        ...(session.rememberMe === false ? {} : { maxAgeSeconds: session.refreshExpiresInSeconds }),
       }],
     };
   }
@@ -95,7 +88,7 @@ export function buildStaffRoutes(dependencies: StaffRoutesDependencies): RouteDe
           email: context.body.email.toLowerCase(), password: context.body.password, companyId: tenant.id, ipAddress: context.ip,
           ...(context.body.rememberMe === undefined ? {} : { rememberMe: context.body.rememberMe }),
         }).catch(toAppError);
-        return sessionResult(session, context.body.rememberMe);
+        return sessionResult(session);
       },
     }),
     defineRoute({
@@ -103,16 +96,17 @@ export function buildStaffRoutes(dependencies: StaffRoutesDependencies): RouteDe
       handler: async (context) => {
         const rawCookie = context.cookies[STAFF_REFRESH_COOKIE];
         if (!rawCookie) throw new UnauthenticatedError();
-        const { token: refreshToken, rememberMe } = splitRefreshCookie(rawCookie);
+        // A cookie issued before the choice was stored carries an `m~`/`s~` prefix: read as a hint for its first rotation only.
+        const { token: refreshToken, rememberMe } = parseRefreshCookieValue(rawCookie);
         const session = await useCases.refreshSession.execute({ refreshToken, ...(rememberMe === undefined ? {} : { rememberMe }) }).catch(toAppError);
-        return sessionResult(session, rememberMe);
+        return sessionResult(session);
       },
     }),
     defineRoute({
       method: 'POST', path: '/v1/auth/logout', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Sair do painel',
       handler: async (context) => {
         const rawCookie = context.cookies[STAFF_REFRESH_COOKIE];
-        if (rawCookie) await useCases.signOut.execute({ refreshToken: splitRefreshCookie(rawCookie).token }).catch(() => undefined);
+        if (rawCookie) await useCases.signOut.execute({ refreshToken: parseRefreshCookieValue(rawCookie).token }).catch(() => undefined);
         return { status: 204, cookies: [{ name: STAFF_REFRESH_COOKIE, value: '', path: STAFF_REFRESH_COOKIE_PATH, maxAgeSeconds: 0, sameSite: 'Strict' }] };
       },
     }),

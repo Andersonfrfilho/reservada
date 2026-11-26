@@ -13,6 +13,10 @@ export const STAFF_REFRESH_COOKIE_PATH = '/v1/auth';
 const LOCKOUT = { maxFailedAttempts: 5, lockMinutes: 15 } as const;
 // Strict reuse: a rotated token shown again revokes every session of that user.
 const REFRESH_REUSE_GRACE_SECONDS = 0;
+const DAY_SECONDS = 24 * 60 * 60;
+// Remembered login: 30 days per renewal; without it, 12 h. `absoluteExpiresInSeconds` stays off: in 0.5.0 it binds a Date in a raw `sql` fragment, which postgres-js rejects (refresh answers 500).
+const REMEMBERED_SESSION_SECONDS = 30 * DAY_SECONDS;
+const SESSION_ONLY_SECONDS = 12 * 60 * 60;
 
 // Login and users of the panel team: `user-module` with the `staff` audience, one company per tenant (company id =
 // tenant id). The Reservada keeps its own audit trail through the module hooks.
@@ -28,8 +32,8 @@ export function createStaffUserModule(params: { readonly database: Database; rea
       lockout: LOCKOUT,
       accessToken: { secret: params.environment.JWT_SECRET, expiresInSeconds: ACCESS_TOKEN_TTL_SECONDS },
       refreshToken: {
-        cookieName: STAFF_REFRESH_COOKIE, cookiePath: STAFF_REFRESH_COOKIE_PATH, sameSite: 'lax', reuseGraceSeconds: REFRESH_REUSE_GRACE_SECONDS,
-        rememberExpiresInSeconds: 30 * 24 * 60 * 60, sessionExpiresInSeconds: 12 * 60 * 60,
+        cookieName: STAFF_REFRESH_COOKIE, cookiePath: STAFF_REFRESH_COOKIE_PATH, sameSite: 'strict', reuseGraceSeconds: REFRESH_REUSE_GRACE_SECONDS,
+        rememberExpiresInSeconds: REMEMBERED_SESSION_SECONDS, sessionExpiresInSeconds: SESSION_ONLY_SECONDS,
       },
     },
     hooks: {

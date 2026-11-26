@@ -539,3 +539,10 @@ Versões: `meta-whatsapp-contracts` 0.11.0, `meta-whatsapp-module` 0.14.0, `conv
 - Correção (`frontend-site/src/showcase/hooks/useRevealOnScroll.ts`): a marca saiu do DOM; cada execução do efeito guarda os observados num `WeakSet` próprio, então é idempotente. O `MutationObserver` segue reobservando o que entra depois (cartões do catálogo) e
   `prefers-reduced-motion`/sem `IntersectionObserver` continua tornando tudo visível sem animação.
 - `make e2e`: etapa nova `e` (`stepReveal`) rola a landing até o fim em passos de 400 px, esperando 300 ms, e exige 0 elementos `[data-reveal]` com opacidade computada 0 contra o build servido na 4120.
+
+### 5. Usuários (#24, lacunas 13, 17 e 27)
+- Painel: `teamApi.setTeamMemberPassword` (PUT `/v1/staff/:id/password`) no lugar do diálogo próprio; `NewPasswordDialog.tsx` removido (foi junto no commit do reveal, `e8e00b5`); o formulário é o `TeamMemberPasswordForm` do `user-ui`, com rótulos em pt-BR acentuado.
+- API: `staff.routes.ts` sem a cópia dos prefixos `m~`/`s~`: o cookie leva só o token, `Max-Age` some quando `session.rememberMe === false`; a leitura usa `parseRefreshCookieValue` (cookie antigo vale como dica na 1ª renovação e volta sem prefixo). `sameSite: 'strict'` na config do módulo (já era Strict na emissão).
+- **Bug do SDK que impediu o teto absoluto:** `refreshToken.absoluteExpiresInSeconds` (30 dias) fez `/v1/auth/refresh` responder 500 (`ERR_INVALID_ARG_TYPE` do postgres-js: o `rotate` interpola um `Date` em `sql` cru). Primeira ocorrência, causa confirmada ao remover a opção (4 falhas viram 160/160). Fica desligado até o SDK corrigir; lembrado = 30 dias por renovação, sem lembrar = 12 h.
+- `buildRefreshTokenCookie` do SDK não usado (força `Secure`; o router decide pela `PUBLIC_BASE_URL`).
+- Testes: cookie sem prefixo nos dois casos, escolha mantida na renovação, cookie `m~` antigo aceito uma vez.

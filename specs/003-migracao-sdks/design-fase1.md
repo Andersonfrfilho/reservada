@@ -264,6 +264,7 @@ para aplicar depois da publicação e do bump das três dependências.
   **16 FECHADA (2026-11-26, `meta-whatsapp-module` 0.14.0, PR #21):** `listButtonLabel` interpola `{{chave}}`; `menu_button` é o modelo editável `bot.menu_button` (Robô → Textos), nó com `{{botText_menu_button}}`.
 - **17 (nova).** `user-ui`: falta ação "Definir nova senha" (com campo de senha) ligada ao `setUserPassword` do módulo.
 - Tipos: `{{…}}` em modelo só vale com variável declarada no texto padrão (o editor recusa as outras com 400).
+  **13 e 17 FECHADAS (2026-11-26, `user-ui` 0.5.0, PR #24):** `setTeamMemberPassword` + `TeamMemberPasswordForm`; `sameSite: 'strict'` aceito.
 
 ## T2b.5 feita (2026-11-26): blog Novidades com content-module/ui 0.1.0
 - **18 (menor, contornada).** `ContentImageStoragePort.upload({ buffer, mimeType, key })` não recebe o `companyId`; o Reservada o tira da
@@ -323,5 +324,6 @@ para aplicar depois da publicação e do bump das três dependências.
 - **27 (geral).** `user-module`: `rememberMe` deve viver no refresh token (registro no servidor), não no prefixo `m~`/`s~` do valor do cookie, e a sessão precisa de um
   teto absoluto (hoje cada renovação por "lembrar de mim" renova o prazo inteiro). O parser do prefixo não é exportado e `buildRefreshTokenCookie` devolve a string de
   `Set-Cookie` já com `Secure`; o Reservada mantém a cópia local dos prefixos em `staff.routes.ts` até o SDK resolver.
+  **27 PARCIAL (2026-11-26, `user-module` 0.5.0, PR #24):** `rememberMe` agora vive no refresh token e o Reservada usa `session.rememberMe` + `parseRefreshCookieValue` (sem prefixo próprio; cookie antigo vale como dica uma vez). **Teto absoluto NÃO ligado:** com `refreshToken.absoluteExpiresInSeconds` o `rotate` do SDK interpola um `Date` em `sql` cru e o postgres-js lança `ERR_INVALID_ARG_TYPE` (`/v1/auth/refresh` responde 500; reproduzido nos testes). Bug do SDK para corrigir (usar `.toISOString()`/parâmetro tipado) antes de ligar. O `buildRefreshTokenCookie` do SDK também não foi usado: ele devolve `Set-Cookie` com `Secure` fixo e o router do Reservada decide `Secure` pela `PUBLIC_BASE_URL` (mesmos atributos).
 - **28 (geral).** `conversations-ui`: a paginação de mensagens manda só `before` (timestamp em ms). O Reservada já aceita `beforeId`; pedido ao UI: enviar o id
   da mensagem mais antiga da tela como cursor, para a ordem `(createdAt, id)` valer ponta a ponta.

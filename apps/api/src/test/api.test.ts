@@ -291,17 +291,33 @@ describe('security review regressions', () => {
       return response.headers.get('set-cookie') ?? '';
     };
     const remembered = await loginWith(true);
-    expect(remembered).toContain('=m~');
+    expect(remembered).not.toMatch(/=[ms]~/);
     expect(remembered).toContain(`Max-Age=${30 * 24 * 60 * 60}`);
     const session = await loginWith(false);
-    expect(session).toContain('=s~');
+    expect(session).not.toMatch(/=[ms]~/);
     expect(session).not.toContain('Max-Age');
     const standard = await loginWith();
-    expect(standard).not.toContain('=m~');
-    expect(standard).not.toContain('=s~');
+    expect(standard).not.toMatch(/=[ms]~/);
     expect(standard).toContain('Max-Age=');
-    const refreshed = await context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie: remembered.split(';')[0] ?? '' } });
-    expect(refreshed.headers.get('set-cookie') ?? '').toContain('=m~');
+    const refresh = (cookie: string) => context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie } });
+    // The choice is stored with the token: the renewed cookie keeps it with no prefix in the value.
+    const renewedRemembered = (await refresh(remembered.split(';')[0] ?? '')).headers.get('set-cookie') ?? '';
+    expect(renewedRemembered).toContain('Max-Age=');
+    expect(renewedRemembered).not.toMatch(/=[ms]~/);
+    const renewedSession = (await refresh(session.split(';')[0] ?? '')).headers.get('set-cookie') ?? '';
+    expect(renewedSession).not.toContain('Max-Age');
+    expect(renewedSession).not.toMatch(/=[ms]~/);
+  });
+
+  test('a cookie in the old format (m~ / s~ prefix) is still accepted once, as a hint, and comes back without the prefix', async () => {
+    const login = await context.request({
+      method: 'POST', path: '/v1/auth/login', ip: 'legacy-cookie-test',
+      body: { email: environment.SEED_OWNER_EMAIL, password: environment.SEED_OWNER_PASSWORD, rememberMe: true },
+    });
+    const [name = '', token = ''] = (login.headers.get('set-cookie') ?? '').split(';')[0]?.split('=') ?? [];
+    const renewed = await context.request({ method: 'POST', path: '/v1/auth/refresh', headers: { cookie: `${name}=m~${token}` } });
+    expect(renewed.status).toBe(200);
+    expect(renewed.headers.get('set-cookie') ?? '').not.toMatch(/=[ms]~/);
   });
 
   test('a reply that fails after the turn was claimed is not resent, and the next message is answered', async () => {

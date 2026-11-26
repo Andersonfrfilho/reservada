@@ -21,3 +21,12 @@
   ou seja `APP_ENV`/`NODE_ENV`), o pedido de `favicon.svg` serve `favicon-staging.svg`. Em dev local o selo aparece, só produção serve o favicon normal.
 - Lacuna: `logo-veinha-staging.svg` existe só em `docs/preview/assets/` (prévia de documentos); as telas do painel e do site continuam com
   `logo-veinha.svg` (200, sem selo; `logo-veinha-staging.svg` dá 404 nos dois). Só o favicon da aba carrega o selo.
+
+## T2b.1 — versões dos SDKs
+
+- api: `meta-whatsapp-contracts` 0.8.0→0.9.0, `meta-whatsapp-module` 0.10.0→0.11.0, `module-http` 0.1.1→0.2.0,
+  `notification-module` 0.5.0→0.6.0, `user-contracts`/`user-module` 0.3.0→0.4.0, `catalog-module` 0.2.0→0.3.0.
+- painel: `conversations-ui` 0.16.0→0.17.0, `meta-whatsapp-contracts` 0.8.0→0.9.0, `notification-ui` 0.7.2→0.7.3,
+  `products-ui` 0.2.0→0.3.0, `user-ui` 0.3.0→0.4.0. Site sem SDK.
+- `make typecheck` verde; testes 39/41. As 2 falhas são a negação de escopo do `module-http` 0.2.0, resolvidas na T2b.2
+  no commit seguinte. Executado com haiku.

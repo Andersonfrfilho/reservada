@@ -51,7 +51,7 @@
 > `module-http` 0.2.0, `products-ui` 0.3.0, `user-contracts`/`user-module`/`user-ui` 0.4.0,
 > `content-contracts`/`content-module`/`content-ui` 0.1.0. Conferir com `npm view` antes de fixar.
 
-- [ ] T2b.1 Fixar as versões exatas acima nos `package.json` de `apps/*`; `bun install`; `make typecheck` e `make test`
+- [x] T2b.1 Fixar as versões exatas acima nos `package.json` de `apps/*`; `bun install`; `make typecheck` e `make test`
   verdes, corrigindo só quebra mecânica de tipo.
 - [ ] T2b.2 Escopos de admin (module-http 0.2.0 nega rota de admin sem escopo): `buildCatalogHttp` passa
   `scopes: { read: ['admin'], write: ['admin'] }` a `createCatalogRoutes`; `buildNotificationHttp` passa

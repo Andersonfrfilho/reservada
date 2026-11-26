@@ -20,6 +20,8 @@ import { buildCompanyRoutes } from '@/modules/company/company.routes';
 import { CompanyService } from '@/modules/company/company.service';
 import { buildContentHttp, createReservadaContentModule } from '@/modules/content/contentModule';
 import { buildCustomerActivityRoutes } from '@/modules/customers/customerActivity.routes';
+import { buildWhatsAppConnectionRoutes } from '@/modules/whatsapp/whatsappConnection.routes';
+import { buildWhatsAppDocumentsRoutes } from '@/modules/whatsapp/whatsappDocuments.routes';
 import { buildCustomerRecordRoutes } from '@/modules/customers/customerRecord.routes';
 import { buildCustomerSearchRoutes } from '@/modules/customers/customerSearch.routes';
 import { buildCustomersHttp, createReservadaCustomerModule } from '@/modules/customers/customersModule';
@@ -28,27 +30,29 @@ import { createSitemapHandler } from '@/modules/content/sitemap';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { buildShowcaseRoutes } from '@/modules/catalog/showcase.routes';
 import { ProductImagesStore } from '@/modules/catalog/productImages';
+import { buildExportRoutes } from '@/modules/exports/exportRoutes';
 import { buildDashboardRoutes } from '@/modules/dashboard/dashboard.routes';
 import { DashboardService } from '@/modules/dashboard/dashboard.service';
 import { BrandService } from '@/modules/media/brand.service';
 import { buildBrandRoutes } from '@/modules/media/brand.routes';
 import { buildPhotosRoutes } from '@/modules/media/photos.routes';
+import { DatabaseMediaVersionsStore } from '@/modules/media/mediaVersions.store';
 import { SitePhotosService } from '@/modules/media/sitePhotos.service';
 import { buildMediaRoutes } from '@/modules/media/media.routes';
 import { DatabaseTenantMediaStore, type TenantMediaStore } from '@/modules/media/tenantMedia.store';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { BotTextRenderer } from '@/modules/notification/botTextRenderer';
+import { PANEL_LINK, STAFF_NOTIFICATION_CATEGORY } from '@/modules/notification/staffNotification.constant';
+import { buildHandoffDedupeKey, registerStaffNotifications } from '@/modules/notification/staffNotificationEvents';
+import { StaffNotifier, type NotifyStaff } from '@/modules/notification/staffNotifier';
 import { buildNotificationHttp, createReservadaNotificationModule, ensureBotTemplates } from '@/modules/notification/notificationModule';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
+import { SiteBookingsService } from '@/modules/reservations/siteBookings.service';
 import { buildGuestsRoutes } from '@/modules/guests/guests.routes';
 import { GUEST_SESSION_COOKIE, GuestsService } from '@/modules/guests/guests.service';
 import { ReservationClaimsService } from '@/modules/guests/reservationClaims.service';
 import { buildAvailabilityRoutes } from '@/modules/reservations/availability.routes';
 import { buildReservationsRoutes } from '@/modules/reservations/reservations.routes';
-import { PANEL_LINK, STAFF_NOTIFICATION_CATEGORY } from '@/modules/notification/staffNotification.constant';
-import { buildHandoffDedupeKey, registerStaffNotifications } from '@/modules/notification/staffNotificationEvents';
-import { StaffNotifier, type NotifyStaff } from '@/modules/notification/staffNotifier';
-import { SiteBookingsService } from '@/modules/reservations/siteBookings.service';
 import { ReservationsService } from '@/modules/reservations/reservations.service';
 import type { ContentModule } from '@adatechnology/content-module';
 import type { CustomerModule } from '@adatechnology/customer-module';
@@ -64,8 +68,6 @@ import { buildConversationsRoutes } from '@/modules/whatsapp/conversations.route
 import { ConversationsService } from '@/modules/whatsapp/conversations.service';
 import { ensureBotFlows, syncFaqRoutes } from '@/modules/whatsapp/starterFlows';
 import { buildFlowsRoutes } from '@/modules/whatsapp/flows.routes';
-import { buildWhatsAppConnectionRoutes } from '@/modules/whatsapp/whatsappConnection.routes';
-import { buildWhatsAppDocumentsRoutes } from '@/modules/whatsapp/whatsappDocuments.routes';
 import { buildQuickRepliesHttp } from '@/modules/whatsapp/quickRepliesHttp';
 import { buildWhatsAppRoutes } from '@/modules/whatsapp/whatsapp.routes';
 import { createWhatsAppModule, type WhatsAppModule } from '@/modules/whatsapp/whatsappModule';
@@ -94,6 +96,8 @@ export type Application = {
   // Creates what the bot needs to answer (starter flows of the default tenant); safe to run on every boot.
   readonly initialize: () => Promise<void>;
   readonly services: {
+    // `notifyStaff({ tenantId, category, title, link })`: puts a notice in the panel bell of whoever may open the item.
+    readonly notifyStaff: NotifyStaff;
     readonly certificateExpiryCheck: CertificateExpiryCheck;
     readonly tenantsService: TenantsService;
     readonly mediaStore: TenantMediaStore;
@@ -105,8 +109,6 @@ export type Application = {
 };
 
 export function createApplication(params: CreateApplicationParams): Application {
-    // `notifyStaff({ tenantId, category, title, link })`: puts a notice in the panel bell of whoever may open the item.
-    readonly notifyStaff: NotifyStaff;
   const { database, environment } = params;
   const realtimeHub = new RealtimeHub();
   const tenantsService = new TenantsService(database);
@@ -120,6 +122,8 @@ export function createApplication(params: CreateApplicationParams): Application 
   const certificateService = new CertificateService(database, createCertificateVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), (tenantId) => companyService.findTaxId(tenantId), params.now);
   const botSettings = new BotSettingsService(database);
   const notification = createReservadaNotificationModule({ database, environment });
+  const staffNotifier = new StaffNotifier(notification, staffUsersService);
+  const certificateExpiryCheck = new CertificateExpiryCheck(database, staffNotifier.notifyStaff, params.now);
   const botTexts = new BotTextRenderer(notification);
   const catalog = createReservadaCatalogModule(database);
   const content = createReservadaContentModule({ database, environment });
@@ -127,18 +131,23 @@ export function createApplication(params: CreateApplicationParams): Application 
   const menuItemsService = new MenuItemsService(catalog);
   const advanceOrdersService = new AdvanceOrdersService(database, realtimeHub);
   const mediaStore = new DatabaseTenantMediaStore(database);
+  const sitePhotosService = new SitePhotosService(tenantsService, mediaStore, new DatabaseMediaVersionsStore(database));
   const welcomeSticker = new WelcomeStickerService(database, tenantsService, mediaStore);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
   const guestsService = new GuestsService(database, reservationsService, environment.GUEST_IDENTITY_PEPPER ?? '');
   guestsService.onAccountCreated = (account) => customersSync.linkQuietly({ tenantId: account.tenantId, phone: account.phone, name: account.name, email: account.email ?? undefined });
+  const siteBookingsService = new SiteBookingsService(database, reservationsService, advanceOrdersService, menuItemsService, contactsRepository);
   const reservationClaimsService = new ReservationClaimsService(database, environment.PUBLIC_BASE_URL, environment.SITE_BASE_PATH);
   const whatsapp = createWhatsAppModule({
     environment, database, realtimeHub, tenantsService, contactsRepository, botTexts, now: params.now, graphBaseUrl: params.graphBaseUrl,
+    onHumanRequested: ({ companyId, conversationId, occurredAt }) => staffNotifier.notifyStaff({
+      tenantId: companyId, category: STAFF_NOTIFICATION_CATEGORY.HANDOFF, title: 'Conversa pedindo atendente',
+      message: 'Um contato quer falar com uma pessoa.', link: PANEL_LINK.CONVERSATION(conversationId),
+      dedupeKey: buildHandoffDedupeKey({ conversationId, occurredAt }),
+    }),
     services: { botSettings, welcomeSticker, packagesService, menuItemsService, advanceOrdersService, reservationsService, reservationClaimsService },
   });
-  const staffNotifier = new StaffNotifier(notification, staffUsersService);
-  const certificateExpiryCheck = new CertificateExpiryCheck(database, staffNotifier.notifyStaff, params.now);
-  const siteBookingsService = new SiteBookingsService(database, reservationsService, advanceOrdersService, menuItemsService, contactsRepository);
+  registerStaffNotifications({ notifyStaff: staffNotifier.notifyStaff, reservationsService, advanceOrdersService });
   const conversationsService = new ConversationsService({ database, whatsapp });
 
   const routes: RouteDefinition[] = [
@@ -155,23 +164,18 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildWelcomeStickerRoutes({ welcomeSticker }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
-    ...buildTenantsRoutes({ tenantsService, packagesService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL }),
+    ...buildTenantsRoutes({ tenantsService, packagesService, sitePhotosService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL }),
     ...buildCompanyRoutes({ companyService, certificateService }),
     ...buildMediaRoutes({ tenantsService, mediaStore }),
-    onHumanRequested: ({ companyId, conversationId, occurredAt }) => staffNotifier.notifyStaff({
-      tenantId: companyId, category: STAFF_NOTIFICATION_CATEGORY.HANDOFF, title: 'Conversa pedindo atendente',
-      message: 'Um contato quer falar com uma pessoa.', link: PANEL_LINK.CONVERSATION(conversationId),
-      dedupeKey: buildHandoffDedupeKey({ conversationId, occurredAt }),
-    }),
-    ...buildPhotosRoutes({ sitePhotosService: new SitePhotosService(tenantsService, mediaStore) }),
+    ...buildPhotosRoutes({ sitePhotosService }),
     ...buildBrandRoutes({ brandService: new BrandService(tenantsService, mediaStore, params.onFaviconChanged) }),
-  registerStaffNotifications({ notifyStaff: staffNotifier.notifyStaff, reservationsService, advanceOrdersService });
     ...buildShowcaseRoutes({ tenantsService, packagesService, menuItemsService }),
     ...buildCustomerSearchRoutes({ database, customers }),
     ...buildCustomerRecordRoutes({ database, customers }),
     ...buildCustomerActivityRoutes({ database, customers, sync: customersSync }),
     ...buildGuestsRoutes({ siteBookingsService, guestsService, reservationClaimsService, reservationsService, tenantsService }),
   ];
+  routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, isProduction: resolveAppEnvironment(environment) === 'production' }));
 
   const router = createRouter({

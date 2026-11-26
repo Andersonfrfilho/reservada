@@ -18,7 +18,7 @@ export function PaymentSection(): ReactNode {
         <span className="eyebrow-dark">Pagamento</span>
         <h2 id="payment-title">Formas de pagamento</h2>
       </div>
-      <div data-reveal=""><PaymentInfo variant="full" /></div>
+      <div data-reveal=""><PaymentInfo /></div>
     </section>
   );
 }

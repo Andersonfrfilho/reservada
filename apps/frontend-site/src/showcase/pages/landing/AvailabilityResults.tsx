@@ -34,12 +34,11 @@ export function AvailabilityResults({ offers, range, adults, childCount }: Avail
   if (fitting.length === 0) {
     return <div className="availability-results"><p className="availability-empty"><Icon name="calendar" /><span>Nenhuma opção comporta esse grupo. Que tal falar pelo chat?</span></p></div>;
   }
-  const title = fitting.length === 1 ? '1 opção livre' : `${fitting.length} opções livres`;
   return (
     <div className="availability-results" aria-live="polite">
       <header className="results-head">
-        <h3><Icon name="check-circle" /><span>{title}</span></h3>
-        <p>{formatDayMonth(checkIn)} a {formatDayMonth(checkOut)} · {formatGuestsLabel(adults, childCount)}</p>
+        <h3><Icon name="calendar" /><span>Opções de hospedagem</span></h3>
+        <p>{formatDayMonth(checkIn)} a {formatDayMonth(checkOut)} · {formatGuestsLabel(adults, childCount)} · a equipe confirma as datas</p>
       </header>
       {fitting.map((offer) => {
         const href = `/detalhe?id=${encodeURIComponent(offer.id)}`;

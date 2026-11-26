@@ -10,27 +10,7 @@
 .showcase .success-panel .calendar-menu { display: block; margin: 4px 0 12px; }
 .showcase .success-panel .calendar-options { position: static; margin-top: 6px; box-shadow: none; }
 
-.showcase .pending-badge, .showcase .confirmed-badge { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; vertical-align: middle; white-space: nowrap; }
-.showcase .pending-badge { background: var(--amber); color: var(--amber-ink); }
-.showcase .confirmed-badge { background: #d6f0e0; color: #145a35; }
-.showcase .confirmed-badge .icon { width: 12px; height: 12px; }
-.showcase .pay-info { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-.showcase .pay-pix, .showcase .pay-others { padding: 20px; border-radius: 20px; background: #fff; border: 1px solid var(--line); }
-.showcase .pay-pix { border: 2px solid var(--teal-dark); }
-.showcase .pay-info h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 1.15rem; color: var(--teal-deep); }
-.showcase .pay-terms, .showcase .pay-methods { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.showcase .pay-terms li { display: flex; align-items: center; gap: 10px; }
-.showcase .pay-terms .icon { color: var(--teal-dark); }
-.showcase .pay-methods li { display: flex; align-items: flex-start; gap: 10px; }
-.showcase .pay-method-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--teal-tint); color: var(--teal-deep); }
-.showcase .pay-method-text { display: grid; }
-.showcase .pay-method-text small { color: var(--ink-soft); }
-.showcase .pay-compact { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
-.showcase .pay-compact h3 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.95rem; color: var(--teal-deep); }
-.showcase .pay-compact ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 0.88rem; }
-.showcase .pay-compact li { display: flex; align-items: center; gap: 8px; }
-.showcase .pay-compact li .pending-badge { margin-left: auto; }
-.showcase .pay-compact p { display: flex; gap: 6px; margin: 0; font-size: 0.82rem; color: var(--ink-soft); }
+.showcase .pay-note { display: flex; gap: 6px; margin: 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.88rem; color: var(--ink-soft); }
 
 .showcase .distance-widget { display: grid; gap: 10px; justify-items: start; }
 .showcase .distance-result:empty { display: none; }

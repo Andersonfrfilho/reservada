@@ -17,7 +17,7 @@ const TERMS = [
   { icon: 'home', label: 'Casa da Roça: pacote sex 10h → dom 18h' },
 ] as const;
 
-// "Ver disponibilidade" of docs/preview/landing.html. Pacote A has no live availability: "Verificar" opens the
+// "Ver disponibilidade" of docs/preview/landing.html, reworded: Pacote A has no live availability, so "Ver opções" opens the
 // pre-reservation with the chosen dates and guests, and the team confirms by WhatsApp.
 export function AvailabilitySection(): ReactNode {
   const { openBooking } = useBooking();
@@ -36,11 +36,11 @@ export function AvailabilitySection(): ReactNode {
 
   return (
     <section className="availability" id="disponibilidade" aria-labelledby="availability-title">
-      <h2 id="availability-title"><Icon name="search" />Ver disponibilidade</h2>
+      <h2 id="availability-title"><Icon name="calendar" />Escolha as datas e peça sua pré-reserva</h2>
       <form className="availability-form" noValidate onSubmit={handleSubmit}>
         <DatesField label="Datas" range={range} onChange={setRange} />
         <GuestsField label="Hóspedes" guests={guests} onChange={setGuests} />
-        <button type="submit" className="btn btn-primary submit-button"><Icon name="search" />Verificar</button>
+        <button type="submit" className="btn btn-primary submit-button"><Icon name="search" />Ver opções</button>
       </form>
       <p className="booking-hint">Reserve aqui em poucos passos — ou fale com a gente no WhatsApp.</p>
       {showcase.status === 'ready' && <AvailabilityResults offers={showcase.offers.lodging} range={range} adults={guests.adults} childCount={guests.children} />}

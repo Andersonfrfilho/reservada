@@ -5,6 +5,7 @@ import { ROUTE_AUTH, defineRoute, type RequestContext, type RouteDefinition } fr
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import { reservationInputSchema } from '@/modules/reservations/reservations.routes';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
+import type { ReservationClaimsService } from './reservationClaims.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { UnauthenticatedError, ValidationError } from '@/shared/errors/AppError';
 import { readLocalClock } from '@/shared/time/dates';
@@ -14,6 +15,7 @@ import { GUEST_SESSION_COOKIE, GUEST_SESSION_COOKIE_PATH, GUEST_SESSION_TTL_SECO
 const TAG = 'Público';
 const requestLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
 const accountLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
+const claimLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
 
 const reservationRequestSchema = reservationInputSchema.extend({
   guestEmail: z.string().trim().email('E-mail inválido').max(200),
@@ -22,6 +24,7 @@ const reservationRequestSchema = reservationInputSchema.extend({
 
 export type GuestsRoutesDependencies = {
   readonly guestsService: GuestsService;
+  readonly reservationClaimsService: ReservationClaimsService;
   readonly reservationsService: ReservationsService;
   readonly tenantsService: TenantsService;
 };
@@ -31,7 +34,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { guestsService, reservationsService, tenantsService } = dependencies;
+  const { guestsService, reservationClaimsService, reservationsService, tenantsService } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -98,6 +101,17 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     defineRoute({
       method: 'GET', path: '/v1/public/:slug/guests/me/reservations', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Minhas reservas',
       handler: async (context) => ({ data: await guestsService.listReservations(await guestOf(context)) }),
+    }),
+    defineRoute({
+      method: 'POST', path: '/v1/public/:slug/guests/me/reservations/claim', auth: ROUTE_AUTH.PUBLIC, tag: TAG,
+      summary: 'Ligar à minha conta a reserva feita pelo WhatsApp',
+      bodySchema: z.object({ token: z.string().trim().min(20).max(200) }),
+      handler: async (context) => {
+        claimLimiter.consume(context.ip);
+        const principal = await guestOf(context);
+        const claimed = await reservationClaimsService.claim({ tenantId: principal.tenantId, guestId: principal.guestId, token: context.body.token });
+        return { data: claimed };
+      },
     }),
   ];
 }

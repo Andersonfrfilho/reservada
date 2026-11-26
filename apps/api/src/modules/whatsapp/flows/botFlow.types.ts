@@ -9,6 +9,7 @@ import type { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import type { PackagesService } from '@/modules/catalog/packages.service';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
+import type { ReservationClaimsService } from '@/modules/guests/reservationClaims.service';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
 
 // Product services the robot's actions and choice providers call.
@@ -22,6 +23,7 @@ export type BotFlowServices = {
   readonly menuItemsService: MenuItemsService;
   readonly advanceOrdersService: AdvanceOrdersService;
   readonly reservationsService: ReservationsService;
+  readonly reservationClaimsService: ReservationClaimsService;
 };
 
 export type FlowActions = Record<string, FlowActionHandler>;

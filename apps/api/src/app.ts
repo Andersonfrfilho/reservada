@@ -22,6 +22,7 @@ import { buildNotificationHttp, createReservadaNotificationModule, ensureBotTemp
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { buildGuestsRoutes } from '@/modules/guests/guests.routes';
 import { GUEST_SESSION_COOKIE, GuestsService } from '@/modules/guests/guests.service';
+import { ReservationClaimsService } from '@/modules/guests/reservationClaims.service';
 import { buildReservationsRoutes } from '@/modules/reservations/reservations.routes';
 import { ReservationsService } from '@/modules/reservations/reservations.service';
 import type { ContentModule } from '@adatechnology/content-module';
@@ -63,6 +64,7 @@ export type Application = {
     readonly staffUsersService: StaffUsersService;
     readonly reservationsService: ReservationsService;
     readonly conversationsService: ConversationsService;
+    readonly reservationClaimsService: ReservationClaimsService;
   };
 };
 
@@ -83,9 +85,10 @@ export function createApplication(params: CreateApplicationParams): Application 
   const advanceOrdersService = new AdvanceOrdersService(database, realtimeHub);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
   const guestsService = new GuestsService(database, reservationsService);
+  const reservationClaimsService = new ReservationClaimsService(database, environment.PUBLIC_BASE_URL);
   const whatsapp = createWhatsAppModule({
     environment, database, realtimeHub, tenantsService, contactsRepository, botTexts, now: params.now, graphBaseUrl: params.graphBaseUrl,
-    services: { botSettings, packagesService, menuItemsService, advanceOrdersService, reservationsService },
+    services: { botSettings, packagesService, menuItemsService, advanceOrdersService, reservationsService, reservationClaimsService },
   });
   const conversationsService = new ConversationsService({ database, whatsapp });
 
@@ -99,7 +102,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
     ...buildTenantsRoutes({ tenantsService, packagesService }),
     ...buildShowcaseRoutes({ tenantsService, packagesService, menuItemsService }),
-    ...buildGuestsRoutes({ guestsService, reservationsService, tenantsService }),
+    ...buildGuestsRoutes({ guestsService, reservationClaimsService, reservationsService, tenantsService }),
   ];
   routes.push(...buildSystemRoutes({ routes, isProduction: resolveAppEnvironment(environment) === 'production' }));
 
@@ -124,7 +127,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     await ensureBotFlows({ module: whatsapp.module, botSettings, tenantId: tenant.id });
   }
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL });
-  return { router, handleSitemap, content, whatsapp, initialize, services: { tenantsService, staffUsersService, reservationsService, conversationsService } };
+  return { router, handleSitemap, content, whatsapp, initialize, services: { tenantsService, staffUsersService, reservationsService, conversationsService, reservationClaimsService } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

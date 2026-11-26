@@ -50,6 +50,13 @@
       "when": 1795663427112,
       "tag": "0006_site_link_menu_action",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795694342169,
+      "tag": "0007_reservation_claim_tokens",
+      "breakpoints": true
     }
   ]
 }

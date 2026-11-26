@@ -213,9 +213,9 @@ export const BOT_TEXT_DEFINITIONS = {
   },
   reservation_confirmed: {
     label: 'Pré-reserva registrada',
-    description: 'Depois de registrar a pré-reserva. {{reservationCode}} vira o código.',
-    defaultBody: 'Prontinho! 🎉 Seu pedido de reserva *{{reservationCode}}* foi anotado.\n\nNossa equipe confere a disponibilidade e te responde por aqui. A data só fica garantida depois da nossa confirmação.',
-    placeholders: ['{{reservationCode}}'],
+    description: 'Depois de registrar a pré-reserva. {{reservationCode}} vira o código; {{reservationClaimUrl}}, o link de uso único para ver a reserva na área do hóspede do site.',
+    defaultBody: 'Prontinho! 🎉 Seu pedido de reserva *{{reservationCode}}* foi anotado.\n\nNossa equipe confere a disponibilidade e te responde por aqui. A data só fica garantida depois da nossa confirmação.\n\nAcompanhe sua reserva no site 👉 {{reservationClaimUrl}}',
+    placeholders: ['{{reservationCode}}', '{{reservationClaimUrl}}'],
   },
   package_search_intro: {
     label: 'Pacotes: antes de perguntar',

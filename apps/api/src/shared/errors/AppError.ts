@@ -35,6 +35,12 @@ export class NotFoundError extends DomainError {
   }
 }
 
+export class ReservationAlreadyLinkedError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.RESERVATION_ALREADY_LINKED, message: 'Esta reserva já está ligada a outra conta', status: 409 });
+  }
+}
+
 export class UnauthenticatedError extends DomainError {
   constructor(message = 'Sessão inválida ou expirada') {
     super({ code: ERROR_CODES.UNAUTHENTICATED, message, status: 401 });

@@ -12,6 +12,7 @@ import { advanceOrderItems, advanceOrders, reservations, tenants } from '@/infra
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
+import { setLogSink } from '@/shared/logging/logger';
 
 import { createTestContext, dataOf, type SentMessage, type TestContext } from './testApplication';
 
@@ -274,9 +275,16 @@ describe('A4 reservation request', () => {
     expect(summary[0]?.body).toMatch(/Valor: ((Diária a partir de|A partir de) R\$ [\d.,]+ \(valor final confirmado pela equipe\)|Valor sob consulta)/);
     expect(summary[0]?.body).not.toMatch(/Valor: R\$/);
     expect(summary[0]?.body).toContain('Observação: Vamos levar um cachorro');
+    const logLines: string[] = [];
+    setLogSink((line) => logLines.push(line));
     const done = await chat.tap('confirm');
+    setLogSink(undefined);
     expect(bodies(done)).toMatch(/pedido de reserva \*RES-/);
     expect(bodies(done)).toContain('A data só fica garantida depois da nossa confirmação');
+    const claimLink = new RegExp(`${environment.PUBLIC_BASE_URL}/reservas/conta\\?vincular=([\\w-]{40,})`).exec(bodies(done));
+    expect(claimLink?.[1]).toBeDefined();
+    expect(bodies(done)).toContain('Acompanhe sua reserva no site');
+    expect(logLines.join('\n')).not.toContain(claimLink?.[1] ?? 'missing');
     const [row] = await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone));
     expect(row).toMatchObject({
       kind: 'lodging', packageId, guestName: PROFILE_NAME, checkIn: '2026-12-12', checkOut: '2026-12-14', guests: 4,

@@ -160,7 +160,7 @@ describe('A1 front desk', () => {
     const replies = await chat.text('Tem vaga para o CARRO?');
     expect(replies[0]?.body).toContain('garagem coberta');
     expect(replies[1]?.body).toContain('Posso te ajudar em mais alguma coisa? 💚');
-    expect(optionIds(replies[1])).toEqual(['faq', 'menu', 'human']);
+    expect(optionIds(replies[1])).toEqual(['menu', 'human', 'thanks']);
   });
 
   test('A1.3 the FAQ list answers the question picked', async () => {
@@ -196,7 +196,7 @@ describe('A1 front desk', () => {
     try {
       await chat.text('oi');
       const reply = bodies(await chat.tap('human', 'list'));
-      expect(reply).toContain('de segunda a sexta, das 9h às 17h');
+      expect(reply).toContain('Seg a sex: 9h–17h');
       expect(reply).toContain('Deixei seu pedido anotado');
     } finally {
       clock = MONDAY_10_AM_SAO_PAULO;

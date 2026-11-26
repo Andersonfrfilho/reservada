@@ -105,5 +105,19 @@
     ],
     "isActive": true,
     "position": 8
+  },
+  {
+    "question": "Qual o horário de atendimento?",
+    "answer": "A assistente virtual responde 24 horas, todos os dias 🌿\n\n{{statusAgora}}\n🕗 Equipe: {{horarioAtendimento}}",
+    "keywords": [
+      "horario de atendimento",
+      "horario de funcionamento",
+      "funcionamento",
+      "atendimento",
+      "abre",
+      "fecha"
+    ],
+    "isActive": true,
+    "position": 9
   }
 ]

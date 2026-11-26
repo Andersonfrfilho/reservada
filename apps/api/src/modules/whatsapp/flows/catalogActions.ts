@@ -9,6 +9,7 @@ import { WEEKDAY_NAMES } from '@/shared/time/dates';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
+import { fillScheduleVariables } from './scheduleVariables';
 import { categoriesOf, listRow, pageOf, pluralize, readNumber, readText } from './flowContext';
 
 const CATEGORY_EMOJI: Readonly<Record<PackageCategory, string>> = { lodging: '🏡', event: '🎉' };
@@ -110,7 +111,7 @@ export function createCatalogActions(services: BotFlowServices): FlowActions {
     [FLOW_ACTION.LOAD_FAQ_ANSWER]: async ({ session, context }) => {
       const faq = await botSettings.activeFaq({ tenantId: session.companyId });
       const entry = faq.find((candidate) => candidate.id === readText(context, CONTEXT_KEY.FAQ_ID));
-      return { context: { [CONTEXT_KEY.FAQ_ANSWER]: entry?.answer ?? '' } };
+      return { context: { [CONTEXT_KEY.FAQ_ANSWER]: await fillScheduleVariables({ services, tenantId: session.companyId, text: entry?.answer ?? '' }) } };
     },
   };
 }

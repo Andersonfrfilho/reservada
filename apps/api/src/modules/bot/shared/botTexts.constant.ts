@@ -10,8 +10,8 @@ export const BOT_TEXT_DEFINITIONS = {
   welcome: {
     label: 'Boas-vindas',
     description: 'Primeira mensagem de quem chama pela primeira vez.',
-    defaultBody: 'Oi, {{contactFirstName}}! 🌿 Que alegria receber você aqui no *{{tenantName}}*.\n\nSou a assistente virtual e vou te ajudar rapidinho, a qualquer hora do dia.',
-    placeholders: ['{{contactFirstName}}', '{{tenantName}}'],
+    defaultBody: 'Oi, {{contactFirstName}}! 🌿 Que alegria receber você aqui no *{{tenantName}}*.\n\nSou a assistente virtual e atendo 24 horas, todos os dias.\n\n{{statusAgora}}\n🕗 Equipe: {{horarioAtendimento}}',
+    placeholders: ['{{contactFirstName}}', '{{tenantName}}', '{{statusAgora}}', '{{horarioAtendimento}}'],
   },
   welcome_back: {
     label: 'Boas-vindas (retorno)',
@@ -46,14 +46,14 @@ export const BOT_TEXT_DEFINITIONS = {
   human_in_hours: {
     label: 'Atendente (no horário)',
     description: 'Quando a pessoa pede atendente dentro do horário de atendimento.',
-    defaultBody: 'Combinado! 🙋 Já chamei alguém da nossa equipe, que vai continuar com você por aqui em instantes.\n\nSe quiser voltar ao menu, é só mandar *menu*.',
-    placeholders: [],
+    defaultBody: 'Combinado! 🙋 Já chamei alguém da nossa equipe, que vai continuar com você por aqui em instantes.\n\n{{statusAgora}}\n\nSe quiser voltar ao menu, é só mandar *menu*.',
+    placeholders: ['{{statusAgora}}', '{{horarioAtendimento}}'],
   },
   human_out_of_hours: {
     label: 'Atendente (fora do horário)',
     description: 'Quando a pessoa pede atendente fora do horário. {{businessHoursText}} vira o horário cadastrado.',
-    defaultBody: 'Nossa equipe atende {{businessHoursText}} 🕗\n\nDeixei seu pedido anotado e alguém te responde assim que voltarmos. Enquanto isso, posso te ajudar pelo *menu*.',
-    placeholders: ['{{businessHoursText}}'],
+    defaultBody: '{{statusAgora}}\n🕗 Equipe: {{horarioAtendimento}}\n\nDeixei seu pedido anotado e alguém te responde assim que voltarmos. Enquanto isso, a assistente atende 24 horas pelo *menu*.',
+    placeholders: ['{{businessHoursText}}', '{{statusAgora}}', '{{horarioAtendimento}}'],
   },
   released_by_staff: {
     label: 'Volta ao robô',
@@ -241,17 +241,23 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Quer ver fotos e todos os detalhes? Acesse a nossa vitrine 👉 {{catalogUrl}}',
     placeholders: ['{{catalogUrl}}'],
   },
+  goodbye: {
+    label: 'Despedida (Não, obrigado)',
+    description: 'Quando a pessoa responde "Não, obrigado" ao "posso ajudar em mais algo?": encerra a conversa.',
+    defaultBody: 'Foi um prazer, {{contactFirstName}}! 🌿 Quando precisar, é só mandar um oi: a assistente atende 24 horas.\n\n{{statusAgora}}\n🕗 Equipe: {{horarioAtendimento}}',
+    placeholders: ['{{contactFirstName}}', '{{statusAgora}}', '{{horarioAtendimento}}'],
+  },
   flow_cancelled: {
     label: 'Pedido cancelado',
     description: 'Quando a pessoa cancela no meio de um pedido.',
-    defaultBody: 'Tudo bem, cancelei por aqui 👍 Quando quiser, é só chamar.',
-    placeholders: [],
+    defaultBody: 'Tudo bem, cancelei por aqui 👍 Quando quiser, é só chamar: a assistente atende 24 horas.\n{{statusAgora}}',
+    placeholders: ['{{statusAgora}}', '{{horarioAtendimento}}'],
   },
   session_cancelled: {
     label: 'Conversa cancelada',
     description: 'Quando a pessoa escreve sair, cancelar, encerrar ou parar: o que ela estava preenchendo é descartado.',
-    defaultBody: 'Tudo bem! Cancelei por aqui. Quando quiser, é só mandar um oi 😊',
-    placeholders: [],
+    defaultBody: 'Tudo bem! Cancelei por aqui. Quando quiser, é só mandar um oi: a assistente atende 24 horas 😊\n{{statusAgora}}',
+    placeholders: ['{{statusAgora}}', '{{horarioAtendimento}}'],
   },
   date_confirm_checkin: {
     label: 'Data: entrada',

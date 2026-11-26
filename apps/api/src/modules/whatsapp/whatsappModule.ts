@@ -10,6 +10,7 @@ import type { Database } from '@/infra/database/connection';
 import type { RealtimeHub } from '@/infra/http/realtimeHub';
 import type { BotTextKey } from '@/modules/bot/shared/botTexts.constant';
 import { describeBusinessHours, toModuleBusinessHours } from '@/modules/bot/shared/businessHours';
+import { buildScheduleVariables } from '@/modules/bot/shared/businessHoursSummary';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import { joinSitePath } from '@/modules/site/sitePath';
@@ -48,7 +49,7 @@ export type CreateWhatsAppModuleParams = {
   readonly tenantsService: TenantsService;
   readonly contactsRepository: ContactsRepository;
   readonly botTexts: BotTextRenderer;
-  readonly services: Omit<BotFlowServices, 'database' | 'realtimeHub' | 'contactsRepository' | 'botTexts'>;
+  readonly services: Omit<BotFlowServices, 'database' | 'realtimeHub' | 'contactsRepository' | 'botTexts' | 'now'>;
   readonly now?: (() => Date) | undefined;
   readonly graphBaseUrl?: string | undefined;
 };
@@ -118,6 +119,7 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
       const variables = {
         tenantName: tenant.name, businessHoursText: describeBusinessHours(tenant.businessHours),
         catalogUrl,
+        ...buildScheduleVariables({ timezone: tenant.timezone, entries: tenant.businessHours, exceptions: tenant.businessExceptions, now: (params.now ?? (() => new Date()))() }),
         contactName: name ?? '', contactFirstName: name?.split(/\s+/)[0] || NAMELESS_GREETING,
       };
       return { ...variables, ...(await params.botTexts.flowVariables({ tenantId: session.companyId, variables })) };
@@ -158,7 +160,7 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
   });
   createdModule = module;
   registerBotFlows({
-    module, services: { ...params.services, database, realtimeHub: params.realtimeHub, contactsRepository: params.contactsRepository, botTexts: params.botTexts },
+    module, services: { ...params.services, database, realtimeHub: params.realtimeHub, contactsRepository: params.contactsRepository, botTexts: params.botTexts, now: params.now ?? (() => new Date()) },
   });
   const worker = new InboundWorker({ database, process: (job) => module.webhook.processInboundDispatch.execute(job) });
   return { module, worker, isSimulator, mediaStorage, appSecret: config.appSecret };

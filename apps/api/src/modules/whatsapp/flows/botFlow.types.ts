@@ -20,6 +20,7 @@ export type BotFlowServices = {
   readonly contactsRepository: ContactsRepository;
   readonly botSettings: BotSettingsService;
   readonly botTexts: BotTextRenderer;
+  readonly now: () => Date;
   readonly welcomeSticker: WelcomeStickerService;
   readonly packagesService: PackagesService;
   readonly menuItemsService: MenuItemsService;

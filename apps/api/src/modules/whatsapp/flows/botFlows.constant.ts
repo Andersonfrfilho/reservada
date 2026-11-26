@@ -97,6 +97,7 @@ export const NAV_OPTION = {
   MENU: ['menu', '📋 Ver menu'],
   HUMAN: ['human', '🙋 Chamar a equipe'],
   FAQ: ['faq', '❓ Outras dúvidas'],
+  THANKS: ['thanks', '👋 Não, obrigado'],
   CANCEL: ['cancel', '❌ Cancelar'],
   RESTART: ['restart', '✏️ Recomeçar'],
   SKIP: ['skip', '⏭️ Sem observação'],

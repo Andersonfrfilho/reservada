@@ -34,6 +34,8 @@ export const VARIABLE_DETAILS: Readonly<Record<string, { readonly description: s
   contactFirstName: { description: 'Primeiro nome de quem conversa', example: 'Maria' },
   tenantName: { description: 'Nome do estabelecimento', example: 'Pousada Exemplo' },
   businessHoursText: { description: 'Horário de atendimento cadastrado', example: 'de segunda a sexta, das 8h às 18h' },
+  horarioAtendimento: { description: 'Horário da equipe, resumido (dias, pausas e datas especiais)', example: 'Seg a sex: 8h–12h e 14h–18h · Sáb: 8h–18h · Dom: fechado' },
+  statusAgora: { description: 'Se a equipe está atendendo agora ou quando volta', example: 'Estamos atendendo agora 🟢' },
   orderItemName: { description: 'Nome do prato escolhido', example: 'Galinhada' },
   orderCode: { description: 'Código do pedido antecipado', example: 'PED-1042' },
   reservationCode: { description: 'Código da reserva', example: 'RES-2031' },

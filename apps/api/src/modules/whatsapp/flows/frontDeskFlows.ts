@@ -89,9 +89,11 @@ export function buildAnythingElseFlow(params: { readonly texts: BotTexts; readon
     nodes: {
       ...faqEntries.nodes,
       [NODE.HANDOFF]: handoffNode(texts),
+      // Ends the flow: the next message starts again from the welcome-back.
+      goodbye: messageNode({ id: 'goodbye', text: texts.goodbye }),
       anything_else: choiceNode({
-        id: 'anything_else', question: texts.anything_else, options: [NAV_OPTION.FAQ, NAV_OPTION.MENU, NAV_OPTION.HUMAN],
-        byAnswer: { faq: flowTarget(FLOW_KEY.FAQ), menu: flowTarget(FLOW_KEY.MENU), human: NODE.HANDOFF },
+        id: 'anything_else', question: texts.anything_else, options: [NAV_OPTION.MENU, NAV_OPTION.HUMAN, NAV_OPTION.THANKS],
+        byAnswer: { menu: flowTarget(FLOW_KEY.MENU), human: NODE.HANDOFF, thanks: 'goodbye' },
         byKeyword: faqEntries.routes, fallback: texts.fallback,
       }),
     },

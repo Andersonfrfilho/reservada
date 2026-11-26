@@ -110,6 +110,8 @@ export type Announcement = {
   title: string;
   message: string;
   discountText: string;
+export type BusinessException = { date: string; kind: 'closed' | 'special'; label: string; intervals: { opensAt: string; closesAt: string }[] };
+export type BusinessSchedule = { entries: BusinessHoursEntry[]; exceptions: BusinessException[] };
   conditions: string;
   buttonLabel: string;
   buttonUrl: string;

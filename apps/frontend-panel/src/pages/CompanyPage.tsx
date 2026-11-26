@@ -1,0 +1,93 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { useEffect, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+
+import { getCompany, type CompanyTheme } from '@/api/companyApi';
+import { useAuth } from '@/auth/AuthContext';
+import { useResource } from '@/hooks/useResource';
+import { Icon } from '@/ui/Icon';
+import { PageHeader } from '@/ui/PageHeader';
+import { ErrorState, LoadingState } from '@/ui/StateViews';
+import { useToast } from '@/ui/Toast';
+
+import '@/styles/bot.css';
+import '@/styles/company.css';
+import '@/styles/settings.css';
+
+import { BrandSection } from './company/BrandSection';
+import { BusinessHoursSection } from './company/BusinessHoursSection';
+import { CertificateSection } from './company/CertificateSection';
+import { ContactSection } from './company/ContactSection';
+import { IdentificationSection } from './company/IdentificationSection';
+import { useCompanyProfileForm } from './company/useCompanyProfileForm';
+
+type TabId = 'identificacao' | 'contato' | 'marca' | 'horario' | 'certificado';
+type CompanyTab = { readonly id: TabId; readonly label: string; readonly isOwnerOnly: boolean };
+
+// The hours tab is open to managers too (the hours API allows them); everything else is the owner's, and the API says so per route.
+const TABS: readonly CompanyTab[] = [
+  { id: 'identificacao', label: 'Identificação', isOwnerOnly: true },
+  { id: 'contato', label: 'Contato e endereço', isOwnerOnly: true },
+  { id: 'marca', label: 'Marca', isOwnerOnly: true },
+  { id: 'horario', label: 'Horário', isOwnerOnly: false },
+  { id: 'certificado', label: 'Certificado', isOwnerOnly: true },
+];
+
+export function CompanyPage(): ReactNode {
+  const { can } = useAuth();
+  const isOwner = can('company:manage');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const resource = useResource(async () => (isOwner ? getCompany() : undefined), [isOwner]);
+  const form = useCompanyProfileForm(resource.data);
+  const tabs = TABS.filter((tab) => isOwner || !tab.isOwnerOnly);
+  const activeId = tabs.find((tab) => `#${tab.id}` === location.hash)?.id ?? tabs[0]?.id;
+  const isProfileTab = activeId === 'identificacao' || activeId === 'contato';
+
+  useEffect(() => {
+    if (!isProfileTab || !form.isDirty) return undefined;
+    const warn = (event: BeforeUnloadEvent): void => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isProfileTab, form.isDirty]);
+
+  function handleThemeSaved(theme: CompanyTheme): void {
+    if (resource.data) resource.setData({ ...resource.data, theme });
+  }
+
+  async function handleSave(): Promise<void> {
+    const result = await form.save();
+    if (result.isOk) toast.success(result.message);
+    else toast.error(result.message);
+  }
+
+  const isWaiting = isOwner && !resource.data;
+  return (
+    <>
+      <PageHeader title="Empresa" subtitle="Quem é a empresa, como ela aparece e quando atende." />
+      <div className="tabs" role="tablist" aria-label="Seções da empresa">
+        {tabs.map((tab) => (
+          <button key={tab.id} type="button" role="tab" id={`tab-${tab.id}`} aria-selected={activeId === tab.id} aria-controls={`panel-${tab.id}`} className="tab"
+            onClick={() => navigate({ hash: tab.id }, { replace: true })}>{tab.label}</button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`panel-${activeId}`} aria-labelledby={`tab-${activeId}`} className="company-panel">
+        {isWaiting && resource.isLoading ? <LoadingState /> : null}
+        {isWaiting && resource.error ? <ErrorState message={resource.error} onRetry={resource.reload} /> : null}
+        {resource.data && activeId === 'identificacao' ? <IdentificationSection form={form} /> : null}
+        {resource.data && activeId === 'contato' ? <ContactSection form={form} /> : null}
+        {resource.data && activeId === 'marca' ? <BrandSection company={resource.data} onThemeSaved={handleThemeSaved} /> : null}
+        {activeId === 'horario' ? <BusinessHoursSection /> : null}
+        {isOwner && activeId === 'certificado' ? <CertificateSection /> : null}
+      </div>
+      {resource.data && isProfileTab ? (
+        <div className="sticky-save">
+          <button type="button" className="btn btn-primary" aria-busy={form.isSaving} disabled={form.isSaving || !form.isDirty} onClick={() => void handleSave()}>
+            <Icon name="check" />{form.isSaving ? 'Salvando…' : 'Salvar dados da empresa'}
+          </button>
+        </div>
+      ) : null}
+    </>
+  );
+}

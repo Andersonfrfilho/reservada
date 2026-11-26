@@ -4,13 +4,18 @@ import { z } from 'zod';
 import type { AppEnvironment } from '@/config/environment';
 import type { SiteSettings } from '@/infra/database/schema';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
+import { createRateLimiter } from '@/infra/http/rateLimiter';
 import type { PackagesService } from '@/modules/catalog/packages.service';
+import { buildPublicTheme } from '@/modules/company/companyTheme';
 import { buildBrandUrls } from '@/modules/media/brand.service';
 import { buildSitePhotos } from '@/modules/media/sitePhotos.service';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { ValidationError } from '@/shared/errors/AppError';
+import { addDaysToIso, isValidIsoDate, readLocalClock } from '@/shared/time/dates';
 
+import { intervalsOfWeekday, isOpenAt, resolveBusinessDay } from './shared/businessSchedule';
+import { businessEntriesSchema, businessExceptionsSchema } from './shared/businessSchedule.schema';
 import { normalizeSiteLocation } from './shared/siteLocation';
 import { activeAnnouncement, type TenantsService } from './tenants.service';
 
@@ -109,12 +114,15 @@ function publicPresentation(settings: SiteSettings): Pick<Required<SiteSettings>
 }
 
 const businessHoursSchema = z.object({
-  entries: z.array(z.object({
-    weekday: z.number().int().min(0).max(6),
-    opensAt: z.string().regex(TIME_PATTERN, 'Horário inválido'),
-    closesAt: z.string().regex(TIME_PATTERN, 'Horário inválido'),
-  }).refine((entry) => entry.opensAt < entry.closesAt, { message: 'O fechamento precisa ser depois da abertura' })).max(7),
+  entries: businessEntriesSchema,
+  exceptions: businessExceptionsSchema.optional(),
 });
+
+const MAXIMUM_PUBLIC_HOURS_DAYS = 62;
+const DEFAULT_PUBLIC_HOURS_DAYS = 14;
+const publicHoursLimiter = createRateLimiter({ limit: 120, windowMs: 60_000 });
+const isoDateQuery = z.string().refine(isValidIsoDate, 'Data inválida');
+const publicHoursQuerySchema = z.object({ from: isoDateQuery.optional(), to: isoDateQuery.optional() });
 
 export type TenantsRoutesDependencies = {
   readonly tenantsService: TenantsService;
@@ -138,16 +146,35 @@ export function buildTenantsRoutes({ tenantsService, packagesService, defaultTen
       } }) }),
     }),
     defineRoute({
-      method: 'GET', path: '/v1/settings/business-hours', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Horário de atendimento',
-      handler: async (context) => ({ data: { entries: await tenantsService.getBusinessHours(actorOf(context).tenantId) } }),
+      method: 'GET', path: '/v1/settings/business-hours', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Horário de atendimento (intervalos por dia e exceções por data)',
+      handler: async (context) => ({ data: await tenantsService.getBusinessHours(actorOf(context).tenantId) }),
     }),
     defineRoute({
       method: 'PUT', path: '/v1/settings/business-hours', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Alterar horário de atendimento',
       bodySchema: businessHoursSchema,
+      handler: async (context) => ({ data: await tenantsService.updateBusinessHours({ ...actorOf(context), ...context.body }) }),
+    }),
+    defineRoute({
+      method: 'GET', path: '/v1/public/:slug/business-hours', auth: ROUTE_AUTH.PUBLIC, tag: 'Público', summary: 'Horário de funcionamento resolvido por dia (intervalos e exceções)',
+      querySchema: publicHoursQuerySchema,
       handler: async (context) => {
-        const weekdays = context.body.entries.map((entry) => entry.weekday);
-        if (new Set(weekdays).size !== weekdays.length) throw new ValidationError('Cada dia da semana aparece uma vez só');
-        return { data: { entries: await tenantsService.updateBusinessHours({ ...actorOf(context), entries: context.body.entries }) } };
+        publicHoursLimiter.consume(context.ip);
+        const tenant = await tenantsService.findBySlug(context.params['slug'] ?? '');
+        const now = new Date();
+        const today = readLocalClock({ now, timezone: tenant.timezone }).date;
+        const from = context.query.from ?? today;
+        const to = context.query.to ?? addDaysToIso({ isoDate: from, days: DEFAULT_PUBLIC_HOURS_DAYS - 1 });
+        const span = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
+        if (span < 1 || span > MAXIMUM_PUBLIC_HOURS_DAYS) throw new ValidationError(`Informe um período de 1 a ${MAXIMUM_PUBLIC_HOURS_DAYS} dias`);
+        const days = Array.from({ length: span }, (_unused, offset) => {
+          const day = resolveBusinessDay({ entries: tenant.businessHours, exceptions: tenant.businessExceptions, date: addDaysToIso({ isoDate: from, days: offset }) });
+          return { date: day.date, weekday: day.weekday, isClosed: day.isClosed, source: day.source, label: day.label, intervals: day.intervals };
+        });
+        const weekly = Array.from({ length: 7 }, (_unused, weekday) => ({ weekday, intervals: intervalsOfWeekday({ entries: tenant.businessHours, weekday }) }));
+        const body = JSON.stringify({ data: {
+          timezone: tenant.timezone, today, openNow: isOpenAt({ entries: tenant.businessHours, exceptions: tenant.businessExceptions, timezone: tenant.timezone, now }), weekly, days,
+        } });
+        return { response: new Response(body, { headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=30' } }) };
       },
     }),
     defineRoute({
@@ -170,10 +197,11 @@ export function buildTenantsRoutes({ tenantsService, packagesService, defaultTen
         const { socialLinks, metaPixelId, googleTagId, location, tagline = '', cityLabel = '', regionLabel = '' } = tenant.siteSettings;
         const presentation = publicPresentation(tenant.siteSettings);
         const body = JSON.stringify({ data: {
-          name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), socialLinks, metaPixelId, googleTagId,
+          name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), socialLinks, metaPixelId, googleTagId,
           photos: Object.fromEntries(Object.entries(buildSitePhotos({ slug: tenant.slug, settings: tenant.siteSettings })).map(([kind, photos]) => [kind, photos.map((photo) => photo.url)])),
           location: location === undefined ? null : { latitude: location.latitude ?? null, longitude: location.longitude ?? null, routeUrl: location.routeUrl },
           announcement: activeAnnouncement({ tenant, now: new Date() }),
+          businessHours: tenant.businessHours,
           packages: { lodging: toPublic('lodging'), event: toPublic('event') },
         } });
         return { response: new Response(body, { headers: {

@@ -7,6 +7,13 @@ export type BusinessHoursEntry = {
   readonly closesAt: string;
 };
 
+export type BusinessException = {
+  readonly date: string;
+  readonly kind: 'closed' | 'special';
+  readonly label: string;
+  readonly intervals: readonly { readonly opensAt: string; readonly closesAt: string }[];
+};
+
 export type SocialLinks = {
   readonly instagram?: string | undefined;
   readonly facebook?: string | undefined;
@@ -41,6 +48,13 @@ export type BrandMediaIds = {
   readonly faviconId?: string | undefined;
 };
 
+// Company colors and font pair chosen in the panel; unset keeps the product look. The font pair id points at the closed catalog in modules/company.
+export type ThemeSettings = {
+  readonly primaryColor?: string | undefined;
+  readonly accentColor?: string | undefined;
+  readonly fontPairId?: string | undefined;
+};
+
 export type RestaurantPresentation = {
   readonly title: string;
   readonly headline: string;
@@ -61,6 +75,7 @@ export type EventSpacePresentation = { readonly hours: string };
 
 export type SiteSettings = {
   readonly brand?: BrandMediaIds | undefined;
+  readonly theme?: ThemeSettings | undefined;
   readonly heroPhotoIds?: readonly string[] | undefined;
   readonly galleryPhotoIds?: readonly string[] | undefined;
   readonly socialLinks: SocialLinks;
@@ -83,7 +98,10 @@ export const tenants = pgTable('tenants', {
   slug: varchar('slug', { length: 80 }).notNull().unique(),
   name: varchar('name', { length: 160 }).notNull(),
   timezone: varchar('timezone', { length: 64 }).notNull().default('America/Sao_Paulo'),
+  // Flat list of open intervals: a weekday may appear several times (lunch break = two entries).
   businessHours: jsonb('business_hours').$type<BusinessHoursEntry[]>().notNull().default([]),
+  // Per-date overrides (closed, or special hours) that win over the weekly intervals.
+  businessExceptions: jsonb('business_exceptions').$type<BusinessException[]>().notNull().default([]),
   siteSettings: jsonb('site_settings').$type<SiteSettings>().notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

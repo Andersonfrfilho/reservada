@@ -1,14 +1,27 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { BusinessHours, BusinessWeekday } from '@adatechnology/meta-whatsapp-contracts';
 
-import type { BusinessHoursEntry } from '@/infra/database/schema';
-import { WEEKDAY_NAMES } from '@/shared/time/dates';
+import type { BusinessException, BusinessHoursEntry } from '@/infra/database/schema';
+import { intervalsOfWeekday } from '@/modules/tenants/shared/businessSchedule';
+import { WEEKDAY_NAMES, readLocalClock, weekdayOf } from '@/shared/time/dates';
 
-// Tenant hours in the shape the WhatsApp module uses for handoff in/out of hours.
-export function toModuleBusinessHours(params: { readonly timezone: string; readonly entries: readonly BusinessHoursEntry[] }): BusinessHours {
+// Tenant hours in the shape the WhatsApp module uses for handoff in/out of hours. The module reads weekly windows (a weekday may
+// repeat) and closed dates; special hours of a date are resolved here because the module is asked at the moment of the check.
+export function toModuleBusinessHours(params: {
+  readonly timezone: string;
+  readonly entries: readonly BusinessHoursEntry[];
+  readonly exceptions: readonly BusinessException[];
+  readonly now: Date;
+}): BusinessHours {
+  const today = readLocalClock({ now: params.now, timezone: params.timezone }).date;
+  const special = params.exceptions.find((exception) => exception.date === today && exception.kind === 'special');
+  const specialWeekday = special ? weekdayOf(today) : undefined;
+  const weeklyEntries = params.entries.filter((entry) => entry.weekday !== specialWeekday);
+  const specialEntries = special ? special.intervals.map((interval) => ({ weekday: weekdayOf(today), ...interval })) : [];
   return {
     timeZone: params.timezone,
-    windows: params.entries.map((entry) => ({ weekday: entry.weekday as BusinessWeekday, start: entry.opensAt, end: entry.closesAt })),
+    windows: [...weeklyEntries, ...specialEntries].map((entry) => ({ weekday: entry.weekday as BusinessWeekday, start: entry.opensAt, end: entry.closesAt })),
+    closedDates: params.exceptions.filter((exception) => exception.kind === 'closed').map((exception) => exception.date),
   };
 }
 
@@ -28,13 +41,18 @@ function describeWeekdays(weekdays: readonly number[]): string {
 export function describeBusinessHours(entries: readonly BusinessHoursEntry[]): string {
   if (entries.length === 0) return 'em horário a combinar';
   const groups = new Map<string, number[]>();
-  for (const entry of [...entries].sort((left, right) => left.weekday - right.weekday)) {
-    const key = `${entry.opensAt}-${entry.closesAt}`;
-    groups.set(key, [...(groups.get(key) ?? []), entry.weekday]);
+  for (let weekday = 0; weekday <= 6; weekday += 1) {
+    const intervals = intervalsOfWeekday({ entries, weekday });
+    if (intervals.length === 0) continue;
+    const key = intervals.map((interval) => `${interval.opensAt}-${interval.closesAt}`).join(' ');
+    groups.set(key, [...(groups.get(key) ?? []), weekday]);
   }
   const parts = [...groups.entries()].map(([key, weekdays]) => {
-    const [opensAt = '', closesAt = ''] = key.split('-');
-    return `${describeWeekdays(weekdays)}, das ${formatHour(opensAt)} às ${formatHour(closesAt)}`;
+    const spans = key.split(' ').map((span) => {
+      const [opensAt = '', closesAt = ''] = span.split('-');
+      return `das ${formatHour(opensAt)} às ${formatHour(closesAt)}`;
+    });
+    return `${describeWeekdays(weekdays)}, ${spans.join(' e ')}`;
   });
   return parts.join('; ');
 }

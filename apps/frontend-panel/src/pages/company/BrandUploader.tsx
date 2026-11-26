@@ -6,6 +6,7 @@ import { errorMessage } from '@/api/http';
 import { useTenantBrand } from '@/brand/TenantBrandContext';
 import { useResource } from '@/hooks/useResource';
 import { FilePicker } from '@/ui/FilePicker';
+import { Tooltip } from '@/ui/Tooltip';
 import { useToast } from '@/ui/Toast';
 
 type SlotDefinition = { slot: BrandSlot; urlKey: keyof BrandUrls; label: string; hint: string };
@@ -25,7 +26,7 @@ function BrandSlotCard({ definition, url, isBusy, onPick, onRemove }: BrandSlotC
     <div className="brand-slot">
       <div className="brand-preview" data-slot={definition.slot}>{url ? <img src={url} alt={`${definition.label} atual`} /> : <span>Padrão do sistema</span>}</div>
       <strong>{definition.label}</strong>
-      <small>{definition.hint}</small>
+      <Tooltip text={definition.hint}><small className="brand-hint">{definition.hint}</small></Tooltip>
       <div className="brand-actions">
         <FilePicker label={url ? 'Trocar' : 'Enviar'} ariaLabel={`Enviar ${definition.label}`} accept={ACCEPTED_TYPES} isDisabled={isBusy} onPick={(file) => onPick(definition.slot, file)} />
         {url ? <button type="button" className="btn btn-secondary btn-small" disabled={isBusy} onClick={() => onRemove(definition.slot)}>Usar padrão</button> : null}
@@ -34,7 +35,7 @@ function BrandSlotCard({ definition, url, isBusy, onPick, onRemove }: BrandSlotC
   );
 }
 
-export function BrandEditor(): ReactNode {
+export function BrandUploader(): ReactNode {
   const toast = useToast();
   const brand = useTenantBrand();
   const resource = useResource(getBrand, []);

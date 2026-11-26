@@ -47,7 +47,7 @@ export async function syncTenantProfile(context: SyncContext): Promise<Tenant | 
     return created;
   }
   context.tenantId = existing.id;
-  const sortedHours = [...businessHours].sort((left, right) => left.weekday - right.weekday);
+  const sortedHours = [...businessHours].sort((left, right) => left.weekday - right.weekday || left.opensAt.localeCompare(right.opensAt));
   const isSame = existing.name === tenant.name && existing.timezone === tenant.timezone
     && sameJson(existing.businessHours, sortedHours) && sameJson(withoutMedia(existing.siteSettings), withoutMedia(siteSettings));
   tally(context, 'tenant', isSame ? 'unchanged' : 'updated');

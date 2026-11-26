@@ -2,12 +2,14 @@
 import { eq } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
-import { tenants, type Announcement, type BusinessHoursEntry, type SiteSettings } from '@/infra/database/schema';
-import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
+import { tenants, type Announcement, type BusinessException, type BusinessHoursEntry, type SiteSettings } from '@/infra/database/schema';
+import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit, type AuditAction } from '@/modules/staff/shared/audit';
 import { NotFoundError } from '@/shared/errors/AppError';
 import { readLocalClock } from '@/shared/time/dates';
 
 export type Tenant = typeof tenants.$inferSelect;
+
+export type BusinessSchedule = { readonly entries: BusinessHoursEntry[]; readonly exceptions: BusinessException[] };
 
 export type ActorParams = {
   readonly tenantId: string;
@@ -41,17 +43,21 @@ export class TenantsService {
     return tenant;
   }
 
-  async getBusinessHours(tenantId: string): Promise<BusinessHoursEntry[]> {
-    return (await this.findById(tenantId)).businessHours;
+  async getBusinessHours(tenantId: string): Promise<BusinessSchedule> {
+    const tenant = await this.findById(tenantId);
+    return { entries: tenant.businessHours, exceptions: tenant.businessExceptions };
   }
 
-  async updateBusinessHours(params: ActorParams & { readonly entries: BusinessHoursEntry[] }): Promise<BusinessHoursEntry[]> {
-    const entries = [...params.entries].sort((left, right) => left.weekday - right.weekday);
-    await this.database.update(tenants).set({ businessHours: entries, updatedAt: new Date() }).where(eq(tenants.id, params.tenantId));
+  // Exceptions are optional so an older client that only sends the weekly intervals keeps the ones already saved.
+  async updateBusinessHours(params: ActorParams & { readonly entries: BusinessHoursEntry[]; readonly exceptions?: BusinessException[] | undefined }): Promise<BusinessSchedule> {
+    const entries = [...params.entries].sort((left, right) => left.weekday - right.weekday || left.opensAt.localeCompare(right.opensAt));
+    const exceptions = params.exceptions ? [...params.exceptions].sort((left, right) => left.date.localeCompare(right.date)) : undefined;
+    const [row] = await this.database.update(tenants).set({ businessHours: entries, ...(exceptions ? { businessExceptions: exceptions } : {}), updatedAt: new Date() })
+      .where(eq(tenants.id, params.tenantId)).returning({ businessExceptions: tenants.businessExceptions });
     await recordAudit({
       executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.BUSINESS_HOURS_CHANGED,
     });
-    return entries;
+    return { entries, exceptions: row?.businessExceptions ?? [] };
   }
 
   async getSiteSettings(tenantId: string): Promise<SiteSettings> {
@@ -62,8 +68,8 @@ export class TenantsService {
   async updateSiteSettings(params: ActorParams & { readonly settings: SiteSettings }): Promise<SiteSettings> {
     return this.mutateSiteSettings({
       ...params,
-      mutate: async ({ brand, heroPhotoIds, galleryPhotoIds }) => ({
-        ...params.settings, ...(brand ? { brand } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}),
+      mutate: async ({ brand, theme, heroPhotoIds, galleryPhotoIds }) => ({
+        ...params.settings, ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}),
       }),
     });
   }
@@ -76,11 +82,11 @@ export class TenantsService {
     await this.database.transaction(async (transaction) => {
       const [row] = await transaction.select({ siteSettings: tenants.siteSettings }).from(tenants).where(eq(tenants.id, params.tenantId)).for('update');
       if (!row) throw new NotFoundError('Estabelecimento');
-      const { brand, heroPhotoIds, galleryPhotoIds } = row.siteSettings;
-      const siteSettings = { ...params.siteSettings, ...(brand ? { brand } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}) };
+      const { brand, theme, heroPhotoIds, galleryPhotoIds } = row.siteSettings;
+      const siteSettings = { ...params.siteSettings, ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}) };
       await transaction.update(tenants).set({
         name: params.name, timezone: params.timezone, siteSettings, updatedAt: new Date(),
-        businessHours: [...params.businessHours].sort((left, right) => left.weekday - right.weekday),
+        businessHours: [...params.businessHours].sort((left, right) => left.weekday - right.weekday || left.opensAt.localeCompare(right.opensAt)),
       }).where(eq(tenants.id, params.tenantId));
       await recordAudit({
         executor: transaction, tenantId: params.tenantId, actorId: undefined, actorKind: AUDIT_ACTOR.SYSTEM, action: AUDIT_ACTION.SITE_SETTINGS_CHANGED,
@@ -92,6 +98,7 @@ export class TenantsService {
   async mutateSiteSettings(params: Omit<ActorParams, 'actorId'> & {
     readonly actorId: string | undefined;
     readonly mutate: (current: SiteSettings, executor: DatabaseExecutor) => Promise<SiteSettings>;
+    readonly auditAction?: AuditAction;
   }): Promise<SiteSettings> {
     return this.database.transaction(async (transaction) => {
       const [row] = await transaction.select({ siteSettings: tenants.siteSettings }).from(tenants).where(eq(tenants.id, params.tenantId)).for('update');
@@ -99,7 +106,7 @@ export class TenantsService {
       const settings = await params.mutate(row.siteSettings, transaction);
       await transaction.update(tenants).set({ siteSettings: settings, updatedAt: new Date() }).where(eq(tenants.id, params.tenantId));
       await recordAudit({
-        executor: transaction, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.SITE_SETTINGS_CHANGED,
+        executor: transaction, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: params.auditAction ?? AUDIT_ACTION.SITE_SETTINGS_CHANGED,
         ...(params.actorId ? {} : { actorKind: AUDIT_ACTOR.SYSTEM }),
       });
       return settings;

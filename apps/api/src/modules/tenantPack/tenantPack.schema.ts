@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { MENU_OPTION_ACTIONS } from '@/modules/bot/shared/menuActions.constant';
 import { PACKAGE_SECTION } from '@/modules/catalog/catalogModule';
 import { EDITABLE_BOT_TEXT_KEYS } from '@/modules/notification/templateDefinitions';
+import { businessEntriesSchema } from '@/modules/tenants/shared/businessSchedule.schema';
 import { siteSettingsSchema } from '@/modules/tenants/tenants.routes';
 
 export const TENANT_PACK_FORMAT = 'tenant-pack/v1';
@@ -15,9 +16,7 @@ const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 const filePathSchema = z.string().trim().min(1).max(200);
 const weekdaySchema = z.number().int().min(0).max(6);
-const businessHoursSchema = z.array(z.object({
-  weekday: weekdaySchema, opensAt: z.string().regex(TIME_PATTERN, 'Use HH:MM'), closesAt: z.string().regex(TIME_PATTERN, 'Use HH:MM'),
-}).refine((entry) => entry.opensAt < entry.closesAt, { message: 'A abertura precisa ser antes do fechamento', path: ['closesAt'] }));
+const businessHoursSchema = businessEntriesSchema;
 
 const menuOptionSchema = z.object({
   title: z.string().trim().min(1).max(24), description: z.string().trim().max(72).default(''),

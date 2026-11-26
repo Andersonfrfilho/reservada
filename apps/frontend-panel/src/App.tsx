@@ -14,7 +14,7 @@ const OrdersPage = lazy(() => import('@/pages/OrdersPage').then((module) => ({ d
 const CatalogPage = lazy(() => import('@/pages/CatalogPage').then((module) => ({ default: module.CatalogPage })));
 const NewsPage = lazy(() => import('@/pages/NewsPage').then((module) => ({ default: module.NewsPage })));
 const BotPage = lazy(() => import('@/pages/BotPage').then((module) => ({ default: module.BotPage })));
-const BusinessHoursPage = lazy(() => import('@/pages/BusinessHoursPage').then((module) => ({ default: module.BusinessHoursPage })));
+const CompanyPage = lazy(() => import('@/pages/CompanyPage').then((module) => ({ default: module.CompanyPage })));
 const SitePage = lazy(() => import('@/pages/SitePage').then((module) => ({ default: module.SitePage })));
 const StaffPage = lazy(() => import('@/pages/StaffPage').then((module) => ({ default: module.StaffPage })));
 const AuditPage = lazy(() => import('@/pages/AuditPage').then((module) => ({ default: module.AuditPage })));
@@ -59,7 +59,8 @@ export function App(): ReactNode {
           <Route path="novidades" element={<Protected permission="content:manage"><NewsPage /></Protected>} />
           <Route path="pacotes" element={<Navigate to="/cardapio" replace />} />
           <Route path="robo" element={<Protected permission="bot:manage"><BotPage /></Protected>} />
-          <Route path="horario" element={<Protected permission="settings:manage"><BusinessHoursPage /></Protected>} />
+          <Route path="horario" element={<Navigate to="/empresa#horario" replace />} />
+          <Route path="empresa" element={<Protected permission="settings:manage"><CompanyPage /></Protected>} />
           <Route path="site" element={<Protected permission="settings:manage"><SitePage /></Protected>} />
           <Route path="usuarios" element={<Protected permission="staff:manage"><StaffPage /></Protected>} />
           <Route path="atividade" element={<Protected permission="audit:read"><AuditPage /></Protected>} />

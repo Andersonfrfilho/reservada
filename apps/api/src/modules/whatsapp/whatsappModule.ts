@@ -95,7 +95,7 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
       outOfHoursMessage: editedText('human_out_of_hours'),
       businessHours: async (companyId) => {
         const tenant = await tenantsService.findById(companyId);
-        return toModuleBusinessHours({ timezone: tenant.timezone, entries: tenant.businessHours });
+        return toModuleBusinessHours({ timezone: tenant.timezone, entries: tenant.businessHours, exceptions: tenant.businessExceptions, now: (params.now ?? (() => new Date()))() });
       },
     },
     resolveVariables: async ({ session, profileName }) => {

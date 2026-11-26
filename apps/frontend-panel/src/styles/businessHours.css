@@ -1,0 +1,55 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.bh { display: grid; gap: 18px; width: 100%; min-width: 0; }
+.bh-card { display: grid; gap: 14px; min-width: 0; }
+.bh-head h2 { margin: 0; font-size: 1.1rem; color: var(--teal-deep); }
+.bh-head p { font-size: 0.9rem; }
+.bh-head-split { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.bh-list, .bh-exceptions { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.bh-row, .bh-exception { padding: 12px 0; border-top: 1px solid var(--line); }
+.bh-row:first-child, .bh-exception:first-child { border-top: 0; }
+.bh-row { display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; column-gap: 16px; row-gap: 6px; align-items: center; }
+.bh-day { min-width: 0; white-space: nowrap; }
+.bh-day .toggle { white-space: nowrap; }
+.bh-times { min-width: 0; }
+.bh-actions { justify-self: end; }
+.bh-problem { grid-column: 1 / -1; font-size: 0.88rem; }
+.bh-row.has-problem, .bh-exception.has-problem { box-shadow: inset 3px 0 0 var(--red); padding-left: 12px; }
+.bh-intervals { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.bh-interval { display: inline-flex; align-items: center; gap: 8px; }
+.bh-to { color: var(--ink-soft); }
+.bh-remove { background: transparent; color: var(--red); border-color: transparent; }
+.bh-remove:hover:not(:disabled) { background: var(--red-tint); }
+.bh-add { white-space: nowrap; }
+.bh-copy { position: relative; }
+.bh-copy-menu { position: absolute; z-index: 60; top: calc(100% + 6px); right: 0; display: grid; min-width: 210px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--white); box-shadow: var(--shadow); }
+.bh-copy-menu button { min-height: 42px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; text-align: left; cursor: pointer; }
+.bh-copy-menu button:hover, .bh-copy-menu button:focus-visible { background: var(--teal-tint); }
+.bh-exception { display: grid; grid-template-columns: 220px auto minmax(0, 1fr) auto; gap: 10px 14px; align-items: center; }
+.bh-ex-times { grid-column: 1 / -1; }
+.bh-ex-date .date-range .field-trigger { min-height: 42px; border-width: 1.5px; border-radius: 12px; background: var(--white); }
+.bh-segment { display: inline-flex; padding: 3px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--white); }
+.bh-segment button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color var(--motion-fast) ease; }
+.bh-segment button.is-active { background: var(--teal-dark); color: #fff; }
+.bh-input { width: 100%; min-height: 42px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--white); transition: border-color var(--motion-fast) ease; }
+.bh-input:focus { border-color: var(--teal); outline: 3px solid var(--teal-tint); }
+.bh-empty { display: flex; align-items: center; gap: 8px; margin: 0; }
+.bh-savebar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--white); box-shadow: var(--shadow); }
+@media (max-width: 1100px) {
+  .bh-exception { grid-template-columns: 220px auto minmax(0, 1fr); }
+  .bh-exception .bh-remove { grid-column: 1 / -1; justify-self: start; }
+}
+@media (max-width: 760px) {
+  .bh-row { grid-template-columns: 1fr; }
+  .bh-actions { justify-self: start; }
+  .bh-interval { gap: 4px; }
+  .bh div.time-input > input { width: 96px; padding: 0 34px 0 10px; }
+  .bh-interval .bh-remove { padding: 0 6px; gap: 4px; }
+  .bh-exception { grid-template-columns: 1fr; }
+  .bh-segment { justify-self: start; }
+  .bh-card { padding: 14px; }
+  .bh-savebar { padding: 12px; }
+  .bh-savebar .btn { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bh-segment button, .bh-input { transition: none; }
+}

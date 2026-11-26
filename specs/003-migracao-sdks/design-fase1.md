@@ -144,8 +144,8 @@ rodar `bun` direto com `DATABASE_URL` sobrescrito (conferir que variável explí
   avisa que a equipe confirma as datas (sem consulta de disponibilidade).
 - (2026-11-26) Menu com opção "Ver no site" (ação `site_link`) e link da vitrine (`PUBLIC_BASE_URL` + `/reservas/produtos`,
   variável `catalogUrl`) no fim das respostas de hospedagem e de cardápio; textos `menu_site_link` e `catalog_link`.
-- (2026-11-26) Grafos já gravados não mudam: bancos existentes precisam apagar `menu`, `lodging`, `events`, `restaurant` e
-  `reservation` para o seed recriar (ver `evidence.md`, "Decisões do dono 2026-11-26 (robô)").
+- (2026-11-26) Grafos já gravados não mudavam; desde o `meta-whatsapp-module` 0.14.0 o boot os atualiza sozinho (lacuna do `seedVersion`
+  fechada; ver `evidence.md`, "SDKs publicados em 2026-11-26"). Só os grafos criados antes do campo precisam do passo único de recriação.
 
 ### Lacunas do SDK vistas na T1.2
 6. Sem `questionType` de horário: horário do pedido é texto + ação do app (`check_order_time`), com contagem de
@@ -192,8 +192,8 @@ rodar `bun` direto com `DATABASE_URL` sobrescrito (conferir que variável explí
 - Ficam como texto do código (o runner só aceita config estática): `menu_button`, `invalid_date`, `past_date`,
   `unsupported_message`, e o texto do handoff por palavra global/excesso de inválidas (lacuna 7). Saíram do editor.
 - Migration 0005 copia `bot_texts` (menos essas 4 chaves) para `notification.templates` (versão 1) e apaga a tabela.
-  Grafos já gravados têm o texto antigo: apagar `meta_whatsapp.flow_graphs` do tenant para o seed recriar (feito no
-  `reservada_sdk`).
+  Grafos já gravados têm o texto antigo: o reseed do boot (0.14.0) os atualiza; os criados antes do campo `origin` entram uma vez pelo
+  passo de recriação do `evidence.md`.
 - Painel: Robô → Textos = `TemplateDefinitionsEditor` (`pages/bot/TextsTab.tsx`, cliente em
   `notification/notificationClient.ts`, QueryClient próprio, tokens em `styles/notification.css`). Saíram `BotTextsTab`,
   `MessageBubble`, `chat.css`, tipo `BotText`, rotas `/v1/bot/texts*` e a tabela.
@@ -294,8 +294,8 @@ para aplicar depois da publicação e do bump das três dependências.
   Teste: `seededFlowsValidation.test.ts` roda o validador do SDK sobre todos os grafos do seed (0 erro, 0 aviso).
 - **24 (menor, geral).** `validateGraph` mede o rótulo de botão/linha sem interpolar variáveis: um rótulo com `{{variável}}` longa dá erro falso. Pedido ao SDK:
   ignorar `{{…}}` na contagem (ou contar o tamanho do exemplo da variável). Contornado com nome de variável curto.
-- Grafos já gravados no banco não mudam com o seed (só cria o que falta): em banco antigo, apagar os grafos `order` e `reservation` do tenant
-  (`meta_whatsapp.flow_graphs`) para o seed recriar, ou corrigir pelo editor.
+- Grafos já gravados no banco: o reseed do boot atualiza os que ninguém editou (0.14.0); em banco anterior ao campo `origin`, usar o passo único do
+  `evidence.md` ("SDKs publicados em 2026-11-26").
 
 ## Conformidade (pós-T4.1): respostas rápidas no painel (2026-11-26)
 - **25 (geral, bloqueia a T2.2 nesse ponto).** O `conversations-ui` 0.17.0 traz `QuickRepliesPicker`/`QuickRepliesWorkspace`, mas ambos leem e gravam por uma
@@ -308,7 +308,7 @@ para aplicar depois da publicação e do bump das três dependências.
   (`modules/whatsapp/quickRepliesHttp.ts`): leitura com `conversations:manage`, escrita com `bot:manage` (dono e gerente). Painel: picker na conversa
   (`createMetaWhatsAppQuickRepliesClient` espalhado no `conversationsSdkApi`) e Robô → Respostas rápidas (`QuickRepliesWorkspace`). Só texto (sem anexos).
 
-### Lacuna do SDK vista em 2026-11-26
+### Lacuna do SDK vista em 2026-11-26 (FECHADA: `meta-whatsapp-module` 0.14.0, PR #22; `origin` + `seedVersion` + `flows.reseed`)
 - Grafo sem origem/versão do seed: `FlowGraphData` só tem `version`. O produto não consegue atualizar grafos que o dono
   nunca editou quando o seed muda (hoje: apagar e recriar). Sugestão geral para o `meta-whatsapp-module`: `seedVersion`
   (ou `origin`) no grafo, preservado ao salvar, para o `ensure` do produto comparar.

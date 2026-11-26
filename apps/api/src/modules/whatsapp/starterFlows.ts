@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { createHash } from 'node:crypto';
+
 import type { FlowGraphData, FlowNodeData } from '@adatechnology/meta-whatsapp-contracts';
 import type { MetaWhatsAppModule } from '@adatechnology/meta-whatsapp-module';
 
@@ -46,16 +48,30 @@ async function buildBotFlows(params: BotFlowSeedParams): Promise<BotFlowGraph[]>
   ];
 }
 
-// Idempotent: creates only the graphs that are missing, so what was edited in the panel's flow editor is kept.
-export async function ensureBotFlows(params: BotFlowSeedParams): Promise<void> {
+// The version is the hash of what the seed writes, so any change to a graph (code, FAQ, menu options) reseeds the untouched ones on its own.
+function seedVersionOf(graph: BotFlowGraph): string {
+  const digest = createHash('sha256').update(JSON.stringify({ label: graph.label, startNodeId: graph.startNodeId, nodes: graph.nodes })).digest('hex');
+  return `v1-${digest.slice(0, 16)}`;
+}
+
+async function seedGraph(params: { readonly module: MetaWhatsAppModule; readonly companyId: string; readonly graph: BotFlowGraph }): Promise<'created' | 'updated' | 'current' | 'edited'> {
   const { flows } = params.module;
-  if (!flows) return;
+  const { companyId, graph } = params;
+  const seedVersion = seedVersionOf(graph);
+  if (!(await flows?.get.execute({ companyId, key: graph.key }))) {
+    await flows?.create.execute({ companyId, ...graph, seedVersion });
+    return 'created';
+  }
+  const result = await flows?.reseed.execute({ companyId, key: graph.key, seedVersion, content: { label: graph.label, startNodeId: graph.startNodeId, nodes: graph.nodes } });
+  return result?.status === 'updated' || result?.status === 'current' ? result.status : 'edited';
+}
+
+// Idempotent: creates the graphs that are missing and reseeds the ones nobody edited in the panel; an edited graph is never touched.
+export async function ensureBotFlows(params: BotFlowSeedParams): Promise<void> {
+  if (!params.module.flows) return;
   const companyId = params.tenantId;
   const graphs = await buildBotFlows(params);
-  await Promise.all(graphs.map(async (graph) => {
-    if (await flows.get.execute({ companyId, key: graph.key })) return;
-    await flows.create.execute({ companyId, ...graph });
-  }));
+  await Promise.all(graphs.map((graph) => seedGraph({ module: params.module, companyId, graph })));
 }
 
 function withFaqRoutes(params: { readonly graph: FlowGraphData; readonly faq: ReturnType<typeof buildFaqEntries> }): FlowGraphData {
@@ -69,14 +85,16 @@ function withFaqRoutes(params: { readonly graph: FlowGraphData; readonly faq: Re
   return { ...graph, nodes: { ...kept, ...faq.nodes, [graph.startNodeId]: updatedStart } };
 }
 
-// Rewrites only the FAQ answers and their keyword routes; the rest of each graph stays as edited.
+// An untouched graph is reseeded from the current FAQ; an edited one gets only its FAQ answers and keyword routes rewritten.
 export async function syncFaqRoutes(params: BotFlowSeedParams): Promise<void> {
   const { flows } = params.module;
   if (!flows) return;
   const companyId = params.tenantId;
+  const seeded = (await buildBotFlows(params)).filter((graph) => (FAQ_ROUTED_FLOWS as readonly string[]).includes(graph.key));
   const faq = buildFaqEntries(await params.botSettings.activeFaq({ tenantId: companyId }));
-  await Promise.all(FAQ_ROUTED_FLOWS.map(async (key) => {
-    const graph = await flows.get.execute({ companyId, key });
+  await Promise.all(seeded.map(async (seed) => {
+    if ((await seedGraph({ module: params.module, companyId, graph: seed })) !== 'edited') return;
+    const graph = await flows.get.execute({ companyId, key: seed.key });
     if (!graph) return;
     await flows.save.execute({ companyId, graph: withFaqRoutes({ graph, faq }), expectedVersion: graph.version });
   }));

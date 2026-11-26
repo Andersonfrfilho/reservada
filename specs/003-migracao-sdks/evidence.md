@@ -304,7 +304,7 @@ e simulador só do conversations-ui ficaram como estavam.
 
 Observações:
 - O robô só valida a capacidade quando o pacote foi escolhido (quem escolhe "Ainda não sei" não tem limite); sem número em `capacity`, nada é validado.
-- Grafos já gravados não mudam com o seed (só cria o que falta): a correção do `fallback` de pessoas e do rótulo do botão vale para banco novo ou depois de apagar os grafos `order`/`reservation`.
+- Grafos já gravados não mudam com o seed (só cria o que falta): a correção do `fallback` de pessoas e do rótulo do botão vale para banco novo; em banco existente o reseed do boot (0.14.0) cobre, ver "SDKs publicados em 2026-11-26".
 - Dependência nova só de teste: `@adatechnology/conversations-ui` 0.17.0 em `devDependencies` da API (mesma versão do painel).
 - E2E ajustado: o resumo agora espera "Diária a partir de R$ 420,00 … valor final confirmado pela equipe" e o roteiro tenta 3 pessoas no Chalé 5 (até 2), vê a recusa e segue com 2.
 
@@ -333,18 +333,10 @@ Observações:
 - Testes (`botFlows.test.ts`, "B packages ask dates and people before the list"): hospedagem (datas, pessoas, lista só dos que cabem, aviso da equipe), evento (data única; "Outros pacotes" mantém as respostas), recusas por tipo, nenhum pacote comporta (evento 300 e hospedagem 40 -> mensagem + equipe), pedido seguinte sem repergunta e resumo com os valores (e linha gravada no banco), pedido direto do menu ainda pergunta tudo. `seededFlowsValidation.test.ts`: 0 erro e 0 aviso.
 
 ### Bancos existentes (importante)
-Passos exatos para um banco que já tem os grafos do robô (dev, e qualquer ambiente criado antes desta versão). Perde a edição do dono nesses 5 grafos.
+Passos para um banco que já tem os grafos do robô (dev, e qualquer ambiente criado antes desta versão):
 1. Criar a opção "Ver no site" (idempotente, por ação, já desloca as posições seguintes): `bun run --cwd apps/api db:seed` (roda `seedMenuOptions`). Em staging/produção o `db:seed` também roda `seedPrototypeLodging`, que se recusa em produção.
-2. Apagar os 5 grafos do tenant, para o `ensureBotFlows` recriar na subida (troque o slug se não for o padrão):
-   ```sql
-   DELETE FROM meta_whatsapp.flow_graphs
-   WHERE company_id = (SELECT id FROM tenants WHERE slug = 'sitio-da-veinha')
-     AND key IN ('menu', 'lodging', 'events', 'restaurant', 'reservation');
-   ```
-   Se o banco também tem os grafos de pedido antigos (`order`), incluir `'order'` na lista.
-3. Reiniciar a API (`initialize()` recria os grafos que faltam; o menu já nasce com `site_link`).
-4. Conferir: `SELECT key, version FROM meta_whatsapp.flow_graphs WHERE company_id = ... ORDER BY key;` mostra os 5 grafos recriados na versão 1.
-- Atualizar sozinho os grafos ainda na versão do seed: **não feito**. O grafo (`FlowGraphData`) expõe só `version`, sem autor nem hash do seed; `version = 1` não prova "sem edição" depois do primeiro `save` e a próxima mudança do seed não teria como se distinguir de edição do dono. Lacuna geral do `meta-whatsapp-module`: falta marcar a origem/versão do seed no grafo (ex.: `seedVersion`) para o produto atualizar só o que o dono não tocou.
+2. Reiniciar a API: `initialize()` cria o que falta e **atualiza sozinho os grafos que ninguém editou** (reseed por hash do conteúdo; ver "SDKs publicados em 2026-11-26"). Grafos de antes do campo `origin` contam como editados: passo único de recriação na seção citada.
+3. Conferir: `SELECT key, origin, version FROM meta_whatsapp.flow_graphs WHERE company_id = ... ORDER BY key;`.
 
 ### Gates
 - `make typecheck`: verde (api, painel, site).
@@ -427,7 +419,7 @@ Solução no app: o nó `time` do grafo `order` virou pergunta de texto (limite 
 `createOrderTimeValidator` interpreta a resposta com `parseClockTime` (`12`, `8`, `12h`, `12h30`, `12:30`) e a ação
 `normalize_order_time` grava `HH:MM`. Continua recusado: hora sem prato servido, "meia-noite", "25h". Lacuna geral para o SDK: aceitar hora
 inteira sem sufixo na pergunta de horário (ou um gancho de normalização). Testes via webhook em `botFlows.test.ts` (A2.4, A2.5).
-Banco existente: apagar o grafo `order` (`DELETE FROM meta_whatsapp.flow_graphs WHERE key = 'order' AND company_id = …`) e reiniciar; feito em `reservada_sdk`.
+Banco existente: o reseed do boot atualiza o grafo `order` (0.14.0); antes disso era apagar a linha e reiniciar (feito em `reservada_sdk`).
 
 **b) IP do cliente.** Fonte: docs.railway.com/networking/public-networking/specs-and-limits ("`X-Real-IP` for identifying client's remote IP").
 A documentação oficial **não diz** se a borda sobrescreve cópias do cliente nem cita `X-Forwarded-For`. Respostas de funcionários do Railway no
@@ -498,3 +490,31 @@ Revisão dos commits `1ea0ee6..7ff0bc3`, aprovada com ajustes. Testes novos em `
 
 Gates: `make typecheck` verde; `make test` (banco `reservada_sdk_test`) 148 pass, 0 fail; `make build` verde; API da 4120 reiniciada; `make e2e` 29/29.
 Limpeza do `reservada_sdk` pós-e2e (transação única): 1 token de vínculo, 2 reservas, 1 conta e 1 sessão de hóspede, 2 contatos, 1 sessão e 27 mensagens do WhatsApp, 10 nonces, 160 eventos de auditoria, 13 refresh tokens. Engano na limpeza: o único usuário da equipe era o dono do seed (não havia usuário de teste da equipe nesta rodada) e foi apagado; recriado com `createInitialOwner` (mesmos e-mail e senha de dev, id novo), login conferido. Perdeu-se só o histórico de auditoria e sessões de dev.
+
+## SDKs publicados em 2026-11-26 (PRs #20–#26)
+Versões: `meta-whatsapp-contracts` 0.11.0, `meta-whatsapp-module` 0.14.0, `conversations-ui` 0.19.0, `user-contracts`/`user-module`/`user-ui` 0.5.0
+(exatas, sem `^`). `catalog-*`, `notification-module`, `content-*`, `products-ui`, `module-http` e `meta-whatsapp-provider` não têm versão nova;
+`notification-ui` 0.7.6 e `notification-contracts`/`notification-client` 0.6.0/0.5.0 saíram, mas nada disto é pedido como peer: ficaram como estavam.
+(Aviso: um teste isolado deste trabalho rodou por engano contra `reservada_test`; as demais execuções usaram `reservada_sdk_test` pelo `make`.)
+
+### 1. Respostas rápidas (#20, lacuna 25, T2.2 reaberta e fechada)
+- API: `modules/whatsapp/quickRepliesHttp.ts` monta `createMetaWhatsAppQuickReplyRoutes` em `/v1/whatsapp` pelo mesmo `combineModuleHttp`. Escopos próprios:
+  leitura (`quick-replies:read`) para quem tem `conversations:manage`; escrita (`quick-replies:write`) só com `bot:manage` (dono e gerente). Sem login, sem identidade.
+  Migration do módulo (`meta_whatsapp.quick_replies`) já roda em `runMetaWhatsAppMigrations`.
+- Painel: `conversations/quickRepliesApi.ts` (`createMetaWhatsAppQuickRepliesClient` com `authorizedFetch`) espalhado no `conversationsSdkApi` (botão de raio e `/atalho`
+  no composer) e aba Robô → Respostas rápidas (`QuickRepliesWorkspace`).
+- Seed `seedQuickReplies` (`db:seed`): 5 textos do sítio (`ola`, `momento`, `reserva`, `pedido`, `obrigado`), sem prometer disponibilidade nem pagamento; idempotente por atalho.
+- Testes (`quickReplies.test.ts`): dono cria/edita/apaga; recepção lista e leva 401/403 ao escrever; atalho repetido 409; sem login nega; outro tenant invisível e 404 em PUT/DELETE; seed roda uma vez.
+
+### 2. Seed dos grafos (#22, lacuna "seedVersion")
+- `ensureBotFlows` cria cada grafo com `seedVersion` e, se ele já existe, chama `module.flows.reseed.execute` (boot). A versão é `v1-` + 16 hex do SHA-256 do conteúdo semeado
+  (`label`, `startNodeId`, `nodes`): qualquer mudança no código, nas FAQ ou nas opções do menu atualiza sozinha os grafos que o dono nunca editou, sem número para lembrar de subir.
+- `syncFaqRoutes` (depois de mudar a FAQ) faz o mesmo para `menu` e `anything_else`: grafo ainda `seed` é reseedado (continua `seed`); só o editado recebe o remendo das respostas por `save`.
+- Grafos que já existem no banco **contam como `edited`** (a migration do módulo põe `origin = 'edited'`). Passo único de recriação (perde edições do dono nesses grafos; fazer uma vez por banco,
+  trocar o slug se não for o padrão), depois reiniciar a API para o `initialize()` recriar como `seed`:
+  ```sql
+  DELETE FROM meta_whatsapp.flow_graphs
+  WHERE company_id = (SELECT id FROM tenants WHERE slug = 'sitio-da-veinha');
+  ```
+  Conferir: `SELECT key, origin, seed_version FROM meta_whatsapp.flow_graphs ORDER BY key;` (10 linhas, `origin = 'seed'`). As instruções antigas de "apagar 5 grafos" foram trocadas por este passo.
+- Testes (`flowsReseed.test.ts`): grafo criado como `seed` com versão; versão antiga é atualizada; grafo editado pelo dono não é tocado; criar pergunta na FAQ mantém o `menu` como `seed` e com a resposta nova.

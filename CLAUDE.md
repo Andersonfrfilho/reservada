@@ -66,8 +66,7 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
 - Robô (decisões do dono, 2026-11-26): hospedagem e eventos perguntam datas e pessoas antes de listar pacotes e só
   mostram os que comportam o grupo; menu tem "Ver no site" (`PUBLIC_BASE_URL` + `/reservas/produtos`). Nunca prometer
   disponibilidade nem pagamento online (Cláusulas 1.5/1.9): valor é "Diária a partir de …, valor final confirmado pela
-  equipe". Grafos gravados mandam sobre o seed: mudança de fluxo em banco existente exige apagar o grafo afetado
-  (`evidence.md` § "Bancos existentes").
+  equipe". Grafos que o dono editou mandam sobre o seed; os que ninguém editou são atualizados no boot (reseed, ver "Grafos do robô" abaixo).
 - Reserva do WhatsApp na área do hóspede (2026-11-26): o robô cria um token de uso único (hash em `reservation_claim_tokens`, 30 dias) e o texto
   `reservation_confirmed` leva `{{reservationClaimUrl}}` (`PUBLIC_BASE_URL/reservas/conta?vincular=<token>`). O site lê o token só em memória,
   tira da URL (`history.replaceState`) e, com o hóspede logado, chama `POST /v1/public/:slug/guests/me/reservations/claim` `{ token }`

@@ -416,3 +416,68 @@ A re-revisão aprovou a T4.2 e apontou cinco itens (N1–N5). N1 e N3 foram corr
 - `make typecheck`: verde (api, painel, site).
 - `make test ENV=test DATABASE_URL=postgres://reservada:reservada@localhost:5442/reservada_sdk_test`: **117 pass, 0 fail**.
 - `make build`: verde. `make e2e` (PLAYWRIGHT_DIR=/tmp/claude-1000/pw): **25/25 verificações ok**.
+
+
+## Correções pós-merge (2026-11-26)
+
+### G1 — Ajustes
+**a) Horário do pedido antecipado.** O SDK (`meta-whatsapp-contracts` 0.9.0, `parseFlowTime`) recusa hora sem minutos ("12") e o
+`validateAnswer` do módulo só roda depois, sem poder trocar o valor. Não há gancho para normalizar a entrada antes do runner.
+Solução no app: o nó `time` do grafo `order` virou pergunta de texto (limite 20 caracteres, palavras de atendimento mantidas),
+`createOrderTimeValidator` interpreta a resposta com `parseClockTime` (`12`, `8`, `12h`, `12h30`, `12:30`) e a ação
+`normalize_order_time` grava `HH:MM`. Continua recusado: hora sem prato servido, "meia-noite", "25h". Lacuna geral para o SDK: aceitar hora
+inteira sem sufixo na pergunta de horário (ou um gancho de normalização). Testes via webhook em `botFlows.test.ts` (A2.4, A2.5).
+Banco existente: apagar o grafo `order` (`DELETE FROM meta_whatsapp.flow_graphs WHERE key = 'order' AND company_id = …`) e reiniciar; feito em `reservada_sdk`.
+
+**b) IP do cliente.** Fonte: docs.railway.com/networking/public-networking/specs-and-limits ("`X-Real-IP` for identifying client's remote IP").
+A documentação oficial **não diz** se a borda sobrescreve cópias do cliente nem cita `X-Forwarded-For`. Respostas de funcionários do Railway no
+fórum (station.railway.com, "Which client-address headers does the Railway edge set, and are caller copies replaced?" e "Does the edge strip
+client X-Forwarded-For?") dizem que a borda pública sobrescreve `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto` e `X-Forwarded-Host`, mas uma
+resposta antiga dizia que o `X-Forwarded-For` é anexado ao fim; não há contrato escrito nem CIDR da borda. Por isso: `resolveClientIp`
+(`infra/http/clientIp.ts`) só confia no cabeçalho escolhido por `TRUSTED_PROXY_HEADER` (`none` padrão = IP do socket, `x-real-ip`, ou
+`x-forwarded-for` = último salto, nunca o primeiro). `envs/env.example` (staging/produção) usa `x-real-ip`. **Pendência da T4.3:** medir no
+staging que `X-Real-IP` forjado pelo cliente não chega à API (curl com `X-Real-IP: 1.2.3.4` e conferir o IP visto), e pedir confirmação por escrito ao Railway.
+Testes (`clientIp.test.ts`): header forjado não muda a chave nos três modos; padrão `none`; valor inválido recusado no schema.
+
+**c) Telefone sem o 9.** `canonicalPhone` / `canonicalPhoneSql` (`shared/text/formatters.ts`): celular BR (55 + DDD + 8 dígitos começando em 6–9) vira a forma
+com o nono dígito; fixo e número de fora ficam. Usado no vínculo reserva↔conversa (`ReservationsService.toViews`) e em
+`ConversationsService.sessionForPhone` (de onde sai `windowStateForPhone`). Teste: `phoneCanonical.test.ts` (as duas formas, nos dois sentidos).
+
+**d) Limpeza do `reservada_sdk` (só este banco, transação única).** Contagens apagadas na 1ª passada: `reservations` 40, `advance_orders` 2,
+`advance_order_items` 2, `guest_accounts` 16, `guest_sessions` 20, `contacts` 80, `meta_whatsapp.sessions` 66, `meta_whatsapp.messages` 1130,
+`whatsapp_webhook_nonces` 10, `audit_events` 70 (alvo reserva/conversa e os do usuário de teste), usuário de teste da equipe 1 (+ 1 refresh token),
+post de teste arquivado 1. Os códigos citados (RES-FJN34, RES-V38AH, RES-YGH4R, PED-SWPDY) estavam entre eles; todo o conteúdo era de teste
+(o seed não cria reserva, pedido, contato nem hóspede). Mantidos: dono, cardápio, pacotes, textos, grafos do robô, post de exemplo em rascunho.
+Como o `make e2e` cria dados a cada rodada, a mesma limpeza rodou de novo ao fim (7 reservas, 4 contas de hóspede, 7 contatos, 4 sessões, 108 mensagens, 14 eventos de auditoria).
+
+Gates G1: `make typecheck` verde; `make test` (banco `reservada_sdk_test`) 126/126 ao fim do G1; `make build`; API da 4120 reiniciada; `make e2e` 25/25.
+
+### G2 — Reserva do WhatsApp na área do hóspede
+- **Desenho.** Ao criar a reserva pelo robô (`create_reservation_request`) o app emite um token de uso único (`randomBytes(32)`, 256 bits), guarda só o
+  SHA-256 em `reservation_claim_tokens` (migration **0007**, aditiva; amarrado a tenant e reserva; expira em 30 dias) e o texto `reservation_confirmed`
+  (editável em Robô → Textos) leva `{{reservationClaimUrl}}` = `PUBLIC_BASE_URL/reservas/conta?vincular=<token>` com "Acompanhe sua reserva no site 👉 …".
+  A variável está no catálogo do editor (`VARIABLE_DETAILS`). Migration **0008** (dados) atualiza só o texto padrão da versão 1 intacto de `bot.reservation_confirmed`;
+  texto já editado pelo dono fica como está (bancos existentes: "Restaurar padrão" traz o link).
+- **Rota.** `POST /v1/public/:slug/guests/me/reservations/claim` `{ token }` (segue o prefixo `/v1/public/:slug/guests/me/*` dos demais; o cookie do hóspede tem `Path=/v1/public`,
+  então `/v1/guests/me/...` do pedido não receberia a sessão). 200 `{ code }`; token inexistente, expirado, usado ou de outro tenant → 404 genérico; reserva já de outra conta → 409
+  (`RESERVATION_ALREADY_LINKED`; o uso do token é desfeito, a transação volta); sem login → 401 (token não é consumido); rate limit 10 por 10 min por IP.
+  Mesma conta de novo na mesma reserva é aceito (idempotente), mas o token só vale uma vez.
+- **Site.** `captureClaimToken()` (em `main.tsx`, antes do React e dos trackers) lê `?vincular=`, guarda **só em memória** e remove da URL com `history.replaceState`; o token não vai a Pixel/Google
+  (`tracking.ts` só carrega depois) nem fica em storage; `Referrer-Policy` do servidor já é `strict-origin-when-cross-origin`. Sem login, `/reservas/conta` mostra o aviso e preserva o token pelo login/cadastro (sem recarregar a página);
+  logado, `useReservationClaim` faz o POST, mostra "Reserva RES-… ligada à sua conta." (ou a mensagem de link inválido/outra conta) e a lista passa a mostrar a reserva como as demais.
+- **Testes.** `reservationClaims.test.ts`: caminho feliz (só o hash no banco, validade de 30 dias, reserva na área do hóspede), token reutilizado, expirado, desconhecido, de outro tenant, reserva já de outra conta (409, token intacto),
+  sem login (401, token intacto), rate limit. `botFlows.test.ts`: o link aparece na mensagem do robô e o token não aparece em nenhuma linha de log (sink em DEBUG durante a confirmação).
+  E2E (29 verificações): reserva pelo simulador → link no chat → hóspede cadastra → abre o link → reserva aparece, token some da barra, mesmo link de novo é recusado.
+- **Riscos residuais.** O link com token fica na mensagem do chat (transcript do módulo, visível à equipe) e no histórico do WhatsApp do cliente; quem tiver o link e uma conta vincula a reserva — por isso o uso único e os 30 dias.
+  Logs de acesso da borda do Railway podem registrar a query da página `/reservas/conta` (não confirmado); o token é de uso único e só o hash fica no banco.
+
+### G3 — Logo 🚧 fora de produção
+`staticFiles.ts` troca, fora de produção, `logo-veinha.svg`, `logo-veinha-mark.svg`, `logo-veinha-light.svg` (e o favicon) pelas variantes `-staging` no mesmo caminho, em `/reservas/*` e `/painel/assets/*`; a troca não recebe cache imutável.
+A fonte é `docs/preview/assets/logo-veinha-staging.svg`, copiada para `apps/frontend-site/public/` e `apps/frontend-panel/public/assets/`; `-mark-staging` (viewBox `0 10 1120 1270`, para o selo caber no recorte) e `-light-staging`
+(cor `#fbe6dc`) são derivados dela por `sed`. Usos conferidos: topbar do site e do painel (mark), login do painel, rodapé, aviso de inauguração e `aviso.js` (logo), hero (light), conta (logo e mark).
+Conferência por HTTP (API da 4120, `APP_ENV` de desenvolvimento): os seis caminhos acima respondem 200 com o 🚧 e `Cache-Control: public, max-age=300`; os bundles do site e do painel só referenciam os nomes de sempre (a troca é do servidor).
+Testes: `staticFiles.test.ts` (produção serve os logos de sempre; fora de produção serve os `-staging` em site e painel; cache não imutável).
+
+### Gates finais
+- `make typecheck`: verde. `make test ENV=test DATABASE_URL=postgres://reservada:reservada@localhost:5442/reservada_sdk_test`: **137 pass, 0 fail**.
+- `make build`: verde. API da 4120 reiniciada (migrations 0007 e 0008 aplicadas em `reservada_sdk`); `make e2e`: **29/29 verificações ok**.

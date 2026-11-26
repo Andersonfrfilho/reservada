@@ -21,7 +21,7 @@ export const TEAM_ROLES: readonly TeamRoleOption[] = ROLES.map((role) => ({
 
 const toRole = (role: string): Role => (ROLES as readonly string[]).includes(role) ? (role as Role) : 'front_desk';
 
-function toProfile(user: StaffUser): UserProfile {
+export function toProfile(user: StaffUser): UserProfile {
   return {
     id: user.id, email: user.email, name: user.name, role: user.role, isActive: user.status === 'active',
     ...(user.lastLoginAt ? { lastSeenAt: user.lastLoginAt } : {}),

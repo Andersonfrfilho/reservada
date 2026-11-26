@@ -14,6 +14,7 @@ import '@/styles/tailwind.css';
 import '@/styles/motion.css';
 import '@/styles/base.css';
 import '@/styles/ui.css';
+import '@/styles/fieldTokens.css';
 
 // A rebuild replaces the hashed chunks: a tab opened before it reloads once instead of rendering a blank screen.
 const CHUNK_RELOAD_KEY = 'chunk-reload-at';

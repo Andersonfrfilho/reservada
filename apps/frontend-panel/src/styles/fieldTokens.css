@@ -1,0 +1,29 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* One look for every field (input, select menu trigger, search, date): same height, padding, border, radius, background and font. */
+:root {
+  --field-height: 48px;
+  --field-padding-x: 14px;
+  --field-border: 1.5px solid var(--line);
+  --field-radius: 12px;
+  --field-bg: var(--white);
+  --field-font: 500 1rem/1.4 var(--font-body, 'Space Grotesk', system-ui, sans-serif);
+}
+.field input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color']),
+.field select,
+.sdk-panel input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color']),
+.sdk-panel select,
+.filter-bar .search-input input,
+.select-menu-root .sort-trigger,
+.date-range .field-trigger {
+  min-height: var(--field-height); padding-block: 0; padding-inline: var(--field-padding-x); border: var(--field-border); border-radius: var(--field-radius); background: var(--field-bg); font: var(--field-font); color: var(--ink);
+}
+.filter-bar .search-input input { padding-inline-start: 42px; }
+.select-menu-root .sort-trigger strong { font-weight: inherit; }
+.select-menu-root .sort-trigger[aria-expanded='true'], .field input:focus, .sdk-panel input:focus { border-color: var(--teal); }
+.staff-name { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.staff-name .user-avatar { flex: none; width: 36px; height: 36px; font-size: 0.95rem; font-weight: 700; }
+.staff-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.staff-account { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+/* The role field is drawn by the panel inside an SDK form: its label takes the SDK label metrics so Nome and Papel line up. */
+.sdk-panel .role-field { gap: 0; margin-bottom: 0; }
+.sdk-panel .role-field label { display: block; margin-bottom: 4px; font-size: 0.875rem; line-height: 20px; font-weight: 500; }

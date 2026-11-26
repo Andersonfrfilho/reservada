@@ -8,6 +8,7 @@ import type { Database } from '@/infra/database/connection';
 import { contacts } from '@/infra/database/schema';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { NotFoundError } from '@/shared/errors/AppError';
+import { canonicalPhone, canonicalPhoneSql } from '@/shared/text/formatters';
 
 import {
   isWindowOpen, toConversationSummary, toMessagePayload, toVisibleContext,
@@ -123,7 +124,7 @@ export class ConversationsService {
 
   async sessionForPhone(params: { readonly tenantId: string; readonly phone: string }): Promise<SessionRow | undefined> {
     const [row] = await this.database.select().from(sessions)
-      .where(and(eq(sessions.companyId, params.tenantId), eq(sessions.whatsappNumber, params.phone)));
+      .where(and(eq(sessions.companyId, params.tenantId), sql`${canonicalPhoneSql(sessions.whatsappNumber)} = ${canonicalPhone(params.phone)}`));
     return row;
   }
 

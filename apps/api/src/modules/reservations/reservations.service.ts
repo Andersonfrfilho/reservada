@@ -2,7 +2,7 @@
 import { sessions } from '@adatechnology/meta-whatsapp-module';
 import { products } from '@adatechnology/catalog-module';
 import { users } from '@adatechnology/user-module/schema';
-import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { auditEvents, contacts, reservations } from '@/infra/database/schema';
@@ -12,7 +12,7 @@ import type { ContactsRepository } from '@/modules/contacts/contacts.repository'
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
-import { formatPhone } from '@/shared/text/formatters';
+import { canonicalPhoneSql, formatPhone } from '@/shared/text/formatters';
 import { insertWithUniqueCode } from '@/shared/text/publicCode';
 
 import {
@@ -177,7 +177,7 @@ export class ReservationsService {
     // The conversation is the WhatsApp module session of the contact's number.
     const conversationRows = contactIds.length === 0 ? [] : await executor
       .select({ id: sessions.id, contactId: contacts.id }).from(contacts)
-      .innerJoin(sessions, and(eq(sessions.companyId, contacts.tenantId), eq(sessions.whatsappNumber, contacts.phone)))
+      .innerJoin(sessions, and(eq(sessions.companyId, contacts.tenantId), sql`${canonicalPhoneSql(sessions.whatsappNumber)} = ${canonicalPhoneSql(contacts.phone)}`))
       .where(and(eq(contacts.tenantId, params.tenantId), inArray(contacts.id, contactIds)));
     const conversationByContact = new Map(conversationRows.map((row) => [row.contactId, row.id]));
     return params.rows.map((row) => toReservationView({

@@ -1,0 +1,49 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { sessions } from '@adatechnology/meta-whatsapp-module';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+
+import { database } from '@/infra/database/connection';
+import { tenants } from '@/infra/database/schema';
+import { canonicalPhone } from '@/shared/text/formatters';
+
+import { createTestContext, type TestContext } from './testApplication';
+
+let context: TestContext;
+let tenantId = '';
+
+beforeAll(async () => {
+  context = await createTestContext();
+  const [tenant] = await database.select({ id: tenants.id }).from(tenants);
+  tenantId = tenant?.id ?? '';
+});
+
+afterAll(async () => {
+  await context.stop();
+});
+
+describe('canonical Brazilian phone', () => {
+  test('a mobile with and without the ninth digit is the same number; landlines and foreign numbers stay', () => {
+    expect(canonicalPhone('553599990901')).toBe('5535999990901');
+    expect(canonicalPhone('5535999990901')).toBe('5535999990901');
+    expect(canonicalPhone('553532221111')).toBe('553532221111');
+    expect(canonicalPhone('351912345678')).toBe('351912345678');
+  });
+});
+
+describe('reservation and conversation are linked whatever the ninth digit', () => {
+  test.each([
+    { label: 'contact with the 9, session without', contact: '35999990901', session: '553599990901' },
+    { label: 'contact without the 9, session with', contact: '3599990902', session: '5535999990902' },
+  ])('$label', async ({ contact, session }) => {
+    const { reservationsService, conversationsService } = context.application.services;
+    const [inserted] = await database.insert(sessions).values({ companyId: tenantId, whatsappNumber: session } as never).returning();
+    const created = await reservationsService.create({
+      tenantId, channel: 'site',
+      input: { kind: 'lodging', packageId: null, guestName: 'Vera Lima', guestPhone: contact, guestEmail: null, checkIn: '2031-06-01', checkOut: '2031-06-03', guests: 2, notes: '' },
+    });
+    const found = await reservationsService.findById({ tenantId, reservationId: created.id });
+    expect(found.conversationId).toBe(inserted?.id ?? '');
+    const window = await conversationsService.windowStateForPhone({ tenantId, phone: `55${contact}` });
+    expect(window.conversationId).toBe(inserted?.id ?? '');
+  });
+});

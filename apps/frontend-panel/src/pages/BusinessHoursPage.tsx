@@ -69,19 +69,18 @@ export function BusinessHoursPage(): ReactNode {
               return (
                 <div key={label} className="hours-row">
                   <Toggle label={label} isChecked={day.isOpen} onChange={(isOpen) => patchDay(weekday, { isOpen })} />
-                  {day.isOpen ? (
-                    <div className="hours-times">
-                      <input type="time" aria-label={`${label}: abre às`} value={day.opensAt} onChange={(event) => patchDay(weekday, { opensAt: event.target.value })} />
-                      <span>às</span>
-                      <input type="time" aria-label={`${label}: fecha às`} value={day.closesAt} onChange={(event) => patchDay(weekday, { closesAt: event.target.value })} />
-                    </div>
-                  ) : <span className="muted">Fechado</span>}
+                  <div className={day.isOpen ? 'hours-times' : 'hours-times is-closed'}>
+                    <input type="time" aria-label={`${label}: abre às`} value={day.opensAt} disabled={!day.isOpen} onChange={(event) => patchDay(weekday, { opensAt: event.target.value })} />
+                    <span>às</span>
+                    <input type="time" aria-label={`${label}: fecha às`} value={day.closesAt} disabled={!day.isOpen} onChange={(event) => patchDay(weekday, { closesAt: event.target.value })} />
+                    {day.isOpen ? null : <span className="muted">Fechado</span>}
+                  </div>
                 </div>
               );
             })}
           </div>
           {invalidWeekday >= 0 ? <p className="form-error" role="alert">{WEEKDAY_LONG[invalidWeekday]}: o horário de abrir precisa ser antes do de fechar.</p> : null}
-          <div className="sticky-save"><button type="button" className="btn btn-primary" disabled={isSaving || invalidWeekday >= 0} onClick={() => void handleSave()}>{isSaving ? 'Salvando…' : 'Salvar horário'}</button></div>
+          <div className="sticky-save"><button type="button" className="btn btn-primary" aria-busy={isSaving} disabled={isSaving || invalidWeekday >= 0} onClick={() => void handleSave()}>{isSaving ? 'Salvando…' : 'Salvar horário'}</button></div>
         </>
       ) : null}
     </>

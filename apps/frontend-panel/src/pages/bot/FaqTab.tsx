@@ -57,7 +57,7 @@ function FaqForm({ entry, nextPosition, onClose, onSaved }: { entry?: FaqEntry; 
         {apiError ? <p className="form-error" role="alert">{apiError}</p> : null}
         <div className="form-actions">
           <button type="button" className="btn btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn btn-primary" disabled={isSaving}>{isSaving ? 'Salvando…' : 'Salvar'}</button>
+          <button type="submit" className="btn btn-primary" aria-busy={isSaving} disabled={isSaving}>{isSaving ? 'Salvando…' : 'Salvar'}</button>
         </div>
       </form>
     </Modal>

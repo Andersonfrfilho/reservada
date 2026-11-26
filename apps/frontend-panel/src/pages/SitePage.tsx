@@ -107,7 +107,7 @@ export function SitePage(): ReactNode {
             </div>
             <AnnouncementPreview announcement={settings.announcement} />
           </div>
-          <div className="sticky-save"><button type="button" className="btn btn-primary" disabled={isSaving} onClick={() => void handleSave()}>{isSaving ? 'Salvando…' : 'Salvar configurações'}</button></div>
+          <div className="sticky-save"><button type="button" className="btn btn-primary" aria-busy={isSaving} disabled={isSaving} onClick={() => void handleSave()}>{isSaving ? 'Salvando…' : 'Salvar configurações'}</button></div>
         </>
       ) : null}
     </>

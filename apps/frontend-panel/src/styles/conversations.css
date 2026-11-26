@@ -78,3 +78,7 @@
 .summary-items strong { white-space: nowrap; }
 .summary-items-total { border-bottom: 0; padding-top: 4px; font-size: 1.05rem; }
 .summary-full-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Composer: the text field sits inside the rounded pill; focus shows on the pill, not as a square box around the text. */
+.reservada-conversations :is(textarea, input[type='text']):focus-visible { outline: none; box-shadow: none; }
+.reservada-conversations :has(> :is(textarea, input[type='text']):focus-visible) { box-shadow: 0 0 0 3px var(--teal-tint); }

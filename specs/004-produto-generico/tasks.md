@@ -58,7 +58,7 @@
 ## Fase 5 — Trava e varredura
 > 🤖 Modelo: `sonnet`; T5.2 por `verifier` independente
 
-- [ ] T5.1 `scripts/guard/forbiddenTerms.ts` + teste + alvo `make guard`; padrões fixos de arquivo comercial versionados;
+- [x] T5.1 `scripts/guard/forbiddenTerms.ts` + teste + alvo `make guard`; padrões fixos de arquivo comercial versionados;
   CI (quando houver) com segredo `FORBIDDEN_TERMS`.
 - [ ] T5.2 Varredura independente do conteúdo exato a publicar (árvore do commit órfão): termos, imagens (EXIF/metadados),
   PDFs, base64 embutido, `bun.lock`, cabeçalhos.

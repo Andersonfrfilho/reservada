@@ -40,3 +40,6 @@ Posts de Novidades vão em `news.json` (lista de `{ slug, title, excerpt, body, 
 Sem `CONFIRM=1` o comando só mostra o destino (host:porta/banco, sem usuário nem senha) e a empresa; com `DRY_RUN=1` simula. Nunca aplica migrations
 (recusa banco sem elas: rode `make db-migrate` antes, no mesmo `DATABASE_URL`). `DATABASE_URL` tem de ir **na linha do make**: ele vence o `envs/env.dev`;
 exportado só no shell, o include do Makefile o sobrescreve e o comando recusa em vez de gravar no banco errado.
+
+Variável de ambiente `GUEST_IDENTITY_PEPPER` (mín. 32 caracteres, obrigatória fora de `NODE_ENV=test`): chave do HMAC do CPF do hóspede (login por telefone + CPF). Gere com
+`openssl rand -hex 32`, guarde fora do repositório e **não troque** em ambiente com contas: trocar invalida todos os logins por CPF existentes.

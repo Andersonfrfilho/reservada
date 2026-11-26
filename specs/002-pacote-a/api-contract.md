@@ -158,16 +158,16 @@ SiteSettings = { socialLinks: { instagram?, facebook?, tiktok?, youtube?, whatsa
 | Método | Rota | Corpo | Resposta |
 |---|---|---|---|
 | GET | `/v1/public/:slug/site` | — | `{ name, socialLinks, metaPixelId, googleTagId, announcement: Announcement | null, packages: { lodging: PublicPackage[], event: PublicPackage[] } }` (`announcement` só vem dentro do período e ligado) |
-| POST | `/v1/public/:slug/reservation-requests` | `{ kind, packageId, guestName, guestPhone, guestEmail, checkIn, checkOut, guests, notes, acceptsPrivacy: true }` | 201 `{ code, status: 'pending' }`; liga à conta do hóspede se houver sessão |
-| POST | `/v1/public/:slug/guests` | `{ name, email, phone, password }` | 201 `GuestMe` + cookie de sessão; `EMAIL_ALREADY_USED` |
-| POST | `/v1/public/:slug/guests/login` | `{ email, password }` | `GuestMe` + cookie; `INVALID_CREDENTIALS`, `ACCOUNT_LOCKED` |
+| POST | `/v1/public/:slug/reservation-requests` | `{ kind, packageId, guestName, guestPhone, guestEmail?, guestCpf, checkIn, checkOut, guests, notes, acceptsPrivacy: true }` (`guestEmail` opcional; `guestCpf` obrigatório sem sessão, CPF com dígitos verificadores) | 201 `{ code, status: 'pending' }`. Com sessão liga à conta dela; sem sessão cria a conta (telefone + CPF) ou entra na existente e devolve o cookie. Telefone já existente com outro CPF: 409 `INVALID_CREDENTIALS` genérico ("entre na Área do hóspede com telefone e CPF"); 429 `RATE_LIMITED` após o bloqueio |
+| POST | `/v1/public/:slug/guests` | `{ name, phone, cpf }` | 201 (nova) ou 200 (mesmo telefone + CPF) `GuestMe` + cookie de sessão; 400 CPF inválido; 409 telefone com outro CPF |
+| POST | `/v1/public/:slug/guests/login` | `{ phone, cpf }` | `GuestMe` + cookie. Falha: 401 `INVALID_CREDENTIALS` "Telefone ou CPF não conferem" (igual para telefone inexistente, CPF errado e formato inválido). 5 falhas por telefone (existente ou não) bloqueiam 15 min: 429 `RATE_LIMITED`; também limite por IP e por IP + telefone |
 | POST | `/v1/public/:slug/guests/logout` | — | 204 |
 | GET | `/v1/public/:slug/guests/me` | — | `GuestMe`; 401 sem sessão |
 | GET | `/v1/public/:slug/guests/me/reservations` | — | `GuestReservation[]` |
 
 ```
 PublicPackage = { id, name, priceCents: number | null, priceNote, includes, capacity }
-GuestMe = { id, name, email, phone }
+GuestMe = { id, name, email: string | null, phone, cpfMasked: string | null }  // cpfMasked: "***.***.**9-01"; o login só dá leitura das reservas do próprio hóspede (sem pagar/cancelar)
 GuestReservation = { code, kind, packageName, checkIn, checkOut, guests, status, statusLabel, createdAt }
 statusLabel: pending → "Pré-reserva (aguardando confirmação)", confirmed → "Confirmada", refused → "Recusada", cancelled → "Cancelada"
 ```

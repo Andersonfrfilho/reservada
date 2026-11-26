@@ -15,6 +15,7 @@ import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 
+import { buildValidCpf } from './cpfFixture';
 import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 setDefaultTimeout(30_000);
@@ -25,6 +26,7 @@ type ReservationBody = {
 
 const SLUG = environment.DEFAULT_TENANT_SLUG;
 const BASE_REQUEST = {
+  guestCpf: buildValidCpf(620),
   kind: 'lodging', guestName: 'Rita Alves', guestPhone: '(00) 98888-0001', guestEmail: 'rita@teste.local',
   checkIn: '2031-02-10', checkOut: '2031-02-12', guests: 3, notes: '',
 };

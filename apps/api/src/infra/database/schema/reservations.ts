@@ -57,6 +57,8 @@ export const reservations = pgTable(
     checkIn: date('check_in', { mode: 'string' }).notNull(),
     checkOut: date('check_out', { mode: 'string' }),
     guests: integer('guests').notNull(),
+    // "HH:MM" (24h) of a table booking (`kind` restaurant); null for stays and events.
+    reservedTime: varchar('reserved_time', { length: 5 }),
     notes: text('notes').notNull().default(''),
     status: varchar('status', { length: 20 }).notNull().default('pending'),
     statusNote: text('status_note').notNull().default(''),
@@ -70,8 +72,7 @@ export const reservations = pgTable(
     index('reservations_guest_idx').on(table.guestAccountId),
     check('reservations_status_check', sql`${table.status} IN ('pending', 'confirmed', 'refused', 'cancelled')`),
     check('reservations_channel_check', sql`${table.channel} IN ('whatsapp', 'site', 'panel')`),
-    check('reservations_kind_check', sql`${table.kind} IN ('lodging', 'event')`),
-    check('reservations_request_type_check', sql`${table.requestType} IN ('reservation', 'quote')`),
+    check('reservations_kind_check', sql`${table.kind} IN ('lodging', 'event', 'restaurant')`),
     check('reservations_request_type_check', sql`${table.requestType} IN ('reservation', 'quote')`),
     check('reservations_guests_check', sql`${table.guests} > 0`),
     check('reservations_dates_check', sql`${table.checkOut} IS NULL OR ${table.checkOut} >= ${table.checkIn}`),

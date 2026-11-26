@@ -5,9 +5,12 @@ import { ROUTE_AUTH, defineRoute, type RequestContext, type RouteDefinition } fr
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import { reservationInputSchema } from '@/modules/reservations/reservations.routes';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
+import type { SiteBookingsService } from '@/modules/reservations/siteBookings.service';
 import type { ReservationClaimsService } from './reservationClaims.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { UnauthenticatedError, ValidationError } from '@/shared/errors/AppError';
+import { isValidCpf } from '@/shared/text/cpf';
+import { isValidIsoDate } from '@/shared/time/dates';
 import { readLocalClock } from '@/shared/time/dates';
 
 import { GUEST_SESSION_COOKIE, GUEST_SESSION_COOKIE_PATH, GUEST_SESSION_TTL_SECONDS, type GuestsService } from './guests.service';
@@ -15,26 +18,53 @@ import { GUEST_SESSION_COOKIE, GUEST_SESSION_COOKIE_PATH, GUEST_SESSION_TTL_SECO
 const TAG = 'Público';
 // Site booking requests carry no account, so the limit stays per IP (a shared proxy IP can block a whole lodge; watch for 429s).
 const requestLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
-// Per IP is only a flood guard (many guests can share one proxy IP); the tight limit is per IP + e-mail, on top of the per-account lock.
+// Per IP is only a flood guard (many guests can share one proxy IP); the tight limit is per IP + phone, on top of the per-phone lockout.
 const accountFloodLimiter = createRateLimiter({ limit: 60, windowMs: 10 * 60_000 });
 const accountLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
+const CPF_MESSAGE = 'Informe um CPF válido';
+const cpfSchema = z.string().trim().max(20).refine(isValidCpf, CPF_MESSAGE);
 const claimLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
 
 const reservationRequestSchema = reservationInputSchema.extend({
-  guestEmail: z.string().trim().email('E-mail inválido').max(200),
+  guestEmail: z.preprocess((value) => (value === '' ? null : value), z.string().trim().email('E-mail inválido').max(200).nullable().default(null)),
+  guestCpf: cpfSchema.optional(),
   acceptsPrivacy: z.literal(true, { message: 'É preciso aceitar o uso dos dados para enviar o pedido' }),
 });
 
 // A quote asks for a price, not for held dates: the e-mail is optional (the phone is the contact) and a stay still needs both dates.
 const quoteRequestSchema = reservationRequestSchema.extend({ guestEmail: z.string().trim().email('E-mail inválido').max(200).nullable().default(null) });
 
+const MAXIMUM_ORDER_QUANTITY = 50;
+const MAXIMUM_TABLE_PEOPLE = 50;
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+const isoDate = z.string().refine(isValidIsoDate, 'Data inválida');
+const orderLineSchema = z.object({
+  menuItemId: z.string().uuid(),
+  quantity: z.number().int().min(1).max(MAXIMUM_ORDER_QUANTITY),
+  note: z.string().trim().max(200).default(''),
+});
+const slotFields = {
+  date: isoDate,
+  time: z.string().regex(TIME_PATTERN, 'Horário inválido'),
+  people: z.number().int().min(1, 'Informe quantas pessoas').max(MAXIMUM_TABLE_PEOPLE),
+  notes: z.string().trim().max(1000).default(''),
+  items: z.array(orderLineSchema).max(40).default([]),
+};
+const tableBookingSchema = z.object({
+  ...slotFields,
+  guestName: z.string().trim().min(2, 'Informe o nome').max(120),
+  guestPhone: z.string().trim().min(8, 'Informe o telefone com DDD').max(30),
+  guestEmail: z.preprocess((value) => (value === '' ? null : value), z.string().trim().email('E-mail inválido').max(200).nullable().default(null)),
+  guestCpf: cpfSchema.optional(),
+  acceptsPrivacy: z.literal(true, { message: 'É preciso aceitar o uso dos dados para enviar o pedido' }),
+});
+const stayOrderSchema = z.object({ ...slotFields, reservationCode: z.string().trim().min(1).max(12), items: z.array(orderLineSchema).min(1, 'Escolha ao menos um prato').max(40) });
+
 export type GuestsRoutesDependencies = {
+  readonly siteBookingsService: SiteBookingsService;
   readonly guestsService: GuestsService;
   readonly reservationClaimsService: ReservationClaimsService;
   readonly reservationsService: ReservationsService;
-// A quote asks for a price, not for held dates: the e-mail is optional (the phone is the contact) and a stay still needs both dates.
-const quoteRequestSchema = reservationRequestSchema.extend({ guestEmail: z.string().trim().email('E-mail inválido').max(200).nullable().default(null) });
-
   readonly tenantsService: TenantsService;
 };
 
@@ -43,7 +73,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { guestsService, reservationClaimsService, reservationsService, tenantsService } = dependencies;
+  const { guestsService, reservationClaimsService, reservationsService, tenantsService, siteBookingsService } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -56,6 +86,23 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     return principal;
   }
 
+  // Signed-in guest keeps their account; otherwise the phone + CPF on the form open (or create) one and sign the guest in.
+  async function resolveRequester(params: { readonly context: RequestContext<unknown, unknown>; readonly tenantId: string; readonly isCpfRequired: boolean; readonly fields: { readonly guestName: string; readonly guestPhone: string; readonly guestEmail: string | null; readonly guestCpf?: string | undefined } }) {
+    const principal = await guestsService.authenticate(params.context.cookies[GUEST_SESSION_COOKIE]);
+    if (principal?.tenantId === params.tenantId) return { guestAccountId: principal.guestId, cookies: undefined };
+    const { fields } = params;
+    if (!fields.guestCpf) {
+      if (params.isCpfRequired) throw new ValidationError(CPF_MESSAGE, { field: 'guestCpf' });
+      return { guestAccountId: undefined, cookies: undefined };
+    }
+    accountFloodLimiter.consume(params.context.ip);
+    accountLimiter.consume(`${params.context.ip}:${fields.guestPhone.replace(/\D/g, '')}`);
+    const { guest, sessionToken } = await guestsService.ensureAccount({
+      tenantId: params.tenantId, name: fields.guestName, phone: fields.guestPhone, cpf: fields.guestCpf, email: fields.guestEmail,
+    });
+    return { guestAccountId: guest.id, cookies: [sessionCookie(sessionToken, GUEST_SESSION_TTL_SECONDS)] };
+  }
+
   return [
     defineRoute({
       method: 'POST', path: '/v1/public/:slug/reservation-requests', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pedido de reserva pelo site',
@@ -65,11 +112,37 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         const tenant = await tenantOf(context);
         const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
         if (context.body.checkIn < today) throw new ValidationError('Escolha uma data de hoje em diante');
-        const principal = await guestsService.authenticate(context.cookies[GUEST_SESSION_COOKIE]);
-        const guestAccountId = principal?.tenantId === tenant.id ? principal.guestId : undefined;
-        const { acceptsPrivacy: _acceptsPrivacy, ...input } = context.body;
+        const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, ...input } = context.body;
+        const { guestAccountId, cookies } = await resolveRequester({ context, tenantId: tenant.id, isCpfRequired: true, fields: context.body });
         const reservation = await reservationsService.create({ tenantId: tenant.id, channel: 'site', input, guestAccountId, ip: context.ip });
         return { status: 201, data: { code: reservation.code, status: reservation.status }, ...(cookies ? { cookies } : {}) };
+      },
+    }),
+    defineRoute({
+      method: 'POST', path: '/v1/public/:slug/table-bookings', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Reserva de mesa pelo site (com pedido antecipado opcional)',
+      bodySchema: tableBookingSchema,
+      handler: async (context) => {
+        requestLimiter.consume(context.ip);
+        const tenant = await tenantOf(context);
+        const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, ...booking } = context.body;
+        const { guestAccountId, cookies } = await resolveRequester({ context, tenantId: tenant.id, isCpfRequired: true, fields: context.body });
+        const result = await siteBookingsService.createTableBooking({ tenant, guestAccountId, ip: context.ip, booking });
+        return { status: 201, data: result, ...(cookies ? { cookies } : {}) };
+      },
+    }),
+    defineRoute({
+      method: 'POST', path: '/v1/public/:slug/guests/me/orders', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pedido antecipado de quem está hospedado',
+      bodySchema: stayOrderSchema,
+      handler: async (context) => {
+        const principal = await guestOf(context);
+        claimLimiter.consume(`${context.ip}:${principal.guestId}`);
+        const tenant = await tenantOf(context);
+        const guest = await guestsService.me(principal);
+        const { reservationCode, ...order } = context.body;
+        const result = await siteBookingsService.createStayOrder({
+          tenant, guestAccountId: principal.guestId, guest: { name: guest.name, phone: guest.phone }, order: { reservationCode, ...order },
+        });
+        return { status: 201, data: result };
       },
     }),
     defineRoute({
@@ -81,47 +154,28 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
         if (context.body.checkIn < today) throw new ValidationError('Escolha uma data de hoje em diante');
         const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, ...input } = context.body;
-        const { guestAccountId, cookies } = await resolveRequester({ context, tenantId: tenant.id, fields: context.body });
+        const { guestAccountId, cookies } = await resolveRequester({ context, tenantId: tenant.id, isCpfRequired: false, fields: context.body });
         const reservation = await reservationsService.create({ tenantId: tenant.id, channel: 'site', requestType: 'quote', input, guestAccountId, ip: context.ip });
         return { status: 201, data: { code: reservation.code, status: reservation.status }, ...(cookies ? { cookies } : {}) };
       },
     }),
     defineRoute({
-      method: 'POST', path: '/v1/public/:slug/quote-requests', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pedido de orçamento pelo site',
-      bodySchema: quoteRequestSchema,
+      method: 'POST', path: '/v1/public/:slug/guests', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Criar conta do hóspede (nome, telefone e CPF)',
+      bodySchema: z.object({ name: z.string().trim().min(2, 'Informe o nome').max(120), phone: z.string().trim().min(8, 'Informe o telefone com DDD').max(30), cpf: cpfSchema }),
       handler: async (context) => {
-        requestLimiter.consume(context.ip);
+        accountFloodLimiter.consume(context.ip);
+        accountLimiter.consume(`${context.ip}:${context.body.phone.replace(/\D/g, '')}`);
         const tenant = await tenantOf(context);
-        const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
-        if (context.body.checkIn < today) throw new ValidationError('Escolha uma data de hoje em diante');
-        const principal = await guestsService.authenticate(context.cookies[GUEST_SESSION_COOKIE]);
-        const guestAccountId = principal?.tenantId === tenant.id ? principal.guestId : undefined;
-        const { acceptsPrivacy: _acceptsPrivacy, ...input } = context.body;
-        const reservation = await reservationsService.create({ tenantId: tenant.id, channel: 'site', requestType: 'quote', input, guestAccountId, ip: context.ip });
-        return { status: 201, data: { code: reservation.code, status: reservation.status } };
+        const { guest, sessionToken, isNew } = await guestsService.ensureAccount({ tenantId: tenant.id, ...context.body });
+        return { status: isNew ? 201 : 200, data: guest, cookies: [sessionCookie(sessionToken, GUEST_SESSION_TTL_SECONDS)] };
       },
     }),
     defineRoute({
-      method: 'POST', path: '/v1/public/:slug/guests', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Criar conta do hóspede',
-      bodySchema: z.object({
-        name: z.string().trim().min(2, 'Informe o nome').max(120), email: z.string().trim().email('E-mail inválido').max(200),
-        phone: z.string().trim().min(8, 'Informe o telefone com DDD').max(30),
-        password: z.string().min(8, 'A senha precisa ter pelo menos 8 caracteres').max(200),
-      }),
+      method: 'POST', path: '/v1/public/:slug/guests/login', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Entrar na área do hóspede (telefone e CPF)',
+      bodySchema: z.object({ phone: z.string().trim().min(1).max(30), cpf: z.string().trim().min(1).max(20) }),
       handler: async (context) => {
         accountFloodLimiter.consume(context.ip);
-        accountLimiter.consume(`${context.ip}:${context.body.email.toLowerCase()}`);
-        const tenant = await tenantOf(context);
-        const { guest, sessionToken } = await guestsService.register({ tenantId: tenant.id, ...context.body });
-        return { status: 201, data: guest, cookies: [sessionCookie(sessionToken, GUEST_SESSION_TTL_SECONDS)] };
-      },
-    }),
-    defineRoute({
-      method: 'POST', path: '/v1/public/:slug/guests/login', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Entrar na área do hóspede',
-      bodySchema: z.object({ email: z.string().trim().email('E-mail inválido'), password: z.string().min(1).max(200) }),
-      handler: async (context) => {
-        accountFloodLimiter.consume(context.ip);
-        accountLimiter.consume(`${context.ip}:${context.body.email.toLowerCase()}`);
+        accountLimiter.consume(`${context.ip}:${context.body.phone.replace(/\D/g, '')}`);
         const tenant = await tenantOf(context);
         const { guest, sessionToken } = await guestsService.login({ tenantId: tenant.id, ...context.body });
         return { data: guest, cookies: [sessionCookie(sessionToken, GUEST_SESSION_TTL_SECONDS)] };

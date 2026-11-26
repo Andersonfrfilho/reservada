@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { environment } from '@/config/environment';
 import { createStaticHandler } from '@/infra/http/staticFiles';
 
+import { buildValidCpf } from './cpfFixture';
 import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 const SLUG = environment.DEFAULT_TENANT_SLUG;
@@ -132,7 +133,7 @@ describe('T3.3 site: notice script, social links, Pixel and Google', () => {
 });
 
 describe('T3.3 site: reservation form', () => {
-  const base = { kind: 'event', guestName: 'Paulo Reis', guestPhone: '(00) 97777-0001', guestEmail: 'paulo@teste.local', checkIn: '2032-04-10', checkOut: null, guests: 60, notes: '' };
+  const base = { kind: 'event', guestName: 'Paulo Reis', guestPhone: '(00) 97777-0001', guestEmail: 'paulo@teste.local', guestCpf: buildValidCpf(610), checkIn: '2032-04-10', checkOut: null, guests: 60, notes: '' };
 
   test('an event request without check-out is recorded as pending with the phone normalized', async () => {
     const created = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: 'form-1', body: { ...base, acceptsPrivacy: true } });
@@ -142,12 +143,12 @@ describe('T3.3 site: reservation form', () => {
     expect(listed.find((item) => item.guestPhone === '5500977770001')).toMatchObject({ kind: 'event', checkOut: null });
   });
 
-  test('a past date and a missing e-mail are refused with 400 and nothing is stored', async () => {
+  test('a past date and a missing CPF are refused with 400 and nothing is stored', async () => {
     const before = dataOf<unknown[]>((await context.request({ method: 'GET', path: '/v1/reservations?channel=site', token: ownerToken })).body).length;
     const past = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: 'form-2', body: { ...base, checkIn: '2020-01-01', acceptsPrivacy: true } });
     expect(past.status).toBe(400);
-    const noEmail = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: 'form-3', body: { ...base, guestEmail: null, acceptsPrivacy: true } });
-    expect(noEmail.status).toBe(400);
+    const noCpf = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: 'form-3', body: { ...base, guestCpf: undefined, acceptsPrivacy: true } });
+    expect(noCpf.status).toBe(400);
     const after = dataOf<unknown[]>((await context.request({ method: 'GET', path: '/v1/reservations?channel=site', token: ownerToken })).body).length;
     expect(after).toBe(before);
   });

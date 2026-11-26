@@ -12,6 +12,7 @@ import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
 import { setLogSink } from '@/shared/logging/logger';
 
+import { buildValidCpf } from './cpfFixture';
 import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 let context: TestContext;
@@ -222,7 +223,7 @@ describe('A4 reservations from the site and the guest area', () => {
   const slug = environment.DEFAULT_TENANT_SLUG;
 
   test('A4.2 site request needs the privacy consent and lands as pending', async () => {
-    const base = { kind: 'lodging', guestName: 'João Lima', guestPhone: '(00) 99999-1234', guestEmail: 'joao@teste.local', checkIn: '2030-01-10', checkOut: '2030-01-12', guests: 4, notes: '' };
+    const base = { kind: 'lodging', guestName: 'João Lima', guestPhone: '(00) 99999-1234', guestEmail: 'joao@teste.local', guestCpf: buildValidCpf(900), checkIn: '2030-01-10', checkOut: '2030-01-12', guests: 4, notes: '' };
     const refused = await context.request({ method: 'POST', path: `/v1/public/${slug}/reservation-requests`, body: base, ip: 'site-1' });
     expect(refused.status).toBe(400);
     const created = await context.request({ method: 'POST', path: `/v1/public/${slug}/reservation-requests`, body: { ...base, acceptsPrivacy: true }, ip: 'site-1' });
@@ -232,12 +233,12 @@ describe('A4 reservations from the site and the guest area', () => {
   });
 
   test('A4.5 a guest only sees the reservations made in their own account', async () => {
-    const register = async (email: string) => {
-      const response = await context.request({ method: 'POST', path: `/v1/public/${slug}/guests`, body: { name: 'Ana', email, phone: '00999990001', password: 'senha-forte-1' }, ip: email });
+    const register = async (phone: string, seed: number) => {
+      const response = await context.request({ method: 'POST', path: `/v1/public/${slug}/guests`, body: { name: 'Ana', phone, cpf: buildValidCpf(seed) }, ip: phone });
       return (response.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
     };
-    const anaCookie = await register('ana@teste.local');
-    const beaCookie = await register('bea@teste.local');
+    const anaCookie = await register('00999990001', 901);
+    const beaCookie = await register('00999990002', 902);
     await context.request({
       method: 'POST', path: `/v1/public/${slug}/reservation-requests`, headers: { cookie: anaCookie }, ip: 'ana-request',
       body: { kind: 'event', guestName: 'Ana', guestPhone: '00999990001', guestEmail: 'ana@teste.local', checkIn: '2030-03-01', checkOut: null, guests: 50, notes: '', acceptsPrivacy: true },

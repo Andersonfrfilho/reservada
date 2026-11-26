@@ -77,6 +77,14 @@ na mesma empresa estaria resolvida. Mesmo assim, migrar hoje **não é viável s
 Mudaria a decisão: o `user-module` oferecer atributos por usuário (ou telefone) e sessão por cookie opaco, ou o Anderson aprovar a mudança de
 contrato do site e a migration de dados. Lacunas gerais registradas em `design-fase1.md` (22 e 23); nada do cliente piloto entra no SDK.
 
+## Decisão: login do hóspede por telefone + CPF (2026-11-26, dono)
+Substitui o login provisório e-mail/senha. Conta criada na pré-reserva (nome, telefone, CPF; e-mail opcional). Login = telefone + CPF, só leitura das
+próprias reservas. Migration aditiva `0011` (`email`/`password_hash` anuláveis, `cpf_hash`, `cpf_last_digits`, índice único parcial tenant+telefone).
+Contas e-mail/senha existentes: linhas mantidas, **sem entrada pela tela** (sem CPF não há como migrá-las; o hóspede refaz o acesso por uma nova
+pré-reserva). Segurança: HMAC com pepper de ambiente (sem criptografia de coluna, regra da casa), `timingSafeEqual` sobre digests, resposta única
+"Telefone ou CPF não conferem", bloqueio por telefone (conta existente ou não), limite por IP e IP+telefone. Risco aceito: telefone e CPF são
+semipúblicos; mitigado pelo bloqueio e por expor só dados do próprio hóspede. O bloqueio por telefone permite negar o login de um hóspede por 15 min.
+
 ## Decisão: migrations destrutivas (T4.2, 2026-11-26)
 
 Decidido pelo Anderson: **aceita-se perder o histórico de conversas e mensagens** do Pacote A (tabelas próprias

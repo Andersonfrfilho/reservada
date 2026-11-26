@@ -7,6 +7,7 @@ import { database } from '@/infra/database/connection';
 import { reservationClaimTokens, reservations, tenants } from '@/infra/database/schema';
 import { InboundWorker } from '@/modules/whatsapp/postgresInboundQueue';
 
+import { buildValidCpf } from './cpfFixture';
 import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 const SLUG = 'pousada-exemplo';
@@ -29,7 +30,7 @@ async function registerGuest(): Promise<string> {
   counter += 1;
   const response = await context.request({
     method: 'POST', path: `/v1/public/${SLUG}/guests`, ip: `followup-guest-${counter}`,
-    body: { name: 'Hóspede Teste', email: `followup${counter}@example.invalid`, phone: `3599777${String(1000 + counter)}`, password: 'senha-forte-123' },
+    body: { name: 'Hóspede Teste', phone: `3599777${String(1000 + counter)}`, cpf: buildValidCpf(counter) },
   });
   expect(response.status).toBe(201);
   return (response.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
@@ -68,32 +69,33 @@ describe('finding 1: claim limiter is spent only by authenticated guests, per gu
   });
 });
 
-describe('finding 2: login and sign-up limits per IP + e-mail', () => {
-  const login = (params: { readonly path: string; readonly email: string; readonly ip: string }) => context.request({
-    method: 'POST', path: params.path, ip: params.ip, body: { email: params.email, password: 'errada-123' },
-  });
-
-  test.each([
-    { label: 'staff login', path: '/v1/auth/login' },
-    { label: 'guest login', path: `/v1/public/${SLUG}/guests/login` },
-  ])('$label: one e-mail is limited, other e-mails behind the same IP are not', async ({ path }) => {
-    const ip = `followup-login-${path}`;
+describe('finding 2: login and sign-up limits per IP + account key', () => {
+  test('staff login: one e-mail is limited, other e-mails behind the same IP are not', async () => {
+    const login = (email: string) => context.request({ method: 'POST', path: '/v1/auth/login', ip: 'followup-login-staff', body: { email, password: 'errada-123' } });
     const statuses: number[] = [];
-    for (let attempt = 0; attempt < 12; attempt += 1) statuses.push((await login({ path, email: 'ninguem@example.invalid', ip })).status);
+    for (let attempt = 0; attempt < 12; attempt += 1) statuses.push((await login('ninguem@example.invalid')).status);
     expect(statuses).toContain(429);
-    expect((await login({ path, email: 'outro@example.invalid', ip })).status).not.toBe(429);
+    expect((await login('outro@example.invalid')).status).not.toBe(429);
   });
 
-  test('guest sign-up: the same e-mail repeated from one IP is limited, a different one is not', async () => {
+  test('guest login: one phone is limited, other phones behind the same IP are not', async () => {
+    const ip = 'followup-login-guest';
+    const login = (phone: string) => context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/login`, ip, body: { phone, cpf: buildValidCpf(1) } });
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 12; attempt += 1) statuses.push((await login('00999000111')).status);
+    expect(statuses).toContain(429);
+    expect((await login('00999000222')).status).not.toBe(429);
+  });
+
+  test('guest sign-up: the same phone repeated from one IP is limited, a different one is not', async () => {
     const ip = 'followup-register-ip';
-    const register = (email: string) => context.request({
-      method: 'POST', path: `/v1/public/${SLUG}/guests`, ip,
-      body: { name: 'Hóspede', email, phone: '00999000000', password: 'senha-forte-123' },
+    const register = (phone: string) => context.request({
+      method: 'POST', path: `/v1/public/${SLUG}/guests`, ip, body: { name: 'Hóspede', phone, cpf: buildValidCpf(2) },
     });
     const statuses: number[] = [];
-    for (let attempt = 0; attempt < 12; attempt += 1) statuses.push((await register('repetido@example.invalid')).status);
+    for (let attempt = 0; attempt < 12; attempt += 1) statuses.push((await register('00999000333')).status);
     expect(statuses).toContain(429);
-    expect((await register('diferente@example.invalid')).status).toBe(201);
+    expect((await register('00999000444')).status).toBe(201);
   });
 });
 

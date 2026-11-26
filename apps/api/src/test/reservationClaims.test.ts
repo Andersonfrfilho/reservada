@@ -6,6 +6,7 @@ import { database } from '@/infra/database/connection';
 import { reservationClaimTokens, reservations, tenants } from '@/infra/database/schema';
 import { hashToken } from '@/modules/staff/shared/tokens';
 
+import { buildValidCpf } from './cpfFixture';
 import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 const SLUG = 'pousada-exemplo';
@@ -28,7 +29,7 @@ async function registerGuest(): Promise<string> {
   counter += 1;
   const response = await context.request({
     method: 'POST', path: `/v1/public/${SLUG}/guests`, ip: `claim-guest-${counter}`,
-    body: { name: 'Hóspede Teste', email: `claim${counter}@example.invalid`, phone: `3599888${String(1000 + counter)}`, password: 'senha-forte-123' },
+    body: { name: 'Hóspede Teste', phone: `3599888${String(1000 + counter)}`, cpf: buildValidCpf(counter + 500) },
   });
   expect(response.status).toBe(201);
   return (response.headers.get('set-cookie') ?? '').split(';')[0] ?? '';

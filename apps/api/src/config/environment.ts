@@ -13,6 +13,7 @@ const environmentSchema = z
     PORT: z.coerce.number().int().positive().default(4100),
     DATABASE_URL: z.string().url(),
     JWT_SECRET: z.string().min(32),
+    GUEST_IDENTITY_PEPPER: z.string().min(32).optional(),
     PUBLIC_BASE_URL: z.string().url(),
     PANEL_ORIGIN: z.string().url(),
     SITE_ORIGIN: z.string().url(),
@@ -34,6 +35,9 @@ const environmentSchema = z
     // Staging shares the production image (NODE_ENV=production); a dev/test APP_ENV there would be a misconfiguration.
     if (value.NODE_ENV === 'production' && value.APP_ENV !== undefined && !PRODUCTION_RUNTIME_APP_ENVIRONMENTS.has(value.APP_ENV)) {
       context.addIssue({ code: 'custom', path: ['APP_ENV'], message: 'must be absent, "staging" or "production" when NODE_ENV=production' });
+    }
+    if (value.NODE_ENV !== 'test' && !value.GUEST_IDENTITY_PEPPER) {
+      context.addIssue({ code: 'custom', path: ['GUEST_IDENTITY_PEPPER'], message: 'required outside test (keyed hash of the guest CPF)' });
     }
     if (value.WHATSAPP_MODE !== WHATSAPP_MODE.META) {
       if (resolveAppEnvironment(value) === 'production') {

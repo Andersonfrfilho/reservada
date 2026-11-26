@@ -6,6 +6,7 @@ import { parseEnvironment } from '@/config/environment';
 const BASE = {
   DATABASE_URL: 'postgres://user:password@localhost:5442/reservada_test',
   JWT_SECRET: 'x'.repeat(32),
+  GUEST_IDENTITY_PEPPER: 'p'.repeat(32),
   PUBLIC_BASE_URL: 'https://reservada.example.com',
   PANEL_ORIGIN: 'https://reservada.example.com',
   SITE_ORIGIN: 'https://reservada.example.com',

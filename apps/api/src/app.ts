@@ -97,7 +97,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const advanceOrdersService = new AdvanceOrdersService(database, realtimeHub);
   const mediaStore = new DatabaseTenantMediaStore(database);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
-  const guestsService = new GuestsService(database, reservationsService);
+  const guestsService = new GuestsService(database, reservationsService, environment.GUEST_IDENTITY_PEPPER ?? '');
   const reservationClaimsService = new ReservationClaimsService(database, environment.PUBLIC_BASE_URL, environment.SITE_BASE_PATH);
   const whatsapp = createWhatsAppModule({
     environment, database, realtimeHub, tenantsService, contactsRepository, botTexts, now: params.now, graphBaseUrl: params.graphBaseUrl,

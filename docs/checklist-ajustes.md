@@ -84,8 +84,8 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 63 | Borda branca no foco dos campos de data (e campos compostos) | ✅ período e tags; demais na auditoria | — |
 | 64 | Dashboard (início do painel) | ⏸ API pronta; tela pausada (foco no essencial) | — |
 | 65 | Menu lateral em categorias, recolhível, com busca (Ctrl+K) | 🟡 | — |
-| 66 | Papéis e permissões (matriz por área e ação, papéis personalizados) | ⏳ | — |
-| 67 | Equipe: lista pelo §7, "Papel" no mesmo visual, avatar com iniciais | ⏳ | — |
+| 66 | Papéis e permissões (matriz por área e ação, papéis personalizados) | ⏸ pausado (foco no essencial); desenho: tabelas staff_roles/staff_role_grants, capacidades área:ação derivando as 14 permissões atuais, só o dono altera papéis | — |
+| 67 | Equipe: lista pelo §7, "Papel" no mesmo visual, avatar com iniciais | 🟡 (paginação no navegador; equipe ≤200) | equipe-*.png |
 | 68 | Todos os campos com a mesma altura, borda, fundo e fonte (tokens de campo) | 🟡 parcial (multisseleção, hora e calendário na auditoria) | — |
 | 69 | Selects e pop-ups abrindo dentro da tela (sem quebrar para a direita) | 🟡 painel medido; site falta abrir nos diálogos | select-borda-*.png |
 | 71 | Agenda em grade (unidades × dias), só visualização | ⏸ depois (decisão do dono) | tela-painel-agenda.jpg |
@@ -118,4 +118,5 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | R22 | SDK grava todo arquivo do simulador como audio/ogg; customers-ui sem telefone na lista; customer-module sem busca por documento | ⏳ PR geral |
 | R23 | Caixas de seleção de linha nativas (só com a cor do painel) | ⏳ |
 | R24 | Tabelas da figurinha criadas fora do journal de migrations (passar para migration Drizzle na integração) | ⏳ |
+| R25 | Tokens de campo definidos em dois lugares (base.css e fieldTokens.css) — unificar na integração | ⏳ |
 | R14 | Pré-reservas de teste do hóspede fictício no banco do cliente piloto (RES-ADS5R, RES-7298H…) | ⏳ limpar |

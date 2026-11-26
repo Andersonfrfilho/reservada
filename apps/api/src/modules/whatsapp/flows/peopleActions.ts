@@ -87,7 +87,7 @@ export function createPeopleActions(services: BotFlowServices): FlowActions {
       const count = Number(NUMBER_PATTERN.exec(raw)?.[1]);
       const maximum = await maximumPeople({ services, tenantId: session.companyId, category, context });
       // Before a package is chosen, a larger group is fine here: the "no package holds that many" answer comes with the list.
-      const limit = isPackageKnown(context) ? maximum : MAXIMUM_GUESTS;
+      const limit = category === 'order' || isPackageKnown(context) ? maximum : MAXIMUM_GUESTS;
       if (Number.isInteger(count) && count >= 1 && count <= limit) return { context: passedCheck({ [contextKey]: count }) };
       const isOverCapacity = Number.isInteger(count) && count > maximum && maximum < MAXIMUM_GUESTS && isPackageKnown(context);
       const message = await botTexts.renderBotText({

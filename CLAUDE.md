@@ -145,6 +145,33 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
 
 Antes de escrever qualquer peça de WhatsApp, robô/fluxo, simulador, painel de conversas, login, catálogo, modelos de
 mensagem ou agenda, consultar `../adatechnology-packages/docs/CATALOGO.md` e usar o módulo. O Pacote A foi escrito à mão
+- Sino da equipe (2026-11-26): `notification-module` (canal inbox, SSE em `/v1/notifications/stream`) + `notification-ui` (`NotificationBell`/`NotificationList`) no topo do painel
+  (`notification/NotificationCenter.tsx`). Avisos pelo `StaffNotifier.notifyStaff({ tenantId, category, title, link, message?, dedupeKey? })`
+  (`modules/notification/`, também em `application.services.notifyStaff`): destinatários = equipe ativa com a permissão da categoria
+  (`CATEGORY_PERMISSION`; certificado = só dono). Emitido por `ReservationsService.onCreated`, `AdvanceOrdersService.onCreated` e o hook `human-requested`;
+  best effort, sem CPF/telefone no texto. Som e aviso do navegador: por aparelho (localStorage), permissão só no clique.
+- Reserva de mesa e pedido pelo site (2026-11-26, migration 0012): "Reservar mesa" (landing e detalhe do restaurante) abre `TableBookingDialog` (dia no seletor em modo `isSingleDate`
+  só nos dias abertos, horário em faixas de 30 min dentro do funcionamento, pessoas, nome, telefone, CPF sem sessão, mensagem, pratos opcionais com quantidade e observação).
+  `POST /v1/public/:slug/table-bookings` cria reserva `kind='restaurant'` (`reservations.reserved_time` HH:MM, sem pacote, fora da constraint de sobreposição) e, com pratos,
+  um pedido `channel='site'` ligado a ela (`advance_orders.reservation_id`, `advance_order_items.note`); tudo em `SiteBookingsService`
+  (`modules/reservations/siteBookings.service.ts`), com as mesmas regras do robô: data de hoje em diante, horário dentro de `tableBookingHours.ts` (único leitor do horário) e prato
+  servido no dia e hora (`availableItems`). `GET /v1/public/:slug/menu?date&time` lista os pratos servidos então. Hóspede logado com hospedagem pede pratos em
+  `POST /v1/public/:slug/guests/me/orders` (`reservationCode` da própria estadia, dia dentro da estadia). Painel: filtro Tipo em Reservas (`?kind=`, etiqueta "Mesa", confirmar/recusar como as demais)
+  e filtro/etiqueta Canal em Pedidos (`?channel=whatsapp|site`), com link para a reserva. Pagamento sempre no local.
+- Figurinha de boas-vindas (2026-11-26): o nó `welcome_sticker` (ação `send_sticker`) abre o grafo `main`; `createWelcomeStickerAction` manda um WebP estático 512x512 (≤100 KB, fundo transparente, `sendMedia({ asSticker: true })`) gerado
+  com `sharp` (módulo `modules/bot/welcomeSticker/`) a partir do **logo** da empresa, ou do **símbolo** quando o logo é largo (proporção > 1,5) ou só há símbolo. Sem logo nem símbolo não envia nada (nunca usa a marca do produto).
+  Guardada em `product_images` e regerada sozinha quando a imagem da marca muda (`source_key`) ou em "Gerar de novo". Ajustes por empresa em Robô → Figurinha (`/v1/bot/welcome-sticker`, `bot:manage`): ligada por padrão, "só no
+  primeiro contato" (padrão; `welcome_sticker_deliveries` com claim atômico por telefone) ou "a cada nova conversa". Tabelas `welcome_sticker_settings`/`welcome_sticker_deliveries` criadas por `ensureWelcomeStickerTables`
+  (fora do journal do drizzle, como `whatsapp_media_objects`). O transcript guarda `payload.mediaUrl` (link público estável) e `conversationViews` o repassa. Depende do contracts/provider/module com `asSticker` (PR draft no adatechnology-packages,
+  branch `feat/send-sticker`); quando sair, trocar o corpo de `welcomeStickerAction.ts` por `createSendStickerAction`.
+- Exportação de listas (2026-11-26): `GET /v1/exports/<área>?format=csv|xlsx&scope=all|page&<filtros da lista>` (`reservations`, `orders`, `customers`, `audit`, `documents`, `staff`; `modules/exports/`, `shared/http/listExport.ts`). Roda o handler da própria lista (mesma permissão, busca, filtros e ordenação), CSV em streaming (BOM, `;`, vírgula decimal, aspa simples antes de `=+-@`), XLSX por `write-excel-file`; teto de 20.000 linhas (422 `EXPORT_TOO_LARGE`), 20 pedidos/min por usuário, auditoria `list.exported` (área, formato, escopo, linhas, filtros; a busca vira `[informada]`). Painel: `ExportMenu` + total em `FilterBar` (Reservas, Pedidos, Clientes, Atividade). Documentos e Usuários têm o endpoint e esperam o slot `renderExport` do PR draft adatechnology-packages#40 (Novidades também, sem endpoint ainda); Conversas filtra em memória no SDK, falta lista paginada no servidor.
+- Robô, mensagens ricas (2026-11-26): "Posso ajudar em mais algo?" tem Ver menu, Chamar a equipe e Não, obrigado (`goodbye`, encerra); `{{horarioAtendimento}}` e `{{statusAgora}}`
+  (`modules/bot/shared/businessHoursSummary.ts`, pelo horário e exceções da empresa) valem em qualquer texto do robô e no catálogo do editor; "Quantas pessoas" é lista (1 a 6, 7 a 10, mais de 10, limitada pela
+  capacidade dos pacotes; número digitado vale; `peopleNodes.ts`/`peopleActions.ts`); links são botão `cta_url` e "Como chegar" é localização nativa de `site_settings.location` (ações `send_cta_url`/`send_location`
+  do SDK; `ctaUrlNode`/`locationNodes`); resumo em blocos com Confirmar/Corrigir/Cancelar (`summaryBuilders.ts`), código sozinho em monoespaçado, e a oferta única de mesa depois da hospedagem
+  (grafo `table`, `tableActions.ts`, mesma reserva `restaurant` do site). Textos já salvos de uma empresa não mudam sozinhos: "Restaurar padrão" em Robô → Textos. Depende das branches do SDK
+  `feat/flow-global-cancel-back` (PR draft #36) com o dist sobreposto em `node_modules` (backup `dist.orig`).
+- Dinheiro em centavos inteiros (exato; a regra de banco proíbe ponto flutuante).
 por engano (só `meta-whatsapp-provider` veio do SDK) e está sendo migrado — plano em `specs/003-migracao-sdks/plan.md`.
 Nos SDKs só entra melhoria geral; nada de empresa específica nem do Reservada.
 

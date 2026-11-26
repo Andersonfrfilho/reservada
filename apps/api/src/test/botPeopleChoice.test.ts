@@ -112,3 +112,14 @@ describe('"Quantas pessoas vêm?" as a list', () => {
     expect(optionIdsOf(replies.at(-1))).toEqual(['1', '2', '3', '4', '5', '6', 'range_7_10', 'more_than_10']);
   });
 });
+
+describe('order people limit', () => {
+  test('more than 200 people in the advance order is refused', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('advance_order', 'list');
+    await chat.text('12/12');
+    await chat.text('12:30');
+    expect(bodiesOf(await chat.text('201'))).toContain('Pode me mandar só o número');
+  });
+});

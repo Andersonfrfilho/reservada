@@ -1,8 +1,11 @@
 # Matriz E2E do robô de WhatsApp (simulador)
 
-Executada contra a API local em modo simulador (`/v1/simulator/inbound`), com dados fictícios de um cliente piloto, em 2026-11-26 (quinta, 19h: fora do horário de atendimento). Cada linha abaixo foi realmente executada por um script que envia as mensagens, lê as respostas do robô e confere o texto/opções esperados. Nada aqui é marcado como passou sem execução.
+Executada contra a API local em modo simulador (`/v1/simulator/inbound`, porta 4120), com dados fictícios de um cliente piloto, em 2026-11-26 (quinta, noite: fora do horário de atendimento), **numa única rodada com os 139 cenários**. Cada linha foi realmente executada por um script que envia as mensagens, lê as respostas do robô e confere o texto, as opções, os botões de link e a localização esperados. Nada aqui é marcado como passou sem execução.
 
-Os testes automatizados que travam o comportamento: `apps/api/src/test/botGlobalCommands.test.ts` (comandos globais), `botDateConfirmation.test.ts` (datas) e `botFlows.test.ts` (fluxos, com relógio injetado para dentro e fora do horário).
+Os testes automatizados que travam o comportamento (banco de teste privado): `apps/api/src/test/botGlobalCommands.test.ts` (comandos globais), `botDateConfirmation.test.ts` (datas), `botFlows.test.ts` (fluxos, relógio injetado), `botAnythingElse.test.ts` (Não, obrigado e horário), `botPeopleChoice.test.ts` (lista de pessoas), `botLinksAndLocation.test.ts` (botões de link e localização), `botSummaryAndFix.test.ts` (resumo e Corrigir), `botTableCrossSell.test.ts` (mesa na estadia) e `businessHoursSummary.test.ts`.
+
+Antes da rodada, os 11 textos do robô que mudaram de padrão (boas-vindas, atendente, cancelamento, confirmações, links, pessoas) foram restaurados ao padrão novo nesta base: todos estavam salvos com o padrão antigo (conferido igual), então nenhuma edição do dono foi perdida. Num deploy, cada empresa precisa do mesmo passo (Robô → Textos → "Restaurar padrão") para receber os textos novos; texto já editado ou salvo continua valendo.
+
 
 ## Regra dos comandos globais
 
@@ -13,13 +16,14 @@ Os testes automatizados que travam o comportamento: `apps/api/src/test/botGlobal
 - `menu`/`início`: menu principal (e zera o histórico do "voltar"). `atendente`/`humano`: chama a equipe.
 - Decisão registrada: a palavra-chave "cancelar" da dúvida frequente de cancelamento deixa de responder quando a mensagem é só "cancelar"; "quero cancelar a reserva" continua indo para a dúvida.
 
-## Resultado: 112/112 cenários passaram
+
+## Resultado: 139/139 cenários passaram
 
 ### Menu principal
 
 | Cenário | Resultado | Observação |
 |---|---|---|
-| caminho feliz: oi mostra boas-vindas e menu | passou | reexecutado isolado: a 1ª execução reaproveitou um número de teste com conversa antiga |
+| caminho feliz: oi mostra boas-vindas e menu | passou |  |
 | texto fora do menu -> mensagem "não entendi" e repete o menu | passou |  |
 | frase com "sair" NÃO cancela ("quero sair para jantar dia 10") | passou |  |
 | comando "sair" no primeiro passo (menu) | passou |  |
@@ -177,75 +181,71 @@ Os testes automatizados que travam o comportamento: `apps/api/src/test/botGlobal
 | pedido antecipado: Natal | passou |  |
 | data inválida não é confirmada | passou |  |
 
+### Posso ajudar em mais algo
+
+| Cenário | Resultado | Observação |
+|---|---|---|
+| botões: Ver menu, Chamar a equipe, Não obrigado | passou |  |
+| "Não, obrigado" despede-se com o status e encerra | passou |  |
+| dúvidas continuam acessíveis pelo menu | passou |  |
+
+### Horário nas mensagens
+
+| Cenário | Resultado | Observação |
+|---|---|---|
+| boas-vindas com status e horário compacto | passou |  |
+| primeira mensagem traz status e "Equipe: Seg a sex" | passou |  |
+| despedida ("sair") traz o status | passou |  |
+| atendente (fora do horário) traz status e horário | passou |  |
+
+### Quantas pessoas (lista)
+
+| Cenário | Resultado | Observação |
+|---|---|---|
+| lista 1 a 6, 7 a 10 e mais de 10 | passou |  |
+| toque em "3 pessoas" segue para os pacotes | passou |  |
+| número digitado continua valendo | passou |  |
+| "7 a 10" pede o número exato e recusa fora da faixa | passou |  |
+| "Mais de 10" pede o número exato | passou |  |
+| digitar 8 vale 8 pessoas, não a oitava linha | passou |  |
+| pedido antecipado usa a mesma lista | passou |  |
+
+### Botões de link
+
+| Cenário | Resultado | Observação |
+|---|---|---|
+| pacote: "Ver fotos e detalhes" abre a página do próprio pacote (sem URL crua) | passou |  |
+| cardápio: "Ver cardápio" | passou |  |
+| "Ver no site": botão e, se a empresa tem localização, o pino nativo | passou |  |
+
+### Resumo e confirmação
+
+| Cenário | Resultado | Observação |
+|---|---|---|
+| reserva: blocos de pacote, estadia (dia da semana e noites), hóspedes e valor | passou |  |
+| Corrigir pergunta o campo e volta ao resumo (pessoas e nome) | passou |  |
+| Corrigir datas volta ao resumo com as datas novas | passou |  |
+| Voltar ao resumo e Cancelar não gravam nada | passou |  |
+| pedido: blocos (pedido, quando, em nome de) e Corrigir pessoas | passou |  |
+
+### Código sozinho e link
+
+| Cenário | Resultado | Observação |
+|---|---|---|
+| reserva registrada: código em monoespaçado sozinho e botão "Acompanhar reserva" | passou |  |
+| pedido registrado: código em monoespaçado sozinho | passou |  |
+
+### Mesa durante a estadia
+
+| Cenário | Resultado | Observação |
+|---|---|---|
+| oferta única depois da hospedagem e reserva de mesa nos dias da estadia | passou |  |
+| "Agora não" encerra e uma segunda hospedagem não repete a oferta | passou |  |
+| evento não recebe a oferta de mesa | passou |  |
+
 ## Trechos de conversa (reais)
 
-**Cancelar no meio da hospedagem**
-
-```text
-> t:oi
-Que bom te ver de novo, Ana! 😊
----
-Como posso te ajudar hoje? Toque em *Ver opções* e escolha 👇 [lodging_packages=🏡 Hospedagem | event_packages=🎉 Eventos e festas | restaurant_menu=🍲 Restaurante | advance_order=🍽️ Pedido antecipado | reservation_request
-> l:lodging_packages
-Para mostrar só os pacotes que cabem no seu grupo, preciso de duas informações: a data e quantas pessoas 😊 A equipe confirma a disponibilidade depois.
----
-Qual a data de entrada? 📅 (ex.: 12/12)
-> t:12/12
-Entrada no sábado, 12/12/2026 📅
----
-E a data de saída?
-> t:14/12
-Saída na segunda-feira, 14/12/2026 📅
-2 noites, de sábado 12/12 a segunda 14/12
----
-Quantas pessoas vêm? 👨‍👩‍👧‍👦
-> t:sair
-Tudo bem! Cancelei por aqui. Quando quiser, é só mandar um oi 😊
-```
-
-**Voltar no passo do meio**
-
-```text
-> t:oi
-Que bom te ver de novo, Ana! 😊
----
-Como posso te ajudar hoje? Toque em *Ver opções* e escolha 👇 [lodging_packages=🏡 Hospedagem | event_packages=🎉 Eventos e festas | restaurant_menu=🍲 Restaurante | advance_order=🍽️ Pedido antecipado | reservation_request
-> l:lodging_packages
-Para mostrar só os pacotes que cabem no seu grupo, preciso de duas informações: a data e quantas pessoas 😊 A equipe confirma a disponibilidade depois.
----
-Qual a data de entrada? 📅 (ex.: 12/12)
-> t:12/12
-Entrada no sábado, 12/12/2026 📅
----
-E a data de saída?
-> t:14/12
-Saída na segunda-feira, 14/12/2026 📅
-2 noites, de sábado 12/12 a segunda 14/12
----
-Quantas pessoas vêm? 👨‍👩‍👧‍👦
-> t:voltar
-E a data de saída?
-> t:15/12
-Saída na terça-feira, 15/12/2026 📅
-3 noites, de sábado 12/12 a terça 15/12
----
-Quantas pessoas vêm? 👨‍👩‍👧‍👦
-```
-
-**Frase com "sair" não cancela**
-
-```text
-> t:oi
-Que bom te ver de novo, Ana! 😊
----
-Como posso te ajudar hoje? Toque em *Ver opções* e escolha 👇 [lodging_packages=🏡 Hospedagem | event_packages=🎉 Eventos e festas | restaurant_menu=🍲 Restaurante | advance_order=🍽️ Pedido antecipado | reservation_request
-> t:quero sair para jantar dia 10
-Nosso restaurante está em fase de abertura e atende com pedido antecipado 🍲 Faça seu pedido com pelo menos 1 dia de antecedência para a cozinha preparar tudo com carinho.
----
-Posso te ajudar em mais alguma coisa? 💚 [faq=❓ Outr
-```
-
-**Data com feriado e noites**
+**Reserva, código sozinho, botão de link e oferta de mesa**
 
 ```text
 > t:oi
@@ -253,30 +253,316 @@ Posso te ajudar em mais alguma coisa? 💚 [faq=❓ Outr
 ---
 Oi, Ana! 🌿 Que alegria receber você aqui no *Cliente piloto*.
 
-Sou a assistente virtual e vou te ajudar rapidinho, a qualquer hora do dia.
+Sou a assistente virtual e atendo 24 horas, todos os dias.
+
+Agora estamos fora do horário; a equipe volta amanhã às 8h 🌙
+🕗 Equipe: Seg a sáb: 8h–18h · Dom: fechado
 ---
-Como posso te ajudar hoje? Toque em *Ver opções* e escolha 👇 [lodging_packages=🏡 Hospedagem | event_pack
+Como posso te ajudar hoje? Toque em *Ver opções* e escolha 👇 [lodging_packages=🏡 Hospedagem | event_packages=🎉 Eventos e festas | restaurant_menu=🍲 Restaurante | advance_order=🍽️ Pedido antecipado | reservation_request=📝 Pedido de reserva | site_link=🌐 Ver no site | faq=❓ Dúvidas frequentes | human=🙋 Falar com a equipe]
+> l:reservation_request
+Que maravilha! 🥰 Vou anotar seu pedido de reserva e nossa equipe confere a disponibilidade para você.
+---
+É para hospedagem ou para um evento? [lodging=🏡 Hospedagem | event=🎉 Evento]
+> b:lodging
+Já sabe qual pacote quer? Se ainda não sabe, tudo bem 😉 [f7648476-5758-42b9-9aae-24297e8136ff=📦 [nome] | 1f72c204-d2a5-4135-bab9-c29940d1af0d=📦 Chalé 1 | 99934689-b1e7-4941-8440-d8d9133fdf97=📦 Chalé 2 | 80e0737f-a35e-45fd-bf9b-2f1f1a0e1665=📦 Chalé 3 | 80eb309e-ad52-4b82-8218-2ed746d6c07d=📦 Chalé 4 | 54cfbaf9-1f52-4939-b93a-444a93c9ea70=📦 Chalé 5 | none=🤷 Ainda não sei]
+> l:f7648476-5758-42b9-9aae-24297e8136ff
+Qual a data de entrada? 📅 (ex.: 12/12)
+> t:12/12
+Entrada no sábado, 12/12/2026 📅
+---
+E a data de saída?
+> t:14/12
+Saída na segunda-feira, 14/12/2026 📅
+2 noites, de sábado 12/12 a segunda 14/12
+---
+Quantas pessoas vêm? 👨‍👩‍👧‍👦 Toque em *Escolher* ou escreva o número. [1=1 pessoa | 2=2 pessoas | 3=3 pessoas | 4=4 pessoas | 5=5 pessoas | 6=6 pessoas | range_7_10=7 a 10 pessoas]
+> t:2
+Em nome de quem fica o pedido? Se for outro nome, é só escrever. [profile=✅ Ana]
+> b:profile
+Quer contar mais alguma coisa? Pet, aniversário, alguma necessidade especial… Se não, toque em *Sem observação*. [skip=⏭️ Sem observação]
+> b:skip
+Confere se está tudo certinho 👇
+
+*Resumo da reserva*
+
+*📦 Pacote*
+[nome]
+[nome] com suíte japonesa, quarto amplo, sofá-cama, cozinha com fogão a lenha e 4 vagas, mais acesso à Sede das 8h às 18h (piscina, s…
+👥 Até 8 hóspedes
+_Caução de R$ 800 a R$ 1.000. Pet bem-vindo na [nome]._
+
+*📅 Estadia*
+Entrada: sábado, 12/12/2026
+Saída: segunda-feira, 14/12/2026
+2 noites
+
+*🙋 Hóspedes*
+2 pessoas
+Nome: Ana Souza
+
+*💰 Valor*
+A partir de *R$ 4.500,00*
+_Valor final confirmado pela equipe_
+---
+Está tudo certo? Toque em *Confirmar* para enviar ou em *Corrigir* para mudar algo. [confirm=✅ Confirmar | fix=✏️ Corrigir | cancel=❌ Cancelar]
+> b:confirm
+Prontinho! 🎉 Seu pedido de reserva foi anotado. O código vem na mensagem abaixo 👇
+
+Nossa equipe confere a disponibilidade e te responde por aqui. A data só fica garantida depois da nossa confirmação.
+---
+```RES-UWMMG```
+---
+Acompanhe sua reserva pelo site 👇 {LINK Acompanhar reserva -> http://localhost:4120/conta?vincular=889e048e206ab94384e5e9dbc19c0f7b534e8e87fe0cd9660ad1d1f81bc81711}
+---
+Quer reservar mesa durante a sua estadia? 🍲 [table=🍽️ Reservar mesa | no=Agora não]
+> b:table
+Em qual dia da sua estadia? Toque em *Escolher* 👇 [2026-12-12=🍽️ sábado 12/12 | 2026-12-14=🍽️ segunda 14/12]
+> l:2026-12-12
+Para que horas? 🕐 Pode escrever assim: *12:30*
+> t:23:30
+Nesse horário o restaurante não atende 😕 Pode escolher outro? Ex.: *12:30*
+---
+Para que horas? 🕐 Pode escrever assim: *12:30*
+> t:12:00
+Para quantas pessoas? 👨‍👩‍👧 Toque em *Escolher* ou escreva o número. [1=1 pessoa | 2=2 pessoas | 3=3 pessoas | 4=4 pessoas | 5=5 pessoas | 6=6 pessoas | range_7_10=7 a 10 pessoas | more_than_10=Mais de 10 pessoas]
+> l:2
+Confere sua mesa 👇
+
+*Resumo da mesa*
+
+*🍽️ Mesa no restaurante*
+sábado, 12/12/2026
+Horário: 12:00
+
+*🙋 Reserva*
+2 pessoas
+Nome: Ana Souza
+---
+Está tudo certo? Toque em *Confirmar* para enviar ou em *Corrigir* para mudar algo. [confirm=✅ Confirmar | fix=✏️ Corrigir | cancel=❌ Cancelar]
+> b:confi
+```
+
+**Resumo em blocos e Corrigir**
+
+```text
+> t:oi
+
+---
+Oi, Ana! 🌿 Que alegria receber você aqui no *Cliente piloto*.
+
+Sou a assistente virtual e atendo 24 horas, todos os dias.
+
+Agora estamos fora do horário; a equipe volta amanhã às 8h 🌙
+🕗 Equipe: Seg a sáb: 8h–18h · Dom: fechado
+---
+Como posso te ajudar hoje? Toque em *Ver opções* e escolha 👇 [lodging_packages=🏡 Hospedagem | event_packages=🎉 Eventos e festas | restaurant_menu=🍲 Restaurante | advance_order=🍽️ Pedido antecipado | reservation_request=📝 Pedido de reserva | site_link=🌐 Ver no site | faq=❓ Dúvidas frequentes | human=🙋 Falar com a equipe]
+> l:reservation_request
+Que maravilha! 🥰 Vou anotar seu pedido de reserva e nossa equipe confere a disponibilidade para você.
+---
+É para hospedagem ou para um evento? [lodging=🏡 Hospedagem | event=🎉 Evento]
+> b:lodging
+Já sabe qual pacote quer? Se ainda não sabe, tudo bem 😉 [f7648476-5758-42b9-9aae-24297e8136ff=📦 [nome] | 1f72c204-d2a5-4135-bab9-c29940d1af0d=📦 Chalé 1 | 99934689-b1e7-4941-8440-d8d9133fdf97=📦 Chalé 2 | 80e0737f-a35e-45fd-bf9b-2f1f1a0e1665=📦 Chalé 3 | 80eb309e-ad52-4b82-8218-2ed746d6c07d=📦 Chalé 4 | 54cfbaf9-1f52-4939-b93a-444a93c9ea70=📦 Chalé 5 | none=🤷 Ainda não sei]
+> l:f7648476-5758-42b9-9aae-24297e8136ff
+Qual a data de entrada? 📅 (ex.: 12/12)
+> t:12/12
+Entrada no sábado, 12/12/2026 📅
+---
+E a data de saída?
+> t:14/12
+Saída na segunda-feira, 14/12/2026 📅
+2 noites, de sábado 12/12 a segunda 14/12
+---
+Quantas pessoas vêm? 👨‍👩‍👧‍👦 Toque em *Escolher* ou escreva o número. [1=1 pessoa | 2=2 pessoas | 3=3 pessoas | 4=4 pessoas | 5=5 pessoas | 6=6 pessoas | range_7_10=7 a 10 pessoas]
+> t:2
+Em nome de quem fica o pedido? Se for outro nome, é só escrever. [profile=✅ Ana]
+> b:profile
+Quer contar mais alguma coisa? Pet, aniversário, alguma necessidade especial… Se não, toque em *Sem observação*. [skip=⏭️ Sem observação]
+> b:skip
+Confere se está tudo certinho 👇
+
+*Resumo da reserva*
+
+*📦 Pacote*
+[nome]
+[nome] com suíte japonesa, quarto amplo, sofá-cama, cozinha com fogão a lenha e 4 vagas, mais acesso à Sede das 8h às 18h (piscina, s…
+👥 Até 8 hóspedes
+_Caução de R$ 800 a R$ 1.000. Pet bem-vindo na [nome]._
+
+*📅 Estadia*
+Entrada: sábado, 12/12/2026
+Saída: segunda-feira, 14/12/2026
+2 noites
+
+*🙋 Hóspedes*
+2 pessoas
+Nome: Ana Souza
+
+*💰 Valor*
+A partir de *R$ 4.500,00*
+_Valor final confirmado pela equipe_
+---
+Está tudo certo? Toque em *Confirmar* para enviar ou em *Corrigir* para mudar algo. [confirm=✅ Confirmar | fix=✏️ Corrigir | cancel=❌ Cancelar]
+> b:fix
+Claro! O que você quer corrigir? [dates=📅 Datas | people=👥 Pessoas | name=🙋 Nome | package=📦 Pacote | back=↩️ Voltar ao resumo]
+> l:people
+Quantas pessoas vêm? 👨‍👩‍👧‍👦 Toque em *Escolher* ou escreva o número. [1=1 pessoa | 2=2 pessoas | 3=3 pessoas | 4=4 pessoas | 5=5 pessoas | 6=6 pessoas | range_7_10=7 a 10 pessoas]
+> l:1
+Confere se está tudo certinho 👇
+
+*Resumo da reserva*
+
+*📦 Pacote*
+[nome]
+[nome] com suíte japonesa, quarto amplo, sofá-cama, cozinha com fogão a lenha e 4 vagas, mais acesso à Sede das 8h às 18h (piscina, s…
+👥 Até 8 hóspedes
+_Caução de R$ 800 a R$ 1.000. Pet bem-vindo na [nome]._
+
+*📅 Estadia*
+Entrada: sábado, 12/12/2026
+Saída: segunda-feira, 14/12/2026
+2 noites
+
+*🙋 Hóspedes*
+1 pessoa
+Nome: Ana Souza
+
+*💰 Valor*
+A partir de *R$ 4.500,00*
+_Valor final confirmado pela equipe_
+---
+Está tudo certo? Toque em *Confirmar* para enviar ou em *Corrigir* para mudar algo. [confirm=✅ Confirmar | fix=✏️ Corrigir | cancel=❌ Cancelar]
+> b:fix
+Claro! O que você quer corrigir? [dates=📅 Datas | people=👥 Pessoas | name=🙋 Nome | package=📦 Pacote | back=↩️ Voltar ao resumo]
+> l:name
+Em nome de quem fica o pedido?
+> t:Maria Souza
+Confere se está tudo certinho 👇
+
+*Resumo da reserva*
+
+*📦 Pacote*
+[nome]
+[nome] com suíte japonesa, quarto amplo, sofá-cama, cozinha com fogão a lenha
+```
+
+**Botão de link no pacote**
+
+```text
+> t:oi
+
+---
+Oi, Ana! 🌿 Que alegria receber você aqui no *Cliente piloto*.
+
+Sou a assistente virtual e atendo 24 horas, todos os dias.
+
+Agora estamos fora do horário; a equipe volta amanhã às 8h 🌙
+🕗 Equipe: Seg a sáb: 8h–18h · Dom: fechado
+---
+Como posso te ajudar hoje? Toque em *Ver opções* e escolha 👇 [lodging_packages=🏡 Hospedagem | event_packages=🎉 Eventos e festas | restaurant_menu=🍲 Restaurante | advance_order=🍽️ Pedido antecipado | reservation_request=📝 Pedido de reserva | site_link=🌐 Ver no site | faq=❓ Dúvidas frequentes | human=🙋 Falar com a equipe]
 > l:lodging_packages
 Para mostrar só os pacotes que cabem no seu grupo, preciso de duas informações: a data e quantas pessoas 😊 A equipe confirma a disponibilidade depois.
 ---
 Qual a data de entrada? 📅 (ex.: 12/12)
-> t:21/04/2027
-Entrada na quarta-feira, 21/04/2027 📅
-É feriado de Tiradentes 🇧🇷
+> t:12/12
+Entrada no sábado, 12/12/2026 📅
 ---
 E a data de saída?
-> t:23/04/2027
-Saída na sexta-feira, 23/04/2027 📅
-2 noites, de quarta 21/04 a sexta 23/04
+> t:14/12
+Saída na segunda-feira, 14/12/2026 📅
+2 noites, de sábado 12/12 a segunda 14/12
 ---
-Quantas pessoas vêm? 👨‍👩‍👧‍👦
+Quantas pessoas vêm? 👨‍👩‍👧‍👦 Toque em *Escolher* ou escreva o número. [1=1 pessoa | 2=2 pessoas | 3=3 pessoas | 4=4 pessoas | 5=5 pessoas | 6=6 pessoas | range_7_10=7 a 10 pessoas]
+> t:2
+Olha só os nossos pacotes de hospedagem 🏡 Toque em um para ver tudo o que está incluso. [f7648476-5758-42b9-9aae-24297e8136ff=🏡 [nome] | 1f72c204-d2a5-4135-bab9-c29940d1af0d=🏡 Chalé 1 | 99934689-b1e7-4941-8440-d8d9133fdf97=🏡 Chalé 2 | 80e0737f-a35e-45fd-bf9b-2f1f1a0e1665=🏡 Chalé 3 | 80eb309e-ad52-4b82-8218-2ed746d6c07d=🏡 Chalé 4 | 54cfbaf9-1f52-4939-b93a-444a93c9ea70=🏡 Chalé 5]
+> l:f7648476-5758-42b9-9aae-24297e8136ff
+*[nome]*
+💰 R$ 4.500,00 · sexta 10h a domingo 18h
+👥 até 8 hóspedes
+
+[nome] com suíte japonesa, quarto amplo, sofá-cama, cozinha com fogão a lenha e 4 vagas, mais acesso à Sede das 8h às 18h (piscina, sauna, ofurô e campo).
+
+_Caução de R$ 800 a R$ 1.000. Pet bem-vindo na [nome]._
+---
+Quer ver fotos e todos os detalhes? Toque no botão 👇 {LINK Ver fotos e detalhes -> http://localhost:4120/detalhe?id=f7648476-5758-42b9-9aae-24297e8136ff}
+---
+Gostou? Posso anotar um pedido de reserva para você 😊 [reserve=📝 Quero reservar | others=📦 Outros pacotes | human=🙋 Chamar a equipe]
+```
+
+**Lista de pessoas**
+
+```text
+> t:oi
+
+---
+Oi, Ana! 🌿 Que alegria receber você aqui no *Cliente piloto*.
+
+Sou a assistente virtual e atendo 24 horas, todos os dias.
+
+Agora estamos fora do horário; a equipe volta amanhã às 8h 🌙
+🕗 Equipe: Seg a sáb: 8h–18h · Dom: fechado
+---
+Como posso te ajudar hoje? Toque em *Ver opções* e escolha 👇 [lodging_packages=🏡 Hospedagem | event_packages=🎉 Eventos e festas | restaurant_menu=🍲 Restaurante | advance_order=🍽️ Pedido antecipado | reservation_request=📝 Pedido de reserva | site_link=🌐 Ver no site | faq=❓ Dúvidas frequentes | human=🙋 Falar com a equipe]
+> l:lodging_packages
+Para mostrar só os pacotes que cabem no seu grupo, preciso de duas informações: a data e quantas pessoas 😊 A equipe confirma a disponibilidade depois.
+---
+Qual a data de entrada? 📅 (ex.: 12/12)
+> t:12/12
+Entrada no sábado, 12/12/2026 📅
+---
+E a data de saída?
+> t:14/12
+Saída na segunda-feira, 14/12/2026 📅
+2 noites, de sábado 12/12 a segunda 14/12
+---
+Quantas pessoas vêm? 👨‍👩‍👧‍👦 Toque em *Escolher* ou escreva o número. [1=1 pessoa | 2=2 pessoas | 3=3 pessoas | 4=4 pessoas | 5=5 pessoas | 6=6 pessoas | range_7_10=7 a 10 pessoas]
+> l:range_7_10
+Quantas pessoas, ao certo? Escreva o número, de 7 a 10 😊
+> t:12
+Pode me mandar só o número? Por exemplo: *4*
+---
+Quantas pessoas, ao certo? Escreva o número, de 7 a 10 😊
+> t:8
+Olha só os nossos pacotes de hospedagem 🏡 Toque em um para ver tudo o que está incluso. [f7648476-5758-42b9-9aae-24297e8136ff=🏡 [nome]]
+```
+
+**Não, obrigado**
+
+```text
+> t:oi
+
+---
+Oi, Ana! 🌿 Que alegria receber você aqui no *Cliente piloto*.
+
+Sou a assistente virtual e atendo 24 horas, todos os dias.
+
+Agora estamos fora do horário; a equipe volta amanhã às 8h 🌙
+🕗 Equipe: Seg a sáb: 8h–18h · Dom: fechado
+---
+Como posso te ajudar hoje? Toque em *Ver opções* e escolha 👇 [lodging_packages=🏡 Hospedagem | event_packages=🎉 Eventos e festas | restaurant_menu=🍲 Restaurante | advance_order=🍽️ Pedido antecipado | reservation_request=📝 Pedido de reserva | site_link=🌐 Ver no site | faq=❓ Dúvidas frequentes | human=🙋 Falar com a equipe]
+> t:pet
+Pode sim! 🐶 Pets são muito bem-vindos na [nome]. Só pedimos que não entrem nas piscinas nem nos chalés.
+---
+Posso te ajudar em mais alguma coisa? 💚 [menu=📋 Ver menu | human=🙋 Chamar a equipe | thanks=👋 Não, obrigado]
+> b:thanks
+Foi um prazer, Ana! 🌿 Quando precisar, é só mandar um oi: a assistente atende 24 horas.
+
+Agora estamos fora do horário; a equipe volta amanhã às 8h 🌙
+🕗 Equipe: Seg a sáb: 8h–18h · Dom: fechado
+> t:oi
+Que bom te ver de novo, Ana! 😊
+---
+Como posso te ajudar hoje? Toque em *Ver opções* e escolha 👇 [lodging_packages=🏡 Hospedagem | event_packages=🎉 Eventos e festas | restaurant_menu=🍲 Restaurante | advance_order=🍽️ Pedido antecipado | reservation_request=📝 Pedido de reserva | site_link=🌐 Ver no site | faq=❓ Dúvidas frequentes | human=🙋 Falar com a equipe]
 ```
 
 ## Não executado no simulador (e por quê)
 
-- **Equipe dentro do horário e exceções (Natal 10h–13h):** o ambiente rodou fora do horário; o caminho dentro do horário está em `botFlows.test.ts` (A1.4, relógio injetado), não neste simulador.
-- **Localização enviada pelo cliente:** o simulador não tem comando de localização; coberto em `botFlows.test.ts` (`sendLocation`).
-- **Observação com mais de 1000 caracteres:** o próprio simulador recusa texto acima de 1000; coberto em `botFlows.test.ts` (N3).
-- **Listas com mais de 8 itens (paginação ida e volta):** a base de desenvolvimento não tem itens suficientes e o script de itens fictícios não foi feito; coberto só pelos testes do SDK (8/9/10/11 itens, ida, volta, escolha na página 2).
-- **Botão "Reiniciar conversa" na tela:** a API (`DELETE /v1/simulator/conversations`) foi exercitada (204 e o menu volta limpo) e o botão tem teste de componente no SDK; não foi clicado num navegador.
-- **Não implementado ainda (pedidos posteriores do dono):** lista "Quantas pessoas" com linhas, botão "Não, obrigado", resumo completo da reserva, `cta_url`/localização nativa/link clicável no simulador, código copiável, horário de atendimento nas mensagens, venda cruzada estadia → restaurante.
+- **Mensagem de localização nativa ("Como chegar") ao vivo:** a empresa da base do simulador não tem localização cadastrada (Painel > Site), então o robô corretamente não envia o pino. O envio, a ordem (depois do botão de link, depois do resumo) e o "sem localização, sem pino" estão cobertos em `botLinksAndLocation.test.ts`, que passa pelo provider real contra a Graph API falsa.
+- **Resposta "horário de atendimento" da dúvida frequente:** a base do simulador não tem essa pergunta cadastrada (a Pousada Exemplo tem); coberta em `botAnythingElse.test.ts`.
+- **Equipe dentro do horário e exceções (Natal 10h–13h):** o ambiente rodou fora do horário; o caminho dentro do horário está em `botFlows.test.ts`, `botAnythingElse.test.ts` e `businessHoursSummary.test.ts` (relógio injetado).
+- **Localização enviada pelo cliente:** o simulador não tem comando de localização; coberto em `botFlows.test.ts`.
+- **Observação com mais de 1000 caracteres:** o próprio simulador recusa texto acima de 1000; coberto em `botFlows.test.ts`.
+- **Listas com mais de 8 itens (paginação ida e volta):** a base de desenvolvimento não tem itens suficientes; coberto no SDK (`FlowRunner.test.ts`). Dados fictícios para isso: item 10 do pedido, ainda não feito.
+- **Tela do simulador desenhando botão de link, pino e link clicável:** implementado e testado no SDK (`conversations-ui`, `linksAndLocation.test.tsx`), mas o painel desta base não foi recompilado nesta rodada; a API entrega os dados certos (conferido nas conversas acima).
+- **Botão "Reiniciar conversa" na tela:** a API (`DELETE /v1/simulator/conversations`) foi exercitada (204 e o menu volta).
+- **Atalhos de data ("Hoje", "Amanhã", "Este sábado") no pedido e na mesa:** não implementados.
+- **Reaproveitar contexto entre fluxos (item 7), rótulos de paginação por empresa (item 9) e dados fictícios para paginação (item 10):** ainda não feitos.

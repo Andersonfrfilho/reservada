@@ -6,8 +6,11 @@ import { useCarousel } from '../hooks/useCarousel';
 import type { Offer } from '../offer.types';
 import { PHOTO_LABEL } from '../offerPhotos.constant';
 import { Icon } from './Icon';
+import { PhotoImage } from './PhotoImage';
+import { PhotoPlaceholder } from './PhotoPlaceholder';
 
 const MAX_DOTS = 5;
+const PLACEHOLDER_ICON = { lodging: 'bed', event: 'party', restaurant: 'utensils' } as const;
 
 function flagClass(label: string): string {
   return label === PHOTO_LABEL.RESTAURANT ? 'media-flag' : 'media-flag is-common';
@@ -18,13 +21,15 @@ export function CardCarousel({ offer, href }: { readonly offer: Offer; readonly 
   const total = offer.photos.length;
   const { index, step } = useCarousel(trackRef, total);
   const activeDot = Math.min(index, MAX_DOTS - 1);
-  if (total === 0) return null;
+  if (total === 0) {
+    return <div className="card-carousel"><PhotoPlaceholder icon={PLACEHOLDER_ICON[offer.kind]} /></div>;
+  }
   return (
     <div className="card-carousel" aria-roledescription="carrossel" aria-label={`Fotos de ${offer.title}`}>
       <div className="carousel-track" ref={trackRef}>
         {offer.photos.map((photo, photoIndex) => (
           <Link key={`${photo.src}-${photoIndex}`} className="carousel-slide" to={href} tabIndex={photoIndex === 0 ? 0 : -1}>
-            <img src={photo.src} alt={photo.alt} loading={photoIndex === 0 ? undefined : 'lazy'} decoding="async" width="600" height="400" />
+            <PhotoImage src={photo.src} alt={photo.alt} fallbackIcon={PLACEHOLDER_ICON[offer.kind]} loading={photoIndex === 0 ? undefined : 'lazy'} decoding="async" width="600" height="400" />
             <span className={flagClass(photo.label)}>{photo.label}</span>
           </Link>
         ))}

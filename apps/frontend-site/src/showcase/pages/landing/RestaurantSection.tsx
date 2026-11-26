@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { useSitePhotos, useSitePresentation } from '../../../context/SiteContext';
 import { Icon } from '../../components/Icon';
+import { PhotoImage } from '../../components/PhotoImage';
 import { useWhatsAppUrl } from '../../hooks/useWhatsAppUrl';
 import { RESTAURANT_OFFER_ID } from '../../buildOffers';
 
@@ -34,7 +35,7 @@ export function RestaurantSection(): ReactNode {
         </div>
         {sidePhoto !== undefined && (
           <div className="media media-tall" data-reveal="">
-            <img src={sidePhoto} alt="" loading="lazy" decoding="async" />
+            <PhotoImage src={sidePhoto} alt="" loading="lazy" decoding="async" />
           </div>
         )}
       </div>

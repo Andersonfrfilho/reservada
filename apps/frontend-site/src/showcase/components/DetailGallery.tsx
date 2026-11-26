@@ -5,6 +5,8 @@ import type { OfferPhoto } from '../offer.types';
 import { PHOTO_LABEL } from '../offerPhotos.constant';
 import { Icon } from './Icon';
 import { Lightbox } from './Lightbox';
+import { PhotoImage } from './PhotoImage';
+import { PhotoPlaceholder } from './PhotoPlaceholder';
 
 const MOSAIC_SIZE = 5;
 
@@ -15,13 +17,13 @@ function labelClass(label: string): string {
 // the prototype galleryHtml: mosaic of five, "Ver as N fotos", lightbox.
 export function DetailGallery({ photos }: { readonly photos: readonly OfferPhoto[] }): ReactNode {
   const [openIndex, setOpenIndex] = useState<number | undefined>(undefined);
-  if (photos.length === 0) return null;
+  if (photos.length === 0) return <div className="mosaic mosaic-empty" id="detailGallery"><PhotoPlaceholder /></div>;
   return (
     <>
       <div className="mosaic" id="detailGallery">
         {photos.map((photo, index) => (
           <button key={`${photo.src}-${index}`} type="button" className="mosaic-item" aria-label={`Abrir foto ${index + 1}: ${photo.alt}`} onClick={() => setOpenIndex(index)}>
-            <img src={photo.src} alt={photo.alt} {...(index === 0 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })} decoding="async" />
+            <PhotoImage src={photo.src} alt={photo.alt} {...(index === 0 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })} decoding="async" />
             <span className={labelClass(photo.label)}>{photo.label}</span>
           </button>
         ))}

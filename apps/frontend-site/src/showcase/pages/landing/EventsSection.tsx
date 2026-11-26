@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useSitePhotos } from '../../../context/SiteContext';
 import { useBooking } from '../../BookingContext';
 import { Icon } from '../../components/Icon';
+import { PhotoImage } from '../../components/PhotoImage';
 import { OfferCard } from '../../components/OfferCard';
 import { SeeAllLink } from '../../components/SeeAllLink';
 import { WhatsAppAlt } from '../../components/WhatsAppAlt';
@@ -35,7 +36,7 @@ export function EventsSection({ offers }: { readonly offers: readonly Offer[] })
         </div>
         {sidePhoto !== undefined && (
           <div className="media media-tall" data-reveal="">
-            <img src={sidePhoto} alt="" loading="lazy" decoding="async" />
+            <PhotoImage src={sidePhoto} alt="" loading="lazy" decoding="async" />
           </div>
         )}
       </div>

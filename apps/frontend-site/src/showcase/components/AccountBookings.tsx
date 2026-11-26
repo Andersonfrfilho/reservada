@@ -11,6 +11,7 @@ import { useShowcase } from '../ShowcaseContext';
 import { formatGuestsLabel, formatRangeLabel, parseIso } from '../stayDates';
 import { useSiteLocation } from '../hooks/useSiteLocation';
 import { Icon } from './Icon';
+import { PhotoImage } from './PhotoImage';
 
 type ListState =
   | { readonly status: 'loading' }
@@ -35,7 +36,7 @@ function StayCard({ item, photo, isHero }: { readonly item: GuestReservation; re
   const title = item.packageName ?? (item.kind === 'event' ? 'Pedido de evento' : 'Pedido de hospedagem');
   return (
     <article className={isHero ? 'stay-card is-hero' : 'stay-card'}>
-      {photo !== undefined && <img src={photo} alt="" loading="lazy" decoding="async" width="480" height="320" />}
+      <PhotoImage src={photo} alt="" loading="lazy" decoding="async" width="480" height="320" />
       <div className="stay-body">
         <div className="stay-top"><h3>{title}</h3><span className={`status-chip ${style.className}`}><Icon name={style.icon} />{item.statusLabel}</span></div>
         {checkIn !== undefined && <p className="stay-line"><Icon name="calendar" />{formatRangeLabel(checkIn, checkOut)}</p>}

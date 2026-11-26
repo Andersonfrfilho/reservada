@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 
 import { useSiteIdentity, useSitePhotos } from '../../../context/SiteContext';
 import { Icon } from '../../components/Icon';
+import { PhotoImage } from '../../components/PhotoImage';
 import { Lightbox } from '../../components/Lightbox';
 import { PHOTO_LABEL } from '../../offerPhotos.constant';
 
@@ -21,7 +22,7 @@ export function GallerySection(): ReactNode {
       <div className="gallery" id="gallery">
         {photos.map((photo, index) => (
           <button key={photo.src} type="button" className="gallery-item" data-reveal="" aria-label={`Abrir foto ${index + 1}`} onClick={() => setOpenIndex(index)}>
-            <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" />
+            <PhotoImage src={photo.src} alt={photo.alt} loading="lazy" decoding="async" />
             <Icon name="expand" />
           </button>
         ))}

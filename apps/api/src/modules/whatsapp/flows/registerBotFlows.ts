@@ -4,6 +4,7 @@ import type { MetaWhatsAppModule } from '@adatechnology/meta-whatsapp-module';
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
 import { failedCheck, passedCheck, readText } from './flowContext';
+import { createDateActions } from './dateActions';
 import { createCatalogActions, createCatalogProviders } from './catalogActions';
 import { createOrderActions, createOrderProviders } from './orderActions';
 import { createReservationActions, createReservationProviders } from './reservationActions';
@@ -45,6 +46,7 @@ export function registerBotFlows(params: { readonly module: MetaWhatsAppModule; 
   const actions: FlowActions = {
     ...createGenericActions(providers),
     ...createCatalogActions(services),
+    ...createDateActions(services),
     ...createOrderActions(services),
     ...createReservationActions(services),
   };

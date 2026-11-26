@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, MAXIMUM_GUESTS, NAV_OPTION, NODE } from './botFlows.constant';
 import {
-  actionNode, checkNode, choiceNode, conditionNode, dynamicChoiceNode, handoffNode, messageNode, questionNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
+  actionNode, checkNode, choiceNode, conditionNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, messageNode, questionNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
 } from './flowNodes';
 import { MAXIMUM_NAME_LENGTH, MAXIMUM_NOTES_LENGTH } from './actionInputs';
 import { ANYTHING_ELSE } from './frontDeskFlows';
@@ -48,16 +48,19 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       }),
       checkin: questionNode({
         id: 'checkin', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_IN, question: texts.reservation_ask_checkin,
-        validation: { minDate: 'today' }, next: 'checkout',
+        validation: { minDate: 'today' }, next: 'checkin_confirm',
       }),
+      ...dateConfirmationNodes({ id: 'checkin', role: 'checkIn', contextKey: CONTEXT_KEY.CHECK_IN, next: 'checkout' }),
       checkout: questionNode({
         id: 'checkout', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_OUT, question: texts.reservation_ask_checkout,
-        validation: { minDate: 'today', afterContextKey: CONTEXT_KEY.CHECK_IN }, next: 'guests',
+        validation: { minDate: 'today', afterContextKey: CONTEXT_KEY.CHECK_IN }, next: 'checkout_confirm',
       }),
+      ...dateConfirmationNodes({ id: 'checkout', role: 'checkOut', contextKey: CONTEXT_KEY.CHECK_OUT, next: 'guests' }),
       event_date: questionNode({
         id: 'event_date', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_IN, question: texts.reservation_ask_event_date,
-        validation: { minDate: 'today' }, next: 'guests',
+        validation: { minDate: 'today' }, next: 'event_date_confirm',
       }),
+      ...dateConfirmationNodes({ id: 'event_date', role: 'event', contextKey: CONTEXT_KEY.CHECK_IN, next: 'guests' }),
       guests: questionNode({
         id: 'guests', questionType: 'int', contextKey: CONTEXT_KEY.GUESTS, question: texts.reservation_ask_guests,
         validation: { min: 1, max: MAXIMUM_GUESTS }, fallback: texts.invalid_number, next: 'prepare_name',

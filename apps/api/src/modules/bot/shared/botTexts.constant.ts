@@ -253,6 +253,48 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Tudo bem! Cancelei por aqui. Quando quiser, é só mandar um oi 😊',
     placeholders: [],
   },
+  date_confirm_checkin: {
+    label: 'Data: entrada',
+    description: 'Confirma a data de entrada que a pessoa digitou.',
+    defaultBody: 'Entrada {{onDateLabel}} 📅',
+    placeholders: ['{{onDateLabel}}', '{{dateLabel}}'],
+  },
+  date_confirm_checkout: {
+    label: 'Data: saída',
+    description: 'Confirma a data de saída.',
+    defaultBody: 'Saída {{onDateLabel}} 📅',
+    placeholders: ['{{onDateLabel}}', '{{dateLabel}}'],
+  },
+  date_confirm_event: {
+    label: 'Data: evento',
+    description: 'Confirma a data do evento.',
+    defaultBody: 'Evento {{onDateLabel}} 📅',
+    placeholders: ['{{onDateLabel}}', '{{dateLabel}}'],
+  },
+  date_confirm_order: {
+    label: 'Data: pedido',
+    description: 'Confirma o dia do pedido antecipado.',
+    defaultBody: 'Pedido {{onDateLabel}} 📅',
+    placeholders: ['{{onDateLabel}}', '{{dateLabel}}'],
+  },
+  date_holiday: {
+    label: 'Data: feriado',
+    description: 'Acrescentada quando a data é feriado nacional.',
+    defaultBody: 'É feriado de {{holidayName}} 🇧🇷',
+    placeholders: ['{{holidayName}}'],
+  },
+  date_commemorative: {
+    label: 'Data: data comemorativa',
+    description: 'Acrescentada quando a data é uma data comemorativa cadastrada para a empresa.',
+    defaultBody: 'Data comemorativa: {{commemorativeName}} 🎉',
+    placeholders: ['{{commemorativeName}}'],
+  },
+  date_stay_nights: {
+    label: 'Data: noites da estadia',
+    description: 'Depois da saída: quantas noites e o período.',
+    defaultBody: '{{nights}} {{nightsWord}}, de {{checkInShort}} a {{checkOutShort}}',
+    placeholders: ['{{nights}}', '{{nightsWord}}', '{{checkInShort}}', '{{checkOutShort}}'],
+  },
   invalid_date: {
     label: 'Data inválida',
     description: 'Quando a data não é entendida.',

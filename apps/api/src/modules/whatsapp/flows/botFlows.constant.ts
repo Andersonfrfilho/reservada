@@ -34,6 +34,7 @@ export const FLOW_ACTION = {
   USE_PROFILE_NAME: 'use_profile_name',
   BUILD_RESERVATION_SUMMARY: 'build_reservation_summary',
   CREATE_RESERVATION_REQUEST: 'create_reservation_request',
+  DESCRIBE_DATE: 'describe_date',
 } as const;
 
 export const CHOICE_PROVIDER = {
@@ -81,6 +82,7 @@ export const CONTEXT_KEY = {
   DATES_KNOWN: 'datesKnown',
   FAQ_ID: 'faqId',
   FAQ_ANSWER: 'faqAnswer',
+  DATE_CONFIRMATION: 'dateConfirmation',
 } as const;
 
 export const NODE = {

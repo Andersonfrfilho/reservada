@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, NAV_OPTION, NODE } from './botFlows.constant';
 import {
-  actionNode, checkNode, choiceNode, dynamicChoiceNode, handoffNode, messageNode, questionNode, retryNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
+  actionNode, checkNode, choiceNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, messageNode, questionNode, retryNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
 } from './flowNodes';
 import { MAXIMUM_NOTES_LENGTH } from './actionInputs';
 import { ANYTHING_ELSE } from './frontDeskFlows';
@@ -17,8 +17,9 @@ export function buildOrderFlow(texts: BotTexts): BotFlowGraph {
       start: actionNode({ id: 'start', kind: FLOW_ACTION.START_ORDER, message: texts.order_intro, next: 'date' }),
       date: questionNode({
         id: 'date', questionType: 'date', contextKey: CONTEXT_KEY.ORDER_DATE, question: texts.order_ask_date,
-        validation: { minDate: 'today' }, next: 'check_day',
+        validation: { minDate: 'today' }, next: 'date_confirm',
       }),
+      ...dateConfirmationNodes({ id: 'date', role: 'order', contextKey: CONTEXT_KEY.ORDER_DATE, next: 'check_day' }),
       check_day: actionNode({
         id: 'check_day', kind: FLOW_ACTION.CHECK_OPTIONS, params: { provider: CHOICE_PROVIDER.ORDER_CATEGORIES }, next: 'day_ok',
       }),

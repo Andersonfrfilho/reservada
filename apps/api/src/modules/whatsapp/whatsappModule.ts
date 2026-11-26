@@ -88,6 +88,7 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
     ],
     cancelMessage: editedText('session_cancelled'),
     preserveOnCancel: [CONTEXT_KEY.WELCOMED],
+    pagination: {},
     maxInvalidAnswers: MAXIMUM_INVALID_ANSWERS,
     sendRetry: SEND_RETRY,
     defaultFallbackMessage: editedText('fallback'),

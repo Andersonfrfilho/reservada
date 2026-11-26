@@ -162,3 +162,17 @@ export function textLengthGuardNodes(params: {
     [`${id}_too_long`]: messageNode({ id: `${id}_too_long`, text: params.text, next: params.askAgain }),
   };
 }
+
+// After a date answer: say the weekday (and holiday, nights) back, then continue to `next`.
+export function dateConfirmationNodes(params: {
+  readonly id: string;
+  readonly role: 'checkIn' | 'checkOut' | 'event' | 'order';
+  readonly contextKey: string;
+  readonly next: string;
+}): Record<string, FlowNodeData> {
+  const { id } = params;
+  return {
+    [`${id}_confirm`]: actionNode({ id: `${id}_confirm`, kind: FLOW_ACTION.DESCRIBE_DATE, params: { role: params.role, contextKey: params.contextKey }, next: `${id}_say` }),
+    [`${id}_say`]: messageNode({ id: `${id}_say`, text: `{{${CONTEXT_KEY.DATE_CONFIRMATION}}}`, next: params.next }),
+  };
+}

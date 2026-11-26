@@ -11,9 +11,13 @@ type StaticMount = {
 
 const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
 const SHORT_CACHE = 'public, max-age=300';
-const FAVICON_FILE = 'favicon.svg';
-/** Fora de produção a aba leva o 🚧 sobre a marca: mesma imagem Docker, então a troca é na hora de servir. */
-const STAGING_FAVICON_FILE = 'favicon-staging.svg';
+/** Fora de produção a aba e os logos levam o 🚧: mesma imagem Docker, então a troca é na hora de servir. */
+const STAGING_FILE_BY_NAME: Readonly<Record<string, string>> = {
+  'favicon.svg': 'favicon-staging.svg',
+  'logo-veinha.svg': 'logo-veinha-staging.svg',
+  'logo-veinha-mark.svg': 'logo-veinha-mark-staging.svg',
+  'logo-veinha-light.svg': 'logo-veinha-light-staging.svg',
+};
 
 export function createStaticHandler(params: {
   readonly repositoryRoot: string;
@@ -38,22 +42,27 @@ export function createStaticHandler(params: {
 }
 
 function resolveEnvironmentFile(params: { readonly relative: string; readonly isProduction: boolean }): string {
-  if (params.isProduction || params.relative !== FAVICON_FILE) return params.relative;
-  return STAGING_FAVICON_FILE;
+  if (params.isProduction) return params.relative;
+  const separatorIndex = params.relative.lastIndexOf('/');
+  const directory = params.relative.slice(0, separatorIndex + 1);
+  const stagingName = STAGING_FILE_BY_NAME[params.relative.slice(separatorIndex + 1)];
+  return stagingName ? `${directory}${stagingName}` : params.relative;
 }
 
 async function serveFromMount(params: { readonly mount: StaticMount; readonly pathname: string; readonly isProduction: boolean }): Promise<Response> {
   const { mount } = params;
   if (params.pathname === mount.prefix) return Response.redirect(`${mount.prefix}/`, 301);
   let relative: string;
+  let requested: string;
   try {
-    relative = resolveEnvironmentFile({ relative: decodeURIComponent(params.pathname.slice(mount.prefix.length + 1)), isProduction: params.isProduction });
+    requested = decodeURIComponent(params.pathname.slice(mount.prefix.length + 1));
+    relative = resolveEnvironmentFile({ relative: requested, isProduction: params.isProduction });
   } catch {
     return new Response('Not found', { status: 404 });
   }
   const candidate = resolve(mount.root, relative || 'index.html');
   const isInsideRoot = candidate === mount.root || candidate.startsWith(`${mount.root}${sep}`);
-  const isAsset = relative.startsWith('assets/');
+  const isAsset = relative.startsWith('assets/') && relative === requested;
   if (isInsideRoot && relative && (await Bun.file(candidate).exists())) {
     return serveFile({ path: candidate, cacheControl: isAsset ? IMMUTABLE_CACHE : SHORT_CACHE, csp: mount.contentSecurityPolicy, isCrossOrigin: false });
   }

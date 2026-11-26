@@ -11,7 +11,7 @@ import { AdaAttribution } from '../showcase/components/AdaAttribution';
 import { Icon } from '../showcase/components/Icon';
 import { AccountTabs } from './AccountTabs';
 
-// docs/preview/conta.html: own header, login card, then the guest's bookings. Pacote A has no chat tab nor profile editing.
+// Prototype account page: own header, login card, then the guest's bookings. Pacote A has no chat tab nor profile editing.
 export function AccountPage(): ReactNode {
   const { guest, isChecking, logout } = useGuest();
   const siteName = useSiteName();

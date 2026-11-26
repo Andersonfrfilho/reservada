@@ -11,7 +11,7 @@ import { WhatsAppAlt } from './WhatsAppAlt';
 
 const EVENT_CONTRACT_NOTE = 'A data fica confirmada com o sinal pago e o contrato assinado: a equipe envia o contrato pelo WhatsApp.';
 
-// docs/preview/assets/detail.js bookingHtml.
+// the prototype bookingHtml.
 export function BookingBox({ offer }: { readonly offer: Offer }): ReactNode {
   const { openBooking } = useBooking();
   const isHouse = offer.kind === 'lodging' && offer.eyebrow === 'Casa inteira';

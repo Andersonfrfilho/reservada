@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-/* Colors and fonts of the site (docs/preview) for the content-ui blocks. */
+/* Colors and fonts of the site for the content-ui blocks. */
 .showcase .news-page {
   --adc-accent: var(--teal-dark);
   --adc-surface: var(--white);

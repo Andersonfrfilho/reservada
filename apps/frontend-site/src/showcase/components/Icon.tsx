@@ -5,7 +5,7 @@ const SPRITE_URL = `${import.meta.env.BASE_URL}icons.svg`;
 
 type IconProps = { readonly name: string; readonly className?: string };
 
-// Icons from the prototype sprite (docs/preview/assets/icons.js → public/icons.svg).
+// Icons from the prototype sprite (the prototype → public/icons.svg).
 export function Icon({ name, className }: IconProps): ReactNode {
   return (
     <svg className={className === undefined ? 'icon' : `icon ${className}`} aria-hidden="true" focusable="false">

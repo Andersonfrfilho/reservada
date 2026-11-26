@@ -17,7 +17,7 @@ const TERMS = [
   { icon: 'home', label: 'Casa da Roça: pacote sex 10h → dom 18h' },
 ] as const;
 
-// "Ver disponibilidade" of docs/preview/landing.html, reworded: Pacote A has no live availability, so "Ver opções" opens the
+// "Ver disponibilidade" of the prototype, reworded: Pacote A has no live availability, so "Ver opções" opens the
 // pre-reservation with the chosen dates and guests, and the team confirms by WhatsApp.
 export function AvailabilitySection(): ReactNode {
   const { openBooking } = useBooking();

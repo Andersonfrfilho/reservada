@@ -9,7 +9,7 @@ import { Icon } from './Icon';
 
 type OfferPrimaryActionProps = { readonly offer: Offer; readonly extraClass?: string; readonly label?: string };
 
-// docs/preview/assets/portal-actions.js offerPrimaryAction: lodging "Reservar", event "Reservar data", restaurant
+// the prototype offerPrimaryAction: lodging "Reservar", event "Reservar data", restaurant
 // "Reservar mesa". Pacote A: the first two open the pre-reservation dialog, the restaurant goes to WhatsApp.
 export function OfferPrimaryAction({ offer, extraClass, label }: OfferPrimaryActionProps): ReactNode {
   const { openBooking } = useBooking();

@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-/* Copied from docs/preview/assets/offers.css (client-approved prototype) and scoped under .showcase; edit the prototype first. */
+/* Ported from the approved prototype, scoped under .showcase. */
 .showcase .offer-subhead { margin: 36px 0 4px; font-size: 1.3rem; color: var(--teal-deep); }
 .showcase .offer-grid { display: grid; gap: 18px; margin-top: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); align-items: stretch; }
 .showcase .button-row { display: flex; flex-wrap: wrap; gap: 10px; }

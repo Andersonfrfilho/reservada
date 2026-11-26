@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-/* Copied from docs/preview/assets/portal.css (client-approved prototype) and scoped under .showcase; edit the prototype first. */
+/* Ported from the approved prototype, scoped under .showcase. */
 .showcase .wa-alt { flex: none; text-decoration: none; color: var(--teal-deep); }
 .showcase .wa-alt.is-light { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.4); color: #fff; }
 .showcase .wa-alt.is-light:hover { background: rgba(255, 255, 255, 0.24); }

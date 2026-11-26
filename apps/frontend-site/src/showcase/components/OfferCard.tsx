@@ -13,7 +13,7 @@ const MAX_CARD_PILLS = 4;
 
 type OfferCardProps = { readonly offer: Offer; readonly variant: 'compact' | 'feature' };
 
-// docs/preview/assets/offer-cards.js renderOfferCard, same markup and classes.
+// the prototype renderOfferCard, same markup and classes.
 export function OfferCard({ offer, variant }: OfferCardProps): ReactNode {
   const href = `/detalhe?id=${encodeURIComponent(offer.id)}`;
   const price = offer.prices[0];

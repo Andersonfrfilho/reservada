@@ -55,7 +55,7 @@ function StayCard({ item, photo, isHero }: { readonly item: GuestReservation; re
   );
 }
 
-// "Reservas" tab of docs/preview/assets/account-bookings.js, over the guest's pre-reservations. Read only: changes go
+// "Reservas" tab of the prototype, over the guest's pre-reservations. Read only: changes go
 // through the team on WhatsApp (no pay/cancel buttons in Pacote A). "Como chegar" only after the team confirmed.
 export function AccountBookings(): ReactNode {
   const showcase = useShowcase();

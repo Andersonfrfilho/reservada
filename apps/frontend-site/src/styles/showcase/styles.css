@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-/* Copied from docs/preview/assets/styles.css (client-approved prototype) and scoped under .showcase; edit the prototype first. */
+/* Ported from the approved prototype, scoped under .showcase. */
 .showcase {
   --teal: #1f8a8c;
   --teal-dark: #146466;

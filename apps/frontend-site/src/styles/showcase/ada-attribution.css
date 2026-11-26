@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-/* Copied from docs/preview/assets/ada-attribution.css (client-approved prototype) and scoped under .showcase; edit the prototype first. */
+/* Ported from the approved prototype, scoped under .showcase. */
 .showcase .ada-attribution { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; color: inherit; font-size: 0.78rem; line-height: 1.5; text-align: center; }
 .showcase .ada-attribution-mark { flex: none; width: 1.75rem; height: 1.75rem; object-fit: contain; }
 .showcase .ada-attribution-text { display: grid; opacity: 0.85; }

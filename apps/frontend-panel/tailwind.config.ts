@@ -8,7 +8,7 @@ const RESERVADA_TEAL = {
   500: '#1f8a8c', 600: '#1a7a7c', 700: '#146466', 800: '#105556', 900: '#0d4a4c', 950: '#072d2e',
 } as const;
 
-// Neutrals of the approved panel (docs/preview/assets/painel.css): the SDK greys become the teal-tinted ink scale.
+// Neutrals of the approved panel: the SDK greys become the teal-tinted ink scale.
 const RESERVADA_NEUTRAL = {
   50: '#f7fafa', 100: '#f2f5f5', 200: '#dfe6e6', 300: '#cdd9d9', 400: '#9aaaa9', 500: '#5d7473',
   600: '#3f5a59', 700: '#2a4544', 800: '#12302f', 900: '#0b2625', 950: '#071a1a',

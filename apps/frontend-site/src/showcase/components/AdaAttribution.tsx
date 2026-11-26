@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useSiteName } from '../../context/SiteContext';
 import { ADA_WEBSITE_URL } from '../../lib/constants';
 
-// White-label variant of docs/preview/assets/ada-attribution.js (ada-branding rule: client copyright, Ada on the second line).
+// White-label variant of the prototype (ada-branding rule: client copyright, Ada on the second line).
 export function AdaAttribution(): ReactNode {
   const siteName = useSiteName();
   const year = new Date().getFullYear();

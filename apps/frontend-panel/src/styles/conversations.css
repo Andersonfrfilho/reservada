@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-/* @adatechnology/conversations-ui on the look of the approved panel (docs/preview/assets/painel.css): tokens and scoped overrides only. */
+/* @adatechnology/conversations-ui on the look of the approved panel: tokens and scoped overrides only. */
 .reservada-conversations, .reservada-flows {
   --cv-p-surface: #f3f6f6; --cv-p-surface-raised: var(--white); --cv-p-text: var(--ink); --cv-p-text-muted: var(--ink-soft);
   --cv-p-border: #dfe6e6; --cv-p-accent: var(--teal-dark); --cv-p-highlight: var(--teal-tint); --cv-border: #edf1f1;
@@ -65,7 +65,7 @@
 .reservada-conversations .cv-workspace-transcript .text-teal-700 { color: var(--teal-deep); }
 .reservada-conversations .cv-workspace-notice { padding: 14px 16px; border-color: #edf1f1; background: #fff; color: var(--ink-soft); font-size: 0.9rem; text-align: left; }
 
-/* "Simular cliente": the customer's WhatsApp, as in docs/preview/whatsapp.html. */
+/* "Simular cliente": the customer's WhatsApp. */
 .reservada-conversations .cv-workspace-simulator { border: 10px solid #0b2625; border-radius: 34px; background: #efeae2; }
 
 @media (max-width: 760px) {

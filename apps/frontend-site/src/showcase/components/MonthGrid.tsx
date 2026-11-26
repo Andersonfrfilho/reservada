@@ -31,7 +31,7 @@ function dayClass(date: Date, checkIn: Date | undefined, checkOut: Date | undefi
   return classes.join(' ');
 }
 
-// docs/preview/assets/date-range-markup.js buildMonth, without the Pacote B price markers.
+// the prototype buildMonth, without the Pacote B price markers.
 export function MonthGrid({ monthStart, checkIn, checkOut, onPick }: MonthGridProps): ReactNode {
   const total = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
   const days = Array.from({ length: total }, (_, index) => new Date(monthStart.getFullYear(), monthStart.getMonth(), index + 1));

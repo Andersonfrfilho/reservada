@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-/* Copied from docs/preview/assets/booking-checkout.css (client-approved prototype) and scoped under .showcase; edit the prototype first. */
+/* Ported from the approved prototype, scoped under .showcase. */
 .showcase .checkout-scrim { position: fixed; inset: 0; z-index: 1250; display: flex; align-items: flex-end; justify-content: center; background: rgba(8, 40, 40, 0.6); animation: fade-scrim 0.25s ease; }
 .showcase .checkout { display: flex; flex-direction: column; width: 100%; max-width: 560px; max-height: 94dvh; border-radius: 24px 24px 0 0; background: #fff; box-shadow: 0 -20px 60px rgba(8, 40, 40, 0.35); animation: sheet-up 0.38s cubic-bezier(0.22, 1, 0.36, 1); overflow: hidden; }
 @media (min-width: 640px) { .showcase .checkout-scrim { align-items: center; } .showcase .checkout { border-radius: 24px; max-height: 90dvh; } }

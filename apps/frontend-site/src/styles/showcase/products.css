@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-/* Copied from docs/preview/assets/products.css (client-approved prototype) and scoped under .showcase; edit the prototype first. */
+/* Ported from the approved prototype, scoped under .showcase. */
 .showcase .catalog { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
 .showcase .catalog h1 { margin: 6px 0 18px; font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.05; letter-spacing: -0.02em; color: var(--teal-deep); }
 .showcase .catalog-tools { display: grid; gap: 14px; }

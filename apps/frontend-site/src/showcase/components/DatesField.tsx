@@ -10,7 +10,7 @@ import { MonthGrid } from './MonthGrid';
 
 type DatesFieldProps = { readonly label: string; readonly range: DateRange; readonly onChange: (range: DateRange) => void };
 
-// docs/preview/assets/date-range-picker.js: trigger + popover with Entrada/Saída tabs, months and Limpar/Pronto.
+// the prototype: trigger + popover with Entrada/Saída tabs, months and Limpar/Pronto.
 export function DatesField({ label, range, onChange }: DatesFieldProps): ReactNode {
   const rootRef = useRef<HTMLDivElement>(null);
   const popover = usePopover(rootRef);

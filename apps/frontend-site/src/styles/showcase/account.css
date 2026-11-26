@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-/* Subset of docs/preview/assets/account.css + account-tabs.css (guest area), scoped under .showcase. */
+/* Subset of the approved prototype (guest area), scoped under .showcase. */
 .showcase.account-page { background: linear-gradient(180deg, var(--peach) 0, var(--cream) 320px); min-height: 100dvh; padding-bottom: 88px; }
 .showcase .account-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; }
 .showcase .account-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--teal-deep); text-decoration: none; }

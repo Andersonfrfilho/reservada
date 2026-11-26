@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 export type Coordinates = { readonly latitude: number; readonly longitude: number };
 
-// Port of docs/preview/assets/site-distance.js; the target is the point the owner set in the panel.
+// Port of the prototype; the target is the point the owner set in the panel.
 const EARTH_RADIUS_KM = 6371;
 const ROAD_FACTOR = 1.25;
 const AVERAGE_SPEED_KMH = 70;

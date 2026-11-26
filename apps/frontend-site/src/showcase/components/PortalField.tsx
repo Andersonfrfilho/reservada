@@ -12,7 +12,7 @@ type PortalFieldProps = {
   readonly children: ReactNode;
 };
 
-// Same markup as the prototype's portal form field (docs/preview/assets/portal-actions.js, fieldHtml).
+// Same markup as the prototype's portal form field (the prototype, fieldHtml).
 export function PortalField({ id, label, icon, hint, error, children }: PortalFieldProps): ReactNode {
   return (
     <div className="form-field">

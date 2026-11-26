@@ -14,7 +14,7 @@ import { ChatFab } from './ChatFab';
 import { ShowcaseFooter } from './ShowcaseFooter';
 import { ShowcaseNav } from './ShowcaseNav';
 
-// Shell of every page, as in docs/preview: sticky nav, page, social band, footer with the Ada attribution, chat button.
+// Shell of every page, as in the prototype: sticky nav, page, social band, footer with the Ada attribution, chat button.
 export function ShowcaseLayout(): ReactNode {
   const rootRef = useRef<HTMLDivElement>(null);
   const state = useSite();

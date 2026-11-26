@@ -13,7 +13,7 @@ type LightboxProps = {
   readonly onClose: () => void;
 };
 
-// docs/preview/assets/gallery.js lightbox: close, previous/next, caption "label · alt", arrow keys.
+// the prototype lightbox: close, previous/next, caption "label · alt", arrow keys.
 export function Lightbox({ photos, index, onIndexChange, onClose }: LightboxProps): ReactNode {
   const rootRef = useRef<HTMLDivElement>(null);
   const photo = photos[index];

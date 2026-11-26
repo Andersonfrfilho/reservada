@@ -57,7 +57,7 @@ function OfferDetail({ offer, related }: { readonly offer: Offer; readonly relat
   );
 }
 
-// docs/preview/detalhe.html (?id=…), filled from the catalog.
+// Prototype detail page (?id=…), filled from the catalog.
 export function DetailPage(): ReactNode {
   const showcase = useShowcase();
   const siteName = useSiteName();

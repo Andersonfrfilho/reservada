@@ -9,7 +9,7 @@ export type OfferPrice = { readonly label: string; readonly value: string; reado
 
 export type OfferPhoto = { readonly src: string; readonly alt: string; readonly label: string };
 
-// Same shape the prototype renders (docs/preview/assets/offer-*.js), filled from the catalog.
+// Same shape the prototype renders (offer cards), filled from the catalog.
 export type Offer = {
   readonly id: string;
   readonly kind: OfferKind;

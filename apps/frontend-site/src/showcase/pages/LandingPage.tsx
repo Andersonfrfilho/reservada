@@ -12,7 +12,7 @@ import { LocationSection, PaymentSection, ValuesSection } from './landing/Landin
 import { LodgingSection } from './landing/LodgingSection';
 import { RestaurantSection } from './landing/RestaurantSection';
 
-// docs/preview/landing.html, section by section; packages come from the catalog.
+// the prototype, section by section; packages come from the catalog.
 export function LandingPage(): ReactNode {
   const showcase = useShowcase();
   const { name, tagline } = useSiteIdentity();

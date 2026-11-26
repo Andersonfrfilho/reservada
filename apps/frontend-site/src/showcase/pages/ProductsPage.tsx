@@ -12,7 +12,7 @@ import { ALL_TYPES, PAGE_SIZE, matchesQuery, sortOffers, typeOf, useCatalogFilte
 import { useShowcase } from '../ShowcaseContext';
 import { pluralize } from '../stayDates';
 
-// docs/preview/produtos.html. The date and people filters of the prototype compute live availability (Pacote B),
+// Prototype products page. The date and people filters of the prototype compute live availability (Pacote B),
 // so they stay out; type, search, sort and pages work as in the prototype.
 export function ProductsPage(): ReactNode {
   const showcase = useShowcase();

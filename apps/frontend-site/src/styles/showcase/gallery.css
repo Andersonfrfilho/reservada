@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-/* Copied from docs/preview/assets/gallery.css (client-approved prototype) and scoped under .showcase; edit the prototype first. */
+/* Ported from the approved prototype, scoped under .showcase. */
 .showcase .gallery { display: grid; gap: 10px; grid-template-columns: repeat(2, 1fr); }
 .showcase .gallery-item { position: relative; display: block; padding: 0; border: 0; border-radius: 18px; overflow: hidden; aspect-ratio: 4 / 3; background: var(--teal-tint); }
 .showcase .gallery-item:first-child { grid-column: 1 / -1; aspect-ratio: 16 / 9; }

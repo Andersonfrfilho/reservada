@@ -3,7 +3,7 @@ import { useEffect, useState, type RefObject } from 'react';
 
 export type CarouselState = { readonly index: number; readonly step: (delta: number) => void };
 
-// Port of docs/preview/assets/card-carousel.js: a scroll-snap track, the counter follows the visible slide.
+// Port of the prototype: a scroll-snap track, the counter follows the visible slide.
 export function useCarousel(trackRef: RefObject<HTMLDivElement | null>, total: number): CarouselState {
   const [index, setIndex] = useState(0);
   useEffect(() => {

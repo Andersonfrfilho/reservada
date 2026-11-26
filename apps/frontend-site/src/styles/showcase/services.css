@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-/* Copied from docs/preview/assets/services.css (client-approved prototype) and scoped under .showcase; edit the prototype first. */
+/* Ported from the approved prototype, scoped under .showcase. */
 .showcase .calendar-menu { position: relative; display: inline-block; }
 .showcase .calendar-menu [data-calendar-toggle] .icon:last-child { width: 14px; height: 14px; transition: transform 0.18s ease-out; }
 .showcase .calendar-menu [aria-expanded="true"] .icon:last-child { transform: rotate(180deg); }

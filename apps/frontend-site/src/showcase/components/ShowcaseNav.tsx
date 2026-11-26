@@ -16,7 +16,7 @@ const SECTIONS = [
 
 const LANDING_ONLY_HASH = '#sustentabilidade';
 
-// docs/preview/landing.html header; on the other pages the links go back to the landing sections.
+// the prototype header; on the other pages the links go back to the landing sections.
 export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): ReactNode {
   const isScrolled = useIsScrolled();
   const siteName = useSiteName();

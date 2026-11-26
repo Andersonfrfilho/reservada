@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-/* Shell ported from the panel approved by the client (docs/preview/assets/painel.css). */
+/* Shell ported from the panel approved. */
 #root { height: 100dvh; }
 .app { height: 100dvh; display: grid; grid-template-columns: 230px minmax(0, 1fr); overflow: hidden; background: #f2f5f5; }
 .sidebar { display: flex; flex-direction: column; gap: 24px; min-height: 0; padding: 20px 14px; background: var(--teal-deep); color: #fff; }

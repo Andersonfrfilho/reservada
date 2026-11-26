@@ -12,7 +12,7 @@ import { LoadingState } from './StateViews';
 
 type NavEntry = { to: string; label: string; icon: IconName; permission: string };
 
-// Shell markup follows the panel approved by the client (docs/preview/painel.html).
+// Shell markup follows the panel approved.
 const NAV_ENTRIES: NavEntry[] = [
   { to: '/conversas', label: 'Conversas', icon: 'chat', permission: 'conversations:manage' },
   { to: '/reservas', label: 'Reservas', icon: 'list', permission: 'reservations:manage' },

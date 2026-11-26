@@ -10,7 +10,7 @@ type SortMenuProps = { readonly label: string; readonly options: readonly SortOp
 
 const LIST_ID = 'sortList';
 
-// docs/preview/assets sort menu: trigger "Ordenar: <valor>" and a listbox with a check on the chosen option.
+// the prototype sort menu: trigger "Ordenar: <valor>" and a listbox with a check on the chosen option.
 export function SortMenu({ label, options, value, onChange }: SortMenuProps): ReactNode {
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);

@@ -12,7 +12,7 @@ function labelClass(label: string): string {
   return label === PHOTO_LABEL.RESTAURANT ? 'mosaic-label' : 'mosaic-label is-common';
 }
 
-// docs/preview/assets/detail.js galleryHtml: mosaic of five, "Ver as N fotos", lightbox.
+// the prototype galleryHtml: mosaic of five, "Ver as N fotos", lightbox.
 export function DetailGallery({ photos }: { readonly photos: readonly OfferPhoto[] }): ReactNode {
   const [openIndex, setOpenIndex] = useState<number | undefined>(undefined);
   if (photos.length === 0) return null;

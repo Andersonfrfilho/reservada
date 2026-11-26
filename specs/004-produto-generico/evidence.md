@@ -106,3 +106,8 @@
 - Telefones de teste (testes, placeholders do site e mensagens de validação) passaram para o DDD fictício `00` (`5500...`, `(00) 99999-0000`); e2e usa `dono@exemplo.local` / senha de dev do exemplo como padrão (a instância de dev, que tem outra empresa, roda com `OWNER_EMAIL`/`OWNER_PASSWORD` do ambiente); `aviso-demo.html` aponta para `pousada-exemplo`.
 - E2E: `companyMediaBackup.mjs` guarda a marca e as fotos da empresa (por API, bytes baixados da rota pública) antes dos roteiros e as restaura no `finally`, na mesma ordem; conferido na instância de dev depois do e2e (4 imagens de marca, 2 fotos de abertura, 7 da galeria, iguais ao pacote).
 - typecheck ok; test 262 pass; build ok; e2e 76/76.
+
+### T4.2
+- Saíram do repositório (copiados primeiro para o pacote privado do primeiro cliente, `comercial/` e `prototipo/`, mantendo o caminho original; sha256 de cada arquivo conferido igual na cópia antes do `git rm`): comercial = 12 arquivos (contrato HTML e PDF, 2 orçamentos, 2 propostas, 4 documentos de arquivo, 2 imagens de proposta); protótipo = 182 arquivos (protótipo navegável com 37 fotos e logos, zip do protótipo, 13 imagens do cardápio, 7 imagens de tela, `deploy/preview` com 3 arquivos). Total 194 copiados, 0 divergências.
+- O app não dependia de `docs/preview` (marca de Ada e logos padrão já estão em `apps/*/public`); só comentários de código citavam os caminhos e foram neutralizados. `.gitignore` sem a linha de `docs/preview/shots`.
+- typecheck ok; test 262 pass; build ok; e2e 76/76; marca (4 imagens) e fotos (2 de abertura, 7 de galeria) da instância de dev restauradas pelo próprio roteiro.

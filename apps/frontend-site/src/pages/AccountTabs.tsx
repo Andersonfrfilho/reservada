@@ -25,7 +25,7 @@ function ProfilePanel({ guest }: { readonly guest: GuestMe }): ReactNode {
   );
 }
 
-// docs/preview/conta.html tablist (arrow keys move between tabs). Lembretes and Conversas need services Pacote A does not have.
+// Prototype tablist (arrow keys move between tabs). Lembretes and Conversas need services Pacote A does not have.
 export function AccountTabs({ guest }: { readonly guest: GuestMe }): ReactNode {
   const [selected, setSelected] = useState<TabId>('bookings');
 

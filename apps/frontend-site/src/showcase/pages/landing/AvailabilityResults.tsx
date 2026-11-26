@@ -26,7 +26,7 @@ type AvailabilityResultsProps = {
   readonly childCount: number;
 };
 
-// docs/preview/assets/availability-cards.js, same markup. The units come from the catalog and every one that fits the
+// the prototype, same markup. The units come from the catalog and every one that fits the
 // group is listed: Pacote A has no live availability check, so "Reservar agora" opens a pre-reservation the team confirms.
 export function AvailabilityResults({ offers, range, adults, childCount }: AvailabilityResultsProps): ReactNode {
   const { openBooking } = useBooking();

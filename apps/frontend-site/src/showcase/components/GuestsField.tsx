@@ -15,7 +15,7 @@ const STEPPERS = [
 
 type GuestsFieldProps = { readonly label: string; readonly guests: Guests; readonly onChange: (guests: Guests) => void };
 
-// docs/preview/assets/guests-picker.js: adults and children steppers in a popover.
+// the prototype: adults and children steppers in a popover.
 export function GuestsField({ label, guests, onChange }: GuestsFieldProps): ReactNode {
   const rootRef = useRef<HTMLDivElement>(null);
   const popover = usePopover(rootRef);

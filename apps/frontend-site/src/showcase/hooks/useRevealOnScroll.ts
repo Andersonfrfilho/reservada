@@ -5,7 +5,7 @@ const STAGGER_MS = 70;
 const MAX_STAGGER_MS = 420;
 const REVEAL_SELECTOR = '[data-reveal]:not(.is-visible)';
 
-// Port of docs/preview/assets/motion.js: [data-reveal] elements fade up when they enter the viewport, staggered
+// Port of the prototype: [data-reveal] elements fade up when they enter the viewport, staggered
 // by their position among siblings. A MutationObserver picks up cards rendered after the catalog loads.
 export function useRevealOnScroll(rootRef: RefObject<HTMLElement | null>): void {
   useEffect(() => {

@@ -1,9 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ShowcaseData, ShowcaseMenuItem, ShowcasePackage } from '../api/types';
 import type { Offer, OfferItem, OfferPhoto, OfferPrice } from './offer.types';
-import {
-  FARM_EVENT_PHOTOS, HOUSE_PHOTOS, LODGING_PHOTOS, PHOTO_LABEL, RESTAURANT_PHOTOS, SEDE_EVENT_PHOTOS, SPA_PHOTOS,
-} from './offerPhotos.constant';
+import { PHOTO_LABEL } from './offerPhotos.constant';
 
 export const RESTAURANT_OFFER_ID = 'restaurante';
 const RESTAURANT_PRICE_SECTIONS = ['Banquete', 'Pratos'];
@@ -31,20 +29,8 @@ function textOf(pack: ShowcasePackage): string {
   return `${pack.name} ${pack.includes}`.toLowerCase();
 }
 
-function fallbackPhotos(pack: ShowcasePackage): readonly OfferPhoto[] {
-  const text = textOf(pack);
-  if (text.includes('casa da roça')) return HOUSE_PHOTOS;
-  if (pack.category === 'lodging') return LODGING_PHOTOS;
-  if (text.includes('charrete') || text.includes('animais')) return FARM_EVENT_PHOTOS;
-  if (text.includes('spa')) return [...SEDE_EVENT_PHOTOS.slice(0, 2), ...SPA_PHOTOS];
-  return SEDE_EVENT_PHOTOS;
-}
-
 function photosOf(pack: ShowcasePackage): readonly OfferPhoto[] {
-  const fallback = fallbackPhotos(pack);
-  if (pack.photoUrl === null) return fallback;
-  const common = fallback.filter((photo) => photo.label !== PHOTO_LABEL.ILLUSTRATIVE);
-  return [{ src: pack.photoUrl, alt: pack.name, label: PHOTO_LABEL.CATALOG }, ...common];
+  return pack.photoUrl === null ? [] : [{ src: pack.photoUrl, alt: pack.name, label: PHOTO_LABEL.CATALOG }];
 }
 
 function eyebrowOf(pack: ShowcasePackage): string {
@@ -126,7 +112,7 @@ function restaurantOffer(data: ShowcaseData): Offer {
     included: [],
     schedule: [item('utensils', 'Almoço sexta a domingo, 11h30–15h30'), item('music', 'Jantar com música ao vivo aos sábados')],
     rules: [],
-    photos: [...RESTAURANT_PHOTOS, ...dishPhotos],
+    photos: dishPhotos,
   };
 }
 

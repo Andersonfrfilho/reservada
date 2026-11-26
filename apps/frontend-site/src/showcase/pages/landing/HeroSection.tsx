@@ -5,17 +5,16 @@ import { Link } from 'react-router-dom';
 import { Icon } from '../../components/Icon';
 import { BrandImage } from '../../../components/BrandImage';
 import { WhatsAppAlt } from '../../components/WhatsAppAlt';
-import { useSiteIdentity } from '../../../context/SiteContext';
+import { useSiteIdentity, useSitePhotos } from '../../../context/SiteContext';
 import { useWhatsAppUrl } from '../../hooks/useWhatsAppUrl';
-
-const BASE = import.meta.env.BASE_URL;
 
 export function HeroSection(): ReactNode {
   const whatsAppUrl = useWhatsAppUrl();
   const { name, tagline, placeLabel } = useSiteIdentity();
+  const [heroPhoto] = useSitePhotos().hero;
   return (
     <section className="hero on-dark">
-      <img className="hero-photo" src={`${BASE}photos/vista-aerea.webp`} alt={`Vista aérea de ${name}`} fetchPriority="high" decoding="async" />
+      {heroPhoto !== undefined && <img className="hero-photo" src={heroPhoto} alt="" fetchPriority="high" decoding="async" />}
       <div className="hero-text">
         {placeLabel !== '' && <span className="eyebrow hero-anim"><Icon name="map-pin" />{placeLabel}</span>}
         <h1 className="hero-anim">{name}</h1>

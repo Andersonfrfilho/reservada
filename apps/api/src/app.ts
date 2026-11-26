@@ -18,6 +18,8 @@ import { buildShowcaseRoutes } from '@/modules/catalog/showcase.routes';
 import { ProductImagesStore } from '@/modules/catalog/productImages';
 import { BrandService } from '@/modules/media/brand.service';
 import { buildBrandRoutes } from '@/modules/media/brand.routes';
+import { buildPhotosRoutes } from '@/modules/media/photos.routes';
+import { SitePhotosService } from '@/modules/media/sitePhotos.service';
 import { buildMediaRoutes } from '@/modules/media/media.routes';
 import { DatabaseTenantMediaStore, type TenantMediaStore } from '@/modules/media/tenantMedia.store';
 import { PackagesService } from '@/modules/catalog/packages.service';
@@ -109,6 +111,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
     ...buildTenantsRoutes({ tenantsService, packagesService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment) }),
     ...buildMediaRoutes({ tenantsService, mediaStore }),
+    ...buildPhotosRoutes({ sitePhotosService: new SitePhotosService(tenantsService, mediaStore) }),
     ...buildBrandRoutes({ brandService: new BrandService(tenantsService, mediaStore) }),
     ...buildShowcaseRoutes({ tenantsService, packagesService, menuItemsService }),
     ...buildGuestsRoutes({ guestsService, reservationClaimsService, reservationsService, tenantsService }),

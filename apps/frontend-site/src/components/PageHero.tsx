@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
+import { useSitePhotos } from '../context/SiteContext';
+
 type PageHeroProps = {
   readonly eyebrow: string;
   readonly title: string;
@@ -9,9 +11,10 @@ type PageHeroProps = {
 };
 
 export function PageHero({ eyebrow, title, lead, isCompact = false }: PageHeroProps): ReactNode {
+  const [heroPhoto] = useSitePhotos().hero;
   return (
     <section className={isCompact ? 'hero hero-compact' : 'hero'}>
-      <img className="hero-photo" src={`${import.meta.env.BASE_URL}photos/hero.webp`} alt="" width="1600" height="1200" fetchPriority="high" />
+      {heroPhoto !== undefined && <img className="hero-photo" src={heroPhoto} alt="" fetchPriority="high" />}
       <div className="hero-content">
         <p className="eyebrow">{eyebrow}</p>
         <h1>{title}</h1>

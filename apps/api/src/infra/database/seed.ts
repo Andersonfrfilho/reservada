@@ -8,7 +8,6 @@ import { BotSettingsService } from '@/modules/bot/botSettings.service';
 import type { CatalogModule } from '@adatechnology/catalog-module';
 
 import { CATALOG_NAME, CatalogDirectory, PACKAGE_SECTION, createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
-import { ProductImagesStore } from '@/modules/catalog/productImages';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { createStaffUserModule } from '@/modules/staff/staffUserModule';
@@ -75,12 +74,9 @@ export async function seedPrototypeLodging(params: { readonly database: Database
   const packagesService = new PackagesService(createReservadaCatalogModule(params.database));
   const existingNames = new Set((await packagesService.list({ tenantId: tenant.id })).map((item) => item.name));
   const missing = SEED_PROTOTYPE_CHALETS.filter((chalet) => !existingNames.has(chalet.name));
-  const images = new ProductImagesStore(params.database);
-  await missing.reduce<Promise<unknown>>(async (previous, { photoFile, ...input }) => {
+  await missing.reduce<Promise<unknown>>(async (previous, input) => {
     await previous;
-    const bytes = new Uint8Array(await Bun.file(new URL(`./seed-data/photos/${photoFile}`, import.meta.url)).arrayBuffer());
-    const { url } = await images.save({ tenantId: tenant.id, bytes });
-    return packagesService.create({ tenantId: tenant.id, input: { ...input, photoUrl: url } });
+    return packagesService.create({ tenantId: tenant.id, input });
   }, Promise.resolve());
   await applyPrototypeCardDetails({ packagesService, tenantId: tenant.id });
   return { created: missing.length };

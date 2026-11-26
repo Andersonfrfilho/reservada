@@ -10,7 +10,6 @@ import { Icon } from './Icon';
 const MAX_DOTS = 5;
 
 function flagClass(label: string): string {
-  if (label === PHOTO_LABEL.ILLUSTRATIVE) return 'media-flag is-illustrative';
   return label === PHOTO_LABEL.RESTAURANT ? 'media-flag' : 'media-flag is-common';
 }
 
@@ -19,6 +18,7 @@ export function CardCarousel({ offer, href }: { readonly offer: Offer; readonly 
   const total = offer.photos.length;
   const { index, step } = useCarousel(trackRef, total);
   const activeDot = Math.min(index, MAX_DOTS - 1);
+  if (total === 0) return null;
   return (
     <div className="card-carousel" aria-roledescription="carrossel" aria-label={`Fotos de ${offer.title}`}>
       <div className="carousel-track" ref={trackRef}>

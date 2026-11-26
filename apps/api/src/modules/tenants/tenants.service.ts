@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { eq } from 'drizzle-orm';
 
-import type { Database } from '@/infra/database/connection';
+import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { tenants, type Announcement, type BusinessHoursEntry, type SiteSettings } from '@/infra/database/schema';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import { NotFoundError } from '@/shared/errors/AppError';
@@ -60,22 +60,27 @@ export class TenantsService {
 
   // The form never carries the company's media (brand, photos): they have their own routes and survive a form save.
   async updateSiteSettings(params: ActorParams & { readonly settings: SiteSettings }): Promise<SiteSettings> {
-    const { brand } = await this.getSiteSettings(params.tenantId);
-    const settings: SiteSettings = { ...params.settings, ...(brand ? { brand } : {}) };
-    await this.saveSiteSettings({ ...params, settings });
-    return settings;
+    return this.mutateSiteSettings({
+      ...params,
+      mutate: async ({ brand, heroPhotoIds, galleryPhotoIds }) => ({
+        ...params.settings, ...(brand ? { brand } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}),
+      }),
+    });
   }
 
-  async patchSiteSettings(params: ActorParams & { readonly patch: Partial<SiteSettings> }): Promise<SiteSettings> {
-    const settings: SiteSettings = { ...(await this.getSiteSettings(params.tenantId)), ...params.patch };
-    await this.saveSiteSettings({ ...params, settings });
-    return settings;
-  }
-
-  private async saveSiteSettings(params: ActorParams & { readonly settings: SiteSettings }): Promise<void> {
-    await this.database.update(tenants).set({ siteSettings: params.settings, updatedAt: new Date() }).where(eq(tenants.id, params.tenantId));
-    await recordAudit({
-      executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.SITE_SETTINGS_CHANGED,
+  // Read-modify-write under a row lock: two simultaneous changes (e.g. two uploads) apply one after the other instead of overwriting each other.
+  async mutateSiteSettings(params: ActorParams & {
+    readonly mutate: (current: SiteSettings, executor: DatabaseExecutor) => Promise<SiteSettings>;
+  }): Promise<SiteSettings> {
+    return this.database.transaction(async (transaction) => {
+      const [row] = await transaction.select({ siteSettings: tenants.siteSettings }).from(tenants).where(eq(tenants.id, params.tenantId)).for('update');
+      if (!row) throw new NotFoundError('Estabelecimento');
+      const settings = await params.mutate(row.siteSettings, transaction);
+      await transaction.update(tenants).set({ siteSettings: settings, updatedAt: new Date() }).where(eq(tenants.id, params.tenantId));
+      await recordAudit({
+        executor: transaction, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.SITE_SETTINGS_CHANGED,
+      });
+      return settings;
     });
   }
 }

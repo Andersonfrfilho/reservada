@@ -43,6 +43,8 @@ export type BrandMediaIds = {
 
 export type SiteSettings = {
   readonly brand?: BrandMediaIds | undefined;
+  readonly heroPhotoIds?: readonly string[] | undefined;
+  readonly galleryPhotoIds?: readonly string[] | undefined;
   readonly socialLinks: SocialLinks;
   readonly metaPixelId: string;
   readonly googleTagId: string;

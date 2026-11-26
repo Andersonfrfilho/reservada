@@ -35,6 +35,7 @@ export type SiteBrand = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'fa
 export type SiteData = {
   readonly name: string;
   readonly brand: SiteBrand;
+  readonly photos: { readonly hero: readonly string[]; readonly gallery: readonly string[] };
   readonly tagline: string;
   readonly cityLabel: string;
   readonly regionLabel: string;

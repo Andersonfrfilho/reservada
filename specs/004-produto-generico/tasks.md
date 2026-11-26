@@ -32,7 +32,7 @@
 - [x] T2.3 Painel e site usam a marca do tenant com fallback para a marca Reservada; selo 🚧 por sobreposição fora de
   produção; favicon de homologação gerado a partir do favicon do tenant; `staticFiles.ts` sem nomes de cliente;
   `scripts/brand/` genérico.
-- [ ] T2.4 Fotos da vitrine/galeria/hero como mídia do tenant (painel → Site → Fotos); site lê do tenant.
+- [x] T2.4 Fotos da vitrine/galeria/hero como mídia do tenant (painel → Site → Fotos); site lê do tenant.
 
 ## Fase 3 — Pacote da empresa
 > 🤖 Modelo: `sonnet`

@@ -9,6 +9,7 @@ import { join } from 'node:path';
 
 import { checkProductSwitch, checkUserSwitch } from './switchChecks.mjs';
 import { checkBrandSurfaces, checkBrandUpload, removeBrandUploads } from './brandChecks.mjs';
+import { checkTenantPhotos } from './photoChecks.mjs';
 import { checkConcurrentRefresh } from './sessionChecks.mjs';
 import { expectedRouteUrl, openLocationSettings, restoreLocation, setTestLocation } from './locationChecks.mjs';
 import { checkChipTransition, checkPanelModal, checkPanelToast, checkReducedMotion, checkSiteOverlays, checkTabSlide } from './motionChecks.mjs';
@@ -272,6 +273,7 @@ async function main() {
     await checkBrandUpload(ownerPage, BASE_URL, check);
     await checkBrandSurfaces(browser, ownerPage, BASE_URL, check);
     await removeBrandUploads(ownerPage, BASE_URL);
+    await checkTenantPhotos(browser, ownerPage, BASE_URL, check);
     await checkReducedMotion(browser, BASE_URL, openOwnerPanel, watch, check, async (reducedPanel) => {
       await checkUserSwitch(reducedPanel, { baseUrl: BASE_URL, owner: { email: OWNER_EMAIL, password: OWNER_PASSWORD }, runId: `${runId}r`, isReduced: true }, check);
       await checkProductSwitch(reducedPanel, BASE_URL, true, check);

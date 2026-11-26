@@ -11,7 +11,7 @@ const CHALET_NOTES = [
   'Check-in a partir das 14h · check-out até as 11h',
 ].join('\n');
 
-type PrototypeChalet = PackageInput & { readonly photoFile: string };
+type PrototypeChalet = PackageInput;
 
 const CHALET_COMMON_AMENITIES = ['Chuveiro', 'Frigobar', 'Ar ou ventilador'];
 
@@ -28,7 +28,7 @@ function buildChalet(params: BuildChaletParams): PrototypeChalet {
     category: 'lodging', name: `Chalé ${params.number}`, priceCents: params.priceCents, priceNote: 'por noite · sex e sáb +20%',
     includes: CHALET_COMMON, capacity: `até ${params.capacity} hóspedes`, notes: CHALET_NOTES, description: params.blurb,
     amenities: [params.feature, ...CHALET_COMMON_AMENITIES].join(', '),
-    position: params.number + 1, isPaused: false, photoFile: `chale${params.number}.webp`,
+    position: params.number + 1, isPaused: false,
   };
 }
 

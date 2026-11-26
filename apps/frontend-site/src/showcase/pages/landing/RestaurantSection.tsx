@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+import { useSitePhotos } from '../../../context/SiteContext';
 import { Icon } from '../../components/Icon';
 import { WhatsAppAlt } from '../../components/WhatsAppAlt';
 import { useWhatsAppUrl } from '../../hooks/useWhatsAppUrl';
@@ -9,6 +10,7 @@ import { RESTAURANT_OFFER_ID } from '../../buildOffers';
 
 export function RestaurantSection(): ReactNode {
   const whatsAppUrl = useWhatsAppUrl();
+  const sidePhoto = useSitePhotos().gallery[1];
   return (
     <section className="section section-warm" id="restaurante">
       <div className="split">
@@ -29,9 +31,11 @@ export function RestaurantSection(): ReactNode {
             <WhatsAppAlt />
           </div>
         </div>
-        <div className="media media-tall" data-reveal="">
-          <img src={`${import.meta.env.BASE_URL}photos/restaurante-salao-mesas.webp`} alt="Salão do restaurante do sítio com mesas de madeira postas" loading="lazy" decoding="async" width="1400" height="933" />
-        </div>
+        {sidePhoto !== undefined && (
+          <div className="media media-tall" data-reveal="">
+            <img src={sidePhoto} alt="" loading="lazy" decoding="async" />
+          </div>
+        )}
       </div>
     </section>
   );

@@ -24,9 +24,8 @@ const STATUS_STYLE: Readonly<Record<ReservationStatus, { readonly className: str
   cancelled: { className: 'is-cancelled', icon: 'x-circle' },
 };
 const UPCOMING: readonly ReservationStatus[] = ['pending', 'confirmed'];
-const FALLBACK_PHOTO = `${import.meta.env.BASE_URL}photos/vista-aerea.webp`;
 
-function StayCard({ item, photo, isHero }: { readonly item: GuestReservation; readonly photo: string; readonly isHero: boolean }): ReactNode {
+function StayCard({ item, photo, isHero }: { readonly item: GuestReservation; readonly photo: string | undefined; readonly isHero: boolean }): ReactNode {
   const location = useSiteLocation();
   const { name, cityLabel } = useSiteIdentity();
   const style = STATUS_STYLE[item.status];
@@ -36,7 +35,7 @@ function StayCard({ item, photo, isHero }: { readonly item: GuestReservation; re
   const title = item.packageName ?? (item.kind === 'event' ? 'Pedido de evento' : 'Pedido de hospedagem');
   return (
     <article className={isHero ? 'stay-card is-hero' : 'stay-card'}>
-      <img src={photo} alt="" loading="lazy" decoding="async" width="480" height="320" />
+      {photo !== undefined && <img src={photo} alt="" loading="lazy" decoding="async" width="480" height="320" />}
       <div className="stay-body">
         <div className="stay-top"><h3>{title}</h3><span className={`status-chip ${style.className}`}><Icon name={style.icon} />{item.statusLabel}</span></div>
         {checkIn !== undefined && <p className="stay-line"><Icon name="calendar" />{formatRangeLabel(checkIn, checkOut)}</p>}
@@ -72,7 +71,7 @@ export function AccountBookings(): ReactNode {
   if (state.status === 'loading') return <p className="showcase-state" role="status">Carregando suas reservas…</p>;
   if (state.status === 'error') return <p className="notice notice-error" role="alert">{state.message}</p>;
   const offers = showcase.status === 'ready' ? showcase.offers.all : [];
-  const photoOf = (item: GuestReservation): string => offers.find((offer) => offer.title === item.packageName)?.photos[0]?.src ?? FALLBACK_PHOTO;
+  const photoOf = (item: GuestReservation): string | undefined => offers.find((offer) => offer.title === item.packageName)?.photos[0]?.src;
   const upcoming = state.items.filter((item) => UPCOMING.includes(item.status)).sort((first, second) => first.checkIn.localeCompare(second.checkIn));
   const history = state.items.filter((item) => !UPCOMING.includes(item.status)).sort((first, second) => second.checkIn.localeCompare(first.checkIn));
   if (state.items.length === 0) return <p className="empty-note"><Icon name="calendar" />Você ainda não tem pedidos de reserva.</p>;

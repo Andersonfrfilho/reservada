@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { and, eq } from 'drizzle-orm';
 
-import type { Database } from '@/infra/database/connection';
+import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { productImages } from '@/infra/database/schema';
 import { MAXIMUM_PHOTO_BYTES, PhotoTooLargeError, PhotoTypeNotAllowedError, detectImageMime } from '@/modules/catalog/productImages';
 import { DomainError } from '@/shared/errors/AppError';
@@ -20,8 +20,8 @@ export class BrandImageNotAllowedError extends DomainError {
 
 export type TenantMedia = { readonly bytes: Buffer; readonly mime: string };
 
-export type SaveTenantMediaParams = { readonly tenantId: string; readonly bytes: Uint8Array; readonly allowVector?: boolean };
-export type TenantMediaLookup = { readonly tenantId: string; readonly mediaId: string };
+export type SaveTenantMediaParams = { readonly tenantId: string; readonly bytes: Uint8Array; readonly allowVector?: boolean; readonly executor?: DatabaseExecutor };
+export type TenantMediaLookup = { readonly tenantId: string; readonly mediaId: string; readonly executor?: DatabaseExecutor };
 
 // Port: where a company's brand and photos live. Swapping the bytea table for object storage only changes the adapter.
 export interface TenantMediaStore {
@@ -36,7 +36,7 @@ export class DatabaseTenantMediaStore implements TenantMediaStore {
 
   async save(params: SaveTenantMediaParams): Promise<{ readonly id: string }> {
     const { mime, bytes } = classify(params);
-    const [row] = await this.database.insert(productImages)
+    const [row] = await (params.executor ?? this.database).insert(productImages)
       .values({ tenantId: params.tenantId, mime, bytes: Buffer.from(bytes) }).returning({ id: productImages.id });
     return { id: row?.id ?? '' };
   }
@@ -48,7 +48,7 @@ export class DatabaseTenantMediaStore implements TenantMediaStore {
   }
 
   async remove(params: TenantMediaLookup): Promise<void> {
-    await this.database.delete(productImages).where(and(eq(productImages.id, params.mediaId), eq(productImages.tenantId, params.tenantId)));
+    await (params.executor ?? this.database).delete(productImages).where(and(eq(productImages.id, params.mediaId), eq(productImages.tenantId, params.tenantId)));
   }
 }
 

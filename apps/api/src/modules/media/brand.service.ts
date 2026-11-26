@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { DatabaseExecutor } from '@/infra/database/connection';
 import type { BrandMediaIds } from '@/infra/database/schema';
 import { buildTenantMediaUrl } from '@/modules/media/mediaUrl';
 import type { ActorParams, TenantsService } from '@/modules/tenants/tenants.service';
@@ -34,21 +35,29 @@ export class BrandService {
   }
 
   async replace(params: ActorParams & { readonly slot: BrandSlot; readonly bytes: Uint8Array }): Promise<BrandUrls> {
-    const { id } = await this.mediaStore.save({ tenantId: params.tenantId, bytes: params.bytes, allowVector: true });
-    return this.assign({ ...params, mediaId: id });
+    return this.assign({
+      ...params,
+      resolveMediaId: async (executor) => (await this.mediaStore.save({ tenantId: params.tenantId, bytes: params.bytes, allowVector: true, executor })).id,
+    });
   }
 
   async clear(params: ActorParams & { readonly slot: BrandSlot }): Promise<BrandUrls> {
-    return this.assign({ ...params, mediaId: undefined });
+    return this.assign({ ...params, resolveMediaId: async () => undefined });
   }
 
-  private async assign(params: ActorParams & { readonly slot: BrandSlot; readonly mediaId: string | undefined }): Promise<BrandUrls> {
-    const tenant = await this.tenantsService.findById(params.tenantId);
+  // Save, point the slot at the new image and drop the old one in one transaction under the tenant's row lock.
+  private async assign(params: ActorParams & { readonly slot: BrandSlot; readonly resolveMediaId: (executor: DatabaseExecutor) => Promise<string | undefined> }): Promise<BrandUrls> {
     const key = KEY_BY_SLOT[params.slot];
-    const previousId = tenant.siteSettings.brand?.[key];
-    const brand: BrandMediaIds = { ...tenant.siteSettings.brand, [key]: params.mediaId };
-    await this.tenantsService.patchSiteSettings({ ...params, patch: { brand } });
-    if (previousId) await this.mediaStore.remove({ tenantId: params.tenantId, mediaId: previousId });
-    return buildBrandUrls({ slug: tenant.slug, brand });
+    const settings = await this.tenantsService.mutateSiteSettings({
+      ...params,
+      mutate: async (current, executor) => {
+        const mediaId = await params.resolveMediaId(executor);
+        const previousId = current.brand?.[key];
+        if (previousId) await this.mediaStore.remove({ tenantId: params.tenantId, mediaId: previousId, executor });
+        return { ...current, brand: { ...current.brand, [key]: mediaId } };
+      },
+    });
+    const { slug } = await this.tenantsService.findById(params.tenantId);
+    return buildBrandUrls({ slug, brand: settings.brand });
   }
 }

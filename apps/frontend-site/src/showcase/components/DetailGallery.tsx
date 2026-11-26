@@ -9,13 +9,13 @@ import { Lightbox } from './Lightbox';
 const MOSAIC_SIZE = 5;
 
 function labelClass(label: string): string {
-  if (label === PHOTO_LABEL.ILLUSTRATIVE) return 'mosaic-label is-illustrative';
   return label === PHOTO_LABEL.RESTAURANT ? 'mosaic-label' : 'mosaic-label is-common';
 }
 
 // docs/preview/assets/detail.js galleryHtml: mosaic of five, "Ver as N fotos", lightbox.
 export function DetailGallery({ photos }: { readonly photos: readonly OfferPhoto[] }): ReactNode {
   const [openIndex, setOpenIndex] = useState<number | undefined>(undefined);
+  if (photos.length === 0) return null;
   return (
     <>
       <div className="mosaic" id="detailGallery">
@@ -29,7 +29,6 @@ export function DetailGallery({ photos }: { readonly photos: readonly OfferPhoto
           <button type="button" className="btn btn-light mosaic-more" onClick={() => setOpenIndex(0)}><Icon name="camera" /><span>Ver as {photos.length} fotos</span></button>
         )}
       </div>
-      <p className="mosaic-note"><Icon name="camera" /><span>Fotos marcadas “Na Sede” ou “No sítio” mostram áreas comuns, não a unidade.</span></p>
       {openIndex !== undefined && <Lightbox photos={photos} index={openIndex} onIndexChange={setOpenIndex} onClose={() => setOpenIndex(undefined)} />}
     </>
   );

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
+import { useSitePhotos } from '../../../context/SiteContext';
 import { useBooking } from '../../BookingContext';
 import { Icon } from '../../components/Icon';
 import { OfferCard } from '../../components/OfferCard';
@@ -12,6 +13,7 @@ const LANDING_CARD_LIMIT = 3;
 
 export function EventsSection({ offers }: { readonly offers: readonly Offer[] }): ReactNode {
   const { openBooking } = useBooking();
+  const sidePhoto = useSitePhotos().gallery[0];
   const largest = offers.reduce((maximum, offer) => Math.max(maximum, offer.capacity), 0);
   return (
     <section className="section" id="eventos">
@@ -31,9 +33,11 @@ export function EventsSection({ offers }: { readonly offers: readonly Offer[] })
           </div>
           <p className="booking-hint">Reserve aqui em poucos passos — ou fale com a gente no WhatsApp.</p>
         </div>
-        <div className="media media-tall" data-reveal="">
-          <img src={`${import.meta.env.BASE_URL}photos/casa-sede.webp`} alt="Casa sede, onde acontecem os eventos" loading="lazy" decoding="async" width="1024" height="682" />
-        </div>
+        {sidePhoto !== undefined && (
+          <div className="media media-tall" data-reveal="">
+            <img src={sidePhoto} alt="" loading="lazy" decoding="async" />
+          </div>
+        )}
       </div>
       <h3 className="offer-subhead" data-reveal="">Pacotes de evento</h3>
       <div className="offer-grid">

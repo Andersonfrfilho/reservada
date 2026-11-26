@@ -8,7 +8,7 @@ import { createRateLimiter } from '@/infra/http/rateLimiter';
 import type { PackagesService } from '@/modules/catalog/packages.service';
 import { buildPublicTheme } from '@/modules/company/companyTheme';
 import { buildBrandUrls } from '@/modules/media/brand.service';
-import { buildSitePhotos } from '@/modules/media/sitePhotos.service';
+import type { SitePhotosService } from '@/modules/media/sitePhotos.service';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { ValidationError } from '@/shared/errors/AppError';
@@ -17,15 +17,13 @@ import { addDaysToIso, isValidIsoDate, readLocalClock } from '@/shared/time/date
 import { intervalsOfWeekday, isOpenAt, resolveBusinessDay } from './shared/businessSchedule';
 import { businessEntriesSchema, businessExceptionsSchema } from './shared/businessSchedule.schema';
 import { normalizeSiteLocation } from './shared/siteLocation';
+import { socialLinksSchema } from './shared/socialLinks';
 import { activeAnnouncement, type TenantsService } from './tenants.service';
 
 const TAG = 'Configurações';
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const PUBLIC_SITE_CACHE_SECONDS = 60;
-
-const optionalUrl = z.string().trim().max(300).refine((value) => value === '' || /^https?:\/\//.test(value), 'Use um link começando com https://')
-  .transform((value) => value || undefined).optional();
 
 const locationSchema = z.object({
   mapsUrl: z.string().trim().max(500).default(''),
@@ -78,13 +76,7 @@ export const siteSettingsSchema = z.object({
   tagline: z.string().trim().max(160).default(''),
   cityLabel: z.string().trim().max(80).default(''),
   regionLabel: z.string().trim().max(80).default(''),
-  socialLinks: z.object({
-    instagram: optionalUrl,
-    facebook: optionalUrl,
-    tiktok: optionalUrl,
-    youtube: optionalUrl,
-    whatsapp: z.string().trim().max(300).transform((value) => value || undefined).optional(),
-  }),
+  socialLinks: socialLinksSchema,
   metaPixelId: z.string().trim().regex(/^\d{0,20}$/, 'O ID do Pixel tem só números').default(''),
   googleTagId: z.string().trim().regex(/^(|G-[A-Z0-9]{4,20}|AW-\d{4,20}|GT-[A-Z0-9]{4,20})$/, 'Use o ID no formato G-XXXXXXX').default(''),
   announcement: z.object({
@@ -127,13 +119,14 @@ const publicHoursQuerySchema = z.object({ from: isoDateQuery.optional(), to: iso
 export type TenantsRoutesDependencies = {
   readonly tenantsService: TenantsService;
   readonly packagesService: PackagesService;
+  readonly sitePhotosService: SitePhotosService;
   readonly defaultTenantSlug: string;
   readonly appEnvironment: AppEnvironment;
   readonly siteBasePath: string;
   readonly publicBaseUrl: string;
 };
 
-export function buildTenantsRoutes({ tenantsService, packagesService, defaultTenantSlug, appEnvironment, siteBasePath, publicBaseUrl }: TenantsRoutesDependencies): RouteDefinition[] {
+export function buildTenantsRoutes({ tenantsService, packagesService, sitePhotosService, defaultTenantSlug, appEnvironment, siteBasePath, publicBaseUrl }: TenantsRoutesDependencies): RouteDefinition[] {
   const permission = PERMISSION.SETTINGS_MANAGE;
   const publicEnvironment = appEnvironment === 'staging' || appEnvironment === 'production' ? appEnvironment : 'development';
   return [
@@ -196,9 +189,11 @@ export function buildTenantsRoutes({ tenantsService, packagesService, defaultTen
         }));
         const { socialLinks, metaPixelId, googleTagId, location, tagline = '', cityLabel = '', regionLabel = '' } = tenant.siteSettings;
         const presentation = publicPresentation(tenant.siteSettings);
+        const sitePhotos = await sitePhotosService.describe({ tenantId: tenant.id, slug: tenant.slug, settings: tenant.siteSettings });
         const body = JSON.stringify({ data: {
           name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), socialLinks, metaPixelId, googleTagId,
-          photos: Object.fromEntries(Object.entries(buildSitePhotos({ slug: tenant.slug, settings: tenant.siteSettings })).map(([kind, photos]) => [kind, photos.map((photo) => photo.url)])),
+          photos: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => photo.url)])),
+          photoDetails: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => ({ altText: photo.altText, focalPoint: photo.focalPoint }))])),
           location: location === undefined ? null : { latitude: location.latitude ?? null, longitude: location.longitude ?? null, routeUrl: location.routeUrl },
           announcement: activeAnnouncement({ tenant, now: new Date() }),
           businessHours: tenant.businessHours,

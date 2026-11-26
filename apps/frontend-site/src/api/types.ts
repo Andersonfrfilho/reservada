@@ -22,7 +22,7 @@ export type PublicPackage = {
   readonly capacity: number | null;
 };
 
-export type SocialLinks = Partial<Record<'instagram' | 'facebook' | 'tiktok' | 'youtube' | 'whatsapp', string>>;
+export type SocialLinks = Partial<Record<'instagram' | 'facebook' | 'tiktok' | 'youtube' | 'x' | 'linkedin' | 'whatsapp', string>>;
 
 export type SiteLocation = {
   readonly latitude: number | null;

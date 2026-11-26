@@ -18,7 +18,7 @@ export type PreviewMessage = { readonly overrides: PreviewOverrides; readonly fo
 
 const OVERRIDE_KEYS = ['tagline', 'cityLabel', 'regionLabel', 'heroHighlights', 'socialLinks', 'announcement', 'location'] as const;
 const ANNOUNCEMENT_TEXT_KEYS = ['title', 'message', 'discountText', 'conditions', 'buttonLabel', 'buttonUrl', 'startsOn', 'endsOn'] as const;
-const SOCIAL_KEYS = ['instagram', 'facebook', 'tiktok', 'youtube', 'whatsapp'] as const;
+const SOCIAL_KEYS = ['instagram', 'facebook', 'tiktok', 'youtube', 'x', 'linkedin', 'whatsapp'] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

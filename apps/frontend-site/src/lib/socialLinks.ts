@@ -1,15 +1,17 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-export type SocialNetwork = 'instagram' | 'facebook' | 'tiktok' | 'youtube' | 'whatsapp';
+export type SocialNetwork = 'instagram' | 'facebook' | 'tiktok' | 'youtube' | 'x' | 'linkedin' | 'whatsapp';
 
 export const SOCIAL_LABELS: Readonly<Record<SocialNetwork, string>> = {
   instagram: 'Instagram',
   facebook: 'Facebook',
   tiktok: 'TikTok',
   youtube: 'YouTube',
+  x: 'X',
+  linkedin: 'LinkedIn',
   whatsapp: 'WhatsApp',
 };
 
-export const SOCIAL_ORDER: readonly SocialNetwork[] = ['instagram', 'facebook', 'tiktok', 'youtube', 'whatsapp'];
+export const SOCIAL_ORDER: readonly SocialNetwork[] = ['instagram', 'facebook', 'tiktok', 'youtube', 'x', 'linkedin', 'whatsapp'];
 
 export function resolveSocialUrl(network: SocialNetwork, value: string | undefined): string | undefined {
   const trimmed = (value ?? '').trim();

@@ -104,7 +104,7 @@ export type FaqInput = { question: string; answer: string; keywords: string[]; i
 export type FaqEntry = FaqInput & { id: string };
 
 export type BusinessHoursEntry = { weekday: number; opensAt: string; closesAt: string };
-export type SocialLinks = { instagram?: string; facebook?: string; tiktok?: string; youtube?: string; whatsapp?: string };
+export type SocialLinks = { instagram?: string; facebook?: string; tiktok?: string; youtube?: string; x?: string; linkedin?: string; whatsapp?: string };
 export type Announcement = {
   isEnabled: boolean;
   title: string;

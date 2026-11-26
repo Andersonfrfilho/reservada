@@ -19,6 +19,8 @@ export type SocialLinks = {
   readonly facebook?: string | undefined;
   readonly tiktok?: string | undefined;
   readonly youtube?: string | undefined;
+  readonly x?: string | undefined;
+  readonly linkedin?: string | undefined;
   readonly whatsapp?: string | undefined;
 };
 

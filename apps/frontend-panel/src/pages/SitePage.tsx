@@ -19,18 +19,12 @@ import { RestaurantEditor } from './site/RestaurantEditor';
 import { StayEditor } from './site/StayEditor';
 import { ValuesEditor } from './site/ValuesEditor';
 import { HeroHighlightsEditor } from './site/HeroHighlightsEditor';
+import { SocialLinksEditor } from './site/social/SocialLinksEditor';
+import { validateSocialLinks } from './site/social/socialNetworks';
 import { PhotosEditor } from './site/PhotosEditor';
 import { EmbedSnippet } from './site/EmbedSnippet';
 import { SitePreview } from './site/SitePreview';
 import { LocationEditor, toLocationDraft, toLocationInput, validateLocationDraft, type LocationDraft } from './site/LocationEditor';
-
-const SOCIAL_FIELDS: { key: keyof SocialLinks; label: string; placeholder: string }[] = [
-  { key: 'instagram', label: 'Instagram', placeholder: 'https://instagram.com/…' },
-  { key: 'facebook', label: 'Facebook', placeholder: 'https://facebook.com/…' },
-  { key: 'tiktok', label: 'TikTok', placeholder: 'https://tiktok.com/@…' },
-  { key: 'youtube', label: 'YouTube', placeholder: 'https://youtube.com/@…' },
-  { key: 'whatsapp', label: 'WhatsApp', placeholder: 'https://wa.me/55…' },
-];
 
 function isValidUrl(value: string): boolean {
   try {
@@ -42,10 +36,7 @@ function isValidUrl(value: string): boolean {
 
 function validate(settings: SiteSettings): Record<string, string> {
   const errors: Record<string, string> = {};
-  for (const field of SOCIAL_FIELDS) {
-    const value = settings.socialLinks[field.key];
-    if (field.key !== 'whatsapp' && value && !isValidUrl(value)) errors[field.key] = 'Informe um endereço completo, começando com https://';
-  }
+  Object.assign(errors, validateSocialLinks(settings.socialLinks));
   const { announcement } = settings;
   if (announcement.isEnabled && !announcement.title.trim()) errors.title = 'Informe o título do aviso.';
   if (announcement.buttonUrl && !isValidUrl(announcement.buttonUrl)) errors.buttonUrl = 'Informe um endereço completo, começando com https://';
@@ -136,16 +127,7 @@ export function SitePage(): ReactNode {
               <ValuesEditor value={settings.values} onChange={(values) => setSettings({ ...settings, values })} />
               <BrandEditor />
               <PhotosEditor />
-              <section className="card" data-preview-field="socialLinks">
-                <h2>Redes sociais</h2>
-                <div className="form-grid">
-                  {SOCIAL_FIELDS.map((field) => (
-                    <Field key={field.key} label={field.label} error={errors[field.key]}>
-                      {(props) => <input {...props} type="url" placeholder={field.placeholder} value={settings.socialLinks[field.key] ?? ''} onChange={(event) => setSettings({ ...settings, socialLinks: { ...settings.socialLinks, [field.key]: event.target.value.trim() } })} />}
-                    </Field>
-                  ))}
-                </div>
-              </section>
+              <SocialLinksEditor value={settings.socialLinks} errors={errors} onChange={(socialLinks) => setSettings({ ...settings, socialLinks })} />
               <section className="card">
                 <h2>Rastreamento</h2>
                 <div className="form-grid">

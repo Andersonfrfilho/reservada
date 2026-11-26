@@ -23,7 +23,7 @@ type BrandSlotCardProps = { definition: SlotDefinition; url: string | null; isBu
 function BrandSlotCard({ definition, url, isBusy, onPick, onRemove }: BrandSlotCardProps): ReactNode {
   return (
     <div className="brand-slot">
-      <div className="brand-preview">{url ? <img src={url} alt={`${definition.label} atual`} /> : <span>Padrão do sistema</span>}</div>
+      <div className="brand-preview" data-slot={definition.slot}>{url ? <img src={url} alt={`${definition.label} atual`} /> : <span>Padrão do sistema</span>}</div>
       <strong>{definition.label}</strong>
       <small>{definition.hint}</small>
       <div className="brand-actions">

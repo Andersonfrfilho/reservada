@@ -25,6 +25,6 @@ a { color: var(--teal-dark); }
 .login-card img { height: 64px; width: auto; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Footer always at the bottom of the scroll area, even when the page content is short. */
-.view-area { display: flex; flex-direction: column; }
+.view-area { position: relative; display: flex; flex-direction: column; }
 .view-area > .view { flex: 1 0 auto; }
 .view-area > .app-footer { flex-shrink: 0; }

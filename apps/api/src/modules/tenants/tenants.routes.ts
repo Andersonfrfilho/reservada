@@ -122,15 +122,16 @@ export type TenantsRoutesDependencies = {
   readonly defaultTenantSlug: string;
   readonly appEnvironment: AppEnvironment;
   readonly siteBasePath: string;
+  readonly publicBaseUrl: string;
 };
 
-export function buildTenantsRoutes({ tenantsService, packagesService, defaultTenantSlug, appEnvironment, siteBasePath }: TenantsRoutesDependencies): RouteDefinition[] {
+export function buildTenantsRoutes({ tenantsService, packagesService, defaultTenantSlug, appEnvironment, siteBasePath, publicBaseUrl }: TenantsRoutesDependencies): RouteDefinition[] {
   const permission = PERMISSION.SETTINGS_MANAGE;
   const publicEnvironment = appEnvironment === 'staging' || appEnvironment === 'production' ? appEnvironment : 'development';
   return [
     defineRoute({
       method: 'GET', path: '/v1/public/site-config', auth: ROUTE_AUTH.PUBLIC, tag: 'Público', summary: 'Qual empresa este deploy atende e em que ambiente',
-      handler: async () => ({ response: new Response(JSON.stringify({ data: { tenantSlug: defaultTenantSlug, environment: publicEnvironment, basePath: siteBasePath } }), { headers: {
+      handler: async () => ({ response: new Response(JSON.stringify({ data: { tenantSlug: defaultTenantSlug, environment: publicEnvironment, basePath: siteBasePath, publicBaseUrl: publicBaseUrl.replace(/\/$/, '') } }), { headers: {
         'content-type': 'application/json; charset=utf-8',
         'access-control-allow-origin': '*',
         'cache-control': `public, max-age=${PUBLIC_SITE_CACHE_SECONDS}`,

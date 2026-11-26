@@ -18,7 +18,7 @@ export function RestaurantEditor({ value, onChange }: RestaurantEditorProps): Re
     onChange({ ...restaurant, ...change });
   }
   return (
-    <section className="card">
+    <section className="card" data-preview-field="restaurant">
       <h2>Restaurante</h2>
       <p className="muted">Cada campo só aparece no site quando preenchido.</p>
       <div className="form-grid">

@@ -38,7 +38,7 @@ export function ValuesSection(): ReactNode {
   const { values } = useSitePresentation();
   if (values.length === 0) return null;
   return (
-    <section className="section section-teal on-dark" id="sustentabilidade">
+    <section className="section section-teal on-dark" id="sustentabilidade" data-preview-field="values">
       <div className="section-head" data-reveal="">
         <span className="eyebrow">O que nos move</span>
         <h2>Cuidar do lugar e de quem vive nele</h2>

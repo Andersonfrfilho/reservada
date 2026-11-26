@@ -14,7 +14,7 @@ export function RestaurantSection(): ReactNode {
   const { restaurant } = useSitePresentation();
   const heading = restaurant.headline !== '' ? restaurant.headline : restaurant.title !== '' ? restaurant.title : 'Restaurante';
   return (
-    <section className="section section-warm" id="restaurante">
+    <section className="section section-warm" id="restaurante" data-preview-field="restaurant">
       <div className="split">
         <div data-reveal="">
           <span className="eyebrow-dark">Restaurante</span>

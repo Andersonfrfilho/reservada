@@ -3,3 +3,4 @@
 @keyframes preview-flash { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 20% { box-shadow: 0 0 0 4px var(--amber), 0 0 18px var(--amber); } }
 .preview-flash { border-radius: 8px; animation: preview-flash 1s ease-out; }
 @media (prefers-reduced-motion: reduce) { .preview-flash { animation: none; outline: 3px solid var(--amber); outline-offset: 3px; } }
+.preview-active { border-radius: 8px; outline: 3px solid var(--teal); outline-offset: 4px; background-color: color-mix(in srgb, var(--teal) 12%, transparent); }

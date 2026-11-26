@@ -74,7 +74,7 @@ export function PhotosEditor(): ReactNode {
   }
 
   return (
-    <section className="card">
+    <section className="card" data-preview-field="photos">
       <h2>Fotos</h2>
       <p className="hint">PNG, WebP ou JPEG, até 2 MB cada. As fotos são da empresa: o site só mostra o que for enviado aqui.</p>
       {AREAS.map((area) => (

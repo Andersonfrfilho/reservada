@@ -62,11 +62,29 @@ export function SitePage(): ReactNode {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [focusField, setFocusField] = useState<string | undefined>(undefined);
+  const [scrollField, setScrollField] = useState<string | undefined>(undefined);
+
+  function handleBlurCapture(event: FocusEvent<HTMLElement>): void {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusField(undefined);
+  }
 
   function handleFocusCapture(event: FocusEvent<HTMLElement>): void {
     const field = (event.target as HTMLElement).closest<HTMLElement>('[data-preview-field]')?.dataset.previewField;
     setFocusField(field);
   }
+
+  useEffect(() => {
+    if (!settings) return undefined;
+    const ratios = new Map<Element, number>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) ratios.set(entry.target, entry.isIntersecting ? entry.intersectionRatio : 0);
+      let best: { field: string | undefined; ratio: number } = { field: undefined, ratio: 0 };
+      for (const [element, ratio] of ratios) if (ratio > best.ratio) best = { field: (element as HTMLElement).dataset.previewField, ratio };
+      if (best.field !== undefined) setScrollField(best.field);
+    }, { threshold: [0, 0.25, 0.5, 0.75, 1] });
+    for (const section of document.querySelectorAll('.site-column > [data-preview-field]')) observer.observe(section);
+    return () => observer.disconnect();
+  }, [Boolean(settings)]);
 
   useEffect(() => {
     setSettings(resource.data);
@@ -103,7 +121,7 @@ export function SitePage(): ReactNode {
       {settings ? (
         <>
           <div className="site-grid">
-            <div className="site-column" onFocusCapture={handleFocusCapture}>
+            <div className="site-column" onFocusCapture={handleFocusCapture} onBlurCapture={handleBlurCapture}>
               <section className="card">
                 <h2>Apresentação</h2>
                 <div className="form-grid">
@@ -139,7 +157,7 @@ export function SitePage(): ReactNode {
               <AnnouncementEditor value={settings.announcement} errors={errors} onChange={(announcement) => setSettings({ ...settings, announcement })} />
               {staff ? <EmbedSnippet tenantSlug={staff.tenant.slug} /> : null}
             </div>
-            <SitePreview settings={settings} locationDraft={locationDraft} focus={focusField} />
+            <SitePreview settings={settings} locationDraft={locationDraft} focus={focusField ?? scrollField} />
           </div>
           <div className="sticky-save"><button type="button" className="btn btn-primary" aria-busy={isSaving} disabled={isSaving} onClick={() => void handleSave()}>{isSaving ? 'Salvando…' : 'Salvar configurações'}</button></div>
         </>

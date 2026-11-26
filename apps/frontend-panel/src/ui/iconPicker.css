@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-.icon-picker { position: relative; width: 100%; }
-.icon-picker-trigger { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--white); color: var(--ink); font: inherit; cursor: pointer; text-align: left; transition: border-color var(--motion-fast) ease; }
+.icon-picker { position: relative; width: 100%; min-width: 0; }
+.icon-picker .tip { display: flex; width: 100%; min-width: 0; }
+.icon-picker-trigger { display: flex; min-width: 0; overflow: hidden; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--white); color: var(--ink); font: inherit; cursor: pointer; text-align: left; transition: border-color var(--motion-fast) ease; }
 .icon-picker-trigger:hover, .icon-picker-trigger[aria-expanded="true"] { border-color: var(--teal); }
 .icon-picker-trigger:focus-visible { outline: 3px solid var(--teal-tint); border-color: var(--teal); }
 .icon-picker-preview { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 10px; background: var(--teal-tint); color: var(--teal-dark); }

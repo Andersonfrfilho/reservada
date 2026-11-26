@@ -12,7 +12,6 @@ import type { LocationDraft } from './LocationEditor';
 const DEBOUNCE_MS = 250;
 const DESKTOP_WIDTH = 1366;
 const MOBILE_WIDTH = 375;
-const FRAME_HEIGHT = 900;
 const PREVIEW_SRC = '/?preview=1';
 const MIN_ZOOM = 50;
 const MAX_ZOOM = 150;
@@ -33,13 +32,13 @@ export function SitePreview({ settings, locationDraft, focus }: SitePreviewProps
   const [device, setDevice] = useState<Device>('desktop');
   const [zoom, setZoom] = useState<number | 'fit'>('fit');
   const [isExpanded, setIsExpanded] = useState(false);
-  const [stage, setStage] = useState({ width: DESKTOP_WIDTH, height: FRAME_HEIGHT });
+  const [stage, setStage] = useState({ width: DESKTOP_WIDTH, height: 600 });
   latestRef.current = { settings, locationDraft, focus };
   const frameWidth = device === 'desktop' ? DESKTOP_WIDTH : MOBILE_WIDTH;
-  const fitScale = Math.min(1, stage.width / frameWidth);
+  const fitScale = Math.max(0.1, Math.min(1, stage.width / frameWidth));
   const scale = zoom === 'fit' ? fitScale : zoom / 100;
   const percent = Math.round(scale * 100);
-  const frameHeight = isExpanded ? Math.max(stage.height / scale, 200) : FRAME_HEIGHT;
+  const frameHeight = Math.max(stage.height / scale, 200);
 
   function send(): void {
     const { settings: currentSettings, locationDraft: currentDraft, focus: currentFocus } = latestRef.current;
@@ -112,6 +111,7 @@ export function SitePreview({ settings, locationDraft, focus }: SitePreviewProps
 
   return (
     <>
+      {isExpanded ? null : <button type="button" className="btn btn-secondary site-preview-open" onClick={() => setIsExpanded(true)}><SpriteIcon name="expand" />Ver prévia</button>}
       {isExpanded ? <div className="site-preview-scrim" onClick={handleClose} aria-hidden="true" /> : null}
       <aside ref={rootRef} className={isExpanded ? 'site-preview is-expanded' : 'site-preview'} aria-label="Prévia do site" role={isExpanded ? 'dialog' : undefined} aria-modal={isExpanded ? true : undefined} onKeyDown={handleKeyDown}>
         <div className="site-preview-bar">
@@ -134,7 +134,7 @@ export function SitePreview({ settings, locationDraft, focus }: SitePreviewProps
             <button type="button" ref={expandRef} className="btn btn-secondary btn-small" onClick={() => setIsExpanded(true)}><SpriteIcon name="expand" />Expandir</button>
           )}
         </div>
-        <div className="site-preview-stage" ref={stageRef} style={isExpanded ? undefined : { height: Math.min(FRAME_HEIGHT * scale, 640) }}>
+        <div className="site-preview-stage" ref={stageRef}>
           <div className="site-preview-sizer" style={{ width: frameWidth * scale, height: frameHeight * scale }}>
             <iframe ref={frameRef} className="site-preview-frame" title="Prévia do site" src={PREVIEW_SRC}
               style={{ width: frameWidth, height: frameHeight, transform: `scale(${scale})` }} />

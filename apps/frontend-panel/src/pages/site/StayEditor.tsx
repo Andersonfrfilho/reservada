@@ -17,7 +17,7 @@ export function StayEditor({ stay, eventSpace, onChange }: StayEditorProps): Rea
   const currentStay = stay ?? EMPTY_STAY;
   const currentEventSpace = eventSpace ?? EMPTY_EVENT_SPACE;
   return (
-    <section className="card">
+    <section className="card" data-preview-field="stay">
       <h2>Hospedagem e eventos</h2>
       <p className="muted">Entrada e saída aparecem juntas; cada campo só aparece no site quando preenchido.</p>
       <div className="form-grid">

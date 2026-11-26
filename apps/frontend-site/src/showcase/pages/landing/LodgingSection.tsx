@@ -26,7 +26,7 @@ export function LodgingSection({ offers }: { readonly offers: readonly Offer[] }
         <span className="eyebrow-dark">Hospedagem</span>
         <h2>{headingFor(offers.length)}</h2>
         {(hasStayTimes || breakfast !== '' || eventSpace.hours !== '') && (
-          <ul className="fact-row">
+          <ul className="fact-row" data-preview-field="stay">
             {hasStayTimes && <li><Icon name="key" />Check-in {checkIn} · check-out {checkOut}</li>}
             {breakfast !== '' && <li><Icon name="coffee" />{breakfast}</li>}
             {eventSpace.hours !== '' && <li><Icon name="home" />{eventSpace.hours}</li>}

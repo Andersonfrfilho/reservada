@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 
 import { Icon } from '@/ui/Icon';
 import { SpriteIcon } from '@/ui/SpriteIcon';
+import { Tooltip } from '@/ui/Tooltip';
 import { ICON_CHOICES } from '@/ui/iconCatalog';
 
 import { usePopover } from './dateRange/usePopover';
@@ -66,12 +67,14 @@ export function IconPicker({ id, label, value, onChange, describedBy }: IconPick
 
   return (
     <div className="icon-picker" ref={rootRef}>
+      <Tooltip text={current?.label ?? 'Sem ícone'}>
       <button type="button" className="icon-picker-trigger" id={id} ref={triggerRef} aria-haspopup="dialog" aria-expanded={popover.isOpen} aria-controls={listId}
         aria-describedby={describedBy} aria-label={`${label}: ${current?.label ?? 'nenhum'}`} onClick={handleToggle}>
         <span className="icon-picker-preview">{current ? <SpriteIcon name={current.name} /> : <span className="icon-picker-empty">–</span>}</span>
         <span className="icon-picker-name">{current?.label ?? 'Sem ícone'}</span>
         <Icon name="chevron-down" />
       </button>
+      </Tooltip>
       {popover.isOpen ? (
         <div className="icon-picker-popover" id={listId} role="dialog" aria-label={label} onKeyDown={handleKeyDown}>
           <input ref={searchRef} className="icon-picker-search" type="search" placeholder="Buscar ícone" aria-label="Buscar ícone" value={query}

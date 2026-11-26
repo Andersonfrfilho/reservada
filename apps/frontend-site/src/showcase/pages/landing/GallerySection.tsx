@@ -14,7 +14,7 @@ export function GallerySection(): ReactNode {
   if (gallery.length === 0) return null;
   const photos = gallery.map((src, index) => ({ src, alt: `Foto ${index + 1} de ${name}`, label: PHOTO_LABEL.GALLERY }));
   return (
-    <section className="section section-gallery" aria-labelledby="gallery-title">
+    <section className="section section-gallery" aria-labelledby="gallery-title" data-preview-field="photos">
       <div className="section-head" data-reveal="">
         <span className="eyebrow-dark">Galeria</span>
         <h2 id="gallery-title">Um pouquinho de {name}</h2>

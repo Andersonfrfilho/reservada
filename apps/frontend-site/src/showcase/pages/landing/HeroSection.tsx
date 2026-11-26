@@ -12,7 +12,7 @@ export function HeroSection(): ReactNode {
   const { heroHighlights } = useSitePresentation();
   return (
     <section className="hero on-dark">
-      {heroPhoto !== undefined && <img className="hero-photo" src={heroPhoto} alt="" fetchPriority="high" decoding="async" />}
+      {heroPhoto !== undefined && <img data-preview-field="photos" className="hero-photo" src={heroPhoto} alt="" fetchPriority="high" decoding="async" />}
       <div className="hero-text">
         {placeLabel !== '' && <span className="eyebrow hero-anim" data-preview-field="place"><Icon name="map-pin" />{placeLabel}</span>}
         <h1 className="hero-anim">{name}</h1>

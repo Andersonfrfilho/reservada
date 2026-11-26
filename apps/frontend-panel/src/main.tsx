@@ -15,6 +15,16 @@ import '@/styles/motion.css';
 import '@/styles/base.css';
 import '@/styles/ui.css';
 
+// A rebuild replaces the hashed chunks: a tab opened before it reloads once instead of rendering a blank screen.
+const CHUNK_RELOAD_KEY = 'chunk-reload-at';
+window.addEventListener('vite:preloadError', (event) => {
+  const lastReloadAt = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) ?? 0);
+  if (Date.now() - lastReloadAt < 10_000) return;
+  event.preventDefault();
+  sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+  window.location.reload();
+});
+
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element not found');
 

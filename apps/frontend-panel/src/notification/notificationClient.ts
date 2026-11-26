@@ -19,5 +19,8 @@ const authenticatedFetch: typeof fetch = async (input, init) => {
   return renewed ? fetch(input, withToken(init, renewed)) : response;
 };
 
-// Only the template routes are mounted by the API (robot texts and reservation replies).
-export const notificationClient = createNotificationClient({ baseUrl: '/v1', fetchImpl: authenticatedFetch });
+// Inbox (bell) and template routes are mounted by the API; the SSE stream reads its headers from here, not from `fetchImpl`.
+export const notificationClient = createNotificationClient({
+  baseUrl: '/v1', fetchImpl: authenticatedFetch,
+  getAuthHeaders: async () => { const token = currentAccessToken(); return token ? { authorization: `Bearer ${token}` } : {}; },
+});

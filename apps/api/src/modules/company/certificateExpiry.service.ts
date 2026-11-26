@@ -21,7 +21,7 @@ export type OwnerNotification = {
   readonly link: string;
 };
 
-// WIRING POINT: replace the body with the panel bell's notifyStaff({ category, title, link }) once that helper exists (owners only).
+// Default only logs (tests, no bell). `createApplication` passes the panel bell's `notifyStaff` instead: owner-only (company:manage), link `/empresa#certificado`.
 export type NotifyOwners = (notification: OwnerNotification) => Promise<void>;
 export const notifyOwnersOfCertificate: NotifyOwners = async (notification) => {
   logger.warn('owner notification not wired yet', { tenantId: notification.tenantId, title: notification.title });

@@ -36,6 +36,9 @@ import { GUEST_SESSION_COOKIE, GuestsService } from '@/modules/guests/guests.ser
 import { ReservationClaimsService } from '@/modules/guests/reservationClaims.service';
 import { buildAvailabilityRoutes } from '@/modules/reservations/availability.routes';
 import { buildReservationsRoutes } from '@/modules/reservations/reservations.routes';
+import { PANEL_LINK, STAFF_NOTIFICATION_CATEGORY } from '@/modules/notification/staffNotification.constant';
+import { buildHandoffDedupeKey, registerStaffNotifications } from '@/modules/notification/staffNotificationEvents';
+import { StaffNotifier, type NotifyStaff } from '@/modules/notification/staffNotifier';
 import { ReservationsService } from '@/modules/reservations/reservations.service';
 import type { ContentModule } from '@adatechnology/content-module';
 import type { UserModule } from '@adatechnology/user-module';
@@ -87,6 +90,8 @@ export type Application = {
 };
 
 export function createApplication(params: CreateApplicationParams): Application {
+    // `notifyStaff({ tenantId, category, title, link })`: puts a notice in the panel bell of whoever may open the item.
+    readonly notifyStaff: NotifyStaff;
   const { database, environment } = params;
   const realtimeHub = new RealtimeHub();
   const tenantsService = new TenantsService(database);
@@ -95,7 +100,6 @@ export function createApplication(params: CreateApplicationParams): Application 
   const contactsRepository = new ContactsRepository();
   const companyService = new CompanyService(database, tenantsService);
   const certificateService = new CertificateService(database, createCertificateVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), (tenantId) => companyService.findTaxId(tenantId), params.now);
-  const certificateExpiryCheck = new CertificateExpiryCheck(database, undefined, params.now);
   const botSettings = new BotSettingsService(database);
   const notification = createReservadaNotificationModule({ database, environment });
   const botTexts = new BotTextRenderer(notification);
@@ -112,6 +116,8 @@ export function createApplication(params: CreateApplicationParams): Application 
     environment, database, realtimeHub, tenantsService, contactsRepository, botTexts, now: params.now, graphBaseUrl: params.graphBaseUrl,
     services: { botSettings, packagesService, menuItemsService, advanceOrdersService, reservationsService, reservationClaimsService },
   });
+  const staffNotifier = new StaffNotifier(notification, staffUsersService);
+  const certificateExpiryCheck = new CertificateExpiryCheck(database, staffNotifier.notifyStaff, params.now);
   const conversationsService = new ConversationsService({ database, whatsapp });
 
   const routes: RouteDefinition[] = [
@@ -127,8 +133,14 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildTenantsRoutes({ tenantsService, packagesService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL }),
     ...buildCompanyRoutes({ companyService, certificateService }),
     ...buildMediaRoutes({ tenantsService, mediaStore }),
+    onHumanRequested: ({ companyId, conversationId, occurredAt }) => staffNotifier.notifyStaff({
+      tenantId: companyId, category: STAFF_NOTIFICATION_CATEGORY.HANDOFF, title: 'Conversa pedindo atendente',
+      message: 'Um contato quer falar com uma pessoa.', link: PANEL_LINK.CONVERSATION(conversationId),
+      dedupeKey: buildHandoffDedupeKey({ conversationId, occurredAt }),
+    }),
     ...buildPhotosRoutes({ sitePhotosService: new SitePhotosService(tenantsService, mediaStore) }),
     ...buildBrandRoutes({ brandService: new BrandService(tenantsService, mediaStore, params.onFaviconChanged) }),
+  registerStaffNotifications({ notifyStaff: staffNotifier.notifyStaff, reservationsService, advanceOrdersService });
     ...buildShowcaseRoutes({ tenantsService, packagesService, menuItemsService }),
     ...buildGuestsRoutes({ guestsService, reservationClaimsService, reservationsService, tenantsService }),
   ];
@@ -156,7 +168,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     await ensureBotFlows({ module: whatsapp.module, botSettings, tenantId: tenant.id });
   }
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });
-  return { router, handleSitemap, content, whatsapp, initialize, services: { certificateExpiryCheck, tenantsService, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService } };
+  return { router, handleSitemap, content, customers, customersSync, whatsapp, initialize, services: { notifyStaff: staffNotifier.notifyStaff, certificateExpiryCheck, tenantsService, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

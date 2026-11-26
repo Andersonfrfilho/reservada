@@ -23,7 +23,7 @@ import { createOrderTimeValidator } from './flows/orderActions';
 import { createGuestLimitValidator } from './flows/reservationActions';
 import { registerBotFlows } from './flows/registerBotFlows';
 import { FLOW_KEY } from './starterFlows';
-import { createRealtimeBridge, createWhatsAppHooks } from './whatsappHooks';
+import { createRealtimeBridge, createWhatsAppHooks, type WhatsAppHooksDependencies } from './whatsappHooks';
 
 const SIMULATOR_CREDENTIAL = 'simulator';
 const NAMELESS_GREETING = 'tudo bem';
@@ -51,6 +51,7 @@ export type CreateWhatsAppModuleParams = {
 function buildConfig(params: CreateWhatsAppModuleParams): MetaWhatsAppModuleConfig {
   const { environment } = params;
   if (environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR) {
+  readonly onHumanRequested?: WhatsAppHooksDependencies['onHumanRequested'] | undefined;
     return {
       phoneNumberId: SIMULATOR_CREDENTIAL, accessToken: SIMULATOR_CREDENTIAL, apiVersion: environment.META_API_VERSION,
       webhookVerifyToken: randomBytes(24).toString('hex'), appSecret: randomBytes(32).toString('hex'),
@@ -143,3 +144,8 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
   const worker = new InboundWorker({ database, process: (job) => module.webhook.processInboundDispatch.execute(job) });
   return { module, worker, isSimulator: params.environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR, appSecret: config.appSecret };
 }
+      ...(params.onHumanRequested ? { onHumanRequested: params.onHumanRequested } : {}),
+      ingestMedia: async (media) => {
+        const stored = await createdModule?.ingestInboundMedia?.execute(media);
+        if (stored && media.sourceMediaId.startsWith(PREVIEW_MEDIA_ID_PREFIX)) await restoreSimulatorMimeType({ database, uploadId: stored.uploadId, mimeType: media.mimeType });
+      },

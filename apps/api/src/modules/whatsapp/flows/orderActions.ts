@@ -2,7 +2,6 @@
 import type { FlowAnswerValidator } from '@adatechnology/meta-whatsapp-module';
 import { parseFlowInteger, type ConversationSession } from '@adatechnology/meta-whatsapp-contracts';
 
-import { REALTIME_EVENT } from '@/infra/http/realtimeHub';
 import { formatMoney } from '@/shared/text/formatters';
 import { describeIsoDate, parseClockTime } from '@/shared/time/dates';
 
@@ -82,7 +81,7 @@ export function createOrderTimeValidator(services: Pick<BotFlowServices, 'menuIt
 }
 
 export function createOrderActions(services: BotFlowServices): FlowActions {
-  const { menuItemsService, contactsRepository, advanceOrdersService, database, realtimeHub, botTexts } = services;
+  const { menuItemsService, contactsRepository, advanceOrdersService, database, botTexts } = services;
   const findItem = async (params: { readonly tenantId: string; readonly menuItemId: string | undefined }) =>
     (await menuItemsService.list({ tenantId: params.tenantId, onlyAvailable: true })).find((item) => item.id === params.menuItemId);
   return {
@@ -127,7 +126,7 @@ export function createOrderActions(services: BotFlowServices): FlowActions {
         executor: database, tenantId: session.companyId, contactId: contact.id, conversationId: session.id, customerName,
         scheduledFor, scheduledTime, people, notes, items: lines,
       });
-      realtimeHub.publish({ tenantId: session.companyId, event: REALTIME_EVENT.ORDER, payload: { id: order.id } });
+      await advanceOrdersService.announceCreated({ tenantId: session.companyId, orderId: order.id });
       const confirmation = await botTexts.renderBotText({ tenantId: session.companyId, key: 'order_confirmed', variables: { orderCode: order.code } });
       return { context: { [CONTEXT_KEY.ORDER_CODE]: order.code, [botTextVariable('order_confirmed')]: confirmation } };
     },

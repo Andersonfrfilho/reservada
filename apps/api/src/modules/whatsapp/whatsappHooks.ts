@@ -51,6 +51,9 @@ export type WhatsAppHooksDependencies = {
   readonly contactsRepository: ContactsRepository;
   // The module is built after its hooks, so the queue action is handed over lazily.
   readonly requestHuman: (params: { readonly companyId: string; readonly whatsappNumber: string }) => Promise<void>;
+  // The contact (or the flow) asked for a person: the team is told with the conversation id, never the number.
+  readonly onHumanRequested?: (params: { readonly companyId: string; readonly conversationId: string; readonly occurredAt: Date }) => Promise<void>;
+  readonly ingestMedia: (media: { readonly companyId: string; readonly messageId: string; readonly sourceMediaId: string; readonly mimeType: string; readonly filename?: string }) => Promise<void>;
 };
 
 // `text` and `validate-answer` fall back to a default and the contact still gets an answer; the other stages lost the reply.
@@ -71,6 +74,12 @@ export function createWhatsAppHooks(dependencies: WhatsAppHooksDependencies): Me
     if (details.stage !== 'handoff') await dependencies.requestHuman({ companyId: details.companyId, whatsappNumber: details.whatsappNumber });
   }
 
+  async function announceHumanRequest(change: ConversationModeChange): Promise<void> {
+    const [session] = await database.select({ id: sessions.id }).from(sessions)
+      .where(and(eq(sessions.companyId, change.companyId), eq(sessions.whatsappNumber, change.whatsappNumber)));
+    if (session) await dependencies.onHumanRequested?.({ companyId: change.companyId, conversationId: session.id, occurredAt: change.occurredAt });
+  }
+
   return {
     onMessageReceived: async (_message, session, contact) => {
       await contactsRepository.upsert({
@@ -79,6 +88,7 @@ export function createWhatsAppHooks(dependencies: WhatsAppHooksDependencies): Me
       return { outcome: 'continue' };
     },
     onConversationModeChanged: async (change) => {
+      if (change.kind === 'human-requested' && dependencies.onHumanRequested) await announceHumanRequest(change);
       const action = AUDIT_BY_KIND[change.kind];
       if (!action) return;
       const [session] = await database.select({ id: sessions.id }).from(sessions)
@@ -97,6 +107,11 @@ export function createWhatsAppHooks(dependencies: WhatsAppHooksDependencies): Me
       return surfaceLostReply(details).catch((surfaceError: unknown) => {
         logger.error('could not surface the lost reply to the team', { stage: details.stage, error: describeError(surfaceError) });
       });
+    },
+    // The Meta download link expires: copy the file into the product's storage right away; a failure is logged without the contact.
+    onMediaReceived: async (media) => {
+      await dependencies.ingestMedia({ companyId: media.companyId, messageId: media.messageId, sourceMediaId: media.sourceMediaId, mimeType: media.mimeType, ...(media.filename ? { filename: media.filename } : {}) })
+        .catch((error: unknown) => logger.error('inbound media was not stored', { contact: maskPhone(media.whatsappNumber), error: describeError(error) }));
     },
     onInboundEffectRejected: (details) => {
       logger.warn('inbound effect rejected by Meta', { kind: details.kind, code: details.code });

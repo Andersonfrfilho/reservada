@@ -73,6 +73,9 @@ export class ReservationsService {
   constructor(
     private readonly database: Database,
     private readonly contactsRepository: ContactsRepository,
+  // Plugged by the application: tells the team a request arrived (after the commit, never inside it).
+  onCreated?: (tenantId: string, view: ReservationView) => Promise<void>;
+
     private readonly realtimeHub: RealtimeHub,
   ) {}
 
@@ -101,8 +104,14 @@ export class ReservationsService {
       actorKind: params.createdByStaffId ? 'staff' : params.guestAccountId ? 'guest' : 'system',
       action: AUDIT_ACTION.RESERVATION_CREATED, targetKind: 'reservation', targetId: row.id, metadata: { channel: params.channel },
     });
-    if (!params.executor) this.publish({ tenantId: params.tenantId, reservationId: row.id });
-    return this.toView({ tenantId: params.tenantId, row, executor });
+    const view = await this.toView({ tenantId: params.tenantId, row, executor });
+    if (!params.executor) await this.announceCreated({ tenantId: params.tenantId, view });
+    return view;
+  }
+
+  async announceCreated(params: { readonly tenantId: string; readonly view: ReservationView }): Promise<void> {
+    this.publish({ tenantId: params.tenantId, reservationId: params.view.id });
+    await this.onCreated?.(params.tenantId, params.view);
   }
 
   publish(params: TenantReservation): void {

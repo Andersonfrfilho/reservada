@@ -4,6 +4,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 
 import { useAuth } from '@/auth/AuthContext';
 import { ROLE_LABEL } from '@/lib/labels';
+import { NotificationCenter } from '@/notification/NotificationCenter';
 
 import { AdaFooter } from './AdaFooter';
 import { BrandImage } from './BrandImage';
@@ -66,6 +67,7 @@ export function AppLayout(): ReactNode {
           <section className="view"><Suspense fallback={<LoadingState />}><Outlet /></Suspense></section>
           <footer className="app-footer"><AdaFooter /></footer>
         </main>
+            <NotificationCenter />
       </div>
     </div>
   );

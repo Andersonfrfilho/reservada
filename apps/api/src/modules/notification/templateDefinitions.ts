@@ -3,6 +3,7 @@ import type { NotificationModuleConfig } from '@adatechnology/notification-modul
 
 import { BOT_TEXT_DEFINITIONS, BOT_TEXT_KEYS, type BotTextKey } from '@/modules/bot/shared/botTexts.constant';
 
+import { STAFF_NOTICE_CHANNEL, STAFF_NOTICE_TEMPLATE_KEY } from './staffNotification.constant';
 import {
   RESERVATION_REPLY_KEY, TEMPLATE_CHANNEL, TEMPLATE_LOCALE, VARIABLE_DETAILS, botTemplateKey, type ReservationReplyStatus,
 } from './templates.constant';
@@ -45,6 +46,17 @@ const RESERVATION_REPLIES: Readonly<Record<ReservationReplyStatus, { readonly la
   },
 };
 
+// What the team sees in the panel bell; the text comes from the event, so the template only carries the two fields.
+const STAFF_NOTICE_DEFINITION: TemplateDefinition = {
+  key: STAFF_NOTICE_TEMPLATE_KEY, channel: STAFF_NOTICE_CHANNEL, locale: TEMPLATE_LOCALE, label: 'Aviso para a equipe',
+  description: 'Item do sino do painel: título e resumo vêm de cada evento (reserva, pedido, conversa).',
+  subject: '{{title}}', body: '{{message}}',
+  variables: [
+    { name: 'title', required: true, example: 'Nova pré-reserva pelo site', description: 'Título do aviso' },
+    { name: 'message', required: false, example: 'Maria · Chalé · 12/12 a 14/12 · 3 pessoas', description: 'Resumo do que chegou' },
+  ],
+};
+
 export const EDITABLE_BOT_TEXT_KEYS: readonly BotTextKey[] = BOT_TEXT_KEYS;
 
 // Every robot text the runner can render per tenant, plus the reply suggested for each reservation status.
@@ -56,5 +68,5 @@ export function buildTemplateDefinitions(): TemplateDefinition[] {
     key: RESERVATION_REPLY_KEY[status], label: RESERVATION_REPLIES[status].label,
     description: 'Mensagem sugerida na tela da reserva, antes de enviar ao hóspede.', body: RESERVATION_REPLIES[status].body,
   }));
-  return [...botTexts, ...replies];
+  return [...botTexts, ...replies, STAFF_NOTICE_DEFINITION];
 }

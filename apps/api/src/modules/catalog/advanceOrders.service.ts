@@ -75,7 +75,15 @@ const ORDER_SORT_COLUMNS = {
 } as const;
 
 export class AdvanceOrdersService {
+  // Plugged by the application: tells the team an order arrived (after the commit, never inside it).
+  onCreated?: (params: { readonly tenantId: string; readonly orderId: string }) => Promise<void>;
+
   constructor(private readonly database: Database, private readonly realtimeHub: RealtimeHub) {}
+
+  async announceCreated(params: { readonly tenantId: string; readonly orderId: string }): Promise<void> {
+    this.realtimeHub.publish({ tenantId: params.tenantId, event: REALTIME_EVENT.ORDER, payload: { id: params.orderId } });
+    await this.onCreated?.(params);
+  }
 
   async create(params: CreateAdvanceOrderParams): Promise<{ id: string; code: string; totalCents: number }> {
     const ids = params.items.map((item) => item.menuItemId);

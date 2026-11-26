@@ -50,10 +50,10 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 35 | Catálogo: clicar no catálogo abre os produtos dele | ⏳ | — |
 | 36 | Novidades com as cores do painel | 🟡 | sweep-novidades-teal-1366.png |
 | 37 | Editor de Novidades: formatação, emoji, imagens no texto, data/hora do preview | 🟡 | PR #33 da lib |
-| 38 | Novidades: abas por status, modelos, republicar, agendamento recorrente | ⏳ | — |
-| 39 | Novidades: link curto (id + slug) e redirecionamento | ⏳ | — |
+| 38 | Novidades: abas por status, modelos, republicar, agendamento recorrente | 🟡 PR #35 da lib | novidades-*.png |
+| 39 | Novidades: link curto (id + slug) e redirecionamento | 🟡 PR #35 | — |
 | 40 | Novidades: posts de demonstração | ✅ | — |
-| 41 | Novidades: tag selecionada legível e rótulos legíveis das tags | 🟡 / ⏳ | — |
+| 41 | Novidades: tag selecionada legível e rótulos legíveis das tags | 🟡 PR #35 | — |
 | 42 | Página do post e lista de Novidades no visual do site | 🟡 | post-*.png, novidades-lista-*.png |
 | 43 | Logos oficiais das redes e do botão do WhatsApp | 🟡 | fab-*.png |
 | 44 | Reserva de mesa no site, sem WhatsApp | ⏳ | — |

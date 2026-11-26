@@ -27,7 +27,7 @@ runtime por `GET /v1/public/site-config`). Sem configuração, site e painel mos
 
 ```bash
 make install && make dev       # Postgres (compose -p reservada, porta 5442) + migration + seed
-make api                       # API em http://localhost:4100 (serve /painel e /reservas já compilados)
+make api                       # API em http://localhost:4100 (serve o site em /, /painel e /v1 já compilados)
 make panel / make site         # Vite com hot reload em 5180 / 5181 (proxy /v1 → 4100)
 make test ENV=test             # bun test (banco reservada_test); sem ENV=test o Makefile exporta o env.dev
 make tenant-import PACK=<dir> [DATABASE_URL=<url>] [DRY_RUN=1] [CONFIRM=1]   # importa o pacote (idempotente, com relatório); sem CONFIRM=1 só mostra o destino
@@ -40,7 +40,7 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
 
 ## Arquitetura (Pacote A)
 
-- Um serviço só: `apps/api` (Bun.serve) serve a API `/v1`, o painel (`/painel`), o site (`/reservas`) e `/aviso.js`.
+- Um serviço só: `apps/api` (Bun.serve) serve a API `/v1`, o painel (`/painel`), o site (`/`, ou `SITE_BASE_PATH`) e `/aviso.js`. Prioridade de rota: `/v1`, `/painel`, `/aviso.js` e `/v1/*` desconhecido (404) antes do SPA do site. `/reservas/*` responde 301 para o caminho novo (preserva a query) quando `SITE_BASE_PATH` não é `/reservas`.
 - WhatsApp e robô pelo `@adatechnology/meta-whatsapp-module` (spec 003, T1.1): montagem em
   `apps/api/src/modules/whatsapp/whatsappModule.ts`; nonce e fila de entrada em Postgres (`whatsapp_webhook_nonces`,
   `whatsapp_inbound_jobs`, laço em `postgresInboundQueue.ts` com `drain()` para testes); migrations do módulo no schema
@@ -75,20 +75,20 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   (lista, CRUD, `publish`, `unpublish`, `tags`, `cover-images`) só com a permissão nova `content:manage` (dono e gerente; recepção sem
   identidade) e públicas `/v1/content/public/{posts,posts/:slug,tags,feed.xml,atom.xml,sitemap-entries}` do tenant padrão
   (`DEFAULT_TENANT_SLUG`); cache público de 60 s (padrão do módulo). Capa pela loja do catálogo (`product_images`, URL absoluta com
-  `PUBLIC_BASE_URL`). `GET /reservas/sitemap.xml` (`modules/content/sitemap.ts`, tratado em `main.ts` antes do estático) junta as
-  páginas do site e os posts. Painel: `/painel/novidades` (`NewsPage`, `ContentWorkspace`). Site: `/reservas/novidades` (lista, `?page=`,
-  `?tag=`) e `/reservas/novidades/:slug` (`frontend-site/src/news/`, `buildPostMeta` no `<head>`), link no topo e no rodapé. O post de exemplo
+  `PUBLIC_BASE_URL`). `GET <base do site>/sitemap.xml` (`modules/content/sitemap.ts`, tratado em `main.ts` antes do estático) junta as
+  páginas do site e os posts. Painel: `/painel/novidades` (`NewsPage`, `ContentWorkspace`). Site: `/novidades` (lista, `?page=`,
+  `?tag=`) e `/novidades/:slug` (`frontend-site/src/news/`, `buildPostMeta` no `<head>`), link no topo e no rodapé. O post de exemplo
   (`newsPost` do `tenant.json`) entra em rascunho, idempotente por slug.
 - Textos do robô e a resposta sugerida da reserva = modelos do `notification-module` (`modules/notification/`; padrão em
   `bot/shared/botTexts.constant.ts` com `{{…}}`). Painel: Robô → Textos (`TemplateDefinitionsEditor`). Os nós dos fluxos
   levam `{{botText_<chave>}}`, resolvido por empresa em `resolveVariables`; erros por tipo de pergunta, handoff e
   `text_too_long` e o rótulo do botão do menu (`menu_button`) também são editáveis.
 - Robô (decisões do dono, 2026-11-26): hospedagem e eventos perguntam datas e pessoas antes de listar pacotes e só
-  mostram os que comportam o grupo; menu tem "Ver no site" (`PUBLIC_BASE_URL` + `/reservas/produtos`). Nunca prometer
+  mostram os que comportam o grupo; menu tem "Ver no site" (`PUBLIC_BASE_URL` + base do site + `/produtos`). Nunca prometer
   disponibilidade nem pagamento online (conforme o escopo contratado): valor é "Diária a partir de …, valor final confirmado pela
   equipe". Grafos que o dono editou mandam sobre o seed; os que ninguém editou são atualizados no boot (reseed, ver "Grafos do robô" abaixo).
 - Reserva do WhatsApp na área do hóspede (2026-11-26): o robô cria um token de uso único (hash em `reservation_claim_tokens`, 30 dias) e o texto
-  `reservation_confirmed` leva `{{reservationClaimUrl}}` (`PUBLIC_BASE_URL/reservas/conta?vincular=<token>`). O site lê o token só em memória,
+  `reservation_confirmed` leva `{{reservationClaimUrl}}` (`PUBLIC_BASE_URL<base>/conta?vincular=<token>`). O site lê o token só em memória,
   tira da URL (`history.replaceState`) e, com o hóspede logado, chama `POST /v1/public/:slug/guests/me/reservations/claim` `{ token }`
   (404 genérico, 409 se a reserva é de outra conta, 401 sem login, rate limit). Nunca ligar reserva por telefone digitado no cadastro.
 - IP do cliente (rate limit): `TRUSTED_PROXY_HEADER` (`none` padrão, `x-real-ip`, `x-forwarded-for` = último salto) em `infra/http/clientIp.ts`; staging e
@@ -96,11 +96,12 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
 - Horário do pedido antecipado aceita `12`, `12h`, `12h30`, `12:30` (nó de texto + `parseClockTime` + ação `normalize_order_time`).
 - Marca por empresa (spec 004): logo, símbolo, versão clara e favicon enviados em Painel > Site > Marca (`/v1/settings/brand`), fotos de abertura e galeria em
   Site > Fotos (`/v1/settings/photos`); ficam em `product_images` pelo `TenantMediaStore`, servidas por `/v1/public/:slug/media/:id` (cache, ETag, tipo pelos bytes;
-  SVG só por lista fechada que recusa, `modules/media/svgSafety.ts`). Sem marca configurada vale a marca padrão do produto. Fora de produção o app sobrepõe o 🚧 ao logo
-  (`BrandImage`) e o servidor gera o favicon de homologação (`infra/http/stagingFavicon.ts`).
+  SVG só por lista fechada que recusa, `modules/media/svgSafety.ts`). Sem marca configurada vale a marca padrão do produto. Logo e favicon são sempre os da empresa (ou o padrão): nenhum selo, nenhuma variante gerada.
+  Fora de produção, uma faixa fixa no topo do site e do painel (`EnvironmentBanner`, `role=status`) avisa "Ambiente de homologação — dados de teste".
 - Área do hóspede fica fora do `user-module` (decisão T3.2 em `plan.md`): contagem de dias, `.ics`, "Como chegar"
   (a coordenada vem da localização cadastrada pela empresa); sem Pagar/Cancelar (fora do Pacote A).
-- `APP_ENV`: com `NODE_ENV=production` aceita só ausente, `staging` (favicon 🚧, simulador permitido) ou `production`.
+- `SITE_BASE_PATH` (padrão `/`): onde o site é servido; começa com `/`, sem barra final (exceto `/`), sem `..`. O bundle é igual para qualquer base: o servidor injeta `<meta name="site-base-path">` e reescreve os caminhos de asset do `index.html`; `site-config` devolve `basePath`.
+- `APP_ENV`: com `NODE_ENV=production` aceita só ausente, `staging` (faixa de homologação, simulador permitido) ou `production`.
 - **Empresa = pacote** (`tenant-pack/v1`, módulo `apps/api/src/modules/tenantPack/`): tudo o que é de uma empresa (cadastro, site, aviso,
   horário, opções do menu do robô, FAQ, cardápio, pacotes, respostas rápidas, textos do robô editados, marca, fotos e `units`) mora num
   diretório com `tenant.json`, `faq.json`, `menuItems.json`, `packages.json`, `quickReplies.json`, `botTexts.json` (opcional),

@@ -31,7 +31,7 @@ Fora da fase 1: Booking/Airbnb, nota fiscal, Instagram, site. Ver `specs/001-ate
 make install && make dev && make api
 ```
 
-Painel: http://localhost:4100/painel · Site: http://localhost:4100/reservas · Docs da API: http://localhost:4100/v1/docs
+Painel: http://localhost:4100/painel · Site: http://localhost:4100/ · Docs da API: http://localhost:4100/v1/docs
 
 Importar uma empresa: `make tenant-import PACK=<diretório do pacote> [DATABASE_URL=<url>] [DRY_RUN=1] [CONFIRM=1]` (formato `tenant-pack/v1`; exemplo em
 `apps/api/src/infra/database/tenant-packs/pousada-exemplo/`). O deploy escolhe a empresa por `DEFAULT_TENANT_SLUG`.

@@ -172,3 +172,11 @@
   - Antes: pacote de exemplo 111 achados (+5 textos padrão do produto); specs/CLAUDE/README/site/painel 32 (+1 do produto).
   - Depois: pacote de exemplo 0 (+4 títulos de menu do robô que nasceram no produto: Pedido antecipado, Pedido de reserva, Ver no site, Dúvidas frequentes); specs/CLAUDE/README/site/painel 0 (+15 de texto do próprio produto: copy de tela do site e termos do robô nas specs 002).
 - **Gates**: typecheck ok; test 266 pass (`reservada_sdk_test`); guard 0 ocorrência; build ok; e2e 76/76 numa API descartável (porta 4121, banco `reservada_e2e_scratch`, derrubados ao final).
+
+## Site como home, faixa de homologação, WhatsApp único e alinhamento do hero
+
+- **Site em `/`**: `SITE_BASE_PATH` (padrão `/`) validada no schema; bundle com base `/` e base injetada no `index.html` em runtime; `site-config` devolve `basePath`. `/reservas/*` -> 301 para o caminho novo com a query. Testes em `staticFiles.test.ts` (raiz, `/reservas`, `/loja`, colisões `/painel`, `/v1/health`, `/aviso.js`) e `environment.test.ts`.
+- **Faixa de ambiente** (`EnvironmentBanner`, site e painel): fora de produção, `role=status`, empurra o layout. Removidos o selo 🚧 de todos os logos e o favicon de homologação (`stagingFavicon.ts`); o favicon é sempre o da empresa ou o padrão. e2e confere faixa, ausência do selo e favicon sem 🚧.
+- **WhatsApp único**: o botão flutuante virou `WhatsAppFab` (ícone e rótulo WhatsApp, `aria-label="Falar no WhatsApp"`, só com WhatsApp configurado). Removidos "Conversar" e o ícone duplicado do hero, o ícone duplicado da seção do restaurante, o link do rodapé e o ícone de WhatsApp da faixa de redes. Os atalhos "Prefere pelo WhatsApp?" ao lado de formulários de pré-reserva ficam (alternativa ao formulário, não o mesmo botão duas vezes).
+- **Hero alinhado**: hero, cartão de datas e seções usam o mesmo contêiner (`--container-inline`, 1088px de conteúdo); logo do hero encostado na borda direita. Logo do hero: versão clara só se a empresa cadastrou uma; senão o logo da empresa. e2e mede 375/768/1280/1600 px: título == cartão (±1 px), logo == cartão em >=1024 px, sem scroll horizontal em 375.
+- **Gates**: ver mensagem final do commit de documentação.

@@ -92,7 +92,7 @@ describe('T2b.5 news (content-module)', () => {
     expect(image?.status).toBe(200);
   });
 
-  test('the sitemap lists the site pages and published posts only, and the sample post of the example pack stays a draft', async () => {
+  test('the sitemap lists the site pages and published posts only, and the demo posts of the example pack are published', async () => {
     const published = await createPost('Post no sitemap');
     await context.request({ method: 'POST', path: `/v1/content/posts/${published.id}/publish`, token: ownerToken, body: {} });
     const draft = await createPost('Rascunho fora do sitemap');
@@ -103,7 +103,7 @@ describe('T2b.5 news (content-module)', () => {
     expect(xml).not.toContain(draft.slug);
 
     const importer = await createTenantPackImporter({ database, environment });
-    expect((await importer.import({ directory: EXAMPLE_TENANT_PACK_DIRECTORY, isDryRun: false })).report.newsPost).toEqual({ created: 0, updated: 0, unchanged: 1 });
-    expect(await publicSlugs()).not.toContain('bem-vindo-as-novidades');
+    expect((await importer.import({ directory: EXAMPLE_TENANT_PACK_DIRECTORY, isDryRun: false })).report.newsPost).toEqual({ created: 0, updated: 0, unchanged: 5 });
+    expect(await publicSlugs()).toContain('cardapio-especial-de-fim-de-semana');
   });
 });

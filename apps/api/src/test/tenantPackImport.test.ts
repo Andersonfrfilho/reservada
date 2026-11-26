@@ -11,6 +11,7 @@ import { database } from '@/infra/database/connection';
 import { productImages } from '@/infra/database/schema';
 import { BotSettingsService } from '@/modules/bot/botSettings.service';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
+import { createReservadaContentModule } from '@/modules/content/contentModule';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { TenantPackInvalidError } from '@/modules/tenantPack/tenantPack.reader';
@@ -131,6 +132,45 @@ describe('T3.1 tenant-pack/v1 import', () => {
     expect(list.find((item) => item.name === 'Quarto Azul')?.priceCents).toBe(35_000);
     expect((await new MenuItemsService(catalog).list({ tenantId }))).toHaveLength(1);
     expect(await imageCount(tenantId)).toBe(4);
+  });
+
+  test('news.json posts import through the content module: status, cover, idempotent by slug, updates in place', async () => {
+    const tenantId = (await new TenantsService(database).findBySlug(SLUG)).id;
+    const content = createReservadaContentModule({ database, environment }).useCases;
+    const post = (overrides: Record<string, unknown> = {}) => ({
+      slug: 'primeiro-post', title: 'Primeiro post', excerpt: 'Resumo', body: 'Texto **forte**', tags: ['novidades'],
+      coverFile: 'photos/hero.png', coverAlt: 'Capa', publishedAt: '2026-01-10T12:00:00-03:00', status: 'published', ...overrides,
+    });
+    await writeFile(join(directory, 'news.json'), JSON.stringify([post(), post({ slug: 'rascunho', title: 'Rascunho', status: 'draft', publishedAt: undefined })]));
+    const first = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(first.report.newsPost).toEqual({ created: 2, updated: 0, unchanged: 0 });
+    const listed = (await content.listPosts.execute({ companyId: tenantId })).data;
+    expect(listed.find((item) => item.slug === 'primeiro-post')).toMatchObject({ status: 'published', tags: ['novidades'] });
+    expect(listed.find((item) => item.slug === 'primeiro-post')?.coverImageUrl).toMatch(/^https?:\/\//);
+    expect(listed.find((item) => item.slug === 'rascunho')?.status).toBe('draft');
+    const imagesWithCovers = await imageCount(tenantId);
+
+    const second = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(second.report.newsPost).toEqual({ created: 0, updated: 0, unchanged: 2 });
+    expect(await imageCount(tenantId)).toBe(imagesWithCovers);
+
+    await writeFile(join(directory, 'news.json'), JSON.stringify([post({ title: 'Título novo' }), post({ slug: 'rascunho', title: 'Rascunho', status: 'published', publishedAt: '2026-01-11T12:00:00-03:00' })]));
+    const third = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(third.report.newsPost).toEqual({ created: 0, updated: 2, unchanged: 0 });
+    const after = (await content.listPosts.execute({ companyId: tenantId })).data;
+    expect(after.find((item) => item.slug === 'primeiro-post')?.title).toBe('Título novo');
+    expect(after.find((item) => item.slug === 'rascunho')?.status).toBe('published');
+    expect(after).toHaveLength(2);
+    expect(await imageCount(tenantId)).toBe(imagesWithCovers);
+  });
+
+  test('a legacy tenant.json newsPost still imports as a draft', async () => {
+    const tenantId = (await new TenantsService(database).findBySlug(SLUG)).id;
+    await writeFile(join(directory, 'news.json'), '[]');
+    await writeFile(join(directory, 'tenant.json'), JSON.stringify(tenant({ newsPost: { slug: 'legado', title: 'Legado', excerpt: 'r', body: 'b', tags: [], authorName: 'Equipe' } })));
+    await importer.import({ directory, isDryRun: false, owner: OWNER });
+    const legacy = (await createReservadaContentModule({ database, environment }).useCases.listPosts.execute({ companyId: tenantId })).data.find((item) => item.slug === 'legado');
+    expect(legacy?.status).toBe('draft');
   });
 
   test('an invalid pack is refused with every problem at once and nothing is written', async () => {

@@ -77,8 +77,10 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   (`DEFAULT_TENANT_SLUG`); cache público de 60 s (padrão do módulo). Capa pela loja do catálogo (`product_images`, URL absoluta com
   `PUBLIC_BASE_URL`). `GET <base do site>/sitemap.xml` (`modules/content/sitemap.ts`, tratado em `main.ts` antes do estático) junta as
   páginas do site e os posts. Painel: `/painel/novidades` (`NewsPage`, `ContentWorkspace`). Site: `/novidades` (lista, `?page=`,
-  `?tag=`) e `/novidades/:slug` (`frontend-site/src/news/`, `buildPostMeta` no `<head>`), link no topo e no rodapé. O post de exemplo
-  (`newsPost` do `tenant.json`) entra em rascunho, idempotente por slug.
+  `?tag=`) e `/novidades/:slug` (`frontend-site/src/news/`, `buildPostMeta` no `<head>`), link no topo e no rodapé. Os posts do pacote
+  (`news.json`: `slug`, `title`, `excerpt`, `body` em markdown, `tags`, `authorName`, `coverFile` em `photos/`, `coverAlt`, `publishedAt`
+  ISO com fuso, `status` `published|draft`) entram pelo `content-module` (`tenantPack.newsSync.ts`), idempotentes por slug com relatório
+  criado/atualizado/inalterado; capa enviada só quando o post ainda não tem. O `newsPost` do `tenant.json` segue aceito (sempre rascunho).
 - Textos do robô e a resposta sugerida da reserva = modelos do `notification-module` (`modules/notification/`; padrão em
   `bot/shared/botTexts.constant.ts` com `{{…}}`). Painel: Robô → Textos (`TemplateDefinitionsEditor`). Os nós dos fluxos
   levam `{{botText_<chave>}}`, resolvido por empresa em `resolveVariables`; erros por tipo de pergunta, handoff e
@@ -104,7 +106,7 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
 - `APP_ENV`: com `NODE_ENV=production` aceita só ausente, `staging` (faixa de homologação, simulador permitido) ou `production`.
 - **Empresa = pacote** (`tenant-pack/v1`, módulo `apps/api/src/modules/tenantPack/`): tudo o que é de uma empresa (cadastro, site, aviso,
   horário, opções do menu do robô, FAQ, cardápio, pacotes, respostas rápidas, textos do robô editados, marca, fotos e `units`) mora num
-  diretório com `tenant.json`, `faq.json`, `menuItems.json`, `packages.json`, `quickReplies.json`, `botTexts.json` (opcional),
+  diretório com `tenant.json`, `faq.json`, `menuItems.json`, `packages.json`, `quickReplies.json`, `botTexts.json` e `news.json` (opcionais),
   `brand/` e `photos/`. `make tenant-import PACK=<dir> [DRY_RUN=1] [CONFIRM=1]` valida o pacote inteiro (todos os erros de uma vez) e aplica pelos
   serviços do produto, idempotente por chave natural (slug, nome do pacote, nome do prato, pergunta, atalho, ação do menu), com
   relatório criado/atualizado/inalterado; imagens passam pelo `TenantMediaStore`. O exemplo completo e versionado é a **Pousada Exemplo**

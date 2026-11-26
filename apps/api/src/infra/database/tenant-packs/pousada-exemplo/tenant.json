@@ -176,16 +176,6 @@
       "isPaused": false
     }
   ],
-  "newsPost": {
-    "slug": "bem-vindo-as-novidades",
-    "title": "Novidades da Pousada Exemplo",
-    "excerpt": "Espaço para contar o que muda na pousada: reformas, pacotes e horários especiais.",
-    "body": "Rascunho de demonstração. Troque este texto em **Novidades**, no painel, quando quiser publicar algo real.\n\n- quartos reformados\n- ofertas de baixa temporada\n- horário especial do café",
-    "tags": [
-      "novidades"
-    ],
-    "authorName": "Pousada Exemplo"
-  },
   "brand": {
     "logo": "brand/logo.svg",
     "mark": "brand/mark.svg",

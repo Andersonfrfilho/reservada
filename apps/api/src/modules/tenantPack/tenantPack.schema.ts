@@ -40,6 +40,7 @@ export const tenantFileSchema = z.object({
   businessHours: businessHoursSchema.default([]),
   siteSettings: siteSettingsSchema,
   menuOptions: z.array(menuOptionSchema).default([]),
+  // Legacy single example post (always a draft); new packs list posts in news.json.
   newsPost: z.object({
     slug: z.string().regex(SLUG_PATTERN), title: z.string().min(1), excerpt: z.string().min(1), body: z.string().min(1),
     tags: z.array(z.string()).default([]), authorName: z.string().min(1),
@@ -69,10 +70,22 @@ export const faqFileSchema = z.array(z.object({
   isActive: z.boolean().default(true), position: z.number().int().min(0).default(0),
 }));
 
+export const NEWS_STATUS = { PUBLISHED: 'published', DRAFT: 'draft' } as const;
+
+export const newsFileSchema = z.array(z.object({
+  slug: z.string().max(120).regex(SLUG_PATTERN, 'Use minúsculas, números e hífen'),
+  title: z.string().trim().min(1).max(200), excerpt: z.string().trim().min(1).max(500), body: z.string().trim().min(1).max(100_000),
+  tags: z.array(z.string().trim().min(1)).max(10).default([]), authorName: z.string().trim().min(1).max(120).optional(),
+  coverFile: filePathSchema.optional(), coverAlt: z.string().trim().max(300).optional(),
+  publishedAt: z.string().datetime({ offset: true }).optional(),
+  status: z.enum([NEWS_STATUS.PUBLISHED, NEWS_STATUS.DRAFT]).default(NEWS_STATUS.DRAFT),
+}));
+
 export const botTextsFileSchema = z.partialRecord(z.enum(EDITABLE_BOT_TEXT_KEYS as [string, ...string[]]), z.string().trim().min(1).max(4000));
 
 export type TenantFile = z.output<typeof tenantFileSchema>;
 export type PackageFile = z.output<typeof packageFileSchema>;
 export type MenuItemFile = z.output<typeof menuItemFileSchema>;
 export type FaqFile = z.output<typeof faqFileSchema>;
+export type NewsFile = z.output<typeof newsFileSchema>;
 export type BotTextsFile = z.output<typeof botTextsFileSchema>;

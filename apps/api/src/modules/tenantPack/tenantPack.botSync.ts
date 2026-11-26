@@ -1,6 +1,4 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { DuplicateSlugError } from '@adatechnology/content-contracts';
-
 import type { FaqInput } from '@/modules/bot/botSettings.service';
 import type { BotTextKey } from '@/modules/bot/shared/botTexts.constant';
 import { TEMPLATE_CHANNEL, TEMPLATE_LOCALE, botTemplateKey } from '@/modules/notification/templates.constant';
@@ -81,22 +79,4 @@ export async function syncBotTexts(context: SyncContext): Promise<void> {
     if (context.isDryRun || !tenantId) return;
     await notification.useCases.upsertTemplate.execute({ companyId: tenantId, key: botTemplateKey(key), channel: TEMPLATE_CHANNEL, locale: TEMPLATE_LOCALE, body, active: true });
   });
-}
-
-// The example post stays a draft; an existing post with the same slug is never overwritten.
-export async function syncNewsPost(context: SyncContext): Promise<void> {
-  const { newsPost } = context.pack.tenant;
-  if (!newsPost) return;
-  const { tenantId } = context;
-  if (context.isDryRun || !tenantId) {
-    tally(context, 'newsPost', tenantId ? 'unchanged' : 'created');
-    return;
-  }
-  try {
-    await context.services.content.useCases.createPost.execute({ companyId: tenantId, input: newsPost });
-    tally(context, 'newsPost', 'created');
-  } catch (error) {
-    if (!(error instanceof DuplicateSlugError)) throw error;
-    tally(context, 'newsPost', 'unchanged');
-  }
 }

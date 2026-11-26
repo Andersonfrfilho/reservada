@@ -33,6 +33,8 @@ describe('T3.2 example pack (Pousada Exemplo)', () => {
     expect(pack.quickReplies.length).toBeGreaterThan(0);
     expect(pack.tenant.units[0]?.name).toBe('Unidade Principal');
     expect(pack.images.size).toBeGreaterThanOrEqual(8);
+    expect(pack.news.length).toBeGreaterThanOrEqual(4);
+    expect(pack.news.every((post) => post.status === 'published' && post.coverFile && post.tags.length > 0)).toBe(true);
   });
 
   test('the seeded company comes from the pack: public site has its identity, brand and photos', async () => {
@@ -47,6 +49,13 @@ describe('T3.2 example pack (Pousada Exemplo)', () => {
     expect(site.photos.hero).toHaveLength(1);
     expect(site.photos.gallery).toHaveLength(4);
     expect(site.brand.logoUrl).toMatch(/\/media\//);
+  });
+
+  test('the demo posts are public and listed on the news endpoint', async () => {
+    const response = await context.request({ method: 'GET', path: '/v1/content/public/posts' });
+    const posts = dataOf<{ slug: string; coverImageUrl: string | null }[]>(response.body);
+    expect(posts.length).toBeGreaterThanOrEqual(4);
+    expect(posts.every((post) => post.coverImageUrl)).toBe(true);
   });
 
   test('importing it again changes nothing', async () => {

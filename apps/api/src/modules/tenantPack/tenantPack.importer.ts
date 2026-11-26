@@ -14,8 +14,9 @@ import { createStaffUserModule } from '@/modules/staff/staffUserModule';
 import { StaffUsersService } from '@/modules/staff/staffUsers.service';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 
-import { syncBotTexts, syncFaq, syncMenuOptions, syncNewsPost, syncQuickReplies } from './tenantPack.botSync';
+import { syncBotTexts, syncFaq, syncMenuOptions, syncQuickReplies } from './tenantPack.botSync';
 import { syncMenuItems, syncPackages } from './tenantPack.catalogSync';
+import { syncNews } from './tenantPack.newsSync';
 import { syncTenantMedia } from './tenantPack.mediaSync';
 import { syncInitialOwner, syncTenantProfile } from './tenantPack.profileSync';
 import { readTenantPack } from './tenantPack.reader';
@@ -45,7 +46,7 @@ export class TenantPackImporter {
     await syncMenuItems(context);
     await syncQuickReplies(context);
     await syncBotTexts(context);
-    await syncNewsPost(context);
+    await syncNews(context);
     return { slug: pack.tenant.slug, report: context.report };
   }
 }

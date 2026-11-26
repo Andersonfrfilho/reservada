@@ -10,8 +10,8 @@ import { DomainError } from '@/shared/errors/AppError';
 import { ERROR_CODES } from '@/shared/errors/codes';
 
 import {
-  PUBLIC_BASE_URL_PLACEHOLDER, botTextsFileSchema, faqFileSchema, menuItemFileSchema, packageFileSchema, tenantFileSchema,
-  type BotTextsFile, type FaqFile, type MenuItemFile, type PackageFile, type TenantFile,
+  PUBLIC_BASE_URL_PLACEHOLDER, botTextsFileSchema, faqFileSchema, menuItemFileSchema, newsFileSchema, packageFileSchema, tenantFileSchema, NEWS_STATUS,
+  type BotTextsFile, type FaqFile, type MenuItemFile, type NewsFile, type PackageFile, type TenantFile,
 } from './tenantPack.schema';
 
 export type TenantPackIssue = { readonly file: string; readonly message: string };
@@ -23,6 +23,8 @@ export type TenantPack = {
   readonly faq: FaqFile;
   readonly quickReplies: readonly WhatsAppQuickReplyInput[];
   readonly botTexts: BotTextsFile;
+  // news.json plus the legacy tenant.json newsPost (as a draft), by slug.
+  readonly news: NewsFile;
   // Validated bytes of every referenced image, by the path written in the pack.
   readonly images: ReadonlyMap<string, Uint8Array>;
 };
@@ -62,11 +64,13 @@ export async function readTenantPack(params: { readonly directory: string; reado
   const menuItems = await parse('menuItems.json', menuItemFileSchema, []);
   const faq = await parse('faq.json', faqFileSchema, []);
   const botTexts = await parse('botTexts.json', botTextsFileSchema, {});
+  const newsFromFile = await parse('news.json', newsFileSchema, []);
+  const news = tenant && newsFromFile ? mergeLegacyNewsPost({ tenant, news: newsFromFile }) : undefined;
   const quickReplies = await readQuickReplies({ root, issues });
 
-  const pack = tenant && packages && menuItems && faq && botTexts ? { tenant, packages, menuItems, faq, quickReplies, botTexts } : undefined;
-  const images = tenant && packages ? await readImages({ root, uses: listImageUses({ tenant, packages }), issues }) : new Map<string, Uint8Array>();
-  issues.push(...findDuplicates({ tenant, packages, menuItems, faq, quickReplies }));
+  const pack = tenant && packages && menuItems && faq && botTexts && news ? { tenant, packages, menuItems, faq, quickReplies, botTexts, news } : undefined;
+  const images = tenant && packages ? await readImages({ root, uses: listImageUses({ tenant, packages, news: news ?? [] }), issues }) : new Map<string, Uint8Array>();
+  issues.push(...findDuplicates({ tenant, packages, menuItems, faq, quickReplies, news }));
   if (issues.length > 0 || !pack) throw new TenantPackInvalidError(issues);
   return { ...pack, images };
 }
@@ -93,12 +97,19 @@ async function readQuickReplies(params: { readonly root: string; readonly issues
   }
 }
 
-function listImageUses(pack: { readonly tenant: TenantFile; readonly packages: PackageFile }): ImageUse[] {
+function mergeLegacyNewsPost(params: { readonly tenant: TenantFile; readonly news: NewsFile }): NewsFile {
+  const { newsPost } = params.tenant;
+  if (!newsPost || params.news.some((post) => post.slug === newsPost.slug)) return params.news;
+  return [...params.news, { ...newsPost, status: NEWS_STATUS.DRAFT }];
+}
+
+function listImageUses(pack: { readonly tenant: TenantFile; readonly packages: PackageFile; readonly news: NewsFile }): ImageUse[] {
   const { brand, photos } = pack.tenant;
   return [
     ...Object.entries(brand).flatMap(([slot, path]) => (path ? [{ file: `tenant.json brand.${slot}`, path, allowVector: true }] : [])),
     ...photos.hero.map((path) => ({ file: 'tenant.json photos.hero', path, allowVector: false })),
     ...photos.gallery.map((path) => ({ file: 'tenant.json photos.gallery', path, allowVector: false })),
+    ...pack.news.flatMap((post) => (post.coverFile ? [{ file: `news.json ${post.slug}`, path: post.coverFile, allowVector: false }] : [])),
     ...pack.packages.flatMap((item) => (item.photoFile ? [{ file: `packages.json ${item.name}`, path: item.photoFile, allowVector: false }] : [])),
   ];
 }
@@ -122,7 +133,7 @@ async function readImages(params: { readonly root: string; readonly uses: readon
   return images;
 }
 
-type DuplicateCandidates = { readonly [Key in 'tenant' | 'packages' | 'menuItems' | 'faq' | 'quickReplies']: TenantPack[Key] | undefined };
+type DuplicateCandidates = { readonly [Key in 'tenant' | 'packages' | 'menuItems' | 'faq' | 'quickReplies' | 'news']: TenantPack[Key] | undefined };
 
 function findDuplicates(pack: DuplicateCandidates): TenantPackIssue[] {
   const issues: TenantPackIssue[] = [];
@@ -137,6 +148,7 @@ function findDuplicates(pack: DuplicateCandidates): TenantPackIssue[] {
   check('menuItems.json', 'Nome de prato', (pack.menuItems ?? []).map((item) => item.name));
   check('faq.json', 'Pergunta', (pack.faq ?? []).map((item) => item.question));
   check('quickReplies.json', 'Atalho', (pack.quickReplies ?? []).map((item) => item.shortcut));
+  check('news.json', 'Slug de post', (pack.news ?? []).map((item) => item.slug));
   check('tenant.json', 'Ação do menu', (pack.tenant?.menuOptions ?? []).map((item) => item.action));
   return issues;
 }

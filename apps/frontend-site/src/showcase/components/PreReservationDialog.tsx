@@ -71,7 +71,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                 <h3 className="step-title" tabIndex={-1}>{selected?.title ?? 'Pedido de reserva'}</h3>
                 <p className="portal-note">
                   <Icon name="calendar" />
-                  <span>É um pedido de pré-reserva: a equipe confirma a data e o valor pelo WhatsApp. Nenhum pagamento é feito aqui.</span>
+                  <span>É um pedido de pré-reserva: a equipe confirma a data e o valor, e o status aparece na sua Área do hóspede. Nenhum pagamento é feito aqui.</span>
                 </p>
                 <form className="guest-form" noValidate onSubmit={handleSubmit}>
                   <PortalField id="portalPackage" label="Pacote" icon="home" error={undefined}>
@@ -89,7 +89,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   <PortalField id="guestName" label="Nome" icon="user" error={errors.guestName}>
                     <input id="guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} aria-describedby="guestNameError" onChange={(event) => form.setField('guestName', event.target.value)} />
                   </PortalField>
-                  <PortalField id="guestPhone" label="WhatsApp" icon="phone" error={errors.guestPhone}>
+                  <PortalField id="guestPhone" label="Telefone" icon="phone" error={errors.guestPhone}>
                     <input id="guestPhone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(00) 99999-9999" value={values.guestPhone} aria-invalid={errors.guestPhone !== undefined} aria-describedby="guestPhoneError" onChange={(event) => form.setField('guestPhone', maskPhone(event.target.value))} />
                   </PortalField>
                   <PortalField id="guestEmail" label="E-mail" icon="mail" error={errors.guestEmail}>

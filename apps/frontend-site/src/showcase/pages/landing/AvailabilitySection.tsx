@@ -16,7 +16,7 @@ function uniqueRules(offers: readonly Offer[]): readonly string[] {
 }
 
 // "Ver disponibilidade" of the prototype, reworded: Pacote A has no live availability, so "Ver opções" opens the
-// pre-reservation with the chosen dates and guests, and the team confirms by WhatsApp.
+// pre-reservation with the chosen dates and guests, and the team confirms from the panel.
 export function AvailabilitySection(): ReactNode {
   const { openBooking } = useBooking();
   const showcase = useShowcase();
@@ -44,7 +44,7 @@ export function AvailabilitySection(): ReactNode {
       </form>
       <p className="booking-hint">Reserve aqui em poucos passos — ou fale com a gente no WhatsApp.</p>
       {showcase.status === 'ready' && <AvailabilityResults offers={showcase.offers.lodging} range={range} adults={guests.adults} childCount={guests.children} />}
-      <p className="booking-hint">Pré-reserva sem pagamento: a equipe confirma a disponibilidade e o valor pelo WhatsApp.</p>
+      <p className="booking-hint">Pré-reserva sem pagamento: a equipe confirma a disponibilidade e o valor, e você acompanha o status na Área do hóspede.</p>
       {terms.length > 0 && (
         <section className="results-terms" aria-labelledby="terms-title">
           <h3 id="terms-title"><Icon name="shield" />Condições</h3>

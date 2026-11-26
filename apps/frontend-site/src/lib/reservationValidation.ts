@@ -23,7 +23,7 @@ export function validateReservation(values: ReservationFormValues): FieldErrors 
   const errors: { -readonly [Key in keyof ReservationFormValues]?: string } = {};
   const today = todayIso();
   if (values.guestName.trim().length < 2) errors.guestName = 'Informe seu nome.';
-  if (!isCompletePhone(values.guestPhone)) errors.guestPhone = 'Informe o WhatsApp com DDD.';
+  if (!isCompletePhone(values.guestPhone)) errors.guestPhone = 'Informe o telefone com DDD.';
   if (!EMAIL_PATTERN.test(values.guestEmail.trim())) errors.guestEmail = 'Informe um e-mail válido.';
   if (values.checkIn === '') errors.checkIn = 'Escolha a data.';
   else if (values.checkIn < today) errors.checkIn = 'A data não pode estar no passado.';

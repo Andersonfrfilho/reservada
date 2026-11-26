@@ -19,7 +19,7 @@ export function PreReservationSuccess({ code, title, onClose }: PreReservationSu
       <p className="portal-note">
         <Icon name="message" />
         <span>
-          Pré-reserva{title === undefined ? '' : ` de ${title}`} enviada. A equipe confirma a data e o valor pelo seu WhatsApp; nenhum pagamento foi feito.
+          Pré-reserva{title === undefined ? '' : ` de ${title}`} enviada. A equipe confirma a data e o valor, e você acompanha o status na Área do hóspede; nenhum pagamento foi feito.
         </span>
       </p>
       <div className="checkout-actions">

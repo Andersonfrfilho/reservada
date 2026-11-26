@@ -65,3 +65,7 @@
   .showcase .tabs { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 800; box-shadow: 0 12px 30px rgba(13, 74, 76, 0.28); }
   .showcase .tabs [role="tab"] { flex-direction: column; gap: 2px; min-height: 54px; font-size: 0.75rem; }
 }
+.showcase .auth-box { display: grid; gap: 16px; width: 100%; }
+.showcase .auth-tabs { position: static; box-shadow: none; }
+.showcase .auth-tabs [role="tab"] { flex-direction: row; min-height: 46px; font-size: 1rem; }
+.showcase .login-card .empty-note { background: #f6d7d4; color: #8c1d18; }

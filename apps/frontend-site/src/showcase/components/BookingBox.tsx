@@ -9,7 +9,7 @@ import { OfferPrimaryAction } from './OfferPrimaryAction';
 import { PaymentInfo } from './PaymentInfo';
 import { WhatsAppAlt } from './WhatsAppAlt';
 
-const EVENT_CONTRACT_NOTE = 'A data fica confirmada com o sinal pago e o contrato assinado: a equipe envia o contrato pelo WhatsApp.';
+const EVENT_CONTRACT_NOTE = 'A data fica confirmada com o sinal pago e o contrato assinado: a equipe combina o contrato com você.';
 
 // the prototype bookingHtml.
 export function BookingBox({ offer }: { readonly offer: Offer }): ReactNode {

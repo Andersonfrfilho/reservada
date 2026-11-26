@@ -20,7 +20,7 @@ export function DetailGallery({ photos }: { readonly photos: readonly OfferPhoto
   if (photos.length === 0) return <div className="mosaic mosaic-empty" id="detailGallery"><PhotoPlaceholder /></div>;
   return (
     <>
-      <div className="mosaic" id="detailGallery">
+      <div className={`mosaic mosaic-count-${Math.min(photos.length, 4)}`} id="detailGallery">
         {photos.map((photo, index) => (
           <button key={`${photo.src}-${index}`} type="button" className="mosaic-item" aria-label={`Abrir foto ${index + 1}: ${photo.alt}`} onClick={() => setOpenIndex(index)}>
             <PhotoImage src={photo.src} alt={photo.alt} {...(index === 0 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })} decoding="async" />

@@ -57,13 +57,6 @@ export type ThemeSettings = {
   readonly fontPairId?: string | undefined;
 };
 
-// Company colors and font pair chosen in the panel; unset keeps the product look. The font pair id points at the closed catalog in modules/company.
-export type ThemeSettings = {
-  readonly primaryColor?: string | undefined;
-  readonly accentColor?: string | undefined;
-  readonly fontPairId?: string | undefined;
-};
-
 export type RestaurantPresentation = {
   readonly title: string;
   readonly headline: string;
@@ -84,7 +77,6 @@ export type EventSpacePresentation = { readonly hours: string };
 
 export type SiteSettings = {
   readonly brand?: BrandMediaIds | undefined;
-  readonly theme?: ThemeSettings | undefined;
   readonly theme?: ThemeSettings | undefined;
   readonly heroPhotoIds?: readonly string[] | undefined;
   readonly galleryPhotoIds?: readonly string[] | undefined;

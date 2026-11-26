@@ -1,32 +1,14 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ObjectStorageInterface } from '@adatechnology/meta-whatsapp-contracts';
-import { eq, sql } from 'drizzle-orm';
-import { customType, integer, pgTable, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import { eq } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
+import { whatsappMediaObjects } from '@/infra/database/schema/whatsappMedia';
 
 import { MEDIA_FILE_PATH, MEDIA_URL_LIFETIME_SECONDS, createMediaToken } from './mediaUrlSigner';
 
-const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
 const OBJECT_KEY_TENANT_SEGMENT = 1;
 const DEFAULT_FILENAME = 'arquivo';
-
-// Not part of the drizzle-kit schema on purpose: the table is created idempotently by `ensureWhatsAppMediaTable` so it never collides with generated migrations.
-export const whatsappMediaObjects = pgTable('whatsapp_media_objects', {
-  key: text('key').primaryKey(),
-  tenantId: uuid('tenant_id').notNull(),
-  mimeType: varchar('mime_type', { length: 128 }).notNull(),
-  sizeBytes: integer('size_bytes').notNull(),
-  bytes: bytea('bytes').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-});
-
-export async function ensureWhatsAppMediaTable(database: Database): Promise<void> {
-  await database.execute(sql`CREATE TABLE IF NOT EXISTS whatsapp_media_objects (
-    key text PRIMARY KEY, tenant_id uuid NOT NULL, mime_type varchar(128) NOT NULL, size_bytes integer NOT NULL,
-    bytes bytea NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`);
-  await database.execute(sql`CREATE INDEX IF NOT EXISTS whatsapp_media_objects_tenant_idx ON whatsapp_media_objects (tenant_id)`);
-}
 
 // The module addresses objects by `meta-whatsapp/<companyId>/...`; the tenant of a stored object comes from that key.
 function tenantOfKey(key: string): string {

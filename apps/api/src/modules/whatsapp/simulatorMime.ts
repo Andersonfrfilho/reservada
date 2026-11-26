@@ -3,8 +3,7 @@ import { documents } from '@adatechnology/meta-whatsapp-module';
 import { eq } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
-
-import { whatsappMediaObjects } from './postgresMediaStorage';
+import { whatsappMediaObjects } from '@/infra/database/schema/whatsappMedia';
 
 // The SDK answers every simulator file as audio/ogg when it copies it in; the type the test contact declared is the real one.
 export async function restoreSimulatorMimeType(params: { readonly database: Database; readonly uploadId: string; readonly mimeType: string }): Promise<void> {

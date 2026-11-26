@@ -7,8 +7,6 @@ import { runNotificationMigrations } from '@adatechnology/notification-module';
 import { runUserMigrations } from '@adatechnology/user-module';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 
-import { ensureWelcomeStickerTables } from '@/modules/bot/welcomeSticker/welcomeSticker.table';
-import { ensureWhatsAppMediaTable } from '@/modules/whatsapp/postgresMediaStorage';
 import { createLogger } from '@/shared/logging/logger';
 
 import { closeDatabase, database } from './connection';
@@ -26,9 +24,6 @@ export async function runMigrations(): Promise<void> {
   await migrate(database, { migrationsFolder: MIGRATIONS_FOLDER });
   // The module keeps its own journal (drizzle.meta_whatsapp_migrations) in the `meta_whatsapp` schema.
   await runMetaWhatsAppMigrations({ db: database, migrate, layout: 'journal' });
-  // Outside the drizzle journal on purpose (see postgresMediaStorage.ts).
-  await ensureWhatsAppMediaTable(database);
-  await ensureWelcomeStickerTables(database);
 }
 
 if (import.meta.main) {

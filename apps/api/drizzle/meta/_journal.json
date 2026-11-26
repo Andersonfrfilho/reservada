@@ -92,6 +92,34 @@
       "when": 1795730000000,
       "tag": "0012_table_booking",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795730100000,
+      "tag": "0013_business_hours_exceptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795730149255,
+      "tag": "0014_company_profile_certificate",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1795730495303,
+      "tag": "0015_media_versions",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795736146685,
+      "tag": "0016_whatsapp_media_welcome_sticker",
+      "breakpoints": true
     }
   ]
 }

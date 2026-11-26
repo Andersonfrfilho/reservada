@@ -12,7 +12,7 @@ import { pickStickerSource, readAspectRatio, renderStickerWebp } from './sticker
 import {
   DEFAULT_STICKER_SETTINGS, STICKER_MODE, STICKER_MODES, STICKER_RENDER_VERSION, type StickerMode,
 } from './welcomeSticker.constant';
-import { welcomeStickerDeliveries, welcomeStickerSettings } from './welcomeSticker.table';
+import { welcomeStickerDeliveries, welcomeStickerSettings } from '@/infra/database/schema/welcomeSticker';
 
 export type WelcomeStickerView = {
   readonly isEnabled: boolean;

@@ -309,3 +309,13 @@ para aplicar depois da publicação e do bump das três dependências.
 - Grafo sem origem/versão do seed: `FlowGraphData` só tem `version`. O produto não consegue atualizar grafos que o dono
   nunca editou quando o seed muda (hoje: apagar e recriar). Sugestão geral para o `meta-whatsapp-module`: `seedVersion`
   (ou `origin`) no grafo, preservado ao salvar, para o `ensure` do produto comparar.
+
+## T4.2 — lacunas gerais registradas (2026-11-26)
+- **26 (geral).** `meta-whatsapp-module`: falha de envio da resposta do robô não tem retentativa. O runner entrega o erro por `onFlowRunnerError` e a mensagem
+  fica tratada; o contato espera sem resposta. O Reservada só consegue avisar a equipe (evento `bot.reply_failed` e conversa em "aguardando atendimento").
+  Pedido: retentativa com limite e backoff do envio de saída (ou um estado de saída "não entregue" que a fila do host possa reenviar).
+- **27 (geral).** `user-module`: `rememberMe` deve viver no refresh token (registro no servidor), não no prefixo `m~`/`s~` do valor do cookie, e a sessão precisa de um
+  teto absoluto (hoje cada renovação por "lembrar de mim" renova o prazo inteiro). O parser do prefixo não é exportado e `buildRefreshTokenCookie` devolve a string de
+  `Set-Cookie` já com `Secure`; o Reservada mantém a cópia local dos prefixos em `staff.routes.ts` até o SDK resolver.
+- **28 (geral).** `conversations-ui`: a paginação de mensagens manda só `before` (timestamp em ms). O Reservada já aceita `beforeId`; pedido ao UI: enviar o id
+  da mensagem mais antiga da tela como cursor, para a ordem `(createdAt, id)` valer ponta a ponta.

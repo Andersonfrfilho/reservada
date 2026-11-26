@@ -333,11 +333,53 @@ Observações:
 - Testes (`botFlows.test.ts`, "B packages ask dates and people before the list"): hospedagem (datas, pessoas, lista só dos que cabem, aviso da equipe), evento (data única; "Outros pacotes" mantém as respostas), recusas por tipo, nenhum pacote comporta (evento 300 e hospedagem 40 -> mensagem + equipe), pedido seguinte sem repergunta e resumo com os valores (e linha gravada no banco), pedido direto do menu ainda pergunta tudo. `seededFlowsValidation.test.ts`: 0 erro e 0 aviso.
 
 ### Bancos existentes (importante)
-- Grafos gravados mandam sobre o seed (`ensureBotFlows` só cria o que falta). Em banco que já tem os grafos é preciso apagar `menu`, `lodging`, `events`, `restaurant` e `reservation` do tenant em `meta_whatsapp.flow_graphs` para o seed recriar (perde edição do dono nesses grafos). Feito no banco de dev `reservada_sdk` (5 grafos, todos na versão 1, sem edição).
-- A opção "Ver no site" do menu só é criada pelo seed de tenant novo. Em tenant existente: criar em Robô -> Menu com ação `site_link` (ou SQL, como feito no banco de dev, deslocando as posições de FAQ e equipe) **antes** de recriar o grafo `menu`.
+Passos exatos para um banco que já tem os grafos do robô (dev, e qualquer ambiente criado antes desta versão). Perde a edição do dono nesses 5 grafos.
+1. Criar a opção "Ver no site" (idempotente, por ação, já desloca as posições seguintes): `bun run --cwd apps/api db:seed` (roda `seedMenuOptions`). Em staging/produção o `db:seed` também roda `seedPrototypeLodging`, que se recusa em produção.
+2. Apagar os 5 grafos do tenant, para o `ensureBotFlows` recriar na subida (troque o slug se não for o padrão):
+   ```sql
+   DELETE FROM meta_whatsapp.flow_graphs
+   WHERE company_id = (SELECT id FROM tenants WHERE slug = 'sitio-da-veinha')
+     AND key IN ('menu', 'lodging', 'events', 'restaurant', 'reservation');
+   ```
+   Se o banco também tem os grafos de pedido antigos (`order`), incluir `'order'` na lista.
+3. Reiniciar a API (`initialize()` recria os grafos que faltam; o menu já nasce com `site_link`).
+4. Conferir: `SELECT key, version FROM meta_whatsapp.flow_graphs WHERE company_id = ... ORDER BY key;` mostra os 5 grafos recriados na versão 1.
 - Atualizar sozinho os grafos ainda na versão do seed: **não feito**. O grafo (`FlowGraphData`) expõe só `version`, sem autor nem hash do seed; `version = 1` não prova "sem edição" depois do primeiro `save` e a próxima mudança do seed não teria como se distinguir de edição do dono. Lacuna geral do `meta-whatsapp-module`: falta marcar a origem/versão do seed no grafo (ex.: `seedVersion`) para o produto atualizar só o que o dono não tocou.
 
 ### Gates
 - `make typecheck`: verde (api, painel, site).
 - `make test ENV=test DATABASE_URL=postgres://reservada:reservada@localhost:5442/reservada_sdk_test`: **95 pass, 0 fail** (89 antes de B; +6 de B). Uma execução isolada falhou 3 testes com a máquina sobrecarregada (58 s); repetida duas vezes, 95/95.
 - `make build` e `make e2e` (API da 4120 reiniciada, grafos recriados): **25/25 verificações ok**. O roteiro agora segue o fluxo novo (Hospedagem -> datas -> pessoas -> lista -> Chalé 5 -> Quero reservar); a recusa de 3 pessoas no Chalé 5 saiu do e2e (a lista nem oferece o chalé a 3 pessoas) e segue coberta em `botFlows.test.ts` pelo fluxo direto.
+
+## T4.2 — correções da revisão (2026-11-26)
+Revisão independente pediu mudanças; abaixo cada achado e onde foi tratado. As migrations 0002-0006 não foram aplicadas em ambiente compartilhado, então a 0005 foi editada no lugar (sem migration nova). O `DROP` da 0002 e o plano de rollback seguem aguardando decisão do dono.
+
+### Code review
+| Achado | Tratamento |
+|---|---|
+| H1 variáveis antigas em `bot_texts` | `0005`: `replace()` em cadeia no INSERT...SELECT (`{nome}`, `{estabelecimento}`, `{horario}`, `{prato}`, `{codigo}`); `{codigo}` vira `{{orderCode}}` em `order_confirmed` e `{{reservationCode}}` nas demais. Teste: `migrationWithData.test.ts`. |
+| M4 teste de migração com dados | `migrationWithData.test.ts`: aplica os SDKs e as migrations do app em ordem pelo `_journal.json`, para na 0001, grava linhas no formato do main (staff, cardápio, pacote, textos com variáveis antigas, reserva apontando para o pacote), aplica o resto e confere ids preservados, e-mail em minúsculas, textos traduzidos por chave e tabelas antigas removidas. |
+| M1a pedido e itens na mesma transação | `AdvanceOrdersService.create` envolve pedido (com savepoint do código) e itens numa transação. Teste: `panelOperations.test.ts` ("M1 advance order is atomic", executor que falha na escrita dos itens: nenhum pedido sobra). |
+| M1b falha de envio do robô só no log | `onFlowRunnerError` (estágios em que a resposta se perdeu) grava `bot.reply_failed` na atividade do painel (alvo = id opaco da conversa, sem telefone) e **pede atendimento humano** (`requestHuman`, exceto no estágio `handoff`, que já falhou nisso). Rótulo na tela de atividade. Teste: `api.test.ts` (Graph falso falhando: evento gravado, sem o número, conversa em "aguardando atendimento"). |
+| M1b pergunta aberta: retry duplica a reserva? | **Não.** O módulo marca a mensagem como tratada (`claim`) antes de rodar o fluxo e entrega o erro por `onFlowRunnerError` em vez de relançar; o job do `InboundWorker` termina e nada reexecuta a ação. Teste: `botFlows.test.ts` ("M1 a failure after the reservation was created": Graph falha na confirmação, 1 reserva, job concluído, `drain()` extra não cria outra). Sem chave de idempotência (não há caminho que repita a ação). Pedidos antecipados: mesmo caminho, mesma conclusão. |
+| M1b lacuna do SDK | Registrada em `design-fase1.md` (retry de envio no `meta-whatsapp-module`). |
+| M2 / segurança M2 fila | `InboundWorker.runMaintenance()`: `purgeExpiredNonces` e apagar jobs com `attempts >= 8` e mais de 7 dias; roda no primeiro ciclo depois do boot e a cada hora. Job que esgota as tentativas loga `error` (só `kind` e `attempts`). Teste: `inboundWorker.test.ts`. |
+| M3 rotas de menu sem tela | Rotas `/v1/bot/menu-options` e CRUD do service removidos (contrato 002 atualizado). `BotSettingsService.ensureMenuOptions` (idempotente, por ação) usado pelo seed de tenant novo e pelo novo `seedMenuOptions` (roda no `db:seed`). Teste: `reviewFixes.test.ts`. Passos para bancos existentes: seção "Bancos existentes". |
+| M5 timeout de teste | `apps/api/bunfig.toml` com `[test] timeout = 30000`. |
+| M6 / segurança L5 cookie `m~`/`s~` | **Mantido e registrado.** O `user-module` 0.4.0 exporta `buildRefreshTokenCookie` (que devolve a string de `Set-Cookie` e força `Secure`, o router do Reservada usa instruções de cookie) e `parseCookieHeader`, mas **não** exporta o parser do prefixo (`parseRefreshCookieValue` é interno). Trocar só a emissão deixaria o prefixo em dois lugares. A flag não é gravada no servidor (lacuna do SDK em `design-fase1.md`). |
+| L1 código morto | Removidos `parseBrazilianDate` (com `RELATIVE_DAYS`, `buildIsoDate`, `addDays`) e `FALLBACK_LIMIT_BEFORE_HANDOFF`. Varredura de exports sem nenhuma referência: nada mais. |
+| L2 fuso único | `BUSINESS_TIME_ZONE` em `shared/time/dates.ts`, usado pelo catálogo, pelo runner do robô, pelo módulo de notificação e pelo seed do tenant. Não dá para ser por tenant no runner: `timeZone` é configuração única do módulo (o horário de atendimento já usa o fuso do tenant). |
+| L3 hospedagem exige saída > entrada | `ReservationsService` (site e painel): lodging sem saída ou com saída <= entrada vira 400; evento continua podendo não ter saída. Teste: `reviewFixes.test.ts`. |
+| L5 FAQ com sinal | Resposta neutra: "Forma de pagamento combinada com a equipe na confirmação". |
+| L5 `BUILD_RESERVATION_SUMMARY` engolia erro | `findPackageOrUndefined` trata só `NotFoundError`; o resto propaga (o mesmo no validador de limite de pessoas). |
+| L5 último dono atômico | `StaffUsersService.update`: transação com `pg_advisory_xact_lock` por tenant em torno de checagem + alteração (a segunda demissão espera e enxerga o resultado da primeira). Teste: `reviewFixes.test.ts` (duas demissões simultâneas, uma falha com `LastOwnerError`). |
+| L5 paginação de mensagens | Serviço é do Reservada: `GET /v1/conversations/:id/messages` aceita `beforeId` e pagina por `(createdAt, id)`. O painel (`conversations-ui` 0.17.0) só envia `before` (timestamp em ms), então ele ainda pode pular mensagens com o mesmo instante; pedido ao SDK registrado em `design-fase1.md`. Teste: `reviewFixes.test.ts`. |
+
+### Segurança
+| Achado | Tratamento |
+|---|---|
+| L2 `APP_ENV` com `NODE_ENV=production` | `environment.ts` exige `APP_ENV` ausente ou `production`. Teste: `environment.test.ts`. **Efeito:** o `envs/env.example` de staging trazia `NODE_ENV=production` + `APP_ENV=staging`; a linha foi trocada por um comentário. Staging passa a rodar como produção (docs/OpenAPI fora, simulador proibido, sem chalés de protótipo) a menos que o dono decida outra forma de marcar staging. |
+| L3 `seedPrototypeLodging` | Recusa em produção (`created: 0`). Teste: `reviewFixes.test.ts`. |
+| L7 zod nas ações do robô | `flows/actionInputs.ts`: `create_reservation_request` (datas ISO válidas, pessoas 1..500, nome <= 120, observação <= 1000) e `create_advance_order` (data, hora `HH:MM`, pessoas, nome, observação, itens com uuid e quantidade 1..50). Entrada fora do limite segue o ramo `whenIncomplete`. Teste: `botFlows.test.ts` (nome com 130 caracteres não grava reserva). |
+| L8 `;` no `.ics` | `stayCalendar.ts` escapa `;` como `\\;`. Teste: `stayAgenda.test.ts`. |
+| M1 `x-real-ip` | **Pendência da T4.3, sem alteração de código:** conferir se a borda do Railway sobrescreve `x-real-ip`; se não, usar o último salto do `x-forwarded-for` (hoje `main.ts` confia em `x-real-ip` primeiro). |

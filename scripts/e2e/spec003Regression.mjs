@@ -101,6 +101,8 @@ async function stepA(page, shotsDir) {
 
 async function openReservation(page, code) {
   await page.getByRole('link', { name: 'Reservas' }).click();
+  // The list is paged and the dev database keeps every run's reservations: find this one by its code.
+  await page.locator('#f-search').fill(code);
   await page.getByRole('button', { name: new RegExp(code) }).first().click();
   await page.getByText(`Reserva ${code}`).waitFor();
 }

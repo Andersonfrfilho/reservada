@@ -44,7 +44,7 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 30b | Prévia do aviso no site atual dentro de "Publicar no site atual" (ao vivo) | ⏳ | — |
 | 31 | Fotos em lote: várias de uma vez, arrastar, reordenar, remover em lote | ⏳ | — |
 | 31b | "Enviar foto" como tile tracejado no fim da grade (não colado ao primeiro card) | ⏳ | — |
-| 32 | Editor de foto (recorte, girar, brilho, ponto focal, versões) | ⏳ | — |
+| 32 | Editor de foto (recorte, girar, brilho, ponto focal, versões) | 🟡 PR #38 da lib; lado do app ainda fora de commit | editor-foto-1366/375.png |
 | 33 | Usuários: foto (enviar, recortar, editar, remover) e papel com descrição | ✅ | usuarios-*.png, usuarios-foto-*.png |
 | 34 | Catálogo: aviso ao salvar produto, miniaturas, fechar painel ao trocar de aba | 🟡 | — |
 | 35 | Catálogo: clicar no catálogo abre os produtos dele | ⏳ | — |

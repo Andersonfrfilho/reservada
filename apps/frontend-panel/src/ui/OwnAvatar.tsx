@@ -3,10 +3,12 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AvatarPicker } from '@adatechnology/user-ui';
 
 import { request } from '@/api/http';
-import { uploadStaffAvatar } from '@/api/staffAvatarApi';
+import { onAvatarChanged } from '@/api/avatarEvents';
+import { removeStaffAvatar, uploadStaffAvatar } from '@/api/staffAvatarApi';
 import type { StaffUser } from '@/api/types';
 
 import { FilePicker } from './FilePicker';
+import { Icon } from './Icon';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
 import { UserPhoto } from './UserPhoto';
@@ -23,8 +25,22 @@ export function OwnAvatar({ name }: { readonly name: string }): ReactNode {
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    request<Pick<StaffUser, 'avatarUrl'>>('/me').then((me) => setPhotoUrl(me.avatarUrl)).catch(() => undefined);
+    const reload = (): void => { request<Pick<StaffUser, 'avatarUrl'>>('/me').then((me) => setPhotoUrl(me.avatarUrl)).catch(() => undefined); };
+    reload();
+    return onAvatarChanged(reload);
   }, []);
+
+  async function handleRemove(): Promise<void> {
+    setIsSaving(true);
+    try {
+      await removeStaffAvatar();
+      toast.success('Foto removida');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Não foi possível remover a foto');
+    } finally {
+      setIsSaving(false);
+    }
+  }
 
   function handleClose(): void {
     setIsOpen(false);
@@ -61,7 +77,10 @@ export function OwnAvatar({ name }: { readonly name: string }): ReactNode {
               <>
                 <UserPhoto name={name} url={photoUrl} className="user-avatar is-large" />
                 <p className="own-photo-hint">Aparece no topo do painel e na lista de usuários. A foto é cortada em quadrado.</p>
-                <FilePicker label={photoUrl ? 'Trocar foto' : 'Escolher foto'} accept={PHOTO_TYPES} isDisabled={isSaving} onPick={setPendingFile} />
+                <div className="page-actions">
+                  <FilePicker label={photoUrl ? 'Trocar foto' : 'Escolher foto'} accept={PHOTO_TYPES} isDisabled={isSaving} onPick={setPendingFile} />
+                  {photoUrl ? <button type="button" className="btn btn-secondary btn-small" disabled={isSaving} onClick={() => void handleRemove()}><Icon name="trash" />Remover foto</button> : null}
+                </div>
               </>
             )}
           </div>

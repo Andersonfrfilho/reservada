@@ -73,6 +73,17 @@ describe('foto do usuário do painel', () => {
     expect((await upload({ path: '/v1/me/avatar', bytes: buildPng({ width: 8, height: 8 }) }))?.status).toBe(401);
   });
 
+  test('remover a foto zera o avatarUrl e a imagem antiga some', async () => {
+    const before = dataOf<StaffRow[]>((await context.request({ method: 'GET', path: '/v1/staff', token: ownerToken })).body).find((row) => row.id === frontDeskId)?.avatarUrl ?? '';
+    expect(before).not.toBe('');
+    expect((await context.application.router.handle(new Request(`http://localhost/v1/staff/${frontDeskId}/avatar`, { method: 'DELETE', headers: { authorization: `Bearer ${frontDeskToken}` } }), 'ip'))?.status).toBe(403);
+    const removed = await context.application.router.handle(new Request(`http://localhost/v1/staff/${frontDeskId}/avatar`, { method: 'DELETE', headers: { authorization: `Bearer ${ownerToken}` } }), 'ip');
+    expect(removed?.status).toBe(200);
+    const after = dataOf<StaffRow[]>((await context.request({ method: 'GET', path: '/v1/staff', token: ownerToken })).body).find((row) => row.id === frontDeskId)?.avatarUrl;
+    expect(after).toBeNull();
+    expect((await fetchAvatar(before))?.status).toBe(404);
+  });
+
   test('recusa o que não é JPEG, PNG ou WebP e pessoa de outra empresa ou inexistente', async () => {
     expect((await upload({ path: '/v1/me/avatar', token: ownerToken, bytes: new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>') }))?.status).toBe(400);
     expect((await upload({ path: `/v1/staff/${randomUUID()}/avatar`, token: ownerToken, bytes: buildPng({ width: 8, height: 8 }) }))?.status).toBe(404);

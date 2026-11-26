@@ -46,6 +46,17 @@ export function buildStaffAvatarRoutes(params: { readonly database: Database; re
       handler: async (context) => ({ data: await staffUsersService.setAvatar({ ...actorOf(context), staffId: context.params['id'] ?? '', bytes: await readUploadedPhoto(context) }) }),
     }),
     defineRoute({
+      method: 'DELETE', path: '/v1/staff/:id/avatar', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.STAFF_MANAGE, tag: TAG, summary: 'Remover a foto de um usuário',
+      handler: async (context) => ({ data: await staffUsersService.removeAvatar({ ...actorOf(context), staffId: context.params['id'] ?? '' }) }),
+    }),
+    defineRoute({
+      method: 'DELETE', path: '/v1/me/avatar', auth: ROUTE_AUTH.STAFF, tag: TAG, summary: 'Remover a própria foto',
+      handler: async (context) => {
+        const actor = actorOf(context);
+        return { data: await staffUsersService.removeAvatar({ ...actor, staffId: actor.actorId }) };
+      },
+    }),
+    defineRoute({
       method: 'PUT', path: '/v1/me/avatar', auth: ROUTE_AUTH.STAFF, tag: TAG, multipart: true, summary: 'Trocar a própria foto',
       handler: async (context) => {
         const actor = actorOf(context);

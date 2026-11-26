@@ -2,7 +2,7 @@
 import type { TeamApi, TeamRoleOption, UserProfile } from '@adatechnology/user-ui';
 
 import { createStaff, listStaff, resetStaffPassword, updateStaff } from '@/api/botApi';
-import { uploadStaffAvatar } from '@/api/staffAvatarApi';
+import { removeStaffAvatar, uploadStaffAvatar } from '@/api/staffAvatarApi';
 import type { Role, StaffUser } from '@/api/types';
 import { ROLE_LABEL } from '@/lib/labels';
 
@@ -45,4 +45,5 @@ export const teamApi: TeamApi = {
   unlockTeamMember: async (userId) => toProfile(await updateStaff(userId, { unlock: true })),
   setTeamMemberPassword: (userId, password) => resetStaffPassword(userId, password),
   setTeamMemberAvatar: async (userId, file) => toProfile(await uploadStaffAvatar({ staffId: userId, file })),
+  removeTeamMemberAvatar: async (userId) => toProfile(await removeStaffAvatar(userId)),
 };

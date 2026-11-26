@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { EmailAlreadyExistsError, type UserProfile } from '@adatechnology/user-contracts';
 import type { UserModule } from '@adatechnology/user-module';
-import { sql } from 'drizzle-orm';
+import { users } from '@adatechnology/user-module/schema';
+import { eq, sql } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
 import { detectImageMime } from '@/modules/catalog/productImages';
+import { DatabaseTenantMediaStore } from '@/modules/media/tenantMedia.store';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 
 import { AUDIT_ACTION, recordAudit } from './shared/audit';
@@ -153,6 +155,18 @@ export class StaffUsersService {
       action: AUDIT_ACTION.STAFF_AVATAR_CHANGED, targetKind: 'staff', targetId: target.id,
     });
     return toListItem(updated);
+  }
+
+  async removeAvatar(params: Actor & { readonly staffId: string }): Promise<StaffListItem> {
+    const target = await this.findProfile({ tenantId: params.tenantId, staffId: params.staffId });
+    const [row] = await this.database.select({ avatarKey: users.avatarKey }).from(users).where(eq(users.id, target.id));
+    await this.database.update(users).set({ avatarKey: null, updatedAt: new Date() }).where(eq(users.id, target.id));
+    if (row?.avatarKey) await new DatabaseTenantMediaStore(this.database).remove({ tenantId: params.tenantId, mediaId: row.avatarKey }).catch(() => undefined);
+    await recordAudit({
+      executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
+      action: AUDIT_ACTION.STAFF_AVATAR_CHANGED, targetKind: 'staff', targetId: target.id, metadata: { removed: true },
+    });
+    return this.findProfile({ tenantId: params.tenantId, staffId: target.id });
   }
 
   private async createUser(params: Omit<CreateStaffParams, 'actorId' | 'ip'>): Promise<StaffListItem> {

@@ -1,0 +1,156 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { count, eq } from 'drizzle-orm';
+
+import { environment } from '@/config/environment';
+import { database } from '@/infra/database/connection';
+import { productImages } from '@/infra/database/schema';
+import { BotSettingsService } from '@/modules/bot/botSettings.service';
+import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
+import { MenuItemsService } from '@/modules/catalog/menuItems.service';
+import { PackagesService } from '@/modules/catalog/packages.service';
+import { TenantPackInvalidError } from '@/modules/tenantPack/tenantPack.reader';
+import { createTenantPackImporter, type TenantPackImporter } from '@/modules/tenantPack/tenantPack.importer';
+import { ENTITY_KINDS, type TenantPackReport } from '@/modules/tenantPack/tenantPack.types';
+import { TenantsService } from '@/modules/tenants/tenants.service';
+
+import { createTestContext, type TestContext } from './testApplication';
+
+setDefaultTimeout(30_000);
+
+const SLUG = 'pacote-teste';
+const RED_PIXEL = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==';
+const BLUE_PIXEL = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYPj/HwADAgH/Z8rsEQAAAABJRU5ErkJggg==';
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>';
+const OWNER = { name: 'Dona', email: 'dona@pacote.local', password: 'senha-do-pacote-1' };
+
+let context: TestContext;
+let importer: TenantPackImporter;
+let directory: string;
+
+const tenant = (overrides: Record<string, unknown> = {}) => ({
+  format: 'tenant-pack/v1', slug: SLUG, name: 'Pousada do Pacote', timezone: 'America/Sao_Paulo',
+  businessHours: [{ weekday: 1, opensAt: '08:00', closesAt: '18:00' }],
+  siteSettings: {
+    tagline: 'Descanso', cityLabel: 'Vila Exemplo', regionLabel: 'Serra',
+    socialLinks: { instagram: 'https://instagram.com/exemplo', whatsapp: '5500000000000' },
+    announcement: { isEnabled: false, title: '', message: '', discountText: '', conditions: '', buttonLabel: '', buttonUrl: '{{PUBLIC_BASE_URL}}/reservas', startsOn: '', endsOn: '' },
+  },
+  menuOptions: [{ title: 'Hospedagem', description: 'Quartos', action: 'lodging_packages', position: 1 }, { title: 'Falar com a equipe', action: 'human', position: 2 }],
+  brand: { logo: 'brand/logo.svg' }, photos: { hero: ['photos/hero.png'], gallery: ['photos/g1.png'] },
+  units: [{ name: 'Sede', address: 'Rua Exemplo, 1' }],
+  ...overrides,
+});
+const packages = (price = 30_000) => [
+  { category: 'lodging', name: 'Quarto Azul', priceCents: price, priceNote: 'por noite', includes: 'Café', capacity: '2 pessoas', notes: '', position: 1, photoFile: 'photos/room.png' },
+  { category: 'event', name: 'Salão', priceCents: null, position: 2 },
+];
+const menuItems = () => [{ category: 'Pratos', name: 'Feijoada', description: 'Completa', priceCents: 5_000, position: 1 }];
+const faq = (answer = 'Sim.') => [{ question: 'Aceita pet?', answer, keywords: ['Pet', 'cachorro', 'pet'], position: 1 }];
+const quickReplies = () => [{ title: 'Oi', shortcut: 'oi', body: 'Olá!' }];
+
+async function writePack(parts: { readonly tenantFile?: unknown; readonly packagesFile?: unknown; readonly faqFile?: unknown; readonly roomImage?: string } = {}): Promise<void> {
+  await mkdir(join(directory, 'brand'), { recursive: true });
+  await mkdir(join(directory, 'photos'), { recursive: true });
+  const json = (name: string, value: unknown) => writeFile(join(directory, name), JSON.stringify(value));
+  await Promise.all([
+    json('tenant.json', parts.tenantFile ?? tenant()), json('packages.json', parts.packagesFile ?? packages()), json('faq.json', parts.faqFile ?? faq()),
+    json('menuItems.json', menuItems()), json('quickReplies.json', quickReplies()),
+    json('botTexts.json', { welcome: 'Bem-vindo à {{tenantName}}!' }),
+    writeFile(join(directory, 'brand/logo.svg'), SVG),
+    writeFile(join(directory, 'photos/hero.png'), Buffer.from(RED_PIXEL, 'base64')), writeFile(join(directory, 'photos/g1.png'), Buffer.from(RED_PIXEL, 'base64')),
+    writeFile(join(directory, 'photos/room.png'), Buffer.from(parts.roomImage ?? RED_PIXEL, 'base64')),
+  ]);
+}
+
+const totals = (report: TenantPackReport) => ENTITY_KINDS.reduce((sum, kind) => ({
+  created: sum.created + report[kind].created, updated: sum.updated + report[kind].updated, unchanged: sum.unchanged + report[kind].unchanged,
+}), { created: 0, updated: 0, unchanged: 0 });
+
+async function imageCount(tenantId: string): Promise<number> {
+  const [row] = await database.select({ total: count() }).from(productImages).where(eq(productImages.tenantId, tenantId));
+  return row?.total ?? 0;
+}
+
+beforeAll(async () => {
+  context = await createTestContext();
+  importer = await createTenantPackImporter({ database, environment });
+});
+
+afterAll(async () => {
+  await rm(directory, { recursive: true, force: true });
+  await context.stop();
+});
+
+describe('T3.1 tenant-pack/v1 import', () => {
+  test('a dry run reports what would be created and writes nothing', async () => {
+    directory = await mkdtemp(join(tmpdir(), 'tenant-pack-'));
+    await writePack();
+    const { report } = await importer.import({ directory, isDryRun: true, owner: OWNER });
+    expect(report.tenant).toEqual({ created: 1, updated: 0, unchanged: 0 });
+    expect(report.packages.created).toBe(2);
+    expect(report.owner.created).toBe(1);
+    expect(await new TenantsService(database).findBySlugOrUndefined(SLUG)).toBeUndefined();
+  });
+
+  test('the import creates everything through the services, and a second run leaves it all unchanged', async () => {
+    const first = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(first.report).toMatchObject({
+      tenant: { created: 1 }, owner: { created: 1 }, brand: { created: 1 }, photos: { created: 2 }, menuOptions: { created: 2 },
+      faq: { created: 1 }, packages: { created: 2 }, menuItems: { created: 1 }, quickReplies: { created: 1 }, botTexts: { updated: 1 }, newsPost: { created: 0 },
+    });
+    const created = await new TenantsService(database).findBySlug(SLUG);
+    expect(created.siteSettings.announcement.buttonUrl).toBe(`${environment.PUBLIC_BASE_URL}/reservas`);
+    expect(created.siteSettings.brand?.logoId).toBeDefined();
+    expect((await new BotSettingsService(database).listFaq({ tenantId: created.id }))[0]?.keywords).toEqual(['pet', 'cachorro']);
+    const room = (await new PackagesService(createReservadaCatalogModule(database)).list({ tenantId: created.id })).find((item) => item.name === 'Quarto Azul');
+    expect(room?.photoUrl).toMatch(new RegExp(`^/v1/public/${SLUG}/media/`));
+    const imagesAfterFirst = await imageCount(created.id);
+    expect(imagesAfterFirst).toBe(4);
+
+    const second = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(totals(second.report)).toEqual({ created: 0, updated: 0, unchanged: totals(second.report).unchanged });
+    expect(second.report.packages.unchanged).toBe(2);
+    expect(await imageCount(created.id)).toBe(imagesAfterFirst);
+  });
+
+  test('a changed pack updates by natural key without duplicating, and replaces only the photo whose bytes changed', async () => {
+    const tenantId = (await new TenantsService(database).findBySlug(SLUG)).id;
+    await writePack({ packagesFile: packages(35_000), faqFile: faq('Sim, com aviso.'), roomImage: BLUE_PIXEL });
+    const { report } = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(report.packages).toEqual({ created: 0, updated: 1, unchanged: 1 });
+    expect(report.faq.updated).toBe(1);
+    expect(report.brand.unchanged + report.photos.unchanged).toBe(3);
+    const catalog = createReservadaCatalogModule(database);
+    const list = await new PackagesService(catalog).list({ tenantId });
+    expect(list.map((item) => item.name).sort()).toEqual(['Quarto Azul', 'Salão']);
+    expect(list.find((item) => item.name === 'Quarto Azul')?.priceCents).toBe(35_000);
+    expect((await new MenuItemsService(catalog).list({ tenantId }))).toHaveLength(1);
+    expect(await imageCount(tenantId)).toBe(4);
+  });
+
+  test('an invalid pack is refused with every problem at once and nothing is written', async () => {
+    const broken = await mkdtemp(join(tmpdir(), 'tenant-pack-bad-'));
+    try {
+      await mkdir(join(broken, 'photos'));
+      await writeFile(join(broken, 'photos/fake.png'), 'not an image');
+      await writeFile(join(broken, 'tenant.json'), JSON.stringify(tenant({ slug: 'pacote-quebrado', photos: { hero: ['photos/fake.png', '../fora.png'], gallery: [] }, brand: { logo: 'brand/ausente.svg' } })));
+      await writeFile(join(broken, 'packages.json'), JSON.stringify([...packages(), ...packages()].map((item) => ({ ...item, photoFile: undefined }))));
+      await writeFile(join(broken, 'faq.json'), JSON.stringify([{ question: '', answer: 'x' }]));
+      const error = await importer.import({ directory: broken, isDryRun: false, owner: OWNER }).catch((caught: unknown) => caught);
+      expect(error).toBeInstanceOf(TenantPackInvalidError);
+      const files = (error as TenantPackInvalidError).issues.map((issue) => issue.file);
+      expect(files).toContain('faq.json');
+      expect(files).toContain('packages.json');
+      expect(files.filter((file) => file.startsWith('tenant.json photos')).length).toBe(2);
+      expect(files).toContain('tenant.json brand.logo');
+      expect(await new TenantsService(database).findBySlugOrUndefined('pacote-quebrado')).toBeUndefined();
+    } finally {
+      await rm(broken, { recursive: true, force: true });
+    }
+  });
+});

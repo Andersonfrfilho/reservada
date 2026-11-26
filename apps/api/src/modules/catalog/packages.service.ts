@@ -25,7 +25,7 @@ export type PackageInput = {
 
 export type PackageView = Omit<PackageInput, 'description' | 'photoUrl' | 'amenities'> & { readonly id: string; readonly description: string; readonly photoUrl: string | null; readonly amenities: string };
 
-export type PackageChanges = { readonly name?: string; readonly amenities?: string };
+export type PackageChanges = Partial<Pick<PackageInput, 'category' | 'name' | 'priceCents' | 'priceNote' | 'includes' | 'capacity' | 'notes' | 'position' | 'isPaused' | 'description' | 'photoUrl' | 'amenities'>>;
 
 export type ListPackagesParams = {
   readonly tenantId: string;
@@ -72,13 +72,20 @@ export class PackagesService {
     return toView({ ...product, sectionName: PACKAGE_SECTION[input.category], active: !input.isPaused });
   }
 
-  // Merges into the stored attributes: the four known ones are rebuilt from the view, so none is lost.
+  // Merges into the stored attributes: the five known ones are rebuilt from the view, so none is lost.
   async update(params: { readonly tenantId: string; readonly packageId: string; readonly changes: PackageChanges }): Promise<void> {
-    const current = await this.findById({ tenantId: params.tenantId, packageId: params.packageId });
-    const { name = current.name, amenities = current.amenities } = params.changes;
+    const { tenantId, changes } = params;
+    const current = await this.findById({ tenantId, packageId: params.packageId });
+    const next = { ...current, ...changes };
+    const catalogId = await this.directory.catalogId({ tenantId, name: CATALOG_NAME.PACKAGES });
+    const sectionId = changes.category === undefined || changes.category === current.category
+      ? undefined : await this.directory.sectionId({ tenantId, catalogId, name: PACKAGE_SECTION[changes.category] });
     await this.catalog.useCases.updateProduct.execute({
-      companyId: params.tenantId, id: current.id, name,
-      attributes: { capacity: current.capacity, includes: current.includes, notes: current.notes, priceNote: current.priceNote, amenities },
+      companyId: tenantId, id: current.id, name: next.name, priceInCents: next.priceCents, sortOrder: next.position, active: !next.isPaused,
+      ...(sectionId === undefined ? {} : { sectionId }),
+      ...(changes.description === undefined ? {} : { description: changes.description }),
+      ...(changes.photoUrl === undefined ? {} : { imageUrl: changes.photoUrl }),
+      attributes: { capacity: next.capacity, includes: next.includes, notes: next.notes, priceNote: next.priceNote, amenities: next.amenities },
     });
   }
 }

@@ -1,0 +1,67 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { BrandMediaIds, SiteSettings } from '@/infra/database/schema';
+import type { TenantMediaStore } from '@/modules/media/tenantMedia.store';
+
+import { tally, type SyncContext } from './tenantPack.types';
+
+const MEDIA_IMPORT_IP = 'tenant-import';
+const BRAND_KEYS = { logo: 'logoId', mark: 'markId', light: 'lightId', favicon: 'faviconId' } as const;
+const MEDIA_URL_PATTERN = /\/media\/([0-9a-f-]{36})$/;
+
+type Existing = { readonly tenantId: string; readonly mediaStore: TenantMediaStore };
+
+async function sameBytes(params: Existing & { readonly mediaId: string | undefined; readonly bytes: Uint8Array }): Promise<boolean> {
+  if (!params.mediaId) return false;
+  const stored = await params.mediaStore.find({ tenantId: params.tenantId, mediaId: params.mediaId });
+  return stored !== undefined && Buffer.from(params.bytes).equals(stored.bytes);
+}
+
+export function mediaIdOfUrl(url: string | null | undefined): string | undefined {
+  return url?.match(MEDIA_URL_PATTERN)?.[1];
+}
+
+// Brand slots and the hero/gallery lists: an image identical to the stored one is left alone, anything else is replaced in one locked change.
+export async function syncTenantMedia(context: SyncContext): Promise<void> {
+  const { tenant, images } = context.pack;
+  const { tenantsService, mediaStore } = context.services;
+  const stored = context.tenantId ? (await tenantsService.findById(context.tenantId)).siteSettings : undefined;
+  const base = { tenantId: context.tenantId ?? '', mediaStore };
+  const brandChanges = (await Promise.all(Object.entries(BRAND_KEYS).map(async ([slot, key]) => {
+    const path = tenant.brand[slot as keyof typeof BRAND_KEYS];
+    const bytes = path ? images.get(path) : undefined;
+    if (!bytes) return undefined;
+    const isSame = context.tenantId !== undefined && await sameBytes({ ...base, mediaId: stored?.brand?.[key], bytes });
+    tally(context, 'brand', isSame ? 'unchanged' : stored?.brand?.[key] ? 'updated' : 'created');
+    return isSame ? undefined : { key, bytes };
+  }))).flatMap((change) => (change ? [change] : []));
+  const photoChanges = (await Promise.all((['hero', 'gallery'] as const).map(async (kind) => {
+    const key = (kind === 'hero' ? 'heroPhotoIds' : 'galleryPhotoIds') as 'heroPhotoIds' | 'galleryPhotoIds';
+    const desired = tenant.photos[kind].flatMap((path) => { const bytes = images.get(path); return bytes ? [bytes] : []; });
+    if (desired.length === 0) return undefined;
+    const storedIds = stored?.[key] ?? [];
+    const sameFlags = await Promise.all(desired.map((bytes, index) => (context.tenantId ? sameBytes({ ...base, mediaId: storedIds[index], bytes }) : Promise.resolve(false))));
+    const isSame = sameFlags.every(Boolean) && storedIds.length === desired.length;
+    desired.forEach((_bytes, index) => tally(context, 'photos', isSame ? 'unchanged' : storedIds[index] ? 'updated' : 'created'));
+    return isSame ? undefined : { key, desired };
+  }))).flatMap((change) => (change ? [change] : []));
+  if (context.isDryRun || !context.tenantId || (brandChanges.length === 0 && photoChanges.length === 0)) return;
+  await tenantsService.mutateSiteSettings({
+    tenantId: context.tenantId, actorId: undefined, ip: MEDIA_IMPORT_IP,
+    mutate: async (current, executor) => {
+      const next: { -readonly [Key in keyof SiteSettings]: SiteSettings[Key] } = { ...current };
+      const brand: { -readonly [Key in keyof BrandMediaIds]: BrandMediaIds[Key] } = { ...current.brand };
+      const tenantId = context.tenantId ?? '';
+      for (const change of brandChanges) {
+        const previousId = brand[change.key];
+        brand[change.key] = (await mediaStore.save({ tenantId, bytes: change.bytes, allowVector: true, executor })).id;
+        if (previousId) await mediaStore.remove({ tenantId, mediaId: previousId, executor });
+      }
+      for (const change of photoChanges) {
+        const ids = await Promise.all(change.desired.map(async (bytes) => (await mediaStore.save({ tenantId, bytes, executor })).id));
+        await Promise.all((current[change.key] ?? []).map((mediaId) => mediaStore.remove({ tenantId, mediaId, executor })));
+        next[change.key] = ids;
+      }
+      return { ...next, ...(brandChanges.length > 0 ? { brand } : {}) };
+    },
+  });
+}

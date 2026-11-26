@@ -32,7 +32,7 @@ const locationSchema = z.object({
   return z.NEVER;
 });
 
-const siteSettingsSchema = z.object({
+export const siteSettingsSchema = z.object({
   tagline: z.string().trim().max(160).default(''),
   cityLabel: z.string().trim().max(80).default(''),
   regionLabel: z.string().trim().max(80).default(''),

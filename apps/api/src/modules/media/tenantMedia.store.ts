@@ -45,7 +45,7 @@ export class DatabaseTenantMediaStore implements TenantMediaStore {
   constructor(private readonly database: Database) {}
 
   async save(params: SaveTenantMediaParams): Promise<{ readonly id: string }> {
-    const { mime, bytes } = classify(params);
+    const { mime, bytes } = classifyTenantMedia(params);
     const [row] = await (params.executor ?? this.database).insert(productImages)
       .values({ tenantId: params.tenantId, mime, bytes: Buffer.from(bytes) }).returning({ id: productImages.id });
     return { id: row?.id ?? '' };
@@ -63,7 +63,7 @@ export class DatabaseTenantMediaStore implements TenantMediaStore {
 }
 
 // The type comes from the bytes, never from the filename or the declared content type; SVG only when the caller allows it and it passes the allowlist.
-function classify(params: SaveTenantMediaParams): { readonly mime: string; readonly bytes: Uint8Array } {
+export function classifyTenantMedia(params: Pick<SaveTenantMediaParams, 'bytes' | 'allowVector'>): { readonly mime: string; readonly bytes: Uint8Array } {
   const raster = detectImageMime(params.bytes);
   if (raster) {
     if (params.bytes.byteLength > MAXIMUM_PHOTO_BYTES) throw new PhotoTooLargeError();

@@ -4,7 +4,7 @@ include envs/env.$(ENV)
 export
 COMPOSE = docker compose -p $(PROJECT_NAME) --env-file envs/env.$(ENV)
 
-.PHONY: up down logs install db-migrate db-seed dev api panel site test typecheck build check e2e
+.PHONY: up down logs install db-migrate db-seed tenant-import dev api panel site test typecheck build check e2e
 
 up:
 	$(COMPOSE) up -d --wait
@@ -24,6 +24,10 @@ panel:
 	bun run --cwd apps/frontend-panel dev
 site:
 	bun run --cwd apps/frontend-site dev
+# Applies a company pack (see apps/api/src/modules/tenantPack): make tenant-import PACK=<dir> [DRY_RUN=1]. Prints what was created/updated/left alone.
+tenant-import:
+	@test -n "$(PACK)" || (echo "Informe PACK=<diretorio do pacote>"; exit 2)
+	bun run --cwd apps/api db:import-pack $(abspath $(PACK)) $(if $(DRY_RUN),--dry-run,)
 dev: up db-migrate db-seed
 	@echo "API: make api · Painel: make panel (http://localhost:5180) · Site: make site (http://localhost:5181)"
 test:

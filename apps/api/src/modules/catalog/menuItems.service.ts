@@ -2,6 +2,8 @@
 import type { Product } from '@adatechnology/catalog-contracts';
 import type { CatalogModule } from '@adatechnology/catalog-module';
 
+import { NotFoundError } from '@/shared/errors/AppError';
+
 import { CATALOG_NAME, CatalogDirectory } from './catalogModule';
 
 const ALL_WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -17,6 +19,8 @@ export type MenuItemInput = {
   readonly serveUntil: string | null;
   readonly position: number;
 };
+
+export type MenuItemChanges = Partial<Omit<MenuItemInput, 'isAvailable'>>;
 
 export type MenuItemView = MenuItemInput & { readonly id: string; readonly photoUrl: string | null };
 
@@ -51,6 +55,26 @@ export class MenuItemsService {
       },
     });
     return toView({ ...product, sectionName: input.category.trim() });
+  }
+
+  async update(params: { readonly tenantId: string; readonly itemId: string; readonly changes: MenuItemChanges }): Promise<void> {
+    const { tenantId, changes } = params;
+    const current = (await this.list({ tenantId })).find((item) => item.id === params.itemId);
+    if (!current) throw new NotFoundError('Prato');
+    const next = { ...current, ...changes };
+    const catalogId = await this.directory.catalogId({ tenantId, name: CATALOG_NAME.MENU });
+    const sectionId = changes.category === undefined || changes.category.trim() === current.category
+      ? undefined : await this.directory.sectionId({ tenantId, catalogId, name: changes.category.trim() });
+    const isEveryDay = next.weekdays.length === ALL_WEEKDAYS.length && !next.serveFrom && !next.serveUntil;
+    await this.catalog.useCases.updateProduct.execute({
+      companyId: tenantId, id: current.id, name: next.name.trim(), priceInCents: next.priceCents, sortOrder: next.position,
+      ...(sectionId === undefined ? {} : { sectionId }),
+      ...(changes.description === undefined ? {} : { description: changes.description }),
+      availabilitySchedule: isEveryDay ? null : {
+        weekdays: [...new Set(next.weekdays)].sort() as (0 | 1 | 2 | 3 | 4 | 5 | 6)[],
+        ...(next.serveFrom ? { from: next.serveFrom } : {}), ...(next.serveUntil ? { until: next.serveUntil } : {}),
+      },
+    });
   }
 }
 

@@ -1,0 +1,78 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { z } from 'zod';
+
+import { MENU_OPTION_ACTIONS } from '@/modules/bot/shared/menuActions.constant';
+import { PACKAGE_SECTION } from '@/modules/catalog/catalogModule';
+import { EDITABLE_BOT_TEXT_KEYS } from '@/modules/notification/templateDefinitions';
+import { siteSettingsSchema } from '@/modules/tenants/tenants.routes';
+
+export const TENANT_PACK_FORMAT = 'tenant-pack/v1';
+export const PUBLIC_BASE_URL_PLACEHOLDER = '{{PUBLIC_BASE_URL}}';
+
+const ALL_WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+const filePathSchema = z.string().trim().min(1).max(200);
+const weekdaySchema = z.number().int().min(0).max(6);
+const businessHoursSchema = z.array(z.object({
+  weekday: weekdaySchema, opensAt: z.string().regex(TIME_PATTERN, 'Use HH:MM'), closesAt: z.string().regex(TIME_PATTERN, 'Use HH:MM'),
+}).refine((entry) => entry.opensAt < entry.closesAt, { message: 'A abertura precisa ser antes do fechamento', path: ['closesAt'] }));
+
+const menuOptionSchema = z.object({
+  title: z.string().trim().min(1).max(24), description: z.string().trim().max(72).default(''),
+  action: z.enum(MENU_OPTION_ACTIONS), replyText: z.string().trim().max(1024).default(''),
+  position: z.number().int().min(0), isPaused: z.boolean().default(false),
+});
+
+// The first unit is the headquarters and the only one used today; the others are kept in the format for the branches spec.
+const unitSchema = z.object({
+  name: z.string().trim().min(1).max(160), address: z.string().trim().max(300).optional(),
+  whatsapp: z.string().trim().max(300).optional(), businessHours: businessHoursSchema.optional(),
+  location: siteSettingsSchema.shape.location,
+});
+
+export const tenantFileSchema = z.object({
+  format: z.literal(TENANT_PACK_FORMAT),
+  slug: z.string().max(80).regex(SLUG_PATTERN, 'Use minúsculas, números e hífen'),
+  name: z.string().trim().min(1).max(160),
+  timezone: z.string().refine((value) => Intl.supportedValuesOf('timeZone').includes(value) || value === 'UTC', 'Fuso horário desconhecido').default('America/Sao_Paulo'),
+  businessHours: businessHoursSchema.default([]),
+  siteSettings: siteSettingsSchema,
+  menuOptions: z.array(menuOptionSchema).default([]),
+  newsPost: z.object({
+    slug: z.string().regex(SLUG_PATTERN), title: z.string().min(1), excerpt: z.string().min(1), body: z.string().min(1),
+    tags: z.array(z.string()).default([]), authorName: z.string().min(1),
+  }).optional(),
+  brand: z.object({ logo: filePathSchema.optional(), mark: filePathSchema.optional(), light: filePathSchema.optional(), favicon: filePathSchema.optional() }).default({}),
+  photos: z.object({ hero: z.array(filePathSchema).max(5).default([]), gallery: z.array(filePathSchema).max(24).default([]) }).default({ hero: [], gallery: [] }),
+  units: z.array(unitSchema).default([]),
+});
+
+export const packageFileSchema = z.array(z.object({
+  category: z.enum(Object.keys(PACKAGE_SECTION) as [keyof typeof PACKAGE_SECTION, ...(keyof typeof PACKAGE_SECTION)[]]),
+  name: z.string().trim().min(1).max(160), priceCents: z.number().int().min(0).nullable(),
+  priceNote: z.string().default(''), includes: z.string().default(''), capacity: z.string().default(''), notes: z.string().default(''),
+  position: z.number().int().min(0).default(0), isPaused: z.boolean().default(false),
+  description: z.string().optional(), amenities: z.string().optional(), photoFile: filePathSchema.optional(),
+}));
+
+export const menuItemFileSchema = z.array(z.object({
+  category: z.string().trim().min(1).max(80), name: z.string().trim().min(1).max(160), description: z.string().default(''),
+  priceCents: z.number().int().min(0), position: z.number().int().min(0).default(0),
+  weekdays: z.array(weekdaySchema).default(ALL_WEEKDAYS),
+  serveFrom: z.string().regex(TIME_PATTERN).nullable().default(null), serveUntil: z.string().regex(TIME_PATTERN).nullable().default(null),
+}));
+
+export const faqFileSchema = z.array(z.object({
+  question: z.string().trim().min(1).max(300), answer: z.string().trim().min(1).max(1500), keywords: z.array(z.string()).default([]),
+  isActive: z.boolean().default(true), position: z.number().int().min(0).default(0),
+}));
+
+export const botTextsFileSchema = z.partialRecord(z.enum(EDITABLE_BOT_TEXT_KEYS as [string, ...string[]]), z.string().trim().min(1).max(4000));
+
+export type TenantFile = z.output<typeof tenantFileSchema>;
+export type PackageFile = z.output<typeof packageFileSchema>;
+export type MenuItemFile = z.output<typeof menuItemFileSchema>;
+export type FaqFile = z.output<typeof faqFileSchema>;
+export type BotTextsFile = z.output<typeof botTextsFileSchema>;

@@ -9,6 +9,7 @@
     "test": "bun --env-file=../../envs/env.test test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "bun --env-file=../../envs/env.dev src/infra/database/migrate.ts",
+    "db:import-pack": "bun --env-file=../../envs/env.dev src/infra/database/importTenantPack.ts",
     "db:seed": "bun --env-file=../../envs/env.dev src/infra/database/seed.ts"
   },
   "dependencies": {

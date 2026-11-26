@@ -3,8 +3,7 @@ import { and, asc, eq, gte, sql } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { botMenuOptions, faqEntries } from '@/infra/database/schema';
-import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
-import type { ActorParams } from '@/modules/tenants/tenants.service';
+import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import { NotFoundError } from '@/shared/errors/AppError';
 
 import type { BotFaqEntry, BotMenuOption } from './shared/bot.types';
@@ -30,6 +29,9 @@ export type FaqInput = {
 };
 
 export type FaqView = FaqInput & { readonly id: string };
+
+// Panel staff, or no one (`actorId` undefined) when a company pack is imported: the audit then records the system.
+export type BotActorParams = { readonly tenantId: string; readonly actorId: string | undefined; readonly ip: string };
 
 type TenantItem = { readonly tenantId: string; readonly id: string };
 type TenantQuery = { readonly executor?: DatabaseExecutor; readonly tenantId: string; readonly onlyActive?: boolean };
@@ -66,6 +68,15 @@ export class BotSettingsService {
     });
   }
 
+  async createMenuOption(params: { readonly tenantId: string; readonly option: MenuOptionInput }): Promise<void> {
+    await this.database.insert(botMenuOptions).values({ tenantId: params.tenantId, ...params.option });
+  }
+
+  async updateMenuOption(params: TenantItem & { readonly option: MenuOptionInput }): Promise<void> {
+    await this.database.update(botMenuOptions).set(params.option)
+      .where(and(eq(botMenuOptions.tenantId, params.tenantId), eq(botMenuOptions.id, params.id)));
+  }
+
   async listFaq(params: TenantQuery): Promise<FaqView[]> {
     const conditions = [eq(faqEntries.tenantId, params.tenantId)];
     if (params.onlyActive) conditions.push(eq(faqEntries.isActive, true));
@@ -79,14 +90,14 @@ export class BotSettingsService {
     return this.listFaq({ ...params, onlyActive: true });
   }
 
-  async createFaq(params: ActorParams & { readonly input: FaqInput }): Promise<FaqView> {
+  async createFaq(params: BotActorParams & { readonly input: FaqInput }): Promise<FaqView> {
     const [row] = await this.database.insert(faqEntries).values({ tenantId: params.tenantId, ...cleanFaq(params.input) }).returning();
     if (!row) throw new NotFoundError('Pergunta frequente');
     await this.audit({ ...params, metadata: { faq: 'created' } });
     return toFaqView(row);
   }
 
-  async updateFaq(params: ActorParams & TenantItem & { readonly input: FaqInput }): Promise<FaqView> {
+  async updateFaq(params: BotActorParams & TenantItem & { readonly input: FaqInput }): Promise<FaqView> {
     const [row] = await this.database.update(faqEntries).set(cleanFaq(params.input))
       .where(and(eq(faqEntries.tenantId, params.tenantId), eq(faqEntries.id, params.id))).returning();
     if (!row) throw new NotFoundError('Pergunta frequente');
@@ -94,17 +105,18 @@ export class BotSettingsService {
     return toFaqView(row);
   }
 
-  async removeFaq(params: ActorParams & TenantItem): Promise<void> {
+  async removeFaq(params: BotActorParams & TenantItem): Promise<void> {
     const deleted = await this.database.delete(faqEntries)
       .where(and(eq(faqEntries.tenantId, params.tenantId), eq(faqEntries.id, params.id))).returning({ id: faqEntries.id });
     if (deleted.length === 0) throw new NotFoundError('Pergunta frequente');
     await this.audit({ ...params, metadata: { faq: 'removed' } });
   }
 
-  private async audit(params: ActorParams & { readonly metadata: Record<string, unknown> }): Promise<void> {
+  private async audit(params: BotActorParams & { readonly metadata: Record<string, unknown> }): Promise<void> {
     await recordAudit({
       executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
       action: AUDIT_ACTION.BOT_SETTINGS_CHANGED, metadata: params.metadata,
+      ...(params.actorId ? {} : { actorKind: AUDIT_ACTOR.SYSTEM }),
     });
   }
 }

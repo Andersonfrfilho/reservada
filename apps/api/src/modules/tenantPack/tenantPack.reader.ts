@@ -1,0 +1,142 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { existsSync, realpathSync } from 'node:fs';
+import { isAbsolute, join, relative } from 'node:path';
+
+import { whatsAppQuickReplyInputSchema, type WhatsAppQuickReplyInput } from '@adatechnology/meta-whatsapp-contracts';
+import type { ZodType } from 'zod';
+
+import { classifyTenantMedia } from '@/modules/media/tenantMedia.store';
+import { DomainError } from '@/shared/errors/AppError';
+import { ERROR_CODES } from '@/shared/errors/codes';
+
+import {
+  PUBLIC_BASE_URL_PLACEHOLDER, botTextsFileSchema, faqFileSchema, menuItemFileSchema, packageFileSchema, tenantFileSchema,
+  type BotTextsFile, type FaqFile, type MenuItemFile, type PackageFile, type TenantFile,
+} from './tenantPack.schema';
+
+export type TenantPackIssue = { readonly file: string; readonly message: string };
+
+export type TenantPack = {
+  readonly tenant: TenantFile;
+  readonly packages: PackageFile;
+  readonly menuItems: MenuItemFile;
+  readonly faq: FaqFile;
+  readonly quickReplies: readonly WhatsAppQuickReplyInput[];
+  readonly botTexts: BotTextsFile;
+  // Validated bytes of every referenced image, by the path written in the pack.
+  readonly images: ReadonlyMap<string, Uint8Array>;
+};
+
+export class TenantPackInvalidError extends DomainError {
+  constructor(readonly issues: readonly TenantPackIssue[]) {
+    super({ code: ERROR_CODES.TENANT_PACK_INVALID, message: `Pacote da empresa inválido (${issues.length} problema(s))`, status: 400, details: issues });
+  }
+}
+
+type ImageUse = { readonly file: string; readonly path: string; readonly allowVector: boolean };
+
+// Reads and validates the whole pack, collecting every problem before failing (nothing is written by the reader).
+export async function readTenantPack(params: { readonly directory: string; readonly publicBaseUrl: string }): Promise<TenantPack> {
+  const issues: TenantPackIssue[] = [];
+  const root = existsSync(params.directory) ? realpathSync(params.directory) : undefined;
+  if (!root) throw new TenantPackInvalidError([{ file: '.', message: 'Diretório do pacote não existe' }]);
+
+  const parse = async <TOutput>(file: string, schema: ZodType<TOutput>, fallback: TOutput | undefined, transform?: (text: string) => string): Promise<TOutput | undefined> => {
+    const handle = Bun.file(join(root, file));
+    if (!(await handle.exists())) {
+      if (fallback === undefined) issues.push({ file, message: 'Arquivo obrigatório não encontrado' });
+      return fallback;
+    }
+    try {
+      const result = schema.safeParse(JSON.parse(transform ? transform(await handle.text()) : await handle.text()));
+      if (result.success) return result.data;
+      issues.push(...result.error.issues.map((issue) => ({ file, message: `${issue.path.join('.') || '(raiz)'}: ${issue.message}` })));
+    } catch {
+      issues.push({ file, message: 'JSON ilegível' });
+    }
+    return undefined;
+  };
+
+  const tenant = await parse('tenant.json', tenantFileSchema, undefined, (text) => text.replaceAll(PUBLIC_BASE_URL_PLACEHOLDER, params.publicBaseUrl));
+  const packages = await parse('packages.json', packageFileSchema, []);
+  const menuItems = await parse('menuItems.json', menuItemFileSchema, []);
+  const faq = await parse('faq.json', faqFileSchema, []);
+  const botTexts = await parse('botTexts.json', botTextsFileSchema, {});
+  const quickReplies = await readQuickReplies({ root, issues });
+
+  const pack = tenant && packages && menuItems && faq && botTexts ? { tenant, packages, menuItems, faq, quickReplies, botTexts } : undefined;
+  const images = tenant && packages ? await readImages({ root, uses: listImageUses({ tenant, packages }), issues }) : new Map<string, Uint8Array>();
+  issues.push(...findDuplicates({ tenant, packages, menuItems, faq, quickReplies }));
+  if (issues.length > 0 || !pack) throw new TenantPackInvalidError(issues);
+  return { ...pack, images };
+}
+
+async function readQuickReplies(params: { readonly root: string; readonly issues: TenantPackIssue[] }): Promise<WhatsAppQuickReplyInput[]> {
+  const file = 'quickReplies.json';
+  const handle = Bun.file(join(params.root, file));
+  if (!(await handle.exists())) return [];
+  try {
+    const raw: unknown = JSON.parse(await handle.text());
+    if (!Array.isArray(raw)) {
+      params.issues.push({ file, message: 'Esperado uma lista' });
+      return [];
+    }
+    return raw.flatMap((entry, index) => {
+      const result = whatsAppQuickReplyInputSchema.safeParse(entry);
+      if (result.success) return [result.data];
+      params.issues.push(...result.error.issues.map((issue) => ({ file, message: `${index}.${issue.path.join('.')}: ${issue.message}` })));
+      return [];
+    });
+  } catch {
+    params.issues.push({ file, message: 'JSON ilegível' });
+    return [];
+  }
+}
+
+function listImageUses(pack: { readonly tenant: TenantFile; readonly packages: PackageFile }): ImageUse[] {
+  const { brand, photos } = pack.tenant;
+  return [
+    ...Object.entries(brand).flatMap(([slot, path]) => (path ? [{ file: `tenant.json brand.${slot}`, path, allowVector: true }] : [])),
+    ...photos.hero.map((path) => ({ file: 'tenant.json photos.hero', path, allowVector: false })),
+    ...photos.gallery.map((path) => ({ file: 'tenant.json photos.gallery', path, allowVector: false })),
+    ...pack.packages.flatMap((item) => (item.photoFile ? [{ file: `packages.json ${item.name}`, path: item.photoFile, allowVector: false }] : [])),
+  ];
+}
+
+async function readImages(params: { readonly root: string; readonly uses: readonly ImageUse[]; readonly issues: TenantPackIssue[] }): Promise<Map<string, Uint8Array>> {
+  const images = new Map<string, Uint8Array>();
+  for (const use of params.uses) {
+    const absolute = join(params.root, use.path);
+    const isInside = !isAbsolute(use.path) && existsSync(absolute) && !relative(params.root, realpathSync(absolute)).startsWith('..');
+    if (!isInside) {
+      params.issues.push({ file: use.file, message: `Imagem "${use.path}" não encontrada dentro do pacote` });
+      continue;
+    }
+    const bytes = new Uint8Array(await Bun.file(absolute).arrayBuffer());
+    try {
+      images.set(use.path, classifyTenantMedia({ bytes, allowVector: use.allowVector }).bytes);
+    } catch (error) {
+      params.issues.push({ file: use.file, message: `Imagem "${use.path}": ${error instanceof Error ? error.message : 'recusada'}` });
+    }
+  }
+  return images;
+}
+
+type DuplicateCandidates = { readonly [Key in 'tenant' | 'packages' | 'menuItems' | 'faq' | 'quickReplies']: TenantPack[Key] | undefined };
+
+function findDuplicates(pack: DuplicateCandidates): TenantPackIssue[] {
+  const issues: TenantPackIssue[] = [];
+  const check = (file: string, label: string, keys: readonly string[]): void => {
+    const seen = new Set<string>();
+    for (const key of keys) {
+      if (seen.has(key)) issues.push({ file, message: `${label} repetido: "${key}"` });
+      seen.add(key);
+    }
+  };
+  check('packages.json', 'Nome de pacote', (pack.packages ?? []).map((item) => item.name));
+  check('menuItems.json', 'Nome de prato', (pack.menuItems ?? []).map((item) => item.name));
+  check('faq.json', 'Pergunta', (pack.faq ?? []).map((item) => item.question));
+  check('quickReplies.json', 'Atalho', (pack.quickReplies ?? []).map((item) => item.shortcut));
+  check('tenant.json', 'Ação do menu', (pack.tenant?.menuOptions ?? []).map((item) => item.action));
+  return issues;
+}

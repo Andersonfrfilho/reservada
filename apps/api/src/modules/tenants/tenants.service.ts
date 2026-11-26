@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { tenants, type Announcement, type BusinessHoursEntry, type SiteSettings } from '@/infra/database/schema';
-import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
+import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import { NotFoundError } from '@/shared/errors/AppError';
 import { readLocalClock } from '@/shared/time/dates';
 
@@ -68,8 +68,29 @@ export class TenantsService {
     });
   }
 
+  // Applies a company pack: the form-like fields replace the stored ones, the media ids (brand, photos) stay as they are.
+  async importProfile(params: {
+    readonly tenantId: string; readonly name: string; readonly timezone: string;
+    readonly businessHours: BusinessHoursEntry[]; readonly siteSettings: SiteSettings;
+  }): Promise<void> {
+    await this.database.transaction(async (transaction) => {
+      const [row] = await transaction.select({ siteSettings: tenants.siteSettings }).from(tenants).where(eq(tenants.id, params.tenantId)).for('update');
+      if (!row) throw new NotFoundError('Estabelecimento');
+      const { brand, heroPhotoIds, galleryPhotoIds } = row.siteSettings;
+      const siteSettings = { ...params.siteSettings, ...(brand ? { brand } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}) };
+      await transaction.update(tenants).set({
+        name: params.name, timezone: params.timezone, siteSettings, updatedAt: new Date(),
+        businessHours: [...params.businessHours].sort((left, right) => left.weekday - right.weekday),
+      }).where(eq(tenants.id, params.tenantId));
+      await recordAudit({
+        executor: transaction, tenantId: params.tenantId, actorId: undefined, actorKind: AUDIT_ACTOR.SYSTEM, action: AUDIT_ACTION.SITE_SETTINGS_CHANGED,
+      });
+    });
+  }
+
   // Read-modify-write under a row lock: two simultaneous changes (e.g. two uploads) apply one after the other instead of overwriting each other.
-  async mutateSiteSettings(params: ActorParams & {
+  async mutateSiteSettings(params: Omit<ActorParams, 'actorId'> & {
+    readonly actorId: string | undefined;
     readonly mutate: (current: SiteSettings, executor: DatabaseExecutor) => Promise<SiteSettings>;
   }): Promise<SiteSettings> {
     return this.database.transaction(async (transaction) => {
@@ -79,6 +100,7 @@ export class TenantsService {
       await transaction.update(tenants).set({ siteSettings: settings, updatedAt: new Date() }).where(eq(tenants.id, params.tenantId));
       await recordAudit({
         executor: transaction, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.SITE_SETTINGS_CHANGED,
+        ...(params.actorId ? {} : { actorKind: AUDIT_ACTOR.SYSTEM }),
       });
       return settings;
     });

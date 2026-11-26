@@ -1,0 +1,58 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { CreateQuickReplyUseCase, ListQuickRepliesUseCase, UpdateQuickReplyUseCase } from '@adatechnology/meta-whatsapp-module';
+import type { NotificationModule } from '@adatechnology/notification-module';
+import type { ContentModule } from '@adatechnology/content-module';
+
+import type { BotSettingsService } from '@/modules/bot/botSettings.service';
+import type { MenuItemsService } from '@/modules/catalog/menuItems.service';
+import type { PackagesService } from '@/modules/catalog/packages.service';
+import type { TenantMediaStore } from '@/modules/media/tenantMedia.store';
+import type { StaffUsersService } from '@/modules/staff/staffUsers.service';
+import type { TenantsService } from '@/modules/tenants/tenants.service';
+
+import type { TenantPack } from './tenantPack.reader';
+
+export const ENTITY_KINDS = ['tenant', 'owner', 'brand', 'photos', 'menuOptions', 'faq', 'packages', 'menuItems', 'quickReplies', 'botTexts', 'newsPost'] as const;
+export type EntityKind = (typeof ENTITY_KINDS)[number];
+export type Outcome = 'created' | 'updated' | 'unchanged';
+export type TenantPackReport = Record<EntityKind, Record<Outcome, number>>;
+
+export type TenantPackServices = {
+  readonly tenantsService: TenantsService;
+  readonly staffUsersService: StaffUsersService;
+  readonly mediaStore: TenantMediaStore;
+  readonly botSettings: BotSettingsService;
+  readonly packagesService: PackagesService;
+  readonly menuItemsService: MenuItemsService;
+  readonly quickReplies: { readonly list: ListQuickRepliesUseCase; readonly create: CreateQuickReplyUseCase; readonly update: UpdateQuickReplyUseCase };
+  readonly notification: NotificationModule;
+  readonly content: ContentModule;
+};
+
+export type InitialOwner = { readonly name: string; readonly email: string; readonly password: string };
+
+export type SyncContext = {
+  readonly pack: TenantPack;
+  readonly services: TenantPackServices;
+  readonly isDryRun: boolean;
+  readonly report: TenantPackReport;
+  // Undefined while a dry run (or the first step) has not created the tenant yet.
+  tenantId: string | undefined;
+};
+
+export function createEmptyReport(): TenantPackReport {
+  return Object.fromEntries(ENTITY_KINDS.map((kind) => [kind, { created: 0, updated: 0, unchanged: 0 }])) as TenantPackReport;
+}
+
+export function tally(context: SyncContext, kind: EntityKind, outcome: Outcome, amount = 1): void {
+  context.report[kind][outcome] += amount;
+}
+
+// Writes happen one after the other: section/catalog creation and positions must not race.
+export async function inSequence<TItem>(items: readonly TItem[], action: (item: TItem) => Promise<void>): Promise<void> {
+  await items.reduce<Promise<void>>((previous, item) => previous.then(() => action(item)), Promise.resolve());
+}
+
+export function formatReport(report: TenantPackReport): string[] {
+  return ENTITY_KINDS.map((kind) => `${kind.padEnd(13)} criado ${report[kind].created} · atualizado ${report[kind].updated} · inalterado ${report[kind].unchanged}`);
+}

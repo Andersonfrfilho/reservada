@@ -20,6 +20,8 @@ export type DocumentListParams = {
   readonly from?: string | undefined;
   readonly to?: string | undefined;
   readonly conversationId?: string | undefined;
+  // Canonical phones of one customer: only the files of their conversations.
+  readonly phones?: readonly string[] | undefined;
   readonly sortDirection?: 'asc' | 'desc' | undefined;
   readonly page?: number | undefined;
   readonly limit?: number | undefined;
@@ -63,6 +65,7 @@ export async function listCompanyDocuments(params: DocumentListParams & { readon
     params.sources?.length ? inArray(documents.source, [...params.sources]) : undefined,
     params.categories?.length ? categoryCondition(params.categories) : undefined,
     params.conversationId ? eq(documents.sessionId, params.conversationId) : undefined,
+    params.phones ? inArray(canonicalPhoneSql(sessions.whatsappNumber), [...params.phones]) : undefined,
     ...periodConditions(params),
   );
   const order = params.sortDirection === 'asc' ? asc(documents.linkedAt) : desc(documents.linkedAt);

@@ -20,6 +20,7 @@ import { buildCompanyRoutes } from '@/modules/company/company.routes';
 import { CompanyService } from '@/modules/company/company.service';
 import { buildContentHttp, createReservadaContentModule } from '@/modules/content/contentModule';
 import { buildCustomerActivityRoutes } from '@/modules/customers/customerActivity.routes';
+import { buildCustomerRecordRoutes } from '@/modules/customers/customerRecord.routes';
 import { buildCustomerSearchRoutes } from '@/modules/customers/customerSearch.routes';
 import { buildCustomersHttp, createReservadaCustomerModule } from '@/modules/customers/customersModule';
 import { CustomersSyncService } from '@/modules/customers/customersSync.service';
@@ -167,6 +168,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   registerStaffNotifications({ notifyStaff: staffNotifier.notifyStaff, reservationsService, advanceOrdersService });
     ...buildShowcaseRoutes({ tenantsService, packagesService, menuItemsService }),
     ...buildCustomerSearchRoutes({ database, customers }),
+    ...buildCustomerRecordRoutes({ database, customers }),
     ...buildCustomerActivityRoutes({ database, customers, sync: customersSync }),
     ...buildGuestsRoutes({ siteBookingsService, guestsService, reservationClaimsService, reservationsService, tenantsService }),
   ];

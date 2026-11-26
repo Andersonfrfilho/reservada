@@ -11,6 +11,7 @@ import { buildOrderBy, csvEnumList, sortFields } from '@/shared/http/listQuery';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
+import { BUSINESS_TIME_ZONE, readLocalClock } from '@/shared/time/dates';
 import { canonicalPhone, canonicalPhoneSql, formatPhone } from '@/shared/text/formatters';
 
 import { CUSTOMERS_BASE_PATH } from './customersModule';
@@ -26,10 +27,17 @@ const VISIBLE_PHONE_DIGITS = 4;
 const SORT_FIELD = { NAME: 'name', EMAIL: 'email', CREATED_AT: 'createdAt' } as const;
 const HAS = { EMAIL: 'email', RESERVATIONS: 'reservations', CONVERSATIONS: 'conversations' } as const;
 
+// "Reserva" filter: the customer's phone (canonical) appears in reservations of that situation; quotes never count.
+export const RESERVATION_FILTER = {
+  ANY: 'any', PENDING: 'pending', UPCOMING: 'upcoming', STAYING_NOW: 'staying_now', STAYED: 'stayed', NONE: 'none',
+} as const;
+const RESERVATION_FILTER_VALUES = Object.values(RESERVATION_FILTER) as [string, ...string[]];
+
 const querySchema = z.object({
   search: z.string().trim().max(80).optional(),
   ...sortFields([SORT_FIELD.NAME, SORT_FIELD.EMAIL, SORT_FIELD.CREATED_AT]),
   has: csvEnumList([HAS.EMAIL, HAS.RESERVATIONS, HAS.CONVERSATIONS]),
+  reservation: csvEnumList(RESERVATION_FILTER_VALUES),
   page: z.coerce.number().int().min(1).default(1),
   perPage: z.coerce.number().int().min(1).max(MAXIMUM_PER_PAGE).default(DEFAULT_PER_PAGE),
 });
@@ -79,6 +87,27 @@ function hasCondition(kind: string): SQL | undefined {
   return undefined;
 }
 
+function reservationSituation(filter: string, today: string): SQL {
+  const stay = sql`${reservations.kind} = 'lodging' and ${reservations.status} = 'confirmed'`;
+  const end = sql`coalesce(${reservations.checkOut}, ${reservations.checkIn})`;
+  if (filter === RESERVATION_FILTER.PENDING) return sql`${reservations.status} = 'pending'`;
+  if (filter === RESERVATION_FILTER.UPCOMING) return sql`${reservations.status} = 'confirmed' and ${reservations.checkIn} > ${today}`;
+  if (filter === RESERVATION_FILTER.STAYING_NOW) return sql`${stay} and ${reservations.checkIn} <= ${today} and ${end} >= ${today}`;
+  if (filter === RESERVATION_FILTER.STAYED) return sql`${stay} and ${end} < ${today}`;
+  return sql`true`;
+}
+
+// One `exists` per selected situation, joined by OR; "none" is the negation of any reservation.
+export function reservationCondition(params: { readonly filters: readonly string[]; readonly today: string }): SQL | undefined {
+  if (params.filters.length === 0) return undefined;
+  const phone = canonicalPhoneSql(customerPhones.number);
+  const matching = (situation: SQL): SQL => sql`exists (select 1 from ${customerPhones} where ${customerPhones.customerId} = ${customers.id} and exists
+    (select 1 from ${reservations} where ${reservations.tenantId} = ${customers.companyId} and ${reservations.requestType} = 'reservation'
+      and ${canonicalPhoneSql(reservations.guestPhone)} = ${phone} and ${situation}))`;
+  const conditions = params.filters.map((filter) => (filter === RESERVATION_FILTER.NONE ? sql`not ${matching(sql`true`)}` : matching(reservationSituation(filter, params.today))));
+  return or(...conditions);
+}
+
 function sqlPhoneExists(digits: string) {
   return sql`(select 1 from ${customerPhones} where ${customerPhones.customerId} = ${customers.id} and ${customerPhones.number} like ${`%${digits}%`})`;
 }
@@ -96,10 +125,11 @@ export function buildCustomerSearchRoutes(dependencies: { readonly database: Dat
       querySchema,
       handler: async (context) => {
         const { tenantId } = actorOf(context);
-        const { search, page, perPage, sortBy, sortDirection, has } = context.query;
+        const { search, page, perPage, sortBy, sortDirection, has, reservation } = context.query;
+        const today = readLocalClock({ now: new Date(), timezone: BUSINESS_TIME_ZONE }).date;
         const term = search ?? '';
         const scope = and(eq(customers.companyId, tenantId), isNull(customers.deletedAt), term ? searchCondition(term) : undefined,
-          ...(has ?? []).map(hasCondition));
+          ...(has ?? []).map(hasCondition), reservationCondition({ filters: reservation ?? [], today }));
         const [rows, [counted], settings] = await Promise.all([
           database.select({ id: customers.id, name: customers.name, email: customers.email, createdAt: customers.createdAt }).from(customers).where(scope)
             .orderBy(...buildOrderBy({ sortBy, sortDirection, columns: { name: customers.name, email: customers.email, createdAt: customers.createdAt }, fallback: [asc(customers.name), asc(customers.id)] })).limit(perPage).offset((page - 1) * perPage),

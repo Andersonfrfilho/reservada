@@ -1,11 +1,12 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { CustomerDetail, CustomerSettingsPage, CustomersProvider } from '@adatechnology/customers-ui';
+import { CustomerSettingsPage, CustomersProvider } from '@adatechnology/customers-ui';
 
 import { errorMessage } from '@/api/http';
 import { useAuth } from '@/auth/AuthContext';
-import { CustomerActivityPanel } from '@/customers/CustomerActivityPanel';
+import { CustomerAvatar } from '@/customers/CustomerAvatar';
+import { CustomerRecord } from '@/customers/CustomerRecord';
 import { backfillCustomers, customersApi, searchCustomers, type CustomerRow } from '@/customers/customersApi';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useResource } from '@/hooks/useResource';
@@ -70,6 +71,14 @@ const HAS_OPTIONS = [
   { id: 'reservations', label: 'Reservas' },
   { id: 'conversations', label: 'Conversas' },
 ];
+const RESERVATION_OPTIONS = [
+  { id: 'any', label: 'Com reserva' },
+  { id: 'pending', label: 'Pré-reserva pendente' },
+  { id: 'upcoming', label: 'Confirmada (futura)' },
+  { id: 'staying_now', label: 'Hospedado agora' },
+  { id: 'stayed', label: 'Já se hospedou' },
+  { id: 'none', label: 'Sem reserva' },
+];
 const CSV_HEADER = 'Nome;Telefone;E-mail';
 const LIST_LABEL = 'Clientes';
 
@@ -78,7 +87,7 @@ function csvCell(value: string | null): string {
 }
 
 const COLUMNS: readonly DataTableColumn<CustomerRow>[] = [
-  { id: SORT_FIELD.NAME, header: 'Cliente', isSortable: true, render: (row) => <Link to={`/clientes/${row.id}`} onClick={(event) => event.stopPropagation()}><strong>{row.name ?? 'Sem nome'}</strong></Link> },
+  { id: SORT_FIELD.NAME, header: 'Cliente', isSortable: true, render: (row) => <Link to={`/clientes/${row.id}`} onClick={(event) => event.stopPropagation()}><span className="clients-name"><CustomerAvatar name={row.name ?? '?'} /><strong>{row.name ?? 'Sem nome'}</strong></span></Link> },
   { id: 'phone', header: 'Telefone', render: (row) => row.phone ?? <span className="muted">—</span> },
   { id: SORT_FIELD.EMAIL, header: 'E-mail', isSortable: true, render: (row) => <span className="clients-email">{row.email ?? <span className="muted">—</span>}</span> },
   { id: SORT_FIELD.CREATED_AT, header: 'Cadastro', isSortable: true, render: (row) => formatDateTime(row.createdAt) },
@@ -88,7 +97,7 @@ function CustomersList(): ReactNode {
   const { can } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
-  const listQuery = useListQuery({ multiKeys: ['has'] as const, sortableColumns: [SORT_FIELD.NAME, SORT_FIELD.EMAIL, SORT_FIELD.CREATED_AT] });
+  const listQuery = useListQuery({ multiKeys: ['has', 'reservation'] as const, sortableColumns: [SORT_FIELD.NAME, SORT_FIELD.EMAIL, SORT_FIELD.CREATED_AT] });
   // The URL carries the search, but the server is asked only after the typing pauses.
   const [typed, setTyped] = useState(listQuery.search);
   const debouncedSearch = useDebouncedValue(typed.trim(), SEARCH_DELAY_MS);
@@ -145,6 +154,9 @@ function CustomersList(): ReactNode {
         <FilterField id="f-customer-has" label="Possui">
           <MultiSelectMenu id="f-customer-has" label="Possui" values={listQuery.multi.has} onChange={(next) => listQuery.setMulti('has', next)} options={HAS_OPTIONS} />
         </FilterField>
+        <FilterField id="f-customer-reservation" label="Reserva">
+          <MultiSelectMenu id="f-customer-reservation" label="Reserva" values={listQuery.multi.reservation} onChange={(next) => listQuery.setMulti('reservation', next)} options={RESERVATION_OPTIONS} />
+        </FilterField>
       </FilterBar>
       <BatchActionBar selectedCount={selectedIds.size} onClearSelection={() => setSelectedIds(new Set())}>
         <button type="button" className="btn btn-primary btn-small" onClick={handleExport}>Exportar CSV</button>
@@ -169,7 +181,6 @@ function CustomersList(): ReactNode {
 
 export function ClientsPage(): ReactNode {
   const { customerId } = useParams();
-  const navigate = useNavigate();
   const toast = useToast();
   return (
     <CustomersProvider api={customersApi}>
@@ -178,15 +189,7 @@ export function ClientsPage(): ReactNode {
           <PageHeader title="Campos do cadastro" subtitle="Quais documentos e campos extras a ficha do cliente guarda." actions={<Link className="btn btn-secondary" to="/clientes">Voltar à lista</Link>} />
           <div className="sdk-panel"><SdkSelectSkin><CustomerSettingsPage onSaved={() => toast.success('Campos salvos.')} /></SdkSelectSkin></div>
         </>
-      ) : customerId ? (
-        <>
-          <PageHeader title="Cliente" actions={<Link className="btn btn-secondary" to="/clientes">Voltar à lista</Link>} />
-          <div className="clients-detail">
-            <div className="sdk-panel"><SdkSelectSkin><CustomerDetail customerId={customerId} onSaved={() => toast.success('Cliente salvo.')} /></SdkSelectSkin></div>
-            <CustomerActivityPanel customerId={customerId} onOpenConversation={(id) => navigate(`/conversas/${id}`)} />
-          </div>
-        </>
-      ) : <CustomersList />}
+      ) : customerId ? <CustomerRecord customerId={customerId} /> : <CustomersList />}
     </CustomersProvider>
   );
 }

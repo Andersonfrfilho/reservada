@@ -22,3 +22,6 @@ Cada execução cria dados novos no banco de dev (hóspede `e2e-<id>@example.tes
 
 Limitadores de taxa: a API recusa o 6º pedido de reserva em 10 min por IP (`requestLimiter`) e o 11º cadastro de hóspede; rodar o
 roteiro mais de 4 vezes seguidas em 10 min faz o passo "c" estourar o tempo (a API devolve 429). Reinicie a API para zerar.
+
+`brandChecks` e `photoChecks` apagam a marca e as fotos da empresa da instância de dev; reimporte o pacote da empresa
+(`make tenant-import PACK=<dir>`) depois de rodar o roteiro para restaurá-las.

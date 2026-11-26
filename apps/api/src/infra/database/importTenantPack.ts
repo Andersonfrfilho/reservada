@@ -17,6 +17,13 @@ function readOwner(): InitialOwner | undefined {
   return email && password ? { name: OWNER_NAME, email, password } : undefined;
 }
 
+const UNDEFINED_TABLE_CODE = '42P01';
+
+function isMissingTableError(error: unknown): boolean {
+  const cause = typeof error === 'object' && error !== null && 'cause' in error ? error.cause : undefined;
+  return typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === UNDEFINED_TABLE_CODE;
+}
+
 const write = (line: string): void => void process.stdout.write(`${line}\n`);
 
 async function main(): Promise<number> {
@@ -34,6 +41,10 @@ async function main(): Promise<number> {
     formatReport(report).forEach(write);
     return 0;
   } catch (error) {
+    if (isMissingTableError(error)) {
+      write('O banco ainda não tem as tabelas: rode make db-migrate antes (a simulação não aplica migrations).');
+      return 2;
+    }
     if (!(error instanceof TenantPackInvalidError)) throw error;
     write(`${error.message}:`);
     error.issues.forEach((issue) => write(`  - ${issue.file}: ${issue.message}`));

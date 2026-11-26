@@ -40,7 +40,7 @@
 - [x] T3.1 Schema `tenant-pack/v1` (zod) + `make tenant-import PACK=<dir>` idempotente pelos serviços, com relatório.
 - [x] T3.2 Pacote de exemplo "Pousada Exemplo" versionado (dados fictícios, imagens geradas/neutras, licença livre);
   `make dev` importa esse pacote; seed do primeiro cliente sai do código.
-- [ ] T3.3 Teste de equivalência local (não versionado o pacote): importar o pacote do primeiro cliente num banco
+- [x] T3.3 Teste de equivalência local (não versionado o pacote): importar o pacote do primeiro cliente num banco
   descartável reproduz o seed antigo (pacotes, cardápio, FAQ, textos, links, aviso, opções do menu). Resultado na evidência
   sem citar o nome.
 

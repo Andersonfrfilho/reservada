@@ -41,6 +41,7 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | 28b | Cards da mesma linha com a mesma altura e botões alinhados no rodapé (Marca e todas as grades de cards do painel e do site) | ⏳ Marca; resto na auditoria | — |
 | 29 | Redes sociais com logos oficiais e telefone com máscara | ⏳ | — |
 | 30 | Botão "Copiar código" com espaçamento e URL pública | 🟡 | — |
+| 30b | Prévia do aviso no site atual dentro de "Publicar no site atual" (ao vivo) | ⏳ | — |
 | 31 | Fotos em lote: várias de uma vez, arrastar, reordenar, remover em lote | ⏳ | — |
 | 31b | "Enviar foto" como tile tracejado no fim da grade (não colado ao primeiro card) | ⏳ | — |
 | 32 | Editor de foto (recorte, girar, brilho, ponto focal, versões) | ⏳ | — |
@@ -91,4 +92,5 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | R11 | URL assinada da foto do usuário expira em ~3 h e volta para a inicial até recarregar a lista | ⏳ |
 | R12 | Bancos de teste extras criados durante o trabalho (reservada_test_avatar, reservada_guestcpf_test, reservada_007_test) | ⏳ limpar ao final |
 | R13 | Conversas de simulador soltas em números de teste | ⏳ limpar ao final |
+| R15 | Servidor local sem PUBLIC_BASE_URL gerava links com a porta errada (4100) → reiniciado com a URL certa | ✅ |
 | R14 | Pré-reservas de teste do hóspede fictício no banco do cliente piloto (RES-ADS5R, RES-7298H…) | ⏳ limpar |

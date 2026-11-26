@@ -43,8 +43,10 @@ export async function checkUserSwitch(page, params, check) {
   await page.evaluate(TRANSITION_LISTENER);
   const sample = await measure(page, selector);
   const before = await page.getAttribute(selector, 'aria-checked');
-  await page.click(selector);
-  await page.waitForFunction(([target, previous]) => document.querySelector(target)?.getAttribute('aria-checked') !== previous, [selector, before]);
+  // A deactivated user drops to the end of a long list (the dev database keeps every run's test users), so the new state comes
+  // from the PATCH answer, not from reading the row again.
+  const [patch] = await Promise.all([page.waitForResponse((response) => response.request().method() === 'PATCH' && response.url().includes('/v1/staff/')), page.click(selector)]);
+  const nextStatus = patch.ok() ? (await patch.json()).data?.status : undefined;
   await page.waitForTimeout(300);
   const runs = await page.evaluate(() => window.__transitions);
   if (isReduced) {
@@ -53,7 +55,7 @@ export async function checkUserSwitch(page, params, check) {
   }
   check('w', 'switch do user-ui: thumb com transition em transform e trilha com transição de cor (150 ms)', isMoving(sample), JSON.stringify(sample));
   // The SDK remounts the row after the PATCH, so the thumb jumps (only the row colors transition): recorded in evidence.md, not asserted.
-  check('w', 'switch do user-ui: o clique troca o estado do usuário de teste e dispara transição de cor', (await page.getAttribute(selector, 'aria-checked')) !== before && runs.some((property) => /color/.test(property)), runs.join(','));
+  check('w', 'switch do user-ui: o clique troca o estado do usuário de teste e dispara transição de cor', nextStatus === (before === 'true' ? 'inactive' : 'active') && runs.some((property) => /color/.test(property)), runs.join(','));
 }
 
 export async function checkProductSwitch(page, baseUrl, isReduced, check) {

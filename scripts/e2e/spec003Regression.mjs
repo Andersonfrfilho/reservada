@@ -159,10 +159,14 @@ async function stepC(browser, ownerPage, shotsDir, whatsapp) {
   check('c', 'conta nova não vê reserva alheia: lista vazia até usar o link do WhatsApp (A4.5)', true);
   await checkTabSlide(page, check);
 
+  const claimCalls = [];
+  page.on('response', (response) => { if (response.url().includes('/reservations')) claimCalls.push(`${response.request().method()} ${response.url().split('/v1/public/')[1]} ${response.status()}`); });
   const claimUrl = new URL(whatsapp.claimLink);
   await page.goto(`${BASE_URL}${claimUrl.pathname}${claimUrl.search}`);
   const whatsappCard = page.locator('article.stay-card', { hasText: whatsapp.code });
-  await whatsappCard.waitFor();
+  await whatsappCard.waitFor().catch(async () => {
+    throw new Error(`cartão ${whatsapp.code} não apareceu; tela: ${(await page.locator('main').innerText()).replace(/\s+/g, ' ').slice(0, 400)}; claim: ${JSON.stringify(claimCalls)}`);
+  });
   check('c', 'link do WhatsApp com a conta logada liga a reserva e ela aparece na lista', true, whatsapp.code);
   check('c', 'o token sai da barra de endereço logo após a leitura', !page.url().includes('vincular'));
   await page.getByText(`Reserva ${whatsapp.code} ligada à sua conta.`).waitFor();

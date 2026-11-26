@@ -19,3 +19,6 @@ Também mede o movimento (`motionChecks.mjs`: cascata, abas, modal, toasts, avis
 
 Cada execução cria dados novos no banco de dev (hóspede `e2e-<id>@example.test`, duas reservas). Saída: uma linha
 `OK`/`FALHA` por verificação e código de saída 1 se algo falhar. Só roda com `WHATSAPP_MODE=simulator`.
+
+Limitadores de taxa: a API recusa o 6º pedido de reserva em 10 min por IP (`requestLimiter`) e o 11º cadastro de hóspede; rodar o
+roteiro mais de 4 vezes seguidas em 10 min faz o passo "c" estourar o tempo (a API devolve 429). Reinicie a API para zerar.

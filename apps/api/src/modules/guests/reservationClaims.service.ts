@@ -1,12 +1,15 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { randomBytes } from 'node:crypto';
+
 import { and, eq, gt, isNull, or } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { reservationClaimTokens, reservations } from '@/infra/database/schema';
-import { generateOpaqueToken, hashToken } from '@/modules/staff/shared/tokens';
+import { hashToken } from '@/modules/staff/shared/tokens';
 import { NotFoundError, ReservationAlreadyLinkedError } from '@/shared/errors/AppError';
 
 export const CLAIM_TOKEN_TTL_DAYS = 30;
+const CLAIM_TOKEN_BYTES = 32;
 export const CLAIM_PAGE_PATH = '/reservas/conta';
 const CLAIM_QUERY_PARAMETER = 'vincular';
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -16,7 +19,8 @@ export class ReservationClaimsService {
   constructor(private readonly database: Database, private readonly publicBaseUrl: string) {}
 
   async issue(params: { readonly tenantId: string; readonly reservationId: string }): Promise<string> {
-    const token = generateOpaqueToken();
+    // Hex, not base64url: a `_` in the link pairs up as WhatsApp italics and the displayed link no longer matches the token.
+    const token = randomBytes(CLAIM_TOKEN_BYTES).toString('hex');
     await this.database.transaction(async (transaction) => {
       await this.invalidatePending({ reservationId: params.reservationId, executor: transaction });
       await transaction.insert(reservationClaimTokens).values({

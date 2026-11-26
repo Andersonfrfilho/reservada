@@ -5,8 +5,8 @@ import type { BookedRange, GuestMe, GuestReservation, QuoteRequestBody, Reservat
 
 const basePath = async (): Promise<string> => `/v1/public/${await resolveTenantSlug()}`;
 
-export type RegisterGuestBody = { name: string; email: string; phone: string; password: string };
-export type LoginGuestBody = { email: string; password: string };
+export type RegisterGuestBody = { name: string; phone: string; cpf: string };
+export type LoginGuestBody = { phone: string; cpf: string };
 
 export const publicApi = {
   fetchSite: (): Promise<SiteData> => basePath().then((base) => request<SiteData>(`${base}/site`)),

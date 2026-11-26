@@ -18,7 +18,8 @@ function ProfilePanel({ guest }: { readonly guest: GuestMe }): ReactNode {
         <h3><Icon name="user" />Seus dados</h3>
         <p className="stay-line"><Icon name="user" />{guest.name}</p>
         <p className="stay-line"><Icon name="phone" />{guest.phone}</p>
-        <p className="stay-line"><Icon name="mail" />{guest.email}</p>
+        {guest.cpfMasked !== null && <p className="stay-line"><Icon name="lock" />CPF {guest.cpfMasked}</p>}
+        {guest.email !== null && <p className="stay-line"><Icon name="mail" />{guest.email}</p>}
         <p className="empty-note"><Icon name="lock" />Para alterar seus dados, fale com a gente pelo WhatsApp.</p>
       </div>
     </div>

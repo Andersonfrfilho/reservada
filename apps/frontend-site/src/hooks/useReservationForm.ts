@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, useState } from 'react';
 
-import { describeError } from '../api/ApiError';
+import { ApiError, describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { ReservationKind } from '../api/types';
 import { useGuest } from '../context/GuestContext';
@@ -15,6 +15,7 @@ const EMPTY_VALUES: ReservationFormValues = {
   guestName: '',
   guestPhone: '',
   guestEmail: '',
+  guestCpf: '',
   checkIn: '',
   checkOut: '',
   guests: '2',
@@ -35,7 +36,7 @@ export type ReservationFormState = {
 };
 
 export function useReservationForm(initial: Partial<ReservationFormValues> = {}): ReservationFormState {
-  const { guest } = useGuest();
+  const { guest, refresh } = useGuest();
   const [values, setValues] = useState<ReservationFormValues>(() => ({ ...EMPTY_VALUES, ...initial }));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -47,7 +48,7 @@ export function useReservationForm(initial: Partial<ReservationFormValues> = {})
     setValues((current) => ({
       ...current,
       guestName: current.guestName === '' ? guest.name : current.guestName,
-      guestEmail: current.guestEmail === '' ? guest.email : current.guestEmail,
+      guestEmail: current.guestEmail === '' ? (guest.email ?? '') : current.guestEmail,
       guestPhone: current.guestPhone === '' ? maskPhone(stripCountryCode(guest.phone)) : current.guestPhone,
     }));
   }, [guest]);
@@ -63,7 +64,7 @@ export function useReservationForm(initial: Partial<ReservationFormValues> = {})
   }
 
   async function submit(): Promise<void> {
-    const found = validateReservation(values);
+    const found = validateReservation({ values, isCpfRequired: guest === undefined });
     setErrors(found);
     const firstInvalidField = (Object.keys(found) as (keyof FieldErrors)[]).find((key) => found[key] !== undefined);
     if (firstInvalidField !== undefined) {
@@ -78,7 +79,8 @@ export function useReservationForm(initial: Partial<ReservationFormValues> = {})
         packageId: values.packageId === '' ? null : values.packageId,
         guestName: values.guestName.trim(),
         guestPhone: values.guestPhone,
-        guestEmail: values.guestEmail.trim(),
+        guestEmail: values.guestEmail.trim() === '' ? null : values.guestEmail.trim(),
+        ...(guest === undefined ? { guestCpf: values.guestCpf.replace(/\D/g, '') } : {}),
         checkIn: values.checkIn,
         checkOut: values.checkOut === '' ? null : values.checkOut,
         guests: Number(values.guests),
@@ -87,7 +89,14 @@ export function useReservationForm(initial: Partial<ReservationFormValues> = {})
       });
       trackLead();
       setConfirmationCode(result.code);
+      await refresh().catch(() => undefined);
     } catch (error: unknown) {
+      const refused = error instanceof ApiError ? Object.keys(error.fieldErrors).filter((key) => key in EMPTY_VALUES) : [];
+      if (error instanceof ApiError && refused.length > 0) {
+        setErrors(error.fieldErrors);
+        document.getElementById(refused[0] ?? '')?.focus();
+        return;
+      }
       setSubmitError(describeError(error));
     } finally {
       setIsSubmitting(false);
@@ -95,7 +104,7 @@ export function useReservationForm(initial: Partial<ReservationFormValues> = {})
   }
 
   function reset(): void {
-    setValues((current) => ({ ...EMPTY_VALUES, guestName: current.guestName, guestEmail: current.guestEmail, guestPhone: current.guestPhone }));
+    setValues((current) => ({ ...EMPTY_VALUES, guestName: current.guestName, guestEmail: current.guestEmail, guestCpf: current.guestCpf, guestPhone: current.guestPhone }));
     setConfirmationCode(undefined);
   }
 

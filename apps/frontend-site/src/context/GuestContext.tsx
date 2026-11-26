@@ -9,6 +9,7 @@ type GuestSession = {
   readonly guest: GuestMe | undefined;
   readonly login: (body: LoginGuestBody) => Promise<void>;
   readonly register: (body: RegisterGuestBody) => Promise<void>;
+  readonly refresh: () => Promise<void>;
   readonly logout: () => Promise<void>;
 };
 
@@ -40,14 +41,17 @@ export function GuestProvider({ children }: { children: ReactNode }): ReactNode 
   const register = useCallback(async (body: RegisterGuestBody): Promise<void> => {
     setGuest(await publicApi.registerGuest(body));
   }, []);
+  const refresh = useCallback(async (): Promise<void> => {
+    setGuest(await publicApi.fetchGuest());
+  }, []);
   const logout = useCallback(async (): Promise<void> => {
     await publicApi.logoutGuest();
     setGuest(undefined);
   }, []);
 
   const value = useMemo(
-    () => ({ isChecking, guest, login, register, logout }),
-    [isChecking, guest, login, register, logout],
+    () => ({ isChecking, guest, login, register, refresh, logout }),
+    [isChecking, guest, login, register, refresh, logout],
   );
   return <GuestContext.Provider value={value}>{children}</GuestContext.Provider>;
 }

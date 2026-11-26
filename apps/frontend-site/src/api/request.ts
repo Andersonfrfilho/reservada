@@ -1,7 +1,16 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { ApiError, GENERIC_ERROR_MESSAGE } from './ApiError';
 
-type ErrorEnvelope = { readonly error?: { readonly code?: string; readonly message?: string } };
+type ErrorEnvelope = { readonly error?: { readonly code?: string; readonly message?: string; readonly details?: unknown } };
+
+function readFieldErrors(details: unknown): Record<string, string> {
+  if (!Array.isArray(details)) return {};
+  const result: Record<string, string> = {};
+  for (const detail of details as { path?: unknown; message?: unknown }[]) {
+    if (typeof detail.path === 'string' && typeof detail.message === 'string' && result[detail.path] === undefined) result[detail.path] = detail.message;
+  }
+  return result;
+}
 
 export async function request<TResponse>(path: string, init: { method?: string; body?: unknown } = {}): Promise<TResponse> {
   let response: Response;
@@ -23,6 +32,7 @@ export async function request<TResponse>(path: string, init: { method?: string; 
       status: response.status,
       code: envelope.error?.code ?? 'UNKNOWN',
       message: envelope.error?.message ?? GENERIC_ERROR_MESSAGE,
+      fieldErrors: readFieldErrors(envelope.error?.details),
     });
   }
   return (payload as { readonly data: TResponse }).data;

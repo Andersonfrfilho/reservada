@@ -23,8 +23,8 @@ export function PreReservationSuccess({ code, title, onClose }: PreReservationSu
         </span>
       </p>
       <div className="checkout-actions">
-        <button type="button" className="btn btn-primary" onClick={onClose}><Icon name="check" /><span>Concluir</span></button>
-        <Link className="btn btn-ghost" to="/conta" onClick={onClose}><Icon name="user" /><span>Acompanhar em Minha conta</span></Link>
+        <Link className="btn btn-primary" to="/conta" onClick={onClose}><Icon name="user" /><span>Acompanhar em Minha conta</span></Link>
+        <button type="button" className="btn btn-ghost" onClick={onClose}><Icon name="check" /><span>Concluir</span></button>
         <WhatsAppAlt />
       </div>
     </div>

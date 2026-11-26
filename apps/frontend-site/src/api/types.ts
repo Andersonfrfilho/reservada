@@ -74,8 +74,9 @@ export type SiteData = SitePresentation & {
 export type GuestMe = {
   readonly id: string;
   readonly name: string;
-  readonly email: string;
+  readonly email: string | null;
   readonly phone: string;
+  readonly cpfMasked: string | null;
 };
 
 export type GuestReservation = {
@@ -95,7 +96,8 @@ export type ReservationRequestBody = {
   readonly packageId: string | null;
   readonly guestName: string;
   readonly guestPhone: string;
-  readonly guestEmail: string;
+  readonly guestEmail: string | null;
+  readonly guestCpf?: string;
   readonly checkIn: string;
   readonly checkOut: string | null;
   readonly guests: number;

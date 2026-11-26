@@ -1,8 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useCallback, useEffect, useRef, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 
+import { useGuest } from '../../context/GuestContext';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useReservationForm } from '../../hooks/useReservationForm';
+import { isValidCpf, maskCpf } from '../../lib/cpf';
+import { focusNext } from '../../lib/focusNext';
 import { maskPhone } from '../../lib/phoneMask';
 import type { BookingRequest } from '../BookingContext';
 import { crossesBlockedDays } from '../bookedNights';
@@ -17,11 +20,14 @@ import { PortalField } from './PortalField';
 import { PreReservationSuccess } from './PreReservationSuccess';
 import { WhatsAppAlt } from './WhatsAppAlt';
 
+const PHONE_FULL_LENGTH = 11;
+
 type PreReservationDialogProps = { readonly request: BookingRequest; readonly onClose: () => void };
 
 export function PreReservationDialog({ request, onClose }: PreReservationDialogProps): ReactNode {
   const dialogRef = useRef<HTMLDivElement>(null);
   const showcase = useShowcase();
+  const { guest } = useGuest();
   const form = useReservationForm({
     kind: request.kind, packageId: request.packageId ?? '', checkIn: request.checkIn ?? '', checkOut: request.checkOut ?? '',
     guests: String(request.guests ?? 2),
@@ -60,6 +66,18 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
     if (offer?.packageCategory !== undefined) form.setField('kind', offer.packageCategory);
   }
 
+  function handlePhoneChange(raw: string): void {
+    const masked = maskPhone(raw);
+    form.setField('guestPhone', masked);
+    if (masked.replace(/\D/g, '').length === PHONE_FULL_LENGTH) focusNext(guest === undefined ? 'guestCpf' : 'guestEmail');
+  }
+
+  function handleCpfChange(raw: string): void {
+    const masked = maskCpf(raw);
+    form.setField('guestCpf', masked);
+    if (isValidCpf(masked)) focusNext('guestEmail');
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     void form.submit();
@@ -89,7 +107,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                     <SelectMenu id="portalPackage" label="Pacote" value={values.packageId} options={packageOptions} onChange={handlePackageChange} />
                   </PortalField>
                   <div className="form-field">
-                    <DateRangePicker id="portalDates" label={values.kind === 'event' ? 'Data do evento' : 'Datas'} range={range} isCheckOutOptional={values.kind === 'event'} blockedDays={blockedDays}
+                    <DateRangePicker id="portalDates" label={values.kind === 'event' ? 'Data do evento' : 'Datas'} range={range} isCheckOutOptional={values.kind === 'event'} blockedDays={blockedDays} isCompact
                       onChange={(next) => { form.setField('checkIn', next.checkIn === undefined ? '' : toIso(next.checkIn)); form.setField('checkOut', next.checkOut === undefined ? '' : toIso(next.checkOut)); }} />
                     <span className="field-error" id="checkInError" role="alert">{errors.checkIn ?? ''}</span>
                     <span className="field-error" id="checkOutError" role="alert">{errors.checkOut ?? ''}</span>
@@ -101,9 +119,14 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                     <input id="guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} aria-describedby="guestNameError" onChange={(event) => form.setField('guestName', event.target.value)} />
                   </PortalField>
                   <PortalField id="guestPhone" label="Telefone" icon="phone" error={errors.guestPhone}>
-                    <input id="guestPhone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(00) 99999-9999" value={values.guestPhone} aria-invalid={errors.guestPhone !== undefined} aria-describedby="guestPhoneError" onChange={(event) => form.setField('guestPhone', maskPhone(event.target.value))} />
+                    <input id="guestPhone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(00) 99999-9999" value={values.guestPhone} aria-invalid={errors.guestPhone !== undefined} aria-describedby="guestPhoneError" onChange={(event) => handlePhoneChange(event.target.value)} />
                   </PortalField>
-                  <PortalField id="guestEmail" label="E-mail" icon="mail" error={errors.guestEmail}>
+                  {guest === undefined && (
+                    <PortalField id="guestCpf" label="CPF" icon="lock" hint="para você acompanhar a reserva" error={errors.guestCpf}>
+                      <input id="guestCpf" inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={values.guestCpf} aria-invalid={errors.guestCpf !== undefined} aria-describedby="guestCpfError" onChange={(event) => handleCpfChange(event.target.value)} />
+                    </PortalField>
+                  )}
+                  <PortalField id="guestEmail" label="E-mail" icon="mail" hint="opcional" error={errors.guestEmail}>
                     <input id="guestEmail" type="email" autoComplete="email" value={values.guestEmail} aria-invalid={errors.guestEmail !== undefined} aria-describedby="guestEmailError" onChange={(event) => form.setField('guestEmail', event.target.value)} />
                   </PortalField>
                   <PortalField id="notes" label="Mensagem" icon="message" hint="opcional" error={undefined}>

@@ -2,6 +2,19 @@
 /* Differences from the prototype that the app needs: no prototype banner, sticky header inside the wrapper, LGPD consent. */
 .showcase { --banner-h: var(--environment-banner-height, 0px); --container-width: 1088px; --container-inline: max(16px, calc((100% - var(--container-width)) / 2)); overflow-x: clip; }
 .showcase .consent-field label { align-items: flex-start; font-weight: 500; }
-.showcase .consent-field input[type='checkbox'] { flex: none; width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; padding: 0; accent-color: var(--teal-dark); }
+.showcase .consent-field input[type='checkbox'] {
+  appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 22px; height: 22px; min-height: 0; margin: 1px 0 0; padding: 0;
+  border: 2px solid var(--line); border-radius: 6px; background: var(--cream); cursor: pointer;
+  transition: background-color var(--motion-fast, 150ms) ease-out, border-color var(--motion-fast, 150ms) ease-out;
+}
+.showcase .consent-field input[type='checkbox']:hover { border-color: var(--teal); }
+.showcase .consent-field input[type='checkbox']:checked { background: var(--teal-dark); border-color: var(--teal-dark); }
+.showcase .consent-field input[type='checkbox']:checked::after {
+  content: ''; position: absolute; left: 6px; top: 2px; width: 5px; height: 10px; border: solid var(--cream); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.showcase .consent-field input[type='checkbox']:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+.showcase .consent-field input[type='checkbox'][aria-invalid='true'] { border-color: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .showcase .consent-field input[type='checkbox'] { transition: none; } }
 .showcase .showcase-state { max-width: 1120px; margin: 0 auto; padding: 72px 16px; text-align: center; color: var(--ink-soft); }
 .showcase a.whatsapp-fab { text-decoration: none; }
+.showcase .portal-dialog textarea { resize: none; }

@@ -58,6 +58,12 @@
 .showcase .success-code { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 6px 14px; border-radius: 999px; background: var(--teal-tint); color: var(--teal-deep); }
 .showcase .success-note { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 4px 0 8px; font-size: 0.88rem; color: var(--ink-soft); }
 
+@media (prefers-reduced-motion: no-preference) {
+  .showcase .field-error:not(:empty) { animation: slide-in var(--motion-base) var(--motion-ease); }
+  .showcase .success-code { animation: pop-in var(--motion-base) var(--motion-ease) 0.8s both; }
+  .showcase .success-panel .wa-alt { animation: pulse 1.8s ease-out 1.2s 2; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .showcase .success-circle, .showcase .success-tick { stroke-dashoffset: 0 !important; }
 }

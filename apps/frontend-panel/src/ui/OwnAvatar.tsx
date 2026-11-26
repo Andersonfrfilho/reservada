@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, useState, type ReactNode } from 'react';
+import type { ImageEditResult } from '@adatechnology/image-editor-ui';
 import { AvatarPicker } from '@adatechnology/user-ui';
 
 import { request } from '@/api/http';
@@ -10,6 +11,7 @@ import type { StaffUser } from '@/api/types';
 import { FilePicker } from './FilePicker';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
+import { PhotoEditorDialog, resultToFile } from './PhotoEditorDialog';
 import { useToast } from './Toast';
 import { UserPhoto } from './UserPhoto';
 
@@ -23,6 +25,7 @@ export function OwnAvatar({ name }: { readonly name: string }): ReactNode {
   const [isOpen, setIsOpen] = useState(false);
   const [pendingFile, setPendingFile] = useState<File>();
   const [isSaving, setIsSaving] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
 
   useEffect(() => {
     const reload = (): void => { request<Pick<StaffUser, 'avatarUrl'>>('/me').then((me) => setPhotoUrl(me.avatarUrl)).catch(() => undefined); };
@@ -61,6 +64,11 @@ export function OwnAvatar({ name }: { readonly name: string }): ReactNode {
     }
   }
 
+  async function handleSaveEdit(result: ImageEditResult): Promise<void> {
+    await handleConfirm(resultToFile(result, 'avatar'));
+    setIsEditing(false);
+  }
+
   return (
     <>
       <button type="button" className="user-avatar-button" onClick={() => setIsOpen(true)} aria-label="Minha foto" title="Minha foto">
@@ -75,7 +83,12 @@ export function OwnAvatar({ name }: { readonly name: string }): ReactNode {
               </div>
             ) : (
               <>
-                <UserPhoto name={name} url={photoUrl} className="user-avatar is-large" />
+                {photoUrl ? (
+                  <button type="button" className="photo-thumb own-photo-thumb" aria-label="Editar foto" onClick={() => setIsEditing(true)}>
+                    <UserPhoto name={name} url={photoUrl} className="user-avatar is-large" />
+                    <span className="photo-thumb-badge"><Icon name="edit" />Editar</span>
+                  </button>
+                ) : <UserPhoto name={name} url={photoUrl} className="user-avatar is-large" />}
                 <p className="own-photo-hint">Aparece no topo do painel e na lista de usuários. A foto é cortada em quadrado.</p>
                 <div className="page-actions">
                   <FilePicker label={photoUrl ? 'Trocar foto' : 'Escolher foto'} accept={PHOTO_TYPES} isDisabled={isSaving} onPick={setPendingFile} />
@@ -85,6 +98,9 @@ export function OwnAvatar({ name }: { readonly name: string }): ReactNode {
             )}
           </div>
         </Modal>
+      ) : null}
+      {isEditing && photoUrl ? (
+        <PhotoEditorDialog source={photoUrl} use="avatar" maxOutputSide={AVATAR_SIDE_PIXELS} isSaving={isSaving} onSave={(result) => void handleSaveEdit(result)} onClose={() => setIsEditing(false)} />
       ) : null}
     </>
   );

@@ -7,6 +7,7 @@ import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 
+import { parseImageEdit } from './imageEdit.schema';
 import { isPhotoKind, type PhotoKind, type SitePhotosService } from './sitePhotos.service';
 
 const TAG = 'Fotos do site';
@@ -34,6 +35,22 @@ export function buildPhotosRoutes({ sitePhotosService }: { readonly sitePhotosSe
         if (file.size > MAXIMUM_PHOTO_BYTES) throw new ValidationError('A foto pode ter no máximo 2 MB');
         return { status: 201, data: await sitePhotosService.add({ ...actorOf(context), kind, bytes: new Uint8Array(await file.arrayBuffer()) }) };
       },
+    }),
+    defineRoute({
+      method: 'POST', path: '/v1/settings/photos/:kind/:id/versions', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, multipart: true,
+      summary: 'Salvar uma versão editada da foto (a original fica guardada)',
+      handler: async (context) => {
+        const kind = kindOf(context);
+        const file = context.formData?.get('file');
+        if (!file || typeof file === 'string') throw new ValidationError('Envie a foto editada no campo "file"');
+        if (file.size > MAXIMUM_PHOTO_BYTES) throw new ValidationError('A foto pode ter no máximo 2 MB');
+        const edit = parseImageEdit(context.formData?.get('edit'));
+        return { status: 201, data: await sitePhotosService.addVersion({ ...actorOf(context), kind, assetId: context.params['id'] ?? '', bytes: new Uint8Array(await file.arrayBuffer()), edit }) };
+      },
+    }),
+    defineRoute({
+      method: 'POST', path: '/v1/settings/photos/:kind/:id/revert', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Voltar a foto para a versão original',
+      handler: async (context) => ({ data: await sitePhotosService.revertToOriginal({ ...actorOf(context), kind: kindOf(context), assetId: context.params['id'] ?? '' }) }),
     }),
     defineRoute({
       method: 'PUT', path: '/v1/settings/photos/:kind', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Reordenar as fotos de uma área',

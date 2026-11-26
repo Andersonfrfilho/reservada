@@ -5,14 +5,16 @@ import { Link } from 'react-router-dom';
 import { Icon } from '../../components/Icon';
 import { BrandImage } from '../../../components/BrandImage';
 import { useSiteIdentity, useSitePhotos, useSitePresentation } from '../../../context/SiteContext';
+import { focalPositionStyle, useSitePhotoDetails } from '../../../context/sitePhotoDetails';
 
 export function HeroSection(): ReactNode {
   const { name, tagline, placeLabel } = useSiteIdentity();
   const [heroPhoto] = useSitePhotos().hero;
+  const [heroDetail] = useSitePhotoDetails().hero;
   const { heroHighlights } = useSitePresentation();
   return (
     <section className="hero on-dark">
-      {heroPhoto !== undefined && <img data-preview-field="photos" className="hero-photo" src={heroPhoto} alt="" fetchPriority="high" decoding="async" />}
+      {heroPhoto !== undefined && <img data-preview-field="photos" className="hero-photo" src={heroPhoto} alt="" style={focalPositionStyle(heroDetail)} fetchPriority="high" decoding="async" />}
       <div className="hero-text">
         {placeLabel !== '' && <span className="eyebrow hero-anim" data-preview-field="place"><Icon name="map-pin" />{placeLabel}</span>}
         <h1 className="hero-anim">{name}</h1>

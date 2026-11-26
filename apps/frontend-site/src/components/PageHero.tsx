@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 
 import { useSitePhotos } from '../context/SiteContext';
+import { focalPositionStyle, useSitePhotoDetails } from '../context/sitePhotoDetails';
 
 type PageHeroProps = {
   readonly eyebrow: string;
@@ -12,9 +13,10 @@ type PageHeroProps = {
 
 export function PageHero({ eyebrow, title, lead, isCompact = false }: PageHeroProps): ReactNode {
   const [heroPhoto] = useSitePhotos().hero;
+  const [heroDetail] = useSitePhotoDetails().hero;
   return (
     <section className={isCompact ? 'hero hero-compact' : 'hero'}>
-      {heroPhoto !== undefined && <img className="hero-photo" src={heroPhoto} alt="" fetchPriority="high" />}
+      {heroPhoto !== undefined && <img className="hero-photo" src={heroPhoto} alt="" style={focalPositionStyle(heroDetail)} fetchPriority="high" />}
       <div className="hero-content">
         <p className="eyebrow">{eyebrow}</p>
         <h1>{title}</h1>

@@ -1,10 +1,13 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useState, type ReactNode } from 'react';
 
-import { getPhotos, movePhotos, removePhotos, reorderPhotos, uploadPhoto, type PhotoKind, type SitePhoto, type SitePhotos } from '@/api/photosApi';
+import type { ImageEditMetadata, ImageEditResult } from '@adatechnology/image-editor-ui';
+
+import { getPhotos, movePhotos, removePhotos, reorderPhotos, revertPhoto, saveEditedPhoto, uploadPhoto, type PhotoKind, type SitePhoto, type SitePhotos } from '@/api/photosApi';
 import { errorMessage } from '@/api/http';
 import { useResource } from '@/hooks/useResource';
 import { ImageGalleryManager, type GalleryImage } from '@/ui/ImageGalleryManager';
+import { PhotoEditorDialog, resultToFile } from '@/ui/PhotoEditorDialog';
 import { useToast } from '@/ui/Toast';
 
 const BYTES_PER_MEGABYTE = 1024 * 1024;
@@ -16,13 +19,18 @@ const AREAS: readonly { kind: PhotoKind; title: string; hint: string; maximum: n
 ];
 
 function toGalleryImage(params: { readonly photo: SitePhoto; readonly title: string; readonly position: number }): GalleryImage {
-  return { id: params.photo.id, url: params.photo.url, alt: `${params.title}, foto ${params.position}` };
+  const { photo } = params;
+  return {
+    id: photo.id, url: photo.url, alt: photo.altText || `${params.title}, foto ${params.position}`, isEdited: photo.isEdited,
+    objectPosition: `${photo.focalPoint.x * 100}% ${photo.focalPoint.y * 100}%`,
+  };
 }
 
 export function PhotosEditor(): ReactNode {
   const toast = useToast();
   const resource = useResource(getPhotos, []);
   const [isBusy, setIsBusy] = useState(false);
+  const [editing, setEditing] = useState<{ kind: PhotoKind; photo: SitePhoto }>();
 
   // Reports the failure to the owner and rethrows, so the gallery can keep its selection or mark the file as not sent.
   async function handleChange(action: () => Promise<SitePhotos>, successMessage: string | undefined): Promise<void> {
@@ -42,6 +50,18 @@ export function PhotosEditor(): ReactNode {
     resource.setData(await uploadPhoto(params));
   }
 
+  async function handleSaveEdit(result: ImageEditResult): Promise<void> {
+    if (!editing) return;
+    await handleChange(() => saveEditedPhoto({ kind: editing.kind, id: editing.photo.id, file: resultToFile(result, 'foto'), edit: result.metadata }), 'Nova versão da foto salva.');
+    setEditing(undefined);
+  }
+
+  async function handleRevert(): Promise<void> {
+    if (!editing) return;
+    await handleChange(() => revertPhoto({ kind: editing.kind, id: editing.photo.id }), 'A foto voltou ao original.');
+    setEditing(undefined);
+  }
+
   return (
     <section className="card" data-preview-field="photos">
       <h2>Fotos</h2>
@@ -56,9 +76,17 @@ export function PhotosEditor(): ReactNode {
               reorder: (ids) => handleChange(() => reorderPhotos({ kind: area.kind, ids }), 'Ordem salva.'),
               remove: (ids) => handleChange(() => removePhotos({ kind: area.kind, ids }), ids.length === 1 ? 'Foto removida.' : 'Fotos removidas.'),
               moveTo: { label: area.moveLabel, run: (ids) => handleChange(() => movePhotos({ kind: area.kind, to: area.moveTo, ids }), 'Fotos movidas.') },
+              onEdit: (image) => { const photo = photos.find((entry) => entry.id === image.id); if (photo) setEditing({ kind: area.kind, photo }); },
             }} />
         );
       })}
+      {editing ? (
+        <PhotoEditorDialog
+          source={editing.photo.originalUrl} use={editing.kind} initialEdit={(editing.photo.edit as ImageEditMetadata | null) ?? undefined} isSaving={isBusy}
+          onSave={(result) => void handleSaveEdit(result).catch(() => undefined)} onClose={() => setEditing(undefined)}
+          {...(editing.photo.isEdited ? { onRevertToOriginal: () => void handleRevert().catch(() => undefined) } : {})}
+        />
+      ) : null}
     </section>
   );
 }

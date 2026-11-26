@@ -1,0 +1,28 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* The editor package has no palette of its own: map its tokens to the panel palette. */
+.aie-root {
+  --aie-surface: var(--white); --aie-canvas: var(--surface); --aie-text: var(--ink); --aie-muted: var(--ink-soft);
+  --aie-accent: var(--teal); --aie-accent-strong: var(--teal-dark); --aie-on-accent: var(--white); --aie-border: var(--line);
+  --aie-danger: var(--red); --aie-scrim: var(--teal-deep); --aie-radius-base: 12px; --aie-motion-fast: var(--motion-fast, 150ms);
+}
+/* The two-column editor needs more room than the standard wide dialog. */
+.modal.is-wide:has(.aie-root) { width: min(1000px, calc(100vw - 24px)); }
+.modal-body:has(.aie-root) { padding: 14px; }
+@media (min-width: 640px) { .modal-body:has(.aie-root) { padding: 18px 22px 22px; } }
+
+/* The photo thumbnail is the entry point: a button with the pencil badge. */
+.photo-thumb { position: relative; display: block; padding: 0; border: 0; border-radius: 10px; background: transparent; cursor: pointer; }
+.photo-thumb img { display: block; }
+.photo-thumb-badge {
+  position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 10px;
+  border-radius: 999px; background: var(--teal-deep); color: var(--white); font-size: 0.78rem; font-weight: 600;
+  transition: background var(--motion-fast, 150ms) ease-out;
+}
+.photo-thumb:hover .photo-thumb-badge { background: var(--teal-dark); }
+.photo-thumb:focus-visible { outline: 3px solid var(--teal-deep); outline-offset: 2px; }
+.photo-edited { display: inline-flex; align-items: center; gap: 4px; color: var(--green); font-size: 0.8rem; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .photo-thumb-badge { transition: none; } }
+.brand-thumb { width: 100%; }
+.brand-thumb .brand-preview { width: 100%; }
+.own-photo-thumb { border-radius: 50%; }
+.own-photo-thumb .photo-thumb-badge { right: 50%; translate: 50% 0; }

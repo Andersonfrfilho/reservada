@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { RuntimeTheme } from '../lib/applyTheme';
+
 export type ReservationKind = 'lodging' | 'event';
 export type GuestReservationKind = ReservationKind | 'restaurant';
 export type ReservationStatus = 'pending' | 'confirmed' | 'refused' | 'cancelled';
@@ -62,12 +64,17 @@ export type PublicBusinessHours = {
   readonly days: readonly PublicBusinessDay[];
 };
 
+export type PhotoDetail = { readonly altText: string; readonly focalPoint: { readonly x: number; readonly y: number } };
+
 export type SiteBrand = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>>;
 
 export type SiteData = SitePresentation & {
   readonly name: string;
   readonly brand: SiteBrand;
+  readonly theme?: RuntimeTheme;
   readonly photos: { readonly hero: readonly string[]; readonly gallery: readonly string[] };
+  // Parallel to `photos`: alt text and focal point set in the panel's photo editor (absent on older payloads).
+  readonly photoDetails?: { readonly hero: readonly PhotoDetail[]; readonly gallery: readonly PhotoDetail[] };
   readonly tagline: string;
   readonly cityLabel: string;
   readonly regionLabel: string;

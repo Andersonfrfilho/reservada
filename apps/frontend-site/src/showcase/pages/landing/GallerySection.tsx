@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { useSiteIdentity, useSitePhotos } from '../../../context/SiteContext';
+import { focalPositionStyle, useSitePhotoDetails } from '../../../context/sitePhotoDetails';
 import { Icon } from '../../components/Icon';
 import { PhotoImage } from '../../components/PhotoImage';
 import { Lightbox } from '../../components/Lightbox';
@@ -11,8 +12,9 @@ export function GallerySection(): ReactNode {
   const [openIndex, setOpenIndex] = useState<number | undefined>(undefined);
   const { name } = useSiteIdentity();
   const { gallery } = useSitePhotos();
+  const details = useSitePhotoDetails().gallery;
   if (gallery.length === 0) return null;
-  const photos = gallery.map((src, index) => ({ src, alt: `Foto ${index + 1} de ${name}`, label: PHOTO_LABEL.GALLERY }));
+  const photos = gallery.map((src, index) => ({ src, alt: details[index]?.altText || `Foto ${index + 1} de ${name}`, label: PHOTO_LABEL.GALLERY }));
   return (
     <section className="section section-gallery" aria-labelledby="gallery-title" data-preview-field="photos">
       <div className="section-head" data-reveal="">
@@ -22,7 +24,7 @@ export function GallerySection(): ReactNode {
       <div className="gallery" id="gallery">
         {photos.map((photo, index) => (
           <button key={photo.src} type="button" className="gallery-item" data-reveal="" aria-label={`Abrir foto ${index + 1}`} onClick={() => setOpenIndex(index)}>
-            <PhotoImage src={photo.src} alt={photo.alt} loading="lazy" decoding="async" />
+            <PhotoImage src={photo.src} alt={photo.alt} style={focalPositionStyle(details[index])} loading="lazy" decoding="async" />
             <Icon name="expand" />
           </button>
         ))}

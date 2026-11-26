@@ -2,7 +2,18 @@
 import { request } from './http';
 
 export type PhotoKind = 'hero' | 'gallery';
-export type SitePhoto = { readonly id: string; readonly url: string };
+export type PhotoEdit = Readonly<Record<string, unknown>>;
+// `url` is the current version, `originalUrl` the untouched upload; `edit` reopens the editor on the original.
+export type SitePhoto = {
+  readonly id: string;
+  readonly url: string;
+  readonly originalUrl: string;
+  readonly altText: string;
+  readonly focalPoint: { readonly x: number; readonly y: number };
+  readonly versionCount: number;
+  readonly isEdited: boolean;
+  readonly edit: PhotoEdit | null;
+};
 export type SitePhotos = Readonly<Record<PhotoKind, SitePhoto[]>>;
 
 export function getPhotos(): Promise<SitePhotos> { return request('/settings/photos'); }
@@ -19,6 +30,17 @@ export function reorderPhotos(params: { readonly kind: PhotoKind; readonly ids: 
 
 export function removePhoto(params: { readonly kind: PhotoKind; readonly id: string }): Promise<SitePhotos> {
   return request(`/settings/photos/${params.kind}/${params.id}`, { method: 'DELETE' });
+}
+
+export function saveEditedPhoto(params: { readonly kind: PhotoKind; readonly id: string; readonly file: File; readonly edit: PhotoEdit }): Promise<SitePhotos> {
+  const formData = new FormData();
+  formData.append('file', params.file);
+  formData.append('edit', JSON.stringify(params.edit));
+  return request(`/settings/photos/${params.kind}/${params.id}/versions`, { method: 'POST', formData });
+}
+
+export function revertPhoto(params: { readonly kind: PhotoKind; readonly id: string }): Promise<SitePhotos> {
+  return request(`/settings/photos/${params.kind}/${params.id}/revert`, { method: 'POST' });
 }
 
 export function removePhotos(params: { readonly kind: PhotoKind; readonly ids: readonly string[] }): Promise<SitePhotos> {

@@ -108,8 +108,9 @@ export function questionNode(params: {
   readonly next: string;
   readonly validation?: FlowNodeData['validation'];
   readonly fallback?: string;
+  readonly hasHandoffKeywords?: boolean;
 }): FlowNodeData {
-  const keywordRoutes = params.questionType === 'text' ? undefined : handoffKeywordRoutes();
+  const keywordRoutes = (params.hasHandoffKeywords ?? params.questionType !== 'text') ? handoffKeywordRoutes() : undefined;
   return {
     id: params.id, type: 'question', questionType: params.questionType, contextKey: params.contextKey, question: params.question,
     ...(params.validation ? { validation: params.validation } : {}),

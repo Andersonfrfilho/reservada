@@ -16,6 +16,7 @@ export const FLOW_ACTION = {
   SET_CONTEXT: 'set_context',
   CHECK_OPTIONS: 'check_options',
   CHECK_TEXT_LENGTH: 'check_text_length',
+  NORMALIZE_ORDER_TIME: 'normalize_order_time',
   DESCRIBE_PACKAGE: 'describe_package',
   DESCRIBE_MENU_CATEGORY: 'describe_menu_category',
   LOAD_FAQ_ANSWER: 'load_faq_answer',

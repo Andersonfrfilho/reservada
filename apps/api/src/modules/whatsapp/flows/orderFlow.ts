@@ -25,8 +25,10 @@ export function buildOrderFlow(texts: BotTexts): BotFlowGraph {
       day_ok: checkNode({ id: 'day_ok', whenPassed: 'time', whenFailed: 'no_items' }),
       no_items: messageNode({ id: 'no_items', text: texts.order_no_items_day, next: 'date' }),
       time: questionNode({
-        id: 'time', questionType: 'time', contextKey: CONTEXT_KEY.ORDER_TIME, question: texts.order_ask_time, fallback: texts.invalid_time, next: 'people',
+        id: 'time', questionType: 'text', contextKey: CONTEXT_KEY.ORDER_TIME, question: texts.order_ask_time, fallback: texts.invalid_time,
+        validation: { maxLength: 20 }, hasHandoffKeywords: true, next: 'time_normalize',
       }),
+      time_normalize: actionNode({ id: 'time_normalize', kind: FLOW_ACTION.NORMALIZE_ORDER_TIME, next: 'people' }),
       people: questionNode({
         id: 'people', questionType: 'int', contextKey: CONTEXT_KEY.PEOPLE, question: texts.order_ask_people,
         validation: { min: 1, max: MAXIMUM_PEOPLE }, fallback: texts.invalid_number, next: 'category',

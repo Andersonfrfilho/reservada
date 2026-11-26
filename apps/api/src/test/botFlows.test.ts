@@ -596,17 +596,27 @@ describe('A2 restaurant and advance order', () => {
     expect(lines.map((line) => ({ menuItemId: line.menuItemId, quantity: line.quantity }))).toEqual([{ menuItemId: chickenId, quantity: 2 }]);
   });
 
-  test('A2.4 the time is a time question: "12h30" is stored as 12:30; a bare number and an hour with no dish are refused', async () => {
+  test('A2.4 the time accepts "12" (12:00) and "12h30" (12:30); an hour with no dish and a non-time are refused', async () => {
     const chat = openChat();
     await chat.text('oi');
     await chat.tap('advance_order', 'list');
     await chat.text('08/12');
-    expect(bodies(await chat.text('12'))).toContain('Não consegui entender esse horário');
+    expect(bodies(await chat.text('8'))).toContain('Não consegui entender esse horário');
     expect(bodies(await chat.text('08h'))).toContain('Não consegui entender esse horário');
     expect(bodies(await chat.text('12h30'))).toContain('Para quantas pessoas?');
     expect(await conversationMode(chat.phone)).toBe('bot');
     const flowContext = dataOf<Record<string, unknown>>((await conversationContext(chat.phone)).body);
     expect(flowContext['orderTime']).toBe('12:30');
+  });
+
+  test('A2.5 a bare "12" is stored as 12:00', async () => {
+    const chat = openChat();
+    await chat.text('oi');
+    await chat.tap('advance_order', 'list');
+    await chat.text('08/12');
+    expect(bodies(await chat.text('12'))).toContain('Para quantas pessoas?');
+    const flowContext = dataOf<Record<string, unknown>>((await conversationContext(chat.phone)).body);
+    expect(flowContext['orderTime']).toBe('12:00');
   });
 
   test('A2.2 a wrong time three times calls the team', async () => {

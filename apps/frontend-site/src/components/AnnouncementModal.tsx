@@ -34,7 +34,7 @@ export function AnnouncementModal({ announcement, onClose }: AnnouncementModalPr
 
   return (
     <div className={isClosing ? 'ann-overlay is-closing' : 'ann-overlay'} onMouseDown={(event) => event.target === event.currentTarget && handleClose()}>
-      <div className="ann-dialog" role="dialog" aria-modal="true" aria-labelledby="ann-title" tabIndex={-1} ref={dialogRef}>
+      <div className="ann-dialog" data-preview-field="announcement" role="dialog" aria-modal="true" aria-labelledby="ann-title" tabIndex={-1} ref={dialogRef}>
         <div className="ann-inner">
           <BrandImage variant="logo" className="ann-logo" alt="" />
           <h2 id="ann-title" className="ann-title">{announcement.title}</h2>

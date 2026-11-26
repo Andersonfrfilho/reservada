@@ -15,7 +15,7 @@ export function SocialLinks({ links }: { links: SocialLinksData }): ReactNode {
   });
   if (entries.length === 0) return null;
   return (
-    <div className="footer-group">
+    <div className="footer-group" data-preview-field="socialLinks">
       <h2 className="footer-group-title">Siga {siteName}</h2>
       <ul className="footer-links">
         {entries.map(({ network, url }) => (

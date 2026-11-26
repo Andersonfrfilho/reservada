@@ -1,0 +1,19 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.icon-picker { position: relative; width: 100%; }
+.icon-picker-trigger { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--white); color: var(--ink); font: inherit; cursor: pointer; text-align: left; transition: border-color var(--motion-fast) ease; }
+.icon-picker-trigger:hover, .icon-picker-trigger[aria-expanded="true"] { border-color: var(--teal); }
+.icon-picker-trigger:focus-visible { outline: 3px solid var(--teal-tint); border-color: var(--teal); }
+.icon-picker-preview { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 10px; background: var(--teal-tint); color: var(--teal-dark); }
+.icon-picker-preview .icon, .icon-picker-cell .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon-picker-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.icon-picker-empty { color: var(--ink-soft); font-weight: 700; }
+.icon-picker-popover { position: absolute; z-index: 60; top: calc(100% + 6px); left: 0; display: grid; gap: 8px; width: min(340px, calc(100vw - 32px)); padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--white); box-shadow: var(--shadow); }
+.icon-picker-search { width: 100%; min-height: 42px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--white); }
+.icon-picker-search:focus { border-color: var(--teal); outline: 3px solid var(--teal-tint); }
+.icon-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; max-height: 260px; overflow-y: auto; }
+.icon-picker-cell { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 64px; padding: 6px 2px; border: 0; border-radius: 10px; background: transparent; color: var(--teal-dark); cursor: pointer; font: inherit; }
+.icon-picker-cell small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); font-size: 0.72rem; }
+.icon-picker-cell:hover, .icon-picker-cell.is-active { background: var(--teal-tint); }
+.icon-picker-cell[aria-selected="true"] { background: var(--teal-dark); color: #fff; }
+.icon-picker-cell[aria-selected="true"] small { color: #fff; }
+.icon-picker-none { color: var(--ink-soft); text-align: center; }

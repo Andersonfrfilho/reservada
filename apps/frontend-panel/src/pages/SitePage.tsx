@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type FocusEvent, type ReactNode } from 'react';
 
 import { getSiteSettings, saveSiteSettings } from '@/api/botApi';
 import { errorMessage } from '@/api/http';
@@ -20,8 +20,8 @@ import { StayEditor } from './site/StayEditor';
 import { ValuesEditor } from './site/ValuesEditor';
 import { HeroHighlightsEditor } from './site/HeroHighlightsEditor';
 import { PhotosEditor } from './site/PhotosEditor';
-import { AnnouncementPreview } from './site/AnnouncementPreview';
 import { EmbedSnippet } from './site/EmbedSnippet';
+import { SitePreview } from './site/SitePreview';
 import { LocationEditor, toLocationDraft, toLocationInput, validateLocationDraft, type LocationDraft } from './site/LocationEditor';
 
 const SOCIAL_FIELDS: { key: keyof SocialLinks; label: string; placeholder: string }[] = [
@@ -61,6 +61,12 @@ export function SitePage(): ReactNode {
   const [locationDraft, setLocationDraft] = useState<LocationDraft>(toLocationDraft(undefined));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
+  const [focusField, setFocusField] = useState<string | undefined>(undefined);
+
+  function handleFocusCapture(event: FocusEvent<HTMLElement>): void {
+    const field = (event.target as HTMLElement).closest<HTMLElement>('[data-preview-field]')?.dataset.previewField;
+    setFocusField(field);
+  }
 
   useEffect(() => {
     setSettings(resource.data);
@@ -97,13 +103,13 @@ export function SitePage(): ReactNode {
       {settings ? (
         <>
           <div className="site-grid">
-            <div className="site-column">
+            <div className="site-column" onFocusCapture={handleFocusCapture}>
               <section className="card">
                 <h2>Apresentação</h2>
                 <div className="form-grid">
-                  <Field label="Frase de apresentação" hint="Aparece no topo do site.">{(props) => <input {...props} maxLength={160} value={settings.tagline ?? ''} onChange={(event) => setSettings({ ...settings, tagline: event.target.value })} />}</Field>
-                  <Field label="Cidade">{(props) => <input {...props} maxLength={80} value={settings.cityLabel ?? ''} onChange={(event) => setSettings({ ...settings, cityLabel: event.target.value })} />}</Field>
-                  <Field label="Região">{(props) => <input {...props} maxLength={80} value={settings.regionLabel ?? ''} onChange={(event) => setSettings({ ...settings, regionLabel: event.target.value })} />}</Field>
+                  <div className="is-wide"><Field label="Frase de apresentação" hint="Aparece no topo do site.">{(props) => <input {...props} data-preview-field="tagline" maxLength={160} value={settings.tagline ?? ''} onChange={(event) => setSettings({ ...settings, tagline: event.target.value })} />}</Field></div>
+                  <Field label="Cidade">{(props) => <input {...props} data-preview-field="place" maxLength={80} value={settings.cityLabel ?? ''} onChange={(event) => setSettings({ ...settings, cityLabel: event.target.value })} />}</Field>
+                  <Field label="Região">{(props) => <input {...props} data-preview-field="place" maxLength={80} value={settings.regionLabel ?? ''} onChange={(event) => setSettings({ ...settings, regionLabel: event.target.value })} />}</Field>
                 </div>
               </section>
               <HeroHighlightsEditor value={settings.heroHighlights} onChange={(heroHighlights) => setSettings({ ...settings, heroHighlights })} />
@@ -112,7 +118,7 @@ export function SitePage(): ReactNode {
               <ValuesEditor value={settings.values} onChange={(values) => setSettings({ ...settings, values })} />
               <BrandEditor />
               <PhotosEditor />
-              <section className="card">
+              <section className="card" data-preview-field="socialLinks">
                 <h2>Redes sociais</h2>
                 <div className="form-grid">
                   {SOCIAL_FIELDS.map((field) => (
@@ -133,7 +139,7 @@ export function SitePage(): ReactNode {
               <AnnouncementEditor value={settings.announcement} errors={errors} onChange={(announcement) => setSettings({ ...settings, announcement })} />
               {staff ? <EmbedSnippet tenantSlug={staff.tenant.slug} /> : null}
             </div>
-            <AnnouncementPreview announcement={settings.announcement} />
+            <SitePreview settings={settings} locationDraft={locationDraft} focus={focusField} />
           </div>
           <div className="sticky-save"><button type="button" className="btn btn-primary" aria-busy={isSaving} disabled={isSaving} onClick={() => void handleSave()}>{isSaving ? 'Salvando…' : 'Salvar configurações'}</button></div>
         </>

@@ -14,11 +14,11 @@ export function HeroSection(): ReactNode {
     <section className="hero on-dark">
       {heroPhoto !== undefined && <img className="hero-photo" src={heroPhoto} alt="" fetchPriority="high" decoding="async" />}
       <div className="hero-text">
-        {placeLabel !== '' && <span className="eyebrow hero-anim"><Icon name="map-pin" />{placeLabel}</span>}
+        {placeLabel !== '' && <span className="eyebrow hero-anim" data-preview-field="place"><Icon name="map-pin" />{placeLabel}</span>}
         <h1 className="hero-anim">{name}</h1>
-        {tagline !== '' && <p className="hero-lead hero-anim">{tagline}</p>}
+        {tagline !== '' && <p className="hero-lead hero-anim" data-preview-field="tagline">{tagline}</p>}
         {heroHighlights.length > 0 && (
-          <ul className="hero-facts hero-anim">
+          <ul className="hero-facts hero-anim" data-preview-field="heroHighlights">
             {heroHighlights.map((highlight) => (
               <li key={highlight.label}>{highlight.icon !== undefined && <Icon name={highlight.icon} />}{highlight.label}</li>
             ))}

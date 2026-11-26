@@ -12,7 +12,7 @@ export function AnnouncementEditor({ value, errors, onChange }: AnnouncementEdit
     onChange({ ...value, ...change });
   }
   return (
-    <section className="card">
+    <section className="card" data-preview-field="announcement">
       <h2>Aviso do site</h2>
       <Toggle label="Aviso ligado" isChecked={value.isEnabled} onChange={(isEnabled) => patch({ isEnabled })} />
       <div className="form-grid">

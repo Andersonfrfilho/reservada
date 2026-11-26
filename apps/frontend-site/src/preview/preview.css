@@ -1,0 +1,5 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Only the panel's preview iframe ever adds this class. */
+@keyframes preview-flash { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 20% { box-shadow: 0 0 0 4px var(--amber), 0 0 18px var(--amber); } }
+.preview-flash { border-radius: 8px; animation: preview-flash 1s ease-out; }
+@media (prefers-reduced-motion: reduce) { .preview-flash { animation: none; outline: 3px solid var(--amber); outline-offset: 3px; } }

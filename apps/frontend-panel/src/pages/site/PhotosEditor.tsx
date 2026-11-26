@@ -1,9 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { getPhotos, removePhoto, reorderPhotos, uploadPhoto, type PhotoKind, type SitePhoto, type SitePhotos } from '@/api/photosApi';
 import { errorMessage } from '@/api/http';
 import { useResource } from '@/hooks/useResource';
+import { FilePicker } from '@/ui/FilePicker';
+import { Icon } from '@/ui/Icon';
 import { useToast } from '@/ui/Toast';
 
 const AREAS: readonly { kind: PhotoKind; title: string; hint: string }[] = [
@@ -22,7 +24,6 @@ type PhotoAreaProps = {
 };
 
 function PhotoArea({ area, photos, isBusy, onAdd, onMove, onRemove }: PhotoAreaProps): ReactNode {
-  const inputRef = useRef<HTMLInputElement>(null);
   return (
     <div className="photo-area">
       <h3>{area.title}</h3>
@@ -32,16 +33,14 @@ function PhotoArea({ area, photos, isBusy, onAdd, onMove, onRemove }: PhotoAreaP
           <li key={photo.id} className="photo-item">
             <img src={photo.url} alt={`${area.title}, foto ${index + 1}`} />
             <div className="photo-actions">
-              <button type="button" className="btn" disabled={isBusy || index === 0} aria-label={`Mover ${area.title}, foto ${index + 1}, para antes`} onClick={() => onMove(area.kind, index, -1)}>←</button>
-              <button type="button" className="btn" disabled={isBusy || index === photos.length - 1} aria-label={`Mover ${area.title}, foto ${index + 1}, para depois`} onClick={() => onMove(area.kind, index, 1)}>→</button>
-              <button type="button" className="btn" disabled={isBusy} aria-label={`Remover ${area.title}, foto ${index + 1}`} onClick={() => onRemove(area.kind, photo.id)}>Remover</button>
+              <button type="button" className="icon-btn photo-move" disabled={isBusy || index === 0} aria-label={`Mover ${area.title}, foto ${index + 1}, para antes`} onClick={() => onMove(area.kind, index, -1)}><Icon name="chevron-left" /></button>
+              <button type="button" className="icon-btn photo-move" disabled={isBusy || index === photos.length - 1} aria-label={`Mover ${area.title}, foto ${index + 1}, para depois`} onClick={() => onMove(area.kind, index, 1)}><Icon name="chevron-right" /></button>
+              <button type="button" className="btn btn-secondary btn-small" disabled={isBusy} aria-label={`Remover ${area.title}, foto ${index + 1}`} onClick={() => onRemove(area.kind, photo.id)}><Icon name="trash" />Remover</button>
             </div>
           </li>
         ))}
       </ul>
-      <button type="button" className="btn" disabled={isBusy} onClick={() => inputRef.current?.click()}>Enviar foto</button>
-      <input ref={inputRef} type="file" accept={ACCEPTED_TYPES} hidden aria-label={`Enviar foto: ${area.title}`}
-        onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) onAdd(area.kind, file); }} />
+      <FilePicker label="Enviar foto" ariaLabel={`Enviar foto: ${area.title}`} accept={ACCEPTED_TYPES} isDisabled={isBusy} onPick={(file) => onAdd(area.kind, file)} />
     </div>
   );
 }

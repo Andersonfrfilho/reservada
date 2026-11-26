@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { ANNOUNCEMENT_STORAGE_PREFIX } from './constants';
+import { isPreviewMode } from '../preview/usePreviewedSite';
 import { readStorage, writeStorage } from './safeStorage';
 
 export type AnnouncementIdentity = {
@@ -20,9 +21,10 @@ function buildKey(announcement: AnnouncementIdentity): string {
 }
 
 export function isAnnouncementDismissed(announcement: AnnouncementIdentity): boolean {
+  if (isPreviewMode()) return false;
   return readStorage(buildKey(announcement)) === '1';
 }
 
 export function dismissAnnouncement(announcement: AnnouncementIdentity): void {
-  writeStorage(buildKey(announcement), '1');
+  if (!isPreviewMode()) writeStorage(buildKey(announcement), '1');
 }

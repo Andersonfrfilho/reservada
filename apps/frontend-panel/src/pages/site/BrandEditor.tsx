@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { getBrand, removeBrandImage, uploadBrandImage, type BrandSlot, type BrandUrls } from '@/api/brandApi';
 import { errorMessage } from '@/api/http';
 import { useTenantBrand } from '@/brand/TenantBrandContext';
 import { useResource } from '@/hooks/useResource';
+import { FilePicker } from '@/ui/FilePicker';
 import { useToast } from '@/ui/Toast';
 
 type SlotDefinition = { slot: BrandSlot; urlKey: keyof BrandUrls; label: string; hint: string };
@@ -20,17 +21,14 @@ const ACCEPTED_TYPES = 'image/png,image/webp,image/jpeg,image/svg+xml';
 type BrandSlotCardProps = { definition: SlotDefinition; url: string | null; isBusy: boolean; onPick: (slot: BrandSlot, file: File) => void; onRemove: (slot: BrandSlot) => void };
 
 function BrandSlotCard({ definition, url, isBusy, onPick, onRemove }: BrandSlotCardProps): ReactNode {
-  const inputRef = useRef<HTMLInputElement>(null);
   return (
     <div className="brand-slot">
       <div className="brand-preview">{url ? <img src={url} alt={`${definition.label} atual`} /> : <span>Padrão do sistema</span>}</div>
       <strong>{definition.label}</strong>
       <small>{definition.hint}</small>
       <div className="brand-actions">
-        <button type="button" className="btn" disabled={isBusy} onClick={() => inputRef.current?.click()}>{url ? 'Trocar' : 'Enviar'}</button>
-        {url ? <button type="button" className="btn" disabled={isBusy} onClick={() => onRemove(definition.slot)}>Usar padrão</button> : null}
-        <input ref={inputRef} type="file" accept={ACCEPTED_TYPES} hidden aria-label={`Enviar ${definition.label}`}
-          onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) onPick(definition.slot, file); }} />
+        <FilePicker label={url ? 'Trocar' : 'Enviar'} ariaLabel={`Enviar ${definition.label}`} accept={ACCEPTED_TYPES} isDisabled={isBusy} onPick={(file) => onPick(definition.slot, file)} />
+        {url ? <button type="button" className="btn btn-secondary btn-small" disabled={isBusy} onClick={() => onRemove(definition.slot)}>Usar padrão</button> : null}
       </div>
     </div>
   );

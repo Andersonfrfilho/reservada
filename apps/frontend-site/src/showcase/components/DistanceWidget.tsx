@@ -17,7 +17,7 @@ function DistanceWithCoordinates({ latitude, longitude, routeUrl }: { readonly l
   const { placeLabel } = useSiteIdentity();
   const fallbackText = placeLabel === '' ? 'Sem problema: abra a rota no Google Maps.' : `Sem problema: fica em ${placeLabel}.`;
   return (
-    <div className="distance-widget">
+    <div className="distance-widget" data-preview-field="location">
       <button type="button" className="btn btn-ghost btn-small" disabled={state.status === 'loading'} title="Usa sua localização só neste navegador, sem salvar" onClick={request}>
         <Icon name="map-pin" /><span>Ver distância até o local</span>
       </button>

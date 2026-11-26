@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 
 import type { SiteValue } from '@/api/types';
 import { Field } from '@/ui/Field';
+import { Icon } from '@/ui/Icon';
+import { IconPicker } from '@/ui/IconPicker';
 
 const MAXIMUM_VALUES = 6;
 
@@ -17,15 +19,17 @@ export function ValuesEditor({ value, onChange }: ValuesEditorProps): ReactNode 
     <section className="card">
       <h2>Valores</h2>
       <p className="muted">A seção “O que nos move” só aparece no site com pelo menos um valor.</p>
-      {values.map((entry, index) => (
-        <div className="form-grid" key={index}>
-          <Field label="Ícone" hint="Ex.: leaf, handshake">{(props) => <input {...props} maxLength={30} value={entry.icon ?? ''} onChange={(event) => patchAt(index, { icon: event.target.value })} />}</Field>
-          <Field label="Título">{(props) => <input {...props} maxLength={60} value={entry.title} onChange={(event) => patchAt(index, { title: event.target.value })} />}</Field>
-          <div className="is-wide"><Field label="Texto">{(props) => <input {...props} maxLength={200} value={entry.text} onChange={(event) => patchAt(index, { text: event.target.value })} />}</Field></div>
-          <button type="button" className="btn btn-ghost" onClick={() => onChange(values.filter((_, position) => position !== index))}>Remover valor</button>
-        </div>
-      ))}
-      {values.length < MAXIMUM_VALUES ? <button type="button" className="btn btn-ghost" onClick={() => onChange([...values, { title: '', text: '' }])}>Adicionar valor</button> : null}
+      <div className="item-list">
+        {values.map((entry, index) => (
+          <div className="item-row item-row-value" key={index}>
+            <Field label="Ícone">{(props) => <IconPicker id={props.id} label={`Ícone do valor ${index + 1}`} value={entry.icon ?? ''} describedBy={props['aria-describedby']} onChange={(icon) => patchAt(index, { icon })} />}</Field>
+            <Field label="Título">{(props) => <input {...props} maxLength={60} value={entry.title} onChange={(event) => patchAt(index, { title: event.target.value })} />}</Field>
+            <div className="item-wide"><Field label="Texto">{(props) => <input {...props} maxLength={200} value={entry.text} onChange={(event) => patchAt(index, { text: event.target.value })} />}</Field></div>
+            <button type="button" className="btn btn-secondary btn-small item-remove" aria-label={`Remover valor ${index + 1}`} onClick={() => onChange(values.filter((_, position) => position !== index))}><Icon name="trash" />Remover</button>
+          </div>
+        ))}
+      </div>
+      {values.length < MAXIMUM_VALUES ? <button type="button" className="btn btn-secondary btn-small" onClick={() => onChange([...values, { title: '', text: '' }])}><Icon name="plus" />Adicionar valor</button> : null}
     </section>
   );
 }

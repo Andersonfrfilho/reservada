@@ -6,6 +6,7 @@ import { publicApi } from '../api/publicApi';
 import type { SiteData, SitePresentation } from '../api/types';
 import { DEFAULT_SITE_NAME, SITE_ASSET_PREFIX } from '../lib/constants';
 import { fetchSiteConfig, type SiteConfig } from '../lib/tenant';
+import { usePreviewedSite } from '../preview/usePreviewedSite';
 
 type SiteState =
   | { readonly status: 'loading' }
@@ -40,7 +41,10 @@ export function SiteProvider({ children }: { children: ReactNode }): ReactNode {
     }
   }, [faviconUrl]);
 
-  return <SiteContext.Provider value={state}>{children}</SiteContext.Provider>;
+  const previewedSite = usePreviewedSite(state.status === 'ready' ? state.site : undefined);
+  const effectiveState: SiteState = state.status === 'ready' && previewedSite !== undefined ? { ...state, site: previewedSite } : state;
+
+  return <SiteContext.Provider value={effectiveState}>{children}</SiteContext.Provider>;
 }
 
 export function useSite(): SiteState {

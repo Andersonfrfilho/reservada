@@ -51,7 +51,7 @@ type LocationEditorProps = { value: LocationDraft; errors: Record<string, string
 export function LocationEditor({ value, errors, onChange }: LocationEditorProps): ReactNode {
   const previewUrl = buildPreviewUrl(value);
   return (
-    <section className="card">
+    <section className="card" data-preview-field="location">
       <h2>Localização do estabelecimento</h2>
       <p className="muted">Usada no botão "Como chegar" do site e da área do hóspede. Sem localização, o botão não aparece.</p>
       <div className="form-grid">

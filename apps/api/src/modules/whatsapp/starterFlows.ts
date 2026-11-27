@@ -76,6 +76,35 @@ export async function ensureBotFlows(params: BotFlowSeedParams): Promise<void> {
   await Promise.all(graphs.map((graph) => seedGraph({ module: params.module, companyId, graph })));
 }
 
+export type BotFlowsEnsurer = {
+  // Runs the full idempotent seed (a company imported after boot, or a boot).
+  readonly seed: (tenantId: string) => Promise<void>;
+  // Safety net on an inbound message: seeds only when the company has no main flow yet, once per process.
+  readonly ensureOnce: (tenantId: string) => Promise<void>;
+};
+
+export function createBotFlowsEnsurer(params: Omit<BotFlowSeedParams, 'tenantId'>): BotFlowsEnsurer {
+  const ready = new Map<string, Promise<void>>();
+  const seed = (tenantId: string): Promise<void> => {
+    const running = ensureBotFlows({ ...params, tenantId });
+    ready.set(tenantId, running);
+    running.catch(() => ready.delete(tenantId));
+    return running;
+  };
+  const ensureOnce = (tenantId: string): Promise<void> => {
+    const known = ready.get(tenantId);
+    if (known) return known;
+    const checking = (async (): Promise<void> => {
+      const hasMainFlow = Boolean(await params.module.flows?.get.execute({ companyId: tenantId, key: FLOW_KEY.MAIN }));
+      if (!hasMainFlow) await ensureBotFlows({ ...params, tenantId });
+    })();
+    ready.set(tenantId, checking);
+    checking.catch(() => ready.delete(tenantId));
+    return checking;
+  };
+  return { seed, ensureOnce };
+}
+
 function withFaqRoutes(params: { readonly graph: FlowGraphData; readonly faq: ReturnType<typeof buildFaqEntries> }): FlowGraphData {
   const { graph, faq } = params;
   const isFaqNode = (nodeId: string): boolean => nodeId.startsWith(NODE.FAQ_ENTRY_PREFIX);

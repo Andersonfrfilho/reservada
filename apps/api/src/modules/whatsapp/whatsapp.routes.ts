@@ -33,6 +33,7 @@ export type WhatsAppRoutesDependencies = {
   readonly whatsapp: WhatsAppModule;
   readonly conversationsService: ConversationsService;
   readonly tenantsService: TenantsService;
+  readonly ensureBotFlows: (tenantId: string) => Promise<void>;
 };
 
 export function buildWhatsAppRoutes(dependencies: WhatsAppRoutesDependencies): RouteDefinition[] {
@@ -61,6 +62,7 @@ function buildWebhookRoutes(dependencies: WhatsAppRoutesDependencies): RouteDefi
       method: 'POST', path: '/v1/webhooks/whatsapp', auth: ROUTE_AUTH.PUBLIC, tag: 'WhatsApp', summary: 'Mensagens recebidas (Meta)',
       handler: async (context) => {
         const tenant = await tenantsService.findBySlug(environment.DEFAULT_TENANT_SLUG);
+        await dependencies.ensureBotFlows(tenant.id);
         const result = await whatsapp.module.webhook.receive.execute({
           companyId: tenant.id, rawBody: context.rawBody, signatureHeader: context.request.headers.get('x-hub-signature-256'),
         }).catch((error: unknown) => {
@@ -123,6 +125,7 @@ function buildSimulatorRoutes(dependencies: WhatsAppRoutesDependencies): RouteDe
         const { tenantId } = actorOf(context);
         const { command, profileName } = context.body;
         const whatsappNumber = command.from;
+        await dependencies.ensureBotFlows(tenantId);
         const payload = whatsapp.module.webhook.buildPreviewPayload(withoutUndefined(command), profileName ? { profileName } : undefined);
         const rawBody = JSON.stringify(payload);
         const signatureHeader = `${SIGNATURE_PREFIX}${createHmac('sha256', whatsapp.appSecret).update(rawBody).digest('hex')}`;

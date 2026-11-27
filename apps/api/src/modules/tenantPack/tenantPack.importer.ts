@@ -47,11 +47,12 @@ export class TenantPackImporter {
     await syncQuickReplies(context);
     await syncBotTexts(context);
     await syncNews(context);
+    if (!params.isDryRun && context.tenantId) await this.services.seedBotFlows?.(context.tenantId);
     return { slug: pack.tenant.slug, report: context.report };
   }
 }
 
-export async function createTenantPackImporter(params: { readonly database: Database; readonly environment: Environment }): Promise<TenantPackImporter> {
+export async function createTenantPackImporter(params: { readonly database: Database; readonly environment: Environment; readonly seedBotFlows?: TenantPackServices['seedBotFlows'] }): Promise<TenantPackImporter> {
   const { database, environment } = params;
   const catalog = createReservadaCatalogModule(database);
   const quickReplyRepository = new QuickReplyRepository(database);
@@ -68,5 +69,6 @@ export async function createTenantPackImporter(params: { readonly database: Data
     },
     notification: createReservadaNotificationModule({ database, environment }),
     content: createReservadaContentModule({ database, environment }),
+    seedBotFlows: params.seedBotFlows,
   }, environment.PUBLIC_BASE_URL);
 }

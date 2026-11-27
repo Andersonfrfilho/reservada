@@ -66,7 +66,7 @@ import { buildTenantsRoutes } from '@/modules/tenants/tenants.routes';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 import { buildConversationsRoutes } from '@/modules/whatsapp/conversations.routes';
 import { ConversationsService } from '@/modules/whatsapp/conversations.service';
-import { ensureBotFlows, syncFaqRoutes } from '@/modules/whatsapp/starterFlows';
+import { createBotFlowsEnsurer, syncFaqRoutes } from '@/modules/whatsapp/starterFlows';
 import { buildFlowsRoutes } from '@/modules/whatsapp/flows.routes';
 import { buildQuickRepliesHttp } from '@/modules/whatsapp/quickRepliesHttp';
 import { buildWhatsAppRoutes } from '@/modules/whatsapp/whatsapp.routes';
@@ -95,6 +95,8 @@ export type Application = {
   readonly whatsapp: WhatsAppModule;
   // Creates what the bot needs to answer (starter flows of the default tenant); safe to run on every boot.
   readonly initialize: () => Promise<void>;
+  // Creates or reseeds the starter flows of one company (the tenant-pack import calls it at the end).
+  readonly seedBotFlows: (tenantId: string) => Promise<void>;
   readonly services: {
     // `notifyStaff({ tenantId, category, title, link })`: puts a notice in the panel bell of whoever may open the item.
     readonly notifyStaff: NotifyStaff;
@@ -149,12 +151,13 @@ export function createApplication(params: CreateApplicationParams): Application 
   });
   registerStaffNotifications({ notifyStaff: staffNotifier.notifyStaff, reservationsService, advanceOrdersService });
   const conversationsService = new ConversationsService({ database, whatsapp });
+  const botFlows = createBotFlowsEnsurer({ module: whatsapp.module, botSettings });
 
   const routes: RouteDefinition[] = [
     ...buildStaffRoutes({ database, userModule, staffUsersService, tenantsService }),
     ...buildStaffAvatarRoutes({ database, staffUsersService }),
     ...buildConversationsRoutes({ conversationsService, realtimeHub }),
-    ...buildWhatsAppRoutes({ environment, database, whatsapp, conversationsService, tenantsService }),
+    ...buildWhatsAppRoutes({ environment, database, whatsapp, conversationsService, tenantsService, ensureBotFlows: botFlows.ensureOnce }),
     ...buildFlowsRoutes({ whatsapp }),
     ...buildWhatsAppDocumentsRoutes({ database, whatsapp }),
     ...buildWhatsAppConnectionRoutes({ environment, database, whatsapp }),
@@ -197,11 +200,11 @@ export function createApplication(params: CreateApplicationParams): Application 
     const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
     if (!tenant) return;
     await ensureBotTemplates({ notification, tenantId: tenant.id });
-    await ensureBotFlows({ module: whatsapp.module, botSettings, tenantId: tenant.id });
+    await botFlows.seed(tenant.id);
     await customersSync.backfill(tenant.id);
   }
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });
-  return { router, handleSitemap, content, customers, customersSync, whatsapp, initialize, services: { notifyStaff: staffNotifier.notifyStaff, certificateExpiryCheck, tenantsService, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService } };
+  return { router, handleSitemap, content, customers, customersSync, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, certificateExpiryCheck, tenantsService, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

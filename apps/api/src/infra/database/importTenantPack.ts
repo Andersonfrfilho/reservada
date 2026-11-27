@@ -3,8 +3,10 @@
 // Writing needs --yes; this script never applies migrations (run make db-migrate on the intended database first).
 import { resolve } from 'node:path';
 
+import { createApplication } from '@/app';
 import { environment } from '@/config/environment';
 import { readTenantPack, TenantPackInvalidError } from '@/modules/tenantPack/tenantPack.reader';
+import { createStaffUserModule } from '@/modules/staff/staffUserModule';
 import { createTenantPackImporter } from '@/modules/tenantPack/tenantPack.importer';
 import { formatReport, type InitialOwner } from '@/modules/tenantPack/tenantPack.types';
 
@@ -40,7 +42,8 @@ async function main(): Promise<number> {
       write('Nada foi gravado. Confira o destino acima e repita com CONFIRM=1 (make) ou --yes (script); use DRY_RUN=1 para só simular.');
       return 2;
     }
-    const importer = await createTenantPackImporter({ database, environment });
+    const application = createApplication({ environment, database, userModule: await createStaffUserModule({ database, environment }) });
+    const importer = await createTenantPackImporter({ database, environment, seedBotFlows: application.seedBotFlows });
     const { slug, report } = await importer.import({ directory: absoluteDirectory, isDryRun, owner: readOwner() });
     write(`${isDryRun ? 'Simulação (nada foi gravado)' : 'Importação concluída'}: ${slug}`);
     formatReport(report).forEach(write);

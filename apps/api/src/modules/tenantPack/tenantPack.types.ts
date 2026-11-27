@@ -27,6 +27,8 @@ export type TenantPackServices = {
   readonly quickReplies: { readonly list: ListQuickRepliesUseCase; readonly create: CreateQuickReplyUseCase; readonly update: UpdateQuickReplyUseCase };
   readonly notification: NotificationModule;
   readonly content: ContentModule;
+  // Creates or reseeds the company's bot flows from what the pack just wrote; absent where there is no WhatsApp module.
+  readonly seedBotFlows?: ((tenantId: string) => Promise<void>) | undefined;
 };
 
 export type InitialOwner = { readonly name: string; readonly email: string; readonly password: string };

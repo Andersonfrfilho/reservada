@@ -10,3 +10,25 @@
   font-family: inherit;
   overflow: hidden;
 }
+
+/* SDK tokens on the panel palette: buttons, chips and focus rings stop being the SDK blue. */
+.reservada-templates {
+  --adn-accent: var(--teal-dark);
+  --adn-text: var(--ink);
+  --adn-muted: var(--ink-soft);
+  --adn-border: #dfe6e6;
+  --adn-canvas: #f7fafa;
+  --adn-surface: #fff;
+  --adn-danger: var(--red);
+  --adn-warning: var(--amber-ink);
+  --adn-radius-md: 12px;
+}
+/* List on top (the table needs the width), editor below it. */
+.reservada-templates.adn-definitions { grid-template-columns: minmax(0, 1fr); align-content: start; }
+.reservada-templates .adn-definitions__button { min-height: 40px; padding: 0 20px; border-radius: 999px; font-weight: 700; }
+.reservada-templates .adn-definitions__button:hover:not(:disabled) { background: var(--teal-deep); border-color: var(--teal-deep); }
+.reservada-templates .adn-definitions__button--secondary { background: #fff; border-color: #cdd9d9; color: var(--ink); }
+.reservada-templates .adn-definitions__button--secondary:hover:not(:disabled) { background: var(--teal-tint); border-color: var(--teal-dark); }
+.reservada-templates .adn-definitions__badge { background: var(--amber); color: var(--amber-ink); }
+.reservada-templates .adn-definitions__form { padding: 16px; border: 1px solid #dfe6e6; border-radius: 14px; background: #fff; }
+.template-list { display: grid; gap: 12px; min-width: 0; }

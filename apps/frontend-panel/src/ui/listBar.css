@@ -10,7 +10,7 @@
 .filters.filter-bar .filter-actions, .sdk-panel [role='search'] > .ml-auto { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-left: auto; }
 .sdk-panel [role='search'] > :is(div:first-child) { display: grid; gap: 6px; flex: 2 1 200px; max-width: none; min-width: 180px; }
 /* SDK search has no visible label (renderSearch only exists from products-ui 0.6): draw the same label the other filters have. */
-.sdk-panel [role='search'] > div:first-child::before { content: 'Buscar'; font-weight: 600; font-size: 0.92rem; line-height: 1.4; }
+.sdk-panel [role='search']:not(.filter-bar) > div:first-child::before { content: 'Buscar'; font-weight: 600; font-size: 0.92rem; line-height: 1.4; }
 .sdk-panel [role='search'] > div:first-child > svg { top: auto; bottom: calc(var(--field-height) / 2 - 8px); left: 14px; transform: none; }
 .sdk-panel [role='search'] > div:first-child > input { padding-inline-start: 42px !important; }
 /* conversations-ui lists (Documentos, Respostas rápidas): same bar, no labels available from the SDK for the search and the two dropdowns. */

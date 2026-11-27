@@ -7,6 +7,7 @@ import { changeReservationStatus, getReservation } from '@/api/reservationsApi';
 import type { ReservationKind, ReservationStatus } from '@/api/types';
 import { useResource } from '@/hooks/useResource';
 import { formatDateTime, formatIsoDate } from '@/lib/format';
+import { describeHistoryChanges, describeHistoryOrigin } from '@/lib/historyChanges';
 import { auditActionLabel, CHANNEL_LABEL, KIND_LABEL, KIND_TONE, RESERVATION_STATUS_LABEL, RESERVATION_STATUS_TONE } from '@/lib/labels';
 import { Chip } from '@/ui/Chip';
 import { useConfirm } from '@/ui/ConfirmProvider';
@@ -92,9 +93,17 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
             <h3>Histórico</h3>
             {reservation.history.length === 0 ? <p className="muted">Sem registros ainda.</p> : (
               <ul className="history">
-                {reservation.history.map((entry) => (
-                  <li key={entry.id}><strong>{auditActionLabel(entry.action)}</strong><small>{entry.actorName ?? 'Sistema'} · {formatDateTime(entry.createdAt)}{typeof entry.metadata?.note === 'string' && entry.metadata.note ? ` · “${entry.metadata.note}”` : ''}</small></li>
-                ))}
+                {reservation.history.map((entry) => {
+                  const lines = describeHistoryChanges({ metadata: entry.metadata, kind: reservation.kind });
+                  const note = typeof entry.metadata?.note === 'string' && entry.metadata.note ? ` · “${entry.metadata.note}”` : '';
+                  return (
+                    <li key={entry.id}>
+                      <strong>{auditActionLabel(entry.action)}</strong>
+                      {lines.length > 0 ? <ul className="history-changes">{lines.map((line) => <li key={line}>{line}</li>)}</ul> : null}
+                      <small>{describeHistoryOrigin({ metadata: entry.metadata, actorName: entry.actorName })} · {formatDateTime(entry.createdAt)}{note}</small>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>

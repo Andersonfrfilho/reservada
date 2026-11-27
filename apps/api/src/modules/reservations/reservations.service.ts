@@ -19,6 +19,7 @@ import { insertWithUniqueCode } from '@/shared/text/publicCode';
 import { dateColumnInRange } from '@/shared/time/dateRangeQuery';
 import { addDaysToIso } from '@/shared/time/dates';
 
+import { CHANGE_ORIGIN, diffReservationRows } from './reservationChanges';
 import type { CompanionView } from './reservationCompanion.types';
 import { countCompanionsByReservation, listCompanionViews } from './reservationCompanions.queries';
 import {
@@ -148,7 +149,7 @@ export class ReservationsService {
   }
 
   async update(params: ActorParams & { readonly reservationId: string; readonly input: ReservationInput }): Promise<ReservationView> {
-    await this.findRow(params);
+    const before = await this.findRow(params);
     const { input } = params;
     ensureDateOrder(input);
     await this.ensureRoomForCompanions({ reservationId: params.reservationId, guests: input.guests });
@@ -163,6 +164,7 @@ export class ReservationsService {
     await recordAudit({
       executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
       action: AUDIT_ACTION.RESERVATION_UPDATED, targetKind: 'reservation', targetId: row.id,
+      metadata: { origin: CHANGE_ORIGIN.PANEL, changes: diffReservationRows({ before, after: row }) },
     });
     this.publish({ tenantId: params.tenantId, reservationId: row.id });
     return this.toView({ tenantId: params.tenantId, row, executor: this.database });
@@ -181,7 +183,7 @@ export class ReservationsService {
     await recordAudit({
       executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
       action: AUDIT_ACTION.RESERVATION_STATUS_CHANGED, targetKind: 'reservation', targetId: row.id,
-      metadata: { from: current.status, to: params.status, note: params.note.trim() },
+      metadata: { from: current.status, to: params.status, note: params.note.trim(), origin: CHANGE_ORIGIN.PANEL, changes: diffReservationRows({ before: current, after: row }) },
     });
     this.publish({ tenantId: params.tenantId, reservationId: row.id });
     return this.toView({ tenantId: params.tenantId, row, executor: this.database });

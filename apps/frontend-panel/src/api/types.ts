@@ -60,6 +60,9 @@ export type Reservation = Omit<ReservationInput, 'kind'> & {
   // Spec 006: occupancy profile picked and the estimate at request time (the team confirms the final value).
   priceOptionLabel: string | null;
   estimatedPriceCents: number | null;
+  couponCode: string | null;
+  couponDiscountPercent: number | null;
+  discountedPriceCents: number | null;
   companionsCount: number;
   billingKind: 'person' | 'company';
   company: BillingCompany | null;
@@ -163,6 +166,7 @@ export type SiteSettings = {
   socialLinks: SocialLinks;
   metaPixelId: string;
   googleTagId: string;
+  googleTagManagerId?: string;
   tagline?: string;
   cityLabel?: string;
   regionLabel?: string;

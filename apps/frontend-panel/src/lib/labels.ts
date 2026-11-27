@@ -48,6 +48,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'menu_item.price_changed': 'Mudou o preço de um prato',
   'bot.settings_changed': 'Alterou o robô (textos, menu ou dúvidas)',
   'site.settings_changed': 'Alterou redes, Pixel, Google ou aviso do site',
+  'campaign.changed': 'Alterou a campanha de cupom',
   'business_hours.changed': 'Alterou o horário de atendimento',
   'company.profile_changed': 'Alterou os dados da empresa',
   'company.theme_changed': 'Alterou as cores e fontes',

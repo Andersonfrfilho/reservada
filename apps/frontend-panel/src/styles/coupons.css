@@ -1,0 +1,9 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Coupon module screens on the panel palette (the SDK has no colour of its own). */
+.reservada-coupons .acp-root {
+  --acp-accent: var(--teal-dark);
+  --acp-surface: #fff;
+  --acp-text: var(--ink);
+  --acp-radius-base: 12px;
+  font-family: inherit;
+}

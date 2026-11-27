@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test';
 import type { PublicCampaign } from '../api/types';
 import { buildCampaignOfferLine } from './campaignOffer';
 
-const CAMPAIGN: PublicCampaign = { title: 'Inauguração', text: '', discountPercent: 20, validFrom: '2026-12-01', validTo: '2026-12-31', isAutomatic: false, terms: '' };
+const CAMPAIGN: PublicCampaign = { title: 'Inauguração', text: '', discountPercent: 20, validFrom: '2026-12-01', validTo: '2026-12-31', isAutomatic: false, terms: '', capturesLeads: true };
 
 describe('the campaign advertised on a package', () => {
   test('from the list price to the discounted one, with the period and the coupon condition', () => {

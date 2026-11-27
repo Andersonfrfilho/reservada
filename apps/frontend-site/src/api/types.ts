@@ -229,6 +229,8 @@ export type PublicCampaign = {
   // On: the discount applies by itself; off: the card advertises it and the booking needs the coupon.
   readonly isAutomatic: boolean;
   readonly terms: string;
+  // False for an automatic campaign: the discount needs no coupon, so there is no contact to ask for.
+  readonly capturesLeads: boolean;
 };
 export type CouponLeadBody = { readonly name: string; readonly phone: string; readonly email: string; readonly acceptsPrivacy: true };
 export type CouponGrant = { readonly couponCode: string; readonly discountPercent: number; readonly validTo: string | null };

@@ -1,30 +1,30 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { CampaignsWorkspace, CouponsProvider, type RenderSelect } from '@adatechnology/coupons-ui';
+import '@adatechnology/coupons-ui/styles.css';
 
-import { getCampaign } from '@/api/campaignsApi';
-import { useResource } from '@/hooks/useResource';
+import { couponsAdminApi } from '@/coupons/couponsAdminApi';
+import { DateTimeInput } from '@/ui/DateTimeInput';
 import { PageHeader } from '@/ui/PageHeader';
-import { ErrorState, LoadingState } from '@/ui/StateViews';
+import { SelectMenu } from '@/ui/SelectMenu';
 
-import '@/styles/settings.css';
+import '@/styles/coupons.css';
 
-import { CampaignForm } from './campaigns/CampaignForm';
-import { CampaignLeadsList } from './campaigns/CampaignLeadsList';
+const BUSINESS_TIME_ZONE = 'America/Sao_Paulo';
 
+// The panel's select menu (label + listbox) in place of the SDK's own list.
+const renderSelect: RenderSelect = (props) => (
+  <div className="field"><label htmlFor={props.id}>{props.label}</label><SelectMenu {...props} /></div>
+);
+
+// Campaigns, codes, contacts, uses and report of the coupon module (`@adatechnology/coupons-ui`), on the panel palette.
 export function CampaignsPage(): ReactNode {
-  const resource = useResource(getCampaign, []);
-  const [savedCount, setSavedCount] = useState(0);
   return (
     <>
-      <PageHeader title="Campanhas" subtitle="O cupom de desconto do site: quem pediu e o código que vale na reserva." />
-      {resource.isLoading && !resource.data ? <LoadingState /> : null}
-      {resource.error && !resource.data ? <ErrorState message={resource.error} onRetry={resource.reload} /> : null}
-      {resource.data ? (
-        <>
-          <CampaignForm campaign={resource.data} onSaved={(campaign) => { resource.setData(campaign); setSavedCount((count) => count + 1); }} />
-          <CampaignLeadsList refreshKey={savedCount} />
-        </>
-      ) : null}
+      <PageHeader title="Campanhas" subtitle="Cupons de desconto do site e da reserva: o código, a validade, quem pediu e quanto foi usado." />
+      <CouponsProvider adminApi={couponsAdminApi} timeZone={BUSINESS_TIME_ZONE} renderSelect={renderSelect} renderDateTimeInput={(props) => <DateTimeInput {...props} />}>
+        <div className="sdk-panel reservada-coupons"><CampaignsWorkspace /></div>
+      </CouponsProvider>
     </>
   );
 }

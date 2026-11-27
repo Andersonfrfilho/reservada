@@ -16,10 +16,14 @@ export function CampaignStrip(): ReactNode {
   return (
     <>
       <aside className="campaign-strip" aria-label="Cupom de desconto">
-        <button type="button" className="campaign-strip-button" aria-haspopup="dialog" onClick={() => setIsOpen(true)}>
-          <Icon name="sparkles" />
-          <span>Ganhe {campaign.discountPercent}% de desconto</span>
-        </button>
+        {campaign.capturesLeads ? (
+          <button type="button" className="campaign-strip-button" aria-haspopup="dialog" onClick={() => setIsOpen(true)}>
+            <Icon name="sparkles" />
+            <span>Ganhe {campaign.discountPercent}% de desconto</span>
+          </button>
+        ) : (
+          <span className="campaign-strip-button"><Icon name="sparkles" /><span>{campaign.discountPercent}% de desconto na reserva</span></span>
+        )}
         {campaign.validTo !== null && <small>até {formatDate(campaign.validTo)}</small>}
       </aside>
       {isOpen && <CampaignDialog campaign={campaign} onClose={() => setIsOpen(false)} />}

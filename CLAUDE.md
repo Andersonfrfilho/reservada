@@ -22,6 +22,7 @@ runtime por `GET /v1/public/site-config`). Sem configuração, site e painel mos
 - **Spec 004 (produto genérico)** em execução (`specs/004-produto-generico/`): fases 1–4 feitas (empresa como dado, marca,
   pacote da empresa, limpeza do repositório); faltam a trava contra vazamento (Fase 5) e a publicação (Fase 6).
 - **Spec 006 (regras de pacote, unidades, conteúdo rico, Nossa história)** implementada (`specs/006-regras-de-pacote/spec.md`).
+- Alterações do cliente piloto, home e condições (2026-11-27): o pacote da empresa também carrega `campaign` (cupom; o pacote manda, o código gerado é mantido) e `defaultThemePresetId` (a paleta vira o tema real só enquanto não há tema salvo); `siteSettings.stay.notice` (destaque acima do formulário de datas) e `siteSettings.ambientSound.isEnabled` (botão flutuante "Som da natureza", `frontend-site/src/ambient/`: ambiente gerado com Web Audio, sem arquivo, desligado por padrão, só toca depois do clique, volta no primeiro toque da visita seguinte, pausa com a aba oculta; áudio enviado pela empresa ainda não existe). Todo pacote de hospedagem de fim de semana mostra "Fim de semana · sexta Xh a domingo Yh" (`describeWeekendStay`, derivado das regras). "Condições" da landing mostra só o que vale para mais de um pacote (`sharedConditions`); nota de um pacote só aparece no detalhe dele. Notas de pacote aceitam `[texto](/#eventos)` (o robô mostra só o texto: `stripMarkdownLinks`).
 - Spec 005 (filiais) e spec 001 (desenho do produto inteiro, Pacotes B e C, com perguntas abertas) ainda não executadas.
 
 ## Como rodar (local)

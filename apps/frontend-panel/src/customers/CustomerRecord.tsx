@@ -12,6 +12,7 @@ import { ErrorState, LoadingState } from '@/ui/StateViews';
 import { useToast } from '@/ui/Toast';
 
 import { CustomerAvatar } from './CustomerAvatar';
+import { GuestAccountCard } from './GuestAccountCard';
 import { CustomerSummaryCard } from './CustomerSummaryCard';
 import { customersApi } from './customersApi';
 import { fetchSummary, type RecordTabName } from './customerRecordApi';
@@ -88,6 +89,7 @@ export function CustomerRecord({ customerId }: { readonly customerId: string }):
       <div className="record-layout">
         <CustomerSummaryCard key={`${summary.data.tags.join('|')}-${summary.data.notes}`} customerId={customerId} summary={summary.data} canWrite={can('customers:write')} onSaved={summary.reload} />
         <section className="record-main" aria-label="Histórico do cliente">
+          {can('customers:read') ? <GuestAccountCard customerId={customerId} canWrite={can('customers:write')} /> : null}
           <div role="tablist" aria-label="Histórico" className="record-tabs">
             {tabs.map((tab, index) => (
               <button key={tab.id} id={`record-tab-${tab.id}`} type="button" role="tab" aria-selected={tab.id === activeTab} aria-controls="record-panel" tabIndex={tab.id === activeTab ? 0 : -1}

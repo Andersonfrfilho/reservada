@@ -38,3 +38,9 @@ a.res-card { text-decoration: none; color: inherit; }
 .record-panel { min-width: 0; }
 @media (max-width: 1100px) { .record-layout { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 480px) { .record-tab { flex: 1 1 45%; padding: 10px 8px; } }
+.guest-account-card { display: grid; gap: 12px; margin-bottom: 18px; }
+.guest-account-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.guest-account-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.guest-account-facts dt { font-size: 0.8rem; color: var(--ink-soft); }
+.guest-account-facts dd { font-weight: 600; overflow-wrap: anywhere; }
+.guest-account-actions { display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }

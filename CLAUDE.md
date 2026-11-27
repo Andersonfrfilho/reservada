@@ -59,6 +59,7 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   seguida chama a equipe. Conversa do painel = sessão do módulo (`conversations.service.ts`).
   Contatos (nome) em `contacts`, atualizados pelo hook `onMessageReceived`. Simulador: `WHATSAPP_MODE=simulator`,
   `appSecret` aleatório por boot, número de teste com `0` na frente (`toPreviewContact`), sem rota de webhook.
+  Modo híbrido (2026-11-27): com `WHATSAPP_MODE=meta` e `APP_ENV` ≠ `production`, o simulador continua montado (env `SIMULATOR_ENABLED`, padrão ligado, `false` desliga; produção nunca monta). O webhook real e o envio à Meta seguem como são; o simulador entra por um segundo `createMetaWhatsAppModule` só de recebimento, com `appSecret` aleatório por boot (`simulatorIngress.ts`, `whatsapp.simulator`), nunca o `META_APP_SECRET`. `features.previewContacts`/`previewMedia` ligados nesse caso: envio a número com `0` na frente (qualquer tipo de mensagem) vira `preview.<uuid>` sem chamar a Meta, e arquivo do contato de teste vem do storage (nunca baixado da Meta, fim do erro 190). Em produção as rotas `/v1/simulator/*` e `/v1/preview/media` não existem (404). Testes: `whatsappHybrid.test.ts`.
 - SDKs da casa (versões exatas, todas do npm; sem sobreposição local de `dist`): api — `email-provider` 0.2.0, `notification-contracts` 0.7.0, `catalog-contracts` 0.3.0, `catalog-module` 0.4.0, `content-contracts` 0.2.0,
   `content-module` 0.2.0, `customer-contracts` 0.1.1, `customer-module` 0.1.3, `document-intake` 0.2.0, `login-lockout` 0.2.0, `meta-whatsapp-contracts` 0.13.0,
   `meta-whatsapp-module` 0.16.0, `module-http` 0.3.0, `notification-module` 0.8.0, `secret-envelope` 0.1.0, `user-contracts` 0.6.0, `user-module` 0.6.0; painel — `content-contracts` 0.2.0, `content-ui` 0.4.0,
@@ -183,7 +184,7 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   `whatsapp_media_objects`, migration 0016) e hook `onMediaReceived` -> `ingestInboundMedia`. Download por link
   assinado de 5 min (`mediaUrlSigner.ts`, `GET /v1/whatsapp/files/:token`, `nosniff`, `Content-Disposition`); lista `GET /v1/whatsapp/documents` (busca, tipo, período, quem
   enviou; `conversations:manage`), link `GET /v1/whatsapp/documents/url`, exclusão só `bot:manage`. Simulador: `POST /v1/preview/media` + comandos `media`/`audio`
-  (`features.previewMedia`, só `WHATSAPP_MODE=simulator`). `GET /v1/whatsapp/connection` (`bot:manage`) mostra modo de teste ou credenciais configuradas, sem segredo.
+  (`features.previewMedia`, onde o simulador está montado: `WHATSAPP_MODE=simulator` ou híbrido fora de produção). `GET /v1/whatsapp/connection` (`bot:manage`) mostra modo de teste ou credenciais configuradas (e `isSimulatorEnabled`), sem segredo.
   Painel: grupo "WhatsApp" no menu (Conversas, Documentos `/painel/documentos`, Respostas rápidas `/painel/whatsapp/respostas`, Conexão `/painel/whatsapp/conexao`);
   `SdkSelectSkin` troca o `<select>` nativo das telas dos SDKs pelo `SelectMenu`.
 - Sino da equipe (2026-11-26): `notification-module` (canal inbox, SSE em `/v1/notifications/stream`) + `notification-ui` (`NotificationBell`/`NotificationList`) no topo do painel

@@ -45,6 +45,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'reservation.updated': 'Editou uma reserva',
   'reservation.status_changed': 'Mudou o status de uma reserva',
   'reservation.companions_changed': 'Alterou os acompanhantes',
+  'reservation.welcome_changed': 'Alterou a surpresa de boas-vindas',
   'reservation.rescheduled_by_guest': 'O hóspede trocou a data da reserva',
   'order.status_changed': 'Mudou o status de um pedido',
   'package.price_changed': 'Mudou o preço de um pacote',

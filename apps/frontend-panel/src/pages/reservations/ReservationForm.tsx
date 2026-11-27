@@ -6,10 +6,12 @@ import { errorMessage } from '@/api/http';
 import { createReservation, replaceCompanions, updateReservation } from '@/api/reservationsApi';
 import type { Companion, Reservation, ReservationInput } from '@/api/types';
 import { getReservation } from '@/api/reservationsApi';
+import type { WelcomeBody } from '@/lib/welcome';
 import { useResource } from '@/hooks/useResource';
 import { buildRows, toInputs, toRow, validateRows, type CompanionRow, type RowErrors } from '@/lib/companionRows';
 import { todayIsoDate } from '@/lib/format';
 import { KIND_LABEL } from '@/lib/labels';
+import { EMPTY_WELCOME, toWelcomeBody, validateWelcome, welcomeFromBody, type WelcomeDraft, type WelcomeErrors } from '@/lib/welcome';
 import { DEFAULT_PARTY, partyFromReservation, toPartyBody, validateParty, type PartyDraft, type PartyErrors } from '@/lib/party';
 import { DateRangePicker } from '@/ui/dateRange/DateRangePicker';
 import { parseIso, toIso } from '@/ui/dateRange/dateHelpers';
@@ -20,10 +22,11 @@ import { useToast } from '@/ui/Toast';
 
 import { CompanionsAccordion } from './CompanionsAccordion';
 import { PartyFields } from './PartyFields';
+import { WelcomeSection } from './WelcomeSection';
 
 type ReservationFormProps = { reservation?: Reservation; onClose: () => void; onSaved: (saved: Reservation) => void };
 type FormErrors = Partial<Record<'guestName' | 'guestPhone' | 'guestEmail' | 'checkIn' | 'checkOut', string>>;
-type FormValues = Omit<ReservationInput, 'adults' | 'children' | 'childrenAges'>;
+type FormValues = Omit<ReservationInput, 'adults' | 'children' | 'childrenAges' | 'childrenMonths' | 'cribsNeeded' | keyof WelcomeBody>;
 
 function validate(values: FormValues): FormErrors {
   const errors: FormErrors = {};
@@ -46,6 +49,10 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
     checkOut: reservation?.checkOut ?? null, notes: reservation?.notes ?? '',
   });
   const [party, setParty] = useState<PartyDraft>(reservation ? partyFromReservation(reservation) : DEFAULT_PARTY);
+  const [welcome, setWelcome] = useState<WelcomeDraft | undefined>(undefined);
+  const [welcomeErrors, setWelcomeErrors] = useState<WelcomeErrors>({});
+  // A stored surprise lives in the detail; until it arrives (or when it is a new reservation) the draft is the typed one or empty.
+  const effectiveWelcome: WelcomeDraft = welcome ?? (detail.data ? welcomeFromBody(detail.data.welcome) : EMPTY_WELCOME);
   const [partyErrors, setPartyErrors] = useState<PartyErrors>({});
   const [typedRows, setTypedRows] = useState<readonly CompanionRow[] | undefined>(undefined);
   const [rowErrors, setRowErrors] = useState<Readonly<Record<number, RowErrors>>>({});
@@ -76,14 +83,16 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
     const found = validate(values);
     const foundParty = validateParty({ party });
     const foundRows = validateRows({ rows, isCompany });
+    const foundWelcome = validateWelcome(effectiveWelcome);
+    setWelcomeErrors(foundWelcome);
     setErrors(found);
     setPartyErrors(foundParty);
     setRowErrors(foundRows);
-    if (Object.keys(found).length > 0 || Object.keys(foundParty).length > 0 || Object.keys(foundRows).length > 0) return;
+    if (Object.keys(found).length > 0 || Object.keys(foundParty).length > 0 || Object.keys(foundRows).length > 0 || Object.keys(foundWelcome).length > 0) return;
     setIsSaving(true);
     setApiError(undefined);
     try {
-      const body = { ...values, ...toPartyBody(party) };
+      const body = { ...values, ...toPartyBody(party), ...(reservation && welcome === undefined ? {} : toWelcomeBody(effectiveWelcome)) };
       const companions = toInputs({ rows, isCompany });
       let saved: Reservation;
       if (reservation) {
@@ -133,7 +142,8 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
             </Field>
           </div>
           <div className="is-wide"><PartyFields party={party} errors={partyErrors} onChange={(next) => { setParty(next); setPartyErrors({}); }} /></div>
-          <div className="is-wide"><CompanionsAccordion rows={rows} errors={rowErrors} isCompany={isCompany} onChange={(next) => { setTypedRows(next); setRowErrors({}); }} /></div>
+          <div className="is-wide"><CompanionsAccordion rows={rows} months={party.months} errors={rowErrors} isCompany={isCompany} onChange={(next) => { setTypedRows(next); setRowErrors({}); }} /></div>
+          <div className="is-wide"><WelcomeSection welcome={effectiveWelcome} errors={welcomeErrors} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} /></div>
           <div className="is-wide">
             <Field label="Observações">
               {(props) => <textarea {...props} value={values.notes} onChange={(event) => patch({ notes: event.target.value })} />}

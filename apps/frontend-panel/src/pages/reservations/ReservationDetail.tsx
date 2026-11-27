@@ -17,6 +17,7 @@ import { ErrorState, LoadingState } from '@/ui/StateViews';
 import { useToast } from '@/ui/Toast';
 
 import { CompanyBlock } from './CompanyBlock';
+import { WelcomeBlock } from './WelcomeBlock';
 import { CompanionsDialog } from './CompanionsDialog';
 import { CompanionsSection } from './CompanionsSection';
 import { ReplyPanel } from './ReplyPanel';
@@ -65,7 +66,7 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
       {!reservation && !resource.error ? <LoadingState /> : null}
       {reservation ? (
         <>
-          <div className="row"><Chip tone={RESERVATION_STATUS_TONE[reservation.status]}>{RESERVATION_STATUS_LABEL[reservation.status]}</Chip><Chip tone="peach">{CHANNEL_LABEL[reservation.channel]}</Chip><Chip tone={KIND_TONE[reservation.kind]}>{KIND_LABEL[reservation.kind]}</Chip>{reservation.requestType === 'quote' ? <Chip tone="amber">Pedido de orçamento</Chip> : null}</div>
+          <div className="row"><Chip tone={RESERVATION_STATUS_TONE[reservation.status]}>{RESERVATION_STATUS_LABEL[reservation.status]}</Chip><Chip tone="peach">{CHANNEL_LABEL[reservation.channel]}</Chip><Chip tone={KIND_TONE[reservation.kind]}>{KIND_LABEL[reservation.kind]}</Chip>{reservation.requestType === 'quote' ? <Chip tone="amber">Pedido de orçamento</Chip> : null}{reservation.hasSurprise ? <Chip tone="green">Surpresa</Chip> : null}{reservation.cribsNeeded > 0 ? <Chip tone="teal">{reservation.cribsNeeded === 1 ? 'Berço' : `${reservation.cribsNeeded} berços`}</Chip> : null}</div>
           <dl className="detail-grid detail-section">
             <div><dt>Hóspede</dt><dd>{reservation.guestName}</dd></div>
             <div><dt>Telefone</dt><dd>{reservation.guestPhoneFormatted}</dd></div>
@@ -81,6 +82,7 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
             <div className="is-wide"><dt>Observações</dt><dd>{reservation.notes || '—'}</dd></div>
             {reservation.statusNote ? <div className="is-wide"><dt>Nota do status</dt><dd>{reservation.statusNote}</dd></div> : null}
           </dl>
+          {reservation.hasSurprise || reservation.welcome.bookerGender !== null || reservation.companions.some((companion) => companion.gender !== null) ? <WelcomeBlock welcome={reservation.welcome} companions={reservation.companions} /> : null}
           {reservation.company ? <CompanyBlock company={reservation.company} /> : null}
           {reservation.guests > 1 || reservation.companions.length > 0 ? <CompanionsSection companions={reservation.companions} guests={reservation.guests} partyLabel={describePartyDraft(partyFromReservation(reservation))} isCompany={reservation.billingKind === 'company'} onEdit={() => setIsEditingCompanions(true)} /> : null}
           <section className="detail-section">

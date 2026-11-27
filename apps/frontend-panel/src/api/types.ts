@@ -1,4 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { WelcomeBody } from '../../../api/src/shared/booking/welcomeDraft';
+import type { Gender } from '../../../api/src/shared/booking/welcomeOptions';
+
 export type Role = 'owner' | 'manager' | 'front_desk';
 export type Permission =
   | 'conversations:manage' | 'reservations:manage' | 'orders:manage' | 'catalog:read' | 'catalog:manage' | 'content:manage'
@@ -43,8 +46,11 @@ export type ReservationInput = {
   adults: number;
   children: number;
   childrenAges: number[];
+  // Months (1-11) of each child under 1 year, parallel to `childrenAges` (null = not told), and the cribs the house puts for babies (0-2).
+  childrenMonths: (number | null)[];
+  cribsNeeded: number;
   notes: string;
-};
+} & Partial<WelcomeBody>;
 export type BillingCompany = {
   cnpj: string; cnpjFormatted: string; legalName: string; tradeName: string; cnpjStatus: string | null; isCnpjVerified: boolean;
   address: { postalCode: string; street: string; streetNumber: string; complement: string; district: string; city: string; state: string } | null;
@@ -68,6 +74,8 @@ export type Reservation = Omit<ReservationInput, 'kind'> & {
   couponDiscountPercent: number | null;
   discountedPriceCents: number | null;
   companionsCount: number;
+  // The list only flags that the guest left a surprise; the content is in the detail.
+  hasSurprise: boolean;
   billingKind: 'person' | 'company';
   company: BillingCompany | null;
   companionDocumentsMasked: string[];
@@ -78,12 +86,12 @@ export type Reservation = Omit<ReservationInput, 'kind'> & {
 export type CompanionAgeGroup = 'adult' | 'child';
 export type CompanionDocumentKind = 'cpf' | 'cnpj' | 'rg';
 export type Companion = {
-  id: string; name: string; ageGroup: CompanionAgeGroup; slot: number; childAge: number | null; dietaryNotes: string; notes: string;
+  id: string; name: string; ageGroup: CompanionAgeGroup; slot: number; childAge: number | null; dietaryNotes: string; notes: string; gender: Gender | null;
   // The document only ever comes masked; `phone` is digits with the country code.
   documentKind: CompanionDocumentKind | null; documentMasked: string | null; phone: string | null; phoneFormatted: string | null;
 };
 // `id` without `document` keeps the stored document (company bookings only).
-export type CompanionInput = Pick<Companion, 'name' | 'ageGroup' | 'childAge' | 'dietaryNotes' | 'notes'> & { id?: string; slot?: number; document?: string | null; phone?: string | null };
+export type CompanionInput = Pick<Companion, 'name' | 'ageGroup' | 'childAge' | 'dietaryNotes' | 'notes'> & { id?: string; slot?: number; gender?: Gender | null; document?: string | null; phone?: string | null };
 export type AuditEntry = {
   id: string;
   action: string;
@@ -93,7 +101,7 @@ export type AuditEntry = {
   targetKind?: string;
   targetId?: string;
 };
-export type ReservationDetail = Reservation & { companions: Companion[]; history: AuditEntry[] };
+export type ReservationDetail = Reservation & { welcome: WelcomeBody; companions: Companion[]; history: AuditEntry[] };
 export type ReplySuggestion = { conversationId: string | null; text: string; isWindowOpen: boolean };
 export type Pagination = { total: number; page: number; perPage: number };
 export type Paged<TItem> = { data: TItem[]; pagination: Pagination };

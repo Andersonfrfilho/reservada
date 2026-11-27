@@ -4,10 +4,14 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { formatCompanionDocumentInput, normalizePersonName } from '@/lib/brazilianDocuments';
 import { isRowEmpty, type CompanionRow, type RowErrors } from '@/lib/companionRows';
 import { describeChildAge } from '@/lib/companions';
+import { WELCOME_PURPOSE } from '@/lib/welcome';
+import { BABY_MAXIMUM_AGE } from '@/lib/party';
 import { maskPhone } from '@/lib/phoneMask';
 import { AccordionItem } from '@/ui/Accordion';
 import { Icon } from '@/ui/Icon';
 import { Field } from '@/ui/Field';
+
+import { GenderSelect } from './GenderSelect';
 
 import '@/ui/accordion.css';
 
@@ -16,17 +20,33 @@ const VISIBLE_LIMIT = 12;
 
 type CompanionsAccordionProps = {
   rows: readonly CompanionRow[];
+  // Months of each child under 1 year (party order), for the baby titles.
+  months?: readonly string[];
   errors: Readonly<Record<number, RowErrors>>;
   isCompany: boolean;
   onChange: (rows: readonly CompanionRow[]) => void;
 };
 
-function titleOf(row: CompanionRow): string {
-  return row.ageGroup === 'child' ? `Criança ${row.slot + 1} — ${row.childAge === '' ? 'idade não informada' : describeChildAge(Number(row.childAge))}` : `Acompanhante ${row.slot + 1} — Adulto`;
+type PersonKind = 'adult' | 'child' | 'baby';
+
+function kindOf(row: CompanionRow): PersonKind {
+  if (row.ageGroup === 'adult') return 'adult';
+  return row.childAge !== '' && Number(row.childAge) <= BABY_MAXIMUM_AGE ? 'baby' : 'child';
+}
+
+// "Acompanhante 1 — Adulto", "Criança 1 — 6 anos", "Bebê 1 — 8 meses" (babies and children are numbered apart).
+function titleOf(params: { row: CompanionRow; rows: readonly CompanionRow[]; months: readonly string[] }): string {
+  const { row } = params;
+  const kind = kindOf(row);
+  if (kind === 'adult') return `Acompanhante ${row.slot + 1} — Adulto`;
+  const ordinal = params.rows.filter((other) => other.ageGroup === 'child' && other.slot <= row.slot && kindOf(other) === kind).length;
+  const months = params.months[row.slot] ?? '';
+  const age = row.childAge === '' ? 'idade não informada' : describeChildAge({ age: Number(row.childAge), months: months === '' ? null : Number(months) });
+  return `${kind === 'baby' ? 'Bebê' : 'Criança'} ${ordinal} — ${age}`;
 }
 
 // One collapsible section per person besides the booker, from the counts; all optional unless the booking is for a company.
-export function CompanionsAccordion({ rows, errors, isCompany, onChange }: CompanionsAccordionProps): ReactNode {
+export function CompanionsAccordion({ rows, months = [], errors, isCompany, onChange }: CompanionsAccordionProps): ReactNode {
   const [openKeys, setOpenKeys] = useState<ReadonlySet<number>>(new Set());
   const [isShowingAll, setIsShowingAll] = useState(false);
   const errorKeys = Object.keys(errors).join(',');
@@ -85,7 +105,7 @@ export function CompanionsAccordion({ rows, errors, isCompany, onChange }: Compa
           const found = errors[row.key];
           const isFilled = !isRowEmpty(row);
           return (
-            <AccordionItem key={row.key} title={titleOf(row)} summary={row.name.trim() || undefined} icon={row.ageGroup === 'child' ? 'child' : 'contact'} isOpen={openKeys.has(row.key)} onToggle={() => toggle(row.key)}
+            <AccordionItem key={row.key} title={titleOf({ row, rows, months })} summary={row.name.trim() || undefined} icon={{ adult: 'contact', child: 'child', baby: 'baby' }[kindOf(row)] as 'contact' | 'child' | 'baby'} isOpen={openKeys.has(row.key)} onToggle={() => toggle(row.key)}
               status={found !== undefined ? { label: 'Falta', tone: 'error' } : isFilled ? { label: 'Preenchido', tone: 'done' } : { label: isCompany ? 'Obrigatório' : 'Opcional', tone: 'neutral' }}>
               <div className="form-grid">
                 <div className="is-wide">
@@ -99,6 +119,9 @@ export function CompanionsAccordion({ rows, errors, isCompany, onChange }: Compa
                     {(props) => <input {...props} type="tel" inputMode="tel" placeholder="(00) 00000-0000" maxLength={15} autoComplete="off" value={row.phone} onChange={(event) => patch(row.key, { phone: maskPhone(event.target.value) })} />}
                   </Field>
                 ) : null}
+                <Field label="Gênero (opcional)" hint={WELCOME_PURPOSE}>
+                  {(props) => <GenderSelect id={props.id} label="Gênero" value={row.gender} onChange={(gender) => patch(row.key, { gender })} />}
+                </Field>
                 <Field label="Restrição alimentar (opcional)">
                   {(props) => <input {...props} value={row.dietaryNotes} maxLength={200} onChange={(event) => patch(row.key, { dietaryNotes: event.target.value })} />}
                 </Field>

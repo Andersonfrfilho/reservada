@@ -6,7 +6,12 @@ import type { Application } from '@/app';
 import { closeDatabase, database, type Database } from '../connection';
 import { readDemoArguments, resolveDemoTenant, write } from './demoCli';
 import { seedDemoConversations, type DemoConversationsResult } from './demoConversations';
+import { seedDemoCustomers } from './demoCustomers';
+import { seedDemoNotices } from './demoNotices';
+import { seedDemoOrders } from './demoOrders';
+import { seedDemoReservations } from './demoReservations';
 import { createDemoApplication } from './demoRuntime';
+import { settleFutureRequests } from './demoSettle';
 import { findDemoScope, isScopeEmpty } from './demoScope';
 import { DemoStaff } from './demoStaff';
 
@@ -20,15 +25,27 @@ export type DemoSeedParams = {
 
 export type DemoSeedResult =
   | { readonly isAlreadySeeded: true }
-  | { readonly isAlreadySeeded: false; readonly conversations: DemoConversationsResult };
+  | {
+    readonly isAlreadySeeded: false;
+    readonly customers: number;
+    readonly reservations: number;
+    readonly orders: number;
+    readonly notices: number;
+    readonly conversations: DemoConversationsResult;
+  };
 
 export async function seedDemoData(params: DemoSeedParams): Promise<DemoSeedResult> {
   const { application, tenantId } = params;
   if (!isScopeEmpty(await findDemoScope({ database: params.database, tenantId }))) return { isAlreadySeeded: true };
   await application.seedBotFlows(tenantId);
   const staff = await DemoStaff.find({ application, tenantId });
+  const customers = await seedDemoCustomers({ application, tenantId });
+  const reservations = await seedDemoReservations({ database: params.database, tenantId, staffId: staff?.staffId, isFutureBlocking: params.isFutureBlocking });
+  const orders = await seedDemoOrders({ database: params.database, tenantId, staffId: staff?.staffId });
   const conversations = await seedDemoConversations({ application, database: params.database, tenantId, staff });
-  return { isAlreadySeeded: false, conversations };
+  if (!params.isFutureBlocking) await settleFutureRequests({ database: params.database, tenantId, staffId: staff?.staffId });
+  const notices = await seedDemoNotices({ application, database: params.database, tenantId, reservations: reservations.views, orders: orders.views });
+  return { isAlreadySeeded: false, customers, reservations: reservations.views.length, orders: orders.views.length, notices, conversations };
 }
 
 async function main(): Promise<number> {

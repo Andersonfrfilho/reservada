@@ -49,12 +49,15 @@ async function main(): Promise<void> {
   const real = await fingerprint();
   const seeded = await seedDemoData({ application, database, tenantId: tenant.id, isFutureBlocking: false });
   const withDemo = await fingerprint();
+  const demoReservations = await database.execute<{ status: string; holding_future: string }>(sql`SELECT status, count(*) FILTER (WHERE check_in >= current_date AND status IN ('pending', 'confirmed'))::text AS holding_future
+    FROM reservations WHERE guest_phone ~ '5500900003' GROUP BY status`);
+  const orderStatuses = await database.execute<{ status: string }>(sql`SELECT DISTINCT status FROM advance_orders WHERE customer_name LIKE '%Exemplo'`);
   const second = await seedDemoData({ application, database, tenantId: tenant.id, isFutureBlocking: false });
   const afterSecond = await fingerprint();
   const cleared = await clearDemoData({ database, application, tenantId: tenant.id });
   const afterClear = await fingerprint();
   const clearedAgain = await clearDemoData({ database, application, tenantId: tenant.id });
-  process.stdout.write(`RESULT ${JSON.stringify({ real, seeded, withDemo, second, afterSecond, cleared, afterClear, clearedAgain })}\n`);
+  process.stdout.write(`RESULT ${JSON.stringify({ demoReservations, orderStatuses: orderStatuses.map((row) => row.status), real, seeded, withDemo, second, afterSecond, cleared, afterClear, clearedAgain })}\n`);
   await closeDatabase();
 }
 

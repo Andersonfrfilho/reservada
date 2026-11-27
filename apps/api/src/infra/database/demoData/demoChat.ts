@@ -11,8 +11,15 @@ type PreviewCommand = Parameters<Application['whatsapp']['module']['webhook']['b
 type ChatOption = { readonly id: string; readonly title: string };
 
 const SIGNATURE_PREFIX = 'sha256=';
+const RECENT_BOT_MESSAGES = 3;
 
-export class DemoScriptError extends Error {}
+export class DemoScriptError extends Error {
+  // Shown by describeError, so a failed scenario says which option was missing (option ids carry no personal data).
+  constructor(readonly code: string) {
+    super(code);
+    this.name = 'DemoScriptError';
+  }
+}
 
 export type DemoChatParams = { readonly application: Application; readonly tenantId: string; readonly person: DemoPerson };
 
@@ -29,21 +36,20 @@ export class DemoChat {
   }
 
   async pick(match: string | RegExp): Promise<void> {
-    const last = await this.lastBotMessage();
-    const found = this.optionsOf(last).find((option) => (typeof match === 'string' ? option.id === match : match.test(option.title) || match.test(option.id)));
-    if (!found || !last) throw new DemoScriptError(`option ${String(match)} not offered`);
-    const reply = { id: found.id, title: found.title };
-    await this.deliver(last.payload?.type === 'button' ? { kind: 'buttonReply', from: this.phone, reply } : { kind: 'listReply', from: this.phone, reply });
+    const isMatch = (option: ChatOption): boolean => (typeof match === 'string' ? option.id === match : match.test(option.title) || match.test(option.id));
+    const found = await this.findOffer(isMatch);
+    if (!found) throw new DemoScriptError(`option-not-offered:${String(match)}`);
+    await this.deliver(found.message.payload?.type === 'button' ? { kind: 'buttonReply', from: this.phone, reply: found.option } : { kind: 'listReply', from: this.phone, reply: found.option });
   }
 
   async offers(optionId: string): Promise<boolean> {
-    return this.optionsOf(await this.lastBotMessage()).some((option) => option.id === optionId);
+    return (await this.findOffer((option) => option.id === optionId)) !== undefined;
   }
 
   async pickFirst(): Promise<void> {
-    const first = this.optionsOf(await this.lastBotMessage())[0];
-    if (!first) throw new DemoScriptError('no option to pick');
-    await this.pick(first.id);
+    const first = await this.findOffer(() => true);
+    if (!first) throw new DemoScriptError('option-not-offered:first');
+    await this.pick(first.option.id);
   }
 
   async sendFile(file: { readonly mediaType: 'image' | 'document'; readonly buffer: Buffer; readonly mimeType: string; readonly filename: string; readonly caption?: string }): Promise<void> {
@@ -68,8 +74,14 @@ export class DemoChat {
     return session ? conversationsService.messages({ tenantId: this.params.tenantId, conversationId: session.id, limit: 200 }) : [];
   }
 
-  private async lastBotMessage(): Promise<MessagePayloadView | undefined> {
-    return (await this.messages()).filter((message) => message.direction === 'outbound' && message.sender === 'bot').at(-1);
+  // Messages sent in the same millisecond have no reliable order, so the answer's options are looked for in the bot's last few messages.
+  private async findOffer(isMatch: (option: ChatOption) => boolean): Promise<{ readonly message: MessagePayloadView; readonly option: ChatOption } | undefined> {
+    const recent = (await this.messages()).filter((message) => message.direction === 'outbound' && message.sender === 'bot').slice(-RECENT_BOT_MESSAGES).reverse();
+    for (const message of recent) {
+      const option = this.optionsOf(message).find(isMatch);
+      if (option) return { message, option: { id: option.id, title: option.title } };
+    }
+    return undefined;
   }
 
   private optionsOf(message: MessagePayloadView | undefined): ChatOption[] {

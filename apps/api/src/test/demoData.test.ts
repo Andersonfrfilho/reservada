@@ -10,8 +10,10 @@ setDefaultTimeout(300_000);
 
 type Fingerprint = Record<string, { count: number; ids: string }>;
 type RoundTrip = {
+  demoReservations: { status: string; holding_future: string }[];
+  orderStatuses: string[];
   real: Fingerprint; withDemo: Fingerprint; afterSecond: Fingerprint; afterClear: Fingerprint;
-  seeded: { isAlreadySeeded: boolean; conversations: { created: number; failed: string[]; skipped: string[] } };
+  seeded: { isAlreadySeeded: boolean; customers: number; reservations: number; orders: number; notices: number; conversations: { created: number; failed: string[]; skipped: string[] } };
   second: { isAlreadySeeded: boolean };
   cleared: Record<string, number>;
   clearedAgain: Record<string, number>;
@@ -51,6 +53,19 @@ describe('demo data seed and clear', () => {
     expect(result.seeded.conversations.created).toBe(15);
     expect(result.withDemo['sessions']?.count).toBe((result.real['sessions']?.count ?? 0) + 15);
     expect(result.withDemo['messages']?.count).toBeGreaterThan((result.real['messages']?.count ?? 0) + 100);
+  });
+
+  test('reservations come in every status and no future one holds a date', () => {
+    expect(result.demoReservations.map((row) => row.status).sort()).toEqual(['cancelled', 'confirmed', 'pending', 'refused']);
+    expect(result.demoReservations.every((row) => row.holding_future === '0')).toBe(true);
+    expect(result.seeded.reservations).toBeGreaterThanOrEqual(20);
+  });
+
+  test('customers, orders and team notices are made too', () => {
+    expect(result.seeded.customers).toBe(20);
+    expect(result.seeded.orders).toBeGreaterThan(0);
+    expect(result.orderStatuses.sort()).toEqual(['cancelled', 'confirmed', 'delivered', 'pending']);
+    expect(result.seeded.notices).toBeGreaterThan(0);
   });
 
   test('running it twice does not duplicate anything', () => {

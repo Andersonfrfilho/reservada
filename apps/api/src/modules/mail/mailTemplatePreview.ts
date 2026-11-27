@@ -7,6 +7,7 @@ import { LOGO_CONTENT_ID, MAIL_CHANNEL, MAIL_LOCALE, MAIL_TEMPLATE_KEY } from '.
 import { buildReservationListHtml, buildSystemHtmlVariables, mailKindOf, safeBrandColor, type MailButton, type MailContact, type ReservationListItem } from './mailLayout';
 import catalog from './mailTemplates.json';
 import { UnsafeEmailTemplateError, createEmailTemplateRenderer } from './emailRenderer';
+import { markEmailForEnvironment } from './mailEnvironmentMark';
 const PREVIEW_TTL_MS = 10 * 60 * 1000;
 const PREVIEW_MAX_DOCUMENTS = 200;
 const ACCOUNT_LABEL = 'Ver minha conta';
@@ -40,6 +41,8 @@ export type TemplatePreviewParams = {
   // Short-lived signed link to the company logo; absent means the initials block, like the sent e-mail.
   readonly logoUrl: string | undefined;
   readonly buttonUrl: string;
+  // Outside production: the preview carries the same prefix and banner the send does.
+  readonly isEnvironmentMarked?: boolean;
 };
 
 function sampleValues(params: TemplatePreviewParams): Record<string, string> {
@@ -61,7 +64,10 @@ export async function renderTemplatePreview(params: TemplatePreviewParams): Prom
   const payload = { ...values, ...dailyTables, ...system, logoHtml: system.logoHtml.replaceAll(`cid:${LOGO_CONTENT_ID}`, params.logoUrl ?? '') };
   try {
     const rendered = await createEmailTemplateRenderer().render({ channel: MAIL_CHANNEL, locale: MAIL_LOCALE, body: params.body, subject: params.subject, payload });
-    return { html: rendered.html ?? '', subject: rendered.title };
+    const preview = { html: rendered.html ?? '', subject: rendered.title };
+    if (!params.isEnvironmentMarked) return preview;
+    const marked = markEmailForEnvironment({ ...preview, text: '' });
+    return { html: marked.html, subject: marked.subject };
   } catch (error: unknown) {
     if (error instanceof UnsafeEmailTemplateError) throw new ValidationError('O modelo tem HTML que e-mail não aceita', { rules: error.rules });
     throw error;

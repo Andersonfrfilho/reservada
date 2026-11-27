@@ -7,7 +7,7 @@ import { database } from '@/infra/database/connection';
 import { auditEvents } from '@/infra/database/schema';
 
 import { buildValidCpf } from './cpfFixture';
-import { listOutbox, settleMail, waitForMail } from './mailSupport';
+import { listOutbox, settleMail, waitForMail, markedSubject } from './mailSupport';
 import { createTestContext, dataOf, guestSignUpBody, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 setDefaultTimeout(30_000);
@@ -28,7 +28,7 @@ beforeAll(async () => {
       body: { kind: 'event', guestName: 'Ana Souza', guestPhone: phone, guestEmail: `ana${seed}@exemplo.test`, guestCpf: buildValidCpf(9100 + seed), checkIn: `2031-06-1${seed}`, checkOut: null, guests: 2, notes: '', acceptsPrivacy: true },
     });
   }
-  await waitForMail((mail) => mail.subject.startsWith('Recebemos seu pedido'));
+  await waitForMail((mail) => mail.subject.startsWith(markedSubject('Recebemos seu pedido')));
   await settleMail();
 }, HOOK_TIMEOUT_MILLISECONDS);
 

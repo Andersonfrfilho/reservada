@@ -8,7 +8,7 @@ import { reservations, tenants } from '@/infra/database/schema';
 import { addDaysToIso, readLocalClock } from '@/shared/time/dates';
 
 import { buildValidCpf } from './cpfFixture';
-import { listOutbox, settleMail, tokenOf, waitForMail } from './mailSupport';
+import { listOutbox, settleMail, tokenOf, waitForMail, markedSubject } from './mailSupport';
 import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 setDefaultTimeout(30_000);
@@ -66,10 +66,10 @@ const countOf = async (match: (subject: string, to: string) => boolean) => (awai
 describe('mails around a reservation', () => {
   test('a request sends the guest a receipt and the team a notice, with the guest text escaped', async () => {
     const { guest, code } = await requestReservation();
-    const receipt = await waitForMail((mail) => mail.toAddress === guest.guestEmail && mail.subject === `Recebemos seu pedido de reserva ${code}`);
+    const receipt = await waitForMail((mail) => mail.toAddress === guest.guestEmail && mail.subject === markedSubject(`Recebemos seu pedido de reserva ${code}`));
     expect(receipt.html).toContain(code);
     expect(receipt.html).not.toContain('<b>souza');
-    const notice = await waitForMail((mail) => mail.toAddress === OWNER && mail.subject === `Nova pré-reserva ${code}`);
+    const notice = await waitForMail((mail) => mail.toAddress === OWNER && mail.subject === markedSubject(`Nova pré-reserva ${code}`));
     expect(notice.html).toContain('&lt;b&gt;souza');
     expect(receipt.textBody).toContain(code);
     expect(receipt.textBody).not.toContain('<');
@@ -79,7 +79,7 @@ describe('mails around a reservation', () => {
     const { guest, code, id } = await requestReservation();
     const response = await context.request({ method: 'POST', path: `/v1/reservations/${id}/status`, token: ownerToken, body: { status: 'confirmed' } });
     expect(response.status).toBe(200);
-    const confirmed = await waitForMail((mail) => mail.toAddress === guest.guestEmail && mail.subject === `Reserva ${code} confirmada`);
+    const confirmed = await waitForMail((mail) => mail.toAddress === guest.guestEmail && mail.subject === markedSubject(`Reserva ${code} confirmada`));
     const attachment = (confirmed.attachments as { filename: string; url: string; contentType: string }[]).find((candidate) => candidate.filename === 'reserva.ics');
     expect(attachment).toMatchObject({ filename: 'reserva.ics', contentType: 'text/calendar' });
     const path = (attachment?.url ?? '').replace(/^https?:\/\/[^/]+/, '');
@@ -91,17 +91,17 @@ describe('mails around a reservation', () => {
     expect(tampered?.status).toBe(404);
     for (let repeat = 0; repeat < 3; repeat += 1) context.application.services.reservationsService.publish({ tenantId, reservationId: id });
     await settleMail();
-    expect(await countOf((subject, to) => to === guest.guestEmail && subject === `Reserva ${code} confirmada`)).toBe(1);
+    expect(await countOf((subject, to) => to === guest.guestEmail && subject === markedSubject(`Reserva ${code} confirmada`))).toBe(1);
   });
 
   test('cancelling and refusing tell the guest, each once', async () => {
     const cancelled = await requestReservation();
     await context.request({ method: 'POST', path: `/v1/reservations/${cancelled.id}/status`, token: ownerToken, body: { status: 'cancelled' } });
-    const mail = await waitForMail((candidate) => candidate.toAddress === cancelled.guest.guestEmail && candidate.subject === `Sobre sua reserva ${cancelled.code}`);
+    const mail = await waitForMail((candidate) => candidate.toAddress === cancelled.guest.guestEmail && candidate.subject === markedSubject(`Sobre sua reserva ${cancelled.code}`));
     expect(mail.html).toContain('Sua reserva foi cancelada');
     const refused = await requestReservation();
     await context.request({ method: 'POST', path: `/v1/reservations/${refused.id}/status`, token: ownerToken, body: { status: 'refused' } });
-    const refusal = await waitForMail((candidate) => candidate.toAddress === refused.guest.guestEmail && candidate.subject === `Sobre sua reserva ${refused.code}`);
+    const refusal = await waitForMail((candidate) => candidate.toAddress === refused.guest.guestEmail && candidate.subject === markedSubject(`Sobre sua reserva ${refused.code}`));
     expect(refusal.html).toContain('Não foi possível confirmar sua reserva');
   });
 
@@ -125,7 +125,7 @@ describe('scheduled mails are idempotent', () => {
     const pending = await createDirect({ checkIn: inDays(2), status: 'pending' });
     await context.application.mailJobs.runDue();
     await context.application.mailJobs.runDue();
-    await waitForMail((mail) => mail.toAddress === booked.guestEmail && mail.subject === `Sua reserva ${booked.code} é em breve`);
+    await waitForMail((mail) => mail.toAddress === booked.guestEmail && mail.subject === markedSubject(`Sua reserva ${booked.code} é em breve`));
     await context.application.mailJobs.runDue();
     await settleMail();
     expect(await countOf((subject, to) => to === booked.guestEmail && subject.includes('é em breve'))).toBe(1);
@@ -136,15 +136,15 @@ describe('scheduled mails are idempotent', () => {
     const stay = await createDirect({ checkIn: inDays(-3), checkOut: inDays(-1), kind: 'lodging' });
     await context.application.mailJobs.runDue();
     await settleMail();
-    expect(await countOf((subject, to) => to === stay.guestEmail && subject.startsWith('Como foi sua estadia'))).toBe(0);
+    expect(await countOf((subject, to) => to === stay.guestEmail && subject.startsWith(markedSubject('Como foi sua estadia')))).toBe(0);
     const tenant = await context.application.services.tenantsService.findById(tenantId);
     await database.update(tenants).set({ siteSettings: { ...tenant.siteSettings, reviewUrl: 'https://avaliacoes.exemplo.test/casa' } }).where(eq(tenants.id, tenantId));
     await context.application.mailJobs.runDue();
     await context.application.mailJobs.runDue();
-    const review = await waitForMail((mail) => mail.toAddress === stay.guestEmail && mail.subject.startsWith('Como foi sua estadia'));
+    const review = await waitForMail((mail) => mail.toAddress === stay.guestEmail && mail.subject.startsWith(markedSubject('Como foi sua estadia')));
     expect(review.html).toContain('https://avaliacoes.exemplo.test/casa');
     await settleMail();
-    expect(await countOf((subject, to) => to === stay.guestEmail && subject.startsWith('Como foi sua estadia'))).toBe(1);
+    expect(await countOf((subject, to) => to === stay.guestEmail && subject.startsWith(markedSubject('Como foi sua estadia')))).toBe(1);
   });
 
   test('the daily summary lists arrivals and departures once a day for owners and managers', async () => {
@@ -152,12 +152,12 @@ describe('scheduled mails are idempotent', () => {
     const departure = await createDirect({ checkIn: inDays(-2), checkOut: TODAY, kind: 'lodging' });
     await context.application.mailJobs.runDue();
     await context.application.mailJobs.runDue();
-    const summary = await waitForMail((mail) => mail.toAddress === OWNER && mail.subject.startsWith('Hoje no '));
+    const summary = await waitForMail((mail) => mail.toAddress === OWNER && mail.subject.startsWith(markedSubject('Hoje no ')));
     expect(summary.html).toContain(arrival.code);
     expect(summary.html).toContain(departure.code);
     await context.application.mailJobs.runDue();
     await settleMail();
-    expect(await countOf((subject, to) => to === OWNER && subject.startsWith('Hoje no '))).toBe(1);
+    expect(await countOf((subject, to) => to === OWNER && subject.startsWith(markedSubject('Hoje no ')))).toBe(1);
   });
 });
 
@@ -170,7 +170,7 @@ describe('panel password recovery', () => {
     expect(known.status).toBe(202);
     expect(unknown.status).toBe(202);
     expect(known.body).toEqual(unknown.body);
-    const mail = await waitForMail((candidate) => candidate.toAddress === OWNER && candidate.subject === 'Redefinição de senha');
+    const mail = await waitForMail((candidate) => candidate.toAddress === OWNER && candidate.subject === markedSubject('Redefinição de senha'));
     const token = tokenOf(mail);
     await settleMail();
     expect(await countOf((_subject, to) => to === 'ninguem@exemplo.test')).toBe(0);

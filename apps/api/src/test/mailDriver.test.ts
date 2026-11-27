@@ -38,13 +38,13 @@ describe('driver selection by environment', () => {
   const live = { EMAIL_FROM: 'casa@exemplo.test', RESEND_API_KEY: 're_teste', SMTP_URL: 'smtp://localhost:1025', DEFAULT_TENANT_SLUG: environment.DEFAULT_TENANT_SLUG };
 
   test('test mode always captures, even with live credentials present', () => {
-    const driver = selectEmailDriver({ environment: { ...live, EMAIL_MODE: 'test', EMAIL_PROVIDER: 'resend' }, database, tenants });
+    const driver = selectEmailDriver({ environment: { ...live, EMAIL_MODE: 'test', EMAIL_PROVIDER: 'resend' }, appEnvironment: 'production', database, tenants });
     expect(driver.driver).toBe('capture');
   });
 
   test('live mode uses the provider named by EMAIL_PROVIDER', () => {
-    expect(selectEmailDriver({ environment: { ...live, EMAIL_MODE: 'live', EMAIL_PROVIDER: 'resend' }, database, tenants }).driver).toBe('resend');
-    expect(selectEmailDriver({ environment: { ...live, EMAIL_MODE: 'live', EMAIL_PROVIDER: 'smtp' }, database, tenants }).driver).toBe('smtp');
+    expect(selectEmailDriver({ environment: { ...live, EMAIL_MODE: 'live', EMAIL_PROVIDER: 'resend' }, appEnvironment: 'production', database, tenants }).driver).toBe('resend');
+    expect(selectEmailDriver({ environment: { ...live, EMAIL_MODE: 'live', EMAIL_PROVIDER: 'smtp' }, appEnvironment: 'production', database, tenants }).driver).toBe('smtp');
   });
 
   test('the live driver drops the inline logo until the e-mail provider supports it', async () => {

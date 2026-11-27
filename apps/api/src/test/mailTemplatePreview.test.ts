@@ -13,7 +13,7 @@ import { MAIL_TEMPLATE_KEY } from '@/modules/mail/mail.constant';
 import { TemplatePreviewStore } from '@/modules/mail/mailTemplatePreview';
 
 import { buildValidCpf } from './cpfFixture';
-import { waitForMail } from './mailSupport';
+import { markedSubject, waitForMail } from './mailSupport';
 import { GUEST_TEST_PASSWORD, createTestContext, dataOf, guestSignUpBody, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 setDefaultTimeout(30_000);
@@ -60,7 +60,7 @@ describe('e-mail model preview', () => {
     const response = await preview(body);
     expect(response.status).toBe(200);
     const { html, subject } = dataOf<Preview>(response.body);
-    expect(subject).toBe('Confirme seu e-mail');
+    expect(subject).toBe(markedSubject('Confirme seu e-mail'));
     expect(html).toContain(RENAMED);
     expect(html).not.toContain('Pousada Exemplo');
     expect(html).toContain('Confirmar meu e-mail');
@@ -100,7 +100,7 @@ describe('e-mail model preview', () => {
     const email = 'previa-igual@exemplo.test';
     const signUp = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests`, ip: 'previa-igual', body: guestSignUpBody({ phone, cpf: buildValidCpf(6001), email, name: 'Maria Silva', password: GUEST_TEST_PASSWORD }) });
     expect(signUp.status).toBe(201);
-    const sent = await waitForMail((mail) => mail.toAddress === email && mail.subject === 'Confirme seu e-mail');
+    const sent = await waitForMail((mail) => mail.toAddress === email && mail.subject === markedSubject('Confirme seu e-mail'));
     const [account] = await database.select({ id: guestAccounts.id }).from(guestAccounts).where(eq(guestAccounts.email, email));
     expect(account?.id).toBeTruthy();
     const { html } = dataOf<Preview>((await preview(readFileSync(MODEL_PATH, 'utf8'))).body);

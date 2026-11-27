@@ -157,7 +157,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const certificateService = new CertificateService(database, createCertificateVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), (tenantId) => companyService.findTaxId(tenantId), params.now);
   const botSettings = new BotSettingsService(database);
   const pushDriver = params.pushDriver ?? selectPushDriver(environment);
-  const notification = createReservadaNotificationModule({ database, environment, emailDriver: selectEmailDriver({ environment, database, tenants: tenantsService }), ...(pushDriver ? { pushDriver } : {}) });
+  const notification = createReservadaNotificationModule({ database, environment, emailDriver: selectEmailDriver({ environment, appEnvironment: resolveAppEnvironment(environment), database, tenants: tenantsService }), ...(pushDriver ? { pushDriver } : {}) });
   const staffNotifier = new StaffNotifier(notification, staffUsersService, pushDriver !== undefined);
   const certificateExpiryCheck = new CertificateExpiryCheck(database, staffNotifier.notifyStaff, params.now);
   const botTexts = new BotTextRenderer(notification);

@@ -2,10 +2,12 @@
 import { EMAIL_DRIVER, type DeliveryAttemptResult, type EmailDriverPort, type SendEmailParams } from '@adatechnology/notification-contracts';
 import { createEmailProvider } from '@adatechnology/email-provider';
 
-import { EMAIL_MODE, EMAIL_PROVIDER, type Environment } from '@/config/environment';
+import { EMAIL_MODE, EMAIL_PROVIDER, type AppEnvironment, type Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
 import { emailOutbox } from '@/infra/database/schema';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
+
+import { withEnvironmentMark } from './mailEnvironmentMark';
 
 export const CAPTURE_DRIVER_NAME = 'capture';
 const LOGO_FILENAME_PREFIX = 'logo.';
@@ -49,10 +51,10 @@ export function createLiveEmailDriver(environment: EmailEnvironment): EmailDrive
   return replyTo ? { driver: provider.driver, send: (message) => provider.send({ replyTo, ...message }) } : provider;
 }
 
-export function selectEmailDriver(params: { readonly environment: EmailEnvironment; readonly database: Database; readonly tenants: Pick<TenantsService, 'findBySlug'> }): EmailDriverPort {
+export function selectEmailDriver(params: { readonly environment: EmailEnvironment; readonly appEnvironment: AppEnvironment; readonly database: Database; readonly tenants: Pick<TenantsService, 'findBySlug'> }): EmailDriverPort {
   const { environment } = params;
-  if (environment.EMAIL_MODE === EMAIL_MODE.TEST) {
-    return createCaptureEmailDriver({ database: params.database, tenants: params.tenants, tenantSlug: environment.DEFAULT_TENANT_SLUG });
-  }
-  return withoutInlineLogo(createLiveEmailDriver(environment));
+  const base = environment.EMAIL_MODE === EMAIL_MODE.TEST
+    ? createCaptureEmailDriver({ database: params.database, tenants: params.tenants, tenantSlug: environment.DEFAULT_TENANT_SLUG })
+    : withoutInlineLogo(createLiveEmailDriver(environment));
+  return withEnvironmentMark(base, params.appEnvironment);
 }

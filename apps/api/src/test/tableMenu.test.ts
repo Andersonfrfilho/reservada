@@ -101,7 +101,7 @@ describe('/cardapio server head', () => {
     const dist = join(root, 'apps/frontend-site/dist');
     await Bun.write(join(dist, 'index.html'), siteHtml);
     const handler = createStaticHandler({
-      repositoryRoot: root, loadLegalDocument: async (path) => (path === MENU_PATH ? buildMenuDocument({ siteName: 'Sítio <Teste>', summary }) : undefined),
+      repositoryRoot: root, loadLegalDocument: async (path) => (path === MENU_PATH ? buildMenuDocument({ siteName: 'Pousada <Teste>', summary }) : undefined),
     });
     const response = await handler(new Request('http://localhost/cardapio/'));
     await rm(root, { recursive: true, force: true });
@@ -110,7 +110,7 @@ describe('/cardapio server head', () => {
 
   test('prerenders a title and description for /cardapio, escaped, and keeps the app root', async () => {
     const html = await ask('Comida mineira.');
-    expect(html).toContain('<title>Cardápio — Sítio &lt;Teste&gt;</title>');
+    expect(html).toContain('<title>Cardápio — Pousada &lt;Teste&gt;</title>');
     expect(html).toContain('content="Comida mineira."');
     expect(html).toContain('<div id="root"></div>');
   });

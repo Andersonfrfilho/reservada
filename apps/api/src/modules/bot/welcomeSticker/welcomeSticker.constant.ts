@@ -4,8 +4,13 @@ export type StickerMode = (typeof STICKER_MODE)[keyof typeof STICKER_MODE];
 
 export const STICKER_MODES: readonly StickerMode[] = [STICKER_MODE.FIRST_CONTACT, STICKER_MODE.EVERY_SESSION];
 
+export const STICKER_STYLE = { LIGHT: 'light', OUTLINE: 'outline', ORIGINAL: 'original' } as const;
+export type StickerStyle = (typeof STICKER_STYLE)[keyof typeof STICKER_STYLE];
+
+export const STICKER_STYLES: readonly StickerStyle[] = [STICKER_STYLE.LIGHT, STICKER_STYLE.OUTLINE, STICKER_STYLE.ORIGINAL];
+
 // Defaults while the company has never touched the setting: on, once per contact.
-export const DEFAULT_STICKER_SETTINGS = { isEnabled: true, sendMode: STICKER_MODE.FIRST_CONTACT } as const;
+export const DEFAULT_STICKER_SETTINGS = { isEnabled: true, sendMode: STICKER_MODE.FIRST_CONTACT, style: STICKER_STYLE.OUTLINE } as const;
 
 // WhatsApp Cloud API: static WebP, exactly 512 × 512, at most 100 KB, transparent background.
 export const STICKER_SIDE = 512;
@@ -15,4 +20,6 @@ export const STICKER_MARGIN = 28;
 // A logo wider than this is unreadable in a square, so the symbol is used when the company has one.
 export const WIDE_LOGO_RATIO = 1.5;
 // Bump when the drawing rules change: stored stickers are then drawn again from the same brand image.
-export const STICKER_RENDER_VERSION = 'v1';
+export const STICKER_RENDER_VERSION = 'v2';
+// Die-cut look: the white border around the shape is this wide, and the art keeps clear of the edge by that much more.
+export const STICKER_OUTLINE_WIDTH = 16;

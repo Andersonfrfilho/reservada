@@ -5,7 +5,7 @@ import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 
-import { STICKER_MODE } from './welcomeSticker.constant';
+import { STICKER_MODE, STICKER_STYLE } from './welcomeSticker.constant';
 import type { WelcomeStickerService } from './welcomeSticker.service';
 
 const TAG = 'Robô';
@@ -14,6 +14,7 @@ const permission = PERMISSION.BOT_MANAGE;
 const settingsSchema = z.object({
   isEnabled: z.boolean(),
   sendMode: z.enum([STICKER_MODE.FIRST_CONTACT, STICKER_MODE.EVERY_SESSION]),
+  style: z.enum([STICKER_STYLE.LIGHT, STICKER_STYLE.OUTLINE, STICKER_STYLE.ORIGINAL]).optional(),
 });
 
 export function buildWelcomeStickerRoutes({ welcomeSticker }: { readonly welcomeSticker: WelcomeStickerService }): RouteDefinition[] {

@@ -183,6 +183,13 @@
       "when": 1795804061255,
       "tag": "0025_data_deletion_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795808132459,
+      "tag": "0026_sticker_style",
+      "breakpoints": true
     }
   ]
 }

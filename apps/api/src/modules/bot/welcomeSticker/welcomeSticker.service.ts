@@ -10,19 +10,22 @@ import { canonicalPhone } from '@/shared/text/formatters';
 
 import { pickStickerSource, readAspectRatio, renderStickerWebp } from './stickerImage';
 import {
-  DEFAULT_STICKER_SETTINGS, STICKER_MODE, STICKER_MODES, STICKER_RENDER_VERSION, type StickerMode,
+  DEFAULT_STICKER_SETTINGS, STICKER_MODE, STICKER_MODES, STICKER_RENDER_VERSION, STICKER_STYLE, STICKER_STYLES, type StickerMode, type StickerStyle,
 } from './welcomeSticker.constant';
 import { welcomeStickerDeliveries, welcomeStickerSettings } from '@/infra/database/schema/welcomeSticker';
 
 export type WelcomeStickerView = {
   readonly isEnabled: boolean;
   readonly sendMode: StickerMode;
+  readonly style: StickerStyle;
+  // Whether the brand has a light (white) variant; "Versão clara" falls back to the logo without it.
+  readonly hasLightVariant: boolean;
   // `null` while the company has no logo or symbol to draw the sticker from.
   readonly previewUrl: string | null;
   readonly generatedAt: string | null;
 };
 
-type StickerSettings = { readonly isEnabled: boolean; readonly sendMode: StickerMode; readonly generatedAt: Date | null };
+type StickerSettings = { readonly isEnabled: boolean; readonly sendMode: StickerMode; readonly style: StickerStyle; readonly generatedAt: Date | null };
 
 export type WelcomeStickerFile = { readonly mediaId: string; readonly bytes: Buffer };
 export type WelcomeStickerDelivery = WelcomeStickerFile & { readonly publicUrl: string };
@@ -31,6 +34,10 @@ type BrandSource = { readonly mediaId: string; readonly bytes: Buffer };
 
 function toStickerMode(value: string): StickerMode {
   return STICKER_MODES.find((mode) => mode === value) ?? DEFAULT_STICKER_SETTINGS.sendMode;
+}
+
+function toStickerStyle(value: string): StickerStyle {
+  return STICKER_STYLES.find((style) => style === value) ?? DEFAULT_STICKER_SETTINGS.style;
 }
 
 export class WelcomeStickerService {
@@ -47,8 +54,8 @@ export class WelcomeStickerService {
     return this.toView({ tenantId, settings: await this.readSettings(tenantId), file });
   }
 
-  async update(params: ActorParams & { readonly isEnabled: boolean; readonly sendMode: StickerMode }): Promise<WelcomeStickerView> {
-    const values = { isEnabled: params.isEnabled, sendMode: params.sendMode, updatedAt: new Date() };
+  async update(params: ActorParams & { readonly isEnabled: boolean; readonly sendMode: StickerMode; readonly style?: StickerStyle | undefined }): Promise<WelcomeStickerView> {
+    const values = { isEnabled: params.isEnabled, sendMode: params.sendMode, ...(params.style ? { style: params.style } : {}), updatedAt: new Date() };
     await this.database.insert(welcomeStickerSettings).values({ tenantId: params.tenantId, ...values })
       .onConflictDoUpdate({ target: welcomeStickerSettings.tenantId, set: values });
     await this.audit({ ...params, change: 'updated' });
@@ -85,14 +92,16 @@ export class WelcomeStickerService {
     return {
       isEnabled: row?.isEnabled ?? DEFAULT_STICKER_SETTINGS.isEnabled,
       sendMode: row ? toStickerMode(row.sendMode) : DEFAULT_STICKER_SETTINGS.sendMode,
+      style: row ? toStickerStyle(row.style) : DEFAULT_STICKER_SETTINGS.style,
       generatedAt: row?.generatedAt ?? null,
     };
   }
 
   private async toView(params: { readonly tenantId: string; readonly settings: StickerSettings; readonly file: WelcomeStickerFile | undefined }): Promise<WelcomeStickerView> {
-    const { slug } = await this.tenantsService.findById(params.tenantId);
+    const { slug, siteSettings } = await this.tenantsService.findById(params.tenantId);
     return {
-      isEnabled: params.settings.isEnabled, sendMode: params.settings.sendMode,
+      isEnabled: params.settings.isEnabled, sendMode: params.settings.sendMode, style: params.settings.style,
+      hasLightVariant: Boolean(siteSettings.brand?.lightId),
       previewUrl: params.file ? buildTenantMediaUrl({ slug, mediaId: params.file.mediaId }) : null,
       generatedAt: params.file && params.settings.generatedAt ? params.settings.generatedAt.toISOString() : null,
     };
@@ -107,19 +116,20 @@ export class WelcomeStickerService {
   }
 
   private async generateIfOutdated(params: { readonly tenantId: string; readonly force: boolean }): Promise<WelcomeStickerFile | undefined> {
-    const source = await this.loadBrandSource(params.tenantId);
-    if (!source) return undefined;
-    const sourceKey = `${STICKER_RENDER_VERSION}:${source.mediaId}`;
     const [row] = await this.database.select().from(welcomeStickerSettings).where(eq(welcomeStickerSettings.tenantId, params.tenantId));
+    const style = row ? toStickerStyle(row.style) : DEFAULT_STICKER_SETTINGS.style;
+    const source = await this.loadBrandSource({ tenantId: params.tenantId, style });
+    if (!source) return undefined;
+    const sourceKey = `${STICKER_RENDER_VERSION}:${style}:${source.mediaId}`;
     if (!params.force && row?.mediaId && row.sourceKey === sourceKey) {
       const stored = await this.mediaStore.find({ tenantId: params.tenantId, mediaId: row.mediaId });
       if (stored) return { mediaId: row.mediaId, bytes: stored.bytes };
     }
-    return this.drawAndStore({ tenantId: params.tenantId, sourceKey, source, previousMediaId: row?.mediaId ?? undefined });
+    return this.drawAndStore({ tenantId: params.tenantId, sourceKey, source, style, previousMediaId: row?.mediaId ?? undefined });
   }
 
-  private async drawAndStore(params: { readonly tenantId: string; readonly sourceKey: string; readonly source: BrandSource; readonly previousMediaId: string | undefined }): Promise<WelcomeStickerFile> {
-    const bytes = await renderStickerWebp(params.source.bytes);
+  private async drawAndStore(params: { readonly tenantId: string; readonly sourceKey: string; readonly source: BrandSource; readonly style: StickerStyle; readonly previousMediaId: string | undefined }): Promise<WelcomeStickerFile> {
+    const bytes = await renderStickerWebp({ bytes: params.source.bytes, style: params.style });
     const mediaId = await this.database.transaction(async (executor) => {
       const { id } = await this.mediaStore.save({ tenantId: params.tenantId, bytes, executor });
       const values = { mediaId: id, sourceKey: params.sourceKey, generatedAt: new Date(), updatedAt: new Date() };
@@ -131,10 +141,14 @@ export class WelcomeStickerService {
     return { mediaId, bytes };
   }
 
-  // The logo, or the symbol when the logo is too wide for a square; the company's own image, never the product's.
-  private async loadBrandSource(tenantId: string): Promise<BrandSource | undefined> {
+  // The light variant when the style asks for it and it exists; otherwise the logo, or the symbol when the logo is too wide
+  // for a square. Always the company's own image, never the product's.
+  private async loadBrandSource(params: { readonly tenantId: string; readonly style: StickerStyle }): Promise<BrandSource | undefined> {
+    const { tenantId } = params;
     const { siteSettings } = await this.tenantsService.findById(tenantId);
-    const { logoId, markId } = siteSettings.brand ?? {};
+    const { logoId, markId, lightId } = siteSettings.brand ?? {};
+    const light = params.style === STICKER_STYLE.LIGHT && lightId ? await this.mediaStore.find({ tenantId, mediaId: lightId }) : undefined;
+    if (light && lightId) return { mediaId: lightId, bytes: light.bytes };
     const logo = logoId ? await this.mediaStore.find({ tenantId, mediaId: logoId }) : undefined;
     const choice = pickStickerSource({
       hasLogo: logo !== undefined, hasMark: Boolean(markId), logoAspectRatio: logo ? await readAspectRatio(logo.bytes) : undefined,

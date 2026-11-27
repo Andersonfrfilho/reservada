@@ -162,6 +162,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   <PortalField id="guests" label="Pessoas" icon="users" error={errors.guests}>
                     <input id="guests" type="number" inputMode="numeric" min={1} value={values.guests} aria-invalid={errors.guests !== undefined} aria-describedby="guestsError" onChange={(event) => form.setField('guests', event.target.value)} />
                   </PortalField>
+                  {hasRoomForCompanions && <p className="portal-note"><Icon name="users" /><span>Na próxima etapa você informa quem vai com você (opcional).</span></p>}
                   <PortalField id="guestName" label="Nome" icon="user" error={errors.guestName}>
                     <input id="guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} aria-describedby="guestNameError" onBlur={() => form.setField('guestName', normalizePersonName(values.guestName))} onChange={(event) => form.setField('guestName', event.target.value)} />
                   </PortalField>
@@ -203,7 +204,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                     {stage === 'companions' && <button type="button" className="btn btn-ghost" onClick={() => setStage('details')}><Icon name="arrow-left" /><span>Voltar</span></button>}
                     <button type="submit" className="btn btn-primary" aria-busy={form.isSubmitting} disabled={form.isSubmitting}>
                       <Icon name={stage === 'details' && hasRoomForCompanions ? 'arrow-right' : 'check'} />
-                      <span>{form.isSubmitting ? 'Enviando…' : stage === 'details' && hasRoomForCompanions ? 'Continuar' : 'Enviar pedido'}</span>
+                      <span>{form.isSubmitting ? 'Enviando…' : stage === 'details' && hasRoomForCompanions ? 'Continuar: quem vai com você' : 'Enviar pedido'}</span>
                     </button>
                   </div>
                 </form>

@@ -6,6 +6,9 @@ import { availableItems } from '@/modules/whatsapp/flows/flowContext';
 import { isValidIsoDate } from '@/shared/time/dates';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
+import type { AddonView } from '@/shared/booking/addons';
+
+import type { AddonsService } from './addons.service';
 import type { BookableResourcesService } from './bookableResources.service';
 import type { MenuItemView, MenuItemsService } from './menuItems.service';
 import type { PackageView, PackagesService } from './packages.service';
@@ -15,6 +18,7 @@ const SHOWCASE_CACHE_SECONDS = 60;
 export type ShowcaseRoutesDependencies = {
   readonly tenantsService: TenantsService;
   readonly packagesService: PackagesService;
+  readonly addonsService: AddonsService;
   readonly menuItemsService: MenuItemsService;
   readonly resourcesService: BookableResourcesService;
 };
@@ -42,19 +46,27 @@ export function buildShowcaseRoutes(dependencies: ShowcaseRoutesDependencies): R
     method: 'GET', path: '/v1/public/:slug/showcase', auth: ROUTE_AUTH.PUBLIC, tag: 'Público', summary: 'Vitrine pública: pacotes e cardápio',
     handler: async (context) => {
       const tenant = await dependencies.tenantsService.findBySlug(context.params['slug'] ?? '');
-      const [packages, menuItems, links] = await Promise.all([
+      const [packages, addons, menuItems, links] = await Promise.all([
         dependencies.packagesService.list({ tenantId: tenant.id, onlyActive: true }),
+        dependencies.addonsService.list({ tenantId: tenant.id, onlyActive: true }),
         dependencies.menuItemsService.list({ tenantId: tenant.id, onlyAvailable: true }),
         dependencies.resourcesService.linksByPackage(tenant.id),
       ]);
       const showcasePackages = packages.map((item) => toShowcasePackage({ item, holdsCheckoutDay: links.get(item.id)?.holdsCheckoutDay ?? false }));
-      const body = JSON.stringify({ data: { packages: showcasePackages, menu: { sections: groupMenu(menuItems) } } });
+      const body = JSON.stringify({ data: { packages: showcasePackages, addons: addons.map(toShowcaseAddon), menu: { sections: groupMenu(menuItems) } } });
       return { response: new Response(body, { headers: {
         'content-type': 'application/json; charset=utf-8',
         'cache-control': `public, max-age=${SHOWCASE_CACHE_SECONDS}`,
       } }) };
     },
   })];
+}
+
+// Explicit projection: the pause flag stays on the server.
+export type ShowcaseAddon = Omit<AddonView, 'isPaused'>;
+
+function toShowcaseAddon({ isPaused: _isPaused, ...addon }: AddonView): ShowcaseAddon {
+  return addon;
 }
 
 function toShowcasePackage(params: { readonly item: PackageView; readonly holdsCheckoutDay: boolean }): ShowcasePackage {

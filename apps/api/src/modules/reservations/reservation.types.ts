@@ -20,6 +20,8 @@ export const RESERVATION_STATUS_LABEL: Readonly<Record<ReservationStatus, string
   cancelled: 'Cancelada',
 };
 
+export type ReservationAddonView = { readonly productId: string; readonly label: string; readonly priceCents: number | null };
+
 export type ReservationRow = typeof reservations.$inferSelect;
 
 export type ReservationInput = {
@@ -43,6 +45,8 @@ export type ReservationInput = {
   readonly occasionNote?: string | null | undefined;
   readonly occasionDate?: string | null | undefined;
   readonly lovesNote?: string | null | undefined;
+  // Optional extras (add-on products); undefined on update keeps the chosen ones. An id that does not apply is a 400 on `addonIds`.
+  readonly addonIds?: readonly string[] | undefined;
   readonly notes: string;
   readonly reservedTime?: string | null;
   // Occupancy profile of a package priced by profile (spec 006); undefined on update keeps the stored one.
@@ -80,6 +84,8 @@ export type ReservationView = {
   readonly cribsNeeded: number;
   // True when the guest left an occasion or something they love: the staff list shows the "Surpresa" chip, never the content.
   readonly hasSurprise: boolean;
+  // The optional extras of the booking as they were when chosen (name and price are a snapshot): a pill each on the list and the detail.
+  readonly addons: readonly ReservationAddonView[];
   readonly reservedTime: string | null;
   readonly notes: string;
   readonly priceOptionLabel: string | null;
@@ -104,12 +110,14 @@ export type WelcomeView = {
   readonly occasionNote: string | null;
   readonly occasionDate: string | null;
   readonly lovesNote: string | null;
+  readonly addonIds: readonly string[];
 };
 
-export function toWelcomeView(row: ReservationRow): WelcomeView {
+export function toWelcomeView(row: ReservationRow, addonIds: readonly string[] = []): WelcomeView {
   return {
     bookerGender: row.bookerGender as Gender | null, occasionKind: row.occasionKind as OccasionKind | null,
     occasionNote: row.occasionNote, occasionDate: row.occasionDate, lovesNote: row.lovesNote,
+    addonIds,
   };
 }
 
@@ -127,6 +135,7 @@ export function toReservationView(params: {
   readonly phoneFormatted: string;
   readonly companionsCount: number;
   readonly companionDocumentsMasked: readonly string[];
+  readonly addons: readonly ReservationAddonView[];
 }): ReservationView {
   const { row } = params;
   return {
@@ -152,6 +161,7 @@ export function toReservationView(params: {
     childrenMonths: row.childrenMonths,
     cribsNeeded: row.cribsNeeded,
     hasSurprise: row.occasionKind !== null || row.lovesNote !== null,
+    addons: params.addons,
     reservedTime: row.reservedTime,
     notes: row.notes,
     priceOptionLabel: row.priceOptionLabel,

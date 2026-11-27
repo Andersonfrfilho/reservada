@@ -2,6 +2,7 @@
 import { z } from 'zod';
 
 import { MENU_OPTION_ACTIONS } from '@/modules/bot/shared/menuActions.constant';
+import { addonRulesSchema } from '@/modules/catalog/addonRules.schema';
 import { PACKAGE_SECTION } from '@/modules/catalog/catalogModule';
 import { bookingRulesSchema, contentSchema, pricingSchema } from '@/modules/catalog/packageDetails.schema';
 import { EDITABLE_BOT_TEXT_KEYS } from '@/modules/notification/templateDefinitions';
@@ -81,6 +82,19 @@ export const packageFileSchema = z.array(z.object({
   formerNames: z.array(z.string().trim().min(1).max(160)).max(10).default([]),
 }));
 
+// Optional extras ("Opcionais"): the groups are the company's own (name and order), each add-on sits in one; the packages it attaches to are named
+// (empty = every package of its categories). No fixed group list lives in the code.
+export const addonFileSchema = z.object({
+  groups: z.array(z.object({ name: z.string().trim().min(1).max(80), position: z.number().int().min(0).default(0) })).max(30).default([]),
+  addons: z.array(z.object({
+    group: z.string().trim().min(1).max(80), name: z.string().trim().min(1).max(160), description: z.string().trim().max(800).default(''),
+    priceCents: z.number().int().min(0).nullable().default(null), priceNote: z.string().trim().max(120).default(''),
+    position: z.number().int().min(0).default(0), isPaused: z.boolean().default(false),
+    occasionKinds: addonRulesSchema.shape.occasionKinds, categories: addonRulesSchema.shape.categories, minimumNoticeDays: addonRulesSchema.shape.minimumNoticeDays,
+    items: addonRulesSchema.shape.items, packageNames: z.array(z.string().trim().min(1).max(160)).max(100).default([]),
+  })).max(200).default([]),
+});
+
 export const menuItemFileSchema = z.array(z.object({
   category: z.string().trim().min(1).max(80), name: z.string().trim().min(1).max(160), description: z.string().default(''),
   priceCents: z.number().int().min(0), position: z.number().int().min(0).default(0),
@@ -108,6 +122,7 @@ export const botTextsFileSchema = z.partialRecord(z.enum(EDITABLE_BOT_TEXT_KEYS 
 
 export type TenantFile = z.output<typeof tenantFileSchema>;
 export type PackageFile = z.output<typeof packageFileSchema>;
+export type AddonFile = z.output<typeof addonFileSchema>;
 export type MenuItemFile = z.output<typeof menuItemFileSchema>;
 export type FaqFile = z.output<typeof faqFileSchema>;
 export type NewsFile = z.output<typeof newsFileSchema>;

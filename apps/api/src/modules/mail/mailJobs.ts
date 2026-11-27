@@ -7,6 +7,7 @@ import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 import { addDaysToIso, describeIsoDate, readLocalClock } from '@/shared/time/dates';
 
+import { listAddonsByReservation } from '@/modules/reservations/reservationAddons.queries';
 import { isDemoPhoneNumber } from './demoRecipients';
 import { DAILY_SUMMARY_HOUR, MAIL_TEMPLATE_KEY, REMINDER_DAYS_BEFORE, REVIEW_DAYS_AFTER_CHECKOUT } from './mail.constant';
 import type { MailService } from './mail.service';
@@ -22,20 +23,23 @@ type ReservationRow = typeof reservations.$inferSelect;
 const isReal = (row: ReservationRow): boolean => !isDemoPhoneNumber(row.guestPhone);
 
 // Crib and welcome surprise for the team; the gender is never part of it.
-function describeDetails(row: ReservationRow): string {
+function describeDetails(row: ReservationRow, addonLabels: readonly string[]): string {
   const parts: string[] = [];
   if (row.cribsNeeded > 0) parts.push(row.cribsNeeded === 1 ? 'berço' : `${row.cribsNeeded} berços`);
   const occasion = describeOccasion({ occasionKind: row.occasionKind as OccasionKind | null, occasionNote: row.occasionNote, occasionDate: row.occasionDate });
   if (occasion || row.lovesNote) parts.push(`Surpresa: ${[occasion, row.lovesNote ? `ama ${row.lovesNote}` : null].filter(Boolean).join(' · ')}`);
+  if (addonLabels.length > 0) parts.push(`Opcionais: ${addonLabels.join(', ')}`);
   return parts.join(' · ');
 }
 
-function toListItem(row: ReservationRow): ReservationListItem {
-  return { code: row.code, guestName: row.guestName, packageName: row.packageName, guests: row.guests, details: describeDetails(row) };
+type AddonLabels = ReadonlyMap<string, readonly string[]>;
+
+function toListItem(row: ReservationRow, addons: AddonLabels): ReservationListItem {
+  return { code: row.code, guestName: row.guestName, packageName: row.packageName, guests: row.guests, details: describeDetails(row, addons.get(row.id) ?? []) };
 }
 
-function describeLine(row: ReservationRow): string {
-  const details = describeDetails(row);
+function describeLine(row: ReservationRow, addons: AddonLabels): string {
+  const details = describeDetails(row, addons.get(row.id) ?? []);
   return `${row.code} · ${row.guestName} · ${row.packageName ?? 'Reserva'} · ${row.guests} pessoa(s)${details ? ` · ${details}` : ''}`;
 }
 
@@ -87,13 +91,15 @@ export class MailJobs {
     const arrivals = (await this.database.select().from(reservations).where(and(confirmed, eq(reservations.checkIn, params.today))).orderBy(asc(reservations.code))).filter(isReal);
     const departures = (await this.database.select().from(reservations).where(and(confirmed, eq(reservations.kind, 'lodging'), eq(reservations.checkOut, params.today))).orderBy(asc(reservations.code))).filter(isReal);
     if (arrivals.length === 0 && departures.length === 0) return;
+    const chosen = await listAddonsByReservation({ executor: this.database, reservationIds: [...arrivals, ...departures].map((row) => row.id) });
+    const addons: AddonLabels = new Map([...chosen].map(([reservationId, list]) => [reservationId, list.map((addon) => addon.label)]));
     await this.mail.sendStaffMail({
       tenantId: params.tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_DAILY_SUMMARY, dedupeKey: `mail:daily:${params.tenantId}:${params.today}`,
       buttonLabel: 'Abrir no painel',
       variables: {
         dayLabel: describeIsoDate(params.today), arrivalsCount: String(arrivals.length), departuresCount: String(departures.length),
-        arrivalsTableHtml: buildReservationListHtml(arrivals.map(toListItem)), departuresTableHtml: buildReservationListHtml(departures.map(toListItem)),
-        arrivalsText: arrivals.map(describeLine).join('\n') || NO_ITEMS_TEXT, departuresText: departures.map(describeLine).join('\n') || NO_ITEMS_TEXT,
+        arrivalsTableHtml: buildReservationListHtml(arrivals.map((row) => toListItem(row, addons))), departuresTableHtml: buildReservationListHtml(departures.map((row) => toListItem(row, addons))),
+        arrivalsText: arrivals.map((row) => describeLine(row, addons)).join('\n') || NO_ITEMS_TEXT, departuresText: departures.map((row) => describeLine(row, addons)).join('\n') || NO_ITEMS_TEXT,
       },
     });
   }

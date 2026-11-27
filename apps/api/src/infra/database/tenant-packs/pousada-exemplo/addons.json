@@ -1,0 +1,83 @@
+{
+  "groups": [
+    {
+      "name": "Comemorações",
+      "position": 0
+    },
+    {
+      "name": "Experiências",
+      "position": 1
+    },
+    {
+      "name": "Gastronomia",
+      "position": 2
+    }
+  ],
+  "addons": [
+    {
+      "group": "Comemorações",
+      "name": "Pacote de comemoração",
+      "description": "Para tornar a data ainda mais especial, a equipe prepara o quarto e a mesa da comemoração.",
+      "priceCents": null,
+      "priceNote": "Valor sob consulta",
+      "position": 0,
+      "isPaused": false,
+      "occasionKinds": [
+        "birthday",
+        "proposal",
+        "honeymoon",
+        "celebration"
+      ],
+      "categories": [
+        "lodging"
+      ],
+      "minimumNoticeDays": 3,
+      "packageNames": [],
+      "items": [
+        "Decoração do quarto com flores e velas",
+        "Bolo ou sobremesa comemorativa",
+        "Espumante para brindar",
+        "Cartão de felicitações"
+      ]
+    },
+    {
+      "group": "Experiências",
+      "name": "Passeio de charrete",
+      "description": "Passeio de charrete pelas trilhas da propriedade, com guia.",
+      "priceCents": 9000,
+      "priceNote": "",
+      "position": 0,
+      "isPaused": false,
+      "occasionKinds": [],
+      "categories": [
+        "lodging"
+      ],
+      "minimumNoticeDays": 1,
+      "packageNames": [],
+      "items": [
+        "Cerca de 1 hora de passeio",
+        "Guia da pousada"
+      ]
+    },
+    {
+      "group": "Gastronomia",
+      "name": "Café da manhã especial",
+      "description": "Café da manhã servido no quarto, com itens regionais.",
+      "priceCents": 12000,
+      "priceNote": "",
+      "position": 0,
+      "isPaused": false,
+      "occasionKinds": [],
+      "categories": [
+        "lodging"
+      ],
+      "minimumNoticeDays": 1,
+      "packageNames": [],
+      "items": [
+        "Cesta com pães, frios e frutas",
+        "Bolos caseiros",
+        "Suco e café"
+      ]
+    }
+  ]
+}

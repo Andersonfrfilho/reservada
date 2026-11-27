@@ -232,6 +232,13 @@
       "when": 1795823293646,
       "tag": "0032_guest_challenge_asked_at",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795823497127,
+      "tag": "0033_optional_addons",
+      "breakpoints": true
     }
   ]
 }

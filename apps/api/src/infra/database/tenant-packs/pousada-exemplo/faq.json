@@ -119,5 +119,20 @@
     ],
     "isActive": true,
     "position": 9
+  },
+  {
+    "question": "Vocês fazem decoração para aniversário ou pedido de casamento?",
+    "answer": "Fazemos sim 🎉 Temos um pacote de comemoração opcional, com decoração do quarto, sobremesa e espumante. Ele pode ser incluído na sua reserva (valor sob consulta); precisamos de uns 3 dias de antecedência.",
+    "keywords": [
+      "comemoração",
+      "comemorar",
+      "aniversário",
+      "pedido de casamento",
+      "pedir em casamento",
+      "surpresa",
+      "decoração"
+    ],
+    "isActive": true,
+    "position": 10
   }
 ]

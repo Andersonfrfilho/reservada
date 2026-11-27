@@ -437,7 +437,7 @@ describe('A2.1 A7 catalog and site settings', () => {
 
   test('the catalog routes of the SDK serve the seeded menu and packages to the panel', async () => {
     const catalogs = dataOf<{ name: string }[]>((await context.request({ method: 'GET', path: '/v1/catalogs', token: ownerToken })).body);
-    expect(catalogs.map((catalog) => catalog.name).sort()).toEqual(['Cardápio', 'Pacotes']);
+    expect(catalogs.map((catalog) => catalog.name).sort()).toEqual(['Cardápio', 'Opcionais', 'Pacotes']);
     const site = dataOf<{ packages: { event: { name: string; priceLabel?: string }[] } }>(
       (await context.request({ method: 'GET', path: `/v1/public/${environment.DEFAULT_TENANT_SLUG}/site` })).body,
     );

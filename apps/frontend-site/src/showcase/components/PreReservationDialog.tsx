@@ -20,6 +20,7 @@ import { buildStartRule } from '../packageCalendar';
 import { CouponField } from '../../campaign/CouponField';
 import { CompanionsAccordion } from './CompanionsAccordion';
 import { CribSwitch } from './CribSwitch';
+import { AddonFields } from './AddonFields';
 import { WelcomeFields } from './WelcomeFields';
 import { PartyFields } from './PartyFields';
 import { initialPartyOf } from '../../lib/party';
@@ -160,6 +161,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   )}
                   <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={isAutomatic ? automaticProfile?.key ?? '' : values.priceOptionKey} discountPercent={couponPercent} />
                   <CompanionsAccordion idPrefix="res" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={values.isCompany} months={form.partyState.party.months} onChange={form.partyState.setDrafts} />
+                  <AddonFields idPrefix="res" welcome={form.partyState.welcome} onChange={form.partyState.setWelcome} category={values.kind} packageId={values.packageId} checkIn={values.checkIn} />
                   <WelcomeFields idPrefix="res" welcome={form.partyState.welcome} errors={form.partyState.welcomeErrors} onChange={form.partyState.setWelcome} />
                   <PortalField id="guestName" label="Nome" icon="user" error={errors.guestName}>
                     <input id="guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} aria-describedby="guestNameError" onBlur={() => form.setField('guestName', normalizePersonName(values.guestName))} onChange={(event) => form.setField('guestName', event.target.value)} />

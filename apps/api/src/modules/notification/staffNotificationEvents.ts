@@ -17,7 +17,9 @@ function formatDay(isoDate: string): string {
 function describeStay(view: ReservationView): string {
   const period = view.checkOut && view.checkOut !== view.checkIn ? `${formatDay(view.checkIn)} a ${formatDay(view.checkOut)}` : formatDay(view.checkIn);
   const place = view.packageName ? `${view.packageName} · ` : '';
-  return `${view.guestName} · ${place}${period} · ${view.guests} ${view.guests === 1 ? 'pessoa' : 'pessoas'}`;
+  const people = `${view.guests} ${view.guests === 1 ? 'pessoa' : 'pessoas'}`;
+  const addon = view.addons.length > 0 ? ` · Opcionais: ${view.addons.map((item) => item.label).join(', ')}` : '';
+  return `${view.guestName} · ${place}${period} · ${people}${addon}`;
 }
 
 export function buildReservationNotice(view: ReservationView): Parameters<NotifyStaff>[0] | undefined {

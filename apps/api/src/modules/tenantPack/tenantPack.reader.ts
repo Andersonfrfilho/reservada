@@ -10,8 +10,8 @@ import { DomainError } from '@/shared/errors/AppError';
 import { ERROR_CODES } from '@/shared/errors/codes';
 
 import {
-  PUBLIC_BASE_URL_PLACEHOLDER, botTextsFileSchema, faqFileSchema, menuItemFileSchema, newsFileSchema, packageFileSchema, tenantFileSchema, NEWS_STATUS,
-  type BotTextsFile, type FaqFile, type MenuItemFile, type NewsFile, type PackageFile, type TenantFile,
+  PUBLIC_BASE_URL_PLACEHOLDER, botTextsFileSchema, faqFileSchema, addonFileSchema, menuItemFileSchema, newsFileSchema, packageFileSchema, tenantFileSchema, NEWS_STATUS,
+  type AddonFile, type BotTextsFile, type FaqFile, type MenuItemFile, type NewsFile, type PackageFile, type TenantFile,
 } from './tenantPack.schema';
 
 export type TenantPackIssue = { readonly file: string; readonly message: string };
@@ -20,6 +20,7 @@ export type TenantPack = {
   readonly tenant: TenantFile;
   readonly packages: PackageFile;
   readonly menuItems: MenuItemFile;
+  readonly addons: AddonFile;
   readonly faq: FaqFile;
   readonly quickReplies: readonly WhatsAppQuickReplyInput[];
   readonly botTexts: BotTextsFile;
@@ -62,15 +63,16 @@ export async function readTenantPack(params: { readonly directory: string; reado
   const tenant = await parse('tenant.json', tenantFileSchema, undefined, (text) => text.replaceAll(PUBLIC_BASE_URL_PLACEHOLDER, params.publicBaseUrl));
   const packages = await parse('packages.json', packageFileSchema, []);
   const menuItems = await parse('menuItems.json', menuItemFileSchema, []);
+  const addons = await parse('addons.json', addonFileSchema, { groups: [], addons: [] });
   const faq = await parse('faq.json', faqFileSchema, []);
   const botTexts = await parse('botTexts.json', botTextsFileSchema, {});
   const newsFromFile = await parse('news.json', newsFileSchema, []);
   const news = tenant && newsFromFile ? mergeLegacyNewsPost({ tenant, news: newsFromFile }) : undefined;
   const quickReplies = await readQuickReplies({ root, issues });
 
-  const pack = tenant && packages && menuItems && faq && botTexts && news ? { tenant, packages, menuItems, faq, quickReplies, botTexts, news } : undefined;
+  const pack = tenant && packages && menuItems && addons && faq && botTexts && news ? { tenant, packages, menuItems, addons, faq, quickReplies, botTexts, news } : undefined;
   const images = tenant && packages ? await readImages({ root, uses: listImageUses({ tenant, packages, news: news ?? [] }), issues }) : new Map<string, Uint8Array>();
-  issues.push(...findDuplicates({ tenant, packages, menuItems, faq, quickReplies, news }));
+  issues.push(...findDuplicates({ tenant, packages, menuItems, addons, faq, quickReplies, news }));
   if (issues.length > 0 || !pack) throw new TenantPackInvalidError(issues);
   return { ...pack, images };
 }
@@ -135,7 +137,7 @@ async function readImages(params: { readonly root: string; readonly uses: readon
   return images;
 }
 
-type DuplicateCandidates = { readonly [Key in 'tenant' | 'packages' | 'menuItems' | 'faq' | 'quickReplies' | 'news']: TenantPack[Key] | undefined };
+type DuplicateCandidates = { readonly [Key in 'tenant' | 'packages' | 'menuItems' | 'addons' | 'faq' | 'quickReplies' | 'news']: TenantPack[Key] | undefined };
 
 function findDuplicates(pack: DuplicateCandidates): TenantPackIssue[] {
   const issues: TenantPackIssue[] = [];
@@ -147,6 +149,8 @@ function findDuplicates(pack: DuplicateCandidates): TenantPackIssue[] {
     }
   };
   check('packages.json', 'Nome de pacote', (pack.packages ?? []).flatMap((item) => [item.name, ...item.formerNames]));
+  check('addons.json', 'Nome de opcional', (pack.addons?.addons ?? []).map((item) => item.name));
+  check('addons.json', 'Grupo', (pack.addons?.groups ?? []).map((item) => item.name));
   check('menuItems.json', 'Nome de prato', (pack.menuItems ?? []).map((item) => item.name));
   check('faq.json', 'Pergunta', (pack.faq ?? []).map((item) => item.question));
   check('quickReplies.json', 'Atalho', (pack.quickReplies ?? []).map((item) => item.shortcut));
@@ -154,6 +158,11 @@ function findDuplicates(pack: DuplicateCandidates): TenantPackIssue[] {
   check('tenant.json', 'Ação do menu', (pack.tenant?.menuOptions ?? []).map((item) => item.action));
   check('tenant.json', 'Chave de unidade', (pack.tenant?.resources ?? []).map((item) => item.key));
   const resourceKeys = new Set((pack.tenant?.resources ?? []).map((item) => item.key));
+  const packageNames = new Set((pack.packages ?? []).flatMap((item) => [item.name, ...item.formerNames]));
+  for (const item of pack.addons?.addons ?? []) {
+    for (const name of item.packageNames) if (!packageNames.has(name)) issues.push({ file: 'addons.json', message: `${item.name}: o pacote "${name}" não existe em packages.json` });
+    if (item.group && !(pack.addons?.groups ?? []).some((group) => group.name === item.group)) issues.push({ file: 'addons.json', message: `${item.name}: o grupo "${item.group}" não está em groups` });
+  }
   for (const item of pack.packages ?? []) {
     for (const key of item.resources) if (!resourceKeys.has(key)) issues.push({ file: 'packages.json', message: `${item.name}: unidade "${key}" não existe em tenant.json resources` });
   }

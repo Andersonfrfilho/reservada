@@ -120,6 +120,7 @@ export function buildReservationSummaryText(params: {
     describePartyContext({ context, keys: PARTY_CONTEXT.RESERVATION }),
     ...(readText(context, CONTEXT_KEY.GUEST_NAME) ? [`Nome: ${readText(context, CONTEXT_KEY.GUEST_NAME)}`] : []),
     ...(notes ? [`Observação: ${notes}`] : []),
+    ...(readText(context, CONTEXT_KEY.ADDON_LABEL) ? [`🎉 Opcional: ${readText(context, CONTEXT_KEY.ADDON_LABEL)} (a equipe confirma o valor)`] : []),
   ];
   const blocks = [
     packageBlock(params.item, readText(context, CONTEXT_KEY.PACKAGE_NAME)), when, who, ['*💰 Valor*', ...describePrice(params.item, params.estimate)],

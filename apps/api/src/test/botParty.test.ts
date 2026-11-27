@@ -156,11 +156,16 @@ describe('the optional "celebrating something?" question', () => {
     return chat.tap('skip', 'button');
   }
 
+  // The company pack ships an occasion add-on: when the bot offers it, the answer here is "Não, obrigado".
+  async function declineAddons(chat: BotChat, replies: Awaited<ReturnType<BotChat['text']>>) {
+    return bodiesOf(replies).includes('opcionais') ? chat.tap('none', 'list') : replies;
+  }
+
   test('Aniversário asks whose and is stored with the name', async () => {
     const chat = openChat();
     expect(bodiesOf(await reachOccasion(chat))).toContain('Estão comemorando algo especial');
     expect(bodiesOf(await chat.tap('birthday', 'list'))).toContain('De quem é o aniversário');
-    await chat.text('Ana');
+    await declineAddons(chat, await chat.text('Ana'));
     await chat.tap('confirm', 'button');
     const [row] = await database.select().from(reservations).orderBy(desc(reservations.createdAt)).limit(1);
     expect(row).toMatchObject({ occasionKind: 'birthday', occasionNote: 'Ana' });
@@ -169,7 +174,7 @@ describe('the optional "celebrating something?" question', () => {
   test('Lua de mel needs no more questions; Outro asks the text', async () => {
     const honeymoon = openChat();
     await reachOccasion(honeymoon);
-    expect(bodiesOf(await honeymoon.tap('honeymoon', 'list'))).toContain('Resumo');
+    expect(bodiesOf(await declineAddons(honeymoon, await honeymoon.tap('honeymoon', 'list')))).toContain('Resumo');
     await honeymoon.tap('confirm', 'button');
     const [first] = await database.select().from(reservations).orderBy(desc(reservations.createdAt)).limit(1);
     expect(first).toMatchObject({ occasionKind: 'honeymoon', occasionNote: null });

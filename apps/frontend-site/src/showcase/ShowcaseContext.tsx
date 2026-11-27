@@ -3,14 +3,14 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 
 import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
-import type { ShowcaseData } from '../api/types';
+import type { ShowcaseAddon, ShowcaseData } from '../api/types';
 import { useSitePhotos, useSitePresentation } from '../context/SiteContext';
 import { buildOffers, type ShowcaseOffers } from './buildOffers';
 
 type ShowcaseState =
   | { readonly status: 'loading' }
   | { readonly status: 'error'; readonly message: string }
-  | { readonly status: 'ready'; readonly offers: ShowcaseOffers };
+  | { readonly status: 'ready'; readonly offers: ShowcaseOffers; readonly addons: readonly ShowcaseAddon[] };
 
 type LoadState =
   | { readonly status: 'loading' }
@@ -40,7 +40,7 @@ export function ShowcaseProvider({ children }: { children: ReactNode }): ReactNo
   }, []);
 
   const state = useMemo<ShowcaseState>(
-    () => (loaded.status === 'ready' ? { status: 'ready', offers: buildOffers({ data: loaded.data, restaurant, sitePhotos, restaurantPhotos }) } : loaded),
+    () => (loaded.status === 'ready' ? { status: 'ready', offers: buildOffers({ data: loaded.data, restaurant, sitePhotos, restaurantPhotos }), addons: loaded.data.addons ?? [] } : loaded),
     [loaded, restaurant, sitePhotos, restaurantPhotos],
   );
 
@@ -49,4 +49,12 @@ export function ShowcaseProvider({ children }: { children: ReactNode }): ReactNo
 
 export function useShowcase(): ShowcaseState {
   return useContext(ShowcaseContext);
+}
+
+const NO_ADDONS: readonly ShowcaseAddon[] = [];
+
+// The company's optional extras; empty while loading or when it has none.
+export function useAddons(): readonly ShowcaseAddon[] {
+  const state = useContext(ShowcaseContext);
+  return state.status === 'ready' ? state.addons : NO_ADDONS;
 }

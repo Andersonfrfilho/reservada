@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 
+import { listAddons } from '@/api/addonsApi';
 import { listPackages } from '@/api/catalogApi';
 import { loadPackageRules } from '@/api/packageRulesApi';
 import { errorMessage } from '@/api/http';
@@ -25,6 +26,7 @@ import { useToast } from '@/ui/Toast';
 import { CompanionsAccordion } from './CompanionsAccordion';
 import { PartyFields } from './PartyFields';
 import { ProfileChoice } from './ProfileChoice';
+import { AddonsSection } from './AddonsSection';
 import { WelcomeSection } from './WelcomeSection';
 
 type ReservationFormProps = { reservation?: Reservation; onClose: () => void; onSaved: (saved: Reservation) => void };
@@ -46,6 +48,7 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
   const toast = useToast();
   const packages = useResource(listPackages, []);
   const rules = useResource(loadPackageRules, []);
+  const addons = useResource(listAddons, []);
   const detail = useResource(async () => (reservation ? getReservation(reservation.id) : undefined), [reservation?.id]);
   const [values, setValues] = useState<FormValues>({
     kind: (reservation?.kind === 'restaurant' ? 'lodging' : reservation?.kind) ?? 'lodging', packageId: reservation?.packageId ?? null, guestName: reservation?.guestName ?? '',
@@ -156,6 +159,7 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
           {automaticPricing ? <div className="is-wide"><ProfileChoice pricing={automaticPricing} adults={party.adults} children={party.children} hasPet={hasPet} onPetChange={setTypedPet} /></div> : null}
           <div className="is-wide"><CompanionsAccordion rows={rows} months={party.months} errors={rowErrors} isCompany={isCompany} onChange={(next) => { setTypedRows(next); setRowErrors({}); }} /></div>
           <div className="is-wide"><WelcomeSection welcome={effectiveWelcome} errors={welcomeErrors} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} /></div>
+          <div className="is-wide"><AddonsSection addons={addons.data ?? []} welcome={effectiveWelcome} kind={values.kind} packageId={values.packageId} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} /></div>
           <div className="is-wide">
             <Field label="Observações">
               {(props) => <textarea {...props} value={values.notes} onChange={(event) => patch({ notes: event.target.value })} />}

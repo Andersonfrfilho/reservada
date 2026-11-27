@@ -18,6 +18,8 @@ import { WelcomeStickerService } from '@/modules/bot/welcomeSticker/welcomeStick
 import { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
 import { BookableResourcesService } from '@/modules/catalog/bookableResources.service';
 import { buildCatalogRoutes } from '@/modules/catalog/catalog.routes';
+import { buildAddonsRoutes } from '@/modules/catalog/addons.routes';
+import { AddonsService } from '@/modules/catalog/addons.service';
 import { buildPackageRulesRoutes } from '@/modules/catalog/packageRules.routes';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { buildCatalogHttp } from '@/modules/catalog/catalogHttp';
@@ -186,6 +188,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const catalog = createReservadaCatalogModule(database);
   const content = createReservadaContentModule({ database, environment });
   const packagesService = new PackagesService(catalog);
+  const addonsService = new AddonsService(catalog);
   const resourcesService = new BookableResourcesService(database);
   const menuItemsService = new MenuItemsService(catalog);
   const advanceOrdersService = new AdvanceOrdersService(database, realtimeHub);
@@ -288,6 +291,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildReservationCompanionsRoutes({ companionsService }),
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildPackageRulesRoutes({ packagesService, resourcesService }),
+    ...buildAddonsRoutes({ addonsService }),
     ...buildWelcomeStickerRoutes({ welcomeSticker }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
     ...buildTenantsRoutes({ tenantsService, packagesService, sitePhotosService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL }),
@@ -295,7 +299,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildMediaRoutes({ tenantsService, mediaStore }),
     ...buildPhotosRoutes({ sitePhotosService }),
     ...buildBrandRoutes({ brandService: new BrandService(tenantsService, mediaStore, params.onFaviconChanged) }),
-    ...buildShowcaseRoutes({ tenantsService, packagesService, menuItemsService, resourcesService }),
+    ...buildShowcaseRoutes({ tenantsService, packagesService, addonsService, menuItemsService, resourcesService }),
     ...buildCustomerSearchRoutes({ database, customers }),
     ...buildCustomerRecordRoutes({ database, customers }),
     ...buildCustomerActivityRoutes({ database, customers, sync: customersSync }),

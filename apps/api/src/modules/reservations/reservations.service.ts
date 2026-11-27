@@ -20,12 +20,14 @@ import { listBookedRangesBySpaces, type BookedRange } from './bookedRanges.queri
 import { CHANGE_ORIGIN, diffReservationRows } from './reservationChanges';
 import { applyDiscount } from '@/modules/campaigns/campaignDiscount';
 import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
+import { listAddonsByReservation, replaceReservationAddons } from './reservationAddons.queries';
+import { resolveAddonChange, resolveChosenAddons } from './reservationAddons.rules';
 import { preparePackageBooking } from './reservationPackageRules';
 import type { CompanionView } from './reservationCompanion.types';
 import { countCompanionsByReservation, listCompanionRows, listCompanionViews, listMaskedDocumentsByReservation, syncChildAges } from './reservationCompanions.queries';
 import { slotOfPosition } from './reservationCompanion.types';
 import { resolveParty, type Party } from '@/shared/booking/party';
-import { isGender, resolveWelcome } from '@/shared/booking/welcome';
+import { isGender, resolveWelcome, type Welcome } from '@/shared/booking/welcome';
 import { CompanionsLimitExceededError } from './reservationCompanions.errors';
 import { insertCompanions } from './reservationCompanions.service';
 import type { Gender } from '@/shared/booking/welcome';
@@ -102,6 +104,10 @@ export class ReservationsService {
     const prepared = await preparePackageBooking({ executor, tenantId: params.tenantId, input: { ...params.input, guests: party.guests, adults: party.adults, children: party.children }, isQuote: params.requestType === 'quote' });
     const input = { ...params.input, checkIn: prepared.checkIn, checkOut: prepared.checkOut };
     ensureDateOrder(input);
+    const welcome = welcomeColumns(input);
+    const chosenAddons = await resolveChosenAddons({
+      database: this.database, tenantId: params.tenantId, addonIds: input.addonIds ?? [], kind: input.kind, packageId: input.packageId, occasionKind: welcome.occasionKind,
+    });
     const companions = input.companions ?? [];
     if (companions.length > party.guests - 1) throw new CompanionsLimitExceededError({ maximum: party.guests - 1 });
     const { packageName } = prepared;
@@ -118,7 +124,7 @@ export class ReservationsService {
           channel: params.channel, kind: input.kind, requestType: params.requestType ?? 'reservation', packageId: input.packageId, packageName,
           guestName: input.guestName.trim(), guestPhone: contact.phone, guestEmail: input.guestEmail?.trim().toLowerCase() || null,
           checkIn: input.checkIn, checkOut: input.checkOut, guests: party.guests, adults: party.adults, children: party.children, childrenAges: [...party.childrenAges],
-          childrenMonths: [...party.childrenMonths], cribsNeeded: party.cribsNeeded, bookerGender: resolveGender(input.bookerGender), ...welcomeColumns(input),
+          childrenMonths: [...party.childrenMonths], cribsNeeded: party.cribsNeeded, bookerGender: resolveGender(input.bookerGender), ...welcome,
           reservedTime: input.reservedTime ?? null, notes: input.notes.trim(),
           priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
           couponCode: coupon?.couponCode ?? null, couponDiscountPercent: coupon?.discountPercent ?? null, discountedPriceCents,
@@ -126,6 +132,7 @@ export class ReservationsService {
         }).returning();
         if (!inserted) throw new NotFoundError('Reserva');
         await insertCompanions({ executor: savepoint, tenantId: params.tenantId, reservationId: inserted.id, companions });
+        await replaceReservationAddons({ executor: savepoint, tenantId: params.tenantId, reservationId: inserted.id, change: { keptIds: [], added: chosenAddons } });
         return inserted;
       }),
     });
@@ -164,9 +171,10 @@ export class ReservationsService {
       .leftJoin(users, eq(users.id, auditEvents.actorId))
       .where(and(eq(auditEvents.tenantId, params.tenantId), eq(auditEvents.targetKind, 'reservation'), eq(auditEvents.targetId, row.id)))
       .orderBy(desc(auditEvents.createdAt));
+    const view = await this.toView({ tenantId: params.tenantId, row, executor: this.database });
     return {
-      ...(await this.toView({ tenantId: params.tenantId, row, executor: this.database })),
-      welcome: toWelcomeView(row),
+      ...view,
+      welcome: toWelcomeView(row, view.addons.map((addon) => addon.productId)),
       // Only the state (confirmed or pending), never the address or the number.
       guestAccount: account ? { isEmailVerified: account.email !== null, isPhoneVerified: account.phone !== null } : null,
       companions: await listCompanionViews({ executor: this.database, reservationId: row.id }),
@@ -187,6 +195,13 @@ export class ReservationsService {
     });
     const input = { ...params.input, checkIn: prepared.checkIn, checkOut: prepared.checkOut };
     ensureDateOrder(input);
+    const welcome = welcomeUpdate({ input, before });
+    const addonIds = input.addonIds;
+    const addonChange = addonIds === undefined ? undefined : await resolveAddonChange({
+      database: this.database, tenantId: params.tenantId, addonIds, kind: input.kind, packageId: input.packageId,
+      occasionKind: welcome.occasionKind === undefined ? before.occasionKind : welcome.occasionKind,
+      storedIds: ((await listAddonsByReservation({ executor: this.database, reservationIds: [before.id] })).get(before.id) ?? []).map((addon) => addon.productId),
+    });
     await this.ensureRoomForCompanions({ reservationId: params.reservationId, party });
     const { packageName } = prepared;
     const contact = await this.contactsRepository.upsert({ executor: this.database, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
@@ -194,7 +209,7 @@ export class ReservationsService {
       kind: input.kind, packageId: input.packageId, packageName, guestName: input.guestName.trim(), guestPhone: contact.phone,
       contactId: contact.id, guestEmail: input.guestEmail?.trim().toLowerCase() || null, checkIn: input.checkIn,
       checkOut: input.checkOut, guests: party.guests, adults: party.adults, children: party.children, childrenAges: [...party.childrenAges],
-      childrenMonths: [...party.childrenMonths], cribsNeeded: party.cribsNeeded, ...welcomeUpdate({ input, before }),
+      childrenMonths: [...party.childrenMonths], cribsNeeded: party.cribsNeeded, ...welcome,
       notes: input.notes.trim(), updatedAt: new Date(),
       priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
       discountedPriceCents: before.couponDiscountPercent !== null && prepared.estimatedPriceCents !== null
@@ -202,6 +217,7 @@ export class ReservationsService {
     }).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).returning());
     if (!row) throw new NotFoundError('Reserva');
     await syncChildAges({ executor: this.database, reservationId: row.id, childrenAges: party.childrenAges });
+    if (addonChange) await replaceReservationAddons({ executor: this.database, tenantId: params.tenantId, reservationId: row.id, change: addonChange });
     await recordAudit({
       executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
       action: AUDIT_ACTION.RESERVATION_UPDATED, targetKind: 'reservation', targetId: row.id,
@@ -274,11 +290,12 @@ export class ReservationsService {
       .orderBy(contacts.id, desc(sessions.updatedAt));
     const conversationByContact = new Map(conversationRows.map((row) => [row.contactId, row.id]));
     const companionsByReservation = await countCompanionsByReservation({ executor, reservationIds: params.rows.map((row) => row.id) });
+    const addonsByReservation = await listAddonsByReservation({ executor, reservationIds: params.rows.map((row) => row.id) });
     const companyRowIds = params.rows.filter((row) => row.billingKind === BILLING_KIND.COMPANY).map((row) => row.id);
     const documentsByReservation = await listMaskedDocumentsByReservation({ executor, reservationIds: companyRowIds });
     return params.rows.map((row) => toReservationView({
       row, conversationId: row.contactId ? conversationByContact.get(row.contactId) ?? null : null, phoneFormatted: formatPhone(row.guestPhone),
-      companionsCount: companionsByReservation.get(row.id) ?? 0, companionDocumentsMasked: documentsByReservation.get(row.id) ?? [],
+      companionsCount: companionsByReservation.get(row.id) ?? 0, companionDocumentsMasked: documentsByReservation.get(row.id) ?? [], addons: addonsByReservation.get(row.id) ?? [],
     }));
   }
 }
@@ -294,7 +311,7 @@ function welcomeColumns(input: ReservationInput) {
 }
 
 // The panel form always sends the welcome fields; a guest-area or older caller that sends none keeps what is stored.
-function welcomeUpdate(params: { readonly input: ReservationInput; readonly before: ReservationRow }) {
+function welcomeUpdate(params: { readonly input: ReservationInput; readonly before: ReservationRow }): Partial<Welcome> & { readonly bookerGender?: string | null } {
   const { input, before } = params;
   const isSent = [input.occasionKind, input.occasionNote, input.occasionDate, input.lovesNote, input.bookerGender].some((value) => value !== undefined);
   if (!isSent) return {};

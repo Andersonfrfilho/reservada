@@ -10,6 +10,7 @@ export * from './contacts';
 export * from './dataDeletionRequests';
 export * from './mail';
 export * from './mediaVersions';
+export * from './reservationAddons';
 export * from './reservationCompanions';
 export * from './reservations';
 export * from './staff';

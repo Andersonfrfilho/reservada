@@ -123,22 +123,30 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       // One optional question at the end, for the welcome surprise; "Não" (or anything unrelated to the options) leaves it empty.
       occasion: choiceNode({
         id: 'occasion', question: texts.reservation_ask_occasion, contextKey: CONTEXT_KEY.OCCASION_KIND, fallback: texts.fallback,
-        options: [['birthday', '🎂 Aniversário'], ['honeymoon', '💍 Lua de mel'], ['other', '✨ Outro'], ['no', 'Não']],
-        byAnswer: { birthday: 'occasion_whose', honeymoon: 'occasion_clear_note', other: 'occasion_other', no: 'occasion_none' },
+        options: [['birthday', '🎂 Aniversário'], ['proposal', '💍 Pedido de casamento'], ['honeymoon', '🌙 Lua de mel'], ['other', '✨ Outro'], ['no', 'Não']],
+        byAnswer: { birthday: 'occasion_whose', proposal: 'occasion_clear_note', honeymoon: 'occasion_clear_note', other: 'occasion_other', no: 'occasion_none' },
       }),
-      occasion_none: setContextNode({ id: 'occasion_none', values: { [CONTEXT_KEY.OCCASION_KIND]: null, [CONTEXT_KEY.OCCASION_NOTE]: null }, next: 'build_summary' }),
-      occasion_clear_note: setContextNode({ id: 'occasion_clear_note', values: { [CONTEXT_KEY.OCCASION_NOTE]: null }, next: 'build_summary' }),
+      occasion_none: setContextNode({ id: 'occasion_none', values: { [CONTEXT_KEY.OCCASION_KIND]: null, [CONTEXT_KEY.OCCASION_NOTE]: null, [CONTEXT_KEY.ADDON_IDS]: [], [CONTEXT_KEY.ADDON_LABEL]: null }, next: 'build_summary' }),
+      occasion_clear_note: setContextNode({ id: 'occasion_clear_note', values: { [CONTEXT_KEY.OCCASION_NOTE]: null }, next: 'addon_check' }),
       occasion_whose: choiceNode({
         id: 'occasion_whose', question: texts.reservation_ask_occasion_whose, options: [NAV_OPTION.SKIP], contextKey: CONTEXT_KEY.OCCASION_NOTE, acceptsFreeText: true,
         byAnswer: { skip: 'occasion_clear_note' }, defaultNext: 'occasion_note_length', fallback: texts.fallback,
       }),
       occasion_other: questionNode({
         id: 'occasion_other', questionType: 'text', contextKey: CONTEXT_KEY.OCCASION_NOTE, question: texts.reservation_ask_occasion_other,
-        validation: { minLength: 2, maxLength: MAXIMUM_OCCASION_NOTE }, next: 'build_summary',
+        validation: { minLength: 2, maxLength: MAXIMUM_OCCASION_NOTE }, next: 'addon_check',
       }),
       ...textLengthGuardNodes({
-        id: 'occasion_note_length', contextKey: CONTEXT_KEY.OCCASION_NOTE, maximum: MAXIMUM_OCCASION_NOTE, text: texts.text_too_long, whenPassed: 'build_summary', askAgain: 'occasion_whose',
+        id: 'occasion_note_length', contextKey: CONTEXT_KEY.OCCASION_NOTE, maximum: MAXIMUM_OCCASION_NOTE, text: texts.text_too_long, whenPassed: 'addon_check', askAgain: 'occasion_whose',
       }),
+      // The company's optional extras tied to this occasion are offered as a list (grouped in the row descriptions); "Não, obrigado" or none to offer goes to the summary.
+      addon_check: actionNode({ id: 'addon_check', kind: FLOW_ACTION.CHECK_ADDONS, next: 'addon_check_ok' }),
+      addon_check_ok: checkNode({ id: 'addon_check_ok', whenPassed: 'addon_pick', whenFailed: 'build_summary' }),
+      addon_pick: dynamicChoiceNode({
+        id: 'addon_pick', provider: CHOICE_PROVIDER.ADDON_OFFERS, contextKey: CONTEXT_KEY.ADDON_CHOICE, question: texts.reservation_ask_addons,
+        listButtonLabel: 'Ver opcionais', fallback: texts.fallback, next: 'addon_set',
+      }),
+      addon_set: actionNode({ id: 'addon_set', kind: FLOW_ACTION.SET_ADDON, next: 'build_summary' }),
       build_summary: actionNode({ id: 'build_summary', kind: FLOW_ACTION.BUILD_RESERVATION_SUMMARY, next: 'summary_text' }),
       summary_text: messageNode({ id: 'summary_text', text: RESERVATION_SUMMARY_TEXT, next: 'summary_place' }),
       ...locationNodes({ id: 'summary_place', next: 'summary' }),

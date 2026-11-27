@@ -66,7 +66,7 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
       {!reservation && !resource.error ? <LoadingState /> : null}
       {reservation ? (
         <>
-          <div className="row"><Chip tone={RESERVATION_STATUS_TONE[reservation.status]}>{RESERVATION_STATUS_LABEL[reservation.status]}</Chip><Chip tone="peach">{CHANNEL_LABEL[reservation.channel]}</Chip><Chip tone={KIND_TONE[reservation.kind]}>{KIND_LABEL[reservation.kind]}</Chip>{reservation.requestType === 'quote' ? <Chip tone="amber">Pedido de orçamento</Chip> : null}{reservation.hasSurprise ? <Chip tone="green">Surpresa</Chip> : null}{reservation.cribsNeeded > 0 ? <Chip tone="teal">{reservation.cribsNeeded === 1 ? 'Berço' : `${reservation.cribsNeeded} berços`}</Chip> : null}</div>
+          <div className="row"><Chip tone={RESERVATION_STATUS_TONE[reservation.status]}>{RESERVATION_STATUS_LABEL[reservation.status]}</Chip><Chip tone="peach">{CHANNEL_LABEL[reservation.channel]}</Chip><Chip tone={KIND_TONE[reservation.kind]}>{KIND_LABEL[reservation.kind]}</Chip>{reservation.addons.map((addon) => <Chip key={addon.productId} tone="green">{addon.label}</Chip>)}{reservation.requestType === 'quote' ? <Chip tone="amber">Pedido de orçamento</Chip> : null}{reservation.hasSurprise ? <Chip tone="green">Surpresa</Chip> : null}{reservation.cribsNeeded > 0 ? <Chip tone="teal">{reservation.cribsNeeded === 1 ? 'Berço' : `${reservation.cribsNeeded} berços`}</Chip> : null}</div>
           <dl className="detail-grid detail-section">
             <div><dt>Hóspede</dt><dd>{reservation.guestName}</dd></div>
             <div><dt>Telefone</dt><dd>{reservation.guestPhoneFormatted}</dd></div>
@@ -88,6 +88,12 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
             {reservation.statusNote ? <div className="is-wide"><dt>Nota do status</dt><dd>{reservation.statusNote}</dd></div> : null}
           </dl>
           {reservation.hasSurprise || reservation.welcome.bookerGender !== null || reservation.companions.some((companion) => companion.gender !== null) ? <WelcomeBlock welcome={reservation.welcome} companions={reservation.companions} /> : null}
+          {reservation.addons.length > 0 ? (
+            <section className="detail-section">
+              <h3>Opcionais pedidos</h3>
+              <ul className="detail-list">{reservation.addons.map((addon) => <li key={addon.productId}><strong>{addon.label}</strong> <small className="muted">{addon.priceCents === null ? 'Valor sob consulta' : formatCents(addon.priceCents)}: confirme o valor com o hóspede</small></li>)}</ul>
+            </section>
+          ) : null}
           {reservation.company ? <CompanyBlock company={reservation.company} /> : null}
           {reservation.guests > 1 || reservation.companions.length > 0 ? <CompanionsSection companions={reservation.companions} guests={reservation.guests} partyLabel={describePartyDraft(partyFromReservation(reservation))} isCompany={reservation.billingKind === 'company'} onEdit={() => setIsEditingCompanions(true)} /> : null}
           <section className="detail-section">

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { FlowAnswerValidator } from '@adatechnology/meta-whatsapp-module';
-
+import { AddonsService } from '@/modules/catalog/addons.service';
+import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
+import { describeAddonPrice, isAddonApplicable, type AddonView } from '@/shared/booking/addons';
 import { guestLimitOfPackage } from '@/modules/catalog/packageCapacity';
 import type { PackageCategory, PackageView } from '@/modules/catalog/packages.service';
 import { botTextVariable } from '@/modules/notification/templates.constant';
@@ -15,6 +17,7 @@ import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.ty
 import { reservationRequestInputSchema } from './actionInputs';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, PARTY_CONTEXT } from './botFlows.constant';
 import { isOccasionKind, type OccasionKind } from '@/shared/booking/welcome';
+import { OCCASION_KINDS_WITHOUT_NOTE } from '@/shared/booking/welcomeOptions';
 import { partyOfContext } from './partyActions';
 import { listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 import { loadOccasions } from './dateActions';
@@ -26,16 +29,31 @@ import { buildReservationSummaryText, exceedsPackageWindow, findPackageWindow } 
 const UNKNOWN_PACKAGE_ID = 'none';
 
 // The optional "celebrating something?" answer; anything but an occasion id is "not informed".
-function occasionOfContext(context: Readonly<Record<string, unknown>>): { readonly occasionKind: OccasionKind | null; readonly occasionNote: string | null } {
+function occasionOfContext(context: Readonly<Record<string, unknown>>): { readonly occasionKind: OccasionKind | null; readonly occasionNote: string | null; readonly addonIds: string[] } {
   const kind = readText(context, CONTEXT_KEY.OCCASION_KIND);
-  if (!isOccasionKind(kind)) return { occasionKind: null, occasionNote: null };
-  return { occasionKind: kind, occasionNote: kind === 'honeymoon' ? null : readText(context, CONTEXT_KEY.OCCASION_NOTE) ?? null };
+  if (!isOccasionKind(kind)) return { occasionKind: null, occasionNote: null, addonIds: [] };
+  const addonId = readText(context, CONTEXT_KEY.ADDON_CHOICE);
+  return {
+    occasionKind: kind, occasionNote: OCCASION_KINDS_WITHOUT_NOTE.includes(kind) ? null : readText(context, CONTEXT_KEY.OCCASION_NOTE) ?? null,
+    addonIds: addonId && addonId !== NO_ADDON_ID ? [addonId] : [],
+  };
+}
+
+const NO_ADDON_ID = 'none';
+
+// The extras tied to the occasion chosen (those offered whatever the occasion stay on the site and the panel form).
+async function offerableAddons(params: { readonly services: Pick<BotFlowServices, 'database'>; readonly tenantId: string; readonly context: Readonly<Record<string, unknown>> }): Promise<AddonView[]> {
+  const occasionKind = readText(params.context, CONTEXT_KEY.OCCASION_KIND);
+  const packageId = readText(params.context, CONTEXT_KEY.PACKAGE_ID);
+  const addons = await new AddonsService(createReservadaCatalogModule(params.services.database)).list({ tenantId: params.tenantId, onlyActive: true });
+  const target = { category: kindOf(params.context), packageId: packageId === UNKNOWN_PACKAGE_ID ? null : packageId, occasionKind };
+  return addons.filter((addon) => addon.rules.occasionKinds.length > 0 && isAddonApplicable(addon, target));
 }
 const BUTTON_TITLE_LIMIT = 20;
 const BUTTON_EMOJI_SPACE = 3;
 const RESERVATION_KEYS_TO_CLEAR = [
   CONTEXT_KEY.RESERVATION_KIND, CONTEXT_KEY.PACKAGE_ID, CONTEXT_KEY.PACKAGE_NAME, CONTEXT_KEY.CHECK_IN, CONTEXT_KEY.CHECK_OUT,
-  CONTEXT_KEY.GUESTS, CONTEXT_KEY.ADULTS, CONTEXT_KEY.CHILDREN, CONTEXT_KEY.CHILDREN_AGES, CONTEXT_KEY.CHILDREN_AGES_TEXT, CONTEXT_KEY.CHILDREN_MONTHS, CONTEXT_KEY.CRIBS_NEEDED, CONTEXT_KEY.CRIB_ANSWER, CONTEXT_KEY.OCCASION_KIND, CONTEXT_KEY.OCCASION_NOTE, CONTEXT_KEY.PRICE_OPTION, CONTEXT_KEY.PRICE_STEP, CONTEXT_KEY.HAS_PET, CONTEXT_KEY.GUEST_NAME, CONTEXT_KEY.NOTES, CONTEXT_KEY.RESERVATION_RECEIPT, CONTEXT_KEY.RESERVATION_CODE,
+  CONTEXT_KEY.GUESTS, CONTEXT_KEY.ADULTS, CONTEXT_KEY.CHILDREN, CONTEXT_KEY.CHILDREN_AGES, CONTEXT_KEY.CHILDREN_AGES_TEXT, CONTEXT_KEY.CHILDREN_MONTHS, CONTEXT_KEY.CRIBS_NEEDED, CONTEXT_KEY.CRIB_ANSWER, CONTEXT_KEY.OCCASION_KIND, CONTEXT_KEY.OCCASION_NOTE, CONTEXT_KEY.ADDON_QUESTION, CONTEXT_KEY.ADDON_CHOICE, CONTEXT_KEY.ADDON_IDS, CONTEXT_KEY.ADDON_LABEL, CONTEXT_KEY.PRICE_OPTION, CONTEXT_KEY.PRICE_STEP, CONTEXT_KEY.HAS_PET, CONTEXT_KEY.GUEST_NAME, CONTEXT_KEY.NOTES, CONTEXT_KEY.RESERVATION_RECEIPT, CONTEXT_KEY.RESERVATION_CODE,
 ];
 
 // Only "not found" means the package is gone; any other failure (database, catalog) must surface, not read as "no package".
@@ -85,6 +103,14 @@ export function createReservationProviders(services: BotFlowServices): ChoicePro
       const options = [
         ...available.map((item) => listRow({ id: item.id, title: `📦 ${item.name}` })),
         listRow({ id: UNKNOWN_PACKAGE_ID, title: '🤷 Ainda não sei' }),
+      ];
+      return pageOf({ options, page, pageSize });
+    },
+    [CHOICE_PROVIDER.ADDON_OFFERS]: async ({ session, context, page, pageSize }) => {
+      const addons = await offerableAddons({ services, tenantId: session.companyId, context });
+      const options = [
+        listRow({ id: NO_ADDON_ID, title: '🚫 Não, obrigado' }),
+        ...addons.map((addon) => listRow({ id: addon.id, title: addon.name, description: `${addon.groupName} · ${describeAddonPrice(addon)}` })),
       ];
       return pageOf({ options, page, pageSize });
     },
@@ -164,6 +190,15 @@ export function createReservationActions(services: BotFlowServices): FlowActions
     [FLOW_ACTION.USE_PROFILE_NAME]: async ({ session }) => {
       const name = await contactName({ tenantId: session.companyId, phone: session.whatsappNumber });
       return { context: name ? passedCheck({ [CONTEXT_KEY.GUEST_NAME]: name }) : { [CONTEXT_KEY.CHECK_PASSED]: false } };
+    },
+    [FLOW_ACTION.CHECK_ADDONS]: async ({ session, context }) => {
+      const addons = await offerableAddons({ services, tenantId: session.companyId, context });
+      return { context: addons.length > 0 ? passedCheck() : { [CONTEXT_KEY.CHECK_PASSED]: false, [CONTEXT_KEY.ADDON_IDS]: [], [CONTEXT_KEY.ADDON_LABEL]: null } };
+    },
+    [FLOW_ACTION.SET_ADDON]: async ({ session, context }) => {
+      const addonId = readText(context, CONTEXT_KEY.ADDON_CHOICE);
+      const chosen = addonId && addonId !== NO_ADDON_ID ? (await offerableAddons({ services, tenantId: session.companyId, context })).find((addon) => addon.id === addonId) : undefined;
+      return { context: { [CONTEXT_KEY.ADDON_IDS]: chosen ? [chosen.id] : [], [CONTEXT_KEY.ADDON_LABEL]: chosen?.name ?? null } };
     },
     [FLOW_ACTION.BUILD_RESERVATION_SUMMARY]: async ({ session, context }) => {
       const tenantId = session.companyId;

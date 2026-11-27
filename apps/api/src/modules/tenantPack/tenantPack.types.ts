@@ -7,6 +7,7 @@ import type { BotSettingsService } from '@/modules/bot/botSettings.service';
 import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import type { BookableResourcesService } from '@/modules/catalog/bookableResources.service';
 import type { ProductPhotoCleaner } from '@/modules/catalog/productPhotoCleaner';
+import type { AddonsService } from '@/modules/catalog/addons.service';
 import type { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import type { PackagesService } from '@/modules/catalog/packages.service';
 import type { TenantMediaStore } from '@/modules/media/tenantMedia.store';
@@ -15,7 +16,7 @@ import type { TenantsService } from '@/modules/tenants/tenants.service';
 
 import type { TenantPack } from './tenantPack.reader';
 
-export const ENTITY_KINDS = ['tenant', 'owner', 'brand', 'photos', 'menuOptions', 'faq', 'resources', 'packages', 'packagePhotos', 'menuItems', 'quickReplies', 'botTexts', 'newsPost', 'campaign', 'theme'] as const;
+export const ENTITY_KINDS = ['tenant', 'owner', 'brand', 'photos', 'menuOptions', 'faq', 'resources', 'packages', 'packagePhotos', 'addons', 'menuItems', 'quickReplies', 'botTexts', 'newsPost', 'campaign', 'theme'] as const;
 export type EntityKind = (typeof ENTITY_KINDS)[number];
 export type Outcome = 'created' | 'updated' | 'unchanged' | 'removed';
 export type TenantPackReport = Record<EntityKind, Record<Outcome, number>>;
@@ -27,6 +28,7 @@ export type TenantPackServices = {
   readonly botSettings: BotSettingsService;
   readonly campaigns: Pick<CampaignSiteService, 'readPackCampaign' | 'savePackCampaign'>;
   readonly packagesService: PackagesService;
+  readonly addonsService: AddonsService;
   readonly resourcesService: BookableResourcesService;
   readonly productPhotos: Pick<ProductPhotoCleaner, 'clear'>;
   readonly menuItemsService: MenuItemsService;

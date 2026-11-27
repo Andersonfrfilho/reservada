@@ -18,6 +18,7 @@ export const welcomeFields = {
   occasionNote: z.string().trim().max(MAXIMUM_OCCASION_NOTE, `Até ${MAXIMUM_OCCASION_NOTE} caracteres`).nullable().optional(),
   occasionDate: z.string().regex(DATE_PATTERN, 'Data inválida').nullable().optional(),
   lovesNote: z.string().trim().max(MAXIMUM_LOVES_NOTE, `Até ${MAXIMUM_LOVES_NOTE} caracteres`).nullable().optional(),
+  addonIds: z.array(z.string().uuid()).max(20).optional(),
 };
 
 export const welcomeUpdateSchema = z.object(welcomeFields);

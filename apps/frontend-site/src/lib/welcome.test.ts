@@ -5,7 +5,7 @@ import { EMPTY_WELCOME, toWelcomeBody, validateWelcome, welcomeFromBody } from '
 
 describe('welcome draft', () => {
   test('nothing filled is nothing sent', () => {
-    expect(toWelcomeBody(EMPTY_WELCOME)).toEqual({ bookerGender: null, occasionKind: null, occasionNote: null, occasionDate: null, lovesNote: null });
+    expect(toWelcomeBody(EMPTY_WELCOME)).toEqual({ bookerGender: null, occasionKind: null, occasionNote: null, occasionDate: null, lovesNote: null, addonIds: [] });
   });
 
   test('honeymoon has no note, a note or date without an occasion is dropped, texts are trimmed', () => {
@@ -21,9 +21,19 @@ describe('welcome draft', () => {
     expect(validateWelcome({ ...EMPTY_WELCOME, occasionKind: 'other', occasionNote: 'bodas' })).toEqual({});
   });
 
+  test('addon ids travel with the draft; none is the empty list', () => {
+    expect(toWelcomeBody({ ...EMPTY_WELCOME, addonIds: ['a', 'b'] }).addonIds).toEqual(['a', 'b']);
+    expect(toWelcomeBody(EMPTY_WELCOME).addonIds).toEqual([]);
+  });
+
+  test('proposal asks no note', () => {
+    expect(toWelcomeBody({ ...EMPTY_WELCOME, occasionKind: 'proposal', occasionNote: 'x' }).occasionNote).toBeNull();
+  });
+
   test('rebuilds the draft from what the server holds', () => {
     expect(welcomeFromBody({ bookerGender: 'male', occasionKind: 'birthday', occasionNote: 'Ana', occasionDate: null, lovesNote: null })).toEqual({
-      bookerGender: 'male', occasionKind: 'birthday', occasionNote: 'Ana', occasionDate: '', lovesNote: '',
+      bookerGender: 'male', occasionKind: 'birthday', occasionNote: 'Ana', occasionDate: '', lovesNote: '', addonIds: [],
     });
+    expect(welcomeFromBody({ addonIds: ['a'] }).addonIds).toEqual(['a']);
   });
 });

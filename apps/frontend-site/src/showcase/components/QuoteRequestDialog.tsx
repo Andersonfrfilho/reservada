@@ -12,6 +12,7 @@ import { useScrollLock } from '../hooks/useScrollLock';
 import { useShowcase } from '../ShowcaseContext';
 import { parseIso, toIso } from '../stayDates';
 import { CompanionsAccordion } from './CompanionsAccordion';
+import { AddonFields } from './AddonFields';
 import { WelcomeFields } from './WelcomeFields';
 import { DateRangePicker } from './DateRangePicker';
 import { PartyFields } from './PartyFields';
@@ -84,6 +85,7 @@ export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps
                   </div>
                   <PartyFields idPrefix="quote" party={form.partyState.party} errors={form.partyState.partyErrors} limits={limits} onChange={form.partyState.setParty} />
                   <CompanionsAccordion idPrefix="quote" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={false} months={form.partyState.party.months} onChange={form.partyState.setDrafts} />
+                  <AddonFields idPrefix="quote" welcome={form.partyState.welcome} onChange={form.partyState.setWelcome} category={values.kind} packageId={values.packageId} checkIn={values.checkIn} />
                   <WelcomeFields idPrefix="quote" welcome={form.partyState.welcome} errors={form.partyState.welcomeErrors} onChange={form.partyState.setWelcome} />
                   <PortalField id="quote-guestName" label="Nome" icon="user" error={errors.guestName}>
                     <input id="quote-guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} onChange={(event) => form.setField('guestName', event.target.value)} />

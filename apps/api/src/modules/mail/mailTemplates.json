@@ -316,6 +316,11 @@
     "name": "guestName",
     "description": "Nome do hóspede",
     "example": "Maria da Silva"
+   },
+   {
+    "name": "addons",
+    "description": "Opcionais que o hóspede pediu, separados por vírgula (vazio quando não pediu nenhum)",
+    "example": "Pacote de comemoração"
    }
   ],
   "calendar": false,

@@ -99,7 +99,7 @@ export const reservations = pgTable(
     cribsNeeded: integer('cribs_needed').notNull().default(0),
     // Optional, only for the welcome surprise: 'female' | 'male' | 'other'; null = not informed.
     bookerGender: varchar('booker_gender', { length: 10 }),
-    // Optional special occasion (VARCHAR: birthday | honeymoon | celebration | other) and what the guest loves, for the welcome surprise.
+    // Optional special occasion (VARCHAR: birthday | proposal | honeymoon | celebration | other) and what the guest loves, for the welcome surprise.
     occasionKind: varchar('occasion_kind', { length: 20 }),
     occasionNote: varchar('occasion_note', { length: 120 }),
     occasionDate: date('occasion_date', { mode: 'string' }),
@@ -148,7 +148,7 @@ export const reservations = pgTable(
     check('reservations_party_check', sql`${table.adults} >= 1 AND ${table.children} >= 0 AND ${table.guests} = ${table.adults} + ${table.children}`),
     check('reservations_cribs_check', sql`${table.cribsNeeded} >= 0 AND ${table.cribsNeeded} <= ${table.children}`),
     check('reservations_gender_check', sql`${table.bookerGender} IS NULL OR ${table.bookerGender} IN ('female', 'male', 'other')`),
-    check('reservations_occasion_kind_check', sql`${table.occasionKind} IS NULL OR ${table.occasionKind} IN ('birthday', 'honeymoon', 'celebration', 'other')`),
+    check('reservations_occasion_kind_check', sql`${table.occasionKind} IS NULL OR ${table.occasionKind} IN ('birthday', 'proposal', 'honeymoon', 'celebration', 'other')`),
     check('reservations_dates_check', sql`${table.checkOut} IS NULL OR ${table.checkOut} >= ${table.checkIn}`),
   ],
 );

@@ -7,6 +7,8 @@ import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/a
 import { isGender, resolveWelcome, type WelcomeInput } from '@/shared/booking/welcome';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 
+import { listAddonsByReservation, replaceReservationAddons } from './reservationAddons.queries';
+import { resolveAddonChange } from './reservationAddons.rules';
 import { prepareCompanions, type PreparedCompanion } from './reservationCompanion.rules';
 import { toCompanionView, type CompanionInput, type CompanionRow, type CompanionView } from './reservationCompanion.types';
 import { CompanionsLimitExceededError, CompanionsLockedError } from './reservationCompanions.errors';
@@ -51,27 +53,38 @@ export class ReservationCompanionsService {
   }
 
   async getWelcomeForGuest(params: { readonly tenantId: string; readonly guestAccountId: string; readonly reservationCode: string }): Promise<WelcomeView> {
-    return toWelcomeView(await this.findGuestReservation(params));
+    const row = await this.findGuestReservation(params);
+    return toWelcomeView(row, await this.addonIdsOf(row.id));
   }
 
   // Same window as the companions: until the day of arrival, on a pending or confirmed reservation.
   async replaceWelcomeForGuest(params: {
     readonly tenantId: string; readonly guestAccountId: string; readonly reservationCode: string; readonly today: string;
-    readonly welcome: WelcomeInput & { readonly bookerGender?: string | null | undefined }; readonly ip: string | undefined;
+    readonly welcome: WelcomeInput & { readonly bookerGender?: string | null | undefined; readonly addonIds?: readonly string[] | undefined }; readonly ip: string | undefined;
   }): Promise<WelcomeView> {
     const row = await this.findGuestReservation(params);
     if (!GUEST_EDITABLE_STATUSES.includes(row.status as ReservationStatus) || row.checkIn < params.today) throw new CompanionsLockedError();
     const welcome = resolveWelcome(params.welcome);
+    const { addonIds } = params.welcome;
+    const addonChange = addonIds === undefined ? undefined : await resolveAddonChange({
+      database: this.database, tenantId: row.tenantId, addonIds, kind: row.kind, packageId: row.packageId, occasionKind: welcome.occasionKind,
+      storedIds: await this.addonIdsOf(row.id),
+    });
     const bookerGender = params.welcome.bookerGender ?? null;
     if (bookerGender !== null && !isGender(bookerGender)) throw new ValidationError('Gênero inválido', { field: 'bookerGender' });
     const [updated] = await this.database.update(reservations).set({ ...welcome, bookerGender, updatedAt: new Date() })
       .where(and(eq(reservations.tenantId, row.tenantId), eq(reservations.id, row.id))).returning();
+    if (addonChange) await replaceReservationAddons({ executor: this.database, tenantId: row.tenantId, reservationId: row.id, change: addonChange });
     await recordAudit({
       executor: this.database, tenantId: row.tenantId, actorId: params.guestAccountId, actorKind: AUDIT_ACTOR.GUEST, ip: params.ip,
       action: AUDIT_ACTION.RESERVATION_WELCOME_CHANGED, targetKind: 'reservation', targetId: row.id, metadata: {},
     });
     this.reservationsService.publish({ tenantId: row.tenantId, reservationId: row.id });
-    return toWelcomeView(updated ?? row);
+    return toWelcomeView(updated ?? row, await this.addonIdsOf(row.id));
+  }
+
+  private async addonIdsOf(reservationId: string): Promise<string[]> {
+    return ((await listAddonsByReservation({ executor: this.database, reservationIds: [reservationId] })).get(reservationId) ?? []).map((addon) => addon.productId);
   }
 
   // Object-level check: a code that exists but belongs to someone else answers exactly like one that does not exist.

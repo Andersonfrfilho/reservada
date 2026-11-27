@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { PackageDetails } from '../../../api/src/shared/booking/packageDetails.types';
+import type { AddonView } from '../../../api/src/shared/booking/addons';
 import type { WelcomeBody } from '../../../api/src/shared/booking/welcomeDraft';
 import type { Gender } from '../../../api/src/shared/booking/welcomeOptions';
 import type { PresetColors, RuntimeTheme } from '../lib/applyTheme';
@@ -270,8 +271,12 @@ export type ShowcaseMenuItem = {
   readonly photoUrl: string | null;
 };
 
+// An optional extra of the company ("Opcionais"), the way the public showcase sends it: its group is the company's own.
+export type ShowcaseAddon = Omit<AddonView, 'isPaused'>;
+
 export type ShowcaseData = {
   readonly packages: readonly ShowcasePackage[];
+  readonly addons?: readonly ShowcaseAddon[];
   readonly menu: { readonly sections: readonly { readonly name: string; readonly items: readonly ShowcaseMenuItem[] }[] };
 };
 

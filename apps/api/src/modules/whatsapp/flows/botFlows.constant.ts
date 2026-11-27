@@ -46,6 +46,8 @@ export const FLOW_ACTION = {
   RESOLVE_PEOPLE: 'resolve_people',
   RESOLVE_CHILDREN: 'resolve_children',
   CHECK_BABIES: 'check_babies',
+  CHECK_ADDONS: 'check_addons',
+  SET_ADDON: 'set_addon',
   SET_CRIBS: 'set_cribs',
   SETTLE_PARTY: 'settle_party',
   PARSE_CHILD_AGES: 'parse_child_ages',
@@ -79,6 +81,7 @@ export const CHOICE_PROVIDER = {
   TABLE_DAYS: 'table_days',
   MY_RESERVATIONS: 'my_reservations',
   STAY_ORDER_DAYS: 'stay_order_days',
+  ADDON_OFFERS: 'addon_offers',
 } as const;
 
 // Context keys the panel's summary card reads (conversationSummary.ts in the panel) keep these exact names.
@@ -102,6 +105,10 @@ export const CONTEXT_KEY = {
   CRIB_QUESTION: 'cribQuestion',
   OCCASION_KIND: 'occasionKind',
   OCCASION_NOTE: 'occasionNote',
+  ADDON_QUESTION: 'addonQuestion',
+  ADDON_CHOICE: 'addonChoice',
+  ADDON_IDS: 'addonIds',
+  ADDON_LABEL: 'addonLabel',
   PRICE_OPTION: 'priceOption',
   PRICE_STEP: 'priceStep',
   HAS_PET: 'hasPet',

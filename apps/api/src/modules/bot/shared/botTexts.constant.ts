@@ -259,6 +259,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Qual é a ocasião? Escreva em poucas palavras 😊',
     placeholders: [],
   },
+  reservation_ask_addons: {
+    label: 'Reserva: opcionais da ocasião',
+    description: 'Oferece os opcionais cadastrados para a ocasião escolhida (pacote de comemoração, passeios…), em lista. Só aparece quando há algum para oferecer; a equipe confirma o valor.',
+    defaultBody: 'Temos opcionais para deixar a data ainda mais especial 🎉 Quer incluir algum? A equipe confirma o valor e combina os detalhes com você.',
+    placeholders: [],
+  },
   reservation_ask_name: {
     label: 'Reserva: nome',
     description: 'Pergunta em nome de quem fica o pedido.',

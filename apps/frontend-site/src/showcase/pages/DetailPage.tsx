@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
 import { useSiteName } from '../../context/SiteContext';
+import { AddonsList } from '../components/AddonsList';
 import { BookingBox } from '../components/BookingBox';
 import { DetailGallery } from '../components/DetailGallery';
 import { Icon } from '../components/Icon';
@@ -54,6 +55,7 @@ function OfferDetail({ offer, related }: { readonly offer: Offer; readonly relat
           <>
             <div className="detail-main">
               {SECTION_TITLES.map((section) => <DetailSection key={section.key} title={section.title} icon={section.icon} items={offer[section.key]} />)}
+              <AddonsList offer={offer} />
             </div>
             <BookingBox offer={offer} />
           </>

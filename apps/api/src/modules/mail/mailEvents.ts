@@ -39,7 +39,7 @@ export function registerMailEvents(params: RegisterParams): void {
     await mail.sendGuestReservationMail({ tenantId, reservationId: view.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED, dedupeSuffix: 'created', buttons: 'account' });
     await mail.sendStaffMail({
       tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_NEW_PREBOOKING, dedupeKey: `mail:staff-new:${view.id}`, buttonLabel: 'Abrir no painel', panelPath: `${PANEL_RESERVATIONS_PATH}?q=${encodeURIComponent(view.code)}`,
-      variables: { reservationCode: view.code, guestName: view.guestName, packageName: view.packageName ?? 'Reserva', guestsCount: String(view.guests), reservationDates: describeReservationDates(view) },
+      variables: { reservationCode: view.code, guestName: view.guestName, packageName: view.packageName ?? 'Reserva', guestsCount: String(view.guests), reservationDates: describeReservationDates(view), addons: view.addons.map((addon) => addon.label).join(', ') },
     });
   };
   const previousOnRescheduled = params.rescheduleService.onRescheduled;

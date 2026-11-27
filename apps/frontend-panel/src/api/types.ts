@@ -1,6 +1,10 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { WelcomeBody } from '../../../api/src/shared/booking/welcomeDraft';
+import type { AddonRules, AddonView } from '../../../api/src/shared/booking/addons';
 import type { Gender } from '../../../api/src/shared/booking/welcomeOptions';
+
+export type { AddonRules, AddonView };
+export type ReservationAddon = { productId: string; label: string; priceCents: number | null };
 
 export type Role = 'owner' | 'manager' | 'front_desk';
 export type Permission =
@@ -78,6 +82,7 @@ export type Reservation = Omit<ReservationInput, 'kind'> & {
   companionsCount: number;
   // The list only flags that the guest left a surprise; the content is in the detail.
   hasSurprise: boolean;
+  addons: ReservationAddon[];
   billingKind: 'person' | 'company';
   company: BillingCompany | null;
   companionDocumentsMasked: string[];

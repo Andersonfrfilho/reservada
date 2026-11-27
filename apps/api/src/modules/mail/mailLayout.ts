@@ -181,6 +181,7 @@ function buildSummaryRows(params: { readonly kind: MailKind; readonly values: Re
   if (values['previousDates']) rows.push({ icon: '📅', label: 'Antes', value: values['previousDates'], isStruck: true });
   if (values['reservationDates']) rows.push({ icon: values['previousDates'] ? '🔁' : '📅', label: values['previousDates'] ? 'Agora' : 'Datas', value: values['reservationDates'] });
   if (values['guestsCount']) rows.push({ icon: '👥', label: 'Pessoas', value: peopleText(values['guestsCount']) });
+  if (params.kind === 'staff' && values['addons']) rows.push({ icon: '🎉', label: 'Opcionais', value: values['addons'] });
   return rows;
 }
 

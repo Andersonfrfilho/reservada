@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { CampaignOfferPrice } from '../../campaign/CampaignOfferPrice';
 import type { Offer } from '../offer.types';
+import { AddonsLine } from './AddonsList';
 import { CardCarousel } from './CardCarousel';
 import { Icon } from './Icon';
 import { OfferPrimaryAction } from './OfferPrimaryAction';
@@ -26,6 +27,7 @@ export function OfferCard({ offer, variant }: OfferCardProps): ReactNode {
         <h3><Link to={href}>{offer.title}</Link></h3>
         <p className="offer-summary">{offer.summary}</p>
         <PillList pills={offer.pills.slice(0, MAX_CARD_PILLS)} />
+        {offer.kind !== 'restaurant' && <AddonsLine offer={offer} />}
         <div className="offer-foot">
           {price !== undefined && (
             <p className="offer-price"><small>{price.label}</small><strong>{price.value}</strong><span>{price.note}</span></p>

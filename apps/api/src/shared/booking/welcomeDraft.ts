@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { GENDERS, MAXIMUM_LOVES_NOTE, MAXIMUM_OCCASION_NOTE, OCCASION_KIND, OCCASION_KINDS, type Gender, type OccasionKind } from './welcomeOptions';
+import { GENDERS, MAXIMUM_LOVES_NOTE, MAXIMUM_OCCASION_NOTE, OCCASION_KIND, OCCASION_KINDS, OCCASION_KINDS_WITHOUT_NOTE, type Gender, type OccasionKind } from './welcomeOptions';
 
 // The optional welcome-surprise answers of a form; '' = not informed.
 export type WelcomeDraft = {
@@ -8,11 +8,13 @@ export type WelcomeDraft = {
   readonly occasionNote: string;
   readonly occasionDate: string;
   readonly lovesNote: string;
+  // Ids of the optional extras ("Opcionais") picked; the server checks that each one applies.
+  readonly addonIds: readonly string[];
 };
 
 export type WelcomeErrors = { readonly occasionNote?: string; readonly occasionDate?: string; readonly lovesNote?: string };
 
-export const EMPTY_WELCOME: WelcomeDraft = { bookerGender: '', occasionKind: '', occasionNote: '', occasionDate: '', lovesNote: '' };
+export const EMPTY_WELCOME: WelcomeDraft = { bookerGender: '', occasionKind: '', occasionNote: '', occasionDate: '', lovesNote: '', addonIds: [] };
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -39,6 +41,8 @@ export type WelcomeBody = {
   readonly occasionNote: string | null;
   readonly occasionDate: string | null;
   readonly lovesNote: string | null;
+  // Ids of the optional extras ("Opcionais") picked; the server checks that each one applies.
+  readonly addonIds: readonly string[];
 };
 
 // Empty = null (not informed); note and date of nothing are dropped.
@@ -47,15 +51,16 @@ export function toWelcomeBody(welcome: WelcomeDraft): WelcomeBody {
   return {
     bookerGender: welcome.bookerGender === '' ? null : welcome.bookerGender,
     occasionKind: kind,
-    occasionNote: kind === null || kind === OCCASION_KIND.HONEYMOON || welcome.occasionNote.trim() === '' ? null : welcome.occasionNote.trim(),
+    occasionNote: kind === null || OCCASION_KINDS_WITHOUT_NOTE.includes(kind) || welcome.occasionNote.trim() === '' ? null : welcome.occasionNote.trim(),
     occasionDate: kind === null || welcome.occasionDate === '' ? null : welcome.occasionDate,
     lovesNote: welcome.lovesNote.trim() === '' ? null : welcome.lovesNote.trim(),
+    addonIds: welcome.addonIds,
   };
 }
 
 export function welcomeFromBody(body: Partial<WelcomeBody> | undefined): WelcomeDraft {
   return {
     bookerGender: body?.bookerGender ?? '', occasionKind: body?.occasionKind ?? '', occasionNote: body?.occasionNote ?? '',
-    occasionDate: body?.occasionDate ?? '', lovesNote: body?.lovesNote ?? '',
+    occasionDate: body?.occasionDate ?? '', lovesNote: body?.lovesNote ?? '', addonIds: body?.addonIds ?? [],
   };
 }

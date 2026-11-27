@@ -9,10 +9,11 @@ import '@/styles/packageRules.css';
 const TABS = [
   { to: '/cardapio', label: 'Cardápio e pacotes' },
   { to: '/cardapio/regras', label: 'Regras dos pacotes' },
+  { to: '/cardapio/opcionais', label: 'Opcionais' },
   { to: '/cardapio/unidades', label: 'Unidades' },
 ] as const;
 
-// The three screens of the catalog: products (SDK screen), package rules and the bookable units. NavLink marks the open one with aria-current.
+// The screens of the catalog: products (SDK screen), package rules, optional extras and the bookable units. NavLink marks the open one with aria-current.
 export function CatalogTabs(): ReactNode {
   return (
     <nav className="tabs catalog-tabs" aria-label="Seções do cardápio">

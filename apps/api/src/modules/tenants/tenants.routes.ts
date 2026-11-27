@@ -64,7 +64,10 @@ export const staySchema = z.object({
   checkIn: z.string().trim().max(40).default(''),
   checkOut: z.string().trim().max(40).default(''),
   breakfast: z.string().trim().max(120).default(''),
+  notice: z.string().trim().max(600).default(''),
 });
+
+export const ambientSoundSchema = z.object({ isEnabled: z.boolean().default(false) });
 
 export const eventSpaceSchema = z.object({ hours: z.string().trim().max(160).default('') });
 
@@ -82,6 +85,7 @@ export const siteSettingsSchema = z.object({
   stay: staySchema.optional(),
   eventSpace: eventSpaceSchema.optional(),
   about: aboutPageSchema.optional(),
+  ambientSound: ambientSoundSchema.optional(),
   themePresets: themePresetsSchema.optional(),
   tagline: z.string().trim().max(160).default(''),
   cityLabel: z.string().trim().max(80).default(''),
@@ -106,7 +110,7 @@ export const siteSettingsSchema = z.object({
 });
 
 // Blocks the company did not fill come out empty, so the site can hide them.
-function publicPresentation(settings: SiteSettings): Pick<Required<SiteSettings>, 'restaurant' | 'values' | 'heroHighlights' | 'stay' | 'eventSpace' | 'about'> {
+function publicPresentation(settings: SiteSettings): Pick<Required<SiteSettings>, 'restaurant' | 'values' | 'heroHighlights' | 'stay' | 'eventSpace' | 'about' | 'ambientSound'> {
   return {
     about: settings.about?.isEnabled === true ? settings.about : { isEnabled: false, title: '', summary: '', body: '' },
     restaurant: settings.restaurant ?? restaurantSchema.parse({}),
@@ -114,6 +118,7 @@ function publicPresentation(settings: SiteSettings): Pick<Required<SiteSettings>
     heroHighlights: settings.heroHighlights ?? [],
     stay: settings.stay ?? staySchema.parse({}),
     eventSpace: settings.eventSpace ?? eventSpaceSchema.parse({}),
+    ambientSound: settings.ambientSound ?? ambientSoundSchema.parse({}),
   };
 }
 

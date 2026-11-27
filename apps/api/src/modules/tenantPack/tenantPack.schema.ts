@@ -6,6 +6,7 @@ import { PACKAGE_SECTION } from '@/modules/catalog/catalogModule';
 import { bookingRulesSchema, contentSchema, pricingSchema } from '@/modules/catalog/packageDetails.schema';
 import { EDITABLE_BOT_TEXT_KEYS } from '@/modules/notification/templateDefinitions';
 import { businessEntriesSchema } from '@/modules/tenants/shared/businessSchedule.schema';
+import { campaignInputSchema } from '@/modules/campaigns/campaigns.routes';
 import { siteSettingsSchema } from '@/modules/tenants/tenants.routes';
 
 export const TENANT_PACK_FORMAT = 'tenant-pack/v1';
@@ -42,6 +43,10 @@ export const tenantFileSchema = z.object({
   timezone: z.string().refine((value) => Intl.supportedValuesOf('timeZone').includes(value) || value === 'UTC', 'Fuso horário desconhecido').default('America/Sao_Paulo'),
   businessHours: businessHoursSchema.default([]),
   siteSettings: siteSettingsSchema,
+  // Coupon campaign (the "desconto especial" of the site); created from the pack only while the company has none, the panel owns it afterwards.
+  campaign: campaignInputSchema.optional(),
+  // Palette (id of one of siteSettings.themePresets) that becomes the real theme, only while the company has no theme saved.
+  defaultThemePresetId: z.string().trim().min(1).max(40).optional(),
   menuOptions: z.array(menuOptionSchema).default([]),
   // Legacy single example post (always a draft); new packs list posts in news.json.
   newsPost: z.object({
@@ -52,6 +57,8 @@ export const tenantFileSchema = z.object({
   photos: z.object({ hero: z.array(filePathSchema).max(5).default([]), gallery: z.array(filePathSchema).max(24).default([]) }).default({ hero: [], gallery: [] }),
   units: z.array(unitSchema).default([]),
   resources: z.array(resourceSchema).max(100).default([]),
+}).refine((tenant) => tenant.defaultThemePresetId === undefined || (tenant.siteSettings.themePresets ?? []).some((preset) => preset.id === tenant.defaultThemePresetId), {
+  message: 'defaultThemePresetId precisa ser o id de uma paleta de siteSettings.themePresets', path: ['defaultThemePresetId'],
 });
 
 // The package details of the pack: the gallery names files of the pack (photos/…) instead of uploaded URLs.

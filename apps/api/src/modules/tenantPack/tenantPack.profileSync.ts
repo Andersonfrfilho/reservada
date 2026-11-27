@@ -29,7 +29,7 @@ function sameJson(left: unknown, right: unknown): boolean {
 }
 
 function withoutMedia(settings: SiteSettings): unknown {
-  const { brand: _brand, heroPhotoIds: _hero, galleryPhotoIds: _gallery, ...rest } = settings;
+  const { brand: _brand, theme: _theme, heroPhotoIds: _hero, galleryPhotoIds: _gallery, ...rest } = settings;
   return rest;
 }
 

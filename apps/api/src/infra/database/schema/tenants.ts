@@ -81,7 +81,11 @@ export type SiteValue = { readonly icon?: string | undefined; readonly title: st
 
 export type HeroHighlight = { readonly icon?: string | undefined; readonly label: string };
 
-export type StayPresentation = { readonly checkIn: string; readonly checkOut: string; readonly breakfast: string };
+// `notice` is a highlighted line near the booking form (e.g. "our packages are weekend stays").
+export type StayPresentation = { readonly checkIn: string; readonly checkOut: string; readonly breakfast: string; readonly notice?: string | undefined };
+
+// Soft nature ambience on the site: off until the company turns it on, and the visitor still has to press play.
+export type AmbientSoundSettings = { readonly isEnabled: boolean };
 
 export type EventSpacePresentation = { readonly hours: string };
 
@@ -116,6 +120,7 @@ export type SiteSettings = {
   // Where the guest rates the stay; the review e-mail is sent only when it is set.
   readonly reviewUrl?: string | undefined;
   readonly about?: AboutPage | undefined;
+  readonly ambientSound?: AmbientSoundSettings | undefined;
   readonly legalPages?: LegalPageOverrides | undefined;
 };
 

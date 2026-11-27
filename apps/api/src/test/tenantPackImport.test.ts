@@ -216,6 +216,30 @@ describe('T3.1 tenant-pack/v1 import', () => {
     expect(legacy?.status).toBe('draft');
   });
 
+  test('the pack sets the coupon campaign, the default palette and the ambient sound; a second run leaves them alone', async () => {
+    const tenantId = (await new TenantsService(database).findBySlug(SLUG)).id;
+    const campaign = { title: 'Desconto de abertura', text: 'Ganhe 20%.', discountPercent: 20, validFrom: '2026-12-11', validTo: '2027-02-09', couponCode: '', isActive: true, terms: '', leadTag: 'cupom-abertura' };
+    const base = tenant();
+    const withExtras = tenant({
+      campaign, defaultThemePresetId: 'quente',
+      siteSettings: { ...base.siteSettings, ambientSound: { isEnabled: true }, stay: { checkIn: '', checkOut: '', breakfast: '', notice: 'Pacotes de fim de semana.' },
+        themePresets: [{ id: 'quente', label: 'Quente', tokens: { primaryColor: '#0f6f79', accentColor: '#f7c8b4', backgroundColor: '#fde4d9', surfaceColor: '#fff6f0', inkColor: '#23343a' } }] },
+    });
+    await writeFile(join(directory, 'tenant.json'), JSON.stringify(withExtras));
+    const first = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(first.report.campaign.created).toBe(1);
+    expect(first.report.theme.created).toBe(1);
+    const stored = await new TenantsService(database).findBySlug(SLUG);
+    expect(stored.siteSettings.theme?.primaryColor).toBe('#0f6f79');
+    expect(stored.siteSettings.ambientSound).toEqual({ isEnabled: true });
+    expect(stored.siteSettings.stay?.notice).toBe('Pacotes de fim de semana.');
+    const { CampaignsService } = await import('@/modules/campaigns/campaigns.service');
+    const saved = await new CampaignsService(database).get(tenantId);
+    expect([saved.discountPercent, saved.validTo, saved.isActive]).toEqual([20, '2027-02-09', true]);
+    const second = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect([second.report.campaign.unchanged, second.report.theme.unchanged, second.report.tenant.unchanged]).toEqual([1, 1, 1]);
+  });
+
   test('an invalid pack is refused with every problem at once and nothing is written', async () => {
     const broken = await mkdtemp(join(tmpdir(), 'tenant-pack-bad-'));
     try {

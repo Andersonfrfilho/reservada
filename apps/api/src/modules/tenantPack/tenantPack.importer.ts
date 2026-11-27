@@ -4,6 +4,7 @@ import { CreateQuickReplyUseCase, ListQuickRepliesUseCase, QuickReplyRepository,
 import type { Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
 import { BotSettingsService } from '@/modules/bot/botSettings.service';
+import { CampaignsService } from '@/modules/campaigns/campaigns.service';
 import { BookableResourcesService } from '@/modules/catalog/bookableResources.service';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { ProductPhotoCleaner } from '@/modules/catalog/productPhotoCleaner';
@@ -21,6 +22,7 @@ import { syncMenuItems, syncPackages } from './tenantPack.catalogSync';
 import { syncResources } from './tenantPack.resourcesSync';
 import { syncNews } from './tenantPack.newsSync';
 import { syncTenantMedia } from './tenantPack.mediaSync';
+import { syncCampaign, syncDefaultTheme } from './tenantPack.extrasSync';
 import { syncInitialOwner, syncTenantProfile } from './tenantPack.profileSync';
 import { readTenantPack } from './tenantPack.reader';
 import { createEmptyReport, type InitialOwner, type SyncContext, type TenantPackReport, type TenantPackServices } from './tenantPack.types';
@@ -42,6 +44,8 @@ export class TenantPackImporter {
     const context: SyncContext = { pack, services: this.services, isDryRun: params.isDryRun, report: createEmptyReport(), tenantId: undefined };
     await syncTenantProfile(context);
     await syncInitialOwner({ context, owner: params.owner });
+    await syncDefaultTheme(context);
+    await syncCampaign(context);
     await syncTenantMedia(context);
     await syncMenuOptions(context);
     await syncFaq(context);
@@ -65,6 +69,7 @@ export async function createTenantPackImporter(params: { readonly database: Data
     staffUsersService: new StaffUsersService(database, await createStaffUserModule({ database, environment })),
     mediaStore: new DatabaseTenantMediaStore(database),
     botSettings: new BotSettingsService(database),
+    campaigns: new CampaignsService(database),
     packagesService: new PackagesService(catalog),
     resourcesService: new BookableResourcesService(database),
     productPhotos: new ProductPhotoCleaner(database),

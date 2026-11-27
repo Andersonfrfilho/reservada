@@ -19,6 +19,7 @@ export type TableBookingForm = {
   readonly result: SiteBookingResult | undefined;
   readonly setField: <TKey extends keyof TableBookingValues>(key: TKey, value: TableBookingValues[TKey]) => void;
   readonly submit: (items: readonly OrderLineBody[]) => Promise<void>;
+  readonly validateTableStep: () => boolean;
 };
 
 export function useTableBookingForm(): TableBookingForm {
@@ -41,6 +42,15 @@ export function useTableBookingForm(): TableBookingForm {
   function setField<TKey extends keyof TableBookingValues>(key: TKey, value: TableBookingValues[TKey]): void {
     setValues((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: undefined }));
+  }
+
+  // Checks everything the first step asks for (consent is asked on the review step); focuses the first invalid field.
+  function validateTableStep(): boolean {
+    const found = validateTableBooking({ values: { ...values, acceptsPrivacy: true }, isCpfRequired: guest === undefined });
+    setErrors(found);
+    const firstInvalid = (Object.keys(found) as (keyof TableBookingErrors)[]).find((key) => found[key] !== undefined);
+    if (firstInvalid !== undefined) document.getElementById(firstInvalid === 'date' ? 'tableDate' : firstInvalid === 'time' ? 'tableTime' : firstInvalid)?.focus();
+    return firstInvalid === undefined;
   }
 
   async function submit(items: readonly OrderLineBody[]): Promise<void> {
@@ -69,5 +79,5 @@ export function useTableBookingForm(): TableBookingForm {
     }
   }
 
-  return { values, errors, isSubmitting, submitError, result, setField, submit };
+  return { values, errors, isSubmitting, submitError, result, setField, submit, validateTableStep };
 }

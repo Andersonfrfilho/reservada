@@ -21,11 +21,32 @@ export function sumDraft(params: { readonly draft: DishDraft; readonly menu: Men
   return Object.entries(params.draft).reduce((sum, [id, line]) => sum + (prices.get(id) ?? 0) * line.quantity, 0);
 }
 
-type DishPickerProps = { readonly state: DishMenuState; readonly draft: DishDraft; readonly onChange: (draft: DishDraft) => void; readonly isGrid?: boolean };
+export type DraftLine = { readonly id: string; readonly name: string; readonly quantity: number; readonly note: string; readonly subtotalCents: number };
+
+export function listDraftLines(params: { readonly draft: DishDraft; readonly menu: MenuSections }): readonly DraftLine[] {
+  const dishes = new Map(params.menu.sections.flatMap((section) => section.items.map((item) => [item.id, item] as const)));
+  return Object.entries(params.draft).flatMap(([id, line]) => {
+    const dish = dishes.get(id);
+    return dish === undefined || line.quantity <= 0 ? [] : [{ id, name: dish.name, quantity: line.quantity, note: line.note.trim(), subtotalCents: dish.priceCents * line.quantity }];
+  });
+}
+
+function normalizeSearch(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+type DishPickerProps = {
+  readonly state: DishMenuState;
+  readonly draft: DishDraft;
+  readonly onChange: (draft: DishDraft) => void;
+  readonly isGrid?: boolean;
+  readonly sectionName?: string;
+  readonly query?: string;
+};
 
 // Dishes of the day, each with a quantity stepper and a note once chosen. Paid at the establishment: nothing is charged here.
 // isGrid shows photo cards in columns and leaves the total to the caller (a sticky footer).
-export function DishPicker({ state, draft, onChange, isGrid = false }: DishPickerProps): ReactNode {
+export function DishPicker({ state, draft, onChange, isGrid = false, sectionName = '', query = '' }: DishPickerProps): ReactNode {
   if (state.status === 'idle') return <p className="dish-hint"><Icon name="clock" />Escolha o dia e o horário para ver os pratos servidos.</p>;
   if (state.status === 'loading') return <p className="dish-hint" role="status"><Icon name="clock" />Buscando os pratos…</p>;
   if (state.status === 'error') return <p className="dish-hint" role="alert"><Icon name="x-circle" />{state.message}</p>;
@@ -37,9 +58,15 @@ export function DishPicker({ state, draft, onChange, isGrid = false }: DishPicke
   }
 
   const total = sumDraft({ draft, menu: state.menu });
+  const needle = normalizeSearch(query.trim());
+  const visibleSections = state.menu.sections
+    .filter((section) => sectionName === '' || section.name === sectionName)
+    .map((section) => ({ ...section, items: section.items.filter((dish) => needle === '' || normalizeSearch(`${dish.name} ${dish.description}`).includes(needle)) }))
+    .filter((section) => section.items.length > 0);
+  if (visibleSections.length === 0) return <p className="dish-hint" role="status"><Icon name="utensils" />Nenhum prato encontrado. Tente outra palavra ou categoria.</p>;
   return (
     <div className={isGrid ? 'dish-picker is-grid' : 'dish-picker'}>
-      {state.menu.sections.map((section) => (
+      {visibleSections.map((section) => (
         <section key={section.name} className="dish-section" aria-label={section.name}>
           <h4>{section.name}</h4>
           <ul className={isGrid ? 'dish-list is-grid' : 'dish-list'}>

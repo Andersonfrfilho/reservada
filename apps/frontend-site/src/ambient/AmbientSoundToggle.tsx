@@ -9,9 +9,9 @@ function AmbientSoundControls(): ReactNode {
   const { isPlaying, volumeStep, toggle, changeVolume } = useAmbientSound();
   return (
     <div className="ambient-sound" role="group" aria-label="Som ambiente">
-      <button type="button" className="ambient-sound-main" aria-pressed={isPlaying} onClick={toggle}>
+      <button type="button" className="ambient-sound-main" aria-pressed={isPlaying} aria-label={isPlaying ? 'Pausar o som da natureza' : 'Tocar o som da natureza'}
+        data-tip={isPlaying ? 'Pausar o som da natureza' : 'Tocar o som da natureza'} onClick={toggle}>
         <Icon name={isPlaying ? 'pause' : 'play'} />
-        <span>Som da natureza</span>
       </button>
       {isPlaying && (
         <div className="ambient-sound-volume" role="group" aria-label={`Volume ${volumeStep} de ${VOLUME_STEPS}`}>

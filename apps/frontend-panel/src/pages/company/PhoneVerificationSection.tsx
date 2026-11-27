@@ -37,7 +37,7 @@ export function PhoneVerificationSection(): ReactNode {
       <div className="form-grid">
         <div className="is-wide">
           <SelectMenu id="phone-verification-method" label="Método de verificação" value={setting.selected}
-            options={setting.options.map((option) => ({ id: option.id, label: option.label, ...(option.isAvailable ? {} : { description: `Indisponível: ${option.reason ?? 'não configurado'}` }) }))}
+            options={setting.options.map((option) => ({ id: option.id, label: option.label, ...(option.isAvailable ? {} : { isDisabled: true, description: `Indisponível: ${option.reason ?? 'não configurado'}` }) }))}
             onChange={(method) => { if (setting.options.find((option) => option.id === method)?.isAvailable) void handleChange(method); }} />
         </div>
       </div>

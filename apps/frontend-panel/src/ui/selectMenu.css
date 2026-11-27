@@ -24,3 +24,6 @@
 .select-skin select { display: none; }
 .select-skin-host { display: inline-block; min-width: 88px; }
 .select-skin-host .select-menu-root .sort-trigger { min-height: 40px; border-radius: 12px; }
+
+.anchored-popover .sort-list li.is-disabled { opacity: .55; cursor: not-allowed; }
+.anchored-popover .sort-list li.is-disabled:hover { background: transparent; }

@@ -37,6 +37,13 @@ export const AUDIT_ACTION = {
   COMPANY_REVIEW_LINK_CHANGED: 'company.review_link_changed',
   COMPANY_CERTIFICATE_UPLOADED: 'company.certificate_uploaded',
   COMPANY_CERTIFICATE_REMOVED: 'company.certificate_removed',
+  GUEST_PASSWORD_CHANGED: 'guest_account.password_changed',
+  GUEST_EMAIL_CHANGED: 'guest_account.email_changed',
+  GUEST_PHONE_CHANGED: 'guest_account.phone_changed',
+  GUEST_PHONE_VERIFIED: 'guest_account.phone_verified',
+  // Metadata says what the team did (e-mail swapped, unlocked), never the values.
+  GUEST_ACCOUNT_RECOVERED: 'guest_account.recovered',
+  COMPANY_PHONE_VERIFICATION_CHANGED: 'company.phone_verification_changed',
   DATA_DELETION_REQUESTED: 'data_deletion.requested',
   DATA_DELETION_COMPLETED: 'data_deletion.completed',
   DATA_DELETION_DECLINED: 'data_deletion.declined',

@@ -65,6 +65,12 @@ import { MAIL_TEMPLATE_KEY } from '@/modules/mail/mail.constant';
 import { DELETION_RESPONSE_DAYS } from '@/modules/legal/legal.constant';
 import { formatIsoDateBr } from '@/shared/time/dates';
 import { GuestPasswordAuthService } from '@/modules/guests/guestPasswordAuth.service';
+import { INBOUND_CONFIRMED_REPLY, INBOUND_REJECTED_REPLY } from '@/modules/guests/guestAccount.constant';
+import { GuestAccountSelfService } from '@/modules/guests/guestAccountSelfService.service';
+import { GuestChallengesService } from '@/modules/guests/guestChallenges.service';
+import { GuestPhoneVerificationService } from '@/modules/guests/guestPhoneVerification.service';
+import { NotFoundError } from '@/shared/errors/AppError';
+import { canonicalPhone } from '@/shared/text/formatters';
 import { buildStaffPasswordResetRoutes } from '@/modules/staff/staffPasswordReset.routes';
 import { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import { PANEL_LINK, STAFF_NOTIFICATION_CATEGORY } from '@/modules/notification/staffNotification.constant';
@@ -146,6 +152,7 @@ export type Application = {
     readonly mailService: MailService;
     readonly certificateExpiryCheck: CertificateExpiryCheck;
     readonly tenantsService: TenantsService;
+    readonly guestPhoneVerification: GuestPhoneVerificationService;
     readonly mediaStore: TenantMediaStore;
     readonly staffUsersService: StaffUsersService;
     readonly reservationsService: ReservationsService;
@@ -191,7 +198,14 @@ export function createApplication(params: CreateApplicationParams): Application 
   guestsService.onAccountCreated = (account) => customersSync.linkQuietly({ tenantId: account.tenantId, phone: account.phone, name: account.name, email: account.email ?? undefined });
   const siteBookingsService = new SiteBookingsService(database, reservationsService, advanceOrdersService, menuItemsService, contactsRepository);
   const reservationClaimsService = new ReservationClaimsService(database, environment.PUBLIC_BASE_URL, environment.SITE_BASE_PATH);
+  // The inbound WhatsApp hook is built before the mail service; the phone verification is plugged in once both exist.
+  const inboundVerification: { current: GuestPhoneVerificationService | undefined } = { current: undefined };
   const whatsapp = createWhatsAppModule({
+    matchInboundText: async ({ companyId, whatsappNumber, text }) => {
+      const result = await inboundVerification.current?.matchInbound({ tenantId: companyId, text, senderPhone: whatsappNumber, now: new Date() });
+      if (!result || result.outcome === 'ignored') return undefined;
+      return result.outcome === 'verified' ? INBOUND_CONFIRMED_REPLY : INBOUND_REJECTED_REPLY;
+    },
     environment, database, realtimeHub, tenantsService, contactsRepository, botTexts, now: params.now, graphBaseUrl: params.graphBaseUrl,
     onHumanRequested: ({ companyId, conversationId, occurredAt }) => staffNotifier.notifyStaff({
       tenantId: companyId, category: STAFF_NOTIFICATION_CATEGORY.HANDOFF, title: 'Conversa pedindo atendente',
@@ -232,6 +246,15 @@ export function createApplication(params: CreateApplicationParams): Application 
     });
   };
   const passwordAuth = new GuestPasswordAuthService(database, guestsService, new AuthTokensService(database), mail);
+  const guestChallenges = new GuestChallengesService(database);
+  const phoneVerification = new GuestPhoneVerificationService(database, guestChallenges, tenantsService, environment.GUEST_IDENTITY_PEPPER ?? environment.JWT_SECRET);
+  inboundVerification.current = phoneVerification;
+  const accountSelfService = new GuestAccountSelfService(database, guestsService, guestChallenges, phoneVerification, mail, environment.GUEST_IDENTITY_PEPPER ?? '', passwordAuth);
+  const guestPhonesOfCustomer = async (lookup: { readonly tenantId: string; readonly customerId: string }): Promise<readonly string[]> => {
+    const aggregate = await customers.repositories.customers.findById({ companyId: lookup.tenantId, id: lookup.customerId });
+    if (!aggregate) throw new NotFoundError('Cliente');
+    return [...new Set(aggregate.phones.map((phone) => canonicalPhone(phone.number)))];
+  };
   const conversationsService = new ConversationsService({ database, whatsapp });
   const botFlows = createBotFlowsEnsurer({ module: whatsapp.module, botSettings });
 
@@ -265,7 +288,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildStaffPasswordResetRoutes({ userModule, tenantsService, environment }),
     ...buildCampaignsRoutes({ database, campaigns, tenantsService }),
     ...buildLegalRoutes({ legalPagesService, tenantsService }),
-    ...buildGuestsRoutes({ campaigns, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService }),
+    ...buildGuestsRoutes({ campaigns, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, isProduction: resolveAppEnvironment(environment) === 'production' }));
@@ -293,7 +316,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     await customersSync.backfill(tenant.id);
   }
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });
-  return { router, handleSitemap, content, customers, customersSync, mailJobs, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService } };
+  return { router, handleSitemap, content, customers, customersSync, mailJobs, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

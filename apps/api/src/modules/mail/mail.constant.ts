@@ -18,6 +18,10 @@ export const MAIL_TEMPLATE_KEY = {
   STAFF_PASSWORD_RESET: 'mail.account.staff-password-reset',
   GUEST_EMAIL_CONFIRMATION: 'mail.account.guest-email-confirmation',
   GUEST_PASSWORD_RESET: 'mail.account.guest-password-reset',
+  GUEST_EMAIL_CHANGE_CONFIRMATION: 'mail.account.guest-email-change-confirmation',
+  GUEST_EMAIL_CHANGED: 'mail.account.guest-email-changed',
+  GUEST_PHONE_CHANGED: 'mail.account.guest-phone-changed',
+  GUEST_PASSWORD_CHANGED: 'mail.account.guest-password-changed',
 } as const;
 export type MailTemplateKey = (typeof MAIL_TEMPLATE_KEY)[keyof typeof MAIL_TEMPLATE_KEY];
 

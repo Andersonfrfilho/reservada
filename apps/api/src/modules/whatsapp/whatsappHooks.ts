@@ -53,6 +53,9 @@ export type WhatsAppHooksDependencies = {
   readonly requestHuman: (params: { readonly companyId: string; readonly whatsappNumber: string }) => Promise<void>;
   // The contact (or the flow) asked for a person: the team is told with the conversation id, never the number.
   readonly onHumanRequested?: (params: { readonly companyId: string; readonly conversationId: string; readonly occurredAt: Date }) => Promise<void>;
+  // Runs before the bot: a message that is a phone confirmation ("Confirmar meu número: 482913") is answered here (reply text) and never reaches the flow.
+  readonly matchInboundText?: ((params: { readonly companyId: string; readonly whatsappNumber: string; readonly text: string }) => Promise<string | undefined>) | undefined;
+  readonly replyText?: ((params: { readonly companyId: string; readonly whatsappNumber: string; readonly text: string }) => Promise<void>) | undefined;
   readonly ingestMedia: (media: { readonly companyId: string; readonly messageId: string; readonly sourceMediaId: string; readonly mimeType: string; readonly filename?: string }) => Promise<void>;
 };
 
@@ -81,7 +84,13 @@ export function createWhatsAppHooks(dependencies: WhatsAppHooksDependencies): Me
   }
 
   return {
-    onMessageReceived: async (_message, session, contact) => {
+    onMessageReceived: async (message, session, contact) => {
+      const text = message.text?.body;
+      const reply = text && dependencies.matchInboundText ? await dependencies.matchInboundText({ companyId: session.companyId, whatsappNumber: session.whatsappNumber, text }).catch(() => undefined) : undefined;
+      if (reply !== undefined && dependencies.replyText) {
+        await dependencies.replyText({ companyId: session.companyId, whatsappNumber: session.whatsappNumber, text: reply }).catch((error: unknown) => logger.error('phone confirmation reply failed', { error: describeError(error) }));
+        return { outcome: 'handled' };
+      }
       await contactsRepository.upsert({
         executor: database, tenantId: session.companyId, phone: session.whatsappNumber, name: contact?.profileName, isInternationalDigits: true,
       });

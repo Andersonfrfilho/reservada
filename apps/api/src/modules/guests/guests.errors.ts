@@ -44,3 +44,29 @@ export class InvalidOrExpiredLinkError extends DomainError {
     super({ code: ERROR_CODES.INVALID_OR_EXPIRED_LINK, message: 'Este link não vale mais. Peça um novo.', status: 400 });
   }
 }
+
+export class CurrentPasswordInvalidError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.CURRENT_PASSWORD_INVALID, status: 403, message: 'A senha atual não confere', details: [{ path: 'currentPassword', message: 'A senha atual não confere' }] });
+  }
+}
+
+const PHONE_USED_MESSAGE = 'Este telefone já está em outra conta.';
+
+export class GuestPhoneAlreadyUsedError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.GUEST_PHONE_ALREADY_USED, status: 409, message: PHONE_USED_MESSAGE, details: [{ path: 'phone', message: PHONE_USED_MESSAGE }] });
+  }
+}
+
+export class PhoneInvalidError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.PHONE_INVALID, status: 400, message: 'Informe um celular com DDD, ex.: (11) 99999-0000', details: [{ path: 'phone', message: 'Informe um celular com DDD, ex.: (11) 99999-0000' }] });
+  }
+}
+
+export class VerificationCodeInvalidError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.VERIFICATION_CODE_INVALID, status: 400, message: 'Este código não vale mais. Peça um novo.' });
+  }
+}

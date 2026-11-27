@@ -4,7 +4,7 @@ import { users } from '@adatechnology/user-module/schema';
 import { and, eq } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
-import { campaignLeads, guestAccounts, reservations } from '@/infra/database/schema';
+import { campaignLeads, guestAccountChallenges, guestAccounts, reservations } from '@/infra/database/schema';
 
 import { MAIL_LOCALE } from './mail.constant';
 
@@ -18,6 +18,11 @@ export function createMailRecipientResolver(database: Database): RecipientResolv
       const [guest] = await database.select({ email: guestAccounts.email, name: guestAccounts.name }).from(guestAccounts)
         .where(and(eq(guestAccounts.id, userId), eq(guestAccounts.tenantId, companyId)));
       if (guest) return guest.email ? { email: guest.email, displayName: guest.name, locale: MAIL_LOCALE } : {};
+      // A challenge row points at the address it is about (the NEW e-mail to confirm, the OLD one to warn), not at the account's current one.
+      const [challenge] = await database.select({ email: guestAccountChallenges.target, name: guestAccounts.name }).from(guestAccountChallenges)
+        .innerJoin(guestAccounts, eq(guestAccounts.id, guestAccountChallenges.guestId))
+        .where(and(eq(guestAccountChallenges.id, userId), eq(guestAccountChallenges.tenantId, companyId)));
+      if (challenge) return { email: challenge.email, displayName: challenge.name, locale: MAIL_LOCALE };
       const [lead] = await database.select({ email: campaignLeads.emailKey, name: campaignLeads.name }).from(campaignLeads)
         .where(and(eq(campaignLeads.id, userId), eq(campaignLeads.tenantId, companyId)));
       if (lead) return { email: lead.email, displayName: lead.name ?? lead.email, locale: MAIL_LOCALE };

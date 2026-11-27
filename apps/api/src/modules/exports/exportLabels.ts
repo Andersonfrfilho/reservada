@@ -43,6 +43,12 @@ const AUDIT_ACTION_LABEL: Readonly<Record<string, string>> = {
   'company.certificate_removed': 'Removeu o certificado digital',
   'list.exported': 'Exportou uma listagem',
   'message.resent': 'Reenviou uma mensagem',
+  'guest_account.password_changed': 'Hóspede trocou a senha',
+  'guest_account.email_changed': 'Hóspede trocou o e-mail',
+  'guest_account.phone_changed': 'Hóspede trocou o telefone',
+  'guest_account.phone_verified': 'Telefone do hóspede verificado',
+  'guest_account.recovered': 'Recuperou a conta de um hóspede',
+  'company.phone_verification_changed': 'Alterou o método de verificação do telefone',
 };
 
 export function labelOf(labels: Readonly<Record<string, string>>, key: string): string {

@@ -588,5 +588,99 @@
   ],
   "calendar": false,
   "hasButton": true
+ },
+ {
+  "key": "mail.account.guest-email-change-confirmation",
+  "file": "account-guest-email-change-confirmation.html",
+  "label": "E-mail: confirme seu novo e-mail",
+  "description": "Enviado ao NOVO endereço quando o hóspede pede para trocar o e-mail da conta.",
+  "subject": "Confirme seu novo e-mail",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "expiresText",
+    "description": "Validade do link",
+    "example": "24 horas"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.account.guest-email-changed",
+  "file": "account-guest-email-changed.html",
+  "label": "E-mail: seu e-mail foi alterado",
+  "description": "Enviado ao endereço ANTIGO depois que a troca de e-mail é confirmada.",
+  "subject": "Seu e-mail foi alterado",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "newEmailMasked",
+    "description": "E-mail novo, parcialmente oculto",
+    "example": "m***@g***.com"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.account.guest-phone-changed",
+  "file": "account-guest-phone-changed.html",
+  "label": "E-mail: seu telefone foi alterado",
+  "description": "Enviado ao e-mail da conta quando o telefone é trocado.",
+  "subject": "Seu telefone foi alterado",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.account.guest-password-changed",
+  "file": "account-guest-password-changed.html",
+  "label": "E-mail: sua senha foi alterada",
+  "description": "Enviado ao e-mail da conta quando a senha é trocada.",
+  "subject": "Sua senha foi alterada",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
  }
 ]

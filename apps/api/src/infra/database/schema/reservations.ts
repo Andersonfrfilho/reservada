@@ -20,6 +20,8 @@ export const guestAccounts = pgTable(
     cpfLastDigits: varchar('cpf_last_digits', { length: 3 }),
     // Set when the guest opens the link sent to `email`; changing the e-mail clears it.
     emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+    // Set when the phone is proven (WhatsApp message from the number, or a code); a new phone clears it.
+    phoneVerifiedAt: timestamp('phone_verified_at', { withTimezone: true }),
     failedLogins: integer('failed_logins').notNull().default(0),
     lockedUntil: timestamp('locked_until', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -28,6 +30,25 @@ export const guestAccounts = pgTable(
     uniqueIndex('guest_accounts_tenant_email_unique').on(table.tenantId, table.email),
     uniqueIndex('guest_accounts_tenant_phone_cpf_unique').on(table.tenantId, table.phone).where(sql`${table.cpfHash} IS NOT NULL`),
   ],
+);
+
+// One-time challenges of the guest account (same shape as the SDK user-module `account_challenges`): the e-mail change link
+// (kind email_change, target = new address) and the phone code (kind phone_code, target = phone). Only the hash is kept.
+export const guestAccountChallenges = pgTable(
+  'guest_account_challenges',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id').notNull().references(() => tenants.id),
+    guestId: uuid('guest_id').notNull().references(() => guestAccounts.id, { onDelete: 'cascade' }),
+    kind: varchar('kind', { length: 32 }).notNull(),
+    secretHash: varchar('secret_hash', { length: 64 }).notNull(),
+    target: varchar('target', { length: 320 }).notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('guest_account_challenges_guest_kind_idx').on(table.guestId, table.kind), index('guest_account_challenges_secret_idx').on(table.kind, table.secretHash)],
 );
 
 export const guestSessions = pgTable('guest_sessions', {

@@ -57,6 +57,7 @@ export type CreateWhatsAppModuleParams = {
   readonly now?: (() => Date) | undefined;
   readonly graphBaseUrl?: string | undefined;
   readonly onHumanRequested?: WhatsAppHooksDependencies['onHumanRequested'] | undefined;
+  readonly matchInboundText?: WhatsAppHooksDependencies['matchInboundText'];
 };
 
 function buildConfig(params: CreateWhatsAppModuleParams): MetaWhatsAppModuleConfig {
@@ -164,6 +165,8 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
       database, contactsRepository: params.contactsRepository,
       requestHuman: async (request) => { await createdModule?.conversations.requestHuman.execute(request); },
       ...(params.onHumanRequested ? { onHumanRequested: params.onHumanRequested } : {}),
+      ...(params.matchInboundText ? { matchInboundText: params.matchInboundText } : {}),
+      replyText: async (reply) => { await createdModule?.conversations.send.sendText({ companyId: reply.companyId, whatsappNumber: reply.whatsappNumber, body: reply.text, sender: 'bot', startState: 'start' }); },
       ingestMedia: async (media) => {
         const stored = await createdModule?.ingestInboundMedia?.execute(media);
         if (stored && media.sourceMediaId.startsWith(PREVIEW_MEDIA_ID_PREFIX)) await restoreSimulatorMimeType({ database, uploadId: stored.uploadId, mimeType: media.mimeType });

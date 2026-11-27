@@ -24,6 +24,7 @@ import { isValidIsoDate } from '@/shared/time/dates';
 import { readLocalClock } from '@/shared/time/dates';
 
 import { buildGuestAuthRoutes } from './guestAuth.routes';
+import { buildGuestAccountSelfServiceRoutes, type GuestAccountSelfServiceRoutesDependencies } from './guestAccountSelfService.routes';
 import type { GuestPasswordAuthService } from './guestPasswordAuth.service';
 import { buildDataDeletionRoutes } from './dataDeletion.routes';
 import type { DataDeletionService } from './dataDeletion.service';
@@ -102,6 +103,7 @@ export type GuestsRoutesDependencies = {
   readonly campaigns: CampaignsService;
   readonly passwordAuth: GuestPasswordAuthService;
   readonly dataDeletionService: DataDeletionService;
+  readonly accountSelfService: Pick<GuestAccountSelfServiceRoutesDependencies, 'selfService' | 'phoneVerification' | 'guestPhonesOfCustomer'>;
 };
 
 function sessionCookie(value: string, maxAgeSeconds: number) {
@@ -109,7 +111,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { passwordAuth, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, dataDeletionService } = dependencies;
+  const { passwordAuth, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, dataDeletionService, accountSelfService } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -236,6 +238,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
       },
     }),
     ...buildGuestAuthRoutes({ passwordAuth, tenantsService, guestOf }),
+    ...buildGuestAccountSelfServiceRoutes({ ...accountSelfService, tenantsService, guestOf }),
     ...buildGuestCompanyLookupRoutes({ billingService }),
     ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf }),
     ...buildGuestRescheduleRoutes({ rescheduleService, tenantsService, guestOf }),

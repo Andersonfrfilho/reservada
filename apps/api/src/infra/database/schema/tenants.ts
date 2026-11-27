@@ -128,6 +128,8 @@ export type SiteSettings = {
   readonly ambientSound?: AmbientSoundSettings | undefined;
   readonly legalPages?: LegalPageOverrides | undefined;
   readonly menuNotice?: MenuNotice | undefined;
+  // How a guest proves a new phone: whatsapp-inbound (default, free), whatsapp-template or sms (off until configured).
+  readonly phoneVerificationMethod?: string | undefined;
 };
 
 export const tenants = pgTable('tenants', {

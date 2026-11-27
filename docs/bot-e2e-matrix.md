@@ -695,6 +695,19 @@ Regras observadas: o número do WhatsApp identifica a reserva (sem login); Troca
 | texto fora das opções: não entendi e repete as opções | passou |  |
 | depois de um pedido de reserva novo pelo robô, o menu passa a ter "Minha reserva" | passou |  |
 
+## Bebês e ocasião (rodada de 2026-11-27, depois de bebês, berço e "Estão comemorando algo especial?")
+
+Executada contra a API local (porta 4120, simulador). Uma pergunta opcional nova fecha o pedido de hospedagem ou evento (depois das observações) e, com algum bebê (0 a 2 anos), o robô pergunta o berço logo depois das idades. Os cenários que confirmavam a reserva ganharam o passo "Não" da ocasião. Os 4 abaixo passaram (4/4); na rodada geral, os cenários que confirmam uma hospedagem com 2 adultos na casa de 6 a 12 pessoas falharam por mudança de dados da base de dev (a regra do pacote pede ao menos 6 pessoas), não pela mudança.
+
+| Cenário | Resultado | Observação |
+|---|---|---|
+| "8 meses" é bebê de 8 meses: pergunta o berço; Sim guarda um berço; resumo "6 adultos · 1 bebê (8 meses) · berço: sim" | passou | `childrenMonths [8]`, `cribsNeeded 1` |
+| criança de 5 anos não pergunta berço | passou | |
+| aniversário pergunta de quem e guarda `occasionKind`/`occasionNote` | passou | Lua de mel não pergunta mais nada; Outro pede o texto |
+| o robô nunca pergunta gênero | passou | nenhum texto cita gênero |
+
+Decisão registrada: "bebê" sozinho vale 0 ano sem meses (o robô não insiste nos meses); 12 meses ou mais viram anos.
+
 ## Não executado no simulador (e por quê)
 
 - **Mensagem de localização nativa ("Como chegar") ao vivo:** a empresa da base do simulador não tem localização cadastrada (Painel > Site), então o robô corretamente não envia o pino. O envio, a ordem (depois do botão de link, depois do resumo) e o "sem localização, sem pino" estão cobertos em `botLinksAndLocation.test.ts`, que passa pelo provider real contra a Graph API falsa.

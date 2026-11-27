@@ -27,7 +27,6 @@ const lastContent = sql<string | null>`(select m.content from ${messages} m wher
 const lastDirection = sql<string | null>`(select m.direction from ${messages} m where m.session_id = ${sessions}.id order by m.created_at desc limit 1)`;
 const unread = sql<number>`(select count(*)::int from ${messages} m where m.session_id = ${sessions}.id and m.direction = 'inbound'
   and (${sessions}.last_agent_read_at is null or m.created_at > ${sessions}.last_agent_read_at))`;
-const MODE_PRIORITY = sql`CASE WHEN ${sessions.mode} = 'human' THEN 1 WHEN ${sessions.humanRequestedAt} IS NOT NULL THEN 0 ELSE 2 END`;
 
 function searchCondition(search: string): SQL | undefined {
   const digits = search.replace(/\D/g, '');
@@ -52,7 +51,7 @@ export class ConversationsService {
     if (params.waitingHuman) conditions.push(and(eq(sessions.mode, 'bot'), isNotNull(sessions.humanRequestedAt)));
     const search = params.search?.trim();
     if (search) conditions.push(searchCondition(search));
-    const rows = await this.summaryQuery().where(and(...conditions)).orderBy(MODE_PRIORITY, desc(sessions.lastActivity)).limit(LIST_LIMIT);
+    const rows = await this.summaryQuery().where(and(...conditions)).orderBy(desc(sessions.lastActivity)).limit(LIST_LIMIT);
     return rows.map(toConversationSummary);
   }
 

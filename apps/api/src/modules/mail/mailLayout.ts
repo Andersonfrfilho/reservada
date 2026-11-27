@@ -20,6 +20,8 @@ export type MailKind = 'guest' | 'staff' | 'account';
 export type MailButton = { readonly label: string; readonly url: string };
 export type MailContact = {
   readonly locationText?: string | undefined;
+  readonly addressText?: string | undefined;
+  readonly addressUrl?: string | undefined;
   readonly whatsappDigits?: string | undefined;
   readonly siteUrl?: string | undefined;
   readonly routeUrl?: string | undefined;
@@ -41,16 +43,37 @@ const SOCIAL_LABELS: readonly (readonly [keyof SiteSettings['socialLinks'], stri
   ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['x', 'X'], ['linkedin', 'LinkedIn'],
 ];
 
+export type MailAddress = {
+  readonly street: string; readonly streetNumber: string; readonly complement: string; readonly district: string;
+  readonly city: string; readonly state: string; readonly postalCode: string;
+};
+
+const POSTAL_CODE_SPLIT = 5;
+const GOOGLE_MAPS_SEARCH_URL = 'https://www.google.com/maps/search/?api=1&query=';
+
+// "Rua X, 12 - Apto 3, Centro, Cidade/UF, CEP 12345-678": only the parts that are filled.
+export function formatMailAddress(address: MailAddress): string {
+  const digits = address.postalCode.replace(/\D/g, '');
+  const postalCode = digits.length === 8 ? `${digits.slice(0, POSTAL_CODE_SPLIT)}-${digits.slice(POSTAL_CODE_SPLIT)}` : digits;
+  const street = [address.street.trim(), address.streetNumber.trim()].filter(Boolean).join(', ');
+  const streetWithComplement = [street, address.complement.trim()].filter(Boolean).join(' - ');
+  const city = [address.city.trim(), address.state.trim()].filter(Boolean).join('/');
+  return [streetWithComplement, address.district.trim(), city, postalCode ? `CEP ${postalCode}` : ''].filter(Boolean).join(', ');
+}
+
 // What the footer shows about the company: only what the owner filled in at Painel > Empresa/Site, nothing invented.
-export function buildMailContact(params: { readonly siteSettings: SiteSettings; readonly siteUrl: string | undefined }): MailContact {
+export function buildMailContact(params: { readonly siteSettings: SiteSettings; readonly siteUrl: string | undefined; readonly address?: MailAddress | undefined }): MailContact {
   const { siteSettings } = params;
   const place = [siteSettings.cityLabel, siteSettings.regionLabel].filter((part): part is string => Boolean(part?.trim())).join(' · ');
   const socials = SOCIAL_LABELS.flatMap(([network, label]) => {
     const url = siteSettings.socialLinks[network];
     return typeof url === 'string' && url ? [{ label, url }] : [];
   });
+  const addressText = params.address ? formatMailAddress(params.address) : '';
+  const routeUrl = siteSettings.location?.routeUrl;
   return {
-    locationText: place || undefined, whatsappDigits: siteSettings.socialLinks.whatsapp || undefined,
+    locationText: place || undefined, addressText: addressText || undefined,
+    addressUrl: addressText ? (safeHttpUrl(routeUrl) ?? `${GOOGLE_MAPS_SEARCH_URL}${encodeURIComponent(addressText)}`) : undefined, whatsappDigits: siteSettings.socialLinks.whatsapp || undefined,
     siteUrl: params.siteUrl, routeUrl: siteSettings.location?.routeUrl, socials,
   };
 }
@@ -86,7 +109,8 @@ function externalLink(params: { readonly url: string; readonly label: string }):
 
 function buildContactLines(contact: MailContact, brandColor: string): string {
   const parts: string[] = [];
-  if (contact.locationText) parts.push(`📍 ${escapeEmailHtml(contact.locationText)}`);
+  if (contact.addressText && contact.addressUrl) parts.push(`📍 ${externalLink({ url: contact.addressUrl, label: contact.addressText })}`);
+  else if (contact.locationText) parts.push(`📍 ${escapeEmailHtml(contact.locationText)}`);
   if (contact.whatsappDigits) parts.push(`💬 ${externalLink({ url: `https://wa.me/${contact.whatsappDigits}`, label: `WhatsApp ${formatWhatsapp(contact.whatsappDigits)}` })}`);
   const site = safeHttpUrl(contact.siteUrl);
   if (site) parts.push(`🌐 ${externalLink({ url: site, label: site.replace(/^https?:\/\//, '').replace(/\/$/, '') })}`);

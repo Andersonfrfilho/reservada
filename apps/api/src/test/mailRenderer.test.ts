@@ -114,6 +114,20 @@ describe('e-mail blocks built by the system', () => {
     expect(staff).not.toContain('wa.me');
   });
 
+  test('the footer shows the full company address linked to the configured route, else to a Google Maps search, escaped', () => {
+    const address = { street: 'Rua <A>', streetNumber: '12', complement: '', district: 'Centro', city: 'Cidade', state: 'SP', postalCode: '12345678' };
+    const withRoute = buildMailContact({ siteUrl: 'https://site.test/', address, siteSettings: { socialLinks: {}, location: { routeUrl: 'https://maps.test/r' } } as never });
+    expect(withRoute.addressText).toBe('Rua <A>, 12, Centro, Cidade/SP, CEP 12345-678');
+    const routeHtml = buildFooterHtml({ tenantName: 'X', kind: 'guest', brandColor: '#2f5d4a', contact: withRoute, year: 2031 });
+    expect(routeHtml).toContain('href="https://maps.test/r"');
+    expect(routeHtml).toContain('Rua &lt;A&gt;, 12, Centro, Cidade/SP, CEP 12345-678');
+    const withSearch = buildMailContact({ siteUrl: 'https://site.test/', address, siteSettings: { socialLinks: {} } as never });
+    expect(buildFooterHtml({ tenantName: 'X', kind: 'guest', brandColor: '#2f5d4a', contact: withSearch, year: 2031 }))
+      .toContain('https://www.google.com/maps/search/?api=1&amp;query=Rua%20%3CA%3E');
+    const empty = buildMailContact({ siteUrl: undefined, address: { ...address, street: '', streetNumber: '', district: '', city: '', state: '', postalCode: '' }, siteSettings: { socialLinks: {} } as never });
+    expect(empty.addressText).toBeUndefined();
+  });
+
   test('the daily list escapes names and says so when empty', () => {
     expect(buildReservationListHtml([{ code: 'RES-1', guestName: HOSTILE, packageName: null, guests: 2 }])).toContain('&lt;script&gt;');
     expect(buildReservationListHtml([])).toContain('Nenhuma.');

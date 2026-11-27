@@ -22,6 +22,7 @@ import { MAIL_ASSET_KIND, buildMailAssetUrl } from './mailAssets';
 import { RESENT_FROM_FIELD } from './messageHistory.constant';
 import type { ResendOriginal } from './messageHistory.service';
 import { isDemoPhoneNumber } from './demoRecipients';
+import { findMailAddress } from './mailAddress';
 import { buildMailContact, buildSystemHtmlVariables, safeBrandColor, type MailButton } from './mailLayout';
 
 const logger = createLogger('mail');
@@ -152,7 +153,7 @@ export class MailService {
         tenantName: tenant.name, ...params.variables,
         ...buildSystemHtmlVariables({
           templateKey: params.templateKey, tenantName: tenant.name, brandColor, logo, buttons: params.buttons ?? [], buttonHtml: params.buttonHtml, values: params.variables,
-          contact: buildMailContact({ siteSettings: tenant.siteSettings, siteUrl: this.siteUrl('/') }),
+          contact: buildMailContact({ siteSettings: tenant.siteSettings, siteUrl: this.siteUrl('/'), address: await findMailAddress({ database: this.dependencies.database, tenantId: params.tenantId }) }),
         }),
         ...(params.resentFrom ? { [RESENT_FROM_FIELD]: params.resentFrom } : {}),
         ...(logoMime ? { [LOGO_ATTACHMENT_VARIABLE]: { filename: LOGO_FILENAME, contentType: logoMime, url: buildMailAssetUrl({ ...assetBase, kind: MAIL_ASSET_KIND.LOGO, id: tenant.id }) } } : {}),

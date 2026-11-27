@@ -65,7 +65,8 @@ import { MAIL_TEMPLATE_KEY } from '@/modules/mail/mail.constant';
 import { DELETION_RESPONSE_DAYS } from '@/modules/legal/legal.constant';
 import { formatIsoDateBr } from '@/shared/time/dates';
 import { GuestPasswordAuthService } from '@/modules/guests/guestPasswordAuth.service';
-import { INBOUND_CONFIRMED_REPLY, INBOUND_REJECTED_REPLY } from '@/modules/guests/guestAccount.constant';
+import { GuestActivationBot } from '@/modules/guests/guestActivationBot.service';
+import { createTwilioSender, createWhatsappTemplateSender } from '@/modules/guests/guestVerificationSenders';
 import { GuestAccountSelfService } from '@/modules/guests/guestAccountSelfService.service';
 import { GuestActivationService } from '@/modules/guests/guestActivation.service';
 import { GuestChallengesService } from '@/modules/guests/guestChallenges.service';
@@ -200,13 +201,9 @@ export function createApplication(params: CreateApplicationParams): Application 
   const siteBookingsService = new SiteBookingsService(database, reservationsService, advanceOrdersService, menuItemsService, contactsRepository);
   const reservationClaimsService = new ReservationClaimsService(database, environment.PUBLIC_BASE_URL, environment.SITE_BASE_PATH);
   // The inbound WhatsApp hook is built before the mail service; the phone verification is plugged in once both exist.
-  const inboundVerification: { current: GuestPhoneVerificationService | undefined } = { current: undefined };
+  const inboundActivation: { current: GuestActivationBot | undefined } = { current: undefined };
   const whatsapp = createWhatsAppModule({
-    matchInboundText: async ({ companyId, whatsappNumber, text }) => {
-      const result = await inboundVerification.current?.matchInbound({ tenantId: companyId, text, senderPhone: whatsappNumber, now: new Date() });
-      if (!result || result.outcome === 'ignored') return undefined;
-      return result.outcome === 'verified' ? INBOUND_CONFIRMED_REPLY : INBOUND_REJECTED_REPLY;
-    },
+    interceptInbound: async (inbound) => (await inboundActivation.current?.handle(inbound)) ?? false,
     environment, database, realtimeHub, tenantsService, contactsRepository, botTexts, now: params.now, graphBaseUrl: params.graphBaseUrl,
     onHumanRequested: ({ companyId, conversationId, occurredAt }) => staffNotifier.notifyStaff({
       tenantId: companyId, category: STAFF_NOTIFICATION_CATEGORY.HANDOFF, title: 'Conversa pedindo atendente',
@@ -251,7 +248,22 @@ export function createApplication(params: CreateApplicationParams): Application 
   const guestChallenges = new GuestChallengesService(database);
   const guestActivation = new GuestActivationService(database, tenantsService);
   const phoneVerification = new GuestPhoneVerificationService(database, guestChallenges, tenantsService, environment.GUEST_IDENTITY_PEPPER ?? environment.JWT_SECRET);
-  inboundVerification.current = phoneVerification;
+  inboundActivation.current = new GuestActivationBot(phoneVerification, botTexts);
+  const whatsappTemplateSender = createWhatsappTemplateSender({ environment, graphBaseUrl: params.graphBaseUrl });
+  if (whatsappTemplateSender) phoneVerification.senders['whatsapp-template'] = whatsappTemplateSender;
+  phoneVerification.onDeclined = (account) => {
+    // "Não fui eu" to the bot: the account's e-mail and the team are told (best effort; no number, no address in the notice).
+    if (account.email) void mail.sendAccountMail({
+      tenantId: account.tenantId, recipientId: account.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_PHONE_VERIFICATION_DECLINED, dedupeKey: `mail:phone-declined:${account.id}:${Date.now()}`,
+      variables: { guestFirstName: account.name.trim().split(/\s+/)[0] ?? account.name }, button: { label: 'Ver minha conta', url: mail.siteUrl('/conta') },
+    });
+    void staffNotifier.notifyStaff({
+      tenantId: account.tenantId, category: STAFF_NOTIFICATION_CATEGORY.PRIVACY, title: 'Ativação de celular negada',
+      message: 'Alguém usou o número de uma conta do site e respondeu ao robô que não era a pessoa.', link: PANEL_LINK.CUSTOMERS, dedupeKey: `phone-declined:${account.id}:${Date.now()}`,
+    });
+  };
+  const smsSender = createTwilioSender({ environment });
+  if (smsSender) phoneVerification.senders.sms = smsSender;
   const accountSelfService = new GuestAccountSelfService(database, guestsService, guestChallenges, phoneVerification, mail, environment.GUEST_IDENTITY_PEPPER ?? '', passwordAuth);
   accountSelfService.onPhoneChanged = (account) => customersSync.linkQuietly({ tenantId: account.tenantId, phone: account.phone, name: account.name, email: account.email ?? undefined });
   const guestPhonesOfCustomer = async (lookup: { readonly tenantId: string; readonly customerId: string }): Promise<readonly string[]> => {

@@ -18,5 +18,3 @@ export const PHONE_CODE_LENGTH = 6;
 export const PHONE_CODE_MAX_ATTEMPTS = 5;
 export const PHONE_CODE_RESEND_COOLDOWN_SECONDS = 60;
 export const INBOUND_MESSAGE_PREFIX = 'Confirmar meu número:';
-export const INBOUND_CONFIRMED_REPLY = 'Pronto, seu número foi confirmado ✅';
-export const INBOUND_REJECTED_REPLY = 'Não consegui confirmar este código. Peça um novo na sua conta do site.';

@@ -28,6 +28,12 @@ const environmentSchema = z
     META_ACCESS_TOKEN: z.string().min(1).optional(),
     META_PHONE_NUMBER_ID: z.string().min(1).optional(),
     META_API_VERSION: z.string().default('v21.0'),
+    // Phone verification by outbound message (off unless set): an approved WhatsApp authentication template, or Twilio SMS. The default method stays the free inbound one.
+    PHONE_VERIFICATION_TEMPLATE_NAME: z.string().min(1).optional(),
+    PHONE_VERIFICATION_TEMPLATE_LANGUAGE: z.string().min(2).default('pt_BR'),
+    SMS_TWILIO_ACCOUNT_SID: z.string().min(1).optional(),
+    SMS_TWILIO_AUTH_TOKEN: z.string().min(1).optional(),
+    SMS_TWILIO_FROM: z.string().min(1).optional(),
     // Test simulator next to the real channel; on by default outside production, never in production (see isSimulatorAvailable).
     SIMULATOR_ENABLED: z.enum(['true', 'false']).optional(),
     DEFAULT_TENANT_SLUG: z.string().min(1),

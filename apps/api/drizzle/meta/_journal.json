@@ -225,6 +225,13 @@
       "when": 1795820245516,
       "tag": "0031_coupons_to_module",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795823293646,
+      "tag": "0032_guest_challenge_asked_at",
+      "breakpoints": true
     }
   ]
 }

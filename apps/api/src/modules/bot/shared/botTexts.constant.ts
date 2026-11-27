@@ -619,6 +619,42 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Ainda estou aprendendo as respostas por aqui 📚 Quer falar com alguém da equipe?',
     placeholders: [],
   },
+  phone_activation_prompt: {
+    label: 'Ativação do celular: pergunta',
+    description: 'Quando alguém com a ativação da conta pendente escreve ao robô: pergunta se foi a própria pessoa (só nome e e-mail mascarados).',
+    defaultBody: 'Vi que você está ativando sua conta ({{maskedName}}, {{maskedEmail}}). Foi você?',
+    placeholders: ['{{maskedName}}', '{{maskedEmail}}'],
+  },
+  phone_activation_yes: {
+    label: 'Ativação do celular: botão Sim',
+    description: 'Rótulo do botão que confirma (até 20 caracteres).',
+    defaultBody: '✅ Sim, confirmar',
+    placeholders: [],
+  },
+  phone_activation_no: {
+    label: 'Ativação do celular: botão Não',
+    description: 'Rótulo do botão que nega (até 20 caracteres).',
+    defaultBody: '🚫 Não fui eu',
+    placeholders: [],
+  },
+  phone_activation_confirmed: {
+    label: 'Ativação do celular: confirmado',
+    description: 'Depois que o número é confirmado.',
+    defaultBody: 'Pronto, seu número foi confirmado ✅',
+    placeholders: [],
+  },
+  phone_activation_declined: {
+    label: 'Ativação do celular: não fui eu',
+    description: 'Depois que a pessoa diz que não foi ela.',
+    defaultBody: 'Tudo bem, cancelamos a verificação. Nada foi alterado. 🙏',
+    placeholders: [],
+  },
+  phone_activation_rejected: {
+    label: 'Ativação do celular: não deu certo',
+    description: 'Código errado, vencido ou já usado (nunca diz o motivo).',
+    defaultBody: 'Não consegui confirmar este código. Peça um novo na sua conta do site. 🙏',
+    placeholders: [],
+  },
   unsupported_message: {
     label: 'Mensagem sem texto',
     description: 'Quando chega áudio, foto ou figurinha.',

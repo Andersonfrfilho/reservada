@@ -49,6 +49,13 @@ export class GuestChallengesService {
     return row?.attempts;
   }
 
+  // Atomic: only the first caller marks (and then asks); the next ones get false.
+  async markAsked(params: { readonly id: string; readonly now: Date }): Promise<boolean> {
+    const rows = await this.database.update(guestAccountChallenges).set({ askedAt: params.now })
+      .where(and(eq(guestAccountChallenges.id, params.id), isNull(guestAccountChallenges.askedAt), isNull(guestAccountChallenges.consumedAt))).returning({ id: guestAccountChallenges.id });
+    return rows.length === 1;
+  }
+
   async consume(params: { readonly id: string; readonly now: Date }): Promise<boolean> {
     const rows = await this.database.update(guestAccountChallenges).set({ consumedAt: params.now })
       .where(and(eq(guestAccountChallenges.id, params.id), isNull(guestAccountChallenges.consumedAt))).returning({ id: guestAccountChallenges.id });

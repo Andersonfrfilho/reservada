@@ -32,6 +32,7 @@ export const PANEL_LINK = {
   ORDER: (orderCode: string): string => `/pedidos?q=${orderCode}`,
   CONVERSATION: (conversationId: string): string => `/conversas/${conversationId}`,
   DATA_DELETION: '/privacidade',
+  CUSTOMERS: '/clientes',
 } as const;
 
 export const HANDOFF_DEDUPE_WINDOW_MS = 10 * 60 * 1000;

@@ -46,6 +46,8 @@ export const guestAccountChallenges = pgTable(
     attempts: integer('attempts').notNull().default(0),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    // When the bot asked "foi você?" for this code (at most once).
+    askedAt: timestamp('asked_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index('guest_account_challenges_guest_kind_idx').on(table.guestId, table.kind), index('guest_account_challenges_secret_idx').on(table.kind, table.secretHash)],

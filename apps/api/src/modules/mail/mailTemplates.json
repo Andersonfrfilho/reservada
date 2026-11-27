@@ -682,5 +682,26 @@
   ],
   "calendar": false,
   "hasButton": true
+ },
+ {
+  "key": "mail.account.guest-phone-verification-declined",
+  "file": "account-guest-phone-verification-declined.html",
+  "label": "E-mail: alguém negou a ativação do celular",
+  "description": "Enviado ao e-mail da conta quando o número dela é usado numa ativação e a pessoa responde 'não fui eu' ao robô.",
+  "subject": "Alguém usou o seu número numa ativação",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
  }
 ]

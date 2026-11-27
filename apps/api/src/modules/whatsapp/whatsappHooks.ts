@@ -7,6 +7,7 @@ import { and, eq } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
+import type { ActivationMessenger } from '@/modules/guests/guestActivationBot.service';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import { describeError } from '@/shared/errors/describeError';
@@ -53,9 +54,9 @@ export type WhatsAppHooksDependencies = {
   readonly requestHuman: (params: { readonly companyId: string; readonly whatsappNumber: string }) => Promise<void>;
   // The contact (or the flow) asked for a person: the team is told with the conversation id, never the number.
   readonly onHumanRequested?: (params: { readonly companyId: string; readonly conversationId: string; readonly occurredAt: Date }) => Promise<void>;
-  // Runs before the bot: a message that is a phone confirmation ("Confirmar meu número: 482913") is answered here (reply text) and never reaches the flow.
-  readonly matchInboundText?: ((params: { readonly companyId: string; readonly whatsappNumber: string; readonly text: string }) => Promise<string | undefined>) | undefined;
-  readonly replyText?: ((params: { readonly companyId: string; readonly whatsappNumber: string; readonly text: string }) => Promise<void>) | undefined;
+  // Runs before the bot: answers phone confirmations and the "foi você?" prompt itself (true = handled, the flow must not run).
+  readonly interceptInbound?: ((params: { readonly companyId: string; readonly whatsappNumber: string; readonly text?: string | undefined; readonly buttonId?: string | undefined; readonly messenger: ActivationMessenger }) => Promise<boolean>) | undefined;
+  readonly messenger?: ActivationMessenger | undefined;
   readonly ingestMedia: (media: { readonly companyId: string; readonly messageId: string; readonly sourceMediaId: string; readonly mimeType: string; readonly filename?: string }) => Promise<void>;
 };
 
@@ -86,10 +87,11 @@ export function createWhatsAppHooks(dependencies: WhatsAppHooksDependencies): Me
   return {
     onMessageReceived: async (message, session, contact) => {
       const text = message.text?.body;
-      const reply = text && dependencies.matchInboundText ? await dependencies.matchInboundText({ companyId: session.companyId, whatsappNumber: session.whatsappNumber, text }).catch(() => undefined) : undefined;
-      if (reply !== undefined && dependencies.replyText) {
-        await dependencies.replyText({ companyId: session.companyId, whatsappNumber: session.whatsappNumber, text: reply }).catch((error: unknown) => logger.error('phone confirmation reply failed', { error: describeError(error) }));
-        return { outcome: 'handled' };
+      const buttonId = message.interactive?.button_reply?.id;
+      if ((text || buttonId) && dependencies.interceptInbound && dependencies.messenger) {
+        const isHandled = await dependencies.interceptInbound({ companyId: session.companyId, whatsappNumber: session.whatsappNumber, text, buttonId, messenger: dependencies.messenger })
+          .catch((error: unknown) => { logger.error('phone activation interception failed', { error: describeError(error) }); return false; });
+        if (isHandled) return { outcome: 'handled' };
       }
       await contactsRepository.upsert({
         executor: database, tenantId: session.companyId, phone: session.whatsappNumber, name: contact?.profileName, isInternationalDigits: true,

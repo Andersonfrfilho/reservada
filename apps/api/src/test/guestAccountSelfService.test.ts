@@ -9,7 +9,7 @@ import { GUEST_CHALLENGE_KIND } from '@/modules/guests/guestAccount.constant';
 import { GuestChallengesService } from '@/modules/guests/guestChallenges.service';
 import { createHash, createHmac } from 'node:crypto';
 
-import { buildInboundTextPayload } from '@adatechnology/meta-whatsapp-contracts/testing';
+import { buildInboundInteractivePayload, buildInboundTextPayload } from '@adatechnology/meta-whatsapp-contracts/testing';
 
 import { buildValidCpf } from './cpfFixture';
 import { markedSubject, settleMail, tokenOf, waitForMail } from './mailSupport';
@@ -208,10 +208,107 @@ describe('mensagem recebida no webhook do WhatsApp, antes do robô', () => {
     const phone = `(11) 9${String(5000 + counter)}-${String(4000 + counter)}`;
     const changed = await guestPost(guest, 'me/phone', { currentPassword: GUEST_TEST_PASSWORD, phone, cpf: guest.cpf });
     const { guest: account, verification } = dataOf<{ guest: { phone: string }; verification: { inbound: { message: string } } }>(changed.body);
-    expect(await receive({ from: account.phone, text: 'Confirmar meu número: 000000' })).toEqual(['Não consegui confirmar este código. Peça um novo na sua conta do site.']);
+    expect(await receive({ from: account.phone, text: 'Confirmar meu número: 000000' })).toEqual(['Não consegui confirmar este código. Peça um novo na sua conta do site. 🙏']);
     expect((await me(guest)).phoneVerified).toBe(false);
     expect(await receive({ from: account.phone, text: verification.inbound.message })).toEqual(['Pronto, seu número foi confirmado ✅']);
     expect((await me(guest)).phoneVerified).toBe(true);
+  });
+});
+
+describe('o robô reconhece a ativação pendente (qualquer texto, sem o código)', () => {
+  let counter2 = 0;
+  async function receive(params: { readonly from: string; readonly text?: string; readonly buttonId?: string }) {
+    counter2 += 1;
+    const base = { from: params.from, profileName: 'Maria', phoneNumberId: environment.META_PHONE_NUMBER_ID ?? '' };
+    const payload = params.buttonId
+      ? buildInboundInteractivePayload({ ...base, buttonReply: { id: params.buttonId, title: 'x' } })
+      : buildInboundTextPayload({ ...base, text: params.text ?? '' });
+    const message = (payload as { entry: { changes: { value: { messages: { id: string }[] } }[] }[] }).entry[0]?.changes[0]?.value.messages[0];
+    if (message) message.id = `wamid.activation-${counter2}-${Date.now()}`;
+    const rawBody = JSON.stringify(payload);
+    const signature = createHmac('sha256', environment.META_APP_SECRET ?? '').update(rawBody).digest('hex');
+    const before = context.sent.length;
+    await context.request({ method: 'POST', path: '/v1/webhooks/whatsapp', rawBody, headers: { 'x-hub-signature-256': `sha256=${signature}`, 'content-type': 'application/json' } });
+    await context.application.whatsapp.worker.drain();
+    return context.sent.slice(before).filter((sent) => sent.to === params.from);
+  }
+  async function pending() {
+    const guest = await newGuest();
+    const phone = `(11) 9${String(3000 + counter)}-${String(6000 + counter)}`;
+    const changed = await guestPost(guest, 'me/phone', { currentPassword: GUEST_TEST_PASSWORD, phone, cpf: guest.cpf });
+    return { guest, sender: dataOf<{ guest: { phone: string } }>(changed.body).guest.phone };
+  }
+
+  test('qualquer texto: pergunta "foi você?" com nome e e-mail mascarados e dois botões; só uma vez', async () => {
+    const { sender } = await pending();
+    const asked = await receive({ from: sender, text: 'oi, boa tarde' });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]?.body).toContain('Foi você?');
+    expect(asked[0]?.body).toContain('***');
+    expect(asked[0]?.body).not.toContain('@exemplo.test');
+    expect((asked[0]?.options ?? []).map((option) => option.title)).toEqual(['✅ Sim, confirmar', '🚫 Não fui eu']);
+    const again = await receive({ from: sender, text: 'oi de novo' });
+    expect(JSON.stringify(again)).not.toContain('Foi você?');
+  });
+
+  test('Sim confirma (o número é a prova) e responde "Pronto"; Não fui eu cancela, audita e avisa o e-mail da conta', async () => {
+    const yesCase = await pending();
+    const asked = await receive({ from: yesCase.sender, text: 'oi' });
+    const yesId = asked[0]?.options?.[0]?.id ?? '';
+    expect((await receive({ from: yesCase.sender, buttonId: yesId })).map((sent) => sent.body)).toEqual(['Pronto, seu número foi confirmado ✅']);
+    expect((await me(yesCase.guest)).phoneVerified).toBe(true);
+
+    const noCase = await pending();
+    const noAsked = await receive({ from: noCase.sender, text: 'bom dia' });
+    const noId = noAsked[0]?.options?.[1]?.id ?? '';
+    const answer = await receive({ from: noCase.sender, buttonId: noId });
+    expect(answer[0]?.body).toContain('cancelamos');
+    expect((await me(noCase.guest)).phoneVerified).toBe(false);
+    const events = await database.select().from(auditEvents).where(eq(auditEvents.targetId, noCase.guest.id));
+    const declined = events.find((event) => event.action === 'guest_account.phone_verification_declined');
+    expect(declined).toBeDefined();
+    expect(JSON.stringify(declined)).not.toContain(noCase.sender);
+    await waitForMail((mail) => mail.toAddress === noCase.guest.email && mail.subject === markedSubject('Alguém usou o seu número numa ativação'));
+    expect((await receive({ from: noCase.sender, buttonId: noId }))[0]?.body).toContain('Não consegui confirmar');
+  });
+
+  test('outro número, vencido e conta sem ativação pendente seguem o robô normal', async () => {
+    const { guest, sender } = await pending();
+    expect(JSON.stringify(await receive({ from: '5511911110000', text: 'oi' }))).not.toContain('Foi você?');
+    await database.update(guestAccountChallenges).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(guestAccountChallenges.guestId, guest.id));
+    expect(JSON.stringify(await receive({ from: sender, text: 'oi' }))).not.toContain('Foi você?');
+  });
+});
+
+describe('envio do código por modelo do WhatsApp e SMS (ligados só com credenciais)', () => {
+  test('método escolhido e configurado entrega o código sem mostrar a mensagem pronta; falha de envio reabre o caminho gratuito', async () => {
+    const service = context.application.services.guestPhoneVerification;
+    const tenant = await context.application.services.tenantsService.findBySlug(SLUG);
+    const sent: string[] = [];
+    service.senders.sms = { send: async ({ code }) => { sent.push(code); return true; } };
+    const setMethod = (method: string) => context.application.services.tenantsService.mutateSiteSettings({ tenantId: tenant.id, actorId: undefined, ip: 'test', mutate: async (current) => ({ ...current, phoneVerificationMethod: method }) });
+    try {
+      expect((await context.request({ method: 'GET', path: '/v1/company/phone-verification', token: ownerToken })).body['data']).toMatchObject({ options: expect.arrayContaining([expect.objectContaining({ id: 'sms', isAvailable: true })]) });
+      await setMethod('sms');
+      const guest = await newGuest();
+      const phone = `(11) 9${String(2000 + counter)}-${String(7000 + counter)}`;
+      const changed = dataOf<{ verification: { method: string; isSent: boolean; inbound?: unknown } }>((await guestPost(guest, 'me/phone', { currentPassword: GUEST_TEST_PASSWORD, phone, cpf: guest.cpf })).body);
+      expect(changed.verification).toMatchObject({ method: 'sms', isSent: true });
+      expect(changed.verification.inbound).toBeUndefined();
+      expect(sent).toHaveLength(1);
+      const typed = await guestPost(guest, 'me/phone/verify', { code: sent[0] });
+      expect(typed.status).toBe(204);
+      expect((await me(guest)).phoneVerified).toBe(true);
+
+      service.senders.sms = { send: async () => false };
+      const other = await newGuest();
+      const failed = dataOf<{ verification: { isSent: boolean; inbound?: { message: string } } }>((await guestPost(other, 'me/phone', { currentPassword: GUEST_TEST_PASSWORD, phone: `(11) 9${String(1000 + counter)}-${String(8000 + counter)}`, cpf: other.cpf })).body);
+      expect(failed.verification.isSent).toBe(false);
+      expect(failed.verification.inbound?.message).toStartWith('Confirmar meu número: ');
+    } finally {
+      delete service.senders.sms;
+      await setMethod('whatsapp-inbound');
+    }
   });
 });
 

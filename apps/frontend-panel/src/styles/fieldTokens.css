@@ -12,12 +12,12 @@
 .field select,
 .sdk-panel input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color']),
 .sdk-panel select,
-.filter-bar .search-input input,
+:is(.filter-bar, .sdk-panel [role='search']) .search-input input,
 .select-menu-root .sort-trigger,
 .date-range .field-trigger {
   min-height: var(--field-height); padding-block: 0; padding-inline: var(--field-padding-x); border: var(--field-border); border-radius: var(--field-radius); background: var(--field-bg); font: var(--field-font); color: var(--ink);
 }
-.filter-bar .search-input input { padding-inline-start: 42px; }
+:is(.filter-bar, .sdk-panel [role='search']) .search-input input { padding-inline-start: 42px; }
 .select-menu-root .sort-trigger strong { font-weight: inherit; }
 .select-menu-root .sort-trigger[aria-expanded='true'], .field input:focus, .sdk-panel input:focus { border-color: var(--teal); }
 .staff-name { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }

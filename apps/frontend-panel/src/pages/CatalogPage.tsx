@@ -8,6 +8,7 @@ import {
 import { listSections, productsApi } from '@/catalog/productsApi';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
 import { FilterField } from '@/ui/FilterBar';
+import { Icon } from '@/ui/Icon';
 import { MultiSelectMenu } from '@/ui/MultiSelectMenu';
 import { PageHeader } from '@/ui/PageHeader';
 import { SelectMenu } from '@/ui/SelectMenu';
@@ -28,9 +29,18 @@ const PRODUCTS_CONFIG: Partial<ProductsConfig> = {
 type Toaster = ReturnType<typeof useToast>;
 
 // The list's own selects are the panel's (no native <select>); the filters sit in the same labelled fields as the other lists.
-const LISTING_SELECTS: Pick<ProductsListingOptions, 'renderSelect' | 'renderMultiSelect'> = {
+const LISTING_SELECTS: Pick<ProductsListingOptions, 'renderSelect' | 'renderMultiSelect' | 'renderSearch'> = {
   renderSelect: (props) => <SelectMenu {...props} />,
   renderMultiSelect: (props) => <FilterField id={props.id} label={props.label}><MultiSelectMenu {...props} /></FilterField>,
+  renderSearch: (props) => (
+    <div className="field filter-search">
+      <label htmlFor={props.id}>{props.label}</label>
+      <div className="search-input">
+        <Icon name="search" />
+        <input id={props.id} type="search" placeholder={props.placeholder} value={props.value} autoComplete="off" onChange={(event) => props.onChange(event.target.value)} />
+      </div>
+    </div>
+  ),
 };
 
 // The SDK screen closes the drawer on success and stays silent on failure: the toast is the feedback in both cases.
@@ -74,7 +84,7 @@ export function CatalogPage(): ReactNode {
   const listQuery = useMemo(() => parseProductsListQuery(urlFilters.values), [urlFilters.values]);
   const { update } = urlFilters;
   const handleQueryChange = useCallback((next: ProductsListQuery): void => update(serializeProductsListQuery(next)), [update]);
-  const listing = useMemo<ProductsListingOptions>(() => ({ ...LISTING_SELECTS, query: listQuery, onQueryChange: handleQueryChange }), [listQuery, handleQueryChange]);
+  const listing = useMemo<ProductsListingOptions>(() => ({ ...LISTING_SELECTS, labels: { searchLabel: 'Buscar' }, query: listQuery, onQueryChange: handleQueryChange }), [listQuery, handleQueryChange]);
   const [sections, setSections] = useState<readonly Section[]>([]);
 
   useEffect(() => {

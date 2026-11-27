@@ -9,8 +9,6 @@
 .filters.filter-bar .filter-total strong { font-weight: inherit; color: var(--teal-deep); }
 .filters.filter-bar .filter-actions, .sdk-panel [role='search'] > .ml-auto { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-left: auto; }
 .sdk-panel [role='search'] > :is(div:first-child) { display: grid; gap: 6px; flex: 2 1 200px; max-width: none; min-width: 180px; }
-/* SDK search has no visible label (renderSearch only exists from products-ui 0.6): draw the same label the other filters have. */
-.sdk-panel [role='search']:not(.filter-bar) > div:first-child::before { content: 'Buscar'; font-weight: 600; font-size: 0.92rem; line-height: 1.4; }
 .sdk-panel [role='search'] > div:first-child > svg { top: auto; bottom: calc(var(--field-height) / 2 - 8px); left: 14px; transform: none; }
 .sdk-panel [role='search'] > div:first-child > input { padding-inline-start: 42px !important; }
 /* conversations-ui lists (Documentos, Respostas rápidas): same bar, no labels available from the SDK for the search and the two dropdowns. */
@@ -27,10 +25,10 @@
 .sdk-panel .adc-field--search > label.adc-visually-hidden { position: static; width: auto; height: auto; margin: 0; clip: auto; clip-path: none; overflow: visible; white-space: normal; font-weight: 600; font-size: 0.92rem; line-height: 1.4; }
 .sdk-panel .adc-list-toolbar > .adc-button { order: 2; margin-left: auto; box-sizing: border-box; min-height: var(--field-height); padding-inline: var(--field-padding-x); border-radius: var(--field-radius); font: var(--field-font); }
 .sdk-panel .adc-list-toolbar .adc-tag-toggles { order: 3; flex: 0 0 100%; }
-.filter-bar .filter-search { flex: 3 1 280px; min-width: min(100%, 240px); }
-.filter-bar .search-input { position: relative; display: flex; align-items: center; }
-.filter-bar .search-input .icon { position: absolute; left: 14px; color: var(--ink-soft); pointer-events: none; }
-.filter-bar .search-input input { padding-left: 42px; }
+:is(.filter-bar, .sdk-panel [role='search']) .filter-search { flex: 3 1 280px; min-width: min(100%, 240px); }
+:is(.filter-bar, .sdk-panel [role='search']) .search-input { position: relative; display: flex; align-items: center; }
+:is(.filter-bar, .sdk-panel [role='search']) .search-input .icon { position: absolute; left: 14px; color: var(--ink-soft); pointer-events: none; }
+:is(.filter-bar, .sdk-panel [role='search']) .search-input input { padding-left: 42px; }
 .batch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 14px; border: 1.5px solid var(--teal); border-radius: 12px; background: var(--teal-tint); color: var(--teal-deep); font-weight: 600; animation: slide-in var(--motion-base) ease; }
 .batch-bar .batch-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .pagination { flex-wrap: wrap; justify-content: space-between; gap: 12px 18px; }

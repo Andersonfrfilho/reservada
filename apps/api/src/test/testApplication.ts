@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { PushDriverPort } from '@adatechnology/notification-contracts';
+import type { EmailDriverPort, PushDriverPort } from '@adatechnology/notification-contracts';
 import { sql } from 'drizzle-orm';
 
 import { createStaffUserModule } from '@/modules/staff/staffUserModule';
@@ -126,7 +126,7 @@ function startFakeGraph(params: { readonly sent: SentMessage[]; readonly failure
   });
 }
 
-export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly pushDriver?: PushDriverPort } = {}): Promise<TestContext> {
+export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly pushDriver?: PushDriverPort; readonly emailProvider?: EmailDriverPort } = {}): Promise<TestContext> {
   const appEnvironment = { ...environment, ...options.environmentOverride };
   await resetDatabase();
   const sent: SentMessage[] = [];
@@ -147,6 +147,7 @@ export async function createTestContext(options: { readonly now?: () => Date; re
     // Never reach BrasilAPI from a test: without a stub every lookup is "unavailable".
     cnpjFetch: options.cnpjFetch ?? (async () => { throw new TypeError('no network in tests'); }),
     ...(options.pushDriver ? { pushDriver: options.pushDriver } : {}),
+    ...(options.emailProvider ? { emailProvider: options.emailProvider } : {}),
   });
   await application.initialize();
 

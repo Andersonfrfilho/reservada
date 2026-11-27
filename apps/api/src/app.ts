@@ -51,6 +51,7 @@ import { DatabaseTenantMediaStore, type TenantMediaStore } from '@/modules/media
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { AuthTokensService } from '@/modules/mail/authTokens.service';
 import { selectEmailDriver } from '@/modules/mail/emailDriver';
+import { withEnvironmentMark } from '@/modules/mail/mailEnvironmentMark';
 import { buildMailRoutes, findEmailLogo } from '@/modules/mail/mail.routes';
 import { formatMoney } from '@/shared/text/formatters';
 import { MailService } from '@/modules/mail/mail.service';
@@ -67,7 +68,7 @@ import { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import { PANEL_LINK, STAFF_NOTIFICATION_CATEGORY } from '@/modules/notification/staffNotification.constant';
 import { buildHandoffDedupeKey, registerStaffNotifications } from '@/modules/notification/staffNotificationEvents';
 import { StaffNotifier, type NotifyStaff } from '@/modules/notification/staffNotifier';
-import type { PushDriverPort } from '@adatechnology/notification-contracts';
+import type { EmailDriverPort, PushDriverPort } from '@adatechnology/notification-contracts';
 import { selectPushDriver } from '@/modules/notification/pushDriver';
 import { buildNotificationHttp, createReservadaNotificationModule, ensureBotTemplates } from '@/modules/notification/notificationModule';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
@@ -116,6 +117,8 @@ export type CreateApplicationParams = {
   readonly cnpjFetch?: CnpjFetch;
   // Web push transport; defaults to the VAPID pair in the environment, tests inject one that records or fails.
   readonly pushDriver?: PushDriverPort;
+  // Provider behind the environment mark; tests inject one that records what would leave the server.
+  readonly emailProvider?: EmailDriverPort;
 };
 
 export type Application = {
@@ -160,7 +163,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const certificateService = new CertificateService(database, createCertificateVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), (tenantId) => companyService.findTaxId(tenantId), params.now);
   const botSettings = new BotSettingsService(database);
   const pushDriver = params.pushDriver ?? selectPushDriver(environment);
-  const notification = createReservadaNotificationModule({ database, environment, emailDriver: selectEmailDriver({ environment, appEnvironment: resolveAppEnvironment(environment), database, tenants: tenantsService }), ...(pushDriver ? { pushDriver } : {}) });
+  const notification = createReservadaNotificationModule({ database, environment, emailDriver: params.emailProvider ? withEnvironmentMark(params.emailProvider, resolveAppEnvironment(environment)) : selectEmailDriver({ environment, appEnvironment: resolveAppEnvironment(environment), database, tenants: tenantsService }), ...(pushDriver ? { pushDriver } : {}) });
   const staffNotifier = new StaffNotifier(notification, staffUsersService, pushDriver !== undefined);
   const certificateExpiryCheck = new CertificateExpiryCheck(database, staffNotifier.notifyStaff, params.now);
   const botTexts = new BotTextRenderer(notification);

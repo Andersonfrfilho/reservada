@@ -10,6 +10,7 @@ import { markEmailForEnvironment, withEnvironmentMark } from '@/modules/mail/mai
 import { renderTemplatePreview } from '@/modules/mail/mailTemplatePreview';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 import { environment } from '@/config/environment';
+import { createTestContext } from './testApplication';
 
 type Sent = SendEmailParams & { tags?: Record<string, string>; headers?: Record<string, string> };
 
@@ -96,4 +97,23 @@ describe('template preview == sent', () => {
     expect(clean.subject).toBe('Lembrete Casa');
     expect(clean.html).not.toContain('data-environment-banner');
   });
+});
+
+describe('what reaches the provider through the notification module', () => {
+  test('a real send carries the template tag, the env tag and the X-Environment header, marked', async () => {
+    const { driver, sent } = recordingDriver();
+    const context = await createTestContext({ emailProvider: driver });
+    try {
+      const response = await context.request({ method: 'POST', path: '/v1/auth/password-reset/request', ip: 'env-mark-1', body: { email: environment.SEED_OWNER_EMAIL } });
+      expect(response.status).toBeLessThan(300);
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      const [message] = sent;
+      expect(message?.subject.startsWith(ENVIRONMENT_SUBJECT_PREFIX)).toBe(true);
+      expect(message?.tags?.['template']).toBeTruthy();
+      expect(message?.tags?.['env']).toBe('test');
+      expect(message?.headers?.[ENVIRONMENT_HEADER]).toBe('test');
+    } finally {
+      await context.stop();
+    }
+  }, 30_000);
 });

@@ -12,7 +12,8 @@ import { isValidPostalCode } from '@/shared/text/postalCode';
 import type { CertificateService } from './certificate.service';
 import { DEFAULT_FONT_PAIR_ID, FONT_PAIRS, MAXIMUM_CERTIFICATE_BYTES } from './company.constant';
 import type { CompanyService } from './company.service';
-import { HEX_COLOR_PATTERN, accentColorProblem, findFontPair, primaryColorProblem } from './companyTheme';
+import { findFontPair } from './companyTheme';
+import { optionalHexColor, themeColorProblems, themePresetsSchema } from './themePresets';
 
 const TAG = 'Empresa';
 const BRAZILIAN_STATES = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
@@ -36,21 +37,18 @@ export const companyProfileSchema = z.object({
   }),
 });
 
-const optionalColor = (check: (color: string) => string | undefined) => z.string().trim().default('').transform((value) => value.toLowerCase())
-  .superRefine((value, context) => {
-    if (value === '') return;
-    if (!HEX_COLOR_PATTERN.test(value)) context.addIssue({ code: 'custom', message: 'Use uma cor no formato #rrggbb' });
-    else {
-      const problem = check(value);
-      if (problem) context.addIssue({ code: 'custom', message: problem });
-    }
-  }).transform((value) => value || undefined);
-
 export const companyThemeSchema = z.object({
-  primaryColor: optionalColor(primaryColorProblem),
-  accentColor: optionalColor(accentColorProblem),
+  primaryColor: optionalHexColor,
+  accentColor: optionalHexColor,
+  backgroundColor: optionalHexColor,
+  surfaceColor: optionalHexColor,
+  inkColor: optionalHexColor,
+  lineColor: optionalHexColor,
+  onPrimaryColor: optionalHexColor,
   fontPairId: z.string().trim().default(DEFAULT_FONT_PAIR_ID).refine((value) => findFontPair(value) !== undefined, 'Combinação de fontes desconhecida')
     .transform((value) => (value === DEFAULT_FONT_PAIR_ID ? undefined : value)),
+}).superRefine((theme, context) => {
+  for (const problem of themeColorProblems(theme)) context.addIssue({ code: 'custom', path: [problem.path], message: problem.message });
 });
 
 export const reservationRulesSchema = z.object({
@@ -85,7 +83,11 @@ export function buildCompanyRoutes({ companyService, certificateService }: Compa
         const theme = await companyService.getTheme(tenantId);
         return { data: {
           profile: await companyService.getProfile(tenantId),
-          theme: { primaryColor: theme.primaryColor ?? null, accentColor: theme.accentColor ?? null, fontPairId: theme.fontPairId ?? DEFAULT_FONT_PAIR_ID },
+          theme: {
+            primaryColor: theme.primaryColor ?? null, accentColor: theme.accentColor ?? null, backgroundColor: theme.backgroundColor ?? null, surfaceColor: theme.surfaceColor ?? null,
+            inkColor: theme.inkColor ?? null, lineColor: theme.lineColor ?? null, onPrimaryColor: theme.onPrimaryColor ?? null, fontPairId: theme.fontPairId ?? DEFAULT_FONT_PAIR_ID,
+          },
+          themePresets: await companyService.getThemePresets(tenantId),
           fontPairs: FONT_PAIRS,
           reservationRules: await companyService.getReservationRules(tenantId),
           reviewUrl: await companyService.getReviewUrl(tenantId),
@@ -99,6 +101,18 @@ export function buildCompanyRoutes({ companyService, certificateService }: Compa
     defineRoute({
       method: 'PUT', path: '/v1/company/theme', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Alterar cores e fontes (vazio volta ao padrão do produto)', bodySchema: companyThemeSchema,
       handler: async (context) => ({ data: await companyService.updateTheme({ ...actorOf(context), theme: context.body }) }),
+    }),
+    defineRoute({
+      method: 'PUT', path: '/v1/company/theme-presets', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Substituir a lista de paletas para teste (aparecem no site fora de produção)', bodySchema: themePresetsSchema,
+      handler: async (context) => ({ data: await companyService.replaceThemePresets({ ...actorOf(context), presets: context.body }) }),
+    }),
+    defineRoute({
+      method: 'POST', path: '/v1/company/theme-presets/:presetId/apply', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Aplicar uma paleta como tema real do site (mantém as fontes)',
+      handler: async (context) => ({ data: await companyService.applyThemePreset({ ...actorOf(context), presetId: context.params['presetId'] ?? '' }) }),
+    }),
+    defineRoute({
+      method: 'DELETE', path: '/v1/company/theme-presets/:presetId', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Remover uma paleta para teste',
+      handler: async (context) => ({ data: await companyService.removeThemePreset({ ...actorOf(context), presetId: context.params['presetId'] ?? '' }) }),
     }),
     defineRoute({
       method: 'PUT', path: '/v1/company/reservation-rules', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Alterar o que o hóspede pode fazer sozinho (troca de data)', bodySchema: reservationRulesSchema,

@@ -7,6 +7,7 @@ import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import type { PackagesService } from '@/modules/catalog/packages.service';
 import { buildPublicTheme } from '@/modules/company/companyTheme';
+import { buildPublicThemePresets, themePresetsSchema } from '@/modules/company/themePresets';
 import { buildBrandUrls } from '@/modules/media/brand.service';
 import type { SitePhotosService } from '@/modules/media/sitePhotos.service';
 import { actorOf } from '@/modules/staff/staff.routes';
@@ -81,6 +82,7 @@ export const siteSettingsSchema = z.object({
   stay: staySchema.optional(),
   eventSpace: eventSpaceSchema.optional(),
   about: aboutPageSchema.optional(),
+  themePresets: themePresetsSchema.optional(),
   tagline: z.string().trim().max(160).default(''),
   cityLabel: z.string().trim().max(80).default(''),
   regionLabel: z.string().trim().max(80).default(''),
@@ -205,7 +207,7 @@ export function buildTenantsRoutes({ tenantsService, packagesService, sitePhotos
         const presentation = publicPresentation(tenant.siteSettings);
         const sitePhotos = await sitePhotosService.describe({ tenantId: tenant.id, slug: tenant.slug, settings: tenant.siteSettings });
         const body = JSON.stringify({ data: {
-          name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), socialLinks, metaPixelId, googleTagId,
+          name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), themePresets: buildPublicThemePresets({ presets: tenant.siteSettings.themePresets, isProduction: publicEnvironment === 'production' }), socialLinks, metaPixelId, googleTagId,
           photos: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => photo.url)])),
           photoDetails: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => ({ altText: photo.altText, focalPoint: photo.focalPoint }))])),
           location: location === undefined ? null : { latitude: location.latitude ?? null, longitude: location.longitude ?? null, routeUrl: location.routeUrl },

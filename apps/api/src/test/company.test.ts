@@ -8,6 +8,7 @@ import { database } from '@/infra/database/connection';
 import { auditEvents, companyCertificates } from '@/infra/database/schema';
 import { createCertificateVault } from '@/modules/company/certificateVault';
 import { contrastRatio } from '@/modules/company/companyTheme';
+import { buildPublicThemePresets, themePresetsSchema } from '@/modules/company/themePresets';
 import { parseCertificate } from '@/modules/company/pkcs12Parser';
 import { setLogSink } from '@/shared/logging/logger';
 import { isValidCnpj, maskCnpj } from '@/shared/text/cnpj';
@@ -144,7 +145,55 @@ describe('theme', () => {
     await context.request({ method: 'PUT', path: '/v1/settings/site', token: ownerToken, body: settings });
     expect((await readSite()).primaryColor).toBe('#7a2e4d');
     await context.request({ method: 'PUT', path: '/v1/company/theme', token: ownerToken, body: { primaryColor: '', accentColor: '', fontPairId: 'space-grotesk' } });
-    expect(await readSite()).toEqual({ primaryColor: null, accentColor: null, fonts: null });
+    expect(await readSite()).toEqual({ primaryColor: null, accentColor: null, backgroundColor: null, surfaceColor: null, inkColor: null, lineColor: null, onPrimaryColor: null, fonts: null });
+  });
+});
+
+describe('theme presets', () => {
+  const NIGHT = { id: 'noite', label: 'Noite', tokens: { primaryColor: '#d4a853', accentColor: '#4a4336', backgroundColor: '#2d2d2d', surfaceColor: '#353535', inkColor: '#faf7f2', onPrimaryColor: '#2d2d2d' } };
+  const BLUSH = { id: 'rosa', label: 'Rosa', tokens: { primaryColor: '#0f6f79', accentColor: '#f7c8b4', backgroundColor: '#fde4d9', surfaceColor: '#fff6f0', inkColor: '#23343a' } };
+  const readPublic = async () => dataOf<{ theme: Record<string, unknown>; themePresets: { id: string }[] }>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/site` })).body);
+
+  test('schema accepts readable palettes and refuses malformed colors, low contrast and repeated ids', () => {
+    expect(themePresetsSchema.safeParse([NIGHT, BLUSH]).success).toBe(true);
+    expect(themePresetsSchema.safeParse([{ ...BLUSH, tokens: { ...BLUSH.tokens, primaryColor: 'azul' } }]).success).toBe(false);
+    expect(themePresetsSchema.safeParse([{ ...BLUSH, tokens: { ...BLUSH.tokens, inkColor: '#fde0d5' } }]).success).toBe(false);
+    expect(themePresetsSchema.safeParse([{ ...BLUSH, tokens: { ...BLUSH.tokens, primaryColor: '#f0c0a0' } }]).success).toBe(false);
+    expect(themePresetsSchema.safeParse([BLUSH, { ...NIGHT, id: 'rosa' }]).success).toBe(false);
+    expect(themePresetsSchema.safeParse([{ ...BLUSH, id: 'Rosa Choque' }]).success).toBe(false);
+  });
+
+  test('production never receives presets', () => {
+    expect(buildPublicThemePresets({ presets: [BLUSH], isProduction: true })).toEqual([]);
+    expect(buildPublicThemePresets({ presets: [BLUSH], isProduction: false })).toEqual([BLUSH]);
+  });
+
+  test('is owner-only, stores the list, exposes it publicly, applies one as the real theme and removes it', async () => {
+    const asManager = await context.request({ method: 'PUT', path: '/v1/company/theme-presets', token: managerToken, body: [BLUSH] });
+    expect(asManager.status).toBe(403);
+    const refused = await context.request({ method: 'PUT', path: '/v1/company/theme-presets', token: ownerToken, body: [{ ...BLUSH, tokens: { ...BLUSH.tokens, inkColor: '#fde0d5' } }] });
+    expect(refused.status).toBe(400);
+    expect((await context.request({ method: 'PUT', path: '/v1/company/theme-presets', token: ownerToken, body: [NIGHT, BLUSH] })).status).toBe(200);
+    expect((await readPublic()).themePresets.map((preset) => preset.id)).toEqual(['noite', 'rosa']);
+    const company = dataOf<{ themePresets: { id: string }[] }>((await context.request({ method: 'GET', path: '/v1/company', token: ownerToken })).body);
+    expect(company.themePresets).toHaveLength(2);
+
+    const settings = dataOf<Record<string, unknown>>((await context.request({ method: 'GET', path: '/v1/settings/site', token: ownerToken })).body);
+    await context.request({ method: 'PUT', path: '/v1/settings/site', token: ownerToken, body: settings });
+    expect((await readPublic()).themePresets).toHaveLength(2);
+
+    expect((await context.request({ method: 'POST', path: '/v1/company/theme-presets/inexistente/apply', token: ownerToken })).status).toBe(404);
+    expect((await context.request({ method: 'POST', path: '/v1/company/theme-presets/noite/apply', token: ownerToken })).status).toBe(200);
+    expect((await readPublic()).theme).toMatchObject({ primaryColor: '#d4a853', backgroundColor: '#2d2d2d', inkColor: '#faf7f2', onPrimaryColor: '#2d2d2d' });
+
+    expect((await context.request({ method: 'DELETE', path: '/v1/company/theme-presets/noite', token: ownerToken })).status).toBe(200);
+    expect((await readPublic()).themePresets.map((preset) => preset.id)).toEqual(['rosa']);
+    expect((await context.request({ method: 'DELETE', path: '/v1/company/theme-presets/noite', token: ownerToken })).status).toBe(404);
+
+    await context.request({ method: 'PUT', path: '/v1/company/theme-presets', token: ownerToken, body: [] });
+    await context.request({ method: 'PUT', path: '/v1/company/theme', token: ownerToken, body: { primaryColor: '', accentColor: '', fontPairId: 'space-grotesk' } });
+    expect((await readPublic()).themePresets).toEqual([]);
+    expect((await readPublic()).theme).toMatchObject({ primaryColor: null, backgroundColor: null });
   });
 });
 

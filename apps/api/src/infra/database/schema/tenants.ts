@@ -50,12 +50,22 @@ export type BrandMediaIds = {
   readonly faviconId?: string | undefined;
 };
 
-// Company colors and font pair chosen in the panel; unset keeps the product look. The font pair id points at the closed catalog in modules/company.
-export type ThemeSettings = {
+// Colors the site applies on top of the product look; each one is optional and unset keeps the product value.
+export type ThemeColors = {
   readonly primaryColor?: string | undefined;
   readonly accentColor?: string | undefined;
-  readonly fontPairId?: string | undefined;
+  readonly backgroundColor?: string | undefined;
+  readonly surfaceColor?: string | undefined;
+  readonly inkColor?: string | undefined;
+  readonly lineColor?: string | undefined;
+  readonly onPrimaryColor?: string | undefined;
 };
+
+// Company colors and font pair chosen in the panel; unset keeps the product look. The font pair id points at the closed catalog in modules/company.
+export type ThemeSettings = ThemeColors & { readonly fontPairId?: string | undefined };
+
+// A palette the company wants to compare on the staging site; applying one copies its colors into the real theme.
+export type ThemePreset = { readonly id: string; readonly label: string; readonly tokens: ThemeColors };
 
 export type RestaurantPresentation = {
   readonly title: string;
@@ -81,6 +91,7 @@ export type AboutPage = { readonly isEnabled: boolean; readonly title: string; r
 export type SiteSettings = {
   readonly brand?: BrandMediaIds | undefined;
   readonly theme?: ThemeSettings | undefined;
+  readonly themePresets?: readonly ThemePreset[] | undefined;
   readonly heroPhotoIds?: readonly string[] | undefined;
   readonly galleryPhotoIds?: readonly string[] | undefined;
   readonly socialLinks: SocialLinks;

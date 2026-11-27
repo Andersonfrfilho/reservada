@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { BRAZILIAN_DOCUMENT_KIND, detectBrazilianDocumentKind, isValidBrazilianDocument } from './brazilianDocuments';
 import { isValidCpf } from './cpf';
 import { isCompletePhone } from './phoneMask';
 import { todayIso } from './format';
@@ -15,13 +16,17 @@ export type ReservationFormValues = {
   readonly guests: string;
   readonly notes: string;
   readonly acceptsPrivacy: boolean;
+  readonly isCompany: boolean;
+  readonly cnpj: string;
+  readonly legalName: string;
 };
 
 export type FieldErrors = { readonly [Key in keyof ReservationFormValues]?: string | undefined };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function validateReservation(params: { readonly values: ReservationFormValues; readonly isCpfRequired: boolean }): FieldErrors {
+// `isLegalNameRequired`: the CNPJ lookup is down, so the booker types the company's legal name.
+export function validateReservation(params: { readonly values: ReservationFormValues; readonly isCpfRequired: boolean; readonly isLegalNameRequired: boolean }): FieldErrors {
   const { values } = params;
   const errors: { -readonly [Key in keyof ReservationFormValues]?: string } = {};
   const today = todayIso();
@@ -37,6 +42,10 @@ export function validateReservation(params: { readonly values: ReservationFormVa
   if (values.kind === 'lodging' && values.checkOut === '') errors.checkOut = 'Escolha a data de saída.';
   const guestCount = Number(values.guests);
   if (!Number.isInteger(guestCount) || guestCount < 1) errors.guests = 'Informe ao menos 1 pessoa.';
+  if (values.isCompany) {
+    if (detectBrazilianDocumentKind(values.cnpj) !== BRAZILIAN_DOCUMENT_KIND.CNPJ || !isValidBrazilianDocument(values.cnpj)) errors.cnpj = 'Informe um CNPJ válido.';
+    else if (params.isLegalNameRequired && values.legalName.trim().length < 2) errors.legalName = 'Informe a razão social da empresa.';
+  }
   if (!values.acceptsPrivacy) errors.acceptsPrivacy = 'É preciso aceitar para enviar o pedido.';
   return errors;
 }

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { resolveTenantSlug } from '../lib/tenant';
 import { request } from './request';
-import type { BookedRange, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData } from './types';
+import type { BookedRange, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData } from './types';
 
 const basePath = async (): Promise<string> => `/v1/public/${await resolveTenantSlug()}`;
 
@@ -53,6 +53,12 @@ export const publicApi = {
     basePath().then((base) => request<RescheduleOptions>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/reschedule`)),
   submitReschedule: (code: string, body: RescheduleBody): Promise<RescheduleResult> =>
     basePath().then((base) => request<RescheduleResult>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/reschedule`, { method: 'POST', body })),
+  lookupCompany: (cnpj: string): Promise<CompanyLookup> =>
+    basePath().then((base) => request<CompanyLookup>(`${base}/company-lookup/${encodeURIComponent(cnpj)}`)),
+  fetchGuestCompanions: (code: string): Promise<GuestCompanion[]> =>
+    basePath().then((base) => request<GuestCompanion[]>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/companions`)),
+  saveGuestCompanions: (code: string, companions: readonly GuestCompanionBody[]): Promise<GuestCompanion[]> =>
+    basePath().then((base) => request<GuestCompanion[]>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/companions`, { method: 'PUT', body: { companions } })),
   fetchGuestReservations: (): Promise<GuestReservation[]> =>
     basePath().then((base) => request<GuestReservation[]>(`${base}/guests/me/reservations`)),
 };

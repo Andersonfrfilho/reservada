@@ -53,3 +53,20 @@
   .showcase .dish-list.is-grid .stepper { grid-area: step; margin: 0 12px 10px 0; justify-self: start; }
   .showcase .dish-list.is-grid .dish-note { grid-column: 1 / -1; margin: 0 12px 10px; }
 }
+
+/* Company booking and companions (booking step 2 and guest area). */
+.showcase .company-booking { display: grid; gap: 10px; }
+.showcase .company-found { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #d6f0e0; color: #145a35; }
+.showcase .company-found .icon { flex: none; margin-top: 2px; }
+.showcase .company-found small { display: block; color: inherit; opacity: 0.85; }
+.showcase .portal-note.is-refused { background: #f6d7d4; color: #8c1d18; }
+.showcase .portal-note.is-refused .icon { color: inherit; }
+.showcase .step-subtitle { margin: 4px 0 8px; font-size: 1.05rem; }
+.showcase .companion-edit-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 12px; }
+.showcase .companion-edit-row { padding: 12px 14px 4px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; }
+.showcase .companion-edit-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.showcase .companion-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.showcase .document-stored { display: flex; gap: 8px; align-items: center; }
+.showcase .document-stored input { flex: 1; min-width: 0; }
+.showcase .companions-editor > .btn { margin-top: 4px; }
+@media (max-width: 480px) { .showcase .companion-pair { grid-template-columns: 1fr; } }

@@ -106,8 +106,41 @@ export type GuestReservation = {
   readonly reservedTime: string | null;
   readonly status: ReservationStatus;
   readonly statusLabel: string;
+  readonly billingKind: 'person' | 'company';
+  readonly companyTradeName: string | null;
   readonly createdAt: string;
 };
+
+export type GuestCompanion = {
+  readonly id: string;
+  readonly name: string;
+  readonly ageGroup: 'adult' | 'child';
+  readonly childAge: number | null;
+  readonly dietaryNotes: string;
+  readonly notes: string;
+  readonly documentKind: 'cpf' | 'cnpj' | 'rg' | null;
+  // The server only ever returns the last characters of a document.
+  readonly documentMasked: string | null;
+  readonly phone: string | null;
+  readonly phoneFormatted: string | null;
+};
+
+export type GuestCompanionBody = {
+  readonly id?: string;
+  readonly name: string;
+  readonly ageGroup: 'adult' | 'child';
+  readonly childAge: number | null;
+  readonly dietaryNotes: string;
+  readonly notes: string;
+  readonly document?: string;
+  readonly phone?: string;
+};
+
+export type CompanyBillingBody = { readonly kind: 'company'; readonly cnpj: string; readonly legalName?: string };
+
+export type CompanyLookup =
+  | { readonly status: 'unavailable'; readonly cnpj: string; readonly cnpjFormatted: string }
+  | { readonly status: 'found'; readonly cnpj: string; readonly cnpjFormatted: string; readonly legalName: string; readonly tradeName: string; readonly registrationStatus: string; readonly isActive: boolean };
 
 export type RescheduleBlockReason = 'status' | 'kind' | 'limit' | 'too_late';
 
@@ -145,6 +178,8 @@ export type ReservationRequestBody = {
   readonly guests: number;
   readonly notes: string;
   readonly acceptsPrivacy: true;
+  readonly billing?: CompanyBillingBody;
+  readonly companions?: readonly GuestCompanionBody[];
 };
 
 // Nights held by confirmed reservations; `to` is exclusive (the check-out day, or the day after an event).

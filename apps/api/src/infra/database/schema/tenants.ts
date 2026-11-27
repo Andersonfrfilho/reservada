@@ -130,6 +130,8 @@ export type SiteSettings = {
   readonly menuNotice?: MenuNotice | undefined;
   // How a guest proves a new phone: whatsapp-inbound (default, free), whatsapp-template or sms (off until configured).
   readonly phoneVerificationMethod?: string | undefined;
+  // optional (default): the account card asks for e-mail and phone, nothing is blocked; required: actions that change data wait for both.
+  readonly guestActivation?: 'optional' | 'required' | undefined;
 };
 
 export const tenants = pgTable('tenants', {

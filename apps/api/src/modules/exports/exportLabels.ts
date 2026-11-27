@@ -48,6 +48,7 @@ const AUDIT_ACTION_LABEL: Readonly<Record<string, string>> = {
   'guest_account.phone_changed': 'Hóspede trocou o telefone',
   'guest_account.phone_verified': 'Telefone do hóspede verificado',
   'guest_account.recovered': 'Recuperou a conta de um hóspede',
+  'company.guest_activation_changed': 'Alterou a exigência de e-mail e celular confirmados',
   'company.phone_verification_changed': 'Alterou o método de verificação do telefone',
 };
 

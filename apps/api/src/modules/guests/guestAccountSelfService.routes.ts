@@ -12,6 +12,7 @@ import { ValidationError } from '@/shared/errors/AppError';
 import { isValidCpf } from '@/shared/text/cpf';
 
 import { PHONE_VERIFICATION_METHOD } from './guestAccount.constant';
+import { GUEST_ACTIVATION_MODE, type GuestActivationService } from './guestActivation.service';
 import type { GuestAccountSelfService } from './guestAccountSelfService.service';
 import type { GuestPhoneVerificationService } from './guestPhoneVerification.service';
 import { PASSWORD_MAX_LENGTH } from './guestPassword';
@@ -27,12 +28,13 @@ export type GuestAccountSelfServiceRoutesDependencies = {
   readonly selfService: GuestAccountSelfService;
   readonly phoneVerification: GuestPhoneVerificationService;
   readonly tenantsService: TenantsService;
+  readonly activation: GuestActivationService;
   readonly guestOf: (context: RequestContext<unknown, unknown>) => Promise<{ readonly tenantId: string; readonly guestId: string }>;
   readonly guestPhonesOfCustomer: (params: { readonly tenantId: string; readonly customerId: string }) => Promise<readonly string[]>;
 };
 
 export function buildGuestAccountSelfServiceRoutes(dependencies: GuestAccountSelfServiceRoutesDependencies): RouteDefinition[] {
-  const { selfService, phoneVerification, tenantsService, guestOf, guestPhonesOfCustomer } = dependencies;
+  const { selfService, phoneVerification, tenantsService, activation, guestOf, guestPhonesOfCustomer } = dependencies;
   const throttle = (context: RequestContext<unknown, unknown>, guestId: string) => sensitiveLimiter.consume(`${context.ip}:${guestId}`);
   const tenantOf = (context: RequestContext<unknown, unknown>) => tenantsService.findBySlug(context.params['slug'] ?? '');
   const base = '/v1/public/:slug/guests/me';
@@ -127,6 +129,19 @@ export function buildGuestAccountSelfServiceRoutes(dependencies: GuestAccountSel
     defineRoute({
       method: 'GET', path: '/v1/company/phone-verification', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.COMPANY_MANAGE, tag: 'Empresa', summary: 'Métodos de verificação do telefone e o escolhido',
       handler: async (context) => ({ data: await phoneVerification.listMethods(actorOf(context).tenantId) }),
+    }),
+    defineRoute({
+      method: 'GET', path: '/v1/company/guest-activation', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.COMPANY_MANAGE, tag: 'Empresa', summary: 'Se o hóspede precisa ter e-mail e celular confirmados para alterar dados',
+      handler: async (context) => ({ data: { mode: await activation.modeOf(actorOf(context).tenantId) } }),
+    }),
+    defineRoute({
+      method: 'PUT', path: '/v1/company/guest-activation', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.COMPANY_MANAGE, tag: 'Empresa', summary: 'Exigir (ou não) e-mail e celular confirmados',
+      bodySchema: z.object({ mode: z.enum([GUEST_ACTIVATION_MODE.OPTIONAL, GUEST_ACTIVATION_MODE.REQUIRED]) }),
+      handler: async (context) => {
+        const actor = actorOf(context);
+        await tenantsService.mutateSiteSettings({ ...actor, auditAction: AUDIT_ACTION.COMPANY_GUEST_ACTIVATION_CHANGED, mutate: async (current) => ({ ...current, guestActivation: context.body.mode }) });
+        return { data: { mode: context.body.mode } };
+      },
     }),
     defineRoute({
       method: 'PUT', path: '/v1/company/phone-verification', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.COMPANY_MANAGE, tag: 'Empresa', summary: 'Escolher o método de verificação do telefone',

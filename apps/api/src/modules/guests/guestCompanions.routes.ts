@@ -16,10 +16,12 @@ export type GuestCompanionsRoutesDependencies = {
   readonly companionsService: ReservationCompanionsService;
   readonly tenantsService: TenantsService;
   readonly guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>;
+  // Same as guestOf, then the company's activation rule (the actions that change data).
+  readonly activeGuestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>;
 };
 
 export function buildGuestCompanionsRoutes(dependencies: GuestCompanionsRoutesDependencies): RouteDefinition[] {
-  const { companionsService, tenantsService, guestOf } = dependencies;
+  const { companionsService, tenantsService, guestOf, activeGuestOf } = dependencies;
   return [
     defineRoute({
       method: 'GET', path: COMPANIONS_PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Acompanhantes da minha reserva',
@@ -32,7 +34,7 @@ export function buildGuestCompanionsRoutes(dependencies: GuestCompanionsRoutesDe
       method: 'PUT', path: COMPANIONS_PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Substituir os acompanhantes da minha reserva',
       bodySchema: replaceCompanionsSchema,
       handler: async (context) => {
-        const principal = await guestOf(context);
+        const principal = await activeGuestOf(context);
         saveLimiter.consume(`${context.ip}:${principal.guestId}`);
         const tenant = await tenantsService.findById(principal.tenantId);
         const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
@@ -52,7 +54,7 @@ export function buildGuestCompanionsRoutes(dependencies: GuestCompanionsRoutesDe
       method: 'PUT', path: WELCOME_PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Salvar a surpresa de boas-vindas da minha reserva',
       bodySchema: welcomeUpdateSchema,
       handler: async (context) => {
-        const principal = await guestOf(context);
+        const principal = await activeGuestOf(context);
         saveLimiter.consume(`${context.ip}:${principal.guestId}`);
         const tenant = await tenantsService.findById(principal.tenantId);
         const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;

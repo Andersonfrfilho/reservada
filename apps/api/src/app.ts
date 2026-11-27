@@ -67,6 +67,7 @@ import { formatIsoDateBr } from '@/shared/time/dates';
 import { GuestPasswordAuthService } from '@/modules/guests/guestPasswordAuth.service';
 import { INBOUND_CONFIRMED_REPLY, INBOUND_REJECTED_REPLY } from '@/modules/guests/guestAccount.constant';
 import { GuestAccountSelfService } from '@/modules/guests/guestAccountSelfService.service';
+import { GuestActivationService } from '@/modules/guests/guestActivation.service';
 import { GuestChallengesService } from '@/modules/guests/guestChallenges.service';
 import { GuestPhoneVerificationService } from '@/modules/guests/guestPhoneVerification.service';
 import { NotFoundError } from '@/shared/errors/AppError';
@@ -248,6 +249,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const passwordAuth = new GuestPasswordAuthService(database, guestsService, new AuthTokensService(database), mail);
   const guestChallenges = new GuestChallengesService(database);
+  const guestActivation = new GuestActivationService(database, tenantsService);
   const phoneVerification = new GuestPhoneVerificationService(database, guestChallenges, tenantsService, environment.GUEST_IDENTITY_PEPPER ?? environment.JWT_SECRET);
   inboundVerification.current = phoneVerification;
   const accountSelfService = new GuestAccountSelfService(database, guestsService, guestChallenges, phoneVerification, mail, environment.GUEST_IDENTITY_PEPPER ?? '', passwordAuth);
@@ -290,7 +292,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildStaffPasswordResetRoutes({ userModule, tenantsService, environment }),
     ...buildCampaignsRoutes({ campaigns, tenantsService }),
     ...buildLegalRoutes({ legalPagesService, tenantsService }),
-    ...buildGuestsRoutes({ campaigns, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ...buildGuestsRoutes({ campaigns, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, isProduction: resolveAppEnvironment(environment) === 'production' }));

@@ -23,6 +23,7 @@ import { normalizePersonName } from '@adatechnology/document-intake';
 import { isValidIsoDate } from '@/shared/time/dates';
 import { readLocalClock } from '@/shared/time/dates';
 
+import type { GuestActivationService } from './guestActivation.service';
 import { buildGuestAuthRoutes } from './guestAuth.routes';
 import { buildGuestAccountSelfServiceRoutes, type GuestAccountSelfServiceRoutesDependencies } from './guestAccountSelfService.routes';
 import type { GuestPasswordAuthService } from './guestPasswordAuth.service';
@@ -103,6 +104,7 @@ export type GuestsRoutesDependencies = {
   readonly campaigns: CampaignSiteService;
   readonly passwordAuth: GuestPasswordAuthService;
   readonly dataDeletionService: DataDeletionService;
+  readonly activation: GuestActivationService;
   readonly accountSelfService: Pick<GuestAccountSelfServiceRoutesDependencies, 'selfService' | 'phoneVerification' | 'guestPhonesOfCustomer'>;
 };
 
@@ -111,7 +113,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { passwordAuth, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, dataDeletionService, accountSelfService } = dependencies;
+  const { passwordAuth, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, dataDeletionService, accountSelfService, activation } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -121,6 +123,12 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     const tenant = await tenantOf(context);
     const principal = await guestsService.authenticate(context.cookies[GUEST_SESSION_COOKIE]);
     if (!principal || principal.tenantId !== tenant.id) throw new UnauthenticatedError('Entre na sua conta para continuar');
+    return principal;
+  }
+
+  async function activeGuestOf(context: RequestContext<unknown, unknown>) {
+    const principal = await guestOf(context);
+    await activation.assertActivated(principal);
     return principal;
   }
 
@@ -185,7 +193,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
       method: 'POST', path: '/v1/public/:slug/guests/me/orders', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pedido antecipado de quem está hospedado',
       bodySchema: stayOrderSchema,
       handler: async (context) => {
-        const principal = await guestOf(context);
+        const principal = await activeGuestOf(context);
         claimLimiter.consume(`${context.ip}:${principal.guestId}`);
         const tenant = await tenantOf(context);
         const guest = await guestsService.me(principal);
@@ -220,7 +228,10 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     }),
     defineRoute({
       method: 'GET', path: '/v1/public/:slug/guests/me', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Hóspede logado',
-      handler: async (context) => ({ data: await guestsService.me(await guestOf(context)) }),
+      handler: async (context) => {
+        const principal = await guestOf(context);
+        return { data: { ...(await guestsService.me(principal)), activationRequired: (await activation.modeOf(principal.tenantId)) === 'required' } };
+      },
     }),
     defineRoute({
       method: 'GET', path: '/v1/public/:slug/guests/me/reservations', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Minhas reservas',
@@ -238,10 +249,10 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
       },
     }),
     ...buildGuestAuthRoutes({ passwordAuth, tenantsService, guestOf }),
-    ...buildGuestAccountSelfServiceRoutes({ ...accountSelfService, tenantsService, guestOf }),
+    ...buildGuestAccountSelfServiceRoutes({ ...accountSelfService, tenantsService, activation, guestOf }),
     ...buildGuestCompanyLookupRoutes({ billingService }),
-    ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf }),
-    ...buildGuestRescheduleRoutes({ rescheduleService, tenantsService, guestOf }),
+    ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf, activeGuestOf }),
+    ...buildGuestRescheduleRoutes({ rescheduleService, tenantsService, guestOf, activeGuestOf }),
     ...buildDataDeletionRoutes({ dataDeletionService, guestOf }),
   ];
 }

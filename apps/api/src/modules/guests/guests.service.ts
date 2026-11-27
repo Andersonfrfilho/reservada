@@ -27,6 +27,8 @@ export type GuestMe = {
   readonly email: string | null;
   readonly emailVerified: boolean;
   readonly phoneVerified: boolean;
+  // Both e-mail and phone proven.
+  readonly isActivated: boolean;
   readonly hasPassword: boolean;
   readonly phone: string;
   readonly cpfMasked: string | null;
@@ -185,5 +187,5 @@ export class GuestsService {
 }
 
 export function toGuestMe(row: GuestRow): GuestMe {
-  return { id: row.id, name: row.name, email: row.email, emailVerified: row.emailVerifiedAt !== null, phoneVerified: row.phoneVerifiedAt !== null, hasPassword: row.passwordHash !== null, phone: row.phone, cpfMasked: row.cpfLastDigits ? maskCpfFromLastDigits(row.cpfLastDigits) : null };
+  return { id: row.id, name: row.name, email: row.email, emailVerified: row.emailVerifiedAt !== null, phoneVerified: row.phoneVerifiedAt !== null, isActivated: row.emailVerifiedAt !== null && row.phoneVerifiedAt !== null, hasPassword: row.passwordHash !== null, phone: row.phone, cpfMasked: row.cpfLastDigits ? maskCpfFromLastDigits(row.cpfLastDigits) : null };
 }

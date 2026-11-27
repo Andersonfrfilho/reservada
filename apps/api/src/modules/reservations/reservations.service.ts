@@ -4,7 +4,7 @@ import { users } from '@adatechnology/user-module/schema';
 import { and, asc, count, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
-import { auditEvents, contacts, reservationClaimTokens, reservations } from '@/infra/database/schema';
+import { auditEvents, contacts, guestAccounts, reservationClaimTokens, reservations } from '@/infra/database/schema';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
@@ -157,8 +157,9 @@ export class ReservationsService {
     return { items: await this.toViews({ tenantId: params.tenantId, rows }), total: totalRow?.total ?? 0 };
   }
 
-  async findById(params: TenantReservation): Promise<ReservationView & { welcome: WelcomeView; companions: CompanionView[]; history: AuditEntryView[] }> {
+  async findById(params: TenantReservation): Promise<ReservationView & { welcome: WelcomeView; companions: CompanionView[]; history: AuditEntryView[]; guestAccount: { readonly isEmailVerified: boolean; readonly isPhoneVerified: boolean } | null }> {
     const row = await this.findRow(params);
+    const [account] = row.guestAccountId ? await this.database.select({ email: guestAccounts.emailVerifiedAt, phone: guestAccounts.phoneVerifiedAt }).from(guestAccounts).where(eq(guestAccounts.id, row.guestAccountId)) : [];
     const history = await this.database.select({ event: auditEvents, actorName: users.name }).from(auditEvents)
       .leftJoin(users, eq(users.id, auditEvents.actorId))
       .where(and(eq(auditEvents.tenantId, params.tenantId), eq(auditEvents.targetKind, 'reservation'), eq(auditEvents.targetId, row.id)))
@@ -166,6 +167,8 @@ export class ReservationsService {
     return {
       ...(await this.toView({ tenantId: params.tenantId, row, executor: this.database })),
       welcome: toWelcomeView(row),
+      // Only the state (confirmed or pending), never the address or the number.
+      guestAccount: account ? { isEmailVerified: account.email !== null, isPhoneVerified: account.phone !== null } : null,
       companions: await listCompanionViews({ executor: this.database, reservationId: row.id }),
       history: history.map(({ event, actorName }) => ({
         id: event.id, action: event.action, actorName, metadata: event.metadata, createdAt: event.createdAt.toISOString(),

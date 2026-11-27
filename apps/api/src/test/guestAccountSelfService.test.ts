@@ -304,3 +304,61 @@ describe('desafios de conta', () => {
     for (const row of rows) expect(row.secretHash).toMatch(/^[0-9a-f]{64}$/);
   });
 });
+
+describe('ativação da conta (e-mail e celular confirmados)', () => {
+  async function setMode(mode: 'optional' | 'required') {
+    const response = await context.request({ method: 'PUT', path: '/v1/company/guest-activation', token: ownerToken, body: { mode } });
+    expect(response.status).toBe(200);
+  }
+  const meFull = async (guest: Guest) => dataOf<{ isActivated: boolean; activationRequired: boolean }>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me`, headers: { cookie: guest.cookie } })).body);
+
+  test('padrão opcional: nada bloqueia; isActivated só quando os dois estão provados', async () => {
+    const guest = await newGuest();
+    expect(await meFull(guest)).toMatchObject({ isActivated: false, activationRequired: false });
+    const order = await context.request({ method: 'PUT', path: `/v1/public/${SLUG}/guests/me/reservations/RES-X/companions`, headers: { cookie: guest.cookie }, body: { companions: [] } });
+    expect(order.status).not.toBe(403);
+    await database.update(guestAccounts).set({ emailVerifiedAt: new Date(), phoneVerifiedAt: new Date() }).where(eq(guestAccounts.id, guest.id));
+    expect((await meFull(guest)).isActivated).toBe(true);
+  });
+
+  test('exigido: ações que mudam dados respondem 403 GUEST_ACTIVATION_REQUIRED até ativar; leitura e perfil seguem', async () => {
+    await setMode('required');
+    try {
+      const guest = await newGuest();
+      expect((await meFull(guest)).activationRequired).toBe(true);
+      const blocked = [
+        await context.request({ method: 'PUT', path: `/v1/public/${SLUG}/guests/me/reservations/RES-X/companions`, headers: { cookie: guest.cookie }, body: { companions: [] } }),
+        await context.request({ method: 'PUT', path: `/v1/public/${SLUG}/guests/me/reservations/RES-X/welcome`, headers: { cookie: guest.cookie }, body: {} }),
+        await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/me/reservations/RES-X/reschedule`, headers: { cookie: guest.cookie }, body: { checkIn: '2035-01-01', checkOut: null, time: null } }),
+        await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/me/orders`, headers: { cookie: guest.cookie }, body: { reservationCode: 'RES-X', date: '2035-01-01', time: '12:00', people: 1, notes: '', items: [{ menuItemId: crypto.randomUUID(), quantity: 1, note: '' }] } }),
+      ];
+      for (const response of blocked) {
+        expect(response.status).toBe(403);
+        expect(response.body['error']).toMatchObject({ code: 'GUEST_ACTIVATION_REQUIRED' });
+      }
+      expect((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me/reservations`, headers: { cookie: guest.cookie } })).status).toBe(200);
+      expect((await context.request({ method: 'PATCH', path: `/v1/public/${SLUG}/guests/me`, headers: { cookie: guest.cookie }, body: { name: 'Nome Novo' } })).status).toBe(200);
+      await database.update(guestAccounts).set({ emailVerifiedAt: new Date(), phoneVerifiedAt: new Date() }).where(eq(guestAccounts.id, guest.id));
+      const after = await context.request({ method: 'PUT', path: `/v1/public/${SLUG}/guests/me/reservations/RES-X/companions`, headers: { cookie: guest.cookie }, body: { companions: [] } });
+      expect(after.status).not.toBe(403);
+    } finally {
+      await setMode('optional');
+    }
+  });
+
+  test('só o dono muda a regra; valor inválido é 400; o detalhe da reserva mostra e-mail/celular confirmados ou pendentes sem os valores', async () => {
+    const password = 'senha-forte-123';
+    await context.request({ method: 'POST', path: '/v1/staff', token: ownerToken, body: { name: 'Recepção Ativação', email: `recepcao-ativ${counter}@teste.local`, role: 'front_desk', password } });
+    const login = await context.request({ method: 'POST', path: '/v1/auth/login', body: { email: `recepcao-ativ${counter}@teste.local`, password }, ip: `login-ativ-${counter}` });
+    const frontDesk = dataOf<{ accessToken: string }>(login.body).accessToken;
+    expect((await context.request({ method: 'PUT', path: '/v1/company/guest-activation', token: frontDesk, body: { mode: 'required' } })).status).toBe(403);
+    expect((await context.request({ method: 'PUT', path: '/v1/company/guest-activation', token: ownerToken, body: { mode: 'maybe' } })).status).toBe(400);
+    const guest = await newGuest();
+    const created = await context.request({ method: 'POST', path: '/v1/reservations', token: ownerToken, body: { kind: 'lodging', packageId: null, guestName: guest.name, guestPhone: guest.phone, checkIn: '2036-03-01', checkOut: '2036-03-03', guests: 2, notes: '', guestEmail: null } });
+    const reservationId = dataOf<{ id: string }>(created.body).id;
+    await database.update(reservations).set({ guestAccountId: guest.id }).where(eq(reservations.id, reservationId));
+    await database.update(guestAccounts).set({ emailVerifiedAt: new Date() }).where(eq(guestAccounts.id, guest.id));
+    const detail = await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}`, token: ownerToken });
+    expect(dataOf<{ guestAccount: unknown }>(detail.body).guestAccount).toEqual({ isEmailVerified: true, isPhoneVerified: false });
+  });
+});

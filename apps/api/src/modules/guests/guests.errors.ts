@@ -70,3 +70,9 @@ export class VerificationCodeInvalidError extends DomainError {
     super({ code: ERROR_CODES.VERIFICATION_CODE_INVALID, status: 400, message: 'Este código não vale mais. Peça um novo.' });
   }
 }
+
+export class GuestActivationRequiredError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.GUEST_ACTIVATION_REQUIRED, status: 403, message: 'Confirme seu e-mail e seu celular para fazer isso. A etapa está no topo da sua conta.' });
+  }
+}

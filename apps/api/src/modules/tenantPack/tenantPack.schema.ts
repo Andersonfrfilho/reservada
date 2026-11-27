@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { MENU_OPTION_ACTIONS } from '@/modules/bot/shared/menuActions.constant';
 import { PACKAGE_SECTION } from '@/modules/catalog/catalogModule';
+import { bookingRulesSchema, contentSchema, pricingSchema } from '@/modules/catalog/packageDetails.schema';
 import { EDITABLE_BOT_TEXT_KEYS } from '@/modules/notification/templateDefinitions';
 import { businessEntriesSchema } from '@/modules/tenants/shared/businessSchedule.schema';
 import { siteSettingsSchema } from '@/modules/tenants/tenants.routes';
@@ -31,6 +32,9 @@ const unitSchema = z.object({
   location: siteSettingsSchema.shape.location,
 });
 
+// Bookable spaces ("Unidades" in the panel, spec 006): the packages name the ones they occupy by key.
+const resourceSchema = z.object({ key: z.string().max(80).regex(SLUG_PATTERN, 'Use minúsculas, números e hífen'), name: z.string().trim().min(1).max(160) });
+
 export const tenantFileSchema = z.object({
   format: z.literal(TENANT_PACK_FORMAT),
   slug: z.string().max(80).regex(SLUG_PATTERN, 'Use minúsculas, números e hífen'),
@@ -47,6 +51,14 @@ export const tenantFileSchema = z.object({
   brand: z.object({ logo: filePathSchema.optional(), mark: filePathSchema.optional(), light: filePathSchema.optional(), favicon: filePathSchema.optional() }).default({}),
   photos: z.object({ hero: z.array(filePathSchema).max(5).default([]), gallery: z.array(filePathSchema).max(24).default([]) }).default({ hero: [], gallery: [] }),
   units: z.array(unitSchema).default([]),
+  resources: z.array(resourceSchema).max(100).default([]),
+});
+
+// The package details of the pack: the gallery names files of the pack (photos/…) instead of uploaded URLs.
+const packageDetailsFileSchema = z.object({
+  booking: bookingRulesSchema.prefault({}),
+  pricing: pricingSchema.prefault({}),
+  content: contentSchema.omit({ gallery: true }).extend({ galleryFiles: z.array(filePathSchema).max(24).default([]) }).prefault({}),
 });
 
 export const packageFileSchema = z.array(z.object({
@@ -55,6 +67,9 @@ export const packageFileSchema = z.array(z.object({
   priceNote: z.string().default(''), includes: z.string().default(''), capacity: z.string().default(''), notes: z.string().default(''),
   position: z.number().int().min(0).default(0), isPaused: z.boolean().default(false),
   description: z.string().optional(), amenities: z.string().optional(), photoFile: filePathSchema.optional(),
+  details: packageDetailsFileSchema.optional(),
+  resources: z.array(z.string().regex(SLUG_PATTERN)).max(50).default([]),
+  holdsCheckoutDay: z.boolean().default(false),
 }));
 
 export const menuItemFileSchema = z.array(z.object({

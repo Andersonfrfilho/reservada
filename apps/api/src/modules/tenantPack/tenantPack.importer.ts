@@ -4,6 +4,7 @@ import { CreateQuickReplyUseCase, ListQuickRepliesUseCase, QuickReplyRepository,
 import type { Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
 import { BotSettingsService } from '@/modules/bot/botSettings.service';
+import { BookableResourcesService } from '@/modules/catalog/bookableResources.service';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
@@ -16,6 +17,7 @@ import { TenantsService } from '@/modules/tenants/tenants.service';
 
 import { syncBotTexts, syncFaq, syncMenuOptions, syncQuickReplies } from './tenantPack.botSync';
 import { syncMenuItems, syncPackages } from './tenantPack.catalogSync';
+import { syncResources } from './tenantPack.resourcesSync';
 import { syncNews } from './tenantPack.newsSync';
 import { syncTenantMedia } from './tenantPack.mediaSync';
 import { syncInitialOwner, syncTenantProfile } from './tenantPack.profileSync';
@@ -42,6 +44,7 @@ export class TenantPackImporter {
     await syncTenantMedia(context);
     await syncMenuOptions(context);
     await syncFaq(context);
+    await syncResources(context);
     await syncPackages(context);
     await syncMenuItems(context);
     await syncQuickReplies(context);
@@ -62,6 +65,7 @@ export async function createTenantPackImporter(params: { readonly database: Data
     mediaStore: new DatabaseTenantMediaStore(database),
     botSettings: new BotSettingsService(database),
     packagesService: new PackagesService(catalog),
+    resourcesService: new BookableResourcesService(database),
     menuItemsService: new MenuItemsService(catalog),
     quickReplies: {
       list: new ListQuickRepliesUseCase(quickReplyRepository), create: new CreateQuickReplyUseCase(quickReplyRepository),

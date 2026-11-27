@@ -111,6 +111,7 @@ function listImageUses(pack: { readonly tenant: TenantFile; readonly packages: P
     ...photos.gallery.map((path) => ({ file: 'tenant.json photos.gallery', path, allowVector: false })),
     ...pack.news.flatMap((post) => (post.coverFile ? [{ file: `news.json ${post.slug}`, path: post.coverFile, allowVector: false }] : [])),
     ...pack.packages.flatMap((item) => (item.photoFile ? [{ file: `packages.json ${item.name}`, path: item.photoFile, allowVector: false }] : [])),
+    ...pack.packages.flatMap((item) => (item.details?.content.galleryFiles ?? []).map((path) => ({ file: `packages.json ${item.name} galleryFiles`, path, allowVector: false }))),
   ];
 }
 
@@ -150,5 +151,10 @@ function findDuplicates(pack: DuplicateCandidates): TenantPackIssue[] {
   check('quickReplies.json', 'Atalho', (pack.quickReplies ?? []).map((item) => item.shortcut));
   check('news.json', 'Slug de post', (pack.news ?? []).map((item) => item.slug));
   check('tenant.json', 'Ação do menu', (pack.tenant?.menuOptions ?? []).map((item) => item.action));
+  check('tenant.json', 'Chave de unidade', (pack.tenant?.resources ?? []).map((item) => item.key));
+  const resourceKeys = new Set((pack.tenant?.resources ?? []).map((item) => item.key));
+  for (const item of pack.packages ?? []) {
+    for (const key of item.resources) if (!resourceKeys.has(key)) issues.push({ file: 'packages.json', message: `${item.name}: unidade "${key}" não existe em tenant.json resources` });
+  }
   return issues;
 }

@@ -4,6 +4,7 @@ import type { NotificationModule } from '@adatechnology/notification-module';
 import type { ContentModule } from '@adatechnology/content-module';
 
 import type { BotSettingsService } from '@/modules/bot/botSettings.service';
+import type { BookableResourcesService } from '@/modules/catalog/bookableResources.service';
 import type { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import type { PackagesService } from '@/modules/catalog/packages.service';
 import type { TenantMediaStore } from '@/modules/media/tenantMedia.store';
@@ -12,7 +13,7 @@ import type { TenantsService } from '@/modules/tenants/tenants.service';
 
 import type { TenantPack } from './tenantPack.reader';
 
-export const ENTITY_KINDS = ['tenant', 'owner', 'brand', 'photos', 'menuOptions', 'faq', 'packages', 'menuItems', 'quickReplies', 'botTexts', 'newsPost'] as const;
+export const ENTITY_KINDS = ['tenant', 'owner', 'brand', 'photos', 'menuOptions', 'faq', 'resources', 'packages', 'menuItems', 'quickReplies', 'botTexts', 'newsPost'] as const;
 export type EntityKind = (typeof ENTITY_KINDS)[number];
 export type Outcome = 'created' | 'updated' | 'unchanged';
 export type TenantPackReport = Record<EntityKind, Record<Outcome, number>>;
@@ -23,6 +24,7 @@ export type TenantPackServices = {
   readonly mediaStore: TenantMediaStore;
   readonly botSettings: BotSettingsService;
   readonly packagesService: PackagesService;
+  readonly resourcesService: BookableResourcesService;
   readonly menuItemsService: MenuItemsService;
   readonly quickReplies: { readonly list: ListQuickRepliesUseCase; readonly create: CreateQuickReplyUseCase; readonly update: UpdateQuickReplyUseCase };
   readonly notification: NotificationModule;

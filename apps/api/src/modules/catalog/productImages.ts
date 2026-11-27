@@ -24,8 +24,9 @@ export class PhotoTypeNotAllowedError extends DomainError {
 export function detectImageMime(bytes: Uint8Array): string | undefined {
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
   if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'image/png';
-  const header = new TextDecoder().decode(bytes.slice(0, 12));
-  if (header.startsWith('RIFF') && header.slice(8, 12) === 'WEBP') return 'image/webp';
+  // Each tag is decoded on its own: the 4 size bytes between them are binary and can break a UTF-8 decode of the whole header.
+  const decoder = new TextDecoder();
+  if (decoder.decode(bytes.slice(0, 4)) === 'RIFF' && decoder.decode(bytes.slice(8, 12)) === 'WEBP') return 'image/webp';
   return undefined;
 }
 

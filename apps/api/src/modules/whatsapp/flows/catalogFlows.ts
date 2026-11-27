@@ -27,7 +27,7 @@ export function buildPackagesFlow(params: { readonly texts: BotTexts; readonly c
       has_options: checkNode({ id: 'has_options', whenPassed: 'intro', whenFailed: 'empty' }),
       intro: messageNode({ id: 'intro', text: texts.package_search_intro, next: isLodging ? 'checkin' : 'event_date' }),
       ...buildDateQuestions({ texts, isLodging }),
-      ...partyQuestionNodes({ id: 'guests', texts, keys: PARTY_CONTEXT.RESERVATION, category, next: 'check_fit' }),
+      ...partyQuestionNodes({ id: 'guests', texts, keys: PARTY_CONTEXT.RESERVATION, category, hasCribQuestion: true, next: 'check_fit' }),
       check_fit: actionNode({ id: 'check_fit', kind: FLOW_ACTION.CHECK_OPTIONS, params: { provider }, next: 'has_fit' }),
       has_fit: checkNode({ id: 'has_fit', whenPassed: 'pick', whenFailed: 'none_fit' }),
       pick: dynamicChoiceNode({

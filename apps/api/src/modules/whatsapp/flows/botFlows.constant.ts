@@ -45,6 +45,8 @@ export const FLOW_ACTION = {
   DESCRIBE_DATE: 'describe_date',
   RESOLVE_PEOPLE: 'resolve_people',
   RESOLVE_CHILDREN: 'resolve_children',
+  CHECK_BABIES: 'check_babies',
+  SET_CRIBS: 'set_cribs',
   SETTLE_PARTY: 'settle_party',
   PARSE_CHILD_AGES: 'parse_child_ages',
   LOAD_LOCATION: 'load_location',
@@ -94,6 +96,12 @@ export const CONTEXT_KEY = {
   CHILDREN: 'children',
   CHILDREN_AGES: 'childrenAges',
   CHILDREN_AGES_TEXT: 'childrenAgesText',
+  CHILDREN_MONTHS: 'childrenMonths',
+  CRIBS_NEEDED: 'cribsNeeded',
+  CRIB_ANSWER: 'cribAnswer',
+  CRIB_QUESTION: 'cribQuestion',
+  OCCASION_KIND: 'occasionKind',
+  OCCASION_NOTE: 'occasionNote',
   PRICE_OPTION: 'priceOption',
   GUEST_NAME: 'guestName',
   NAME_BUTTON_TITLE: 'nameButtonTitle',
@@ -133,6 +141,9 @@ export const CONTEXT_KEY = {
   TABLE_CHILDREN: 'tableChildren',
   TABLE_CHILDREN_AGES: 'tableChildrenAges',
   TABLE_CHILDREN_AGES_TEXT: 'tableChildrenAgesText',
+  TABLE_CHILDREN_MONTHS: 'tableChildrenMonths',
+  TABLE_CRIBS_NEEDED: 'tableCribsNeeded',
+  TABLE_CRIB_ANSWER: 'tableCribAnswer',
   TABLE_CODE: 'tableCode',
   TABLE_ERROR: 'tableError',
   RESERVATION_CLAIM_URL: 'reservationClaimUrl',
@@ -181,8 +192,8 @@ export const MAXIMUM_GUESTS = 500;
 
 // Where each flow keeps who is coming: adults and children asked apart, one age per child, and the total the rest of the flow reads.
 export const PARTY_CONTEXT = {
-  RESERVATION: { adults: CONTEXT_KEY.ADULTS, children: CONTEXT_KEY.CHILDREN, ages: CONTEXT_KEY.CHILDREN_AGES, agesText: CONTEXT_KEY.CHILDREN_AGES_TEXT, total: CONTEXT_KEY.GUESTS },
-  TABLE: { adults: CONTEXT_KEY.TABLE_ADULTS, children: CONTEXT_KEY.TABLE_CHILDREN, ages: CONTEXT_KEY.TABLE_CHILDREN_AGES, agesText: CONTEXT_KEY.TABLE_CHILDREN_AGES_TEXT, total: CONTEXT_KEY.TABLE_PEOPLE },
+  RESERVATION: { adults: CONTEXT_KEY.ADULTS, children: CONTEXT_KEY.CHILDREN, ages: CONTEXT_KEY.CHILDREN_AGES, agesText: CONTEXT_KEY.CHILDREN_AGES_TEXT, months: CONTEXT_KEY.CHILDREN_MONTHS, cribs: CONTEXT_KEY.CRIBS_NEEDED, cribAnswer: CONTEXT_KEY.CRIB_ANSWER, total: CONTEXT_KEY.GUESTS },
+  TABLE: { adults: CONTEXT_KEY.TABLE_ADULTS, children: CONTEXT_KEY.TABLE_CHILDREN, ages: CONTEXT_KEY.TABLE_CHILDREN_AGES, agesText: CONTEXT_KEY.TABLE_CHILDREN_AGES_TEXT, months: CONTEXT_KEY.TABLE_CHILDREN_MONTHS, cribs: CONTEXT_KEY.TABLE_CRIBS_NEEDED, cribAnswer: CONTEXT_KEY.TABLE_CRIB_ANSWER, total: CONTEXT_KEY.TABLE_PEOPLE },
 } as const;
 export type PartyContext = (typeof PARTY_CONTEXT)[keyof typeof PARTY_CONTEXT];
 // Link button labels (WhatsApp allows 20 characters).

@@ -271,7 +271,8 @@ describe('A4 reservation request', () => {
     expect(optionIds(name.at(-1))).toEqual(['profile']);
     expect(name.at(-1)?.options[0]?.title).toBe('✅ Maria');
     await chat.tap('profile');
-    const summary = await chat.text('Vamos levar um cachorro');
+    await chat.text('Vamos levar um cachorro');
+    const summary = await chat.tap('no');
     expect(summary[0]?.body).toContain('Confere se está tudo certinho');
     expect(summary[0]?.body).toContain('*Resumo da reserva*');
     expect(summary[0]?.body).toContain('Entrada: sábado, 12/12/2026\nSaída: segunda-feira, 14/12/2026\n2 noites');
@@ -309,6 +310,7 @@ describe('A4 reservation request', () => {
     await chat.text('0');
     await chat.text('Joana Prado');
     await chat.tap('skip');
+    await chat.tap('no');
     await chat.tap('confirm');
     const [row] = await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone));
     expect(row).toMatchObject({ kind: 'event', packageId: null, checkIn: '2027-03-20', checkOut: null, guests: 50, guestName: 'Joana Prado', notes: '' });
@@ -327,6 +329,7 @@ describe('M1 a failure after the reservation was created', () => {
     await chat.text('0');
     await chat.text('Rita Prado');
     await chat.tap('skip');
+    await chat.tap('no');
     context.failures.remaining = 1;
     expect(await chat.tap('confirm')).toHaveLength(0);
     expect(await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone))).toHaveLength(1);
@@ -349,6 +352,7 @@ describe('L7 the robot actions refuse input outside the limits', () => {
     await chat.text('0');
     await chat.text('Rita Prado');
     await chat.tap('skip');
+    await chat.tap('no');
     await database.execute(sql`UPDATE meta_whatsapp.sessions SET context = jsonb_set(context, '{guestName}', to_jsonb(repeat('a', 130)::text)) WHERE whatsapp_number = ${chat.phone}`);
     await chat.tap('confirm');
     expect(await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone))).toHaveLength(0);
@@ -369,7 +373,8 @@ describe('N3 over-long free text is refused by the flow itself', () => {
     await chat.text('0');
     await chat.text('Rita Prado');
     expect(bodies(await chat.text(TOO_LONG))).toContain('grande demais');
-    const summary = await chat.tap('skip');
+    await chat.tap('skip');
+    const summary = await chat.tap('no');
     expect(bodies(summary)).toContain('*Resumo da reserva*');
     expect(bodies(await chat.tap('confirm'))).not.toContain('grande demais');
     expect(await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone))).toHaveLength(1);
@@ -441,7 +446,8 @@ describe('A4 error texts follow the question asked', () => {
     await chat.tap(chalet?.id ?? '', 'list');
     await chat.tap('reserve');
     await chat.tap('profile');
-    const summary = await chat.tap('skip');
+    await chat.tap('skip');
+    const summary = await chat.tap('no');
     expect(summary[0]?.body).toMatch(/\*💰 Valor\*\nDiária a partir de \*R\$ [\d.,]+\*\n_Valor final confirmado pela equipe_/);
   });
 
@@ -528,7 +534,8 @@ describe('B packages ask dates and people before the list', () => {
     expect(bodies(name)).not.toContain('Qual a data');
     expect(bodies(name)).not.toContain('Quantos adultos');
     await chat.tap('profile');
-    const summary = await chat.tap('skip');
+    await chat.tap('skip');
+    const summary = await chat.tap('no');
     expect(summary[0]?.body).toContain('*📅 Data*\nsábado, 20/03/2027');
     expect(summary[0]?.body).toContain('*🙋 Convidados*\n30 adultos');
     await chat.tap('confirm');

@@ -17,7 +17,8 @@ export function describePartyContext(params: { readonly context: FlowContext; re
   const adults = readNumber(context, keys.adults) ?? total;
   const children = readNumber(context, keys.children) ?? 0;
   const ages = Array.isArray(context[keys.ages]) ? (context[keys.ages] as unknown[]).filter((age): age is number => typeof age === 'number') : [];
-  return describeParty({ adults, children, childrenAges: ages });
+  const months = Array.isArray(context[keys.months]) ? (context[keys.months] as unknown[]).map((value) => (typeof value === 'number' ? value : null)) : [];
+  return describeParty({ adults, children, childrenAges: ages, childrenMonths: months, cribsNeeded: readNumber(context, keys.cribs) ?? 0 });
 }
 
 type FlowContext = Readonly<Record<string, unknown>>;

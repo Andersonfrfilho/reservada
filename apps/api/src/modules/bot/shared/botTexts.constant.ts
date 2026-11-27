@@ -235,6 +235,30 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Com esses adultos cabem mais {{capacity}} crianças 👥 Pode me dizer outro número? Se for mais gente, é só chamar a equipe.',
     placeholders: ['{{capacity}}'],
   },
+  party_ask_crib: {
+    label: 'Reserva: berço',
+    description: 'Pergunta se precisa de berço quando há bebê (0 a 2 anos). {{babiesLabel}} vira "o bebê" ou "os 2 bebês".',
+    defaultBody: 'Precisa de berço para {{babiesLabel}}? 🛏️',
+    placeholders: ['{{babiesLabel}}'],
+  },
+  reservation_ask_occasion: {
+    label: 'Reserva: ocasião especial',
+    description: 'Pergunta opcional, no fim do pedido de hospedagem ou evento, para preparar uma surpresa de boas-vindas.',
+    defaultBody: 'Estão comemorando algo especial? 🎉 Se quiser, a equipe prepara uma surpresa de boas-vindas.',
+    placeholders: [],
+  },
+  reservation_ask_occasion_whose: {
+    label: 'Reserva: aniversário de quem',
+    description: 'Pergunta de quem é o aniversário (opcional).',
+    defaultBody: 'De quem é o aniversário? Pode escrever o nome, ou tocar em *Sem observação*.',
+    placeholders: [],
+  },
+  reservation_ask_occasion_other: {
+    label: 'Reserva: qual ocasião',
+    description: 'Pede a ocasião quando a pessoa escolhe "Outro" (até 120 caracteres).',
+    defaultBody: 'Qual é a ocasião? Escreva em poucas palavras 😊',
+    placeholders: [],
+  },
   reservation_ask_name: {
     label: 'Reserva: nome',
     description: 'Pergunta em nome de quem fica o pedido.',

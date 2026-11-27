@@ -11,7 +11,7 @@ const menuEntry = (action: string): RegExp => new RegExp(`^${action}(_\\d+)?$`);
 const MENU = {
   LODGING: menuEntry('lodging_packages'), RESTAURANT: menuEntry('restaurant_menu'), RESERVATION: menuEntry('reservation_request'), FAQ: menuEntry('faq'),
 } as const;
-const OPTION = { EVENT: 'event', NONE: 'none', RESERVE: 'reserve', PROFILE: 'profile', SKIP: 'skip', CONFIRM: 'confirm', ORDER: 'order', FINISH: 'finish', THANKS: 'thanks' } as const;
+const OPTION = { EVENT: 'event', NONE: 'none', RESERVE: 'reserve', PROFILE: 'profile', SKIP: 'skip', NO_OCCASION: 'no', CONFIRM: 'confirm', ORDER: 'order', FINISH: 'finish', THANKS: 'thanks' } as const;
 const GREETING = 'oi';
 const ASK_FOR_PERSON = 'Quero falar com um atendente';
 const WELCOME_BACK = 'Perfeito, obrigado!';
@@ -63,6 +63,7 @@ async function lodgingRequest(context: ScenarioContext): Promise<void> {
   if (lodgingPlan?.stay.priceOptionKey && await chat.offers(lodgingPlan.stay.priceOptionKey)) await chat.pick(lodgingPlan.stay.priceOptionKey);
   await pickName(chat, 'Cliente Exemplo');
   await chat.say('Vamos comemorar um aniversário de casamento');
+  await chat.pick(OPTION.NO_OCCASION);
   await chat.pick(OPTION.CONFIRM);
 }
 
@@ -76,6 +77,7 @@ async function eventRequest({ chat, now }: ScenarioContext): Promise<void> {
   await chat.say('nenhuma');
   await pickName(chat, 'Cliente Exemplo');
   await chat.pick(OPTION.SKIP);
+  await chat.pick(OPTION.NO_OCCASION);
   await chat.pick(OPTION.CONFIRM);
 }
 

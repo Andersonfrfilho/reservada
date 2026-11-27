@@ -72,7 +72,8 @@ describe('package rules in the bot (spec 006)', () => {
     expect(optionIdsOf(lastOf(question))).toEqual(['casal', 'casal-com-pet']);
     await chat.tap('casal-com-pet', 'list');
     await chat.tap('profile');
-    const summary = bodiesOf(await chat.tap('skip'));
+    await chat.tap('skip');
+    const summary = bodiesOf(await chat.tap('no'));
     expect(summary).toContain('Saída: domingo, 13/12/2026\n2 noites\n🕒 Sexta 14h → domingo 11h');
     expect(summary).toContain('*💰 Valor*\nCasal com pet: *R$ 2.250,00*');
     await chat.tap('confirm');

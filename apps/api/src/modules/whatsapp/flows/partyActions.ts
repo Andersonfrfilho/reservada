@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { MAXIMUM_CHILD_AGE } from '@/shared/booking/party';
+import { countBabies, MAXIMUM_CHILD_AGE } from '@/shared/booking/party';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, MAXIMUM_GUESTS, type PartyContext } from './botFlows.constant';
@@ -61,15 +61,30 @@ export function createPartyActions(services: BotFlowServices): FlowActions {
       const keys = keysOf(node.actionParams?.['keys']);
       const adults = readNumber(context, keys.adults) ?? 1;
       const children = readNumber(context, keys.children) ?? 0;
-      return { context: { [keys.total]: adults + children, [keys.ages]: [], [keys.agesText]: null, [CONTEXT_KEY.CHECK_PASSED]: children === 0, [CONTEXT_KEY.INVALID_COUNT]: 0 } };
+      return { context: { [keys.total]: adults + children, [keys.ages]: [], [keys.months]: [], [keys.cribs]: 0, [keys.cribAnswer]: null, [keys.agesText]: null, [CONTEXT_KEY.CHECK_PASSED]: children === 0, [CONTEXT_KEY.INVALID_COUNT]: 0 } };
+    },
+    // Passes when some child is a baby (0-2): the crib question follows; the question text says "o bebê" or "os 2 bebês".
+    [FLOW_ACTION.CHECK_BABIES]: async ({ node, session, context }) => {
+      const keys = keysOf(node.actionParams?.['keys']);
+      const babies = countBabies(partyOfContext({ context, keys }).childrenAges);
+      if (babies === 0) return { context: failedCheck(context) };
+      const babiesLabel = babies === 1 ? 'o bebê' : `os ${babies} bebês`;
+      const question = await botTexts.renderBotText({ tenantId: session.companyId, key: 'party_ask_crib', variables: { babiesLabel } });
+      return { context: passedCheck({ [CONTEXT_KEY.CRIB_QUESTION]: question }) };
+    },
+    // "Sim" = one crib per baby.
+    [FLOW_ACTION.SET_CRIBS]: async ({ node, context }) => {
+      const keys = keysOf(node.actionParams?.['keys']);
+      const babies = countBabies(partyOfContext({ context, keys }).childrenAges);
+      return { context: { [keys.cribs]: context[keys.cribAnswer] === 'yes' ? babies : 0 } };
     },
     [FLOW_ACTION.PARSE_CHILD_AGES]: async ({ node, session, context }) => {
       const keys = keysOf(node.actionParams?.['keys']);
       const expected = readNumber(context, keys.children) ?? 0;
       const parsed = parseChildAges({ text: readText(context, keys.agesText) ?? '', expected });
       if (parsed.isValid) {
-        const message = await botTexts.renderBotText({ tenantId: session.companyId, key: 'party_ages_ack', variables: { agesLabel: describeAges(parsed.ages) } });
-        return { context: passedCheck({ [keys.ages]: parsed.ages, [CONTEXT_KEY.PARTY_ACK]: message }) };
+        const message = await botTexts.renderBotText({ tenantId: session.companyId, key: 'party_ages_ack', variables: { agesLabel: describeAges(parsed.ages, parsed.months) } });
+        return { context: passedCheck({ [keys.ages]: parsed.ages, [keys.months]: parsed.months, [keys.cribs]: 0, [keys.cribAnswer]: null, [CONTEXT_KEY.PARTY_ACK]: message }) };
       }
       const message = await botTexts.renderBotText({
         tenantId: session.companyId, key: parsed.reason === 'range' ? 'party_ages_range' : 'party_ages_count',
@@ -81,10 +96,14 @@ export function createPartyActions(services: BotFlowServices): FlowActions {
 }
 
 // What the party questions collected, ready for `reservationsService.create`; an older conversation (only the total) is all adults.
-export function partyOfContext(params: { readonly context: FlowContext; readonly keys: PartyContext }): { readonly adults: number; readonly children: number; readonly childrenAges: number[] } {
+export function partyOfContext(params: { readonly context: FlowContext; readonly keys: PartyContext }): {
+  readonly adults: number; readonly children: number; readonly childrenAges: number[]; readonly childrenMonths: (number | null)[]; readonly cribsNeeded: number;
+} {
   const { context, keys } = params;
   const children = readNumber(context, keys.children) ?? 0;
   const ages = Array.isArray(context[keys.ages]) ? (context[keys.ages] as unknown[]).filter((age): age is number => typeof age === 'number') : [];
   const adults = readNumber(context, keys.adults) ?? Math.max((readNumber(context, keys.total) ?? 1) - children, 1);
-  return { adults, children, childrenAges: ages };
+  const months = Array.isArray(context[keys.months]) ? (context[keys.months] as unknown[]).map((value) => (typeof value === 'number' ? value : null)) : [];
+  const childrenMonths = ages.map((_age, index) => months[index] ?? null);
+  return { adults, children, childrenAges: ages, childrenMonths, cribsNeeded: readNumber(context, keys.cribs) ?? 0 };
 }

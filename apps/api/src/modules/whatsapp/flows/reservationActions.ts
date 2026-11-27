@@ -14,6 +14,7 @@ import { daysBetweenIso } from '@/shared/time/holidays';
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { reservationRequestInputSchema } from './actionInputs';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, PARTY_CONTEXT } from './botFlows.constant';
+import { isOccasionKind, type OccasionKind } from '@/shared/booking/welcome';
 import { partyOfContext } from './partyActions';
 import { listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 import { loadOccasions } from './dateActions';
@@ -23,11 +24,18 @@ import { fitsRequest, periodOf, startDaysText } from './packageFit';
 import { buildReservationSummaryText, exceedsPackageWindow, findPackageWindow } from './summaryBuilders';
 
 const UNKNOWN_PACKAGE_ID = 'none';
+
+// The optional "celebrating something?" answer; anything but an occasion id is "not informed".
+function occasionOfContext(context: Readonly<Record<string, unknown>>): { readonly occasionKind: OccasionKind | null; readonly occasionNote: string | null } {
+  const kind = readText(context, CONTEXT_KEY.OCCASION_KIND);
+  if (!isOccasionKind(kind)) return { occasionKind: null, occasionNote: null };
+  return { occasionKind: kind, occasionNote: kind === 'honeymoon' ? null : readText(context, CONTEXT_KEY.OCCASION_NOTE) ?? null };
+}
 const BUTTON_TITLE_LIMIT = 20;
 const BUTTON_EMOJI_SPACE = 3;
 const RESERVATION_KEYS_TO_CLEAR = [
   CONTEXT_KEY.RESERVATION_KIND, CONTEXT_KEY.PACKAGE_ID, CONTEXT_KEY.PACKAGE_NAME, CONTEXT_KEY.CHECK_IN, CONTEXT_KEY.CHECK_OUT,
-  CONTEXT_KEY.GUESTS, CONTEXT_KEY.ADULTS, CONTEXT_KEY.CHILDREN, CONTEXT_KEY.CHILDREN_AGES, CONTEXT_KEY.CHILDREN_AGES_TEXT, CONTEXT_KEY.PRICE_OPTION, CONTEXT_KEY.GUEST_NAME, CONTEXT_KEY.NOTES, CONTEXT_KEY.RESERVATION_RECEIPT, CONTEXT_KEY.RESERVATION_CODE,
+  CONTEXT_KEY.GUESTS, CONTEXT_KEY.ADULTS, CONTEXT_KEY.CHILDREN, CONTEXT_KEY.CHILDREN_AGES, CONTEXT_KEY.CHILDREN_AGES_TEXT, CONTEXT_KEY.CHILDREN_MONTHS, CONTEXT_KEY.CRIBS_NEEDED, CONTEXT_KEY.CRIB_ANSWER, CONTEXT_KEY.OCCASION_KIND, CONTEXT_KEY.OCCASION_NOTE, CONTEXT_KEY.PRICE_OPTION, CONTEXT_KEY.GUEST_NAME, CONTEXT_KEY.NOTES, CONTEXT_KEY.RESERVATION_RECEIPT, CONTEXT_KEY.RESERVATION_CODE,
 ];
 
 // Only "not found" means the package is gone; any other failure (database, catalog) must surface, not read as "no package".
@@ -106,7 +114,7 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const isDatesKnown = isPreset && Boolean(readText(context, CONTEXT_KEY.CHECK_IN)) && Boolean(readNumber(context, CONTEXT_KEY.GUESTS)) && hasStayDates;
       const kept: readonly string[] = [
         ...(isPreset ? [CONTEXT_KEY.RESERVATION_KIND, CONTEXT_KEY.PACKAGE_ID, CONTEXT_KEY.PACKAGE_NAME] : []),
-        ...(isDatesKnown ? [CONTEXT_KEY.CHECK_IN, CONTEXT_KEY.CHECK_OUT, CONTEXT_KEY.GUESTS, CONTEXT_KEY.ADULTS, CONTEXT_KEY.CHILDREN, CONTEXT_KEY.CHILDREN_AGES] : []),
+        ...(isDatesKnown ? [CONTEXT_KEY.CHECK_IN, CONTEXT_KEY.CHECK_OUT, CONTEXT_KEY.GUESTS, CONTEXT_KEY.ADULTS, CONTEXT_KEY.CHILDREN, CONTEXT_KEY.CHILDREN_AGES, CONTEXT_KEY.CHILDREN_MONTHS, CONTEXT_KEY.CRIBS_NEEDED, CONTEXT_KEY.CRIB_ANSWER] : []),
       ];
       const cleared = RESERVATION_KEYS_TO_CLEAR.filter((key) => !kept.includes(key));
       return { context: {
@@ -189,6 +197,7 @@ export function createReservationActions(services: BotFlowServices): FlowActions
           kind, packageId: packageId === UNKNOWN_PACKAGE_ID ? null : packageId, guestName, priceOptionKey,
           // "+" keeps the number as WhatsApp sent it (simulator numbers start with 0).
           guestPhone: `+${session.whatsappNumber}`, guestEmail: null, checkIn, checkOut, guests, notes, ...partyOfContext({ context, keys: PARTY_CONTEXT.RESERVATION }),
+          ...occasionOfContext(context),
         },
       });
       const claimToken = await reservationClaimsService.issue({ tenantId: session.companyId, reservationId: reservation.id });

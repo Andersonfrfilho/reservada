@@ -5,6 +5,7 @@ import {
 } from './flowNodes';
 import { MAXIMUM_NAME_LENGTH, MAXIMUM_NOTES_LENGTH } from './actionInputs';
 import { ANYTHING_ELSE, flowTarget } from './frontDeskFlows';
+import { MAXIMUM_OCCASION_NOTE } from '@/shared/booking/welcome';
 import { partyQuestionNodes } from './partyNodes';
 
 const EVENT_WORDS = ['festa', 'casamento', 'aniversario', 'confraternizacao'];
@@ -65,7 +66,7 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         validation: { minDate: 'today' }, next: 'event_date_confirm',
       }),
       ...dateConfirmationNodes({ id: 'event_date', role: 'event', contextKey: CONTEXT_KEY.CHECK_IN, next: 'guests' }),
-      ...partyQuestionNodes({ id: 'guests', texts, keys: PARTY_CONTEXT.RESERVATION, category: 'reservation', next: 'price_check' }),
+      ...partyQuestionNodes({ id: 'guests', texts, keys: PARTY_CONTEXT.RESERVATION, category: 'reservation', hasCribQuestion: true, next: 'price_check' }),
       // Packages priced by occupancy profile (casal, casal com pet…) ask which one.
       price_check: actionNode({ id: 'price_check', kind: FLOW_ACTION.CHECK_PRICE_OPTIONS, next: 'price_ok' }),
       price_ok: checkNode({ id: 'price_ok', whenPassed: 'price_option', whenFailed: 'prepare_name' }),
@@ -94,9 +95,28 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         byAnswer: { skip: 'skip_notes' }, defaultNext: 'notes_length', fallback: texts.fallback,
       }),
       ...textLengthGuardNodes({
-        id: 'notes_length', contextKey: CONTEXT_KEY.NOTES, maximum: MAXIMUM_NOTES_LENGTH, text: texts.text_too_long, whenPassed: 'build_summary', askAgain: 'notes',
+        id: 'notes_length', contextKey: CONTEXT_KEY.NOTES, maximum: MAXIMUM_NOTES_LENGTH, text: texts.text_too_long, whenPassed: 'occasion', askAgain: 'notes',
       }),
-      skip_notes: setContextNode({ id: 'skip_notes', values: { [CONTEXT_KEY.NOTES]: null }, next: 'build_summary' }),
+      skip_notes: setContextNode({ id: 'skip_notes', values: { [CONTEXT_KEY.NOTES]: null }, next: 'occasion' }),
+      // One optional question at the end, for the welcome surprise; "Não" (or anything unrelated to the options) leaves it empty.
+      occasion: choiceNode({
+        id: 'occasion', question: texts.reservation_ask_occasion, contextKey: CONTEXT_KEY.OCCASION_KIND, fallback: texts.fallback,
+        options: [['birthday', '🎂 Aniversário'], ['honeymoon', '💍 Lua de mel'], ['other', '✨ Outro'], ['no', 'Não']],
+        byAnswer: { birthday: 'occasion_whose', honeymoon: 'occasion_clear_note', other: 'occasion_other', no: 'occasion_none' },
+      }),
+      occasion_none: setContextNode({ id: 'occasion_none', values: { [CONTEXT_KEY.OCCASION_KIND]: null, [CONTEXT_KEY.OCCASION_NOTE]: null }, next: 'build_summary' }),
+      occasion_clear_note: setContextNode({ id: 'occasion_clear_note', values: { [CONTEXT_KEY.OCCASION_NOTE]: null }, next: 'build_summary' }),
+      occasion_whose: choiceNode({
+        id: 'occasion_whose', question: texts.reservation_ask_occasion_whose, options: [NAV_OPTION.SKIP], contextKey: CONTEXT_KEY.OCCASION_NOTE, acceptsFreeText: true,
+        byAnswer: { skip: 'occasion_clear_note' }, defaultNext: 'occasion_note_length', fallback: texts.fallback,
+      }),
+      occasion_other: questionNode({
+        id: 'occasion_other', questionType: 'text', contextKey: CONTEXT_KEY.OCCASION_NOTE, question: texts.reservation_ask_occasion_other,
+        validation: { minLength: 2, maxLength: MAXIMUM_OCCASION_NOTE }, next: 'build_summary',
+      }),
+      ...textLengthGuardNodes({
+        id: 'occasion_note_length', contextKey: CONTEXT_KEY.OCCASION_NOTE, maximum: MAXIMUM_OCCASION_NOTE, text: texts.text_too_long, whenPassed: 'build_summary', askAgain: 'occasion_whose',
+      }),
       build_summary: actionNode({ id: 'build_summary', kind: FLOW_ACTION.BUILD_RESERVATION_SUMMARY, next: 'summary_text' }),
       summary_text: messageNode({ id: 'summary_text', text: RESERVATION_SUMMARY_TEXT, next: 'summary_place' }),
       ...locationNodes({ id: 'summary_place', next: 'summary' }),
@@ -126,7 +146,7 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         validation: { minDate: 'today' }, next: 'fix_event_date_confirm',
       }),
       ...dateConfirmationNodes({ id: 'fix_event_date', role: 'event', contextKey: CONTEXT_KEY.CHECK_IN, next: 'build_summary' }),
-      ...partyQuestionNodes({ id: 'fix_guests', texts, keys: PARTY_CONTEXT.RESERVATION, category: 'reservation', next: 'build_summary' }),
+      ...partyQuestionNodes({ id: 'fix_guests', texts, keys: PARTY_CONTEXT.RESERVATION, category: 'reservation', hasCribQuestion: true, next: 'build_summary' }),
       fix_name: questionNode({
         id: 'fix_name', questionType: 'text', contextKey: CONTEXT_KEY.GUEST_NAME, question: texts.reservation_ask_name,
         validation: { minLength: 2, maxLength: 120 }, next: 'build_summary',

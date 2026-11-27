@@ -47,7 +47,8 @@ async function reachSummary(chat: BotChat, params: { readonly checkOut: string }
   await chat.tap(weekendPackageId, 'list');
   await chat.tap('reserve');
   await chat.tap('profile');
-  return chat.tap('skip');
+  await chat.tap('skip');
+  return chat.tap('no');
 }
 
 describe('complete summary before sending', () => {

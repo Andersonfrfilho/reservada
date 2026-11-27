@@ -10,6 +10,7 @@ import { prepareCompanions } from '@/modules/reservations/reservationCompanion.r
 import { companionInputSchema, MAXIMUM_COMPANIONS } from '@/modules/reservations/reservationCompanion.types';
 import type { ReservationCompanionsService } from '@/modules/reservations/reservationCompanions.service';
 import type { ReservationRescheduleService } from '@/modules/reservations/reservationReschedule.service';
+import { babyFields, welcomeFields } from '@/modules/reservations/reservationWelcome.schema';
 import { reservationInputSchema } from '@/modules/reservations/reservations.routes';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
 import type { SiteBookingsService } from '@/modules/reservations/siteBookings.service';
@@ -41,7 +42,7 @@ const CPF_MESSAGE = 'Informe um CPF válido';
 const cpfSchema = z.string().trim().max(20).refine(isValidCpf, CPF_MESSAGE);
 const claimLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
 
-type PartyBody = { readonly guests?: number | undefined; readonly adults?: number | undefined; readonly children?: number | undefined; readonly childrenAges?: readonly number[] | undefined };
+type PartyBody = { readonly guests?: number | undefined; readonly adults?: number | undefined; readonly children?: number | undefined; readonly childrenAges?: readonly number[] | undefined; readonly childrenMonths?: readonly (number | null)[] | undefined; readonly cribsNeeded?: number | undefined };
 
 const reservationRequestSchema = reservationInputSchema.extend({
   guestEmail: z.preprocess((value) => (value === '' ? null : value), z.string().trim().email('E-mail inválido').max(200).nullable().default(null)),
@@ -78,6 +79,8 @@ const tableBookingSchema = z.object({
   adults: z.number().int().min(1, 'Informe ao menos um adulto').max(MAXIMUM_TABLE_PEOPLE).optional(),
   children: z.number().int().min(0).max(MAXIMUM_TABLE_PEOPLE).optional(),
   childrenAges: z.array(z.number().int().min(0, 'Idade inválida').max(17, 'Criança tem até 17 anos')).max(MAXIMUM_TABLE_PEOPLE).optional(),
+  ...babyFields,
+  ...welcomeFields,
   companions: z.array(companionInputSchema).max(MAXIMUM_COMPANIONS).optional(),
   guestName: z.string().trim().min(2, 'Informe o nome').max(120).transform(normalizePersonName),
   guestPhone: z.string().trim().min(8, 'Informe o telefone com DDD').max(30),
@@ -167,8 +170,8 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
       handler: async (context) => {
         requestLimiter.consume(context.ip);
         const tenant = await tenantOf(context);
-        const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, people: typedPeople, adults, children, childrenAges, companions: companionInputs, ...slot } = context.body;
-        const party = resolveParty({ guests: adults === undefined ? typedPeople : undefined, adults, children, childrenAges });
+        const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, people: typedPeople, adults, children, childrenAges, childrenMonths, cribsNeeded, companions: companionInputs, ...slot } = context.body;
+        const party = resolveParty({ guests: adults === undefined ? typedPeople : undefined, adults, children, childrenAges, childrenMonths, cribsNeeded });
         if (party.guests > MAXIMUM_TABLE_PEOPLE) throw new ValidationError('Para mesas muito grandes, fale com a equipe', { field: 'adults' });
         const companions = prepareCompanions({ companions: companionInputs ?? [], isCompany: false, existing: [], party });
         const { guestAccountId, cookies } = await resolveRequester({ context, tenantId: tenant.id, isCpfRequired: true, fields: context.body });

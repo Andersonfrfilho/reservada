@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { describeAgeList } from '@/shared/booking/party';
 import type { LeadView } from '@/modules/campaigns/campaign.types';
 import type { AdvanceOrderView } from '@/modules/catalog/advanceOrders.service';
 import type { MessageHistoryItem } from '@/modules/mail/messageHistory.service';
@@ -34,7 +35,8 @@ export const RESERVATION_COLUMNS: readonly ExportColumn<ReservationView>[] = [
   { header: 'Pessoas', kind: EXPORT_CELL_KIND.INTEGER, width: NARROW_WIDTH, value: (row) => row.guests },
   { header: 'Adultos', kind: EXPORT_CELL_KIND.INTEGER, width: NARROW_WIDTH, value: (row) => row.adults },
   { header: 'Crianças', kind: EXPORT_CELL_KIND.INTEGER, width: NARROW_WIDTH, value: (row) => row.children },
-  { header: 'Idades das crianças', kind: EXPORT_CELL_KIND.TEXT, width: NARROW_WIDTH, value: (row) => row.childrenAges.join(', ') },
+  { header: 'Idades das crianças', kind: EXPORT_CELL_KIND.TEXT, width: NARROW_WIDTH, value: (row) => describeAgeList(row.childrenAges, row.childrenMonths) },
+  { header: 'Berços', kind: EXPORT_CELL_KIND.INTEGER, width: NARROW_WIDTH, value: (row) => row.cribsNeeded },
   // Masked on purpose: an export leaves the panel, so the whole document never goes into it.
   { header: 'Documentos dos acompanhantes', kind: TEXT, width: WIDE_WIDTH, value: (row) => (row.companionDocumentsMasked.length > 0 ? row.companionDocumentsMasked.join(' | ') : null) },
   { header: 'Canal', kind: TEXT, width: NARROW_WIDTH, value: (row) => labelOf(EXPORT_LABEL.reservationChannel, row.channel) },

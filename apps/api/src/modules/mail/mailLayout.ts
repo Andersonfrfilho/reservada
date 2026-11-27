@@ -27,7 +27,7 @@ export type MailContact = {
   readonly routeUrl?: string | undefined;
   readonly socials: readonly EmailLink[];
 };
-export type ReservationListItem = { readonly code: string; readonly guestName: string; readonly packageName: string | null; readonly guests: number };
+export type ReservationListItem = { readonly code: string; readonly guestName: string; readonly packageName: string | null; readonly guests: number; readonly details?: string | undefined };
 
 export function safeBrandColor(color: string | undefined): string {
   return color && HEX_COLOR.test(color) ? color : DEFAULT_BRAND_COLOR;
@@ -193,11 +193,12 @@ export function buildSummaryCardHtml(params: { readonly templateKey: string; rea
   });
 }
 
-// Daily-summary list: code, guest, package, people, as a zebra table.
+// Daily-summary list: code, guest, package, people (and the crib / welcome surprise when there is one), as a zebra table.
 export function buildReservationListHtml(items: readonly ReservationListItem[]): string {
+  const hasDetails = items.some((item) => item.details);
   return renderEmailTable({
-    columns: ['Código', 'Hóspede', 'Pacote', 'Pessoas'],
-    rows: items.map((item) => [item.code, item.guestName, item.packageName ?? 'Reserva', String(item.guests)]),
+    columns: hasDetails ? ['Código', 'Hóspede', 'Pacote', 'Pessoas', 'Detalhes'] : ['Código', 'Hóspede', 'Pacote', 'Pessoas'],
+    rows: items.map((item) => [item.code, item.guestName, item.packageName ?? 'Reserva', String(item.guests), ...(hasDetails ? [item.details ?? ''] : [])]),
     emptyText: 'Nenhuma.',
   });
 }

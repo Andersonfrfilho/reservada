@@ -5,6 +5,7 @@ import type { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { availableItems } from '@/modules/whatsapp/flows/flowContext';
 import type { Tenant } from '@/modules/tenants/tenants.service';
+import type { Gender } from '@/shared/booking/welcome';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 
 import type { PreparedCompanion } from './reservationCompanion.rules';
@@ -21,7 +22,8 @@ export type TableBookingParams = {
   readonly booking: {
     readonly guestName: string; readonly guestPhone: string; readonly guestEmail: string | null;
     readonly date: string; readonly time: string; readonly people: number; readonly notes: string;
-    readonly adults: number; readonly children: number; readonly childrenAges: readonly number[]; readonly companions: readonly PreparedCompanion[];
+    readonly adults: number; readonly children: number; readonly childrenAges: readonly number[]; readonly childrenMonths: readonly (number | null)[]; readonly cribsNeeded: number; readonly companions: readonly PreparedCompanion[];
+    readonly bookerGender?: Gender | null | undefined; readonly occasionKind?: string | null | undefined; readonly occasionNote?: string | null | undefined; readonly occasionDate?: string | null | undefined; readonly lovesNote?: string | null | undefined;
     readonly items: readonly SiteOrderLine[];
   };
 };
@@ -60,7 +62,8 @@ export class SiteBookingsService {
         executor: transaction, tenantId: tenant.id, channel: 'site', guestAccountId: params.guestAccountId, ip: params.ip,
         input: {
           kind: 'restaurant', packageId: null, guestName: booking.guestName, guestPhone: booking.guestPhone, guestEmail: booking.guestEmail,
-          checkIn: booking.date, checkOut: null, guests: booking.people, adults: booking.adults, children: booking.children, childrenAges: booking.childrenAges,
+          checkIn: booking.date, checkOut: null, guests: booking.people, adults: booking.adults, children: booking.children, childrenAges: booking.childrenAges, childrenMonths: booking.childrenMonths, cribsNeeded: booking.cribsNeeded,
+          bookerGender: booking.bookerGender, occasionKind: booking.occasionKind, occasionNote: booking.occasionNote, occasionDate: booking.occasionDate, lovesNote: booking.lovesNote,
           companions: booking.companions, reservedTime: booking.time, notes: booking.notes,
         },
       });

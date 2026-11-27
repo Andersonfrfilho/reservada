@@ -38,6 +38,7 @@ const AUDIT_ACTION_LABEL: Readonly<Record<string, string>> = {
   'company.reservation_rules_changed': 'Alterou as regras de reserva',
   'company.review_link_changed': 'Alterou o link de avaliação',
   'reservation.companions_changed': 'Alterou os acompanhantes de uma reserva',
+  'reservation.welcome_changed': 'Alterou a surpresa de boas-vindas de uma reserva',
   'company.certificate_uploaded': 'Enviou o certificado digital',
   'company.certificate_removed': 'Removeu o certificado digital',
   'list.exported': 'Exportou uma listagem',

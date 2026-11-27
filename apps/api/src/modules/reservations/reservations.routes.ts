@@ -16,6 +16,7 @@ import { resolveParty } from '@/shared/booking/party';
 
 import { prepareCompanions } from './reservationCompanion.rules';
 import { companionInputSchema, MAXIMUM_COMPANIONS } from './reservationCompanion.types';
+import { babyFields, welcomeFields } from './reservationWelcome.schema';
 import { BILLING_KINDS } from './reservationBilling.types';
 import { RESERVATION_CHANNELS, RESERVATION_KINDS, RESERVATION_STATUSES, type ReservationView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
@@ -36,6 +37,8 @@ const reservationFields = {
   adults: z.number().int().min(1, 'Informe ao menos um adulto').max(1000).optional(),
   children: z.number().int().min(0).max(1000).optional(),
   childrenAges: z.array(z.number().int().min(0, 'Idade inválida').max(17, 'Criança tem até 17 anos')).max(1000).optional(),
+  ...babyFields,
+  ...welcomeFields,
   notes: z.string().trim().max(1000),
   // Occupancy profile of a package priced by profile (spec 006).
   priceOptionKey: z.string().trim().max(40).nullable().optional(),
@@ -118,7 +121,7 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
           kind: current.kind as 'lodging' | 'event', packageId: current.packageId, guestName: current.guestName, guestPhone: current.guestPhone,
           guestEmail: current.guestEmail, checkIn: current.checkIn, checkOut: current.checkOut, notes: current.notes,
           ...stripUndefined(context.body),
-          ...resolveParty(hasPartyField(context.body) ? context.body : { adults: current.adults, children: current.children, childrenAges: current.childrenAges }),
+          ...resolveParty(hasPartyField(context.body) ? context.body : { adults: current.adults, children: current.children, childrenAges: current.childrenAges, childrenMonths: current.childrenMonths, cribsNeeded: current.cribsNeeded }),
         };
         return { data: await reservationsService.update({ ...actor, reservationId: current.id, input }) };
       },
@@ -150,7 +153,7 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
   ];
 }
 
-const PARTY_FIELDS = ['guests', 'adults', 'children', 'childrenAges'] as const;
+const PARTY_FIELDS = ['guests', 'adults', 'children', 'childrenAges', 'childrenMonths', 'cribsNeeded'] as const;
 
 function hasPartyField(body: Readonly<Record<string, unknown>>): boolean {
   return PARTY_FIELDS.some((field) => body[field] !== undefined);

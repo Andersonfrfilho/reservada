@@ -25,11 +25,13 @@ import type { CompanionView } from './reservationCompanion.types';
 import { countCompanionsByReservation, listCompanionRows, listCompanionViews, listMaskedDocumentsByReservation, syncChildAges } from './reservationCompanions.queries';
 import { slotOfPosition } from './reservationCompanion.types';
 import { resolveParty, type Party } from '@/shared/booking/party';
+import { isGender, resolveWelcome } from '@/shared/booking/welcome';
 import { CompanionsLimitExceededError } from './reservationCompanions.errors';
 import { insertCompanions } from './reservationCompanions.service';
+import type { Gender } from '@/shared/booking/welcome';
 import { BILLING_KIND, type BillingKind, type ResolvedBilling } from './reservationBilling.types';
 import {
-  toReservationView, type AuditEntryView, type ReservationChannel, type ReservationInput, type ReservationKind, type ReservationRow,
+  toReservationView, toWelcomeView, type AuditEntryView, type WelcomeView, type ReservationChannel, type ReservationInput, type ReservationKind, type ReservationRow,
   type ReservationRequestType, type ReservationStatus, type ReservationView,
 } from './reservation.types';
 
@@ -113,6 +115,7 @@ export class ReservationsService {
           channel: params.channel, kind: input.kind, requestType: params.requestType ?? 'reservation', packageId: input.packageId, packageName,
           guestName: input.guestName.trim(), guestPhone: contact.phone, guestEmail: input.guestEmail?.trim().toLowerCase() || null,
           checkIn: input.checkIn, checkOut: input.checkOut, guests: party.guests, adults: party.adults, children: party.children, childrenAges: [...party.childrenAges],
+          childrenMonths: [...party.childrenMonths], cribsNeeded: party.cribsNeeded, bookerGender: resolveGender(input.bookerGender), ...welcomeColumns(input),
           reservedTime: input.reservedTime ?? null, notes: input.notes.trim(),
           priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
           couponCode: coupon?.couponCode ?? null, couponDiscountPercent: coupon?.discountPercent ?? null, discountedPriceCents,
@@ -151,7 +154,7 @@ export class ReservationsService {
     return { items: await this.toViews({ tenantId: params.tenantId, rows }), total: totalRow?.total ?? 0 };
   }
 
-  async findById(params: TenantReservation): Promise<ReservationView & { companions: CompanionView[]; history: AuditEntryView[] }> {
+  async findById(params: TenantReservation): Promise<ReservationView & { welcome: WelcomeView; companions: CompanionView[]; history: AuditEntryView[] }> {
     const row = await this.findRow(params);
     const history = await this.database.select({ event: auditEvents, actorName: users.name }).from(auditEvents)
       .leftJoin(users, eq(users.id, auditEvents.actorId))
@@ -159,6 +162,7 @@ export class ReservationsService {
       .orderBy(desc(auditEvents.createdAt));
     return {
       ...(await this.toView({ tenantId: params.tenantId, row, executor: this.database })),
+      welcome: toWelcomeView(row),
       companions: await listCompanionViews({ executor: this.database, reservationId: row.id }),
       history: history.map(({ event, actorName }) => ({
         id: event.id, action: event.action, actorName, metadata: event.metadata, createdAt: event.createdAt.toISOString(),
@@ -184,6 +188,7 @@ export class ReservationsService {
       kind: input.kind, packageId: input.packageId, packageName, guestName: input.guestName.trim(), guestPhone: contact.phone,
       contactId: contact.id, guestEmail: input.guestEmail?.trim().toLowerCase() || null, checkIn: input.checkIn,
       checkOut: input.checkOut, guests: party.guests, adults: party.adults, children: party.children, childrenAges: [...party.childrenAges],
+      childrenMonths: [...party.childrenMonths], cribsNeeded: party.cribsNeeded, ...welcomeUpdate({ input, before }),
       notes: input.notes.trim(), updatedAt: new Date(),
       priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
       discountedPriceCents: before.couponDiscountPercent !== null && prepared.estimatedPriceCents !== null
@@ -270,6 +275,30 @@ export class ReservationsService {
       companionsCount: companionsByReservation.get(row.id) ?? 0, companionDocumentsMasked: documentsByReservation.get(row.id) ?? [],
     }));
   }
+}
+
+function resolveGender(value: string | null | undefined): Gender | null {
+  if (value === null || value === undefined) return null;
+  if (!isGender(value)) throw new ValidationError('Gênero inválido', { field: 'bookerGender' });
+  return value;
+}
+
+function welcomeColumns(input: ReservationInput) {
+  return resolveWelcome(input);
+}
+
+// The panel form always sends the welcome fields; a guest-area or older caller that sends none keeps what is stored.
+function welcomeUpdate(params: { readonly input: ReservationInput; readonly before: ReservationRow }) {
+  const { input, before } = params;
+  const isSent = [input.occasionKind, input.occasionNote, input.occasionDate, input.lovesNote, input.bookerGender].some((value) => value !== undefined);
+  if (!isSent) return {};
+  const welcome = resolveWelcome({
+    occasionKind: input.occasionKind === undefined ? before.occasionKind : input.occasionKind,
+    occasionNote: input.occasionNote === undefined ? before.occasionNote : input.occasionNote,
+    occasionDate: input.occasionDate === undefined ? before.occasionDate : input.occasionDate,
+    lovesNote: input.lovesNote === undefined ? before.lovesNote : input.lovesNote,
+  });
+  return { ...welcome, bookerGender: input.bookerGender === undefined ? before.bookerGender : resolveGender(input.bookerGender) };
 }
 
 function billingColumns(billing: ResolvedBilling | undefined) {

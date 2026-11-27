@@ -10,7 +10,8 @@ import { addDaysToIso, describeIsoDate, readLocalClock } from '@/shared/time/dat
 import { isDemoPhoneNumber } from './demoRecipients';
 import { DAILY_SUMMARY_HOUR, MAIL_TEMPLATE_KEY, REMINDER_DAYS_BEFORE, REVIEW_DAYS_AFTER_CHECKOUT } from './mail.constant';
 import type { MailService } from './mail.service';
-import { buildReservationListHtml } from './mailLayout';
+import { buildReservationListHtml, type ReservationListItem } from './mailLayout';
+import { describeOccasion, type OccasionKind } from '@/shared/booking/welcome';
 
 const logger = createLogger('mail-jobs');
 const TICK_MILLISECONDS = 5 * 60_000;
@@ -20,8 +21,22 @@ type ReservationRow = typeof reservations.$inferSelect;
 
 const isReal = (row: ReservationRow): boolean => !isDemoPhoneNumber(row.guestPhone);
 
+// Crib and welcome surprise for the team; the gender is never part of it.
+function describeDetails(row: ReservationRow): string {
+  const parts: string[] = [];
+  if (row.cribsNeeded > 0) parts.push(row.cribsNeeded === 1 ? 'berço' : `${row.cribsNeeded} berços`);
+  const occasion = describeOccasion({ occasionKind: row.occasionKind as OccasionKind | null, occasionNote: row.occasionNote, occasionDate: row.occasionDate });
+  if (occasion || row.lovesNote) parts.push(`Surpresa: ${[occasion, row.lovesNote ? `ama ${row.lovesNote}` : null].filter(Boolean).join(' · ')}`);
+  return parts.join(' · ');
+}
+
+function toListItem(row: ReservationRow): ReservationListItem {
+  return { code: row.code, guestName: row.guestName, packageName: row.packageName, guests: row.guests, details: describeDetails(row) };
+}
+
 function describeLine(row: ReservationRow): string {
-  return `${row.code} · ${row.guestName} · ${row.packageName ?? 'Reserva'} · ${row.guests} pessoa(s)`;
+  const details = describeDetails(row);
+  return `${row.code} · ${row.guestName} · ${row.packageName ?? 'Reserva'} · ${row.guests} pessoa(s)${details ? ` · ${details}` : ''}`;
 }
 
 // Runs on a timer, but every key is per reservation or per day: ticking twice (or restarting) sends nothing twice.
@@ -77,7 +92,7 @@ export class MailJobs {
       buttonLabel: 'Abrir no painel',
       variables: {
         dayLabel: describeIsoDate(params.today), arrivalsCount: String(arrivals.length), departuresCount: String(departures.length),
-        arrivalsTableHtml: buildReservationListHtml(arrivals), departuresTableHtml: buildReservationListHtml(departures),
+        arrivalsTableHtml: buildReservationListHtml(arrivals.map(toListItem)), departuresTableHtml: buildReservationListHtml(departures.map(toListItem)),
         arrivalsText: arrivals.map(describeLine).join('\n') || NO_ITEMS_TEXT, departuresText: departures.map(describeLine).join('\n') || NO_ITEMS_TEXT,
       },
     });

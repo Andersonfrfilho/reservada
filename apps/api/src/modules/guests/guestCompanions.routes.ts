@@ -2,12 +2,14 @@
 import { ROUTE_AUTH, defineRoute, type GuestPrincipal, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import { replaceCompanionsSchema } from '@/modules/reservations/reservationCompanion.types';
+import { welcomeUpdateSchema } from '@/modules/reservations/reservationWelcome.schema';
 import type { ReservationCompanionsService } from '@/modules/reservations/reservationCompanions.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { readLocalClock } from '@/shared/time/dates';
 
 const TAG = 'Público';
 const saveLimiter = createRateLimiter({ limit: 30, windowMs: 10 * 60_000 });
+const WELCOME_PATH = '/v1/public/:slug/guests/me/reservations/:code/welcome';
 const COMPANIONS_PATH = '/v1/public/:slug/guests/me/reservations/:code/companions';
 
 export type GuestCompanionsRoutesDependencies = {
@@ -36,6 +38,26 @@ export function buildGuestCompanionsRoutes(dependencies: GuestCompanionsRoutesDe
         const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
         return { data: await companionsService.replaceForGuest({
           tenantId: principal.tenantId, guestAccountId: principal.guestId, reservationCode: context.params['code'] ?? '', today, companions: context.body.companions, ip: context.ip,
+        }) };
+      },
+    }),
+    defineRoute({
+      method: 'GET', path: WELCOME_PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Surpresa de boas-vindas da minha reserva',
+      handler: async (context) => {
+        const principal = await guestOf(context);
+        return { data: await companionsService.getWelcomeForGuest({ tenantId: principal.tenantId, guestAccountId: principal.guestId, reservationCode: context.params['code'] ?? '' }) };
+      },
+    }),
+    defineRoute({
+      method: 'PUT', path: WELCOME_PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Salvar a surpresa de boas-vindas da minha reserva',
+      bodySchema: welcomeUpdateSchema,
+      handler: async (context) => {
+        const principal = await guestOf(context);
+        saveLimiter.consume(`${context.ip}:${principal.guestId}`);
+        const tenant = await tenantsService.findById(principal.tenantId);
+        const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
+        return { data: await companionsService.replaceWelcomeForGuest({
+          tenantId: principal.tenantId, guestAccountId: principal.guestId, reservationCode: context.params['code'] ?? '', today, welcome: context.body, ip: context.ip,
         }) };
       },
     }),

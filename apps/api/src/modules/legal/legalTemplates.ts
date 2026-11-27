@@ -13,6 +13,8 @@ Fale com a gente sobre qualquer assunto desta política {{contactSentence}}.
 ## 2. Quais dados coletamos
 
 - **Pedidos de reserva e de orçamento pelo site:** nome, telefone, e-mail, CPF, datas, número de pessoas, observações e, quando a reserva é em nome de uma empresa, os dados de faturamento (CNPJ, razão social e endereço) e dos acompanhantes que você informar.
+- **Quem vem e o que a acomodação precisa:** quantos adultos e crianças, a idade de cada criança (para bebês, em meses) e se precisa de berço, para preparar a hospedagem.
+- **Surpresa de boas-vindas (tudo opcional):** gênero (seu e dos acompanhantes), ocasião especial (aniversário, lua de mel, comemoração), a data dela e algo que você ama, como um vinho ou um chocolate. Usamos **somente** para preparar uma surpresa de boas-vindas; só a equipe vê, e esses dados não aparecem em relatórios exportados nem em registros de funcionamento do sistema. Se você não informar, nada muda na sua reserva.
 - **Conta na área do hóspede:** nome, telefone, e-mail e CPF. O CPF não é guardado de forma legível: guardamos apenas uma impressão digital irreversível dele e os últimos dígitos, para você se identificar e para evitar contas duplicadas. A senha é guardada de forma protegida (nunca em texto aberto).
 - **Conversas por WhatsApp:** o número de telefone, o nome de perfil, as mensagens trocadas com o nosso atendimento (robô e equipe) e os arquivos, fotos ou áudios que você enviar.
 - **Cupons e campanhas:** nome, e-mail ou telefone que você informa para receber um cupom.
@@ -25,6 +27,8 @@ Não pedimos dados sensíveis (saúde, religião, política etc.). Se você os e
 Cada uso dos dados tem uma base legal da LGPD (art. 7º):
 
 - **Receber, confirmar, alterar e cancelar reservas e pedidos:** execução de contrato ou de procedimentos preliminares a pedido seu (inciso V).
+- **Preparar a acomodação (idade das crianças, berço):** execução de contrato ou de procedimentos preliminares a pedido seu (inciso V).
+- **Preparar a surpresa de boas-vindas (gênero, ocasião, o que você ama):** consentimento (inciso I), dado ao preencher esses campos opcionais, que você pode retirar a qualquer momento avisando a equipe.
 - **Responder suas mensagens e prestar atendimento:** execução de contrato ou procedimentos preliminares (inciso V).
 - **Criar e manter a sua conta na área do hóspede:** execução de contrato (inciso V).
 - **Enviar e-mails e mensagens sobre a sua reserva (confirmação, lembrete, mudança de data):** execução de contrato (inciso V).

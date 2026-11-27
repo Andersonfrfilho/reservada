@@ -41,6 +41,8 @@ export type GuestReservationView = {
   readonly adults: number;
   readonly children: number;
   readonly childrenAges: readonly number[];
+  readonly childrenMonths: readonly (number | null)[];
+  readonly cribsNeeded: number;
   readonly reservedTime: string | null;
   readonly status: ReservationStatus;
   readonly statusLabel: string;
@@ -122,7 +124,7 @@ export class GuestsService {
       const status = row.status as ReservationStatus;
       return {
         code: row.code, kind: row.kind, packageName: row.packageName, checkIn: row.checkIn, checkOut: row.checkOut,
-        guests: row.guests, adults: row.adults, children: row.children, childrenAges: row.childrenAges, reservedTime: row.reservedTime, status, statusLabel: RESERVATION_STATUS_LABEL[status],
+        guests: row.guests, adults: row.adults, children: row.children, childrenAges: row.childrenAges, childrenMonths: row.childrenMonths, cribsNeeded: row.cribsNeeded, reservedTime: row.reservedTime, status, statusLabel: RESERVATION_STATUS_LABEL[status],
         billingKind: row.billingKind === 'company' ? 'company' : 'person', companyTradeName: row.billingKind === 'company' ? row.billingTradeName : null, createdAt: row.createdAt.toISOString(),
       };
     });

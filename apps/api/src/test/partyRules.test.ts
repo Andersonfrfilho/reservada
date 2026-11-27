@@ -38,10 +38,10 @@ const send = (path: string, body: unknown) => context.request({ method: 'POST', 
 
 describe('resolveParty', () => {
   test('adults + children + one age per child; a legacy total is all adults', () => {
-    expect(resolveParty({ adults: 2, children: 2, childrenAges: [4, 9] })).toEqual({ adults: 2, children: 2, childrenAges: [4, 9], guests: 4 });
-    expect(resolveParty({ guests: 5 })).toEqual({ adults: 5, children: 0, childrenAges: [], guests: 5 });
+    expect(resolveParty({ adults: 2, children: 2, childrenAges: [4, 9] })).toEqual({ adults: 2, children: 2, childrenAges: [4, 9], childrenMonths: [null, null], babies: 0, cribsNeeded: 0, guests: 4 });
+    expect(resolveParty({ guests: 5 })).toEqual({ adults: 5, children: 0, childrenAges: [], childrenMonths: [], babies: 0, cribsNeeded: 0, guests: 5 });
     expect(describeParty({ adults: 2, children: 1, childrenAges: [6] })).toBe('2 adultos · 1 criança (6 anos)');
-    expect(describeParty({ adults: 1, children: 2, childrenAges: [1, 9] })).toBe('1 adulto · 2 crianças (1 e 9 anos)');
+    expect(describeParty({ adults: 1, children: 2, childrenAges: [1, 9] })).toBe('1 adulto · 1 criança (9 anos) · 1 bebê (1 ano) · berço: não');
   });
 
   test('refuses a missing or out-of-range age, no adult and a total that does not add up', () => {

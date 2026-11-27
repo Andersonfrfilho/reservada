@@ -23,12 +23,15 @@ export const reservationCompanions = pgTable(
     documentKind: varchar('document_kind', { length: 10 }),
     documentValue: varchar('document_value', { length: 20 }),
     phone: varchar('phone', { length: 20 }),
+    // Optional, only for the welcome surprise: 'female' | 'male' | 'other'; null = not informed.
+    gender: varchar('gender', { length: 10 }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index('reservation_companions_reservation_idx').on(table.reservationId, table.position),
     check('reservation_companions_document_kind_check', sql`${table.documentKind} IS NULL OR ${table.documentKind} IN ('cpf', 'cnpj', 'rg')`),
+    check('reservation_companions_gender_check', sql`${table.gender} IS NULL OR ${table.gender} IN ('female', 'male', 'other')`),
     check('reservation_companions_age_group_check', sql`${table.ageGroup} IN ('adult', 'child')`),
     check('reservation_companions_child_age_check', sql`${table.childAge} IS NULL OR (${table.ageGroup} = 'child' AND ${table.childAge} BETWEEN 0 AND 17)`),
   ],

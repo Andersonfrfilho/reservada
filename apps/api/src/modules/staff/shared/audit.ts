@@ -18,6 +18,8 @@ export const AUDIT_ACTION = {
   RESERVATION_UPDATED: 'reservation.updated',
   RESERVATION_STATUS_CHANGED: 'reservation.status_changed',
   RESERVATION_COMPANIONS_CHANGED: 'reservation.companions_changed',
+  // Metadata never carries the welcome content (gender, occasion, what the guest loves).
+  RESERVATION_WELCOME_CHANGED: 'reservation.welcome_changed',
   RESERVATION_RESCHEDULED_BY_GUEST: 'reservation.rescheduled_by_guest',
   ORDER_STATUS_CHANGED: 'order.status_changed',
   CUSTOMER_ANNOTATIONS_CHANGED: 'customer.annotations_changed',

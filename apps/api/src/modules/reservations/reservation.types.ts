@@ -3,6 +3,7 @@ import type { reservations } from '@/infra/database/schema';
 
 import { toBillingCompanyView, type BillingCompanyView, type BillingKind, type ResolvedBilling } from './reservationBilling.types';
 import type { PreparedCompanion } from './reservationCompanion.rules';
+import type { Gender, OccasionKind } from '@/shared/booking/welcome';
 
 export const RESERVATION_STATUSES = ['pending', 'confirmed', 'refused', 'cancelled'] as const;
 export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
@@ -34,6 +35,14 @@ export type ReservationInput = {
   readonly adults?: number | undefined;
   readonly children?: number | undefined;
   readonly childrenAges?: readonly number[] | undefined;
+  readonly childrenMonths?: readonly (number | null)[] | undefined;
+  readonly cribsNeeded?: number | undefined;
+  // Welcome surprise (all optional, never in logs or audit); undefined on update keeps the stored value.
+  readonly bookerGender?: Gender | null | undefined;
+  readonly occasionKind?: string | null | undefined;
+  readonly occasionNote?: string | null | undefined;
+  readonly occasionDate?: string | null | undefined;
+  readonly lovesNote?: string | null | undefined;
   readonly notes: string;
   readonly reservedTime?: string | null;
   // Occupancy profile of a package priced by profile (spec 006); undefined on update keeps the stored one.
@@ -65,6 +74,10 @@ export type ReservationView = {
   readonly adults: number;
   readonly children: number;
   readonly childrenAges: readonly number[];
+  readonly childrenMonths: readonly (number | null)[];
+  readonly cribsNeeded: number;
+  // True when the guest left an occasion or something they love: the staff list shows the "Surpresa" chip, never the content.
+  readonly hasSurprise: boolean;
   readonly reservedTime: string | null;
   readonly notes: string;
   readonly priceOptionLabel: string | null;
@@ -81,6 +94,22 @@ export type ReservationView = {
   readonly createdAt: string;
   readonly updatedAt: string;
 };
+
+// Detail only (never in the list or exports): what the welcome surprise is prepared from.
+export type WelcomeView = {
+  readonly bookerGender: Gender | null;
+  readonly occasionKind: OccasionKind | null;
+  readonly occasionNote: string | null;
+  readonly occasionDate: string | null;
+  readonly lovesNote: string | null;
+};
+
+export function toWelcomeView(row: ReservationRow): WelcomeView {
+  return {
+    bookerGender: row.bookerGender as Gender | null, occasionKind: row.occasionKind as OccasionKind | null,
+    occasionNote: row.occasionNote, occasionDate: row.occasionDate, lovesNote: row.lovesNote,
+  };
+}
 
 export type AuditEntryView = {
   readonly id: string;
@@ -118,6 +147,9 @@ export function toReservationView(params: {
     adults: row.adults,
     children: row.children,
     childrenAges: row.childrenAges,
+    childrenMonths: row.childrenMonths,
+    cribsNeeded: row.cribsNeeded,
+    hasSurprise: row.occasionKind !== null || row.lovesNote !== null,
     reservedTime: row.reservedTime,
     notes: row.notes,
     priceOptionLabel: row.priceOptionLabel,

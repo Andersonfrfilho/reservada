@@ -70,6 +70,17 @@ export const reservations = pgTable(
     children: integer('children').notNull().default(0),
     // One age (0-17) per child, in the order of the child slots; its length always equals `children`.
     childrenAges: jsonb('children_ages').$type<number[]>().notNull().default(sql`'[]'::jsonb`),
+    // Parallel to `children_ages`: months (1-11) of a child under 1 year, null when not told; its length always equals `children`.
+    childrenMonths: jsonb('children_months').$type<(number | null)[]>().notNull().default(sql`'[]'::jsonb`),
+    // Babies (age 0-2) the house must put a crib for; never above the number of babies.
+    cribsNeeded: integer('cribs_needed').notNull().default(0),
+    // Optional, only for the welcome surprise: 'female' | 'male' | 'other'; null = not informed.
+    bookerGender: varchar('booker_gender', { length: 10 }),
+    // Optional special occasion (VARCHAR: birthday | honeymoon | celebration | other) and what the guest loves, for the welcome surprise.
+    occasionKind: varchar('occasion_kind', { length: 20 }),
+    occasionNote: varchar('occasion_note', { length: 120 }),
+    occasionDate: date('occasion_date', { mode: 'string' }),
+    lovesNote: varchar('loves_note', { length: 200 }),
     // "HH:MM" (24h) of a table booking (`kind` restaurant); null for stays and events.
     reservedTime: varchar('reserved_time', { length: 5 }),
     notes: text('notes').notNull().default(''),
@@ -112,6 +123,9 @@ export const reservations = pgTable(
     index('reservations_tenant_billing_idx').on(table.tenantId, table.billingKind),
     check('reservations_guests_check', sql`${table.guests} > 0`),
     check('reservations_party_check', sql`${table.adults} >= 1 AND ${table.children} >= 0 AND ${table.guests} = ${table.adults} + ${table.children}`),
+    check('reservations_cribs_check', sql`${table.cribsNeeded} >= 0 AND ${table.cribsNeeded} <= ${table.children}`),
+    check('reservations_gender_check', sql`${table.bookerGender} IS NULL OR ${table.bookerGender} IN ('female', 'male', 'other')`),
+    check('reservations_occasion_kind_check', sql`${table.occasionKind} IS NULL OR ${table.occasionKind} IN ('birthday', 'honeymoon', 'celebration', 'other')`),
     check('reservations_dates_check', sql`${table.checkOut} IS NULL OR ${table.checkOut} >= ${table.checkIn}`),
   ],
 );

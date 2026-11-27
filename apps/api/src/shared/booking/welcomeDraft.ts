@@ -1,0 +1,61 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { GENDERS, MAXIMUM_LOVES_NOTE, MAXIMUM_OCCASION_NOTE, OCCASION_KIND, OCCASION_KINDS, type Gender, type OccasionKind } from './welcomeOptions';
+
+// The optional welcome-surprise answers of a form; '' = not informed.
+export type WelcomeDraft = {
+  readonly bookerGender: Gender | '';
+  readonly occasionKind: OccasionKind | '';
+  readonly occasionNote: string;
+  readonly occasionDate: string;
+  readonly lovesNote: string;
+};
+
+export type WelcomeErrors = { readonly occasionNote?: string; readonly occasionDate?: string; readonly lovesNote?: string };
+
+export const EMPTY_WELCOME: WelcomeDraft = { bookerGender: '', occasionKind: '', occasionNote: '', occasionDate: '', lovesNote: '' };
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function isGenderValue(value: string): value is Gender {
+  return GENDERS.includes(value as Gender);
+}
+
+export function isOccasionValue(value: string): value is OccasionKind {
+  return OCCASION_KINDS.includes(value as OccasionKind);
+}
+
+export function validateWelcome(welcome: WelcomeDraft): WelcomeErrors {
+  const errors: { -readonly [Key in keyof WelcomeErrors]: string } = {};
+  if (welcome.occasionKind === OCCASION_KIND.OTHER && welcome.occasionNote.trim() === '') errors.occasionNote = 'Conte qual é a ocasião.';
+  if (welcome.occasionNote.trim().length > MAXIMUM_OCCASION_NOTE) errors.occasionNote = `Até ${MAXIMUM_OCCASION_NOTE} caracteres.`;
+  if (welcome.occasionDate !== '' && !ISO_DATE.test(welcome.occasionDate)) errors.occasionDate = 'Data inválida.';
+  if (welcome.lovesNote.trim().length > MAXIMUM_LOVES_NOTE) errors.lovesNote = `Até ${MAXIMUM_LOVES_NOTE} caracteres.`;
+  return errors;
+}
+
+export type WelcomeBody = {
+  readonly bookerGender: Gender | null;
+  readonly occasionKind: OccasionKind | null;
+  readonly occasionNote: string | null;
+  readonly occasionDate: string | null;
+  readonly lovesNote: string | null;
+};
+
+// Empty = null (not informed); note and date of nothing are dropped.
+export function toWelcomeBody(welcome: WelcomeDraft): WelcomeBody {
+  const kind = welcome.occasionKind === '' ? null : welcome.occasionKind;
+  return {
+    bookerGender: welcome.bookerGender === '' ? null : welcome.bookerGender,
+    occasionKind: kind,
+    occasionNote: kind === null || kind === OCCASION_KIND.HONEYMOON || welcome.occasionNote.trim() === '' ? null : welcome.occasionNote.trim(),
+    occasionDate: kind === null || welcome.occasionDate === '' ? null : welcome.occasionDate,
+    lovesNote: welcome.lovesNote.trim() === '' ? null : welcome.lovesNote.trim(),
+  };
+}
+
+export function welcomeFromBody(body: Partial<WelcomeBody> | undefined): WelcomeDraft {
+  return {
+    bookerGender: body?.bookerGender ?? '', occasionKind: body?.occasionKind ?? '', occasionNote: body?.occasionNote ?? '',
+    occasionDate: body?.occasionDate ?? '', lovesNote: body?.lovesNote ?? '',
+  };
+}

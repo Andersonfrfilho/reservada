@@ -4,13 +4,14 @@ import { and, eq } from 'drizzle-orm';
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { reservationCompanions, reservations } from '@/infra/database/schema';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
-import { NotFoundError } from '@/shared/errors/AppError';
+import { isGender, resolveWelcome, type WelcomeInput } from '@/shared/booking/welcome';
+import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 
 import { prepareCompanions, type PreparedCompanion } from './reservationCompanion.rules';
 import { toCompanionView, type CompanionInput, type CompanionRow, type CompanionView } from './reservationCompanion.types';
 import { CompanionsLimitExceededError, CompanionsLockedError } from './reservationCompanions.errors';
 import { listCompanionRows, listCompanionViews } from './reservationCompanions.queries';
-import type { ReservationRow, ReservationStatus } from './reservation.types';
+import { toWelcomeView, type ReservationRow, type ReservationStatus, type WelcomeView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
 
 type CompanionActor = { readonly kind: (typeof AUDIT_ACTOR)[keyof typeof AUDIT_ACTOR]; readonly id: string | undefined; readonly ip: string | undefined };
@@ -20,7 +21,7 @@ const GUEST_EDITABLE_STATUSES: readonly ReservationStatus[] = ['pending', 'confi
 function fingerprint(companions: readonly (PreparedCompanion | CompanionRow)[]): string {
   return JSON.stringify(companions.map((companion) => [
     companion.position, companion.name, companion.ageGroup, companion.childAge, companion.dietaryNotes, companion.notes,
-    companion.documentKind ?? null, companion.documentValue ?? null, companion.phone ?? null,
+    companion.documentKind ?? null, companion.documentValue ?? null, companion.phone ?? null, companion.gender ?? null,
   ]));
 }
 
@@ -47,6 +48,30 @@ export class ReservationCompanionsService {
     const row = await this.findGuestReservation(params);
     if (!GUEST_EDITABLE_STATUSES.includes(row.status as ReservationStatus) || row.checkIn < params.today) throw new CompanionsLockedError();
     return this.replace({ row, companions: params.companions, actor: { kind: AUDIT_ACTOR.GUEST, id: params.guestAccountId, ip: params.ip } });
+  }
+
+  async getWelcomeForGuest(params: { readonly tenantId: string; readonly guestAccountId: string; readonly reservationCode: string }): Promise<WelcomeView> {
+    return toWelcomeView(await this.findGuestReservation(params));
+  }
+
+  // Same window as the companions: until the day of arrival, on a pending or confirmed reservation.
+  async replaceWelcomeForGuest(params: {
+    readonly tenantId: string; readonly guestAccountId: string; readonly reservationCode: string; readonly today: string;
+    readonly welcome: WelcomeInput & { readonly bookerGender?: string | null | undefined }; readonly ip: string | undefined;
+  }): Promise<WelcomeView> {
+    const row = await this.findGuestReservation(params);
+    if (!GUEST_EDITABLE_STATUSES.includes(row.status as ReservationStatus) || row.checkIn < params.today) throw new CompanionsLockedError();
+    const welcome = resolveWelcome(params.welcome);
+    const bookerGender = params.welcome.bookerGender ?? null;
+    if (bookerGender !== null && !isGender(bookerGender)) throw new ValidationError('Gênero inválido', { field: 'bookerGender' });
+    const [updated] = await this.database.update(reservations).set({ ...welcome, bookerGender, updatedAt: new Date() })
+      .where(and(eq(reservations.tenantId, row.tenantId), eq(reservations.id, row.id))).returning();
+    await recordAudit({
+      executor: this.database, tenantId: row.tenantId, actorId: params.guestAccountId, actorKind: AUDIT_ACTOR.GUEST, ip: params.ip,
+      action: AUDIT_ACTION.RESERVATION_WELCOME_CHANGED, targetKind: 'reservation', targetId: row.id, metadata: {},
+    });
+    this.reservationsService.publish({ tenantId: row.tenantId, reservationId: row.id });
+    return toWelcomeView(updated ?? row);
   }
 
   // Object-level check: a code that exists but belongs to someone else answers exactly like one that does not exist.

@@ -32,7 +32,13 @@ make panel / make site         # Vite com hot reload em 5180 / 5181 (proxy /v1 �
 make test ENV=test             # bun test (banco reservada_test); sem ENV=test o Makefile exporta o env.dev
 make tenant-import PACK=<dir> [DATABASE_URL=<url>] [DRY_RUN=1] [CONFIRM=1]   # importa o pacote (idempotente, com relatório); sem CONFIRM=1 só mostra o destino
 make e2e                       # roteiro Playwright (scripts/e2e/README.md)
+make demo-seed TENANT=<slug> [FUTURE_BLOCKING=1] [DATABASE_URL=<url>]   # atividade fictícia numa empresa existente (clientes, reservas, pedidos, 15 conversas, avisos)
+make demo-clear TENANT=<slug>  # remove exatamente isso (achado pelos telefones DDD 00 `5500900003xxx`); no contêiner: bun src/infra/database/demoData/demoSeed.ts --tenant <slug>
 ```
+
+Dados de demonstração (`apps/api/src/infra/database/demoData/`): sem tabela nem coluna de marcação, o escopo é o telefone fictício (clientes `5500900003001..020`, conversas de teste com `0` na frente `..021..035`);
+conversas passam pelo mesmo caminho do simulador (o robô real responde; o processo força `WHATSAPP_MODE=simulator` e recusa `APP_ENV=production`), depois ganham horários nos últimos dias. Sem `--future-blocking` nenhuma reserva futura segura data
+(só recusada/cancelada). Rodar duas vezes não duplica (avisa e para); `demo-clear` apaga conversas, reservas, pedidos, clientes, contatos e avisos (por link) dessa faixa e nada mais. Teste: `src/test/demoData.test.ts` (banco privado, descartado).
 
 Login de dev: `dono@exemplo.local` / `exemplo-dev-2026` (empresa de demonstração "Pousada Exemplo", slug `pousada-exemplo`). Servidor local extra na porta 4120 (`bun src/main.ts` com `envs/env.dev` e `DATABASE_URL`/`DEFAULT_TENANT_SLUG` de outro banco, só para demonstrar um pacote de empresa real ao dono): depois de `make build`, reiniciar o processo para pegar código novo da API. `WHATSAPP_MODE=simulator` em dev: nada sai para a
 Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conversa (Conversas → "Novo contato de teste"). Em staging/produção `WHATSAPP_MODE=meta` exige

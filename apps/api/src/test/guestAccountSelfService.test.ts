@@ -7,7 +7,9 @@ import { database } from '@/infra/database/connection';
 import { auditEvents, guestAccountChallenges, guestAccounts, guestSessions, reservations } from '@/infra/database/schema';
 import { GUEST_CHALLENGE_KIND } from '@/modules/guests/guestAccount.constant';
 import { GuestChallengesService } from '@/modules/guests/guestChallenges.service';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
+
+import { buildInboundTextPayload } from '@adatechnology/meta-whatsapp-contracts/testing';
 
 import { buildValidCpf } from './cpfFixture';
 import { markedSubject, settleMail, tokenOf, waitForMail } from './mailSupport';
@@ -183,6 +185,33 @@ describe('verificação do telefone pelo WhatsApp (mensagem recebida)', () => {
     const second = await started();
     const later = new Date(Date.now() + 11 * 60_000);
     expect(await service().matchInbound({ tenantId: second.guest.tenantId, text: second.message, senderPhone: second.sender, now: later })).toEqual({ outcome: 'rejected' });
+  });
+});
+
+describe('mensagem recebida no webhook do WhatsApp, antes do robô', () => {
+  let messageCounter = 0;
+  async function receive(params: { readonly from: string; readonly text: string }) {
+    messageCounter += 1;
+    const payload = buildInboundTextPayload({ from: params.from, profileName: 'Maria', phoneNumberId: environment.META_PHONE_NUMBER_ID ?? '', text: params.text });
+    const message = (payload as { entry: { changes: { value: { messages: { id: string }[] } }[] }[] }).entry[0]?.changes[0]?.value.messages[0];
+    if (message) message.id = `wamid.selfservice-${messageCounter}`;
+    const rawBody = JSON.stringify(payload);
+    const signature = createHmac('sha256', environment.META_APP_SECRET ?? '').update(rawBody).digest('hex');
+    const before = context.sent.length;
+    await context.request({ method: 'POST', path: '/v1/webhooks/whatsapp', rawBody, headers: { 'x-hub-signature-256': `sha256=${signature}`, 'content-type': 'application/json' } });
+    await context.application.whatsapp.worker.drain();
+    return context.sent.slice(before).filter((sent) => sent.to === params.from).map((sent) => sent.body);
+  }
+
+  test('confirma o número, responde "Pronto" e o robô não responde; código errado recebe resposta curta', async () => {
+    const guest = await newGuest();
+    const phone = `(11) 9${String(5000 + counter)}-${String(4000 + counter)}`;
+    const changed = await guestPost(guest, 'me/phone', { currentPassword: GUEST_TEST_PASSWORD, phone, cpf: guest.cpf });
+    const { guest: account, verification } = dataOf<{ guest: { phone: string }; verification: { inbound: { message: string } } }>(changed.body);
+    expect(await receive({ from: account.phone, text: 'Confirmar meu número: 000000' })).toEqual(['Não consegui confirmar este código. Peça um novo na sua conta do site.']);
+    expect((await me(guest)).phoneVerified).toBe(false);
+    expect(await receive({ from: account.phone, text: verification.inbound.message })).toEqual(['Pronto, seu número foi confirmado ✅']);
+    expect((await me(guest)).phoneVerified).toBe(true);
   });
 });
 

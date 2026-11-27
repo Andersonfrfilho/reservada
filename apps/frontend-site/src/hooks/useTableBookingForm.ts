@@ -9,7 +9,7 @@ import { maskPhone, stripCountryCode } from '../lib/phoneMask';
 import { validateTableBooking, type TableBookingErrors, type TableBookingValues } from '../lib/tableBookingValidation';
 import { trackLead } from '../lib/tracking';
 
-const EMPTY_VALUES: TableBookingValues = { date: '', time: '', people: 2, guestName: '', guestPhone: '', guestCpf: '', notes: '', acceptsPrivacy: false };
+const EMPTY_VALUES: TableBookingValues = { date: '', time: '', people: 2, guestName: '', guestPhone: '', guestEmail: '', guestCpf: '', notes: '', acceptsPrivacy: false };
 
 export type TableBookingForm = {
   readonly values: TableBookingValues;
@@ -35,6 +35,7 @@ export function useTableBookingForm(): TableBookingForm {
     setValues((current) => ({
       ...current,
       guestName: current.guestName === '' ? guest.name : current.guestName,
+      guestEmail: current.guestEmail === '' ? (guest.email ?? '') : current.guestEmail,
       guestPhone: current.guestPhone === '' ? maskPhone(stripCountryCode(guest.phone)) : current.guestPhone,
     }));
   }, [guest]);
@@ -65,7 +66,7 @@ export function useTableBookingForm(): TableBookingForm {
     setSubmitError(undefined);
     try {
       const booked = await publicApi.submitTableBooking({
-        guestName: values.guestName.trim(), guestPhone: values.guestPhone, guestEmail: null,
+        guestName: values.guestName.trim(), guestPhone: values.guestPhone, guestEmail: values.guestEmail.trim() === '' ? null : values.guestEmail.trim(),
         ...(guest === undefined ? { guestCpf: values.guestCpf.replace(/\D/g, '') } : {}),
         date: values.date, time: values.time, people: values.people, notes: values.notes.trim(), items, acceptsPrivacy: true,
       });

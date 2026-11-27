@@ -31,6 +31,7 @@ export function TableBookingReviewStep({ form, lines, totalCents, onEdit }: Tabl
           <div><dt>Pessoas</dt><dd>{values.people}</dd></div>
           <div><dt>Nome</dt><dd>{values.guestName.trim()}</dd></div>
           <div><dt>Telefone</dt><dd>{values.guestPhone}</dd></div>
+          {values.guestEmail.trim() !== '' && <div><dt>E-mail</dt><dd>{values.guestEmail.trim()}</dd></div>}
           {guest === undefined && <div><dt>CPF</dt><dd>{values.guestCpf}</dd></div>}
           {values.notes.trim() !== '' && <div className="is-wide"><dt>Mensagem</dt><dd>{values.notes.trim()}</dd></div>}
         </dl>

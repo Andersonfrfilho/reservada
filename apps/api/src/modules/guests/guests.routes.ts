@@ -23,6 +23,8 @@ import { readLocalClock } from '@/shared/time/dates';
 
 import { buildGuestAuthRoutes } from './guestAuth.routes';
 import type { GuestPasswordAuthService } from './guestPasswordAuth.service';
+import { buildDataDeletionRoutes } from './dataDeletion.routes';
+import type { DataDeletionService } from './dataDeletion.service';
 import { buildGuestCompanionsRoutes } from './guestCompanions.routes';
 import { buildGuestCompanyLookupRoutes } from './guestCompanyLookup.routes';
 import { buildGuestRescheduleRoutes } from './guestReschedule.routes';
@@ -87,6 +89,7 @@ export type GuestsRoutesDependencies = {
   readonly tenantsService: TenantsService;
   readonly campaigns: CampaignsService;
   readonly passwordAuth: GuestPasswordAuthService;
+  readonly dataDeletionService: DataDeletionService;
 };
 
 function sessionCookie(value: string, maxAgeSeconds: number) {
@@ -94,7 +97,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { passwordAuth, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns } = dependencies;
+  const { passwordAuth, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, dataDeletionService } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -220,5 +223,6 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     ...buildGuestCompanyLookupRoutes({ billingService }),
     ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf }),
     ...buildGuestRescheduleRoutes({ rescheduleService, tenantsService, guestOf }),
+    ...buildDataDeletionRoutes({ dataDeletionService, guestOf }),
   ];
 }

@@ -2,10 +2,11 @@
 import { buildSitemapXml } from '@adatechnology/content-contracts';
 import type { ContentModule } from '@adatechnology/content-module';
 
+import { LEGAL_PAGE_SLUG } from '@/modules/legal/legal.constant';
 import { joinSitePath } from '@/modules/site/sitePath';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
-const SITE_PAGES = ['/', '/produtos', '/novidades'] as const;
+const SITE_PAGES = ['/', '/produtos', '/novidades', ...Object.values(LEGAL_PAGE_SLUG).map((slug) => `/${slug}`)] as const;
 const SITEMAP_CACHE_CONTROL = 'public, max-age=300';
 
 // The site's own pages plus the published posts that content-module lists (the module does not own the sitemap).

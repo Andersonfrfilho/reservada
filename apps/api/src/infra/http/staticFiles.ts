@@ -2,6 +2,8 @@
 import { createHash } from 'node:crypto';
 import { resolve, sep } from 'node:path';
 
+import { escapeHtml } from '@/modules/legal/legalMarkdown';
+import type { LegalDocument } from '@/modules/legal/legalPageDocument';
 import type { TenantMedia } from '@/modules/media/tenantMedia.store';
 import { DEFAULT_SITE_BASE_PATH } from '@/modules/site/sitePath';
 
@@ -29,6 +31,8 @@ export type StaticHandlerParams = {
   readonly loadTenantFavicon?: () => Promise<TenantMedia | undefined>;
   // Outside production the tab icon gets the 🚧 variant (favicon-staging.svg and friends); in production those paths do not exist.
   readonly isEnvironmentMarked?: boolean;
+  // Text of a legal page (privacy, terms, data deletion) for a site path without the slash; undefined for any other path.
+  readonly loadLegalDocument?: (path: string) => Promise<LegalDocument | undefined>;
 };
 
 export function createStaticHandler(params: StaticHandlerParams): (request: Request) => Promise<Response | undefined> {
@@ -96,20 +100,33 @@ async function serveFromMount(params: { readonly mount: StaticMount; readonly pa
   const index = resolve(mount.root, INDEX_FILE);
   if (!(await Bun.file(index).exists())) return new Response('Front não compilado. Rode `make build`.', { status: 503 });
   if (mount.siteBasePath === undefined) return serveFile({ path: index, cacheControl: 'no-cache', csp: mount.contentSecurityPolicy, isCrossOrigin: false });
-  return serveSiteIndex({ path: index, siteBasePath: mount.siteBasePath, csp: mount.contentSecurityPolicy });
+  const legal = await params.loadLegalDocument?.(relative.replace(/\/$/, ''));
+  return serveSiteIndex({ path: index, siteBasePath: mount.siteBasePath, csp: mount.contentSecurityPolicy, legal });
 }
 
 // The bundle is built with base '/', so the deploy's SITE_BASE_PATH is applied here, when the page is served.
-async function serveSiteIndex(params: { readonly path: string; readonly siteBasePath: string; readonly csp: string }): Promise<Response> {
+async function serveSiteIndex(params: { readonly path: string; readonly siteBasePath: string; readonly csp: string; readonly legal?: LegalDocument | undefined }): Promise<Response> {
   const prefix = params.siteBasePath === DEFAULT_SITE_BASE_PATH ? '' : params.siteBasePath;
-  const html = (await Bun.file(params.path).text())
-    .replace(/(src|href)="\/(?!\/)/g, `$1="${prefix}/`)
-    .replace('<head>', `<head><meta name="site-base-path" content="${params.siteBasePath}" />`);
+  const html = withLegalDocument({
+    html: (await Bun.file(params.path).text())
+      .replace(/(src|href)="\/(?!\/)/g, `$1="${prefix}/`)
+      .replace('<head>', `<head><meta name="site-base-path" content="${params.siteBasePath}" />`),
+    legal: params.legal,
+  });
   const headers = new Headers(SECURITY_HEADERS);
   headers.set('cache-control', 'no-cache');
   headers.set('content-type', 'text/html;charset=utf-8');
   headers.set('content-security-policy', params.csp);
   return new Response(html, { headers });
+}
+
+function withLegalDocument(params: { readonly html: string; readonly legal: LegalDocument | undefined }): string {
+  const { legal } = params;
+  if (!legal) return params.html;
+  return params.html
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(legal.title)}</title>`)
+    .replace(/<meta name="description" content="[^"]*" \/>/, () => `<meta name="description" content="${escapeHtml(legal.description)}" />`)
+    .replace('<div id="root"></div>', () => `<div id="root">${legal.bodyHtml}</div>`);
 }
 
 async function serveFile(params: { path: string; cacheControl: string; csp: string | undefined; isCrossOrigin: boolean }): Promise<Response> {

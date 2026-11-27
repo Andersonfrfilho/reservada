@@ -69,8 +69,8 @@ export class TenantsService {
     return this.mutateSiteSettings({
       ...params,
       // A body without `about` (older panels, other clients) keeps the stored page; the Site form sends it.
-      mutate: async ({ brand, theme, themePresets, heroPhotoIds, galleryPhotoIds, reviewUrl, about }) => ({
-        ...params.settings, ...(reviewUrl ? { reviewUrl } : {}), ...(about && !params.settings.about ? { about } : {}), ...(themePresets && !params.settings.themePresets ? { themePresets } : {}), ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}),
+      mutate: async ({ brand, theme, themePresets, heroPhotoIds, galleryPhotoIds, reviewUrl, about, legalPages }) => ({
+        ...params.settings, ...(legalPages ? { legalPages } : {}), ...(reviewUrl ? { reviewUrl } : {}), ...(about && !params.settings.about ? { about } : {}), ...(themePresets && !params.settings.themePresets ? { themePresets } : {}), ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}),
       }),
     });
   }
@@ -87,8 +87,8 @@ export class TenantsService {
     await this.database.transaction(async (transaction) => {
       const [row] = await transaction.select({ siteSettings: tenants.siteSettings }).from(tenants).where(eq(tenants.id, params.tenantId)).for('update');
       if (!row) throw new NotFoundError('Estabelecimento');
-      const { brand, theme, themePresets, heroPhotoIds, galleryPhotoIds, reviewUrl, about } = row.siteSettings;
-      const siteSettings = { ...params.siteSettings, ...(reviewUrl && !params.siteSettings.reviewUrl ? { reviewUrl } : {}), ...(about && !params.siteSettings.about ? { about } : {}), ...(themePresets && !params.siteSettings.themePresets ? { themePresets } : {}), ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}) };
+      const { brand, theme, themePresets, heroPhotoIds, galleryPhotoIds, reviewUrl, about, legalPages } = row.siteSettings;
+      const siteSettings = { ...params.siteSettings, ...(legalPages ? { legalPages } : {}), ...(reviewUrl && !params.siteSettings.reviewUrl ? { reviewUrl } : {}), ...(about && !params.siteSettings.about ? { about } : {}), ...(themePresets && !params.siteSettings.themePresets ? { themePresets } : {}), ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}) };
       await transaction.update(tenants).set({
         name: params.name, timezone: params.timezone, siteSettings, updatedAt: new Date(),
         businessHours: [...params.businessHours].sort((left, right) => left.weekday - right.weekday || left.opensAt.localeCompare(right.opensAt)),

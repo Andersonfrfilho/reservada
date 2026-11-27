@@ -88,6 +88,10 @@ export type EventSpacePresentation = { readonly hours: string };
 // "Nossa história" page of the site (spec 006): markdown body, edited in Painel > Site.
 export type AboutPage = { readonly isEnabled: boolean; readonly title: string; readonly summary: string; readonly body: string };
 
+// Text the owner wrote for a legal page (privacy, terms, data deletion), in markdown; `updatedOn` is the day it was saved (YYYY-MM-DD).
+export type LegalPageOverride = { readonly body: string; readonly updatedOn: string };
+export type LegalPageOverrides = { readonly privacy?: LegalPageOverride; readonly terms?: LegalPageOverride; readonly deletion?: LegalPageOverride };
+
 export type SiteSettings = {
   readonly brand?: BrandMediaIds | undefined;
   readonly theme?: ThemeSettings | undefined;
@@ -112,6 +116,7 @@ export type SiteSettings = {
   // Where the guest rates the stay; the review e-mail is sent only when it is set.
   readonly reviewUrl?: string | undefined;
   readonly about?: AboutPage | undefined;
+  readonly legalPages?: LegalPageOverrides | undefined;
 };
 
 export const tenants = pgTable('tenants', {

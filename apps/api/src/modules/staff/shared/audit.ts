@@ -35,6 +35,9 @@ export const AUDIT_ACTION = {
   COMPANY_REVIEW_LINK_CHANGED: 'company.review_link_changed',
   COMPANY_CERTIFICATE_UPLOADED: 'company.certificate_uploaded',
   COMPANY_CERTIFICATE_REMOVED: 'company.certificate_removed',
+  DATA_DELETION_REQUESTED: 'data_deletion.requested',
+  DATA_DELETION_COMPLETED: 'data_deletion.completed',
+  DATA_DELETION_DECLINED: 'data_deletion.declined',
 } as const;
 export type AuditAction = (typeof AUDIT_ACTION)[keyof typeof AUDIT_ACTION];
 

@@ -176,6 +176,13 @@
       "when": 1795796729157,
       "tag": "0024_campaign_coupons",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795804061255,
+      "tag": "0025_data_deletion_requests",
+      "breakpoints": true
     }
   ]
 }

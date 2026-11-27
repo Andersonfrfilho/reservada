@@ -6,6 +6,7 @@ import { closeDatabase, database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
 import { startContentScheduler } from '@adatechnology/content-module';
 import { TRUSTED_PROXY_HEADER, resolveClientIp } from '@adatechnology/module-http';
+import { LEGAL_SLUGS, buildLegalDocument, type LegalDocument } from '@/modules/legal/legalPageDocument';
 import { createStaticHandler } from '@/infra/http/staticFiles';
 import { isMarkedEnvironment } from '@/modules/mail/mailEnvironmentMark';
 import { TenantFaviconCache } from '@/infra/http/tenantFaviconCache';
@@ -35,7 +36,13 @@ async function loadTenantFavicon(): Promise<TenantMedia | undefined> {
   const mediaId = tenant?.siteSettings.brand?.faviconId;
   return tenant && mediaId ? mediaStore.find({ tenantId: tenant.id, mediaId }) : undefined;
 }
-const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, siteBasePath: environment.SITE_BASE_PATH, loadTenantFavicon: () => faviconCache.get(), isEnvironmentMarked: isMarkedEnvironment(resolveAppEnvironment(environment)) });
+async function loadLegalDocument(path: string): Promise<LegalDocument | undefined> {
+  if (!LEGAL_SLUGS.has(path)) return undefined;
+  const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
+  const view = tenant ? await application.services.legalPagesService.renderBySlug({ tenant, slug: path }) : undefined;
+  return tenant && view ? buildLegalDocument({ view, siteName: tenant.name }) : undefined;
+}
+const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, loadLegalDocument, siteBasePath: environment.SITE_BASE_PATH, loadTenantFavicon: () => faviconCache.get(), isEnvironmentMarked: isMarkedEnvironment(resolveAppEnvironment(environment)) });
 
 const server = Bun.serve({
   port: environment.PORT,

@@ -440,6 +440,37 @@
   "hasButton": false
  },
  {
+  "key": "mail.staff.data-deletion-request",
+  "file": "staff-data-deletion-request.html",
+  "label": "E-mail: pedido de exclusão de dados (equipe)",
+  "description": "Enviado à equipe quando um hóspede pede a exclusão da conta e dos dados pela área do hóspede.",
+  "subject": "Pedido de exclusão de dados de um hóspede",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "requestedAtText",
+    "description": "Quando o pedido foi feito",
+    "example": "27/11 às 15:30"
+   },
+   {
+    "name": "deadlineText",
+    "description": "Data limite para responder",
+    "example": "12/12"
+   },
+   {
+    "name": "deadlineDays",
+    "description": "Prazo em dias",
+    "example": "15"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
   "key": "mail.account.staff-password-reset",
   "file": "account-staff-password-reset.html",
   "label": "E-mail: recuperação de senha do painel",

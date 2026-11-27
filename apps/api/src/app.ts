@@ -62,6 +62,8 @@ import { registerMailEvents } from '@/modules/mail/mailEvents';
 import { MailJobs } from '@/modules/mail/mailJobs';
 import { staffMailBridge } from '@/modules/mail/staffMailBridge';
 import { MAIL_TEMPLATE_KEY } from '@/modules/mail/mail.constant';
+import { DELETION_RESPONSE_DAYS } from '@/modules/legal/legal.constant';
+import { formatIsoDateBr } from '@/shared/time/dates';
 import { GuestPasswordAuthService } from '@/modules/guests/guestPasswordAuth.service';
 import { buildStaffPasswordResetRoutes } from '@/modules/staff/staffPasswordReset.routes';
 import { BotTextRenderer } from '@/modules/notification/botTextRenderer';
@@ -73,7 +75,10 @@ import { selectPushDriver } from '@/modules/notification/pushDriver';
 import { buildNotificationHttp, createReservadaNotificationModule, ensureBotTemplates } from '@/modules/notification/notificationModule';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { SiteBookingsService } from '@/modules/reservations/siteBookings.service';
+import { DataDeletionService } from '@/modules/guests/dataDeletion.service';
 import { buildGuestsRoutes } from '@/modules/guests/guests.routes';
+import { buildLegalRoutes } from '@/modules/legal/legal.routes';
+import { LegalPagesService } from '@/modules/legal/legalPages.service';
 import { GUEST_SESSION_COOKIE, GuestsService } from '@/modules/guests/guests.service';
 import { ReservationClaimsService } from '@/modules/guests/reservationClaims.service';
 import { buildAvailabilityRoutes } from '@/modules/reservations/availability.routes';
@@ -146,6 +151,8 @@ export type Application = {
     readonly reservationsService: ReservationsService;
     readonly conversationsService: ConversationsService;
     readonly reservationClaimsService: ReservationClaimsService;
+    // Privacy, terms and data-deletion pages: the static handler prerenders them into the site's HTML.
+    readonly legalPagesService: LegalPagesService;
   };
 };
 
@@ -202,6 +209,12 @@ export function createApplication(params: CreateApplicationParams): Application 
       return found.priceCents === null ? undefined : `a partir de ${formatMoney(found.priceCents)}${found.priceNote ? ` ${found.priceNote}` : ''}`;
     },
   });
+  const legalPagesService = new LegalPagesService(tenantsService, companyService, { publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });
+  const dataDeletionService = new DataDeletionService(database, staffNotifier.notifyStaff);
+  dataDeletionService.onRequested = (event) => mail.sendStaffMail({
+    tenantId: event.tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_DATA_DELETION_REQUEST, dedupeKey: `mail:data-deletion:${event.requestId}`, buttonLabel: 'Abrir no painel', panelPath: '/painel/privacidade',
+    variables: { requestedAtText: formatIsoDateBr(event.requestedAt.toISOString().slice(0, 10)), deadlineText: formatIsoDateBr(event.deadlineOn), deadlineDays: String(DELETION_RESPONSE_DAYS) },
+  });
   const mailJobs = new MailJobs(database, mail, params.now);
   const campaigns = new CampaignsService(database);
   campaigns.onLeadCaptured = createLeadFollowUp({ database, campaigns, customers, customersSync, sendCouponMail: (couponMail) => mail.sendCouponMail(couponMail) });
@@ -251,7 +264,8 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildMessageHistoryRoutes({ database, mail, history: messageHistory, templateLabels: new Map(buildTemplateDefinitions().map((definition) => [definition.key, definition.label])) }),
     ...buildStaffPasswordResetRoutes({ userModule, tenantsService, environment }),
     ...buildCampaignsRoutes({ database, campaigns, tenantsService }),
-    ...buildGuestsRoutes({ campaigns, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService }),
+    ...buildLegalRoutes({ legalPagesService, tenantsService }),
+    ...buildGuestsRoutes({ campaigns, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, isProduction: resolveAppEnvironment(environment) === 'production' }));
@@ -279,7 +293,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     await customersSync.backfill(tenant.id);
   }
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });
-  return { router, handleSitemap, content, customers, customersSync, mailJobs, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService } };
+  return { router, handleSitemap, content, customers, customersSync, mailJobs, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

@@ -7,6 +7,7 @@ export * from './campaigns';
 export * from './catalog';
 export * from './company';
 export * from './contacts';
+export * from './dataDeletionRequests';
 export * from './mail';
 export * from './mediaVersions';
 export * from './reservationCompanions';

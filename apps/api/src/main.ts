@@ -5,7 +5,7 @@ import { environment } from '@/config/environment';
 import { closeDatabase, database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
 import { startContentScheduler } from '@adatechnology/content-module';
-import { TRUSTED_PROXY_HEADER, resolveClientIp } from '@/infra/http/clientIp';
+import { TRUSTED_PROXY_HEADER, resolveClientIp } from '@adatechnology/module-http';
 import { createStaticHandler } from '@/infra/http/staticFiles';
 import { TenantFaviconCache } from '@/infra/http/tenantFaviconCache';
 import type { TenantMedia } from '@/modules/media/tenantMedia.store';
@@ -43,7 +43,7 @@ const server = Bun.serve({
   maxRequestBodySize: MAXIMUM_REQUEST_BODY_BYTES,
   error: () => new Response('Erro interno', { status: 500 }),
   fetch: async (request, bunServer) => {
-    const ip = resolveClientIp({ request, socketAddress: bunServer.requestIP(request)?.address, trustedHeader: environment.TRUSTED_PROXY_HEADER });
+    const ip = resolveClientIp({ headers: request.headers, socketAddress: bunServer.requestIP(request)?.address, trustedHeader: environment.TRUSTED_PROXY_HEADER });
     const apiResponse = await application.router.handle(request, ip);
     if (apiResponse) return apiResponse;
     const sitemapResponse = await application.handleSitemap(request);

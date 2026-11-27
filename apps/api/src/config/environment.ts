@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { z } from 'zod';
 
-import { TRUSTED_PROXY_HEADER } from '@/infra/http/clientIp';
+import { TRUSTED_PROXY_HEADER } from '@adatechnology/module-http';
 import { DEFAULT_SITE_BASE_PATH, isValidSiteBasePath } from '@/modules/site/sitePath';
 
 const WHATSAPP_MODE = { META: 'meta', SIMULATOR: 'simulator' } as const;

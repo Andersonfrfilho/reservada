@@ -2,11 +2,11 @@
 import { describe, expect, test } from 'bun:test';
 
 import { parseEnvironment } from '@/config/environment';
-import { resolveClientIp, type TrustedProxyHeader } from '@/infra/http/clientIp';
+import { resolveClientIp, type TrustedProxyHeader } from '@adatechnology/module-http';
 
 const SOCKET = '100.64.0.9';
 const resolve = (headers: Record<string, string>, trustedHeader: TrustedProxyHeader): string =>
-  resolveClientIp({ request: new Request('http://x/', { headers }), socketAddress: SOCKET, trustedHeader });
+  resolveClientIp({ headers: new Headers(headers), socketAddress: SOCKET, trustedHeader });
 
 describe('client IP behind the edge', () => {
   test('none (default): forged headers never change the key', () => {

@@ -241,6 +241,17 @@ describe('recuperação assistida pela equipe', () => {
     return dataOf<{ id: string }[]>(found.body)[0]?.id ?? '';
   }
 
+  test('depois de trocar o telefone a equipe acha a conta pelo cliente do número novo', async () => {
+    const guest = await newGuest();
+    const phone = `(11) 9${String(4000 + counter)}-${String(5000 + counter)}`;
+    const changed = await guestPost(guest, 'me/phone', { currentPassword: GUEST_TEST_PASSWORD, phone, cpf: guest.cpf });
+    const newPhone = dataOf<{ guest: { phone: string } }>(changed.body).guest.phone;
+    const found = await context.request({ method: 'GET', path: `/v1/clients/list?search=${newPhone}`, token: ownerToken });
+    const customerId = dataOf<{ id: string }[]>(found.body)[0]?.id ?? '';
+    const view = await context.request({ method: 'GET', path: `/v1/clients/customers/${customerId}/guest-account`, token: ownerToken });
+    expect(dataOf<{ guestId: string } | null>(view.body)?.guestId).toBe(guest.id);
+  });
+
   test('mostra a situação sem e-mail/telefone, troca o e-mail, manda o link ao novo, encerra sessões e audita sem valores', async () => {
     const guest = await newGuest();
     const customerId = await customerOf(guest);

@@ -37,6 +37,9 @@ const firstNameOf = (name: string): string => name.trim().split(/\s+/)[0] ?? nam
 // Same API names as the SDK user-module account use cases (changePassword, requestEmailChange, confirmEmailChange, changePhone, recoverAccount):
 // moving guests to the SDK is an import change.
 export class GuestAccountSelfService {
+  // Set by the composition root: the new phone also becomes a customer, so the team finds the account by it.
+  onPhoneChanged: ((account: GuestRow) => void) | undefined;
+
   constructor(
     private readonly database: Database, private readonly guests: GuestsService, private readonly challenges: GuestChallengesService,
     private readonly phoneVerification: GuestPhoneVerificationService, private readonly mail: MailService, private readonly pepper: string,
@@ -110,6 +113,7 @@ export class GuestAccountSelfService {
     // Reservations stay linked to the account; the WhatsApp lookups read the reservation's phone, so the open ones follow the new number.
     await this.database.update(reservations).set({ guestPhone: phone })
       .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.guestAccountId, row.id), inArray(reservations.status, ['pending', 'confirmed'])));
+    this.onPhoneChanged?.(updated);
     const verification = await this.phoneVerification.start({ tenantId: params.tenantId, guestId: row.id, phone, now: new Date() });
     await this.audit({ tenantId: params.tenantId, guestId: row.id, action: AUDIT_ACTION.GUEST_PHONE_CHANGED, ip: params.ip });
     await this.notifyAccount({ row: updated, templateKey: MAIL_TEMPLATE_KEY.GUEST_PHONE_CHANGED, label: 'Ver minha conta' });

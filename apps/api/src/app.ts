@@ -250,6 +250,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const phoneVerification = new GuestPhoneVerificationService(database, guestChallenges, tenantsService, environment.GUEST_IDENTITY_PEPPER ?? environment.JWT_SECRET);
   inboundVerification.current = phoneVerification;
   const accountSelfService = new GuestAccountSelfService(database, guestsService, guestChallenges, phoneVerification, mail, environment.GUEST_IDENTITY_PEPPER ?? '', passwordAuth);
+  accountSelfService.onPhoneChanged = (account) => customersSync.linkQuietly({ tenantId: account.tenantId, phone: account.phone, name: account.name, email: account.email ?? undefined });
   const guestPhonesOfCustomer = async (lookup: { readonly tenantId: string; readonly customerId: string }): Promise<readonly string[]> => {
     const aggregate = await customers.repositories.customers.findById({ companyId: lookup.tenantId, id: lookup.customerId });
     if (!aggregate) throw new NotFoundError('Cliente');

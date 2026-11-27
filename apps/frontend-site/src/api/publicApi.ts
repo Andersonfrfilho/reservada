@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { resolveTenantSlug } from '../lib/tenant';
 import { request } from './request';
-import type { BookedRange, CouponCheck, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData } from './types';
+import type { DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData } from './types';
 
 const basePath = async (): Promise<string> => `/v1/public/${await resolveTenantSlug()}`;
 
@@ -64,6 +64,12 @@ export const publicApi = {
     basePath().then((base) => request<GuestCompanion[]>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/companions`)),
   saveGuestCompanions: (code: string, companions: readonly GuestCompanionBody[]): Promise<GuestCompanion[]> =>
     basePath().then((base) => request<GuestCompanion[]>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/companions`, { method: 'PUT', body: { companions } })),
+  fetchLegalPage: (kind: LegalPageKind): Promise<LegalPageData> =>
+    basePath().then((base) => request<LegalPageData>(`${base}/legal-pages/${kind}`)),
+  fetchDeletionRequest: (): Promise<DeletionRequestState> =>
+    basePath().then((base) => request<DeletionRequestState>(`${base}/guests/me/data-deletion-request`)),
+  requestDeletion: (): Promise<DeletionRequestState> =>
+    basePath().then((base) => request<DeletionRequestState>(`${base}/guests/me/data-deletion-request`, { method: 'POST' })),
   fetchGuestReservations: (): Promise<GuestReservation[]> =>
     basePath().then((base) => request<GuestReservation[]>(`${base}/guests/me/reservations`)),
 };

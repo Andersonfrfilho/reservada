@@ -6,6 +6,7 @@ import { useSite, useSiteIdentity, useSitePresentation } from '../../context/Sit
 import { BrandImage } from '../../components/BrandImage';
 import { ShareButtons } from '../../components/ShareButtons';
 import { SocialLinks } from '../../components/SocialLinks';
+import { LegalLinks } from '../../legal/LegalLinks';
 import { AdaAttribution } from './AdaAttribution';
 import { Icon } from './Icon';
 
@@ -28,6 +29,7 @@ export function ShowcaseFooter({ isLanding }: { readonly isLanding: boolean }): 
       </ul>
       {state.status === 'ready' && <SocialLinks links={state.site.socialLinks} />}
       {!isPostPage && <ShareButtons />}
+      <LegalLinks />
       <AdaAttribution />
     </footer>
   );

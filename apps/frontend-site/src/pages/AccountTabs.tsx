@@ -2,6 +2,7 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import type { GuestMe } from '../api/types';
+import { DeletionRequestCard } from '../legal/DeletionRequestCard';
 import { AccountBookings } from '../showcase/components/AccountBookings';
 import { Icon } from '../showcase/components/Icon';
 
@@ -21,6 +22,7 @@ function ProfilePanel({ guest }: { readonly guest: GuestMe }): ReactNode {
         {guest.cpfMasked !== null && <p className="stay-line"><Icon name="lock" />CPF {guest.cpfMasked}</p>}
         {guest.email !== null && <p className="stay-line"><Icon name="mail" />{guest.email}</p>}
         <p className="empty-note"><Icon name="lock" />Para alterar seus dados, fale com a gente pelo WhatsApp.</p>
+        <DeletionRequestCard />
       </div>
     </div>
   );

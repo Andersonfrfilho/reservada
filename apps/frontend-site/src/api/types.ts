@@ -274,3 +274,14 @@ export type StayOrderBody = {
 export type SiteBookingResult = { readonly code: string; readonly status: string; readonly orderCode: string | null };
 
 export type MenuSections = { readonly sections: readonly { readonly name: string; readonly items: readonly ShowcaseMenuItem[] }[] };
+
+export type LegalPageKind = 'privacy' | 'terms' | 'deletion';
+export type LegalPageData = {
+  readonly kind: LegalPageKind;
+  readonly title: string;
+  readonly description: string;
+  readonly markdown: string;
+  readonly updatedLabel: string;
+};
+
+export type DeletionRequestState = { readonly status: 'none' | 'pending' | 'completed' | 'declined'; readonly requestedAt: string | null; readonly deadlineOn: string | null };

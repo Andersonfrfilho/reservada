@@ -8,6 +8,7 @@ import { Icon } from '../showcase/components/Icon';
 import { PortalField } from '../showcase/components/PortalField';
 import { useScrollLock } from '../showcase/hooks/useScrollLock';
 import type { PublicCampaign } from '../api/types';
+import { PrivacyPolicyNote } from '../legal/PrivacyPolicyNote';
 
 type CampaignDialogProps = { readonly campaign: PublicCampaign; readonly onClose: () => void };
 
@@ -77,6 +78,7 @@ export function CampaignDialog({ campaign, onClose }: CampaignDialogProps): Reac
                       <input id="coupon-acceptsPrivacy" type="checkbox" checked={values.acceptsPrivacy} aria-invalid={errors.acceptsPrivacy !== undefined} aria-describedby="coupon-acceptsPrivacyError" onChange={(event) => form.setField('acceptsPrivacy', event.target.checked)} />
                       <span>Aceito receber o cupom e que meus dados sejam usados só para esta campanha e para falar com você (LGPD)</span>
                     </label>
+                    <PrivacyPolicyNote />
                     <span className="field-error" id="coupon-acceptsPrivacyError" role="alert">{errors.acceptsPrivacy ?? ''}</span>
                   </div>
                   {form.submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{form.submitError}</span></p>}

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useState, type ReactNode } from 'react';
 
+import { buildSitePath } from '../lib/constants';
 import { readMotionMs } from '../lib/motion';
 
 type CookieBannerProps = {
@@ -25,6 +26,7 @@ export function CookieBanner({ hasTrackers, onDecide }: CookieBannerProps): Reac
           {hasTrackers
             ? 'Usamos cookies de medição (Meta e Google) para saber se nossos anúncios funcionam. Eles só são ativados se você aceitar, e nunca recebem seus dados de contato.'
             : 'Este site só usa o armazenamento necessário para funcionar. Se você aceitar, medições de anúncios poderão ser ativadas no futuro.'}
+          {' '}<a href={buildSitePath('/privacidade')}>Política de Privacidade</a>.
         </p>
       </div>
       <div className="cookie-actions">

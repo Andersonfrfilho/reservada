@@ -8,6 +8,7 @@ import { EmailConfirmationBanner } from '../components/EmailConfirmationBanner';
 import { useGuest } from '../context/GuestContext';
 import { useSiteName } from '../context/SiteContext';
 import { useReservationClaim } from '../hooks/useReservationClaim';
+import { LegalLinks } from '../legal/LegalLinks';
 import { AdaAttribution } from '../showcase/components/AdaAttribution';
 import { Icon } from '../showcase/components/Icon';
 import { AccountTabs } from './AccountTabs';
@@ -57,7 +58,7 @@ export function AccountPage(): ReactNode {
           </section>
         )}
       </main>
-      <footer className="site-footer"><AdaAttribution /></footer>
+      <footer className="site-footer"><LegalLinks /><AdaAttribution /></footer>
     </div>
   );
 }

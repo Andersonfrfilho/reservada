@@ -26,6 +26,7 @@ import { SelectMenu, type SelectOption } from './SelectMenu';
 import { PortalField } from './PortalField';
 import { PreReservationSuccess } from './PreReservationSuccess';
 import { WhatsAppAlt } from './WhatsAppAlt';
+import { PrivacyPolicyNote } from '../../legal/PrivacyPolicyNote';
 
 const PHONE_FULL_LENGTH = 11;
 
@@ -185,6 +186,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                       <input id="acceptsPrivacy" type="checkbox" checked={values.acceptsPrivacy} aria-invalid={errors.acceptsPrivacy !== undefined} aria-describedby="acceptsPrivacyError" onChange={(event) => form.setField('acceptsPrivacy', event.target.checked)} />
                       <span>Aceito que meus dados sejam usados só para tratar este pedido (LGPD)</span>
                     </label>
+                    <PrivacyPolicyNote />
                     <span className="field-error" id="acceptsPrivacyError" role="alert">{errors.acceptsPrivacy ?? ''}</span>
                   </div>
                   </>

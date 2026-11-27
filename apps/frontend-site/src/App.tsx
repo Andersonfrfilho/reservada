@@ -11,6 +11,7 @@ import { SiteProvider } from './context/SiteContext';
 import { ROUTER_BASENAME } from './lib/constants';
 import { NewsListPage } from './news/NewsListPage';
 import { NewsPostPage } from './news/NewsPostPage';
+import { LegalPage } from './legal/LegalPage';
 import { ConfirmEmailPage } from './pages/ConfirmEmailPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { AccountPage } from './pages/AccountPage';
@@ -39,6 +40,9 @@ export function App(): ReactNode {
                 <Route path="produtos" element={<ProductsPage />} />
                 <Route path="detalhe" element={<DetailPage />} />
                 <Route path="nossa-historia" element={<AboutPage />} />
+                <Route path="privacidade" element={<LegalPage kind="privacy" />} />
+                <Route path="termos" element={<LegalPage kind="terms" />} />
+                <Route path="exclusao-de-dados" element={<LegalPage kind="deletion" />} />
                 <Route path="novidades" element={<NewsListPage />} />
                 <Route path="novidades/:slug" element={<NewsPostPage />} />
                 <Route path="*" element={<LandingPage />} />

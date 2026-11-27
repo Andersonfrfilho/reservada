@@ -76,6 +76,10 @@ export function ReservationsPage(): ReactNode {
     setOpenId(saved.id);
   }
 
+  function codeOf(id: string | undefined): string {
+    return list.data?.data.find((row) => row.id === id)?.code ?? 'reserva';
+  }
+
   async function handleBatch(status: ReservationStatus, label: string, isDestructive: boolean): Promise<void> {
     const ids = [...selectedIds];
     if (isDestructive) {
@@ -83,9 +87,9 @@ export function ReservationsPage(): ReactNode {
       if (!isConfirmed) return;
     }
     const results = await Promise.allSettled(ids.map((id) => changeReservationStatus(id, { status })));
-    const failed = results.filter((result) => result.status === 'rejected');
-    if (failed.length === 0) toast.success(`${ids.length} reserva(s) atualizada(s).`);
-    else toast.error(`${ids.length - failed.length} atualizada(s); ${failed.length} não puderam mudar (${errorMessage((failed[0] as PromiseRejectedResult).reason)}).`);
+    const failures = results.flatMap((result, index) => (result.status === 'rejected' ? [`${codeOf(ids[index])}: ${errorMessage(result.reason)}`] : []));
+    if (failures.length === 0) toast.success(`${ids.length} reserva(s) atualizada(s).`);
+    else toast.error(`${ids.length - failures.length} atualizada(s); ${failures.length} não puderam mudar — ${failures.join(' · ')}`);
     setSelectedIds(new Set());
     list.reload();
   }

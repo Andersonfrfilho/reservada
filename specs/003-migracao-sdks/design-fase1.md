@@ -329,7 +329,7 @@ para aplicar depois da publicação e do bump das três dependências.
   da mensagem mais antiga da tela como cursor, para a ordem `(createdAt, id)` valer ponta a ponta.
   **28 FECHADA (2026-11-26, `conversations-ui` 0.19.0, PR #25):** o painel envia `beforeId` junto com `before` (ms); a rota passou a aceitar `before` em milissegundos além de ISO (antes responderia 400).
 
-## Novidades: editor (aguarda PR)
+## Novidades: editor (publicado: content-ui 0.4.0, products-ui 0.5.0, conversations-ui 0.23.0)
 
 SDK PR #33 (`feat/content-ui-editor`): content-ui minor (barra de formatação, emoji, imagem no corpo por upload, seletor de arquivo em pt-BR, `showFormattingToolbar`, `renderDateTimeInput`), products-ui minor (`renderTimeInput`), conversations-ui minor (`renderDateInput`).
 
@@ -345,7 +345,7 @@ Pendente do mesmo PR (mesmo padrão, após publicar products-ui / conversations-
 - `ProductForm renderTimeInput={({ id, label, value, onChange }) => <Field…><TimeInput aria-label={label} value={value} onChange={onChange} /></Field>}`
 - `DocumentsWorkspace renderDateInput={({ label, value, onChange }) => <SingleDatePicker id={label} value={value} onChange={onChange} />}`
 
-## Editor de foto (aguarda PR)
+## Editor de foto (publicado: image-editor-ui 0.2.0, declarado no painel)
 
 Pedido do dono (2026-11-26): "cadê o editar foto?". Pacote geral novo `@adatechnology/image-editor-ui` 0.1.0, em PR rascunho
 no `adatechnology-packages` (#38, ramo `feat/image-editor-ui`). **Dependência pendente:** enquanto o PR não é mesclado e publicado
@@ -383,5 +383,5 @@ Pedido do dono: "em produtos falta paginação, lista zebrada com colunas e filt
 No painel: `CatalogPage` liga `listing` com `SelectMenu`/`MultiSelectMenu` (`renderSelect`/`renderMultiSelect`), estado na URL (`parseProductsListQuery`/`serializeProductsListQuery`) e aviso único por lote (`updateProducts`/`deleteProducts`).
 Encaixe de exportação pronto (`renderExport`), ainda sem ligar: falta a área `products` em `exports/exportRoutes.ts` (`listPath: '/v1/products'`) — é do agente do `ExportMenu`.
 
-**Bump pendente** (depois do merge e da publicação do PR): `@adatechnology/products-ui` 0.3.1 → **0.4.0**, `@adatechnology/catalog-module` 0.3.0 → **0.4.0**, `@adatechnology/catalog-contracts` 0.2.0 → **0.3.0**
-(minor de cada um pelo changeset; confirmar com `npm view`). Enquanto isso, os `dist` construídos estão sobrepostos no `node_modules` do worktree (`dist.orig` guarda o original); `CatalogPage.tsx` usa exports que só existem nessa versão.
+**Bump feito em 2026-11-26** (versões publicadas): `@adatechnology/products-ui` 0.3.1 → **0.4.0**, `@adatechnology/catalog-module` 0.3.0 → **0.4.0**, `@adatechnology/catalog-contracts` 0.2.0 → **0.3.0**
+(minor de cada um pelo changeset; confirmar com `npm view`). Sobreposições locais removidas; `CatalogPage.tsx` usa exports da versão publicada. Lacuna: `ProductsWorkspace` não repassa `renderTimeInput` ao `ProductForm`, e `DocumentsWorkspace renderDateInput` não é usado (`dateFilter={false}`, o período é o `PeriodFilter` do painel).

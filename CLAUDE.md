@@ -52,8 +52,12 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   seguida chama a equipe. Conversa do painel = sessão do módulo (`conversations.service.ts`).
   Contatos (nome) em `contacts`, atualizados pelo hook `onMessageReceived`. Simulador: `WHATSAPP_MODE=simulator`,
   `appSecret` aleatório por boot, número de teste com `0` na frente (`toPreviewContact`), sem rota de webhook.
-- SDKs da casa (versões exatas): `meta-whatsapp-contracts` 0.11.0, `meta-whatsapp-module` 0.14.0, `conversations-ui` 0.19.1,
-  `user-contracts` 0.5.0, `user-module`/`user-ui` 0.5.1, `products-ui` 0.3.1, `customer-module` 0.1.3, `customer-contracts` 0.1.1, `customers-ui` 0.1.0, `secret-envelope` 0.1.0.
+- SDKs da casa (versões exatas, todas do npm; sem sobreposição local de `dist`): api — `catalog-contracts` 0.3.0, `catalog-module` 0.4.0, `content-contracts` 0.2.0,
+  `content-module` 0.2.0, `customer-contracts` 0.1.1, `customer-module` 0.1.3, `meta-whatsapp-contracts` 0.13.0, `meta-whatsapp-module` 0.16.0, `module-http` 0.2.0,
+  `notification-module` 0.6.0, `secret-envelope` 0.1.0, `user-contracts` 0.5.0, `user-module` 0.5.1; painel — `content-contracts` 0.2.0, `content-ui` 0.4.0,
+  `conversations-ui` 0.23.0, `customers-ui` 0.1.0, `image-editor-ui` 0.2.0, `meta-whatsapp-contracts` 0.13.0, `notification-client` 0.5.0, `notification-ui` 0.7.12,
+  `products-ui` 0.5.0, `user-ui` 0.7.0; site — `content-contracts` 0.2.0, `content-ui` 0.4.0. Histórico: em 2026-11-26 o `dist` dos PRs #33-#41 do SDK ficou sobreposto
+  em `node_modules` até a publicação; foi removido no mesmo dia (`node_modules` recriado, `bun install --frozen-lockfile` passa).
 - Respostas rápidas (`meta-whatsapp-module` 0.14.0): rotas `/v1/whatsapp/quick-replies` (`modules/whatsapp/quickRepliesHttp.ts`, no `combineModuleHttp`);
   leitura com `conversations:manage`, escrita só com `bot:manage` (dono e gerente). Painel: picker na conversa e Robô → Respostas rápidas
   (`QuickRepliesWorkspace`). As respostas iniciais vêm do pacote da empresa (`quickReplies.json`, idempotente por atalho). Só texto.
@@ -99,7 +103,7 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
 - Migrations do app (`apps/api/drizzle`, 0000–0016, todas com snapshot e entrada no journal; `make db-migrate`): 0012 mesa, 0013 exceções de horário, 0014 perfil e certificado da empresa,
   0015 `media_versions`, 0016 `whatsapp_media_objects` e as tabelas da figurinha (`IF NOT EXISTS`, idempotente em bancos que já as tinham). Não há mais tabela criada fora do journal (`ensure*Table` removidos).
   Os SDKs rodam as próprias migrations antes (`runMigrations`). Para gerar: `cd apps/api && bunx drizzle-kit generate --name <nome>`.
-- Editor de foto (2026-11-26): `@adatechnology/image-editor-ui` (ainda sobreposto em `node_modules` do painel, PR draft no adatechnology-packages; **não** declarado no `package.json` até publicar, ver `design-fase1.md`).
+- Editor de foto (2026-11-26): `@adatechnology/image-editor-ui` 0.2.0 (npm, declarado no `package.json` do painel).
   Versões de foto em `media_versions` (original intacta, `is_current`, texto alternativo e ponto focal): `POST /v1/settings/photos/:kind/:id/versions` e `/revert`; `GET /v1/public/:slug/site` traz `photoDetails`
   e o site aplica `object-position`. Painel: `PhotoEditorDialog` em Fotos do site, Marca, Minha foto e Usuários.
 - Empresa (2026-11-26): página `/painel/empresa` com abas Identificação, Contato e endereço, Marca, Horário e Certificado (`CompanyPage`); `/v1/company*` exige a permissão `company:manage` (só o dono; a aba Horário também abre para o gerente). Nome fantasia = `tenants.name`; razão social, CNPJ (`isValidCnpj`, módulo puro compartilhado `shared/text/cnpj.ts`), inscrições, contato e endereço em `company_profiles`; cores e par de fontes em `site_settings.theme` (catálogo fechado `FONT_PAIRS`; vazio = visual do produto; o site e o painel aplicam em runtime por `applyTheme`, vindo de `theme` em `GET /v1/public/:slug/site`; cor principal = `--teal-dark`, apoio = `--peach`, contraste ≥ 4,5:1 conferido no servidor). Certificado A1 (.pfx/.p12): `PUT /v1/company/certificate` (multipart `file` + `password`) abre o PKCS#12 (`node-forge`), guarda arquivo e senha cifrados no `@adatechnology/secret-envelope` (AAD por empresa e campo) em `company_certificates`; a senha nunca volta. Chave: `SECRET_ENVELOPE_KEY` (32 bytes em base64, obrigatória fora de `NODE_ENV=test`) e `SECRET_ENVELOPE_KEY_ID`. Aviso de vencimento (30/7/1 dias e vencido, uma vez por marco) em `CertificateExpiryCheck` (laço diário com trava consultiva no Postgres); o envio ao dono é `notifyOwnersOfCertificate`, ainda sem o `notifyStaff` do painel ligado. O certificado serve à NFS-e (pacote futuro).
@@ -175,8 +179,7 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   (`modules/bot/shared/businessHoursSummary.ts`, pelo horário e exceções da empresa) valem em qualquer texto do robô e no catálogo do editor; "Quantas pessoas" é lista (1 a 6, 7 a 10, mais de 10, limitada pela
   capacidade dos pacotes; número digitado vale; `peopleNodes.ts`/`peopleActions.ts`); links são botão `cta_url` e "Como chegar" é localização nativa de `site_settings.location` (ações `send_cta_url`/`send_location`
   do SDK; `ctaUrlNode`/`locationNodes`); resumo em blocos com Confirmar/Corrigir/Cancelar (`summaryBuilders.ts`), código sozinho em monoespaçado, e a oferta única de mesa depois da hospedagem
-  (grafo `table`, `tableActions.ts`, mesma reserva `restaurant` do site). Textos já salvos de uma empresa não mudam sozinhos: "Restaurar padrão" em Robô → Textos. Depende das branches do SDK
-  `feat/flow-global-cancel-back` (PR draft #36) com o dist sobreposto em `node_modules` (backup `dist.orig`).
+  (grafo `table`, `tableActions.ts`, mesma reserva `restaurant` do site). Textos já salvos de uma empresa não mudam sozinhos: "Restaurar padrão" em Robô → Textos. Depende do `meta-whatsapp-module` 0.16.0 (palavras globais `cancel`/`back`, `cta_url` e localização; PR #36 do SDK).
 - Dinheiro em centavos inteiros (exato; a regra de banco proíbe ponto flutuante).
 
 ## SDKs da casa primeiro (regra, 2026-11-25)

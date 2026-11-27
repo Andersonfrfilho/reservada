@@ -64,7 +64,12 @@ export const reservations = pgTable(
     guestEmail: varchar('guest_email', { length: 200 }),
     checkIn: date('check_in', { mode: 'string' }).notNull(),
     checkOut: date('check_out', { mode: 'string' }),
+    // Total of people (`adults` + `children`); kept as the number the package rules and the lists compare.
     guests: integer('guests').notNull(),
+    adults: integer('adults').notNull().default(1),
+    children: integer('children').notNull().default(0),
+    // One age (0-17) per child, in the order of the child slots; its length always equals `children`.
+    childrenAges: jsonb('children_ages').$type<number[]>().notNull().default(sql`'[]'::jsonb`),
     // "HH:MM" (24h) of a table booking (`kind` restaurant); null for stays and events.
     reservedTime: varchar('reserved_time', { length: 5 }),
     notes: text('notes').notNull().default(''),
@@ -106,6 +111,7 @@ export const reservations = pgTable(
     check('reservations_billing_company_check', sql`${table.billingKind} = 'person' OR (${table.billingCnpj} IS NOT NULL AND ${table.billingLegalName} IS NOT NULL)`),
     index('reservations_tenant_billing_idx').on(table.tenantId, table.billingKind),
     check('reservations_guests_check', sql`${table.guests} > 0`),
+    check('reservations_party_check', sql`${table.adults} >= 1 AND ${table.children} >= 0 AND ${table.guests} = ${table.adults} + ${table.children}`),
     check('reservations_dates_check', sql`${table.checkOut} IS NULL OR ${table.checkOut} >= ${table.checkIn}`),
   ],
 );

@@ -19,6 +19,8 @@ const TRACKED_FIELDS: readonly TrackedField[] = [
   { field: 'checkOut', isValueHidden: false },
   { field: 'reservedTime', isValueHidden: false },
   { field: 'guests', isValueHidden: false },
+  { field: 'adults', isValueHidden: false },
+  { field: 'children', isValueHidden: false },
   { field: 'packageName', isValueHidden: false },
   { field: 'guestName', isValueHidden: false },
   { field: 'notes', isValueHidden: true },

@@ -190,6 +190,13 @@
       "when": 1795808132459,
       "tag": "0026_sticker_style",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1795808514382,
+      "tag": "0027_party_adults_children",
+      "breakpoints": true
     }
   ]
 }

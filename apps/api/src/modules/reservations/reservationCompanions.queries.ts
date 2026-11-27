@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { asc, count, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, eq, inArray } from 'drizzle-orm';
 
 import type { DatabaseExecutor } from '@/infra/database/connection';
 import { reservationCompanions } from '@/infra/database/schema';
 
-import { maskCompanionDocument, toCompanionView, type CompanionDocumentKind, type CompanionRow, type CompanionView } from './reservationCompanion.types';
+import { slotOfPosition, maskCompanionDocument, toCompanionView, type CompanionDocumentKind, type CompanionRow, type CompanionView } from './reservationCompanion.types';
 
 export async function listCompanionRows(params: { readonly executor: DatabaseExecutor; readonly reservationId: string }): Promise<CompanionRow[]> {
   return params.executor.select().from(reservationCompanions)
@@ -35,4 +35,13 @@ export async function listMaskedDocumentsByReservation(params: { readonly execut
     documentsByReservation.set(row.reservationId, [...(documentsByReservation.get(row.reservationId) ?? []), masked]);
   }
   return documentsByReservation;
+}
+
+// The age of a child companion is the one of the same child slot in the booking: rewritten whenever the ages change.
+export async function syncChildAges(params: { readonly executor: DatabaseExecutor; readonly reservationId: string; readonly childrenAges: readonly number[] }): Promise<void> {
+  const rows = (await listCompanionRows(params)).filter((row) => row.ageGroup === 'child');
+  for (const row of rows) {
+    const age = params.childrenAges[slotOfPosition(row)] ?? null;
+    if (age !== row.childAge) await params.executor.update(reservationCompanions).set({ childAge: age, updatedAt: new Date() }).where(and(eq(reservationCompanions.id, row.id)));
+  }
 }

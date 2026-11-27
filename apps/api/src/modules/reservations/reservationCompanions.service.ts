@@ -19,7 +19,7 @@ const GUEST_EDITABLE_STATUSES: readonly ReservationStatus[] = ['pending', 'confi
 // What is stored, without ids and timestamps: two saves of the same list compare equal.
 function fingerprint(companions: readonly (PreparedCompanion | CompanionRow)[]): string {
   return JSON.stringify(companions.map((companion) => [
-    companion.name, companion.ageGroup, companion.childAge, companion.dietaryNotes, companion.notes,
+    companion.position, companion.name, companion.ageGroup, companion.childAge, companion.dietaryNotes, companion.notes,
     companion.documentKind ?? null, companion.documentValue ?? null, companion.phone ?? null,
   ]));
 }
@@ -63,7 +63,10 @@ export class ReservationCompanionsService {
     const maximum = row.guests - 1;
     if (params.companions.length > maximum) throw new CompanionsLimitExceededError({ maximum });
     const previous = await listCompanionRows({ executor: this.database, reservationId: row.id });
-    const companions = prepareCompanions({ companions: params.companions, isCompany: row.billingKind === 'company', existing: previous });
+    const companions = prepareCompanions({
+      companions: params.companions, isCompany: row.billingKind === 'company', existing: previous,
+      party: { adults: row.adults, children: row.children, childrenAges: row.childrenAges },
+    });
     if (fingerprint(previous) === fingerprint(companions)) return previous.map(toCompanionView);
     const saved = await this.database.transaction(async (transaction) => {
       await transaction.delete(reservationCompanions).where(eq(reservationCompanions.reservationId, row.id));
@@ -83,6 +86,6 @@ export class ReservationCompanionsService {
 export async function insertCompanions(params: { readonly executor: DatabaseExecutor; readonly tenantId: string; readonly reservationId: string; readonly companions: readonly PreparedCompanion[] }): Promise<CompanionView[]> {
   if (params.companions.length === 0) return [];
   const inserted = await params.executor.insert(reservationCompanions)
-    .values(params.companions.map((companion, position) => ({ tenantId: params.tenantId, reservationId: params.reservationId, position, ...companion }))).returning();
+    .values(params.companions.map((companion) => ({ tenantId: params.tenantId, reservationId: params.reservationId, ...companion }))).returning();
   return inserted.sort((first, second) => first.position - second.position).map(toCompanionView);
 }

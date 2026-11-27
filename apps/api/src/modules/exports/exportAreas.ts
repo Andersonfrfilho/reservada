@@ -32,6 +32,9 @@ export const RESERVATION_COLUMNS: readonly ExportColumn<ReservationView>[] = [
   { header: 'Saída', kind: EXPORT_CELL_KIND.DATE, width: NARROW_WIDTH, value: (row) => row.checkOut },
   { header: 'Horário', kind: TEXT, width: NARROW_WIDTH, value: (row) => row.reservedTime },
   { header: 'Pessoas', kind: EXPORT_CELL_KIND.INTEGER, width: NARROW_WIDTH, value: (row) => row.guests },
+  { header: 'Adultos', kind: EXPORT_CELL_KIND.INTEGER, width: NARROW_WIDTH, value: (row) => row.adults },
+  { header: 'Crianças', kind: EXPORT_CELL_KIND.INTEGER, width: NARROW_WIDTH, value: (row) => row.children },
+  { header: 'Idades das crianças', kind: EXPORT_CELL_KIND.TEXT, width: NARROW_WIDTH, value: (row) => row.childrenAges.join(', ') },
   // Masked on purpose: an export leaves the panel, so the whole document never goes into it.
   { header: 'Documentos dos acompanhantes', kind: TEXT, width: WIDE_WIDTH, value: (row) => (row.companionDocumentsMasked.length > 0 ? row.companionDocumentsMasked.join(' | ') : null) },
   { header: 'Canal', kind: TEXT, width: NARROW_WIDTH, value: (row) => labelOf(EXPORT_LABEL.reservationChannel, row.channel) },

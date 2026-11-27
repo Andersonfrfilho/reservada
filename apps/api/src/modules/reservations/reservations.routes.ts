@@ -12,6 +12,10 @@ import { normalizePersonName } from '@adatechnology/document-intake';
 import { withDateRange } from '@/shared/time/dateRangeQuery';
 import { describeIsoDate } from '@/shared/time/dates';
 
+import { resolveParty } from '@/shared/booking/party';
+
+import { prepareCompanions } from './reservationCompanion.rules';
+import { companionInputSchema, MAXIMUM_COMPANIONS } from './reservationCompanion.types';
 import { BILLING_KINDS } from './reservationBilling.types';
 import { RESERVATION_CHANNELS, RESERVATION_KINDS, RESERVATION_STATUSES, type ReservationView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
@@ -27,7 +31,11 @@ const reservationFields = {
   guestEmail: z.string().trim().email('E-mail inválido').max(200).nullable(),
   checkIn: z.string().regex(DATE_PATTERN, 'Data inválida'),
   checkOut: z.string().regex(DATE_PATTERN, 'Data inválida').nullable(),
-  guests: z.number().int().min(1, 'Informe quantas pessoas').max(1000),
+  // Legacy total; adults + children (+ one age per child) is the way to send the group.
+  guests: z.number().int().min(1, 'Informe quantas pessoas').max(1000).optional(),
+  adults: z.number().int().min(1, 'Informe ao menos um adulto').max(1000).optional(),
+  children: z.number().int().min(0).max(1000).optional(),
+  childrenAges: z.array(z.number().int().min(0, 'Idade inválida').max(17, 'Criança tem até 17 anos')).max(1000).optional(),
   notes: z.string().trim().max(1000),
   // Occupancy profile of a package priced by profile (spec 006).
   priceOptionKey: z.string().trim().max(40).nullable().optional(),
@@ -39,6 +47,7 @@ export const reservationInputSchema = z.object({
   guestEmail: reservationFields.guestEmail.default(null),
   checkOut: reservationFields.checkOut.default(null),
   notes: reservationFields.notes.default(''),
+  companions: z.array(companionInputSchema).max(MAXIMUM_COMPANIONS).optional(),
 });
 
 const reservationPatchSchema = z.object(reservationFields).partial();
@@ -93,7 +102,10 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
       bodySchema: reservationInputSchema,
       handler: async (context) => {
         const actor = actorOf(context);
-        return { status: 201, data: await reservationsService.create({ tenantId: actor.tenantId, channel: 'panel', input: context.body, createdByStaffId: actor.actorId, ip: actor.ip }) };
+        const { companions: companionInputs, ...fields } = context.body;
+        const party = resolveParty(fields);
+        const companions = prepareCompanions({ companions: companionInputs ?? [], isCompany: false, existing: [], party });
+        return { status: 201, data: await reservationsService.create({ tenantId: actor.tenantId, channel: 'panel', input: { ...fields, ...party, companions }, createdByStaffId: actor.actorId, ip: actor.ip }) };
       },
     }),
     defineRoute({
@@ -104,8 +116,9 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
         const current = await reservationsService.findRow({ tenantId: actor.tenantId, reservationId: reservationId(context.params) });
         const input = {
           kind: current.kind as 'lodging' | 'event', packageId: current.packageId, guestName: current.guestName, guestPhone: current.guestPhone,
-          guestEmail: current.guestEmail, checkIn: current.checkIn, checkOut: current.checkOut, guests: current.guests, notes: current.notes,
+          guestEmail: current.guestEmail, checkIn: current.checkIn, checkOut: current.checkOut, notes: current.notes,
           ...stripUndefined(context.body),
+          ...resolveParty(hasPartyField(context.body) ? context.body : { adults: current.adults, children: current.children, childrenAges: current.childrenAges }),
         };
         return { data: await reservationsService.update({ ...actor, reservationId: current.id, input }) };
       },
@@ -135,6 +148,12 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
       },
     }),
   ];
+}
+
+const PARTY_FIELDS = ['guests', 'adults', 'children', 'childrenAges'] as const;
+
+function hasPartyField(body: Readonly<Record<string, unknown>>): boolean {
+  return PARTY_FIELDS.some((field) => body[field] !== undefined);
 }
 
 type Defined<TValue> = { [TKey in keyof TValue]?: Exclude<TValue[TKey], undefined> };

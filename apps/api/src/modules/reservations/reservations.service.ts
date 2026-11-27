@@ -22,7 +22,9 @@ import { applyDiscount } from '@/modules/campaigns/couponCode';
 import { resolveCoupon } from '@/modules/campaigns/campaigns.service';
 import { preparePackageBooking } from './reservationPackageRules';
 import type { CompanionView } from './reservationCompanion.types';
-import { countCompanionsByReservation, listCompanionViews, listMaskedDocumentsByReservation } from './reservationCompanions.queries';
+import { countCompanionsByReservation, listCompanionRows, listCompanionViews, listMaskedDocumentsByReservation, syncChildAges } from './reservationCompanions.queries';
+import { slotOfPosition } from './reservationCompanion.types';
+import { resolveParty, type Party } from '@/shared/booking/party';
 import { CompanionsLimitExceededError } from './reservationCompanions.errors';
 import { insertCompanions } from './reservationCompanions.service';
 import { BILLING_KIND, type BillingKind, type ResolvedBilling } from './reservationBilling.types';
@@ -92,11 +94,12 @@ export class ReservationsService {
 
   async create(params: CreateReservationParams): Promise<ReservationView> {
     const executor = params.executor ?? this.database;
-    const prepared = await preparePackageBooking({ executor, tenantId: params.tenantId, input: params.input, isQuote: params.requestType === 'quote' });
+    const party = resolveParty(params.input);
+    const prepared = await preparePackageBooking({ executor, tenantId: params.tenantId, input: { ...params.input, guests: party.guests }, isQuote: params.requestType === 'quote' });
     const input = { ...params.input, checkIn: prepared.checkIn, checkOut: prepared.checkOut };
     ensureDateOrder(input);
     const companions = input.companions ?? [];
-    if (companions.length > input.guests - 1) throw new CompanionsLimitExceededError({ maximum: input.guests - 1 });
+    if (companions.length > party.guests - 1) throw new CompanionsLimitExceededError({ maximum: party.guests - 1 });
     const { packageName } = prepared;
     // The percent comes from the campaign, never from the form; an invalid coupon refuses the request (400) before anything is stored.
     const coupon = input.couponCode ? await resolveCoupon({ executor, tenantId: params.tenantId, code: input.couponCode }) : undefined;
@@ -109,7 +112,8 @@ export class ReservationsService {
           tenantId: params.tenantId, code, contactId: contact.id, guestAccountId: params.guestAccountId ?? null,
           channel: params.channel, kind: input.kind, requestType: params.requestType ?? 'reservation', packageId: input.packageId, packageName,
           guestName: input.guestName.trim(), guestPhone: contact.phone, guestEmail: input.guestEmail?.trim().toLowerCase() || null,
-          checkIn: input.checkIn, checkOut: input.checkOut, guests: input.guests, reservedTime: input.reservedTime ?? null, notes: input.notes.trim(),
+          checkIn: input.checkIn, checkOut: input.checkOut, guests: party.guests, adults: party.adults, children: party.children, childrenAges: [...party.childrenAges],
+          reservedTime: input.reservedTime ?? null, notes: input.notes.trim(),
           priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
           couponCode: coupon?.couponCode ?? null, couponDiscountPercent: coupon?.discountPercent ?? null, discountedPriceCents,
           createdByStaffId: params.createdByStaffId ?? null, ...billingColumns(input.billing),
@@ -165,25 +169,28 @@ export class ReservationsService {
   async update(params: ActorParams & { readonly reservationId: string; readonly input: ReservationInput }): Promise<ReservationView> {
     const before = await this.findRow(params);
     const isQuote = before.requestType === 'quote';
+    const party = resolveParty(params.input);
     // The panel keeps the profile already chosen unless it sends another one.
     const prepared = await preparePackageBooking({
       executor: this.database, tenantId: params.tenantId, isQuote,
-      input: { ...params.input, priceOptionKey: params.input.priceOptionKey === undefined && params.input.packageId === before.packageId ? before.priceOptionKey : params.input.priceOptionKey },
+      input: { ...params.input, guests: party.guests, priceOptionKey: params.input.priceOptionKey === undefined && params.input.packageId === before.packageId ? before.priceOptionKey : params.input.priceOptionKey },
     });
     const input = { ...params.input, checkIn: prepared.checkIn, checkOut: prepared.checkOut };
     ensureDateOrder(input);
-    await this.ensureRoomForCompanions({ reservationId: params.reservationId, guests: input.guests });
+    await this.ensureRoomForCompanions({ reservationId: params.reservationId, party });
     const { packageName } = prepared;
     const contact = await this.contactsRepository.upsert({ executor: this.database, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
     const [row] = await guardOverlap(() => this.database.update(reservations).set({
       kind: input.kind, packageId: input.packageId, packageName, guestName: input.guestName.trim(), guestPhone: contact.phone,
       contactId: contact.id, guestEmail: input.guestEmail?.trim().toLowerCase() || null, checkIn: input.checkIn,
-      checkOut: input.checkOut, guests: input.guests, notes: input.notes.trim(), updatedAt: new Date(),
+      checkOut: input.checkOut, guests: party.guests, adults: party.adults, children: party.children, childrenAges: [...party.childrenAges],
+      notes: input.notes.trim(), updatedAt: new Date(),
       priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
       discountedPriceCents: before.couponDiscountPercent !== null && prepared.estimatedPriceCents !== null
         ? applyDiscount({ priceCents: prepared.estimatedPriceCents, discountPercent: before.couponDiscountPercent }) : null,
     }).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).returning());
     if (!row) throw new NotFoundError('Reserva');
+    await syncChildAges({ executor: this.database, reservationId: row.id, childrenAges: party.childrenAges });
     await recordAudit({
       executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
       action: AUDIT_ACTION.RESERVATION_UPDATED, targetKind: 'reservation', targetId: row.id,
@@ -231,9 +238,14 @@ export class ReservationsService {
   }
 
   // Lowering the head count below the companions already listed would leave a list the booking cannot hold.
-  private async ensureRoomForCompanions(params: { readonly reservationId: string; readonly guests: number }): Promise<void> {
-    const companionsCount = (await countCompanionsByReservation({ executor: this.database, reservationIds: [params.reservationId] })).get(params.reservationId) ?? 0;
-    if (companionsCount > params.guests - 1) throw new ValidationError(`Há ${companionsCount} acompanhantes nesta reserva: remova alguns antes de reduzir as pessoas`, { field: 'guests' });
+  private async ensureRoomForCompanions(params: { readonly reservationId: string; readonly party: Party }): Promise<void> {
+    const rows = await listCompanionRows({ executor: this.database, reservationId: params.reservationId });
+    const adultSlots = params.party.adults - 1;
+    const hasAdultOverflow = rows.some((row) => row.ageGroup === 'adult' && slotOfPosition(row) >= adultSlots);
+    const hasChildOverflow = rows.some((row) => row.ageGroup === 'child' && slotOfPosition(row) >= params.party.children);
+    if (hasAdultOverflow || hasChildOverflow) {
+      throw new ValidationError(`Há ${rows.length} acompanhantes nesta reserva: remova alguns antes de reduzir as pessoas`, { field: hasChildOverflow ? 'children' : 'adults' });
+    }
   }
 
   private async toView(params: { readonly tenantId: string; readonly row: ReservationRow; readonly executor: DatabaseExecutor }): Promise<ReservationView> {

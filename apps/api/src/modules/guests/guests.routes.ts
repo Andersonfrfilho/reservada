@@ -16,6 +16,7 @@ import type { SiteBookingsService } from '@/modules/reservations/siteBookings.se
 import type { ReservationClaimsService } from './reservationClaims.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { UnauthenticatedError, ValidationError } from '@/shared/errors/AppError';
+import { resolveParty } from '@/shared/booking/party';
 import { isValidCpf } from '@/shared/text/cpf';
 import { normalizePersonName } from '@adatechnology/document-intake';
 import { isValidIsoDate } from '@/shared/time/dates';
@@ -39,6 +40,8 @@ const accountLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
 const CPF_MESSAGE = 'Informe um CPF válido';
 const cpfSchema = z.string().trim().max(20).refine(isValidCpf, CPF_MESSAGE);
 const claimLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
+
+type PartyBody = { readonly guests?: number | undefined; readonly adults?: number | undefined; readonly children?: number | undefined; readonly childrenAges?: readonly number[] | undefined };
 
 const reservationRequestSchema = reservationInputSchema.extend({
   guestEmail: z.preprocess((value) => (value === '' ? null : value), z.string().trim().email('E-mail inválido').max(200).nullable().default(null)),
@@ -70,6 +73,12 @@ const slotFields = {
 };
 const tableBookingSchema = z.object({
   ...slotFields,
+  // Adults + children replace `people` (still accepted as a group of adults).
+  people: slotFields.people.optional(),
+  adults: z.number().int().min(1, 'Informe ao menos um adulto').max(MAXIMUM_TABLE_PEOPLE).optional(),
+  children: z.number().int().min(0).max(MAXIMUM_TABLE_PEOPLE).optional(),
+  childrenAges: z.array(z.number().int().min(0, 'Idade inválida').max(17, 'Criança tem até 17 anos')).max(MAXIMUM_TABLE_PEOPLE).optional(),
+  companions: z.array(companionInputSchema).max(MAXIMUM_COMPANIONS).optional(),
   guestName: z.string().trim().min(2, 'Informe o nome').max(120).transform(normalizePersonName),
   guestPhone: z.string().trim().min(8, 'Informe o telefone com DDD').max(30),
   guestEmail: z.preprocess((value) => (value === '' ? null : value), z.string().trim().email('E-mail inválido').max(200).nullable().default(null)),
@@ -128,11 +137,12 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
   }
 
   // Company and companion rules are checked before any account is linked: an invalid request leaves nothing behind.
-  async function prepareBooking(body: { readonly billing?: z.output<typeof billingRequestSchema> | undefined; readonly companions?: readonly z.output<typeof companionInputSchema>[] | undefined; readonly couponCode?: string | undefined }, tenantId: string) {
+  async function prepareBooking(body: PartyBody & { readonly billing?: z.output<typeof billingRequestSchema> | undefined; readonly companions?: readonly z.output<typeof companionInputSchema>[] | undefined; readonly couponCode?: string | undefined }, tenantId: string) {
     if (body.couponCode) await campaigns.validateCoupon({ tenantId, code: body.couponCode });
+    const party = resolveParty(body);
     const billing = body.billing ? await billingService.resolve(body.billing) : undefined;
-    const companions = prepareCompanions({ companions: body.companions ?? [], isCompany: billing !== undefined, existing: [] });
-    return { billing, companions };
+    const companions = prepareCompanions({ companions: body.companions ?? [], isCompany: billing !== undefined, existing: [], party });
+    return { billing, companions, ...party };
   }
 
   return [
@@ -157,9 +167,12 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
       handler: async (context) => {
         requestLimiter.consume(context.ip);
         const tenant = await tenantOf(context);
-        const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, ...booking } = context.body;
+        const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, people: typedPeople, adults, children, childrenAges, companions: companionInputs, ...slot } = context.body;
+        const party = resolveParty({ guests: adults === undefined ? typedPeople : undefined, adults, children, childrenAges });
+        if (party.guests > MAXIMUM_TABLE_PEOPLE) throw new ValidationError('Para mesas muito grandes, fale com a equipe', { field: 'adults' });
+        const companions = prepareCompanions({ companions: companionInputs ?? [], isCompany: false, existing: [], party });
         const { guestAccountId, cookies } = await resolveRequester({ context, tenantId: tenant.id, isCpfRequired: true, fields: context.body });
-        const result = await siteBookingsService.createTableBooking({ tenant, guestAccountId, ip: context.ip, booking });
+        const result = await siteBookingsService.createTableBooking({ tenant, guestAccountId, ip: context.ip, booking: { ...slot, ...party, people: party.guests, companions } });
         return { status: 201, data: result, ...(cookies ? { cookies } : {}) };
       },
     }),

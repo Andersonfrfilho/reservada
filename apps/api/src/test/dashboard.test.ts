@@ -121,7 +121,7 @@ describe('GET /v1/dashboard', () => {
     const before = await loadDashboard();
     const other = await new TenantsService(database).create(buildExtraTenantParams('outro-estabelecimento-dashboard'));
     await database.insert(reservations).values({
-      tenantId: other.id, code: 'DASH-OUT01', channel: 'panel', kind: 'lodging', guestName: 'De Outra Empresa', guestPhone: '00911110000', checkIn: TODAY, checkOut: '2031-04-12', guests: 2, status: 'confirmed',
+      tenantId: other.id, code: 'DASH-OUT01', channel: 'panel', kind: 'lodging', guestName: 'De Outra Empresa', guestPhone: '00911110000', checkIn: TODAY, checkOut: '2031-04-12', guests: 2, adults: 2, status: 'confirmed',
     });
     const after = await loadDashboard();
     expect(after.agenda).toEqual(before.agenda);

@@ -7,6 +7,7 @@ import { availableItems } from '@/modules/whatsapp/flows/flowContext';
 import type { Tenant } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 
+import type { PreparedCompanion } from './reservationCompanion.rules';
 import type { ReservationView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
 import { assertTableSlot } from './tableBookingHours';
@@ -20,6 +21,7 @@ export type TableBookingParams = {
   readonly booking: {
     readonly guestName: string; readonly guestPhone: string; readonly guestEmail: string | null;
     readonly date: string; readonly time: string; readonly people: number; readonly notes: string;
+    readonly adults: number; readonly children: number; readonly childrenAges: readonly number[]; readonly companions: readonly PreparedCompanion[];
     readonly items: readonly SiteOrderLine[];
   };
 };
@@ -58,7 +60,8 @@ export class SiteBookingsService {
         executor: transaction, tenantId: tenant.id, channel: 'site', guestAccountId: params.guestAccountId, ip: params.ip,
         input: {
           kind: 'restaurant', packageId: null, guestName: booking.guestName, guestPhone: booking.guestPhone, guestEmail: booking.guestEmail,
-          checkIn: booking.date, checkOut: null, guests: booking.people, reservedTime: booking.time, notes: booking.notes,
+          checkIn: booking.date, checkOut: null, guests: booking.people, adults: booking.adults, children: booking.children, childrenAges: booking.childrenAges,
+          companions: booking.companions, reservedTime: booking.time, notes: booking.notes,
         },
       });
       if (lines.length === 0) return { reservation, orderId: undefined, orderCode: null };

@@ -72,6 +72,16 @@ async function applyOutcome(params: { readonly service: ReservationsService; rea
   return decided;
 }
 
+const DEMO_CHILD_AGES = [3, 7, 10, 5, 12] as const;
+
+// Some groups of three or more come with one child, so the panel, the exports and the site show both shapes.
+function demoPartyOf(params: { readonly guests: number; readonly index: number }): { readonly adults: number; readonly children: number; readonly childrenAges: number[] } {
+  const hasChild = params.guests >= 3 && params.index % 3 === 1;
+  return hasChild
+    ? { adults: params.guests - 1, children: 1, childrenAges: [DEMO_CHILD_AGES[params.index % DEMO_CHILD_AGES.length] ?? 6] }
+    : { adults: params.guests, children: 0, childrenAges: [] };
+}
+
 export async function seedDemoReservations(params: { readonly database: Database; readonly tenantId: string; readonly staffId: string | undefined; readonly isFutureBlocking: boolean }): Promise<DemoReservationsResult> {
   const { database, tenantId } = params;
   const service = new ReservationsService(database, new ContactsRepository(), new RealtimeHub());
@@ -91,7 +101,7 @@ export async function seedDemoReservations(params: { readonly database: Database
       executor: database, tenantId, channel: CHANNELS[index % CHANNELS.length] ?? 'site',
       input: {
         kind: spec.kind, packageId: chosen?.id ?? null, guestName: person.name, guestPhone: person.phone, guestEmail: person.email, checkIn: stay.checkIn,
-        checkOut: spec.kind === 'restaurant' ? null : stay.checkOut, guests: stay.guests, notes: NOTES[index % NOTES.length] ?? '',
+        checkOut: spec.kind === 'restaurant' ? null : stay.checkOut, guests: stay.guests, ...demoPartyOf({ guests: stay.guests, index }), notes: NOTES[index % NOTES.length] ?? '',
         ...(stay.priceOptionKey ? { priceOptionKey: stay.priceOptionKey } : {}),
         ...(spec.kind === 'restaurant' ? { reservedTime: TABLE_TIMES[index % TABLE_TIMES.length] ?? '12:30' } : {}),
       },

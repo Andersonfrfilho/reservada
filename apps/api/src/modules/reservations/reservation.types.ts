@@ -30,6 +30,10 @@ export type ReservationInput = {
   readonly checkIn: string;
   readonly checkOut: string | null;
   readonly guests: number;
+  // Optional: absent = `guests` adults and no child; present, `guests` must be adults + children and `childrenAges` has one age per child.
+  readonly adults?: number | undefined;
+  readonly children?: number | undefined;
+  readonly childrenAges?: readonly number[] | undefined;
   readonly notes: string;
   readonly reservedTime?: string | null;
   // Occupancy profile of a package priced by profile (spec 006); undefined on update keeps the stored one.
@@ -58,6 +62,9 @@ export type ReservationView = {
   readonly checkIn: string;
   readonly checkOut: string | null;
   readonly guests: number;
+  readonly adults: number;
+  readonly children: number;
+  readonly childrenAges: readonly number[];
   readonly reservedTime: string | null;
   readonly notes: string;
   readonly priceOptionLabel: string | null;
@@ -108,6 +115,9 @@ export function toReservationView(params: {
     checkIn: row.checkIn,
     checkOut: row.checkOut,
     guests: row.guests,
+    adults: row.adults,
+    children: row.children,
+    childrenAges: row.childrenAges,
     reservedTime: row.reservedTime,
     notes: row.notes,
     priceOptionLabel: row.priceOptionLabel,

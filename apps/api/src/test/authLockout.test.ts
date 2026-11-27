@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
-import { auditEvents, authLockouts } from '@/infra/database/schema';
+import { auditEvents, loginLockouts } from '@/infra/database/schema';
 import { AUTH_CEILING, PUBLIC_CEILING, createRouter } from '@/infra/http/router';
 import { defineRoute, ROUTE_AUTH } from '@/infra/http/http.types';
 import { GuestsService } from '@/modules/guests/guests.service';
@@ -66,7 +66,7 @@ describe('guest login lockout', () => {
     expect(Number(locked.headers.get('retry-after'))).toBeLessThanOrEqual(15 * 60);
     expect((locked.body['error'] as { message: string }).message).toMatch(/Muitas tentativas\. Tente de novo em 1[45] min\./);
 
-    await database.update(authLockouts).set({ lockedUntil: new Date(Date.now() - 1000) }).where(eq(authLockouts.scope, LOCKOUT_SCOPE.GUEST));
+    await database.update(loginLockouts).set({ lockedUntil: new Date(Date.now() - 1000) }).where(eq(loginLockouts.scope, LOCKOUT_SCOPE.GUEST));
     const second = await failGuest({ phone: guest.phone, wrongPassword: guest.wrongPassword, times: 5 });
     expect(second.at(-1)).toBe(429);
     const stillLocked = await guestLogin({ phone: guest.phone, password: guest.password });
@@ -169,7 +169,7 @@ describe('staff login lockout', () => {
   test('the staff lock is persisted: it escalates to 30 min on the next round', async () => {
     const other = 'escalada@teste.local';
     for (let attempt = 0; attempt < 5; attempt += 1) await staffLogin('errada-123', other);
-    await database.update(authLockouts).set({ lockedUntil: new Date(Date.now() - 1000) }).where(eq(authLockouts.scope, LOCKOUT_SCOPE.STAFF));
+    await database.update(loginLockouts).set({ lockedUntil: new Date(Date.now() - 1000) }).where(eq(loginLockouts.scope, LOCKOUT_SCOPE.STAFF));
     const statuses: number[] = [];
     for (let attempt = 0; attempt < 5; attempt += 1) statuses.push((await staffLogin('errada-123', other)).status);
     expect(statuses.at(-1)).toBe(429);

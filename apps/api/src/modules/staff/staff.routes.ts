@@ -12,7 +12,9 @@ import { auditEvents } from '@/infra/database/schema';
 import { ROUTE_AUTH, defineRoute, type RequestContext, type RouteDefinition, type StaffPrincipal } from '@/infra/http/http.types';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
-import { UnauthenticatedError } from '@/shared/errors/AppError';
+import { LOCKOUT_SCOPE, LoginLockoutService, type LockoutSubject } from '@/modules/security/loginLockout.service';
+import { SECURITY_AUDIT_ACTION, maskEmail, recordSecurityEvent } from '@/modules/security/securityAudit';
+import { RateLimitedError, UnauthenticatedError } from '@/shared/errors/AppError';
 import { buildOrderBy, sortFields } from '@/shared/http/listQuery';
 import { escapeLike } from '@/shared/text/searchFilter';
 import { timestampColumnInRange, withDateRange } from '@/shared/time/dateRangeQuery';
@@ -49,6 +51,28 @@ export function actorOf(context: RequestContext<unknown, unknown>): { tenantId: 
 export function buildStaffRoutes(dependencies: StaffRoutesDependencies): RouteDefinition[] {
   const { userModule, staffUsersService, tenantsService, database } = dependencies;
   const { useCases } = userModule;
+  const lockout = new LoginLockoutService(database, environment.JWT_SECRET);
+
+  // The module locks a real account for a fixed 15 min; this adds the escalation (30 min, 1 h ... 24 h) and also covers e-mails that do not exist.
+  async function authenticate(params: { readonly subject: LockoutSubject; readonly email: string; readonly password: string; readonly rememberMe: boolean | undefined; readonly ip: string }) {
+    const { subject } = params;
+    await lockout.assertNotLocked(subject);
+    const session = await useCases.authenticateLocal.execute({
+      email: params.email, password: params.password, companyId: subject.tenantId, ipAddress: params.ip,
+      ...(params.rememberMe === undefined ? {} : { rememberMe: params.rememberMe }),
+    }).catch(async (error: unknown) => {
+      if (!(error instanceof ModuleInvalidCredentialsError)) return toAppError(error);
+      const outcome = await lockout.registerFailure(subject);
+      if (!outcome.hasJustLocked || !outcome.lockedUntil) return toAppError(error);
+      await recordSecurityEvent({
+        executor: database, tenantId: subject.tenantId, actorKind: 'staff', action: SECURITY_AUDIT_ACTION.STAFF_LOCKOUT, ip: params.ip,
+        targetKind: 'staff_email', targetId: maskEmail(params.email), metadata: { lockLevel: outcome.lockLevel, lockedUntil: outcome.lockedUntil.toISOString() },
+      });
+      throw new RateLimitedError(Math.ceil((outcome.lockedUntil.getTime() - Date.now()) / 1000));
+    });
+    await lockout.clear(subject);
+    return session;
+  }
 
   // The remember-me choice lives on the refresh token (`session.rememberMe`); the cookie value is only the token, and `false` is a session cookie.
   async function sessionResult(session: UserSession) {
@@ -87,10 +111,10 @@ export function buildStaffRoutes(dependencies: StaffRoutesDependencies): RouteDe
         loginFloodLimiter.consume(context.ip);
         loginLimiter.consume(`${context.ip}:${context.body.email.toLowerCase()}`);
         const tenant = await tenantsService.findBySlug(environment.DEFAULT_TENANT_SLUG);
-        const session = await useCases.authenticateLocal.execute({
-          email: context.body.email.toLowerCase(), password: context.body.password, companyId: tenant.id, ipAddress: context.ip,
-          ...(context.body.rememberMe === undefined ? {} : { rememberMe: context.body.rememberMe }),
-        }).catch(toAppError);
+        const email = context.body.email.toLowerCase();
+        const session = await authenticate({
+          subject: { tenantId: tenant.id, scope: LOCKOUT_SCOPE.STAFF, identifier: email }, email, password: context.body.password, rememberMe: context.body.rememberMe, ip: context.ip,
+        });
         return sessionResult(session);
       },
     }),

@@ -54,6 +54,7 @@ function buildWebhookRoutes(dependencies: WhatsAppRoutesDependencies): RouteDefi
           });
           return { response: new Response(challenge, { headers: { 'content-type': 'text/plain; charset=utf-8' } }) };
         } catch {
+          invalidSignatureLimiter.consume(context.ip);
           return { response: new Response('forbidden', { status: 403 }) };
         }
       },

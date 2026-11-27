@@ -9,10 +9,16 @@ import { createLogger } from '@/shared/logging/logger';
 
 import { parseCookies, serializeCookie } from './cookies';
 import { ROUTE_AUTH, type RequestFormData, type GuestPrincipal, type HttpResult, type RequestContext, type RouteDefinition, type StaffPrincipal } from './http.types';
+import { createRateLimiter } from './rateLimiter';
 import { SECURITY_HEADERS } from './securityHeaders.constant';
 
 const logger = createLogger('http.router');
 const MAX_JSON_BODY_BYTES = 1_000_000;
+// Flood ceilings per IP, above any honest use (a page of the site loads a few dozen public files); the tight limits live on each route.
+const PUBLIC_PATH_PREFIX = '/v1/public/';
+const AUTH_PATH_PREFIX = '/v1/auth/';
+export const PUBLIC_CEILING = { limit: 600, windowMs: 60_000 } as const;
+export const AUTH_CEILING = { limit: 120, windowMs: 60_000 } as const;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type CompiledRoute = {
@@ -36,6 +42,8 @@ export type Router = {
 };
 
 export function createRouter(dependencies: RouterDependencies): Router {
+  const publicCeiling = createRateLimiter(PUBLIC_CEILING);
+  const authCeiling = createRateLimiter(AUTH_CEILING);
   const compiled: CompiledRoute[] = dependencies.routes.map((route) => ({ route, segments: splitPath(route.path) }));
 
   async function handle(request: Request, ip: string): Promise<Response | undefined> {
@@ -45,6 +53,8 @@ export function createRouter(dependencies: RouterDependencies): Router {
     const corsHeaders = buildCorsHeaders({ origin, allowedOrigins: dependencies.allowedOrigins });
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
     try {
+      if (url.pathname.startsWith(PUBLIC_PATH_PREFIX)) publicCeiling.consume(ip);
+      if (url.pathname.startsWith(AUTH_PATH_PREFIX)) authCeiling.consume(ip);
       const match = matchRoute({ compiled, method: request.method, pathname: url.pathname });
       if (!match && dependencies.fallback?.match(request)) return withHeaders({ response: await dependencies.fallback.handle(request), headers: corsHeaders });
       if (!match) return jsonResponse({ status: 404, payload: errorPayload(ERROR_CODES.NOT_FOUND, 'Rota não encontrada'), headers: corsHeaders });

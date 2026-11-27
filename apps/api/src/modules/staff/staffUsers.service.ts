@@ -4,9 +4,11 @@ import type { UserModule } from '@adatechnology/user-module';
 import { users } from '@adatechnology/user-module/schema';
 import { eq, sql } from 'drizzle-orm';
 
+import { environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
 import { detectImageMime } from '@/modules/catalog/productImages';
 import { DatabaseTenantMediaStore } from '@/modules/media/tenantMedia.store';
+import { LOCKOUT_SCOPE, LoginLockoutService } from '@/modules/security/loginLockout.service';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 
 import { AUDIT_ACTION, recordAudit } from './shared/audit';
@@ -64,7 +66,11 @@ function toListItem(profile: UserProfile): StaffListItem {
 
 // The team lives in `user-module` (audience `staff`); the Reservada keeps its roles, the last-owner rule and the audit.
 export class StaffUsersService {
-  constructor(private readonly database: Database, private readonly userModule: UserModule) {}
+  private readonly lockout: LoginLockoutService;
+
+  constructor(private readonly database: Database, private readonly userModule: UserModule) {
+    this.lockout = new LoginLockoutService(database, environment.JWT_SECRET);
+  }
 
   async list(tenantId: string): Promise<StaffListItem[]> {
     const page = await this.userModule.useCases.listUsers.execute({ companyId: tenantId, page: 1, perPage: TEAM_PAGE_SIZE });
@@ -124,6 +130,7 @@ export class StaffUsersService {
         ...(params.unlock ? { unlock: true } : {}),
       })
       : await useCases.getProfile.execute({ id: current.id, companyId: params.tenantId });
+    if (params.unlock) await this.clearLockout({ tenantId: params.tenantId, email: current.email });
     await recordAudit({
       executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
       action: params.status === STAFF_STATUS.INACTIVE ? AUDIT_ACTION.STAFF_DEACTIVATED : AUDIT_ACTION.STAFF_UPDATED,
@@ -132,12 +139,17 @@ export class StaffUsersService {
     return toListItem(updated);
   }
 
+  private clearLockout(params: { readonly tenantId: string; readonly email: string }): Promise<void> {
+    return this.lockout.clear({ tenantId: params.tenantId, scope: LOCKOUT_SCOPE.STAFF, identifier: params.email.toLowerCase() });
+  }
+
   // Another user's password, set by the owner; the module revokes that user's sessions and clears a lockout.
   async resetPassword(params: Actor & { readonly staffId: string; readonly password: string }): Promise<void> {
     const target = await this.findProfile({ tenantId: params.tenantId, staffId: params.staffId });
     await this.userModule.useCases.setUserPassword.execute({
       id: target.id, password: params.password, companyId: params.tenantId, actorUserId: params.actorId,
     });
+    await this.clearLockout({ tenantId: params.tenantId, email: target.email });
     await recordAudit({
       executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
       action: AUDIT_ACTION.STAFF_PASSWORD_RESET, targetKind: 'staff', targetId: target.id,

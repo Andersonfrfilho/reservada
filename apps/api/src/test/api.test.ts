@@ -167,9 +167,10 @@ describe('A5.1 A5.3 staff access', () => {
   test('five wrong passwords lock the account', async () => {
     const attempt = () => context.request({ method: 'POST', path: '/v1/auth/login', body: { email: 'recepcao@teste.local', password: 'errada-123' }, ip: 'lock-test' });
     await context.request({ method: 'POST', path: '/v1/staff', token: ownerToken, body: { name: 'Recepção', email: 'recepcao@teste.local', password: 'recepcao-123', role: 'front_desk' } });
-    for (let index = 0; index < 5; index += 1) expect((await attempt()).status).toBe(401);
+    for (let index = 0; index < 4; index += 1) expect((await attempt()).status).toBe(401);
+    expect((await attempt()).status).toBe(429);
     const rightPassword = await context.request({ method: 'POST', path: '/v1/auth/login', body: { email: 'recepcao@teste.local', password: 'recepcao-123' }, ip: 'lock-test' });
-    expect(rightPassword.status).toBe(401);
+    expect(rightPassword.status).toBe(429);
     const audit = dataOf<{ action: string }[]>((await context.request({ method: 'GET', path: '/v1/audit', token: ownerToken })).body);
     expect(audit.map((entry) => entry.action)).toContain('staff.locked');
   });

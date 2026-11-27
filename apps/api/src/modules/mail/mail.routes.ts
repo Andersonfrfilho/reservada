@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { and, count, desc, eq } from 'drizzle-orm';
+import sharp from 'sharp';
 import { z } from 'zod';
 
 import { EMAIL_MODE, type Environment } from '@/config/environment';
@@ -36,12 +37,18 @@ export type MailRoutesDependencies = {
   readonly previews?: TemplatePreviewStore;
 };
 
+const EMAIL_LOGO_HEIGHT_PX = 48;
+const PNG_MIME = 'image/png';
+
 export async function findEmailLogo(params: { readonly tenantsService: TenantsService; readonly mediaStore: TenantMediaStore; readonly tenantId: string }) {
   const tenant = await params.tenantsService.findById(params.tenantId);
   const mediaId = tenant.siteSettings.brand?.lightId ?? tenant.siteSettings.brand?.logoId;
   const media = mediaId ? await params.mediaStore.find({ tenantId: tenant.id, mediaId }) : undefined;
-  // E-mail clients do not draw SVG: those logos fall back to the initials block.
-  return media && media.mime !== SVG_MIME ? media : undefined;
+  if (!media) return undefined;
+  if (media.mime !== SVG_MIME) return media;
+  // E-mail clients do not draw SVG: the (already vetted) SVG logo goes out as a PNG.
+  const bytes = await sharp(Buffer.from(media.bytes), { density: 300 }).resize({ height: EMAIL_LOGO_HEIGHT_PX * 2 }).png().toBuffer();
+  return { bytes, mime: PNG_MIME };
 }
 
 export function buildMailRoutes(dependencies: MailRoutesDependencies): RouteDefinition[] {

@@ -26,6 +26,7 @@ import { EmbedSnippet } from './site/EmbedSnippet';
 import { usePreviewSplit } from './site/preview/usePreviewSplit';
 import { SitePreview } from './site/SitePreview';
 import { buildPreviewPayload } from './site/buildPreviewOverrides';
+import { LegalPagesEditor } from './site/LegalPagesEditor';
 import { LocationEditor, toLocationDraft, toLocationInput, validateLocationDraft, type LocationDraft } from './site/LocationEditor';
 
 // A scroll right after a focus is the browser bringing the field into view, not the owner moving to another section.
@@ -166,6 +167,7 @@ export function SitePage(): ReactNode {
               </section>
               <LocationEditor value={locationDraft} errors={errors} onChange={setLocationDraft} />
               <AnnouncementEditor value={settings.announcement} errors={errors} onChange={(announcement) => setSettings({ ...settings, announcement })} />
+              <LegalPagesEditor />
               {staff ? <EmbedSnippet tenantSlug={staff.tenant.slug} announcement={settings.announcement} /> : null}
             </div>
             <SitePreview payload={previewPayload} focus={previewField} refreshKey={photosVersion} split={split} />

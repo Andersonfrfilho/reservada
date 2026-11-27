@@ -27,6 +27,7 @@ const CompanyPage = lazy(() => import('@/pages/CompanyPage').then((module) => ({
 const SitePage = lazy(() => import('@/pages/SitePage').then((module) => ({ default: module.SitePage })));
 const StaffPage = lazy(() => import('@/pages/StaffPage').then((module) => ({ default: module.StaffPage })));
 const AuditPage = lazy(() => import('@/pages/AuditPage').then((module) => ({ default: module.AuditPage })));
+const PrivacyPage = lazy(() => import('@/pages/PrivacyPage').then((module) => ({ default: module.PrivacyPage })));
 
 const HOME_BY_PERMISSION: [string, string][] = [
   ['conversations:manage', '/conversas'],
@@ -82,6 +83,7 @@ export function App(): ReactNode {
           <Route path="site" element={<Protected permission="settings:manage"><SitePage /></Protected>} />
           <Route path="campanhas" element={<Protected permission="settings:manage"><CampaignsPage /></Protected>} />
           <Route path="usuarios" element={<Protected permission="staff:manage"><StaffPage /></Protected>} />
+          <Route path="privacidade" element={<Protected permission="customers:write"><PrivacyPage /></Protected>} />
           <Route path="atividade" element={<Protected permission="audit:read"><AuditPage /></Protected>} />
           <Route path="*" element={<HomeRedirect />} />
         </Route>

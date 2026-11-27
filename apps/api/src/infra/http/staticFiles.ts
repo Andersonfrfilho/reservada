@@ -5,6 +5,7 @@ import { resolve, sep } from 'node:path';
 import type { TenantMedia } from '@/modules/media/tenantMedia.store';
 import { DEFAULT_SITE_BASE_PATH } from '@/modules/site/sitePath';
 
+import { isEnvironmentFaviconFile, renderEnvironmentFavicon, type EnvironmentFaviconFile } from './environmentFavicon';
 import { PANEL_CONTENT_SECURITY_POLICY, SECURITY_HEADERS, SITE_CONTENT_SECURITY_POLICY } from './securityHeaders.constant';
 
 type StaticMount = {
@@ -26,6 +27,8 @@ export type StaticHandlerParams = {
   readonly siteBasePath?: string;
   // The company's own tab icon, when it uploaded one; without it the product's default favicon is served.
   readonly loadTenantFavicon?: () => Promise<TenantMedia | undefined>;
+  // Outside production the tab icon gets the 🚧 variant (favicon-staging.svg and friends); in production those paths do not exist.
+  readonly isEnvironmentMarked?: boolean;
 };
 
 export function createStaticHandler(params: StaticHandlerParams): (request: Request) => Promise<Response | undefined> {
@@ -82,6 +85,7 @@ async function serveFromMount(params: { readonly mount: StaticMount; readonly pa
     return new Response('Not found', { status: 404 });
   }
   if (relative === FAVICON_FILE) return serveFavicon({ ...params, defaultPath: resolve(mount.root, FAVICON_FILE) });
+  if (isEnvironmentFaviconFile(relative)) return serveEnvironmentFavicon({ ...params, file: relative, defaultPath: resolve(mount.root, FAVICON_FILE) });
   const candidate = resolve(mount.root, relative || INDEX_FILE);
   const isInsideRoot = candidate === mount.root || candidate.startsWith(`${mount.root}${sep}`);
   const isAsset = relative.startsWith('assets/');
@@ -142,4 +146,20 @@ async function serveFavicon(params: StaticHandlerParams & { readonly defaultPath
   headers.set('content-type', icon.mime);
   if (icon.mime === 'image/svg+xml') headers.set('content-security-policy', TENANT_SVG_CONTENT_SECURITY_POLICY);
   return new Response(new Uint8Array(icon.bytes), { headers });
+}
+
+async function serveEnvironmentFavicon(params: StaticHandlerParams & { readonly file: EnvironmentFaviconFile; readonly defaultPath: string; readonly request: Request }): Promise<Response> {
+  if (!params.isEnvironmentMarked) return new Response('Not found', { status: 404 });
+  const tenantFavicon = await params.loadTenantFavicon?.();
+  const defaultFile = Bun.file(params.defaultPath);
+  if (!tenantFavicon && !(await defaultFile.exists())) return new Response('Not found', { status: 404 });
+  const icon = tenantFavicon ?? { mime: 'image/svg+xml', bytes: Buffer.from(await defaultFile.arrayBuffer()) };
+  const rendered = await renderEnvironmentFavicon({ icon, file: params.file });
+  const headers = new Headers(SECURITY_HEADERS);
+  headers.set('cache-control', SHORT_CACHE);
+  headers.set('etag', `"env-${createHash('sha256').update(rendered.bytes).digest('hex').slice(0, 32)}"`);
+  if (params.request.headers.get('if-none-match') === headers.get('etag')) return new Response(null, { status: 304, headers });
+  headers.set('content-type', rendered.mime);
+  headers.set('content-security-policy', TENANT_SVG_CONTENT_SECURITY_POLICY);
+  return new Response(new Uint8Array(rendered.bytes), { headers });
 }

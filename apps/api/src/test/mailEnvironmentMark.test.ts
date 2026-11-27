@@ -35,6 +35,14 @@ describe('e-mail outside production', () => {
     expect(message?.headers).toEqual({ [ENVIRONMENT_HEADER]: appEnvironment });
   });
 
+  test('the banner wording is the house one, with the 🚧, in the HTML and in the text part', async () => {
+    const { driver, sent } = recordingDriver();
+    await withEnvironmentMark(driver, 'staging').send(MESSAGE);
+    expect(ENVIRONMENT_BANNER_TEXT).toBe('🚧 Ambiente de homologação — dados de teste');
+    expect(sent[0]?.html).toContain('>🚧 Ambiente de homologação — dados de teste</td>');
+    expect(sent[0]?.text.split('\n')[0]).toBe('[🚧 Ambiente de homologação — dados de teste]');
+  });
+
   test('production sends the message untouched, with no tags', async () => {
     const { driver, sent } = recordingDriver();
     await withEnvironmentMark(driver, 'production').send(MESSAGE);

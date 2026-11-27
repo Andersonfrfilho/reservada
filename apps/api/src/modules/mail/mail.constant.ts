@@ -40,7 +40,7 @@ export const MAIL_ASSET_TTL_SECONDS = 24 * 60 * 60;
 
 // Outside production every e-mail is marked: same wording and colours as the panel's EnvironmentBanner.
 export const ENVIRONMENT_SUBJECT_PREFIX = '[Teste] ';
-export const ENVIRONMENT_BANNER_TEXT = 'Ambiente de homologação — dados de teste';
+export const ENVIRONMENT_BANNER_TEXT = '🚧 Ambiente de homologação — dados de teste';
 export const ENVIRONMENT_BANNER_STYLE = { background: '#fff1c2', color: '#5c3d00', border: '#e6c866' } as const;
 export const ENVIRONMENT_TAG = 'env';
 export const ENVIRONMENT_HEADER = 'X-Environment';

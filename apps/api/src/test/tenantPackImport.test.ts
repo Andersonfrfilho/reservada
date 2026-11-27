@@ -70,7 +70,8 @@ async function writePack(parts: { readonly tenantFile?: unknown; readonly packag
 
 const totals = (report: TenantPackReport) => ENTITY_KINDS.reduce((sum, kind) => ({
   created: sum.created + report[kind].created, updated: sum.updated + report[kind].updated, unchanged: sum.unchanged + report[kind].unchanged,
-}), { created: 0, updated: 0, unchanged: 0 });
+  removed: sum.removed + report[kind].removed,
+}), { created: 0, updated: 0, unchanged: 0, removed: 0 });
 
 async function imageCount(tenantId: string): Promise<number> {
   const [row] = await database.select({ total: count() }).from(productImages).where(eq(productImages.tenantId, tenantId));
@@ -92,7 +93,7 @@ describe('T3.1 tenant-pack/v1 import', () => {
     directory = await mkdtemp(join(tmpdir(), 'tenant-pack-'));
     await writePack();
     const { report } = await importer.import({ directory, isDryRun: true, owner: OWNER });
-    expect(report.tenant).toEqual({ created: 1, updated: 0, unchanged: 0 });
+    expect(report.tenant).toEqual({ created: 1, updated: 0, unchanged: 0, removed: 0 });
     expect(report.packages.created).toBe(2);
     expect(report.owner.created).toBe(1);
     expect(await new TenantsService(database).findBySlugOrUndefined(SLUG)).toBeUndefined();
@@ -114,7 +115,7 @@ describe('T3.1 tenant-pack/v1 import', () => {
     expect(imagesAfterFirst).toBe(4);
 
     const second = await importer.import({ directory, isDryRun: false, owner: OWNER });
-    expect(totals(second.report)).toEqual({ created: 0, updated: 0, unchanged: totals(second.report).unchanged });
+    expect(totals(second.report)).toEqual({ created: 0, updated: 0, unchanged: totals(second.report).unchanged, removed: 0 });
     expect(second.report.packages.unchanged).toBe(2);
     expect(await imageCount(created.id)).toBe(imagesAfterFirst);
   });
@@ -123,7 +124,7 @@ describe('T3.1 tenant-pack/v1 import', () => {
     const tenantId = (await new TenantsService(database).findBySlug(SLUG)).id;
     await writePack({ packagesFile: packages(35_000), faqFile: faq('Sim, com aviso.'), roomImage: BLUE_PIXEL });
     const { report } = await importer.import({ directory, isDryRun: false, owner: OWNER });
-    expect(report.packages).toEqual({ created: 0, updated: 1, unchanged: 1 });
+    expect(report.packages).toEqual({ created: 0, updated: 1, unchanged: 1, removed: 0 });
     expect(report.faq.updated).toBe(1);
     expect(report.brand.unchanged + report.photos.unchanged).toBe(3);
     const catalog = createReservadaCatalogModule(database);
@@ -132,6 +133,34 @@ describe('T3.1 tenant-pack/v1 import', () => {
     expect(list.find((item) => item.name === 'Quarto Azul')?.priceCents).toBe(35_000);
     expect((await new MenuItemsService(catalog).list({ tenantId }))).toHaveLength(1);
     expect(await imageCount(tenantId)).toBe(4);
+  });
+
+  test('the pack owns the package photos: a listed gallery is synced by bytes and a photo no longer listed is taken off', async () => {
+    const tenantId = (await new TenantsService(database).findBySlug(SLUG)).id;
+    const withGallery = (gallery: readonly string[], photoFile?: string) => [
+      { ...packages(35_000)[0], ...(photoFile ? { photoFile } : { photoFile: undefined }), details: { content: { galleryFiles: gallery } } },
+      packages()[1],
+    ];
+    await writePack({ packagesFile: withGallery(['photos/hero.png', 'photos/g1.png'], 'photos/room.png'), roomImage: BLUE_PIXEL });
+    await importer.import({ directory, isDryRun: false, owner: OWNER });
+    const service = new PackagesService(createReservadaCatalogModule(database));
+    const roomOf = async () => (await service.list({ tenantId })).find((item) => item.name === 'Quarto Azul');
+    expect((await roomOf())?.details.content.gallery).toHaveLength(2);
+    const withPhotos = await imageCount(tenantId);
+
+    await writePack({ packagesFile: withGallery(['photos/g1.png']), roomImage: BLUE_PIXEL });
+    const dryRun = await importer.import({ directory, isDryRun: true, owner: OWNER });
+    expect(dryRun.report.packagePhotos.removed).toBe(2);
+    const { report } = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(report.packagePhotos.removed).toBe(2);
+    const room = await roomOf();
+    expect(room?.photoUrl).toBeNull();
+    expect(room?.details.content.gallery).toHaveLength(1);
+    expect(await imageCount(tenantId)).toBe(withPhotos - 2);
+
+    const again = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(again.report.packagePhotos.removed).toBe(0);
+    expect(again.report.packages.unchanged).toBe(2);
   });
 
   test('news.json posts import through the content module: status, cover, idempotent by slug, updates in place', async () => {
@@ -143,7 +172,7 @@ describe('T3.1 tenant-pack/v1 import', () => {
     });
     await writeFile(join(directory, 'news.json'), JSON.stringify([post(), post({ slug: 'rascunho', title: 'Rascunho', status: 'draft', publishedAt: undefined })]));
     const first = await importer.import({ directory, isDryRun: false, owner: OWNER });
-    expect(first.report.newsPost).toEqual({ created: 2, updated: 0, unchanged: 0 });
+    expect(first.report.newsPost).toEqual({ created: 2, updated: 0, unchanged: 0, removed: 0 });
     const listed = (await content.listPosts.execute({ companyId: tenantId })).data;
     expect(listed.find((item) => item.slug === 'primeiro-post')).toMatchObject({ status: 'published', tags: ['novidades'] });
     expect(listed.find((item) => item.slug === 'primeiro-post')?.coverImageUrl).toMatch(/^https?:\/\//);
@@ -151,12 +180,12 @@ describe('T3.1 tenant-pack/v1 import', () => {
     const imagesWithCovers = await imageCount(tenantId);
 
     const second = await importer.import({ directory, isDryRun: false, owner: OWNER });
-    expect(second.report.newsPost).toEqual({ created: 0, updated: 0, unchanged: 2 });
+    expect(second.report.newsPost).toEqual({ created: 0, updated: 0, unchanged: 2, removed: 0 });
     expect(await imageCount(tenantId)).toBe(imagesWithCovers);
 
     await writeFile(join(directory, 'news.json'), JSON.stringify([post({ title: 'Título novo' }), post({ slug: 'rascunho', title: 'Rascunho', status: 'published', publishedAt: '2026-01-11T12:00:00-03:00' })]));
     const third = await importer.import({ directory, isDryRun: false, owner: OWNER });
-    expect(third.report.newsPost).toEqual({ created: 0, updated: 2, unchanged: 0 });
+    expect(third.report.newsPost).toEqual({ created: 0, updated: 2, unchanged: 0, removed: 0 });
     const after = (await content.listPosts.execute({ companyId: tenantId })).data;
     expect(after.find((item) => item.slug === 'primeiro-post')?.title).toBe('Título novo');
     expect(after.find((item) => item.slug === 'rascunho')?.status).toBe('published');

@@ -44,7 +44,7 @@ describe('T2b.6 card details of the site', () => {
     await packagesService.update({ tenantId, packageId: before.get('Quarto Duplo')?.id ?? '', changes: { amenities: 'Editado no painel' } });
     const importer = await createTenantPackImporter({ database, environment });
 
-    expect((await importer.import({ directory: EXAMPLE_TENANT_PACK_DIRECTORY, isDryRun: false })).report.packages).toEqual({ created: 0, updated: 1, unchanged: 4 });
+    expect((await importer.import({ directory: EXAMPLE_TENANT_PACK_DIRECTORY, isDryRun: false })).report.packages).toEqual({ created: 0, updated: 1, unchanged: 4, removed: 0 });
     const after = await listByName();
     expect(after.size).toBe(before.size);
     expect(after.get('Quarto Duplo')?.amenities).toBe('Ventilador, TV, Wi-Fi');

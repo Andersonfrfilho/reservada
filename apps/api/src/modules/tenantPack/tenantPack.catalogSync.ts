@@ -1,18 +1,17 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { buildTenantMediaUrl } from '@/modules/media/mediaUrl';
 import type { PackageResourceLinks } from '@/modules/catalog/bookableResources.service';
 import type { PackageInput, PackageView } from '@/modules/catalog/packages.service';
 import type { PackageDetails } from '@/shared/booking/packageDetails.types';
 import type { MenuItemView } from '@/modules/catalog/menuItems.service';
 
-import { mediaIdOfUrl } from './tenantPack.mediaSync';
+import { planPackageMedia, removeReplacedMedia, uploadPackageMedia } from './tenantPack.packageMedia';
 import type { MenuItemFile, PackageFile } from './tenantPack.schema';
 import { inSequence, tally, type SyncContext } from './tenantPack.types';
 
 type DesiredPackage = PackageFile[number];
 type DesiredMenuItem = MenuItemFile[number];
 
-// The pack's details with the gallery as stored URLs (the current ones: the gallery is uploaded only once, like a cover).
+// The pack's details with the gallery as stored URLs (resolved by `planPackageMedia`).
 function desiredDetails(params: { readonly desired: DesiredPackage; readonly gallery: readonly string[] }): PackageDetails | undefined {
   const details = params.desired.details;
   if (!details) return undefined;
@@ -44,49 +43,32 @@ function toPackageInput(params: { readonly desired: DesiredPackage; readonly pho
   };
 }
 
-// Uploads the pack's gallery files when the package has no gallery yet; afterwards the panel owns it.
-async function resolveGallery(params: { readonly context: SyncContext; readonly tenantId: string; readonly desired: DesiredPackage; readonly current: PackageView | undefined }): Promise<readonly string[]> {
-  const stored = params.current?.details.content.gallery ?? [];
-  const files = params.desired.details?.content.galleryFiles ?? [];
-  if (stored.length > 0 || files.length === 0) return stored;
-  const { mediaStore } = params.context.services;
-  const slug = params.context.pack.tenant.slug;
-  const urls: string[] = [];
-  for (const file of files) {
-    const bytes = params.context.pack.images.get(file);
-    if (bytes) urls.push(buildTenantMediaUrl({ slug, mediaId: (await mediaStore.save({ tenantId: params.tenantId, bytes })).id }));
-  }
-  return urls;
-}
-
-// Packages are matched by name. A photo in the pack replaces the stored one only when the bytes differ.
+// Packages are matched by name. Photos follow the pack exactly (see `planPackageMedia`): same bytes are left alone, a photo no
+// longer listed is taken off and its media deleted (counted as "removed").
 export async function syncPackages(context: SyncContext): Promise<void> {
-  const { packagesService, mediaStore, resourcesService } = context.services;
+  const { packagesService, resourcesService, productPhotos } = context.services;
   const { tenantId } = context;
   const existing = tenantId ? await packagesService.list({ tenantId }) : [];
   const resources = tenantId ? await resourcesService.list(tenantId) : [];
   const linksByPackage = tenantId ? await resourcesService.linksByPackage(tenantId) : new Map<string, PackageResourceLinks>();
-  const slug = context.pack.tenant.slug;
   await inSequence(context.pack.packages, async (desired) => {
     const current = existing.find((item) => item.name === desired.name);
     const links = { resourceIds: desired.resources.map((key) => resources.find((resource) => resource.key === key)?.id ?? key), holdsCheckoutDay: desired.holdsCheckoutDay };
     const isLinksSame = current !== undefined && isSameLinks({ current: linksByPackage.get(current.id), desired: links });
-    const bytes = desired.photoFile ? context.pack.images.get(desired.photoFile) : undefined;
-    const currentPhotoId = mediaIdOfUrl(current?.photoUrl);
-    const storedPhoto = tenantId && currentPhotoId ? await mediaStore.find({ tenantId, mediaId: currentPhotoId }) : undefined;
-    const isPhotoSame = bytes === undefined || (storedPhoto !== undefined && Buffer.from(bytes).equals(storedPhoto.bytes));
-    const isGalleryPending = (current?.details.content.gallery.length ?? 0) === 0 && (desired.details?.content.galleryFiles.length ?? 0) > 0;
-    if (current && isSamePackage(current, desired) && isPhotoSame && isLinksSame && !isGalleryPending) return tally(context, 'packages', 'unchanged');
+    const media = await planPackageMedia({ context, tenantId, desired, current });
+    if (media.removedCount > 0) tally(context, 'packagePhotos', 'removed', media.removedCount);
+    if (current && isSamePackage(current, desired) && media.isSame && isLinksSame) return tally(context, 'packages', 'unchanged');
     tally(context, 'packages', current ? 'updated' : 'created');
     if (context.isDryRun || !tenantId) return;
-    const photoId = bytes && !isPhotoSame ? (await mediaStore.save({ tenantId, bytes })).id : undefined;
-    const photoUrl = photoId ? buildTenantMediaUrl({ slug, mediaId: photoId }) : undefined;
-    const details = desiredDetails({ desired, gallery: await resolveGallery({ context, tenantId, desired, current }) });
-    const input = toPackageInput({ desired, photoUrl, details });
+    const uploaded = await uploadPackageMedia({ context, tenantId, plan: media });
+    const details = desiredDetails({ desired, gallery: uploaded.gallery ?? current?.details.content.gallery ?? [] });
+    const input = toPackageInput({ desired, photoUrl: uploaded.coverUrl, details });
     const packageId = current ? current.id : (await packagesService.create({ tenantId, input })).id;
     if (current) await packagesService.update({ tenantId, packageId, changes: input });
+    if (media.cover === 'remove') await productPhotos.clear({ tenantId, productId: packageId });
     if (!current || !isLinksSame) await resourcesService.setPackageLinks({ tenantId, packageId, links });
-    if (photoId && currentPhotoId) await mediaStore.remove({ tenantId, mediaId: currentPhotoId });
+    const replacedCover = media.cover === 'keep' ? [] : [current?.photoUrl];
+    await removeReplacedMedia({ context, tenantId, urls: [...replacedCover, ...media.removedGalleryUrls] });
   });
 }
 

@@ -101,7 +101,7 @@ Horários (entrada/saída, janela do evento) aparecem no detalhe do site, no res
 - `tenant.json`: `resources: [{ key, name }]`, `siteSettings.about`.
 - `packages.json`: por pacote, `details` (como acima, com `content.galleryFiles` = caminhos em `photos/` no lugar de
   URLs), `resources: string[]` (chaves) e `holdsCheckoutDay`.
-- Importação idempotente: espaço por `key`; galeria enviada só quando o pacote ainda não tem galeria (como a foto).
+- Importação idempotente: espaço por `key`. O pacote é dono das fotos dos pacotes: capa e galeria seguem a lista (iguais por bytes ficam; a que saiu é tirada e apagada, contada como `removido`).
 
 ## Fora do escopo / lacunas de SDK
 

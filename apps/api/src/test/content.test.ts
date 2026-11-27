@@ -103,7 +103,7 @@ describe('T2b.5 news (content-module)', () => {
     expect(xml).not.toContain(draft.slug);
 
     const importer = await createTenantPackImporter({ database, environment });
-    expect((await importer.import({ directory: EXAMPLE_TENANT_PACK_DIRECTORY, isDryRun: false })).report.newsPost).toEqual({ created: 0, updated: 0, unchanged: 5 });
+    expect((await importer.import({ directory: EXAMPLE_TENANT_PACK_DIRECTORY, isDryRun: false })).report.newsPost).toEqual({ created: 0, updated: 0, unchanged: 5, removed: 0 });
     expect(await publicSlugs()).toContain('cardapio-especial-de-fim-de-semana');
   });
 });

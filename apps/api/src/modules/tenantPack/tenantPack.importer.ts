@@ -6,6 +6,7 @@ import type { Database } from '@/infra/database/connection';
 import { BotSettingsService } from '@/modules/bot/botSettings.service';
 import { BookableResourcesService } from '@/modules/catalog/bookableResources.service';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
+import { ProductPhotoCleaner } from '@/modules/catalog/productPhotoCleaner';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { createReservadaContentModule } from '@/modules/content/contentModule';
@@ -66,6 +67,7 @@ export async function createTenantPackImporter(params: { readonly database: Data
     botSettings: new BotSettingsService(database),
     packagesService: new PackagesService(catalog),
     resourcesService: new BookableResourcesService(database),
+    productPhotos: new ProductPhotoCleaner(database),
     menuItemsService: new MenuItemsService(catalog),
     quickReplies: {
       list: new ListQuickRepliesUseCase(quickReplyRepository), create: new CreateQuickReplyUseCase(quickReplyRepository),

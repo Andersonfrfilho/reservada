@@ -42,6 +42,8 @@ export async function syncTenantMedia(context: SyncContext): Promise<void> {
     const sameFlags = await Promise.all(desired.map((bytes, index) => (context.tenantId ? sameBytes({ ...base, mediaId: storedIds[index], bytes }) : Promise.resolve(false))));
     const isSame = sameFlags.every(Boolean) && storedIds.length === desired.length;
     desired.forEach((_bytes, index) => tally(context, 'photos', isSame ? 'unchanged' : storedIds[index] ? 'updated' : 'created'));
+    // Photos past the end of the pack's list are dropped with the rest of the old list.
+    if (storedIds.length > desired.length) tally(context, 'photos', 'removed', storedIds.length - desired.length);
     return isSame ? undefined : { key, desired };
   }))).flatMap((change) => (change ? [change] : []));
   if (context.isDryRun || !context.tenantId || (brandChanges.length === 0 && photoChanges.length === 0)) return;

@@ -58,6 +58,20 @@ export const reservationRulesSchema = z.object({
   guestRescheduleMaxChanges: z.number().int('Use um número inteiro').min(0, 'Use 0 ou mais trocas').max(10, 'No máximo 10 trocas'),
 });
 
+const REVIEW_URL_MAXIMUM_LENGTH = 500;
+
+function isHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export const reviewLinkSchema = z.object({
+  reviewUrl: z.string().trim().max(REVIEW_URL_MAXIMUM_LENGTH, 'Endereço muito longo').default('').refine((value) => value === '' || isHttpsUrl(value), 'Use um endereço que comece com https://'),
+});
+
 export type CompanyRoutesDependencies = { readonly companyService: CompanyService; readonly certificateService: CertificateService };
 
 // Every route here needs company:manage, which only the owner holds, so the check is the route's, not the screen's.
@@ -74,6 +88,7 @@ export function buildCompanyRoutes({ companyService, certificateService }: Compa
           theme: { primaryColor: theme.primaryColor ?? null, accentColor: theme.accentColor ?? null, fontPairId: theme.fontPairId ?? DEFAULT_FONT_PAIR_ID },
           fontPairs: FONT_PAIRS,
           reservationRules: await companyService.getReservationRules(tenantId),
+          reviewUrl: await companyService.getReviewUrl(tenantId),
         } };
       },
     }),
@@ -88,6 +103,10 @@ export function buildCompanyRoutes({ companyService, certificateService }: Compa
     defineRoute({
       method: 'PUT', path: '/v1/company/reservation-rules', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Alterar o que o hóspede pode fazer sozinho (troca de data)', bodySchema: reservationRulesSchema,
       handler: async (context) => ({ data: await companyService.updateReservationRules({ ...actorOf(context), rules: context.body }) }),
+    }),
+    defineRoute({
+      method: 'PUT', path: '/v1/company/review-link', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Alterar o link de avaliação da estadia (vazio remove)', bodySchema: reviewLinkSchema,
+      handler: async (context) => ({ data: { reviewUrl: await companyService.updateReviewUrl({ ...actorOf(context), reviewUrl: context.body.reviewUrl }) } }),
     }),
     defineRoute({
       method: 'GET', path: '/v1/company/certificate', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Situação do certificado digital A1 (nunca devolve arquivo nem senha)',

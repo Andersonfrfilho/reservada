@@ -76,6 +76,19 @@ export class CompanyService {
     return buildPublicTheme(settings.theme);
   }
 
+  async getReviewUrl(tenantId: string): Promise<string> {
+    return (await this.tenantsService.getSiteSettings(tenantId)).reviewUrl ?? '';
+  }
+
+  // Empty removes the link (the review e-mail then stops being sent). The address itself is not audited, only that it changed.
+  async updateReviewUrl(params: ActorParams & { readonly reviewUrl: string }): Promise<string> {
+    const settings = await this.tenantsService.mutateSiteSettings({
+      ...params, auditAction: AUDIT_ACTION.COMPANY_REVIEW_LINK_CHANGED,
+      mutate: async ({ reviewUrl: _previous, ...current }) => ({ ...current, ...(params.reviewUrl ? { reviewUrl: params.reviewUrl } : {}) }),
+    });
+    return settings.reviewUrl ?? '';
+  }
+
   async getReservationRules(tenantId: string): Promise<ReservationRules> {
     const tenant = await this.tenantsService.findById(tenantId);
     return { guestRescheduleMinDays: tenant.guestRescheduleMinDays, guestRescheduleMaxChanges: tenant.guestRescheduleMaxChanges };

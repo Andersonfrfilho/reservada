@@ -68,8 +68,8 @@ export class TenantsService {
   async updateSiteSettings(params: ActorParams & { readonly settings: SiteSettings }): Promise<SiteSettings> {
     return this.mutateSiteSettings({
       ...params,
-      mutate: async ({ brand, theme, heroPhotoIds, galleryPhotoIds }) => ({
-        ...params.settings, ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}),
+      mutate: async ({ brand, theme, heroPhotoIds, galleryPhotoIds, reviewUrl }) => ({
+        ...params.settings, ...(reviewUrl ? { reviewUrl } : {}), ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}),
       }),
     });
   }
@@ -82,8 +82,8 @@ export class TenantsService {
     await this.database.transaction(async (transaction) => {
       const [row] = await transaction.select({ siteSettings: tenants.siteSettings }).from(tenants).where(eq(tenants.id, params.tenantId)).for('update');
       if (!row) throw new NotFoundError('Estabelecimento');
-      const { brand, theme, heroPhotoIds, galleryPhotoIds } = row.siteSettings;
-      const siteSettings = { ...params.siteSettings, ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}) };
+      const { brand, theme, heroPhotoIds, galleryPhotoIds, reviewUrl } = row.siteSettings;
+      const siteSettings = { ...params.siteSettings, ...(reviewUrl && !params.siteSettings.reviewUrl ? { reviewUrl } : {}), ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}) };
       await transaction.update(tenants).set({
         name: params.name, timezone: params.timezone, siteSettings, updatedAt: new Date(),
         businessHours: [...params.businessHours].sort((left, right) => left.weekday - right.weekday || left.opensAt.localeCompare(right.opensAt)),

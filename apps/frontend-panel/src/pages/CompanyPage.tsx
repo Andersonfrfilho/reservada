@@ -20,6 +20,7 @@ import { CertificateSection } from './company/CertificateSection';
 import { ContactSection } from './company/ContactSection';
 import { IdentificationSection } from './company/IdentificationSection';
 import { ReservationRulesSection } from './company/ReservationRulesSection';
+import { ReviewLinkSection } from './company/ReviewLinkSection';
 import { useCompanyProfileForm } from './company/useCompanyProfileForm';
 
 type TabId = 'identificacao' | 'contato' | 'marca' | 'horario' | 'reservas' | 'certificado';
@@ -64,6 +65,10 @@ export function CompanyPage(): ReactNode {
     if (resource.data) resource.setData({ ...resource.data, reservationRules });
   }
 
+  function handleReviewLinkSaved(reviewUrl: string): void {
+    if (resource.data) resource.setData({ ...resource.data, reviewUrl });
+  }
+
   async function handleSave(): Promise<void> {
     const result = await form.save();
     if (result.isOk) toast.success(result.message);
@@ -88,6 +93,7 @@ export function CompanyPage(): ReactNode {
         {resource.data && activeId === 'marca' ? <BrandSection company={resource.data} onThemeSaved={handleThemeSaved} /> : null}
         {activeId === 'horario' ? <BusinessHoursSection /> : null}
         {resource.data && activeId === 'reservas' ? <ReservationRulesSection rules={resource.data.reservationRules} onSaved={handleRulesSaved} /> : null}
+        {resource.data && activeId === 'reservas' ? <ReviewLinkSection reviewUrl={resource.data.reviewUrl} onSaved={handleReviewLinkSaved} /> : null}
         {isOwner && activeId === 'certificado' ? <CertificateSection /> : null}
       </div>
       {resource.data && isProfileTab ? (

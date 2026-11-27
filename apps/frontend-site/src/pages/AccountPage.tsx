@@ -3,10 +3,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import type { PhoneVerificationStart } from '../api/types';
-import { PhoneVerificationCard } from '../components/account/PhoneVerificationCard';
+import { ActivationCard } from '../components/account/ActivationCard';
 import { AuthTabs } from '../components/AuthTabs';
 import { BrandImage } from '../components/BrandImage';
-import { EmailConfirmationBanner } from '../components/EmailConfirmationBanner';
 import { useGuest } from '../context/GuestContext';
 import { useSiteName } from '../context/SiteContext';
 import { useReservationClaim } from '../hooks/useReservationClaim';
@@ -51,11 +50,10 @@ export function AccountPage(): ReactNode {
         {!isChecking && guest !== undefined && !isClaiming && (
           <section className="dashboard">
             <div className="welcome">
-              <span className="avatar" aria-hidden="true"><Icon name="user" /></span>
-              <div><p>Olá,</p><h1>{guest.name.split(' ')[0] ?? guest.name}</h1></div>
+              <span className={guest.isActivated ? 'avatar' : 'avatar has-pending'} aria-hidden="true"><Icon name="user" /></span>
+              <div><p>Olá,</p><h1>{guest.name.split(' ')[0] ?? guest.name}</h1>{!guest.isActivated && <p className="welcome-pending">Falta ativar sua conta</p>}</div>
             </div>
-            <EmailConfirmationBanner guest={guest} />
-            {(!guest.phoneVerified || pendingVerification !== undefined) && <PhoneVerificationCard guest={guest} initial={pendingVerification} />}
+            <ActivationCard guest={guest} verification={pendingVerification} />
             {claim.status === 'done' && <p className="empty-note" role="status"><Icon name="check-circle" />Reserva {claim.code} ligada à sua conta.</p>}
             {claim.status === 'failed' && <p className="empty-note" role="alert"><Icon name="x-circle" />{claim.message}</p>}
             <AccountTabs guest={guest} onVerificationStarted={setPendingVerification} />

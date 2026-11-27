@@ -20,6 +20,7 @@ import { CertificateSection } from './company/CertificateSection';
 import { ContactSection } from './company/ContactSection';
 import { IdentificationSection } from './company/IdentificationSection';
 import { ReservationRulesSection } from './company/ReservationRulesSection';
+import { GuestActivationSection } from './company/GuestActivationSection';
 import { PhoneVerificationSection } from './company/PhoneVerificationSection';
 import { ReviewLinkSection } from './company/ReviewLinkSection';
 import { useCompanyProfileForm } from './company/useCompanyProfileForm';
@@ -99,6 +100,7 @@ export function CompanyPage(): ReactNode {
         {activeId === 'horario' ? <BusinessHoursSection /> : null}
         {resource.data && activeId === 'reservas' ? <ReservationRulesSection rules={resource.data.reservationRules} onSaved={handleRulesSaved} /> : null}
         {resource.data && activeId === 'reservas' ? <ReviewLinkSection reviewUrl={resource.data.reviewUrl} onSaved={handleReviewLinkSaved} /> : null}
+        {isOwner && activeId === 'reservas' ? <GuestActivationSection /> : null}
         {isOwner && activeId === 'reservas' ? <PhoneVerificationSection /> : null}
         {isOwner && activeId === 'certificado' ? <CertificateSection /> : null}
       </div>

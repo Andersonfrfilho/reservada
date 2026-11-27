@@ -112,3 +112,23 @@
 .showcase .phone-verification p { display: flex; align-items: center; gap: 8px; margin: 0; }
 .showcase .phone-verification .btn { justify-self: start; min-height: 44px; }
 .showcase .account-section .btn { justify-self: start; min-height: 44px; }
+
+.showcase .avatar { position: relative; }
+.showcase .avatar.has-pending::after { content: ''; position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--amber); border: 2px solid var(--cream); }
+.showcase .welcome-pending { margin: 2px 0 0; font-size: 0.85rem; font-weight: 700; color: var(--amber-ink); }
+.showcase .activation-card { display: grid; gap: 12px; padding: 18px; border-radius: 18px; background: var(--surface, #fff); border: 2px solid var(--amber); }
+.showcase .activation-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.showcase .activation-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.2rem; color: var(--teal-deep); }
+.showcase .activation-progress { padding: 3px 10px; border-radius: 999px; background: var(--teal-tint); color: var(--teal-deep); font-size: 0.85rem; font-weight: 700; white-space: nowrap; }
+.showcase .activation-bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.showcase .activation-bar i { display: block; height: 100%; background: var(--teal-dark); transition: width 0.3s ease; }
+.showcase .activation-steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.showcase .activation-step { display: grid; gap: 8px; padding: 14px; border-radius: 14px; background: var(--teal-tint); }
+.showcase .activation-step.is-done { opacity: 0.85; }
+.showcase .activation-step-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.showcase .activation-step-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.showcase .activation-detail { margin: 0; color: var(--ink-soft); overflow-wrap: anywhere; }
+.showcase .activation-step .btn { justify-self: start; min-height: 44px; }
+.showcase .activation-step .phone-verification { background: transparent; border: 0; padding: 0; }
+.showcase .activation-success { font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .showcase .activation-bar i { transition: none; } }

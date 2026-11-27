@@ -71,6 +71,11 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
             <div><dt>Hóspede</dt><dd>{reservation.guestName}</dd></div>
             <div><dt>Telefone</dt><dd>{reservation.guestPhoneFormatted}</dd></div>
             <div><dt>E-mail</dt><dd>{reservation.guestEmail ?? '—'}</dd></div>
+            <div className="is-wide"><dt>Conta do site</dt><dd>{reservation.guestAccount ? (
+              <span className="guest-account-chips">
+                <Chip tone={reservation.guestAccount.isEmailVerified ? 'green' : 'amber'}>{reservation.guestAccount.isEmailVerified ? 'E-mail confirmado' : 'E-mail pendente'}</Chip>
+                <Chip tone={reservation.guestAccount.isPhoneVerified ? 'green' : 'amber'}>{reservation.guestAccount.isPhoneVerified ? 'Celular confirmado' : 'Celular pendente'}</Chip>
+              </span>) : 'Sem conta no site'}</dd></div>
             {reservation.kind === 'restaurant' ? null : <div><dt>Pacote</dt><dd>{reservation.packageName ?? 'Sem pacote definido'}</dd></div>}
             {reservation.priceOptionLabel ? <div><dt>Opção</dt><dd>{reservation.priceOptionLabel}</dd></div> : null}
             {reservation.estimatedPriceCents !== null ? <div><dt>Estimativa</dt><dd>{formatCents(reservation.estimatedPriceCents)} <small className="muted">a equipe confirma o valor</small></dd></div> : null}

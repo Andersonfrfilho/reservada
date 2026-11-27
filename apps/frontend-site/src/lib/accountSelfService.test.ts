@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { ApiError } from '../api/ApiError';
-import { buildWhatsappLink, toAccountError } from './accountSelfService';
+import { buildWhatsappLink, maskEmail, toAccountError } from './accountSelfService';
 
 describe('buildWhatsappLink', () => {
   test('keeps only the digits of the number and encodes the message', () => {
@@ -21,5 +21,12 @@ describe('toAccountError', () => {
   test('429 asks to wait; anything else is general', () => {
     expect(toAccountError(new ApiError({ status: 429, code: 'RATE_LIMITED', message: 'x' })).message).toContain('Aguarde');
     expect(toAccountError(new Error('boom')).field).toBe('general');
+  });
+});
+
+describe('maskEmail', () => {
+  test('keeps the first letters and the domain ending only', () => {
+    expect(maskEmail('maria@gmail.com')).toBe('m***@g***.com');
+    expect(maskEmail('a@b.com.br')).toBe('a***@b***.com.br');
   });
 });

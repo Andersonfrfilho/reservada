@@ -29,3 +29,13 @@ export function fetchPhoneVerification(): Promise<PhoneVerificationSetting> {
 export function savePhoneVerification(method: string): Promise<PhoneVerificationSetting> {
   return request('/company/phone-verification', { method: 'PUT', body: { method } });
 }
+
+export type GuestActivationMode = 'optional' | 'required';
+
+export function fetchGuestActivation(): Promise<{ readonly mode: GuestActivationMode }> {
+  return request('/company/guest-activation');
+}
+
+export function saveGuestActivation(mode: GuestActivationMode): Promise<{ readonly mode: GuestActivationMode }> {
+  return request('/company/guest-activation', { method: 'PUT', body: { mode } });
+}

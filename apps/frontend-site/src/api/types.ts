@@ -109,6 +109,9 @@ export type GuestMe = {
   readonly email: string | null;
   readonly emailVerified: boolean;
   readonly phoneVerified: boolean;
+  readonly isActivated: boolean;
+  // Only on GET /guests/me: the company asks for e-mail and phone before data-changing actions.
+  readonly activationRequired?: boolean;
   readonly hasPassword: boolean;
   readonly phone: string;
   readonly cpfMasked: string | null;

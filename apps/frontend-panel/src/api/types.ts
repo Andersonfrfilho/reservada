@@ -103,7 +103,9 @@ export type AuditEntry = {
   targetKind?: string;
   targetId?: string;
 };
-export type ReservationDetail = Reservation & { welcome: WelcomeBody; companions: Companion[]; history: AuditEntry[] };
+// State of the guest's site account (never the address or the number); null = the reservation has no account.
+export type GuestAccountState = { readonly isEmailVerified: boolean; readonly isPhoneVerified: boolean };
+export type ReservationDetail = Reservation & { welcome: WelcomeBody; companions: Companion[]; history: AuditEntry[]; guestAccount: GuestAccountState | null };
 export type ReplySuggestion = { conversationId: string | null; text: string; isWindowOpen: boolean };
 export type Pagination = { total: number; page: number; perPage: number };
 export type Paged<TItem> = { data: TItem[]; pagination: Pagination };

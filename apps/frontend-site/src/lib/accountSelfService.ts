@@ -25,3 +25,10 @@ export function toAccountError(error: unknown): AccountError {
   if (error.status === RATE_LIMIT_STATUS) return { field: 'general', message: 'Muitas tentativas. Aguarde um pouco e tente de novo.' };
   return { field: 'general', message: error.message };
 }
+
+// "m***@g***.com": enough to recognise the address, not enough to read it.
+export function maskEmail(email: string): string {
+  const [local = '', domain = ''] = email.split('@');
+  const [host = '', ...rest] = domain.split('.');
+  return `${local.slice(0, 1)}***@${host.slice(0, 1)}***${rest.length > 0 ? `.${rest.join('.')}` : ''}`;
+}

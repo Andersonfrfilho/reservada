@@ -57,8 +57,8 @@ export function GuestAccountCard({ customerId, canWrite }: GuestAccountCardProps
     <section className="card guest-account-card" aria-labelledby="guest-account-title">
       <h2 id="guest-account-title">Conta do site</h2>
       <p className="guest-account-chips">
-        <Chip tone={view.isEmailVerified ? 'green' : 'amber'}>{view.isEmailVerified ? 'E-mail confirmado' : 'E-mail não confirmado'}</Chip>
-        <Chip tone={view.isPhoneVerified ? 'green' : 'amber'}>{view.isPhoneVerified ? 'Telefone verificado' : 'Telefone não verificado'}</Chip>
+        <Chip tone={view.isEmailVerified ? 'green' : 'amber'}>{view.isEmailVerified ? 'E-mail confirmado' : 'E-mail pendente'}</Chip>
+        <Chip tone={view.isPhoneVerified ? 'green' : 'amber'}>{view.isPhoneVerified ? 'Celular confirmado' : 'Celular pendente'}</Chip>
         {view.isLocked ? <Chip tone="red">Bloqueada por tentativas de entrada</Chip> : null}
       </p>
       <dl className="guest-account-facts">

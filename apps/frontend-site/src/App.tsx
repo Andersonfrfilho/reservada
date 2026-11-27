@@ -12,6 +12,7 @@ import { ROUTER_BASENAME } from './lib/constants';
 import { NewsListPage } from './news/NewsListPage';
 import { NewsPostPage } from './news/NewsPostPage';
 import { LegalPage } from './legal/LegalPage';
+import { ConfirmEmailChangePage } from './pages/ConfirmEmailChangePage';
 import { ConfirmEmailPage } from './pages/ConfirmEmailPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { AccountPage } from './pages/AccountPage';
@@ -35,6 +36,7 @@ export function App(): ReactNode {
             <Routes>
               <Route path="conta" element={<AccountPage />} />
               <Route path="conta/confirmar-email" element={<ConfirmEmailPage />} />
+              <Route path="conta/confirmar-novo-email" element={<ConfirmEmailChangePage />} />
               <Route path="conta/redefinir-senha" element={<ResetPasswordPage />} />
               <Route path="cardapio" element={<MenuPage />} />
               <Route element={<ShowcaseLayout />}>

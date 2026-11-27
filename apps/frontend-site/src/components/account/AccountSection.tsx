@@ -1,0 +1,24 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { ReactNode } from 'react';
+
+import { Icon } from '../../showcase/components/Icon';
+import type { AccountError } from '../../lib/accountSelfService';
+
+export function AccountSection({ icon, title, badge, children }: { readonly icon: string; readonly title: string; readonly badge?: ReactNode; readonly children: ReactNode }): ReactNode {
+  return (
+    <section className="account-section" aria-label={title}>
+      <h3><Icon name={icon} />{title}{badge}</h3>
+      {children}
+    </section>
+  );
+}
+
+export function StatusPill({ isOk, okText, pendingText }: { readonly isOk: boolean; readonly okText: string; readonly pendingText: string }): ReactNode {
+  return <span className={isOk ? 'status-pill is-ok' : 'status-pill is-pending'}><Icon name={isOk ? 'check-circle' : 'clock'} />{isOk ? okText : pendingText}</span>;
+}
+
+export function FormFeedback({ error, successText, isDone }: { readonly error: AccountError | undefined; readonly successText: string; readonly isDone: boolean }): ReactNode {
+  if (error?.field === 'general') return <p className="empty-note" role="alert"><Icon name="x-circle" />{error.message}</p>;
+  if (isDone) return <p className="empty-note is-success" role="status"><Icon name="check-circle" />{successText}</p>;
+  return null;
+}

@@ -1,7 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 
-import type { GuestMe } from '../api/types';
+import type { GuestMe, PhoneVerificationStart } from '../api/types';
+import { ChangeEmailSection } from '../components/account/ChangeEmailSection';
+import { ChangePasswordSection } from '../components/account/ChangePasswordSection';
+import { ChangePhoneSection } from '../components/account/ChangePhoneSection';
+import { ProfileNameSection } from '../components/account/ProfileNameSection';
 import { DeletionRequestCard } from '../legal/DeletionRequestCard';
 import { AccountBookings } from '../showcase/components/AccountBookings';
 import { Icon } from '../showcase/components/Icon';
@@ -12,16 +16,16 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
-function ProfilePanel({ guest }: { readonly guest: GuestMe }): ReactNode {
+function ProfilePanel({ guest, onVerificationStarted }: { readonly guest: GuestMe; readonly onVerificationStarted: (verification: PhoneVerificationStart) => void }): ReactNode {
   return (
     <div className="profile-form">
       <div className="profile-column">
         <h3><Icon name="user" />Seus dados</h3>
-        <p className="stay-line"><Icon name="user" />{guest.name}</p>
-        <p className="stay-line"><Icon name="phone" />{guest.phone}</p>
         {guest.cpfMasked !== null && <p className="stay-line"><Icon name="lock" />CPF {guest.cpfMasked}</p>}
-        {guest.email !== null && <p className="stay-line"><Icon name="mail" />{guest.email}</p>}
-        <p className="empty-note"><Icon name="lock" />Para alterar seus dados, fale com a gente pelo WhatsApp.</p>
+        <ProfileNameSection guest={guest} />
+        <ChangeEmailSection guest={guest} />
+        <ChangePhoneSection guest={guest} onVerificationStarted={onVerificationStarted} />
+        <ChangePasswordSection />
         <DeletionRequestCard />
       </div>
     </div>
@@ -29,7 +33,7 @@ function ProfilePanel({ guest }: { readonly guest: GuestMe }): ReactNode {
 }
 
 // Prototype tablist (arrow keys move between tabs). Lembretes and Conversas need services Pacote A does not have.
-export function AccountTabs({ guest }: { readonly guest: GuestMe }): ReactNode {
+export function AccountTabs({ guest, onVerificationStarted }: { readonly guest: GuestMe; readonly onVerificationStarted: (verification: PhoneVerificationStart) => void }): ReactNode {
   const [selected, setSelected] = useState<TabId>('bookings');
 
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number): void {
@@ -55,7 +59,7 @@ export function AccountTabs({ guest }: { readonly guest: GuestMe }): ReactNode {
         ))}
       </div>
       <div key={selected} role="tabpanel" id={`panel-${selected}`} aria-labelledby={`tab-${selected}`} className="tab-panel">
-        {selected === 'bookings' ? <AccountBookings /> : <ProfilePanel guest={guest} />}
+        {selected === 'bookings' ? <AccountBookings /> : <ProfilePanel guest={guest} onVerificationStarted={onVerificationStarted} />}
       </div>
     </>
   );

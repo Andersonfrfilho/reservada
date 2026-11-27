@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+import type { PhoneVerificationStart } from '../api/types';
+import { PhoneVerificationCard } from '../components/account/PhoneVerificationCard';
 import { AuthTabs } from '../components/AuthTabs';
 import { BrandImage } from '../components/BrandImage';
 import { EmailConfirmationBanner } from '../components/EmailConfirmationBanner';
@@ -18,6 +20,7 @@ export function AccountPage(): ReactNode {
   const { guest, isChecking, logout } = useGuest();
   const siteName = useSiteName();
   const claim = useReservationClaim({ isChecking, isLoggedIn: guest !== undefined });
+  const [pendingVerification, setPendingVerification] = useState<PhoneVerificationStart | undefined>(undefined);
   const isClaiming = claim.status === 'claiming';
   useEffect(() => {
     document.title = `Minha conta — ${siteName}`;
@@ -52,9 +55,10 @@ export function AccountPage(): ReactNode {
               <div><p>Olá,</p><h1>{guest.name.split(' ')[0] ?? guest.name}</h1></div>
             </div>
             <EmailConfirmationBanner guest={guest} />
+            {(!guest.phoneVerified || pendingVerification !== undefined) && <PhoneVerificationCard guest={guest} initial={pendingVerification} />}
             {claim.status === 'done' && <p className="empty-note" role="status"><Icon name="check-circle" />Reserva {claim.code} ligada à sua conta.</p>}
             {claim.status === 'failed' && <p className="empty-note" role="alert"><Icon name="x-circle" />{claim.message}</p>}
-            <AccountTabs guest={guest} />
+            <AccountTabs guest={guest} onVerificationStarted={setPendingVerification} />
           </section>
         )}
       </main>

@@ -108,6 +108,7 @@ export type GuestMe = {
   readonly name: string;
   readonly email: string | null;
   readonly emailVerified: boolean;
+  readonly phoneVerified: boolean;
   readonly hasPassword: boolean;
   readonly phone: string;
   readonly cpfMasked: string | null;
@@ -310,3 +311,10 @@ export type LegalPageData = {
 };
 
 export type DeletionRequestState = { readonly status: 'none' | 'pending' | 'completed' | 'declined'; readonly requestedAt: string | null; readonly deadlineOn: string | null };
+
+export type PhoneVerificationStart = {
+  readonly method: string;
+  readonly isFallback: boolean;
+  readonly inbound?: { readonly code: string; readonly message: string; readonly whatsappNumber?: string };
+};
+export type ChangePhoneResult = { readonly guest: GuestMe; readonly verification: PhoneVerificationStart };

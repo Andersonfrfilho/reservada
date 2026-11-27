@@ -101,3 +101,14 @@
 .showcase .email-banner p { flex: 1 1 220px; margin: 0; }
 .showcase .email-banner-error { font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .showcase .password-strength-bar i { transition: none; } }
+.showcase .account-section { display: grid; gap: 12px; padding: 16px; border-radius: 16px; background: var(--teal-tint); }
+.showcase .account-section h3 { flex-wrap: wrap; }
+.showcase .account-form { display: grid; gap: 12px; }
+.showcase .status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+.showcase .status-pill .icon { width: 14px; height: 14px; }
+.showcase .status-pill.is-ok { background: var(--teal-dark); color: #fff; }
+.showcase .status-pill.is-pending { background: var(--amber); color: var(--amber-ink); }
+.showcase .phone-verification { display: grid; gap: 10px; padding: 16px; border-radius: 16px; background: var(--surface, #fff); border: 1px solid var(--line); }
+.showcase .phone-verification p { display: flex; align-items: center; gap: 8px; margin: 0; }
+.showcase .phone-verification .btn { justify-self: start; min-height: 44px; }
+.showcase .account-section .btn { justify-self: start; min-height: 44px; }

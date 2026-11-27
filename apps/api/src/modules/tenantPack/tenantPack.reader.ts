@@ -109,6 +109,7 @@ function listImageUses(pack: { readonly tenant: TenantFile; readonly packages: P
     ...Object.entries(brand).flatMap(([slot, path]) => (path ? [{ file: `tenant.json brand.${slot}`, path, allowVector: true }] : [])),
     ...photos.hero.map((path) => ({ file: 'tenant.json photos.hero', path, allowVector: false })),
     ...photos.gallery.map((path) => ({ file: 'tenant.json photos.gallery', path, allowVector: false })),
+    ...photos.restaurant.map((path) => ({ file: 'tenant.json photos.restaurant', path, allowVector: false })),
     ...pack.news.flatMap((post) => (post.coverFile ? [{ file: `news.json ${post.slug}`, path: post.coverFile, allowVector: false }] : [])),
     ...pack.packages.flatMap((item) => (item.photoFile ? [{ file: `packages.json ${item.name}`, path: item.photoFile, allowVector: false }] : [])),
     ...pack.packages.flatMap((item) => (item.details?.content.galleryFiles ?? []).map((path) => ({ file: `packages.json ${item.name} galleryFiles`, path, allowVector: false }))),

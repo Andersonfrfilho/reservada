@@ -54,7 +54,7 @@ export const tenantFileSchema = z.object({
     tags: z.array(z.string()).default([]), authorName: z.string().min(1),
   }).optional(),
   brand: z.object({ logo: filePathSchema.optional(), mark: filePathSchema.optional(), light: filePathSchema.optional(), favicon: filePathSchema.optional() }).default({}),
-  photos: z.object({ hero: z.array(filePathSchema).max(5).default([]), gallery: z.array(filePathSchema).max(24).default([]) }).default({ hero: [], gallery: [] }),
+  photos: z.object({ hero: z.array(filePathSchema).max(5).default([]), gallery: z.array(filePathSchema).max(24).default([]), restaurant: z.array(filePathSchema).max(12).default([]) }).default({ hero: [], gallery: [], restaurant: [] }),
   units: z.array(unitSchema).default([]),
   resources: z.array(resourceSchema).max(100).default([]),
 }).refine((tenant) => tenant.defaultThemePresetId === undefined || (tenant.siteSettings.themePresets ?? []).some((preset) => preset.id === tenant.defaultThemePresetId), {

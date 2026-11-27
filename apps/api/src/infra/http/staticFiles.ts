@@ -126,7 +126,7 @@ function withLegalDocument(params: { readonly html: string; readonly legal: Lega
   return params.html
     .replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(legal.title)}</title>`)
     .replace(/<meta name="description" content="[^"]*" \/>/, () => `<meta name="description" content="${escapeHtml(legal.description)}" />`)
-    .replace('<div id="root"></div>', () => `<div id="root">${legal.bodyHtml}</div>`);
+    .replace('<div id="root"></div>', (root) => (legal.bodyHtml === '' ? root : `<div id="root">${legal.bodyHtml}</div>`));
 }
 
 async function serveFile(params: { path: string; cacheControl: string; csp: string | undefined; isCrossOrigin: boolean }): Promise<Response> {

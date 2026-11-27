@@ -8,12 +8,12 @@ import type { ImageEdit } from './imageEdit.schema';
 import type { FocalPoint, MediaVersion, MediaVersionsStore } from './mediaVersions.store';
 import type { TenantMediaStore } from './tenantMedia.store';
 
-// Hero and gallery photos of the company: ordered lists of media ids kept in the tenant's site settings.
-export const PHOTO_KINDS = ['hero', 'gallery'] as const;
+// Hero, gallery and restaurant photos of the company: ordered lists of media ids kept in the tenant's site settings.
+export const PHOTO_KINDS = ['hero', 'gallery', 'restaurant'] as const;
 export type PhotoKind = (typeof PHOTO_KINDS)[number];
 
-const MAXIMUM_PHOTOS: Readonly<Record<PhotoKind, number>> = { hero: 5, gallery: 24 };
-const KEY_BY_KIND = { hero: 'heroPhotoIds', gallery: 'galleryPhotoIds' } as const;
+const MAXIMUM_PHOTOS: Readonly<Record<PhotoKind, number>> = { hero: 5, gallery: 24, restaurant: 12 };
+const KEY_BY_KIND = { hero: 'heroPhotoIds', gallery: 'galleryPhotoIds', restaurant: 'restaurantPhotoIds' } as const;
 
 const CENTER: FocalPoint = { x: 0.5, y: 0.5 };
 
@@ -45,7 +45,7 @@ export function buildSitePhotos(params: { readonly slug: string; readonly settin
       isEdited: current !== undefined && !current.isOriginal, edit: current?.edit ?? null,
     };
   });
-  return { hero: toPhotos(params.settings.heroPhotoIds), gallery: toPhotos(params.settings.galleryPhotoIds) };
+  return { hero: toPhotos(params.settings.heroPhotoIds), gallery: toPhotos(params.settings.galleryPhotoIds), restaurant: toPhotos(params.settings.restaurantPhotoIds) };
 }
 
 export class SitePhotosService {
@@ -58,7 +58,7 @@ export class SitePhotosService {
 
   // The public site shows the same photos: current version, alt text and focal point.
   async describe(params: { readonly tenantId: string; readonly slug: string; readonly settings: SiteSettings }): Promise<SitePhotos> {
-    const assetIds = [...(params.settings.heroPhotoIds ?? []), ...(params.settings.galleryPhotoIds ?? [])];
+    const assetIds = [...(params.settings.heroPhotoIds ?? []), ...(params.settings.galleryPhotoIds ?? []), ...(params.settings.restaurantPhotoIds ?? [])];
     const versions = await this.versionsStore.currentByAsset({ tenantId: params.tenantId, assetIds });
     return buildSitePhotos({ slug: params.slug, settings: params.settings, versions });
   }

@@ -96,12 +96,17 @@ export type AboutPage = { readonly isEnabled: boolean; readonly title: string; r
 export type LegalPageOverride = { readonly body: string; readonly updatedOn: string };
 export type LegalPageOverrides = { readonly privacy?: LegalPageOverride; readonly terms?: LegalPageOverride; readonly deletion?: LegalPageOverride };
 
+// Pop-up shown once per visit on the table menu (/cardapio); edited in Painel > Site.
+export type MenuNotice = { readonly isEnabled: boolean; readonly title: string; readonly message: string; readonly buttonLabel: string };
+
 export type SiteSettings = {
   readonly brand?: BrandMediaIds | undefined;
   readonly theme?: ThemeSettings | undefined;
   readonly themePresets?: readonly ThemePreset[] | undefined;
   readonly heroPhotoIds?: readonly string[] | undefined;
   readonly galleryPhotoIds?: readonly string[] | undefined;
+  // Photos of the restaurant: its section and detail page on the site and the strip on the table menu (/cardapio).
+  readonly restaurantPhotoIds?: readonly string[] | undefined;
   readonly socialLinks: SocialLinks;
   readonly metaPixelId: string;
   readonly googleTagId: string;
@@ -122,6 +127,7 @@ export type SiteSettings = {
   readonly about?: AboutPage | undefined;
   readonly ambientSound?: AmbientSoundSettings | undefined;
   readonly legalPages?: LegalPageOverrides | undefined;
+  readonly menuNotice?: MenuNotice | undefined;
 };
 
 export const tenants = pgTable('tenants', {

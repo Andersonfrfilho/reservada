@@ -78,6 +78,13 @@ export const aboutPageSchema = z.object({
   body: z.string().trim().max(40_000).default(''),
 }).refine((value) => !value.isEnabled || (value.title.length > 0 && value.body.length > 0), { message: 'Informe o título e o texto da página', path: ['body'] });
 
+export const menuNoticeSchema = z.object({
+  isEnabled: z.boolean().default(false),
+  title: z.string().trim().max(120).default(''),
+  message: z.string().trim().max(800).default(''),
+  buttonLabel: z.string().trim().max(40).default(''),
+}).refine((value) => !value.isEnabled || (value.title.length > 0 && value.message.length > 0), { message: 'Informe o título e o texto do aviso', path: ['message'] });
+
 export const siteSettingsSchema = z.object({
   restaurant: restaurantSchema.optional(),
   values: siteValuesSchema,
@@ -85,6 +92,7 @@ export const siteSettingsSchema = z.object({
   stay: staySchema.optional(),
   eventSpace: eventSpaceSchema.optional(),
   about: aboutPageSchema.optional(),
+  menuNotice: menuNoticeSchema.optional(),
   ambientSound: ambientSoundSchema.optional(),
   themePresets: themePresetsSchema.optional(),
   tagline: z.string().trim().max(160).default(''),
@@ -110,7 +118,7 @@ export const siteSettingsSchema = z.object({
 });
 
 // Blocks the company did not fill come out empty, so the site can hide them.
-function publicPresentation(settings: SiteSettings): Pick<Required<SiteSettings>, 'restaurant' | 'values' | 'heroHighlights' | 'stay' | 'eventSpace' | 'about' | 'ambientSound'> {
+function publicPresentation(settings: SiteSettings): Pick<Required<SiteSettings>, 'restaurant' | 'values' | 'heroHighlights' | 'stay' | 'eventSpace' | 'about' | 'ambientSound' | 'menuNotice'> {
   return {
     about: settings.about?.isEnabled === true ? settings.about : { isEnabled: false, title: '', summary: '', body: '' },
     restaurant: settings.restaurant ?? restaurantSchema.parse({}),
@@ -119,6 +127,7 @@ function publicPresentation(settings: SiteSettings): Pick<Required<SiteSettings>
     stay: settings.stay ?? staySchema.parse({}),
     eventSpace: settings.eventSpace ?? eventSpaceSchema.parse({}),
     ambientSound: settings.ambientSound ?? ambientSoundSchema.parse({}),
+    menuNotice: settings.menuNotice?.isEnabled === true ? settings.menuNotice : menuNoticeSchema.parse({}),
   };
 }
 

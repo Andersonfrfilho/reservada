@@ -6,6 +6,7 @@ import { tally, type SyncContext } from './tenantPack.types';
 
 const MEDIA_IMPORT_IP = 'tenant-import';
 const BRAND_KEYS = { logo: 'logoId', mark: 'markId', light: 'lightId', favicon: 'faviconId' } as const;
+const PHOTO_KEYS = { hero: 'heroPhotoIds', gallery: 'galleryPhotoIds', restaurant: 'restaurantPhotoIds' } as const;
 const MEDIA_URL_PATTERN = /\/media\/([0-9a-f-]{36})$/;
 
 type Existing = { readonly tenantId: string; readonly mediaStore: TenantMediaStore };
@@ -34,8 +35,8 @@ export async function syncTenantMedia(context: SyncContext): Promise<void> {
     tally(context, 'brand', isSame ? 'unchanged' : stored?.brand?.[key] ? 'updated' : 'created');
     return isSame ? undefined : { key, bytes };
   }))).flatMap((change) => (change ? [change] : []));
-  const photoChanges = (await Promise.all((['hero', 'gallery'] as const).map(async (kind) => {
-    const key = (kind === 'hero' ? 'heroPhotoIds' : 'galleryPhotoIds') as 'heroPhotoIds' | 'galleryPhotoIds';
+  const photoChanges = (await Promise.all((['hero', 'gallery', 'restaurant'] as const).map(async (kind) => {
+    const key = PHOTO_KEYS[kind];
     const desired = tenant.photos[kind].flatMap((path) => { const bytes = images.get(path); return bytes ? [bytes] : []; });
     if (desired.length === 0) return undefined;
     const storedIds = stored?.[key] ?? [];

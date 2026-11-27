@@ -6,7 +6,7 @@ import { closeDatabase, database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
 import { startContentScheduler } from '@adatechnology/content-module';
 import { TRUSTED_PROXY_HEADER, resolveClientIp } from '@adatechnology/module-http';
-import { LEGAL_SLUGS, buildLegalDocument, type LegalDocument } from '@/modules/legal/legalPageDocument';
+import { LEGAL_SLUGS, MENU_PATH, buildLegalDocument, buildMenuDocument, type LegalDocument } from '@/modules/legal/legalPageDocument';
 import { createStaticHandler } from '@/infra/http/staticFiles';
 import { isMarkedEnvironment } from '@/modules/mail/mailEnvironmentMark';
 import { TenantFaviconCache } from '@/infra/http/tenantFaviconCache';
@@ -37,8 +37,10 @@ async function loadTenantFavicon(): Promise<TenantMedia | undefined> {
   return tenant && mediaId ? mediaStore.find({ tenantId: tenant.id, mediaId }) : undefined;
 }
 async function loadLegalDocument(path: string): Promise<LegalDocument | undefined> {
-  if (!LEGAL_SLUGS.has(path)) return undefined;
+  const isMenu = path === MENU_PATH;
+  if (!isMenu && !LEGAL_SLUGS.has(path)) return undefined;
   const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
+  if (isMenu) return tenant ? buildMenuDocument({ siteName: tenant.name, summary: tenant.siteSettings.restaurant?.summary ?? '' }) : undefined;
   const view = tenant ? await application.services.legalPagesService.renderBySlug({ tenant, slug: path }) : undefined;
   return tenant && view ? buildLegalDocument({ view, siteName: tenant.name }) : undefined;
 }

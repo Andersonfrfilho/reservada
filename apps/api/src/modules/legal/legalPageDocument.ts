@@ -6,6 +6,14 @@ import { escapeHtml, renderMarkdownToHtml } from './legalMarkdown';
 // What the static handler writes into the site's index.html for a legal path, so crawlers that do not run scripts read the text.
 export type LegalDocument = { readonly title: string; readonly description: string; readonly bodyHtml: string };
 
+// The table menu (/cardapio) is drawn by the site's script; only its head (title, description) is prerendered.
+export const MENU_PATH = 'cardapio';
+
+export function buildMenuDocument(params: { readonly siteName: string; readonly summary: string }): LegalDocument {
+  const description = params.summary === '' ? `Cardápio do ${params.siteName}: veja os pratos e faça seu pedido antecipado.` : params.summary;
+  return { title: `Cardápio — ${params.siteName}`, description, bodyHtml: '' };
+}
+
 export const LEGAL_SLUGS: ReadonlySet<string> = new Set(LEGAL_PAGE_KINDS.map((kind) => LEGAL_PAGE_SLUG[kind]));
 
 export function buildLegalDocument(params: { readonly view: LegalPageView; readonly siteName: string }): LegalDocument {

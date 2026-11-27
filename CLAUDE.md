@@ -138,7 +138,7 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
 - E-mail pelo SDK da casa (2026-11-27): canal `email` do `notification-module` com `@adatechnology/email-provider` (Resend por HTTP, ou SMTP/Mailpit local). Env:
   `EMAIL_MODE=test|live` (padrão `test`; `live` exige `EMAIL_FROM` e `RESEND_API_KEY` ou `SMTP_URL`, senão o boot falha), `EMAIL_PROVIDER=resend|smtp`, `RESEND_API_KEY`, `SMTP_URL`,
   `EMAIL_FROM`, `EMAIL_REPLY_TO`. Em `test` nada sai do servidor: o driver `capture` grava a mensagem renderizada em `email_outbox`; o painel mostra em Robô > Envios
-  ("Capturado (teste)" + "Ver o e-mail"). Modelos: 17 arquivos `.html` em `modules/mail/templates/` (+ `mailTemplates.json` com rótulo, assunto e variáveis), gravados no módulo por
+  ("Capturado (teste)" + "Ver o e-mail"). Modelos: 19 arquivos `.html` em `modules/mail/templates/` (+ `mailTemplates.json` com rótulo, assunto e variáveis), gravados no módulo por
   `make mail-templates` (idempotente; `UPDATE=1 CONFIRM=1` grava versão nova por cima do editado) e editáveis em Robô > E-mails (editor do módulo). Renderer próprio
   (`emailRenderer.ts`): escapa só os valores, recusa modelo inseguro (nunca envia), HTML vindo do sistema só pelas variáveis `logoHtml`, `buttonHtml`, `footerHtml` (cor da
   empresa, logo por `cid:logo`, botões); anexos por URL assinada de vida curta (`/v1/mail-assets/{logo|calendar}/:id`, `.ics` da reserva). Eventos (`mailEvents.ts`): pré-reserva

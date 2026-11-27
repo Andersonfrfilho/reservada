@@ -6,16 +6,21 @@ import { useGuest } from '../context/GuestContext';
 import { isValidCpf, maskCpf } from '../lib/cpf';
 import { focusNext } from '../lib/focusNext';
 import { isCompletePhone, maskPhone } from '../lib/phoneMask';
+import { PASSWORD_MINIMUM_LENGTH } from '../lib/passwordStrength';
 import { Icon } from '../showcase/components/Icon';
 import { PortalField } from '../showcase/components/PortalField';
+import { PasswordInput } from './PasswordInput';
 
 const PHONE_FULL_LENGTH = 11;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function RegisterForm(): ReactNode {
   const { register } = useGuest();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [cpf, setCpf] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -23,6 +28,8 @@ export function RegisterForm(): ReactNode {
     if (name.trim().length < 2) return 'Informe seu nome.';
     if (!isCompletePhone(phone)) return 'Informe o telefone com DDD.';
     if (!isValidCpf(cpf)) return 'Informe um CPF válido.';
+    if (!EMAIL_PATTERN.test(email.trim())) return 'Informe um e-mail válido.';
+    if (password.length < PASSWORD_MINIMUM_LENGTH) return `A senha precisa de pelo menos ${PASSWORD_MINIMUM_LENGTH} caracteres.`;
     return undefined;
   }
 
@@ -35,7 +42,7 @@ export function RegisterForm(): ReactNode {
   function handleCpfChange(raw: string): void {
     const masked = maskCpf(raw);
     setCpf(masked);
-    if (isValidCpf(masked)) focusNext('register-submit');
+    if (isValidCpf(masked)) focusNext('register-email');
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -45,7 +52,7 @@ export function RegisterForm(): ReactNode {
     if (problem !== undefined) return;
     setIsSubmitting(true);
     try {
-      await register({ name: name.trim(), phone, cpf: cpf.replace(/\D/g, '') });
+      await register({ name: name.trim(), phone, cpf: cpf.replace(/\D/g, ''), email: email.trim(), password });
     } catch (caught: unknown) {
       setError(describeError(caught));
       setIsSubmitting(false);
@@ -60,8 +67,14 @@ export function RegisterForm(): ReactNode {
       <PortalField id="register-phone" label="Telefone" icon="phone" error={undefined}>
         <input id="register-phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(00) 99999-9999" required value={phone} onChange={(event) => handlePhoneChange(event.target.value)} />
       </PortalField>
-      <PortalField id="register-cpf" label="CPF" icon="lock" hint="só para você entrar depois" error={undefined}>
+      <PortalField id="register-cpf" label="CPF" icon="receipt" hint="identifica suas reservas" error={undefined}>
         <input id="register-cpf" type="text" inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" required value={cpf} onChange={(event) => handleCpfChange(event.target.value)} />
+      </PortalField>
+      <PortalField id="register-email" label="E-mail" icon="mail" hint="para recuperar a senha" error={undefined}>
+        <input id="register-email" type="email" inputMode="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+      </PortalField>
+      <PortalField id="register-password" label="Senha" icon="lock" error={undefined}>
+        <PasswordInput id="register-password" value={password} onChange={setPassword} autoComplete="new-password" shouldShowStrength />
       </PortalField>
       {error !== undefined && <p className="empty-note" role="alert"><Icon name="x-circle" />{error}</p>}
       <button id="register-submit" type="submit" className="btn btn-primary" disabled={isSubmitting}>

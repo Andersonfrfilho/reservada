@@ -1,63 +1,53 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useState, type FormEvent, type ReactNode } from 'react';
 
-import { describeError } from '../api/ApiError';
+import { ApiError, describeError } from '../api/ApiError';
 import { useGuest } from '../context/GuestContext';
-import { isValidCpf, maskCpf } from '../lib/cpf';
-import { focusNext } from '../lib/focusNext';
-import { isCompletePhone, maskPhone } from '../lib/phoneMask';
 import { Icon } from '../showcase/components/Icon';
 import { PortalField } from '../showcase/components/PortalField';
+import { PasswordInput } from './PasswordInput';
 
-const PHONE_FULL_LENGTH = 11;
+const PASSWORD_SETUP_REQUIRED = 'GUEST_PASSWORD_SETUP_REQUIRED';
 
-export function LoginForm(): ReactNode {
+type LoginFormProps = { readonly onForgotPassword: () => void; readonly onPasswordSetupRequired: (identifier: string) => void };
+
+export function LoginForm({ onForgotPassword, onPasswordSetupRequired }: LoginFormProps): ReactNode {
   const { login } = useGuest();
-  const [phone, setPhone] = useState('');
-  const [cpf, setCpf] = useState('');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handlePhoneChange(raw: string): void {
-    const masked = maskPhone(raw);
-    setPhone(masked);
-    if (masked.replace(/\D/g, '').length === PHONE_FULL_LENGTH) focusNext('login-cpf');
-  }
-
-  function handleCpfChange(raw: string): void {
-    const masked = maskCpf(raw);
-    setCpf(masked);
-    if (isValidCpf(masked)) focusNext('login-submit');
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (!isCompletePhone(phone) || !isValidCpf(cpf)) {
-      setError('Informe o telefone com DDD e um CPF válido.');
+    if (identifier.trim().length < 3 || password.length === 0) {
+      setError('Informe seu e-mail ou telefone e a senha.');
       return;
     }
     setIsSubmitting(true);
     setError(undefined);
     try {
-      await login({ phone, cpf: cpf.replace(/\D/g, '') });
+      await login({ identifier: identifier.trim(), password });
     } catch (caught: unknown) {
-      setError(describeError(caught));
+      if (caught instanceof ApiError && caught.code === PASSWORD_SETUP_REQUIRED) onPasswordSetupRequired(identifier.trim());
+      else setError(describeError(caught));
       setIsSubmitting(false);
     }
   }
 
   return (
     <form className="login-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
-      <PortalField id="login-phone" label="Telefone (WhatsApp)" icon="phone" error={undefined}>
-        <input id="login-phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(00) 99999-9999" required value={phone} onChange={(event) => handlePhoneChange(event.target.value)} />
+      <PortalField id="login-identifier" label="E-mail ou telefone" icon="user" error={undefined}>
+        <input id="login-identifier" type="text" inputMode="email" autoComplete="username" placeholder="voce@email.com ou (00) 99999-9999" required value={identifier} onChange={(event) => setIdentifier(event.target.value)} />
       </PortalField>
-      <PortalField id="login-cpf" label="CPF" icon="lock" error={undefined}>
-        <input id="login-cpf" type="text" inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" required value={cpf} onChange={(event) => handleCpfChange(event.target.value)} />
+      <PortalField id="login-password" label="Senha" icon="lock" error={undefined}>
+        <PasswordInput id="login-password" value={password} onChange={setPassword} autoComplete="current-password" />
       </PortalField>
       {error !== undefined && <p className="empty-note" role="alert"><Icon name="x-circle" />{error}</p>}
       <button id="login-submit" type="submit" className="btn btn-primary" disabled={isSubmitting}>
         <Icon name="log-in" />{isSubmitting ? 'Entrando…' : 'Entrar'}
       </button>
+      <button type="button" className="btn btn-ghost btn-small" onClick={onForgotPassword}><Icon name="key" /><span>Esqueci minha senha</span></button>
     </form>
   );
 }

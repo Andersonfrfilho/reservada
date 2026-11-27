@@ -5,8 +5,10 @@ import type { BookedRange, GuestMe, GuestReservation, RescheduleBody, Reschedule
 
 const basePath = async (): Promise<string> => `/v1/public/${await resolveTenantSlug()}`;
 
-export type RegisterGuestBody = { name: string; phone: string; cpf: string };
-export type LoginGuestBody = { phone: string; cpf: string };
+export type RegisterGuestBody = { name: string; phone: string; cpf: string; email: string; password: string };
+export type LoginGuestBody = { identifier: string; password: string };
+export type PasswordSetupBody = { phone: string; cpf: string; password: string; email: string };
+export type PasswordResetBody = { token: string; password: string };
 
 export const publicApi = {
   fetchSite: (): Promise<SiteData> => basePath().then((base) => request<SiteData>(`${base}/site`)),
@@ -31,6 +33,16 @@ export const publicApi = {
     basePath().then((base) => request<GuestMe>(`${base}/guests`, { method: 'POST', body })),
   loginGuest: (body: LoginGuestBody): Promise<GuestMe> =>
     basePath().then((base) => request<GuestMe>(`${base}/guests/login`, { method: 'POST', body })),
+  setupGuestPassword: (body: PasswordSetupBody): Promise<GuestMe> =>
+    basePath().then((base) => request<GuestMe>(`${base}/guests/password-setup`, { method: 'POST', body })),
+  confirmGuestEmail: (token: string): Promise<void> =>
+    basePath().then((base) => request<void>(`${base}/guests/email/confirm`, { method: 'POST', body: { token } })),
+  resendGuestEmailConfirmation: (): Promise<void> =>
+    basePath().then((base) => request<void>(`${base}/guests/me/email/resend`, { method: 'POST' })),
+  requestGuestPasswordReset: (email: string): Promise<void> =>
+    basePath().then((base) => request<void>(`${base}/guests/password-reset/request`, { method: 'POST', body: { email } })),
+  confirmGuestPasswordReset: (body: PasswordResetBody): Promise<void> =>
+    basePath().then((base) => request<void>(`${base}/guests/password-reset/confirm`, { method: 'POST', body })),
   logoutGuest: (): Promise<void> => basePath().then((base) => request<void>(`${base}/guests/logout`, { method: 'POST' })),
   fetchGuest: (): Promise<GuestMe> => basePath().then((base) => request<GuestMe>(`${base}/guests/me`)),
   claimReservation: (token: string): Promise<{ code: string }> =>

@@ -83,3 +83,21 @@
 .showcase .reschedule-price { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--teal-tint); color: var(--teal-deep); font-weight: 600; }
 .showcase .reschedule-price.is-more { background: var(--peach); color: var(--amber-ink); }
 .showcase .reschedule-dialog .day-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.showcase .password-input { position: relative; display: block; }
+.showcase .password-input input { width: 100%; padding-right: 52px; }
+.showcase .password-toggle { position: absolute; top: 50%; right: 6px; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; transform: translateY(-50%); border: 0; border-radius: 10px; background: transparent; color: var(--teal-deep); cursor: pointer; }
+.showcase .password-toggle:hover, .showcase .password-toggle:focus-visible { background: var(--teal-tint); }
+.showcase .password-toggle:focus-visible { outline: 2px solid var(--teal-deep); outline-offset: -2px; }
+.showcase .password-strength { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 0.82rem; color: var(--ink-soft); }
+.showcase .password-strength-bar { flex: none; width: 72px; height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.showcase .password-strength-bar i { display: block; height: 100%; border-radius: inherit; background: #b3261e; transition: width 0.2s ease; }
+.showcase .password-strength.is-medium .password-strength-bar i { background: #b26a00; }
+.showcase .password-strength.is-strong .password-strength-bar i { background: #1b6b3a; }
+.showcase .auth-subtitle { margin: 0; font-size: 1.15rem; color: var(--teal-deep); }
+.showcase .auth-lead { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--ink-soft); font-size: 0.92rem; }
+.showcase .auth-lead .icon { flex: none; margin-top: 2px; }
+.showcase .login-card .empty-note.is-success { background: var(--teal-tint); color: var(--teal-deep); }
+.showcase .email-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--peach); color: var(--amber-ink); }
+.showcase .email-banner p { flex: 1 1 220px; margin: 0; }
+.showcase .email-banner-error { font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .showcase .password-strength-bar i { transition: none; } }

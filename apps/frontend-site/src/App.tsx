@@ -9,6 +9,8 @@ import { SiteProvider } from './context/SiteContext';
 import { ROUTER_BASENAME } from './lib/constants';
 import { NewsListPage } from './news/NewsListPage';
 import { NewsPostPage } from './news/NewsPostPage';
+import { ConfirmEmailPage } from './pages/ConfirmEmailPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { AccountPage } from './pages/AccountPage';
 import { ShowcaseLayout } from './showcase/components/ShowcaseLayout';
 import { DetailPage } from './showcase/pages/DetailPage';
@@ -27,6 +29,8 @@ export function App(): ReactNode {
           <ShowcaseProvider>
             <Routes>
               <Route path="conta" element={<AccountPage />} />
+              <Route path="conta/confirmar-email" element={<ConfirmEmailPage />} />
+              <Route path="conta/redefinir-senha" element={<ResetPasswordPage />} />
               <Route element={<ShowcaseLayout />}>
                 <Route index element={<LandingPage />} />
                 <Route path="produtos" element={<ProductsPage />} />

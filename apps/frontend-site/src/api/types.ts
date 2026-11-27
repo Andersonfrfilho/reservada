@@ -90,6 +90,8 @@ export type GuestMe = {
   readonly id: string;
   readonly name: string;
   readonly email: string | null;
+  readonly emailVerified: boolean;
+  readonly hasPassword: boolean;
   readonly phone: string;
   readonly cpfMasked: string | null;
 };

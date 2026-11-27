@@ -2,25 +2,40 @@
 import { useState, type ReactNode } from 'react';
 
 import { Icon } from '../showcase/components/Icon';
+import { ForgotPasswordForm } from './ForgotPasswordForm';
 import { LoginForm } from './LoginForm';
+import { PasswordSetupForm } from './PasswordSetupForm';
 import { RegisterForm } from './RegisterForm';
 
-type AuthMode = 'login' | 'register';
+type AuthMode = 'login' | 'register' | 'forgot' | 'setup';
 
 export function AuthTabs(): ReactNode {
   const [mode, setMode] = useState<AuthMode>('login');
+  const [setupIdentifier, setSetupIdentifier] = useState('');
+  const hasTabs = mode === 'login' || mode === 'register';
+
+  function handlePasswordSetupRequired(identifier: string): void {
+    setSetupIdentifier(identifier.includes('@') ? '' : identifier);
+    setMode('setup');
+  }
+
   return (
     <div className="auth-box" aria-label="Acesso à conta">
-      <div className="tabs auth-tabs" role="tablist" aria-label="Entrar ou criar conta">
-        <button type="button" role="tab" id="tab-login" aria-selected={mode === 'login'} aria-controls="panel-auth" onClick={() => setMode('login')}>
-          <Icon name="log-in" /><span>Entrar</span>
-        </button>
-        <button type="button" role="tab" id="tab-register" aria-selected={mode === 'register'} aria-controls="panel-auth" onClick={() => setMode('register')}>
-          <Icon name="user" /><span>Criar conta</span>
-        </button>
-      </div>
-      <div id="panel-auth" role="tabpanel" aria-labelledby={mode === 'login' ? 'tab-login' : 'tab-register'}>
-        {mode === 'login' ? <LoginForm /> : <RegisterForm />}
+      {hasTabs && (
+        <div className="tabs auth-tabs" role="tablist" aria-label="Entrar ou criar conta">
+          <button type="button" role="tab" id="tab-login" aria-selected={mode === 'login'} aria-controls="panel-auth" onClick={() => setMode('login')}>
+            <Icon name="log-in" /><span>Entrar</span>
+          </button>
+          <button type="button" role="tab" id="tab-register" aria-selected={mode === 'register'} aria-controls="panel-auth" onClick={() => setMode('register')}>
+            <Icon name="user" /><span>Criar conta</span>
+          </button>
+        </div>
+      )}
+      <div id="panel-auth" role={hasTabs ? 'tabpanel' : undefined} aria-labelledby={mode === 'login' ? 'tab-login' : mode === 'register' ? 'tab-register' : undefined}>
+        {mode === 'login' && <LoginForm onForgotPassword={() => setMode('forgot')} onPasswordSetupRequired={handlePasswordSetupRequired} />}
+        {mode === 'register' && <RegisterForm />}
+        {mode === 'forgot' && <ForgotPasswordForm onBack={() => setMode('login')} />}
+        {mode === 'setup' && <PasswordSetupForm initialPhone={setupIdentifier} onBack={() => setMode('login')} />}
       </div>
     </div>
   );

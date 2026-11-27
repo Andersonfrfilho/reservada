@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { AuthTabs } from '../components/AuthTabs';
 import { BrandImage } from '../components/BrandImage';
+import { EmailConfirmationBanner } from '../components/EmailConfirmationBanner';
 import { useGuest } from '../context/GuestContext';
 import { useSiteName } from '../context/SiteContext';
 import { useReservationClaim } from '../hooks/useReservationClaim';
@@ -49,6 +50,7 @@ export function AccountPage(): ReactNode {
               <span className="avatar" aria-hidden="true"><Icon name="user" /></span>
               <div><p>Olá,</p><h1>{guest.name.split(' ')[0] ?? guest.name}</h1></div>
             </div>
+            <EmailConfirmationBanner guest={guest} />
             {claim.status === 'done' && <p className="empty-note" role="status"><Icon name="check-circle" />Reserva {claim.code} ligada à sua conta.</p>}
             {claim.status === 'failed' && <p className="empty-note" role="alert"><Icon name="x-circle" />{claim.message}</p>}
             <AccountTabs guest={guest} />

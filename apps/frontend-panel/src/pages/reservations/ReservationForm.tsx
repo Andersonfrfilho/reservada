@@ -2,6 +2,7 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 
 import { listPackages } from '@/api/catalogApi';
+import { loadPackageRules } from '@/api/packageRulesApi';
 import { errorMessage } from '@/api/http';
 import { createReservation, replaceCompanions, updateReservation } from '@/api/reservationsApi';
 import type { Companion, Reservation, ReservationInput } from '@/api/types';
@@ -13,6 +14,7 @@ import { todayIsoDate } from '@/lib/format';
 import { KIND_LABEL } from '@/lib/labels';
 import { EMPTY_WELCOME, toWelcomeBody, validateWelcome, welcomeFromBody, type WelcomeDraft, type WelcomeErrors } from '@/lib/welcome';
 import { DEFAULT_PARTY, partyFromReservation, toPartyBody, validateParty, type PartyDraft, type PartyErrors } from '@/lib/party';
+import { hasAutomaticProfiles, matchProfile } from '../../../../api/src/shared/booking/packageBookingRules';
 import { DateRangePicker } from '@/ui/dateRange/DateRangePicker';
 import { parseIso, toIso } from '@/ui/dateRange/dateHelpers';
 import { Field } from '@/ui/Field';
@@ -22,6 +24,7 @@ import { useToast } from '@/ui/Toast';
 
 import { CompanionsAccordion } from './CompanionsAccordion';
 import { PartyFields } from './PartyFields';
+import { ProfileChoice } from './ProfileChoice';
 import { WelcomeSection } from './WelcomeSection';
 
 type ReservationFormProps = { reservation?: Reservation; onClose: () => void; onSaved: (saved: Reservation) => void };
@@ -42,6 +45,7 @@ function validate(values: FormValues): FormErrors {
 export function ReservationForm({ reservation, onClose, onSaved }: ReservationFormProps): ReactNode {
   const toast = useToast();
   const packages = useResource(listPackages, []);
+  const rules = useResource(loadPackageRules, []);
   const detail = useResource(async () => (reservation ? getReservation(reservation.id) : undefined), [reservation?.id]);
   const [values, setValues] = useState<FormValues>({
     kind: (reservation?.kind === 'restaurant' ? 'lodging' : reservation?.kind) ?? 'lodging', packageId: reservation?.packageId ?? null, guestName: reservation?.guestName ?? '',
@@ -53,6 +57,12 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
   const [welcomeErrors, setWelcomeErrors] = useState<WelcomeErrors>({});
   // A stored surprise lives in the detail; until it arrives (or when it is a new reservation) the draft is the typed one or empty.
   const effectiveWelcome: WelcomeDraft = welcome ?? (detail.data ? welcomeFromBody(detail.data.welcome) : EMPTY_WELCOME);
+  const chosenPricing = rules.data?.packages.find((item) => item.id === values.packageId)?.details.pricing;
+  const automaticPricing = chosenPricing && hasAutomaticProfiles(chosenPricing) ? chosenPricing : undefined;
+  const [typedPet, setTypedPet] = useState<boolean | undefined>(undefined);
+  // An edited reservation starts with the pet the stored profile implies; a new one without.
+  const storedPet = automaticPricing?.profiles.find((profile) => profile.label === reservation?.priceOptionLabel)?.match?.requiresPet === true;
+  const hasPet = typedPet ?? storedPet;
   const [partyErrors, setPartyErrors] = useState<PartyErrors>({});
   const [typedRows, setTypedRows] = useState<readonly CompanionRow[] | undefined>(undefined);
   const [rowErrors, setRowErrors] = useState<Readonly<Record<number, RowErrors>>>({});
@@ -88,11 +98,12 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
     setErrors(found);
     setPartyErrors(foundParty);
     setRowErrors(foundRows);
+    if (automaticPricing && !matchProfile({ pricing: automaticPricing, party: { adults: party.adults, children: party.children, hasPet } })) return;
     if (Object.keys(found).length > 0 || Object.keys(foundParty).length > 0 || Object.keys(foundRows).length > 0 || Object.keys(foundWelcome).length > 0) return;
     setIsSaving(true);
     setApiError(undefined);
     try {
-      const body = { ...values, ...toPartyBody(party), ...(reservation && welcome === undefined ? {} : toWelcomeBody(effectiveWelcome)) };
+      const body = { ...values, ...toPartyBody(party), ...(automaticPricing ? { hasPet } : {}), ...(reservation && welcome === undefined ? {} : toWelcomeBody(effectiveWelcome)) };
       const companions = toInputs({ rows, isCompany });
       let saved: Reservation;
       if (reservation) {
@@ -142,6 +153,7 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
             </Field>
           </div>
           <div className="is-wide"><PartyFields party={party} errors={partyErrors} onChange={(next) => { setParty(next); setPartyErrors({}); }} /></div>
+          {automaticPricing ? <div className="is-wide"><ProfileChoice pricing={automaticPricing} adults={party.adults} children={party.children} hasPet={hasPet} onPetChange={setTypedPet} /></div> : null}
           <div className="is-wide"><CompanionsAccordion rows={rows} months={party.months} errors={rowErrors} isCompany={isCompany} onChange={(next) => { setTypedRows(next); setRowErrors({}); }} /></div>
           <div className="is-wide"><WelcomeSection welcome={effectiveWelcome} errors={welcomeErrors} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} /></div>
           <div className="is-wide">

@@ -51,6 +51,13 @@
   .rules-note { grid-template-columns: minmax(0, 1fr) auto; }
   .rules-note .item-wide { grid-column: 1 / -1; }
 }
+.rules-match { display: grid; gap: 12px; padding: 12px; border: 1px dashed var(--line); border-radius: 12px; background: var(--cream); }
+.rules-match-summary { margin: 0; font-weight: 700; color: var(--teal-deep); }
+@media (min-width: 640px) {
+  .rules-match { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rules-match .toggle, .rules-match-summary { grid-column: 1 / -1; }
+  .rules-profile .item-wide { grid-column: 1 / -1; }
+}
 .rules-actions { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: flex-end; gap: 10px; padding: 12px 0; background: linear-gradient(to top, var(--cream) 70%, transparent); }
 
 .units-card { display: grid; gap: 14px; }

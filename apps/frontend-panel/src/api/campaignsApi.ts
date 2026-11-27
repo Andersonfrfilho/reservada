@@ -10,6 +10,7 @@ export type Campaign = {
   readonly validTo: string | null;
   readonly couponCode: string;
   readonly isActive: boolean;
+  readonly isAutomatic: boolean;
   readonly terms: string;
   readonly leadTag: string;
   readonly leadCount: number;

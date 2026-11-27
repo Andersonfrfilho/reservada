@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { describeSchedule, describeWeekdays, lowestPriceCents } from '../../../../../api/src/shared/booking/packageBookingRules';
+import { describeSchedule, describeWeekdays, lowestPriceCents, profileGuestLimit } from '../../../../../api/src/shared/booking/packageBookingRules';
 import type { BookableUnit, PackageRulesDraft, RulesPackage } from '@/api/packageRulesApi';
 import { formatCents } from '@/lib/format';
 
@@ -14,7 +14,8 @@ function describeStart(params: { readonly draft: PackageRulesDraft; readonly cat
 }
 
 function describeGuests(draft: PackageRulesDraft): string {
-  const { minGuests, maxGuests } = draft.details.booking;
+  const { minGuests } = draft.details.booking;
+  const maxGuests = draft.details.booking.maxGuests ?? profileGuestLimit(draft.details.pricing) ?? null;
   if (minGuests !== null && maxGuests !== null) return `${minGuests} a ${maxGuests} pessoas`;
   if (maxGuests !== null) return `até ${maxGuests} pessoas`;
   return minGuests !== null ? `mínimo de ${minGuests} pessoas` : '';
@@ -24,7 +25,7 @@ function describePrice(params: { readonly draft: PackageRulesDraft; readonly bas
   const { pricing } = params.draft.details;
   const lowest = lowestPriceCents({ pricing, basePriceCents: params.basePriceCents });
   if (lowest === null) return 'valor sob consulta';
-  if (pricing.mode === 'profile') return `${pricing.profiles.length} perfis, a partir de ${formatCents(lowest)}`;
+  if (pricing.mode === 'profile') return `${pricing.profiles.length} perfis${pricing.profiles.every((profile) => profile.match !== undefined) ? ' por composição' : ''}, a partir de ${formatCents(lowest)}`;
   if (pricing.mode === 'weekday') return `preço por dia, a partir de ${formatCents(lowest)}`;
   return formatCents(lowest);
 }

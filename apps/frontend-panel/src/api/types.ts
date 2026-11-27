@@ -50,6 +50,8 @@ export type ReservationInput = {
   childrenMonths: (number | null)[];
   cribsNeeded: number;
   notes: string;
+  // A pet comes along: read only by a package whose profiles follow the party.
+  hasPet?: boolean;
 } & Partial<WelcomeBody>;
 export type BillingCompany = {
   cnpj: string; cnpjFormatted: string; legalName: string; tradeName: string; cnpjStatus: string | null; isCnpjVerified: boolean;

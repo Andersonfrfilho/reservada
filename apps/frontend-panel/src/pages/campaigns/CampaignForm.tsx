@@ -55,6 +55,8 @@ export function CampaignForm({ campaign, onSaved }: CampaignFormProps): ReactNod
     <section className="card" aria-labelledby="campaign-title">
       <h2 id="campaign-title">Cupom de desconto</h2>
       <Toggle label="Campanha ligada (aparece no site)" isChecked={draft.isActive} onChange={(isActive) => patch({ isActive })} />
+      <Toggle label="Aplicar o desconto sozinho, sem digitar o cupom" isChecked={draft.isAutomatic} onChange={(isAutomatic) => patch({ isAutomatic })} />
+      <p className="hint">{draft.isAutomatic ? 'Toda reserva feita no período já sai com o desconto.' : 'O site mostra o desconto nos pacotes, mas só vale com o cupom digitado na reserva.'}</p>
       <div className="form-grid">
         <div className="is-wide"><Field label="Título do botão e da janela" error={errors.title}>{(props) => <input {...props} maxLength={120} value={draft.title} onChange={(event) => patch({ title: event.target.value })} />}</Field></div>
         <div className="is-wide"><Field label="Texto da janela" hint="Aparece acima do formulário de contato.">{(props) => <textarea {...props} maxLength={600} value={draft.text} onChange={(event) => patch({ text: event.target.value })} />}</Field></div>

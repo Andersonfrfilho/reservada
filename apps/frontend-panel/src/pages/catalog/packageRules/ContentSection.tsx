@@ -7,6 +7,7 @@ import { Icon } from '@/ui/Icon';
 import { IconPicker } from '@/ui/IconPicker';
 
 const MAXIMUM_AMENITIES = 40;
+const MAXIMUM_HIGHLIGHTS = 6;
 const MAXIMUM_INCLUSIONS = 40;
 const MAXIMUM_NOTES = 10;
 
@@ -35,6 +36,19 @@ export function ContentSection({ content, onChange }: ContentSectionProps): Reac
         ))}
       </div>
       {content.amenities.length < MAXIMUM_AMENITIES ? <button type="button" className="btn btn-secondary btn-small" onClick={() => onChange({ ...content, amenities: [...content.amenities, { icon: 'check-circle', label: '' }] })}><Icon name="plus" />Adicionar comodidade</button> : null}
+
+      <h3 className="rules-subtitle">Destaques do cartão</h3>
+      <p className="muted">Os itens que aparecem como etiquetas no cartão do pacote. Vazio: as três primeiras comodidades.</p>
+      <div className="item-list">
+        {content.highlights.map((highlight, index) => (
+          <div className="item-row rules-amenity" key={index}>
+            <Field label="Ícone">{(props) => <IconPicker id={props.id} label={`Ícone do destaque ${index + 1}`} value={highlight.icon} describedBy={props['aria-describedby']} onChange={(icon) => onChange({ ...content, highlights: replaceAt(content.highlights, index, { ...highlight, icon: icon as AmenityIcon }) })} />}</Field>
+            <Field label="Destaque">{(props) => <input {...props} maxLength={120} value={highlight.label} onChange={(event) => onChange({ ...content, highlights: replaceAt(content.highlights, index, { ...highlight, label: event.target.value }) })} />}</Field>
+            <button type="button" className="btn btn-secondary btn-small item-remove" aria-label={`Remover destaque ${index + 1}`} onClick={() => onChange({ ...content, highlights: removeAt(content.highlights, index) })}><Icon name="trash" />Remover</button>
+          </div>
+        ))}
+      </div>
+      {content.highlights.length < MAXIMUM_HIGHLIGHTS ? <button type="button" className="btn btn-secondary btn-small" onClick={() => onChange({ ...content, highlights: [...content.highlights, { icon: 'check-circle', label: '' }] })}><Icon name="plus" />Adicionar destaque</button> : null}
 
       <h3 className="rules-subtitle">Incluso</h3>
       <div className="item-list">

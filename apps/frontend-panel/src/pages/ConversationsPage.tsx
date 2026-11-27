@@ -5,7 +5,6 @@ import '@adatechnology/conversations-ui/styles.css';
 import { ConversationsProvider, ConversationsWorkspace } from '@adatechnology/conversations-ui';
 
 import { useAuth } from '@/auth/AuthContext';
-import { ConversationQuickRepliesBar } from '@/conversations/ConversationQuickRepliesBar';
 import { ConversationSummaryCard } from '@/conversations/ConversationSummaryCard';
 import { conversationsRealtime } from '@/conversations/conversationsRealtime';
 import { conversationsSdkApi } from '@/conversations/conversationsSdkApi';
@@ -26,7 +25,8 @@ export function ConversationsPage(): ReactNode {
         {...(conversationId ? { initialConversationId: conversationId } : {})}
         // The bot asks and records; replying over it would step on the open question.
         requireTakeoverToReply
-        renderAboveTranscript={(conversation, context) => <><ConversationQuickRepliesBar conversationId={conversation.id} isDisabled={conversation.mode !== 'human'} /><ConversationSummaryCard conversation={conversation} context={context} /></>}
+        quickRepliesBar
+        renderAboveTranscript={(conversation, context) => <ConversationSummaryCard conversation={conversation} context={context} />}
         simulator={{
           // Only where the API runs in simulator mode: the bridge signs the webhook on the server.
           enabled: isSimulatorEnabled,

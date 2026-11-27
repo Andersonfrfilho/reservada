@@ -6,6 +6,7 @@ import { reservations } from '@/infra/database/schema';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import type { Tenant } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ReservationDatesUnavailableError, ValidationError } from '@/shared/errors/AppError';
+import { canonicalPhoneSql, reservationPhoneOf } from '@/shared/text/formatters';
 import { addDaysToIso, readLocalClock } from '@/shared/time/dates';
 
 import { CHANGE_ORIGIN, diffReservationRows, type ReservationChange } from './reservationChanges';
@@ -32,6 +33,22 @@ export type RescheduleParams = {
   readonly time: string | null;
   readonly ip: string | undefined;
 };
+
+// A reschedule asked in the WhatsApp chat: the number the conversation comes from identifies the guest, as it does for the claim link.
+export type PhoneRescheduleParams = {
+  readonly tenant: Tenant;
+  readonly phone: string;
+  readonly reservationCode: string;
+  readonly checkIn: string;
+  readonly checkOut: string | null;
+  readonly time: string | null;
+};
+
+type RescheduleActor =
+  | { readonly origin: typeof CHANGE_ORIGIN.GUEST; readonly guestAccountId: string; readonly ip: string | undefined }
+  | { readonly origin: typeof CHANGE_ORIGIN.WHATSAPP };
+
+type NewSlot = { readonly checkIn: string; readonly checkOut: string | null; readonly time: string | null };
 
 export type RescheduleResult = {
   readonly code: string;
@@ -66,17 +83,21 @@ export class ReservationRescheduleService {
   // Plugged by the application: tells the team after the commit.
   onRescheduled?: (event: RescheduledEvent) => Promise<void>;
 
-  constructor(private readonly database: Database, private readonly reservationsService: ReservationsService) {}
+  constructor(
+    private readonly database: Database,
+    private readonly reservationsService: ReservationsService,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
 
   async describeAll(params: { readonly tenant: Tenant; readonly guestAccountId: string }): Promise<Record<string, RescheduleState>> {
     const rows = await this.reservationsService.listForGuest({ tenantId: params.tenant.id, guestAccountId: params.guestAccountId });
-    const today = readLocalClock({ now: new Date(), timezone: params.tenant.timezone }).date;
+    const today = readLocalClock({ now: this.now(), timezone: params.tenant.timezone }).date;
     return Object.fromEntries(rows.map((row) => [row.code, evaluateReschedule({ row, settings: settingsOf(params.tenant), today })]));
   }
 
   async describe(params: { readonly tenant: Tenant; readonly guestAccountId: string; readonly reservationCode: string }): Promise<RescheduleOptions> {
     const row = await this.findGuestReservation({ ...params, tenantId: params.tenant.id });
-    const today = readLocalClock({ now: new Date(), timezone: params.tenant.timezone }).date;
+    const today = readLocalClock({ now: this.now(), timezone: params.tenant.timezone }).date;
     const state = evaluateReschedule({ row, settings: settingsOf(params.tenant), today });
     const occupiedRanges = state.isAllowed && row.kind === 'lodging' && row.packageId !== null
       ? await this.listOccupiedRanges({ executor: this.database, row, from: today, to: addDaysToIso({ isoDate: today, days: OPTIONS_WINDOW_DAYS }) })
@@ -85,13 +106,38 @@ export class ReservationRescheduleService {
   }
 
   async reschedule(params: RescheduleParams): Promise<RescheduleResult> {
-    const { tenant } = params;
-    const found = await this.findGuestReservation({ tenantId: tenant.id, guestAccountId: params.guestAccountId, reservationCode: params.reservationCode });
-    const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
+    const found = await this.findGuestReservation({ tenantId: params.tenant.id, guestAccountId: params.guestAccountId, reservationCode: params.reservationCode });
+    return this.run({ tenant: params.tenant, found, slot: params, actor: { origin: CHANGE_ORIGIN.GUEST, guestAccountId: params.guestAccountId, ip: params.ip } });
+  }
+
+  async rescheduleByPhone(params: PhoneRescheduleParams): Promise<RescheduleResult> {
+    const found = await this.findPhoneReservation({ tenantId: params.tenant.id, phone: params.phone, reservationCode: params.reservationCode });
+    return this.run({ tenant: params.tenant, found, slot: params, actor: { origin: CHANGE_ORIGIN.WHATSAPP } });
+  }
+
+  async describeForPhone(params: { readonly tenant: Tenant; readonly phone: string; readonly reservationCode: string }): Promise<{ row: ReservationRow; state: RescheduleState }> {
+    const row = await this.findPhoneReservation({ tenantId: params.tenant.id, phone: params.phone, reservationCode: params.reservationCode });
+    const today = readLocalClock({ now: this.now(), timezone: params.tenant.timezone }).date;
+    return { row, state: evaluateReschedule({ row, settings: settingsOf(params.tenant), today }) };
+  }
+
+  // Same rules and availability as the real change, without writing: the chat shows the summary only for dates that would be accepted.
+  async validateNewSlot(params: { readonly tenant: Tenant; readonly row: ReservationRow; readonly slot: NewSlot }): Promise<void> {
+    const today = readLocalClock({ now: this.now(), timezone: params.tenant.timezone }).date;
+    this.assertNewSlot({ row: params.row, slot: params.slot, today, tenant: params.tenant });
+    const { row, slot } = params;
+    if (row.kind !== 'lodging' || slot.checkOut === null || row.packageId === null) return;
+    const busy = await this.listOccupiedRanges({ executor: this.database, row, from: slot.checkIn, to: slot.checkOut });
+    if (busy.length > 0) throw new ReservationDatesUnavailableError();
+  }
+
+  private async run(params: { readonly tenant: Tenant; readonly found: ReservationRow; readonly slot: NewSlot; readonly actor: RescheduleActor }): Promise<RescheduleResult> {
+    const { tenant, found } = params;
+    const today = readLocalClock({ now: this.now(), timezone: tenant.timezone }).date;
     const state = evaluateReschedule({ row: found, settings: settingsOf(tenant), today });
     if (!state.isAllowed) throw errorFor(state);
-    this.assertNewSlot({ row: found, params, today, tenant });
-    const { before, after } = await this.applyChange({ rowId: found.id, params, today });
+    this.assertNewSlot({ row: found, slot: params.slot, today, tenant });
+    const { before, after } = await this.applyChange({ rowId: found.id, tenant, slot: params.slot, actor: params.actor, today });
     const changes = diffReservationRows({ before, after });
     this.reservationsService.publish({ tenantId: tenant.id, reservationId: after.id });
     await this.onRescheduled?.({ tenantId: tenant.id, before, after, changes });
@@ -101,9 +147,9 @@ export class ReservationRescheduleService {
     };
   }
 
-  private assertNewSlot(params: { readonly row: ReservationRow; readonly params: RescheduleParams; readonly today: string; readonly tenant: Tenant }): void {
+  private assertNewSlot(params: { readonly row: ReservationRow; readonly slot: NewSlot; readonly today: string; readonly tenant: Tenant }): void {
     const { row, today } = params;
-    const { checkIn, checkOut, time } = params.params;
+    const { checkIn, checkOut, time } = params.slot;
     if (checkIn < today) throw new ValidationError('Escolha uma data de hoje em diante', { field: 'checkIn' });
     if (row.kind === 'restaurant') {
       if (time === null) throw new ValidationError('Escolha o horário', { field: 'time' });
@@ -116,8 +162,10 @@ export class ReservationRescheduleService {
   }
 
   // One unit at a time: the advisory lock serializes two guests heading for the same dates, and the row lock stops a double click from using two changes.
-  private async applyChange(params: { readonly rowId: string; readonly params: RescheduleParams; readonly today: string }): Promise<{ before: ReservationRow; after: ReservationRow }> {
-    const { tenant, guestAccountId } = params.params;
+  private async applyChange(params: {
+    readonly rowId: string; readonly tenant: Tenant; readonly slot: NewSlot; readonly actor: RescheduleActor; readonly today: string;
+  }): Promise<{ before: ReservationRow; after: ReservationRow }> {
+    const { tenant, actor } = params;
     try {
       return await this.database.transaction(async (transaction) => {
         const [current] = await transaction.select().from(reservations).where(eq(reservations.id, params.rowId)).for('update');
@@ -125,7 +173,7 @@ export class ReservationRescheduleService {
         if (current.packageId !== null) await transaction.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`unit:${tenant.id}:${current.packageId}`}, 0))`);
         const state = evaluateReschedule({ row: current, settings: settingsOf(tenant), today: params.today });
         if (!state.isAllowed) throw errorFor(state);
-        const { checkIn, checkOut, time } = params.params;
+        const { checkIn, checkOut, time } = params.slot;
         if (current.kind === 'lodging' && checkOut !== null && current.packageId !== null) {
           const busy = await this.listOccupiedRanges({ executor: transaction, row: current, from: checkIn, to: checkOut });
           if (busy.length > 0) throw new ReservationDatesUnavailableError();
@@ -136,9 +184,10 @@ export class ReservationRescheduleService {
         }).where(eq(reservations.id, current.id)).returning();
         if (!after) throw new NotFoundError('Reserva');
         await recordAudit({
-          executor: transaction, tenantId: tenant.id, actorId: guestAccountId, actorKind: AUDIT_ACTOR.GUEST, ip: params.params.ip,
+          executor: transaction, tenantId: tenant.id, actorKind: actor.origin === CHANGE_ORIGIN.GUEST ? AUDIT_ACTOR.GUEST : AUDIT_ACTOR.SYSTEM,
+          actorId: actor.origin === CHANGE_ORIGIN.GUEST ? actor.guestAccountId : undefined, ip: actor.origin === CHANGE_ORIGIN.GUEST ? actor.ip : undefined,
           action: AUDIT_ACTION.RESERVATION_RESCHEDULED_BY_GUEST, targetKind: 'reservation', targetId: after.id,
-          metadata: { origin: CHANGE_ORIGIN.GUEST, changes: diffReservationRows({ before: current, after }), changeNumber: after.guestRescheduleCount },
+          metadata: { origin: actor.origin, changes: diffReservationRows({ before: current, after }), changeNumber: after.guestRescheduleCount },
         });
         return { before: current, after };
       });
@@ -161,6 +210,16 @@ export class ReservationRescheduleService {
     return others.map((other) => ({
       from: other.checkIn, to: other.kind === 'lodging' ? other.checkOut ?? other.checkIn : addDaysToIso({ isoDate: other.checkOut ?? other.checkIn, days: 1 }),
     }));
+  }
+
+  // The number is the identity here: a code of someone else's number answers exactly like one that does not exist.
+  private async findPhoneReservation(params: { readonly tenantId: string; readonly phone: string; readonly reservationCode: string }): Promise<ReservationRow> {
+    const [row] = await this.database.select().from(reservations).where(and(
+      eq(reservations.tenantId, params.tenantId), eq(reservations.code, params.reservationCode),
+      sql`${canonicalPhoneSql(reservations.guestPhone)} = ${reservationPhoneOf(params.phone)}`,
+    ));
+    if (!row) throw new NotFoundError('Reserva');
+    return row;
   }
 
   // Object-level check: a code that exists but belongs to someone else answers exactly like one that does not exist.

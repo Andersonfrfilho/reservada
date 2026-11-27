@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 import { database } from '@/infra/database/connection';
 import { tenants } from '@/infra/database/schema';
-import { canonicalPhone } from '@/shared/text/formatters';
+import { canonicalPhone, reservationPhoneOf } from '@/shared/text/formatters';
 
 import { createTestContext, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
@@ -45,5 +45,16 @@ describe('reservation and conversation are linked whatever the ninth digit', () 
     expect(found.conversationId).toBe(inserted?.id ?? '');
     const window = await conversationsService.windowStateForPhone({ tenantId, phone: `55${contact}` });
     expect(window.conversationId).toBe(inserted?.id ?? '');
+  });
+});
+
+describe('reservationPhoneOf', () => {
+  test.each([
+    { label: 'real number', whatsappNumber: '5511987654321', expected: '5511987654321' },
+    { label: 'real number without the ninth digit', whatsappNumber: '551187654321', expected: '5511987654321' },
+    { label: 'simulator number, saved the way the robot saves it', whatsappNumber: '05598000029', expected: '5505598000029' },
+    { label: 'simulator number with the country code', whatsappNumber: '0559800000029', expected: '0559800000029' },
+  ])('$label', ({ whatsappNumber, expected }) => {
+    expect(reservationPhoneOf(whatsappNumber)).toBe(expected);
   });
 });

@@ -15,6 +15,11 @@ export function normalizePhone(raw: string): string | undefined {
   return undefined;
 }
 
+// The WhatsApp number as the reservations store it (the bot saves `+<number>` through `normalizePhone`), without the ninth-digit ambiguity.
+export function reservationPhoneOf(whatsappNumber: string): string {
+  return canonicalPhone(normalizePhone(`+${whatsappNumber}`) ?? whatsappNumber);
+}
+
 export function formatPhone(e164Digits: string): string {
   const match = /^55(\d{2})(\d{4,5})(\d{4})$/.exec(e164Digits);
   if (!match) return `+${e164Digits}`;

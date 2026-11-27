@@ -7,6 +7,7 @@ import {
 } from '@/shared/booking/packageBookingRules';
 import { PRICING_MODE } from '@/shared/booking/packageDetails.types';
 import { formatMoney } from '@/shared/text/formatters';
+import { stripMarkdownLinks } from '@/shared/text/stripMarkdownLinks';
 
 const AMENITIES_PREVIEW = 8;
 
@@ -69,7 +70,7 @@ export function describeRuleLines(params: { readonly item: PackageView; readonly
     ...describePriceTable(item),
     ...(amenities ? ['', amenities] : []),
     ...(content.inclusions.length > 0 ? ['', '*Incluso*', ...content.inclusions.map((inclusion) => `✔️ ${inclusion}`)] : []),
-    ...content.notes.map((note) => `\n_${note.title ? `${note.title}: ` : ''}${note.text}_`),
+    ...content.notes.map((note) => `\n_${note.title ? `${note.title}: ` : ''}${stripMarkdownLinks(note.text)}_`),
   ];
 }
 

@@ -93,6 +93,17 @@ export function describeSchedule(params: { readonly rules: BookingRules; readonl
   return capitalize(parts.join(' · '));
 }
 
+const WEEKEND_START_WEEKDAY = 5;
+const WEEKEND_NIGHTS = 2;
+
+// "Fim de semana · sexta 10h a domingo 18h" for a stay that starts on Friday and lasts two nights; empty for any other shape.
+export function describeWeekendStay(rules: BookingRules): string {
+  if (rules.nights !== WEEKEND_NIGHTS || rules.startWeekdays.length !== 1 || rules.startWeekdays[0] !== WEEKEND_START_WEEKDAY) return '';
+  const arrival = `${WEEKDAY_LONG[WEEKEND_START_WEEKDAY]}${rules.checkInTime ? ` ${formatClock(rules.checkInTime)}` : ''}`;
+  const departure = `${WEEKDAY_LONG[(WEEKEND_START_WEEKDAY + WEEKEND_NIGHTS) % 7]}${rules.checkOutTime ? ` ${formatClock(rules.checkOutTime)}` : ''}`;
+  return `Fim de semana · ${arrival} a ${departure}`;
+}
+
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

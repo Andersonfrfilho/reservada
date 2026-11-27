@@ -13,7 +13,8 @@ import { daysBetweenIso } from '@/shared/time/holidays';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { reservationRequestInputSchema } from './actionInputs';
-import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
+import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, PARTY_CONTEXT } from './botFlows.constant';
+import { partyOfContext } from './partyActions';
 import { listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 import { loadOccasions } from './dateActions';
 import { loadTenantPlace } from './locationActions';
@@ -26,7 +27,7 @@ const BUTTON_TITLE_LIMIT = 20;
 const BUTTON_EMOJI_SPACE = 3;
 const RESERVATION_KEYS_TO_CLEAR = [
   CONTEXT_KEY.RESERVATION_KIND, CONTEXT_KEY.PACKAGE_ID, CONTEXT_KEY.PACKAGE_NAME, CONTEXT_KEY.CHECK_IN, CONTEXT_KEY.CHECK_OUT,
-  CONTEXT_KEY.GUESTS, CONTEXT_KEY.PRICE_OPTION, CONTEXT_KEY.GUEST_NAME, CONTEXT_KEY.NOTES, CONTEXT_KEY.RESERVATION_RECEIPT, CONTEXT_KEY.RESERVATION_CODE,
+  CONTEXT_KEY.GUESTS, CONTEXT_KEY.ADULTS, CONTEXT_KEY.CHILDREN, CONTEXT_KEY.CHILDREN_AGES, CONTEXT_KEY.CHILDREN_AGES_TEXT, CONTEXT_KEY.PRICE_OPTION, CONTEXT_KEY.GUEST_NAME, CONTEXT_KEY.NOTES, CONTEXT_KEY.RESERVATION_RECEIPT, CONTEXT_KEY.RESERVATION_CODE,
 ];
 
 // Only "not found" means the package is gone; any other failure (database, catalog) must surface, not read as "no package".
@@ -57,7 +58,7 @@ export function createGuestLimitValidator(services: Pick<BotFlowServices, 'packa
       if (!picked || isStartAllowed(picked.details.booking, value)) return undefined;
       return { isValid: false, message: await services.botTexts.renderBotText({ tenantId: companyId, key: 'package_start_day', variables: { allowedDays: startDaysText(picked) } }) };
     }
-    if (node.contextKey !== CONTEXT_KEY.GUESTS || typeof value !== 'number') return undefined;
+    if ((node.contextKey !== CONTEXT_KEY.GUESTS && node.contextKey !== CONTEXT_KEY.ADULTS) || typeof value !== 'number') return undefined;
     const chosen = await findPackageOrUndefined({ packagesService: services.packagesService, tenantId: companyId, packageId });
     const limit = chosen ? guestLimitOfPackage(chosen) : undefined;
     if (limit === undefined || value <= limit) return undefined;
@@ -105,7 +106,7 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const isDatesKnown = isPreset && Boolean(readText(context, CONTEXT_KEY.CHECK_IN)) && Boolean(readNumber(context, CONTEXT_KEY.GUESTS)) && hasStayDates;
       const kept: readonly string[] = [
         ...(isPreset ? [CONTEXT_KEY.RESERVATION_KIND, CONTEXT_KEY.PACKAGE_ID, CONTEXT_KEY.PACKAGE_NAME] : []),
-        ...(isDatesKnown ? [CONTEXT_KEY.CHECK_IN, CONTEXT_KEY.CHECK_OUT, CONTEXT_KEY.GUESTS] : []),
+        ...(isDatesKnown ? [CONTEXT_KEY.CHECK_IN, CONTEXT_KEY.CHECK_OUT, CONTEXT_KEY.GUESTS, CONTEXT_KEY.ADULTS, CONTEXT_KEY.CHILDREN, CONTEXT_KEY.CHILDREN_AGES] : []),
       ];
       const cleared = RESERVATION_KEYS_TO_CLEAR.filter((key) => !kept.includes(key));
       return { context: {
@@ -187,7 +188,7 @@ export function createReservationActions(services: BotFlowServices): FlowActions
         input: {
           kind, packageId: packageId === UNKNOWN_PACKAGE_ID ? null : packageId, guestName, priceOptionKey,
           // "+" keeps the number as WhatsApp sent it (simulator numbers start with 0).
-          guestPhone: `+${session.whatsappNumber}`, guestEmail: null, checkIn, checkOut, guests, notes,
+          guestPhone: `+${session.whatsappNumber}`, guestEmail: null, checkIn, checkOut, guests, notes, ...partyOfContext({ context, keys: PARTY_CONTEXT.RESERVATION }),
         },
       });
       const claimToken = await reservationClaimsService.issue({ tenantId: session.companyId, reservationId: reservation.id });

@@ -41,7 +41,8 @@ async function reachSummary(chat: BotChat, params: { readonly checkOut: string }
   await chat.tap('lodging_packages', 'list');
   await chat.text('11/12');
   await chat.text(params.checkOut);
-  const list = await chat.tap('4', 'list');
+  await chat.tap('4', 'list');
+  const list = await chat.tap('0', 'list');
   expect(optionIdsOf(lastOf(list))).toContain(weekendPackageId);
   await chat.tap(weekendPackageId, 'list');
   await chat.tap('reserve');
@@ -72,8 +73,9 @@ describe('complete summary before sending', () => {
     expect(optionIdsOf(lastOf(ask))).toEqual(['dates', 'people', 'name', 'package', 'back']);
     const afterPeople = await chat.tap('people', 'list');
     expect(optionIdsOf(lastOf(afterPeople))[0]).toBe('1');
-    const peopleBack = await chat.tap('2', 'list');
-    expect(bodiesOf(peopleBack)).toContain('*🙋 Hóspedes*\n2 pessoas');
+    await chat.tap('2', 'list');
+    const peopleBack = await chat.tap('0', 'list');
+    expect(bodiesOf(peopleBack)).toContain('*🙋 Hóspedes*\n2 adultos');
     await chat.tap('fix');
     expect(bodiesOf(await chat.tap('name', 'list'))).toContain('Em nome de quem');
     expect(bodiesOf(await chat.text('Joana Souza'))).toContain('Nome: Joana Souza');

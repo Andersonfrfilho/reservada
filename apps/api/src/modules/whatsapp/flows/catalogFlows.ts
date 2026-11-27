@@ -3,12 +3,12 @@ import type { FlowNodeData } from '@adatechnology/meta-whatsapp-contracts';
 
 import type { PackageCategory } from '@/modules/catalog/packages.service';
 
-import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, LINK_BUTTON, NAV_OPTION, NODE } from './botFlows.constant';
+import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, LINK_BUTTON, NAV_OPTION, NODE, PARTY_CONTEXT } from './botFlows.constant';
 import {
   actionNode, checkNode, choiceNode, ctaUrlNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, locationNodes, messageNode, questionNode, setContextNode, type BotFlowGraph, type BotTexts,
 } from './flowNodes';
 import { emptyChoiceNode, flowTarget } from './frontDeskFlows';
-import { peopleQuestionNodes } from './peopleNodes';
+import { partyQuestionNodes } from './partyNodes';
 
 const PACKAGE_ACTIONS_TEXT = 'Gostou? Posso anotar um pedido de reserva para você 😊';
 const RESTAURANT_ACTIONS_TEXT = 'Quer garantir seu prato? Faça um pedido antecipado e a cozinha prepara tudo para você 😋';
@@ -27,9 +27,7 @@ export function buildPackagesFlow(params: { readonly texts: BotTexts; readonly c
       has_options: checkNode({ id: 'has_options', whenPassed: 'intro', whenFailed: 'empty' }),
       intro: messageNode({ id: 'intro', text: texts.package_search_intro, next: isLodging ? 'checkin' : 'event_date' }),
       ...buildDateQuestions({ texts, isLodging }),
-      ...peopleQuestionNodes({
-        id: 'guests', texts, contextKey: CONTEXT_KEY.GUESTS, category, question: texts.reservation_ask_guests, next: 'check_fit',
-      }),
+      ...partyQuestionNodes({ id: 'guests', texts, keys: PARTY_CONTEXT.RESERVATION, category, next: 'check_fit' }),
       check_fit: actionNode({ id: 'check_fit', kind: FLOW_ACTION.CHECK_OPTIONS, params: { provider }, next: 'has_fit' }),
       has_fit: checkNode({ id: 'has_fit', whenPassed: 'pick', whenFailed: 'none_fit' }),
       pick: dynamicChoiceNode({

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReservationRow } from '@/modules/reservations/reservation.types';
+import { describeParty } from '@/shared/booking/party';
 import { daysBetweenIso } from '@/shared/time/holidays';
 
 import { RESERVATION_KIND_LABEL, STATUS_WORD, describeReservationPackage } from './myReservationData';
@@ -9,7 +10,6 @@ import { pluralize } from './flowContext';
 type SlotRow = Pick<ReservationRow, 'kind' | 'checkIn' | 'checkOut' | 'reservedTime'>;
 
 const block = (lines: readonly string[]): string => lines.join('\n');
-const peopleLabel = (count: number): string => `${count} ${pluralize({ count, one: 'pessoa', many: 'pessoas' })}`;
 
 function whenLines(params: { readonly row: SlotRow; readonly occasions: Occasions }): string[] {
   const { row, occasions } = params;
@@ -31,11 +31,11 @@ export function buildMyReservationSummaryText(params: {
   readonly address: string;
 }): string {
   const { row } = params;
-  const hasCompanions = row.kind !== 'restaurant';
+  const hasCompanions = row.kind !== 'restaurant' || params.companionsCount > 0;
   const blocks = [
     [`*${RESERVATION_KIND_LABEL[row.kind] ?? row.kind}*`, describeReservationPackage(row)],
     [row.kind === 'lodging' ? '*📅 Estadia*' : '*📅 Quando*', ...whenLines({ row, occasions: params.occasions })],
-    ['*🙋 Pessoas*', peopleLabel(row.guests), ...(hasCompanions ? [`Acompanhantes informados: ${params.companionsCount}`] : [])],
+    ['*🙋 Pessoas*', describeParty(row), ...(hasCompanions ? [`Acompanhantes informados: ${params.companionsCount}`] : [])],
     ...(row.billingKind === 'company' && row.billingTradeName ? [['*🏢 Empresa*', row.billingTradeName]] : []),
     ['*📌 Situação*', `${(STATUS_WORD[row.status] ?? row.status).replace(/^./, (letter) => letter.toUpperCase())}`],
     ...(params.address ? [['*📍 Local*', params.address]] : []),

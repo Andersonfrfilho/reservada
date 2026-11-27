@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, LINK_BUTTON, NAV_OPTION, NODE } from './botFlows.constant';
+import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, LINK_BUTTON, NAV_OPTION, NODE, PARTY_CONTEXT } from './botFlows.constant';
 import {
   actionNode, checkNode, choiceNode, ctaUrlNode, dynamicChoiceNode, handoffNode, locationNodes, messageNode, questionNode, retryNode, type BotFlowGraph, type BotTexts,
 } from './flowNodes';
 import { ANYTHING_ELSE } from './frontDeskFlows';
-import { peopleQuestionNodes } from './peopleNodes';
+import { partyQuestionNodes } from './partyNodes';
 
 const SUMMARY_TEXT = ['Confere sua mesa 👇', '', `{{${CONTEXT_KEY.RESERVATION_RECEIPT}}}`].join('\n');
 
@@ -37,7 +37,7 @@ export function buildTableFlow(texts: BotTexts): BotFlowGraph {
       day: dynamicChoiceNode({
         id: 'day', provider: CHOICE_PROVIDER.TABLE_DAYS, contextKey: CONTEXT_KEY.TABLE_DATE, question: texts.table_ask_day, listButtonLabel: 'Escolher', fallback: texts.fallback, next: 'time',
       }),
-      ...peopleQuestionNodes({ id: 'people', texts, contextKey: CONTEXT_KEY.TABLE_PEOPLE, category: 'order', question: texts.order_ask_people, next: 'resolve_name' }),
+      ...partyQuestionNodes({ id: 'people', texts, keys: PARTY_CONTEXT.TABLE, category: 'order', next: 'resolve_name' }),
       resolve_name: actionNode({ id: 'resolve_name', kind: FLOW_ACTION.RESOLVE_TABLE_NAME, next: 'name_known' }),
       name_known: checkNode({ id: 'name_known', whenPassed: 'build_summary', whenFailed: 'name' }),
       name: questionNode({
@@ -60,7 +60,7 @@ export function buildTableFlow(texts: BotTexts): BotFlowGraph {
       fix_day: dynamicChoiceNode({
         id: 'fix_day', provider: CHOICE_PROVIDER.TABLE_DAYS, contextKey: CONTEXT_KEY.TABLE_DATE, question: texts.table_ask_day, listButtonLabel: 'Escolher', fallback: texts.fallback, next: 'fix_time_check',
       }),
-      ...peopleQuestionNodes({ id: 'fix_people', texts, contextKey: CONTEXT_KEY.TABLE_PEOPLE, category: 'order', question: texts.order_ask_people, next: 'build_summary' }),
+      ...partyQuestionNodes({ id: 'fix_people', texts, keys: PARTY_CONTEXT.TABLE, category: 'order', next: 'build_summary' }),
       fix_name: questionNode({
         id: 'fix_name', questionType: 'text', contextKey: CONTEXT_KEY.GUEST_NAME, question: texts.reservation_ask_name,
         validation: { minLength: 2, maxLength: 120 }, next: 'build_summary',

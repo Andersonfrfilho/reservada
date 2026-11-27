@@ -8,6 +8,7 @@ import { createDateActions } from './dateActions';
 import { createCatalogActions, createCatalogProviders } from './catalogActions';
 import { createTableActions, createTableProviders } from './tableActions';
 import { createLocationActions } from './locationActions';
+import { createPartyActions, createPartyProviders } from './partyActions';
 import { createPeopleActions, createPeopleProviders } from './peopleActions';
 import { createOrderActions, createOrderProviders } from './orderActions';
 import { createWelcomeStickerAction } from './welcomeStickerAction';
@@ -49,6 +50,7 @@ export function registerBotFlows(params: { readonly module: MetaWhatsAppModule; 
     ...createOrderProviders(services),
     ...createReservationProviders(services),
     ...createPeopleProviders(services),
+    ...createPartyProviders(services),
     ...createTableProviders(),
     ...createMyReservationProviders(services),
   };
@@ -60,6 +62,7 @@ export function registerBotFlows(params: { readonly module: MetaWhatsAppModule; 
     ...createOrderActions(services),
     ...createReservationActions(services),
     ...createPeopleActions(services),
+    ...createPartyActions(services),
     ...createLocationActions(services),
     ...createTableActions(services),
     ...createMyReservationActions(services),

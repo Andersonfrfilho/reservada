@@ -6,14 +6,15 @@ import { checkTableSlot, listOpenWindows } from '@/modules/reservations/tableBoo
 import { parseClockTime, readLocalClock, WEEKDAY_NAMES, addDaysToIso, weekdayOf } from '@/shared/time/dates';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
-import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
+import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, PARTY_CONTEXT } from './botFlows.constant';
+import { partyOfContext } from './partyActions';
 import { loadOccasions } from './dateActions';
 import { failedCheck, listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 import { loadTenantPlace } from './locationActions';
 import { buildTableSummaryText } from './summaryBuilders';
 
 const MAXIMUM_OFFERED_DAYS = 9;
-const TABLE_TABLE_KEYS = [CONTEXT_KEY.TABLE_DATE, CONTEXT_KEY.TABLE_TIME, CONTEXT_KEY.TABLE_PEOPLE, CONTEXT_KEY.TABLE_CODE, CONTEXT_KEY.TABLE_ERROR];
+const TABLE_TABLE_KEYS = [CONTEXT_KEY.TABLE_DATE, CONTEXT_KEY.TABLE_TIME, CONTEXT_KEY.TABLE_PEOPLE, CONTEXT_KEY.TABLE_ADULTS, CONTEXT_KEY.TABLE_CHILDREN, CONTEXT_KEY.TABLE_CHILDREN_AGES, CONTEXT_KEY.TABLE_CHILDREN_AGES_TEXT, CONTEXT_KEY.TABLE_CODE, CONTEXT_KEY.TABLE_ERROR];
 
 export function readDays(context: Readonly<Record<string, unknown>>, key: string = CONTEXT_KEY.TABLE_STAY_DAYS): string[] {
   const value = context[key];
@@ -96,7 +97,7 @@ export function createTableActions(services: BotFlowServices): FlowActions {
       if (!date || !time || !people || !guestName) return { next: String(node.actionParams?.['whenIncomplete'] ?? '') };
       const reservation = await reservationsService.create({
         tenantId: session.companyId, channel: 'whatsapp',
-        input: { kind: 'restaurant', packageId: null, guestName, guestPhone: `+${session.whatsappNumber}`, guestEmail: null, checkIn: date, checkOut: null, guests: people, reservedTime: time, notes: '' },
+        input: { kind: 'restaurant', packageId: null, guestName, guestPhone: `+${session.whatsappNumber}`, guestEmail: null, checkIn: date, checkOut: null, guests: people, reservedTime: time, notes: '', ...partyOfContext({ context, keys: PARTY_CONTEXT.TABLE }) },
       });
       const claimToken = await reservationClaimsService.issue({ tenantId: session.companyId, reservationId: reservation.id });
       return { context: { [CONTEXT_KEY.TABLE_CODE]: reservation.code, [CONTEXT_KEY.RESERVATION_CLAIM_URL]: reservationClaimsService.buildLink(claimToken) } };

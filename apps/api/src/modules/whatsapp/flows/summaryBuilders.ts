@@ -5,8 +5,20 @@ import { formatMoney } from '@/shared/text/formatters';
 import { WEEKDAY_NAMES, formatIsoDateBr, weekdayOf } from '@/shared/time/dates';
 import { daysBetweenIso, type DateOccasion } from '@/shared/time/holidays';
 
-import { CONTEXT_KEY } from './botFlows.constant';
+import { describeParty } from '@/shared/booking/party';
+
+import { CONTEXT_KEY, PARTY_CONTEXT, type PartyContext } from './botFlows.constant';
 import { pluralize, readNumber, readText } from './flowContext';
+
+// "2 adultos · 1 criança (6 anos)" from what the party questions collected; a context without them (older conversation) falls back to the total.
+export function describePartyContext(params: { readonly context: FlowContext; readonly keys: PartyContext }): string {
+  const { context, keys } = params;
+  const total = readNumber(context, keys.total) ?? 0;
+  const adults = readNumber(context, keys.adults) ?? total;
+  const children = readNumber(context, keys.children) ?? 0;
+  const ages = Array.isArray(context[keys.ages]) ? (context[keys.ages] as unknown[]).filter((age): age is number => typeof age === 'number') : [];
+  return describeParty({ adults, children, childrenAges: ages });
+}
 
 type FlowContext = Readonly<Record<string, unknown>>;
 export type Occasions = Readonly<Record<string, DateOccasion>>;
@@ -86,7 +98,6 @@ export function buildReservationSummaryText(params: {
   const { context, kind, occasions } = params;
   const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
   const checkOut = readText(context, CONTEXT_KEY.CHECK_OUT);
-  const guests = readNumber(context, CONTEXT_KEY.GUESTS) ?? 0;
   const notes = readText(context, CONTEXT_KEY.NOTES);
   const nights = checkIn && checkOut ? daysBetweenIso({ from: checkIn, to: checkOut }) : 0;
   const schedule = params.item ? describeSchedule({ rules: params.item.details.booking, kind }) : '';
@@ -105,7 +116,7 @@ export function buildReservationSummaryText(params: {
     ];
   const who = [
     kind === 'event' ? '*🙋 Convidados*' : '*🙋 Hóspedes*',
-    `${guests} ${pluralize({ count: guests, one: 'pessoa', many: 'pessoas' })}`,
+    describePartyContext({ context, keys: PARTY_CONTEXT.RESERVATION }),
     ...(readText(context, CONTEXT_KEY.GUEST_NAME) ? [`Nome: ${readText(context, CONTEXT_KEY.GUEST_NAME)}`] : []),
     ...(notes ? [`Observação: ${notes}`] : []),
   ];
@@ -142,11 +153,10 @@ export function buildOrderSummaryText(params: {
 export function buildTableSummaryText(params: { readonly context: FlowContext; readonly occasions: Occasions; readonly address: string }): string {
   const { context } = params;
   const date = readText(context, CONTEXT_KEY.TABLE_DATE);
-  const people = readNumber(context, CONTEXT_KEY.TABLE_PEOPLE) ?? 0;
   const name = readText(context, CONTEXT_KEY.GUEST_NAME);
   const blocks = [
     ['*🍽️ Mesa no restaurante*', ...(date ? [describeSummaryDate({ isoDate: date, occasions: params.occasions })] : []), `Horário: ${readText(context, CONTEXT_KEY.TABLE_TIME) ?? ''}`],
-    ['*🙋 Reserva*', `${people} ${pluralize({ count: people, one: 'pessoa', many: 'pessoas' })}`, ...(name ? [`Nome: ${name}`] : [])],
+    ['*🙋 Reserva*', describePartyContext({ context, keys: PARTY_CONTEXT.TABLE }), ...(name ? [`Nome: ${name}`] : [])],
     ...(params.address ? [['*📍 Local*', params.address]] : []),
   ];
   return ['*Resumo da mesa*', ...blocks.map(block)].join('\n\n');

@@ -193,11 +193,47 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'E a data de saída?',
     placeholders: [],
   },
-  reservation_ask_guests: {
-    label: 'Reserva: pessoas',
-    description: 'Pergunta o número de pessoas.',
-    defaultBody: 'Quantas pessoas vêm? 👨‍👩‍👧‍👦 Toque em *Escolher* ou escreva o número.',
+  reservation_ask_adults: {
+    label: 'Reserva: adultos',
+    description: 'Pergunta quantos adultos vêm (primeira das duas perguntas de pessoas).',
+    defaultBody: 'Quantos adultos vêm? 👨‍👩 Toque em *Escolher* ou escreva o número.',
     placeholders: [],
+  },
+  party_ask_children: {
+    label: 'Reserva: crianças',
+    description: 'Pergunta quantas crianças (até 17 anos) vêm, depois dos adultos.',
+    defaultBody: 'E crianças? 🧒 Toque em *Escolher* ou escreva o número (até 17 anos).',
+    placeholders: [],
+  },
+  party_ask_ages: {
+    label: 'Reserva: idades das crianças',
+    description: 'Pede a idade de cada criança, numa mensagem só.',
+    defaultBody: 'Quais as idades das crianças? Escreva em uma mensagem só, por exemplo: *6 e 9* 😊',
+    placeholders: [],
+  },
+  party_ages_ack: {
+    label: 'Reserva: idades anotadas',
+    description: 'Confirma as idades entendidas. {{agesLabel}} vira "6 e 9 anos".',
+    defaultBody: 'Anotei: {{agesLabel}} 👍',
+    placeholders: ['{{agesLabel}}'],
+  },
+  party_ages_count: {
+    label: 'Reserva: idades não entendidas',
+    description: 'Quando a quantidade de idades não bate com a de crianças. {{childrenCount}} vira o número de crianças.',
+    defaultBody: 'Preciso de {{childrenCount}} idade(s), uma para cada criança. Pode escrever de novo? Por exemplo: *6 e 9*',
+    placeholders: ['{{childrenCount}}'],
+  },
+  party_ages_range: {
+    label: 'Reserva: idade fora do limite',
+    description: 'Quando alguma idade passa do limite de criança. {{maximumAge}} vira o limite.',
+    defaultBody: 'Criança tem até {{maximumAge}} anos. Quem tem mais entra como adulto. Pode escrever as idades de novo?',
+    placeholders: ['{{maximumAge}}'],
+  },
+  party_children_over_capacity: {
+    label: 'Reserva: crianças acima da capacidade',
+    description: 'Quando adultos + crianças passam do que cabe. {{capacity}} vira quantas crianças ainda cabem.',
+    defaultBody: 'Com esses adultos cabem mais {{capacity}} crianças 👥 Pode me dizer outro número? Se for mais gente, é só chamar a equipe.',
+    placeholders: ['{{capacity}}'],
   },
   reservation_ask_name: {
     label: 'Reserva: nome',

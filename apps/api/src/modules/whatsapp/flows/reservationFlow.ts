@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, LINK_BUTTON, NAV_OPTION, NODE } from './botFlows.constant';
+import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, LINK_BUTTON, NAV_OPTION, NODE, PARTY_CONTEXT } from './botFlows.constant';
 import {
   actionNode, checkNode, choiceNode, conditionNode, ctaUrlNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, locationNodes, messageNode, questionNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
 } from './flowNodes';
 import { MAXIMUM_NAME_LENGTH, MAXIMUM_NOTES_LENGTH } from './actionInputs';
 import { ANYTHING_ELSE, flowTarget } from './frontDeskFlows';
-import { peopleQuestionNodes } from './peopleNodes';
+import { partyQuestionNodes } from './partyNodes';
 
 const EVENT_WORDS = ['festa', 'casamento', 'aniversario', 'confraternizacao'];
 const LODGING_WORDS = ['casa', 'chale', 'pernoite', 'fim de semana'];
@@ -65,9 +65,7 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         validation: { minDate: 'today' }, next: 'event_date_confirm',
       }),
       ...dateConfirmationNodes({ id: 'event_date', role: 'event', contextKey: CONTEXT_KEY.CHECK_IN, next: 'guests' }),
-      ...peopleQuestionNodes({
-        id: 'guests', texts, contextKey: CONTEXT_KEY.GUESTS, category: 'reservation', question: texts.reservation_ask_guests, next: 'price_check',
-      }),
+      ...partyQuestionNodes({ id: 'guests', texts, keys: PARTY_CONTEXT.RESERVATION, category: 'reservation', next: 'price_check' }),
       // Packages priced by occupancy profile (casal, casal com pet…) ask which one.
       price_check: actionNode({ id: 'price_check', kind: FLOW_ACTION.CHECK_PRICE_OPTIONS, next: 'price_ok' }),
       price_ok: checkNode({ id: 'price_ok', whenPassed: 'price_option', whenFailed: 'prepare_name' }),
@@ -128,9 +126,7 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         validation: { minDate: 'today' }, next: 'fix_event_date_confirm',
       }),
       ...dateConfirmationNodes({ id: 'fix_event_date', role: 'event', contextKey: CONTEXT_KEY.CHECK_IN, next: 'build_summary' }),
-      ...peopleQuestionNodes({
-        id: 'fix_guests', texts, contextKey: CONTEXT_KEY.GUESTS, category: 'reservation', question: texts.reservation_ask_guests, next: 'build_summary',
-      }),
+      ...partyQuestionNodes({ id: 'fix_guests', texts, keys: PARTY_CONTEXT.RESERVATION, category: 'reservation', next: 'build_summary' }),
       fix_name: questionNode({
         id: 'fix_name', questionType: 'text', contextKey: CONTEXT_KEY.GUEST_NAME, question: texts.reservation_ask_name,
         validation: { minLength: 2, maxLength: 120 }, next: 'build_summary',

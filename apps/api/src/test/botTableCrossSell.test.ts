@@ -25,7 +25,8 @@ async function requestLodging(chat: BotChat): Promise<SentMessage[]> {
   await chat.tap('lodging_packages', 'list');
   await chat.text('11/12');
   await chat.text('14/12');
-  const list = await chat.tap('2', 'list');
+  await chat.tap('2', 'list');
+  const list = await chat.tap('0', 'list');
   await chat.tap(list.at(-1)?.options[0]?.id ?? '', 'list');
   await chat.tap('reserve');
   await chat.tap('profile');
@@ -46,8 +47,9 @@ describe('stay to restaurant cross-sell', () => {
     expect(optionIdsOf(lastOf(days))).toEqual(['2026-12-11', '2026-12-14']);
     await chat.tap('2026-12-14', 'list');
     expect(bodiesOf(await chat.text('20:00'))).toContain('não atende');
-    expect(bodiesOf(await chat.text('12'))).toContain('Para quantas pessoas');
-    const summary = await chat.tap('2', 'list');
+    expect(bodiesOf(await chat.text('12'))).toContain('Quantos adultos');
+    await chat.tap('2', 'list');
+    const summary = await chat.tap('0', 'list');
     expect(bodiesOf(summary)).toContain('*Resumo da mesa*');
     expect(bodiesOf(summary)).toContain('segunda-feira, 14/12/2026\nHorário: 12:00');
     expect(bodiesOf(summary)).toContain('Nome: Maria');
@@ -79,6 +81,7 @@ describe('stay to restaurant cross-sell', () => {
     await chat.text('18:00');
     await chat.text('12:30');
     await chat.tap('2', 'list');
+    await chat.tap('0', 'list');
     await chat.tap('fix');
     const changed = await chat.tap('day', 'list');
     expect(optionIdsOf(lastOf(changed))).toEqual(['2026-12-11', '2026-12-14']);

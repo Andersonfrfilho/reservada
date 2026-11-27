@@ -50,7 +50,8 @@ async function lodgingToPackageList({ chat, now, lodgingPlan }: ScenarioContext)
   await chat.pick(MENU.LODGING);
   await chat.say(lodgingPlan ? dayMonthOfIso(lodgingPlan.stay.checkIn) : dayMonthIn({ now, days: 25 }));
   await chat.say(lodgingPlan?.stay.checkOut ? dayMonthOfIso(lodgingPlan.stay.checkOut) : dayMonthIn({ now, days: 27 }));
-  await chat.say(`${lodgingPlan?.stay.guests ?? 2} pessoas`);
+  await chat.say(`${lodgingPlan?.stay.guests ?? 2} adultos`);
+  await chat.say('nenhuma');
 }
 
 async function lodgingRequest(context: ScenarioContext): Promise<void> {
@@ -72,6 +73,7 @@ async function eventRequest({ chat, now }: ScenarioContext): Promise<void> {
   await chat.pick(OPTION.NONE);
   await chat.say(dayMonthIn({ now, days: 60 }));
   await chat.say('40');
+  await chat.say('nenhuma');
   await pickName(chat, 'Cliente Exemplo');
   await chat.pick(OPTION.SKIP);
   await chat.pick(OPTION.CONFIRM);

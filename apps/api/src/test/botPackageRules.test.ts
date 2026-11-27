@@ -41,7 +41,8 @@ describe('package rules in the bot (spec 006)', () => {
     await thursday.tap('lodging_packages', 'list');
     await thursday.text('10/12');
     await thursday.text('12/12');
-    const onThursday = await thursday.tap('2', 'list');
+    await thursday.tap('2', 'list');
+    const onThursday = await thursday.tap('0', 'list');
     expect(optionIdsOf(lastOf(onThursday))).not.toContain(weekendChaletId);
 
     const friday = openChat();
@@ -49,7 +50,8 @@ describe('package rules in the bot (spec 006)', () => {
     await friday.tap('lodging_packages', 'list');
     await friday.text('11/12');
     await friday.text('12/12');
-    const onFriday = await friday.tap('2', 'list');
+    await friday.tap('2', 'list');
+    const onFriday = await friday.tap('0', 'list');
     expect(optionIdsOf(lastOf(onFriday))).toContain(weekendChaletId);
     const card = bodiesOf(await friday.tap(weekendChaletId, 'list'));
     expect(card).toContain('a partir de R$ 2.100,00');
@@ -64,6 +66,7 @@ describe('package rules in the bot (spec 006)', () => {
     await chat.text('11/12');
     await chat.text('12/12');
     await chat.tap('2', 'list');
+    await chat.tap('0', 'list');
     await chat.tap(weekendChaletId, 'list');
     const question = await chat.tap('reserve');
     expect(optionIdsOf(lastOf(question))).toEqual(['casal', 'casal-com-pet']);

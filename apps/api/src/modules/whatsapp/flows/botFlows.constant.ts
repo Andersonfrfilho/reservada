@@ -44,6 +44,9 @@ export const FLOW_ACTION = {
   CHECK_PRICE_OPTIONS: 'check_price_options',
   DESCRIBE_DATE: 'describe_date',
   RESOLVE_PEOPLE: 'resolve_people',
+  RESOLVE_CHILDREN: 'resolve_children',
+  SETTLE_PARTY: 'settle_party',
+  PARSE_CHILD_AGES: 'parse_child_ages',
   LOAD_LOCATION: 'load_location',
   CHECK_TABLE_OFFER: 'check_table_offer',
   START_TABLE_BOOKING: 'start_table_booking',
@@ -70,6 +73,7 @@ export const CHOICE_PROVIDER = {
   ORDER_ITEMS: 'order_items',
   FAQ_QUESTIONS: 'faq_questions',
   PEOPLE_COUNTS: 'people_counts',
+  CHILDREN_COUNTS: 'children_counts',
   TABLE_DAYS: 'table_days',
   MY_RESERVATIONS: 'my_reservations',
   STAY_ORDER_DAYS: 'stay_order_days',
@@ -86,6 +90,10 @@ export const CONTEXT_KEY = {
   CHECK_IN: 'checkIn',
   CHECK_OUT: 'checkOut',
   GUESTS: 'guests',
+  ADULTS: 'adults',
+  CHILDREN: 'children',
+  CHILDREN_AGES: 'childrenAges',
+  CHILDREN_AGES_TEXT: 'childrenAgesText',
   PRICE_OPTION: 'priceOption',
   GUEST_NAME: 'guestName',
   NAME_BUTTON_TITLE: 'nameButtonTitle',
@@ -114,12 +122,17 @@ export const CONTEXT_KEY = {
   FAQ_IS_LOCATION: 'faqIsLocation',
   DATE_CONFIRMATION: 'dateConfirmation',
   PEOPLE_ERROR: 'peopleError',
+  PARTY_ACK: 'partyAck',
   PACKAGE_URL: 'packageUrl',
   TABLE_OFFERED: 'tableOffered',
   TABLE_STAY_DAYS: 'tableStayDays',
   TABLE_DATE: 'tableDate',
   TABLE_TIME: 'tableTime',
   TABLE_PEOPLE: 'tablePeople',
+  TABLE_ADULTS: 'tableAdults',
+  TABLE_CHILDREN: 'tableChildren',
+  TABLE_CHILDREN_AGES: 'tableChildrenAges',
+  TABLE_CHILDREN_AGES_TEXT: 'tableChildrenAgesText',
   TABLE_CODE: 'tableCode',
   TABLE_ERROR: 'tableError',
   RESERVATION_CLAIM_URL: 'reservationClaimUrl',
@@ -165,6 +178,13 @@ export const NAV_OPTION = {
 // Site page that lists the catalog; the full URL comes from PUBLIC_BASE_URL.
 export const CATALOG_PATH = '/produtos';
 export const MAXIMUM_GUESTS = 500;
+
+// Where each flow keeps who is coming: adults and children asked apart, one age per child, and the total the rest of the flow reads.
+export const PARTY_CONTEXT = {
+  RESERVATION: { adults: CONTEXT_KEY.ADULTS, children: CONTEXT_KEY.CHILDREN, ages: CONTEXT_KEY.CHILDREN_AGES, agesText: CONTEXT_KEY.CHILDREN_AGES_TEXT, total: CONTEXT_KEY.GUESTS },
+  TABLE: { adults: CONTEXT_KEY.TABLE_ADULTS, children: CONTEXT_KEY.TABLE_CHILDREN, ages: CONTEXT_KEY.TABLE_CHILDREN_AGES, agesText: CONTEXT_KEY.TABLE_CHILDREN_AGES_TEXT, total: CONTEXT_KEY.TABLE_PEOPLE },
+} as const;
+export type PartyContext = (typeof PARTY_CONTEXT)[keyof typeof PARTY_CONTEXT];
 // Link button labels (WhatsApp allows 20 characters).
 export const LINK_BUTTON = { SITE: 'Ver no site', MENU: 'Ver cardápio', PACKAGE: 'Ver fotos e detalhes', RESERVATION: 'Acompanhar reserva', DIRECTIONS: 'Como chegar', MY_ACCOUNT: 'Minha área' } as const;
 // Shortcut rows of "quantas pessoas": 1 to 6, then a range and "more than", each of the last two asking the exact number.

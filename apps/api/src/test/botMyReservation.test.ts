@@ -132,7 +132,7 @@ describe('summary of the reservation', () => {
     expect(summary).toContain('Entrada: sexta-feira, 11/12/2026');
     expect(summary).toContain('Saída: domingo, 13/12/2026');
     expect(summary).toContain('2 noites');
-    expect(summary).toContain('3 pessoas');
+    expect(summary).toContain('3 adultos');
     expect(summary).toContain('Acompanhantes informados: 0');
     expect(summary).toContain('Aguardando a confirmação da equipe');
     expect(summary).not.toContain(code);

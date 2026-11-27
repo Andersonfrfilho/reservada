@@ -54,13 +54,17 @@ export async function maximumPeople(params: {
   return Math.max(...limits.map((limit) => limit ?? 0));
 }
 
-function buildPeopleRows(maximum: number): { id: string; title: string }[] {
+const PEOPLE_UNIT = { person: { one: 'pessoa', many: 'pessoas' }, adult: { one: 'adulto', many: 'adultos' } } as const;
+
+function buildPeopleRows(params: { readonly maximum: number; readonly unit: keyof typeof PEOPLE_UNIT }): { id: string; title: string }[] {
+  const { maximum } = params;
+  const unit = PEOPLE_UNIT[params.unit];
   const rows = Array.from({ length: Math.min(SHORTCUT_COUNT, maximum) }, (_, index) => {
     const count = index + 1;
-    return { id: String(count), title: `${count} ${pluralize({ count, one: 'pessoa', many: 'pessoas' })}` };
+    return { id: String(count), title: `${count} ${pluralize({ count, ...unit })}` };
   });
-  if (maximum > SHORTCUT_COUNT) rows.push({ id: PEOPLE_CHOICE.RANGE_ID, title: `${PEOPLE_CHOICE.RANGE_MINIMUM} a ${PEOPLE_CHOICE.RANGE_MAXIMUM} pessoas` });
-  if (maximum > PEOPLE_CHOICE.RANGE_MAXIMUM) rows.push({ id: PEOPLE_CHOICE.MORE_ID, title: `Mais de ${PEOPLE_CHOICE.RANGE_MAXIMUM} pessoas` });
+  if (maximum > SHORTCUT_COUNT) rows.push({ id: PEOPLE_CHOICE.RANGE_ID, title: `${PEOPLE_CHOICE.RANGE_MINIMUM} a ${PEOPLE_CHOICE.RANGE_MAXIMUM} ${unit.many}` });
+  if (maximum > PEOPLE_CHOICE.RANGE_MAXIMUM) rows.push({ id: PEOPLE_CHOICE.MORE_ID, title: `Mais de ${PEOPLE_CHOICE.RANGE_MAXIMUM} ${unit.many}` });
   return rows;
 }
 
@@ -69,7 +73,8 @@ export function createPeopleProviders(services: BotFlowServices): ChoiceProvider
     [CHOICE_PROVIDER.PEOPLE_COUNTS]: async ({ node, session, context, page, pageSize }) => {
       const category = categoryOf(node.actionParams?.['category']);
       const maximum = await maximumPeople({ services, tenantId: session.companyId, category, context });
-      return pageOf({ options: buildPeopleRows(maximum).map(listRow), page, pageSize });
+      const unit = node.actionParams?.['unit'] === 'adult' ? 'adult' : 'person';
+      return pageOf({ options: buildPeopleRows({ maximum, unit }).map(listRow), page, pageSize });
     },
   };
 }

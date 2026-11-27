@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { createPreviewGuest } from '@adatechnology/site-preview-ui/guest';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { SiteData } from '../api/types';
 import { isPreviewMode } from './previewMode';
 import { parsePreviewOverrides, type PreviewOverrides } from './previewMessage';
-import { createPreviewGuest } from './sdk/guest';
 import './preview.css';
 
 const FIELD_OF_KEY: Record<string, string> = { cityLabel: 'place', regionLabel: 'place' };

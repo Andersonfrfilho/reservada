@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { GlyphIcon } from '@/ui/GlyphIcon';
 import { Icon } from '@/ui/Icon';
 import { SpriteIcon } from '@/ui/SpriteIcon';
-import { computePreviewScale, MAX_ZOOM, MIN_ZOOM, PREVIEW_DEVICES, stepPreviewZoom, usePreviewPan, useSitePreviewChannel, type PreviewDevice, type PreviewZoom } from '@/ui/sitePreview';
+import { computePreviewScale, MAX_ZOOM, MIN_ZOOM, PREVIEW_DEVICES, stepPreviewZoom, usePreviewPan, useSitePreviewChannel, type PreviewDevice, type PreviewZoom } from '@adatechnology/site-preview-ui';
 import { Tooltip } from '@/ui/Tooltip';
 
 import { PreviewDivider } from './preview/PreviewDivider';

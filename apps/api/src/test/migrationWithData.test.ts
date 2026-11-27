@@ -24,6 +24,10 @@ const STAFF_ID = '22222222-2222-4222-8222-222222222222';
 const MENU_ITEM_ID = '33333333-3333-4333-8333-333333333333';
 const PACKAGE_ID = '44444444-4444-4444-8444-444444444444';
 const PHONE = '+5500999990000';
+const CAMPAIGN_ID = '55555555-5555-4555-8555-555555555555';
+const LEAD_ID = '66666666-6666-4666-8666-666666666666';
+const CUSTOMER_ID = '77777777-7777-4777-8777-777777777777';
+const COUPONS_MIGRATION = '0031_coupons_to_module';
 
 const botTexts: Readonly<Record<string, string>> = {
   welcome: 'Oi, {nome}! Bem-vindo ao *{estabelecimento}*.',
@@ -43,6 +47,13 @@ async function runStatements(file: string): Promise<void> {
 async function appMigrationTags(): Promise<string[]> {
   const journal = JSON.parse(readFileSync(join(MIGRATIONS_FOLDER, 'meta/_journal.json'), 'utf8')) as { entries: { idx: number; tag: string }[] };
   return journal.entries.sort((first, second) => first.idx - second.idx).map((entry) => entry.tag);
+}
+
+async function insertCouponRows(): Promise<void> {
+  await database.execute(sql`INSERT INTO coupon_campaigns (id, tenant_id, title, text, discount_percent, valid_from, valid_to, coupon_code, is_active, is_automatic, terms, lead_tag)
+    VALUES (${CAMPAIGN_ID}, ${TENANT_ID}, 'Inauguração', 'Ganhe 20%.', 20, '2026-12-01', '2026-12-31', 'BEMVINDO20', true, false, 'Não cumulativo.', 'cupom-teste')`);
+  await database.execute(sql`INSERT INTO campaign_leads (id, tenant_id, campaign_id, customer_id, name, phone, email_key, coupon_code, consented_at)
+    VALUES (${LEAD_ID}, ${TENANT_ID}, ${CAMPAIGN_ID}, ${CUSTOMER_ID}, 'Maria', '5500966661000', 'maria@exemplo.test', 'BEMVINDO20', '2026-12-02T12:00:00Z')`);
 }
 
 async function insertMainFormatRows(): Promise<void> {
@@ -76,7 +87,10 @@ describe('migrations 0002-0006 over data in the main format', () => {
     const tags = await appMigrationTags();
     for (const tag of tags.slice(0, LAST_MAIN_MIGRATION_INDEX + 1)) await runStatements(tag);
     await insertMainFormatRows();
-    for (const tag of tags.slice(LAST_MAIN_MIGRATION_INDEX + 1)) await runStatements(tag);
+    for (const tag of tags.slice(LAST_MAIN_MIGRATION_INDEX + 1)) {
+      if (tag === COUPONS_MIGRATION) await insertCouponRows();
+      await runStatements(tag);
+    }
     await runMetaWhatsAppMigrations({ db: database, migrate, layout: 'journal' });
   }, HOOK_TIMEOUT_MILLISECONDS);
 
@@ -109,6 +123,21 @@ describe('migrations 0002-0006 over data in the main format', () => {
     expect(bodyOf['bot.fallback']).toBe('Não entendi, {{contactFirstName}}.');
     expect(bodyOf['bot.menu_button']).toBeUndefined();
     expect(Object.values(bodyOf).some((body) => /\{[a-z]+\}/.test(body.replace(/\{\{|\}\}/g, '')))).toBe(false);
+  });
+
+  test('the coupon campaign and its contact move to the coupon module with ids, code, discount, window (inclusive days in the company zone) and consent', async () => {
+    const [campaign] = await database.execute(sql`SELECT * FROM coupons.campaigns WHERE id = ${CAMPAIGN_ID}`);
+    expect(campaign).toMatchObject({ company_id: TENANT_ID, title: 'Inauguração', discount_kind: 'percent', discount_value: 20, code_mode: 'fixed', fixed_code: 'BEMVINDO20', is_active: true, is_automatic: false });
+    expect(new Date(String(campaign?.['starts_at'])).toISOString()).toBe('2026-12-01T03:00:00.000Z');
+    expect(new Date(String(campaign?.['ends_at'])).toISOString()).toBe('2027-01-01T03:00:00.000Z');
+    expect(campaign?.['lead_capture']).toMatchObject({ enabled: true, fields: { phone: 'required', email: 'required' } });
+    const [code] = await database.execute(sql`SELECT code, status FROM coupons.coupons WHERE campaign_id = ${CAMPAIGN_ID}`);
+    expect(code).toMatchObject({ code: 'BEMVINDO20', status: 'active' });
+    const [lead] = await database.execute(sql`SELECT * FROM coupons.leads WHERE id = ${LEAD_ID}`);
+    expect(lead).toMatchObject({ campaign_id: CAMPAIGN_ID, name: 'Maria', phone: '5500966661000', email: 'maria@exemplo.test', customer_ref: CUSTOMER_ID, coupon_code: 'BEMVINDO20' });
+    expect(new Date(String(lead?.['consented_at'])).toISOString()).toBe('2026-12-02T12:00:00.000Z');
+    const legacy = await database.execute(sql`SELECT id FROM coupon_campaigns WHERE id = ${CAMPAIGN_ID}`);
+    expect(legacy).toHaveLength(1);
   });
 
   test('old tables are gone', async () => {

@@ -26,6 +26,11 @@
 }
 .bell-popover .adn-list { flex: 1 1 auto; min-height: 0; overflow: auto; border: 0; border-radius: 0; }
 .bell-popover .adn-item__main { text-align: left; }
+/* Long notice texts wrap inside the popover instead of pushing the row (and its actions) past the edge. */
+.bell-popover .adn-list { overflow-x: hidden; }
+.bell-popover .adn-list__items, .bell-popover .adn-item, .bell-popover .adn-item__main, .bell-popover .adn-item__main * { min-width: 0; max-width: 100%; }
+.bell-popover .adn-item__main { flex: 1 1 auto; overflow-wrap: anywhere; }
+.bell-popover .adn-item__actions { flex: none; width: auto; }
 .bell-empty { margin: 0; padding: 24px 16px; color: var(--ink-soft); text-align: center; font-size: 0.92rem; }
 .bell-prefs { display: grid; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--adn-border); background: #f7fafa; }
 .bell-prefs h3 { margin: 0; font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }

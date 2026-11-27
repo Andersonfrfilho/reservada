@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 // Booking rules of a package, pure: the API enforces them, the site and the panel use the same functions to draw the
 // calendar and the estimate (relative import, no runtime dependency).
-import { PRICING_MODE, type BookingRules, type PackageDetails, type PackagePricing } from './packageDetails.types';
+import { PRICING_MODE, type BookingRules, type CountRange, type PackageDetails, type PackagePricing, type PriceProfile, type ProfileMatch } from './packageDetails.types';
 
 export type BookingKind = 'lodging' | 'event';
 
@@ -38,9 +38,66 @@ export function applyFixedLength(params: { readonly rules: BookingRules; readonl
 }
 
 // The guest limit: the explicit rule wins over the number read from the free capacity text.
-export function maximumGuestsOf(params: { readonly rules: BookingRules; readonly capacityLimit: number | undefined }): number | undefined {
-  return params.rules.maxGuests ?? params.capacityLimit;
+export function maximumGuestsOf(params: { readonly rules: BookingRules; readonly capacityLimit: number | undefined; readonly pricing?: PackagePricing | undefined }): number | undefined {
+  return params.rules.maxGuests ?? (params.pricing ? profileGuestLimit(params.pricing) : undefined) ?? params.capacityLimit;
 }
+
+export type PartyComposition = { readonly adults: number; readonly children: number; readonly hasPet?: boolean | undefined };
+
+function isInRange(range: CountRange | undefined, count: number): boolean {
+  return range === undefined || (count >= range.min && count <= range.max);
+}
+
+function fitsComposition(match: ProfileMatch, party: PartyComposition): boolean {
+  return isInRange(match.adults, party.adults) && isInRange(match.children, party.children);
+}
+
+// Profiles chosen from the party: the package prices by profile and every profile carries match rules.
+export function hasAutomaticProfiles(pricing: PackagePricing): boolean {
+  return pricing.mode === PRICING_MODE.PROFILE && pricing.profiles.length > 0 && pricing.profiles.every((profile) => profile.match !== undefined);
+}
+
+// The pet question only makes sense for a party that some pet profile takes.
+export function canAskAboutPet(params: { readonly pricing: PackagePricing; readonly party: PartyComposition }): boolean {
+  return hasAutomaticProfiles(params.pricing) && params.pricing.profiles.some((profile) => profile.match?.requiresPet === true && fitsComposition(profile.match, params.party));
+}
+
+// The profile for this party: a pet profile only with a pet (and only if the party can take one), the others without.
+export function matchProfile(params: { readonly pricing: PackagePricing; readonly party: PartyComposition }): PriceProfile | undefined {
+  if (!hasAutomaticProfiles(params.pricing)) return undefined;
+  const hasPet = params.party.hasPet === true && canAskAboutPet(params);
+  return params.pricing.profiles.find((profile) => profile.match !== undefined && fitsComposition(profile.match, params.party) && (profile.match.requiresPet === true) === hasPet);
+}
+
+// The most people the profiles take together (undefined when a profile has an open range).
+export function profileGuestLimit(pricing: PackagePricing): number | undefined {
+  if (!hasAutomaticProfiles(pricing)) return undefined;
+  let limit = 0;
+  for (const profile of pricing.profiles) {
+    const { adults, children } = profile.match ?? {};
+    if (adults === undefined || children === undefined) return undefined;
+    limit = Math.max(limit, adults.max + children.max);
+  }
+  return limit;
+}
+
+function describeRange(range: CountRange | undefined, nouns: { readonly one: string; readonly many: string; readonly none: string }): string {
+  if (range === undefined) return '';
+  if (range.max === 0) return nouns.none;
+  const amount = range.min === range.max ? String(range.max) : `${range.min}–${range.max}`;
+  return `${amount} ${range.max === 1 ? nouns.one : nouns.many}`;
+}
+
+// "2 adultos · 1–2 crianças · com pet", in plain words for the panel and the bot.
+export function describeProfileMatch(match: ProfileMatch): string {
+  return [
+    describeRange(match.adults, { one: 'adulto', many: 'adultos', none: 'sem adultos' }),
+    describeRange(match.children, { one: 'criança', many: 'crianças', none: 'sem crianças' }),
+    match.requiresPet === true ? 'com pet' : '',
+  ].filter(Boolean).join(' · ');
+}
+
+export const PROFILE_NO_MATCH_MESSAGE = 'Para essa composição, fale com a equipe';
 
 export function describeWeekdays(weekdays: readonly number[]): string {
   if (weekdays.length === 0 || weekdays.length === 7) return 'todos os dias';

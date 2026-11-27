@@ -19,7 +19,7 @@ import { dateColumnInRange } from '@/shared/time/dateRangeQuery';
 import { listBookedRangesBySpaces, type BookedRange } from './bookedRanges.queries';
 import { CHANGE_ORIGIN, diffReservationRows } from './reservationChanges';
 import { applyDiscount } from '@/modules/campaigns/couponCode';
-import { resolveCoupon } from '@/modules/campaigns/campaigns.service';
+import { findAutomaticCoupon, resolveCoupon } from '@/modules/campaigns/campaigns.service';
 import { preparePackageBooking } from './reservationPackageRules';
 import type { CompanionView } from './reservationCompanion.types';
 import { countCompanionsByReservation, listCompanionRows, listCompanionViews, listMaskedDocumentsByReservation, syncChildAges } from './reservationCompanions.queries';
@@ -97,14 +97,15 @@ export class ReservationsService {
   async create(params: CreateReservationParams): Promise<ReservationView> {
     const executor = params.executor ?? this.database;
     const party = resolveParty(params.input);
-    const prepared = await preparePackageBooking({ executor, tenantId: params.tenantId, input: { ...params.input, guests: party.guests }, isQuote: params.requestType === 'quote' });
+    const prepared = await preparePackageBooking({ executor, tenantId: params.tenantId, input: { ...params.input, guests: party.guests, adults: party.adults, children: party.children }, isQuote: params.requestType === 'quote' });
     const input = { ...params.input, checkIn: prepared.checkIn, checkOut: prepared.checkOut };
     ensureDateOrder(input);
     const companions = input.companions ?? [];
     if (companions.length > party.guests - 1) throw new CompanionsLimitExceededError({ maximum: party.guests - 1 });
     const { packageName } = prepared;
     // The percent comes from the campaign, never from the form; an invalid coupon refuses the request (400) before anything is stored.
-    const coupon = input.couponCode ? await resolveCoupon({ executor, tenantId: params.tenantId, code: input.couponCode }) : undefined;
+    const coupon = input.couponCode ? await resolveCoupon({ executor, tenantId: params.tenantId, code: input.couponCode })
+      : params.requestType === 'quote' ? undefined : await findAutomaticCoupon({ executor, tenantId: params.tenantId });
     const discountedPriceCents = coupon && prepared.estimatedPriceCents !== null ? applyDiscount({ priceCents: prepared.estimatedPriceCents, discountPercent: coupon.discountPercent }) : null;
     const contact = await this.contactsRepository.upsert({ executor, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
     const row = await insertWithUniqueCode({
@@ -177,7 +178,7 @@ export class ReservationsService {
     // The panel keeps the profile already chosen unless it sends another one.
     const prepared = await preparePackageBooking({
       executor: this.database, tenantId: params.tenantId, isQuote,
-      input: { ...params.input, guests: party.guests, priceOptionKey: params.input.priceOptionKey === undefined && params.input.packageId === before.packageId ? before.priceOptionKey : params.input.priceOptionKey },
+      input: { ...params.input, guests: party.guests, adults: party.adults, children: party.children, priceOptionKey: params.input.priceOptionKey === undefined && params.input.packageId === before.packageId ? before.priceOptionKey : params.input.priceOptionKey },
     });
     const input = { ...params.input, checkIn: prepared.checkIn, checkOut: prepared.checkOut };
     ensureDateOrder(input);

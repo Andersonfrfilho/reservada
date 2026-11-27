@@ -30,7 +30,11 @@ export type BookingRules = {
 };
 
 export type WeekdayPrice = { readonly weekdays: readonly number[]; readonly priceCents: number; readonly label: string };
-export type PriceProfile = { readonly key: string; readonly label: string; readonly priceCents: number };
+export type CountRange = { readonly min: number; readonly max: number };
+// Who the profile is for: adults and children counted inside a range (absent = any number), and a pet. When every profile of a
+// package has a match, the profile is chosen from the party instead of by the guest.
+export type ProfileMatch = { readonly adults?: CountRange | undefined; readonly children?: CountRange | undefined; readonly requiresPet?: boolean | undefined };
+export type PriceProfile = { readonly key: string; readonly label: string; readonly priceCents: number; readonly match?: ProfileMatch | undefined };
 
 export type PackagePricing = {
   readonly mode: PricingMode;
@@ -40,6 +44,8 @@ export type PackagePricing = {
 
 export type PackageContent = {
   readonly amenities: readonly { readonly icon: AmenityIcon; readonly label: string }[];
+  // The few items the package card shows as chips; empty = the first three amenities.
+  readonly highlights: readonly { readonly icon: AmenityIcon; readonly label: string }[];
   readonly inclusions: readonly string[];
   readonly notes: readonly { readonly title: string; readonly text: string }[];
   readonly gallery: readonly string[];

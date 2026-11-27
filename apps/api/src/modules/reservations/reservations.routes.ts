@@ -42,6 +42,7 @@ const reservationFields = {
   notes: z.string().trim().max(1000),
   // Occupancy profile of a package priced by profile (spec 006).
   priceOptionKey: z.string().trim().max(40).nullable().optional(),
+  hasPet: z.boolean().optional(),
 };
 
 export const reservationInputSchema = z.object({

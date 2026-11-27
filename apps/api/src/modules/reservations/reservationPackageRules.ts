@@ -5,8 +5,10 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { DatabaseExecutor } from '@/infra/database/connection';
 import { parseGuestLimit } from '@/modules/catalog/packageCapacity';
 import { readPackageDetails } from '@/modules/catalog/packageDetails.schema';
-import { applyFixedLength, estimatePrice, findBookingViolation, maximumGuestsOf } from '@/shared/booking/packageBookingRules';
-import { PRICING_MODE } from '@/shared/booking/packageDetails.types';
+import {
+  applyFixedLength, estimatePrice, findBookingViolation, hasAutomaticProfiles, matchProfile, maximumGuestsOf, PROFILE_NO_MATCH_MESSAGE,
+} from '@/shared/booking/packageBookingRules';
+import { PRICING_MODE, type PackagePricing } from '@/shared/booking/packageDetails.types';
 import { ValidationError } from '@/shared/errors/AppError';
 
 import type { ReservationInput } from './reservation.types';
@@ -19,6 +21,18 @@ export type PreparedPackageBooking = {
   readonly priceOptionLabel: string | null;
   readonly estimatedPriceCents: number | null;
 };
+
+// A package whose profiles carry match rules never trusts the client's choice: the profile comes from the party (and the pet),
+// and a party no profile takes is refused. Otherwise the guest's own choice stands.
+function resolveOptionKey(params: { readonly pricing: PackagePricing; readonly input: ReservationInput }): string | null {
+  const { pricing, input } = params;
+  if (!hasAutomaticProfiles(pricing)) return input.priceOptionKey ?? null;
+  const previous = pricing.profiles.find((profile) => profile.key === input.priceOptionKey);
+  const hasPet = input.hasPet ?? previous?.match?.requiresPet === true;
+  const profile = matchProfile({ pricing, party: { adults: input.adults ?? input.guests, children: input.children ?? 0, hasPet } });
+  if (!profile) throw new ValidationError(PROFILE_NO_MATCH_MESSAGE, { field: 'guests' });
+  return profile.key;
+}
 
 // The package rules (spec 006) applied to a request from any channel: fixed length snaps the end date, a start day or a
 // group the package does not take is refused (400), the occupancy profile must be one of the package's, and the estimate
@@ -37,12 +51,12 @@ export async function preparePackageBooking(params: {
   const details = readPackageDetails(row.attributes?.['details']);
   const capacity = row.attributes?.['capacity'];
   const capacityLimit = typeof capacity === 'string' || typeof capacity === 'number' ? parseGuestLimit(String(capacity)) : undefined;
-  const limit = maximumGuestsOf({ rules: details.booking, capacityLimit });
+  const limit = maximumGuestsOf({ rules: details.booking, capacityLimit, pricing: details.pricing });
   if (limit !== undefined && input.guests > limit) throw new ValidationError(`O pacote ${row.name} comporta até ${limit} pessoas`, { field: 'guests' });
   const violation = findBookingViolation({ rules: details.booking, kind: input.kind, checkIn: input.checkIn, guests: input.guests, packageName: row.name });
   if (violation) throw new ValidationError(violation, { field: 'checkIn' });
   const dates = applyFixedLength({ rules: details.booking, kind: input.kind, checkIn: input.checkIn, checkOut: input.checkOut });
-  const optionKey = input.priceOptionKey ?? null;
+  const optionKey = resolveOptionKey({ pricing: details.pricing, input });
   if (optionKey !== null && (details.pricing.mode !== PRICING_MODE.PROFILE || !details.pricing.profiles.some((profile) => profile.key === optionKey))) {
     throw new ValidationError('Opção de hospedagem inválida para este pacote', { field: 'priceOptionKey' });
   }

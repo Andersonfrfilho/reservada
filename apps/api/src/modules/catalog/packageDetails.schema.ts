@@ -28,20 +28,31 @@ export const bookingRulesSchema = z.object({
   message: 'O mínimo de pessoas passa do máximo', path: ['minGuests'],
 });
 
+const MAXIMUM_PARTY_COUNT = 100;
+const rangeSchema = z.object({ min: z.number().int().min(0).max(MAXIMUM_PARTY_COUNT), max: z.number().int().min(0).max(MAXIMUM_PARTY_COUNT) })
+  .refine((range) => range.min <= range.max, 'O mínimo passa do máximo');
+// A match without any rule is no match: the profile stays a manual option.
+const matchSchema = z.object({ adults: rangeSchema.optional(), children: rangeSchema.optional(), requiresPet: z.boolean().optional() })
+  .transform((match) => (match.adults === undefined && match.children === undefined && match.requiresPet !== true ? undefined : match));
+
 export const pricingSchema = z.object({
   mode: z.enum([PRICING_MODE.FIXED, PRICING_MODE.WEEKDAY, PRICING_MODE.PROFILE]).default(PRICING_MODE.FIXED),
   weekdayPrices: z.array(z.object({ weekdays: weekdaysSchema.refine((days) => days.length > 0, 'Escolha ao menos um dia'), priceCents: priceSchema, label: z.string().trim().max(60).default('') })).max(7).default([]),
-  profiles: z.array(z.object({ key: z.string().max(40).regex(KEY_PATTERN, 'Use minúsculas, números e hífen'), label: z.string().trim().min(1).max(60), priceCents: priceSchema })).max(8).default([]),
+  profiles: z.array(z.object({ key: z.string().max(40).regex(KEY_PATTERN, 'Use minúsculas, números e hífen'), label: z.string().trim().min(1).max(60), priceCents: priceSchema, match: matchSchema.optional() })).max(8).default([]),
 }).refine((pricing) => pricing.mode !== PRICING_MODE.WEEKDAY || pricing.weekdayPrices.length > 0, { message: 'Informe o preço por dia da semana', path: ['weekdayPrices'] })
   .refine((pricing) => pricing.mode !== PRICING_MODE.PROFILE || pricing.profiles.length > 0, { message: 'Informe ao menos um perfil', path: ['profiles'] })
+  .refine((pricing) => pricing.profiles.every((profile) => profile.match !== undefined) || pricing.profiles.every((profile) => profile.match === undefined), { message: 'Defina a composição em todos os perfis, ou em nenhum', path: ['profiles'] })
   .refine((pricing) => new Set(pricing.profiles.map((profile) => profile.key)).size === pricing.profiles.length, { message: 'Perfis com a mesma chave', path: ['profiles'] })
   .refine((pricing) => {
     const days = pricing.weekdayPrices.flatMap((band) => band.weekdays);
     return new Set(days).size === days.length;
   }, { message: 'Um dia da semana aparece em duas faixas de preço', path: ['weekdayPrices'] });
 
+const amenitySchema = z.object({ icon: z.enum(AMENITY_ICONS).default('check-circle'), label: z.string().trim().min(1).max(120) });
+
 export const contentSchema = z.object({
-  amenities: z.array(z.object({ icon: z.enum(AMENITY_ICONS).default('check-circle'), label: z.string().trim().min(1).max(120) })).max(40).default([]),
+  amenities: z.array(amenitySchema).max(40).default([]),
+  highlights: z.array(amenitySchema).max(6).default([]),
   inclusions: z.array(z.string().trim().min(1).max(400)).max(40).default([]),
   notes: z.array(z.object({ title: z.string().trim().max(80).default(''), text: z.string().trim().min(1).max(1000) })).max(10).default([]),
   gallery: z.array(imageUrlSchema).max(24).default([]),

@@ -47,6 +47,8 @@ export type ReservationInput = {
   readonly reservedTime?: string | null;
   // Occupancy profile of a package priced by profile (spec 006); undefined on update keeps the stored one.
   readonly priceOptionKey?: string | null | undefined;
+  // A pet comes along: only read by packages whose profiles are chosen from the party (a pet profile).
+  readonly hasPet?: boolean | undefined;
   // Coupon typed on the site form; only the site booking sends it (see `resolveCoupon`).
   readonly couponCode?: string | null | undefined;
   // Only the site booking carries these; the company is already resolved (lookup done) and the companions already checked.

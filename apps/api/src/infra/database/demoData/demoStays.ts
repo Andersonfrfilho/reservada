@@ -37,7 +37,7 @@ export function pickDemoGuests(params: { readonly item: PackageView | undefined;
   const wanted = 2 + (params.index % 3);
   if (!params.item) return Math.min(DEFAULT_GUEST_LIMIT, wanted);
   const { booking } = params.item.details;
-  const limit = maximumGuestsOf({ rules: booking, capacityLimit: parseGuestLimit(params.item.capacity) }) ?? DEFAULT_GUEST_LIMIT;
+  const limit = maximumGuestsOf({ rules: booking, capacityLimit: parseGuestLimit(params.item.capacity), pricing: params.item.details.pricing }) ?? DEFAULT_GUEST_LIMIT;
   return Math.min(limit, Math.max(booking.minGuests ?? 1, wanted));
 }
 

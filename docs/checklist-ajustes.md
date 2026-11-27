@@ -126,4 +126,5 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | R28 | Tema da empresa bloqueado pelo CSP (style inline) — trocado por folha construída | ✅ |
 | R29 | Empresa importada depois do boot fica sem os fluxos do robô até reiniciar (criar os fluxos no import ou na primeira mensagem) | ⏳ |
 | R30 | Simulador em staging: mídia enviada tenta baixar da Meta (erro 190) — usar o caminho de mídia de prévia | ⏳ |
+| R31 | Teste do robô no staging deixou 8 pré-reservas pendentes e 31 avisos no sino; limpeza do teste agora cancela as reservas e marca os avisos criados na rodada. Limpar as 8 atuais aguarda ok do dono | ⏳ |
 | R14 | Pré-reservas de teste do hóspede fictício no banco do cliente piloto (RES-ADS5R, RES-7298H…) | ⏳ limpar |

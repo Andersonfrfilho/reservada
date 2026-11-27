@@ -47,3 +47,15 @@
 .company-trade-name { margin: 0 0 8px; font-size: 1.15rem; font-weight: 700; color: var(--ink); }
 .document-stored { display: flex; gap: 8px; align-items: center; }
 .document-stored input { flex: 1; min-width: 0; }
+
+/* Party selector and companions accordion (reservation form and companions dialog). */
+.party-fields { border: 0; padding: 0; margin: 0; display: grid; gap: 12px; min-width: 0; }
+.party-fields > legend { display: flex; align-items: center; gap: 8px; padding: 0; margin-bottom: 6px; font-weight: 700; }
+.party-steppers { display: flex; flex-wrap: wrap; gap: 16px 24px; }
+.party-ages { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.party-total { display: flex; align-items: center; gap: 8px; margin: 0; }
+.party-total .icon { color: var(--teal-dark); width: 18px; height: 18px; }
+.companions-accordion { display: grid; gap: 8px; margin-top: 4px; }
+.party-fields { padding-bottom: 8px; }
+.companions-accordion > p { margin: 0; }
+.guests-party { display: block; color: var(--ink-soft); font-size: 0.8rem; }

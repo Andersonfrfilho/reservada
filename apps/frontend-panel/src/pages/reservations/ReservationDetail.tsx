@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { describePartyDraft, partyFromReservation } from '@/lib/party';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -75,13 +76,13 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
             {reservation.couponCode !== null ? <div><dt>Cupom</dt><dd><code className="template-key">{reservation.couponCode}</code> <Chip tone="green">{reservation.couponDiscountPercent}% de desconto</Chip>{reservation.discountedPriceCents !== null ? <> · com desconto {formatCents(reservation.discountedPriceCents)}</> : null} <small className="muted">a equipe confirma o valor</small></dd></div> : null}
             <div><dt>{DATE_LABEL[reservation.kind].start}</dt><dd>{formatIsoDate(reservation.checkIn)}</dd></div>
             {reservation.kind === 'restaurant' ? <div><dt>Horário</dt><dd>{reservation.reservedTime ?? '—'}</dd></div> : <div><dt>{reservation.kind === 'lodging' ? 'Saída' : 'Fim'}</dt><dd>{formatIsoDate(reservation.checkOut)}</dd></div>}
-            <div><dt>Pessoas</dt><dd>{reservation.guests}</dd></div>
+            <div><dt>Pessoas</dt><dd>{reservation.children > 0 ? `${reservation.guests} pessoas · ` : ''}{describePartyDraft(partyFromReservation(reservation))}</dd></div>
             <div><dt>Criada em</dt><dd>{formatDateTime(reservation.createdAt)}</dd></div>
             <div className="is-wide"><dt>Observações</dt><dd>{reservation.notes || '—'}</dd></div>
             {reservation.statusNote ? <div className="is-wide"><dt>Nota do status</dt><dd>{reservation.statusNote}</dd></div> : null}
           </dl>
           {reservation.company ? <CompanyBlock company={reservation.company} /> : null}
-          {reservation.guests > 1 || reservation.companions.length > 0 ? <CompanionsSection companions={reservation.companions} guests={reservation.guests} isCompany={reservation.billingKind === 'company'} onEdit={() => setIsEditingCompanions(true)} /> : null}
+          {reservation.guests > 1 || reservation.companions.length > 0 ? <CompanionsSection companions={reservation.companions} guests={reservation.guests} partyLabel={describePartyDraft(partyFromReservation(reservation))} isCompany={reservation.billingKind === 'company'} onEdit={() => setIsEditingCompanions(true)} /> : null}
           <section className="detail-section">
             <h3>Ações</h3>
             <div className="field"><label htmlFor="status-note">Observação para o histórico (opcional)</label><input id="status-note" value={note} onChange={(event) => setNote(event.target.value)} /></div>
@@ -113,7 +114,7 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
             )}
           </section>
           {isEditingCompanions ? (
-            <CompanionsDialog reservationId={reservation.id} guests={reservation.guests} isCompany={reservation.billingKind === 'company'} companions={reservation.companions} onClose={() => setIsEditingCompanions(false)}
+            <CompanionsDialog reservation={reservation} isCompany={reservation.billingKind === 'company'} companions={reservation.companions} onClose={() => setIsEditingCompanions(false)}
               onSaved={() => { setIsEditingCompanions(false); resource.reload(); onChanged(); }} />
           ) : null}
         </>

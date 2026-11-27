@@ -1,13 +1,16 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 
 import { listPackages } from '@/api/catalogApi';
 import { errorMessage } from '@/api/http';
-import { createReservation, updateReservation } from '@/api/reservationsApi';
-import type { Reservation, ReservationInput } from '@/api/types';
+import { createReservation, replaceCompanions, updateReservation } from '@/api/reservationsApi';
+import type { Companion, Reservation, ReservationInput } from '@/api/types';
+import { getReservation } from '@/api/reservationsApi';
 import { useResource } from '@/hooks/useResource';
+import { buildRows, toInputs, toRow, validateRows, type CompanionRow, type RowErrors } from '@/lib/companionRows';
 import { todayIsoDate } from '@/lib/format';
 import { KIND_LABEL } from '@/lib/labels';
+import { DEFAULT_PARTY, partyFromReservation, toPartyBody, validateParty, type PartyDraft, type PartyErrors } from '@/lib/party';
 import { DateRangePicker } from '@/ui/dateRange/DateRangePicker';
 import { parseIso, toIso } from '@/ui/dateRange/dateHelpers';
 import { Field } from '@/ui/Field';
@@ -15,10 +18,14 @@ import { Modal } from '@/ui/Modal';
 import { SelectMenu, type SelectOption } from '@/ui/SelectMenu';
 import { useToast } from '@/ui/Toast';
 
-type ReservationFormProps = { reservation?: Reservation; onClose: () => void; onSaved: (saved: Reservation) => void };
-type FormErrors = Partial<Record<'guestName' | 'guestPhone' | 'guestEmail' | 'checkIn' | 'checkOut' | 'guests', string>>;
+import { CompanionsAccordion } from './CompanionsAccordion';
+import { PartyFields } from './PartyFields';
 
-function validate(values: ReservationInput): FormErrors {
+type ReservationFormProps = { reservation?: Reservation; onClose: () => void; onSaved: (saved: Reservation) => void };
+type FormErrors = Partial<Record<'guestName' | 'guestPhone' | 'guestEmail' | 'checkIn' | 'checkOut', string>>;
+type FormValues = Omit<ReservationInput, 'adults' | 'children' | 'childrenAges'>;
+
+function validate(values: FormValues): FormErrors {
   const errors: FormErrors = {};
   if (values.guestName.trim().length < 2) errors.guestName = 'Informe o nome do hóspede.';
   if (values.guestPhone.replace(/\D/g, '').length < 10) errors.guestPhone = 'Informe o telefone com DDD.';
@@ -26,18 +33,25 @@ function validate(values: ReservationInput): FormErrors {
   if (!values.checkIn) errors.checkIn = 'Informe a data.';
   if (values.kind === 'lodging' && !values.checkOut) errors.checkOut = 'Informe a data de saída.';
   if (values.checkOut && values.checkIn && values.checkOut < values.checkIn) errors.checkOut = 'A saída não pode ser antes da entrada.';
-  if (!Number.isInteger(values.guests) || values.guests < 1) errors.guests = 'Informe ao menos 1 pessoa.';
   return errors;
 }
 
 export function ReservationForm({ reservation, onClose, onSaved }: ReservationFormProps): ReactNode {
   const toast = useToast();
   const packages = useResource(listPackages, []);
-  const [values, setValues] = useState<ReservationInput>({
+  const detail = useResource(async () => (reservation ? getReservation(reservation.id) : undefined), [reservation?.id]);
+  const [values, setValues] = useState<FormValues>({
     kind: (reservation?.kind === 'restaurant' ? 'lodging' : reservation?.kind) ?? 'lodging', packageId: reservation?.packageId ?? null, guestName: reservation?.guestName ?? '',
     guestPhone: reservation?.guestPhone ?? '', guestEmail: reservation?.guestEmail ?? null, checkIn: reservation?.checkIn ?? todayIsoDate(),
-    checkOut: reservation?.checkOut ?? null, guests: reservation?.guests ?? 2, notes: reservation?.notes ?? '',
+    checkOut: reservation?.checkOut ?? null, notes: reservation?.notes ?? '',
   });
+  const [party, setParty] = useState<PartyDraft>(reservation ? partyFromReservation(reservation) : DEFAULT_PARTY);
+  const [partyErrors, setPartyErrors] = useState<PartyErrors>({});
+  const [typedRows, setTypedRows] = useState<readonly CompanionRow[] | undefined>(undefined);
+  const [rowErrors, setRowErrors] = useState<Readonly<Record<number, RowErrors>>>({});
+  const savedCompanions: readonly Companion[] = detail.data?.companions ?? [];
+  const rows = useMemo(() => buildRows({ party, current: typedRows ?? savedCompanions.map(toRow) }), [party, typedRows, savedCompanions]);
+  const isCompany = reservation?.billingKind === 'company';
   const [errors, setErrors] = useState<FormErrors>({});
   const [apiError, setApiError] = useState<string | undefined>(undefined);
   const [isSaving, setIsSaving] = useState(false);
@@ -53,19 +67,31 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
     patch(chosen ? { packageId, kind: chosen.category === 'lodging' ? 'lodging' : 'event' } : { packageId: null });
   }
 
-  function patch(change: Partial<ReservationInput>): void {
+  function patch(change: Partial<FormValues>): void {
     setValues((current) => ({ ...current, ...change }));
   }
 
   async function handleSubmit(event: FormEvent): Promise<void> {
     event.preventDefault();
     const found = validate(values);
+    const foundParty = validateParty({ party });
+    const foundRows = validateRows({ rows, isCompany });
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    setPartyErrors(foundParty);
+    setRowErrors(foundRows);
+    if (Object.keys(found).length > 0 || Object.keys(foundParty).length > 0 || Object.keys(foundRows).length > 0) return;
     setIsSaving(true);
     setApiError(undefined);
     try {
-      const saved = reservation ? await updateReservation(reservation.id, values) : await createReservation(values);
+      const body = { ...values, ...toPartyBody(party) };
+      const companions = toInputs({ rows, isCompany });
+      let saved: Reservation;
+      if (reservation) {
+        saved = await updateReservation(reservation.id, body);
+        if (typedRows !== undefined) await replaceCompanions(reservation.id, companions);
+      } else {
+        saved = await createReservation({ ...body, companions });
+      }
       toast.success(reservation ? 'Reserva atualizada.' : 'Reserva criada.');
       onSaved(saved);
     } catch (caught) {
@@ -97,9 +123,6 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
           <Field label="E-mail (opcional)" error={errors.guestEmail}>
             {(props) => <input {...props} type="email" value={values.guestEmail ?? ''} onChange={(event) => patch({ guestEmail: event.target.value || null })} />}
           </Field>
-          <Field label="Número de pessoas" error={errors.guests}>
-            {(props) => <input {...props} type="number" min={1} value={values.guests} onChange={(event) => patch({ guests: Number(event.target.value) })} />}
-          </Field>
           <div className="is-wide">
             <Field label={values.kind === 'lodging' ? 'Datas de entrada e saída' : 'Data do evento'} error={errors.checkIn ?? errors.checkOut}>
               {(props) => (
@@ -109,6 +132,8 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
               )}
             </Field>
           </div>
+          <div className="is-wide"><PartyFields party={party} errors={partyErrors} onChange={(next) => { setParty(next); setPartyErrors({}); }} /></div>
+          <div className="is-wide"><CompanionsAccordion rows={rows} errors={rowErrors} isCompany={isCompany} onChange={(next) => { setTypedRows(next); setRowErrors({}); }} /></div>
           <div className="is-wide">
             <Field label="Observações">
               {(props) => <textarea {...props} value={values.notes} onChange={(event) => patch({ notes: event.target.value })} />}

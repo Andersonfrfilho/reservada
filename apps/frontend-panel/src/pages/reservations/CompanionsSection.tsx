@@ -8,9 +8,9 @@ import { Icon } from '@/ui/Icon';
 
 const DOCUMENT_LABEL = { cpf: 'CPF', cnpj: 'CNPJ', rg: 'RG' } as const;
 
-type CompanionsSectionProps = { companions: readonly Companion[]; guests: number; isCompany: boolean; onEdit: () => void };
+type CompanionsSectionProps = { companions: readonly Companion[]; guests: number; partyLabel: string; isCompany: boolean; onEdit: () => void };
 
-export function CompanionsSection({ companions, guests, isCompany, onEdit }: CompanionsSectionProps): ReactNode {
+export function CompanionsSection({ companions, guests, partyLabel, isCompany, onEdit }: CompanionsSectionProps): ReactNode {
   const vacancies = guests - 1 - companions.length;
   return (
     <section className="detail-section">
@@ -18,7 +18,7 @@ export function CompanionsSection({ companions, guests, isCompany, onEdit }: Com
         <h3>Acompanhantes</h3>
         <button type="button" className="btn btn-secondary btn-small" onClick={onEdit}><Icon name={companions.length === 0 ? 'plus' : 'edit'} />{companions.length === 0 ? 'Adicionar' : 'Editar'}</button>
       </div>
-      {companions.length === 0 ? <p className="muted">Nenhum acompanhante informado. Cabem até {guests - 1} (quem reserva conta como uma pessoa).{isCompany ? ' Em reserva de empresa, cada um precisa de documento e os adultos de celular.' : ''}</p> : (
+      {companions.length === 0 ? <p className="muted">Nenhum acompanhante informado. Reserva de {partyLabel}: {guests - 1} {guests - 1 === 1 ? 'lugar' : 'lugares'} além de quem reserva.{isCompany ? ' Em reserva de empresa, cada um precisa de documento e os adultos de celular.' : ''}</p> : (
         <>
           <ul className="companion-list">
             {companions.map((companion) => (
@@ -31,7 +31,7 @@ export function CompanionsSection({ companions, guests, isCompany, onEdit }: Com
               </li>
             ))}
           </ul>
-          <p className="muted companion-summary">{describeCompanionsCount(companions.length)}{vacancies > 0 ? ` · ${vacancies === 1 ? '1 vaga livre' : `${vacancies} vagas livres`}` : ' · lista completa'}</p>
+          <p className="muted companion-summary">{describeCompanionsCount(companions.length)}{vacancies > 0 ? ` · ${vacancies === 1 ? '1 lugar sem preencher' : `${vacancies} lugares sem preencher`}` : ' · todos preenchidos'}</p>
         </>
       )}
     </section>

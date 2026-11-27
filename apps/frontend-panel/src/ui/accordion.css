@@ -1,0 +1,20 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.accordion-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.accordion-item { border: 1px solid var(--line); border-radius: 14px; background: var(--white); overflow: hidden; }
+.accordion-item.has-error { border-color: var(--red); }
+.accordion-heading { margin: 0; font: inherit; }
+.accordion-trigger { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.accordion-trigger:hover { background: var(--teal-tint); }
+.accordion-trigger:focus-visible { outline: 3px solid var(--teal-tint); outline-offset: -3px; }
+.accordion-trigger > .icon:first-child { color: var(--teal-dark); flex: none; }
+.accordion-trigger > .icon:last-child { flex: none; transition: transform var(--motion-fast, 160ms) ease-out; }
+.accordion-item.is-open .accordion-trigger > .icon:last-child { transform: rotate(180deg); }
+.accordion-title { font-weight: 700; flex: 0 1 auto; min-width: 0; }
+.accordion-summary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); }
+.accordion-chip { flex: none; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 2px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; background: var(--surface); color: var(--ink-soft); }
+.accordion-chip .icon { width: 14px; height: 14px; }
+.accordion-chip.is-done { background: var(--teal-tint); color: var(--teal-dark); }
+.accordion-chip.is-error { background: color-mix(in srgb, var(--red) 14%, var(--white)); color: var(--red); }
+.accordion-panel { padding: 6px 14px 12px; border-top: 1px solid var(--line); }
+@media (max-width: 640px) { .accordion-summary { display: none; } .accordion-title { flex: 1 1 0; } }
+@media (prefers-reduced-motion: reduce) { .accordion-trigger > .icon:last-child { transition: none; } }

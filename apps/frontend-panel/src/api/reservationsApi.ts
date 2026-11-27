@@ -12,7 +12,7 @@ export function listReservations(query: ListQuery): Promise<{ data: Reservation[
 export function getReservation(id: string): Promise<ReservationDetail> {
   return request(`/reservations/${id}`);
 }
-export function createReservation(input: ReservationInput): Promise<Reservation> {
+export function createReservation(input: ReservationInput & { companions?: CompanionInput[] }): Promise<Reservation> {
   return request('/reservations', { method: 'POST', body: input });
 }
 export function updateReservation(id: string, input: Partial<ReservationInput>): Promise<Reservation> {

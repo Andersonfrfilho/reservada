@@ -39,7 +39,10 @@ export type ReservationInput = {
   guestEmail: string | null;
   checkIn: string;
   checkOut: string | null;
-  guests: number;
+  // The group: adults + children, one age (0-17) per child; the total (`guests`) is their sum.
+  adults: number;
+  children: number;
+  childrenAges: number[];
   notes: string;
 };
 export type BillingCompany = {
@@ -48,6 +51,7 @@ export type BillingCompany = {
 };
 export type Reservation = Omit<ReservationInput, 'kind'> & {
   kind: ReservationKind;
+  guests: number;
   reservedTime: string | null;
   requestType: 'reservation' | 'quote';
   id: string;
@@ -74,12 +78,12 @@ export type Reservation = Omit<ReservationInput, 'kind'> & {
 export type CompanionAgeGroup = 'adult' | 'child';
 export type CompanionDocumentKind = 'cpf' | 'cnpj' | 'rg';
 export type Companion = {
-  id: string; name: string; ageGroup: CompanionAgeGroup; childAge: number | null; dietaryNotes: string; notes: string;
+  id: string; name: string; ageGroup: CompanionAgeGroup; slot: number; childAge: number | null; dietaryNotes: string; notes: string;
   // The document only ever comes masked; `phone` is digits with the country code.
   documentKind: CompanionDocumentKind | null; documentMasked: string | null; phone: string | null; phoneFormatted: string | null;
 };
 // `id` without `document` keeps the stored document (company bookings only).
-export type CompanionInput = Pick<Companion, 'name' | 'ageGroup' | 'childAge' | 'dietaryNotes' | 'notes'> & { id?: string; document?: string | null; phone?: string | null };
+export type CompanionInput = Pick<Companion, 'name' | 'ageGroup' | 'childAge' | 'dietaryNotes' | 'notes'> & { id?: string; slot?: number; document?: string | null; phone?: string | null };
 export type AuditEntry = {
   id: string;
   action: string;

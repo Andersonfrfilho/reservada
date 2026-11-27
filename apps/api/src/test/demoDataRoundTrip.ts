@@ -8,9 +8,13 @@ import { createDemoApplication } from '@/infra/database/demoData/demoRuntime';
 import { seedDemoData } from '@/infra/database/demoData/demoSeed';
 import { runMigrations } from '@/infra/database/migrate';
 import { seedExampleTenant } from '@/infra/database/seed';
+import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
+import { PackagesService } from '@/modules/catalog/packages.service';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 import { sql } from 'drizzle-orm';
 
+const EXTRA_LODGING_PACKAGES = 12;
+const LODGING_REQUEST_PHONE_SUFFIX = '5500900003028';
 const REAL_PHONE_DIGITS = '5511999990001';
 const TABLES = [
   ['contacts', 'contacts'], ['reservations', 'reservations'], ['orders', 'advance_orders'], ['sessions', 'meta_whatsapp.sessions'],
@@ -39,11 +43,23 @@ async function createRealActivity(params: { readonly tenantId: string; readonly 
   await chat.say('oi');
 }
 
+// A company with a long package list: the bot pages it ("Ver mais"), and the lodging scenario must still find a package to pick.
+async function createManyLodgingPackages(tenantId: string): Promise<number> {
+  const packages = new PackagesService(createReservadaCatalogModule(database));
+  for (let index = 0; index < EXTRA_LODGING_PACKAGES; index += 1) {
+    await packages.create({ tenantId, input: {
+      category: 'lodging', name: `Chalé extra ${index + 1}`, priceCents: 30_000 + index * 1_000, priceNote: 'por noite', includes: 'Café', capacity: 'até 4 hóspedes', notes: '', position: 100 + index, isPaused: false,
+    } });
+  }
+  return (await packages.list({ tenantId, onlyActive: true, category: 'lodging' })).length;
+}
+
 async function main(): Promise<void> {
   await runMigrations();
   const { slug } = await seedExampleTenant({ database, environment });
   const tenant = await new TenantsService(database).findBySlug(slug);
   const application = await createDemoApplication();
+  const lodgingPackages = await createManyLodgingPackages(tenant.id);
   await application.seedBotFlows(tenant.id);
   await createRealActivity({ tenantId: tenant.id, application });
   const real = await fingerprint();
@@ -51,13 +67,14 @@ async function main(): Promise<void> {
   const withDemo = await fingerprint();
   const demoReservations = await database.execute<{ status: string; holding_future: string }>(sql`SELECT status, count(*) FILTER (WHERE check_in >= current_date AND status IN ('pending', 'confirmed'))::text AS holding_future
     FROM reservations WHERE guest_phone ~ '5500900003' GROUP BY status`);
+  const lodgingRequest = await database.execute<{ kind: string; package_id: string | null }>(sql`SELECT kind, package_id FROM reservations WHERE channel = 'whatsapp' AND guest_phone LIKE ${`%${LODGING_REQUEST_PHONE_SUFFIX}`}`);
   const orderStatuses = await database.execute<{ status: string }>(sql`SELECT DISTINCT status FROM advance_orders WHERE customer_name LIKE '%Exemplo'`);
   const second = await seedDemoData({ application, database, tenantId: tenant.id, isFutureBlocking: false });
   const afterSecond = await fingerprint();
   const cleared = await clearDemoData({ database, application, tenantId: tenant.id });
   const afterClear = await fingerprint();
   const clearedAgain = await clearDemoData({ database, application, tenantId: tenant.id });
-  process.stdout.write(`RESULT ${JSON.stringify({ demoReservations, orderStatuses: orderStatuses.map((row) => row.status), real, seeded, withDemo, second, afterSecond, cleared, afterClear, clearedAgain })}\n`);
+  process.stdout.write(`RESULT ${JSON.stringify({ lodgingPackages, lodgingRequest, demoReservations, orderStatuses: orderStatuses.map((row) => row.status), real, seeded, withDemo, second, afterSecond, cleared, afterClear, clearedAgain })}\n`);
   await closeDatabase();
 }
 

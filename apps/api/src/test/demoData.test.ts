@@ -10,6 +10,8 @@ setDefaultTimeout(300_000);
 
 type Fingerprint = Record<string, { count: number; ids: string }>;
 type RoundTrip = {
+  lodgingPackages: number;
+  lodgingRequest: { kind: string; package_id: string | null }[];
   demoReservations: { status: string; holding_future: string }[];
   orderStatuses: string[];
   real: Fingerprint; withDemo: Fingerprint; afterSecond: Fingerprint; afterClear: Fingerprint;
@@ -53,6 +55,13 @@ describe('demo data seed and clear', () => {
     expect(result.seeded.conversations.created).toBe(15);
     expect(result.withDemo['sessions']?.count).toBe((result.real['sessions']?.count ?? 0) + 15);
     expect(result.withDemo['messages']?.count).toBeGreaterThan((result.real['messages']?.count ?? 0) + 100);
+  });
+
+  test('a company with more than ten lodging packages still gets its lodging conversation, on a package the bot offered', () => {
+    expect(result.lodgingPackages).toBeGreaterThan(10);
+    expect(result.lodgingRequest).toHaveLength(1);
+    expect(result.lodgingRequest[0]?.kind).toBe('lodging');
+    expect(result.lodgingRequest[0]?.package_id).not.toBeNull();
   });
 
   test('reservations come in every status and no future one holds a date', () => {

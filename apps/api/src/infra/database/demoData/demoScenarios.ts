@@ -5,8 +5,10 @@ import { MILLISECONDS_PER_DAY } from './demoData.constant';
 import type { DemoChat } from './demoChat';
 import type { DemoStaff } from './demoStaff';
 
+// A menu entry keeps its action as id, with a numeric suffix when the company repeats the action.
+const menuEntry = (action: string): RegExp => new RegExp(`^${action}(_\\d+)?$`);
 const MENU = {
-  LODGING: 'lodging_packages', RESTAURANT: 'restaurant_menu', ORDER: 'advance_order', RESERVATION: 'reservation_request', FAQ: 'faq',
+  LODGING: menuEntry('lodging_packages'), RESTAURANT: menuEntry('restaurant_menu'), RESERVATION: menuEntry('reservation_request'), FAQ: menuEntry('faq'),
 } as const;
 const OPTION = { EVENT: 'event', NONE: 'none', RESERVE: 'reserve', PROFILE: 'profile', SKIP: 'skip', CONFIRM: 'confirm', ORDER: 'order', FINISH: 'finish', THANKS: 'thanks' } as const;
 const GREETING = 'oi';

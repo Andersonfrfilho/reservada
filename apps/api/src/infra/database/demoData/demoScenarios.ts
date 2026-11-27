@@ -3,6 +3,7 @@ import sharp from 'sharp';
 
 import { MILLISECONDS_PER_DAY } from './demoData.constant';
 import type { DemoChat } from './demoChat';
+import type { DemoStay } from './demoStays';
 import type { DemoStaff } from './demoStaff';
 
 // A menu entry keeps its action as id, with a numeric suffix when the company repeats the action.
@@ -17,7 +18,9 @@ const WELCOME_BACK = 'Perfeito, obrigado!';
 const STAFF_GREETING = 'Olá! Aqui é da recepção, em que posso ajudar?';
 const MINIMUM_PDF = '%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF';
 
-export type ScenarioContext = { readonly chat: DemoChat; readonly staff: DemoStaff | undefined; readonly now: Date };
+// A lodging package and a stay its rules accept (start weekday, fixed length, group size, free units), so the bot offers it.
+export type LodgingPlan = { readonly packageId: string; readonly stay: DemoStay };
+export type ScenarioContext = { readonly chat: DemoChat; readonly staff: DemoStaff | undefined; readonly now: Date; readonly lodgingPlan: LodgingPlan | undefined };
 export type DemoScenario = {
   readonly key: string;
   readonly hoursAgo: number;
@@ -36,18 +39,27 @@ async function pickName(chat: DemoChat, typedName: string): Promise<void> {
   else await chat.say(typedName);
 }
 
-async function lodgingToPackageList(chat: DemoChat, now: Date): Promise<void> {
-  await chat.say(GREETING);
-  await chat.pick(MENU.LODGING);
-  await chat.say(dayMonthIn({ now, days: 25 }));
-  await chat.say(dayMonthIn({ now, days: 27 }));
-  await chat.say('2 pessoas');
+function dayMonthOfIso(isoDate: string): string {
+  const [, month, day] = isoDate.split('-');
+  return `${day}/${month}`;
 }
 
-async function lodgingRequest({ chat, now }: ScenarioContext): Promise<void> {
-  await lodgingToPackageList(chat, now);
-  await chat.pickFirst();
+// Without a plan (a company with no lodging package) the dates are plain ones, 25 days ahead.
+async function lodgingToPackageList({ chat, now, lodgingPlan }: ScenarioContext): Promise<void> {
+  await chat.say(GREETING);
+  await chat.pick(MENU.LODGING);
+  await chat.say(lodgingPlan ? dayMonthOfIso(lodgingPlan.stay.checkIn) : dayMonthIn({ now, days: 25 }));
+  await chat.say(lodgingPlan?.stay.checkOut ? dayMonthOfIso(lodgingPlan.stay.checkOut) : dayMonthIn({ now, days: 27 }));
+  await chat.say(`${lodgingPlan?.stay.guests ?? 2} pessoas`);
+}
+
+async function lodgingRequest(context: ScenarioContext): Promise<void> {
+  const { chat, lodgingPlan } = context;
+  await lodgingToPackageList(context);
+  if (lodgingPlan) await chat.pick(lodgingPlan.packageId);
+  else await chat.pickFirst();
   await chat.pick(OPTION.RESERVE);
+  if (lodgingPlan?.stay.priceOptionKey && await chat.offers(lodgingPlan.stay.priceOptionKey)) await chat.pick(lodgingPlan.stay.priceOptionKey);
   await pickName(chat, 'Cliente Exemplo');
   await chat.say('Vamos comemorar um aniversário de casamento');
   await chat.pick(OPTION.CONFIRM);
@@ -154,5 +166,5 @@ export const DEMO_SCENARIOS: readonly DemoScenario[] = [
   { key: 'faq-list', hoursAgo: 5, isRead: true, needsStaff: false, run: async ({ chat }) => { await chat.say(GREETING); await chat.pick(MENU.FAQ); await chat.pickFirst(); await chat.pick(OPTION.THANKS); } },
   { key: 'cancelled-midway', hoursAgo: 100, isRead: true, needsStaff: false, run: async ({ chat }) => { await chat.say(GREETING); await chat.pick(MENU.RESERVATION); await chat.pick(OPTION.EVENT); await chat.say('cancelar'); } },
   { key: 'menu-only', hoursAgo: 0.7, isRead: false, needsStaff: false, run: async ({ chat }) => { await chat.say(GREETING); } },
-  { key: 'dropped-at-packages', hoursAgo: 8, isRead: false, needsStaff: false, run: async ({ chat, now }) => lodgingToPackageList(chat, now) },
+  { key: 'dropped-at-packages', hoursAgo: 8, isRead: false, needsStaff: false, run: lodgingToPackageList },
 ];

@@ -2,20 +2,19 @@
 import { eq } from 'drizzle-orm';
 
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
-import { parseGuestLimit } from '@/modules/catalog/packageCapacity';
 import { PackagesService, type PackageView } from '@/modules/catalog/packages.service';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import type { ReservationChannel, ReservationKind, ReservationStatus, ReservationView } from '@/modules/reservations/reservation.types';
 import { ReservationCompanionsService } from '@/modules/reservations/reservationCompanions.service';
 import { ReservationsService } from '@/modules/reservations/reservations.service';
 import { RealtimeHub } from '@/infra/http/realtimeHub';
-import { addDaysToIso } from '@/shared/time/dates';
 
 import type { Database } from '../connection';
 import { reservations } from '../schema';
 import { seedDemoCompanions } from './demoCompanions';
 import { LOCAL_IP, MILLISECONDS_PER_DAY } from './demoData.constant';
 import { buildDemoCustomers, type DemoPerson } from './demoPeople';
+import { findDemoStay } from './demoStays';
 
 const STATUS_NOTE: Readonly<Record<ReservationStatus, string>> = {
   pending: '', confirmed: 'Confirmada pela recepção.', refused: 'Datas indisponíveis nesta temporada.', cancelled: 'Cancelada a pedido do hóspede.',
@@ -23,9 +22,7 @@ const STATUS_NOTE: Readonly<Record<ReservationStatus, string>> = {
 const NOTES = ['', 'Chegada prevista no fim da tarde.', 'Comemoração de aniversário.', 'Viajando com criança pequena.', 'Prefere andar térreo.', ''] as const;
 const CHANNELS: readonly ReservationChannel[] = ['site', 'whatsapp', 'panel', 'site', 'whatsapp'];
 const TABLE_TIMES = ['12:30', '13:00', '19:30', '20:00'] as const;
-const SLOT_DAYS = 6;
 const NIL_UUID = '00000000-0000-0000-0000-000000000000';
-const DEFAULT_GUEST_LIMIT = 4;
 
 type Spec = { readonly kind: ReservationKind; readonly status: ReservationStatus; readonly isFuture: boolean };
 
@@ -48,20 +45,15 @@ function buildSpecs(isFutureBlocking: boolean): readonly Spec[] {
 }
 
 const toIsoDate = (date: Date): string => date.toISOString().slice(0, 10);
+const FUTURE_FIRST_DAY = 10;
+const PAST_FIRST_DAY = 14;
+const SPREAD_SLOTS = 8;
 
-type Planner = { readonly nextOffset: (params: { readonly packageId: string | null; readonly isFuture: boolean }) => number };
-
-// Stays that hold dates in the same package never overlap: each one takes the next slot of that package.
-function createPlanner(): Planner {
-  const used = new Map<string, number>();
-  return {
-    nextOffset: ({ packageId, isFuture }) => {
-      const key = `${packageId ?? 'none'}:${isFuture ? 'future' : 'past'}`;
-      const slot = used.get(key) ?? 0;
-      used.set(key, slot + 1);
-      return isFuture ? 10 + slot * SLOT_DAYS : -(8 + slot * SLOT_DAYS);
-    },
-  };
+// Where the search for a package-valid slot starts: future ones spread over the next weeks, past ones over the last ones
+// (far enough back that even a long fixed stay has ended).
+function firstCandidateOffset(params: { readonly isFuture: boolean; readonly index: number }): number {
+  const spread = params.index % SPREAD_SLOTS;
+  return params.isFuture ? FUTURE_FIRST_DAY + spread * 3 : -(PAST_FIRST_DAY + spread * 5);
 }
 
 function pickPackage(params: { readonly packages: readonly PackageView[]; readonly kind: ReservationKind; readonly index: number }): PackageView | undefined {
@@ -85,21 +77,22 @@ export async function seedDemoReservations(params: { readonly database: Database
   const service = new ReservationsService(database, new ContactsRepository(), new RealtimeHub());
   const packages = await new PackagesService(createReservadaCatalogModule(database)).list({ tenantId, onlyActive: true });
   const people: readonly DemoPerson[] = buildDemoCustomers();
-  const planner = createPlanner();
   const views: ReservationView[] = [];
   for (const [index, spec] of buildSpecs(params.isFutureBlocking).entries()) {
     const person = people[index % people.length] as DemoPerson;
     const chosen = pickPackage({ packages, kind: spec.kind, index });
-    const startOffset = planner.nextOffset({ packageId: spec.kind === 'restaurant' ? null : chosen?.id ?? null, isFuture: spec.isFuture });
-    const checkIn = new Date(Date.now() + startOffset * MILLISECONDS_PER_DAY);
-    const checkInDate = toIsoDate(checkIn);
-    const limit = chosen ? parseGuestLimit(chosen.capacity) ?? DEFAULT_GUEST_LIMIT : DEFAULT_GUEST_LIMIT;
+    const offset = firstCandidateOffset({ isFuture: spec.isFuture, index });
+    const stay = await findDemoStay({
+      reservationsService: service, tenantId, item: chosen, kind: spec.kind, index, direction: spec.isFuture ? 1 : -1,
+      startIso: toIsoDate(new Date(Date.now() + offset * MILLISECONDS_PER_DAY)), mustBeFree: spec.status === 'confirmed',
+    });
+    const checkIn = new Date(`${stay.checkIn}T12:00:00Z`);
     const created = await service.create({
       executor: database, tenantId, channel: CHANNELS[index % CHANNELS.length] ?? 'site',
       input: {
-        kind: spec.kind, packageId: chosen?.id ?? null, guestName: person.name, guestPhone: person.phone, guestEmail: person.email, checkIn: checkInDate,
-        checkOut: spec.kind === 'lodging' ? addDaysToIso({ isoDate: checkInDate, days: 2 + (index % 2) }) : null,
-        guests: Math.min(limit, 2 + (index % 3)), notes: NOTES[index % NOTES.length] ?? '',
+        kind: spec.kind, packageId: chosen?.id ?? null, guestName: person.name, guestPhone: person.phone, guestEmail: person.email, checkIn: stay.checkIn,
+        checkOut: spec.kind === 'restaurant' ? null : stay.checkOut, guests: stay.guests, notes: NOTES[index % NOTES.length] ?? '',
+        ...(stay.priceOptionKey ? { priceOptionKey: stay.priceOptionKey } : {}),
         ...(spec.kind === 'restaurant' ? { reservedTime: TABLE_TIMES[index % TABLE_TIMES.length] ?? '12:30' } : {}),
       },
     });

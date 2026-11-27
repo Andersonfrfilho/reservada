@@ -9,7 +9,10 @@ import { seedDemoData } from '@/infra/database/demoData/demoSeed';
 import { runMigrations } from '@/infra/database/migrate';
 import { seedExampleTenant } from '@/infra/database/seed';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
+import { parsePackageDetails } from '@/modules/catalog/packageDetails.schema';
 import { PackagesService } from '@/modules/catalog/packages.service';
+import { bookableResources, packageResources } from '@/infra/database/schema';
+import { seedDemoReservations } from '@/infra/database/demoData/demoReservations';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 import { sql } from 'drizzle-orm';
 
@@ -54,12 +57,33 @@ async function createManyLodgingPackages(tenantId: string): Promise<number> {
   return (await packages.list({ tenantId, onlyActive: true, category: 'lodging' })).length;
 }
 
+// Two weekend-only chalets (Friday start, two fixed nights, occupancy profiles, 2 to 4 guests) that share one space, and a weekend-only event package:
+// the demo bookings must start on Fridays and never hold the shared space twice.
+async function createWeekendPackages(tenantId: string): Promise<{ readonly packageIds: readonly string[]; readonly eventId: string }> {
+  const packages = new PackagesService(createReservadaCatalogModule(database));
+  const details = parsePackageDetails({
+    booking: { startWeekdays: [5], nights: 2, minGuests: 2, maxGuests: 4 },
+    pricing: { mode: 'profile', profiles: [{ key: 'casal', label: 'Casal', priceCents: 200_000 }, { key: 'familia', label: 'Família', priceCents: 260_000 }] },
+  });
+  const chalets = await Promise.all(['Casa fim de semana A', 'Casa fim de semana B'].map((name, position) => packages.create({ tenantId, input: {
+    category: 'lodging', name, priceCents: 200_000, priceNote: 'fim de semana', includes: 'Café', capacity: 'até 4 pessoas', notes: '', position: position - 10, isPaused: false, details,
+  } })));
+  const [space] = await database.insert(bookableResources).values({ tenantId, key: 'shared-house', name: 'Casa compartilhada' }).returning({ id: bookableResources.id });
+  await database.insert(packageResources).values(chalets.map((chalet) => ({ tenantId, packageId: chalet.id, resourceId: space?.id ?? '' })));
+  const event = await packages.create({ tenantId, input: {
+    category: 'event', name: 'Festa de sábado', priceCents: 500_000, priceNote: 'por dia', includes: 'Salão', capacity: 'até 80 pessoas', notes: '', position: -10, isPaused: false,
+    details: parsePackageDetails({ booking: { startWeekdays: [6], eventDays: 1, minGuests: 10, maxGuests: 80 } }),
+  } });
+  return { packageIds: chalets.map((chalet) => chalet.id), eventId: event.id };
+}
+
 async function main(): Promise<void> {
   await runMigrations();
   const { slug } = await seedExampleTenant({ database, environment });
   const tenant = await new TenantsService(database).findBySlug(slug);
   const application = await createDemoApplication();
   const lodgingPackages = await createManyLodgingPackages(tenant.id);
+  const weekend = await createWeekendPackages(tenant.id);
   await application.seedBotFlows(tenant.id);
   await createRealActivity({ tenantId: tenant.id, application });
   const real = await fingerprint();
@@ -69,12 +93,19 @@ async function main(): Promise<void> {
     FROM reservations WHERE guest_phone ~ '5500900003' GROUP BY status`);
   const lodgingRequest = await database.execute<{ kind: string; package_id: string | null }>(sql`SELECT kind, package_id FROM reservations WHERE channel = 'whatsapp' AND guest_phone LIKE ${`%${LODGING_REQUEST_PHONE_SUFFIX}`}`);
   const orderStatuses = await database.execute<{ status: string }>(sql`SELECT DISTINCT status FROM advance_orders WHERE customer_name LIKE '%Exemplo'`);
+  const weekendBookings = await database.execute<{ kind: string; status: string; start_weekday: string; nights: string | null; guests: number; option: string | null }>(sql`
+    SELECT kind, status, extract(dow FROM check_in)::text AS start_weekday, (check_out - check_in)::text AS nights, guests, price_option_key AS option
+    FROM reservations WHERE guest_phone ~ '5500900003' AND package_id IN (${sql.join([...weekend.packageIds, weekend.eventId].map((id) => sql`${id}::uuid`), sql`, `)})`);
   const second = await seedDemoData({ application, database, tenantId: tenant.id, isFutureBlocking: false });
   const afterSecond = await fingerprint();
   const cleared = await clearDemoData({ database, application, tenantId: tenant.id });
   const afterClear = await fingerprint();
   const clearedAgain = await clearDemoData({ database, application, tenantId: tenant.id });
-  process.stdout.write(`RESULT ${JSON.stringify({ lodgingPackages, lodgingRequest, demoReservations, orderStatuses: orderStatuses.map((row) => row.status), real, seeded, withDemo, second, afterSecond, cleared, afterClear, clearedAgain })}\n`);
+  await seedDemoReservations({ database, tenantId: tenant.id, staffId: undefined, isFutureBlocking: true });
+  const partialClear = await clearDemoData({ database, application, tenantId: tenant.id });
+  const afterPartialClear = await fingerprint();
+  const leftoverClaims = await database.execute<{ count: string }>(sql`SELECT count(*)::text AS count FROM reservation_resource_claims`);
+  process.stdout.write(`RESULT ${JSON.stringify({ lodgingPackages, lodgingRequest, demoReservations, orderStatuses: orderStatuses.map((row) => row.status), real, seeded, withDemo, second, weekendBookings, partialClear, afterPartialClear, leftoverClaims: Number(leftoverClaims[0]?.count ?? 0), afterSecond, cleared, afterClear, clearedAgain })}\n`);
   await closeDatabase();
 }
 

@@ -75,3 +75,11 @@
 .showcase .calendar-option .icon { flex: none; width: 22px; height: 22px; color: var(--teal-dark); }
 .showcase .calendar-option:hover, .showcase .calendar-option:focus-visible { background: var(--teal-tint); }
 .showcase .calendar-option:focus-visible { outline: 2px solid var(--teal-deep); outline-offset: -2px; }
+
+.showcase .stay-action:disabled { opacity: 0.55; cursor: not-allowed; transform: none; background: #fff; }
+.showcase .stay-hint { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 0; color: var(--ink-soft); font-size: 0.88rem; }
+.showcase .stay-hint .icon { flex: none; margin-top: 2px; }
+.showcase .reschedule-current { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--ink-soft); }
+.showcase .reschedule-price { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--teal-tint); color: var(--teal-deep); font-weight: 600; }
+.showcase .reschedule-price.is-more { background: var(--peach); color: var(--amber-ink); }
+.showcase .reschedule-dialog .day-chips { display: flex; flex-wrap: wrap; gap: 8px; }

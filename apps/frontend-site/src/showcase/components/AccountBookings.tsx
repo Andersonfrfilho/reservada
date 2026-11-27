@@ -3,7 +3,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { describeError } from '../../api/ApiError';
 import { publicApi } from '../../api/publicApi';
-import type { GuestReservation, ReservationStatus } from '../../api/types';
+import type { GuestReservation, RescheduleState, ReservationStatus } from '../../api/types';
+import { describeBlockedReason } from '../../lib/rescheduleRules';
 import { describeCountdown } from '../../lib/stayCountdown';
 import { useShowcase } from '../ShowcaseContext';
 import { formatGuestsLabel, formatRangeLabel, parseIso } from '../stayDates';
@@ -11,6 +12,7 @@ import { useSiteLocation } from '../hooks/useSiteLocation';
 import { AddToCalendarMenu } from './AddToCalendarMenu';
 import { Icon } from './Icon';
 import { PhotoImage } from './PhotoImage';
+import { RescheduleDialog } from './RescheduleDialog';
 import { StayOrderDialog } from './StayOrderDialog';
 
 type ListState =
@@ -26,10 +28,14 @@ const STATUS_STYLE: Readonly<Record<ReservationStatus, { readonly className: str
 };
 const KIND_TITLE: Readonly<Record<GuestReservation['kind'], string>> = { lodging: 'Pedido de hospedagem', event: 'Pedido de evento', restaurant: 'Mesa no restaurante' };
 const UPCOMING: readonly ReservationStatus[] = ['pending', 'confirmed'];
+const RESCHEDULABLE_KINDS: readonly GuestReservation['kind'][] = ['lodging', 'restaurant'];
 
-type StayCardProps = { readonly item: GuestReservation; readonly photo: string | undefined; readonly isHero: boolean; readonly onOrder: (item: GuestReservation) => void };
+type StayCardProps = {
+  readonly item: GuestReservation; readonly photo: string | undefined; readonly isHero: boolean; readonly rescheduleState: RescheduleState | undefined;
+  readonly onOrder: (item: GuestReservation) => void; readonly onReschedule: (item: GuestReservation) => void;
+};
 
-function StayCard({ item, photo, isHero, onOrder }: StayCardProps): ReactNode {
+function StayCard({ item, photo, isHero, rescheduleState, onOrder, onReschedule }: StayCardProps): ReactNode {
   const location = useSiteLocation();
   const style = STATUS_STYLE[item.status];
   const checkIn = parseIso(item.checkIn);
@@ -52,29 +58,41 @@ function StayCard({ item, photo, isHero, onOrder }: StayCardProps): ReactNode {
             {item.kind === 'lodging' && (
               <button type="button" className="stay-action" onClick={() => onOrder(item)}><Icon name="utensils" /><span>Pedir pratos</span></button>
             )}
+            {RESCHEDULABLE_KINDS.includes(item.kind) && rescheduleState !== undefined && (
+              <button type="button" className="stay-action" disabled={!rescheduleState.isAllowed} aria-describedby={rescheduleState.isAllowed ? undefined : `reschedule-${item.code}`} onClick={() => onReschedule(item)}>
+                <Icon name="calendar" /><span>Trocar data</span>
+              </button>
+            )}
             {item.status === 'confirmed' && location !== undefined && (
               <a className="stay-action" href={location.routeUrl} target="_blank" rel="noopener noreferrer"><Icon name="compass" /><span>Como chegar</span></a>
             )}
           </div>
+        )}
+        {RESCHEDULABLE_KINDS.includes(item.kind) && rescheduleState !== undefined && UPCOMING.includes(item.status) && !rescheduleState.isAllowed && (
+          <p className="stay-hint" id={`reschedule-${item.code}`}><Icon name="clock" />{describeBlockedReason(rescheduleState)}</p>
         )}
       </div>
     </article>
   );
 }
 
-// "Reservas" tab of the prototype, over the guest's pre-reservations. Read only: changes go
-// through the team on WhatsApp (no pay/cancel buttons in Pacote A). "Como chegar" only after the team confirmed.
+// "Reservas" tab of the prototype, over the guest's pre-reservations. The guest may move the dates alone within the company rule;
+// any other change goes through the team on WhatsApp (no pay/cancel buttons in Pacote A). "Como chegar" only after the team confirmed.
 export function AccountBookings(): ReactNode {
   const showcase = useShowcase();
   const [state, setState] = useState<ListState>({ status: 'loading' });
   const [ordering, setOrdering] = useState<GuestReservation | undefined>(undefined);
+  const [rescheduling, setRescheduling] = useState<GuestReservation | undefined>(undefined);
+  const [rescheduleStates, setRescheduleStates] = useState<Record<string, RescheduleState>>({});
+  const [reloadCount, setReloadCount] = useState(0);
   useEffect(() => {
     let isActive = true;
+    publicApi.fetchRescheduleStates().then((states) => { if (isActive) setRescheduleStates(states); }).catch(() => undefined);
     publicApi.fetchGuestReservations()
       .then((items) => { if (isActive) setState({ status: 'ready', items }); })
       .catch((error: unknown) => { if (isActive) setState({ status: 'error', message: describeError(error) }); });
     return () => { isActive = false; };
-  }, []);
+  }, [reloadCount]);
 
   if (state.status === 'loading') return <p className="showcase-state" role="status">Carregando suas reservas…</p>;
   if (state.status === 'error') return <p className="notice notice-error" role="alert">{state.message}</p>;
@@ -86,16 +104,17 @@ export function AccountBookings(): ReactNode {
   return (
     <div className="tab-panel">
       {ordering !== undefined && <StayOrderDialog stay={ordering} onClose={() => setOrdering(undefined)} />}
+      {rescheduling !== undefined && <RescheduleDialog stay={rescheduling} onClose={() => setRescheduling(undefined)} onChanged={() => setReloadCount((count) => count + 1)} />}
       {upcoming.length > 0 && (
         <section className="stay-section">
           <h2><Icon name="key" />Próximas estadias</h2>
-          <div className="stay-list">{upcoming.map((item, index) => <StayCard key={item.code} item={item} photo={photoOf(item)} isHero={index === 0} onOrder={setOrdering} />)}</div>
+          <div className="stay-list">{upcoming.map((item, index) => <StayCard key={item.code} item={item} photo={photoOf(item)} isHero={index === 0} rescheduleState={rescheduleStates[item.code]} onOrder={setOrdering} onReschedule={setRescheduling} />)}</div>
         </section>
       )}
       {history.length > 0 && (
         <section className="stay-section">
           <h2><Icon name="history" />Histórico</h2>
-          <div className="stay-list">{history.map((item) => <StayCard key={item.code} item={item} photo={photoOf(item)} isHero={false} onOrder={setOrdering} />)}</div>
+          <div className="stay-list">{history.map((item) => <StayCard key={item.code} item={item} photo={photoOf(item)} isHero={false} rescheduleState={rescheduleStates[item.code]} onOrder={setOrdering} onReschedule={setRescheduling} />)}</div>
         </section>
       )}
     </div>

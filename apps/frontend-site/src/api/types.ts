@@ -107,6 +107,30 @@ export type GuestReservation = {
   readonly createdAt: string;
 };
 
+export type RescheduleBlockReason = 'status' | 'kind' | 'limit' | 'too_late';
+
+export type RescheduleState = {
+  readonly isAllowed: boolean;
+  readonly reason?: RescheduleBlockReason;
+  readonly changesUsed: number;
+  readonly maximumChanges: number;
+  readonly minimumDays: number;
+  readonly lastChangeDate: string;
+};
+
+export type RescheduleOptions = { readonly state: RescheduleState; readonly occupiedRanges: readonly BookedRange[] };
+
+export type RescheduleBody = { readonly checkIn: string; readonly checkOut: string | null; readonly time: string | null };
+
+export type RescheduleResult = {
+  readonly code: string;
+  readonly checkIn: string;
+  readonly checkOut: string | null;
+  readonly reservedTime: string | null;
+  readonly status: ReservationStatus;
+  readonly state: RescheduleState;
+};
+
 export type ReservationRequestBody = {
   readonly kind: ReservationKind;
   readonly packageId: string | null;

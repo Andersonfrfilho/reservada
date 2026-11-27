@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { resolveTenantSlug } from '../lib/tenant';
 import { request } from './request';
-import type { BookedRange, GuestMe, GuestReservation, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData } from './types';
+import type { BookedRange, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData } from './types';
 
 const basePath = async (): Promise<string> => `/v1/public/${await resolveTenantSlug()}`;
 
@@ -35,6 +35,12 @@ export const publicApi = {
   fetchGuest: (): Promise<GuestMe> => basePath().then((base) => request<GuestMe>(`${base}/guests/me`)),
   claimReservation: (token: string): Promise<{ code: string }> =>
     basePath().then((base) => request<{ code: string }>(`${base}/guests/me/reservations/claim`, { method: 'POST', body: { token } })),
+  fetchRescheduleStates: (): Promise<Record<string, RescheduleState>> =>
+    basePath().then((base) => request<Record<string, RescheduleState>>(`${base}/guests/me/reschedule-states`)),
+  fetchRescheduleOptions: (code: string): Promise<RescheduleOptions> =>
+    basePath().then((base) => request<RescheduleOptions>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/reschedule`)),
+  submitReschedule: (code: string, body: RescheduleBody): Promise<RescheduleResult> =>
+    basePath().then((base) => request<RescheduleResult>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/reschedule`, { method: 'POST', body })),
   fetchGuestReservations: (): Promise<GuestReservation[]> =>
     basePath().then((base) => request<GuestReservation[]>(`${base}/guests/me/reservations`)),
 };

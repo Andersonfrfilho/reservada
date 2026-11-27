@@ -5,9 +5,9 @@ import type { PhotoDetail } from '../api/types';
 
 import { useSite } from './SiteContext';
 
-type SitePhotoDetails = { readonly hero: readonly PhotoDetail[]; readonly gallery: readonly PhotoDetail[] };
+type SitePhotoDetails = { readonly hero: readonly PhotoDetail[]; readonly gallery: readonly PhotoDetail[]; readonly restaurant: readonly PhotoDetail[] };
 
-const NO_DETAILS: SitePhotoDetails = { hero: [], gallery: [] };
+const NO_DETAILS: SitePhotoDetails = { hero: [], gallery: [], restaurant: [] };
 
 // Alt text and focal point per photo, in the same order as `useSitePhotos`.
 export function useSitePhotoDetails(): SitePhotoDetails {

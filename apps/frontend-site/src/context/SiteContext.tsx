@@ -98,7 +98,7 @@ export function useSiteBrand(): SiteBrandAssets {
 // Photos the company uploaded; empty lists mean the blocks that need them are not drawn (never another company's picture).
 export function useSitePhotos(): SiteData['photos'] {
   const state = useSite();
-  return state.status === 'ready' ? state.site.photos : { hero: [], gallery: [] };
+  return state.status === 'ready' ? state.site.photos : { hero: [], gallery: [], restaurant: [] };
 }
 
 const EMPTY_PRESENTATION: SitePresentation = {

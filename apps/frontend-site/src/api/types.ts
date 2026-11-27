@@ -55,6 +55,9 @@ export type SiteStay = { readonly checkIn: string; readonly checkOut: string; re
 // "Nossa história" (spec 006): markdown page, off unless the company turned it on.
 export type SiteAbout = { readonly isEnabled: boolean; readonly title: string; readonly summary: string; readonly body: string };
 
+// Pop-up of the table menu (/cardapio); the API sends it with `isEnabled: false` when the company has none.
+export type SiteMenuNotice = { readonly isEnabled: boolean; readonly title: string; readonly message: string; readonly buttonLabel: string };
+
 export type SitePresentation = {
   readonly about: SiteAbout;
   readonly restaurant: SiteRestaurant;
@@ -63,6 +66,7 @@ export type SitePresentation = {
   readonly stay: SiteStay;
   readonly eventSpace: { readonly hours: string };
   readonly ambientSound?: { readonly isEnabled: boolean };
+  readonly menuNotice?: SiteMenuNotice;
 };
 
 export type BusinessInterval = { readonly opensAt: string; readonly closesAt: string };

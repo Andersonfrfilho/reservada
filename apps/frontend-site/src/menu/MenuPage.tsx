@@ -1,0 +1,97 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+
+import { BrandImage } from '../components/BrandImage';
+import { useSiteName, useSitePhotos, useSitePresentation } from '../context/SiteContext';
+import { BookingProvider, useBooking } from '../showcase/BookingContext';
+import { BrandIcon } from '../components/BrandIcon';
+import { Icon } from '../showcase/components/Icon';
+import { PhotoImage } from '../showcase/components/PhotoImage';
+import { ShowcaseState } from '../showcase/components/ShowcaseState';
+import { useWhatsAppUrl } from '../showcase/hooks/useWhatsAppUrl';
+import { useShowcase } from '../showcase/ShowcaseContext';
+import { MenuDish } from './MenuDish';
+import { MenuNoticeDialog } from './MenuNoticeDialog';
+import { wasMenuNoticeSeen } from './menuNoticeSession';
+import { filterMenuSections, toSectionAnchor } from './menuSearch';
+import { useActiveSection } from './useActiveSection';
+
+const PHOTO_STRIP_LIMIT = 8;
+
+function MenuBody(): ReactNode {
+  const showcase = useShowcase();
+  const siteName = useSiteName();
+  const { restaurant, menuNotice } = useSitePresentation();
+  const photos = useSitePhotos();
+  const whatsAppUrl = useWhatsAppUrl();
+  const { openTable } = useBooking();
+  const [query, setQuery] = useState('');
+  const [isNoticeOpen, setIsNoticeOpen] = useState(() => !wasMenuNoticeSeen());
+  const allSections = showcase.status === 'ready' ? showcase.offers.restaurant.menuSections ?? [] : [];
+  const sections = useMemo(() => filterMenuSections({ sections: allSections, query }), [allSections, query]);
+  const anchors = sections.map((section) => toSectionAnchor(section.name));
+  const active = useActiveSection(anchors);
+  const hasPhotoColumn = allSections.some((section) => section.items.some((dish) => dish.photoUrl !== null));
+  const stripPhotos = (photos.restaurant.length > 0 ? photos.restaurant : photos.gallery).slice(0, PHOTO_STRIP_LIMIT);
+
+  useEffect(() => {
+    document.title = `Cardápio — ${siteName}`;
+  }, [siteName]);
+
+  return (
+    <div className="table-menu">
+      <header className="table-menu-header">
+        <BrandImage variant="mark" className="table-menu-mark" alt="" />
+        <div>
+          <h1>{siteName}</h1>
+          <p>Cardápio{restaurant.headline !== '' ? ` · ${restaurant.headline}` : ''}</p>
+        </div>
+      </header>
+      {stripPhotos.length > 0 && (
+        <ul className="table-menu-strip" aria-label="Fotos do restaurante">
+          {stripPhotos.map((src, index) => <li key={src}><PhotoImage src={src} alt={`Foto ${index + 1} do restaurante`} loading="lazy" decoding="async" /></li>)}
+        </ul>
+      )}
+      <div className="table-menu-bar">
+        <label className="table-menu-search">
+          <Icon name="search" />
+          <span className="visually-hidden">Buscar no cardápio</span>
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar um prato ou bebida" autoComplete="off" />
+        </label>
+        {sections.length > 0 && (
+          <nav className="table-menu-tabs" aria-label="Seções do cardápio">
+            {sections.map((section) => {
+              const anchor = toSectionAnchor(section.name);
+              return <a key={anchor} href={`#${anchor}`} className={anchor === active ? 'is-active' : undefined} aria-current={anchor === active ? 'true' : undefined}>{section.name}</a>;
+            })}
+          </nav>
+        )}
+      </div>
+      <main className="table-menu-main">
+        {showcase.status !== 'ready' ? <ShowcaseState state={showcase} /> : null}
+        {showcase.status === 'ready' && allSections.length === 0 ? <p className="table-menu-empty">O cardápio ainda não foi publicado.</p> : null}
+        {showcase.status === 'ready' && allSections.length > 0 && sections.length === 0 ? <p className="table-menu-empty" role="status">Nenhum prato encontrado para “{query}”.</p> : null}
+        {sections.map((section) => (
+          <section key={section.name} id={toSectionAnchor(section.name)} className="table-menu-section" aria-labelledby={`${toSectionAnchor(section.name)}-title`}>
+            <h2 id={`${toSectionAnchor(section.name)}-title`}>{section.name}</h2>
+            <ul>{section.items.map((dish) => <MenuDish key={dish.id} dish={dish} hasPhotoColumn={hasPhotoColumn} />)}</ul>
+          </section>
+        ))}
+      </main>
+      <footer className="table-menu-footer">
+        <button type="button" className="btn btn-primary" onClick={openTable}><Icon name="utensils" />Fazer pedido antecipado</button>
+        {whatsAppUrl !== undefined && <a className="btn btn-ghost" href={whatsAppUrl} target="_blank" rel="noreferrer"><BrandIcon brand="whatsapp" className="icon-lg" />WhatsApp</a>}
+      </footer>
+      {isNoticeOpen && menuNotice?.isEnabled === true && <MenuNoticeDialog notice={menuNotice} onClose={() => setIsNoticeOpen(false)} />}
+    </div>
+  );
+}
+
+// Table / QR menu: the company's own catalog without the site navigation, made to be read on a phone at the table.
+export function MenuPage(): ReactNode {
+  return (
+    <BookingProvider>
+      <div className="showcase table-menu-page"><MenuBody /></div>
+    </BookingProvider>
+  );
+}

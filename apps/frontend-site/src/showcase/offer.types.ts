@@ -10,7 +10,7 @@ export type OfferPrice = { readonly label: string; readonly value: string; reado
 
 export type OfferPhoto = { readonly src: string; readonly alt: string; readonly label: string };
 
-export type OfferMenuItem = { readonly id: string; readonly name: string; readonly description: string; readonly priceCents: number };
+export type OfferMenuItem = { readonly id: string; readonly name: string; readonly description: string; readonly priceCents: number; readonly photoUrl: string | null };
 
 export type OfferMenuSection = { readonly name: string; readonly items: readonly OfferMenuItem[] };
 

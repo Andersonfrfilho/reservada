@@ -1,0 +1,21 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { ReactNode } from 'react';
+
+import { PhotoImage } from '../showcase/components/PhotoImage';
+import { formatBrl } from '../showcase/buildOffers';
+import type { OfferMenuItem } from '../showcase/offer.types';
+
+type MenuDishProps = { readonly dish: OfferMenuItem; readonly hasPhotoColumn: boolean };
+
+export function MenuDish({ dish, hasPhotoColumn }: MenuDishProps): ReactNode {
+  return (
+    <li className={hasPhotoColumn ? 'table-menu-dish has-photo' : 'table-menu-dish'}>
+      {hasPhotoColumn ? <div className="table-menu-dish-photo"><PhotoImage src={dish.photoUrl ?? undefined} alt={dish.name} loading="lazy" decoding="async" fallbackIcon="utensils" /></div> : null}
+      <div className="table-menu-dish-text">
+        <strong>{dish.name}</strong>
+        {dish.description !== '' && <p>{dish.description}</p>}
+      </div>
+      <span className="table-menu-price">{dish.priceCents > 0 ? formatBrl(dish.priceCents) : 'Sob consulta'}</span>
+    </li>
+  );
+}

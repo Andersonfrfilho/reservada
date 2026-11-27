@@ -22,7 +22,7 @@ const ShowcaseContext = createContext<ShowcaseState>({ status: 'loading' });
 export function ShowcaseProvider({ children }: { children: ReactNode }): ReactNode {
   const [loaded, setLoaded] = useState<LoadState>({ status: 'loading' });
   const { restaurant } = useSitePresentation();
-  const sitePhotos = useSitePhotos().gallery;
+  const { gallery: sitePhotos, restaurant: restaurantPhotos } = useSitePhotos();
 
   useEffect(() => {
     let isActive = true;
@@ -40,8 +40,8 @@ export function ShowcaseProvider({ children }: { children: ReactNode }): ReactNo
   }, []);
 
   const state = useMemo<ShowcaseState>(
-    () => (loaded.status === 'ready' ? { status: 'ready', offers: buildOffers({ data: loaded.data, restaurant, sitePhotos }) } : loaded),
-    [loaded, restaurant, sitePhotos],
+    () => (loaded.status === 'ready' ? { status: 'ready', offers: buildOffers({ data: loaded.data, restaurant, sitePhotos, restaurantPhotos }) } : loaded),
+    [loaded, restaurant, sitePhotos, restaurantPhotos],
   );
 
   return <ShowcaseContext.Provider value={state}>{children}</ShowcaseContext.Provider>;

@@ -10,7 +10,8 @@ import { RESTAURANT_OFFER_ID } from '../../buildOffers';
 
 export function RestaurantSection(): ReactNode {
   const { openTable } = useBooking();
-  const sidePhoto = useSitePhotos().gallery[1];
+  const photos = useSitePhotos();
+  const sidePhoto = photos.restaurant[0] ?? photos.gallery[1];
   const { restaurant } = useSitePresentation();
   const heading = restaurant.headline !== '' ? restaurant.headline : restaurant.title !== '' ? restaurant.title : 'Restaurante';
   return (
@@ -29,6 +30,7 @@ export function RestaurantSection(): ReactNode {
           <div className="button-row">
             <button type="button" className="btn btn-primary" onClick={openTable}><Icon name="utensils" />Reservar mesa</button>
             <Link className="btn btn-ghost" to={`/detalhe?id=${RESTAURANT_OFFER_ID}`}><Icon name="camera" />Fotos e detalhes</Link>
+            <Link className="btn btn-ghost" to="/cardapio"><Icon name="utensils" />Ver cardápio</Link>
           </div>
         </div>
         {sidePhoto !== undefined && (

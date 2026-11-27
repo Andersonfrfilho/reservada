@@ -141,18 +141,18 @@ function restaurantPrices(data: ShowcaseData): OfferPrice[] {
   return priced.length > 0 ? priced : [{ label: 'Cardápio', value: ON_REQUEST, note: 'no restaurante' }];
 }
 
-type BuildOffersParams = { readonly data: ShowcaseData; readonly restaurant: SiteRestaurant; readonly sitePhotos: readonly string[] };
+type BuildOffersParams = { readonly data: ShowcaseData; readonly restaurant: SiteRestaurant; readonly sitePhotos: readonly string[]; readonly restaurantPhotos?: readonly string[] };
 
 const OPEN_TO_VISITORS = 'Aberto a visitantes';
 
-function restaurantOffer({ data, restaurant, sitePhotos }: BuildOffersParams): Offer {
+function restaurantOffer({ data, restaurant, sitePhotos, restaurantPhotos = [] }: BuildOffersParams): Offer {
   const visitors = restaurant.openToVisitors ? [item('users', OPEN_TO_VISITORS)] : [];
   const dishPhotos = data.menu.sections.flatMap((section) => section.items)
     .filter((dish) => dish.photoUrl !== null)
     .map((dish) => ({ src: dish.photoUrl ?? '', alt: dish.name, label: PHOTO_LABEL.RESTAURANT }));
-  const photos = dishPhotos.length > 0 ? dishPhotos : sitePhotos.map((src, index) => ({ src, alt: `Foto ${index + 1}`, label: PHOTO_LABEL.GALLERY }));
+  const photos = dishPhotos.length > 0 ? dishPhotos : (restaurantPhotos.length > 0 ? restaurantPhotos : sitePhotos).map((src, index) => ({ src, alt: `Foto ${index + 1}`, label: PHOTO_LABEL.GALLERY }));
   const menuSections = data.menu.sections.filter((section) => section.items.length > 0)
-    .map((section) => ({ name: capitalize(section.name.trim()), items: section.items.map(({ id, name, description, priceCents }) => ({ id, name, description, priceCents })) }));
+    .map((section) => ({ name: capitalize(section.name.trim()), items: section.items.map(({ id, name, description, priceCents, photoUrl }) => ({ id, name, description, priceCents, photoUrl })) }));
   return {
     id: RESTAURANT_OFFER_ID, kind: 'restaurant', packageCategory: undefined, title: restaurant.title === '' ? 'Restaurante' : restaurant.title, eyebrow: 'Restaurante',
     summary: restaurant.summary === '' ? 'Veja o cardápio e reserve a sua mesa.' : restaurant.summary,
@@ -177,9 +177,9 @@ export type ShowcaseOffers = {
   readonly all: readonly Offer[];
 };
 
-export function buildOffers({ data, restaurant, sitePhotos }: BuildOffersParams): ShowcaseOffers {
+export function buildOffers({ data, restaurant, sitePhotos, restaurantPhotos }: BuildOffersParams): ShowcaseOffers {
   const lodging = data.packages.filter((pack) => pack.category === 'lodging').map(packageToOffer);
   const event = data.packages.filter((pack) => pack.category === 'event').map(packageToOffer);
-  const restaurantOfferResult = restaurantOffer({ data, restaurant, sitePhotos });
+  const restaurantOfferResult = restaurantOffer({ data, restaurant, sitePhotos, ...(restaurantPhotos ? { restaurantPhotos } : {}) });
   return { lodging, event, restaurant: restaurantOfferResult, all: [...lodging, ...event, restaurantOfferResult] };
 }

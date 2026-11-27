@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { request } from './http';
 
-export type PhotoKind = 'hero' | 'gallery';
+export type PhotoKind = 'hero' | 'gallery' | 'restaurant';
 export type PhotoEdit = Readonly<Record<string, unknown>>;
 // `url` is the current version, `originalUrl` the untouched upload; `edit` reopens the editor on the original.
 export type SitePhoto = {

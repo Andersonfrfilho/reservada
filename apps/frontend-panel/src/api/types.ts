@@ -191,10 +191,13 @@ export type SiteSettings = {
   stay?: StayPresentation;
   eventSpace?: EventSpacePresentation;
   about?: AboutPage;
+  menuNotice?: MenuNotice;
   ambientSound?: AmbientSoundSettings;
   announcement: Announcement;
   location?: SiteLocation;
 };
+// Pop-up of the table menu (/cardapio), shown once per visit.
+export type MenuNotice = { isEnabled: boolean; title: string; message: string; buttonLabel: string };
 export type AboutPage = { isEnabled: boolean; title: string; summary: string; body: string };
 export type SiteSettingsInput = Omit<SiteSettings, 'location'> & { location: SiteLocationInput };
 

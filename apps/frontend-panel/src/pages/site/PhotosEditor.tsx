@@ -12,10 +12,11 @@ import { useToast } from '@/ui/Toast';
 
 const BYTES_PER_MEGABYTE = 1024 * 1024;
 const ACCEPTED_TYPES = ['image/png', 'image/webp', 'image/jpeg'] as const;
-// Same limits as the API (sitePhotos.service: 5 in the opening, 24 in the gallery; productImages: 2 MB, PNG/WebP/JPEG).
+// Same limits as the API (sitePhotos.service: 5 in the opening, 24 in the gallery, 12 for the restaurant; productImages: 2 MB, PNG/WebP/JPEG).
 const AREAS: readonly { kind: PhotoKind; title: string; hint: string; maximum: number; moveLabel: string; moveTo: PhotoKind }[] = [
   { kind: 'hero', title: 'Abertura', hint: 'A primeira foto é o fundo do topo do site. Sem foto, o topo fica só com a cor da marca.', maximum: 5, moveLabel: 'Mover para a Galeria', moveTo: 'gallery' },
   { kind: 'gallery', title: 'Galeria', hint: 'Aparece na landing, abaixo das ofertas. Sem fotos, a galeria some do site.', maximum: 24, moveLabel: 'Mover para a Abertura', moveTo: 'hero' },
+  { kind: 'restaurant', title: 'Restaurante', hint: 'Aparece na seção do restaurante, na página dele e no cardápio da mesa (QR code). Sem fotos, a seção usa as da galeria.', maximum: 12, moveLabel: 'Mover para a Galeria', moveTo: 'gallery' },
 ];
 
 function toGalleryImage(params: { readonly photo: SitePhoto; readonly title: string; readonly position: number }): GalleryImage {
@@ -29,7 +30,7 @@ function toGalleryImage(params: { readonly photo: SitePhoto; readonly title: str
 type PhotosEditorProps = { readonly onChange?: () => void };
 
 // Each area has its own preview key (the site marks the opening and the gallery separately), so the preview scrolls to the one being edited.
-const PREVIEW_FIELD: Record<PhotoKind, string> = { hero: 'photos.hero', gallery: 'photos.gallery' };
+const PREVIEW_FIELD: Record<PhotoKind, string> = { hero: 'photos.hero', gallery: 'photos.gallery', restaurant: 'restaurant' };
 
 export function PhotosEditor({ onChange }: PhotosEditorProps): ReactNode {
   const toast = useToast();

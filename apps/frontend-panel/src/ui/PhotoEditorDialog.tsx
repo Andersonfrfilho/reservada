@@ -13,6 +13,7 @@ const MAXIMUM_UPLOAD_BYTES = 2 * 1024 * 1024;
 export const PHOTO_USE = {
   hero: { presetIds: ['cover', 'gallery', 'square', 'free'], initialPresetId: 'cover' },
   gallery: { presetIds: ['gallery', 'cover', 'square', 'free'], initialPresetId: 'gallery' },
+  restaurant: { presetIds: ['gallery', 'cover', 'square', 'free'], initialPresetId: 'gallery' },
   brand: { presetIds: ['square', 'free'], initialPresetId: 'free' },
   avatar: { presetIds: ['square'], initialPresetId: 'square' },
 } as const;

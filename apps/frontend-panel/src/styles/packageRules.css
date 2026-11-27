@@ -23,7 +23,7 @@
 .rules-head h2 { margin: 0; font-size: 1.2rem; color: var(--teal-deep); }
 .rules-eyebrow { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
 .rules-card { display: grid; gap: 14px; align-content: start; }
-.rules-card > h2 { margin: 0; }
+.rules-card > h2 { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--teal-deep); }
 .rules-card .hint { margin: 0; color: var(--ink-soft); }
 .rules-subtitle { margin: 6px 0 0; font-size: 0.95rem; color: var(--teal-deep); }
 .rules-card > .btn { justify-self: start; }
@@ -54,7 +54,7 @@
 .rules-actions { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: flex-end; gap: 10px; padding: 12px 0; background: linear-gradient(to top, var(--cream) 70%, transparent); }
 
 .units-card { display: grid; gap: 14px; }
-.units-card h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.units-card h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--teal-deep); }
 .units-new { display: grid; gap: 10px; align-items: end; }
 @media (min-width: 640px) { .units-new { grid-template-columns: minmax(0, 1fr) auto; } }
 .units-list { margin: 0; padding: 0; list-style: none; }

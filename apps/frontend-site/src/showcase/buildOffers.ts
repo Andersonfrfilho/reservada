@@ -117,7 +117,10 @@ function packageToOffer(pack: ShowcasePackage): Offer {
     prices: variants.length > 0 ? variants : [priceOf(pack)],
     priceCents: lowest ?? undefined,
     amenities: [...(capacity > 0 ? [item('users', capacityLabel)] : []), ...richAmenities, ...tags],
-    included: [...(details?.content.inclusions ?? []).map((inclusion) => item('sparkles', inclusion)), ...(pack.includes.trim() === '' ? [] : [item('sparkles', pack.includes.trim())])],
+    // The itemized inclusions replace the free summary text (kept for the bot's card), so nothing shows twice.
+    included: (details?.content.inclusions.length ?? 0) > 0
+      ? (details?.content.inclusions ?? []).map((inclusion) => item('sparkles', inclusion))
+      : pack.includes.trim() === '' ? [] : [item('sparkles', pack.includes.trim())],
     schedule,
     rules: [...notes, ...pack.notes.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => item('shield', line))],
     photos: photosOf(pack),

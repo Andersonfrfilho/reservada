@@ -87,7 +87,7 @@ describe('mails around a reservation', () => {
     expect(ics?.status).toBe(200);
     expect(ics?.headers.get('content-type')).toContain('text/calendar');
     expect(await ics?.text()).toContain('BEGIN:VEVENT');
-    const tampered = await context.application.router.handle(new Request(`http://localhost${path.replace(/sig=[0-9a-f]/, 'sig=0')}`), 'ics-ip');
+    const tampered = await context.application.router.handle(new Request(`http://localhost${path.replace(/sig=([0-9a-f])/, (_match, first: string) => `sig=${first === '0' ? '1' : '0'}`)}`), 'ics-ip');
     expect(tampered?.status).toBe(404);
     for (let repeat = 0; repeat < 3; repeat += 1) context.application.services.reservationsService.publish({ tenantId, reservationId: id });
     await settleMail();

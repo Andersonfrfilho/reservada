@@ -27,13 +27,13 @@ export type LeadCapturedEvent = {
 };
 
 const EMPTY_VIEW: CampaignView = {
-  title: '', text: '', discountPercent: 10, validFrom: null, validTo: null, couponCode: '', isActive: false, terms: '', leadTag: 'cupom-inauguracao', leadCount: 0,
+  title: '', text: '', discountPercent: 10, validFrom: null, validTo: null, couponCode: '', isActive: false, isAutomatic: false, terms: '', leadTag: 'cupom-inauguracao', leadCount: 0,
 };
 
 function toView(row: CampaignRow, leadCount: number): CampaignView {
   return {
     title: row.title, text: row.text, discountPercent: row.discountPercent, validFrom: row.validFrom, validTo: row.validTo,
-    couponCode: row.couponCode, isActive: row.isActive, terms: row.terms, leadTag: row.leadTag, leadCount,
+    couponCode: row.couponCode, isActive: row.isActive, isAutomatic: row.isAutomatic, terms: row.terms, leadTag: row.leadTag, leadCount,
   };
 }
 
@@ -53,6 +53,16 @@ export async function resolveCoupon(params: { readonly executor: DatabaseExecuto
   const isValid = found !== undefined && found.campaign.isActive && found.campaign.couponCode === normalizeCouponCode(params.code)
     && isWithinWindow({ today, validFrom: found.campaign.validFrom, validTo: found.campaign.validTo });
   if (!isValid) throw new ValidationError(INVALID_COUPON_MESSAGE, { field: 'couponCode' });
+  return { couponCode: found.campaign.couponCode, discountPercent: found.campaign.discountPercent };
+}
+
+// The campaign that applies by itself to a booking made today (flag on, active, inside the window); undefined otherwise.
+export async function findAutomaticCoupon(params: { readonly executor: DatabaseExecutor; readonly tenantId: string; readonly now?: Date }): Promise<ValidCoupon | undefined> {
+  const [found] = await params.executor.select({ campaign: couponCampaigns, timezone: tenants.timezone }).from(couponCampaigns)
+    .innerJoin(tenants, eq(tenants.id, couponCampaigns.tenantId)).where(eq(couponCampaigns.tenantId, params.tenantId));
+  if (!found?.campaign.isActive || !found.campaign.isAutomatic) return undefined;
+  const today = readLocalClock({ now: params.now ?? new Date(), timezone: found.timezone }).date;
+  if (!isWithinWindow({ today, validFrom: found.campaign.validFrom, validTo: found.campaign.validTo })) return undefined;
   return { couponCode: found.campaign.couponCode, discountPercent: found.campaign.discountPercent };
 }
 
@@ -87,7 +97,7 @@ export class CampaignsService {
   async findPublic(params: { readonly tenantId: string; readonly timezone: string; readonly now?: Date }): Promise<PublicCampaign | undefined> {
     const row = await this.findOpen(params);
     if (!row) return undefined;
-    return { title: row.title, text: row.text, discountPercent: row.discountPercent, validFrom: row.validFrom, validTo: row.validTo, terms: row.terms };
+    return { title: row.title, text: row.text, discountPercent: row.discountPercent, validFrom: row.validFrom, validTo: row.validTo, isAutomatic: row.isAutomatic, terms: row.terms };
   }
 
   // Stores the person (deduped by phone and by e-mail) and hands the follow-up (customer, tag, e-mail) to the application.

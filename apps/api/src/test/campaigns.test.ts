@@ -261,6 +261,26 @@ describe('coupon validation and booking', () => {
     expect(without).toMatchObject({ couponCode: null, couponDiscountPercent: null, discountedPriceCents: null });
   });
 
+  test('an automatic campaign discounts a booking without the coupon, inside the window only; off by default, and the banner says which', async () => {
+    expect(dataOf<{ isAutomatic: boolean }>((await saveCampaign()).body).isAutomatic).toBe(false);
+    expect(await readBanner()).toMatchObject({ isAutomatic: false });
+    const advertised = await bookEvent(undefined);
+    const [plain] = await database.select().from(reservations).where(eq(reservations.code, dataOf<{ code: string }>(advertised.body).code));
+    expect(plain).toMatchObject({ couponCode: null, discountedPriceCents: null });
+
+    expect(dataOf<{ isAutomatic: boolean }>((await saveCampaign({ isAutomatic: true })).body).isAutomatic).toBe(true);
+    expect(await readBanner()).toMatchObject({ isAutomatic: true });
+    const automatic = await bookEvent(undefined);
+    const [applied] = await database.select().from(reservations).where(eq(reservations.code, dataOf<{ code: string }>(automatic.body).code));
+    expect(applied).toMatchObject({ couponCode: 'BEMVINDO20', couponDiscountPercent: 20, estimatedPriceCents: EVENT_PRICE_CENTS, discountedPriceCents: 304_000 });
+
+    await saveCampaign({ isAutomatic: true, ...closedWindow() });
+    const expired = await bookEvent(undefined);
+    const [late] = await database.select().from(reservations).where(eq(reservations.code, dataOf<{ code: string }>(expired.body).code));
+    expect(late).toMatchObject({ couponCode: null, discountedPriceCents: null });
+    await saveCampaign();
+  });
+
   test('an invalid coupon refuses the request and leaves nothing behind (no reservation, no guest account)', async () => {
     const reservationsBefore = (await database.select({ id: reservations.id }).from(reservations)).length;
     const accountsBefore = (await database.select({ id: guestAccounts.id }).from(guestAccounts)).length;

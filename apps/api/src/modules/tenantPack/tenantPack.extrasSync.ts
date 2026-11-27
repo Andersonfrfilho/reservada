@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { tally, type SyncContext } from './tenantPack.types';
 
-const CAMPAIGN_FIELDS = ['title', 'text', 'discountPercent', 'validFrom', 'validTo', 'isActive', 'terms', 'leadTag'] as const;
+const CAMPAIGN_FIELDS = ['title', 'text', 'discountPercent', 'validFrom', 'validTo', 'isActive', 'isAutomatic', 'terms', 'leadTag'] as const;
 
 // Like the rest of the profile, the pack's campaign replaces the stored one (the coupon code is kept once generated).
 export async function syncCampaign(context: SyncContext): Promise<void> {

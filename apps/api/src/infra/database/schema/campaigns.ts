@@ -17,6 +17,8 @@ export const couponCampaigns = pgTable(
     validTo: date('valid_to', { mode: 'string' }),
     couponCode: varchar('coupon_code', { length: 24 }).notNull(),
     isActive: boolean('is_active').notNull().default(false),
+    // On: the discount applies to a booking inside the window without the coupon; off: the site advertises it and the coupon is required.
+    isAutomatic: boolean('is_automatic').notNull().default(false),
     terms: text('terms').notNull().default(''),
     // Tag the customer-module customer receives when a lead is captured.
     leadTag: varchar('lead_tag', { length: 30 }).notNull().default('cupom-inauguracao'),

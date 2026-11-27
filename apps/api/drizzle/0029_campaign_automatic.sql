@@ -1,0 +1,1 @@
+ALTER TABLE "coupon_campaigns" ADD COLUMN "is_automatic" boolean DEFAULT false NOT NULL;

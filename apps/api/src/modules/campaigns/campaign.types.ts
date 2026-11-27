@@ -7,6 +7,7 @@ export type CampaignView = {
   readonly validTo: string | null;
   readonly couponCode: string;
   readonly isActive: boolean;
+  readonly isAutomatic: boolean;
   readonly terms: string;
   readonly leadTag: string;
   readonly leadCount: number;
@@ -23,6 +24,7 @@ export type SaveCampaignParams = {
     // Empty: the system generates one on the first save and keeps it afterwards.
     readonly couponCode: string;
     readonly isActive: boolean;
+    readonly isAutomatic: boolean;
     readonly terms: string;
     readonly leadTag: string;
   };
@@ -35,6 +37,7 @@ export type PublicCampaign = {
   readonly discountPercent: number;
   readonly validFrom: string | null;
   readonly validTo: string | null;
+  readonly isAutomatic: boolean;
   readonly terms: string;
 };
 

@@ -41,6 +41,7 @@ export const campaignInputSchema = z.object({
   validTo: optionalDate,
   couponCode: z.string().trim().max(24).transform(normalizeCouponCode).refine((code) => code === '' || COUPON_CODE_PATTERN.test(code), 'O cupom usa 4 a 24 letras, números ou hífen'),
   isActive: z.boolean(),
+  isAutomatic: z.boolean().default(false),
   terms: z.string().trim().max(CAMPAIGN_TERMS_MAXIMUM_LENGTH).default(''),
   leadTag: z.string().trim().min(1, 'Informe a etiqueta').max(30).refine((tag) => !tag.includes(','), 'A etiqueta não pode ter vírgula'),
 }).refine((value) => !value.isActive || value.title.length > 0, { message: 'Informe o título da campanha', path: ['title'] })

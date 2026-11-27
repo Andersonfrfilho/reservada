@@ -34,6 +34,8 @@
   position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 1500; display: grid; gap: 12px; max-width: 760px; margin: 0 auto; padding: 16px 18px;
   border-radius: 18px; background: var(--surface, #fff); box-shadow: 0 14px 44px rgba(13, 74, 76, 0.32); border: 1px solid var(--line);
 }
+/* A modal dialog owns the screen: the consent banner waits until it closes instead of covering its buttons. */
+body:has([aria-modal="true"]) .site-shell .cookie-banner { display: none; }
 .site-shell .cookie-banner h2 { margin-bottom: 4px; font-size: 1.05rem; color: var(--teal-deep); }
 .site-shell .cookie-banner p { margin: 0; font-size: 0.88rem; color: var(--ink-soft); }
 .site-shell .cookie-actions { display: flex; gap: 10px; }

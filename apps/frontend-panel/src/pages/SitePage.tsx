@@ -6,7 +6,7 @@ import { errorMessage } from '@/api/http';
 import type { SiteSettings, SocialLinks } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { useResource } from '@/hooks/useResource';
-import { Field } from '@/ui/Field';
+import { Field, Toggle } from '@/ui/Field';
 import { PageHeader } from '@/ui/PageHeader';
 import { ErrorState, LoadingState } from '@/ui/StateViews';
 import { useToast } from '@/ui/Toast';
@@ -153,6 +153,11 @@ export function SitePage(): ReactNode {
               <HeroHighlightsEditor value={settings.heroHighlights} onChange={(heroHighlights) => setSettings({ ...settings, heroHighlights })} />
               <RestaurantEditor value={settings.restaurant} onChange={(restaurant) => setSettings({ ...settings, restaurant })} />
               <StayEditor stay={settings.stay} eventSpace={settings.eventSpace} onChange={(next) => setSettings({ ...settings, ...next })} />
+              <section className="card">
+                <h2>Som ambiente</h2>
+                <p className="muted">Sons suaves de natureza, gerados no navegador. Começa desligado: só toca quando o visitante aperta o botão do site.</p>
+                <Toggle label="Oferecer som ambiente" isChecked={settings.ambientSound?.isEnabled ?? false} onChange={(isEnabled) => setSettings({ ...settings, ambientSound: { isEnabled } })} />
+              </section>
               <ValuesEditor value={settings.values} onChange={(values) => setSettings({ ...settings, values })} />
               <AboutEditor value={settings.about} error={errors['about']} onChange={(about) => setSettings({ ...settings, about })} />
               <PhotosEditor onChange={() => setPhotosVersion((version) => version + 1)} />

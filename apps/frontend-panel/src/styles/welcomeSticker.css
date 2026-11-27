@@ -1,13 +1,22 @@
-.sticker-settings { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) 240px; align-items: start; }
-.sticker-settings fieldset { border: 0; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
-.sticker-settings legend { font-weight: 600; margin-bottom: 4px; }
-.sticker-option { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.sticker-settings { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); align-items: start; }
+.sticker-group { margin-top: 16px; display: grid; gap: 8px; }
+.sticker-group h3 { margin: 0; font-size: 1rem; font-weight: 600; }
+.sticker-group .hint { margin: 0; }
+.sticker-segmented { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--cream); justify-self: start; }
+.sticker-segmented .segmented-option { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-soft); font-weight: 700; cursor: pointer; }
+.sticker-segmented .segmented-option[aria-checked='true'] { background: var(--white); color: var(--teal-deep); box-shadow: 0 1px 3px rgba(13, 74, 76, 0.18); }
+.sticker-segmented .segmented-option:disabled { cursor: default; opacity: 0.6; }
 .sticker-preview { display: grid; gap: 12px; justify-items: center; }
+.sticker-preview-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; }
 .sticker-preview-frame {
-  width: 220px; height: 220px; border-radius: 16px; border: 1px solid var(--line, #d9d9d9);
-  background: repeating-conic-gradient(#eceff1 0% 25%, #fff 0% 50%) 0 0 / 20px 20px;
+  margin: 0; position: relative; aspect-ratio: 1; min-height: 140px; border-radius: 16px; border: 1px solid var(--line, #d9d9d9);
   display: flex; align-items: center; justify-content: center;
 }
-.sticker-preview-frame img { width: 100%; height: 100%; object-fit: contain; }
+.sticker-preview-light { background: #e7ddd0; }
+.sticker-preview-dark { background: #0b141a; }
+.sticker-preview-frame img { width: 86%; height: 86%; object-fit: contain; }
+.sticker-preview-frame figcaption { position: absolute; left: 10px; bottom: 6px; font-size: 0.75rem; font-weight: 600; }
+.sticker-preview-light figcaption { color: #3b3b3b; }
+.sticker-preview-dark figcaption { color: #d1d7db; }
 .sticker-preview-empty { padding: 16px; text-align: center; font-size: 0.9rem; }
 @media (max-width: 720px) { .sticker-settings { grid-template-columns: minmax(0, 1fr); } }

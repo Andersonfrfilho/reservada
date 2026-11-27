@@ -3,15 +3,19 @@ import { request } from './http';
 
 export type StickerSendMode = 'first_contact' | 'every_session';
 
+export type StickerStyle = 'light' | 'outline' | 'original';
+
 export type WelcomeSticker = {
   isEnabled: boolean;
   sendMode: StickerSendMode;
+  style: StickerStyle;
+  hasLightVariant: boolean;
   // `null` while the company has no logo or symbol to draw the sticker from.
   previewUrl: string | null;
   generatedAt: string | null;
 };
 
-export type WelcomeStickerInput = { isEnabled: boolean; sendMode: StickerSendMode };
+export type WelcomeStickerInput = { isEnabled: boolean; sendMode: StickerSendMode; style: StickerStyle };
 
 export function getWelcomeSticker(): Promise<WelcomeSticker> { return request('/bot/welcome-sticker'); }
 export function saveWelcomeSticker(input: WelcomeStickerInput): Promise<WelcomeSticker> {

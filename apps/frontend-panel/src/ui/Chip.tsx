@@ -3,7 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 
 import { readMotionMs } from '@/lib/motion';
 
-export type ChipTone = 'amber' | 'green' | 'red' | 'gray' | 'teal' | 'peach';
+export type ChipTone = 'amber' | 'green' | 'red' | 'gray' | 'teal' | 'peach' | 'outline' | 'solid';
 
 export function Chip({ tone, children }: { tone: string; children: ReactNode }): ReactNode {
   const chipRef = useRef<HTMLSpanElement>(null);

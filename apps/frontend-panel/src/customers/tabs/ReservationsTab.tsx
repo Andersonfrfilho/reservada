@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import type { ReservationStatus } from '@/api/types';
 import { useListQuery } from '@/hooks/useListQuery';
 import { formatCents, formatIsoDate } from '@/lib/format';
-import { KIND_LABEL, RESERVATION_STATUS_LABEL, RESERVATION_STATUS_TONE } from '@/lib/labels';
+import { KIND_LABEL, KIND_TONE, RESERVATION_STATUS_LABEL, RESERVATION_STATUS_TONE } from '@/lib/labels';
 import { Chip } from '@/ui/Chip';
 import type { DataTableColumn } from '@/ui/DataTable';
 import { FilterField } from '@/ui/FilterBar';
@@ -28,7 +28,7 @@ function describeDates(row: RecordReservation): string {
 }
 
 function describeKind(row: RecordReservation): ReactNode {
-  return <>{row.packageName ?? KIND_LABEL[row.kind]}<br /><small className="muted">{KIND_LABEL[row.kind]}{row.requestType === 'quote' ? ' · orçamento' : ''}</small></>;
+  return <>{row.packageName ?? KIND_LABEL[row.kind]}<br /><Chip tone={KIND_TONE[row.kind]}>{KIND_LABEL[row.kind]}</Chip>{row.requestType === 'quote' ? <small className="muted"> · orçamento</small> : null}</>;
 }
 
 function describeValue(row: RecordReservation): ReactNode {

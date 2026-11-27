@@ -9,7 +9,7 @@ import { useListQuery } from '@/hooks/useListQuery';
 import { useRealtime } from '@/hooks/useRealtime';
 import { useResource } from '@/hooks/useResource';
 import { formatIsoDate } from '@/lib/format';
-import { CHANNEL_LABEL, KIND_LABEL, RESERVATION_STATUS_LABEL, RESERVATION_STATUS_TONE } from '@/lib/labels';
+import { CHANNEL_LABEL, KIND_LABEL, KIND_TONE, RESERVATION_STATUS_LABEL, RESERVATION_STATUS_TONE } from '@/lib/labels';
 import { BatchActionBar } from '@/ui/BatchActionBar';
 import { Chip } from '@/ui/Chip';
 import { useConfirm } from '@/ui/ConfirmProvider';
@@ -43,7 +43,7 @@ function describeDates(row: Reservation): string {
 const COLUMNS: readonly DataTableColumn<Reservation>[] = [
   { id: 'code', header: 'Código', isSortable: true, render: (row) => row.code },
   { id: 'guestName', header: 'Hóspede', isSortable: true, render: (row) => <><strong>{row.guestName}</strong><br /><small className="muted">{row.guestPhoneFormatted}</small></> },
-  { id: 'kind', header: 'Tipo', isSortable: true, render: (row) => <>{row.kind === 'restaurant' ? <Chip tone="teal">{KIND_LABEL[row.kind]}</Chip> : KIND_LABEL[row.kind]}{row.requestType === 'quote' ? <><br /><small className="muted">Pedido de orçamento</small></> : null}</> },
+  { id: 'kind', header: 'Tipo', isSortable: true, render: (row) => <><Chip tone={KIND_TONE[row.kind]}>{KIND_LABEL[row.kind]}</Chip>{row.requestType === 'quote' ? <><br /><small className="muted">Pedido de orçamento</small></> : null}</> },
   { id: 'checkIn', header: 'Datas', isSortable: true, render: describeDates },
   { id: 'guests', header: 'Pessoas', isSortable: true, render: (row) => row.guests },
   { id: 'channel', header: 'Canal', isSortable: true, render: (row) => CHANNEL_LABEL[row.channel] },
@@ -115,8 +115,8 @@ export function ReservationsPage(): ReactNode {
           selectedIds={selectedIds} onSelectedIdsChange={setSelectedIds} onRowOpen={(row) => setOpenId(row.id)}
           renderCard={(row) => (
             <button type="button" className="res-card" onClick={() => setOpenId(row.id)}>
-              <span className="row"><strong>{row.guestName}</strong><Chip tone={RESERVATION_STATUS_TONE[row.status]}>{RESERVATION_STATUS_LABEL[row.status]}</Chip></span>
-              <span className="muted">{row.code} · {KIND_LABEL[row.kind]}{row.requestType === 'quote' ? ' (orçamento)' : ''} · {CHANNEL_LABEL[row.channel]}</span>
+              <span className="row"><strong>{row.guestName}</strong><Chip tone={KIND_TONE[row.kind]}>{KIND_LABEL[row.kind]}</Chip><Chip tone={RESERVATION_STATUS_TONE[row.status]}>{RESERVATION_STATUS_LABEL[row.status]}</Chip></span>
+              <span className="muted">{row.code}{row.requestType === 'quote' ? ' · orçamento' : ''} · {CHANNEL_LABEL[row.channel]}</span>
               <span>{describeDates(row)} · {row.guests} pessoas</span>
             </button>
           )} />

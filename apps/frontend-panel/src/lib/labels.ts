@@ -12,6 +12,7 @@ export const RESERVATION_STATUS_TONE: Record<ReservationStatus, string> = {
 };
 export const CHANNEL_LABEL: Record<ReservationChannel, string> = { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel' };
 export const KIND_LABEL: Record<ReservationKind, string> = { lodging: 'Hospedagem', event: 'Evento', restaurant: 'Mesa' };
+export const KIND_TONE: Record<ReservationKind, string> = { lodging: 'teal', event: 'outline', restaurant: 'solid' };
 export const ORDER_CHANNEL_LABEL: Record<OrderChannel, string> = { whatsapp: 'WhatsApp', site: 'Site' };
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   pending: 'Aguardando', confirmed: 'Confirmado', cancelled: 'Cancelado', delivered: 'Entregue',

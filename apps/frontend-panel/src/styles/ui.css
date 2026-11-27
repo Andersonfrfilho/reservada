@@ -102,6 +102,8 @@
 .chip-gray { background: #e8eceb; color: var(--ink-soft); }
 .chip-teal { background: var(--teal-tint); color: var(--teal-dark); }
 .chip-peach { background: var(--peach); color: var(--teal-deep); }
+.chip-outline { background: var(--white); color: var(--teal-dark); box-shadow: inset 0 0 0 1px var(--teal); }
+.chip-solid { background: var(--teal-dark); color: var(--white); }
 .choice-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; min-height: 40px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--white); cursor: pointer; font-weight: 600; }
 .choice-chip:has(input:checked) { background: var(--teal); border-color: var(--teal); color: #fff; }
 .choice-chip:has(input:focus-visible) { outline: 3px solid var(--amber); outline-offset: 2px; }

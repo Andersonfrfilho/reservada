@@ -139,7 +139,7 @@ describe('theme', () => {
   test('stores the palette and font pair, exposes them publicly, survives the site form save, and clears back to the product look', async () => {
     const saved = await context.request({ method: 'PUT', path: '/v1/company/theme', token: ownerToken, body: { primaryColor: '#7A2E4D', accentColor: '#FBE6DC', fontPairId: 'playfair-nunito-sans' } });
     expect(saved.status).toBe(200);
-    const readSite = async () => dataOf<{ theme: { primaryColor: string | null; accentColor: string | null; fonts: { headingFamily: string } | null } }>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/site` })).body).theme;
+    const readSite = async () => dataOf<{ theme: Record<string, unknown> & { primaryColor: string | null } }>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/site` })).body).theme;
     expect((await readSite())).toMatchObject({ primaryColor: '#7a2e4d', accentColor: '#fbe6dc', fonts: { headingFamily: "'Playfair Display', Georgia, serif" } });
     const settings = dataOf<Record<string, unknown>>((await context.request({ method: 'GET', path: '/v1/settings/site', token: ownerToken })).body);
     await context.request({ method: 'PUT', path: '/v1/settings/site', token: ownerToken, body: settings });

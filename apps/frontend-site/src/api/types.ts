@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { PackageDetails } from '../../../api/src/shared/booking/packageDetails.types';
+import type { WelcomeBody } from '../../../api/src/shared/booking/welcomeDraft';
+import type { Gender } from '../../../api/src/shared/booking/welcomeOptions';
 import type { PresetColors, RuntimeTheme } from '../lib/applyTheme';
 
 export type ReservationKind = 'lodging' | 'event';
@@ -117,6 +119,8 @@ export type GuestReservation = {
   readonly adults: number;
   readonly children: number;
   readonly childrenAges: readonly number[];
+  readonly childrenMonths: readonly (number | null)[];
+  readonly cribsNeeded: number;
   readonly reservedTime: string | null;
   readonly status: ReservationStatus;
   readonly statusLabel: string;
@@ -133,6 +137,7 @@ export type GuestCompanion = {
   readonly childAge: number | null;
   readonly dietaryNotes: string;
   readonly notes: string;
+  readonly gender: Gender | null;
   readonly documentKind: 'cpf' | 'cnpj' | 'rg' | null;
   // The server only ever returns the last characters of a document.
   readonly documentMasked: string | null;
@@ -148,6 +153,7 @@ export type GuestCompanionBody = {
   readonly childAge: number | null;
   readonly dietaryNotes: string;
   readonly notes: string;
+  readonly gender: Gender | null;
   readonly document?: string;
   readonly phone?: string;
 };
@@ -194,12 +200,14 @@ export type ReservationRequestBody = {
   readonly adults: number;
   readonly children: number;
   readonly childrenAges: readonly number[];
+  readonly childrenMonths: readonly (number | null)[];
+  readonly cribsNeeded: number;
   readonly notes: string;
   readonly acceptsPrivacy: true;
   readonly couponCode?: string;
   readonly billing?: CompanyBillingBody;
   readonly companions?: readonly GuestCompanionBody[];
-};
+} & Partial<WelcomeBody>;
 
 // Nights held by confirmed reservations; `to` is exclusive (the check-out day, or the day after an event).
 export type BookedRange = { readonly from: string; readonly to: string };
@@ -271,7 +279,7 @@ export type TableBookingBody = {
   readonly items: readonly OrderLineBody[];
   readonly acceptsPrivacy: true;
   readonly companions?: readonly GuestCompanionBody[];
-};
+} & Partial<WelcomeBody>;
 
 export type StayOrderBody = {
   readonly reservationCode: string;

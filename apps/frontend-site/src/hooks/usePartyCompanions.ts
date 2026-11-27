@@ -4,9 +4,14 @@ import { useMemo, useState } from 'react';
 import { buildSlotDrafts, toCompanionBodies, validateDrafts, type CompanionDraft, type CompanionDraftErrors } from '../lib/companionDrafts';
 import { validateParty, type PartyDraft, type PartyErrors, type PartyLimits } from '../lib/party';
 import type { GuestCompanionBody } from '../api/types';
+import { EMPTY_WELCOME, toWelcomeBody, validateWelcome, type WelcomeBody, type WelcomeDraft, type WelcomeErrors } from '../lib/welcome';
 
 export type PartyCompanionsState = {
   readonly party: PartyDraft;
+  readonly welcome: WelcomeDraft;
+  readonly welcomeErrors: WelcomeErrors;
+  readonly setWelcome: (welcome: WelcomeDraft) => void;
+  readonly welcomeBody: () => WelcomeBody;
   readonly drafts: readonly CompanionDraft[];
   readonly partyErrors: PartyErrors;
   readonly companionErrors: Readonly<Record<number, CompanionDraftErrors>>;
@@ -23,6 +28,8 @@ export type PartyCompanionsState = {
 // Who comes and the optional details of each person besides the booker; the places follow the counts on their own.
 export function usePartyCompanions(initial: PartyDraft): PartyCompanionsState {
   const [party, setPartyState] = useState<PartyDraft>(initial);
+  const [welcome, setWelcomeState] = useState<WelcomeDraft>(EMPTY_WELCOME);
+  const [welcomeErrors, setWelcomeErrors] = useState<WelcomeErrors>({});
   const [typed, setTyped] = useState<readonly CompanionDraft[]>([]);
   const [partyErrors, setPartyErrors] = useState<PartyErrors>({});
   const [companionErrors, setCompanionErrors] = useState<Readonly<Record<number, CompanionDraftErrors>>>({});
@@ -43,19 +50,23 @@ export function usePartyCompanions(initial: PartyDraft): PartyCompanionsState {
   function validate(params: { readonly isCompany: boolean; readonly limits?: PartyLimits }): boolean {
     const foundParty = validateParty({ party, ...(params.limits === undefined ? {} : { limits: params.limits }) });
     const foundCompanions = validateDrafts({ drafts, isCompany: params.isCompany });
+    const foundWelcome = validateWelcome(welcome);
     setPartyErrors(foundParty);
     setCompanionErrors(foundCompanions);
-    return Object.keys(foundParty).length === 0 && Object.keys(foundCompanions).length === 0;
+    setWelcomeErrors(foundWelcome);
+    return Object.keys(foundParty).length === 0 && Object.keys(foundCompanions).length === 0 && Object.keys(foundWelcome).length === 0;
   }
 
   function reset(): void {
     setTyped([]);
+    setWelcomeState(EMPTY_WELCOME);
+    setWelcomeErrors({});
     setPartyErrors({});
     setCompanionErrors({});
   }
 
   return {
-    party, drafts, partyErrors, companionErrors, setParty, setDrafts, setCompanionErrors, setPartyErrors, validate, reset,
+    party, welcome, welcomeErrors, setWelcome: (next) => { setWelcomeState(next); setWelcomeErrors({}); }, welcomeBody: () => toWelcomeBody(welcome), drafts, partyErrors, companionErrors, setParty, setDrafts, setCompanionErrors, setPartyErrors, validate, reset,
     toBodies: (isCompany) => toCompanionBodies({ drafts, isCompany }),
   };
 }

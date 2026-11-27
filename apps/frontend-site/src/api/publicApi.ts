@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { resolveTenantSlug } from '../lib/tenant';
 import { request } from './request';
+import type { WelcomeBody } from '../lib/welcome';
 import type { DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData } from './types';
 
 const basePath = async (): Promise<string> => `/v1/public/${await resolveTenantSlug()}`;
@@ -60,6 +61,10 @@ export const publicApi = {
     basePath().then((base) => request<RescheduleResult>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/reschedule`, { method: 'POST', body })),
   lookupCompany: (cnpj: string): Promise<CompanyLookup> =>
     basePath().then((base) => request<CompanyLookup>(`${base}/company-lookup/${encodeURIComponent(cnpj)}`)),
+  fetchGuestWelcome: (code: string): Promise<WelcomeBody> =>
+    basePath().then((base) => request<WelcomeBody>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/welcome`)),
+  saveGuestWelcome: (code: string, welcome: WelcomeBody): Promise<WelcomeBody> =>
+    basePath().then((base) => request<WelcomeBody>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/welcome`, { method: 'PUT', body: welcome })),
   fetchGuestCompanions: (code: string): Promise<GuestCompanion[]> =>
     basePath().then((base) => request<GuestCompanion[]>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/companions`)),
   saveGuestCompanions: (code: string, companions: readonly GuestCompanionBody[]): Promise<GuestCompanion[]> =>

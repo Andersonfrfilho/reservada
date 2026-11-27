@@ -115,7 +115,7 @@ export function useReservationForm(initial: InitialValues = {}): ReservationForm
       ...(guest === undefined ? { guestCpf: values.guestCpf.replace(/\D/g, '') } : {}),
       checkIn: values.checkIn,
       checkOut: values.checkOut === '' ? null : values.checkOut,
-      ...toPartyBody(partyState.party),
+      ...toPartyBody(partyState.party), ...partyState.welcomeBody(),
       notes: values.notes.trim(),
       ...(values.priceOptionKey === '' ? {} : { priceOptionKey: values.priceOptionKey }),
       ...(values.couponCode === '' ? {} : { couponCode: values.couponCode }),

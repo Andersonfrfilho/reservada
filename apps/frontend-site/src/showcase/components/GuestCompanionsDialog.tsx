@@ -7,9 +7,11 @@ import type { GuestReservation } from '../../api/types';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { buildSlotDrafts, draftFromCompanion, slotDraftKey, toCompanionBodies, validateDrafts, type CompanionDraft, type CompanionDraftErrors } from '../../lib/companionDrafts';
 import { describePartyDraft, partyFromReservation } from '../../lib/party';
+import { EMPTY_WELCOME, toWelcomeBody, validateWelcome, welcomeFromBody, type WelcomeDraft, type WelcomeErrors } from '../../lib/welcome';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { CompanionsAccordion } from './CompanionsAccordion';
 import { Icon } from './Icon';
+import { WelcomeFields } from './WelcomeFields';
 
 type GuestCompanionsDialogProps = { readonly stay: GuestReservation; readonly onClose: () => void; readonly onSaved: () => void };
 
@@ -26,6 +28,8 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
   const [typed, setTyped] = useState<readonly CompanionDraft[]>([]);
   const drafts = buildSlotDrafts({ party, current: typed });
   const [errors, setErrors] = useState<Readonly<Record<number, CompanionDraftErrors>>>({});
+  const [welcome, setWelcome] = useState<WelcomeDraft>(EMPTY_WELCOME);
+  const [welcomeErrors, setWelcomeErrors] = useState<WelcomeErrors>({});
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);
   const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
@@ -35,9 +39,10 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
 
   useEffect(() => {
     let isActive = true;
-    publicApi.fetchGuestCompanions(stay.code)
-      .then((companions) => {
+    Promise.all([publicApi.fetchGuestCompanions(stay.code), publicApi.fetchGuestWelcome(stay.code)])
+      .then(([companions, stored]) => {
         if (!isActive) return;
+        setWelcome(welcomeFromBody(stored));
         setTyped(companions.map((companion) => draftFromCompanion({ companion, key: slotDraftKey(companion) })));
         setLoad({ status: 'ready' });
       })
@@ -69,12 +74,15 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const found = validateDrafts({ drafts, isCompany });
+    const foundWelcome = validateWelcome(welcome);
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    setWelcomeErrors(foundWelcome);
+    if (Object.keys(found).length > 0 || Object.keys(foundWelcome).length > 0) return;
     setIsSaving(true);
     setSubmitError(undefined);
     try {
       const saved = await publicApi.saveGuestCompanions(stay.code, toCompanionBodies({ drafts, isCompany }));
+      await publicApi.saveGuestWelcome(stay.code, toWelcomeBody(welcome));
       setTyped(saved.map((companion) => draftFromCompanion({ companion, key: slotDraftKey(companion) })));
       setIsSaved(true);
       onSaved();
@@ -90,7 +98,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
     <div className="checkout-scrim" onClick={handleScrimClick}>
       <div className="checkout portal-dialog companions-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" ref={dialogRef} tabIndex={-1}>
         <header className="checkout-head">
-          <h2 id="portalDialogTitle">Acompanhantes</h2>
+          <h2 id="portalDialogTitle">Acompanhantes e surpresa</h2>
           <button type="button" className="icon-button" aria-label="Fechar" onClick={onClose}><Icon name="x" /></button>
         </header>
         <div className="checkout-body"><div className="checkout-stage">
@@ -99,12 +107,13 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
           {load.status === 'ready' && (
             <form className="guest-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
               <p className="portal-note"><Icon name="users" /><span>Reserva {stay.code}: {describePartyDraft(party)}. {drafts.length === 0 ? 'Não há outras pessoas além de você.' : 'Abra cada pessoa para preencher; tudo é opcional.'} {isCompany ? 'É uma reserva de empresa: cada pessoa precisa de documento (crianças também) e os adultos de celular.' : 'Dá para mudar a lista até a data da entrada.'}</span></p>
-              <CompanionsAccordion idPrefix="guest" drafts={drafts} errors={errors} isCompany={isCompany} onChange={handleChange} />
-              {isSaved && <p className="portal-note" role="status"><Icon name="check-circle" /><span>Lista salva. A equipe já enxerga.</span></p>}
+              <CompanionsAccordion idPrefix="guest" drafts={drafts} errors={errors} isCompany={isCompany} months={party.months} onChange={handleChange} />
+              <WelcomeFields idPrefix="guest" welcome={welcome} errors={welcomeErrors} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} />
+              {isSaved && <p className="portal-note" role="status"><Icon name="check-circle" /><span>Salvo. A equipe já enxerga.</span></p>}
               {submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{submitError}</span></p>}
               <div className="checkout-actions">
                 <button type="button" className="btn btn-ghost" onClick={onClose}><span>Fechar</span></button>
-                <button type="submit" className="btn btn-primary" aria-busy={isSaving} disabled={isSaving}><Icon name="check" /><span>{isSaving ? 'Salvando…' : 'Salvar lista'}</span></button>
+                <button type="submit" className="btn btn-primary" aria-busy={isSaving} disabled={isSaving}><Icon name="check" /><span>{isSaving ? 'Salvando…' : 'Salvar'}</span></button>
               </div>
             </form>
           )}

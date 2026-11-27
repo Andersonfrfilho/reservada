@@ -1,12 +1,15 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useRef, type ReactNode } from 'react';
 
-import { MAXIMUM_ADULTS, MAXIMUM_CHILDREN, partyTotal, withAdults, withAge, withChildren, type PartyDraft, type PartyErrors, type PartyLimits } from '../../lib/party';
+import { MAXIMUM_ADULTS, MAXIMUM_CHILDREN, MONTHS_OPTIONS, isBabyAt, partyTotal, withAdults, withAge, withChildren, withCrib, withMonths, type PartyDraft, type PartyErrors, type PartyLimits } from '../../lib/party';
+import { CribSwitch } from './CribSwitch';
 import { Icon } from './Icon';
+import { PartyIcon, type PartyIconKind } from './PartyIcon';
 import { SelectMenu, type SelectOption } from './SelectMenu';
 
+const MONTH_OPTIONS: readonly SelectOption[] = [{ id: '', label: 'Meses (opcional)' }, ...MONTHS_OPTIONS.map((month) => ({ id: month, label: month === '1' ? '1 mês' : `${month} meses` }))];
 const AGE_OPTIONS: readonly SelectOption[] = [
-  { id: '', label: 'Idade' }, ...Array.from({ length: 18 }, (_unused, age) => ({ id: String(age), label: age === 0 ? 'Menos de 1 ano' : age === 1 ? '1 ano' : `${age} anos` })),
+  { id: '', label: 'Idade' }, ...Array.from({ length: 18 }, (_unused, age) => ({ id: String(age), label: `${age === 0 ? 'Menos de 1 ano' : age === 1 ? '1 ano' : `${age} anos`}${age <= 2 ? ' · bebê' : ''}` })),
 ];
 
 type PartyFieldsProps = {
@@ -21,7 +24,7 @@ type CountStepperProps = {
   readonly id: string;
   readonly label: string;
   readonly hint: string;
-  readonly icon: string;
+  readonly icon: PartyIconKind;
   readonly value: number;
   readonly minimum: number;
   readonly isMaximum: boolean;
@@ -59,7 +62,7 @@ function CountStepper({ id, label, hint, icon, value, minimum, isMaximum, onChan
   const more = useHoldToRepeat(() => onChange(value + 1));
   return (
     <div className="stepper-row party-stepper">
-      <span className="stepper-icon"><Icon name={icon} /></span>
+      <span className="stepper-icon"><PartyIcon kind={icon} /></span>
       <div className="stepper-text"><strong id={`${id}Label`}>{label}</strong><small>{hint}</small></div>
       <div className="stepper" role="group" aria-labelledby={`${id}Label`}>
         <button type="button" className="icon-button" aria-label={`Menos ${label.toLowerCase()}`} disabled={value <= minimum} {...less}><Icon name="minus" /></button>
@@ -80,18 +83,25 @@ export function PartyFields({ idPrefix, party, errors, limits, onChange }: Party
   return (
     <fieldset className="form-field party-fields" id={`${idPrefix}Party`} tabIndex={-1}>
       <legend><Icon name="users" />Quem vai</legend>
-      <CountStepper id={`${idPrefix}Adults`} label="Adultos" hint="18 anos ou mais" icon="user" value={party.adults} minimum={1} isMaximum={isFull || party.adults >= MAXIMUM_ADULTS}
+      <CountStepper id={`${idPrefix}Adults`} label="Adultos" hint="18 anos ou mais" icon="adult" value={party.adults} minimum={1} isMaximum={isFull || party.adults >= MAXIMUM_ADULTS}
         onChange={(adults) => onChange(withAdults({ party, adults }))} />
-      <CountStepper id={`${idPrefix}Children`} label="Crianças" hint="Até 17 anos" icon="baby" value={party.children} minimum={0} isMaximum={isFull || party.children >= MAXIMUM_CHILDREN}
+      <CountStepper id={`${idPrefix}Children`} label="Crianças" hint="Até 17 anos; de 0 a 2 anos é bebê" icon="child" value={party.children} minimum={0} isMaximum={isFull || party.children >= MAXIMUM_CHILDREN}
         onChange={(children) => onChange(withChildren({ party, children }))} />
       {party.children > 0 && (
         <div className="party-ages" id={`${idPrefix}Ages`} tabIndex={-1}>
-          {party.ages.map((age, index) => (
-            <div key={index} className="party-age">
-              <span className="party-age-label" id={`${idPrefix}Age${index}Label`}>Idade da criança {index + 1}</span>
-              <SelectMenu id={`${idPrefix}Age${index}`} label={`Idade da criança ${index + 1}`} value={age} options={AGE_OPTIONS} onChange={(next) => onChange(withAge({ party, index, age: next }))} />
-            </div>
-          ))}
+          {party.ages.map((age, index) => {
+            const isBaby = isBabyAt({ party, index });
+            const ordinal = party.ages.filter((_other, other) => other <= index && isBabyAt({ party, index: other }) === isBaby).length;
+            const name = isBaby ? `Bebê ${ordinal}` : `Criança ${ordinal}`;
+            return (
+              <div key={index} className={`party-age${isBaby ? ' is-baby' : ''}`}>
+                <span className="party-age-label" id={`${idPrefix}Age${index}Label`}><PartyIcon kind={isBaby ? 'baby' : 'child'} />Idade — {name}</span>
+                <SelectMenu id={`${idPrefix}Age${index}`} label={`Idade — ${name}`} value={age} options={AGE_OPTIONS} onChange={(next) => onChange(withAge({ party, index, age: next }))} />
+                {age === '0' && <SelectMenu id={`${idPrefix}Months${index}`} label={`Meses — ${name}`} value={party.months[index] ?? ''} options={MONTH_OPTIONS} onChange={(months) => onChange(withMonths({ party, index, months }))} />}
+                {isBaby && <CribSwitch id={`${idPrefix}Crib${index}`} label="Precisa de berço?" isOn={party.cribs[index] ?? false} onChange={(isNeeded) => onChange(withCrib({ party, index, isNeeded }))} />}
+              </div>
+            );
+          })}
         </div>
       )}
       <p className="party-total" role="status"><Icon name="check-circle" /><span><strong>{total} {total === 1 ? 'pessoa' : 'pessoas'}</strong> · {party.adults} {party.adults === 1 ? 'adulto' : 'adultos'} · {party.children} {party.children === 1 ? 'criança' : 'crianças'}</span></p>

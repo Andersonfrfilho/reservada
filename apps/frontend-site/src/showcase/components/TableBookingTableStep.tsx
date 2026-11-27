@@ -11,6 +11,7 @@ import type { PublicBusinessHours } from '../../api/types';
 import { describeOpenIntervals, isClosedOn } from '../../lib/tableHours';
 import { parseIso, toIso } from '../stayDates';
 import { CompanionsAccordion } from './CompanionsAccordion';
+import { WelcomeFields } from './WelcomeFields';
 import { DateRangePicker } from './DateRangePicker';
 import { PartyFields } from './PartyFields';
 import { Icon } from './Icon';
@@ -66,7 +67,8 @@ export function TableBookingTableStep({ form, hours, slots, onDateChange, onTime
       </div>
       <div className="order-party">
         <PartyFields idPrefix="table" party={form.partyState.party} errors={form.partyState.partyErrors} limits={{ maximum: MAXIMUM_TABLE_PEOPLE }} onChange={form.partyState.setParty} />
-        <CompanionsAccordion idPrefix="table" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={false} onChange={form.partyState.setDrafts} />
+        <CompanionsAccordion idPrefix="table" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={false} months={form.partyState.party.months} onChange={form.partyState.setDrafts} />
+        <WelcomeFields idPrefix="table" welcome={form.partyState.welcome} errors={form.partyState.welcomeErrors} onChange={form.partyState.setWelcome} />
       </div>
       <PortalField id="guestName" label="Nome" icon="user" error={errors.guestName}>
         <input id="guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} aria-describedby="guestNameError" onChange={(event) => form.setField('guestName', event.target.value)} />

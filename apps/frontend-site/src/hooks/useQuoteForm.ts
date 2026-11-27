@@ -84,7 +84,7 @@ export function useQuoteForm(initial: QuoteFormValues, initialParty: PartyDraft 
       const result = await publicApi.submitQuoteRequest({
         kind: values.kind, packageId: values.packageId === '' ? null : values.packageId, guestName: values.guestName.trim(), guestPhone: values.guestPhone,
         guestEmail: values.guestEmail.trim() === '' ? null : values.guestEmail.trim(), checkIn: values.checkIn,
-        checkOut: values.checkOut === '' ? null : values.checkOut, ...toPartyBody(partyState.party), notes: values.notes.trim(), acceptsPrivacy: true,
+        checkOut: values.checkOut === '' ? null : values.checkOut, ...toPartyBody(partyState.party), ...partyState.welcomeBody(), notes: values.notes.trim(), acceptsPrivacy: true,
         ...(partyState.toBodies(false).length > 0 ? { companions: partyState.toBodies(false) } : {}),
         ...(values.couponCode === '' ? {} : { couponCode: values.couponCode }),
       });

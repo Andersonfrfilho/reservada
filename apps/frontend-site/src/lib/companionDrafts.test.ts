@@ -42,7 +42,7 @@ describe('validateDrafts, company booking', () => {
 describe('toCompanionBodies', () => {
   test('normalizes the name; sends the document and phone only on a company booking, the phone only for adults', () => {
     const personal = toCompanionBodies({ drafts: [adult({ document: VALID_CPF, phone: '(11) 99999-1234' }), child()], isCompany: false });
-    expect(personal[0]).toEqual({ slot: 0, name: 'Marta da Silva', ageGroup: 'adult', childAge: null, dietaryNotes: '', notes: '' });
+    expect(personal[0]).toEqual({ slot: 0, name: 'Marta da Silva', ageGroup: 'adult', childAge: null, dietaryNotes: '', notes: '', gender: null });
     expect(personal[1]).toMatchObject({ ageGroup: 'child', childAge: 6 });
     const company = toCompanionBodies({ drafts: [adult({ document: VALID_CPF, phone: '(11) 99999-1234' }), child({ document: 'MG-12.345.678' })], isCompany: true });
     expect(company[0]).toMatchObject({ document: VALID_CPF, phone: '(11) 99999-1234' });
@@ -51,7 +51,7 @@ describe('toCompanionBodies', () => {
   });
 
   test('a stored document is kept by sending the id without it', () => {
-    const companion: GuestCompanion = { id: 'abc', slot: 0, name: 'Marta da Silva', ageGroup: 'adult', childAge: null, dietaryNotes: '', notes: '', documentKind: 'cpf', documentMasked: '•••.•••.•47-25', phone: '5511999991234', phoneFormatted: '(11) 99999-1234' };
+    const companion: GuestCompanion = { id: 'abc', slot: 0, name: 'Marta da Silva', ageGroup: 'adult', childAge: null, dietaryNotes: '', notes: '', gender: null, documentKind: 'cpf', documentMasked: '•••.•••.•47-25', phone: '5511999991234', phoneFormatted: '(11) 99999-1234' };
     const draft = draftFromCompanion({ companion, key: 1 });
     expect(draft.phone).toBe('(11) 99999-1234');
     const [body] = toCompanionBodies({ drafts: [draft], isCompany: true });
@@ -84,5 +84,14 @@ describe('slots from the party', () => {
     expect(Object.keys(validateDrafts({ drafts, isCompany: true }))).toHaveLength(4);
     const filled = drafts.map((draft) => (draft.ageGroup === 'child' && draft.slot === 0 ? { ...draft, name: 'Davi Exemplo' } : draft));
     expect(toCompanionBodies({ drafts: filled, isCompany: false })).toMatchObject([{ slot: 0, ageGroup: 'child', childAge: 6, name: 'Davi Exemplo' }]);
+  });
+});
+
+describe('gender', () => {
+  test('is optional: empty is sent as null, a chosen value is kept, and a draft with only a gender is still empty', () => {
+    const [withGender, without] = toCompanionBodies({ drafts: [adult({ gender: 'female' }), adult({ gender: '' })], isCompany: false });
+    expect(withGender?.gender).toBe('female');
+    expect(without?.gender).toBeNull();
+    expect(validateDrafts({ drafts: [adult({ name: '', gender: 'male' })], isCompany: false })).toEqual({});
   });
 });

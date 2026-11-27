@@ -4,7 +4,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { formatCompanionDocumentInput, normalizePersonName } from '../../lib/brazilianDocuments';
 import { isDraftEmpty, type CompanionDraft, type CompanionDraftErrors } from '../../lib/companionDrafts';
 import { ageLabel } from '../../lib/party';
+import { WELCOME_PURPOSE } from '../../lib/welcome';
+import { GenderPicker } from './GenderPicker';
+import { PartyIcon } from './PartyIcon';
 import { maskPhone } from '../../lib/phoneMask';
+import { BABY_MAXIMUM_AGE } from '../../lib/party';
 import { Icon } from './Icon';
 import { PortalField } from './PortalField';
 
@@ -16,18 +20,30 @@ type CompanionsAccordionProps = {
   readonly drafts: readonly CompanionDraft[];
   readonly errors: Readonly<Record<number, CompanionDraftErrors>>;
   readonly isCompany: boolean;
+  // Months of each child under 1 year (party order), for the baby titles.
+  readonly months?: readonly string[];
   readonly onChange: (drafts: readonly CompanionDraft[]) => void;
 };
 
-function titleOf(params: { readonly draft: CompanionDraft; readonly position: number }): string {
+type PersonKind = 'adult' | 'child' | 'baby';
+
+function kindOf(draft: CompanionDraft): PersonKind {
+  if (draft.ageGroup === 'adult') return 'adult';
+  return draft.childAge.trim() !== '' && Number(draft.childAge) <= BABY_MAXIMUM_AGE ? 'baby' : 'child';
+}
+
+// "Acompanhante 1 — Adulto", "Criança 1 — 6 anos", "Bebê 1 — 8 meses" (babies and children are numbered apart).
+function titleOf(params: { readonly draft: CompanionDraft; readonly drafts: readonly CompanionDraft[]; readonly months: readonly string[] }): string {
   const { draft } = params;
-  return draft.ageGroup === 'child'
-    ? `Criança ${draft.slot + 1} — ${ageLabel(draft.childAge)}`
-    : `Acompanhante ${draft.slot + 1} — Adulto`;
+  const kind = kindOf(draft);
+  if (kind === 'adult') return `Acompanhante ${draft.slot + 1} — Adulto`;
+  const ordinal = params.drafts.filter((other) => other.ageGroup === 'child' && other.slot <= draft.slot && kindOf(other) === kind).length;
+  return `${kind === 'baby' ? 'Bebê' : 'Criança'} ${ordinal} — ${ageLabel(draft.childAge, params.months[draft.slot] ?? '')}`;
 }
 
 // One collapsible section per person besides the booker, created from the counts; all optional unless the booking is for a company.
-export function CompanionsAccordion({ idPrefix, drafts, errors, isCompany, onChange }: CompanionsAccordionProps): ReactNode {
+export function CompanionsAccordion({ idPrefix, drafts, errors, isCompany, months, onChange }: CompanionsAccordionProps): ReactNode {
+  const monthsByChild = months ?? [];
   const [openKeys, setOpenKeys] = useState<ReadonlySet<number>>(new Set());
   const [isShowingAll, setIsShowingAll] = useState(false);
   const errorKeys = Object.keys(errors).join(',');
@@ -83,7 +99,7 @@ export function CompanionsAccordion({ idPrefix, drafts, errors, isCompany, onCha
         ? 'Reserva de empresa: cada pessoa precisa de nome e documento, e os adultos de celular.'
         : `${filledCount === 0 ? 'Preencha agora ou deixe para depois' : `${filledCount} de ${drafts.length} preenchido${filledCount === 1 ? '' : 's'}`}: dá para completar em Minha conta até a data da entrada.`}</p>
       <ul className="accordion-list">
-        {visibleDrafts.map((draft, position) => {
+        {visibleDrafts.map((draft) => {
           const base = `${idPrefix}Companion${draft.key}`;
           const found = errors[draft.key];
           const isOpen = openKeys.has(draft.key);
@@ -92,8 +108,8 @@ export function CompanionsAccordion({ idPrefix, drafts, errors, isCompany, onCha
             <li key={draft.key} className={`accordion-item${isOpen ? ' is-open' : ''}${found === undefined ? '' : ' has-error'}`}>
               <h5 className="accordion-heading">
                 <button type="button" className="accordion-trigger" id={`${base}-trigger`} aria-expanded={isOpen} aria-controls={`${base}-panel`} onClick={() => toggle(draft.key)}>
-                  <Icon name={draft.ageGroup === 'child' ? 'baby' : 'user'} />
-                  <span className="accordion-title">{titleOf({ draft, position })}</span>
+                  <PartyIcon kind={kindOf(draft)} />
+                  <span className="accordion-title">{titleOf({ draft, drafts, months: monthsByChild })}</span>
                   {draft.name.trim() !== '' && <span className="accordion-name">{draft.name.trim()}</span>}
                   <span className={`accordion-chip${isFilled ? ' is-filled' : ''}${found === undefined ? '' : ' is-error'}`}>
                     <Icon name={found !== undefined ? 'x-circle' : isFilled ? 'check-circle' : 'edit'} />{found !== undefined ? 'Falta' : isFilled ? 'Preenchido' : 'Opcional'}
@@ -115,6 +131,11 @@ export function CompanionsAccordion({ idPrefix, drafts, errors, isCompany, onCha
                         onChange={(event) => patch(draft.key, { phone: maskPhone(event.target.value) })} />
                     </PortalField>
                   ) : null}
+                  <div className="form-field">
+                    <span className="field-label" id={`${base}-genderLabel`}><Icon name="user" />Gênero <em>opcional</em></span>
+                    <GenderPicker id={`${base}-gender`} label="Gênero" value={draft.gender} onChange={(gender) => patch(draft.key, { gender })} />
+                    <small className="field-hint">{WELCOME_PURPOSE}</small>
+                  </div>
                   <PortalField id={`${base}-diet`} label="Restrição alimentar" icon="utensils" hint="opcional" error={undefined}>
                     <input id={`${base}-diet`} maxLength={200} value={draft.dietaryNotes} onChange={(event) => patch(draft.key, { dietaryNotes: event.target.value })} />
                   </PortalField>

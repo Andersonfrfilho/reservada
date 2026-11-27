@@ -18,6 +18,7 @@ import { parseIso, toIso } from '../stayDates';
 import { buildStartRule } from '../packageCalendar';
 import { CouponField } from '../../campaign/CouponField';
 import { CompanionsAccordion } from './CompanionsAccordion';
+import { WelcomeFields } from './WelcomeFields';
 import { PartyFields } from './PartyFields';
 import { initialPartyOf } from '../../lib/party';
 import { PackageBookingSummary } from './PackageBookingSummary';
@@ -145,7 +146,8 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   )}
                   <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={values.priceOptionKey} discountPercent={couponPercent} />
                   <PartyFields idPrefix="res" party={form.partyState.party} errors={form.partyState.partyErrors} limits={{ minimum: selected?.details?.booking.minGuests ?? undefined, maximum: selected?.details?.booking.maxGuests ?? (selected !== undefined && selected.capacity > 0 ? selected.capacity : undefined) }} onChange={form.partyState.setParty} />
-                  <CompanionsAccordion idPrefix="res" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={values.isCompany} onChange={form.partyState.setDrafts} />
+                  <CompanionsAccordion idPrefix="res" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={values.isCompany} months={form.partyState.party.months} onChange={form.partyState.setDrafts} />
+                  <WelcomeFields idPrefix="res" welcome={form.partyState.welcome} errors={form.partyState.welcomeErrors} onChange={form.partyState.setWelcome} />
                   <PortalField id="guestName" label="Nome" icon="user" error={errors.guestName}>
                     <input id="guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} aria-describedby="guestNameError" onBlur={() => form.setField('guestName', normalizePersonName(values.guestName))} onChange={(event) => form.setField('guestName', event.target.value)} />
                   </PortalField>

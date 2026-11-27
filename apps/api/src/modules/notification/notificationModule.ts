@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto';
 
 import { createInProcessQueue, createNotificationModule, createNotificationRoutes, createNotificationWorker, type NotificationModule } from '@adatechnology/notification-module';
 import { createModuleFetchRouter, type ModuleFetchRouter } from '@adatechnology/module-http/fetch';
-import type { EmailDriverPort, QueuePort } from '@adatechnology/notification-contracts';
+import type { EmailDriverPort, PushDriverPort, QueuePort } from '@adatechnology/notification-contracts';
 import type { UserModule } from '@adatechnology/user-module';
 
 import type { Environment } from '@/config/environment';
@@ -24,6 +24,8 @@ const ADMIN_SCOPE = 'admin';
 const TEMPLATE_ROUTE_PREFIX = '/notification-template';
 const INBOX_ROUTE_PREFIX = '/notifications';
 const PREFERENCES_ROUTE_PREFIX = '/notification-preferences';
+const DEVICE_ROUTE_PREFIX = '/notification-devices';
+const VAPID_ROUTE_PATH = '/push/vapid-public-key';
 const SEND_ROUTE_PATH = '/notifications';
 const SEND_ROUTE_METHOD = 'POST';
 const SUPPRESSION_KEY_PURPOSE = 'reservada-notification-suppression';
@@ -42,7 +44,7 @@ function createDetachedQueue(inner: QueuePort): QueuePort {
 
 // Three uses: the template editor (WhatsApp texts and e-mail models), the team's inbox (bell) and the e-mail channel (guests, team, accounts).
 // The recipient resolver reads the address at send time; the module never stores it.
-export function createReservadaNotificationModule(params: { readonly database: Database; readonly environment: Environment; readonly emailDriver?: EmailDriverPort }): NotificationModule {
+export function createReservadaNotificationModule(params: { readonly database: Database; readonly environment: Environment; readonly emailDriver?: EmailDriverPort; readonly pushDriver?: PushDriverPort }): NotificationModule {
   const queue = createDetachedQueue(createInProcessQueue());
   const module = createNotificationModule({
     db: params.database,
@@ -52,7 +54,7 @@ export function createReservadaNotificationModule(params: { readonly database: D
       templateDefinitions: buildTemplateDefinitions(),
     },
     providers: {
-      recipientResolver: createMailRecipientResolver(params.database), queue, ...(params.emailDriver ? { channels: { email: params.emailDriver } } : {}), templateRenderer: createEmailTemplateRenderer(),
+      recipientResolver: createMailRecipientResolver(params.database), queue, ...(params.emailDriver || params.pushDriver ? { channels: { ...(params.emailDriver ? { email: params.emailDriver } : {}), ...(params.pushDriver ? { push: params.pushDriver } : {}) } } : {}), templateRenderer: createEmailTemplateRenderer(),
     },
   });
   // Deliveries queued in this process are sent by this process (one instance per company; a broker queue replaces it when there are more).
@@ -63,12 +65,12 @@ export function createReservadaNotificationModule(params: { readonly database: D
 // Inbox (list, unread count, SSE, mark read) for every signed-in staff member, scoped to them by the module;
 // templates (list, edit, restore default, variables) only for staff who can manage the robot.
 function isMountedRoute(route: { readonly method: string; readonly path: string }): boolean {
-  if (route.path.startsWith(TEMPLATE_ROUTE_PREFIX) || route.path.startsWith(PREFERENCES_ROUTE_PREFIX)) return true;
+  if (route.path.startsWith(TEMPLATE_ROUTE_PREFIX) || route.path.startsWith(PREFERENCES_ROUTE_PREFIX) || route.path.startsWith(DEVICE_ROUTE_PREFIX) || route.path === VAPID_ROUTE_PATH) return true;
   return route.path.startsWith(INBOX_ROUTE_PREFIX) && !(route.method === SEND_ROUTE_METHOD && route.path === SEND_ROUTE_PATH);
 }
 
-export function buildNotificationHttp(params: { readonly notification: NotificationModule; readonly userModule: UserModule }): ModuleFetchRouter {
-  const routes = createNotificationRoutes({ module: params.notification, scopes: { admin: [ADMIN_SCOPE] } }).filter((route) => isMountedRoute(route));
+export function buildNotificationHttp(params: { readonly notification: NotificationModule; readonly userModule: UserModule; readonly vapidPublicKey?: string | undefined }): ModuleFetchRouter {
+  const routes = createNotificationRoutes({ module: params.notification, scopes: { admin: [ADMIN_SCOPE] }, ...(params.vapidPublicKey ? { vapidPublicKey: params.vapidPublicKey } : {}) }).filter((route) => isMountedRoute(route));
   return createModuleFetchRouter({
     routes,
     basePath: '/v1',

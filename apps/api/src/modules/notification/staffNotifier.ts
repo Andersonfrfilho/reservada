@@ -6,7 +6,7 @@ import type { StaffListItem } from '@/modules/staff/staffUsers.service';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
-import { CATEGORY_PERMISSION, STAFF_NOTICE_CHANNEL, STAFF_NOTICE_TEMPLATE_KEY, type StaffNotificationCategory } from './staffNotification.constant';
+import { CATEGORY_PERMISSION, STAFF_NOTICE_CHANNEL, STAFF_NOTICE_PUSH_CHANNEL, STAFF_NOTICE_TEMPLATE_KEY, type StaffNotificationCategory } from './staffNotification.constant';
 
 const logger = createLogger('staff-notification');
 
@@ -28,7 +28,8 @@ type StaffDirectory = { list(tenantId: string): Promise<readonly StaffListItem[]
 export class StaffNotifier {
   private readonly ensuredTenants = new Set<string>();
 
-  constructor(private readonly notification: NotificationModule, private readonly staff: StaffDirectory) {}
+  // `isPushEnabled`: the push driver is configured; a member without a registered browser simply gets the inbox notice.
+  constructor(private readonly notification: NotificationModule, private readonly staff: StaffDirectory, private readonly isPushEnabled = false) {}
 
   readonly notifyStaff: NotifyStaff = async (params) => {
     try {
@@ -47,7 +48,7 @@ export class StaffNotifier {
     await this.notification.useCases.sendNotification.execute({
       companyId: params.tenantId, recipientUserId, category: params.category, templateKey: STAFF_NOTICE_TEMPLATE_KEY,
       payload: { title: params.title, message: params.message ?? '', link: params.link },
-      channels: [STAFF_NOTICE_CHANNEL],
+      channels: this.isPushEnabled ? [STAFF_NOTICE_CHANNEL, STAFF_NOTICE_PUSH_CHANNEL] : [STAFF_NOTICE_CHANNEL],
       ...(params.dedupeKey ? { dedupeKey: `${params.dedupeKey}:${recipientUserId}` } : {}),
     });
   }

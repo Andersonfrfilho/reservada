@@ -40,6 +40,10 @@ const environmentSchema = z
     SMTP_URL: z.string().url().optional(),
     EMAIL_FROM: z.string().min(3).optional(),
     EMAIL_REPLY_TO: z.string().min(3).optional(),
+    // Web push for the staff panel: all three or none (without them the browser toggle is hidden and no push is sent).
+    VAPID_PUBLIC_KEY: z.string().min(1).optional(),
+    VAPID_PRIVATE_KEY: z.string().min(1).optional(),
+    VAPID_SUBJECT: z.string().regex(/^(mailto:|https:\/\/)/, 'must start with mailto: or https://').optional(),
     TRUSTED_PROXY_HEADER: z.enum([TRUSTED_PROXY_HEADER.NONE, TRUSTED_PROXY_HEADER.X_REAL_IP, TRUSTED_PROXY_HEADER.X_FORWARDED_FOR]).default(TRUSTED_PROXY_HEADER.NONE),
   })
   .superRefine((value, context) => {
@@ -52,6 +56,10 @@ const environmentSchema = z
     }
     if (value.NODE_ENV !== 'test' && !value.SECRET_ENVELOPE_KEY) {
       context.addIssue({ code: 'custom', path: ['SECRET_ENVELOPE_KEY'], message: 'required outside test (seals the A1 certificate and its password)' });
+    }
+    const vapidKeys = [value.VAPID_PUBLIC_KEY, value.VAPID_PRIVATE_KEY, value.VAPID_SUBJECT];
+    if (vapidKeys.some(Boolean) && !vapidKeys.every(Boolean)) {
+      context.addIssue({ code: 'custom', path: ['VAPID_PUBLIC_KEY'], message: 'VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT go together' });
     }
     if (value.EMAIL_MODE === EMAIL_MODE.LIVE) {
       if (!value.EMAIL_FROM) context.addIssue({ code: 'custom', path: ['EMAIL_FROM'], message: 'required when EMAIL_MODE=live' });

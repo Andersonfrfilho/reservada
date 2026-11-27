@@ -20,6 +20,7 @@
         "@adatechnology/module-http": "0.2.0",
         "@adatechnology/notification-contracts": "0.6.0",
         "@adatechnology/notification-module": "0.6.0",
+        "@adatechnology/push-provider": "0.2.2",
         "@adatechnology/secret-envelope": "0.1.0",
         "@adatechnology/user-contracts": "0.5.0",
         "@adatechnology/user-module": "0.5.1",
@@ -140,6 +141,8 @@
     "@adatechnology/notification-ui": ["@adatechnology/notification-ui@0.7.12", "", { "dependencies": { "@adatechnology/conversations-ui": "0.23.0", "@adatechnology/notification-client": "0.5.0", "@adatechnology/notification-contracts": "0.6.0", "clsx": "^2.1.1", "lucide-react": "^1.21.0" }, "peerDependencies": { "@tanstack/react-query": "^5", "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-O65/+UPNDtUjZBGR5W58DzE5uqQAirf/hL8iBKbpS15YFZ0USfrEwYy0YC9Uk4N5Xc94BKAx6eVyQQ2h8r9NPQ=="],
 
     "@adatechnology/products-ui": ["@adatechnology/products-ui@0.5.0", "", { "dependencies": { "@adatechnology/image-cutout": "0.1.0", "lucide-react": "^1.21.0" }, "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-jsVoskuaK3N241Cs/zzk/SFfgBUqaEl/6LKBuQ+dD26oB+A0cXsOES3v99evxOxqZHTsUSYjVi3uUqf1nPkz0Q=="],
+
+    "@adatechnology/push-provider": ["@adatechnology/push-provider@0.2.2", "", { "dependencies": { "@adatechnology/notification-contracts": "0.6.0" }, "peerDependencies": { "firebase-admin": ">=12 <14" }, "optionalPeers": ["firebase-admin"] }, "sha512-bN/nQcuUYFzH8lRtiZeipsuj91zG+QD8rqb8n4FTY5/dLFpe8AD5u4FOzMLdQpNn4sOsYdo9GaXUwAzYfp++Mg=="],
 
     "@adatechnology/secret-envelope": ["@adatechnology/secret-envelope@0.1.0", "", {}, "sha512-opFaXbrisCrqeIqXDjz+KapafRj4g5SfaOIofyrjiuKhSzynm9644lupH0ZrPALnch8Jjp3cSqnXUMOvPAJm2Q=="],
 

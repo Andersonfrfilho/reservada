@@ -10,10 +10,12 @@ import type { TenantMediaStore } from '@/modules/media/tenantMedia.store';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { NotFoundError } from '@/shared/errors/AppError';
+import type { PackagesService } from '@/modules/catalog/packages.service';
 import { maskEmail } from '@/modules/security/securityAudit';
 
 import { LOGO_CONTENT_ID } from './mail.constant';
 import { MAIL_ASSET_KIND, buildMailAssetUrl, isValidMailAssetSignature, type MailAssetKind } from './mailAssets';
+import { TEMPLATE_PREVIEW_TTL_SECONDS, TemplatePreviewStore, renderTemplatePreview } from './mailTemplatePreview';
 import { buildReservationCalendar } from './reservationCalendar';
 
 const TAG = 'E-mails';
@@ -21,6 +23,8 @@ const assetQuerySchema = z.object({ exp: z.coerce.number().int(), sig: z.string(
 const listQuerySchema = z.object({ page: z.coerce.number().int().min(1).default(1), perPage: z.coerce.number().int().min(1).max(100).default(25) });
 const SVG_MIME = 'image/svg+xml';
 const PREVIEW_TTL_SECONDS = 10 * 60;
+const TEMPLATE_PREVIEW_CONTENT_SECURITY_POLICY = "default-src 'none'; img-src 'self' data: https:; style-src 'unsafe-inline'; sandbox";
+const templatePreviewBodySchema = z.object({ key: z.string().min(1).max(120), subject: z.string().max(300).optional(), body: z.string().max(200_000) });
 const PREVIEW_CONTENT_SECURITY_POLICY = "default-src 'none'; img-src data: https:; style-src 'unsafe-inline'; sandbox";
 
 export type MailRoutesDependencies = {
@@ -28,6 +32,8 @@ export type MailRoutesDependencies = {
   readonly environment: Environment;
   readonly tenantsService: TenantsService;
   readonly mediaStore: TenantMediaStore;
+  readonly packagesService: PackagesService;
+  readonly previews?: TemplatePreviewStore;
 };
 
 export async function findEmailLogo(params: { readonly tenantsService: TenantsService; readonly mediaStore: TenantMediaStore; readonly tenantId: string }) {
@@ -39,7 +45,8 @@ export async function findEmailLogo(params: { readonly tenantsService: TenantsSe
 }
 
 export function buildMailRoutes(dependencies: MailRoutesDependencies): RouteDefinition[] {
-  const { database, environment, tenantsService, mediaStore } = dependencies;
+  const { database, environment, tenantsService, mediaStore, packagesService } = dependencies;
+  const previews = dependencies.previews ?? new TemplatePreviewStore();
   const mode = environment.EMAIL_MODE;
 
   async function signedAsset(params: { readonly kind: MailAssetKind; readonly id: string; readonly query: { readonly exp: number; readonly sig: string } }) {
@@ -89,6 +96,34 @@ export function buildMailRoutes(dependencies: MailRoutesDependencies): RouteDefi
         const html = await withInlineLogo({ tenantId: row.tenantId, html: row.html });
         // Its own policy: the e-mail is styled inline and may carry anything, so it runs with no script, no network and no access to the panel.
         return { response: new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': PREVIEW_CONTENT_SECURITY_POLICY, 'x-content-type-options': 'nosniff', 'x-frame-options': 'SAMEORIGIN', 'cache-control': 'no-store' } }) };
+      },
+    }),
+    defineRoute({
+      method: 'GET', path: '/v1/mail-assets/template-preview/:id', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Prévia renderizada de um modelo de e-mail (link assinado, poucos minutos)', querySchema: assetQuerySchema,
+      handler: async (context) => {
+        const previewId = context.params['id'] ?? '';
+        await signedAsset({ kind: MAIL_ASSET_KIND.TEMPLATE_PREVIEW, id: previewId, query: context.query });
+        const html = previews.find(previewId);
+        if (html === undefined) throw new NotFoundError('Prévia');
+        return { response: new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': TEMPLATE_PREVIEW_CONTENT_SECURITY_POLICY, 'x-content-type-options': 'nosniff', 'x-frame-options': 'SAMEORIGIN', 'cache-control': 'no-store' } }) };
+      },
+    }),
+    defineRoute({
+      method: 'POST', path: '/v1/mail-templates/preview', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.BOT_MANAGE, tag: TAG, summary: 'Renderiza um modelo de e-mail como será enviado, com os dados da empresa', bodySchema: templatePreviewBodySchema,
+      handler: async (context) => {
+        const tenantId = context.staff?.tenantId ?? '';
+        const tenant = await tenantsService.findById(tenantId);
+        const [firstPackage] = await packagesService.list({ tenantId, onlyActive: true });
+        const logo = await findEmailLogo({ tenantsService, mediaStore, tenantId });
+        const secret = environment.JWT_SECRET;
+        const logoUrl = logo ? buildMailAssetUrl({ secret, baseUrl: '', kind: MAIL_ASSET_KIND.LOGO, id: tenant.id, ttlSeconds: TEMPLATE_PREVIEW_TTL_SECONDS }) : undefined;
+        const rendered = await renderTemplatePreview({
+          key: context.body.key, subject: context.body.subject ?? '', body: context.body.body, tenant: { name: tenant.name, primaryColor: tenant.siteSettings.theme?.primaryColor },
+          packageName: firstPackage?.name, logoUrl, buttonUrl: `${environment.PUBLIC_BASE_URL.replace(/\/$/, '')}/conta`,
+        });
+        const previewId = previews.put(rendered.html);
+        const url = buildMailAssetUrl({ secret, baseUrl: '', kind: MAIL_ASSET_KIND.TEMPLATE_PREVIEW, id: previewId, ttlSeconds: TEMPLATE_PREVIEW_TTL_SECONDS });
+        return { data: { html: rendered.html, subject: rendered.subject, url } };
       },
     }),
     defineRoute({

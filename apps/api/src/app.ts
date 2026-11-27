@@ -61,6 +61,8 @@ import { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import { PANEL_LINK, STAFF_NOTIFICATION_CATEGORY } from '@/modules/notification/staffNotification.constant';
 import { buildHandoffDedupeKey, registerStaffNotifications } from '@/modules/notification/staffNotificationEvents';
 import { StaffNotifier, type NotifyStaff } from '@/modules/notification/staffNotifier';
+import type { PushDriverPort } from '@adatechnology/notification-contracts';
+import { selectPushDriver } from '@/modules/notification/pushDriver';
 import { buildNotificationHttp, createReservadaNotificationModule, ensureBotTemplates } from '@/modules/notification/notificationModule';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { SiteBookingsService } from '@/modules/reservations/siteBookings.service';
@@ -106,6 +108,8 @@ export type CreateApplicationParams = {
   readonly graphBaseUrl?: string;
   // CNPJ lookup transport (BrasilAPI); tests stub it so no company is ever queried.
   readonly cnpjFetch?: CnpjFetch;
+  // Web push transport; defaults to the VAPID pair in the environment, tests inject one that records or fails.
+  readonly pushDriver?: PushDriverPort;
 };
 
 export type Application = {
@@ -125,6 +129,7 @@ export type Application = {
   readonly services: {
     // `notifyStaff({ tenantId, category, title, link })`: puts a notice in the panel bell of whoever may open the item.
     readonly notifyStaff: NotifyStaff;
+    readonly mailService: MailService;
     readonly certificateExpiryCheck: CertificateExpiryCheck;
     readonly tenantsService: TenantsService;
     readonly mediaStore: TenantMediaStore;
@@ -148,8 +153,9 @@ export function createApplication(params: CreateApplicationParams): Application 
   const companyService = new CompanyService(database, tenantsService);
   const certificateService = new CertificateService(database, createCertificateVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), (tenantId) => companyService.findTaxId(tenantId), params.now);
   const botSettings = new BotSettingsService(database);
-  const notification = createReservadaNotificationModule({ database, environment, emailDriver: selectEmailDriver({ environment, database, tenants: tenantsService }) });
-  const staffNotifier = new StaffNotifier(notification, staffUsersService);
+  const pushDriver = params.pushDriver ?? selectPushDriver(environment);
+  const notification = createReservadaNotificationModule({ database, environment, emailDriver: selectEmailDriver({ environment, database, tenants: tenantsService }), ...(pushDriver ? { pushDriver } : {}) });
+  const staffNotifier = new StaffNotifier(notification, staffUsersService, pushDriver !== undefined);
   const certificateExpiryCheck = new CertificateExpiryCheck(database, staffNotifier.notifyStaff, params.now);
   const botTexts = new BotTextRenderer(notification);
   const catalog = createReservadaCatalogModule(database);
@@ -224,7 +230,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildCustomerSearchRoutes({ database, customers }),
     ...buildCustomerRecordRoutes({ database, customers }),
     ...buildCustomerActivityRoutes({ database, customers, sync: customersSync }),
-    ...buildMailRoutes({ database, environment, tenantsService, mediaStore }),
+    ...buildMailRoutes({ database, environment, tenantsService, mediaStore, packagesService }),
     ...buildMessageHistoryRoutes({ database, mail, history: messageHistory, templateLabels: new Map(buildTemplateDefinitions().map((definition) => [definition.key, definition.label])) }),
     ...buildStaffPasswordResetRoutes({ userModule, tenantsService, environment }),
     ...buildGuestsRoutes({ passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService }),
@@ -243,7 +249,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     },
     authenticateGuest: async (cookies) => guestsService.authenticate(cookies[GUEST_SESSION_COOKIE]),
     isSecureCookie: environment.PUBLIC_BASE_URL.startsWith('https://'),
-    fallback: combineModuleHttp([buildCatalogHttp({ catalog, userModule }), buildNotificationHttp({ notification, userModule }),
+    fallback: combineModuleHttp([buildCatalogHttp({ catalog, userModule }), buildNotificationHttp({ notification, userModule, vapidPublicKey: environment.VAPID_PUBLIC_KEY }),
       buildContentHttp({ content, userModule, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG }),
       buildQuickRepliesHttp({ whatsapp: whatsapp.module, userModule }), buildCustomersHttp({ customers, userModule })]),
   });
@@ -255,7 +261,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     await customersSync.backfill(tenant.id);
   }
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });
-  return { router, handleSitemap, content, customers, customersSync, mailJobs, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, certificateExpiryCheck, tenantsService, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService } };
+  return { router, handleSitemap, content, customers, customersSync, mailJobs, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

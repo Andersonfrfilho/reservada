@@ -5,7 +5,7 @@ import { BOT_TEXT_DEFINITIONS, BOT_TEXT_KEYS, type BotTextKey } from '@/modules/
 
 import { buildMailTemplateDefinitions } from '@/modules/mail/mailTemplateDefinitions';
 
-import { STAFF_NOTICE_CHANNEL, STAFF_NOTICE_TEMPLATE_KEY } from './staffNotification.constant';
+import { STAFF_NOTICE_CHANNEL, STAFF_NOTICE_PUSH_CHANNEL, STAFF_NOTICE_TEMPLATE_KEY } from './staffNotification.constant';
 import {
   RESERVATION_REPLY_KEY, TEMPLATE_CHANNEL, TEMPLATE_LOCALE, VARIABLE_DETAILS, botTemplateKey, type ReservationReplyStatus,
 } from './templates.constant';
@@ -60,6 +60,9 @@ const STAFF_NOTICE_DEFINITION: TemplateDefinition = {
   ],
 };
 
+// Same two fields on the browser push; the link travels in the payload and opens the item when the notice is clicked.
+const STAFF_NOTICE_PUSH_DEFINITION: TemplateDefinition = { ...STAFF_NOTICE_DEFINITION, channel: STAFF_NOTICE_PUSH_CHANNEL, label: 'Aviso para a equipe (navegador)', description: 'Aviso no navegador de quem ligou "Avisos no navegador" no sino: título e resumo vêm de cada evento.' };
+
 export const EDITABLE_BOT_TEXT_KEYS: readonly BotTextKey[] = BOT_TEXT_KEYS;
 
 // Every robot text the runner can render per tenant, plus the reply suggested for each reservation status.
@@ -71,5 +74,5 @@ export function buildTemplateDefinitions(): TemplateDefinition[] {
     key: RESERVATION_REPLY_KEY[status], label: RESERVATION_REPLIES[status].label,
     description: 'Mensagem sugerida na tela da reserva, antes de enviar ao hóspede.', body: RESERVATION_REPLIES[status].body,
   }));
-  return [...botTexts, ...replies, STAFF_NOTICE_DEFINITION, ...buildMailTemplateDefinitions()];
+  return [...botTexts, ...replies, STAFF_NOTICE_DEFINITION, STAFF_NOTICE_PUSH_DEFINITION, ...buildMailTemplateDefinitions()];
 }

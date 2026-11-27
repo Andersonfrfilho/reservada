@@ -25,3 +25,12 @@ export function buildFooterHtml(params: { readonly tenantName: string; readonly 
   const note = params.note ? `<br>${escapeEmailHtml(params.note)}` : '';
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:18px 28px;border-top:1px solid #e3e0d8;${FONT};font-size:12px;line-height:18px;color:#6b756f">${escapeEmailHtml(params.tenantName)}${note}</td></tr></table>`;
 }
+
+// The three HTML variables the system builds for every e-mail; sending and the editor preview both come through here, so they cannot drift apart.
+export function buildSystemHtmlVariables(params: { readonly tenantName: string; readonly brandColor: string; readonly logo: EmailLogo; readonly buttons: readonly MailButton[]; readonly buttonHtml?: string | undefined }): { readonly logoHtml: string; readonly buttonHtml: string; readonly footerHtml: string } {
+  return {
+    logoHtml: buildHeaderHtml({ tenantName: params.tenantName, brandColor: params.brandColor, logo: params.logo }),
+    buttonHtml: params.buttonHtml ?? buildButtonsHtml({ buttons: params.buttons, brandColor: params.brandColor }),
+    footerHtml: buildFooterHtml({ tenantName: params.tenantName }),
+  };
+}

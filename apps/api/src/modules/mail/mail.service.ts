@@ -22,7 +22,7 @@ import { MAIL_ASSET_KIND, buildMailAssetUrl } from './mailAssets';
 import { RESENT_FROM_FIELD } from './messageHistory.constant';
 import type { ResendOriginal } from './messageHistory.service';
 import { isDemoPhoneNumber } from './demoRecipients';
-import { buildButtonsHtml, buildFooterHtml, buildHeaderHtml, safeBrandColor, type MailButton } from './mailLayout';
+import { buildSystemHtmlVariables, safeBrandColor, type MailButton } from './mailLayout';
 
 const logger = createLogger('mail');
 const ACCOUNT_PAGE_PATH = '/conta';
@@ -141,10 +141,8 @@ export class MailService {
       dedupeKey: params.dedupeKey,
       payload: {
         tenantName: tenant.name, ...params.variables,
-        logoHtml: buildHeaderHtml({ tenantName: tenant.name, brandColor, logo }),
-        buttonHtml: params.buttonHtml ?? buildButtonsHtml({ buttons: params.buttons ?? [], brandColor }),
+        ...buildSystemHtmlVariables({ tenantName: tenant.name, brandColor, logo, buttons: params.buttons ?? [], buttonHtml: params.buttonHtml }),
         ...(params.resentFrom ? { [RESENT_FROM_FIELD]: params.resentFrom } : {}),
-        footerHtml: buildFooterHtml({ tenantName: tenant.name }),
         ...(logoMime ? { [LOGO_ATTACHMENT_VARIABLE]: { filename: LOGO_FILENAME, contentType: logoMime, url: buildMailAssetUrl({ ...assetBase, kind: MAIL_ASSET_KIND.LOGO, id: tenant.id }) } } : {}),
         ...(params.withCalendarOfReservation ? { [CALENDAR_ATTACHMENT_VARIABLE]: { filename: 'reserva.ics', contentType: 'text/calendar', url: buildMailAssetUrl({ ...assetBase, kind: MAIL_ASSET_KIND.CALENDAR, id: params.withCalendarOfReservation }) } } : {}),
       },

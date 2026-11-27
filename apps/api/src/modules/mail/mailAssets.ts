@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { MAIL_ASSET_TTL_SECONDS } from './mail.constant';
 
-export const MAIL_ASSET_KIND = { LOGO: 'logo', CALENDAR: 'calendar', PREVIEW: 'preview' } as const;
+export const MAIL_ASSET_KIND = { LOGO: 'logo', CALENDAR: 'calendar', PREVIEW: 'preview', TEMPLATE_PREVIEW: 'template-preview' } as const;
 export type MailAssetKind = (typeof MAIL_ASSET_KIND)[keyof typeof MAIL_ASSET_KIND];
 
 const SIGNATURE_PURPOSE = 'reservada-mail-asset';

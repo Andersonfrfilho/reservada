@@ -6,11 +6,10 @@ import type { ContactsRepository } from '@/modules/contacts/contacts.repository'
 import { availableItems } from '@/modules/whatsapp/flows/flowContext';
 import type { Tenant } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
-import { minutesFromTime, readLocalClock } from '@/shared/time/dates';
 
 import type { ReservationView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
-import { checkTableSlot } from './tableBookingHours';
+import { assertTableSlot } from './tableBookingHours';
 
 export type SiteOrderLine = { readonly menuItemId: string; readonly quantity: number; readonly note?: string | undefined };
 
@@ -52,7 +51,7 @@ export class SiteBookingsService {
 
   async createTableBooking(params: TableBookingParams): Promise<SiteBookingResult> {
     const { tenant, booking } = params;
-    this.assertSlot({ tenant, date: booking.date, time: booking.time });
+    assertTableSlot({ tenant, date: booking.date, time: booking.time });
     const lines = await this.validateLines({ tenant, date: booking.date, time: booking.time, items: booking.items, isRequired: false });
     const created = await this.database.transaction(async (transaction) => {
       const reservation = await this.reservationsService.create({
@@ -80,7 +79,7 @@ export class SiteBookingsService {
       .find((row) => row.code === order.reservationCode && row.kind === 'lodging' && (row.status === 'pending' || row.status === 'confirmed'));
     if (!stay) throw new NotFoundError('Reserva');
     if (order.date < stay.checkIn || order.date > (stay.checkOut ?? stay.checkIn)) throw new ValidationError('Escolha um dia da sua estadia', { field: 'date' });
-    this.assertSlot({ tenant, date: order.date, time: order.time });
+    assertTableSlot({ tenant, date: order.date, time: order.time });
     const lines = await this.validateLines({ tenant, date: order.date, time: order.time, items: order.items, isRequired: true });
     const created = await this.database.transaction(async (transaction) => {
       const contact = await this.contactsRepository.upsert({ executor: transaction, tenantId: tenant.id, phone: params.guest.phone, name: params.guest.name });
@@ -96,16 +95,6 @@ export class SiteBookingsService {
   private async announce(params: { readonly tenantId: string; readonly reservation: ReservationView; readonly orderId: string | undefined }): Promise<void> {
     await this.reservationsService.announceCreated({ tenantId: params.tenantId, view: params.reservation });
     if (params.orderId) await this.advanceOrdersService.announceCreated({ tenantId: params.tenantId, orderId: params.orderId });
-  }
-
-  private assertSlot(params: { readonly tenant: Tenant; readonly date: string; readonly time: string }): void {
-    const { tenant, date, time } = params;
-    const clock = readLocalClock({ now: new Date(), timezone: tenant.timezone });
-    if (date < clock.date) throw new ValidationError('Escolha uma data de hoje em diante', { field: 'date' });
-    if (date === clock.date && minutesFromTime(time) <= clock.minutesOfDay) throw new ValidationError('Escolha um horário que ainda não passou', { field: 'time' });
-    const slot = checkTableSlot({ businessHours: tenant.businessHours, exceptions: tenant.businessExceptions, date, time });
-    if (slot === 'closed-day') throw new ValidationError('O restaurante não abre nesse dia', { field: 'date' });
-    if (slot === 'outside-hours') throw new ValidationError('Escolha um horário dentro do funcionamento', { field: 'time' });
   }
 
   private async validateLines(params: {

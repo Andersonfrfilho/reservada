@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { jsonb, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import { integer, jsonb, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 
 export type BusinessHoursEntry = {
   readonly weekday: number;
@@ -105,6 +105,9 @@ export const tenants = pgTable('tenants', {
   // Per-date overrides (closed, or special hours) that win over the weekly intervals.
   businessExceptions: jsonb('business_exceptions').$type<BusinessException[]>().notNull().default([]),
   siteSettings: jsonb('site_settings').$type<SiteSettings>().notNull(),
+  // Guest self-service date change: allowed until this many days before check-in, and at most this many times per reservation.
+  guestRescheduleMinDays: integer('guest_reschedule_min_days').notNull().default(2),
+  guestRescheduleMaxChanges: integer('guest_reschedule_max_changes').notNull().default(2),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

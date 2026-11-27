@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
 import type { ReservationView } from '@/modules/reservations/reservation.types';
+import type { ReservationRescheduleService, RescheduledEvent } from '@/modules/reservations/reservationReschedule.service';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
 
 import { HANDOFF_DEDUPE_WINDOW_MS, PANEL_LINK, STAFF_NOTIFICATION_CATEGORY } from './staffNotification.constant';
@@ -29,6 +30,20 @@ export function buildReservationNotice(view: ReservationView): Parameters<Notify
   };
 }
 
+function describePeriod(row: { readonly checkIn: string; readonly checkOut: string | null; readonly reservedTime: string | null }): string {
+  if (row.reservedTime) return `${formatDay(row.checkIn)} às ${row.reservedTime}`;
+  return row.checkOut && row.checkOut !== row.checkIn ? `${formatDay(row.checkIn)} a ${formatDay(row.checkOut)}` : formatDay(row.checkIn);
+}
+
+export function buildRescheduleNotice(event: RescheduledEvent): Omit<Parameters<NotifyStaff>[0], 'tenantId'> {
+  const { before, after } = event;
+  return {
+    category: STAFF_NOTIFICATION_CATEGORY.RESERVATION, title: `Hóspede trocou a data · ${after.code}`,
+    message: `${after.guestName} · ${describePeriod(before)} → ${describePeriod(after)}`, link: PANEL_LINK.RESERVATION(after.code),
+    dedupeKey: `reservation:rescheduled:${after.id}:${after.guestRescheduleCount}`,
+  };
+}
+
 export function buildHandoffDedupeKey(params: { readonly conversationId: string; readonly occurredAt: Date }): string {
   return `handoff:${params.conversationId}:${Math.floor(params.occurredAt.getTime() / HANDOFF_DEDUPE_WINDOW_MS)}`;
 }
@@ -37,6 +52,7 @@ type RegisterParams = {
   readonly notifyStaff: NotifyStaff;
   readonly reservationsService: ReservationsService;
   readonly advanceOrdersService: AdvanceOrdersService;
+  readonly rescheduleService: ReservationRescheduleService;
 };
 
 // New reservations, quotes and advance orders reach the team's inbox as soon as they are saved, whichever channel created them.
@@ -44,6 +60,9 @@ export function registerStaffNotifications(params: RegisterParams): void {
   params.reservationsService.onCreated = async (tenantId, view) => {
     const notice = buildReservationNotice(view);
     if (notice) await params.notifyStaff({ ...notice, tenantId });
+  };
+  params.rescheduleService.onRescheduled = async (event) => {
+    await params.notifyStaff({ ...buildRescheduleNotice(event), tenantId: event.tenantId });
   };
   params.advanceOrdersService.onCreated = async ({ tenantId, orderId }) => {
     const [order] = (await params.advanceOrdersService.list({ tenantId, orderId })).items;

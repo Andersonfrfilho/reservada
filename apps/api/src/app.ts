@@ -54,6 +54,7 @@ import { ReservationClaimsService } from '@/modules/guests/reservationClaims.ser
 import { buildAvailabilityRoutes } from '@/modules/reservations/availability.routes';
 import { buildReservationCompanionsRoutes } from '@/modules/reservations/reservationCompanions.routes';
 import { ReservationCompanionsService } from '@/modules/reservations/reservationCompanions.service';
+import { ReservationRescheduleService } from '@/modules/reservations/reservationReschedule.service';
 import { buildReservationsRoutes } from '@/modules/reservations/reservations.routes';
 import { ReservationsService } from '@/modules/reservations/reservations.service';
 import type { ContentModule } from '@adatechnology/content-module';
@@ -139,6 +140,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const welcomeSticker = new WelcomeStickerService(database, tenantsService, mediaStore);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
   const companionsService = new ReservationCompanionsService(database, reservationsService);
+  const rescheduleService = new ReservationRescheduleService(database, reservationsService);
   const guestsService = new GuestsService(database, reservationsService, environment.GUEST_IDENTITY_PEPPER ?? '');
   guestsService.onAccountCreated = (account) => customersSync.linkQuietly({ tenantId: account.tenantId, phone: account.phone, name: account.name, email: account.email ?? undefined });
   const siteBookingsService = new SiteBookingsService(database, reservationsService, advanceOrdersService, menuItemsService, contactsRepository);
@@ -152,7 +154,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     }),
     services: { botSettings, welcomeSticker, packagesService, menuItemsService, advanceOrdersService, reservationsService, reservationClaimsService },
   });
-  registerStaffNotifications({ notifyStaff: staffNotifier.notifyStaff, reservationsService, advanceOrdersService });
+  registerStaffNotifications({ notifyStaff: staffNotifier.notifyStaff, reservationsService, advanceOrdersService, rescheduleService });
   const conversationsService = new ConversationsService({ database, whatsapp });
   const botFlows = createBotFlowsEnsurer({ module: whatsapp.module, botSettings });
 
@@ -180,7 +182,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildCustomerSearchRoutes({ database, customers }),
     ...buildCustomerRecordRoutes({ database, customers }),
     ...buildCustomerActivityRoutes({ database, customers, sync: customersSync }),
-    ...buildGuestsRoutes({ siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, tenantsService }),
+    ...buildGuestsRoutes({ siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, rescheduleService, tenantsService }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, isProduction: resolveAppEnvironment(environment) === 'production' }));

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { ROUTE_AUTH, defineRoute, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import type { ReservationCompanionsService } from '@/modules/reservations/reservationCompanions.service';
+import type { ReservationRescheduleService } from '@/modules/reservations/reservationReschedule.service';
 import { reservationInputSchema } from '@/modules/reservations/reservations.routes';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
 import type { SiteBookingsService } from '@/modules/reservations/siteBookings.service';
@@ -15,6 +16,7 @@ import { isValidIsoDate } from '@/shared/time/dates';
 import { readLocalClock } from '@/shared/time/dates';
 
 import { buildGuestCompanionsRoutes } from './guestCompanions.routes';
+import { buildGuestRescheduleRoutes } from './guestReschedule.routes';
 import { GUEST_SESSION_COOKIE, GUEST_SESSION_COOKIE_PATH, GUEST_SESSION_TTL_SECONDS, type GuestsService } from './guests.service';
 
 const TAG = 'Público';
@@ -68,6 +70,7 @@ export type GuestsRoutesDependencies = {
   readonly reservationClaimsService: ReservationClaimsService;
   readonly reservationsService: ReservationsService;
   readonly companionsService: ReservationCompanionsService;
+  readonly rescheduleService: ReservationRescheduleService;
   readonly tenantsService: TenantsService;
 };
 
@@ -76,7 +79,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { guestsService, reservationClaimsService, reservationsService, companionsService, tenantsService, siteBookingsService } = dependencies;
+  const { guestsService, reservationClaimsService, reservationsService, companionsService, rescheduleService, tenantsService, siteBookingsService } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -211,5 +214,6 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
       },
     }),
     ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf }),
+    ...buildGuestRescheduleRoutes({ rescheduleService, tenantsService, guestOf }),
   ];
 }

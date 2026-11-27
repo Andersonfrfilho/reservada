@@ -18,6 +18,7 @@ export const AUDIT_ACTION = {
   RESERVATION_UPDATED: 'reservation.updated',
   RESERVATION_STATUS_CHANGED: 'reservation.status_changed',
   RESERVATION_COMPANIONS_CHANGED: 'reservation.companions_changed',
+  RESERVATION_RESCHEDULED_BY_GUEST: 'reservation.rescheduled_by_guest',
   ORDER_STATUS_CHANGED: 'order.status_changed',
   CUSTOMER_ANNOTATIONS_CHANGED: 'customer.annotations_changed',
   LIST_EXPORTED: 'list.exported',
@@ -28,6 +29,7 @@ export const AUDIT_ACTION = {
   BUSINESS_HOURS_CHANGED: 'business_hours.changed',
   COMPANY_PROFILE_CHANGED: 'company.profile_changed',
   COMPANY_THEME_CHANGED: 'company.theme_changed',
+  COMPANY_RESERVATION_RULES_CHANGED: 'company.reservation_rules_changed',
   COMPANY_CERTIFICATE_UPLOADED: 'company.certificate_uploaded',
   COMPANY_CERTIFICATE_REMOVED: 'company.certificate_removed',
 } as const;

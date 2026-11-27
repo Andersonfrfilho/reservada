@@ -9,7 +9,7 @@ import { isValidCnpj, normalizeCnpj } from '@/shared/text/cnpj';
 import { normalizePostalCode } from '@/shared/text/postalCode';
 
 import { CompanyTaxIdInvalidError } from './company.errors';
-import type { CompanyProfile, CompanyProfileInput, CompanyThemeInput } from './company.types';
+import type { CompanyProfile, CompanyProfileInput, CompanyThemeInput, ReservationRules } from './company.types';
 import { buildPublicTheme, type PublicTheme } from './companyTheme';
 
 type ProfileRow = typeof companyProfiles.$inferSelect;
@@ -74,5 +74,21 @@ export class CompanyService {
       mutate: async (current) => ({ ...current, theme: params.theme }),
     });
     return buildPublicTheme(settings.theme);
+  }
+
+  async getReservationRules(tenantId: string): Promise<ReservationRules> {
+    const tenant = await this.tenantsService.findById(tenantId);
+    return { guestRescheduleMinDays: tenant.guestRescheduleMinDays, guestRescheduleMaxChanges: tenant.guestRescheduleMaxChanges };
+  }
+
+  async updateReservationRules(params: ActorParams & { readonly rules: ReservationRules }): Promise<ReservationRules> {
+    await this.database.transaction(async (transaction) => {
+      await transaction.update(tenants).set({ ...params.rules, updatedAt: new Date() }).where(eq(tenants.id, params.tenantId));
+      await recordAudit({
+        executor: transaction, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.COMPANY_RESERVATION_RULES_CHANGED,
+        targetKind: 'company', targetId: params.tenantId, metadata: { ...params.rules },
+      });
+    });
+    return this.getReservationRules(params.tenantId);
   }
 }

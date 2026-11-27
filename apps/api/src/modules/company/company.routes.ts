@@ -53,6 +53,11 @@ export const companyThemeSchema = z.object({
     .transform((value) => (value === DEFAULT_FONT_PAIR_ID ? undefined : value)),
 });
 
+export const reservationRulesSchema = z.object({
+  guestRescheduleMinDays: z.number().int('Use um número inteiro').min(0, 'Use 0 ou mais dias').max(60, 'No máximo 60 dias'),
+  guestRescheduleMaxChanges: z.number().int('Use um número inteiro').min(0, 'Use 0 ou mais trocas').max(10, 'No máximo 10 trocas'),
+});
+
 export type CompanyRoutesDependencies = { readonly companyService: CompanyService; readonly certificateService: CertificateService };
 
 // Every route here needs company:manage, which only the owner holds, so the check is the route's, not the screen's.
@@ -68,6 +73,7 @@ export function buildCompanyRoutes({ companyService, certificateService }: Compa
           profile: await companyService.getProfile(tenantId),
           theme: { primaryColor: theme.primaryColor ?? null, accentColor: theme.accentColor ?? null, fontPairId: theme.fontPairId ?? DEFAULT_FONT_PAIR_ID },
           fontPairs: FONT_PAIRS,
+          reservationRules: await companyService.getReservationRules(tenantId),
         } };
       },
     }),
@@ -78,6 +84,10 @@ export function buildCompanyRoutes({ companyService, certificateService }: Compa
     defineRoute({
       method: 'PUT', path: '/v1/company/theme', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Alterar cores e fontes (vazio volta ao padrão do produto)', bodySchema: companyThemeSchema,
       handler: async (context) => ({ data: await companyService.updateTheme({ ...actorOf(context), theme: context.body }) }),
+    }),
+    defineRoute({
+      method: 'PUT', path: '/v1/company/reservation-rules', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Alterar o que o hóspede pode fazer sozinho (troca de data)', bodySchema: reservationRulesSchema,
+      handler: async (context) => ({ data: await companyService.updateReservationRules({ ...actorOf(context), rules: context.body }) }),
     }),
     defineRoute({
       method: 'GET', path: '/v1/company/certificate', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Situação do certificado digital A1 (nunca devolve arquivo nem senha)',

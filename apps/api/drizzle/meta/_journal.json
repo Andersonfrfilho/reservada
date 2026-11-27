@@ -134,6 +134,13 @@
       "when": 1795748178197,
       "tag": "0018_auth_lockouts",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795748470444,
+      "tag": "0019_guest_reschedule",
+      "breakpoints": true
     }
   ]
 }

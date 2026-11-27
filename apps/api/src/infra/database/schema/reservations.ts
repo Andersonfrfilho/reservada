@@ -62,6 +62,8 @@ export const reservations = pgTable(
     notes: text('notes').notNull().default(''),
     status: varchar('status', { length: 20 }).notNull().default('pending'),
     statusNote: text('status_note').notNull().default(''),
+    // How many times the guest moved the dates on the site (capped by the company setting).
+    guestRescheduleCount: integer('guest_reschedule_count').notNull().default(0),
     // Panel user id (user-module, audience `staff`); no FK across schemas.
     createdByStaffId: uuid('created_by_staff_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

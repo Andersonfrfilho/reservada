@@ -43,3 +43,9 @@ export type CertificateSummary = {
   // null when the certificate carries no CNPJ or the company has none filled in yet.
   readonly matchesCompanyTaxId?: boolean | null;
 };
+
+// What a guest may do alone on the site; 0 changes turns the self-service date change off.
+export type ReservationRules = {
+  readonly guestRescheduleMinDays: number;
+  readonly guestRescheduleMaxChanges: number;
+};

@@ -1,14 +1,15 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { and, eq } from 'drizzle-orm';
 
-import type { Database } from '@/infra/database/connection';
+import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { reservationCompanions, reservations } from '@/infra/database/schema';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import { NotFoundError } from '@/shared/errors/AppError';
 
-import { toCompanionView, type CompanionInput, type CompanionView } from './reservationCompanion.types';
+import { prepareCompanions, type PreparedCompanion } from './reservationCompanion.rules';
+import { toCompanionView, type CompanionInput, type CompanionRow, type CompanionView } from './reservationCompanion.types';
 import { CompanionsLimitExceededError, CompanionsLockedError } from './reservationCompanions.errors';
-import { listCompanionViews } from './reservationCompanions.queries';
+import { listCompanionRows, listCompanionViews } from './reservationCompanions.queries';
 import type { ReservationRow, ReservationStatus } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
 
@@ -16,8 +17,11 @@ type CompanionActor = { readonly kind: (typeof AUDIT_ACTOR)[keyof typeof AUDIT_A
 const GUEST_EDITABLE_STATUSES: readonly ReservationStatus[] = ['pending', 'confirmed'];
 
 // What is stored, without ids and timestamps: two saves of the same list compare equal.
-function fingerprint(companions: readonly Omit<CompanionView, 'id'>[]): string {
-  return JSON.stringify(companions.map(({ name, ageGroup, childAge, dietaryNotes, notes }) => [name, ageGroup, childAge, dietaryNotes, notes]));
+function fingerprint(companions: readonly (PreparedCompanion | CompanionRow)[]): string {
+  return JSON.stringify(companions.map((companion) => [
+    companion.name, companion.ageGroup, companion.childAge, companion.dietaryNotes, companion.notes,
+    companion.documentKind ?? null, companion.documentValue ?? null, companion.phone ?? null,
+  ]));
 }
 
 export class ReservationCompanionsService {
@@ -55,23 +59,30 @@ export class ReservationCompanionsService {
   }
 
   private async replace(params: { readonly row: ReservationRow; readonly companions: readonly CompanionInput[]; readonly actor: CompanionActor }): Promise<CompanionView[]> {
-    const { row, companions } = params;
+    const { row } = params;
     const maximum = row.guests - 1;
-    if (companions.length > maximum) throw new CompanionsLimitExceededError({ maximum });
-    const previous = await listCompanionViews({ executor: this.database, reservationId: row.id });
-    if (fingerprint(previous) === fingerprint(companions)) return previous;
+    if (params.companions.length > maximum) throw new CompanionsLimitExceededError({ maximum });
+    const previous = await listCompanionRows({ executor: this.database, reservationId: row.id });
+    const companions = prepareCompanions({ companions: params.companions, isCompany: row.billingKind === 'company', existing: previous });
+    if (fingerprint(previous) === fingerprint(companions)) return previous.map(toCompanionView);
     const saved = await this.database.transaction(async (transaction) => {
       await transaction.delete(reservationCompanions).where(eq(reservationCompanions.reservationId, row.id));
-      const inserted = companions.length === 0 ? [] : await transaction.insert(reservationCompanions)
-        .values(companions.map((companion, position) => ({ tenantId: row.tenantId, reservationId: row.id, position, ...companion }))).returning();
+      const inserted = await insertCompanions({ executor: transaction, tenantId: row.tenantId, reservationId: row.id, companions });
       await recordAudit({
         executor: transaction, tenantId: row.tenantId, actorId: params.actor.id, actorKind: params.actor.kind, ip: params.actor.ip,
         action: AUDIT_ACTION.RESERVATION_COMPANIONS_CHANGED, targetKind: 'reservation', targetId: row.id,
         metadata: { previousCount: previous.length, count: companions.length },
       });
-      return inserted.sort((first, second) => first.position - second.position).map(toCompanionView);
+      return inserted;
     });
     this.reservationsService.publish({ tenantId: row.tenantId, reservationId: row.id });
     return saved;
   }
+}
+
+export async function insertCompanions(params: { readonly executor: DatabaseExecutor; readonly tenantId: string; readonly reservationId: string; readonly companions: readonly PreparedCompanion[] }): Promise<CompanionView[]> {
+  if (params.companions.length === 0) return [];
+  const inserted = await params.executor.insert(reservationCompanions)
+    .values(params.companions.map((companion, position) => ({ tenantId: params.tenantId, reservationId: params.reservationId, position, ...companion }))).returning();
+  return inserted.sort((first, second) => first.position - second.position).map(toCompanionView);
 }

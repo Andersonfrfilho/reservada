@@ -3,6 +3,10 @@ import { z } from 'zod';
 
 import { ROUTE_AUTH, defineRoute, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
+import { billingRequestSchema } from '@/modules/reservations/reservationBilling.types';
+import type { ReservationBillingService } from '@/modules/reservations/reservationBilling.service';
+import { prepareCompanions } from '@/modules/reservations/reservationCompanion.rules';
+import { companionInputSchema, MAXIMUM_COMPANIONS } from '@/modules/reservations/reservationCompanion.types';
 import type { ReservationCompanionsService } from '@/modules/reservations/reservationCompanions.service';
 import type { ReservationRescheduleService } from '@/modules/reservations/reservationReschedule.service';
 import { reservationInputSchema } from '@/modules/reservations/reservations.routes';
@@ -12,12 +16,14 @@ import type { ReservationClaimsService } from './reservationClaims.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { UnauthenticatedError, ValidationError } from '@/shared/errors/AppError';
 import { isValidCpf } from '@/shared/text/cpf';
+import { normalizePersonName } from '@/shared/text/personName';
 import { isValidIsoDate } from '@/shared/time/dates';
 import { readLocalClock } from '@/shared/time/dates';
 
 import { buildGuestAuthRoutes } from './guestAuth.routes';
 import type { GuestPasswordAuthService } from './guestPasswordAuth.service';
 import { buildGuestCompanionsRoutes } from './guestCompanions.routes';
+import { buildGuestCompanyLookupRoutes } from './guestCompanyLookup.routes';
 import { buildGuestRescheduleRoutes } from './guestReschedule.routes';
 import { GUEST_SESSION_COOKIE, GUEST_SESSION_COOKIE_PATH, GUEST_SESSION_TTL_SECONDS, type GuestsService } from './guests.service';
 
@@ -35,6 +41,8 @@ const reservationRequestSchema = reservationInputSchema.extend({
   guestEmail: z.preprocess((value) => (value === '' ? null : value), z.string().trim().email('E-mail inválido').max(200).nullable().default(null)),
   guestCpf: cpfSchema.optional(),
   acceptsPrivacy: z.literal(true, { message: 'É preciso aceitar o uso dos dados para enviar o pedido' }),
+  billing: billingRequestSchema.optional(),
+  companions: z.array(companionInputSchema).max(MAXIMUM_COMPANIONS).optional(),
 });
 
 // A quote asks for a price, not for held dates: the e-mail is optional (the phone is the contact) and a stay still needs both dates.
@@ -58,7 +66,7 @@ const slotFields = {
 };
 const tableBookingSchema = z.object({
   ...slotFields,
-  guestName: z.string().trim().min(2, 'Informe o nome').max(120),
+  guestName: z.string().trim().min(2, 'Informe o nome').max(120).transform(normalizePersonName),
   guestPhone: z.string().trim().min(8, 'Informe o telefone com DDD').max(30),
   guestEmail: z.preprocess((value) => (value === '' ? null : value), z.string().trim().email('E-mail inválido').max(200).nullable().default(null)),
   guestCpf: cpfSchema.optional(),
@@ -72,6 +80,7 @@ export type GuestsRoutesDependencies = {
   readonly reservationClaimsService: ReservationClaimsService;
   readonly reservationsService: ReservationsService;
   readonly companionsService: ReservationCompanionsService;
+  readonly billingService: ReservationBillingService;
   readonly rescheduleService: ReservationRescheduleService;
   readonly tenantsService: TenantsService;
   readonly passwordAuth: GuestPasswordAuthService;
@@ -82,7 +91,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { passwordAuth, guestsService, reservationClaimsService, reservationsService, companionsService, rescheduleService, tenantsService, siteBookingsService } = dependencies;
+  const { passwordAuth, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -112,6 +121,13 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     return { guestAccountId: guest.id, cookies: undefined };
   }
 
+  // Company and companion rules are checked before any account is linked: an invalid request leaves nothing behind.
+  async function prepareBooking(body: { readonly billing?: z.output<typeof billingRequestSchema> | undefined; readonly companions?: readonly z.output<typeof companionInputSchema>[] | undefined }) {
+    const billing = body.billing ? await billingService.resolve(body.billing) : undefined;
+    const companions = prepareCompanions({ companions: body.companions ?? [], isCompany: billing !== undefined, existing: [] });
+    return { billing, companions };
+  }
+
   return [
     defineRoute({
       method: 'POST', path: '/v1/public/:slug/reservation-requests', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pedido de reserva pelo site',
@@ -121,7 +137,8 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         const tenant = await tenantOf(context);
         const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
         if (context.body.checkIn < today) throw new ValidationError('Escolha uma data de hoje em diante');
-        const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, ...input } = context.body;
+        const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, billing: _billing, companions: _companions, ...fields } = context.body;
+        const input = { ...fields, ...(await prepareBooking(context.body)) };
         const { guestAccountId, cookies } = await resolveRequester({ context, tenantId: tenant.id, isCpfRequired: true, fields: context.body });
         const reservation = await reservationsService.create({ tenantId: tenant.id, channel: 'site', input, guestAccountId, ip: context.ip });
         return { status: 201, data: { code: reservation.code, status: reservation.status }, ...(cookies ? { cookies } : {}) };
@@ -162,7 +179,8 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         const tenant = await tenantOf(context);
         const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
         if (context.body.checkIn < today) throw new ValidationError('Escolha uma data de hoje em diante');
-        const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, ...input } = context.body;
+        const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, billing: _billing, companions: _companions, ...fields } = context.body;
+        const input = { ...fields, ...(await prepareBooking(context.body)) };
         const { guestAccountId, cookies } = await resolveRequester({ context, tenantId: tenant.id, isCpfRequired: false, fields: context.body });
         const reservation = await reservationsService.create({ tenantId: tenant.id, channel: 'site', requestType: 'quote', input, guestAccountId, ip: context.ip });
         return { status: 201, data: { code: reservation.code, status: reservation.status }, ...(cookies ? { cookies } : {}) };
@@ -195,6 +213,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
       },
     }),
     ...buildGuestAuthRoutes({ passwordAuth, tenantsService, guestOf }),
+    ...buildGuestCompanyLookupRoutes({ billingService }),
     ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf }),
     ...buildGuestRescheduleRoutes({ rescheduleService, tenantsService, guestOf }),
   ];

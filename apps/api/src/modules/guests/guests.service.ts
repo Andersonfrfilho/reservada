@@ -41,6 +41,9 @@ export type GuestReservationView = {
   readonly reservedTime: string | null;
   readonly status: ReservationStatus;
   readonly statusLabel: string;
+  // Company bookings ask a document (and a mobile phone for adults) of every companion.
+  readonly billingKind: 'person' | 'company';
+  readonly companyTradeName: string | null;
   readonly createdAt: string;
 };
 
@@ -116,7 +119,8 @@ export class GuestsService {
       const status = row.status as ReservationStatus;
       return {
         code: row.code, kind: row.kind, packageName: row.packageName, checkIn: row.checkIn, checkOut: row.checkOut,
-        guests: row.guests, reservedTime: row.reservedTime, status, statusLabel: RESERVATION_STATUS_LABEL[status], createdAt: row.createdAt.toISOString(),
+        guests: row.guests, reservedTime: row.reservedTime, status, statusLabel: RESERVATION_STATUS_LABEL[status],
+        billingKind: row.billingKind === 'company' ? 'company' : 'person', companyTradeName: row.billingKind === 'company' ? row.billingTradeName : null, createdAt: row.createdAt.toISOString(),
       };
     });
   }

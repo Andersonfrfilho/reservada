@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { sql } from 'drizzle-orm';
-import { check, date, index, integer, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import { boolean, check, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { contacts } from './contacts';
 import { tenants } from './tenants';
@@ -38,6 +38,12 @@ export const guestSessions = pgTable('guest_sessions', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+// Address of the company a reservation is billed to (what the CNPJ lookup returns, or empty when typed by hand).
+export type BillingAddress = {
+  readonly postalCode: string; readonly street: string; readonly streetNumber: string; readonly complement: string;
+  readonly district: string; readonly city: string; readonly state: string;
+};
+
 export const reservations = pgTable(
   'reservations',
   {
@@ -66,6 +72,15 @@ export const reservations = pgTable(
     statusNote: text('status_note').notNull().default(''),
     // How many times the guest moved the dates on the site (capped by the company setting).
     guestRescheduleCount: integer('guest_reschedule_count').notNull().default(0),
+    // Who is billed: a person (the booker) or a company. Company data is a snapshot of the lookup made at booking time.
+    billingKind: varchar('billing_kind', { length: 10 }).notNull().default('person'),
+    billingCnpj: varchar('billing_cnpj', { length: 14 }),
+    billingLegalName: varchar('billing_legal_name', { length: 200 }),
+    billingTradeName: varchar('billing_trade_name', { length: 200 }),
+    billingCnpjStatus: varchar('billing_cnpj_status', { length: 40 }),
+    // true only when the registration (situação) came from the CNPJ lookup; typed-by-hand data stays false.
+    billingCnpjVerified: boolean('billing_cnpj_verified').notNull().default(false),
+    billingAddress: jsonb('billing_address').$type<BillingAddress>(),
     // Panel user id (user-module, audience `staff`); no FK across schemas.
     createdByStaffId: uuid('created_by_staff_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -78,6 +93,9 @@ export const reservations = pgTable(
     check('reservations_channel_check', sql`${table.channel} IN ('whatsapp', 'site', 'panel')`),
     check('reservations_kind_check', sql`${table.kind} IN ('lodging', 'event', 'restaurant')`),
     check('reservations_request_type_check', sql`${table.requestType} IN ('reservation', 'quote')`),
+    check('reservations_billing_kind_check', sql`${table.billingKind} IN ('person', 'company')`),
+    check('reservations_billing_company_check', sql`${table.billingKind} = 'person' OR (${table.billingCnpj} IS NOT NULL AND ${table.billingLegalName} IS NOT NULL)`),
+    index('reservations_tenant_billing_idx').on(table.tenantId, table.billingKind),
     check('reservations_guests_check', sql`${table.guests} > 0`),
     check('reservations_dates_check', sql`${table.checkOut} IS NULL OR ${table.checkOut} >= ${table.checkIn}`),
   ],

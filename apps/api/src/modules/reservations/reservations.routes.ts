@@ -8,9 +8,11 @@ import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { csvEnumList, sortFields } from '@/shared/http/listQuery';
+import { normalizePersonName } from '@/shared/text/personName';
 import { withDateRange } from '@/shared/time/dateRangeQuery';
 import { describeIsoDate } from '@/shared/time/dates';
 
+import { BILLING_KINDS } from './reservationBilling.types';
 import { RESERVATION_CHANNELS, RESERVATION_KINDS, RESERVATION_STATUSES, type ReservationView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
 
@@ -20,7 +22,7 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const reservationFields = {
   kind: z.enum(['lodging', 'event']),
   packageId: z.string().uuid().nullable(),
-  guestName: z.string().trim().min(2, 'Informe o nome').max(120),
+  guestName: z.string().trim().min(2, 'Informe o nome').max(120).transform(normalizePersonName),
   guestPhone: z.string().trim().min(8, 'Informe o telefone com DDD').max(30),
   guestEmail: z.string().trim().email('E-mail inválido').max(200).nullable(),
   checkIn: z.string().regex(DATE_PATTERN, 'Data inválida'),
@@ -71,7 +73,7 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
     defineRoute({
       method: 'GET', path: '/v1/reservations', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Listar reservas',
       querySchema: withDateRange({
-        status: csvEnumList(RESERVATION_STATUSES), channel: csvEnumList(RESERVATION_CHANNELS), kind: csvEnumList(RESERVATION_KINDS), search: z.string().max(100).optional(),
+        status: csvEnumList(RESERVATION_STATUSES), channel: csvEnumList(RESERVATION_CHANNELS), kind: csvEnumList(RESERVATION_KINDS), billing: csvEnumList(BILLING_KINDS), search: z.string().max(100).optional(),
         ...sortFields(['code', 'guestName', 'kind', 'checkIn', 'guests', 'channel', 'status', 'createdAt']),
         page: z.coerce.number().int().min(1).default(1), perPage: z.coerce.number().int().min(1).max(100).default(20),
       }),

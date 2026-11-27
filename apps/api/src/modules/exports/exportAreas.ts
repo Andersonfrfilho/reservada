@@ -21,12 +21,18 @@ export const RESERVATION_COLUMNS: readonly ExportColumn<ReservationView>[] = [
   { header: 'Código', kind: TEXT, width: NARROW_WIDTH, value: (row) => row.code },
   { header: 'Hóspede', kind: TEXT, width: WIDE_WIDTH, value: (row) => row.guestName },
   { header: 'Telefone', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => row.guestPhoneFormatted },
+  { header: 'Empresa', kind: TEXT, width: WIDE_WIDTH, value: (row) => row.company?.tradeName ?? null },
+  { header: 'Razão social', kind: TEXT, width: WIDE_WIDTH, value: (row) => row.company?.legalName ?? null },
+  { header: 'CNPJ', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => row.company?.cnpjFormatted ?? null },
+  { header: 'CNPJ verificado', kind: TEXT, width: NARROW_WIDTH, value: (row) => (row.company ? (row.company.isCnpjVerified ? 'Sim' : 'Não') : null) },
   { header: 'Tipo', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => labelOf(EXPORT_LABEL.reservationKind, row.kind) },
   { header: 'Solicitação', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => (row.requestType === 'quote' ? 'Pedido de orçamento' : 'Reserva') },
   { header: 'Entrada', kind: EXPORT_CELL_KIND.DATE, width: NARROW_WIDTH, value: (row) => row.checkIn },
   { header: 'Saída', kind: EXPORT_CELL_KIND.DATE, width: NARROW_WIDTH, value: (row) => row.checkOut },
   { header: 'Horário', kind: TEXT, width: NARROW_WIDTH, value: (row) => row.reservedTime },
   { header: 'Pessoas', kind: EXPORT_CELL_KIND.INTEGER, width: NARROW_WIDTH, value: (row) => row.guests },
+  // Masked on purpose: an export leaves the panel, so the whole document never goes into it.
+  { header: 'Documentos dos acompanhantes', kind: TEXT, width: WIDE_WIDTH, value: (row) => (row.companionDocumentsMasked.length > 0 ? row.companionDocumentsMasked.join(' | ') : null) },
   { header: 'Canal', kind: TEXT, width: NARROW_WIDTH, value: (row) => labelOf(EXPORT_LABEL.reservationChannel, row.channel) },
   { header: 'Status', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => labelOf(EXPORT_LABEL.reservationStatus, row.status) },
 ];

@@ -70,6 +70,8 @@ import { ReservationClaimsService } from '@/modules/guests/reservationClaims.ser
 import { buildAvailabilityRoutes } from '@/modules/reservations/availability.routes';
 import { buildReservationCompanionsRoutes } from '@/modules/reservations/reservationCompanions.routes';
 import { ReservationCompanionsService } from '@/modules/reservations/reservationCompanions.service';
+import { CnpjLookupService, type CnpjFetch } from '@/modules/reservations/cnpjLookup.service';
+import { ReservationBillingService } from '@/modules/reservations/reservationBilling.service';
 import { ReservationRescheduleService } from '@/modules/reservations/reservationReschedule.service';
 import { buildReservationsRoutes } from '@/modules/reservations/reservations.routes';
 import { ReservationsService } from '@/modules/reservations/reservations.service';
@@ -102,6 +104,8 @@ export type CreateApplicationParams = {
   readonly onFaviconChanged?: () => void;
   // Graph API base URL; tests point it at a local fake that records the sends.
   readonly graphBaseUrl?: string;
+  // CNPJ lookup transport (BrasilAPI); tests stub it so no company is ever queried.
+  readonly cnpjFetch?: CnpjFetch;
 };
 
 export type Application = {
@@ -158,6 +162,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const welcomeSticker = new WelcomeStickerService(database, tenantsService, mediaStore);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
   const companionsService = new ReservationCompanionsService(database, reservationsService);
+  const billingService = new ReservationBillingService(new CnpjLookupService(params.cnpjFetch ? { fetchFunction: params.cnpjFetch } : {}));
   const rescheduleService = new ReservationRescheduleService(database, reservationsService, params.now);
   const guestsService = new GuestsService(database, reservationsService, environment.GUEST_IDENTITY_PEPPER ?? '');
   guestsService.onAccountCreated = (account) => customersSync.linkQuietly({ tenantId: account.tenantId, phone: account.phone, name: account.name, email: account.email ?? undefined });
@@ -222,7 +227,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildMailRoutes({ database, environment, tenantsService, mediaStore }),
     ...buildMessageHistoryRoutes({ database, mail, history: messageHistory, templateLabels: new Map(buildTemplateDefinitions().map((definition) => [definition.key, definition.label])) }),
     ...buildStaffPasswordResetRoutes({ userModule, tenantsService, environment }),
-    ...buildGuestsRoutes({ passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, rescheduleService, tenantsService }),
+    ...buildGuestsRoutes({ passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, isProduction: resolveAppEnvironment(environment) === 'production' }));

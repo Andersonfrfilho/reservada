@@ -19,11 +19,16 @@ export const reservationCompanions = pgTable(
     childAge: integer('child_age'),
     dietaryNotes: varchar('dietary_notes', { length: 200 }).notNull().default(''),
     notes: varchar('notes', { length: 300 }).notNull().default(''),
+    // Asked only when the reservation is billed to a company. VARCHAR: 'cpf' | 'cnpj' | 'rg'. Stored as typed (normalized), never encrypted.
+    documentKind: varchar('document_kind', { length: 10 }),
+    documentValue: varchar('document_value', { length: 20 }),
+    phone: varchar('phone', { length: 20 }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index('reservation_companions_reservation_idx').on(table.reservationId, table.position),
+    check('reservation_companions_document_kind_check', sql`${table.documentKind} IS NULL OR ${table.documentKind} IN ('cpf', 'cnpj', 'rg')`),
     check('reservation_companions_age_group_check', sql`${table.ageGroup} IN ('adult', 'child')`),
     check('reservation_companions_child_age_check', sql`${table.childAge} IS NULL OR (${table.ageGroup} = 'child' AND ${table.childAge} BETWEEN 0 AND 17)`),
   ],

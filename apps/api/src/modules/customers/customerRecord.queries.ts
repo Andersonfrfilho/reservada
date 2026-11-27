@@ -64,6 +64,7 @@ export async function listRecordReservations(scope: RecordScope, params: Reserva
     scope.database.select({
       id: reservations.id, code: reservations.code, kind: reservations.kind, requestType: reservations.requestType, packageName: reservations.packageName,
       checkIn: reservations.checkIn, checkOut: reservations.checkOut, guests: reservations.guests, status: reservations.status, priceCents: products.priceInCents,
+      companyTradeName: reservations.billingTradeName,
     }).from(reservations).leftJoin(products, eq(products.id, reservations.packageId)).where(where)
       .orderBy(...buildOrderBy({ ...params, columns: { code: reservations.code, kind: reservations.kind, checkIn: reservations.checkIn, guests: reservations.guests, status: reservations.status }, fallback: [desc(reservations.checkIn), asc(reservations.id)] }))
       .limit(params.perPage).offset((params.page - 1) * params.perPage),

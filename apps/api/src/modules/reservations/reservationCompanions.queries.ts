@@ -4,12 +4,15 @@ import { asc, count, eq, inArray } from 'drizzle-orm';
 import type { DatabaseExecutor } from '@/infra/database/connection';
 import { reservationCompanions } from '@/infra/database/schema';
 
-import { toCompanionView, type CompanionView } from './reservationCompanion.types';
+import { maskCompanionDocument, toCompanionView, type CompanionDocumentKind, type CompanionRow, type CompanionView } from './reservationCompanion.types';
+
+export async function listCompanionRows(params: { readonly executor: DatabaseExecutor; readonly reservationId: string }): Promise<CompanionRow[]> {
+  return params.executor.select().from(reservationCompanions)
+    .where(eq(reservationCompanions.reservationId, params.reservationId)).orderBy(asc(reservationCompanions.position));
+}
 
 export async function listCompanionViews(params: { readonly executor: DatabaseExecutor; readonly reservationId: string }): Promise<CompanionView[]> {
-  const rows = await params.executor.select().from(reservationCompanions)
-    .where(eq(reservationCompanions.reservationId, params.reservationId)).orderBy(asc(reservationCompanions.position));
-  return rows.map(toCompanionView);
+  return (await listCompanionRows(params)).map(toCompanionView);
 }
 
 export async function countCompanionsByReservation(params: { readonly executor: DatabaseExecutor; readonly reservationIds: readonly string[] }): Promise<Map<string, number>> {
@@ -17,4 +20,19 @@ export async function countCompanionsByReservation(params: { readonly executor: 
   const rows = await params.executor.select({ reservationId: reservationCompanions.reservationId, total: count() }).from(reservationCompanions)
     .where(inArray(reservationCompanions.reservationId, [...params.reservationIds])).groupBy(reservationCompanions.reservationId);
   return new Map(rows.map((row) => [row.reservationId, row.total]));
+}
+
+// Masked documents only, in the companions' order: what a list or an export may carry.
+export async function listMaskedDocumentsByReservation(params: { readonly executor: DatabaseExecutor; readonly reservationIds: readonly string[] }): Promise<Map<string, string[]>> {
+  const documentsByReservation = new Map<string, string[]>();
+  if (params.reservationIds.length === 0) return documentsByReservation;
+  const rows = await params.executor.select({ reservationId: reservationCompanions.reservationId, kind: reservationCompanions.documentKind, value: reservationCompanions.documentValue })
+    .from(reservationCompanions).where(inArray(reservationCompanions.reservationId, [...params.reservationIds]))
+    .orderBy(asc(reservationCompanions.reservationId), asc(reservationCompanions.position));
+  for (const row of rows) {
+    if (!row.kind || !row.value) continue;
+    const masked = maskCompanionDocument({ kind: row.kind as CompanionDocumentKind, value: row.value });
+    documentsByReservation.set(row.reservationId, [...(documentsByReservation.get(row.reservationId) ?? []), masked]);
+  }
+  return documentsByReservation;
 }

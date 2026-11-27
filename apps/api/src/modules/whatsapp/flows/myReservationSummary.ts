@@ -36,6 +36,7 @@ export function buildMyReservationSummaryText(params: {
     [`*${RESERVATION_KIND_LABEL[row.kind] ?? row.kind}*`, describeReservationPackage(row)],
     [row.kind === 'lodging' ? '*📅 Estadia*' : '*📅 Quando*', ...whenLines({ row, occasions: params.occasions })],
     ['*🙋 Pessoas*', peopleLabel(row.guests), ...(hasCompanions ? [`Acompanhantes informados: ${params.companionsCount}`] : [])],
+    ...(row.billingKind === 'company' && row.billingTradeName ? [['*🏢 Empresa*', row.billingTradeName]] : []),
     ['*📌 Situação*', `${(STATUS_WORD[row.status] ?? row.status).replace(/^./, (letter) => letter.toUpperCase())}`],
     ...(params.address ? [['*📍 Local*', params.address]] : []),
   ];

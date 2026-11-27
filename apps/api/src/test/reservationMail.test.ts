@@ -68,9 +68,9 @@ describe('mails around a reservation', () => {
     const { guest, code } = await requestReservation();
     const receipt = await waitForMail((mail) => mail.toAddress === guest.guestEmail && mail.subject === `Recebemos seu pedido de reserva ${code}`);
     expect(receipt.html).toContain(code);
-    expect(receipt.html).not.toContain('<b>Souza');
+    expect(receipt.html).not.toContain('<b>souza');
     const notice = await waitForMail((mail) => mail.toAddress === OWNER && mail.subject === `Nova pré-reserva ${code}`);
-    expect(notice.html).toContain('&lt;b&gt;Souza');
+    expect(notice.html).toContain('&lt;b&gt;souza');
     expect(receipt.textBody).toContain(code);
     expect(receipt.textBody).not.toContain('<');
   });

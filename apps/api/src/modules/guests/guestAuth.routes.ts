@@ -6,6 +6,8 @@ import { createRateLimiter } from '@/infra/http/rateLimiter';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { isValidCpf } from '@/shared/text/cpf';
 
+import { normalizePersonName } from '@/shared/text/personName';
+
 import { PASSWORD_MAX_LENGTH } from './guestPassword';
 import type { GuestPasswordAuthService } from './guestPasswordAuth.service';
 import { GUEST_SESSION_COOKIE, GUEST_SESSION_COOKIE_PATH, GUEST_SESSION_TTL_SECONDS } from './guests.service';
@@ -42,7 +44,7 @@ export function buildGuestAuthRoutes(dependencies: GuestAuthRoutesDependencies):
   return [
     defineRoute({
       method: 'POST', path: '/v1/public/:slug/guests', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Criar conta do hóspede (nome, telefone, CPF, e-mail e senha)',
-      bodySchema: z.object({ name: z.string().trim().min(2, 'Informe o nome').max(120), phone: phoneSchema, cpf: cpfSchema, email: emailSchema, password: passwordSchema }),
+      bodySchema: z.object({ name: z.string().trim().min(2, 'Informe o nome').max(120).transform(normalizePersonName), phone: phoneSchema, cpf: cpfSchema, email: emailSchema, password: passwordSchema }),
       handler: async (context) => {
         throttle(context, context.body.phone);
         const tenant = await tenantOf(context);

@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { reservations } from '@/infra/database/schema';
 
+import { toBillingCompanyView, type BillingCompanyView, type BillingKind, type ResolvedBilling } from './reservationBilling.types';
+import type { PreparedCompanion } from './reservationCompanion.rules';
+
 export const RESERVATION_STATUSES = ['pending', 'confirmed', 'refused', 'cancelled'] as const;
 export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
 export const RESERVATION_CHANNELS = ['whatsapp', 'site', 'panel'] as const;
@@ -29,6 +32,9 @@ export type ReservationInput = {
   readonly guests: number;
   readonly notes: string;
   readonly reservedTime?: string | null;
+  // Only the site booking carries these; the company is already resolved (lookup done) and the companions already checked.
+  readonly billing?: ResolvedBilling | undefined;
+  readonly companions?: readonly PreparedCompanion[] | undefined;
 };
 
 export type ReservationView = {
@@ -51,6 +57,10 @@ export type ReservationView = {
   readonly reservedTime: string | null;
   readonly notes: string;
   readonly companionsCount: number;
+  readonly billingKind: BillingKind;
+  readonly company: BillingCompanyView | null;
+  // Masked documents of the companions (company bookings only), in order: what the list and its export may show.
+  readonly companionDocumentsMasked: readonly string[];
   readonly conversationId: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -69,6 +79,7 @@ export function toReservationView(params: {
   readonly conversationId: string | null;
   readonly phoneFormatted: string;
   readonly companionsCount: number;
+  readonly companionDocumentsMasked: readonly string[];
 }): ReservationView {
   const { row } = params;
   return {
@@ -91,6 +102,9 @@ export function toReservationView(params: {
     reservedTime: row.reservedTime,
     notes: row.notes,
     companionsCount: params.companionsCount,
+    billingKind: row.billingKind as BillingKind,
+    company: toBillingCompanyView(row),
+    companionDocumentsMasked: params.companionDocumentsMasked,
     conversationId: params.conversationId,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

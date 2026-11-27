@@ -7,6 +7,7 @@ import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
 import { seedExampleTenant } from '@/infra/database/seed';
+import type { CnpjFetch } from '@/modules/reservations/cnpjLookup.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
 // One message the fake Graph API accepted: `kind` is text, list or buttons; `body` is the text the contact reads.
@@ -124,7 +125,7 @@ function startFakeGraph(params: { readonly sent: SentMessage[]; readonly failure
   });
 }
 
-export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment> } = {}): Promise<TestContext> {
+export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch } = {}): Promise<TestContext> {
   const appEnvironment = { ...environment, ...options.environmentOverride };
   await resetDatabase();
   const sent: SentMessage[] = [];
@@ -142,6 +143,8 @@ export async function createTestContext(options: { readonly now?: () => Date; re
   }, realFetch) as typeof fetch;
   const application = createApplication({
     environment: appEnvironment, database, userModule: await createStaffUserModule({ database, environment: appEnvironment }), graphBaseUrl, ...(options.now ? { now: options.now } : {}),
+    // Never reach BrasilAPI from a test: without a stub every lookup is "unavailable".
+    cnpjFetch: options.cnpjFetch ?? (async () => { throw new TypeError('no network in tests'); }),
   });
   await application.initialize();
 

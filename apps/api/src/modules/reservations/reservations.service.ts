@@ -21,7 +21,10 @@ import { addDaysToIso } from '@/shared/time/dates';
 
 import { CHANGE_ORIGIN, diffReservationRows } from './reservationChanges';
 import type { CompanionView } from './reservationCompanion.types';
-import { countCompanionsByReservation, listCompanionViews } from './reservationCompanions.queries';
+import { countCompanionsByReservation, listCompanionViews, listMaskedDocumentsByReservation } from './reservationCompanions.queries';
+import { CompanionsLimitExceededError } from './reservationCompanions.errors';
+import { insertCompanions } from './reservationCompanions.service';
+import { BILLING_KIND, type BillingKind, type ResolvedBilling } from './reservationBilling.types';
 import {
   toReservationView, type AuditEntryView, type ReservationChannel, type ReservationInput, type ReservationKind, type ReservationRow,
   type ReservationRequestType, type ReservationStatus, type ReservationView,
@@ -66,6 +69,7 @@ export type ListReservationsParams = {
   readonly sortBy?: string | undefined;
   readonly sortDirection?: SortDirection | undefined;
   readonly kind?: readonly ReservationKind[] | undefined;
+  readonly billing?: readonly BillingKind[] | undefined;
   readonly search?: string | undefined;
   readonly from?: string | undefined;
   readonly to?: string | undefined;
@@ -89,6 +93,8 @@ export class ReservationsService {
     const executor = params.executor ?? this.database;
     const { input } = params;
     ensureDateOrder(input);
+    const companions = input.companions ?? [];
+    if (companions.length > input.guests - 1) throw new CompanionsLimitExceededError({ maximum: input.guests - 1 });
     const packageName = await this.resolvePackageName({ executor, tenantId: params.tenantId, packageId: input.packageId, guests: input.guests });
     const contact = await this.contactsRepository.upsert({ executor, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
     const row = await insertWithUniqueCode({
@@ -99,9 +105,10 @@ export class ReservationsService {
           channel: params.channel, kind: input.kind, requestType: params.requestType ?? 'reservation', packageId: input.packageId, packageName,
           guestName: input.guestName.trim(), guestPhone: contact.phone, guestEmail: input.guestEmail?.trim().toLowerCase() || null,
           checkIn: input.checkIn, checkOut: input.checkOut, guests: input.guests, reservedTime: input.reservedTime ?? null, notes: input.notes.trim(),
-          createdByStaffId: params.createdByStaffId ?? null,
+          createdByStaffId: params.createdByStaffId ?? null, ...billingColumns(input.billing),
         }).returning();
         if (!inserted) throw new NotFoundError('Reserva');
+        await insertCompanions({ executor: savepoint, tenantId: params.tenantId, reservationId: inserted.id, companions });
         return inserted;
       }),
     });
@@ -252,11 +259,21 @@ export class ReservationsService {
       .orderBy(contacts.id, desc(sessions.updatedAt));
     const conversationByContact = new Map(conversationRows.map((row) => [row.contactId, row.id]));
     const companionsByReservation = await countCompanionsByReservation({ executor, reservationIds: params.rows.map((row) => row.id) });
+    const companyRowIds = params.rows.filter((row) => row.billingKind === BILLING_KIND.COMPANY).map((row) => row.id);
+    const documentsByReservation = await listMaskedDocumentsByReservation({ executor, reservationIds: companyRowIds });
     return params.rows.map((row) => toReservationView({
       row, conversationId: row.contactId ? conversationByContact.get(row.contactId) ?? null : null, phoneFormatted: formatPhone(row.guestPhone),
-      companionsCount: companionsByReservation.get(row.id) ?? 0,
+      companionsCount: companionsByReservation.get(row.id) ?? 0, companionDocumentsMasked: documentsByReservation.get(row.id) ?? [],
     }));
   }
+}
+
+function billingColumns(billing: ResolvedBilling | undefined) {
+  if (!billing) return {};
+  return {
+    billingKind: BILLING_KIND.COMPANY, billingCnpj: billing.cnpj, billingLegalName: billing.legalName, billingTradeName: billing.tradeName,
+    billingCnpjStatus: billing.cnpjStatus, billingCnpjVerified: billing.isCnpjVerified, billingAddress: billing.address,
+  };
 }
 
 // A stay needs a departure after the arrival; an event is a single day (no departure) or ends no earlier than it starts.
@@ -273,9 +290,9 @@ const RESERVATION_SORT_COLUMNS = {
 function buildFilters(params: ListReservationsParams): SQL[] {
   const conditions: SQL[] = [eq(reservations.tenantId, params.tenantId)];
   conditions.push(...anyOf(reservations.status, params.status), ...anyOf(reservations.channel, params.channel));
-  conditions.push(...anyOf(reservations.kind, params.kind));
+  conditions.push(...anyOf(reservations.kind, params.kind), ...anyOf(reservations.billingKind, params.billing));
   conditions.push(...dateColumnInRange(reservations.checkIn, params));
-  const searchCondition = buildSearchCondition({ search: params.search, textColumns: [reservations.guestName, reservations.code], phoneColumn: reservations.guestPhone });
+  const searchCondition = buildSearchCondition({ search: params.search, textColumns: [reservations.guestName, reservations.code, reservations.billingTradeName, reservations.billingLegalName], phoneColumn: reservations.guestPhone });
   if (searchCondition) conditions.push(searchCondition);
   return conditions;
 }

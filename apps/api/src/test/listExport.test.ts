@@ -188,10 +188,10 @@ describe('the real lists', () => {
     expect(response.status).toBe(200);
     const [sheet] = await readXlsxFile(Buffer.from(await response.arrayBuffer()));
     expect(sheet?.sheet).toBe('Reservas');
-    expect(sheet?.data[0]).toEqual(['Código', 'Hóspede', 'Telefone', 'Tipo', 'Solicitação', 'Entrada', 'Saída', 'Horário', 'Pessoas', 'Canal', 'Status']);
+    expect(sheet?.data[0]).toEqual(['Código', 'Hóspede', 'Telefone', 'Empresa', 'Razão social', 'CNPJ', 'CNPJ verificado', 'Tipo', 'Solicitação', 'Entrada', 'Saída', 'Horário', 'Pessoas', 'Documentos dos acompanhantes', 'Canal', 'Status']);
     expect(sheet?.data.slice(1).map((row) => String(row[1]).replace(/^'/, ''))).toEqual(listed.map((row) => row.guestName));
-    expect(sheet?.data[1]?.slice(3, 5)).toEqual(['Hospedagem', 'Reserva']);
-    expect(sheet?.data[1]?.[8]).toBe(2);
+    expect(sheet?.data[1]?.slice(7, 9)).toEqual(['Hospedagem', 'Reserva']);
+    expect(sheet?.data[1]?.[12]).toBe(2);
   });
 
   test('page vs all on the real list, with the filter respected', async () => {

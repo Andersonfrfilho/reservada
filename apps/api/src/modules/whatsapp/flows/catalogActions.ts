@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { DynamicChoiceProvider } from '@adatechnology/meta-whatsapp-contracts';
 
-import { parseGuestLimit } from '@/modules/catalog/packageCapacity';
 import type { MenuItemView } from '@/modules/catalog/menuItems.service';
 import type { PackageCategory, PackageView } from '@/modules/catalog/packages.service';
 import { formatMoney } from '@/shared/text/formatters';
@@ -10,6 +9,7 @@ import { WEEKDAY_NAMES } from '@/shared/time/dates';
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
 import { isLocationFaq } from './frontDeskFlows';
+import { describeFromPrice, describeRuleLines, fitsRequest, isPackageFree, periodOf } from './packageFit';
 import { fillScheduleVariables } from './scheduleVariables';
 import { categoriesOf, listRow, pageOf, pluralize, readNumber, readText } from './flowContext';
 
@@ -17,26 +17,18 @@ const CATEGORY_EMOJI: Readonly<Record<PackageCategory, string>> = { lodging: '�
 const ALL_WEEKDAYS = 7;
 const TEXT_MESSAGE_LIMIT = 4000;
 
-// Same reading as the guest-limit validator: a package without a number in its capacity accepts any group.
-function holdsGuests(params: { readonly capacity: string; readonly guests: number | undefined }): boolean {
-  if (params.guests === undefined) return true;
-  const limit = parseGuestLimit(params.capacity);
-  return limit === undefined || params.guests <= limit;
-}
-
 export function describePackagePrice(params: { readonly item: PackageView; readonly quoteOnlyText: string }): string {
-  if (params.item.priceCents === null) return params.quoteOnlyText;
-  const price = formatMoney(params.item.priceCents);
-  return params.item.priceNote ? `${price} · ${params.item.priceNote}` : price;
+  return describeFromPrice(params);
 }
 
 function describePackage(params: { readonly item: PackageView; readonly quoteOnlyText: string }): string {
   const { item } = params;
   const lines = [`*${item.name}*`, `💰 ${describePackagePrice(params)}`];
   if (item.capacity) lines.push(`👥 ${item.capacity}`);
+  lines.push(...describeRuleLines({ item, category: item.category }));
   if (item.includes) lines.push('', item.includes);
   if (item.notes) lines.push('', `_${item.notes}_`);
-  return lines.join('\n');
+  return lines.join('\n').slice(0, TEXT_MESSAGE_LIMIT);
 }
 
 function describeServedDays(item: MenuItemView): string {
@@ -54,15 +46,27 @@ function describeDish(item: MenuItemView): string {
   return lines.join('\n');
 }
 
+// Packages whose units are held on the asked days are not offered (dates unknown: all of them).
+export async function filterAvailable(params: {
+  readonly services: BotFlowServices; readonly tenantId: string; readonly items: readonly PackageView[]; readonly checkIn: string | undefined; readonly checkOut: string | undefined;
+}): Promise<PackageView[]> {
+  const { checkIn } = params;
+  if (!checkIn) return [...params.items];
+  const free = await Promise.all(params.items.map((item) => isPackageFree({ reservationsService: params.services.reservationsService, tenantId: params.tenantId, item, checkIn, checkOut: params.checkOut })));
+  return params.items.filter((_item, index) => free[index]);
+}
+
 export function createCatalogProviders(services: BotFlowServices): ChoiceProviders {
   const { packagesService, menuItemsService, botSettings, botTexts } = services;
   const packagesProvider = (category: PackageCategory): DynamicChoiceProvider => async ({ session, context, page, pageSize }) => {
     const guests = readNumber(context, CONTEXT_KEY.GUESTS);
+    const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
     const [items, quoteOnlyText] = await Promise.all([
       packagesService.list({ tenantId: session.companyId, onlyActive: true, category }),
       botTexts.renderBotText({ tenantId: session.companyId, key: 'package_quote_only' }),
     ]);
-    const options = items.filter((item) => holdsGuests({ capacity: item.capacity, guests })).map((item) => listRow({
+    const fitting = await filterAvailable({ services, tenantId: session.companyId, items: items.filter((item) => fitsRequest({ item, guests, checkIn })), checkIn, checkOut: readText(context, CONTEXT_KEY.CHECK_OUT) });
+    const options = fitting.map((item) => listRow({
       id: item.id, title: `${CATEGORY_EMOJI[category]} ${item.name}`, description: describePackagePrice({ item, quoteOnlyText }),
     }));
     return pageOf({ options, page, pageSize });
@@ -96,7 +100,11 @@ export function createCatalogActions(services: BotFlowServices): FlowActions {
       ]);
       const item = items.find((candidate) => candidate.id === readText(context, CONTEXT_KEY.PACKAGE_ID));
       if (!item) return { next: String(node.actionParams?.['whenMissing'] ?? '') };
+      const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
+      // A fixed length (Friday → Sunday) moves the departure the guest typed to the package's own.
+      const period = checkIn ? periodOf({ item, checkIn, checkOut: readText(context, CONTEXT_KEY.CHECK_OUT) }) : undefined;
       return { context: {
+        ...(period && item.category === 'lodging' ? { [CONTEXT_KEY.CHECK_OUT]: period.checkOut } : {}),
         [CONTEXT_KEY.PACKAGE_NAME]: item.name, [CONTEXT_KEY.RESERVATION_KIND]: item.category,
         [CONTEXT_KEY.PACKAGE_URL]: `${services.siteUrl}/detalhe?id=${encodeURIComponent(item.id)}`,
         [CONTEXT_KEY.PACKAGE_DETAILS]: describePackage({ item, quoteOnlyText }),

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { parseGuestLimit } from '@/modules/catalog/packageCapacity';
+import { guestLimitOfPackage } from '@/modules/catalog/packageCapacity';
 import type { PackageCategory } from '@/modules/catalog/packages.service';
 import { NotFoundError } from '@/shared/errors/AppError';
 
@@ -43,13 +43,13 @@ export async function maximumPeople(params: {
   if (packageId && packageId !== UNKNOWN_PACKAGE_ID) {
     try {
       const chosen = await packagesService.findById({ tenantId: params.tenantId, packageId });
-      return parseGuestLimit(chosen.capacity) ?? MAXIMUM_GUESTS;
+      return guestLimitOfPackage(chosen) ?? MAXIMUM_GUESTS;
     } catch (error) {
       if (!(error instanceof NotFoundError)) throw error;
     }
   }
   const items = await packagesService.list({ tenantId: params.tenantId, onlyActive: true, category: packageCategoryOf(params) });
-  const limits = items.map((item) => parseGuestLimit(item.capacity));
+  const limits = items.map((item) => guestLimitOfPackage(item));
   if (limits.length === 0 || limits.some((limit) => limit === undefined)) return MAXIMUM_GUESTS;
   return Math.max(...limits.map((limit) => limit ?? 0));
 }

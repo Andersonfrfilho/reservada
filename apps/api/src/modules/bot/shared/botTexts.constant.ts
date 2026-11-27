@@ -493,6 +493,18 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Esse pacote comporta até {{capacity}} pessoas 👥 Pode me dizer outro número? Se for mais gente, é só chamar a equipe.',
     placeholders: ['{{capacity}}'],
   },
+  package_start_day: {
+    label: 'Pacote em outro dia da semana',
+    description: 'Quando a data escolhida não é um dia em que o pacote começa. {{allowedDays}} vira os dias permitidos (ex.: sexta).',
+    defaultBody: 'Esse pacote começa só em: {{allowedDays}} 📅 Pode me mandar outra data?',
+    placeholders: ['{{allowedDays}}'],
+  },
+  price_option_question: {
+    label: 'Pergunta da opção de hospedagem',
+    description: 'Quando o pacote tem preço por perfil (casal, casal com pet…): pergunta qual opção.',
+    defaultBody: 'Qual opção combina com vocês? 💛',
+    placeholders: [],
+  },
   invalid_time: {
     label: 'Horário inválido',
     description: 'Quando o horário não é entendido ou está fora do horário do prato.',

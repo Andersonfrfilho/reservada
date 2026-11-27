@@ -1,9 +1,12 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { FlowAnswerValidator } from '@adatechnology/meta-whatsapp-module';
 
-import { parseGuestLimit } from '@/modules/catalog/packageCapacity';
+import { guestLimitOfPackage } from '@/modules/catalog/packageCapacity';
 import type { PackageCategory, PackageView } from '@/modules/catalog/packages.service';
 import { botTextVariable } from '@/modules/notification/templates.constant';
+import { estimatePrice, isStartAllowed } from '@/shared/booking/packageBookingRules';
+import { PRICING_MODE } from '@/shared/booking/packageDetails.types';
+import { formatMoney } from '@/shared/text/formatters';
 import { NotFoundError } from '@/shared/errors/AppError';
 import { truncate } from '@/shared/text/normalizeText';
 import { daysBetweenIso } from '@/shared/time/holidays';
@@ -14,6 +17,8 @@ import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
 import { listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 import { loadOccasions } from './dateActions';
 import { loadTenantPlace } from './locationActions';
+import { filterAvailable } from './catalogActions';
+import { fitsRequest, periodOf, startDaysText } from './packageFit';
 import { buildReservationSummaryText, exceedsPackageWindow, findPackageWindow } from './summaryBuilders';
 
 const UNKNOWN_PACKAGE_ID = 'none';
@@ -21,7 +26,7 @@ const BUTTON_TITLE_LIMIT = 20;
 const BUTTON_EMOJI_SPACE = 3;
 const RESERVATION_KEYS_TO_CLEAR = [
   CONTEXT_KEY.RESERVATION_KIND, CONTEXT_KEY.PACKAGE_ID, CONTEXT_KEY.PACKAGE_NAME, CONTEXT_KEY.CHECK_IN, CONTEXT_KEY.CHECK_OUT,
-  CONTEXT_KEY.GUESTS, CONTEXT_KEY.GUEST_NAME, CONTEXT_KEY.NOTES, CONTEXT_KEY.RESERVATION_RECEIPT, CONTEXT_KEY.RESERVATION_CODE,
+  CONTEXT_KEY.GUESTS, CONTEXT_KEY.PRICE_OPTION, CONTEXT_KEY.GUEST_NAME, CONTEXT_KEY.NOTES, CONTEXT_KEY.RESERVATION_RECEIPT, CONTEXT_KEY.RESERVATION_CODE,
 ];
 
 // Only "not found" means the package is gone; any other failure (database, catalog) must surface, not read as "no package".
@@ -41,13 +46,20 @@ async function findPackageOrUndefined(params: {
 const kindOf = (context: Readonly<Record<string, unknown>>): PackageCategory =>
   (context[CONTEXT_KEY.RESERVATION_KIND] === 'event' ? 'event' : 'lodging');
 
-// The package is picked before the guests question; a number over what it holds is refused with the capacity in the retry text.
+// With a package already picked: a start day it does not take (spec 006) and a group over what it holds are refused,
+// with the allowed days or the capacity in the retry text.
 export function createGuestLimitValidator(services: Pick<BotFlowServices, 'packagesService' | 'botTexts'>): FlowAnswerValidator {
   return async ({ companyId, node, value, context }) => {
     const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
-    if (node.contextKey !== CONTEXT_KEY.GUESTS || !packageId || packageId === UNKNOWN_PACKAGE_ID || typeof value !== 'number') return undefined;
+    if (!packageId || packageId === UNKNOWN_PACKAGE_ID) return undefined;
+    if (node.contextKey === CONTEXT_KEY.CHECK_IN && typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      const picked = await findPackageOrUndefined({ packagesService: services.packagesService, tenantId: companyId, packageId });
+      if (!picked || isStartAllowed(picked.details.booking, value)) return undefined;
+      return { isValid: false, message: await services.botTexts.renderBotText({ tenantId: companyId, key: 'package_start_day', variables: { allowedDays: startDaysText(picked) } }) };
+    }
+    if (node.contextKey !== CONTEXT_KEY.GUESTS || typeof value !== 'number') return undefined;
     const chosen = await findPackageOrUndefined({ packagesService: services.packagesService, tenantId: companyId, packageId });
-    const limit = chosen ? parseGuestLimit(chosen.capacity) : undefined;
+    const limit = chosen ? guestLimitOfPackage(chosen) : undefined;
     if (limit === undefined || value <= limit) return undefined;
     const message = await services.botTexts.renderBotText({ tenantId: companyId, key: 'over_capacity', variables: { capacity: String(limit) } });
     return { isValid: false, message };
@@ -58,11 +70,20 @@ export function createReservationProviders(services: BotFlowServices): ChoicePro
   return {
     [CHOICE_PROVIDER.RESERVATION_PACKAGES]: async ({ session, context, page, pageSize }) => {
       const items = await services.packagesService.list({ tenantId: session.companyId, onlyActive: true, category: kindOf(context) });
+      const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
+      const fitting = items.filter((item) => fitsRequest({ item, guests: readNumber(context, CONTEXT_KEY.GUESTS), checkIn }));
+      const available = await filterAvailable({ services, tenantId: session.companyId, items: fitting, checkIn, checkOut: readText(context, CONTEXT_KEY.CHECK_OUT) });
       const options = [
-        ...items.map((item) => listRow({ id: item.id, title: `📦 ${item.name}` })),
+        ...available.map((item) => listRow({ id: item.id, title: `📦 ${item.name}` })),
         listRow({ id: UNKNOWN_PACKAGE_ID, title: '🤷 Ainda não sei' }),
       ];
       return pageOf({ options, page, pageSize });
+    },
+    [CHOICE_PROVIDER.PRICE_OPTIONS]: async ({ session, context, page, pageSize }) => {
+      const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
+      const chosen = packageId && packageId !== UNKNOWN_PACKAGE_ID ? await findPackageOrUndefined({ packagesService: services.packagesService, tenantId: session.companyId, packageId }) : undefined;
+      const profiles = chosen?.details.pricing.mode === PRICING_MODE.PROFILE ? chosen.details.pricing.profiles : [];
+      return pageOf({ options: profiles.map((profile) => listRow({ id: profile.key, title: profile.label, description: formatMoney(profile.priceCents) })), page, pageSize });
     },
   };
 }
@@ -103,6 +124,20 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const item = items.find((candidate) => candidate.id === packageId);
       return { context: { [CONTEXT_KEY.PACKAGE_ID]: item?.id ?? null, [CONTEXT_KEY.PACKAGE_NAME]: item?.name ?? null } };
     },
+    // A package of fixed length (Friday → Sunday) needs no departure question: it is set here and the question is skipped.
+    [FLOW_ACTION.APPLY_FIXED_LENGTH]: async ({ session, context }) => {
+      const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
+      const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
+      const chosen = packageId && packageId !== UNKNOWN_PACKAGE_ID ? await findPackageOrUndefined({ packagesService, tenantId: session.companyId, packageId }) : undefined;
+      if (!chosen || !checkIn || chosen.category !== 'lodging' || chosen.details.booking.nights === null) return { context: { [CONTEXT_KEY.CHECK_PASSED]: false } };
+      return { context: passedCheck({ [CONTEXT_KEY.CHECK_OUT]: periodOf({ item: chosen, checkIn, checkOut: undefined }).checkOut }) };
+    },
+    [FLOW_ACTION.CHECK_PRICE_OPTIONS]: async ({ session, context }) => {
+      const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
+      const chosen = packageId && packageId !== UNKNOWN_PACKAGE_ID ? await findPackageOrUndefined({ packagesService, tenantId: session.companyId, packageId }) : undefined;
+      const hasProfiles = chosen?.details.pricing.mode === PRICING_MODE.PROFILE && chosen.details.pricing.profiles.length > 0;
+      return { context: { [CONTEXT_KEY.CHECK_PASSED]: hasProfiles, ...(hasProfiles ? {} : { [CONTEXT_KEY.PRICE_OPTION]: null }) } };
+    },
     [FLOW_ACTION.PREPARE_GUEST_NAME]: async ({ session }) => {
       const name = await contactName({ tenantId: session.companyId, phone: session.whatsappNumber });
       const firstName = name?.trim().split(/\s+/)[0];
@@ -118,7 +153,12 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
       const chosen = packageId && packageId !== UNKNOWN_PACKAGE_ID ? await findPackageOrUndefined({ packagesService, tenantId, packageId }) : undefined;
       const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
-      const checkOut = kindOf(context) === 'lodging' ? readText(context, CONTEXT_KEY.CHECK_OUT) : undefined;
+      const period = chosen && checkIn ? periodOf({ item: chosen, checkIn, checkOut: readText(context, CONTEXT_KEY.CHECK_OUT) }) : undefined;
+      const checkOut = kindOf(context) === 'lodging' ? readText(context, CONTEXT_KEY.CHECK_OUT) : period?.checkOut ?? undefined;
+      const estimate = chosen && checkIn ? estimatePrice({
+        pricing: chosen.details.pricing, kind: chosen.category, checkIn, checkOut: period?.checkOut ?? null,
+        optionKey: readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null,
+      }) : undefined;
       const isoDates = [checkIn, checkOut].filter((date): date is string => Boolean(date));
       const [occasions, place] = await Promise.all([loadOccasions({ services, tenantId, isoDates }), loadTenantPlace({ services, tenantId })]);
       const nights = checkIn && checkOut ? daysBetweenIso({ from: checkIn, to: checkOut }) : 0;
@@ -126,7 +166,10 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const windowNote = exceedsPackageWindow({ window, nights }) && window
         ? await botTexts.renderBotText({ tenantId, key: 'summary_window_note', variables: { windowFrom: window.fromName, windowTo: window.toName } })
         : undefined;
-      const receipt = buildReservationSummaryText({ context, item: chosen, kind: kindOf(context), occasions, address: place.address, ...(windowNote ? { windowNote } : {}) });
+      const receipt = buildReservationSummaryText({
+        context, item: chosen, kind: kindOf(context), occasions, address: place.address, ...(windowNote ? { windowNote } : {}),
+        ...(estimate ? { estimate } : {}), ...(checkOut && kindOf(context) === 'event' ? { eventEnd: checkOut } : {}),
+      });
       return { context: { [CONTEXT_KEY.RESERVATION_RECEIPT]: receipt } };
     },
     [FLOW_ACTION.CREATE_RESERVATION_REQUEST]: async ({ node, session, context }) => {
@@ -138,10 +181,11 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       if (!parsed.success) return { next: String(node.actionParams?.['whenIncomplete'] ?? '') };
       const { checkIn, checkOut, guests, guestName, notes } = parsed.data;
       const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID) ?? null;
+      const priceOptionKey = readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null;
       const reservation = await reservationsService.create({
         tenantId: session.companyId, channel: 'whatsapp',
         input: {
-          kind, packageId, guestName,
+          kind, packageId: packageId === UNKNOWN_PACKAGE_ID ? null : packageId, guestName, priceOptionKey,
           // "+" keeps the number as WhatsApp sent it (simulator numbers start with 0).
           guestPhone: `+${session.whatsappNumber}`, guestEmail: null, checkIn, checkOut, guests, notes,
         },

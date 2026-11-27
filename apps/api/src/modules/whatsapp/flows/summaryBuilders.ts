@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { PackageCategory, PackageView } from '@/modules/catalog/packages.service';
+import { describeSchedule, type PriceEstimate } from '@/shared/booking/packageBookingRules';
 import { formatMoney } from '@/shared/text/formatters';
 import { WEEKDAY_NAMES, formatIsoDateBr, weekdayOf } from '@/shared/time/dates';
 import { daysBetweenIso, type DateOccasion } from '@/shared/time/holidays';
@@ -47,7 +48,9 @@ export function exceedsPackageWindow(params: { readonly window: ReturnType<typeo
   return params.nights > allowedNights;
 }
 
-function describePrice(item: PackageView | undefined): string[] {
+function describePrice(item: PackageView | undefined, estimate: PriceEstimate | undefined): string[] {
+  const finalNote = `_${FINAL_VALUE_NOTE[0]?.toUpperCase()}${FINAL_VALUE_NOTE.slice(1)}_`;
+  if (estimate) return [`${estimate.optionLabel ? `${estimate.optionLabel}: ` : 'Estimativa: '}*${formatMoney(estimate.totalCents)}*`, finalNote];
   if (!item || item.priceCents === null) return [PRICE_ON_REQUEST];
   const label = PER_NIGHT_NOTE.test(item.priceNote) ? 'Diária a partir de' : 'A partir de';
   return [`${label} *${formatMoney(item.priceCents)}*`, `_${FINAL_VALUE_NOTE[0]?.toUpperCase()}${FINAL_VALUE_NOTE.slice(1)}_`];
@@ -76,6 +79,9 @@ export function buildReservationSummaryText(params: {
   readonly occasions: Occasions;
   readonly address: string;
   readonly windowNote?: string;
+  // Spec 006: the estimate from the package price rules, and the last day of an event of fixed length.
+  readonly estimate?: PriceEstimate;
+  readonly eventEnd?: string;
 }): string {
   const { context, kind, occasions } = params;
   const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
@@ -83,13 +89,18 @@ export function buildReservationSummaryText(params: {
   const guests = readNumber(context, CONTEXT_KEY.GUESTS) ?? 0;
   const notes = readText(context, CONTEXT_KEY.NOTES);
   const nights = checkIn && checkOut ? daysBetweenIso({ from: checkIn, to: checkOut }) : 0;
+  const schedule = params.item ? describeSchedule({ rules: params.item.details.booking, kind }) : '';
   const when = kind === 'event'
-    ? ['*📅 Data*', ...(checkIn ? [describeSummaryDate({ isoDate: checkIn, occasions })] : [])]
+    ? [
+      '*📅 Data*', ...(checkIn ? [describeSummaryDate({ isoDate: checkIn, occasions })] : []),
+      ...(params.eventEnd ? [`Até: ${describeSummaryDate({ isoDate: params.eventEnd, occasions })}`] : []), ...(schedule ? [`🕒 ${schedule}`] : []),
+    ]
     : [
       '*📅 Estadia*',
       ...(checkIn ? [`Entrada: ${describeSummaryDate({ isoDate: checkIn, occasions })}`] : []),
       ...(checkOut ? [`Saída: ${describeSummaryDate({ isoDate: checkOut, occasions })}`] : []),
       ...(nights > 0 ? [`${nights} ${pluralize({ count: nights, one: 'noite', many: 'noites' })}`] : []),
+      ...(schedule ? [`🕒 ${schedule}`] : []),
       ...(params.windowNote ? [params.windowNote] : []),
     ];
   const who = [
@@ -99,7 +110,7 @@ export function buildReservationSummaryText(params: {
     ...(notes ? [`Observação: ${notes}`] : []),
   ];
   const blocks = [
-    packageBlock(params.item, readText(context, CONTEXT_KEY.PACKAGE_NAME)), when, who, ['*💰 Valor*', ...describePrice(params.item)],
+    packageBlock(params.item, readText(context, CONTEXT_KEY.PACKAGE_NAME)), when, who, ['*💰 Valor*', ...describePrice(params.item, params.estimate)],
     ...(params.address ? [['*📍 Local*', params.address]] : []),
   ];
   return ['*Resumo da reserva*', ...blocks.map(block)].join('\n\n');

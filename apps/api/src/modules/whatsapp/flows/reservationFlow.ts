@@ -29,7 +29,7 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       }),
       // Dates and people already answered before the package list are not asked again.
       has_dates: conditionNode({
-        id: 'has_dates', contextKey: CONTEXT_KEY.DATES_KNOWN, value: 'true', whenTrue: 'prepare_name', whenFalse: 'date_by_kind',
+        id: 'has_dates', contextKey: CONTEXT_KEY.DATES_KNOWN, value: 'true', whenTrue: 'price_check', whenFalse: 'date_by_kind',
       }),
       kind: choiceNode({
         id: 'kind', question: texts.reservation_ask_kind, options: [['lodging', '🏡 Hospedagem'], ['event', '🎉 Evento']],
@@ -51,7 +51,10 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         id: 'checkin', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_IN, question: texts.reservation_ask_checkin,
         validation: { minDate: 'today' }, next: 'checkin_confirm',
       }),
-      ...dateConfirmationNodes({ id: 'checkin', role: 'checkIn', contextKey: CONTEXT_KEY.CHECK_IN, next: 'checkout' }),
+      ...dateConfirmationNodes({ id: 'checkin', role: 'checkIn', contextKey: CONTEXT_KEY.CHECK_IN, next: 'fixed_length' }),
+      // A package of fixed length (Friday → Sunday) sets the departure itself.
+      fixed_length: actionNode({ id: 'fixed_length', kind: FLOW_ACTION.APPLY_FIXED_LENGTH, next: 'fixed_length_ok' }),
+      fixed_length_ok: checkNode({ id: 'fixed_length_ok', whenPassed: 'guests', whenFailed: 'checkout' }),
       checkout: questionNode({
         id: 'checkout', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_OUT, question: texts.reservation_ask_checkout,
         validation: { minDate: 'today', afterContextKey: CONTEXT_KEY.CHECK_IN }, next: 'checkout_confirm',
@@ -63,7 +66,14 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       }),
       ...dateConfirmationNodes({ id: 'event_date', role: 'event', contextKey: CONTEXT_KEY.CHECK_IN, next: 'guests' }),
       ...peopleQuestionNodes({
-        id: 'guests', texts, contextKey: CONTEXT_KEY.GUESTS, category: 'reservation', question: texts.reservation_ask_guests, next: 'prepare_name',
+        id: 'guests', texts, contextKey: CONTEXT_KEY.GUESTS, category: 'reservation', question: texts.reservation_ask_guests, next: 'price_check',
+      }),
+      // Packages priced by occupancy profile (casal, casal com pet…) ask which one.
+      price_check: actionNode({ id: 'price_check', kind: FLOW_ACTION.CHECK_PRICE_OPTIONS, next: 'price_ok' }),
+      price_ok: checkNode({ id: 'price_ok', whenPassed: 'price_option', whenFailed: 'prepare_name' }),
+      price_option: dynamicChoiceNode({
+        id: 'price_option', provider: CHOICE_PROVIDER.PRICE_OPTIONS, contextKey: CONTEXT_KEY.PRICE_OPTION, question: texts.price_option_question,
+        listButtonLabel: 'Ver opções', fallback: texts.fallback, next: 'prepare_name',
       }),
       prepare_name: actionNode({ id: 'prepare_name', kind: FLOW_ACTION.PREPARE_GUEST_NAME, next: 'name_known' }),
       name_known: checkNode({ id: 'name_known', whenPassed: 'name', whenFailed: 'name_typed' }),
@@ -105,7 +115,9 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         id: 'fix_checkin', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_IN, question: texts.reservation_ask_checkin,
         validation: { minDate: 'today' }, next: 'fix_checkin_confirm',
       }),
-      ...dateConfirmationNodes({ id: 'fix_checkin', role: 'checkIn', contextKey: CONTEXT_KEY.CHECK_IN, next: 'fix_checkout' }),
+      ...dateConfirmationNodes({ id: 'fix_checkin', role: 'checkIn', contextKey: CONTEXT_KEY.CHECK_IN, next: 'fix_fixed_length' }),
+      fix_fixed_length: actionNode({ id: 'fix_fixed_length', kind: FLOW_ACTION.APPLY_FIXED_LENGTH, next: 'fix_fixed_length_ok' }),
+      fix_fixed_length_ok: checkNode({ id: 'fix_fixed_length_ok', whenPassed: 'build_summary', whenFailed: 'fix_checkout' }),
       fix_checkout: questionNode({
         id: 'fix_checkout', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_OUT, question: texts.reservation_ask_checkout,
         validation: { minDate: 'today', afterContextKey: CONTEXT_KEY.CHECK_IN }, next: 'fix_checkout_confirm',
@@ -127,7 +139,13 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         id: 'fix_package', provider: CHOICE_PROVIDER.RESERVATION_PACKAGES, contextKey: CONTEXT_KEY.PACKAGE_ID, question: texts.reservation_ask_package,
         listButtonLabel: 'Ver pacotes', fallback: texts.fallback, next: 'fix_set_package',
       }),
-      fix_set_package: actionNode({ id: 'fix_set_package', kind: FLOW_ACTION.SET_RESERVATION_PACKAGE, next: 'build_summary' }),
+      fix_set_package: actionNode({ id: 'fix_set_package', kind: FLOW_ACTION.SET_RESERVATION_PACKAGE, next: 'fix_price_check' }),
+      fix_price_check: actionNode({ id: 'fix_price_check', kind: FLOW_ACTION.CHECK_PRICE_OPTIONS, next: 'fix_price_ok' }),
+      fix_price_ok: checkNode({ id: 'fix_price_ok', whenPassed: 'fix_price_option', whenFailed: 'build_summary' }),
+      fix_price_option: dynamicChoiceNode({
+        id: 'fix_price_option', provider: CHOICE_PROVIDER.PRICE_OPTIONS, contextKey: CONTEXT_KEY.PRICE_OPTION, question: texts.price_option_question,
+        listButtonLabel: 'Ver opções', fallback: texts.fallback, next: 'build_summary',
+      }),
       restart: setContextNode({ id: 'restart', values: { [CONTEXT_KEY.RESERVATION_PRESET]: false }, next: 'start' }),
       create: { ...actionNode({ id: 'create', kind: FLOW_ACTION.CREATE_RESERVATION_REQUEST, params: { whenIncomplete: 'restart' }, next: 'confirmed' }), possibleNext: ['restart'] },
       confirmed: messageNode({ id: 'confirmed', text: texts.reservation_confirmed, next: 'confirmed_code' }),

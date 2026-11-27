@@ -15,6 +15,8 @@ import type { PackagesService } from '@/modules/catalog/packages.service';
 import { maskEmail } from '@/modules/security/securityAudit';
 
 import { LOGO_CONTENT_ID } from './mail.constant';
+import { buildMailContact } from './mailLayout';
+import { joinSitePath } from '@/modules/site/sitePath';
 import { MAIL_ASSET_KIND, buildMailAssetUrl, isValidMailAssetSignature, type MailAssetKind } from './mailAssets';
 import { TEMPLATE_PREVIEW_TTL_SECONDS, TemplatePreviewStore, renderTemplatePreview } from './mailTemplatePreview';
 import { buildReservationCalendar } from './reservationCalendar';
@@ -123,9 +125,10 @@ export function buildMailRoutes(dependencies: MailRoutesDependencies): RouteDefi
         const [firstPackage] = await packagesService.list({ tenantId, onlyActive: true });
         const logo = await findEmailLogo({ tenantsService, mediaStore, tenantId });
         const secret = environment.JWT_SECRET;
+        const mailSiteUrl = `${environment.PUBLIC_BASE_URL.replace(/\/$/, '')}${joinSitePath({ basePath: environment.SITE_BASE_PATH, path: '/' })}`;
         const logoUrl = logo ? buildMailAssetUrl({ secret, baseUrl: '', kind: MAIL_ASSET_KIND.LOGO, id: tenant.id, ttlSeconds: TEMPLATE_PREVIEW_TTL_SECONDS }) : undefined;
         const rendered = await renderTemplatePreview({
-          key: context.body.key, subject: context.body.subject ?? '', body: context.body.body, tenant: { name: tenant.name, primaryColor: tenant.siteSettings.theme?.primaryColor },
+          key: context.body.key, subject: context.body.subject ?? '', body: context.body.body, tenant: { name: tenant.name, primaryColor: tenant.siteSettings.theme?.primaryColor, contact: buildMailContact({ siteSettings: tenant.siteSettings, siteUrl: mailSiteUrl }) },
           packageName: firstPackage?.name, logoUrl, buttonUrl: `${environment.PUBLIC_BASE_URL.replace(/\/$/, '')}/conta`,
         });
         const previewId = previews.put(rendered.html);

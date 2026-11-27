@@ -1,36 +1,194 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { escapeEmailHtml, renderEmailLogoHtml, type EmailLogo } from '@adatechnology/notification-contracts';
 
-const FONT = 'font-family:Arial,Helvetica,sans-serif';
+import type { SiteSettings } from '@/infra/database/schema';
+
+import {
+  EMAIL_FONT, readableTextOn, renderEmailButton, renderEmailRawLink, renderEmailSummaryCard, renderEmailTable, renderEmailTextLinks, safeHttpUrl,
+  type EmailLink, type EmailPill, type EmailSummaryRow,
+} from './emailBlocks';
+import { MAIL_TEMPLATE_KEY } from './mail.constant';
+
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 export const DEFAULT_BRAND_COLOR = '#2f5d4a';
+const PLATFORM_LINE_PREFIX = 'Plataforma Reservada — uma solução ';
+const ADA_URL = 'https://adatechnology.com.br';
+const WHATSAPP_PREFIX_LENGTH = 2;
+const WHATSAPP_AREA_CODE_LENGTH = 2;
+
+export type MailKind = 'guest' | 'staff' | 'account';
+export type MailButton = { readonly label: string; readonly url: string };
+export type MailContact = {
+  readonly locationText?: string | undefined;
+  readonly whatsappDigits?: string | undefined;
+  readonly siteUrl?: string | undefined;
+  readonly routeUrl?: string | undefined;
+  readonly socials: readonly EmailLink[];
+};
+export type ReservationListItem = { readonly code: string; readonly guestName: string; readonly packageName: string | null; readonly guests: number };
 
 export function safeBrandColor(color: string | undefined): string {
   return color && HEX_COLOR.test(color) ? color : DEFAULT_BRAND_COLOR;
 }
 
+export function mailKindOf(templateKey: string): MailKind {
+  if (templateKey.startsWith('mail.staff.')) return 'staff';
+  if (templateKey.startsWith('mail.account.')) return 'account';
+  return 'guest';
+}
+
+const SOCIAL_LABELS: readonly (readonly [keyof SiteSettings['socialLinks'], string])[] = [
+  ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['x', 'X'], ['linkedin', 'LinkedIn'],
+];
+
+// What the footer shows about the company: only what the owner filled in at Painel > Empresa/Site, nothing invented.
+export function buildMailContact(params: { readonly siteSettings: SiteSettings; readonly siteUrl: string | undefined }): MailContact {
+  const { siteSettings } = params;
+  const place = [siteSettings.cityLabel, siteSettings.regionLabel].filter((part): part is string => Boolean(part?.trim())).join(' · ');
+  const socials = SOCIAL_LABELS.flatMap(([network, label]) => {
+    const url = siteSettings.socialLinks[network];
+    return typeof url === 'string' && url ? [{ label, url }] : [];
+  });
+  return {
+    locationText: place || undefined, whatsappDigits: siteSettings.socialLinks.whatsapp || undefined,
+    siteUrl: params.siteUrl, routeUrl: siteSettings.location?.routeUrl, socials,
+  };
+}
+
+function formatWhatsapp(digits: string): string {
+  const local = digits.slice(WHATSAPP_PREFIX_LENGTH + WHATSAPP_AREA_CODE_LENGTH);
+  const split = local.length - 4;
+  return `+${digits.slice(0, WHATSAPP_PREFIX_LENGTH)} (${digits.slice(WHATSAPP_PREFIX_LENGTH, WHATSAPP_PREFIX_LENGTH + WHATSAPP_AREA_CODE_LENGTH)}) ${local.slice(0, split)}-${local.slice(split)}`;
+}
+
 // System-built HTML (rule: variables that need HTML are assembled here, escaped, never typed by whoever edits the model).
 export function buildHeaderHtml(params: { readonly tenantName: string; readonly brandColor: string; readonly logo: EmailLogo }): string {
   const logo = renderEmailLogoHtml({ displayName: params.tenantName, logo: params.logo });
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${params.brandColor}"><tr><td style="padding:16px 28px" width="56">${logo}</td><td style="padding:16px 28px 16px 0;${FONT};font-size:18px;color:#ffffff"><strong>${escapeEmailHtml(params.tenantName)}</strong></td></tr></table>`;
+  const textColor = readableTextOn(params.brandColor);
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${params.brandColor}"><tr><td class="px" width="56" valign="middle" style="padding:20px 0 20px 36px">${logo}</td><td valign="middle" style="padding:20px 36px 20px 16px;${EMAIL_FONT};font-size:20px;line-height:26px;color:${textColor}"><strong>${escapeEmailHtml(params.tenantName)}</strong></td></tr></table>`;
 }
 
-export type MailButton = { readonly label: string; readonly url: string };
+export type MailButtonsParams = { readonly buttons: readonly MailButton[]; readonly brandColor: string; readonly showRawLink?: boolean | undefined };
 
-export function buildButtonsHtml(params: { readonly buttons: readonly MailButton[]; readonly brandColor: string }): string {
-  return params.buttons.map((button) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 10px"><tr><td style="background:${params.brandColor}"><a href="${escapeEmailHtml(button.url)}" style="display:inline-block;padding:12px 22px;${FONT};font-size:15px;color:#ffffff;text-decoration:none"><strong>${escapeEmailHtml(button.label)}</strong></a></td></tr></table>`).join('');
+// First button is the main action (solid, full width on phones); the others are plain text links under it.
+export function buildButtonsHtml(params: MailButtonsParams): string {
+  const [primary, ...others] = params.buttons;
+  if (!primary) return '';
+  const button = renderEmailButton({ label: primary.label, url: primary.url, color: params.brandColor });
+  const raw = params.showRawLink ? renderEmailRawLink({ url: primary.url, caption: 'Se o botão não abrir, copie e cole este endereço no navegador:' }) : '';
+  const links = renderEmailTextLinks({ links: others, color: params.brandColor });
+  return `${button}${links}${raw}`;
 }
 
-export function buildFooterHtml(params: { readonly tenantName: string; readonly note?: string }): string {
-  const note = params.note ? `<br>${escapeEmailHtml(params.note)}` : '';
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:18px 28px;border-top:1px solid #e3e0d8;${FONT};font-size:12px;line-height:18px;color:#6b756f">${escapeEmailHtml(params.tenantName)}${note}</td></tr></table>`;
+function externalLink(params: { readonly url: string; readonly label: string }): string {
+  return `<a href="${escapeEmailHtml(params.url)}" target="_blank" style="color:#2b3a33;text-decoration:underline">${escapeEmailHtml(params.label)}</a>`;
 }
 
-// The three HTML variables the system builds for every e-mail; sending and the editor preview both come through here, so they cannot drift apart.
-export function buildSystemHtmlVariables(params: { readonly tenantName: string; readonly brandColor: string; readonly logo: EmailLogo; readonly buttons: readonly MailButton[]; readonly buttonHtml?: string | undefined }): { readonly logoHtml: string; readonly buttonHtml: string; readonly footerHtml: string } {
+function buildContactLines(contact: MailContact, brandColor: string): string {
+  const parts: string[] = [];
+  if (contact.locationText) parts.push(`📍 ${escapeEmailHtml(contact.locationText)}`);
+  if (contact.whatsappDigits) parts.push(`💬 ${externalLink({ url: `https://wa.me/${contact.whatsappDigits}`, label: `WhatsApp ${formatWhatsapp(contact.whatsappDigits)}` })}`);
+  const site = safeHttpUrl(contact.siteUrl);
+  if (site) parts.push(`🌐 ${externalLink({ url: site, label: site.replace(/^https?:\/\//, '').replace(/\/$/, '') })}`);
+  const route = safeHttpUrl(contact.routeUrl);
+  if (route) parts.push(`🧭 ${externalLink({ url: route, label: 'Como chegar' })}`);
+  const rows = parts.map((part) => `<p style="margin:0 0 6px;${EMAIL_FONT};font-size:14px;line-height:21px;color:#2b3a33">${part}</p>`).join('');
+  const socials = renderEmailTextLinks({ links: contact.socials, color: brandColor });
+  return `${rows}${socials ? `<div style="margin-top:10px">${socials}</div>` : ''}`;
+}
+
+const LEGAL_LINE = {
+  guest: 'Você recebeu este e-mail por causa de uma reserva ou pedido feito no site ou no WhatsApp.',
+  account: 'Você recebeu este e-mail porque alguém usou o seu endereço na conta do site.',
+  staff: 'Aviso interno: você recebe por ser dono ou gerente. Não responda a este e-mail com dados de clientes.',
+} as const;
+
+export function buildFooterHtml(params: { readonly tenantName: string; readonly kind: MailKind; readonly brandColor: string; readonly contact?: MailContact | undefined; readonly note?: string | undefined; readonly year?: number | undefined }): string {
+  const year = params.year ?? new Date().getFullYear();
+  const contact = params.kind === 'staff' || !params.contact ? '' : buildContactLines(params.contact, params.brandColor);
+  const name = params.kind === 'staff' ? '' : `<p style="margin:0 0 12px;${EMAIL_FONT};font-size:15px;line-height:22px;color:#16231d"><strong>${escapeEmailHtml(params.tenantName)}</strong></p>`;
+  const note = params.note ? `<p style="margin:0 0 8px;${EMAIL_FONT};font-size:13px;line-height:19px;color:#4d5a53">${escapeEmailHtml(params.note)}</p>` : '';
+  const legal = `<p style="margin:${contact ? '16px' : '0'} 0 6px;${EMAIL_FONT};font-size:13px;line-height:19px;color:#4d5a53">${escapeEmailHtml(LEGAL_LINE[params.kind])}<br>© ${year} ${escapeEmailHtml(params.tenantName)}. Todos os direitos reservados.</p>`;
+  const platform = `<p style="margin:0;${EMAIL_FONT};font-size:13px;line-height:19px;color:#4d5a53">${PLATFORM_LINE_PREFIX}<a href="${ADA_URL}" target="_blank" rel="noreferrer" style="color:#4d5a53;text-decoration:underline">Ada Technology</a></p>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f3f5f1;border-top:1px solid #dfe3dc"><tr><td class="px" style="padding:${params.kind === 'staff' ? '20px 36px' : '28px 36px'}">${name}${contact}${note}${legal}${platform}</td></tr></table>`;
+}
+
+type PillSpec = EmailPill | undefined;
+
+function pillFor(templateKey: string, values: Readonly<Record<string, string>>): PillSpec {
+  const label = values['statusLabel'];
+  switch (templateKey) {
+    case MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED:
+    case MAIL_TEMPLATE_KEY.STAFF_NEW_PREBOOKING:
+      return { label: label ?? 'Aguardando confirmação', tone: 'warning' };
+    case MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED:
+    case MAIL_TEMPLATE_KEY.GUEST_REMINDER:
+      return { label: label ?? 'Confirmada', tone: 'success' };
+    case MAIL_TEMPLATE_KEY.GUEST_RESERVATION_RESCHEDULED:
+    case MAIL_TEMPLATE_KEY.STAFF_GUEST_RESCHEDULED:
+      return { label: label ?? 'Data alterada', tone: 'info' };
+    case MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED:
+      return { label: label ?? 'Cancelada', tone: 'danger' };
+    default:
+      return undefined;
+  }
+}
+
+function peopleText(count: string): string {
+  return count === '1' ? '1 pessoa' : `${count} pessoas`;
+}
+
+function buildSummaryRows(params: { readonly kind: MailKind; readonly values: Readonly<Record<string, string>> }): EmailSummaryRow[] {
+  const { values } = params;
+  const rows: EmailSummaryRow[] = [];
+  if (values['reservationCode']) rows.push({ icon: '🧾', label: 'Reserva', value: values['reservationCode'], isCode: true });
+  if (params.kind === 'staff' && values['guestName']) rows.push({ icon: '👤', label: 'Hóspede', value: values['guestName'] });
+  if (values['packageName']) rows.push({ icon: '🏡', label: 'Pacote', value: values['packageName'], detail: values['priceFromText'] });
+  if (values['previousDates']) rows.push({ icon: '📅', label: 'Antes', value: values['previousDates'], isStruck: true });
+  if (values['reservationDates']) rows.push({ icon: values['previousDates'] ? '🔁' : '📅', label: values['previousDates'] ? 'Agora' : 'Datas', value: values['reservationDates'] });
+  if (values['guestsCount']) rows.push({ icon: '👥', label: 'Pessoas', value: peopleText(values['guestsCount']) });
+  return rows;
+}
+
+export function buildSummaryCardHtml(params: { readonly templateKey: string; readonly values: Readonly<Record<string, string>>; readonly brandColor: string }): string {
+  const kind = mailKindOf(params.templateKey);
+  const rows = buildSummaryRows({ kind, values: params.values });
+  if (rows.length === 0) return '';
+  return renderEmailSummaryCard({
+    title: kind === 'staff' ? 'Reserva' : 'Resumo da reserva', rows, accentColor: params.brandColor, pill: pillFor(params.templateKey, params.values), compact: kind === 'staff',
+  });
+}
+
+// Daily-summary list: code, guest, package, people, as a zebra table.
+export function buildReservationListHtml(items: readonly ReservationListItem[]): string {
+  return renderEmailTable({
+    columns: ['Código', 'Hóspede', 'Pacote', 'Pessoas'],
+    rows: items.map((item) => [item.code, item.guestName, item.packageName ?? 'Reserva', String(item.guests)]),
+    emptyText: 'Nenhuma.',
+  });
+}
+
+export type SystemHtmlParams = {
+  readonly templateKey: string;
+  readonly tenantName: string;
+  readonly brandColor: string;
+  readonly logo: EmailLogo;
+  readonly buttons: readonly MailButton[];
+  readonly buttonHtml?: string | undefined;
+  readonly values: Readonly<Record<string, string>>;
+  readonly contact?: MailContact | undefined;
+  readonly year?: number | undefined;
+};
+
+export type SystemHtmlVariables = { readonly logoHtml: string; readonly buttonHtml: string; readonly footerHtml: string; readonly summaryCardHtml: string };
+
+// The HTML variables the system builds for every e-mail; sending and the editor preview both come through here, so they cannot drift apart.
+export function buildSystemHtmlVariables(params: SystemHtmlParams): SystemHtmlVariables {
+  const kind = mailKindOf(params.templateKey);
   return {
     logoHtml: buildHeaderHtml({ tenantName: params.tenantName, brandColor: params.brandColor, logo: params.logo }),
-    buttonHtml: params.buttonHtml ?? buildButtonsHtml({ buttons: params.buttons, brandColor: params.brandColor }),
-    footerHtml: buildFooterHtml({ tenantName: params.tenantName }),
+    buttonHtml: params.buttonHtml ?? buildButtonsHtml({ buttons: params.buttons, brandColor: params.brandColor, showRawLink: kind === 'account' }),
+    footerHtml: buildFooterHtml({ tenantName: params.tenantName, kind, brandColor: params.brandColor, contact: params.contact, year: params.year }),
+    summaryCardHtml: buildSummaryCardHtml({ templateKey: params.templateKey, values: params.values, brandColor: params.brandColor }),
   };
 }

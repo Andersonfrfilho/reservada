@@ -63,7 +63,7 @@ describe('e-mail model preview', () => {
     expect(subject).toBe('Confirme seu e-mail');
     expect(html).toContain(RENAMED);
     expect(html).not.toContain('Pousada Exemplo');
-    expect(html).toContain('Ver minha conta');
+    expect(html).toContain('Confirmar meu e-mail');
     expect(html).toContain('background:#');
     expect(packageName).not.toBe('');
   });
@@ -104,8 +104,8 @@ describe('e-mail model preview', () => {
     const [account] = await database.select({ id: guestAccounts.id }).from(guestAccounts).where(eq(guestAccounts.email, email));
     expect(account?.id).toBeTruthy();
     const { html } = dataOf<Preview>((await preview(readFileSync(MODEL_PATH, 'utf8'))).body);
-    const mask = (value: string): string => value.replace(/href="[^"]*"/g, 'href="#"').replace(/<img[^>]*>/g, '<img>').replace(/\s+/g, ' ');
-    expect(mask(html)).toBe(mask(sent.html).replace(/Confirmar meu e-mail/g, 'Ver minha conta'));
+    const mask = (value: string): string => value.replace(/href="[^"]*"/g, 'href="#"').replace(/<img[^>]*>/g, '<img>').replace(/https?:\/\/[^\s<"]+/g, 'URL').replace(/\s+/g, ' ');
+    expect(mask(html)).toBe(mask(sent.html));
   });
 });
 

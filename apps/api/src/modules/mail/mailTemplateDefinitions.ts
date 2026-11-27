@@ -3,18 +3,24 @@ import { readFileSync } from 'node:fs';
 
 import type { NotificationModuleConfig } from '@adatechnology/notification-module';
 
-import { CALENDAR_ATTACHMENT_VARIABLE, LOGO_ATTACHMENT_VARIABLE, MAIL_CHANNEL, MAIL_LOCALE } from './mail.constant';
+import { CALENDAR_ATTACHMENT_VARIABLE, LOGO_ATTACHMENT_VARIABLE, MAIL_CHANNEL, MAIL_LOCALE, MAIL_TEMPLATE_KEY } from './mail.constant';
 import catalog from './mailTemplates.json';
 
 type TemplateDefinition = NonNullable<NotificationModuleConfig['templateDefinitions']>[number];
 type TemplateVariable = TemplateDefinition['variables'][number];
 
+const DAILY_SUMMARY_KEY = MAIL_TEMPLATE_KEY.STAFF_DAILY_SUMMARY;
 type CatalogEntry = (typeof catalog)[number];
 
 const SYSTEM_HTML_DETAILS: readonly TemplateVariable[] = [
-  { name: 'logoHtml', required: true, example: '', description: 'Cabeçalho com a logo e a cor da empresa (HTML montado pelo sistema)' },
-  { name: 'buttonHtml', required: false, example: '', description: 'Botão de ação, com o link certo para este e-mail (HTML montado pelo sistema)' },
-  { name: 'footerHtml', required: true, example: '', description: 'Rodapé com o nome e o contato da empresa (HTML montado pelo sistema)' },
+  { name: 'logoHtml', required: true, example: '', description: 'Faixa do topo com a logo, o nome e a cor da empresa (HTML montado pelo sistema)' },
+  { name: 'buttonHtml', required: false, example: '', description: 'Botão principal do e-mail, com o link certo (e links secundários); HTML montado pelo sistema' },
+  { name: 'footerHtml', required: true, example: '', description: 'Rodapé com contato, endereço, WhatsApp, site, redes, aviso legal e a assinatura da plataforma (HTML montado pelo sistema)' },
+  { name: 'summaryCardHtml', required: false, example: '', description: 'Cartão com o resumo da reserva: código, pacote, datas com dia da semana, pessoas, valor "a partir de" e a situação (HTML montado pelo sistema)' },
+];
+const DAILY_SUMMARY_TABLES: readonly TemplateVariable[] = [
+  { name: 'arrivalsTableHtml', required: false, example: '', description: 'Tabela das entradas do dia (HTML montado pelo sistema)' },
+  { name: 'departuresTableHtml', required: false, example: '', description: 'Tabela das saídas do dia (HTML montado pelo sistema)' },
 ];
 const LOGO_ATTACHMENT: TemplateVariable = { name: LOGO_ATTACHMENT_VARIABLE, kind: 'attachment', required: false, example: '', description: 'Logo da empresa, embutida no e-mail' };
 const CALENDAR_ATTACHMENT: TemplateVariable = { name: CALENDAR_ATTACHMENT_VARIABLE, kind: 'attachment', required: false, example: '', description: 'Convite de calendário (.ics) da reserva' };
@@ -28,7 +34,7 @@ function toDefinition(entry: CatalogEntry): TemplateDefinition {
   return {
     key: entry.key, channel: MAIL_CHANNEL, locale: MAIL_LOCALE, label: entry.label, description: entry.description,
     subject: entry.subject, body: readModel(entry.file),
-    variables: [...textVariables, ...SYSTEM_HTML_DETAILS, LOGO_ATTACHMENT, ...(entry.calendar ? [CALENDAR_ATTACHMENT] : [])],
+    variables: [...textVariables, ...SYSTEM_HTML_DETAILS, ...(entry.key === DAILY_SUMMARY_KEY ? DAILY_SUMMARY_TABLES : []), LOGO_ATTACHMENT, ...(entry.calendar ? [CALENDAR_ATTACHMENT] : [])],
   };
 }
 

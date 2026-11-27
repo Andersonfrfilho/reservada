@@ -10,6 +10,7 @@ import { addDaysToIso, describeIsoDate, readLocalClock } from '@/shared/time/dat
 import { isDemoPhoneNumber } from './demoRecipients';
 import { DAILY_SUMMARY_HOUR, MAIL_TEMPLATE_KEY, REMINDER_DAYS_BEFORE, REVIEW_DAYS_AFTER_CHECKOUT } from './mail.constant';
 import type { MailService } from './mail.service';
+import { buildReservationListHtml } from './mailLayout';
 
 const logger = createLogger('mail-jobs');
 const TICK_MILLISECONDS = 5 * 60_000;
@@ -76,6 +77,7 @@ export class MailJobs {
       buttonLabel: 'Abrir no painel',
       variables: {
         dayLabel: describeIsoDate(params.today), arrivalsCount: String(arrivals.length), departuresCount: String(departures.length),
+        arrivalsTableHtml: buildReservationListHtml(arrivals), departuresTableHtml: buildReservationListHtml(departures),
         arrivalsText: arrivals.map(describeLine).join('\n') || NO_ITEMS_TEXT, departuresText: departures.map(describeLine).join('\n') || NO_ITEMS_TEXT,
       },
     });

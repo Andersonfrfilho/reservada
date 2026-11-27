@@ -24,7 +24,7 @@
    {
     "name": "reservationDates",
     "description": "Datas da reserva",
-    "example": "12/12 a 14/12"
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
    },
    {
     "name": "packageName",
@@ -35,6 +35,11 @@
     "name": "guestsCount",
     "description": "Quantidade de pessoas",
     "example": "3"
+   },
+   {
+    "name": "priceFromText",
+    "description": "Valor do pacote, quando cadastrado",
+    "example": "a partir de R$ 450,00 por noite"
    }
   ],
   "calendar": false,
@@ -65,7 +70,7 @@
    {
     "name": "reservationDates",
     "description": "Datas da reserva",
-    "example": "12/12 a 14/12"
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
    },
    {
     "name": "packageName",
@@ -76,6 +81,11 @@
     "name": "guestsCount",
     "description": "Quantidade de pessoas",
     "example": "3"
+   },
+   {
+    "name": "priceFromText",
+    "description": "Valor do pacote, quando cadastrado",
+    "example": "a partir de R$ 450,00 por noite"
    }
   ],
   "calendar": true,
@@ -106,7 +116,7 @@
    {
     "name": "reservationDates",
     "description": "Datas da reserva",
-    "example": "12/12 a 14/12"
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
    },
    {
     "name": "packageName",
@@ -117,6 +127,11 @@
     "name": "guestsCount",
     "description": "Quantidade de pessoas",
     "example": "3"
+   },
+   {
+    "name": "priceFromText",
+    "description": "Valor do pacote, quando cadastrado",
+    "example": "a partir de R$ 450,00 por noite"
    }
   ],
   "calendar": false,
@@ -147,7 +162,7 @@
    {
     "name": "reservationDates",
     "description": "Datas da reserva",
-    "example": "12/12 a 14/12"
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
    },
    {
     "name": "packageName",
@@ -168,6 +183,11 @@
     "name": "statusText",
     "description": "Frase conforme o motivo",
     "example": "Sua reserva foi cancelada."
+   },
+   {
+    "name": "statusLabel",
+    "description": "Situação da reserva (Cancelada ou Recusada)",
+    "example": "Cancelada"
    }
   ],
   "calendar": false,
@@ -198,7 +218,7 @@
    {
     "name": "reservationDates",
     "description": "Datas da reserva",
-    "example": "12/12 a 14/12"
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
    },
    {
     "name": "packageName",
@@ -209,6 +229,11 @@
     "name": "guestsCount",
     "description": "Quantidade de pessoas",
     "example": "3"
+   },
+   {
+    "name": "priceFromText",
+    "description": "Valor do pacote, quando cadastrado",
+    "example": "a partir de R$ 450,00 por noite"
    }
   ],
   "calendar": false,
@@ -239,7 +264,7 @@
    {
     "name": "reservationDates",
     "description": "Datas da reserva",
-    "example": "12/12 a 14/12"
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
    },
    {
     "name": "packageName",
@@ -275,7 +300,7 @@
    {
     "name": "reservationDates",
     "description": "Datas da reserva",
-    "example": "12/12 a 14/12"
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
    },
    {
     "name": "packageName",
@@ -316,7 +341,7 @@
    {
     "name": "reservationDates",
     "description": "Datas da reserva",
-    "example": "12/12 a 14/12"
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
    },
    {
     "name": "packageName",
@@ -336,7 +361,7 @@
    {
     "name": "previousDates",
     "description": "Datas antes da troca",
-    "example": "10/12 a 12/12"
+    "example": "sáb, 05/12/2026 a seg, 07/12/2026"
    }
   ],
   "calendar": false,

@@ -15,7 +15,7 @@ import '@/styles/notification.css';
 
 const THEME: NotificationTheme = { rootClassName: 'reservada-templates sdk-panel' };
 const EMAIL_ONLY = ['email'] as const;
-const SYSTEM_HTML_VARIABLES = ['logoHtml', 'buttonHtml', 'footerHtml'] as const;
+const SYSTEM_HTML_VARIABLES = ['logoHtml', 'buttonHtml', 'footerHtml', 'summaryCardHtml', 'arrivalsTableHtml', 'departuresTableHtml'] as const;
 
 // The e-mail models the system sends (guest, team and account), edited as HTML with the module's own editor and preview.
 export function EmailsTab(): ReactNode {

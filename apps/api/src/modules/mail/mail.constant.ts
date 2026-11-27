@@ -22,7 +22,7 @@ export type MailTemplateKey = (typeof MAIL_TEMPLATE_KEY)[keyof typeof MAIL_TEMPL
 export const MAIL_CATEGORY = { GUEST: 'mail_guest', STAFF: 'mail_staff', ACCOUNT: 'mail_account' } as const;
 
 // Variables the system fills with ready HTML (already escaped); every other variable is plain text and is escaped when rendered.
-export const SYSTEM_HTML_VARIABLES = ['logoHtml', 'buttonHtml', 'footerHtml'] as const;
+export const SYSTEM_HTML_VARIABLES = ['logoHtml', 'buttonHtml', 'footerHtml', 'summaryCardHtml', 'arrivalsTableHtml', 'departuresTableHtml'] as const;
 export const LOGO_CONTENT_ID = 'logo';
 export const LOGO_ATTACHMENT_VARIABLE = 'logoAttachment';
 export const CALENDAR_ATTACHMENT_VARIABLE = 'calendarAttachment';

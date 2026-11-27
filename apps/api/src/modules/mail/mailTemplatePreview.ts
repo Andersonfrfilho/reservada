@@ -3,21 +3,38 @@ import { randomUUID } from 'node:crypto';
 
 import { ValidationError } from '@/shared/errors/AppError';
 
-import { LOGO_CONTENT_ID, MAIL_CHANNEL, MAIL_LOCALE } from './mail.constant';
-import { buildSystemHtmlVariables, safeBrandColor } from './mailLayout';
+import { LOGO_CONTENT_ID, MAIL_CHANNEL, MAIL_LOCALE, MAIL_TEMPLATE_KEY } from './mail.constant';
+import { buildReservationListHtml, buildSystemHtmlVariables, mailKindOf, safeBrandColor, type MailButton, type MailContact, type ReservationListItem } from './mailLayout';
 import catalog from './mailTemplates.json';
 import { UnsafeEmailTemplateError, createEmailTemplateRenderer } from './emailRenderer';
 const PREVIEW_TTL_MS = 10 * 60 * 1000;
 const PREVIEW_MAX_DOCUMENTS = 200;
-const STAFF_KEY_PREFIX = 'mail.staff.';
-const STAFF_BUTTON_LABEL = 'Abrir no painel';
-const GUEST_BUTTON_LABEL = 'Ver minha conta';
+const ACCOUNT_LABEL = 'Ver minha conta';
+const SAMPLE_ARRIVALS: readonly ReservationListItem[] = [
+  { code: 'RES-2031', guestName: 'Maria Souza', packageName: 'Chalé Jardim', guests: 3 },
+  { code: 'RES-2034', guestName: 'João Lima', packageName: 'Casa do Lago', guests: 6 },
+];
+const SAMPLE_DEPARTURES: readonly ReservationListItem[] = [{ code: 'RES-2027', guestName: 'Paula Reis', packageName: 'Chalé Jardim', guests: 2 }];
+const BUTTON_LABEL_BY_KEY: Readonly<Record<string, string>> = {
+  [MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED]: 'Como chegar', [MAIL_TEMPLATE_KEY.GUEST_REMINDER]: 'Como chegar',
+  [MAIL_TEMPLATE_KEY.GUEST_REVIEW_REQUEST]: 'Avaliar a estadia', [MAIL_TEMPLATE_KEY.STAFF_ACCESS_BLOCKED]: 'Ver atividade no painel',
+  [MAIL_TEMPLATE_KEY.STAFF_PASSWORD_RESET]: 'Criar uma nova senha', [MAIL_TEMPLATE_KEY.GUEST_PASSWORD_RESET]: 'Criar uma nova senha',
+  [MAIL_TEMPLATE_KEY.GUEST_EMAIL_CONFIRMATION]: 'Confirmar meu e-mail',
+};
+
+// The buttons the real send would carry for this model: the main action first, "Ver minha conta" as the secondary link of guest mails.
+function previewButtons(params: { readonly key: string; readonly buttonUrl: string }): MailButton[] {
+  const kind = mailKindOf(params.key);
+  const primary = { label: BUTTON_LABEL_BY_KEY[params.key] ?? (kind === 'staff' ? 'Abrir no painel' : ACCOUNT_LABEL), url: params.buttonUrl };
+  const isSecondaryAccount = kind === 'guest' && primary.label !== ACCOUNT_LABEL;
+  return isSecondaryAccount ? [primary, { label: ACCOUNT_LABEL, url: params.buttonUrl }] : [primary];
+}
 
 export type TemplatePreviewParams = {
   readonly key: string;
   readonly subject: string;
   readonly body: string;
-  readonly tenant: { readonly name: string; readonly primaryColor: string | undefined };
+  readonly tenant: { readonly name: string; readonly primaryColor: string | undefined; readonly contact?: MailContact | undefined };
   // A real package of the company, so the sample reads like its own booking.
   readonly packageName: string | undefined;
   // Short-lived signed link to the company logo; absent means the initials block, like the sent e-mail.
@@ -34,13 +51,14 @@ function sampleValues(params: TemplatePreviewParams): Record<string, string> {
 // The same renderer that renders the sent e-mail, fed with the company's own name, package, brand colour and logo.
 export async function renderTemplatePreview(params: TemplatePreviewParams): Promise<{ readonly html: string; readonly subject: string }> {
   const brandColor = safeBrandColor(params.tenant.primaryColor);
-  const buttonLabel = params.key.startsWith(STAFF_KEY_PREFIX) ? STAFF_BUTTON_LABEL : GUEST_BUTTON_LABEL;
+  const values = sampleValues(params);
   const system = buildSystemHtmlVariables({
-    tenantName: params.tenant.name, brandColor, logo: params.logoUrl ? { kind: 'cid', contentId: LOGO_CONTENT_ID } : { kind: 'initials' },
-    buttons: [{ label: buttonLabel, url: params.buttonUrl }],
+    templateKey: params.key, tenantName: params.tenant.name, brandColor, logo: params.logoUrl ? { kind: 'cid', contentId: LOGO_CONTENT_ID } : { kind: 'initials' },
+    buttons: previewButtons({ key: params.key, buttonUrl: params.buttonUrl }), values, contact: params.tenant.contact,
   });
   // The e-mail carries the logo as an inline part (cid:); the browser reads it from the short-lived signed link instead.
-  const payload = { ...sampleValues(params), ...system, logoHtml: system.logoHtml.replaceAll(`cid:${LOGO_CONTENT_ID}`, params.logoUrl ?? '') };
+  const dailyTables = params.key === MAIL_TEMPLATE_KEY.STAFF_DAILY_SUMMARY ? { arrivalsTableHtml: buildReservationListHtml(SAMPLE_ARRIVALS), departuresTableHtml: buildReservationListHtml(SAMPLE_DEPARTURES) } : {};
+  const payload = { ...values, ...dailyTables, ...system, logoHtml: system.logoHtml.replaceAll(`cid:${LOGO_CONTENT_ID}`, params.logoUrl ?? '') };
   try {
     const rendered = await createEmailTemplateRenderer().render({ channel: MAIL_CHANNEL, locale: MAIL_LOCALE, body: params.body, subject: params.subject, payload });
     return { html: rendered.html ?? '', subject: rendered.title };

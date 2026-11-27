@@ -80,7 +80,7 @@ describe('mails around a reservation', () => {
     const response = await context.request({ method: 'POST', path: `/v1/reservations/${id}/status`, token: ownerToken, body: { status: 'confirmed' } });
     expect(response.status).toBe(200);
     const confirmed = await waitForMail((mail) => mail.toAddress === guest.guestEmail && mail.subject === `Reserva ${code} confirmada`);
-    const [attachment] = confirmed.attachments as { filename: string; url: string; contentType: string }[];
+    const attachment = (confirmed.attachments as { filename: string; url: string; contentType: string }[]).find((candidate) => candidate.filename === 'reserva.ics');
     expect(attachment).toMatchObject({ filename: 'reserva.ics', contentType: 'text/calendar' });
     const path = (attachment?.url ?? '').replace(/^https?:\/\/[^/]+/, '');
     const ics = await context.application.router.handle(new Request(`http://localhost${path}`), 'ics-ip');

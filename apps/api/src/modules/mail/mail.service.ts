@@ -13,7 +13,7 @@ import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { NotFoundError } from '@/shared/errors/AppError';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
-import { formatIsoDateBr } from '@/shared/time/dates';
+import { WEEKDAY_NAMES, formatIsoDateBr, weekdayOf } from '@/shared/time/dates';
 
 import {
   CALENDAR_ATTACHMENT_VARIABLE, LOGO_ATTACHMENT_VARIABLE, LOGO_CONTENT_ID, MAIL_CATEGORY, MAIL_CHANNEL, MAIL_TEMPLATE_KEY, type MailTemplateKey,
@@ -22,14 +22,14 @@ import { MAIL_ASSET_KIND, buildMailAssetUrl } from './mailAssets';
 import { RESENT_FROM_FIELD } from './messageHistory.constant';
 import type { ResendOriginal } from './messageHistory.service';
 import { isDemoPhoneNumber } from './demoRecipients';
-import { buildSystemHtmlVariables, safeBrandColor, type MailButton } from './mailLayout';
+import { buildMailContact, buildSystemHtmlVariables, safeBrandColor, type MailButton } from './mailLayout';
 
 const logger = createLogger('mail');
 const ACCOUNT_PAGE_PATH = '/conta';
 const PANEL_ROUTE_PATH = '/painel/reservas';
 const RECIPIENT_STAFF_ROLES: readonly string[] = [STAFF_ROLE.OWNER, STAFF_ROLE.MANAGER];
 const LOGO_FILENAME = 'logo.png';
-const RESEND_DROPPED_KEYS: ReadonlySet<string> = new Set(['tenantName', 'logoHtml', 'buttonHtml', 'footerHtml', RESENT_FROM_FIELD]);
+const RESEND_DROPPED_KEYS: ReadonlySet<string> = new Set(['tenantName', 'logoHtml', 'buttonHtml', 'footerHtml', 'summaryCardHtml', RESENT_FROM_FIELD]);
 
 type StaffDirectory = { list(tenantId: string): Promise<readonly StaffListItem[]> };
 
@@ -53,12 +53,18 @@ export type MailServiceDependencies = {
   readonly tenants: TenantsService;
   readonly staff: StaffDirectory;
   readonly environment: Environment;
+  // "a partir de R$ …" of the booked package, when it has a price; best effort.
+  readonly describePackagePrice?: (params: { readonly tenantId: string; readonly packageId: string }) => Promise<string | undefined>;
   readonly findLogoMime: (params: { readonly tenantId: string; readonly mediaId: string }) => Promise<string | undefined>;
 };
 
+function describeDay(isoDate: string): string {
+  return `${WEEKDAY_NAMES[weekdayOf(isoDate)]?.slice(0, 3) ?? ''}, ${formatIsoDateBr(isoDate)}`;
+}
+
 export function describeReservationDates(row: { readonly checkIn: string; readonly checkOut: string | null; readonly reservedTime: string | null }): string {
-  if (row.reservedTime) return `${formatIsoDateBr(row.checkIn)} às ${row.reservedTime}`;
-  return row.checkOut && row.checkOut !== row.checkIn ? `${formatIsoDateBr(row.checkIn)} a ${formatIsoDateBr(row.checkOut)}` : formatIsoDateBr(row.checkIn);
+  if (row.reservedTime) return `${describeDay(row.checkIn)} às ${row.reservedTime}`;
+  return row.checkOut && row.checkOut !== row.checkIn ? `${describeDay(row.checkIn)} a ${describeDay(row.checkOut)}` : describeDay(row.checkIn);
 }
 
 // Sends through the notification module (template, dedupe, preferences, suppression, delivery history); this class only fills the variables.
@@ -77,8 +83,11 @@ export class MailService {
       const buttons: MailButton[] = [];
       if (params.buttons === 'location' && settings.location?.routeUrl) buttons.push({ label: 'Como chegar', url: settings.location.routeUrl });
       if (params.buttons === 'review' && settings.reviewUrl) buttons.push({ label: 'Avaliar a estadia', url: settings.reviewUrl });
-      if (params.buttons === 'account' || buttons.length === 0) buttons.push({ label: 'Ver minha conta', url: this.siteUrl(ACCOUNT_PAGE_PATH) });
+      buttons.push({ label: 'Ver minha conta', url: this.siteUrl(ACCOUNT_PAGE_PATH) });
+      const priceFromText = row.packageId && params.templateKey !== MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED
+        ? await this.dependencies.describePackagePrice?.({ tenantId: params.tenantId, packageId: row.packageId }).catch(() => undefined) : undefined;
       const variables = {
+        ...(priceFromText ? { priceFromText } : {}),
         guestFirstName: row.guestName.trim().split(/\s+/)[0] ?? row.guestName, guestName: row.guestName, reservationCode: row.code,
         reservationDates: describeReservationDates(row), packageName: row.packageName ?? 'Reserva', guestsCount: String(row.guests), ...params.extra,
       };
@@ -141,7 +150,10 @@ export class MailService {
       dedupeKey: params.dedupeKey,
       payload: {
         tenantName: tenant.name, ...params.variables,
-        ...buildSystemHtmlVariables({ tenantName: tenant.name, brandColor, logo, buttons: params.buttons ?? [], buttonHtml: params.buttonHtml }),
+        ...buildSystemHtmlVariables({
+          templateKey: params.templateKey, tenantName: tenant.name, brandColor, logo, buttons: params.buttons ?? [], buttonHtml: params.buttonHtml, values: params.variables,
+          contact: buildMailContact({ siteSettings: tenant.siteSettings, siteUrl: this.siteUrl('/') }),
+        }),
         ...(params.resentFrom ? { [RESENT_FROM_FIELD]: params.resentFrom } : {}),
         ...(logoMime ? { [LOGO_ATTACHMENT_VARIABLE]: { filename: LOGO_FILENAME, contentType: logoMime, url: buildMailAssetUrl({ ...assetBase, kind: MAIL_ASSET_KIND.LOGO, id: tenant.id }) } } : {}),
         ...(params.withCalendarOfReservation ? { [CALENDAR_ATTACHMENT_VARIABLE]: { filename: 'reserva.ics', contentType: 'text/calendar', url: buildMailAssetUrl({ ...assetBase, kind: MAIL_ASSET_KIND.CALENDAR, id: params.withCalendarOfReservation }) } } : {}),

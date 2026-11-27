@@ -47,6 +47,7 @@ import { PackagesService } from '@/modules/catalog/packages.service';
 import { AuthTokensService } from '@/modules/mail/authTokens.service';
 import { selectEmailDriver } from '@/modules/mail/emailDriver';
 import { buildMailRoutes, findEmailLogo } from '@/modules/mail/mail.routes';
+import { formatMoney } from '@/shared/text/formatters';
 import { MailService } from '@/modules/mail/mail.service';
 import { buildMessageHistoryRoutes } from '@/modules/mail/messageHistory.routes';
 import { MessageHistoryService } from '@/modules/mail/messageHistory.service';
@@ -187,6 +188,10 @@ export function createApplication(params: CreateApplicationParams): Application 
   const mail = new MailService({
     database, notification, tenants: tenantsService, staff: staffUsersService, environment,
     findLogoMime: async ({ tenantId }) => (await findEmailLogo({ tenantsService, mediaStore, tenantId }))?.mime,
+    describePackagePrice: async ({ tenantId, packageId }) => {
+      const found = await packagesService.findById({ tenantId, packageId });
+      return found.priceCents === null ? undefined : `a partir de ${formatMoney(found.priceCents)}${found.priceNote ? ` ${found.priceNote}` : ''}`;
+    },
   });
   const mailJobs = new MailJobs(database, mail, params.now);
   const messageHistory = new MessageHistoryService(database);

@@ -5,6 +5,8 @@ import { createDefaultTemplateRenderer } from '@adatechnology/notification-modul
 import { MAIL_CHANNEL, SYSTEM_HTML_VARIABLES } from './mail.constant';
 
 const TAG_PATTERN = /<[a-z][\s\S]*>/i;
+const DOCTYPE_PATTERN = /<!doctype[^>]*>/i;
+const HIDDEN_PREHEADER_PATTERN = /<div style="display:none[^>]*>[\s\S]*?<\/div>/i;
 const PLACEHOLDER_PATTERN = /\{\{\s*(\w+)\s*\}\}/g;
 
 export class UnsafeEmailTemplateError extends Error {
@@ -28,7 +30,7 @@ export function renderEmailHtml(params: RenderTemplateParams): RenderedTemplate 
   if (unsafe.length > 0) throw new UnsafeEmailTemplateError(unsafe);
   const values = toStrings(params.payload);
   const html = interpolateEmailHtml({ template: params.body, values, systemHtml: values, systemHtmlNames: SYSTEM_HTML_VARIABLES });
-  return { title: plainSubject(params.subject, values), body: htmlToPlainText(html), html };
+  return { title: plainSubject(params.subject, values), body: htmlToPlainText(html.replace(DOCTYPE_PATTERN, '').replace(HIDDEN_PREHEADER_PATTERN, '')), html };
 }
 
 export function createEmailTemplateRenderer(): TemplateRendererPort {

@@ -15,6 +15,9 @@ import { MAIL_TEMPLATE_KEY } from './mail.constant';
 import { describeReservationDates, type MailService } from './mail.service';
 
 const logger = createLogger('mail-events');
+const PANEL_RESERVATIONS_PATH = '/painel/reservas';
+const PANEL_ACTIVITY_PATH = '/painel/atividade';
+const CANCELLED_LABEL = { cancelled: 'Cancelada', refused: 'Recusada' } as const;
 const CANCELLED_TEXT = { cancelled: 'Sua reserva foi cancelada.', refused: 'Infelizmente não temos disponibilidade para as datas pedidas.' } as const;
 const CANCELLED_TITLE = { cancelled: 'Sua reserva foi cancelada', refused: 'Não foi possível confirmar sua reserva' } as const;
 
@@ -35,7 +38,7 @@ export function registerMailEvents(params: RegisterParams): void {
     if (view.channel === 'panel' || isDemoPhoneNumber(view.guestPhone)) return;
     await mail.sendGuestReservationMail({ tenantId, reservationId: view.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED, dedupeSuffix: 'created', buttons: 'account' });
     await mail.sendStaffMail({
-      tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_NEW_PREBOOKING, dedupeKey: `mail:staff-new:${view.id}`, buttonLabel: 'Abrir no painel',
+      tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_NEW_PREBOOKING, dedupeKey: `mail:staff-new:${view.id}`, buttonLabel: 'Abrir no painel', panelPath: `${PANEL_RESERVATIONS_PATH}?q=${encodeURIComponent(view.code)}`,
       variables: { reservationCode: view.code, guestName: view.guestName, packageName: view.packageName ?? 'Reserva', guestsCount: String(view.guests), reservationDates: describeReservationDates(view) },
     });
   };
@@ -46,7 +49,7 @@ export function registerMailEvents(params: RegisterParams): void {
     if (isDemoPhoneNumber(after.guestPhone)) return;
     await mail.sendGuestReservationMail({ tenantId, reservationId: after.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_RESERVATION_RESCHEDULED, dedupeSuffix: `rescheduled:${after.guestRescheduleCount}`, buttons: 'account' });
     await mail.sendStaffMail({
-      tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_GUEST_RESCHEDULED, dedupeKey: `mail:staff-rescheduled:${after.id}:${after.guestRescheduleCount}`, buttonLabel: 'Abrir no painel',
+      tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_GUEST_RESCHEDULED, dedupeKey: `mail:staff-rescheduled:${after.id}:${after.guestRescheduleCount}`, buttonLabel: 'Abrir no painel', panelPath: `${PANEL_RESERVATIONS_PATH}?q=${encodeURIComponent(after.code)}`,
       variables: { reservationCode: after.code, guestName: after.guestName, previousDates: describeReservationDates(before), reservationDates: describeReservationDates(after), packageName: after.packageName ?? 'Reserva', guestsCount: String(after.guests) },
     });
   };
@@ -59,7 +62,7 @@ export function registerMailEvents(params: RegisterParams): void {
     const isGuest = alert.actorKind === 'guest';
     const lockedUntil = typeof alert.metadata['lockedUntil'] === 'string' ? new Date(alert.metadata['lockedUntil']) : undefined;
     void mail.sendStaffMail({
-      tenantId: alert.tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_ACCESS_BLOCKED, dedupeKey: `mail:blocked:${alert.action}:${alert.targetId}:${lockedUntil?.getTime() ?? 'now'}`,
+      tenantId: alert.tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_ACCESS_BLOCKED, dedupeKey: `mail:blocked:${alert.action}:${alert.targetId}:${lockedUntil?.getTime() ?? 'now'}`, buttonLabel: 'Ver atividade no painel', panelPath: PANEL_ACTIVITY_PATH,
       variables: { accessKind: isGuest ? 'hóspede' : 'equipe', maskedIdentifier: typeof alert.metadata['masked'] === 'string' ? alert.metadata['masked'] : alert.targetId, lockedUntilText: lockedUntil ? `${formatIsoDateBr(lockedUntil.toISOString().slice(0, 10))} às ${lockedUntil.toISOString().slice(11, 16)} (UTC)` : 'mais tarde' },
     });
   };
@@ -75,7 +78,7 @@ async function notifyStatus(params: RegisterParams & { readonly tenantId: string
   if (row.status === 'cancelled' || row.status === 'refused') {
     await params.mail.sendGuestReservationMail({
       tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED, dedupeSuffix: row.status, buttons: 'account',
-      extra: { statusTitle: CANCELLED_TITLE[row.status], statusText: CANCELLED_TEXT[row.status] },
+      extra: { statusLabel: CANCELLED_LABEL[row.status], statusTitle: CANCELLED_TITLE[row.status], statusText: CANCELLED_TEXT[row.status] },
     });
   }
 }

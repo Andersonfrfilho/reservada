@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { applyTheme, type RuntimeTheme } from './applyTheme';
+import { applyTabIcons } from './tabIcons';
 
 export type BrandVariant = 'logo' | 'mark' | 'light';
 
@@ -22,6 +23,7 @@ const DEFAULT_URLS: Readonly<Record<BrandVariant, string>> = {
 const FALLBACK_BRAND: TenantBrand = { name: DEFAULT_BRAND_NAME, environment: 'production', urlOf: (variant) => DEFAULT_URLS[variant], reload: () => undefined };
 
 const DEFAULT_FAVICON_URL = '/painel/favicon.svg';
+const PANEL_ASSET_PREFIX = '/painel/';
 
 const TenantBrandContext = createContext<TenantBrand>(FALLBACK_BRAND);
 
@@ -57,13 +59,11 @@ export function TenantBrandProvider({ children }: { children: ReactNode }): Reac
   const theme = loaded?.site.theme;
   useEffect(() => { applyTheme(theme); }, [theme]);
 
-  const faviconUrl = loaded?.site.brand.faviconUrl ?? DEFAULT_FAVICON_URL;
+  const faviconUrl = loaded?.site.brand.faviconUrl ?? null;
+  const isEnvironmentMarked = loaded !== undefined && loaded.environment !== 'production';
   useEffect(() => {
-    for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]')) {
-      link.removeAttribute('type');
-      link.href = faviconUrl;
-    }
-  }, [faviconUrl]);
+    applyTabIcons({ faviconUrl: faviconUrl ?? DEFAULT_FAVICON_URL, isEnvironmentMarked, assetPrefix: PANEL_ASSET_PREFIX });
+  }, [faviconUrl, isEnvironmentMarked]);
 
   return <TenantBrandContext.Provider value={value}>{children}</TenantBrandContext.Provider>;
 }

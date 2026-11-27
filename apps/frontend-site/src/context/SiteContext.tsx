@@ -5,6 +5,7 @@ import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { SiteData, SitePresentation } from '../api/types';
 import { applyTheme } from '../lib/applyTheme';
+import { applyTabIcons } from '../lib/tabIcons';
 import { DEFAULT_SITE_NAME, SITE_ASSET_PREFIX } from '../lib/constants';
 import { fetchSiteConfig, type SiteConfig } from '../lib/tenant';
 import { usePreviewedSite } from '../preview/usePreviewedSite';
@@ -37,13 +38,10 @@ export function SiteProvider({ children }: { children: ReactNode }): ReactNode {
   useEffect(() => { applyTheme(theme); }, [theme]);
 
   const faviconUrl = state.status === 'ready' ? state.site.brand.faviconUrl : null;
+  const isEnvironmentMarked = state.status === 'ready' && state.environment !== 'production';
   useEffect(() => {
-    if (faviconUrl === null) return;
-    for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]')) {
-      link.removeAttribute('type');
-      link.href = faviconUrl;
-    }
-  }, [faviconUrl]);
+    applyTabIcons({ faviconUrl, isEnvironmentMarked, assetPrefix: SITE_ASSET_PREFIX });
+  }, [faviconUrl, isEnvironmentMarked]);
 
   // The panel's preview asks for a reload after a photo changes: the data is fetched again in place, the page (and its scroll) stays.
   const reloadSite = useCallback((): void => {

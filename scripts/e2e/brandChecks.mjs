@@ -85,6 +85,8 @@ async function checkConfiguredBrand(browser, ownerPage, baseUrl, check) {
 
   const favicon = await (await fetch(`${baseUrl}/favicon.svg`)).text();
   check('m', 'favicon: sempre o da empresa ou o padrão, nunca gerado com o 🚧', !favicon.includes('🚧') && !favicon.includes('<image'));
+  const markedFavicon = await (await fetch(`${baseUrl}/favicon-staging.svg`)).text();
+  check('m', 'favicon fora de produção: variante com a marca da empresa e o 🚧 no canto, no site e no painel', markedFavicon.includes('<image') && markedFavicon.includes('translate(4 70)') && (await fetch(`${baseUrl}/painel/apple-touch-icon-staging.png`)).status === 200);
 }
 
 async function checkProductionHidesBadge(browser, baseUrl, check) {
@@ -97,7 +99,7 @@ async function checkProductionHidesBadge(browser, baseUrl, check) {
   await page.goto(`${baseUrl}/`);
   await page.waitForSelector('img.logo-mark');
   await page.waitForTimeout(500);
-  check('m', 'site em produção: sem faixa de ambiente e sem selo 🚧', (await page.locator('[data-testid="environment-banner"]').count()) === 0 && (await page.locator('[data-testid="staging-badge"]').count()) === 0);
+  check('m', 'site em produção: sem faixa de ambiente, sem selo 🚧 e favicon da empresa intacto', (await page.locator('[data-testid="environment-banner"]').count()) === 0 && (await page.locator('link[rel="icon"]').first().getAttribute('href') ?? '').includes('staging') === false && (await page.locator('[data-testid="staging-badge"]').count()) === 0);
   await page.context().close();
 }
 

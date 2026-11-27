@@ -103,13 +103,23 @@ const LEGAL_LINE = {
   staff: 'Aviso interno: você recebe por ser dono ou gerente. Não responda a este e-mail com dados de clientes.',
 } as const;
 
+// The platform mark is a fixed public asset of the product (ada-branding rule), served next to the company site.
+const ADA_MARK_PATH = 'icons/ada-technology.png';
+
+function adaMarkUrl(siteUrl: string | undefined): string | undefined {
+  const base = safeHttpUrl(siteUrl);
+  return base ? `${base.replace(/\/?$/, '/')}${ADA_MARK_PATH}` : undefined;
+}
+
 export function buildFooterHtml(params: { readonly tenantName: string; readonly kind: MailKind; readonly brandColor: string; readonly contact?: MailContact | undefined; readonly note?: string | undefined; readonly year?: number | undefined }): string {
   const year = params.year ?? new Date().getFullYear();
   const contact = params.kind === 'staff' || !params.contact ? '' : buildContactLines(params.contact, params.brandColor);
   const name = params.kind === 'staff' ? '' : `<p style="margin:0 0 12px;${EMAIL_FONT};font-size:15px;line-height:22px;color:#16231d"><strong>${escapeEmailHtml(params.tenantName)}</strong></p>`;
   const note = params.note ? `<p style="margin:0 0 8px;${EMAIL_FONT};font-size:13px;line-height:19px;color:#4d5a53">${escapeEmailHtml(params.note)}</p>` : '';
   const legal = `<p style="margin:${contact ? '16px' : '0'} 0 6px;${EMAIL_FONT};font-size:13px;line-height:19px;color:#4d5a53">${escapeEmailHtml(LEGAL_LINE[params.kind])}<br>© ${year} ${escapeEmailHtml(params.tenantName)}. Todos os direitos reservados.</p>`;
-  const platform = `<p style="margin:0;${EMAIL_FONT};font-size:13px;line-height:19px;color:#4d5a53">${PLATFORM_LINE_PREFIX}<a href="${ADA_URL}" target="_blank" rel="noreferrer" style="color:#4d5a53;text-decoration:underline">Ada Technology</a></p>`;
+  const markUrl = adaMarkUrl(params.contact?.siteUrl);
+  const mark = markUrl ? `<img src="${escapeEmailHtml(markUrl)}" width="18" height="16" alt="" style="display:inline-block;vertical-align:middle;border:0;margin-right:6px">` : '';
+  const platform = `<p style="margin:0;${EMAIL_FONT};font-size:13px;line-height:19px;color:#4d5a53">${mark}${PLATFORM_LINE_PREFIX}<a href="${ADA_URL}" target="_blank" rel="noreferrer" style="color:#4d5a53;text-decoration:underline">Ada Technology</a></p>`;
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f3f5f1;border-top:1px solid #dfe3dc"><tr><td class="px" style="padding:${params.kind === 'staff' ? '20px 36px' : '28px 36px'}">${name}${contact}${note}${legal}${platform}</td></tr></table>`;
 }
 

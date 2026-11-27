@@ -29,6 +29,8 @@ const reservationFields = {
   checkOut: z.string().regex(DATE_PATTERN, 'Data inválida').nullable(),
   guests: z.number().int().min(1, 'Informe quantas pessoas').max(1000),
   notes: z.string().trim().max(1000),
+  // Occupancy profile of a package priced by profile (spec 006).
+  priceOptionKey: z.string().trim().max(40).nullable().optional(),
 };
 
 export const reservationInputSchema = z.object({

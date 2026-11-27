@@ -1,0 +1,69 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { z } from 'zod';
+
+import { AMENITY_ICONS, PRICING_MODE, type PackageDetails } from '@/shared/booking/packageDetails.types';
+
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+const KEY_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const MAXIMUM_LENGTH_DAYS = 30;
+const MAXIMUM_GUESTS = 10_000;
+const MAXIMUM_PRICE_CENTS = 100_000_000;
+
+const weekdaySchema = z.number().int().min(0).max(6);
+const weekdaysSchema = z.array(weekdaySchema).max(7).transform((days) => [...new Set(days)].sort((left, right) => left - right));
+const timeSchema = z.string().regex(TIME_PATTERN, 'Use HH:MM').nullable().default(null);
+const countSchema = (maximum: number) => z.number().int().min(1).max(maximum).nullable().default(null);
+const priceSchema = z.number().int().min(0).max(MAXIMUM_PRICE_CENTS);
+const imageUrlSchema = z.string().trim().max(500).regex(/^(\/|https:\/\/)/, 'Use uma foto enviada pelo painel');
+
+export const bookingRulesSchema = z.object({
+  startWeekdays: weekdaysSchema.default([]),
+  nights: countSchema(MAXIMUM_LENGTH_DAYS),
+  eventDays: countSchema(MAXIMUM_LENGTH_DAYS),
+  checkInTime: timeSchema, checkOutTime: timeSchema,
+  eventStartTime: timeSchema, eventEndTime: timeSchema,
+  minGuests: countSchema(MAXIMUM_GUESTS), maxGuests: countSchema(MAXIMUM_GUESTS),
+  parkingSpots: countSchema(MAXIMUM_GUESTS),
+}).refine((rules) => rules.minGuests === null || rules.maxGuests === null || rules.minGuests <= rules.maxGuests, {
+  message: 'O mínimo de pessoas passa do máximo', path: ['minGuests'],
+});
+
+export const pricingSchema = z.object({
+  mode: z.enum([PRICING_MODE.FIXED, PRICING_MODE.WEEKDAY, PRICING_MODE.PROFILE]).default(PRICING_MODE.FIXED),
+  weekdayPrices: z.array(z.object({ weekdays: weekdaysSchema.refine((days) => days.length > 0, 'Escolha ao menos um dia'), priceCents: priceSchema, label: z.string().trim().max(60).default('') })).max(7).default([]),
+  profiles: z.array(z.object({ key: z.string().max(40).regex(KEY_PATTERN, 'Use minúsculas, números e hífen'), label: z.string().trim().min(1).max(60), priceCents: priceSchema })).max(8).default([]),
+}).refine((pricing) => pricing.mode !== PRICING_MODE.WEEKDAY || pricing.weekdayPrices.length > 0, { message: 'Informe o preço por dia da semana', path: ['weekdayPrices'] })
+  .refine((pricing) => pricing.mode !== PRICING_MODE.PROFILE || pricing.profiles.length > 0, { message: 'Informe ao menos um perfil', path: ['profiles'] })
+  .refine((pricing) => new Set(pricing.profiles.map((profile) => profile.key)).size === pricing.profiles.length, { message: 'Perfis com a mesma chave', path: ['profiles'] })
+  .refine((pricing) => {
+    const days = pricing.weekdayPrices.flatMap((band) => band.weekdays);
+    return new Set(days).size === days.length;
+  }, { message: 'Um dia da semana aparece em duas faixas de preço', path: ['weekdayPrices'] });
+
+export const contentSchema = z.object({
+  amenities: z.array(z.object({ icon: z.enum(AMENITY_ICONS).default('check-circle'), label: z.string().trim().min(1).max(120) })).max(40).default([]),
+  inclusions: z.array(z.string().trim().min(1).max(400)).max(40).default([]),
+  notes: z.array(z.object({ title: z.string().trim().max(80).default(''), text: z.string().trim().min(1).max(1000) })).max(10).default([]),
+  gallery: z.array(imageUrlSchema).max(24).default([]),
+});
+
+export const packageDetailsSchema = z.object({
+  booking: bookingRulesSchema.prefault({}),
+  pricing: pricingSchema.prefault({}),
+  content: contentSchema.prefault({}),
+});
+
+export type PackageDetailsInput = z.input<typeof packageDetailsSchema>;
+
+// The schema output must stay assignable to the shared type the fronts read.
+export const EMPTY_PACKAGE_DETAILS: PackageDetails = packageDetailsSchema.parse({});
+
+export function parsePackageDetails(value: unknown): PackageDetails {
+  return packageDetailsSchema.parse(value);
+}
+
+// Stored data is trusted only after parsing: a hand-edited attribute that no longer validates reads as "no rules".
+export function readPackageDetails(value: unknown): PackageDetails {
+  const parsed = packageDetailsSchema.safeParse(value ?? {});
+  return parsed.success ? parsed.data : EMPTY_PACKAGE_DETAILS;
+}

@@ -4,7 +4,10 @@ import type { CatalogModule } from '@adatechnology/catalog-module';
 
 import { NotFoundError } from '@/shared/errors/AppError';
 
+import type { PackageDetails } from '@/shared/booking/packageDetails.types';
+
 import { CATALOG_NAME, CatalogDirectory, PACKAGE_SECTION, readAttribute } from './catalogModule';
+import { EMPTY_PACKAGE_DETAILS, readPackageDetails } from './packageDetails.schema';
 
 export type PackageCategory = keyof typeof PACKAGE_SECTION;
 
@@ -21,11 +24,15 @@ export type PackageInput = {
   readonly description?: string;
   readonly photoUrl?: string;
   readonly amenities?: string;
+  // Booking rules, pricing and rich content (spec 006), validated by `packageDetailsSchema` before it gets here.
+  readonly details?: PackageDetails;
 };
 
-export type PackageView = Omit<PackageInput, 'description' | 'photoUrl' | 'amenities'> & { readonly id: string; readonly description: string; readonly photoUrl: string | null; readonly amenities: string };
+export type PackageView = Omit<PackageInput, 'description' | 'photoUrl' | 'amenities' | 'details'> & {
+  readonly id: string; readonly description: string; readonly photoUrl: string | null; readonly amenities: string; readonly details: PackageDetails;
+};
 
-export type PackageChanges = Partial<Pick<PackageInput, 'category' | 'name' | 'priceCents' | 'priceNote' | 'includes' | 'capacity' | 'notes' | 'position' | 'isPaused' | 'description' | 'photoUrl' | 'amenities'>>;
+export type PackageChanges = Partial<Pick<PackageInput, 'category' | 'name' | 'priceCents' | 'priceNote' | 'includes' | 'capacity' | 'notes' | 'position' | 'isPaused' | 'description' | 'photoUrl' | 'amenities' | 'details'>>;
 
 export type ListPackagesParams = {
   readonly tenantId: string;
@@ -66,13 +73,16 @@ export class PackagesService {
       companyId: tenantId, catalogId, sectionId, name: input.name, priceInCents: input.priceCents, sortOrder: input.position,
       ...(input.description === undefined ? {} : { description: input.description }),
       ...(input.photoUrl === undefined ? {} : { imageUrl: input.photoUrl }),
-      attributes: { capacity: input.capacity, includes: input.includes, notes: input.notes, priceNote: input.priceNote, ...(input.amenities === undefined ? {} : { amenities: input.amenities }) },
+      attributes: {
+        capacity: input.capacity, includes: input.includes, notes: input.notes, priceNote: input.priceNote,
+        ...(input.amenities === undefined ? {} : { amenities: input.amenities }), ...(input.details === undefined ? {} : { details: input.details }),
+      },
     });
     if (input.isPaused) await this.catalog.useCases.updateProduct.execute({ companyId: tenantId, id: product.id, active: false });
     return toView({ ...product, sectionName: PACKAGE_SECTION[input.category], active: !input.isPaused });
   }
 
-  // Merges into the stored attributes: the five known ones are rebuilt from the view, so none is lost.
+  // Merges into the stored attributes: the known ones are rebuilt from the view, so none is lost.
   async update(params: { readonly tenantId: string; readonly packageId: string; readonly changes: PackageChanges }): Promise<void> {
     const { tenantId, changes } = params;
     const current = await this.findById({ tenantId, packageId: params.packageId });
@@ -85,7 +95,7 @@ export class PackagesService {
       ...(sectionId === undefined ? {} : { sectionId }),
       ...(changes.description === undefined ? {} : { description: changes.description }),
       ...(changes.photoUrl === undefined ? {} : { imageUrl: changes.photoUrl }),
-      attributes: { capacity: next.capacity, includes: next.includes, notes: next.notes, priceNote: next.priceNote, amenities: next.amenities },
+      attributes: { capacity: next.capacity, includes: next.includes, notes: next.notes, priceNote: next.priceNote, amenities: next.amenities, details: next.details },
     });
   }
 }
@@ -105,5 +115,6 @@ function toView(product: Product): PackageView {
     isPaused: !product.active,
     description: product.description ?? '',
     photoUrl: product.imageUrl,
+    details: product.attributes?.['details'] === undefined ? EMPTY_PACKAGE_DETAILS : readPackageDetails(product.attributes['details']),
   };
 }

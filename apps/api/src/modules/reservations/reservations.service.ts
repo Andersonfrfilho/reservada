@@ -1,13 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { sessions } from '@adatechnology/meta-whatsapp-module';
-import { products } from '@adatechnology/catalog-module';
 import { users } from '@adatechnology/user-module/schema';
-import { and, asc, count, desc, eq, gte, inArray, isNull, lt, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { auditEvents, contacts, reservationClaimTokens, reservations } from '@/infra/database/schema';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
-import { parseGuestLimit } from '@/modules/catalog/packageCapacity';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
@@ -17,9 +15,10 @@ import { anyOf, buildOrderBy, type SortDirection } from '@/shared/http/listQuery
 import { buildSearchCondition } from '@/shared/text/searchFilter';
 import { insertWithUniqueCode } from '@/shared/text/publicCode';
 import { dateColumnInRange } from '@/shared/time/dateRangeQuery';
-import { addDaysToIso } from '@/shared/time/dates';
 
+import { listBookedRangesBySpaces, type BookedRange } from './bookedRanges.queries';
 import { CHANGE_ORIGIN, diffReservationRows } from './reservationChanges';
+import { preparePackageBooking } from './reservationPackageRules';
 import type { CompanionView } from './reservationCompanion.types';
 import { countCompanionsByReservation, listCompanionViews, listMaskedDocumentsByReservation } from './reservationCompanions.queries';
 import { CompanionsLimitExceededError } from './reservationCompanions.errors';
@@ -33,7 +32,7 @@ import {
 const RESERVATION_CODE_PREFIX = 'RES';
 const EXCLUSION_VIOLATION = '23P01';
 
-export type BookedRange = { readonly packageId: string; readonly from: string; readonly to: string };
+export type { BookedRange } from './bookedRanges.queries';
 
 function isExclusionViolation(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
@@ -91,11 +90,12 @@ export class ReservationsService {
 
   async create(params: CreateReservationParams): Promise<ReservationView> {
     const executor = params.executor ?? this.database;
-    const { input } = params;
+    const prepared = await preparePackageBooking({ executor, tenantId: params.tenantId, input: params.input, isQuote: params.requestType === 'quote' });
+    const input = { ...params.input, checkIn: prepared.checkIn, checkOut: prepared.checkOut };
     ensureDateOrder(input);
     const companions = input.companions ?? [];
     if (companions.length > input.guests - 1) throw new CompanionsLimitExceededError({ maximum: input.guests - 1 });
-    const packageName = await this.resolvePackageName({ executor, tenantId: params.tenantId, packageId: input.packageId, guests: input.guests });
+    const { packageName } = prepared;
     const contact = await this.contactsRepository.upsert({ executor, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
     const row = await insertWithUniqueCode({
       prefix: RESERVATION_CODE_PREFIX,
@@ -105,6 +105,7 @@ export class ReservationsService {
           channel: params.channel, kind: input.kind, requestType: params.requestType ?? 'reservation', packageId: input.packageId, packageName,
           guestName: input.guestName.trim(), guestPhone: contact.phone, guestEmail: input.guestEmail?.trim().toLowerCase() || null,
           checkIn: input.checkIn, checkOut: input.checkOut, guests: input.guests, reservedTime: input.reservedTime ?? null, notes: input.notes.trim(),
+          priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
           createdByStaffId: params.createdByStaffId ?? null, ...billingColumns(input.billing),
         }).returning();
         if (!inserted) throw new NotFoundError('Reserva');
@@ -157,15 +158,22 @@ export class ReservationsService {
 
   async update(params: ActorParams & { readonly reservationId: string; readonly input: ReservationInput }): Promise<ReservationView> {
     const before = await this.findRow(params);
-    const { input } = params;
+    const isQuote = before.requestType === 'quote';
+    // The panel keeps the profile already chosen unless it sends another one.
+    const prepared = await preparePackageBooking({
+      executor: this.database, tenantId: params.tenantId, isQuote,
+      input: { ...params.input, priceOptionKey: params.input.priceOptionKey === undefined && params.input.packageId === before.packageId ? before.priceOptionKey : params.input.priceOptionKey },
+    });
+    const input = { ...params.input, checkIn: prepared.checkIn, checkOut: prepared.checkOut };
     ensureDateOrder(input);
     await this.ensureRoomForCompanions({ reservationId: params.reservationId, guests: input.guests });
-    const packageName = await this.resolvePackageName({ executor: this.database, tenantId: params.tenantId, packageId: input.packageId, guests: input.guests });
+    const { packageName } = prepared;
     const contact = await this.contactsRepository.upsert({ executor: this.database, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
     const [row] = await guardOverlap(() => this.database.update(reservations).set({
       kind: input.kind, packageId: input.packageId, packageName, guestName: input.guestName.trim(), guestPhone: contact.phone,
       contactId: contact.id, guestEmail: input.guestEmail?.trim().toLowerCase() || null, checkIn: input.checkIn,
       checkOut: input.checkOut, guests: input.guests, notes: input.notes.trim(), updatedAt: new Date(),
+      priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
     }).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).returning());
     if (!row) throw new NotFoundError('Reserva');
     await recordAudit({
@@ -196,20 +204,9 @@ export class ReservationsService {
     return this.toView({ tenantId: params.tenantId, row, executor: this.database });
   }
 
-  // Nights held by confirmed reservations (pending ones hold nothing). `to` is exclusive: the check-out day for a stay, the day after for an event.
-  async listBookedRanges(params: { readonly tenantId: string; readonly from: string; readonly to: string; readonly packageId?: string }): Promise<BookedRange[]> {
-    const conditions: SQL[] = [
-      eq(reservations.tenantId, params.tenantId), eq(reservations.status, 'confirmed'), lt(reservations.checkIn, params.to),
-      gte(sql`COALESCE(${reservations.checkOut}, ${reservations.checkIn})`, params.from),
-    ];
-    conditions.push(params.packageId ? eq(reservations.packageId, params.packageId) : sql`${reservations.packageId} IS NOT NULL`);
-    const rows = await this.database.select({ packageId: reservations.packageId, kind: reservations.kind, checkIn: reservations.checkIn, checkOut: reservations.checkOut })
-      .from(reservations).where(and(...conditions)).orderBy(asc(reservations.checkIn));
-    return rows.flatMap((row) => {
-      if (row.packageId === null) return [];
-      const to = row.kind === 'lodging' ? row.checkOut : addDaysToIso({ isoDate: row.checkOut ?? row.checkIn, days: 1 });
-      return to === null || to <= params.from ? [] : [{ packageId: row.packageId, from: row.checkIn, to }];
-    });
+  // Days held by confirmed reservations on the spaces of the package(s) (pending ones hold nothing). `to` is exclusive.
+  listBookedRanges(params: { readonly tenantId: string; readonly from: string; readonly to: string; readonly packageId?: string }): Promise<BookedRange[]> {
+    return listBookedRangesBySpaces({ database: this.database, ...params });
   }
 
   async listForGuest(params: { readonly tenantId: string; readonly guestAccountId: string }): Promise<ReservationRow[]> {
@@ -229,19 +226,6 @@ export class ReservationsService {
   private async ensureRoomForCompanions(params: { readonly reservationId: string; readonly guests: number }): Promise<void> {
     const companionsCount = (await countCompanionsByReservation({ executor: this.database, reservationIds: [params.reservationId] })).get(params.reservationId) ?? 0;
     if (companionsCount > params.guests - 1) throw new ValidationError(`Há ${companionsCount} acompanhantes nesta reserva: remova alguns antes de reduzir as pessoas`, { field: 'guests' });
-  }
-
-  private async resolvePackageName(
-    params: { executor: DatabaseExecutor; tenantId: string; packageId: string | null; guests: number },
-  ): Promise<string | null> {
-    if (!params.packageId) return null;
-    const [row] = await params.executor.select({ name: products.name, attributes: products.attributes }).from(products)
-      .where(and(eq(products.companyId, params.tenantId), eq(products.id, params.packageId), isNull(products.deletedAt)));
-    if (!row) throw new ValidationError('Pacote não encontrado');
-    const capacity = row.attributes?.['capacity'];
-    const limit = typeof capacity === 'string' || typeof capacity === 'number' ? parseGuestLimit(String(capacity)) : undefined;
-    if (limit !== undefined && params.guests > limit) throw new ValidationError(`O pacote ${row.name} comporta até ${limit} pessoas`);
-    return row.name;
   }
 
   private async toView(params: { readonly tenantId: string; readonly row: ReservationRow; readonly executor: DatabaseExecutor }): Promise<ReservationView> {

@@ -162,6 +162,13 @@
       "when": 1795786440175,
       "tag": "0022_login_lockouts",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795787833928,
+      "tag": "0023_package_resources",
+      "breakpoints": true
     }
   ]
 }

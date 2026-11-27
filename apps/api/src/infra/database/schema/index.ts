@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 export * from './authLockouts';
 export { loginLockouts } from '@adatechnology/login-lockout/drizzle';
+export * from './bookableResources';
 export * from './bot';
 export * from './catalog';
 export * from './company';

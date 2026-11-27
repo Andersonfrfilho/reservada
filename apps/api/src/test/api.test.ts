@@ -458,7 +458,7 @@ describe('A2.1 A7 catalog and site settings', () => {
     const showcase = dataOf<{ packages: Record<string, unknown>[]; menu: { sections: { name: string; items: Record<string, unknown>[] }[] } }>(response.body);
     expect(showcase.packages.length).toBeGreaterThan(0);
     expect(Object.keys(showcase.packages[0] ?? {}).sort()).toEqual(
-      ['amenities', 'capacity', 'category', 'description', 'id', 'includes', 'name', 'notes', 'photoUrl', 'priceCents', 'priceNote'],
+      ['amenities', 'capacity', 'category', 'description', 'details', 'holdsCheckoutDay', 'id', 'includes', 'name', 'notes', 'photoUrl', 'priceCents', 'priceNote'],
     );
     expect(showcase.packages.every((item) => item['category'] === 'lodging' || item['category'] === 'event')).toBe(true);
     expect(showcase.menu.sections.length).toBeGreaterThan(0);

@@ -81,6 +81,11 @@ export const reservations = pgTable(
     // true only when the registration (situação) came from the CNPJ lookup; typed-by-hand data stays false.
     billingCnpjVerified: boolean('billing_cnpj_verified').notNull().default(false),
     billingAddress: jsonb('billing_address').$type<BillingAddress>(),
+    // Occupancy profile picked for a package priced by profile (spec 006) and the estimate at request time (the team
+    // confirms the final value).
+    priceOptionKey: varchar('price_option_key', { length: 40 }),
+    priceOptionLabel: varchar('price_option_label', { length: 60 }),
+    estimatedPriceCents: integer('estimated_price_cents'),
     // Panel user id (user-module, audience `staff`); no FK across schemas.
     createdByStaffId: uuid('created_by_staff_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

@@ -6,6 +6,7 @@ import { availableItems } from '@/modules/whatsapp/flows/flowContext';
 import { isValidIsoDate } from '@/shared/time/dates';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
+import type { BookableResourcesService } from './bookableResources.service';
 import type { MenuItemView, MenuItemsService } from './menuItems.service';
 import type { PackageView, PackagesService } from './packages.service';
 
@@ -15,9 +16,13 @@ export type ShowcaseRoutesDependencies = {
   readonly tenantsService: TenantsService;
   readonly packagesService: PackagesService;
   readonly menuItemsService: MenuItemsService;
+  readonly resourcesService: BookableResourcesService;
 };
 
-export type ShowcasePackage = Pick<PackageView, 'id' | 'category' | 'name' | 'description' | 'priceCents' | 'priceNote' | 'includes' | 'capacity' | 'notes' | 'amenities' | 'photoUrl'>;
+// `details` = booking rules, prices and content (spec 006); `holdsCheckoutDay` tells the calendar the departure day is held too.
+export type ShowcasePackage = Pick<PackageView, 'id' | 'category' | 'name' | 'description' | 'priceCents' | 'priceNote' | 'includes' | 'capacity' | 'notes' | 'amenities' | 'photoUrl' | 'details'> & {
+  readonly holdsCheckoutDay: boolean;
+};
 export type ShowcaseMenuItem = Pick<MenuItemView, 'id' | 'name' | 'description' | 'priceCents' | 'photoUrl'>;
 export type ShowcaseMenuSection = { readonly name: string; readonly items: ShowcaseMenuItem[] };
 
@@ -37,11 +42,13 @@ export function buildShowcaseRoutes(dependencies: ShowcaseRoutesDependencies): R
     method: 'GET', path: '/v1/public/:slug/showcase', auth: ROUTE_AUTH.PUBLIC, tag: 'Público', summary: 'Vitrine pública: pacotes e cardápio',
     handler: async (context) => {
       const tenant = await dependencies.tenantsService.findBySlug(context.params['slug'] ?? '');
-      const [packages, menuItems] = await Promise.all([
+      const [packages, menuItems, links] = await Promise.all([
         dependencies.packagesService.list({ tenantId: tenant.id, onlyActive: true }),
         dependencies.menuItemsService.list({ tenantId: tenant.id, onlyAvailable: true }),
+        dependencies.resourcesService.linksByPackage(tenant.id),
       ]);
-      const body = JSON.stringify({ data: { packages: packages.map(toShowcasePackage), menu: { sections: groupMenu(menuItems) } } });
+      const showcasePackages = packages.map((item) => toShowcasePackage({ item, holdsCheckoutDay: links.get(item.id)?.holdsCheckoutDay ?? false }));
+      const body = JSON.stringify({ data: { packages: showcasePackages, menu: { sections: groupMenu(menuItems) } } });
       return { response: new Response(body, { headers: {
         'content-type': 'application/json; charset=utf-8',
         'cache-control': `public, max-age=${SHOWCASE_CACHE_SECONDS}`,
@@ -50,10 +57,12 @@ export function buildShowcaseRoutes(dependencies: ShowcaseRoutesDependencies): R
   })];
 }
 
-function toShowcasePackage(item: PackageView): ShowcasePackage {
+function toShowcasePackage(params: { readonly item: PackageView; readonly holdsCheckoutDay: boolean }): ShowcasePackage {
+  const { item } = params;
   return {
     id: item.id, category: item.category, name: item.name, description: item.description, priceCents: item.priceCents,
     priceNote: item.priceNote, includes: item.includes, capacity: item.capacity, notes: item.notes, amenities: item.amenities, photoUrl: item.photoUrl,
+    details: item.details, holdsCheckoutDay: params.holdsCheckoutDay,
   };
 }
 

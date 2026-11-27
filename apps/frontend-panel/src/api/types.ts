@@ -53,10 +53,14 @@ export type Reservation = Omit<ReservationInput, 'kind'> & {
   statusNote: string;
   packageName: string | null;
   guestPhoneFormatted: string;
+  companionsCount: number;
   conversationId: string | null;
   createdAt: string;
   updatedAt: string;
 };
+export type CompanionAgeGroup = 'adult' | 'child';
+export type Companion = { id: string; name: string; ageGroup: CompanionAgeGroup; childAge: number | null; dietaryNotes: string; notes: string };
+export type CompanionInput = Omit<Companion, 'id'>;
 export type AuditEntry = {
   id: string;
   action: string;
@@ -66,7 +70,7 @@ export type AuditEntry = {
   targetKind?: string;
   targetId?: string;
 };
-export type ReservationDetail = Reservation & { history: AuditEntry[] };
+export type ReservationDetail = Reservation & { companions: Companion[]; history: AuditEntry[] };
 export type ReplySuggestion = { conversationId: string | null; text: string; isWindowOpen: boolean };
 export type Pagination = { total: number; page: number; perPage: number };
 export type Paged<TItem> = { data: TItem[]; pagination: Pagination };

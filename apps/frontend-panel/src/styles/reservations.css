@@ -25,3 +25,18 @@
 @media (max-width: 760px) {
   .detail-grid { grid-template-columns: 1fr; }
 }
+.section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.section-head h3 { margin: 0; }
+.companion-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.companion-list li { display: grid; gap: 2px; padding: 10px 14px; border-radius: 12px; background: var(--surface); }
+.companion-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.companion-list small { color: var(--ink-soft); overflow-wrap: anywhere; }
+.companion-label { font-weight: 700; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.05em; margin-inline-end: 4px; }
+.companion-summary { margin: 8px 0 0; font-size: 0.875rem; }
+.companions-badge { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: 8px; padding: 2px 8px; border-radius: 999px; background: var(--teal-tint); color: var(--teal-dark); font-size: 0.8rem; font-weight: 700; vertical-align: middle; }
+.companions-badge .icon { width: 14px; height: 14px; }
+.companion-edit-list { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 12px; }
+.companion-edit-row { padding: 12px 14px 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--white); }
+.companion-edit-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.companion-edit-head .icon-btn { width: 40px; height: 40px; color: var(--red); }
+.companion-full { margin: 8px 0 0; font-size: 0.875rem; }

@@ -14,6 +14,8 @@ import { Modal } from '@/ui/Modal';
 import { ErrorState, LoadingState } from '@/ui/StateViews';
 import { useToast } from '@/ui/Toast';
 
+import { CompanionsDialog } from './CompanionsDialog';
+import { CompanionsSection } from './CompanionsSection';
 import { ReplyPanel } from './ReplyPanel';
 
 type ReservationDetailProps = { reservationId: string; onClose: () => void; onEdit: () => void; onChanged: () => void; refreshToken: number };
@@ -32,6 +34,7 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
   const resource = useResource(() => getReservation(reservationId), [reservationId, refreshToken]);
   const [note, setNote] = useState('');
   const [isBusy, setIsBusy] = useState(false);
+  const [isEditingCompanions, setIsEditingCompanions] = useState(false);
   const reservation = resource.data;
 
   async function handleStatus(status: ReservationStatus, label: string, isDestructive: boolean): Promise<void> {
@@ -72,6 +75,7 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
             <div className="is-wide"><dt>Observações</dt><dd>{reservation.notes || '—'}</dd></div>
             {reservation.statusNote ? <div className="is-wide"><dt>Nota do status</dt><dd>{reservation.statusNote}</dd></div> : null}
           </dl>
+          {reservation.guests > 1 || reservation.companions.length > 0 ? <CompanionsSection companions={reservation.companions} guests={reservation.guests} onEdit={() => setIsEditingCompanions(true)} /> : null}
           <section className="detail-section">
             <h3>Ações</h3>
             <div className="field"><label htmlFor="status-note">Observação para o histórico (opcional)</label><input id="status-note" value={note} onChange={(event) => setNote(event.target.value)} /></div>
@@ -94,6 +98,10 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
               </ul>
             )}
           </section>
+          {isEditingCompanions ? (
+            <CompanionsDialog reservationId={reservation.id} guests={reservation.guests} companions={reservation.companions} onClose={() => setIsEditingCompanions(false)}
+              onSaved={() => { setIsEditingCompanions(false); resource.reload(); onChanged(); }} />
+          ) : null}
         </>
       ) : null}
     </Modal>

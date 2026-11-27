@@ -2,7 +2,7 @@
 import { request, requestPaged } from './http';
 import type {
   AdvanceOrder, OrderStatus, Pagination, ReplySuggestion, Message, Reservation, ReservationDetail,
-  ReservationInput, ReservationStatus, AuditEntry,
+  ReservationInput, ReservationStatus, AuditEntry, Companion, CompanionInput,
 } from './types';
 
 export type ListQuery = Record<string, string | number | undefined>;
@@ -20,6 +20,9 @@ export function updateReservation(id: string, input: Partial<ReservationInput>):
 }
 export function changeReservationStatus(id: string, params: { status: ReservationStatus; note?: string }): Promise<Reservation> {
   return request(`/reservations/${id}/status`, { method: 'POST', body: params });
+}
+export function replaceCompanions(id: string, companions: CompanionInput[]): Promise<Companion[]> {
+  return request(`/reservations/${id}/companions`, { method: 'PUT', body: { companions } });
 }
 export function getReplySuggestion(id: string): Promise<ReplySuggestion> {
   return request(`/reservations/${id}/reply-suggestion`);

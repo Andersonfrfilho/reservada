@@ -1,0 +1,35 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { ReactNode } from 'react';
+
+import type { Companion } from '@/api/types';
+import { describeAgeGroup, describeCompanionsCount } from '@/lib/companions';
+import { Chip } from '@/ui/Chip';
+import { Icon } from '@/ui/Icon';
+
+type CompanionsSectionProps = { companions: readonly Companion[]; guests: number; onEdit: () => void };
+
+export function CompanionsSection({ companions, guests, onEdit }: CompanionsSectionProps): ReactNode {
+  const vacancies = guests - 1 - companions.length;
+  return (
+    <section className="detail-section">
+      <div className="section-head">
+        <h3>Acompanhantes</h3>
+        <button type="button" className="btn btn-secondary btn-small" onClick={onEdit}><Icon name={companions.length === 0 ? 'plus' : 'edit'} />{companions.length === 0 ? 'Adicionar' : 'Editar'}</button>
+      </div>
+      {companions.length === 0 ? <p className="muted">Nenhum acompanhante informado. Cabem até {guests - 1} (quem reserva conta como uma pessoa).</p> : (
+        <>
+          <ul className="companion-list">
+            {companions.map((companion) => (
+              <li key={companion.id}>
+                <span className="companion-line"><strong>{companion.name}</strong><Chip tone={companion.ageGroup === 'child' ? 'amber' : 'teal'}>{describeAgeGroup(companion)}</Chip></span>
+                {companion.dietaryNotes ? <small><span className="companion-label">Restrição</span> {companion.dietaryNotes}</small> : null}
+                {companion.notes ? <small><span className="companion-label">Observação</span> {companion.notes}</small> : null}
+              </li>
+            ))}
+          </ul>
+          <p className="muted companion-summary">{describeCompanionsCount(companions.length)}{vacancies > 0 ? ` · ${vacancies === 1 ? '1 vaga livre' : `${vacancies} vagas livres`}` : ' · lista completa'}</p>
+        </>
+      )}
+    </section>
+  );
+}

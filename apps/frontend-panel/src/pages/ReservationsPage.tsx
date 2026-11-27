@@ -25,6 +25,7 @@ import { useToast } from '@/ui/Toast';
 
 import '@/styles/reservations.css';
 
+import { GuestsCell } from './reservations/GuestsCell';
 import { ReservationDetail } from './reservations/ReservationDetail';
 import { ReservationForm } from './reservations/ReservationForm';
 
@@ -45,7 +46,7 @@ const COLUMNS: readonly DataTableColumn<Reservation>[] = [
   { id: 'guestName', header: 'Hóspede', isSortable: true, render: (row) => <><strong>{row.guestName}</strong><br /><small className="muted">{row.guestPhoneFormatted}</small></> },
   { id: 'kind', header: 'Tipo', isSortable: true, render: (row) => <><Chip tone={KIND_TONE[row.kind]}>{KIND_LABEL[row.kind]}</Chip>{row.requestType === 'quote' ? <><br /><small className="muted">Pedido de orçamento</small></> : null}</> },
   { id: 'checkIn', header: 'Datas', isSortable: true, render: describeDates },
-  { id: 'guests', header: 'Pessoas', isSortable: true, render: (row) => row.guests },
+  { id: 'guests', header: 'Pessoas', isSortable: true, render: (row) => <GuestsCell row={row} /> },
   { id: 'channel', header: 'Canal', isSortable: true, render: (row) => CHANNEL_LABEL[row.channel] },
   { id: 'status', header: 'Status', isSortable: true, render: (row) => <Chip tone={RESERVATION_STATUS_TONE[row.status]}>{RESERVATION_STATUS_LABEL[row.status]}</Chip> },
 ];
@@ -117,7 +118,7 @@ export function ReservationsPage(): ReactNode {
             <button type="button" className="res-card" onClick={() => setOpenId(row.id)}>
               <span className="row"><strong>{row.guestName}</strong><Chip tone={KIND_TONE[row.kind]}>{KIND_LABEL[row.kind]}</Chip><Chip tone={RESERVATION_STATUS_TONE[row.status]}>{RESERVATION_STATUS_LABEL[row.status]}</Chip></span>
               <span className="muted">{row.code}{row.requestType === 'quote' ? ' · orçamento' : ''} · {CHANNEL_LABEL[row.channel]}</span>
-              <span>{describeDates(row)} · {row.guests} pessoas</span>
+              <span>{describeDates(row)} · <GuestsCell row={row} suffix=" pessoas" /></span>
             </button>
           )} />
       ) : null}

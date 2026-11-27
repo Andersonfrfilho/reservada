@@ -16,7 +16,7 @@ export const PANEL_CONTENT_SECURITY_POLICY = [
   "style-src 'self' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "script-src 'self'",
-  "connect-src 'self'",
+  "connect-src 'self' blob:",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

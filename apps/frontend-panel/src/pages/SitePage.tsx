@@ -13,6 +13,7 @@ import { useToast } from '@/ui/Toast';
 
 import '@/styles/settings.css';
 
+import { AboutEditor } from './site/AboutEditor';
 import { AnnouncementEditor } from './site/AnnouncementEditor';
 import { RestaurantEditor } from './site/RestaurantEditor';
 import { StayEditor } from './site/StayEditor';
@@ -56,6 +57,7 @@ function validate(settings: SiteSettings): Record<string, string> {
   if (announcement.isEnabled && !announcement.title.trim()) errors.title = 'Informe o título do aviso.';
   if (announcement.buttonUrl && !isValidUrl(announcement.buttonUrl)) errors.buttonUrl = 'Informe um endereço completo, começando com https://';
   if (announcement.startsOn && announcement.endsOn && announcement.endsOn < announcement.startsOn) errors.endsOn = 'O fim não pode ser antes do início.';
+  if (settings.about?.isEnabled && (!settings.about.title.trim() || !settings.about.body.trim())) errors.about = 'Para mostrar a página, informe o título e o texto.';
   return errors;
 }
 
@@ -149,6 +151,7 @@ export function SitePage(): ReactNode {
               <RestaurantEditor value={settings.restaurant} onChange={(restaurant) => setSettings({ ...settings, restaurant })} />
               <StayEditor stay={settings.stay} eventSpace={settings.eventSpace} onChange={(next) => setSettings({ ...settings, ...next })} />
               <ValuesEditor value={settings.values} onChange={(values) => setSettings({ ...settings, values })} />
+              <AboutEditor value={settings.about} error={errors['about']} onChange={(about) => setSettings({ ...settings, about })} />
               <PhotosEditor onChange={() => setPhotosVersion((version) => version + 1)} />
               <SocialLinksEditor value={settings.socialLinks} errors={errors} onChange={(socialLinks) => setSettings({ ...settings, socialLinks })} />
               <section className="card">

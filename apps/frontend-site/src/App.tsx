@@ -2,7 +2,9 @@
 import type { ReactNode } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 
+import { AboutPage } from './about/AboutPage';
 import { EnvironmentBanner } from './components/EnvironmentBanner';
+import { ThemePresetSwitcher } from './components/ThemePresetSwitcher';
 import { TooltipHost } from './components/TooltipHost';
 import { GuestProvider } from './context/GuestContext';
 import { SiteProvider } from './context/SiteContext';
@@ -25,6 +27,7 @@ export function App(): ReactNode {
       <SiteProvider>
         <EnvironmentBanner />
         <TooltipHost />
+        <ThemePresetSwitcher />
         <GuestProvider>
           <ShowcaseProvider>
             <Routes>
@@ -35,6 +38,7 @@ export function App(): ReactNode {
                 <Route index element={<LandingPage />} />
                 <Route path="produtos" element={<ProductsPage />} />
                 <Route path="detalhe" element={<DetailPage />} />
+                <Route path="nossa-historia" element={<AboutPage />} />
                 <Route path="novidades" element={<NewsListPage />} />
                 <Route path="novidades/:slug" element={<NewsPostPage />} />
                 <Route path="*" element={<LandingPage />} />

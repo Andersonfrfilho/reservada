@@ -104,6 +104,7 @@ export function useSitePhotos(): SiteData['photos'] {
 }
 
 const EMPTY_PRESENTATION: SitePresentation = {
+  about: { isEnabled: false, title: '', summary: '', body: '' },
   restaurant: { title: '', headline: '', summary: '', hours: [], highlights: [], amenities: [], openToVisitors: false },
   values: [],
   heroHighlights: [],

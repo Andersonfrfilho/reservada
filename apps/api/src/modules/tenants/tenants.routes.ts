@@ -67,12 +67,20 @@ export const staySchema = z.object({
 
 export const eventSpaceSchema = z.object({ hours: z.string().trim().max(160).default('') });
 
+export const aboutPageSchema = z.object({
+  isEnabled: z.boolean().default(false),
+  title: z.string().trim().max(120).default(''),
+  summary: z.string().trim().max(400).default(''),
+  body: z.string().trim().max(40_000).default(''),
+}).refine((value) => !value.isEnabled || (value.title.length > 0 && value.body.length > 0), { message: 'Informe o título e o texto da página', path: ['body'] });
+
 export const siteSettingsSchema = z.object({
   restaurant: restaurantSchema.optional(),
   values: siteValuesSchema,
   heroHighlights: heroHighlightsSchema,
   stay: staySchema.optional(),
   eventSpace: eventSpaceSchema.optional(),
+  about: aboutPageSchema.optional(),
   tagline: z.string().trim().max(160).default(''),
   cityLabel: z.string().trim().max(80).default(''),
   regionLabel: z.string().trim().max(80).default(''),
@@ -95,8 +103,9 @@ export const siteSettingsSchema = z.object({
 });
 
 // Blocks the company did not fill come out empty, so the site can hide them.
-function publicPresentation(settings: SiteSettings): Pick<Required<SiteSettings>, 'restaurant' | 'values' | 'heroHighlights' | 'stay' | 'eventSpace'> {
+function publicPresentation(settings: SiteSettings): Pick<Required<SiteSettings>, 'restaurant' | 'values' | 'heroHighlights' | 'stay' | 'eventSpace' | 'about'> {
   return {
+    about: settings.about?.isEnabled === true ? settings.about : { isEnabled: false, title: '', summary: '', body: '' },
     restaurant: settings.restaurant ?? restaurantSchema.parse({}),
     values: settings.values ?? [],
     heroHighlights: settings.heroHighlights ?? [],
@@ -178,6 +187,11 @@ export function buildTenantsRoutes({ tenantsService, packagesService, sitePhotos
       method: 'PUT', path: '/v1/settings/site', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Alterar redes, Pixel, Google e aviso',
       bodySchema: siteSettingsSchema,
       handler: async (context) => ({ data: await tenantsService.updateSiteSettings({ ...actorOf(context), settings: context.body }) }),
+    }),
+    defineRoute({
+      method: 'PUT', path: '/v1/settings/about', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Alterar a página "Nossa história"',
+      bodySchema: aboutPageSchema,
+      handler: async (context) => ({ data: (await tenantsService.updateAboutPage({ ...actorOf(context), about: context.body })).about }),
     }),
     defineRoute({
       method: 'GET', path: '/v1/public/:slug/site', auth: ROUTE_AUTH.PUBLIC, tag: 'Público', summary: 'Configuração pública do site',

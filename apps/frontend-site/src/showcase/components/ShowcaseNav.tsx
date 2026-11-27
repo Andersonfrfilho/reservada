@@ -19,7 +19,8 @@ const VALUES_SECTION = { hash: '#sustentabilidade', icon: 'leaf', label: 'Valore
 export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): ReactNode {
   const isScrolled = useIsScrolled();
   const siteName = useSiteName();
-  const hasValues = useSitePresentation().values.length > 0;
+  const presentation = useSitePresentation();
+  const hasValues = presentation.values.length > 0;
   const sections = isLanding && hasValues ? [...SECTIONS, VALUES_SECTION] : SECTIONS;
   return (
     <header className={isScrolled ? 'site-nav is-scrolled' : 'site-nav'}>
@@ -31,6 +32,7 @@ export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): Rea
         {sections.map((section) => (
           <Link key={section.hash} to={{ pathname: '/', hash: section.hash }}><Icon name={section.icon} />{section.label}</Link>
         ))}
+        {presentation.about.isEnabled && <Link to="/nossa-historia"><Icon name="leaf" />{presentation.about.title}</Link>}
         <Link to="/novidades"><Icon name="sparkles" />Novidades</Link>
       </nav>
       <Link className="icon-button account-link" to="/conta" aria-label="Minha conta" title="Minha conta"><Icon name="user" /></Link>

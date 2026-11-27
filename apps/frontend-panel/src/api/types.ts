@@ -57,6 +57,9 @@ export type Reservation = Omit<ReservationInput, 'kind'> & {
   statusNote: string;
   packageName: string | null;
   guestPhoneFormatted: string;
+  // Spec 006: occupancy profile picked and the estimate at request time (the team confirms the final value).
+  priceOptionLabel: string | null;
+  estimatedPriceCents: number | null;
   companionsCount: number;
   billingKind: 'person' | 'company';
   company: BillingCompany | null;
@@ -168,9 +171,11 @@ export type SiteSettings = {
   heroHighlights?: HeroHighlight[];
   stay?: StayPresentation;
   eventSpace?: EventSpacePresentation;
+  about?: AboutPage;
   announcement: Announcement;
   location?: SiteLocation;
 };
+export type AboutPage = { isEnabled: boolean; title: string; summary: string; body: string };
 export type SiteSettingsInput = Omit<SiteSettings, 'location'> & { location: SiteLocationInput };
 
 export type StaffUser = {

@@ -75,6 +75,9 @@ export type StayPresentation = { readonly checkIn: string; readonly checkOut: st
 
 export type EventSpacePresentation = { readonly hours: string };
 
+// "Nossa história" page of the site (spec 006): markdown body, edited in Painel > Site.
+export type AboutPage = { readonly isEnabled: boolean; readonly title: string; readonly summary: string; readonly body: string };
+
 export type SiteSettings = {
   readonly brand?: BrandMediaIds | undefined;
   readonly theme?: ThemeSettings | undefined;
@@ -95,6 +98,7 @@ export type SiteSettings = {
   readonly location?: SiteLocation | undefined;
   // Where the guest rates the stay; the review e-mail is sent only when it is set.
   readonly reviewUrl?: string | undefined;
+  readonly about?: AboutPage | undefined;
 };
 
 export const tenants = pgTable('tenants', {

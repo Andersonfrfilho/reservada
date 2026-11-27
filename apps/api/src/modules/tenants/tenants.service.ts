@@ -2,7 +2,7 @@
 import { eq } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
-import { tenants, type Announcement, type BusinessException, type BusinessHoursEntry, type SiteSettings } from '@/infra/database/schema';
+import { tenants, type Announcement, type BusinessException, type BusinessHoursEntry, type SiteSettings, type AboutPage } from '@/infra/database/schema';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit, type AuditAction } from '@/modules/staff/shared/audit';
 import { NotFoundError } from '@/shared/errors/AppError';
 import { readLocalClock } from '@/shared/time/dates';
@@ -68,10 +68,15 @@ export class TenantsService {
   async updateSiteSettings(params: ActorParams & { readonly settings: SiteSettings }): Promise<SiteSettings> {
     return this.mutateSiteSettings({
       ...params,
-      mutate: async ({ brand, theme, heroPhotoIds, galleryPhotoIds, reviewUrl }) => ({
-        ...params.settings, ...(reviewUrl ? { reviewUrl } : {}), ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}),
+      // A body without `about` (older panels, other clients) keeps the stored page; the Site form sends it.
+      mutate: async ({ brand, theme, heroPhotoIds, galleryPhotoIds, reviewUrl, about }) => ({
+        ...params.settings, ...(reviewUrl ? { reviewUrl } : {}), ...(about && !params.settings.about ? { about } : {}), ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}),
       }),
     });
+  }
+
+  async updateAboutPage(params: ActorParams & { readonly about: AboutPage }): Promise<SiteSettings> {
+    return this.mutateSiteSettings({ ...params, mutate: async (current) => ({ ...current, about: params.about }) });
   }
 
   // Applies a company pack: the form-like fields replace the stored ones, the media ids (brand, photos) stay as they are.
@@ -82,8 +87,8 @@ export class TenantsService {
     await this.database.transaction(async (transaction) => {
       const [row] = await transaction.select({ siteSettings: tenants.siteSettings }).from(tenants).where(eq(tenants.id, params.tenantId)).for('update');
       if (!row) throw new NotFoundError('Estabelecimento');
-      const { brand, theme, heroPhotoIds, galleryPhotoIds, reviewUrl } = row.siteSettings;
-      const siteSettings = { ...params.siteSettings, ...(reviewUrl && !params.siteSettings.reviewUrl ? { reviewUrl } : {}), ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}) };
+      const { brand, theme, heroPhotoIds, galleryPhotoIds, reviewUrl, about } = row.siteSettings;
+      const siteSettings = { ...params.siteSettings, ...(reviewUrl && !params.siteSettings.reviewUrl ? { reviewUrl } : {}), ...(about && !params.siteSettings.about ? { about } : {}), ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}) };
       await transaction.update(tenants).set({
         name: params.name, timezone: params.timezone, siteSettings, updatedAt: new Date(),
         businessHours: [...params.businessHours].sort((left, right) => left.weekday - right.weekday || left.opensAt.localeCompare(right.opensAt)),

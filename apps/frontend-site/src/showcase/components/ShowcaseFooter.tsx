@@ -14,13 +14,15 @@ export function ShowcaseFooter({ isLanding }: { readonly isLanding: boolean }): 
   const state = useSite();
   // A post page has its own share block for that post; the footer one shares the site, so it stays off there.
   const isPostPage = useMatch('/novidades/:slug') !== null;
-  const { checkIn, checkOut } = useSitePresentation().stay;
+  const presentation = useSitePresentation();
+  const { checkIn, checkOut } = presentation.stay;
   return (
     <footer className="site-footer landing-footer">
       <BrandImage variant="logo" className="footer-logo" alt={`Logotipo de ${name}`} loading="lazy" />
       <ul className="footer-contact">
         {cityLabel !== '' && <li><Icon name="map-pin" />{cityLabel}</li>}
         {isLanding && checkIn !== '' && checkOut !== '' && <li><Icon name="clock" />Check-in {checkIn} · Check-out {checkOut}</li>}
+        {presentation.about.isEnabled && <li><Link to="/nossa-historia"><Icon name="leaf" />{presentation.about.title}</Link></li>}
         <li><Link to="/novidades"><Icon name="sparkles" />Novidades</Link></li>
         <li><Link to="/conta"><Icon name="user" />Minha conta</Link></li>
       </ul>

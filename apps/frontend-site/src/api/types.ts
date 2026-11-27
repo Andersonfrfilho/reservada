@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { PackageDetails } from '../../../api/src/shared/booking/packageDetails.types';
 import type { RuntimeTheme } from '../lib/applyTheme';
 
 export type ReservationKind = 'lodging' | 'event';
@@ -49,7 +50,11 @@ export type SiteHeroHighlight = { readonly icon?: string; readonly label: string
 
 export type SiteStay = { readonly checkIn: string; readonly checkOut: string; readonly breakfast: string };
 
+// "Nossa história" (spec 006): markdown page, off unless the company turned it on.
+export type SiteAbout = { readonly isEnabled: boolean; readonly title: string; readonly summary: string; readonly body: string };
+
 export type SitePresentation = {
+  readonly about: SiteAbout;
   readonly restaurant: SiteRestaurant;
   readonly values: readonly SiteValue[];
   readonly heroHighlights: readonly SiteHeroHighlight[];
@@ -191,6 +196,8 @@ export type ReservationRequestResult = { readonly code: string; readonly status:
 
 export type PackageCategory = 'lodging' | 'event';
 
+export type { PackageDetails };
+
 export type ShowcasePackage = {
   readonly id: string;
   readonly category: PackageCategory;
@@ -203,6 +210,9 @@ export type ShowcasePackage = {
   readonly notes: string;
   readonly amenities: string;
   readonly photoUrl: string | null;
+  // Booking rules, prices and content (spec 006); absent on an older API.
+  readonly details?: PackageDetails;
+  readonly holdsCheckoutDay?: boolean;
 };
 
 export type ShowcaseMenuItem = {

@@ -33,8 +33,8 @@ export function parseChildAges(params: { readonly text: string; readonly expecte
 }
 
 export function describeAges(ages: readonly number[]): string {
-  const parts = ages.map(String);
-  const unit = ages.length === 1 && ages[0] === 1 ? 'ano' : 'anos';
-  if (parts.length <= 1) return `${parts.join('')} ${unit}`;
+  const [only] = ages;
+  if (ages.length === 1 && only !== undefined) return only === 0 ? 'menos de 1 ano' : only === 1 ? '1 ano' : `${only} anos`;
+  const parts = ages.map((age) => (age === 0 ? 'menos de 1' : String(age)));
   return `${parts.slice(0, -1).join(', ')} e ${parts[parts.length - 1]} anos`;
 }

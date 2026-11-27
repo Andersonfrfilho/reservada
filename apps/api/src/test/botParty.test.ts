@@ -54,6 +54,8 @@ describe('parsing', () => {
     expect(parseChildAges({ text: '6 e 18', expected: 2 })).toEqual({ isValid: false, reason: 'range' });
     expect(describeAges([6, 9])).toBe('6 e 9 anos');
     expect(describeAges([1])).toBe('1 ano');
+    expect(describeAges([0])).toBe('menos de 1 ano');
+    expect(describeAges([0, 3])).toBe('menos de 1 e 3 anos');
   });
 });
 

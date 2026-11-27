@@ -6,7 +6,7 @@ include envs/env.$(ENV)
 export
 COMPOSE = docker compose -p $(PROJECT_NAME) --env-file envs/env.$(ENV)
 
-.PHONY: up down logs install db-migrate db-seed tenant-import dev api panel site test typecheck build guard guard-test check e2e
+.PHONY: up down logs install db-migrate db-seed tenant-import demo-seed demo-clear dev api panel site test typecheck build guard guard-test check e2e
 
 up:
 	$(COMPOSE) up -d --wait
@@ -33,6 +33,14 @@ tenant-import:
 	@test -n "$(PACK)" || (echo "Informe PACK=<diretorio do pacote>"; exit 2)
 	@if [ -n "$(INCOMING_DATABASE_URL)" ] && [ "$(origin DATABASE_URL)" != "command line" ] && [ "$(INCOMING_DATABASE_URL)" != "$(DATABASE_URL)" ]; then echo "DATABASE_URL do shell seria ignorado (envs/env.$(ENV) vence). Use: make tenant-import PACK=... DATABASE_URL=<url>"; exit 2; fi
 	bun run --cwd apps/api db:import-pack $(abspath $(PACK)) $(if $(DRY_RUN),--dry-run,) $(if $(CONFIRM),--yes,)
+# Fictional activity (customers, reservations, orders, conversations, notices) in an existing company: make demo-seed TENANT=<slug> [FUTURE_BLOCKING=1] [DATABASE_URL=<url>].
+# demo-clear removes exactly what it made (found by the area-code-00 phones). In a container: bun src/infra/database/demoData/demoSeed.ts --tenant <slug>.
+demo-seed:
+	@test -n "$(TENANT)" || (echo "Informe TENANT=<slug da empresa>"; exit 2)
+	bun run --cwd apps/api demo:seed --tenant $(TENANT) $(if $(FUTURE_BLOCKING),--future-blocking,)
+demo-clear:
+	@test -n "$(TENANT)" || (echo "Informe TENANT=<slug da empresa>"; exit 2)
+	bun run --cwd apps/api demo:clear --tenant $(TENANT)
 dev: up db-migrate db-seed
 	@echo "API: make api · Painel: make panel (http://localhost:5180) · Site: make site (http://localhost:5181)"
 test:

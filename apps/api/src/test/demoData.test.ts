@@ -1,0 +1,69 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { randomBytes } from 'node:crypto';
+
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import postgres from 'postgres';
+
+import { environment } from '@/config/environment';
+
+setDefaultTimeout(300_000);
+
+type Fingerprint = Record<string, { count: number; ids: string }>;
+type RoundTrip = {
+  real: Fingerprint; withDemo: Fingerprint; afterSecond: Fingerprint; afterClear: Fingerprint;
+  seeded: { isAlreadySeeded: boolean; conversations: { created: number; failed: string[]; skipped: string[] } };
+  second: { isAlreadySeeded: boolean };
+  cleared: Record<string, number>;
+  clearedAgain: Record<string, number>;
+};
+
+const ROUND_TRIP_SCRIPT = new URL('./demoDataRoundTrip.ts', import.meta.url).pathname;
+const databaseName = `reservada_demo_${randomBytes(4).toString('hex')}`;
+const privateUrl = new URL(environment.DATABASE_URL);
+privateUrl.pathname = `/${databaseName}`;
+let administration: postgres.Sql;
+let result: RoundTrip;
+
+beforeAll(async () => {
+  const administrationUrl = new URL(environment.DATABASE_URL);
+  administrationUrl.pathname = '/postgres';
+  administration = postgres(administrationUrl.toString(), { max: 1, onnotice: () => undefined });
+  await administration.unsafe(`CREATE DATABASE ${databaseName}`);
+  const child = Bun.spawn(['bun', ROUND_TRIP_SCRIPT], {
+    env: { ...process.env, DATABASE_URL: privateUrl.toString() }, stdout: 'pipe', stderr: 'pipe', cwd: new URL('../..', import.meta.url).pathname,
+  });
+  const [output, errors] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()]);
+  await child.exited;
+  const line = output.split('\n').find((candidate) => candidate.startsWith('RESULT '));
+  if (!line) throw new Error(`round trip failed: ${errors.slice(-2000)}`);
+  result = JSON.parse(line.slice('RESULT '.length)) as RoundTrip;
+});
+
+afterAll(async () => {
+  await administration.unsafe(`DROP DATABASE IF EXISTS ${databaseName} WITH (FORCE)`);
+  await administration.end();
+});
+
+describe('demo data seed and clear', () => {
+  test('seeding adds conversations, with messages, and none of the scenarios fails', () => {
+    expect(result.seeded.isAlreadySeeded).toBe(false);
+    expect(result.seeded.conversations.failed).toEqual([]);
+    expect(result.seeded.conversations.created).toBe(15);
+    expect(result.withDemo['sessions']?.count).toBe((result.real['sessions']?.count ?? 0) + 15);
+    expect(result.withDemo['messages']?.count).toBeGreaterThan((result.real['messages']?.count ?? 0) + 100);
+  });
+
+  test('running it twice does not duplicate anything', () => {
+    expect(result.second.isAlreadySeeded).toBe(true);
+    expect(result.afterSecond).toEqual(result.withDemo);
+  });
+
+  test('clearing returns every table to exactly what was there, row for row', () => {
+    expect(result.cleared['conversations']).toBe(15);
+    expect(result.afterClear).toEqual(result.real);
+  });
+
+  test('clearing again finds nothing', () => {
+    expect(Object.values(result.clearedAgain).every((count) => count === 0)).toBe(true);
+  });
+});

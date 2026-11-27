@@ -45,6 +45,16 @@ const guestPost = (guest: Guest, path: string, body?: unknown, cookie = guest.co
 const me = async (guest: Guest) => dataOf<{ email: string; emailVerified: boolean; phoneVerified: boolean; phone: string }>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me`, headers: { cookie: guest.cookie } })).body);
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
+describe('nome', () => {
+  test('edita o nome da própria conta', async () => {
+    const guest = await newGuest();
+    const response = await context.request({ method: 'PATCH', path: `/v1/public/${SLUG}/guests/me`, headers: { cookie: guest.cookie }, body: { name: 'maria da silva' } });
+    expect(response.status).toBe(200);
+    expect(dataOf<{ name: string }>(response.body).name).toBe('Maria da Silva');
+    expect((await context.request({ method: 'PATCH', path: `/v1/public/${SLUG}/guests/me`, body: { name: 'Fulano' } })).status).toBe(401);
+  });
+});
+
 describe('troca de senha', () => {
   test('exige a senha atual, encerra as outras sessões e mantém a atual; avisa por e-mail', async () => {
     const guest = await newGuest();

@@ -43,6 +43,12 @@ export class GuestAccountSelfService {
     private readonly passwordAuth: GuestPasswordAuthService,
   ) {}
 
+  async updateName(params: { readonly tenantId: string; readonly guestId: string; readonly name: string }): Promise<GuestMe> {
+    const [row] = await this.database.update(guestAccounts).set({ name: params.name }).where(and(eq(guestAccounts.id, params.guestId), eq(guestAccounts.tenantId, params.tenantId))).returning();
+    if (!row) throw new NotFoundError('Conta');
+    return toGuestMe(row);
+  }
+
   async changePassword(params: { readonly tenantId: string; readonly guestId: string; readonly currentPassword: string; readonly newPassword: string; readonly keepSessionToken?: string | undefined; readonly ip?: string | undefined }): Promise<void> {
     const row = await this.assertCurrentPassword(params);
     const problem = findPasswordProblem({ password: params.newPassword, phone: row.phone, email: row.email ?? undefined });

@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { normalizePersonName } from '@adatechnology/document-intake';
 import { z } from 'zod';
 
 import { ROUTE_AUTH, defineRoute, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
@@ -38,6 +39,11 @@ export function buildGuestAccountSelfServiceRoutes(dependencies: GuestAccountSel
   const staffPath = '/v1/clients/customers/:id/guest-account';
 
   return [
+    defineRoute({
+      method: 'PATCH', path: base, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Editar o nome da conta',
+      bodySchema: z.object({ name: z.string().trim().min(2, 'Informe o nome').max(120).transform(normalizePersonName) }),
+      handler: async (context) => ({ data: await selfService.updateName({ ...(await guestOf(context)), name: context.body.name }) }),
+    }),
     defineRoute({
       method: 'POST', path: `${base}/password`, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Trocar a senha (senha atual; encerra as outras sessões)',
       bodySchema: z.object({ currentPassword: passwordSchema, newPassword: passwordSchema }),

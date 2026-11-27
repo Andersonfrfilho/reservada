@@ -11,7 +11,7 @@ import { useListQuery } from '@/hooks/useListQuery';
 import { useResource } from '@/hooks/useResource';
 import { ROLE_LABEL } from '@/lib/labels';
 import { formatDateTime } from '@/lib/format';
-import { CreateMemberDialog, EditMemberDialog, PasswordMemberDialog } from '@/staff/StaffMemberDialogs';
+import { CreateMemberDialog, type CreateMemberSubmit, EditMemberDialog, PasswordMemberDialog } from '@/staff/StaffMemberDialogs';
 import { StaffMemberActions } from '@/staff/StaffMemberActions';
 import { STAFF_ROLE_OPTIONS, STAFF_SORTABLE_COLUMNS, STAFF_STATUS_OPTIONS, queryStaff, statusOf } from '@/staff/staffListModel';
 import { toProfile } from '@/staff/teamApi';
@@ -90,6 +90,17 @@ export function StaffPage(): ReactNode {
     team.reload();
   }
 
+  // The person is created first; a failed photo upload keeps the user and only warns.
+  async function createWithPhoto({ photo, ...input }: CreateMemberSubmit): Promise<void> {
+    const created = await createStaff({ ...input, role: input.role as Role });
+    if (!photo) return;
+    try {
+      await uploadStaffAvatar({ staffId: created.id, file: photo });
+    } catch (caught) {
+      toast.error(`Usuário criado, mas a foto não foi enviada: ${errorMessage(caught)}`);
+    }
+  }
+
   const handlePhoto = (member: StaffUser, result: ImageEditResult): Promise<void> => runSave(() => uploadStaffAvatar({ staffId: member.id, file: resultToFile(result, 'avatar') }), 'Foto atualizada');
 
   function renderCard(member: StaffUser): ReactNode {
@@ -118,7 +129,7 @@ export function StaffPage(): ReactNode {
           selectedIds={selectedIds} onSelectedIdsChange={setSelectedIds} renderCard={renderCard} onRowOpen={(member) => setDialog({ kind: 'edit', member })} />
       ) : null}
       {team.data ? <PaginationBar pagination={{ total, page: listQuery.page, perPage: listQuery.perPage }} onPageChange={listQuery.setPage} onPerPageChange={listQuery.setPerPage} /> : null}
-      {dialog?.kind === 'create' ? <CreateMemberDialog isSaving={isSaving} onClose={() => setDialog(undefined)} onSubmit={(input) => void runSave(() => createStaff({ ...input, role: input.role as Role }), 'Usuário criado')} /> : null}
+      {dialog?.kind === 'create' ? <CreateMemberDialog isSaving={isSaving} onClose={() => setDialog(undefined)} onSubmit={(input) => void runSave(() => createWithPhoto(input), 'Usuário criado')} /> : null}
       {liveEditing ? (
         <EditMemberDialog member={toProfile(liveEditing)} isSaving={isSaving} onClose={() => setDialog(undefined)}
           onSubmit={(input) => void update(liveEditing, { name: input.name, role: input.role as Role }, 'Usuário atualizado', true)}

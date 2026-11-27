@@ -27,3 +27,10 @@
 /* The role field is drawn by the panel inside an SDK form: its label takes the SDK label metrics so Nome and Papel line up. */
 .sdk-panel .role-field { gap: 0; margin-bottom: 0; }
 .sdk-panel .role-field label { display: block; margin-bottom: 4px; font-size: 0.875rem; line-height: 20px; font-weight: 500; }
+/* SDK form inside a Modal: the modal is the only card, and fields in a row align by their inputs (helpers hang below, never move the neighbour). */
+.sdk-panel.sdk-dialog { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.sdk-dialog form { align-items: start; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.sdk-dialog form > div, .sdk-dialog form .grid > div { min-width: 0; }
+.sdk-dialog form .grid { align-items: start; }
+.sdk-dialog form label { margin-bottom: 4px; }
+.staff-photo + .sdk-dialog { margin-top: 14px; }

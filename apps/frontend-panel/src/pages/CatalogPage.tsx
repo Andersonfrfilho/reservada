@@ -6,6 +6,7 @@ import {
 } from '@adatechnology/products-ui';
 
 import { listSections, productsApi } from '@/catalog/productsApi';
+import { CatalogTabs } from '@/pages/catalog/CatalogTabs';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
 import { FilterField } from '@/ui/FilterBar';
 import { Icon } from '@/ui/Icon';
@@ -96,6 +97,7 @@ export function CatalogPage(): ReactNode {
   return (
     <>
       <PageHeader title="Cardápio e pacotes" subtitle="O que o robô e o site oferecem: pratos por categoria e pacotes de hospedagem e eventos." />
+      <CatalogTabs />
       <ProductsProvider api={feedbackApi} config={PRODUCTS_CONFIG}>
         {/* Keyed by the tab: switching tabs remounts the workspace, which closes an open product drawer. */}
         <div className="sdk-panel"><ProductsWorkspace key={area} area={area} onAreaChange={setArea} sections={sections} listing={listing} /></div>

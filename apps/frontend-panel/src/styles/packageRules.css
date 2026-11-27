@@ -1,0 +1,68 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Catalog tabs (NavLink): same look as the tabs of Robô and Empresa. */
+.catalog-tabs .tab { display: inline-flex; align-items: center; text-decoration: none; }
+.catalog-tabs .tab.is-active { color: var(--teal-dark); border-bottom-color: var(--teal); }
+
+.rules-layout { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 1024px) { .rules-layout { grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); } }
+
+.rules-list { display: grid; gap: 14px; }
+@media (min-width: 1024px) { .rules-list { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; } }
+.rules-group h2 { margin: 0 0 8px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
+.rules-group ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.rules-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; width: 100%; min-height: 44px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); color: var(--ink); text-align: left; cursor: pointer; transition: border-color var(--motion-base, 160ms) ease, background-color var(--motion-base, 160ms) ease; }
+.rules-item strong { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rules-item small { grid-column: 1; color: var(--ink-soft); font-size: 0.82rem; line-height: 1.4; }
+.rules-item .icon { grid-column: 2; grid-row: 1 / span 2; color: var(--ink-soft); }
+.rules-item:hover { border-color: var(--teal); }
+.rules-item[aria-current='true'] { border-color: var(--teal); background: var(--teal-tint); box-shadow: inset 3px 0 0 var(--teal); }
+.rules-item[aria-current='true'] small { color: var(--teal-deep); }
+
+.rules-editor { display: grid; gap: 14px; min-width: 0; }
+.rules-head { display: grid; gap: 10px; }
+.rules-head h2 { margin: 0; font-size: 1.2rem; color: var(--teal-deep); }
+.rules-eyebrow { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
+.rules-card { display: grid; gap: 14px; align-content: start; }
+.rules-card > h2 { margin: 0; }
+.rules-card .hint { margin: 0; color: var(--ink-soft); }
+.rules-subtitle { margin: 6px 0 0; font-size: 0.95rem; color: var(--teal-deep); }
+.rules-card > .btn { justify-self: start; }
+.rules-numbers { row-gap: 4px; }
+@media (min-width: 1024px) { .rules-numbers { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.rules-sharing { display: flex; gap: 8px; align-items: flex-start; margin: 0; color: var(--teal-deep); font-weight: 600; }
+.rules-sharing .icon { flex: none; }
+
+.weekday-toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.weekday-toggle { min-width: 52px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--ink); font-weight: 700; cursor: pointer; transition: background-color var(--motion-base, 160ms) ease, color var(--motion-base, 160ms) ease, border-color var(--motion-base, 160ms) ease; }
+.weekday-toggle:hover { border-color: var(--teal); }
+.weekday-toggle[aria-pressed='true'] { border-color: var(--teal-dark); background: var(--teal-dark); color: var(--white); }
+
+.segmented { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--cream); justify-self: start; }
+.segmented-option { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-soft); font-weight: 700; cursor: pointer; transition: background-color var(--motion-base, 160ms) ease, color var(--motion-base, 160ms) ease; }
+.segmented-option[aria-checked='true'] { background: var(--white); color: var(--teal-deep); box-shadow: 0 1px 3px rgba(13, 74, 76, 0.18); }
+
+.rules-band, .rules-profile, .rules-amenity, .rules-inclusion, .rules-note { grid-template-columns: 1fr; }
+@media (min-width: 640px) {
+  .rules-band { grid-template-columns: minmax(0, 1fr) 160px; }
+  .rules-band .field:first-child { grid-column: 1 / -1; }
+  .rules-profile { grid-template-columns: minmax(0, 1fr) 180px auto; }
+  .rules-amenity { grid-template-columns: 170px minmax(0, 1fr) auto; }
+  .rules-inclusion { grid-template-columns: minmax(0, 1fr) auto; }
+  .rules-note { grid-template-columns: minmax(0, 1fr) auto; }
+  .rules-note .item-wide { grid-column: 1 / -1; }
+}
+.rules-actions { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: flex-end; gap: 10px; padding: 12px 0; background: linear-gradient(to top, var(--cream) 70%, transparent); }
+
+.units-card { display: grid; gap: 14px; }
+.units-card h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.units-new { display: grid; gap: 10px; align-items: end; }
+@media (min-width: 640px) { .units-new { grid-template-columns: minmax(0, 1fr) auto; } }
+.units-list { margin: 0; padding: 0; list-style: none; }
+.units-row { grid-template-columns: 1fr; }
+@media (min-width: 768px) { .units-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; } }
+.units-packages { display: grid; gap: 4px; color: var(--ink-soft); }
+.units-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rules-item, .weekday-toggle, .segmented-option { transition: none; }
+}

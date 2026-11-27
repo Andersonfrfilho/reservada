@@ -17,6 +17,8 @@ const WhatsAppConnectionPage = lazy(() => import('@/pages/WhatsAppConnectionPage
 const ReservationsPage = lazy(() => import('@/pages/ReservationsPage').then((module) => ({ default: module.ReservationsPage })));
 const OrdersPage = lazy(() => import('@/pages/OrdersPage').then((module) => ({ default: module.OrdersPage })));
 const CatalogPage = lazy(() => import('@/pages/CatalogPage').then((module) => ({ default: module.CatalogPage })));
+const PackageRulesPage = lazy(() => import('@/pages/catalog/PackageRulesPage').then((module) => ({ default: module.PackageRulesPage })));
+const UnitsPage = lazy(() => import('@/pages/catalog/UnitsPage').then((module) => ({ default: module.UnitsPage })));
 const NewsPage = lazy(() => import('@/pages/NewsPage').then((module) => ({ default: module.NewsPage })));
 const NotificationsPage = lazy(() => import('@/pages/NotificationsPage').then((module) => ({ default: module.NotificationsPage })));
 const BotPage = lazy(() => import('@/pages/BotPage').then((module) => ({ default: module.BotPage })));
@@ -68,6 +70,8 @@ export function App(): ReactNode {
           <Route path="reservas" element={<Protected permission="reservations:manage"><ReservationsPage /></Protected>} />
           <Route path="pedidos" element={<Protected permission="orders:manage"><OrdersPage /></Protected>} />
           <Route path="cardapio" element={<Protected permission="catalog:manage"><CatalogPage /></Protected>} />
+          <Route path="cardapio/regras" element={<Protected permission="catalog:manage"><PackageRulesPage /></Protected>} />
+          <Route path="cardapio/unidades" element={<Protected permission="catalog:manage"><UnitsPage /></Protected>} />
           <Route path="novidades" element={<Protected permission="content:manage"><NewsPage /></Protected>} />
           <Route path="pacotes" element={<Navigate to="/cardapio" replace />} />
           <Route path="robo" element={<Protected permission="bot:manage"><BotPage /></Protected>} />

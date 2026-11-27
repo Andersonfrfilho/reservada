@@ -6,7 +6,7 @@ import { errorMessage } from '@/api/http';
 import { changeReservationStatus, getReservation } from '@/api/reservationsApi';
 import type { ReservationKind, ReservationStatus } from '@/api/types';
 import { useResource } from '@/hooks/useResource';
-import { formatDateTime, formatIsoDate } from '@/lib/format';
+import { formatCents, formatDateTime, formatIsoDate } from '@/lib/format';
 import { describeHistoryChanges, describeHistoryOrigin } from '@/lib/historyChanges';
 import { auditActionLabel, CHANNEL_LABEL, KIND_LABEL, KIND_TONE, RESERVATION_STATUS_LABEL, RESERVATION_STATUS_TONE } from '@/lib/labels';
 import { Chip } from '@/ui/Chip';
@@ -70,6 +70,8 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
             <div><dt>Telefone</dt><dd>{reservation.guestPhoneFormatted}</dd></div>
             <div><dt>E-mail</dt><dd>{reservation.guestEmail ?? '—'}</dd></div>
             {reservation.kind === 'restaurant' ? null : <div><dt>Pacote</dt><dd>{reservation.packageName ?? 'Sem pacote definido'}</dd></div>}
+            {reservation.priceOptionLabel ? <div><dt>Opção</dt><dd>{reservation.priceOptionLabel}</dd></div> : null}
+            {reservation.estimatedPriceCents !== null ? <div><dt>Estimativa</dt><dd>{formatCents(reservation.estimatedPriceCents)} <small className="muted">a equipe confirma o valor</small></dd></div> : null}
             <div><dt>{DATE_LABEL[reservation.kind].start}</dt><dd>{formatIsoDate(reservation.checkIn)}</dd></div>
             {reservation.kind === 'restaurant' ? <div><dt>Horário</dt><dd>{reservation.reservedTime ?? '—'}</dd></div> : <div><dt>{reservation.kind === 'lodging' ? 'Saída' : 'Fim'}</dt><dd>{formatIsoDate(reservation.checkOut)}</dd></div>}
             <div><dt>Pessoas</dt><dd>{reservation.guests}</dd></div>

@@ -2,7 +2,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { getCompany, type CompanyTheme } from '@/api/companyApi';
+import { getCompany, type CompanyTheme, type ReservationRules } from '@/api/companyApi';
 import { useAuth } from '@/auth/AuthContext';
 import { useResource } from '@/hooks/useResource';
 import { Icon } from '@/ui/Icon';
@@ -19,9 +19,10 @@ import { BusinessHoursSection } from './company/BusinessHoursSection';
 import { CertificateSection } from './company/CertificateSection';
 import { ContactSection } from './company/ContactSection';
 import { IdentificationSection } from './company/IdentificationSection';
+import { ReservationRulesSection } from './company/ReservationRulesSection';
 import { useCompanyProfileForm } from './company/useCompanyProfileForm';
 
-type TabId = 'identificacao' | 'contato' | 'marca' | 'horario' | 'certificado';
+type TabId = 'identificacao' | 'contato' | 'marca' | 'horario' | 'reservas' | 'certificado';
 type CompanyTab = { readonly id: TabId; readonly label: string; readonly isOwnerOnly: boolean };
 
 // The hours tab is open to managers too (the hours API allows them); everything else is the owner's, and the API says so per route.
@@ -30,6 +31,7 @@ const TABS: readonly CompanyTab[] = [
   { id: 'contato', label: 'Contato e endereço', isOwnerOnly: true },
   { id: 'marca', label: 'Marca', isOwnerOnly: true },
   { id: 'horario', label: 'Horário', isOwnerOnly: false },
+  { id: 'reservas', label: 'Reservas', isOwnerOnly: true },
   { id: 'certificado', label: 'Certificado', isOwnerOnly: true },
 ];
 
@@ -58,6 +60,10 @@ export function CompanyPage(): ReactNode {
     if (resource.data) resource.setData({ ...resource.data, theme });
   }
 
+  function handleRulesSaved(reservationRules: ReservationRules): void {
+    if (resource.data) resource.setData({ ...resource.data, reservationRules });
+  }
+
   async function handleSave(): Promise<void> {
     const result = await form.save();
     if (result.isOk) toast.success(result.message);
@@ -81,6 +87,7 @@ export function CompanyPage(): ReactNode {
         {resource.data && activeId === 'contato' ? <ContactSection form={form} /> : null}
         {resource.data && activeId === 'marca' ? <BrandSection company={resource.data} onThemeSaved={handleThemeSaved} /> : null}
         {activeId === 'horario' ? <BusinessHoursSection /> : null}
+        {resource.data && activeId === 'reservas' ? <ReservationRulesSection rules={resource.data.reservationRules} onSaved={handleRulesSaved} /> : null}
         {isOwner && activeId === 'certificado' ? <CertificateSection /> : null}
       </div>
       {resource.data && isProfileTab ? (

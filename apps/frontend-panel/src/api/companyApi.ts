@@ -12,7 +12,8 @@ export type CompanyProfile = {
 
 export type FontPair = { readonly id: string; readonly label: string; readonly headingFamily: string; readonly bodyFamily: string; readonly stylesheetUrl: string | null };
 export type CompanyTheme = { primaryColor: string | null; accentColor: string | null; fontPairId: string };
-export type CompanyData = { profile: CompanyProfile; theme: CompanyTheme; fontPairs: readonly FontPair[] };
+export type ReservationRules = { guestRescheduleMinDays: number; guestRescheduleMaxChanges: number };
+export type CompanyData = { profile: CompanyProfile; theme: CompanyTheme; fontPairs: readonly FontPair[]; reservationRules: ReservationRules };
 
 export type CertificateStatus = 'valid' | 'expiring' | 'expired';
 export type CertificateSummary = {
@@ -28,6 +29,10 @@ export function saveCompanyProfile(profile: CompanyProfile): Promise<CompanyProf
 
 export function saveCompanyTheme(theme: { primaryColor: string; accentColor: string; fontPairId: string }): Promise<unknown> {
   return request('/company/theme', { method: 'PUT', body: theme });
+}
+
+export function saveReservationRules(rules: ReservationRules): Promise<ReservationRules> {
+  return request('/company/reservation-rules', { method: 'PUT', body: rules });
 }
 
 export function getCertificate(): Promise<CertificateSummary> { return request('/company/certificate'); }

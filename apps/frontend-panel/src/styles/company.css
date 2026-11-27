@@ -42,3 +42,6 @@ button.swatch:hover { transform: scale(1.08); }
 .company-panel .brand-slot .tip { display: block; }
 .company-panel .brand-hint { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: calc(3 * 1.5em); }
 .company-panel .brand-actions { margin-top: auto; padding-top: 6px; }
+
+.rules-summary { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 8px; padding: 12px 14px; border-radius: 12px; background: var(--teal-tint); color: var(--teal-deep); font-weight: 600; }
+.rules-summary svg { flex: none; width: 20px; height: 20px; margin-top: 1px; }

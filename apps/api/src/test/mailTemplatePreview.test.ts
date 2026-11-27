@@ -19,7 +19,7 @@ import { GUEST_TEST_PASSWORD, createTestContext, dataOf, guestSignUpBody, type T
 setDefaultTimeout(30_000);
 
 const SLUG = environment.DEFAULT_TENANT_SLUG;
-const RENAMED = 'Sítio Prévia Teste';
+const RENAMED = 'Pousada Prévia Teste';
 const KEY = MAIL_TEMPLATE_KEY.GUEST_EMAIL_CONFIRMATION;
 const MODEL_PATH = new URL('../modules/mail/templates/account-guest-email-confirmation.html', import.meta.url);
 let context: TestContext;

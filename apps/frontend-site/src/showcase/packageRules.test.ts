@@ -31,7 +31,7 @@ describe('package rules on the site (spec 006)', () => {
   test('the offer carries the profile prices, the schedule, the rich content and the gallery', () => {
     const offer = offerOf(CHALET);
     expect(offer.prices.map((price) => `${price.label} ${price.value}`.replace(/\s/g, ' '))).toEqual(['Casal R$ 2.100', 'Casal com pet R$ 2.250']);
-    expect(offer.schedule[0]?.label).toBe('Sexta 14h → domingo 11h');
+    expect(offer.schedule[0]?.label).toBe('Fim de semana · sexta 14h a domingo 11h');
     expect(offer.amenities.map((item) => item.icon)).toContain('fridge');
     expect(offer.included[0]?.label).toBe('Café da manhã');
     expect(offer.rules[0]?.label).toBe('Pet: Combine antes.');

@@ -130,3 +130,5 @@
   .showcase .availability { padding: 18px; }
   .showcase .hero-actions .btn { flex: 1 1 100%; }
 }
+.showcase .availability-notice { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 16px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--teal-tint); color: var(--teal-deep); font-weight: 600; line-height: 1.5; }
+.showcase .availability-notice .icon { flex: none; margin-top: 3px; }

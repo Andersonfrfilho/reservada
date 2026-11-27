@@ -3,7 +3,8 @@ import type { PackageCategory, PackageDetails } from '../api/types';
 
 export type OfferKind = 'lodging' | 'event' | 'restaurant';
 
-export type OfferItem = { readonly icon: string; readonly label: string; readonly tip?: string };
+// `topic` names a condition (the note's title) so the same condition written in several packages is recognised as one.
+export type OfferItem = { readonly icon: string; readonly label: string; readonly tip?: string; readonly topic?: string };
 
 export type OfferPrice = { readonly label: string; readonly value: string; readonly note: string };
 

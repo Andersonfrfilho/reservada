@@ -1,12 +1,13 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ShowcaseData, ShowcaseMenuItem, ShowcasePackage, SiteRestaurant } from '../api/types';
-import { describeSchedule, describeWeekdays, lowestPriceCents } from '../../../api/src/shared/booking/packageBookingRules';
+import { describeSchedule, describeWeekdays, describeWeekendStay, lowestPriceCents } from '../../../api/src/shared/booking/packageBookingRules';
 import type { Offer, OfferItem, OfferPhoto, OfferPrice } from './offer.types';
 import { PHOTO_LABEL } from './offerPhotos.constant';
 
 export const RESTAURANT_OFFER_ID = 'restaurante';
 const RESTAURANT_PRICE_SECTIONS = ['Banquete', 'Pratos'];
 const ON_REQUEST = 'Sob consulta';
+const CLOCK_PATTERN = /\d\s?h/;
 
 const item = (icon: string, label: string, tip?: string): OfferItem => (tip === undefined ? { icon, label } : { icon, label, tip });
 
@@ -62,7 +63,7 @@ function variantPrices(pack: ShowcasePackage): OfferPrice[] {
 function scheduleItems(pack: ShowcasePackage): OfferItem[] {
   const booking = pack.details?.booking;
   if (!booking) return [];
-  const schedule = describeSchedule({ rules: booking, kind: pack.category });
+  const schedule = (pack.category === 'lodging' ? describeWeekendStay(booking) : '') || describeSchedule({ rules: booking, kind: pack.category });
   const isFixedWeekend = booking.startWeekdays.length === 1 && (booking.nights !== null || booking.eventDays !== null);
   const days = booking.startWeekdays.length > 0 && booking.startWeekdays.length < 7 && !isFixedWeekend
     ? [item('calendar', `${pack.category === 'lodging' ? 'Entrada' : 'Disponível'}: ${describeWeekdays(booking.startWeekdays)}`)] : [];
@@ -91,7 +92,9 @@ function packageToOffer(pack: ShowcasePackage): Offer {
   const capacity = details?.booking.maxGuests ?? parseCapacity(pack.capacity);
   const capacityLabel = pack.capacity.trim() === '' ? `Até ${capacity} pessoas` : capitalize(pack.capacity.trim());
   const ruleSchedule = scheduleItems(pack);
-  const schedule = [...ruleSchedule, ...(pack.priceNote.trim() === '' ? [] : [item('clock', capitalize(pack.priceNote.trim()))])];
+  // A price note that already spells out the hours ("sexta 10h a domingo 18h") would repeat the schedule drawn from the rules.
+  const isNoteRepeatingSchedule = ruleSchedule.length > 0 && CLOCK_PATTERN.test(pack.priceNote);
+  const schedule = [...ruleSchedule, ...(pack.priceNote.trim() === '' || isNoteRepeatingSchedule ? [] : [item('clock', capitalize(pack.priceNote.trim()))])];
   const tags = amenityTags(pack).map((tag) => item('check-circle', tag));
   const richAmenities = (details?.content.amenities ?? []).map((amenity) => item(amenity.icon, amenity.label));
   const pills = [
@@ -103,7 +106,7 @@ function packageToOffer(pack: ShowcasePackage): Offer {
   ];
   const variants = variantPrices(pack);
   const lowest = details ? lowestPriceCents({ pricing: details.pricing, basePriceCents: pack.priceCents }) : pack.priceCents;
-  const notes = (details?.content.notes ?? []).map((note) => item('shield', note.title === '' ? note.text : `${note.title}: ${note.text}`));
+  const notes = (details?.content.notes ?? []).map((note): OfferItem => ({ ...item('shield', note.title === '' ? note.text : `${note.title}: ${note.text}`), ...(note.title === '' ? {} : { topic: note.title }) }));
   return {
     id: pack.id,
     kind: pack.category,

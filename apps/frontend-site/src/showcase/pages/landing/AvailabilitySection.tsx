@@ -2,22 +2,20 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
+import { useSitePresentation } from '../../../context/SiteContext';
 import { useBooking } from '../../BookingContext';
 import { DateRangePicker } from '../../components/DateRangePicker';
 import { GuestsField, type Guests } from '../../components/GuestsField';
 import { Icon } from '../../components/Icon';
+import { LinkedText } from '../../components/LinkedText';
 import type { DateRange } from '../../hooks/dateRange.types';
 import { useBookedDays } from '../../hooks/useBookedDays';
 import { useOccupiedPackageIds } from '../../hooks/useOccupiedPackageIds';
 import { buildStartRule } from '../../packageCalendar';
 import { defaultStay, parseIso, toIso } from '../../stayDates';
 import { useShowcase } from '../../ShowcaseContext';
-import type { Offer } from '../../offer.types';
+import { sharedConditions } from '../../sharedConditions';
 import { AvailabilityResults } from './AvailabilityResults';
-
-function uniqueRules(offers: readonly Offer[]): readonly string[] {
-  return [...new Set(offers.flatMap((offer) => offer.rules.map((rule) => rule.label)))];
-}
 
 // "Ver disponibilidade" of the prototype, reworded: Pacote A has no live availability, so "Ver opções" opens the
 // pre-reservation with the chosen dates and guests, and the team confirms from the panel.
@@ -53,11 +51,13 @@ export function AvailabilitySection(): ReactNode {
     });
   }
 
-  const terms = showcase.status === 'ready' ? uniqueRules(showcase.offers.lodging) : [];
+  const notice = useSitePresentation().stay.notice ?? '';
+  const terms = showcase.status === 'ready' ? sharedConditions(showcase.offers.lodging) : [];
 
   return (
     <section className="availability" id="disponibilidade" aria-labelledby="availability-title">
-      <h2 id="availability-title"><Icon name="calendar" />Escolha as datas e peça sua pré-reserva</h2>
+      <h2 id="availability-title"><Icon name="calendar" />Conheça nossa hospedagem – reserve sua data aqui</h2>
+      {notice !== '' && <p className="availability-notice" data-preview-field="stay"><Icon name="sun" /><span>{notice}</span></p>}
       <form className="availability-form" noValidate onSubmit={handleSubmit}>
         <DateRangePicker id="datesField" label="Datas" range={range} onChange={setRange} blockedDays={blockedDays} openSignal={openSignal} startRule={startRule} />
         <GuestsField label="Hóspedes" guests={guests} onChange={setGuests} />
@@ -70,7 +70,7 @@ export function AvailabilitySection(): ReactNode {
         <section className="results-terms" aria-labelledby="terms-title">
           <h3 id="terms-title"><Icon name="shield" />Condições</h3>
           <ul>
-            {terms.map((term) => <li key={term}><Icon name="shield" />{term}</li>)}
+            {terms.map((term) => <li key={term}><Icon name="shield" /><span><LinkedText text={term} /></span></li>)}
           </ul>
         </section>
       )}

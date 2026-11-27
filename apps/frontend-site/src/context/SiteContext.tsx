@@ -106,7 +106,7 @@ const EMPTY_PRESENTATION: SitePresentation = {
   restaurant: { title: '', headline: '', summary: '', hours: [], highlights: [], amenities: [], openToVisitors: false },
   values: [],
   heroHighlights: [],
-  stay: { checkIn: '', checkOut: '', breakfast: '' },
+  stay: { checkIn: '', checkOut: '', breakfast: '', notice: '' },
   eventSpace: { hours: '' },
 };
 

@@ -6,6 +6,7 @@ import { useSiteName } from '../../context/SiteContext';
 import { BookingBox } from '../components/BookingBox';
 import { DetailGallery } from '../components/DetailGallery';
 import { Icon } from '../components/Icon';
+import { LinkedText } from '../components/LinkedText';
 import { OfferCard } from '../components/OfferCard';
 import { PillList } from '../components/PillList';
 import { RestaurantMenu } from '../components/RestaurantMenu';
@@ -27,7 +28,7 @@ function DetailSection({ title, icon, items }: { readonly title: string; readonl
   return (
     <section className="detail-card" data-reveal="">
       <h2><Icon name={icon} />{title}</h2>
-      <ul className="detail-list">{items.map((item) => <li key={item.label}><Icon name={item.icon} /><span>{item.label}</span></li>)}</ul>
+      <ul className="detail-list">{items.map((item) => <li key={item.label}><Icon name={item.icon} /><span><LinkedText text={item.label} /></span></li>)}</ul>
     </section>
   );
 }

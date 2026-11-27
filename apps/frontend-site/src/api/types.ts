@@ -48,7 +48,7 @@ export type SiteValue = { readonly icon?: string; readonly title: string; readon
 
 export type SiteHeroHighlight = { readonly icon?: string; readonly label: string };
 
-export type SiteStay = { readonly checkIn: string; readonly checkOut: string; readonly breakfast: string };
+export type SiteStay = { readonly checkIn: string; readonly checkOut: string; readonly breakfast: string; readonly notice?: string };
 
 // "Nossa história" (spec 006): markdown page, off unless the company turned it on.
 export type SiteAbout = { readonly isEnabled: boolean; readonly title: string; readonly summary: string; readonly body: string };
@@ -60,6 +60,7 @@ export type SitePresentation = {
   readonly heroHighlights: readonly SiteHeroHighlight[];
   readonly stay: SiteStay;
   readonly eventSpace: { readonly hours: string };
+  readonly ambientSound?: { readonly isEnabled: boolean };
 };
 
 export type BusinessInterval = { readonly opensAt: string; readonly closesAt: string };

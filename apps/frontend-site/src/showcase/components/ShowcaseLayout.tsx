@@ -2,6 +2,7 @@
 import { useRef, type ReactNode } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
+import { AmbientSoundToggle } from "../../ambient/AmbientSoundToggle";
 import { CampaignProvider } from "../../campaign/CampaignContext";
 import { CampaignStrip } from "../../campaign/CampaignStrip";
 import { SiteOverlays } from "../../components/SiteOverlays";
@@ -36,6 +37,7 @@ export function ShowcaseLayout(): ReactNode {
         <div className="showcase">
           <ShowcaseFooter isLanding={isLanding} />
           <WhatsAppFab />
+          <AmbientSoundToggle />
         </div>
       </div>
       <SiteOverlays />

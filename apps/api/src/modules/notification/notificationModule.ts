@@ -8,7 +8,6 @@ import type { UserModule } from '@adatechnology/user-module';
 
 import type { Environment } from '@/config/environment';
 import { createEmailTemplateRenderer } from '@/modules/mail/emailRenderer';
-import { createLeadRecipientResolver } from '@/modules/campaigns/leadRecipientResolver';
 import { createMailRecipientResolver } from '@/modules/mail/mailRecipients';
 import type { Database } from '@/infra/database/connection';
 import { PERMISSION, hasPermission } from '@/modules/staff/shared/permissions.constant';
@@ -55,7 +54,7 @@ export function createReservadaNotificationModule(params: { readonly database: D
       templateDefinitions: buildTemplateDefinitions(),
     },
     providers: {
-      recipientResolver: createLeadRecipientResolver({ database: params.database, next: createMailRecipientResolver(params.database) }), queue, ...(params.emailDriver || params.pushDriver ? { channels: { ...(params.emailDriver ? { email: params.emailDriver } : {}), ...(params.pushDriver ? { push: params.pushDriver } : {}) } } : {}), templateRenderer: createEmailTemplateRenderer(),
+      recipientResolver: createMailRecipientResolver(params.database), queue, ...(params.emailDriver || params.pushDriver ? { channels: { ...(params.emailDriver ? { email: params.emailDriver } : {}), ...(params.pushDriver ? { push: params.pushDriver } : {}) } } : {}), templateRenderer: createEmailTemplateRenderer(),
     },
   });
   // Deliveries queued in this process are sent by this process (one instance per company; a broker queue replaces it when there are more).

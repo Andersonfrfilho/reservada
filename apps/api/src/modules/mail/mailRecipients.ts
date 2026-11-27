@@ -4,11 +4,11 @@ import { users } from '@adatechnology/user-module/schema';
 import { and, eq } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
-import { guestAccounts, reservations } from '@/infra/database/schema';
+import { campaignLeads, guestAccounts, reservations } from '@/infra/database/schema';
 
 import { MAIL_LOCALE } from './mail.constant';
 
-// The module only knows an opaque user id: a reservation, a guest account or a staff member of this company.
+// The module only knows an opaque user id: a reservation, a guest account, a coupon lead or a staff member of this company.
 export function createMailRecipientResolver(database: Database): RecipientResolverPort {
   return {
     resolve: async ({ userId, companyId }) => {
@@ -18,6 +18,9 @@ export function createMailRecipientResolver(database: Database): RecipientResolv
       const [guest] = await database.select({ email: guestAccounts.email, name: guestAccounts.name }).from(guestAccounts)
         .where(and(eq(guestAccounts.id, userId), eq(guestAccounts.tenantId, companyId)));
       if (guest) return guest.email ? { email: guest.email, displayName: guest.name, locale: MAIL_LOCALE } : {};
+      const [lead] = await database.select({ email: campaignLeads.emailKey, name: campaignLeads.name }).from(campaignLeads)
+        .where(and(eq(campaignLeads.id, userId), eq(campaignLeads.tenantId, companyId)));
+      if (lead) return { email: lead.email, displayName: lead.name ?? lead.email, locale: MAIL_LOCALE };
       const [staff] = await database.select({ email: users.email, name: users.name }).from(users)
         .where(and(eq(users.id, userId), eq(users.companyId, companyId)));
       return staff ? { email: staff.email, displayName: staff.name, locale: MAIL_LOCALE } : {};

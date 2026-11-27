@@ -516,5 +516,46 @@
   ],
   "calendar": false,
   "hasButton": true
+ },
+ {
+  "key": "mail.guest.campaign-coupon",
+  "file": "guest-campaign-coupon.html",
+  "label": "E-mail: cupom de desconto",
+  "description": "Enviado a quem pediu o cupom pelo site, com o código e a validade.",
+  "subject": "Seu cupom de {{discountPercent}}% de desconto",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome de quem pediu (ou \"você\")",
+    "example": "Maria"
+   },
+   {
+    "name": "couponCode",
+    "description": "Código do cupom",
+    "example": "BEMVINDO20"
+   },
+   {
+    "name": "discountPercent",
+    "description": "Percentual de desconto",
+    "example": "20"
+   },
+   {
+    "name": "validUntilText",
+    "description": "Até quando vale o cupom",
+    "example": "Vale até 27/12/2026."
+   },
+   {
+    "name": "termsText",
+    "description": "Condições da campanha",
+    "example": "Não cumulativo com outras promoções."
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
  }
 ]

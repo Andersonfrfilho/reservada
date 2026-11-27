@@ -20,7 +20,7 @@ const BUTTON_LABEL_BY_KEY: Readonly<Record<string, string>> = {
   [MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED]: 'Como chegar', [MAIL_TEMPLATE_KEY.GUEST_REMINDER]: 'Como chegar',
   [MAIL_TEMPLATE_KEY.GUEST_REVIEW_REQUEST]: 'Avaliar a estadia', [MAIL_TEMPLATE_KEY.STAFF_ACCESS_BLOCKED]: 'Ver atividade no painel',
   [MAIL_TEMPLATE_KEY.STAFF_PASSWORD_RESET]: 'Criar uma nova senha', [MAIL_TEMPLATE_KEY.GUEST_PASSWORD_RESET]: 'Criar uma nova senha',
-  [MAIL_TEMPLATE_KEY.GUEST_EMAIL_CONFIRMATION]: 'Confirmar meu e-mail',
+  [MAIL_TEMPLATE_KEY.GUEST_EMAIL_CONFIRMATION]: 'Confirmar meu e-mail', [MAIL_TEMPLATE_KEY.GUEST_CAMPAIGN_COUPON]: 'Reservar com desconto',
 };
 
 // The buttons the real send would carry for this model: the main action first, "Ver minha conta" as the secondary link of guest mails.

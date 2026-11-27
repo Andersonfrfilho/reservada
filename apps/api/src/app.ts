@@ -8,7 +8,6 @@ import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http
 import { SCALAR_DOCS_HTML, buildOpenApiDocument } from '@/infra/http/openApi';
 import { RealtimeHub } from '@/infra/http/realtimeHub';
 import { createRouter, type Router } from '@/infra/http/router';
-import { createCouponMailSender } from '@/modules/campaigns/couponMail';
 import { createLeadFollowUp } from '@/modules/campaigns/campaignLeadFollowUp';
 import { buildCampaignsRoutes } from '@/modules/campaigns/campaigns.routes';
 import { CampaignsService } from '@/modules/campaigns/campaigns.service';
@@ -202,7 +201,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   });
   const mailJobs = new MailJobs(database, mail, params.now);
   const campaigns = new CampaignsService(database);
-  campaigns.onLeadCaptured = createLeadFollowUp({ database, campaigns, customers, customersSync, sendCouponMail: createCouponMailSender(mail) });
+  campaigns.onLeadCaptured = createLeadFollowUp({ database, campaigns, customers, customersSync, sendCouponMail: (couponMail) => mail.sendCouponMail(couponMail) });
   const messageHistory = new MessageHistoryService(database);
   registerMailEvents({
     mail, reservationsService, rescheduleService, realtimeHub,

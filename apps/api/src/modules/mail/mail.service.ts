@@ -100,6 +100,18 @@ export class MailService {
     });
   }
 
+  // The coupon the visitor already saw on screen, by e-mail. The lead id is the recipient (see mailRecipients) and the dedupe key, so a repeat request never queues a second one.
+  async sendCouponMail(params: { readonly tenantId: string; readonly leadId: string; readonly name: string | null; readonly couponCode: string; readonly discountPercent: number; readonly validTo: string | null; readonly terms: string }): Promise<void> {
+    await this.safely('coupon mail', () => this.send({
+      tenantId: params.tenantId, recipientId: params.leadId, templateKey: MAIL_TEMPLATE_KEY.GUEST_CAMPAIGN_COUPON, category: MAIL_CATEGORY.GUEST,
+      variables: {
+        guestFirstName: params.name?.trim().split(/\s+/)[0] ?? 'você', couponCode: params.couponCode, discountPercent: String(params.discountPercent),
+        validUntilText: params.validTo ? `Vale até ${formatIsoDateBr(params.validTo)}.` : '', termsText: params.terms,
+      },
+      buttons: [{ label: 'Reservar com desconto', url: this.siteUrl('/') }], dedupeKey: `mail:${MAIL_TEMPLATE_KEY.GUEST_CAMPAIGN_COUPON}:${params.leadId}`,
+    }));
+  }
+
   // Owners and managers; each one can opt out in their notification preferences (category mail_staff).
   async sendStaffMail(params: { readonly tenantId: string; readonly templateKey: MailTemplateKey; readonly variables: Record<string, string>; readonly dedupeKey: string; readonly buttonLabel?: string; readonly panelPath?: string }): Promise<void> {
     await this.safely('staff mail', async () => {

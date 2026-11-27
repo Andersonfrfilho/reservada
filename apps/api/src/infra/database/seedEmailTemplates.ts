@@ -4,7 +4,6 @@
 // Idempotent: without --update only models that do not exist yet are created, and an edited model is never overwritten.
 // --update saves a NEW version from the file over models edited in the panel (history kept); it changes data, so it needs --yes.
 import { createReservadaNotificationModule } from '@/modules/notification/notificationModule';
-import { buildCouponMailDefinition } from '@/modules/campaigns/couponMail';
 import { buildMailTemplateDefinitions } from '@/modules/mail/mailTemplateDefinitions';
 import { MAIL_CHANNEL } from '@/modules/mail/mail.constant';
 import { environment } from '@/config/environment';
@@ -27,7 +26,7 @@ async function main(): Promise<number> {
     return 2;
   }
   const notification = createReservadaNotificationModule({ database, environment });
-  const keys = new Set([...buildMailTemplateDefinitions(), buildCouponMailDefinition()].map((definition) => definition.key));
+  const keys = new Set(buildMailTemplateDefinitions().map((definition) => definition.key));
   for (const tenant of await database.select({ id: tenants.id, slug: tenants.slug }).from(tenants)) {
     const created = await notification.useCases.ensureTemplateDefinitions.execute({ companyId: tenant.id });
     const items = await notification.useCases.listTemplateEditorItems.execute({ companyId: tenant.id });

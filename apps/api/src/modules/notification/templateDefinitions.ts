@@ -3,7 +3,6 @@ import type { NotificationModuleConfig } from '@adatechnology/notification-modul
 
 import { BOT_TEXT_DEFINITIONS, BOT_TEXT_KEYS, type BotTextKey } from '@/modules/bot/shared/botTexts.constant';
 
-import { buildCouponMailDefinition } from '@/modules/campaigns/couponMail';
 import { buildMailTemplateDefinitions } from '@/modules/mail/mailTemplateDefinitions';
 
 import { STAFF_NOTICE_CHANNEL, STAFF_NOTICE_PUSH_CHANNEL, STAFF_NOTICE_TEMPLATE_KEY } from './staffNotification.constant';
@@ -75,5 +74,5 @@ export function buildTemplateDefinitions(): TemplateDefinition[] {
     key: RESERVATION_REPLY_KEY[status], label: RESERVATION_REPLIES[status].label,
     description: 'Mensagem sugerida na tela da reserva, antes de enviar ao hóspede.', body: RESERVATION_REPLIES[status].body,
   }));
-  return [...botTexts, ...replies, STAFF_NOTICE_DEFINITION, STAFF_NOTICE_PUSH_DEFINITION, ...buildMailTemplateDefinitions(), buildCouponMailDefinition()];
+  return [...botTexts, ...replies, STAFF_NOTICE_DEFINITION, STAFF_NOTICE_PUSH_DEFINITION, ...buildMailTemplateDefinitions()];
 }

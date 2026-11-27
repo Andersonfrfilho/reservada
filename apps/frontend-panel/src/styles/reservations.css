@@ -54,7 +54,7 @@
 .party-steppers { display: flex; flex-wrap: wrap; gap: 16px 24px; }
 .party-ages { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
 .party-age { display: grid; gap: 8px; align-content: start; }
-.party-age.is-baby { padding: 10px; border: 1.5px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--teal-tint) 55%, var(--surface, #fff)); }
+.party-age.is-baby { grid-column: 1 / -1; padding: 10px; border: 1.5px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--teal-tint) 55%, var(--surface, #fff)); }
 .welcome-section { margin-top: 4px; }
 .party-total { display: flex; align-items: center; gap: 8px; margin: 0; }
 .party-total .icon { color: var(--teal-dark); width: 18px; height: 18px; }

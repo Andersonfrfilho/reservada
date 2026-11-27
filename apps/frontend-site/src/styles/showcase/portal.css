@@ -80,8 +80,9 @@
 .showcase .party-age-label { font-size: .85rem; color: var(--ink-soft); }
 /* Babies: months and the crib switch under the age of the child; neutral person icons. */
 .showcase .party-icon { width: 20px; height: 20px; flex: none; }
+.showcase .stepper-icon .party-icon { width: 24px; height: 24px; }
 .showcase .party-age-label { display: flex; align-items: center; gap: 6px; }
-.showcase .party-age.is-baby { padding: 10px; border: 1.5px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--teal-tint) 55%, var(--surface, #fff)); }
+.showcase .party-age.is-baby { grid-column: 1 / -1; padding: 10px; border: 1.5px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--teal-tint) 55%, var(--surface, #fff)); }
 .showcase .crib-switch { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface, #fff); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .showcase .crib-switch:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 2px; }
 .showcase .crib-switch-track { flex: none; position: relative; width: 40px; height: 22px; border-radius: 999px; background: var(--line); transition: background var(--motion-fast, 160ms) ease-out; }

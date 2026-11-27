@@ -25,7 +25,7 @@ export function WelcomeBlock({ welcome, companions }: WelcomeBlockProps): ReactN
   ];
   return (
     <section className="detail-section">
-      <div className="section-head"><h3><Icon name="sparkles" /> Surpresa de boas-vindas</h3><Chip tone="green">Surpresa</Chip></div>
+      <div className="section-head"><h3>Surpresa de boas-vindas</h3><Chip tone="green">Surpresa</Chip></div>
       <dl className="detail-grid">
         {occasion ? <div><dt>Ocasião</dt><dd>{occasion}</dd></div> : null}
         {welcome.lovesNote ? <div><dt>Ama</dt><dd>{welcome.lovesNote}</dd></div> : null}

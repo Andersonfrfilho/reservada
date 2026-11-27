@@ -8,7 +8,11 @@ import { Icon } from '@/ui/Icon';
 import { SelectMenu, type SelectOption } from '@/ui/SelectMenu';
 import { Stepper } from '@/ui/Stepper';
 
-const AGE_OPTIONS: readonly SelectOption[] = [{ id: '', label: 'Idade' }, ...Array.from({ length: 18 }, (_unused, age) => ({ id: String(age), label: `${describeChildAge({ age })}${age <= 2 ? ' · bebê' : ''}` }))];
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+const AGE_OPTIONS: readonly SelectOption[] = [{ id: '', label: 'Idade' }, ...Array.from({ length: 18 }, (_unused, age) => ({ id: String(age), label: `${capitalize(describeChildAge({ age }))}${age <= 2 ? ' · bebê' : ''}` }))];
 const MONTH_OPTIONS: readonly SelectOption[] = [{ id: '', label: 'Meses (opcional)' }, ...MONTHS_OPTIONS.map((month) => ({ id: month, label: month === '1' ? '1 mês' : `${month} meses` }))];
 
 type PartyFieldsProps = { party: PartyDraft; errors: PartyErrors; onChange: (party: PartyDraft) => void };

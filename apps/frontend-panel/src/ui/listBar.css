@@ -1,14 +1,36 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-.filter-bar { align-items: flex-end; }
+/* One toolbar for every list (panel FilterBar and the SDK lists): controls share --field-height and --field-font, sit on the bottom line, same gap. */
+:root { --toolbar-gap: 12px; }
+.filters.filter-bar, .sdk-panel [role='search'] { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--toolbar-gap); }
+.filters.filter-bar .field, .sdk-panel [role='search'] .field { margin: 0; }
+.filters.filter-bar :is(.btn, .filter-total), .sdk-panel [role='search'] :is(button, [role='status']) { box-sizing: border-box; min-height: var(--field-height); font: var(--field-font); }
+.filters.filter-bar .btn, .sdk-panel [role='search'] button { padding-block: 0; border-radius: var(--field-radius); }
+.filters.filter-bar .filter-total, .sdk-panel [role='search'] [role='status'] { display: inline-flex; align-items: center; gap: 4px; padding: 0; color: var(--ink-soft); white-space: nowrap; }
+.filters.filter-bar .filter-total strong { font-weight: inherit; color: var(--teal-deep); }
+.filters.filter-bar .filter-actions, .sdk-panel [role='search'] > .ml-auto { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-left: auto; }
+.sdk-panel [role='search'] > :is(div:first-child) { display: grid; gap: 6px; flex: 2 1 200px; max-width: none; min-width: 180px; }
+/* SDK search has no visible label (renderSearch only exists from products-ui 0.6): draw the same label the other filters have. */
+.sdk-panel [role='search'] > div:first-child::before { content: 'Buscar'; font-weight: 600; font-size: 0.92rem; line-height: 1.4; }
+.sdk-panel [role='search'] > div:first-child > svg { top: auto; bottom: calc(var(--field-height) / 2 - 8px); left: 14px; transform: none; }
+.sdk-panel [role='search'] > div:first-child > input { padding-inline-start: 42px !important; }
+/* conversations-ui lists (Documentos, Respostas rápidas): same bar, no labels available from the SDK for the search and the two dropdowns. */
+.sdk-panel .space-y-4 > header + .flex.flex-wrap { align-items: flex-end; gap: var(--toolbar-gap); }
+.sdk-panel .space-y-4 > header + .flex.flex-wrap > input { flex: 2 1 240px; width: auto; max-width: 448px; }
+.sdk-panel .space-y-4 > header + .flex.flex-wrap .field { margin: 0; }
+.sdk-panel .space-y-4 > header + .flex.flex-wrap .cv-header-action { box-sizing: border-box; min-height: var(--field-height); padding-inline: var(--field-padding-x); border-radius: var(--field-radius); font: var(--field-font); }
+.sdk-panel .space-y-4 > header + .flex.flex-wrap .cv-header-action:not(.cv-header-action--primary) { border: var(--field-border); background: var(--field-bg); color: var(--ink); }
+.sdk-panel .space-y-4 > header + .flex.flex-wrap .period-field .field-label { font-weight: 600; font-size: 0.92rem; }
+/* content-ui (Novidades): search first with its label shown, "Novo post" on the same line at the right, tag toggles on their own row. */
+.sdk-panel .adc-list-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--toolbar-gap); }
+.sdk-panel .adc-list-toolbar__filters { display: contents; }
+.sdk-panel .adc-field--search { display: grid; gap: 6px; flex: 2 1 240px; max-width: 448px; margin: 0; }
+.sdk-panel .adc-field--search > label.adc-visually-hidden { position: static; width: auto; height: auto; margin: 0; clip: auto; clip-path: none; overflow: visible; white-space: normal; font-weight: 600; font-size: 0.92rem; line-height: 1.4; }
+.sdk-panel .adc-list-toolbar > .adc-button { order: 2; margin-left: auto; box-sizing: border-box; min-height: var(--field-height); padding-inline: var(--field-padding-x); border-radius: var(--field-radius); font: var(--field-font); }
+.sdk-panel .adc-list-toolbar .adc-tag-toggles { order: 3; flex: 0 0 100%; }
 .filter-bar .filter-search { flex: 3 1 280px; min-width: min(100%, 240px); }
 .filter-bar .search-input { position: relative; display: flex; align-items: center; }
 .filter-bar .search-input .icon { position: absolute; left: 14px; color: var(--ink-soft); pointer-events: none; }
 .filter-bar .search-input input { padding-left: 42px; }
-.filter-bar .filter-clear { align-self: flex-end; min-height: 48px; }
-.filter-bar .filter-total { display: inline-flex; align-items: center; gap: 4px; align-self: flex-end; min-height: 48px; margin-left: auto; color: var(--ink-soft); white-space: nowrap; }
-.filter-bar .filter-total strong { color: var(--teal-deep); }
-.filter-bar .filter-total + .filter-actions { margin-left: 0; }
-.filter-bar .filter-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; align-self: flex-end; }
 .batch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 14px; border: 1.5px solid var(--teal); border-radius: 12px; background: var(--teal-tint); color: var(--teal-deep); font-weight: 600; animation: slide-in var(--motion-base) ease; }
 .batch-bar .batch-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .pagination { flex-wrap: wrap; justify-content: space-between; gap: 12px 18px; }
@@ -18,3 +40,5 @@
 .pagination-steps { display: flex; align-items: center; gap: 12px; }
 @media (max-width: 600px) { .pagination { justify-content: center; } .pagination-range { width: 100%; text-align: center; } }
 @media (prefers-reduced-motion: reduce) { .batch-bar { animation: none; } }
+.sdk-panel .adc-field--search .adc-input-icon input { padding-inline-start: 42px; }
+.sdk-panel .space-y-4 > header + .flex.flex-wrap .cv-header-action--primary { border: 0; background: var(--teal-dark); color: #fff; }

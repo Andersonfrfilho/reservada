@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
 import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
@@ -45,7 +45,11 @@ export function SiteProvider({ children }: { children: ReactNode }): ReactNode {
     }
   }, [faviconUrl]);
 
-  const previewedSite = usePreviewedSite(state.status === 'ready' ? state.site : undefined);
+  // The panel's preview asks for a reload after a photo changes: the data is fetched again in place, the page (and its scroll) stays.
+  const reloadSite = useCallback((): void => {
+    publicApi.fetchSite().then((site) => setState((current) => (current.status === 'ready' ? { ...current, site } : current))).catch(() => undefined);
+  }, []);
+  const previewedSite = usePreviewedSite(state.status === 'ready' ? state.site : undefined, reloadSite);
   const effectiveState: SiteState = state.status === 'ready' && previewedSite !== undefined ? { ...state, site: previewedSite } : state;
 
   return <SiteContext.Provider value={effectiveState}>{children}</SiteContext.Provider>;

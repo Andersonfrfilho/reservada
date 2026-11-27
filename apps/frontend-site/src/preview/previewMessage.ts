@@ -1,9 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { Announcement, SiteHeroHighlight, SiteLocation, SocialLinks } from '../api/types';
 
-export const PREVIEW_SOURCE = 'reservada-panel-preview';
-export const PREVIEW_READY_SOURCE = 'reservada-site-preview';
-
 export type PreviewOverrides = {
   readonly tagline?: string;
   readonly cityLabel?: string;
@@ -13,8 +10,6 @@ export type PreviewOverrides = {
   readonly announcement?: Announcement | null;
   readonly location?: SiteLocation | null;
 };
-
-export type PreviewMessage = { readonly overrides: PreviewOverrides; readonly focus: string | undefined };
 
 const OVERRIDE_KEYS = ['tagline', 'cityLabel', 'regionLabel', 'heroHighlights', 'socialLinks', 'announcement', 'location'] as const;
 const ANNOUNCEMENT_TEXT_KEYS = ['title', 'message', 'discountText', 'conditions', 'buttonLabel', 'buttonUrl', 'startsOn', 'endsOn'] as const;
@@ -54,16 +49,15 @@ const GUARDS: Record<(typeof OVERRIDE_KEYS)[number], (value: unknown) => boolean
   location: (value) => value === null || isLocation(value),
 };
 
-// Presentation fields only; anything else in the message is dropped, and a malformed field rejects the whole message.
-export function parsePreviewMessage(data: unknown): PreviewMessage | undefined {
-  if (!isRecord(data) || data.source !== PREVIEW_SOURCE || !isRecord(data.overrides)) return undefined;
+// Presentation fields only; anything else in the draft is dropped, and a malformed field rejects the whole draft.
+export function parsePreviewOverrides(data: unknown): PreviewOverrides | undefined {
+  if (!isRecord(data)) return undefined;
   const overrides: Record<string, unknown> = {};
   for (const key of OVERRIDE_KEYS) {
-    const value = data.overrides[key];
+    const value = data[key];
     if (value === undefined) continue;
     if (!GUARDS[key](value)) return undefined;
     overrides[key] = value;
   }
-  const focus = typeof data.focus === 'string' ? data.focus : undefined;
-  return { overrides: overrides as PreviewOverrides, focus };
+  return overrides as PreviewOverrides;
 }

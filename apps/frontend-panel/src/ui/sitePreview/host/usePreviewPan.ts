@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+// Copyright (c) 2026 Ada Technology. MIT License. Local copy of @adatechnology/site-preview-ui (same API); swap the import when the package is published.
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 
 type UsePreviewPanParams = {
@@ -7,7 +7,13 @@ type UsePreviewPanParams = {
   readonly scale: number;
 };
 
-type PanStart = { readonly pointerX: number; readonly pointerY: number; readonly scrollLeft: number; readonly scrollTop: number; readonly frameTop: number };
+type PanStart = {
+  readonly pointerX: number;
+  readonly pointerY: number;
+  readonly scrollLeft: number;
+  readonly scrollTop: number;
+  readonly frameTop: number;
+};
 
 function readFrameTop(frame: HTMLIFrameElement | null): number {
   try {
@@ -17,8 +23,6 @@ function readFrameTop(frame: HTMLIFrameElement | null): number {
   }
 }
 
-// The hand: an overlay above the iframe turns drags into scrolling of the stage (sideways) and of the page inside the frame (up and down).
-// Shift + wheel pans sideways everywhere, including over the frame itself.
 export function usePreviewPan({ stageRef, frameRef, scale }: UsePreviewPanParams): {
   readonly isHandOn: boolean;
   readonly isPanning: boolean;
@@ -53,7 +57,10 @@ export function usePreviewPan({ stageRef, frameRef, scale }: UsePreviewPanParams
     }
     let stopFrame = listenInsideFrame();
     const frame = frameRef.current;
-    function handleFrameLoad(): void { stopFrame?.(); stopFrame = listenInsideFrame(); }
+    function handleFrameLoad(): void {
+      stopFrame?.();
+      stopFrame = listenInsideFrame();
+    }
     stage.addEventListener('wheel', handleWheel, { passive: false });
     frame?.addEventListener('load', handleFrameLoad);
     return () => {
@@ -67,7 +74,13 @@ export function usePreviewPan({ stageRef, frameRef, scale }: UsePreviewPanParams
     const stage = stageRef.current;
     if (stage === null) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    startRef.current = { pointerX: event.clientX, pointerY: event.clientY, scrollLeft: stage.scrollLeft, scrollTop: stage.scrollTop, frameTop: readFrameTop(frameRef.current) };
+    startRef.current = {
+      pointerX: event.clientX,
+      pointerY: event.clientY,
+      scrollLeft: stage.scrollLeft,
+      scrollTop: stage.scrollTop,
+      frameTop: readFrameTop(frameRef.current),
+    };
     setIsPanning(true);
   }
 
@@ -91,5 +104,15 @@ export function usePreviewPan({ stageRef, frameRef, scale }: UsePreviewPanParams
     setIsPanning(false);
   }
 
-  return { isHandOn, isPanning, toggleHand: () => setIsHandOn((previous) => !previous), overlayHandlers: { onPointerDown: handlePointerDown, onPointerMove: handlePointerMove, onPointerUp: endPan, onPointerCancel: endPan } };
+  return {
+    isHandOn,
+    isPanning,
+    toggleHand: () => setIsHandOn((previous) => !previous),
+    overlayHandlers: {
+      onPointerDown: handlePointerDown,
+      onPointerMove: handlePointerMove,
+      onPointerUp: endPan,
+      onPointerCancel: endPan,
+    },
+  };
 }

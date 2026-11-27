@@ -1,92 +1,52 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { SiteData } from '../api/types';
 import { isPreviewMode } from './previewMode';
-import { PREVIEW_READY_SOURCE, parsePreviewMessage, type PreviewMessage } from './previewMessage';
+import { parsePreviewOverrides, type PreviewOverrides } from './previewMessage';
+import { createPreviewGuest } from './sdk/guest';
 import './preview.css';
 
-const FLASH_CLASS = 'preview-flash';
-const FLASH_MS = 1000;
-
-function flash(field: string): void {
-  for (const element of elementsOf(field)) {
-    element.classList.remove(FLASH_CLASS);
-    void element.offsetWidth;
-    element.classList.add(FLASH_CLASS);
-    window.setTimeout(() => element.classList.remove(FLASH_CLASS), FLASH_MS);
-  }
-}
-
 const FIELD_OF_KEY: Record<string, string> = { cityLabel: 'place', regionLabel: 'place' };
-const ACTIVE_CLASS = 'preview-active';
-
-function elementsOf(field: string): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>(`[data-preview-field="${field}"]`)];
-}
-
-function setActive(field: string | undefined): void {
-  for (const element of document.querySelectorAll<HTMLElement>(`.${ACTIVE_CLASS}`)) element.classList.remove(ACTIVE_CLASS);
-  if (field !== undefined) for (const element of elementsOf(field)) element.classList.add(ACTIVE_CLASS);
-}
-
-type Signal = { readonly field: string; readonly id: number };
 
 // Outside the panel's iframe (?preview=1 and framed, same origin) this does nothing: no listener, no override, nothing persisted.
-export function usePreviewedSite(site: SiteData | undefined): SiteData | undefined {
-  const [message, setMessage] = useState<PreviewMessage | undefined>(undefined);
-  const [pulse, setPulse] = useState<Signal | undefined>(undefined);
-  const [reveal, setReveal] = useState<Signal | undefined>(undefined);
+// Scrolling to and highlighting the section being edited, and keeping the scroll across reloads, is the guest's job (data-preview-field on each section).
+export function usePreviewedSite(site: SiteData | undefined, reload: () => void): SiteData | undefined {
+  const [overrides, setOverrides] = useState<PreviewOverrides | undefined>(undefined);
+  const [focusKey, setFocusKey] = useState<string | undefined>(undefined);
   const isActive = useMemo(isPreviewMode, []);
+  const reloadRef = useRef(reload);
+  const focusKeyRef = useRef<string | undefined>(undefined);
+  reloadRef.current = reload;
+  focusKeyRef.current = focusKey;
 
   useEffect(() => {
     if (!isActive) return undefined;
     let previous: Record<string, string> = {};
-    let previousFocus: string | undefined;
-    function handleMessage(event: MessageEvent): void {
-      if (event.origin !== window.location.origin || event.source !== window.parent) return;
-      const parsed = parsePreviewMessage(event.data);
-      if (parsed === undefined) return;
-      const serialized = Object.fromEntries(Object.entries(parsed.overrides).map(([key, value]) => [key, JSON.stringify(value)]));
-      const changedKey = Object.keys(serialized).find((key) => key in previous && previous[key] !== serialized[key]);
-      previous = serialized;
-      setMessage(parsed);
-      const id = Date.now();
-      const changedField = changedKey === undefined ? undefined : (FIELD_OF_KEY[changedKey] ?? changedKey);
-      if (changedField !== undefined) setPulse({ field: changedField, id });
-      const target = parsed.focus !== previousFocus ? parsed.focus : changedField;
-      previousFocus = parsed.focus;
-      if (target !== undefined) setReveal({ field: target, id });
-    }
-    window.addEventListener('message', handleMessage);
-    window.parent.postMessage({ source: PREVIEW_READY_SOURCE }, window.location.origin);
-    return () => window.removeEventListener('message', handleMessage);
+    const guest = createPreviewGuest({
+      onState: (payload) => {
+        const parsed = parsePreviewOverrides(payload);
+        if (parsed === undefined) return;
+        const serialized = Object.fromEntries(Object.entries(parsed).map(([key, value]) => [key, JSON.stringify(value)]));
+        const changedKey = Object.keys(serialized).find((key) => key in previous && previous[key] !== serialized[key]);
+        previous = serialized;
+        setOverrides(parsed);
+        if (changedKey === undefined) return;
+        // Only what the owner is typing in pulses; a field that changed because of a save or a reload must not move the page.
+        const field = FIELD_OF_KEY[changedKey] ?? changedKey;
+        if (field === focusKeyRef.current) window.requestAnimationFrame(() => guest.flash(field));
+      },
+      onRefresh: () => reloadRef.current(),
+      onFocusChange: setFocusKey,
+    });
+    guest.start();
+    return () => guest.stop();
   }, [isActive]);
 
-  const focusField = message?.focus;
-  useEffect(() => {
-    if (!isActive) return undefined;
-    const frame = window.requestAnimationFrame(() => setActive(focusField));
-    return () => window.cancelAnimationFrame(frame);
-  }, [isActive, focusField, site, message]);
-
-  useEffect(() => {
-    if (pulse === undefined) return undefined;
-    const frame = window.requestAnimationFrame(() => flash(pulse.field));
-    return () => window.cancelAnimationFrame(frame);
-  }, [pulse]);
-
-  useEffect(() => {
-    if (reveal === undefined) return undefined;
-    const frame = window.requestAnimationFrame(() => elementsOf(reveal.field)[0]?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
-    return () => window.cancelAnimationFrame(frame);
-  }, [reveal]);
-
   return useMemo(() => {
-    if (!isActive || site === undefined || message === undefined) return site;
-    const { overrides, focus } = message;
+    if (!isActive || site === undefined || overrides === undefined) return site;
     // The announcement is a full-screen modal: it only shows while one of its fields is being edited.
-    const announcement = focus === 'announcement' && overrides.announcement !== undefined ? overrides.announcement : null;
+    const announcement = focusKey === 'announcement' && overrides.announcement !== undefined ? overrides.announcement : null;
     return { ...site, ...overrides, announcement, location: overrides.location === undefined ? site.location : overrides.location };
-  }, [isActive, site, message]);
+  }, [isActive, site, overrides, focusKey]);
 }

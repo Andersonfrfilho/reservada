@@ -26,7 +26,12 @@ function toGalleryImage(params: { readonly photo: SitePhoto; readonly title: str
   };
 }
 
-export function PhotosEditor(): ReactNode {
+type PhotosEditorProps = { readonly onChange?: () => void };
+
+// Each area has its own preview key (the site marks the opening and the gallery separately), so the preview scrolls to the one being edited.
+const PREVIEW_FIELD: Record<PhotoKind, string> = { hero: 'photos.hero', gallery: 'photos.gallery' };
+
+export function PhotosEditor({ onChange }: PhotosEditorProps): ReactNode {
   const toast = useToast();
   const resource = useResource(getPhotos, []);
   const [isBusy, setIsBusy] = useState(false);
@@ -37,6 +42,7 @@ export function PhotosEditor(): ReactNode {
     setIsBusy(true);
     try {
       resource.setData(await action());
+      onChange?.();
       if (successMessage !== undefined) toast.success(successMessage);
     } catch (caught) {
       toast.error(errorMessage(caught));
@@ -48,6 +54,7 @@ export function PhotosEditor(): ReactNode {
 
   async function handleUpload(params: { readonly kind: PhotoKind; readonly file: File }): Promise<void> {
     resource.setData(await uploadPhoto(params));
+    onChange?.();
   }
 
   async function handleSaveEdit(result: ImageEditResult): Promise<void> {
@@ -63,21 +70,23 @@ export function PhotosEditor(): ReactNode {
   }
 
   return (
-    <section className="card" data-preview-field="photos">
+    <section className="card">
       <h2>Fotos</h2>
       {AREAS.map((area) => {
         const photos = resource.data?.[area.kind] ?? [];
         return (
-          <ImageGalleryManager key={area.kind} content={{ title: area.title, hint: area.hint }} isBusy={isBusy || resource.isLoading}
-            images={photos.map((photo, index) => toGalleryImage({ photo, title: area.title, position: index + 1 }))}
-            limits={{ maximumImages: area.maximum, maximumBytes: 2 * BYTES_PER_MEGABYTE, acceptedTypes: ACCEPTED_TYPES }}
-            actions={{
-              upload: (file) => handleUpload({ kind: area.kind, file }),
-              reorder: (ids) => handleChange(() => reorderPhotos({ kind: area.kind, ids }), 'Ordem salva.'),
-              remove: (ids) => handleChange(() => removePhotos({ kind: area.kind, ids }), ids.length === 1 ? 'Foto removida.' : 'Fotos removidas.'),
-              moveTo: { label: area.moveLabel, run: (ids) => handleChange(() => movePhotos({ kind: area.kind, to: area.moveTo, ids }), 'Fotos movidas.') },
-              onEdit: (image) => { const photo = photos.find((entry) => entry.id === image.id); if (photo) setEditing({ kind: area.kind, photo }); },
-            }} />
+          <div key={area.kind} className="is-preview-area" data-preview-field={PREVIEW_FIELD[area.kind]}>
+            <ImageGalleryManager content={{ title: area.title, hint: area.hint }} isBusy={isBusy || resource.isLoading}
+              images={photos.map((photo, index) => toGalleryImage({ photo, title: area.title, position: index + 1 }))}
+              limits={{ maximumImages: area.maximum, maximumBytes: 2 * BYTES_PER_MEGABYTE, acceptedTypes: ACCEPTED_TYPES }}
+              actions={{
+                upload: (file) => handleUpload({ kind: area.kind, file }),
+                reorder: (ids) => handleChange(() => reorderPhotos({ kind: area.kind, ids }), 'Ordem salva.'),
+                remove: (ids) => handleChange(() => removePhotos({ kind: area.kind, ids }), ids.length === 1 ? 'Foto removida.' : 'Fotos removidas.'),
+                moveTo: { label: area.moveLabel, run: (ids) => handleChange(() => movePhotos({ kind: area.kind, to: area.moveTo, ids }), 'Fotos movidas.') },
+                onEdit: (image) => { const photo = photos.find((entry) => entry.id === image.id); if (photo) setEditing({ kind: area.kind, photo }); },
+              }} />
+          </div>
         );
       })}
       {editing ? (

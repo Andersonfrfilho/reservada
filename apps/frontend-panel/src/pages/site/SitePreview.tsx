@@ -1,58 +1,46 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
-import type { SiteSettings } from '@/api/types';
 import { GlyphIcon } from '@/ui/GlyphIcon';
 import { Icon } from '@/ui/Icon';
 import { SpriteIcon } from '@/ui/SpriteIcon';
+import { computePreviewScale, MAX_ZOOM, MIN_ZOOM, PREVIEW_DEVICES, stepPreviewZoom, usePreviewPan, useSitePreviewChannel, type PreviewDevice, type PreviewZoom } from '@/ui/sitePreview';
 import { Tooltip } from '@/ui/Tooltip';
 
-import { buildPreviewPayload, PREVIEW_READY_SOURCE } from './buildPreviewOverrides';
-import type { LocationDraft } from './LocationEditor';
 import { PreviewDivider } from './preview/PreviewDivider';
 import type { PreviewSplit } from './preview/usePreviewSplit';
-import { usePreviewPan } from './preview/usePreviewPan';
 
-const DEBOUNCE_MS = 250;
-const DESKTOP_WIDTH = 1366;
-const MOBILE_WIDTH = 375;
 const PREVIEW_SRC = '/?preview=1';
-const MIN_ZOOM = 50;
-const MAX_ZOOM = 150;
-const ZOOM_STEP = 10;
+const STORAGE_KEY = 'site-page';
 const FOCUSABLE = 'button:not(:disabled), a[href]';
+const DEVICES: readonly { readonly id: PreviewDevice; readonly label: string }[] = [
+  { id: 'desktop', label: 'Computador' },
+  { id: 'tablet', label: 'Tablet' },
+  { id: 'mobile', label: 'Celular' },
+];
 
-type Device = 'desktop' | 'mobile';
-type SitePreviewProps = { settings: SiteSettings; locationDraft: LocationDraft; focus: string | undefined; split: PreviewSplit };
+type SitePreviewProps = { payload: Record<string, unknown>; focus: string | undefined; refreshKey: number; split: PreviewSplit };
 
-export function SitePreview({ settings, locationDraft, focus, split }: SitePreviewProps): ReactNode {
+export function SitePreview({ payload, focus, refreshKey, split }: SitePreviewProps): ReactNode {
   const rootRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const shouldRestoreFocusRef = useRef(false);
-  const latestRef = useRef({ settings, locationDraft, focus });
-  const [device, setDevice] = useState<Device>('desktop');
-  const [zoom, setZoom] = useState<number | 'fit'>('fit');
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [zoom, setZoom] = useState<PreviewZoom>('fit');
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [stage, setStage] = useState({ width: DESKTOP_WIDTH, height: 600 });
-  latestRef.current = { settings, locationDraft, focus };
-  const frameWidth = device === 'desktop' ? DESKTOP_WIDTH : MOBILE_WIDTH;
-  const fitScale = Math.max(0.1, Math.min(1, stage.width / frameWidth));
-  const scale = zoom === 'fit' ? fitScale : zoom / 100;
+  const [stage, setStage] = useState<{ width: number; height: number }>({ width: PREVIEW_DEVICES.desktop.width, height: 600 });
+  const frameWidth = PREVIEW_DEVICES[device].width;
+  const scale = computePreviewScale({ zoom, device, stageWidth: stage.width });
   const percent = Math.round(scale * 100);
   const frameHeight = Math.max(stage.height / scale, 200);
   const pan = usePreviewPan({ stageRef, frameRef, scale });
-
-  function send(): void {
-    const { settings: currentSettings, locationDraft: currentDraft, focus: currentFocus } = latestRef.current;
-    frameRef.current?.contentWindow?.postMessage(buildPreviewPayload(currentSettings, currentDraft, currentFocus), window.location.origin);
-  }
+  useSitePreviewChannel({ frameRef, payload, focus, refreshKey, storageKey: STORAGE_KEY });
 
   function stepZoom(direction: -1 | 1): void {
-    const next = Math.round(percent / ZOOM_STEP) * ZOOM_STEP + direction * ZOOM_STEP;
-    setZoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next)));
+    setZoom(stepPreviewZoom(percent, direction));
   }
 
   function handleClose(): void {
@@ -75,21 +63,6 @@ export function SitePreview({ settings, locationDraft, focus, split }: SitePrevi
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   }
-
-  useEffect(() => {
-    const timer = window.setTimeout(send, DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
-  }, [settings, locationDraft, focus]);
-
-  useEffect(() => {
-    function handleReady(event: MessageEvent): void {
-      const data: unknown = event.data;
-      if (event.origin !== window.location.origin || event.source !== frameRef.current?.contentWindow) return;
-      if (typeof data === 'object' && data !== null && (data as { source?: unknown }).source === PREVIEW_READY_SOURCE) send();
-    }
-    window.addEventListener('message', handleReady);
-    return () => window.removeEventListener('message', handleReady);
-  }, []);
 
   useEffect(() => {
     const element = stageRef.current;
@@ -123,8 +96,9 @@ export function SitePreview({ settings, locationDraft, focus, split }: SitePrevi
         <div className="site-preview-bar">
           <h2>Prévia do site</h2>
           <div className="site-preview-toggle" role="group" aria-label="Tamanho da tela">
-            <button type="button" className={device === 'desktop' ? 'btn btn-primary btn-small' : 'btn btn-secondary btn-small'} aria-pressed={device === 'desktop'} onClick={() => setDevice('desktop')}>Computador</button>
-            <button type="button" className={device === 'mobile' ? 'btn btn-primary btn-small' : 'btn btn-secondary btn-small'} aria-pressed={device === 'mobile'} onClick={() => setDevice('mobile')}>Celular</button>
+            {DEVICES.map((entry) => (
+              <button key={entry.id} type="button" className={device === entry.id ? 'btn btn-primary btn-small' : 'btn btn-secondary btn-small'} aria-pressed={device === entry.id} onClick={() => setDevice(entry.id)}>{entry.label}</button>
+            ))}
           </div>
         </div>
         <div className="site-preview-tools">

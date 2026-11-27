@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useEffect, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
 
 import { getSiteSettings, saveSiteSettings } from '@/api/botApi';
 import { errorMessage } from '@/api/http';
@@ -24,7 +24,22 @@ import { validateSocialLinks } from './site/social/socialNetworks';
 import { EmbedSnippet } from './site/EmbedSnippet';
 import { usePreviewSplit } from './site/preview/usePreviewSplit';
 import { SitePreview } from './site/SitePreview';
+import { buildPreviewPayload } from './site/buildPreviewOverrides';
 import { LocationEditor, toLocationDraft, toLocationInput, validateLocationDraft, type LocationDraft } from './site/LocationEditor';
+
+// A scroll right after a focus is the browser bringing the field into view, not the owner moving to another section.
+const FOCUS_SCROLL_GRACE_MS = 600;
+
+// Sections of the form, by how much of each is on screen; fields inside a section only count through the section itself.
+function mostVisibleField(): string | undefined {
+  let best: { field: string | undefined; visible: number } = { field: undefined, visible: 0 };
+  for (const element of document.querySelectorAll<HTMLElement>('.site-column > [data-preview-field], .site-column [data-preview-field].is-preview-area')) {
+    const box = element.getBoundingClientRect();
+    const visible = Math.max(0, Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0));
+    if (visible > best.visible) best = { field: element.dataset.previewField, visible };
+  }
+  return best.field;
+}
 
 function isValidUrl(value: string): boolean {
   try {
@@ -52,30 +67,38 @@ export function SitePage(): ReactNode {
   const [locationDraft, setLocationDraft] = useState<LocationDraft>(toLocationDraft(undefined));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
-  const [focusField, setFocusField] = useState<string | undefined>(undefined);
-  const [scrollField, setScrollField] = useState<string | undefined>(undefined);
+  // The section the preview follows: the last field focused, or the section most visible while the owner scrolls the form. It never clears on blur,
+  // so opening a dialog (photo editor) or clicking Save leaves the preview where it is.
+  const [previewField, setPreviewField] = useState<string | undefined>(undefined);
+  const [photosVersion, setPhotosVersion] = useState(0);
+  const lastFocusAtRef = useRef(0);
   const split = usePreviewSplit();
-
-  function handleBlurCapture(event: FocusEvent<HTMLElement>): void {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusField(undefined);
-  }
+  const previewPayload = useMemo(() => (settings ? buildPreviewPayload(settings, locationDraft) : {}), [settings, locationDraft]);
 
   function handleFocusCapture(event: FocusEvent<HTMLElement>): void {
     const field = (event.target as HTMLElement).closest<HTMLElement>('[data-preview-field]')?.dataset.previewField;
-    setFocusField(field);
+    if (field === undefined) return;
+    lastFocusAtRef.current = Date.now();
+    setPreviewField(field);
   }
 
   useEffect(() => {
     if (!settings) return undefined;
-    const ratios = new Map<Element, number>();
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) ratios.set(entry.target, entry.isIntersecting ? entry.intersectionRatio : 0);
-      let best: { field: string | undefined; ratio: number } = { field: undefined, ratio: 0 };
-      for (const [element, ratio] of ratios) if (ratio > best.ratio) best = { field: (element as HTMLElement).dataset.previewField, ratio };
-      if (best.field !== undefined) setScrollField(best.field);
-    }, { threshold: [0, 0.25, 0.5, 0.75, 1] });
-    for (const section of document.querySelectorAll('.site-column > [data-preview-field]')) observer.observe(section);
-    return () => observer.disconnect();
+    let frame = 0;
+    function followScroll(): void {
+      frame = 0;
+      if (Date.now() - lastFocusAtRef.current < FOCUS_SCROLL_GRACE_MS) return;
+      const best = mostVisibleField();
+      if (best !== undefined) setPreviewField(best);
+    }
+    function handleScroll(): void {
+      if (frame === 0) frame = window.requestAnimationFrame(followScroll);
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (frame !== 0) window.cancelAnimationFrame(frame);
+    };
   }, [Boolean(settings)]);
 
   useEffect(() => {
@@ -113,7 +136,7 @@ export function SitePage(): ReactNode {
       {settings ? (
         <>
           <div className={split.isSplit ? 'site-grid is-split' : 'site-grid'} style={split.isSplit ? ({ '--split-percent': split.ratio } as CSSProperties) : undefined}>
-            <div className="site-column" onFocusCapture={handleFocusCapture} onBlurCapture={handleBlurCapture}>
+            <div className="site-column" onFocusCapture={handleFocusCapture}>
               <section className="card">
                 <h2>Apresentação</h2>
                 <div className="form-grid">
@@ -126,7 +149,7 @@ export function SitePage(): ReactNode {
               <RestaurantEditor value={settings.restaurant} onChange={(restaurant) => setSettings({ ...settings, restaurant })} />
               <StayEditor stay={settings.stay} eventSpace={settings.eventSpace} onChange={(next) => setSettings({ ...settings, ...next })} />
               <ValuesEditor value={settings.values} onChange={(values) => setSettings({ ...settings, values })} />
-              <PhotosEditor />
+              <PhotosEditor onChange={() => setPhotosVersion((version) => version + 1)} />
               <SocialLinksEditor value={settings.socialLinks} errors={errors} onChange={(socialLinks) => setSettings({ ...settings, socialLinks })} />
               <section className="card">
                 <h2>Rastreamento</h2>
@@ -139,7 +162,7 @@ export function SitePage(): ReactNode {
               <AnnouncementEditor value={settings.announcement} errors={errors} onChange={(announcement) => setSettings({ ...settings, announcement })} />
               {staff ? <EmbedSnippet tenantSlug={staff.tenant.slug} announcement={settings.announcement} /> : null}
             </div>
-            <SitePreview settings={settings} locationDraft={locationDraft} focus={focusField ?? scrollField} split={split} />
+            <SitePreview payload={previewPayload} focus={previewField} refreshKey={photosVersion} split={split} />
           </div>
           <div className="sticky-save"><button type="button" className="btn btn-primary" aria-busy={isSaving} disabled={isSaving} onClick={() => void handleSave()}>{isSaving ? 'Salvando…' : 'Salvar configurações'}</button></div>
         </>

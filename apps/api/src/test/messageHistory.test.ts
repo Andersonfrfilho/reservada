@@ -77,6 +77,8 @@ describe('send history', () => {
     expect(response?.status).toBe(200);
     const text = await response?.text();
     expect(text).toContain('Mensagem');
+    expect(text).toContain('Modelo');
+    expect(text).toContain('mail.guest.prebooking-received');
     expect(text).toContain('Capturado (teste)');
   });
 });

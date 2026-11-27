@@ -84,6 +84,7 @@ export const MESSAGE_COLUMNS: readonly ExportColumn<MessageHistoryItem>[] = [
   { header: 'Canal', kind: TEXT, width: NARROW_WIDTH, value: (row) => (row.channel === 'email' ? 'E-mail' : 'WhatsApp') },
   { header: 'Destinatário', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => row.targetMasked },
   { header: 'Mensagem', kind: TEXT, width: WIDE_WIDTH, value: (row) => row.templateLabel },
+  { header: 'Modelo', kind: TEXT, width: WIDE_WIDTH, value: (row) => row.templateKey },
   { header: 'Status', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => row.statusLabel },
   { header: 'Motivo', kind: TEXT, width: WIDE_WIDTH, value: (row) => row.reason },
   { header: 'Reenvio', kind: TEXT, width: NARROW_WIDTH, value: (row) => (row.isResend ? 'Sim' : 'Não') },

@@ -8,6 +8,7 @@ export type MessageHistoryItem = {
   readonly id: string;
   readonly channel: 'email' | 'whatsapp';
   readonly targetMasked: string | null;
+  readonly templateKey: string;
   readonly templateLabel: string;
   readonly status: MessageStatus;
   readonly statusLabel: string;

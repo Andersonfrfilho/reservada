@@ -55,6 +55,7 @@ export function MessagesTab(): ReactNode {
     { id: 'channel', header: 'Canal', isSortable: true, render: (row) => CHANNEL_LABEL[row.channel] },
     { id: 'target', header: 'Destinatário', render: (row) => row.targetMasked ?? '—' },
     { id: 'template', header: 'Mensagem', isSortable: true, render: (row) => <>{row.templateLabel}{row.isResend ? <><br /><small className="muted">Reenvio</small></> : null}</> },
+    { id: 'templateKey', header: 'Modelo', render: (row) => <code className="template-key">{row.templateKey}</code> },
     { id: 'status', header: 'Status', isSortable: true, render: (row) => <StatusCell row={row} onPreview={setPreviewId} /> },
     { id: 'actions', header: '', render: (row) => (row.canResend ? <button type="button" className="btn btn-secondary btn-small" onClick={() => void handleResend([row.id])}>Reenviar</button> : null) },
   ];
@@ -62,7 +63,7 @@ export function MessagesTab(): ReactNode {
   return (
     <>
       {mode.data?.isTestMode ? <p className="empty-note" role="status">Modo de teste: nenhum e-mail sai do servidor. Cada envio fica guardado aqui para você abrir e conferir.</p> : null}
-      <FilterBar searchId="m-search" searchValue={listQuery.search} searchPlaceholder="Mensagem ou destinatário" onSearchChange={listQuery.setSearch} hasActiveFilters={listQuery.hasActiveFilters} onClear={listQuery.clear} total={list.data?.pagination.total}
+      <FilterBar searchId="m-search" searchValue={listQuery.search} searchPlaceholder="Mensagem, modelo ou destinatário" onSearchChange={listQuery.setSearch} hasActiveFilters={listQuery.hasActiveFilters} onClear={listQuery.clear} total={list.data?.pagination.total}
         actions={<ExportMenu area="messages" query={apiQuery} total={list.data?.pagination.total} pageCount={rows.length} />}>
         <FilterField id="m-status" label="Status"><MultiSelectMenu id="m-status" label="Status" values={listQuery.multi.status} onChange={(next) => listQuery.setMulti('status', next)}
           options={Object.entries(STATUS_LABEL).map(([id, label]) => ({ id, label }))} /></FilterField>
@@ -82,6 +83,7 @@ export function MessagesTab(): ReactNode {
           renderCard={(row) => (
             <>
               <span className="row"><strong>{row.templateLabel}</strong><StatusCell row={row} onPreview={setPreviewId} /></span>
+              <code className="template-key">{row.templateKey}</code>
               <span className="muted">{CHANNEL_LABEL[row.channel]} · {row.targetMasked ?? '—'} · {formatDateTime(row.createdAt)}</span>
               {row.canResend ? <button type="button" className="btn btn-secondary btn-small" onClick={() => void handleResend([row.id])}>Reenviar</button> : null}
             </>

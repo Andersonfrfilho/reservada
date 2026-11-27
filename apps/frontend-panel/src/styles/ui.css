@@ -173,3 +173,5 @@ fieldset.field { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
   --adc-radius-base: 12px;
   --adc-font-title: inherit;
 }
+
+.template-key { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.7rem; color: var(--ink-soft); white-space: nowrap; }

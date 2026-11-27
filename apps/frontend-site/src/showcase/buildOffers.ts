@@ -97,10 +97,11 @@ function packageToOffer(pack: ShowcasePackage): Offer {
   const schedule = [...ruleSchedule, ...(pack.priceNote.trim() === '' || isNoteRepeatingSchedule ? [] : [item('clock', capitalize(pack.priceNote.trim()))])];
   const tags = amenityTags(pack).map((tag) => item('check-circle', tag));
   const richAmenities = (details?.content.amenities ?? []).map((amenity) => item(amenity.icon, amenity.label));
+  const highlights = (details?.content.highlights ?? []).map((amenity) => item(amenity.icon, amenity.label));
   const pills = [
     ...(capacity > 0 ? [item('users', `Até ${capacity}`, capacityLabel)] : []),
     ...(ruleSchedule[0] ? [item('calendar', ruleSchedule[0].label)] : []),
-    ...richAmenities.slice(0, 3),
+    ...(highlights.length > 0 ? highlights : richAmenities.slice(0, 3)),
     ...tags,
     ...schedule.slice(ruleSchedule.length).map((entry) => item('calendar', entry.label)),
   ];

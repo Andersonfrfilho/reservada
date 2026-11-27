@@ -84,9 +84,9 @@ export type SiteData = SitePresentation & {
   readonly theme?: RuntimeTheme;
   // Palettes to compare on staging; the API sends none in production.
   readonly themePresets?: readonly ThemePresetOption[];
-  readonly photos: { readonly hero: readonly string[]; readonly gallery: readonly string[] };
+  readonly photos: { readonly hero: readonly string[]; readonly gallery: readonly string[]; readonly restaurant: readonly string[] };
   // Parallel to `photos`: alt text and focal point set in the panel's photo editor (absent on older payloads).
-  readonly photoDetails?: { readonly hero: readonly PhotoDetail[]; readonly gallery: readonly PhotoDetail[] };
+  readonly photoDetails?: { readonly hero: readonly PhotoDetail[]; readonly gallery: readonly PhotoDetail[]; readonly restaurant: readonly PhotoDetail[] };
   readonly tagline: string;
   readonly cityLabel: string;
   readonly regionLabel: string;
@@ -221,6 +221,8 @@ export type PublicCampaign = {
   readonly discountPercent: number;
   readonly validFrom: string | null;
   readonly validTo: string | null;
+  // On: the discount applies by itself; off: the card advertises it and the booking needs the coupon.
+  readonly isAutomatic: boolean;
   readonly terms: string;
 };
 export type CouponLeadBody = { readonly name: string; readonly phone: string; readonly email: string; readonly acceptsPrivacy: true };

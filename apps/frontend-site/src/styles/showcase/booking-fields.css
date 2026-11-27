@@ -104,3 +104,4 @@
   .showcase .quick-picks { flex-wrap: wrap; width: 0; min-width: 100%; margin: 0 0 14px; padding: 2px 0 4px; overflow: visible; }
 }
 .showcase .month-grid .day:focus-visible > span { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--teal-deep); }
+.showcase .profile-choice { display: grid; gap: 10px; }

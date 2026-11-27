@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, useRef, useState } from 'react';
 
+import { hasAutomaticProfiles, matchProfile, PROFILE_NO_MATCH_MESSAGE } from '../../../api/src/shared/booking/packageBookingRules';
+import type { PackagePricing } from '../../../api/src/shared/booking/packageDetails.types';
 import { ApiError, describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { ReservationKind } from '../api/types';
@@ -29,6 +31,7 @@ const EMPTY_VALUES: ReservationFormValues = {
   cnpj: '',
   legalName: '',
   priceOptionKey: '',
+  hasPet: false,
   couponCode: '',
 };
 
@@ -50,6 +53,8 @@ export type ReservationFormState = {
   readonly partyState: PartyCompanionsState;
   // What the chosen package takes (minimum and maximum of people); set by the dialog on every render.
   readonly setPartyLimits: (limits: PartyLimits) => void;
+  // The pricing of the chosen package, set by the dialog on every render: profiles that follow the party pick the option and refuse a party none takes.
+  readonly setPricing: (pricing: PackagePricing | undefined) => void;
   readonly setField: <TKey extends keyof ReservationFormValues>(key: TKey, value: ReservationFormValues[TKey]) => void;
   readonly setKind: (kind: ReservationKind) => void;
   // Checks the whole form (focusing the first problem).
@@ -64,6 +69,7 @@ export function useReservationForm(initial: InitialValues = {}): ReservationForm
   const [values, setValues] = useState<ReservationFormValues>(() => ({ ...EMPTY_VALUES, ...initialValues }));
   const partyState = usePartyCompanions(initialParty ?? DEFAULT_PARTY);
   const limitsRef = useRef<PartyLimits>({});
+  const pricingRef = useRef<PackagePricing | undefined>(undefined);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);
@@ -97,13 +103,29 @@ export function useReservationForm(initial: InitialValues = {}): ReservationForm
     const withLookup: FieldErrors = refusedByLookup && found.cnpj === undefined ? { ...found, cnpj: 'Este CNPJ não está ativo na Receita Federal.' } : found;
     setErrors(withLookup);
     const firstInvalidField = (Object.keys(withLookup) as (keyof FieldErrors)[]).find((key) => withLookup[key] !== undefined);
-    const isPartyValid = partyState.validate({ isCompany: values.isCompany, limits: limitsRef.current });
+    const isPartyValid = partyState.validate({ isCompany: values.isCompany, limits: limitsRef.current }) && isProfileFound();
     if (firstInvalidField !== undefined) document.getElementById(firstInvalidField)?.focus();
     else if (!isPartyValid) document.getElementById('resParty')?.focus();
     return firstInvalidField === undefined && isPartyValid;
   }
 
+  function automaticProfile() {
+    const pricing = pricingRef.current;
+    if (pricing === undefined || !hasAutomaticProfiles(pricing)) return undefined;
+    const { adults, children } = partyState.party;
+    return { profile: matchProfile({ pricing, party: { adults, children, hasPet: values.hasPet } }) };
+  }
+
+  function isProfileFound(): boolean {
+    const automatic = automaticProfile();
+    if (automatic === undefined || automatic.profile !== undefined) return true;
+    partyState.setPartyErrors({ total: PROFILE_NO_MATCH_MESSAGE });
+    return false;
+  }
+
   function buildBody() {
+    const automatic = automaticProfile();
+    const optionKey = automatic === undefined ? values.priceOptionKey : automatic.profile?.key ?? '';
     const cnpj = normalizeBrazilianDocument(values.cnpj);
     const legalName = values.legalName.trim();
     return {
@@ -117,7 +139,8 @@ export function useReservationForm(initial: InitialValues = {}): ReservationForm
       checkOut: values.checkOut === '' ? null : values.checkOut,
       ...toPartyBody(partyState.party), ...partyState.welcomeBody(),
       notes: values.notes.trim(),
-      ...(values.priceOptionKey === '' ? {} : { priceOptionKey: values.priceOptionKey }),
+      ...(optionKey === '' ? {} : { priceOptionKey: optionKey }),
+      ...(automatic !== undefined ? { hasPet: values.hasPet } : {}),
       ...(values.couponCode === '' ? {} : { couponCode: values.couponCode }),
       acceptsPrivacy: true as const,
       ...(values.isCompany ? { billing: { kind: 'company' as const, cnpj, ...(isLegalNameRequired && legalName !== '' ? { legalName } : {}) } } : {}),
@@ -181,6 +204,6 @@ export function useReservationForm(initial: InitialValues = {}): ReservationForm
   }
 
   return {
-    values, errors, isSubmitting, submitError, confirmationCode, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setField, setKind, validateDetails, submit, reset,
+    values, errors, isSubmitting, submitError, confirmationCode, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setField, setKind, validateDetails, submit, reset,
   };
 }

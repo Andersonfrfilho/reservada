@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+import { CampaignOfferPrice } from '../../campaign/CampaignOfferPrice';
 import type { Offer } from '../offer.types';
 import { CardCarousel } from './CardCarousel';
 import { Icon } from './Icon';
@@ -29,6 +30,7 @@ export function OfferCard({ offer, variant }: OfferCardProps): ReactNode {
           {price !== undefined && (
             <p className="offer-price"><small>{price.label}</small><strong>{price.value}</strong><span>{price.note}</span></p>
           )}
+          {offer.kind !== 'restaurant' && <CampaignOfferPrice priceCents={offer.priceCents} />}
           <div className="offer-actions">
             <OfferPrimaryAction offer={offer} extraClass="btn-small" />
             <Link className="btn btn-ghost btn-small" to={href}><Icon name="arrow-right" /><span>Detalhes</span></Link>

@@ -20,6 +20,8 @@ export type ReservationFormValues = {
   readonly legalName: string;
   // Occupancy profile of a package priced by profile (spec 006); empty when the package has none.
   readonly priceOptionKey: string;
+  // A pet comes along: only read by a package whose profiles follow the party.
+  readonly hasPet: boolean;
   // Coupon of the open campaign; empty when none.
   readonly couponCode: string;
 };

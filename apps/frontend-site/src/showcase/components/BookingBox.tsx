@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+import { CampaignOfferPrice } from '../../campaign/CampaignOfferPrice';
 import { useBooking } from '../BookingContext';
 import type { Offer } from '../offer.types';
 import { DistanceWidget } from './DistanceWidget';
@@ -24,6 +25,7 @@ export function BookingBox({ offer }: { readonly offer: Offer }): ReactNode {
           <li key={`${price.label}-${price.value}`}><span>{price.label}<small>{price.note}</small></span><strong>{price.value}</strong></li>
         ))}
       </ul>
+      {offer.kind !== 'restaurant' && <CampaignOfferPrice priceCents={offer.priceCents} />}
       <div className="booking-actions">
         {offer.kind === 'lodging' ? (
           // The prototype's primaryCtaHref: the availability section of the landing page with this unit picked.

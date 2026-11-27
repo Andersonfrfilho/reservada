@@ -9,6 +9,7 @@ import { isValidCpf, maskCpf } from '../../lib/cpf';
 import { focusNext } from '../../lib/focusNext';
 import { maskPhone } from '../../lib/phoneMask';
 import type { BookingRequest } from '../BookingContext';
+import { canAskAboutPet, hasAutomaticProfiles, matchProfile, PROFILE_NO_MATCH_MESSAGE } from '../../../../api/src/shared/booking/packageBookingRules';
 import { formatBrl } from '../buildOffers';
 import { crossesBlockedDays } from '../bookedNights';
 import { useBookedDays } from '../hooks/useBookedDays';
@@ -18,6 +19,7 @@ import { parseIso, toIso } from '../stayDates';
 import { buildStartRule } from '../packageCalendar';
 import { CouponField } from '../../campaign/CouponField';
 import { CompanionsAccordion } from './CompanionsAccordion';
+import { CribSwitch } from './CribSwitch';
 import { WelcomeFields } from './WelcomeFields';
 import { PartyFields } from './PartyFields';
 import { initialPartyOf } from '../../lib/party';
@@ -60,7 +62,12 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   const blockedDays = useBookedDays(values.packageId === '' ? undefined : values.packageId);
   const startRule = buildStartRule({ offer: selected, blocked: blockedDays });
   form.setPartyLimits({ minimum: selected?.details?.booking.minGuests ?? undefined, maximum: selected?.details?.booking.maxGuests ?? (selected !== undefined && selected.capacity > 0 ? selected.capacity : undefined) });
-  const profiles = selected?.details?.pricing.mode === 'profile' ? selected.details.pricing.profiles : [];
+  const pricing = selected?.details?.pricing;
+  form.setPricing(pricing);
+  const isAutomatic = pricing !== undefined && hasAutomaticProfiles(pricing);
+  const party = { adults: form.partyState.party.adults, children: form.partyState.party.children };
+  const automaticProfile = isAutomatic ? matchProfile({ pricing, party: { ...party, hasPet: values.hasPet } }) : undefined;
+  const profiles = pricing?.mode === 'profile' && !isAutomatic ? pricing.profiles : [];
   const { setField } = form;
   const isEvent = values.kind === 'event';
   const isInclusive = isEvent || selected?.holdsCheckoutDay === true;
@@ -144,8 +151,14 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                       <SelectMenu id="portalPriceOption" label="Opção" value={values.priceOptionKey} options={profiles.map((profile) => ({ id: profile.key, label: `${profile.label} · ${formatBrl(profile.priceCents)}` }))} onChange={(key) => form.setField('priceOptionKey', key)} />
                     </PortalField>
                   )}
-                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={values.priceOptionKey} discountPercent={couponPercent} />
                   <PartyFields idPrefix="res" party={form.partyState.party} errors={form.partyState.partyErrors} limits={{ minimum: selected?.details?.booking.minGuests ?? undefined, maximum: selected?.details?.booking.maxGuests ?? (selected !== undefined && selected.capacity > 0 ? selected.capacity : undefined) }} onChange={form.partyState.setParty} />
+                  {isAutomatic && (
+                    <div className="profile-choice">
+                      {canAskAboutPet({ pricing, party }) && <CribSwitch id="resPet" label="Vou levar pet" isOn={values.hasPet} onChange={(isOn) => form.setField('hasPet', isOn)} />}
+                      <p className="portal-note" role="status"><Icon name={automaticProfile === undefined ? 'x-circle' : 'heart'} /><span>{automaticProfile === undefined ? PROFILE_NO_MATCH_MESSAGE : <>Opção: <strong>{automaticProfile.label}</strong> · {formatBrl(automaticProfile.priceCents)}</>}</span></p>
+                    </div>
+                  )}
+                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={isAutomatic ? automaticProfile?.key ?? '' : values.priceOptionKey} discountPercent={couponPercent} />
                   <CompanionsAccordion idPrefix="res" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={values.isCompany} months={form.partyState.party.months} onChange={form.partyState.setDrafts} />
                   <WelcomeFields idPrefix="res" welcome={form.partyState.welcome} errors={form.partyState.welcomeErrors} onChange={form.partyState.setWelcome} />
                   <PortalField id="guestName" label="Nome" icon="user" error={errors.guestName}>

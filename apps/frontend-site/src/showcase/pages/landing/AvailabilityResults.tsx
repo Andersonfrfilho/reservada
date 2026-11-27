@@ -10,6 +10,7 @@ import { WhatsAppAlt } from '../../components/WhatsAppAlt';
 import type { DateRange } from '../../hooks/dateRange.types';
 import type { Offer } from '../../offer.types';
 import { formatDayMonth, formatGuestsLabel, toIso } from '../../stayDates';
+import { CampaignOfferPrice } from '../../../campaign/CampaignOfferPrice';
 import { priceStay } from './availabilityPricing';
 
 const MAX_CARD_PILLS = 4;
@@ -64,6 +65,7 @@ export function AvailabilityResults({ offers, range, adults, childCount, occupie
               <PillList pills={offer.pills.slice(0, MAX_CARD_PILLS)} />
               <div className="offer-foot">
                 <p className="offer-price"><small>{pricing.caption}</small><strong>{pricing.value}</strong><span>{pricing.note}</span></p>
+                {pricing.action === 'book' && <CampaignOfferPrice priceCents={offer.priceCents} />}
                 <div className="offer-actions">
                   <button type="button" className="btn btn-primary btn-small" onClick={() => (pricing.action === 'book'
                     ? openBooking({ kind: 'lodging', packageId: offer.id, checkIn: toIso(checkIn), checkOut: toIso(checkOut), guests, adults, children: childCount })

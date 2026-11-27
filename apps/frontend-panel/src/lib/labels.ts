@@ -11,6 +11,7 @@ export const RESERVATION_STATUS_TONE: Record<ReservationStatus, string> = {
   pending: 'amber', confirmed: 'green', refused: 'red', cancelled: 'gray',
 };
 export const CHANNEL_LABEL: Record<ReservationChannel, string> = { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel' };
+export const BILLING_LABEL: Record<'person' | 'company', string> = { person: 'Pessoa', company: 'Empresa' };
 export const KIND_LABEL: Record<ReservationKind, string> = { lodging: 'Hospedagem', event: 'Evento', restaurant: 'Mesa' };
 export const KIND_TONE: Record<ReservationKind, string> = { lodging: 'teal', event: 'outline', restaurant: 'solid' };
 export const ORDER_CHANNEL_LABEL: Record<OrderChannel, string> = { whatsapp: 'WhatsApp', site: 'Site' };

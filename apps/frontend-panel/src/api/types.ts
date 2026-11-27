@@ -42,6 +42,10 @@ export type ReservationInput = {
   guests: number;
   notes: string;
 };
+export type BillingCompany = {
+  cnpj: string; cnpjFormatted: string; legalName: string; tradeName: string; cnpjStatus: string | null; isCnpjVerified: boolean;
+  address: { postalCode: string; street: string; streetNumber: string; complement: string; district: string; city: string; state: string } | null;
+};
 export type Reservation = Omit<ReservationInput, 'kind'> & {
   kind: ReservationKind;
   reservedTime: string | null;
@@ -54,13 +58,22 @@ export type Reservation = Omit<ReservationInput, 'kind'> & {
   packageName: string | null;
   guestPhoneFormatted: string;
   companionsCount: number;
+  billingKind: 'person' | 'company';
+  company: BillingCompany | null;
+  companionDocumentsMasked: string[];
   conversationId: string | null;
   createdAt: string;
   updatedAt: string;
 };
 export type CompanionAgeGroup = 'adult' | 'child';
-export type Companion = { id: string; name: string; ageGroup: CompanionAgeGroup; childAge: number | null; dietaryNotes: string; notes: string };
-export type CompanionInput = Omit<Companion, 'id'>;
+export type CompanionDocumentKind = 'cpf' | 'cnpj' | 'rg';
+export type Companion = {
+  id: string; name: string; ageGroup: CompanionAgeGroup; childAge: number | null; dietaryNotes: string; notes: string;
+  // The document only ever comes masked; `phone` is digits with the country code.
+  documentKind: CompanionDocumentKind | null; documentMasked: string | null; phone: string | null; phoneFormatted: string | null;
+};
+// `id` without `document` keeps the stored document (company bookings only).
+export type CompanionInput = Pick<Companion, 'name' | 'ageGroup' | 'childAge' | 'dietaryNotes' | 'notes'> & { id?: string; document?: string | null; phone?: string | null };
 export type AuditEntry = {
   id: string;
   action: string;

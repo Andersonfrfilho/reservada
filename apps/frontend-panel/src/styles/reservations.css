@@ -42,3 +42,8 @@
 .companion-edit-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .companion-edit-head .icon-btn { width: 40px; height: 40px; color: var(--red); }
 .companion-full { margin: 8px 0 0; font-size: 0.875rem; }
+.company-name { font-weight: 600; }
+.company-block .section-head { align-items: center; }
+.company-trade-name { margin: 0 0 8px; font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+.document-stored { display: flex; gap: 8px; align-items: center; }
+.document-stored input { flex: 1; min-width: 0; }

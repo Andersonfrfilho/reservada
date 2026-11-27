@@ -14,3 +14,8 @@ export function isValidPhone(raw: string): boolean {
   const length = raw.replace(/\D/g, '').length;
   return length === 10 || length === 11;
 }
+
+export function stripCountryCode(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  return digits.length > 11 && digits.startsWith('55') ? digits.slice(2) : digits;
+}

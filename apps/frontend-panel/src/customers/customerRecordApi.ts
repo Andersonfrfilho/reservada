@@ -20,6 +20,7 @@ export type CustomerSummary = {
 export type RecordReservation = {
   readonly id: string; readonly code: string; readonly kind: 'lodging' | 'event' | 'restaurant'; readonly requestType: string; readonly packageName: string | null;
   readonly checkIn: string; readonly checkOut: string | null; readonly guests: number; readonly status: string; readonly estimatedCents: number | null;
+  readonly companyTradeName: string | null;
 };
 export type RecordOrder = {
   readonly id: string; readonly code: string; readonly scheduledFor: string; readonly scheduledTime: string; readonly channel: string; readonly status: string;

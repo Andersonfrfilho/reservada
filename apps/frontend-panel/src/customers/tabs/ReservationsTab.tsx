@@ -28,7 +28,7 @@ function describeDates(row: RecordReservation): string {
 }
 
 function describeKind(row: RecordReservation): ReactNode {
-  return <>{row.packageName ?? KIND_LABEL[row.kind]}<br /><Chip tone={KIND_TONE[row.kind]}>{KIND_LABEL[row.kind]}</Chip>{row.requestType === 'quote' ? <small className="muted"> · orçamento</small> : null}</>;
+  return <>{row.packageName ?? KIND_LABEL[row.kind]}<br /><Chip tone={KIND_TONE[row.kind]}>{KIND_LABEL[row.kind]}</Chip>{row.requestType === 'quote' ? <small className="muted"> · orçamento</small> : null}{row.companyTradeName ? <><br /><Chip tone="peach">Empresa</Chip> <small className="company-name">{row.companyTradeName}</small></> : null}</>;
 }
 
 function describeValue(row: RecordReservation): ReactNode {

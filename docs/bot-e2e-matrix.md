@@ -2,7 +2,7 @@
 
 Executada contra a API local em modo simulador (`/v1/simulator/inbound`, porta 4120), com dados fictícios de um cliente piloto, em 2026-11-26 (quinta, noite: fora do horário de atendimento), **numa única rodada com os 139 cenários**. Cada linha foi realmente executada por um script que envia as mensagens, lê as respostas do robô e confere o texto, as opções, os botões de link e a localização esperados. Nada aqui é marcado como passou sem execução.
 
-Os testes automatizados que travam o comportamento (banco de teste privado): `apps/api/src/test/botGlobalCommands.test.ts` (comandos globais), `botDateConfirmation.test.ts` (datas), `botFlows.test.ts` (fluxos, relógio injetado), `botAnythingElse.test.ts` (Não, obrigado e horário), `botPeopleChoice.test.ts` (lista de pessoas), `botLinksAndLocation.test.ts` (botões de link e localização), `botSummaryAndFix.test.ts` (resumo e Corrigir), `botTableCrossSell.test.ts` (mesa na estadia) e `businessHoursSummary.test.ts`.
+Os testes automatizados que travam o comportamento (banco de teste privado): `apps/api/src/test/botGlobalCommands.test.ts` (comandos globais), `botDateConfirmation.test.ts` (datas), `botFlows.test.ts` (fluxos, relógio injetado), `botAnythingElse.test.ts` (Não, obrigado e horário), `botPeopleChoice.test.ts` (lista de pessoas), `botLinksAndLocation.test.ts` (botões de link e localização), `botSummaryAndFix.test.ts` (resumo e Corrigir), `botTableCrossSell.test.ts` (mesa na estadia), `botMyReservation.test.ts` (Minha reserva) e `businessHoursSummary.test.ts`.
 
 Antes da rodada, os 11 textos do robô que mudaram de padrão (boas-vindas, atendente, cancelamento, confirmações, links, pessoas) foram restaurados ao padrão novo nesta base: todos estavam salvos com o padrão antigo (conferido igual), então nenhuma edição do dono foi perdida. Num deploy, cada empresa precisa do mesmo passo (Robô → Textos → "Restaurar padrão") para receber os textos novos; texto já editado ou salvo continua valendo.
 
@@ -17,7 +17,7 @@ Antes da rodada, os 11 textos do robô que mudaram de padrão (boas-vindas, aten
 - Decisão registrada: a palavra-chave "cancelar" da dúvida frequente de cancelamento deixa de responder quando a mensagem é só "cancelar"; "quero cancelar a reserva" continua indo para a dúvida.
 
 
-## Resultado: 139/139 cenários passaram
+## Resultado: 139/139 cenários passaram (rodada de 2026-11-26; com "Minha reserva", 168/168 em 2026-11-27)
 
 ### Menu principal
 
@@ -552,6 +552,113 @@ Agora estamos fora do horário; a equipe volta amanhã às 8h 🌙
 Que bom te ver de novo, Ana! 😊
 ---
 Como posso te ajudar hoje? Toque em *Ver opções* e escolha 👇 [lodging_packages=🏡 Hospedagem | event_packages=🎉 Eventos e festas | restaurant_menu=🍲 Restaurante | advance_order=🍽️ Pedido antecipado | reservation_request=📝 Pedido de reserva | site_link=🌐 Ver no site | faq=❓ Dúvidas frequentes | human=🙋 Falar com a equipe]
+```
+
+
+## Minha reserva (rodada de 2026-11-27: 29 cenários, 29/29 passaram)
+
+Quem chama de um número com reserva `pending`/`confirmed` cuja última noite é hoje ou depois recebe o menu com "🧳 Minha reserva" na frente (e, com uma só reserva, o aviso "Vi que você tem uma reserva para 5–7 fev (Chalé 2)"). Executada contra a API local em modo simulador (porta 4125, a mesma base e o mesmo código da 4120), com reservas fictícias criadas por script para o número de cada cenário (datas a mais de um ano, pacotes e telefones de teste), todas canceladas ao fim; a rodada completa fechou em **168/168** (os 139 anteriores continuam verdes, mais estes 29). Os testes automatizados que travam o comportamento estão em `apps/api/src/test/botMyReservation.test.ts` (23 cenários, banco de teste privado, relógio injetado: segunda 07/12/2026) e `phoneCanonical.test.ts` (`reservationPhoneOf`).
+
+Regras observadas: o número do WhatsApp identifica a reserva (sem login); Trocar data usa o mesmo serviço do site (prazo mínimo, limite de trocas, datas livres, mesa só dentro do horário do restaurante), a troca grava `origin: whatsapp` no histórico e avisa a equipe no sino; Acompanhantes só manda o botão para a área do hóspede (nenhum nome, CPF ou idade no chat); Pedir pratos abre o fluxo do pedido antecipado só com os dias da estadia, e nome e pessoas já preenchidos; Como chegar manda a localização nativa só com a reserva confirmada; evento não mostra Trocar data nem Pedir pratos (a regra do hóspede cobre hospedagem e mesa) e mesa não mostra Acompanhantes nem Pedir pratos; "voltar", "sair", "cancelar" e "menu" continuam valendo em qualquer passo.
+
+| Cenário | Resultado | Observação |
+|---|---|---|
+| sem reserva: menu normal, sem aviso e sem "Minha reserva" | passou |  |
+| uma reserva: aviso com datas e pacote, "Minha reserva" é a primeira opção | passou |  |
+| "menu" também mostra "Minha reserva" primeiro | passou |  |
+| várias reservas: sem aviso, "Minha reserva" primeiro, lista com código, tipo e datas | passou |  |
+| resumo: blocos, dia da semana, status em palavras, código sozinho em monoespaçado | passou |  |
+| resumo: o código vem sozinho em monoespaçado antes das opções | passou |  |
+| reserva confirmada aparece como "Confirmada" | passou |  |
+| evento: mostra Acompanhantes e Como chegar, sem Trocar data nem Pedir pratos | passou |  |
+| trocar data (feliz): pergunta, confirma com dia da semana, resume, aplica | passou |  |
+| trocar data: depois de trocar o resumo mostra as datas novas | passou |  |
+| trocar data: Corrigir pergunta de novo e Cancelar deixa como estava | passou |  |
+| trocar data: prazo vencido (entrada amanhã) explica e volta às opções | passou |  |
+| trocar data: limite de trocas atingido | passou |  |
+| trocar data: datas ocupadas por reserva confirmada são recusadas antes do resumo | passou |  |
+| trocar data: mesma data da atual é recusada com o motivo | passou |  |
+| trocar data: data passada e saída antes da entrada são recusadas pelas perguntas | passou |  |
+| trocar data: "voltar" refaz a pergunta anterior e "sair" cancela | passou |  |
+| acompanhantes: botão para a área do hóspede, sem pedir dado no chat | passou |  |
+| pedir pratos: dias da estadia, sem repetir nome e pessoas | passou |  |
+| como chegar: reserva confirmada recebe o caminho | passou |  |
+| como chegar: reserva aguardando confirmação avisa que manda depois | passou |  |
+| falar com a equipe: chama a equipe | passou |  |
+| nova reserva: mostra o menu principal com "Pedido de reserva" | passou |  |
+| voltar (opção): volta ao menu com "Minha reserva" | passou |  |
+| voltar com várias reservas: volta à lista | passou |  |
+| "voltar" (palavra) nas opções refaz a pergunta anterior | passou |  |
+| "sair" e "cancelar" nas opções encerram | passou |  |
+| texto fora das opções: não entendi e repete as opções | passou |  |
+| depois de um pedido de reserva novo pelo robô, o menu passa a ter "Minha reserva" | passou |  |
+
+Conversa de exemplo (trocar a data, caminho feliz):
+
+```text
+> t:oi
+Oi, Ana! 🌿 Que alegria receber você aqui no *[nome]*.
+
+Sou a assistente virtual e atendo 24 horas, todos os dias.
+
+Agora estamos fora do horário; a equipe volta hoje às 8h 🌙
+🕗 Equipe: Seg a sáb: 8h–18h · Dom: fechado
+---
+Vi que você tem uma reserva para 5–7 fev (Chalé 2) 🌿
+---
+Como posso te ajudar hoje? Toque em *Ver opções* e escolha 👇 [my_reservation=🧳 Minha reserva | lodging_packages=🏡 Hospedagem | event_packages=🎉 Eventos e festas | restaurant_menu=🍲 Restaurante | advance_order=🍽️ Pedido antecipado | reservation_request=📝 Pedido de reserva | site_link=🌐 Ver no site | faq=❓ Dúvidas frequentes | human=🙋 Falar com a equipe]
+> l:my_reservation
+*Sua reserva*
+
+*🏡 Hospedagem*
+Chalé 2
+
+*📅 Estadia*
+Entrada: sábado, 05/02/2028
+Saída: segunda-feira, 07/02/2028
+2 noites
+
+*🙋 Pessoas*
+2 pessoas
+Acompanhantes informados: 0
+
+*📌 Situação*
+Confirmada
+---
+```RES-WQ4JQ```
+---
+O que você quer fazer com essa reserva? [reschedule=📅 Trocar data | companions=👥 Acompanhantes | orders=🍽️ Pedir pratos | directions=📍 Como chegar | human=🙋 Falar com a equipe | new=🆕 Nova reserva | back=🔙 Voltar]
+> l:reschedule
+Vamos trocar a data da sua reserva 📅 Hoje ela está para 5–7 fev.
+---
+Qual a data de entrada? 📅 (ex.: 12/12)
+> t:10/02/2028
+Entrada na quinta-feira, 10/02/2028 📅
+---
+E a data de saída?
+> t:12/02/2028
+Saída no sábado, 12/02/2028 📅
+2 noites, de quinta 10/02 a sábado 12/02
+---
+*Troca de data*
+
+*📅 Hoje*
+Entrada: sábado, 05/02/2028
+Saída: segunda-feira, 07/02/2028
+2 noites
+
+*📅 Depois da troca*
+Entrada: quinta-feira, 10/02/2028
+Saída: sábado, 12/02/2028
+2 noites
+---
+Posso trocar para essas datas? Toque em *Confirmar*, *Corrigir* ou *Cancelar*. [confirm=✅ Confirmar | fix=✏️ Corrigir | cancel=❌ Cancelar]
+> b:confirm
+Pronto, troquei a data da sua reserva! 🎉 Agora ela está para 10–12 fev e continua confirmada. A equipe já foi avisada. O código vem na mensagem abaixo 👇
+---
+```RES-WQ4JQ```
+---
+Posso te ajudar em mais alguma coisa? 💚 [menu=📋 Ver menu | human=🙋 Chamar a equipe | thanks=👋 Não, obrigado]
 ```
 
 ## Não executado no simulador (e por quê)

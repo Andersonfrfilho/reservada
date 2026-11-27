@@ -11,8 +11,9 @@ import { buildFlowTexts } from './flows/flowTexts';
 import { buildPackagesFlow, buildRestaurantFlow } from './flows/catalogFlows';
 import type { BotFlowGraph } from './flows/flowNodes';
 import {
-  buildAnythingElseFlow, buildFaqEntries, buildFaqFlow, buildMainFlow, buildMenuFlow, buildReleasedFlow,
+  buildAnythingElseFlow, buildFaqEntries, buildFaqFlow, buildMainFlow, buildMenuEntryFlow, buildMenuFlow, buildReleasedFlow,
 } from './flows/frontDeskFlows';
+import { buildMyReservationFlow } from './flows/myReservationFlow';
 import { buildOrderFlow } from './flows/orderFlow';
 import { buildReservationFlow } from './flows/reservationFlow';
 import { buildTableFlow } from './flows/tableFlow';
@@ -20,7 +21,7 @@ import { buildTableFlow } from './flows/tableFlow';
 export { FLOW_KEY } from './flows/botFlows.constant';
 
 // Graphs whose start node answers FAQ keywords; `syncFaqRoutes` keeps them in step with the FAQ table.
-const FAQ_ROUTED_FLOWS = [FLOW_KEY.MENU, FLOW_KEY.ANYTHING_ELSE];
+const FAQ_ROUTED_FLOWS = [FLOW_KEY.MENU, FLOW_KEY.MENU_GUEST, FLOW_KEY.ANYTHING_ELSE];
 
 export type BotFlowSeedParams = {
   readonly module: MetaWhatsAppModule;
@@ -37,7 +38,9 @@ async function buildBotFlows(params: BotFlowSeedParams): Promise<BotFlowGraph[]>
   ]);
   return [
     buildMainFlow(texts),
+    buildMenuEntryFlow(texts),
     buildMenuFlow({ texts, options, faq }),
+    buildMenuFlow({ texts, options, faq, hasReservation: true }),
     buildAnythingElseFlow({ texts, faq }),
     buildReleasedFlow(texts),
     buildFaqFlow(texts),
@@ -47,6 +50,7 @@ async function buildBotFlows(params: BotFlowSeedParams): Promise<BotFlowGraph[]>
     buildOrderFlow(texts),
     buildReservationFlow(texts),
     buildTableFlow(texts),
+    buildMyReservationFlow(texts),
   ];
 }
 

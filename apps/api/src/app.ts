@@ -158,7 +158,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const welcomeSticker = new WelcomeStickerService(database, tenantsService, mediaStore);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
   const companionsService = new ReservationCompanionsService(database, reservationsService);
-  const rescheduleService = new ReservationRescheduleService(database, reservationsService);
+  const rescheduleService = new ReservationRescheduleService(database, reservationsService, params.now);
   const guestsService = new GuestsService(database, reservationsService, environment.GUEST_IDENTITY_PEPPER ?? '');
   guestsService.onAccountCreated = (account) => customersSync.linkQuietly({ tenantId: account.tenantId, phone: account.phone, name: account.name, email: account.email ?? undefined });
   const siteBookingsService = new SiteBookingsService(database, reservationsService, advanceOrdersService, menuItemsService, contactsRepository);

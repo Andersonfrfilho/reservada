@@ -11,6 +11,9 @@ export const FLOW_KEY = {
   ORDER: 'order',
   RESERVATION: 'reservation',
   TABLE: 'table',
+  MENU_ENTRY: 'menu_entry',
+  MENU_GUEST: 'menu_guest',
+  MY_RESERVATION: 'my_reservation',
 } as const;
 
 export const FLOW_ACTION = {
@@ -46,6 +49,13 @@ export const FLOW_ACTION = {
   RESOLVE_TABLE_NAME: 'resolve_table_name',
   BUILD_TABLE_SUMMARY: 'build_table_summary',
   CREATE_TABLE_BOOKING: 'create_table_booking',
+  CHECK_MY_RESERVATIONS: 'check_my_reservations',
+  LOAD_MY_RESERVATION: 'load_my_reservation',
+  PREPARE_MY_COMPANIONS_LINK: 'prepare_my_companions_link',
+  PREPARE_STAY_ORDER: 'prepare_stay_order',
+  START_MY_RESCHEDULE: 'start_my_reschedule',
+  CHECK_MY_RESCHEDULE_SLOT: 'check_my_reschedule_slot',
+  APPLY_MY_RESCHEDULE: 'apply_my_reschedule',
 } as const;
 
 export const CHOICE_PROVIDER = {
@@ -58,6 +68,8 @@ export const CHOICE_PROVIDER = {
   FAQ_QUESTIONS: 'faq_questions',
   PEOPLE_COUNTS: 'people_counts',
   TABLE_DAYS: 'table_days',
+  MY_RESERVATIONS: 'my_reservations',
+  STAY_ORDER_DAYS: 'stay_order_days',
 } as const;
 
 // Context keys the panel's summary card reads (conversationSummary.ts in the panel) keep these exact names.
@@ -111,6 +123,19 @@ export const CONTEXT_KEY = {
   LOCATION_LONGITUDE: 'locationLongitude',
   LOCATION_NAME: 'locationName',
   LOCATION_ADDRESS: 'locationAddress',
+  MY_RESERVATION_COUNT: 'myReservationCount',
+  MY_RESERVATION_SINGLE: 'myReservationSingle',
+  MY_RESERVATION_CODE: 'myReservationCode',
+  MY_RESERVATION_KIND: 'myReservationKind',
+  MY_RESERVATION_IS_CONFIRMED: 'myReservationIsConfirmed',
+  MY_RESERVATION_SUMMARY: 'myReservationSummary',
+  MY_RESERVATION_ACCOUNT_URL: 'myReservationAccountUrl',
+  MY_RESCHEDULE_ERROR: 'myRescheduleError',
+  MY_RESCHEDULE_SUMMARY: 'myRescheduleSummary',
+  ORDER_STAY_PRESET: 'orderStayPreset',
+  ORDER_STAY_ACTIVE: 'orderStayActive',
+  ORDER_STAY_DAYS: 'orderStayDays',
+  ORDER_RESERVATION_ID: 'orderReservationId',
 } as const;
 
 export const NODE = {
@@ -130,13 +155,14 @@ export const NAV_OPTION = {
   CANCEL: ['cancel', '❌ Cancelar'],
   RESTART: ['restart', '✏️ Recomeçar'],
   SKIP: ['skip', '⏭️ Sem observação'],
+  MY_RESERVATION: ['my_reservation', '🧳 Minha reserva'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 // Site page that lists the catalog; the full URL comes from PUBLIC_BASE_URL.
 export const CATALOG_PATH = '/produtos';
 export const MAXIMUM_GUESTS = 500;
 // Link button labels (WhatsApp allows 20 characters).
-export const LINK_BUTTON = { SITE: 'Ver no site', MENU: 'Ver cardápio', PACKAGE: 'Ver fotos e detalhes', RESERVATION: 'Acompanhar reserva', DIRECTIONS: 'Como chegar' } as const;
+export const LINK_BUTTON = { SITE: 'Ver no site', MENU: 'Ver cardápio', PACKAGE: 'Ver fotos e detalhes', RESERVATION: 'Acompanhar reserva', DIRECTIONS: 'Como chegar', MY_ACCOUNT: 'Minha área' } as const;
 // Shortcut rows of "quantas pessoas": 1 to 6, then a range and "more than", each of the last two asking the exact number.
 export const PEOPLE_CHOICE = { RANGE_ID: 'range_7_10', MORE_ID: 'more_than_10', RANGE_MINIMUM: 7, RANGE_MAXIMUM: 10 } as const;
 

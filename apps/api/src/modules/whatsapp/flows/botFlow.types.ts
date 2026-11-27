@@ -11,7 +11,9 @@ import type { ContactsRepository } from '@/modules/contacts/contacts.repository'
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import type { WelcomeStickerService } from '@/modules/bot/welcomeSticker/welcomeSticker.service';
 import type { ReservationClaimsService } from '@/modules/guests/reservationClaims.service';
+import type { ReservationRescheduleService } from '@/modules/reservations/reservationReschedule.service';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
+import type { TenantsService } from '@/modules/tenants/tenants.service';
 
 // Product services the robot's actions and choice providers call.
 export type BotFlowServices = {
@@ -29,6 +31,8 @@ export type BotFlowServices = {
   readonly advanceOrdersService: AdvanceOrdersService;
   readonly reservationsService: ReservationsService;
   readonly reservationClaimsService: ReservationClaimsService;
+  readonly rescheduleService: ReservationRescheduleService;
+  readonly tenantsService: TenantsService;
 };
 
 export type FlowActions = Record<string, FlowActionHandler>;

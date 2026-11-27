@@ -49,7 +49,7 @@ export type CreateWhatsAppModuleParams = {
   readonly tenantsService: TenantsService;
   readonly contactsRepository: ContactsRepository;
   readonly botTexts: BotTextRenderer;
-  readonly services: Omit<BotFlowServices, 'database' | 'realtimeHub' | 'contactsRepository' | 'botTexts' | 'now' | 'siteUrl'>;
+  readonly services: Omit<BotFlowServices, 'database' | 'realtimeHub' | 'contactsRepository' | 'botTexts' | 'now' | 'siteUrl' | 'tenantsService'>;
   readonly now?: (() => Date) | undefined;
   readonly graphBaseUrl?: string | undefined;
   readonly onHumanRequested?: WhatsAppHooksDependencies['onHumanRequested'] | undefined;
@@ -86,7 +86,7 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
     startFlowKey: FLOW_KEY.MAIN,
     timeZone: BUSINESS_TIME_ZONE,
     globalKeywords: [
-      { keywords: RESTART_KEYWORDS, target: `flow:${FLOW_KEY.MENU}` },
+      { keywords: RESTART_KEYWORDS, target: `flow:${FLOW_KEY.MENU_ENTRY}` },
       { keywords: GREETING_KEYWORDS, target: 'restart' },
       { keywords: HANDOFF_KEYWORDS, target: 'handoff' },
       { keywords: CANCEL_KEYWORDS, target: 'cancel' },
@@ -166,7 +166,7 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
   });
   createdModule = module;
   registerBotFlows({
-    module, services: { ...params.services, database, realtimeHub: params.realtimeHub, contactsRepository: params.contactsRepository, botTexts: params.botTexts, now: params.now ?? (() => new Date()), siteUrl: buildSiteUrl(params.environment) },
+    module, services: { ...params.services, database, realtimeHub: params.realtimeHub, contactsRepository: params.contactsRepository, botTexts: params.botTexts, now: params.now ?? (() => new Date()), siteUrl: buildSiteUrl(params.environment), tenantsService: params.tenantsService },
   });
   const worker = new InboundWorker({ database, process: (job) => module.webhook.processInboundDispatch.execute(job) });
   return { module, worker, isSimulator, mediaStorage, appSecret: config.appSecret };

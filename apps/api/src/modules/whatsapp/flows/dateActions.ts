@@ -10,11 +10,11 @@ import type { BotFlowServices, FlowActions } from './botFlow.types';
 import { CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
 import { pluralize, readText } from './flowContext';
 
-const DATE_ROLE = { CHECK_IN: 'checkIn', CHECK_OUT: 'checkOut', EVENT: 'event', ORDER: 'order' } as const;
+const DATE_ROLE = { CHECK_IN: 'checkIn', CHECK_OUT: 'checkOut', EVENT: 'event', ORDER: 'order', TABLE: 'table' } as const;
 type DateRole = (typeof DATE_ROLE)[keyof typeof DATE_ROLE];
 
 const ROLE_TEXT: Readonly<Record<DateRole, BotTextKey>> = {
-  checkIn: 'date_confirm_checkin', checkOut: 'date_confirm_checkout', event: 'date_confirm_event', order: 'date_confirm_order',
+  checkIn: 'date_confirm_checkin', checkOut: 'date_confirm_checkout', event: 'date_confirm_event', order: 'date_confirm_order', table: 'date_confirm_table',
 };
 const SATURDAY = 6;
 const SUNDAY = 0;

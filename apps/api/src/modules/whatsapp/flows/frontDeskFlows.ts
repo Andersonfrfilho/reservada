@@ -3,7 +3,7 @@ import type { FlowNodeData } from '@adatechnology/meta-whatsapp-contracts';
 
 import type { BotFaqEntry, BotMenuOption } from '@/modules/bot/shared/bot.types';
 import { normalizeText } from '@/shared/text/normalizeText';
-import { MENU_OPTION_ACTION, type MenuOptionAction } from '@/modules/bot/shared/menuActions.constant';
+import { MENU_OPTION_ACTION, WHATSAPP_CHOICE_LIMIT, type MenuOptionAction } from '@/modules/bot/shared/menuActions.constant';
 
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, LINK_BUTTON, NAV_OPTION, NODE } from './botFlows.constant';
 import {
@@ -19,6 +19,8 @@ export function isLocationFaq(entry: Pick<BotFaqEntry, 'question' | 'keywords'>)
 
 const flowTarget = (key: string): string => `flow:${key}`;
 const ANYTHING_ELSE = flowTarget(FLOW_KEY.ANYTHING_ELSE);
+// Where every "back to the menu" goes: it picks the menu that has "Minha reserva" for a number with a reservation in progress.
+const MENU_ENTRY = flowTarget(FLOW_KEY.MENU_ENTRY);
 
 const TARGET_BY_ACTION: Partial<Record<MenuOptionAction, string>> = {
   [MENU_OPTION_ACTION.LODGING_PACKAGES]: flowTarget(FLOW_KEY.LODGING),
@@ -55,20 +57,28 @@ export function buildMainFlow(texts: BotTexts): BotFlowGraph {
         id: 'check_welcomed', type: 'condition', conditionContextKey: CONTEXT_KEY.WELCOMED, conditionOperator: '==', conditionValue: 'true',
         next: { byAnswer: { true: 'welcome_back', false: 'welcome' }, default: 'welcome' },
       },
-      welcome: { ...setContextNode({ id: 'welcome', values: { [CONTEXT_KEY.WELCOMED]: true }, next: flowTarget(FLOW_KEY.MENU) }), directMessage: texts.welcome },
-      welcome_back: messageNode({ id: 'welcome_back', text: texts.welcome_back, next: flowTarget(FLOW_KEY.MENU) }),
+      welcome: { ...setContextNode({ id: 'welcome', values: { [CONTEXT_KEY.WELCOMED]: true }, next: MENU_ENTRY }), directMessage: texts.welcome },
+      welcome_back: messageNode({ id: 'welcome_back', text: texts.welcome_back, next: MENU_ENTRY }),
     },
   };
 }
 
-export function buildMenuFlow(params: { readonly texts: BotTexts; readonly options: readonly BotMenuOption[]; readonly faq: readonly BotFaqEntry[] }): BotFlowGraph {
+// The menu for a number with a reservation in progress: the same options with "Minha reserva" first (a list holds ten rows).
+export function buildMenuFlow(params: {
+  readonly texts: BotTexts;
+  readonly options: readonly BotMenuOption[];
+  readonly faq: readonly BotFaqEntry[];
+  readonly hasReservation?: boolean;
+}): BotFlowGraph {
   const { texts } = params;
+  const hasReservation = params.hasReservation === true;
+  const menuOptions = hasReservation ? params.options.slice(0, WHATSAPP_CHOICE_LIMIT.LIST_ROWS - 1) : params.options;
   const faqEntries = buildFaqEntries(params.faq);
   const nodes: Record<string, FlowNodeData> = { ...faqEntries.nodes, [NODE.HANDOFF]: handoffNode(texts) };
-  const options: ChoiceOption[] = [];
-  const byAnswer: Record<string, string> = {};
+  const options: ChoiceOption[] = hasReservation ? [NAV_OPTION.MY_RESERVATION] : [];
+  const byAnswer: Record<string, string> = hasReservation ? { [NAV_OPTION.MY_RESERVATION[0]]: flowTarget(FLOW_KEY.MY_RESERVATION) } : {};
   const descriptions: Record<string, string> = {};
-  params.options.forEach((option, index) => {
+  menuOptions.forEach((option, index) => {
     const optionId = options.some(([id]) => id === option.action) ? `${option.action}_${index}` : option.action;
     options.push([optionId, option.title]);
     if (option.description) descriptions[optionId] = option.description;
@@ -93,7 +103,22 @@ export function buildMenuFlow(params: { readonly texts: BotTexts; readonly optio
     id: 'menu', question: texts.menu_prompt, listButtonLabel: texts.menu_button, options, descriptions, byAnswer,
     byKeyword: faqEntries.routes, fallback: texts.fallback,
   });
-  return { key: FLOW_KEY.MENU, label: 'Menu principal', startNodeId: 'menu', nodes };
+  return hasReservation
+    ? { key: FLOW_KEY.MENU_GUEST, label: 'Menu principal (com reserva)', startNodeId: 'menu', nodes }
+    : { key: FLOW_KEY.MENU, label: 'Menu principal', startNodeId: 'menu', nodes };
+}
+
+// Picks the menu: a number with one reservation in progress hears about it first; with none, the plain menu.
+export function buildMenuEntryFlow(texts: BotTexts): BotFlowGraph {
+  return {
+    key: FLOW_KEY.MENU_ENTRY, label: 'Entrada do menu', startNodeId: 'detect',
+    nodes: {
+      detect: actionNode({ id: 'detect', kind: FLOW_ACTION.CHECK_MY_RESERVATIONS, next: 'has_reservation' }),
+      has_reservation: checkNode({ id: 'has_reservation', whenPassed: 'is_single', whenFailed: flowTarget(FLOW_KEY.MENU) }),
+      is_single: conditionNode({ id: 'is_single', contextKey: CONTEXT_KEY.MY_RESERVATION_SINGLE, value: 'true', whenTrue: 'mention', whenFalse: flowTarget(FLOW_KEY.MENU_GUEST) }),
+      mention: messageNode({ id: 'mention', text: texts.menu_my_reservation_one, next: flowTarget(FLOW_KEY.MENU_GUEST) }),
+    },
+  };
 }
 
 export function buildAnythingElseFlow(params: { readonly texts: BotTexts; readonly faq: readonly BotFaqEntry[] }): BotFlowGraph {
@@ -108,7 +133,7 @@ export function buildAnythingElseFlow(params: { readonly texts: BotTexts; readon
       goodbye: messageNode({ id: 'goodbye', text: texts.goodbye }),
       anything_else: choiceNode({
         id: 'anything_else', question: texts.anything_else, options: [NAV_OPTION.MENU, NAV_OPTION.HUMAN, NAV_OPTION.THANKS],
-        byAnswer: { menu: flowTarget(FLOW_KEY.MENU), human: NODE.HANDOFF, thanks: 'goodbye' },
+        byAnswer: { menu: MENU_ENTRY, human: NODE.HANDOFF, thanks: 'goodbye' },
         byKeyword: faqEntries.routes, fallback: texts.fallback,
       }),
     },
@@ -118,7 +143,7 @@ export function buildAnythingElseFlow(params: { readonly texts: BotTexts; readon
 export function buildReleasedFlow(texts: BotTexts): BotFlowGraph {
   return {
     key: FLOW_KEY.RELEASED, label: 'Devolvida pela equipe', startNodeId: 'released',
-    nodes: { released: messageNode({ id: 'released', text: texts.released_by_staff, next: flowTarget(FLOW_KEY.MENU) }) },
+    nodes: { released: messageNode({ id: 'released', text: texts.released_by_staff, next: MENU_ENTRY }) },
   };
 }
 
@@ -146,7 +171,7 @@ export function buildFaqFlow(texts: BotTexts): BotFlowGraph {
 export function emptyChoiceNode(params: { readonly texts: BotTexts; readonly question: string; readonly id?: string }): FlowNodeData {
   return choiceNode({
     id: params.id ?? 'empty', question: params.question, options: [NAV_OPTION.HUMAN, NAV_OPTION.MENU],
-    byAnswer: { human: NODE.HANDOFF, menu: flowTarget(FLOW_KEY.MENU) }, fallback: params.texts.fallback,
+    byAnswer: { human: NODE.HANDOFF, menu: MENU_ENTRY }, fallback: params.texts.fallback,
   });
 }
 

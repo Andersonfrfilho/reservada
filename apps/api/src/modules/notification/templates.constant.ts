@@ -19,7 +19,8 @@ export function botTextVariable(key: BotTextKey): string {
 // These texts cite what the guest just did (dish, order code); the actions render them from the flow context.
 export const CONTEXT_BOT_TEXT_KEYS: readonly BotTextKey[] = [
   'order_ask_quantity', 'order_confirmed', 'reservation_confirmed',
-  'date_confirm_checkin', 'date_confirm_checkout', 'date_confirm_event', 'date_confirm_order', 'date_holiday', 'date_commemorative', 'date_stay_nights',
+  'date_confirm_checkin', 'date_confirm_checkout', 'date_confirm_event', 'date_confirm_order', 'date_confirm_table', 'date_holiday', 'date_commemorative', 'date_stay_nights',
+  'menu_my_reservation_one', 'my_reschedule_intro', 'my_reschedule_too_late', 'my_reschedule_limit', 'my_reschedule_invalid', 'my_reschedule_done',
 ];
 
 export const RESERVATION_REPLY_KEY = {
@@ -44,4 +45,12 @@ export const VARIABLE_DETAILS: Readonly<Record<string, { readonly description: s
   catalogUrl: { description: 'Link da vitrine de produtos no site', example: 'https://reservada.exemplo.com.br/reservas/produtos' },
   capacity: { description: 'Quantas pessoas o pacote comporta', example: '60' },
   reservationDates: { description: 'Datas da reserva', example: '12/12 a 14/12' },
+  packageName: { description: 'Nome do pacote da reserva', example: 'Casa do Lago' },
+  newDates: { description: 'Novas datas da reserva, depois da troca', example: 'sexta-feira, 11/12 a domingo, 13/12' },
+  statusWord: { description: 'Situação da reserva em palavras', example: 'aguardando a confirmação da equipe' },
+  minimumDays: { description: 'Dias de antecedência exigidos para trocar a data', example: '2' },
+  daysWord: { description: '"dia" ou "dias", conforme a antecedência', example: 'dias' },
+  maximumChanges: { description: 'Quantas trocas de data cada reserva permite', example: '2' },
+  changesWord: { description: '"troca" ou "trocas", conforme o limite', example: 'trocas' },
+  reason: { description: 'Motivo da recusa das datas', example: 'A saída precisa ser depois da entrada' },
 };

@@ -11,6 +11,8 @@ import { createLocationActions } from './locationActions';
 import { createPeopleActions, createPeopleProviders } from './peopleActions';
 import { createOrderActions, createOrderProviders } from './orderActions';
 import { createWelcomeStickerAction } from './welcomeStickerAction';
+import { createMyReservationActions, createMyReservationProviders } from './myReservationActions';
+import { createMyRescheduleActions } from './myRescheduleActions';
 import { createReservationActions, createReservationProviders } from './reservationActions';
 
 function createGenericActions(providers: ChoiceProviders): FlowActions {
@@ -48,6 +50,7 @@ export function registerBotFlows(params: { readonly module: MetaWhatsAppModule; 
     ...createReservationProviders(services),
     ...createPeopleProviders(services),
     ...createTableProviders(),
+    ...createMyReservationProviders(services),
   };
   const actions: FlowActions = {
     ...createGenericActions(providers),
@@ -59,6 +62,8 @@ export function registerBotFlows(params: { readonly module: MetaWhatsAppModule; 
     ...createPeopleActions(services),
     ...createLocationActions(services),
     ...createTableActions(services),
+    ...createMyReservationActions(services),
+    ...createMyRescheduleActions(services),
   };
   for (const [key, provider] of Object.entries(providers)) flows.registerDynamicChoiceProvider(key, provider);
   for (const [kind, handler] of Object.entries(actions)) flows.registerFlowAction(kind, handler);

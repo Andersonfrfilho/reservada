@@ -71,9 +71,17 @@ export function createOrderActions(services: BotFlowServices): FlowActions {
   const findItem = async (params: { readonly tenantId: string; readonly menuItemId: string | undefined }) =>
     (await menuItemsService.list({ tenantId: params.tenantId, onlyAvailable: true })).find((item) => item.id === params.menuItemId);
   return {
-    [FLOW_ACTION.START_ORDER]: async () => ({
-      context: { ...Object.fromEntries(ORDER_KEYS_TO_CLEAR.map((key) => [key, null])), [CONTEXT_KEY.ORDER_ITEMS]: [], [CONTEXT_KEY.INVALID_COUNT]: 0 },
-    }),
+    // From "Minha reserva" the stay keeps the name, the people and the days it brought; the preset is consumed here so a later order starts clean.
+    [FLOW_ACTION.START_ORDER]: async ({ context }) => {
+      const isStay = context[CONTEXT_KEY.ORDER_STAY_PRESET] === true;
+      const cleared = isStay
+        ? ORDER_KEYS_TO_CLEAR.filter((key) => key !== CONTEXT_KEY.ORDER_CUSTOMER_NAME && key !== CONTEXT_KEY.PEOPLE)
+        : [...ORDER_KEYS_TO_CLEAR, CONTEXT_KEY.ORDER_RESERVATION_ID, CONTEXT_KEY.ORDER_STAY_DAYS];
+      return { context: {
+        ...Object.fromEntries(cleared.map((key) => [key, null])), [CONTEXT_KEY.ORDER_ITEMS]: [], [CONTEXT_KEY.INVALID_COUNT]: 0,
+        [CONTEXT_KEY.ORDER_STAY_PRESET]: false, [CONTEXT_KEY.ORDER_STAY_ACTIVE]: isStay,
+      } };
+    },
     [FLOW_ACTION.NORMALIZE_ORDER_TIME]: async ({ context }) => ({
       context: { [CONTEXT_KEY.ORDER_TIME]: parseClockTime(readText(context, CONTEXT_KEY.ORDER_TIME) ?? '') ?? null },
     }),
@@ -91,7 +99,8 @@ export function createOrderActions(services: BotFlowServices): FlowActions {
       const line: OrderLine = { menuItemId: item.id, name: item.name, priceCents: item.priceCents, quantity };
       return { context: passedCheck({ [CONTEXT_KEY.ORDER_ITEMS]: [...others, line], [CONTEXT_KEY.ORDER_QUANTITY]: quantity }) };
     },
-    [FLOW_ACTION.RESOLVE_ORDER_NAME]: async ({ session }) => {
+    [FLOW_ACTION.RESOLVE_ORDER_NAME]: async ({ session, context }) => {
+      if (readText(context, CONTEXT_KEY.ORDER_CUSTOMER_NAME)) return { context: { [CONTEXT_KEY.CHECK_PASSED]: true } };
       const name = await contactsRepository.findName({ executor: database, tenantId: session.companyId, phone: session.whatsappNumber });
       return { context: name ? passedCheck({ [CONTEXT_KEY.ORDER_CUSTOMER_NAME]: name }) : { [CONTEXT_KEY.CHECK_PASSED]: false } };
     },
@@ -111,12 +120,14 @@ export function createOrderActions(services: BotFlowServices): FlowActions {
       });
       if (!parsed.success) return { next: String(node.actionParams?.['whenIncomplete'] ?? '') };
       const { scheduledFor, scheduledTime, people, customerName, notes, lines } = parsed.data;
+      const stayReservationId = readText(context, CONTEXT_KEY.ORDER_RESERVATION_ID);
       const contact = await contactsRepository.upsert({
         executor: database, tenantId: session.companyId, phone: session.whatsappNumber, isInternationalDigits: true,
       });
       const order = await advanceOrdersService.create({
         executor: database, tenantId: session.companyId, contactId: contact.id, conversationId: session.id, customerName,
         scheduledFor, scheduledTime, people, notes, items: lines,
+        ...(context[CONTEXT_KEY.ORDER_STAY_ACTIVE] === true && stayReservationId ? { reservationId: stayReservationId } : {}),
       });
       await advanceOrdersService.announceCreated({ tenantId: session.companyId, orderId: order.id });
       const confirmation = await botTexts.renderBotText({ tenantId: session.companyId, key: 'order_confirmed', variables: { orderCode: order.code } });

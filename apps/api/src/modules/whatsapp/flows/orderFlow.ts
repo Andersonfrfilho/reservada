@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, NAV_OPTION, NODE } from './botFlows.constant';
 import {
-  actionNode, checkNode, choiceNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, locationNodes, messageNode, questionNode, retryNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
+  actionNode, checkNode, choiceNode, conditionNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, locationNodes, messageNode, questionNode, retryNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
 } from './flowNodes';
 import { MAXIMUM_NOTES_LENGTH } from './actionInputs';
 import { ANYTHING_ELSE } from './frontDeskFlows';
@@ -10,11 +10,20 @@ import { peopleQuestionNodes } from './peopleNodes';
 const QUANTITY_OPTIONS = [['1', '🍽️ 1'], ['2', '🍽️ 2'], ['3', '🍽️ 3']] as const;
 const ORDER_SUMMARY_TEXT = ['Confere seu pedido 👇', '', `{{${CONTEXT_KEY.ORDER_RECEIPT}}}`].join('\n');
 
+// A order started from "Minha reserva" (stay mode) picks the day among the days of the stay and already knows the name and the people.
+const isStay = (id: string, whenStay: string, whenOther: string) =>
+  conditionNode({ id, contextKey: CONTEXT_KEY.ORDER_STAY_ACTIVE, value: 'true', whenTrue: whenStay, whenFalse: whenOther });
+
 export function buildOrderFlow(texts: BotTexts): BotFlowGraph {
   return {
     key: FLOW_KEY.ORDER, label: 'Pedido antecipado', startNodeId: 'start',
     nodes: {
-      start: actionNode({ id: 'start', kind: FLOW_ACTION.START_ORDER, message: texts.order_intro, next: 'date' }),
+      start: actionNode({ id: 'start', kind: FLOW_ACTION.START_ORDER, message: texts.order_intro, next: 'start_gate' }),
+      start_gate: isStay('start_gate', 'stay_day', 'date'),
+      stay_day: dynamicChoiceNode({
+        id: 'stay_day', provider: CHOICE_PROVIDER.STAY_ORDER_DAYS, contextKey: CONTEXT_KEY.ORDER_DATE, question: texts.my_reservation_order_day,
+        listButtonLabel: 'Escolher', fallback: texts.fallback, next: 'date_confirm',
+      }),
       date: questionNode({
         id: 'date', questionType: 'date', contextKey: CONTEXT_KEY.ORDER_DATE, question: texts.order_ask_date,
         validation: { minDate: 'today' }, next: 'date_confirm',
@@ -24,12 +33,14 @@ export function buildOrderFlow(texts: BotTexts): BotFlowGraph {
         id: 'check_day', kind: FLOW_ACTION.CHECK_OPTIONS, params: { provider: CHOICE_PROVIDER.ORDER_CATEGORIES }, next: 'day_ok',
       }),
       day_ok: checkNode({ id: 'day_ok', whenPassed: 'time', whenFailed: 'no_items' }),
-      no_items: messageNode({ id: 'no_items', text: texts.order_no_items_day, next: 'date' }),
+      no_items: messageNode({ id: 'no_items', text: texts.order_no_items_day, next: 'no_items_next' }),
+      no_items_next: isStay('no_items_next', 'stay_day', 'date'),
       time: questionNode({
         id: 'time', questionType: 'text', contextKey: CONTEXT_KEY.ORDER_TIME, question: texts.order_ask_time, fallback: texts.invalid_time,
         validation: { maxLength: 20 }, hasHandoffKeywords: true, next: 'time_normalize',
       }),
-      time_normalize: actionNode({ id: 'time_normalize', kind: FLOW_ACTION.NORMALIZE_ORDER_TIME, next: 'people' }),
+      time_normalize: actionNode({ id: 'time_normalize', kind: FLOW_ACTION.NORMALIZE_ORDER_TIME, next: 'people_gate' }),
+      people_gate: isStay('people_gate', 'category', 'people'),
       ...peopleQuestionNodes({
         id: 'people', texts, contextKey: CONTEXT_KEY.PEOPLE, category: 'order', question: texts.order_ask_people, next: 'category',
       }),
@@ -78,9 +89,14 @@ export function buildOrderFlow(texts: BotTexts): BotFlowGraph {
       fix: choiceNode({
         id: 'fix', question: texts.summary_fix_question,
         options: [['datetime', '📅 Dia e hora'], ['people', '👥 Pessoas'], ['items', '🍽️ Pratos'], ['name', '🙋 Nome'], NAV_OPTION.BACK_TO_SUMMARY],
-        byAnswer: { datetime: 'fix_date', people: 'fix_people', items: 'fix_items', name: 'fix_name', back: 'build_summary' }, fallback: texts.fallback,
+        byAnswer: { datetime: 'fix_date_gate', people: 'fix_people', items: 'fix_items', name: 'fix_name', back: 'build_summary' }, fallback: texts.fallback,
       }),
       // A new day or time changes which dishes are served, so the dishes are picked again.
+      fix_date_gate: isStay('fix_date_gate', 'fix_stay_day', 'fix_date'),
+      fix_stay_day: dynamicChoiceNode({
+        id: 'fix_stay_day', provider: CHOICE_PROVIDER.STAY_ORDER_DAYS, contextKey: CONTEXT_KEY.ORDER_DATE, question: texts.my_reservation_order_day,
+        listButtonLabel: 'Escolher', fallback: texts.fallback, next: 'fix_date_confirm',
+      }),
       fix_date: questionNode({
         id: 'fix_date', questionType: 'date', contextKey: CONTEXT_KEY.ORDER_DATE, question: texts.order_ask_date,
         validation: { minDate: 'today' }, next: 'fix_date_confirm',
@@ -88,7 +104,8 @@ export function buildOrderFlow(texts: BotTexts): BotFlowGraph {
       ...dateConfirmationNodes({ id: 'fix_date', role: 'order', contextKey: CONTEXT_KEY.ORDER_DATE, next: 'fix_check_day' }),
       fix_check_day: actionNode({ id: 'fix_check_day', kind: FLOW_ACTION.CHECK_OPTIONS, params: { provider: CHOICE_PROVIDER.ORDER_CATEGORIES }, next: 'fix_day_ok' }),
       fix_day_ok: checkNode({ id: 'fix_day_ok', whenPassed: 'fix_time', whenFailed: 'fix_no_items' }),
-      fix_no_items: messageNode({ id: 'fix_no_items', text: texts.order_no_items_day, next: 'fix_date' }),
+      fix_no_items: messageNode({ id: 'fix_no_items', text: texts.order_no_items_day, next: 'fix_no_items_next' }),
+      fix_no_items_next: isStay('fix_no_items_next', 'fix_stay_day', 'fix_date'),
       fix_time: questionNode({
         id: 'fix_time', questionType: 'text', contextKey: CONTEXT_KEY.ORDER_TIME, question: texts.order_ask_time, fallback: texts.invalid_time,
         validation: { maxLength: 20 }, hasHandoffKeywords: true, next: 'fix_time_normalize',

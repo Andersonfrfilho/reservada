@@ -9,7 +9,7 @@ import { peopleQuestionNodes } from './peopleNodes';
 const SUMMARY_TEXT = ['Confere sua mesa 👇', '', `{{${CONTEXT_KEY.RESERVATION_RECEIPT}}}`].join('\n');
 
 // The hour question and its check: `afterPassed` is where a valid hour leads; a refused hour says why and asks again.
-function timeNodes(params: { readonly prefix: string; readonly texts: BotTexts; readonly afterPassed: string }): ReturnType<typeof messageNode>[] {
+export function timeNodes(params: { readonly prefix: string; readonly texts: BotTexts; readonly afterPassed: string }): ReturnType<typeof messageNode>[] {
   const { prefix, texts } = params;
   return [
     questionNode({

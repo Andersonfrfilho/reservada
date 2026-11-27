@@ -166,7 +166,7 @@ export function textLengthGuardNodes(params: {
 // After a date answer: say the weekday (and holiday, nights) back, then continue to `next`.
 export function dateConfirmationNodes(params: {
   readonly id: string;
-  readonly role: 'checkIn' | 'checkOut' | 'event' | 'order';
+  readonly role: 'checkIn' | 'checkOut' | 'event' | 'order' | 'table';
   readonly contextKey: string;
   readonly next: string;
 }): Record<string, FlowNodeData> {

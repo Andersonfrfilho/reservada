@@ -15,12 +15,12 @@ import { buildTableSummaryText } from './summaryBuilders';
 const MAXIMUM_OFFERED_DAYS = 9;
 const TABLE_TABLE_KEYS = [CONTEXT_KEY.TABLE_DATE, CONTEXT_KEY.TABLE_TIME, CONTEXT_KEY.TABLE_PEOPLE, CONTEXT_KEY.TABLE_CODE, CONTEXT_KEY.TABLE_ERROR];
 
-function readDays(context: Readonly<Record<string, unknown>>): string[] {
-  const value = context[CONTEXT_KEY.TABLE_STAY_DAYS];
+export function readDays(context: Readonly<Record<string, unknown>>, key: string = CONTEXT_KEY.TABLE_STAY_DAYS): string[] {
+  const value = context[key];
   return Array.isArray(value) ? value.filter((day): day is string => typeof day === 'string') : [];
 }
 
-function dayTitle(isoDate: string): string {
+export function dayTitle(isoDate: string): string {
   const [, month, day] = isoDate.split('-');
   return `${WEEKDAY_NAMES[weekdayOf(isoDate)]} ${day}/${month}`;
 }

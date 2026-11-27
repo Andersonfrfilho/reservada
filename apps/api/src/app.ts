@@ -8,9 +8,9 @@ import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http
 import { SCALAR_DOCS_HTML, buildOpenApiDocument } from '@/infra/http/openApi';
 import { RealtimeHub } from '@/infra/http/realtimeHub';
 import { createRouter, type Router } from '@/infra/http/router';
-import { createLeadFollowUp } from '@/modules/campaigns/campaignLeadFollowUp';
 import { buildCampaignsRoutes } from '@/modules/campaigns/campaigns.routes';
-import { CampaignsService } from '@/modules/campaigns/campaigns.service';
+import { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
+import { buildCouponsHttp, createReservadaCouponModule } from '@/modules/campaigns/couponsModule';
 import { buildBotRoutes } from '@/modules/bot/bot.routes';
 import { BotSettingsService } from '@/modules/bot/botSettings.service';
 import { buildWelcomeStickerRoutes } from '@/modules/bot/welcomeSticker/welcomeSticker.routes';
@@ -230,8 +230,9 @@ export function createApplication(params: CreateApplicationParams): Application 
     variables: { requestedAtText: formatIsoDateBr(event.requestedAt.toISOString().slice(0, 10)), deadlineText: formatIsoDateBr(event.deadlineOn), deadlineDays: String(DELETION_RESPONSE_DAYS) },
   });
   const mailJobs = new MailJobs(database, mail, params.now);
-  const campaigns = new CampaignsService(database);
-  campaigns.onLeadCaptured = createLeadFollowUp({ database, campaigns, customers, customersSync, sendCouponMail: (couponMail) => mail.sendCouponMail(couponMail) });
+  const coupons = createReservadaCouponModule({ database, customers, customersSync, sendCouponMail: (couponMail) => mail.sendCouponMail(couponMail) });
+  const campaigns = new CampaignSiteService(coupons);
+  reservationsService.campaigns = campaigns;
   const messageHistory = new MessageHistoryService(database);
   registerMailEvents({
     mail, reservationsService, rescheduleService, realtimeHub,
@@ -287,7 +288,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildMailRoutes({ database, environment, tenantsService, mediaStore, packagesService }),
     ...buildMessageHistoryRoutes({ database, mail, history: messageHistory, templateLabels: new Map(buildTemplateDefinitions().map((definition) => [definition.key, definition.label])) }),
     ...buildStaffPasswordResetRoutes({ userModule, tenantsService, environment }),
-    ...buildCampaignsRoutes({ database, campaigns, tenantsService }),
+    ...buildCampaignsRoutes({ campaigns, tenantsService }),
     ...buildLegalRoutes({ legalPagesService, tenantsService }),
     ...buildGuestsRoutes({ campaigns, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
@@ -307,7 +308,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     isSecureCookie: environment.PUBLIC_BASE_URL.startsWith('https://'),
     fallback: combineModuleHttp([buildCatalogHttp({ catalog, userModule }), buildNotificationHttp({ notification, userModule, vapidPublicKey: environment.VAPID_PUBLIC_KEY }),
       buildContentHttp({ content, userModule, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG }),
-      buildQuickRepliesHttp({ whatsapp: whatsapp.module, userModule }), buildCustomersHttp({ customers, userModule })]),
+      buildQuickRepliesHttp({ whatsapp: whatsapp.module, userModule }), buildCustomersHttp({ customers, userModule }), buildCouponsHttp({ coupons, userModule, database })]),
   });
   async function initialize(): Promise<void> {
     const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
@@ -326,9 +327,9 @@ type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;
 function combineModuleHttp(routers: readonly ModuleHttp[]): ModuleHttp {
   return {
     match: (request) => routers.some((router) => router.match(request)),
-    handle: async (request) => {
+    handle: async (request, options) => {
       const router = routers.find((candidate) => candidate.match(request));
-      return router ? router.handle(request) : new Response('Not found', { status: 404 });
+      return router ? router.handle(request, options) : new Response('Not found', { status: 404 });
     },
   };
 }

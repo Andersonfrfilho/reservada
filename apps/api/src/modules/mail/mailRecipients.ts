@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { RecipientResolverPort } from '@adatechnology/notification-contracts';
+import { leads as couponLeads } from '@adatechnology/coupon-module';
 import { users } from '@adatechnology/user-module/schema';
 import { and, eq } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
-import { campaignLeads, guestAccountChallenges, guestAccounts, reservations } from '@/infra/database/schema';
+import { guestAccountChallenges, guestAccounts, reservations } from '@/infra/database/schema';
 
 import { MAIL_LOCALE } from './mail.constant';
 
@@ -23,9 +24,9 @@ export function createMailRecipientResolver(database: Database): RecipientResolv
         .innerJoin(guestAccounts, eq(guestAccounts.id, guestAccountChallenges.guestId))
         .where(and(eq(guestAccountChallenges.id, userId), eq(guestAccountChallenges.tenantId, companyId)));
       if (challenge) return { email: challenge.email, displayName: challenge.name, locale: MAIL_LOCALE };
-      const [lead] = await database.select({ email: campaignLeads.emailKey, name: campaignLeads.name }).from(campaignLeads)
-        .where(and(eq(campaignLeads.id, userId), eq(campaignLeads.tenantId, companyId)));
-      if (lead) return { email: lead.email, displayName: lead.name ?? lead.email, locale: MAIL_LOCALE };
+      const [lead] = await database.select({ email: couponLeads.email, name: couponLeads.name }).from(couponLeads)
+        .where(and(eq(couponLeads.id, userId), eq(couponLeads.companyId, companyId)));
+      if (lead?.email) return { email: lead.email, displayName: lead.name ?? lead.email, locale: MAIL_LOCALE };
       const [staff] = await database.select({ email: users.email, name: users.name }).from(users)
         .where(and(eq(users.id, userId), eq(users.companyId, companyId)));
       return staff ? { email: staff.email, displayName: staff.name, locale: MAIL_LOCALE } : {};

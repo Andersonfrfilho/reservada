@@ -4,7 +4,8 @@ import { CreateQuickReplyUseCase, ListQuickRepliesUseCase, QuickReplyRepository,
 import type { Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
 import { BotSettingsService } from '@/modules/bot/botSettings.service';
-import { CampaignsService } from '@/modules/campaigns/campaigns.service';
+import { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
+import { createBareCouponModule } from '@/modules/campaigns/couponsModule';
 import { BookableResourcesService } from '@/modules/catalog/bookableResources.service';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { ProductPhotoCleaner } from '@/modules/catalog/productPhotoCleaner';
@@ -69,7 +70,7 @@ export async function createTenantPackImporter(params: { readonly database: Data
     staffUsersService: new StaffUsersService(database, await createStaffUserModule({ database, environment })),
     mediaStore: new DatabaseTenantMediaStore(database),
     botSettings: new BotSettingsService(database),
-    campaigns: new CampaignsService(database),
+    campaigns: new CampaignSiteService(createBareCouponModule(database)),
     packagesService: new PackagesService(catalog),
     resourcesService: new BookableResourcesService(database),
     productPhotos: new ProductPhotoCleaner(database),

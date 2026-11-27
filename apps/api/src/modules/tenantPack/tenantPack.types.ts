@@ -4,7 +4,7 @@ import type { NotificationModule } from '@adatechnology/notification-module';
 import type { ContentModule } from '@adatechnology/content-module';
 
 import type { BotSettingsService } from '@/modules/bot/botSettings.service';
-import type { CampaignsService } from '@/modules/campaigns/campaigns.service';
+import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import type { BookableResourcesService } from '@/modules/catalog/bookableResources.service';
 import type { ProductPhotoCleaner } from '@/modules/catalog/productPhotoCleaner';
 import type { MenuItemsService } from '@/modules/catalog/menuItems.service';
@@ -25,7 +25,7 @@ export type TenantPackServices = {
   readonly staffUsersService: StaffUsersService;
   readonly mediaStore: TenantMediaStore;
   readonly botSettings: BotSettingsService;
-  readonly campaigns: Pick<CampaignsService, 'get' | 'save'>;
+  readonly campaigns: Pick<CampaignSiteService, 'readPackCampaign' | 'savePackCampaign'>;
   readonly packagesService: PackagesService;
   readonly resourcesService: BookableResourcesService;
   readonly productPhotos: Pick<ProductPhotoCleaner, 'clear'>;

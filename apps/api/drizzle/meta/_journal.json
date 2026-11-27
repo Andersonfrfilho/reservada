@@ -218,6 +218,13 @@
       "when": 1795818069534,
       "tag": "0030_guest_account_self_service",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795820245516,
+      "tag": "0031_coupons_to_module",
+      "breakpoints": true
     }
   ]
 }

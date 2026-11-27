@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { runCatalogMigrations } from '@adatechnology/catalog-module';
+import { runCouponMigrations } from '@adatechnology/coupon-module';
 import { runContentMigrations } from '@adatechnology/content-module';
 import { runMetaWhatsAppMigrations } from '@adatechnology/meta-whatsapp-module';
 import { runNotificationMigrations } from '@adatechnology/notification-module';
@@ -62,7 +63,7 @@ async function insertMainFormatRows(): Promise<void> {
 describe('migrations 0002-0006 over data in the main format', () => {
   beforeAll(async () => {
     if (!environment.DATABASE_URL.includes('_test')) throw new Error('refusing to reset a non-test database');
-    for (const schema of ['public', 'meta_whatsapp', '"user"', 'catalog', 'notification', 'content', 'drizzle']) {
+    for (const schema of ['public', 'meta_whatsapp', '"user"', 'catalog', 'notification', 'content', 'coupons', 'drizzle']) {
       await database.execute(sql.raw(`DROP SCHEMA IF EXISTS ${schema} CASCADE`));
     }
     await database.execute(sql`CREATE SCHEMA public`);
@@ -71,6 +72,7 @@ describe('migrations 0002-0006 over data in the main format', () => {
     await runCatalogMigrations({ db: database, migrate });
     await runNotificationMigrations({ db: database, migrate });
     await runContentMigrations({ db: database, migrate });
+    await runCouponMigrations({ db: database, migrate });
     const tags = await appMigrationTags();
     for (const tag of tags.slice(0, LAST_MAIN_MIGRATION_INDEX + 1)) await runStatements(tag);
     await insertMainFormatRows();

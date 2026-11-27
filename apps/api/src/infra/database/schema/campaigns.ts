@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+// Legacy: the coupon campaign now lives in the coupon-module (schema "coupons"); migration 0031 copied these rows. Kept (never dropped) for the customer tag of old campaigns and as a safety copy.
 import { sql } from 'drizzle-orm';
 import { boolean, check, date, index, integer, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 

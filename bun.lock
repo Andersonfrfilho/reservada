@@ -12,6 +12,8 @@
         "@adatechnology/catalog-module": "0.4.0",
         "@adatechnology/content-contracts": "0.2.0",
         "@adatechnology/content-module": "0.2.0",
+        "@adatechnology/coupon-contracts": "0.1.0",
+        "@adatechnology/coupon-module": "0.1.0",
         "@adatechnology/customer-contracts": "0.1.1",
         "@adatechnology/customer-module": "0.1.3",
         "@adatechnology/document-intake": "0.2.0",
@@ -19,7 +21,7 @@
         "@adatechnology/login-lockout": "0.2.0",
         "@adatechnology/meta-whatsapp-contracts": "0.13.0",
         "@adatechnology/meta-whatsapp-module": "0.16.0",
-        "@adatechnology/module-http": "0.3.0",
+        "@adatechnology/module-http": "0.4.0",
         "@adatechnology/notification-contracts": "0.7.0",
         "@adatechnology/notification-module": "0.8.0",
         "@adatechnology/push-provider": "0.2.2",
@@ -50,6 +52,8 @@
         "@adatechnology/content-contracts": "0.2.0",
         "@adatechnology/content-ui": "0.4.0",
         "@adatechnology/conversations-ui": "0.24.0",
+        "@adatechnology/coupon-contracts": "0.1.0",
+        "@adatechnology/coupons-ui": "0.1.0",
         "@adatechnology/customers-ui": "0.2.0",
         "@adatechnology/document-intake": "0.2.0",
         "@adatechnology/image-editor-ui": "0.2.0",
@@ -114,6 +118,12 @@
 
     "@adatechnology/conversations-ui": ["@adatechnology/conversations-ui@0.24.0", "", { "dependencies": { "@adatechnology/conversation-contracts": "0.7.0", "@adatechnology/meta-whatsapp-contracts": "0.13.0", "clsx": "^2.1.1", "lucide-react": "^1.21.0", "tailwind-merge": "^3.6.0" }, "peerDependencies": { "@xyflow/react": "^12", "react": "^18 || ^19", "react-dom": "^18 || ^19" }, "optionalPeers": ["@xyflow/react"] }, "sha512-YIgGOxFWn5XsFrhdzYX5LpeLrTj4dfUyJNUyM6p6RM3IkXOCS4GkssQHRKf3NQiiw6Wbjut3Vuv6vLEqPKad4w=="],
 
+    "@adatechnology/coupon-contracts": ["@adatechnology/coupon-contracts@0.1.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-y9qj6u8tKxhCO0ybaDAOTU0sZcTYUzkMnarMSGky1GalxpDSXVS8wMGgoRJrbDJj2J4jomoUR+jPkZtL+FNuIg=="],
+
+    "@adatechnology/coupon-module": ["@adatechnology/coupon-module@0.1.0", "", { "dependencies": { "@adatechnology/coupon-contracts": "0.1.0", "@adatechnology/module-http": "0.4.0", "zod": "^3.24.1" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <1" } }, "sha512-MMq09M3ANXcUHwC5N+whwPqI/k9HW7qeB04htzQZYIlvYvj4qxBe2h0gbyWDC296iup+YbJtYFZw7sqU6Fdzmw=="],
+
+    "@adatechnology/coupons-ui": ["@adatechnology/coupons-ui@0.1.0", "", { "dependencies": { "@adatechnology/coupon-contracts": "0.1.0", "lucide-react": "^1.21.0" }, "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-CZjotEe+0L/RY+l4KiD+5HX4iSVtfziaykidw55J3g0dZw5GIW9KhbAN57tbwgry+p0OxM9+RUz7ENvgXuq0Wg=="],
+
     "@adatechnology/customer-contracts": ["@adatechnology/customer-contracts@0.1.1", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-ezws4mMwtr66aNtEzeU4CP4WCwZ6BOQws4KAc0OzPDh2hbgx/Z366vvz+fAUdVfQogGD68SnSbvWHSfTklGI9A=="],
 
     "@adatechnology/customer-module": ["@adatechnology/customer-module@0.1.3", "", { "dependencies": { "@adatechnology/customer-contracts": "0.1.1", "@adatechnology/module-http": "0.2.0", "zod": "^3.24.1" }, "optionalDependencies": { "@adatechnology/auth-keycloak": "1.0.0" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <2" } }, "sha512-+GvpFnPOYEe1cF0ceCiMup3NZTRR+3fqMJ23jHj63L/KVgakVfIuOrpDqYhd0GHresrgw8R3WoA7n0JS6Hqlpw=="],
@@ -140,7 +150,7 @@
 
     "@adatechnology/meta-whatsapp-provider": ["@adatechnology/meta-whatsapp-provider@0.6.0", "", { "dependencies": { "@adatechnology/meta-graph-core": "0.3.0", "zod": "^3.24.1" } }, "sha512-tbT0XMhP4Gn5Igrc6QrM9P78BwIdrNP9fST+g2eKA3aJzgnpNE3AmWBJlpbIGBYHHI/hR6DdnxdFtvGOUasgeQ=="],
 
-    "@adatechnology/module-http": ["@adatechnology/module-http@0.3.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-M5x7TU6w3yV2JRVV7gRjhkPzsGfI/HCZ5MRdjgv8mOlV4cQiJwSmu4OwHfIaaXTY3v+gh1MvN78vtXhJ7xsTjA=="],
+    "@adatechnology/module-http": ["@adatechnology/module-http@0.4.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-vK79SBhOhrZTLJo2w9Vm4Xg/iZKO+GV2HYxrWpTihJpo0cS3Bjj3+LyNQMI2077Rss/sRG1yNJtJ+lsoCmBNAg=="],
 
     "@adatechnology/notification-client": ["@adatechnology/notification-client@0.5.0", "", { "dependencies": { "@adatechnology/notification-contracts": "0.6.0" } }, "sha512-S1+QIAM/jNT+FqotTU/KSLQAkYTBatzAHcSFHBntqomE2MZKFTkGqkFdyarVrz33r2AgLitbTxN8FihiWXpkEw=="],
 
@@ -728,6 +738,10 @@
 
     "@adatechnology/conversation-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 
+    "@adatechnology/coupon-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
+
+    "@adatechnology/coupon-module/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
+
     "@adatechnology/customer-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 
     "@adatechnology/customer-module/@adatechnology/module-http": ["@adatechnology/module-http@0.2.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-uF4oxjF5EFH6Q9Wzzo1sFGH8EBsViU0Vqgur2Izh569PgoWrZ9SHIWqEriti/tftjKKjSBwYdSoWE2pOQT+1nw=="],
@@ -748,6 +762,8 @@
 
     "@adatechnology/notification-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 
+    "@adatechnology/notification-module/@adatechnology/module-http": ["@adatechnology/module-http@0.3.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-M5x7TU6w3yV2JRVV7gRjhkPzsGfI/HCZ5MRdjgv8mOlV4cQiJwSmu4OwHfIaaXTY3v+gh1MvN78vtXhJ7xsTjA=="],
+
     "@adatechnology/notification-module/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 
     "@adatechnology/notification-ui/@adatechnology/conversations-ui": ["@adatechnology/conversations-ui@0.23.0", "", { "dependencies": { "@adatechnology/conversation-contracts": "0.7.0", "@adatechnology/meta-whatsapp-contracts": "0.13.0", "clsx": "^2.1.1", "lucide-react": "^1.21.0", "tailwind-merge": "^3.6.0" }, "peerDependencies": { "@xyflow/react": "^12", "react": "^18 || ^19", "react-dom": "^18 || ^19" }, "optionalPeers": ["@xyflow/react"] }, "sha512-aevIE0YRbrxV852Cf0YlnS6z8M3XwEayBysKcxyoXAP5VKr+hhFFKpXkXHSXnwkf+6g+ysgb9vr0V0GnQb94wg=="],
@@ -757,6 +773,8 @@
     "@adatechnology/push-provider/@adatechnology/notification-contracts": ["@adatechnology/notification-contracts@0.6.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-T3zrxyTxl04iuIXabdG+d+XkFpD1JAENRTQZuLL8RmF5gq49MaKfP8Oa/Z8k1GJaE6DOE00XhSwcbq5gpfg24Q=="],
 
     "@adatechnology/user-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
+
+    "@adatechnology/user-module/@adatechnology/module-http": ["@adatechnology/module-http@0.3.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-M5x7TU6w3yV2JRVV7gRjhkPzsGfI/HCZ5MRdjgv8mOlV4cQiJwSmu4OwHfIaaXTY3v+gh1MvN78vtXhJ7xsTjA=="],
 
     "@adatechnology/user-module/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 

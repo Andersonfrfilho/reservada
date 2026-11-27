@@ -18,8 +18,8 @@ import { dateColumnInRange } from '@/shared/time/dateRangeQuery';
 
 import { listBookedRangesBySpaces, type BookedRange } from './bookedRanges.queries';
 import { CHANGE_ORIGIN, diffReservationRows } from './reservationChanges';
-import { applyDiscount } from '@/modules/campaigns/couponCode';
-import { findAutomaticCoupon, resolveCoupon } from '@/modules/campaigns/campaigns.service';
+import { applyDiscount } from '@/modules/campaigns/campaignDiscount';
+import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import { preparePackageBooking } from './reservationPackageRules';
 import type { CompanionView } from './reservationCompanion.types';
 import { countCompanionsByReservation, listCompanionRows, listCompanionViews, listMaskedDocumentsByReservation, syncChildAges } from './reservationCompanions.queries';
@@ -87,6 +87,8 @@ type TenantReservation = { readonly tenantId: string; readonly reservationId: st
 export class ReservationsService {
   // Plugged by the application: tells the team a request arrived (after the commit, never inside it).
   onCreated?: (tenantId: string, view: ReservationView) => Promise<void>;
+  // Plugged by the application: where the coupon a booking typed (or the automatic campaign) is resolved. Absent (demo data), no discount applies.
+  campaigns?: Pick<CampaignSiteService, 'resolveCoupon' | 'findAutomatic'>;
 
   constructor(
     private readonly database: Database,
@@ -104,8 +106,8 @@ export class ReservationsService {
     if (companions.length > party.guests - 1) throw new CompanionsLimitExceededError({ maximum: party.guests - 1 });
     const { packageName } = prepared;
     // The percent comes from the campaign, never from the form; an invalid coupon refuses the request (400) before anything is stored.
-    const coupon = input.couponCode ? await resolveCoupon({ executor, tenantId: params.tenantId, code: input.couponCode })
-      : params.requestType === 'quote' ? undefined : await findAutomaticCoupon({ executor, tenantId: params.tenantId });
+    const coupon = input.couponCode ? await this.campaigns?.resolveCoupon({ tenantId: params.tenantId, code: input.couponCode })
+      : params.requestType === 'quote' ? undefined : await this.campaigns?.findAutomatic({ tenantId: params.tenantId });
     const discountedPriceCents = coupon && prepared.estimatedPriceCents !== null ? applyDiscount({ priceCents: prepared.estimatedPriceCents, discountPercent: coupon.discountPercent }) : null;
     const contact = await this.contactsRepository.upsert({ executor, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
     const row = await insertWithUniqueCode({

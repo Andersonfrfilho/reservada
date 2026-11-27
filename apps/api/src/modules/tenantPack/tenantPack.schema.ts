@@ -6,7 +6,7 @@ import { PACKAGE_SECTION } from '@/modules/catalog/catalogModule';
 import { bookingRulesSchema, contentSchema, pricingSchema } from '@/modules/catalog/packageDetails.schema';
 import { EDITABLE_BOT_TEXT_KEYS } from '@/modules/notification/templateDefinitions';
 import { businessEntriesSchema } from '@/modules/tenants/shared/businessSchedule.schema';
-import { campaignInputSchema } from '@/modules/campaigns/campaigns.routes';
+import { campaignPackSchema } from '@/modules/campaigns/campaignPack.schema';
 import { siteSettingsSchema } from '@/modules/tenants/tenants.routes';
 
 export const TENANT_PACK_FORMAT = 'tenant-pack/v1';
@@ -44,7 +44,7 @@ export const tenantFileSchema = z.object({
   businessHours: businessHoursSchema.default([]),
   siteSettings: siteSettingsSchema,
   // Coupon campaign (the "desconto especial" of the site); created from the pack only while the company has none, the panel owns it afterwards.
-  campaign: campaignInputSchema.optional(),
+  campaign: campaignPackSchema.optional(),
   // Palette (id of one of siteSettings.themePresets) that becomes the real theme, only while the company has no theme saved.
   defaultThemePresetId: z.string().trim().min(1).max(40).optional(),
   menuOptions: z.array(menuOptionSchema).default([]),

@@ -2,11 +2,16 @@
 export const CAMPAIGN_TAG = 'Campanhas';
 export const DEFAULT_LEAD_TAG = 'cupom-inauguracao';
 export const COUPON_CODE_PATTERN = /^[A-Z0-9-]{4,24}$/;
-export const GENERATED_CODE_LENGTH = 8;
-// No 0/O or 1/I: the code is read aloud and typed on a phone.
-export const GENERATED_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const INVALID_COUPON_MESSAGE = 'Cupom inválido ou fora da validade';
 export const PRIVACY_REQUIRED_MESSAGE = 'É preciso aceitar o uso dos dados para receber o cupom';
+export const CAMPAIGN_UNAVAILABLE_MESSAGE = 'Esta campanha não está disponível';
 export const CAMPAIGN_TEXT_MAXIMUM_LENGTH = 600;
 export const CAMPAIGN_TERMS_MAXIMUM_LENGTH = 1500;
-export const LEAD_SORT_COLUMNS = ['createdAt', 'name', 'email'] as const;
+export const DEFAULT_CAMPAIGN_NAME = 'Campanha de cupom';
+export const LEAD_CONSENT_TEXT = 'Aceito o uso dos meus dados para receber o cupom e novidades da empresa, conforme a política de privacidade.';
+export const COUPONS_BASE_PATH = '/v1/coupons';
+export const COUPONS_ADMIN_SCOPE = 'coupons:admin';
+// Nobody holds it: redeeming over HTTP is for a backend caller, and the reservation service uses the module directly.
+export const COUPONS_SERVICE_SCOPE = 'coupons:service';
+// A reservation price is only known after the package rules ran, so the coupon check uses a price no minimum subtotal would refuse.
+export const COUPON_PROBE_ITEM = { productId: 'booking', priceCents: 100_000_000, quantity: 1 } as const;

@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { ROUTE_AUTH, defineRoute, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
-import type { CampaignsService } from '@/modules/campaigns/campaigns.service';
+import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import { billingRequestSchema } from '@/modules/reservations/reservationBilling.types';
 import type { ReservationBillingService } from '@/modules/reservations/reservationBilling.service';
 import { prepareCompanions } from '@/modules/reservations/reservationCompanion.rules';
@@ -100,7 +100,7 @@ export type GuestsRoutesDependencies = {
   readonly billingService: ReservationBillingService;
   readonly rescheduleService: ReservationRescheduleService;
   readonly tenantsService: TenantsService;
-  readonly campaigns: CampaignsService;
+  readonly campaigns: CampaignSiteService;
   readonly passwordAuth: GuestPasswordAuthService;
   readonly dataDeletionService: DataDeletionService;
   readonly accountSelfService: Pick<GuestAccountSelfServiceRoutesDependencies, 'selfService' | 'phoneVerification' | 'guestPhonesOfCustomer'>;
@@ -143,7 +143,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
 
   // Company and companion rules are checked before any account is linked: an invalid request leaves nothing behind.
   async function prepareBooking(body: PartyBody & { readonly billing?: z.output<typeof billingRequestSchema> | undefined; readonly companions?: readonly z.output<typeof companionInputSchema>[] | undefined; readonly couponCode?: string | undefined }, tenantId: string) {
-    if (body.couponCode) await campaigns.validateCoupon({ tenantId, code: body.couponCode });
+    if (body.couponCode) await campaigns.resolveCoupon({ tenantId, code: body.couponCode });
     const party = resolveParty(body);
     const billing = body.billing ? await billingService.resolve(body.billing) : undefined;
     const companions = prepareCompanions({ companions: body.companions ?? [], isCompany: billing !== undefined, existing: [], party });

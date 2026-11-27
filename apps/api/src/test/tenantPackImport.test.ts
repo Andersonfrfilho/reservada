@@ -233,8 +233,10 @@ describe('T3.1 tenant-pack/v1 import', () => {
     expect(stored.siteSettings.theme?.primaryColor).toBe('#0f6f79');
     expect(stored.siteSettings.ambientSound).toEqual({ isEnabled: true });
     expect(stored.siteSettings.stay?.notice).toBe('Pacotes de fim de semana.');
-    const { CampaignsService } = await import('@/modules/campaigns/campaigns.service');
-    const saved = await new CampaignsService(database).get(tenantId);
+    const { CampaignSiteService } = await import('@/modules/campaigns/campaignSite.service');
+    const { createBareCouponModule } = await import('@/modules/campaigns/couponsModule');
+    const saved = await new CampaignSiteService(createBareCouponModule(database)).readPackCampaign({ tenantId, timezone: 'America/Sao_Paulo' });
+    if (!saved) throw new Error('the pack campaign was not stored');
     expect([saved.discountPercent, saved.validTo, saved.isActive]).toEqual([20, '2027-02-09', true]);
     const second = await importer.import({ directory, isDryRun: false, owner: OWNER });
     expect([second.report.campaign.unchanged, second.report.theme.unchanged, second.report.tenant.unchanged]).toEqual([1, 1, 1]);

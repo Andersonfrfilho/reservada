@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { AdvanceOrderView } from '@/modules/catalog/advanceOrders.service';
+import type { MessageHistoryItem } from '@/modules/mail/messageHistory.service';
 import type { ReservationView } from '@/modules/reservations/reservation.types';
 import type { StaffListItem } from '@/modules/staff/staffUsers.service';
 import type { DocumentView } from '@/modules/whatsapp/whatsappDocuments.service';
@@ -70,4 +71,14 @@ export const STAFF_COLUMNS: readonly ExportColumn<StaffListItem>[] = [
   { header: 'Perfil', kind: TEXT, width: NARROW_WIDTH, value: (row) => labelOf(EXPORT_LABEL.role, row.role) },
   { header: 'Situação', kind: TEXT, width: NARROW_WIDTH, value: (row) => (row.isLocked ? 'Bloqueado' : labelOf(EXPORT_LABEL.staffStatus, row.status)) },
   { header: 'Último acesso', kind: EXPORT_CELL_KIND.DATETIME, width: MEDIUM_WIDTH, value: (row) => row.lastLoginAt },
+];
+
+export const MESSAGE_COLUMNS: readonly ExportColumn<MessageHistoryItem>[] = [
+  { header: 'Quando', kind: EXPORT_CELL_KIND.DATETIME, width: MEDIUM_WIDTH, value: (row) => row.createdAt },
+  { header: 'Canal', kind: TEXT, width: NARROW_WIDTH, value: (row) => (row.channel === 'email' ? 'E-mail' : 'WhatsApp') },
+  { header: 'Destinatário', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => row.targetMasked },
+  { header: 'Mensagem', kind: TEXT, width: WIDE_WIDTH, value: (row) => row.templateLabel },
+  { header: 'Status', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => row.statusLabel },
+  { header: 'Motivo', kind: TEXT, width: WIDE_WIDTH, value: (row) => row.reason },
+  { header: 'Reenvio', kind: TEXT, width: NARROW_WIDTH, value: (row) => (row.isResend ? 'Sim' : 'Não') },
 ];

@@ -1,0 +1,495 @@
+[
+ {
+  "key": "mail.guest.prebooking-received",
+  "file": "guest-prebooking-received.html",
+  "label": "E-mail: pré-reserva recebida",
+  "description": "Enviado ao hóspede assim que o pedido chega.",
+  "subject": "Recebemos seu pedido de reserva {{reservationCode}}",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "12/12 a 14/12"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.guest.reservation-confirmed",
+  "file": "guest-reservation-confirmed.html",
+  "label": "E-mail: reserva confirmada",
+  "description": "Enviado ao hóspede quando a reserva é confirmada, com o convite de calendário (.ics) anexo.",
+  "subject": "Reserva {{reservationCode}} confirmada",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "12/12 a 14/12"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   }
+  ],
+  "calendar": true,
+  "hasButton": true
+ },
+ {
+  "key": "mail.guest.reservation-rescheduled",
+  "file": "guest-reservation-rescheduled.html",
+  "label": "E-mail: data alterada",
+  "description": "Enviado ao hóspede quando a data da reserva muda.",
+  "subject": "Data da reserva {{reservationCode}} alterada",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "12/12 a 14/12"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.guest.reservation-cancelled",
+  "file": "guest-reservation-cancelled.html",
+  "label": "E-mail: reserva cancelada ou recusada",
+  "description": "Enviado ao hóspede quando a reserva é cancelada ou recusada.",
+  "subject": "Sobre sua reserva {{reservationCode}}",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "12/12 a 14/12"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   },
+   {
+    "name": "statusTitle",
+    "description": "Título conforme o motivo (cancelada ou recusada)",
+    "example": "Sua reserva foi cancelada"
+   },
+   {
+    "name": "statusText",
+    "description": "Frase conforme o motivo",
+    "example": "Sua reserva foi cancelada."
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.guest.reminder",
+  "file": "guest-reminder.html",
+  "label": "E-mail: lembrete 2 dias antes",
+  "description": "Lembrete enviado ao hóspede dois dias antes da entrada.",
+  "subject": "Sua reserva {{reservationCode}} é em breve",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "12/12 a 14/12"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.guest.review-request",
+  "file": "guest-review-request.html",
+  "label": "E-mail: pedido de avaliação",
+  "description": "Enviado ao hóspede um dia depois da saída, quando a empresa configurou o link de avaliação.",
+  "subject": "Como foi sua estadia, {{guestFirstName}}?",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "12/12 a 14/12"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.staff.new-prebooking",
+  "file": "staff-new-prebooking.html",
+  "label": "E-mail: nova pré-reserva (equipe)",
+  "description": "Enviado à equipe quando chega uma pré-reserva.",
+  "subject": "Nova pré-reserva {{reservationCode}}",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "12/12 a 14/12"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   },
+   {
+    "name": "guestName",
+    "description": "Nome do hóspede",
+    "example": "Maria da Silva"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.staff.guest-rescheduled",
+  "file": "staff-guest-rescheduled.html",
+  "label": "E-mail: hóspede trocou a data (equipe)",
+  "description": "Enviado à equipe quando o hóspede troca a data pela conta do site.",
+  "subject": "Hóspede trocou a data da reserva {{reservationCode}}",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "12/12 a 14/12"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   },
+   {
+    "name": "guestName",
+    "description": "Nome do hóspede",
+    "example": "Maria da Silva"
+   },
+   {
+    "name": "previousDates",
+    "description": "Datas antes da troca",
+    "example": "10/12 a 12/12"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.staff.daily-summary",
+  "file": "staff-daily-summary.html",
+  "label": "E-mail: resumo diário de entradas e saídas (equipe)",
+  "description": "Enviado todo dia às 7h com as entradas e saídas do dia.",
+  "subject": "Hoje no {{tenantName}}: {{arrivalsCount}} entrada(s), {{departuresCount}} saída(s)",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "dayLabel",
+    "description": "Dia do resumo",
+    "example": "sexta, 27/11"
+   },
+   {
+    "name": "arrivalsCount",
+    "description": "Quantidade de entradas",
+    "example": "2"
+   },
+   {
+    "name": "departuresCount",
+    "description": "Quantidade de saídas",
+    "example": "1"
+   },
+   {
+    "name": "arrivalsText",
+    "description": "Lista de entradas, uma por linha",
+    "example": "RES-2031 · Maria · Chalé Jardim"
+   },
+   {
+    "name": "departuresText",
+    "description": "Lista de saídas, uma por linha",
+    "example": "RES-2030 · João · Chalé Lago"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.staff.access-blocked",
+  "file": "staff-access-blocked.html",
+  "label": "E-mail: alerta de acesso bloqueado (equipe)",
+  "description": "Enviado à equipe quando um acesso é bloqueado por muitas tentativas erradas.",
+  "subject": "Acesso bloqueado: {{accessKind}}",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "accessKind",
+    "description": "Quem foi bloqueado (hóspede ou equipe)",
+    "example": "hóspede"
+   },
+   {
+    "name": "lockedUntilText",
+    "description": "Quando o bloqueio termina",
+    "example": "27/11 às 15:30"
+   },
+   {
+    "name": "maskedIdentifier",
+    "description": "Identificação mascarada",
+    "example": "****1234"
+   }
+  ],
+  "calendar": false,
+  "hasButton": false
+ },
+ {
+  "key": "mail.account.staff-password-reset",
+  "file": "account-staff-password-reset.html",
+  "label": "E-mail: recuperação de senha do painel",
+  "description": "Enviado a quem pediu para redefinir a senha do painel.",
+  "subject": "Redefinição de senha",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "name",
+    "description": "Nome de quem pediu",
+    "example": "Ana"
+   },
+   {
+    "name": "expiresText",
+    "description": "Validade do link",
+    "example": "1 hora"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.account.guest-email-confirmation",
+  "file": "account-guest-email-confirmation.html",
+  "label": "E-mail: confirmação de e-mail do hóspede",
+  "description": "Enviado ao hóspede para confirmar o e-mail da conta.",
+  "subject": "Confirme seu e-mail",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "expiresText",
+    "description": "Validade do link",
+    "example": "24 horas"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.account.guest-password-reset",
+  "file": "account-guest-password-reset.html",
+  "label": "E-mail: recuperação de senha do hóspede",
+  "description": "Enviado ao hóspede que pediu para redefinir a senha.",
+  "subject": "Redefinição de senha",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "expiresText",
+    "description": "Validade do link",
+    "example": "1 hora"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ }
+]

@@ -38,6 +38,7 @@ const AUDIT_ACTION_LABEL: Readonly<Record<string, string>> = {
   'company.certificate_uploaded': 'Enviou o certificado digital',
   'company.certificate_removed': 'Removeu o certificado digital',
   'list.exported': 'Exportou uma listagem',
+  'message.resent': 'Reenviou uma mensagem',
 };
 
 export function labelOf(labels: Readonly<Record<string, string>>, key: string): string {

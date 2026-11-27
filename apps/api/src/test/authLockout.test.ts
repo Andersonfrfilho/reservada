@@ -11,11 +11,13 @@ import { GuestsService } from '@/modules/guests/guests.service';
 import { LOCKOUT_SCOPE, LoginLockoutService } from '@/modules/security/loginLockout.service';
 import { setLogSink } from '@/shared/logging/logger';
 
+import { canonicalGuestPhone } from '@/modules/guests/guestIdentity';
+
 import { buildValidCpf } from './cpfFixture';
-import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
+import { GUEST_TEST_PASSWORD, createTestContext, dataOf, guestSignUpBody, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
 
 const SLUG = environment.DEFAULT_TENANT_SLUG;
-const GUEST_MESSAGE = 'Telefone ou CPF não conferem';
+const GUEST_MESSAGE = 'E-mail, telefone ou senha não conferem';
 let context: TestContext;
 let ownerToken = '';
 let counter = 0;
@@ -31,24 +33,24 @@ afterAll(async () => {
 
 function nextGuest() {
   counter += 1;
-  return { phone: `(00) 97777-${String(1000 + counter)}`, cpf: buildValidCpf(500 + counter), wrongCpf: buildValidCpf(900 + counter) };
+  return { phone: `(00) 97777-${String(1000 + counter)}`, cpf: buildValidCpf(500 + counter), wrongCpf: buildValidCpf(900 + counter), password: GUEST_TEST_PASSWORD, wrongPassword: 'Errada-9999-xyz' };
 }
 
 let ipCounter = 0;
-const guestLogin = (params: { phone: string; cpf: string }) => {
+const guestLogin = (params: { phone: string; password: string }) => {
   ipCounter += 1;
-  return context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/login`, ip: `lockout-ip-${ipCounter}`, body: params });
+  return context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/login`, ip: `lockout-ip-${ipCounter}`, body: { identifier: params.phone, password: params.password } });
 };
 const registerGuest = async (guest: { phone: string; cpf: string }) => {
   ipCounter += 1;
-  return context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests`, ip: `lockout-ip-${ipCounter}`, body: { name: 'Fictício', phone: guest.phone, cpf: guest.cpf } });
+  return context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests`, ip: `lockout-ip-${ipCounter}`, body: guestSignUpBody({ name: 'Fictício', phone: guest.phone, cpf: guest.cpf }) });
 };
 const guestLockout = () => new LoginLockoutService(database, environment.GUEST_IDENTITY_PEPPER ?? '');
 const tenantId = async () => (await context.application.services.tenantsService.findBySlug(SLUG)).id;
 
-async function failGuest(params: { phone: string; wrongCpf: string; times: number }): Promise<number[]> {
+async function failGuest(params: { phone: string; wrongPassword: string; times: number }): Promise<number[]> {
   const statuses: number[] = [];
-  for (let index = 0; index < params.times; index += 1) statuses.push((await guestLogin({ phone: params.phone, cpf: params.wrongCpf })).status);
+  for (let index = 0; index < params.times; index += 1) statuses.push((await guestLogin({ phone: params.phone, password: params.wrongPassword })).status);
   return statuses;
 }
 
@@ -56,35 +58,36 @@ describe('guest login lockout', () => {
   test('first lock lasts 15 min, the next round 30 min, and Retry-After says so', async () => {
     const guest = nextGuest();
     await registerGuest(guest);
-    const first = await failGuest({ phone: guest.phone, wrongCpf: guest.wrongCpf, times: 5 });
+    const first = await failGuest({ phone: guest.phone, wrongPassword: guest.wrongPassword, times: 5 });
     expect(first).toEqual([401, 401, 401, 401, 429]);
-    const locked = await guestLogin({ phone: guest.phone, cpf: guest.cpf });
+    const locked = await guestLogin({ phone: guest.phone, password: guest.password });
     expect(locked.status).toBe(429);
     expect(Number(locked.headers.get('retry-after'))).toBeGreaterThan(14 * 60);
     expect(Number(locked.headers.get('retry-after'))).toBeLessThanOrEqual(15 * 60);
     expect((locked.body['error'] as { message: string }).message).toMatch(/Muitas tentativas\. Tente de novo em 1[45] min\./);
 
     await database.update(authLockouts).set({ lockedUntil: new Date(Date.now() - 1000) }).where(eq(authLockouts.scope, LOCKOUT_SCOPE.GUEST));
-    const second = await failGuest({ phone: guest.phone, wrongCpf: guest.wrongCpf, times: 5 });
+    const second = await failGuest({ phone: guest.phone, wrongPassword: guest.wrongPassword, times: 5 });
     expect(second.at(-1)).toBe(429);
-    const stillLocked = await guestLogin({ phone: guest.phone, cpf: guest.cpf });
+    const stillLocked = await guestLogin({ phone: guest.phone, password: guest.password });
     expect(Number(stillLocked.headers.get('retry-after'))).toBeGreaterThan(29 * 60);
   });
 
   test('a successful login resets the counter', async () => {
     const guest = nextGuest();
     await registerGuest(guest);
-    expect(await failGuest({ phone: guest.phone, wrongCpf: guest.wrongCpf, times: 4 })).toEqual([401, 401, 401, 401]);
-    expect((await guestLogin({ phone: guest.phone, cpf: guest.cpf })).status).toBe(200);
-    expect(await failGuest({ phone: guest.phone, wrongCpf: guest.wrongCpf, times: 4 })).toEqual([401, 401, 401, 401]);
+    expect(await failGuest({ phone: guest.phone, wrongPassword: guest.wrongPassword, times: 4 })).toEqual([401, 401, 401, 401]);
+    expect((await guestLogin({ phone: guest.phone, password: guest.password })).status).toBe(200);
+    expect(await failGuest({ phone: guest.phone, wrongPassword: guest.wrongPassword, times: 4 })).toEqual([401, 401, 401, 401]);
   });
 
   test('the lock survives a new service instance and a cleared limiter (restart)', async () => {
     const guest = nextGuest();
     await registerGuest(guest);
-    await failGuest({ phone: guest.phone, wrongCpf: guest.wrongCpf, times: 5 });
+    await failGuest({ phone: guest.phone, wrongPassword: guest.wrongPassword, times: 5 });
     const restarted = new GuestsService(database, context.application.services.reservationsService, environment.GUEST_IDENTITY_PEPPER ?? '');
-    await expect(restarted.login({ tenantId: await tenantId(), phone: guest.phone, cpf: guest.cpf })).rejects.toMatchObject({ status: 429 });
+    await expect(restarted.lockout.assertNotLocked({ tenantId: await tenantId(), scope: 'guest', identifier: canonicalGuestPhone(guest.phone) ?? '' })).rejects.toMatchObject({ status: 429 });
+    expect((await guestLogin({ phone: guest.phone, password: guest.password })).status).toBe(429);
   });
 
   test('known and unknown phones answer identically at every step (no enumeration)', async () => {
@@ -94,8 +97,8 @@ describe('guest login lockout', () => {
     const knownReplies = [];
     const unknownReplies = [];
     for (let attempt = 0; attempt < 6; attempt += 1) {
-      const knownReply = await guestLogin({ phone: known.phone, cpf: known.wrongCpf });
-      const unknownReply = await guestLogin({ phone: unknown.phone, cpf: unknown.wrongCpf });
+      const knownReply = await guestLogin({ phone: known.phone, password: known.wrongPassword });
+      const unknownReply = await guestLogin({ phone: unknown.phone, password: unknown.wrongPassword });
       knownReplies.push({ status: knownReply.status, error: (knownReply.body['error'] as { code: string; message: string }), hasRetry: knownReply.headers.has('retry-after') });
       unknownReplies.push({ status: unknownReply.status, error: (unknownReply.body['error'] as { code: string; message: string }), hasRetry: unknownReply.headers.has('retry-after') });
     }
@@ -109,7 +112,7 @@ describe('guest login lockout', () => {
     const guest = nextGuest();
     const lines: string[] = [];
     setLogSink((line) => lines.push(line));
-    await failGuest({ phone: guest.phone, wrongCpf: guest.wrongCpf, times: 5 });
+    await failGuest({ phone: guest.phone, wrongPassword: guest.wrongPassword, times: 5 });
     setLogSink(undefined);
     const events = await database.select().from(auditEvents).where(eq(auditEvents.action, 'guest.locked'));
     const mine = events.filter((event) => event.targetId === `****${guest.phone.replace(/\D/g, '').slice(-4)}`);
@@ -120,7 +123,7 @@ describe('guest login lockout', () => {
     expect(failed).toHaveLength(4);
     const dump = JSON.stringify([...mine, ...failed]) + lines.join('\n');
     expect(dump).not.toContain(guest.phone.replace(/\D/g, ''));
-    expect(dump).not.toContain(guest.wrongCpf);
+    expect(dump).not.toContain(guest.wrongPassword);
   });
 
   test('sign-up with a registered phone and the wrong CPF counts toward the same lock', async () => {
@@ -129,7 +132,7 @@ describe('guest login lockout', () => {
     const statuses: number[] = [];
     for (let attempt = 0; attempt < 5; attempt += 1) statuses.push((await registerGuest({ phone: guest.phone, cpf: guest.wrongCpf })).status);
     expect(statuses).toEqual([409, 409, 409, 409, 429]);
-    expect((await guestLogin({ phone: guest.phone, cpf: guest.cpf })).status).toBe(429);
+    expect((await guestLogin({ phone: guest.phone, password: guest.password })).status).toBe(429);
   });
 });
 

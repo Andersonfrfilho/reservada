@@ -25,6 +25,8 @@ export type GuestMe = {
   readonly id: string;
   readonly name: string;
   readonly email: string | null;
+  readonly emailVerified: boolean;
+  readonly hasPassword: boolean;
   readonly phone: string;
   readonly cpfMasked: string | null;
 };
@@ -45,16 +47,15 @@ export type GuestReservationView = {
 export type GuestIdentityParams = { readonly tenantId: string; readonly phone: string; readonly cpf: string; readonly ip?: string | undefined };
 export type EnsureGuestParams = GuestIdentityParams & { readonly name: string; readonly email?: string | null };
 
-type GuestRow = typeof guestAccounts.$inferSelect;
-type GuestSession = { guest: GuestMe; sessionToken: string; isNew: boolean };
-type ResolvedIdentity = { readonly phone: string | undefined; readonly cpfDigits: string; readonly subject: LockoutSubject; readonly cpfHash: string };
+export type GuestRow = typeof guestAccounts.$inferSelect;
+export type ResolvedIdentity = { readonly phone: string | undefined; readonly cpfDigits: string; readonly subject: LockoutSubject; readonly cpfHash: string };
 
 export class GuestsService {
   // Set by the composition root so a new site account also becomes a customer.
   onAccountCreated: ((account: GuestRow) => void) | undefined;
 
   // Counts failures per tenant+phone whether or not the account exists, so a lock never reveals an account; persisted, so a deploy never resets it.
-  private readonly lockout: LoginLockoutService;
+  readonly lockout: LoginLockoutService;
   private readonly unknownAccountDigest: string;
 
   constructor(private readonly database: Database, private readonly reservationsService: ReservationsService, private readonly pepper: string) {
@@ -62,23 +63,16 @@ export class GuestsService {
     this.unknownAccountDigest = hashGuestCpf({ pepper, phone: 'unknown', cpfDigits: 'unknown' });
   }
 
-  // Phone + CPF login: read access only; the session proves nothing beyond owning both values.
-  async login(params: GuestIdentityParams): Promise<GuestSession> {
-    const identity = this.resolveIdentity(params);
-    await this.lockout.assertNotLocked(identity.subject);
-    const row = identity.phone ? await this.findByPhone(params.tenantId, identity.phone) : undefined;
-    if (!row || !this.matches(row, identity)) return this.registerFailure({ identity, row, ip: params.ip });
-    await this.lockout.clear(identity.subject);
-    return { guest: toGuestMe(row), sessionToken: await this.openSession(row.id), isNew: false };
-  }
-
-  // Creates the account on first contact (reservation or sign-up); an existing phone must come with the same CPF.
-  async ensureAccount(params: EnsureGuestParams): Promise<GuestSession> {
+  // Creates the account on first contact (reservation or sign-up); an existing phone must come with the same CPF. It never signs anyone in: the session comes only from the password.
+  async linkAccount(params: EnsureGuestParams): Promise<{ guest: GuestMe; isNew: boolean }> {
     const identity = this.resolveIdentity(params);
     if (!identity.phone) throw new ValidationError('Telefone inválido. Use DDD + número, ex.: (00) 99999-0000');
     await this.lockout.assertNotLocked(identity.subject);
     const existing = await this.findByPhone(params.tenantId, identity.phone);
-    if (existing) return this.openExisting({ row: existing, identity, ip: params.ip });
+    if (existing) {
+      await this.assertCpfMatches({ row: existing, identity, ip: params.ip });
+      return { guest: toGuestMe(existing), isNew: false };
+    }
     try {
       const [row] = await this.database.insert(guestAccounts).values({
         tenantId: params.tenantId, name: params.name.trim(), email: params.email?.trim().toLowerCase() || null, phone: identity.phone,
@@ -86,12 +80,13 @@ export class GuestsService {
       }).returning();
       if (!row) throw new NotFoundError('Conta');
       this.onAccountCreated?.(row);
-      return { guest: toGuestMe(row), sessionToken: await this.openSession(row.id), isNew: true };
+      return { guest: toGuestMe(row), isNew: true };
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
       const raced = await this.findByPhone(params.tenantId, identity.phone);
       if (!raced) throw error;
-      return this.openExisting({ row: raced, identity, ip: params.ip });
+      await this.assertCpfMatches({ row: raced, identity, ip: params.ip });
+      return { guest: toGuestMe(raced), isNew: false };
     }
   }
 
@@ -126,37 +121,37 @@ export class GuestsService {
     });
   }
 
-  private resolveIdentity(params: GuestIdentityParams): ResolvedIdentity {
+  resolveIdentity(params: GuestIdentityParams): ResolvedIdentity {
     const phone = canonicalGuestPhone(params.phone);
     const cpfDigits = normalizeCpf(params.cpf);
     const subject: LockoutSubject = { tenantId: params.tenantId, scope: LOCKOUT_SCOPE.GUEST, identifier: phone ?? params.phone.replace(/\D/g, '') };
     return { phone, cpfDigits, subject, cpfHash: phone ? hashGuestCpf({ pepper: this.pepper, phone, cpfDigits }) : this.unknownAccountDigest };
   }
 
-  private matches(row: GuestRow, identity: { readonly cpfHash: string }): boolean {
+  matches(row: GuestRow, identity: { readonly cpfHash: string }): boolean {
     return isSameDigest(identity.cpfHash, row.cpfHash ?? this.unknownAccountDigest) && row.cpfHash !== null;
   }
 
-  private async findByPhone(tenantId: string, phone: string): Promise<GuestRow | undefined> {
+  async findByPhone(tenantId: string, phone: string): Promise<GuestRow | undefined> {
     const [row] = await this.database.select().from(guestAccounts)
       .where(and(eq(guestAccounts.tenantId, tenantId), eq(guestAccounts.phone, phone), isNotNull(guestAccounts.cpfHash)));
     return row;
   }
 
-  private async openExisting(params: { readonly row: GuestRow; readonly identity: ResolvedIdentity; readonly ip: string | undefined }): Promise<GuestSession> {
+  async assertCpfMatches(params: { readonly row: GuestRow; readonly identity: ResolvedIdentity; readonly ip: string | undefined }): Promise<void> {
     const { row, identity } = params;
-    if (!this.matches(row, identity)) {
-      await this.registerFailure({ identity, row, ip: params.ip }).catch((error: unknown) => {
-        if (error instanceof RateLimitedError) throw error;
-      });
-      throw new GuestIdentityConflictError();
+    if (this.matches(row, identity)) {
+      await this.lockout.clear(identity.subject);
+      return;
     }
-    await this.lockout.clear(identity.subject);
-    return { guest: toGuestMe(row), sessionToken: await this.openSession(row.id), isNew: false };
+    await this.registerFailure({ identity, row, ip: params.ip }).catch((error: unknown) => {
+      if (error instanceof RateLimitedError) throw error;
+    });
+    throw new GuestIdentityConflictError();
   }
 
   // Unknown phone and wrong CPF run the same steps and answer the same, so neither the reply nor the work tells them apart.
-  private async registerFailure(params: { readonly identity: ResolvedIdentity; readonly row: GuestRow | undefined; readonly ip: string | undefined }): Promise<never> {
+  async registerFailure(params: { readonly identity: ResolvedIdentity; readonly row: GuestRow | undefined; readonly ip: string | undefined }): Promise<never> {
     const { identity, row, ip } = params;
     const { tenantId } = identity.subject;
     const target = { targetKind: row ? 'guest' : 'guest_phone', targetId: row ? row.id : maskPhone(identity.subject.identifier) };
@@ -170,7 +165,7 @@ export class GuestsService {
     throw new GuestCredentialsError();
   }
 
-  private async openSession(guestId: string): Promise<string> {
+  async openSession(guestId: string): Promise<string> {
     const sessionToken = generateOpaqueToken();
     await this.database.insert(guestSessions).values({
       guestId, tokenHash: hashToken(sessionToken), expiresAt: new Date(Date.now() + GUEST_SESSION_TTL_SECONDS * 1000),
@@ -179,6 +174,6 @@ export class GuestsService {
   }
 }
 
-function toGuestMe(row: GuestRow): GuestMe {
-  return { id: row.id, name: row.name, email: row.email, phone: row.phone, cpfMasked: row.cpfLastDigits ? maskCpfFromLastDigits(row.cpfLastDigits) : null };
+export function toGuestMe(row: GuestRow): GuestMe {
+  return { id: row.id, name: row.name, email: row.email, emailVerified: row.emailVerifiedAt !== null, hasPassword: row.passwordHash !== null, phone: row.phone, cpfMasked: row.cpfLastDigits ? maskCpfFromLastDigits(row.cpfLastDigits) : null };
 }

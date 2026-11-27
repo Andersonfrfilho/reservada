@@ -4,6 +4,7 @@ export * from './bot';
 export * from './catalog';
 export * from './company';
 export * from './contacts';
+export * from './mail';
 export * from './mediaVersions';
 export * from './reservationCompanions';
 export * from './reservations';

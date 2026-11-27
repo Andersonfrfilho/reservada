@@ -13,7 +13,7 @@ import { database } from '@/infra/database/connection';
 import { setLogSink } from '@/shared/logging/logger';
 
 import { buildValidCpf } from './cpfFixture';
-import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
+import { createTestContext, dataOf, signUpGuest, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 let context: TestContext;
 let ownerToken: string;
@@ -236,8 +236,7 @@ describe('A4 reservations from the site and the guest area', () => {
 
   test('A4.5 a guest only sees the reservations made in their own account', async () => {
     const register = async (phone: string, seed: number) => {
-      const response = await context.request({ method: 'POST', path: `/v1/public/${slug}/guests`, body: { name: 'Ana', phone, cpf: buildValidCpf(seed) }, ip: phone });
-      return (response.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+      return signUpGuest({ context, slug, phone, cpf: buildValidCpf(seed), ip: phone, name: 'Ana' });
     };
     const anaCookie = await register('00999990001', 901);
     const beaCookie = await register('00999990002', 902);

@@ -18,6 +18,8 @@ export const guestAccounts = pgTable(
     // HMAC-SHA256 (server pepper) of phone + CPF digits; only the last 3 digits are kept for the masked display.
     cpfHash: varchar('cpf_hash', { length: 64 }),
     cpfLastDigits: varchar('cpf_last_digits', { length: 3 }),
+    // Set when the guest opens the link sent to `email`; changing the e-mail clears it.
+    emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
     failedLogins: integer('failed_logins').notNull().default(0),
     lockedUntil: timestamp('locked_until', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

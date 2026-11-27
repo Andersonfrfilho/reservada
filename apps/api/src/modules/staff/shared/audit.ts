@@ -21,6 +21,7 @@ export const AUDIT_ACTION = {
   RESERVATION_RESCHEDULED_BY_GUEST: 'reservation.rescheduled_by_guest',
   ORDER_STATUS_CHANGED: 'order.status_changed',
   CUSTOMER_ANNOTATIONS_CHANGED: 'customer.annotations_changed',
+  MESSAGE_RESENT: 'message.resent',
   LIST_EXPORTED: 'list.exported',
   PACKAGE_PRICE_CHANGED: 'package.price_changed',
   MENU_ITEM_PRICE_CHANGED: 'menu_item.price_changed',

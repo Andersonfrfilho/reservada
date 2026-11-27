@@ -1,0 +1,116 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { and, count, desc, eq } from 'drizzle-orm';
+import { z } from 'zod';
+
+import { EMAIL_MODE, type Environment } from '@/config/environment';
+import type { Database } from '@/infra/database/connection';
+import { emailOutbox, reservations } from '@/infra/database/schema';
+import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
+import type { TenantMediaStore } from '@/modules/media/tenantMedia.store';
+import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
+import type { TenantsService } from '@/modules/tenants/tenants.service';
+import { NotFoundError } from '@/shared/errors/AppError';
+import { maskEmail } from '@/modules/security/securityAudit';
+
+import { LOGO_CONTENT_ID } from './mail.constant';
+import { MAIL_ASSET_KIND, buildMailAssetUrl, isValidMailAssetSignature, type MailAssetKind } from './mailAssets';
+import { buildReservationCalendar } from './reservationCalendar';
+
+const TAG = 'E-mails';
+const assetQuerySchema = z.object({ exp: z.coerce.number().int(), sig: z.string().regex(/^[0-9a-f]{64}$/) });
+const listQuerySchema = z.object({ page: z.coerce.number().int().min(1).default(1), perPage: z.coerce.number().int().min(1).max(100).default(25) });
+const SVG_MIME = 'image/svg+xml';
+const PREVIEW_TTL_SECONDS = 10 * 60;
+const PREVIEW_CONTENT_SECURITY_POLICY = "default-src 'none'; img-src data: https:; style-src 'unsafe-inline'; sandbox";
+
+export type MailRoutesDependencies = {
+  readonly database: Database;
+  readonly environment: Environment;
+  readonly tenantsService: TenantsService;
+  readonly mediaStore: TenantMediaStore;
+};
+
+export async function findEmailLogo(params: { readonly tenantsService: TenantsService; readonly mediaStore: TenantMediaStore; readonly tenantId: string }) {
+  const tenant = await params.tenantsService.findById(params.tenantId);
+  const mediaId = tenant.siteSettings.brand?.lightId ?? tenant.siteSettings.brand?.logoId;
+  const media = mediaId ? await params.mediaStore.find({ tenantId: tenant.id, mediaId }) : undefined;
+  // E-mail clients do not draw SVG: those logos fall back to the initials block.
+  return media && media.mime !== SVG_MIME ? media : undefined;
+}
+
+export function buildMailRoutes(dependencies: MailRoutesDependencies): RouteDefinition[] {
+  const { database, environment, tenantsService, mediaStore } = dependencies;
+  const mode = environment.EMAIL_MODE;
+
+  async function signedAsset(params: { readonly kind: MailAssetKind; readonly id: string; readonly query: { readonly exp: number; readonly sig: string } }) {
+    const isValid = isValidMailAssetSignature({ secret: environment.JWT_SECRET, kind: params.kind, id: params.id, expiresAt: params.query.exp, signature: params.query.sig });
+    if (!isValid) throw new NotFoundError('Arquivo');
+  }
+
+  async function withInlineLogo(params: { readonly tenantId: string; readonly html: string }): Promise<string> {
+    const logo = await findEmailLogo({ tenantsService, mediaStore, tenantId: params.tenantId });
+    if (!logo) return params.html;
+    return params.html.replaceAll(`cid:${LOGO_CONTENT_ID}`, `data:${logo.mime};base64,${logo.bytes.toString('base64')}`);
+  }
+
+  return [
+    defineRoute({
+      method: 'GET', path: '/v1/mail-assets/logo/:id', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Logo para o e-mail (link assinado, vida curta)', querySchema: assetQuerySchema,
+      handler: async (context) => {
+        const tenantId = context.params['id'] ?? '';
+        await signedAsset({ kind: MAIL_ASSET_KIND.LOGO, id: tenantId, query: context.query });
+        const logo = await findEmailLogo({ tenantsService, mediaStore, tenantId });
+        if (!logo) throw new NotFoundError('Logo');
+        return { response: new Response(logo.bytes, { headers: { 'content-type': logo.mime, 'cache-control': 'private, max-age=3600' } }) };
+      },
+    }),
+    defineRoute({
+      method: 'GET', path: '/v1/mail-assets/calendar/:id', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Convite de calendário da reserva (link assinado, vida curta)', querySchema: assetQuerySchema,
+      handler: async (context) => {
+        const reservationId = context.params['id'] ?? '';
+        await signedAsset({ kind: MAIL_ASSET_KIND.CALENDAR, id: reservationId, query: context.query });
+        const [row] = await database.select().from(reservations).where(eq(reservations.id, reservationId));
+        if (!row) throw new NotFoundError('Reserva');
+        const tenant = await tenantsService.findById(row.tenantId);
+        const calendar = buildReservationCalendar({
+          code: row.code, title: `${tenant.name} · ${row.packageName ?? 'Reserva'}`, checkIn: row.checkIn, checkOut: row.checkOut, reservedTime: row.reservedTime,
+          location: tenant.siteSettings.location?.routeUrl ?? '', timezone: tenant.timezone,
+        });
+        return { response: new Response(calendar, { headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': `attachment; filename="${row.code}.ics"` } }) };
+      },
+    }),
+    defineRoute({
+      method: 'GET', path: '/v1/mail-assets/preview/:id', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Prévia de um e-mail capturado (link assinado de poucos minutos, para o quadro da tela)', querySchema: assetQuerySchema,
+      handler: async (context) => {
+        const outboxId = context.params['id'] ?? '';
+        await signedAsset({ kind: MAIL_ASSET_KIND.PREVIEW, id: outboxId, query: context.query });
+        const [row] = await database.select().from(emailOutbox).where(eq(emailOutbox.id, outboxId));
+        if (!row) throw new NotFoundError('E-mail');
+        const html = await withInlineLogo({ tenantId: row.tenantId, html: row.html });
+        // Its own policy: the e-mail is styled inline and may carry anything, so it runs with no script, no network and no access to the panel.
+        return { response: new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': PREVIEW_CONTENT_SECURITY_POLICY, 'x-content-type-options': 'nosniff', 'x-frame-options': 'SAMEORIGIN', 'cache-control': 'no-store' } }) };
+      },
+    }),
+    defineRoute({
+      method: 'GET', path: '/v1/email-outbox', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.BOT_MANAGE, tag: TAG, summary: 'E-mails capturados no modo de teste', querySchema: listQuerySchema,
+      handler: async (context) => {
+        const tenantId = context.staff?.tenantId ?? '';
+        const where = eq(emailOutbox.tenantId, tenantId);
+        const [totalRow] = await database.select({ total: count() }).from(emailOutbox).where(where);
+        const rows = await database.select({ id: emailOutbox.id, to: emailOutbox.toAddress, subject: emailOutbox.subject, createdAt: emailOutbox.createdAt }).from(emailOutbox)
+          .where(where).orderBy(desc(emailOutbox.createdAt)).limit(context.query.perPage).offset((context.query.page - 1) * context.query.perPage);
+        const items = rows.map((row) => ({ id: row.id, toMasked: maskEmail(row.to), subject: row.subject, createdAt: row.createdAt.toISOString() }));
+        return { data: { mode, isTestMode: mode === EMAIL_MODE.TEST, items }, pagination: { total: totalRow?.total ?? 0, page: context.query.page, perPage: context.query.perPage } };
+      },
+    }),
+    defineRoute({
+      method: 'GET', path: '/v1/email-outbox/:id', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.BOT_MANAGE, tag: TAG, summary: 'Prévia de um e-mail capturado',
+      handler: async (context) => {
+        const tenantId = context.staff?.tenantId ?? '';
+        const [row] = await database.select().from(emailOutbox).where(and(eq(emailOutbox.id, context.params['id'] ?? ''), eq(emailOutbox.tenantId, tenantId)));
+        if (!row) throw new NotFoundError('E-mail');
+        return { data: { id: row.id, toMasked: maskEmail(row.toAddress), subject: row.subject, previewUrl: buildMailAssetUrl({ secret: environment.JWT_SECRET, baseUrl: '', kind: MAIL_ASSET_KIND.PREVIEW, id: row.id, ttlSeconds: PREVIEW_TTL_SECONDS }), text: row.textBody, attachments: row.attachments, createdAt: row.createdAt.toISOString() } };
+      },
+    }),
+  ];
+}

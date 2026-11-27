@@ -6,7 +6,7 @@ import { GUEST_SESSION_COOKIE, GUEST_SESSION_COOKIE_PATH } from '@/modules/guest
 import { STAFF_REFRESH_COOKIE, STAFF_REFRESH_COOKIE_PATH } from '@/modules/staff/staffUserModule';
 
 import { buildValidCpf } from './cpfFixture';
-import { createTestContext, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
+import { GUEST_TEST_PASSWORD, createTestContext, guestSignUpBody, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 const SLUG = environment.DEFAULT_TENANT_SLUG;
 const GUEST_PASSWORD = 'senha-forte-hospede';
@@ -27,7 +27,7 @@ const pairOf = (setCookie: string): string => setCookie.split(';')[0] ?? '';
 async function registerGuest(seed: number): Promise<string> {
   const response = await context.request({
     method: 'POST', path: `/v1/public/${SLUG}/guests`, ip: `register-${seed}`,
-    body: { name: 'Hóspede Teste', phone: `0099999${String(1000 + seed)}`, cpf: buildValidCpf(seed) },
+    body: guestSignUpBody({ phone: `0099999${String(1000 + seed)}`, cpf: buildValidCpf(seed) }),
   });
   expect(response.status).toBe(201);
   return setCookieOf(response);
@@ -81,13 +81,13 @@ describe('T3.2 guest area stays apart from the staff', () => {
     expect((own.body['data'] as { cpfMasked: string }).cpfMasked).toMatch(/^\*\*\*\.\*\*\*\.\*\*\d-\d\d$/);
   });
 
-  test('five wrong CPFs lock the guest login, even for the right CPF afterwards', async () => {
+  test('five wrong passwords lock the guest login, even for the right password afterwards', async () => {
     await registerGuest(4);
     const phone = '00999991004';
-    const attempt = (cpf: string) => context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/login`, body: { phone, cpf }, ip: `lock-${Math.random()}` });
-    for (let index = 0; index < 4; index += 1) expect((await attempt(buildValidCpf(77))).status).toBe(401);
-    expect((await attempt(buildValidCpf(77))).status).toBe(429);
-    const locked = await attempt(buildValidCpf(4));
+    const attempt = (password: string) => context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/login`, body: { identifier: phone, password }, ip: `lock-${Math.random()}` });
+    for (let index = 0; index < 4; index += 1) expect((await attempt('Errada-0000-abc')).status).toBe(401);
+    expect((await attempt('Errada-0000-abc')).status).toBe(429);
+    const locked = await attempt(GUEST_TEST_PASSWORD);
     expect(locked.status).toBe(429);
     expect(setCookieOf(locked)).not.toContain(GUEST_SESSION_COOKIE);
   });

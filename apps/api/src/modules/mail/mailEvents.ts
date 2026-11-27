@@ -1,0 +1,81 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { ReservationRow } from '@/modules/reservations/reservation.types';
+import type { ReservationView } from '@/modules/reservations/reservation.types';
+import type { ReservationRescheduleService } from '@/modules/reservations/reservationReschedule.service';
+import type { ReservationsService } from '@/modules/reservations/reservations.service';
+import { securityAlerts } from '@/modules/security/securityAudit';
+import type { RealtimeHub } from '@/infra/http/realtimeHub';
+import { REALTIME_EVENT } from '@/infra/http/realtimeHub';
+import { isDemoPhoneNumber } from './demoRecipients';
+import { describeError } from '@/shared/errors/describeError';
+import { createLogger } from '@/shared/logging/logger';
+import { formatIsoDateBr } from '@/shared/time/dates';
+
+import { MAIL_TEMPLATE_KEY } from './mail.constant';
+import { describeReservationDates, type MailService } from './mail.service';
+
+const logger = createLogger('mail-events');
+const CANCELLED_TEXT = { cancelled: 'Sua reserva foi cancelada.', refused: 'Infelizmente não temos disponibilidade para as datas pedidas.' } as const;
+const CANCELLED_TITLE = { cancelled: 'Sua reserva foi cancelada', refused: 'Não foi possível confirmar sua reserva' } as const;
+
+type RegisterParams = {
+  readonly mail: MailService;
+  readonly reservationsService: ReservationsService;
+  readonly rescheduleService: ReservationRescheduleService;
+  readonly realtimeHub: RealtimeHub;
+  readonly loadReservation: (reservationId: string) => Promise<ReservationRow | undefined>;
+};
+
+// Every key carries the reservation (and, for dates, the change counter), so a repeated event or a restart never sends the same e-mail twice.
+export function registerMailEvents(params: RegisterParams): void {
+  const { mail } = params;
+  const previousOnCreated = params.reservationsService.onCreated;
+  params.reservationsService.onCreated = async (tenantId: string, view: ReservationView) => {
+    await previousOnCreated?.(tenantId, view);
+    if (view.channel === 'panel' || isDemoPhoneNumber(view.guestPhone)) return;
+    await mail.sendGuestReservationMail({ tenantId, reservationId: view.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED, dedupeSuffix: 'created', buttons: 'account' });
+    await mail.sendStaffMail({
+      tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_NEW_PREBOOKING, dedupeKey: `mail:staff-new:${view.id}`, buttonLabel: 'Abrir no painel',
+      variables: { reservationCode: view.code, guestName: view.guestName, packageName: view.packageName ?? 'Reserva', guestsCount: String(view.guests), reservationDates: describeReservationDates(view) },
+    });
+  };
+  const previousOnRescheduled = params.rescheduleService.onRescheduled;
+  params.rescheduleService.onRescheduled = async (event) => {
+    await previousOnRescheduled?.(event);
+    const { before, after, tenantId } = event;
+    if (isDemoPhoneNumber(after.guestPhone)) return;
+    await mail.sendGuestReservationMail({ tenantId, reservationId: after.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_RESERVATION_RESCHEDULED, dedupeSuffix: `rescheduled:${after.guestRescheduleCount}`, buttons: 'account' });
+    await mail.sendStaffMail({
+      tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_GUEST_RESCHEDULED, dedupeKey: `mail:staff-rescheduled:${after.id}:${after.guestRescheduleCount}`, buttonLabel: 'Abrir no painel',
+      variables: { reservationCode: after.code, guestName: after.guestName, previousDates: describeReservationDates(before), reservationDates: describeReservationDates(after), packageName: after.packageName ?? 'Reserva', guestsCount: String(after.guests) },
+    });
+  };
+  params.realtimeHub.onPublish = (published) => {
+    if (published.event !== REALTIME_EVENT.RESERVATION || !published.payload['id']) return;
+    notifyStatus({ ...params, tenantId: published.tenantId, reservationId: published.payload['id'] })
+      .catch((error: unknown) => logger.warn('status e-mail failed', { error: describeError(error) }));
+  };
+  securityAlerts.onLocked = (alert) => {
+    const isGuest = alert.actorKind === 'guest';
+    const lockedUntil = typeof alert.metadata['lockedUntil'] === 'string' ? new Date(alert.metadata['lockedUntil']) : undefined;
+    void mail.sendStaffMail({
+      tenantId: alert.tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_ACCESS_BLOCKED, dedupeKey: `mail:blocked:${alert.action}:${alert.targetId}:${lockedUntil?.getTime() ?? 'now'}`,
+      variables: { accessKind: isGuest ? 'hóspede' : 'equipe', maskedIdentifier: typeof alert.metadata['masked'] === 'string' ? alert.metadata['masked'] : alert.targetId, lockedUntilText: lockedUntil ? `${formatIsoDateBr(lockedUntil.toISOString().slice(0, 10))} às ${lockedUntil.toISOString().slice(11, 16)} (UTC)` : 'mais tarde' },
+    });
+  };
+}
+
+async function notifyStatus(params: RegisterParams & { readonly tenantId: string; readonly reservationId: string }): Promise<void> {
+  const row = await params.loadReservation(params.reservationId);
+  if (!row || row.tenantId !== params.tenantId || row.requestType === 'quote') return;
+  if (row.status === 'confirmed') {
+    await params.mail.sendGuestReservationMail({ tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED, dedupeSuffix: 'confirmed', buttons: 'location' });
+    return;
+  }
+  if (row.status === 'cancelled' || row.status === 'refused') {
+    await params.mail.sendGuestReservationMail({
+      tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED, dedupeSuffix: row.status, buttons: 'account',
+      extra: { statusTitle: CANCELLED_TITLE[row.status], statusText: CANCELLED_TEXT[row.status] },
+    });
+  }
+}

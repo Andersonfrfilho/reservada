@@ -8,7 +8,7 @@ import { reservationClaimTokens, reservations, tenants } from '@/infra/database/
 import { InboundWorker } from '@/modules/whatsapp/postgresInboundQueue';
 
 import { buildValidCpf } from './cpfFixture';
-import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
+import { createTestContext, dataOf, guestSignUpBody, signUpGuest, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 const SLUG = 'pousada-exemplo';
 const CLAIM_PATH = `/v1/public/${SLUG}/guests/me/reservations/claim`;
@@ -28,12 +28,7 @@ afterAll(async () => {
 
 async function registerGuest(): Promise<string> {
   counter += 1;
-  const response = await context.request({
-    method: 'POST', path: `/v1/public/${SLUG}/guests`, ip: `followup-guest-${counter}`,
-    body: { name: 'Hóspede Teste', phone: `3599777${String(1000 + counter)}`, cpf: buildValidCpf(counter) },
-  });
-  expect(response.status).toBe(201);
-  return (response.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+  return signUpGuest({ context, slug: SLUG, ip: `followup-guest-${counter}`, phone: `3599777${String(1000 + counter)}`, cpf: buildValidCpf(counter) });
 }
 
 async function whatsappReservation(phone?: string): Promise<{ id: string; token: string }> {
@@ -80,7 +75,7 @@ describe('finding 2: login and sign-up limits per IP + account key', () => {
 
   test('guest login: one phone is limited, other phones behind the same IP are not', async () => {
     const ip = 'followup-login-guest';
-    const login = (phone: string) => context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/login`, ip, body: { phone, cpf: buildValidCpf(1) } });
+    const login = (phone: string) => context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/login`, ip, body: { identifier: phone, password: 'Errada-0000-abc' } });
     const statuses: number[] = [];
     for (let attempt = 0; attempt < 12; attempt += 1) statuses.push((await login('00999000111')).status);
     expect(statuses).toContain(429);
@@ -90,7 +85,7 @@ describe('finding 2: login and sign-up limits per IP + account key', () => {
   test('guest sign-up: the same phone repeated from one IP is limited, a different one is not', async () => {
     const ip = 'followup-register-ip';
     const register = (phone: string) => context.request({
-      method: 'POST', path: `/v1/public/${SLUG}/guests`, ip, body: { name: 'Hóspede', phone, cpf: buildValidCpf(2) },
+      method: 'POST', path: `/v1/public/${SLUG}/guests`, ip, body: guestSignUpBody({ phone, cpf: buildValidCpf(2) }),
     });
     const statuses: number[] = [];
     for (let attempt = 0; attempt < 12; attempt += 1) statuses.push((await register('00999000333')).status);

@@ -211,7 +211,8 @@ function buildCorsHeaders(params: { readonly origin: string | null; readonly all
 
 function buildResponse(params: { readonly result: HttpResult; readonly headers: Headers; readonly isSecureCookie: boolean }): Response {
   if (params.result.response) {
-    params.headers.forEach((value, key) => params.result.response?.headers.set(key, value));
+    // A route that built its own response may set a header on purpose (the e-mail preview frame allows the panel to embed it): its value stays.
+    params.headers.forEach((value, key) => { if (!params.result.response?.headers.has(key)) params.result.response?.headers.set(key, value); });
     return params.result.response;
   }
   for (const cookie of params.result.cookies ?? []) {

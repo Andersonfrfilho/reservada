@@ -93,6 +93,8 @@ export type SiteSettings = {
   readonly eventSpace?: EventSpacePresentation | undefined;
   readonly announcement: Announcement;
   readonly location?: SiteLocation | undefined;
+  // Where the guest rates the stay; the review e-mail is sent only when it is set.
+  readonly reviewUrl?: string | undefined;
 };
 
 export const tenants = pgTable('tenants', {

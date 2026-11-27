@@ -10,7 +10,7 @@ import { PackagesService } from '@/modules/catalog/packages.service';
 import { addDaysToIso, readLocalClock } from '@/shared/time/dates';
 
 import { buildValidCpf } from './cpfFixture';
-import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
+import { createTestContext, dataOf, openGuestSession, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 setDefaultTimeout(30_000);
 
@@ -55,7 +55,7 @@ async function bookStay(params: { readonly checkIn: string; readonly checkOut: s
     },
   });
   expect(response.status).toBe(201);
-  return toBooked(response);
+  return toBooked({ response, phone: `0099999${String(3000 + seed)}`, cpf: buildValidCpf(900 + seed), ip: `resched-${seed}` });
 }
 
 async function bookTable(params: { readonly date: string; readonly time: string }): Promise<Booked> {
@@ -65,12 +65,13 @@ async function bookTable(params: { readonly date: string; readonly time: string 
     body: { guestName: 'Hóspede Fictício', guestPhone: `0099999${String(3000 + seed)}`, guestCpf: buildValidCpf(900 + seed), date: params.date, time: params.time, people: 4, notes: '', acceptsPrivacy: true },
   });
   expect(response.status).toBe(201);
-  return toBooked(response);
+  return toBooked({ response, phone: `0099999${String(3000 + seed)}`, cpf: buildValidCpf(900 + seed), ip: `resched-${seed}` });
 }
 
-async function toBooked(response: { body: Record<string, unknown>; headers: Headers }): Promise<Booked> {
+async function toBooked(params: { readonly response: { body: Record<string, unknown> }; readonly phone: string; readonly cpf: string; readonly ip: string }): Promise<Booked> {
+  const { response } = params;
   const code = dataOf<{ code: string }>(response.body).code;
-  const cookie = (response.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+  const cookie = await openGuestSession({ context, slug: SLUG, phone: params.phone, cpf: params.cpf, ip: params.ip });
   const [row] = await database.select({ id: reservations.id }).from(reservations).where(eq(reservations.code, code));
   return { id: row?.id ?? '', code, cookie };
 }

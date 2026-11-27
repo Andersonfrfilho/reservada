@@ -1,0 +1,26 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { RecipientResolverPort } from '@adatechnology/notification-contracts';
+import { users } from '@adatechnology/user-module/schema';
+import { and, eq } from 'drizzle-orm';
+
+import type { Database } from '@/infra/database/connection';
+import { guestAccounts, reservations } from '@/infra/database/schema';
+
+import { MAIL_LOCALE } from './mail.constant';
+
+// The module only knows an opaque user id: a reservation, a guest account or a staff member of this company.
+export function createMailRecipientResolver(database: Database): RecipientResolverPort {
+  return {
+    resolve: async ({ userId, companyId }) => {
+      const [reservation] = await database.select({ email: reservations.guestEmail, name: reservations.guestName }).from(reservations)
+        .where(and(eq(reservations.id, userId), eq(reservations.tenantId, companyId)));
+      if (reservation) return reservation.email ? { email: reservation.email, displayName: reservation.name, locale: MAIL_LOCALE } : {};
+      const [guest] = await database.select({ email: guestAccounts.email, name: guestAccounts.name }).from(guestAccounts)
+        .where(and(eq(guestAccounts.id, userId), eq(guestAccounts.tenantId, companyId)));
+      if (guest) return guest.email ? { email: guest.email, displayName: guest.name, locale: MAIL_LOCALE } : {};
+      const [staff] = await database.select({ email: users.email, name: users.name }).from(users)
+        .where(and(eq(users.id, userId), eq(users.companyId, companyId)));
+      return staff ? { email: staff.email, displayName: staff.name, locale: MAIL_LOCALE } : {};
+    },
+  };
+}

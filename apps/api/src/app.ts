@@ -1,4 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { eq } from 'drizzle-orm';
+
+import { reservations } from '@/infra/database/schema';
 import { resolveAppEnvironment, type Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
@@ -41,6 +44,19 @@ import { SitePhotosService } from '@/modules/media/sitePhotos.service';
 import { buildMediaRoutes } from '@/modules/media/media.routes';
 import { DatabaseTenantMediaStore, type TenantMediaStore } from '@/modules/media/tenantMedia.store';
 import { PackagesService } from '@/modules/catalog/packages.service';
+import { AuthTokensService } from '@/modules/mail/authTokens.service';
+import { selectEmailDriver } from '@/modules/mail/emailDriver';
+import { buildMailRoutes, findEmailLogo } from '@/modules/mail/mail.routes';
+import { MailService } from '@/modules/mail/mail.service';
+import { buildMessageHistoryRoutes } from '@/modules/mail/messageHistory.routes';
+import { MessageHistoryService } from '@/modules/mail/messageHistory.service';
+import { buildTemplateDefinitions } from '@/modules/notification/templateDefinitions';
+import { registerMailEvents } from '@/modules/mail/mailEvents';
+import { MailJobs } from '@/modules/mail/mailJobs';
+import { staffMailBridge } from '@/modules/mail/staffMailBridge';
+import { MAIL_TEMPLATE_KEY } from '@/modules/mail/mail.constant';
+import { GuestPasswordAuthService } from '@/modules/guests/guestPasswordAuth.service';
+import { buildStaffPasswordResetRoutes } from '@/modules/staff/staffPasswordReset.routes';
 import { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import { PANEL_LINK, STAFF_NOTIFICATION_CATEGORY } from '@/modules/notification/staffNotification.constant';
 import { buildHandoffDedupeKey, registerStaffNotifications } from '@/modules/notification/staffNotificationEvents';
@@ -95,6 +111,8 @@ export type Application = {
   readonly content: ContentModule;
   readonly customers: CustomerModule;
   readonly customersSync: CustomersSyncService;
+  // E-mail reminders, review requests and the daily summary; main.ts starts and stops its timer.
+  readonly mailJobs: MailJobs;
   readonly whatsapp: WhatsAppModule;
   // Creates what the bot needs to answer (starter flows of the default tenant); safe to run on every boot.
   readonly initialize: () => Promise<void>;
@@ -126,7 +144,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const companyService = new CompanyService(database, tenantsService);
   const certificateService = new CertificateService(database, createCertificateVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), (tenantId) => companyService.findTaxId(tenantId), params.now);
   const botSettings = new BotSettingsService(database);
-  const notification = createReservadaNotificationModule({ database, environment });
+  const notification = createReservadaNotificationModule({ database, environment, emailDriver: selectEmailDriver({ environment, database, tenants: tenantsService }) });
   const staffNotifier = new StaffNotifier(notification, staffUsersService);
   const certificateExpiryCheck = new CertificateExpiryCheck(database, staffNotifier.notifyStaff, params.now);
   const botTexts = new BotTextRenderer(notification);
@@ -152,9 +170,28 @@ export function createApplication(params: CreateApplicationParams): Application 
       message: 'Um contato quer falar com uma pessoa.', link: PANEL_LINK.CONVERSATION(conversationId),
       dedupeKey: buildHandoffDedupeKey({ conversationId, occurredAt }),
     }),
-    services: { botSettings, welcomeSticker, packagesService, menuItemsService, advanceOrdersService, reservationsService, reservationClaimsService },
+    services: { botSettings, welcomeSticker, packagesService, menuItemsService, advanceOrdersService, reservationsService, reservationClaimsService, rescheduleService },
   });
   registerStaffNotifications({ notifyStaff: staffNotifier.notifyStaff, reservationsService, advanceOrdersService, rescheduleService });
+  const mail = new MailService({
+    database, notification, tenants: tenantsService, staff: staffUsersService, environment,
+    findLogoMime: async ({ tenantId }) => (await findEmailLogo({ tenantsService, mediaStore, tenantId }))?.mime,
+  });
+  const mailJobs = new MailJobs(database, mail, params.now);
+  const messageHistory = new MessageHistoryService(database);
+  registerMailEvents({
+    mail, reservationsService, rescheduleService, realtimeHub,
+    loadReservation: async (reservationId) => (await database.select().from(reservations).where(eq(reservations.id, reservationId)))[0],
+  });
+  staffMailBridge.passwordResetRequested = async (event) => {
+    const member = (await staffUsersService.list(event.tenantId)).find((candidate) => candidate.email.toLowerCase() === event.email.toLowerCase());
+    if (!member) return;
+    await mail.sendAccountMail({
+      tenantId: event.tenantId, recipientId: member.id, templateKey: MAIL_TEMPLATE_KEY.STAFF_PASSWORD_RESET, dedupeKey: `mail:staff-reset:${member.id}:${event.resetUrl.slice(-12)}`,
+      variables: { name: member.name, expiresText: '1 hora' }, button: { label: 'Criar uma nova senha', url: event.resetUrl },
+    });
+  };
+  const passwordAuth = new GuestPasswordAuthService(database, guestsService, new AuthTokensService(database), mail);
   const conversationsService = new ConversationsService({ database, whatsapp });
   const botFlows = createBotFlowsEnsurer({ module: whatsapp.module, botSettings });
 
@@ -182,7 +219,10 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildCustomerSearchRoutes({ database, customers }),
     ...buildCustomerRecordRoutes({ database, customers }),
     ...buildCustomerActivityRoutes({ database, customers, sync: customersSync }),
-    ...buildGuestsRoutes({ siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, rescheduleService, tenantsService }),
+    ...buildMailRoutes({ database, environment, tenantsService, mediaStore }),
+    ...buildMessageHistoryRoutes({ database, mail, history: messageHistory, templateLabels: new Map(buildTemplateDefinitions().map((definition) => [definition.key, definition.label])) }),
+    ...buildStaffPasswordResetRoutes({ userModule, tenantsService, environment }),
+    ...buildGuestsRoutes({ passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, rescheduleService, tenantsService }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, isProduction: resolveAppEnvironment(environment) === 'production' }));
@@ -210,7 +250,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     await customersSync.backfill(tenant.id);
   }
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });
-  return { router, handleSitemap, content, customers, customersSync, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, certificateExpiryCheck, tenantsService, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService } };
+  return { router, handleSitemap, content, customers, customersSync, mailJobs, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, certificateExpiryCheck, tenantsService, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

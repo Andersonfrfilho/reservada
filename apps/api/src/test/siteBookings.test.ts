@@ -10,7 +10,7 @@ import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { setLogSink } from '@/shared/logging/logger';
 
 import { buildValidCpf } from './cpfFixture';
-import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
+import { createTestContext, dataOf, openGuestSession, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 setDefaultTimeout(30_000);
 
@@ -128,7 +128,7 @@ describe('advance order from the guest area', () => {
       body: { ...identity, kind: 'lodging', checkIn: MONDAY, checkOut: '2031-02-12', guests: 2, notes: '', acceptsPrivacy: true },
     });
     expect(stay.status).toBe(201);
-    const cookie = (stay.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const cookie = await openGuestSession({ context, slug: SLUG, phone: identity.guestPhone, cpf: identity.guestCpf, ip });
     return { cookie, stayCode: dataOf<{ code: string }>(stay.body).code };
   }
 

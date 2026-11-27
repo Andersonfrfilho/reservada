@@ -7,7 +7,7 @@ import { reservationClaimTokens, reservations, tenants } from '@/infra/database/
 import { hashToken } from '@/modules/staff/shared/tokens';
 
 import { buildValidCpf } from './cpfFixture';
-import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
+import { createTestContext, dataOf, signUpGuest, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 const SLUG = 'pousada-exemplo';
 const CLAIM_PATH = `/v1/public/${SLUG}/guests/me/reservations/claim`;
@@ -27,12 +27,7 @@ afterAll(async () => {
 
 async function registerGuest(): Promise<string> {
   counter += 1;
-  const response = await context.request({
-    method: 'POST', path: `/v1/public/${SLUG}/guests`, ip: `claim-guest-${counter}`,
-    body: { name: 'Hóspede Teste', phone: `3599888${String(1000 + counter)}`, cpf: buildValidCpf(counter + 500) },
-  });
-  expect(response.status).toBe(201);
-  return (response.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+  return signUpGuest({ context, slug: SLUG, ip: `claim-guest-${counter}`, phone: `3599888${String(1000 + counter)}`, cpf: buildValidCpf(counter + 500) });
 }
 
 async function whatsappReservation(): Promise<{ id: string; code: string; token: string }> {

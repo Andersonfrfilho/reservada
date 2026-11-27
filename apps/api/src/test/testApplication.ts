@@ -172,3 +172,32 @@ export async function createTestContext(options: { readonly now?: () => Date; re
 export function dataOf<TValue>(body: Record<string, unknown>): TValue {
   return body['data'] as TValue;
 }
+
+export const GUEST_TEST_PASSWORD = 'Senha-forte-2031';
+
+// Body of the guest sign-up with every field the site asks for; the e-mail follows the phone so each guest is unique.
+export function guestSignUpBody(params: { readonly phone: string; readonly cpf: string; readonly name?: string; readonly email?: string; readonly password?: string }) {
+  return {
+    name: params.name ?? 'Hóspede Teste', phone: params.phone, cpf: params.cpf,
+    email: params.email ?? `hospede${params.phone.replace(/\D/g, '')}@exemplo.test`, password: params.password ?? GUEST_TEST_PASSWORD,
+  };
+}
+
+// Signs a guest up and returns the session cookie pair ("reservada_guest=...").
+export async function signUpGuest(params: { readonly context: TestContext; readonly slug: string; readonly phone: string; readonly cpf: string; readonly ip: string; readonly name?: string }): Promise<string> {
+  const response = await params.context.request({
+    method: 'POST', path: `/v1/public/${params.slug}/guests`, ip: params.ip, body: guestSignUpBody(params),
+  });
+  if (response.status !== 201) throw new Error(`guest sign-up failed with ${response.status}`);
+  return (response.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+}
+
+// A guest born from a booking has no password: the CPF is asked once and the password is created, which also opens the session.
+export async function openGuestSession(params: { readonly context: TestContext; readonly slug: string; readonly phone: string; readonly cpf: string; readonly ip: string }): Promise<string> {
+  const response = await params.context.request({
+    method: 'POST', path: `/v1/public/${params.slug}/guests/password-setup`, ip: params.ip,
+    body: { phone: params.phone, cpf: params.cpf, password: GUEST_TEST_PASSWORD, email: `hospede${params.phone.replace(/\D/g, '')}@exemplo.test` },
+  });
+  if (response.status !== 200) throw new Error(`guest password setup failed with ${response.status}`);
+  return (response.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+}

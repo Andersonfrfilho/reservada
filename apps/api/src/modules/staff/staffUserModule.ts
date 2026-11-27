@@ -4,6 +4,8 @@ import { createUserModule, DEFAULT_REFRESH_REUSE_GRACE_SECONDS, type UserModule 
 import type { Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
 
+import { staffMailBridge } from '@/modules/mail/staffMailBridge';
+
 import { AUDIT_ACTION, recordAudit } from './shared/audit';
 import { ACCESS_TOKEN_TTL_SECONDS } from './shared/tokens';
 import { StaffAvatarStorage } from './staffAvatarStorage';
@@ -14,6 +16,7 @@ export const STAFF_REFRESH_COOKIE_PATH = '/v1/auth';
 const LOCKOUT = { maxFailedAttempts: 5, lockMinutes: 15 } as const;
 // Two tabs (or StrictMode) refreshing the same cookie together is a race, not theft: inside this window the loser only gets 401.
 const REFRESH_REUSE_GRACE_SECONDS = DEFAULT_REFRESH_REUSE_GRACE_SECONDS;
+const PASSWORD_RESET_TTL_SECONDS = 60 * 60;
 const DAY_SECONDS = 24 * 60 * 60;
 // Remembered login: 30 days per renewal; without it, 12 h. The absolute ceiling is a single value for both modes, so it is the longer one; the 12 h renewal still bounds the other.
 const REMEMBERED_SESSION_SECONDS = 30 * DAY_SECONDS;
@@ -31,6 +34,7 @@ export function createStaffUserModule(params: { readonly database: Database; rea
       tenancy: { mode: 'multi' },
       audience: STAFF_AUDIENCE,
       lockout: LOCKOUT,
+      passwordReset: { resetUrlTemplate: `${params.environment.PANEL_ORIGIN.replace(/\/$/, '')}/painel/redefinir-senha?token={token}`, tokenExpiresInSeconds: PASSWORD_RESET_TTL_SECONDS },
       accessToken: { secret: params.environment.JWT_SECRET, expiresInSeconds: ACCESS_TOKEN_TTL_SECONDS },
       refreshToken: {
         cookieName: STAFF_REFRESH_COOKIE, cookiePath: STAFF_REFRESH_COOKIE_PATH, sameSite: 'strict', reuseGraceSeconds: REFRESH_REUSE_GRACE_SECONDS,
@@ -39,6 +43,9 @@ export function createStaffUserModule(params: { readonly database: Database; rea
     },
     providers: { avatar: new StaffAvatarStorage(database, params.environment.JWT_SECRET) },
     hooks: {
+      onPasswordResetRequested: async (event) => {
+        if (event.companyId) await staffMailBridge.passwordResetRequested?.({ tenantId: event.companyId, email: event.email, resetUrl: event.resetUrl });
+      },
       onLoginSucceeded: (event) => audit(event, { actorId: event.userId, action: AUDIT_ACTION.STAFF_LOGIN, ip: event.ipAddress }),
       onLoginFailed: (event) => audit(event, {
         actorId: event.userId, action: AUDIT_ACTION.STAFF_LOGIN_FAILED, ip: event.ipAddress, metadata: { reason: event.reason },

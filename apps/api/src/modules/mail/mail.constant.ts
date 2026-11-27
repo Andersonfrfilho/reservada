@@ -1,0 +1,38 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+export const MAIL_CHANNEL = 'email';
+export const MAIL_LOCALE = 'pt-BR';
+
+export const MAIL_TEMPLATE_KEY = {
+  GUEST_PREBOOKING_RECEIVED: 'mail.guest.prebooking-received',
+  GUEST_RESERVATION_CONFIRMED: 'mail.guest.reservation-confirmed',
+  GUEST_RESERVATION_RESCHEDULED: 'mail.guest.reservation-rescheduled',
+  GUEST_RESERVATION_CANCELLED: 'mail.guest.reservation-cancelled',
+  GUEST_REMINDER: 'mail.guest.reminder',
+  GUEST_REVIEW_REQUEST: 'mail.guest.review-request',
+  STAFF_NEW_PREBOOKING: 'mail.staff.new-prebooking',
+  STAFF_GUEST_RESCHEDULED: 'mail.staff.guest-rescheduled',
+  STAFF_DAILY_SUMMARY: 'mail.staff.daily-summary',
+  STAFF_ACCESS_BLOCKED: 'mail.staff.access-blocked',
+  STAFF_PASSWORD_RESET: 'mail.account.staff-password-reset',
+  GUEST_EMAIL_CONFIRMATION: 'mail.account.guest-email-confirmation',
+  GUEST_PASSWORD_RESET: 'mail.account.guest-password-reset',
+} as const;
+export type MailTemplateKey = (typeof MAIL_TEMPLATE_KEY)[keyof typeof MAIL_TEMPLATE_KEY];
+
+export const MAIL_CATEGORY = { GUEST: 'mail_guest', STAFF: 'mail_staff', ACCOUNT: 'mail_account' } as const;
+
+// Variables the system fills with ready HTML (already escaped); every other variable is plain text and is escaped when rendered.
+export const SYSTEM_HTML_VARIABLES = ['logoHtml', 'buttonHtml', 'footerHtml'] as const;
+export const LOGO_CONTENT_ID = 'logo';
+export const LOGO_ATTACHMENT_VARIABLE = 'logoAttachment';
+export const CALENDAR_ATTACHMENT_VARIABLE = 'calendarAttachment';
+
+export const AUTH_TOKEN_KIND = { GUEST_EMAIL_CONFIRMATION: 'guest_email_confirmation', GUEST_PASSWORD_RESET: 'guest_password_reset' } as const;
+export type AuthTokenKind = (typeof AUTH_TOKEN_KIND)[keyof typeof AUTH_TOKEN_KIND];
+
+export const EMAIL_CONFIRMATION_TTL_SECONDS = 24 * 60 * 60;
+export const PASSWORD_RESET_TTL_SECONDS = 60 * 60;
+export const REMINDER_DAYS_BEFORE = 2;
+export const REVIEW_DAYS_AFTER_CHECKOUT = 1;
+export const DAILY_SUMMARY_HOUR = 7;
+export const MAIL_ASSET_TTL_SECONDS = 24 * 60 * 60;

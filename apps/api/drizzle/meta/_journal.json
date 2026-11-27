@@ -141,6 +141,13 @@
       "when": 1795748470444,
       "tag": "0019_guest_reschedule",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795749617888,
+      "tag": "0020_mail_and_guest_passwords",
+      "breakpoints": true
     }
   ]
 }

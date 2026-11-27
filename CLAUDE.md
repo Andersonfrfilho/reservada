@@ -118,10 +118,29 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   Site > Fotos (`/v1/settings/photos`); ficam em `product_images` pelo `TenantMediaStore`, servidas por `/v1/public/:slug/media/:id` (cache, ETag, tipo pelos bytes;
   SVG só por lista fechada que recusa, `modules/media/svgSafety.ts`). Sem marca configurada vale a marca padrão do produto. Logo e favicon são sempre os da empresa (ou o padrão): nenhum selo, nenhuma variante gerada.
   Fora de produção, uma faixa fixa no topo do site e do painel (`EnvironmentBanner`, `role=status`) avisa "Ambiente de homologação — dados de teste".
-- Login do hóspede por **telefone (WhatsApp) + CPF**, sem e-mail nem senha (decisão do dono, 2026-11-26): a conta nasce na pré-reserva do site
-  (`guestCpf` obrigatório sem sessão, e-mail opcional) ou em `POST /guests`; o CPF só existe como HMAC-SHA256 com `GUEST_IDENTITY_PEPPER`
-  (obrigatório fora de `NODE_ENV=test`) + 3 últimos dígitos (`***.***.**9-01`); login só lê as reservas do próprio hóspede; 5 falhas por telefone
-  bloqueiam 15 min (existente ou não, mesma resposta). Contas antigas e-mail/senha ficam nas linhas, sem entrada na tela (`guest_accounts.email`/`password_hash` nulos nas novas).
+- Conta do hóspede com **e-mail + senha** (decisão do dono, 2026-11-27, migration 0020): cadastro = nome, telefone, CPF, e-mail e senha (`POST /guests`,
+  min. 8 caracteres, recusa senhas comuns e igual ao telefone/e-mail, argon2id via `Bun.password` como o `user-module`); login = **e-mail ou telefone + senha**
+  (`POST /guests/login {identifier, password}`). Telefone + CPF **não entra mais**: o CPF só identifica reservas (HMAC-SHA256 com `GUEST_IDENTITY_PEPPER`, obrigatório
+  fora de `NODE_ENV=test`, + 3 últimos dígitos) e libera a criação da senha de conta antiga. Reserva do site sem sessão liga a reserva à conta pelo telefone+CPF
+  (cria a conta sem senha se for nova) e **não abre sessão**. Conta sem senha: o login por telefone responde 401 `GUEST_PASSWORD_SETUP_REQUIRED` e a tela pede
+  "Crie sua senha" (`POST /guests/password-setup {phone, cpf, password, email}`, CPF conferido uma vez sob o mesmo bloqueio). E-mail confirmado por link de uso único
+  de 24 h (`POST /guests/email/confirm`, `POST /guests/me/email/resend`); a conta funciona antes de confirmar (faixa no site). "Esqueci minha senha": `POST
+  /guests/password-reset/request` (sempre 202; sem e-mail cadastrado a tela manda falar com a equipe pelo WhatsApp) e `/confirm` (link de 1 h, uso único, encerra as sessões,
+  confirma o e-mail e levanta o bloqueio). Tokens em `auth_tokens` só como SHA-256 (`modules/mail/authTokens.service.ts`). Bloqueio progressivo igual ao do painel,
+  por e-mail (`email:<endereço>`) ou telefone; erro genérico "E-mail, telefone ou senha não conferem". Código: `modules/guests/guestPasswordAuth.service.ts`,
+  `guestAuth.routes.ts`, `guestPassword.ts`. Reserva feita pelo WhatsApp continua ligada por link (claim), agora só de dentro da conta logada.
+- E-mail pelo SDK da casa (2026-11-27): canal `email` do `notification-module` com `@adatechnology/email-provider` (Resend por HTTP, ou SMTP/Mailpit local). Env:
+  `EMAIL_MODE=test|live` (padrão `test`; `live` exige `EMAIL_FROM` e `RESEND_API_KEY` ou `SMTP_URL`, senão o boot falha), `EMAIL_PROVIDER=resend|smtp`, `RESEND_API_KEY`, `SMTP_URL`,
+  `EMAIL_FROM`, `EMAIL_REPLY_TO`. Em `test` nada sai do servidor: o driver `capture` grava a mensagem renderizada em `email_outbox`; o painel mostra em Robô > Envios
+  ("Capturado (teste)" + "Ver o e-mail"). Modelos: 13 arquivos `.html` em `modules/mail/templates/` (+ `mailTemplates.json` com rótulo, assunto e variáveis), gravados no módulo por
+  `make mail-templates` (idempotente; `UPDATE=1 CONFIRM=1` grava versão nova por cima do editado) e editáveis em Robô > E-mails (editor do módulo). Renderer próprio
+  (`emailRenderer.ts`): escapa só os valores, recusa modelo inseguro (nunca envia), HTML vindo do sistema só pelas variáveis `logoHtml`, `buttonHtml`, `footerHtml` (cor da
+  empresa, logo por `cid:logo`, botões); anexos por URL assinada de vida curta (`/v1/mail-assets/{logo|calendar}/:id`, `.ics` da reserva). Eventos (`mailEvents.ts`): pré-reserva
+  recebida/nova pré-reserva, confirmada (com .ics e "Como chegar"), data alterada, cancelada/recusada (por mudança de status, chave de idempotência por reserva+status), alerta de
+  bloqueio de acesso; jobs (`mailJobs.ts`, a cada 5 min, chave por reserva ou por dia): lembrete 2 dias antes, avaliação 1 dia após a saída (só com `siteSettings.reviewUrl`),
+  resumo diário a partir das 7h (America/Sao_Paulo). Equipe = dono e gerente; cada um desliga em `PUT /notification-preferences` (categoria `mail_staff`). Painel: "Esqueci minha
+  senha" (`/v1/auth/password-reset/*`, `user-module` + hook `onPasswordResetRequested`). Dados demo (telefone 5500900003…) nunca geram e-mail. Histórico/reenvio: `GET /v1/message-history`,
+  `POST /v1/message-history/resend` (nova tentativa ligada à original, chave `resend:<notificação>:<n>`, auditoria `message.resent`; links de segurança não reenviam).
 - Datas ocupadas (2026-11-26): só reserva `confirmed` segura noites; a constraint `reservations_no_overlap` (btree_gist, migration 0010: mesmo
   tenant+pacote, hospedagem `[entrada, saída)`, evento do dia inicial até o final inclusive) é a garantia, e `ReservationsService` traduz a violação
   (23P01) em 409 `RESERVATION_DATES_UNAVAILABLE`. Público e sem PII: `GET /v1/public/:slug/packages/:id/booked-dates?from&to` →

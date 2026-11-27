@@ -24,8 +24,12 @@ export class RealtimeHub {
   private readonly listeners = new Map<string, Set<Listener>>();
   private readonly tickets = new Map<string, { tenantId: string; expiresAt: number }>();
 
+  // Plugged by the application: reacts to what the panel is told (e-mail for a status change), after the stream listeners ran.
+  onPublish?: (params: PublishParams) => void;
+
   publish(params: PublishParams): void {
     for (const listener of this.listeners.get(params.tenantId) ?? []) listener(params.event, params.payload);
+    this.onPublish?.(params);
   }
 
   issueTicket(tenantId: string): string {

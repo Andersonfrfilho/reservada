@@ -11,10 +11,9 @@ import { setLogSink } from '@/shared/logging/logger';
 import { isValidCpf, maskCpfFromLastDigits, normalizeCpf } from '@/shared/text/cpf';
 
 import { buildValidCpf } from './cpfFixture';
-import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
+import { GUEST_TEST_PASSWORD, createTestContext, dataOf, guestSignUpBody, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 const SLUG = environment.DEFAULT_TENANT_SLUG;
-const GENERIC_ERROR = 'Telefone ou CPF não conferem';
 let context: TestContext;
 let counter = 0;
 
@@ -40,8 +39,14 @@ function requestBody(identity: { phone: string; cpf: string }, extra: Record<str
   };
 }
 
-const login = (identity: { phone: string; cpf: string; ip: string }) => context.request({
-  method: 'POST', path: `/v1/public/${SLUG}/guests/login`, ip: identity.ip, body: { phone: identity.phone, cpf: identity.cpf },
+const PASSWORD = GUEST_TEST_PASSWORD;
+const GENERIC_LOGIN_ERROR = 'E-mail, telefone ou senha não conferem';
+const login = (identity: { phone: string; ip: string }, password = PASSWORD) => context.request({
+  method: 'POST', path: `/v1/public/${SLUG}/guests/login`, ip: identity.ip, body: { identifier: identity.phone, password },
+});
+// An account born from a reservation has no password: the CPF is asked once and the password is created.
+const setupPassword = (identity: { phone: string; cpf: string; ip: string }, email = `${identity.phone.replace(/\D/g, '')}@exemplo.test`) => context.request({
+  method: 'POST', path: `/v1/public/${SLUG}/guests/password-setup`, ip: identity.ip, body: { phone: identity.phone, cpf: identity.cpf, password: PASSWORD, email },
 });
 
 describe('CPF validation', () => {
@@ -58,38 +63,43 @@ describe('CPF validation', () => {
 
   test('the API rejects an invalid CPF with 400', async () => {
     const identity = nextIdentity();
-    const response = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests`, ip: identity.ip, body: { name: 'Fictício', phone: identity.phone, cpf: '11111111111' } });
+    const response = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests`, ip: identity.ip, body: guestSignUpBody({ phone: identity.phone, cpf: '11111111111' }) });
     expect(response.status).toBe(400);
   });
 });
 
-describe('reservation creates and links the guest account', () => {
-  test('first request creates the account, signs in and lists the reservation; the CPF is stored only hashed', async () => {
+describe('reservation links the guest account without signing anyone in', () => {
+  test('first request creates a passwordless account and no session; the CPF is stored only hashed; the password setup opens the account with the reservation', async () => {
     const identity = nextIdentity();
     const created = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: identity.ip, body: requestBody(identity) });
     expect(created.status).toBe(201);
-    const cookie = cookieOf(created);
+    expect(cookieOf(created)).toBe('');
+    const opened = await setupPassword(identity);
+    expect(opened.status).toBe(200);
+    const cookie = cookieOf(opened);
     expect(cookie).toContain(GUEST_SESSION_COOKIE);
     const mine = dataOf<{ code: string }[]>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me/reservations`, headers: { cookie } })).body);
     expect(mine).toHaveLength(1);
-    const me = dataOf<{ email: string | null; cpfMasked: string; phone: string }>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me`, headers: { cookie } })).body);
-    expect(me.email).toBeNull();
+    const me = dataOf<{ email: string | null; emailVerified: boolean; hasPassword: boolean; cpfMasked: string; phone: string }>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me`, headers: { cookie } })).body);
+    expect(me.hasPassword).toBe(true);
+    expect(me.emailVerified).toBe(false);
     expect(me.cpfMasked).toBe(`***.***.**${identity.cpf.slice(8, 9)}-${identity.cpf.slice(9)}`);
     const [row] = await database.select().from(guestAccounts).where(eq(guestAccounts.phone, me.phone));
     expect(JSON.stringify(row)).not.toContain(identity.cpf);
+    expect(JSON.stringify(row)).not.toContain(PASSWORD);
     expect(row?.cpfHash).toBe(hashGuestCpf({ pepper: environment.GUEST_IDENTITY_PEPPER ?? '', phone: me.phone, cpfDigits: identity.cpf }));
-    expect(row?.cpfLastDigits).toBe(identity.cpf.slice(-3));
+    expect(row?.passwordHash).toStartWith('$argon2');
   });
 
   test('a second request with the same phone + CPF links to the same account (also without the ninth digit)', async () => {
     const identity = nextIdentity();
-    const first = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: identity.ip, body: requestBody(identity) });
+    await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: identity.ip, body: requestBody(identity) });
     const withoutNinth = { ...identity, phone: '(00) 8888-' + identity.phone.slice(-4) };
     const second = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: identity.ip, body: requestBody(withoutNinth, { checkIn: '2031-03-10', checkOut: '2031-03-12' }) });
     expect(second.status).toBe(201);
-    const list = dataOf<unknown[]>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me/reservations`, headers: { cookie: cookieOf(second) } })).body);
+    const cookie = cookieOf(await setupPassword(identity));
+    const list = dataOf<unknown[]>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me/reservations`, headers: { cookie } })).body);
     expect(list).toHaveLength(2);
-    expect(cookieOf(first)).not.toBe('');
   });
 
   test('same phone with another CPF is rejected without creating anything or revealing more than "use the login"', async () => {
@@ -110,39 +120,72 @@ describe('reservation creates and links the guest account', () => {
   });
 });
 
-describe('phone + CPF login', () => {
-  test('succeeds with the right pair and shows only the guest own data', async () => {
+describe('older accounts: the CPF is asked once to create the password', () => {
+  test('phone login of a passwordless account asks for the setup; after it only the password works', async () => {
+    const identity = nextIdentity();
+    await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: identity.ip, body: requestBody(identity) });
+    const asked = await login(identity);
+    expect(asked.status).toBe(401);
+    expect((asked.body['error'] as { code: string }).code).toBe('GUEST_PASSWORD_SETUP_REQUIRED');
+    const wrongCpf = await setupPassword({ ...identity, cpf: buildValidCpf(6001) });
+    expect(wrongCpf.status).toBe(401);
+    expect((await setupPassword(identity)).status).toBe(200);
+    expect((await setupPassword(identity)).status).toBe(401);
+    expect((await login(identity)).status).toBe(200);
+    expect((await login(identity, 'outra-senha-qualquer')).status).toBe(401);
+  });
+
+  test('the setup refuses a weak password and an e-mail that belongs to another account', async () => {
+    const first = nextIdentity();
+    const second = nextIdentity();
+    await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: first.ip, body: requestBody(first) });
+    await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: second.ip, body: requestBody(second) });
+    const weak = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/password-setup`, ip: first.ip, body: { phone: first.phone, cpf: first.cpf, password: 'senha123', email: 'a@exemplo.test' } });
+    expect(weak.status).toBe(400);
+    expect((await setupPassword(first, 'compartilhado@exemplo.test')).status).toBe(200);
+    expect((await setupPassword(second, 'compartilhado@exemplo.test')).status).toBe(409);
+  });
+});
+
+describe('password login', () => {
+  test('succeeds by phone or by e-mail and shows only the guest own data', async () => {
     const identity = nextIdentity();
     await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: identity.ip, body: requestBody(identity) });
     const other = nextIdentity();
     await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: other.ip, body: requestBody(other) });
-    const response = await login(identity);
-    expect(response.status).toBe(200);
-    const list = dataOf<unknown[]>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me/reservations`, headers: { cookie: cookieOf(response) } })).body);
+    await setupPassword(identity, 'login-por-email@exemplo.test');
+    const byPhone = await login(identity);
+    const byEmail = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/login`, ip: identity.ip, body: { identifier: 'Login-Por-Email@exemplo.test', password: PASSWORD } });
+    expect(byPhone.status).toBe(200);
+    expect(byEmail.status).toBe(200);
+    const list = dataOf<unknown[]>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me/reservations`, headers: { cookie: cookieOf(byEmail) } })).body);
     expect(list).toHaveLength(1);
   });
 
-  test('wrong CPF, unknown phone and malformed phone give the same generic answer (no enumeration)', async () => {
+  test('wrong password, unknown phone, unknown e-mail and malformed input give the same generic answer (no enumeration)', async () => {
     const identity = nextIdentity();
     await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: identity.ip, body: requestBody(identity) });
-    const wrongCpf = await login({ ...identity, cpf: buildValidCpf(8888), ip: 'enum-1' });
-    const unknownPhone = await login({ phone: '(00) 97777-0000', cpf: buildValidCpf(8888), ip: 'enum-2' });
-    const malformed = await login({ phone: 'abc', cpf: 'xyz', ip: 'enum-3' });
-    for (const response of [wrongCpf, unknownPhone, malformed]) {
+    await setupPassword(identity);
+    const wrong = await login({ ...identity, ip: 'enum-1' }, 'senha-errada-1');
+    const unknownPhone = await login({ phone: '(00) 97777-0000', ip: 'enum-2' }, 'senha-errada-1');
+    const unknownEmail = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/login`, ip: 'enum-4', body: { identifier: 'ninguem@exemplo.test', password: 'senha-errada-1' } });
+    const malformed = await login({ phone: 'abc', ip: 'enum-3' }, 'x');
+    for (const response of [wrong, unknownPhone, unknownEmail, malformed]) {
       expect(response.status).toBe(401);
-      expect((response.body['error'] as { message: string; code: string }).message).toBe(GENERIC_ERROR);
+      expect((response.body['error'] as { message: string; code: string }).message).toBe(GENERIC_LOGIN_ERROR);
     }
-    expect(wrongCpf.body).toEqual(unknownPhone.body);
+    expect(wrong.body).toEqual(unknownPhone.body);
   });
 
-  test('five failures lock an existing and an unknown phone alike, and the right CPF stays refused while locked', async () => {
+  test('five failures lock an existing and an unknown phone alike, and the right password stays refused while locked', async () => {
     const identity = nextIdentity();
     await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: identity.ip, body: requestBody(identity) });
-    const unknown = { phone: '(00) 96666-0001', cpf: buildValidCpf(7777) };
+    await setupPassword(identity);
+    const unknown = { phone: '(00) 96666-0001' };
     const outcomes: number[][] = [[], []];
     for (let attempt = 0; attempt < 6; attempt += 1) {
-      outcomes[0]?.push((await login({ ...identity, cpf: buildValidCpf(6666), ip: `lock-a-${attempt}` })).status);
-      outcomes[1]?.push((await login({ ...unknown, ip: `lock-b-${attempt}` })).status);
+      outcomes[0]?.push((await login({ ...identity, ip: `lock-a-${attempt}` }, 'senha-errada-2')).status);
+      outcomes[1]?.push((await login({ ...unknown, ip: `lock-b-${attempt}` }, 'senha-errada-2')).status);
     }
     expect(outcomes[0]).toEqual(outcomes[1]);
     expect(outcomes[0]?.slice(0, 4)).toEqual([401, 401, 401, 401]);
@@ -152,24 +195,25 @@ describe('phone + CPF login', () => {
 
   test('per-IP limiter answers 429 on a flood of attempts', async () => {
     const statuses: number[] = [];
-    for (let attempt = 0; attempt < 14; attempt += 1) statuses.push((await login({ phone: '(00) 95555-0001', cpf: buildValidCpf(5), ip: 'flood-ip' })).status);
+    for (let attempt = 0; attempt < 14; attempt += 1) statuses.push((await login({ phone: '(00) 95555-0001', ip: 'flood-ip' }, 'x1234567')).status);
     expect(statuses).toContain(429);
   });
 });
 
 describe('no PII in logs', () => {
-  test('phone and CPF never reach the log sink during request, login and failure', async () => {
+  test('phone, CPF and password never reach the log sink during request, setup, login and failure', async () => {
     const lines: string[] = [];
     setLogSink((line) => lines.push(line));
     const identity = nextIdentity();
     await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: identity.ip, body: requestBody(identity) });
+    await setupPassword(identity);
     await login(identity);
-    await login({ ...identity, cpf: buildValidCpf(4242), ip: 'log-1' });
-    await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/login`, ip: 'log-2', body: { phone: identity.phone, cpf: '123' } });
+    await login({ ...identity, ip: 'log-1' }, 'senha-errada-3');
     const output = lines.join('\n');
     expect(output).not.toContain(identity.cpf);
     expect(output).not.toContain(identity.phone.replace(/\D/g, ''));
-    expect(output).not.toContain(buildValidCpf(4242));
+    expect(output).not.toContain(PASSWORD);
+    expect(output).not.toContain('senha-errada-3');
     setLogSink(undefined);
   });
 });

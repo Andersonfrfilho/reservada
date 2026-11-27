@@ -6,7 +6,7 @@ import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ExportColumn } from '@/shared/http/exportFormats';
 import { buildListExportRoute, createExportRateLimiter, type ExportAuditEvent, type ListExportDependencies } from '@/shared/http/listExport';
 
-import { AUDIT_COLUMNS, CUSTOMER_COLUMNS, DOCUMENT_COLUMNS, ORDER_COLUMNS, RESERVATION_COLUMNS, STAFF_COLUMNS } from './exportAreas';
+import { AUDIT_COLUMNS, MESSAGE_COLUMNS, CUSTOMER_COLUMNS, DOCUMENT_COLUMNS, ORDER_COLUMNS, RESERVATION_COLUMNS, STAFF_COLUMNS } from './exportAreas';
 
 type ExportArea<TRow> = {
   readonly listPath: string;
@@ -35,6 +35,7 @@ const EXPORT_AREAS: readonly AreaBuilder[] = [
   defineArea({ listPath: `${CUSTOMERS_BASE_PATH}/list`, area: 'customers', fileName: 'clientes', sheetName: 'Clientes', summary: 'Exportar clientes (CSV ou XLSX)', columns: CUSTOMER_COLUMNS }),
   defineArea({ listPath: '/v1/audit', area: 'audit', fileName: 'atividade', sheetName: 'Atividade', summary: 'Exportar a atividade do painel (CSV ou XLSX)', columns: AUDIT_COLUMNS }),
   defineArea({ listPath: '/v1/whatsapp/documents', area: 'documents', fileName: 'documentos', sheetName: 'Documentos', summary: 'Exportar a lista de documentos, só os dados do arquivo (CSV ou XLSX)', columns: DOCUMENT_COLUMNS, pageSizeKey: 'limit' }),
+  defineArea({ listPath: '/v1/message-history', area: 'messages', fileName: 'envios', sheetName: 'Envios', summary: 'Exportar o histórico de envios (CSV ou XLSX)', columns: MESSAGE_COLUMNS }),
   defineArea({ listPath: '/v1/staff', area: 'staff', fileName: 'usuarios', sheetName: 'Usuários', summary: 'Exportar os usuários do painel (CSV ou XLSX)', columns: STAFF_COLUMNS }),
 ];
 

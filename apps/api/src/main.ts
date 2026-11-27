@@ -57,6 +57,7 @@ if (environment.NODE_ENV === 'production' && environment.TRUSTED_PROXY_HEADER ==
 }
 
 application.whatsapp.worker.start();
+application.mailJobs.start();
 // Publishes due scheduled posts and recurrences every minute (one cycle at a time; rows locked in Postgres).
 const stopContentScheduler = startContentScheduler({ module: application.content, logger: createLogger('content-scheduler') });
 logger.info('server started', { port: server.port, whatsappMode: environment.WHATSAPP_MODE });
@@ -68,6 +69,7 @@ async function shutdown(signal: string): Promise<void> {
   logger.info('shutting down', { signal });
   const forceExit = setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS);
   stopContentScheduler();
+  application.mailJobs.stop();
   application.whatsapp.worker.stop();
   await server.stop();
   await closeDatabase();

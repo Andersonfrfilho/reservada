@@ -5,6 +5,8 @@ import { TRUSTED_PROXY_HEADER } from '@/infra/http/clientIp';
 import { DEFAULT_SITE_BASE_PATH, isValidSiteBasePath } from '@/modules/site/sitePath';
 
 const WHATSAPP_MODE = { META: 'meta', SIMULATOR: 'simulator' } as const;
+const EMAIL_MODE = { TEST: 'test', LIVE: 'live' } as const;
+const EMAIL_PROVIDER = { RESEND: 'resend', SMTP: 'smtp' } as const;
 
 const environmentSchema = z
   .object({
@@ -31,6 +33,13 @@ const environmentSchema = z
     SEED_OWNER_PASSWORD: z.string().min(8).optional(),
     STATIC_ROOT: z.string().optional(),
     SITE_BASE_PATH: z.string().refine(isValidSiteBasePath, 'must start with /, have no trailing / (except "/") and no ..').default(DEFAULT_SITE_BASE_PATH),
+    // test (default) captures every e-mail in the database and sends nothing; live needs the provider settings below.
+    EMAIL_MODE: z.enum([EMAIL_MODE.TEST, EMAIL_MODE.LIVE]).default(EMAIL_MODE.TEST),
+    EMAIL_PROVIDER: z.enum([EMAIL_PROVIDER.RESEND, EMAIL_PROVIDER.SMTP]).default(EMAIL_PROVIDER.RESEND),
+    RESEND_API_KEY: z.string().min(1).optional(),
+    SMTP_URL: z.string().url().optional(),
+    EMAIL_FROM: z.string().min(3).optional(),
+    EMAIL_REPLY_TO: z.string().min(3).optional(),
     TRUSTED_PROXY_HEADER: z.enum([TRUSTED_PROXY_HEADER.NONE, TRUSTED_PROXY_HEADER.X_REAL_IP, TRUSTED_PROXY_HEADER.X_FORWARDED_FOR]).default(TRUSTED_PROXY_HEADER.NONE),
   })
   .superRefine((value, context) => {
@@ -43,6 +52,11 @@ const environmentSchema = z
     }
     if (value.NODE_ENV !== 'test' && !value.SECRET_ENVELOPE_KEY) {
       context.addIssue({ code: 'custom', path: ['SECRET_ENVELOPE_KEY'], message: 'required outside test (seals the A1 certificate and its password)' });
+    }
+    if (value.EMAIL_MODE === EMAIL_MODE.LIVE) {
+      if (!value.EMAIL_FROM) context.addIssue({ code: 'custom', path: ['EMAIL_FROM'], message: 'required when EMAIL_MODE=live' });
+      if (value.EMAIL_PROVIDER === EMAIL_PROVIDER.RESEND && !value.RESEND_API_KEY) context.addIssue({ code: 'custom', path: ['RESEND_API_KEY'], message: 'required when EMAIL_MODE=live and EMAIL_PROVIDER=resend' });
+      if (value.EMAIL_PROVIDER === EMAIL_PROVIDER.SMTP && !value.SMTP_URL) context.addIssue({ code: 'custom', path: ['SMTP_URL'], message: 'required when EMAIL_MODE=live and EMAIL_PROVIDER=smtp' });
     }
     if (value.WHATSAPP_MODE !== WHATSAPP_MODE.META) {
       if (resolveAppEnvironment(value) === 'production') {
@@ -73,4 +87,4 @@ export function parseEnvironment(source: Record<string, string | undefined>): En
 export const environment: Environment = parseEnvironment(process.env);
 
 export const isSimulatorEnabled = environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR;
-export { WHATSAPP_MODE };
+export { EMAIL_MODE, EMAIL_PROVIDER, WHATSAPP_MODE };

@@ -7,7 +7,7 @@ import { database } from '@/infra/database/connection';
 import { reservations } from '@/infra/database/schema';
 
 import { buildValidCpf } from './cpfFixture';
-import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
+import { createTestContext, dataOf, openGuestSession, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 setDefaultTimeout(30_000);
 
@@ -43,7 +43,7 @@ async function bookAsGuest(params: { readonly guests: number }): Promise<Booked>
   });
   expect(response.status).toBe(201);
   const code = dataOf<{ code: string }>(response.body).code;
-  const cookie = (response.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+  const cookie = await openGuestSession({ context, slug: SLUG, phone: `0099999${String(2000 + seed)}`, cpf: buildValidCpf(seed), ip: `companions-${seed}` });
   const [row] = await database.select({ id: reservations.id }).from(reservations).where(eq(reservations.code, code));
   return { id: row?.id ?? '', code, cookie };
 }

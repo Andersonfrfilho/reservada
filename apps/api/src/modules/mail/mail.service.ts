@@ -1,0 +1,168 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { EmailLogo } from '@adatechnology/notification-contracts';
+import type { NotificationModule } from '@adatechnology/notification-module';
+import { and, eq } from 'drizzle-orm';
+
+import type { Environment } from '@/config/environment';
+import type { Database } from '@/infra/database/connection';
+import { reservations } from '@/infra/database/schema';
+import { joinSitePath } from '@/modules/site/sitePath';
+import type { StaffListItem } from '@/modules/staff/staffUsers.service';
+import { STAFF_ROLE, STAFF_STATUS } from '@/modules/staff/shared/permissions.constant';
+import type { TenantsService } from '@/modules/tenants/tenants.service';
+import { NotFoundError } from '@/shared/errors/AppError';
+import { describeError } from '@/shared/errors/describeError';
+import { createLogger } from '@/shared/logging/logger';
+import { formatIsoDateBr } from '@/shared/time/dates';
+
+import {
+  CALENDAR_ATTACHMENT_VARIABLE, LOGO_ATTACHMENT_VARIABLE, LOGO_CONTENT_ID, MAIL_CATEGORY, MAIL_CHANNEL, MAIL_TEMPLATE_KEY, type MailTemplateKey,
+} from './mail.constant';
+import { MAIL_ASSET_KIND, buildMailAssetUrl } from './mailAssets';
+import { RESENT_FROM_FIELD } from './messageHistory.constant';
+import type { ResendOriginal } from './messageHistory.service';
+import { isDemoPhoneNumber } from './demoRecipients';
+import { buildButtonsHtml, buildFooterHtml, buildHeaderHtml, safeBrandColor, type MailButton } from './mailLayout';
+
+const logger = createLogger('mail');
+const ACCOUNT_PAGE_PATH = '/conta';
+const PANEL_ROUTE_PATH = '/painel/reservas';
+const RECIPIENT_STAFF_ROLES: readonly string[] = [STAFF_ROLE.OWNER, STAFF_ROLE.MANAGER];
+const LOGO_FILENAME = 'logo.png';
+const RESEND_DROPPED_KEYS: ReadonlySet<string> = new Set(['tenantName', 'logoHtml', 'buttonHtml', 'footerHtml', RESENT_FROM_FIELD]);
+
+type StaffDirectory = { list(tenantId: string): Promise<readonly StaffListItem[]> };
+
+export type MailSendParams = {
+  readonly tenantId: string;
+  readonly recipientId: string;
+  readonly templateKey: MailTemplateKey;
+  readonly category: (typeof MAIL_CATEGORY)[keyof typeof MAIL_CATEGORY];
+  readonly variables: Readonly<Record<string, string>>;
+  readonly buttons?: readonly MailButton[];
+  readonly dedupeKey: string;
+  readonly withCalendarOfReservation?: string;
+  // Resend of an earlier message: keeps its button and points back to it.
+  readonly buttonHtml?: string;
+  readonly resentFrom?: string;
+};
+
+export type MailServiceDependencies = {
+  readonly database: Database;
+  readonly notification: NotificationModule;
+  readonly tenants: TenantsService;
+  readonly staff: StaffDirectory;
+  readonly environment: Environment;
+  readonly findLogoMime: (params: { readonly tenantId: string; readonly mediaId: string }) => Promise<string | undefined>;
+};
+
+export function describeReservationDates(row: { readonly checkIn: string; readonly checkOut: string | null; readonly reservedTime: string | null }): string {
+  if (row.reservedTime) return `${formatIsoDateBr(row.checkIn)} às ${row.reservedTime}`;
+  return row.checkOut && row.checkOut !== row.checkIn ? `${formatIsoDateBr(row.checkIn)} a ${formatIsoDateBr(row.checkOut)}` : formatIsoDateBr(row.checkIn);
+}
+
+// Sends through the notification module (template, dedupe, preferences, suppression, delivery history); this class only fills the variables.
+export class MailService {
+  private readonly ensuredTenants = new Set<string>();
+
+  constructor(private readonly dependencies: MailServiceDependencies) {}
+
+  async sendGuestReservationMail(params: { readonly tenantId: string; readonly reservationId: string; readonly templateKey: MailTemplateKey; readonly extra?: Record<string, string>; readonly dedupeSuffix: string; readonly buttons?: 'location' | 'account' | 'review' }): Promise<void> {
+    await this.safely('guest reservation mail', async () => {
+      const [row] = await this.dependencies.database.select().from(reservations).where(and(eq(reservations.id, params.reservationId), eq(reservations.tenantId, params.tenantId)));
+      if (!row) throw new NotFoundError('Reserva');
+      if (!row.guestEmail || isDemoPhoneNumber(row.guestPhone)) return;
+      const tenant = await this.dependencies.tenants.findById(params.tenantId);
+      const settings = tenant.siteSettings;
+      const buttons: MailButton[] = [];
+      if (params.buttons === 'location' && settings.location?.routeUrl) buttons.push({ label: 'Como chegar', url: settings.location.routeUrl });
+      if (params.buttons === 'review' && settings.reviewUrl) buttons.push({ label: 'Avaliar a estadia', url: settings.reviewUrl });
+      if (params.buttons === 'account' || buttons.length === 0) buttons.push({ label: 'Ver minha conta', url: this.siteUrl(ACCOUNT_PAGE_PATH) });
+      const variables = {
+        guestFirstName: row.guestName.trim().split(/\s+/)[0] ?? row.guestName, guestName: row.guestName, reservationCode: row.code,
+        reservationDates: describeReservationDates(row), packageName: row.packageName ?? 'Reserva', guestsCount: String(row.guests), ...params.extra,
+      };
+      await this.send({
+        tenantId: params.tenantId, recipientId: row.id, templateKey: params.templateKey, category: MAIL_CATEGORY.GUEST, variables, buttons,
+        dedupeKey: `mail:${params.templateKey}:${row.id}:${params.dedupeSuffix}`,
+        ...(params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { withCalendarOfReservation: row.id } : {}),
+      });
+    });
+  }
+
+  // Owners and managers; each one can opt out in their notification preferences (category mail_staff).
+  async sendStaffMail(params: { readonly tenantId: string; readonly templateKey: MailTemplateKey; readonly variables: Record<string, string>; readonly dedupeKey: string; readonly buttonLabel?: string; readonly panelPath?: string }): Promise<void> {
+    await this.safely('staff mail', async () => {
+      const recipients = (await this.dependencies.staff.list(params.tenantId)).filter((member) => member.status === STAFF_STATUS.ACTIVE && RECIPIENT_STAFF_ROLES.includes(member.role));
+      const buttons = params.buttonLabel ? [{ label: params.buttonLabel, url: `${this.dependencies.environment.PANEL_ORIGIN.replace(/\/$/, '')}${params.panelPath ?? PANEL_ROUTE_PATH}` }] : [];
+      const results = await Promise.allSettled(recipients.map((member) => this.send({
+        tenantId: params.tenantId, recipientId: member.id, templateKey: params.templateKey, category: MAIL_CATEGORY.STAFF,
+        variables: params.variables, buttons, dedupeKey: `${params.dedupeKey}:${member.id}`,
+      })));
+      for (const result of results) if (result.status === 'rejected') logger.warn('staff mail not queued', { error: describeError(result.reason) });
+    });
+  }
+
+  async sendAccountMail(params: { readonly tenantId: string; readonly recipientId: string; readonly templateKey: MailTemplateKey; readonly variables: Record<string, string>; readonly button: MailButton; readonly dedupeKey: string }): Promise<void> {
+    await this.safely('account mail', () => this.send({
+      tenantId: params.tenantId, recipientId: params.recipientId, templateKey: params.templateKey, category: MAIL_CATEGORY.ACCOUNT,
+      variables: params.variables, buttons: [params.button], dedupeKey: params.dedupeKey,
+    }));
+  }
+
+  // A new attempt linked to the original: the model and the brand are read now, the idempotency key belongs to this attempt only.
+  async resend(params: { readonly tenantId: string; readonly original: ResendOriginal; readonly attemptNumber: number }): Promise<void> {
+    const { original } = params;
+    const kept = Object.fromEntries(Object.entries(original.payload).filter(([key, value]) => typeof value === 'string' && !RESEND_DROPPED_KEYS.has(key)));
+    await this.send({
+      tenantId: params.tenantId, recipientId: original.recipientId, templateKey: original.templateKey as MailTemplateKey, category: original.category as MailSendParams['category'],
+      variables: kept as Record<string, string>, ...(typeof original.payload['buttonHtml'] === 'string' ? { buttonHtml: original.payload['buttonHtml'] } : {}),
+      dedupeKey: `resend:${original.notificationId}:${params.attemptNumber}`, resentFrom: original.notificationId,
+      ...(original.payload[CALENDAR_ATTACHMENT_VARIABLE] ? { withCalendarOfReservation: original.recipientId } : {}),
+    });
+  }
+
+  siteUrl(path: string): string {
+    const { environment } = this.dependencies;
+    return `${environment.PUBLIC_BASE_URL.replace(/\/$/, '')}${joinSitePath({ basePath: environment.SITE_BASE_PATH, path })}`;
+  }
+
+  async send(params: MailSendParams): Promise<void> {
+    const { notification, tenants, environment } = this.dependencies;
+    await this.ensureTemplates(params.tenantId);
+    const tenant = await tenants.findById(params.tenantId);
+    const brandColor = safeBrandColor(tenant.siteSettings.theme?.primaryColor);
+    const logoMediaId = tenant.siteSettings.brand?.lightId ?? tenant.siteSettings.brand?.logoId;
+    const logoMime = logoMediaId ? await this.dependencies.findLogoMime({ tenantId: tenant.id, mediaId: logoMediaId }) : undefined;
+    const logo: EmailLogo = logoMime ? { kind: 'cid', contentId: LOGO_CONTENT_ID } : { kind: 'initials' };
+    const assetBase = { secret: environment.JWT_SECRET, baseUrl: environment.PUBLIC_BASE_URL };
+    await notification.useCases.sendNotification.execute({
+      companyId: params.tenantId, recipientUserId: params.recipientId, category: params.category, templateKey: params.templateKey, channels: [MAIL_CHANNEL],
+      dedupeKey: params.dedupeKey,
+      payload: {
+        tenantName: tenant.name, ...params.variables,
+        logoHtml: buildHeaderHtml({ tenantName: tenant.name, brandColor, logo }),
+        buttonHtml: params.buttonHtml ?? buildButtonsHtml({ buttons: params.buttons ?? [], brandColor }),
+        ...(params.resentFrom ? { [RESENT_FROM_FIELD]: params.resentFrom } : {}),
+        footerHtml: buildFooterHtml({ tenantName: tenant.name }),
+        ...(logoMime ? { [LOGO_ATTACHMENT_VARIABLE]: { filename: LOGO_FILENAME, contentType: logoMime, url: buildMailAssetUrl({ ...assetBase, kind: MAIL_ASSET_KIND.LOGO, id: tenant.id }) } } : {}),
+        ...(params.withCalendarOfReservation ? { [CALENDAR_ATTACHMENT_VARIABLE]: { filename: 'reserva.ics', contentType: 'text/calendar', url: buildMailAssetUrl({ ...assetBase, kind: MAIL_ASSET_KIND.CALENDAR, id: params.withCalendarOfReservation }) } } : {}),
+      },
+    });
+  }
+
+  private async ensureTemplates(tenantId: string): Promise<void> {
+    if (this.ensuredTenants.has(tenantId)) return;
+    await this.dependencies.notification.useCases.ensureTemplateDefinitions.execute({ companyId: tenantId });
+    this.ensuredTenants.add(tenantId);
+  }
+
+  // A mail that cannot be queued is logged (no address, no text) and never breaks the booking or login that caused it.
+  private async safely(label: string, run: () => Promise<void>): Promise<void> {
+    try {
+      await run();
+    } catch (error: unknown) {
+      logger.warn(`${label} failed`, { error: describeError(error) });
+    }
+  }
+}

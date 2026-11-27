@@ -15,6 +15,8 @@ import { isValidCpf } from '@/shared/text/cpf';
 import { isValidIsoDate } from '@/shared/time/dates';
 import { readLocalClock } from '@/shared/time/dates';
 
+import { buildGuestAuthRoutes } from './guestAuth.routes';
+import type { GuestPasswordAuthService } from './guestPasswordAuth.service';
 import { buildGuestCompanionsRoutes } from './guestCompanions.routes';
 import { buildGuestRescheduleRoutes } from './guestReschedule.routes';
 import { GUEST_SESSION_COOKIE, GUEST_SESSION_COOKIE_PATH, GUEST_SESSION_TTL_SECONDS, type GuestsService } from './guests.service';
@@ -72,6 +74,7 @@ export type GuestsRoutesDependencies = {
   readonly companionsService: ReservationCompanionsService;
   readonly rescheduleService: ReservationRescheduleService;
   readonly tenantsService: TenantsService;
+  readonly passwordAuth: GuestPasswordAuthService;
 };
 
 function sessionCookie(value: string, maxAgeSeconds: number) {
@@ -79,7 +82,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { guestsService, reservationClaimsService, reservationsService, companionsService, rescheduleService, tenantsService, siteBookingsService } = dependencies;
+  const { passwordAuth, guestsService, reservationClaimsService, reservationsService, companionsService, rescheduleService, tenantsService, siteBookingsService } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -92,7 +95,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     return principal;
   }
 
-  // Signed-in guest keeps their account; otherwise the phone + CPF on the form open (or create) one and sign the guest in.
+  // Signed-in guest keeps their account; otherwise the phone + CPF on the form link the request to the account (created without a password if new) and sign nobody in.
   async function resolveRequester(params: { readonly context: RequestContext<unknown, unknown>; readonly tenantId: string; readonly isCpfRequired: boolean; readonly fields: { readonly guestName: string; readonly guestPhone: string; readonly guestEmail: string | null; readonly guestCpf?: string | undefined } }) {
     const principal = await guestsService.authenticate(params.context.cookies[GUEST_SESSION_COOKIE]);
     if (principal?.tenantId === params.tenantId) return { guestAccountId: principal.guestId, cookies: undefined };
@@ -103,10 +106,10 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     }
     accountFloodLimiter.consume(params.context.ip);
     accountLimiter.consume(`${params.context.ip}:${fields.guestPhone.replace(/\D/g, '')}`);
-    const { guest, sessionToken } = await guestsService.ensureAccount({
+    const { guest } = await guestsService.linkAccount({
       tenantId: params.tenantId, name: fields.guestName, phone: fields.guestPhone, cpf: fields.guestCpf, email: fields.guestEmail, ip: params.context.ip,
     });
-    return { guestAccountId: guest.id, cookies: [sessionCookie(sessionToken, GUEST_SESSION_TTL_SECONDS)] };
+    return { guestAccountId: guest.id, cookies: undefined };
   }
 
   return [
@@ -166,28 +169,6 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
       },
     }),
     defineRoute({
-      method: 'POST', path: '/v1/public/:slug/guests', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Criar conta do hóspede (nome, telefone e CPF)',
-      bodySchema: z.object({ name: z.string().trim().min(2, 'Informe o nome').max(120), phone: z.string().trim().min(8, 'Informe o telefone com DDD').max(30), cpf: cpfSchema }),
-      handler: async (context) => {
-        accountFloodLimiter.consume(context.ip);
-        accountLimiter.consume(`${context.ip}:${context.body.phone.replace(/\D/g, '')}`);
-        const tenant = await tenantOf(context);
-        const { guest, sessionToken, isNew } = await guestsService.ensureAccount({ tenantId: tenant.id, ...context.body, ip: context.ip });
-        return { status: isNew ? 201 : 200, data: guest, cookies: [sessionCookie(sessionToken, GUEST_SESSION_TTL_SECONDS)] };
-      },
-    }),
-    defineRoute({
-      method: 'POST', path: '/v1/public/:slug/guests/login', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Entrar na área do hóspede (telefone e CPF)',
-      bodySchema: z.object({ phone: z.string().trim().min(1).max(30), cpf: z.string().trim().min(1).max(20) }),
-      handler: async (context) => {
-        accountFloodLimiter.consume(context.ip);
-        accountLimiter.consume(`${context.ip}:${context.body.phone.replace(/\D/g, '')}`);
-        const tenant = await tenantOf(context);
-        const { guest, sessionToken } = await guestsService.login({ tenantId: tenant.id, ...context.body, ip: context.ip });
-        return { data: guest, cookies: [sessionCookie(sessionToken, GUEST_SESSION_TTL_SECONDS)] };
-      },
-    }),
-    defineRoute({
       method: 'POST', path: '/v1/public/:slug/guests/logout', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Sair da área do hóspede',
       handler: async (context) => {
         await guestsService.logout(context.cookies[GUEST_SESSION_COOKIE]);
@@ -213,6 +194,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         return { data: claimed };
       },
     }),
+    ...buildGuestAuthRoutes({ passwordAuth, tenantsService, guestOf }),
     ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf }),
     ...buildGuestRescheduleRoutes({ rescheduleService, tenantsService, guestOf }),
   ];

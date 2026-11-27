@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { PackageCategory } from '../api/types';
+import type { PackageCategory, PackageDetails } from '../api/types';
 
 export type OfferKind = 'lodging' | 'event' | 'restaurant';
 
@@ -32,6 +32,9 @@ export type Offer = {
   readonly rules: readonly OfferItem[];
   readonly photos: readonly OfferPhoto[];
   readonly menuSections?: readonly OfferMenuSection[];
+  // Package rules (spec 006): allowed start days, fixed length, prices by profile or weekday. Absent on the restaurant.
+  readonly details?: PackageDetails;
+  readonly holdsCheckoutDay?: boolean;
 };
 
 export const CATALOG_TYPES = [

@@ -9,6 +9,7 @@ import { Icon } from '../../components/Icon';
 import type { DateRange } from '../../hooks/dateRange.types';
 import { useBookedDays } from '../../hooks/useBookedDays';
 import { useOccupiedPackageIds } from '../../hooks/useOccupiedPackageIds';
+import { buildStartRule } from '../../packageCalendar';
 import { defaultStay, parseIso, toIso } from '../../stayDates';
 import { useShowcase } from '../../ShowcaseContext';
 import type { Offer } from '../../offer.types';
@@ -33,6 +34,8 @@ export function AvailabilitySection(): ReactNode {
   });
   const [openSignal, setOpenSignal] = useState(0);
   const blockedDays = useBookedDays(preferredId);
+  const preferred = showcase.status === 'ready' ? showcase.offers.lodging.find((offer) => offer.id === preferredId) : undefined;
+  const startRule = buildStartRule({ offer: preferred, blocked: blockedDays });
   const occupiedIds = useOccupiedPackageIds(range);
   useEffect(() => {
     if (preferredId === undefined) return undefined;
@@ -56,7 +59,7 @@ export function AvailabilitySection(): ReactNode {
     <section className="availability" id="disponibilidade" aria-labelledby="availability-title">
       <h2 id="availability-title"><Icon name="calendar" />Escolha as datas e peça sua pré-reserva</h2>
       <form className="availability-form" noValidate onSubmit={handleSubmit}>
-        <DateRangePicker id="datesField" label="Datas" range={range} onChange={setRange} blockedDays={blockedDays} openSignal={openSignal} />
+        <DateRangePicker id="datesField" label="Datas" range={range} onChange={setRange} blockedDays={blockedDays} openSignal={openSignal} startRule={startRule} />
         <GuestsField label="Hóspedes" guests={guests} onChange={setGuests} />
         <button type="submit" className="btn btn-primary submit-button"><Icon name="search" />Ver opções</button>
       </form>

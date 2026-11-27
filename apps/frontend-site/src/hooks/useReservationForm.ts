@@ -27,6 +27,7 @@ const EMPTY_VALUES: ReservationFormValues = {
   isCompany: false,
   cnpj: '',
   legalName: '',
+  priceOptionKey: '',
 };
 
 // Server paths of the company fields and the field each one belongs to.
@@ -109,6 +110,7 @@ export function useReservationForm(initial: Partial<ReservationFormValues> = {})
       checkOut: values.checkOut === '' ? null : values.checkOut,
       guests: Number(values.guests),
       notes: values.notes.trim(),
+      ...(values.priceOptionKey === '' ? {} : { priceOptionKey: values.priceOptionKey }),
       acceptsPrivacy: true as const,
       ...(values.isCompany ? { billing: { kind: 'company' as const, cnpj, ...(isLegalNameRequired && legalName !== '' ? { legalName } : {}) } } : {}),
       ...(companions.length > 0 ? { companions: toCompanionBodies({ drafts: companions, isCompany: values.isCompany }) } : {}),

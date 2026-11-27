@@ -19,6 +19,8 @@ export type ReservationFormValues = {
   readonly isCompany: boolean;
   readonly cnpj: string;
   readonly legalName: string;
+  // Occupancy profile of a package priced by profile (spec 006); empty when the package has none.
+  readonly priceOptionKey: string;
 };
 
 export type FieldErrors = { readonly [Key in keyof ReservationFormValues]?: string | undefined };

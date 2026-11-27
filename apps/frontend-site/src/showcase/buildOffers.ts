@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ShowcaseData, ShowcaseMenuItem, ShowcasePackage, SiteRestaurant } from '../api/types';
+import { describeSchedule, describeWeekdays, lowestPriceCents } from '../../../api/src/shared/booking/packageBookingRules';
 import type { Offer, OfferItem, OfferPhoto, OfferPrice } from './offer.types';
 import { PHOTO_LABEL } from './offerPhotos.constant';
 
@@ -30,7 +31,10 @@ function textOf(pack: ShowcasePackage): string {
 }
 
 function photosOf(pack: ShowcasePackage): readonly OfferPhoto[] {
-  return pack.photoUrl === null ? [] : [{ src: pack.photoUrl, alt: pack.name, label: PHOTO_LABEL.CATALOG }];
+  const main = pack.photoUrl === null ? [] : [{ src: pack.photoUrl, alt: pack.name, label: PHOTO_LABEL.CATALOG }];
+  const gallery = (pack.details?.content.gallery ?? []).filter((url) => url !== pack.photoUrl)
+    .map((src, index) => ({ src, alt: `${pack.name} — foto ${index + 2}`, label: PHOTO_LABEL.CATALOG }));
+  return [...main, ...gallery];
 }
 
 function eyebrowOf(pack: ShowcasePackage): string {
@@ -41,6 +45,32 @@ function eyebrowOf(pack: ShowcasePackage): string {
 
 function isPerNight(pack: ShowcasePackage): boolean {
   return pack.category === 'lodging' && pack.priceCents !== null && pack.priceNote.toLowerCase().includes('noite');
+}
+
+// Prices that change by occupancy profile or by weekday: one row each, the lowest shown on the cards as "a partir de".
+function variantPrices(pack: ShowcasePackage): OfferPrice[] {
+  const pricing = pack.details?.pricing;
+  const unit = pack.category === 'lodging' ? 'por estadia' : 'por evento';
+  if (pricing?.mode === 'profile') return pricing.profiles.map((profile) => ({ label: profile.label, value: formatBrl(profile.priceCents), note: pack.priceNote.trim() || unit }));
+  if (pricing?.mode === 'weekday') {
+    const perDay = pack.category === 'lodging' ? 'a diária' : 'por dia';
+    return pricing.weekdayPrices.map((band) => ({ label: band.label || capitalize(describeWeekdays(band.weekdays)), value: formatBrl(band.priceCents), note: perDay }));
+  }
+  return [];
+}
+
+function scheduleItems(pack: ShowcasePackage): OfferItem[] {
+  const booking = pack.details?.booking;
+  if (!booking) return [];
+  const schedule = describeSchedule({ rules: booking, kind: pack.category });
+  const isFixedWeekend = booking.startWeekdays.length === 1 && (booking.nights !== null || booking.eventDays !== null);
+  const days = booking.startWeekdays.length > 0 && booking.startWeekdays.length < 7 && !isFixedWeekend
+    ? [item('calendar', `${pack.category === 'lodging' ? 'Entrada' : 'Disponível'}: ${describeWeekdays(booking.startWeekdays)}`)] : [];
+  return [
+    ...(schedule === '' ? [] : [item('clock', schedule)]),
+    ...days,
+    ...(booking.parkingSpots === null ? [] : [item('car', `Estacionamento para ${booking.parkingSpots} carros`)]),
+  ];
 }
 
 function priceOf(pack: ShowcasePackage): OfferPrice {
@@ -57,15 +87,23 @@ function amenityTags(pack: ShowcasePackage): readonly string[] {
 }
 
 function packageToOffer(pack: ShowcasePackage): Offer {
-  const capacity = parseCapacity(pack.capacity);
-  const capacityLabel = capitalize(pack.capacity.trim());
-  const schedule = pack.priceNote.trim() === '' ? [] : [item('clock', capitalize(pack.priceNote.trim()))];
+  const details = pack.details;
+  const capacity = details?.booking.maxGuests ?? parseCapacity(pack.capacity);
+  const capacityLabel = pack.capacity.trim() === '' ? `Até ${capacity} pessoas` : capitalize(pack.capacity.trim());
+  const ruleSchedule = scheduleItems(pack);
+  const schedule = [...ruleSchedule, ...(pack.priceNote.trim() === '' ? [] : [item('clock', capitalize(pack.priceNote.trim()))])];
   const tags = amenityTags(pack).map((tag) => item('check-circle', tag));
+  const richAmenities = (details?.content.amenities ?? []).map((amenity) => item(amenity.icon, amenity.label));
   const pills = [
     ...(capacity > 0 ? [item('users', `Até ${capacity}`, capacityLabel)] : []),
+    ...(ruleSchedule[0] ? [item('calendar', ruleSchedule[0].label)] : []),
+    ...richAmenities.slice(0, 3),
     ...tags,
-    ...schedule.map((entry) => item('calendar', entry.label)),
+    ...schedule.slice(ruleSchedule.length).map((entry) => item('calendar', entry.label)),
   ];
+  const variants = variantPrices(pack);
+  const lowest = details ? lowestPriceCents({ pricing: details.pricing, basePriceCents: pack.priceCents }) : pack.priceCents;
+  const notes = (details?.content.notes ?? []).map((note) => item('shield', note.title === '' ? note.text : `${note.title}: ${note.text}`));
   return {
     id: pack.id,
     kind: pack.category,
@@ -74,15 +112,17 @@ function packageToOffer(pack: ShowcasePackage): Offer {
     eyebrow: eyebrowOf(pack),
     summary: pack.description.trim() === '' ? pack.includes : pack.description,
     capacity,
-    isPerNight: isPerNight(pack),
+    isPerNight: isPerNight(pack) && variants.length === 0,
     pills,
-    prices: [priceOf(pack)],
-    priceCents: pack.priceCents ?? undefined,
-    amenities: [...(capacity > 0 ? [item('users', capacityLabel)] : []), ...tags],
-    included: pack.includes.trim() === '' ? [] : [item('sparkles', pack.includes.trim())],
+    prices: variants.length > 0 ? variants : [priceOf(pack)],
+    priceCents: lowest ?? undefined,
+    amenities: [...(capacity > 0 ? [item('users', capacityLabel)] : []), ...richAmenities, ...tags],
+    included: [...(details?.content.inclusions ?? []).map((inclusion) => item('sparkles', inclusion)), ...(pack.includes.trim() === '' ? [] : [item('sparkles', pack.includes.trim())])],
     schedule,
-    rules: pack.notes.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => item('shield', line)),
+    rules: [...notes, ...pack.notes.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => item('shield', line))],
     photos: photosOf(pack),
+    ...(details ? { details } : {}),
+    holdsCheckoutDay: pack.holdsCheckoutDay ?? false,
   };
 }
 

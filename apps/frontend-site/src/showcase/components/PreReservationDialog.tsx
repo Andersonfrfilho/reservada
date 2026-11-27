@@ -9,12 +9,15 @@ import { isValidCpf, maskCpf } from '../../lib/cpf';
 import { focusNext } from '../../lib/focusNext';
 import { maskPhone } from '../../lib/phoneMask';
 import type { BookingRequest } from '../BookingContext';
+import { formatBrl } from '../buildOffers';
 import { crossesBlockedDays } from '../bookedNights';
 import { useBookedDays } from '../hooks/useBookedDays';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { useShowcase } from '../ShowcaseContext';
 import { parseIso, toIso } from '../stayDates';
+import { buildStartRule } from '../packageCalendar';
 import { CompanionsEditor } from './CompanionsEditor';
+import { PackageBookingSummary } from './PackageBookingSummary';
 import { CompanyBookingFields } from './CompanyBookingFields';
 import { DateRangePicker } from './DateRangePicker';
 import { Icon } from './Icon';
@@ -33,9 +36,11 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   const dialogRef = useRef<HTMLDivElement>(null);
   const showcase = useShowcase();
   const { guest } = useGuest();
+  const requested = showcase.status === 'ready' ? showcase.offers.all.find((offer) => offer.id === request.packageId) : undefined;
   const form = useReservationForm({
     kind: request.kind, packageId: request.packageId ?? '', checkIn: request.checkIn ?? '', checkOut: request.checkOut ?? '',
     guests: String(request.guests ?? 2),
+    priceOptionKey: requested?.details?.pricing.mode === 'profile' ? requested.details.pricing.profiles[0]?.key ?? '' : '',
   });
   const { values, errors } = form;
   const [stage, setStage] = useState<Stage>('details');
@@ -53,14 +58,24 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   ];
   const selected = offers.find((offer) => offer.id === values.packageId);
   const blockedDays = useBookedDays(values.packageId === '' ? undefined : values.packageId);
+  const startRule = buildStartRule({ offer: selected, blocked: blockedDays });
+  const profiles = selected?.details?.pricing.mode === 'profile' ? selected.details.pricing.profiles : [];
   const { setField } = form;
   const isEvent = values.kind === 'event';
+  const isInclusive = isEvent || selected?.holdsCheckoutDay === true;
+  // Dates that no longer fit the chosen package (held days, a start day it does not take) are cleared; a fixed length moves the end.
   useEffect(() => {
     const { checkIn, checkOut } = range;
-    if (checkIn === undefined || !crossesBlockedDays({ checkIn, checkOut, blocked: blockedDays, isInclusive: isEvent })) return;
-    setField('checkIn', '');
-    setField('checkOut', '');
-  }, [blockedDays, range, isEvent, setField]);
+    if (checkIn === undefined) return;
+    const isRefused = crossesBlockedDays({ checkIn, checkOut, blocked: blockedDays, isInclusive }) || (startRule !== undefined && !startRule.isAllowed(checkIn));
+    if (isRefused) {
+      setField('checkIn', '');
+      setField('checkOut', '');
+      return;
+    }
+    const fixedEnd = startRule?.endFor?.(checkIn);
+    if (startRule?.endFor !== undefined && toIso(fixedEnd ?? checkIn) !== (checkOut === undefined ? toIso(checkIn) : toIso(checkOut))) setField('checkOut', fixedEnd === undefined ? '' : toIso(fixedEnd));
+  }, [blockedDays, range, isInclusive, startRule, setField]);
   const handleEscape = useCallback(() => onClose(), [onClose]);
   useFocusTrap(dialogRef, handleEscape);
   useScrollLock(true);
@@ -73,6 +88,8 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
     form.setField('packageId', packageId);
     const offer = offers.find((candidate) => candidate.id === packageId);
     if (offer?.packageCategory !== undefined) form.setField('kind', offer.packageCategory);
+    const firstProfile = offer?.details?.pricing.mode === 'profile' ? offer.details.pricing.profiles[0]?.key : undefined;
+    form.setField('priceOptionKey', firstProfile ?? '');
   }
 
   function handlePhoneChange(raw: string): void {
@@ -128,11 +145,17 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                     <SelectMenu id="portalPackage" label="Pacote" value={values.packageId} options={packageOptions} onChange={handlePackageChange} />
                   </PortalField>
                   <div className="form-field">
-                    <DateRangePicker id="portalDates" label={values.kind === 'event' ? 'Data do evento' : 'Datas'} range={range} isCheckOutOptional={values.kind === 'event'} blockedDays={blockedDays} isCompact
+                    <DateRangePicker id="portalDates" label={values.kind === 'event' ? 'Data do evento' : 'Datas'} range={range} isCheckOutOptional={values.kind === 'event'} blockedDays={blockedDays} isCompact startRule={startRule}
                       onChange={(next) => { form.setField('checkIn', next.checkIn === undefined ? '' : toIso(next.checkIn)); form.setField('checkOut', next.checkOut === undefined ? '' : toIso(next.checkOut)); }} />
                     <span className="field-error" id="checkInError" role="alert">{errors.checkIn ?? ''}</span>
                     <span className="field-error" id="checkOutError" role="alert">{errors.checkOut ?? ''}</span>
                   </div>
+                  {profiles.length > 0 && (
+                    <PortalField id="portalPriceOption" label="Opção" icon="heart" error={undefined}>
+                      <SelectMenu id="portalPriceOption" label="Opção" value={values.priceOptionKey} options={profiles.map((profile) => ({ id: profile.key, label: `${profile.label} · ${formatBrl(profile.priceCents)}` }))} onChange={(key) => form.setField('priceOptionKey', key)} />
+                    </PortalField>
+                  )}
+                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={values.priceOptionKey} />
                   <PortalField id="guests" label="Pessoas" icon="users" error={errors.guests}>
                     <input id="guests" type="number" inputMode="numeric" min={1} value={values.guests} aria-invalid={errors.guests !== undefined} aria-describedby="guestsError" onChange={(event) => form.setField('guests', event.target.value)} />
                   </PortalField>

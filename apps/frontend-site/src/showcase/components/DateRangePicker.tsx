@@ -8,6 +8,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import { usePopover } from '../hooks/usePopover';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { addDays, diffInDays, formatDayMonth, formatFullDate, formatRangeLabel, pluralize, toIso, today } from '../stayDates';
+import type { StartRule } from '../packageCalendar';
 import { DateRangeMonth } from './DateRangeMonth';
 import { Icon } from './Icon';
 
@@ -33,6 +34,8 @@ type DateRangePickerProps = {
   readonly isDayClosed?: (date: Date) => boolean;
   // Where the calendar opens while nothing is chosen (default: today).
   readonly startMonth?: Date | undefined;
+  // Package rules (spec 006): only the allowed start days can be picked, and a fixed length closes the range on the first tap.
+  readonly startRule?: StartRule | undefined;
 };
 
 function startOfMonth(date: Date): Date {
@@ -50,7 +53,7 @@ function summaryOf(checkIn: Date | undefined, checkOut: Date | undefined): strin
 
 // The prototype's date range picker (docs/preview date-range-picker.js + date-range-markup.js): trigger, Entrada/Saída
 // tabs, quick picks, months with national holidays, hover preview and a bottom sheet on narrow screens.
-export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional = false, blockedDays = NO_BLOCKED_DAYS, openSignal = 0, isCompact = false, isSingleDate = false, isDayClosed, startMonth }: DateRangePickerProps): ReactNode {
+export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional = false, blockedDays = NO_BLOCKED_DAYS, openSignal = 0, isCompact = false, isSingleDate = false, isDayClosed, startMonth, startRule }: DateRangePickerProps): ReactNode {
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -62,7 +65,8 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   const [focusDate, setFocusDate] = useState(() => checkIn ?? today());
   const [hover, setHover] = useState<Date | undefined>(undefined);
   const [edge, setEdge] = useState<'in' | 'out'>('in');
-  const picks = useMemo<readonly QuickPick[]>(() => (popover.isOpen ? listQuickPicks() : []), [popover.isOpen]);
+  const isFixedLength = startRule?.endFor !== undefined;
+  const picks = useMemo<readonly QuickPick[]>(() => (popover.isOpen && !isFixedLength ? listQuickPicks() : []), [popover.isOpen, isFixedLength]);
   const monthCount = isWide && !isCompact ? 2 : 1;
   const isComplete = checkIn !== undefined && (checkOut !== undefined || isCheckOutOptional || isSingleDate);
   const value = isSingleDate && checkIn !== undefined ? formatFullDate(checkIn) : formatRangeLabel(checkIn, checkOut);
@@ -81,6 +85,8 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   // While choosing the end, days past the first held night are out of reach; a day before the start restarts the range.
   function isBlocked(date: Date): boolean {
     if (isDayClosed?.(date) === true) return true;
+    const isChoosingStart = edge === 'in' || checkIn === undefined || checkOut !== undefined || isFixedLength;
+    if (startRule !== undefined && isChoosingStart && !startRule.isAllowed(date)) return true;
     return edge === 'out' && checkIn !== undefined && checkOut === undefined && lastEnd !== undefined && date > lastEnd;
   }
 
@@ -114,6 +120,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   function handlePick(date: Date): void {
     setFocusDate(date);
     if (isSingleDate) return commit({ checkIn: date, checkOut: undefined });
+    if (startRule?.endFor !== undefined) return commit({ checkIn: date, checkOut: startRule.endFor(date) });
     if (edge === 'out' && checkIn !== undefined && date > checkIn) return commit({ checkIn, checkOut: date });
     setEdge('out');
     onChange({ checkIn: date, checkOut: undefined });

@@ -100,7 +100,7 @@ export function buildWhatsAppDocumentsRoutes(dependencies: WhatsAppDocumentsDepe
       method: 'POST', path: '/v1/preview/media', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.SIMULATOR_USE, tag: 'Simulador', summary: 'Guarda o arquivo que o cliente de teste vai "enviar"',
       bodySchema: previewUploadSchema,
       handler: async (context) => {
-        if (!whatsapp.isSimulator || !whatsapp.module.previewMedia) throw new SimulatorDisabledError();
+        if (!whatsapp.simulator || !whatsapp.module.previewMedia) throw new SimulatorDisabledError();
         const { base64, mimeType, filename } = context.body;
         if (!ALLOWED_PREVIEW_MIME.test(mimeType)) throw new ValidationError('Use uma imagem, PDF ou áudio.');
         const buffer = Buffer.from(base64, 'base64');

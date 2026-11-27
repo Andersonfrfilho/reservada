@@ -2,7 +2,7 @@
 import { and, count, desc, eq, ilike, or } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { environment, isSimulatorEnabled } from '@/config/environment';
+import { environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
 import { InvalidCredentialsError as ModuleInvalidCredentialsError, NotAuthenticatedError, type UserSession } from '@adatechnology/user-contracts';
 import { parseRefreshCookieValue, type UserModule } from '@adatechnology/user-module';
@@ -36,6 +36,8 @@ export type StaffRoutesDependencies = {
   readonly userModule: UserModule;
   readonly staffUsersService: StaffUsersService;
   readonly tenantsService: TenantsService;
+  // The panel shows the test simulator only when the API mounts its routes.
+  readonly isSimulatorEnabled: boolean;
 };
 
 function requireStaff(context: RequestContext<unknown, unknown>): StaffPrincipal {
@@ -49,7 +51,7 @@ export function actorOf(context: RequestContext<unknown, unknown>): { tenantId: 
 }
 
 export function buildStaffRoutes(dependencies: StaffRoutesDependencies): RouteDefinition[] {
-  const { userModule, staffUsersService, tenantsService, database } = dependencies;
+  const { userModule, staffUsersService, tenantsService, database, isSimulatorEnabled } = dependencies;
   const { useCases } = userModule;
   const lockout = new LoginLockoutService(database, environment.JWT_SECRET);
 

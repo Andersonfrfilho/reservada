@@ -1,8 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { createHmac } from 'node:crypto';
-
 import type { Application } from '@/app';
 import type { MessagePayloadView } from '@/modules/whatsapp/conversationViews';
+import { deliverSimulatorInbound } from '@/modules/whatsapp/simulatorIngress';
 
 import type { DemoPerson } from './demoPeople';
 import { toPreviewNumber } from './demoPeople';
@@ -10,7 +9,6 @@ import { toPreviewNumber } from './demoPeople';
 type PreviewCommand = Parameters<Application['whatsapp']['module']['webhook']['buildPreviewPayload']>[0];
 type ChatOption = { readonly id: string; readonly title: string };
 
-const SIGNATURE_PREFIX = 'sha256=';
 const RECENT_BOT_MESSAGES = 3;
 const MAXIMUM_PAGES = 8;
 const MAXIMUM_REPORTED_IDS = 12;
@@ -116,11 +114,6 @@ export class DemoChat {
   }
 
   private async deliver(command: PreviewCommand): Promise<void> {
-    const { whatsapp } = this.params.application;
-    const payload = whatsapp.module.webhook.buildPreviewPayload(command, { profileName: this.params.person.name });
-    const rawBody = JSON.stringify(payload);
-    const signatureHeader = `${SIGNATURE_PREFIX}${createHmac('sha256', whatsapp.appSecret).update(rawBody).digest('hex')}`;
-    await whatsapp.module.webhook.receive.execute({ companyId: this.params.tenantId, rawBody, signatureHeader });
-    await whatsapp.worker.drain();
+    await deliverSimulatorInbound({ whatsapp: this.params.application.whatsapp, companyId: this.params.tenantId, command, profileName: this.params.person.name });
   }
 }

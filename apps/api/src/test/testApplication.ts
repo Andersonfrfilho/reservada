@@ -44,6 +44,8 @@ export type TestResponse = { status: number; body: Record<string, unknown>; head
 export type TestContext = {
   readonly application: Application;
   readonly sent: SentMessage[];
+  // Every request the fake Graph received (path), including media uploads: a contact that must not reach Meta leaves it empty.
+  readonly graphRequests: string[];
   // `remaining`: Graph answers 503 (a Meta refusal, never retried); `connectionDrops`: the request never reaches the Graph (a network failure, retried).
   readonly failures: { remaining: number; connectionDrops: number };
   readonly request: (params: RequestParams) => Promise<TestResponse>;
@@ -111,10 +113,11 @@ function toSentMessage(message: GraphMessage): SentMessage {
 }
 
 // Stands in for the Graph API (config.baseUrl): records every send and fails on demand.
-function startFakeGraph(params: { readonly sent: SentMessage[]; readonly failures: { remaining: number; connectionDrops: number } }) {
+function startFakeGraph(params: { readonly sent: SentMessage[]; readonly graphRequests: string[]; readonly failures: { remaining: number; connectionDrops: number } }) {
   return Bun.serve({
     port: 0,
     fetch: async (request) => {
+      params.graphRequests.push(new URL(request.url).pathname);
       if (params.failures.remaining > 0) {
         params.failures.remaining -= 1;
         return Response.json({ error: { message: 'unavailable', code: 2 } }, { status: 503 });
@@ -131,7 +134,8 @@ export async function createTestContext(options: { readonly now?: () => Date; re
   await resetDatabase();
   const sent: SentMessage[] = [];
   const failures = { remaining: 0, connectionDrops: 0 };
-  const graph = startFakeGraph({ sent, failures });
+  const graphRequests: string[] = [];
+  const graph = startFakeGraph({ sent, graphRequests, failures });
   const graphBaseUrl = `http://localhost:${graph.port}`;
   const realFetch = globalThis.fetch;
   globalThis.fetch = Object.assign((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
@@ -172,7 +176,7 @@ export async function createTestContext(options: { readonly now?: () => Date; re
     return (response.body['data'] as { accessToken: string }).accessToken;
   }
 
-  return { application, sent, failures, request, loginAsOwner, stop: async () => { globalThis.fetch = realFetch; await graph.stop(true); } };
+  return { application, sent, graphRequests, failures, request, loginAsOwner, stop: async () => { globalThis.fetch = realFetch; await graph.stop(true); } };
 }
 
 export function dataOf<TValue>(body: Record<string, unknown>): TValue {

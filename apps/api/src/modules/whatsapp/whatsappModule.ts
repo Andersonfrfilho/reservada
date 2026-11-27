@@ -5,7 +5,7 @@ import { createMetaWhatsAppModule, type MetaWhatsAppModule, type MetaWhatsAppMod
 import type { FlowRunnerConfig, FlowTextResolver } from '@adatechnology/meta-whatsapp-module';
 import { PREVIEW_MEDIA_ID_PREFIX } from '@adatechnology/meta-whatsapp-contracts';
 
-import { WHATSAPP_MODE, type Environment } from '@/config/environment';
+import { WHATSAPP_MODE, isSimulatorAvailable, type Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
 import type { RealtimeHub } from '@/infra/http/realtimeHub';
 import type { BotTextKey } from '@/modules/bot/shared/botTexts.constant';
@@ -27,6 +27,7 @@ import { createOrderTimeValidator } from './flows/orderActions';
 import { createGuestLimitValidator } from './flows/reservationActions';
 import { registerBotFlows } from './flows/registerBotFlows';
 import { FLOW_KEY } from './starterFlows';
+import type { SimulatorIngress } from './simulatorIngress';
 import { createRealtimeBridge, createWhatsAppHooks, type WhatsAppHooksDependencies } from './whatsappHooks';
 
 const SIMULATOR_CREDENTIAL = 'simulator';
@@ -35,7 +36,10 @@ const NAMELESS_GREETING = 'tudo bem';
 export type WhatsAppModule = {
   readonly module: MetaWhatsAppModule;
   readonly worker: InboundWorker;
+  // WHATSAPP_MODE=simulator: no real channel at all (no webhook, nothing leaves for Meta).
   readonly isSimulator: boolean;
+  // Present only where the staff test simulator is mounted (never in production); in meta mode it is a second module with its own per-boot secret.
+  readonly simulator: SimulatorIngress | undefined;
   // Conversation files (inbound media, simulator uploads): bytes in Postgres, downloads by short-lived signed link.
   readonly mediaStorage: PostgresMediaStorage;
   // Signs simulator deliveries; random per boot in simulator mode, so nothing outside this process can forge one.
@@ -133,26 +137,28 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
   };
 }
 
+function buildSimulatorConfig(params: CreateWhatsAppModuleParams): MetaWhatsAppModuleConfig {
+  const realConfig = buildConfig(params);
+  return { ...realConfig, webhookVerifyToken: randomBytes(24).toString('hex'), appSecret: randomBytes(32).toString('hex') };
+}
+
 export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsAppModule {
   const { database } = params;
   const config = buildConfig(params);
   let createdModule: MetaWhatsAppModule | undefined;
   const mediaStorage = new PostgresMediaStorage(database, config.appSecret);
   const isSimulator = params.environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR;
-  const module = createMetaWhatsAppModule({
+  const isSimulatorMounted = isSimulatorAvailable(params.environment);
+  const moduleParts = {
     db: database,
-    config,
     nonceStore: createPostgresNonceStore(database),
-    providers: {
-      inboundQueue: createPostgresInboundQueue(database),
-      objectStorage: mediaStorage,
-      realtime: createRealtimeBridge({ database, realtimeHub: params.realtimeHub }),
-    },
+    providers: { inboundQueue: createPostgresInboundQueue(database), objectStorage: mediaStorage, realtime: createRealtimeBridge({ database, realtimeHub: params.realtimeHub }) },
     features: {
       flowRunner: buildFlowRunner(params),
-      previewContacts: isSimulator,
-      // Simulator only: lets the test customer "send" a file; never on in staging or production with the real Meta.
-      previewMedia: isSimulator,
+      // Test numbers (leading 0) are answered by the preview channel and never reach Meta; real numbers still go to Meta.
+      previewContacts: isSimulatorMounted,
+      // The test customer can "send" a file (stored here, never downloaded from Meta); off in production.
+      previewMedia: isSimulatorMounted,
     },
     hooks: createWhatsAppHooks({
       database, contactsRepository: params.contactsRepository,
@@ -163,11 +169,26 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
         if (stored && media.sourceMediaId.startsWith(PREVIEW_MEDIA_ID_PREFIX)) await restoreSimulatorMimeType({ database, uploadId: stored.uploadId, mimeType: media.mimeType });
       },
     }),
-  });
+  };
+  const module = createMetaWhatsAppModule({ ...moduleParts, config });
   createdModule = module;
   registerBotFlows({
     module, services: { ...params.services, database, realtimeHub: params.realtimeHub, contactsRepository: params.contactsRepository, botTexts: params.botTexts, now: params.now ?? (() => new Date()), siteUrl: buildSiteUrl(params.environment), tenantsService: params.tenantsService },
   });
   const worker = new InboundWorker({ database, process: (job) => module.webhook.processInboundDispatch.execute(job) });
-  return { module, worker, isSimulator, mediaStorage, appSecret: config.appSecret };
+  return { module, worker, isSimulator, simulator: buildSimulatorIngress({ params, moduleParts, mainModule: module, config, isSimulatorMounted }), mediaStorage, appSecret: config.appSecret };
+}
+
+// Meta mode keeps its own secret; the simulator signs with a separate module that only receives (the worker of the main module processes the queue).
+function buildSimulatorIngress(input: {
+  readonly params: CreateWhatsAppModuleParams;
+  readonly moduleParts: Omit<Parameters<typeof createMetaWhatsAppModule>[0], 'config'>;
+  readonly mainModule: MetaWhatsAppModule;
+  readonly config: MetaWhatsAppModuleConfig;
+  readonly isSimulatorMounted: boolean;
+}): SimulatorIngress | undefined {
+  if (!input.isSimulatorMounted) return undefined;
+  if (input.params.environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR) return { module: input.mainModule, appSecret: input.config.appSecret };
+  const simulatorConfig = buildSimulatorConfig(input.params);
+  return { module: createMetaWhatsAppModule({ ...input.moduleParts, config: simulatorConfig }), appSecret: simulatorConfig.appSecret };
 }

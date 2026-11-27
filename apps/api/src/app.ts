@@ -236,7 +236,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const botFlows = createBotFlowsEnsurer({ module: whatsapp.module, botSettings });
 
   const routes: RouteDefinition[] = [
-    ...buildStaffRoutes({ database, userModule, staffUsersService, tenantsService }),
+    ...buildStaffRoutes({ database, userModule, staffUsersService, tenantsService, isSimulatorEnabled: whatsapp.simulator !== undefined }),
     ...buildStaffAvatarRoutes({ database, staffUsersService }),
     ...buildConversationsRoutes({ conversationsService, realtimeHub }),
     ...buildWhatsAppRoutes({ environment, database, whatsapp, conversationsService, tenantsService, ensureBotFlows: botFlows.ensureOnce }),

@@ -41,6 +41,8 @@ export function buildWhatsAppConnectionRoutes(dependencies: WhatsAppConnectionDe
         return {
           data: {
             mode: whatsapp.isSimulator ? 'simulator' : 'meta',
+            // Real line on and, outside production, the test simulator beside it (test numbers never reach Meta).
+            isSimulatorEnabled: whatsapp.simulator !== undefined,
             apiVersion: environment.META_API_VERSION,
             webhookUrl: whatsapp.isSimulator ? null : `${environment.PUBLIC_BASE_URL.replace(/\/$/, '')}${WEBHOOK_PATH}`,
             credentials: whatsapp.isSimulator ? null : {

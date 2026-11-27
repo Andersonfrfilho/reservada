@@ -28,6 +28,8 @@ const environmentSchema = z
     META_ACCESS_TOKEN: z.string().min(1).optional(),
     META_PHONE_NUMBER_ID: z.string().min(1).optional(),
     META_API_VERSION: z.string().default('v21.0'),
+    // Test simulator next to the real channel; on by default outside production, never in production (see isSimulatorAvailable).
+    SIMULATOR_ENABLED: z.enum(['true', 'false']).optional(),
     DEFAULT_TENANT_SLUG: z.string().min(1),
     SEED_OWNER_EMAIL: z.string().email().optional(),
     SEED_OWNER_PASSWORD: z.string().min(8).optional(),
@@ -94,5 +96,10 @@ export function parseEnvironment(source: Record<string, string | undefined>): En
 
 export const environment: Environment = parseEnvironment(process.env);
 
-export const isSimulatorEnabled = environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR;
+// The staff test simulator exists only outside production: always in simulator mode, and beside the real Meta channel unless SIMULATOR_ENABLED=false.
+export function isSimulatorAvailable(value: { readonly NODE_ENV: string; readonly APP_ENV?: AppEnvironment | undefined; readonly WHATSAPP_MODE: string; readonly SIMULATOR_ENABLED?: string | undefined }): boolean {
+  if (resolveAppEnvironment(value) === 'production') return false;
+  if (value.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR) return true;
+  return value.SIMULATOR_ENABLED !== 'false';
+}
 export { EMAIL_MODE, EMAIL_PROVIDER, WHATSAPP_MODE };

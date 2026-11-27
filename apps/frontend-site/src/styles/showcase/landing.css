@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
 /* Ported from the approved prototype, scoped under .showcase. */
-.showcase .site-nav { position: sticky; top: var(--banner-h); z-index: 900; display: flex; align-items: center; gap: 12px; padding: 14px 24px; background: rgba(255, 248, 244, 0.94); backdrop-filter: blur(8px); border-bottom: 1px solid transparent; transition: padding 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease; }
+.showcase .site-nav { position: sticky; top: var(--banner-h); z-index: 900; display: flex; align-items: center; gap: 12px; padding: 14px 24px; background: color-mix(in srgb, var(--cream, #fff8f4) 94%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid transparent; transition: padding 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease; }
 .showcase .site-nav.is-scrolled { padding-top: 6px; padding-bottom: 6px; border-color: var(--line); box-shadow: 0 8px 24px rgba(13, 74, 76, 0.12); }
 .showcase .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; color: var(--teal-deep); text-decoration: none; }
 .showcase .logo-mark { height: 48px; width: auto; transition: height 0.3s ease; }
@@ -14,10 +14,10 @@
 .showcase .hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, rgba(8, 52, 54, 0.92) 0%, rgba(13, 74, 76, 0.78) 45%, rgba(13, 74, 76, 0.45) 100%); }
 .showcase .hero-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transform-origin: center; will-change: transform; animation: ken-burns 25s ease-in-out infinite alternate; }
 @keyframes ken-burns { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.08) translate(-1%, -1%); } }
-.showcase .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--peach); }
+.showcase .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-text, var(--peach)); }
 .showcase .eyebrow-dark { display: inline-block; margin-bottom: 10px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--teal-dark); }
 .showcase .hero h1 { font-size: clamp(2.8rem, 8vw, 5.4rem); line-height: 0.98; letter-spacing: -0.03em; margin-bottom: 14px; }
-.showcase .hero-lead { font-size: clamp(1.2rem, 3vw, 1.6rem); font-weight: 500; color: var(--peach); margin-bottom: 18px; }
+.showcase .hero-lead { font-size: clamp(1.2rem, 3vw, 1.6rem); font-weight: 500; color: var(--accent-text, var(--peach)); margin-bottom: 18px; }
 .showcase .hero-facts { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .showcase .hero-facts li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.28); font-weight: 500; }
 .showcase .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
@@ -32,7 +32,7 @@
   .showcase .hero-logo { animation-delay: 0.5s; }
 }
 
-.showcase .availability { position: relative; z-index: 2; max-width: none; margin: -70px auto 0; padding: 26px; border-radius: 24px; background: #fff; box-shadow: var(--shadow); width: min(var(--container-width), calc(100% - 32px)); }
+.showcase .availability { position: relative; z-index: 2; max-width: none; margin: -70px auto 0; padding: 26px; border-radius: 24px; background: var(--surface, #fff); box-shadow: var(--shadow); width: min(var(--container-width), calc(100% - 32px)); }
 .showcase .availability h2 { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; color: var(--teal-deep); font-size: 1.4rem; }
 .showcase .availability-form { display: grid; grid-template-columns: 1.7fr 1fr auto; gap: 14px; align-items: end; }
 .showcase .submit-button { min-height: 52px; }
@@ -54,7 +54,7 @@
 .showcase .card-actions { display: flex; gap: 10px; align-items: center; }
 .showcase .card-actions .btn { flex: 1; }
 .showcase .tags { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
-.showcase .tags li { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: #fff; color: var(--teal-deep); font-size: 0.8rem; font-weight: 600; }
+.showcase .tags li { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: var(--surface, #fff); color: var(--teal-deep); font-size: 0.8rem; font-weight: 600; }
 .showcase .tags .chip-weekend { background: var(--amber); color: var(--amber-ink); }
 .showcase .result-card:hover, .showcase .chalet-card:hover { transform: translateY(-4px); box-shadow: 0 16px 34px rgba(13, 74, 76, 0.18); }
 .showcase .result-card:hover img, .showcase .chalet-card:hover img, .showcase .house-card:hover img, .showcase .media:hover img { transform: scale(1.06); }
@@ -70,7 +70,7 @@
 .showcase .media { overflow: hidden; border-radius: var(--radius); background: var(--teal-tint); }
 .showcase .media img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
 .showcase .media-tall { min-height: 320px; }
-.showcase .house-card { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: center; padding: 16px; border-radius: 24px; background: #fff; box-shadow: var(--shadow); overflow: hidden; }
+.showcase .house-card { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: center; padding: 16px; border-radius: 24px; background: var(--surface, #fff); box-shadow: var(--shadow); overflow: hidden; }
 .showcase .house-card .media { min-height: 300px; height: 100%; }
 .showcase .house-body { display: grid; gap: 12px; justify-items: start; }
 .showcase .house-body h3 { font-size: 1.7rem; margin: 0; color: var(--teal-deep); }
@@ -78,7 +78,7 @@
 .showcase .price strong { font-size: 1.4rem; color: var(--teal-deep); }
 
 .showcase .chalet-grid { display: grid; gap: 16px; margin-top: 20px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
-.showcase .chalet-card { display: flex; flex-direction: column; overflow: hidden; border-radius: 18px; background: #fff; border: 1px solid var(--line); transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.7s ease; }
+.showcase .chalet-card { display: flex; flex-direction: column; overflow: hidden; border-radius: 18px; background: var(--surface, #fff); border: 1px solid var(--line); transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.7s ease; }
 .showcase .chalet-card .media { border-radius: 0; aspect-ratio: 3 / 2; }
 .showcase .chalet-body { display: grid; gap: 10px; padding: 12px 14px 14px; flex: 1; align-content: start; }
 .showcase .chalet-card h3 { margin: 0; font-size: 1.1rem; color: var(--teal-deep); }
@@ -90,12 +90,12 @@
 .showcase .icon-list { padding: 0; margin: 16px 0 24px; list-style: none; display: grid; gap: 12px; }
 .showcase .icon-list li { display: flex; align-items: center; gap: 12px; font-weight: 500; }
 .showcase .icon-list .icon { box-sizing: content-box; padding: 8px; border-radius: 12px; background: var(--teal-dark); color: #fff; }
-.showcase .section-warm .icon-list .icon { background: #fff; color: var(--teal-dark); }
+.showcase .section-warm .icon-list .icon { background: var(--surface, #fff); color: var(--teal-dark); }
 
 .showcase .values { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .showcase .values article { padding: 24px; border-radius: 20px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.25); }
 .showcase .value-icon { display: inline-grid; place-items: center; width: 52px; height: 52px; margin-bottom: 12px; border-radius: 16px; background: var(--peach); color: var(--teal-deep); }
-.showcase .values h3 { font-size: 1.3rem; margin-bottom: 6px; color: var(--peach); }
+.showcase .values h3 { font-size: 1.3rem; margin-bottom: 6px; color: var(--accent-text, var(--peach)); }
 .showcase .values p { margin: 0; }
 
 .showcase .landing-footer { display: grid; justify-items: center; gap: 12px; padding: 40px 16px 32px; background: var(--peach); }

@@ -56,9 +56,9 @@
   font-weight: 600; text-decoration: none; transition: transform 0.15s ease, background-color 0.15s ease;
 }
 .showcase .btn:hover { transform: translateY(-1px); }
-.showcase .btn-primary { background: var(--teal-dark); color: #fff; }
+.showcase .btn-primary { background: var(--teal-dark); color: var(--on-primary, #fff); }
 .showcase .btn-primary:hover { background: var(--teal-deep); }
-.showcase .btn-light { background: var(--peach); color: var(--teal-deep); }
+.showcase .btn-light { background: var(--accent-text, var(--peach)); color: var(--on-light, var(--teal-deep)); }
 .showcase .btn-ghost { background: transparent; color: var(--teal-dark); border-color: var(--teal-dark); }
 
 .showcase .site-footer { padding: 28px 16px; text-align: center; color: var(--ink-soft); font-size: 0.9rem; }
@@ -83,7 +83,7 @@
 .showcase .rich-receipt dt { color: var(--ink-soft); }
 .showcase .rich-receipt dd { margin: 0; font-weight: 600; text-align: right; }
 .showcase .rich-pix code { display: block; padding: 8px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.06); font-size: 0.72rem; line-height: 1.4; word-break: break-all; max-height: 4.4em; overflow: hidden; }
-.showcase .rich-copy { margin-top: 8px; min-height: 40px; width: 100%; border: 1px solid var(--teal-dark); background: #fff; color: var(--teal-dark); border-radius: 10px; font-weight: 600; }
+.showcase .rich-copy { margin-top: 8px; min-height: 40px; width: 100%; border: 1px solid var(--teal-dark); background: var(--surface, #fff); color: var(--teal-dark); border-radius: 10px; font-weight: 600; }
 .showcase .rich-copy:hover { background: var(--teal-tint); }
 
 @media (prefers-reduced-motion: reduce) {

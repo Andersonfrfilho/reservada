@@ -4,7 +4,7 @@
 .showcase .offer-grid { display: grid; gap: 18px; margin-top: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); align-items: stretch; }
 .showcase .button-row { display: flex; flex-wrap: wrap; gap: 10px; }
 
-.showcase .offer-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 20px; background: #fff; border: 1px solid var(--line); transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.7s ease; }
+.showcase .offer-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 20px; background: var(--surface, #fff); border: 1px solid var(--line); transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.7s ease; }
 .showcase .offer-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
 .showcase .offer-card.is-preferred { border: 2px solid var(--teal-dark); }
 

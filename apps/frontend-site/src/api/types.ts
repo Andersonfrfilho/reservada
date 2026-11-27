@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { PackageDetails } from '../../../api/src/shared/booking/packageDetails.types';
-import type { RuntimeTheme } from '../lib/applyTheme';
+import type { PresetColors, RuntimeTheme } from '../lib/applyTheme';
 
 export type ReservationKind = 'lodging' | 'event';
 export type GuestReservationKind = ReservationKind | 'restaurant';
@@ -73,10 +73,14 @@ export type PhotoDetail = { readonly altText: string; readonly focalPoint: { rea
 
 export type SiteBrand = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>>;
 
+export type ThemePresetOption = { readonly id: string; readonly label: string; readonly tokens: PresetColors };
+
 export type SiteData = SitePresentation & {
   readonly name: string;
   readonly brand: SiteBrand;
   readonly theme?: RuntimeTheme;
+  // Palettes to compare on staging; the API sends none in production.
+  readonly themePresets?: readonly ThemePresetOption[];
   readonly photos: { readonly hero: readonly string[]; readonly gallery: readonly string[] };
   // Parallel to `photos`: alt text and focal point set in the panel's photo editor (absent on older payloads).
   readonly photoDetails?: { readonly hero: readonly PhotoDetail[]; readonly gallery: readonly PhotoDetail[] };

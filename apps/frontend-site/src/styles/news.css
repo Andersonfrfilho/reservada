@@ -2,7 +2,7 @@
 /* News list and post in the prototype's design system: its tokens, cards, chips and pager. */
 .showcase .news-page { --adc-accent: var(--teal-dark); --adc-text: var(--ink); --adc-muted: var(--ink-soft); --adc-border: var(--line); --adc-font-body: var(--font-body, 'Space Grotesk', system-ui, sans-serif); --adc-font-title: 'Fraunces', Georgia, serif; }
 .showcase .news-lead { margin: -8px 0 22px; max-width: 60ch; color: var(--ink-soft); font-size: 1.05rem; }
-.showcase .news-state { display: grid; justify-items: center; gap: 10px; margin: 28px 0; padding: 40px 16px; border: 1px dashed var(--line); border-radius: 20px; background: #fff; color: var(--ink-soft); text-align: center; }
+.showcase .news-state { display: grid; justify-items: center; gap: 10px; margin: 28px 0; padding: 40px 16px; border: 1px dashed var(--line); border-radius: 20px; background: var(--surface, #fff); color: var(--ink-soft); text-align: center; }
 .showcase .news-state p { margin: 0; }
 .showcase .news-tags-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 22px; }
 .showcase .news-tags-label { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
@@ -54,7 +54,7 @@
 .showcase .news-share { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 16px 0 8px; border-top: 1px solid var(--line); }
 .showcase .news-share h2 { margin: 0; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
 .showcase .news-share-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.showcase .news-share-button { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--line); border-radius: 50%; background: #fff; color: var(--teal-deep); text-decoration: none; transition: background-color 0.15s ease-out, color 0.15s ease-out; }
+.showcase .news-share-button { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--line); border-radius: 50%; background: var(--surface, #fff); color: var(--teal-deep); text-decoration: none; transition: background-color 0.15s ease-out, color 0.15s ease-out; }
 .showcase .news-share-button:hover { background: var(--teal-dark); border-color: var(--teal-dark); color: #fff; }
 .showcase .news-share-button .icon { width: 20px; height: 20px; vertical-align: 0; }
 .showcase .news-share .share-feedback { flex-basis: 100%; }

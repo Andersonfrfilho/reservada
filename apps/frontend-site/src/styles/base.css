@@ -38,7 +38,7 @@ button { cursor: pointer; }
 }
 .btn:hover:not(:disabled) { transform: translateY(-1px); }
 .btn:disabled { opacity: 0.6; cursor: progress; }
-.btn-primary { background: var(--teal-dark); color: #fff; }
+.btn-primary { background: var(--teal-dark); color: var(--on-primary, #fff); }
 .btn-primary:hover:not(:disabled) { background: var(--teal-deep); }
 .btn-ghost { background: transparent; color: var(--teal-dark); border-color: var(--teal-dark); }
 .btn-block { width: 100%; min-height: 54px; font-size: 1.05rem; }

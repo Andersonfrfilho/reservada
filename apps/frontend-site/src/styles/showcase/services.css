@@ -3,7 +3,7 @@
 .showcase .calendar-menu { position: relative; display: inline-block; }
 .showcase .calendar-menu [data-calendar-toggle] .icon:last-child { width: 14px; height: 14px; transition: transform 0.18s ease-out; }
 .showcase .calendar-menu [aria-expanded="true"] .icon:last-child { transform: rotate(180deg); }
-.showcase .calendar-options { position: absolute; left: 0; top: calc(100% + 6px); z-index: 50; display: grid; min-width: 250px; padding: 6px; border-radius: 14px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); }
+.showcase .calendar-options { position: absolute; left: 0; top: calc(100% + 6px); z-index: 50; display: grid; min-width: 250px; padding: 6px; border-radius: 14px; background: var(--surface, #fff); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .showcase .calendar-options[hidden] { display: none; }
 .showcase .calendar-options [role="menuitem"] { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--teal-deep); font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
 .showcase .calendar-options [role="menuitem"]:hover, .showcase .calendar-options [role="menuitem"]:focus-visible { background: var(--teal-tint); }
@@ -20,7 +20,7 @@
 .showcase .distance-drive, .showcase .distance-fallback, .showcase .distance-loading { color: var(--ink); }
 .showcase .distance-route { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 600; }
 .showcase .distance-privacy { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.8rem; color: var(--ink-soft); }
-.showcase .location-card { display: grid; gap: 14px; padding: 22px; border-radius: 20px; background: #fff; border: 1px solid var(--line); }
+.showcase .location-card { display: grid; gap: 14px; padding: 22px; border-radius: 20px; background: var(--surface, #fff); border: 1px solid var(--line); }
 .showcase .location-card h3 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--teal-deep); }
 .showcase .location-card > p { margin: 0; color: var(--ink-soft); }
 .showcase .booking-box .distance-widget { padding-top: 12px; border-top: 1px solid var(--line); }

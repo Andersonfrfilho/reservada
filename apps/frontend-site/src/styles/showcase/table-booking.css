@@ -26,7 +26,7 @@
 .showcase .checkout-stage.is-wide { max-width: none; }
 .showcase .step-track { display: flex; gap: 8px; margin: 0; padding: 12px 20px; list-style: none; border-bottom: 1px solid var(--line); }
 .showcase .step-track li { display: flex; flex: 1; align-items: center; gap: 8px; min-height: 44px; color: var(--ink-soft); font-weight: 600; }
-.showcase .step-number { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border: 1.5px solid var(--line); border-radius: 50%; background: #fff; font-size: 0.85rem; }
+.showcase .step-number { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border: 1.5px solid var(--line); border-radius: 50%; background: var(--surface, #fff); font-size: 0.85rem; }
 .showcase .step-track .is-current { color: var(--teal-deep); }
 .showcase .step-track .is-current .step-number { border-color: var(--teal-dark); background: var(--teal-dark); color: #fff; }
 .showcase .step-track .is-done .step-number { border-color: var(--teal-dark); background: var(--teal-tint); color: var(--teal-deep); }
@@ -41,7 +41,7 @@
 .showcase .dish-search input:focus { border-color: var(--teal); }
 .showcase .dish-summary { display: none; }
 .showcase .dish-summary h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--teal-deep); }
-.showcase .dish-summary-bar { position: sticky; bottom: -24px; z-index: 2; margin: 0 -20px -24px; border-top: 1px solid var(--line); background: #fff; box-shadow: 0 -6px 16px rgba(13, 74, 76, 0.08); }
+.showcase .dish-summary-bar { position: sticky; bottom: -24px; z-index: 2; margin: 0 -20px -24px; border-top: 1px solid var(--line); background: var(--surface, #fff); box-shadow: 0 -6px 16px rgba(13, 74, 76, 0.08); }
 .showcase .dish-summary-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; padding: 8px 20px; border: 0; background: transparent; color: var(--teal-deep); font: inherit; text-align: left; }
 .showcase .dish-summary-toggle span { flex: 1; }
 .showcase .dish-summary-toggle .icon.is-open { transform: rotate(180deg); }
@@ -62,7 +62,7 @@
 .showcase .review-block dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .showcase .review-block .is-wide { grid-column: 1 / -1; }
 .showcase .discard-scrim { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px; border-radius: inherit; background: rgba(8, 40, 40, 0.55); }
-.showcase .discard-card { width: 100%; max-width: 420px; padding: 20px; border-radius: 16px; background: #fff; box-shadow: 0 20px 50px rgba(8, 40, 40, 0.35); }
+.showcase .discard-card { width: 100%; max-width: 420px; padding: 20px; border-radius: 16px; background: var(--surface, #fff); box-shadow: 0 20px 50px rgba(8, 40, 40, 0.35); }
 .showcase .discard-card h3 { margin: 0 0 6px; color: var(--teal-deep); }
 .showcase .discard-card p { margin: 0 0 14px; }
 .showcase .discard-card .checkout-actions { flex-wrap: wrap; }
@@ -90,7 +90,7 @@
 @media (max-width: 479px) {
   .showcase .dish-list.is-grid .dish-row { grid-template-columns: 96px minmax(0, 1fr); }
 }
-.showcase .dish-toolbar { position: sticky; top: 0; z-index: 3; margin: 0 -20px; padding: 6px 20px 10px; background: #fff; }
+.showcase .dish-toolbar { position: sticky; top: 0; z-index: 3; margin: 0 -20px; padding: 6px 20px 10px; background: var(--surface, #fff); }
 .showcase .dish-toolbar .day-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
 @media (min-width: 900px) {
   .showcase .dish-toolbar .day-chips { flex-wrap: wrap; overflow-x: visible; }

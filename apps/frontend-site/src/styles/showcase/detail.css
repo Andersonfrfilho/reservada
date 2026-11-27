@@ -22,13 +22,13 @@
 
 .showcase .detail-layout { display: grid; grid-template-columns: 1fr 340px; gap: 24px; align-items: start; margin-top: 28px; }
 .showcase .detail-main { display: grid; gap: 16px; }
-.showcase .detail-card { padding: 20px; border-radius: 20px; background: #fff; border: 1px solid var(--line); }
+.showcase .detail-card { padding: 20px; border-radius: 20px; background: var(--surface, #fff); border: 1px solid var(--line); }
 .showcase .detail-card h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: 1.15rem; color: var(--teal-deep); }
 .showcase .detail-list { display: grid; gap: 10px 20px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); margin: 0; padding: 0; list-style: none; }
 .showcase .detail-list li { display: flex; align-items: flex-start; gap: 10px; }
 .showcase .detail-list .icon { flex: none; box-sizing: content-box; padding: 6px; border-radius: 10px; background: var(--teal-tint); color: var(--teal-deep); }
 
-.showcase .booking-box { position: sticky; top: calc(var(--banner-h, 0px) + 96px); display: grid; gap: 12px; padding: 20px; border-radius: 20px; background: #fff; box-shadow: var(--shadow); }
+.showcase .booking-box { position: sticky; top: calc(var(--banner-h, 0px) + 96px); display: grid; gap: 12px; padding: 20px; border-radius: 20px; background: var(--surface, #fff); box-shadow: var(--shadow); }
 .showcase .price-list { display: grid; gap: 12px; margin: 0 0 4px; padding: 0; list-style: none; }
 .showcase .price-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .showcase .price-list span { display: grid; font-weight: 600; }

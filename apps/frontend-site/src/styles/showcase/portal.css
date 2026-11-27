@@ -30,7 +30,7 @@
 .showcase .dish-list.is-grid .dish-info, .showcase .dish-list.is-grid .stepper { margin: 0 12px; }
 .showcase .dish-list.is-grid .stepper { justify-self: start; }
 .showcase .dish-list.is-grid .dish-note { grid-column: 1 / -1; margin: 0 12px; width: auto; }
-.showcase .order-footer { display: grid; gap: 8px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; box-shadow: 0 -6px 16px rgba(13, 74, 76, 0.08); }
+.showcase .order-footer { display: grid; gap: 8px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface, #fff); box-shadow: 0 -6px 16px rgba(13, 74, 76, 0.08); }
 .showcase .order-footer .portal-note { margin: 0; }
 .showcase .order-footer-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .showcase .order-total { display: flex; min-width: 0; align-items: center; gap: 8px; margin: 0; color: var(--ink); }
@@ -63,7 +63,7 @@
 .showcase .portal-note.is-refused .icon { color: inherit; }
 .showcase .step-subtitle { margin: 4px 0 8px; font-size: 1.05rem; }
 .showcase .companion-edit-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 12px; }
-.showcase .companion-edit-row { padding: 12px 14px 4px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; }
+.showcase .companion-edit-row { padding: 12px 14px 4px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface, #fff); }
 .showcase .companion-edit-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .showcase .companion-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .showcase .document-stored { display: flex; gap: 8px; align-items: center; }

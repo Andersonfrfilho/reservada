@@ -1,0 +1,43 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { ROUTE_AUTH, defineRoute, type GuestPrincipal, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
+import { createRateLimiter } from '@/infra/http/rateLimiter';
+import { replaceCompanionsSchema } from '@/modules/reservations/reservationCompanion.types';
+import type { ReservationCompanionsService } from '@/modules/reservations/reservationCompanions.service';
+import type { TenantsService } from '@/modules/tenants/tenants.service';
+import { readLocalClock } from '@/shared/time/dates';
+
+const TAG = 'Público';
+const saveLimiter = createRateLimiter({ limit: 30, windowMs: 10 * 60_000 });
+const COMPANIONS_PATH = '/v1/public/:slug/guests/me/reservations/:code/companions';
+
+export type GuestCompanionsRoutesDependencies = {
+  readonly companionsService: ReservationCompanionsService;
+  readonly tenantsService: TenantsService;
+  readonly guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>;
+};
+
+export function buildGuestCompanionsRoutes(dependencies: GuestCompanionsRoutesDependencies): RouteDefinition[] {
+  const { companionsService, tenantsService, guestOf } = dependencies;
+  return [
+    defineRoute({
+      method: 'GET', path: COMPANIONS_PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Acompanhantes da minha reserva',
+      handler: async (context) => {
+        const principal = await guestOf(context);
+        return { data: await companionsService.listForGuest({ tenantId: principal.tenantId, guestAccountId: principal.guestId, reservationCode: context.params['code'] ?? '' }) };
+      },
+    }),
+    defineRoute({
+      method: 'PUT', path: COMPANIONS_PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Substituir os acompanhantes da minha reserva',
+      bodySchema: replaceCompanionsSchema,
+      handler: async (context) => {
+        const principal = await guestOf(context);
+        saveLimiter.consume(`${context.ip}:${principal.guestId}`);
+        const tenant = await tenantsService.findById(principal.tenantId);
+        const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
+        return { data: await companionsService.replaceForGuest({
+          tenantId: principal.tenantId, guestAccountId: principal.guestId, reservationCode: context.params['code'] ?? '', today, companions: context.body.companions, ip: context.ip,
+        }) };
+      },
+    }),
+  ];
+}

@@ -7,6 +7,9 @@ import type { GuestPrincipal } from '@/infra/http/http.types';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
 import { RESERVATION_STATUS_LABEL, type ReservationStatus } from '@/modules/reservations/reservation.types';
 import { generateOpaqueToken, hashToken } from '@/modules/staff/shared/tokens';
+import { LOCKOUT_SCOPE, LoginLockoutService, type LockoutSubject } from '@/modules/security/loginLockout.service';
+import { SECURITY_AUDIT_ACTION, recordSecurityEvent } from '@/modules/security/securityAudit';
+import { maskPhone } from '@/shared/logging/redact';
 import { NotFoundError, RateLimitedError, ValidationError } from '@/shared/errors/AppError';
 import { maskCpfFromLastDigits, normalizeCpf } from '@/shared/text/cpf';
 import { isUniqueViolation } from '@/shared/text/publicCode';
@@ -17,10 +20,6 @@ import { canonicalGuestPhone, hashGuestCpf, isSameDigest, lastCpfDigits } from '
 export const GUEST_SESSION_COOKIE = 'reservada_guest';
 export const GUEST_SESSION_COOKIE_PATH = '/v1/public';
 export const GUEST_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
-const MAX_FAILED_LOGINS = 5;
-const LOCK_MINUTES = 15;
-const LOCK_MILLISECONDS = LOCK_MINUTES * 60_000;
-const FAILURE_MAP_SWEEP_SIZE = 5_000;
 
 export type GuestMe = {
   readonly id: string;
@@ -43,33 +42,33 @@ export type GuestReservationView = {
   readonly createdAt: string;
 };
 
-export type GuestIdentityParams = { readonly tenantId: string; readonly phone: string; readonly cpf: string };
+export type GuestIdentityParams = { readonly tenantId: string; readonly phone: string; readonly cpf: string; readonly ip?: string | undefined };
 export type EnsureGuestParams = GuestIdentityParams & { readonly name: string; readonly email?: string | null };
 
 type GuestRow = typeof guestAccounts.$inferSelect;
 type GuestSession = { guest: GuestMe; sessionToken: string; isNew: boolean };
-type FailureState = { count: number; lockedUntil: number };
+type ResolvedIdentity = { readonly phone: string | undefined; readonly cpfDigits: string; readonly subject: LockoutSubject; readonly cpfHash: string };
 
 export class GuestsService {
   // Set by the composition root so a new site account also becomes a customer.
   onAccountCreated: ((account: GuestRow) => void) | undefined;
 
-  // Counts failures per tenant+phone whether or not the account exists, so a lock never reveals an account.
-  private readonly failures = new Map<string, FailureState>();
+  // Counts failures per tenant+phone whether or not the account exists, so a lock never reveals an account; persisted, so a deploy never resets it.
+  private readonly lockout: LoginLockoutService;
   private readonly unknownAccountDigest: string;
 
   constructor(private readonly database: Database, private readonly reservationsService: ReservationsService, private readonly pepper: string) {
+    this.lockout = new LoginLockoutService(database, pepper);
     this.unknownAccountDigest = hashGuestCpf({ pepper, phone: 'unknown', cpfDigits: 'unknown' });
   }
 
   // Phone + CPF login: read access only; the session proves nothing beyond owning both values.
   async login(params: GuestIdentityParams): Promise<GuestSession> {
     const identity = this.resolveIdentity(params);
-    this.assertNotLocked(identity.key);
+    await this.lockout.assertNotLocked(identity.subject);
     const row = identity.phone ? await this.findByPhone(params.tenantId, identity.phone) : undefined;
-    await this.assertAccountNotLocked(row);
-    if (!row || !this.matches(row, identity)) return this.registerFailure({ key: identity.key, row });
-    await this.clearFailures({ key: identity.key, row });
+    if (!row || !this.matches(row, identity)) return this.registerFailure({ identity, row, ip: params.ip });
+    await this.lockout.clear(identity.subject);
     return { guest: toGuestMe(row), sessionToken: await this.openSession(row.id), isNew: false };
   }
 
@@ -77,10 +76,9 @@ export class GuestsService {
   async ensureAccount(params: EnsureGuestParams): Promise<GuestSession> {
     const identity = this.resolveIdentity(params);
     if (!identity.phone) throw new ValidationError('Telefone inválido. Use DDD + número, ex.: (00) 99999-0000');
-    this.assertNotLocked(identity.key);
+    await this.lockout.assertNotLocked(identity.subject);
     const existing = await this.findByPhone(params.tenantId, identity.phone);
-    await this.assertAccountNotLocked(existing);
-    if (existing) return this.openExisting({ row: existing, identity });
+    if (existing) return this.openExisting({ row: existing, identity, ip: params.ip });
     try {
       const [row] = await this.database.insert(guestAccounts).values({
         tenantId: params.tenantId, name: params.name.trim(), email: params.email?.trim().toLowerCase() || null, phone: identity.phone,
@@ -93,7 +91,7 @@ export class GuestsService {
       if (!isUniqueViolation(error)) throw error;
       const raced = await this.findByPhone(params.tenantId, identity.phone);
       if (!raced) throw error;
-      return this.openExisting({ row: raced, identity });
+      return this.openExisting({ row: raced, identity, ip: params.ip });
     }
   }
 
@@ -128,11 +126,11 @@ export class GuestsService {
     });
   }
 
-  private resolveIdentity(params: GuestIdentityParams) {
+  private resolveIdentity(params: GuestIdentityParams): ResolvedIdentity {
     const phone = canonicalGuestPhone(params.phone);
     const cpfDigits = normalizeCpf(params.cpf);
-    const key = `${params.tenantId}:${phone ?? params.phone.replace(/\D/g, '')}`;
-    return { phone, cpfDigits, key, cpfHash: phone ? hashGuestCpf({ pepper: this.pepper, phone, cpfDigits }) : this.unknownAccountDigest };
+    const subject: LockoutSubject = { tenantId: params.tenantId, scope: LOCKOUT_SCOPE.GUEST, identifier: phone ?? params.phone.replace(/\D/g, '') };
+    return { phone, cpfDigits, subject, cpfHash: phone ? hashGuestCpf({ pepper: this.pepper, phone, cpfDigits }) : this.unknownAccountDigest };
   }
 
   private matches(row: GuestRow, identity: { readonly cpfHash: string }): boolean {
@@ -145,54 +143,31 @@ export class GuestsService {
     return row;
   }
 
-  private async openExisting(params: { readonly row: GuestRow; readonly identity: { readonly key: string; readonly cpfHash: string } }): Promise<GuestSession> {
+  private async openExisting(params: { readonly row: GuestRow; readonly identity: ResolvedIdentity; readonly ip: string | undefined }): Promise<GuestSession> {
     const { row, identity } = params;
     if (!this.matches(row, identity)) {
-      const outcome = await this.registerFailure({ key: identity.key, row }).catch((error: unknown) => error);
-      if (outcome instanceof RateLimitedError) throw outcome;
+      await this.registerFailure({ identity, row, ip: params.ip }).catch((error: unknown) => {
+        if (error instanceof RateLimitedError) throw error;
+      });
       throw new GuestIdentityConflictError();
     }
-    await this.clearFailures({ key: identity.key, row });
+    await this.lockout.clear(identity.subject);
     return { guest: toGuestMe(row), sessionToken: await this.openSession(row.id), isNew: false };
   }
 
-  private assertNotLocked(key: string): void {
-    const state = this.failures.get(key);
-    if (state && state.lockedUntil > Date.now()) throw new RateLimitedError(Math.ceil((state.lockedUntil - Date.now()) / 1000));
-  }
-
-  private async assertAccountNotLocked(row: GuestRow | undefined): Promise<void> {
-    if (!row?.lockedUntil || row.lockedUntil.getTime() <= Date.now()) return;
-    throw new RateLimitedError(Math.ceil((row.lockedUntil.getTime() - Date.now()) / 1000));
-  }
-
-  private async registerFailure(params: { readonly key: string; readonly row: GuestRow | undefined }): Promise<never> {
-    const state = this.failures.get(params.key) ?? { count: 0, lockedUntil: 0 };
-    state.count += 1;
-    const isLocking = state.count >= MAX_FAILED_LOGINS;
-    if (isLocking) Object.assign(state, { count: 0, lockedUntil: Date.now() + LOCK_MILLISECONDS });
-    this.failures.set(params.key, state);
-    this.sweepFailures();
-    if (params.row) {
-      await this.database.update(guestAccounts).set({
-        failedLogins: isLocking ? 0 : params.row.failedLogins + 1,
-        lockedUntil: isLocking ? new Date(state.lockedUntil) : params.row.lockedUntil,
-      }).where(eq(guestAccounts.id, params.row.id));
-    }
-    if (isLocking) throw new RateLimitedError(LOCK_MINUTES * 60);
+  // Unknown phone and wrong CPF run the same steps and answer the same, so neither the reply nor the work tells them apart.
+  private async registerFailure(params: { readonly identity: ResolvedIdentity; readonly row: GuestRow | undefined; readonly ip: string | undefined }): Promise<never> {
+    const { identity, row, ip } = params;
+    const { tenantId } = identity.subject;
+    const target = { targetKind: row ? 'guest' : 'guest_phone', targetId: row ? row.id : maskPhone(identity.subject.identifier) };
+    const outcome = await this.lockout.registerFailure(identity.subject);
+    await recordSecurityEvent({
+      executor: this.database, tenantId, actorKind: 'guest', ip, ...target,
+      action: outcome.hasJustLocked ? SECURITY_AUDIT_ACTION.GUEST_LOCKED : SECURITY_AUDIT_ACTION.GUEST_LOGIN_FAILED,
+      metadata: outcome.hasJustLocked ? { lockLevel: outcome.lockLevel, lockedUntil: outcome.lockedUntil?.toISOString() } : {},
+    });
+    if (outcome.hasJustLocked && outcome.lockedUntil) throw new RateLimitedError(Math.ceil((outcome.lockedUntil.getTime() - Date.now()) / 1000));
     throw new GuestCredentialsError();
-  }
-
-  private async clearFailures(params: { readonly key: string; readonly row: GuestRow }): Promise<void> {
-    this.failures.delete(params.key);
-    if (params.row.failedLogins === 0 && !params.row.lockedUntil) return;
-    await this.database.update(guestAccounts).set({ failedLogins: 0, lockedUntil: null }).where(eq(guestAccounts.id, params.row.id));
-  }
-
-  private sweepFailures(): void {
-    if (this.failures.size < FAILURE_MAP_SWEEP_SIZE) return;
-    const now = Date.now();
-    for (const [key, state] of this.failures) if (state.lockedUntil <= now && state.count === 0) this.failures.delete(key);
   }
 
   private async openSession(guestId: string): Promise<string> {

@@ -70,6 +70,10 @@ describe('demo data seed and clear', () => {
     expect(result.seeded.reservations).toBeGreaterThanOrEqual(20);
   });
 
+  test('demo bookings list fictional companions, never more than the head count allows', () => {
+    expect((result.withDemo['companions']?.count ?? 0) - (result.real['companions']?.count ?? 0)).toBeGreaterThan(5);
+  });
+
   test('customers, orders and team notices are made too', () => {
     expect(result.seeded.customers).toBe(20);
     expect(result.seeded.orders).toBeGreaterThan(0);

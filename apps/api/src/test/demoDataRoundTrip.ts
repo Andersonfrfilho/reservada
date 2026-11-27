@@ -19,7 +19,7 @@ const REAL_PHONE_DIGITS = '5511999990001';
 const TABLES = [
   ['contacts', 'contacts'], ['reservations', 'reservations'], ['orders', 'advance_orders'], ['sessions', 'meta_whatsapp.sessions'],
   ['messages', 'meta_whatsapp.messages'], ['customers', 'customer.customers'], ['notifications', 'notification.notifications'], ['audit', 'audit_events'],
-  ['documents', 'meta_whatsapp.documents'],
+  ['documents', 'meta_whatsapp.documents'], ['companions', 'reservation_companions'],
 ] as const;
 
 type Fingerprint = Record<string, { readonly count: number; readonly ids: string }>;

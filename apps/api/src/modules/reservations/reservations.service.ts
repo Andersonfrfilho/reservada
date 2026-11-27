@@ -19,6 +19,8 @@ import { insertWithUniqueCode } from '@/shared/text/publicCode';
 import { dateColumnInRange } from '@/shared/time/dateRangeQuery';
 import { addDaysToIso } from '@/shared/time/dates';
 
+import type { CompanionView } from './reservationCompanion.types';
+import { countCompanionsByReservation, listCompanionViews } from './reservationCompanions.queries';
 import {
   toReservationView, type AuditEntryView, type ReservationChannel, type ReservationInput, type ReservationKind, type ReservationRow,
   type ReservationRequestType, type ReservationStatus, type ReservationView,
@@ -130,7 +132,7 @@ export class ReservationsService {
     return { items: await this.toViews({ tenantId: params.tenantId, rows }), total: totalRow?.total ?? 0 };
   }
 
-  async findById(params: TenantReservation): Promise<ReservationView & { history: AuditEntryView[] }> {
+  async findById(params: TenantReservation): Promise<ReservationView & { companions: CompanionView[]; history: AuditEntryView[] }> {
     const row = await this.findRow(params);
     const history = await this.database.select({ event: auditEvents, actorName: users.name }).from(auditEvents)
       .leftJoin(users, eq(users.id, auditEvents.actorId))
@@ -138,6 +140,7 @@ export class ReservationsService {
       .orderBy(desc(auditEvents.createdAt));
     return {
       ...(await this.toView({ tenantId: params.tenantId, row, executor: this.database })),
+      companions: await listCompanionViews({ executor: this.database, reservationId: row.id }),
       history: history.map(({ event, actorName }) => ({
         id: event.id, action: event.action, actorName, metadata: event.metadata, createdAt: event.createdAt.toISOString(),
       })),
@@ -148,6 +151,7 @@ export class ReservationsService {
     await this.findRow(params);
     const { input } = params;
     ensureDateOrder(input);
+    await this.ensureRoomForCompanions({ reservationId: params.reservationId, guests: input.guests });
     const packageName = await this.resolvePackageName({ executor: this.database, tenantId: params.tenantId, packageId: input.packageId, guests: input.guests });
     const contact = await this.contactsRepository.upsert({ executor: this.database, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
     const [row] = await guardOverlap(() => this.database.update(reservations).set({
@@ -212,6 +216,12 @@ export class ReservationsService {
     return row;
   }
 
+  // Lowering the head count below the companions already listed would leave a list the booking cannot hold.
+  private async ensureRoomForCompanions(params: { readonly reservationId: string; readonly guests: number }): Promise<void> {
+    const companionsCount = (await countCompanionsByReservation({ executor: this.database, reservationIds: [params.reservationId] })).get(params.reservationId) ?? 0;
+    if (companionsCount > params.guests - 1) throw new ValidationError(`Há ${companionsCount} acompanhantes nesta reserva: remova alguns antes de reduzir as pessoas`, { field: 'guests' });
+  }
+
   private async resolvePackageName(
     params: { executor: DatabaseExecutor; tenantId: string; packageId: string | null; guests: number },
   ): Promise<string | null> {
@@ -239,8 +249,10 @@ export class ReservationsService {
       .where(and(eq(contacts.tenantId, params.tenantId), inArray(contacts.id, contactIds)))
       .orderBy(contacts.id, desc(sessions.updatedAt));
     const conversationByContact = new Map(conversationRows.map((row) => [row.contactId, row.id]));
+    const companionsByReservation = await countCompanionsByReservation({ executor, reservationIds: params.rows.map((row) => row.id) });
     return params.rows.map((row) => toReservationView({
       row, conversationId: row.contactId ? conversationByContact.get(row.contactId) ?? null : null, phoneFormatted: formatPhone(row.guestPhone),
+      companionsCount: companionsByReservation.get(row.id) ?? 0,
     }));
   }
 }

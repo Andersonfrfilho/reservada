@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { ROUTE_AUTH, defineRoute, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
+import type { ReservationCompanionsService } from '@/modules/reservations/reservationCompanions.service';
 import { reservationInputSchema } from '@/modules/reservations/reservations.routes';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
 import type { SiteBookingsService } from '@/modules/reservations/siteBookings.service';
@@ -13,6 +14,7 @@ import { isValidCpf } from '@/shared/text/cpf';
 import { isValidIsoDate } from '@/shared/time/dates';
 import { readLocalClock } from '@/shared/time/dates';
 
+import { buildGuestCompanionsRoutes } from './guestCompanions.routes';
 import { GUEST_SESSION_COOKIE, GUEST_SESSION_COOKIE_PATH, GUEST_SESSION_TTL_SECONDS, type GuestsService } from './guests.service';
 
 const TAG = 'Público';
@@ -65,6 +67,7 @@ export type GuestsRoutesDependencies = {
   readonly guestsService: GuestsService;
   readonly reservationClaimsService: ReservationClaimsService;
   readonly reservationsService: ReservationsService;
+  readonly companionsService: ReservationCompanionsService;
   readonly tenantsService: TenantsService;
 };
 
@@ -73,7 +76,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { guestsService, reservationClaimsService, reservationsService, tenantsService, siteBookingsService } = dependencies;
+  const { guestsService, reservationClaimsService, reservationsService, companionsService, tenantsService, siteBookingsService } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -98,7 +101,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     accountFloodLimiter.consume(params.context.ip);
     accountLimiter.consume(`${params.context.ip}:${fields.guestPhone.replace(/\D/g, '')}`);
     const { guest, sessionToken } = await guestsService.ensureAccount({
-      tenantId: params.tenantId, name: fields.guestName, phone: fields.guestPhone, cpf: fields.guestCpf, email: fields.guestEmail,
+      tenantId: params.tenantId, name: fields.guestName, phone: fields.guestPhone, cpf: fields.guestCpf, email: fields.guestEmail, ip: params.context.ip,
     });
     return { guestAccountId: guest.id, cookies: [sessionCookie(sessionToken, GUEST_SESSION_TTL_SECONDS)] };
   }
@@ -166,7 +169,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         accountFloodLimiter.consume(context.ip);
         accountLimiter.consume(`${context.ip}:${context.body.phone.replace(/\D/g, '')}`);
         const tenant = await tenantOf(context);
-        const { guest, sessionToken, isNew } = await guestsService.ensureAccount({ tenantId: tenant.id, ...context.body });
+        const { guest, sessionToken, isNew } = await guestsService.ensureAccount({ tenantId: tenant.id, ...context.body, ip: context.ip });
         return { status: isNew ? 201 : 200, data: guest, cookies: [sessionCookie(sessionToken, GUEST_SESSION_TTL_SECONDS)] };
       },
     }),
@@ -177,7 +180,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         accountFloodLimiter.consume(context.ip);
         accountLimiter.consume(`${context.ip}:${context.body.phone.replace(/\D/g, '')}`);
         const tenant = await tenantOf(context);
-        const { guest, sessionToken } = await guestsService.login({ tenantId: tenant.id, ...context.body });
+        const { guest, sessionToken } = await guestsService.login({ tenantId: tenant.id, ...context.body, ip: context.ip });
         return { data: guest, cookies: [sessionCookie(sessionToken, GUEST_SESSION_TTL_SECONDS)] };
       },
     }),
@@ -207,5 +210,6 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         return { data: claimed };
       },
     }),
+    ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf }),
   ];
 }

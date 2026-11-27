@@ -120,6 +120,20 @@
       "when": 1795736146685,
       "tag": "0016_whatsapp_media_welcome_sticker",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795747807188,
+      "tag": "0017_reservation_companions",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795748178197,
+      "tag": "0018_auth_lockouts",
+      "breakpoints": true
     }
   ]
 }

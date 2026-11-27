@@ -50,6 +50,7 @@ export type ReservationView = {
   readonly guests: number;
   readonly reservedTime: string | null;
   readonly notes: string;
+  readonly companionsCount: number;
   readonly conversationId: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -67,6 +68,7 @@ export function toReservationView(params: {
   readonly row: ReservationRow;
   readonly conversationId: string | null;
   readonly phoneFormatted: string;
+  readonly companionsCount: number;
 }): ReservationView {
   const { row } = params;
   return {
@@ -88,6 +90,7 @@ export function toReservationView(params: {
     guests: row.guests,
     reservedTime: row.reservedTime,
     notes: row.notes,
+    companionsCount: params.companionsCount,
     conversationId: params.conversationId,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

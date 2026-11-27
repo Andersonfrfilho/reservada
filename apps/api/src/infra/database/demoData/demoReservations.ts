@@ -6,12 +6,14 @@ import { parseGuestLimit } from '@/modules/catalog/packageCapacity';
 import { PackagesService, type PackageView } from '@/modules/catalog/packages.service';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import type { ReservationChannel, ReservationKind, ReservationStatus, ReservationView } from '@/modules/reservations/reservation.types';
+import { ReservationCompanionsService } from '@/modules/reservations/reservationCompanions.service';
 import { ReservationsService } from '@/modules/reservations/reservations.service';
 import { RealtimeHub } from '@/infra/http/realtimeHub';
 import { addDaysToIso } from '@/shared/time/dates';
 
 import type { Database } from '../connection';
 import { reservations } from '../schema';
+import { seedDemoCompanions } from './demoCompanions';
 import { LOCAL_IP, MILLISECONDS_PER_DAY } from './demoData.constant';
 import { buildDemoCustomers, type DemoPerson } from './demoPeople';
 
@@ -103,5 +105,6 @@ export async function seedDemoReservations(params: { readonly database: Database
     });
     views.push(await applyOutcome({ service, database, tenantId, staffId: params.staffId ?? NIL_UUID, view: created, status: spec.status, checkIn, isFuture: spec.isFuture, index }));
   }
+  await seedDemoCompanions({ service: new ReservationCompanionsService(database, service), tenantId, staffId: params.staffId ?? NIL_UUID, views });
   return { views };
 }

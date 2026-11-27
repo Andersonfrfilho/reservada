@@ -59,11 +59,18 @@ export class ForbiddenError extends DomainError {
   }
 }
 
+// Whole minutes up to two hours, then hours: the wait a person can act on.
+export function describeWait(seconds: number): string {
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  if (minutes <= 120) return `Muitas tentativas. Tente de novo em ${minutes} min.`;
+  return `Muitas tentativas. Tente de novo em ${Math.ceil(minutes / 60)} h.`;
+}
+
 export class RateLimitedError extends DomainError {
   readonly retryAfterSeconds: number;
 
   constructor(retryAfterSeconds: number) {
-    super({ code: ERROR_CODES.RATE_LIMITED, message: 'Muitas tentativas. Tente de novo em instantes.', status: 429 });
+    super({ code: ERROR_CODES.RATE_LIMITED, message: describeWait(retryAfterSeconds), status: 429 });
     this.retryAfterSeconds = retryAfterSeconds;
   }
 }

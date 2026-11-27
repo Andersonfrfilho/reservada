@@ -52,6 +52,8 @@ import { buildGuestsRoutes } from '@/modules/guests/guests.routes';
 import { GUEST_SESSION_COOKIE, GuestsService } from '@/modules/guests/guests.service';
 import { ReservationClaimsService } from '@/modules/guests/reservationClaims.service';
 import { buildAvailabilityRoutes } from '@/modules/reservations/availability.routes';
+import { buildReservationCompanionsRoutes } from '@/modules/reservations/reservationCompanions.routes';
+import { ReservationCompanionsService } from '@/modules/reservations/reservationCompanions.service';
 import { buildReservationsRoutes } from '@/modules/reservations/reservations.routes';
 import { ReservationsService } from '@/modules/reservations/reservations.service';
 import type { ContentModule } from '@adatechnology/content-module';
@@ -136,6 +138,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const sitePhotosService = new SitePhotosService(tenantsService, mediaStore, new DatabaseMediaVersionsStore(database));
   const welcomeSticker = new WelcomeStickerService(database, tenantsService, mediaStore);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
+  const companionsService = new ReservationCompanionsService(database, reservationsService);
   const guestsService = new GuestsService(database, reservationsService, environment.GUEST_IDENTITY_PEPPER ?? '');
   guestsService.onAccountCreated = (account) => customersSync.linkQuietly({ tenantId: account.tenantId, phone: account.phone, name: account.name, email: account.email ?? undefined });
   const siteBookingsService = new SiteBookingsService(database, reservationsService, advanceOrdersService, menuItemsService, contactsRepository);
@@ -164,6 +167,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildAvailabilityRoutes({ reservationsService, tenantsService }),
     ...buildDashboardRoutes({ dashboardService: new DashboardService(database, { packages: packagesService, reservations: reservationsService, conversations: conversationsService }), tenantsService, now: params.now }),
     ...buildReservationsRoutes({ reservationsService, conversationsService, tenantsService, botTexts }),
+    ...buildReservationCompanionsRoutes({ companionsService }),
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildWelcomeStickerRoutes({ welcomeSticker }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
@@ -176,7 +180,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildCustomerSearchRoutes({ database, customers }),
     ...buildCustomerRecordRoutes({ database, customers }),
     ...buildCustomerActivityRoutes({ database, customers, sync: customersSync }),
-    ...buildGuestsRoutes({ siteBookingsService, guestsService, reservationClaimsService, reservationsService, tenantsService }),
+    ...buildGuestsRoutes({ siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, tenantsService }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, isProduction: resolveAppEnvironment(environment) === 'production' }));

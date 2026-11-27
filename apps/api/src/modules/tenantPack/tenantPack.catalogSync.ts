@@ -28,7 +28,7 @@ function isSameLinks(params: { readonly current: PackageResourceLinks | undefine
 function isSamePackage(current: PackageView, desired: DesiredPackage): boolean {
   const details = desiredDetails({ desired, gallery: current.details.content.gallery });
   return (details === undefined || JSON.stringify(details) === JSON.stringify(current.details))
-    && current.category === desired.category && current.priceCents === desired.priceCents && current.priceNote === desired.priceNote
+    && current.name === desired.name && current.category === desired.category && current.priceCents === desired.priceCents && current.priceNote === desired.priceNote
     && current.includes === desired.includes && current.capacity === desired.capacity && current.notes === desired.notes
     && current.position === desired.position && current.isPaused === desired.isPaused
     && (desired.description === undefined || current.description === desired.description)
@@ -36,14 +36,14 @@ function isSamePackage(current: PackageView, desired: DesiredPackage): boolean {
 }
 
 function toPackageInput(params: { readonly desired: DesiredPackage; readonly photoUrl: string | undefined; readonly details: PackageDetails | undefined }): PackageInput {
-  const { photoFile: _photoFile, description, amenities, details: _details, resources: _resources, holdsCheckoutDay: _holdsCheckoutDay, ...rest } = params.desired;
+  const { photoFile: _photoFile, description, amenities, details: _details, resources: _resources, holdsCheckoutDay: _holdsCheckoutDay, formerNames: _formerNames, ...rest } = params.desired;
   return {
     ...rest, ...(description === undefined ? {} : { description }), ...(amenities === undefined ? {} : { amenities }),
     ...(params.photoUrl ? { photoUrl: params.photoUrl } : {}), ...(params.details ? { details: params.details } : {}),
   };
 }
 
-// Packages are matched by name. Photos follow the pack exactly (see `planPackageMedia`): same bytes are left alone, a photo no
+// Packages are matched by name, or by a former name (the package is renamed and keeps its id). Photos follow the pack exactly (see `planPackageMedia`): same bytes are left alone, a photo no
 // longer listed is taken off and its media deleted (counted as "removed").
 export async function syncPackages(context: SyncContext): Promise<void> {
   const { packagesService, resourcesService, productPhotos } = context.services;
@@ -52,7 +52,7 @@ export async function syncPackages(context: SyncContext): Promise<void> {
   const resources = tenantId ? await resourcesService.list(tenantId) : [];
   const linksByPackage = tenantId ? await resourcesService.linksByPackage(tenantId) : new Map<string, PackageResourceLinks>();
   await inSequence(context.pack.packages, async (desired) => {
-    const current = existing.find((item) => item.name === desired.name);
+    const current = existing.find((item) => item.name === desired.name) ?? existing.find((item) => desired.formerNames.includes(item.name));
     const links = { resourceIds: desired.resources.map((key) => resources.find((resource) => resource.key === key)?.id ?? key), holdsCheckoutDay: desired.holdsCheckoutDay };
     const isLinksSame = current !== undefined && isSameLinks({ current: linksByPackage.get(current.id), desired: links });
     const media = await planPackageMedia({ context, tenantId, desired, current });

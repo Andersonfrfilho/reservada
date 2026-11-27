@@ -163,6 +163,20 @@ describe('T3.1 tenant-pack/v1 import', () => {
     expect(again.report.packages.unchanged).toBe(2);
   });
 
+  test('a package renamed with formerNames keeps its id instead of becoming a new package', async () => {
+    const tenantId = (await new TenantsService(database).findBySlug(SLUG)).id;
+    const service = new PackagesService(createReservadaCatalogModule(database));
+    const before = (await service.list({ tenantId })).find((item) => item.name === 'Salão');
+    await writePack({ packagesFile: [packages()[0], { ...packages()[1], name: 'Salão de festas', formerNames: ['Salão'] }] });
+    const { report } = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(report.packages.created).toBe(0);
+    const after = await service.list({ tenantId });
+    expect(after.find((item) => item.name === 'Salão de festas')?.id).toBe(before?.id ?? 'missing');
+    expect(after.some((item) => item.name === 'Salão')).toBe(false);
+    await writePack();
+    await importer.import({ directory, isDryRun: false, owner: OWNER });
+  });
+
   test('news.json posts import through the content module: status, cover, idempotent by slug, updates in place', async () => {
     const tenantId = (await new TenantsService(database).findBySlug(SLUG)).id;
     const content = createReservadaContentModule({ database, environment }).useCases;

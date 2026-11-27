@@ -145,7 +145,7 @@ function findDuplicates(pack: DuplicateCandidates): TenantPackIssue[] {
       seen.add(key);
     }
   };
-  check('packages.json', 'Nome de pacote', (pack.packages ?? []).map((item) => item.name));
+  check('packages.json', 'Nome de pacote', (pack.packages ?? []).flatMap((item) => [item.name, ...item.formerNames]));
   check('menuItems.json', 'Nome de prato', (pack.menuItems ?? []).map((item) => item.name));
   check('faq.json', 'Pergunta', (pack.faq ?? []).map((item) => item.question));
   check('quickReplies.json', 'Atalho', (pack.quickReplies ?? []).map((item) => item.shortcut));

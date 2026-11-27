@@ -70,6 +70,8 @@ export const packageFileSchema = z.array(z.object({
   details: packageDetailsFileSchema.optional(),
   resources: z.array(z.string().regex(SLUG_PATTERN)).max(50).default([]),
   holdsCheckoutDay: z.boolean().default(false),
+  // Names the package had before: a renamed package keeps its id (and its reservations) instead of becoming a new one.
+  formerNames: z.array(z.string().trim().min(1).max(160)).max(10).default([]),
 }));
 
 export const menuItemFileSchema = z.array(z.object({

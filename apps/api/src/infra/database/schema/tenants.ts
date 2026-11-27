@@ -97,6 +97,8 @@ export type SiteSettings = {
   readonly socialLinks: SocialLinks;
   readonly metaPixelId: string;
   readonly googleTagId: string;
+  // GTM container (GTM-XXXX): the alternative to the GA4 tag, loaded on the site only after the visitor accepts analytics cookies.
+  readonly googleTagManagerId?: string | undefined;
   readonly tagline?: string | undefined;
   readonly cityLabel?: string | undefined;
   readonly regionLabel?: string | undefined;

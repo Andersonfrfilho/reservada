@@ -34,6 +34,8 @@ export type ReservationInput = {
   readonly reservedTime?: string | null;
   // Occupancy profile of a package priced by profile (spec 006); undefined on update keeps the stored one.
   readonly priceOptionKey?: string | null | undefined;
+  // Coupon typed on the site form; only the site booking sends it (see `resolveCoupon`).
+  readonly couponCode?: string | null | undefined;
   // Only the site booking carries these; the company is already resolved (lookup done) and the companions already checked.
   readonly billing?: ResolvedBilling | undefined;
   readonly companions?: readonly PreparedCompanion[] | undefined;
@@ -60,6 +62,9 @@ export type ReservationView = {
   readonly notes: string;
   readonly priceOptionLabel: string | null;
   readonly estimatedPriceCents: number | null;
+  readonly couponCode: string | null;
+  readonly couponDiscountPercent: number | null;
+  readonly discountedPriceCents: number | null;
   readonly companionsCount: number;
   readonly billingKind: BillingKind;
   readonly company: BillingCompanyView | null;
@@ -107,6 +112,9 @@ export function toReservationView(params: {
     notes: row.notes,
     priceOptionLabel: row.priceOptionLabel,
     estimatedPriceCents: row.estimatedPriceCents,
+    couponCode: row.couponCode,
+    couponDiscountPercent: row.couponDiscountPercent,
+    discountedPriceCents: row.discountedPriceCents,
     companionsCount: params.companionsCount,
     billingKind: row.billingKind as BillingKind,
     company: toBillingCompanyView(row),

@@ -88,7 +88,8 @@ export const siteSettingsSchema = z.object({
   regionLabel: z.string().trim().max(80).default(''),
   socialLinks: socialLinksSchema,
   metaPixelId: z.string().trim().regex(/^\d{0,20}$/, 'O ID do Pixel tem só números').default(''),
-  googleTagId: z.string().trim().regex(/^(|G-[A-Z0-9]{4,20}|AW-\d{4,20}|GT-[A-Z0-9]{4,20})$/, 'Use o ID no formato G-XXXXXXX').default(''),
+  googleTagId: z.string().trim().toUpperCase().regex(/^(|G-[A-Z0-9]{4,20})$/, 'Use o ID de medição do GA4, no formato G-XXXXXXXXXX').default(''),
+  googleTagManagerId: z.string().trim().toUpperCase().regex(/^(|GTM-[A-Z0-9]{4,12})$/, 'Use o ID do contêiner, no formato GTM-XXXXXXX').default(''),
   announcement: z.object({
     isEnabled: z.boolean(),
     title: z.string().trim().max(120),
@@ -203,11 +204,11 @@ export function buildTenantsRoutes({ tenantsService, packagesService, sitePhotos
         const toPublic = (category: 'lodging' | 'event') => active.filter((item) => item.category === category).map((item) => ({
           id: item.id, name: item.name, priceCents: item.priceCents, priceNote: item.priceNote, includes: item.includes, capacity: item.capacity,
         }));
-        const { socialLinks, metaPixelId, googleTagId, location, tagline = '', cityLabel = '', regionLabel = '' } = tenant.siteSettings;
+        const { socialLinks, metaPixelId, googleTagId, googleTagManagerId = '', location, tagline = '', cityLabel = '', regionLabel = '' } = tenant.siteSettings;
         const presentation = publicPresentation(tenant.siteSettings);
         const sitePhotos = await sitePhotosService.describe({ tenantId: tenant.id, slug: tenant.slug, settings: tenant.siteSettings });
         const body = JSON.stringify({ data: {
-          name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), themePresets: buildPublicThemePresets({ presets: tenant.siteSettings.themePresets, isProduction: publicEnvironment === 'production' }), socialLinks, metaPixelId, googleTagId,
+          name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), themePresets: buildPublicThemePresets({ presets: tenant.siteSettings.themePresets, isProduction: publicEnvironment === 'production' }), socialLinks, metaPixelId, googleTagId, googleTagManagerId,
           photos: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => photo.url)])),
           photoDetails: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => ({ altText: photo.altText, focalPoint: photo.focalPoint }))])),
           location: location === undefined ? null : { latitude: location.latitude ?? null, longitude: location.longitude ?? null, routeUrl: location.routeUrl },

@@ -22,6 +22,7 @@ type PublicSite = {
   socialLinks: Record<string, string>;
   metaPixelId: string;
   googleTagId: string;
+  googleTagManagerId: string;
   announcement: { title: string; message: string; buttonUrl: string } | null;
   location: { latitude: number | null; longitude: number | null; routeUrl: string } | null;
 };
@@ -113,6 +114,13 @@ describe('T3.3 site: notice script, social links, Pixel and Google', () => {
     expect(site.announcement).toMatchObject({ title: 'Novidade', buttonUrl: 'https://pousadaexemplo.example/reservas' });
   });
 
+  test('the GTM container is accepted in upper case, exposed publicly and can be cleared', async () => {
+    expect((await saveSettings(siteSettings({ googleTagId: '', googleTagManagerId: ' gtm-abc1234 ' }))).status).toBe(200);
+    expect(await publicSite()).toMatchObject({ googleTagId: '', googleTagManagerId: 'GTM-ABC1234' });
+    expect((await saveSettings(siteSettings())).status).toBe(200);
+    expect(await publicSite()).toMatchObject({ googleTagId: 'G-ABCD1234', googleTagManagerId: '' });
+  });
+
   test('a disabled notice, one that has not started and one that has ended do not reach the public', async () => {
     await saveSettings(siteSettings({ announcement: { ...announcement, isEnabled: false } }));
     expect((await publicSite()).announcement).toBeNull();
@@ -126,6 +134,9 @@ describe('T3.3 site: notice script, social links, Pixel and Google', () => {
     await saveSettings(siteSettings());
     expect((await saveSettings(siteSettings({ metaPixelId: 'abc' }))).status).toBe(400);
     expect((await saveSettings(siteSettings({ googleTagId: '<script>' }))).status).toBe(400);
+    for (const invalid of [{ googleTagId: 'GTM-ABCD123' }, { googleTagId: 'AW-1234567' }, { googleTagManagerId: 'G-ABCD1234' }, { googleTagManagerId: 'GTM-' }, { googleTagManagerId: 'GTM-<b>' }]) {
+      expect((await saveSettings(siteSettings(invalid))).status).toBe(400);
+    }
     expect((await saveSettings(siteSettings({ socialLinks: { instagram: 'javascript:alert(1)' } }))).status).toBe(400);
     expect((await saveSettings(siteSettings({ announcement: { ...announcement, buttonUrl: 'javascript:alert(1)' } }))).status).toBe(400);
     expect(await publicSite()).toMatchObject({ metaPixelId: '1234567890123', googleTagId: 'G-ABCD1234' });

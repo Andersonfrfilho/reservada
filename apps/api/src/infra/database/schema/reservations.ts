@@ -86,6 +86,10 @@ export const reservations = pgTable(
     priceOptionKey: varchar('price_option_key', { length: 40 }),
     priceOptionLabel: varchar('price_option_label', { length: 60 }),
     estimatedPriceCents: integer('estimated_price_cents'),
+    // Coupon typed on the site form (validated against the campaign at request time) and the estimate after its discount.
+    couponCode: varchar('coupon_code', { length: 24 }),
+    couponDiscountPercent: integer('coupon_discount_percent'),
+    discountedPriceCents: integer('discounted_price_cents'),
     // Panel user id (user-module, audience `staff`); no FK across schemas.
     createdByStaffId: uuid('created_by_staff_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

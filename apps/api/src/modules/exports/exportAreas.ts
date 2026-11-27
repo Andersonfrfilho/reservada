@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { LeadView } from '@/modules/campaigns/campaign.types';
 import type { AdvanceOrderView } from '@/modules/catalog/advanceOrders.service';
 import type { MessageHistoryItem } from '@/modules/mail/messageHistory.service';
 import type { ReservationView } from '@/modules/reservations/reservation.types';
@@ -54,6 +55,14 @@ export const CUSTOMER_COLUMNS: readonly ExportColumn<CustomerExportRow>[] = [
   { header: 'Telefone', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => row.phone },
   { header: 'E-mail', kind: TEXT, width: WIDE_WIDTH, value: (row) => row.email },
   { header: 'Cadastro', kind: EXPORT_CELL_KIND.DATETIME, width: MEDIUM_WIDTH, value: (row) => row.createdAt },
+];
+
+export const CAMPAIGN_LEAD_COLUMNS: readonly ExportColumn<LeadView>[] = [
+  { header: 'Nome', kind: TEXT, width: WIDE_WIDTH, value: (row) => row.name ?? 'Sem nome' },
+  { header: 'Telefone', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => row.phoneFormatted },
+  { header: 'E-mail', kind: TEXT, width: WIDE_WIDTH, value: (row) => row.email },
+  { header: 'Cupom', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => row.couponCode },
+  { header: 'Pedido em', kind: EXPORT_CELL_KIND.DATETIME, width: MEDIUM_WIDTH, value: (row) => row.createdAt },
 ];
 
 export const AUDIT_COLUMNS: readonly ExportColumn<AuditExportRow>[] = [

@@ -8,6 +8,10 @@ import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http
 import { SCALAR_DOCS_HTML, buildOpenApiDocument } from '@/infra/http/openApi';
 import { RealtimeHub } from '@/infra/http/realtimeHub';
 import { createRouter, type Router } from '@/infra/http/router';
+import { createCouponMailSender } from '@/modules/campaigns/couponMail';
+import { createLeadFollowUp } from '@/modules/campaigns/campaignLeadFollowUp';
+import { buildCampaignsRoutes } from '@/modules/campaigns/campaigns.routes';
+import { CampaignsService } from '@/modules/campaigns/campaigns.service';
 import { buildBotRoutes } from '@/modules/bot/bot.routes';
 import { BotSettingsService } from '@/modules/bot/botSettings.service';
 import { buildWelcomeStickerRoutes } from '@/modules/bot/welcomeSticker/welcomeSticker.routes';
@@ -197,6 +201,8 @@ export function createApplication(params: CreateApplicationParams): Application 
     },
   });
   const mailJobs = new MailJobs(database, mail, params.now);
+  const campaigns = new CampaignsService(database);
+  campaigns.onLeadCaptured = createLeadFollowUp({ database, campaigns, customers, customersSync, sendCouponMail: createCouponMailSender(mail) });
   const messageHistory = new MessageHistoryService(database);
   registerMailEvents({
     mail, reservationsService, rescheduleService, realtimeHub,
@@ -242,7 +248,8 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildMailRoutes({ database, environment, tenantsService, mediaStore, packagesService }),
     ...buildMessageHistoryRoutes({ database, mail, history: messageHistory, templateLabels: new Map(buildTemplateDefinitions().map((definition) => [definition.key, definition.label])) }),
     ...buildStaffPasswordResetRoutes({ userModule, tenantsService, environment }),
-    ...buildGuestsRoutes({ passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService }),
+    ...buildCampaignsRoutes({ database, campaigns, tenantsService }),
+    ...buildGuestsRoutes({ campaigns, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, isProduction: resolveAppEnvironment(environment) === 'production' }));

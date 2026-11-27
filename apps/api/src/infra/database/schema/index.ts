@@ -3,6 +3,7 @@ export * from './authLockouts';
 export { loginLockouts } from '@adatechnology/login-lockout/drizzle';
 export * from './bookableResources';
 export * from './bot';
+export * from './campaigns';
 export * from './catalog';
 export * from './company';
 export * from './contacts';

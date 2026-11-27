@@ -169,6 +169,13 @@
       "when": 1795787833928,
       "tag": "0023_package_resources",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795796729157,
+      "tag": "0024_campaign_coupons",
+      "breakpoints": true
     }
   ]
 }

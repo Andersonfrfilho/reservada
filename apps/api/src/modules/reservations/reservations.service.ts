@@ -18,6 +18,8 @@ import { dateColumnInRange } from '@/shared/time/dateRangeQuery';
 
 import { listBookedRangesBySpaces, type BookedRange } from './bookedRanges.queries';
 import { CHANGE_ORIGIN, diffReservationRows } from './reservationChanges';
+import { applyDiscount } from '@/modules/campaigns/couponCode';
+import { resolveCoupon } from '@/modules/campaigns/campaigns.service';
 import { preparePackageBooking } from './reservationPackageRules';
 import type { CompanionView } from './reservationCompanion.types';
 import { countCompanionsByReservation, listCompanionViews, listMaskedDocumentsByReservation } from './reservationCompanions.queries';
@@ -96,6 +98,9 @@ export class ReservationsService {
     const companions = input.companions ?? [];
     if (companions.length > input.guests - 1) throw new CompanionsLimitExceededError({ maximum: input.guests - 1 });
     const { packageName } = prepared;
+    // The percent comes from the campaign, never from the form; an invalid coupon refuses the request (400) before anything is stored.
+    const coupon = input.couponCode ? await resolveCoupon({ executor, tenantId: params.tenantId, code: input.couponCode }) : undefined;
+    const discountedPriceCents = coupon && prepared.estimatedPriceCents !== null ? applyDiscount({ priceCents: prepared.estimatedPriceCents, discountPercent: coupon.discountPercent }) : null;
     const contact = await this.contactsRepository.upsert({ executor, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
     const row = await insertWithUniqueCode({
       prefix: RESERVATION_CODE_PREFIX,
@@ -106,6 +111,7 @@ export class ReservationsService {
           guestName: input.guestName.trim(), guestPhone: contact.phone, guestEmail: input.guestEmail?.trim().toLowerCase() || null,
           checkIn: input.checkIn, checkOut: input.checkOut, guests: input.guests, reservedTime: input.reservedTime ?? null, notes: input.notes.trim(),
           priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
+          couponCode: coupon?.couponCode ?? null, couponDiscountPercent: coupon?.discountPercent ?? null, discountedPriceCents,
           createdByStaffId: params.createdByStaffId ?? null, ...billingColumns(input.billing),
         }).returning();
         if (!inserted) throw new NotFoundError('Reserva');
@@ -174,6 +180,8 @@ export class ReservationsService {
       contactId: contact.id, guestEmail: input.guestEmail?.trim().toLowerCase() || null, checkIn: input.checkIn,
       checkOut: input.checkOut, guests: input.guests, notes: input.notes.trim(), updatedAt: new Date(),
       priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
+      discountedPriceCents: before.couponDiscountPercent !== null && prepared.estimatedPriceCents !== null
+        ? applyDiscount({ priceCents: prepared.estimatedPriceCents, discountPercent: before.couponDiscountPercent }) : null,
     }).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).returning());
     if (!row) throw new NotFoundError('Reserva');
     await recordAudit({

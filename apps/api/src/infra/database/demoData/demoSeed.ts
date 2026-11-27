@@ -7,6 +7,7 @@ import { closeDatabase, database, type Database } from '../connection';
 import { readDemoArguments, resolveDemoTenant, write } from './demoCli';
 import { seedDemoConversations, type DemoConversationsResult } from './demoConversations';
 import { seedDemoCustomers } from './demoCustomers';
+import { seedDemoLeads } from './demoLeads';
 import { seedDemoNotices } from './demoNotices';
 import { seedDemoOrders } from './demoOrders';
 import { seedDemoReservations } from './demoReservations';
@@ -31,6 +32,7 @@ export type DemoSeedResult =
     readonly reservations: number;
     readonly orders: number;
     readonly notices: number;
+    readonly leads: number;
     readonly conversations: DemoConversationsResult;
   };
 
@@ -45,7 +47,8 @@ export async function seedDemoData(params: DemoSeedParams): Promise<DemoSeedResu
   const conversations = await seedDemoConversations({ application, database: params.database, tenantId, staff });
   if (!params.isFutureBlocking) await settleFutureRequests({ database: params.database, tenantId, staffId: staff?.staffId });
   const notices = await seedDemoNotices({ application, database: params.database, tenantId, reservations: reservations.views, orders: orders.views });
-  return { isAlreadySeeded: false, customers, reservations: reservations.views.length, orders: orders.views.length, notices, conversations };
+  const leads = await seedDemoLeads({ database: params.database, tenantId });
+  return { isAlreadySeeded: false, leads, customers, reservations: reservations.views.length, orders: orders.views.length, notices, conversations };
 }
 
 async function main(): Promise<number> {

@@ -7,6 +7,7 @@ import { AppLayout } from '@/ui/AppLayout';
 import { LoadingState } from '@/ui/StateViews';
 
 import { LoginPage } from '@/pages/LoginPage';
+import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/PasswordRecoveryPages';
 
 const ConversationsPage = lazy(() => import('@/pages/ConversationsPage').then((module) => ({ default: module.ConversationsPage })));
 const ClientsPage = lazy(() => import('@/pages/ClientsPage').then((module) => ({ default: module.ClientsPage })));
@@ -54,6 +55,8 @@ export function App(): ReactNode {
   return (
     <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />
+        <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
         <Route element={<RequireSession />}>
           <Route index element={<HomeRedirect />} />
           <Route path="conversas/:conversationId?" element={<Protected permission="conversations:manage"><ConversationsPage /></Protected>} />

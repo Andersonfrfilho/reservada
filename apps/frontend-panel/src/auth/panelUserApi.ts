@@ -2,12 +2,13 @@
 import type { UserApi } from '@adatechnology/user-ui';
 
 import { ApiError } from '@/api/http';
+import { confirmStaffPasswordReset, requestStaffPasswordReset } from '@/api/messagesApi';
 import type { StaffMe } from '@/api/types';
 
 const NOT_AVAILABLE = new ApiError(501, { code: 'NOT_AVAILABLE', message: 'Peça ao dono do estabelecimento para trocar sua senha.' });
 
-// Only the sign-in screen of `@adatechnology/user-ui` is used: the session itself stays in AuthContext (permissions,
-// tenant, simulator flag), so the screen signs in through it.
+// The sign-in and password recovery screens of `@adatechnology/user-ui` are used: the session itself stays in AuthContext
+// (permissions, tenant, simulator flag), so the screen signs in through it.
 export function createPanelUserApi(signIn: (params: { email: string; password: string; rememberMe?: boolean }) => Promise<StaffMe>): UserApi {
   return {
     signIn: async (params) => {
@@ -20,7 +21,7 @@ export function createPanelUserApi(signIn: (params: { email: string; password: s
     signOut: async () => undefined,
     getProfile: () => Promise.reject(NOT_AVAILABLE),
     updateProfile: () => Promise.reject(NOT_AVAILABLE),
-    requestPasswordReset: () => Promise.reject(NOT_AVAILABLE),
-    confirmPasswordReset: () => Promise.reject(NOT_AVAILABLE),
+    requestPasswordReset: (email) => requestStaffPasswordReset(email.trim()),
+    confirmPasswordReset: (params) => confirmStaffPasswordReset({ token: params.token, password: params.newPassword }),
   };
 }

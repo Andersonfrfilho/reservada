@@ -17,3 +17,9 @@
 .tag-input input { flex: 1; min-width: 120px; min-height: 34px; border: 0; outline: 0; background: transparent; }
 .tag-input input:focus, .tag-input input:focus-visible { outline: none; box-shadow: none; }
 .tag-input:focus-within { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-tint); }
+.mail-preview { display: grid; gap: 12px; }
+.mail-preview-head { display: grid; gap: 4px; margin: 0; }
+.mail-preview-head div { display: flex; gap: 8px; }
+.mail-preview-head dt { min-width: 64px; color: var(--ink-soft); }
+.mail-preview-head dd { margin: 0; font-weight: 600; }
+.mail-preview-frame { width: 100%; height: min(62vh, 560px); border: 1px solid var(--line); border-radius: 12px; background: #fff; }

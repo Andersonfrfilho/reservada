@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import type { BillingAddress } from '@/infra/database/schema';
-import { BRAZILIAN_DOCUMENT_KIND, detectBrazilianDocumentKind, formatBrazilianDocument, isValidBrazilianDocument, normalizeBrazilianDocument } from '@/shared/text/brazilianDocuments';
+import { BRAZILIAN_DOCUMENT_KIND, detectBrazilianDocumentKind, formatBrazilianDocument, isValidBrazilianDocument, normalizeBrazilianDocument } from '@adatechnology/document-intake';
 
 export const BILLING_KIND = { PERSON: 'person', COMPANY: 'company' } as const;
 export type BillingKind = (typeof BILLING_KIND)[keyof typeof BILLING_KIND];

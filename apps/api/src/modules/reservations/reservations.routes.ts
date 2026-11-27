@@ -8,7 +8,7 @@ import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { csvEnumList, sortFields } from '@/shared/http/listQuery';
-import { normalizePersonName } from '@/shared/text/personName';
+import { normalizePersonName } from '@adatechnology/document-intake';
 import { withDateRange } from '@/shared/time/dateRangeQuery';
 import { describeIsoDate } from '@/shared/time/dates';
 

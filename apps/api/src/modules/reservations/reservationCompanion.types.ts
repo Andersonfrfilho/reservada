@@ -1,11 +1,10 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { maskBrazilianDocumentForDisplay, normalizePersonName } from '@adatechnology/document-intake';
 import { z } from 'zod';
 
 import type { reservationCompanions } from '@/infra/database/schema';
-import { maskBrazilianDocumentForDisplay } from '@/shared/text/brazilianDocuments';
 import { COMPANION_DOCUMENT_KIND, type CompanionDocumentKind } from '@/shared/text/companionDocument';
 import { formatPhone } from '@/shared/text/formatters';
-import { normalizePersonName } from '@/shared/text/personName';
 
 export const COMPANION_AGE_GROUPS = ['adult', 'child'] as const;
 export type CompanionAgeGroup = (typeof COMPANION_AGE_GROUPS)[number];

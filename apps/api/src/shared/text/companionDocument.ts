@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 // Pure module: panel and site import it too, so the companion document rule has one source for client and server.
-import { BRAZILIAN_DOCUMENT_KIND, detectBrazilianDocumentKind, formatBrazilianDocument, isValidBrazilianDocument, normalizeBrazilianDocument } from './brazilianDocuments';
+import { BRAZILIAN_DOCUMENT_KIND, detectBrazilianDocumentKind, formatBrazilianDocument, isValidBrazilianDocument, normalizeBrazilianDocument } from '@adatechnology/document-intake';
 
 export const COMPANION_DOCUMENT_KIND = { ...BRAZILIAN_DOCUMENT_KIND, RG: 'rg' } as const;
 export type CompanionDocumentKind = (typeof COMPANION_DOCUMENT_KIND)[keyof typeof COMPANION_DOCUMENT_KIND];

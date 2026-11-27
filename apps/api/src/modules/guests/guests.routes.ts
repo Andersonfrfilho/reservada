@@ -16,7 +16,7 @@ import type { ReservationClaimsService } from './reservationClaims.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { UnauthenticatedError, ValidationError } from '@/shared/errors/AppError';
 import { isValidCpf } from '@/shared/text/cpf';
-import { normalizePersonName } from '@/shared/text/personName';
+import { normalizePersonName } from '@adatechnology/document-intake';
 import { isValidIsoDate } from '@/shared/time/dates';
 import { readLocalClock } from '@/shared/time/dates';
 

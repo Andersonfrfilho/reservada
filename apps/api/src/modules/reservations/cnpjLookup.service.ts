@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import type { CompanyAddress } from '@/modules/company/company.types';
-import { normalizeBrazilianDocument } from '@/shared/text/brazilianDocuments';
+import { normalizeBrazilianDocument } from '@adatechnology/document-intake';
 
 const BRASIL_API_CNPJ_URL = 'https://brasilapi.com.br/api/cnpj/v1';
 const LOOKUP_TIMEOUT_MILLISECONDS = 4_000;

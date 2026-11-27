@@ -3,7 +3,7 @@ import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import type { ReservationBillingService } from '@/modules/reservations/reservationBilling.service';
 import { ValidationError } from '@/shared/errors/AppError';
-import { BRAZILIAN_DOCUMENT_KIND, detectBrazilianDocumentKind, formatBrazilianDocument, isValidBrazilianDocument, normalizeBrazilianDocument } from '@/shared/text/brazilianDocuments';
+import { BRAZILIAN_DOCUMENT_KIND, detectBrazilianDocumentKind, formatBrazilianDocument, isValidBrazilianDocument, normalizeBrazilianDocument } from '@adatechnology/document-intake';
 
 const TAG = 'Público';
 const INVALID_CNPJ_MESSAGE = 'Informe um CNPJ válido';

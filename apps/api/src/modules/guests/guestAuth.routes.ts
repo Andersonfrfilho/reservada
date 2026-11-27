@@ -6,7 +6,7 @@ import { createRateLimiter } from '@/infra/http/rateLimiter';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { isValidCpf } from '@/shared/text/cpf';
 
-import { normalizePersonName } from '@/shared/text/personName';
+import { normalizePersonName } from '@adatechnology/document-intake';
 
 import { PASSWORD_MAX_LENGTH } from './guestPassword';
 import type { GuestPasswordAuthService } from './guestPasswordAuth.service';

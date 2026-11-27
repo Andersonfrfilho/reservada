@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { resolveTenantSlug } from '../lib/tenant';
 import { request } from './request';
-import type { BookedRange, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData } from './types';
+import type { BookedRange, CouponCheck, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData } from './types';
 
 const basePath = async (): Promise<string> => `/v1/public/${await resolveTenantSlug()}`;
 
@@ -12,6 +12,11 @@ export type PasswordResetBody = { token: string; password: string };
 
 export const publicApi = {
   fetchSite: (): Promise<SiteData> => basePath().then((base) => request<SiteData>(`${base}/site`)),
+  fetchCampaign: (): Promise<PublicCampaign | null> => basePath().then((base) => request<PublicCampaign | null>(`${base}/campaign`)),
+  requestCoupon: (body: CouponLeadBody): Promise<CouponGrant> =>
+    basePath().then((base) => request<CouponGrant>(`${base}/campaign/leads`, { method: 'POST', body })),
+  validateCoupon: (code: string): Promise<CouponCheck> =>
+    basePath().then((base) => request<CouponCheck>(`${base}/coupons/validate`, { method: 'POST', body: { code } })),
   fetchShowcase: (): Promise<ShowcaseData> => basePath().then((base) => request<ShowcaseData>(`${base}/showcase`)),
   submitReservationRequest: (body: ReservationRequestBody): Promise<ReservationRequestResult> =>
     basePath().then((base) => request<ReservationRequestResult>(`${base}/reservation-requests`, { method: 'POST', body })),

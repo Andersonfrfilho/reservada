@@ -16,6 +16,7 @@ import { useScrollLock } from '../hooks/useScrollLock';
 import { useShowcase } from '../ShowcaseContext';
 import { parseIso, toIso } from '../stayDates';
 import { buildStartRule } from '../packageCalendar';
+import { CouponField } from '../../campaign/CouponField';
 import { CompanionsEditor } from './CompanionsEditor';
 import { PackageBookingSummary } from './PackageBookingSummary';
 import { CompanyBookingFields } from './CompanyBookingFields';
@@ -45,6 +46,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   const { values, errors } = form;
   const [stage, setStage] = useState<Stage>('details');
   const [nextCompanionKey, setNextCompanionKey] = useState(1);
+  const [couponPercent, setCouponPercent] = useState<number | undefined>(undefined);
   const guestCount = Number(values.guests);
   const hasRoomForCompanions = Number.isInteger(guestCount) && guestCount > 1;
   const range = { checkIn: parseIso(values.checkIn), checkOut: parseIso(values.checkOut) };
@@ -155,7 +157,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                       <SelectMenu id="portalPriceOption" label="Opção" value={values.priceOptionKey} options={profiles.map((profile) => ({ id: profile.key, label: `${profile.label} · ${formatBrl(profile.priceCents)}` }))} onChange={(key) => form.setField('priceOptionKey', key)} />
                     </PortalField>
                   )}
-                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={values.priceOptionKey} />
+                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={values.priceOptionKey} discountPercent={couponPercent} />
                   <PortalField id="guests" label="Pessoas" icon="users" error={errors.guests}>
                     <input id="guests" type="number" inputMode="numeric" min={1} value={values.guests} aria-invalid={errors.guests !== undefined} aria-describedby="guestsError" onChange={(event) => form.setField('guests', event.target.value)} />
                   </PortalField>
@@ -173,6 +175,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   <PortalField id="guestEmail" label="E-mail" icon="mail" hint="opcional" error={errors.guestEmail}>
                     <input id="guestEmail" type="email" autoComplete="email" value={values.guestEmail} aria-invalid={errors.guestEmail !== undefined} aria-describedby="guestEmailError" onChange={(event) => form.setField('guestEmail', event.target.value)} />
                   </PortalField>
+                  <CouponField id="couponCode" value={values.couponCode} onChange={(code) => form.setField('couponCode', code)} onResolved={setCouponPercent} />
                   <CompanyBookingFields form={form} />
                   <PortalField id="notes" label="Mensagem" icon="message" hint="opcional" error={undefined}>
                     <textarea id="notes" rows={3} maxLength={1000} value={values.notes} onChange={(event) => form.setField('notes', event.target.value)} />

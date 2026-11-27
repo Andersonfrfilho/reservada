@@ -21,6 +21,8 @@ export type ReservationFormValues = {
   readonly legalName: string;
   // Occupancy profile of a package priced by profile (spec 006); empty when the package has none.
   readonly priceOptionKey: string;
+  // Coupon of the open campaign; empty when none.
+  readonly couponCode: string;
 };
 
 export type FieldErrors = { readonly [Key in keyof ReservationFormValues]?: string | undefined };

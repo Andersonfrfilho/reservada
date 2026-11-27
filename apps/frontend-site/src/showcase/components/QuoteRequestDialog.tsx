@@ -5,6 +5,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useQuoteForm } from '../../hooks/useQuoteForm';
 import { maskPhone } from '../../lib/phoneMask';
 import type { BookingRequest } from '../BookingContext';
+import { CouponField } from '../../campaign/CouponField';
 import { useBookedDays } from '../hooks/useBookedDays';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { useShowcase } from '../ShowcaseContext';
@@ -22,7 +23,7 @@ export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps
   const showcase = useShowcase();
   const form = useQuoteForm({
     kind: request.kind, packageId: request.packageId ?? '', checkIn: request.checkIn ?? '', checkOut: request.checkOut ?? '',
-    guests: String(request.guests ?? 2), guestName: '', guestPhone: '', guestEmail: '', notes: '',
+    guests: String(request.guests ?? 2), guestName: '', guestPhone: '', guestEmail: '', notes: '', couponCode: '',
   });
   const { values, errors } = form;
   const offers = showcase.status === 'ready' ? [...showcase.offers.lodging, ...showcase.offers.event] : [];
@@ -87,6 +88,7 @@ export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps
                   <PortalField id="quote-guestEmail" label="E-mail" icon="mail" hint="opcional" error={errors.guestEmail}>
                     <input id="quote-guestEmail" type="email" autoComplete="email" value={values.guestEmail} aria-invalid={errors.guestEmail !== undefined} onChange={(event) => form.setField('guestEmail', event.target.value)} />
                   </PortalField>
+                  <CouponField id="quote-couponCode" value={values.couponCode} onChange={(code) => form.setField('couponCode', code)} onResolved={() => undefined} />
                   <PortalField id="quote-notes" label="Mensagem" icon="message" hint="opcional" error={undefined}>
                     <textarea id="quote-notes" rows={3} maxLength={400} value={values.notes} onChange={(event) => form.setField('notes', event.target.value)} />
                   </PortalField>

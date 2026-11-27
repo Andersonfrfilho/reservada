@@ -6,10 +6,10 @@ import { formatBrl } from '../buildOffers';
 import type { Offer } from '../offer.types';
 import { Icon } from './Icon';
 
-type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string };
+type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly discountPercent?: number | undefined };
 
 // Times of the package and the estimate for the chosen dates/profile (spec 006); the team confirms the final value.
-export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey }: PackageBookingSummaryProps): ReactNode {
+export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, discountPercent }: PackageBookingSummaryProps): ReactNode {
   const details = offer?.details;
   if (offer === undefined || details === undefined || offer.packageCategory === undefined) return null;
   const schedule = describeSchedule({ rules: details.booking, kind: offer.packageCategory });
@@ -23,7 +23,8 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
       <span>
         {schedule}
         {schedule !== '' && estimate !== undefined ? ' · ' : ''}
-        {estimate === undefined ? null : <>Estimativa <strong>{formatBrl(estimate.totalCents)}</strong>{estimate.optionLabel === null ? '' : ` (${estimate.optionLabel})`}, a equipe confirma o valor</>}
+        {estimate === undefined ? null : <>Estimativa <strong>{formatBrl(estimate.totalCents)}</strong>{estimate.optionLabel === null ? '' : ` (${estimate.optionLabel})`}
+          {discountPercent === undefined ? '' : <>, com {discountPercent}% de desconto <strong>{formatBrl(Math.round(estimate.totalCents * (100 - discountPercent) / 100))}</strong></>}, a equipe confirma o valor</>}
       </span>
     </p>
   );

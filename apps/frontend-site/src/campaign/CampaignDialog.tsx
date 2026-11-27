@@ -1,0 +1,96 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { useCallback, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
+
+import { useFocusTrap } from '../hooks/useFocusTrap';
+import { useCouponLeadForm } from '../hooks/useCouponLeadForm';
+import { formatDate } from '../lib/format';
+import { Icon } from '../showcase/components/Icon';
+import { PortalField } from '../showcase/components/PortalField';
+import { useScrollLock } from '../showcase/hooks/useScrollLock';
+import type { PublicCampaign } from '../api/types';
+
+type CampaignDialogProps = { readonly campaign: PublicCampaign; readonly onClose: () => void };
+
+// Leaves the contact (WhatsApp, e-mail, optional name, LGPD consent) and gets the code on screen; the same code also goes by e-mail.
+export function CampaignDialog({ campaign, onClose }: CampaignDialogProps): ReactNode {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const form = useCouponLeadForm();
+  const { values, errors, grant } = form;
+  const [isCopied, setIsCopied] = useState(false);
+  const handleEscape = useCallback(() => onClose(), [onClose]);
+  useFocusTrap(dialogRef, handleEscape);
+  useScrollLock(true);
+
+  function handleScrimClick(event: MouseEvent<HTMLDivElement>): void {
+    if (event.target === event.currentTarget) onClose();
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    void form.submit();
+  }
+
+  async function handleCopy(code: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(code);
+      setIsCopied(true);
+    } catch {
+      setIsCopied(false);
+    }
+  }
+
+  return (
+    <div className="checkout-scrim" onClick={handleScrimClick}>
+      <div className="checkout portal-dialog" role="dialog" aria-modal="true" aria-labelledby="campaignDialogTitle" ref={dialogRef} tabIndex={-1}>
+        <header className="checkout-head">
+          <h2 id="campaignDialogTitle">{campaign.title}</h2>
+          <button type="button" className="icon-button" aria-label="Fechar" onClick={onClose}><Icon name="x" /></button>
+        </header>
+        <div className="checkout-body">
+          <div className="checkout-stage">
+            {grant !== undefined ? (
+              <div className="success-panel" role="status">
+                <h3 tabIndex={-1}>Seu cupom de {grant.discountPercent}% de desconto</h3>
+                <p className="coupon-code" data-testid="coupon-code">{grant.couponCode}</p>
+                <div className="checkout-actions">
+                  <button type="button" className="btn btn-ghost" onClick={() => void handleCopy(grant.couponCode)}><Icon name="copy" /><span>{isCopied ? 'Copiado' : 'Copiar código'}</span></button>
+                </div>
+                <p className="portal-note"><Icon name="mail" /><span>Também enviamos o cupom para o seu e-mail.{grant.validTo === null ? '' : ` Vale até ${formatDate(grant.validTo)}.`} Digite o código no pedido de reserva ou de orçamento; a equipe confirma o valor final.</span></p>
+                {campaign.terms !== '' && <p className="portal-note"><Icon name="message" /><span>{campaign.terms}</span></p>}
+                <div className="checkout-actions"><button type="button" className="btn btn-primary" onClick={onClose}><Icon name="check" /><span>Concluir</span></button></div>
+              </div>
+            ) : (
+              <>
+                {campaign.text !== '' && <p className="portal-note"><Icon name="message" /><span>{campaign.text}</span></p>}
+                <form className="guest-form" noValidate onSubmit={handleSubmit}>
+                  <PortalField id="coupon-name" label="Nome" icon="user" hint="opcional" error={errors.name}>
+                    <input id="coupon-name" autoComplete="name" value={values.name} aria-invalid={errors.name !== undefined} aria-describedby="coupon-nameError" onChange={(event) => form.setField('name', event.target.value)} />
+                  </PortalField>
+                  <PortalField id="coupon-phone" label="WhatsApp" icon="phone" error={errors.phone}>
+                    <input id="coupon-phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(00) 99999-9999" value={values.phone} aria-invalid={errors.phone !== undefined} aria-describedby="coupon-phoneError" onChange={(event) => form.setField('phone', event.target.value)} />
+                  </PortalField>
+                  <PortalField id="coupon-email" label="E-mail" icon="mail" error={errors.email}>
+                    <input id="coupon-email" type="email" autoComplete="email" value={values.email} aria-invalid={errors.email !== undefined} aria-describedby="coupon-emailError" onChange={(event) => form.setField('email', event.target.value)} />
+                  </PortalField>
+                  <div className="form-field consent-field">
+                    <label htmlFor="coupon-acceptsPrivacy">
+                      <input id="coupon-acceptsPrivacy" type="checkbox" checked={values.acceptsPrivacy} aria-invalid={errors.acceptsPrivacy !== undefined} aria-describedby="coupon-acceptsPrivacyError" onChange={(event) => form.setField('acceptsPrivacy', event.target.checked)} />
+                      <span>Aceito receber o cupom e que meus dados sejam usados só para esta campanha e para falar com você (LGPD)</span>
+                    </label>
+                    <span className="field-error" id="coupon-acceptsPrivacyError" role="alert">{errors.acceptsPrivacy ?? ''}</span>
+                  </div>
+                  {form.submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{form.submitError}</span></p>}
+                  <div className="checkout-actions">
+                    <button type="submit" className="btn btn-primary" aria-busy={form.isSubmitting} disabled={form.isSubmitting}>
+                      <Icon name="check" /><span>{form.isSubmitting ? 'Enviando…' : 'Quero meu cupom'}</span>
+                    </button>
+                  </div>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

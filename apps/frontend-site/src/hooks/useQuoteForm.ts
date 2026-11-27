@@ -20,6 +20,7 @@ export type QuoteFormValues = {
   readonly guestPhone: string;
   readonly guestEmail: string;
   readonly notes: string;
+  readonly couponCode: string;
 };
 
 export type QuoteFieldErrors = { readonly [Key in keyof QuoteFormValues]?: string };
@@ -75,6 +76,7 @@ export function useQuoteForm(initial: QuoteFormValues): QuoteFormState {
         kind: values.kind, packageId: values.packageId === '' ? null : values.packageId, guestName: values.guestName.trim(), guestPhone: values.guestPhone,
         guestEmail: values.guestEmail.trim() === '' ? null : values.guestEmail.trim(), checkIn: values.checkIn,
         checkOut: values.checkOut === '' ? null : values.checkOut, guests: Number(values.guests), notes: values.notes.trim(), acceptsPrivacy: true,
+        ...(values.couponCode === '' ? {} : { couponCode: values.couponCode }),
       });
       trackLead();
       setConfirmationCode(result.code);

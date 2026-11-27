@@ -2,6 +2,8 @@
 import { useRef, type ReactNode } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
+import { CampaignProvider } from "../../campaign/CampaignContext";
+import { CampaignStrip } from "../../campaign/CampaignStrip";
 import { SiteOverlays } from "../../components/SiteOverlays";
 import { BookingProvider } from "../BookingContext";
 import { useRevealOnScroll } from "../hooks/useRevealOnScroll";
@@ -18,12 +20,14 @@ export function ShowcaseLayout(): ReactNode {
   useRevealOnScroll(rootRef);
   useScrollToHash(useShowcase().status !== "loading");
   return (
-    <BookingProvider>
+    <CampaignProvider>
+      <BookingProvider>
       <a className="skip-link" href="#conteudo">
         Ir para o conteúdo
       </a>
       <div className="site-frame">
         <div className="showcase js-motion site-frame-body" ref={rootRef}>
+          <CampaignStrip />
           <ShowcaseNav isLanding={isLanding} />
           <div id="conteudo">
             <Outlet />
@@ -35,6 +39,7 @@ export function ShowcaseLayout(): ReactNode {
         </div>
       </div>
       <SiteOverlays />
-    </BookingProvider>
+      </BookingProvider>
+    </CampaignProvider>
   );
 }

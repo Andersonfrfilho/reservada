@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { GOOGLE_EVENT, installGoogleTag, pickGoogleTag, trackGoogleEvent, trackGooglePageView, type GoogleTag } from './googleTracking';
+
 type TrackerWindow = Window & {
   fbq?: (...args: unknown[]) => void;
   dataLayer?: unknown[];
@@ -7,6 +9,7 @@ type TrackerWindow = Window & {
 
 const SAFE_ID_PATTERN = /^[A-Za-z0-9_-]{4,40}$/;
 let hasLoaded = false;
+let googleTag: GoogleTag | undefined;
 
 function appendScript(source: string): void {
   const script = document.createElement('script');
@@ -39,27 +42,26 @@ function loadMetaPixel(pixelId: string, target: TrackerWindow): void {
   appendScript('https://connect.facebook.net/en_US/fbevents.js');
 }
 
-function loadGoogleTag(tagId: string, target: TrackerWindow): void {
-  const layer: unknown[] = target.dataLayer ?? [];
-  target.dataLayer = layer;
-  target.gtag = function gtag(): void {
-    layer.push(arguments);
-  };
-  target.gtag('js', new Date());
-  target.gtag('config', tagId);
-  appendScript(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(tagId)}`);
-}
-
-export function loadTrackers(ids: { metaPixelId: string | null; googleTagId: string | null }): void {
+export function loadTrackers(ids: { metaPixelId: string | null; googleTagId: string | null; googleTagManagerId?: string | null }): void {
   if (hasLoaded) return;
   hasLoaded = true;
   const target = window as TrackerWindow;
   if (ids.metaPixelId !== null && SAFE_ID_PATTERN.test(ids.metaPixelId)) loadMetaPixel(ids.metaPixelId, target);
-  if (ids.googleTagId !== null && SAFE_ID_PATTERN.test(ids.googleTagId)) loadGoogleTag(ids.googleTagId, target);
+  googleTag = pickGoogleTag({ measurementId: ids.googleTagId, containerId: ids.googleTagManagerId });
+  if (googleTag !== undefined) installGoogleTag({ target, tag: googleTag, loadScript: appendScript });
+}
+
+// A virtual page view for each route the visitor reaches (the SPA never reloads); a no-op until the tag was loaded after consent.
+export function trackPageView(pathname: string): void {
+  trackGooglePageView({ target: window as TrackerWindow, tag: googleTag, origin: window.location.origin, pathname, title: document.title });
 }
 
 export function trackLead(): void {
   const target = window as TrackerWindow;
   target.fbq?.('track', 'Lead');
-  target.gtag?.('event', 'generate_lead');
+  trackGoogleEvent({ target, tag: googleTag, name: GOOGLE_EVENT.RESERVATION_REQUEST });
+}
+
+export function trackCouponRequest(): void {
+  trackGoogleEvent({ target: window as TrackerWindow, tag: googleTag, name: GOOGLE_EVENT.COUPON_REQUEST });
 }

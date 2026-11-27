@@ -90,6 +90,7 @@ export type SiteData = SitePresentation & {
   readonly socialLinks: SocialLinks;
   readonly metaPixelId: string | null;
   readonly googleTagId: string | null;
+  readonly googleTagManagerId?: string | null;
   readonly announcement: Announcement | null;
   readonly location: SiteLocation | null;
   readonly packages: { readonly lodging: readonly PublicPackage[]; readonly event: readonly PublicPackage[] };
@@ -187,6 +188,7 @@ export type ReservationRequestBody = {
   readonly guests: number;
   readonly notes: string;
   readonly acceptsPrivacy: true;
+  readonly couponCode?: string;
   readonly billing?: CompanyBillingBody;
   readonly companions?: readonly GuestCompanionBody[];
 };
@@ -195,6 +197,19 @@ export type ReservationRequestBody = {
 export type BookedRange = { readonly from: string; readonly to: string };
 
 export type QuoteRequestBody = Omit<ReservationRequestBody, 'guestEmail'> & { readonly guestEmail: string | null };
+
+// The open coupon campaign (banner and dialog); the code itself is only given to who leaves a contact.
+export type PublicCampaign = {
+  readonly title: string;
+  readonly text: string;
+  readonly discountPercent: number;
+  readonly validFrom: string | null;
+  readonly validTo: string | null;
+  readonly terms: string;
+};
+export type CouponLeadBody = { readonly name: string; readonly phone: string; readonly email: string; readonly acceptsPrivacy: true };
+export type CouponGrant = { readonly couponCode: string; readonly discountPercent: number; readonly validTo: string | null };
+export type CouponCheck = { readonly couponCode: string; readonly discountPercent: number };
 
 export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' };
 

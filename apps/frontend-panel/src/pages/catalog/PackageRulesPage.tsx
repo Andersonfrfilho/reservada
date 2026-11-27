@@ -13,6 +13,7 @@ import { PackageRulesEditor } from './packageRules/PackageRulesEditor';
 import { summarizeRules } from './packageRules/rulesSummary';
 
 const PACKAGE_PARAM = 'pacote';
+const EDITOR_ID = 'rules-editor';
 
 // Booking rules, prices, units and content of each package (spec 006): the list on the left with a one-line summary,
 // the editor on the right (stacked on a phone). The open package is in the URL.
@@ -22,6 +23,13 @@ export function PackageRulesPage(): ReactNode {
   const data = resource.data;
   const selectedId = searchParams.get(PACKAGE_PARAM) ?? data?.packages[0]?.id ?? '';
   const selected = data?.packages.find((item) => item.id === selectedId);
+
+  // On a phone the editor sits below the list: picking a package brings it into view.
+  function handleSelect(packageId: string): void {
+    setSearchParams({ [PACKAGE_PARAM]: packageId }, { replace: true });
+    const isReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.requestAnimationFrame(() => document.getElementById(EDITOR_ID)?.scrollIntoView({ behavior: isReduced ? 'auto' : 'smooth', block: 'start' }));
+  }
 
   return (
     <>
@@ -40,7 +48,7 @@ export function PackageRulesPage(): ReactNode {
                   {data.packages.filter((item) => item.category === category).map((item) => (
                     <li key={item.id}>
                       <button type="button" className="rules-item" aria-current={item.id === selectedId ? 'true' : undefined}
-                        onClick={() => setSearchParams({ [PACKAGE_PARAM]: item.id }, { replace: true })}>
+                        onClick={() => handleSelect(item.id)}>
                         <strong>{item.name}{item.isPaused ? <span className="chip chip-gray">Pausado</span> : null}</strong>
                         <small>{summarizeRules({ item, draft: { details: item.details, resourceIds: item.resourceIds, holdsCheckoutDay: item.holdsCheckoutDay }, units: data.resources, packages: data.packages })}</small>
                         <Icon name="chevron-right" />
@@ -51,7 +59,7 @@ export function PackageRulesPage(): ReactNode {
               </div>
             ))}
           </nav>
-          {selected ? <PackageRulesEditor key={`${selected.id}-${JSON.stringify(selected.details)}-${selected.resourceIds.join()}`} item={selected} packages={data.packages} units={data.resources} onSaved={resource.reload} /> : null}
+          {selected ? <div id={EDITOR_ID} className="rules-editor-anchor"><PackageRulesEditor key={`${selected.id}-${JSON.stringify(selected.details)}-${selected.resourceIds.join()}`} item={selected} packages={data.packages} units={data.resources} onSaved={resource.reload} /></div> : null}
         </div>
       ) : null}
     </>

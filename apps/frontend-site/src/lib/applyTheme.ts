@@ -20,6 +20,29 @@ function luminanceOf(hex: string): number {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
+// Dark = the text is lighter than the page; both colors must be set.
+function isDarkPalette(colors: { readonly inkColor?: string | null | undefined; readonly backgroundColor?: string | null | undefined }): boolean {
+  return Boolean(colors.inkColor && colors.backgroundColor && luminanceOf(colors.inkColor) > luminanceOf(colors.backgroundColor));
+}
+
+let isSavedThemeDark = false;
+let isOverlayDark: boolean | undefined;
+const schemeListeners = new Set<() => void>();
+
+function publishScheme(): void {
+  document.documentElement.dataset['scheme'] = getIsDarkScheme() ? 'dark' : 'light';
+  for (const listener of schemeListeners) listener();
+}
+
+export function getIsDarkScheme(): boolean {
+  return isOverlayDark ?? isSavedThemeDark;
+}
+
+export function subscribeToScheme(listener: () => void): () => void {
+  schemeListeners.add(listener);
+  return () => { schemeListeners.delete(listener); };
+}
+
 // The company primary is the product's --teal-dark (buttons, links); the accent is --peach. The rest is derived, never a new hex.
 export function buildThemeVariables(theme: RuntimeTheme): Record<string, string> {
   const variables: Record<string, string> = {};
@@ -38,9 +61,12 @@ export function buildThemeVariables(theme: RuntimeTheme): Record<string, string>
   if (backgroundColor) variables['--cream'] = backgroundColor;
   if (surfaceColor) variables['--surface'] = surfaceColor;
   // Light text for the places that sit on a dark photo or band: the accent tint on a light page, the ink itself on a dark one.
-  if (inkColor && backgroundColor && luminanceOf(inkColor) > luminanceOf(backgroundColor)) {
+  if (isDarkPalette({ inkColor, backgroundColor }) && inkColor && backgroundColor) {
     variables['--accent-text'] = inkColor;
     variables['--on-light'] = backgroundColor;
+    variables['--on-peach'] = inkColor;
+    variables['--section-accent'] = onPrimaryColor ?? '#ffffff';
+    variables['--amber-text'] = '#f3b13f';
     // The dark shade is also text and a hover fill; on a dark page it turns lighter and the tint blends into the background instead of glaring.
     if (primaryColor) {
       variables['--teal-deep'] = `color-mix(in srgb, ${primaryColor} 80%, white)`;
@@ -93,6 +119,8 @@ export function applyPresetOverlay(colors: PresetColors | undefined): void {
     ? buildThemeVariables({ ...colors, lineColor: colors.lineColor ?? `color-mix(in srgb, ${colors.inkColor} 16%, ${colors.backgroundColor})`, onPrimaryColor: colors.onPrimaryColor ?? '#ffffff', fonts: null })
     : {};
   const declarations = Object.entries(variables).map(([name, value]) => `${name}: ${value}`);
+  isOverlayDark = colors ? isDarkPalette(colors) : undefined;
+  publishScheme();
   presetSheet.replaceSync(declarations.length === 0 ? '' : `:root, :root .showcase { ${declarations.join('; ')}; }`);
   if (!document.adoptedStyleSheets.includes(presetSheet)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, presetSheet];
 }
@@ -100,6 +128,8 @@ export function applyPresetOverlay(colors: PresetColors | undefined): void {
 // Runs again on every change; an unset theme removes everything and the product look returns.
 export function applyTheme(theme: RuntimeTheme | undefined): void {
   const css = theme ? buildThemeCss(theme) : '';
+  isSavedThemeDark = theme ? isDarkPalette(theme) : false;
+  publishScheme();
   applyThemeSheet(css);
   const stylesheetUrl = theme?.fonts?.stylesheetUrl ?? null;
   const link = document.getElementById(FONTS_LINK_ID) as HTMLLinkElement | null;

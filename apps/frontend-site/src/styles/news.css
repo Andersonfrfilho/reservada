@@ -43,7 +43,7 @@
 .showcase .news-prose blockquote p:last-child { margin-bottom: 0; }
 .showcase .news-prose img { display: block; max-width: 100%; height: auto; margin: 1.6em auto; border-radius: 16px; }
 .showcase .news-prose hr { margin: 2em 0; border: 0; border-top: 1px solid var(--line); }
-.showcase .news-prose code { padding: 2px 6px; border-radius: 6px; background: var(--peach); color: var(--amber-ink); font-size: 0.92em; }
+.showcase .news-prose code { padding: 2px 6px; border-radius: 6px; background: var(--peach); color: var(--on-peach, var(--amber-ink)); font-size: 0.92em; }
 .showcase .news-prose pre { overflow-x: auto; padding: 14px 16px; border-radius: 12px; background: var(--teal-deep); color: #fff; }
 .showcase .news-prose pre code { padding: 0; background: none; color: inherit; }
 .showcase .news-article > .news-tags-bar { padding: 16px 0; border-top: 1px solid var(--line); margin-bottom: 0; }

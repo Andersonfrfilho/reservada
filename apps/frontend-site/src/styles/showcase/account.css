@@ -81,7 +81,7 @@
 .showcase .stay-hint .icon { flex: none; margin-top: 2px; }
 .showcase .reschedule-current { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--ink-soft); }
 .showcase .reschedule-price { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--teal-tint); color: var(--teal-deep); font-weight: 600; }
-.showcase .reschedule-price.is-more { background: var(--peach); color: var(--amber-ink); }
+.showcase .reschedule-price.is-more { background: var(--peach); color: var(--on-peach, var(--amber-ink)); }
 .showcase .reschedule-dialog .day-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .showcase .password-input { position: relative; display: block; }
 .showcase .password-input input { width: 100%; padding-right: 52px; }
@@ -97,7 +97,7 @@
 .showcase .auth-lead { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--ink-soft); font-size: 0.92rem; }
 .showcase .auth-lead .icon { flex: none; margin-top: 2px; }
 .showcase .login-card .empty-note.is-success { background: var(--teal-tint); color: var(--teal-deep); }
-.showcase .email-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--peach); color: var(--amber-ink); }
+.showcase .email-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--peach); color: var(--on-peach, var(--amber-ink)); }
 .showcase .email-banner p { flex: 1 1 220px; margin: 0; }
 .showcase .email-banner-error { font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .showcase .password-strength-bar i { transition: none; } }

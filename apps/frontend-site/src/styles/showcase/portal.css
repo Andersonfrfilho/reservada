@@ -15,3 +15,41 @@
 .showcase .quote-dates { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
 .showcase .portal-dialog .checkout-actions { align-items: center; }
 .showcase .portal-dialog .success-panel .price-list { width: 100%; }
+
+/* "Pedir pratos": wide dialog on desktop, full-screen sheet on phones, dishes in a photo grid, total and send always visible. */
+.showcase .checkout.order-dialog { max-width: 960px; height: 100dvh; max-height: 100dvh; border-radius: 0; animation-name: fade-scrim; }
+.showcase .order-form { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.showcase .order-fields { grid-template-columns: 1fr; gap: 16px; }
+.showcase .day-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.showcase .day-chips .filter-pill:disabled { opacity: 0.45; cursor: not-allowed; }
+.showcase .dish-picker.is-grid { padding: 0; border: 0; background: transparent; }
+.showcase .dish-list.is-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.showcase .dish-list.is-grid .dish-row { grid-template-columns: 1fr; align-content: start; gap: 8px; padding: 0 0 12px; overflow: hidden; }
+.showcase .dish-list.is-grid .dish-photo { grid-column: 1 / -1; height: 140px; overflow: hidden; background: var(--teal-tint); }
+.showcase .dish-list.is-grid .dish-photo img { width: 100%; height: 100%; object-fit: cover; }
+.showcase .dish-list.is-grid .dish-info, .showcase .dish-list.is-grid .stepper { margin: 0 12px; }
+.showcase .dish-list.is-grid .stepper { justify-self: start; }
+.showcase .dish-list.is-grid .dish-note { grid-column: 1 / -1; margin: 0 12px; width: auto; }
+.showcase .order-footer { display: grid; gap: 8px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; box-shadow: 0 -6px 16px rgba(13, 74, 76, 0.08); }
+.showcase .order-footer .portal-note { margin: 0; }
+.showcase .order-footer-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.showcase .order-total { display: flex; min-width: 0; align-items: center; gap: 8px; margin: 0; color: var(--ink); }
+.showcase .order-total .icon { flex: none; color: var(--teal-dark); }
+.showcase .order-total span { display: grid; line-height: 1.2; }
+.showcase .order-total strong { font-size: 1.25rem; color: var(--teal-deep); }
+.showcase .order-total small { color: var(--ink-soft); }
+.showcase .order-footer .btn { flex: none; min-height: 48px; white-space: nowrap; }
+@media (min-width: 640px) {
+  .showcase .checkout.order-dialog { width: 100%; height: auto; max-height: 90dvh; border-radius: 24px; animation-name: sheet-up; }
+}
+@media (min-width: 720px) {
+  .showcase .order-fields { grid-template-columns: 1fr 1fr; }
+  .showcase .order-day, .showcase .order-dishes, .showcase .order-notes { grid-column: 1 / -1; }
+}
+@media (max-width: 479px) {
+  .showcase .dish-list.is-grid .dish-row { grid-template-columns: 96px 1fr; grid-template-areas: "photo info" "photo step"; align-items: center; padding: 0; column-gap: 12px; }
+  .showcase .dish-list.is-grid .dish-photo { grid-area: photo; grid-column: auto; height: 100%; min-height: 96px; }
+  .showcase .dish-list.is-grid .dish-info { grid-area: info; margin: 10px 12px 0 0; }
+  .showcase .dish-list.is-grid .stepper { grid-area: step; margin: 0 12px 10px 0; justify-self: start; }
+  .showcase .dish-list.is-grid .dish-note { grid-column: 1 / -1; margin: 0 12px 10px; }
+}

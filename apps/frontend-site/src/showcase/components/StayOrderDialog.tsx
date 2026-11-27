@@ -10,20 +10,29 @@ import { describeOpenIntervals, isClosedOn, listTimeSlots } from '../../lib/tabl
 import { useBusinessHours } from '../hooks/useBusinessHours';
 import { useDishMenu } from '../hooks/useDishMenu';
 import { useScrollLock } from '../hooks/useScrollLock';
-import { formatFullDate, parseIso, today, toIso } from '../stayDates';
-import { DateRangePicker } from './DateRangePicker';
-import { DishPicker, toOrderLines, type DishDraft } from './DishPicker';
+import { addDays, diffInDays, formatDayMonth, formatFullDate, parseIso, today, toIso } from '../stayDates';
+import { formatBrl } from '../buildOffers';
+import { DishPicker, sumDraft, toOrderLines, type DishDraft } from './DishPicker';
 import { Icon } from './Icon';
 import { PortalField } from './PortalField';
 import { SelectMenu } from './SelectMenu';
 
+const MAXIMUM_LISTED_DAYS = 31;
+
 type StayOrderDialogProps = { readonly stay: GuestReservation; readonly onClose: () => void };
+
+function listStayDays(start: Date | undefined, end: Date | undefined): readonly Date[] {
+  if (start === undefined || end === undefined) return [];
+  const count = Math.min(diffInDays(start, end) + 1, MAXIMUM_LISTED_DAYS);
+  return Array.from({ length: Math.max(count, 1) }, (_, index) => addDays(start, index));
+}
 
 // Advance order of a guest with a lodging reservation: a day of the stay, a time inside the restaurant hours, dishes.
 export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactNode {
   const dialogRef = useRef<HTMLDivElement>(null);
   const hours = useBusinessHours();
-  const [date, setDate] = useState<Date | undefined>(undefined);
+  const stayDays = useMemo(() => listStayDays(parseIso(stay.checkIn), parseIso(stay.checkOut ?? stay.checkIn)), [stay.checkIn, stay.checkOut]);
+  const [date, setDate] = useState<Date | undefined>(() => (stayDays.length === 1 ? stayDays[0] : undefined));
   const [time, setTime] = useState('');
   const [people, setPeople] = useState(2);
   const [notes, setNotes] = useState('');
@@ -34,14 +43,13 @@ export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactN
   const isoDate = date === undefined ? '' : toIso(date);
   const menu = useDishMenu({ date: isoDate, time });
   const slots = useMemo(() => (date === undefined ? [] : listTimeSlots({ hours, date, now: new Date() })), [hours, date]);
-  const stayStart = parseIso(stay.checkIn);
-  const stayEnd = parseIso(stay.checkOut ?? stay.checkIn);
+  const total = menu.status === 'ready' ? sumDraft({ draft, menu: menu.menu }) : 0;
   const handleEscape = useCallback(() => onClose(), [onClose]);
   useFocusTrap(dialogRef, handleEscape);
   useScrollLock(true);
 
-  function isOutsideStay(day: Date): boolean {
-    return (stayStart !== undefined && day < stayStart) || (stayEnd !== undefined && day > stayEnd) || day < today() || isClosedOn({ hours, date: day });
+  function isDayUnavailable(day: Date): boolean {
+    return day < today() || isClosedOn({ hours, date: day });
   }
 
   function handleScrimClick(event: MouseEvent<HTMLDivElement>): void {
@@ -72,11 +80,12 @@ export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactN
 
   return (
     <div className="checkout-scrim" onClick={handleScrimClick}>
-      <div className="checkout portal-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" ref={dialogRef} tabIndex={-1}>
+      <div className="checkout portal-dialog order-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" ref={dialogRef} tabIndex={-1}>
         <header className="checkout-head">
           <h2 id="portalDialogTitle">Pedir pratos</h2>
           <button type="button" className="icon-button" aria-label="Fechar" onClick={onClose}><Icon name="x" /></button>
         </header>
+        <form className="order-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
         <div className="checkout-body">
           <div className="checkout-stage">
             {result !== undefined ? (
@@ -93,9 +102,14 @@ export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactN
             ) : (
               <>
                 <p className="portal-note"><Icon name="utensils" /><span>Adiante os pratos de um dia da sua estadia ({stay.code}). Você paga no restaurante.</span></p>
-                <form className="guest-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
-                  <div className="form-field">
-                    <DateRangePicker id="orderDate" label="Dia" range={{ checkIn: date, checkOut: undefined }} isSingleDate isCompact startMonth={stayStart} isDayClosed={isOutsideStay} onChange={(next) => handleDateChange(next.checkIn)} />
+                <div className="guest-form order-fields">
+                  <div className="form-field order-day">
+                    <span className="field-label" id="orderDayLabel"><Icon name="calendar" />Dia</span>
+                    <div className="day-chips" role="group" aria-labelledby="orderDayLabel">
+                      {stayDays.map((day) => (
+                        <button key={toIso(day)} type="button" className="filter-pill" aria-pressed={date !== undefined && toIso(date) === toIso(day)} disabled={isDayUnavailable(day)} onClick={() => handleDateChange(day)}>{formatDayMonth(day)}</button>
+                      ))}
+                    </div>
                     {date !== undefined && <small className="field-hint"><Icon name="clock" />Funcionamento: {describeOpenIntervals({ hours, date })}</small>}
                   </div>
                   <PortalField id="orderTime" label="Horário" icon="clock" error={undefined}>
@@ -109,19 +123,27 @@ export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactN
                       <button type="button" className="icon-button" aria-label="Mais pessoas" disabled={people >= MAXIMUM_TABLE_PEOPLE} onClick={() => setPeople(people + 1)}><Icon name="plus" /></button>
                     </div>
                   </div>
-                  <div className="form-field"><span className="field-label"><Icon name="utensils" />Pratos</span><DishPicker state={menu} draft={draft} onChange={setDraft} /></div>
-                  <PortalField id="orderNotes" label="Mensagem" icon="message" hint="opcional" error={undefined}>
-                    <textarea id="orderNotes" rows={2} maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)} />
-                  </PortalField>
-                  {error !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{error}</span></p>}
-                  <div className="checkout-actions">
-                    <button type="submit" className="btn btn-primary" aria-busy={isSubmitting} disabled={isSubmitting}><Icon name="check" /><span>{isSubmitting ? 'Enviando…' : 'Enviar pedido'}</span></button>
+                  <div className="form-field order-dishes"><span className="field-label"><Icon name="utensils" />Pratos</span><DishPicker state={menu} draft={draft} onChange={setDraft} isGrid /></div>
+                  <div className="order-notes">
+                    <PortalField id="orderNotes" label="Mensagem" icon="message" hint="opcional" error={undefined}>
+                      <textarea id="orderNotes" rows={2} maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)} />
+                    </PortalField>
                   </div>
-                </form>
+                </div>
               </>
             )}
           </div>
         </div>
+        {result === undefined && (
+          <footer className="order-footer">
+            {error !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{error}</span></p>}
+            <div className="order-footer-row">
+              <p className="order-total"><Icon name="receipt" /><span>Total <strong>{formatBrl(total)}</strong><small>pago no local</small></span></p>
+              <button type="submit" className="btn btn-primary" aria-busy={isSubmitting} disabled={isSubmitting}><Icon name="check" /><span>{isSubmitting ? 'Enviando…' : 'Enviar pedido'}</span></button>
+            </div>
+          </footer>
+        )}
+        </form>
       </div>
     </div>
   );

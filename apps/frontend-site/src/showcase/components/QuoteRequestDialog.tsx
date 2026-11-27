@@ -3,6 +3,7 @@ import { useCallback, useRef, type FormEvent, type MouseEvent, type ReactNode } 
 
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useQuoteForm } from '../../hooks/useQuoteForm';
+import { initialPartyOf } from '../../lib/party';
 import { maskPhone } from '../../lib/phoneMask';
 import type { BookingRequest } from '../BookingContext';
 import { CouponField } from '../../campaign/CouponField';
@@ -10,7 +11,9 @@ import { useBookedDays } from '../hooks/useBookedDays';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { useShowcase } from '../ShowcaseContext';
 import { parseIso, toIso } from '../stayDates';
+import { CompanionsAccordion } from './CompanionsAccordion';
 import { DateRangePicker } from './DateRangePicker';
+import { PartyFields } from './PartyFields';
 import { Icon } from './Icon';
 import { PortalField } from './PortalField';
 import { WhatsAppAlt } from './WhatsAppAlt';
@@ -23,11 +26,13 @@ export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps
   const showcase = useShowcase();
   const form = useQuoteForm({
     kind: request.kind, packageId: request.packageId ?? '', checkIn: request.checkIn ?? '', checkOut: request.checkOut ?? '',
-    guests: String(request.guests ?? 2), guestName: '', guestPhone: '', guestEmail: '', notes: '', couponCode: '',
-  });
+    guestName: '', guestPhone: '', guestEmail: '', notes: '', couponCode: '',
+  }, initialPartyOf(request));
   const { values, errors } = form;
   const offers = showcase.status === 'ready' ? [...showcase.offers.lodging, ...showcase.offers.event] : [];
   const offer = offers.find((candidate) => candidate.id === values.packageId);
+  const limits = { minimum: offer?.details?.booking.minGuests ?? undefined, maximum: offer?.details?.booking.maxGuests ?? (offer !== undefined && offer.capacity > 0 ? offer.capacity : undefined) };
+  form.setPartyLimits(limits);
   const blockedDays = useBookedDays(values.packageId === '' ? undefined : values.packageId);
   const range = { checkIn: parseIso(values.checkIn), checkOut: parseIso(values.checkOut) };
   const handleEscape = useCallback(() => onClose(), [onClose]);
@@ -76,9 +81,8 @@ export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps
                       onChange={(next) => { form.setField('checkIn', next.checkIn === undefined ? '' : toIso(next.checkIn)); form.setField('checkOut', next.checkOut === undefined ? '' : toIso(next.checkOut)); }} />
                     <span className="field-error" role="alert">{errors.checkIn ?? errors.checkOut ?? ''}</span>
                   </div>
-                  <PortalField id="quote-guests" label="Pessoas" icon="users" error={errors.guests}>
-                    <input id="quote-guests" type="number" inputMode="numeric" min={1} value={values.guests} aria-invalid={errors.guests !== undefined} onChange={(event) => form.setField('guests', event.target.value)} />
-                  </PortalField>
+                  <PartyFields idPrefix="quote" party={form.partyState.party} errors={form.partyState.partyErrors} limits={limits} onChange={form.partyState.setParty} />
+                  <CompanionsAccordion idPrefix="quote" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={false} onChange={form.partyState.setDrafts} />
                   <PortalField id="quote-guestName" label="Nome" icon="user" error={errors.guestName}>
                     <input id="quote-guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} onChange={(event) => form.setField('guestName', event.target.value)} />
                   </PortalField>

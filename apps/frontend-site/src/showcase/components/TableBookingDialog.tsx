@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { useGuest } from '../../context/GuestContext';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useTableBookingForm } from '../../hooks/useTableBookingForm';
+import { describePartyDraft } from '../../lib/party';
 import { listTimeSlots } from '../../lib/tableHours';
 import { useBusinessHours } from '../hooks/useBusinessHours';
 import { useDishMenu } from '../hooks/useDishMenu';
@@ -101,7 +102,7 @@ export function TableBookingDialog({ onClose }: TableBookingDialogProps): ReactN
           <button type="button" className="icon-button" aria-label="Fechar" onClick={requestClose}><Icon name="x" /></button>
         </header>
         {result !== undefined ? (
-          <div className="checkout-body"><div className="checkout-stage"><TableBookingSuccess result={result} date={date} time={values.time} people={values.people} onClose={onClose} /></div></div>
+          <div className="checkout-body"><div className="checkout-stage"><TableBookingSuccess result={result} date={date} time={values.time} partyLabel={describePartyDraft(form.partyState.party)} onClose={onClose} /></div></div>
         ) : (
           <form className="order-form" noValidate onSubmit={handleSubmit}>
             <TableBookingProgress step={step} />

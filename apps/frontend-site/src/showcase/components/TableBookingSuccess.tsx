@@ -6,9 +6,9 @@ import type { SiteBookingResult } from '../../api/types';
 import { formatFullDate } from '../stayDates';
 import { Icon } from './Icon';
 
-type TableBookingSuccessProps = { readonly result: SiteBookingResult; readonly date: Date | undefined; readonly time: string; readonly people: number; readonly onClose: () => void };
+type TableBookingSuccessProps = { readonly result: SiteBookingResult; readonly date: Date | undefined; readonly time: string; readonly partyLabel: string; readonly onClose: () => void };
 
-export function TableBookingSuccess({ result, date, time, people, onClose }: TableBookingSuccessProps): ReactNode {
+export function TableBookingSuccess({ result, date, time, partyLabel, onClose }: TableBookingSuccessProps): ReactNode {
   return (
     <div className="success-panel" role="status">
       <svg className="success-check" viewBox="0 0 52 52" aria-hidden="true">
@@ -19,7 +19,7 @@ export function TableBookingSuccess({ result, date, time, people, onClose }: Tab
       <p className="success-code"><Icon name="receipt" /><span>Código <strong>{result.code}</strong></span></p>
       <p className="portal-note">
         <Icon name="utensils" />
-        <span>{date === undefined ? '' : `${formatFullDate(date)} às ${time}, ${people} ${people === 1 ? 'pessoa' : 'pessoas'}. `}A equipe confirma a mesa e o status aparece na sua Área do hóspede.{result.orderCode !== null ? ` Seus pratos (pedido ${result.orderCode}) são pagos no local.` : ''}</span>
+        <span>{date === undefined ? '' : `${formatFullDate(date)} às ${time}, ${partyLabel}. `}A equipe confirma a mesa e o status aparece na sua Área do hóspede.{result.orderCode !== null ? ` Seus pratos (pedido ${result.orderCode}) são pagos no local.` : ''}</span>
       </p>
       <div className="checkout-actions">
         <Link className="btn btn-primary" to="/conta" onClick={onClose}><Icon name="user" /><span>Acompanhar em Minha conta</span></Link>

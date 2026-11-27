@@ -10,7 +10,9 @@ import { MAXIMUM_TABLE_PEOPLE } from '../../lib/tableBookingValidation';
 import type { PublicBusinessHours } from '../../api/types';
 import { describeOpenIntervals, isClosedOn } from '../../lib/tableHours';
 import { parseIso, toIso } from '../stayDates';
+import { CompanionsAccordion } from './CompanionsAccordion';
 import { DateRangePicker } from './DateRangePicker';
+import { PartyFields } from './PartyFields';
 import { Icon } from './Icon';
 import { PortalField } from './PortalField';
 
@@ -62,14 +64,9 @@ export function TableBookingTableStep({ form, hours, slots, onDateChange, onTime
         )}
         <span className="field-error" id="tableTimeError" role="alert">{errors.time ?? ''}</span>
       </div>
-      <div className="form-field">
-        <span className="field-label" id="peopleLabel"><Icon name="users" />Pessoas</span>
-        <div className="people-stepper stepper" role="group" aria-labelledby="peopleLabel">
-          <button type="button" className="icon-button" aria-label="Menos pessoas" disabled={values.people <= 1} onClick={() => form.setField('people', values.people - 1)}><Icon name="minus" /></button>
-          <output className="stepper-count" id="people" aria-live="polite">{values.people}</output>
-          <button type="button" className="icon-button" aria-label="Mais pessoas" disabled={values.people >= MAXIMUM_TABLE_PEOPLE} onClick={() => form.setField('people', values.people + 1)}><Icon name="plus" /></button>
-        </div>
-        <span className="field-error" id="peopleError" role="alert">{errors.people ?? ''}</span>
+      <div className="order-party">
+        <PartyFields idPrefix="table" party={form.partyState.party} errors={form.partyState.partyErrors} limits={{ maximum: MAXIMUM_TABLE_PEOPLE }} onChange={form.partyState.setParty} />
+        <CompanionsAccordion idPrefix="table" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={false} onChange={form.partyState.setDrafts} />
       </div>
       <PortalField id="guestName" label="Nome" icon="user" error={errors.guestName}>
         <input id="guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} aria-describedby="guestNameError" onChange={(event) => form.setField('guestName', event.target.value)} />

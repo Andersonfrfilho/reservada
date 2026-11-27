@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { useGuest } from '../../context/GuestContext';
 import type { TableBookingForm } from '../../hooks/useTableBookingForm';
+import { describePartyDraft } from '../../lib/party';
 import { formatFullDate, parseIso } from '../stayDates';
 import type { DraftLine } from './DishPicker';
 import { Icon } from './Icon';
@@ -29,7 +30,7 @@ export function TableBookingReviewStep({ form, lines, totalCents, onEdit }: Tabl
         <dl>
           <div><dt>Dia</dt><dd>{date === undefined ? '' : formatFullDate(date)}</dd></div>
           <div><dt>Horário</dt><dd>{values.time}</dd></div>
-          <div><dt>Pessoas</dt><dd>{values.people}</dd></div>
+          <div><dt>Pessoas</dt><dd>{describePartyDraft(form.partyState.party)}</dd></div>
           <div><dt>Nome</dt><dd>{values.guestName.trim()}</dd></div>
           <div><dt>Telefone</dt><dd>{values.guestPhone}</dd></div>
           {values.guestEmail.trim() !== '' && <div><dt>E-mail</dt><dd>{values.guestEmail.trim()}</dd></div>}

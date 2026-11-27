@@ -5,9 +5,10 @@ import { ApiError, describeError } from '../../api/ApiError';
 import { publicApi } from '../../api/publicApi';
 import type { GuestReservation } from '../../api/types';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
-import { draftFromCompanion, toCompanionBodies, validateDrafts, type CompanionDraft, type CompanionDraftErrors } from '../../lib/companionDrafts';
+import { buildSlotDrafts, draftFromCompanion, slotDraftKey, toCompanionBodies, validateDrafts, type CompanionDraft, type CompanionDraftErrors } from '../../lib/companionDrafts';
+import { describePartyDraft, partyFromReservation } from '../../lib/party';
 import { useScrollLock } from '../hooks/useScrollLock';
-import { CompanionsEditor } from './CompanionsEditor';
+import { CompanionsAccordion } from './CompanionsAccordion';
 import { Icon } from './Icon';
 
 type GuestCompanionsDialogProps = { readonly stay: GuestReservation; readonly onClose: () => void; readonly onSaved: () => void };
@@ -20,10 +21,10 @@ const COMPANION_PATH = /^companions\.(\d+)\.(document|phone|name|childAge)$/;
 export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanionsDialogProps): ReactNode {
   const dialogRef = useRef<HTMLDivElement>(null);
   const isCompany = stay.billingKind === 'company';
-  const maximum = stay.guests - 1;
+  const party = partyFromReservation(stay);
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
-  const [drafts, setDrafts] = useState<readonly CompanionDraft[]>([]);
-  const [nextKey, setNextKey] = useState(1);
+  const [typed, setTyped] = useState<readonly CompanionDraft[]>([]);
+  const drafts = buildSlotDrafts({ party, current: typed });
   const [errors, setErrors] = useState<Readonly<Record<number, CompanionDraftErrors>>>({});
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);
   const [isSaving, setIsSaving] = useState(false);
@@ -37,8 +38,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
     publicApi.fetchGuestCompanions(stay.code)
       .then((companions) => {
         if (!isActive) return;
-        setDrafts(companions.map((companion, index) => draftFromCompanion({ companion, key: index + 1 })));
-        setNextKey(companions.length + 1);
+        setTyped(companions.map((companion) => draftFromCompanion({ companion, key: slotDraftKey(companion) })));
         setLoad({ status: 'ready' });
       })
       .catch((error: unknown) => { if (isActive) setLoad({ status: 'error', message: describeError(error) }); });
@@ -50,8 +50,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
   }
 
   function handleChange(next: readonly CompanionDraft[]): void {
-    setNextKey((current) => current + 1);
-    setDrafts(next);
+    setTyped(next);
     setErrors({});
   }
 
@@ -59,7 +58,8 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
     const found: Record<number, CompanionDraftErrors> = {};
     for (const [path, message] of Object.entries(error.fieldErrors)) {
       const match = COMPANION_PATH.exec(path);
-      const draft = match === null ? undefined : drafts[Number(match[1])];
+      const sent = match === null ? undefined : toCompanionBodies({ drafts, isCompany })[Number(match[1])];
+      const draft = sent === undefined ? undefined : drafts.find((candidate) => candidate.ageGroup === sent.ageGroup && candidate.slot === sent.slot);
       if (match !== null && draft !== undefined) found[draft.key] = { ...found[draft.key], [match[2] as keyof CompanionDraftErrors]: message };
     }
     setErrors(found);
@@ -75,8 +75,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
     setSubmitError(undefined);
     try {
       const saved = await publicApi.saveGuestCompanions(stay.code, toCompanionBodies({ drafts, isCompany }));
-      setDrafts(saved.map((companion, index) => draftFromCompanion({ companion, key: nextKey + index })));
-      setNextKey((current) => current + saved.length + 1);
+      setTyped(saved.map((companion) => draftFromCompanion({ companion, key: slotDraftKey(companion) })));
       setIsSaved(true);
       onSaved();
     } catch (failure: unknown) {
@@ -99,8 +98,8 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
           {load.status === 'error' && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{load.message}</span></p>}
           {load.status === 'ready' && (
             <form className="guest-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
-              <p className="portal-note"><Icon name="users" /><span>Reserva {stay.code}: você conta como uma das {stay.guests} pessoas, então cabem até {maximum}. {isCompany ? 'É uma reserva de empresa: cada pessoa precisa de documento (crianças também) e os adultos de celular.' : 'Dá para mudar a lista até a data da entrada.'}</span></p>
-              <CompanionsEditor drafts={drafts} errors={errors} maximum={maximum} isCompany={isCompany} nextKey={nextKey} onChange={handleChange} />
+              <p className="portal-note"><Icon name="users" /><span>Reserva {stay.code}: {describePartyDraft(party)}. {drafts.length === 0 ? 'Não há outras pessoas além de você.' : 'Abra cada pessoa para preencher; tudo é opcional.'} {isCompany ? 'É uma reserva de empresa: cada pessoa precisa de documento (crianças também) e os adultos de celular.' : 'Dá para mudar a lista até a data da entrada.'}</span></p>
+              <CompanionsAccordion idPrefix="guest" drafts={drafts} errors={errors} isCompany={isCompany} onChange={handleChange} />
               {isSaved && <p className="portal-note" role="status"><Icon name="check-circle" /><span>Lista salva. A equipe já enxerga.</span></p>}
               {submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{submitError}</span></p>}
               <div className="checkout-actions">

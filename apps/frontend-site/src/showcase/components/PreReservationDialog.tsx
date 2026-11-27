@@ -17,7 +17,9 @@ import { useShowcase } from '../ShowcaseContext';
 import { parseIso, toIso } from '../stayDates';
 import { buildStartRule } from '../packageCalendar';
 import { CouponField } from '../../campaign/CouponField';
-import { CompanionsEditor } from './CompanionsEditor';
+import { CompanionsAccordion } from './CompanionsAccordion';
+import { PartyFields } from './PartyFields';
+import { initialPartyOf } from '../../lib/party';
 import { PackageBookingSummary } from './PackageBookingSummary';
 import { CompanyBookingFields } from './CompanyBookingFields';
 import { DateRangePicker } from './DateRangePicker';
@@ -30,8 +32,6 @@ import { PrivacyPolicyNote } from '../../legal/PrivacyPolicyNote';
 
 const PHONE_FULL_LENGTH = 11;
 
-type Stage = 'details' | 'companions';
-
 type PreReservationDialogProps = { readonly request: BookingRequest; readonly onClose: () => void };
 
 export function PreReservationDialog({ request, onClose }: PreReservationDialogProps): ReactNode {
@@ -41,15 +41,11 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   const requested = showcase.status === 'ready' ? showcase.offers.all.find((offer) => offer.id === request.packageId) : undefined;
   const form = useReservationForm({
     kind: request.kind, packageId: request.packageId ?? '', checkIn: request.checkIn ?? '', checkOut: request.checkOut ?? '',
-    guests: String(request.guests ?? 2),
+    party: initialPartyOf(request),
     priceOptionKey: requested?.details?.pricing.mode === 'profile' ? requested.details.pricing.profiles[0]?.key ?? '' : '',
   });
   const { values, errors } = form;
-  const [stage, setStage] = useState<Stage>('details');
-  const [nextCompanionKey, setNextCompanionKey] = useState(1);
   const [couponPercent, setCouponPercent] = useState<number | undefined>(undefined);
-  const guestCount = Number(values.guests);
-  const hasRoomForCompanions = Number.isInteger(guestCount) && guestCount > 1;
   const range = { checkIn: parseIso(values.checkIn), checkOut: parseIso(values.checkOut) };
   const lodgingOffers = showcase.status === 'ready' ? showcase.offers.lodging : [];
   const eventOffers = showcase.status === 'ready' ? showcase.offers.event : [];
@@ -62,6 +58,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   const selected = offers.find((offer) => offer.id === values.packageId);
   const blockedDays = useBookedDays(values.packageId === '' ? undefined : values.packageId);
   const startRule = buildStartRule({ offer: selected, blocked: blockedDays });
+  form.setPartyLimits({ minimum: selected?.details?.booking.minGuests ?? undefined, maximum: selected?.details?.booking.maxGuests ?? (selected !== undefined && selected.capacity > 0 ? selected.capacity : undefined) });
   const profiles = selected?.details?.pricing.mode === 'profile' ? selected.details.pricing.profiles : [];
   const { setField } = form;
   const isEvent = values.kind === 'event';
@@ -109,17 +106,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (stage === 'details' && hasRoomForCompanions) {
-      if (form.validateDetails()) setStage('companions');
-      return;
-    }
-    const outcome = await form.submit();
-    if (outcome === 'companions' || outcome === 'details') setStage(outcome);
-  }
-
-  function handleCompanionsChange(drafts: Parameters<typeof form.setCompanions>[0]): void {
-    setNextCompanionKey((current) => current + 1);
-    form.setCompanions(drafts);
+    await form.submit();
   }
 
   const title = values.kind === 'event' ? 'Reservar data do evento' : 'Reservar';
@@ -142,8 +129,6 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   <span>É um pedido de pré-reserva: a equipe confirma a data e o valor, e o status aparece na sua Área do hóspede. Nenhum pagamento é feito aqui.</span>
                 </p>
                 <form className="guest-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
-                  {stage === 'details' ? (
-                  <>
                   <PortalField id="portalPackage" label="Pacote" icon="home" error={undefined}>
                     <SelectMenu id="portalPackage" label="Pacote" value={values.packageId} options={packageOptions} onChange={handlePackageChange} />
                   </PortalField>
@@ -159,10 +144,8 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                     </PortalField>
                   )}
                   <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={values.priceOptionKey} discountPercent={couponPercent} />
-                  <PortalField id="guests" label="Pessoas" icon="users" error={errors.guests}>
-                    <input id="guests" type="number" inputMode="numeric" min={1} value={values.guests} aria-invalid={errors.guests !== undefined} aria-describedby="guestsError" onChange={(event) => form.setField('guests', event.target.value)} />
-                  </PortalField>
-                  {hasRoomForCompanions && <p className="portal-note"><Icon name="users" /><span>Na próxima etapa você informa quem vai com você (opcional).</span></p>}
+                  <PartyFields idPrefix="res" party={form.partyState.party} errors={form.partyState.partyErrors} limits={{ minimum: selected?.details?.booking.minGuests ?? undefined, maximum: selected?.details?.booking.maxGuests ?? (selected !== undefined && selected.capacity > 0 ? selected.capacity : undefined) }} onChange={form.partyState.setParty} />
+                  <CompanionsAccordion idPrefix="res" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={values.isCompany} onChange={form.partyState.setDrafts} />
                   <PortalField id="guestName" label="Nome" icon="user" error={errors.guestName}>
                     <input id="guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} aria-describedby="guestNameError" onBlur={() => form.setField('guestName', normalizePersonName(values.guestName))} onChange={(event) => form.setField('guestName', event.target.value)} />
                   </PortalField>
@@ -190,21 +173,12 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                     <PrivacyPolicyNote />
                     <span className="field-error" id="acceptsPrivacyError" role="alert">{errors.acceptsPrivacy ?? ''}</span>
                   </div>
-                  </>
-                  ) : (
-                    <>
-                      <h4 className="step-subtitle" tabIndex={-1}>Quem vai com você?</h4>
-                      <p className="portal-note"><Icon name="users" /><span>Opcional: você já conta como uma das {guestCount} pessoas, então cabem até {guestCount - 1}. {values.isCompany ? 'Como a reserva é de uma empresa, cada pessoa precisa de documento e os adultos de celular.' : 'Se preferir, a equipe pergunta depois, ou você completa em Minha conta.'}</span></p>
-                      <CompanionsEditor drafts={form.companions} errors={form.companionErrors} maximum={guestCount - 1} isCompany={values.isCompany} nextKey={nextCompanionKey} onChange={handleCompanionsChange} />
-                    </>
-                  )}
                   {form.submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{form.submitError}</span></p>}
                   <div className="checkout-actions">
                     <WhatsAppAlt />
-                    {stage === 'companions' && <button type="button" className="btn btn-ghost" onClick={() => setStage('details')}><Icon name="arrow-left" /><span>Voltar</span></button>}
                     <button type="submit" className="btn btn-primary" aria-busy={form.isSubmitting} disabled={form.isSubmitting}>
-                      <Icon name={stage === 'details' && hasRoomForCompanions ? 'arrow-right' : 'check'} />
-                      <span>{form.isSubmitting ? 'Enviando…' : stage === 'details' && hasRoomForCompanions ? 'Continuar: quem vai com você' : 'Enviar pedido'}</span>
+                      <Icon name="check" />
+                      <span>{form.isSubmitting ? 'Enviando…' : 'Enviar pedido'}</span>
                     </button>
                   </div>
                 </form>

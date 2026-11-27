@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { useBooking } from '../BookingContext';
 import type { Offer } from '../offer.types';
 import { DistanceWidget } from './DistanceWidget';
+import { eventDefaultGuests } from '../../lib/party';
 import { Icon } from './Icon';
 import { OfferPrimaryAction } from './OfferPrimaryAction';
 import { PaymentInfo } from './PaymentInfo';
@@ -38,7 +39,7 @@ export function BookingBox({ offer }: { readonly offer: Offer }): ReactNode {
         </button>
       )}
       {offer.kind === 'event' && (
-        <button type="button" className="btn btn-ghost" onClick={() => openQuote({ kind: 'event', packageId: offer.id, guests: Math.max(offer.capacity, 1) })}>
+        <button type="button" className="btn btn-ghost" onClick={() => openQuote({ kind: 'event', packageId: offer.id, guests: eventDefaultGuests(offer.capacity) })}>
           <Icon name="edit" /><span>Pedir orçamento</span>
         </button>
       )}

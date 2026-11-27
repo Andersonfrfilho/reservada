@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useBooking } from '../BookingContext';
 import type { Offer } from '../offer.types';
 import { defaultStay, toIso } from '../stayDates';
+import { eventDefaultGuests } from '../../lib/party';
 import { Icon } from './Icon';
 
 type OfferPrimaryActionProps = { readonly offer: Offer; readonly extraClass?: string; readonly label?: string };
@@ -25,7 +26,7 @@ export function OfferPrimaryAction({ offer, extraClass, label }: OfferPrimaryAct
     openBooking({
       kind: isLodging ? 'lodging' : 'event', packageId: offer.id,
       ...(isLodging && stay.checkIn !== undefined && stay.checkOut !== undefined ? { checkIn: toIso(stay.checkIn), checkOut: toIso(stay.checkOut) } : {}),
-      guests: isLodging ? stay.adults : Math.max(offer.capacity, 1),
+      guests: isLodging ? stay.adults : eventDefaultGuests(offer.capacity),
     });
   }
 

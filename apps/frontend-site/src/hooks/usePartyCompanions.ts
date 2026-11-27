@@ -1,0 +1,61 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { useMemo, useState } from 'react';
+
+import { buildSlotDrafts, toCompanionBodies, validateDrafts, type CompanionDraft, type CompanionDraftErrors } from '../lib/companionDrafts';
+import { validateParty, type PartyDraft, type PartyErrors, type PartyLimits } from '../lib/party';
+import type { GuestCompanionBody } from '../api/types';
+
+export type PartyCompanionsState = {
+  readonly party: PartyDraft;
+  readonly drafts: readonly CompanionDraft[];
+  readonly partyErrors: PartyErrors;
+  readonly companionErrors: Readonly<Record<number, CompanionDraftErrors>>;
+  readonly setParty: (party: PartyDraft) => void;
+  readonly setDrafts: (drafts: readonly CompanionDraft[]) => void;
+  readonly setCompanionErrors: (errors: Readonly<Record<number, CompanionDraftErrors>>) => void;
+  readonly setPartyErrors: (errors: PartyErrors) => void;
+  // Checks the party and every place; the errors stay in the state for the fields to show.
+  readonly validate: (params: { readonly isCompany: boolean; readonly limits?: PartyLimits }) => boolean;
+  readonly toBodies: (isCompany: boolean) => GuestCompanionBody[];
+  readonly reset: () => void;
+};
+
+// Who comes and the optional details of each person besides the booker; the places follow the counts on their own.
+export function usePartyCompanions(initial: PartyDraft): PartyCompanionsState {
+  const [party, setPartyState] = useState<PartyDraft>(initial);
+  const [typed, setTyped] = useState<readonly CompanionDraft[]>([]);
+  const [partyErrors, setPartyErrors] = useState<PartyErrors>({});
+  const [companionErrors, setCompanionErrors] = useState<Readonly<Record<number, CompanionDraftErrors>>>({});
+  const drafts = useMemo(() => buildSlotDrafts({ party, current: typed }), [party, typed]);
+
+  function setParty(next: PartyDraft): void {
+    setPartyState(next);
+    setPartyErrors({});
+  }
+
+  function setDrafts(next: readonly CompanionDraft[]): void {
+    // Places that are gone for now keep their text, so a mistaken click on "−" loses nothing.
+    const keys = new Set(next.map((draft) => draft.key));
+    setTyped([...typed.filter((draft) => !keys.has(draft.key)), ...next]);
+    setCompanionErrors({});
+  }
+
+  function validate(params: { readonly isCompany: boolean; readonly limits?: PartyLimits }): boolean {
+    const foundParty = validateParty({ party, ...(params.limits === undefined ? {} : { limits: params.limits }) });
+    const foundCompanions = validateDrafts({ drafts, isCompany: params.isCompany });
+    setPartyErrors(foundParty);
+    setCompanionErrors(foundCompanions);
+    return Object.keys(foundParty).length === 0 && Object.keys(foundCompanions).length === 0;
+  }
+
+  function reset(): void {
+    setTyped([]);
+    setPartyErrors({});
+    setCompanionErrors({});
+  }
+
+  return {
+    party, drafts, partyErrors, companionErrors, setParty, setDrafts, setCompanionErrors, setPartyErrors, validate, reset,
+    toBodies: (isCompany) => toCompanionBodies({ drafts, isCompany }),
+  };
+}

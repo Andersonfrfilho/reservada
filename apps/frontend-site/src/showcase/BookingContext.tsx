@@ -12,6 +12,8 @@ export type BookingRequest = {
   readonly checkIn?: string;
   readonly checkOut?: string;
   readonly guests?: number;
+  readonly adults?: number;
+  readonly children?: number;
 };
 
 type BookingContextValue = { readonly openBooking: (request: BookingRequest) => void; readonly openQuote: (request: BookingRequest) => void; readonly openTable: () => void };

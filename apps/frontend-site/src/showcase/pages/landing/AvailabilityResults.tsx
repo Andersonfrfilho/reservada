@@ -66,8 +66,8 @@ export function AvailabilityResults({ offers, range, adults, childCount, occupie
                 <p className="offer-price"><small>{pricing.caption}</small><strong>{pricing.value}</strong><span>{pricing.note}</span></p>
                 <div className="offer-actions">
                   <button type="button" className="btn btn-primary btn-small" onClick={() => (pricing.action === 'book'
-                    ? openBooking({ kind: 'lodging', packageId: offer.id, checkIn: toIso(checkIn), checkOut: toIso(checkOut), guests })
-                    : openQuote({ kind: 'lodging', packageId: offer.id, checkIn: toIso(checkIn), checkOut: toIso(checkOut), guests }))}>
+                    ? openBooking({ kind: 'lodging', packageId: offer.id, checkIn: toIso(checkIn), checkOut: toIso(checkOut), guests, adults, children: childCount })
+                    : openQuote({ kind: 'lodging', packageId: offer.id, checkIn: toIso(checkIn), checkOut: toIso(checkOut), guests, adults, children: childCount }))}>
                     <Icon name={pricing.action === 'book' ? 'key' : 'edit'} /><span>{pricing.action === 'book' ? 'Reservar agora' : 'Pedir orçamento'}</span>
                   </button>
                   <Link className="btn btn-ghost btn-small" to={href}><Icon name="arrow-right" /><span>Detalhes</span></Link>

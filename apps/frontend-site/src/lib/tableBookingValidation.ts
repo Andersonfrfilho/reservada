@@ -6,7 +6,6 @@ import { isCompletePhone } from './phoneMask';
 export type TableBookingValues = {
   readonly date: string;
   readonly time: string;
-  readonly people: number;
   readonly guestName: string;
   readonly guestPhone: string;
   readonly guestEmail: string;
@@ -26,7 +25,6 @@ export function validateTableBooking(params: { readonly values: TableBookingValu
   if (values.date === '') errors.date = 'Escolha o dia.';
   else if (values.date < todayIso()) errors.date = 'A data não pode estar no passado.';
   if (values.time === '') errors.time = 'Escolha o horário.';
-  if (values.people < 1 || values.people > MAXIMUM_TABLE_PEOPLE) errors.people = 'Informe quantas pessoas.';
   if (values.guestName.trim().length < 2) errors.guestName = 'Informe seu nome.';
   if (!isCompletePhone(values.guestPhone)) errors.guestPhone = 'Informe o telefone com DDD.';
   if (values.guestEmail.trim() !== '' && !EMAIL_PATTERN.test(values.guestEmail.trim())) errors.guestEmail = 'Informe um e-mail válido.';

@@ -47,7 +47,7 @@ export function AvailabilitySection(): ReactNode {
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     openBooking({
-      kind: 'lodging', guests: guests.adults + guests.children,
+      kind: 'lodging', guests: guests.adults + guests.children, adults: guests.adults, children: guests.children,
       ...(range.checkIn === undefined ? {} : { checkIn: toIso(range.checkIn) }),
       ...(range.checkOut === undefined ? {} : { checkOut: toIso(range.checkOut) }),
     });

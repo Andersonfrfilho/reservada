@@ -13,7 +13,6 @@ export type ReservationFormValues = {
   readonly guestCpf: string;
   readonly checkIn: string;
   readonly checkOut: string;
-  readonly guests: string;
   readonly notes: string;
   readonly acceptsPrivacy: boolean;
   readonly isCompany: boolean;
@@ -44,8 +43,6 @@ export function validateReservation(params: { readonly values: ReservationFormVa
     errors.checkOut = 'A saída deve ser igual ou depois da entrada.';
   }
   if (values.kind === 'lodging' && values.checkOut === '') errors.checkOut = 'Escolha a data de saída.';
-  const guestCount = Number(values.guests);
-  if (!Number.isInteger(guestCount) || guestCount < 1) errors.guests = 'Informe ao menos 1 pessoa.';
   if (values.isCompany) {
     if (detectBrazilianDocumentKind(values.cnpj) !== BRAZILIAN_DOCUMENT_KIND.CNPJ || !isValidBrazilianDocument(values.cnpj)) errors.cnpj = 'Informe um CNPJ válido.';
     else if (params.isLegalNameRequired && values.legalName.trim().length < 2) errors.legalName = 'Informe a razão social da empresa.';

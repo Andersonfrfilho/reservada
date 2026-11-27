@@ -15,6 +15,7 @@ import { Icon } from './Icon';
 import { PhotoImage } from './PhotoImage';
 import { RescheduleDialog } from './RescheduleDialog';
 import { StayOrderDialog } from './StayOrderDialog';
+import { describePartyDraft, partyFromReservation } from '../../lib/party';
 
 type ListState =
   | { readonly status: 'loading' }
@@ -30,7 +31,7 @@ const STATUS_STYLE: Readonly<Record<ReservationStatus, { readonly className: str
 const KIND_TITLE: Readonly<Record<GuestReservation['kind'], string>> = { lodging: 'Pedido de hospedagem', event: 'Pedido de evento', restaurant: 'Mesa no restaurante' };
 const UPCOMING: readonly ReservationStatus[] = ['pending', 'confirmed'];
 const RESCHEDULABLE_KINDS: readonly GuestReservation['kind'][] = ['lodging', 'restaurant'];
-const COMPANION_KINDS: readonly GuestReservation['kind'][] = ['lodging', 'event'];
+const COMPANION_KINDS: readonly GuestReservation['kind'][] = ['lodging', 'event', 'restaurant'];
 
 type StayCardProps = {
   readonly item: GuestReservation; readonly photo: string | undefined; readonly isHero: boolean; readonly rescheduleState: RescheduleState | undefined;
@@ -51,7 +52,7 @@ function StayCard({ item, photo, isHero, rescheduleState, onOrder, onReschedule,
       <div className="stay-body">
         <div className="stay-top"><h3>{title}</h3><span className={`status-chip ${style.className}`}><Icon name={style.icon} />{item.statusLabel}</span></div>
         {checkIn !== undefined && <p className="stay-line"><Icon name={isTable ? 'utensils' : 'calendar'} />{formatRangeLabel(checkIn, checkOut)}{item.reservedTime !== null && ` às ${item.reservedTime}`}</p>}
-        <p className="stay-line"><Icon name="users" />{formatGuestsLabel(item.guests, 0).replace('adulto', 'pessoa')}</p>
+        <p className="stay-line"><Icon name="users" />{describePartyDraft(partyFromReservation(item))}</p>
         {countdown !== undefined && <p className="stay-countdown"><Icon name="clock" /><strong>{countdown}</strong></p>}
         {item.companyTradeName !== null && <p className="stay-line"><Icon name="briefcase" />Em nome de {item.companyTradeName}</p>}
         <p className="stay-code"><Icon name="receipt" />{item.code}</p>

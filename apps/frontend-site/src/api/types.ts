@@ -113,6 +113,9 @@ export type GuestReservation = {
   readonly checkIn: string;
   readonly checkOut: string | null;
   readonly guests: number;
+  readonly adults: number;
+  readonly children: number;
+  readonly childrenAges: readonly number[];
   readonly reservedTime: string | null;
   readonly status: ReservationStatus;
   readonly statusLabel: string;
@@ -125,6 +128,7 @@ export type GuestCompanion = {
   readonly id: string;
   readonly name: string;
   readonly ageGroup: 'adult' | 'child';
+  readonly slot: number;
   readonly childAge: number | null;
   readonly dietaryNotes: string;
   readonly notes: string;
@@ -137,6 +141,7 @@ export type GuestCompanion = {
 
 export type GuestCompanionBody = {
   readonly id?: string;
+  readonly slot?: number;
   readonly name: string;
   readonly ageGroup: 'adult' | 'child';
   readonly childAge: number | null;
@@ -185,7 +190,9 @@ export type ReservationRequestBody = {
   readonly guestCpf?: string;
   readonly checkIn: string;
   readonly checkOut: string | null;
-  readonly guests: number;
+  readonly adults: number;
+  readonly children: number;
+  readonly childrenAges: readonly number[];
   readonly notes: string;
   readonly acceptsPrivacy: true;
   readonly couponCode?: string;
@@ -256,10 +263,13 @@ export type TableBookingBody = {
   readonly guestCpf?: string;
   readonly date: string;
   readonly time: string;
-  readonly people: number;
+  readonly adults: number;
+  readonly children: number;
+  readonly childrenAges: readonly number[];
   readonly notes: string;
   readonly items: readonly OrderLineBody[];
   readonly acceptsPrivacy: true;
+  readonly companions?: readonly GuestCompanionBody[];
 };
 
 export type StayOrderBody = {

@@ -6,6 +6,7 @@ import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { GuestReservation } from '../api/types';
 import { formatDate } from '../lib/format';
+import { describePartyDraft, partyFromReservation } from '../lib/party';
 
 type ListState =
   | { readonly status: 'loading' }
@@ -54,7 +55,7 @@ export function ReservationList(): ReactNode {
           <p className="reservation-meta">
             {formatDate(item.checkIn)}{item.reservedTime !== null && ` às ${item.reservedTime}`}
             {item.checkOut !== null && item.checkOut !== item.checkIn && ` a ${formatDate(item.checkOut)}`}
-            {` · ${item.guests} ${item.guests === 1 ? 'pessoa' : 'pessoas'}`}
+            {` · ${describePartyDraft(partyFromReservation(item))}`}
           </p>
         </li>
       ))}

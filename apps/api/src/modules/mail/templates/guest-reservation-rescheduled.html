@@ -1,11 +1,41 @@
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f3f1ec"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;background:#ffffff;border:1px solid #e3e0d8">
-<tr><td>{{logoHtml}}</td></tr>
-<tr><td style="padding:26px 28px 12px;font-family:Arial,Helvetica,sans-serif;font-size:21px;line-height:27px;color:#16231d"><strong>A data da sua reserva mudou</strong></td></tr>
-<tr><td style="padding:0 28px 14px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#2b3a33">Oi, {{guestFirstName}}. A reserva foi atualizada no {{tenantName}}.</td></tr>
-<tr><td style="padding:0 28px 14px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#2b3a33"><strong>{{reservationCode}}</strong> · {{packageName}} · {{reservationDates}} · {{guestsCount}} pessoa(s)</td></tr>
-<tr><td style="padding:0 28px 14px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#2b3a33">Se não foi você quem pediu a mudança, fale com a gente.</td></tr>
-<tr><td style="padding:6px 28px 20px">{{buttonHtml}}</td></tr>
-<tr><td>{{footerHtml}}</td></tr>
+<!doctype html>
+<html lang="pt-BR" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>{{tenantName}}</title>
+<!--[if mso]><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->
+<style>
+:root { color-scheme: light only; supported-color-schemes: light only; }
+body { margin: 0; padding: 0; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+table { border-collapse: collapse; }
+img { border: 0; -ms-interpolation-mode: bicubic; }
+@media only screen and (max-width: 620px) {
+  .outer { padding: 0 !important; }
+  .container { width: 100% !important; max-width: 100% !important; border-radius: 0 !important; border-left: 0 !important; border-right: 0 !important; }
+  .px { padding-left: 20px !important; padding-right: 20px !important; }
+  .h1 { font-size: 24px !important; line-height: 31px !important; }
+  .stack-button-table { width: 100% !important; }
+  .stack-button { display: block !important; width: auto !important; }
+}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#eceee9">
+<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all">A data da reserva {{reservationCode}} foi atualizada.&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;&nbsp;&#8204;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eceee9"><tr><td align="center" class="outer" style="padding:28px 12px">
+<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td><![endif]-->
+<table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border:1px solid #dfe3dc;border-radius:12px">
+<tr><td style="border-radius:12px 12px 0 0;overflow:hidden">{{logoHtml}}</td></tr>
+<tr><td class="px h1" style="padding:36px 36px 12px;font-family:Arial,Helvetica,sans-serif;font-size:27px;line-height:34px;color:#16231d"><h1 style="margin:0;font-size:inherit;line-height:inherit;font-weight:bold;font-family:Arial,Helvetica,sans-serif;color:#16231d">A data da sua reserva mudou</h1></td></tr>
+<tr><td class="px" style="padding:0 36px 22px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;color:#2b3a33">Oi, {{guestFirstName}}. A reserva foi atualizada no <strong>{{tenantName}}</strong>; confira as datas abaixo.</td></tr>
+<tr><td class="px" style="padding:0 36px 22px">{{summaryCardHtml}}</td></tr>
+<tr><td class="px" style="padding:6px 36px 22px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fdf6e3;border-left:4px solid #d9a520;border-radius:8px"><tr><td width="44" valign="top" style="padding:16px 0 16px 16px;font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',Arial,sans-serif;font-size:22px;line-height:24px" aria-hidden="true">⚠️</td><td valign="top" style="padding:16px 18px 16px 6px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;color:#5c4300"><strong>Não foi você quem pediu a mudança?</strong><br>Fale com a gente o quanto antes, pelos contatos no rodapé deste e-mail.</td></tr></table></td></tr>
+<tr><td class="px" style="padding:4px 36px 18px">{{buttonHtml}}</td></tr>
+<tr><td style="border-radius:0 0 12px 12px;overflow:hidden">{{footerHtml}}</td></tr>
 </table>
+<!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table>
+</body>
+</html>

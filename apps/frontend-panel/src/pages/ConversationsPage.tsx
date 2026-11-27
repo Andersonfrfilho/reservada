@@ -28,9 +28,9 @@ export function ConversationsPage(): ReactNode {
         quickRepliesBar
         renderAboveTranscript={(conversation, context) => <ConversationSummaryCard conversation={conversation} context={context} />}
         simulator={{
-          // Only where the API runs in simulator mode: the bridge signs the webhook on the server.
+          // Only where the API mounts the simulator (never production): the bridge signs the delivery on the server.
           enabled: isSimulatorEnabled,
-          label: 'Simular cliente (dev)',
+          label: 'Simular cliente (teste)',
           labels: { title: 'Simular cliente', placeholder: 'Escreva como o cliente…' },
           transports: { whatsapp: createSimulatorTransport },
           createTestContact,

@@ -25,6 +25,7 @@ export const NAV_GROUPS: readonly NavGroupConfig[] = [
   { id: 'company', label: 'Empresa', entries: [
     { to: '/empresa', label: 'Empresa', icon: 'contact', permission: 'settings:manage', keywords: 'marca horário certificado' },
     { to: '/usuarios', label: 'Usuários', icon: 'users', permission: 'staff:manage', keywords: 'equipe permissões' },
+    { to: '/notificacoes', label: 'Notificações', icon: 'send', permission: 'bot:manage', keywords: 'e-mails envios reenviar modelos falhou' },
     { to: '/atividade', label: 'Atividade', icon: 'activity', permission: 'audit:read', keywords: 'auditoria histórico' },
   ] },
 ];

@@ -103,6 +103,8 @@ export const CONTEXT_KEY = {
   OCCASION_KIND: 'occasionKind',
   OCCASION_NOTE: 'occasionNote',
   PRICE_OPTION: 'priceOption',
+  PRICE_STEP: 'priceStep',
+  HAS_PET: 'hasPet',
   GUEST_NAME: 'guestName',
   NAME_BUTTON_TITLE: 'nameButtonTitle',
   NOTES: 'notes',

@@ -19,6 +19,34 @@ function kindKeywordRoutes(): Record<string, string> {
   };
 }
 
+// Packages priced by profile: manual profiles ask "Qual opção?"; profiles with match rules are chosen from the adults and children
+// (asking about a pet only when a pet profile fits), and a party no profile takes can change the people or call the team.
+function priceProfileNodes(params: { readonly prefix: string; readonly texts: BotTexts; readonly peopleNode: string; readonly next: string }): BotFlowGraph['nodes'] {
+  const { prefix, texts, next } = params;
+  const step = (name: string) => `${prefix}price_${name}`;
+  const isStep = (id: string, value: string, whenTrue: string, whenFalse: string) =>
+    conditionNode({ id, contextKey: CONTEXT_KEY.PRICE_STEP, value, whenTrue, whenFalse });
+  return {
+    [step('start')]: setContextNode({ id: step('start'), values: { [CONTEXT_KEY.HAS_PET]: null }, next: step('check') }),
+    [step('check')]: actionNode({ id: step('check'), kind: FLOW_ACTION.CHECK_PRICE_OPTIONS, next: step('is_manual') }),
+    [step('is_manual')]: isStep(step('is_manual'), 'manual', step('option'), step('is_pet')),
+    [step('option')]: dynamicChoiceNode({
+      id: step('option'), provider: CHOICE_PROVIDER.PRICE_OPTIONS, contextKey: CONTEXT_KEY.PRICE_OPTION, question: texts.price_option_question,
+      listButtonLabel: 'Ver opções', fallback: texts.fallback, next,
+    }),
+    [step('is_pet')]: isStep(step('is_pet'), 'pet', step('pet'), step('is_no_match')),
+    [step('pet')]: choiceNode({
+      id: step('pet'), question: texts.price_pet_question, options: [['yes', '🐾 Sim'], ['no', 'Não']], contextKey: CONTEXT_KEY.HAS_PET,
+      byAnswer: { yes: step('check'), no: step('check') }, fallback: texts.fallback,
+    }),
+    [step('is_no_match')]: isStep(step('is_no_match'), 'no_match', step('no_match'), next),
+    [step('no_match')]: choiceNode({
+      id: step('no_match'), question: texts.price_no_match, options: [['people', '👥 Mudar pessoas'], ['staff', '🙋 Falar com a equipe']],
+      byAnswer: { people: params.peopleNode, staff: NODE.HANDOFF }, fallback: texts.fallback,
+    }),
+  };
+}
+
 export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
   const kindNext = 'route_kind';
   return {
@@ -30,7 +58,7 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       }),
       // Dates and people already answered before the package list are not asked again.
       has_dates: conditionNode({
-        id: 'has_dates', contextKey: CONTEXT_KEY.DATES_KNOWN, value: 'true', whenTrue: 'price_check', whenFalse: 'date_by_kind',
+        id: 'has_dates', contextKey: CONTEXT_KEY.DATES_KNOWN, value: 'true', whenTrue: 'price_start', whenFalse: 'date_by_kind',
       }),
       kind: choiceNode({
         id: 'kind', question: texts.reservation_ask_kind, options: [['lodging', '🏡 Hospedagem'], ['event', '🎉 Evento']],
@@ -66,14 +94,8 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         validation: { minDate: 'today' }, next: 'event_date_confirm',
       }),
       ...dateConfirmationNodes({ id: 'event_date', role: 'event', contextKey: CONTEXT_KEY.CHECK_IN, next: 'guests' }),
-      ...partyQuestionNodes({ id: 'guests', texts, keys: PARTY_CONTEXT.RESERVATION, category: 'reservation', hasCribQuestion: true, next: 'price_check' }),
-      // Packages priced by occupancy profile (casal, casal com pet…) ask which one.
-      price_check: actionNode({ id: 'price_check', kind: FLOW_ACTION.CHECK_PRICE_OPTIONS, next: 'price_ok' }),
-      price_ok: checkNode({ id: 'price_ok', whenPassed: 'price_option', whenFailed: 'prepare_name' }),
-      price_option: dynamicChoiceNode({
-        id: 'price_option', provider: CHOICE_PROVIDER.PRICE_OPTIONS, contextKey: CONTEXT_KEY.PRICE_OPTION, question: texts.price_option_question,
-        listButtonLabel: 'Ver opções', fallback: texts.fallback, next: 'prepare_name',
-      }),
+      ...partyQuestionNodes({ id: 'guests', texts, keys: PARTY_CONTEXT.RESERVATION, category: 'reservation', hasCribQuestion: true, next: 'price_start' }),
+      ...priceProfileNodes({ prefix: '', texts, peopleNode: 'guests', next: 'prepare_name' }),
       prepare_name: actionNode({ id: 'prepare_name', kind: FLOW_ACTION.PREPARE_GUEST_NAME, next: 'name_known' }),
       name_known: checkNode({ id: 'name_known', whenPassed: 'name', whenFailed: 'name_typed' }),
       name: choiceNode({
@@ -146,7 +168,7 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         validation: { minDate: 'today' }, next: 'fix_event_date_confirm',
       }),
       ...dateConfirmationNodes({ id: 'fix_event_date', role: 'event', contextKey: CONTEXT_KEY.CHECK_IN, next: 'build_summary' }),
-      ...partyQuestionNodes({ id: 'fix_guests', texts, keys: PARTY_CONTEXT.RESERVATION, category: 'reservation', hasCribQuestion: true, next: 'build_summary' }),
+      ...partyQuestionNodes({ id: 'fix_guests', texts, keys: PARTY_CONTEXT.RESERVATION, category: 'reservation', hasCribQuestion: true, next: 'fix_price_start' }),
       fix_name: questionNode({
         id: 'fix_name', questionType: 'text', contextKey: CONTEXT_KEY.GUEST_NAME, question: texts.reservation_ask_name,
         validation: { minLength: 2, maxLength: 120 }, next: 'build_summary',
@@ -156,12 +178,7 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         listButtonLabel: 'Ver pacotes', fallback: texts.fallback, next: 'fix_set_package',
       }),
       fix_set_package: actionNode({ id: 'fix_set_package', kind: FLOW_ACTION.SET_RESERVATION_PACKAGE, next: 'fix_price_check' }),
-      fix_price_check: actionNode({ id: 'fix_price_check', kind: FLOW_ACTION.CHECK_PRICE_OPTIONS, next: 'fix_price_ok' }),
-      fix_price_ok: checkNode({ id: 'fix_price_ok', whenPassed: 'fix_price_option', whenFailed: 'build_summary' }),
-      fix_price_option: dynamicChoiceNode({
-        id: 'fix_price_option', provider: CHOICE_PROVIDER.PRICE_OPTIONS, contextKey: CONTEXT_KEY.PRICE_OPTION, question: texts.price_option_question,
-        listButtonLabel: 'Ver opções', fallback: texts.fallback, next: 'build_summary',
-      }),
+      ...priceProfileNodes({ prefix: 'fix_', texts, peopleNode: 'fix_guests', next: 'build_summary' }),
       restart: setContextNode({ id: 'restart', values: { [CONTEXT_KEY.RESERVATION_PRESET]: false }, next: 'start' }),
       create: { ...actionNode({ id: 'create', kind: FLOW_ACTION.CREATE_RESERVATION_REQUEST, params: { whenIncomplete: 'restart' }, next: 'confirmed' }), possibleNext: ['restart'] },
       confirmed: messageNode({ id: 'confirmed', text: texts.reservation_confirmed, next: 'confirmed_code' }),

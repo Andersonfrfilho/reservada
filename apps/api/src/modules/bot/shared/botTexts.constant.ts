@@ -565,6 +565,18 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Qual opção combina com vocês? 💛',
     placeholders: [],
   },
+  price_pet_question: {
+    label: 'Pergunta do pet',
+    description: 'Quando o pacote tem preço por composição e existe uma opção com pet para o grupo: pergunta se vai levar pet.',
+    defaultBody: 'Vão levar pet? 🐾',
+    placeholders: [],
+  },
+  price_no_match: {
+    label: 'Composição sem opção de preço',
+    description: 'Quando nenhuma opção do pacote atende ao número de adultos e crianças. {{packageName}} vira o nome do pacote.',
+    defaultBody: 'Para essa composição, fale com a equipe 💛 O {{packageName}} não tem uma opção para esse grupo. Quer mudar as pessoas ou falar com a equipe?',
+    placeholders: ['{{packageName}}'],
+  },
   invalid_time: {
     label: 'Horário inválido',
     description: 'Quando o horário não é entendido ou está fora do horário do prato.',

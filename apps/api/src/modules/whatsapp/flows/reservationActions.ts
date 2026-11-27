@@ -4,7 +4,7 @@ import type { FlowAnswerValidator } from '@adatechnology/meta-whatsapp-module';
 import { guestLimitOfPackage } from '@/modules/catalog/packageCapacity';
 import type { PackageCategory, PackageView } from '@/modules/catalog/packages.service';
 import { botTextVariable } from '@/modules/notification/templates.constant';
-import { estimatePrice, isStartAllowed } from '@/shared/booking/packageBookingRules';
+import { canAskAboutPet, estimatePrice, hasAutomaticProfiles, isStartAllowed, matchProfile } from '@/shared/booking/packageBookingRules';
 import { PRICING_MODE } from '@/shared/booking/packageDetails.types';
 import { formatMoney } from '@/shared/text/formatters';
 import { NotFoundError } from '@/shared/errors/AppError';
@@ -35,7 +35,7 @@ const BUTTON_TITLE_LIMIT = 20;
 const BUTTON_EMOJI_SPACE = 3;
 const RESERVATION_KEYS_TO_CLEAR = [
   CONTEXT_KEY.RESERVATION_KIND, CONTEXT_KEY.PACKAGE_ID, CONTEXT_KEY.PACKAGE_NAME, CONTEXT_KEY.CHECK_IN, CONTEXT_KEY.CHECK_OUT,
-  CONTEXT_KEY.GUESTS, CONTEXT_KEY.ADULTS, CONTEXT_KEY.CHILDREN, CONTEXT_KEY.CHILDREN_AGES, CONTEXT_KEY.CHILDREN_AGES_TEXT, CONTEXT_KEY.CHILDREN_MONTHS, CONTEXT_KEY.CRIBS_NEEDED, CONTEXT_KEY.CRIB_ANSWER, CONTEXT_KEY.OCCASION_KIND, CONTEXT_KEY.OCCASION_NOTE, CONTEXT_KEY.PRICE_OPTION, CONTEXT_KEY.GUEST_NAME, CONTEXT_KEY.NOTES, CONTEXT_KEY.RESERVATION_RECEIPT, CONTEXT_KEY.RESERVATION_CODE,
+  CONTEXT_KEY.GUESTS, CONTEXT_KEY.ADULTS, CONTEXT_KEY.CHILDREN, CONTEXT_KEY.CHILDREN_AGES, CONTEXT_KEY.CHILDREN_AGES_TEXT, CONTEXT_KEY.CHILDREN_MONTHS, CONTEXT_KEY.CRIBS_NEEDED, CONTEXT_KEY.CRIB_ANSWER, CONTEXT_KEY.OCCASION_KIND, CONTEXT_KEY.OCCASION_NOTE, CONTEXT_KEY.PRICE_OPTION, CONTEXT_KEY.PRICE_STEP, CONTEXT_KEY.HAS_PET, CONTEXT_KEY.GUEST_NAME, CONTEXT_KEY.NOTES, CONTEXT_KEY.RESERVATION_RECEIPT, CONTEXT_KEY.RESERVATION_CODE,
 ];
 
 // Only "not found" means the package is gone; any other failure (database, catalog) must surface, not read as "no package".
@@ -141,11 +141,19 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       if (!chosen || !checkIn || chosen.category !== 'lodging' || chosen.details.booking.nights === null) return { context: { [CONTEXT_KEY.CHECK_PASSED]: false } };
       return { context: passedCheck({ [CONTEXT_KEY.CHECK_OUT]: periodOf({ item: chosen, checkIn, checkOut: undefined }).checkOut }) };
     },
+    // manual profile → "Qual opção?"; profiles with match rules → the profile comes from the party (a pet question only when it matters).
     [FLOW_ACTION.CHECK_PRICE_OPTIONS]: async ({ session, context }) => {
       const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
       const chosen = packageId && packageId !== UNKNOWN_PACKAGE_ID ? await findPackageOrUndefined({ packagesService, tenantId: session.companyId, packageId }) : undefined;
-      const hasProfiles = chosen?.details.pricing.mode === PRICING_MODE.PROFILE && chosen.details.pricing.profiles.length > 0;
-      return { context: { [CONTEXT_KEY.CHECK_PASSED]: hasProfiles, ...(hasProfiles ? {} : { [CONTEXT_KEY.PRICE_OPTION]: null }) } };
+      const pricing = chosen?.details.pricing;
+      if (!pricing || pricing.mode !== PRICING_MODE.PROFILE || pricing.profiles.length === 0) return { context: { [CONTEXT_KEY.PRICE_STEP]: 'none', [CONTEXT_KEY.PRICE_OPTION]: null } };
+      if (!hasAutomaticProfiles(pricing)) return { context: { [CONTEXT_KEY.PRICE_STEP]: 'manual' } };
+      const guests = readNumber(context, CONTEXT_KEY.GUESTS) ?? 0;
+      const party = { adults: readNumber(context, CONTEXT_KEY.ADULTS) ?? guests, children: readNumber(context, CONTEXT_KEY.CHILDREN) ?? 0 };
+      const petAnswer = readText(context, CONTEXT_KEY.HAS_PET);
+      if (petAnswer === undefined && canAskAboutPet({ pricing, party })) return { context: { [CONTEXT_KEY.PRICE_STEP]: 'pet' } };
+      const profile = matchProfile({ pricing, party: { ...party, hasPet: petAnswer === 'yes' } });
+      return { context: { [CONTEXT_KEY.PRICE_STEP]: profile ? 'none' : 'no_match', [CONTEXT_KEY.PRICE_OPTION]: profile?.key ?? null } };
     },
     [FLOW_ACTION.PREPARE_GUEST_NAME]: async ({ session }) => {
       const name = await contactName({ tenantId: session.companyId, phone: session.whatsappNumber });
@@ -194,7 +202,7 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const reservation = await reservationsService.create({
         tenantId: session.companyId, channel: 'whatsapp',
         input: {
-          kind, packageId: packageId === UNKNOWN_PACKAGE_ID ? null : packageId, guestName, priceOptionKey,
+          kind, packageId: packageId === UNKNOWN_PACKAGE_ID ? null : packageId, guestName, priceOptionKey, hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes',
           // "+" keeps the number as WhatsApp sent it (simulator numbers start with 0).
           guestPhone: `+${session.whatsappNumber}`, guestEmail: null, checkIn, checkOut, guests, notes, ...partyOfContext({ context, keys: PARTY_CONTEXT.RESERVATION }),
           ...occasionOfContext(context),

@@ -124,4 +124,6 @@ Status: ✅ pronto e conferido com captura · 🟡 pronto, falta conferência fi
 | R26 | CLAUDE.md sendo reescrito por outra sessão a partir de base antiga — reconciliar na integração | ✅ integração (migrations 0000–0016, lockfile, tsc 0 erros, 528 testes) |
 | R27 | Lista de termos proibidos tinha linha em branco (casava tudo) — corrigida; árvore atual limpa; 2 commits antigos da spec 004 citam termos no histórico (repo privado; publicar só com histórico novo) | ✅ / ℹ️ |
 | R28 | Tema da empresa bloqueado pelo CSP (style inline) — trocado por folha construída | ✅ |
+| R29 | Empresa importada depois do boot fica sem os fluxos do robô até reiniciar (criar os fluxos no import ou na primeira mensagem) | ⏳ |
+| R30 | Simulador em staging: mídia enviada tenta baixar da Meta (erro 190) — usar o caminho de mídia de prévia | ⏳ |
 | R14 | Pré-reservas de teste do hóspede fictício no banco do cliente piloto (RES-ADS5R, RES-7298H…) | ⏳ limpar |

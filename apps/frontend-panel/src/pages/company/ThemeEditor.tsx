@@ -20,6 +20,12 @@ const PREVIEW_FONTS_LINK_ID = 'tenant-theme-preview-fonts';
 
 type ThemeDraft = { primaryColor: string; accentColor: string; fontPairId: string };
 
+const EXTRA_COLOR_KEYS = ['backgroundColor', 'surfaceColor', 'inkColor', 'lineColor', 'onPrimaryColor'] as const;
+
+function extraColorsOf(theme: CompanyTheme): Pick<CompanyTheme, (typeof EXTRA_COLOR_KEYS)[number]> {
+  return { backgroundColor: theme.backgroundColor, surfaceColor: theme.surfaceColor, inkColor: theme.inkColor, lineColor: theme.lineColor, onPrimaryColor: theme.onPrimaryColor };
+}
+
 function toDraft(theme: CompanyTheme): ThemeDraft {
   return { primaryColor: theme.primaryColor ?? '', accentColor: theme.accentColor ?? '', fontPairId: theme.fontPairId };
 }
@@ -38,7 +44,7 @@ export function ThemeEditor({ theme, fontPairs, onSaved }: ThemeEditorProps): Re
   const [isSaving, setIsSaving] = useState(false);
   const pair = fontPairs.find((candidate) => candidate.id === draft.fontPairId) ?? fontPairs[0];
   const isDirty = JSON.stringify(draft) !== JSON.stringify(toDraft(theme));
-  const canSave = isDirty && isAcceptable({ color: draft.primaryColor, textColor: TEXT_ON_PRIMARY }) && isAcceptable({ color: draft.accentColor, textColor: TEXT_ON_ACCENT });
+  const canSave = isDirty && isAcceptable({ color: draft.primaryColor, textColor: theme.onPrimaryColor ?? TEXT_ON_PRIMARY }) && isAcceptable({ color: draft.accentColor, textColor: theme.inkColor ?? TEXT_ON_ACCENT });
 
   useEffect(() => { setDraft(toDraft(theme)); }, [theme]);
 
@@ -57,8 +63,9 @@ export function ThemeEditor({ theme, fontPairs, onSaved }: ThemeEditorProps): Re
   async function handleSave(): Promise<void> {
     setIsSaving(true);
     try {
-      await saveCompanyTheme(draft);
-      onSaved({ primaryColor: draft.primaryColor || null, accentColor: draft.accentColor || null, fontPairId: draft.fontPairId });
+      const extras = extraColorsOf(theme);
+      await saveCompanyTheme({ ...draft, backgroundColor: extras.backgroundColor ?? '', surfaceColor: extras.surfaceColor ?? '', inkColor: extras.inkColor ?? '', lineColor: extras.lineColor ?? '', onPrimaryColor: extras.onPrimaryColor ?? '' });
+      onSaved({ ...theme, primaryColor: draft.primaryColor || null, accentColor: draft.accentColor || null, fontPairId: draft.fontPairId });
       brand.reload();
       toast.success('Cores e fontes salvas.');
     } catch (caught) {

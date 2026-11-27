@@ -45,3 +45,8 @@ button.swatch:hover { transform: scale(1.08); }
 
 .rules-summary { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 8px; padding: 12px 14px; border-radius: 12px; background: var(--teal-tint); color: var(--teal-deep); font-weight: 600; }
 .rules-summary svg { flex: none; width: 20px; height: 20px; margin-top: 1px; }
+
+.preset-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.preset-item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; }
+.preset-dot { flex: none; width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--line); background: linear-gradient(135deg, var(--swatch-background) 50%, var(--swatch-primary) 50%); }
+.preset-label { flex: 1 1 140px; font-weight: 600; }

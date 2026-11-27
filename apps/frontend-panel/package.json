@@ -10,7 +10,7 @@
   "dependencies": {
     "@adatechnology/content-contracts": "0.2.0",
     "@adatechnology/content-ui": "0.4.0",
-    "@adatechnology/conversations-ui": "0.23.0",
+    "@adatechnology/conversations-ui": "0.24.0",
     "@adatechnology/customers-ui": "0.2.0",
     "@adatechnology/document-intake": "0.2.0",
     "@adatechnology/image-editor-ui": "0.2.0",

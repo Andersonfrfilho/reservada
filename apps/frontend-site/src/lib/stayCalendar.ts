@@ -18,12 +18,12 @@ function formatUtcStamp(date: Date): string {
   return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 }
 
-function toBasicDate(isoDate: string): string {
+export function toBasicDate(isoDate: string): string {
   return isoDate.replace(/-/g, '');
 }
 
 // All-day events end on an exclusive date, so the check-out day is covered by ending on the day after it.
-function dayAfter(isoDate: string): string {
+export function dayAfter(isoDate: string): string {
   const match = ISO_DATE_PATTERN.exec(isoDate);
   if (match === null) return isoDate;
   const next = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) + DAY_MS);
@@ -49,10 +49,17 @@ function foldIcsLine(line: string): string {
   return chunks.join('\r\n ');
 }
 
+export function describeStayEvent(params: StayCalendarParams): { readonly title: string; readonly description: string; readonly location: string } {
+  return {
+    title: `${params.siteName} · ${params.packageName ?? 'Estadia'}`,
+    description: `${params.guests === 1 ? '1 pessoa' : `${params.guests} pessoas`}. Reserva ${params.code}.`,
+    location: params.locationLabel === '' ? params.siteName : `${params.siteName}, ${params.locationLabel}`,
+  };
+}
+
 // Only the reservation code, package and party size go into the file: no name, phone or e-mail of the guest.
 export function buildStayIcs(params: StayCalendarParams): string {
-  const title = `${params.siteName} · ${params.packageName ?? 'Estadia'}`;
-  const description = `${params.guests === 1 ? '1 pessoa' : `${params.guests} pessoas`}. Reserva ${params.code}.`;
+  const { title, description, location } = describeStayEvent(params);
   const lines = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ada Technology//Reservada//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
     `UID:${params.code}@reservada`,
@@ -61,7 +68,7 @@ export function buildStayIcs(params: StayCalendarParams): string {
     `DTEND;VALUE=DATE:${toBasicDate(dayAfter(params.checkOut ?? params.checkIn))}`,
     `SUMMARY:${escapeIcsText(title)}`,
     `DESCRIPTION:${escapeIcsText(description)}`,
-    `LOCATION:${escapeIcsText(params.locationLabel === '' ? params.siteName : `${params.siteName}, ${params.locationLabel}`)}`,
+    `LOCATION:${escapeIcsText(location)}`,
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-P1D', `DESCRIPTION:${escapeIcsText(`Sua estadia em ${params.siteName} começa amanhã`)}`, 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR',
   ];

@@ -69,3 +69,9 @@
 .showcase .auth-tabs { position: static; box-shadow: none; }
 .showcase .auth-tabs [role="tab"] { flex-direction: row; min-height: 46px; font-size: 1rem; }
 .showcase .login-card .empty-note { background: #f6d7d4; color: #8c1d18; }
+.showcase .calendar-menu-root { display: inline-flex; }
+.showcase .calendar-menu { display: grid; min-width: 260px; padding: 6px; }
+.showcase .calendar-option { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--teal-deep); font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+.showcase .calendar-option .icon { flex: none; width: 22px; height: 22px; color: var(--teal-dark); }
+.showcase .calendar-option:hover, .showcase .calendar-option:focus-visible { background: var(--teal-tint); }
+.showcase .calendar-option:focus-visible { outline: 2px solid var(--teal-deep); outline-offset: -2px; }

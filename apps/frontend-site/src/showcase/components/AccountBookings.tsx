@@ -4,12 +4,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { describeError } from '../../api/ApiError';
 import { publicApi } from '../../api/publicApi';
 import type { GuestReservation, ReservationStatus } from '../../api/types';
-import { useSiteIdentity } from '../../context/SiteContext';
 import { describeCountdown } from '../../lib/stayCountdown';
-import { downloadStayIcs } from '../../lib/downloadStayIcs';
 import { useShowcase } from '../ShowcaseContext';
 import { formatGuestsLabel, formatRangeLabel, parseIso } from '../stayDates';
 import { useSiteLocation } from '../hooks/useSiteLocation';
+import { AddToCalendarMenu } from './AddToCalendarMenu';
 import { Icon } from './Icon';
 import { PhotoImage } from './PhotoImage';
 import { StayOrderDialog } from './StayOrderDialog';
@@ -32,7 +31,6 @@ type StayCardProps = { readonly item: GuestReservation; readonly photo: string |
 
 function StayCard({ item, photo, isHero, onOrder }: StayCardProps): ReactNode {
   const location = useSiteLocation();
-  const { name, cityLabel } = useSiteIdentity();
   const style = STATUS_STYLE[item.status];
   const checkIn = parseIso(item.checkIn);
   const checkOut = item.checkOut === null ? undefined : parseIso(item.checkOut);
@@ -50,7 +48,7 @@ function StayCard({ item, photo, isHero, onOrder }: StayCardProps): ReactNode {
         <p className="stay-code"><Icon name="receipt" />{item.code}</p>
         {UPCOMING.includes(item.status) && (
           <div className="stay-actions">
-            <button type="button" className="stay-action" onClick={() => downloadStayIcs({ ...item, now: new Date(), siteName: name, locationLabel: cityLabel })}><Icon name="calendar" /><span>Adicionar à agenda</span></button>
+            <AddToCalendarMenu stay={item} />
             {item.kind === 'lodging' && (
               <button type="button" className="stay-action" onClick={() => onOrder(item)}><Icon name="utensils" /><span>Pedir pratos</span></button>
             )}

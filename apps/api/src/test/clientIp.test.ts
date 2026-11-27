@@ -36,3 +36,27 @@ describe('client IP behind the edge', () => {
     expect(() => parseEnvironment({ ...base, TRUSTED_PROXY_HEADER: 'forwarded' })).toThrow();
   });
 });
+
+describe('client IP hardening', () => {
+  test('a value that is not an address never becomes a key', () => {
+    expect(resolve({ 'x-real-ip': 'drop table; --' }, 'x-real-ip')).toBe(SOCKET);
+    expect(resolve({ 'x-forwarded-for': '1.1.1.1, <script>' }, 'x-forwarded-for')).toBe(SOCKET);
+    expect(resolve({ 'x-real-ip': 'a'.repeat(5000) }, 'x-real-ip')).toBe(SOCKET);
+  });
+
+  test('x-forwarded-for with a forged chain still keys on the hop the edge appended', () => {
+    expect(resolve({ 'x-forwarded-for': '10.0.0.1, 10.0.0.2, 10.0.0.3, 203.0.113.9' }, 'x-forwarded-for')).toBe('203.0.113.9');
+  });
+
+  test('IPv4-mapped IPv6 keys like the IPv4 address', () => {
+    expect(resolve({ 'x-real-ip': '::ffff:203.0.113.7' }, 'x-real-ip')).toBe('203.0.113.7');
+  });
+
+  test('IPv6 clients share one key per /64, so rotating the host part buys nothing', () => {
+    const first = resolve({ 'x-real-ip': '2001:db8:abcd:12::1' }, 'x-real-ip');
+    const second = resolve({ 'x-real-ip': '2001:0db8:abcd:0012:ffff:ffff:ffff:ffff' }, 'x-real-ip');
+    expect(first).toBe(second);
+    expect(first).toBe('2001:0db8:abcd:0012::/64');
+    expect(resolve({ 'x-real-ip': '2001:db8:abcd:13::1' }, 'x-real-ip')).not.toBe(first);
+  });
+});

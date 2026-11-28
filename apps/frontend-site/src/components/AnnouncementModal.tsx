@@ -1,11 +1,13 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import type { Announcement } from '../api/types';
 import { BrandImage } from './BrandImage';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { dismissAnnouncement } from '../lib/announcementDismissal';
-import { ANNOUNCEMENT_FALLBACK_CONDITIONS } from '../lib/constants';
+import { toInternalPath } from '../lib/internalLink';
+import { ANNOUNCEMENT_FALLBACK_CONDITIONS, ROUTER_BASENAME } from '../lib/constants';
 import { readMotionMs } from '../lib/motion';
 import { isSafeUrl } from '../lib/safeUrl';
 import '../styles/announcement.css';
@@ -27,6 +29,15 @@ export function AnnouncementModal({ announcement, onClose }: AnnouncementModalPr
     window.setTimeout(onClose, readMotionMs('--motion-fast'));
   }, [announcement, onClose]);
   useFocusTrap(dialogRef, handleClose);
+  const navigate = useNavigate();
+  const internalPath = toInternalPath({ url: announcement.buttonUrl, origin: window.location.origin, basename: ROUTER_BASENAME });
+
+  function handleLinkClick(event: MouseEvent<HTMLAnchorElement>): void {
+    handleClose();
+    if (internalPath === undefined || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    navigate(internalPath);
+  }
 
   const conditions = announcement.conditions.trim() === '' ? ANNOUNCEMENT_FALLBACK_CONDITIONS : announcement.conditions;
   const hasLink = announcement.buttonUrl.trim() !== '' && isSafeUrl(announcement.buttonUrl);
@@ -46,7 +57,7 @@ export function AnnouncementModal({ announcement, onClose }: AnnouncementModalPr
           {announcement.discountText.trim() !== '' && <p className="ann-badge">{announcement.discountText}</p>}
           <p className="ann-conditions"><strong>Condições:</strong> {conditions}</p>
           {hasLink ? (
-            <a className="ann-button" data-autofocus href={announcement.buttonUrl} onClick={handleClose}>{buttonLabel}</a>
+            <a className="ann-button" data-autofocus href={announcement.buttonUrl} onClick={handleLinkClick}>{buttonLabel}</a>
           ) : (
             <button type="button" className="ann-button" data-autofocus onClick={handleClose}>{buttonLabel}</button>
           )}

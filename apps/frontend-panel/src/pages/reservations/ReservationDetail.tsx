@@ -17,6 +17,7 @@ import { ErrorState, LoadingState } from '@/ui/StateViews';
 import { useToast } from '@/ui/Toast';
 
 import { CompanyBlock } from './CompanyBlock';
+import { SuggestionsBlock } from '@/pages/suggestions/SuggestionsBlock';
 import { WelcomeBlock } from './WelcomeBlock';
 import { CompanionsDialog } from './CompanionsDialog';
 import { CompanionsSection } from './CompanionsSection';
@@ -107,6 +108,7 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
               {reservation.conversationId ? <Link className="btn btn-secondary" to={`/conversas/${reservation.conversationId}`}>Ver conversa</Link> : null}
             </div>
           </section>
+          <SuggestionsBlock reservationId={reservation.id} chosenAddonIds={reservation.addons.map((addon) => addon.productId)} onChanged={() => { resource.reload(); onChanged(); }} />
           <section className="detail-section"><h3>Responder o hóspede</h3><ReplyPanel reservationId={reservation.id} onSent={resource.reload} /></section>
           <section className="detail-section">
             <h3>Histórico</h3>

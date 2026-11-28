@@ -1,0 +1,17 @@
+/* "Sugestões por perfil": rules page and the staff block in the reservation detail; every target at least 44px. */
+.suggestion-list { display: grid; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.suggestion-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.suggestion-main { flex: 1 1 240px; min-width: 0; display: grid; gap: 2px; }
+.suggestion-main p { margin: 2px 0; }
+.suggestion-reason { color: var(--ink-soft, inherit); }
+.suggestion-item .btn { min-height: 44px; }
+.rule-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.rule-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.rule-list > li:first-child { border-top: 0; }
+.rule-list .rule-main { flex: 1 1 280px; min-width: 0; display: grid; gap: 4px; }
+.rule-list .rule-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.rule-list .btn { min-height: 44px; min-width: 44px; justify-content: center; }
+.rule-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rule-section { margin: 16px 0 8px; font-size: 1rem; }
+.rule-age-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 560px) { .rule-age-row { grid-template-columns: 1fr; } }

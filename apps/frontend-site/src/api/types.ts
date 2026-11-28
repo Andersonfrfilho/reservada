@@ -121,6 +121,7 @@ export type GuestMe = {
 export type GuestReservation = {
   readonly code: string;
   readonly kind: GuestReservationKind;
+  readonly packageId: string | null;
   readonly packageName: string | null;
   readonly checkIn: string;
   readonly checkOut: string | null;

@@ -8,6 +8,8 @@ import { Field } from '@/ui/Field';
 import { Icon } from '@/ui/Icon';
 import { useToast } from '@/ui/Toast';
 
+import '@/styles/addons.css';
+
 type AddonGroupsCardProps = { onChanged: () => void };
 
 // The groups are the company's own data (no fixed list): create, rename, reorder and delete the empty ones.
@@ -43,9 +45,9 @@ export function AddonGroupsCard({ onChanged }: AddonGroupsCardProps): ReactNode 
     <section className="card">
       <h2>Grupos</h2>
       <p className="muted">Os opcionais ficam em grupos que a empresa define (por exemplo, Comemorações, Experiências, Gastronomia). A ordem daqui é a do site e do robô.</p>
-      <ul className="item-list">
+      <ul className="addon-list-plain">
         {groups.map((group, index) => (
-          <li className="item-row" key={group.id}>
+          <li className="addon-row" key={group.id}>
             <div className="item-wide">
               <Field label={`Grupo ${index + 1} (${group.addonCount} ${group.addonCount === 1 ? 'opcional' : 'opcionais'})`}>
                 {(props) => <input {...props} maxLength={80} value={names[group.id] ?? group.name} onChange={(event) => setNames({ ...names, [group.id]: event.target.value })} />}

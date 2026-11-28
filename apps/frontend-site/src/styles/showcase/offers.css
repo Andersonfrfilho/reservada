@@ -86,3 +86,4 @@
 .showcase .addon-fields-title em { margin-left: auto; font-size: 0.8rem; font-style: normal; color: var(--ink-soft); }
 .showcase .addon-group-name { margin: 4px 0; font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); }
 .showcase .addon-offer { display: grid; gap: 4px; margin-bottom: 8px; }
+.showcase .addon-list .booking-hint, .showcase .addon-fields .booking-hint { display: flex; align-items: flex-start; gap: 6px; }

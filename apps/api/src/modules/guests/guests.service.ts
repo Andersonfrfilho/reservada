@@ -37,6 +37,7 @@ export type GuestMe = {
 export type GuestReservationView = {
   readonly code: string;
   readonly kind: string;
+  readonly packageId: string | null;
   readonly packageName: string | null;
   readonly checkIn: string;
   readonly checkOut: string | null;
@@ -126,7 +127,7 @@ export class GuestsService {
     return rows.map((row) => {
       const status = row.status as ReservationStatus;
       return {
-        code: row.code, kind: row.kind, packageName: row.packageName, checkIn: row.checkIn, checkOut: row.checkOut,
+        code: row.code, kind: row.kind, packageId: row.packageId, packageName: row.packageName, checkIn: row.checkIn, checkOut: row.checkOut,
         guests: row.guests, adults: row.adults, children: row.children, childrenAges: row.childrenAges, childrenMonths: row.childrenMonths, cribsNeeded: row.cribsNeeded, reservedTime: row.reservedTime, status, statusLabel: RESERVATION_STATUS_LABEL[status],
         billingKind: row.billingKind === 'company' ? 'company' : 'person', companyTradeName: row.billingKind === 'company' ? row.billingTradeName : null, createdAt: row.createdAt.toISOString(),
       };

@@ -22,3 +22,10 @@ export function updateAddonGroup(groupId: string, change: { name?: string; posit
   return request(`/addon-groups/${encodeURIComponent(groupId)}`, { method: 'PATCH', body: change });
 }
 export function deleteAddonGroup(groupId: string): Promise<AddonGroup[]> { return request(`/addon-groups/${encodeURIComponent(groupId)}`, { method: 'DELETE' }); }
+
+export type AddonInput = {
+  groupName: string; name: string; description: string; priceCents: number | null; priceNote: string; position: number; isPaused: boolean; rules: AddonRules;
+};
+
+export function createAddon(input: AddonInput): Promise<AddonView> { return request('/addons', { method: 'POST', body: input }); }
+export function updateAddon(addonId: string, input: AddonInput): Promise<void> { return request(`/addons/${encodeURIComponent(addonId)}`, { method: 'PUT', body: input }); }

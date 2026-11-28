@@ -256,6 +256,37 @@ describe('optional add-ons in the bot', () => {
   });
 });
 
+describe('creating and editing add-ons from the panel', () => {
+  const body = (extra: Record<string, unknown> = {}) => ({
+    groupName: 'Experiências', name: 'Trilha guiada', description: 'Trilha.', priceCents: 4000, priceNote: '', position: 0, isPaused: false,
+    rules: { ...DEFAULT_ADDON_RULES, categories: BOTH }, ...extra,
+  });
+
+  test('POST creates it in the chosen group; PUT changes name, price and rules; invalid bodies are 400; staff without catalog permission are refused', async () => {
+    const created = await context.request({ method: 'POST', path: '/v1/addons', token: ownerToken, body: body() });
+    expect(created.status).toBe(201);
+    const { id } = dataOf<{ id: string; groupName: string }>(created.body);
+    createdIds.push(id);
+    expect(dataOf<{ groupName: string }>(created.body).groupName).toBe('Experiências');
+    expect((await context.request({ method: 'PUT', path: `/v1/addons/${id}`, token: ownerToken, body: body({ name: 'Trilha noturna', priceCents: null, priceNote: 'A combinar' }) })).status).toBe(204);
+    expect(await addons.findById({ tenantId, addonId: id })).toMatchObject({ name: 'Trilha noturna', priceCents: null, priceNote: 'A combinar' });
+    expect((await context.request({ method: 'POST', path: '/v1/addons', token: ownerToken, body: body({ name: '' }) })).status).toBe(400);
+    expect((await context.request({ method: 'POST', path: '/v1/addons', token: ownerToken, body: body({ rules: { ...DEFAULT_ADDON_RULES, categories: [] } }) })).status).toBe(400);
+    expect((await context.request({ method: 'PUT', path: '/v1/addons/00000000-0000-4000-8000-000000000000', token: ownerToken, body: body() })).status).toBe(404);
+    expect((await context.request({ method: 'POST', path: '/v1/addons', body: body() })).status).toBe(401);
+  });
+
+  test('the guest reservation view carries the package id, so the guest dialog can filter', async () => {
+    seed += 1;
+    const phone = `0099999${String(8000 + seed)}`;
+    const cpf = buildValidCpf(seed);
+    await send('reservation-requests', { ...siteBody({ kind: 'lodging', checkOut: '2031-07-12', packageId }), guestPhone: phone, guestCpf: cpf });
+    const cookie = await openGuestSession({ context, slug: SLUG, phone, cpf, ip: `addon-${seed}` });
+    const list = dataOf<{ packageId: string | null }[]>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/guests/me/reservations`, headers: { cookie } })).body);
+    expect(list[0]?.packageId).toBe(packageId);
+  });
+});
+
 describe('add-on groups and the company pack', () => {
   test('groups are created, renamed, reordered and deleted (only when empty)', async () => {
     const created = await context.request({ method: 'POST', path: '/v1/addon-groups', token: ownerToken, body: { name: 'Gastronomia teste' } });

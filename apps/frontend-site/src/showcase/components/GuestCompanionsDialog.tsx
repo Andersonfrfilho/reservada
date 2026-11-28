@@ -109,7 +109,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
             <form className="guest-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
               <p className="portal-note"><Icon name="users" /><span>Reserva {stay.code}: {describePartyDraft(party)}. {drafts.length === 0 ? 'Não há outras pessoas além de você.' : 'Abra cada pessoa para preencher; tudo é opcional.'} {isCompany ? 'É uma reserva de empresa: cada pessoa precisa de documento (crianças também) e os adultos de celular.' : 'Dá para mudar a lista até a data da entrada.'}</span></p>
               <CompanionsAccordion idPrefix="guest" drafts={drafts} errors={errors} isCompany={isCompany} months={party.months} onChange={handleChange} />
-              <AddonFields idPrefix="guest" welcome={welcome} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} category={stay.kind} packageId="" checkIn={stay.checkIn} />
+              <AddonFields idPrefix="guest" welcome={welcome} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} category={stay.kind} packageId={stay.packageId ?? ''} checkIn={stay.checkIn} />
               <WelcomeFields idPrefix="guest" welcome={welcome} errors={welcomeErrors} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} />
               {isSaved && <p className="portal-note" role="status"><Icon name="check-circle" /><span>Salvo. A equipe já enxerga.</span></p>}
               {submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{submitError}</span></p>}

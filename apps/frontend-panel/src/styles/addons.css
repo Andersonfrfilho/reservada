@@ -1,0 +1,10 @@
+/* "Opcionais" tab: a field and its small buttons on one baseline, all targets at least 44px. */
+.addon-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-bottom: 8px; }
+.addon-row > .item-wide { flex: 1 1 220px; min-width: 0; }
+.addon-row .btn { min-height: 44px; min-width: 44px; justify-content: center; }
+.addon-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.addon-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.addon-list > li > .item-wide { flex: 1 1 240px; min-width: 0; display: grid; gap: 2px; }
+.addon-list .btn { min-height: 44px; }
+.addon-list-plain { margin: 0; padding: 0; list-style: none; }
+.addon-new { margin: 16px 0; }

@@ -9,12 +9,12 @@ import type { SiteBootstrap } from '@/infra/http/siteBootstrap';
 import { createStaticHandler } from '@/infra/http/staticFiles';
 
 const INDEX = '<!doctype html><html lang="pt-BR"><head><meta name="description" content="Produto" /><title>Reservada</title><link rel="icon" href="/favicon.svg" /></head><body><div id="root"></div></body></html>';
-const HERO = '/v1/public/sitio/media/hero-1';
+const HERO = '/v1/public/pousada-exemplo/media/hero-1';
 
 function bootstrapOf(overrides: { readonly name?: string; readonly environment?: 'production' | 'staging'; readonly faviconUrl?: string | null } = {}): SiteBootstrap {
   return {
-    config: { tenantSlug: 'sitio', environment: overrides.environment ?? 'production', basePath: '/', publicBaseUrl: 'https://sitio.example' },
-    site: { name: overrides.name ?? 'Sítio da Veinha', tagline: 'Descanso no campo', brand: { faviconUrl: overrides.faviconUrl ?? null }, photos: { hero: [HERO], gallery: [], restaurant: [] } },
+    config: { tenantSlug: 'pousada-exemplo', environment: overrides.environment ?? 'production', basePath: '/', publicBaseUrl: 'https://pousada.example' },
+    site: { name: overrides.name ?? 'Pousada Exemplo', tagline: 'Descanso na praia', brand: { faviconUrl: overrides.faviconUrl ?? null }, photos: { hero: [HERO], gallery: [], restaurant: [] } },
     showcase: { packages: [], addons: [], menu: { sections: [] } },
   } as unknown as SiteBootstrap;
 }
@@ -38,11 +38,11 @@ describe('site bootstrap at the first byte', () => {
   test('the page carries the company data as non-executable JSON and its own head', async () => {
     const html = (await (await serve('/', bootstrapOf()))?.text()) ?? '';
     const match = /<script id="site-bootstrap" type="application\/json">([^<]*)<\/script>/.exec(html);
-    expect(JSON.parse(match?.[1] ?? 'null').site.name).toBe('Sítio da Veinha');
-    expect(html).toContain('<title>Sítio da Veinha — Descanso no campo</title>');
-    expect(html).toContain('<meta name="description" content="Descanso no campo" />');
-    expect(html).toContain('<meta property="og:title" content="Sítio da Veinha — Descanso no campo" />');
-    expect(html).toContain(`<meta property="og:image" content="https://sitio.example${HERO}" />`);
+    expect(JSON.parse(match?.[1] ?? 'null').site.name).toBe('Pousada Exemplo');
+    expect(html).toContain('<title>Pousada Exemplo — Descanso na praia</title>');
+    expect(html).toContain('<meta name="description" content="Descanso na praia" />');
+    expect(html).toContain('<meta property="og:title" content="Pousada Exemplo — Descanso na praia" />');
+    expect(html).toContain(`<meta property="og:image" content="https://pousada.example${HERO}" />`);
     expect(html).toContain(`<link rel="preload" as="image" href="${HERO}" fetchpriority="high" />`);
     expect(html).not.toContain('<title>Reservada</title>');
   });
@@ -55,8 +55,8 @@ describe('site bootstrap at the first byte', () => {
   });
 
   test('the company favicon is the tab icon; outside production it is the 🚧 variant', async () => {
-    const production = (await (await serve('/', bootstrapOf({ faviconUrl: '/v1/public/sitio/media/fav' })))?.text()) ?? '';
-    expect(production).toContain('<link rel="icon" href="/v1/public/sitio/media/fav" />');
+    const production = (await (await serve('/', bootstrapOf({ faviconUrl: '/v1/public/pousada-exemplo/media/fav' })))?.text()) ?? '';
+    expect(production).toContain('<link rel="icon" href="/v1/public/pousada-exemplo/media/fav" />');
     const staging = (await (await serve('/', bootstrapOf({ environment: 'staging' })))?.text()) ?? '';
     expect(staging).toContain('<link rel="icon" type="image/png" href="/favicon-staging-64.png?v=default" />');
   });

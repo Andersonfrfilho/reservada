@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import type { CompanyData, CompanyTheme, ThemePreset } from '@/api/companyApi';
 
 import { BrandUploader } from './BrandUploader';
+import { DarkThemeSection } from './DarkThemeSection';
+import { LogoThemeSection } from './LogoThemeSection';
 import { ThemeEditor } from './ThemeEditor';
 import { ThemePresetsSection } from './ThemePresetsSection';
 
@@ -14,6 +16,8 @@ export function BrandSection({ company, onThemeSaved, onPresetsChanged }: BrandS
     <>
       <BrandUploader />
       <ThemeEditor theme={company.theme} fontPairs={company.fontPairs} onSaved={onThemeSaved} />
+      <DarkThemeSection theme={company.theme} onSaved={onThemeSaved} />
+      <LogoThemeSection theme={company.theme} onSaved={onThemeSaved} />
       <ThemePresetsSection presets={company.themePresets} theme={company.theme} onApplied={onThemeSaved} onChanged={onPresetsChanged} />
     </>
   );

@@ -127,8 +127,63 @@
           ]
         }
       ]
-    }
+    },
+    "themePresets": [
+      {
+        "id": "ceu-estrelado",
+        "label": "Céu estrelado",
+        "tokens": {
+          "primaryColor": "#e2c97e",
+          "accentColor": "#24345a",
+          "backgroundColor": "#0d1526",
+          "surfaceColor": "#16213a",
+          "inkColor": "#e8ecf6",
+          "lineColor": "#5b6d94",
+          "onPrimaryColor": "#0d1526"
+        }
+      },
+      {
+        "id": "mata-a-noite",
+        "label": "Mata à noite",
+        "tokens": {
+          "primaryColor": "#b4cf74",
+          "accentColor": "#2a4030",
+          "backgroundColor": "#0e1a12",
+          "surfaceColor": "#17271b",
+          "inkColor": "#e4eee0",
+          "lineColor": "#5f8566",
+          "onPrimaryColor": "#0e1a12"
+        }
+      },
+      {
+        "id": "lareira",
+        "label": "Lareira",
+        "tokens": {
+          "primaryColor": "#e5946a",
+          "accentColor": "#4a2f22",
+          "backgroundColor": "#1a1613",
+          "surfaceColor": "#262019",
+          "inkColor": "#f1e8de",
+          "lineColor": "#8a7260",
+          "onPrimaryColor": "#1a1613"
+        }
+      },
+      {
+        "id": "lua-cheia",
+        "label": "Lua cheia",
+        "tokens": {
+          "primaryColor": "#c9d3df",
+          "accentColor": "#34404f",
+          "backgroundColor": "#151a22",
+          "surfaceColor": "#1f2631",
+          "inkColor": "#e9edf2",
+          "lineColor": "#6b7a8d",
+          "onPrimaryColor": "#151a22"
+        }
+      }
+    ]
   },
+  "defaultDarkThemePresetId": "ceu-estrelado",
   "menuOptions": [
     {
       "title": "🛏️ Quartos",

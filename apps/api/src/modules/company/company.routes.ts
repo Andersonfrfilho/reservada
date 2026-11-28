@@ -12,8 +12,8 @@ import { isValidPostalCode } from '@/shared/text/postalCode';
 import type { CertificateService } from './certificate.service';
 import { DEFAULT_FONT_PAIR_ID, FONT_PAIRS, MAXIMUM_CERTIFICATE_BYTES } from './company.constant';
 import type { CompanyService } from './company.service';
-import { findFontPair } from './companyTheme';
-import { optionalHexColor, themeColorProblems, themePresetsSchema } from './themePresets';
+import { buildPublicDarkTheme, findFontPair } from './companyTheme';
+import { darkThemeSchema, optionalHexColor, themeColorProblems, themePresetsSchema } from './themePresets';
 
 const TAG = 'Empresa';
 const BRAZILIAN_STATES = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
@@ -45,6 +45,8 @@ export const companyThemeSchema = z.object({
   inkColor: optionalHexColor,
   lineColor: optionalHexColor,
   onPrimaryColor: optionalHexColor,
+  dark: darkThemeSchema.nullish().transform((dark) => dark ?? undefined),
+  isLogoFollowingTheme: z.boolean().default(false).transform((isFollowing) => (isFollowing ? true : undefined)),
   fontPairId: z.string().trim().default(DEFAULT_FONT_PAIR_ID).refine((value) => findFontPair(value) !== undefined, 'Combinação de fontes desconhecida')
     .transform((value) => (value === DEFAULT_FONT_PAIR_ID ? undefined : value)),
 }).superRefine((theme, context) => {
@@ -86,6 +88,7 @@ export function buildCompanyRoutes({ companyService, certificateService }: Compa
           theme: {
             primaryColor: theme.primaryColor ?? null, accentColor: theme.accentColor ?? null, backgroundColor: theme.backgroundColor ?? null, surfaceColor: theme.surfaceColor ?? null,
             inkColor: theme.inkColor ?? null, lineColor: theme.lineColor ?? null, onPrimaryColor: theme.onPrimaryColor ?? null, fontPairId: theme.fontPairId ?? DEFAULT_FONT_PAIR_ID,
+            dark: buildPublicDarkTheme(theme.dark), isLogoFollowingTheme: theme.isLogoFollowingTheme === true,
           },
           themePresets: await companyService.getThemePresets(tenantId),
           fontPairs: FONT_PAIRS,

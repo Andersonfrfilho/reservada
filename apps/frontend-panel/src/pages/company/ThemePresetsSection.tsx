@@ -4,6 +4,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import { applyThemePreset, removeThemePreset, type CompanyTheme, type ThemePreset } from '@/api/companyApi';
 import { errorMessage } from '@/api/http';
 import { useTenantBrand } from '@/brand/TenantBrandContext';
+import { isLighterThan } from '@/lib/themeColors';
 import { useConfirm } from '@/ui/ConfirmProvider';
 import { Icon } from '@/ui/Icon';
 import { useToast } from '@/ui/Toast';
@@ -15,6 +16,10 @@ type ThemePresetsSectionProps = {
   readonly onChanged: (presets: readonly ThemePreset[]) => void;
 };
 
+function isDarkPreset(preset: ThemePreset): boolean {
+  return isLighterThan({ color: preset.tokens.inkColor, other: preset.tokens.backgroundColor });
+}
+
 // The colors are data, so they reach the CSS as custom properties (the one place a style attribute is unavoidable).
 function dotStyle(preset: ThemePreset): CSSProperties {
   return { '--swatch-background': preset.tokens.backgroundColor, '--swatch-primary': preset.tokens.primaryColor } as CSSProperties;
@@ -22,7 +27,10 @@ function dotStyle(preset: ThemePreset): CSSProperties {
 
 function themeOf(params: { readonly preset: ThemePreset; readonly current: CompanyTheme }): CompanyTheme {
   const { tokens } = params.preset;
+  // A night palette fills the dark side and leaves the light colors alone; any other palette keeps the dark side and the logo option.
+  if (isDarkPreset(params.preset)) return { ...params.current, dark: tokens };
   return {
+    dark: params.current.dark, isLogoFollowingTheme: params.current.isLogoFollowingTheme,
     primaryColor: tokens.primaryColor, accentColor: tokens.accentColor, backgroundColor: tokens.backgroundColor, surfaceColor: tokens.surfaceColor,
     inkColor: tokens.inkColor, lineColor: tokens.lineColor ?? null, onPrimaryColor: tokens.onPrimaryColor ?? null, fontPairId: params.current.fontPairId,
   };
@@ -35,7 +43,11 @@ export function ThemePresetsSection({ presets, theme, onApplied, onChanged }: Th
   const [busyId, setBusyId] = useState<string | undefined>();
 
   async function handleApply(preset: ThemePreset): Promise<void> {
-    const isConfirmed = await confirm({ title: `Aplicar a paleta ${preset.label}?`, message: 'As cores do site passam a ser as desta paleta. As fontes continuam como estão.', confirmLabel: 'Aplicar' });
+    const isNight = isDarkPreset(preset);
+    const isConfirmed = await confirm({
+      title: `Aplicar a paleta ${preset.label}?`, confirmLabel: 'Aplicar',
+      message: isNight ? 'A paleta vira o tema escuro do site (o botão claro/escuro aparece para os visitantes). As cores do tema claro não mudam.' : 'As cores do site passam a ser as desta paleta. As fontes continuam como estão.',
+    });
     if (!isConfirmed) return;
     setBusyId(preset.id);
     try {
@@ -74,7 +86,7 @@ export function ThemePresetsSection({ presets, theme, onApplied, onChanged }: Th
           <li key={preset.id} className="preset-item">
             <span className="preset-dot" style={dotStyle(preset)} aria-hidden="true" />
             <span className="preset-label">{preset.label}</span>
-            <button type="button" className="btn btn-primary" disabled={busyId !== undefined} onClick={() => void handleApply(preset)}><Icon name="check" />Aplicar como tema do site</button>
+            <button type="button" className="btn btn-primary" disabled={busyId !== undefined} onClick={() => void handleApply(preset)}><Icon name="check" />{isDarkPreset(preset) ? 'Aplicar como tema escuro' : 'Aplicar como tema do site'}</button>
             <button type="button" className="btn btn-ghost" disabled={busyId !== undefined} onClick={() => void handleRemove(preset)}>Remover</button>
           </li>
         ))}

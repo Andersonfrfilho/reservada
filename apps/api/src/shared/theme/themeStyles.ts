@@ -8,6 +8,9 @@ export type RuntimeTheme = {
   readonly inkColor?: string | null;
   readonly lineColor?: string | null;
   readonly onPrimaryColor?: string | null;
+  // The night palette: complete (the five main colors), applied only while <html data-color-mode="dark">.
+  readonly dark?: PresetColors | null;
+  readonly isLogoFollowingTheme?: boolean;
   readonly fonts: { readonly headingFamily: string; readonly bodyFamily: string; readonly stylesheetUrl: string | null } | null;
 };
 
@@ -27,7 +30,7 @@ function contrastBetween(first: string, second: string): number {
 }
 
 // A palette being tried may not say what sits on its primary: white when it reads, otherwise the page or ink color that does.
-function readableOnPrimary(colors: { readonly primaryColor: string | null; readonly inkColor: string | null; readonly backgroundColor: string | null }): string {
+export function readableOnPrimary(colors: { readonly primaryColor?: string | null | undefined; readonly inkColor?: string | null | undefined; readonly backgroundColor?: string | null | undefined }): string {
   const { primaryColor, inkColor, backgroundColor } = colors;
   if (!primaryColor || !inkColor || !backgroundColor) return '#ffffff';
   return ['#ffffff', backgroundColor, inkColor].reduce((best, candidate) => (contrastBetween(candidate, primaryColor) > contrastBetween(best, primaryColor) ? candidate : best));
@@ -87,11 +90,28 @@ function toRule(variables: Record<string, string>): string {
   return declarations.length === 0 ? '' : `:root, :root .showcase { ${declarations.join('; ')}; }`;
 }
 
-export function buildThemeCss(theme: RuntimeTheme): string {
-  return toRule(buildThemeVariables(theme));
-}
+export const COLOR_MODE_ATTRIBUTE = 'data-color-mode';
+const DARK_MODE_SELECTOR = `:root[${COLOR_MODE_ATTRIBUTE}="dark"]`;
 
 // Optional colors fall back to values derived from the palette, so nothing from the saved theme leaks through.
+function completeVariables(colors: PresetColors): Record<string, string> {
+  return buildThemeVariables({ ...colors, lineColor: colors.lineColor ?? `color-mix(in srgb, ${colors.inkColor} 16%, ${colors.backgroundColor})`, onPrimaryColor: colors.onPrimaryColor ?? readableOnPrimary(colors), fonts: null });
+}
+
 export function buildPresetCss(colors: PresetColors): string {
-  return toRule(buildThemeVariables({ ...colors, lineColor: colors.lineColor ?? `color-mix(in srgb, ${colors.inkColor} 16%, ${colors.backgroundColor})`, onPrimaryColor: colors.onPrimaryColor ?? readableOnPrimary(colors), fonts: null }));
+  return toRule(completeVariables(colors));
+}
+
+// A palette being tried on staging stands in for the night palette: same selector as the saved one, adopted after it.
+export function buildNightPresetCss(colors: PresetColors): string {
+  const night = Object.entries(completeVariables(colors)).map(([name, value]) => `${name}: ${value}`).join('; ');
+  return `${DARK_MODE_SELECTOR}, ${DARK_MODE_SELECTOR} .showcase { ${night}; }`;
+}
+
+// Light rule first, then the night rule: it is more specific, so the attribute alone switches every variable.
+export function buildThemeCss(theme: RuntimeTheme): string {
+  const light = toRule(buildThemeVariables(theme));
+  if (!theme.dark) return light;
+  const night = Object.entries(completeVariables(theme.dark)).map(([name, value]) => `${name}: ${value}`).join('; ');
+  return `${light}${light === '' ? '' : '\n'}${DARK_MODE_SELECTOR}, ${DARK_MODE_SELECTOR} .showcase { ${night}; }`;
 }

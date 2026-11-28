@@ -145,7 +145,21 @@ describe('theme', () => {
     await context.request({ method: 'PUT', path: '/v1/settings/site', token: ownerToken, body: settings });
     expect((await readSite()).primaryColor).toBe('#7a2e4d');
     await context.request({ method: 'PUT', path: '/v1/company/theme', token: ownerToken, body: { primaryColor: '', accentColor: '', fontPairId: 'space-grotesk' } });
-    expect(await readSite()).toEqual({ primaryColor: null, accentColor: null, backgroundColor: null, surfaceColor: null, inkColor: null, lineColor: null, onPrimaryColor: null, fonts: null });
+    expect(await readSite()).toEqual({ primaryColor: null, accentColor: null, backgroundColor: null, surfaceColor: null, inkColor: null, lineColor: null, onPrimaryColor: null, dark: null, isLogoFollowingTheme: false, fonts: null });
+  });
+
+  test('stores a night palette and the logo option, refuses an incomplete or unreadable one, and removes it with null', async () => {
+    const night = { primaryColor: '#e2c97e', accentColor: '#24345a', backgroundColor: '#0d1526', surfaceColor: '#16213a', inkColor: '#e8ecf6' };
+    const put = (body: Record<string, unknown>) => context.request({ method: 'PUT', path: '/v1/company/theme', token: ownerToken, body });
+    expect((await put({ dark: { ...night, surfaceColor: '' } })).status).toBe(400);
+    expect((await put({ dark: { ...night, primaryColor: '#1a2a4a' } })).status).toBe(400);
+    expect((await put({ dark: night, isLogoFollowingTheme: true })).status).toBe(200);
+    const readSite = async () => dataOf<{ theme: Record<string, unknown> }>((await context.request({ method: 'GET', path: `/v1/public/${SLUG}/site` })).body).theme;
+    expect(await readSite()).toMatchObject({ dark: night, isLogoFollowingTheme: true });
+    const company = dataOf<{ theme: Record<string, unknown> }>((await context.request({ method: 'GET', path: '/v1/company', token: ownerToken })).body);
+    expect(company.theme).toMatchObject({ dark: night, isLogoFollowingTheme: true });
+    expect((await put({ dark: null })).status).toBe(200);
+    expect(await readSite()).toMatchObject({ dark: null, isLogoFollowingTheme: false });
   });
 });
 
@@ -184,7 +198,10 @@ describe('theme presets', () => {
 
     expect((await context.request({ method: 'POST', path: '/v1/company/theme-presets/inexistente/apply', token: ownerToken })).status).toBe(404);
     expect((await context.request({ method: 'POST', path: '/v1/company/theme-presets/noite/apply', token: ownerToken })).status).toBe(200);
-    expect((await readPublic()).theme).toMatchObject({ primaryColor: '#d4a853', backgroundColor: '#2d2d2d', inkColor: '#faf7f2', onPrimaryColor: '#2d2d2d' });
+    // A dark palette becomes the night side and leaves the light colors alone.
+    expect((await readPublic()).theme).toMatchObject({ primaryColor: null, dark: { primaryColor: '#d4a853', backgroundColor: '#2d2d2d', inkColor: '#faf7f2', onPrimaryColor: '#2d2d2d' } });
+    expect((await context.request({ method: 'POST', path: '/v1/company/theme-presets/rosa/apply', token: ownerToken })).status).toBe(200);
+    expect((await readPublic()).theme).toMatchObject({ backgroundColor: BLUSH.tokens.backgroundColor, dark: { primaryColor: '#d4a853' } });
 
     expect((await context.request({ method: 'DELETE', path: '/v1/company/theme-presets/noite', token: ownerToken })).status).toBe(200);
     expect((await readPublic()).themePresets.map((preset) => preset.id)).toEqual(['rosa']);
@@ -193,7 +210,7 @@ describe('theme presets', () => {
     await context.request({ method: 'PUT', path: '/v1/company/theme-presets', token: ownerToken, body: [] });
     await context.request({ method: 'PUT', path: '/v1/company/theme', token: ownerToken, body: { primaryColor: '', accentColor: '', fontPairId: 'space-grotesk' } });
     expect((await readPublic()).themePresets).toEqual([]);
-    expect((await readPublic()).theme).toMatchObject({ primaryColor: null, backgroundColor: null });
+    expect((await readPublic()).theme).toMatchObject({ primaryColor: null, backgroundColor: null, dark: null, isLogoFollowingTheme: false });
   });
 });
 

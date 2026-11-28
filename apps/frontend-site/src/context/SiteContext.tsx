@@ -35,7 +35,8 @@ export function SiteProvider({ children }: { children: ReactNode }): ReactNode {
   }, []);
 
   const theme = state.status === 'ready' ? state.site.theme : undefined;
-  useEffect(() => { applyTheme(theme); }, [theme]);
+  // While loading there is no theme yet: the first paint already has the saved one, so nothing is cleared.
+  useEffect(() => { if (theme) applyTheme(theme); }, [theme]);
 
   const faviconUrl = state.status === 'ready' ? state.site.brand.faviconUrl : null;
   const isEnvironmentMarked = state.status === 'ready' && state.environment !== 'production';

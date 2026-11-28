@@ -30,7 +30,7 @@ export function HeroSection(): ReactNode {
           <Link className="btn btn-light" to={{ hash: '#disponibilidade' }}><Icon name="calendar" />Ver datas e reservar</Link>
         </div>
       </div>
-      <BrandImage variant="light" className="hero-logo hero-anim" alt={`Logotipo de ${name}`} />
+      <BrandImage variant="light" tone="photo" className="hero-logo hero-anim" alt={`Logotipo de ${name}`} />
     </section>
   );
 }

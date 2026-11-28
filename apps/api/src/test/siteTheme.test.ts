@@ -90,3 +90,28 @@ describe('GET /theme.css', () => {
     expect(await empty?.text()).toBe('');
   });
 });
+
+describe('night palette', () => {
+  const NIGHT = { primaryColor: '#e2c97e', accentColor: '#24345a', backgroundColor: '#0d1526', surfaceColor: '#16213a', inkColor: '#e8ecf6', onPrimaryColor: '#0d1526' };
+  const WITH_NIGHT = buildSiteThemeStyles(buildPublicTheme({ primaryColor: '#146466', dark: NIGHT, isLogoFollowingTheme: true }));
+
+  test('the sheet carries the light rule and the dark rule keyed by data-color-mode', () => {
+    expect(WITH_NIGHT.css).toContain(':root, :root .showcase {');
+    expect(WITH_NIGHT.css).toContain(':root[data-color-mode="dark"], :root[data-color-mode="dark"] .showcase {');
+    expect(WITH_NIGHT.css).toContain('--cream: #0d1526');
+    expect(WITH_NIGHT.hasDarkPalette).toBe(true);
+    expect(buildPublicTheme({ primaryColor: '#146466', dark: NIGHT, isLogoFollowingTheme: true }).isLogoFollowingTheme).toBe(true);
+  });
+
+  test('a partial night palette is ignored', () => {
+    expect(buildPublicTheme({ dark: { primaryColor: '#e2c97e' } }).dark).toBeNull();
+  });
+
+  test('the boot script and the flag reach production when a night palette exists, and only then', async () => {
+    const html = await (await serve({ path: '/', styles: WITH_NIGHT, isEnvironmentMarked: false }))?.text();
+    expect(html).toContain('data-dark-palette="true"');
+    expect(html).toContain('<script src="/theme-boot.js"></script>');
+    expect(html).not.toContain('data-theme-presets');
+    expect(await (await serve({ path: '/', styles: LIGHT }))?.text()).not.toContain('theme-boot.js');
+  });
+});

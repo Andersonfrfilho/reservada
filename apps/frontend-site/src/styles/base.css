@@ -67,4 +67,4 @@ button { cursor: pointer; }
 .environment-banner { position: sticky; top: 0; z-index: 2000; padding: 6px 12px; text-align: center; font-size: 0.8125rem; font-weight: 600; line-height: 1.3; color: #5c3d00; background: #fff1c2; border-bottom: 1px solid #e6c866; }
 
 /* Dark palettes: the full logo swaps to the light version (BrandImage); the small dark mark gets a light disc instead. */
-html[data-scheme='dark'] img.logo-mark, html[data-scheme='dark'] .account-brand img { padding: 3px; border-radius: 50%; background: var(--ink); }
+html[data-scheme='dark'] img.logo-mark, html[data-scheme='dark'] .account-brand img:not(.brand-themed-source) { padding: 3px; border-radius: 50%; background: var(--ink); }

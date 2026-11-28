@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { useSiteName, useSitePresentation } from '../../context/SiteContext';
 import { BrandImage } from '../../components/BrandImage';
+import { ColorModeToggle } from '../../components/ColorModeToggle';
 import { useIsScrolled } from '../hooks/useIsScrolled';
 import { Icon } from './Icon';
 
@@ -35,6 +36,7 @@ export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): Rea
         {presentation.about.isEnabled && <Link to="/nossa-historia"><Icon name="leaf" />{presentation.about.title}</Link>}
         <Link to="/novidades"><Icon name="sparkles" />Novidades</Link>
       </nav>
+      <ColorModeToggle />
       <Link className="icon-button account-link" to="/conta" aria-label="Minha conta" title="Minha conta"><Icon name="user" /></Link>
       {isLanding && (
         <Link className="btn btn-primary" to={{ hash: '#disponibilidade' }}><Icon name="calendar" /><span>Reservar</span></Link>

@@ -1,0 +1,7 @@
+.showcase .color-mode-toggle { flex: none; cursor: pointer; }
+.showcase .color-mode-toggle .icon { width: 20px; height: 20px; }
+.showcase .landing-footer .color-mode-toggle { margin-top: 4px; }
+@media (max-width: 860px) {
+  .showcase .site-nav .color-mode-toggle { margin-left: auto; }
+  .showcase .site-nav .color-mode-toggle + .account-link { margin-left: 0; }
+}

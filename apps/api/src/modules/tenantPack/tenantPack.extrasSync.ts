@@ -30,3 +30,17 @@ export async function syncDefaultTheme(context: SyncContext): Promise<void> {
     tenantId: context.tenantId, actorId: undefined, ip: 'tenant-import', mutate: async (current) => ({ ...current, theme: { ...preset.tokens } }),
   });
 }
+
+// Same rule for the night palette, judged on its own: a company with a light theme but no dark one still receives the pack's.
+export async function syncDefaultDarkTheme(context: SyncContext): Promise<void> {
+  const { defaultDarkThemePresetId, defaultDarkTheme, siteSettings } = context.pack.tenant;
+  const preset = defaultDarkThemePresetId === undefined ? undefined : siteSettings.themePresets?.find((candidate) => candidate.id === defaultDarkThemePresetId);
+  const dark = defaultDarkTheme ?? preset?.tokens;
+  if (!dark) return;
+  const hasDark = context.tenantId !== undefined && (await context.services.tenantsService.getSiteSettings(context.tenantId)).theme?.dark !== undefined;
+  tally(context, 'theme', hasDark ? 'unchanged' : 'created');
+  if (hasDark || context.isDryRun || !context.tenantId) return;
+  await context.services.tenantsService.mutateSiteSettings({
+    tenantId: context.tenantId, actorId: undefined, ip: 'tenant-import', mutate: async (current) => ({ ...current, theme: { ...current.theme, dark: { ...dark } } }),
+  });
+}

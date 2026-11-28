@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 import type { ThemeColors, ThemePreset } from '@/infra/database/schema';
 
+import { isDarkPalette, readableOnPrimary } from '@/shared/theme/themeStyles';
+
 import { MINIMUM_TEXT_CONTRAST, THEME_TEXT_ON_ACCENT, THEME_TEXT_ON_PRIMARY } from './company.constant';
 import { HEX_COLOR_PATTERN, contrastRatio } from './companyTheme';
 
@@ -35,11 +37,26 @@ export function themeColorProblems(colors: ThemeColors): ColorProblem[] {
   return problems;
 }
 
+// A dark palette that names no text color for its buttons gets the one the site derives (CSS builds it the same way), not white.
+export function paletteProblems(colors: ThemeColors): ColorProblem[] {
+  const isDark = isDarkPalette(colors);
+  return themeColorProblems(isDark && !colors.onPrimaryColor ? { ...colors, onPrimaryColor: readableOnPrimary(colors) } : colors);
+}
+
 export const optionalHexColor = z.string().trim().default('').transform((value) => value.toLowerCase())
   .refine((value) => value === '' || HEX_COLOR_PATTERN.test(value), 'Use uma cor no formato #rrggbb')
   .transform((value) => value || undefined);
 
 const requiredHexColor = z.string().trim().regex(HEX_COLOR_PATTERN, 'Use uma cor no formato #rrggbb').transform((value) => value.toLowerCase());
+
+// A night palette must be complete: any main color left out would let the light value show through on a dark page.
+export const darkThemeSchema = z.object({
+  primaryColor: requiredHexColor, accentColor: requiredHexColor, backgroundColor: requiredHexColor, surfaceColor: requiredHexColor, inkColor: requiredHexColor,
+  lineColor: optionalHexColor, onPrimaryColor: optionalHexColor,
+}).superRefine((dark, context) => {
+  for (const problem of paletteProblems(dark)) context.addIssue({ code: 'custom', path: [problem.path], message: problem.message });
+  if (!isDarkPalette(dark)) context.addIssue({ code: 'custom', path: ['inkColor'], message: 'No tema escuro o texto precisa ser mais claro que o fundo.' });
+});
 
 export const themePresetSchema = z.object({
   id: z.string().trim().min(1).max(40).regex(THEME_PRESET_ID_PATTERN, 'Use minúsculas, números e hífen'),
@@ -49,7 +66,7 @@ export const themePresetSchema = z.object({
     lineColor: requiredHexColor.optional(), onPrimaryColor: requiredHexColor.optional(),
   }),
 }).superRefine((preset, context) => {
-  for (const problem of themeColorProblems(preset.tokens)) context.addIssue({ code: 'custom', path: ['tokens', problem.path], message: problem.message });
+  for (const problem of paletteProblems(preset.tokens)) context.addIssue({ code: 'custom', path: ['tokens', problem.path], message: problem.message });
 });
 
 export const themePresetsSchema = z.array(themePresetSchema).max(MAXIMUM_THEME_PRESETS).superRefine((presets, context) => {

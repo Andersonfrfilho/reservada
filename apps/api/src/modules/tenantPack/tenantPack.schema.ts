@@ -8,6 +8,7 @@ import { bookingRulesSchema, contentSchema, pricingSchema } from '@/modules/cata
 import { EDITABLE_BOT_TEXT_KEYS } from '@/modules/notification/templateDefinitions';
 import { businessEntriesSchema } from '@/modules/tenants/shared/businessSchedule.schema';
 import { campaignPackSchema } from '@/modules/campaigns/campaignPack.schema';
+import { darkThemeSchema } from '@/modules/company/themePresets';
 import { suggestionConditionsSchema } from '@/modules/suggestions/suggestionRule.schema';
 import { MAXIMUM_SUGGESTION_NOTE } from '@/shared/booking/profileSuggestions';
 import { siteSettingsSchema } from '@/modules/tenants/tenants.routes';
@@ -50,6 +51,9 @@ export const tenantFileSchema = z.object({
   campaign: campaignPackSchema.optional(),
   // Palette (id of one of siteSettings.themePresets) that becomes the real theme, only while the company has no theme saved.
   defaultThemePresetId: z.string().trim().min(1).max(40).optional(),
+  // The night palette: id of a dark palette in siteSettings.themePresets, or the five colors written out; applied only while the company has no dark palette saved.
+  defaultDarkThemePresetId: z.string().trim().min(1).max(40).optional(),
+  defaultDarkTheme: darkThemeSchema.optional(),
   menuOptions: z.array(menuOptionSchema).default([]),
   // Legacy single example post (always a draft); new packs list posts in news.json.
   newsPost: z.object({
@@ -60,6 +64,10 @@ export const tenantFileSchema = z.object({
   photos: z.object({ hero: z.array(filePathSchema).max(5).default([]), gallery: z.array(filePathSchema).max(24).default([]), restaurant: z.array(filePathSchema).max(12).default([]) }).default({ hero: [], gallery: [], restaurant: [] }),
   units: z.array(unitSchema).default([]),
   resources: z.array(resourceSchema).max(100).default([]),
+}).refine((tenant) => tenant.defaultDarkThemePresetId === undefined || (tenant.siteSettings.themePresets ?? []).some((preset) => preset.id === tenant.defaultDarkThemePresetId), {
+  message: 'defaultDarkThemePresetId precisa ser o id de uma paleta de siteSettings.themePresets', path: ['defaultDarkThemePresetId'],
+}).refine((tenant) => tenant.defaultDarkThemePresetId === undefined || tenant.defaultDarkTheme === undefined, {
+  message: 'Use defaultDarkThemePresetId ou defaultDarkTheme, não os dois', path: ['defaultDarkTheme'],
 }).refine((tenant) => tenant.defaultThemePresetId === undefined || (tenant.siteSettings.themePresets ?? []).some((preset) => preset.id === tenant.defaultThemePresetId), {
   message: 'defaultThemePresetId precisa ser o id de uma paleta de siteSettings.themePresets', path: ['defaultThemePresetId'],
 });

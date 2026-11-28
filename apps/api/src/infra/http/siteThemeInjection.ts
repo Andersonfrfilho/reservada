@@ -12,11 +12,13 @@ const FONTS_LINK_ID = 'tenant-theme-fonts';
 export type SiteThemeStyles = {
   readonly css: string;
   readonly isDark: boolean;
+  // The company has a night palette: the visitor may choose it, and theme-boot.js must restore that choice before the first paint.
+  readonly hasDarkPalette: boolean;
   readonly fontsStylesheetUrl: string | null;
 };
 
 export function buildSiteThemeStyles(theme: PublicTheme): SiteThemeStyles {
-  return { css: buildThemeCss(theme), isDark: isDarkPalette(theme), fontsStylesheetUrl: theme.fonts?.stylesheetUrl ?? null };
+  return { css: buildThemeCss(theme), isDark: isDarkPalette(theme), hasDarkPalette: theme.dark !== null, fontsStylesheetUrl: theme.fonts?.stylesheetUrl ?? null };
 }
 
 // Changes whenever the saved colors or fonts do, so the link in the page always points at the current sheet.
@@ -25,14 +27,15 @@ export function themeStylesVersion(styles: SiteThemeStyles): string {
 }
 
 // The sheet goes last in <head>, after the bundle's own, so the company colors beat the product defaults from the first paint.
-export function withSiteTheme(params: { readonly html: string; readonly styles: SiteThemeStyles; readonly prefix: string; readonly hasPresetBoot: boolean }): string {
+export function withSiteTheme(params: { readonly html: string; readonly styles: SiteThemeStyles; readonly prefix: string; readonly isPresetTestingEnabled: boolean }): string {
   const { styles, prefix } = params;
   const tags: string[] = [];
   if (styles.css !== '') tags.push(`<link rel="stylesheet" href="${prefix}/${THEME_CSS_FILE}?v=${themeStylesVersion(styles)}" />`);
   if (styles.fontsStylesheetUrl) tags.push(`<link id="${FONTS_LINK_ID}" rel="stylesheet" href="${escapeHtml(styles.fontsStylesheetUrl)}" />`);
-  if (params.hasPresetBoot) tags.push(`<script src="${prefix}/${THEME_BOOT_FILE}"></script>`);
+  if (params.isPresetTestingEnabled || styles.hasDarkPalette) tags.push(`<script src="${prefix}/${THEME_BOOT_FILE}"></script>`);
   const scheme = styles.isDark ? 'dark' : 'light';
+  const flags = `${styles.hasDarkPalette ? ' data-dark-palette="true"' : ''}${params.isPresetTestingEnabled ? ' data-theme-presets="true"' : ''}`;
   return params.html
-    .replace('<html', () => `<html data-scheme="${scheme}"`)
+    .replace('<html', () => `<html data-scheme="${scheme}"${flags}`)
     .replace('</head>', () => `${tags.join('')}</head>`);
 }

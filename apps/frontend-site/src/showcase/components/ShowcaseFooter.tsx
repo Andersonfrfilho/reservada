@@ -4,6 +4,7 @@ import { Link, useMatch } from 'react-router-dom';
 
 import { useSite, useSiteIdentity, useSitePresentation } from '../../context/SiteContext';
 import { BrandImage } from '../../components/BrandImage';
+import { ColorModeToggle } from '../../components/ColorModeToggle';
 import { ShareButtons } from '../../components/ShareButtons';
 import { SocialLinks } from '../../components/SocialLinks';
 import { LegalLinks } from '../../legal/LegalLinks';
@@ -19,7 +20,7 @@ export function ShowcaseFooter({ isLanding }: { readonly isLanding: boolean }): 
   const { checkIn, checkOut } = presentation.stay;
   return (
     <footer className="site-footer landing-footer">
-      <BrandImage variant="logo" className="footer-logo" alt={`Logotipo de ${name}`} loading="lazy" />
+      <BrandImage variant="logo" tone="footer" className="footer-logo" alt={`Logotipo de ${name}`} loading="lazy" />
       <ul className="footer-contact">
         {cityLabel !== '' && <li><Icon name="map-pin" />{cityLabel}</li>}
         {isLanding && checkIn !== '' && checkOut !== '' && <li><Icon name="clock" />Check-in {checkIn} · Check-out {checkOut}</li>}
@@ -28,6 +29,7 @@ export function ShowcaseFooter({ isLanding }: { readonly isLanding: boolean }): 
         <li><Link to="/conta"><Icon name="user" />Minha conta</Link></li>
       </ul>
       {state.status === 'ready' && <SocialLinks links={state.site.socialLinks} />}
+      <ColorModeToggle />
       {!isPostPage && <ShareButtons />}
       <LegalLinks />
       <AdaAttribution />

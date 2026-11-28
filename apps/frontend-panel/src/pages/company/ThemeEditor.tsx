@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 
-import { saveCompanyTheme, type CompanyTheme, type FontPair } from '@/api/companyApi';
+import { buildThemeInput, saveCompanyTheme, type CompanyTheme, type FontPair } from '@/api/companyApi';
 import { errorMessage } from '@/api/http';
 import { buildThemeVariables } from '@/brand/applyTheme';
 import { useTenantBrand } from '@/brand/TenantBrandContext';
@@ -19,12 +19,6 @@ const ACCENT_PRESETS = ['#fbe6dc', '#e3eefb', '#e6f4dc', '#fdf1c9', '#f1e4f5', '
 const PREVIEW_FONTS_LINK_ID = 'tenant-theme-preview-fonts';
 
 type ThemeDraft = { primaryColor: string; accentColor: string; fontPairId: string };
-
-const EXTRA_COLOR_KEYS = ['backgroundColor', 'surfaceColor', 'inkColor', 'lineColor', 'onPrimaryColor'] as const;
-
-function extraColorsOf(theme: CompanyTheme): Pick<CompanyTheme, (typeof EXTRA_COLOR_KEYS)[number]> {
-  return { backgroundColor: theme.backgroundColor, surfaceColor: theme.surfaceColor, inkColor: theme.inkColor, lineColor: theme.lineColor, onPrimaryColor: theme.onPrimaryColor };
-}
 
 function toDraft(theme: CompanyTheme): ThemeDraft {
   return { primaryColor: theme.primaryColor ?? '', accentColor: theme.accentColor ?? '', fontPairId: theme.fontPairId };
@@ -63,8 +57,7 @@ export function ThemeEditor({ theme, fontPairs, onSaved }: ThemeEditorProps): Re
   async function handleSave(): Promise<void> {
     setIsSaving(true);
     try {
-      const extras = extraColorsOf(theme);
-      await saveCompanyTheme({ ...draft, backgroundColor: extras.backgroundColor ?? '', surfaceColor: extras.surfaceColor ?? '', inkColor: extras.inkColor ?? '', lineColor: extras.lineColor ?? '', onPrimaryColor: extras.onPrimaryColor ?? '' });
+      await saveCompanyTheme(buildThemeInput({ theme, changes: draft }));
       onSaved({ ...theme, primaryColor: draft.primaryColor || null, accentColor: draft.accentColor || null, fontPairId: draft.fontPairId });
       brand.reload();
       toast.success('Cores e fontes salvas.');

@@ -106,19 +106,19 @@ async function serveFromMount(params: { readonly mount: StaticMount; readonly pa
   if (mount.siteBasePath === undefined) return serveFile({ path: index, cacheControl: 'no-cache', csp: mount.contentSecurityPolicy, isCrossOrigin: false });
   const legal = await params.loadLegalDocument?.(relative.replace(/\/$/, ''));
   const styles = await params.loadThemeStyles?.();
-  return serveSiteIndex({ path: index, siteBasePath: mount.siteBasePath, csp: mount.contentSecurityPolicy, legal, styles, hasPresetBoot: params.isEnvironmentMarked === true });
+  return serveSiteIndex({ path: index, siteBasePath: mount.siteBasePath, csp: mount.contentSecurityPolicy, legal, styles, isPresetTestingEnabled: params.isEnvironmentMarked === true });
 }
 
 // The bundle is built with base '/', so the deploy's SITE_BASE_PATH is applied here, when the page is served.
-async function serveSiteIndex(params: { readonly path: string; readonly siteBasePath: string; readonly csp: string; readonly legal?: LegalDocument | undefined; readonly styles?: SiteThemeStyles | undefined; readonly hasPresetBoot: boolean }): Promise<Response> {
+async function serveSiteIndex(params: { readonly path: string; readonly siteBasePath: string; readonly csp: string; readonly legal?: LegalDocument | undefined; readonly styles?: SiteThemeStyles | undefined; readonly isPresetTestingEnabled: boolean }): Promise<Response> {
   const prefix = params.siteBasePath === DEFAULT_SITE_BASE_PATH ? '' : params.siteBasePath;
   const themed = withSiteTheme({
     html: (await Bun.file(params.path).text())
       .replace(/(src|href)="\/(?!\/)/g, `$1="${prefix}/`)
       .replace('<head>', `<head><meta name="site-base-path" content="${params.siteBasePath}" />`),
-    styles: params.styles ?? { css: '', isDark: false, fontsStylesheetUrl: null },
+    styles: params.styles ?? { css: '', isDark: false, hasDarkPalette: false, fontsStylesheetUrl: null },
     prefix,
-    hasPresetBoot: params.hasPresetBoot,
+    isPresetTestingEnabled: params.isPresetTestingEnabled,
   });
   const html = withLegalDocument({ html: themed, legal: params.legal });
   const headers = new Headers(SECURITY_HEADERS);

@@ -62,7 +62,8 @@ export type ThemeColors = {
 };
 
 // Company colors and font pair chosen in the panel; unset keeps the product look. The font pair id points at the closed catalog in modules/company.
-export type ThemeSettings = ThemeColors & { readonly fontPairId?: string | undefined };
+// `dark` is the optional night palette (all five main colors set, or none); the logo option recolors an SVG/one-color logo with the page ink.
+export type ThemeSettings = ThemeColors & { readonly fontPairId?: string | undefined; readonly dark?: ThemeColors | undefined; readonly isLogoFollowingTheme?: boolean | undefined };
 
 // A palette the company wants to compare on the staging site; applying one copies its colors into the real theme.
 export type ThemePreset = { readonly id: string; readonly label: string; readonly tokens: ThemeColors };

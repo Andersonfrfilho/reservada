@@ -50,3 +50,11 @@ button.swatch:hover { transform: scale(1.08); }
 .preset-item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; }
 .preset-dot { flex: none; width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--line); background: linear-gradient(135deg, var(--swatch-background) 50%, var(--swatch-primary) 50%); }
 .preset-label { flex: 1 1 140px; font-weight: 600; }
+
+.night-preview { display: grid; gap: 12px; align-content: start; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--night-background); color: var(--night-ink); }
+.night-preview-title { font-size: 1.3rem; line-height: 1.2; color: var(--night-primary); }
+.night-preview-card { display: grid; gap: 12px; padding: 16px; border-radius: 14px; background: var(--night-surface); }
+.night-preview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.night-preview-button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--night-primary); color: var(--night-on-primary); font-weight: 700; }
+.night-preview-tag { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--night-accent); color: var(--night-ink); font-weight: 600; font-size: 0.88rem; }
+.theme-problems { display: grid; gap: 4px; margin: 12px 0 0; padding-left: 20px; color: var(--red, #b3261e); font-weight: 600; }

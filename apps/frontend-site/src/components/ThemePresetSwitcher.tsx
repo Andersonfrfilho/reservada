@@ -3,7 +3,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 
 import type { ThemePresetOption } from '../api/types';
 import { useSite } from '../context/SiteContext';
-import { applyPresetOverlay } from '../lib/applyTheme';
+import { applyPresetOverlay, setColorMode } from '../lib/applyTheme';
 import { readStorage, writeStorage } from '../lib/safeStorage';
 import { selectableThemePresets } from '../lib/themePresets';
 import '../styles/theme-preset-switcher.css';
@@ -47,6 +47,7 @@ export function ThemePresetSwitcher(): ReactNode {
 
   function handleSelect(presetId: string | undefined): void {
     setSelectedId(presetId);
+    if (presetId !== undefined) setColorMode('dark');
     writeStorage(STORAGE_KEY, presetId ?? '');
   }
 
@@ -54,7 +55,7 @@ export function ThemePresetSwitcher(): ReactNode {
     <div className="theme-switcher" data-testid="theme-preset-switcher">
       {isOpen && (
         <div className="theme-switcher-panel" role="group" aria-label="Testar cores do site">
-          <p className="theme-switcher-title">Testar cores</p>
+          <p className="theme-switcher-title">Testar cores (tema escuro)</p>
           {presets.map((preset) => (
             <button key={preset.id} type="button" className="theme-switcher-option" aria-pressed={preset.id === selected?.id} onClick={() => handleSelect(preset.id)}>
               <span className="theme-switcher-dot" style={dotStyle(preset)} aria-hidden="true" />

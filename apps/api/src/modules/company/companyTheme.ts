@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { ThemeSettings } from '@/infra/database/schema';
+import type { ThemeColors, ThemeSettings } from '@/infra/database/schema';
 
 import { FONT_PAIRS, type FontPair } from './company.constant';
 
@@ -25,6 +25,11 @@ export function findFontPair(id: string | undefined): FontPair | undefined {
   return FONT_PAIRS.find((pair) => pair.id === id);
 }
 
+export type PublicDarkTheme = {
+  readonly primaryColor: string; readonly accentColor: string; readonly backgroundColor: string; readonly surfaceColor: string; readonly inkColor: string;
+  readonly lineColor?: string; readonly onPrimaryColor?: string;
+};
+
 export type PublicTheme = {
   readonly primaryColor: string | null;
   readonly accentColor: string | null;
@@ -33,10 +38,21 @@ export type PublicTheme = {
   readonly inkColor: string | null;
   readonly lineColor: string | null;
   readonly onPrimaryColor: string | null;
+  readonly dark: PublicDarkTheme | null;
+  readonly isLogoFollowingTheme: boolean;
   readonly fonts: { readonly headingFamily: string; readonly bodyFamily: string; readonly stylesheetUrl: string | null } | null;
 };
 
 // What the site and panel apply at runtime; everything unset stays the product look.
+// A night palette that misses any of the five main colors is ignored: partial colors would leave the light ones showing through.
+export function buildPublicDarkTheme(dark: ThemeColors | undefined): PublicDarkTheme | null {
+  if (!dark?.primaryColor || !dark.accentColor || !dark.backgroundColor || !dark.surfaceColor || !dark.inkColor) return null;
+  return {
+    primaryColor: dark.primaryColor, accentColor: dark.accentColor, backgroundColor: dark.backgroundColor, surfaceColor: dark.surfaceColor, inkColor: dark.inkColor,
+    ...(dark.lineColor ? { lineColor: dark.lineColor } : {}), ...(dark.onPrimaryColor ? { onPrimaryColor: dark.onPrimaryColor } : {}),
+  };
+}
+
 export function buildPublicTheme(theme: ThemeSettings | undefined): PublicTheme {
   const pair = findFontPair(theme?.fontPairId);
   return {
@@ -47,6 +63,8 @@ export function buildPublicTheme(theme: ThemeSettings | undefined): PublicTheme 
     inkColor: theme?.inkColor ?? null,
     lineColor: theme?.lineColor ?? null,
     onPrimaryColor: theme?.onPrimaryColor ?? null,
+    dark: buildPublicDarkTheme(theme?.dark),
+    isLogoFollowingTheme: theme?.isLogoFollowingTheme === true,
     fonts: pair ? { headingFamily: pair.headingFamily, bodyFamily: pair.bodyFamily, stylesheetUrl: pair.stylesheetUrl } : null,
   };
 }

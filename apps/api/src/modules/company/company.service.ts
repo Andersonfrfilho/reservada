@@ -7,6 +7,7 @@ import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams, TenantsService } from '@/modules/tenants/tenants.service';
 import { isValidCnpj, normalizeCnpj } from '@/shared/text/cnpj';
 import { NotFoundError } from '@/shared/errors/AppError';
+import { isDarkPalette } from '@/shared/theme/themeStyles';
 import { normalizePostalCode } from '@/shared/text/postalCode';
 
 import { CompanyTaxIdInvalidError } from './company.errors';
@@ -95,14 +96,18 @@ export class CompanyService {
     return this.replaceThemePresets({ ...params, presets: current.filter((preset) => preset.id !== params.presetId) });
   }
 
-  // The palette's colors become the real theme; the chosen font pair is a separate choice and stays.
+  // The palette's colors become the real theme (a night palette becomes its dark side); fonts and the logo option are separate choices and stay.
   async applyThemePreset(params: ActorParams & { readonly presetId: string }): Promise<PublicTheme> {
     const settings = await this.tenantsService.mutateSiteSettings({
       ...params, auditAction: AUDIT_ACTION.COMPANY_THEME_CHANGED,
       mutate: async (current) => {
         const preset = current.themePresets?.find((candidate) => candidate.id === params.presetId);
         if (!preset) throw new NotFoundError('Paleta');
-        return { ...current, theme: { ...preset.tokens, ...(current.theme?.fontPairId ? { fontPairId: current.theme.fontPairId } : {}) } };
+        const { theme } = current;
+        const kept = { ...(theme?.fontPairId ? { fontPairId: theme.fontPairId } : {}), ...(theme?.isLogoFollowingTheme ? { isLogoFollowingTheme: true } : {}) };
+        // A night palette fills the dark slot and leaves the light colors alone; any other palette replaces the light ones and keeps the night palette.
+        if (isDarkPalette(preset.tokens)) return { ...current, theme: { ...theme, dark: { ...preset.tokens } } };
+        return { ...current, theme: { ...preset.tokens, ...kept, ...(theme?.dark ? { dark: theme.dark } : {}) } };
       },
     });
     return buildPublicTheme(settings.theme);

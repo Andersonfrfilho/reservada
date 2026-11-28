@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { describe, expect, test } from 'bun:test';
 
-import { createParticle, MAX_PARTICLES, MIN_PARTICLES, particleAlpha, particleBudget, pickParticleKind, rmsToLevel, smoothLevel, stepParticle } from './particleMotion';
+import { createParticle, MAX_BUTTERFLIES, MAX_PARTICLES, MIN_PARTICLES, particleAlpha, particleBudget, pickParticleKind, rmsToLevel, shouldSpawnButterfly, smoothLevel, stepParticle } from './particleMotion';
 
 describe('ambient motion level', () => {
   test('rms maps to 0..1 and is clamped', () => {
@@ -28,24 +28,48 @@ describe('ambient motion budget', () => {
     expect(MAX_PARTICLES).toBeLessThanOrEqual(30);
   });
 
-  test('dark palettes get fireflies, light ones petals', () => {
+  test('dark palettes get fireflies, light ones sunlight motes', () => {
     expect(pickParticleKind(true)).toBe('firefly');
-    expect(pickParticleKind(false)).toBe('petal');
+    expect(pickParticleKind(false)).toBe('mote');
   });
 });
 
 describe('ambient motion particles', () => {
   const fixedRandom = (): number => 0.5;
 
-  test('a petal falls and eventually leaves; a firefly stays on screen', () => {
-    const petal = createParticle({ kind: 'petal', random: fixedRandom, isFromEdge: true });
+  test('a mote drifts up and eventually leaves; a firefly stays on screen', () => {
+    const mote = createParticle({ kind: 'mote', random: fixedRandom, isFromEdge: true });
     let isAlive = true;
-    for (let frame = 0; frame < 20000 && isAlive; frame += 1) isAlive = stepParticle(petal, { deltaSeconds: 0.05, level: 0.5 });
+    for (let frame = 0; frame < 20000 && isAlive; frame += 1) isAlive = stepParticle(mote, { deltaSeconds: 0.05, level: 0.5 });
     expect(isAlive).toBe(false);
+    expect(mote.y).toBeLessThan(0.5);
     const firefly = createParticle({ kind: 'firefly', random: fixedRandom, isFromEdge: false });
     for (let frame = 0; frame < 2000; frame += 1) expect(stepParticle(firefly, { deltaSeconds: 0.05, level: 1 })).toBe(true);
     expect(firefly.x).toBeGreaterThanOrEqual(0);
     expect(firefly.y).toBeLessThanOrEqual(1);
+  });
+
+  test('a butterfly crosses the screen on a bounded sine path and then leaves', () => {
+    const butterfly = createParticle({ kind: 'butterfly', random: fixedRandom, isFromEdge: true });
+    const startY = butterfly.y;
+    let isAlive = true;
+    let widest = 0;
+    for (let frame = 0; frame < 20000 && isAlive; frame += 1) {
+      isAlive = stepParticle(butterfly, { deltaSeconds: 0.05, level: 0.5 });
+      widest = Math.max(widest, Math.abs(butterfly.y - startY));
+    }
+    expect(isAlive).toBe(false);
+    expect(widest).toBeGreaterThan(0.01);
+    expect(widest).toBeLessThanOrEqual(0.06);
+  });
+
+  test('butterflies are rare, capped, and only on light palettes', () => {
+    const base = { deltaSeconds: 0.016, random: 0 };
+    expect(shouldSpawnButterfly({ ...base, kind: 'mote', butterflyCount: 0 })).toBe(true);
+    expect(shouldSpawnButterfly({ ...base, kind: 'mote', butterflyCount: MAX_BUTTERFLIES })).toBe(false);
+    expect(shouldSpawnButterfly({ ...base, kind: 'firefly', butterflyCount: 0 })).toBe(false);
+    expect(shouldSpawnButterfly({ ...base, kind: 'mote', butterflyCount: 0, random: 0.5 })).toBe(false);
+    expect(MAX_BUTTERFLIES).toBeLessThanOrEqual(2);
   });
 
   test('alpha stays faint', () => {

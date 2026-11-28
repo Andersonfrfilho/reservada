@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 
 // Pure parts of the sound-driven page motion: how loud the sound looks (smoothed), how many particles, and how each one moves.
-export type ParticleKind = 'petal' | 'firefly';
+export type ParticleKind = 'mote' | 'butterfly' | 'firefly';
 
 export type Particle = {
   readonly kind: ParticleKind;
@@ -11,7 +11,13 @@ export type Particle = {
   phase: number;
   speed: number;
   drift: number;
+  // Butterflies only: the height of their flight line and which way they cross.
+  anchor: number;
+  direction: 1 | -1;
 };
+
+export const MAX_BUTTERFLIES = 2;
+const BUTTERFLY_SPAWN_PER_SECOND = 0.04;
 
 export const MAX_PARTICLES = 30;
 export const MIN_PARTICLES = 6;
@@ -40,32 +46,49 @@ export function particleBudget(params: { readonly level: number; readonly viewpo
   return Math.round(MIN_PARTICLES + (cap - MIN_PARTICLES) * clamp(params.level, 0, 1));
 }
 
+// Dark palettes get fireflies, light ones golden sunlight motes (butterflies are added on top, rarely).
 export function pickParticleKind(isDarkScheme: boolean): ParticleKind {
-  return isDarkScheme ? 'firefly' : 'petal';
+  return isDarkScheme ? 'firefly' : 'mote';
+}
+
+export function shouldSpawnButterfly(params: { readonly kind: ParticleKind; readonly butterflyCount: number; readonly deltaSeconds: number; readonly random: number }): boolean {
+  if (params.kind !== 'mote' || params.butterflyCount >= MAX_BUTTERFLIES) return false;
+  return params.random < params.deltaSeconds * BUTTERFLY_SPAWN_PER_SECOND;
 }
 
 export function createParticle(params: { readonly kind: ParticleKind; readonly random: () => number; readonly isFromEdge: boolean }): Particle {
   const { kind, random, isFromEdge } = params;
+  const direction = random() < 0.5 ? 1 : -1;
+  const isButterfly = kind === 'butterfly';
   return {
     kind,
-    x: random(),
-    y: isFromEdge ? -0.05 : random(),
-    size: kind === 'petal' ? 3 + random() * 3 : 1.6 + random() * 1.6,
+    x: isButterfly ? (direction === 1 ? -0.04 : 1.04) : random(),
+    y: isButterfly ? 0.2 + random() * 0.5 : isFromEdge ? 1.05 : random(),
+    size: kind === 'butterfly' ? 7 + random() * 3 : kind === 'mote' ? 1.2 + random() * 1.8 : 1.6 + random() * 1.6,
     phase: random() * Math.PI * 2,
-    speed: 0.012 + random() * 0.02,
+    speed: isButterfly ? 0.05 + random() * 0.04 : 0.008 + random() * 0.014,
     drift: 0.03 + random() * 0.05,
+    anchor: 0,
+    direction,
   };
 }
 
-// Positions are 0..1 of the viewport; petals fall and sway, fireflies wander in place. Returns false once the particle left the screen.
+// Positions are 0..1 of the viewport; motes drift up and sway, butterflies cross on a sine path, fireflies wander in place. Returns false once the particle left the screen.
 export function stepParticle(particle: Particle, params: { readonly deltaSeconds: number; readonly level: number }): boolean {
   const { deltaSeconds, level } = params;
   const energy = 0.5 + level;
-  particle.phase += deltaSeconds * (particle.kind === 'petal' ? 1.1 : 0.7) * energy;
+  if (particle.kind === 'butterfly') {
+    if (particle.anchor === 0) particle.anchor = particle.y;
+    particle.phase += deltaSeconds * 2.2;
+    particle.x += particle.direction * particle.speed * deltaSeconds * energy;
+    particle.y = particle.anchor + Math.sin(particle.phase * 0.45) * 0.05;
+    return particle.x > -0.06 && particle.x < 1.06;
+  }
+  particle.phase += deltaSeconds * (particle.kind === 'mote' ? 0.8 : 0.7) * energy;
   particle.x += Math.sin(particle.phase) * particle.drift * deltaSeconds * energy;
-  if (particle.kind === 'petal') {
-    particle.y += particle.speed * deltaSeconds * energy;
-    return particle.y < 1.05 && particle.x > -0.05 && particle.x < 1.05;
+  if (particle.kind === 'mote') {
+    particle.y -= particle.speed * deltaSeconds * energy;
+    return particle.y > -0.05 && particle.x > -0.05 && particle.x < 1.05;
   }
   particle.y += Math.cos(particle.phase * 0.8) * particle.drift * 0.6 * deltaSeconds * energy;
   particle.x = clamp(particle.x, 0, 1);
@@ -73,9 +96,9 @@ export function stepParticle(particle: Particle, params: { readonly deltaSeconds
   return true;
 }
 
-// Fireflies pulse with their own phase; petals stay steady. Always faint so text contrast is untouched.
+// Fireflies and motes twinkle with their own phase; butterflies stay steady. Always faint so text contrast is untouched.
 export function particleAlpha(particle: Particle, level: number): number {
   const base = 0.18 + 0.22 * level;
-  if (particle.kind === 'petal') return base;
+  if (particle.kind === 'butterfly') return base * 1.1;
   return base * (0.4 + 0.6 * (0.5 + 0.5 * Math.sin(particle.phase * 2.3)));
 }

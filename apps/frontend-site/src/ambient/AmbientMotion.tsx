@@ -1,13 +1,12 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, useRef, type ReactNode } from 'react';
 
-import { createParticle, MAX_PARTICLES, particleAlpha, particleBudget, pickParticleKind, rmsToLevel, smoothLevel, stepParticle, type Particle } from './particleMotion';
+import { createParticle, MAX_PARTICLES, particleAlpha, particleBudget, pickParticleKind, rmsToLevel, shouldSpawnButterfly, smoothLevel, stepParticle, type Particle } from './particleMotion';
 
 const MAX_DEVICE_PIXEL_RATIO = 1.5;
 const MAX_FRAME_SECONDS = 0.1;
-const PETAL_TOKEN = '--peach';
-const PETAL_EDGE_TOKEN = '--teal';
-const FIREFLY_TOKEN = '--amber';
+const GLOW_TOKEN = '--amber';
+const BUTTERFLY_TOKEN = '--teal';
 
 export type AmbientMotionProps = {
   readonly isActive: boolean;
@@ -18,34 +17,44 @@ export type AmbientMotionProps = {
 const readToken = (name: string, fallback: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 const isDarkScheme = (): boolean => document.documentElement.dataset['scheme'] === 'dark';
 
-function drawParticle(context: CanvasRenderingContext2D, particle: Particle, params: { readonly width: number; readonly height: number; readonly level: number; readonly colors: { readonly petal: string; readonly petalEdge: string; readonly firefly: string } }): void {
+type Colors = { readonly glow: string; readonly butterfly: string };
+
+function drawGlow(context: CanvasRenderingContext2D, params: { readonly x: number; readonly y: number; readonly radius: number; readonly color: string }): void {
+  const { x, y, radius, color } = params;
+  const glow = context.createRadialGradient(x, y, 0, x, y, radius);
+  glow.addColorStop(0, color);
+  glow.addColorStop(1, 'transparent');
+  context.fillStyle = glow;
+  context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+}
+
+function drawButterfly(context: CanvasRenderingContext2D, params: { readonly particle: Particle; readonly x: number; readonly y: number; readonly color: string }): void {
+  const { particle, x, y, color } = params;
+  const flap = 0.25 + 0.75 * Math.abs(Math.sin(particle.phase * 3));
+  context.save();
+  context.translate(x, y);
+  context.rotate(particle.direction === 1 ? 0.15 : -0.15);
+  context.fillStyle = color;
+  for (const side of [-1, 1]) {
+    context.beginPath();
+    context.ellipse(side * particle.size * 0.45 * flap, -particle.size * 0.2, particle.size * 0.5 * flap, particle.size * 0.65, side * 0.5, 0, Math.PI * 2);
+    context.ellipse(side * particle.size * 0.35 * flap, particle.size * 0.4, particle.size * 0.32 * flap, particle.size * 0.4, side * -0.4, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.fillRect(-0.6, -particle.size * 0.5, 1.2, particle.size);
+  context.restore();
+}
+
+function drawParticle(context: CanvasRenderingContext2D, particle: Particle, params: { readonly width: number; readonly height: number; readonly level: number; readonly colors: Colors }): void {
   const { width, height, level, colors } = params;
   const x = particle.x * width;
   const y = particle.y * height;
   context.globalAlpha = particleAlpha(particle, level);
-  if (particle.kind === 'firefly') {
-    const radius = particle.size * 4;
-    const glow = context.createRadialGradient(x, y, 0, x, y, radius);
-    glow.addColorStop(0, colors.firefly);
-    glow.addColorStop(1, 'transparent');
-    context.fillStyle = glow;
-    context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
-    return;
-  }
-  context.save();
-  context.translate(x, y);
-  context.rotate(particle.phase);
-  context.fillStyle = colors.petal;
-  context.strokeStyle = colors.petalEdge;
-  context.lineWidth = 0.6;
-  context.beginPath();
-  context.ellipse(0, 0, particle.size, particle.size * 0.55, 0, 0, Math.PI * 2);
-  context.fill();
-  context.stroke();
-  context.restore();
+  if (particle.kind === 'butterfly') drawButterfly(context, { particle, x, y, color: colors.butterfly });
+  else drawGlow(context, { x, y, radius: particle.size * (particle.kind === 'firefly' ? 4 : 3), color: colors.glow });
 }
 
-// A faint layer of petals (light palettes) or fireflies (dark ones) that follows how loud the sound is. Mounted only while the sound plays.
+// A faint layer of golden sunlight motes with a rare butterfly (light palettes) or fireflies (dark ones) that follows how loud the sound is. Mounted only while the sound plays.
 function AmbientMotionCanvas({ readRms }: Pick<AmbientMotionProps, 'readRms'>): ReactNode {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -56,7 +65,7 @@ function AmbientMotionCanvas({ readRms }: Pick<AmbientMotionProps, 'readRms'>): 
     const canvas: HTMLCanvasElement = maybeCanvas;
     const context: CanvasRenderingContext2D = drawing;
     const kind = pickParticleKind(isDarkScheme());
-    const colors = { petal: readToken(PETAL_TOKEN, '#fbe6dc'), petalEdge: readToken(PETAL_EDGE_TOKEN, '#1f8a8c'), firefly: readToken(FIREFLY_TOKEN, '#f3b13f') };
+    const colors: Colors = { glow: readToken(GLOW_TOKEN, '#f3b13f'), butterfly: readToken(BUTTERFLY_TOKEN, '#1f8a8c') };
     const particles: Particle[] = [];
     let level = 0;
     let lastTime = performance.now();
@@ -78,7 +87,9 @@ function AmbientMotionCanvas({ readRms }: Pick<AmbientMotionProps, 'readRms'>): 
       lastTime = now;
       level = smoothLevel({ previous: level, sample: rmsToLevel(readRms()), deltaSeconds });
       const target = Math.min(MAX_PARTICLES, particleBudget({ level, viewportWidth: width }));
-      if (particles.length < target && (kind === 'firefly' || Math.random() < deltaSeconds * 2)) particles.push(createParticle({ kind, random: Math.random, isFromEdge: kind === 'petal' }));
+      if (particles.length < target && (kind === 'firefly' || Math.random() < deltaSeconds * 2)) particles.push(createParticle({ kind, random: Math.random, isFromEdge: kind === 'mote' }));
+      const butterflyCount = particles.filter((particle) => particle.kind === 'butterfly').length;
+      if (particles.length < MAX_PARTICLES && shouldSpawnButterfly({ kind, butterflyCount, deltaSeconds, random: Math.random() })) particles.push(createParticle({ kind: 'butterfly', random: Math.random, isFromEdge: true }));
       context.clearRect(0, 0, width, height);
       for (let index = particles.length - 1; index >= 0; index -= 1) {
         const particle = particles[index];

@@ -48,6 +48,8 @@ export type ReservationInput = {
   readonly lovesNote?: string | null | undefined;
   // Optional extras (add-on products); undefined on update keeps the chosen ones. An id that does not apply is a 400 on `addonIds`.
   readonly addonIds?: readonly string[] | undefined;
+  // The guest ticked "Quero receber ofertas personalizadas" (only the site and the guest area send it; stored as a timestamp).
+  readonly offersConsent?: boolean | undefined;
   readonly notes: string;
   readonly reservedTime?: string | null;
   // Occupancy profile of a package priced by profile (spec 006); undefined on update keeps the stored one.
@@ -113,13 +115,15 @@ export type WelcomeView = {
   readonly occasionDate: string | null;
   readonly lovesNote: string | null;
   readonly addonIds: readonly string[];
+  // The guest agreed to personalised offers on this booking.
+  readonly offersConsent: boolean;
 };
 
 export function toWelcomeView(row: ReservationRow, addonIds: readonly string[] = []): WelcomeView {
   return {
     bookerGender: row.bookerGender as Gender | null, bookerBirthDate: row.bookerBirthDate, occasionKind: row.occasionKind as OccasionKind | null,
     occasionNote: row.occasionNote, occasionDate: row.occasionDate, lovesNote: row.lovesNote,
-    addonIds,
+    addonIds, offersConsent: row.offersConsentAt !== null,
   };
 }
 

@@ -25,3 +25,6 @@ export const welcomeFields = {
 };
 
 export const welcomeUpdateSchema = z.object(welcomeFields);
+
+// The guest area also carries the personalised-offers opt-in (never the staff screens: staff cannot consent for a guest).
+export const guestWelcomeUpdateSchema = welcomeUpdateSchema.extend({ offersConsent: z.boolean().optional() });

@@ -10,8 +10,8 @@ import { DomainError } from '@/shared/errors/AppError';
 import { ERROR_CODES } from '@/shared/errors/codes';
 
 import {
-  PUBLIC_BASE_URL_PLACEHOLDER, botTextsFileSchema, faqFileSchema, addonFileSchema, menuItemFileSchema, newsFileSchema, packageFileSchema, tenantFileSchema, NEWS_STATUS,
-  type AddonFile, type BotTextsFile, type FaqFile, type MenuItemFile, type NewsFile, type PackageFile, type TenantFile,
+  PUBLIC_BASE_URL_PLACEHOLDER, botTextsFileSchema, faqFileSchema, addonFileSchema, suggestionRuleFileSchema, menuItemFileSchema, newsFileSchema, packageFileSchema, tenantFileSchema, NEWS_STATUS,
+  type AddonFile, type SuggestionRuleFile, type BotTextsFile, type FaqFile, type MenuItemFile, type NewsFile, type PackageFile, type TenantFile,
 } from './tenantPack.schema';
 
 export type TenantPackIssue = { readonly file: string; readonly message: string };
@@ -21,6 +21,7 @@ export type TenantPack = {
   readonly packages: PackageFile;
   readonly menuItems: MenuItemFile;
   readonly addons: AddonFile;
+  readonly suggestionRules: SuggestionRuleFile;
   readonly faq: FaqFile;
   readonly quickReplies: readonly WhatsAppQuickReplyInput[];
   readonly botTexts: BotTextsFile;
@@ -64,13 +65,14 @@ export async function readTenantPack(params: { readonly directory: string; reado
   const packages = await parse('packages.json', packageFileSchema, []);
   const menuItems = await parse('menuItems.json', menuItemFileSchema, []);
   const addons = await parse('addons.json', addonFileSchema, { groups: [], addons: [] });
+  const suggestionRules = await parse('suggestionRules.json', suggestionRuleFileSchema, []);
   const faq = await parse('faq.json', faqFileSchema, []);
   const botTexts = await parse('botTexts.json', botTextsFileSchema, {});
   const newsFromFile = await parse('news.json', newsFileSchema, []);
   const news = tenant && newsFromFile ? mergeLegacyNewsPost({ tenant, news: newsFromFile }) : undefined;
   const quickReplies = await readQuickReplies({ root, issues });
 
-  const pack = tenant && packages && menuItems && addons && faq && botTexts && news ? { tenant, packages, menuItems, addons, faq, quickReplies, botTexts, news } : undefined;
+  const pack = tenant && packages && menuItems && addons && suggestionRules && faq && botTexts && news ? { tenant, packages, menuItems, addons, suggestionRules, faq, quickReplies, botTexts, news } : undefined;
   const images = tenant && packages ? await readImages({ root, uses: listImageUses({ tenant, packages, news: news ?? [] }), issues }) : new Map<string, Uint8Array>();
   issues.push(...findDuplicates({ tenant, packages, menuItems, addons, faq, quickReplies, news }));
   if (issues.length > 0 || !pack) throw new TenantPackInvalidError(issues);

@@ -60,7 +60,7 @@ export class ReservationCompanionsService {
   // Same window as the companions: until the day of arrival, on a pending or confirmed reservation.
   async replaceWelcomeForGuest(params: {
     readonly tenantId: string; readonly guestAccountId: string; readonly reservationCode: string; readonly today: string;
-    readonly welcome: WelcomeInput & { readonly bookerGender?: string | null | undefined; readonly bookerBirthDate?: string | null | undefined; readonly addonIds?: readonly string[] | undefined }; readonly ip: string | undefined;
+    readonly welcome: WelcomeInput & { readonly bookerGender?: string | null | undefined; readonly bookerBirthDate?: string | null | undefined; readonly addonIds?: readonly string[] | undefined; readonly offersConsent?: boolean | undefined }; readonly ip: string | undefined;
   }): Promise<WelcomeView> {
     const row = await this.findGuestReservation(params);
     if (!GUEST_EDITABLE_STATUSES.includes(row.status as ReservationStatus) || row.checkIn < params.today) throw new CompanionsLockedError();
@@ -73,7 +73,7 @@ export class ReservationCompanionsService {
     });
     const bookerGender = params.welcome.bookerGender ?? null;
     if (bookerGender !== null && !isGender(bookerGender)) throw new ValidationError('Gênero inválido', { field: 'bookerGender' });
-    const [updated] = await this.database.update(reservations).set({ ...welcome, bookerGender, bookerBirthDate: resolveBirthDate({ value: params.welcome.bookerBirthDate }), updatedAt: new Date() })
+    const [updated] = await this.database.update(reservations).set({ ...welcome, bookerGender, bookerBirthDate: resolveBirthDate({ value: params.welcome.bookerBirthDate }), ...consentColumn(params.welcome.offersConsent, row), updatedAt: new Date() })
       .where(and(eq(reservations.tenantId, row.tenantId), eq(reservations.id, row.id))).returning();
     if (addonChange) await replaceReservationAddons({ executor: this.database, tenantId: row.tenantId, reservationId: row.id, change: addonChange });
     await recordAudit({
@@ -120,6 +120,13 @@ export class ReservationCompanionsService {
     this.reservationsService.publish({ tenantId: row.tenantId, reservationId: row.id });
     return saved;
   }
+}
+
+// Absent keeps the stored consent; true stamps it once; false revokes it.
+function consentColumn(offersConsent: boolean | undefined, row: ReservationRow): { readonly offersConsentAt?: Date | null } {
+  if (offersConsent === undefined) return {};
+  if (offersConsent) return { offersConsentAt: row.offersConsentAt ?? new Date() };
+  return { offersConsentAt: null };
 }
 
 export async function insertCompanions(params: { readonly executor: DatabaseExecutor; readonly tenantId: string; readonly reservationId: string; readonly companions: readonly PreparedCompanion[] }): Promise<CompanionView[]> {

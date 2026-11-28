@@ -8,6 +8,8 @@ import { bookingRulesSchema, contentSchema, pricingSchema } from '@/modules/cata
 import { EDITABLE_BOT_TEXT_KEYS } from '@/modules/notification/templateDefinitions';
 import { businessEntriesSchema } from '@/modules/tenants/shared/businessSchedule.schema';
 import { campaignPackSchema } from '@/modules/campaigns/campaignPack.schema';
+import { suggestionConditionsSchema } from '@/modules/suggestions/suggestionRule.schema';
+import { MAXIMUM_SUGGESTION_NOTE } from '@/shared/booking/profileSuggestions';
 import { siteSettingsSchema } from '@/modules/tenants/tenants.routes';
 
 export const TENANT_PACK_FORMAT = 'tenant-pack/v1';
@@ -98,6 +100,22 @@ export const addonFileSchema = z.object({
   })).max(200).default([]),
 });
 
+// "If the guest looks like X, suggest Y" rules. Packages and the add-on are named (ids differ per deploy); a coupon campaign is not portable, so the pack offers add-ons and staff notes.
+export const suggestionRuleFileSchema = z.array(z.object({
+  name: z.string().trim().min(2).max(120),
+  conditions: suggestionConditionsSchema.omit({ packageIds: true }).extend({ packageNames: z.array(z.string().trim().min(1).max(160)).max(100).optional() }).default({}),
+  actionKind: z.enum(['addon', 'note']),
+  addonName: z.string().trim().min(1).max(160).optional(),
+  note: z.string().trim().max(MAXIMUM_SUGGESTION_NOTE).default(''),
+  showToGuest: z.boolean().default(false),
+  isActive: z.boolean().default(true),
+})).max(100).superRefine((rules, context) => {
+  rules.forEach((rule, index) => {
+    if (rule.actionKind === 'addon' && !rule.addonName) context.addIssue({ code: 'custom', path: [index, 'addonName'], message: 'Informe o opcional' });
+    if (rule.actionKind === 'note' && (rule.note === '' || rule.showToGuest)) context.addIssue({ code: 'custom', path: [index, 'note'], message: 'Anotação da equipe precisa de texto e não vai ao hóspede' });
+  });
+});
+
 export const menuItemFileSchema = z.array(z.object({
   category: z.string().trim().min(1).max(80), name: z.string().trim().min(1).max(160), description: z.string().default(''),
   priceCents: z.number().int().min(0), position: z.number().int().min(0).default(0),
@@ -128,6 +146,7 @@ export const botTextsFileSchema = z.partialRecord(z.enum(EDITABLE_BOT_TEXT_KEYS 
 export type TenantFile = z.output<typeof tenantFileSchema>;
 export type PackageFile = z.output<typeof packageFileSchema>;
 export type AddonFile = z.output<typeof addonFileSchema>;
+export type SuggestionRuleFile = z.output<typeof suggestionRuleFileSchema>;
 export type MenuItemFile = z.output<typeof menuItemFileSchema>;
 export type FaqFile = z.output<typeof faqFileSchema>;
 export type NewsFile = z.output<typeof newsFileSchema>;

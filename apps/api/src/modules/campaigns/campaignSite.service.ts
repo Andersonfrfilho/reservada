@@ -28,6 +28,16 @@ export type ValidCoupon = { readonly couponCode: string | null; readonly discoun
 // `couponCode` is null when the person was already registered and the campaign has a personal code: the code is not repeated on screen.
 export type CapturedLead = { readonly outcome: CaptureOutcome; readonly couponCode: string | null; readonly discountPercent: number; readonly validTo: string | null };
 
+// What a suggestion shows of a campaign: title, explanation, the discount in words, and the code only when it is one fixed code (others are per contact).
+export type SuggestedCampaign = {
+  readonly id: string;
+  readonly title: string;
+  readonly text: string;
+  readonly discountLabel: string;
+  readonly code: string | null;
+  readonly isActive: boolean;
+};
+
 export type PackCampaignInput = {
   readonly title: string;
   readonly text: string;
@@ -146,6 +156,18 @@ export class CampaignSiteService {
       companyId: params.tenantId, code: params.couponCode, items: [bookingItem({ packageId: params.packageId, priceCents: params.priceCents })],
     }).catch(() => undefined);
     return quote?.valid ? quote.totalCents : null;
+  }
+
+  // Undefined when the campaign was deleted: the rule keeps existing, it just has nothing to offer.
+  async describeForSuggestion(params: { readonly tenantId: string; readonly campaignId: string }): Promise<SuggestedCampaign | undefined> {
+    const campaign = await this.coupons.useCases.getCampaign.execute({ companyId: params.tenantId, id: params.campaignId }).catch((error: unknown) => {
+      if (error instanceof CouponError) return undefined;
+      throw error;
+    });
+    if (!campaign) return undefined;
+    const { discount } = campaign;
+    const discountLabel = discount.kind === DISCOUNT_KIND.PERCENT ? `${discount.value}% de desconto` : `R$ ${(discount.value / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })} de desconto`;
+    return { id: campaign.id, title: campaign.title || campaign.name, text: campaign.text, discountLabel, code: campaign.fixedCode, isActive: campaign.isActive };
   }
 
   // The pack manages the company's first campaign (oldest), like the single campaign it used to be.

@@ -9,6 +9,7 @@ import { createBareCouponModule } from '@/modules/campaigns/couponsModule';
 import { BookableResourcesService } from '@/modules/catalog/bookableResources.service';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { ProductPhotoCleaner } from '@/modules/catalog/productPhotoCleaner';
+import { SuggestionRulesService } from '@/modules/suggestions/suggestionRules.service';
 import { AddonsService } from '@/modules/catalog/addons.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
@@ -21,6 +22,7 @@ import { TenantsService } from '@/modules/tenants/tenants.service';
 
 import { syncBotTexts, syncFaq, syncMenuOptions, syncQuickReplies } from './tenantPack.botSync';
 import { syncAddons } from './tenantPack.addonsSync';
+import { syncSuggestionRules } from './tenantPack.suggestionRulesSync';
 import { syncMenuItems, syncPackages } from './tenantPack.catalogSync';
 import { syncResources } from './tenantPack.resourcesSync';
 import { syncNews } from './tenantPack.newsSync';
@@ -55,6 +57,7 @@ export class TenantPackImporter {
     await syncResources(context);
     await syncPackages(context);
     await syncAddons(context);
+    await syncSuggestionRules(context);
     await syncMenuItems(context);
     await syncQuickReplies(context);
     await syncBotTexts(context);
@@ -76,6 +79,7 @@ export async function createTenantPackImporter(params: { readonly database: Data
     campaigns: new CampaignSiteService(createBareCouponModule(database)),
     packagesService: new PackagesService(catalog),
     addonsService: new AddonsService(catalog),
+    suggestionRules: new SuggestionRulesService(database, new AddonsService(catalog), new CampaignSiteService(createBareCouponModule(database))),
     resourcesService: new BookableResourcesService(database),
     productPhotos: new ProductPhotoCleaner(database),
     menuItemsService: new MenuItemsService(catalog),

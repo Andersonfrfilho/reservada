@@ -27,6 +27,7 @@ export type TableBookingParams = {
     readonly date: string; readonly time: string; readonly people: number; readonly notes: string;
     readonly adults: number; readonly children: number; readonly childrenAges: readonly number[]; readonly childrenMonths: readonly (number | null)[]; readonly cribsNeeded: number; readonly companions: readonly PreparedCompanion[];
     readonly bookerGender?: Gender | null | undefined; readonly bookerBirthDate?: string | null | undefined; readonly occasionKind?: string | null | undefined; readonly occasionNote?: string | null | undefined; readonly occasionDate?: string | null | undefined; readonly lovesNote?: string | null | undefined;
+    readonly offersConsent?: boolean | undefined;
     readonly items: readonly SiteOrderLine[];
   };
 };
@@ -70,7 +71,7 @@ export class SiteBookingsService {
           kind: 'restaurant', packageId: null, guestName: booking.guestName, guestPhone: booking.guestPhone, guestEmail: booking.guestEmail,
           checkIn: booking.date, checkOut: null, guests: booking.people, adults: booking.adults, children: booking.children, childrenAges: booking.childrenAges, childrenMonths: booking.childrenMonths, cribsNeeded: booking.cribsNeeded,
           bookerGender: booking.bookerGender, bookerBirthDate: booking.bookerBirthDate, occasionKind: booking.occasionKind, occasionNote: booking.occasionNote, occasionDate: booking.occasionDate, lovesNote: booking.lovesNote,
-          companions: booking.companions, reservedTime: booking.time, notes: booking.notes,
+          offersConsent: booking.offersConsent, companions: booking.companions, reservedTime: booking.time, notes: booking.notes,
         },
       });
       createdReservationId = reservation.id;

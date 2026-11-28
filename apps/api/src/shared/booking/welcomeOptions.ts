@@ -19,7 +19,7 @@ export const MAXIMUM_LOVES_NOTE = 200;
 export const GENDER_LABEL: Readonly<Record<Gender, string>> = { female: 'Feminino', male: 'Masculino', other: 'Outro' };
 
 // Shown next to every gender field: the only thing the data is used for.
-export const WELCOME_PURPOSE = 'Opcional — usamos só para preparar uma surpresa de boas-vindas';
+export const WELCOME_PURPOSE = 'Opcional — usamos para preparar surpresas e ofertas personalizadas';
 
 // Kinds whose note ("whose is it") is never asked: the occasion itself says it all.
 export const OCCASION_KINDS_WITHOUT_NOTE: readonly OccasionKind[] = [OCCASION_KIND.HONEYMOON, OCCASION_KIND.PROPOSAL];

@@ -134,6 +134,7 @@ export class ReservationsService {
           guestName: input.guestName.trim(), guestPhone: contact.phone, guestEmail: input.guestEmail?.trim().toLowerCase() || null,
           checkIn: input.checkIn, checkOut: input.checkOut, guests: party.guests, adults: party.adults, children: party.children, childrenAges: [...party.childrenAges],
           childrenMonths: [...party.childrenMonths], cribsNeeded: party.cribsNeeded, bookerGender: resolveGender(input.bookerGender), bookerBirthDate: resolveBirthDate({ value: input.bookerBirthDate }), ...welcome,
+          offersConsentAt: params.channel === 'site' && input.offersConsent === true ? new Date() : null,
           reservedTime: input.reservedTime ?? null, notes: input.notes.trim(),
           priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
           couponCode: coupon?.couponCode ?? null, couponDiscountPercent: coupon?.discountPercent ?? null, discountedPriceCents,
@@ -148,6 +149,9 @@ export class ReservationsService {
       if (coupon) await this.campaigns?.releaseBooking({ tenantId: params.tenantId, reservationId });
       throw error;
     });
+    if (row.offersConsentAt && params.guestAccountId) {
+      await executor.update(guestAccounts).set({ offersConsentAt: row.offersConsentAt }).where(and(eq(guestAccounts.id, params.guestAccountId), isNull(guestAccounts.offersConsentAt)));
+    }
     await recordAudit({
       executor, tenantId: params.tenantId, actorId: params.createdByStaffId ?? params.guestAccountId, ip: params.ip,
       actorKind: params.createdByStaffId ? 'staff' : params.guestAccountId ? 'guest' : 'system',

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 // Pure (no imports): the API, the panel and the site share this file. A birth date is 'YYYY-MM-DD'; staff-only, never exported.
-export const BIRTH_DATE_PURPOSE = 'Opcional — usamos só para preparar uma surpresa e conferir a idade mínima de alguns itens';
+export const BIRTH_DATE_PURPOSE = 'Opcional — usamos para preparar surpresas e ofertas personalizadas';
 
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MILLISECONDS_PER_DAY = 86_400_000;

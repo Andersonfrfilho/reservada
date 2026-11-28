@@ -101,6 +101,8 @@ import { CnpjLookupService, type CnpjFetch } from '@/modules/reservations/cnpjLo
 import { ReservationBillingService } from '@/modules/reservations/reservationBilling.service';
 import { ReservationRescheduleService } from '@/modules/reservations/reservationReschedule.service';
 import { buildReservationsRoutes } from '@/modules/reservations/reservations.routes';
+import { SuggestionRulesService } from '@/modules/suggestions/suggestionRules.service';
+import { buildSuggestionsRoutes } from '@/modules/suggestions/suggestions.routes';
 import { buildBirthdaySuggestionsRoutes } from '@/modules/reservations/birthdaySuggestions.routes';
 import { ReservationsService } from '@/modules/reservations/reservations.service';
 import type { ContentModule } from '@adatechnology/content-module';
@@ -240,6 +242,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const campaigns = new CampaignSiteService(coupons);
   const recipes = createReservadaRecipeModule({ database, catalog });
   reservationsService.campaigns = campaigns;
+  const suggestions = new SuggestionRulesService(database, addonsService, campaigns);
   const messageHistory = new MessageHistoryService(database);
   registerMailEvents({
     mail, reservationsService, rescheduleService, realtimeHub,
@@ -299,6 +302,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildReservationsRoutes({ reservationsService, conversationsService, tenantsService, botTexts }),
     ...buildReservationCompanionsRoutes({ companionsService }),
     ...buildBirthdaySuggestionsRoutes({ tenantsService }),
+    ...buildSuggestionsRoutes({ suggestions }),
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildPackageRulesRoutes({ packagesService, resourcesService }),
     ...buildAddonsRoutes({ addonsService }),
@@ -318,7 +322,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildStaffPasswordResetRoutes({ userModule, tenantsService, environment }),
     ...buildCampaignsRoutes({ campaigns, tenantsService }),
     ...buildLegalRoutes({ legalPagesService, tenantsService }),
-    ...buildGuestsRoutes({ campaigns, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ...buildGuestsRoutes({ suggestions, campaigns, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, isProduction: resolveAppEnvironment(environment) === 'production' }));

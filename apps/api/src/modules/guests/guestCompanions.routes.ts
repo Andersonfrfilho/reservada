@@ -2,7 +2,7 @@
 import { ROUTE_AUTH, defineRoute, type GuestPrincipal, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import { replaceCompanionsSchema } from '@/modules/reservations/reservationCompanion.types';
-import { welcomeUpdateSchema } from '@/modules/reservations/reservationWelcome.schema';
+import { guestWelcomeUpdateSchema } from '@/modules/reservations/reservationWelcome.schema';
 import type { ReservationCompanionsService } from '@/modules/reservations/reservationCompanions.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { readLocalClock } from '@/shared/time/dates';
@@ -52,7 +52,7 @@ export function buildGuestCompanionsRoutes(dependencies: GuestCompanionsRoutesDe
     }),
     defineRoute({
       method: 'PUT', path: WELCOME_PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Salvar a surpresa de boas-vindas da minha reserva',
-      bodySchema: welcomeUpdateSchema,
+      bodySchema: guestWelcomeUpdateSchema,
       handler: async (context) => {
         const principal = await activeGuestOf(context);
         saveLimiter.consume(`${context.ip}:${principal.guestId}`);

@@ -13,7 +13,7 @@ export const LEGAL_PAGE_TITLE: Readonly<Record<LegalPageKind, string>> = {
 };
 
 // Day the generic templates were last reviewed; an owner's own text carries the day it was saved instead.
-export const LEGAL_TEMPLATE_UPDATED_ON = '2026-11-27';
+export const LEGAL_TEMPLATE_UPDATED_ON = '2026-11-28';
 
 export const DELETION_RESPONSE_DAYS = 15;
 export const LEGAL_BODY_MAXIMUM_LENGTH = 60_000;

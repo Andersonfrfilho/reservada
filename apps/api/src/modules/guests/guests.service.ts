@@ -1,11 +1,12 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, eq, gt, isNotNull } from 'drizzle-orm';
+import { and, eq, gt, isNotNull, isNull } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
-import { guestAccounts, guestSessions } from '@/infra/database/schema';
+import { guestAccounts, guestSessions, reservations } from '@/infra/database/schema';
 import type { GuestPrincipal } from '@/infra/http/http.types';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
 import { RESERVATION_STATUS_LABEL, type ReservationStatus } from '@/modules/reservations/reservation.types';
+import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import { generateOpaqueToken, hashToken } from '@/modules/staff/shared/tokens';
 import { LOCKOUT_SCOPE, LoginLockoutService, type LockoutSubject } from '@/modules/security/loginLockout.service';
 import { SECURITY_AUDIT_ACTION, recordSecurityEvent } from '@/modules/security/securityAudit';
@@ -32,6 +33,8 @@ export type GuestMe = {
   readonly hasPassword: boolean;
   readonly phone: string;
   readonly cpfMasked: string | null;
+  // Agreed to personalised offers (a separate consent from the privacy one); revocable in the profile.
+  readonly offersConsent: boolean;
 };
 
 export type GuestReservationView = {
@@ -53,6 +56,8 @@ export type GuestReservationView = {
   // Company bookings ask a document (and a mobile phone for adults) of every companion.
   readonly billingKind: 'person' | 'company';
   readonly companyTradeName: string | null;
+  // The guest opted in to personalised offers on this booking (the guest area then lists the suggestions the owner allowed).
+  readonly hasOffersConsent: boolean;
   readonly createdAt: string;
 };
 
@@ -129,9 +134,25 @@ export class GuestsService {
       return {
         code: row.code, kind: row.kind, packageId: row.packageId, packageName: row.packageName, checkIn: row.checkIn, checkOut: row.checkOut,
         guests: row.guests, adults: row.adults, children: row.children, childrenAges: row.childrenAges, childrenMonths: row.childrenMonths, cribsNeeded: row.cribsNeeded, reservedTime: row.reservedTime, status, statusLabel: RESERVATION_STATUS_LABEL[status],
-        billingKind: row.billingKind === 'company' ? 'company' : 'person', companyTradeName: row.billingKind === 'company' ? row.billingTradeName : null, createdAt: row.createdAt.toISOString(),
+        billingKind: row.billingKind === 'company' ? 'company' : 'person', companyTradeName: row.billingKind === 'company' ? row.billingTradeName : null, hasOffersConsent: row.offersConsentAt !== null, createdAt: row.createdAt.toISOString(),
       };
     });
+  }
+
+  // Opting in stamps the account and every booking of it that has none; revoking clears all of them (the guest never sees offers again until opting in).
+  async setOffersConsent(params: { readonly principal: GuestPrincipal; readonly isAccepted: boolean; readonly ip: string | undefined }): Promise<GuestMe> {
+    const { principal } = params;
+    const stamp = params.isAccepted ? new Date() : null;
+    await this.database.transaction(async (transaction) => {
+      await transaction.update(guestAccounts).set({ offersConsentAt: stamp }).where(and(eq(guestAccounts.tenantId, principal.tenantId), eq(guestAccounts.id, principal.guestId)));
+      const owned = and(eq(reservations.tenantId, principal.tenantId), eq(reservations.guestAccountId, principal.guestId));
+      await transaction.update(reservations).set({ offersConsentAt: stamp }).where(params.isAccepted ? and(owned, isNull(reservations.offersConsentAt)) : owned);
+      await recordAudit({
+        executor: transaction, tenantId: principal.tenantId, actorId: principal.guestId, actorKind: AUDIT_ACTOR.GUEST, ip: params.ip,
+        action: AUDIT_ACTION.GUEST_OFFERS_CONSENT_CHANGED, targetKind: 'guest_account', targetId: principal.guestId, metadata: { isAccepted: params.isAccepted },
+      });
+    });
+    return this.me(principal);
   }
 
   resolveIdentity(params: GuestIdentityParams): ResolvedIdentity {
@@ -188,5 +209,5 @@ export class GuestsService {
 }
 
 export function toGuestMe(row: GuestRow): GuestMe {
-  return { id: row.id, name: row.name, email: row.email, emailVerified: row.emailVerifiedAt !== null, phoneVerified: row.phoneVerifiedAt !== null, isActivated: row.emailVerifiedAt !== null && row.phoneVerifiedAt !== null, hasPassword: row.passwordHash !== null, phone: row.phone, cpfMasked: row.cpfLastDigits ? maskCpfFromLastDigits(row.cpfLastDigits) : null };
+  return { id: row.id, name: row.name, email: row.email, emailVerified: row.emailVerifiedAt !== null, phoneVerified: row.phoneVerifiedAt !== null, isActivated: row.emailVerifiedAt !== null && row.phoneVerifiedAt !== null, hasPassword: row.passwordHash !== null, phone: row.phone, cpfMasked: row.cpfLastDigits ? maskCpfFromLastDigits(row.cpfLastDigits) : null, offersConsent: row.offersConsentAt !== null };
 }

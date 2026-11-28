@@ -14,7 +14,7 @@ Fale com a gente sobre qualquer assunto desta política {{contactSentence}}.
 
 - **Pedidos de reserva e de orçamento pelo site:** nome, telefone, e-mail, CPF, datas, número de pessoas, observações e, quando a reserva é em nome de uma empresa, os dados de faturamento (CNPJ, razão social e endereço) e dos acompanhantes que você informar.
 - **Quem vem e o que a acomodação precisa:** quantos adultos e crianças, a idade de cada criança (para bebês, em meses) e se precisa de berço, para preparar a hospedagem.
-- **Surpresa de boas-vindas (tudo opcional):** gênero e dia e mês do aniversário (sem o ano; seus e dos acompanhantes), ocasião especial (aniversário, lua de mel, comemoração), a data dela e algo que você ama, como um vinho ou um chocolate. Usamos **somente** para preparar uma surpresa de boas-vindas; só a equipe vê, e esses dados não aparecem em relatórios exportados nem em registros de funcionamento do sistema. A equipe pode usar o dia e o mês do aniversário para lembrar da data e sugerir um mimo (por exemplo, pelo signo); você não vê essa sugestão. Se você não informar, nada muda na sua reserva.
+- **Surpresa de boas-vindas e ofertas (tudo opcional):** gênero, data de nascimento (sua e dos acompanhantes), ocasião especial (aniversário, lua de mel, comemoração), a data dela e algo que você ama, como um vinho ou um chocolate. Usamos esses dados para **preparar surpresas** de boas-vindas, para conferir a idade mínima de alguns itens e, **somente se você marcar a caixa separada "Quero receber ofertas personalizadas"**, para mostrar a você sugestões e ofertas que combinam com o seu perfil (por exemplo, um opcional ou um cupom). Só a equipe vê esses dados, e eles não aparecem em relatórios exportados nem em registros de funcionamento do sistema. A equipe pode usar a data de aniversário para lembrar da data e sugerir um mimo (por exemplo, pelo signo); você não vê essa sugestão. Se você não informar, nada muda na sua reserva.
 - **Conta na área do hóspede:** nome, telefone, e-mail e CPF. O CPF não é guardado de forma legível: guardamos apenas uma impressão digital irreversível dele e os últimos dígitos, para você se identificar e para evitar contas duplicadas. A senha é guardada de forma protegida (nunca em texto aberto).
 - **Conversas por WhatsApp:** o número de telefone, o nome de perfil, as mensagens trocadas com o nosso atendimento (robô e equipe) e os arquivos, fotos ou áudios que você enviar.
 - **Cupons e campanhas:** nome, e-mail ou telefone que você informa para receber um cupom.
@@ -28,7 +28,8 @@ Cada uso dos dados tem uma base legal da LGPD (art. 7º):
 
 - **Receber, confirmar, alterar e cancelar reservas e pedidos:** execução de contrato ou de procedimentos preliminares a pedido seu (inciso V).
 - **Preparar a acomodação (idade das crianças, berço):** execução de contrato ou de procedimentos preliminares a pedido seu (inciso V).
-- **Preparar a surpresa de boas-vindas (gênero, dia e mês do aniversário, ocasião, o que você ama):** consentimento (inciso I), dado ao preencher esses campos opcionais, que você pode retirar a qualquer momento avisando a equipe.
+- **Preparar a surpresa de boas-vindas (gênero, data de nascimento, ocasião, o que você ama):** consentimento (inciso I), dado ao preencher esses campos opcionais, que você pode retirar a qualquer momento avisando a equipe.
+- **Mostrar ofertas e sugestões personalizadas pelo seu perfil:** consentimento (inciso I), dado à parte, na caixa "Quero receber ofertas personalizadas" (desmarcada por padrão). Você pode revogar quando quiser, na sua área do hóspede (Perfil), e as sugestões deixam de aparecer; reservas já feitas não mudam.
 - **Responder suas mensagens e prestar atendimento:** execução de contrato ou procedimentos preliminares (inciso V).
 - **Criar e manter a sua conta na área do hóspede:** execução de contrato (inciso V).
 - **Enviar e-mails e mensagens sobre a sua reserva (confirmação, lembrete, mudança de data):** execução de contrato (inciso V).
@@ -55,6 +56,7 @@ Alguns desses fornecedores têm servidores fora do Brasil. Nesses casos, a trans
 - **Conta na área do hóspede:** enquanto ela existir. Você pode pedir a exclusão a qualquer momento (veja [Exclusão de dados]({{deletionUrl}})).
 - **Conversas de WhatsApp:** pelo tempo necessário para o atendimento e para comprovar o que foi combinado.
 - **Cupons e campanhas:** até você retirar o consentimento ou a campanha terminar.
+- **Ofertas personalizadas:** até você revogar o consentimento na área do hóspede ou pedir a exclusão da conta.
 - **Registros de segurança (IP e acessos):** por períodos curtos e apenas para segurança.
 
 Terminado o prazo, os dados são apagados ou anonimizados.

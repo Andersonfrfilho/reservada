@@ -18,6 +18,8 @@ export const guestAccounts = pgTable(
     // HMAC-SHA256 (server pepper) of phone + CPF digits; only the last 3 digits are kept for the masked display.
     cpfHash: varchar('cpf_hash', { length: 64 }),
     cpfLastDigits: varchar('cpf_last_digits', { length: 3 }),
+    // When the guest agreed to personalised offers (separate from the privacy consent); null = no consent or revoked.
+    offersConsentAt: timestamp('offers_consent_at', { withTimezone: true }),
     // Set when the guest opens the link sent to `email`; changing the e-mail clears it.
     emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
     // Set when the phone is proven (WhatsApp message from the number, or a code); a new phone clears it.
@@ -106,6 +108,8 @@ export const reservations = pgTable(
     occasionNote: varchar('occasion_note', { length: 120 }),
     occasionDate: date('occasion_date', { mode: 'string' }),
     lovesNote: varchar('loves_note', { length: 200 }),
+    // When the guest opted in to personalised offers for this booking; null = did not (or revoked). Staff-side suggestions never need it.
+    offersConsentAt: timestamp('offers_consent_at', { withTimezone: true }),
     // "HH:MM" (24h) of a table booking (`kind` restaurant); null for stays and events.
     reservedTime: varchar('reserved_time', { length: 5 }),
     notes: text('notes').notNull().default(''),

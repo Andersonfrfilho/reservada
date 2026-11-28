@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 import { ROUTE_AUTH, defineRoute, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
+import { buildGuestSuggestionsRoutes } from '@/modules/suggestions/suggestions.routes';
+import type { SuggestionRulesService } from '@/modules/suggestions/suggestionRules.service';
 import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import { billingRequestSchema } from '@/modules/reservations/reservationBilling.types';
 import type { ReservationBillingService } from '@/modules/reservations/reservationBilling.service';
@@ -50,6 +52,8 @@ const reservationRequestSchema = reservationInputSchema.extend({
   guestEmail: z.preprocess((value) => (value === '' ? null : value), z.string().trim().email('E-mail inválido').max(200).nullable().default(null)),
   guestCpf: cpfSchema.optional(),
   acceptsPrivacy: z.literal(true, { message: 'É preciso aceitar o uso dos dados para enviar o pedido' }),
+  // Separate, unticked-by-default consent to personalised offers; absent = no.
+  offersConsent: z.boolean().optional(),
   couponCode: z.preprocess((value) => (value === '' ? undefined : value), z.string().trim().max(40).optional()),
   billing: billingRequestSchema.optional(),
   companions: z.array(companionInputSchema).max(MAXIMUM_COMPANIONS).optional(),
@@ -89,10 +93,12 @@ const tableBookingSchema = z.object({
   guestEmail: z.preprocess((value) => (value === '' ? null : value), z.string().trim().email('E-mail inválido').max(200).nullable().default(null)),
   guestCpf: cpfSchema.optional(),
   acceptsPrivacy: z.literal(true, { message: 'É preciso aceitar o uso dos dados para enviar o pedido' }),
+  offersConsent: z.boolean().optional(),
 });
 const stayOrderSchema = z.object({ ...slotFields, birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data de nascimento inválida').nullish(), reservationCode: z.string().trim().min(1).max(12), items: z.array(orderLineSchema).min(1, 'Escolha ao menos um prato').max(40) });
 
 export type GuestsRoutesDependencies = {
+  readonly suggestions: SuggestionRulesService;
   readonly siteBookingsService: SiteBookingsService;
   readonly guestsService: GuestsService;
   readonly reservationClaimsService: ReservationClaimsService;
@@ -113,7 +119,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { passwordAuth, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, dataDeletionService, accountSelfService, activation } = dependencies;
+  const { suggestions, passwordAuth, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, dataDeletionService, accountSelfService, activation } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -234,6 +240,15 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
       },
     }),
     defineRoute({
+      method: 'PUT', path: '/v1/public/:slug/guests/me/offers-consent', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Aceitar ou revogar as ofertas personalizadas',
+      bodySchema: z.object({ isAccepted: z.boolean() }),
+      handler: async (context) => {
+        const principal = await guestOf(context);
+        claimLimiter.consume(`${context.ip}:${principal.guestId}`);
+        return { data: await guestsService.setOffersConsent({ principal, isAccepted: context.body.isAccepted, ip: context.ip }) };
+      },
+    }),
+    defineRoute({
       method: 'GET', path: '/v1/public/:slug/guests/me/reservations', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Minhas reservas',
       handler: async (context) => ({ data: await guestsService.listReservations(await guestOf(context)) }),
     }),
@@ -251,6 +266,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     ...buildGuestAuthRoutes({ passwordAuth, tenantsService, guestOf }),
     ...buildGuestAccountSelfServiceRoutes({ ...accountSelfService, tenantsService, activation, guestOf }),
     ...buildGuestCompanyLookupRoutes({ billingService }),
+    ...buildGuestSuggestionsRoutes({ suggestions, tenantsService, guestOf }),
     ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf, activeGuestOf }),
     ...buildGuestRescheduleRoutes({ rescheduleService, tenantsService, guestOf, activeGuestOf }),
     ...buildDataDeletionRoutes({ dataDeletionService, guestOf }),

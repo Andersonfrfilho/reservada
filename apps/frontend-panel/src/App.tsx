@@ -7,7 +7,7 @@ import { AppLayout } from '@/ui/AppLayout';
 import { LoadingState } from '@/ui/StateViews';
 
 import { LoginPage } from '@/pages/LoginPage';
-import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/PasswordRecoveryPages';
+import { ConfirmEmailPage, ForgotPasswordPage, ResetPasswordPage } from '@/pages/PasswordRecoveryPages';
 
 const ConversationsPage = lazy(() => import('@/pages/ConversationsPage').then((module) => ({ default: module.ConversationsPage })));
 const ClientsPage = lazy(() => import('@/pages/ClientsPage').then((module) => ({ default: module.ClientsPage })));
@@ -21,6 +21,10 @@ const AddonsPage = lazy(() => import('@/pages/catalog/AddonsPage').then((module)
 const PackageRulesPage = lazy(() => import('@/pages/catalog/PackageRulesPage').then((module) => ({ default: module.PackageRulesPage })));
 const UnitsPage = lazy(() => import('@/pages/catalog/UnitsPage').then((module) => ({ default: module.UnitsPage })));
 const NewsPage = lazy(() => import('@/pages/NewsPage').then((module) => ({ default: module.NewsPage })));
+const IngredientsPage = lazy(() => import('@/pages/catalog/IngredientsPage').then((module) => ({ default: module.IngredientsPage })));
+const RecipesPage = lazy(() => import('@/pages/catalog/RecipesPage').then((module) => ({ default: module.RecipesPage })));
+const ShoppingListPage = lazy(() => import('@/pages/catalog/ShoppingListPage').then((module) => ({ default: module.ShoppingListPage })));
+const ProfilePage = lazy(() => import('@/pages/ProfilePage').then((module) => ({ default: module.ProfilePage })));
 const CampaignsPage = lazy(() => import('@/pages/CampaignsPage').then((module) => ({ default: module.CampaignsPage })));
 const NotificationsPage = lazy(() => import('@/pages/NotificationsPage').then((module) => ({ default: module.NotificationsPage })));
 const BotPage = lazy(() => import('@/pages/BotPage').then((module) => ({ default: module.BotPage })));
@@ -63,6 +67,7 @@ export function App(): ReactNode {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />
         <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
+          <Route path="/confirmar-email" element={<ConfirmEmailPage />} />
         <Route element={<RequireSession />}>
           <Route index element={<HomeRedirect />} />
           <Route path="conversas/:conversationId?" element={<Protected permission="conversations:manage"><ConversationsPage /></Protected>} />
@@ -75,6 +80,9 @@ export function App(): ReactNode {
           <Route path="cardapio" element={<Protected permission="catalog:manage"><CatalogPage /></Protected>} />
           <Route path="cardapio/opcionais" element={<Protected permission="catalog:manage"><AddonsPage /></Protected>} />
           <Route path="cardapio/regras" element={<Protected permission="catalog:manage"><PackageRulesPage /></Protected>} />
+          <Route path="cardapio/insumos" element={<Protected permission="catalog:manage"><IngredientsPage /></Protected>} />
+          <Route path="cardapio/fichas" element={<Protected permission="catalog:manage"><RecipesPage /></Protected>} />
+          <Route path="cardapio/compras" element={<Protected permission="catalog:manage"><ShoppingListPage /></Protected>} />
           <Route path="cardapio/unidades" element={<Protected permission="catalog:manage"><UnitsPage /></Protected>} />
           <Route path="novidades" element={<Protected permission="content:manage"><NewsPage /></Protected>} />
           <Route path="pacotes" element={<Navigate to="/cardapio" replace />} />
@@ -83,6 +91,7 @@ export function App(): ReactNode {
           <Route path="horario" element={<Navigate to="/empresa#horario" replace />} />
           <Route path="empresa" element={<Protected permission="settings:manage"><CompanyPage /></Protected>} />
           <Route path="site" element={<Protected permission="settings:manage"><SitePage /></Protected>} />
+          <Route path="perfil" element={<ProfilePage />} />
           <Route path="campanhas" element={<Protected permission="customers:read"><CampaignsPage /></Protected>} />
           <Route path="usuarios" element={<Protected permission="staff:manage"><StaffPage /></Protected>} />
           <Route path="privacidade" element={<Protected permission="customers:write"><PrivacyPage /></Protected>} />

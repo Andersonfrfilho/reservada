@@ -2,6 +2,7 @@
 import { join } from 'node:path';
 
 import { environment, type Environment } from '@/config/environment';
+import { seedExampleRecipes } from '@/modules/recipes/exampleRecipes';
 import { seedExampleCustomers } from '@/modules/customers/exampleCustomers';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 import { createTenantPackImporter } from '@/modules/tenantPack/tenantPack.importer';
@@ -29,6 +30,7 @@ if (import.meta.main) {
   const { slug, report } = await seedExampleTenant({ database, environment });
   const tenant = await new TenantsService(database).findBySlug(slug);
   await seedExampleCustomers({ database, tenantId: tenant.id });
+  await seedExampleRecipes({ database, tenantId: tenant.id });
   logger.info('example tenant seeded', { slug, tenant: report.tenant, packages: report.packages, menuItems: report.menuItems });
   await closeDatabase();
 }

@@ -127,7 +127,7 @@ describe('migrations 0002-0006 over data in the main format', () => {
 
   test('the coupon campaign and its contact move to the coupon module with ids, code, discount, window (inclusive days in the company zone) and consent', async () => {
     const [campaign] = await database.execute(sql`SELECT * FROM coupons.campaigns WHERE id = ${CAMPAIGN_ID}`);
-    expect(campaign).toMatchObject({ company_id: TENANT_ID, title: 'Inauguração', discount_kind: 'percent', discount_value: 20, code_mode: 'fixed', fixed_code: 'BEMVINDO20', is_active: true, is_automatic: false });
+    expect(campaign).toMatchObject({ company_id: TENANT_ID, title: 'Inauguração', discount_kind: 'percent', discount_value: 20, code_mode: 'fixed', fixed_code: 'BEMVINDO20', is_active: true, is_automatic: false, lead_tag: 'cupom-teste' });
     expect(new Date(String(campaign?.['starts_at'])).toISOString()).toBe('2026-12-01T03:00:00.000Z');
     expect(new Date(String(campaign?.['ends_at'])).toISOString()).toBe('2027-01-01T03:00:00.000Z');
     expect(campaign?.['lead_capture']).toMatchObject({ enabled: true, fields: { phone: 'required', email: 'required' } });

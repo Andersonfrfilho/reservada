@@ -10,6 +10,8 @@ import { RealtimeHub } from '@/infra/http/realtimeHub';
 import { createRouter, type Router } from '@/infra/http/router';
 import { buildCampaignsRoutes } from '@/modules/campaigns/campaigns.routes';
 import { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
+import { buildRecipePlanningRoutes } from '@/modules/recipes/recipePlanning.routes';
+import { buildRecipesHttp, createReservadaRecipeModule } from '@/modules/recipes/recipesModule';
 import { buildCouponsHttp, createReservadaCouponModule } from '@/modules/campaigns/couponsModule';
 import { buildBotRoutes } from '@/modules/bot/bot.routes';
 import { BotSettingsService } from '@/modules/bot/botSettings.service';
@@ -75,6 +77,7 @@ import { GuestChallengesService } from '@/modules/guests/guestChallenges.service
 import { GuestPhoneVerificationService } from '@/modules/guests/guestPhoneVerification.service';
 import { NotFoundError } from '@/shared/errors/AppError';
 import { canonicalPhone } from '@/shared/text/formatters';
+import { registerStaffAccountMail } from '@/modules/staff/staffAccountMail';
 import { buildStaffPasswordResetRoutes } from '@/modules/staff/staffPasswordReset.routes';
 import { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import { PANEL_LINK, STAFF_NOTIFICATION_CATEGORY } from '@/modules/notification/staffNotification.constant';
@@ -105,6 +108,7 @@ import type { CustomerModule } from '@adatechnology/customer-module';
 import type { UserModule } from '@adatechnology/user-module';
 
 import { buildStaffAvatarRoutes } from '@/modules/staff/staffAvatar.routes';
+import { buildStaffAccountRoutes } from '@/modules/staff/staffAccountSelfService.routes';
 import { buildStaffRoutes } from '@/modules/staff/staff.routes';
 import { StaffUsersService } from '@/modules/staff/staffUsers.service';
 import { toStaffRole } from '@/modules/staff/staffUsers.service';
@@ -232,8 +236,9 @@ export function createApplication(params: CreateApplicationParams): Application 
     variables: { requestedAtText: formatIsoDateBr(event.requestedAt.toISOString().slice(0, 10)), deadlineText: formatIsoDateBr(event.deadlineOn), deadlineDays: String(DELETION_RESPONSE_DAYS) },
   });
   const mailJobs = new MailJobs(database, mail, params.now);
-  const coupons = createReservadaCouponModule({ database, customers, customersSync, sendCouponMail: (couponMail) => mail.sendCouponMail(couponMail) });
+  const coupons = createReservadaCouponModule({ database, customers, customersSync, sendCouponMail: (couponMail) => mail.sendCouponMail(couponMail), now: params.now });
   const campaigns = new CampaignSiteService(coupons);
+  const recipes = createReservadaRecipeModule({ database, catalog });
   reservationsService.campaigns = campaigns;
   const messageHistory = new MessageHistoryService(database);
   registerMailEvents({
@@ -248,6 +253,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       variables: { name: member.name, expiresText: '1 hora' }, button: { label: 'Criar uma nova senha', url: event.resetUrl },
     });
   };
+  registerStaffAccountMail({ database, mail, panelOrigin: environment.PANEL_ORIGIN });
   const passwordAuth = new GuestPasswordAuthService(database, guestsService, new AuthTokensService(database), mail);
   const guestChallenges = new GuestChallengesService(database);
   const guestActivation = new GuestActivationService(database, tenantsService);
@@ -279,6 +285,8 @@ export function createApplication(params: CreateApplicationParams): Application 
   const botFlows = createBotFlowsEnsurer({ module: whatsapp.module, botSettings });
 
   const routes: RouteDefinition[] = [
+    ...buildRecipePlanningRoutes({ database }),
+    ...buildStaffAccountRoutes({ userModule, staffUsersService }),
     ...buildStaffRoutes({ database, userModule, staffUsersService, tenantsService, isSimulatorEnabled: whatsapp.simulator !== undefined }),
     ...buildStaffAvatarRoutes({ database, staffUsersService }),
     ...buildConversationsRoutes({ conversationsService, realtimeHub }),
@@ -328,7 +336,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     isSecureCookie: environment.PUBLIC_BASE_URL.startsWith('https://'),
     fallback: combineModuleHttp([buildCatalogHttp({ catalog, userModule }), buildNotificationHttp({ notification, userModule, vapidPublicKey: environment.VAPID_PUBLIC_KEY }),
       buildContentHttp({ content, userModule, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG }),
-      buildQuickRepliesHttp({ whatsapp: whatsapp.module, userModule }), buildCustomersHttp({ customers, userModule }), buildCouponsHttp({ coupons, userModule, database })]),
+      buildQuickRepliesHttp({ whatsapp: whatsapp.module, userModule }), buildCustomersHttp({ customers, userModule }), buildCouponsHttp({ coupons, userModule, database }), buildRecipesHttp({ recipes, userModule })]),
   });
   async function initialize(): Promise<void> {
     const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);

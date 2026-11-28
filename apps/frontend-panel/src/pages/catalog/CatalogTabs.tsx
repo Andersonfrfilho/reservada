@@ -9,6 +9,9 @@ import '@/styles/packageRules.css';
 const TABS = [
   { to: '/cardapio', label: 'Cardápio e pacotes' },
   { to: '/cardapio/regras', label: 'Regras dos pacotes' },
+  { to: '/cardapio/insumos', label: 'Insumos' },
+  { to: '/cardapio/fichas', label: 'Fichas técnicas' },
+  { to: '/cardapio/compras', label: 'Lista de compras' },
   { to: '/cardapio/opcionais', label: 'Opcionais' },
   { to: '/cardapio/unidades', label: 'Unidades' },
 ] as const;

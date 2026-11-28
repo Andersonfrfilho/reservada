@@ -38,9 +38,11 @@ let tenantId = '';
 let packageId = '';
 let counter = 0;
 
-// The company's day (São Paulo): the campaign window is in that time zone, so the UTC date is a day ahead at night.
+// The module clock is pinned (midday, São Paulo), so the windows never depend on when the suite runs.
+const FIXED_NOW = new Date('2030-06-15T15:00:00Z');
+
 function today(): string {
-  return readLocalClock({ now: new Date(), timezone: 'America/Sao_Paulo' }).date;
+  return readLocalClock({ now: FIXED_NOW, timezone: 'America/Sao_Paulo' }).date;
 }
 
 function daysFromToday(days: number): string {
@@ -107,7 +109,7 @@ async function readBanner(): Promise<unknown> {
 }
 
 beforeAll(async () => {
-  context = await createTestContext();
+  context = await createTestContext({ now: () => FIXED_NOW });
   ownerToken = await context.loginAsOwner();
   tenantId = (await database.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, SLUG)))[0]?.id ?? '';
   packageId = (await new PackagesService(createReservadaCatalogModule(database)).create({
@@ -385,7 +387,7 @@ describe('coupon uses on reservations', () => {
     const campaignId = await firstCampaignId();
     expect((await context.request({ method: 'GET', path: CAMPAIGNS_PATH, token })).status).toBe(200);
     expect((await context.request({ method: 'GET', path: `${CAMPAIGNS_PATH}/${campaignId}/leads`, token })).status).toBe(200);
-    const tomorrow = new Date(Date.now() + 86_400_000).toISOString();
+    const tomorrow = new Date(FIXED_NOW.getTime() + 86_400_000).toISOString();
     const future = await context.request({ method: 'GET', path: `${CAMPAIGNS_PATH}/${campaignId}/leads?from=${encodeURIComponent(tomorrow)}`, token });
     expect(dataOf<unknown[]>(future.body)).toHaveLength(0);
     expect((await context.request({ method: 'PATCH', path: `${CAMPAIGNS_PATH}/${campaignId}`, token, body: { isActive: false } })).status).toBe(403);

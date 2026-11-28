@@ -1,0 +1,19 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Recipe module screens on the panel palette (the SDK has no colour of its own). */
+.reservada-recipes .arc-root {
+  --arc-accent: var(--teal-dark);
+  --arc-on-accent: #fff;
+  --arc-surface: #fff;
+  --arc-text: var(--ink);
+  --arc-muted: var(--ink-soft);
+  --arc-border: var(--line);
+  --arc-danger: var(--red);
+  --arc-success: var(--green);
+  --arc-warning: var(--amber-ink);
+  --arc-radius-base: 12px;
+  font-family: inherit;
+}
+.recipes-dishes { display: grid; gap: 12px; }
+.recipes-dish-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; padding: 12px 16px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.recipes-dish-row strong { display: block; }
+.recipes-dish-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--ink-soft); font-size: 0.9rem; }

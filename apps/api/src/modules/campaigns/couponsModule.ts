@@ -38,6 +38,8 @@ export type CouponsModuleDependencies = {
   readonly customers: CustomerModule;
   readonly customersSync: CustomersSyncService;
   readonly sendCouponMail: (mail: CouponMail) => Promise<void>;
+  // Tests pin the campaign windows to a fixed instant; absent, the real clock.
+  readonly now?: (() => Date) | undefined;
 };
 
 // Module without the follow-up (customer link, tag, e-mail): the tenant-pack import and the demo data write campaigns and contacts, never notify.
@@ -52,6 +54,7 @@ export function createReservadaCouponModule(dependencies: CouponsModuleDependenc
     config: { phoneCountryCode: COUNTRY_CODE, adminScopes: [COUPONS_ADMIN_SCOPE], serviceScopes: [COUPONS_SERVICE_SCOPE], leadReadScopes: [COUPONS_LEADS_READ_SCOPE] },
     providers: {
       logger,
+      ...(dependencies.now ? { clock: { now: dependencies.now } } : {}),
       customerIdentity: {
         resolve: async ({ companyId, contact }) => {
           if (!contact.phone) return undefined;

@@ -75,7 +75,7 @@ export function useTableBookingForm(): TableBookingForm {
       const booked = await publicApi.submitTableBooking({
         guestName: values.guestName.trim(), guestPhone: values.guestPhone, guestEmail: values.guestEmail.trim() === '' ? null : values.guestEmail.trim(),
         ...(guest === undefined ? { guestCpf: values.guestCpf.replace(/\D/g, '') } : {}),
-        date: values.date, time: values.time, ...toPartyBody(partyState.party), ...partyState.welcomeBody(), notes: values.notes.trim(), items, acceptsPrivacy: true,
+        date: values.date, time: values.time, ...toPartyBody(partyState.party), ...partyState.welcomeBody(), ...partyState.offersBody(), notes: values.notes.trim(), items, acceptsPrivacy: true,
         ...(partyState.toBodies(false).length > 0 ? { companions: partyState.toBodies(false) } : {}),
       });
       trackLead();

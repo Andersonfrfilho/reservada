@@ -12,6 +12,7 @@ import { describeOpenIntervals, isClosedOn, type TimePeriod } from '../../lib/ta
 import { parseIso, toIso } from '../stayDates';
 import { CompanionsAccordion } from './CompanionsAccordion';
 import { WelcomeFields } from './WelcomeFields';
+import { PartyOffersOptIn } from './PartyOffersOptIn';
 import { DateRangePicker } from './DateRangePicker';
 import { PartyFields } from './PartyFields';
 import { Icon } from './Icon';
@@ -91,6 +92,7 @@ export function TableBookingTableStep({ form, hours, periods, onDateChange, onTi
           <input id="guestCpf" inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={values.guestCpf} aria-invalid={errors.guestCpf !== undefined} aria-describedby="guestCpfError" onChange={(event) => handleCpfChange(event.target.value)} />
         </PortalField>
       )}
+      <PartyOffersOptIn idPrefix="table" partyState={form.partyState} kind="restaurant" packageId="" checkIn={values.date} checkOut="" />
       <div className="order-notes">
         <PortalField id="notes" label="Mensagem" icon="message" hint="opcional" error={undefined}>
           <textarea id="notes" rows={3} maxLength={1000} value={values.notes} onChange={(event) => form.setField('notes', event.target.value)} />

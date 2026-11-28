@@ -14,6 +14,7 @@ import { parseIso, toIso } from '../stayDates';
 import { CompanionsAccordion } from './CompanionsAccordion';
 import { AddonFields } from './AddonFields';
 import { WelcomeFields } from './WelcomeFields';
+import { PartyOffersOptIn } from './PartyOffersOptIn';
 import { DateRangePicker } from './DateRangePicker';
 import { PartyFields } from './PartyFields';
 import { Icon } from './Icon';
@@ -100,6 +101,7 @@ export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps
                   <PortalField id="quote-notes" label="Mensagem" icon="message" hint="opcional" error={undefined}>
                     <textarea id="quote-notes" rows={3} maxLength={400} value={values.notes} onChange={(event) => form.setField('notes', event.target.value)} />
                   </PortalField>
+                  <PartyOffersOptIn idPrefix="quote" partyState={form.partyState} kind={values.kind} packageId={values.packageId} checkIn={values.checkIn} checkOut={values.checkOut} onUseCoupon={(code) => form.setField('couponCode', code)} />
                   {form.submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{form.submitError}</span></p>}
                   <div className="checkout-actions">
                     <WhatsAppAlt />

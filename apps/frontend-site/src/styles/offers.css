@@ -1,0 +1,15 @@
+/* Personalised offers: the opt-in at the end of the booking forms and the cards of the guest area; every target at least 44px. */
+.offers-optin { display: grid; gap: 10px; }
+.offers-optin .consent-field label { align-items: flex-start; }
+.offer-cards { display: grid; gap: 8px; }
+.offer-cards-title { display: flex; align-items: center; gap: 8px; margin: 0; }
+.offer-cards ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.offer-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.offer-card-body { flex: 1 1 220px; min-width: 0; display: grid; gap: 2px; }
+.offer-card-body p { margin: 2px 0 0; }
+.offer-card-meta { color: var(--ink-soft, inherit); font-size: 0.9em; }
+.offer-card-state { display: inline-flex; align-items: center; gap: 6px; }
+.offer-card .btn { min-height: 44px; }
+.offer-code code { padding: 2px 8px; border-radius: 6px; background: var(--cream, transparent); font-weight: 600; letter-spacing: 0.04em; }
+.offers-card { display: grid; gap: 8px; padding: 16px 0; }
+.offers-card h3 { display: flex; align-items: center; gap: 8px; margin: 0; }

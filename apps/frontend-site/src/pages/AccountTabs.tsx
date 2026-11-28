@@ -5,6 +5,7 @@ import type { GuestMe, PhoneVerificationStart } from '../api/types';
 import { ChangeEmailSection } from '../components/account/ChangeEmailSection';
 import { ChangePasswordSection } from '../components/account/ChangePasswordSection';
 import { ChangePhoneSection } from '../components/account/ChangePhoneSection';
+import { OffersConsentSection } from '../components/account/OffersConsentSection';
 import { ProfileNameSection } from '../components/account/ProfileNameSection';
 import { DeletionRequestCard } from '../legal/DeletionRequestCard';
 import { AccountBookings } from '../showcase/components/AccountBookings';
@@ -26,6 +27,7 @@ function ProfilePanel({ guest, onVerificationStarted }: { readonly guest: GuestM
         <ChangeEmailSection guest={guest} />
         <ChangePhoneSection guest={guest} onVerificationStarted={onVerificationStarted} />
         <ChangePasswordSection />
+        <OffersConsentSection guest={guest} />
         <DeletionRequestCard />
       </div>
     </div>

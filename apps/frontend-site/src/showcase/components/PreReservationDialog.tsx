@@ -22,6 +22,7 @@ import { CompanionsAccordion } from './CompanionsAccordion';
 import { CribSwitch } from './CribSwitch';
 import { AddonFields } from './AddonFields';
 import { WelcomeFields } from './WelcomeFields';
+import { PartyOffersOptIn } from './PartyOffersOptIn';
 import { PartyFields } from './PartyFields';
 import { initialPartyOf } from '../../lib/party';
 import { PackageBookingSummary } from './PackageBookingSummary';
@@ -182,6 +183,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   <PortalField id="notes" label="Mensagem" icon="message" hint="opcional" error={undefined}>
                     <textarea id="notes" rows={3} maxLength={1000} value={values.notes} onChange={(event) => form.setField('notes', event.target.value)} />
                   </PortalField>
+                  <PartyOffersOptIn idPrefix="res" partyState={form.partyState} kind={values.kind} packageId={values.packageId} checkIn={values.checkIn} checkOut={values.checkOut} onUseCoupon={(code) => form.setField('couponCode', code)} />
                   <div className="form-field consent-field">
                     <label htmlFor="acceptsPrivacy">
                       <input id="acceptsPrivacy" type="checkbox" checked={values.acceptsPrivacy} aria-invalid={errors.acceptsPrivacy !== undefined} aria-describedby="acceptsPrivacyError" onChange={(event) => form.setField('acceptsPrivacy', event.target.checked)} />

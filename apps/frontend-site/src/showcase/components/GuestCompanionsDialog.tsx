@@ -13,6 +13,7 @@ import { CompanionsAccordion } from './CompanionsAccordion';
 import { Icon } from './Icon';
 import { AddonFields } from './AddonFields';
 import { WelcomeFields } from './WelcomeFields';
+import { OffersOptIn } from './OffersOptIn';
 
 type GuestCompanionsDialogProps = { readonly stay: GuestReservation; readonly onClose: () => void; readonly onSaved: () => void };
 
@@ -31,6 +32,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
   const [errors, setErrors] = useState<Readonly<Record<number, CompanionDraftErrors>>>({});
   const [welcome, setWelcome] = useState<WelcomeDraft>(EMPTY_WELCOME);
   const [welcomeErrors, setWelcomeErrors] = useState<WelcomeErrors>({});
+  const [offersConsent, setOffersConsent] = useState(false);
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);
   const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
@@ -44,6 +46,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
       .then(([companions, stored]) => {
         if (!isActive) return;
         setWelcome(welcomeFromBody(stored));
+        setOffersConsent(stored.offersConsent === true);
         setTyped(companions.map((companion) => draftFromCompanion({ companion, key: slotDraftKey(companion) })));
         setLoad({ status: 'ready' });
       })
@@ -83,7 +86,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
     setSubmitError(undefined);
     try {
       const saved = await publicApi.saveGuestCompanions(stay.code, toCompanionBodies({ drafts, isCompany }));
-      await publicApi.saveGuestWelcome(stay.code, toWelcomeBody(welcome));
+      await publicApi.saveGuestWelcome(stay.code, { ...toWelcomeBody(welcome), offersConsent });
       setTyped(saved.map((companion) => draftFromCompanion({ companion, key: slotDraftKey(companion) })));
       setIsSaved(true);
       onSaved();
@@ -111,6 +114,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
               <CompanionsAccordion idPrefix="guest" drafts={drafts} errors={errors} isCompany={isCompany} months={party.months} onChange={handleChange} />
               <AddonFields idPrefix="guest" welcome={welcome} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} category={stay.kind} packageId={stay.packageId ?? ''} checkIn={stay.checkIn} />
               <WelcomeFields idPrefix="guest" welcome={welcome} errors={welcomeErrors} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} />
+              <OffersOptIn idPrefix="guest" isChecked={offersConsent} onChange={setOffersConsent} draft={undefined} />
               {isSaved && <p className="portal-note" role="status"><Icon name="check-circle" /><span>Salvo. A equipe já enxerga.</span></p>}
               {submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{submitError}</span></p>}
               <div className="checkout-actions">

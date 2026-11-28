@@ -2,7 +2,7 @@
 import { resolveTenantSlug } from '../lib/tenant';
 import { request } from './request';
 import type { WelcomeBody } from '../lib/welcome';
-import type { ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData } from './types';
+import type { GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData } from './types';
 
 const basePath = async (): Promise<string> => `/v1/public/${await resolveTenantSlug()}`;
 
@@ -75,9 +75,15 @@ export const publicApi = {
     basePath().then((base) => request<RescheduleResult>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/reschedule`, { method: 'POST', body })),
   lookupCompany: (cnpj: string): Promise<CompanyLookup> =>
     basePath().then((base) => request<CompanyLookup>(`${base}/company-lookup/${encodeURIComponent(cnpj)}`)),
-  fetchGuestWelcome: (code: string): Promise<WelcomeBody> =>
-    basePath().then((base) => request<WelcomeBody>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/welcome`)),
-  saveGuestWelcome: (code: string, welcome: WelcomeBody): Promise<WelcomeBody> =>
+  previewSuggestions: (body: SuggestionPreviewBody): Promise<GuestSuggestion[]> =>
+    basePath().then((base) => request<GuestSuggestion[]>(`${base}/suggestions/preview`, { method: 'POST', body })),
+  fetchReservationSuggestions: (code: string): Promise<GuestSuggestion[]> =>
+    basePath().then((base) => request<GuestSuggestion[]>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/suggestions`)),
+  setOffersConsent: (isAccepted: boolean): Promise<GuestMe> =>
+    basePath().then((base) => request<GuestMe>(`${base}/guests/me/offers-consent`, { method: 'PUT', body: { isAccepted } })),
+  fetchGuestWelcome: (code: string): Promise<WelcomeBody & { readonly offersConsent?: boolean }> =>
+    basePath().then((base) => request<WelcomeBody & { readonly offersConsent?: boolean }>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/welcome`)),
+  saveGuestWelcome: (code: string, welcome: WelcomeBody & { readonly offersConsent?: boolean }): Promise<WelcomeBody> =>
     basePath().then((base) => request<WelcomeBody>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/welcome`, { method: 'PUT', body: welcome })),
   fetchGuestCompanions: (code: string): Promise<GuestCompanion[]> =>
     basePath().then((base) => request<GuestCompanion[]>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/companions`)),

@@ -121,6 +121,8 @@ export type GuestMe = {
   readonly hasPassword: boolean;
   readonly phone: string;
   readonly cpfMasked: string | null;
+  // Agreed to personalised offers (separate from the privacy consent); revocable in the profile.
+  readonly offersConsent: boolean;
 };
 
 export type GuestReservation = {
@@ -141,6 +143,8 @@ export type GuestReservation = {
   readonly statusLabel: string;
   readonly billingKind: 'person' | 'company';
   readonly companyTradeName: string | null;
+  // Opted in to personalised offers on this booking: the guest area then lists the suggestions the owner allowed.
+  readonly hasOffersConsent: boolean;
   readonly createdAt: string;
 };
 
@@ -221,6 +225,8 @@ export type ReservationRequestBody = {
   readonly cribsNeeded: number;
   readonly notes: string;
   readonly acceptsPrivacy: true;
+  // Separate opt-in, unticked by default; absent = no.
+  readonly offersConsent?: boolean;
   readonly couponCode?: string;
   readonly billing?: CompanyBillingBody;
   readonly companions?: readonly GuestCompanionBody[];
@@ -306,6 +312,7 @@ export type TableBookingBody = {
   readonly notes: string;
   readonly items: readonly OrderLineBody[];
   readonly acceptsPrivacy: true;
+  readonly offersConsent?: boolean;
   readonly companions?: readonly GuestCompanionBody[];
 } & Partial<WelcomeBody>;
 
@@ -341,3 +348,25 @@ export type PhoneVerificationStart = {
   readonly inbound?: { readonly code: string; readonly message: string; readonly whatsappNumber?: string };
 };
 export type ChangePhoneResult = { readonly guest: GuestMe; readonly verification: PhoneVerificationStart };
+
+// A suggestion the owner allowed the guest to see: never a rule name, reason, age or sign.
+export type GuestSuggestion = {
+  readonly ruleId: string;
+  readonly actionKind: 'addon' | 'coupon' | 'note';
+  readonly addon?: { readonly id: string; readonly name: string; readonly description: string; readonly priceLabel: string; readonly isChosen: boolean };
+  readonly coupon?: { readonly id: string; readonly title: string; readonly text: string; readonly discountLabel: string; readonly code: string | null };
+};
+
+export type SuggestionPreviewBody = {
+  readonly acceptsOffers: true;
+  readonly kind: 'lodging' | 'event' | 'restaurant';
+  readonly packageId: string | null;
+  readonly checkIn: string;
+  readonly checkOut: string | null;
+  readonly adults: number;
+  readonly children: number;
+  readonly childrenAges: readonly number[];
+  readonly occasionKind: string | null;
+  readonly booker: { readonly birthDate: string | null; readonly gender: string | null };
+  readonly companions: readonly { readonly birthDate: string | null; readonly gender: string | null }[];
+};

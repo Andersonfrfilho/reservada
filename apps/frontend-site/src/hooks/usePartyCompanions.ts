@@ -12,6 +12,10 @@ export type PartyCompanionsState = {
   readonly welcomeErrors: WelcomeErrors;
   readonly setWelcome: (welcome: WelcomeDraft) => void;
   readonly welcomeBody: () => WelcomeBody;
+  // Separate opt-in to personalised offers; unticked by default and only sent when ticked.
+  readonly offersConsent: boolean;
+  readonly setOffersConsent: (isAccepted: boolean) => void;
+  readonly offersBody: () => { readonly offersConsent?: true };
   readonly drafts: readonly CompanionDraft[];
   readonly partyErrors: PartyErrors;
   readonly companionErrors: Readonly<Record<number, CompanionDraftErrors>>;
@@ -30,6 +34,7 @@ export function usePartyCompanions(initial: PartyDraft): PartyCompanionsState {
   const [party, setPartyState] = useState<PartyDraft>(initial);
   const [welcome, setWelcomeState] = useState<WelcomeDraft>(EMPTY_WELCOME);
   const [welcomeErrors, setWelcomeErrors] = useState<WelcomeErrors>({});
+  const [offersConsent, setOffersConsent] = useState(false);
   const [typed, setTyped] = useState<readonly CompanionDraft[]>([]);
   const [partyErrors, setPartyErrors] = useState<PartyErrors>({});
   const [companionErrors, setCompanionErrors] = useState<Readonly<Record<number, CompanionDraftErrors>>>({});
@@ -60,13 +65,14 @@ export function usePartyCompanions(initial: PartyDraft): PartyCompanionsState {
   function reset(): void {
     setTyped([]);
     setWelcomeState(EMPTY_WELCOME);
+    setOffersConsent(false);
     setWelcomeErrors({});
     setPartyErrors({});
     setCompanionErrors({});
   }
 
   return {
-    party, welcome, welcomeErrors, setWelcome: (next) => { setWelcomeState(next); setWelcomeErrors({}); }, welcomeBody: () => toWelcomeBody(welcome), drafts, partyErrors, companionErrors, setParty, setDrafts, setCompanionErrors, setPartyErrors, validate, reset,
+    party, welcome, welcomeErrors, setWelcome: (next) => { setWelcomeState(next); setWelcomeErrors({}); }, welcomeBody: () => toWelcomeBody(welcome), offersConsent, setOffersConsent, offersBody: () => (offersConsent ? { offersConsent: true } : {}), drafts, partyErrors, companionErrors, setParty, setDrafts, setCompanionErrors, setPartyErrors, validate, reset,
     toBodies: (isCompany) => toCompanionBodies({ drafts, isCompany }),
   };
 }

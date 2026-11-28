@@ -253,6 +253,13 @@
       "when": 1795831032000,
       "tag": "0035_coupon_lead_tag",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1795831784726,
+      "tag": "0036_profile_suggestions",
+      "breakpoints": true
     }
   ]
 }

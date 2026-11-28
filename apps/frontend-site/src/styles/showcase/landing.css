@@ -112,6 +112,9 @@
 .showcase .toast { position: fixed; left: 50%; bottom: 24px; z-index: 1600; display: inline-flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 999px; background: var(--teal-deep); color: #fff; font-weight: 600; box-shadow: 0 12px 30px rgba(8, 40, 40, 0.4); transform: translateX(-50%); animation: toast-rise var(--motion-base) ease; }
 .showcase .toast.is-leaving { animation: toast-sink var(--motion-fast) ease forwards; }
 
+@media (min-width: 1024px) {
+  .showcase .hero-text .eyebrow { position: relative; z-index: 1; width: max-content; max-width: calc(100vw - 2 * var(--container-inline)); white-space: nowrap; letter-spacing: 0.06em; }
+}
 @media (max-width: 860px) {
   .showcase .footer-group { flex-direction: column; }
   .showcase .hero { grid-template-columns: 1fr; padding-top: 48px; padding-bottom: 110px; min-height: 0; }

@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { publicApi, type LoginGuestBody, type PasswordSetupBody, type RegisterGuestBody } from '../api/publicApi';
 import type { GuestMe } from '../api/types';
+import { clearGuestSession, markGuestSession, readGuestSessionHint } from '../lib/guestSessionHint';
 
 type GuestSession = {
   readonly isChecking: boolean;
@@ -22,12 +23,16 @@ export function GuestProvider({ children }: { children: ReactNode }): ReactNode 
 
   useEffect(() => {
     let isActive = true;
+    if (!readGuestSessionHint()) {
+      setIsChecking(false);
+      return undefined;
+    }
     publicApi
       .fetchGuest()
       .then((me) => {
         if (isActive) setGuest(me);
       })
-      .catch(() => undefined)
+      .catch(() => clearGuestSession())
       .finally(() => {
         if (isActive) setIsChecking(false);
       });
@@ -38,18 +43,23 @@ export function GuestProvider({ children }: { children: ReactNode }): ReactNode 
 
   const login = useCallback(async (body: LoginGuestBody): Promise<void> => {
     setGuest(await publicApi.loginGuest(body));
+    markGuestSession();
   }, []);
   const register = useCallback(async (body: RegisterGuestBody): Promise<void> => {
     setGuest(await publicApi.registerGuest(body));
+    markGuestSession();
   }, []);
   const setupPassword = useCallback(async (body: PasswordSetupBody): Promise<void> => {
     setGuest(await publicApi.setupGuestPassword(body));
+    markGuestSession();
   }, []);
   const refresh = useCallback(async (): Promise<void> => {
     setGuest(await publicApi.fetchGuest());
+    markGuestSession();
   }, []);
   const logout = useCallback(async (): Promise<void> => {
     await publicApi.logoutGuest();
+    clearGuestSession();
     setGuest(undefined);
   }, []);
 

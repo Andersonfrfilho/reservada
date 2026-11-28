@@ -18,7 +18,7 @@ export const AUDIT_ACTION = {
   RESERVATION_UPDATED: 'reservation.updated',
   RESERVATION_STATUS_CHANGED: 'reservation.status_changed',
   RESERVATION_COMPANIONS_CHANGED: 'reservation.companions_changed',
-  // Metadata never carries the welcome content (gender, occasion, what the guest loves).
+  // Metadata never carries the welcome content (gender, birthday, occasion, what the guest loves).
   RESERVATION_WELCOME_CHANGED: 'reservation.welcome_changed',
   RESERVATION_RESCHEDULED_BY_GUEST: 'reservation.rescheduled_by_guest',
   ORDER_STATUS_CHANGED: 'order.status_changed',
@@ -46,6 +46,7 @@ export const AUDIT_ACTION = {
   GUEST_ACCOUNT_RECOVERED: 'guest_account.recovered',
   COMPANY_GUEST_ACTIVATION_CHANGED: 'company.guest_activation_changed',
   COMPANY_PHONE_VERIFICATION_CHANGED: 'company.phone_verification_changed',
+  COMPANY_BIRTHDAY_SUGGESTIONS_CHANGED: 'company.birthday_suggestions_changed',
   DATA_DELETION_REQUESTED: 'data_deletion.requested',
   DATA_DELETION_COMPLETED: 'data_deletion.completed',
   DATA_DELETION_DECLINED: 'data_deletion.declined',

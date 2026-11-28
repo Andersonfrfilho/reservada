@@ -12,7 +12,8 @@ import { useDishMenu } from '../hooks/useDishMenu';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { addDays, diffInDays, formatDayMonth, formatFullDate, parseIso, today, toIso } from '../stayDates';
 import { formatBrl } from '../buildOffers';
-import { DishPicker, sumDraft, toOrderLines, type DishDraft } from './DishPicker';
+import { chosenMinimumAge, DishPicker, sumDraft, toOrderLines, type DishDraft } from './DishPicker';
+import { BirthDateInput } from './BirthDateInput';
 import { Icon } from './Icon';
 import { PortalField } from './PortalField';
 import { SelectMenu } from './SelectMenu';
@@ -43,6 +44,8 @@ export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactN
   const isoDate = date === undefined ? '' : toIso(date);
   const menu = useDishMenu({ date: isoDate, time });
   const slots = useMemo(() => (date === undefined ? [] : listTimeSlots({ hours, date, now: new Date() })), [hours, date]);
+  const [birthDate, setBirthDate] = useState('');
+  const minimumAge = menu.status === 'ready' ? chosenMinimumAge({ draft, menu: menu.menu }) : undefined;
   const total = menu.status === 'ready' ? sumDraft({ draft, menu: menu.menu }) : 0;
   const handleEscape = useCallback(() => onClose(), [onClose]);
   useFocusTrap(dialogRef, handleEscape);
@@ -70,7 +73,7 @@ export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactN
     setIsSubmitting(true);
     setError(undefined);
     try {
-      setResult(await publicApi.submitStayOrder({ reservationCode: stay.code, date: isoDate, time, people, notes: notes.trim(), items }));
+      setResult(await publicApi.submitStayOrder({ reservationCode: stay.code, date: isoDate, time, people, notes: notes.trim(), items, ...(minimumAge !== undefined && birthDate !== '' ? { birthDate } : {}) }));
     } catch (failure: unknown) {
       setError(describeError(failure));
     } finally {
@@ -124,6 +127,12 @@ export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactN
                     </div>
                   </div>
                   <div className="form-field order-dishes"><span className="field-label"><Icon name="utensils" />Pratos</span><DishPicker state={menu} draft={draft} onChange={setDraft} isGrid /></div>
+                  {minimumAge !== undefined && (
+                    <PortalField id="orderBirthDate" label="Sua data de nascimento" icon="calendar" error={undefined}>
+                      <BirthDateInput id="orderBirthDate" value={birthDate} nextId="orderNotes" onChange={setBirthDate} />
+                      <small className="field-hint">{`Um dos pratos é só para maiores de ${minimumAge} anos: precisamos conferir a idade.`}</small>
+                    </PortalField>
+                  )}
                   <div className="order-notes">
                     <PortalField id="orderNotes" label="Mensagem" icon="message" hint="opcional" error={undefined}>
                       <textarea id="orderNotes" rows={2} maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)} />

@@ -5,7 +5,7 @@ import { EMPTY_WELCOME, toWelcomeBody, validateWelcome, welcomeFromBody } from '
 
 describe('welcome draft', () => {
   test('nothing filled is nothing sent', () => {
-    expect(toWelcomeBody(EMPTY_WELCOME)).toEqual({ bookerGender: null, occasionKind: null, occasionNote: null, occasionDate: null, lovesNote: null, addonIds: [] });
+    expect(toWelcomeBody(EMPTY_WELCOME)).toEqual({ bookerGender: null, bookerBirthDate: null, occasionKind: null, occasionNote: null, occasionDate: null, lovesNote: null, addonIds: [] });
   });
 
   test('honeymoon has no note, a note or date without an occasion is dropped, texts are trimmed', () => {
@@ -32,8 +32,14 @@ describe('welcome draft', () => {
 
   test('rebuilds the draft from what the server holds', () => {
     expect(welcomeFromBody({ bookerGender: 'male', occasionKind: 'birthday', occasionNote: 'Ana', occasionDate: null, lovesNote: null })).toEqual({
-      bookerGender: 'male', occasionKind: 'birthday', occasionNote: 'Ana', occasionDate: '', lovesNote: '', addonIds: [],
+      bookerGender: 'male', bookerBirthDate: '', occasionKind: 'birthday', occasionNote: 'Ana', occasionDate: '', lovesNote: '', addonIds: [],
     });
     expect(welcomeFromBody({ addonIds: ['a'] }).addonIds).toEqual(['a']);
+  });
+
+  test('the booker birth date is sent as an ISO date and refused when it is not a real day', () => {
+    expect(toWelcomeBody({ ...EMPTY_WELCOME, bookerBirthDate: '1990-03-14' }).bookerBirthDate).toBe('1990-03-14');
+    expect(validateWelcome({ ...EMPTY_WELCOME, bookerBirthDate: '1990-02-30' }).bookerBirthDate).toBeDefined();
+    expect(validateWelcome({ ...EMPTY_WELCOME, bookerBirthDate: '1990-03-14' }).bookerBirthDate).toBeUndefined();
   });
 });

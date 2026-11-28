@@ -157,7 +157,7 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
           </div>
           <div className="is-wide"><PartyFields party={party} errors={partyErrors} onChange={(next) => { setParty(next); setPartyErrors({}); }} /></div>
           {automaticPricing ? <div className="is-wide"><ProfileChoice pricing={automaticPricing} adults={party.adults} children={party.children} hasPet={hasPet} onPetChange={setTypedPet} /></div> : null}
-          <div className="is-wide"><CompanionsAccordion rows={rows} months={party.months} errors={rowErrors} isCompany={isCompany} onChange={(next) => { setTypedRows(next); setRowErrors({}); }} /></div>
+          <div className="is-wide"><CompanionsAccordion rows={rows} months={party.months} checkIn={values.checkIn} errors={rowErrors} isCompany={isCompany} onChange={(next) => { setTypedRows(next); setRowErrors({}); }} /></div>
           <div className="is-wide"><WelcomeSection welcome={effectiveWelcome} errors={welcomeErrors} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} /></div>
           <div className="is-wide"><AddonsSection addons={addons.data ?? []} welcome={effectiveWelcome} kind={values.kind} packageId={values.packageId} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} /></div>
           <div className="is-wide">

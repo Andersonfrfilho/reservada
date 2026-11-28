@@ -170,6 +170,7 @@ export const CONTEXT_KEY = {
   MY_RESERVATION_SUMMARY: 'myReservationSummary',
   MY_RESERVATION_ACCOUNT_URL: 'myReservationAccountUrl',
   MY_RESCHEDULE_ERROR: 'myRescheduleError',
+  ORDER_ERROR: 'orderError',
   MY_RESCHEDULE_SUMMARY: 'myRescheduleSummary',
   ORDER_STAY_PRESET: 'orderStayPreset',
   ORDER_STAY_ACTIVE: 'orderStayActive',

@@ -13,6 +13,8 @@ import { DAILY_SUMMARY_HOUR, MAIL_TEMPLATE_KEY, REMINDER_DAYS_BEFORE, REVIEW_DAY
 import type { MailService } from './mail.service';
 import { buildReservationListHtml, type ReservationListItem } from './mailLayout';
 import { describeOccasion, type OccasionKind } from '@/shared/booking/welcome';
+import { birthdayTiming, formatBirthday } from '@/shared/booking/birthday';
+import { listCompanionBirthdays } from '@/modules/reservations/reservationCompanions.queries';
 
 const logger = createLogger('mail-jobs');
 const TICK_MILLISECONDS = 5 * 60_000;
@@ -22,24 +24,26 @@ type ReservationRow = typeof reservations.$inferSelect;
 
 const isReal = (row: ReservationRow): boolean => !isDemoPhoneNumber(row.guestPhone);
 
-// Crib and welcome surprise for the team; the gender is never part of it.
-function describeDetails(row: ReservationRow, addonLabels: readonly string[]): string {
+// Crib and welcome surprise for the team; the gender and the star sign are never part of it, a birthday during the stay is only flagged.
+function describeDetails(row: ReservationRow, addonLabels: readonly string[], birthdayLabels: readonly string[]): string {
   const parts: string[] = [];
   if (row.cribsNeeded > 0) parts.push(row.cribsNeeded === 1 ? 'berço' : `${row.cribsNeeded} berços`);
   const occasion = describeOccasion({ occasionKind: row.occasionKind as OccasionKind | null, occasionNote: row.occasionNote, occasionDate: row.occasionDate });
   if (occasion || row.lovesNote) parts.push(`Surpresa: ${[occasion, row.lovesNote ? `ama ${row.lovesNote}` : null].filter(Boolean).join(' · ')}`);
+  if (birthdayLabels.length > 0) parts.push(`Aniversário durante a estadia: ${birthdayLabels.join(', ')}`);
   if (addonLabels.length > 0) parts.push(`Opcionais: ${addonLabels.join(', ')}`);
   return parts.join(' · ');
 }
 
 type AddonLabels = ReadonlyMap<string, readonly string[]>;
+type Labels = { readonly addons: AddonLabels; readonly birthdays: AddonLabels };
 
-function toListItem(row: ReservationRow, addons: AddonLabels): ReservationListItem {
-  return { code: row.code, guestName: row.guestName, packageName: row.packageName, guests: row.guests, details: describeDetails(row, addons.get(row.id) ?? []) };
+function toListItem(row: ReservationRow, labels: Labels): ReservationListItem {
+  return { code: row.code, guestName: row.guestName, packageName: row.packageName, guests: row.guests, details: describeDetails(row, labels.addons.get(row.id) ?? [], labels.birthdays.get(row.id) ?? []) };
 }
 
-function describeLine(row: ReservationRow, addons: AddonLabels): string {
-  const details = describeDetails(row, addons.get(row.id) ?? []);
+function describeLine(row: ReservationRow, labels: Labels): string {
+  const details = describeDetails(row, labels.addons.get(row.id) ?? [], labels.birthdays.get(row.id) ?? []);
   return `${row.code} · ${row.guestName} · ${row.packageName ?? 'Reserva'} · ${row.guests} pessoa(s)${details ? ` · ${details}` : ''}`;
 }
 
@@ -93,15 +97,27 @@ export class MailJobs {
     if (arrivals.length === 0 && departures.length === 0) return;
     const chosen = await listAddonsByReservation({ executor: this.database, reservationIds: [...arrivals, ...departures].map((row) => row.id) });
     const addons: AddonLabels = new Map([...chosen].map(([reservationId, list]) => [reservationId, list.map((addon) => addon.label)]));
+    const labels: Labels = { addons, birthdays: await this.birthdaysDuringStay(arrivals) };
     await this.mail.sendStaffMail({
       tenantId: params.tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_DAILY_SUMMARY, dedupeKey: `mail:daily:${params.tenantId}:${params.today}`,
       buttonLabel: 'Abrir no painel',
       variables: {
         dayLabel: describeIsoDate(params.today), arrivalsCount: String(arrivals.length), departuresCount: String(departures.length),
-        arrivalsTableHtml: buildReservationListHtml(arrivals.map((row) => toListItem(row, addons))), departuresTableHtml: buildReservationListHtml(departures.map((row) => toListItem(row, addons))),
-        arrivalsText: arrivals.map((row) => describeLine(row, addons)).join('\n') || NO_ITEMS_TEXT, departuresText: departures.map((row) => describeLine(row, addons)).join('\n') || NO_ITEMS_TEXT,
+        arrivalsTableHtml: buildReservationListHtml(arrivals.map((row) => toListItem(row, labels))), departuresTableHtml: buildReservationListHtml(departures.map((row) => toListItem(row, labels))),
+        arrivalsText: arrivals.map((row) => describeLine(row, labels)).join('\n') || NO_ITEMS_TEXT, departuresText: departures.map((row) => describeLine(row, labels)).join('\n') || NO_ITEMS_TEXT,
       },
     });
   }
-}
 
+  // "Ana (14/03)": whoever of the booking has a birthday between check-in and check-out; only arrivals, the stay that is starting.
+  private async birthdaysDuringStay(rows: readonly ReservationRow[]): Promise<AddonLabels> {
+    const companions = await listCompanionBirthdays({ executor: this.database, reservationIds: rows.map((row) => row.id) });
+    const labels = new Map<string, string[]>();
+    for (const row of rows) {
+      const people = [{ name: row.guestName.split(/\s+/)[0] ?? row.guestName, birthDate: row.bookerBirthDate }, ...(companions.get(row.id) ?? [])];
+      const during = people.filter((person) => birthdayTiming({ birthDate: person.birthDate, checkIn: row.checkIn, checkOut: row.checkOut })?.kind === 'during');
+      if (during.length > 0) labels.set(row.id, during.map((person) => `${person.name} (${formatBirthday(person.birthDate)})`));
+    }
+    return labels;
+  }
+}

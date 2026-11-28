@@ -90,7 +90,7 @@ const tableBookingSchema = z.object({
   guestCpf: cpfSchema.optional(),
   acceptsPrivacy: z.literal(true, { message: 'É preciso aceitar o uso dos dados para enviar o pedido' }),
 });
-const stayOrderSchema = z.object({ ...slotFields, reservationCode: z.string().trim().min(1).max(12), items: z.array(orderLineSchema).min(1, 'Escolha ao menos um prato').max(40) });
+const stayOrderSchema = z.object({ ...slotFields, birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data de nascimento inválida').nullish(), reservationCode: z.string().trim().min(1).max(12), items: z.array(orderLineSchema).min(1, 'Escolha ao menos um prato').max(40) });
 
 export type GuestsRoutesDependencies = {
   readonly siteBookingsService: SiteBookingsService;

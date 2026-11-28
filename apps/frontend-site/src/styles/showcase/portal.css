@@ -119,3 +119,4 @@
 @media (prefers-reduced-motion: reduce) { .showcase .accordion-chevron { transition: none; } }
 .showcase .order-party { display: grid; gap: 14px; }
 .showcase .companions-more { justify-self: start; }
+.showcase .dish-rule { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }

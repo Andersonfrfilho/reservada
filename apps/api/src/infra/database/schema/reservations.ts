@@ -99,6 +99,8 @@ export const reservations = pgTable(
     cribsNeeded: integer('cribs_needed').notNull().default(0),
     // Optional, only for the welcome surprise: 'female' | 'male' | 'other'; null = not informed.
     bookerGender: varchar('booker_gender', { length: 10 }),
+    // Optional: full birth date, for the welcome surprise and the minimum age of an item; staff-only, never exported.
+    bookerBirthDate: date('booker_birth_date', { mode: 'string' }),
     // Optional special occasion (VARCHAR: birthday | proposal | honeymoon | celebration | other) and what the guest loves, for the welcome surprise.
     occasionKind: varchar('occasion_kind', { length: 20 }),
     occasionNote: varchar('occasion_note', { length: 120 }),

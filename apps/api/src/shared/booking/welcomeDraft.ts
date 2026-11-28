@@ -1,9 +1,12 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { parseIsoDate } from './birthday';
 import { GENDERS, MAXIMUM_LOVES_NOTE, MAXIMUM_OCCASION_NOTE, OCCASION_KIND, OCCASION_KINDS, OCCASION_KINDS_WITHOUT_NOTE, type Gender, type OccasionKind } from './welcomeOptions';
 
 // The optional welcome-surprise answers of a form; '' = not informed.
 export type WelcomeDraft = {
   readonly bookerGender: Gender | '';
+  // 'YYYY-MM-DD'; '' = not informed.
+  readonly bookerBirthDate: string;
   readonly occasionKind: OccasionKind | '';
   readonly occasionNote: string;
   readonly occasionDate: string;
@@ -12,9 +15,9 @@ export type WelcomeDraft = {
   readonly addonIds: readonly string[];
 };
 
-export type WelcomeErrors = { readonly occasionNote?: string; readonly occasionDate?: string; readonly lovesNote?: string };
+export type WelcomeErrors = { readonly bookerBirthDate?: string; readonly occasionNote?: string; readonly occasionDate?: string; readonly lovesNote?: string };
 
-export const EMPTY_WELCOME: WelcomeDraft = { bookerGender: '', occasionKind: '', occasionNote: '', occasionDate: '', lovesNote: '', addonIds: [] };
+export const EMPTY_WELCOME: WelcomeDraft = { bookerGender: '', bookerBirthDate: '', occasionKind: '', occasionNote: '', occasionDate: '', lovesNote: '', addonIds: [] };
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -28,6 +31,7 @@ export function isOccasionValue(value: string): value is OccasionKind {
 
 export function validateWelcome(welcome: WelcomeDraft): WelcomeErrors {
   const errors: { -readonly [Key in keyof WelcomeErrors]: string } = {};
+  if (welcome.bookerBirthDate !== '' && parseIsoDate(welcome.bookerBirthDate) === undefined) errors.bookerBirthDate = 'Data de nascimento inválida.';
   if (welcome.occasionKind === OCCASION_KIND.OTHER && welcome.occasionNote.trim() === '') errors.occasionNote = 'Conte qual é a ocasião.';
   if (welcome.occasionNote.trim().length > MAXIMUM_OCCASION_NOTE) errors.occasionNote = `Até ${MAXIMUM_OCCASION_NOTE} caracteres.`;
   if (welcome.occasionDate !== '' && !ISO_DATE.test(welcome.occasionDate)) errors.occasionDate = 'Data inválida.';
@@ -37,6 +41,7 @@ export function validateWelcome(welcome: WelcomeDraft): WelcomeErrors {
 
 export type WelcomeBody = {
   readonly bookerGender: Gender | null;
+  readonly bookerBirthDate: string | null;
   readonly occasionKind: OccasionKind | null;
   readonly occasionNote: string | null;
   readonly occasionDate: string | null;
@@ -50,6 +55,7 @@ export function toWelcomeBody(welcome: WelcomeDraft): WelcomeBody {
   const kind = welcome.occasionKind === '' ? null : welcome.occasionKind;
   return {
     bookerGender: welcome.bookerGender === '' ? null : welcome.bookerGender,
+    bookerBirthDate: welcome.bookerBirthDate === '' ? null : welcome.bookerBirthDate,
     occasionKind: kind,
     occasionNote: kind === null || OCCASION_KINDS_WITHOUT_NOTE.includes(kind) || welcome.occasionNote.trim() === '' ? null : welcome.occasionNote.trim(),
     occasionDate: kind === null || welcome.occasionDate === '' ? null : welcome.occasionDate,
@@ -60,7 +66,7 @@ export function toWelcomeBody(welcome: WelcomeDraft): WelcomeBody {
 
 export function welcomeFromBody(body: Partial<WelcomeBody> | undefined): WelcomeDraft {
   return {
-    bookerGender: body?.bookerGender ?? '', occasionKind: body?.occasionKind ?? '', occasionNote: body?.occasionNote ?? '',
+    bookerGender: body?.bookerGender ?? '', bookerBirthDate: body?.bookerBirthDate ?? '', occasionKind: body?.occasionKind ?? '', occasionNote: body?.occasionNote ?? '',
     occasionDate: body?.occasionDate ?? '', lovesNote: body?.lovesNote ?? '', addonIds: body?.addonIds ?? [],
   };
 }

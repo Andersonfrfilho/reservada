@@ -2,11 +2,13 @@
 import { useState, type ReactNode } from 'react';
 
 import { MAXIMUM_LOVES_NOTE, MAXIMUM_OCCASION_NOTE, OCCASION_KIND, OCCASION_KINDS, OCCASION_LABEL, WELCOME_PURPOSE, type WelcomeDraft, type WelcomeErrors } from '@/lib/welcome';
+import { BIRTH_DATE_PURPOSE } from '@/lib/birthday';
 import { Field } from '@/ui/Field';
 import { Icon } from '@/ui/Icon';
 import { SelectMenu, type SelectOption } from '@/ui/SelectMenu';
 import { SingleDatePicker } from '@/ui/dateRange/SingleDatePicker';
 
+import { BirthDateInput } from './BirthDateInput';
 import { GenderSelect } from './GenderSelect';
 
 import '@/ui/accordion.css';
@@ -20,7 +22,7 @@ export function WelcomeSection({ welcome, errors, onChange }: WelcomeSectionProp
   const [isOpen, setIsOpen] = useState(false);
   const hasError = Object.keys(errors).length > 0;
   const isOpened = isOpen || hasError;
-  const isFilled = welcome.bookerGender !== '' || welcome.occasionKind !== '' || welcome.lovesNote.trim() !== '';
+  const isFilled = welcome.bookerGender !== '' || welcome.bookerBirthDate !== '' || welcome.occasionKind !== '' || welcome.lovesNote.trim() !== '';
   const asksNote = welcome.occasionKind === OCCASION_KIND.BIRTHDAY || welcome.occasionKind === OCCASION_KIND.OTHER;
   const asksDate = welcome.occasionKind !== '' && welcome.occasionKind !== OCCASION_KIND.HONEYMOON;
   return (
@@ -40,6 +42,9 @@ export function WelcomeSection({ welcome, errors, onChange }: WelcomeSectionProp
             <div className="form-grid">
               <Field label="Gênero de quem reserva (opcional)">
                 {(props) => <GenderSelect id={props.id} label="Gênero de quem reserva" value={welcome.bookerGender} onChange={(bookerGender) => onChange({ ...welcome, bookerGender })} />}
+              </Field>
+              <Field label="Data de nascimento de quem reserva (opcional)" hint={BIRTH_DATE_PURPOSE} error={errors.bookerBirthDate}>
+                {(props) => <BirthDateInput id={props.id} value={welcome.bookerBirthDate} isInvalid={props['aria-invalid']} describedBy={props['aria-describedby']} onChange={(bookerBirthDate) => onChange({ ...welcome, bookerBirthDate })} />}
               </Field>
               <Field label="Ocasião especial (opcional)">
                 {(props) => (

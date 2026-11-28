@@ -4,7 +4,7 @@ import { isBrazilianMobilePhone, parseCompanionDocument, type CompanionDocumentK
 import { normalizePhone } from '@/shared/text/formatters';
 
 import { CHILD_SLOT_OFFSET, type Party } from '@/shared/booking/party';
-import type { Gender } from '@/shared/booking/welcome';
+import { resolveBirthDate, type Gender } from '@/shared/booking/welcome';
 
 import type { CompanionInput, CompanionRow } from './reservationCompanion.types';
 import { slotOfPosition } from './reservationCompanion.types';
@@ -20,6 +20,7 @@ export type PreparedCompanion = {
   readonly dietaryNotes: string;
   readonly notes: string;
   readonly gender: Gender | null;
+  readonly birthDate: string | null;
   readonly documentKind: CompanionDocumentKind | null;
   readonly documentValue: string | null;
   readonly phone: string | null;
@@ -80,8 +81,8 @@ function prepareCompanyCompanion(params: { readonly companion: CompanionInput; r
   return { ...baseOf(companion), documentKind: typeof document === 'string' ? null : document.kind, documentValue: typeof document === 'string' ? null : document.value, phone };
 }
 
-function baseOf(companion: CompanionInput): Pick<PreparedCompanion, 'name' | 'ageGroup' | 'dietaryNotes' | 'notes' | 'gender'> {
-  return { name: companion.name, ageGroup: companion.ageGroup, dietaryNotes: companion.dietaryNotes, notes: companion.notes, gender: companion.gender };
+function baseOf(companion: CompanionInput): Pick<PreparedCompanion, 'name' | 'ageGroup' | 'dietaryNotes' | 'notes' | 'gender' | 'birthDate'> {
+  return { name: companion.name, ageGroup: companion.ageGroup, dietaryNotes: companion.dietaryNotes, notes: companion.notes, gender: companion.gender, birthDate: resolveBirthDate({ value: companion.birthDate, field: 'birthDate' }) };
 }
 
 // Company bookings need a document for every companion (children included) and a mobile phone for adults; personal ones keep neither.

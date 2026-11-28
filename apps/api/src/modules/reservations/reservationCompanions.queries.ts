@@ -37,6 +37,18 @@ export async function listMaskedDocumentsByReservation(params: { readonly execut
   return documentsByReservation;
 }
 
+// Name and birth date of the companions that gave one; staff-only surprise data, never part of a list view or an export.
+export async function listCompanionBirthdays(params: { readonly executor: DatabaseExecutor; readonly reservationIds: readonly string[] }): Promise<Map<string, { readonly name: string; readonly birthDate: string }[]>> {
+  const birthdays = new Map<string, { readonly name: string; readonly birthDate: string }[]>();
+  if (params.reservationIds.length === 0) return birthdays;
+  const rows = await params.executor.select({ reservationId: reservationCompanions.reservationId, name: reservationCompanions.name, birthDate: reservationCompanions.birthDate })
+    .from(reservationCompanions).where(inArray(reservationCompanions.reservationId, [...params.reservationIds])).orderBy(asc(reservationCompanions.reservationId), asc(reservationCompanions.position));
+  for (const row of rows) {
+    if (row.birthDate) birthdays.set(row.reservationId, [...(birthdays.get(row.reservationId) ?? []), { name: row.name, birthDate: row.birthDate }]);
+  }
+  return birthdays;
+}
+
 // The age of a child companion is the one of the same child slot in the booking: rewritten whenever the ages change.
 export async function syncChildAges(params: { readonly executor: DatabaseExecutor; readonly reservationId: string; readonly childrenAges: readonly number[] }): Promise<void> {
   const rows = (await listCompanionRows(params)).filter((row) => row.ageGroup === 'child');

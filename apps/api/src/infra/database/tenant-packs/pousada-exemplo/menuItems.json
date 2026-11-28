@@ -68,5 +68,13 @@
     "description": "Coco verde gelado, servido no próprio fruto.",
     "priceCents": 1000,
     "position": 1
+  },
+  {
+    "category": "Bebidas",
+    "name": "Vinho Tinto da Casa (taça)",
+    "description": "Taça de vinho tinto seco, servida na temperatura da adega. Só para maiores de 18 anos.",
+    "priceCents": 2800,
+    "position": 2,
+    "minimumAge": 18
   }
 ]

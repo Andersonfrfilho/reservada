@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { formatCompanionDocumentInput, normalizePersonName } from '@/lib/brazilianDocuments';
 import { isRowEmpty, type CompanionRow, type RowErrors } from '@/lib/companionRows';
 import { describeChildAge } from '@/lib/companions';
+import { BIRTH_DATE_PURPOSE, childAgeMismatch } from '@/lib/birthday';
 import { WELCOME_PURPOSE } from '@/lib/welcome';
 import { BABY_MAXIMUM_AGE } from '@/lib/party';
 import { maskPhone } from '@/lib/phoneMask';
@@ -11,6 +12,7 @@ import { AccordionItem } from '@/ui/Accordion';
 import { Icon } from '@/ui/Icon';
 import { Field } from '@/ui/Field';
 
+import { BirthDateInput } from './BirthDateInput';
 import { GenderSelect } from './GenderSelect';
 
 import '@/ui/accordion.css';
@@ -24,6 +26,8 @@ type CompanionsAccordionProps = {
   months?: readonly string[];
   errors: Readonly<Record<number, RowErrors>>;
   isCompany: boolean;
+  // Check-in of the reservation: lets the form warn when a child's birth date does not match the age of the booking.
+  checkIn?: string | undefined;
   onChange: (rows: readonly CompanionRow[]) => void;
 };
 
@@ -45,8 +49,14 @@ function titleOf(params: { row: CompanionRow; rows: readonly CompanionRow[]; mon
   return `${kind === 'baby' ? 'Bebê' : 'Criança'} ${ordinal} — ${age}`;
 }
 
+function childWarning(params: { row: CompanionRow; checkIn: string | undefined }): string | undefined {
+  const { row, checkIn } = params;
+  if (row.ageGroup !== 'child' || row.birthDate === '' || row.childAge === '' || checkIn === undefined) return undefined;
+  return childAgeMismatch({ birthDate: row.birthDate, childAge: Number(row.childAge), checkIn }) ? 'Confira: a data não bate com a idade informada para esta criança.' : undefined;
+}
+
 // One collapsible section per person besides the booker, from the counts; all optional unless the booking is for a company.
-export function CompanionsAccordion({ rows, months = [], errors, isCompany, onChange }: CompanionsAccordionProps): ReactNode {
+export function CompanionsAccordion({ rows, months = [], errors, isCompany, checkIn, onChange }: CompanionsAccordionProps): ReactNode {
   const [openKeys, setOpenKeys] = useState<ReadonlySet<number>>(new Set());
   const [isShowingAll, setIsShowingAll] = useState(false);
   const errorKeys = Object.keys(errors).join(',');
@@ -121,6 +131,9 @@ export function CompanionsAccordion({ rows, months = [], errors, isCompany, onCh
                 ) : null}
                 <Field label="Gênero (opcional)" hint={WELCOME_PURPOSE}>
                   {(props) => <GenderSelect id={props.id} label="Gênero" value={row.gender} onChange={(gender) => patch(row.key, { gender })} />}
+                </Field>
+                <Field label="Data de nascimento (opcional)" hint={childWarning({ row, checkIn }) ?? BIRTH_DATE_PURPOSE}>
+                  {(props) => <BirthDateInput id={props.id} value={row.birthDate} describedBy={props['aria-describedby']} onChange={(birthDate) => patch(row.key, { birthDate })} />}
                 </Field>
                 <Field label="Restrição alimentar (opcional)">
                   {(props) => <input {...props} value={row.dietaryNotes} maxLength={200} onChange={(event) => patch(row.key, { dietaryNotes: event.target.value })} />}

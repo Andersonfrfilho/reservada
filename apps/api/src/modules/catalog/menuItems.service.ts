@@ -2,6 +2,7 @@
 import type { Product } from '@adatechnology/catalog-contracts';
 import type { CatalogModule } from '@adatechnology/catalog-module';
 
+import { ORDER_AUDIENCE, readOrderEligibility, toOrderEligibilityAttributes, type OrderAudience, type OrderEligibility } from '@/shared/booking/orderEligibility';
 import { NotFoundError } from '@/shared/errors/AppError';
 
 import { CATALOG_NAME, CatalogDirectory } from './catalogModule';
@@ -18,11 +19,15 @@ export type MenuItemInput = {
   readonly serveFrom: string | null;
   readonly serveUntil: string | null;
   readonly position: number;
+  // Who may order it; absent = everyone (stored in attributes.orderEligibility).
+  readonly minimumAge?: number | null | undefined;
+  readonly audience?: OrderAudience | undefined;
 };
 
 export type MenuItemChanges = Partial<Omit<MenuItemInput, 'isAvailable'>>;
 
-export type MenuItemView = MenuItemInput & { readonly id: string; readonly photoUrl: string | null };
+// `minimumAge` / `audience`: who may order it (attributes.orderEligibility), shown on the site and enforced when the order is placed.
+export type MenuItemView = Omit<MenuItemInput, 'minimumAge' | 'audience'> & { readonly id: string; readonly photoUrl: string | null; readonly minimumAge: number | null; readonly audience: OrderAudience };
 
 // Dishes are products of the "Cardápio" catalog (catalog-module): section = category, availability schedule =
 // weekdays and serving hours, "out of stock" = paused. Edited in the panel by products-ui.
@@ -49,6 +54,7 @@ export class MenuItemsService {
     const product = await this.catalog.useCases.createProduct.execute({
       companyId: tenantId, catalogId, sectionId, name: input.name.trim(), priceInCents: input.priceCents, sortOrder: input.position,
       ...(input.description ? { description: input.description } : {}),
+      attributes: toOrderEligibilityAttributes(eligibilityOf(input)),
       availabilitySchedule: isEveryDay ? null : {
         weekdays: [...new Set(input.weekdays)].sort() as (0 | 1 | 2 | 3 | 4 | 5 | 6)[],
         ...(input.serveFrom ? { from: input.serveFrom } : {}), ...(input.serveUntil ? { until: input.serveUntil } : {}),
@@ -70,6 +76,7 @@ export class MenuItemsService {
       companyId: tenantId, id: current.id, name: next.name.trim(), priceInCents: next.priceCents, sortOrder: next.position,
       ...(sectionId === undefined ? {} : { sectionId }),
       ...(changes.description === undefined ? {} : { description: changes.description }),
+      ...(changes.minimumAge === undefined && changes.audience === undefined ? {} : { attributes: toOrderEligibilityAttributes(eligibilityOf({ minimumAge: changes.minimumAge === undefined ? current.minimumAge : changes.minimumAge, audience: changes.audience ?? current.audience })) }),
       availabilitySchedule: isEveryDay ? null : {
         weekdays: [...new Set(next.weekdays)].sort() as (0 | 1 | 2 | 3 | 4 | 5 | 6)[],
         ...(next.serveFrom ? { from: next.serveFrom } : {}), ...(next.serveUntil ? { until: next.serveUntil } : {}),
@@ -78,8 +85,13 @@ export class MenuItemsService {
   }
 }
 
+function eligibilityOf(input: { readonly minimumAge?: number | null | undefined; readonly audience?: OrderAudience | undefined }): OrderEligibility {
+  return { minimumAge: input.minimumAge ?? undefined, audience: input.audience ?? ORDER_AUDIENCE.EVERYONE };
+}
+
 function toView(product: Product): MenuItemView {
   const schedule = product.availabilitySchedule;
+  const eligibility = readOrderEligibility(product.attributes);
   return {
     id: product.id,
     category: product.sectionName ?? '',
@@ -92,5 +104,7 @@ function toView(product: Product): MenuItemView {
     serveUntil: schedule?.until ?? null,
     position: product.sortOrder,
     photoUrl: product.imageUrl,
+    minimumAge: eligibility.minimumAge ?? null,
+    audience: eligibility.audience,
   };
 }

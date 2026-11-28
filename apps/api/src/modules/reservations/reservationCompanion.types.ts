@@ -27,6 +27,8 @@ export const companionInputSchema = z.object({
   notes: z.string().trim().max(300).default(''),
   // Optional, only for the welcome surprise; absent/null = not informed.
   gender: z.enum(GENDERS).nullish().transform((value) => value ?? null),
+  // 'YYYY-MM-DD', for the welcome surprise and the minimum age of an item.
+  birthDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data de nascimento inválida').nullish().transform((value) => value ?? null),
   document: z.string().trim().max(30).nullish(),
   phone: z.string().trim().max(30).nullish(),
 }).refine((companion) => companion.ageGroup === 'child' || companion.childAge === null, { message: 'A idade só vale para criança', path: ['childAge'] });
@@ -46,6 +48,7 @@ export type CompanionView = {
   readonly dietaryNotes: string;
   readonly notes: string;
   readonly gender: Gender | null;
+  readonly birthDate: string | null;
   readonly documentKind: CompanionDocumentKind | null;
   // Never the whole document: last characters only (the staff and the guest see the same).
   readonly documentMasked: string | null;
@@ -70,7 +73,7 @@ export function slotOfPosition(row: Pick<CompanionRow, 'ageGroup' | 'position'>)
 export function toCompanionView(row: CompanionRow): CompanionView {
   const documentKind = row.documentKind as CompanionDocumentKind | null;
   return {
-    id: row.id, name: row.name, ageGroup: row.ageGroup as CompanionAgeGroup, slot: slotOfPosition(row), childAge: row.childAge, dietaryNotes: row.dietaryNotes, notes: row.notes, gender: row.gender as Gender | null,
+    id: row.id, name: row.name, ageGroup: row.ageGroup as CompanionAgeGroup, slot: slotOfPosition(row), childAge: row.childAge, dietaryNotes: row.dietaryNotes, notes: row.notes, gender: row.gender as Gender | null, birthDate: row.birthDate,
     documentKind,
     documentMasked: documentKind && row.documentValue ? maskCompanionDocument({ kind: documentKind, value: row.documentValue }) : null,
     phone: row.phone, phoneFormatted: row.phone ? formatPhone(row.phone) : null,

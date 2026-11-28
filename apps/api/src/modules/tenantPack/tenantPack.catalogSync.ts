@@ -75,7 +75,8 @@ export async function syncPackages(context: SyncContext): Promise<void> {
 function isSameMenuItem(current: MenuItemView, desired: DesiredMenuItem): boolean {
   return current.category === desired.category && current.description === desired.description && current.priceCents === desired.priceCents
     && current.position === desired.position && current.serveFrom === desired.serveFrom && current.serveUntil === desired.serveUntil
-    && [...current.weekdays].sort().join() === [...desired.weekdays].sort().join();
+    && [...current.weekdays].sort().join() === [...desired.weekdays].sort().join()
+    && current.minimumAge === (desired.minimumAge ?? null) && current.audience === (desired.audience ?? 'everyone');
 }
 
 // Dishes are matched by name.

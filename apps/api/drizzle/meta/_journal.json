@@ -239,6 +239,13 @@
       "when": 1795823497127,
       "tag": "0033_optional_addons",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795825683581,
+      "tag": "0034_birth_date",
+      "breakpoints": true
     }
   ]
 }

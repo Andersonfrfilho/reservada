@@ -1,11 +1,14 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { and, eq, isNull } from 'drizzle-orm';
+
 import type { Database } from '@/infra/database/connection';
+import { reservations } from '@/infra/database/schema';
 import type { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
 import type { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { availableItems } from '@/modules/whatsapp/flows/flowContext';
 import type { Tenant } from '@/modules/tenants/tenants.service';
-import type { Gender } from '@/shared/booking/welcome';
+import { resolveBirthDate, type Gender } from '@/shared/booking/welcome';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 
 import type { PreparedCompanion } from './reservationCompanion.rules';
@@ -23,7 +26,7 @@ export type TableBookingParams = {
     readonly guestName: string; readonly guestPhone: string; readonly guestEmail: string | null;
     readonly date: string; readonly time: string; readonly people: number; readonly notes: string;
     readonly adults: number; readonly children: number; readonly childrenAges: readonly number[]; readonly childrenMonths: readonly (number | null)[]; readonly cribsNeeded: number; readonly companions: readonly PreparedCompanion[];
-    readonly bookerGender?: Gender | null | undefined; readonly occasionKind?: string | null | undefined; readonly occasionNote?: string | null | undefined; readonly occasionDate?: string | null | undefined; readonly lovesNote?: string | null | undefined;
+    readonly bookerGender?: Gender | null | undefined; readonly bookerBirthDate?: string | null | undefined; readonly occasionKind?: string | null | undefined; readonly occasionNote?: string | null | undefined; readonly occasionDate?: string | null | undefined; readonly lovesNote?: string | null | undefined;
     readonly items: readonly SiteOrderLine[];
   };
 };
@@ -35,6 +38,8 @@ export type StayOrderParams = {
   readonly order: {
     readonly reservationCode: string; readonly date: string; readonly time: string;
     readonly people: number; readonly notes: string; readonly items: readonly SiteOrderLine[];
+    // Asked inline when an item has a minimum age and none is on file; kept on the stay.
+    readonly birthDate?: string | null | undefined;
   };
 };
 
@@ -63,7 +68,7 @@ export class SiteBookingsService {
         input: {
           kind: 'restaurant', packageId: null, guestName: booking.guestName, guestPhone: booking.guestPhone, guestEmail: booking.guestEmail,
           checkIn: booking.date, checkOut: null, guests: booking.people, adults: booking.adults, children: booking.children, childrenAges: booking.childrenAges, childrenMonths: booking.childrenMonths, cribsNeeded: booking.cribsNeeded,
-          bookerGender: booking.bookerGender, occasionKind: booking.occasionKind, occasionNote: booking.occasionNote, occasionDate: booking.occasionDate, lovesNote: booking.lovesNote,
+          bookerGender: booking.bookerGender, bookerBirthDate: booking.bookerBirthDate, occasionKind: booking.occasionKind, occasionNote: booking.occasionNote, occasionDate: booking.occasionDate, lovesNote: booking.lovesNote,
           companions: booking.companions, reservedTime: booking.time, notes: booking.notes,
         },
       });
@@ -89,6 +94,8 @@ export class SiteBookingsService {
     const lines = await this.validateLines({ tenant, date: order.date, time: order.time, items: order.items, isRequired: true });
     const created = await this.database.transaction(async (transaction) => {
       const contact = await this.contactsRepository.upsert({ executor: transaction, tenantId: tenant.id, phone: params.guest.phone, name: params.guest.name });
+      const birthDate = resolveBirthDate({ value: order.birthDate, field: 'birthDate' });
+      if (birthDate) await transaction.update(reservations).set({ bookerBirthDate: birthDate }).where(and(eq(reservations.id, stay.id), isNull(reservations.bookerBirthDate)));
       return this.advanceOrdersService.create({
         executor: transaction, tenantId: tenant.id, contactId: contact.id, channel: 'site', reservationId: stay.id,
         customerName: params.guest.name, scheduledFor: order.date, scheduledTime: order.time, people: order.people, notes: order.notes, items: lines,

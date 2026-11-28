@@ -62,3 +62,7 @@
 .party-fields { padding-bottom: 8px; }
 .companions-accordion > p { margin: 0; }
 .guests-party { display: block; color: var(--ink-soft); font-size: 0.8rem; }
+
+.birthday-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.birthday-highlight { font-weight: 600; color: var(--green); }
+.zodiac-suggestion { margin: 2px 0 10px; font-size: .92rem; }

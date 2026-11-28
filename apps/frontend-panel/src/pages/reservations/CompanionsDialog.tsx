@@ -12,7 +12,7 @@ import { useToast } from '@/ui/Toast';
 
 import { CompanionsAccordion } from './CompanionsAccordion';
 
-type CompanionsDialogProps = { reservation: Pick<Reservation, 'id' | 'adults' | 'children' | 'childrenAges'>; isCompany: boolean; companions: readonly Companion[]; onClose: () => void; onSaved: () => void };
+type CompanionsDialogProps = { reservation: Pick<Reservation, 'id' | 'adults' | 'children' | 'childrenAges' | 'checkIn'>; isCompany: boolean; companions: readonly Companion[]; onClose: () => void; onSaved: () => void };
 
 // The people besides the booker, one collapsible section per place of the reservation (adults − 1 and each child).
 export function CompanionsDialog({ reservation, isCompany, companions, onClose, onSaved }: CompanionsDialogProps): ReactNode {
@@ -49,7 +49,7 @@ export function CompanionsDialog({ reservation, isCompany, companions, onClose, 
   return (
     <Modal title="Acompanhantes" onClose={onClose} isWide>
       <p className="muted"><Icon name="users" /> {describePartyDraft(party)}. Para mudar quantos são, edite a reserva.</p>
-      <CompanionsAccordion rows={rows} errors={errors} isCompany={isCompany} onChange={handleChange} />
+      <CompanionsAccordion rows={rows} checkIn={reservation.checkIn} errors={errors} isCompany={isCompany} onChange={handleChange} />
       {apiError ? <p className="form-error" role="alert">{apiError}</p> : null}
       <div className="form-actions">
         <button type="button" className="btn btn-secondary" onClick={onClose}>Cancelar</button>

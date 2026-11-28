@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 // Pure (imports only the options file): the API, the panel and the site share this file.
+import type { OrderEligibility } from './orderEligibility';
+
 import type { OccasionKind } from './welcomeOptions';
 
 export const ADDON_CATEGORIES = ['lodging', 'event'] as const;
@@ -34,6 +36,8 @@ export type AddonView = {
   readonly photoUrl: string | null;
   readonly isPaused: boolean;
   readonly rules: AddonRules;
+  // Who may take it (minimum age); kept in the product attributes next to the rules.
+  readonly eligibility: OrderEligibility;
 };
 
 export type AddonTarget = {

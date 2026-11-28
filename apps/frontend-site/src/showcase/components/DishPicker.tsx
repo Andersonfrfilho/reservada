@@ -21,6 +21,17 @@ export function sumDraft(params: { readonly draft: DishDraft; readonly menu: Men
   return Object.entries(params.draft).reduce((sum, [id, line]) => sum + (prices.get(id) ?? 0) * line.quantity, 0);
 }
 
+// The highest minimum age among the chosen dishes (undefined = none restricted): the form then asks for the birth date.
+export function chosenMinimumAge(params: { readonly draft: DishDraft; readonly menu: MenuSections }): number | undefined {
+  const ages = params.menu.sections.flatMap((section) => section.items).filter((item) => (params.draft[item.id]?.quantity ?? 0) > 0).flatMap((item) => item.minimumAge ?? []);
+  return ages.length === 0 ? undefined : Math.max(...ages);
+}
+
+function describeRule(dish: { readonly minimumAge?: number | null; readonly audience?: string }): string | undefined {
+  const parts = [...(dish.minimumAge ? [`Só para maiores de ${dish.minimumAge}`] : []), ...(dish.audience === 'staying_guests' ? ['Só para hóspedes'] : [])];
+  return parts.length === 0 ? undefined : parts.join(' · ');
+}
+
 export type DraftLine = { readonly id: string; readonly name: string; readonly quantity: number; readonly note: string; readonly subtotalCents: number };
 
 export function listDraftLines(params: { readonly draft: DishDraft; readonly menu: MenuSections }): readonly DraftLine[] {
@@ -75,7 +86,7 @@ export function DishPicker({ state, draft, onChange, isGrid = false, sectionName
               return (
                 <li key={dish.id} className={line.quantity > 0 ? 'dish-row is-chosen' : 'dish-row'}>
                   {isGrid && <div className="dish-photo"><PhotoImage src={dish.photoUrl ?? undefined} alt="" fallbackIcon="utensils" loading="lazy" decoding="async" /></div>}
-                  <span className="dish-info"><strong>{dish.name}</strong>{dish.description !== '' && <small>{dish.description}</small>}<em>{formatBrl(dish.priceCents)}</em></span>
+                  <span className="dish-info"><strong>{dish.name}</strong>{dish.description !== '' && <small>{dish.description}</small>}<em>{formatBrl(dish.priceCents)}</em>{describeRule(dish) !== undefined && <small className="dish-rule"><Icon name="lock" />{describeRule(dish)}</small>}</span>
                   <div className="stepper" role="group" aria-label={`Quantidade de ${dish.name}`}>
                     <button type="button" className="icon-button" aria-label={`Menos ${dish.name}`} disabled={line.quantity <= 0} onClick={() => setLine(dish.id, { quantity: line.quantity - 1 })}><Icon name="minus" /></button>
                     <output className="stepper-count" aria-live="polite">{line.quantity}</output>

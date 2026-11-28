@@ -41,6 +41,7 @@ export type ReservationInput = {
   readonly cribsNeeded?: number | undefined;
   // Welcome surprise (all optional, never in logs or audit); undefined on update keeps the stored value.
   readonly bookerGender?: Gender | null | undefined;
+  readonly bookerBirthDate?: string | null | undefined;
   readonly occasionKind?: string | null | undefined;
   readonly occasionNote?: string | null | undefined;
   readonly occasionDate?: string | null | undefined;
@@ -106,6 +107,7 @@ export type ReservationView = {
 // Detail only (never in the list or exports): what the welcome surprise is prepared from.
 export type WelcomeView = {
   readonly bookerGender: Gender | null;
+  readonly bookerBirthDate: string | null;
   readonly occasionKind: OccasionKind | null;
   readonly occasionNote: string | null;
   readonly occasionDate: string | null;
@@ -115,7 +117,7 @@ export type WelcomeView = {
 
 export function toWelcomeView(row: ReservationRow, addonIds: readonly string[] = []): WelcomeView {
   return {
-    bookerGender: row.bookerGender as Gender | null, occasionKind: row.occasionKind as OccasionKind | null,
+    bookerGender: row.bookerGender as Gender | null, bookerBirthDate: row.bookerBirthDate, occasionKind: row.occasionKind as OccasionKind | null,
     occasionNote: row.occasionNote, occasionDate: row.occasionDate, lovesNote: row.lovesNote,
     addonIds,
   };

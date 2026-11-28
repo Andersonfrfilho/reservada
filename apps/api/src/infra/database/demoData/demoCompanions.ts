@@ -11,10 +11,10 @@ const COMPANION_NOTES = ['', 'Dorme no mesmo quarto', '', '', 'Usa cadeira de ro
 function buildCompanions(params: { readonly adults: number; readonly children: number; readonly seed: number; readonly skipLast: boolean }): CompanionInput[] {
   const person = (seed: number) => `${DEMO_FIRST_NAMES[(seed * 3 + 7) % DEMO_FIRST_NAMES.length] ?? 'Pessoa'} ${DEMO_SURNAME}`;
   const adults = Array.from({ length: params.adults - 1 }, (_unused, slot): CompanionInput => ({
-    slot, name: person(params.seed + slot), ageGroup: 'adult', childAge: null, gender: null, dietaryNotes: DIETARY_NOTES[(params.seed + slot) % DIETARY_NOTES.length] ?? '', notes: COMPANION_NOTES[(params.seed + slot) % COMPANION_NOTES.length] ?? '',
+    slot, name: person(params.seed + slot), ageGroup: 'adult', childAge: null, gender: null, birthDate: slot === 0 && params.seed % 4 === 0 ? '1985-03-14' : null, dietaryNotes: DIETARY_NOTES[(params.seed + slot) % DIETARY_NOTES.length] ?? '', notes: COMPANION_NOTES[(params.seed + slot) % COMPANION_NOTES.length] ?? '',
   }));
   const children = Array.from({ length: params.children }, (_unused, slot): CompanionInput => ({
-    slot, name: person(params.seed + 10 + slot), ageGroup: 'child', childAge: null, gender: null, dietaryNotes: DIETARY_NOTES[(params.seed + slot) % DIETARY_NOTES.length] ?? '', notes: '',
+    slot, name: person(params.seed + 10 + slot), ageGroup: 'child', childAge: null, gender: null, birthDate: null, dietaryNotes: DIETARY_NOTES[(params.seed + slot) % DIETARY_NOTES.length] ?? '', notes: '',
   }));
   const all = [...adults, ...children];
   return params.skipLast ? all.slice(0, -1) : all;

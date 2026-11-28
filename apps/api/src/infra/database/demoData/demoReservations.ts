@@ -75,9 +75,10 @@ async function applyOutcome(params: { readonly service: ReservationsService; rea
 }
 
 // A couple of lodging stays celebrate a birthday and take the company's occasion add-on, when it has one (otherwise nothing is marked).
-function demoCelebrationOf(params: { readonly addonId: string | undefined; readonly kind: ReservationKind; readonly index: number }): { readonly occasionKind: 'birthday'; readonly addonIds: string[] } | Record<string, never> {
+function demoCelebrationOf(params: { readonly addonId: string | undefined; readonly kind: ReservationKind; readonly index: number; readonly checkIn: string }): { readonly occasionKind: 'birthday'; readonly addonIds: string[]; readonly bookerBirthDate: string } | Record<string, never> {
   if (params.addonId === undefined || params.kind !== 'lodging' || params.index % 5 !== 0) return {};
-  return { occasionKind: 'birthday', addonIds: [params.addonId] };
+  // The day after check-in, so the panel shows the "birthday during the stay" highlight.
+  return { occasionKind: 'birthday', addonIds: [params.addonId], bookerBirthDate: `1988-${new Date(Date.parse(`${params.checkIn}T12:00:00Z`) + MILLISECONDS_PER_DAY).toISOString().slice(5, 10)}` };
 }
 
 const DEMO_CHILD_AGES = [3, 7, 10, 5, 12] as const;
@@ -111,7 +112,7 @@ export async function seedDemoReservations(params: { readonly database: Database
       executor: database, tenantId, channel: CHANNELS[index % CHANNELS.length] ?? 'site',
       input: {
         kind: spec.kind, packageId: chosen?.id ?? null, guestName: person.name, guestPhone: person.phone, guestEmail: person.email, checkIn: stay.checkIn,
-        checkOut: spec.kind === 'restaurant' ? null : stay.checkOut, guests: stay.guests, ...demoPartyOf({ guests: stay.guests, index }), notes: NOTES[index % NOTES.length] ?? '', ...demoCelebrationOf({ addonId: occasionAddon?.id, kind: spec.kind, index }),
+        checkOut: spec.kind === 'restaurant' ? null : stay.checkOut, guests: stay.guests, ...demoPartyOf({ guests: stay.guests, index }), notes: NOTES[index % NOTES.length] ?? '', ...demoCelebrationOf({ addonId: occasionAddon?.id, kind: spec.kind, index, checkIn: stay.checkIn }),
         ...(stay.priceOptionKey ? { priceOptionKey: stay.priceOptionKey } : {}),
         ...(spec.kind === 'restaurant' ? { reservedTime: TABLE_TIMES[index % TABLE_TIMES.length] ?? '12:30' } : {}),
       },

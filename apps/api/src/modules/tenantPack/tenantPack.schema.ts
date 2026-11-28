@@ -100,6 +100,8 @@ export const menuItemFileSchema = z.array(z.object({
   priceCents: z.number().int().min(0), position: z.number().int().min(0).default(0),
   weekdays: z.array(weekdaySchema).default(ALL_WEEKDAYS),
   serveFrom: z.string().regex(TIME_PATTERN).nullable().default(null), serveUntil: z.string().regex(TIME_PATTERN).nullable().default(null),
+  // Who may order it: a minimum age (1-21) and/or only staying guests; absent = everyone.
+  minimumAge: z.number().int().min(1).max(21).nullable().optional(), audience: z.enum(['everyone', 'staying_guests']).optional(),
 }));
 
 export const faqFileSchema = z.array(z.object({

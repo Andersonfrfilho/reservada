@@ -41,3 +41,13 @@ export function changeOrderStatus(id: string, status: OrderStatus): Promise<Adva
 export function listAudit(query: ListQuery): Promise<{ data: AuditEntry[]; pagination: Pagination }> {
   return requestPaged('/audit', query);
 }
+
+export type BirthdaySuggestions = { suggestions: Record<string, string>; defaults: Record<string, string> };
+
+export function fetchBirthdaySuggestions(): Promise<BirthdaySuggestions> {
+  return request('/birthday-suggestions');
+}
+
+export function saveBirthdaySuggestions(suggestions: Record<string, string>): Promise<BirthdaySuggestions> {
+  return request('/birthday-suggestions', { method: 'PUT', body: { suggestions } });
+}

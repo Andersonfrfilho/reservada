@@ -137,6 +137,8 @@ export type SiteSettings = {
   readonly phoneVerificationMethod?: string | undefined;
   // optional (default): the account card asks for e-mail and phone, nothing is blocked; required: actions that change data wait for both.
   readonly guestActivation?: 'optional' | 'required' | undefined;
+  // Staff-only suggestion per star sign (key = ZodiacSign); a missing sign uses the default text.
+  readonly birthdaySuggestions?: Readonly<Record<string, string>> | undefined;
 };
 
 export const tenants = pgTable('tenants', {

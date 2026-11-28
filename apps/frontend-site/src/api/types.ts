@@ -153,6 +153,7 @@ export type GuestCompanion = {
   readonly dietaryNotes: string;
   readonly notes: string;
   readonly gender: Gender | null;
+  readonly birthDate: string | null;
   readonly documentKind: 'cpf' | 'cnpj' | 'rg' | null;
   // The server only ever returns the last characters of a document.
   readonly documentMasked: string | null;
@@ -169,6 +170,7 @@ export type GuestCompanionBody = {
   readonly dietaryNotes: string;
   readonly notes: string;
   readonly gender: Gender | null;
+  readonly birthDate: string | null;
   readonly document?: string;
   readonly phone?: string;
 };
@@ -275,6 +277,9 @@ export type ShowcaseMenuItem = {
   readonly description: string;
   readonly priceCents: number;
   readonly photoUrl: string | null;
+  // Who may order it; absent on an older API.
+  readonly minimumAge?: number | null;
+  readonly audience?: 'everyone' | 'staying_guests';
 };
 
 // An optional extra of the company ("Opcionais"), the way the public showcase sends it: its group is the company's own.
@@ -311,6 +316,8 @@ export type StayOrderBody = {
   readonly people: number;
   readonly notes: string;
   readonly items: readonly OrderLineBody[];
+  // Asked inline when a chosen dish has a minimum age; the server keeps it on the stay.
+  readonly birthDate?: string;
 };
 
 export type SiteBookingResult = { readonly code: string; readonly status: string; readonly orderCode: string | null };

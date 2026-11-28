@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { readOrderEligibility, toOrderEligibilityAttributes } from '@/shared/booking/orderEligibility';
 import type { Product } from '@adatechnology/catalog-contracts';
 import type { CatalogModule } from '@adatechnology/catalog-module';
 
@@ -104,7 +105,7 @@ export class AddonsService {
     await this.catalog.useCases.updateProduct.execute({
       companyId: tenantId, id: params.addonId, sectionId, name: input.name, description: input.description, priceInCents: input.priceCents, sortOrder: input.position,
       active: !input.isPaused, ...(input.photoUrl === undefined ? {} : { imageUrl: input.photoUrl }),
-      attributes: { priceNote: input.priceNote, addon: input.rules },
+      attributes: { priceNote: input.priceNote, addon: input.rules, ...toOrderEligibilityAttributes((await this.findById({ tenantId, addonId: params.addonId })).eligibility) },
     });
   }
 
@@ -112,7 +113,7 @@ export class AddonsService {
   async updateRules(params: { readonly tenantId: string; readonly addonId: string; readonly rules: AddonRules }): Promise<void> {
     const current = await this.findById({ tenantId: params.tenantId, addonId: params.addonId });
     await this.catalog.useCases.updateProduct.execute({
-      companyId: params.tenantId, id: current.id, attributes: { priceNote: current.priceNote, addon: params.rules },
+      companyId: params.tenantId, id: current.id, attributes: { priceNote: current.priceNote, addon: params.rules, ...toOrderEligibilityAttributes(current.eligibility) },
     });
   }
 }
@@ -130,5 +131,6 @@ function toView(product: Product, groupPosition: number): AddonView {
     photoUrl: product.imageUrl,
     isPaused: !product.active,
     rules: product.attributes?.['addon'] === undefined ? DEFAULT_ADDON_RULES : readAddonRules(product.attributes['addon']),
+    eligibility: readOrderEligibility(product.attributes),
   };
 }

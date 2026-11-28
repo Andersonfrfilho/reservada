@@ -8,7 +8,7 @@ import type { Gender } from './welcome';
 
 // One person of the party besides the booker: a place of its own (adult 1, 2… / child 1, 2…), filled or not.
 export type CompanionRow = {
-  key: number; id?: string; slot: number; ageGroup: CompanionAgeGroup; childAge: string; name: string; dietaryNotes: string; notes: string; gender: Gender | '';
+  key: number; id?: string; slot: number; ageGroup: CompanionAgeGroup; childAge: string; name: string; dietaryNotes: string; notes: string; gender: Gender | ''; birthDate: string;
   // Stored document (only masked) and what the person types to replace it, or to fill it when there is none.
   storedDocumentMasked: string | null; document: string; isReplacingDocument: boolean; phone: string;
 };
@@ -23,13 +23,13 @@ export function rowKey(params: { ageGroup: CompanionAgeGroup; slot: number }): n
 export function toRow(companion: Companion): CompanionRow {
   return {
     key: rowKey(companion), id: companion.id, slot: companion.slot, ageGroup: companion.ageGroup, childAge: companion.childAge === null ? '' : String(companion.childAge),
-    name: companion.name, dietaryNotes: companion.dietaryNotes, notes: companion.notes, gender: companion.gender ?? '', storedDocumentMasked: companion.documentMasked, document: '', isReplacingDocument: false,
+    name: companion.name, dietaryNotes: companion.dietaryNotes, notes: companion.notes, gender: companion.gender ?? '', birthDate: companion.birthDate ?? '', storedDocumentMasked: companion.documentMasked, document: '', isReplacingDocument: false,
     phone: companion.phone ? maskPhone(stripCountryCode(companion.phone)) : '',
   };
 }
 
 function emptyRow(params: { ageGroup: CompanionAgeGroup; slot: number }): CompanionRow {
-  return { key: rowKey(params), slot: params.slot, ageGroup: params.ageGroup, childAge: '', name: '', dietaryNotes: '', notes: '', gender: '', storedDocumentMasked: null, document: '', isReplacingDocument: false, phone: '' };
+  return { key: rowKey(params), slot: params.slot, ageGroup: params.ageGroup, childAge: '', name: '', dietaryNotes: '', notes: '', gender: '', birthDate: '', storedDocumentMasked: null, document: '', isReplacingDocument: false, phone: '' };
 }
 
 export function isRowEmpty(row: CompanionRow): boolean {
@@ -74,7 +74,7 @@ export function toInputs(params: { rows: readonly CompanionRow[]; isCompany: boo
   return params.rows.filter((row) => params.isCompany || !isRowEmpty(row)).map((row) => {
     const base = {
       slot: row.slot, name: normalizePersonName(row.name), ageGroup: row.ageGroup, childAge: row.ageGroup === 'child' && row.childAge !== '' ? Number(row.childAge) : null,
-      dietaryNotes: row.dietaryNotes.trim(), notes: row.notes.trim(), gender: row.gender === '' ? null : row.gender,
+      dietaryNotes: row.dietaryNotes.trim(), notes: row.notes.trim(), gender: row.gender === '' ? null : row.gender, birthDate: row.birthDate === '' ? null : row.birthDate,
     };
     if (!params.isCompany) return { ...base, ...(row.id ? { id: row.id } : {}) };
     const hasNewDocument = row.storedDocumentMasked === null || row.isReplacingDocument;

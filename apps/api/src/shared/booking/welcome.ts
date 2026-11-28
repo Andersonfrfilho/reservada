@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { ValidationError } from '@/shared/errors/AppError';
 
+import { birthDateProblem } from './birthday';
 import { GENDERS, MAXIMUM_LOVES_NOTE, MAXIMUM_OCCASION_NOTE, OCCASION_KIND, OCCASION_KINDS, OCCASION_LABEL, type Gender, type OccasionKind } from './welcomeOptions';
 
 export { GENDER, GENDERS, OCCASION_KIND, OCCASION_KINDS, OCCASION_LABEL, MAXIMUM_OCCASION_NOTE, MAXIMUM_LOVES_NOTE, type Gender, type OccasionKind } from './welcomeOptions';
@@ -26,6 +27,15 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 function clean(value: string | null | undefined): string | null {
   const trimmed = value?.trim() ?? '';
   return trimmed === '' ? null : trimmed;
+}
+
+// Full birth date ('YYYY-MM-DD'); empty = not informed. Refused: not a real date, in the future, older than 120 years.
+export function resolveBirthDate(params: { readonly value: string | null | undefined; readonly field?: string; readonly today?: string }): string | null {
+  const trimmed = clean(params.value);
+  if (trimmed === null) return null;
+  const problem = birthDateProblem({ birthDate: trimmed, today: params.today ?? new Date().toISOString().slice(0, 10) });
+  if (problem) throw new ValidationError(problem, { field: params.field ?? 'bookerBirthDate' });
+  return trimmed;
 }
 
 export function isOccasionKind(value: unknown): value is OccasionKind {

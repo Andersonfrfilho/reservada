@@ -87,7 +87,7 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
             <div className="is-wide"><dt>Observações</dt><dd>{reservation.notes || '—'}</dd></div>
             {reservation.statusNote ? <div className="is-wide"><dt>Nota do status</dt><dd>{reservation.statusNote}</dd></div> : null}
           </dl>
-          {reservation.hasSurprise || reservation.welcome.bookerGender !== null || reservation.companions.some((companion) => companion.gender !== null) ? <WelcomeBlock welcome={reservation.welcome} companions={reservation.companions} /> : null}
+          {reservation.hasSurprise || reservation.welcome.bookerGender !== null || reservation.welcome.bookerBirthDate !== null || reservation.companions.some((companion) => companion.gender !== null || companion.birthDate !== null) ? <WelcomeBlock reservation={reservation} welcome={reservation.welcome} companions={reservation.companions} /> : null}
           {reservation.addons.length > 0 ? (
             <section className="detail-section">
               <h3>Opcionais pedidos</h3>

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { sql } from 'drizzle-orm';
-import { check, index, integer, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import { check, date, index, integer, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { reservations } from './reservations';
 import { tenants } from './tenants';
@@ -25,6 +25,8 @@ export const reservationCompanions = pgTable(
     phone: varchar('phone', { length: 20 }),
     // Optional, only for the welcome surprise: 'female' | 'male' | 'other'; null = not informed.
     gender: varchar('gender', { length: 10 }),
+    // Optional: full birth date, for the welcome surprise and the minimum age of an item; staff-only, never exported.
+    birthDate: date('birth_date', { mode: 'string' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

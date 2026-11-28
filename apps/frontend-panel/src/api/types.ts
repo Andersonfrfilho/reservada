@@ -93,12 +93,12 @@ export type Reservation = Omit<ReservationInput, 'kind'> & {
 export type CompanionAgeGroup = 'adult' | 'child';
 export type CompanionDocumentKind = 'cpf' | 'cnpj' | 'rg';
 export type Companion = {
-  id: string; name: string; ageGroup: CompanionAgeGroup; slot: number; childAge: number | null; dietaryNotes: string; notes: string; gender: Gender | null;
+  id: string; name: string; ageGroup: CompanionAgeGroup; slot: number; childAge: number | null; dietaryNotes: string; notes: string; gender: Gender | null; birthDate: string | null;
   // The document only ever comes masked; `phone` is digits with the country code.
   documentKind: CompanionDocumentKind | null; documentMasked: string | null; phone: string | null; phoneFormatted: string | null;
 };
 // `id` without `document` keeps the stored document (company bookings only).
-export type CompanionInput = Pick<Companion, 'name' | 'ageGroup' | 'childAge' | 'dietaryNotes' | 'notes'> & { id?: string; slot?: number; gender?: Gender | null; document?: string | null; phone?: string | null };
+export type CompanionInput = Pick<Companion, 'name' | 'ageGroup' | 'childAge' | 'dietaryNotes' | 'notes'> & { id?: string; slot?: number; gender?: Gender | null; birthDate?: string | null; document?: string | null; phone?: string | null };
 export type AuditEntry = {
   id: string;
   action: string;
@@ -132,7 +132,8 @@ export type AdvanceOrder = {
   reservationId: string | null;
   reservationCode: string | null;
   totalCents: number;
-  items: { name: string; unitPriceCents: number; quantity: number; note: string }[];
+  items: { name: string; unitPriceCents: number; quantity: number; note: string; minimumAge: number | null }[];
+  customerAge: number | null;
   createdAt: string;
 };
 

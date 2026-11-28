@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { GENDERS, MAXIMUM_LOVES_NOTE, MAXIMUM_OCCASION_NOTE, OCCASION_KINDS } from '@/shared/booking/welcome';
 
+const BIRTH_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 // Babies: months of a child under 1 year (parallel to childrenAges) and the cribs the house puts.
@@ -14,6 +15,8 @@ export const babyFields = {
 // Welcome surprise: every field optional, null/absent = not informed.
 export const welcomeFields = {
   bookerGender: z.enum(GENDERS).nullable().optional(),
+  // 'YYYY-MM-DD'; the calendar, future and age checks are resolveBirthDate.
+  bookerBirthDate: z.string().regex(BIRTH_DATE_PATTERN, 'Data de nascimento inválida').nullable().optional(),
   occasionKind: z.enum(OCCASION_KINDS).nullable().optional(),
   occasionNote: z.string().trim().max(MAXIMUM_OCCASION_NOTE, `Até ${MAXIMUM_OCCASION_NOTE} caracteres`).nullable().optional(),
   occasionDate: z.string().regex(DATE_PATTERN, 'Data inválida').nullable().optional(),

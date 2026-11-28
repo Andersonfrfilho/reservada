@@ -29,6 +29,24 @@ export class ValidationError extends DomainError {
   }
 }
 
+export class MinimumAgeNotMetError extends DomainError {
+  constructor(minimumAge: number | undefined) {
+    super({ code: ERROR_CODES.MINIMUM_AGE_NOT_MET, message: `Este item é só para maiores de ${minimumAge ?? 18} anos`, status: 400, details: { minimumAge } });
+  }
+}
+
+export class BirthDateRequiredError extends DomainError {
+  constructor(minimumAge: number | undefined) {
+    super({ code: ERROR_CODES.BIRTH_DATE_REQUIRED, message: `Informe a data de nascimento: este item é só para maiores de ${minimumAge ?? 18} anos`, status: 400, details: { field: 'birthDate', minimumAge } });
+  }
+}
+
+export class StayingGuestsOnlyError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.STAYING_GUESTS_ONLY, message: 'Este item é só para hóspedes com estadia ativa', status: 400 });
+  }
+}
+
 export class NotFoundError extends DomainError {
   constructor(resource: string) {
     super({ code: ERROR_CODES.NOT_FOUND, message: `${resource} não encontrado`, status: 404 });

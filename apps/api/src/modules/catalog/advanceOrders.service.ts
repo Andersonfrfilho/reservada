@@ -5,6 +5,9 @@ import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm';
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { advanceOrderItems, advanceOrders, contacts, reservations } from '@/infra/database/schema';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
+import { assertEligibleToOrder } from '@/modules/reservations/orderEligibility.guard';
+import { ageOn } from '@/shared/booking/birthday';
+import { readOrderEligibility } from '@/shared/booking/orderEligibility';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
@@ -50,7 +53,9 @@ export type AdvanceOrderView = {
   readonly reservationId: string | null;
   readonly reservationCode: string | null;
   readonly totalCents: number;
-  readonly items: { name: string; unitPriceCents: number; quantity: number; note: string }[];
+  // minimumAge: the "+18" pill; customerAge: the orderer's age on the day, when the birth date is on file (staff only, never exported).
+  readonly items: { name: string; unitPriceCents: number; quantity: number; note: string; minimumAge: number | null }[];
+  readonly customerAge: number | null;
   readonly createdAt: string;
 };
 
@@ -87,12 +92,16 @@ export class AdvanceOrdersService {
 
   async create(params: CreateAdvanceOrderParams): Promise<{ id: string; code: string; totalCents: number }> {
     const ids = params.items.map((item) => item.menuItemId);
-    const catalog = await params.executor.select({ id: products.id, name: products.name, priceCents: products.priceInCents }).from(products)
+    const catalog = await params.executor.select({ id: products.id, name: products.name, priceCents: products.priceInCents, attributes: products.attributes }).from(products)
       .where(and(eq(products.companyId, params.tenantId), inArray(products.id, ids), isNull(products.deletedAt)));
     const lines = params.items.map((item) => {
       const menuItem = catalog.find((candidate) => candidate.id === item.menuItemId);
       if (!menuItem || menuItem.priceCents === null) throw new ValidationError('Item do cardápio indisponível');
       return { menuItemId: menuItem.id, name: menuItem.name, unitPriceCents: menuItem.priceCents, quantity: item.quantity, note: (item.note ?? '').trim().slice(0, 200) };
+    });
+    await assertEligibleToOrder({
+      executor: params.executor, tenantId: params.tenantId, contactId: params.contactId, reservationId: params.reservationId, onDate: params.scheduledFor,
+      eligibilities: params.items.map((item) => readOrderEligibility(catalog.find((candidate) => candidate.id === item.menuItemId)?.attributes)),
     });
     const totalCents = lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
     // Order and items commit together: a failure on the items must not leave an order without lines.
@@ -116,6 +125,12 @@ export class AdvanceOrdersService {
     return { id: order.id, code: order.code, totalCents };
   }
 
+  private async minimumAgesOf(productIds: readonly string[]): Promise<Map<string, number>> {
+    if (productIds.length === 0) return new Map();
+    const rows = await this.database.select({ id: products.id, attributes: products.attributes }).from(products).where(inArray(products.id, [...productIds]));
+    return new Map(rows.flatMap((row) => { const age = readOrderEligibility(row.attributes).minimumAge; return age === undefined ? [] : [[row.id, age] as const]; }));
+  }
+
   async list(params: ListOrdersParams): Promise<{ items: AdvanceOrderView[]; total: number }> {
     const conditions = [eq(advanceOrders.tenantId, params.tenantId)];
     if (params.orderId) conditions.push(eq(advanceOrders.id, params.orderId));
@@ -125,15 +140,16 @@ export class AdvanceOrdersService {
     if (searchCondition) conditions.push(searchCondition);
     const where = and(...conditions);
     const [totalRow] = await this.database.select({ total: count() }).from(advanceOrders).innerJoin(contacts, eq(contacts.id, advanceOrders.contactId)).where(where);
-    const rows = await this.database.select({ order: advanceOrders, phone: contacts.phone, reservationCode: reservations.code }).from(advanceOrders)
+    const rows = await this.database.select({ order: advanceOrders, phone: contacts.phone, reservationCode: reservations.code, birthDate: reservations.bookerBirthDate }).from(advanceOrders)
       .innerJoin(contacts, eq(contacts.id, advanceOrders.contactId))
       .leftJoin(reservations, eq(reservations.id, advanceOrders.reservationId))
       .where(where).orderBy(...buildOrderBy({ ...params, columns: ORDER_SORT_COLUMNS, fallback: [desc(advanceOrders.scheduledFor), desc(advanceOrders.createdAt)] }))
       .limit(params.perPage ?? DEFAULT_ORDERS_PER_PAGE).offset(((params.page ?? 1) - 1) * (params.perPage ?? DEFAULT_ORDERS_PER_PAGE));
     const orderIds = rows.map((row) => row.order.id);
     const items = orderIds.length === 0 ? [] : await this.database.select().from(advanceOrderItems).where(inArray(advanceOrderItems.orderId, orderIds));
+    const minimumAges = await this.minimumAgesOf(items.flatMap((item) => item.menuItemId ?? []));
     return {
-      items: rows.map(({ order, phone, reservationCode }) => toView({ order, phone, reservationCode, items: items.filter((item) => item.orderId === order.id) })),
+      items: rows.map(({ order, phone, reservationCode, birthDate }) => toView({ order, phone, reservationCode, birthDate, minimumAges, items: items.filter((item) => item.orderId === order.id) })),
       total: totalRow?.total ?? 0,
     };
   }
@@ -157,6 +173,8 @@ function toView(params: {
   readonly order: typeof advanceOrders.$inferSelect;
   readonly phone: string;
   readonly reservationCode: string | null;
+  readonly birthDate: string | null;
+  readonly minimumAges: ReadonlyMap<string, number>;
   readonly items: (typeof advanceOrderItems.$inferSelect)[];
 }): AdvanceOrderView {
   const { order } = params;
@@ -175,7 +193,8 @@ function toView(params: {
     reservationId: order.reservationId,
     reservationCode: params.reservationCode,
     totalCents: order.totalCents,
-    items: params.items.map((item) => ({ name: item.name, unitPriceCents: item.unitPriceCents, quantity: item.quantity, note: item.note })),
+    items: params.items.map((item) => ({ name: item.name, unitPriceCents: item.unitPriceCents, quantity: item.quantity, note: item.note, minimumAge: item.menuItemId ? params.minimumAges.get(item.menuItemId) ?? null : null })),
+    customerAge: params.birthDate ? ageOn(params.birthDate, order.scheduledFor) ?? null : null,
     createdAt: order.createdAt.toISOString(),
   };
 }

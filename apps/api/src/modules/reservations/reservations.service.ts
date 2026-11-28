@@ -27,7 +27,7 @@ import type { CompanionView } from './reservationCompanion.types';
 import { countCompanionsByReservation, listCompanionRows, listCompanionViews, listMaskedDocumentsByReservation, syncChildAges } from './reservationCompanions.queries';
 import { slotOfPosition } from './reservationCompanion.types';
 import { resolveParty, type Party } from '@/shared/booking/party';
-import { isGender, resolveWelcome, type Welcome } from '@/shared/booking/welcome';
+import { isGender, resolveBirthDate, resolveWelcome, type Welcome } from '@/shared/booking/welcome';
 import { CompanionsLimitExceededError } from './reservationCompanions.errors';
 import { insertCompanions } from './reservationCompanions.service';
 import type { Gender } from '@/shared/booking/welcome';
@@ -107,6 +107,7 @@ export class ReservationsService {
     const welcome = welcomeColumns(input);
     const chosenAddons = await resolveChosenAddons({
       database: this.database, tenantId: params.tenantId, addonIds: input.addonIds ?? [], kind: input.kind, packageId: input.packageId, occasionKind: welcome.occasionKind,
+      orderer: { birthDate: resolveBirthDate({ value: input.bookerBirthDate }), onDate: input.checkIn },
     });
     const companions = input.companions ?? [];
     if (companions.length > party.guests - 1) throw new CompanionsLimitExceededError({ maximum: party.guests - 1 });
@@ -124,7 +125,7 @@ export class ReservationsService {
           channel: params.channel, kind: input.kind, requestType: params.requestType ?? 'reservation', packageId: input.packageId, packageName,
           guestName: input.guestName.trim(), guestPhone: contact.phone, guestEmail: input.guestEmail?.trim().toLowerCase() || null,
           checkIn: input.checkIn, checkOut: input.checkOut, guests: party.guests, adults: party.adults, children: party.children, childrenAges: [...party.childrenAges],
-          childrenMonths: [...party.childrenMonths], cribsNeeded: party.cribsNeeded, bookerGender: resolveGender(input.bookerGender), ...welcome,
+          childrenMonths: [...party.childrenMonths], cribsNeeded: party.cribsNeeded, bookerGender: resolveGender(input.bookerGender), bookerBirthDate: resolveBirthDate({ value: input.bookerBirthDate }), ...welcome,
           reservedTime: input.reservedTime ?? null, notes: input.notes.trim(),
           priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
           couponCode: coupon?.couponCode ?? null, couponDiscountPercent: coupon?.discountPercent ?? null, discountedPriceCents,
@@ -311,9 +312,9 @@ function welcomeColumns(input: ReservationInput) {
 }
 
 // The panel form always sends the welcome fields; a guest-area or older caller that sends none keeps what is stored.
-function welcomeUpdate(params: { readonly input: ReservationInput; readonly before: ReservationRow }): Partial<Welcome> & { readonly bookerGender?: string | null } {
+function welcomeUpdate(params: { readonly input: ReservationInput; readonly before: ReservationRow }): Partial<Welcome> & { readonly bookerGender?: string | null; readonly bookerBirthDate?: string | null } {
   const { input, before } = params;
-  const isSent = [input.occasionKind, input.occasionNote, input.occasionDate, input.lovesNote, input.bookerGender].some((value) => value !== undefined);
+  const isSent = [input.occasionKind, input.occasionNote, input.occasionDate, input.lovesNote, input.bookerGender, input.bookerBirthDate].some((value) => value !== undefined);
   if (!isSent) return {};
   const welcome = resolveWelcome({
     occasionKind: input.occasionKind === undefined ? before.occasionKind : input.occasionKind,
@@ -321,7 +322,10 @@ function welcomeUpdate(params: { readonly input: ReservationInput; readonly befo
     occasionDate: input.occasionDate === undefined ? before.occasionDate : input.occasionDate,
     lovesNote: input.lovesNote === undefined ? before.lovesNote : input.lovesNote,
   });
-  return { ...welcome, bookerGender: input.bookerGender === undefined ? before.bookerGender : resolveGender(input.bookerGender) };
+  return {
+    ...welcome, bookerGender: input.bookerGender === undefined ? before.bookerGender : resolveGender(input.bookerGender),
+    bookerBirthDate: input.bookerBirthDate === undefined ? before.bookerBirthDate : resolveBirthDate({ value: input.bookerBirthDate }),
+  };
 }
 
 function billingColumns(billing: ResolvedBilling | undefined) {

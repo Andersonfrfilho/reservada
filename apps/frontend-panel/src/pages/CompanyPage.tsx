@@ -20,6 +20,7 @@ import { CertificateSection } from './company/CertificateSection';
 import { ContactSection } from './company/ContactSection';
 import { IdentificationSection } from './company/IdentificationSection';
 import { ReservationRulesSection } from './company/ReservationRulesSection';
+import { BirthdaySuggestionsSection } from './company/BirthdaySuggestionsSection';
 import { GuestActivationSection } from './company/GuestActivationSection';
 import { PhoneVerificationSection } from './company/PhoneVerificationSection';
 import { ReviewLinkSection } from './company/ReviewLinkSection';
@@ -102,6 +103,7 @@ export function CompanyPage(): ReactNode {
         {resource.data && activeId === 'reservas' ? <ReviewLinkSection reviewUrl={resource.data.reviewUrl} onSaved={handleReviewLinkSaved} /> : null}
         {isOwner && activeId === 'reservas' ? <GuestActivationSection /> : null}
         {isOwner && activeId === 'reservas' ? <PhoneVerificationSection /> : null}
+        {isOwner && activeId === 'reservas' ? <BirthdaySuggestionsSection /> : null}
         {isOwner && activeId === 'certificado' ? <CertificateSection /> : null}
       </div>
       {resource.data && isProfileTab ? (

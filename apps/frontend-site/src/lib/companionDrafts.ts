@@ -18,6 +18,8 @@ export type CompanionDraft = {
   readonly notes: string;
   // Optional, only for the welcome surprise; '' = not informed.
   readonly gender: Gender | '';
+  // ISO date; '' = not informed.
+  readonly birthDate: string;
   readonly storedDocumentMasked: string | null;
   readonly isReplacingDocument: boolean;
   readonly document: string;
@@ -36,14 +38,14 @@ export function slotDraftKey(params: { readonly ageGroup: 'adult' | 'child'; rea
 }
 
 export function createEmptyDraft(key: number, slot = 0): CompanionDraft {
-  return { key, id: undefined, slot, name: '', ageGroup: 'adult', childAge: '', dietaryNotes: '', notes: '', gender: '', storedDocumentMasked: null, isReplacingDocument: false, document: '', phone: '' };
+  return { key, id: undefined, slot, name: '', ageGroup: 'adult', childAge: '', dietaryNotes: '', notes: '', gender: '', birthDate: '', storedDocumentMasked: null, isReplacingDocument: false, document: '', phone: '' };
 }
 
 export function draftFromCompanion(params: { readonly companion: GuestCompanion; readonly key: number }): CompanionDraft {
   const { companion } = params;
   return {
     key: params.key, id: companion.id, slot: companion.slot, name: companion.name, ageGroup: companion.ageGroup, childAge: companion.childAge === null ? '' : String(companion.childAge),
-    dietaryNotes: companion.dietaryNotes, notes: companion.notes, gender: companion.gender ?? '', storedDocumentMasked: companion.documentMasked, isReplacingDocument: false, document: '',
+    dietaryNotes: companion.dietaryNotes, notes: companion.notes, gender: companion.gender ?? '', birthDate: companion.birthDate ?? '', storedDocumentMasked: companion.documentMasked, isReplacingDocument: false, document: '',
     phone: companion.phone === null ? '' : maskPhone(stripCountryCode(companion.phone)),
   };
 }
@@ -105,7 +107,7 @@ export function toCompanionBodies(params: { readonly drafts: readonly CompanionD
     ...(draft.id === undefined ? {} : { id: draft.id }),
     slot: draft.slot,
     name: normalizePersonName(draft.name), ageGroup: draft.ageGroup, childAge: draft.ageGroup === 'child' ? Number(draft.childAge) : null,
-    dietaryNotes: draft.dietaryNotes.trim(), notes: draft.notes.trim(), gender: draft.gender === '' ? null : draft.gender,
+    dietaryNotes: draft.dietaryNotes.trim(), notes: draft.notes.trim(), gender: draft.gender === '' ? null : draft.gender, birthDate: draft.birthDate === '' ? null : draft.birthDate,
     ...(params.isCompany && needsNewDocument(draft) ? { document: draft.document.trim() } : {}),
     ...(params.isCompany && draft.ageGroup === 'adult' ? { phone: draft.phone } : {}),
   }));

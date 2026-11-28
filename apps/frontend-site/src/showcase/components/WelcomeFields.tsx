@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useState, type ReactNode } from 'react';
 
-import { OCCASION_KIND, OCCASION_LABEL, OCCASION_KINDS, MAXIMUM_LOVES_NOTE, MAXIMUM_OCCASION_NOTE, WELCOME_PURPOSE, type WelcomeDraft, type WelcomeErrors } from '../../lib/welcome';
+import { BIRTH_DATE_PURPOSE, OCCASION_KIND, OCCASION_LABEL, OCCASION_KINDS, MAXIMUM_LOVES_NOTE, MAXIMUM_OCCASION_NOTE, WELCOME_PURPOSE, type WelcomeDraft, type WelcomeErrors } from '../../lib/welcome';
 import { parseIso, toIso } from '../stayDates';
+import { BirthDateInput } from './BirthDateInput';
 import { DateRangePicker } from './DateRangePicker';
 import { GenderPicker } from './GenderPicker';
 import { Icon } from './Icon';
@@ -25,7 +26,7 @@ function noteLabelOf(kind: WelcomeDraft['occasionKind']): string {
 // "Surpresa de boas-vindas": all optional, one collapsed section; the purpose of every answer is written next to it.
 export function WelcomeFields({ idPrefix, welcome, errors, onChange }: WelcomeFieldsProps): ReactNode {
   const [isOpen, setIsOpen] = useState(false);
-  const isFilled = welcome.bookerGender !== '' || welcome.occasionKind !== '' || welcome.lovesNote.trim() !== '';
+  const isFilled = welcome.bookerGender !== '' || welcome.bookerBirthDate !== '' || welcome.occasionKind !== '' || welcome.lovesNote.trim() !== '';
   const hasError = Object.keys(errors).length > 0;
   const panelId = `${idPrefix}WelcomePanel`;
   const isOccasionOpen = isOpen || hasError;
@@ -50,6 +51,11 @@ export function WelcomeFields({ idPrefix, welcome, errors, onChange }: WelcomeFi
             <span className="field-label" id={`${idPrefix}GenderLabel`}><Icon name="user" />Seu gênero <em>opcional</em></span>
             <GenderPicker id={`${idPrefix}Gender`} label="Seu gênero" value={welcome.bookerGender} onChange={(bookerGender) => onChange({ ...welcome, bookerGender })} />
           </div>
+          <PortalField id={`${idPrefix}BirthDate`} label="Sua data de nascimento" icon="calendar" hint="opcional" error={errors.bookerBirthDate}>
+            <BirthDateInput id={`${idPrefix}BirthDate`} value={welcome.bookerBirthDate} nextId={`${idPrefix}Occasion`} isInvalid={errors.bookerBirthDate !== undefined} describedBy={`${idPrefix}BirthDateError`}
+              onChange={(bookerBirthDate) => onChange({ ...welcome, bookerBirthDate })} />
+            <small className="field-hint">{BIRTH_DATE_PURPOSE}</small>
+          </PortalField>
           <div className="form-field">
             <span className="field-label" id={`${idPrefix}OccasionLabel`}><Icon name="party" />Ocasião especial <em>opcional</em></span>
             <SelectMenu id={`${idPrefix}Occasion`} label="Ocasião especial" value={welcome.occasionKind} options={OCCASION_OPTIONS}

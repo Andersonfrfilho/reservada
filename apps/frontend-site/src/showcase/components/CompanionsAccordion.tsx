@@ -5,6 +5,7 @@ import { formatCompanionDocumentInput, normalizePersonName } from '../../lib/bra
 import { isDraftEmpty, type CompanionDraft, type CompanionDraftErrors } from '../../lib/companionDrafts';
 import { ageLabel } from '../../lib/party';
 import { WELCOME_PURPOSE } from '../../lib/welcome';
+import { BirthDateInput } from './BirthDateInput';
 import { GenderPicker } from './GenderPicker';
 import { PartyIcon } from './PartyIcon';
 import { maskPhone } from '../../lib/phoneMask';
@@ -136,6 +137,9 @@ export function CompanionsAccordion({ idPrefix, drafts, errors, isCompany, month
                     <GenderPicker id={`${base}-gender`} label="Gênero" value={draft.gender} onChange={(gender) => patch(draft.key, { gender })} />
                     <small className="field-hint">{WELCOME_PURPOSE}</small>
                   </div>
+                  <PortalField id={`${base}-birthDate`} label="Data de nascimento" icon="calendar" hint="opcional" error={undefined}>
+                    <BirthDateInput id={`${base}-birthDate`} value={draft.birthDate} nextId={`${base}-diet`} onChange={(birthDate) => patch(draft.key, { birthDate })} />
+                  </PortalField>
                   <PortalField id={`${base}-diet`} label="Restrição alimentar" icon="utensils" hint="opcional" error={undefined}>
                     <input id={`${base}-diet`} maxLength={200} value={draft.dietaryNotes} onChange={(event) => patch(draft.key, { dietaryNotes: event.target.value })} />
                   </PortalField>

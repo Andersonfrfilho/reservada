@@ -4,7 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { reservationCompanions, reservations } from '@/infra/database/schema';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
-import { isGender, resolveWelcome, type WelcomeInput } from '@/shared/booking/welcome';
+import { isGender, resolveBirthDate, resolveWelcome, type WelcomeInput } from '@/shared/booking/welcome';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 
 import { listAddonsByReservation, replaceReservationAddons } from './reservationAddons.queries';
@@ -23,7 +23,7 @@ const GUEST_EDITABLE_STATUSES: readonly ReservationStatus[] = ['pending', 'confi
 function fingerprint(companions: readonly (PreparedCompanion | CompanionRow)[]): string {
   return JSON.stringify(companions.map((companion) => [
     companion.position, companion.name, companion.ageGroup, companion.childAge, companion.dietaryNotes, companion.notes,
-    companion.documentKind ?? null, companion.documentValue ?? null, companion.phone ?? null, companion.gender ?? null,
+    companion.documentKind ?? null, companion.documentValue ?? null, companion.phone ?? null, companion.gender ?? null, companion.birthDate ?? null,
   ]));
 }
 
@@ -60,7 +60,7 @@ export class ReservationCompanionsService {
   // Same window as the companions: until the day of arrival, on a pending or confirmed reservation.
   async replaceWelcomeForGuest(params: {
     readonly tenantId: string; readonly guestAccountId: string; readonly reservationCode: string; readonly today: string;
-    readonly welcome: WelcomeInput & { readonly bookerGender?: string | null | undefined; readonly addonIds?: readonly string[] | undefined }; readonly ip: string | undefined;
+    readonly welcome: WelcomeInput & { readonly bookerGender?: string | null | undefined; readonly bookerBirthDate?: string | null | undefined; readonly addonIds?: readonly string[] | undefined }; readonly ip: string | undefined;
   }): Promise<WelcomeView> {
     const row = await this.findGuestReservation(params);
     if (!GUEST_EDITABLE_STATUSES.includes(row.status as ReservationStatus) || row.checkIn < params.today) throw new CompanionsLockedError();
@@ -68,11 +68,12 @@ export class ReservationCompanionsService {
     const { addonIds } = params.welcome;
     const addonChange = addonIds === undefined ? undefined : await resolveAddonChange({
       database: this.database, tenantId: row.tenantId, addonIds, kind: row.kind, packageId: row.packageId, occasionKind: welcome.occasionKind,
+      orderer: { birthDate: resolveBirthDate({ value: params.welcome.bookerBirthDate }) ?? row.bookerBirthDate, onDate: row.checkIn },
       storedIds: await this.addonIdsOf(row.id),
     });
     const bookerGender = params.welcome.bookerGender ?? null;
     if (bookerGender !== null && !isGender(bookerGender)) throw new ValidationError('Gênero inválido', { field: 'bookerGender' });
-    const [updated] = await this.database.update(reservations).set({ ...welcome, bookerGender, updatedAt: new Date() })
+    const [updated] = await this.database.update(reservations).set({ ...welcome, bookerGender, bookerBirthDate: resolveBirthDate({ value: params.welcome.bookerBirthDate }), updatedAt: new Date() })
       .where(and(eq(reservations.tenantId, row.tenantId), eq(reservations.id, row.id))).returning();
     if (addonChange) await replaceReservationAddons({ executor: this.database, tenantId: row.tenantId, reservationId: row.id, change: addonChange });
     await recordAudit({

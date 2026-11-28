@@ -64,7 +64,7 @@ export function createParticle(params: { readonly kind: ParticleKind; readonly r
     kind,
     x: isButterfly ? (direction === 1 ? -0.04 : 1.04) : random(),
     y: isButterfly ? 0.2 + random() * 0.5 : isFromEdge ? 1.05 : random(),
-    size: kind === 'butterfly' ? 7 + random() * 3 : kind === 'mote' ? 1.2 + random() * 1.8 : 1.6 + random() * 1.6,
+    size: kind === 'butterfly' ? 10 + random() * 4 : kind === 'mote' ? 1.2 + random() * 1.8 : 1.6 + random() * 1.6,
     phase: random() * Math.PI * 2,
     speed: isButterfly ? 0.05 + random() * 0.04 : 0.008 + random() * 0.014,
     drift: 0.03 + random() * 0.05,
@@ -99,6 +99,6 @@ export function stepParticle(particle: Particle, params: { readonly deltaSeconds
 // Fireflies and motes twinkle with their own phase; butterflies stay steady. Always faint so text contrast is untouched.
 export function particleAlpha(particle: Particle, level: number): number {
   const base = 0.18 + 0.22 * level;
-  if (particle.kind === 'butterfly') return base * 1.1;
+  if (particle.kind === 'butterfly') return 0.45 + 0.2 * level;
   return base * (0.4 + 0.6 * (0.5 + 0.5 * Math.sin(particle.phase * 2.3)));
 }

@@ -6,7 +6,7 @@ import { createParticle, MAX_PARTICLES, particleAlpha, particleBudget, pickParti
 const MAX_DEVICE_PIXEL_RATIO = 1.5;
 const MAX_FRAME_SECONDS = 0.1;
 const GLOW_TOKEN = '--amber';
-const BUTTERFLY_TOKEN = '--teal';
+const BUTTERFLY_TOKEN = '--peach';
 
 export type AmbientMotionProps = {
   readonly isActive: boolean;
@@ -65,7 +65,7 @@ function AmbientMotionCanvas({ readRms }: Pick<AmbientMotionProps, 'readRms'>): 
     const canvas: HTMLCanvasElement = maybeCanvas;
     const context: CanvasRenderingContext2D = drawing;
     const kind = pickParticleKind(isDarkScheme());
-    const colors: Colors = { glow: readToken(GLOW_TOKEN, '#f3b13f'), butterfly: readToken(BUTTERFLY_TOKEN, '#1f8a8c') };
+    const colors: Colors = { glow: readToken(GLOW_TOKEN, '#f3b13f'), butterfly: readToken(BUTTERFLY_TOKEN, '#f7c8b4') };
     const particles: Particle[] = [];
     let level = 0;
     let lastTime = performance.now();

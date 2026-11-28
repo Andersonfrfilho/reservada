@@ -223,4 +223,6 @@ export type StaffUser = {
   lastLoginAt: string | null;
   // Short-lived signed URL; null = no photo (the screen shows the initial).
   avatarUrl: string | null;
+  isEmailVerified: boolean;
+  isPhoneVerified: boolean;
 };

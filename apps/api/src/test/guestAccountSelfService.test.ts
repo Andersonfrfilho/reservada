@@ -285,7 +285,7 @@ describe('envio do código por modelo do WhatsApp e SMS (ligados só com credenc
     const service = context.application.services.guestPhoneVerification;
     const tenant = await context.application.services.tenantsService.findBySlug(SLUG);
     const sent: string[] = [];
-    service.senders.sms = { send: async ({ code }) => { sent.push(code); return true; } };
+    service.senders.sms = { channel: 'sms', send: async ({ code }) => { sent.push(code); return { outcome: 'sent' }; } };
     const setMethod = (method: string) => context.application.services.tenantsService.mutateSiteSettings({ tenantId: tenant.id, actorId: undefined, ip: 'test', mutate: async (current) => ({ ...current, phoneVerificationMethod: method }) });
     try {
       expect((await context.request({ method: 'GET', path: '/v1/company/phone-verification', token: ownerToken })).body['data']).toMatchObject({ options: expect.arrayContaining([expect.objectContaining({ id: 'sms', isAvailable: true })]) });
@@ -300,7 +300,7 @@ describe('envio do código por modelo do WhatsApp e SMS (ligados só com credenc
       expect(typed.status).toBe(204);
       expect((await me(guest)).phoneVerified).toBe(true);
 
-      service.senders.sms = { send: async () => false };
+      service.senders.sms = { channel: 'sms', send: async () => ({ outcome: 'retriable', errorCode: 'FAILED' }) };
       const other = await newGuest();
       const failed = dataOf<{ verification: { isSent: boolean; inbound?: { message: string } } }>((await guestPost(other, 'me/phone', { currentPassword: GUEST_TEST_PASSWORD, phone: `(11) 9${String(1000 + counter)}-${String(8000 + counter)}`, cpf: other.cpf })).body);
       expect(failed.verification.isSent).toBe(false);

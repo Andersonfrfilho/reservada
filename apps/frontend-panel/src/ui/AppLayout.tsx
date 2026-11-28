@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { Suspense, useEffect, useRef, type ReactNode } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 
 import { useAuth } from '@/auth/AuthContext';
 import { ROLE_LABEL } from '@/lib/labels';
@@ -36,11 +36,11 @@ export function AppLayout(): ReactNode {
         <header className="topbar">
           <div className="topbar-title">
             <span className="topbar-place"><BrandImage variant="mark" className="tenant-mark" alt="" />{staff.tenant.name}</span>
-            <h1>{current?.label ?? 'Painel'}</h1>
+            <h1>{current?.label ?? (location.pathname === '/perfil' ? 'Meu perfil' : 'Painel')}</h1>
           </div>
           <div className="user">
             <NotificationCenter />
-            <span className="user-name" title={ROLE_LABEL[staff.role]}>{firstName}</span>
+            <Link className="user-name" to="/perfil" title={`${ROLE_LABEL[staff.role]} · Meu perfil`}>{firstName}</Link>
             <OwnAvatar name={staff.name} />
             <button type="button" className="user-signout" onClick={() => void signOut()} aria-label="Sair" title="Sair"><Icon name="out" /></button>
           </div>

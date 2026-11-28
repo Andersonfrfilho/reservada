@@ -3,6 +3,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { canonicalPhone, normalizePhone } from '@/shared/text/formatters';
 
+export const BRAZIL_MOBILE = /^55\d{2}9\d{8}$/;
+
 // Same digits the account stores: country code + ninth digit, so both ways of typing a mobile land on one account.
 export function canonicalGuestPhone(raw: string): string | undefined {
   const phone = normalizePhone(raw);

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 
+import type { PhoneVerificationConfig } from '@adatechnology/user-contracts';
+import { buildInboundPattern, listPhoneVerificationMethods, resolvePhoneVerificationMethod } from '@adatechnology/user-module';
 import { and, eq } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
@@ -26,7 +28,13 @@ export type PendingOffer = { readonly challengeId: string; readonly maskedName: 
 export type InboundOutcome = { readonly outcome: 'ignored' | 'verified' | 'rejected'; readonly guestId?: string };
 
 // "Confirmar meu número: 482 913" in any case and with or without the accent; group 1 is the code.
-const INBOUND_PATTERN = /confirmar\s+meu\s+n[uú]mero\s*:?\s*([0-9][0-9\s.-]{2,14})/i;
+const INBOUND_PATTERN = buildInboundPattern(INBOUND_MESSAGE_PREFIX);
+
+const UNAVAILABLE_REASON: Readonly<Record<PhoneVerificationMethod, string>> = {
+  'whatsapp-inbound': 'Informe o WhatsApp da empresa em Redes sociais',
+  'whatsapp-template': 'Modelo de autenticação da Meta ainda não configurado',
+  sms: 'Sem credenciais de SMS',
+};
 
 export function hashPhoneCode(params: { readonly code: string; readonly guestId: string; readonly phone: string; readonly secret: string }): string {
   return createHmac('sha256', params.secret).update(`${params.guestId}:${params.phone}:${params.code}`).digest('hex');
@@ -48,28 +56,31 @@ export class GuestPhoneVerificationService {
 
   constructor(private readonly database: Database, private readonly challenges: GuestChallengesService, private readonly tenants: TenantsService, private readonly secret: string) {}
 
+  // Which methods exist and which one applies is the SDK's rule (`listPhoneVerificationMethods`); the copy stays the product's.
   async listMethods(tenantId: string): Promise<{ readonly selected: PhoneVerificationMethod; readonly options: PhoneVerificationOption[] }> {
     const tenant = await this.tenants.findById(tenantId);
-    const whatsapp = tenant.siteSettings.socialLinks.whatsapp;
-    const options: PhoneVerificationOption[] = [
-      whatsapp ? { id: PHONE_VERIFICATION_METHOD.WHATSAPP_INBOUND, label: PHONE_VERIFICATION_METHOD_LABEL['whatsapp-inbound'], isAvailable: true }
-        : { id: PHONE_VERIFICATION_METHOD.WHATSAPP_INBOUND, label: PHONE_VERIFICATION_METHOD_LABEL['whatsapp-inbound'], isAvailable: false, reason: 'Informe o WhatsApp da empresa em Redes sociais' },
-      this.senders['whatsapp-template'] ? { id: PHONE_VERIFICATION_METHOD.WHATSAPP_TEMPLATE, label: PHONE_VERIFICATION_METHOD_LABEL['whatsapp-template'], isAvailable: true }
-        : { id: PHONE_VERIFICATION_METHOD.WHATSAPP_TEMPLATE, label: PHONE_VERIFICATION_METHOD_LABEL['whatsapp-template'], isAvailable: false, reason: 'Modelo de autenticação da Meta ainda não configurado' },
-      this.senders.sms ? { id: PHONE_VERIFICATION_METHOD.SMS, label: PHONE_VERIFICATION_METHOD_LABEL.sms, isAvailable: true }
-        : { id: PHONE_VERIFICATION_METHOD.SMS, label: PHONE_VERIFICATION_METHOD_LABEL.sms, isAvailable: false, reason: 'Sem credenciais de SMS' },
-    ];
+    const listed = listPhoneVerificationMethods({ config: this.verificationConfig(tenant.siteSettings.socialLinks.whatsapp), senders: Object.values(this.senders) });
+    const options = listed.map((option): PhoneVerificationOption => {
+      const id = option.id as PhoneVerificationMethod;
+      return { id, label: PHONE_VERIFICATION_METHOD_LABEL[id], isAvailable: option.isAvailable, ...(option.isAvailable ? {} : { reason: UNAVAILABLE_REASON[id] }) };
+    });
     const stored = tenant.siteSettings.phoneVerificationMethod;
     const isKnown = options.some((option) => option.id === stored);
     return { selected: isKnown ? (stored as PhoneVerificationMethod) : DEFAULT_PHONE_VERIFICATION_METHOD, options };
   }
 
   async resolve(tenantId: string): Promise<{ readonly method: PhoneVerificationMethod; readonly isFallback: boolean; readonly whatsappNumber: string | undefined }> {
-    const { selected, options } = await this.listMethods(tenantId);
     const tenant = await this.tenants.findById(tenantId);
-    const available = options.filter((option) => option.isAvailable).map((option) => option.id);
-    const method = available.includes(selected) ? selected : (available[0] ?? DEFAULT_PHONE_VERIFICATION_METHOD);
-    return { method, isFallback: method !== selected, whatsappNumber: tenant.siteSettings.socialLinks.whatsapp || undefined };
+    const whatsappNumber = tenant.siteSettings.socialLinks.whatsapp || undefined;
+    const { selected } = await this.listMethods(tenantId);
+    const resolved = resolvePhoneVerificationMethod({ selected, config: this.verificationConfig(whatsappNumber), senders: Object.values(this.senders) });
+    const method = (resolved.method ?? DEFAULT_PHONE_VERIFICATION_METHOD) as PhoneVerificationMethod;
+    return { method, isFallback: method !== selected, whatsappNumber };
+  }
+
+  // Inbound is on while the company has a WhatsApp number to receive the message at.
+  private verificationConfig(whatsappNumber: string | undefined): PhoneVerificationConfig {
+    return { hashSecret: this.secret, ...(whatsappNumber ? { inbound: {} } : {}) };
   }
 
   // The code is shown to the signed-in owner only, inside the ready message; the database keeps just its hash.
@@ -88,7 +99,9 @@ export class GuestPhoneVerificationService {
     const inbound = { code, message: `${INBOUND_MESSAGE_PREFIX} ${code}`, whatsappNumber: resolved.whatsappNumber };
     const sender = resolved.method === PHONE_VERIFICATION_METHOD.WHATSAPP_INBOUND ? undefined : this.senders[resolved.method];
     if (!sender) return { method: resolved.method, isFallback: resolved.isFallback, inbound };
-    const isSent = await sender.send({ code, destination: params.phone, expiresInSeconds: PHONE_CODE_TTL_SECONDS }).catch(() => false);
+    const delivery = await sender.send({ code, destination: params.phone, channel: sender.channel, expiresInSeconds: PHONE_CODE_TTL_SECONDS, userId: params.guestId, companyId: params.tenantId })
+      .catch((): { readonly outcome: 'retriable' } => ({ outcome: 'retriable' }));
+    const isSent = delivery.outcome === 'sent';
     // A failed delivery still leaves the free way open: the same code can be sent from the guest's own WhatsApp.
     return { method: resolved.method, isFallback: resolved.isFallback, isSent, ...(isSent ? {} : { inbound }) };
   }

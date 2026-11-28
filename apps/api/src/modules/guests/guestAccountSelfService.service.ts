@@ -19,14 +19,13 @@ import type { GuestPasswordAuthService } from './guestPasswordAuth.service';
 import type { GuestChallengesService } from './guestChallenges.service';
 import { PASSWORD_PROBLEM_MESSAGE, findPasswordProblem, hashGuestPassword, verifyGuestPassword } from './guestPassword';
 import type { GuestPhoneVerificationService, PhoneVerificationStart } from './guestPhoneVerification.service';
-import { canonicalGuestPhone, hashGuestCpf, lastCpfDigits } from './guestIdentity';
+import { BRAZIL_MOBILE, canonicalGuestPhone, hashGuestCpf, lastCpfDigits } from './guestIdentity';
 import { CurrentPasswordInvalidError, GuestEmailAlreadyUsedError, GuestPhoneAlreadyUsedError, InvalidOrExpiredLinkError, PhoneInvalidError, WeakPasswordError } from './guests.errors';
 import { toGuestMe, type GuestMe, type GuestRow, type GuestsService } from './guests.service';
 import { normalizeCpf } from '@/shared/text/cpf';
 
 const CONFIRM_EMAIL_CHANGE_PATH = '/conta/confirmar-novo-email';
 const TOKEN_QUERY = 'token';
-const BRAZIL_MOBILE = /^55\d{2}9\d{8}$/;
 const RESERVATION_CODES_LIMIT = 5;
 
 export type StaffGuestAccountView = { readonly isEmailVerified: boolean; readonly isPhoneVerified: boolean; readonly isLocked: boolean; readonly maskedCpf: string | null; readonly reservationCodes: readonly string[] };

@@ -708,5 +708,57 @@
   ],
   "calendar": false,
   "hasButton": true
+ },
+ {
+  "key": "mail.account.staff-email-change-confirmation",
+  "file": "account-staff-email-change-confirmation.html",
+  "label": "E-mail: confirme seu novo e-mail do painel",
+  "description": "Enviado ao NOVO endereço quando alguém da equipe pede para trocar o e-mail do próprio acesso.",
+  "subject": "Confirme seu novo e-mail",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "name",
+    "description": "Nome de quem pediu",
+    "example": "Ana"
+   },
+   {
+    "name": "expiresText",
+    "description": "Validade do link",
+    "example": "24 horas"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.account.staff-email-changed",
+  "file": "account-staff-email-changed.html",
+  "label": "E-mail: o e-mail do seu acesso foi alterado",
+  "description": "Enviado ao endereço ANTIGO depois que a troca de e-mail do acesso é confirmada.",
+  "subject": "O e-mail do seu acesso foi alterado",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "name",
+    "description": "Nome de quem trocou",
+    "example": "Ana"
+   },
+   {
+    "name": "newEmailMasked",
+    "description": "E-mail novo, parcialmente oculto",
+    "example": "a***@e***.com"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
  }
 ]

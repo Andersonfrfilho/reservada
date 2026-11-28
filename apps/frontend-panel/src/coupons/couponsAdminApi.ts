@@ -33,7 +33,7 @@ function toQuery(params: Record<string, string | number | boolean | undefined>):
 function recordQuery(params: Partial<ListRecordsParams>): Record<string, string | number | boolean | undefined> {
   return {
     page: params.page, pageSize: params.pageSize, search: params.search, order: params.order,
-    status: params.statuses?.join(','), unassigned: params.unassigned === true ? true : undefined,
+    status: params.statuses?.join(','), unassigned: params.unassigned === true ? true : undefined, from: params.from, to: params.to,
   };
 }
 
@@ -57,4 +57,15 @@ export const couponsAdminApi: CouponsAdminApi = {
     const response = await send({ url: `${CAMPAIGNS_URL}/${request.campaignId}/${segment}/export${toQuery({ ...recordQuery(request.filters), format: request.format })}` });
     return response.blob();
   },
+};
+
+const READ_ONLY_MESSAGE = 'Seu perfil só consulta as campanhas.';
+
+// The front desk only reads campaigns and their contacts: no other method, no export (the module refuses them as well).
+export const couponsReadOnlyApi: CouponsAdminApi = {
+  listCampaigns: couponsAdminApi.listCampaigns,
+  getCampaign: couponsAdminApi.getCampaign,
+  listLeads: async (campaignId, params) => (await send({ url: `${CAMPAIGNS_URL}/${campaignId}/leads${toQuery(recordQuery(params))}` })).json(),
+  createCampaign: () => Promise.reject(new Error(READ_ONLY_MESSAGE)),
+  updateCampaign: () => Promise.reject(new Error(READ_ONLY_MESSAGE)),
 };

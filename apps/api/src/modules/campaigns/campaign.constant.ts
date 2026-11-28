@@ -12,6 +12,10 @@ export const LEAD_CONSENT_TEXT = 'Aceito o uso dos meus dados para receber o cup
 export const COUPONS_BASE_PATH = '/v1/coupons';
 export const COUPONS_ADMIN_SCOPE = 'coupons:admin';
 // Nobody holds it: redeeming over HTTP is for a backend caller, and the reservation service uses the module directly.
+// Front desk (customers:read): list campaigns and their contacts, nothing else.
+export const COUPONS_LEADS_READ_SCOPE = 'coupons:leads:read';
 export const COUPONS_SERVICE_SCOPE = 'coupons:service';
 // A reservation price is only known after the package rules ran, so the coupon check uses a price no minimum subtotal would refuse.
 export const COUPON_PROBE_ITEM = { productId: 'booking', priceCents: 100_000_000, quantity: 1 } as const;
+// The coupon module's opaque order reference for a reservation or quote request.
+export const BOOKING_ORDER_KIND = 'reservation';

@@ -245,7 +245,7 @@ export type PublicCampaign = {
   readonly capturesLeads: boolean;
 };
 export type CouponLeadBody = { readonly name: string; readonly phone: string; readonly email: string; readonly acceptsPrivacy: true };
-export type CouponGrant = { readonly couponCode: string; readonly discountPercent: number; readonly validTo: string | null };
+export type CouponGrant = { readonly outcome: 'created' | 'already-registered'; readonly couponCode: string | null; readonly discountPercent: number; readonly validTo: string | null };
 export type CouponCheck = { readonly couponCode: string; readonly discountPercent: number };
 
 export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' };

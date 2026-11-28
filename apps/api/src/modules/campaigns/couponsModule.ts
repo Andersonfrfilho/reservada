@@ -3,10 +3,8 @@ import { createCouponModule, createCouponRoutes, type CouponModule } from '@adat
 import { createModuleFetchRouter, type ModuleFetchRouter } from '@adatechnology/module-http/fetch';
 import type { CustomerModule } from '@adatechnology/customer-module';
 import type { UserModule } from '@adatechnology/user-module';
-import { eq } from 'drizzle-orm';
 
-import { couponDatabase, type Database } from '@/infra/database/connection';
-import { couponCampaigns } from '@/infra/database/schema';
+import type { Database } from '@/infra/database/connection';
 import { addCustomerTag } from '@/modules/customers/customerAnnotations.routes';
 import type { CustomersSyncService } from '@/modules/customers/customersSync.service';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
@@ -16,7 +14,7 @@ import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 import { BUSINESS_TIME_ZONE } from '@/shared/time/dates';
 
-import { COUPONS_ADMIN_SCOPE, COUPONS_BASE_PATH, COUPONS_SERVICE_SCOPE, DEFAULT_LEAD_TAG } from './campaign.constant';
+import { COUPONS_ADMIN_SCOPE, COUPONS_BASE_PATH, COUPONS_LEADS_READ_SCOPE, COUPONS_SERVICE_SCOPE } from './campaign.constant';
 import { toLocalDates } from './campaignWindow';
 
 const BEARER_PREFIX = 'Bearer ';
@@ -42,22 +40,16 @@ export type CouponsModuleDependencies = {
   readonly sendCouponMail: (mail: CouponMail) => Promise<void>;
 };
 
-// Campaigns created before the module kept their customer tag in the old table (same id); new ones use the default.
-async function leadTagOf(params: { readonly database: Database; readonly campaignId: string }): Promise<string> {
-  const [legacy] = await params.database.select({ leadTag: couponCampaigns.leadTag }).from(couponCampaigns).where(eq(couponCampaigns.id, params.campaignId));
-  return legacy?.leadTag ?? DEFAULT_LEAD_TAG;
-}
-
 // Module without the follow-up (customer link, tag, e-mail): the tenant-pack import and the demo data write campaigns and contacts, never notify.
 export function createBareCouponModule(database: Database): CouponModule {
-  return createCouponModule({ db: couponDatabase, config: { phoneCountryCode: COUNTRY_CODE }, hooks: { onExported: () => undefined } });
+  return createCouponModule({ db: database, config: { phoneCountryCode: COUNTRY_CODE }, hooks: { onExported: () => undefined } });
 }
 
 export function createReservadaCouponModule(dependencies: CouponsModuleDependencies): CouponModule {
   const { database, customers, customersSync } = dependencies;
   return createCouponModule({
-    db: couponDatabase,
-    config: { phoneCountryCode: COUNTRY_CODE, adminScopes: [COUPONS_ADMIN_SCOPE], serviceScopes: [COUPONS_SERVICE_SCOPE] },
+    db: database,
+    config: { phoneCountryCode: COUNTRY_CODE, adminScopes: [COUPONS_ADMIN_SCOPE], serviceScopes: [COUPONS_SERVICE_SCOPE], leadReadScopes: [COUPONS_LEADS_READ_SCOPE] },
     providers: {
       logger,
       customerIdentity: {
@@ -77,10 +69,9 @@ export function createReservadaCouponModule(dependencies: CouponsModuleDependenc
       },
     },
     hooks: {
-      onLeadCaptured: async ({ lead, campaign }) => {
-        if (!lead.customerRef) return;
-        const tag = await leadTagOf({ database, campaignId: campaign.id });
-        await addCustomerTag({ customers, tenantId: lead.companyId, customerId: lead.customerRef, tag }).catch((error: unknown) => logger.warn('campaign lead tag failed', { leadId: lead.id, error: describeError(error) }));
+      onLeadCaptured: async ({ lead, leadTag }) => {
+        if (!lead.customerRef || !leadTag) return;
+        await addCustomerTag({ customers, tenantId: lead.companyId, customerId: lead.customerRef, tag: leadTag }).catch((error: unknown) => logger.warn('campaign lead tag failed', { leadId: lead.id, error: describeError(error) }));
       },
       onExported: (event) => recordAudit({
         executor: database, tenantId: event.companyId, actorId: event.userId, action: AUDIT_ACTION.LIST_EXPORTED, targetKind: 'export',
@@ -117,8 +108,11 @@ export function buildCouponsHttp(params: { readonly coupons: CouponModule; reado
         const authorization = headers['authorization'];
         if (!authorization?.startsWith(BEARER_PREFIX)) return undefined;
         const claims = await params.userModule.verifyAccessToken(authorization.slice(BEARER_PREFIX.length));
-        if (!claims?.companyId || !hasPermission({ role: toStaffRole(claims.role), permission: PERMISSION.SETTINGS_MANAGE })) return undefined;
-        return { companyId: claims.companyId, userId: claims.sub, scopes: [COUPONS_ADMIN_SCOPE] };
+        if (!claims?.companyId) return undefined;
+        const role = toStaffRole(claims.role);
+        if (hasPermission({ role, permission: PERMISSION.SETTINGS_MANAGE })) return { companyId: claims.companyId, userId: claims.sub, scopes: [COUPONS_ADMIN_SCOPE] };
+        if (hasPermission({ role, permission: PERMISSION.CUSTOMERS_READ })) return { companyId: claims.companyId, userId: claims.sub, scopes: [COUPONS_LEADS_READ_SCOPE] };
+        return undefined;
       },
     },
   });

@@ -83,7 +83,7 @@ export function App(): ReactNode {
           <Route path="horario" element={<Navigate to="/empresa#horario" replace />} />
           <Route path="empresa" element={<Protected permission="settings:manage"><CompanyPage /></Protected>} />
           <Route path="site" element={<Protected permission="settings:manage"><SitePage /></Protected>} />
-          <Route path="campanhas" element={<Protected permission="settings:manage"><CampaignsPage /></Protected>} />
+          <Route path="campanhas" element={<Protected permission="customers:read"><CampaignsPage /></Protected>} />
           <Route path="usuarios" element={<Protected permission="staff:manage"><StaffPage /></Protected>} />
           <Route path="privacidade" element={<Protected permission="customers:write"><PrivacyPage /></Protected>} />
           <Route path="atividade" element={<Protected permission="audit:read"><AuditPage /></Protected>} />

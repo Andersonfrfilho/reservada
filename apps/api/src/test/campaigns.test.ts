@@ -13,7 +13,7 @@ import { readAnnotations } from '@/modules/customers/customerAnnotations.routes'
 import { toCustomerPhone } from '@/modules/customers/customersSync.service';
 import { AUDIT_ACTION } from '@/modules/staff/shared/audit';
 import { setLogSink } from '@/shared/logging/logger';
-import { addDaysToIso } from '@/shared/time/dates';
+import { addDaysToIso, readLocalClock } from '@/shared/time/dates';
 
 import { buildValidCpf } from './cpfFixture';
 import { listOutbox, markedSubject, settleMail, waitForMail } from './mailSupport';
@@ -30,7 +30,7 @@ const EVENT_DAY = '2033-02-11';
 const EVENT_PRICE_CENTS = 380_000;
 
 type CampaignBody = { id: string; fixedCode: string | null; isActive: boolean; isAutomatic: boolean; discount: { value: number } };
-type LeadBody = { couponCode: string; discountPercent: number; validTo: string | null };
+type LeadBody = { outcome: string; couponCode: string | null; discountPercent: number; validTo: string | null };
 
 let context: TestContext;
 let ownerToken: string;
@@ -38,8 +38,9 @@ let tenantId = '';
 let packageId = '';
 let counter = 0;
 
+// The company's day (São Paulo): the campaign window is in that time zone, so the UTC date is a day ahead at night.
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return readLocalClock({ now: new Date(), timezone: 'America/Sao_Paulo' }).date;
 }
 
 function daysFromToday(days: number): string {
@@ -49,13 +50,15 @@ function daysFromToday(days: number): string {
 function campaignInput(overrides: Record<string, unknown> = {}) {
   const input = {
     title: 'Ganhe desconto', text: 'Cadastre-se e receba o cupom.', discountPercent: 20, validFrom: daysFromToday(-2),
-    validTo: daysFromToday(20), couponCode: 'BEMVINDO20', isActive: true, isAutomatic: false, terms: 'Não cumulativo.', ...overrides,
-  } as { title: string; text: string; discountPercent: number; validFrom: string | null; validTo: string | null; couponCode: string; isActive: boolean; isAutomatic: boolean; terms: string };
+    validTo: daysFromToday(20), couponCode: 'BEMVINDO20', isActive: true, isAutomatic: false, terms: 'Não cumulativo.', leadTag: DEFAULT_LEAD_TAG, usageLimitTotal: null, ...overrides,
+  } as { title: string; text: string; discountPercent: number; validFrom: string | null; validTo: string | null; couponCode: string; isActive: boolean; isAutomatic: boolean; terms: string; leadTag: string | null; usageLimitTotal: number | null };
   return {
     name: input.title || 'Campanha', title: input.title, text: input.text, terms: input.terms, isActive: input.isActive, isAutomatic: input.isAutomatic,
     ...toModuleWindow({ validFrom: input.validFrom, validTo: input.validTo, timezone: 'America/Sao_Paulo' }),
+    usageLimitTotal: input.usageLimitTotal,
     discount: { kind: 'percent', value: input.discountPercent, maxDiscountCents: null, minSubtotalCents: null },
     ...(input.couponCode === '' ? {} : { fixedCode: input.couponCode }),
+    leadTag: input.leadTag,
     leadCapture: { enabled: !input.isAutomatic, fields: { name: 'optional', phone: 'required', email: 'required' }, consentText: LEAD_CONSENT_TEXT },
   };
 }
@@ -172,7 +175,7 @@ describe('lead capture', () => {
     const created = await requestCoupon(contact);
     setLogSink(undefined);
     expect(created.status).toBe(201);
-    expect(dataOf<LeadBody>(created.body)).toMatchObject({ couponCode: 'BEMVINDO20', discountPercent: 20 });
+    expect(dataOf<LeadBody>(created.body)).toMatchObject({ outcome: 'created', couponCode: 'BEMVINDO20', discountPercent: 20 });
     const logged = lines.join('\n');
     expect(logged).not.toContain(contact.email);
     expect(logged).not.toContain(contact.phone.replace(/\D/g, ''));
@@ -189,8 +192,8 @@ describe('lead capture', () => {
     const samePhone = await requestCoupon({ ...nextContact(), phone: first.phone });
     const sameEmail = await requestCoupon({ ...nextContact(), email: first.email.toUpperCase() });
     for (const answer of [samePhone, sameEmail]) {
-      expect(answer.status).toBe(201);
-      expect(dataOf<LeadBody>(answer.body).couponCode).toBe('BEMVINDO20');
+      expect(answer.status).toBe(200);
+      expect(dataOf<LeadBody>(answer.body)).toMatchObject({ outcome: 'already-registered', couponCode: 'BEMVINDO20' });
     }
     const byPhone = await context.request({ method: 'GET', path: `${CAMPAIGNS_PATH}/${await firstCampaignId()}/leads?search=${first.phone.replace(/\D/g, '').slice(-8)}`, token: ownerToken });
     expect((byPhone.body['pagination'] as { total: number }).total).toBe(1);
@@ -213,7 +216,7 @@ describe('lead capture', () => {
     const repeated = nextContact();
     const byPhone: number[] = [];
     for (let attempt = 0; attempt < 4; attempt += 1) byPhone.push((await requestCoupon({ ...nextContact(), phone: repeated.phone, ip: `phone-flood-${attempt}` })).status);
-    expect(byPhone).toEqual([201, 201, 201, 429]);
+    expect(byPhone).toEqual([201, 200, 200, 429]);
   });
 
   test('e-mails the coupon from the model, once per person, with the code alone in monospace and nothing but the lead as recipient', async () => {
@@ -316,5 +319,90 @@ describe('coupon validation and booking', () => {
     await saveCampaign();
     expect((await database.select({ id: reservations.id }).from(reservations)).length).toBe(reservationsBefore);
     expect((await database.select({ id: guestAccounts.id }).from(guestAccounts)).length).toBe(accountsBefore);
+  });
+});
+
+describe('coupon uses on reservations', () => {
+  type RedemptionBody = { orderRef: { kind: string; id: string }; status: string; discountCents: number; subtotalCents: number };
+
+  async function redemptionOf(reservationId: string): Promise<RedemptionBody | undefined> {
+    const listed = await context.request({ method: 'GET', path: `${CAMPAIGNS_PATH}/${await firstCampaignId()}/redemptions?pageSize=100`, token: ownerToken });
+    return dataOf<RedemptionBody[]>(listed.body).find((redemption) => redemption.orderRef.id === reservationId);
+  }
+
+  async function bookAndFind(couponCode: string | undefined, path = 'reservation-requests') {
+    const created = await bookEvent(couponCode, path);
+    expect(created.status).toBe(201);
+    const [row] = await database.select().from(reservations).where(eq(reservations.code, dataOf<{ code: string }>(created.body).code));
+    return row as NonNullable<typeof row>;
+  }
+
+  function setStatus(reservationId: string, status: string) {
+    return context.request({ method: 'POST', path: `/v1/reservations/${reservationId}/status`, token: ownerToken, body: { status, note: '' } });
+  }
+
+  test('a request redeems the coupon with the module discount, refusing or cancelling gives the use back and reopening takes it again', async () => {
+    await saveCampaign();
+    const row = await bookAndFind('BEMVINDO20');
+    expect(await redemptionOf(row.id)).toMatchObject({ orderRef: { kind: 'reservation' }, status: 'redeemed', discountCents: 76_000, subtotalCents: EVENT_PRICE_CENTS });
+    expect((await setStatus(row.id, 'refused')).status).toBe(200);
+    expect((await redemptionOf(row.id))?.status).toBe('released');
+    expect((await setStatus(row.id, 'pending')).status).toBe(200);
+    expect((await redemptionOf(row.id))?.status).toBe('redeemed');
+    expect((await setStatus(row.id, 'cancelled')).status).toBe(200);
+    expect((await redemptionOf(row.id))?.status).toBe('released');
+    expect((await setStatus(row.id, 'cancelled')).status).toBe(200);
+    expect((await redemptionOf(row.id))?.status).toBe('released');
+  });
+
+  test('a quote request has no price to discount so it takes no use, and a booking without a coupon redeems nothing', async () => {
+    const quote = await bookAndFind('BEMVINDO20', 'quote-requests');
+    expect(quote).toMatchObject({ couponCode: 'BEMVINDO20', estimatedPriceCents: null });
+    expect(await redemptionOf(quote.id)).toBeUndefined();
+    const plain = await bookAndFind(undefined);
+    expect(await redemptionOf(plain.id)).toBeUndefined();
+  });
+
+  test('a typed code past the campaign limit refuses the request; an automatic offer past it just does not apply', async () => {
+    const used = (await context.request({ method: 'GET', path: `${CAMPAIGNS_PATH}/${await firstCampaignId()}`, token: ownerToken }));
+    const total = dataOf<{ usageLimitTotal: number | null }>(used.body).usageLimitTotal;
+    expect(total).toBeNull();
+    const listed = await context.request({ method: 'GET', path: `${CAMPAIGNS_PATH}/${await firstCampaignId()}/redemptions?pageSize=100&status=redeemed`, token: ownerToken });
+    await saveCampaign({ usageLimitTotal: dataOf<unknown[]>(listed.body).length });
+    const reservationsBefore = (await database.select({ id: reservations.id }).from(reservations)).length;
+    expect((await bookEvent('BEMVINDO20')).status).toBe(400);
+    expect((await database.select({ id: reservations.id }).from(reservations)).length).toBe(reservationsBefore);
+    await saveCampaign({ usageLimitTotal: dataOf<unknown[]>(listed.body).length, isAutomatic: true });
+    const automatic = await bookAndFind(undefined);
+    expect(automatic).toMatchObject({ couponCode: null, couponDiscountPercent: null, discountedPriceCents: null });
+    await saveCampaign({ usageLimitTotal: null });
+  });
+
+  test('the front desk reads campaigns and their contacts by period, and nothing else', async () => {
+    await context.request({ method: 'POST', path: '/v1/staff', token: ownerToken, body: { name: 'Recepção Cupom', email: 'recepcao-cupom@teste.local', password: 'recepcao-123', role: 'front_desk' } });
+    const login = await context.request({ method: 'POST', path: '/v1/auth/login', body: { email: 'recepcao-cupom@teste.local', password: 'recepcao-123' }, ip: 'coupon-front-desk' });
+    const token = dataOf<{ accessToken: string }>(login.body).accessToken;
+    const campaignId = await firstCampaignId();
+    expect((await context.request({ method: 'GET', path: CAMPAIGNS_PATH, token })).status).toBe(200);
+    expect((await context.request({ method: 'GET', path: `${CAMPAIGNS_PATH}/${campaignId}/leads`, token })).status).toBe(200);
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString();
+    const future = await context.request({ method: 'GET', path: `${CAMPAIGNS_PATH}/${campaignId}/leads?from=${encodeURIComponent(tomorrow)}`, token });
+    expect(dataOf<unknown[]>(future.body)).toHaveLength(0);
+    expect((await context.request({ method: 'PATCH', path: `${CAMPAIGNS_PATH}/${campaignId}`, token, body: { isActive: false } })).status).toBe(403);
+    expect((await context.request({ method: 'GET', path: `${CAMPAIGNS_PATH}/${campaignId}/report`, token })).status).toBe(403);
+    expect((await context.request({ method: 'GET', path: `${CAMPAIGNS_PATH}/${campaignId}/leads/export?format=csv`, token })).status).toBe(403);
+  });
+
+  test('each campaign tags its own contacts: the legacy campaign kept its tag, a new one with none tags nothing', async () => {
+    await saveCampaign({ leadTag: 'cupom-primavera' });
+    const tagged = nextContact();
+    expect((await requestCoupon(tagged)).status).toBe(201);
+    const find = (contact: { phone: string }) => context.application.customers.repositories.customers.findByWhatsAppPhone({ companyId: tenantId, number: toCustomerPhone(`55${contact.phone.replace(/\D/g, '')}`) ?? '' });
+    expect(readAnnotations((await find(tagged))?.attributes).tags).toContain('cupom-primavera');
+    await saveCampaign({ leadTag: null });
+    const untagged = nextContact();
+    expect((await requestCoupon(untagged)).status).toBe(201);
+    expect(readAnnotations((await find(untagged))?.attributes).tags).not.toContain('cupom-primavera');
+    await saveCampaign();
   });
 });

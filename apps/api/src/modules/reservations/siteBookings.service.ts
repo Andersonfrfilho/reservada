@@ -62,6 +62,7 @@ export class SiteBookingsService {
     const { tenant, booking } = params;
     assertTableSlot({ tenant, date: booking.date, time: booking.time });
     const lines = await this.validateLines({ tenant, date: booking.date, time: booking.time, items: booking.items, isRequired: false });
+    let createdReservationId: string | undefined;
     const created = await this.database.transaction(async (transaction) => {
       const reservation = await this.reservationsService.create({
         executor: transaction, tenantId: tenant.id, channel: 'site', guestAccountId: params.guestAccountId, ip: params.ip,
@@ -72,6 +73,7 @@ export class SiteBookingsService {
           companions: booking.companions, reservedTime: booking.time, notes: booking.notes,
         },
       });
+      createdReservationId = reservation.id;
       if (lines.length === 0) return { reservation, orderId: undefined, orderCode: null };
       const contact = await this.contactsRepository.upsert({ executor: transaction, tenantId: tenant.id, phone: booking.guestPhone, name: booking.guestName });
       const order = await this.advanceOrdersService.create({
@@ -79,6 +81,10 @@ export class SiteBookingsService {
         customerName: booking.guestName, scheduledFor: booking.date, scheduledTime: booking.time, people: booking.people, notes: '', items: lines,
       });
       return { reservation, orderId: order.id, orderCode: order.code };
+    }).catch(async (error: unknown) => {
+      // The reservation rolled back with the order; the coupon use it took lives in the module's own connection.
+      if (createdReservationId) await this.reservationsService.releaseCoupon({ tenantId: tenant.id, reservationId: createdReservationId });
+      throw error;
     });
     await this.announce({ tenantId: tenant.id, reservation: created.reservation, orderId: created.orderId });
     return { code: created.reservation.code, status: created.reservation.status, orderCode: created.orderCode };

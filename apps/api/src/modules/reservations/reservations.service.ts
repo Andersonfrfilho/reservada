@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { randomUUID } from 'node:crypto';
+
 import { sessions } from '@adatechnology/meta-whatsapp-module';
 import { users } from '@adatechnology/user-module/schema';
 import { and, asc, count, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
@@ -9,6 +11,8 @@ import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
+import { describeError } from '@/shared/errors/describeError';
+import { createLogger } from '@/shared/logging/logger';
 import { NotFoundError, ReservationDatesUnavailableError, ValidationError } from '@/shared/errors/AppError';
 import { canonicalPhoneSql, formatPhone } from '@/shared/text/formatters';
 import { anyOf, buildOrderBy, type SortDirection } from '@/shared/http/listQuery';
@@ -84,13 +88,18 @@ export type ListReservationsParams = {
   readonly perPage: number;
 };
 
+type AppliedCoupon = { readonly couponCode: string | null; readonly discountPercent: number; readonly discountedPriceCents: number | null };
+
+const CLOSED_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'refused']);
+const logger = createLogger('reservations');
+
 type TenantReservation = { readonly tenantId: string; readonly reservationId: string };
 
 export class ReservationsService {
   // Plugged by the application: tells the team a request arrived (after the commit, never inside it).
   onCreated?: (tenantId: string, view: ReservationView) => Promise<void>;
   // Plugged by the application: where the coupon a booking typed (or the automatic campaign) is resolved. Absent (demo data), no discount applies.
-  campaigns?: Pick<CampaignSiteService, 'resolveCoupon' | 'findAutomatic'>;
+  campaigns?: Pick<CampaignSiteService, 'resolveCoupon' | 'findAutomatic' | 'redeemForBooking' | 'releaseBooking' | 'estimateBooking'>;
 
   constructor(
     private readonly database: Database,
@@ -112,16 +121,15 @@ export class ReservationsService {
     const companions = input.companions ?? [];
     if (companions.length > party.guests - 1) throw new CompanionsLimitExceededError({ maximum: party.guests - 1 });
     const { packageName } = prepared;
-    // The percent comes from the campaign, never from the form; an invalid coupon refuses the request (400) before anything is stored.
-    const coupon = input.couponCode ? await this.campaigns?.resolveCoupon({ tenantId: params.tenantId, code: input.couponCode })
-      : params.requestType === 'quote' ? undefined : await this.campaigns?.findAutomatic({ tenantId: params.tenantId });
-    const discountedPriceCents = coupon && prepared.estimatedPriceCents !== null ? applyDiscount({ priceCents: prepared.estimatedPriceCents, discountPercent: coupon.discountPercent }) : null;
     const contact = await this.contactsRepository.upsert({ executor, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
+    const reservationId = randomUUID();
+    const coupon = await this.redeemCoupon({ tenantId: params.tenantId, input, requestType: params.requestType, prepared, reservationId, customerRef: contact.phone });
+    const discountedPriceCents = coupon?.discountedPriceCents ?? null;
     const row = await insertWithUniqueCode({
       prefix: RESERVATION_CODE_PREFIX,
       insert: (code) => executor.transaction(async (savepoint) => {
         const [inserted] = await savepoint.insert(reservations).values({
-          tenantId: params.tenantId, code, contactId: contact.id, guestAccountId: params.guestAccountId ?? null,
+          id: reservationId, tenantId: params.tenantId, code, contactId: contact.id, guestAccountId: params.guestAccountId ?? null,
           channel: params.channel, kind: input.kind, requestType: params.requestType ?? 'reservation', packageId: input.packageId, packageName,
           guestName: input.guestName.trim(), guestPhone: contact.phone, guestEmail: input.guestEmail?.trim().toLowerCase() || null,
           checkIn: input.checkIn, checkOut: input.checkOut, guests: party.guests, adults: party.adults, children: party.children, childrenAges: [...party.childrenAges],
@@ -136,6 +144,9 @@ export class ReservationsService {
         await replaceReservationAddons({ executor: savepoint, tenantId: params.tenantId, reservationId: inserted.id, change: { keptIds: [], added: chosenAddons } });
         return inserted;
       }),
+    }).catch(async (error: unknown) => {
+      if (coupon) await this.campaigns?.releaseBooking({ tenantId: params.tenantId, reservationId });
+      throw error;
     });
     await recordAudit({
       executor, tenantId: params.tenantId, actorId: params.createdByStaffId ?? params.guestAccountId, ip: params.ip,
@@ -145,6 +156,61 @@ export class ReservationsService {
     const view = await this.toView({ tenantId: params.tenantId, row, executor });
     if (!params.executor) await this.announceCreated({ tenantId: params.tenantId, view });
     return view;
+  }
+
+  // The percent comes from the campaign, never from the form; an invalid typed coupon refuses the request (400) before anything is stored.
+  // An automatic offer the module cannot redeem any more (limit reached) simply does not apply.
+  private async redeemCoupon(params: {
+    readonly tenantId: string; readonly input: ReservationInput; readonly requestType: string | undefined;
+    readonly prepared: { readonly estimatedPriceCents: number | null }; readonly reservationId: string; readonly customerRef: string;
+  }): Promise<AppliedCoupon | undefined> {
+    const { campaigns } = this;
+    if (!campaigns) return undefined;
+    const isTyped = Boolean(params.input.couponCode);
+    const coupon = params.input.couponCode ? await campaigns.resolveCoupon({ tenantId: params.tenantId, code: params.input.couponCode })
+      : params.requestType === 'quote' ? undefined : await campaigns.findAutomatic({ tenantId: params.tenantId });
+    if (!coupon) return undefined;
+    try {
+      const { discountedPriceCents } = await campaigns.redeemForBooking({
+        tenantId: params.tenantId, coupon, reservationId: params.reservationId, packageId: params.input.packageId, priceCents: params.prepared.estimatedPriceCents, customerRef: params.customerRef,
+      });
+      return { couponCode: coupon.couponCode, discountPercent: coupon.discountPercent, discountedPriceCents };
+    } catch (error) {
+      if (isTyped || !(error instanceof ValidationError)) throw error;
+      return undefined;
+    }
+  }
+
+  // Refused or cancelled gives the use back; reopening takes it again. The team is the authority on a reopen, so a coupon that no longer redeems is logged, not refused.
+  private async syncCouponWithStatus(params: { readonly tenantId: string; readonly before: ReservationRow; readonly after: ReservationRow }): Promise<void> {
+    const { campaigns } = this;
+    const { before, after } = params;
+    if (!campaigns || after.couponDiscountPercent === null) return;
+    const wasClosed = CLOSED_STATUSES.has(before.status);
+    const isClosed = CLOSED_STATUSES.has(after.status);
+    if (isClosed && !wasClosed) {
+      await campaigns.releaseBooking({ tenantId: params.tenantId, reservationId: after.id });
+      return;
+    }
+    if (!wasClosed || isClosed) return;
+    const coupon = after.couponCode ? { couponCode: after.couponCode } : await campaigns.findAutomatic({ tenantId: params.tenantId });
+    if (!coupon) return;
+    await campaigns.redeemForBooking({
+      tenantId: params.tenantId, coupon, reservationId: after.id, packageId: after.packageId, priceCents: after.estimatedPriceCents, customerRef: after.guestPhone,
+    }).catch((error: unknown) => logger.warn('reopened reservation kept without its coupon use', { reservationId: after.id, error: describeError(error) }));
+  }
+
+  // The estimate after an edit: the module prices a coupon with a code; an automatic offer (no code) keeps the stored percent.
+  private async estimateDiscount(params: { readonly tenantId: string; readonly before: ReservationRow; readonly priceCents: number | null }): Promise<number | null> {
+    const { before, priceCents } = params;
+    if (before.couponDiscountPercent === null || priceCents === null) return null;
+    const quoted = before.couponCode && this.campaigns
+      ? await this.campaigns.estimateBooking({ tenantId: params.tenantId, couponCode: before.couponCode, packageId: before.packageId, priceCents }) : null;
+    return quoted ?? applyDiscount({ priceCents, discountPercent: before.couponDiscountPercent });
+  }
+
+  async releaseCoupon(params: TenantReservation): Promise<void> {
+    await this.campaigns?.releaseBooking(params);
   }
 
   async announceCreated(params: { readonly tenantId: string; readonly view: ReservationView }): Promise<void> {
@@ -206,6 +272,7 @@ export class ReservationsService {
     await this.ensureRoomForCompanions({ reservationId: params.reservationId, party });
     const { packageName } = prepared;
     const contact = await this.contactsRepository.upsert({ executor: this.database, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
+    const discountedPriceCents = await this.estimateDiscount({ tenantId: params.tenantId, before, priceCents: prepared.estimatedPriceCents });
     const [row] = await guardOverlap(() => this.database.update(reservations).set({
       kind: input.kind, packageId: input.packageId, packageName, guestName: input.guestName.trim(), guestPhone: contact.phone,
       contactId: contact.id, guestEmail: input.guestEmail?.trim().toLowerCase() || null, checkIn: input.checkIn,
@@ -213,8 +280,7 @@ export class ReservationsService {
       childrenMonths: [...party.childrenMonths], cribsNeeded: party.cribsNeeded, ...welcome,
       notes: input.notes.trim(), updatedAt: new Date(),
       priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
-      discountedPriceCents: before.couponDiscountPercent !== null && prepared.estimatedPriceCents !== null
-        ? applyDiscount({ priceCents: prepared.estimatedPriceCents, discountPercent: before.couponDiscountPercent }) : null,
+      discountedPriceCents,
     }).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).returning());
     if (!row) throw new NotFoundError('Reserva');
     await syncChildAges({ executor: this.database, reservationId: row.id, childrenAges: party.childrenAges });
@@ -234,6 +300,7 @@ export class ReservationsService {
       .set({ status: params.status, statusNote: params.note.trim(), updatedAt: new Date() })
       .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).returning());
     if (!row) throw new NotFoundError('Reserva');
+    await this.syncCouponWithStatus({ tenantId: params.tenantId, before: current, after: row });
     if (params.status === 'cancelled' || params.status === 'refused') {
       await this.database.update(reservationClaimTokens).set({ usedAt: new Date() })
         .where(and(eq(reservationClaimTokens.reservationId, row.id), isNull(reservationClaimTokens.usedAt)));

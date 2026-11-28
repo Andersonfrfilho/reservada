@@ -58,7 +58,7 @@ export function buildCampaignsRoutes(dependencies: CampaignsRoutesDependencies):
         leadContactLimiter.consume(`email:${context.body.email.toLowerCase()}`);
         const tenant = await tenantsService.findBySlug(context.params['slug'] ?? '');
         const result = await campaigns.captureLead({ tenantId: tenant.id, timezone: tenant.timezone, lead: { name: context.body.name, phone: canonical, email: context.body.email } });
-        return { status: 201, data: { couponCode: result.couponCode, discountPercent: result.discountPercent, validTo: result.validTo } };
+        return { status: result.outcome === 'created' ? 201 : 200, data: { outcome: result.outcome, couponCode: result.couponCode, discountPercent: result.discountPercent, validTo: result.validTo } };
       },
     }),
     defineRoute({
@@ -67,7 +67,8 @@ export function buildCampaignsRoutes(dependencies: CampaignsRoutesDependencies):
       handler: async (context) => {
         couponCheckLimiter.consume(context.ip);
         const tenant = await tenantsService.findBySlug(context.params['slug'] ?? '');
-        return { data: await campaigns.resolveCoupon({ tenantId: tenant.id, code: context.body.code }) };
+        const { couponCode, discountPercent } = await campaigns.resolveCoupon({ tenantId: tenant.id, code: context.body.code });
+        return { data: { couponCode, discountPercent } };
       },
     }),
   ];

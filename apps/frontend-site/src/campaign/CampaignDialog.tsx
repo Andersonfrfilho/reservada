@@ -7,10 +7,16 @@ import { formatDate } from '../lib/format';
 import { Icon } from '../showcase/components/Icon';
 import { PortalField } from '../showcase/components/PortalField';
 import { useScrollLock } from '../showcase/hooks/useScrollLock';
-import type { PublicCampaign } from '../api/types';
+import type { CouponGrant, PublicCampaign } from '../api/types';
 import { PrivacyPolicyNote } from '../legal/PrivacyPolicyNote';
 
 type CampaignDialogProps = { readonly campaign: PublicCampaign; readonly onClose: () => void };
+
+function describeOutcome(grant: CouponGrant): string {
+  const validity = grant.validTo === null ? '' : ` Vale até ${formatDate(grant.validTo)}.`;
+  if (grant.outcome === 'created') return `Também enviamos o cupom para o seu e-mail.${validity}`;
+  return `Este contato já estava cadastrado: o cupom foi enviado para o e-mail do primeiro pedido.${validity}`;
+}
 
 // Leaves the contact (WhatsApp, e-mail, optional name, LGPD consent) and gets the code on screen; the same code also goes by e-mail.
 export function CampaignDialog({ campaign, onClose }: CampaignDialogProps): ReactNode {
@@ -51,12 +57,16 @@ export function CampaignDialog({ campaign, onClose }: CampaignDialogProps): Reac
           <div className="checkout-stage">
             {grant !== undefined ? (
               <div className="success-panel" role="status">
-                <h3 tabIndex={-1}>Seu cupom de {grant.discountPercent}% de desconto</h3>
-                <p className="coupon-code" data-testid="coupon-code">{grant.couponCode}</p>
-                <div className="checkout-actions">
-                  <button type="button" className="btn btn-ghost" onClick={() => void handleCopy(grant.couponCode)}><Icon name="copy" /><span>{isCopied ? 'Copiado' : 'Copiar código'}</span></button>
-                </div>
-                <p className="portal-note"><Icon name="mail" /><span>Também enviamos o cupom para o seu e-mail.{grant.validTo === null ? '' : ` Vale até ${formatDate(grant.validTo)}.`} Digite o código no pedido de reserva ou de orçamento; a equipe confirma o valor final.</span></p>
+                <h3 tabIndex={-1}>{grant.outcome === 'created' ? `Seu cupom de ${grant.discountPercent}% de desconto` : 'Você já pediu este cupom'}</h3>
+                {grant.couponCode !== null && (
+                  <>
+                    <p className="coupon-code" data-testid="coupon-code">{grant.couponCode}</p>
+                    <div className="checkout-actions">
+                      <button type="button" className="btn btn-ghost" onClick={() => void handleCopy(grant.couponCode ?? '')}><Icon name="copy" /><span>{isCopied ? 'Copiado' : 'Copiar código'}</span></button>
+                    </div>
+                  </>
+                )}
+                <p className="portal-note" data-testid="coupon-outcome"><Icon name="mail" /><span>{describeOutcome(grant)} Digite o código no pedido de reserva ou de orçamento; a equipe confirma o valor final.</span></p>
                 {campaign.terms !== '' && <p className="portal-note"><Icon name="message" /><span>{campaign.terms}</span></p>}
                 <div className="checkout-actions"><button type="button" className="btn btn-primary" onClick={onClose}><Icon name="check" /><span>Concluir</span></button></div>
               </div>

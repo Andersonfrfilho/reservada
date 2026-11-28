@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import {
   CouponError, DISCOUNT_KIND, normalizeCouponCode, FIELD_REQUIREMENT, CODE_MODE, createCampaignSchema, updateCampaignSchema, cryptoRandomInt, generateCouponCode,
-  type Campaign, type PublicCampaign as ModulePublicCampaign,
+  type Campaign, type CaptureOutcome, type PublicCampaign as ModulePublicCampaign,
 } from '@adatechnology/coupon-contracts';
 import type { CouponModule } from '@adatechnology/coupon-module';
 
 import { ValidationError } from '@/shared/errors/AppError';
 
-import { CAMPAIGN_UNAVAILABLE_MESSAGE, COUPON_PROBE_ITEM, DEFAULT_CAMPAIGN_NAME, INVALID_COUPON_MESSAGE, LEAD_CONSENT_TEXT } from './campaign.constant';
+import { CAMPAIGN_UNAVAILABLE_MESSAGE, COUPON_PROBE_ITEM, BOOKING_ORDER_KIND, DEFAULT_CAMPAIGN_NAME, DEFAULT_LEAD_TAG, INVALID_COUPON_MESSAGE, LEAD_CONSENT_TEXT } from './campaign.constant';
 import { toLocalDates, toModuleWindow } from './campaignWindow';
 
 // What the site and the booking know about a campaign: the percent offer of the company, with dates as inclusive local days.
@@ -23,7 +23,10 @@ export type SiteCampaign = {
   readonly capturesLeads: boolean;
 };
 
-export type ValidCoupon = { readonly couponCode: string | null; readonly discountPercent: number };
+export type ValidCoupon = { readonly couponCode: string | null; readonly discountPercent: number; readonly campaignId: string };
+
+// `couponCode` is null when the person was already registered and the campaign has a personal code: the code is not repeated on screen.
+export type CapturedLead = { readonly outcome: CaptureOutcome; readonly couponCode: string | null; readonly discountPercent: number; readonly validTo: string | null };
 
 export type PackCampaignInput = {
   readonly title: string;
@@ -53,6 +56,34 @@ function toPackView(campaign: Campaign, timezone: string): PackCampaignView {
   };
 }
 
+// A coupon stored on a booking: the code, or for an automatic offer (no code) the campaign.
+export type BookingCouponTarget = { readonly couponCode: string | null; readonly campaignId?: string | undefined };
+
+export type BookingCouponParams = {
+  readonly tenantId: string;
+  readonly coupon: BookingCouponTarget;
+  readonly reservationId: string;
+  readonly packageId: string | null;
+  readonly priceCents: number | null;
+  readonly customerRef: string;
+};
+
+function bookingOrderRef(reservationId: string): { readonly kind: string; readonly id: string } {
+  return { kind: BOOKING_ORDER_KIND, id: reservationId };
+}
+
+function bookingCouponTarget(coupon: BookingCouponTarget): { readonly code?: string; readonly campaignId?: string } {
+  return coupon.couponCode ? { code: coupon.couponCode } : { ...(coupon.campaignId ? { campaignId: coupon.campaignId } : {}) };
+}
+
+function bookingItem(params: { readonly packageId: string | null; readonly priceCents: number | null }): { readonly productId: string; readonly priceCents: number; readonly quantity: number } {
+  return { productId: params.packageId ?? COUPON_PROBE_ITEM.productId, priceCents: params.priceCents ?? 0, quantity: 1 };
+}
+
+function toInvalidCouponError(error: unknown): unknown {
+  return error instanceof CouponError ? new ValidationError(INVALID_COUPON_MESSAGE, { field: 'couponCode' }) : error;
+}
+
 function toValidationError(error: unknown): unknown {
   return error instanceof CouponError ? new ValidationError(CAMPAIGN_UNAVAILABLE_MESSAGE) : error;
 }
@@ -68,21 +99,21 @@ export class CampaignSiteService {
     return chosen ? toSiteCampaign(chosen, params.timezone) : undefined;
   }
 
-  async captureLead(params: { readonly tenantId: string; readonly timezone: string; readonly lead: { readonly name: string | null; readonly phone: string; readonly email: string } }): Promise<ValidCoupon & { readonly validTo: string | null }> {
+  async captureLead(params: { readonly tenantId: string; readonly timezone: string; readonly lead: { readonly name: string | null; readonly phone: string; readonly email: string } }): Promise<CapturedLead> {
     const campaign = (await this.listOpenPercent(params.tenantId)).find((candidate) => candidate.leadCapture.enabled);
     if (!campaign) throw new ValidationError(CAMPAIGN_UNAVAILABLE_MESSAGE);
     const result = await this.coupons.useCases.captureLead.execute({
       companyId: params.tenantId, campaignId: campaign.id, input: { ...(params.lead.name ? { name: params.lead.name } : {}), phone: params.lead.phone, email: params.lead.email, consent: true },
     }).catch((error: unknown) => { throw toValidationError(error); });
-    return { couponCode: result.couponCode ?? '', discountPercent: campaign.discount.value, validTo: toSiteCampaign(campaign, params.timezone).validTo };
+    return { outcome: result.outcome, couponCode: result.couponCode, discountPercent: campaign.discount.value, validTo: toSiteCampaign(campaign, params.timezone).validTo };
   }
 
   // Finds the coupon a booking typed. The percent comes from the campaign, never from the form.
   async resolveCoupon(params: { readonly tenantId: string; readonly code: string }): Promise<ValidCoupon> {
     const validation = await this.coupons.useCases.validateCoupon.execute({ companyId: params.tenantId, code: normalizeCouponCode(params.code), items: [COUPON_PROBE_ITEM] });
     const discount = validation.campaign?.discount;
-    if (!validation.valid || discount?.kind !== DISCOUNT_KIND.PERCENT || !validation.code) throw new ValidationError(INVALID_COUPON_MESSAGE, { field: 'couponCode' });
-    return { couponCode: validation.code, discountPercent: discount.value };
+    if (!validation.valid || !validation.campaign || discount?.kind !== DISCOUNT_KIND.PERCENT || !validation.code) throw new ValidationError(INVALID_COUPON_MESSAGE, { field: 'couponCode' });
+    return { couponCode: validation.code, discountPercent: discount.value, campaignId: validation.campaign.id };
   }
 
   // The campaign that applies by itself to a booking made now; undefined when none does.
@@ -90,7 +121,31 @@ export class CampaignSiteService {
     const found = await this.coupons.useCases.findAutomatic.execute({ companyId: params.tenantId, items: [COUPON_PROBE_ITEM] });
     if (found?.campaign.discount.kind !== DISCOUNT_KIND.PERCENT) return undefined;
     const campaign = await this.coupons.useCases.getCampaign.execute({ companyId: params.tenantId, id: found.campaign.id });
-    return { couponCode: campaign.fixedCode, discountPercent: found.campaign.discount.value };
+    return { couponCode: campaign.fixedCode, discountPercent: found.campaign.discount.value, campaignId: campaign.id };
+  }
+
+  // The booking is an order of the module: the use is counted (limits, per-customer cap, minimum subtotal) and the module returns the discount it applied.
+  // Without a price estimate there is nothing to discount (the module refuses a zero discount), so the coupon stays recorded and no use is consumed.
+  async redeemForBooking(params: BookingCouponParams): Promise<{ readonly discountedPriceCents: number | null }> {
+    if (params.priceCents === null) return { discountedPriceCents: null };
+    const { redemption } = await this.coupons.useCases.redeemCoupon.execute({
+      companyId: params.tenantId, ...bookingCouponTarget(params.coupon), orderRef: bookingOrderRef(params.reservationId),
+      items: [bookingItem(params)], customerRef: params.customerRef,
+    }).catch((error: unknown) => { throw toInvalidCouponError(error); });
+    return { discountedPriceCents: params.priceCents - redemption.discountCents };
+  }
+
+  // Idempotent: a request that never redeemed, or was already released, answers the same.
+  async releaseBooking(params: { readonly tenantId: string; readonly reservationId: string }): Promise<void> {
+    await this.coupons.useCases.releaseRedemption.execute({ companyId: params.tenantId, orderRef: bookingOrderRef(params.reservationId) });
+  }
+
+  // The estimate after an edit, from the module's own rules (cap, minimum subtotal). Null when the module does not price it (e.g. its own use already filled the limit).
+  async estimateBooking(params: { readonly tenantId: string; readonly couponCode: string; readonly packageId: string | null; readonly priceCents: number }): Promise<number | null> {
+    const quote = await this.coupons.useCases.quoteCoupon.execute({
+      companyId: params.tenantId, code: params.couponCode, items: [bookingItem({ packageId: params.packageId, priceCents: params.priceCents })],
+    }).catch(() => undefined);
+    return quote?.valid ? quote.totalCents : null;
   }
 
   // The pack manages the company's first campaign (oldest), like the single campaign it used to be.
@@ -116,7 +171,7 @@ export class CampaignSiteService {
     }
     const code = input.couponCode || generateCouponCode({ randomInt: cryptoRandomInt });
     await this.coupons.useCases.createCampaign.execute({
-      companyId: params.tenantId, input: createCampaignSchema.parse({ ...fields, name: input.title || DEFAULT_CAMPAIGN_NAME, codeMode: CODE_MODE.FIXED, fixedCode: code }),
+      companyId: params.tenantId, input: createCampaignSchema.parse({ ...fields, leadTag: DEFAULT_LEAD_TAG, name: input.title || DEFAULT_CAMPAIGN_NAME, codeMode: CODE_MODE.FIXED, fixedCode: code }),
     });
   }
 

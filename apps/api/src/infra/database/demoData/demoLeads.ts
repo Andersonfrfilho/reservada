@@ -6,7 +6,7 @@ import { and, eq, like } from 'drizzle-orm';
 import { LEAD_CONSENT_TEXT } from '@/modules/campaigns/campaign.constant';
 import { createBareCouponModule } from '@/modules/campaigns/couponsModule';
 
-import { couponDatabase, type Database } from '../connection';
+import type { Database } from '../connection';
 import { DEMO_EMAIL_DOMAIN, DEMO_FIRST_NAMES, DEMO_PHONE_PREFIX, DEMO_SURNAME } from './demoData.constant';
 
 const DEMO_LEAD_COUNT = 8;
@@ -33,7 +33,7 @@ export async function seedDemoLeads(params: { readonly database: Database; reado
   if (!campaign.leadCapture.enabled) return 0;
   const wasActive = campaign.isActive;
   if (!wasActive) await coupons.useCases.updateCampaign.execute({ companyId: tenantId, id: campaign.id, input: { isActive: true } });
-  const persistence = createDrizzleCouponPersistence(couponDatabase);
+  const persistence = createDrizzleCouponPersistence(database);
   let created = 0;
   try {
     for (let index = 0; index < DEMO_LEAD_COUNT; index += 1) {

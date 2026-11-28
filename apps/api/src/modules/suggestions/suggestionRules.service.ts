@@ -17,7 +17,10 @@ import { normalizeConditions, type SuggestionRuleBody } from './suggestionRule.s
 
 export type SuggestionRuleView = SuggestionRule & { readonly actionLabel: string | null; readonly isActionAvailable: boolean };
 
-export type SuggestedAddon = { readonly id: string; readonly name: string; readonly description: string; readonly priceLabel: string; readonly priceCents: number | null; readonly isChosen: boolean };
+export type SuggestedAddon = { readonly id: string; readonly name: string; readonly description: string; readonly priceLabel: string; readonly priceCents: number | null; readonly isChosen: boolean;
+  // False when the add-on's own rules (occasion, package, category) do not fit this reservation: it cannot be added from here.
+  readonly isApplicable: boolean;
+};
 
 // One matched rule as the screens show it. `reasons` and `ruleName` are staff-only (an age, a sign or the rule's own name never reach the guest).
 export type SuggestionView = {
@@ -147,8 +150,9 @@ export class SuggestionRulesService {
         const addon = addons.find((candidate) => candidate.id === rule.actionRef);
         if (!addon) return undefined;
         const target = { category: params.profile.kind, packageId: params.profile.packageId, occasionKind: params.profile.occasionKind };
-        if (isGuest && !isAddonApplicable(addon, target)) return undefined;
-        return { ruleId: rule.id, actionKind: rule.actionKind, addon: toSuggestedAddon(addon, params.chosenAddonIds.has(addon.id)), ...staffOnly };
+        const isApplicable = isAddonApplicable(addon, target);
+        if (isGuest && !isApplicable) return undefined;
+        return { ruleId: rule.id, actionKind: rule.actionKind, addon: toSuggestedAddon({ addon, isChosen: params.chosenAddonIds.has(addon.id), isApplicable }), ...staffOnly };
       }
       const campaign = rule.actionRef ? await this.campaigns.describeForSuggestion({ tenantId: params.tenantId, campaignId: rule.actionRef }) : undefined;
       if (!campaign || (isGuest && !campaign.isActive)) return undefined;
@@ -191,6 +195,7 @@ export class SuggestionRulesService {
   }
 }
 
-function toSuggestedAddon(addon: AddonView, isChosen: boolean): SuggestedAddon {
-  return { id: addon.id, name: addon.name, description: addon.description, priceLabel: describeAddonPrice(addon), priceCents: addon.priceCents, isChosen };
+function toSuggestedAddon(params: { readonly addon: AddonView; readonly isChosen: boolean; readonly isApplicable: boolean }): SuggestedAddon {
+  const { addon } = params;
+  return { id: addon.id, name: addon.name, description: addon.description, priceLabel: describeAddonPrice(addon), priceCents: addon.priceCents, isChosen: params.isChosen, isApplicable: params.isApplicable };
 }

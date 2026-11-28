@@ -15,7 +15,7 @@ export type SuggestionRuleInput = {
 
 export type StaffSuggestion = {
   ruleId: string; actionKind: SuggestionAction; ruleName: string; reasons: string[]; note?: string;
-  addon?: { id: string; name: string; description: string; priceLabel: string; priceCents: number | null; isChosen: boolean };
+  addon?: { id: string; name: string; description: string; priceLabel: string; priceCents: number | null; isChosen: boolean; isApplicable: boolean };
   coupon?: { id: string; title: string; text: string; discountLabel: string; code: string | null };
 };
 

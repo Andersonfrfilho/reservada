@@ -26,7 +26,8 @@ function SuggestionItem({ suggestion, isBusy, onAdd }: { suggestion: StaffSugges
         <small className="suggestion-reason">{suggestion.ruleName}{suggestion.reasons.length > 0 ? ` — ${suggestion.reasons.join(' · ')}` : ''}</small>
       </div>
       {addon && addon.isChosen ? <Chip tone="green">Já no pedido</Chip> : null}
-      {addon && !addon.isChosen ? (
+      {addon && !addon.isChosen && !addon.isApplicable ? <small className="muted">Não vale para esta reserva (ocasião ou pacote)</small> : null}
+      {addon && !addon.isChosen && addon.isApplicable ? (
         <button type="button" className="btn btn-secondary btn-small" aria-busy={isBusy} disabled={isBusy} onClick={() => onAdd(addon.id)}><Icon name="plus" />Adicionar ao pedido</button>
       ) : null}
     </li>

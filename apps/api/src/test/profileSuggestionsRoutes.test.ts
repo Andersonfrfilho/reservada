@@ -15,7 +15,7 @@ const SLUG = environment.DEFAULT_TENANT_SLUG;
 const BIRTH_DATE = '1990-03-14';
 const FORBIDDEN_ON_GUEST = ['Perfil de teste', 'Peixes', 'anos', BIRTH_DATE, 'Ligue para'];
 
-type Suggestion = { ruleId: string; actionKind: string; ruleName?: string; reasons?: string[]; note?: string; addon?: { id: string; name: string; isChosen: boolean }; coupon?: unknown };
+type Suggestion = { ruleId: string; actionKind: string; ruleName?: string; reasons?: string[]; note?: string; addon?: { id: string; name: string; isChosen: boolean; isApplicable: boolean }; coupon?: unknown };
 type Rule = { id: string; name: string; priority: number; showToGuest: boolean; isActionAvailable: boolean; actionLabel: string | null };
 
 let context: TestContext;
@@ -108,7 +108,7 @@ describe('staff block and guest side', () => {
     expect(staff.map((item) => item.ruleName)).toEqual(['Anotação de signo', 'Perfil de teste']);
     expect(staff[0]?.reasons).toEqual(['signo de Peixes']);
     expect(staff[1]?.reasons).toEqual(['40 anos', 'aniversário na estadia']);
-    expect(staff[1]?.addon?.isChosen).toBe(false);
+    expect(staff[1]?.addon).toMatchObject({ isChosen: false, isApplicable: true });
 
     const patched = await context.request({ method: 'PATCH', path: `/v1/reservations/${row?.id ?? ''}`, token: ownerToken, body: { addonIds: [addonId] } });
     expect(patched.status).toBe(200);

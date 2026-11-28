@@ -40,17 +40,17 @@ export function OffersOptIn({ idPrefix, isChecked, onChange, draft, chosenAddonI
   }, [isChecked, draftKey]);
 
   return (
-    <section className="offers-optin" aria-labelledby={`${idPrefix}OffersTitle`}>
+    <div className="offers-optin">
       <div className="form-field consent-field">
         <label htmlFor={`${idPrefix}OffersConsent`}>
           <input id={`${idPrefix}OffersConsent`} type="checkbox" checked={isChecked} onChange={(event) => onChange(event.target.checked)} />
-          <span id={`${idPrefix}OffersTitle`}>Quero receber ofertas personalizadas</span>
+          <span>Quero receber ofertas personalizadas</span>
         </label>
         <small className="field-hint">Opcional — usamos os dados que você informou (como idade e ocasião) só para sugerir opcionais e ofertas que combinam com você. Você pode desfazer quando quiser, no seu perfil.</small>
       </div>
       {isChecked && suggestions.length > 0 && (
         <SuggestionCards title="Pensamos em você" suggestions={suggestions} chosenAddonIds={chosenAddonIds} {...(onAddAddon === undefined ? {} : { onAddAddon })} {...(onUseCoupon === undefined ? {} : { onUseCoupon })} />
       )}
-    </section>
+    </div>
   );
 }

@@ -28,7 +28,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }): ReactNod
       {children}
       {pending ? (
         <Modal title={pending.title} onClose={() => handleAnswer(false)}>
-          <p>{pending.message}</p>
+          <p className="confirm-message">{pending.message}</p>
           <div className="form-actions">
             <button type="button" className="btn btn-secondary" onClick={() => handleAnswer(false)}>Voltar</button>
             <button type="button" className={pending.isDestructive === false ? 'btn btn-primary' : 'btn btn-danger'} onClick={() => handleAnswer(true)}>

@@ -78,6 +78,27 @@
         "Bolos caseiros",
         "Suco e café"
       ]
+    },
+    {
+      "group": "Gastronomia",
+      "name": "Garrafa de vinho no quarto",
+      "description": "Uma garrafa de vinho da casa servida no quarto, na chegada.",
+      "priceCents": 18000,
+      "priceNote": "",
+      "position": 1,
+      "isPaused": false,
+      "occasionKinds": [],
+      "categories": [
+        "lodging"
+      ],
+      "minimumNoticeDays": 1,
+      "minimumAge": 18,
+      "audience": "everyone",
+      "packageNames": [],
+      "items": [
+        "Garrafa de vinho tinto da casa",
+        "Taças e saca-rolhas"
+      ]
     }
   ]
 }

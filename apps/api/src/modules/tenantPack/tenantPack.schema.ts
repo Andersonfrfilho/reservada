@@ -91,7 +91,10 @@ export const addonFileSchema = z.object({
     priceCents: z.number().int().min(0).nullable().default(null), priceNote: z.string().trim().max(120).default(''),
     position: z.number().int().min(0).default(0), isPaused: z.boolean().default(false),
     occasionKinds: addonRulesSchema.shape.occasionKinds, categories: addonRulesSchema.shape.categories, minimumNoticeDays: addonRulesSchema.shape.minimumNoticeDays,
-    items: addonRulesSchema.shape.items, packageNames: z.array(z.string().trim().min(1).max(160)).max(100).default([]),
+    items: addonRulesSchema.shape.items,
+    // Who may order it (attributes.orderEligibility); absent = everyone.
+    minimumAge: z.number().int().min(1).max(21).nullable().optional(), audience: z.enum(['everyone', 'staying_guests']).optional(),
+    packageNames: z.array(z.string().trim().min(1).max(160)).max(100).default([]),
   })).max(200).default([]),
 });
 

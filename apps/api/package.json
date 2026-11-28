@@ -16,8 +16,8 @@
     "demo:clear": "bun --env-file=../../envs/env.dev src/infra/database/demoData/demoClearCli.ts"
   },
   "dependencies": {
-    "@adatechnology/catalog-contracts": "0.3.0",
-    "@adatechnology/catalog-module": "0.4.0",
+    "@adatechnology/catalog-contracts": "0.4.0",
+    "@adatechnology/catalog-module": "0.5.0",
     "@adatechnology/content-contracts": "0.2.0",
     "@adatechnology/coupon-contracts": "0.2.0",
     "@adatechnology/coupon-module": "0.2.0",

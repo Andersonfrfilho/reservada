@@ -1,11 +1,16 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { AddonInput } from '@/modules/catalog/addons.service';
 import type { AddonView } from '@/shared/booking/addons';
+import { ORDER_AUDIENCE, type OrderEligibility } from '@/shared/booking/orderEligibility';
 
 import type { AddonFile } from './tenantPack.schema';
 import { inSequence, tally, type SyncContext } from './tenantPack.types';
 
 type DesiredAddon = AddonFile['addons'][number];
+
+function eligibilityOf(desired: DesiredAddon): OrderEligibility {
+  return { minimumAge: desired.minimumAge ?? undefined, audience: desired.audience ?? ORDER_AUDIENCE.EVERYONE };
+}
 
 function toInput(params: { readonly desired: DesiredAddon; readonly packageIds: readonly string[] }): AddonInput {
   const { desired } = params;
@@ -13,12 +18,14 @@ function toInput(params: { readonly desired: DesiredAddon; readonly packageIds: 
     groupName: desired.group, name: desired.name, description: desired.description, priceCents: desired.priceCents, priceNote: desired.priceNote,
     position: desired.position, isPaused: desired.isPaused,
     rules: { occasionKinds: desired.occasionKinds, categories: desired.categories, packageIds: params.packageIds, minimumNoticeDays: desired.minimumNoticeDays, items: desired.items },
+    eligibility: eligibilityOf(desired),
   };
 }
 
 function isSameAddon(current: AddonView, input: AddonInput): boolean {
   return current.groupName === input.groupName && current.name === input.name && current.description === input.description && current.priceCents === input.priceCents
-    && current.priceNote === input.priceNote && current.position === input.position && current.isPaused === input.isPaused && JSON.stringify(current.rules) === JSON.stringify(input.rules);
+    && current.priceNote === input.priceNote && current.position === input.position && current.isPaused === input.isPaused && JSON.stringify(current.rules) === JSON.stringify(input.rules)
+    && current.eligibility.minimumAge === input.eligibility?.minimumAge && current.eligibility.audience === input.eligibility?.audience;
 }
 
 // Add-ons are matched by name; the groups are created (with their order) the first time an add-on lands in them.

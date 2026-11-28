@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { readOrderEligibility, toOrderEligibilityAttributes } from '@/shared/booking/orderEligibility';
+import { readOrderEligibility, toOrderEligibilityAttributes, type OrderEligibility } from '@/shared/booking/orderEligibility';
 import type { Product } from '@adatechnology/catalog-contracts';
 import type { CatalogModule } from '@adatechnology/catalog-module';
 
@@ -21,6 +21,8 @@ export type AddonInput = {
   readonly isPaused: boolean;
   readonly photoUrl?: string | undefined;
   readonly rules: AddonRules;
+  // Absent keeps what the product has (update) or means everyone (create).
+  readonly eligibility?: OrderEligibility | undefined;
 };
 
 // Optional extras are products of the "Opcionais" catalog (catalog-module): the section is the group the company named
@@ -92,7 +94,7 @@ export class AddonsService {
     const product = await this.catalog.useCases.createProduct.execute({
       companyId: tenantId, catalogId, sectionId, name: input.name, description: input.description, priceInCents: input.priceCents, sortOrder: input.position,
       ...(input.photoUrl === undefined ? {} : { imageUrl: input.photoUrl }),
-      attributes: { priceNote: input.priceNote, addon: input.rules },
+      attributes: { priceNote: input.priceNote, addon: input.rules, ...(input.eligibility ? toOrderEligibilityAttributes(input.eligibility) : {}) },
     });
     if (input.isPaused) await this.catalog.useCases.updateProduct.execute({ companyId: tenantId, id: product.id, active: false });
     return this.findById({ tenantId, addonId: product.id });
@@ -105,7 +107,7 @@ export class AddonsService {
     await this.catalog.useCases.updateProduct.execute({
       companyId: tenantId, id: params.addonId, sectionId, name: input.name, description: input.description, priceInCents: input.priceCents, sortOrder: input.position,
       active: !input.isPaused, ...(input.photoUrl === undefined ? {} : { imageUrl: input.photoUrl }),
-      attributes: { priceNote: input.priceNote, addon: input.rules, ...toOrderEligibilityAttributes((await this.findById({ tenantId, addonId: params.addonId })).eligibility) },
+      attributes: { priceNote: input.priceNote, addon: input.rules, ...toOrderEligibilityAttributes(input.eligibility ?? (await this.findById({ tenantId, addonId: params.addonId })).eligibility) },
     });
   }
 

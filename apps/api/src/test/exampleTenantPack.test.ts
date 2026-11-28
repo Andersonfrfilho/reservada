@@ -15,7 +15,7 @@ setDefaultTimeout(30_000);
 let context: TestContext;
 
 beforeAll(async () => {
-  context = await createTestContext();
+  context = await createTestContext({ keepPackTableSlots: true });
 }, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => {

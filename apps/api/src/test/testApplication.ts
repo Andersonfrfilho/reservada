@@ -74,7 +74,7 @@ export async function clearCompanyMedia(params: { readonly context: TestContext;
   await Promise.all(['logo', 'mark', 'light', 'favicon'].map((slot) => context.request({ method: 'DELETE', path: `/v1/settings/brand/${slot}`, token })));
 }
 
-export async function resetDatabase(): Promise<void> {
+export async function resetDatabase(options: { readonly keepPackTableSlots?: boolean } = {}): Promise<void> {
   if (!environment.DATABASE_URL.includes('_test')) throw new Error('refusing to reset a non-test database');
   await database.execute(sql`DROP SCHEMA IF EXISTS public CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS meta_whatsapp CASCADE`);
@@ -90,6 +90,7 @@ export async function resetDatabase(): Promise<void> {
   await runMigrations();
   await seedExampleTenant({ database, environment });
   // The pack's demo periods would narrow every table time the suites book; the suite that needs them sets its own.
+  if (options.keepPackTableSlots === true) return;
   await database.execute(sql`UPDATE tenants SET site_settings = site_settings - 'tableBooking'`);
 }
 
@@ -133,9 +134,9 @@ function startFakeGraph(params: { readonly sent: SentMessage[]; readonly graphRe
   });
 }
 
-export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly pushDriver?: PushDriverPort; readonly emailProvider?: EmailDriverPort } = {}): Promise<TestContext> {
+export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly pushDriver?: PushDriverPort; readonly emailProvider?: EmailDriverPort; readonly keepPackTableSlots?: boolean } = {}): Promise<TestContext> {
   const appEnvironment = { ...environment, ...options.environmentOverride };
-  await resetDatabase();
+  await resetDatabase({ keepPackTableSlots: options.keepPackTableSlots === true });
   const sent: SentMessage[] = [];
   const failures = { remaining: 0, connectionDrops: 0 };
   const graphRequests: string[] = [];

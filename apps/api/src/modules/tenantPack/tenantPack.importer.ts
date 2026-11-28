@@ -27,7 +27,7 @@ import { syncMenuItems, syncPackages } from './tenantPack.catalogSync';
 import { syncResources } from './tenantPack.resourcesSync';
 import { syncNews } from './tenantPack.newsSync';
 import { syncTenantMedia } from './tenantPack.mediaSync';
-import { syncCampaign, syncDefaultDarkTheme, syncDefaultTheme } from './tenantPack.extrasSync';
+import { syncCampaign, syncDefaultDarkTheme, syncDefaultTheme, syncImposedTheme } from './tenantPack.extrasSync';
 import { syncInitialOwner, syncTenantProfile } from './tenantPack.profileSync';
 import { readTenantPack } from './tenantPack.reader';
 import { createEmptyReport, type InitialOwner, type SyncContext, type TenantPackReport, type TenantPackServices } from './tenantPack.types';
@@ -51,6 +51,7 @@ export class TenantPackImporter {
     await syncInitialOwner({ context, owner: params.owner });
     await syncDefaultTheme(context);
     await syncDefaultDarkTheme(context);
+    await syncImposedTheme(context);
     await syncCampaign(context);
     await syncTenantMedia(context);
     await syncMenuOptions(context);

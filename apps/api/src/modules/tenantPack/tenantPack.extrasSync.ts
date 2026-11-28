@@ -44,3 +44,22 @@ export async function syncDefaultDarkTheme(context: SyncContext): Promise<void> 
     tenantId: context.tenantId, actorId: undefined, ip: 'tenant-import', mutate: async (current) => ({ ...current, theme: { ...current.theme, dark: { ...dark } } }),
   });
 }
+
+const LIGHT_TOKEN_KEYS = ['primaryColor', 'accentColor', 'backgroundColor', 'surfaceColor', 'inkColor', 'lineColor', 'onPrimaryColor'] as const;
+
+// The pack's imposed light palette and logo option win over what is saved; everything else in the theme stays.
+export async function syncImposedTheme(context: SyncContext): Promise<void> {
+  const { themePresetId, isLogoFollowingTheme, siteSettings } = context.pack.tenant;
+  const preset = themePresetId === undefined ? undefined : siteSettings.themePresets?.find((candidate) => candidate.id === themePresetId);
+  if (!preset && isLogoFollowingTheme === undefined) return;
+  const current = context.tenantId === undefined ? {} : (await context.services.tenantsService.getSiteSettings(context.tenantId)).theme ?? {};
+  const wanted: Record<string, unknown> = { ...current };
+  if (preset) for (const key of LIGHT_TOKEN_KEYS) wanted[key] = (preset.tokens as Record<string, unknown>)[key] ?? null;
+  if (isLogoFollowingTheme !== undefined) wanted.isLogoFollowingTheme = isLogoFollowingTheme;
+  const isSame = JSON.stringify(wanted) === JSON.stringify(current);
+  tally(context, 'theme', isSame ? 'unchanged' : 'updated');
+  if (isSame || context.isDryRun || !context.tenantId) return;
+  await context.services.tenantsService.mutateSiteSettings({
+    tenantId: context.tenantId, actorId: undefined, ip: 'tenant-import', mutate: async (settings) => ({ ...settings, theme: { ...settings.theme, ...wanted } as typeof settings.theme }),
+  });
+}

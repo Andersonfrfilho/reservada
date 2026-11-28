@@ -242,6 +242,21 @@ describe('T3.1 tenant-pack/v1 import', () => {
     expect([second.report.campaign.unchanged, second.report.theme.unchanged, second.report.tenant.unchanged]).toEqual([1, 1, 1]);
   });
 
+  test('an imposed palette and the logo option replace the saved light theme, keep the rest, and a second run changes nothing', async () => {
+    const base = tenant();
+    const presets = [
+      { id: 'quente', label: 'Quente', tokens: { primaryColor: '#0f6f79', accentColor: '#f7c8b4', backgroundColor: '#fde4d9', surfaceColor: '#fff6f0', inkColor: '#23343a' } },
+      { id: 'campo', label: 'Campo', tokens: { primaryColor: '#1b4026', accentColor: '#dfe9e2', backgroundColor: '#faf8f4', surfaceColor: '#ffffff', inkColor: '#2d2d2d', lineColor: '#dfe3da' } },
+    ];
+    await writeFile(join(directory, 'tenant.json'), JSON.stringify(tenant({ themePresetId: 'campo', isLogoFollowingTheme: true, siteSettings: { ...base.siteSettings, themePresets: presets } })));
+    const first = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(first.report.theme.updated).toBe(1);
+    const stored = (await new TenantsService(database).findBySlug(SLUG)).siteSettings.theme;
+    expect([stored?.primaryColor, stored?.lineColor, stored?.isLogoFollowingTheme]).toEqual(['#1b4026', '#dfe3da', true]);
+    const second = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(second.report.theme.updated).toBe(0);
+  });
+
   test('an invalid pack is refused with every problem at once and nothing is written', async () => {
     const broken = await mkdtemp(join(tmpdir(), 'tenant-pack-bad-'));
     try {

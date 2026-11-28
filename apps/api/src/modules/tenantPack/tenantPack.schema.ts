@@ -51,6 +51,10 @@ export const tenantFileSchema = z.object({
   campaign: campaignPackSchema.optional(),
   // Palette (id of one of siteSettings.themePresets) that becomes the real theme, only while the company has no theme saved.
   defaultThemePresetId: z.string().trim().min(1).max(40).optional(),
+  // Palette the pack imposes as the light theme on every import, even over a saved one (dark palette, fonts and logo option are kept).
+  themePresetId: z.string().trim().min(1).max(40).optional(),
+  // When set, the logo/mark is drawn in the theme color (single-color logos only).
+  isLogoFollowingTheme: z.boolean().optional(),
   // The night palette: id of a dark palette in siteSettings.themePresets, or the five colors written out; applied only while the company has no dark palette saved.
   defaultDarkThemePresetId: z.string().trim().min(1).max(40).optional(),
   defaultDarkTheme: darkThemeSchema.optional(),
@@ -68,6 +72,8 @@ export const tenantFileSchema = z.object({
   message: 'defaultDarkThemePresetId precisa ser o id de uma paleta de siteSettings.themePresets', path: ['defaultDarkThemePresetId'],
 }).refine((tenant) => tenant.defaultDarkThemePresetId === undefined || tenant.defaultDarkTheme === undefined, {
   message: 'Use defaultDarkThemePresetId ou defaultDarkTheme, não os dois', path: ['defaultDarkTheme'],
+}).refine((tenant) => tenant.themePresetId === undefined || (tenant.siteSettings.themePresets ?? []).some((preset) => preset.id === tenant.themePresetId), {
+  message: 'themePresetId precisa ser o id de uma paleta de siteSettings.themePresets', path: ['themePresetId'],
 }).refine((tenant) => tenant.defaultThemePresetId === undefined || (tenant.siteSettings.themePresets ?? []).some((preset) => preset.id === tenant.defaultThemePresetId), {
   message: 'defaultThemePresetId precisa ser o id de uma paleta de siteSettings.themePresets', path: ['defaultThemePresetId'],
 });

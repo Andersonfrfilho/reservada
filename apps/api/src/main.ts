@@ -11,6 +11,8 @@ import { createStaticHandler } from '@/infra/http/staticFiles';
 import { isMarkedEnvironment } from '@/modules/mail/mailEnvironmentMark';
 import { TenantFaviconCache } from '@/infra/http/tenantFaviconCache';
 import type { TenantMedia } from '@/modules/media/tenantMedia.store';
+import { buildPublicTheme } from '@/modules/company/companyTheme';
+import { buildSiteThemeStyles, type SiteThemeStyles } from '@/infra/http/siteThemeInjection';
 import { createLogger } from '@/shared/logging/logger';
 
 import { createStaffUserModule } from '@/modules/staff/staffUserModule';
@@ -44,7 +46,11 @@ async function loadLegalDocument(path: string): Promise<LegalDocument | undefine
   const view = tenant ? await application.services.legalPagesService.renderBySlug({ tenant, slug: path }) : undefined;
   return tenant && view ? buildLegalDocument({ view, siteName: tenant.name }) : undefined;
 }
-const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, loadLegalDocument, siteBasePath: environment.SITE_BASE_PATH, loadTenantFavicon: () => faviconCache.get(), isEnvironmentMarked: isMarkedEnvironment(resolveAppEnvironment(environment)) });
+async function loadThemeStyles(): Promise<SiteThemeStyles | undefined> {
+  const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
+  return tenant ? buildSiteThemeStyles(buildPublicTheme(tenant.siteSettings.theme)) : undefined;
+}
+const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, loadLegalDocument, loadThemeStyles, siteBasePath: environment.SITE_BASE_PATH, loadTenantFavicon: () => faviconCache.get(), isEnvironmentMarked: isMarkedEnvironment(resolveAppEnvironment(environment)) });
 
 const server = Bun.serve({
   port: environment.PORT,

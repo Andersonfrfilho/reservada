@@ -8,6 +8,7 @@ import type { TenantMedia } from '@/modules/media/tenantMedia.store';
 import { DEFAULT_SITE_BASE_PATH } from '@/modules/site/sitePath';
 
 import { isEnvironmentFaviconFile, renderEnvironmentFavicon, type EnvironmentFaviconFile } from './environmentFavicon';
+import { THEME_CSS_FILE, themeStylesVersion, withSiteTheme, type SiteThemeStyles } from './siteThemeInjection';
 import { PANEL_CONTENT_SECURITY_POLICY, SECURITY_HEADERS, SITE_CONTENT_SECURITY_POLICY } from './securityHeaders.constant';
 
 type StaticMount = {
@@ -33,6 +34,8 @@ export type StaticHandlerParams = {
   readonly isEnvironmentMarked?: boolean;
   // Text of a legal page (privacy, terms, data deletion) for a site path without the slash; undefined for any other path.
   readonly loadLegalDocument?: (path: string) => Promise<LegalDocument | undefined>;
+  // The company's saved colors and fonts, written into the site's first byte and served at /theme.css so the first paint is already themed.
+  readonly loadThemeStyles?: () => Promise<SiteThemeStyles | undefined>;
 };
 
 export function createStaticHandler(params: StaticHandlerParams): (request: Request) => Promise<Response | undefined> {
@@ -88,6 +91,7 @@ async function serveFromMount(params: { readonly mount: StaticMount; readonly pa
   } catch {
     return new Response('Not found', { status: 404 });
   }
+  if (relative === THEME_CSS_FILE && mount.siteBasePath !== undefined) return serveThemeCss({ ...params, csp: mount.contentSecurityPolicy });
   if (relative === FAVICON_FILE) return serveFavicon({ ...params, defaultPath: resolve(mount.root, FAVICON_FILE) });
   if (isEnvironmentFaviconFile(relative)) return serveEnvironmentFavicon({ ...params, file: relative, defaultPath: resolve(mount.root, FAVICON_FILE) });
   const candidate = resolve(mount.root, relative || INDEX_FILE);
@@ -101,23 +105,38 @@ async function serveFromMount(params: { readonly mount: StaticMount; readonly pa
   if (!(await Bun.file(index).exists())) return new Response('Front não compilado. Rode `make build`.', { status: 503 });
   if (mount.siteBasePath === undefined) return serveFile({ path: index, cacheControl: 'no-cache', csp: mount.contentSecurityPolicy, isCrossOrigin: false });
   const legal = await params.loadLegalDocument?.(relative.replace(/\/$/, ''));
-  return serveSiteIndex({ path: index, siteBasePath: mount.siteBasePath, csp: mount.contentSecurityPolicy, legal });
+  const styles = await params.loadThemeStyles?.();
+  return serveSiteIndex({ path: index, siteBasePath: mount.siteBasePath, csp: mount.contentSecurityPolicy, legal, styles, hasPresetBoot: params.isEnvironmentMarked === true });
 }
 
 // The bundle is built with base '/', so the deploy's SITE_BASE_PATH is applied here, when the page is served.
-async function serveSiteIndex(params: { readonly path: string; readonly siteBasePath: string; readonly csp: string; readonly legal?: LegalDocument | undefined }): Promise<Response> {
+async function serveSiteIndex(params: { readonly path: string; readonly siteBasePath: string; readonly csp: string; readonly legal?: LegalDocument | undefined; readonly styles?: SiteThemeStyles | undefined; readonly hasPresetBoot: boolean }): Promise<Response> {
   const prefix = params.siteBasePath === DEFAULT_SITE_BASE_PATH ? '' : params.siteBasePath;
-  const html = withLegalDocument({
+  const themed = withSiteTheme({
     html: (await Bun.file(params.path).text())
       .replace(/(src|href)="\/(?!\/)/g, `$1="${prefix}/`)
       .replace('<head>', `<head><meta name="site-base-path" content="${params.siteBasePath}" />`),
-    legal: params.legal,
+    styles: params.styles ?? { css: '', isDark: false, fontsStylesheetUrl: null },
+    prefix,
+    hasPresetBoot: params.hasPresetBoot,
   });
+  const html = withLegalDocument({ html: themed, legal: params.legal });
   const headers = new Headers(SECURITY_HEADERS);
   headers.set('cache-control', 'no-cache');
   headers.set('content-type', 'text/html;charset=utf-8');
   headers.set('content-security-policy', params.csp);
   return new Response(html, { headers });
+}
+
+async function serveThemeCss(params: StaticHandlerParams & { readonly request: Request; readonly csp: string }): Promise<Response> {
+  const styles = await params.loadThemeStyles?.();
+  const headers = new Headers(SECURITY_HEADERS);
+  headers.set('cache-control', 'no-cache');
+  headers.set('etag', `"theme-${styles ? themeStylesVersion(styles) : 'none'}"`);
+  headers.set('content-security-policy', params.csp);
+  if (params.request.headers.get('if-none-match') === headers.get('etag')) return new Response(null, { status: 304, headers });
+  headers.set('content-type', 'text/css;charset=utf-8');
+  return new Response(styles?.css ?? '', { headers });
 }
 
 function withLegalDocument(params: { readonly html: string; readonly legal: LegalDocument | undefined }): string {

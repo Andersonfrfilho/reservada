@@ -28,10 +28,13 @@ export function ThemePresetSwitcher(): ReactNode {
   const [isOpen, setIsOpen] = useState(false);
   const selected = presets.find((preset) => preset.id === selectedId);
 
+  const isReady = state.status === 'ready';
+  // Until the presets arrive nothing is cleared: the palette stored by the previous visit is already on screen.
   useEffect(() => {
+    if (!isReady) return undefined;
     applyPresetOverlay(selected?.tokens);
     return () => applyPresetOverlay(undefined);
-  }, [selected]);
+  }, [isReady, selected]);
 
   useEffect(() => {
     if (!isOpen) return undefined;

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { BusinessInterval, PublicBusinessHours } from '../api/types';
+import type { BusinessInterval, PublicBusinessHours, SiteTablePeriod } from '../api/types';
 import { toIso } from '../showcase/stayDates';
 
 const SLOT_MINUTES = 30;
@@ -41,6 +41,22 @@ export function listTimeSlots(params: { readonly hours: PublicBusinessHours | un
     }
   }
   return slots;
+}
+
+export type TimePeriod = { readonly label: string; readonly times: readonly string[] };
+
+// The periods the guest picks from: the company's own (only times inside the open hours, on that weekday, still ahead today),
+// or every half hour in one unnamed period when none are configured.
+export function listTimePeriods(params: { readonly hours: PublicBusinessHours | undefined; readonly date: Date; readonly now: Date; readonly configured: readonly SiteTablePeriod[] | undefined }): readonly TimePeriod[] {
+  const { configured, date, now } = params;
+  if (configured === undefined || configured.length === 0) return [{ label: '', times: listTimeSlots(params) }];
+  const intervals = listOpenIntervals(params);
+  const earliest = toIso(date) === toIso(now) ? now.getHours() * 60 + now.getMinutes() : -1;
+  const isOpen = (time: string): boolean => intervals.some((interval) => toMinutes(time) >= toMinutes(interval.opensAt) && toMinutes(time) < toMinutes(interval.closesAt));
+  return configured
+    .filter((period) => period.weekdays === undefined || period.weekdays.length === 0 || period.weekdays.includes(date.getDay()))
+    .map((period) => ({ label: period.label, times: period.times.filter((time) => isOpen(time) && toMinutes(time) > earliest) }))
+    .filter((period) => period.times.length > 0);
 }
 
 export function describeOpenIntervals(params: { readonly hours: PublicBusinessHours | undefined; readonly date: Date }): string {

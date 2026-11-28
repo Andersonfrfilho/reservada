@@ -99,6 +99,10 @@ export type LegalPageOverrides = { readonly privacy?: LegalPageOverride; readonl
 // Pop-up shown once per visit on the table menu (/cardapio); edited in Painel > Site.
 export type MenuNotice = { readonly isEnabled: boolean; readonly title: string; readonly message: string; readonly buttonLabel: string };
 
+// Named periods of table-booking times (e.g. Almoço 11:00, 12:00); `weekdays` (0 = Sunday) empty or absent means every day.
+export type TableSlotPeriod = { readonly label: string; readonly times: readonly string[]; readonly weekdays?: readonly number[] | undefined };
+export type TableBookingSettings = { readonly slots: readonly TableSlotPeriod[] };
+
 export type SiteSettings = {
   readonly brand?: BrandMediaIds | undefined;
   readonly theme?: ThemeSettings | undefined;
@@ -128,6 +132,7 @@ export type SiteSettings = {
   readonly ambientSound?: AmbientSoundSettings | undefined;
   readonly legalPages?: LegalPageOverrides | undefined;
   readonly menuNotice?: MenuNotice | undefined;
+  readonly tableBooking?: TableBookingSettings | undefined;
   // How a guest proves a new phone: whatsapp-inbound (default, free), whatsapp-template or sms (off until configured).
   readonly phoneVerificationMethod?: string | undefined;
   // optional (default): the account card asks for e-mail and phone, nothing is blocked; required: actions that change data wait for both.

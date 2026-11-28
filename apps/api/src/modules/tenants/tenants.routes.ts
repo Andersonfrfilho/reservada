@@ -85,6 +85,17 @@ export const menuNoticeSchema = z.object({
   buttonLabel: z.string().trim().max(40).default(''),
 }).refine((value) => !value.isEnabled || (value.title.length > 0 && value.message.length > 0), { message: 'Informe o título e o texto do aviso', path: ['message'] });
 
+const CLOCK_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export const tableSlotsSettingsSchema = z.object({
+  slots: z.array(z.object({
+    label: z.string().trim().min(1, 'Informe o nome do período').max(40),
+    times: z.array(z.string().regex(CLOCK_TIME_PATTERN, 'Horário inválido')).min(1, 'Informe ao menos um horário').max(48)
+      .transform((times) => [...new Set(times)].sort()),
+    weekdays: z.array(z.number().int().min(0).max(6)).max(7).optional(),
+  })).max(8).default([]),
+});
+
 export const siteSettingsSchema = z.object({
   restaurant: restaurantSchema.optional(),
   values: siteValuesSchema,
@@ -93,6 +104,7 @@ export const siteSettingsSchema = z.object({
   eventSpace: eventSpaceSchema.optional(),
   about: aboutPageSchema.optional(),
   menuNotice: menuNoticeSchema.optional(),
+  tableBooking: tableSlotsSettingsSchema.optional(),
   ambientSound: ambientSoundSchema.optional(),
   themePresets: themePresetsSchema.optional(),
   tagline: z.string().trim().max(160).default(''),
@@ -118,7 +130,7 @@ export const siteSettingsSchema = z.object({
 });
 
 // Blocks the company did not fill come out empty, so the site can hide them.
-function publicPresentation(settings: SiteSettings): Pick<Required<SiteSettings>, 'restaurant' | 'values' | 'heroHighlights' | 'stay' | 'eventSpace' | 'about' | 'ambientSound' | 'menuNotice'> {
+function publicPresentation(settings: SiteSettings): Pick<Required<SiteSettings>, 'restaurant' | 'values' | 'heroHighlights' | 'stay' | 'eventSpace' | 'about' | 'ambientSound' | 'menuNotice' | 'tableBooking'> {
   return {
     about: settings.about?.isEnabled === true ? settings.about : { isEnabled: false, title: '', summary: '', body: '' },
     restaurant: settings.restaurant ?? restaurantSchema.parse({}),
@@ -128,6 +140,7 @@ function publicPresentation(settings: SiteSettings): Pick<Required<SiteSettings>
     eventSpace: settings.eventSpace ?? eventSpaceSchema.parse({}),
     ambientSound: settings.ambientSound ?? ambientSoundSchema.parse({}),
     menuNotice: settings.menuNotice?.isEnabled === true ? settings.menuNotice : menuNoticeSchema.parse({}),
+    tableBooking: settings.tableBooking ?? { slots: [] },
   };
 }
 

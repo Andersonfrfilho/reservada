@@ -16,4 +16,4 @@
 .theme-switcher-reset { margin-top: 4px; color: var(--ink-soft); }
 .theme-switcher-dot { flex: none; width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.18); background: linear-gradient(135deg, var(--dot-background) 50%, var(--dot-primary) 50%); }
 .theme-switcher :focus-visible { outline: 3px solid var(--teal-deep); outline-offset: 2px; }
-@media (max-width: 640px) { .theme-switcher { left: 12px; bottom: 12px; } }
+@media (max-width: 640px) { .theme-switcher { left: 12px; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); } }

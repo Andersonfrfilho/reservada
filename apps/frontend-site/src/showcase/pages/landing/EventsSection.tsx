@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import { useSitePhotos } from '../../../context/SiteContext';
 import { useBooking } from '../../BookingContext';
@@ -12,9 +13,29 @@ import type { Offer } from '../../offer.types';
 
 const LANDING_CARD_LIMIT = 3;
 
+function toSlug(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+// `/?pacote=<id or title slug>#eventos` (a note link) puts that package first among the cards, highlighted and in view.
+function pickLinkedOffer(params: { readonly offers: readonly Offer[]; readonly value: string | null }): Offer | undefined {
+  const value = params.value?.trim().toLowerCase();
+  if (!value) return undefined;
+  return params.offers.find((offer) => offer.id.toLowerCase() === value || toSlug(offer.title) === toSlug(value));
+}
+
 export function EventsSection({ offers }: { readonly offers: readonly Offer[] }): ReactNode {
   const { openBooking } = useBooking();
   const sidePhoto = useSitePhotos().gallery[0];
+  const [searchParams] = useSearchParams();
+  const linkedOffer = pickLinkedOffer({ offers, value: searchParams.get('pacote') });
+  const linkedId = linkedOffer?.id;
+  const cards = linkedOffer === undefined ? offers.slice(0, LANDING_CARD_LIMIT) : [linkedOffer, ...offers.filter((offer) => offer.id !== linkedOffer.id).slice(0, LANDING_CARD_LIMIT - 1)];
+  useEffect(() => {
+    if (linkedId === undefined) return undefined;
+    const frame = requestAnimationFrame(() => document.getElementById(`pacote-${linkedId}`)?.scrollIntoView({ block: 'center' }));
+    return () => cancelAnimationFrame(frame);
+  }, [linkedId]);
   const largest = offers.reduce((maximum, offer) => Math.max(maximum, offer.capacity), 0);
   return (
     <section className="section" id="eventos">
@@ -42,7 +63,7 @@ export function EventsSection({ offers }: { readonly offers: readonly Offer[] })
       </div>
       <h3 className="offer-subhead" data-reveal="">Pacotes de evento</h3>
       <div className="offer-grid">
-        {offers.slice(0, LANDING_CARD_LIMIT).map((offer) => <OfferCard key={offer.id} offer={offer} variant="compact" />)}
+        {cards.map((offer) => <OfferCard key={offer.id} offer={offer} variant="compact" isHighlighted={offer.id === linkedId} />)}
       </div>
       <SeeAllLink type="eventos" count={offers.length} />
     </section>

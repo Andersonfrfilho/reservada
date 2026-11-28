@@ -2,10 +2,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 
 import { useGuest } from '../../context/GuestContext';
+import { useSitePresentation } from '../../context/SiteContext';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useTableBookingForm } from '../../hooks/useTableBookingForm';
 import { describePartyDraft } from '../../lib/party';
-import { listTimeSlots } from '../../lib/tableHours';
+import { listTimePeriods } from '../../lib/tableHours';
 import { useBusinessHours } from '../hooks/useBusinessHours';
 import { useDishMenu } from '../hooks/useDishMenu';
 import { useScrollLock } from '../hooks/useScrollLock';
@@ -41,7 +42,8 @@ export function TableBookingDialog({ onClose }: TableBookingDialogProps): ReactN
   const [isConfirmingClose, setIsConfirmingClose] = useState(false);
   const hours = useBusinessHours();
   const date = parseIso(values.date);
-  const slots = useMemo(() => (date === undefined ? [] : listTimeSlots({ hours, date, now: new Date() })), [hours, date]);
+  const configured = useSitePresentation().tableBooking?.slots;
+  const periods = useMemo(() => (date === undefined ? [] : listTimePeriods({ hours, date, now: new Date(), configured })), [hours, date, configured]);
   const menu = useDishMenu({ date: values.date, time: values.time });
   const lines = menu.status === 'ready' ? listDraftLines({ draft, menu: menu.menu }) : [];
   const totalCents = menu.status === 'ready' ? sumDraft({ draft, menu: menu.menu }) : 0;
@@ -111,7 +113,7 @@ export function TableBookingDialog({ onClose }: TableBookingDialogProps): ReactN
                 <h3 className="step-heading" tabIndex={-1} ref={headingRef}>{STEP_HEADINGS[step]}</h3>
                 {step === 'table' && <>
                   <p className="portal-note"><Icon name="utensils" /><span>É um pedido de mesa: a equipe confirma, e você acompanha na Área do hóspede. Nenhum pagamento é feito aqui.</span></p>
-                  <TableBookingTableStep form={form} hours={hours} slots={slots} onDateChange={handleDateChange} onTimeChange={handleTimeChange} />
+                  <TableBookingTableStep form={form} hours={hours} periods={periods} onDateChange={handleDateChange} onTimeChange={handleTimeChange} />
                 </>}
                 {step === 'dishes' && <TableBookingDishStep menu={menu} draft={draft} lines={lines} totalCents={totalCents} filter={filter} isSummaryOpen={isSummaryOpen} onFilterChange={setFilter} onDraftChange={setDraft} onSummaryToggle={() => setIsSummaryOpen((current) => !current)} />}
                 {step === 'review' && <TableBookingReviewStep form={form} lines={lines} totalCents={totalCents} onEdit={setStep} />}

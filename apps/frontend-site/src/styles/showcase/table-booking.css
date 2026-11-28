@@ -102,3 +102,6 @@
   .showcase .dish-toolbar { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .showcase .dish-toolbar .day-chips { flex-wrap: nowrap; overflow-x: auto; }
 }
+.showcase .time-periods { display: grid; gap: 12px; }
+.showcase .time-period { display: grid; gap: 6px; }
+.showcase .time-period-label { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }

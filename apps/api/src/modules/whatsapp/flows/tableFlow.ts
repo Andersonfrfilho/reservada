@@ -12,14 +12,17 @@ const SUMMARY_TEXT = ['Confere sua mesa 👇', '', `{{${CONTEXT_KEY.RESERVATION_
 export function timeNodes(params: { readonly prefix: string; readonly texts: BotTexts; readonly afterPassed: string }): ReturnType<typeof messageNode>[] {
   const { prefix, texts } = params;
   return [
+    actionNode({ id: `${prefix}time`, kind: FLOW_ACTION.BUILD_TABLE_TIMES_HINT, next: `${prefix}time_hint_check` }),
+    checkNode({ id: `${prefix}time_hint_check`, whenPassed: `${prefix}time_hint`, whenFailed: `${prefix}time_ask` }),
+    messageNode({ id: `${prefix}time_hint`, text: `{{${CONTEXT_KEY.TABLE_TIMES_HINT}}}`, next: `${prefix}time_ask` }),
     questionNode({
-      id: `${prefix}time`, questionType: 'text', contextKey: CONTEXT_KEY.TABLE_TIME, question: texts.table_ask_time, fallback: texts.invalid_time,
+      id: `${prefix}time_ask`, questionType: 'text', contextKey: CONTEXT_KEY.TABLE_TIME, question: texts.table_ask_time, fallback: texts.invalid_time,
       validation: { maxLength: 20 }, hasHandoffKeywords: true, next: `${prefix}time_check`,
     }),
     actionNode({ id: `${prefix}time_check`, kind: FLOW_ACTION.CHECK_TABLE_TIME, next: `${prefix}time_ok` }),
     checkNode({ id: `${prefix}time_ok`, whenPassed: params.afterPassed, whenFailed: `${prefix}time_retry` }),
     retryNode({ id: `${prefix}time_retry`, retry: `${prefix}time_error` }),
-    messageNode({ id: `${prefix}time_error`, text: `{{${CONTEXT_KEY.TABLE_ERROR}}}`, next: `${prefix}time` }),
+    messageNode({ id: `${prefix}time_error`, text: `{{${CONTEXT_KEY.TABLE_ERROR}}}`, next: `${prefix}time_ask` }),
   ];
 }
 

@@ -10,7 +10,7 @@ import { MIGRATIONS_FOLDER } from '@/infra/database/migrate';
 import type { BusinessException, BusinessHoursEntry } from '@/infra/database/schema';
 import { tenants } from '@/infra/database/schema';
 import { describeBusinessHours, toModuleBusinessHours } from '@/modules/bot/shared/businessHours';
-import { checkTableSlot } from '@/modules/reservations/tableBookingHours';
+import { checkTableSlot, listTablePeriods } from '@/modules/reservations/tableBookingHours';
 import { findIntervalProblem, isOpenAt, resolveBusinessDay } from '@/modules/tenants/shared/businessSchedule';
 
 import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
@@ -86,6 +86,17 @@ describe('open/closed resolution', () => {
     expect(check('2027-03-08', '10:00')).toBe('closed-day');
     expect(check('2027-03-15', '11:00')).toBe('ok');
     expect(checkTableSlot({ businessHours: [], date: MONDAY, time: '03:00' })).toBe('ok');
+  });
+
+  test('configured periods offer only their times, inside the hours, on open days', () => {
+    const tableSlots = [{ label: 'Almoço', times: ['11:00', '14:30', '18:00'] }, { label: 'Jantar', times: ['19:00'], weekdays: [5] }];
+    const check = (date: string, time: string) => checkTableSlot({ businessHours: entries, exceptions, tableSlots, date, time });
+    expect(check(MONDAY, '14:30')).toBe('ok');
+    expect(check(MONDAY, '14:00')).toBe('outside-hours');
+    expect(check(MONDAY, '12:30')).toBe('outside-hours');
+    expect(check('2027-03-08', '14:30')).toBe('closed-day');
+    expect(listTablePeriods({ businessHours: entries, exceptions, tableSlots, date: MONDAY })?.map((period) => period.label)).toEqual(['Almoço']);
+    expect(listTablePeriods({ businessHours: entries, exceptions, tableSlots: [], date: MONDAY })).toBeUndefined();
   });
 });
 

@@ -59,6 +59,10 @@ export type SiteAbout = { readonly isEnabled: boolean; readonly title: string; r
 // Pop-up of the table menu (/cardapio); the API sends it with `isEnabled: false` when the company has none.
 export type SiteMenuNotice = { readonly isEnabled: boolean; readonly title: string; readonly message: string; readonly buttonLabel: string };
 
+// Named periods of table-booking times; empty means every half hour inside the opening hours.
+export type SiteTablePeriod = { readonly label: string; readonly times: readonly string[]; readonly weekdays?: readonly number[] };
+export type SiteTableBooking = { readonly slots: readonly SiteTablePeriod[] };
+
 export type SitePresentation = {
   readonly about: SiteAbout;
   readonly restaurant: SiteRestaurant;
@@ -68,6 +72,7 @@ export type SitePresentation = {
   readonly eventSpace: { readonly hours: string };
   readonly ambientSound?: { readonly isEnabled: boolean };
   readonly menuNotice?: SiteMenuNotice;
+  readonly tableBooking?: SiteTableBooking;
 };
 
 export type BusinessInterval = { readonly opensAt: string; readonly closesAt: string };

@@ -1,0 +1,6 @@
+.table-slot-period { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; }
+.table-slot-times { display: flex; flex-wrap: wrap; gap: 8px; }
+.table-slot-time { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 6px 0 14px; border-radius: 999px; background: var(--teal-tint, #e8f3f1); font-weight: 600; }
+.table-slot-time button { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.table-slot-time button:hover { background: rgb(0 0 0 / 0.08); }
+.table-slot-add, .table-slot-days { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

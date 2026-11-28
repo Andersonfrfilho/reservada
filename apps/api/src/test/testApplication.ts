@@ -88,6 +88,8 @@ export async function resetDatabase(): Promise<void> {
   await database.execute(sql`CREATE SCHEMA public`);
   await runMigrations();
   await seedExampleTenant({ database, environment });
+  // The pack's demo periods would narrow every table time the suites book; the suite that needs them sets its own.
+  await database.execute(sql`UPDATE tenants SET site_settings = site_settings - 'tableBooking'`);
 }
 
 type GraphMessage = {

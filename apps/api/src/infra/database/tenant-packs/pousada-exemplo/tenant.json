@@ -108,6 +108,25 @@
     },
     "eventSpace": {
       "hours": "Reuniões: dias úteis, das 9h às 17h"
+    },
+    "tableBooking": {
+      "slots": [
+        {
+          "label": "Almoço",
+          "times": [
+            "11:00",
+            "12:00",
+            "13:00"
+          ]
+        },
+        {
+          "label": "Jantar",
+          "times": [
+            "19:00",
+            "20:00"
+          ]
+        }
+      ]
     }
   },
   "menuOptions": [

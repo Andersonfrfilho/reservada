@@ -13,14 +13,14 @@ import { WhatsAppAlt } from './WhatsAppAlt';
 
 const MAX_CARD_PILLS = 4;
 
-type OfferCardProps = { readonly offer: Offer; readonly variant: 'compact' | 'feature' };
+type OfferCardProps = { readonly offer: Offer; readonly variant: 'compact' | 'feature'; readonly isHighlighted?: boolean };
 
 // the prototype renderOfferCard, same markup and classes.
-export function OfferCard({ offer, variant }: OfferCardProps): ReactNode {
+export function OfferCard({ offer, variant, isHighlighted = false }: OfferCardProps): ReactNode {
   const href = `/detalhe?id=${encodeURIComponent(offer.id)}`;
   const price = offer.prices[0];
   return (
-    <article className={`offer-card offer-card-${variant}`} data-reveal="">
+    <article className={`offer-card offer-card-${variant}${isHighlighted ? ' is-preferred' : ''}`} id={`pacote-${offer.id}`} data-reveal="">
       <CardCarousel offer={offer} href={href} />
       <div className="offer-body">
         <span className="offer-eyebrow">{offer.eyebrow}</span>

@@ -23,6 +23,7 @@ describe('weekend stay line', () => {
 describe('links inside package notes', () => {
   test('the bot keeps only the label of a link to the site', () => {
     expect(stripMarkdownLinks('Conheça opções na [aba Eventos](/#eventos).')).toBe('Conheça opções na aba Eventos.');
+    expect(stripMarkdownLinks('Veja o [casamento](/?pacote=casamento-completo#eventos) e o [cardápio](/cardapio).')).toBe('Veja o casamento e o cardápio.');
     expect(stripMarkdownLinks('Sem link.')).toBe('Sem link.');
   });
 });

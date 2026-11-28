@@ -17,6 +17,7 @@ import { AboutEditor } from './site/AboutEditor';
 import { AnnouncementEditor } from './site/AnnouncementEditor';
 import { RestaurantEditor } from './site/RestaurantEditor';
 import { MenuNoticeEditor } from './site/MenuNoticeEditor';
+import { TableSlotsEditor } from './site/TableSlotsEditor';
 import { StayEditor } from './site/StayEditor';
 import { ValuesEditor } from './site/ValuesEditor';
 import { HeroHighlightsEditor } from './site/HeroHighlightsEditor';
@@ -62,6 +63,7 @@ function validate(settings: SiteSettings): Record<string, string> {
   if (announcement.buttonUrl && !isValidUrl(announcement.buttonUrl)) errors.buttonUrl = 'Informe um endereço completo, começando com https://';
   if (announcement.startsOn && announcement.endsOn && announcement.endsOn < announcement.startsOn) errors.endsOn = 'O fim não pode ser antes do início.';
   if (settings.about?.isEnabled && (!settings.about.title.trim() || !settings.about.body.trim())) errors.about = 'Para mostrar a página, informe o título e o texto.';
+  if (settings.tableBooking?.slots.some((period) => !period.label.trim() || period.times.length === 0)) errors['tableBooking'] = 'Cada período precisa de nome e de ao menos um horário.';
   if (settings.menuNotice?.isEnabled && (!settings.menuNotice.title.trim() || !settings.menuNotice.message.trim())) errors['menuNotice'] = 'Para mostrar o aviso, informe o título e o texto.';
   return errors;
 }
@@ -160,6 +162,7 @@ export function SitePage(): ReactNode {
                 <p className="muted">Sons suaves de natureza, gerados no navegador. Começa desligado: só toca quando o visitante aperta o botão do site.</p>
                 <Toggle label="Oferecer som ambiente" isChecked={settings.ambientSound?.isEnabled ?? false} onChange={(isEnabled) => setSettings({ ...settings, ambientSound: { isEnabled } })} />
               </section>
+              <TableSlotsEditor value={settings.tableBooking} error={errors['tableBooking']} onChange={(tableBooking) => setSettings({ ...settings, tableBooking })} />
               <MenuNoticeEditor value={settings.menuNotice} error={errors['menuNotice']} onChange={(menuNotice) => setSettings({ ...settings, menuNotice })} />
               <ValuesEditor value={settings.values} onChange={(values) => setSettings({ ...settings, values })} />
               <AboutEditor value={settings.about} error={errors['about']} onChange={(about) => setSettings({ ...settings, about })} />

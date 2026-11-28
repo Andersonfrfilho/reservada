@@ -8,7 +8,7 @@ import { focusNext } from '../../lib/focusNext';
 import { maskPhone } from '../../lib/phoneMask';
 import { MAXIMUM_TABLE_PEOPLE } from '../../lib/tableBookingValidation';
 import type { PublicBusinessHours } from '../../api/types';
-import { describeOpenIntervals, isClosedOn } from '../../lib/tableHours';
+import { describeOpenIntervals, isClosedOn, type TimePeriod } from '../../lib/tableHours';
 import { parseIso, toIso } from '../stayDates';
 import { CompanionsAccordion } from './CompanionsAccordion';
 import { WelcomeFields } from './WelcomeFields';
@@ -22,13 +22,13 @@ const PHONE_FULL_LENGTH = 11;
 type TableBookingTableStepProps = {
   readonly form: TableBookingForm;
   readonly hours: PublicBusinessHours | undefined;
-  readonly slots: readonly string[];
+  readonly periods: readonly TimePeriod[];
   readonly onDateChange: (date: string) => void;
   readonly onTimeChange: (time: string) => void;
 };
 
 // Step 1: the table itself (day, time, people) and who is booking.
-export function TableBookingTableStep({ form, hours, slots, onDateChange, onTimeChange }: TableBookingTableStepProps): ReactNode {
+export function TableBookingTableStep({ form, hours, periods, onDateChange, onTimeChange }: TableBookingTableStepProps): ReactNode {
   const { guest } = useGuest();
   const { values, errors } = form;
   const date = parseIso(values.date);
@@ -56,11 +56,18 @@ export function TableBookingTableStep({ form, hours, slots, onDateChange, onTime
       </div>
       <div className="form-field order-day">
         <span className="field-label" id="tableTimeLabel"><Icon name="clock" />Horário</span>
-        {date === undefined || slots.length === 0 ? (
+        {date === undefined || periods.length === 0 ? (
           <p className="dish-hint" id="tableTime" tabIndex={-1}><Icon name="clock" />{date === undefined ? 'Escolha o dia primeiro.' : 'Sem horários livres nesse dia.'}</p>
         ) : (
-          <div className="day-chips" id="tableTime" tabIndex={-1} role="group" aria-labelledby="tableTimeLabel">
-            {slots.map((slot) => <button key={slot} type="button" className="filter-pill" aria-pressed={values.time === slot} onClick={() => onTimeChange(slot)}>{slot}</button>)}
+          <div className="time-periods" id="tableTime" tabIndex={-1} role="group" aria-labelledby="tableTimeLabel">
+            {periods.map((period) => (
+              <div className="time-period" key={period.label} role="group" aria-label={period.label === '' ? undefined : period.label}>
+                {period.label !== '' && <span className="time-period-label">{period.label}</span>}
+                <div className="day-chips">
+                  {period.times.map((slot) => <button key={slot} type="button" className="filter-pill" aria-pressed={values.time === slot} onClick={() => onTimeChange(slot)}>{slot}</button>)}
+                </div>
+              </div>
+            ))}
           </div>
         )}
         <span className="field-error" id="tableTimeError" role="alert">{errors.time ?? ''}</span>

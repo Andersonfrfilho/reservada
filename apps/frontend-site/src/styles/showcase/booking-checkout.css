@@ -8,7 +8,7 @@
 .showcase .progress { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0; padding: 6px 16px 14px; list-style: none; border-bottom: 1px solid var(--line); }
 .showcase .progress li { position: relative; display: grid; justify-items: center; gap: 4px; font-size: 0.74rem; font-weight: 600; color: var(--ink-soft); }
 .showcase .progress li .icon { box-sizing: content-box; padding: 7px; border-radius: 50%; background: var(--teal-tint); color: var(--teal-dark); transition: background-color 0.3s ease, color 0.3s ease, transform 0.3s ease; }
-.showcase .progress li.is-done .icon, .showcase .progress li.is-current .icon { background: var(--teal-dark); color: #fff; }
+.showcase .progress li.is-done .icon, .showcase .progress li.is-current .icon { background: var(--teal-dark); color: var(--on-primary, #fff); }
 .showcase .progress li.is-current { color: var(--teal-deep); }
 .showcase .progress li.is-current .icon { transform: scale(1.12); }
 .showcase .progress li:not(:last-child)::after { content: ''; position: absolute; top: 18px; left: calc(50% + 24px); width: calc(100% - 48px); height: 2px; background: var(--line); }
@@ -36,8 +36,8 @@
 .showcase .form-field label em { margin-left: auto; font-weight: 400; font-style: normal; font-size: 0.78rem; color: var(--ink-soft); }
 .showcase .form-field input, .showcase .form-field textarea { min-height: 48px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--cream); width: 100%; transition: border-color 0.15s ease; }
 .showcase .form-field input:focus, .showcase .form-field textarea:focus { border-color: var(--teal); outline-offset: 1px; }
-.showcase .form-field [aria-invalid="true"] { border-color: #b3261e; }
-.showcase .field-error { min-height: 1em; font-size: 0.82rem; color: #b3261e; }
+.showcase .form-field [aria-invalid="true"] { border-color: var(--state-bad-solid); }
+.showcase .field-error { min-height: 1em; font-size: 0.82rem; color: var(--state-bad-fg); }
 
 .showcase .pix-panel { display: grid; justify-items: center; gap: 10px; text-align: center; }
 .showcase .pix-hold { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--amber); color: var(--amber-ink); font-weight: 600; }

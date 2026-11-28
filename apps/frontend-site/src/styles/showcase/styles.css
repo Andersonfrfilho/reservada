@@ -33,7 +33,7 @@
 .showcase button, .showcase input, .showcase select, .showcase textarea { font: inherit; color: inherit; }
 .showcase button { cursor: pointer; }
 
-.showcase :focus-visible { outline: 3px solid var(--teal-deep); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
+.showcase :focus-visible { outline: 3px solid var(--teal-deep); outline-offset: 2px; box-shadow: 0 0 0 2px var(--surface, #fff); }
 .showcase .on-dark :focus-visible { outline-color: #fff; box-shadow: 0 0 0 2px var(--teal-deep); }
 
 .showcase .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -2,7 +2,7 @@
 .legal-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .consent-policy { display: block; margin-top: 4px; font-size: 0.8125rem; }
 .consent-policy a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.deletion-card { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line, #dfe3dc); }
+.deletion-card { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
 .deletion-card h3 { margin: 0 0 8px; }
 .deletion-card p { margin: 0 0 12px; }
 .deletion-note { display: block; margin-top: 8px; font-size: 0.8125rem; }

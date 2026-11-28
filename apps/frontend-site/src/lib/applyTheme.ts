@@ -20,6 +20,18 @@ function luminanceOf(hex: string): number {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
+function contrastBetween(first: string, second: string): number {
+  const [lighter = 0, darker = 0] = [luminanceOf(first), luminanceOf(second)].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+// A palette being tried may not say what sits on its primary: white when it reads, otherwise the page or ink color that does.
+function readableOnPrimary(colors: { readonly primaryColor: string | null; readonly inkColor: string | null; readonly backgroundColor: string | null }): string {
+  const { primaryColor, inkColor, backgroundColor } = colors;
+  if (!primaryColor || !inkColor || !backgroundColor) return '#ffffff';
+  return ['#ffffff', backgroundColor, inkColor].reduce((best, candidate) => (contrastBetween(candidate, primaryColor) > contrastBetween(best, primaryColor) ? candidate : best));
+}
+
 // Dark = the text is lighter than the page; both colors must be set.
 function isDarkPalette(colors: { readonly inkColor?: string | null | undefined; readonly backgroundColor?: string | null | undefined }): boolean {
   return Boolean(colors.inkColor && colors.backgroundColor && luminanceOf(colors.inkColor) > luminanceOf(colors.backgroundColor));
@@ -65,12 +77,13 @@ export function buildThemeVariables(theme: RuntimeTheme): Record<string, string>
     variables['--accent-text'] = inkColor;
     variables['--on-light'] = backgroundColor;
     variables['--on-peach'] = inkColor;
+    variables['--on-deep'] = backgroundColor;
     variables['--section-accent'] = onPrimaryColor ?? '#ffffff';
     variables['--amber-text'] = '#f3b13f';
     // The dark shade is also text and a hover fill; on a dark page it turns lighter and the tint blends into the background instead of glaring.
     if (primaryColor) {
       variables['--teal-deep'] = `color-mix(in srgb, ${primaryColor} 80%, white)`;
-      variables['--teal-tint'] = `color-mix(in srgb, ${primaryColor} 18%, ${backgroundColor})`;
+      variables['--teal-tint'] = `color-mix(in srgb, ${primaryColor} 12%, ${backgroundColor})`;
     }
   }
   if (inkColor) {
@@ -116,7 +129,7 @@ export type PresetColors = Required<Pick<RuntimeTheme, 'primaryColor' | 'accentC
 // Optional colors fall back to values derived from the palette, so nothing from the saved theme leaks through.
 export function applyPresetOverlay(colors: PresetColors | undefined): void {
   const variables = colors
-    ? buildThemeVariables({ ...colors, lineColor: colors.lineColor ?? `color-mix(in srgb, ${colors.inkColor} 16%, ${colors.backgroundColor})`, onPrimaryColor: colors.onPrimaryColor ?? '#ffffff', fonts: null })
+    ? buildThemeVariables({ ...colors, lineColor: colors.lineColor ?? `color-mix(in srgb, ${colors.inkColor} 16%, ${colors.backgroundColor})`, onPrimaryColor: colors.onPrimaryColor ?? readableOnPrimary(colors), fonts: null })
     : {};
   const declarations = Object.entries(variables).map(([name, value]) => `${name}: ${value}`);
   isOverlayDark = colors ? isDarkPalette(colors) : undefined;

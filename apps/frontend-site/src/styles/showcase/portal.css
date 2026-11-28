@@ -8,7 +8,7 @@
 .showcase .portal-note { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--teal-tint); color: var(--ink); font-size: 0.88rem; text-align: left; }
 .showcase .portal-note .icon { flex: none; margin-top: 2px; color: var(--teal-dark); }
 .showcase .event-status { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 8px 12px; border-radius: 12px; font-weight: 600; }
-.showcase .event-status.is-ok { background: #d6f0e0; color: #145a35; }
+.showcase .event-status.is-ok { background: var(--state-ok-bg); color: var(--state-ok-fg); }
 .showcase .event-status.is-blocked { background: var(--amber); color: var(--amber-ink); }
 .showcase .portal-dialog select, .showcase .portal-dialog input[type="date"], .showcase .portal-dialog input[type="number"], .showcase .portal-dialog textarea { min-height: 48px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--cream); font: inherit; width: 100%; }
 .showcase .portal-dialog select:focus, .showcase .portal-dialog input:focus, .showcase .portal-dialog textarea:focus { border-color: var(--teal); }
@@ -56,10 +56,10 @@
 
 /* Company booking and companions (booking step 2 and guest area). */
 .showcase .company-booking { display: grid; gap: 10px; }
-.showcase .company-found { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #d6f0e0; color: #145a35; }
+.showcase .company-found { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--state-ok-bg); color: var(--state-ok-fg); }
 .showcase .company-found .icon { flex: none; margin-top: 2px; }
 .showcase .company-found small { display: block; color: inherit; opacity: 0.85; }
-.showcase .portal-note.is-refused { background: #f6d7d4; color: #8c1d18; }
+.showcase .portal-note.is-refused { background: var(--state-bad-bg); color: var(--state-bad-fg); }
 .showcase .portal-note.is-refused .icon { color: inherit; }
 .showcase .step-subtitle { margin: 4px 0 8px; font-size: 1.05rem; }
 .showcase .companion-edit-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 12px; }
@@ -103,15 +103,15 @@
 .showcase .companions-title em { font-style: normal; font-weight: 400; font-size: .85rem; color: var(--ink-soft); }
 .showcase .accordion-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .showcase .accordion-item { border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface, #fff); overflow: hidden; }
-.showcase .accordion-item.has-error { border-color: var(--danger, #b3261e); }
+.showcase .accordion-item.has-error { border-color: var(--state-bad-solid); }
 .showcase .accordion-heading { margin: 0; font: inherit; }
 .showcase .accordion-trigger { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .showcase .accordion-trigger:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: -2px; }
 .showcase .accordion-title { font-weight: 600; flex: 0 1 auto; min-width: 0; }
 .showcase .accordion-name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); }
-.showcase .accordion-chip { flex: none; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; background: var(--cream, #f4f1ea); color: var(--ink-soft); white-space: nowrap; }
+.showcase .accordion-chip { flex: none; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; background: var(--cream); color: var(--ink-soft); white-space: nowrap; }
 .showcase .accordion-chip.is-filled { background: var(--teal-tint); color: var(--teal-dark); }
-.showcase .accordion-chip.is-error { background: color-mix(in srgb, var(--danger, #b3261e) 14%, var(--surface, #fff)); color: var(--danger, #b3261e); }
+.showcase .accordion-chip.is-error { background: color-mix(in srgb, var(--state-bad-solid) 14%, var(--surface, #fff)); color: var(--state-bad-fg); }
 .showcase .accordion-chevron { flex: none; transition: transform var(--motion-fast, 160ms) ease-out; }
 .showcase .accordion-item.is-open .accordion-chevron { transform: rotate(180deg); }
 .showcase .accordion-panel { padding: 4px 14px 6px; border-top: 1px solid var(--line); }

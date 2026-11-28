@@ -10,8 +10,8 @@
 .site-shell .reservation-code-small { letter-spacing: 0.06em; color: var(--teal-deep); }
 .site-shell .reservation-meta { color: var(--ink-soft); font-size: 0.9rem; }
 .site-shell .status-chip { padding: 3px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
-.site-shell .status-pending { background: #fdecc4; color: var(--amber-ink); }
-.site-shell .status-confirmed { background: var(--success-tint); color: var(--success); }
-.site-shell .status-refused { background: var(--danger-tint); color: var(--danger); }
-.site-shell .status-cancelled { background: #e3e7e7; color: #3b4747; }
+.site-shell .status-pending { background: var(--state-warn-bg); color: var(--state-warn-fg); }
+.site-shell .status-confirmed { background: var(--state-ok-bg); color: var(--state-ok-fg); }
+.site-shell .status-refused { background: var(--state-bad-bg); color: var(--state-bad-fg); }
+.site-shell .status-cancelled { background: var(--state-neutral-bg); color: var(--state-neutral-fg); }
 .site-shell .empty-state { display: grid; justify-items: center; gap: 12px; padding: 28px 0 8px; text-align: center; color: var(--ink-soft); }

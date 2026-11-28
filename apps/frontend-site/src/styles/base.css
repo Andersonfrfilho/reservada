@@ -17,6 +17,16 @@
   --success-tint: #e2f4e8;
   --radius: 16px;
   --shadow: 0 10px 30px rgba(13, 74, 76, 0.14);
+  --state-ok-bg: color-mix(in srgb, #1c6b3a 16%, var(--surface, #fff));
+  --state-ok-fg: color-mix(in srgb, #1c6b3a 45%, var(--ink));
+  --state-bad-bg: color-mix(in srgb, #b3261e 14%, var(--surface, #fff));
+  --state-bad-fg: color-mix(in srgb, #b3261e 45%, var(--ink));
+  --state-warn-bg: color-mix(in srgb, #f3b13f 28%, var(--surface, #fff));
+  --state-warn-fg: color-mix(in srgb, #8a5a00 45%, var(--ink));
+  --state-neutral-bg: color-mix(in srgb, var(--ink) 10%, var(--surface, #fff));
+  --state-neutral-fg: color-mix(in srgb, var(--ink) 85%, var(--surface, #fff));
+  --state-ok-solid: color-mix(in srgb, #1c6b3a 70%, var(--ink));
+  --state-bad-solid: color-mix(in srgb, #b3261e 70%, var(--ink));
   font-family: var(--font-body, 'Space Grotesk', system-ui, sans-serif);
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -29,7 +39,7 @@ a { color: var(--teal-dark); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--teal-deep); outline-offset: 2px; }
-.skip-link { position: absolute; left: 8px; top: -60px; z-index: 3000; padding: 10px 16px; border-radius: 999px; background: var(--teal-deep); color: #fff; }
+.skip-link { position: absolute; left: 8px; top: -60px; z-index: 3000; padding: 10px 16px; border-radius: 999px; background: var(--teal-deep); color: var(--on-deep, #fff); }
 .skip-link:focus { top: 8px; }
 
 .btn {

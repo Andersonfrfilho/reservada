@@ -17,7 +17,7 @@
 .showcase .welcome { display: flex; align-items: center; gap: 12px; margin: 8px 0 16px; }
 .showcase .welcome p { margin: 0; color: var(--ink-soft); line-height: 1.1; }
 .showcase .welcome h1 { margin: 0; font-size: 1.8rem; color: var(--teal-deep); line-height: 1.1; }
-.showcase .avatar { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--teal-dark); color: #fff; }
+.showcase .avatar { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--teal-dark); color: var(--on-primary, #fff); }
 
 
 .showcase .stay-section h2 { display: flex; align-items: center; gap: 10px; margin: 22px 0 12px; font-size: 1.15rem; color: var(--teal-deep); }
@@ -32,10 +32,10 @@
 .showcase .stay-line, .showcase .stay-code, .showcase .stay-countdown { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink-soft); }
 .showcase .stay-countdown { color: var(--teal-deep); font-size: 1.05rem; }
 .showcase .status-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
-.showcase .status-chip.is-confirmed { background: #d6f0e0; color: #145a35; }
+.showcase .status-chip.is-confirmed { background: var(--state-ok-bg); color: var(--state-ok-fg); }
 .showcase .status-chip.is-pending { background: var(--amber); color: var(--amber-ink); }
-.showcase .status-chip.is-completed { background: var(--slate); color: #29393a; }
-.showcase .status-chip.is-cancelled { background: #f6d7d4; color: #8c1d18; }
+.showcase .status-chip.is-completed { background: var(--state-neutral-bg); color: var(--state-neutral-fg); }
+.showcase .status-chip.is-cancelled { background: var(--state-bad-bg); color: var(--state-bad-fg); }
 .showcase .empty-note { display: flex; align-items: center; gap: 10px; padding: 16px; border-radius: 16px; background: var(--surface, #fff); color: var(--ink-soft); }
 @media (min-width: 720px) {
   .showcase .stay-card.is-hero { grid-template-columns: 1.1fr 1fr; }
@@ -51,7 +51,7 @@
 .showcase .tabs { display: flex; gap: 6px; padding: 5px; border-radius: 999px; background: var(--surface, #fff); border: 1px solid var(--line); }
 .showcase .tabs [role="tab"] { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border: 0; border-radius: 999px; background: transparent; font-weight: 600; color: var(--ink-soft); cursor: pointer; transition: background-color var(--motion-base) ease, color var(--motion-base) ease; }
 .showcase .tabs [role="tab"]:hover { background: var(--teal-tint); }
-.showcase .tabs [role="tab"][aria-selected="true"] { background: var(--teal-dark); color: #fff; }
+.showcase .tabs [role="tab"][aria-selected="true"] { background: var(--teal-dark); color: var(--on-primary, #fff); }
 .showcase .tab-panel { margin-top: 16px; }
 .showcase .tab-panel .tab-panel { margin-top: 0; }
 @media (prefers-reduced-motion: no-preference) {
@@ -68,7 +68,7 @@
 .showcase .auth-box { display: grid; gap: 16px; width: 100%; }
 .showcase .auth-tabs { position: static; box-shadow: none; }
 .showcase .auth-tabs [role="tab"] { flex-direction: row; min-height: 46px; font-size: 1rem; }
-.showcase .login-card .empty-note { background: #f6d7d4; color: #8c1d18; }
+.showcase .login-card .empty-note { background: var(--state-bad-bg); color: var(--state-bad-fg); }
 .showcase .calendar-menu-root { display: inline-flex; }
 .showcase .calendar-menu { display: grid; min-width: 260px; padding: 6px; }
 .showcase .calendar-option { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--teal-deep); font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
@@ -90,9 +90,9 @@
 .showcase .password-toggle:focus-visible { outline: 2px solid var(--teal-deep); outline-offset: -2px; }
 .showcase .password-strength { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 0.82rem; color: var(--ink-soft); }
 .showcase .password-strength-bar { flex: none; width: 72px; height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
-.showcase .password-strength-bar i { display: block; height: 100%; border-radius: inherit; background: #b3261e; transition: width 0.2s ease; }
-.showcase .password-strength.is-medium .password-strength-bar i { background: #b26a00; }
-.showcase .password-strength.is-strong .password-strength-bar i { background: #1b6b3a; }
+.showcase .password-strength-bar i { display: block; height: 100%; border-radius: inherit; background: var(--state-bad-solid); transition: width 0.2s ease; }
+.showcase .password-strength.is-medium .password-strength-bar i { background: var(--amber-text, #b26a00); }
+.showcase .password-strength.is-strong .password-strength-bar i { background: var(--state-ok-solid); }
 .showcase .auth-subtitle { margin: 0; font-size: 1.15rem; color: var(--teal-deep); }
 .showcase .auth-lead { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--ink-soft); font-size: 0.92rem; }
 .showcase .auth-lead .icon { flex: none; margin-top: 2px; }
@@ -106,7 +106,7 @@
 .showcase .account-form { display: grid; gap: 12px; }
 .showcase .status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
 .showcase .status-pill .icon { width: 14px; height: 14px; }
-.showcase .status-pill.is-ok { background: var(--teal-dark); color: #fff; }
+.showcase .status-pill.is-ok { background: var(--teal-dark); color: var(--on-primary, #fff); }
 .showcase .status-pill.is-pending { background: var(--amber); color: var(--amber-ink); }
 .showcase .phone-verification { display: grid; gap: 10px; padding: 16px; border-radius: 16px; background: var(--surface, #fff); border: 1px solid var(--line); }
 .showcase .phone-verification p { display: flex; align-items: center; gap: 8px; margin: 0; }
@@ -115,7 +115,7 @@
 
 .showcase .avatar { position: relative; }
 .showcase .avatar.has-pending::after { content: ''; position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--amber); border: 2px solid var(--cream); }
-.showcase .welcome-pending { margin: 2px 0 0; font-size: 0.85rem; font-weight: 700; color: var(--amber-ink); }
+.showcase .welcome-pending { margin: 2px 0 0; font-size: 0.85rem; font-weight: 700; color: var(--amber-text, var(--amber-ink)); }
 .showcase .activation-card { display: grid; gap: 12px; padding: 18px; border-radius: 18px; background: var(--surface, #fff); border: 2px solid var(--amber); }
 .showcase .activation-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .showcase .activation-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.2rem; color: var(--teal-deep); }

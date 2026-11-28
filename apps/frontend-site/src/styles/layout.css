@@ -9,7 +9,7 @@
 .site-shell .site-header nav { display: flex; gap: 4px; }
 .site-shell .site-header nav a { padding: 8px 14px; border-radius: 999px; color: var(--ink); font-weight: 500; text-decoration: none; font-size: 0.95rem; }
 .site-shell .site-header nav a:hover { background: var(--teal-tint); }
-.site-shell .site-header nav a.active { background: var(--teal-deep); color: #fff; }
+.site-shell .site-header nav a.active { background: var(--teal-deep); color: var(--on-deep, #fff); }
 
 .site-shell .hero { position: relative; isolation: isolate; overflow: hidden; display: grid; align-items: end; min-height: 380px; padding: 56px 16px 110px; color: #fff; background: var(--teal-deep); }
 .site-shell .hero-compact { min-height: 240px; padding-bottom: 84px; }
@@ -25,8 +25,8 @@
 .site-shell .card h2 { margin-bottom: 8px; color: var(--teal-deep); font-size: 1.5rem; }
 .site-shell .state-card { text-align: center; }
 
-.site-shell .site-footer { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 26px 16px 30px; background: var(--teal-deep); color: #e3f2f2; font-size: 0.82rem; text-align: center; }
-.site-shell .site-footer a { color: #fff; font-weight: 600; text-underline-offset: 0.15em; }
+.site-shell .site-footer { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 26px 16px 30px; background: var(--teal-deep); color: var(--on-deep, #e3f2f2); font-size: 0.82rem; text-align: center; }
+.site-shell .site-footer a { color: var(--on-deep, #fff); font-weight: 600; text-underline-offset: 0.15em; }
 .site-shell .ada-mark { flex: none; width: 28px; height: 28px; object-fit: contain; }
 .site-shell .ada-lines { display: grid; margin: 0; line-height: 1.5; }
 

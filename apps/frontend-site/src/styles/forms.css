@@ -18,7 +18,7 @@
 .site-shell .kind-toggle legend { margin-bottom: 8px; padding: 0; font-weight: 600; font-size: 0.92rem; color: var(--teal-deep); }
 .site-shell .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: var(--teal-tint); }
 .site-shell .segment { min-height: 46px; border: 0; border-radius: 999px; background: transparent; color: var(--teal-deep); font-weight: 600; }
-.site-shell .segment.is-active { background: var(--teal-deep); color: #fff; box-shadow: 0 4px 12px rgba(13, 74, 76, 0.25); }
+.site-shell .segment.is-active { background: var(--teal-deep); color: var(--on-deep, #fff); box-shadow: 0 4px 12px rgba(13, 74, 76, 0.25); }
 
 .site-shell .package-detail { padding: 14px 16px; border-radius: 14px; background: var(--peach); font-size: 0.92rem; }
 .site-shell .package-detail p { margin: 0 0 4px; }

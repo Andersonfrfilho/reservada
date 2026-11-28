@@ -43,7 +43,7 @@
 .showcase .quick-pick:hover { border-color: var(--teal); transform: translateY(-1px); }
 .showcase .quick-pick .pick-badge { font-style: normal; font-size: 0.72rem; font-weight: 700; color: var(--teal-dark); }
 .showcase .quick-pick.is-sold-out { opacity: 0.6; cursor: not-allowed; transform: none; }
-.showcase .quick-pick.is-sold-out .pick-badge { color: #b3261e; }
+.showcase .quick-pick.is-sold-out .pick-badge { color: var(--state-bad-fg); }
 .showcase .quick-pick[aria-pressed="true"] { border-color: var(--teal-dark); background: var(--teal-tint); }
 .showcase .months { display: flex; gap: 28px; }
 .showcase .month { width: 300px; }
@@ -53,7 +53,7 @@
 .showcase .day { position: relative; display: grid; place-items: center; height: 42px; min-width: 0; padding: 0; border: 0; background: transparent; font-weight: 600; color: var(--ink); }
 .showcase .day > span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease; }
 .showcase .day:hover:not(:disabled) > span { background: var(--teal-tint); }
-.showcase .day:disabled { color: #b9c4c3; cursor: not-allowed; }
+.showcase .day:disabled { color: color-mix(in srgb, var(--ink) 35%, var(--surface, #fff)); cursor: not-allowed; }
 .showcase .day:disabled > span { text-decoration: line-through; }
 .showcase .quick-pick:disabled { opacity: 0.45; cursor: not-allowed; }
 .showcase .day.is-today > span { box-shadow: inset 0 0 0 1.5px var(--ink-soft); }
@@ -66,11 +66,11 @@
 .showcase .day[data-band="end"] .day-band { right: 50%; }
 .showcase .day[data-band~="cap-left"] .day-band { left: 2px; border-top-left-radius: 19px; border-bottom-left-radius: 19px; }
 .showcase .day[data-band~="cap-right"] .day-band { right: 2px; border-top-right-radius: 19px; border-bottom-right-radius: 19px; }
-.showcase .day.is-preview .day-band { background: color-mix(in srgb, var(--teal-tint) 55%, #fff); }
+.showcase .day.is-preview .day-band { background: color-mix(in srgb, var(--teal-tint) 55%, var(--surface, #fff)); }
 .showcase .day:focus-visible { outline: none; box-shadow: none; }
-.showcase .day.is-start > span, .showcase .day.is-end > span { background: var(--teal-dark); color: #fff; box-shadow: none; }
-.showcase .day.is-preview-end > span { background: var(--teal); color: #fff; }
-.showcase .day.is-preview-end::before { content: attr(data-nights); position: absolute; bottom: calc(100% + 2px); left: 50%; z-index: 2; transform: translateX(-50%); padding: 3px 8px; border-radius: 8px; background: var(--teal-deep); color: #fff; font-size: 0.72rem; white-space: nowrap; pointer-events: none; }
+.showcase .day.is-start > span, .showcase .day.is-end > span { background: var(--teal-dark); color: var(--on-primary, #fff); box-shadow: none; }
+.showcase .day.is-preview-end > span { background: var(--teal); color: var(--on-primary, #fff); }
+.showcase .day.is-preview-end::before { content: attr(data-nights); position: absolute; bottom: calc(100% + 2px); left: 50%; z-index: 2; transform: translateX(-50%); padding: 3px 8px; border-radius: 8px; background: var(--teal-deep); color: var(--on-deep, #fff); font-size: 0.72rem; white-space: nowrap; pointer-events: none; }
 .showcase .holiday-notes { display: grid; gap: 4px; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--cream); list-style: none; font-size: 0.8rem; color: var(--ink-soft); }
 .showcase .holiday-notes li { display: flex; gap: 8px; }
 .showcase .holiday-day { min-width: 3.6em; font-weight: 700; color: var(--amber-text, var(--amber-ink, #8a5a00)); text-transform: capitalize; }
@@ -103,5 +103,5 @@
   .showcase .date-popover { left: 0; }
   .showcase .quick-picks { flex-wrap: wrap; width: 0; min-width: 100%; margin: 0 0 14px; padding: 2px 0 4px; overflow: visible; }
 }
-.showcase .month-grid .day:focus-visible > span { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--teal-deep); }
+.showcase .month-grid .day:focus-visible > span { box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 0 4px var(--teal-deep); }
 .showcase .profile-choice { display: grid; gap: 10px; }

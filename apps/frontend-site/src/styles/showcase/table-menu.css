@@ -3,7 +3,7 @@
 .showcase.table-menu-page { min-height: 100dvh; background: var(--cream); }
 .showcase .table-menu { max-width: 760px; margin: 0 auto; padding-bottom: 32px; }
 
-.showcase .table-menu-header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--white); color: var(--ink); border-bottom: 1px solid var(--line); }
+.showcase .table-menu-header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--surface, var(--white)); color: var(--ink); border-bottom: 1px solid var(--line); }
 .showcase .table-menu-header h1 { margin: 0; font-size: 1.25rem; line-height: 1.2; }
 .showcase .table-menu-header p { margin: 0; font-size: 0.9rem; color: var(--ink-soft); }
 .showcase .table-menu-mark { width: 40px; height: 40px; flex: none; object-fit: contain; }
@@ -13,13 +13,13 @@
 .showcase .table-menu-strip img, .showcase .table-menu-strip .photo-placeholder { width: 100%; height: 100%; object-fit: cover; }
 
 .showcase .table-menu-bar { position: sticky; top: 0; z-index: 20; display: grid; gap: 8px; padding: 10px 16px 8px; background: var(--cream); border-bottom: 1px solid var(--line); }
-.showcase .table-menu-search { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border: 2px solid var(--line); border-radius: 999px; background: var(--white); }
+.showcase .table-menu-search { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface, var(--white)); }
 .showcase .table-menu-search:focus-within { border-color: var(--teal-dark); }
 .showcase .table-menu-search .icon { flex: none; color: var(--teal-dark); }
 .showcase .table-menu-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 1rem; }
 .showcase .table-menu-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
 .showcase .table-menu-tabs::-webkit-scrollbar { display: none; }
-.showcase .table-menu-tabs a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 2px solid var(--line); border-radius: 999px; background: var(--white); color: var(--ink); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.showcase .table-menu-tabs a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface, var(--white)); color: var(--ink); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .showcase .table-menu-tabs a.is-active { background: var(--teal-dark); border-color: var(--teal-dark); color: var(--on-primary, #fff); }
 
 .showcase .table-menu-main { padding: 0 16px; }
@@ -40,7 +40,7 @@
 .showcase .table-menu-footer .btn .icon-lg { width: 22px; height: 22px; }
 
 .showcase .menu-notice-overlay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(18, 48, 47, 0.55); }
-.showcase .menu-notice { width: min(440px, 100%); max-height: 90dvh; overflow-y: auto; display: grid; gap: 14px; padding: 24px 22px; border-radius: 20px; background: var(--white); box-shadow: var(--shadow); }
+.showcase .menu-notice { width: min(440px, 100%); max-height: 90dvh; overflow-y: auto; display: grid; gap: 14px; padding: 24px 22px; border-radius: 20px; background: var(--surface, var(--white)); box-shadow: var(--shadow); }
 .showcase .menu-notice h2 { margin: 0; font-size: 1.4rem; color: var(--teal-deep); }
 .showcase .menu-notice p { margin: 0; font-size: 1.05rem; line-height: 1.55; }
 .showcase .menu-notice .btn { min-height: 52px; }

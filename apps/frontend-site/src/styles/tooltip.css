@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-.ada-tooltip { position: fixed; z-index: 3000; max-width: min(280px, calc(100vw - 16px)); padding: 7px 10px; border-radius: 10px; background: var(--teal-deep, #0d4a4c); color: #fff; font-size: 0.8rem; font-weight: 500; line-height: 1.35; box-shadow: 0 8px 24px rgba(8, 40, 40, 0.28); pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity 0.15s ease-out, transform 0.15s ease-out; }
+.ada-tooltip { position: fixed; z-index: 3000; max-width: min(280px, calc(100vw - 16px)); padding: 7px 10px; border-radius: 10px; background: var(--teal-deep, #0d4a4c); color: var(--on-deep, #fff); font-size: 0.8rem; font-weight: 500; line-height: 1.35; box-shadow: 0 8px 24px rgba(8, 40, 40, 0.28); pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity 0.15s ease-out, transform 0.15s ease-out; }
 .ada-tooltip[hidden] { display: none; }
 .ada-tooltip.is-visible { opacity: 1; transform: none; }
 .ada-tooltip-arrow { position: absolute; left: var(--arrow-x, 50%); width: 10px; height: 10px; margin-left: -5px; background: inherit; transform: rotate(45deg); }
@@ -7,9 +7,6 @@
 .ada-tooltip[data-side="bottom"] .ada-tooltip-arrow { top: -4px; }
 [data-tip]:not(button):not(a):not(input):focus-visible { outline: 2px solid var(--teal-deep, #0d4a4c); outline-offset: 2px; border-radius: 6px; }
 .media-flag[data-tip], .media-count[data-tip], .carousel-dots[data-tip], .mosaic-label[data-tip] { pointer-events: auto; cursor: help; }
-@media (prefers-color-scheme: dark) {
-  .ada-tooltip { background: #f4f7f7; color: #0d2a2a; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
-}
 @media (prefers-reduced-motion: reduce) {
   .ada-tooltip { transition: none; transform: none; }
 }

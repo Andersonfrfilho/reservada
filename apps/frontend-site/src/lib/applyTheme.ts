@@ -105,7 +105,7 @@ const themeSheet = new CSSStyleSheet();
 
 function applyThemeSheet(css: string): void {
   themeSheet.replaceSync(css);
-  if (!document.adoptedStyleSheets.includes(themeSheet)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, themeSheet];
+  orderThemeSheets();
 }
 
 // A palette being tried on staging sits in its own sheet, adopted after the saved theme's, so it wins without touching the saved one.
@@ -122,7 +122,13 @@ export function applyPresetOverlay(colors: PresetColors | undefined): void {
   isOverlayDark = colors ? isDarkPalette(colors) : undefined;
   publishScheme();
   presetSheet.replaceSync(declarations.length === 0 ? '' : `:root, :root .showcase { ${declarations.join('; ')}; }`);
-  if (!document.adoptedStyleSheets.includes(presetSheet)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, presetSheet];
+  orderThemeSheets();
+}
+
+// The saved theme can arrive after the palette being tried; the palette must stay last so it always wins.
+function orderThemeSheets(): void {
+  const others = document.adoptedStyleSheets.filter((sheet) => sheet !== themeSheet && sheet !== presetSheet);
+  document.adoptedStyleSheets = [...others, themeSheet, presetSheet];
 }
 
 // Runs again on every change; an unset theme removes everything and the product look returns.

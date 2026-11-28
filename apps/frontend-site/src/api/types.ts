@@ -70,7 +70,7 @@ export type SitePresentation = {
   readonly heroHighlights: readonly SiteHeroHighlight[];
   readonly stay: SiteStay;
   readonly eventSpace: { readonly hours: string };
-  readonly ambientSound?: { readonly isEnabled: boolean };
+  readonly ambientSound?: { readonly isEnabled: boolean; readonly isAnimated?: boolean };
   readonly menuNotice?: SiteMenuNotice;
   readonly tableBooking?: SiteTableBooking;
 };

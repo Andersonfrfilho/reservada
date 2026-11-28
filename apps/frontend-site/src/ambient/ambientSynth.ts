@@ -6,6 +6,8 @@ export type AmbientSynth = {
   readonly stop: () => void;
   readonly setVolume: (volume: number) => void;
   readonly dispose: () => void;
+  // Root-mean-square of what is playing (before volume), 0 when nothing is.
+  readonly readRms: () => number;
 };
 
 const FADE_SECONDS = 1.4;
@@ -70,12 +72,15 @@ function playChirp(context: AudioContext, destination: AudioNode): void {
 export function createAmbientSynth(): AmbientSynth {
   let context: AudioContext | undefined;
   let master: GainNode | undefined;
+  let bus: GainNode | undefined;
+  let analyser: AnalyserNode | undefined;
+  let samples: Float32Array<ArrayBuffer> | undefined;
   let chirpTimer: number | undefined;
   let volume = 0.6;
 
   function scheduleChirp(): void {
     chirpTimer = window.setTimeout(() => {
-      if (context !== undefined && master !== undefined) playChirp(context, master);
+      if (context !== undefined && bus !== undefined) playChirp(context, bus);
       scheduleChirp();
     }, MINIMUM_CHIRP_GAP_MS + Math.random() * CHIRP_GAP_SPREAD_MS);
   }
@@ -85,6 +90,12 @@ export function createAmbientSynth(): AmbientSynth {
     master = context.createGain();
     master.gain.value = 0;
     master.connect(context.destination);
+    bus = context.createGain();
+    bus.connect(master);
+    analyser = context.createAnalyser();
+    analyser.fftSize = 1024;
+    samples = new Float32Array(analyser.fftSize);
+    bus.connect(analyser);
     const wind = context.createBiquadFilter();
     wind.type = 'lowpass';
     wind.frequency.value = 520;
@@ -92,8 +103,8 @@ export function createAmbientSynth(): AmbientSynth {
     stream.type = 'bandpass';
     stream.frequency.value = 1300;
     stream.Q.value = 0.5;
-    connectNoiseLayer({ context, destination: master, kind: 'brown', filter: wind, level: 0.7, swayHertz: 0.07 });
-    connectNoiseLayer({ context, destination: master, kind: 'white', filter: stream, level: 0.05, swayHertz: 0.3 });
+    connectNoiseLayer({ context, destination: bus, kind: 'brown', filter: wind, level: 0.7, swayHertz: 0.07 });
+    connectNoiseLayer({ context, destination: bus, kind: 'white', filter: stream, level: 0.05, swayHertz: 0.3 });
   }
 
   function fadeTo(target: number): void {
@@ -121,11 +132,20 @@ export function createAmbientSynth(): AmbientSynth {
       volume = next;
       if (context !== undefined && master !== undefined && master.gain.value > 0) fadeTo(volume * MASTER_GAIN);
     },
+    readRms() {
+      if (analyser === undefined || samples === undefined) return 0;
+      analyser.getFloatTimeDomainData(samples);
+      let sum = 0;
+      for (const sample of samples) sum += sample * sample;
+      return Math.sqrt(sum / samples.length);
+    },
     dispose() {
       window.clearTimeout(chirpTimer);
       void context?.close();
       context = undefined;
       master = undefined;
+      bus = undefined;
+      analyser = undefined;
     },
   };
 }

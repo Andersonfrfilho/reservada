@@ -160,7 +160,9 @@ export function SitePage(): ReactNode {
               <section className="card">
                 <h2>Som ambiente</h2>
                 <p className="muted">Sons suaves de natureza, gerados no navegador. Começa desligado: só toca quando o visitante aperta o botão do site.</p>
-                <Toggle label="Oferecer som ambiente" isChecked={settings.ambientSound?.isEnabled ?? false} onChange={(isEnabled) => setSettings({ ...settings, ambientSound: { isEnabled } })} />
+                <Toggle label="Oferecer som ambiente" isChecked={settings.ambientSound?.isEnabled ?? false} onChange={(isEnabled) => setSettings({ ...settings, ambientSound: { ...settings.ambientSound, isEnabled } })} />
+                <Toggle label="Animar a página com o som" isChecked={settings.ambientSound?.isAnimated ?? true} isDisabled={!(settings.ambientSound?.isEnabled ?? false)} onChange={(isAnimated) => setSettings({ ...settings, ambientSound: { isEnabled: settings.ambientSound?.isEnabled ?? false, isAnimated } })} />
+                <p className="muted">Enquanto o som toca, pétalas (paletas claras) ou vagalumes (escuras) flutuam bem de leve, no ritmo do som. Não aparece para quem prefere menos movimento.</p>
               </section>
               <TableSlotsEditor value={settings.tableBooking} error={errors['tableBooking']} onChange={(tableBooking) => setSettings({ ...settings, tableBooking })} />
               <MenuNoticeEditor value={settings.menuNotice} error={errors['menuNotice']} onChange={(menuNotice) => setSettings({ ...settings, menuNotice })} />

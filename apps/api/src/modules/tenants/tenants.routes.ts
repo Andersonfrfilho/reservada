@@ -67,7 +67,7 @@ export const staySchema = z.object({
   notice: z.string().trim().max(600).default(''),
 });
 
-export const ambientSoundSchema = z.object({ isEnabled: z.boolean().default(false) });
+export const ambientSoundSchema = z.object({ isEnabled: z.boolean().default(false), isAnimated: z.boolean().optional() });
 
 export const eventSpaceSchema = z.object({ hours: z.string().trim().max(160).default('') });
 

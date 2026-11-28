@@ -3,11 +3,14 @@ import type { ReactNode } from 'react';
 
 import { useSitePresentation } from '../context/SiteContext';
 import { Icon } from '../showcase/components/Icon';
+import { AmbientMotion } from './AmbientMotion';
 import { useAmbientSound, VOLUME_STEPS } from './useAmbientSound';
 
-function AmbientSoundControls(): ReactNode {
-  const { isPlaying, volumeStep, toggle, changeVolume } = useAmbientSound();
+function AmbientSoundControls({ isAnimated }: { readonly isAnimated: boolean }): ReactNode {
+  const { isPlaying, volumeStep, toggle, changeVolume, readRms } = useAmbientSound();
   return (
+    <>
+    <AmbientMotion isActive={isPlaying && isAnimated} readRms={readRms} />
     <div className="ambient-sound" role="group" aria-label="Som ambiente">
       <button type="button" className="ambient-sound-main" aria-pressed={isPlaying} aria-label={isPlaying ? 'Pausar o som da natureza' : 'Tocar o som da natureza'}
         data-tip={isPlaying ? 'Pausar o som da natureza' : 'Tocar o som da natureza'} onClick={toggle}>
@@ -21,6 +24,7 @@ function AmbientSoundControls(): ReactNode {
         </div>
       )}
     </div>
+    </>
   );
 }
 
@@ -28,5 +32,5 @@ function AmbientSoundControls(): ReactNode {
 export function AmbientSoundToggle(): ReactNode {
   const { ambientSound } = useSitePresentation();
   if (ambientSound?.isEnabled !== true) return null;
-  return <AmbientSoundControls />;
+  return <AmbientSoundControls isAnimated={ambientSound.isAnimated !== false} />;
 }

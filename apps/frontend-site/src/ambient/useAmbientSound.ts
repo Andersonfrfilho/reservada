@@ -29,6 +29,7 @@ export type AmbientSound = {
   readonly volumeStep: number;
   readonly toggle: () => void;
   readonly changeVolume: (delta: number) => void;
+  readonly readRms: () => number;
 };
 
 // Plays only after a click. A visitor who left it on gets it back at the first touch of the next visit, because browsers block sound before one.
@@ -86,5 +87,7 @@ export function useAmbientSound(): AmbientSound {
     synthRef.current?.setVolume(volumeStep / VOLUME_STEPS);
   }, [choice]);
 
-  return { isPlaying, volumeStep: choice.volumeStep, toggle, changeVolume };
+  const readRms = useCallback((): number => synthRef.current?.readRms() ?? 0, []);
+
+  return { isPlaying, volumeStep: choice.volumeStep, toggle, changeVolume, readRms };
 }

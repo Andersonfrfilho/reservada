@@ -22,3 +22,8 @@
 .showcase .ambient-sound-main { width: 44px; height: 44px; padding: 0; background: color-mix(in srgb, var(--cream) 70%, transparent); box-shadow: none; opacity: 0.75; }
 .showcase .ambient-sound-main:hover, .showcase .ambient-sound-main:focus-visible, .showcase .ambient-sound-main[aria-pressed='true'] { opacity: 1; }
 .showcase .ambient-sound-main .icon { width: 18px; height: 18px; }
+
+/* Sound-driven nature layer: below the nav and the content cards, never receives input. Hidden for reduced motion (the component is not even mounted). */
+.ambient-motion { position: fixed; inset: 0; z-index: 1; width: 100vw; height: 100dvh; pointer-events: none; opacity: 0; animation: ambient-motion-in var(--motion-slow, 600ms) ease-out forwards; }
+@keyframes ambient-motion-in { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ambient-motion { display: none; } }

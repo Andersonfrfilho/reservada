@@ -85,7 +85,8 @@ export type HeroHighlight = { readonly icon?: string | undefined; readonly label
 export type StayPresentation = { readonly checkIn: string; readonly checkOut: string; readonly breakfast: string; readonly notice?: string | undefined };
 
 // Soft nature ambience on the site: off until the company turns it on, and the visitor still has to press play.
-export type AmbientSoundSettings = { readonly isEnabled: boolean };
+// isAnimated: the page also moves with the sound (petals/fireflies); a missing value means on.
+export type AmbientSoundSettings = { readonly isEnabled: boolean; readonly isAnimated?: boolean | undefined };
 
 export type EventSpacePresentation = { readonly hours: string };
 

@@ -7,6 +7,7 @@ export const DELIVERY_CHANNELS = ['email', 'whatsapp'] as const;
 export const DELIVERY_STATUS_LABEL: Readonly<Record<DeliveryStatus, string>> = {
   queued: 'Na fila', sent: 'Enviado', delivered: 'Entregue', failed: 'Falhou', skipped: 'Não enviado',
 };
+export const RETRY_LABEL = 'Aguardando nova tentativa';
 export const TEST_CAPTURE_LABEL = 'Capturado (teste)';
 export const RESEND_ATTEMPT_LIMIT = 50;
 export const RESENT_FROM_FIELD = 'resentFrom';
@@ -18,5 +19,9 @@ export const DELIVERY_REASON_LABEL: Readonly<Record<string, string>> = {
   template_not_found: 'Modelo da mensagem não encontrado',
   throttled: 'Muitas mensagens para a mesma pessoa',
   channel_not_configured: 'Canal de envio não configurado',
+  provider_unavailable: 'Serviço de envio fora do ar; nova tentativa automática',
+  smtp_unknown: 'O servidor de e-mail não respondeu',
+  smtp_rejected: 'O servidor de e-mail recusou a mensagem',
+  device_unavailable: 'Aparelho não disponível',
   whatsapp_template_required: 'Fora da janela de 24 h: falta modelo aprovado',
 };

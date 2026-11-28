@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { createHmac } from 'node:crypto';
 
-import { createInProcessQueue, createNotificationModule, createNotificationRoutes, createNotificationWorker, type NotificationModule } from '@adatechnology/notification-module';
+import { createNotificationModule, createNotificationRoutes, type NotificationModule } from '@adatechnology/notification-module';
 import { createModuleFetchRouter, type ModuleFetchRouter } from '@adatechnology/module-http/fetch';
 import type { EmailDriverPort, PushDriverPort, QueuePort } from '@adatechnology/notification-contracts';
 import type { UserModule } from '@adatechnology/user-module';
@@ -12,10 +12,10 @@ import { createMailRecipientResolver } from '@/modules/mail/mailRecipients';
 import type { Database } from '@/infra/database/connection';
 import { PERMISSION, hasPermission } from '@/modules/staff/shared/permissions.constant';
 import { toStaffRole } from '@/modules/staff/staffUsers.service';
-import { describeError } from '@/shared/errors/describeError';
-import { createLogger } from '@/shared/logging/logger';
 import { BUSINESS_TIME_ZONE } from '@/shared/time/dates';
 
+import { DELIVERY_RETRY_ATTEMPTS, DELIVERY_RETRY_BACKOFF_SECONDS } from './deliveryQueue.constant';
+import { createPostgresDeliveryQueue } from './postgresDeliveryQueue';
 import { buildTemplateDefinitions } from './templateDefinitions';
 import { TEMPLATE_LOCALE } from './templates.constant';
 
@@ -30,35 +30,30 @@ const SEND_ROUTE_PATH = '/notifications';
 const SEND_ROUTE_METHOD = 'POST';
 const SUPPRESSION_KEY_PURPOSE = 'reservada-notification-suppression';
 
-const logger = createLogger('notification-queue');
-
-// The in-process queue runs a delivery before `enqueue` returns; detached, a request that only queues an e-mail never waits for (or learns from) the provider.
-function createDetachedQueue(inner: QueuePort): QueuePort {
-  return {
-    ...inner,
-    enqueue: async (job) => {
-      inner.enqueue(job).catch((error: unknown) => logger.warn('delivery job failed', { error: describeError(error) }));
-    },
-  };
-}
+export type DeliveryExhaustedEvent = { readonly tenantId: string; readonly deliveryId: string; readonly channel: string; readonly errorCode: string };
+const ALERTED_CHANNELS: ReadonlySet<string> = new Set(['email', 'whatsapp']);
 
 // Three uses: the template editor (WhatsApp texts and e-mail models), the team's inbox (bell) and the e-mail channel (guests, team, accounts).
 // The recipient resolver reads the address at send time; the module never stores it.
-export function createReservadaNotificationModule(params: { readonly database: Database; readonly environment: Environment; readonly emailDriver?: EmailDriverPort; readonly pushDriver?: PushDriverPort }): NotificationModule {
-  const queue = createDetachedQueue(createInProcessQueue());
+export function createReservadaNotificationModule(params: { readonly database: Database; readonly environment: Environment; readonly emailDriver?: EmailDriverPort; readonly pushDriver?: PushDriverPort; readonly queue?: QueuePort; readonly onDeliveryExhausted?: (event: DeliveryExhaustedEvent) => void }): NotificationModule {
+  const queue = params.queue ?? createPostgresDeliveryQueue({ database: params.database });
   const module = createNotificationModule({
     db: params.database,
+    hooks: {
+      onDeliveryFailed: (event) => {
+        if (event.willRetry || !ALERTED_CHANNELS.has(event.channel)) return;
+        params.onDeliveryExhausted?.({ tenantId: event.companyId, deliveryId: event.deliveryId, channel: event.channel, errorCode: event.errorCode });
+      },
+    },
     config: {
       defaultLocale: TEMPLATE_LOCALE, defaultTimezone: BUSINESS_TIME_ZONE,
       suppressionHmacKey: createHmac('sha256', params.environment.JWT_SECRET).update(SUPPRESSION_KEY_PURPOSE).digest('hex'),
-      templateDefinitions: buildTemplateDefinitions(),
+      templateDefinitions: buildTemplateDefinitions(), retry: { attempts: DELIVERY_RETRY_ATTEMPTS, backoffSeconds: DELIVERY_RETRY_BACKOFF_SECONDS },
     },
     providers: {
       recipientResolver: createMailRecipientResolver(params.database), queue, ...(params.emailDriver || params.pushDriver ? { channels: { ...(params.emailDriver ? { email: params.emailDriver } : {}), ...(params.pushDriver ? { push: params.pushDriver } : {}) } } : {}), templateRenderer: createEmailTemplateRenderer(),
     },
   });
-  // Deliveries queued in this process are sent by this process (one instance per company; a broker queue replaces it when there are more).
-  void createNotificationWorker({ module, queue }).start();
   return module;
 }
 

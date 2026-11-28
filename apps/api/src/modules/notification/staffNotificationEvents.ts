@@ -46,6 +46,17 @@ export function buildRescheduleNotice(event: RescheduledEvent): Omit<Parameters<
   };
 }
 
+const CHANNEL_NOUN = { email: 'e-mail', whatsapp: 'mensagem de WhatsApp' } as const;
+
+// The retries ran out: the team sees it in the bell and resends from Notificações → Envios.
+export function buildDeliveryExhaustedNotice(event: { readonly tenantId: string; readonly deliveryId: string; readonly channel: string }): Parameters<NotifyStaff>[0] {
+  const noun = event.channel in CHANNEL_NOUN ? CHANNEL_NOUN[event.channel as keyof typeof CHANNEL_NOUN] : 'mensagem';
+  return {
+    tenantId: event.tenantId, category: STAFF_NOTIFICATION_CATEGORY.DELIVERY, title: `Não foi possível enviar um ${noun}`,
+    message: 'As tentativas automáticas acabaram. Abra Envios para ver o motivo e reenviar.', link: PANEL_LINK.DELIVERY_HISTORY, dedupeKey: `delivery:exhausted:${event.deliveryId}`,
+  };
+}
+
 export function buildHandoffDedupeKey(params: { readonly conversationId: string; readonly occurredAt: Date }): string {
   return `handoff:${params.conversationId}:${Math.floor(params.occurredAt.getTime() / HANDOFF_DEDUPE_WINDOW_MS)}`;
 }

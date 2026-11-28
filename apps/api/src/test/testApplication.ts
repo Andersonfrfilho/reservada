@@ -159,6 +159,7 @@ export async function createTestContext(options: { readonly now?: () => Date; re
     ...(options.emailProvider ? { emailProvider: options.emailProvider } : {}),
   });
   await application.initialize();
+  application.notificationRuntime.start();
 
   async function request(params: RequestParams): Promise<TestResponse> {
     const headers = new Headers(params.headers);
@@ -181,7 +182,7 @@ export async function createTestContext(options: { readonly now?: () => Date; re
     return (response.body['data'] as { accessToken: string }).accessToken;
   }
 
-  return { application, sent, graphRequests, failures, request, loginAsOwner, stop: async () => { globalThis.fetch = realFetch; await graph.stop(true); } };
+  return { application, sent, graphRequests, failures, request, loginAsOwner, stop: async () => { globalThis.fetch = realFetch; await application.notificationRuntime.stop(); await graph.stop(true); } };
 }
 
 export function dataOf<TValue>(body: Record<string, unknown>): TValue {

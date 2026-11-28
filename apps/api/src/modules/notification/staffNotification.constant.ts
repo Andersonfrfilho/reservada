@@ -13,6 +13,7 @@ export const STAFF_NOTIFICATION_CATEGORY = {
   CANCELLATION: 'cancellation',
   CERTIFICATE: 'certificate',
   PRIVACY: 'privacy',
+  DELIVERY: 'delivery',
 } as const;
 export type StaffNotificationCategory = (typeof STAFF_NOTIFICATION_CATEGORY)[keyof typeof STAFF_NOTIFICATION_CATEGORY];
 
@@ -25,6 +26,7 @@ export const CATEGORY_PERMISSION: Readonly<Record<StaffNotificationCategory, Per
   cancellation: PERMISSION.RESERVATIONS_MANAGE,
   certificate: PERMISSION.COMPANY_MANAGE,
   privacy: PERMISSION.CUSTOMERS_WRITE,
+  delivery: PERMISSION.BOT_MANAGE,
 };
 
 export const PANEL_LINK = {
@@ -33,6 +35,7 @@ export const PANEL_LINK = {
   CONVERSATION: (conversationId: string): string => `/conversas/${conversationId}`,
   DATA_DELETION: '/privacidade',
   CUSTOMERS: '/clientes',
+  DELIVERY_HISTORY: '/notificacoes',
 } as const;
 
 export const HANDOFF_DEDUPE_WINDOW_MS = 10 * 60 * 1000;

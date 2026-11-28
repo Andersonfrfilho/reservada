@@ -81,11 +81,13 @@ import { registerStaffAccountMail } from '@/modules/staff/staffAccountMail';
 import { buildStaffPasswordResetRoutes } from '@/modules/staff/staffPasswordReset.routes';
 import { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import { PANEL_LINK, STAFF_NOTIFICATION_CATEGORY } from '@/modules/notification/staffNotification.constant';
-import { buildHandoffDedupeKey, registerStaffNotifications } from '@/modules/notification/staffNotificationEvents';
+import { buildDeliveryExhaustedNotice, buildHandoffDedupeKey, registerStaffNotifications } from '@/modules/notification/staffNotificationEvents';
 import { StaffNotifier, type NotifyStaff } from '@/modules/notification/staffNotifier';
 import type { EmailDriverPort, PushDriverPort } from '@adatechnology/notification-contracts';
 import { selectPushDriver } from '@/modules/notification/pushDriver';
-import { buildNotificationHttp, createReservadaNotificationModule, ensureBotTemplates } from '@/modules/notification/notificationModule';
+import { buildNotificationHttp, createReservadaNotificationModule, ensureBotTemplates, type DeliveryExhaustedEvent } from '@/modules/notification/notificationModule';
+import { createNotificationRuntime, type NotificationRuntime } from '@/modules/notification/notificationRuntime';
+import { createPostgresDeliveryQueue } from '@/modules/notification/postgresDeliveryQueue';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { SiteBookingsService } from '@/modules/reservations/siteBookings.service';
 import { DataDeletionService } from '@/modules/guests/dataDeletion.service';
@@ -153,6 +155,7 @@ export type Application = {
   readonly customersSync: CustomersSyncService;
   // E-mail reminders, review requests and the daily summary; main.ts starts and stops its timer.
   readonly mailJobs: MailJobs;
+  readonly notificationRuntime: NotificationRuntime;
   readonly whatsapp: WhatsAppModule;
   // Creates what the bot needs to answer (starter flows of the default tenant); safe to run on every boot.
   readonly initialize: () => Promise<void>;
@@ -191,8 +194,12 @@ export function createApplication(params: CreateApplicationParams): Application 
   const certificateService = new CertificateService(database, createCertificateVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), (tenantId) => companyService.findTaxId(tenantId), params.now);
   const botSettings = new BotSettingsService(database);
   const pushDriver = params.pushDriver ?? selectPushDriver(environment);
-  const notification = createReservadaNotificationModule({ database, environment, emailDriver: params.emailProvider ? withEnvironmentMark(params.emailProvider, resolveAppEnvironment(environment)) : selectEmailDriver({ environment, appEnvironment: resolveAppEnvironment(environment), database, tenants: tenantsService }), ...(pushDriver ? { pushDriver } : {}) });
+  const deliveryQueue = createPostgresDeliveryQueue({ database });
+  // The notifier needs the module and the module's alert needs the notifier: the hook only runs after both exist.
+  let notifyDeliveryExhausted: ((event: DeliveryExhaustedEvent) => void) | undefined;
+  const notification = createReservadaNotificationModule({ database, environment, queue: deliveryQueue, onDeliveryExhausted: (event) => notifyDeliveryExhausted?.(event), emailDriver: params.emailProvider ? withEnvironmentMark(params.emailProvider, resolveAppEnvironment(environment)) : selectEmailDriver({ environment, appEnvironment: resolveAppEnvironment(environment), database, tenants: tenantsService }), ...(pushDriver ? { pushDriver } : {}) });
   const staffNotifier = new StaffNotifier(notification, staffUsersService, pushDriver !== undefined);
+  notifyDeliveryExhausted = (event) => void staffNotifier.notifyStaff(buildDeliveryExhaustedNotice(event));
   const certificateExpiryCheck = new CertificateExpiryCheck(database, staffNotifier.notifyStaff, params.now);
   const botTexts = new BotTextRenderer(notification);
   const catalog = createReservadaCatalogModule(database);
@@ -242,6 +249,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     variables: { requestedAtText: formatIsoDateBr(event.requestedAt.toISOString().slice(0, 10)), deadlineText: formatIsoDateBr(event.deadlineOn), deadlineDays: String(DELETION_RESPONSE_DAYS) },
   });
   const mailJobs = new MailJobs(database, mail, params.now);
+  const notificationRuntime = createNotificationRuntime({ database, module: notification, queue: deliveryQueue });
   const coupons = createReservadaCouponModule({ database, customers, customersSync, sendCouponMail: (couponMail) => mail.sendCouponMail(couponMail), now: params.now });
   const campaigns = new CampaignSiteService(coupons);
   const recipes = createReservadaRecipeModule({ database, catalog });
@@ -363,7 +371,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     return { config, site, ...(showcase ? { showcase } : {}) };
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });
-  return { router, handleSitemap, content, customers, customersSync, mailJobs, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap } };
+  return { router, handleSitemap, content, customers, customersSync, mailJobs, notificationRuntime, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

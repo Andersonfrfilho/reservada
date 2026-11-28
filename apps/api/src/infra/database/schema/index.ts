@@ -17,5 +17,6 @@ export * from './staff';
 export * from './suggestionRules';
 export * from './tenants';
 export * from './welcomeSticker';
+export * from './notificationQueue';
 export * from './whatsapp';
 export * from './whatsappMedia';

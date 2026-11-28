@@ -6,7 +6,7 @@ import { getEmailMode, listMessageHistory, resendMessages, type MessageHistoryIt
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useListQuery } from '@/hooks/useListQuery';
 import { useResource } from '@/hooks/useResource';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import { BatchActionBar } from '@/ui/BatchActionBar';
 import { Chip } from '@/ui/Chip';
 import { DataTable, type DataTableColumn } from '@/ui/DataTable';
@@ -95,11 +95,18 @@ export function MessagesTab(): ReactNode {
   );
 }
 
+// Today shows just the hour; another day needs the date too.
+function describeNextAttempt(isoInstant: string): string {
+  const isToday = new Date(isoInstant).toDateString() === new Date().toDateString();
+  return isToday ? `Próxima tentativa às ${formatRelativeTime(isoInstant)}` : `Próxima tentativa em ${formatDateTime(isoInstant)}`;
+}
+
 function StatusCell({ row, onPreview }: { readonly row: MessageHistoryItem; readonly onPreview: (mailId: string) => void }): ReactNode {
   return (
     <>
       <Chip tone={STATUS_TONE[row.status]}>{row.statusLabel}</Chip>
       {row.reason ? <><br /><small className="muted">{row.reason}</small></> : null}
+      {row.retry?.nextAttemptAt ? <><br /><small className="muted">{describeNextAttempt(row.retry.nextAttemptAt)}</small></> : null}
       {row.capturedMailId ? <><br /><button type="button" className="btn btn-secondary btn-small" onClick={() => onPreview(row.capturedMailId ?? '')}>Ver o e-mail</button></> : null}
     </>
   );

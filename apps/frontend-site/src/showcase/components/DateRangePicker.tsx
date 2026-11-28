@@ -130,7 +130,11 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   }
 
   function isPickBlocked(pick: QuickPick): boolean {
-    return crossesBlockedDays({ checkIn: pick.checkIn, checkOut: pick.checkOut, blocked: blockedDays, isInclusive });
+    if (crossesBlockedDays({ checkIn: pick.checkIn, checkOut: pick.checkOut, blocked: blockedDays, isInclusive })) return true;
+    if (startRule === undefined) return false;
+    // A shortcut the package or the company calendar would refuse (wrong arrival day, other end, minimum) is not offered.
+    const fixedEnd = startRule.endFor(pick.checkIn);
+    return !startRule.isAllowed(pick.checkIn) || (fixedEnd !== undefined && diffInDays(fixedEnd, pick.checkOut) !== 0) || !startRule.isEndAllowed(pick.checkIn, pick.checkOut);
   }
 
   function handleQuickPick(pick: QuickPick): void {

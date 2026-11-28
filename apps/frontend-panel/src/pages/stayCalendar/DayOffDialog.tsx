@@ -9,6 +9,7 @@ import { SelectMenu } from '@/ui/SelectMenu';
 import { MAXIMUM_STAY_RULE_NAME } from '../../../../api/src/shared/booking/stayRules.types';
 import { WeekdayToggles } from '../catalog/packageRules/WeekdayToggles';
 import { useStayRuleActions } from './useStayRuleActions';
+import '@/styles/packageRules.css';
 
 const BLOCK_OPTIONS = [
   { id: 'both', label: 'Sem entradas e sem saídas' },

@@ -7,11 +7,12 @@ import { SelectMenu } from '@/ui/SelectMenu';
 
 import { OptionalStepper } from '../catalog/packageRules/OptionalStepper';
 import { WeekdayToggles } from '../catalog/packageRules/WeekdayToggles';
+import '@/styles/packageRules.css';
 
 const MAXIMUM_NIGHTS = 30;
 const END_MODE = { WEEKDAY: 'weekday', NIGHTS: 'nights', PACKAGE: 'package' } as const;
 const END_OPTIONS = [
-  { id: END_MODE.WEEKDAY, label: 'Saída sempre no mesmo dia da semana' },
+  { id: END_MODE.WEEKDAY, label: 'Saída num dia fixo' },
   { id: END_MODE.NIGHTS, label: 'Número fixo de diárias' },
   { id: END_MODE.PACKAGE, label: 'Como no pacote' },
 ];

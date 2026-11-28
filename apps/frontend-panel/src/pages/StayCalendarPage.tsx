@@ -15,6 +15,7 @@ import { StayRuleLists, type EditTarget } from './stayCalendar/StayRuleLists';
 import { TestDatePanel } from './stayCalendar/TestDatePanel';
 import { useStayRuleActions } from './stayCalendar/useStayRuleActions';
 import { YearCalendar } from './stayCalendar/YearCalendar';
+import '@/styles/suggestions.css';
 import '@/styles/stayCalendar.css';
 
 // Panel > Calendário e temporadas: seasons, staff days off and blocked dates over the package rules, the year at a glance,

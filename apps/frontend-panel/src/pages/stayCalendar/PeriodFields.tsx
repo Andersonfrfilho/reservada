@@ -15,11 +15,11 @@ type PeriodFieldsProps = {
 export function PeriodFields({ startsOn, endsOn, error, onChange }: PeriodFieldsProps): ReactNode {
   return (
     <div className="form-grid">
-      <Field label="Primeiro dia" error={error}>
+      <Field label="Primeiro dia" hint="Vale para quem chega a partir deste dia." error={error}>
         {(props) => <SingleDatePicker id={props.id} isInvalid={props['aria-invalid']} describedBy={props['aria-describedby']} value={startsOn} isPastAllowed
           onChange={(value) => onChange({ startsOn: value, endsOn: endsOn === '' || endsOn < value ? value : endsOn })} />}
       </Field>
-      <Field label="Último dia" hint="Inclusive.">
+      <Field label="Último dia" hint="Inclusive; a estadia pode terminar depois.">
         {(props) => <SingleDatePicker id={props.id} describedBy={props['aria-describedby']} value={endsOn} isPastAllowed onChange={(value) => onChange({ startsOn, endsOn: value })} />}
       </Field>
     </div>

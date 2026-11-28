@@ -8,6 +8,7 @@ import { Icon } from '../../components/Icon';
 import { PillList } from '../../components/PillList';
 import { WhatsAppAlt } from '../../components/WhatsAppAlt';
 import type { DateRange } from '../../hooks/dateRange.types';
+import { useStayCalendar } from '../../hooks/useStayCalendar';
 import type { Offer } from '../../offer.types';
 import { formatDayMonth, formatGuestsLabel, toIso } from '../../stayDates';
 import { CampaignOfferPrice } from '../../../campaign/CampaignOfferPrice';
@@ -33,6 +34,7 @@ type AvailabilityResultsProps = {
 // group is listed: Pacote A has no live availability check, so "Reservar agora" opens a pre-reservation the team confirms.
 export function AvailabilityResults({ offers, range, adults, childCount, occupiedIds, preferredId }: AvailabilityResultsProps): ReactNode {
   const { openBooking, openQuote } = useBooking();
+  const stayCalendar = useStayCalendar();
   const { checkIn, checkOut } = range;
   if (checkIn === undefined || checkOut === undefined) {
     return <div className="availability-results"><p className="availability-empty"><Icon name="calendar" /><span>Escolha a data de entrada e a de saída.</span></p></div>;
@@ -54,7 +56,7 @@ export function AvailabilityResults({ offers, range, adults, childCount, occupie
       {missed !== undefined && <p className="availability-empty"><Icon name="calendar" /><span>{missed.title} está ocupado ou não comporta o grupo. Veja as alternativas.</span></p>}
       {fitting.map((offer, index) => {
         const href = `/detalhe?id=${encodeURIComponent(offer.id)}`;
-        const pricing = priceStay({ offer, checkIn, checkOut });
+        const pricing = priceStay({ offer, checkIn, checkOut, calendar: stayCalendar });
         return (
           <article key={offer.id} className={`offer-card result-offer${offer.id === preferredId ? ' is-preferred' : ''}`} style={staggerStyle(index + 1)}>
             <CardCarousel offer={offer} href={href} />

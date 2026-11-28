@@ -3,6 +3,9 @@ import type { ReactNode } from 'react';
 
 import { describeSchedule, estimatePrice } from '../../../../api/src/shared/booking/packageBookingRules';
 import { formatBrl } from '../buildOffers';
+import { useStayCalendar } from '../hooks/useStayCalendar';
+import { resolveOfferStay } from '../stayCalendar';
+import { parseIso } from '../stayDates';
 import type { Offer } from '../offer.types';
 import { Icon } from './Icon';
 
@@ -10,11 +13,15 @@ type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly 
 
 // Times of the package and the estimate for the chosen dates/profile (spec 006); the team confirms the final value.
 export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, discountPercent }: PackageBookingSummaryProps): ReactNode {
+  const calendar = useStayCalendar();
   const details = offer?.details;
   if (offer === undefined || details === undefined || offer.packageCategory === undefined) return null;
   const schedule = describeSchedule({ rules: details.booking, kind: offer.packageCategory });
+  const arrival = parseIso(checkIn);
+  // The season's own pricing (when it has one) and the package length the profile price is for.
+  const pricing = (arrival === undefined ? undefined : resolveOfferStay({ offer, calendar, date: arrival })?.pricing) ?? details.pricing;
   const estimate = checkIn === '' ? undefined : estimatePrice({
-    pricing: details.pricing, kind: offer.packageCategory, checkIn, checkOut: checkOut === '' ? null : checkOut, optionKey: priceOptionKey === '' ? null : priceOptionKey,
+    pricing, kind: offer.packageCategory, checkIn, checkOut: checkOut === '' ? null : checkOut, optionKey: priceOptionKey === '' ? null : priceOptionKey, baseNights: details.booking.nights,
   });
   if (schedule === '' && estimate === undefined) return null;
   return (

@@ -73,6 +73,10 @@
 .showcase .day.is-preview-end::before { content: attr(data-nights); position: absolute; bottom: calc(100% + 2px); left: 50%; z-index: 2; transform: translateX(-50%); padding: 3px 8px; border-radius: 8px; background: var(--teal-deep); color: var(--on-deep, #fff); font-size: 0.72rem; white-space: nowrap; pointer-events: none; }
 .showcase .holiday-notes { display: grid; gap: 4px; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--cream); list-style: none; font-size: 0.8rem; color: var(--ink-soft); }
 .showcase .holiday-notes li { display: flex; gap: 8px; }
+.showcase .day.is-closed > span { background: var(--danger-tint); color: var(--danger); }
+.showcase .season-notes { display: grid; gap: 6px; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--amber) 16%, var(--surface, #fff)); color: var(--ink); list-style: none; font-size: 0.84rem; }
+.showcase .season-notes li { display: flex; gap: 8px; align-items: flex-start; }
+.showcase .season-notes .icon { flex: none; width: 1.1em; height: 1.1em; margin-top: 0.1em; color: var(--amber-text, var(--amber-ink)); }
 .showcase .holiday-day { min-width: 3.6em; font-weight: 700; color: var(--amber-text, var(--amber-ink, #8a5a00)); text-transform: capitalize; }
 .showcase .popover-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 0.88rem; }
 .showcase .legends { display: flex; flex-wrap: wrap; gap: 4px 12px; }

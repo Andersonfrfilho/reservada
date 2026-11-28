@@ -11,6 +11,7 @@ import { maskPhone } from '../../lib/phoneMask';
 import type { BookingRequest } from '../BookingContext';
 import { canAskAboutPet, hasAutomaticProfiles, matchProfile, PROFILE_NO_MATCH_MESSAGE } from '../../../../api/src/shared/booking/packageBookingRules';
 import { formatBrl } from '../buildOffers';
+import { useStayCalendar } from '../hooks/useStayCalendar';
 import { crossesBlockedDays } from '../bookedNights';
 import { useBookedDays } from '../hooks/useBookedDays';
 import { useScrollLock } from '../hooks/useScrollLock';
@@ -62,7 +63,8 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   ];
   const selected = offers.find((offer) => offer.id === values.packageId);
   const blockedDays = useBookedDays(values.packageId === '' ? undefined : values.packageId);
-  const startRule = buildStartRule({ offer: selected, blocked: blockedDays });
+  const stayCalendar = useStayCalendar();
+  const startRule = buildStartRule({ offer: selected, blocked: blockedDays, calendar: stayCalendar });
   form.setPartyLimits({ minimum: selected?.details?.booking.minGuests ?? undefined, maximum: selected?.details?.booking.maxGuests ?? (selected !== undefined && selected.capacity > 0 ? selected.capacity : undefined) });
   const pricing = selected?.details?.pricing;
   form.setPricing(pricing);

@@ -4,6 +4,8 @@ import { request } from './request';
 import type { WelcomeBody } from '../lib/welcome';
 import type { GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData } from './types';
 
+import type { StayCalendar } from '../../../api/src/shared/booking/stayRules.types';
+
 const basePath = async (): Promise<string> => `/v1/public/${await resolveTenantSlug()}`;
 
 export type RegisterGuestBody = { name: string; phone: string; cpf: string; email: string; password: string };
@@ -33,6 +35,7 @@ export const publicApi = {
     basePath().then((base) => request<MenuSections>(`${base}/menu?date=${params.date}&time=${params.time}`)),
   fetchBookedRanges: (params: { readonly packageId: string; readonly from: string; readonly to: string }): Promise<{ readonly ranges: readonly BookedRange[] }> =>
     basePath().then((base) => request<{ ranges: readonly BookedRange[] }>(`${base}/packages/${encodeURIComponent(params.packageId)}/booked-dates?from=${params.from}&to=${params.to}`)),
+  fetchStayCalendar: (): Promise<StayCalendar> => basePath().then((base) => request<StayCalendar>(`${base}/stay-calendar`)),
   fetchOccupiedPackageIds: (params: { readonly from: string; readonly to: string }): Promise<{ readonly packageIds: readonly string[] }> =>
     basePath().then((base) => request<{ packageIds: readonly string[] }>(`${base}/occupied-packages?from=${params.from}&to=${params.to}`)),
   registerGuest: (body: RegisterGuestBody): Promise<GuestMe> =>

@@ -10,6 +10,7 @@ import { Icon } from '../../components/Icon';
 import { LinkedText } from '../../components/LinkedText';
 import type { DateRange } from '../../hooks/dateRange.types';
 import { useBookedDays } from '../../hooks/useBookedDays';
+import { useStayCalendar } from '../../hooks/useStayCalendar';
 import { useOccupiedPackageIds } from '../../hooks/useOccupiedPackageIds';
 import { buildStartRule } from '../../packageCalendar';
 import { defaultStay, parseIso, toIso } from '../../stayDates';
@@ -33,7 +34,8 @@ export function AvailabilitySection(): ReactNode {
   const [openSignal, setOpenSignal] = useState(0);
   const blockedDays = useBookedDays(preferredId);
   const preferred = showcase.status === 'ready' ? showcase.offers.lodging.find((offer) => offer.id === preferredId) : undefined;
-  const startRule = buildStartRule({ offer: preferred, blocked: blockedDays });
+  const stayCalendar = useStayCalendar();
+  const startRule = buildStartRule({ offer: preferred, blocked: blockedDays, calendar: stayCalendar });
   const occupiedIds = useOccupiedPackageIds(range);
   useEffect(() => {
     if (preferredId === undefined) return undefined;

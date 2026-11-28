@@ -65,7 +65,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   const [focusDate, setFocusDate] = useState(() => checkIn ?? today());
   const [hover, setHover] = useState<Date | undefined>(undefined);
   const [edge, setEdge] = useState<'in' | 'out'>('in');
-  const isFixedLength = startRule?.endFor !== undefined;
+  const isFixedLength = startRule?.isAlwaysFixed === true;
   const picks = useMemo<readonly QuickPick[]>(() => (popover.isOpen && !isFixedLength ? listQuickPicks() : []), [popover.isOpen, isFixedLength]);
   const monthCount = isWide && !isCompact ? 2 : 1;
   const isComplete = checkIn !== undefined && (checkOut !== undefined || isCheckOutOptional || isSingleDate);
@@ -85,8 +85,10 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   // While choosing the end, days past the first held night are out of reach; a day before the start restarts the range.
   function isBlocked(date: Date): boolean {
     if (isDayClosed?.(date) === true) return true;
-    const isChoosingStart = edge === 'in' || checkIn === undefined || checkOut !== undefined || isFixedLength;
+    const isChoosingStart = edge === 'in' || checkIn === undefined || checkOut !== undefined || startRule?.endFor(checkIn) !== undefined;
     if (startRule !== undefined && isChoosingStart && !startRule.isAllowed(date)) return true;
+    // A free length still has the company calendar's minimum, departure days off and closed dates.
+    if (startRule !== undefined && !isChoosingStart && checkIn !== undefined && date > checkIn && !startRule.isEndAllowed(checkIn, date)) return true;
     return edge === 'out' && checkIn !== undefined && checkOut === undefined && lastEnd !== undefined && date > lastEnd;
   }
 
@@ -120,7 +122,8 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   function handlePick(date: Date): void {
     setFocusDate(date);
     if (isSingleDate) return commit({ checkIn: date, checkOut: undefined });
-    if (startRule?.endFor !== undefined) return commit({ checkIn: date, checkOut: startRule.endFor(date) });
+    const fixedEnd = startRule?.endFor(date);
+    if (fixedEnd !== undefined) return commit({ checkIn: date, checkOut: fixedEnd });
     if (edge === 'out' && checkIn !== undefined && date > checkIn) return commit({ checkIn, checkOut: date });
     setEdge('out');
     onChange({ checkIn: date, checkOut: undefined });
@@ -167,6 +170,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   }
 
   const selection = { checkIn, checkOut, hover, focusDate };
+  const notices = popover.isOpen && startRule !== undefined ? startRule.noticesFor(viewMonth, addDays(addMonths(viewMonth, monthCount), -1)) : [];
   return (
     <div className="field" id={`${id}Field`} ref={rootRef} onKeyDown={handleRootKeyDown}>
       <span className="field-label" id={`${id}Label`}><Icon name="calendar" />{label}</span>
@@ -209,9 +213,11 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
           </div>}
           <div className="months" onMouseLeave={() => setHover(undefined)}>
             {Array.from({ length: monthCount }, (_, index) => addMonths(viewMonth, index)).map((monthStart) => (
-              <DateRangeMonth key={monthStart.getTime()} monthStart={monthStart} selection={selection} onPick={handlePick} onHover={handleHover} isHeld={isHeld} isBlocked={isBlocked} />
+              <DateRangeMonth key={monthStart.getTime()} monthStart={monthStart} selection={selection} onPick={handlePick} onHover={handleHover} isHeld={isHeld} isBlocked={isBlocked}
+                {...(startRule ? { isClosed: startRule.isClosed, describeDay: startRule.describeDay } : {})} />
             ))}
           </div>
+          {notices.length > 0 && <ul className="season-notes" aria-label="Avisos de temporada">{notices.map((notice) => <li key={notice}><Icon name="sun" />{notice}</li>)}</ul>}
           <div className="popover-foot">
             <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />Feriado</span></div>
             <strong>{isSingleDate ? (checkIn === undefined ? 'Toque na data' : '') : summaryOf(checkIn, checkOut)}</strong>

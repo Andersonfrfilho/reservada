@@ -6,7 +6,10 @@ import { describeAddonPrice, isAddonApplicable, type AddonView } from '@/shared/
 import { guestLimitOfPackage } from '@/modules/catalog/packageCapacity';
 import type { PackageCategory, PackageView } from '@/modules/catalog/packages.service';
 import { botTextVariable } from '@/modules/notification/templates.constant';
+import { loadStayCalendar } from '@/modules/stayRules/stayCalendar.repository';
+import { stayTargetOf } from '@/modules/stayRules/stayTarget';
 import { canAskAboutPet, estimatePrice, hasAutomaticProfiles, isStartAllowed, matchProfile } from '@/shared/booking/packageBookingRules';
+import { resolveStayRules } from '@/shared/booking/stayRules';
 import { PRICING_MODE } from '@/shared/booking/packageDetails.types';
 import { formatMoney } from '@/shared/text/formatters';
 import { NotFoundError } from '@/shared/errors/AppError';
@@ -23,7 +26,7 @@ import { listRow, pageOf, passedCheck, readNumber, readText } from './flowContex
 import { loadOccasions } from './dateActions';
 import { loadTenantPlace } from './locationActions';
 import { filterAvailable } from './catalogActions';
-import { fitsRequest, periodOf, startDaysText } from './packageFit';
+import { fitsRequest, periodOf, startDaysText, stayPeriodOf } from './packageFit';
 import { buildReservationSummaryText, exceedsPackageWindow, findPackageWindow } from './summaryBuilders';
 
 const UNKNOWN_PACKAGE_ID = 'none';
@@ -73,16 +76,42 @@ async function findPackageOrUndefined(params: {
 const kindOf = (context: Readonly<Record<string, unknown>>): PackageCategory =>
   (context[CONTEXT_KEY.RESERVATION_KIND] === 'event' ? 'event' : 'lodging');
 
-// With a package already picked: a start day it does not take (spec 006) and a group over what it holds are refused,
-// with the allowed days or the capacity in the retry text.
-export function createGuestLimitValidator(services: Pick<BotFlowServices, 'packagesService' | 'botTexts'>): FlowAnswerValidator {
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+// A date refused by the company calendar (season days, day off, blocked date, minimum): the reason, then the season notice.
+async function describeDateRefusal(params: {
+  readonly services: Pick<BotFlowServices, 'botTexts' | 'database'>; readonly tenantId: string; readonly item: PackageView; readonly checkIn: string; readonly checkOut: string | undefined;
+}): Promise<string | undefined> {
+  const { services, tenantId, item, checkIn } = params;
+  const calendar = await loadStayCalendar({ executor: services.database, tenantId });
+  const resolution = resolveStayRules({ target: stayTargetOf(item), date: checkIn, calendar });
+  const period = stayPeriodOf({ item, checkIn, checkOut: params.checkOut, calendar });
+  if (period.violation === undefined) return undefined;
+  const isPlainStartDay = resolution.season === null && resolution.special === null && !isStartAllowed(resolution.rules, checkIn) && resolution.refusal === period.violation;
+  const refusal = isPlainStartDay
+    ? await services.botTexts.renderBotText({ tenantId, key: 'package_start_day', variables: { allowedDays: startDaysText({ item, calendar, checkIn }) } })
+    : await services.botTexts.renderBotText({ tenantId, key: 'stay_date_unavailable', variables: { stayRefusal: `${period.violation}.` } });
+  const notice = resolution.season?.notice
+    ? await services.botTexts.renderBotText({ tenantId, key: 'date_season_notice', variables: { seasonName: resolution.season.name, seasonNotice: resolution.season.notice } })
+    : undefined;
+  return [refusal, notice].filter(Boolean).join('\n\n');
+}
+
+// With a package already picked: a start day it does not take (spec 006, or the company calendar), a departure that breaks the
+// calendar and a group over what it holds are refused, with the reason or the capacity in the retry text.
+export function createGuestLimitValidator(services: Pick<BotFlowServices, 'packagesService' | 'botTexts' | 'database'>): FlowAnswerValidator {
   return async ({ companyId, node, value, context }) => {
     const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
     if (!packageId || packageId === UNKNOWN_PACKAGE_ID) return undefined;
-    if (node.contextKey === CONTEXT_KEY.CHECK_IN && typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const isDateAnswer = typeof value === 'string' && ISO_DATE.test(value);
+    if (isDateAnswer && (node.contextKey === CONTEXT_KEY.CHECK_IN || node.contextKey === CONTEXT_KEY.CHECK_OUT)) {
       const picked = await findPackageOrUndefined({ packagesService: services.packagesService, tenantId: companyId, packageId });
-      if (!picked || isStartAllowed(picked.details.booking, value)) return undefined;
-      return { isValid: false, message: await services.botTexts.renderBotText({ tenantId: companyId, key: 'package_start_day', variables: { allowedDays: startDaysText(picked) } }) };
+      const checkIn = node.contextKey === CONTEXT_KEY.CHECK_IN ? value : readText(context, CONTEXT_KEY.CHECK_IN);
+      if (!picked || !checkIn) return undefined;
+      // The check-in alone is judged on the arrival; the departure question then checks the whole stay.
+      const checkOut = node.contextKey === CONTEXT_KEY.CHECK_OUT ? value : undefined;
+      const message = await describeDateRefusal({ services, tenantId: companyId, item: picked, checkIn, checkOut });
+      return message === undefined ? undefined : { isValid: false, message };
     }
     if ((node.contextKey !== CONTEXT_KEY.GUESTS && node.contextKey !== CONTEXT_KEY.ADULTS) || typeof value !== 'number') return undefined;
     const chosen = await findPackageOrUndefined({ packagesService: services.packagesService, tenantId: companyId, packageId });
@@ -96,10 +125,14 @@ export function createGuestLimitValidator(services: Pick<BotFlowServices, 'packa
 export function createReservationProviders(services: BotFlowServices): ChoiceProviders {
   return {
     [CHOICE_PROVIDER.RESERVATION_PACKAGES]: async ({ session, context, page, pageSize }) => {
-      const items = await services.packagesService.list({ tenantId: session.companyId, onlyActive: true, category: kindOf(context) });
+      const [items, calendar] = await Promise.all([
+        services.packagesService.list({ tenantId: session.companyId, onlyActive: true, category: kindOf(context) }),
+        loadStayCalendar({ executor: services.database, tenantId: session.companyId }),
+      ]);
       const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
-      const fitting = items.filter((item) => fitsRequest({ item, guests: readNumber(context, CONTEXT_KEY.GUESTS), checkIn }));
-      const available = await filterAvailable({ services, tenantId: session.companyId, items: fitting, checkIn, checkOut: readText(context, CONTEXT_KEY.CHECK_OUT) });
+      const checkOut = readText(context, CONTEXT_KEY.CHECK_OUT);
+      const fitting = items.filter((item) => fitsRequest({ item, guests: readNumber(context, CONTEXT_KEY.GUESTS), checkIn, checkOut, calendar }));
+      const available = await filterAvailable({ services, tenantId: session.companyId, items: fitting, checkIn, checkOut, calendar });
       const options = [
         ...available.map((item) => listRow({ id: item.id, title: `📦 ${item.name}` })),
         listRow({ id: UNKNOWN_PACKAGE_ID, title: '🤷 Ainda não sei' }),
@@ -164,8 +197,11 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
       const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
       const chosen = packageId && packageId !== UNKNOWN_PACKAGE_ID ? await findPackageOrUndefined({ packagesService, tenantId: session.companyId, packageId }) : undefined;
-      if (!chosen || !checkIn || chosen.category !== 'lodging' || chosen.details.booking.nights === null) return { context: { [CONTEXT_KEY.CHECK_PASSED]: false } };
-      return { context: passedCheck({ [CONTEXT_KEY.CHECK_OUT]: periodOf({ item: chosen, checkIn, checkOut: undefined }).checkOut }) };
+      if (!chosen || !checkIn || chosen.category !== 'lodging') return { context: { [CONTEXT_KEY.CHECK_PASSED]: false } };
+      // A season can fix the length too (arrive Wednesday, always leave on Sunday).
+      const calendar = await loadStayCalendar({ executor: database, tenantId: session.companyId });
+      if (resolveStayRules({ target: stayTargetOf(chosen), date: checkIn, calendar }).rules.nights === null) return { context: { [CONTEXT_KEY.CHECK_PASSED]: false } };
+      return { context: passedCheck({ [CONTEXT_KEY.CHECK_OUT]: periodOf({ item: chosen, checkIn, checkOut: undefined, calendar }).checkOut }) };
     },
     // manual profile → "Qual opção?"; profiles with match rules → the profile comes from the party (a pet question only when it matters).
     [FLOW_ACTION.CHECK_PRICE_OPTIONS]: async ({ session, context }) => {
@@ -205,11 +241,13 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
       const chosen = packageId && packageId !== UNKNOWN_PACKAGE_ID ? await findPackageOrUndefined({ packagesService, tenantId, packageId }) : undefined;
       const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
-      const period = chosen && checkIn ? periodOf({ item: chosen, checkIn, checkOut: readText(context, CONTEXT_KEY.CHECK_OUT) }) : undefined;
+      const calendar = await loadStayCalendar({ executor: database, tenantId });
+      const period = chosen && checkIn ? periodOf({ item: chosen, checkIn, checkOut: readText(context, CONTEXT_KEY.CHECK_OUT), calendar }) : undefined;
       const checkOut = kindOf(context) === 'lodging' ? readText(context, CONTEXT_KEY.CHECK_OUT) : period?.checkOut ?? undefined;
-      const estimate = chosen && checkIn ? estimatePrice({
-        pricing: chosen.details.pricing, kind: chosen.category, checkIn, checkOut: period?.checkOut ?? null,
-        optionKey: readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null,
+      const pricing = chosen && checkIn ? resolveStayRules({ target: stayTargetOf(chosen), date: checkIn, calendar }).pricing : undefined;
+      const estimate = chosen && checkIn && pricing ? estimatePrice({
+        pricing, kind: chosen.category, checkIn, checkOut: period?.checkOut ?? null,
+        optionKey: readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null, baseNights: chosen.details.booking.nights,
       }) : undefined;
       const isoDates = [checkIn, checkOut].filter((date): date is string => Boolean(date));
       const [occasions, place] = await Promise.all([loadOccasions({ services, tenantId, isoDates }), loadTenantPlace({ services, tenantId })]);

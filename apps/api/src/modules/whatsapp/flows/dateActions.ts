@@ -3,6 +3,8 @@ import { eq } from 'drizzle-orm';
 
 import { tenants } from '@/infra/database/schema';
 import type { BotTextKey } from '@/modules/bot/shared/botTexts.constant';
+import { loadStayCalendar } from '@/modules/stayRules/stayCalendar.repository';
+import type { BookingSeason } from '@/shared/booking/stayRules.types';
 import { formatIsoDateBr, WEEKDAY_NAMES, weekdayOf } from '@/shared/time/dates';
 import { daysBetweenIso, occasionOf, type CommemorativeDate, type DateOccasion } from '@/shared/time/holidays';
 
@@ -43,6 +45,13 @@ function parseCommemorativeDates(value: unknown): CommemorativeDate[] {
   });
 }
 
+// The season an arrival on `isoDate` falls in: the picked package's, or (no package yet) one that covers every lodging package.
+async function seasonOfArrival(params: { readonly services: BotFlowServices; readonly tenantId: string; readonly isoDate: string; readonly packageId: string | undefined }): Promise<BookingSeason | undefined> {
+  const calendar = await loadStayCalendar({ executor: params.services.database, tenantId: params.tenantId });
+  return calendar.seasons.find((season) => season.isActive && season.notice !== '' && params.isoDate >= season.startsOn && params.isoDate <= season.endsOn
+    && (params.packageId === undefined ? season.packageIds.length === 0 : season.packageIds.length === 0 || season.packageIds.includes(params.packageId)));
+}
+
 export function createDateActions(services: BotFlowServices): FlowActions {
   const { botTexts, database } = services;
   return {
@@ -57,6 +66,10 @@ export function createDateActions(services: BotFlowServices): FlowActions {
       const occasion = occasionOf({ isoDate, commemorativeDates: parseCommemorativeDates((row?.siteSettings as { commemorativeDates?: unknown } | undefined)?.commemorativeDates) });
       const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
       const nights = role === DATE_ROLE.CHECK_OUT && checkIn ? daysBetweenIso({ from: checkIn, to: isoDate }) : 0;
+      const pickedPackage = readText(context, CONTEXT_KEY.PACKAGE_ID);
+      // The season notice explains the exception (arrive Wednesday, always leave on Sunday) right when the arrival is confirmed.
+      const season = role === DATE_ROLE.CHECK_IN && context[CONTEXT_KEY.RESERVATION_KIND] !== 'event'
+        ? await seasonOfArrival({ services, tenantId, isoDate, packageId: pickedPackage && pickedPackage !== 'none' ? pickedPackage : undefined }) : undefined;
       const lines = await Promise.all([
         botTexts.renderBotText({ tenantId, key: ROLE_TEXT[role], variables: { onDateLabel: onDateLabel(isoDate), dateLabel: `${weekdayLabel(isoDate)}, ${formatIsoDateBr(isoDate)}` } }),
         occasion.holiday ? botTexts.renderBotText({ tenantId, key: 'date_holiday', variables: { holidayName: occasion.holiday } }) : undefined,
@@ -64,6 +77,7 @@ export function createDateActions(services: BotFlowServices): FlowActions {
         nights > 0 && checkIn ? botTexts.renderBotText({ tenantId, key: 'date_stay_nights', variables: {
           nights: String(nights), nightsWord: pluralize({ count: nights, one: 'noite', many: 'noites' }), checkInShort: shortLabel(checkIn), checkOutShort: shortLabel(isoDate),
         } }) : undefined,
+        season ? botTexts.renderBotText({ tenantId, key: 'date_season_notice', variables: { seasonName: season.name, seasonNotice: season.notice } }) : undefined,
       ]);
       return { context: { [CONTEXT_KEY.DATE_CONFIRMATION]: lines.filter((line): line is string => Boolean(line)).join('\n') } };
     },

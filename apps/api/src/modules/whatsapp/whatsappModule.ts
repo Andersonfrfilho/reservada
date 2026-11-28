@@ -84,7 +84,7 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
   const { tenantsService } = params;
   const catalogUrl = `${params.environment.PUBLIC_BASE_URL.replace(/\/$/, '')}${joinSitePath({ basePath: params.environment.SITE_BASE_PATH, path: CATALOG_PATH })}`;
   const orderTimeValidator = createOrderTimeValidator(params.services);
-  const guestLimitValidator = createGuestLimitValidator({ packagesService: params.services.packagesService, botTexts: params.botTexts });
+  const guestLimitValidator = createGuestLimitValidator({ packagesService: params.services.packagesService, botTexts: params.botTexts, database: params.database });
   // The text the tenant edited in Robô → Textos, read each time the runner needs it.
   const editedText = (key: BotTextKey): FlowTextResolver => ({ companyId }) => params.botTexts.bodyOf({ tenantId: companyId, key });
   return {

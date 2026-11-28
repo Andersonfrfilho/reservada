@@ -9,6 +9,7 @@ import { createBareCouponModule } from '@/modules/campaigns/couponsModule';
 import { BookableResourcesService } from '@/modules/catalog/bookableResources.service';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { ProductPhotoCleaner } from '@/modules/catalog/productPhotoCleaner';
+import { StayRulesService } from '@/modules/stayRules/stayRules.service';
 import { SuggestionRulesService } from '@/modules/suggestions/suggestionRules.service';
 import { AddonsService } from '@/modules/catalog/addons.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
@@ -23,6 +24,7 @@ import { TenantsService } from '@/modules/tenants/tenants.service';
 import { syncBotTexts, syncFaq, syncMenuOptions, syncQuickReplies } from './tenantPack.botSync';
 import { syncAddons } from './tenantPack.addonsSync';
 import { syncSuggestionRules } from './tenantPack.suggestionRulesSync';
+import { syncStayRules } from './tenantPack.stayRulesSync';
 import { syncMenuItems, syncPackages } from './tenantPack.catalogSync';
 import { syncResources } from './tenantPack.resourcesSync';
 import { syncNews } from './tenantPack.newsSync';
@@ -60,6 +62,7 @@ export class TenantPackImporter {
     await syncPackages(context);
     await syncAddons(context);
     await syncSuggestionRules(context);
+    await syncStayRules(context);
     await syncMenuItems(context);
     await syncQuickReplies(context);
     await syncBotTexts(context);
@@ -82,6 +85,7 @@ export async function createTenantPackImporter(params: { readonly database: Data
     packagesService: new PackagesService(catalog),
     addonsService: new AddonsService(catalog),
     suggestionRules: new SuggestionRulesService(database, new AddonsService(catalog), new CampaignSiteService(createBareCouponModule(database))),
+    stayRules: new StayRulesService(database, new PackagesService(catalog)),
     resourcesService: new BookableResourcesService(database),
     productPhotos: new ProductPhotoCleaner(database),
     menuItemsService: new MenuItemsService(catalog),

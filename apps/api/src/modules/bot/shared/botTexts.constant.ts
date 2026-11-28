@@ -565,6 +565,18 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Esse pacote começa só em: {{allowedDays}} 📅 Pode me mandar outra data?',
     placeholders: ['{{allowedDays}}'],
   },
+  stay_date_unavailable: {
+    label: 'Data fora do calendário',
+    description: 'Quando a data cai numa data bloqueada, numa folga da equipe, abaixo do mínimo de diárias ou fora dos dias de entrada de uma temporada. {{stayRefusal}} vira o motivo (ex.: Em Temporada de verão, a entrada do pacote é só em: quarta a sexta).',
+    defaultBody: '{{stayRefusal}} 📅 Pode me mandar outra data?',
+    placeholders: ['{{stayRefusal}}'],
+  },
+  date_season_notice: {
+    label: 'Data: temporada',
+    description: 'Acrescentada quando a data cai numa temporada com aviso (Painel > Calendário e temporadas). {{seasonNotice}} é o aviso da temporada; {{seasonName}}, o nome.',
+    defaultBody: '🌞 *{{seasonName}}*: {{seasonNotice}}',
+    placeholders: ['{{seasonName}}', '{{seasonNotice}}'],
+  },
   price_option_question: {
     label: 'Pergunta da opção de hospedagem',
     description: 'Quando o pacote tem preço por perfil (casal, casal com pet…): pergunta qual opção.',

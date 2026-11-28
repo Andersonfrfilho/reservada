@@ -176,14 +176,20 @@ export type PriceEstimate = { readonly totalCents: number; readonly optionKey: s
 
 // Estimate at request time (the team confirms the final value): profile = price of the stay; weekday = sum of the
 // day/night prices. A single price is not estimated: it may be per night or per stay, so it stays "a partir de".
+// `baseNights` = the package's own fixed length: a profile price is for that stay, so a longer one (a season that lets the
+// guest arrive on Wednesday) is charged pro rata per night.
 export function estimatePrice(params: {
   readonly pricing: PackagePricing; readonly kind: BookingKind;
-  readonly checkIn: string; readonly checkOut: string | null; readonly optionKey?: string | null | undefined;
+  readonly checkIn: string; readonly checkOut: string | null; readonly optionKey?: string | null | undefined; readonly baseNights?: number | null | undefined;
 }): PriceEstimate | undefined {
   const { pricing } = params;
   if (pricing.mode === PRICING_MODE.PROFILE) {
     const profile = pricing.profiles.find((candidate) => candidate.key === params.optionKey);
-    return profile ? { totalCents: profile.priceCents, optionKey: profile.key, optionLabel: profile.label } : undefined;
+    if (!profile) return undefined;
+    const nights = chargedDays(params).length;
+    const isProRata = params.kind === 'lodging' && params.baseNights !== undefined && params.baseNights !== null && params.baseNights > 0 && nights !== params.baseNights;
+    const totalCents = isProRata ? Math.round((profile.priceCents * nights) / (params.baseNights ?? 1)) : profile.priceCents;
+    return { totalCents, optionKey: profile.key, optionLabel: profile.label };
   }
   if (pricing.mode === PRICING_MODE.WEEKDAY) {
     let total = 0;

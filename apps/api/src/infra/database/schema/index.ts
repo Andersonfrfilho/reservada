@@ -14,6 +14,7 @@ export * from './reservationAddons';
 export * from './reservationCompanions';
 export * from './reservations';
 export * from './staff';
+export * from './stayRules';
 export * from './suggestionRules';
 export * from './tenants';
 export * from './welcomeSticker';

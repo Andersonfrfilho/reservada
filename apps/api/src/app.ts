@@ -105,6 +105,8 @@ import { ReservationRescheduleService } from '@/modules/reservations/reservation
 import { buildReservationsRoutes } from '@/modules/reservations/reservations.routes';
 import { SuggestionRulesService } from '@/modules/suggestions/suggestionRules.service';
 import { buildSuggestionsRoutes } from '@/modules/suggestions/suggestions.routes';
+import { StayRulesService } from '@/modules/stayRules/stayRules.service';
+import { buildStayRulesRoutes } from '@/modules/stayRules/stayRules.routes';
 import { buildBirthdaySuggestionsRoutes } from '@/modules/reservations/birthdaySuggestions.routes';
 import { ReservationsService } from '@/modules/reservations/reservations.service';
 import type { ContentModule } from '@adatechnology/content-module';
@@ -255,6 +257,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const recipes = createReservadaRecipeModule({ database, catalog });
   reservationsService.campaigns = campaigns;
   const suggestions = new SuggestionRulesService(database, addonsService, campaigns);
+  const stayRules = new StayRulesService(database, packagesService, params.now);
   const messageHistory = new MessageHistoryService(database);
   registerMailEvents({
     mail, reservationsService, rescheduleService, realtimeHub,
@@ -315,6 +318,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildReservationCompanionsRoutes({ companionsService }),
     ...buildBirthdaySuggestionsRoutes({ tenantsService }),
     ...buildSuggestionsRoutes({ suggestions }),
+    ...buildStayRulesRoutes({ stayRules, packagesService, tenantsService, ...(params.now ? { now: params.now } : {}) }),
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildPackageRulesRoutes({ packagesService, resourcesService }),
     ...buildAddonsRoutes({ addonsService }),

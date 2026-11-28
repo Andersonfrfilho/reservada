@@ -2,32 +2,43 @@
 import { guestLimitOfPackage } from '@/modules/catalog/packageCapacity';
 import type { PackageCategory, PackageView } from '@/modules/catalog/packages.service';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
+import { stayTargetOf } from '@/modules/stayRules/stayTarget';
 import {
-  applyFixedLength, describeSchedule, describeWeekdays, isStartAllowed, lowestPriceCents, shiftIsoDate,
+  describeSchedule, describeWeekdays, lowestPriceCents, shiftIsoDate,
 } from '@/shared/booking/packageBookingRules';
+import { resolveStayPeriod, resolveStayRules } from '@/shared/booking/stayRules';
+import type { StayCalendar, StayPeriod } from '@/shared/booking/stayRules.types';
 import { PRICING_MODE } from '@/shared/booking/packageDetails.types';
 import { formatMoney } from '@/shared/text/formatters';
 import { stripMarkdownLinks } from '@/shared/text/stripMarkdownLinks';
 
 const AMENITIES_PREVIEW = 8;
 
-// The package rules (spec 006) read by the bot: a package is offered only for a group, a start day and dates it takes,
-// and only when its units are free on those days (the database still guards the confirmation).
-export function fitsRequest(params: { readonly item: PackageView; readonly guests: number | undefined; readonly checkIn: string | undefined }): boolean {
+// The package rules (spec 006) and the company calendar read by the bot: a package is offered only for a group, a start day
+// and dates it takes (season, day off, blocked dates), and only when its units are free on those days (the database still
+// guards the confirmation).
+export function fitsRequest(params: {
+  readonly item: PackageView; readonly guests: number | undefined; readonly checkIn: string | undefined; readonly checkOut?: string | undefined; readonly calendar: StayCalendar;
+}): boolean {
   const { item, guests, checkIn } = params;
   const limit = guestLimitOfPackage(item);
   if (guests !== undefined && limit !== undefined && guests > limit) return false;
   const minimum = item.details.booking.minGuests;
   if (guests !== undefined && minimum !== null && guests < minimum) return false;
-  return checkIn === undefined || isStartAllowed(item.details.booking, checkIn);
+  return checkIn === undefined || stayPeriodOf({ ...params, checkIn }).violation === undefined;
 }
 
-export function periodOf(params: { readonly item: PackageView; readonly checkIn: string; readonly checkOut: string | undefined }): { readonly checkIn: string; readonly checkOut: string | null } {
-  return applyFixedLength({ rules: params.item.details.booking, kind: params.item.category, checkIn: params.checkIn, checkOut: params.checkOut ?? null });
+export function stayPeriodOf(params: { readonly item: PackageView; readonly checkIn: string; readonly checkOut?: string | undefined; readonly calendar: StayCalendar }): StayPeriod {
+  return resolveStayPeriod({ target: stayTargetOf(params.item), calendar: params.calendar, checkIn: params.checkIn, checkOut: params.checkOut ?? null });
+}
+
+export function periodOf(params: { readonly item: PackageView; readonly checkIn: string; readonly checkOut: string | undefined; readonly calendar: StayCalendar }): { readonly checkIn: string; readonly checkOut: string | null } {
+  const { checkIn, checkOut } = stayPeriodOf(params);
+  return { checkIn, checkOut };
 }
 
 export async function isPackageFree(params: {
-  readonly reservationsService: ReservationsService; readonly tenantId: string; readonly item: PackageView; readonly checkIn: string; readonly checkOut: string | undefined;
+  readonly reservationsService: ReservationsService; readonly tenantId: string; readonly item: PackageView; readonly checkIn: string; readonly checkOut: string | undefined; readonly calendar: StayCalendar;
 }): Promise<boolean> {
   const period = periodOf(params);
   const lastDay = period.checkOut ?? period.checkIn;
@@ -74,6 +85,7 @@ export function describeRuleLines(params: { readonly item: PackageView; readonly
   ];
 }
 
-export function startDaysText(item: PackageView): string {
-  return describeWeekdays(item.details.booking.startWeekdays);
+// The start days for an arrival on `checkIn` (a season's own days), or the package's.
+export function startDaysText(params: { readonly item: PackageView; readonly calendar: StayCalendar; readonly checkIn: string }): string {
+  return describeWeekdays(resolveStayRules({ target: stayTargetOf(params.item), date: params.checkIn, calendar: params.calendar }).rules.startWeekdays);
 }

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { eq } from 'drizzle-orm';
 
+import { loadStayCalendar } from '@/modules/stayRules/stayCalendar.repository';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService, type PackageView } from '@/modules/catalog/packages.service';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
@@ -98,6 +99,7 @@ export async function seedDemoReservations(params: { readonly database: Database
   const people: readonly DemoPerson[] = buildDemoCustomers();
   const occasionAddon = (await new AddonsService(createReservadaCatalogModule(database)).list({ tenantId, onlyActive: true }))
     .find((addon) => addon.rules.occasionKinds.length > 0 && isAddonApplicable(addon, { category: 'lodging', occasionKind: 'birthday' }));
+  const calendar = await loadStayCalendar({ executor: database, tenantId });
   const views: ReservationView[] = [];
   for (const [index, spec] of buildSpecs(params.isFutureBlocking).entries()) {
     const person = people[index % people.length] as DemoPerson;
@@ -105,7 +107,7 @@ export async function seedDemoReservations(params: { readonly database: Database
     const offset = firstCandidateOffset({ isFuture: spec.isFuture, index });
     const stay = await findDemoStay({
       reservationsService: service, tenantId, item: chosen, kind: spec.kind, index, direction: spec.isFuture ? 1 : -1,
-      startIso: toIsoDate(new Date(Date.now() + offset * MILLISECONDS_PER_DAY)), mustBeFree: spec.status === 'confirmed',
+      startIso: toIsoDate(new Date(Date.now() + offset * MILLISECONDS_PER_DAY)), mustBeFree: spec.status === 'confirmed', calendar,
     });
     const checkIn = new Date(`${stay.checkIn}T12:00:00Z`);
     const created = await service.create({

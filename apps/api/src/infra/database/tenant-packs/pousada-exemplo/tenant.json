@@ -272,5 +272,24 @@
       "name": "Unidade Principal",
       "address": "Rua das Palmeiras, 250 — Cidade Praiana-EX"
     }
-  ]
+  ],
+  "seasons": [
+    {
+      "name": "Férias de julho",
+      "startsOn": "2027-07-01",
+      "endsOn": "2027-07-31",
+      "packageNames": [
+        "Loft"
+      ],
+      "startWeekdays": [
+        4,
+        5
+      ],
+      "endWeekday": 0,
+      "minNights": 2,
+      "notice": "Nas férias de julho você pode chegar na quinta ou na sexta e ficar até domingo, mínimo de 2 diárias."
+    }
+  ],
+  "staffDaysOff": [],
+  "blockedDates": []
 }

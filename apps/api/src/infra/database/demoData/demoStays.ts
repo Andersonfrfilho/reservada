@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { parseGuestLimit } from '@/modules/catalog/packageCapacity';
 import type { PackageView } from '@/modules/catalog/packages.service';
-import { periodOf } from '@/modules/whatsapp/flows/packageFit';
+import { periodOf, stayPeriodOf } from '@/modules/whatsapp/flows/packageFit';
 import type { ReservationKind } from '@/modules/reservations/reservation.types';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
-import { isStartAllowed, maximumGuestsOf, shiftIsoDate } from '@/shared/booking/packageBookingRules';
+import { maximumGuestsOf, shiftIsoDate } from '@/shared/booking/packageBookingRules';
+import type { StayCalendar } from '@/shared/booking/stayRules.types';
 import { PRICING_MODE } from '@/shared/booking/packageDetails.types';
 
 const DAYS_PER_WEEK = 7;
@@ -31,6 +32,8 @@ export type FindDemoStayParams = {
   readonly index: number;
   // True for a stay that will be confirmed: its units must be free on the days, walking week by week until they are.
   readonly mustBeFree: boolean;
+  // The company calendar (seasons, days off, blocked dates): the start walks to a day it accepts.
+  readonly calendar: StayCalendar;
 };
 
 export function pickDemoGuests(params: { readonly item: PackageView | undefined; readonly index: number }): number {
@@ -47,10 +50,15 @@ function pickPriceOption(params: { readonly item: PackageView | undefined; reado
   return pricing.profiles[params.index % pricing.profiles.length]?.key ?? null;
 }
 
-function alignToStartDay(params: { readonly item: PackageView | undefined; readonly isoDate: string; readonly direction: 1 | -1 }): string {
+// A start day the package rules and the company calendar accept (two weeks walked at most: a long closure keeps the last tried).
+function alignToStartDay(params: { readonly item: PackageView | undefined; readonly isoDate: string; readonly direction: 1 | -1; readonly calendar: StayCalendar }): string {
   if (!params.item) return params.isoDate;
+  const { item, calendar } = params;
   let candidate = params.isoDate;
-  for (let step = 0; step < DAYS_PER_WEEK && !isStartAllowed(params.item.details.booking, candidate); step += 1) candidate = shiftIsoDate(candidate, params.direction);
+  const typedEnd = (checkIn: string): string | undefined => (item.category === 'lodging' ? shiftIsoDate(checkIn, DEFAULT_NIGHTS) : undefined);
+  for (let step = 0; step < 2 * DAYS_PER_WEEK && stayPeriodOf({ item, checkIn: candidate, checkOut: typedEnd(candidate), calendar }).violation !== undefined; step += 1) {
+    candidate = shiftIsoDate(candidate, params.direction);
+  }
   return candidate;
 }
 
@@ -68,10 +76,10 @@ async function areUnitsFree(params: FindDemoStayParams & { readonly item: Packag
 export async function findDemoStay(params: FindDemoStayParams): Promise<DemoStay> {
   const { item, kind } = params;
   const guests = pickDemoGuests(params);
-  let candidate = alignToStartDay({ item, isoDate: params.startIso, direction: params.direction });
+  let candidate = alignToStartDay({ item, isoDate: params.startIso, direction: params.direction, calendar: params.calendar });
   for (let week = 0; week < MAXIMUM_WEEKS_WALKED; week += 1) {
     const typedEnd = kind === 'lodging' ? shiftIsoDate(candidate, DEFAULT_NIGHTS + (params.index % 2)) : undefined;
-    const period = item && kind !== 'restaurant' ? periodOf({ item, checkIn: candidate, checkOut: typedEnd }) : { checkIn: candidate, checkOut: typedEnd ?? null };
+    const period = item && kind !== 'restaurant' ? periodOf({ item, checkIn: candidate, checkOut: typedEnd, calendar: params.calendar }) : { checkIn: candidate, checkOut: typedEnd ?? null };
     const isFree = !params.mustBeFree || !item || await areUnitsFree({ ...params, item, period });
     if (isFree) return { ...period, guests, priceOptionKey: pickPriceOption({ item, index: params.index }) };
     candidate = shiftIsoDate(candidate, params.direction * DAYS_PER_WEEK);

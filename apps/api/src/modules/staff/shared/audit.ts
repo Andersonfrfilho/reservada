@@ -52,6 +52,7 @@ export const AUDIT_ACTION = {
   COMPANY_PHONE_VERIFICATION_CHANGED: 'company.phone_verification_changed',
   COMPANY_BIRTHDAY_SUGGESTIONS_CHANGED: 'company.birthday_suggestions_changed',
   SUGGESTION_RULE_CHANGED: 'suggestion_rule.changed',
+  STAY_RULE_CHANGED: 'stay_rule.changed',
   GUEST_OFFERS_CONSENT_CHANGED: 'guest_account.offers_consent_changed',
   DATA_DELETION_REQUESTED: 'data_deletion.requested',
   DATA_DELETION_COMPLETED: 'data_deletion.completed',

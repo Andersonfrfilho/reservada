@@ -2,6 +2,8 @@
 import type { DynamicChoiceProvider } from '@adatechnology/meta-whatsapp-contracts';
 
 import type { MenuItemView } from '@/modules/catalog/menuItems.service';
+import { loadStayCalendar } from '@/modules/stayRules/stayCalendar.repository';
+import type { StayCalendar } from '@/shared/booking/stayRules.types';
 import type { PackageCategory, PackageView } from '@/modules/catalog/packages.service';
 import { formatMoney } from '@/shared/text/formatters';
 import { WEEKDAY_NAMES } from '@/shared/time/dates';
@@ -49,10 +51,11 @@ function describeDish(item: MenuItemView): string {
 // Packages whose units are held on the asked days are not offered (dates unknown: all of them).
 export async function filterAvailable(params: {
   readonly services: BotFlowServices; readonly tenantId: string; readonly items: readonly PackageView[]; readonly checkIn: string | undefined; readonly checkOut: string | undefined;
+  readonly calendar: StayCalendar;
 }): Promise<PackageView[]> {
   const { checkIn } = params;
   if (!checkIn) return [...params.items];
-  const free = await Promise.all(params.items.map((item) => isPackageFree({ reservationsService: params.services.reservationsService, tenantId: params.tenantId, item, checkIn, checkOut: params.checkOut })));
+  const free = await Promise.all(params.items.map((item) => isPackageFree({ reservationsService: params.services.reservationsService, tenantId: params.tenantId, item, checkIn, checkOut: params.checkOut, calendar: params.calendar })));
   return params.items.filter((_item, index) => free[index]);
 }
 
@@ -61,11 +64,13 @@ export function createCatalogProviders(services: BotFlowServices): ChoiceProvide
   const packagesProvider = (category: PackageCategory): DynamicChoiceProvider => async ({ session, context, page, pageSize }) => {
     const guests = readNumber(context, CONTEXT_KEY.GUESTS);
     const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
-    const [items, quoteOnlyText] = await Promise.all([
+    const checkOut = readText(context, CONTEXT_KEY.CHECK_OUT);
+    const [items, quoteOnlyText, calendar] = await Promise.all([
       packagesService.list({ tenantId: session.companyId, onlyActive: true, category }),
       botTexts.renderBotText({ tenantId: session.companyId, key: 'package_quote_only' }),
+      loadStayCalendar({ executor: services.database, tenantId: session.companyId }),
     ]);
-    const fitting = await filterAvailable({ services, tenantId: session.companyId, items: items.filter((item) => fitsRequest({ item, guests, checkIn })), checkIn, checkOut: readText(context, CONTEXT_KEY.CHECK_OUT) });
+    const fitting = await filterAvailable({ services, tenantId: session.companyId, items: items.filter((item) => fitsRequest({ item, guests, checkIn, checkOut, calendar })), checkIn, checkOut, calendar });
     const options = fitting.map((item) => listRow({
       id: item.id, title: `${CATEGORY_EMOJI[category]} ${item.name}`, description: describePackagePrice({ item, quoteOnlyText }),
     }));
@@ -101,8 +106,9 @@ export function createCatalogActions(services: BotFlowServices): FlowActions {
       const item = items.find((candidate) => candidate.id === readText(context, CONTEXT_KEY.PACKAGE_ID));
       if (!item) return { next: String(node.actionParams?.['whenMissing'] ?? '') };
       const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
-      // A fixed length (Friday → Sunday) moves the departure the guest typed to the package's own.
-      const period = checkIn ? periodOf({ item, checkIn, checkOut: readText(context, CONTEXT_KEY.CHECK_OUT) }) : undefined;
+      const calendar = checkIn ? await loadStayCalendar({ executor: services.database, tenantId: session.companyId }) : undefined;
+      // A fixed length (Friday → Sunday, or a season's Sunday end) moves the departure the guest typed to the package's own.
+      const period = checkIn && calendar ? periodOf({ item, checkIn, checkOut: readText(context, CONTEXT_KEY.CHECK_OUT), calendar }) : undefined;
       return { context: {
         ...(period && item.category === 'lodging' ? { [CONTEXT_KEY.CHECK_OUT]: period.checkOut } : {}),
         [CONTEXT_KEY.PACKAGE_NAME]: item.name, [CONTEXT_KEY.RESERVATION_KIND]: item.category,

@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { loadStayCalendar } from '@/modules/stayRules/stayCalendar.repository';
 import type { Application } from '@/app';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
@@ -31,7 +32,7 @@ async function planLodging(params: { readonly application: Application; readonly
   const [item] = await packagesService.list({ tenantId: params.tenantId, onlyActive: true, category: 'lodging' });
   if (!item) return undefined;
   const startIso = new Date(params.now.getTime() + PLAN_FIRST_DAY * MILLISECONDS_PER_DAY).toISOString().slice(0, 10);
-  const stay = await findDemoStay({ reservationsService, tenantId: params.tenantId, item, kind: 'lodging', startIso, direction: 1, index: 0, mustBeFree: true });
+  const stay = await findDemoStay({ reservationsService, tenantId: params.tenantId, item, kind: 'lodging', startIso, direction: 1, index: 0, mustBeFree: true, calendar: await loadStayCalendar({ executor: params.database, tenantId: params.tenantId }) });
   return { packageId: item.id, stay };
 }
 

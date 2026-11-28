@@ -267,6 +267,13 @@
       "when": 1795892587174,
       "tag": "0037_notification_queue",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1795894000259,
+      "tag": "0038_booking_seasons",
+      "breakpoints": true
     }
   ]
 }

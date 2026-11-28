@@ -13,6 +13,8 @@ import { suggestionConditionsSchema } from '@/modules/suggestions/suggestionRule
 import { MAXIMUM_SUGGESTION_NOTE } from '@/shared/booking/profileSuggestions';
 import { siteSettingsSchema } from '@/modules/tenants/tenants.routes';
 
+import { blockedDatesPackSchema, seasonsPackSchema, staffDaysOffPackSchema } from './tenantPack.stayRulesSchema';
+
 export const TENANT_PACK_FORMAT = 'tenant-pack/v1';
 export const PUBLIC_BASE_URL_PLACEHOLDER = '{{PUBLIC_BASE_URL}}';
 
@@ -68,6 +70,10 @@ export const tenantFileSchema = z.object({
   photos: z.object({ hero: z.array(filePathSchema).max(5).default([]), gallery: z.array(filePathSchema).max(24).default([]), restaurant: z.array(filePathSchema).max(12).default([]) }).default({ hero: [], gallery: [], restaurant: [] }),
   units: z.array(unitSchema).default([]),
   resources: z.array(resourceSchema).max(100).default([]),
+  // Company calendar (Painel > Calendário e temporadas): idempotent by name (season), label (day off) and label + first day (blocked date).
+  seasons: seasonsPackSchema,
+  staffDaysOff: staffDaysOffPackSchema,
+  blockedDates: blockedDatesPackSchema,
 }).refine((tenant) => tenant.defaultDarkThemePresetId === undefined || (tenant.siteSettings.themePresets ?? []).some((preset) => preset.id === tenant.defaultDarkThemePresetId), {
   message: 'defaultDarkThemePresetId precisa ser o id de uma paleta de siteSettings.themePresets', path: ['defaultDarkThemePresetId'],
 }).refine((tenant) => tenant.defaultDarkThemePresetId === undefined || tenant.defaultDarkTheme === undefined, {

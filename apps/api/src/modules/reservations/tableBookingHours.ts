@@ -22,7 +22,7 @@ function isInsideWindows(windows: readonly OpenWindow[], time: string): boolean 
   return windows.some((window) => minutes >= minutesFromTime(window.opensAt) && minutes < minutesFromTime(window.closesAt));
 }
 
-// Configured periods of that day with only the times inside the open hours; undefined = no periods configured (any time in the hours is valid).
+// Configured periods of that day: the configured times are the availability, even outside the opening hours, but only on open days. undefined = none configured.
 export function listTablePeriods(params: { readonly businessHours: readonly BusinessHoursEntry[]; readonly exceptions?: readonly BusinessException[]; readonly tableSlots?: readonly TableSlotPeriod[] | undefined; readonly date: string }): readonly TableSlotPeriod[] | undefined {
   if (params.tableSlots === undefined || params.tableSlots.length === 0) return undefined;
   const windows = listOpenWindows(params);
@@ -30,7 +30,7 @@ export function listTablePeriods(params: { readonly businessHours: readonly Busi
   const weekday = weekdayOf(params.date);
   return params.tableSlots
     .filter((period) => period.weekdays === undefined || period.weekdays.length === 0 || period.weekdays.includes(weekday))
-    .map((period) => ({ label: period.label, times: period.times.filter((time) => windows === undefined || isInsideWindows(windows, time)) }))
+    .map((period) => ({ label: period.label, times: period.times }))
     .filter((period) => period.times.length > 0);
 }
 

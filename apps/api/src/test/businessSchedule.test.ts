@@ -88,16 +88,17 @@ describe('open/closed resolution', () => {
     expect(checkTableSlot({ businessHours: [], date: MONDAY, time: '03:00' })).toBe('ok');
   });
 
-  test('configured periods offer only their times, inside the hours, on open days', () => {
-    const tableSlots = [{ label: 'Almoço', times: ['11:00', '14:30', '18:00'] }, { label: 'Jantar', times: ['19:00'], weekdays: [5] }];
+  test('configured periods are the availability: offered even after closing, only on open days', () => {
+    const tableSlots = [{ label: 'Almoço', times: ['11:00', '14:30'] }, { label: 'Jantar', times: ['19:00', '20:00'] }, { label: 'Sexta', times: ['21:00'], weekdays: [5] }];
     const check = (date: string, time: string) => checkTableSlot({ businessHours: entries, exceptions, tableSlots, date, time });
-    expect(check(MONDAY, '14:30')).toBe('ok');
+    expect(check(MONDAY, '20:00')).toBe('ok');
     expect(check(MONDAY, '14:00')).toBe('outside-hours');
-    expect(check(MONDAY, '12:30')).toBe('outside-hours');
-    expect(check('2027-03-08', '14:30')).toBe('closed-day');
-    expect(listTablePeriods({ businessHours: entries, exceptions, tableSlots, date: MONDAY })?.map((period) => period.label)).toEqual(['Almoço']);
+    expect(check(MONDAY, '21:00')).toBe('outside-hours');
+    expect(check('2027-03-08', '19:00')).toBe('closed-day');
+    expect(listTablePeriods({ businessHours: entries, exceptions, tableSlots, date: MONDAY })?.map((period) => period.label)).toEqual(['Almoço', 'Jantar']);
     expect(listTablePeriods({ businessHours: entries, exceptions, tableSlots: [], date: MONDAY })).toBeUndefined();
   });
+
 });
 
 describe('bridge to the WhatsApp module', () => {

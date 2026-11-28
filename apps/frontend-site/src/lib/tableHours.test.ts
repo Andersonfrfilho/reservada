@@ -9,12 +9,16 @@ const MONDAY = new Date(2026, 11, 7, 8, 0);
 const configured = [{ label: 'Almoço', times: ['11:00', '12:00', '15:00'] }, { label: 'Jantar', times: ['19:00'], weekdays: [5] }];
 
 describe('table time periods', () => {
-  test('keeps only the configured times inside the opening hours and on the weekday', () => {
-    expect(listTimePeriods({ hours: HOURS, date: MONDAY, now: new Date(2026, 11, 1), configured })).toEqual([{ label: 'Almoço', times: ['11:00', '12:00'] }]);
+  test('keeps the configured times even after closing, on the weekday', () => {
+    expect(listTimePeriods({ hours: HOURS, date: MONDAY, now: new Date(2026, 11, 1), configured })).toEqual([{ label: 'Almoço', times: ['11:00', '12:00', '15:00'] }]);
+  });
+
+  test('a closed day has no periods', () => {
+    expect(listTimePeriods({ hours: HOURS, date: new Date(2026, 11, 8), now: new Date(2026, 11, 1), configured })).toEqual([]);
   });
 
   test('drops times already past today', () => {
-    expect(listTimePeriods({ hours: HOURS, date: MONDAY, now: new Date(2026, 11, 7, 11, 30), configured })).toEqual([{ label: 'Almoço', times: ['12:00'] }]);
+    expect(listTimePeriods({ hours: HOURS, date: MONDAY, now: new Date(2026, 11, 7, 11, 30), configured })).toEqual([{ label: 'Almoço', times: ['12:00', '15:00'] }]);
   });
 
   test('without configured periods it offers every half hour in one unnamed period', () => {

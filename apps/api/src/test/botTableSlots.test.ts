@@ -52,10 +52,10 @@ describe('table booking with configured periods', () => {
     await chat.tap('table');
     const asked = bodiesOf(await chat.tap('2026-12-14', 'list'));
     expect(asked).toContain('*Almoço*: 11:00 · 12:00 · 13:00');
-    expect(asked).not.toContain('Jantar');
+    expect(asked).toContain('*Jantar*: 19:00 · 20:00');
     const refused = bodiesOf(await chat.text('12:30'));
     expect(refused).toContain('não atende');
     expect(refused).toContain('*Almoço*: 11:00 · 12:00 · 13:00');
-    expect(bodiesOf(await chat.text('12:00'))).toContain('Quantos adultos');
+    expect(bodiesOf(await chat.text('20:00'))).toContain('Quantos adultos');
   });
 });

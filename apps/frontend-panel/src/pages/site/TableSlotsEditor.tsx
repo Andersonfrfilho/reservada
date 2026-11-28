@@ -59,7 +59,7 @@ export function TableSlotsEditor({ value, error, onChange }: TableSlotsEditorPro
   return (
     <section className="card" data-preview-field="tableBooking">
       <h2>Horários da reserva de mesa</h2>
-      <p className="muted">Sem períodos, o site e o robô oferecem todo meia hora dentro do funcionamento. Com períodos (Almoço, Jantar…), só esses horários são oferecidos, e só nos dias em que o restaurante abre.</p>
+      <p className="muted">Sem períodos, o site e o robô oferecem todo meia hora dentro do funcionamento. Com períodos (Almoço, Jantar…), só esses horários são oferecidos, e só nos dias em que o restaurante abre. Os horários definidos aqui valem mesmo fora do horário de atendimento.</p>
       <div className="item-list">
         {periods.map((period, index) => (
           <PeriodRow key={index} period={period} index={index} onChange={(next) => patchAt(index, next)} onRemove={() => onChange({ slots: periods.filter((_, position) => position !== index) })} />

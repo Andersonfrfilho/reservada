@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
 import { availableItems } from '@/modules/whatsapp/flows/flowContext';
 import { isValidIsoDate } from '@/shared/time/dates';
-import type { TenantsService } from '@/modules/tenants/tenants.service';
+import type { Tenant, TenantsService } from '@/modules/tenants/tenants.service';
 
 import type { AddonView } from '@/shared/booking/addons';
 
@@ -46,20 +46,26 @@ export function buildShowcaseRoutes(dependencies: ShowcaseRoutesDependencies): R
     method: 'GET', path: '/v1/public/:slug/showcase', auth: ROUTE_AUTH.PUBLIC, tag: 'Público', summary: 'Vitrine pública: pacotes e cardápio',
     handler: async (context) => {
       const tenant = await dependencies.tenantsService.findBySlug(context.params['slug'] ?? '');
-      const [packages, addons, menuItems, links] = await Promise.all([
-        dependencies.packagesService.list({ tenantId: tenant.id, onlyActive: true }),
-        dependencies.addonsService.list({ tenantId: tenant.id, onlyActive: true }),
-        dependencies.menuItemsService.list({ tenantId: tenant.id, onlyAvailable: true }),
-        dependencies.resourcesService.linksByPackage(tenant.id),
-      ]);
-      const showcasePackages = packages.map((item) => toShowcasePackage({ item, holdsCheckoutDay: links.get(item.id)?.holdsCheckoutDay ?? false }));
-      const body = JSON.stringify({ data: { packages: showcasePackages, addons: addons.map(toShowcaseAddon), menu: { sections: groupMenu(menuItems) } } });
+      const body = JSON.stringify({ data: await buildShowcasePayload({ tenant, dependencies }) });
       return { response: new Response(body, { headers: {
         'content-type': 'application/json; charset=utf-8',
         'cache-control': `public, max-age=${SHOWCASE_CACHE_SECONDS}`,
       } }) };
     },
   })];
+}
+
+// Single source of GET /v1/public/:slug/showcase; the static handler writes the same object into the site's first byte.
+export async function buildShowcasePayload(params: { readonly tenant: Tenant; readonly dependencies: ShowcaseRoutesDependencies }) {
+  const { tenant, dependencies } = params;
+  const [packages, addons, menuItems, links] = await Promise.all([
+    dependencies.packagesService.list({ tenantId: tenant.id, onlyActive: true }),
+    dependencies.addonsService.list({ tenantId: tenant.id, onlyActive: true }),
+    dependencies.menuItemsService.list({ tenantId: tenant.id, onlyAvailable: true }),
+    dependencies.resourcesService.linksByPackage(tenant.id),
+  ]);
+  const showcasePackages = packages.map((item) => toShowcasePackage({ item, holdsCheckoutDay: links.get(item.id)?.holdsCheckoutDay ?? false }));
+  return { packages: showcasePackages, addons: addons.map(toShowcaseAddon), menu: { sections: groupMenu(menuItems) } };
 }
 
 // Explicit projection: the pause flag stays on the server.

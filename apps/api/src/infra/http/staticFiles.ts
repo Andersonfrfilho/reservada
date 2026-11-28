@@ -8,6 +8,7 @@ import type { TenantMedia } from '@/modules/media/tenantMedia.store';
 import { DEFAULT_SITE_BASE_PATH } from '@/modules/site/sitePath';
 
 import { isEnvironmentFaviconFile, renderEnvironmentFavicon, type EnvironmentFaviconFile } from './environmentFavicon';
+import { withSiteBootstrap, type SiteBootstrap } from './siteBootstrap';
 import { THEME_CSS_FILE, themeStylesVersion, withSiteTheme, type SiteThemeStyles } from './siteThemeInjection';
 import { PANEL_CONTENT_SECURITY_POLICY, SECURITY_HEADERS, SITE_CONTENT_SECURITY_POLICY } from './securityHeaders.constant';
 
@@ -36,6 +37,8 @@ export type StaticHandlerParams = {
   readonly loadLegalDocument?: (path: string) => Promise<LegalDocument | undefined>;
   // The company's saved colors and fonts, written into the site's first byte and served at /theme.css so the first paint is already themed.
   readonly loadThemeStyles?: () => Promise<SiteThemeStyles | undefined>;
+  // The company's public payloads (site-config, site, showcase), written into the site's first byte so the first render already has its identity.
+  readonly loadSiteBootstrap?: () => Promise<SiteBootstrap | undefined>;
 };
 
 export function createStaticHandler(params: StaticHandlerParams): (request: Request) => Promise<Response | undefined> {
@@ -105,12 +108,12 @@ async function serveFromMount(params: { readonly mount: StaticMount; readonly pa
   if (!(await Bun.file(index).exists())) return new Response('Front não compilado. Rode `make build`.', { status: 503 });
   if (mount.siteBasePath === undefined) return serveFile({ path: index, cacheControl: 'no-cache', csp: mount.contentSecurityPolicy, isCrossOrigin: false });
   const legal = await params.loadLegalDocument?.(relative.replace(/\/$/, ''));
-  const styles = await params.loadThemeStyles?.();
-  return serveSiteIndex({ path: index, siteBasePath: mount.siteBasePath, csp: mount.contentSecurityPolicy, legal, styles, isPresetTestingEnabled: params.isEnvironmentMarked === true });
+  const [styles, bootstrap] = await Promise.all([params.loadThemeStyles?.(), params.loadSiteBootstrap?.()]);
+  return serveSiteIndex({ path: index, siteBasePath: mount.siteBasePath, csp: mount.contentSecurityPolicy, legal, styles, bootstrap, isLanding: relative === '', isPresetTestingEnabled: params.isEnvironmentMarked === true });
 }
 
 // The bundle is built with base '/', so the deploy's SITE_BASE_PATH is applied here, when the page is served.
-async function serveSiteIndex(params: { readonly path: string; readonly siteBasePath: string; readonly csp: string; readonly legal?: LegalDocument | undefined; readonly styles?: SiteThemeStyles | undefined; readonly isPresetTestingEnabled: boolean }): Promise<Response> {
+async function serveSiteIndex(params: { readonly path: string; readonly siteBasePath: string; readonly csp: string; readonly legal?: LegalDocument | undefined; readonly styles?: SiteThemeStyles | undefined; readonly bootstrap?: SiteBootstrap | undefined; readonly isLanding: boolean; readonly isPresetTestingEnabled: boolean }): Promise<Response> {
   const prefix = params.siteBasePath === DEFAULT_SITE_BASE_PATH ? '' : params.siteBasePath;
   const themed = withSiteTheme({
     html: (await Bun.file(params.path).text())
@@ -120,7 +123,8 @@ async function serveSiteIndex(params: { readonly path: string; readonly siteBase
     prefix,
     isPresetTestingEnabled: params.isPresetTestingEnabled,
   });
-  const html = withLegalDocument({ html: themed, legal: params.legal });
+  const withData = params.bootstrap ? withSiteBootstrap({ html: themed, bootstrap: params.bootstrap, prefix, isLanding: params.isLanding }) : themed;
+  const html = withLegalDocument({ html: withData, legal: params.legal });
   const headers = new Headers(SECURITY_HEADERS);
   headers.set('cache-control', 'no-cache');
   headers.set('content-type', 'text/html;charset=utf-8');

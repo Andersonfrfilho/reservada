@@ -19,7 +19,7 @@ import { intervalsOfWeekday, isOpenAt, resolveBusinessDay } from './shared/busin
 import { businessEntriesSchema, businessExceptionsSchema } from './shared/businessSchedule.schema';
 import { normalizeSiteLocation } from './shared/siteLocation';
 import { socialLinksSchema } from './shared/socialLinks';
-import { activeAnnouncement, type TenantsService } from './tenants.service';
+import { activeAnnouncement, type Tenant, type TenantsService } from './tenants.service';
 
 const TAG = 'Configurações';
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -165,13 +165,45 @@ export type TenantsRoutesDependencies = {
   readonly publicBaseUrl: string;
 };
 
+export type PublicEnvironment = 'staging' | 'production' | 'development';
+
+export function toPublicEnvironment(appEnvironment: AppEnvironment): PublicEnvironment {
+  return appEnvironment === 'staging' || appEnvironment === 'production' ? appEnvironment : 'development';
+}
+
+// Single source of GET /v1/public/site-config; the static handler writes the same object into the site's first byte.
+export function buildSiteConfigPayload(params: { readonly defaultTenantSlug: string; readonly appEnvironment: AppEnvironment; readonly siteBasePath: string; readonly publicBaseUrl: string }) {
+  return { tenantSlug: params.defaultTenantSlug, environment: toPublicEnvironment(params.appEnvironment), basePath: params.siteBasePath, publicBaseUrl: params.publicBaseUrl.replace(/\/$/, '') };
+}
+
+// Single source of GET /v1/public/:slug/site; the static handler writes the same object into the site's first byte.
+export async function buildPublicSitePayload(params: { readonly tenant: Tenant; readonly packagesService: PackagesService; readonly sitePhotosService: SitePhotosService; readonly publicEnvironment: PublicEnvironment }) {
+  const { tenant, packagesService, sitePhotosService, publicEnvironment } = params;
+  const active = await packagesService.list({ tenantId: tenant.id, onlyActive: true });
+  const toPublic = (category: 'lodging' | 'event') => active.filter((item) => item.category === category).map((item) => ({
+    id: item.id, name: item.name, priceCents: item.priceCents, priceNote: item.priceNote, includes: item.includes, capacity: item.capacity,
+  }));
+  const { socialLinks, metaPixelId, googleTagId, googleTagManagerId = '', location, tagline = '', cityLabel = '', regionLabel = '' } = tenant.siteSettings;
+  const presentation = publicPresentation(tenant.siteSettings);
+  const sitePhotos = await sitePhotosService.describe({ tenantId: tenant.id, slug: tenant.slug, settings: tenant.siteSettings });
+  return {
+    name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), themePresets: buildPublicThemePresets({ presets: tenant.siteSettings.themePresets, isProduction: publicEnvironment === 'production' }), socialLinks, metaPixelId, googleTagId, googleTagManagerId,
+    photos: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => photo.url)])),
+    photoDetails: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => ({ altText: photo.altText, focalPoint: photo.focalPoint }))])),
+    location: location === undefined ? null : { latitude: location.latitude ?? null, longitude: location.longitude ?? null, routeUrl: location.routeUrl },
+    announcement: activeAnnouncement({ tenant, now: new Date() }),
+    businessHours: tenant.businessHours,
+    packages: { lodging: toPublic('lodging'), event: toPublic('event') },
+  };
+}
+
 export function buildTenantsRoutes({ tenantsService, packagesService, sitePhotosService, defaultTenantSlug, appEnvironment, siteBasePath, publicBaseUrl }: TenantsRoutesDependencies): RouteDefinition[] {
   const permission = PERMISSION.SETTINGS_MANAGE;
-  const publicEnvironment = appEnvironment === 'staging' || appEnvironment === 'production' ? appEnvironment : 'development';
+  const publicEnvironment = toPublicEnvironment(appEnvironment);
   return [
     defineRoute({
       method: 'GET', path: '/v1/public/site-config', auth: ROUTE_AUTH.PUBLIC, tag: 'Público', summary: 'Qual empresa este deploy atende e em que ambiente',
-      handler: async () => ({ response: new Response(JSON.stringify({ data: { tenantSlug: defaultTenantSlug, environment: publicEnvironment, basePath: siteBasePath, publicBaseUrl: publicBaseUrl.replace(/\/$/, '') } }), { headers: {
+      handler: async () => ({ response: new Response(JSON.stringify({ data: buildSiteConfigPayload({ defaultTenantSlug, appEnvironment, siteBasePath, publicBaseUrl }) }), { headers: {
         'content-type': 'application/json; charset=utf-8',
         'access-control-allow-origin': '*',
         'cache-control': `public, max-age=${PUBLIC_SITE_CACHE_SECONDS}`,
@@ -227,22 +259,7 @@ export function buildTenantsRoutes({ tenantsService, packagesService, sitePhotos
       method: 'GET', path: '/v1/public/:slug/site', auth: ROUTE_AUTH.PUBLIC, tag: 'Público', summary: 'Configuração pública do site',
       handler: async (context) => {
         const tenant = await tenantsService.findBySlug(context.params['slug'] ?? '');
-        const active = await packagesService.list({ tenantId: tenant.id, onlyActive: true });
-        const toPublic = (category: 'lodging' | 'event') => active.filter((item) => item.category === category).map((item) => ({
-          id: item.id, name: item.name, priceCents: item.priceCents, priceNote: item.priceNote, includes: item.includes, capacity: item.capacity,
-        }));
-        const { socialLinks, metaPixelId, googleTagId, googleTagManagerId = '', location, tagline = '', cityLabel = '', regionLabel = '' } = tenant.siteSettings;
-        const presentation = publicPresentation(tenant.siteSettings);
-        const sitePhotos = await sitePhotosService.describe({ tenantId: tenant.id, slug: tenant.slug, settings: tenant.siteSettings });
-        const body = JSON.stringify({ data: {
-          name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), themePresets: buildPublicThemePresets({ presets: tenant.siteSettings.themePresets, isProduction: publicEnvironment === 'production' }), socialLinks, metaPixelId, googleTagId, googleTagManagerId,
-          photos: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => photo.url)])),
-          photoDetails: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => ({ altText: photo.altText, focalPoint: photo.focalPoint }))])),
-          location: location === undefined ? null : { latitude: location.latitude ?? null, longitude: location.longitude ?? null, routeUrl: location.routeUrl },
-          announcement: activeAnnouncement({ tenant, now: new Date() }),
-          businessHours: tenant.businessHours,
-          packages: { lodging: toPublic('lodging'), event: toPublic('event') },
-        } });
+        const body = JSON.stringify({ data: await buildPublicSitePayload({ tenant, packagesService, sitePhotosService, publicEnvironment }) });
         return { response: new Response(body, { headers: {
           'content-type': 'application/json; charset=utf-8',
           'access-control-allow-origin': '*',

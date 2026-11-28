@@ -12,6 +12,7 @@ import { isMarkedEnvironment } from '@/modules/mail/mailEnvironmentMark';
 import { TenantFaviconCache } from '@/infra/http/tenantFaviconCache';
 import type { TenantMedia } from '@/modules/media/tenantMedia.store';
 import { buildPublicTheme } from '@/modules/company/companyTheme';
+import type { SiteBootstrap } from '@/infra/http/siteBootstrap';
 import { buildSiteThemeStyles, type SiteThemeStyles } from '@/infra/http/siteThemeInjection';
 import { createLogger } from '@/shared/logging/logger';
 
@@ -50,7 +51,16 @@ async function loadThemeStyles(): Promise<SiteThemeStyles | undefined> {
   const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
   return tenant ? buildSiteThemeStyles(buildPublicTheme(tenant.siteSettings.theme)) : undefined;
 }
-const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, loadLegalDocument, loadThemeStyles, siteBasePath: environment.SITE_BASE_PATH, loadTenantFavicon: () => faviconCache.get(), isEnvironmentMarked: isMarkedEnvironment(resolveAppEnvironment(environment)) });
+async function loadSiteBootstrap(): Promise<SiteBootstrap | undefined> {
+  const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
+  if (!tenant) return undefined;
+  // A failure here only costs the first-paint data: the site falls back to fetching it.
+  return application.services.loadSiteBootstrap(tenant).catch((error: unknown) => {
+    logger.warn('site bootstrap failed', { error: error instanceof Error ? error.message : 'unknown' });
+    return undefined;
+  });
+}
+const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, loadLegalDocument, loadThemeStyles, loadSiteBootstrap, siteBasePath: environment.SITE_BASE_PATH, loadTenantFavicon: () => faviconCache.get(), isEnvironmentMarked: isMarkedEnvironment(resolveAppEnvironment(environment)) });
 
 const server = Bun.serve({
   port: environment.PORT,

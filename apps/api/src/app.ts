@@ -40,7 +40,7 @@ import { buildCustomersHttp, createReservadaCustomerModule } from '@/modules/cus
 import { CustomersSyncService } from '@/modules/customers/customersSync.service';
 import { createSitemapHandler } from '@/modules/content/sitemap';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
-import { buildShowcaseRoutes } from '@/modules/catalog/showcase.routes';
+import { buildShowcasePayload, buildShowcaseRoutes } from '@/modules/catalog/showcase.routes';
 import { ProductImagesStore } from '@/modules/catalog/productImages';
 import { buildExportRoutes } from '@/modules/exports/exportRoutes';
 import { buildDashboardRoutes } from '@/modules/dashboard/dashboard.routes';
@@ -114,8 +114,9 @@ import { buildStaffAccountRoutes } from '@/modules/staff/staffAccountSelfService
 import { buildStaffRoutes } from '@/modules/staff/staff.routes';
 import { StaffUsersService } from '@/modules/staff/staffUsers.service';
 import { toStaffRole } from '@/modules/staff/staffUsers.service';
-import { buildTenantsRoutes } from '@/modules/tenants/tenants.routes';
-import { TenantsService } from '@/modules/tenants/tenants.service';
+import { buildPublicSitePayload, buildSiteConfigPayload, buildTenantsRoutes, toPublicEnvironment } from '@/modules/tenants/tenants.routes';
+import { TenantsService, type Tenant } from '@/modules/tenants/tenants.service';
+import type { SiteBootstrap } from '@/infra/http/siteBootstrap';
 import { buildConversationsRoutes } from '@/modules/whatsapp/conversations.routes';
 import { ConversationsService } from '@/modules/whatsapp/conversations.service';
 import { createBotFlowsEnsurer, syncFaqRoutes } from '@/modules/whatsapp/starterFlows';
@@ -171,6 +172,8 @@ export type Application = {
     readonly reservationClaimsService: ReservationClaimsService;
     // Privacy, terms and data-deletion pages: the static handler prerenders them into the site's HTML.
     readonly legalPagesService: LegalPagesService;
+    // The same payloads the public routes answer (site-config, site, showcase), for the static handler to write into the page.
+    readonly loadSiteBootstrap: (tenant: Tenant) => Promise<SiteBootstrap>;
   };
 };
 
@@ -198,6 +201,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const addonsService = new AddonsService(catalog);
   const resourcesService = new BookableResourcesService(database);
   const menuItemsService = new MenuItemsService(catalog);
+  const catalogDependencies = { tenantsService, packagesService, addonsService, menuItemsService, resourcesService };
   const advanceOrdersService = new AdvanceOrdersService(database, realtimeHub);
   const mediaStore = new DatabaseTenantMediaStore(database);
   const sitePhotosService = new SitePhotosService(tenantsService, mediaStore, new DatabaseMediaVersionsStore(database));
@@ -313,7 +317,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildMediaRoutes({ tenantsService, mediaStore }),
     ...buildPhotosRoutes({ sitePhotosService }),
     ...buildBrandRoutes({ brandService: new BrandService(tenantsService, mediaStore, params.onFaviconChanged) }),
-    ...buildShowcaseRoutes({ tenantsService, packagesService, addonsService, menuItemsService, resourcesService }),
+    ...buildShowcaseRoutes(catalogDependencies),
     ...buildCustomerSearchRoutes({ database, customers }),
     ...buildCustomerRecordRoutes({ database, customers }),
     ...buildCustomerActivityRoutes({ database, customers, sync: customersSync }),
@@ -349,8 +353,17 @@ export function createApplication(params: CreateApplicationParams): Application 
     await botFlows.seed(tenant.id);
     await customersSync.backfill(tenant.id);
   }
+  const loadSiteBootstrap = async (tenant: Tenant): Promise<SiteBootstrap> => {
+    const [site, showcase] = await Promise.all([
+      buildPublicSitePayload({ tenant, packagesService, sitePhotosService, publicEnvironment: toPublicEnvironment(resolveAppEnvironment(environment)) }),
+      // The showcase only refines the first paint: without it the page still opens with the company identity.
+      buildShowcasePayload({ tenant, dependencies: catalogDependencies }).catch(() => undefined),
+    ]);
+    const config = buildSiteConfigPayload({ defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL });
+    return { config, site, ...(showcase ? { showcase } : {}) };
+  };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });
-  return { router, handleSitemap, content, customers, customersSync, mailJobs, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService } };
+  return { router, handleSitemap, content, customers, customersSync, mailJobs, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

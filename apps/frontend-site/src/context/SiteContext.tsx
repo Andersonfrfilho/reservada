@@ -7,6 +7,7 @@ import type { SiteData, SitePresentation } from '../api/types';
 import { applyTheme } from '../lib/applyTheme';
 import { applyTabIcons } from '../lib/tabIcons';
 import { DEFAULT_SITE_NAME, SITE_ASSET_PREFIX } from '../lib/constants';
+import { readSiteBootstrap } from '../lib/siteBootstrap';
 import { fetchSiteConfig, type SiteConfig } from '../lib/tenant';
 import { usePreviewedSite } from '../preview/usePreviewedSite';
 
@@ -17,17 +18,28 @@ type SiteState =
 
 const SiteContext = createContext<SiteState>({ status: 'loading' });
 
+function initialSiteState(): SiteState {
+  const bootstrap = readSiteBootstrap();
+  return bootstrap ? { status: 'ready', site: bootstrap.site, environment: bootstrap.config.environment } : { status: 'loading' };
+}
+
+function isSameData(left: unknown, right: unknown): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
 export function SiteProvider({ children }: { children: ReactNode }): ReactNode {
-  const [state, setState] = useState<SiteState>({ status: 'loading' });
+  const [state, setState] = useState<SiteState>(initialSiteState);
 
   useEffect(() => {
     let isActive = true;
+    const hasBootstrap = readSiteBootstrap() !== undefined;
     Promise.all([publicApi.fetchSite(), fetchSiteConfig()])
       .then(([site, config]) => {
-        if (isActive) setState({ status: 'ready', site, environment: config.environment });
+        if (isActive) setState((current) => (current.status === 'ready' && isSameData(current.site, site) ? current : { status: 'ready', site, environment: config.environment }));
       })
       .catch((error: unknown) => {
-        if (isActive) setState({ status: 'error', message: describeError(error) });
+        // The page already shows the company: a failed refresh keeps it instead of replacing it with an error.
+        if (isActive && !hasBootstrap) setState({ status: 'error', message: describeError(error) });
       });
     return () => {
       isActive = false;

@@ -5,6 +5,7 @@ import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { ShowcaseAddon, ShowcaseData } from '../api/types';
 import { useSitePhotos, useSitePresentation } from '../context/SiteContext';
+import { readSiteBootstrap } from '../lib/siteBootstrap';
 import { buildOffers, type ShowcaseOffers } from './buildOffers';
 
 type ShowcaseState =
@@ -19,8 +20,13 @@ type LoadState =
 
 const ShowcaseContext = createContext<ShowcaseState>({ status: 'loading' });
 
+function initialLoadState(): LoadState {
+  const showcase = readSiteBootstrap()?.showcase;
+  return showcase ? { status: 'ready', data: showcase } : { status: 'loading' };
+}
+
 export function ShowcaseProvider({ children }: { children: ReactNode }): ReactNode {
-  const [loaded, setLoaded] = useState<LoadState>({ status: 'loading' });
+  const [loaded, setLoaded] = useState<LoadState>(initialLoadState);
   const { restaurant } = useSitePresentation();
   const { gallery: sitePhotos, restaurant: restaurantPhotos } = useSitePhotos();
 
@@ -29,10 +35,11 @@ export function ShowcaseProvider({ children }: { children: ReactNode }): ReactNo
     publicApi
       .fetchShowcase()
       .then((data) => {
-        if (isActive) setLoaded({ status: 'ready', data });
+        if (isActive) setLoaded((current) => (current.status === 'ready' && JSON.stringify(current.data) === JSON.stringify(data) ? current : { status: 'ready', data }));
       })
       .catch((error: unknown) => {
-        if (isActive) setLoaded({ status: 'error', message: describeError(error) });
+        // Data the page opened with stays on screen when the refresh fails.
+        if (isActive) setLoaded((current) => (current.status === 'ready' ? current : { status: 'error', message: describeError(error) }));
       });
     return () => {
       isActive = false;

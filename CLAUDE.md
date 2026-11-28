@@ -278,6 +278,7 @@ pagamento pelo WhatsApp, painel React. Antes de escrever algo dessas áreas, ver
 - Sem PII em log (telefone mascarado, nunca corpo de mensagem) — `security.md` §1.
 - Webhook da Meta valida `X-Hub-Signature-256` com `rawBody`, fail-closed.
 - Disponibilidade é garantida pelo banco (constraint de exclusão), nunca só por checagem no código.
+- **Fluxos críticos** (e-mail, WhatsApp, push, webhook, pagamento, fiscal, integração) usam fila persistente (Postgres ou broker, nunca em memória), idempotência, retry com backoff, status visível na tela da área e botão manual de reprocesso auditado — regra global `code-standart.md` §18. Hoje: entrada do WhatsApp já é fila no Postgres; e-mails/push/sino estão migrando da fila em memória para a do Postgres (PR do SDK de notificações).
 - Railway, workspace AdA Technology, ambientes `staging`/`production`.
 - **Toda tela fecha com a atribuição da Ada Technology no rodapé, com a marca.** Regra global em
   `~/.claude/rules/rules/ada-branding.md` § "Atribuição no rodapé do produto (software, não documento)". Marca branca:

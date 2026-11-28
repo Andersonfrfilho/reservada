@@ -62,7 +62,7 @@ export function AvailabilityResults({ offers, range, adults, childCount, occupie
               <span className="offer-eyebrow">{offer.eyebrow}</span>
               <h3><Link to={href}>{offer.title}</Link></h3>
               <p className="offer-summary offer-summary-short">{offer.summary}</p>
-              <PillList pills={offer.pills.slice(0, MAX_CARD_PILLS)} />
+              <PillList pills={offer.pills} maxVisible={MAX_CARD_PILLS} />
               <div className="offer-foot">
                 <p className="offer-price"><small>{pricing.caption}</small><strong>{pricing.value}</strong><span>{pricing.note}</span></p>
                 {pricing.action === 'book' && <CampaignOfferPrice priceCents={offer.priceCents} />}

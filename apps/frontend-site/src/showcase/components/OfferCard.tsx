@@ -26,7 +26,7 @@ export function OfferCard({ offer, variant, isHighlighted = false }: OfferCardPr
         <span className="offer-eyebrow">{offer.eyebrow}</span>
         <h3><Link to={href}>{offer.title}</Link></h3>
         <p className="offer-summary">{offer.summary}</p>
-        <PillList pills={offer.pills.slice(0, MAX_CARD_PILLS)} />
+        <PillList pills={offer.pills} maxVisible={MAX_CARD_PILLS} />
         {offer.kind !== 'restaurant' && <AddonsLine offer={offer} />}
         <div className="offer-foot">
           {price !== undefined && (

@@ -10,6 +10,7 @@ import { resolveOfferStay } from '../stayCalendar';
 import { parseIso } from '../stayDates';
 import type { Offer } from '../offer.types';
 import { Icon } from './Icon';
+import { PriceBreakdown } from './PriceBreakdown';
 
 type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly party?: PartyComposition | undefined; readonly discountPercent?: number | undefined };
 
@@ -23,7 +24,7 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
   // The season's own pricing (when it has one) and the package length the profile price is for.
   const pricing = (arrival === undefined ? undefined : resolveOfferStay({ offer, calendar, date: arrival })?.pricing) ?? details.pricing;
   const estimate = checkIn === '' ? undefined : estimatePrice({
-    pricing, kind: offer.packageCategory, checkIn, checkOut: checkOut === '' ? null : checkOut, optionKey: priceOptionKey === '' ? null : priceOptionKey, party, baseNights: details.booking.nights,
+    pricing, kind: offer.packageCategory, checkIn, checkOut: checkOut === '' ? null : checkOut, optionKey: priceOptionKey === '' ? null : priceOptionKey, party, translate: t, baseNights: details.booking.nights,
   });
   if (schedule === '' && estimate === undefined) return null;
   return (
@@ -36,7 +37,8 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
           {tNodes(discountPercent === undefined ? 'reservation.packageSummary.estimate' : 'reservation.packageSummary.estimateWithDiscount', {
             total: <strong>{formatBrl(estimate.totalCents)}</strong>,
             discounted: <strong>{formatBrl(Math.round(estimate.totalCents * (100 - (discountPercent ?? 0)) / 100))}</strong>,
-          }, { option: estimate.optionLabel === null ? '' : ` (${estimate.optionLabel})`, percent: discountPercent ?? 0 })}</>}
+          }, { option: estimate.optionLabel === null ? '' : ` (${estimate.optionLabel})`, percent: discountPercent ?? 0 })}
+          {estimate.lines !== undefined && estimate.lines.length > 0 ? <PriceBreakdown lines={estimate.lines} totalCents={estimate.totalCents} /> : null}</>}
       </span>
     </p>
   );

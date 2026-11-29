@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { PackageCategory, PackageView } from '@/modules/catalog/packages.service';
-import { describeSchedule, type PriceEstimate } from '@/shared/booking/packageBookingRules';
+import { describePriceLines, describeSchedule, type PriceEstimate } from '@/shared/booking/packageBookingRules';
 import { formatMoney } from '@/shared/text/formatters';
 import { formatIsoDateBr } from '@/shared/time/dates';
 import { daysBetweenIso, type DateOccasion } from '@/shared/time/holidays';
@@ -62,6 +62,7 @@ export function exceedsPackageWindow(params: { readonly window: ReturnType<typeo
 
 function describePrice(item: PackageView | undefined, estimate: PriceEstimate | undefined): string[] {
   const finalNote = `_${summaryText('finalValue')}_`;
+  if (estimate?.lines && estimate.lines.length > 0) return [describePriceLines({ quote: { totalCents: estimate.totalCents, lines: estimate.lines }, formatMoney, translate: botBookingTranslate(), markTotal: (total) => `*${total}*` }), finalNote];
   if (estimate) return [`${estimate.optionLabel ? `${estimate.optionLabel}: ` : `${summaryText('estimate')}: `}*${formatMoney(estimate.totalCents)}*`, finalNote];
   if (!item || item.priceCents === null) return [summaryText('priceOnRequest')];
   const label = PER_NIGHT_NOTE.test(item.priceNote) ? summaryText('nightlyFrom') : summaryText('priceFrom');

@@ -78,29 +78,59 @@ export function matchProfile(params: { readonly pricing: PackagePricing; readonl
   return params.pricing.profiles.find((profile) => profile.match !== undefined && fitsComposition(profile.match, params.party) && (profile.match.requiresPet === true) === hasPet);
 }
 
+export type PriceLine = { readonly label: string; readonly cents: number };
+export type CompositionQuote = { readonly totalCents: number; readonly lines: readonly PriceLine[] };
+
 export type ProfileQuote = {
   // A composition quote carries a synthetic profile (key `composition`) whose price is the whole total, so `extraCents` is 0.
   readonly profile: PriceProfile;
   readonly extraCents: number;
+  // The itemized price of a composition (empty for a plain profile).
+  readonly lines: readonly PriceLine[];
 };
 
 export const COMPOSITION_OPTION_KEY = 'composition';
 
-// The total for who comes, from the package's `composition` rules; undefined = nothing covers this party (the team is called).
-// Adults: the base price for that many adults (more than the list: the last entry plus a price for each extra adult).
-// Children (babies apart): the first matching flat rule for the adults and the number of children, otherwise a price each.
-export function priceComposition(params: { readonly composition: CompositionPricing; readonly party: PartyComposition }): number | undefined {
+// "2 adultos" / "Casal (2 adultos)": the base line is named by the package's data.
+function baseLineLabel(params: { readonly composition: CompositionPricing; readonly translate: BookingTranslate }): string {
+  const adults = params.translate('stay.rules.profileAdults', { amount: String(params.composition.baseAdults), max: params.composition.baseAdults });
+  return params.composition.baseLabel ? `${params.composition.baseLabel} (${adults})` : adults;
+}
+
+// The itemized total for who comes, from the package's `composition` rules; undefined = nothing covers this party (the team is called).
+// Adults: the base price, then each adult past it at its step price. Children (babies apart): the first matching flat rule for the
+// adults and the number of children, otherwise a price each. Babies and a pet have their own line.
+export function priceComposition(params: { readonly composition: CompositionPricing; readonly party: PartyComposition; readonly translate?: BookingTranslate }): CompositionQuote | undefined {
   const { composition, party } = params;
+  const translate = params.translate ?? translateBookingPortuguese;
+  if (party.adults < composition.baseAdults) return undefined;
+  const extraCount = party.adults - composition.baseAdults;
+  if (extraCount > 0 && composition.extraAdults.length === 0) return undefined;
   const babies = Math.min(party.babies ?? 0, party.children);
   const children = party.children - babies;
-  const entry = [...composition.adultsBase].filter((candidate) => candidate.adults <= party.adults).sort((left, right) => right.adults - left.adults)[0];
-  if (!entry) return undefined;
-  const missingAdults = party.adults - entry.adults;
-  if (missingAdults > 0 && composition.extraAdultCents === undefined) return undefined;
-  const adultsCents = entry.cents + missingAdults * (composition.extraAdultCents ?? 0);
-  const rule = children > 0 ? composition.childRules.find((candidate) => candidate.whenAdults === party.adults && children <= candidate.upToChildren) : undefined;
-  const childrenCents = children === 0 ? 0 : rule ? rule.flatCents : children * composition.childEachCents;
-  return adultsCents + childrenCents + babies * composition.babyCents + (party.hasPet === true ? composition.petCents : 0);
+  const lines: PriceLine[] = [{ label: baseLineLabel({ composition, translate }), cents: composition.baseCents }];
+  for (let index = 0; index < extraCount; index += 1) {
+    const step = composition.extraAdults[Math.min(index, composition.extraAdults.length - 1)];
+    lines.push({ label: translate('stay.rules.priceExtraAdult'), cents: step?.cents ?? 0 });
+  }
+  if (children > 0) {
+    const rule = composition.childRules.find((candidate) => candidate.whenAdults === party.adults && children <= candidate.upToChildren);
+    lines.push({ label: translate('stay.rules.priceChildren', { count: children }), cents: rule ? rule.flatCents : children * composition.childEachCents });
+  }
+  if (babies > 0) lines.push({ label: translate('stay.rules.priceBabies', { count: babies }), cents: babies * composition.babyCents });
+  if (party.hasPet === true && composition.petCents > 0) lines.push({ label: translate('stay.rules.pricePet'), cents: composition.petCents });
+  return { totalCents: lines.reduce((sum, line) => sum + line.cents, 0), lines };
+}
+
+// One item per line ("Casal (2 adultos): R$ 2.100,00") and the total on its own line; `markTotal` wraps that last line (WhatsApp bold).
+export function describePriceLines(params: {
+  readonly quote: Pick<CompositionQuote, 'totalCents' | 'lines'>; readonly formatMoney: (cents: number) => string;
+  readonly translate?: BookingTranslate | undefined; readonly markTotal?: ((text: string) => string) | undefined;
+}): string {
+  const translate = params.translate ?? translateBookingPortuguese;
+  const items = params.quote.lines.map((line) => `${line.label}: ${params.formatMoney(line.cents)}`);
+  const total = `${translate('stay.rules.priceTotal')}: ${params.formatMoney(params.quote.totalCents)}`;
+  return [...items, params.markTotal ? params.markTotal(total) : total].join('\n');
 }
 
 // "2 adultos · 1 criança · com pet"
@@ -115,14 +145,14 @@ export function describeCompositionParty(params: { readonly party: PartyComposit
 }
 
 // The profile of the party: an exact profile, or (with `composition`) the total from the composition rules. Undefined = call the team.
-export function quoteProfile(params: { readonly pricing: PackagePricing; readonly party: PartyComposition }): ProfileQuote | undefined {
+export function quoteProfile(params: { readonly pricing: PackagePricing; readonly party: PartyComposition; readonly translate?: BookingTranslate }): ProfileQuote | undefined {
   const { pricing, party } = params;
   if (pricing.composition) {
-    const priceCents = priceComposition({ composition: pricing.composition, party });
-    return priceCents === undefined ? undefined : { profile: { key: COMPOSITION_OPTION_KEY, label: describeCompositionParty({ party }), priceCents }, extraCents: 0 };
+    const quote = priceComposition({ composition: pricing.composition, party, ...(params.translate ? { translate: params.translate } : {}) });
+    return quote ? { profile: { key: COMPOSITION_OPTION_KEY, label: describeCompositionParty({ party, ...(params.translate ? { translate: params.translate } : {}) }), priceCents: quote.totalCents }, extraCents: 0, lines: quote.lines } : undefined;
   }
   const exact = matchProfile(params);
-  return exact ? { profile: exact, extraCents: 0 } : undefined;
+  return exact ? { profile: exact, extraCents: 0, lines: [] } : undefined;
 }
 
 // The most people the profiles take together (undefined when a profile has an open range, or when extras let the group grow past them).
@@ -255,7 +285,7 @@ function scaleToStay(params: {
   return { totalCents, optionKey: params.optionKey, optionLabel: params.optionLabel, extraCents: 0 };
 }
 
-export type PriceEstimate = { readonly totalCents: number; readonly optionKey: string | null; readonly optionLabel: string | null; readonly extraCents: number };
+export type PriceEstimate = { readonly totalCents: number; readonly optionKey: string | null; readonly optionLabel: string | null; readonly extraCents: number; readonly lines?: readonly PriceLine[] | undefined };
 
 // Estimate at request time (the team confirms the final value): profile = price of the stay; weekday = sum of the
 // day/night prices. A single price is not estimated: it may be per night or per stay, so it stays "a partir de".
@@ -266,12 +296,13 @@ export function estimatePrice(params: {
   readonly checkIn: string; readonly checkOut: string | null; readonly optionKey?: string | null | undefined; readonly baseNights?: number | null | undefined;
   // Who comes and whether a pet does: priced by `pricing.composition` when the package has it.
   readonly party?: PartyComposition | undefined;
+  readonly translate?: BookingTranslate | undefined;
 }): PriceEstimate | undefined {
   const { pricing } = params;
   if (pricing.composition) {
-    const quote = params.party ? quoteProfile({ pricing, party: params.party }) : undefined;
+    const quote = params.party ? quoteProfile({ pricing, party: params.party, ...(params.translate ? { translate: params.translate } : {}) }) : undefined;
     if (!quote) return undefined;
-    return scaleToStay({ ...params, stayCents: quote.profile.priceCents, optionKey: quote.profile.key, optionLabel: quote.profile.label });
+    return { ...scaleToStay({ ...params, stayCents: quote.profile.priceCents, optionKey: quote.profile.key, optionLabel: quote.profile.label }), lines: quote.lines };
   }
   if (pricing.mode === PRICING_MODE.PROFILE) {
     const profile = pricing.profiles.find((candidate) => candidate.key === params.optionKey);
@@ -293,7 +324,7 @@ export function estimatePrice(params: {
 // The lowest price a guest can pay ("a partir de"); null = on request.
 export function lowestPriceCents(params: { readonly pricing: PackagePricing; readonly basePriceCents: number | null }): number | null {
   const { pricing } = params;
-  const candidates = pricing.composition ? pricing.composition.adultsBase.map((entry) => entry.cents)
+  const candidates = pricing.composition ? [pricing.composition.baseCents]
     : pricing.mode === PRICING_MODE.PROFILE ? pricing.profiles.map((profile) => profile.priceCents)
     : pricing.mode === PRICING_MODE.WEEKDAY ? pricing.weekdayPrices.map((band) => band.priceCents) : [];
   if (candidates.length === 0) return params.basePriceCents;

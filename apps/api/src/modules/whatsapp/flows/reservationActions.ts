@@ -23,6 +23,7 @@ import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, PARTY_CONTEXT } from './botF
 import { isOccasionKind, type OccasionKind } from '@/shared/booking/welcome';
 import { OCCASION_KINDS_WITHOUT_NOTE } from '@/shared/booking/welcomeOptions';
 import { botRowLabel } from '@/modules/bot/shared/botLabels.constant';
+import { botBookingTranslate } from '@/modules/bot/shared/botSummaryText';
 import { partyOfContext } from './partyActions';
 import { listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 import { loadOccasions } from './dateActions';
@@ -257,7 +258,7 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const pricing = chosen && checkIn ? resolveStayRules({ target: stayTargetOf(chosen), date: checkIn, calendar }).pricing : undefined;
       const estimate = chosen && checkIn && pricing ? estimatePrice({
         pricing, kind: chosen.category, checkIn, checkOut: period?.checkOut ?? null,
-        optionKey: readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null, party: { ...botPartyComposition(context), hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes' }, baseNights: chosen.details.booking.nights,
+        optionKey: readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null, party: { ...botPartyComposition(context), hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes' }, baseNights: chosen.details.booking.nights, translate: botBookingTranslate(),
       }) : undefined;
       const isoDates = [checkIn, checkOut].filter((date): date is string => Boolean(date));
       const [occasions, place] = await Promise.all([loadOccasions({ services, tenantId, isoDates }), loadTenantPlace({ services, tenantId })]);

@@ -6,6 +6,8 @@ import type { PackagePricing } from '@/api/packageRulesApi';
 import { formatCents } from '@/lib/format';
 import { Toggle } from '@/ui/Field';
 
+import { PriceBreakdown } from '../catalog/packageRules/PriceBreakdown';
+
 type ProfileChoiceProps = {
   readonly pricing: PackagePricing;
   readonly adults: number;
@@ -23,7 +25,7 @@ export function ProfileChoice({ pricing, adults, children, hasPet, onPetChange }
     <div className="profile-choice">
       {canAskAboutPet({ pricing, party }) ? <Toggle label="Vai levar pet?" isChecked={hasPet} onChange={onPetChange} /> : null}
       {profile
-        ? <p className="party-total" role="status"><strong>{profile.label}</strong>{' '}· {formatCents(profile.priceCents)}</p>
+        ? <><p className="party-total" role="status"><strong>{profile.label}</strong>{' '}· {formatCents(profile.priceCents)}</p>{quote && quote.lines.length > 0 ? <PriceBreakdown lines={quote.lines} totalCents={profile.priceCents} /> : null}</>
         : <p className="form-error" role="alert">{PROFILE_NO_MATCH_MESSAGE}</p>}
     </div>
   );

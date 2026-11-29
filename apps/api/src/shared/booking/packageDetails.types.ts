@@ -38,12 +38,16 @@ export type CountRange = { readonly min: number; readonly max: number };
 export type ProfileMatch = { readonly adults?: CountRange | undefined; readonly children?: CountRange | undefined; readonly requiresPet?: boolean | undefined };
 export type PriceProfile = { readonly key: string; readonly label: string; readonly priceCents: number; readonly match?: ProfileMatch | undefined };
 
-// Price by who comes: adults (a base price per number of adults, plus a price for each adult past the list), children (a flat
-// amount for a given group, otherwise per child), babies and a pet. When present it replaces the automatic profiles.
+// Price by who comes, all of it data: the base price for the base number of adults, the price of each adult past it (the Nth extra
+// adult costs `extraAdults[N-1]`, beyond the list the last one), children (a flat amount for a given group, otherwise per child),
+// babies and a pet. When present it replaces the automatic profiles.
 export type CompositionChildRule = { readonly whenAdults: number; readonly upToChildren: number; readonly flatCents: number };
 export type CompositionPricing = {
-  readonly adultsBase: readonly { readonly adults: number; readonly cents: number }[];
-  readonly extraAdultCents?: number | undefined;
+  readonly baseAdults: number;
+  readonly baseCents: number;
+  // Name of the base line ("Casal"); empty = just "2 adultos".
+  readonly baseLabel?: string | undefined;
+  readonly extraAdults: readonly { readonly cents: number }[];
   readonly childRules: readonly CompositionChildRule[];
   readonly childEachCents: number;
   readonly babyCents: number;

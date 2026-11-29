@@ -74,3 +74,10 @@
   .rules-item, .weekday-toggle, .segmented-option { transition: none; }
 }
 .rules-editor-anchor { min-width: 0; scroll-margin-top: 12px; }
+
+/* Itemized price: label on the left, value on the right (tabular numbers), a divider before the total. */
+.price-breakdown { margin: 0.5rem 0 0; display: grid; gap: 0.25rem; }
+.price-breakdown-row { display: flex; justify-content: space-between; gap: 1rem; }
+.price-breakdown-row dt { margin: 0; }
+.price-breakdown-row dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price-breakdown-total { border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); padding-top: 0.25rem; font-weight: 700; }

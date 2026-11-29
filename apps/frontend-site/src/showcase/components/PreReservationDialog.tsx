@@ -71,7 +71,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   form.setPricing(pricing);
   const isAutomatic = pricing !== undefined && hasAutomaticProfiles(pricing);
   const party = { adults: form.partyState.party.adults, children: form.partyState.party.children };
-  const automaticQuote = isAutomatic ? quoteProfile({ pricing, party: { ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) } }) : undefined;
+  const automaticQuote = isAutomatic ? quoteProfile({ pricing, party: { ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }, translate: t }) : undefined;
   const automaticProfile = automaticQuote?.profile;
   const profiles = pricing?.mode === 'profile' && !isAutomatic ? pricing.profiles : [];
   const { setField } = form;

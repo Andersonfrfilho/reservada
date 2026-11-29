@@ -6,7 +6,7 @@ import { tenants } from '@/infra/database/schema';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { parsePackageDetails } from '@/modules/catalog/packageDetails.schema';
 import { PackagesService } from '@/modules/catalog/packages.service';
-import { canAskAboutPet, estimatePrice, quoteProfile } from '@/shared/booking/packageBookingRules';
+import { canAskAboutPet, describePriceLines, estimatePrice, quoteProfile } from '@/shared/booking/packageBookingRules';
 
 import { bodiesOf, createChatOpener } from './botChatHarness';
 import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
@@ -17,19 +17,23 @@ const SUNDAY = '2026-12-13';
 
 setDefaultTimeout(30_000);
 
+// A fixture, not the client's numbers: the 2nd extra adult reading is plain data (10_000 here, 27_500 in the other reading).
 const COMPOSITION = {
-  adultsBase: [{ adults: 2, cents: 210_000 }, { adults: 3, cents: 255_000 }, { adults: 4, cents: 265_000 }],
-  extraAdultCents: 10_000,
+  baseAdults: 2, baseCents: 210_000, baseLabel: 'Casal',
+  extraAdults: [{ cents: 45_000 }, { cents: 10_000 }],
   childRules: [{ whenAdults: 2, upToChildren: 2, flatCents: 35_000 }],
   childEachCents: 7_500, babyCents: 0, petCents: 15_000,
 };
+const OTHER_READING = { ...COMPOSITION, extraAdults: [{ cents: 45_000 }, { cents: 27_500 }] };
 
-function pricingOf() {
-  return parsePackageDetails({ pricing: { mode: 'profile', composition: COMPOSITION } }).pricing;
+function pricingOf(composition: typeof COMPOSITION = COMPOSITION) {
+  return parsePackageDetails({ pricing: { mode: 'profile', composition } }).pricing;
 }
 
-const totalOf = (party: { adults: number; children: number; babies?: number; hasPet?: boolean }): number | undefined =>
-  quoteProfile({ pricing: pricingOf(), party })?.profile.priceCents;
+const quoteOf = (party: { adults: number; children: number; babies?: number; hasPet?: boolean }, composition = COMPOSITION) =>
+  quoteProfile({ pricing: pricingOf(composition), party });
+const totalOf = (party: { adults: number; children: number; babies?: number; hasPet?: boolean }, composition = COMPOSITION): number | undefined =>
+  quoteOf(party, composition)?.profile.priceCents;
 
 describe('composition pricing (pure)', () => {
   test.each([
@@ -48,26 +52,37 @@ describe('composition pricing (pure)', () => {
     expect(totalOf(party)).toBe(cents);
   });
 
-  test('2 adults, 1 child and 1 baby cost the same as 2 adults and 1 child (the baby is free)', () => {
-    expect(totalOf({ adults: 2, children: 2, babies: 1 })).toBe(245_000);
+  test('either reading of the 4th adult is only data', () => {
+    expect(totalOf({ adults: 4, children: 0 }, OTHER_READING)).toBe(282_500);
+    expect(totalOf({ adults: 5, children: 0 }, OTHER_READING)).toBe(310_000);
+    expect(totalOf({ adults: 5, children: 0 })).toBe(275_000);
   });
 
-  test('past the list the last entry plus each extra adult; without that price, or below the list, nothing covers it', () => {
-    expect(totalOf({ adults: 5, children: 0 })).toBe(275_000);
+  test('the quote is itemized, in order, and adds up to the total', () => {
+    const quote = quoteOf({ adults: 3, children: 2, babies: 1, hasPet: true })!;
+    expect(quote.lines).toEqual([
+      { label: 'Casal (2 adultos)', cents: 210_000 }, { label: 'Adulto extra', cents: 45_000 }, { label: 'Criança', cents: 7_500 },
+      { label: 'Bebê (berço)', cents: 0 }, { label: 'Taxa pet (mimo)', cents: 15_000 },
+    ]);
+    expect(quote.lines.reduce((sum, line) => sum + line.cents, 0)).toBe(quote.profile.priceCents);
+    expect(describePriceLines({ quote: { totalCents: quote.profile.priceCents, lines: quote.lines }, formatMoney: (cents) => `R$ ${cents / 100}` }))
+      .toBe('Casal (2 adultos): R$ 2100\nAdulto extra: R$ 450\nCriança: R$ 75\nBebê (berço): R$ 0\nTaxa pet (mimo): R$ 150\nTotal: R$ 2775');
+  });
+
+  test('below the base or past an empty list nothing covers the party', () => {
     expect(totalOf({ adults: 1, children: 0 })).toBeUndefined();
-    const closed = parsePackageDetails({ pricing: { mode: 'profile', composition: { ...COMPOSITION, extraAdultCents: undefined } } }).pricing;
-    expect(quoteProfile({ pricing: closed, party: { adults: 5, children: 0 } })).toBeUndefined();
+    expect(totalOf({ adults: 3, children: 0 }, { ...COMPOSITION, extraAdults: [] })).toBeUndefined();
   });
 
   test('the pet question exists only when the package prices pets', () => {
     expect(canAskAboutPet({ pricing: pricingOf(), party: { adults: 2, children: 0 } })).toBe(true);
-    const noPet = parsePackageDetails({ pricing: { mode: 'profile', composition: { ...COMPOSITION, petCents: 0 } } }).pricing;
-    expect(canAskAboutPet({ pricing: noPet, party: { adults: 2, children: 0 } })).toBe(false);
+    expect(canAskAboutPet({ pricing: pricingOf({ ...COMPOSITION, petCents: 0 }), party: { adults: 2, children: 0 } })).toBe(false);
   });
 
-  test('the estimate of a stay uses the composition and says who it is for', () => {
+  test('the estimate of a stay carries the lines', () => {
     const estimate = estimatePrice({ pricing: pricingOf(), kind: 'lodging', checkIn: FRIDAY, checkOut: SUNDAY, party: { adults: 3, children: 1 } });
     expect(estimate).toMatchObject({ totalCents: 262_500, optionLabel: '3 adultos · 1 criança' });
+    expect(estimate?.lines?.map((line) => line.label)).toEqual(['Casal (2 adultos)', 'Adulto extra', 'Criança']);
   });
 });
 
@@ -132,6 +147,21 @@ describe('the bot quotes it too', () => {
     await chat.tap('profile', 'button');
     await chat.tap('skip', 'button');
     const summary = bodiesOf(await chat.tap('no', 'list'));
-    expect(summary).toContain('3 adultos · 1 criança: *R$ 2.625,00*');
+    expect(summary).toContain('Casal (2 adultos): R$ 2.100,00\nAdulto extra: R$ 450,00\nCriança: R$ 75,00\n*Total: R$ 2.625,00*');
+  });
+});
+
+describe('the panel editor saves every composition value through the package rules route', () => {
+  test('values saved from the editor come back as typed, and the next booking is priced with them', async () => {
+    const edited = { ...COMPOSITION, baseLabel: 'Dupla', baseCents: 200_000, extraAdults: [{ cents: 40_000 }], childEachCents: 9_000, babyCents: 1_000, petCents: 20_000 };
+    const saved = await context.request({
+      method: 'PUT', path: `/v1/package-rules/${chaletId}`, token: ownerToken,
+      body: { details: { booking: { startWeekdays: [5], nights: 2, maxGuests: 6 }, pricing: { mode: 'profile', composition: edited } }, resourceIds: [], holdsCheckoutDay: false },
+    });
+    expect(saved.status).toBe(204);
+    const rules = dataOf<{ packages: { id: string; details: { pricing: { composition: typeof edited } } }[] }>((await context.request({ method: 'GET', path: '/v1/package-rules', token: ownerToken })).body);
+    expect(rules.packages.find((item) => item.id === chaletId)?.details.pricing.composition).toMatchObject(edited);
+    const response = await reserve({ adults: 3, children: 1 });
+    expect(dataOf<{ estimatedPriceCents: number }>(response.body).estimatedPriceCents).toBe(200_000 + 40_000 + 9_000);
   });
 });

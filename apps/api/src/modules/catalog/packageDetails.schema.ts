@@ -37,14 +37,15 @@ const matchSchema = z.object({ adults: rangeSchema.optional(), children: rangeSc
   .transform((match) => (match.adults === undefined && match.children === undefined && match.requiresPet !== true ? undefined : match));
 
 const compositionSchema = z.object({
-  adultsBase: z.array(z.object({ adults: z.number().int().min(1).max(MAXIMUM_GUESTS), cents: priceSchema })).min(1).max(20),
-  extraAdultCents: priceSchema.optional(),
+  baseAdults: z.number().int().min(1).max(MAXIMUM_GUESTS),
+  baseCents: priceSchema,
+  baseLabel: z.string().trim().max(40).optional(),
+  extraAdults: z.array(z.object({ cents: priceSchema })).max(20).default([]),
   childRules: z.array(z.object({ whenAdults: z.number().int().min(1).max(MAXIMUM_GUESTS), upToChildren: z.number().int().min(1).max(MAXIMUM_GUESTS), flatCents: priceSchema })).max(10).default([]),
   childEachCents: priceSchema.default(0),
   babyCents: priceSchema.default(0),
   petCents: priceSchema.default(0),
-}).refine((composition) => new Set(composition.adultsBase.map((entry) => entry.adults)).size === composition.adultsBase.length, { message: 'Número de adultos repetido', path: ['adultsBase'] })
-  .transform((composition) => ({ ...composition, adultsBase: [...composition.adultsBase].sort((left, right) => left.adults - right.adults) }));
+});
 
 export const pricingSchema = z.object({
   mode: z.enum([PRICING_MODE.FIXED, PRICING_MODE.WEEKDAY, PRICING_MODE.PROFILE]).default(PRICING_MODE.FIXED),

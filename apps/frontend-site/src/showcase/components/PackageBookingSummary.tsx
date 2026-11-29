@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 
 import { describeSchedule, estimatePrice } from '../../../../api/src/shared/booking/packageBookingRules';
+import { tNodes } from '../../i18n/tNodes';
 import { formatBrl } from '../buildOffers';
 import { useStayCalendar } from '../hooks/useStayCalendar';
 import { resolveOfferStay } from '../stayCalendar';
@@ -30,8 +31,11 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
       <span>
         {schedule}
         {schedule !== '' && estimate !== undefined ? ' · ' : ''}
-        {estimate === undefined ? null : <>Estimativa <strong>{formatBrl(estimate.totalCents)}</strong>{estimate.optionLabel === null ? '' : ` (${estimate.optionLabel})`}
-          {discountPercent === undefined ? '' : <>, com {discountPercent}% de desconto <strong>{formatBrl(Math.round(estimate.totalCents * (100 - discountPercent) / 100))}</strong></>}, a equipe confirma o valor</>}
+        {estimate === undefined ? null : <>
+          {tNodes(discountPercent === undefined ? 'reservation.packageSummary.estimate' : 'reservation.packageSummary.estimateWithDiscount', {
+            total: <strong>{formatBrl(estimate.totalCents)}</strong>,
+            discounted: <strong>{formatBrl(Math.round(estimate.totalCents * (100 - (discountPercent ?? 0)) / 100))}</strong>,
+          }, { option: estimate.optionLabel === null ? '' : ` (${estimate.optionLabel})`, percent: discountPercent ?? 0 })}</>}
       </span>
     </p>
   );

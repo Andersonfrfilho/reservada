@@ -1,0 +1,9 @@
+{
+  "payment": {
+    "agreedWithTeam": "确认后，我们的团队会与您商定付款方式。"
+  },
+  "packageSummary": {
+    "estimate": "预估 [[total]]{option}，最终金额由团队确认",
+    "estimateWithDiscount": "预估 [[total]]{option}，享 {percent}% 折扣后 [[discounted]]，最终金额由团队确认"
+  }
+}

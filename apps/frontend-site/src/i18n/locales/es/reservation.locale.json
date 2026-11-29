@@ -1,0 +1,9 @@
+{
+  "payment": {
+    "agreedWithTeam": "El pago se acuerda con nuestro equipo después de la confirmación."
+  },
+  "packageSummary": {
+    "estimate": "Estimación [[total]]{option}, el equipo confirma el valor",
+    "estimateWithDiscount": "Estimación [[total]]{option}, con {percent}% de descuento [[discounted]], el equipo confirma el valor"
+  }
+}

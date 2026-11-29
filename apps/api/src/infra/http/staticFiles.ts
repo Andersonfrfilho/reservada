@@ -10,7 +10,7 @@ import { splitLocalePath, type SiteLocale } from '@/shared/i18n/siteLocales';
 
 import { isEnvironmentFaviconFile, renderEnvironmentFavicon, type EnvironmentFaviconFile } from './environmentFavicon';
 import { withSiteBootstrap, type SiteBootstrap } from './siteBootstrap';
-import { withLocaleHead } from './siteLocaleHead';
+import { buildCjkThemeCss, CJK_THEME_CSS_FILE, withLocaleHead } from './siteLocaleHead';
 import { THEME_CSS_FILE, themeStylesVersion, withSiteTheme, type SiteThemeStyles } from './siteThemeInjection';
 import { PANEL_CONTENT_SECURITY_POLICY, SECURITY_HEADERS, SITE_CONTENT_SECURITY_POLICY } from './securityHeaders.constant';
 
@@ -99,6 +99,7 @@ async function serveFromMount(params: { readonly mount: StaticMount; readonly pa
     return new Response('Not found', { status: 404 });
   }
   if (relative === THEME_CSS_FILE && mount.siteBasePath !== undefined) return serveThemeCss({ ...params, csp: mount.contentSecurityPolicy });
+  if (relative === CJK_THEME_CSS_FILE && mount.siteBasePath !== undefined) return serveCjkThemeCss({ ...params, csp: mount.contentSecurityPolicy });
   if (relative === FAVICON_FILE) return serveFavicon({ ...params, defaultPath: resolve(mount.root, FAVICON_FILE) });
   if (isEnvironmentFaviconFile(relative)) return serveEnvironmentFavicon({ ...params, file: relative, defaultPath: resolve(mount.root, FAVICON_FILE) });
   const candidate = resolve(mount.root, relative || INDEX_FILE);
@@ -140,7 +141,7 @@ async function serveSiteIndex(params: ServeSiteIndexParams): Promise<Response> {
     prefix,
     isPresetTestingEnabled: params.isPresetTestingEnabled,
   });
-  const localized = withLocaleHead({ html: themed, locale: params.locale, path: params.pagePath, siteBasePath: params.siteBasePath, publicBaseUrl: params.publicBaseUrl ?? params.bootstrap?.config.publicBaseUrl });
+  const localized = withLocaleHead({ html: themed, locale: params.locale, path: params.pagePath, siteBasePath: params.siteBasePath, publicBaseUrl: params.publicBaseUrl ?? params.bootstrap?.config.publicBaseUrl, assetPrefix: prefix });
   const withData = params.bootstrap ? withSiteBootstrap({ html: localized, bootstrap: params.bootstrap, prefix, isLanding: params.isLanding, locale: params.locale }) : localized;
   const html = withLegalDocument({ html: withData, legal: params.legal });
   const headers = new Headers(SECURITY_HEADERS);
@@ -159,6 +160,15 @@ async function serveThemeCss(params: StaticHandlerParams & { readonly request: R
   if (params.request.headers.get('if-none-match') === headers.get('etag')) return new Response(null, { status: 304, headers });
   headers.set('content-type', 'text/css;charset=utf-8');
   return new Response(styles?.css ?? '', { headers });
+}
+
+async function serveCjkThemeCss(params: StaticHandlerParams & { readonly csp: string }): Promise<Response> {
+  const styles = await params.loadThemeStyles?.();
+  const headers = new Headers(SECURITY_HEADERS);
+  headers.set('cache-control', 'no-cache');
+  headers.set('content-security-policy', params.csp);
+  headers.set('content-type', 'text/css;charset=utf-8');
+  return new Response(buildCjkThemeCss(styles?.fontFamilies), { headers });
 }
 
 function withLegalDocument(params: { readonly html: string; readonly legal: LegalDocument | undefined }): string {

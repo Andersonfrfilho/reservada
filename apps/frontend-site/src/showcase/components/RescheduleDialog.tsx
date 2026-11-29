@@ -6,6 +6,8 @@ import { publicApi } from '../../api/publicApi';
 import type { GuestReservation, RescheduleResult } from '../../api/types';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { describeDeadline, describeUsage } from '../../lib/rescheduleRules';
+import { t } from '../../i18n/messages';
+import { tNodes } from '../../i18n/tNodes';
 import { useRescheduleOptions } from '../hooks/useRescheduleOptions';
 import type { DateRange } from '../hooks/dateRange.types';
 import { useScrollLock } from '../hooks/useScrollLock';
@@ -40,7 +42,7 @@ export function RescheduleDialog({ stay, onClose, onChanged }: RescheduleDialogP
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (range.checkIn === undefined || !isComplete) return setError(isTable ? 'Escolha o dia e o horário.' : 'Escolha a entrada e a saída.');
+    if (range.checkIn === undefined || !isComplete) return setError(t(isTable ? 'reservation.reschedule.chooseDayAndTime' : 'reservation.reschedule.chooseCheckInOut'));
     setIsSubmitting(true);
     setError(undefined);
     try {
@@ -58,29 +60,29 @@ export function RescheduleDialog({ stay, onClose, onChanged }: RescheduleDialogP
     <div className="checkout-scrim" onClick={handleScrimClick}>
       <div className="checkout portal-dialog reschedule-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" ref={dialogRef} tabIndex={-1}>
         <header className="checkout-head">
-          <h2 id="portalDialogTitle">Trocar a data</h2>
-          <button type="button" className="icon-button" aria-label="Fechar" onClick={onClose}><Icon name="x" /></button>
+          <h2 id="portalDialogTitle">{t('reservation.reschedule.title')}</h2>
+          <button type="button" className="icon-button" aria-label={t('reservation.common.close')} onClick={onClose}><Icon name="x" /></button>
         </header>
         <div className="checkout-body"><div className="checkout-stage">
-          {loaded.status === 'loading' && <p className="showcase-state" role="status">Carregando…</p>}
+          {loaded.status === 'loading' && <p className="showcase-state" role="status">{t('reservation.reschedule.loading')}</p>}
           {loaded.status === 'error' && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{loaded.message}</span></p>}
           {result !== undefined && (
             <div className="success-panel" role="status">
               <svg className="success-check" viewBox="0 0 52 52" aria-hidden="true"><circle className="success-circle" cx="26" cy="26" r="24" fill="none" /><path className="success-tick" d="M14 27l8 8 16-17" fill="none" /></svg>
-              <h3 tabIndex={-1}>Data trocada</h3>
-              <p className="portal-note"><Icon name="check-circle" /><span>Reserva {stay.code} com a nova data. A equipe foi avisada e o status continua o mesmo. {describeUsage(result.state)}.</span></p>
-              <div className="checkout-actions"><button type="button" className="btn btn-primary" onClick={onClose}><Icon name="check" /><span>Concluir</span></button></div>
+              <h3 tabIndex={-1}>{t('reservation.reschedule.changed')}</h3>
+              <p className="portal-note"><Icon name="check-circle" /><span>{t('reservation.reschedule.changedNote', { code: stay.code, usage: describeUsage(result.state) })}</span></p>
+              <div className="checkout-actions"><button type="button" className="btn btn-primary" onClick={onClose}><Icon name="check" /><span>{t('reservation.common.done')}</span></button></div>
             </div>
           )}
           {result === undefined && state !== undefined && loaded.status === 'ready' && (
             <form className="guest-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
-              <p className="portal-note"><Icon name="clock" /><span>Troca {describeDeadline(state)} · <strong>{describeUsage(state)}</strong>. Só para datas livres, com as mesmas pessoas.</span></p>
+              <p className="portal-note"><Icon name="clock" /><span>{tNodes('reservation.reschedule.rules', { usage: <strong>{describeUsage(state)}</strong> }, { deadline: describeDeadline(state) })}</span></p>
               {isTable
                 ? <RescheduleTableFields current={{ checkIn: stay.checkIn, time: stay.reservedTime ?? '' }} date={range.checkIn} time={time} onDateChange={(date) => { setRange({ checkIn: date, checkOut: undefined }); setTime(''); }} onTimeChange={setTime} />
                 : <RescheduleStayFields current={{ checkIn: stay.checkIn, checkOut: stay.checkOut ?? stay.checkIn }} offer={offer} occupiedRanges={loaded.options.occupiedRanges} range={range} onChange={setRange} />}
               {error !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{error}</span></p>}
               <div className="checkout-actions">
-                <button type="submit" className="btn btn-primary" aria-busy={isSubmitting} disabled={isSubmitting || !isComplete}><Icon name="check" /><span>{isSubmitting ? 'Trocando…' : 'Confirmar troca'}</span></button>
+                <button type="submit" className="btn btn-primary" aria-busy={isSubmitting} disabled={isSubmitting || !isComplete}><Icon name="check" /><span>{t(isSubmitting ? 'reservation.reschedule.changing' : 'reservation.reschedule.confirm')}</span></button>
               </div>
             </form>
           )}

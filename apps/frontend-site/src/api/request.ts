@@ -1,5 +1,16 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { LOCALE_PATH_SEGMENTS } from '../../../api/src/shared/i18n/siteLocales';
+import { CURRENT_LOCALE } from '../i18n/currentLocale';
 import { ApiError, GENERIC_ERROR_MESSAGE } from './ApiError';
+
+const LANG_PARAM = 'lang';
+
+// Every public call carries the page's language (`?lang=en`): the API answers with the company's texts already in it and stores it on what the guest sends.
+export function withSiteLocale(path: string): string {
+  const segment = LOCALE_PATH_SEGMENTS[CURRENT_LOCALE];
+  if (segment === '' || !path.startsWith('/v1/public/')) return path;
+  return `${path}${path.includes('?') ? '&' : '?'}${LANG_PARAM}=${segment}`;
+}
 
 type ErrorEnvelope = { readonly error?: { readonly code?: string; readonly message?: string; readonly details?: unknown } };
 
@@ -20,7 +31,7 @@ export async function request<TResponse>(path: string, init: { method?: string; 
       options.headers = { 'Content-Type': 'application/json' };
       options.body = JSON.stringify(init.body);
     }
-    response = await fetch(path, options);
+    response = await fetch(withSiteLocale(path), options);
   } catch {
     throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: 'Sem conexão com o servidor. Verifique sua internet.' });
   }

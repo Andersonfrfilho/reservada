@@ -243,6 +243,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const siteBookingsService = new SiteBookingsService(database, reservationsService, advanceOrdersService, menuItemsService, contactsRepository);
   const reservationClaimsService = new ReservationClaimsService(database, environment.PUBLIC_BASE_URL, environment.SITE_BASE_PATH);
   // The inbound WhatsApp hook is built before the mail service; the phone verification is plugged in once both exist.
+  const campaignsRef: { current: CampaignSiteService | undefined } = { current: undefined };
   const inboundActivation: { current: GuestActivationBot | undefined } = { current: undefined };
   const whatsapp = createWhatsAppModule({
     interceptInbound: async (inbound) => (await inboundActivation.current?.handle(inbound)) ?? false,
@@ -252,7 +253,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       message: 'Um contato quer falar com uma pessoa.', link: PANEL_LINK.CONVERSATION(conversationId),
       dedupeKey: buildHandoffDedupeKey({ conversationId, occurredAt }),
     }),
-    services: { botSettings, welcomeSticker, mediaStore, packagesService, menuItemsService, advanceOrdersService, reservationsService, reservationClaimsService, rescheduleService },
+    services: { botSettings, welcomeSticker, mediaStore, campaigns: () => campaignsRef.current, packagesService, menuItemsService, advanceOrdersService, reservationsService, reservationClaimsService, rescheduleService },
   });
   registerStaffNotifications({ notifyStaff: staffNotifier.notifyStaff, reservationsService, advanceOrdersService, rescheduleService });
   const mail = new MailService({
@@ -277,6 +278,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const notificationRuntime = createNotificationRuntime({ database, module: notification, queue: deliveryQueue });
   const coupons = createReservadaCouponModule({ database, customers, customersSync, sendCouponMail: (couponMail) => mail.sendCouponMail(couponMail), now: params.now });
   const campaigns = new CampaignSiteService(coupons);
+  campaignsRef.current = campaigns;
   const recipes = createReservadaRecipeModule({ database, catalog });
   reservationsService.campaigns = campaigns;
   const suggestions = new SuggestionRulesService(database, addonsService, campaigns);

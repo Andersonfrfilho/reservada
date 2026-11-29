@@ -66,6 +66,8 @@ export const tenantFileSchema = z.object({
   defaultDarkThemePresetId: z.string().trim().min(1).max(40).optional(),
   defaultDarkTheme: darkThemeSchema.optional(),
   menuOptions: z.array(menuOptionSchema).default([]),
+  // The order of the /cardapio sections (section names as in menuItems.json); absent = the order the categories first appear in menuItems.json.
+  menuSectionOrder: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
   // The site texts in other languages ({ en | es | zh-CN: { <site path>: text | list } }); a language present replaces the company's, a language left out is not touched.
   siteTranslations: packTranslationsSchema.optional(),
   // Legacy single example post (always a draft); new packs list posts in news.json.

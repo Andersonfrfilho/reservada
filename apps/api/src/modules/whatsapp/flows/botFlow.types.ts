@@ -7,6 +7,7 @@ import type { BotSettingsService } from '@/modules/bot/botSettings.service';
 import type { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
 import type { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import type { PackagesService } from '@/modules/catalog/packages.service';
+import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import type { WelcomeStickerService } from '@/modules/bot/welcomeSticker/welcomeSticker.service';
@@ -28,6 +29,8 @@ export type BotFlowServices = {
   readonly siteUrl: string;
   readonly welcomeSticker: WelcomeStickerService;
   readonly mediaStore: TenantMediaStore;
+  // Late-bound: the campaigns service is built after the robot.
+  readonly campaigns: () => Pick<CampaignSiteService, 'findAutomatic' | 'findPublic' | 'resolveCoupon'> | undefined;
   readonly packagesService: PackagesService;
   readonly menuItemsService: MenuItemsService;
   readonly advanceOrdersService: AdvanceOrdersService;

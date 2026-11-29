@@ -21,6 +21,9 @@
     "applied": "Cupom aplicado: {percent}% de desconto. A equipe confirma o valor final."
   },
   "dialog": {
+    "percentBadge": "-{percent}%",
+    "automaticTitle": "{percent}% de desconto, sem cupom",
+    "automaticInfo": "O desconto já entra na sua reserva: é só reservar pelo site ou pelo WhatsApp.",
     "validUntil": "Vale até {date}.",
     "outcomeCreated": "Também enviamos o cupom para o seu e-mail.",
     "outcomeExisting": "Este contato já estava cadastrado: o cupom foi enviado para o e-mail do primeiro pedido.",

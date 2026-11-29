@@ -13,11 +13,12 @@ import { isBabyAge } from '@/shared/booking/partyAges';
 import { resolveStayRules } from '@/shared/booking/stayRules';
 import { PRICING_MODE } from '@/shared/booking/packageDetails.types';
 import { formatMoney } from '@/shared/text/formatters';
-import { NotFoundError } from '@/shared/errors/AppError';
+import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 import { truncate } from '@/shared/text/normalizeText';
 import { daysBetweenIso } from '@/shared/time/holidays';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
+import { applyDiscount } from '@/modules/campaigns/campaignDiscount';
 import { reservationRequestInputSchema } from './actionInputs';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, PARTY_CONTEXT } from './botFlows.constant';
 import { isOccasionKind, type OccasionKind } from '@/shared/booking/welcome';
@@ -25,7 +26,7 @@ import { OCCASION_KINDS_WITHOUT_NOTE } from '@/shared/booking/welcomeOptions';
 import { botRowLabel } from '@/modules/bot/shared/botLabels.constant';
 import { botBookingTranslate } from '@/modules/bot/shared/botSummaryText';
 import { partyOfContext } from './partyActions';
-import { listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
+import { failedCheck, listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 import { loadOccasions } from './dateActions';
 import { loadTenantPlace } from './locationActions';
 import { filterAvailable } from './catalogActions';
@@ -62,11 +63,24 @@ function botPartyComposition(context: Readonly<Record<string, unknown>>): { read
   return { adults: readNumber(context, CONTEXT_KEY.ADULTS) ?? guests, children: readNumber(context, CONTEXT_KEY.CHILDREN) ?? 0, babies: ages?.filter(isBabyAge).length ?? 0 };
 }
 
+// The percent the booking will get: the coupon the guest typed (validated), otherwise an automatic campaign.
+async function findDiscount(params: {
+  readonly services: Pick<BotFlowServices, 'campaigns'>; readonly tenantId: string; readonly context: Readonly<Record<string, unknown>>; readonly totalCents: number;
+}): Promise<{ readonly percent: number; readonly discountedCents: number } | undefined> {
+  const campaigns = params.services.campaigns();
+  if (!campaigns) return undefined;
+  const code = readText(params.context, CONTEXT_KEY.COUPON_CODE);
+  const found = code
+    ? await campaigns.resolveCoupon({ tenantId: params.tenantId, code }).catch(() => undefined)
+    : await campaigns.findAutomatic({ tenantId: params.tenantId });
+  return found ? { percent: found.discountPercent, discountedCents: applyDiscount({ priceCents: params.totalCents, discountPercent: found.discountPercent }) } : undefined;
+}
+
 const BUTTON_TITLE_LIMIT = 20;
 const BUTTON_EMOJI_SPACE = 3;
 const RESERVATION_KEYS_TO_CLEAR = [
   CONTEXT_KEY.RESERVATION_KIND, CONTEXT_KEY.PACKAGE_ID, CONTEXT_KEY.PACKAGE_NAME, CONTEXT_KEY.CHECK_IN, CONTEXT_KEY.CHECK_OUT,
-  CONTEXT_KEY.GUESTS, CONTEXT_KEY.ADULTS, CONTEXT_KEY.CHILDREN, CONTEXT_KEY.CHILDREN_AGES, CONTEXT_KEY.CHILDREN_AGES_TEXT, CONTEXT_KEY.CHILDREN_MONTHS, CONTEXT_KEY.CRIBS_NEEDED, CONTEXT_KEY.CRIB_ANSWER, CONTEXT_KEY.OCCASION_KIND, CONTEXT_KEY.OCCASION_NOTE, CONTEXT_KEY.ADDON_QUESTION, CONTEXT_KEY.ADDON_CHOICE, CONTEXT_KEY.ADDON_IDS, CONTEXT_KEY.ADDON_LABEL, CONTEXT_KEY.PRICE_OPTION, CONTEXT_KEY.PRICE_STEP, CONTEXT_KEY.HAS_PET, CONTEXT_KEY.GUEST_NAME, CONTEXT_KEY.NOTES, CONTEXT_KEY.RESERVATION_RECEIPT, CONTEXT_KEY.RESERVATION_CODE,
+  CONTEXT_KEY.GUESTS, CONTEXT_KEY.ADULTS, CONTEXT_KEY.CHILDREN, CONTEXT_KEY.CHILDREN_AGES, CONTEXT_KEY.CHILDREN_AGES_TEXT, CONTEXT_KEY.CHILDREN_MONTHS, CONTEXT_KEY.CRIBS_NEEDED, CONTEXT_KEY.CRIB_ANSWER, CONTEXT_KEY.OCCASION_KIND, CONTEXT_KEY.OCCASION_NOTE, CONTEXT_KEY.ADDON_QUESTION, CONTEXT_KEY.ADDON_CHOICE, CONTEXT_KEY.ADDON_IDS, CONTEXT_KEY.ADDON_LABEL, CONTEXT_KEY.PRICE_OPTION, CONTEXT_KEY.PRICE_STEP, CONTEXT_KEY.HAS_PET, CONTEXT_KEY.COUPON_CODE, CONTEXT_KEY.COUPON_ASKED, CONTEXT_KEY.GUEST_NAME, CONTEXT_KEY.NOTES, CONTEXT_KEY.RESERVATION_RECEIPT, CONTEXT_KEY.RESERVATION_CODE,
 ];
 
 // Only "not found" means the package is gone; any other failure (database, catalog) must surface, not read as "no package".
@@ -228,6 +242,26 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const quote = quoteProfile({ pricing, party: { ...party, hasPet: petAnswer === 'yes' } });
       return { context: { ...packageName, [CONTEXT_KEY.PRICE_STEP]: quote ? 'none' : 'no_match', [CONTEXT_KEY.PRICE_OPTION]: pricing.composition ? null : quote?.profile.key ?? null } };
     },
+    // Before the summary: an automatic campaign needs no question; an open campaign that asks for a coupon makes the robot ask once.
+    [FLOW_ACTION.CHECK_COUPON_OFFER]: async ({ session, context }) => {
+      const campaigns = services.campaigns();
+      const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
+      if (!campaigns || context[CONTEXT_KEY.COUPON_ASKED] === true || !packageId || packageId === UNKNOWN_PACKAGE_ID) return { context: { [CONTEXT_KEY.CHECK_PASSED]: true } };
+      if (await campaigns.findAutomatic({ tenantId: session.companyId })) return { context: { [CONTEXT_KEY.CHECK_PASSED]: true } };
+      const { timezone } = await services.tenantsService.findById(session.companyId);
+      const isOffered = (await campaigns.findPublic({ tenantId: session.companyId, timezone })) !== undefined;
+      return { context: { [CONTEXT_KEY.CHECK_PASSED]: !isOffered } };
+    },
+    [FLOW_ACTION.APPLY_COUPON]: async ({ session, context }) => {
+      const campaigns = services.campaigns();
+      const code = readText(context, CONTEXT_KEY.COUPON_CODE);
+      const coupon = campaigns && code ? await campaigns.resolveCoupon({ tenantId: session.companyId, code }).catch((error: unknown) => {
+        if (error instanceof ValidationError) return undefined;
+        throw error;
+      }) : undefined;
+      if (!coupon) return { context: { ...failedCheck(context), [CONTEXT_KEY.COUPON_CODE]: null } };
+      return { context: passedCheck({ [CONTEXT_KEY.COUPON_CODE]: coupon.couponCode ?? code, [CONTEXT_KEY.COUPON_ASKED]: true }) };
+    },
     [FLOW_ACTION.PREPARE_GUEST_NAME]: async ({ session }) => {
       const name = await contactName({ tenantId: session.companyId, phone: session.whatsappNumber });
       const firstName = name?.trim().split(/\s+/)[0];
@@ -267,9 +301,10 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const windowNote = exceedsPackageWindow({ window, nights }) && window
         ? await botTexts.renderBotText({ tenantId, key: 'summary_window_note', variables: { windowFrom: window.fromName, windowTo: window.toName } })
         : undefined;
+      const discount = estimate ? await findDiscount({ services, tenantId, context, totalCents: estimate.totalCents }) : undefined;
       const receipt = buildReservationSummaryText({
         context, item: chosen, kind: kindOf(context), occasions, address: place.address, ...(windowNote ? { windowNote } : {}),
-        ...(estimate ? { estimate } : {}), ...(checkOut && kindOf(context) === 'event' ? { eventEnd: checkOut } : {}),
+        ...(estimate ? { estimate } : {}), ...(discount ? { discount } : {}), ...(checkOut && kindOf(context) === 'event' ? { eventEnd: checkOut } : {}),
       });
       return { context: { [CONTEXT_KEY.RESERVATION_RECEIPT]: receipt } };
     },
@@ -288,7 +323,7 @@ export function createReservationActions(services: BotFlowServices): FlowActions
         input: {
           kind, packageId: packageId === UNKNOWN_PACKAGE_ID ? null : packageId, guestName, priceOptionKey, hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes',
           // "+" keeps the number as WhatsApp sent it (simulator numbers start with 0).
-          guestPhone: `+${session.whatsappNumber}`, guestEmail: null, checkIn, checkOut, guests, notes, ...partyOfContext({ context, keys: PARTY_CONTEXT.RESERVATION }),
+          guestPhone: `+${session.whatsappNumber}`, couponCode: readText(context, CONTEXT_KEY.COUPON_CODE) ?? null, guestEmail: null, checkIn, checkOut, guests, notes, ...partyOfContext({ context, keys: PARTY_CONTEXT.RESERVATION }),
           ...occasionOfContext(context),
         },
       });

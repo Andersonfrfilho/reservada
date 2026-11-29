@@ -21,6 +21,9 @@
     "applied": "Coupon applied: {percent}% off. Our team confirms the final price."
   },
   "dialog": {
+    "percentBadge": "-{percent}%",
+    "automaticTitle": "{percent}% off, no coupon needed",
+    "automaticInfo": "The discount is applied to your booking automatically: just book on the site or on WhatsApp.",
     "validUntil": "Valid until {date}.",
     "outcomeCreated": "We also sent the coupon to your e-mail.",
     "outcomeExisting": "This contact was already registered: the coupon was sent to the e-mail of the first request.",

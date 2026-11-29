@@ -279,6 +279,24 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Em nome de quem fica o pedido?',
     placeholders: [],
   },
+  coupon_ask: {
+    label: 'Cupom: tem cupom?',
+    description: 'Antes do resumo, quando há uma campanha aberta que pede cupom.',
+    defaultBody: 'Tem um cupom de desconto? 🎟️',
+    placeholders: [],
+  },
+  coupon_ask_code: {
+    label: 'Cupom: qual o código?',
+    description: 'Pede o código do cupom.',
+    defaultBody: 'Qual é o código do seu cupom? Pode escrever aqui.',
+    placeholders: [],
+  },
+  coupon_invalid: {
+    label: 'Cupom: código inválido',
+    description: 'Quando o código não vale (não existe, venceu ou não se aplica).',
+    defaultBody: 'Não consegui validar esse cupom 😕 Quer tentar outro código ou seguir sem cupom?',
+    placeholders: [],
+  },
   reservation_ask_notes: {
     label: 'Reserva: observação',
     description: 'Pergunta observações (pet, ocasião especial…).',

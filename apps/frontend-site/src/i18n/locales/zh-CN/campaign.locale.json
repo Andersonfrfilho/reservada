@@ -21,6 +21,9 @@
     "applied": "优惠券已使用：{percent}%折扣。最终价格由团队确认。"
   },
   "dialog": {
+    "percentBadge": "-{percent}%",
+    "automaticTitle": "{percent}% 折扣，无需优惠券",
+    "automaticInfo": "折扣会自动用于您的预订：直接在网站或 WhatsApp 预订即可。",
     "validUntil": "有效期至{date}。",
     "outcomeCreated": "我们也已把优惠券发送到您的邮箱。",
     "outcomeExisting": "该联系方式已登记：优惠券已发送至首次申请时的邮箱。",

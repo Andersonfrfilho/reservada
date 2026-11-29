@@ -43,10 +43,21 @@ export class MenuItemsService {
 
   async list(params: { readonly tenantId: string; readonly onlyAvailable?: boolean }): Promise<MenuItemView[]> {
     const catalogId = await this.directory.catalogId({ tenantId: params.tenantId, name: CATALOG_NAME.MENU });
-    const products = await this.directory.products({ tenantId: params.tenantId, catalogId });
-    return products.map(toView)
-      .filter((item) => !params.onlyAvailable || item.isAvailable)
-      .sort((left, right) => left.position - right.position || left.name.localeCompare(right.name, 'pt-BR'));
+    const [products, sections] = await Promise.all([
+      this.directory.products({ tenantId: params.tenantId, catalogId }), this.directory.sections({ tenantId: params.tenantId, catalogId }),
+    ]);
+    const items = products.map(toView).filter((item) => !params.onlyAvailable || item.isAvailable);
+    return sortBySection({ items, sectionOrders: new Map(sections.map((section) => [section.name, section.sortOrder ?? 0])) });
+  }
+
+  // The configured order of the sections (Entradas, Pratos principais…): the first name gets 1, the next 2…; a name that is not a section is skipped.
+  async setSectionOrder(params: { readonly tenantId: string; readonly names: readonly string[] }): Promise<void> {
+    const catalogId = await this.directory.catalogId({ tenantId: params.tenantId, name: CATALOG_NAME.MENU });
+    const sections = await this.directory.sections({ tenantId: params.tenantId, catalogId });
+    for (const [index, name] of params.names.entries()) {
+      const section = sections.find((candidate) => candidate.name === name.trim());
+      if (section && section.sortOrder !== index + 1) await this.catalog.useCases.updateSection.execute({ companyId: params.tenantId, id: section.id, sortOrder: index + 1 });
+    }
   }
 
   async create(params: { readonly tenantId: string; readonly input: MenuItemInput }): Promise<MenuItemView> {
@@ -91,6 +102,20 @@ export class MenuItemsService {
       },
     });
   }
+}
+
+// Sections follow their configured order (`sortOrder`); sections with the same order keep the order of their first dish. Dishes inside a section follow `position`.
+export function sortBySection<TItem extends { readonly category: string; readonly position: number; readonly name: string }>(params: {
+  readonly items: readonly TItem[]; readonly sectionOrders: ReadonlyMap<string, number>;
+}): TItem[] {
+  const firstPosition = new Map<string, number>();
+  for (const item of params.items) firstPosition.set(item.category, Math.min(firstPosition.get(item.category) ?? item.position, item.position));
+  const rank = (item: TItem): [number, number] => [params.sectionOrders.get(item.category) ?? 0, firstPosition.get(item.category) ?? 0];
+  return [...params.items].sort((left, right) => {
+    const [leftOrder, leftFirst] = rank(left);
+    const [rightOrder, rightFirst] = rank(right);
+    return leftOrder - rightOrder || leftFirst - rightFirst || left.category.localeCompare(right.category, 'pt-BR') || left.position - right.position || left.name.localeCompare(right.name, 'pt-BR');
+  });
 }
 
 function eligibilityOf(input: { readonly minimumAge?: number | null | undefined; readonly audience?: OrderAudience | undefined }): OrderEligibility {

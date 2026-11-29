@@ -60,6 +60,11 @@ export function exceedsPackageWindow(params: { readonly window: ReturnType<typeo
   return params.nights > allowedNights;
 }
 
+function describeDiscount(params: { readonly estimate?: PriceEstimate; readonly discount?: { readonly percent: number; readonly discountedCents: number } }): string[] {
+  if (!params.estimate || !params.discount) return [];
+  return [`${summaryText('discount', { percent: params.discount.percent })}: -${formatMoney(params.estimate.totalCents - params.discount.discountedCents)}`, `*${summaryText('withDiscount')}: ${formatMoney(params.discount.discountedCents)}*`];
+}
+
 function describePrice(item: PackageView | undefined, estimate: PriceEstimate | undefined): string[] {
   const finalNote = `_${summaryText('finalValue')}_`;
   if (estimate?.lines && estimate.lines.length > 0) return [describePriceLines({ quote: { totalCents: estimate.totalCents, lines: estimate.lines }, formatMoney, translate: botBookingTranslate(), markTotal: (total) => `*${total}*` }), finalNote];
@@ -94,6 +99,8 @@ export function buildReservationSummaryText(params: {
   readonly windowNote?: string;
   // Spec 006: the estimate from the package price rules, and the last day of an event of fixed length.
   readonly estimate?: PriceEstimate;
+  // A campaign or a validated coupon: the percent and the estimate after it.
+  readonly discount?: { readonly percent: number; readonly discountedCents: number };
   readonly eventEnd?: string;
 }): string {
   const { context, kind, occasions } = params;
@@ -123,7 +130,7 @@ export function buildReservationSummaryText(params: {
     ...(readText(context, CONTEXT_KEY.ADDON_LABEL) ? [summaryText('addon', { label: readText(context, CONTEXT_KEY.ADDON_LABEL) })] : []),
   ];
   const blocks = [
-    packageBlock(params.item, readText(context, CONTEXT_KEY.PACKAGE_NAME)), when, who, [`*${summaryText('value')}*`, ...describePrice(params.item, params.estimate)],
+    packageBlock(params.item, readText(context, CONTEXT_KEY.PACKAGE_NAME)), when, who, [`*${summaryText('value')}*`, ...describePrice(params.item, params.estimate), ...describeDiscount(params)],
     ...(params.address ? [[`*${summaryText('place')}*`, params.address]] : []),
   ];
   return [`*${summaryText('summary.reservation')}*`, ...blocks.map(block)].join('\n\n');

@@ -49,3 +49,5 @@
 body:has(.environment-banner) .showcase .table-menu-bar { top: 30px; }
 body:has(.environment-banner) .showcase .table-menu-section { scroll-margin-top: 160px; }
 .showcase .table-menu-dish-text p.table-menu-accompaniments { font-style: italic; }
+
+.showcase .table-menu-header .color-mode-toggle { margin-left: auto; }

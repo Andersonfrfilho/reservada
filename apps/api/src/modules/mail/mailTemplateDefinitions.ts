@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 
 import type { NotificationModuleConfig } from '@adatechnology/notification-module';
 
+import { LOCALE_NATIVE_NAMES, TRANSLATED_SITE_LOCALES, type TranslatedSiteLocale } from '@/shared/i18n/siteLocales';
+
 import { CALENDAR_ATTACHMENT_VARIABLE, LOGO_ATTACHMENT_VARIABLE, MAIL_CHANNEL, MAIL_LOCALE, MAIL_TEMPLATE_KEY } from './mail.constant';
+import { MAIL_VARIANT_SUBJECTS } from './mailTemplateVariants';
 import catalog from './mailTemplates.json';
 
 type TemplateDefinition = NonNullable<NotificationModuleConfig['templateDefinitions']>[number];
@@ -30,16 +33,17 @@ function readModel(file: string): string {
   return readFileSync(new URL(`./templates/${file}`, import.meta.url), 'utf8');
 }
 
-function toDefinition(entry: CatalogEntry): TemplateDefinition {
+function toDefinition(entry: CatalogEntry, variant?: TranslatedSiteLocale): TemplateDefinition {
   const textVariables: TemplateVariable[] = entry.variables.map((variable) => ({ name: variable.name, required: false, example: variable.example, description: variable.description }));
   return {
-    key: entry.key, channel: MAIL_CHANNEL, locale: MAIL_LOCALE, label: entry.label, description: entry.description,
-    subject: entry.subject, body: readModel(entry.file),
+    key: entry.key, channel: MAIL_CHANNEL, locale: variant ?? MAIL_LOCALE, label: variant ? `${entry.label} (${LOCALE_NATIVE_NAMES[variant]})` : entry.label, description: entry.description,
+    subject: variant ? MAIL_VARIANT_SUBJECTS[entry.key]?.[variant] ?? entry.subject : entry.subject, body: readModel(variant ? `${variant}/${entry.file}` : entry.file),
     variables: [...textVariables, ...SYSTEM_HTML_DETAILS, ...(entry.key === DAILY_SUMMARY_KEY ? DAILY_SUMMARY_TABLES : []), LOGO_ATTACHMENT, ...(entry.calendar ? [CALENDAR_ATTACHMENT] : [])],
   };
 }
 
 // One definition per versioned .html model in ./templates; the panel edits the saved copy, "restaurar padrão" brings the file back.
+// The language variants of the guest-facing models come right after their Portuguese source, labelled "(English)", "(Español)", "(中文 (简体))" in the panel list.
 export function buildMailTemplateDefinitions(): TemplateDefinition[] {
-  return catalog.map(toDefinition);
+  return catalog.flatMap((entry) => [toDefinition(entry), ...(MAIL_VARIANT_SUBJECTS[entry.key] ? TRANSLATED_SITE_LOCALES.map((variant) => toDefinition(entry, variant)) : [])]);
 }

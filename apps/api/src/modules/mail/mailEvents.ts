@@ -13,13 +13,11 @@ import { formatIsoDateBr } from '@/shared/time/dates';
 
 import { MAIL_TEMPLATE_KEY } from './mail.constant';
 import { describeReservationDates, type MailService } from './mail.service';
+import { mailTextsOf, type MailCancelledStatus } from './mailText';
 
 const logger = createLogger('mail-events');
 const PANEL_RESERVATIONS_PATH = '/painel/reservas';
 const PANEL_ACTIVITY_PATH = '/painel/atividade';
-const CANCELLED_LABEL = { cancelled: 'Cancelada', refused: 'Recusada' } as const;
-const CANCELLED_TEXT = { cancelled: 'Sua reserva foi cancelada.', refused: 'Infelizmente não temos disponibilidade para as datas pedidas.' } as const;
-const CANCELLED_TITLE = { cancelled: 'Sua reserva foi cancelada', refused: 'Não foi possível confirmar sua reserva' } as const;
 
 type RegisterParams = {
   readonly mail: MailService;
@@ -78,7 +76,7 @@ async function notifyStatus(params: RegisterParams & { readonly tenantId: string
   if (row.status === 'cancelled' || row.status === 'refused') {
     await params.mail.sendGuestReservationMail({
       tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED, dedupeSuffix: row.status, buttons: 'account',
-      extra: { statusLabel: CANCELLED_LABEL[row.status], statusTitle: CANCELLED_TITLE[row.status], statusText: CANCELLED_TEXT[row.status] },
+      extra: (locale) => { const status = mailTextsOf(locale).cancelled[row.status as MailCancelledStatus]; return { statusLabel: status.label, statusTitle: status.title, statusText: status.text }; },
     });
   }
 }

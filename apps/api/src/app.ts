@@ -67,6 +67,7 @@ import { buildTemplateDefinitions } from '@/modules/notification/templateDefinit
 import { registerVisitNotifications } from '@/modules/visits/visitNotifications';
 import { registerMailEvents } from '@/modules/mail/mailEvents';
 import { MailJobs } from '@/modules/mail/mailJobs';
+import { describePriceFrom } from '@/modules/mail/mailText';
 import { staffMailBridge } from '@/modules/mail/staffMailBridge';
 import { MAIL_TEMPLATE_KEY } from '@/modules/mail/mail.constant';
 import { DELETION_RESPONSE_DAYS } from '@/modules/legal/legal.constant';
@@ -249,9 +250,9 @@ export function createApplication(params: CreateApplicationParams): Application 
       if ((await menuItemsService.list({ tenantId, onlyAvailable: true })).length === 0) return undefined;
       return botTexts.renderBotText({ tenantId, key: 'meals_offer', variables: { menuUrl, guestAreaUrl } });
     },
-    describePackagePrice: async ({ tenantId, packageId }) => {
+    describePackagePrice: async ({ tenantId, packageId, locale }) => {
       const found = await packagesService.findById({ tenantId, packageId });
-      return found.priceCents === null ? undefined : `a partir de ${formatMoney(found.priceCents)}${found.priceNote ? ` ${found.priceNote}` : ''}`;
+      return found.priceCents === null ? undefined : describePriceFrom({ price: `${formatMoney(found.priceCents)}${found.priceNote ? ` ${found.priceNote}` : ''}`, locale });
     },
   });
   const legalPagesService = new LegalPagesService(tenantsService, companyService, { publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });

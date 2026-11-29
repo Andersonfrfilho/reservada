@@ -26,14 +26,15 @@ function hostilePayload(definition: (typeof definitions)[number]): Record<string
 
 describe('e-mail models', () => {
   test('there is one model per e-mail the product sends, all valid for the module', () => {
-    expect(definitions).toHaveLength(23);
+    expect(definitions.filter((definition) => definition.locale === 'pt-BR')).toHaveLength(23);
+    expect(definitions).toHaveLength(23 + 13 * 3);
     expect(() => assertTemplateDefinitions(definitions)).not.toThrow();
     for (const definition of definitions) {
       expect(findUnsafeEmailHtml(definition.body)).toEqual([]);
       expect(definition.channel).toBe('email');
       expect(definition.body).toContain('{{logoHtml}}');
       expect(definition.body).toContain('{{footerHtml}}');
-      expect(definition.body).toContain('lang="pt-BR"');
+      expect(definition.body).toContain(`lang="${definition.locale}"`);
       expect(definition.body).toContain('name="color-scheme" content="light"');
       expect(definition.body).toContain('@media only screen and (max-width: 620px)');
       expect(definition.body).toContain('<h1');
@@ -41,6 +42,22 @@ describe('e-mail models', () => {
       expect(definition.body).not.toMatch(/<(img|script)\b/i);
       expect(definition.body).not.toMatch(/<(script|iframe|form)\b|var\(|display:\s*(flex|grid)/i);
     }
+  });
+
+  test('every guest-facing model has an English, Spanish and Chinese variant that uses exactly the same placeholders', () => {
+    const placeholders = (body: string): string[] => [...new Set([...body.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((match) => match[1] ?? ''))].sort();
+    const sources = definitions.filter((definition) => definition.locale === 'pt-BR' && definitions.some((other) => other.key === definition.key && other.locale === 'en'));
+    expect(sources).toHaveLength(13);
+    for (const source of sources) {
+      for (const locale of ['en', 'es', 'zh-CN']) {
+        const variant = definitions.find((definition) => definition.key === source.key && definition.locale === locale);
+        expect(variant).toBeDefined();
+        expect(placeholders(variant?.body ?? '')).toEqual(placeholders(source.body));
+        if (locale !== 'es') expect(variant?.subject).not.toBe(source.subject);
+        expect(variant?.label).toContain('(');
+      }
+    }
+    expect(definitions.some((definition) => definition.key.startsWith('mail.staff.') && definition.locale !== 'pt-BR')).toBe(false);
   });
 
   test.each(definitions.map((definition) => [definition.key, definition] as const))('%s renders with the values escaped and the system HTML intact', (_key, definition) => {

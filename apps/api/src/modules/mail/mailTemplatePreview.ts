@@ -2,12 +2,15 @@
 import { randomUUID } from 'node:crypto';
 
 import { ValidationError } from '@/shared/errors/AppError';
+import { DEFAULT_SITE_LOCALE, type SiteLocale } from '@/shared/i18n/siteLocales';
 
 import { LOGO_CONTENT_ID, MAIL_CHANNEL, MAIL_LOCALE, MAIL_TEMPLATE_KEY } from './mail.constant';
 import { buildReservationListHtml, buildSystemHtmlVariables, mailKindOf, safeBrandColor, type MailButton, type MailContact, type ReservationListItem } from './mailLayout';
+import { describeReservationDates } from './mail.service';
 import catalog from './mailTemplates.json';
 import { UnsafeEmailTemplateError, createEmailTemplateRenderer } from './emailRenderer';
 import { markEmailForEnvironment } from './mailEnvironmentMark';
+const SAMPLE_STAY = { checkIn: '2026-12-12', checkOut: '2026-12-14', reservedTime: null } as const;
 const PREVIEW_TTL_MS = 10 * 60 * 1000;
 const PREVIEW_MAX_DOCUMENTS = 200;
 const ACCOUNT_LABEL = 'Ver minha conta';
@@ -41,6 +44,8 @@ export type TemplatePreviewParams = {
   // Short-lived signed link to the company logo; absent means the initials block, like the sent e-mail.
   readonly logoUrl: string | undefined;
   readonly buttonUrl: string;
+  // The model's language: the system-built parts (card, footer, buttons) and the sample dates follow it.
+  readonly locale?: SiteLocale | undefined;
   // Outside production: the preview carries the same prefix and banner the send does.
   readonly isEnvironmentMarked?: boolean;
 };
@@ -48,7 +53,9 @@ export type TemplatePreviewParams = {
 function sampleValues(params: TemplatePreviewParams): Record<string, string> {
   const entry = catalog.find((candidate) => candidate.key === params.key);
   const examples = Object.fromEntries((entry?.variables ?? []).map((variable) => [variable.name, variable.example]));
-  return { ...examples, tenantName: params.tenant.name, ...(params.packageName ? { packageName: params.packageName } : {}) };
+  const isTranslated = params.locale !== undefined && params.locale !== DEFAULT_SITE_LOCALE;
+  const dates = isTranslated ? { reservationDates: describeReservationDates(SAMPLE_STAY, params.locale), previousDates: describeReservationDates({ ...SAMPLE_STAY, checkIn: '2026-12-05', checkOut: '2026-12-07' }, params.locale) } : {};
+  return { ...examples, ...dates, tenantName: params.tenant.name, ...(params.packageName ? { packageName: params.packageName } : {}) };
 }
 
 // The same renderer that renders the sent e-mail, fed with the company's own name, package, brand colour and logo.
@@ -57,13 +64,13 @@ export async function renderTemplatePreview(params: TemplatePreviewParams): Prom
   const values = sampleValues(params);
   const system = buildSystemHtmlVariables({
     templateKey: params.key, tenantName: params.tenant.name, brandColor, logo: params.logoUrl ? { kind: 'cid', contentId: LOGO_CONTENT_ID } : { kind: 'initials' },
-    buttons: previewButtons({ key: params.key, buttonUrl: params.buttonUrl }), values, contact: params.tenant.contact,
+    buttons: previewButtons({ key: params.key, buttonUrl: params.buttonUrl }), values, contact: params.tenant.contact, locale: params.locale,
   });
   // The e-mail carries the logo as an inline part (cid:); the browser reads it from the short-lived signed link instead.
   const dailyTables = params.key === MAIL_TEMPLATE_KEY.STAFF_DAILY_SUMMARY ? { arrivalsTableHtml: buildReservationListHtml(SAMPLE_ARRIVALS), departuresTableHtml: buildReservationListHtml(SAMPLE_DEPARTURES) } : {};
   const payload = { ...values, ...dailyTables, ...system, logoHtml: system.logoHtml.replaceAll(`cid:${LOGO_CONTENT_ID}`, params.logoUrl ?? '') };
   try {
-    const rendered = await createEmailTemplateRenderer().render({ channel: MAIL_CHANNEL, locale: MAIL_LOCALE, body: params.body, subject: params.subject, payload });
+    const rendered = await createEmailTemplateRenderer().render({ channel: MAIL_CHANNEL, locale: params.locale ?? MAIL_LOCALE, body: params.body, subject: params.subject, payload });
     const preview = { html: rendered.html ?? '', subject: rendered.title };
     if (!params.isEnvironmentMarked) return preview;
     const marked = markEmailForEnvironment({ ...preview, text: '' });

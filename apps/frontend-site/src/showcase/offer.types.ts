@@ -7,7 +7,8 @@ export type OfferKind = 'lodging' | 'event' | 'restaurant';
 // `topic` names a condition (the note's title) so the same condition written in several packages is recognised as one.
 export type OfferItem = { readonly icon: string; readonly label: string; readonly tip?: string; readonly topic?: string; readonly capacity?: number };
 
-export type OfferPrice = { readonly label: string; readonly value: string; readonly note: string };
+// `cents` set = a real price: the site shows it with the visitor-currency approximation (`Price`); `value` is the text without it.
+export type OfferPrice = { readonly label: string; readonly value: string; readonly note: string; readonly cents?: number };
 
 export type OfferPhoto = { readonly src: string; readonly alt: string; readonly label: string };
 

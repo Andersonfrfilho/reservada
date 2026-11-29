@@ -31,6 +31,8 @@ import { createCertificateVault } from '@/modules/company/certificateVault';
 import { buildCompanyRoutes } from '@/modules/company/company.routes';
 import { CompanyService } from '@/modules/company/company.service';
 import { buildContentHttp, createReservadaContentModule } from '@/modules/content/contentModule';
+import { buildExchangeRatesRoutes } from '@/modules/exchangeRates/exchangeRates.routes';
+import { createReservadaExchangeRates } from '@/modules/exchangeRates/exchangeRatesModule';
 import { buildLinkHubHttp, createReservadaLinkHubModule } from '@/modules/linkHub/linkHubModule';
 import { buildCustomerActivityRoutes } from '@/modules/customers/customerActivity.routes';
 import { buildWhatsAppConnectionRoutes } from '@/modules/whatsapp/whatsappConnection.routes';
@@ -123,6 +125,7 @@ import { buildStayRulesRoutes } from '@/modules/stayRules/stayRules.routes';
 import { buildBirthdaySuggestionsRoutes } from '@/modules/reservations/birthdaySuggestions.routes';
 import { ReservationsService } from '@/modules/reservations/reservations.service';
 import type { ContentModule } from '@adatechnology/content-module';
+import type { ExchangeRatesRefreshJob } from '@adatechnology/exchange-rates-module';
 import type { LinkHubModule } from '@adatechnology/link-hub-module';
 import type { CustomerModule } from '@adatechnology/customer-module';
 import type { UserModule } from '@adatechnology/user-module';
@@ -195,6 +198,7 @@ export type Application = {
     // The same payloads the public routes answer (site-config, site, showcase), for the static handler to write into the page.
     readonly loadSiteBootstrap: (tenant: Tenant, locale?: SiteLocale) => Promise<SiteBootstrap>;
     readonly translationsService: TranslationsService;
+    readonly exchangeRatesJob: ExchangeRatesRefreshJob | undefined;
   };
 };
 
@@ -223,6 +227,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const catalog = createReservadaCatalogModule(database);
   const content = createReservadaContentModule({ database, environment });
   const linkHub = createReservadaLinkHubModule(database);
+  const exchangeRates = createReservadaExchangeRates({ database, providerName: environment.EXCHANGE_RATES_PROVIDER, ...(params.now ? { now: params.now } : {}) });
   const packagesService = new PackagesService(catalog);
   const addonsService = new AddonsService(catalog);
   const resourcesService = new BookableResourcesService(database);
@@ -343,6 +348,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildBirthdaySuggestionsRoutes({ tenantsService }),
     ...buildSuggestionsRoutes({ suggestions }),
     ...buildVisitsRoutes({ visits: visitsService, tenantsService }),
+    ...buildExchangeRatesRoutes({ exchangeRates, tenantsService }),
     ...buildTranslationsRoutes({
       translations: translationsService, tenantsService, provider: createTranslationProvider(environment.TRANSLATION_PROVIDER),
       sources: { packagesService, menuItemsService, addonsService, botSettings, stayRules },
@@ -408,7 +414,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     return { config, site, ...(showcase ? { showcase } : {}) };
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

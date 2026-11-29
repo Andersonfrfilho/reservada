@@ -33,5 +33,12 @@
     "GUEST_ACTIVATION_REQUIRED": "Confirm your email and mobile number to do this. The step is at the top of your account."
   },
   "priceOnRequest": "On request",
-  "timeRange": "{opensAt} to {closesAt}"
+  "timeRange": "{opensAt} to {closesAt}",
+  "price": {
+    "approxTip": "Approximate conversion at the {source} rate of {date} ({oneUnit} = {rate}). Payment is charged in Brazilian reais (BRL).",
+    "sources": {
+      "bcbPtax": "Banco Central do Brasil",
+      "frankfurter": "European Central Bank"
+    }
+  }
 }

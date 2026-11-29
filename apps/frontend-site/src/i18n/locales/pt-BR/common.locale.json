@@ -33,5 +33,12 @@
     "GUEST_ACTIVATION_REQUIRED": "Confirme seu e-mail e seu celular para fazer isso. A etapa está no topo da sua conta."
   },
   "priceOnRequest": "Sob consulta",
-  "timeRange": "{opensAt} às {closesAt}"
+  "timeRange": "{opensAt} às {closesAt}",
+  "price": {
+    "approxTip": "Conversão aproximada pela cotação do {source} de {date} ({oneUnit} = {rate}). O pagamento é cobrado em reais (BRL).",
+    "sources": {
+      "bcbPtax": "Banco Central do Brasil",
+      "frankfurter": "Banco Central Europeu"
+    }
+  }
 }

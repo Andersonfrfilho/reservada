@@ -33,5 +33,12 @@
     "GUEST_ACTIVATION_REQUIRED": "Confirma tu correo y tu celular para hacer esto. El paso está en la parte superior de tu cuenta."
   },
   "priceOnRequest": "Consultar precio",
-  "timeRange": "{opensAt} a {closesAt}"
+  "timeRange": "{opensAt} a {closesAt}",
+  "price": {
+    "approxTip": "Conversión aproximada a la cotización de {source} del {date} ({oneUnit} = {rate}). El cobro se hace en reales brasileños (BRL).",
+    "sources": {
+      "bcbPtax": "Banco Central de Brasil",
+      "frankfurter": "Banco Central Europeo"
+    }
+  }
 }

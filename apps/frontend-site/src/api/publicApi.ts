@@ -38,6 +38,7 @@ export const publicApi = {
     basePath().then((base) => request<MenuSections>(`${base}/menu?date=${params.date}&time=${params.time}`)),
   fetchBookedRanges: (params: { readonly packageId: string; readonly from: string; readonly to: string }): Promise<{ readonly ranges: readonly BookedRange[] }> =>
     basePath().then((base) => request<{ ranges: readonly BookedRange[] }>(`${base}/packages/${encodeURIComponent(params.packageId)}/booked-dates?from=${params.from}&to=${params.to}`)),
+  fetchExchangeRates: (): Promise<unknown> => basePath().then((base) => request<unknown>(`${base}/exchange-rates`)),
   fetchStayCalendar: (): Promise<StayCalendar> => basePath().then((base) => request<StayCalendar>(`${base}/stay-calendar`)),
   fetchOccupiedPackageIds: (params: { readonly from: string; readonly to: string }): Promise<{ readonly packageIds: readonly string[] }> =>
     basePath().then((base) => request<{ packageIds: readonly string[] }>(`${base}/occupied-packages?from=${params.from}&to=${params.to}`)),

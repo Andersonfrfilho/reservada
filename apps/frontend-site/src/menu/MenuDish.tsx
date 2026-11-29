@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 
 import { t } from '../i18n/messages';
 import { PhotoImage } from '../showcase/components/PhotoImage';
-import { formatBrl } from '../showcase/buildOffers';
 import type { OfferMenuItem } from '../showcase/offer.types';
+import { Price } from '../showcase/components/Price';
 
 type MenuDishProps = { readonly dish: OfferMenuItem; readonly hasPhotoColumn: boolean };
 
@@ -17,7 +17,7 @@ export function MenuDish({ dish, hasPhotoColumn }: MenuDishProps): ReactNode {
         {dish.description !== '' && <p>{dish.description}</p>}
         {dish.accompaniments !== '' && <p className="table-menu-accompaniments">{t('menu.accompanies', { items: dish.accompaniments })}</p>}
       </div>
-      <span className="table-menu-price">{dish.priceCents > 0 ? formatBrl(dish.priceCents) : t('menu.onRequest')}</span>
+      <span className="table-menu-price">{dish.priceCents > 0 ? <Price cents={dish.priceCents} /> : t('menu.onRequest')}</span>
     </li>
   );
 }

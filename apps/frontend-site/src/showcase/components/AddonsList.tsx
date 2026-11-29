@@ -9,6 +9,7 @@ import { Icon } from './Icon';
 import { useAddons } from '../ShowcaseContext';
 
 import '@adatechnology/content-ui/styles.css';
+import { Price } from './Price';
 
 // "Opcionais" of a package page, grouped the way the company grouped them ("Opcionais · Comemorações"); an add-on tied to an occasion says which.
 export function AddonsList({ offer }: { readonly offer: Offer }): ReactNode {
@@ -24,7 +25,7 @@ export function AddonsList({ offer }: { readonly offer: Offer }): ReactNode {
           <ul className="addon-list">
             {group.addons.map((addon) => (
               <li key={addon.id}>
-                <div className="addon-head"><strong>{addon.name}</strong><span className="addon-price">{describeSiteAddonPrice(addon)}</span></div>
+                <div className="addon-head"><strong>{addon.name}</strong><span className="addon-price">{addon.priceCents === null ? describeSiteAddonPrice(addon) : <Price cents={addon.priceCents} />}</span></div>
                 {addon.description !== '' && <MarkdownContent markdown={addon.description} headingLevelOffset={3} className="addon-prose" />}
                 {addon.rules.items.length > 0 && <ul className="detail-list">{addon.rules.items.map((item) => <li key={item}><Icon name="check-circle" /><span>{item}</span></li>)}</ul>}
                 {addon.rules.occasionKinds.length > 0 && <p className="booking-hint"><Icon name="party" />{t('booking.addons.occasionNote')}</p>}

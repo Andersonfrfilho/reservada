@@ -13,6 +13,7 @@ const WEEKEND_PACKAGE_NIGHTS = 2;
 export type StayPricing = {
   readonly caption: string;
   readonly value: string;
+  readonly cents?: number;
   readonly note: string;
   readonly action: 'book' | 'quote';
 };
@@ -33,7 +34,7 @@ function priceByRules(params: { readonly offer: Offer; readonly checkIn: Date; r
   const pricing = resolution?.pricing ?? details.pricing;
   if (pricing.mode === 'fixed') return undefined;
   const lowest = lowestPriceCents({ pricing, basePriceCents: params.offer.priceCents ?? null });
-  return lowest === null ? undefined : { caption: t('landing.pricing.from'), value: formatBrl(lowest), note: t('landing.pricing.finalConfirmed'), action: 'book' };
+  return lowest === null ? undefined : { caption: t('landing.pricing.from'), value: formatBrl(lowest), cents: lowest, note: t('landing.pricing.finalConfirmed'), action: 'book' };
 }
 
 export function priceStay(params: { readonly offer: Offer; readonly checkIn: Date; readonly checkOut: Date; readonly calendar?: StayCalendar }): StayPricing {
@@ -45,17 +46,17 @@ export function priceStay(params: { readonly offer: Offer; readonly checkIn: Dat
   if (baseNights !== null && offer.priceCents !== undefined) {
     // A season can lengthen the fixed stay (arrive Wednesday, leave Sunday): the package price goes pro rata per night.
     const nights = resolveOfferStay({ offer, calendar, date: checkIn })?.rules.nights ?? baseNights;
-    if (nights !== baseNights) return { caption: t('landing.pricing.stayOfNights', { nights }), value: formatBrl(Math.round((offer.priceCents * nights) / baseNights)), note: t('landing.pricing.finalConfirmed'), action: 'book' };
-    return { caption: t('landing.pricing.package'), value: formatBrl(offer.priceCents), note: offer.prices[0]?.note ?? '', action: 'book' };
+    if (nights !== baseNights) return { caption: t('landing.pricing.stayOfNights', { nights }), value: formatBrl(Math.round((offer.priceCents * nights) / baseNights)), cents: Math.round((offer.priceCents * nights) / baseNights), note: t('landing.pricing.finalConfirmed'), action: 'book' };
+    return { caption: t('landing.pricing.package'), value: formatBrl(offer.priceCents), cents: offer.priceCents, note: offer.prices[0]?.note ?? '', action: 'book' };
   }
   const nights = diffInDays(checkIn, checkOut);
   const listPrice = offer.priceCents;
   if (offer.isPerNight && listPrice !== undefined) {
-    return { caption: t('landing.pricing.nightlyFrom'), value: formatBrl(listPrice), note: t('landing.pricing.finalConfirmed'), action: 'book' };
+    return { caption: t('landing.pricing.nightlyFrom'), value: formatBrl(listPrice), cents: listPrice, note: t('landing.pricing.finalConfirmed'), action: 'book' };
   }
   const isWeekendPackage = checkIn.getDay() === FRIDAY && nights === WEEKEND_PACKAGE_NIGHTS;
   if (isWeekendPackage && listPrice !== undefined) {
-    return { caption: t('landing.pricing.weekendPackage'), value: formatBrl(listPrice), note: offer.prices[0]?.note ?? '', action: 'book' };
+    return { caption: t('landing.pricing.weekendPackage'), value: formatBrl(listPrice), cents: listPrice, note: offer.prices[0]?.note ?? '', action: 'book' };
   }
   return { caption: t('landing.pricing.forTheseDates'), value: t('landing.pricing.onRequest'), note: t('landing.pricing.soldAsWeekend'), action: 'quote' };
 }

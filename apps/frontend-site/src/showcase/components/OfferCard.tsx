@@ -11,6 +11,7 @@ import { Icon } from './Icon';
 import { OfferPrimaryAction } from './OfferPrimaryAction';
 import { PillList } from './PillList';
 import { WhatsAppAlt } from './WhatsAppAlt';
+import { Price } from './Price';
 
 const MAX_CARD_PILLS = 4;
 
@@ -31,7 +32,7 @@ export function OfferCard({ offer, variant, isHighlighted = false }: OfferCardPr
         {offer.kind !== 'restaurant' && <AddonsLine offer={offer} />}
         <div className="offer-foot">
           {price !== undefined && (
-            <p className="offer-price"><small>{price.label}</small><strong>{price.value}</strong><span>{price.note}</span></p>
+            <p className="offer-price"><small>{price.label}</small><strong>{price.cents === undefined ? price.value : <Price cents={price.cents} />}</strong><span>{price.note}</span></p>
           )}
           {offer.kind !== 'restaurant' && <CampaignOfferPrice priceCents={offer.priceCents} />}
           <div className="offer-actions">

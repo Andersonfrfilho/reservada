@@ -2,9 +2,9 @@
 import type { ReactNode } from 'react';
 
 import { t } from '../../i18n/messages';
-import { formatBrl } from '../buildOffers';
 import type { OfferMenuSection } from '../offer.types';
 import { Icon } from './Icon';
+import { Price } from './Price';
 
 export function RestaurantMenu({ sections }: { readonly sections: readonly OfferMenuSection[] }): ReactNode {
   if (sections.length === 0) {
@@ -19,7 +19,7 @@ export function RestaurantMenu({ sections }: { readonly sections: readonly Offer
             {section.items.map((dish) => (
               <li key={dish.id}>
                 <span className="menu-dish"><strong>{dish.name}</strong>{dish.description !== '' && <small>{dish.description}</small>}{dish.accompaniments !== '' && <small className="menu-accompaniments">{t('offers.restaurant.accompanies', { items: dish.accompaniments })}</small>}</span>
-                <span className="menu-price">{formatBrl(dish.priceCents)}</span>
+                <span className="menu-price"><Price cents={dish.priceCents} /></span>
               </li>
             ))}
           </ul>

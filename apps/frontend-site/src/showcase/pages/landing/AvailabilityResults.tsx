@@ -14,6 +14,7 @@ import type { Offer } from '../../offer.types';
 import { formatDayMonth, formatGuestsLabel, toIso } from '../../stayDates';
 import { CampaignOfferPrice } from '../../../campaign/CampaignOfferPrice';
 import { priceStay } from './availabilityPricing';
+import { Price } from '../../components/Price';
 
 const MAX_CARD_PILLS = 4;
 const MAX_STAGGER_INDEX = 5;
@@ -67,7 +68,7 @@ export function AvailabilityResults({ offers, range, adults, childCount, occupie
               <p className="offer-summary offer-summary-short">{offer.summary}</p>
               <PillList pills={offer.pills} maxVisible={MAX_CARD_PILLS} />
               <div className="offer-foot">
-                <p className="offer-price"><small>{pricing.caption}</small><strong>{pricing.value}</strong><span>{pricing.note}</span></p>
+                <p className="offer-price"><small>{pricing.caption}</small><strong>{pricing.cents === undefined ? pricing.value : <Price cents={pricing.cents} />}</strong><span>{pricing.note}</span></p>
                 {pricing.action === 'book' && <CampaignOfferPrice priceCents={offer.priceCents} />}
                 <div className="offer-actions">
                   <button type="button" className="btn btn-primary btn-small" onClick={() => (pricing.action === 'book'

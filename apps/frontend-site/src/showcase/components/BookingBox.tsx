@@ -12,6 +12,7 @@ import { Icon } from './Icon';
 import { OfferPrimaryAction } from './OfferPrimaryAction';
 import { PaymentInfo } from './PaymentInfo';
 import { WhatsAppAlt } from './WhatsAppAlt';
+import { Price } from './Price';
 
 // the prototype bookingHtml.
 export function BookingBox({ offer }: { readonly offer: Offer }): ReactNode {
@@ -21,7 +22,7 @@ export function BookingBox({ offer }: { readonly offer: Offer }): ReactNode {
     <aside className="booking-box" aria-label={t('showcase.booking.pricesLabel')}>
       <ul className="price-list">
         {offer.prices.map((price) => (
-          <li key={`${price.label}-${price.value}`}><span>{price.label}<small>{price.note}</small></span><strong>{price.value}</strong></li>
+          <li key={`${price.label}-${price.value}`}><span>{price.label}<small>{price.note}</small></span><strong>{price.cents === undefined ? price.value : <Price cents={price.cents} />}</strong></li>
         ))}
       </ul>
       {offer.kind !== 'restaurant' && <CampaignOfferPrice priceCents={offer.priceCents} />}

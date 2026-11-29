@@ -10,6 +10,7 @@
   "dependencies": {
     "@adatechnology/content-contracts": "0.2.0",
     "@adatechnology/content-ui": "0.4.0",
+    "@adatechnology/exchange-rates-contracts": "0.1.0",
     "@adatechnology/link-hub-contracts": "0.1.0",
     "@adatechnology/link-hub-ui": "0.1.0",
     "@adatechnology/document-intake": "0.2.0",

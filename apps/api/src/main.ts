@@ -36,6 +36,7 @@ const application = createApplication({
 });
 await application.initialize();
 application.services.certificateExpiryCheck.start();
+application.services.exchangeRatesJob?.start();
 const { tenantsService, mediaStore } = application.services;
 async function loadTenantFavicon(): Promise<TenantMedia | undefined> {
   const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);

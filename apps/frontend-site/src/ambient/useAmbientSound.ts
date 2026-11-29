@@ -1,13 +1,20 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { AUTO_START_VOLUME_STEP, decideFirstGesture } from './autoStart';
+import { createAmbientPlayer } from './ambientPlayer';
 import { createAmbientSynth, type AmbientSynth } from './ambientSynth';
+import { createAmbientTrack } from './ambientTrack';
 
 const STORAGE_KEY = 'reservada.ambientSound';
 export const VOLUME_STEPS = 5;
 const DEFAULT_VOLUME_STEP = 3;
 
 type StoredChoice = { readonly isOn: boolean; readonly volumeStep: number };
+
+function hasStoredChoice(): boolean {
+  try { return window.localStorage.getItem(STORAGE_KEY) !== null; } catch { return false; }
+}
 
 function readChoice(): StoredChoice {
   try {
@@ -32,19 +39,21 @@ export type AmbientSound = {
   readonly readRms: () => number;
 };
 
-// Plays only after a click. A visitor who left it on gets it back at the first touch of the next visit, because browsers block sound before one.
-export function useAmbientSound(): AmbientSound {
+// Plays only after a gesture (a click on the button, or the first touch/key of the visit when the company asks for a soft auto-start). A visitor who left it on gets it back at the first touch of the next visit, because browsers block sound before one.
+export function useAmbientSound(params: { readonly audioUrl: string | null | undefined; readonly startsAutomatically: boolean }): AmbientSound {
+  const { audioUrl, startsAutomatically } = params;
   const synthRef = useRef<AmbientSynth | undefined>(undefined);
   const [choice, setChoice] = useState<StoredChoice>(readChoice);
   const [isPlaying, setIsPlaying] = useState(false);
+  const hadStoredChoiceRef = useRef(hasStoredChoice());
   const isOnRef = useRef(choice.isOn);
   const volumeStepRef = useRef(choice.volumeStep);
 
   const play = useCallback((volumeStep: number): void => {
-    synthRef.current ??= createAmbientSynth();
+    synthRef.current ??= createAmbientPlayer({ audioUrl, createTrack: (onFailure) => createAmbientTrack({ url: audioUrl ?? '', onFailure }), createSynth: createAmbientSynth });
     synthRef.current.setVolume(volumeStep / VOLUME_STEPS);
     synthRef.current.start().then(() => setIsPlaying(true), () => setIsPlaying(false));
-  }, []);
+  }, [audioUrl]);
 
   const pause = useCallback((): void => {
     synthRef.current?.stop();
@@ -58,11 +67,24 @@ export function useAmbientSound(): AmbientSound {
   }, [choice]);
 
   useEffect(() => {
-    const resume = (): void => { if (isOnRef.current && synthRef.current === undefined) play(volumeStepRef.current); };
-    window.addEventListener('pointerdown', resume, { once: true });
-    window.addEventListener('keydown', resume, { once: true });
-    return () => { window.removeEventListener('pointerdown', resume); window.removeEventListener('keydown', resume); };
-  }, [play]);
+    const gestures = ['pointerdown', 'keydown', 'touchstart'] as const;
+    function disarm(): void { for (const gesture of gestures) window.removeEventListener(gesture, handleGesture); }
+    function handleGesture(event: Event): void {
+      if (synthRef.current !== undefined) { disarm(); return; }
+      // A press on the sound button is the visitor's own choice; its click handles it.
+      if (event.target instanceof Element && event.target.closest('.ambient-sound')) return;
+      const action = decideFirstGesture({ isOn: isOnRef.current, hasStoredChoice: hadStoredChoiceRef.current, startsAutomatically, pathname: window.location.pathname });
+      if (action === 'wait') return;
+      disarm();
+      if (action === 'resume') play(volumeStepRef.current);
+      if (action === 'auto-start') {
+        setChoice({ isOn: true, volumeStep: AUTO_START_VOLUME_STEP });
+        play(AUTO_START_VOLUME_STEP);
+      }
+    }
+    for (const gesture of gestures) window.addEventListener(gesture, handleGesture, { passive: true });
+    return disarm;
+  }, [play, startsAutomatically]);
 
   useEffect(() => {
     function handleVisibility(): void {

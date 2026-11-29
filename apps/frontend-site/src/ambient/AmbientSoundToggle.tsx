@@ -6,8 +6,8 @@ import { Icon } from '../showcase/components/Icon';
 import { AmbientMotion } from './AmbientMotion';
 import { useAmbientSound, VOLUME_STEPS } from './useAmbientSound';
 
-function AmbientSoundControls({ isAnimated }: { readonly isAnimated: boolean }): ReactNode {
-  const { isPlaying, volumeStep, toggle, changeVolume, readRms } = useAmbientSound();
+function AmbientSoundControls({ isAnimated, audioUrl, startsAutomatically }: { readonly isAnimated: boolean; readonly audioUrl: string | null | undefined; readonly startsAutomatically: boolean }): ReactNode {
+  const { isPlaying, volumeStep, toggle, changeVolume, readRms } = useAmbientSound({ audioUrl, startsAutomatically });
   return (
     <>
     <AmbientMotion isActive={isPlaying && isAnimated} readRms={readRms} />
@@ -32,5 +32,5 @@ function AmbientSoundControls({ isAnimated }: { readonly isAnimated: boolean }):
 export function AmbientSoundToggle(): ReactNode {
   const { ambientSound } = useSitePresentation();
   if (ambientSound?.isEnabled !== true) return null;
-  return <AmbientSoundControls isAnimated={ambientSound.isAnimated !== false} />;
+  return <AmbientSoundControls isAnimated={ambientSound.isAnimated !== false} audioUrl={ambientSound.audioUrl} startsAutomatically={ambientSound.startsAutomatically === true} />;
 }

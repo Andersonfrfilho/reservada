@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 
+import { createRmsReader } from './rmsReader';
+
 // A soft nature ambience made on the fly with the Web Audio API (no audio file): wind and a stream of filtered noise, plus bird chirps now and then.
 export type AmbientSynth = {
   readonly start: () => Promise<void>;
@@ -74,7 +76,7 @@ export function createAmbientSynth(): AmbientSynth {
   let master: GainNode | undefined;
   let bus: GainNode | undefined;
   let analyser: AnalyserNode | undefined;
-  let samples: Float32Array<ArrayBuffer> | undefined;
+  let readLevel: (() => number) | undefined;
   let chirpTimer: number | undefined;
   let volume = 0.6;
 
@@ -94,7 +96,7 @@ export function createAmbientSynth(): AmbientSynth {
     bus.connect(master);
     analyser = context.createAnalyser();
     analyser.fftSize = 1024;
-    samples = new Float32Array(analyser.fftSize);
+    readLevel = createRmsReader(analyser);
     bus.connect(analyser);
     const wind = context.createBiquadFilter();
     wind.type = 'lowpass';
@@ -132,13 +134,7 @@ export function createAmbientSynth(): AmbientSynth {
       volume = next;
       if (context !== undefined && master !== undefined && master.gain.value > 0) fadeTo(volume * MASTER_GAIN);
     },
-    readRms() {
-      if (analyser === undefined || samples === undefined) return 0;
-      analyser.getFloatTimeDomainData(samples);
-      let sum = 0;
-      for (const sample of samples) sum += sample * sample;
-      return Math.sqrt(sum / samples.length);
-    },
+    readRms: () => readLevel?.() ?? 0,
     dispose() {
       window.clearTimeout(chirpTimer);
       void context?.close();
@@ -146,6 +142,7 @@ export function createAmbientSynth(): AmbientSynth {
       master = undefined;
       bus = undefined;
       analyser = undefined;
+      readLevel = undefined;
     },
   };
 }

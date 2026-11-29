@@ -13,6 +13,7 @@ import { Field, Toggle } from '@/ui/Field';
 import { Icon } from '@/ui/Icon';
 import { PhotoEditorDialog, resultToFile } from '@/ui/PhotoEditorDialog';
 import { FilePicker } from '@/ui/FilePicker';
+import { AssistantFigureSection } from './AssistantFigureSection';
 import { ErrorState, LoadingState } from '@/ui/StateViews';
 import { useToast } from '@/ui/Toast';
 
@@ -119,7 +120,7 @@ export function WelcomeStickerTab(): ReactNode {
   const sticker = resource.data;
   if (!sticker) return null;
 
-  const handleChange = (change: Partial<Pick<WelcomeSticker, 'isEnabled' | 'sendMode' | 'style' | 'assistantName'>>): void => {
+  const handleChange = (change: Partial<Pick<WelcomeSticker, 'isEnabled' | 'sendMode' | 'style' | 'assistantName' | 'isFabPeekEnabled'>>): void => {
     void run(() => saveWelcomeSticker({ isEnabled: sticker.isEnabled, sendMode: sticker.sendMode, style: sticker.style, ...change }), 'Figurinha atualizada.');
   };
 
@@ -131,10 +132,19 @@ export function WelcomeStickerTab(): ReactNode {
     }, file ? 'Avatar atualizado.' : 'Avatar removido.');
   };
 
+  const handleFigure = (file: File | undefined): void => {
+    void run(async () => {
+      if (file) await uploadBrandImage({ slot: 'assistantFigure', file });
+      else await removeBrandImage('assistantFigure');
+      return getWelcomeSticker();
+    }, file ? 'Figura atualizada.' : 'Figura removida.');
+  };
+
   return (
     <section className="card sticker-settings" aria-labelledby="sticker-title">
       <div>
         <AssistantSection key={sticker.assistantName} sticker={sticker} isBusy={isBusy} onNameSave={(assistantName) => handleChange({ assistantName })} onAvatarChange={handleAvatar} />
+        <AssistantFigureSection sticker={sticker} isBusy={isBusy} onFigureChange={handleFigure} onPeekChange={(isFabPeekEnabled) => handleChange({ isFabPeekEnabled })} />
         <h2 id="sticker-title">Figurinha de boas-vindas</h2>
         <p>O robô manda uma figurinha com a marca da empresa logo antes da mensagem de boas-vindas.</p>
         <Toggle label="Enviar figurinha de boas-vindas" isChecked={sticker.isEnabled} isDisabled={isBusy} onChange={(isEnabled) => handleChange({ isEnabled })} />

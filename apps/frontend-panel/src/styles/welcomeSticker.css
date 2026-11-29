@@ -23,3 +23,5 @@
 
 /* The assistant avatar is shown round, as the sticker will draw it. */
 .assistant-avatar-thumb .brand-preview, .assistant-avatar-thumb img, .sticker-settings [data-slot="assistantAvatar"] img { border-radius: 50%; }
+.sticker-settings [data-slot="assistantFigure"] { display: grid; grid-template: 100% / 100%; place-items: center; height: 160px; overflow: hidden; padding: 8px; border-radius: 10px; background: var(--surface); }
+.sticker-settings [data-slot="assistantFigure"] img { width: 100%; height: 100%; object-fit: contain; }

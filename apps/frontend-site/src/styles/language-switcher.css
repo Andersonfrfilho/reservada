@@ -3,7 +3,9 @@
 .showcase .language-switcher-trigger:hover, .showcase .language-switcher-trigger[aria-expanded="true"] { border-color: var(--line); background: var(--teal-tint); color: var(--teal-deep); }
 .showcase .language-switcher-trigger:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 2px; }
 .showcase .language-switcher-trigger .icon { width: 18px; height: 18px; }
-.language-list li[lang="zh-CN"] { font-family: var(--font-cjk, inherit); }
+.language-flag { flex: none; width: 21px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); overflow: hidden; }
+.language-list li .language-flag { margin-right: 2px; }
+.language-list li[lang="zh-CN"], .language-switcher-trigger:lang(zh-CN) { font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
 @media (max-width: 860px) { .showcase .site-nav .language-switcher { display: none; } }
 .showcase .nav-sheet .language-switcher { margin-top: 12px; }
 .language-suggestion { position: fixed; z-index: 950; left: 16px; bottom: 16px; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); padding: 6px 6px 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface, #fff); color: var(--ink); box-shadow: 0 8px 24px rgba(13, 74, 76, 0.16); font-size: 0.92rem; }

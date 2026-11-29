@@ -8,6 +8,8 @@ import { useAnchoredPosition } from '../showcase/popover/useAnchoredPosition';
 import { Icon } from '../showcase/components/Icon';
 import '../styles/language-switcher.css';
 import { CURRENT_LOCALE } from './currentLocale';
+import { LanguageFlag } from './LanguageFlag';
+import { useCjkLabelFont } from './useCjkLabelFont';
 import { switchLocale } from './localeChoice';
 import { t } from './messages';
 
@@ -24,6 +26,7 @@ export function LanguageSwitcher({ id, className }: LanguageSwitcherProps): Reac
   const currentIndex = SITE_LOCALES.indexOf(CURRENT_LOCALE);
   const [activeIndex, setActiveIndex] = useState(currentIndex);
   const listId = `${id}-list`;
+  useCjkLabelFont();
 
   useEffect(() => {
     if (popover.isOpen) listRef.current?.focus();
@@ -56,7 +59,7 @@ export function LanguageSwitcher({ id, className }: LanguageSwitcherProps): Reac
       <button type="button" className="language-switcher-trigger" id={id} ref={triggerRef} aria-haspopup="listbox" aria-expanded={popover.isOpen} aria-controls={listId}
         aria-label={t('i18n.switcher.label', { language: LOCALE_NATIVE_NAMES[CURRENT_LOCALE] })} data-tip={t('i18n.switcher.tip')}
         onClick={() => { setActiveIndex(currentIndex); popover.toggle(); }}>
-        <Icon name="globe" /><span>{LOCALE_SHORT_CODES[CURRENT_LOCALE]}</span>
+        <LanguageFlag locale={CURRENT_LOCALE} /><span>{LOCALE_SHORT_CODES[CURRENT_LOCALE]}</span>
       </button>
       {popover.isOpen ? (
         <PopoverPortal anchorRef={triggerRef}>
@@ -66,7 +69,7 @@ export function LanguageSwitcher({ id, className }: LanguageSwitcherProps): Reac
               {SITE_LOCALES.map((locale, index) => (
                 <li key={locale} role="option" id={`${listId}-${index}`} lang={locale} aria-selected={locale === CURRENT_LOCALE} className={index === activeIndex ? 'is-active' : undefined}
                   onClick={() => choose(locale)} onMouseMove={() => setActiveIndex(index)}>
-                  <Icon name="check" /><span>{LOCALE_NATIVE_NAMES[locale]}</span>
+                  <Icon name="check" /><LanguageFlag locale={locale} /><span>{LOCALE_NATIVE_NAMES[locale]}</span>
                 </li>
               ))}
             </ul>

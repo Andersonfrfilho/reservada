@@ -23,8 +23,6 @@ export const BOOKING_TEXT_PT = {
   'stay.rules.profileNoChildren': 'sem crianças',
   'stay.rules.profileWithPet': 'com pet',
   'stay.rules.profileNoMatch': 'Para essa composição, fale com a equipe',
-  'stay.rules.profileExtraAdults': '{count, plural, =1 {+ 1 adulto extra} other {+ # adultos extras}}',
-  'stay.rules.profileExtraChildren': '{count, plural, =1 {+ 1 criança extra} other {+ # crianças extras}}',
   'stay.rules.startOnlyLodging': 'A entrada do pacote {packageName} é só em: {weekdays}',
   'stay.rules.startOnlyEvent': 'O evento do pacote {packageName} é só em: {weekdays}',
   'stay.rules.startOnlyInSeasonLodging': 'Em {seasonName}, a entrada do pacote {packageName} é só em: {weekdays}',

@@ -8,7 +8,7 @@ import { Icon } from '@/ui/Icon';
 
 import { MoneyInput } from './MoneyInput';
 import { defaultMatch, ProfileMatchFields } from './ProfileMatchFields';
-import { ExtraPersonFields } from './ExtraPersonFields';
+import { CompositionFields } from './CompositionFields';
 import { WeekdayToggles } from './WeekdayToggles';
 
 const MAXIMUM_BANDS = 7;
@@ -67,7 +67,7 @@ export function PricingSection({ item, pricing, onChange }: PricingSectionProps)
               <button type="button" className="btn btn-secondary btn-small item-remove" aria-label={`Remover perfil ${profile.label}`} onClick={() => onChange({ ...pricing, profiles: pricing.profiles.filter((_entry, position) => position !== index) })}><Icon name="trash" />Remover</button>
             </div>
           ))}
-          {isAutomatic ? <ExtraPersonFields pricing={pricing} onChange={onChange} /> : null}
+          <CompositionFields pricing={pricing} onChange={onChange} />
           {pricing.profiles.length < MAXIMUM_PROFILES ? (
             <button type="button" className="btn btn-secondary btn-small" onClick={() => onChange({ ...pricing, profiles: [...pricing.profiles, { key: profileKeyOf(`perfil ${pricing.profiles.length + 1}`, pricing.profiles.map((entry) => entry.key)), label: `Perfil ${pricing.profiles.length + 1}`, priceCents: 0, ...(isAutomatic ? { match: defaultMatch() } : {}) }] })}><Icon name="plus" />Adicionar perfil</button>
           ) : null}

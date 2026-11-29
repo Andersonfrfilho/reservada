@@ -9,7 +9,7 @@ import { isValidCpf, maskCpf } from '../../lib/cpf';
 import { focusNext } from '../../lib/focusNext';
 import { maskPhone } from '../../lib/phoneMask';
 import type { BookingRequest } from '../BookingContext';
-import { canAskAboutPet, describeProfileExtras, hasAutomaticProfiles, quoteProfile } from '../../../../api/src/shared/booking/packageBookingRules';
+import { canAskAboutPet, hasAutomaticProfiles, quoteProfile } from '../../../../api/src/shared/booking/packageBookingRules';
 import { formatBrl } from '../buildOffers';
 import { useStayCalendar } from '../hooks/useStayCalendar';
 import { crossesBlockedDays } from '../bookedNights';
@@ -66,7 +66,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   const blockedDays = useBookedDays(values.packageId === '' ? undefined : values.packageId);
   const stayCalendar = useStayCalendar();
   const startRule = buildStartRule({ offer: selected, blocked: blockedDays, calendar: stayCalendar });
-  form.setPartyLimits({ minimum: selected?.details?.booking.minGuests ?? undefined, maximum: selected?.details?.booking.maxGuests ?? (selected !== undefined && selected.capacity > 0 ? selected.capacity : undefined) });
+  form.setPartyLimits({ minimum: selected?.details?.booking.allowsSmallerParty === true ? undefined : selected?.details?.booking.minGuests ?? undefined, maximum: selected?.details?.booking.maxGuests ?? (selected !== undefined && selected.capacity > 0 ? selected.capacity : undefined) });
   const pricing = selected?.details?.pricing;
   form.setPricing(pricing);
   const isAutomatic = pricing !== undefined && hasAutomaticProfiles(pricing);
@@ -157,14 +157,14 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                       <SelectMenu id="portalPriceOption" label={t('reservation.preReservation.option')} value={values.priceOptionKey} options={profiles.map((profile) => ({ id: profile.key, label: `${profile.label} · ${formatBrl(profile.priceCents)}` }))} onChange={(key) => form.setField('priceOptionKey', key)} />
                     </PortalField>
                   )}
-                  <PartyFields idPrefix="res" party={form.partyState.party} errors={form.partyState.partyErrors} limits={{ minimum: selected?.details?.booking.minGuests ?? undefined, maximum: selected?.details?.booking.maxGuests ?? (selected !== undefined && selected.capacity > 0 ? selected.capacity : undefined) }} onChange={form.partyState.setParty} />
+                  <PartyFields idPrefix="res" party={form.partyState.party} errors={form.partyState.partyErrors} limits={{ minimum: selected?.details?.booking.allowsSmallerParty === true ? undefined : selected?.details?.booking.minGuests ?? undefined, maximum: selected?.details?.booking.maxGuests ?? (selected !== undefined && selected.capacity > 0 ? selected.capacity : undefined) }} onChange={form.partyState.setParty} />
                   {isAutomatic && (
                     <div className="profile-choice">
                       {canAskAboutPet({ pricing, party }) && <CribSwitch id="resPet" label={t('reservation.preReservation.bringingPet')} isOn={values.hasPet} onChange={(isOn) => form.setField('hasPet', isOn)} />}
-                      <p className="portal-note" role="status"><Icon name={automaticProfile === undefined ? 'x-circle' : 'heart'} /><span>{automaticProfile === undefined ? t('stay.rules.profileNoMatch') : <>{t('reservation.preReservation.option')}: <strong>{automaticProfile.label}</strong>{automaticQuote !== undefined && automaticQuote.extraCents > 0 ? ` ${describeProfileExtras({ quote: automaticQuote, translate: t })}` : ''} · {formatBrl(automaticProfile.priceCents + (automaticQuote?.extraCents ?? 0))}</>}</span></p>
+                      <p className="portal-note" role="status"><Icon name={automaticProfile === undefined ? 'x-circle' : 'heart'} /><span>{automaticProfile === undefined ? t('stay.rules.profileNoMatch') : <>{t('reservation.preReservation.option')}: <strong>{automaticProfile.label}</strong>{' '}· {formatBrl(automaticProfile.priceCents)}</>}</span></p>
                     </div>
                   )}
-                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={isAutomatic ? automaticProfile?.key ?? '' : values.priceOptionKey} extraCents={automaticQuote?.extraCents ?? 0} extraNote={automaticQuote === undefined ? '' : describeProfileExtras({ quote: automaticQuote, translate: t })} discountPercent={couponPercent} />
+                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={isAutomatic ? automaticProfile?.key ?? '' : values.priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} discountPercent={couponPercent} />
                   <CompanionsAccordion idPrefix="res" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={values.isCompany} months={form.partyState.party.months} onChange={form.partyState.setDrafts} />
                   <AddonFields idPrefix="res" welcome={form.partyState.welcome} onChange={form.partyState.setWelcome} category={values.kind} packageId={values.packageId} checkIn={values.checkIn} />
                   <WelcomeFields idPrefix="res" welcome={form.partyState.welcome} errors={form.partyState.welcomeErrors} onChange={form.partyState.setWelcome} />

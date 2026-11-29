@@ -71,7 +71,7 @@ export async function clearCompanyMedia(params: { readonly context: TestContext;
   const { context, token } = params;
   const photos = dataOf<Record<'hero' | 'gallery', { id: string }[]>>((await context.request({ method: 'GET', path: '/v1/settings/photos', token })).body);
   await Promise.all((['hero', 'gallery'] as const).flatMap((kind) => photos[kind].map((photo) => context.request({ method: 'DELETE', path: `/v1/settings/photos/${kind}/${photo.id}`, token }))));
-  await Promise.all(['logo', 'mark', 'light', 'favicon'].map((slot) => context.request({ method: 'DELETE', path: `/v1/settings/brand/${slot}`, token })));
+  await Promise.all(['logo', 'mark', 'light', 'favicon', 'assistantAvatar'].map((slot) => context.request({ method: 'DELETE', path: `/v1/settings/brand/${slot}`, token })));
 }
 
 export async function resetDatabase(options: { readonly keepPackTableSlots?: boolean } = {}): Promise<void> {
@@ -99,6 +99,7 @@ type GraphMessage = {
   readonly to: string;
   readonly type: string;
   readonly text?: { body: string };
+  readonly image?: { caption?: string };
   readonly location?: { latitude: number; longitude: number; name?: string; address?: string };
   readonly interactive?: {
     type: string;
@@ -108,7 +109,7 @@ type GraphMessage = {
 };
 
 function toSentMessage(message: GraphMessage): SentMessage {
-  if (message.type !== 'interactive') return { to: message.to, kind: message.type, body: message.text?.body ?? '', options: [], ...(message.location ? { location: message.location } : {}) };
+  if (message.type !== 'interactive') return { to: message.to, kind: message.type, body: message.text?.body ?? message.image?.caption ?? '', options: [], ...(message.location ? { location: message.location } : {}) };
   const kind = message.interactive?.type === 'button' ? 'buttons' : message.interactive?.type ?? 'interactive';
   const action = message.interactive?.action;
   if (message.interactive?.type === 'cta_url' && action?.parameters) {

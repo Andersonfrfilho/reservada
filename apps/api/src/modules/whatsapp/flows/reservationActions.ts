@@ -8,7 +8,7 @@ import type { PackageCategory, PackageView } from '@/modules/catalog/packages.se
 import { botTextVariable } from '@/modules/notification/templates.constant';
 import { loadStayCalendar } from '@/modules/stayRules/stayCalendar.repository';
 import { stayTargetOf } from '@/modules/stayRules/stayTarget';
-import { canAskAboutPet, describeProfileExtras, estimatePrice, hasAutomaticProfiles, isStartAllowed, quoteProfile } from '@/shared/booking/packageBookingRules';
+import { canAskAboutPet, estimatePrice, hasAutomaticProfiles, isStartAllowed, quoteProfile } from '@/shared/booking/packageBookingRules';
 import { isBabyAge } from '@/shared/booking/partyAges';
 import { resolveStayRules } from '@/shared/booking/stayRules';
 import { PRICING_MODE } from '@/shared/booking/packageDetails.types';
@@ -219,13 +219,13 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const pricing = chosen?.details.pricing;
       // The texts of this step name the package; the context may have lost the name (preset, "não sei ainda"), so it is refreshed here.
       const packageName = chosen ? { [CONTEXT_KEY.PACKAGE_NAME]: chosen.name } : {};
-      if (!pricing || pricing.mode !== PRICING_MODE.PROFILE || pricing.profiles.length === 0) return { context: { ...packageName, [CONTEXT_KEY.PRICE_STEP]: 'none', [CONTEXT_KEY.PRICE_OPTION]: null } };
+      if (!pricing || (!pricing.composition && (pricing.mode !== PRICING_MODE.PROFILE || pricing.profiles.length === 0))) return { context: { ...packageName, [CONTEXT_KEY.PRICE_STEP]: 'none', [CONTEXT_KEY.PRICE_OPTION]: null } };
       if (!hasAutomaticProfiles(pricing)) return { context: { ...packageName, [CONTEXT_KEY.PRICE_STEP]: 'manual' } };
       const party = botPartyComposition(context);
       const petAnswer = readText(context, CONTEXT_KEY.HAS_PET);
       if (petAnswer === undefined && canAskAboutPet({ pricing, party })) return { context: { ...packageName, [CONTEXT_KEY.PRICE_STEP]: 'pet' } };
       const quote = quoteProfile({ pricing, party: { ...party, hasPet: petAnswer === 'yes' } });
-      return { context: { ...packageName, [CONTEXT_KEY.PRICE_STEP]: quote ? 'none' : 'no_match', [CONTEXT_KEY.PRICE_OPTION]: quote?.profile.key ?? null } };
+      return { context: { ...packageName, [CONTEXT_KEY.PRICE_STEP]: quote ? 'none' : 'no_match', [CONTEXT_KEY.PRICE_OPTION]: pricing.composition ? null : quote?.profile.key ?? null } };
     },
     [FLOW_ACTION.PREPARE_GUEST_NAME]: async ({ session }) => {
       const name = await contactName({ tenantId: session.companyId, phone: session.whatsappNumber });
@@ -255,10 +255,9 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const period = chosen && checkIn ? periodOf({ item: chosen, checkIn, checkOut: readText(context, CONTEXT_KEY.CHECK_OUT), calendar }) : undefined;
       const checkOut = kindOf(context) === 'lodging' ? readText(context, CONTEXT_KEY.CHECK_OUT) : period?.checkOut ?? undefined;
       const pricing = chosen && checkIn ? resolveStayRules({ target: stayTargetOf(chosen), date: checkIn, calendar }).pricing : undefined;
-      const quote = pricing && hasAutomaticProfiles(pricing) ? quoteProfile({ pricing, party: { ...botPartyComposition(context), hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes' } }) : undefined;
       const estimate = chosen && checkIn && pricing ? estimatePrice({
         pricing, kind: chosen.category, checkIn, checkOut: period?.checkOut ?? null,
-        optionKey: readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null, extraCents: quote?.extraCents ?? 0, extraNote: quote ? describeProfileExtras({ quote }) : '', baseNights: chosen.details.booking.nights,
+        optionKey: readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null, party: { ...botPartyComposition(context), hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes' }, baseNights: chosen.details.booking.nights,
       }) : undefined;
       const isoDates = [checkIn, checkOut].filter((date): date is string => Boolean(date));
       const [occasions, place] = await Promise.all([loadOccasions({ services, tenantId, isoDates }), loadTenantPlace({ services, tenantId })]);

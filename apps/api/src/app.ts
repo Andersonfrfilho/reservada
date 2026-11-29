@@ -252,7 +252,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       message: 'Um contato quer falar com uma pessoa.', link: PANEL_LINK.CONVERSATION(conversationId),
       dedupeKey: buildHandoffDedupeKey({ conversationId, occurredAt }),
     }),
-    services: { botSettings, welcomeSticker, packagesService, menuItemsService, advanceOrdersService, reservationsService, reservationClaimsService, rescheduleService },
+    services: { botSettings, welcomeSticker, mediaStore, packagesService, menuItemsService, advanceOrdersService, reservationsService, reservationClaimsService, rescheduleService },
   });
   registerStaffNotifications({ notifyStaff: staffNotifier.notifyStaff, reservationsService, advanceOrdersService, rescheduleService });
   const mail = new MailService({

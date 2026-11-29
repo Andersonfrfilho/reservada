@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
-import { describeSchedule, estimatePrice } from '../../../../api/src/shared/booking/packageBookingRules';
+import { describeSchedule, estimatePrice, type PartyComposition } from '../../../../api/src/shared/booking/packageBookingRules';
 import { t } from '../../i18n/messages';
 import { tNodes } from '../../i18n/tNodes';
 import { formatBrl } from '../buildOffers';
@@ -11,10 +11,10 @@ import { parseIso } from '../stayDates';
 import type { Offer } from '../offer.types';
 import { Icon } from './Icon';
 
-type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly extraCents?: number | undefined; readonly extraNote?: string | undefined; readonly discountPercent?: number | undefined };
+type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly party?: PartyComposition | undefined; readonly discountPercent?: number | undefined };
 
 // Times of the package and the estimate for the chosen dates/profile (spec 006); the team confirms the final value.
-export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, extraCents, extraNote, discountPercent }: PackageBookingSummaryProps): ReactNode {
+export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, discountPercent }: PackageBookingSummaryProps): ReactNode {
   const calendar = useStayCalendar();
   const details = offer?.details;
   if (offer === undefined || details === undefined || offer.packageCategory === undefined) return null;
@@ -23,7 +23,7 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
   // The season's own pricing (when it has one) and the package length the profile price is for.
   const pricing = (arrival === undefined ? undefined : resolveOfferStay({ offer, calendar, date: arrival })?.pricing) ?? details.pricing;
   const estimate = checkIn === '' ? undefined : estimatePrice({
-    pricing, kind: offer.packageCategory, checkIn, checkOut: checkOut === '' ? null : checkOut, optionKey: priceOptionKey === '' ? null : priceOptionKey, extraCents, extraNote, baseNights: details.booking.nights,
+    pricing, kind: offer.packageCategory, checkIn, checkOut: checkOut === '' ? null : checkOut, optionKey: priceOptionKey === '' ? null : priceOptionKey, party, baseNights: details.booking.nights,
   });
   if (schedule === '' && estimate === undefined) return null;
   return (

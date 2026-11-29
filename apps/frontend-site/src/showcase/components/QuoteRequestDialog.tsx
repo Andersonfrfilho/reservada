@@ -36,7 +36,7 @@ export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps
   const { values, errors } = form;
   const offers = showcase.status === 'ready' ? [...showcase.offers.lodging, ...showcase.offers.event] : [];
   const offer = offers.find((candidate) => candidate.id === values.packageId);
-  const limits = { minimum: offer?.details?.booking.minGuests ?? undefined, maximum: offer?.details?.booking.maxGuests ?? (offer !== undefined && offer.capacity > 0 ? offer.capacity : undefined) };
+  const limits = { minimum: offer?.details?.booking.allowsSmallerParty === true ? undefined : offer?.details?.booking.minGuests ?? undefined, maximum: offer?.details?.booking.maxGuests ?? (offer !== undefined && offer.capacity > 0 ? offer.capacity : undefined) };
   form.setPartyLimits(limits);
   const blockedDays = useBookedDays(values.packageId === '' ? undefined : values.packageId);
   const range = { checkIn: parseIso(values.checkIn), checkOut: parseIso(values.checkOut) };

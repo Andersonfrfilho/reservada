@@ -2,7 +2,7 @@
 // Booking rules of a package, pure: the API enforces them, the site and the panel use the same functions to draw the
 // calendar and the estimate (relative import, no runtime dependency).
 import { translateBookingPortuguese, WEEKDAY_KEYS, type BookingTranslate } from './bookingText';
-import { PRICING_MODE, type BookingRules, type CountRange, type PackageDetails, type PackagePricing, type PriceProfile, type ProfileMatch } from './packageDetails.types';
+import { PRICING_MODE, type BookingRules, type CompositionPricing, type CountRange, type PackageDetails, type PackagePricing, type PriceProfile, type ProfileMatch } from './packageDetails.types';
 
 export type BookingKind = 'lodging' | 'event';
 
@@ -61,11 +61,13 @@ function fitsComposition(match: ProfileMatch, party: PartyComposition): boolean 
 
 // Profiles chosen from the party: the package prices by profile and every profile carries match rules.
 export function hasAutomaticProfiles(pricing: PackagePricing): boolean {
+  if (pricing.composition !== undefined) return true;
   return pricing.mode === PRICING_MODE.PROFILE && pricing.profiles.length > 0 && pricing.profiles.every((profile) => profile.match !== undefined);
 }
 
 // The pet question only makes sense for a party that some pet profile takes.
 export function canAskAboutPet(params: { readonly pricing: PackagePricing; readonly party: PartyComposition }): boolean {
+  if (params.pricing.composition) return params.pricing.composition.petCents > 0;
   return hasAutomaticProfiles(params.pricing) && params.pricing.profiles.some((profile) => profile.match?.requiresPet === true && fitsComposition(profile.match, params.party));
 }
 
@@ -77,46 +79,55 @@ export function matchProfile(params: { readonly pricing: PackagePricing; readonl
 }
 
 export type ProfileQuote = {
+  // A composition quote carries a synthetic profile (key `composition`) whose price is the whole total, so `extraCents` is 0.
   readonly profile: PriceProfile;
-  readonly extraAdults: number;
-  readonly extraChildren: number;
-  readonly extraBabies: number;
-  // What the people beyond the profile add to its price (0 when the party fits a profile exactly).
   readonly extraCents: number;
 };
 
-function countBeyond(params: { readonly party: PartyComposition; readonly range: CountRange | undefined; readonly kind: 'adults' | 'children' }): number {
-  return params.party[params.kind] - (params.range?.max ?? params.party[params.kind]);
+export const COMPOSITION_OPTION_KEY = 'composition';
+
+// The total for who comes, from the package's `composition` rules; undefined = nothing covers this party (the team is called).
+// Adults: the base price for that many adults (more than the list: the last entry plus a price for each extra adult).
+// Children (babies apart): the first matching flat rule for the adults and the number of children, otherwise a price each.
+export function priceComposition(params: { readonly composition: CompositionPricing; readonly party: PartyComposition }): number | undefined {
+  const { composition, party } = params;
+  const babies = Math.min(party.babies ?? 0, party.children);
+  const children = party.children - babies;
+  const entry = [...composition.adultsBase].filter((candidate) => candidate.adults <= party.adults).sort((left, right) => right.adults - left.adults)[0];
+  if (!entry) return undefined;
+  const missingAdults = party.adults - entry.adults;
+  if (missingAdults > 0 && composition.extraAdultCents === undefined) return undefined;
+  const adultsCents = entry.cents + missingAdults * (composition.extraAdultCents ?? 0);
+  const rule = children > 0 ? composition.childRules.find((candidate) => candidate.whenAdults === party.adults && children <= candidate.upToChildren) : undefined;
+  const childrenCents = children === 0 ? 0 : rule ? rule.flatCents : children * composition.childEachCents;
+  return adultsCents + childrenCents + babies * composition.babyCents + (party.hasPet === true ? composition.petCents : 0);
 }
 
-// The profile of the party and the people beyond it: an exact profile first; without one, and with `extraPerson` set, the nearest
-// smaller profile (the one that leaves the fewest people over) plus the extras. Undefined = the team must be called.
+// "2 adultos · 1 criança · com pet"
+export function describeCompositionParty(params: { readonly party: PartyComposition; readonly translate?: BookingTranslate }): string {
+  const translate = params.translate ?? translateBookingPortuguese;
+  const { party } = params;
+  return [
+    translate('stay.rules.profileAdults', { amount: String(party.adults), max: party.adults }),
+    party.children > 0 ? translate('stay.rules.profileChildren', { amount: String(party.children), max: party.children }) : '',
+    party.hasPet === true ? translate('stay.rules.profileWithPet') : '',
+  ].filter(Boolean).join(' · ');
+}
+
+// The profile of the party: an exact profile, or (with `composition`) the total from the composition rules. Undefined = call the team.
 export function quoteProfile(params: { readonly pricing: PackagePricing; readonly party: PartyComposition }): ProfileQuote | undefined {
   const { pricing, party } = params;
+  if (pricing.composition) {
+    const priceCents = priceComposition({ composition: pricing.composition, party });
+    return priceCents === undefined ? undefined : { profile: { key: COMPOSITION_OPTION_KEY, label: describeCompositionParty({ party }), priceCents }, extraCents: 0 };
+  }
   const exact = matchProfile(params);
-  if (exact) return { profile: exact, extraAdults: 0, extraChildren: 0, extraBabies: 0, extraCents: 0 };
-  const extra = pricing.extraPerson;
-  if (!extra || !hasAutomaticProfiles(pricing)) return undefined;
-  const wantsPet = party.hasPet === true;
-  const poolWithPet = pricing.profiles.filter((profile) => (profile.match?.requiresPet === true) === wantsPet);
-  const pool = poolWithPet.length > 0 ? poolWithPet : pricing.profiles.filter((profile) => profile.match?.requiresPet !== true);
-  const quotes = pool.flatMap((profile): ProfileQuote[] => {
-    const extraAdults = countBeyond({ party, range: profile.match?.adults, kind: 'adults' });
-    const beyondChildren = countBeyond({ party, range: profile.match?.children, kind: 'children' });
-    if (extraAdults < 0 || beyondChildren < 0) return [];
-    const extraBabies = extra.babyCents === undefined ? 0 : Math.min(beyondChildren, party.babies ?? 0);
-    const extraChildren = beyondChildren - extraBabies;
-    const extraCents = extraAdults * extra.adultCents + extraChildren * extra.childCents + extraBabies * (extra.babyCents ?? 0);
-    return [{ profile, extraAdults, extraChildren, extraBabies, extraCents }];
-  });
-  const [best] = quotes.sort((left, right) => (left.extraAdults + left.extraChildren + left.extraBabies) - (right.extraAdults + right.extraChildren + right.extraBabies)
-    || (left.profile.priceCents + left.extraCents) - (right.profile.priceCents + right.extraCents));
-  return best;
+  return exact ? { profile: exact, extraCents: 0 } : undefined;
 }
 
 // The most people the profiles take together (undefined when a profile has an open range, or when extras let the group grow past them).
 export function profileGuestLimit(pricing: PackagePricing): number | undefined {
-  if (!hasAutomaticProfiles(pricing) || pricing.extraPerson) return undefined;
+  if (!hasAutomaticProfiles(pricing) || pricing.composition) return undefined;
   let limit = 0;
   for (const profile of pricing.profiles) {
     const { adults, children } = profile.match ?? {};
@@ -140,16 +151,6 @@ export function describeProfileMatch(match: ProfileMatch, translate: BookingTran
     describeRange({ range: match.adults, noneKey: 'stay.rules.profileNoAdults', countKey: 'stay.rules.profileAdults', translate }),
     describeRange({ range: match.children, noneKey: 'stay.rules.profileNoChildren', countKey: 'stay.rules.profileChildren', translate }),
     match.requiresPet === true ? translate('stay.rules.profileWithPet') : '',
-  ].filter(Boolean).join(' · ');
-}
-
-// "+ 1 adulto extra · + 1 criança extra": what the party adds to the profile price, empty when it fits the profile.
-export function describeProfileExtras(params: { readonly quote: Pick<ProfileQuote, 'extraAdults' | 'extraChildren' | 'extraBabies'>; readonly translate?: BookingTranslate }): string {
-  const translate = params.translate ?? translateBookingPortuguese;
-  const children = params.quote.extraChildren + params.quote.extraBabies;
-  return [
-    params.quote.extraAdults > 0 ? translate('stay.rules.profileExtraAdults', { count: params.quote.extraAdults }) : '',
-    children > 0 ? translate('stay.rules.profileExtraChildren', { count: children }) : '',
   ].filter(Boolean).join(' · ');
 }
 
@@ -180,7 +181,7 @@ export function findBookingViolation(params: {
   if (!isStartAllowed(rules, params.checkIn)) {
     return translate(params.kind === 'lodging' ? 'stay.rules.startOnlyLodging' : 'stay.rules.startOnlyEvent', { packageName, weekdays: describeWeekdays(rules.startWeekdays, translate) });
   }
-  if (rules.minGuests !== null && params.guests < rules.minGuests) return translate('stay.rules.minimumGuests', { packageName, minimumGuests: String(rules.minGuests) });
+  if (rules.minGuests !== null && rules.allowsSmallerParty !== true && params.guests < rules.minGuests) return translate('stay.rules.minimumGuests', { packageName, minimumGuests: String(rules.minGuests) });
   return undefined;
 }
 
@@ -243,6 +244,17 @@ function chargedDays(params: { readonly kind: BookingKind; readonly checkIn: str
   return Array.from({ length: count }, (_, index) => shiftIsoDate(checkIn, index));
 }
 
+// A stay price is for the package's own length: a longer or shorter one is charged pro rata per night.
+function scaleToStay(params: {
+  readonly kind: BookingKind; readonly checkIn: string; readonly checkOut: string | null; readonly baseNights?: number | null | undefined;
+  readonly stayCents: number; readonly optionKey: string; readonly optionLabel: string;
+}): PriceEstimate {
+  const nights = chargedDays(params).length;
+  const isProRata = params.kind === 'lodging' && params.baseNights !== undefined && params.baseNights !== null && params.baseNights > 0 && nights !== params.baseNights;
+  const totalCents = isProRata ? Math.round((params.stayCents * nights) / (params.baseNights ?? 1)) : params.stayCents;
+  return { totalCents, optionKey: params.optionKey, optionLabel: params.optionLabel, extraCents: 0 };
+}
+
 export type PriceEstimate = { readonly totalCents: number; readonly optionKey: string | null; readonly optionLabel: string | null; readonly extraCents: number };
 
 // Estimate at request time (the team confirms the final value): profile = price of the stay; weekday = sum of the
@@ -252,21 +264,19 @@ export type PriceEstimate = { readonly totalCents: number; readonly optionKey: s
 export function estimatePrice(params: {
   readonly pricing: PackagePricing; readonly kind: BookingKind;
   readonly checkIn: string; readonly checkOut: string | null; readonly optionKey?: string | null | undefined; readonly baseNights?: number | null | undefined;
-  // People beyond the profile (`quoteProfile`), added to its price before any pro rata.
-  readonly extraCents?: number | undefined;
-  // `describeProfileExtras` of the quote, appended to the option label ("Casal + 1 adulto + 1 criança extra").
-  readonly extraNote?: string | undefined;
+  // Who comes and whether a pet does: priced by `pricing.composition` when the package has it.
+  readonly party?: PartyComposition | undefined;
 }): PriceEstimate | undefined {
   const { pricing } = params;
+  if (pricing.composition) {
+    const quote = params.party ? quoteProfile({ pricing, party: params.party }) : undefined;
+    if (!quote) return undefined;
+    return scaleToStay({ ...params, stayCents: quote.profile.priceCents, optionKey: quote.profile.key, optionLabel: quote.profile.label });
+  }
   if (pricing.mode === PRICING_MODE.PROFILE) {
     const profile = pricing.profiles.find((candidate) => candidate.key === params.optionKey);
     if (!profile) return undefined;
-    const nights = chargedDays(params).length;
-    const isProRata = params.kind === 'lodging' && params.baseNights !== undefined && params.baseNights !== null && params.baseNights > 0 && nights !== params.baseNights;
-    const extraCents = params.extraCents ?? 0;
-    const stayCents = profile.priceCents + extraCents;
-    const totalCents = isProRata ? Math.round((stayCents * nights) / (params.baseNights ?? 1)) : stayCents;
-    return { totalCents, optionKey: profile.key, optionLabel: params.extraNote ? `${profile.label} ${params.extraNote}` : profile.label, extraCents };
+    return scaleToStay({ ...params, stayCents: profile.priceCents, optionKey: profile.key, optionLabel: profile.label });
   }
   if (pricing.mode === PRICING_MODE.WEEKDAY) {
     let total = 0;
@@ -283,7 +293,8 @@ export function estimatePrice(params: {
 // The lowest price a guest can pay ("a partir de"); null = on request.
 export function lowestPriceCents(params: { readonly pricing: PackagePricing; readonly basePriceCents: number | null }): number | null {
   const { pricing } = params;
-  const candidates = pricing.mode === PRICING_MODE.PROFILE ? pricing.profiles.map((profile) => profile.priceCents)
+  const candidates = pricing.composition ? pricing.composition.adultsBase.map((entry) => entry.cents)
+    : pricing.mode === PRICING_MODE.PROFILE ? pricing.profiles.map((profile) => profile.priceCents)
     : pricing.mode === PRICING_MODE.WEEKDAY ? pricing.weekdayPrices.map((band) => band.priceCents) : [];
   if (candidates.length === 0) return params.basePriceCents;
   return Math.min(...candidates);

@@ -24,7 +24,7 @@ export function fitsRequest(params: {
   const limit = guestLimitOfPackage(item);
   if (guests !== undefined && limit !== undefined && guests > limit) return false;
   const minimum = item.details.booking.minGuests;
-  if (guests !== undefined && minimum !== null && guests < minimum) return false;
+  if (guests !== undefined && minimum !== null && guests < minimum && item.details.booking.allowsSmallerParty !== true) return false;
   return checkIn === undefined || stayPeriodOf({ ...params, checkIn }).violation === undefined;
 }
 

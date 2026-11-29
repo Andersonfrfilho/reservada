@@ -56,6 +56,9 @@ export function BookingSection({ category, rules, onChange }: BookingSectionProp
         <OptionalNumberField label="Máximo de pessoas" hint="Vazio: usa o número da capacidade" value={rules.maxGuests} onChange={(maxGuests) => onChange({ ...rules, maxGuests })} />
         <OptionalNumberField label="Vagas de carro" hint="Vazio: não mostrar" value={rules.parkingSpots} onChange={(parkingSpots) => onChange({ ...rules, parkingSpots })} />
       </div>
+      {rules.minGuests !== null ? (
+        <Toggle label="Aceitar grupos menores que o mínimo (vale o preço do pacote)" isChecked={rules.allowsSmallerParty === true} onChange={(allowsSmallerParty) => onChange({ ...rules, allowsSmallerParty })} />
+      ) : null}
     </section>
   );
 }

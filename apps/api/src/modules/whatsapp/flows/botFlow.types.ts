@@ -10,6 +10,7 @@ import type { PackagesService } from '@/modules/catalog/packages.service';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import type { WelcomeStickerService } from '@/modules/bot/welcomeSticker/welcomeSticker.service';
+import type { TenantMediaStore } from '@/modules/media/tenantMedia.store';
 import type { ReservationClaimsService } from '@/modules/guests/reservationClaims.service';
 import type { ReservationRescheduleService } from '@/modules/reservations/reservationReschedule.service';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
@@ -26,6 +27,7 @@ export type BotFlowServices = {
   // Public site root (PUBLIC_BASE_URL + SITE_BASE_PATH, no trailing slash): the base of the links the robot sends.
   readonly siteUrl: string;
   readonly welcomeSticker: WelcomeStickerService;
+  readonly mediaStore: TenantMediaStore;
   readonly packagesService: PackagesService;
   readonly menuItemsService: MenuItemsService;
   readonly advanceOrdersService: AdvanceOrdersService;

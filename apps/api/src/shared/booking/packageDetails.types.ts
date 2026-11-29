@@ -26,6 +26,8 @@ export type BookingRules = {
   readonly eventEndTime: string | null;
   readonly minGuests: number | null;
   readonly maxGuests: number | null;
+  // The minimum is a pricing hint, not a refusal: a smaller party books the package at the package price (whole-house stays).
+  readonly allowsSmallerParty?: boolean | undefined;
   readonly parkingSpots: number | null;
 };
 
@@ -36,21 +38,23 @@ export type CountRange = { readonly min: number; readonly max: number };
 export type ProfileMatch = { readonly adults?: CountRange | undefined; readonly children?: CountRange | undefined; readonly requiresPet?: boolean | undefined };
 export type PriceProfile = { readonly key: string; readonly label: string; readonly priceCents: number; readonly match?: ProfileMatch | undefined };
 
-export const EXTRA_PERSON_BASIS = { NEAREST_SMALLER: 'nearest-smaller' } as const;
-// A party no profile takes is priced as the nearest smaller profile plus these amounts for each person beyond it (per stay, like the profile price).
-// `babyCents` absent = a baby beyond the profile costs the same as a child.
-export type ExtraPersonPricing = {
-  readonly adultCents: number;
-  readonly childCents: number;
-  readonly babyCents?: number | undefined;
-  readonly basedOn: (typeof EXTRA_PERSON_BASIS)[keyof typeof EXTRA_PERSON_BASIS];
+// Price by who comes: adults (a base price per number of adults, plus a price for each adult past the list), children (a flat
+// amount for a given group, otherwise per child), babies and a pet. When present it replaces the automatic profiles.
+export type CompositionChildRule = { readonly whenAdults: number; readonly upToChildren: number; readonly flatCents: number };
+export type CompositionPricing = {
+  readonly adultsBase: readonly { readonly adults: number; readonly cents: number }[];
+  readonly extraAdultCents?: number | undefined;
+  readonly childRules: readonly CompositionChildRule[];
+  readonly childEachCents: number;
+  readonly babyCents: number;
+  readonly petCents: number;
 };
 
 export type PackagePricing = {
   readonly mode: PricingMode;
   readonly weekdayPrices: readonly WeekdayPrice[];
   readonly profiles: readonly PriceProfile[];
-  readonly extraPerson?: ExtraPersonPricing | undefined;
+  readonly composition?: CompositionPricing | undefined;
 };
 
 export type PackageContent = {

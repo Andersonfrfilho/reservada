@@ -90,8 +90,6 @@
     "profileNoChildren": "no children",
     "profileWithPet": "with a pet",
     "profileNoMatch": "For this group size, please talk to our team",
-    "profileExtraAdults": "{count, plural, =1 {+ 1 extra adult} other {+ # extra adults}}",
-    "profileExtraChildren": "{count, plural, =1 {+ 1 extra child} other {+ # extra children}}",
     "startOnlyLodging": "Arrival for the {packageName} package is only on: {weekdays}",
     "startOnlyEvent": "The {packageName} package event can only start on: {weekdays}",
     "startOnlyInSeasonLodging": "In {seasonName}, arrival for the {packageName} package is only on: {weekdays}",

@@ -90,8 +90,6 @@
     "profileNoChildren": "sin niños",
     "profileWithPet": "con mascota",
     "profileNoMatch": "Para esta composición, habla con el equipo",
-    "profileExtraAdults": "{count, plural, =1 {+ 1 adulto extra} other {+ # adultos extras}}",
-    "profileExtraChildren": "{count, plural, =1 {+ 1 niño extra} other {+ # niños extras}}",
     "startOnlyLodging": "La llegada del paquete {packageName} es solo: {weekdays}",
     "startOnlyEvent": "El evento del paquete {packageName} es solo: {weekdays}",
     "startOnlyInSeasonLodging": "En {seasonName}, la llegada del paquete {packageName} es solo: {weekdays}",

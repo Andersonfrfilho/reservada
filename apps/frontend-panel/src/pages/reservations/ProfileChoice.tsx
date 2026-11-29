@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
-import { canAskAboutPet, describeProfileExtras, PROFILE_NO_MATCH_MESSAGE, quoteProfile } from '../../../../api/src/shared/booking/packageBookingRules';
+import { canAskAboutPet, PROFILE_NO_MATCH_MESSAGE, quoteProfile } from '../../../../api/src/shared/booking/packageBookingRules';
 import type { PackagePricing } from '@/api/packageRulesApi';
 import { formatCents } from '@/lib/format';
 import { Toggle } from '@/ui/Field';
@@ -23,7 +23,7 @@ export function ProfileChoice({ pricing, adults, children, hasPet, onPetChange }
     <div className="profile-choice">
       {canAskAboutPet({ pricing, party }) ? <Toggle label="Vai levar pet?" isChecked={hasPet} onChange={onPetChange} /> : null}
       {profile
-        ? <p className="party-total" role="status"><strong>{profile.label}</strong>{quote && quote.extraCents > 0 ? ` ${describeProfileExtras({ quote })}` : ''} · {formatCents(profile.priceCents + (quote?.extraCents ?? 0))}</p>
+        ? <p className="party-total" role="status"><strong>{profile.label}</strong>{' '}· {formatCents(profile.priceCents)}</p>
         : <p className="form-error" role="alert">{PROFILE_NO_MATCH_MESSAGE}</p>}
     </div>
   );

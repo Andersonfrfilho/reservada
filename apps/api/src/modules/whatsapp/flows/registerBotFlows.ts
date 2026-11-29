@@ -11,6 +11,7 @@ import { createLocationActions } from './locationActions';
 import { createPartyActions, createPartyProviders } from './partyActions';
 import { createPeopleActions, createPeopleProviders } from './peopleActions';
 import { createOrderActions, createOrderProviders } from './orderActions';
+import { createPackagePhotoAction } from './packagePhotoAction';
 import { createWelcomeStickerAction } from './welcomeStickerAction';
 import { createMyReservationActions, createMyReservationProviders } from './myReservationActions';
 import { createMyRescheduleActions } from './myRescheduleActions';
@@ -57,6 +58,7 @@ export function registerBotFlows(params: { readonly module: MetaWhatsAppModule; 
   const actions: FlowActions = {
     ...createGenericActions(providers),
     [FLOW_ACTION.SEND_WELCOME_STICKER]: createWelcomeStickerAction({ module: params.module, welcomeSticker: services.welcomeSticker }),
+    [FLOW_ACTION.SEND_PACKAGE_PHOTO]: createPackagePhotoAction({ module: params.module, database: services.database, mediaStore: services.mediaStore, packagesService: services.packagesService }),
     ...createCatalogActions(services),
     ...createDateActions(services),
     ...createOrderActions(services),

@@ -32,7 +32,8 @@ export function buildPackagesFlow(params: { readonly texts: BotTexts; readonly c
         id: 'pick', provider, contextKey: CONTEXT_KEY.PACKAGE_ID, question: isLodging ? texts.lodging_intro : texts.event_intro,
         listButtonLabel: 'Ver pacotes', fallback: texts.fallback, next: 'describe',
       }),
-      describe: actionNode({ id: 'describe', kind: FLOW_ACTION.DESCRIBE_PACKAGE, params: { category, whenMissing: 'pick' }, next: 'details' }),
+      describe: actionNode({ id: 'describe', kind: FLOW_ACTION.DESCRIBE_PACKAGE, params: { category, whenMissing: 'pick' }, next: 'photo' }),
+      photo: actionNode({ id: 'photo', kind: FLOW_ACTION.SEND_PACKAGE_PHOTO, next: 'details' }),
       details: messageNode({ id: 'details', text: `{{${CONTEXT_KEY.PACKAGE_DETAILS}}}`, next: 'package_link' }),
       package_link: ctaUrlNode({
         id: 'package_link', body: texts.catalog_link, displayText: LINK_BUTTON.PACKAGE, url: `{{${CONTEXT_KEY.PACKAGE_URL}}}`, next: 'place',

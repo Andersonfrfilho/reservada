@@ -138,6 +138,8 @@
   .showcase .site-nav .btn span { display: none; }
   .showcase .site-nav .btn { width: 44px; padding: 0; }
   .showcase .logo { font-size: 1rem; }
+  .showcase .site-nav .logo { flex: 1 0 100%; }
+  .showcase .site-nav .logo span { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
   .showcase .availability { padding: 18px; }
   .showcase .hero-actions .btn { flex: 1 1 100%; }
 }

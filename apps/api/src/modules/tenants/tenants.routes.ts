@@ -95,6 +95,14 @@ export const eventSpaceSchema = z.object({
   isVisitRequestEnabled: z.boolean().default(true),
 });
 
+// Settings saved before a field existed lack it; the public payload always carries every field with its default.
+function fillDefaults<TSchema extends z.ZodTypeAny>(schema: TSchema, value: unknown): z.output<TSchema> {
+  const parsed = schema.safeParse(value ?? {});
+  if (parsed.success) return parsed.data;
+  const stored: object = typeof value === 'object' && value !== null ? value : {};
+  return { ...(schema.parse({}) as object), ...stored } as z.output<TSchema>;
+}
+
 export const lodgingPresentationSchema = z.object({ title: z.string().trim().max(80).default('') });
 
 export const aboutPageSchema = z.object({
@@ -169,12 +177,12 @@ function publicPresentation(params: { readonly settings: SiteSettings; readonly 
   const { settings, slug } = params;
   return {
     about: settings.about?.isEnabled === true ? settings.about : { isEnabled: false, title: '', summary: '', body: '' },
-    restaurant: settings.restaurant ?? restaurantSchema.parse({}),
+    restaurant: fillDefaults(restaurantSchema, settings.restaurant),
     values: settings.values ?? [],
     heroHighlights: settings.heroHighlights ?? [],
-    stay: settings.stay ?? staySchema.parse({}),
-    eventSpace: settings.eventSpace ?? eventSpaceSchema.parse({}),
-    lodging: settings.lodging ?? lodgingPresentationSchema.parse({}),
+    stay: fillDefaults(staySchema, settings.stay),
+    eventSpace: fillDefaults(eventSpaceSchema, settings.eventSpace),
+    lodging: fillDefaults(lodgingPresentationSchema, settings.lodging),
     ambientSound: buildPublicAmbientSound({ settings: settings.ambientSound ?? ambientSoundSchema.parse({}), slug }),
     menuNotice: settings.menuNotice?.isEnabled === true ? settings.menuNotice : menuNoticeSchema.parse({}),
     tableBooking: { slots: settings.tableBooking?.slots ?? [], isPublicEnabled: isPublicTableBookingEnabled(settings) },

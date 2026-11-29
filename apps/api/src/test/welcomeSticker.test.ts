@@ -16,7 +16,7 @@ import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS 
 
 setDefaultTimeout(30_000);
 
-type StickerView = { isEnabled: boolean; sendMode: string; style: string; hasLightVariant: boolean; previewUrl: string | null; generatedAt: string | null };
+type StickerView = { isEnabled: boolean; sendMode: string; style: string; hasLightVariant: boolean; assistantName: string; assistantAvatarUrl: string | null; previewUrl: string | null; generatedAt: string | null };
 
 const SOLID = { r: 26, g: 122, b: 109, alpha: 1 } as const;
 let context: TestContext;
@@ -28,7 +28,7 @@ async function solidPng(params: { readonly width: number; readonly height: numbe
   return sharp({ create: { width: params.width, height: params.height, channels: 4, background: SOLID } }).png().toBuffer();
 }
 
-async function uploadBrand(params: { readonly slot: 'logo' | 'mark' | 'light'; readonly bytes: Uint8Array }): Promise<void> {
+async function uploadBrand(params: { readonly slot: 'logo' | 'mark' | 'light' | 'assistantAvatar'; readonly bytes: Uint8Array }): Promise<void> {
   const form = new FormData();
   form.set('file', new File([params.bytes], `${params.slot}.png`, { type: 'image/png' }));
   const response = await context.application.router.handle(new Request(`http://localhost/v1/settings/brand/${params.slot}`, {
@@ -41,7 +41,7 @@ async function readSticker(): Promise<StickerView> {
   return dataOf<StickerView>((await context.request({ method: 'GET', path: '/v1/bot/welcome-sticker', token: ownerToken })).body);
 }
 
-async function saveSettings(settings: { isEnabled: boolean; sendMode: string; style?: string }): Promise<void> {
+async function saveSettings(settings: { isEnabled: boolean; sendMode: string; style?: string; assistantName?: string }): Promise<void> {
   const response = await context.request({ method: 'PUT', path: '/v1/bot/welcome-sticker', token: ownerToken, body: settings });
   expect(response.status).toBe(200);
 }
@@ -238,5 +238,39 @@ describe('welcome sticker', () => {
   test('refuses a send mode that does not exist', async () => {
     const response = await context.request({ method: 'PUT', path: '/v1/bot/welcome-sticker', token: ownerToken, body: { isEnabled: true, sendMode: 'always' } });
     expect(response.status).toBe(400);
+  });
+});
+
+describe('assistant avatar sticker', () => {
+  async function noisyPhoto(): Promise<Uint8Array> {
+    const raw = Buffer.alloc(600 * 600 * 3);
+    for (let index = 0; index < raw.length; index += 1) raw[index] = (index * 7919) % 251;
+    return sharp(raw, { raw: { width: 600, height: 600, channels: 3 } }).jpeg().toBuffer();
+  }
+
+  test('is a round 512 x 512 WebP under 100 KB that keeps the picture background inside the circle', async () => {
+    const webp = await renderStickerWebp({ bytes: await noisyPhoto(), style: 'avatar' });
+    const { width, height, format, hasAlpha } = await sharp(webp).metadata();
+    expect({ width, height, format, hasAlpha }).toEqual({ width: STICKER_SIDE, height: STICKER_SIDE, format: 'webp', hasAlpha: true });
+    expect(webp.byteLength).toBeLessThanOrEqual(MAXIMUM_STICKER_BYTES);
+    const { data, info } = await sharp(webp).raw().toBuffer({ resolveWithObject: true });
+    const alphaAt = (x: number, y: number): number => data[(y * info.width + x) * info.channels + 3] ?? 0;
+    expect(alphaAt(2, 2)).toBe(0);
+    expect(alphaAt(STICKER_SIDE / 2, STICKER_SIDE / 2)).toBe(255);
+    expect(alphaAt(STICKER_SIDE / 2, 14)).toBe(255);
+  });
+
+  test('with an avatar the default look becomes the avatar sticker, and the name is saved for the texts', async () => {
+    await uploadBrand({ slot: 'assistantAvatar', bytes: await noisyPhoto() });
+    await saveSettings({ isEnabled: true, sendMode: 'first_contact', assistantName: 'Sofia' });
+    const view = await readSticker();
+    expect(view).toMatchObject({ style: 'avatar', assistantName: 'Sofia' });
+    expect(view.assistantAvatarUrl).toStartWith('/v1/public/');
+    const preview = await sharp(await fetchPreview(view.previewUrl ?? '')).metadata();
+    expect({ width: preview.width, height: preview.height }).toEqual({ width: 512, height: 512 });
+    await saveSettings({ isEnabled: true, sendMode: 'first_contact', style: 'original' });
+    expect((await readSticker()).style).toBe('original');
+    await context.request({ method: 'DELETE', path: '/v1/settings/brand/assistantAvatar', token: ownerToken });
+    expect((await readSticker()).assistantAvatarUrl).toBeNull();
   });
 });

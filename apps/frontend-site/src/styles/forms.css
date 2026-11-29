@@ -45,3 +45,10 @@
 
 .site-shell .segment { transition: background-color var(--motion-base) ease, color var(--motion-base) ease, box-shadow var(--motion-base) ease; }
 .site-shell .notice-error { animation: slide-in var(--motion-base) var(--motion-ease); }
+
+/* Itemized price: label on the left, value on the right (tabular numbers), a divider before the total. */
+.price-breakdown { margin: 0.5rem 0 0; display: grid; gap: 0.25rem; }
+.price-breakdown-row { display: flex; justify-content: space-between; gap: 1rem; }
+.price-breakdown-row dt { margin: 0; }
+.price-breakdown-row dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price-breakdown-total { border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); padding-top: 0.25rem; font-weight: 700; }

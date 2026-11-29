@@ -126,7 +126,7 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         options: [['birthday', '🎂 Aniversário'], ['proposal', '💍 Pedido de casamento'], ['honeymoon', '🌙 Lua de mel'], ['other', '✨ Outro'], ['no', 'Não']],
         byAnswer: { birthday: 'occasion_whose', proposal: 'occasion_clear_note', honeymoon: 'occasion_clear_note', other: 'occasion_other', no: 'occasion_none' },
       }),
-      occasion_none: setContextNode({ id: 'occasion_none', values: { [CONTEXT_KEY.OCCASION_KIND]: null, [CONTEXT_KEY.OCCASION_NOTE]: null, [CONTEXT_KEY.ADDON_IDS]: [], [CONTEXT_KEY.ADDON_LABEL]: null }, next: 'build_summary' }),
+      occasion_none: setContextNode({ id: 'occasion_none', values: { [CONTEXT_KEY.OCCASION_KIND]: null, [CONTEXT_KEY.OCCASION_NOTE]: null, [CONTEXT_KEY.ADDON_IDS]: [], [CONTEXT_KEY.ADDON_LABEL]: null }, next: 'coupon_check' }),
       occasion_clear_note: setContextNode({ id: 'occasion_clear_note', values: { [CONTEXT_KEY.OCCASION_NOTE]: null }, next: 'addon_check' }),
       occasion_whose: choiceNode({
         id: 'occasion_whose', question: texts.reservation_ask_occasion_whose, options: [NAV_OPTION.SKIP], contextKey: CONTEXT_KEY.OCCASION_NOTE, acceptsFreeText: true,
@@ -141,12 +141,29 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       }),
       // The company's optional extras tied to this occasion are offered as a list (grouped in the row descriptions); "Não, obrigado" or none to offer goes to the summary.
       addon_check: actionNode({ id: 'addon_check', kind: FLOW_ACTION.CHECK_ADDONS, next: 'addon_check_ok' }),
-      addon_check_ok: checkNode({ id: 'addon_check_ok', whenPassed: 'addon_pick', whenFailed: 'build_summary' }),
+      addon_check_ok: checkNode({ id: 'addon_check_ok', whenPassed: 'addon_pick', whenFailed: 'coupon_check' }),
       addon_pick: dynamicChoiceNode({
         id: 'addon_pick', provider: CHOICE_PROVIDER.ADDON_OFFERS, contextKey: CONTEXT_KEY.ADDON_CHOICE, question: texts.reservation_ask_addons,
         listButtonLabel: 'Ver opcionais', fallback: texts.fallback, next: 'addon_set',
       }),
-      addon_set: actionNode({ id: 'addon_set', kind: FLOW_ACTION.SET_ADDON, next: 'build_summary' }),
+      addon_set: actionNode({ id: 'addon_set', kind: FLOW_ACTION.SET_ADDON, next: 'coupon_check' }),
+      // Before the summary: an open campaign that asks for a coupon makes the robot ask once; an automatic one applies by itself.
+      coupon_check: actionNode({ id: 'coupon_check', kind: FLOW_ACTION.CHECK_COUPON_OFFER, next: 'coupon_check_ok' }),
+      coupon_check_ok: checkNode({ id: 'coupon_check_ok', whenPassed: 'build_summary', whenFailed: 'coupon_ask' }),
+      coupon_ask: choiceNode({
+        id: 'coupon_ask', question: texts.coupon_ask, options: [['yes', '🎟️ Sim'], ['no', 'Não']],
+        byAnswer: { yes: 'coupon_code', no: 'coupon_declined' }, fallback: texts.fallback,
+      }),
+      coupon_declined: setContextNode({ id: 'coupon_declined', values: { [CONTEXT_KEY.COUPON_ASKED]: true, [CONTEXT_KEY.COUPON_CODE]: null }, next: 'build_summary' }),
+      coupon_code: questionNode({
+        id: 'coupon_code', questionType: 'text', contextKey: CONTEXT_KEY.COUPON_CODE, question: texts.coupon_ask_code, validation: { minLength: 2, maxLength: 40 }, next: 'coupon_apply',
+      }),
+      coupon_apply: actionNode({ id: 'coupon_apply', kind: FLOW_ACTION.APPLY_COUPON, next: 'coupon_apply_ok' }),
+      coupon_apply_ok: checkNode({ id: 'coupon_apply_ok', whenPassed: 'build_summary', whenFailed: 'coupon_invalid' }),
+      coupon_invalid: choiceNode({
+        id: 'coupon_invalid', question: texts.coupon_invalid, options: [['again', '🎟️ Outro código'], ['no', 'Sem cupom']],
+        byAnswer: { again: 'coupon_code', no: 'coupon_declined' }, fallback: texts.fallback,
+      }),
       build_summary: actionNode({ id: 'build_summary', kind: FLOW_ACTION.BUILD_RESERVATION_SUMMARY, next: 'summary_text' }),
       summary_text: messageNode({ id: 'summary_text', text: summaryText(texts.summary_intro_reservation), next: 'summary_place' }),
       ...locationNodes({ id: 'summary_place', next: 'summary' }),
@@ -170,12 +187,12 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         id: 'fix_checkout', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_OUT, question: texts.reservation_ask_checkout,
         validation: { minDate: 'today', afterContextKey: CONTEXT_KEY.CHECK_IN }, next: 'fix_checkout_confirm',
       }),
-      ...dateConfirmationNodes({ id: 'fix_checkout', role: 'checkOut', contextKey: CONTEXT_KEY.CHECK_OUT, next: 'build_summary' }),
+      ...dateConfirmationNodes({ id: 'fix_checkout', role: 'checkOut', contextKey: CONTEXT_KEY.CHECK_OUT, next: 'coupon_check' }),
       fix_event_date: questionNode({
         id: 'fix_event_date', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_IN, question: texts.reservation_ask_event_date,
         validation: { minDate: 'today' }, next: 'fix_event_date_confirm',
       }),
-      ...dateConfirmationNodes({ id: 'fix_event_date', role: 'event', contextKey: CONTEXT_KEY.CHECK_IN, next: 'build_summary' }),
+      ...dateConfirmationNodes({ id: 'fix_event_date', role: 'event', contextKey: CONTEXT_KEY.CHECK_IN, next: 'coupon_check' }),
       ...partyQuestionNodes({ id: 'fix_guests', texts, keys: PARTY_CONTEXT.RESERVATION, category: 'reservation', hasCribQuestion: true, next: 'fix_price_start' }),
       fix_name: questionNode({
         id: 'fix_name', questionType: 'text', contextKey: CONTEXT_KEY.GUEST_NAME, question: texts.reservation_ask_name,
@@ -186,7 +203,7 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         listButtonLabel: 'Ver pacotes', fallback: texts.fallback, next: 'fix_set_package',
       }),
       fix_set_package: actionNode({ id: 'fix_set_package', kind: FLOW_ACTION.SET_RESERVATION_PACKAGE, next: 'fix_price_check' }),
-      ...priceProfileNodes({ prefix: 'fix_', texts, peopleNode: 'fix_guests', next: 'build_summary' }),
+      ...priceProfileNodes({ prefix: 'fix_', texts, peopleNode: 'fix_guests', next: 'coupon_check' }),
       restart: setContextNode({ id: 'restart', values: { [CONTEXT_KEY.RESERVATION_PRESET]: false }, next: 'start' }),
       create: { ...actionNode({ id: 'create', kind: FLOW_ACTION.CREATE_RESERVATION_REQUEST, params: { whenIncomplete: 'restart' }, next: 'confirmed' }), possibleNext: ['restart'] },
       confirmed: messageNode({ id: 'confirmed', text: texts.reservation_confirmed, next: 'confirmed_code' }),

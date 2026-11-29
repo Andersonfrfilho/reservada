@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useFormDraft, type DraftSplit, type FormDraft } from './useFormDraft';
 
-import { hasAutomaticProfiles, matchProfile } from '../../../api/src/shared/booking/packageBookingRules';
+import { hasAutomaticProfiles, quoteProfile } from '../../../api/src/shared/booking/packageBookingRules';
 import type { PackagePricing } from '../../../api/src/shared/booking/packageDetails.types';
 import { ApiError, describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
@@ -14,7 +14,7 @@ import { normalizeBrazilianDocument } from '../lib/brazilianDocuments';
 import { restoreCompanionDocuments, stripCompanionDocuments, mergeRestored, type CompanionDocuments } from '../lib/formDraftSecrets';
 import { blankGuestOwnData, prefillFromGuest } from '../lib/guestPrefill';
 import type { CompanionDraftErrors } from '../lib/companionDrafts';
-import { DEFAULT_PARTY, toPartyBody, type PartyDraft, type PartyLimits } from '../lib/party';
+import { babiesOf, DEFAULT_PARTY, toPartyBody, type PartyDraft, type PartyLimits } from '../lib/party';
 import { trackLead } from '../lib/tracking';
 import { validateReservation, type FieldErrors, type ReservationFormValues } from '../lib/reservationValidation';
 import { EMPTY_WELCOME } from '../lib/welcome';
@@ -146,7 +146,7 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
     const pricing = pricingRef.current;
     if (pricing === undefined || !hasAutomaticProfiles(pricing)) return undefined;
     const { adults, children } = partyState.party;
-    return { profile: matchProfile({ pricing, party: { adults, children, hasPet: values.hasPet } }) };
+    return { profile: quoteProfile({ pricing, party: { adults, children, hasPet: values.hasPet, babies: babiesOf(partyState.party) } })?.profile };
   }
 
   function isProfileFound(): boolean {

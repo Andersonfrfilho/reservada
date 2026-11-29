@@ -20,6 +20,9 @@ export type WelcomeStickerView = {
   readonly style: StickerStyle;
   // Whether the brand has a light (white) variant; "Versão clara" falls back to the logo without it.
   readonly hasLightVariant: boolean;
+  // The robot's persona: the name it introduces itself with and the picture the sticker is drawn from (null = none set).
+  readonly assistantName: string;
+  readonly assistantAvatarUrl: string | null;
   // `null` while the company has no logo or symbol to draw the sticker from.
   readonly previewUrl: string | null;
   readonly generatedAt: string | null;
@@ -40,6 +43,12 @@ function toStickerStyle(value: string): StickerStyle {
   return STICKER_STYLES.find((style) => style === value) ?? DEFAULT_STICKER_SETTINGS.style;
 }
 
+// The default look is the logo outline; a company that gave the assistant a picture gets the round avatar unless it chose another look on purpose.
+function effectiveStyle(params: { readonly style: StickerStyle; readonly hasAvatar: boolean }): StickerStyle {
+  if (!params.hasAvatar) return params.style === STICKER_STYLE.AVATAR ? STICKER_STYLE.OUTLINE : params.style;
+  return params.style === STICKER_STYLE.OUTLINE ? STICKER_STYLE.AVATAR : params.style;
+}
+
 export class WelcomeStickerService {
   private readonly pending = new Map<string, Promise<WelcomeStickerFile | undefined>>();
 
@@ -54,7 +63,11 @@ export class WelcomeStickerService {
     return this.toView({ tenantId, settings: await this.readSettings(tenantId), file });
   }
 
-  async update(params: ActorParams & { readonly isEnabled: boolean; readonly sendMode: StickerMode; readonly style?: StickerStyle | undefined }): Promise<WelcomeStickerView> {
+  async update(params: ActorParams & { readonly isEnabled: boolean; readonly sendMode: StickerMode; readonly style?: StickerStyle | undefined; readonly assistantName?: string | undefined }): Promise<WelcomeStickerView> {
+    const { assistantName } = params;
+    if (assistantName !== undefined) {
+      await this.tenantsService.mutateSiteSettings({ ...params, mutate: async (current) => ({ ...current, assistant: { name: assistantName } }) });
+    }
     const values = { isEnabled: params.isEnabled, sendMode: params.sendMode, ...(params.style ? { style: params.style } : {}), updatedAt: new Date() };
     await this.database.insert(welcomeStickerSettings).values({ tenantId: params.tenantId, ...values })
       .onConflictDoUpdate({ target: welcomeStickerSettings.tenantId, set: values });
@@ -99,9 +112,11 @@ export class WelcomeStickerService {
 
   private async toView(params: { readonly tenantId: string; readonly settings: StickerSettings; readonly file: WelcomeStickerFile | undefined }): Promise<WelcomeStickerView> {
     const { slug, siteSettings } = await this.tenantsService.findById(params.tenantId);
+    const avatarId = siteSettings.brand?.assistantAvatarId;
     return {
-      isEnabled: params.settings.isEnabled, sendMode: params.settings.sendMode, style: params.settings.style,
+      isEnabled: params.settings.isEnabled, sendMode: params.settings.sendMode, style: effectiveStyle({ style: params.settings.style, hasAvatar: Boolean(avatarId) }),
       hasLightVariant: Boolean(siteSettings.brand?.lightId),
+      assistantName: siteSettings.assistant?.name ?? '', assistantAvatarUrl: avatarId ? buildTenantMediaUrl({ slug, mediaId: avatarId }) : null,
       previewUrl: params.file ? buildTenantMediaUrl({ slug, mediaId: params.file.mediaId }) : null,
       generatedAt: params.file && params.settings.generatedAt ? params.settings.generatedAt.toISOString() : null,
     };
@@ -117,7 +132,9 @@ export class WelcomeStickerService {
 
   private async generateIfOutdated(params: { readonly tenantId: string; readonly force: boolean }): Promise<WelcomeStickerFile | undefined> {
     const [row] = await this.database.select().from(welcomeStickerSettings).where(eq(welcomeStickerSettings.tenantId, params.tenantId));
-    const style = row ? toStickerStyle(row.style) : DEFAULT_STICKER_SETTINGS.style;
+    const savedStyle = row ? toStickerStyle(row.style) : DEFAULT_STICKER_SETTINGS.style;
+    const { siteSettings } = await this.tenantsService.findById(params.tenantId);
+    const style = effectiveStyle({ style: savedStyle, hasAvatar: Boolean(siteSettings.brand?.assistantAvatarId) });
     const source = await this.loadBrandSource({ tenantId: params.tenantId, style });
     if (!source) return undefined;
     const sourceKey = `${STICKER_RENDER_VERSION}:${style}:${source.mediaId}`;
@@ -146,7 +163,9 @@ export class WelcomeStickerService {
   private async loadBrandSource(params: { readonly tenantId: string; readonly style: StickerStyle }): Promise<BrandSource | undefined> {
     const { tenantId } = params;
     const { siteSettings } = await this.tenantsService.findById(tenantId);
-    const { logoId, markId, lightId } = siteSettings.brand ?? {};
+    const { logoId, markId, lightId, assistantAvatarId } = siteSettings.brand ?? {};
+    const avatar = params.style === STICKER_STYLE.AVATAR && assistantAvatarId ? await this.mediaStore.find({ tenantId, mediaId: assistantAvatarId }) : undefined;
+    if (avatar && assistantAvatarId) return { mediaId: assistantAvatarId, bytes: avatar.bytes };
     const light = params.style === STICKER_STYLE.LIGHT && lightId ? await this.mediaStore.find({ tenantId, mediaId: lightId }) : undefined;
     if (light && lightId) return { mediaId: lightId, bytes: light.bytes };
     const logo = logoId ? await this.mediaStore.find({ tenantId, mediaId: logoId }) : undefined;

@@ -16,8 +16,13 @@ type TextVariables = Readonly<Record<string, string>>;
 const PLACEHOLDER_PATTERN = /\{\{\s*(\w+)\s*\}\}/g;
 const FLOW_TEXT_KEYS = EDITABLE_BOT_TEXT_KEYS.filter((key) => !CONTEXT_BOT_TEXT_KEYS.includes(key));
 
+// A variable with no value leaves no hole: doubled spaces, a space before a line break or a run of blank lines collapse.
+export function tidyText(text: string): string {
+  return text.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 function interpolate(body: string, variables: TextVariables): string {
-  return body.replace(PLACEHOLDER_PATTERN, (_placeholder, name: string) => variables[name] ?? '');
+  return tidyText(body.replace(PLACEHOLDER_PATTERN, (_placeholder, name: string) => variables[name] ?? ''));
 }
 
 // Reads what the panel's template editor saved (notification-module) and turns it into text for the robot and the replies.
@@ -62,6 +67,6 @@ export class BotTextRenderer {
     const rendered = await this.notification.useCases.renderTemplateText.execute({
       companyId: params.tenantId, key: params.templateKey, channel: TEMPLATE_CHANNEL, locale: params.locale, payload: { ...params.variables },
     });
-    return rendered.body;
+    return tidyText(rendered.body);
   }
 }

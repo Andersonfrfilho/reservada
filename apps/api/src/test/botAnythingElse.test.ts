@@ -39,22 +39,28 @@ describe('anything else prompt', () => {
 });
 
 describe('business hours in messages', () => {
-  test('welcome carries the compact schedule and the status in hours', async () => {
+  test('the greeting is simple and friendly: no business-hours lines, in or out of hours', async () => {
+    for (const moment of [MONDAY_10_AM_SAO_PAULO, SUNDAY_10_PM_SAO_PAULO]) {
+      clock = moment;
+      const welcome = bodiesOf(await openChat().text('oi'));
+      expect(welcome).toContain('24 horas');
+      expect(welcome).not.toContain('Equipe:');
+      expect(welcome).not.toContain('fora do horário');
+      expect(welcome).not.toMatch(/Seg a s/);
+    }
     clock = MONDAY_10_AM_SAO_PAULO;
-    const welcome = bodiesOf(await openChat().text('oi'));
-    expect(welcome).toContain('atendo 24 horas');
-    expect(welcome).toContain('Estamos atendendo agora 🟢');
-    expect(welcome).toMatch(/Seg a sex: \d+h/);
-    expect(welcome).toContain('fechado');
   });
 
-  test('out of hours the status names the next opening and the handoff keeps it', async () => {
+  test('asking for a person out of hours (a sentence, not only the word) gets the calm return notice from the saved hours', async () => {
     clock = SUNDAY_10_PM_SAO_PAULO;
     const chat = openChat();
-    expect(bodiesOf(await chat.text('oi'))).toContain('a equipe volta amanhã às');
-    const handoff = bodiesOf(await chat.text('atendente'));
-    expect(handoff).toContain('Agora estamos fora do horário; a equipe volta amanhã às');
-    expect(handoff).toContain('Equipe:');
+    await chat.text('oi');
+    const handoff = bodiesOf(await chat.text('queria falar com uma pessoa por favor'));
+    expect(handoff).toContain('Anotei seu pedido para falar com a equipe');
+    expect(handoff).toMatch(/Nosso time responde de segunda a sexta, das \d+h às \d+h\./);
+    expect(handoff).toMatch(/Como hoje é domingo, retornamos amanhã às \d+h\./);
+    expect(handoff).toContain('posso te ajudar por aqui');
+    expect(handoff).not.toContain('Agora estamos fora do horário');
     clock = MONDAY_10_AM_SAO_PAULO;
   });
 

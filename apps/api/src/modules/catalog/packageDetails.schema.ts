@@ -24,6 +24,7 @@ export const bookingRulesSchema = z.object({
   eventStartTime: timeSchema, eventEndTime: timeSchema,
   minGuests: countSchema(MAXIMUM_GUESTS), maxGuests: countSchema(MAXIMUM_GUESTS),
   parkingSpots: countSchema(MAXIMUM_GUESTS),
+  allowsSmallerParty: z.boolean().default(false),
 }).refine((rules) => rules.minGuests === null || rules.maxGuests === null || rules.minGuests <= rules.maxGuests, {
   message: 'O mínimo de pessoas passa do máximo', path: ['minGuests'],
 });
@@ -35,12 +36,24 @@ const rangeSchema = z.object({ min: z.number().int().min(0).max(MAXIMUM_PARTY_CO
 const matchSchema = z.object({ adults: rangeSchema.optional(), children: rangeSchema.optional(), requiresPet: z.boolean().optional() })
   .transform((match) => (match.adults === undefined && match.children === undefined && match.requiresPet !== true ? undefined : match));
 
+const compositionSchema = z.object({
+  baseAdults: z.number().int().min(1).max(MAXIMUM_GUESTS),
+  baseCents: priceSchema,
+  baseLabel: z.string().trim().max(40).optional(),
+  extraAdults: z.array(z.object({ cents: priceSchema })).max(20).default([]),
+  childRules: z.array(z.object({ whenAdults: z.number().int().min(1).max(MAXIMUM_GUESTS), upToChildren: z.number().int().min(1).max(MAXIMUM_GUESTS), flatCents: priceSchema })).max(10).default([]),
+  childEachCents: priceSchema.default(0),
+  babyCents: priceSchema.default(0),
+  petCents: priceSchema.default(0),
+});
+
 export const pricingSchema = z.object({
   mode: z.enum([PRICING_MODE.FIXED, PRICING_MODE.WEEKDAY, PRICING_MODE.PROFILE]).default(PRICING_MODE.FIXED),
   weekdayPrices: z.array(z.object({ weekdays: weekdaysSchema.refine((days) => days.length > 0, 'Escolha ao menos um dia'), priceCents: priceSchema, label: z.string().trim().max(60).default('') })).max(7).default([]),
+  composition: compositionSchema.optional(),
   profiles: z.array(z.object({ key: z.string().max(40).regex(KEY_PATTERN, 'Use minúsculas, números e hífen'), label: z.string().trim().min(1).max(60), priceCents: priceSchema, match: matchSchema.optional() })).max(8).default([]),
 }).refine((pricing) => pricing.mode !== PRICING_MODE.WEEKDAY || pricing.weekdayPrices.length > 0, { message: 'Informe o preço por dia da semana', path: ['weekdayPrices'] })
-  .refine((pricing) => pricing.mode !== PRICING_MODE.PROFILE || pricing.profiles.length > 0, { message: 'Informe ao menos um perfil', path: ['profiles'] })
+  .refine((pricing) => pricing.mode !== PRICING_MODE.PROFILE || pricing.profiles.length > 0 || pricing.composition !== undefined, { message: 'Informe ao menos um perfil', path: ['profiles'] })
   .refine((pricing) => pricing.profiles.every((profile) => profile.match !== undefined) || pricing.profiles.every((profile) => profile.match === undefined), { message: 'Defina a composição em todos os perfis, ou em nenhum', path: ['profiles'] })
   .refine((pricing) => new Set(pricing.profiles.map((profile) => profile.key)).size === pricing.profiles.length, { message: 'Perfis com a mesma chave', path: ['profiles'] })
   .refine((pricing) => {

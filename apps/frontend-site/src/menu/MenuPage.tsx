@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import { BrandImage } from '../components/BrandImage';
+import { ColorModeToggle } from '../components/ColorModeToggle';
 import { useIsTableBookingPublic, useSiteName, useSitePhotos, useSitePresentation } from '../context/SiteContext';
 import { t } from '../i18n/messages';
 import { BookingProvider, useBooking } from '../showcase/BookingContext';
@@ -49,6 +50,7 @@ function MenuBody(): ReactNode {
           <h1>{siteName}</h1>
           <p>{t('menu.title')}{restaurant.headline !== '' ? ` · ${restaurant.headline}` : ''}</p>
         </div>
+        <ColorModeToggle />
       </header>
       {stripPhotos.length > 0 && (
         <ul className="table-menu-strip" aria-label={t('menu.photosLabel')}>

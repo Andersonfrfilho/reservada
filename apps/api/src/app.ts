@@ -15,6 +15,8 @@ import { buildRecipesHttp, createReservadaRecipeModule } from '@/modules/recipes
 import { buildCouponsHttp, createReservadaCouponModule } from '@/modules/campaigns/couponsModule';
 import { buildBotRoutes } from '@/modules/bot/bot.routes';
 import { BotSettingsService } from '@/modules/bot/botSettings.service';
+import { buildOnCallRoutes } from '@/modules/bot/onCall/onCall.routes';
+import { OnCallService } from '@/modules/bot/onCall/onCall.service';
 import { buildWelcomeStickerRoutes } from '@/modules/bot/welcomeSticker/welcomeSticker.routes';
 import { WelcomeStickerService } from '@/modules/bot/welcomeSticker/welcomeSticker.service';
 import { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
@@ -233,6 +235,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const mediaStore = new DatabaseTenantMediaStore(database);
   const sitePhotosService = new SitePhotosService(tenantsService, mediaStore, new DatabaseMediaVersionsStore(database));
   const welcomeSticker = new WelcomeStickerService(database, tenantsService, mediaStore);
+  const onCall = new OnCallService(database, tenantsService);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
   const visitsService = new VisitsService(database, contactsRepository);
   const companionsService = new ReservationCompanionsService(database, reservationsService);
@@ -243,6 +246,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const siteBookingsService = new SiteBookingsService(database, reservationsService, advanceOrdersService, menuItemsService, contactsRepository);
   const reservationClaimsService = new ReservationClaimsService(database, environment.PUBLIC_BASE_URL, environment.SITE_BASE_PATH);
   // The inbound WhatsApp hook is built before the mail service; the phone verification is plugged in once both exist.
+  const campaignsRef: { current: CampaignSiteService | undefined } = { current: undefined };
   const inboundActivation: { current: GuestActivationBot | undefined } = { current: undefined };
   const whatsapp = createWhatsAppModule({
     interceptInbound: async (inbound) => (await inboundActivation.current?.handle(inbound)) ?? false,
@@ -252,7 +256,18 @@ export function createApplication(params: CreateApplicationParams): Application 
       message: 'Um contato quer falar com uma pessoa.', link: PANEL_LINK.CONVERSATION(conversationId),
       dedupeKey: buildHandoffDedupeKey({ conversationId, occurredAt }),
     }),
-    services: { botSettings, welcomeSticker, packagesService, menuItemsService, advanceOrdersService, reservationsService, reservationClaimsService, rescheduleService },
+    services: { botSettings, welcomeSticker, mediaStore, onCall, campaigns: () => campaignsRef.current,
+      alertOnCall: async ({ tenantId, reservationCode, today }) => {
+        await staffNotifier.notifyStaff({
+          tenantId, category: STAFF_NOTIFICATION_CATEGORY.ON_CALL, title: 'Urgente: hóspede pediu a equipe fora do horário',
+          message: `Reserva ${reservationCode}. Ele recebeu o contato de plantão.`, link: PANEL_LINK.RESERVATION(reservationCode), dedupeKey: `on-call:${reservationCode}:${today}`,
+        });
+        await mail.sendStaffMail({
+          tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_GUEST_ON_CALL, variables: { reservationCode }, dedupeKey: `mail:on-call:${reservationCode}:${today}`,
+          buttonLabel: 'Abrir a reserva', panelPath: PANEL_LINK.RESERVATION(reservationCode),
+        });
+      },
+      packagesService, menuItemsService, advanceOrdersService, reservationsService, reservationClaimsService, rescheduleService },
   });
   registerStaffNotifications({ notifyStaff: staffNotifier.notifyStaff, reservationsService, advanceOrdersService, rescheduleService });
   const mail = new MailService({
@@ -277,6 +292,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const notificationRuntime = createNotificationRuntime({ database, module: notification, queue: deliveryQueue });
   const coupons = createReservadaCouponModule({ database, customers, customersSync, sendCouponMail: (couponMail) => mail.sendCouponMail(couponMail), now: params.now });
   const campaigns = new CampaignSiteService(coupons);
+  campaignsRef.current = campaigns;
   const recipes = createReservadaRecipeModule({ database, catalog });
   reservationsService.campaigns = campaigns;
   const suggestions = new SuggestionRulesService(database, addonsService, campaigns);
@@ -352,6 +368,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildPackageRulesRoutes({ packagesService, resourcesService }),
     ...buildAddonsRoutes({ addonsService }),
     ...buildWelcomeStickerRoutes({ welcomeSticker }),
+    ...buildOnCallRoutes({ onCall }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
     ...buildTenantsRoutes({ tenantsService, packagesService, sitePhotosService, translations: translationsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL }),
     ...buildCompanyRoutes({ companyService, certificateService }),

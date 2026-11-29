@@ -92,4 +92,8 @@ export async function syncMenuItems(context: SyncContext): Promise<void> {
     if (current) return menuItemsService.update({ tenantId, itemId: current.id, changes: desired });
     await menuItemsService.create({ tenantId, input: { ...desired, isAvailable: true } });
   });
+  if (context.isDryRun || !tenantId) return;
+  const categories = context.pack.menuItems.map((item) => item.category.trim());
+  const order = context.pack.tenant.menuSectionOrder ?? [...new Set(categories)];
+  await menuItemsService.setSectionOrder({ tenantId, names: order });
 }

@@ -15,7 +15,7 @@ import { todayIsoDate } from '@/lib/format';
 import { KIND_LABEL } from '@/lib/labels';
 import { EMPTY_WELCOME, toWelcomeBody, validateWelcome, welcomeFromBody, type WelcomeDraft, type WelcomeErrors } from '@/lib/welcome';
 import { DEFAULT_PARTY, partyFromReservation, toPartyBody, validateParty, type PartyDraft, type PartyErrors } from '@/lib/party';
-import { hasAutomaticProfiles, matchProfile } from '../../../../api/src/shared/booking/packageBookingRules';
+import { hasAutomaticProfiles, quoteProfile } from '../../../../api/src/shared/booking/packageBookingRules';
 import { DateRangePicker } from '@/ui/dateRange/DateRangePicker';
 import { parseIso, toIso } from '@/ui/dateRange/dateHelpers';
 import { Field } from '@/ui/Field';
@@ -101,7 +101,7 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
     setErrors(found);
     setPartyErrors(foundParty);
     setRowErrors(foundRows);
-    if (automaticPricing && !matchProfile({ pricing: automaticPricing, party: { adults: party.adults, children: party.children, hasPet } })) return;
+    if (automaticPricing && !quoteProfile({ pricing: automaticPricing, party: { adults: party.adults, children: party.children, hasPet } })) return;
     if (Object.keys(found).length > 0 || Object.keys(foundParty).length > 0 || Object.keys(foundRows).length > 0 || Object.keys(foundWelcome).length > 0) return;
     setIsSaving(true);
     setApiError(undefined);

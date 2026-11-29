@@ -10,6 +10,7 @@ import { toInternalPath } from '../lib/internalLink';
 import { ROUTER_BASENAME } from '../lib/constants';
 import { t } from '../i18n/messages';
 import { readMotionMs } from '../lib/motion';
+import { useCampaign, useCampaignDialog } from '../campaign/CampaignContext';
 import { isSafeUrl } from '../lib/safeUrl';
 import '../styles/announcement.css';
 
@@ -31,6 +32,8 @@ export function AnnouncementModal({ announcement, onClose }: AnnouncementModalPr
   }, [announcement, onClose]);
   useFocusTrap(dialogRef, handleClose);
   const navigate = useNavigate();
+  const campaign = useCampaign();
+  const openCampaignDialog = useCampaignDialog();
   const internalPath = toInternalPath({ url: announcement.buttonUrl, origin: window.location.origin, basename: ROUTER_BASENAME });
 
   function handleLinkClick(event: MouseEvent<HTMLAnchorElement>): void {
@@ -55,7 +58,12 @@ export function AnnouncementModal({ announcement, onClose }: AnnouncementModalPr
             <path d="M100 5l4 5-4 5-4-5z" fill="currentColor" />
           </svg>
           <p className="ann-message">{announcement.message}</p>
-          {announcement.discountText.trim() !== '' && <p className="ann-badge">{announcement.discountText}</p>}
+          {campaign !== undefined ? (
+            <button type="button" className="ann-badge ann-badge-button" aria-haspopup="dialog" onClick={() => { handleClose(); openCampaignDialog(); }}>
+              <strong>{t('campaign.dialog.percentBadge', { percent: campaign.discountPercent })}</strong>
+              {announcement.discountText.trim() !== '' && <span> {announcement.discountText}</span>}
+            </button>
+          ) : announcement.discountText.trim() !== '' && <p className="ann-badge">{announcement.discountText}</p>}
           <p className="ann-conditions"><strong>{t('site.announcement.conditions')}</strong> {conditions}</p>
           {hasLink ? (
             <a className="ann-button" data-autofocus href={announcement.buttonUrl} onClick={handleLinkClick}>{buttonLabel}</a>

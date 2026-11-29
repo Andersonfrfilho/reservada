@@ -149,7 +149,7 @@ afterAll(async () => {
 describe('A1 front desk', () => {
   test('A1.1 first message greets by first name and shows the menu as a list with descriptions', async () => {
     const replies = await openChat().text('oi');
-    expect(replies[0]?.body).toContain('Oi, Maria!');
+    expect(replies[0]?.body).toContain('Que alegria receber você');
     expect(replies[1]?.kind).toBe('list');
     expect(optionIds(replies[1])).toEqual(['lodging_packages', 'event_packages', 'restaurant_menu', 'advance_order', 'reservation_request', 'site_link', 'faq', 'human', 'language']);
     expect(replies[1]?.options[0]?.description).toBe('Veja os quartos e as diárias');
@@ -197,8 +197,8 @@ describe('A1 front desk', () => {
     try {
       await chat.text('oi');
       const reply = bodies(await chat.tap('human', 'list'));
-      expect(reply).toContain('Seg a sex: 9h–17h');
-      expect(reply).toContain('Deixei seu pedido anotado');
+      expect(reply).toContain('segunda a sexta, das 9h às 17h');
+      expect(reply).toContain('Anotei seu pedido');
     } finally {
       clock = MONDAY_10_AM_SAO_PAULO;
     }
@@ -680,7 +680,7 @@ describe('A5 texts edited in the template editor', () => {
     const welcome = items.find((item) => item.key === WELCOME_KEY);
     expect(welcome?.isCustomized).toBe(true);
     expect((await asOwner('POST', `/v1/notification-templates/${welcome?.current?.id}/restore-default`)).status).toBe(201);
-    expect((await openChat().text('oi'))[0]?.body).toContain('Oi, Maria!');
+    expect((await openChat().text('oi'))[0]?.body).toContain('Que alegria receber você');
   });
 
   test('A5.4 edited texts for invalid date, past date, no-text message, fallback and handoff reach the robot, and restore', async () => {

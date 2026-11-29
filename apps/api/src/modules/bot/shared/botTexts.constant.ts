@@ -18,8 +18,8 @@ export const BOT_TEXT_DEFINITIONS = {
   welcome: {
     label: 'Boas-vindas',
     description: 'Primeira mensagem de quem chama pela primeira vez.',
-    defaultBody: 'Oi, {{contactFirstName}}! 🌿 Que alegria receber você aqui no *{{tenantName}}*.\n\nSou a assistente virtual e atendo 24 horas, todos os dias.\n\n{{statusAgora}}\n🕗 Equipe: {{horarioAtendimento}}',
-    placeholders: ['{{contactFirstName}}', '{{tenantName}}', '{{statusAgora}}', '{{horarioAtendimento}}'],
+    defaultBody: 'Olá! Que alegria receber você no *{{companyName}}* 🌿 Sou {{assistantIntro}}, e estou aqui 24 horas para te atender. Vamos começar?',
+    placeholders: ['{{contactFirstName}}', '{{companyName}}', '{{assistantName}}', '{{assistantIntro}}', '{{tenantName}}', '{{statusAgora}}', '{{horarioAtendimento}}'],
   },
   welcome_back: {
     label: 'Boas-vindas (retorno)',
@@ -59,9 +59,9 @@ export const BOT_TEXT_DEFINITIONS = {
   },
   human_out_of_hours: {
     label: 'Atendente (fora do horário)',
-    description: 'Quando a pessoa pede atendente fora do horário. {{businessHoursText}} vira o horário cadastrado.',
-    defaultBody: '{{statusAgora}}\n🕗 Equipe: {{horarioAtendimento}}\n\nDeixei seu pedido anotado e alguém te responde assim que voltarmos. Enquanto isso, a assistente atende 24 horas pelo *menu*.',
-    placeholders: ['{{businessHoursText}}', '{{statusAgora}}', '{{horarioAtendimento}}'],
+    description: 'Só aparece quando a pessoa pede para falar com a equipe fora do horário (o aviso de horário não vai na saudação).',
+    defaultBody: 'Anotei seu pedido para falar com a equipe 🙋 Nosso time responde {{horarioFrase}}. {{retornoEquipe}}\n\nEnquanto isso, posso te ajudar por aqui: é só mandar *menu*.',
+    placeholders: ['{{horarioFrase}}', '{{retornoEquipe}}', '{{horarioAtendimento}}', '{{statusAgora}}', '{{businessHoursText}}'],
   },
   released_by_staff: {
     label: 'Volta ao robô',
@@ -279,6 +279,30 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Em nome de quem fica o pedido?',
     placeholders: [],
   },
+  on_call_contact: {
+    label: 'Plantão: contato para hóspedes',
+    description: 'Mostrado a quem está hospedado e pede uma pessoa fora do horário, com o botão do WhatsApp do plantão. {{onCallLabel}} é o nome do contato.',
+    defaultBody: 'Se for urgente, você pode falar agora com {{onCallLabel}} pelo botão abaixo 👇',
+    placeholders: ['{{onCallLabel}}'],
+  },
+  coupon_ask: {
+    label: 'Cupom: tem cupom?',
+    description: 'Antes do resumo, quando há uma campanha aberta que pede cupom.',
+    defaultBody: 'Tem um cupom de desconto? 🎟️',
+    placeholders: [],
+  },
+  coupon_ask_code: {
+    label: 'Cupom: qual o código?',
+    description: 'Pede o código do cupom.',
+    defaultBody: 'Qual é o código do seu cupom? Pode escrever aqui.',
+    placeholders: [],
+  },
+  coupon_invalid: {
+    label: 'Cupom: código inválido',
+    description: 'Quando o código não vale (não existe, venceu ou não se aplica).',
+    defaultBody: 'Não consegui validar esse cupom 😕 Quer tentar outro código ou seguir sem cupom?',
+    placeholders: [],
+  },
   reservation_ask_notes: {
     label: 'Reserva: observação',
     description: 'Pergunta observações (pet, ocasião especial…).',
@@ -356,6 +380,12 @@ export const BOT_TEXT_DEFINITIONS = {
     description: 'Antes de perguntar as datas e o número de pessoas, nos pacotes de hospedagem e de eventos.',
     defaultBody: 'Para mostrar só os pacotes que cabem no seu grupo, preciso de duas informações: a data e quantas pessoas 😊 A equipe confirma a disponibilidade depois.',
     placeholders: [],
+  },
+  package_smaller_party_note: {
+    label: 'Pacotes: grupo menor que o mínimo',
+    description: 'Aviso quando o grupo é menor do que o pacote acomoda (casa inteira); o valor é o do pacote.',
+    defaultBody: 'Acomoda de {{minimumGuests}} a {{capacity}} pessoas; o valor é o do pacote.',
+    placeholders: ['{{minimumGuests}}', '{{capacity}}'],
   },
   package_none_fit: {
     label: 'Pacotes: nenhum comporta',
@@ -606,7 +636,7 @@ export const BOT_TEXT_DEFINITIONS = {
   price_no_match: {
     label: 'Composição sem opção de preço',
     description: 'Quando nenhuma opção do pacote atende ao número de adultos e crianças. {{packageName}} vira o nome do pacote.',
-    defaultBody: 'Para essa composição, fale com a equipe 💛 O {{packageName}} não tem uma opção para esse grupo. Quer mudar as pessoas ou falar com a equipe?',
+    defaultBody: 'Para essa composição, fale com a equipe 💛 O pacote {{packageName}} não tem uma opção para esse grupo. Quer mudar as pessoas ou falar com a equipe?',
     placeholders: ['{{packageName}}'],
   },
   invalid_time: {

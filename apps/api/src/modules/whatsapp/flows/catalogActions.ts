@@ -12,6 +12,7 @@ import { countedPhrase } from '@/shared/i18n/botWords';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
+import { guestLimitOfPackage } from '@/modules/catalog/packageCapacity';
 import { isLocationFaq } from './frontDeskFlows';
 import { describeFromPrice, describeRuleLines, fitsRequest, isPackageFree, periodOf } from './packageFit';
 import { fillScheduleVariables } from './scheduleVariables';
@@ -61,6 +62,15 @@ export async function filterAvailable(params: {
   return params.items.filter((_item, index) => free[index]);
 }
 
+// Below the package's minimum (a whole-house package that takes a smaller party): "Acomoda de 6 a 12 pessoas; o valor é o do pacote."
+async function describeSmallerParty(params: { readonly services: BotFlowServices; readonly tenantId: string; readonly item: PackageView; readonly guests: number | undefined }): Promise<string | undefined> {
+  const { item, guests } = params;
+  const minimum = item.details.booking.minGuests;
+  const capacity = guestLimitOfPackage(item);
+  if (guests === undefined || minimum === null || capacity === undefined || guests >= minimum) return undefined;
+  return params.services.botTexts.renderBotText({ tenantId: params.tenantId, key: 'package_smaller_party_note', variables: { minimumGuests: String(minimum), capacity: String(capacity) } });
+}
+
 export function createCatalogProviders(services: BotFlowServices): ChoiceProviders {
   const { packagesService, menuItemsService, botSettings, botTexts } = services;
   const packagesProvider = (category: PackageCategory): DynamicChoiceProvider => async ({ session, context, page, pageSize }) => {
@@ -73,9 +83,10 @@ export function createCatalogProviders(services: BotFlowServices): ChoiceProvide
       loadStayCalendar({ executor: services.database, tenantId: session.companyId }),
     ]);
     const fitting = await filterAvailable({ services, tenantId: session.companyId, items: items.filter((item) => fitsRequest({ item, guests, checkIn, checkOut, calendar })), checkIn, checkOut, calendar });
-    const options = fitting.map((item) => listRow({
-      id: item.id, title: `${CATEGORY_EMOJI[category]} ${item.name}`, description: describePackagePrice({ item, quoteOnlyText }),
-    }));
+    const options = await Promise.all(fitting.map(async (item) => listRow({
+      id: item.id, title: `${CATEGORY_EMOJI[category]} ${item.name}`,
+      description: (await describeSmallerParty({ services, tenantId: session.companyId, item, guests })) ?? describePackagePrice({ item, quoteOnlyText }),
+    })));
     return pageOf({ options, page, pageSize });
   };
   return {
@@ -115,7 +126,7 @@ export function createCatalogActions(services: BotFlowServices): FlowActions {
         ...(period && item.category === 'lodging' ? { [CONTEXT_KEY.CHECK_OUT]: period.checkOut } : {}),
         [CONTEXT_KEY.PACKAGE_NAME]: item.name, [CONTEXT_KEY.RESERVATION_KIND]: item.category,
         [CONTEXT_KEY.PACKAGE_URL]: `${services.siteUrl}/detalhe?id=${encodeURIComponent(item.id)}`,
-        [CONTEXT_KEY.PACKAGE_DETAILS]: describePackage({ item, quoteOnlyText }),
+        [CONTEXT_KEY.PACKAGE_DETAILS]: [describePackage({ item, quoteOnlyText }), await describeSmallerParty({ services, tenantId: session.companyId, item, guests: readNumber(context, CONTEXT_KEY.GUESTS) })].filter(Boolean).join('\n\n'),
       } };
     },
     [FLOW_ACTION.DESCRIBE_MENU_CATEGORY]: async ({ node, session, context }) => {

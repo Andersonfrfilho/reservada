@@ -66,6 +66,8 @@ export const tenantFileSchema = z.object({
   defaultDarkThemePresetId: z.string().trim().min(1).max(40).optional(),
   defaultDarkTheme: darkThemeSchema.optional(),
   menuOptions: z.array(menuOptionSchema).default([]),
+  // The order of the /cardapio sections (section names as in menuItems.json); absent = the order the categories first appear in menuItems.json.
+  menuSectionOrder: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
   // The site texts in other languages ({ en | es | zh-CN: { <site path>: text | list } }); a language present replaces the company's, a language left out is not touched.
   siteTranslations: packTranslationsSchema.optional(),
   // Legacy single example post (always a draft); new packs list posts in news.json.
@@ -73,7 +75,7 @@ export const tenantFileSchema = z.object({
     slug: z.string().regex(SLUG_PATTERN), title: z.string().min(1), excerpt: z.string().min(1), body: z.string().min(1),
     tags: z.array(z.string()).default([]), authorName: z.string().min(1),
   }).optional(),
-  brand: z.object({ logo: filePathSchema.optional(), mark: filePathSchema.optional(), light: filePathSchema.optional(), favicon: filePathSchema.optional() }).default({}),
+  brand: z.object({ logo: filePathSchema.optional(), mark: filePathSchema.optional(), light: filePathSchema.optional(), favicon: filePathSchema.optional(), assistantAvatar: filePathSchema.optional() }).default({}),
   photos: z.object({ hero: z.array(filePathSchema).max(5).default([]), gallery: z.array(filePathSchema).max(24).default([]), restaurant: z.array(filePathSchema).max(12).default([]) }).default({ hero: [], gallery: [], restaurant: [] }),
   units: z.array(unitSchema).default([]),
   resources: z.array(resourceSchema).max(100).default([]),

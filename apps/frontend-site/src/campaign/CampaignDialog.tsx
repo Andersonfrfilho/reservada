@@ -55,7 +55,16 @@ export function CampaignDialog({ campaign, onClose }: CampaignDialogProps): Reac
         </header>
         <div className="checkout-body">
           <div className="checkout-stage">
-            {grant !== undefined ? (
+            {!campaign.capturesLeads ? (
+              <div className="success-panel" role="status">
+                <p className="campaign-percent" data-testid="campaign-percent">{t('campaign.dialog.percentBadge', { percent: campaign.discountPercent })}</p>
+                <h3 tabIndex={-1}>{t('campaign.dialog.automaticTitle', { percent: campaign.discountPercent })}</h3>
+                {campaign.text !== '' && <p className="portal-note"><Icon name="message" /><span>{campaign.text}</span></p>}
+                <p className="portal-note"><Icon name="check-circle" /><span>{t('campaign.dialog.automaticInfo')}{campaign.validTo === null ? '' : ` ${t('campaign.dialog.validUntil', { date: formatIsoDay(campaign.validTo) })}`}</span></p>
+                {campaign.terms !== '' && <p className="portal-note"><Icon name="message" /><span>{campaign.terms}</span></p>}
+                <div className="checkout-actions"><button type="button" className="btn btn-primary" onClick={onClose}><Icon name="check" /><span>{t('campaign.dialog.done')}</span></button></div>
+              </div>
+            ) : grant !== undefined ? (
               <div className="success-panel" role="status">
                 <h3 tabIndex={-1}>{grant.outcome === 'created' ? t('campaign.dialog.yourCoupon', { percent: grant.discountPercent }) : t('campaign.dialog.alreadyRequested')}</h3>
                 {grant.couponCode !== null && (

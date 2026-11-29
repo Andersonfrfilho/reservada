@@ -16,6 +16,7 @@ export const FLOW_KEY = {
   MY_RESERVATION: 'my_reservation',
   LANGUAGE: 'language',
   LANGUAGE_CHANGED: 'language_changed',
+  HUMAN_REQUEST: 'human_request',
 } as const;
 
 export const FLOW_ACTION = {
@@ -26,6 +27,7 @@ export const FLOW_ACTION = {
   CHECK_TEXT_LENGTH: 'check_text_length',
   NORMALIZE_ORDER_TIME: 'normalize_order_time',
   DESCRIBE_PACKAGE: 'describe_package',
+  SEND_PACKAGE_PHOTO: 'send_package_photo',
   DESCRIBE_MENU_CATEGORY: 'describe_menu_category',
   LOAD_FAQ_ANSWER: 'load_faq_answer',
   START_ORDER: 'start_order',
@@ -44,6 +46,9 @@ export const FLOW_ACTION = {
   CREATE_RESERVATION_REQUEST: 'create_reservation_request',
   APPLY_FIXED_LENGTH: 'apply_fixed_length',
   CHECK_PRICE_OPTIONS: 'check_price_options',
+  CHECK_COUPON_OFFER: 'check_coupon_offer',
+  CHECK_ON_CALL: 'check_on_call',
+  APPLY_COUPON: 'apply_coupon',
   DESCRIBE_DATE: 'describe_date',
   RESOLVE_PEOPLE: 'resolve_people',
   RESOLVE_CHILDREN: 'resolve_children',
@@ -116,6 +121,9 @@ export const CONTEXT_KEY = {
   PRICE_OPTION: 'priceOption',
   PRICE_STEP: 'priceStep',
   HAS_PET: 'hasPet',
+  COUPON_CODE: 'couponCode',
+  ON_CALL_URL: 'onCallUrl',
+  COUPON_ASKED: 'couponAsked',
   GUEST_NAME: 'guestName',
   NAME_BUTTON_TITLE: 'nameButtonTitle',
   NOTES: 'notes',
@@ -215,12 +223,17 @@ export const PARTY_CONTEXT = {
 } as const;
 export type PartyContext = (typeof PARTY_CONTEXT)[keyof typeof PARTY_CONTEXT];
 // Link button labels (WhatsApp allows 20 characters).
-export const LINK_BUTTON = { SITE: 'Ver no site', MENU: 'Ver cardápio', PACKAGE: 'Ver fotos e detalhes', RESERVATION: 'Acompanhar reserva', DIRECTIONS: 'Como chegar', MY_ACCOUNT: 'Minha área' } as const;
+export const LINK_BUTTON = { SITE: 'Ver no site', MENU: 'Ver cardápio', PACKAGE: 'Ver fotos e detalhes', RESERVATION: 'Acompanhar reserva', DIRECTIONS: 'Como chegar', MY_ACCOUNT: 'Minha área', ON_CALL: 'Falar no WhatsApp' } as const;
 // Shortcut rows of "quantas pessoas": 1 to 6, then a range and "more than", each of the last two asking the exact number.
 export const PEOPLE_CHOICE = { RANGE_ID: 'range_7_10', MORE_ID: 'more_than_10', RANGE_MINIMUM: 7, RANGE_MAXIMUM: 10 } as const;
 
 // Commands in the four languages the robot speaks (Portuguese, English, Spanish, Chinese).
 export const HANDOFF_KEYWORDS = ['atendente', 'humano', 'humana', 'human', 'agent', 'representative', 'staff', 'agente', '人工', '客服', '真人'];
+// Matched as whole words anywhere in the message ("quero falar com uma pessoa"): asking for a person always reaches the handoff.
+export const HANDOFF_PHRASES = [
+  'atendente', 'humano', 'humana', 'falar com uma pessoa', 'falar com pessoa', 'falar com alguem', 'falar com a equipe', 'falar com o pessoal', 'pessoa de verdade', 'ser humano',
+  'talk to a person', 'talk to someone', 'speak to a person', 'speak to someone', 'real person', 'talk to the team', 'hablar con una persona', 'hablar con alguien', 'hablar con el equipo', 'persona real', '转人工', '找人工', '联系团队',
+];
 export const RESTART_KEYWORDS = ['menu', 'inicio', 'comecar', 'recomecar', 'opcoes', 'start', 'options', 'home', 'opciones', 'comenzar', '菜单', '开始', '选项'];
 // Global commands match only when the whole message is the command ("quero sair para jantar" is just a sentence).
 export const CANCEL_KEYWORDS = ['sair', 'cancelar', 'encerrar', 'parar', 'cancel', 'exit', 'quit', 'stop', 'salir', '取消', '退出'];

@@ -15,6 +15,7 @@ import type { ContactsRepository } from '@/modules/contacts/contacts.repository'
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import { joinSitePath } from '@/modules/site/sitePath';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
+import { dateTextToSlashForm } from '@/shared/time/dateText';
 import { BUSINESS_TIME_ZONE } from '@/shared/time/dates';
 
 import { createPostgresInboundQueue, InboundWorker } from './postgresInboundQueue';
@@ -25,13 +26,32 @@ import type { BotFlowServices } from './flows/botFlow.types';
 import { currentBotLocale, runWithBotLocale } from '@/modules/bot/shared/botLocale';
 import { LANGUAGE_CHOICE_KEYWORDS, LANGUAGE_MENU_KEYWORDS } from '@/shared/i18n/detectMessageLanguage';
 import { botTextVariable } from '@/modules/notification/templates.constant';
-import { BACK_KEYWORDS, CANCEL_KEYWORDS, CATALOG_PATH, CONTEXT_KEY, GREETING_KEYWORDS, GUEST_AREA_PATH, HANDOFF_KEYWORDS, MENU_PATH, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS, SEND_RETRY } from './flows/botFlows.constant';
+import { BACK_KEYWORDS, CANCEL_KEYWORDS, CATALOG_PATH, CONTEXT_KEY, GREETING_KEYWORDS, GUEST_AREA_PATH, HANDOFF_KEYWORDS, HANDOFF_PHRASES, MENU_PATH, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS, SEND_RETRY } from './flows/botFlows.constant';
 import { createOrderTimeValidator } from './flows/orderActions';
 import { createGuestLimitValidator } from './flows/reservationActions';
 import { registerBotFlows } from './flows/registerBotFlows';
 import { FLOW_KEY } from './starterFlows';
 import type { SimulatorIngress } from './simulatorIngress';
 import { createRealtimeBridge, createWhatsAppHooks, type WhatsAppHooksDependencies } from './whatsappHooks';
+
+// A whole-message date written with the month name ("03 de Janeiro") reaches the flow's date question as "03/01".
+function withDateAnswerNormalized<TJob extends { readonly kind: string }>(job: TJob): TJob {
+  const message = (job as { message?: { text?: { body?: string } } }).message;
+  const body = message?.text?.body;
+  const slashForm = typeof body === 'string' ? dateTextToSlashForm(body) : undefined;
+  if (!message?.text || slashForm === undefined) return job;
+  return { ...job, message: { ...message, text: { ...message.text, body: slashForm } } };
+}
+
+const ASSISTANT_ROLE: Readonly<Record<string, string>> = { 'pt-BR': 'o assistente virtual', en: 'the virtual assistant', es: 'el asistente virtual', 'zh-CN': '虚拟助手' };
+
+// "Sofia, o assistente virtual" or, with no name set, just "o assistente virtual" (never a hole in the greeting).
+function describeAssistant(name: string | undefined): string {
+  const locale = currentBotLocale();
+  const role = ASSISTANT_ROLE[locale] ?? ASSISTANT_ROLE['pt-BR'] ?? '';
+  if (!name) return role;
+  return locale === 'zh-CN' ? `${name}，${role}` : `${name}, ${role}`;
+}
 
 const SIMULATOR_CREDENTIAL = 'simulator';
 const NAMELESS_GREETING = 'tudo bem';
@@ -99,7 +119,8 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
       { keywords: LANGUAGE_MENU_KEYWORDS, target: `flow:${FLOW_KEY.LANGUAGE}` },
       { keywords: LANGUAGE_CHOICE_KEYWORDS, target: `flow:${FLOW_KEY.LANGUAGE_CHANGED}` },
       { keywords: GREETING_KEYWORDS, target: 'restart' },
-      { keywords: HANDOFF_KEYWORDS, target: 'handoff' },
+      { keywords: HANDOFF_KEYWORDS, target: `flow:${FLOW_KEY.HUMAN_REQUEST}` },
+      { keywords: HANDOFF_PHRASES, target: `flow:${FLOW_KEY.HUMAN_REQUEST}`, match: 'word' },
       { keywords: CANCEL_KEYWORDS, target: 'cancel' },
       { keywords: BACK_KEYWORDS, target: 'back' },
     ],
@@ -134,7 +155,7 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
       ]);
       const name = (profileName ?? storedName)?.trim();
       const variables = {
-        tenantName: tenant.name, businessHoursText: describeBusinessHours(tenant.businessHours),
+        tenantName: tenant.name, companyName: tenant.name, assistantName: tenant.siteSettings.assistant?.name?.trim() ?? '', assistantIntro: describeAssistant(tenant.siteSettings.assistant?.name?.trim()), businessHoursText: describeBusinessHours(tenant.businessHours),
         catalogUrl, menuUrl: siteLink(MENU_PATH), guestAreaUrl: siteLink(GUEST_AREA_PATH),
         ...buildScheduleVariables({ locale: currentBotLocale(), timezone: tenant.timezone, entries: tenant.businessHours, exceptions: tenant.businessExceptions, now: (params.now ?? (() => new Date()))() }),
         contactName: name ?? '', contactFirstName: name?.split(/\s+/)[0] || NAMELESS_GREETING,
@@ -188,7 +209,7 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
   registerBotFlows({
     module, services: { ...params.services, database, realtimeHub: params.realtimeHub, contactsRepository: params.contactsRepository, botTexts: params.botTexts, now: params.now ?? (() => new Date()), siteUrl: buildSiteUrl(params.environment), tenantsService: params.tenantsService },
   });
-  const worker = new InboundWorker({ database, process: (job) => runWithBotLocale(() => module.webhook.processInboundDispatch.execute(job)) });
+  const worker = new InboundWorker({ database, process: (job) => runWithBotLocale(() => module.webhook.processInboundDispatch.execute(withDateAnswerNormalized(job))) });
   return { module, worker, isSimulator, simulator: buildSimulatorIngress({ params, moduleParts, mainModule: module, config, isSimulatorMounted }), mediaStorage, appSecret: config.appSecret };
 }
 

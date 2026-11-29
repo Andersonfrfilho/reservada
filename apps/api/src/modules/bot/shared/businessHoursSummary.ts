@@ -21,6 +21,7 @@ type ScheduleWords = {
   readonly openNow: string;
   readonly outOfHours: string;
   readonly backAt: (moment: string) => string;
+  readonly returning: (params: { readonly moment: string; readonly closedToday: string | undefined }) => string;
   readonly today: string;
   readonly tomorrow: string;
   readonly at: string;
@@ -32,23 +33,27 @@ type ScheduleWords = {
 const SCHEDULE_WORDS: Readonly<Record<SiteLocale, ScheduleWords>> = {
   'pt-BR': {
     closed: 'fechado', and: ' e ', through: ' a ', noHours: 'horário a combinar', openNow: 'Estamos atendendo agora 🟢', outOfHours: 'Agora estamos fora do horário 🌙',
-    backAt: (moment) => `Agora estamos fora do horário; a equipe volta ${moment} 🌙`, today: 'hoje', tomorrow: 'amanhã', at: 'às', lowercasesFollowing: true,
+    backAt: (moment) => `Agora estamos fora do horário; a equipe volta ${moment} 🌙`,
+    returning: ({ moment, closedToday }) => (closedToday ? `Como hoje é ${closedToday}, retornamos ${moment}.` : `Retornamos ${moment}.`), today: 'hoje', tomorrow: 'amanhã', at: 'às', lowercasesFollowing: true,
     shortWeekdays: { 0: 'Dom', 1: 'Seg', 2: 'Ter', 3: 'Qua', 4: 'Qui', 5: 'Sex', 6: 'Sáb' },
     hour: (time) => { const [hours = '0', minutes = '00'] = time.split(':'); return minutes === '00' ? `${Number(hours)}h` : `${Number(hours)}h${minutes}`; },
   },
   en: {
     closed: 'closed', and: ' and ', through: ' to ', noHours: 'hours to be arranged', openNow: 'We are available now 🟢', outOfHours: 'We are outside our hours right now 🌙',
-    backAt: (moment) => `We are outside our hours right now; the team is back ${moment} 🌙`, today: 'today', tomorrow: 'tomorrow', at: 'at', lowercasesFollowing: false,
+    backAt: (moment) => `We are outside our hours right now; the team is back ${moment} 🌙`,
+    returning: ({ moment }) => `We are back ${moment}.`, today: 'today', tomorrow: 'tomorrow', at: 'at', lowercasesFollowing: false,
     shortWeekdays: { 0: 'Sun', 1: 'Mon', 2: 'Tue', 3: 'Wed', 4: 'Thu', 5: 'Fri', 6: 'Sat' }, hour: (time) => time,
   },
   es: {
     closed: 'cerrado', and: ' y ', through: ' a ', noHours: 'horario a convenir', openNow: 'Estamos atendiendo ahora 🟢', outOfHours: 'Ahora estamos fuera de horario 🌙',
-    backAt: (moment) => `Ahora estamos fuera de horario; el equipo vuelve ${moment} 🌙`, today: 'hoy', tomorrow: 'mañana', at: 'a las', lowercasesFollowing: true,
+    backAt: (moment) => `Ahora estamos fuera de horario; el equipo vuelve ${moment} 🌙`,
+    returning: ({ moment }) => `Volvemos ${moment}.`, today: 'hoy', tomorrow: 'mañana', at: 'a las', lowercasesFollowing: true,
     shortWeekdays: { 0: 'Dom', 1: 'Lun', 2: 'Mar', 3: 'Mié', 4: 'Jue', 5: 'Vie', 6: 'Sáb' }, hour: (time) => time,
   },
   'zh-CN': {
     closed: '休息', and: '、', through: '至', noHours: '服务时间另行约定', openNow: '我们正在服务中 🟢', outOfHours: '目前不在服务时间内 🌙',
-    backAt: (moment) => `目前不在服务时间内，团队将于${moment}恢复服务 🌙`, today: '今天', tomorrow: '明天', at: '', lowercasesFollowing: false,
+    backAt: (moment) => `目前不在服务时间内，团队将于${moment}恢复服务 🌙`,
+    returning: ({ moment }) => `团队将于${moment}恢复服务。`, today: '今天', tomorrow: '明天', at: '', lowercasesFollowing: false,
     shortWeekdays: { 0: '周日', 1: '周一', 2: '周二', 3: '周三', 4: '周四', 5: '周五', 6: '周六' }, hour: (time) => time,
   },
 };
@@ -147,7 +152,38 @@ export function describeScheduleStatus(params: BusinessScheduleInput): string {
   return nextOpening ? words.backAt(nextOpening) : words.outOfHours;
 }
 
-// The two variables every robot text may use: `{{horarioAtendimento}}` and `{{statusAgora}}`.
-export function buildScheduleVariables(params: BusinessScheduleInput): { readonly horarioAtendimento: string; readonly statusAgora: string } {
-  return { horarioAtendimento: describeCompactBusinessHours(params), statusAgora: describeScheduleStatus(params) };
+// "de segunda a sábado, das 8h às 18h" when every open day shares one interval (Portuguese); any other schedule reads as the compact summary.
+function describeHoursSentence(params: BusinessScheduleInput): string {
+  const compact = describeCompactBusinessHours(params);
+  if (params.locale !== undefined && params.locale !== DEFAULT_SITE_LOCALE) return compact;
+  const words = wordsOf(params.locale);
+  const openDays = WEEK_ORDER.filter((weekday) => params.entries.some((entry) => entry.weekday === weekday));
+  const keys = new Set(openDays.map((weekday) => params.entries.filter((entry) => entry.weekday === weekday).map((entry) => `${entry.opensAt}-${entry.closesAt}`).sort().join('|')));
+  const [only] = [...keys];
+  const intervals = openDays[0] === undefined ? [] : params.entries.filter((entry) => entry.weekday === openDays[0]);
+  if (keys.size !== 1 || only === undefined || intervals.length !== 1 || !intervals[0]) return compact;
+  const names = openDays.map((weekday) => ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][weekday] ?? '');
+  const positions = openDays.map((weekday) => WEEK_ORDER.indexOf(weekday));
+  const isConsecutive = positions.every((position, index) => index === 0 || position === (positions[index - 1] ?? -2) + 1);
+  const days = names.length >= 2 && isConsecutive ? `de ${names[0]} a ${names[names.length - 1]}` : names.length === 1 ? `${names[0]}` : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+  return `${days}, das ${words.hour(intervals[0].opensAt)} às ${words.hour(intervals[0].closesAt)}`;
+}
+
+// "Retornamos amanhã às 8h." (with "Como hoje é domingo, " when the team does not work today at all); empty when it is open now or no hours are set.
+function describeReturn(params: BusinessScheduleInput): string {
+  if (params.entries.length === 0 || isOpenAt(params)) return '';
+  const nextOpening = findNextOpening(params);
+  if (!nextOpening) return '';
+  const today = readLocalClock({ now: params.now, timezone: params.timezone }).date;
+  const isClosedToday = resolveBusinessDay({ entries: params.entries, exceptions: params.exceptions, date: today }).isClosed;
+  const closedToday = isClosedToday ? weekdayName({ isoDate: today, locale: params.locale ?? DEFAULT_SITE_LOCALE, style: 'long' }).replace(/-feira$/, '').toLowerCase() : undefined;
+  return wordsOf(params.locale).returning({ moment: nextOpening, closedToday });
+}
+
+// The variables every robot text may use: `{{horarioAtendimento}}`, `{{statusAgora}}`, `{{horarioFrase}}` and `{{retornoEquipe}}`.
+export function buildScheduleVariables(params: BusinessScheduleInput): { readonly horarioAtendimento: string; readonly statusAgora: string; readonly horarioFrase: string; readonly retornoEquipe: string } {
+  return {
+    horarioAtendimento: describeCompactBusinessHours(params), statusAgora: describeScheduleStatus(params),
+    horarioFrase: params.entries.length === 0 ? wordsOf(params.locale).noHours : describeHoursSentence(params), retornoEquipe: describeReturn(params),
+  };
 }

@@ -11,7 +11,7 @@ import { buildFlowTexts } from './flows/flowTexts';
 import { buildPackagesFlow, buildRestaurantFlow } from './flows/catalogFlows';
 import type { BotFlowGraph } from './flows/flowNodes';
 import {
-  buildAnythingElseFlow, buildFaqEntries, buildFaqFlow, buildMainFlow, buildMenuEntryFlow, buildMenuFlow, buildReleasedFlow,
+  buildAnythingElseFlow, buildFaqEntries, buildHumanRequestFlow, buildFaqFlow, buildMainFlow, buildMenuEntryFlow, buildMenuFlow, buildReleasedFlow,
 } from './flows/frontDeskFlows';
 import { buildLanguageChangedFlow, buildLanguageFlow } from './flows/languageFlows';
 import { localizeGraphLabels } from './flows/localizeLabels';
@@ -45,6 +45,7 @@ async function buildBotFlows(params: BotFlowSeedParams): Promise<BotFlowGraph[]>
     buildMenuFlow({ texts, options, faq, hasReservation: true }),
     buildAnythingElseFlow({ texts, faq }),
     buildReleasedFlow(texts),
+    buildHumanRequestFlow(texts),
     buildLanguageFlow(texts),
     buildLanguageChangedFlow(texts),
     buildFaqFlow(texts),

@@ -7,9 +7,12 @@ import type { BotSettingsService } from '@/modules/bot/botSettings.service';
 import type { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
 import type { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import type { PackagesService } from '@/modules/catalog/packages.service';
+import type { OnCallService } from '@/modules/bot/onCall/onCall.service';
+import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import type { WelcomeStickerService } from '@/modules/bot/welcomeSticker/welcomeSticker.service';
+import type { TenantMediaStore } from '@/modules/media/tenantMedia.store';
 import type { ReservationClaimsService } from '@/modules/guests/reservationClaims.service';
 import type { ReservationRescheduleService } from '@/modules/reservations/reservationReschedule.service';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
@@ -26,6 +29,12 @@ export type BotFlowServices = {
   // Public site root (PUBLIC_BASE_URL + SITE_BASE_PATH, no trailing slash): the base of the links the robot sends.
   readonly siteUrl: string;
   readonly welcomeSticker: WelcomeStickerService;
+  readonly mediaStore: TenantMediaStore;
+  readonly onCall: Pick<OnCallService, 'findActive'>;
+  // Tells the team (bell and e-mail) that a hosted guest asked for a person while the team is off.
+  readonly alertOnCall: (params: { readonly tenantId: string; readonly reservationCode: string; readonly today: string }) => Promise<void>;
+  // Late-bound: the campaigns service is built after the robot.
+  readonly campaigns: () => Pick<CampaignSiteService, 'findAutomatic' | 'findPublic' | 'resolveCoupon'> | undefined;
   readonly packagesService: PackagesService;
   readonly menuItemsService: MenuItemsService;
   readonly advanceOrdersService: AdvanceOrdersService;

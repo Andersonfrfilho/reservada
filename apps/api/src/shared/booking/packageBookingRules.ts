@@ -1,12 +1,19 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 // Booking rules of a package, pure: the API enforces them, the site and the panel use the same functions to draw the
 // calendar and the estimate (relative import, no runtime dependency).
+import { translateBookingPortuguese, WEEKDAY_KEYS, type BookingTranslate } from './bookingText';
 import { PRICING_MODE, type BookingRules, type CountRange, type PackageDetails, type PackagePricing, type PriceProfile, type ProfileMatch } from './packageDetails.types';
 
 export type BookingKind = 'lodging' | 'event';
 
-const WEEKDAY_LONG = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'] as const;
-const WEEKDAY_SHORT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'] as const;
+
+export function weekdayLongName(params: { readonly weekday: number; readonly translate: BookingTranslate }): string {
+  return params.translate(`stay.rules.weekdayLong.${WEEKDAY_KEYS[params.weekday] ?? 'sun'}`);
+}
+
+function weekdayShortName(params: { readonly weekday: number; readonly translate: BookingTranslate }): string {
+  return params.translate(`stay.rules.weekdayShort.${WEEKDAY_KEYS[params.weekday] ?? 'sun'}`);
+}
 const MILLISECONDS_PER_DAY = 86_400_000;
 
 function toUtc(isoDate: string): Date {
@@ -81,19 +88,20 @@ export function profileGuestLimit(pricing: PackagePricing): number | undefined {
   return limit;
 }
 
-function describeRange(range: CountRange | undefined, nouns: { readonly one: string; readonly many: string; readonly none: string }): string {
+function describeRange(params: { readonly range: CountRange | undefined; readonly noneKey: 'stay.rules.profileNoAdults' | 'stay.rules.profileNoChildren'; readonly countKey: 'stay.rules.profileAdults' | 'stay.rules.profileChildren'; readonly translate: BookingTranslate }): string {
+  const { range, translate } = params;
   if (range === undefined) return '';
-  if (range.max === 0) return nouns.none;
+  if (range.max === 0) return translate(params.noneKey);
   const amount = range.min === range.max ? String(range.max) : `${range.min}–${range.max}`;
-  return `${amount} ${range.max === 1 ? nouns.one : nouns.many}`;
+  return translate(params.countKey, { amount, max: range.max });
 }
 
 // "2 adultos · 1–2 crianças · com pet", in plain words for the panel and the bot.
-export function describeProfileMatch(match: ProfileMatch): string {
+export function describeProfileMatch(match: ProfileMatch, translate: BookingTranslate = translateBookingPortuguese): string {
   return [
-    describeRange(match.adults, { one: 'adulto', many: 'adultos', none: 'sem adultos' }),
-    describeRange(match.children, { one: 'criança', many: 'crianças', none: 'sem crianças' }),
-    match.requiresPet === true ? 'com pet' : '',
+    describeRange({ range: match.adults, noneKey: 'stay.rules.profileNoAdults', countKey: 'stay.rules.profileAdults', translate }),
+    describeRange({ range: match.children, noneKey: 'stay.rules.profileNoChildren', countKey: 'stay.rules.profileChildren', translate }),
+    match.requiresPet === true ? translate('stay.rules.profileWithPet') : '',
   ].filter(Boolean).join(' · ');
 }
 
@@ -102,55 +110,64 @@ export const PROFILE_NO_MATCH_MESSAGE = 'Para essa composição, fale com a equi
 const MINIMUM_RUN_LENGTH = 3;
 
 // A run inside the Sunday-first week reads "segunda a quinta"; any other group is listed in calendar order starting Monday ("sex, sáb e dom").
-export function describeWeekdays(weekdays: readonly number[]): string {
-  if (weekdays.length === 0 || weekdays.length === 7) return 'todos os dias';
+export function describeWeekdays(weekdays: readonly number[], translate: BookingTranslate = translateBookingPortuguese): string {
+  if (weekdays.length === 0 || weekdays.length === 7) return translate('stay.rules.everyDay');
+  const longName = (weekday: number | undefined): string => weekdayLongName({ weekday: weekday ?? 0, translate });
   const sunday = [...weekdays].sort((left, right) => left - right);
   const isRun = sunday.every((day, index) => index === 0 || day === (sunday[index - 1] ?? -2) + 1);
-  if (isRun && sunday.length >= MINIMUM_RUN_LENGTH) return `${WEEKDAY_LONG[sunday[0] ?? 0]} a ${WEEKDAY_LONG[sunday.at(-1) ?? 0]}`;
+  if (isRun && sunday.length >= MINIMUM_RUN_LENGTH) return translate('stay.rules.range', { from: longName(sunday[0]), to: longName(sunday.at(-1)) });
   const mondayFirst = [...weekdays].sort((left, right) => ((left + 6) % 7) - ((right + 6) % 7));
-  if (mondayFirst.length <= 2) return mondayFirst.map((day) => WEEKDAY_LONG[day]).join(' e ');
-  const names = mondayFirst.map((day) => WEEKDAY_SHORT[day]);
-  return `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`;
+  if (mondayFirst.length <= 2) return translate('stay.rules.listTwo', { first: longName(mondayFirst[0]), second: longName(mondayFirst[1]) });
+  const names = mondayFirst.map((weekday) => weekdayShortName({ weekday, translate }));
+  return translate('stay.rules.listMany', { head: names.slice(0, -1).join(translate('stay.rules.listSeparator')), last: names.at(-1) ?? '' });
 }
 
-// The reason a start date, a length or a group does not fit the package (Portuguese, shown as is), or undefined.
+// The reason a start date, a length or a group does not fit the package (Portuguese by default), or undefined.
 export function findBookingViolation(params: {
-  readonly rules: BookingRules; readonly kind: BookingKind; readonly checkIn: string; readonly guests: number; readonly packageName: string;
+  readonly rules: BookingRules; readonly kind: BookingKind; readonly checkIn: string; readonly guests: number; readonly packageName: string; readonly translate?: BookingTranslate;
 }): string | undefined {
   const { rules, packageName } = params;
+  const translate = params.translate ?? translateBookingPortuguese;
   if (!isStartAllowed(rules, params.checkIn)) {
-    const role = params.kind === 'lodging' ? 'A entrada' : 'O evento';
-    return `${role} do pacote ${packageName} é só em: ${describeWeekdays(rules.startWeekdays)}`;
+    return translate(params.kind === 'lodging' ? 'stay.rules.startOnlyLodging' : 'stay.rules.startOnlyEvent', { packageName, weekdays: describeWeekdays(rules.startWeekdays, translate) });
   }
-  if (rules.minGuests !== null && params.guests < rules.minGuests) return `O pacote ${packageName} é para no mínimo ${rules.minGuests} pessoas`;
+  if (rules.minGuests !== null && params.guests < rules.minGuests) return translate('stay.rules.minimumGuests', { packageName, minimumGuests: String(rules.minGuests) });
   return undefined;
 }
 
-function formatClock(time: string): string {
-  const [hours = '0', minutes = '00'] = time.split(':');
-  return minutes === '00' ? `${Number(hours)}h` : `${Number(hours)}h${minutes}`;
+function formatClock(params: { readonly time: string; readonly translate: BookingTranslate }): string {
+  const [hours = '0', minutes = '00'] = params.time.split(':');
+  return minutes === '00' ? params.translate('stay.rules.clockHour', { hours: String(Number(hours)) }) : params.translate('stay.rules.clockMinutes', { hours: String(Number(hours)), minutes });
+}
+
+function weekdayWithTime(params: { readonly weekday: number; readonly time: string | null | undefined; readonly translate: BookingTranslate }): string {
+  const name = weekdayLongName(params);
+  return params.time ? params.translate('stay.rules.withTime', { weekday: name, time: formatClock({ time: params.time, translate: params.translate }) }) : name;
 }
 
 // "Sexta 10h → domingo 18h" for a fixed weekend; "Entrada a partir das 14h · saída até 11h" otherwise; events: "Das 13h às 23h".
-export function describeSchedule(params: { readonly rules: BookingRules; readonly kind: BookingKind }): string {
+export function describeSchedule(params: { readonly rules: BookingRules; readonly kind: BookingKind; readonly translate?: BookingTranslate }): string {
   const { rules } = params;
+  const translate = params.translate ?? translateBookingPortuguese;
   if (params.kind === 'event') {
-    const window = rules.eventStartTime && rules.eventEndTime ? `das ${formatClock(rules.eventStartTime)} às ${formatClock(rules.eventEndTime)}` : '';
+    const window = rules.eventStartTime && rules.eventEndTime
+      ? translate('stay.rules.eventWindow', { start: formatClock({ time: rules.eventStartTime, translate }), end: formatClock({ time: rules.eventEndTime, translate }) }) : '';
     const firstDay = rules.startWeekdays.length === 1 ? rules.startWeekdays[0] : undefined;
     if (rules.eventDays !== null && rules.eventDays > 1 && firstDay !== undefined) {
-      return capitalize(`${WEEKDAY_LONG[firstDay]} a ${WEEKDAY_LONG[(firstDay + rules.eventDays - 1) % 7]}${window ? `, ${window}` : ''}`);
+      const range = translate('stay.rules.range', { from: weekdayLongName({ weekday: firstDay, translate }), to: weekdayLongName({ weekday: (firstDay + rules.eventDays - 1) % 7, translate }) });
+      return capitalize(window ? translate('stay.rules.eventRangeWithWindow', { range, window }) : range);
     }
     return capitalize(window);
   }
   const firstDay = rules.startWeekdays.length === 1 ? rules.startWeekdays[0] : undefined;
   if (rules.nights !== null && firstDay !== undefined) {
-    const arrival = `${WEEKDAY_LONG[firstDay]}${rules.checkInTime ? ` ${formatClock(rules.checkInTime)}` : ''}`;
-    const departure = `${WEEKDAY_LONG[(firstDay + rules.nights) % 7]}${rules.checkOutTime ? ` ${formatClock(rules.checkOutTime)}` : ''}`;
+    const arrival = weekdayWithTime({ weekday: firstDay, time: rules.checkInTime, translate });
+    const departure = weekdayWithTime({ weekday: (firstDay + rules.nights) % 7, time: rules.checkOutTime, translate });
     return capitalize(`${arrival} → ${departure}`);
   }
   const parts = [
-    rules.checkInTime ? `entrada a partir das ${formatClock(rules.checkInTime)}` : '',
-    rules.checkOutTime ? `saída até ${formatClock(rules.checkOutTime)}` : '',
+    rules.checkInTime ? translate('stay.rules.checkInFrom', { time: formatClock({ time: rules.checkInTime, translate }) }) : '',
+    rules.checkOutTime ? translate('stay.rules.checkOutUntil', { time: formatClock({ time: rules.checkOutTime, translate }) }) : '',
   ].filter(Boolean);
   return capitalize(parts.join(' · '));
 }
@@ -159,11 +176,11 @@ const WEEKEND_START_WEEKDAY = 5;
 const WEEKEND_NIGHTS = 2;
 
 // "Fim de semana · sexta 10h a domingo 18h" for a stay that starts on Friday and lasts two nights; empty for any other shape.
-export function describeWeekendStay(rules: BookingRules): string {
+export function describeWeekendStay(rules: BookingRules, translate: BookingTranslate = translateBookingPortuguese): string {
   if (rules.nights !== WEEKEND_NIGHTS || rules.startWeekdays.length !== 1 || rules.startWeekdays[0] !== WEEKEND_START_WEEKDAY) return '';
-  const arrival = `${WEEKDAY_LONG[WEEKEND_START_WEEKDAY]}${rules.checkInTime ? ` ${formatClock(rules.checkInTime)}` : ''}`;
-  const departure = `${WEEKDAY_LONG[(WEEKEND_START_WEEKDAY + WEEKEND_NIGHTS) % 7]}${rules.checkOutTime ? ` ${formatClock(rules.checkOutTime)}` : ''}`;
-  return `Fim de semana · ${arrival} a ${departure}`;
+  const arrival = weekdayWithTime({ weekday: WEEKEND_START_WEEKDAY, time: rules.checkInTime, translate });
+  const departure = weekdayWithTime({ weekday: (WEEKEND_START_WEEKDAY + WEEKEND_NIGHTS) % 7, time: rules.checkOutTime, translate });
+  return translate('stay.rules.weekendStay', { arrival, departure });
 }
 
 function capitalize(text: string): string {

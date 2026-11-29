@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-// Pure (no imports): the API, the panel and the site share this file. A birth date is 'YYYY-MM-DD'; staff-only, never exported.
+// Pure (imports only the booking text): the API, the panel and the site share this file. A birth date is 'YYYY-MM-DD'; staff-only, never exported.
+import { translateBookingPortuguese, type BookingTranslate } from './bookingText';
+
 export const BIRTH_DATE_PURPOSE = 'Opcional — usamos para preparar surpresas e ofertas personalizadas';
 
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -30,11 +32,12 @@ export function ageOn(birthDate: string, isoDate: string): number | undefined {
 }
 
 // Not in the future and not older than MAXIMUM_AGE_YEARS, judged on `today` ('YYYY-MM-DD').
-export function birthDateProblem(params: { readonly birthDate: string; readonly today: string }): string | undefined {
-  if (!parseIsoDate(params.birthDate)) return 'Data de nascimento inválida';
-  if (params.birthDate > params.today) return 'A data de nascimento não pode ser no futuro';
+export function birthDateProblem(params: { readonly birthDate: string; readonly today: string; readonly translate?: BookingTranslate }): string | undefined {
+  const translate = params.translate ?? translateBookingPortuguese;
+  if (!parseIsoDate(params.birthDate)) return translate('stay.form.birthDateInvalid');
+  if (params.birthDate > params.today) return translate('stay.form.birthDateInFuture');
   const age = ageOn(params.birthDate, params.today);
-  if (age === undefined || age > MAXIMUM_AGE_YEARS) return `Data de nascimento inválida (até ${MAXIMUM_AGE_YEARS} anos)`;
+  if (age === undefined || age > MAXIMUM_AGE_YEARS) return translate('stay.form.birthDateTooOld', { years: MAXIMUM_AGE_YEARS });
   return undefined;
 }
 

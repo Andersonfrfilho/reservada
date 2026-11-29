@@ -180,10 +180,22 @@ export type RestaurantPresentation = {
 };
 export type SiteValue = { icon?: string; title: string; text: string };
 export type HeroHighlight = { icon?: string; label: string };
-export type StayPresentation = { checkIn: string; checkOut: string; breakfast: string; notice?: string };
+export type StayPresentation = { checkIn: string; checkOut: string; breakfast: string; notice?: string; seasonNoticeDays?: number };
 export type AmbientSoundSettings = { isEnabled: boolean; isAnimated?: boolean; startsAutomatically?: boolean };
 export type AmbientAudioState = { audioUrl: string | null };
-export type EventSpacePresentation = { hours: string };
+export type EventSpacePresentation = {
+  hours: string;
+  eyebrow?: string;
+  title?: string;
+  subtitle?: string;
+  spaces?: { name: string; description: string }[];
+  highlights?: { icon?: string; label: string }[];
+  ctaLabel?: string;
+  ctaHelp?: string;
+  packagesTitle?: string;
+  isVisitRequestEnabled?: boolean;
+};
+export type LodgingPresentation = { title: string };
 export type SiteLocation = { latitude?: number; longitude?: number; mapsUrl?: string; routeUrl: string };
 export type SiteLocationInput = { mapsUrl: string; latitude: number | null; longitude: number | null };
 export type SiteSettings = {
@@ -199,6 +211,7 @@ export type SiteSettings = {
   heroHighlights?: HeroHighlight[];
   stay?: StayPresentation;
   eventSpace?: EventSpacePresentation;
+  lodging?: LodgingPresentation;
   about?: AboutPage;
   menuNotice?: MenuNotice;
   tableBooking?: TableBookingSettings;

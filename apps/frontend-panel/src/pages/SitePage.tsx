@@ -19,6 +19,7 @@ import { AnnouncementEditor } from './site/AnnouncementEditor';
 import { RestaurantEditor } from './site/RestaurantEditor';
 import { MenuNoticeEditor } from './site/MenuNoticeEditor';
 import { TableSlotsEditor } from './site/TableSlotsEditor';
+import { EventSpaceEditor } from './site/EventSpaceEditor';
 import { StayEditor } from './site/StayEditor';
 import { ValuesEditor } from './site/ValuesEditor';
 import { HeroHighlightsEditor } from './site/HeroHighlightsEditor';
@@ -157,7 +158,8 @@ export function SitePage(): ReactNode {
               </section>
               <HeroHighlightsEditor value={settings.heroHighlights} onChange={(heroHighlights) => setSettings({ ...settings, heroHighlights })} />
               <RestaurantEditor value={settings.restaurant} onChange={(restaurant) => setSettings({ ...settings, restaurant })} />
-              <StayEditor stay={settings.stay} eventSpace={settings.eventSpace} onChange={(next) => setSettings({ ...settings, ...next })} />
+              <StayEditor stay={settings.stay} eventSpace={settings.eventSpace} lodging={settings.lodging} onChange={(next) => setSettings({ ...settings, ...next })} />
+              <EventSpaceEditor value={settings.eventSpace} onChange={(eventSpace) => setSettings({ ...settings, eventSpace })} />
               <section className="card">
                 <h2>Som ambiente</h2>
                 <p className="muted">Sons suaves de natureza (gerados no navegador ou o áudio da própria empresa). Começa desligado: só toca quando o visitante aperta o botão do site.</p>

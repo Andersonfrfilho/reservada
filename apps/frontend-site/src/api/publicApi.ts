@@ -2,7 +2,7 @@
 import { resolveTenantSlug } from '../lib/tenant';
 import { request } from './request';
 import type { WelcomeBody } from '../lib/welcome';
-import type { GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData } from './types';
+import type { GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData, VisitRequestBody, VisitRequestResult } from './types';
 
 import type { StayCalendar } from '../../../api/src/shared/booking/stayRules.types';
 
@@ -25,6 +25,8 @@ export const publicApi = {
     basePath().then((base) => request<ReservationRequestResult>(`${base}/reservation-requests`, { method: 'POST', body })),
   submitQuoteRequest: (body: QuoteRequestBody): Promise<ReservationRequestResult> =>
     basePath().then((base) => request<ReservationRequestResult>(`${base}/quote-requests`, { method: 'POST', body })),
+  submitVisitRequest: (body: VisitRequestBody): Promise<VisitRequestResult> =>
+    basePath().then((base) => request<VisitRequestResult>(`${base}/visit-requests`, { method: 'POST', body })),
   submitTableBooking: (body: TableBookingBody): Promise<SiteBookingResult> =>
     basePath().then((base) => request<SiteBookingResult>(`${base}/table-bookings`, { method: 'POST', body })),
   submitStayOrder: (body: StayOrderBody): Promise<SiteBookingResult> =>

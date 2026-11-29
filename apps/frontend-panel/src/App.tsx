@@ -32,6 +32,7 @@ const NotificationsPage = lazy(() => import('@/pages/NotificationsPage').then((m
 const BotPage = lazy(() => import('@/pages/BotPage').then((module) => ({ default: module.BotPage })));
 const CompanyPage = lazy(() => import('@/pages/CompanyPage').then((module) => ({ default: module.CompanyPage })));
 const SitePage = lazy(() => import('@/pages/SitePage').then((module) => ({ default: module.SitePage })));
+const VisitsPage = lazy(() => import('@/pages/VisitsPage').then((module) => ({ default: module.VisitsPage })));
 const StaffPage = lazy(() => import('@/pages/StaffPage').then((module) => ({ default: module.StaffPage })));
 const AuditPage = lazy(() => import('@/pages/AuditPage').then((module) => ({ default: module.AuditPage })));
 const PrivacyPage = lazy(() => import('@/pages/PrivacyPage').then((module) => ({ default: module.PrivacyPage })));
@@ -79,6 +80,7 @@ export function App(): ReactNode {
           <Route path="clientes/:customerId?" element={<Protected permission="customers:read"><ClientsPage /></Protected>} />
           <Route path="reservas" element={<Protected permission="reservations:manage"><ReservationsPage /></Protected>} />
           <Route path="sugestoes" element={<Protected permission="settings:manage"><SuggestionRulesPage /></Protected>} />
+          <Route path="visitas" element={<Protected permission="reservations:manage"><VisitsPage /></Protected>} />
           <Route path="calendario" element={<Protected permission="catalog:manage"><StayCalendarPage /></Protected>} />
           <Route path="pedidos" element={<Protected permission="orders:manage"><OrdersPage /></Protected>} />
           <Route path="cardapio" element={<Protected permission="catalog:manage"><CatalogPage /></Protected>} />

@@ -159,3 +159,11 @@
 .showcase .nav-sheet nav a { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 18px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface, #fff); color: var(--teal-deep); font-size: 1.1rem; font-weight: 600; text-decoration: none; }
 .showcase .nav-sheet nav a.is-active { border-color: var(--teal-dark); background: var(--teal-tint); }
 @media (min-width: 861px) { .showcase .nav-sheet { display: none; } }
+
+.showcase .event-eyebrow { font-size: 0.95rem; font-weight: 800; letter-spacing: 0.1em; }
+.showcase .event-subtitle { margin: 0 0 16px; color: var(--ink-soft); font-size: 1.05rem; }
+.showcase .event-spaces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; padding: 0; list-style: none; }
+.showcase .event-space-card { display: grid; gap: 4px; min-width: 0; padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface, #fff); overflow-wrap: anywhere; }
+.showcase .event-space-card strong { color: var(--teal-deep); }
+.showcase .event-space-card span { color: var(--ink-soft); font-size: 0.92rem; }
+@media (max-width: 520px) { .showcase .event-spaces { grid-template-columns: 1fr; } }

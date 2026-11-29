@@ -268,6 +268,13 @@ export type CouponLeadBody = { readonly name: string; readonly phone: string; re
 export type CouponGrant = { readonly outcome: 'created' | 'already-registered'; readonly couponCode: string | null; readonly discountPercent: number; readonly validTo: string | null };
 export type CouponCheck = { readonly couponCode: string; readonly discountPercent: number };
 
+export type VisitOccasion = 'wedding' | 'birthday' | 'party' | 'corporate' | 'other';
+export type VisitRequestBody = {
+  readonly guestName: string; readonly guestPhone: string; readonly eventDate: string; readonly guests: number; readonly occasionKind: VisitOccasion; readonly occasionNote?: string;
+  readonly visitDate?: string; readonly visitTime?: string; readonly message: string; readonly acceptsPrivacy: true;
+};
+export type VisitRequestResult = { readonly code: string; readonly status: 'pending' };
+
 export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' };
 
 export type PackageCategory = 'lodging' | 'event';

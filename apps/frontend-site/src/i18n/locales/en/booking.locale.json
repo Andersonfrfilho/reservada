@@ -57,7 +57,7 @@
   },
   "discard": {
     "title": "Close without sending?",
-    "text": "The details filled in for this booking will be lost.",
+    "text": "What you filled in is kept and comes back when you open it again.",
     "keep": "Keep editing",
     "close": "Close without sending"
   },

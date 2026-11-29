@@ -57,7 +57,7 @@
   },
   "discard": {
     "title": "¿Cerrar sin enviar?",
-    "text": "Los datos completados en esta reserva se perderán.",
+    "text": "Lo que completaste se guarda y vuelve cuando lo abras de nuevo.",
     "keep": "Seguir editando",
     "close": "Cerrar sin enviar"
   },

@@ -16,6 +16,7 @@ const settingsSchema = z.object({
   sendMode: z.enum([STICKER_MODE.FIRST_CONTACT, STICKER_MODE.EVERY_SESSION]),
   style: z.enum([STICKER_STYLE.LIGHT, STICKER_STYLE.OUTLINE, STICKER_STYLE.ORIGINAL, STICKER_STYLE.AVATAR]).optional(),
   assistantName: z.string().trim().max(40).optional(),
+  isFabPeekEnabled: z.boolean().optional(),
 });
 
 export function buildWelcomeStickerRoutes({ welcomeSticker }: { readonly welcomeSticker: WelcomeStickerService }): RouteDefinition[] {

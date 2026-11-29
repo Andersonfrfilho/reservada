@@ -24,7 +24,7 @@ export function buildBrandRoutes({ brandService }: { readonly brandService: Bran
     }),
     defineRoute({
       method: 'POST', path: '/v1/settings/brand/:slot', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, multipart: true,
-      summary: 'Enviar logo, símbolo, versão clara ou favicon (slot: logo, mark, light, favicon)',
+      summary: 'Enviar logo, símbolo, versão clara ou favicon (slot: logo, mark, light, favicon, assistantAvatar, assistantFigure)',
       handler: async (context) => {
         const slot = slotOf(context);
         const file = context.formData?.get('file');

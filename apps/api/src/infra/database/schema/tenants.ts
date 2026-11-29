@@ -50,10 +50,13 @@ export type BrandMediaIds = {
   readonly faviconId?: string | undefined;
   // The assistant's picture (the robot's persona); the welcome sticker is drawn from it when it exists.
   readonly assistantAvatarId?: string | undefined;
+  // The assistant's cut-out figure (transparent), drawn peeking from behind the site's WhatsApp button.
+  readonly assistantFigureId?: string | undefined;
 };
 
 // The robot's persona: the name it introduces itself with (`{{assistantName}}` in the robot texts).
-export type AssistantSettings = { readonly name: string };
+// `isFabPeekEnabled`: the figure peeks from the WhatsApp button (unset = on whenever a figure exists).
+export type AssistantSettings = { readonly name: string; readonly isFabPeekEnabled?: boolean | undefined };
 
 // Who an in-house guest can call when the team is off: shown (WhatsApp link) when they ask for a person outside business hours. `phone` = BR digits.
 export type OnCallContact = { readonly isEnabled: boolean; readonly phone: string; readonly label?: string | undefined };

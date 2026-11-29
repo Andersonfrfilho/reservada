@@ -71,7 +71,7 @@ export async function clearCompanyMedia(params: { readonly context: TestContext;
   const { context, token } = params;
   const photos = dataOf<Record<'hero' | 'gallery', { id: string }[]>>((await context.request({ method: 'GET', path: '/v1/settings/photos', token })).body);
   await Promise.all((['hero', 'gallery'] as const).flatMap((kind) => photos[kind].map((photo) => context.request({ method: 'DELETE', path: `/v1/settings/photos/${kind}/${photo.id}`, token }))));
-  await Promise.all(['logo', 'mark', 'light', 'favicon', 'assistantAvatar'].map((slot) => context.request({ method: 'DELETE', path: `/v1/settings/brand/${slot}`, token })));
+  await Promise.all(['logo', 'mark', 'light', 'favicon', 'assistantAvatar', 'assistantFigure'].map((slot) => context.request({ method: 'DELETE', path: `/v1/settings/brand/${slot}`, token })));
 }
 
 export async function resetDatabase(options: { readonly keepPackTableSlots?: boolean } = {}): Promise<void> {

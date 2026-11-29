@@ -23,6 +23,9 @@ export type WelcomeStickerView = {
   // The robot's persona: the name it introduces itself with and the picture the sticker is drawn from (null = none set).
   readonly assistantName: string;
   readonly assistantAvatarUrl: string | null;
+  // The cut-out figure that peeks from the site's WhatsApp button, and whether that peek is on (unset = on).
+  readonly assistantFigureUrl: string | null;
+  readonly isFabPeekEnabled: boolean;
   // `null` while the company has no logo or symbol to draw the sticker from.
   readonly previewUrl: string | null;
   readonly generatedAt: string | null;
@@ -63,10 +66,13 @@ export class WelcomeStickerService {
     return this.toView({ tenantId, settings: await this.readSettings(tenantId), file });
   }
 
-  async update(params: ActorParams & { readonly isEnabled: boolean; readonly sendMode: StickerMode; readonly style?: StickerStyle | undefined; readonly assistantName?: string | undefined }): Promise<WelcomeStickerView> {
-    const { assistantName } = params;
-    if (assistantName !== undefined) {
-      await this.tenantsService.mutateSiteSettings({ ...params, mutate: async (current) => ({ ...current, assistant: { name: assistantName } }) });
+  async update(params: ActorParams & { readonly isEnabled: boolean; readonly sendMode: StickerMode; readonly style?: StickerStyle | undefined; readonly assistantName?: string | undefined; readonly isFabPeekEnabled?: boolean | undefined }): Promise<WelcomeStickerView> {
+    const { assistantName, isFabPeekEnabled } = params;
+    if (assistantName !== undefined || isFabPeekEnabled !== undefined) {
+      await this.tenantsService.mutateSiteSettings({ ...params, mutate: async (current) => ({
+        ...current,
+        assistant: { ...current.assistant, name: assistantName ?? current.assistant?.name ?? '', ...(isFabPeekEnabled === undefined ? {} : { isFabPeekEnabled }) },
+      }) });
     }
     const values = { isEnabled: params.isEnabled, sendMode: params.sendMode, ...(params.style ? { style: params.style } : {}), updatedAt: new Date() };
     await this.database.insert(welcomeStickerSettings).values({ tenantId: params.tenantId, ...values })
@@ -113,10 +119,12 @@ export class WelcomeStickerService {
   private async toView(params: { readonly tenantId: string; readonly settings: StickerSettings; readonly file: WelcomeStickerFile | undefined }): Promise<WelcomeStickerView> {
     const { slug, siteSettings } = await this.tenantsService.findById(params.tenantId);
     const avatarId = siteSettings.brand?.assistantAvatarId;
+    const figureId = siteSettings.brand?.assistantFigureId;
     return {
       isEnabled: params.settings.isEnabled, sendMode: params.settings.sendMode, style: effectiveStyle({ style: params.settings.style, hasAvatar: Boolean(avatarId) }),
       hasLightVariant: Boolean(siteSettings.brand?.lightId),
       assistantName: siteSettings.assistant?.name ?? '', assistantAvatarUrl: avatarId ? buildTenantMediaUrl({ slug, mediaId: avatarId }) : null,
+      assistantFigureUrl: figureId ? buildTenantMediaUrl({ slug, mediaId: figureId }) : null, isFabPeekEnabled: siteSettings.assistant?.isFabPeekEnabled ?? true,
       previewUrl: params.file ? buildTenantMediaUrl({ slug, mediaId: params.file.mediaId }) : null,
       generatedAt: params.file && params.settings.generatedAt ? params.settings.generatedAt.toISOString() : null,
     };

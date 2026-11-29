@@ -131,7 +131,7 @@ export const tableSlotsSettingsSchema = z.object({
   })).max(8).default([]),
 });
 
-export const assistantSchema = z.object({ name: z.string().trim().max(40).default('') });
+export const assistantSchema = z.object({ name: z.string().trim().max(40).default(''), isFabPeekEnabled: z.boolean().optional() });
 
 const BRAZILIAN_PHONE_DIGITS = /^[1-9]{2}9?\d{8}$/;
 export const onCallContactSchema = z.object({
@@ -198,6 +198,7 @@ function publicPresentation(params: { readonly settings: SiteSettings; readonly 
     ambientSound: buildPublicAmbientSound({ settings: settings.ambientSound ?? ambientSoundSchema.parse({}), slug }),
     menuNotice: settings.menuNotice?.isEnabled === true ? settings.menuNotice : menuNoticeSchema.parse({}),
     tableBooking: { slots: settings.tableBooking?.slots ?? [], isPublicEnabled: isPublicTableBookingEnabled(settings) },
+    assistant: { name: settings.assistant?.name.trim() ?? '', isFabPeekEnabled: settings.assistant?.isFabPeekEnabled ?? true },
   };
 }
 

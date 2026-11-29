@@ -3,10 +3,16 @@ import { buildLocalePath, splitLocalePath, type SiteLocale } from '../../../api/
 
 const SITE_BASE_PATH_META = 'site-base-path';
 
+// Typed without the DOM lib: the API's tests import site modules, and outside a browser there is no page (Portuguese, base `/`).
+type BrowserGlobals = {
+  readonly document?: { readonly querySelector: (selector: string) => { readonly getAttribute: (name: string) => string | null } | null };
+  readonly location?: { readonly pathname: string; readonly search: string; readonly hash: string };
+};
+const browser = globalThis as BrowserGlobals;
+
 // The deploy's SITE_BASE_PATH (written by the server into index.html); never baked at build time.
 function readSiteRootPath(): string {
-  if (typeof document === 'undefined') return '/';
-  return document.querySelector(`meta[name="${SITE_BASE_PATH_META}"]`)?.getAttribute('content') ?? '/';
+  return browser.document?.querySelector(`meta[name="${SITE_BASE_PATH_META}"]`)?.getAttribute('content') ?? '/';
 }
 
 function pathBelowRoot(pathname: string, root: string): string {
@@ -16,8 +22,8 @@ function pathBelowRoot(pathname: string, root: string): string {
 }
 
 function readLocaleFromLocation(root: string): SiteLocale {
-  if (typeof window === 'undefined') return 'pt-BR';
-  return splitLocalePath(pathBelowRoot(window.location.pathname, root)).locale;
+  if (browser.location === undefined) return 'pt-BR';
+  return splitLocalePath(pathBelowRoot(browser.location.pathname, root)).locale;
 }
 
 export const SITE_ROOT_PATH = readSiteRootPath();
@@ -28,7 +34,7 @@ export const LOCALE_BASENAME = buildLocalePath({ basePath: SITE_ROOT_PATH, local
 
 // The current address in another language, keeping the page, query and hash.
 export function buildLocaleSwitchUrl(target: SiteLocale): string {
-  const below = pathBelowRoot(window.location.pathname, SITE_ROOT_PATH);
-  const { path } = splitLocalePath(below);
-  return `${buildLocalePath({ basePath: SITE_ROOT_PATH, locale: target, path })}${window.location.search}${window.location.hash}`;
+  const location = browser.location ?? { pathname: '/', search: '', hash: '' };
+  const { path } = splitLocalePath(pathBelowRoot(location.pathname, SITE_ROOT_PATH));
+  return `${buildLocalePath({ basePath: SITE_ROOT_PATH, locale: target, path })}${location.search}${location.hash}`;
 }

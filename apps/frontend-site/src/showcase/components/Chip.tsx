@@ -6,9 +6,8 @@ import type { OfferItem } from '../offer.types';
 import { Icon } from './Icon';
 
 // Prototype chip tooltip: explicit text wins, otherwise it is derived from the chip kind (icon).
-export function describeChip({ icon, label, tip }: OfferItem): string {
-  const capacity = new RegExp(t('showcase.chip.capacityPattern'), 'i').exec(label)?.[1];
-  if (capacity !== undefined) return t('showcase.chip.capacity', { count: Number(capacity) });
+export function describeChip({ icon, label, tip, capacity }: OfferItem): string {
+  if (capacity !== undefined) return t('showcase.chip.capacity', { count: capacity });
   if (tip !== undefined && tip.trim() !== '') return tip;
   if (icon === 'clock') return t('showcase.chip.hours', { label });
   if (icon === 'calendar') return t('showcase.chip.period', { label });

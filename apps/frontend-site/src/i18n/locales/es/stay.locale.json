@@ -141,6 +141,8 @@
     "partyAgesParentheses": " ({ages})",
     "cribNo": "cuna: no",
     "cribYes": "cuna: sí",
-    "cribCount": "cunas: {count}"
+    "cribCount": "cunas: {count}",
+    "documentInvalid": "{kind} no válido",
+    "documentRgOrCpf": "Ingresa un RG de {minimum} a {maximum} caracteres, o un CPF válido"
   }
 }

@@ -141,6 +141,8 @@
     "partyAgesParentheses": "（{ages}）",
     "cribNo": "婴儿床：不需要",
     "cribYes": "婴儿床：需要",
-    "cribCount": "婴儿床：{count}张"
+    "cribCount": "婴儿床：{count}张",
+    "documentInvalid": "{kind}无效",
+    "documentRgOrCpf": "请填写 {minimum} 至 {maximum} 个字符的 RG，或有效的 CPF"
   }
 }

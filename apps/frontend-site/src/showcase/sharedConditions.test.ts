@@ -6,7 +6,7 @@ import { sharedConditions } from './sharedConditions';
 
 const rule = (topic: string, text: string): OfferItem => ({ icon: 'shield', label: `${topic}: ${text}`, topic });
 const offer = (id: string, rules: readonly OfferItem[]): Offer => ({
-  id, kind: 'lodging', packageCategory: 'lodging', title: id, eyebrow: '', summary: '', capacity: 2, isPerNight: false, pills: [], prices: [], priceCents: undefined,
+  id, kind: 'lodging', packageCategory: 'lodging', title: id, eyebrow: '', isWholeHouse: false, summary: '', capacity: 2, isPerNight: false, pills: [], prices: [], priceCents: undefined,
   amenities: [], included: [], schedule: [], rules, photos: [],
 });
 

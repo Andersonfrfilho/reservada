@@ -85,7 +85,6 @@
     "removeFilter": "Quitar filtro {label}"
   },
   "chip": {
-    "capacityPattern": "^hasta\\s+(\\d+)",
     "capacity": "Capacidad máxima: {count, plural, one {# persona} other {# personas}}",
     "hours": "Horario de funcionamiento: {label}",
     "period": "Período de la reserva: {label}",
@@ -111,7 +110,10 @@
     "straight": "(en línea recta)",
     "drive": "En coche: unos {time} [[estimate]]",
     "estimate": "(estimación)",
-    "privacy": "Tu ubicación se usa solo en tu navegador y no se guarda."
+    "privacy": "Tu ubicación se usa solo en tu navegador y no se guarda.",
+    "driveMinutes": "{minutes} min",
+    "driveHours": "{hours} h",
+    "driveHoursMinutes": "{hours} h {minutes} min"
   },
   "lightbox": {
     "dialog": "Galería de fotos",

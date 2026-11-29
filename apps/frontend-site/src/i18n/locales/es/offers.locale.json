@@ -75,6 +75,15 @@
     "occasion": "Ocasión especial",
     "occasionDate": "Fecha de la ocasión (opcional)",
     "loves": "¿Algo que te encante?",
-    "lovesPlaceholder": "Ej.: vino tinto, chocolate"
+    "lovesPlaceholder": "Ej.: vino tinto, chocolate",
+    "occasionKinds": {
+      "birthday": "Cumpleaños",
+      "proposal": "Propuesta de matrimonio",
+      "honeymoon": "Luna de miel / boda",
+      "celebration": "Celebración",
+      "other": "Otro"
+    },
+    "purpose": "Opcional: lo usamos para preparar sorpresas y ofertas personalizadas",
+    "purposeSentence": "Opcional: lo usamos para preparar sorpresas y ofertas personalizadas."
   }
 }

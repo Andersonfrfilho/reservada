@@ -73,6 +73,8 @@ export const BOOKING_TEXT_PT = {
   'stay.form.cribNo': 'berço: não',
   'stay.form.cribYes': 'berço: sim',
   'stay.form.cribCount': 'berços: {count}',
+  'stay.form.documentInvalid': '{kind} inválido',
+  'stay.form.documentRgOrCpf': 'Informe um RG com {minimum} a {maximum} caracteres, ou um CPF válido',
 } as const;
 
 export type BookingTextKey = keyof typeof BOOKING_TEXT_PT;

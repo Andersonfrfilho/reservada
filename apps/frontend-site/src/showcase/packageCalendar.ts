@@ -39,9 +39,9 @@ export function buildStartRule(params: { readonly offer: Offer | undefined; read
   const target = stayTargetOfOffer(offer);
   if (offer === undefined || target === undefined || (!hasPackageRules(offer) && !hasCalendarRules(calendar))) return undefined;
   const isInclusive = target.kind === 'event' || offer.holdsCheckoutDay === true;
-  const periodOf = (start: Date, end: Date | undefined) => resolveStayPeriod({ target, calendar, checkIn: toIso(start), checkOut: end === undefined ? null : toIso(end) });
+  const periodOf = (start: Date, end: Date | undefined) => resolveStayPeriod({ target, calendar, checkIn: toIso(start), checkOut: end === undefined ? null : toIso(end), translate: t });
   const isFixedAt = (start: Date): boolean => {
-    const rules = resolveStayRules({ target, date: toIso(start), calendar }).rules;
+    const rules = resolveStayRules({ target, date: toIso(start), calendar, translate: t }).rules;
     return target.kind === 'lodging' ? rules.nights !== null : rules.eventDays !== null;
   };
   const endFor = (start: Date): Date | undefined => {

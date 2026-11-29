@@ -75,6 +75,15 @@
     "occasion": "特别场合",
     "occasionDate": "场合日期（选填）",
     "loves": "您喜欢什么？",
-    "lovesPlaceholder": "例如：红酒、巧克力"
+    "lovesPlaceholder": "例如：红酒、巧克力",
+    "occasionKinds": {
+      "birthday": "生日",
+      "proposal": "求婚",
+      "honeymoon": "蜜月 / 婚礼",
+      "celebration": "庆祝",
+      "other": "其他"
+    },
+    "purpose": "选填——我们会用它来准备惊喜和专属优惠",
+    "purposeSentence": "选填——我们会用它来准备惊喜和专属优惠。"
   }
 }

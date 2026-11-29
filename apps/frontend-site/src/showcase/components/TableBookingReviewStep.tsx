@@ -31,7 +31,7 @@ export function TableBookingReviewStep({ form, lines, totalCents, onEdit }: Tabl
         <dl>
           <div><dt>{t('table.review.day')}</dt><dd>{date === undefined ? '' : formatFullDate(date)}</dd></div>
           <div><dt>{t('table.review.time')}</dt><dd>{values.time}</dd></div>
-          <div><dt>{t('table.review.people')}</dt><dd>{describePartyDraft(form.partyState.party)}</dd></div>
+          <div><dt>{t('table.review.people')}</dt><dd>{describePartyDraft(form.partyState.party, t)}</dd></div>
           <div><dt>{t('table.review.name')}</dt><dd>{values.guestName.trim()}</dd></div>
           <div><dt>{t('table.review.phone')}</dt><dd>{values.guestPhone}</dd></div>
           {values.guestEmail.trim() !== '' && <div><dt>{t('table.review.email')}</dt><dd>{values.guestEmail.trim()}</dd></div>}

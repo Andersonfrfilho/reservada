@@ -54,7 +54,7 @@ function StayCard({ item, photo, isHero, rescheduleState, onOrder, onReschedule,
       <div className="stay-body">
         <div className="stay-top"><h3>{title}</h3><span className={`status-chip ${style.className}`}><Icon name={style.icon} />{item.statusLabel}</span></div>
         {checkIn !== undefined && <p className="stay-line"><Icon name={isTable ? 'utensils' : 'calendar'} />{item.reservedTime === null ? formatRangeLabel(checkIn, checkOut) : t('showcase.stays.rangeAtTime', { range: formatRangeLabel(checkIn, checkOut), time: item.reservedTime })}</p>}
-        <p className="stay-line"><Icon name="users" />{describePartyDraft(partyFromReservation(item))}</p>
+        <p className="stay-line"><Icon name="users" />{describePartyDraft(partyFromReservation(item), t)}</p>
         {countdown !== undefined && <p className="stay-countdown"><Icon name="clock" /><strong>{countdown}</strong></p>}
         {item.companyTradeName !== null && <p className="stay-line"><Icon name="briefcase" />{t('showcase.stays.onBehalf', { company: item.companyTradeName })}</p>}
         <p className="stay-code"><Icon name="receipt" />{item.code}</p>

@@ -2,6 +2,8 @@
 // Pure module: panel and site import it too, so the companion document rule has one source for client and server.
 import { BRAZILIAN_DOCUMENT_KIND, detectBrazilianDocumentKind, formatBrazilianDocument, isValidBrazilianDocument, normalizeBrazilianDocument } from '@adatechnology/document-intake';
 
+import { translateBookingPortuguese, type BookingTranslate } from '../booking/bookingText';
+
 export const COMPANION_DOCUMENT_KIND = { ...BRAZILIAN_DOCUMENT_KIND, RG: 'rg' } as const;
 export type CompanionDocumentKind = (typeof COMPANION_DOCUMENT_KIND)[keyof typeof COMPANION_DOCUMENT_KIND];
 
@@ -16,13 +18,13 @@ const MOBILE_PATTERN = /^(?:55)?\d{2}9\d{8}$/;
 
 // 11 digits are a CPF and 14 characters a CNPJ (never an RG), so a wrong check digit is a problem, not a free-text RG.
 // Returns the problem as text when the value cannot be stored.
-export function parseCompanionDocument(raw: string): ParsedCompanionDocument | string {
+export function parseCompanionDocument(raw: string, translate: BookingTranslate = translateBookingPortuguese): ParsedCompanionDocument | string {
   const typed = raw.trim();
   const kind = detectBrazilianDocumentKind(typed);
-  if (kind) return isValidBrazilianDocument(typed) ? { kind, value: normalizeBrazilianDocument(typed) } : `${KIND_LABEL[kind]} inválido`;
+  if (kind) return isValidBrazilianDocument(typed) ? { kind, value: normalizeBrazilianDocument(typed) } : translate('stay.form.documentInvalid', { kind: KIND_LABEL[kind] });
   const value = typed.replace(/\s+/g, ' ').toUpperCase();
   if (value.length < RG_MINIMUM_LENGTH || value.length > RG_MAXIMUM_LENGTH || !RG_PATTERN.test(value)) {
-    return `Informe um RG com ${RG_MINIMUM_LENGTH} a ${RG_MAXIMUM_LENGTH} caracteres, ou um CPF válido`;
+    return translate('stay.form.documentRgOrCpf', { minimum: RG_MINIMUM_LENGTH, maximum: RG_MAXIMUM_LENGTH });
   }
   return { kind: COMPANION_DOCUMENT_KIND.RG, value };
 }

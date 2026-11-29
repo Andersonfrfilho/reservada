@@ -85,7 +85,6 @@
     "removeFilter": "移除筛选“{label}”"
   },
   "chip": {
-    "capacityPattern": "^最多\\s*(\\d+)",
     "capacity": "最大容量：{count, plural, other {# 人}}",
     "hours": "营业时间：{label}",
     "period": "预订时段：{label}",
@@ -111,7 +110,10 @@
     "straight": "（直线距离）",
     "drive": "驾车：约 {time} [[estimate]]",
     "estimate": "（估算）",
-    "privacy": "您的位置仅在浏览器中使用，不会被保存。"
+    "privacy": "您的位置仅在浏览器中使用，不会被保存。",
+    "driveMinutes": "{minutes} 分钟",
+    "driveHours": "{hours} 小时",
+    "driveHoursMinutes": "{hours} 小时 {minutes} 分钟"
   },
   "lightbox": {
     "dialog": "照片图库",

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useState, type ReactNode } from 'react';
 
-import { BIRTH_DATE_PURPOSE, OCCASION_KIND, OCCASION_LABEL, OCCASION_KINDS, MAXIMUM_LOVES_NOTE, MAXIMUM_OCCASION_NOTE, WELCOME_PURPOSE, type WelcomeDraft, type WelcomeErrors } from '../../lib/welcome';
+import { OCCASION_KIND, OCCASION_KINDS, MAXIMUM_LOVES_NOTE, MAXIMUM_OCCASION_NOTE, type WelcomeDraft, type WelcomeErrors } from '../../lib/welcome';
 import { t } from '../../i18n/messages';
 import { parseIso, toIso } from '../stayDates';
 import { BirthDateInput } from './BirthDateInput';
@@ -12,7 +12,7 @@ import { PortalField } from './PortalField';
 import { SelectMenu, type SelectOption } from './SelectMenu';
 
 function buildOccasionOptions(): readonly SelectOption[] {
-  return [{ id: '', label: t('offers.welcome.noOccasion') }, ...OCCASION_KINDS.map((kind) => ({ id: kind, label: OCCASION_LABEL[kind] }))];
+  return [{ id: '', label: t('offers.welcome.noOccasion') }, ...OCCASION_KINDS.map((kind) => ({ id: kind, label: t(`offers.welcome.occasionKinds.${kind}`) }))];
 }
 
 type WelcomeFieldsProps = {
@@ -49,7 +49,7 @@ export function WelcomeFields({ idPrefix, welcome, errors, onChange }: WelcomeFi
       </h4>
       <div className="accordion-panel" id={panelId} role="region" aria-labelledby={`${idPrefix}WelcomeTitle`} hidden={!isOccasionOpen}>
         <div className="guest-form companion-fields">
-          <p className="booking-hint">{WELCOME_PURPOSE}.</p>
+          <p className="booking-hint">{t('offers.welcome.purposeSentence')}</p>
           <div className="form-field">
             <span className="field-label" id={`${idPrefix}GenderLabel`}><Icon name="user" />{t('offers.welcome.gender')} <em>{t('offers.welcome.optionalLower')}</em></span>
             <GenderPicker id={`${idPrefix}Gender`} label={t('offers.welcome.gender')} value={welcome.bookerGender} onChange={(bookerGender) => onChange({ ...welcome, bookerGender })} />
@@ -57,7 +57,7 @@ export function WelcomeFields({ idPrefix, welcome, errors, onChange }: WelcomeFi
           <PortalField id={`${idPrefix}BirthDate`} label={t('offers.welcome.birthDate')} icon="calendar" hint={t('offers.welcome.optionalLower')} error={errors.bookerBirthDate}>
             <BirthDateInput id={`${idPrefix}BirthDate`} value={welcome.bookerBirthDate} nextId={`${idPrefix}Occasion`} isInvalid={errors.bookerBirthDate !== undefined} describedBy={`${idPrefix}BirthDateError`}
               onChange={(bookerBirthDate) => onChange({ ...welcome, bookerBirthDate })} />
-            <small className="field-hint">{BIRTH_DATE_PURPOSE}</small>
+            <small className="field-hint">{t('offers.welcome.purpose')}</small>
           </PortalField>
           <div className="form-field">
             <span className="field-label" id={`${idPrefix}OccasionLabel`}><Icon name="party" />{t('offers.welcome.occasion')} <em>{t('offers.welcome.optionalLower')}</em></span>

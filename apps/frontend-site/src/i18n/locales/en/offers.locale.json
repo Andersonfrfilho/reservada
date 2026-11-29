@@ -75,6 +75,15 @@
     "occasion": "Special occasion",
     "occasionDate": "Date of the occasion (optional)",
     "loves": "Something you love?",
-    "lovesPlaceholder": "E.g. red wine, chocolate"
+    "lovesPlaceholder": "E.g. red wine, chocolate",
+    "occasionKinds": {
+      "birthday": "Birthday",
+      "proposal": "Marriage proposal",
+      "honeymoon": "Honeymoon / wedding",
+      "celebration": "Celebration",
+      "other": "Other"
+    },
+    "purpose": "Optional — we use this to prepare surprises and personalized offers",
+    "purposeSentence": "Optional — we use this to prepare surprises and personalized offers."
   }
 }

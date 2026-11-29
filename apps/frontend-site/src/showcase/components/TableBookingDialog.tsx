@@ -105,7 +105,7 @@ export function TableBookingDialog({ onClose }: TableBookingDialogProps): ReactN
           <button type="button" className="icon-button" aria-label={t('table.dialog.close')} onClick={requestClose}><Icon name="x" /></button>
         </header>
         {result !== undefined ? (
-          <div className="checkout-body"><div className="checkout-stage"><TableBookingSuccess result={result} date={date} time={values.time} partyLabel={describePartyDraft(form.partyState.party)} onClose={onClose} /></div></div>
+          <div className="checkout-body"><div className="checkout-stage"><TableBookingSuccess result={result} date={date} time={values.time} partyLabel={describePartyDraft(form.partyState.party, t)} onClose={onClose} /></div></div>
         ) : (
           <form className="order-form" noValidate onSubmit={handleSubmit}>
             <TableBookingProgress step={step} />

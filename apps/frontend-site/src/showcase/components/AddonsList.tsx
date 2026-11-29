@@ -3,7 +3,7 @@ import { MarkdownContent } from '@adatechnology/content-ui';
 import type { ReactNode } from 'react';
 
 import { t } from '../../i18n/messages';
-import { describeAddonPrice, groupAddons, isAddonApplicable } from '../../lib/addons';
+import { describeSiteAddonPrice, groupAddons, isAddonApplicable } from '../../lib/addons';
 import type { Offer } from '../offer.types';
 import { Icon } from './Icon';
 import { useAddons } from '../ShowcaseContext';
@@ -24,7 +24,7 @@ export function AddonsList({ offer }: { readonly offer: Offer }): ReactNode {
           <ul className="addon-list">
             {group.addons.map((addon) => (
               <li key={addon.id}>
-                <div className="addon-head"><strong>{addon.name}</strong><span className="addon-price">{describeAddonPrice(addon)}</span></div>
+                <div className="addon-head"><strong>{addon.name}</strong><span className="addon-price">{describeSiteAddonPrice(addon)}</span></div>
                 {addon.description !== '' && <MarkdownContent markdown={addon.description} headingLevelOffset={3} className="addon-prose" />}
                 {addon.rules.items.length > 0 && <ul className="detail-list">{addon.rules.items.map((item) => <li key={item}><Icon name="check-circle" /><span>{item}</span></li>)}</ul>}
                 {addon.rules.occasionKinds.length > 0 && <p className="booking-hint"><Icon name="party" />{t('booking.addons.occasionNote')}</p>}

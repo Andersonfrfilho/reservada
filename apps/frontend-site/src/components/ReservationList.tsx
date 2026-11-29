@@ -56,7 +56,7 @@ export function ReservationList(): ReactNode {
           <p className="reservation-meta">
             {formatDate(item.checkIn)}{item.reservedTime !== null && ` ${t('account.reservations.at', { time: item.reservedTime })}`}
             {item.checkOut !== null && item.checkOut !== item.checkIn && ` ${t('account.reservations.until', { date: formatDate(item.checkOut) })}`}
-            {` · ${describePartyDraft(partyFromReservation(item))}`}
+            {` · ${describePartyDraft(partyFromReservation(item), t)}`}
           </p>
         </li>
       ))}

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, useRef, useState } from 'react';
 
-import { hasAutomaticProfiles, matchProfile, PROFILE_NO_MATCH_MESSAGE } from '../../../api/src/shared/booking/packageBookingRules';
+import { hasAutomaticProfiles, matchProfile } from '../../../api/src/shared/booking/packageBookingRules';
 import type { PackagePricing } from '../../../api/src/shared/booking/packageDetails.types';
 import { ApiError, describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
@@ -120,7 +120,7 @@ export function useReservationForm(initial: InitialValues = {}): ReservationForm
   function isProfileFound(): boolean {
     const automatic = automaticProfile();
     if (automatic === undefined || automatic.profile !== undefined) return true;
-    partyState.setPartyErrors({ total: PROFILE_NO_MATCH_MESSAGE });
+    partyState.setPartyErrors({ total: t('stay.rules.profileNoMatch') });
     return false;
   }
 

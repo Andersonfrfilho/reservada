@@ -16,7 +16,7 @@ import { WhatsAppAlt } from './WhatsAppAlt';
 // the prototype bookingHtml.
 export function BookingBox({ offer }: { readonly offer: Offer }): ReactNode {
   const { openQuote } = useBooking();
-  const isHouse = offer.kind === 'lodging' && offer.eyebrow === 'Casa inteira';
+  const isHouse = offer.kind === 'lodging' && offer.isWholeHouse;
   return (
     <aside className="booking-box" aria-label={t('showcase.booking.pricesLabel')}>
       <ul className="price-list">

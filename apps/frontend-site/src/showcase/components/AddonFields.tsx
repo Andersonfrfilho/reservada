@@ -2,7 +2,7 @@
 import { useEffect, type ReactNode } from 'react';
 
 import { t } from '../../i18n/messages';
-import { addonNoticeMessage, describeAddonPrice, groupAddons, isAddonApplicable, isAddonNoticeTooShort } from '../../lib/addons';
+import { addonNoticeMessage, describeSiteAddonPrice, groupAddons, isAddonApplicable, isAddonNoticeTooShort } from '../../lib/addons';
 import type { WelcomeDraft } from '../../lib/welcome';
 import { toIso } from '../stayDates';
 import { useAddons } from '../ShowcaseContext';
@@ -45,10 +45,10 @@ export function AddonFields({ idPrefix, welcome, onChange, category, packageId, 
           <p className="addon-group-name">{group.groupName}</p>
           {group.addons.map((addon) => (
             <div className="addon-offer" key={addon.id}>
-              <CribSwitch id={`${idPrefix}Addon${addon.id}`} label={`${addon.name} · ${describeAddonPrice(addon)}`} isOn={welcome.addonIds.includes(addon.id)} onChange={(isOn) => toggle(addon.id, isOn)} />
+              <CribSwitch id={`${idPrefix}Addon${addon.id}`} label={`${addon.name} · ${describeSiteAddonPrice(addon)}`} isOn={welcome.addonIds.includes(addon.id)} onChange={(isOn) => toggle(addon.id, isOn)} />
               {addon.description !== '' && <p className="booking-hint">{addon.description}</p>}
               {welcome.addonIds.includes(addon.id) && isAddonNoticeTooShort({ rules: addon.rules, checkIn, today }) && addon.rules.minimumNoticeDays !== null
-                && <p className="booking-hint" role="status"><Icon name="clock" />{addonNoticeMessage(addon.rules.minimumNoticeDays)}</p>}
+                && <p className="booking-hint" role="status"><Icon name="clock" />{addonNoticeMessage(addon.rules.minimumNoticeDays, t)}</p>}
             </div>
           ))}
         </div>

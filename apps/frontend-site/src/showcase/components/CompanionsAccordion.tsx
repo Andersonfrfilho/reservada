@@ -5,7 +5,6 @@ import { t } from '../../i18n/messages';
 import { formatCompanionDocumentInput, normalizePersonName } from '../../lib/brazilianDocuments';
 import { isDraftEmpty, type CompanionDraft, type CompanionDraftErrors } from '../../lib/companionDrafts';
 import { ageLabel } from '../../lib/party';
-import { WELCOME_PURPOSE } from '../../lib/welcome';
 import { BirthDateInput } from './BirthDateInput';
 import { GenderPicker } from './GenderPicker';
 import { PartyIcon } from './PartyIcon';
@@ -40,7 +39,7 @@ function titleOf(params: { readonly draft: CompanionDraft; readonly drafts: read
   const kind = kindOf(draft);
   if (kind === 'adult') return t('booking.companions.titleAdult', { number: draft.slot + 1 });
   const ordinal = params.drafts.filter((other) => other.ageGroup === 'child' && other.slot <= draft.slot && kindOf(other) === kind).length;
-  return t(kind === 'baby' ? 'booking.companions.titleBaby' : 'booking.companions.titleChild', { number: ordinal, age: ageLabel(draft.childAge, params.months[draft.slot] ?? '') });
+  return t(kind === 'baby' ? 'booking.companions.titleBaby' : 'booking.companions.titleChild', { number: ordinal, age: ageLabel(draft.childAge, params.months[draft.slot] ?? '', t) });
 }
 
 // One collapsible section per person besides the booker, created from the counts; all optional unless the booking is for a company.
@@ -136,7 +135,7 @@ export function CompanionsAccordion({ idPrefix, drafts, errors, isCompany, month
                   <div className="form-field">
                     <span className="field-label" id={`${base}-genderLabel`}><Icon name="user" />{t('booking.companions.gender')} <em>{t('booking.common.optional')}</em></span>
                     <GenderPicker id={`${base}-gender`} label={t('booking.companions.gender')} value={draft.gender} onChange={(gender) => patch(draft.key, { gender })} />
-                    <small className="field-hint">{WELCOME_PURPOSE}</small>
+                    <small className="field-hint">{t('offers.welcome.purpose')}</small>
                   </div>
                   <PortalField id={`${base}-birthDate`} label={t('booking.companions.birthDate')} icon="calendar" hint={t('booking.common.optional')} error={undefined}>
                     <BirthDateInput id={`${base}-birthDate`} value={draft.birthDate} nextId={`${base}-diet`} onChange={(birthDate) => patch(draft.key, { birthDate })} />

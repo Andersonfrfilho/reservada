@@ -9,7 +9,7 @@ import { isValidCpf, maskCpf } from '../../lib/cpf';
 import { focusNext } from '../../lib/focusNext';
 import { maskPhone } from '../../lib/phoneMask';
 import type { BookingRequest } from '../BookingContext';
-import { canAskAboutPet, hasAutomaticProfiles, matchProfile, PROFILE_NO_MATCH_MESSAGE } from '../../../../api/src/shared/booking/packageBookingRules';
+import { canAskAboutPet, hasAutomaticProfiles, matchProfile } from '../../../../api/src/shared/booking/packageBookingRules';
 import { formatBrl } from '../buildOffers';
 import { useStayCalendar } from '../hooks/useStayCalendar';
 import { crossesBlockedDays } from '../bookedNights';
@@ -160,7 +160,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   {isAutomatic && (
                     <div className="profile-choice">
                       {canAskAboutPet({ pricing, party }) && <CribSwitch id="resPet" label={t('reservation.preReservation.bringingPet')} isOn={values.hasPet} onChange={(isOn) => form.setField('hasPet', isOn)} />}
-                      <p className="portal-note" role="status"><Icon name={automaticProfile === undefined ? 'x-circle' : 'heart'} /><span>{automaticProfile === undefined ? PROFILE_NO_MATCH_MESSAGE : <>{t('reservation.preReservation.option')}: <strong>{automaticProfile.label}</strong> · {formatBrl(automaticProfile.priceCents)}</>}</span></p>
+                      <p className="portal-note" role="status"><Icon name={automaticProfile === undefined ? 'x-circle' : 'heart'} /><span>{automaticProfile === undefined ? t('stay.rules.profileNoMatch') : <>{t('reservation.preReservation.option')}: <strong>{automaticProfile.label}</strong> · {formatBrl(automaticProfile.priceCents)}</>}</span></p>
                     </div>
                   )}
                   <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={isAutomatic ? automaticProfile?.key ?? '' : values.priceOptionKey} discountPercent={couponPercent} />

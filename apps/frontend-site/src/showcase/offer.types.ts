@@ -5,7 +5,7 @@ import { t } from '../i18n/messages';
 export type OfferKind = 'lodging' | 'event' | 'restaurant';
 
 // `topic` names a condition (the note's title) so the same condition written in several packages is recognised as one.
-export type OfferItem = { readonly icon: string; readonly label: string; readonly tip?: string; readonly topic?: string };
+export type OfferItem = { readonly icon: string; readonly label: string; readonly tip?: string; readonly topic?: string; readonly capacity?: number };
 
 export type OfferPrice = { readonly label: string; readonly value: string; readonly note: string };
 
@@ -22,6 +22,7 @@ export type Offer = {
   readonly packageCategory: PackageCategory | undefined;
   readonly title: string;
   readonly eyebrow: string;
+  readonly isWholeHouse: boolean;
   readonly summary: string;
   readonly capacity: number;
   readonly isPerNight: boolean;

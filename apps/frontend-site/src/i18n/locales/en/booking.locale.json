@@ -100,7 +100,10 @@
     "total": "Dishes total [[total]] · paid on site"
   },
   "gender": {
-    "unspecified": "Prefer not to say"
+    "unspecified": "Prefer not to say",
+    "female": "Female",
+    "male": "Male",
+    "other": "Other"
   },
   "guests": {
     "adults": {

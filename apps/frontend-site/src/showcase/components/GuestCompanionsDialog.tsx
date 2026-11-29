@@ -79,7 +79,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const found = validateDrafts({ drafts, isCompany });
-    const foundWelcome = validateWelcome(welcome);
+    const foundWelcome = validateWelcome(welcome, t);
     setErrors(found);
     setWelcomeErrors(foundWelcome);
     if (Object.keys(found).length > 0 || Object.keys(foundWelcome).length > 0) return;
@@ -111,7 +111,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
           {load.status === 'error' && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{load.message}</span></p>}
           {load.status === 'ready' && (
             <form className="guest-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
-              <p className="portal-note"><Icon name="users" /><span>{[t('booking.guestDialog.intro', { code: stay.code, party: describePartyDraft(party) }), drafts.length === 0 ? t('booking.guestDialog.noOthers') : t('booking.guestDialog.openEach'), isCompany ? t('booking.guestDialog.companyRule') : t('booking.guestDialog.canEdit')].join(' ')}</span></p>
+              <p className="portal-note"><Icon name="users" /><span>{[t('booking.guestDialog.intro', { code: stay.code, party: describePartyDraft(party, t) }), drafts.length === 0 ? t('booking.guestDialog.noOthers') : t('booking.guestDialog.openEach'), isCompany ? t('booking.guestDialog.companyRule') : t('booking.guestDialog.canEdit')].join(' ')}</span></p>
               <CompanionsAccordion idPrefix="guest" drafts={drafts} errors={errors} isCompany={isCompany} months={party.months} onChange={handleChange} />
               <AddonFields idPrefix="guest" welcome={welcome} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} category={stay.kind} packageId={stay.packageId ?? ''} checkIn={stay.checkIn} />
               <WelcomeFields idPrefix="guest" welcome={welcome} errors={welcomeErrors} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} />

@@ -85,7 +85,6 @@
     "removeFilter": "Remove filter {label}"
   },
   "chip": {
-    "capacityPattern": "^up to\\s+(\\d+)",
     "capacity": "Maximum capacity: {count, plural, one {# person} other {# people}}",
     "hours": "Opening hours: {label}",
     "period": "Booking period: {label}",
@@ -111,7 +110,10 @@
     "straight": "(as the crow flies)",
     "drive": "By car: about {time} [[estimate]]",
     "estimate": "(estimate)",
-    "privacy": "Your location is used only in your browser and is not saved."
+    "privacy": "Your location is used only in your browser and is not saved.",
+    "driveMinutes": "{minutes} min",
+    "driveHours": "{hours}h",
+    "driveHoursMinutes": "{hours}h {minutes}min"
   },
   "lightbox": {
     "dialog": "Photo gallery",

@@ -100,7 +100,10 @@
     "total": "菜品合计 [[total]] · 到店支付"
   },
   "gender": {
-    "unspecified": "不愿透露"
+    "unspecified": "不愿透露",
+    "female": "女",
+    "male": "男",
+    "other": "其他"
   },
   "guests": {
     "adults": {

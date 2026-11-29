@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 
 import { describeSchedule, estimatePrice } from '../../../../api/src/shared/booking/packageBookingRules';
+import { t } from '../../i18n/messages';
 import { tNodes } from '../../i18n/tNodes';
 import { formatBrl } from '../buildOffers';
 import { useStayCalendar } from '../hooks/useStayCalendar';
@@ -17,7 +18,7 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
   const calendar = useStayCalendar();
   const details = offer?.details;
   if (offer === undefined || details === undefined || offer.packageCategory === undefined) return null;
-  const schedule = describeSchedule({ rules: details.booking, kind: offer.packageCategory });
+  const schedule = describeSchedule({ rules: details.booking, kind: offer.packageCategory, translate: t });
   const arrival = parseIso(checkIn);
   // The season's own pricing (when it has one) and the package length the profile price is for.
   const pricing = (arrival === undefined ? undefined : resolveOfferStay({ offer, calendar, date: arrival })?.pricing) ?? details.pricing;

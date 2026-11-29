@@ -41,10 +41,6 @@ export function parseIso(value: string): Date | undefined {
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
 }
 
-export function pluralize(count: number, singular: string, plural: string): string {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-
 export function formatDayMonth(date: Date): string {
   return t('stay.dates.dayMonth', { weekday: WEEKDAY_ABBREVIATIONS[date.getDay()], day: String(date.getDate()), month: MONTH_ABBREVIATIONS[date.getMonth()] });
 }

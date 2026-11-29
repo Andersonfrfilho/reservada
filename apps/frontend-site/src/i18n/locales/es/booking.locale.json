@@ -100,7 +100,10 @@
     "total": "Total de los platos [[total]] · se paga en el lugar"
   },
   "gender": {
-    "unspecified": "Prefiero no indicarlo"
+    "unspecified": "Prefiero no indicarlo",
+    "female": "Femenino",
+    "male": "Masculino",
+    "other": "Otro"
   },
   "guests": {
     "adults": {

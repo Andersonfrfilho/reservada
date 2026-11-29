@@ -85,7 +85,7 @@ function validateDraft(params: { readonly draft: CompanionDraft; readonly isComp
   if (draft.ageGroup === 'child' && !isChildAgeValid(draft.childAge)) errors.childAge = t('forms.companion.childAge');
   if (!params.isCompany) return errors;
   if (needsNewDocument(draft)) {
-    const parsed = draft.document.trim() === '' ? t('forms.companion.document') : parseCompanionDocument(draft.document);
+    const parsed = draft.document.trim() === '' ? t('forms.companion.document') : parseCompanionDocument(draft.document, t);
     if (typeof parsed === 'string') errors.document = parsed;
   }
   if (draft.ageGroup === 'adult' && !isBrazilianMobilePhone(draft.phone)) errors.phone = t('forms.companion.mobile');

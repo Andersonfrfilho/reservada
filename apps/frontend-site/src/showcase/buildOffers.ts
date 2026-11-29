@@ -58,12 +58,24 @@ function isRepeatedSchedule(params: { readonly note: string; readonly shown: rea
   return words.every((word) => shownWords.has(word));
 }
 
+function hasTagLabel(pack: ShowcasePackage): boolean {
+  return (pack.details?.content.tagLabel?.trim() ?? '') !== '';
+}
+
+function isChalet(pack: ShowcasePackage): boolean {
+  return /^(chalé|chalet|cabin|cabaña)/.test(textOf(pack));
+}
+
+function isWholeHouseOf(pack: ShowcasePackage): boolean {
+  return pack.category === 'lodging' && !hasTagLabel(pack) && !isChalet(pack) && /casa|house|home/.test(pack.name.toLowerCase());
+}
+
 function eyebrowOf(pack: ShowcasePackage): string {
   const tagLabel = pack.details?.content.tagLabel?.trim() ?? '';
   if (tagLabel !== '') return tagLabel;
   if (pack.category !== 'lodging') return t('catalog.offers.eyebrowEvent');
-  if (/^(chalé|chalet|cabin|cabaña)/.test(textOf(pack))) return t('catalog.offers.eyebrowChalet');
-  return /casa|house|home/.test(pack.name.toLowerCase()) ? t('catalog.offers.eyebrowWholeHouse') : t('catalog.offers.eyebrowLodging');
+  if (isChalet(pack)) return t('catalog.offers.eyebrowChalet');
+  return isWholeHouseOf(pack) ? t('catalog.offers.eyebrowWholeHouse') : t('catalog.offers.eyebrowLodging');
 }
 
 function isPerNight(pack: ShowcasePackage): boolean {
@@ -139,7 +151,7 @@ function packageToOffer(pack: ShowcasePackage): Offer {
   const richAmenities = (details?.content.amenities ?? []).map((amenity) => item(amenity.icon, amenity.label));
   const highlights = (details?.content.highlights ?? []).map((amenity) => item(amenity.icon, amenity.label));
   const pills = [
-    ...(capacity > 0 ? [item('users', t('catalog.offers.upTo', { capacity }), capacityLabel)] : []),
+    ...(capacity > 0 ? [{ ...item('users', t('catalog.offers.upTo', { capacity }), capacityLabel), capacity }] : []),
     ...(ruleSchedule[0] ? [item('calendar', ruleSchedule[0].label)] : []),
     ...(highlights.length > 0 ? highlights : richAmenities.slice(0, 3)),
     ...tags,
@@ -154,13 +166,14 @@ function packageToOffer(pack: ShowcasePackage): Offer {
     packageCategory: pack.category,
     title: pack.name,
     eyebrow: eyebrowOf(pack),
+    isWholeHouse: isWholeHouseOf(pack),
     summary: pack.description.trim() === '' ? pack.includes : pack.description,
     capacity,
     isPerNight: isPerNight(pack) && variants.length === 0,
     pills,
     prices: variants.length > 0 ? variants : [priceOf(pack)],
     priceCents: lowest ?? undefined,
-    amenities: [...(capacity > 0 ? [item('users', capacityLabel)] : []), ...richAmenities, ...tags, ...parkingAmenity({ pack, shown: [...richAmenities, ...tags] })],
+    amenities: [...(capacity > 0 ? [{ ...item('users', capacityLabel), capacity }] : []), ...richAmenities, ...tags, ...parkingAmenity({ pack, shown: [...richAmenities, ...tags] })],
     // The itemized inclusions replace the free summary text (kept for the bot's card), so nothing shows twice.
     included: (details?.content.inclusions.length ?? 0) > 0
       ? (details?.content.inclusions ?? []).map((inclusion) => item('sparkles', inclusion))
@@ -192,7 +205,7 @@ function restaurantOffer({ data, restaurant, sitePhotos, restaurantPhotos = [] }
   const menuSections = data.menu.sections.filter((section) => section.items.length > 0)
     .map((section) => ({ name: capitalize(section.name.trim()), items: section.items.map(({ id, name, description, priceCents, photoUrl, accompaniments }) => ({ id, name, description, priceCents, photoUrl, accompaniments: accompaniments ?? '' })) }));
   return {
-    id: RESTAURANT_OFFER_ID, kind: 'restaurant', packageCategory: undefined, title: restaurant.title === '' ? t('catalog.offers.restaurant') : restaurant.title, eyebrow: t('catalog.offers.restaurant'),
+    id: RESTAURANT_OFFER_ID, kind: 'restaurant', packageCategory: undefined, isWholeHouse: false, title: restaurant.title === '' ? t('catalog.offers.restaurant') : restaurant.title, eyebrow: t('catalog.offers.restaurant'),
     summary: restaurant.summary === '' ? t('catalog.offers.restaurantSummary') : restaurant.summary,
     capacity: 0,
     isPerNight: false,

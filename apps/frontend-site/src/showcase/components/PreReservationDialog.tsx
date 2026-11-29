@@ -21,6 +21,7 @@ import { parseIso, toIso } from '../stayDates';
 import { buildStartRule } from '../packageCalendar';
 import { CouponField } from '../../campaign/CouponField';
 import { CompanionsAccordion } from './CompanionsAccordion';
+import { DraftRestoredNote } from './DraftRestoredNote';
 import { CribSwitch } from './CribSwitch';
 import { AddonFields } from './AddonFields';
 import { WelcomeFields } from './WelcomeFields';
@@ -50,7 +51,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
     kind: request.kind, packageId: request.packageId ?? '', checkIn: request.checkIn ?? '', checkOut: request.checkOut ?? '',
     party: initialPartyOf(request),
     priceOptionKey: requested?.details?.pricing.mode === 'profile' ? requested.details.pricing.profiles[0]?.key ?? '' : '',
-  });
+  }, `booking:${request.kind}:${request.packageId ?? ''}`);
   const { values, errors } = form;
   const [couponPercent, setCouponPercent] = useState<number | undefined>(undefined);
   const range = { checkIn: parseIso(values.checkIn), checkOut: parseIso(values.checkOut) };
@@ -142,6 +143,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   <span>{t('reservation.preReservation.intro')}</span>
                 </p>
                 <form className="guest-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
+                  <DraftRestoredNote draft={form.draft} />
                   <PortalField id="portalPackage" label={t('reservation.preReservation.package')} icon="home" error={undefined}>
                     <SelectMenu id="portalPackage" label={t('reservation.preReservation.package')} value={values.packageId} options={packageOptions} onChange={handlePackageChange} />
                   </PortalField>
@@ -164,7 +166,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                     </div>
                   )}
                   <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={isAutomatic ? automaticProfile?.key ?? '' : values.priceOptionKey} discountPercent={couponPercent} />
-                  <CompanionsAccordion idPrefix="res" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={values.isCompany} months={form.partyState.party.months} onChange={form.partyState.setDrafts} />
+                  <CompanionsAccordion idPrefix="res" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={values.isCompany} months={form.partyState.party.months} onChange={form.partyState.setDrafts} onPickHistory={form.partyState.applyHistoryEntry} />
                   <AddonFields idPrefix="res" welcome={form.partyState.welcome} onChange={form.partyState.setWelcome} category={values.kind} packageId={values.packageId} checkIn={values.checkIn} />
                   <WelcomeFields idPrefix="res" welcome={form.partyState.welcome} errors={form.partyState.welcomeErrors} onChange={form.partyState.setWelcome} />
                   <PortalField id="guestName" label={t('reservation.common.name')} icon="user" error={errors.guestName}>

@@ -12,7 +12,8 @@ import { resolveAddonChange } from './reservationAddons.rules';
 import { prepareCompanions, type PreparedCompanion } from './reservationCompanion.rules';
 import { toCompanionView, type CompanionInput, type CompanionRow, type CompanionView } from './reservationCompanion.types';
 import { CompanionsLimitExceededError, CompanionsLockedError } from './reservationCompanions.errors';
-import { listCompanionRows, listCompanionViews } from './reservationCompanions.queries';
+import { dedupeCompanionHistory, MAXIMUM_COMPANION_HISTORY, type CompanionHistoryEntry } from '@/shared/booking/companionHistory';
+import { listCompanionHistoryRows, listCompanionRows, listCompanionViews } from './reservationCompanions.queries';
 import { toWelcomeView, type ReservationRow, type ReservationStatus, type WelcomeView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
 
@@ -43,6 +44,12 @@ export class ReservationCompanionsService {
   async listForGuest(params: { readonly tenantId: string; readonly guestAccountId: string; readonly reservationCode: string }): Promise<CompanionView[]> {
     const row = await this.findGuestReservation(params);
     return listCompanionViews({ executor: this.database, reservationId: row.id });
+  }
+
+  // Only the guest's own reservations (the join is by account); deduplicated by name, newest details first.
+  async listHistoryForGuest(params: { readonly tenantId: string; readonly guestAccountId: string }): Promise<CompanionHistoryEntry[]> {
+    const rows = await listCompanionHistoryRows({ executor: this.database, ...params, fetchLimit: MAXIMUM_COMPANION_HISTORY * 10 });
+    return dedupeCompanionHistory({ entries: rows });
   }
 
   // `today` is the tenant's local date: a guest edits up to the day of arrival.

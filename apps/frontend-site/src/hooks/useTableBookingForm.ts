@@ -6,15 +6,24 @@ import { publicApi } from '../api/publicApi';
 import type { OrderLineBody, SiteBookingResult } from '../api/types';
 import { useGuest } from '../context/GuestContext';
 import { DEFAULT_PARTY, partyTotal, toPartyBody } from '../lib/party';
-import { maskPhone, stripCountryCode } from '../lib/phoneMask';
+import { restoreCompanionDocuments, stripCompanionDocuments, mergeRestored, type CompanionDocuments } from '../lib/formDraftSecrets';
+import { blankGuestOwnData, prefillFromGuest } from '../lib/guestPrefill';
+import { EMPTY_WELCOME } from '../lib/welcome';
 import { validateTableBooking, type TableBookingErrors, type TableBookingValues } from '../lib/tableBookingValidation';
 import { trackLead } from '../lib/tracking';
 import { MAXIMUM_TABLE_PEOPLE } from '../lib/tableBookingValidation';
-import { usePartyCompanions, type PartyCompanionsState } from './usePartyCompanions';
+import { useFormDraft, type DraftSplit, type FormDraft } from './useFormDraft';
+import { usePartyCompanions, type PartyCompanionsDraft, type PartyCompanionsState } from './usePartyCompanions';
 
 const EMPTY_VALUES: TableBookingValues = { date: '', time: '', guestName: '', guestPhone: '', guestEmail: '', guestCpf: '', notes: '', acceptsPrivacy: false };
 
+type TableDraftState = { readonly values: TableBookingValues; readonly party: PartyCompanionsDraft };
+type TableDraftSecret = { readonly guestCpf: string; readonly documents: CompanionDocuments };
+
+const PREFER_CURRENT: readonly (keyof TableBookingValues)[] = ['guestName', 'guestPhone', 'guestEmail'];
+
 export type TableBookingForm = {
+  readonly draft: FormDraft;
   readonly values: TableBookingValues;
   readonly errors: TableBookingErrors;
   readonly isSubmitting: boolean;
@@ -37,13 +46,31 @@ export function useTableBookingForm(): TableBookingForm {
 
   useEffect(() => {
     if (guest === undefined) return;
-    setValues((current) => ({
-      ...current,
-      guestName: current.guestName === '' ? guest.name : current.guestName,
-      guestEmail: current.guestEmail === '' ? (guest.email ?? '') : current.guestEmail,
-      guestPhone: current.guestPhone === '' ? maskPhone(stripCountryCode(guest.phone)) : current.guestPhone,
-    }));
+    setValues((current) => prefillFromGuest({ values: current, guest }));
   }, [guest]);
+
+  const draftSplit: DraftSplit<TableDraftState, TableDraftSecret> = {
+    extract: (state) => {
+      const { safe, documents } = stripCompanionDocuments(state.party.typed);
+      return { safe: { values: { ...blankGuestOwnData({ values: state.values, guest }), guestCpf: '', acceptsPrivacy: false }, party: { ...state.party, typed: safe } }, secret: { guestCpf: state.values.guestCpf, documents } };
+    },
+    merge: ({ safe, secret }) => ({
+      values: { ...safe.values, guestCpf: secret?.guestCpf ?? '' },
+      party: { ...safe.party, typed: restoreCompanionDocuments({ drafts: safe.party.typed, documents: secret?.documents }) },
+    }),
+  };
+  const draft = useFormDraft({
+    key: 'table', state: { values, party: partyState.draftState }, split: draftSplit,
+    onRestore: (stored) => {
+      setValues((current) => mergeRestored({ current, stored: stored.values, preferCurrent: PREFER_CURRENT }));
+      partyState.restoreDraftState(stored.party);
+    },
+    onDiscard: () => {
+      setValues(prefillFromGuest({ values: EMPTY_VALUES, guest }));
+      partyState.restoreDraftState({ party: DEFAULT_PARTY, welcome: EMPTY_WELCOME, typed: [] });
+      setErrors({});
+    },
+  });
 
   function setField<TKey extends keyof TableBookingValues>(key: TKey, value: TableBookingValues[TKey]): void {
     setValues((current) => ({ ...current, [key]: value }));
@@ -80,6 +107,7 @@ export function useTableBookingForm(): TableBookingForm {
       });
       trackLead();
       setResult(booked);
+      draft.clear();
       await refresh().catch(() => undefined);
     } catch (error: unknown) {
       setSubmitError(describeError(error));
@@ -88,5 +116,5 @@ export function useTableBookingForm(): TableBookingForm {
     }
   }
 
-  return { values, errors, isSubmitting, submitError, result, partyState, setField, submit, validateTableStep };
+  return { draft, values, errors, isSubmitting, submitError, result, partyState, setField, submit, validateTableStep };
 }

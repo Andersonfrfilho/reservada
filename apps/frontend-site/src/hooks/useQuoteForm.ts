@@ -9,7 +9,10 @@ import { todayIso } from '../lib/format';
 import { isCompletePhone } from '../lib/phoneMask';
 import { DEFAULT_PARTY, toPartyBody, type PartyDraft, type PartyLimits } from '../lib/party';
 import { trackLead } from '../lib/tracking';
-import { usePartyCompanions, type PartyCompanionsState } from './usePartyCompanions';
+import { restoreCompanionDocuments, stripCompanionDocuments, mergeRestored, type CompanionDocuments } from '../lib/formDraftSecrets';
+import { EMPTY_WELCOME } from '../lib/welcome';
+import { useFormDraft, type DraftSplit, type FormDraft } from './useFormDraft';
+import { usePartyCompanions, type PartyCompanionsDraft, type PartyCompanionsState } from './usePartyCompanions';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -40,7 +43,12 @@ export function validateQuote(values: QuoteFormValues): QuoteFieldErrors {
   return errors;
 }
 
+type QuoteDraftState = { readonly values: QuoteFormValues; readonly party: PartyCompanionsDraft };
+
+const PREFER_CURRENT: readonly (keyof QuoteFormValues)[] = ['packageId', 'checkIn', 'checkOut'];
+
 export type QuoteFormState = {
+  readonly draft: FormDraft;
   readonly values: QuoteFormValues;
   readonly errors: QuoteFieldErrors;
   readonly isSubmitting: boolean;
@@ -52,7 +60,7 @@ export type QuoteFormState = {
   readonly submit: () => Promise<void>;
 };
 
-export function useQuoteForm(initial: QuoteFormValues, initialParty: PartyDraft = DEFAULT_PARTY): QuoteFormState {
+export function useQuoteForm(initial: QuoteFormValues, initialParty: PartyDraft = DEFAULT_PARTY, draftKey = 'quote'): QuoteFormState {
   const [values, setValues] = useState<QuoteFormValues>(initial);
   const partyState = usePartyCompanions(initialParty);
   const limitsRef = useRef<PartyLimits>({});
@@ -60,6 +68,27 @@ export function useQuoteForm(initial: QuoteFormValues, initialParty: PartyDraft 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);
   const [confirmationCode, setConfirmationCode] = useState<string | undefined>(undefined);
+
+  const draftSplit: DraftSplit<QuoteDraftState, CompanionDocuments> = {
+    extract: (state) => {
+      const { safe, documents } = stripCompanionDocuments(state.party.typed);
+      return { safe: { values: state.values, party: { ...state.party, typed: safe } }, secret: documents };
+    },
+    merge: ({ safe, secret }) => ({ values: safe.values, party: { ...safe.party, typed: restoreCompanionDocuments({ drafts: safe.party.typed, documents: secret }) } }),
+  };
+  const draft = useFormDraft({
+    key: draftKey, state: { values, party: partyState.draftState }, split: draftSplit,
+    onRestore: (stored) => {
+      setValues((current) => mergeRestored({ current, stored: stored.values, preferCurrent: PREFER_CURRENT }));
+      const isPartyUntouched = JSON.stringify(partyState.party) === JSON.stringify(initialParty);
+      partyState.restoreDraftState({ ...stored.party, party: isPartyUntouched ? stored.party.party : partyState.party });
+    },
+    onDiscard: () => {
+      setValues(initial);
+      partyState.restoreDraftState({ party: initialParty, welcome: EMPTY_WELCOME, typed: [] });
+      setErrors({});
+    },
+  });
 
   function setField<TKey extends keyof QuoteFormValues>(key: TKey, value: QuoteFormValues[TKey]): void {
     setValues((current) => ({ ...current, [key]: value }));
@@ -91,6 +120,7 @@ export function useQuoteForm(initial: QuoteFormValues, initialParty: PartyDraft 
       });
       trackLead();
       setConfirmationCode(result.code);
+      draft.clear();
     } catch (error: unknown) {
       setSubmitError(describeError(error));
     } finally {
@@ -98,5 +128,5 @@ export function useQuoteForm(initial: QuoteFormValues, initialParty: PartyDraft 
     }
   }
 
-  return { values, errors, isSubmitting, submitError, confirmationCode, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setField, submit };
+  return { draft, values, errors, isSubmitting, submitError, confirmationCode, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setField, submit };
 }

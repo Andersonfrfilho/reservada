@@ -120,3 +120,11 @@
 .showcase .order-party { display: grid; gap: 14px; }
 .showcase .companions-more { justify-self: start; }
 .showcase .dish-rule { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.showcase .draft-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 8px; color: var(--ink-soft); font-size: 0.82rem; }
+.showcase .draft-note-clear { min-height: 44px; min-width: 44px; padding: 0 8px; border: 0; background: none; color: var(--teal-dark); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.showcase .draft-note-clear:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 2px; border-radius: 6px; }
+.showcase .history-chips { display: grid; gap: 6px; margin: 0 0 10px; }
+.showcase .history-chips-title { font-size: 0.82rem; font-weight: 600; color: var(--ink-soft); }
+.showcase .history-chips-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.showcase .history-chip { max-width: 100%; }
+.showcase .history-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -36,7 +36,12 @@
     "birthDate": "Fecha de nacimiento",
     "diet": "Restricciones alimentarias",
     "notes": "Observación",
-    "showMore": "Mostrar las otras {count} personas"
+    "showMore": "Mostrar las otras {count} personas",
+    "history": {
+      "title": "Completar con quienes ya vinieron contigo",
+      "fillAdult": "Completar el próximo lugar de adulto con {name}",
+      "fillChild": "Completar el próximo lugar de niño con {name}"
+    }
   },
   "company": {
     "checking": "Consultando el CNPJ…",
@@ -144,5 +149,9 @@
     "remove": "Quitar {name}",
     "total": "Total",
     "paidOnSite": "se paga en el lugar"
+  },
+  "draft": {
+    "restored": "Recuperamos lo que habías completado",
+    "clear": "Borrar"
   }
 }

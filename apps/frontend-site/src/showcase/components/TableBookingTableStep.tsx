@@ -76,7 +76,7 @@ export function TableBookingTableStep({ form, hours, periods, onDateChange, onTi
       </div>
       <div className="order-party">
         <PartyFields idPrefix="table" party={form.partyState.party} errors={form.partyState.partyErrors} limits={{ maximum: MAXIMUM_TABLE_PEOPLE }} onChange={form.partyState.setParty} />
-        <CompanionsAccordion idPrefix="table" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={false} months={form.partyState.party.months} onChange={form.partyState.setDrafts} />
+        <CompanionsAccordion idPrefix="table" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={false} months={form.partyState.party.months} onChange={form.partyState.setDrafts} onPickHistory={form.partyState.applyHistoryEntry} />
         <WelcomeFields idPrefix="table" welcome={form.partyState.welcome} errors={form.partyState.welcomeErrors} onChange={form.partyState.setWelcome} />
       </div>
       <PortalField id="guestName" label={t('table.tableStep.name')} icon="user" error={errors.guestName}>

@@ -36,7 +36,12 @@
     "birthDate": "出生日期",
     "diet": "饮食限制",
     "notes": "备注",
-    "showMore": "显示其余 {count} 人"
+    "showMore": "显示其余 {count} 人",
+    "history": {
+      "title": "用之前同行的人快速填写",
+      "fillAdult": "用 {name} 填写下一个成人位置",
+      "fillChild": "用 {name} 填写下一个儿童位置"
+    }
   },
   "company": {
     "checking": "正在查询 CNPJ…",
@@ -144,5 +149,9 @@
     "remove": "移除{name}",
     "total": "合计",
     "paidOnSite": "到店支付"
+  },
+  "draft": {
+    "restored": "已为您恢复之前填写的内容",
+    "clear": "清除"
   }
 }

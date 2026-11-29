@@ -5,7 +5,9 @@ import { t } from '../../i18n/messages';
 import { formatCompanionDocumentInput, normalizePersonName } from '../../lib/brazilianDocuments';
 import { isDraftEmpty, type CompanionDraft, type CompanionDraftErrors } from '../../lib/companionDrafts';
 import { ageLabel } from '../../lib/party';
+import type { CompanionHistoryEntry } from '../../../../api/src/shared/booking/companionHistory';
 import { BirthDateInput } from './BirthDateInput';
+import { CompanionHistoryChips } from './CompanionHistoryChips';
 import { GenderPicker } from './GenderPicker';
 import { PartyIcon } from './PartyIcon';
 import { maskPhone } from '../../lib/phoneMask';
@@ -24,6 +26,8 @@ type CompanionsAccordionProps = {
   // Months of each child under 1 year (party order), for the baby titles.
   readonly months?: readonly string[];
   readonly onChange: (drafts: readonly CompanionDraft[]) => void;
+  // Given, the logged guest sees quick-fill chips with the people of earlier reservations.
+  readonly onPickHistory?: (entry: CompanionHistoryEntry) => void;
 };
 
 type PersonKind = 'adult' | 'child' | 'baby';
@@ -43,7 +47,7 @@ function titleOf(params: { readonly draft: CompanionDraft; readonly drafts: read
 }
 
 // One collapsible section per person besides the booker, created from the counts; all optional unless the booking is for a company.
-export function CompanionsAccordion({ idPrefix, drafts, errors, isCompany, months, onChange }: CompanionsAccordionProps): ReactNode {
+export function CompanionsAccordion({ idPrefix, drafts, errors, isCompany, months, onChange, onPickHistory }: CompanionsAccordionProps): ReactNode {
   const monthsByChild = months ?? [];
   const [openKeys, setOpenKeys] = useState<ReadonlySet<number>>(new Set());
   const [isShowingAll, setIsShowingAll] = useState(false);
@@ -99,6 +103,7 @@ export function CompanionsAccordion({ idPrefix, drafts, errors, isCompany, month
       <p className="booking-hint">{isCompany
         ? t('booking.companions.hintCompany')
         : filledCount === 0 ? t('booking.companions.hintEmpty') : t('booking.companions.hintProgress', { filled: filledCount, total: drafts.length })}</p>
+      {onPickHistory === undefined ? null : <CompanionHistoryChips idPrefix={idPrefix} drafts={drafts} onPick={onPickHistory} />}
       <ul className="accordion-list">
         {visibleDrafts.map((draft) => {
           const base = `${idPrefix}Companion${draft.key}`;

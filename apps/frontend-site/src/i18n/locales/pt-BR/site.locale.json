@@ -37,5 +37,14 @@
     "title": "Testar cores (tema escuro)",
     "reset": "Voltar ao tema salvo",
     "toggle": "Testar cores"
+  },
+  "tooltips": {
+    "commonArea": "Área comum, não faz parte da unidade",
+    "dishPhoto": "Foto do prato servido no restaurante",
+    "carouselDots": "Posição da foto no carrossel",
+    "announcementBadge": "Condição especial da oferta em destaque",
+    "statusChip": "Situação atual desta reserva",
+    "filterPill": "Filtrar a lista por este tipo de oferta",
+    "activeChip": "Filtro ativo: toque para remover"
   }
 }

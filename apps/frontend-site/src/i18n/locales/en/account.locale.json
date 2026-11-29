@@ -142,5 +142,30 @@
     "title": "Your name",
     "success": "Name updated.",
     "submit": "Save name"
+  },
+  "countdown": {
+    "days": "{days} days to go",
+    "tomorrow": "1 day to go: it is tomorrow",
+    "today": "It is today",
+    "inProgress": "Stay in progress"
+  },
+  "calendar": {
+    "stay": "Stay",
+    "description": "{guests, plural, =1 {# guest} other {# guests}}. Reservation {code}.",
+    "reminder": "Your stay at {siteName} starts tomorrow"
+  },
+  "reschedule": {
+    "unknownDifference": "Final price confirmed by our team",
+    "sameDifference": "Same reference price",
+    "moreDifference": "{amount} more (reference price)",
+    "lessDifference": "{amount} less (reference price)",
+    "usage": "{used} of {maximum} {maximum, plural, =1 {change used} other {changes used}}",
+    "deadlineSameDay": "until the check-in day",
+    "deadlineDays": "up to {days, plural, =1 {# day} other {# days}} before check-in",
+    "blockedNoChanges": "Date changes are handled by our team: get in touch with us.",
+    "blockedLimit": "You have used all the changes for this reservation. Please talk to our team.",
+    "blockedTooLateWithDate": "The deadline to change has passed (it was until {date}). Please talk to our team.",
+    "blockedTooLate": "The deadline to change has passed. Please talk to our team.",
+    "blockedNotAllowed": "This reservation cannot be rescheduled here. Please talk to our team."
   }
 }

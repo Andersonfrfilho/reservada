@@ -142,5 +142,30 @@
     "title": "Seu nome",
     "success": "Nome atualizado.",
     "submit": "Salvar nome"
+  },
+  "countdown": {
+    "days": "Faltam {days} dias",
+    "tomorrow": "Falta 1 dia: é amanhã",
+    "today": "É hoje",
+    "inProgress": "Estadia em andamento"
+  },
+  "calendar": {
+    "stay": "Estadia",
+    "description": "{guests, plural, =1 {# pessoa} other {# pessoas}}. Reserva {code}.",
+    "reminder": "Sua estadia em {siteName} começa amanhã"
+  },
+  "reschedule": {
+    "unknownDifference": "Valor final confirmado pela equipe",
+    "sameDifference": "Mesmo valor de referência",
+    "moreDifference": "{amount} a mais (valor de referência)",
+    "lessDifference": "{amount} a menos (valor de referência)",
+    "usage": "{used} de {maximum} {maximum, plural, =1 {troca usada} other {trocas usadas}}",
+    "deadlineSameDay": "até o dia da entrada",
+    "deadlineDays": "até {days, plural, =1 {# dia} other {# dias}} antes da entrada",
+    "blockedNoChanges": "Troca de data pela equipe: fale com a gente.",
+    "blockedLimit": "Você já usou as trocas desta reserva. Fale com a equipe.",
+    "blockedTooLateWithDate": "O prazo para trocar terminou (era até {date}). Fale com a equipe.",
+    "blockedTooLate": "O prazo para trocar terminou. Fale com a equipe.",
+    "blockedNotAllowed": "Esta reserva não aceita troca de data por aqui. Fale com a equipe."
   }
 }

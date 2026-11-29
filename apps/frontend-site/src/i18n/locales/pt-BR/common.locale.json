@@ -31,5 +31,7 @@
     "PHONE_INVALID": "Informe um celular com DDD, ex.: (11) 99999-0000",
     "VERIFICATION_CODE_INVALID": "Este código não vale mais. Peça um novo.",
     "GUEST_ACTIVATION_REQUIRED": "Confirme seu e-mail e seu celular para fazer isso. A etapa está no topo da sua conta."
-  }
+  },
+  "priceOnRequest": "Sob consulta",
+  "timeRange": "{opensAt} às {closesAt}"
 }

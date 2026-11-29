@@ -37,5 +37,14 @@
     "title": "试用配色（深色主题）",
     "reset": "恢复已保存的主题",
     "toggle": "试用配色"
+  },
+  "tooltips": {
+    "commonArea": "公共区域，不属于该房型",
+    "dishPhoto": "餐厅菜品照片",
+    "carouselDots": "照片在轮播中的位置",
+    "announcementBadge": "特色优惠的特别条件",
+    "statusChip": "此预订的当前状态",
+    "filterPill": "按此类优惠筛选列表",
+    "activeChip": "已启用筛选：点按即可移除"
   }
 }

@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { t } from '../i18n/messages';
+
 const ICS_LINE_LIMIT = 74;
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DAY_MS = 86_400_000;
@@ -51,8 +53,8 @@ function foldIcsLine(line: string): string {
 
 export function describeStayEvent(params: StayCalendarParams): { readonly title: string; readonly description: string; readonly location: string } {
   return {
-    title: `${params.siteName} · ${params.packageName ?? 'Estadia'}`,
-    description: `${params.guests === 1 ? '1 pessoa' : `${params.guests} pessoas`}. Reserva ${params.code}.`,
+    title: `${params.siteName} · ${params.packageName ?? t('account.calendar.stay')}`,
+    description: t('account.calendar.description', { guests: params.guests, code: params.code }),
     location: params.locationLabel === '' ? params.siteName : `${params.siteName}, ${params.locationLabel}`,
   };
 }
@@ -69,7 +71,7 @@ export function buildStayIcs(params: StayCalendarParams): string {
     `SUMMARY:${escapeIcsText(title)}`,
     `DESCRIPTION:${escapeIcsText(description)}`,
     `LOCATION:${escapeIcsText(location)}`,
-    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-P1D', `DESCRIPTION:${escapeIcsText(`Sua estadia em ${params.siteName} começa amanhã`)}`, 'END:VALARM',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-P1D', `DESCRIPTION:${escapeIcsText(t('account.calendar.reminder', { siteName: params.siteName }))}`, 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR',
   ];
   return `${lines.map(foldIcsLine).join('\r\n')}\r\n`;

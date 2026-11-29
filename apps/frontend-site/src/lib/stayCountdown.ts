@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { t } from '../i18n/messages';
+
 const SITE_TIME_ZONE = 'America/Sao_Paulo';
 const DAY_MS = 86_400_000;
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -31,10 +33,10 @@ export function daysUntil(params: { readonly isoDate: string; readonly now: Date
 export function describeCountdown(params: DescribeCountdownParams): string | undefined {
   const daysToCheckIn = daysUntil({ isoDate: params.checkIn, now: params.now });
   if (daysToCheckIn === undefined) return undefined;
-  if (daysToCheckIn > 1) return `Faltam ${daysToCheckIn} dias`;
-  if (daysToCheckIn === 1) return 'Falta 1 dia: é amanhã';
-  if (daysToCheckIn === 0) return 'É hoje';
+  if (daysToCheckIn > 1) return t('account.countdown.days', { days: daysToCheckIn });
+  if (daysToCheckIn === 1) return t('account.countdown.tomorrow');
+  if (daysToCheckIn === 0) return t('account.countdown.today');
   if (params.checkOut === null) return undefined;
   const daysToCheckOut = daysUntil({ isoDate: params.checkOut, now: params.now });
-  return daysToCheckOut !== undefined && daysToCheckOut >= 0 ? 'Estadia em andamento' : undefined;
+  return daysToCheckOut !== undefined && daysToCheckOut >= 0 ? t('account.countdown.inProgress') : undefined;
 }

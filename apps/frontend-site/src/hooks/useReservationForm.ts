@@ -7,6 +7,7 @@ import { ApiError, describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { ReservationKind } from '../api/types';
 import { useGuest } from '../context/GuestContext';
+import { t } from '../i18n/messages';
 import { normalizeBrazilianDocument } from '../lib/brazilianDocuments';
 import type { CompanionDraftErrors } from '../lib/companionDrafts';
 import { DEFAULT_PARTY, toPartyBody, type PartyDraft, type PartyLimits } from '../lib/party';
@@ -100,7 +101,7 @@ export function useReservationForm(initial: InitialValues = {}): ReservationForm
   function validateDetails(): boolean {
     const found: FieldErrors = { ...validateReservation({ values, isCpfRequired: guest === undefined, isLegalNameRequired }) };
     const refusedByLookup = values.isCompany && lookup.status === 'done' && lookup.lookup.status === 'found' && !lookup.lookup.isActive;
-    const withLookup: FieldErrors = refusedByLookup && found.cnpj === undefined ? { ...found, cnpj: 'Este CNPJ não está ativo na Receita Federal.' } : found;
+    const withLookup: FieldErrors = refusedByLookup && found.cnpj === undefined ? { ...found, cnpj: t('forms.validation.cnpjInactive') } : found;
     setErrors(withLookup);
     const firstInvalidField = (Object.keys(withLookup) as (keyof FieldErrors)[]).find((key) => withLookup[key] !== undefined);
     const isPartyValid = partyState.validate({ isCompany: values.isCompany, limits: limitsRef.current }) && isProfileFound();

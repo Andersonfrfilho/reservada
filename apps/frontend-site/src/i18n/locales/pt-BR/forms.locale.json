@@ -7,5 +7,46 @@
       "medium": "Boa. Misturar letras, números e símbolos deixa mais forte",
       "weak": "Fraca. Misture letras e números"
     }
+  },
+  "validation": {
+    "emailShort": "E-mail inválido.",
+    "chooseDate": "Escolha a data.",
+    "pastDate": "A data não pode estar no passado.",
+    "endAfterStart": "A data final precisa ser depois da inicial.",
+    "chooseEndDate": "Escolha a data final.",
+    "checkoutNotBefore": "A saída deve ser igual ou depois da entrada.",
+    "chooseCheckout": "Escolha a data de saída.",
+    "cnpj": "Informe um CNPJ válido.",
+    "legalName": "Informe a razão social da empresa.",
+    "cnpjInactive": "Este CNPJ não está ativo na Receita Federal.",
+    "acceptToSend": "É preciso aceitar para enviar o pedido.",
+    "acceptToReceiveCoupon": "É preciso aceitar para receber o cupom.",
+    "acceptDataUse": "É preciso aceitar o uso dos dados para enviar o pedido.",
+    "chooseDay": "Escolha o dia.",
+    "chooseTime": "Escolha o horário."
+  },
+  "coupon": {
+    "name": "Informe o nome completo ou deixe em branco.",
+    "whatsapp": "Informe o WhatsApp com DDD."
+  },
+  "visit": {
+    "eventDate": "Escolha a data que você imagina.",
+    "dateTaken": "Essa data já está ocupada. Escolha outra.",
+    "guests": "Informe quantas pessoas.",
+    "occasionNote": "Conte qual é a ocasião.",
+    "visitDate": "A visita precisa ser de hoje em diante."
+  },
+  "occasion": {
+    "wedding": "Casamento",
+    "birthday": "Aniversário",
+    "party": "Festa",
+    "corporate": "Confraternização",
+    "other": "Outro"
+  },
+  "companion": {
+    "name": "Informe o nome.",
+    "childAge": "Informe a idade da criança, de 0 a 17 anos.",
+    "document": "Informe o documento (CPF ou RG).",
+    "mobile": "Informe um celular com DDD."
   }
 }

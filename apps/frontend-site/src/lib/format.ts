@@ -1,14 +1,14 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-const currencyFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+import { formatCurrencyCents, formatIsoDay } from '../i18n/formatters';
+import { t } from '../i18n/messages';
 
 export function formatPrice(priceCents: number | null, priceNote: string): string {
-  if (priceCents === null) return priceNote.trim() === '' ? 'Sob consulta' : priceNote;
-  return currencyFormatter.format(priceCents / 100);
+  if (priceCents === null) return priceNote.trim() === '' ? t('common.priceOnRequest') : priceNote;
+  return formatCurrencyCents(priceCents);
 }
 
 export function formatDate(isoDate: string): string {
-  const [year, month, day] = isoDate.slice(0, 10).split('-');
-  return `${day}/${month}/${year}`;
+  return formatIsoDay(isoDate);
 }
 
 export function todayIso(): string {

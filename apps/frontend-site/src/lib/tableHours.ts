@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { BusinessInterval, PublicBusinessHours, SiteTablePeriod } from '../api/types';
+import { formatList } from '../i18n/formatters';
+import { t } from '../i18n/messages';
 import { toIso } from '../showcase/stayDates';
 
 const SLOT_MINUTES = 30;
@@ -60,5 +62,5 @@ export function listTimePeriods(params: { readonly hours: PublicBusinessHours | 
 }
 
 export function describeOpenIntervals(params: { readonly hours: PublicBusinessHours | undefined; readonly date: Date }): string {
-  return listOpenIntervals(params).map((interval) => `${interval.opensAt} às ${interval.closesAt}`).join(' e ');
+  return formatList(listOpenIntervals(params).map((interval) => t('common.timeRange', { opensAt: interval.opensAt, closesAt: interval.closesAt })));
 }

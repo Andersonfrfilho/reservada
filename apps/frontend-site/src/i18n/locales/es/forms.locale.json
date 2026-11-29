@@ -7,5 +7,46 @@
       "medium": "Buena. Mezclar letras, números y símbolos la hace más fuerte",
       "weak": "Débil. Mezcla letras y números"
     }
+  },
+  "validation": {
+    "emailShort": "Correo electrónico no válido.",
+    "chooseDate": "Elige la fecha.",
+    "pastDate": "La fecha no puede estar en el pasado.",
+    "endAfterStart": "La fecha final debe ser posterior a la inicial.",
+    "chooseEndDate": "Elige la fecha final.",
+    "checkoutNotBefore": "La salida debe ser igual o posterior a la entrada.",
+    "chooseCheckout": "Elige la fecha de salida.",
+    "cnpj": "Indica un CNPJ válido (ID fiscal de empresa en Brasil).",
+    "legalName": "Indica la razón social de la empresa.",
+    "cnpjInactive": "Este CNPJ no está activo en la Receita Federal de Brasil.",
+    "acceptToSend": "Debes aceptar para enviar la solicitud.",
+    "acceptToReceiveCoupon": "Debes aceptar para recibir el cupón.",
+    "acceptDataUse": "Debes aceptar el uso de los datos para enviar la solicitud.",
+    "chooseDay": "Elige el día.",
+    "chooseTime": "Elige el horario."
+  },
+  "coupon": {
+    "name": "Indica tu nombre completo o déjalo en blanco.",
+    "whatsapp": "Indica tu WhatsApp con código de área."
+  },
+  "visit": {
+    "eventDate": "Elige la fecha que tienes en mente.",
+    "dateTaken": "Esa fecha ya está ocupada. Elige otra.",
+    "guests": "Indica cuántas personas.",
+    "occasionNote": "Cuéntanos cuál es la ocasión.",
+    "visitDate": "La visita debe ser desde hoy en adelante."
+  },
+  "occasion": {
+    "wedding": "Boda",
+    "birthday": "Cumpleaños",
+    "party": "Fiesta",
+    "corporate": "Reunión de equipo",
+    "other": "Otro"
+  },
+  "companion": {
+    "name": "Indica el nombre.",
+    "childAge": "Indica la edad del niño, de 0 a 17 años.",
+    "document": "Indica el documento (CPF o RG).",
+    "mobile": "Indica un celular con código de área."
   }
 }

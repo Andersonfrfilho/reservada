@@ -37,5 +37,14 @@
     "title": "Probar colores (tema oscuro)",
     "reset": "Volver al tema guardado",
     "toggle": "Probar colores"
+  },
+  "tooltips": {
+    "commonArea": "Área común, no forma parte de la unidad",
+    "dishPhoto": "Foto del plato servido en el restaurante",
+    "carouselDots": "Posición de la foto en el carrusel",
+    "announcementBadge": "Condición especial de la oferta destacada",
+    "statusChip": "Situación actual de esta reserva",
+    "filterPill": "Filtrar la lista por este tipo de oferta",
+    "activeChip": "Filtro activo: toca para quitar"
   }
 }

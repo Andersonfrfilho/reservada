@@ -31,5 +31,7 @@
     "PHONE_INVALID": "Enter a mobile number with area code, e.g. (11) 99999-0000",
     "VERIFICATION_CODE_INVALID": "This code is no longer valid. Please request a new one.",
     "GUEST_ACTIVATION_REQUIRED": "Confirm your email and mobile number to do this. The step is at the top of your account."
-  }
+  },
+  "priceOnRequest": "On request",
+  "timeRange": "{opensAt} to {closesAt}"
 }

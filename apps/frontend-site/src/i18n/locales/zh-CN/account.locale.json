@@ -142,5 +142,30 @@
     "title": "您的姓名",
     "success": "姓名已更新。",
     "submit": "保存姓名"
+  },
+  "countdown": {
+    "days": "还有 {days} 天",
+    "tomorrow": "还有 1 天：就是明天",
+    "today": "就是今天",
+    "inProgress": "入住进行中"
+  },
+  "calendar": {
+    "stay": "住宿",
+    "description": "{guests} 位客人。预订号 {code}。",
+    "reminder": "您在 {siteName} 的住宿将于明天开始"
+  },
+  "reschedule": {
+    "unknownDifference": "最终价格由我们的团队确认",
+    "sameDifference": "参考价格相同",
+    "moreDifference": "多 {amount}（参考价格）",
+    "lessDifference": "少 {amount}（参考价格）",
+    "usage": "已使用 {used}/{maximum} 次更改",
+    "deadlineSameDay": "最晚至入住当天",
+    "deadlineDays": "最晚至入住前 {days} 天",
+    "blockedNoChanges": "更改日期需由我们的团队处理，请联系我们。",
+    "blockedLimit": "此预订的更改次数已用完，请联系我们的团队。",
+    "blockedTooLateWithDate": "更改期限已过（截止至 {date}），请联系我们的团队。",
+    "blockedTooLate": "更改期限已过，请联系我们的团队。",
+    "blockedNotAllowed": "此预订无法在此更改日期，请联系我们的团队。"
   }
 }

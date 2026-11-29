@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { t } from '../i18n/messages';
 import { isValidCpf } from './cpf';
 import { todayIso } from './format';
 import { isCompletePhone } from './phoneMask';
@@ -22,13 +23,13 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function validateTableBooking(params: { readonly values: TableBookingValues; readonly isCpfRequired: boolean }): TableBookingErrors {
   const { values } = params;
   const errors: { -readonly [Key in keyof TableBookingValues]?: string } = {};
-  if (values.date === '') errors.date = 'Escolha o dia.';
-  else if (values.date < todayIso()) errors.date = 'A data não pode estar no passado.';
-  if (values.time === '') errors.time = 'Escolha o horário.';
-  if (values.guestName.trim().length < 2) errors.guestName = 'Informe seu nome.';
-  if (!isCompletePhone(values.guestPhone)) errors.guestPhone = 'Informe o telefone com DDD.';
-  if (values.guestEmail.trim() !== '' && !EMAIL_PATTERN.test(values.guestEmail.trim())) errors.guestEmail = 'Informe um e-mail válido.';
-  if (params.isCpfRequired && !isValidCpf(values.guestCpf)) errors.guestCpf = 'Informe um CPF válido.';
-  if (!values.acceptsPrivacy) errors.acceptsPrivacy = 'É preciso aceitar para enviar o pedido.';
+  if (values.date === '') errors.date = t('forms.validation.chooseDay');
+  else if (values.date < todayIso()) errors.date = t('forms.validation.pastDate');
+  if (values.time === '') errors.time = t('forms.validation.chooseTime');
+  if (values.guestName.trim().length < 2) errors.guestName = t('common.validation.name');
+  if (!isCompletePhone(values.guestPhone)) errors.guestPhone = t('common.validation.phone');
+  if (values.guestEmail.trim() !== '' && !EMAIL_PATTERN.test(values.guestEmail.trim())) errors.guestEmail = t('common.validation.email');
+  if (params.isCpfRequired && !isValidCpf(values.guestCpf)) errors.guestCpf = t('common.validation.cpf');
+  if (!values.acceptsPrivacy) errors.acceptsPrivacy = t('forms.validation.acceptToSend');
   return errors;
 }

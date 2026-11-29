@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { RescheduleState } from '../api/types';
+import { t } from '../i18n/messages';
 import { formatBrl } from '../showcase/buildOffers';
 import type { Offer } from '../showcase/offer.types';
-import { diffInDays, formatDayMonth, parseIso, pluralize } from '../showcase/stayDates';
+import { diffInDays, formatDayMonth, parseIso } from '../showcase/stayDates';
 
 const FRIDAY = 5;
 const WEEKEND_PACKAGE_NIGHTS = 2;
@@ -22,27 +23,27 @@ export type PriceDifference = { readonly label: string; readonly tone: 'more' | 
 
 export function describePriceDifference(params: { readonly currentCents: number | undefined; readonly nextCents: number | undefined }): PriceDifference {
   const { currentCents, nextCents } = params;
-  if (currentCents === undefined || nextCents === undefined) return { label: 'Valor final confirmado pela equipe', tone: 'unknown' };
+  if (currentCents === undefined || nextCents === undefined) return { label: t('account.reschedule.unknownDifference'), tone: 'unknown' };
   const difference = nextCents - currentCents;
-  if (difference === 0) return { label: 'Mesmo valor de referência', tone: 'same' };
-  return difference > 0 ? { label: `${formatBrl(difference)} a mais (valor de referência)`, tone: 'more' } : { label: `${formatBrl(-difference)} a menos (valor de referência)`, tone: 'less' };
+  if (difference === 0) return { label: t('account.reschedule.sameDifference'), tone: 'same' };
+  return difference > 0 ? { label: t('account.reschedule.moreDifference', { amount: formatBrl(difference) }), tone: 'more' } : { label: t('account.reschedule.lessDifference', { amount: formatBrl(-difference) }), tone: 'less' };
 }
 
 export function describeUsage(state: RescheduleState): string {
-  return `${state.changesUsed} de ${state.maximumChanges} ${state.maximumChanges === 1 ? 'troca usada' : 'trocas usadas'}`;
+  return t('account.reschedule.usage', { used: state.changesUsed, maximum: state.maximumChanges });
 }
 
 export function describeDeadline(state: RescheduleState): string {
-  if (state.minimumDays === 0) return 'até o dia da entrada';
-  return `até ${pluralize(state.minimumDays, 'dia', 'dias')} antes da entrada`;
+  if (state.minimumDays === 0) return t('account.reschedule.deadlineSameDay');
+  return t('account.reschedule.deadlineDays', { days: state.minimumDays });
 }
 
 // One short line for the card when the change is not available, naming the way out.
 export function describeBlockedReason(state: RescheduleState): string {
-  if (state.reason === 'limit') return state.maximumChanges === 0 ? 'Troca de data pela equipe: fale com a gente.' : 'Você já usou as trocas desta reserva. Fale com a equipe.';
+  if (state.reason === 'limit') return state.maximumChanges === 0 ? t('account.reschedule.blockedNoChanges') : t('account.reschedule.blockedLimit');
   if (state.reason === 'too_late') {
     const lastDay = parseIso(state.lastChangeDate);
-    return `O prazo para trocar terminou${lastDay === undefined ? '' : ` (era até ${formatDayMonth(lastDay)})`}. Fale com a equipe.`;
+    return lastDay === undefined ? t('account.reschedule.blockedTooLate') : t('account.reschedule.blockedTooLateWithDate', { date: formatDayMonth(lastDay) });
   }
-  return 'Esta reserva não aceita troca de data por aqui. Fale com a equipe.';
+  return t('account.reschedule.blockedNotAllowed');
 }

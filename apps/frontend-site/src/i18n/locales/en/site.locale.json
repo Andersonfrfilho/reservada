@@ -37,5 +37,14 @@
     "title": "Try colors (dark theme)",
     "reset": "Back to the saved theme",
     "toggle": "Try colors"
+  },
+  "tooltips": {
+    "commonArea": "Shared area, not part of the unit",
+    "dishPhoto": "Photo of the dish served at the restaurant",
+    "carouselDots": "Photo position in the carousel",
+    "announcementBadge": "Special condition of the featured offer",
+    "statusChip": "Current status of this reservation",
+    "filterPill": "Filter the list by this type of offer",
+    "activeChip": "Active filter: tap to remove"
   }
 }

@@ -64,6 +64,7 @@ import { MailService } from '@/modules/mail/mail.service';
 import { buildMessageHistoryRoutes } from '@/modules/mail/messageHistory.routes';
 import { MessageHistoryService } from '@/modules/mail/messageHistory.service';
 import { buildTemplateDefinitions } from '@/modules/notification/templateDefinitions';
+import { TEMPLATE_LOCALE } from '@/modules/notification/templates.constant';
 import { registerVisitNotifications } from '@/modules/visits/visitNotifications';
 import { registerMailEvents } from '@/modules/mail/mailEvents';
 import { MailJobs } from '@/modules/mail/mailJobs';
@@ -348,7 +349,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildCustomerRecordRoutes({ database, customers }),
     ...buildCustomerActivityRoutes({ database, customers, sync: customersSync }),
     ...buildMailRoutes({ database, environment, tenantsService, mediaStore, packagesService }),
-    ...buildMessageHistoryRoutes({ database, mail, history: messageHistory, templateLabels: new Map(buildTemplateDefinitions().map((definition) => [definition.key, definition.label])) }),
+    ...buildMessageHistoryRoutes({ database, mail, history: messageHistory, templateLabels: new Map(buildTemplateDefinitions().filter((definition) => definition.locale === TEMPLATE_LOCALE).map((definition) => [definition.key, definition.label])) }),
     ...buildStaffPasswordResetRoutes({ userModule, tenantsService, environment }),
     ...buildCampaignsRoutes({ campaigns, tenantsService }),
     ...buildLegalRoutes({ legalPagesService, tenantsService }),

@@ -113,7 +113,11 @@
     "privacy": "Tu ubicación se usa solo en tu navegador y no se guarda.",
     "driveMinutes": "{minutes} min",
     "driveHours": "{hours} h",
-    "driveHoursMinutes": "{hours} h {minutes} min"
+    "driveHoursMinutes": "{hours} h {minutes} min",
+    "showMap": "Ver el mapa",
+    "mapTitle": "Mapa con la ubicación",
+    "mapPrivacy": "El mapa se carga desde Google Maps cuando tocas aquí.",
+    "openWaze": "Abrir en Waze"
   },
   "lightbox": {
     "dialog": "Galería de fotos",

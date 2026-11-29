@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { t } from '../../../i18n/messages';
 import { DistanceWidget } from '../../components/DistanceWidget';
+import { LocationMap } from '../../components/LocationMap';
 import { Icon } from '../../components/Icon';
 import { PaymentInfo } from '../../components/PaymentInfo';
 import { useSiteIdentity, useSitePresentation } from '../../../context/SiteContext';
@@ -30,6 +31,7 @@ export function LocationSection(): ReactNode {
         <h3 id="location-title"><Icon name="map-pin" />{t('landing.extras.howToGetThere')}</h3>
         {placeLabel !== '' && <p>{placeLabel}</p>}
         <DistanceWidget />
+        <LocationMap />
       </div>
     </section>
   );

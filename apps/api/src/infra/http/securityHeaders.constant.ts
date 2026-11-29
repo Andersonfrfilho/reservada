@@ -30,6 +30,7 @@ export const SITE_CONTENT_SECURITY_POLICY = [
   "font-src 'self' https://fonts.gstatic.com",
   `script-src 'self' ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES}`,
   `connect-src 'self' ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES}`,
+  "frame-src https://maps.google.com https://www.google.com",
   "frame-ancestors 'self'",
   "base-uri 'self'",
   "form-action 'self'",

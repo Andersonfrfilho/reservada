@@ -113,7 +113,11 @@
     "privacy": "您的位置仅在浏览器中使用，不会被保存。",
     "driveMinutes": "{minutes} 分钟",
     "driveHours": "{hours} 小时",
-    "driveHoursMinutes": "{hours} 小时 {minutes} 分钟"
+    "driveHoursMinutes": "{hours} 小时 {minutes} 分钟",
+    "showMap": "查看地图",
+    "mapTitle": "位置地图",
+    "mapPrivacy": "点击此处后才会从 Google 地图加载地图。",
+    "openWaze": "在 Waze 中打开"
   },
   "lightbox": {
     "dialog": "照片图库",

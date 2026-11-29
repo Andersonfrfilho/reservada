@@ -31,6 +31,7 @@ const CampaignsPage = lazy(() => import('@/pages/CampaignsPage').then((module) =
 const NotificationsPage = lazy(() => import('@/pages/NotificationsPage').then((module) => ({ default: module.NotificationsPage })));
 const BotPage = lazy(() => import('@/pages/BotPage').then((module) => ({ default: module.BotPage })));
 const CompanyPage = lazy(() => import('@/pages/CompanyPage').then((module) => ({ default: module.CompanyPage })));
+const TranslationsPage = lazy(() => import('@/translations/TranslationsPage').then((module) => ({ default: module.TranslationsPage })));
 const SitePage = lazy(() => import('@/pages/SitePage').then((module) => ({ default: module.SitePage })));
 const VisitsPage = lazy(() => import('@/pages/VisitsPage').then((module) => ({ default: module.VisitsPage })));
 const StaffPage = lazy(() => import('@/pages/StaffPage').then((module) => ({ default: module.StaffPage })));
@@ -97,6 +98,7 @@ export function App(): ReactNode {
           <Route path="horario" element={<Navigate to="/empresa#horario" replace />} />
           <Route path="empresa" element={<Protected permission="settings:manage"><CompanyPage /></Protected>} />
           <Route path="site" element={<Protected permission="settings:manage"><SitePage /></Protected>} />
+          <Route path="traducoes" element={<Protected permission="settings:manage"><TranslationsPage /></Protected>} />
           <Route path="perfil" element={<ProfilePage />} />
           <Route path="campanhas" element={<Protected permission="customers:read"><CampaignsPage /></Protected>} />
           <Route path="usuarios" element={<Protected permission="staff:manage"><StaffPage /></Protected>} />

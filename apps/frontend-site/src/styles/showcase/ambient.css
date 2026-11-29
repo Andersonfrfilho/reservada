@@ -11,6 +11,9 @@
 .showcase .ambient-sound button:disabled { opacity: 0.45; cursor: default; }
 .showcase .ambient-sound button[aria-pressed='true'] { background: var(--teal-dark); border-color: var(--teal-dark); color: var(--on-primary, #fff); }
 .showcase .ambient-sound-volume { display: inline-flex; align-items: center; gap: 4px; padding: 2px; border-radius: 999px; background: var(--cream); box-shadow: 0 6px 18px rgba(13, 74, 76, 0.22); color: var(--teal-deep); }
+.showcase .ambient-sound-volume { transition: opacity 0.6s ease-in, visibility 0s linear 0s; }
+.showcase .ambient-sound-volume.is-faded { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.6s ease-in, visibility 0s linear 0.6s; }
+@media (prefers-reduced-motion: reduce) { .showcase .ambient-sound-volume, .showcase .ambient-sound-volume.is-faded { transition: none; } }
 .showcase .ambient-sound-volume button { padding: 0; box-shadow: none; border-color: transparent; font-size: 1.2rem; }
 .showcase .ambient-sound-volume span { letter-spacing: 1px; font-size: 0.7rem; }
 @media (max-width: 520px) {

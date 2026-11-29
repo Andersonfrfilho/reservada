@@ -47,8 +47,8 @@ function AmbientSoundControls({ isAnimated, isBirdsEnabled, audioUrl, startsAuto
         data-tip={playLabel} onClick={toggle}>
         <Icon name={isPlaying ? 'pause' : 'play'} />
       </button>
-      {isPlaying && volume.isVisible && (
-        <div className="ambient-sound-volume" role="group" aria-label={t('ambient.volume', { step: volumeStep, total: VOLUME_STEPS })}>
+      {isPlaying && (
+        <div className={volume.isVisible ? 'ambient-sound-volume' : 'ambient-sound-volume is-faded'} aria-hidden={!volume.isVisible} inert={!volume.isVisible} role="group" aria-label={t('ambient.volume', { step: volumeStep, total: VOLUME_STEPS })}>
           <button type="button" aria-label={t('ambient.volumeDown')} disabled={volumeStep <= 1} onClick={() => { changeVolume(-1); volume.show(); }}>−</button>
           <span aria-hidden="true">{'▮'.repeat(volumeStep)}{'▯'.repeat(VOLUME_STEPS - volumeStep)}</span>
           <button type="button" aria-label={t('ambient.volumeUp')} disabled={volumeStep >= VOLUME_STEPS} onClick={() => { changeVolume(1); volume.show(); }}>+</button>

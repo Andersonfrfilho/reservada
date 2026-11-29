@@ -1,13 +1,16 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { readFileSync } from 'node:fs';
+
 import type { DeliveryAttemptResult, EmailDriverPort, SendEmailParams } from '@adatechnology/notification-contracts';
 import { afterEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
+import { MIGRATIONS_FOLDER } from '@/infra/database/migrate';
 import { createReservadaNotificationModule } from '@/modules/notification/notificationModule';
 import { createNotificationRuntime, type NotificationRuntime } from '@/modules/notification/notificationRuntime';
-import { createPostgresDeliveryQueue } from '@/modules/notification/postgresDeliveryQueue';
+import { createDeliveryQueue } from '@/modules/notification/deliveryQueue';
 
 import { createTestContext, dataOf, type TestContext } from './testApplication';
 
@@ -42,13 +45,13 @@ async function emailDeliveries(): Promise<{ id: string; status: string; attempt:
 }
 
 async function pendingJobs(): Promise<number> {
-  const [row] = await database.execute(sql`SELECT count(*)::int AS total FROM notification_queue_jobs WHERE status = 'pending'`);
+  const [row] = await database.execute(sql`SELECT count(*)::int AS total FROM notification.queue_jobs WHERE status = 'pending'`);
   return Number(row?.['total']);
 }
 
 // A second process of the same app: its own module, queue and worker over the same database.
 function startRestartedProcess(driver: EmailDriverPort): NotificationRuntime {
-  const queue = createPostgresDeliveryQueue({ database, pollIntervalMs: 100 });
+  const queue = createDeliveryQueue({ database, pollIntervalMs: 100 });
   const module = createReservadaNotificationModule({ database, environment, emailDriver: driver, queue });
   const runtime = createNotificationRuntime({ database, module, queue });
   runtime.start();
@@ -103,7 +106,7 @@ describe('durable delivery queue', () => {
     await waitUntil(() => calls.length === 1);
     await waitUntil(async () => (await pendingJobs()) === 1);
     await context.application.notificationRuntime.stop();
-    await database.execute(sql`DELETE FROM notification_queue_jobs`);
+    await database.execute(sql`DELETE FROM notification.queue_jobs`);
     await database.execute(sql`UPDATE notification.deliveries SET updated_at = now() - interval '11 minutes' WHERE status = 'queued'`);
 
     expect(await context.application.notificationRuntime.runScheduleOnce('notification:requeue-stuck')).toBe(true);
@@ -124,6 +127,26 @@ describe('durable delivery queue', () => {
       const response = await context.request({ method: 'GET', path: '/v1/notifications', token });
       return JSON.stringify(response.body).includes('Não foi possível enviar um e-mail');
     });
+  });
+
+  test('migration 0041 moves the pending jobs of the old queue into the package queue, once', async () => {
+    const context = await createTestContext();
+    contexts.push(context);
+    await context.application.notificationRuntime.stop();
+    await database.execute(sql`TRUNCATE notification.queue_jobs, notification_queue_jobs`);
+    const pendingId = '00000000-0000-4000-8000-0000000000a1';
+    const doneId = '00000000-0000-4000-8000-0000000000a2';
+    for (const [deliveryId, status] of [[pendingId, 'pending'], [doneId, 'done']] as const) {
+      await database.execute(sql`INSERT INTO notification_queue_jobs (delivery_id, notification_id, company_id, channel, attempt, status)
+        VALUES (${deliveryId}::uuid, ${deliveryId}::uuid, ${deliveryId}::uuid, 'email', 2, ${status})`);
+    }
+    const migration = readFileSync(`${MIGRATIONS_FOLDER}/0041_notification_queue_to_package.sql`, 'utf8');
+    await database.execute(sql.raw(migration));
+    await database.execute(sql.raw(migration));
+    const moved = await database.execute(sql`SELECT delivery_id, attempt, status FROM notification.queue_jobs`);
+    expect(moved).toHaveLength(1);
+    expect(moved[0]).toMatchObject({ delivery_id: pendingId, attempt: 2, status: 'pending' });
+    await database.execute(sql`TRUNCATE notification.queue_jobs, notification_queue_jobs`);
   });
 
   test('only one instance runs a schedule at a time', async () => {

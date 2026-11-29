@@ -92,7 +92,7 @@ import type { EmailDriverPort, PushDriverPort } from '@adatechnology/notificatio
 import { selectPushDriver } from '@/modules/notification/pushDriver';
 import { buildNotificationHttp, createReservadaNotificationModule, ensureBotTemplates, type DeliveryExhaustedEvent } from '@/modules/notification/notificationModule';
 import { createNotificationRuntime, type NotificationRuntime } from '@/modules/notification/notificationRuntime';
-import { createPostgresDeliveryQueue } from '@/modules/notification/postgresDeliveryQueue';
+import { createDeliveryQueue } from '@/modules/notification/deliveryQueue';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { SiteBookingsService } from '@/modules/reservations/siteBookings.service';
 import { DataDeletionService } from '@/modules/guests/dataDeletion.service';
@@ -209,7 +209,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const certificateService = new CertificateService(database, createCertificateVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), (tenantId) => companyService.findTaxId(tenantId), params.now);
   const botSettings = new BotSettingsService(database);
   const pushDriver = params.pushDriver ?? selectPushDriver(environment);
-  const deliveryQueue = createPostgresDeliveryQueue({ database });
+  const deliveryQueue = createDeliveryQueue({ database });
   // The notifier needs the module and the module's alert needs the notifier: the hook only runs after both exist.
   let notifyDeliveryExhausted: ((event: DeliveryExhaustedEvent) => void) | undefined;
   const notification = createReservadaNotificationModule({ database, environment, queue: deliveryQueue, onDeliveryExhausted: (event) => notifyDeliveryExhausted?.(event), emailDriver: params.emailProvider ? withEnvironmentMark(params.emailProvider, resolveAppEnvironment(environment)) : selectEmailDriver({ environment, appEnvironment: resolveAppEnvironment(environment), database, tenants: tenantsService }), ...(pushDriver ? { pushDriver } : {}) });

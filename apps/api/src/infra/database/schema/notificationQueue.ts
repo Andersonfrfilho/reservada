@@ -1,8 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { index, integer, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 
-// Durable delivery queue of the notification module (same table shape as the SDK's notification.queue_jobs; swap when it is published).
-// Only references: no address, body or payload.
+// Legacy in-app delivery queue, replaced by the package's notification.queue_jobs (migration 0041 copied the pending jobs). Kept so the table is not dropped; remove with a rollback plan.
 export const notificationQueueJobs = pgTable(
   'notification_queue_jobs',
   {

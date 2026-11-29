@@ -1,0 +1,146 @@
+{
+  "auth": {
+    "ariaLabel": "Account access",
+    "tabsLabel": "Sign in or create an account",
+    "login": "Sign in",
+    "register": "Create account"
+  },
+  "login": {
+    "identifierLabel": "Email or phone",
+    "identifierPlaceholder": "you@email.com or (00) 99999-9999",
+    "missingFields": "Please enter your email or phone and your password.",
+    "submitting": "Signing in…",
+    "forgot": "Forgot my password"
+  },
+  "forgot": {
+    "title": "Forgot my password",
+    "sent": "If an account exists with that email, we sent a link to create a new password. Check your spam folder too.",
+    "lead": "Enter the email of your account. We will send you a link to create a new password.",
+    "submit": "Send the link",
+    "noEmail": "Your account has no email? Ask our team for the link on WhatsApp."
+  },
+  "setup": {
+    "title": "Create your password",
+    "lead": "Your account already exists. Confirm your CPF once and choose a password: from then on you sign in with it alone.",
+    "emailHint": "to recover your password",
+    "submit": "Create password and sign in"
+  },
+  "register": {
+    "cpfHint": "identifies your reservations",
+    "submit": "Create account",
+    "submitting": "Creating account…"
+  },
+  "password": {
+    "show": "Show password",
+    "hide": "Hide password"
+  },
+  "reservations": {
+    "loading": "Loading your reservations…",
+    "empty": "You have no reservation requests yet.",
+    "makeRequest": "Make a reservation request",
+    "kind": {
+      "lodging": "Lodging",
+      "event": "Event",
+      "restaurant": "Restaurant table"
+    },
+    "at": "at {time}",
+    "until": "to {date}"
+  },
+  "page": {
+    "title": "My account — {siteName}",
+    "backToSite": "Back to the {siteName} website",
+    "logout": "Sign out",
+    "checkingSession": "Checking your session…",
+    "logoAlt": "{siteName} logo",
+    "guestArea": "Guest area",
+    "claimWaitingLogin": "Sign in or create your account to see the reservation you made on WhatsApp.",
+    "claiming": "Linking your reservation to your account…",
+    "hello": "Hello,",
+    "pendingActivation": "Your account still needs to be activated",
+    "claimDone": "Reservation {code} linked to your account."
+  },
+  "claim": {
+    "invalidLink": "This link is no longer valid (it was already used or has expired). Message us on WhatsApp.",
+    "alreadyLinked": "This reservation is already linked to another account.",
+    "failed": "We could not link the reservation right now. Please open the WhatsApp link again in a moment."
+  },
+  "tabs": {
+    "label": "My account",
+    "bookings": "Reservations",
+    "profile": "Profile",
+    "yourData": "Your details",
+    "cpfLine": "CPF {cpf}"
+  },
+  "confirmEmail": {
+    "docTitle": "Confirm email — {siteName}",
+    "heading": "Confirm email",
+    "working": "Confirming…",
+    "done": "Email confirmed. Thank you!",
+    "goToAccount": "Go to my account"
+  },
+  "confirmEmailChange": {
+    "docTitle": "Confirm new email — {siteName}",
+    "heading": "Confirm new email",
+    "invalidLink": "This link is no longer valid. Request a new one from your account.",
+    "done": "Email changed. If asked, sign in again with the new address."
+  },
+  "reset": {
+    "docTitle": "New password — {siteName}",
+    "heading": "Create a new password",
+    "repeat": "Repeat the password",
+    "mismatch": "The two passwords must match.",
+    "done": "Password changed. Sign in with your new password.",
+    "save": "Save new password"
+  },
+  "activation": {
+    "emailSent": "We sent a link to your email. If you cannot find it, check your spam folder too.",
+    "resent": "Link sent again.",
+    "resend": "Resend link",
+    "mobile": "Mobile",
+    "success": "Account activated: email and mobile confirmed.",
+    "title": "Activate your account",
+    "progressLabel": "{done} of 2 steps completed",
+    "progress": "{done} of 2",
+    "required": "To change dates, companions or order dishes, complete both steps."
+  },
+  "changeEmail": {
+    "notConfirmed": "Not confirmed",
+    "newEmail": "New email",
+    "newEmailHint": "we will send a link to it",
+    "success": "We sent a link to the new address. Your email only changes after you open the link.",
+    "submit": "Send confirmation link"
+  },
+  "changePassword": {
+    "title": "Password",
+    "success": "Password changed. Your other devices were signed out.",
+    "submit": "Change password"
+  },
+  "changePhone": {
+    "verified": "Verified",
+    "notVerified": "Not verified",
+    "newPhone": "New mobile",
+    "cpfHint": "to confirm it is you",
+    "success": "Phone saved. You still need to confirm the number is yours.",
+    "submit": "Save phone"
+  },
+  "offers": {
+    "title": "Personalized offers",
+    "label": "I want to receive personalized offers",
+    "hint": "We use the optional details you shared to suggest extras and offers. Untick whenever you like: the suggestions stop appearing."
+  },
+  "phoneVerification": {
+    "region": "Confirm phone",
+    "verified": "Phone verified.",
+    "confirmThat": "Confirm that the number {phone} is yours.",
+    "preparing": "Preparing…",
+    "viaWhatsapp": "Confirm via WhatsApp",
+    "sendMessage": "Send the ready-made message on WhatsApp. This screen updates by itself.",
+    "codeLabel": "Code received",
+    "confirmCode": "Confirm code"
+  },
+  "profileName": {
+    "title": "Your name",
+    "success": "Name updated.",
+    "submit": "Save name"
+  }
+}

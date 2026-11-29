@@ -1,0 +1,11 @@
+{
+  "password": {
+    "strength": {
+      "empty": "Use at least {minimum} characters",
+      "missing": "{count, plural, one {# more character needed} other {# more characters needed}}",
+      "strong": "Strong password",
+      "medium": "Good. Mixing letters, numbers and symbols makes it stronger",
+      "weak": "Weak. Mix letters and numbers"
+    }
+  }
+}

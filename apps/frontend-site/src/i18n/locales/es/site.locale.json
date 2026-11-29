@@ -1,0 +1,41 @@
+{
+  "announcement": {
+    "dismiss": "Entendido",
+    "conditions": "Condiciones:",
+    "fallbackConditions": "Condiciones completas próximamente"
+  },
+  "colorMode": {
+    "label": "Tema oscuro",
+    "toLight": "Volver al tema claro",
+    "toDark": "Usar el tema oscuro"
+  },
+  "cookies": {
+    "title": "Cookies y privacidad",
+    "withTrackers": "Usamos cookies de medición (Meta y Google) para saber si nuestros anuncios funcionan. Solo se activan si aceptas y nunca reciben tus datos de contacto.",
+    "withoutTrackers": "Este sitio solo usa el almacenamiento necesario para funcionar. Si aceptas, en el futuro podrán activarse mediciones de anuncios.",
+    "privacyPolicy": "Política de Privacidad",
+    "decline": "Rechazar",
+    "accept": "Aceptar"
+  },
+  "environmentBanner": "🚧 Entorno de pruebas — datos de prueba",
+  "share": {
+    "message": "Haz tu solicitud de reserva en {name}, {cityLabel}:",
+    "messageWithoutCity": "Haz tu solicitud de reserva en {name}:",
+    "title": "Comparte",
+    "whatsapp": "Compartir en WhatsApp",
+    "facebook": "Compartir en Facebook",
+    "copyLink": "Copiar enlace",
+    "copyFailed": "No se pudo copiar. Copia la dirección desde el navegador.",
+    "copied": "¡Enlace copiado!"
+  },
+  "social": {
+    "follow": "Sigue a {siteName}",
+    "networkOf": "{network} de {siteName}"
+  },
+  "themeSwitcher": {
+    "groupLabel": "Probar los colores del sitio",
+    "title": "Probar colores (tema oscuro)",
+    "reset": "Volver al tema guardado",
+    "toggle": "Probar colores"
+  }
+}

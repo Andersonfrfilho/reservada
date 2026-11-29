@@ -1,0 +1,35 @@
+{
+  "back": "Voltar",
+  "sending": "Enviando…",
+  "saving": "Salvando…",
+  "name": "Nome",
+  "email": "E-mail",
+  "phone": "Telefone",
+  "cpf": "CPF",
+  "password": "Senha",
+  "newPassword": "Nova senha",
+  "currentPassword": "Senha atual",
+  "confirmed": "Confirmado",
+  "pending": "Pendente",
+  "validation": {
+    "name": "Informe seu nome.",
+    "phone": "Informe o telefone com DDD.",
+    "cpf": "Informe um CPF válido.",
+    "email": "Informe um e-mail válido.",
+    "passwordLength": "A senha precisa de pelo menos {minimum} caracteres."
+  },
+  "errors": {
+    "generic": "Não foi possível concluir agora. Tente novamente em instantes.",
+    "NETWORK_ERROR": "Sem conexão com o servidor. Verifique sua internet.",
+    "tooManyAttempts": "Muitas tentativas. Aguarde um pouco e tente de novo.",
+    "INVALID_CREDENTIALS": "E-mail, telefone ou senha não conferem",
+    "GUEST_PASSWORD_SETUP_REQUIRED": "Crie sua senha para continuar. Vamos confirmar seu CPF uma única vez.",
+    "GUEST_EMAIL_ALREADY_USED": "Este e-mail já tem cadastro. Entre com a sua senha ou use \"Esqueci minha senha\".",
+    "INVALID_OR_EXPIRED_LINK": "Este link não vale mais. Peça um novo.",
+    "CURRENT_PASSWORD_INVALID": "A senha atual não confere",
+    "GUEST_PHONE_ALREADY_USED": "Este telefone já está em outra conta.",
+    "PHONE_INVALID": "Informe um celular com DDD, ex.: (11) 99999-0000",
+    "VERIFICATION_CODE_INVALID": "Este código não vale mais. Peça um novo.",
+    "GUEST_ACTIVATION_REQUIRED": "Confirme seu e-mail e seu celular para fazer isso. A etapa está no topo da sua conta."
+  }
+}

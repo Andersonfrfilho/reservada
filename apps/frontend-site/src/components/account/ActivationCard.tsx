@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { describeError } from '../../api/ApiError';
 import { publicApi } from '../../api/publicApi';
 import type { GuestMe, PhoneVerificationStart } from '../../api/types';
+import { t } from '../../i18n/messages';
 import { maskEmail } from '../../lib/accountSelfService';
 import { Icon } from '../../showcase/components/Icon';
 import { StatusPill } from './AccountSection';
@@ -27,15 +28,15 @@ function EmailStep({ guest }: { readonly guest: GuestMe }): ReactNode {
   return (
     <li className={guest.emailVerified ? 'activation-step is-done' : 'activation-step'}>
       <div className="activation-step-head">
-        <h3><Icon name="mail" />E-mail</h3>
-        <StatusPill isOk={guest.emailVerified} okText="Confirmado" pendingText="Pendente" />
+        <h3><Icon name="mail" />{t('common.email')}</h3>
+        <StatusPill isOk={guest.emailVerified} okText={t('common.confirmed')} pendingText={t('common.pending')} />
       </div>
       {guest.email !== null && <p className="activation-detail">{maskEmail(guest.email)}</p>}
       {!guest.emailVerified && (
         <>
-          <p className="field-hint">Enviamos um link para o seu e-mail. Se não achar, olhe também o spam.</p>
-          {status === 'sent' ? <p className="empty-note is-success" role="status"><Icon name="check-circle" />Link enviado de novo.</p>
-            : <button type="button" className="btn btn-ghost" disabled={status === 'sending'} onClick={() => void handleResend()}><Icon name="refresh" />{status === 'sending' ? 'Enviando…' : 'Reenviar link'}</button>}
+          <p className="field-hint">{t('account.activation.emailSent')}</p>
+          {status === 'sent' ? <p className="empty-note is-success" role="status"><Icon name="check-circle" />{t('account.activation.resent')}</p>
+            : <button type="button" className="btn btn-ghost" disabled={status === 'sending'} onClick={() => void handleResend()}><Icon name="refresh" />{status === 'sending' ? t('common.sending') : t('account.activation.resend')}</button>}
           {status === 'failed' && <p className="empty-note" role="alert"><Icon name="x-circle" />{message}</p>}
         </>
       )}
@@ -47,8 +48,8 @@ function PhoneStep({ guest, verification }: { readonly guest: GuestMe; readonly 
   return (
     <li className={guest.phoneVerified ? 'activation-step is-done' : 'activation-step'}>
       <div className="activation-step-head">
-        <h3><Icon name="phone" />Celular</h3>
-        <StatusPill isOk={guest.phoneVerified} okText="Confirmado" pendingText="Pendente" />
+        <h3><Icon name="phone" />{t('account.activation.mobile')}</h3>
+        <StatusPill isOk={guest.phoneVerified} okText={t('common.confirmed')} pendingText={t('common.pending')} />
       </div>
       {guest.phoneVerified ? <p className="activation-detail">{guest.phone}</p> : <PhoneVerificationCard guest={guest} initial={verification} />}
     </li>
@@ -69,16 +70,16 @@ export function ActivationCard({ guest, verification }: { readonly guest: GuestM
   }, [guest.isActivated]);
 
   if (guest.isActivated && !isSuccessVisible) return null;
-  if (guest.isActivated) return <p className="empty-note is-success activation-success" role="status"><Icon name="check-circle" />Conta ativada: e-mail e celular confirmados.</p>;
+  if (guest.isActivated) return <p className="empty-note is-success activation-success" role="status"><Icon name="check-circle" />{t('account.activation.success')}</p>;
 
   return (
     <section className="activation-card" id="activation" aria-labelledby="activationTitle">
       <div className="activation-head">
-        <h2 id="activationTitle"><Icon name="shield" />Ative sua conta</h2>
-        <span className="activation-progress" aria-label={`${doneCount} de 2 etapas concluídas`}>{doneCount} de 2</span>
+        <h2 id="activationTitle"><Icon name="shield" />{t('account.activation.title')}</h2>
+        <span className="activation-progress" aria-label={t('account.activation.progressLabel', { done: doneCount })}>{t('account.activation.progress', { done: doneCount })}</span>
       </div>
       <div className="activation-bar" aria-hidden="true"><i style={{ width: `${(doneCount / 2) * 100}%` }} /></div>
-      {guest.activationRequired === true && <p className="empty-note" role="note"><Icon name="lock" />Para trocar datas, acompanhantes ou pedir pratos, confirme as duas etapas.</p>}
+      {guest.activationRequired === true && <p className="empty-note" role="note"><Icon name="lock" />{t('account.activation.required')}</p>}
       <ol className="activation-steps">
         <EmailStep guest={guest} />
         <PhoneStep guest={guest} verification={verification} />

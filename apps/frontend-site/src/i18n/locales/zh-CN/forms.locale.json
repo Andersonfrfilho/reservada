@@ -1,0 +1,11 @@
+{
+  "password": {
+    "strength": {
+      "empty": "请至少使用 {minimum} 个字符",
+      "missing": "还差 {count} 个字符",
+      "strong": "密码强度：强",
+      "medium": "不错。混合使用字母、数字和符号会更安全",
+      "weak": "较弱。请混合使用字母和数字"
+    }
+  }
+}

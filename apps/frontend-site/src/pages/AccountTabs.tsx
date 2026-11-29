@@ -7,13 +7,14 @@ import { ChangePasswordSection } from '../components/account/ChangePasswordSecti
 import { ChangePhoneSection } from '../components/account/ChangePhoneSection';
 import { OffersConsentSection } from '../components/account/OffersConsentSection';
 import { ProfileNameSection } from '../components/account/ProfileNameSection';
+import { t } from '../i18n/messages';
 import { DeletionRequestCard } from '../legal/DeletionRequestCard';
 import { AccountBookings } from '../showcase/components/AccountBookings';
 import { Icon } from '../showcase/components/Icon';
 
 const TABS = [
-  { id: 'bookings', label: 'Reservas', icon: 'calendar' },
-  { id: 'profile', label: 'Perfil', icon: 'user' },
+  { id: 'bookings', labelKey: 'account.tabs.bookings', icon: 'calendar' },
+  { id: 'profile', labelKey: 'account.tabs.profile', icon: 'user' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
@@ -21,8 +22,8 @@ function ProfilePanel({ guest, onVerificationStarted }: { readonly guest: GuestM
   return (
     <div className="profile-form">
       <div className="profile-column">
-        <h3><Icon name="user" />Seus dados</h3>
-        {guest.cpfMasked !== null && <p className="stay-line"><Icon name="lock" />CPF {guest.cpfMasked}</p>}
+        <h3><Icon name="user" />{t('account.tabs.yourData')}</h3>
+        {guest.cpfMasked !== null && <p className="stay-line"><Icon name="lock" />{t('account.tabs.cpfLine', { cpf: guest.cpfMasked })}</p>}
         <ProfileNameSection guest={guest} />
         <ChangeEmailSection guest={guest} />
         <ChangePhoneSection guest={guest} onVerificationStarted={onVerificationStarted} />
@@ -49,14 +50,14 @@ export function AccountTabs({ guest, onVerificationStarted }: { readonly guest: 
 
   return (
     <>
-      <div className="tabs" role="tablist" aria-label="Minha conta">
+      <div className="tabs" role="tablist" aria-label={t('account.tabs.label')}>
         {TABS.map((tab, index) => (
           <button
             key={tab.id} type="button" role="tab" id={`tab-${tab.id}`} aria-controls={`panel-${tab.id}`}
             aria-selected={selected === tab.id} tabIndex={selected === tab.id ? 0 : -1}
             onClick={() => setSelected(tab.id)} onKeyDown={(event) => handleKeyDown(event, index)}
           >
-            <Icon name={tab.icon} /><span>{tab.label}</span>
+            <Icon name={tab.icon} /><span>{t(tab.labelKey)}</span>
           </button>
         ))}
       </div>

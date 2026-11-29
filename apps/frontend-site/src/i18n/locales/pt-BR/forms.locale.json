@@ -1,0 +1,11 @@
+{
+  "password": {
+    "strength": {
+      "empty": "Use pelo menos {minimum} caracteres",
+      "missing": "Faltam {count} caracteres",
+      "strong": "Senha forte",
+      "medium": "Boa. Misturar letras, números e símbolos deixa mais forte",
+      "weak": "Fraca. Misture letras e números"
+    }
+  }
+}

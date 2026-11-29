@@ -1,0 +1,146 @@
+{
+  "auth": {
+    "ariaLabel": "Acesso à conta",
+    "tabsLabel": "Entrar ou criar conta",
+    "login": "Entrar",
+    "register": "Criar conta"
+  },
+  "login": {
+    "identifierLabel": "E-mail ou telefone",
+    "identifierPlaceholder": "voce@email.com ou (00) 99999-9999",
+    "missingFields": "Informe seu e-mail ou telefone e a senha.",
+    "submitting": "Entrando…",
+    "forgot": "Esqueci minha senha"
+  },
+  "forgot": {
+    "title": "Esqueci minha senha",
+    "sent": "Se existir uma conta com esse e-mail, enviamos o link para criar uma nova senha. Olhe também o spam.",
+    "lead": "Digite o e-mail da conta. Enviamos um link para você criar uma nova senha.",
+    "submit": "Enviar o link",
+    "noEmail": "Sua conta não tem e-mail? Peça o link à equipe pelo WhatsApp."
+  },
+  "setup": {
+    "title": "Crie sua senha",
+    "lead": "Sua conta já existe. Confirme o CPF uma vez e escolha uma senha: dali em diante você entra só com ela.",
+    "emailHint": "para recuperar a senha",
+    "submit": "Criar senha e entrar"
+  },
+  "register": {
+    "cpfHint": "identifica suas reservas",
+    "submit": "Criar conta",
+    "submitting": "Criando conta…"
+  },
+  "password": {
+    "show": "Mostrar a senha",
+    "hide": "Ocultar a senha"
+  },
+  "reservations": {
+    "loading": "Carregando suas reservas…",
+    "empty": "Você ainda não tem pedidos de reserva.",
+    "makeRequest": "Fazer um pedido de reserva",
+    "kind": {
+      "lodging": "Hospedagem",
+      "event": "Evento",
+      "restaurant": "Mesa no restaurante"
+    },
+    "at": "às {time}",
+    "until": "a {date}"
+  },
+  "page": {
+    "title": "Minha conta — {siteName}",
+    "backToSite": "Voltar ao site de {siteName}",
+    "logout": "Sair",
+    "checkingSession": "Verificando sua sessão…",
+    "logoAlt": "Logotipo de {siteName}",
+    "guestArea": "Área do hóspede",
+    "claimWaitingLogin": "Entre ou crie sua conta para ver a reserva que você fez pelo WhatsApp.",
+    "claiming": "Ligando sua reserva à conta…",
+    "hello": "Olá,",
+    "pendingActivation": "Falta ativar sua conta",
+    "claimDone": "Reserva {code} ligada à sua conta."
+  },
+  "claim": {
+    "invalidLink": "Este link não vale mais (já foi usado ou expirou). Fale com a gente pelo WhatsApp.",
+    "alreadyLinked": "Esta reserva já está ligada a outra conta.",
+    "failed": "Não foi possível ligar a reserva agora. Abra o link do WhatsApp de novo em instantes."
+  },
+  "tabs": {
+    "label": "Minha conta",
+    "bookings": "Reservas",
+    "profile": "Perfil",
+    "yourData": "Seus dados",
+    "cpfLine": "CPF {cpf}"
+  },
+  "confirmEmail": {
+    "docTitle": "Confirmar e-mail — {siteName}",
+    "heading": "Confirmar e-mail",
+    "working": "Confirmando…",
+    "done": "E-mail confirmado. Obrigado!",
+    "goToAccount": "Ir para minha conta"
+  },
+  "confirmEmailChange": {
+    "docTitle": "Confirmar novo e-mail — {siteName}",
+    "heading": "Confirmar novo e-mail",
+    "invalidLink": "Este link não vale mais. Peça um novo na sua conta.",
+    "done": "E-mail alterado. Se pedir, entre de novo com o endereço novo."
+  },
+  "reset": {
+    "docTitle": "Nova senha — {siteName}",
+    "heading": "Criar nova senha",
+    "repeat": "Repita a senha",
+    "mismatch": "As duas senhas precisam ser iguais.",
+    "done": "Senha alterada. Entre com a nova senha.",
+    "save": "Salvar nova senha"
+  },
+  "activation": {
+    "emailSent": "Enviamos um link para o seu e-mail. Se não achar, olhe também o spam.",
+    "resent": "Link enviado de novo.",
+    "resend": "Reenviar link",
+    "mobile": "Celular",
+    "success": "Conta ativada: e-mail e celular confirmados.",
+    "title": "Ative sua conta",
+    "progressLabel": "{done} de 2 etapas concluídas",
+    "progress": "{done} de 2",
+    "required": "Para trocar datas, acompanhantes ou pedir pratos, confirme as duas etapas."
+  },
+  "changeEmail": {
+    "notConfirmed": "Não confirmado",
+    "newEmail": "Novo e-mail",
+    "newEmailHint": "enviamos um link para ele",
+    "success": "Enviamos um link para o novo endereço. Seu e-mail só muda depois que você abrir o link.",
+    "submit": "Enviar link de confirmação"
+  },
+  "changePassword": {
+    "title": "Senha",
+    "success": "Senha alterada. Os outros aparelhos foram desconectados.",
+    "submit": "Alterar senha"
+  },
+  "changePhone": {
+    "verified": "Verificado",
+    "notVerified": "Não verificado",
+    "newPhone": "Novo celular",
+    "cpfHint": "para confirmar que é você",
+    "success": "Telefone salvo. Falta confirmar que o número é seu.",
+    "submit": "Salvar telefone"
+  },
+  "offers": {
+    "title": "Ofertas personalizadas",
+    "label": "Quero receber ofertas personalizadas",
+    "hint": "Usamos os dados opcionais que você informou para sugerir opcionais e ofertas. Desmarque quando quiser: as sugestões deixam de aparecer."
+  },
+  "phoneVerification": {
+    "region": "Confirmar telefone",
+    "verified": "Telefone verificado.",
+    "confirmThat": "Confirme que o número {phone} é seu.",
+    "preparing": "Preparando…",
+    "viaWhatsapp": "Confirmar pelo WhatsApp",
+    "sendMessage": "Envie a mensagem pronta no WhatsApp. Esta tela atualiza sozinha.",
+    "codeLabel": "Código recebido",
+    "confirmCode": "Confirmar código"
+  },
+  "profileName": {
+    "title": "Seu nome",
+    "success": "Nome atualizado.",
+    "submit": "Salvar nome"
+  }
+}

@@ -4,6 +4,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { publicApi } from '../../api/publicApi';
 import type { GuestMe } from '../../api/types';
 import { useGuest } from '../../context/GuestContext';
+import { t } from '../../i18n/messages';
 import { Icon } from '../../showcase/components/Icon';
 import { PortalField } from '../../showcase/components/PortalField';
 import { AccountSection, FormFeedback } from './AccountSection';
@@ -23,13 +24,13 @@ export function ProfileNameSection({ guest }: { readonly guest: GuestMe }): Reac
   }
 
   return (
-    <AccountSection icon="user" title="Seu nome">
+    <AccountSection icon="user" title={t('account.profileName.title')}>
       <form className="account-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
-        <PortalField id="account-name" label="Nome" icon="user" error={action.error?.field === 'general' ? undefined : action.error?.message}>
+        <PortalField id="account-name" label={t('common.name')} icon="user" error={action.error?.field === 'general' ? undefined : action.error?.message}>
           <input id="account-name" type="text" autoComplete="name" required value={name} onChange={(event) => { setName(event.target.value); action.reset(); }} />
         </PortalField>
-        <FormFeedback error={action.error} isDone={action.isDone} successText="Nome atualizado." />
-        <button type="submit" className="btn btn-primary" disabled={action.isSending || name.trim().length < 2 || name.trim() === guest.name}><Icon name="check" />{action.isSending ? 'Salvando…' : 'Salvar nome'}</button>
+        <FormFeedback error={action.error} isDone={action.isDone} successText={t('account.profileName.success')} />
+        <button type="submit" className="btn btn-primary" disabled={action.isSending || name.trim().length < 2 || name.trim() === guest.name}><Icon name="check" />{action.isSending ? t('common.saving') : t('account.profileName.submit')}</button>
       </form>
     </AccountSection>
   );

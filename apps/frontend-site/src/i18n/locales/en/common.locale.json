@@ -1,0 +1,35 @@
+{
+  "back": "Back",
+  "sending": "Sending…",
+  "saving": "Saving…",
+  "name": "Name",
+  "email": "Email",
+  "phone": "Phone",
+  "cpf": "CPF (Brazilian tax ID)",
+  "password": "Password",
+  "newPassword": "New password",
+  "currentPassword": "Current password",
+  "confirmed": "Confirmed",
+  "pending": "Pending",
+  "validation": {
+    "name": "Please enter your name.",
+    "phone": "Please enter your phone number with area code.",
+    "cpf": "Please enter a valid CPF.",
+    "email": "Please enter a valid email address.",
+    "passwordLength": "Your password needs at least {minimum} characters."
+  },
+  "errors": {
+    "generic": "We could not complete that right now. Please try again in a moment.",
+    "NETWORK_ERROR": "Could not reach the server. Please check your internet connection.",
+    "tooManyAttempts": "Too many attempts. Please wait a little and try again.",
+    "INVALID_CREDENTIALS": "The email, phone or password does not match.",
+    "GUEST_PASSWORD_SETUP_REQUIRED": "Create your password to continue. We will confirm your CPF just once.",
+    "GUEST_EMAIL_ALREADY_USED": "This email already has an account. Sign in with your password or use \"Forgot my password\".",
+    "INVALID_OR_EXPIRED_LINK": "This link is no longer valid. Please request a new one.",
+    "CURRENT_PASSWORD_INVALID": "The current password is incorrect.",
+    "GUEST_PHONE_ALREADY_USED": "This phone number is already linked to another account.",
+    "PHONE_INVALID": "Enter a mobile number with area code, e.g. (11) 99999-0000",
+    "VERIFICATION_CODE_INVALID": "This code is no longer valid. Please request a new one.",
+    "GUEST_ACTIVATION_REQUIRED": "Confirm your email and mobile number to do this. The step is at the top of your account."
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "password": {
+    "strength": {
+      "empty": "Usa al menos {minimum} caracteres",
+      "missing": "{count, plural, one {Falta # carácter} other {Faltan # caracteres}}",
+      "strong": "Contraseña fuerte",
+      "medium": "Buena. Mezclar letras, números y símbolos la hace más fuerte",
+      "weak": "Débil. Mezcla letras y números"
+    }
+  }
+}

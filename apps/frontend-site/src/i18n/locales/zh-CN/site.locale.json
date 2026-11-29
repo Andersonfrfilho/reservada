@@ -1,0 +1,41 @@
+{
+  "announcement": {
+    "dismiss": "知道了",
+    "conditions": "条件：",
+    "fallbackConditions": "完整条件即将公布"
+  },
+  "colorMode": {
+    "label": "深色主题",
+    "toLight": "切换回浅色主题",
+    "toDark": "使用深色主题"
+  },
+  "cookies": {
+    "title": "Cookie 与隐私",
+    "withTrackers": "我们使用统计 Cookie（Meta 和 Google）来了解广告效果。只有在您同意后才会启用，且绝不会获取您的联系方式。",
+    "withoutTrackers": "本网站仅使用运行所必需的存储。如果您同意，今后可能会启用广告效果统计。",
+    "privacyPolicy": "隐私政策",
+    "decline": "拒绝",
+    "accept": "接受"
+  },
+  "environmentBanner": "🚧 测试环境 — 测试数据",
+  "share": {
+    "message": "在 {name}，{cityLabel} 提交您的预订申请：",
+    "messageWithoutCity": "在 {name} 提交您的预订申请：",
+    "title": "分享",
+    "whatsapp": "分享到 WhatsApp",
+    "facebook": "分享到 Facebook",
+    "copyLink": "复制链接",
+    "copyFailed": "复制失败，请从浏览器地址栏复制链接。",
+    "copied": "链接已复制！"
+  },
+  "social": {
+    "follow": "关注 {siteName}",
+    "networkOf": "{siteName} 的 {network}"
+  },
+  "themeSwitcher": {
+    "groupLabel": "试用网站配色",
+    "title": "试用配色（深色主题）",
+    "reset": "恢复已保存的主题",
+    "toggle": "试用配色"
+  }
+}

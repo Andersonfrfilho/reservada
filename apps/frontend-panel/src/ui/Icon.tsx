@@ -27,6 +27,7 @@ const PATHS = {
   copy: 'M9 9h10v11H9V9Zm-4 6V4h10',
   check: 'm5 12 5 5 9-10',
   news: 'M4 5h13a1 1 0 0 1 1 1v13H6a2 2 0 0 1-2-2V5Zm14 4h2v8a2 2 0 0 1-2 2M7 9h7M7 13h7',
+  link: 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7',
   'chevron-left': 'm15 18-6-6 6-6',
   'chevron-right': 'm9 18 6-6-6-6',
   'chevron-down': 'm6 9 6 6 6-6',

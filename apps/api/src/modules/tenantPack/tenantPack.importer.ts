@@ -15,6 +15,7 @@ import { AddonsService } from '@/modules/catalog/addons.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { createReservadaContentModule } from '@/modules/content/contentModule';
+import { createReservadaLinkHubModule } from '@/modules/linkHub/linkHubModule';
 import { DatabaseTenantMediaStore } from '@/modules/media/tenantMedia.store';
 import { createReservadaNotificationModule } from '@/modules/notification/notificationModule';
 import { createStaffUserModule } from '@/modules/staff/staffUserModule';
@@ -28,6 +29,7 @@ import { syncStayRules } from './tenantPack.stayRulesSync';
 import { syncMenuItems, syncPackages } from './tenantPack.catalogSync';
 import { syncResources } from './tenantPack.resourcesSync';
 import { syncNews } from './tenantPack.newsSync';
+import { syncLinks } from './tenantPack.linksSync';
 import { syncTenantMedia } from './tenantPack.mediaSync';
 import { syncCampaign, syncDefaultDarkTheme, syncDefaultTheme, syncImposedTheme } from './tenantPack.extrasSync';
 import { syncInitialOwner, syncTenantProfile } from './tenantPack.profileSync';
@@ -67,6 +69,7 @@ export class TenantPackImporter {
     await syncQuickReplies(context);
     await syncBotTexts(context);
     await syncNews(context);
+    await syncLinks(context);
     if (!params.isDryRun && context.tenantId) await this.services.seedBotFlows?.(context.tenantId);
     return { slug: pack.tenant.slug, report: context.report };
   }
@@ -95,6 +98,7 @@ export async function createTenantPackImporter(params: { readonly database: Data
     },
     notification: createReservadaNotificationModule({ database, environment }),
     content: createReservadaContentModule({ database, environment }),
+    linkHub: createReservadaLinkHubModule(database),
     seedBotFlows: params.seedBotFlows,
   }, environment.PUBLIC_BASE_URL);
 }

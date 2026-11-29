@@ -19,6 +19,7 @@ import { AccountPage } from './pages/AccountPage';
 import { ShowcaseLayout } from './showcase/components/ShowcaseLayout';
 import { DetailPage } from './showcase/pages/DetailPage';
 import { MenuPage } from './menu/MenuPage';
+import { LinksPage } from './links/LinksPage';
 import { LandingPage } from './showcase/pages/LandingPage';
 import { ProductsPage } from './showcase/pages/ProductsPage';
 import { ShowcaseProvider } from './showcase/ShowcaseContext';
@@ -39,6 +40,7 @@ export function App(): ReactNode {
               <Route path="conta/confirmar-novo-email" element={<ConfirmEmailChangePage />} />
               <Route path="conta/redefinir-senha" element={<ResetPasswordPage />} />
               <Route path="cardapio" element={<MenuPage />} />
+              <Route path="links" element={<LinksPage />} />
               <Route element={<ShowcaseLayout />}>
                 <Route index element={<LandingPage />} />
                 <Route path="produtos" element={<ProductsPage />} />

@@ -23,6 +23,7 @@ const AddonsPage = lazy(() => import('@/pages/catalog/AddonsPage').then((module)
 const PackageRulesPage = lazy(() => import('@/pages/catalog/PackageRulesPage').then((module) => ({ default: module.PackageRulesPage })));
 const UnitsPage = lazy(() => import('@/pages/catalog/UnitsPage').then((module) => ({ default: module.UnitsPage })));
 const NewsPage = lazy(() => import('@/pages/NewsPage').then((module) => ({ default: module.NewsPage })));
+const LinksPage = lazy(() => import('@/pages/LinksPage').then((module) => ({ default: module.LinksPage })));
 const IngredientsPage = lazy(() => import('@/pages/catalog/IngredientsPage').then((module) => ({ default: module.IngredientsPage })));
 const RecipesPage = lazy(() => import('@/pages/catalog/RecipesPage').then((module) => ({ default: module.RecipesPage })));
 const ShoppingListPage = lazy(() => import('@/pages/catalog/ShoppingListPage').then((module) => ({ default: module.ShoppingListPage })));
@@ -91,6 +92,7 @@ export function App(): ReactNode {
           <Route path="cardapio/compras" element={<Protected permission="catalog:manage"><ShoppingListPage /></Protected>} />
           <Route path="cardapio/unidades" element={<Protected permission="catalog:manage"><UnitsPage /></Protected>} />
           <Route path="novidades" element={<Protected permission="content:manage"><NewsPage /></Protected>} />
+          <Route path="links" element={<Protected permission="content:manage"><LinksPage /></Protected>} />
           <Route path="pacotes" element={<Navigate to="/cardapio" replace />} />
           <Route path="robo" element={<Protected permission="bot:manage"><BotPage /></Protected>} />
           <Route path="notificacoes" element={<Protected permission="bot:manage"><NotificationsPage /></Protected>} />

@@ -31,6 +31,7 @@ import { createCertificateVault } from '@/modules/company/certificateVault';
 import { buildCompanyRoutes } from '@/modules/company/company.routes';
 import { CompanyService } from '@/modules/company/company.service';
 import { buildContentHttp, createReservadaContentModule } from '@/modules/content/contentModule';
+import { buildLinkHubHttp, createReservadaLinkHubModule } from '@/modules/linkHub/linkHubModule';
 import { buildCustomerActivityRoutes } from '@/modules/customers/customerActivity.routes';
 import { buildWhatsAppConnectionRoutes } from '@/modules/whatsapp/whatsappConnection.routes';
 import { buildWhatsAppDocumentsRoutes } from '@/modules/whatsapp/whatsappDocuments.routes';
@@ -115,6 +116,7 @@ import { buildStayRulesRoutes } from '@/modules/stayRules/stayRules.routes';
 import { buildBirthdaySuggestionsRoutes } from '@/modules/reservations/birthdaySuggestions.routes';
 import { ReservationsService } from '@/modules/reservations/reservations.service';
 import type { ContentModule } from '@adatechnology/content-module';
+import type { LinkHubModule } from '@adatechnology/link-hub-module';
 import type { CustomerModule } from '@adatechnology/customer-module';
 import type { UserModule } from '@adatechnology/user-module';
 
@@ -158,6 +160,7 @@ export type Application = {
   // Answers <site base>/sitemap.xml (site pages + published posts); undefined for any other request.
   readonly handleSitemap: (request: Request) => Promise<Response | undefined>;
   readonly content: ContentModule;
+  readonly linkHub: LinkHubModule;
   readonly customers: CustomerModule;
   readonly customersSync: CustomersSyncService;
   // E-mail reminders, review requests and the daily summary; main.ts starts and stops its timer.
@@ -211,6 +214,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const botTexts = new BotTextRenderer(notification);
   const catalog = createReservadaCatalogModule(database);
   const content = createReservadaContentModule({ database, environment });
+  const linkHub = createReservadaLinkHubModule(database);
   const packagesService = new PackagesService(catalog);
   const addonsService = new AddonsService(catalog);
   const resourcesService = new BookableResourcesService(database);
@@ -369,6 +373,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     isSecureCookie: environment.PUBLIC_BASE_URL.startsWith('https://'),
     fallback: combineModuleHttp([buildCatalogHttp({ catalog, userModule }), buildNotificationHttp({ notification, userModule, vapidPublicKey: environment.VAPID_PUBLIC_KEY }),
       buildContentHttp({ content, userModule, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG }),
+      buildLinkHubHttp({ linkHub, userModule, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG }),
       buildQuickRepliesHttp({ whatsapp: whatsapp.module, userModule }), buildCustomersHttp({ customers, userModule }), buildCouponsHttp({ coupons, userModule, database }), buildRecipesHttp({ recipes, userModule })]),
   });
   async function initialize(): Promise<void> {
@@ -388,7 +393,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     return { config, site, ...(showcase ? { showcase } : {}) };
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });
-  return { router, handleSitemap, content, customers, customersSync, mailJobs, notificationRuntime, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

@@ -14,6 +14,14 @@ export function buildMenuDocument(params: { readonly siteName: string; readonly 
   return { title: `Cardápio — ${params.siteName}`, description, bodyHtml: '' };
 }
 
+// The bio links page (/links) is also drawn by the script; its head makes the shared link show the company.
+export const LINKS_PATH = 'links';
+
+export function buildLinksDocument(params: { readonly siteName: string; readonly tagline: string }): LegalDocument {
+  const description = params.tagline === '' ? `Todos os links do ${params.siteName}: reservas, contato e mais.` : params.tagline;
+  return { title: `Links — ${params.siteName}`, description, bodyHtml: '' };
+}
+
 export const LEGAL_SLUGS: ReadonlySet<string> = new Set(LEGAL_PAGE_KINDS.map((kind) => LEGAL_PAGE_SLUG[kind]));
 
 export function buildLegalDocument(params: { readonly view: LegalPageView; readonly siteName: string }): LegalDocument {

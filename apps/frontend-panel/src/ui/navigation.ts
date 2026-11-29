@@ -24,6 +24,7 @@ export const NAV_GROUPS: readonly NavGroupConfig[] = [
     { to: '/site', label: 'Site', icon: 'globe', permission: 'settings:manage', keywords: 'fotos aviso redes' },
     { to: '/campanhas', label: 'Campanhas', icon: 'tag', permission: 'customers:read', keywords: 'cupom desconto contatos leads' },
     { to: '/novidades', label: 'Novidades', icon: 'news', permission: 'content:manage', keywords: 'blog posts' },
+    { to: '/links', label: 'Página de links', icon: 'link', permission: 'content:manage', keywords: 'instagram bio linktree botões redes' },
     { to: '/cardapio', label: 'Cardápio e pacotes', icon: 'box', permission: 'catalog:manage', keywords: 'catálogo preços pratos' },
   ] },
   { id: 'company', label: 'Empresa', entries: [

@@ -2,6 +2,7 @@
 import { existsSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative } from 'node:path';
 
+import { createLinkSchema, type CreateLinkData } from '@adatechnology/link-hub-contracts';
 import { whatsAppQuickReplyInputSchema, type WhatsAppQuickReplyInput } from '@adatechnology/meta-whatsapp-contracts';
 import type { ZodType } from 'zod';
 
@@ -24,6 +25,8 @@ export type TenantPack = {
   readonly suggestionRules: SuggestionRuleFile;
   readonly faq: FaqFile;
   readonly quickReplies: readonly WhatsAppQuickReplyInput[];
+  // links.json: buttons of the bio links page; optional.
+  readonly links: readonly CreateLinkData[];
   readonly botTexts: BotTextsFile;
   // news.json plus the legacy tenant.json newsPost (as a draft), by slug.
   readonly news: NewsFile;
@@ -71,34 +74,49 @@ export async function readTenantPack(params: { readonly directory: string; reado
   const newsFromFile = await parse('news.json', newsFileSchema, []);
   const news = tenant && newsFromFile ? mergeLegacyNewsPost({ tenant, news: newsFromFile }) : undefined;
   const quickReplies = await readQuickReplies({ root, issues });
+  const links = await readLinks({ root, issues });
 
-  const pack = tenant && packages && menuItems && addons && suggestionRules && faq && botTexts && news ? { tenant, packages, menuItems, addons, suggestionRules, faq, quickReplies, botTexts, news } : undefined;
+  const pack = tenant && packages && menuItems && addons && suggestionRules && faq && botTexts && news ? { tenant, packages, menuItems, addons, suggestionRules, faq, quickReplies, links, botTexts, news } : undefined;
   const images = tenant && packages ? await readImages({ root, uses: listImageUses({ tenant, packages, news: news ?? [] }), issues }) : new Map<string, Uint8Array>();
   issues.push(...findDuplicates({ tenant, packages, menuItems, addons, faq, quickReplies, news }));
   if (issues.length > 0 || !pack) throw new TenantPackInvalidError(issues);
   return { ...pack, images };
 }
 
-async function readQuickReplies(params: { readonly root: string; readonly issues: TenantPackIssue[] }): Promise<WhatsAppQuickReplyInput[]> {
-  const file = 'quickReplies.json';
+// Works with any zod major (the SDK contracts and the app may differ): only `safeParse` is used.
+type ListEntrySchema<TEntry> = {
+  safeParse(value: unknown): { success: true; data: TEntry } | { success: false; error: { issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string }> } };
+};
+
+// Optional list file: absent = empty; each invalid entry becomes an issue and is skipped.
+async function readOptionalList<TEntry>(params: { readonly root: string; readonly file: string; readonly schema: ListEntrySchema<TEntry>; readonly issues: TenantPackIssue[] }): Promise<TEntry[]> {
+  const { file, issues } = params;
   const handle = Bun.file(join(params.root, file));
   if (!(await handle.exists())) return [];
   try {
     const raw: unknown = JSON.parse(await handle.text());
     if (!Array.isArray(raw)) {
-      params.issues.push({ file, message: 'Esperado uma lista' });
+      issues.push({ file, message: 'Esperado uma lista' });
       return [];
     }
     return raw.flatMap((entry, index) => {
-      const result = whatsAppQuickReplyInputSchema.safeParse(entry);
+      const result = params.schema.safeParse(entry);
       if (result.success) return [result.data];
-      params.issues.push(...result.error.issues.map((issue) => ({ file, message: `${index}.${issue.path.join('.')}: ${issue.message}` })));
+      issues.push(...result.error.issues.map((issue) => ({ file, message: `${index}.${issue.path.map(String).join('.')}: ${issue.message}` })));
       return [];
     });
   } catch {
-    params.issues.push({ file, message: 'JSON ilegível' });
+    issues.push({ file, message: 'JSON ilegível' });
     return [];
   }
+}
+
+function readLinks(params: { readonly root: string; readonly issues: TenantPackIssue[] }): Promise<CreateLinkData[]> {
+  return readOptionalList({ ...params, file: 'links.json', schema: createLinkSchema });
+}
+
+function readQuickReplies(params: { readonly root: string; readonly issues: TenantPackIssue[] }): Promise<WhatsAppQuickReplyInput[]> {
+  return readOptionalList({ ...params, file: 'quickReplies.json', schema: whatsAppQuickReplyInputSchema });
 }
 
 function mergeLegacyNewsPost(params: { readonly tenant: TenantFile; readonly news: NewsFile }): NewsFile {

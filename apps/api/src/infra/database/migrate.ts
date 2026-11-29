@@ -3,6 +3,7 @@ import { runMetaWhatsAppMigrations } from '@adatechnology/meta-whatsapp-module';
 import { runCatalogMigrations } from '@adatechnology/catalog-module';
 import { runCouponMigrations } from '@adatechnology/coupon-module';
 import { runContentMigrations } from '@adatechnology/content-module';
+import { runLinkHubMigrations } from '@adatechnology/link-hub-module';
 import { runCustomerMigrations } from '@adatechnology/customer-module';
 import { runRecipeMigrations } from '@adatechnology/recipe-module';
 import { runNotificationMigrations } from '@adatechnology/notification-module';
@@ -22,6 +23,7 @@ export async function runMigrations(): Promise<void> {
   await runCatalogMigrations({ db: database, migrate });
   await runNotificationMigrations({ db: database, migrate });
   await runContentMigrations({ db: database, migrate });
+  await runLinkHubMigrations({ db: database, migrate });
   await runCustomerMigrations({ db: database, migrate });
   await runCouponMigrations({ db: database, migrate });
   await runRecipeMigrations({ db: database, migrate });

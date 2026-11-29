@@ -1,0 +1,9 @@
+[
+  { "title": "Fale conosco", "subtitle": "WhatsApp da recepção", "url": "https://wa.me/5500000000000?text=Ol%C3%A1!%20Vim%20pelo%20Instagram.", "icon": "whatsapp", "translations": { "en": { "title": "Contact us", "subtitle": "Front desk WhatsApp" }, "es": { "title": "Contáctanos", "subtitle": "WhatsApp de la recepción" }, "zh-CN": { "title": "联系我们", "subtitle": "前台 WhatsApp" } } },
+  { "title": "Reservas", "subtitle": "Hospedagem e day use", "url": "/#hospedagem", "icon": "calendar", "isHighlighted": true, "translations": { "en": { "title": "Bookings", "subtitle": "Stays and day use" }, "es": { "title": "Reservas", "subtitle": "Hospedaje y day use" }, "zh-CN": { "title": "预订", "subtitle": "住宿与一日游" } } },
+  { "title": "Restaurante (cardápio)", "url": "/cardapio", "icon": "restaurant", "translations": { "en": { "title": "Restaurant (menu)" }, "es": { "title": "Restaurante (menú)" }, "zh-CN": { "title": "餐厅（菜单）" } } },
+  { "title": "Eventos", "subtitle": "Casamentos, aniversários e encontros", "url": "/#eventos", "icon": "event", "translations": { "en": { "title": "Events", "subtitle": "Weddings, birthdays and gatherings" }, "es": { "title": "Eventos", "subtitle": "Bodas, cumpleaños y encuentros" }, "zh-CN": { "title": "活动", "subtitle": "婚礼、生日与聚会" } } },
+  { "title": "Site", "url": "/", "icon": "website", "translations": { "en": { "title": "Website" }, "es": { "title": "Sitio web" }, "zh-CN": { "title": "网站" } } },
+  { "title": "Airbnb", "url": "https://www.airbnb.com.br/", "icon": "airbnb", "isEnabled": false },
+  { "title": "Booking.com", "url": "https://www.booking.com/", "icon": "booking", "isEnabled": false }
+]

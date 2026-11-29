@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import type { AboutPage } from '@/api/types';
 import { Field, Toggle } from '@/ui/Field';
+import { TranslationsField } from '@/translations/TranslationsField';
 
 import '@adatechnology/content-ui/styles.css';
 
@@ -21,7 +22,9 @@ export function AboutEditor({ value, error, onChange }: AboutEditorProps): React
       <Toggle label="Mostrar a página no site" isChecked={about.isEnabled} onChange={(isEnabled) => onChange({ ...about, isEnabled })} />
       <div className="form-grid">
         <div className="is-wide"><Field label="Título" hint="Ex.: Nossa história">{(props) => <input {...props} maxLength={120} value={about.title} onChange={(event) => onChange({ ...about, title: event.target.value })} />}</Field></div>
+        <TranslationsField entityType="site" entityKey="site" path="about.title" label="Título da página Nossa história" />
         <div className="is-wide"><Field label="Resumo" hint="Uma ou duas frases no topo da página.">{(props) => <textarea {...props} rows={2} maxLength={400} value={about.summary} onChange={(event) => onChange({ ...about, summary: event.target.value })} />}</Field></div>
+        <TranslationsField entityType="site" entityKey="site" path="about.summary" label="Resumo da página Nossa história" />
       </div>
       <div className={error ? 'field has-error' : 'field'}>
         <span className="field-label" id="about-body-label">Texto</span>

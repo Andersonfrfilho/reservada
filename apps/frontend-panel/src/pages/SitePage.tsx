@@ -6,6 +6,7 @@ import { errorMessage } from '@/api/http';
 import type { SiteSettings, SocialLinks } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { useResource } from '@/hooks/useResource';
+import { TranslationsField } from '@/translations/TranslationsField';
 import { Field, Toggle } from '@/ui/Field';
 import { PageHeader } from '@/ui/PageHeader';
 import { ErrorState, LoadingState } from '@/ui/StateViews';
@@ -152,6 +153,7 @@ export function SitePage(): ReactNode {
                 <h2>Apresentação</h2>
                 <div className="form-grid">
                   <div className="is-wide"><Field label="Frase de apresentação" hint="Aparece no topo do site.">{(props) => <input {...props} data-preview-field="tagline" maxLength={160} value={settings.tagline ?? ''} onChange={(event) => setSettings({ ...settings, tagline: event.target.value })} />}</Field></div>
+                  <TranslationsField entityType="site" entityKey="site" path="tagline" label="Frase de apresentação" />
                   <Field label="Cidade">{(props) => <input {...props} data-preview-field="place" maxLength={80} value={settings.cityLabel ?? ''} onChange={(event) => setSettings({ ...settings, cityLabel: event.target.value })} />}</Field>
                   <Field label="Região">{(props) => <input {...props} data-preview-field="place" maxLength={80} value={settings.regionLabel ?? ''} onChange={(event) => setSettings({ ...settings, regionLabel: event.target.value })} />}</Field>
                 </div>

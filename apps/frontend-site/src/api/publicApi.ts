@@ -4,6 +4,7 @@ import { request } from './request';
 import type { WelcomeBody } from '../lib/welcome';
 import type { GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData, VisitRequestBody, VisitRequestResult } from './types';
 
+import type { CompanionHistoryEntry } from '../../../api/src/shared/booking/companionHistory';
 import type { StayCalendar } from '../../../api/src/shared/booking/stayRules.types';
 
 const basePath = async (): Promise<string> => `/v1/public/${await resolveTenantSlug()}`;
@@ -92,6 +93,8 @@ export const publicApi = {
     basePath().then((base) => request<WelcomeBody>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/welcome`, { method: 'PUT', body: welcome })),
   fetchGuestCompanions: (code: string): Promise<GuestCompanion[]> =>
     basePath().then((base) => request<GuestCompanion[]>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/companions`)),
+  fetchCompanionHistory: (): Promise<CompanionHistoryEntry[]> =>
+    basePath().then((base) => request<CompanionHistoryEntry[]>(`${base}/guests/me/companions-history`)),
   saveGuestCompanions: (code: string, companions: readonly GuestCompanionBody[]): Promise<GuestCompanion[]> =>
     basePath().then((base) => request<GuestCompanion[]>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/companions`, { method: 'PUT', body: { companions } })),
   fetchLegalPage: (kind: LegalPageKind): Promise<LegalPageData> =>

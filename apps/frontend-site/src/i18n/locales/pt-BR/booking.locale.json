@@ -36,7 +36,12 @@
     "birthDate": "Data de nascimento",
     "diet": "Restrição alimentar",
     "notes": "Observação",
-    "showMore": "Mostrar as outras {count} pessoas"
+    "showMore": "Mostrar as outras {count} pessoas",
+    "history": {
+      "title": "Preencher com quem já veio com você",
+      "fillAdult": "Preencher o próximo lugar de adulto com {name}",
+      "fillChild": "Preencher o próximo lugar de criança com {name}"
+    }
   },
   "company": {
     "checking": "Consultando o CNPJ…",

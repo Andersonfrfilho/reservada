@@ -8,6 +8,9 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useFormDraft, type DraftSplit } from '../../hooks/useFormDraft';
 import { restoreCompanionDocuments, stripCompanionDocuments, type CompanionDocuments } from '../../lib/formDraftSecrets';
 import { t } from '../../i18n/messages';
+import { fillNextSlot } from '../../lib/companionHistoryFill';
+import { todayIso } from '../../lib/format';
+import type { CompanionHistoryEntry } from '../../../../api/src/shared/booking/companionHistory';
 import { buildSlotDrafts, draftFromCompanion, slotDraftKey, toCompanionBodies, validateDrafts, type CompanionDraft, type CompanionDraftErrors } from '../../lib/companionDrafts';
 import { describePartyDraft, partyFromReservation } from '../../lib/party';
 import { EMPTY_WELCOME, toWelcomeBody, validateWelcome, welcomeFromBody, type WelcomeDraft, type WelcomeErrors } from '../../lib/welcome';
@@ -82,6 +85,11 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
     setErrors({});
   }
 
+  function handlePickHistory(entry: CompanionHistoryEntry): void {
+    const fill = fillNextSlot({ drafts, entry, today: todayIso() });
+    if (fill !== undefined) handleChange(fill.drafts);
+  }
+
   function readServerErrors(error: ApiError): void {
     const found: Record<number, CompanionDraftErrors> = {};
     for (const [path, message] of Object.entries(error.fieldErrors)) {
@@ -132,7 +140,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
             <form className="guest-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
               <DraftRestoredNote draft={draft} />
               <p className="portal-note"><Icon name="users" /><span>{[t('booking.guestDialog.intro', { code: stay.code, party: describePartyDraft(party, t) }), drafts.length === 0 ? t('booking.guestDialog.noOthers') : t('booking.guestDialog.openEach'), isCompany ? t('booking.guestDialog.companyRule') : t('booking.guestDialog.canEdit')].join(' ')}</span></p>
-              <CompanionsAccordion idPrefix="guest" drafts={drafts} errors={errors} isCompany={isCompany} months={party.months} onChange={handleChange} />
+              <CompanionsAccordion idPrefix="guest" drafts={drafts} errors={errors} isCompany={isCompany} months={party.months} onChange={handleChange} onPickHistory={handlePickHistory} />
               <AddonFields idPrefix="guest" welcome={welcome} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} category={stay.kind} packageId={stay.packageId ?? ''} checkIn={stay.checkIn} />
               <WelcomeFields idPrefix="guest" welcome={welcome} errors={welcomeErrors} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} />
               <OffersOptIn idPrefix="guest" isChecked={offersConsent} onChange={setOffersConsent} draft={undefined} />

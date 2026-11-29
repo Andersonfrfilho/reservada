@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, asc, count, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray } from 'drizzle-orm';
 
 import type { DatabaseExecutor } from '@/infra/database/connection';
-import { reservationCompanions } from '@/infra/database/schema';
+import { reservationCompanions, reservations } from '@/infra/database/schema';
+import type { CompanionHistoryEntry } from '@/shared/booking/companionHistory';
+import { isGender } from '@/shared/booking/welcome';
 
 import { slotOfPosition, maskCompanionDocument, toCompanionView, type CompanionDocumentKind, type CompanionRow, type CompanionView } from './reservationCompanion.types';
 
@@ -56,4 +58,19 @@ export async function syncChildAges(params: { readonly executor: DatabaseExecuto
     const age = params.childrenAges[slotOfPosition(row)] ?? null;
     if (age !== row.childAge) await params.executor.update(reservationCompanions).set({ childAge: age, updatedAt: new Date() }).where(and(eq(reservationCompanions.id, row.id)));
   }
+}
+
+// People the guest brought on their own reservations, newest stay first; never a document, phone or note.
+export async function listCompanionHistoryRows(params: { readonly executor: DatabaseExecutor; readonly tenantId: string; readonly guestAccountId: string; readonly fetchLimit: number }): Promise<CompanionHistoryEntry[]> {
+  const rows = await params.executor.select({
+    name: reservationCompanions.name, ageGroup: reservationCompanions.ageGroup, birthDate: reservationCompanions.birthDate, gender: reservationCompanions.gender, dietaryNotes: reservationCompanions.dietaryNotes,
+  }).from(reservationCompanions).innerJoin(reservations, eq(reservations.id, reservationCompanions.reservationId))
+    .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.guestAccountId, params.guestAccountId)))
+    .orderBy(desc(reservations.createdAt), asc(reservationCompanions.position)).limit(params.fetchLimit);
+  return rows.map((row) => ({
+    name: row.name, ageGroup: row.ageGroup === 'child' ? 'child' : 'adult',
+    ...(row.birthDate === null ? {} : { birthDate: row.birthDate }),
+    ...(row.gender !== null && isGender(row.gender) ? { gender: row.gender } : {}),
+    ...(row.dietaryNotes === '' ? {} : { dietaryRestriction: row.dietaryNotes }),
+  }));
 }

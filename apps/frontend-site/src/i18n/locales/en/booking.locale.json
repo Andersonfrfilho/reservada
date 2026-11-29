@@ -36,7 +36,12 @@
     "birthDate": "Date of birth",
     "diet": "Dietary restrictions",
     "notes": "Notes",
-    "showMore": "Show the other {count} people"
+    "showMore": "Show the other {count} people",
+    "history": {
+      "title": "Fill in with people who came with you before",
+      "fillAdult": "Fill the next adult place with {name}",
+      "fillChild": "Fill the next child place with {name}"
+    }
   },
   "company": {
     "checking": "Checking the CNPJ…",

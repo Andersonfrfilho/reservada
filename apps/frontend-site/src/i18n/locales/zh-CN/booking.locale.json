@@ -36,7 +36,12 @@
     "birthDate": "出生日期",
     "diet": "饮食限制",
     "notes": "备注",
-    "showMore": "显示其余 {count} 人"
+    "showMore": "显示其余 {count} 人",
+    "history": {
+      "title": "用之前同行的人快速填写",
+      "fillAdult": "用 {name} 填写下一个成人位置",
+      "fillChild": "用 {name} 填写下一个儿童位置"
+    }
   },
   "company": {
     "checking": "正在查询 CNPJ…",

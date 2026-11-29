@@ -9,6 +9,8 @@ import { readLocalClock } from '@/shared/time/dates';
 
 const TAG = 'Público';
 const saveLimiter = createRateLimiter({ limit: 30, windowMs: 10 * 60_000 });
+const readLimiter = createRateLimiter({ limit: 60, windowMs: 10 * 60_000 });
+const HISTORY_PATH = '/v1/public/:slug/guests/me/companions-history';
 const WELCOME_PATH = '/v1/public/:slug/guests/me/reservations/:code/welcome';
 const COMPANIONS_PATH = '/v1/public/:slug/guests/me/reservations/:code/companions';
 
@@ -23,6 +25,14 @@ export type GuestCompanionsRoutesDependencies = {
 export function buildGuestCompanionsRoutes(dependencies: GuestCompanionsRoutesDependencies): RouteDefinition[] {
   const { companionsService, tenantsService, guestOf, activeGuestOf } = dependencies;
   return [
+    defineRoute({
+      method: 'GET', path: HISTORY_PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Pessoas das minhas reservas anteriores (preenchimento rápido)',
+      handler: async (context) => {
+        const principal = await guestOf(context);
+        readLimiter.consume(`${context.ip}:${principal.guestId}`);
+        return { data: await companionsService.listHistoryForGuest({ tenantId: principal.tenantId, guestAccountId: principal.guestId }) };
+      },
+    }),
     defineRoute({
       method: 'GET', path: COMPANIONS_PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Acompanhantes da minha reserva',
       handler: async (context) => {

@@ -138,8 +138,13 @@
   .showcase .site-nav .btn span { display: none; }
   .showcase .site-nav .btn { width: 44px; padding: 0; }
   .showcase .logo { font-size: 1rem; }
-  .showcase .site-nav .logo { flex: 1 0 100%; }
-  .showcase .site-nav .logo span { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+  .showcase .site-nav { padding: 6px 12px; gap: 6px; }
+  .showcase .site-nav .logo { gap: 8px; }
+  .showcase .site-nav .logo-mark { height: 36px; width: auto; }
+  .showcase .site-nav .logo span { font-size: 0.98rem; line-height: 1.15; overflow: visible; white-space: normal; text-overflow: clip; }
+  .showcase .site-nav .color-mode-toggle { display: none; }
+  .showcase .site-nav .nav-strip a { min-height: 40px; padding: 0 12px; font-size: 0.85rem; }
+  .showcase .site-nav.is-scrolled .nav-strip.nav-strip { display: none; }
   .showcase .availability { padding: 18px; }
   .showcase .hero-actions .btn { flex: 1 1 100%; }
 }
@@ -171,3 +176,6 @@
 .showcase .event-space-card strong { color: var(--teal-deep); }
 .showcase .event-space-card span { color: var(--ink-soft); font-size: 0.92rem; }
 @media (max-width: 520px) { .showcase .event-spaces { grid-template-columns: 1fr; } }
+
+.showcase .nav-sheet-preferences { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.showcase .nav-sheet .nav-sheet-preferences .language-switcher { margin-top: 0; }

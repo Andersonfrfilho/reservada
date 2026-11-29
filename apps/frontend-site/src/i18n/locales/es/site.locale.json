@@ -12,7 +12,7 @@
   "cookies": {
     "title": "Cookies y privacidad",
     "withTrackers": "Usamos cookies de medición (Meta y Google) para saber si nuestros anuncios funcionan. Solo se activan si aceptas y nunca reciben tus datos de contacto.",
-    "withoutTrackers": "Este sitio solo usa el almacenamiento necesario para funcionar. Si aceptas, en el futuro podrán activarse mediciones de anuncios.",
+    "withoutTrackers": "Esta web solo usa el almacenamiento necesario para funcionar. Si aceptas, en el futuro podrán activarse mediciones de anuncios.",
     "privacyPolicy": "Política de Privacidad",
     "decline": "Rechazar",
     "accept": "Aceptar"
@@ -33,7 +33,7 @@
     "networkOf": "{network} de {siteName}"
   },
   "themeSwitcher": {
-    "groupLabel": "Probar los colores del sitio",
+    "groupLabel": "Probar los colores de la web",
     "title": "Probar colores (tema oscuro)",
     "reset": "Volver al tema guardado",
     "toggle": "Probar colores"

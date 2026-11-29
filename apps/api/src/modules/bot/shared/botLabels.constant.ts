@@ -21,7 +21,7 @@ export const BOT_LABELS = {
   label_no_notes: label('⏭️ Sem observação', '⏭️ No notes', '⏭️ Sin notas', '⏭️ 无备注'),
   label_my_reservation: label('🧳 Minha reserva', '🧳 My reservation', '🧳 Mi reserva', '🧳 我的预订'),
   label_language: label('🌐 Language / Idioma', '🌐 Language / Idioma', '🌐 Language / Idioma', '🌐 语言 / Language'),
-  label_view_site: label('Ver no site', 'View on the site', 'Ver en el sitio', '在网站查看'),
+  label_view_site: label('Ver no site', 'View on the site', 'Ver en la web', '在网站查看'),
   label_view_food_menu: label('Ver cardápio', 'See the food menu', 'Ver la carta', '查看菜单'),
   label_view_photos: label('Ver fotos e detalhes', 'Photos and details', 'Fotos y detalles', '查看照片和详情'),
   label_track_reservation: label('Acompanhar reserva', 'Track reservation', 'Seguir la reserva', '跟进预订'),

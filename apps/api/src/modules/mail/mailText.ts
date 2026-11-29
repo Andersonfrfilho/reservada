@@ -81,8 +81,8 @@ const SPANISH: MailTexts = {
   },
   pills: { waiting: 'Pendiente de confirmación', confirmed: 'Confirmada', changed: 'Fecha cambiada', cancelled: 'Cancelada' },
   footer: {
-    guest: 'Recibes este correo por una reserva o solicitud hecha en el sitio web o por WhatsApp.',
-    account: 'Recibes este correo porque alguien usó tu dirección en la cuenta del sitio web.',
+    guest: 'Recibes este correo por una reserva o solicitud hecha en la web o por WhatsApp.',
+    account: 'Recibes este correo porque alguien usó tu dirección en la cuenta de la web.',
     staff: PORTUGUESE.footer.staff, rights: 'Todos los derechos reservados.', platformPrefix: 'Plataforma Reservada — una solución de ', platformSuffix: '', route: 'Cómo llegar',
     rawLinkCaption: 'Si el botón no se abre, copia y pega esta dirección en tu navegador:',
   },
@@ -95,7 +95,7 @@ const SPANISH: MailTexts = {
   duration: { hours: '{count} horas', oneHour: '1 hora', minutes: '{count} minutos' },
   buttons: {
     'Como chegar': 'Cómo llegar', 'Avaliar a estadia': 'Valorar tu estancia', 'Ver minha conta': 'Ver mi cuenta', 'Confirmar meu e-mail': 'Confirmar mi correo', 'Criar uma nova senha': 'Crear una contraseña nueva',
-    'Confirmar novo e-mail': 'Confirmar el nuevo correo', 'Ir para o site': 'Ir al sitio web', 'Reservar com desconto': 'Reservar con descuento',
+    'Confirmar novo e-mail': 'Confirmar el nuevo correo', 'Ir para o site': 'Ir a la web', 'Reservar com desconto': 'Reservar con descuento',
   },
 };
 

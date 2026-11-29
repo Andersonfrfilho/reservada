@@ -1,7 +1,7 @@
 {
   "switcher": {
     "label": "Idioma: {language}. Cambiar idioma",
-    "tip": "Idioma del sitio",
+    "tip": "Idioma de la web",
     "listLabel": "Idiomas"
   },
   "suggestion": {

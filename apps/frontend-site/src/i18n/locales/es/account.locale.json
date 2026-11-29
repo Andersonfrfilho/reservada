@@ -48,7 +48,7 @@
   },
   "page": {
     "title": "Mi cuenta — {siteName}",
-    "backToSite": "Volver al sitio de {siteName}",
+    "backToSite": "Volver a la web de {siteName}",
     "logout": "Salir",
     "checkingSession": "Verificando tu sesión…",
     "logoAlt": "Logotipo de {siteName}",

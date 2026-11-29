@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { ROUTE_AUTH, defineRoute, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
+import { readRequestLocale } from '@/shared/i18n/requestLocale';
 import { isValidCpf } from '@/shared/text/cpf';
 
 import { normalizePersonName } from '@adatechnology/document-intake';
@@ -48,7 +49,7 @@ export function buildGuestAuthRoutes(dependencies: GuestAuthRoutesDependencies):
       handler: async (context) => {
         throttle(context, context.body.phone);
         const tenant = await tenantOf(context);
-        const { guest, sessionToken } = await passwordAuth.register({ tenantId: tenant.id, ...context.body, ip: context.ip });
+        const { guest, sessionToken } = await passwordAuth.register({ tenantId: tenant.id, ...context.body, ip: context.ip, locale: readRequestLocale(context.url) });
         return { status: 201, data: guest, cookies: [sessionCookie(sessionToken, GUEST_SESSION_TTL_SECONDS)] };
       },
     }),
@@ -58,7 +59,7 @@ export function buildGuestAuthRoutes(dependencies: GuestAuthRoutesDependencies):
       handler: async (context) => {
         throttle(context, context.body.identifier);
         const tenant = await tenantOf(context);
-        const { guest, sessionToken } = await passwordAuth.login({ tenantId: tenant.id, ...context.body, ip: context.ip });
+        const { guest, sessionToken } = await passwordAuth.login({ tenantId: tenant.id, ...context.body, ip: context.ip, locale: readRequestLocale(context.url) });
         return { data: guest, cookies: [sessionCookie(sessionToken, GUEST_SESSION_TTL_SECONDS)] };
       },
     }),
@@ -68,7 +69,7 @@ export function buildGuestAuthRoutes(dependencies: GuestAuthRoutesDependencies):
       handler: async (context) => {
         throttle(context, context.body.phone);
         const tenant = await tenantOf(context);
-        const { guest, sessionToken } = await passwordAuth.setupPassword({ tenantId: tenant.id, ...context.body, ip: context.ip });
+        const { guest, sessionToken } = await passwordAuth.setupPassword({ tenantId: tenant.id, ...context.body, ip: context.ip, locale: readRequestLocale(context.url) });
         return { data: guest, cookies: [sessionCookie(sessionToken, GUEST_SESSION_TTL_SECONDS)] };
       },
     }),
@@ -98,7 +99,7 @@ export function buildGuestAuthRoutes(dependencies: GuestAuthRoutesDependencies):
         floodLimiter.consume(context.ip);
         mailLimiter.consume(`${context.ip}:${context.body.email.toLowerCase()}`);
         const tenant = await tenantOf(context);
-        await passwordAuth.requestPasswordReset({ tenantId: tenant.id, email: context.body.email });
+        await passwordAuth.requestPasswordReset({ tenantId: tenant.id, email: context.body.email, locale: readRequestLocale(context.url) });
         return { status: 202 };
       },
     }),

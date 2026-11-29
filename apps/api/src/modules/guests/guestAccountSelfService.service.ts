@@ -7,6 +7,7 @@ import type { Database } from '@/infra/database/connection';
 import { guestAccounts, guestSessions, reservations } from '@/infra/database/schema';
 import type { MailService } from '@/modules/mail/mail.service';
 import { MAIL_TEMPLATE_KEY } from '@/modules/mail/mail.constant';
+import { describeDuration } from '@/modules/mail/mailText';
 import { LOCKOUT_SCOPE, type LockoutSubject } from '@/modules/security/loginLockout.service';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import { NotFoundError } from '@/shared/errors/AppError';
@@ -77,7 +78,7 @@ export class GuestAccountSelfService {
     });
     await this.mail.sendAccountMail({
       tenantId: params.tenantId, recipientId: challenge.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_EMAIL_CHANGE_CONFIRMATION, dedupeKey: `mail:email-change:${challenge.id}`,
-      variables: { guestFirstName: firstNameOf(row.name), expiresText: '24 horas' }, button: { label: 'Confirmar novo e-mail', url: `${this.mail.siteUrl(CONFIRM_EMAIL_CHANGE_PATH)}?${TOKEN_QUERY}=${rawToken}` },
+      variables: { guestFirstName: firstNameOf(row.name), expiresText: describeDuration({ seconds: EMAIL_CHANGE_TTL_SECONDS, locale: row.locale }) }, button: { label: 'Confirmar novo e-mail', url: `${this.mail.siteUrl(CONFIRM_EMAIL_CHANGE_PATH)}?${TOKEN_QUERY}=${rawToken}` },
     });
   }
 

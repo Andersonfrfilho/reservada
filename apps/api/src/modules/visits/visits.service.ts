@@ -6,6 +6,7 @@ import { visitRequests } from '@/infra/database/schema';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
+import { DEFAULT_SITE_LOCALE, type SiteLocale } from '@/shared/i18n/siteLocales';
 import { formatPhone } from '@/shared/text/formatters';
 import { insertWithUniqueCode } from '@/shared/text/publicCode';
 
@@ -33,7 +34,7 @@ export class VisitsService {
 
   constructor(private readonly database: Database, private readonly contactsRepository: ContactsRepository) {}
 
-  async create(params: { readonly tenantId: string; readonly today: string; readonly input: VisitRequestBody; readonly ip: string | undefined }): Promise<VisitView> {
+  async create(params: { readonly tenantId: string; readonly today: string; readonly input: VisitRequestBody; readonly ip: string | undefined; readonly locale?: SiteLocale | undefined }): Promise<VisitView> {
     const { input } = params;
     if (input.eventDate < params.today) throw new ValidationError('Escolha uma data de hoje em diante');
     if (input.visitDate !== undefined && input.visitDate < params.today) throw new ValidationError('A visita precisa ser de hoje em diante');
@@ -43,7 +44,7 @@ export class VisitsService {
         prefix: VISIT_CODE_PREFIX,
         insert: (code) => transaction.transaction(async (savepoint) => {
           const [inserted] = await savepoint.insert(visitRequests).values({
-            tenantId: params.tenantId, code, guestName: input.guestName, guestPhone: contact.phone, eventDate: input.eventDate, guests: input.guests, occasionKind: input.occasionKind,
+            tenantId: params.tenantId, code, locale: params.locale ?? DEFAULT_SITE_LOCALE, guestName: input.guestName, guestPhone: contact.phone, eventDate: input.eventDate, guests: input.guests, occasionKind: input.occasionKind,
             occasionNote: input.occasionNote ?? null, visitDate: input.visitDate ?? null, visitTime: input.visitTime ?? null, message: input.message, privacyAcceptedAt: new Date(),
           }).returning();
           if (!inserted) throw new Error('visit not saved');

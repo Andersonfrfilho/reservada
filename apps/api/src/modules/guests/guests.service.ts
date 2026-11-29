@@ -14,6 +14,7 @@ import { maskPhone } from '@/shared/logging/redact';
 import { NotFoundError, RateLimitedError, ValidationError } from '@/shared/errors/AppError';
 import { maskCpfFromLastDigits, normalizeCpf } from '@/shared/text/cpf';
 import { isUniqueViolation } from '@/shared/text/publicCode';
+import { DEFAULT_SITE_LOCALE, type SiteLocale } from '@/shared/i18n/siteLocales';
 
 import { GuestCredentialsError, GuestIdentityConflictError } from './guests.errors';
 import { canonicalGuestPhone, hashGuestCpf, isSameDigest, lastCpfDigits } from './guestIdentity';
@@ -62,7 +63,7 @@ export type GuestReservationView = {
 };
 
 export type GuestIdentityParams = { readonly tenantId: string; readonly phone: string; readonly cpf: string; readonly ip?: string | undefined };
-export type EnsureGuestParams = GuestIdentityParams & { readonly name: string; readonly email?: string | null };
+export type EnsureGuestParams = GuestIdentityParams & { readonly name: string; readonly email?: string | null; readonly locale?: SiteLocale | undefined };
 
 export type GuestRow = typeof guestAccounts.$inferSelect;
 export type ResolvedIdentity = { readonly phone: string | undefined; readonly cpfDigits: string; readonly subject: LockoutSubject; readonly cpfHash: string };
@@ -88,12 +89,12 @@ export class GuestsService {
     const existing = await this.findByPhone(params.tenantId, identity.phone);
     if (existing) {
       await this.assertCpfMatches({ row: existing, identity, ip: params.ip });
-      return { guest: toGuestMe(existing), isNew: false };
+      return { guest: toGuestMe(await this.followSiteLanguage({ row: existing, locale: params.locale })), isNew: false };
     }
     try {
       const [row] = await this.database.insert(guestAccounts).values({
         tenantId: params.tenantId, name: params.name.trim(), email: params.email?.trim().toLowerCase() || null, phone: identity.phone,
-        cpfHash: identity.cpfHash, cpfLastDigits: lastCpfDigits(identity.cpfDigits),
+        cpfHash: identity.cpfHash, cpfLastDigits: lastCpfDigits(identity.cpfDigits), locale: params.locale ?? DEFAULT_SITE_LOCALE,
       }).returning();
       if (!row) throw new NotFoundError('Conta');
       this.onAccountCreated?.(row);
@@ -103,7 +104,7 @@ export class GuestsService {
       const raced = await this.findByPhone(params.tenantId, identity.phone);
       if (!raced) throw error;
       await this.assertCpfMatches({ row: raced, identity, ip: params.ip });
-      return { guest: toGuestMe(raced), isNew: false };
+      return { guest: toGuestMe(await this.followSiteLanguage({ row: raced, locale: params.locale })), isNew: false };
     }
   }
 
@@ -164,6 +165,13 @@ export class GuestsService {
 
   matches(row: GuestRow, identity: { readonly cpfHash: string }): boolean {
     return isSameDigest(identity.cpfHash, row.cpfHash ?? this.unknownAccountDigest) && row.cpfHash !== null;
+  }
+
+  // The account's e-mails follow the language the guest last used on the site.
+  async followSiteLanguage(params: { readonly row: GuestRow; readonly locale: SiteLocale | undefined }): Promise<GuestRow> {
+    if (!params.locale || params.locale === params.row.locale) return params.row;
+    const [updated] = await this.database.update(guestAccounts).set({ locale: params.locale }).where(eq(guestAccounts.id, params.row.id)).returning();
+    return updated ?? params.row;
   }
 
   async findByPhone(tenantId: string, phone: string): Promise<GuestRow | undefined> {

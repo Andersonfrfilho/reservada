@@ -12,6 +12,8 @@ import { resolveBirthDate, type Gender } from '@/shared/booking/welcome';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 
 import type { PreparedCompanion } from './reservationCompanion.rules';
+import type { SiteLocale } from '@/shared/i18n/siteLocales';
+
 import type { ReservationView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
 import { assertTableSlot } from './tableBookingHours';
@@ -22,6 +24,7 @@ export type TableBookingParams = {
   readonly tenant: Tenant;
   readonly guestAccountId: string | undefined;
   readonly ip: string;
+  readonly locale?: SiteLocale | undefined;
   readonly booking: {
     readonly guestName: string; readonly guestPhone: string; readonly guestEmail: string | null;
     readonly date: string; readonly time: string; readonly people: number; readonly notes: string;
@@ -66,7 +69,7 @@ export class SiteBookingsService {
     let createdReservationId: string | undefined;
     const created = await this.database.transaction(async (transaction) => {
       const reservation = await this.reservationsService.create({
-        executor: transaction, tenantId: tenant.id, channel: 'site', guestAccountId: params.guestAccountId, ip: params.ip,
+        executor: transaction, tenantId: tenant.id, channel: 'site', guestAccountId: params.guestAccountId, ip: params.ip, locale: params.locale,
         input: {
           kind: 'restaurant', packageId: null, guestName: booking.guestName, guestPhone: booking.guestPhone, guestEmail: booking.guestEmail,
           checkIn: booking.date, checkOut: null, guests: booking.people, adults: booking.adults, children: booking.children, childrenAges: booking.childrenAges, childrenMonths: booking.childrenMonths, cribsNeeded: booking.cribsNeeded,

@@ -84,7 +84,7 @@ export type SitePresentation = {
   readonly stay: SiteStay;
   readonly eventSpace: SiteEventSpace;
   readonly lodging: { readonly title: string };
-  readonly ambientSound?: { readonly isEnabled: boolean; readonly isAnimated?: boolean; readonly startsAutomatically?: boolean; readonly audioUrl?: string | null };
+  readonly ambientSound?: { readonly isEnabled: boolean; readonly isAnimated?: boolean; readonly isBirdsEnabled?: boolean; readonly startsAutomatically?: boolean; readonly audioUrl?: string | null };
   readonly menuNotice?: SiteMenuNotice;
   readonly tableBooking?: SiteTableBooking;
 };

@@ -7,12 +7,12 @@ import { Icon } from '../showcase/components/Icon';
 import { AmbientMotion } from './AmbientMotion';
 import { useAmbientSound, VOLUME_STEPS } from './useAmbientSound';
 
-function AmbientSoundControls({ isAnimated, audioUrl, startsAutomatically }: { readonly isAnimated: boolean; readonly audioUrl: string | null | undefined; readonly startsAutomatically: boolean }): ReactNode {
+function AmbientSoundControls({ isAnimated, isBirdsEnabled, audioUrl, startsAutomatically }: { readonly isAnimated: boolean; readonly isBirdsEnabled: boolean; readonly audioUrl: string | null | undefined; readonly startsAutomatically: boolean }): ReactNode {
   const { isPlaying, volumeStep, toggle, changeVolume, readRms } = useAmbientSound({ audioUrl, startsAutomatically });
   const playLabel = t(isPlaying ? 'ambient.pause' : 'ambient.play');
   return (
     <>
-    <AmbientMotion isActive={isPlaying && isAnimated} readRms={readRms} />
+    <AmbientMotion isActive={isPlaying && isAnimated} readRms={readRms} isBirdsEnabled={isBirdsEnabled} />
     <div className="ambient-sound" role="group" aria-label={t('ambient.group')}>
       <button type="button" className="ambient-sound-main" aria-pressed={isPlaying} aria-label={playLabel}
         data-tip={playLabel} onClick={toggle}>
@@ -34,5 +34,5 @@ function AmbientSoundControls({ isAnimated, audioUrl, startsAutomatically }: { r
 export function AmbientSoundToggle(): ReactNode {
   const { ambientSound } = useSitePresentation();
   if (ambientSound?.isEnabled !== true) return null;
-  return <AmbientSoundControls isAnimated={ambientSound.isAnimated !== false} audioUrl={ambientSound.audioUrl} startsAutomatically={ambientSound.startsAutomatically === true} />;
+  return <AmbientSoundControls isAnimated={ambientSound.isAnimated !== false} isBirdsEnabled={ambientSound.isBirdsEnabled !== false} audioUrl={ambientSound.audioUrl} startsAutomatically={ambientSound.startsAutomatically === true} />;
 }

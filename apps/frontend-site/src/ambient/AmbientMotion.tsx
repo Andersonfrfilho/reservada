@@ -1,23 +1,27 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, useRef, type ReactNode } from 'react';
 
+import { birdAlpha, birdCap, countActive, createBirdPool, FIRST_SPAWN_SECONDS, launchBird, nextSpawnDelay, pickFlockSize, stepBird, wingFlap, type Bird } from './birdFlight';
 import { createParticle, MAX_PARTICLES, particleAlpha, particleBudget, pickParticleKind, rmsToLevel, shouldSpawnGust, smoothLevel, stepParticle, type Particle } from './particleMotion';
 
 const MAX_DEVICE_PIXEL_RATIO = 1.5;
 const MAX_FRAME_SECONDS = 0.1;
 const GLOW_TOKEN = '--amber';
 const WIND_TOKEN = '--surface';
+const BIRD_TOKEN = '--ink';
 
 export type AmbientMotionProps = {
   readonly isActive: boolean;
   // Injectable so tests (and silent browsers) can drive the intensity.
   readonly readRms: () => number;
+  // Absent = on: little birds crossing in light palettes.
+  readonly isBirdsEnabled?: boolean;
 };
 
 const readToken = (name: string, fallback: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 const isDarkScheme = (): boolean => document.documentElement.dataset['scheme'] === 'dark';
 
-type Colors = { readonly glow: string; readonly wind: string };
+type Colors = { readonly glow: string; readonly wind: string; readonly bird: string };
 
 function drawGlow(context: CanvasRenderingContext2D, params: { readonly x: number; readonly y: number; readonly radius: number; readonly color: string }): void {
   const { x, y, radius, color } = params;
@@ -58,6 +62,23 @@ function drawSeed(context: CanvasRenderingContext2D, params: { readonly particle
   context.restore();
 }
 
+// Two sine-flapped wings meeting at the body: the tips rise and fall, the elbows trail behind.
+function drawBird(context: CanvasRenderingContext2D, params: { readonly bird: Bird; readonly width: number; readonly height: number; readonly color: string }): void {
+  const { bird, width, height, color } = params;
+  const span = bird.size * 0.5;
+  const lift = wingFlap(bird.flapPhase) * span * 0.7;
+  const x = bird.x * width;
+  const y = bird.y * height;
+  context.globalAlpha = birdAlpha(bird);
+  context.strokeStyle = color;
+  context.lineWidth = Math.max(1.2, bird.size / 8);
+  context.beginPath();
+  context.moveTo(x - span * bird.direction * 0.15, y - lift);
+  context.quadraticCurveTo(x - span * 0.5 * bird.direction, y - lift * 0.9 - span * 0.25, x, y);
+  context.quadraticCurveTo(x + span * 0.5 * bird.direction, y - lift * 0.9 - span * 0.25, x + span * bird.direction * 0.15, y - lift);
+  context.stroke();
+}
+
 function drawParticle(context: CanvasRenderingContext2D, particle: Particle, params: { readonly width: number; readonly height: number; readonly level: number; readonly colors: Colors }): void {
   const { width, height, level, colors } = params;
   const x = particle.x * width;
@@ -69,7 +90,7 @@ function drawParticle(context: CanvasRenderingContext2D, particle: Particle, par
 }
 
 // A faint layer of wind carrying seeds left to right, with gust streaks (light palettes), or fireflies (dark ones), following how loud the sound is. Mounted only while the sound plays.
-function AmbientMotionCanvas({ readRms }: Pick<AmbientMotionProps, 'readRms'>): ReactNode {
+function AmbientMotionCanvas({ readRms, isBirdsEnabled }: { readonly readRms: () => number; readonly isBirdsEnabled: boolean }): ReactNode {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -79,7 +100,11 @@ function AmbientMotionCanvas({ readRms }: Pick<AmbientMotionProps, 'readRms'>): 
     const canvas: HTMLCanvasElement = maybeCanvas;
     const context: CanvasRenderingContext2D = drawing;
     const kind = pickParticleKind(isDarkScheme());
-    const colors: Colors = { glow: readToken(GLOW_TOKEN, '#f3b13f'), wind: readToken(WIND_TOKEN, '#ffffff') };
+    const colors: Colors = { glow: readToken(GLOW_TOKEN, '#f3b13f'), wind: readToken(WIND_TOKEN, '#ffffff'), bird: readToken(BIRD_TOKEN, '#2b2b2b') };
+    const birds = createBirdPool();
+    const hasBirds = isBirdsEnabled && kind !== 'firefly';
+    let birdTimer = FIRST_SPAWN_SECONDS;
+    let shownBirds = 0;
     const particles: Particle[] = [];
     let level = 0;
     let lastTime = performance.now();
@@ -112,7 +137,35 @@ function AmbientMotionCanvas({ readRms }: Pick<AmbientMotionProps, 'readRms'>): 
         if (!isAlive || (particles.length > target && kind === 'firefly' && index === particles.length - 1)) { particles.splice(index, 1); continue; }
         drawParticle(context, particle, { width, height, level, colors });
       }
+      if (hasBirds) updateBirds(deltaSeconds);
       frameId = window.requestAnimationFrame(frame);
+    }
+
+    function spawnFlock(): void {
+      const size = pickFlockSize(Math.random());
+      const direction = Math.random() < 0.5 ? 1 : -1;
+      const anchorY = 0.1 + Math.random() * 0.5;
+      let leader: Bird | undefined;
+      for (let index = 0; index < size; index += 1) {
+        const free = birds.find((bird, slot) => !bird.isActive && slot < birdCap(width));
+        if (free === undefined) return;
+        launchBird(free, { direction, anchorY, random: Math.random, index, leader });
+        leader ??= free;
+      }
+    }
+
+    function updateBirds(deltaSeconds: number): void {
+      birdTimer -= deltaSeconds;
+      if (birdTimer <= 0) {
+        if (countActive(birds) === 0) spawnFlock();
+        birdTimer = nextSpawnDelay({ level, random: Math.random() });
+      }
+      for (const bird of birds) {
+        if (!bird.isActive || !stepBird(bird, { deltaSeconds, level })) continue;
+        drawBird(context, { bird, width, height, color: colors.bird });
+      }
+      const active = countActive(birds);
+      if (active !== shownBirds) { shownBirds = active; canvas.dataset['birds'] = String(active); }
     }
 
     function handleVisibility(): void {
@@ -131,13 +184,13 @@ function AmbientMotionCanvas({ readRms }: Pick<AmbientMotionProps, 'readRms'>): 
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [readRms]);
+  }, [readRms, isBirdsEnabled]);
 
   return <canvas ref={canvasRef} className="ambient-motion" aria-hidden="true" data-testid="ambient-motion" />;
 }
 
-export function AmbientMotion({ isActive, readRms }: AmbientMotionProps): ReactNode {
+export function AmbientMotion({ isActive, readRms, isBirdsEnabled = true }: AmbientMotionProps): ReactNode {
   const prefersReducedMotion = useRef(typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   if (!isActive || prefersReducedMotion.current) return null;
-  return <AmbientMotionCanvas readRms={readRms} />;
+  return <AmbientMotionCanvas readRms={readRms} isBirdsEnabled={isBirdsEnabled} />;
 }

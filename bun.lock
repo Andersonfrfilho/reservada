@@ -18,6 +18,8 @@
         "@adatechnology/customer-module": "0.1.3",
         "@adatechnology/document-intake": "0.2.0",
         "@adatechnology/email-provider": "0.2.0",
+        "@adatechnology/link-hub-contracts": "0.1.0",
+        "@adatechnology/link-hub-module": "0.1.0",
         "@adatechnology/login-lockout": "0.2.0",
         "@adatechnology/meta-whatsapp-contracts": "0.13.0",
         "@adatechnology/meta-whatsapp-module": "0.16.0",
@@ -59,6 +61,8 @@
         "@adatechnology/customers-ui": "0.2.0",
         "@adatechnology/document-intake": "0.2.0",
         "@adatechnology/image-editor-ui": "0.2.0",
+        "@adatechnology/link-hub-contracts": "0.1.0",
+        "@adatechnology/link-hub-ui": "0.1.0",
         "@adatechnology/meta-whatsapp-contracts": "0.13.0",
         "@adatechnology/notification-client": "0.5.0",
         "@adatechnology/notification-ui": "0.8.0",
@@ -91,6 +95,8 @@
         "@adatechnology/content-contracts": "0.2.0",
         "@adatechnology/content-ui": "0.4.0",
         "@adatechnology/document-intake": "0.2.0",
+        "@adatechnology/link-hub-contracts": "0.1.0",
+        "@adatechnology/link-hub-ui": "0.1.0",
         "@adatechnology/site-preview-ui": "0.1.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
@@ -141,6 +147,12 @@
     "@adatechnology/image-cutout": ["@adatechnology/image-cutout@0.1.0", "", { "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-jYczeZrl/SdgOWGpFSVBwSIeKbRToDo+fj/iugxjmCCARixSlHO/QD2mbrvYsjkIBsQEZxjwx6w4KjGliRB1+g=="],
 
     "@adatechnology/image-editor-ui": ["@adatechnology/image-editor-ui@0.2.0", "", { "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-tMG6r7e02UeimOMtdQEuKIJrZWD+6MOMJn/6WSu7W8C1/x1GuOQvAOPfBX2v1YB0+Q+UY7PpyJE96S200UMsnw=="],
+
+    "@adatechnology/link-hub-contracts": ["@adatechnology/link-hub-contracts@0.1.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-L0wqNCzhhmMAVWh+dq8uglS10wLin8WhVIawlVJ7rvvhB8IR7aAN149zVWjyhZsjWpsxAyjqTuWqQpldFRbqnw=="],
+
+    "@adatechnology/link-hub-module": ["@adatechnology/link-hub-module@0.1.0", "", { "dependencies": { "@adatechnology/link-hub-contracts": "0.1.0", "@adatechnology/module-http": "0.4.0", "zod": "^3.24.1" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <1" } }, "sha512-EydVlj71KzqZGvqT028zRsub0DOZICkNXwIHsG9Y65DZeV2SktGjLzv5jsdYFsa6U/Q9sjNS3t7O//kcVaC+ag=="],
+
+    "@adatechnology/link-hub-ui": ["@adatechnology/link-hub-ui@0.1.0", "", { "dependencies": { "@adatechnology/link-hub-contracts": "0.1.0", "lucide-react": "^1.21.0" }, "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-jUWCiJXTW4jqS8q5R0gLszKa3zK+qCygG/IWsQ4Rqjx0jg9ZHu/h254JfJtlOUHKhYsz9m9sc2xn/7XUBkMlhA=="],
 
     "@adatechnology/logger": ["@adatechnology/logger@0.1.0", "", {}, "sha512-K/xtPWVrY+Dv9ALifkypFevOelyqtF8ky/5X7rHqToCpcGdKjh68nUqVBIf0Y6D0KNZbAiiVmf3bIpUYixLNhA=="],
 
@@ -755,6 +767,10 @@
     "@adatechnology/customer-module/@adatechnology/module-http": ["@adatechnology/module-http@0.2.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-uF4oxjF5EFH6Q9Wzzo1sFGH8EBsViU0Vqgur2Izh569PgoWrZ9SHIWqEriti/tftjKKjSBwYdSoWE2pOQT+1nw=="],
 
     "@adatechnology/customer-module/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
+
+    "@adatechnology/link-hub-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
+
+    "@adatechnology/link-hub-module/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 
     "@adatechnology/meta-graph-core/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { request } from './http';
 
-export type BrandSlot = 'logo' | 'mark' | 'light' | 'favicon';
-export type BrandUrls = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>>;
+export type BrandSlot = 'logo' | 'mark' | 'light' | 'favicon' | 'assistantAvatar';
+export type BrandUrls = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl' | 'assistantAvatarUrl', string | null>>;
 
 export function getBrand(): Promise<BrandUrls> { return request('/settings/brand'); }
 

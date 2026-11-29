@@ -708,6 +708,22 @@ Executada contra a API local (porta 4120, simulador). Uma pergunta opcional nova
 
 Decisão registrada: "bebê" sozinho vale 0 ano sem meses (o robô não insiste nos meses); 12 meses ou mais viram anos.
 
+## Rodada do teste do cliente (2026-11-29, `work/bot-feedback`)
+
+Cobertos por testes automáticos (`botAnythingElse`, `profileComposition`, `botPackageExtras`, `botDateText`, `botCoupon`, `welcomeSticker`, `menuSectionOrder`); a execução ao vivo no simulador/staging fica para a revisão do dono.
+
+| Cenário | Resultado | Observação |
+|---|---|---|
+| saudação simples ("Olá! Que alegria receber você no X. Sou Y, o assistente virtual…"), sem horário, dentro e fora do horário | passou | `botAnythingElse.test.ts` |
+| "queria falar com uma pessoa por favor" (frase, não só a palavra) fora do horário: "Anotei seu pedido… Nosso time responde de segunda a sexta, das 9h às 17h. Como hoje é domingo, retornamos amanhã às 9h." | passou | variáveis `{{horarioFrase}}` e `{{retornoEquipe}}`; dentro do horário vale o texto "Atendente (no horário)" |
+| texto "Para essa composição…" nunca sai com buraco ("O  não…"): `packageName` é atualizado antes do passo e variável vazia não deixa espaço duplo | passou | `tidyText` |
+| composição: 2A=2.100, 2A+1C=2.450, 2A+2C=2.450, 3A=2.550, 4A=2.650 (fixture), 3A+1C=2.625, 3A+2C=2.700, 4A+1C=2.725, 2A+1C+1 bebê=2.450, 2A+pet=2.250 | passou | `profileComposition.test.ts`; resumo do robô em linhas: Casal (2 adultos) / Adulto extra / Criança / Total |
+| "Ver pacotes" para um casal oferece o pacote de casa inteira (6 a 12) com a nota "Acomoda de 6 a 12 pessoas; o valor é o do pacote", e o servidor aceita a reserva só com `allowsSmallerParty` | passou | `botPackageExtras.test.ts` |
+| cartão do pacote: foto de capa com a legenda (nome) antes do cartão; sem foto, só o texto | passou | ação `send_package_photo` |
+| "03 de Janeiro", "3 de janeiro", "dia 3 de jan", "03/01", "3/1/2027", "5 de março" (próxima ocorrência) | passou | `botDateText.test.ts`; meses em pt, en, es, zh |
+| cupom: campanha aberta pergunta "Tem um cupom de desconto?"; Sim pede o código, valida e mostra o valor com desconto; Não segue; código errado oferece outro ou seguir sem; campanha automática mostra o valor com desconto sem perguntar | passou | `botCoupon.test.ts`; a reserva grava o cupom |
+| figurinha com avatar (círculo, fundo próprio, 512×512, ≤100 KB) quando há avatar do assistente | passou | `welcomeSticker.test.ts` |
+
 ## Não executado no simulador (e por quê)
 
 - **Mensagem de localização nativa ("Como chegar") ao vivo:** a empresa da base do simulador não tem localização cadastrada (Painel > Site), então o robô corretamente não envia o pino. O envio, a ordem (depois do botão de link, depois do resumo) e o "sem localização, sem pino" estão cobertos em `botLinksAndLocation.test.ts`, que passa pelo provider real contra a Graph API falsa.

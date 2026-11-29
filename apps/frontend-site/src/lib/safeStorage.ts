@@ -22,3 +22,27 @@ export function removeStorage(key: string): void {
     // storage blocked: nothing was stored
   }
 }
+
+export function readSessionStorage(key: string): string | undefined {
+  try {
+    return window.sessionStorage.getItem(key) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function writeSessionStorage(key: string, value: string): void {
+  try {
+    window.sessionStorage.setItem(key, value);
+  } catch {
+    // storage blocked or full: the draft is simply not kept
+  }
+}
+
+export function removeSessionStorage(key: string): void {
+  try {
+    window.sessionStorage.removeItem(key);
+  } catch {
+    // storage blocked: nothing was stored
+  }
+}

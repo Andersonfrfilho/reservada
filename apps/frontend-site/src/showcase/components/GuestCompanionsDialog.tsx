@@ -5,12 +5,15 @@ import { ApiError, describeError } from '../../api/ApiError';
 import { publicApi } from '../../api/publicApi';
 import type { GuestReservation } from '../../api/types';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useFormDraft, type DraftSplit } from '../../hooks/useFormDraft';
+import { restoreCompanionDocuments, stripCompanionDocuments, type CompanionDocuments } from '../../lib/formDraftSecrets';
 import { t } from '../../i18n/messages';
 import { buildSlotDrafts, draftFromCompanion, slotDraftKey, toCompanionBodies, validateDrafts, type CompanionDraft, type CompanionDraftErrors } from '../../lib/companionDrafts';
 import { describePartyDraft, partyFromReservation } from '../../lib/party';
 import { EMPTY_WELCOME, toWelcomeBody, validateWelcome, welcomeFromBody, type WelcomeDraft, type WelcomeErrors } from '../../lib/welcome';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { CompanionsAccordion } from './CompanionsAccordion';
+import { DraftRestoredNote } from './DraftRestoredNote';
 import { Icon } from './Icon';
 import { AddonFields } from './AddonFields';
 import { WelcomeFields } from './WelcomeFields';
@@ -19,6 +22,8 @@ import { OffersOptIn } from './OffersOptIn';
 type GuestCompanionsDialogProps = { readonly stay: GuestReservation; readonly onClose: () => void; readonly onSaved: () => void };
 
 type LoadState = { readonly status: 'loading' } | { readonly status: 'error'; readonly message: string } | { readonly status: 'ready' };
+
+type GuestDraftState = { readonly typed: readonly CompanionDraft[]; readonly welcome: WelcomeDraft };
 
 const COMPANION_PATH = /^companions\.(\d+)\.(document|phone|name|childAge)$/;
 
@@ -37,6 +42,19 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);
   const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
+  const draftSplit: DraftSplit<GuestDraftState, CompanionDocuments> = {
+    extract: (state) => {
+      const { safe, documents } = stripCompanionDocuments(state.typed);
+      return { safe: { typed: safe, welcome: state.welcome }, secret: documents };
+    },
+    merge: ({ safe, secret }) => ({ typed: restoreCompanionDocuments({ drafts: safe.typed, documents: secret }), welcome: safe.welcome }),
+  };
+  const draft = useFormDraft({
+    key: `guest-companions:${stay.code}`, state: { typed, welcome }, split: draftSplit, isEnabled: load.status === 'ready',
+    onRestore: (stored) => { setTyped(stored.typed); setWelcome(stored.welcome); },
+    onDiscard: () => { setLoad({ status: 'loading' }); setReloadToken((current) => current + 1); },
+  });
   const handleEscape = useCallback(() => onClose(), [onClose]);
   useFocusTrap(dialogRef, handleEscape);
   useScrollLock(true);
@@ -53,7 +71,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
       })
       .catch((error: unknown) => { if (isActive) setLoad({ status: 'error', message: describeError(error) }); });
     return () => { isActive = false; };
-  }, [stay.code]);
+  }, [stay.code, reloadToken]);
 
   function handleScrimClick(event: MouseEvent<HTMLDivElement>): void {
     if (event.target === event.currentTarget) onClose();
@@ -90,6 +108,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
       await publicApi.saveGuestWelcome(stay.code, { ...toWelcomeBody(welcome), offersConsent });
       setTyped(saved.map((companion) => draftFromCompanion({ companion, key: slotDraftKey(companion) })));
       setIsSaved(true);
+      draft.clear();
       onSaved();
     } catch (failure: unknown) {
       if (failure instanceof ApiError) readServerErrors(failure);
@@ -111,6 +130,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
           {load.status === 'error' && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{load.message}</span></p>}
           {load.status === 'ready' && (
             <form className="guest-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
+              <DraftRestoredNote draft={draft} />
               <p className="portal-note"><Icon name="users" /><span>{[t('booking.guestDialog.intro', { code: stay.code, party: describePartyDraft(party, t) }), drafts.length === 0 ? t('booking.guestDialog.noOthers') : t('booking.guestDialog.openEach'), isCompany ? t('booking.guestDialog.companyRule') : t('booking.guestDialog.canEdit')].join(' ')}</span></p>
               <CompanionsAccordion idPrefix="guest" drafts={drafts} errors={errors} isCompany={isCompany} months={party.months} onChange={handleChange} />
               <AddonFields idPrefix="guest" welcome={welcome} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} category={stay.kind} packageId={stay.packageId ?? ''} checkIn={stay.checkIn} />

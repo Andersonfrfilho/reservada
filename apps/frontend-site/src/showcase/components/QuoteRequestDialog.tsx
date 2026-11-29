@@ -14,6 +14,7 @@ import { t } from '../../i18n/messages';
 import { tNodes } from '../../i18n/tNodes';
 import { parseIso, toIso } from '../stayDates';
 import { CompanionsAccordion } from './CompanionsAccordion';
+import { DraftRestoredNote } from './DraftRestoredNote';
 import { AddonFields } from './AddonFields';
 import { WelcomeFields } from './WelcomeFields';
 import { PartyOffersOptIn } from './PartyOffersOptIn';
@@ -32,7 +33,7 @@ export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps
   const form = useQuoteForm({
     kind: request.kind, packageId: request.packageId ?? '', checkIn: request.checkIn ?? '', checkOut: request.checkOut ?? '',
     guestName: '', guestPhone: '', guestEmail: '', notes: '', couponCode: '',
-  }, initialPartyOf(request));
+  }, initialPartyOf(request), `quote:${request.kind}:${request.packageId ?? ''}`);
   const { values, errors } = form;
   const offers = showcase.status === 'ready' ? [...showcase.offers.lodging, ...showcase.offers.event] : [];
   const offer = offers.find((candidate) => candidate.id === values.packageId);
@@ -81,6 +82,7 @@ export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps
                 <h3 className="step-title" tabIndex={-1}>{offer?.title ?? t('reservation.quote.fallbackTitle')}</h3>
                 <p className="portal-note"><Icon name="edit" /><span>{t('reservation.quote.intro')}</span></p>
                 <form className="guest-form" noValidate onSubmit={handleSubmit}>
+                  <DraftRestoredNote draft={form.draft} />
                   <div className="form-field">
                     <DateRangePicker id="quoteDates" label={t(values.kind === 'event' ? 'reservation.quote.eventDates' : 'reservation.common.dates')} isCheckOutOptional={values.kind === 'event'} range={range} blockedDays={blockedDays} isCompact
                       onChange={(next) => { form.setField('checkIn', next.checkIn === undefined ? '' : toIso(next.checkIn)); form.setField('checkOut', next.checkOut === undefined ? '' : toIso(next.checkOut)); }} />

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, useRef, useState } from 'react';
 
+import { useFormDraft, type DraftSplit, type FormDraft } from './useFormDraft';
+
 import { hasAutomaticProfiles, matchProfile } from '../../../api/src/shared/booking/packageBookingRules';
 import type { PackagePricing } from '../../../api/src/shared/booking/packageDetails.types';
 import { ApiError, describeError } from '../api/ApiError';
@@ -9,12 +11,14 @@ import type { ReservationKind } from '../api/types';
 import { useGuest } from '../context/GuestContext';
 import { t } from '../i18n/messages';
 import { normalizeBrazilianDocument } from '../lib/brazilianDocuments';
+import { restoreCompanionDocuments, stripCompanionDocuments, mergeRestored, type CompanionDocuments } from '../lib/formDraftSecrets';
+import { blankGuestOwnData, prefillFromGuest } from '../lib/guestPrefill';
 import type { CompanionDraftErrors } from '../lib/companionDrafts';
 import { DEFAULT_PARTY, toPartyBody, type PartyDraft, type PartyLimits } from '../lib/party';
-import { maskPhone, stripCountryCode } from '../lib/phoneMask';
 import { trackLead } from '../lib/tracking';
 import { validateReservation, type FieldErrors, type ReservationFormValues } from '../lib/reservationValidation';
-import { usePartyCompanions, type PartyCompanionsState } from './usePartyCompanions';
+import { EMPTY_WELCOME } from '../lib/welcome';
+import { usePartyCompanions, type PartyCompanionsDraft, type PartyCompanionsState } from './usePartyCompanions';
 import { useCompanyLookup, type CompanyLookupState } from '../showcase/hooks/useCompanyLookup';
 
 const EMPTY_VALUES: ReservationFormValues = {
@@ -44,7 +48,15 @@ export type SubmitOutcome = 'sent' | 'details' | 'failed';
 
 type InitialValues = Partial<ReservationFormValues> & { readonly party?: PartyDraft };
 
+type ReservationDraftState = { readonly values: ReservationFormValues; readonly party: PartyCompanionsDraft };
+type ReservationDraftSecret = { readonly guestCpf: string; readonly cnpj: string; readonly documents: CompanionDocuments };
+
+// Current wins over the draft for what the visitor asked for now (package, dates) and for the account's own data.
+const PREFER_CURRENT: readonly (keyof ReservationFormValues)[] = ['guestName', 'guestPhone', 'guestEmail', 'packageId', 'checkIn', 'checkOut'];
+
 export type ReservationFormState = {
+  // Kept per mode and package; restored when the same form opens again.
+  readonly draft: FormDraft;
   readonly values: ReservationFormValues;
   readonly errors: FieldErrors;
   readonly isSubmitting: boolean;
@@ -64,7 +76,7 @@ export type ReservationFormState = {
   readonly reset: () => void;
 };
 
-export function useReservationForm(initial: InitialValues = {}): ReservationFormState {
+export function useReservationForm(initial: InitialValues = {}, draftKey = 'booking'): ReservationFormState {
   const { guest, refresh } = useGuest();
   const { party: initialParty, ...initialValues } = initial;
   const [values, setValues] = useState<ReservationFormValues>(() => ({ ...EMPTY_VALUES, ...initialValues }));
@@ -80,13 +92,33 @@ export function useReservationForm(initial: InitialValues = {}): ReservationForm
 
   useEffect(() => {
     if (guest === undefined) return;
-    setValues((current) => ({
-      ...current,
-      guestName: current.guestName === '' ? guest.name : current.guestName,
-      guestEmail: current.guestEmail === '' ? (guest.email ?? '') : current.guestEmail,
-      guestPhone: current.guestPhone === '' ? maskPhone(stripCountryCode(guest.phone)) : current.guestPhone,
-    }));
+    setValues((current) => prefillFromGuest({ values: current, guest }));
   }, [guest]);
+
+  const draftSplit: DraftSplit<ReservationDraftState, ReservationDraftSecret> = {
+    extract: (state) => {
+      const { safe, documents } = stripCompanionDocuments(state.party.typed);
+      const blanked = blankGuestOwnData({ values: state.values, guest });
+      return { safe: { values: { ...blanked, guestCpf: '', cnpj: '', acceptsPrivacy: false }, party: { ...state.party, typed: safe } }, secret: { guestCpf: state.values.guestCpf, cnpj: state.values.cnpj, documents } };
+    },
+    merge: ({ safe, secret }) => ({
+      values: { ...safe.values, guestCpf: secret?.guestCpf ?? '', cnpj: secret?.cnpj ?? '' },
+      party: { ...safe.party, typed: restoreCompanionDocuments({ drafts: safe.party.typed, documents: secret?.documents }) },
+    }),
+  };
+  const draft = useFormDraft({
+    key: draftKey, state: { values, party: partyState.draftState }, split: draftSplit,
+    onRestore: (stored) => {
+      setValues((current) => mergeRestored({ current, stored: stored.values, preferCurrent: PREFER_CURRENT }));
+      const isPartyUntouched = JSON.stringify(partyState.party) === JSON.stringify(DEFAULT_PARTY);
+      partyState.restoreDraftState({ ...stored.party, party: isPartyUntouched ? stored.party.party : partyState.party });
+    },
+    onDiscard: () => {
+      setValues(prefillFromGuest({ values: { ...EMPTY_VALUES, ...initialValues }, guest }));
+      partyState.restoreDraftState({ party: initialParty ?? DEFAULT_PARTY, welcome: EMPTY_WELCOME, typed: [] });
+      setErrors({});
+    },
+  });
 
   function setField<TKey extends keyof ReservationFormValues>(key: TKey, value: ReservationFormValues[TKey]): void {
     setValues((current) => ({ ...current, [key]: value }));
@@ -186,6 +218,7 @@ export function useReservationForm(initial: InitialValues = {}): ReservationForm
       const result = await publicApi.submitReservationRequest(buildBody());
       trackLead();
       setConfirmationCode(result.code);
+      draft.clear();
       await refresh().catch(() => undefined);
       return 'sent';
     } catch (error: unknown) {
@@ -205,6 +238,6 @@ export function useReservationForm(initial: InitialValues = {}): ReservationForm
   }
 
   return {
-    values, errors, isSubmitting, submitError, confirmationCode, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setField, setKind, validateDetails, submit, reset,
+    draft, values, errors, isSubmitting, submitError, confirmationCode, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setField, setKind, validateDetails, submit, reset,
   };
 }

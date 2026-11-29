@@ -21,6 +21,7 @@ import { parseIso, toIso } from '../stayDates';
 import { buildStartRule } from '../packageCalendar';
 import { CouponField } from '../../campaign/CouponField';
 import { CompanionsAccordion } from './CompanionsAccordion';
+import { DraftRestoredNote } from './DraftRestoredNote';
 import { CribSwitch } from './CribSwitch';
 import { AddonFields } from './AddonFields';
 import { WelcomeFields } from './WelcomeFields';
@@ -50,7 +51,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
     kind: request.kind, packageId: request.packageId ?? '', checkIn: request.checkIn ?? '', checkOut: request.checkOut ?? '',
     party: initialPartyOf(request),
     priceOptionKey: requested?.details?.pricing.mode === 'profile' ? requested.details.pricing.profiles[0]?.key ?? '' : '',
-  });
+  }, `booking:${request.kind}:${request.packageId ?? ''}`);
   const { values, errors } = form;
   const [couponPercent, setCouponPercent] = useState<number | undefined>(undefined);
   const range = { checkIn: parseIso(values.checkIn), checkOut: parseIso(values.checkOut) };
@@ -142,6 +143,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   <span>{t('reservation.preReservation.intro')}</span>
                 </p>
                 <form className="guest-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
+                  <DraftRestoredNote draft={form.draft} />
                   <PortalField id="portalPackage" label={t('reservation.preReservation.package')} icon="home" error={undefined}>
                     <SelectMenu id="portalPackage" label={t('reservation.preReservation.package')} value={values.packageId} options={packageOptions} onChange={handlePackageChange} />
                   </PortalField>

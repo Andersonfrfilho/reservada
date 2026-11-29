@@ -12,6 +12,7 @@ import { useShowcase } from '../ShowcaseContext';
 import { t } from '../../i18n/messages';
 import { parseIso, toIso } from '../stayDates';
 import { DateRangePicker } from './DateRangePicker';
+import { DraftRestoredNote } from './DraftRestoredNote';
 import { Icon } from './Icon';
 import { PortalField } from './PortalField';
 import { SelectMenu, type SelectOption } from './SelectMenu';
@@ -78,6 +79,7 @@ export function VisitRequestDialog({ onClose }: { readonly onClose: () => void }
               <>
                 <p className="portal-note"><Icon name="edit" /><span>{t('reservation.visit.intro')}</span></p>
                 <form className="guest-form" noValidate onSubmit={handleSubmit}>
+                  <DraftRestoredNote draft={form.draft} />
                   <PortalField id="visit-guestName" label={t('reservation.common.name')} icon="user" error={errors.guestName}>
                     <input id="visit-guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} onChange={(event) => form.setField('guestName', event.target.value)} />
                   </PortalField>

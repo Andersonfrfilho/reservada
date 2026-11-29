@@ -13,6 +13,7 @@ import { useScrollLock } from '../hooks/useScrollLock';
 import { t } from '../../i18n/messages';
 import { parseIso } from '../stayDates';
 import { DiscardConfirmation } from './DiscardConfirmation';
+import { DraftRestoredNote } from './DraftRestoredNote';
 import { listDraftLines, sumDraft, toOrderLines, type DishDraft } from './DishPicker';
 import { Icon } from './Icon';
 import { TableBookingDishStep, type DishFilter } from './TableBookingDishStep';
@@ -113,6 +114,7 @@ export function TableBookingDialog({ onClose }: TableBookingDialogProps): ReactN
               <div className="checkout-stage is-wide">
                 <h3 className="step-heading" tabIndex={-1} ref={headingRef}>{t(STEP_HEADING_KEYS[step])}</h3>
                 {step === 'table' && <>
+                  <DraftRestoredNote draft={form.draft} />
                   <p className="portal-note"><Icon name="utensils" /><span>{t('table.dialog.requestNote')}</span></p>
                   <TableBookingTableStep form={form} hours={hours} periods={periods} onDateChange={handleDateChange} onTimeChange={handleTimeChange} />
                 </>}

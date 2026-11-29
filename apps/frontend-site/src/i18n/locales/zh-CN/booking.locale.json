@@ -144,5 +144,9 @@
     "remove": "移除{name}",
     "total": "合计",
     "paidOnSite": "到店支付"
+  },
+  "draft": {
+    "restored": "已为您恢复之前填写的内容",
+    "clear": "清除"
   }
 }

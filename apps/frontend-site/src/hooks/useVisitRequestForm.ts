@@ -5,6 +5,7 @@ import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import { todayIso } from '../lib/format';
 import { trackLead } from '../lib/tracking';
+import { useFormDraft, type FormDraft } from './useFormDraft';
 import { validateVisitRequest, type VisitFieldErrors, type VisitFormValues } from '../lib/visitRequestValidation';
 
 const INITIAL: VisitFormValues = {
@@ -12,6 +13,7 @@ const INITIAL: VisitFormValues = {
 };
 
 export type VisitRequestFormState = {
+  readonly draft: FormDraft;
   readonly values: VisitFormValues;
   readonly errors: VisitFieldErrors;
   readonly isSubmitting: boolean;
@@ -28,6 +30,11 @@ export function useVisitRequestForm(blockedDays: ReadonlySet<string>): VisitRequ
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);
   const [confirmationCode, setConfirmationCode] = useState<string | undefined>(undefined);
   const isSending = useRef(false);
+  const draft = useFormDraft({
+    key: 'visit', state: { ...values, acceptsPrivacy: false },
+    onRestore: (stored) => setValues({ ...stored, acceptsPrivacy: false }),
+    onDiscard: () => { setValues(INITIAL); setErrors({}); },
+  });
 
   function setField<TKey extends keyof VisitFormValues>(key: TKey, value: VisitFormValues[TKey]): void {
     setValues((current) => ({ ...current, [key]: value }));
@@ -51,6 +58,7 @@ export function useVisitRequestForm(blockedDays: ReadonlySet<string>): VisitRequ
       });
       trackLead();
       setConfirmationCode(result.code);
+      draft.clear();
     } catch (caught) {
       setSubmitError(describeError(caught));
     } finally {
@@ -59,5 +67,5 @@ export function useVisitRequestForm(blockedDays: ReadonlySet<string>): VisitRequ
     }
   }
 
-  return { values, errors, isSubmitting, submitError, confirmationCode, setField, submit };
+  return { draft, values, errors, isSubmitting, submitError, confirmationCode, setField, submit };
 }

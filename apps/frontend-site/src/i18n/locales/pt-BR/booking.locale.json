@@ -144,5 +144,9 @@
     "remove": "Remover {name}",
     "total": "Total",
     "paidOnSite": "pago no local"
+  },
+  "draft": {
+    "restored": "Recuperamos o que você tinha preenchido",
+    "clear": "Limpar"
   }
 }

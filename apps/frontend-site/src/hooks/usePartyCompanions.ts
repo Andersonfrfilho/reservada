@@ -7,7 +7,12 @@ import type { GuestCompanionBody } from '../api/types';
 import { t } from '../i18n/messages';
 import { EMPTY_WELCOME, toWelcomeBody, validateWelcome, type WelcomeBody, type WelcomeDraft, type WelcomeErrors } from '../lib/welcome';
 
+// What the form keeps as a draft: who comes and what was typed about each person (consent is never part of it).
+export type PartyCompanionsDraft = { readonly party: PartyDraft; readonly welcome: WelcomeDraft; readonly typed: readonly CompanionDraft[] };
+
 export type PartyCompanionsState = {
+  readonly draftState: PartyCompanionsDraft;
+  readonly restoreDraftState: (draft: PartyCompanionsDraft) => void;
   readonly party: PartyDraft;
   readonly welcome: WelcomeDraft;
   readonly welcomeErrors: WelcomeErrors;
@@ -63,6 +68,12 @@ export function usePartyCompanions(initial: PartyDraft): PartyCompanionsState {
     return Object.keys(foundParty).length === 0 && Object.keys(foundCompanions).length === 0 && Object.keys(foundWelcome).length === 0;
   }
 
+  function restoreDraftState(draft: PartyCompanionsDraft): void {
+    setPartyState(draft.party);
+    setWelcomeState(draft.welcome);
+    setTyped(draft.typed);
+  }
+
   function reset(): void {
     setTyped([]);
     setWelcomeState(EMPTY_WELCOME);
@@ -73,6 +84,7 @@ export function usePartyCompanions(initial: PartyDraft): PartyCompanionsState {
   }
 
   return {
+    draftState: { party, welcome, typed }, restoreDraftState,
     party, welcome, welcomeErrors, setWelcome: (next) => { setWelcomeState(next); setWelcomeErrors({}); }, welcomeBody: () => toWelcomeBody(welcome), offersConsent, setOffersConsent, offersBody: () => (offersConsent ? { offersConsent: true } : {}), drafts, partyErrors, companionErrors, setParty, setDrafts, setCompanionErrors, setPartyErrors, validate, reset,
     toBodies: (isCompany) => toCompanionBodies({ drafts, isCompany }),
   };

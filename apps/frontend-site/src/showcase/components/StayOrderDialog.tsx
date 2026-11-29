@@ -5,6 +5,7 @@ import { describeError } from '../../api/ApiError';
 import { publicApi } from '../../api/publicApi';
 import type { GuestReservation, SiteBookingResult } from '../../api/types';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { MAXIMUM_TABLE_PEOPLE } from '../../lib/tableBookingValidation';
 import { describeOpenIntervals, isClosedOn, listTimeSlots } from '../../lib/tableHours';
 import { useBusinessHours } from '../hooks/useBusinessHours';
@@ -15,6 +16,7 @@ import { t } from '../../i18n/messages';
 import { formatBrl } from '../buildOffers';
 import { chosenMinimumAge, DishPicker, sumDraft, toOrderLines, type DishDraft } from './DishPicker';
 import { BirthDateInput } from './BirthDateInput';
+import { DraftRestoredNote } from './DraftRestoredNote';
 import { Icon } from './Icon';
 import { PortalField } from './PortalField';
 import { SelectMenu } from './SelectMenu';
@@ -48,6 +50,19 @@ export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactN
   const [birthDate, setBirthDate] = useState('');
   const minimumAge = menu.status === 'ready' ? chosenMinimumAge({ draft, menu: menu.menu }) : undefined;
   const total = menu.status === 'ready' ? sumDraft({ draft, menu: menu.menu }) : 0;
+  const formDraft = useFormDraft({
+    key: `stay-order:${stay.code}`,
+    state: { isoDate, time, people, notes, dishes: draft, birthDate },
+    onRestore: (stored) => {
+      setDate(parseIso(stored.isoDate));
+      setTime(stored.time);
+      setPeople(stored.people);
+      setNotes(stored.notes);
+      setDraft(stored.dishes);
+      setBirthDate(stored.birthDate);
+    },
+    onDiscard: () => { setDate(stayDays.length === 1 ? stayDays[0] : undefined); setTime(''); setPeople(2); setNotes(''); setDraft({}); setBirthDate(''); },
+  });
   const handleEscape = useCallback(() => onClose(), [onClose]);
   useFocusTrap(dialogRef, handleEscape);
   useScrollLock(true);
@@ -74,7 +89,9 @@ export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactN
     setIsSubmitting(true);
     setError(undefined);
     try {
-      setResult(await publicApi.submitStayOrder({ reservationCode: stay.code, date: isoDate, time, people, notes: notes.trim(), items, ...(minimumAge !== undefined && birthDate !== '' ? { birthDate } : {}) }));
+      const placed = await publicApi.submitStayOrder({ reservationCode: stay.code, date: isoDate, time, people, notes: notes.trim(), items, ...(minimumAge !== undefined && birthDate !== '' ? { birthDate } : {}) });
+      setResult(placed);
+      formDraft.clear();
     } catch (failure: unknown) {
       setError(describeError(failure));
     } finally {
@@ -105,6 +122,7 @@ export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactN
               </div>
             ) : (
               <>
+                <DraftRestoredNote draft={formDraft} />
                 <p className="portal-note"><Icon name="utensils" /><span>{t('reservation.stayOrder.intro', { code: stay.code })}</span></p>
                 <div className="guest-form order-fields">
                   <div className="form-field order-day">

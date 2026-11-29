@@ -144,5 +144,9 @@
     "remove": "Remove {name}",
     "total": "Total",
     "paidOnSite": "paid on site"
+  },
+  "draft": {
+    "restored": "We restored what you had filled in",
+    "clear": "Clear"
   }
 }

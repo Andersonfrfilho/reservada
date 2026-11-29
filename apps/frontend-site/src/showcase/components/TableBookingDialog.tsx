@@ -10,6 +10,7 @@ import { listTimePeriods } from '../../lib/tableHours';
 import { useBusinessHours } from '../hooks/useBusinessHours';
 import { useDishMenu } from '../hooks/useDishMenu';
 import { useScrollLock } from '../hooks/useScrollLock';
+import { t } from '../../i18n/messages';
 import { parseIso } from '../stayDates';
 import { DiscardConfirmation } from './DiscardConfirmation';
 import { listDraftLines, sumDraft, toOrderLines, type DishDraft } from './DishPicker';
@@ -23,7 +24,7 @@ import { TableBookingTableStep } from './TableBookingTableStep';
 
 type TableBookingDialogProps = { readonly onClose: () => void };
 
-const STEP_HEADINGS = { table: 'Mesa', dishes: 'Pratos (opcional)', review: 'Revisar e confirmar' } as const;
+const STEP_HEADING_KEYS = { table: 'table.dialog.stepTable', dishes: 'table.dialog.stepDishes', review: 'table.dialog.stepReview' } as const;
 const EMPTY_FILTER: DishFilter = { query: '', sectionName: '' };
 
 // Stepped table booking: the table and who books, optional dishes, then a review. Server validation is unchanged.
@@ -100,8 +101,8 @@ export function TableBookingDialog({ onClose }: TableBookingDialogProps): ReactN
     <div className="checkout-scrim" onClick={handleScrimClick}>
       <div className="checkout portal-dialog order-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" ref={dialogRef} tabIndex={-1}>
         <header className="checkout-head">
-          <h2 id="portalDialogTitle">Reservar mesa</h2>
-          <button type="button" className="icon-button" aria-label="Fechar" onClick={requestClose}><Icon name="x" /></button>
+          <h2 id="portalDialogTitle">{t('table.dialog.title')}</h2>
+          <button type="button" className="icon-button" aria-label={t('table.dialog.close')} onClick={requestClose}><Icon name="x" /></button>
         </header>
         {result !== undefined ? (
           <div className="checkout-body"><div className="checkout-stage"><TableBookingSuccess result={result} date={date} time={values.time} partyLabel={describePartyDraft(form.partyState.party)} onClose={onClose} /></div></div>
@@ -110,9 +111,9 @@ export function TableBookingDialog({ onClose }: TableBookingDialogProps): ReactN
             <TableBookingProgress step={step} />
             <div className="checkout-body" ref={bodyRef}>
               <div className="checkout-stage is-wide">
-                <h3 className="step-heading" tabIndex={-1} ref={headingRef}>{STEP_HEADINGS[step]}</h3>
+                <h3 className="step-heading" tabIndex={-1} ref={headingRef}>{t(STEP_HEADING_KEYS[step])}</h3>
                 {step === 'table' && <>
-                  <p className="portal-note"><Icon name="utensils" /><span>É um pedido de mesa: a equipe confirma, e você acompanha na Área do hóspede. Nenhum pagamento é feito aqui.</span></p>
+                  <p className="portal-note"><Icon name="utensils" /><span>{t('table.dialog.requestNote')}</span></p>
                   <TableBookingTableStep form={form} hours={hours} periods={periods} onDateChange={handleDateChange} onTimeChange={handleTimeChange} />
                 </>}
                 {step === 'dishes' && <TableBookingDishStep menu={menu} draft={draft} lines={lines} totalCents={totalCents} filter={filter} isSummaryOpen={isSummaryOpen} onFilterChange={setFilter} onDraftChange={setDraft} onSummaryToggle={() => setIsSummaryOpen((current) => !current)} />}

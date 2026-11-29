@@ -12,7 +12,10 @@ const IMPORT_IP = 'tenant-import';
 // The headquarters (first unit) supplies hours, location and WhatsApp when it declares them; branches wait for their own spec.
 export function resolveHeadquarters(tenant: TenantFile): { readonly businessHours: BusinessHoursEntry[]; readonly siteSettings: SiteSettings } {
   const headquarters = tenant.units[0];
-  const { siteSettings } = tenant;
+  // `audioFile` is a path inside the pack: the media step stores the file and keeps only its id.
+  const { ambientSound, ...packSettings } = tenant.siteSettings;
+  const { audioFile: _audioFile, ...storedAmbientSound } = ambientSound ?? { isEnabled: false };
+  const siteSettings: SiteSettings = { ...packSettings, ...(ambientSound ? { ambientSound: storedAmbientSound } : {}) };
   const location = headquarters?.location ?? siteSettings.location;
   return {
     businessHours: headquarters?.businessHours ?? tenant.businessHours,
@@ -29,8 +32,9 @@ function sameJson(left: unknown, right: unknown): boolean {
 }
 
 function withoutMedia(settings: SiteSettings): unknown {
-  const { brand: _brand, theme: _theme, heroPhotoIds: _hero, galleryPhotoIds: _gallery, restaurantPhotoIds: _restaurant, ...rest } = settings;
-  return rest;
+  const { brand: _brand, theme: _theme, heroPhotoIds: _hero, galleryPhotoIds: _gallery, restaurantPhotoIds: _restaurant, ambientSound, ...rest } = settings;
+  const { audioId: _audioId, ...ambientWithoutAudio } = ambientSound ?? { isEnabled: false };
+  return ambientSound && Object.keys(ambientWithoutAudio).some((key) => key !== 'isEnabled' || ambientWithoutAudio.isEnabled) ? { ...rest, ambientSound: ambientWithoutAudio } : rest;
 }
 
 // Creates the tenant, or aligns the existing one found by slug; the media ids it already has are kept (the media step handles them).

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { BrandMediaIds, SiteSettings } from '@/infra/database/schema';
+import { withAudioId } from '@/modules/media/ambientAudio';
 import type { TenantMediaStore } from '@/modules/media/tenantMedia.store';
 
 import { tally, type SyncContext } from './tenantPack.types';
@@ -21,7 +22,7 @@ export function mediaIdOfUrl(url: string | null | undefined): string | undefined
   return url?.match(MEDIA_URL_PATTERN)?.[1];
 }
 
-// Brand slots and the hero/gallery lists: an image identical to the stored one is left alone, anything else is replaced in one locked change.
+// Brand slots, the ambient audio and the hero/gallery lists: an image identical to the stored one is left alone, anything else is replaced in one locked change.
 export async function syncTenantMedia(context: SyncContext): Promise<void> {
   const { tenant, images } = context.pack;
   const { tenantsService, mediaStore } = context.services;
@@ -35,6 +36,12 @@ export async function syncTenantMedia(context: SyncContext): Promise<void> {
     tally(context, 'brand', isSame ? 'unchanged' : stored?.brand?.[key] ? 'updated' : 'created');
     return isSame ? undefined : { key, bytes };
   }))).flatMap((change) => (change ? [change] : []));
+  const audioPath = tenant.siteSettings.ambientSound?.audioFile;
+  const audioBytes = audioPath ? images.get(audioPath) : undefined;
+  const storedAudioId = stored?.ambientSound?.audioId;
+  const isAudioSame = audioBytes !== undefined && context.tenantId !== undefined && await sameBytes({ ...base, mediaId: storedAudioId, bytes: audioBytes });
+  if (audioBytes) tally(context, 'brand', isAudioSame ? 'unchanged' : storedAudioId ? 'updated' : 'created');
+  const audioChange = audioBytes && !isAudioSame ? audioBytes : undefined;
   const photoChanges = (await Promise.all((['hero', 'gallery', 'restaurant'] as const).map(async (kind) => {
     const key = PHOTO_KEYS[kind];
     const desired = tenant.photos[kind].flatMap((path) => { const bytes = images.get(path); return bytes ? [bytes] : []; });
@@ -47,7 +54,7 @@ export async function syncTenantMedia(context: SyncContext): Promise<void> {
     if (storedIds.length > desired.length) tally(context, 'photos', 'removed', storedIds.length - desired.length);
     return isSame ? undefined : { key, desired };
   }))).flatMap((change) => (change ? [change] : []));
-  if (context.isDryRun || !context.tenantId || (brandChanges.length === 0 && photoChanges.length === 0)) return;
+  if (context.isDryRun || !context.tenantId || (brandChanges.length === 0 && photoChanges.length === 0 && !audioChange)) return;
   await tenantsService.mutateSiteSettings({
     tenantId: context.tenantId, actorId: undefined, ip: MEDIA_IMPORT_IP,
     mutate: async (current, executor) => {
@@ -64,7 +71,12 @@ export async function syncTenantMedia(context: SyncContext): Promise<void> {
         await Promise.all((current[change.key] ?? []).map((mediaId) => mediaStore.remove({ tenantId, mediaId, executor })));
         next[change.key] = ids;
       }
-      return { ...next, ...(brandChanges.length > 0 ? { brand } : {}) };
+      const withBrand = { ...next, ...(brandChanges.length > 0 ? { brand } : {}) };
+      if (!audioChange) return withBrand;
+      const previousAudioId = current.ambientSound?.audioId;
+      const audioId = (await mediaStore.save({ tenantId, bytes: audioChange, isAudio: true, executor })).id;
+      if (previousAudioId) await mediaStore.remove({ tenantId, mediaId: previousAudioId, executor });
+      return withAudioId({ settings: withBrand, audioId });
     },
   });
 }

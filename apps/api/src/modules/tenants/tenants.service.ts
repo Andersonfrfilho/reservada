@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { tenants, type Announcement, type BusinessException, type BusinessHoursEntry, type SiteSettings, type AboutPage } from '@/infra/database/schema';
+import { withAudioId } from '@/modules/media/ambientAudio';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit, type AuditAction } from '@/modules/staff/shared/audit';
 import { NotFoundError } from '@/shared/errors/AppError';
 import { readLocalClock } from '@/shared/time/dates';
@@ -69,8 +70,8 @@ export class TenantsService {
     return this.mutateSiteSettings({
       ...params,
       // A body without `about` (older panels, other clients) keeps the stored page; the Site form sends it.
-      mutate: async ({ brand, theme, themePresets, heroPhotoIds, galleryPhotoIds, restaurantPhotoIds, reviewUrl, about, menuNotice, legalPages }) => ({
-        ...params.settings, ...(legalPages ? { legalPages } : {}), ...(reviewUrl ? { reviewUrl } : {}), ...(about && !params.settings.about ? { about } : {}), ...(menuNotice && !params.settings.menuNotice ? { menuNotice } : {}), ...(themePresets && !params.settings.themePresets ? { themePresets } : {}), ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}), ...(restaurantPhotoIds ? { restaurantPhotoIds } : {}),
+      mutate: async ({ brand, theme, themePresets, heroPhotoIds, galleryPhotoIds, restaurantPhotoIds, reviewUrl, about, menuNotice, legalPages, ambientSound }) => ({
+        ...(ambientSound?.audioId ? withAudioId({ settings: params.settings, audioId: ambientSound.audioId }) : params.settings), ...(legalPages ? { legalPages } : {}), ...(reviewUrl ? { reviewUrl } : {}), ...(about && !params.settings.about ? { about } : {}), ...(menuNotice && !params.settings.menuNotice ? { menuNotice } : {}), ...(themePresets && !params.settings.themePresets ? { themePresets } : {}), ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}), ...(restaurantPhotoIds ? { restaurantPhotoIds } : {}),
       }),
     });
   }
@@ -87,8 +88,8 @@ export class TenantsService {
     await this.database.transaction(async (transaction) => {
       const [row] = await transaction.select({ siteSettings: tenants.siteSettings }).from(tenants).where(eq(tenants.id, params.tenantId)).for('update');
       if (!row) throw new NotFoundError('Estabelecimento');
-      const { brand, theme, themePresets, heroPhotoIds, galleryPhotoIds, restaurantPhotoIds, reviewUrl, about, legalPages } = row.siteSettings;
-      const siteSettings = { ...params.siteSettings, ...(legalPages ? { legalPages } : {}), ...(reviewUrl && !params.siteSettings.reviewUrl ? { reviewUrl } : {}), ...(about && !params.siteSettings.about ? { about } : {}), ...(themePresets && !params.siteSettings.themePresets ? { themePresets } : {}), ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}), ...(restaurantPhotoIds ? { restaurantPhotoIds } : {}) };
+      const { brand, theme, themePresets, heroPhotoIds, galleryPhotoIds, restaurantPhotoIds, reviewUrl, about, legalPages, ambientSound } = row.siteSettings;
+      const siteSettings = { ...(ambientSound?.audioId ? withAudioId({ settings: params.siteSettings, audioId: ambientSound.audioId }) : params.siteSettings), ...(legalPages ? { legalPages } : {}), ...(reviewUrl && !params.siteSettings.reviewUrl ? { reviewUrl } : {}), ...(about && !params.siteSettings.about ? { about } : {}), ...(themePresets && !params.siteSettings.themePresets ? { themePresets } : {}), ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}), ...(restaurantPhotoIds ? { restaurantPhotoIds } : {}) };
       await transaction.update(tenants).set({
         name: params.name, timezone: params.timezone, siteSettings, updatedAt: new Date(),
         businessHours: [...params.businessHours].sort((left, right) => left.weekday - right.weekday || left.opensAt.localeCompare(right.opensAt)),

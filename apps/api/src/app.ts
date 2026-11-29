@@ -47,6 +47,8 @@ import { buildDashboardRoutes } from '@/modules/dashboard/dashboard.routes';
 import { DashboardService } from '@/modules/dashboard/dashboard.service';
 import { BrandService } from '@/modules/media/brand.service';
 import { buildBrandRoutes } from '@/modules/media/brand.routes';
+import { AmbientAudioService } from '@/modules/media/ambientAudio.service';
+import { buildAmbientAudioRoutes } from '@/modules/media/ambientAudio.routes';
 import { buildPhotosRoutes } from '@/modules/media/photos.routes';
 import { DatabaseMediaVersionsStore } from '@/modules/media/mediaVersions.store';
 import { SitePhotosService } from '@/modules/media/sitePhotos.service';
@@ -332,6 +334,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildCompanyRoutes({ companyService, certificateService }),
     ...buildMediaRoutes({ tenantsService, mediaStore }),
     ...buildPhotosRoutes({ sitePhotosService }),
+    ...buildAmbientAudioRoutes({ ambientAudioService: new AmbientAudioService(tenantsService, mediaStore) }),
     ...buildBrandRoutes({ brandService: new BrandService(tenantsService, mediaStore, params.onFaviconChanged) }),
     ...buildShowcaseRoutes(catalogDependencies),
     ...buildCustomerSearchRoutes({ database, customers }),

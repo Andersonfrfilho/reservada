@@ -21,7 +21,8 @@ import { createApplication } from './app';
 
 const logger = createLogger('main');
 const SHUTDOWN_TIMEOUT_MS = 10_000;
-const MAXIMUM_REQUEST_BODY_BYTES = 4 * 1024 * 1024;
+// 9 MB: the 8 MB ambient audio plus the multipart envelope; every other route is capped lower by its own check.
+const MAXIMUM_REQUEST_BODY_BYTES = 9 * 1024 * 1024;
 
 const REPOSITORY_ROOT = environment.STATIC_ROOT ?? resolve(import.meta.dir, '../../..');
 

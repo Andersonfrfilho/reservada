@@ -37,7 +37,7 @@ export class TenantPackInvalidError extends DomainError {
   }
 }
 
-type ImageUse = { readonly file: string; readonly path: string; readonly allowVector: boolean };
+type ImageUse = { readonly file: string; readonly path: string; readonly allowVector: boolean; readonly isAudio?: boolean };
 
 // Reads and validates the whole pack, collecting every problem before failing (nothing is written by the reader).
 export async function readTenantPack(params: { readonly directory: string; readonly publicBaseUrl: string }): Promise<TenantPack> {
@@ -109,7 +109,9 @@ function mergeLegacyNewsPost(params: { readonly tenant: TenantFile; readonly new
 
 function listImageUses(pack: { readonly tenant: TenantFile; readonly packages: PackageFile; readonly news: NewsFile }): ImageUse[] {
   const { brand, photos } = pack.tenant;
+  const audioFile = pack.tenant.siteSettings.ambientSound?.audioFile;
   return [
+    ...(audioFile ? [{ file: 'tenant.json siteSettings.ambientSound.audioFile', path: audioFile, allowVector: false, isAudio: true }] : []),
     ...Object.entries(brand).flatMap(([slot, path]) => (path ? [{ file: `tenant.json brand.${slot}`, path, allowVector: true }] : [])),
     ...photos.hero.map((path) => ({ file: 'tenant.json photos.hero', path, allowVector: false })),
     ...photos.gallery.map((path) => ({ file: 'tenant.json photos.gallery', path, allowVector: false })),
@@ -126,14 +128,14 @@ async function readImages(params: { readonly root: string; readonly uses: readon
     const absolute = join(params.root, use.path);
     const isInside = !isAbsolute(use.path) && existsSync(absolute) && !relative(params.root, realpathSync(absolute)).startsWith('..');
     if (!isInside) {
-      params.issues.push({ file: use.file, message: `Imagem "${use.path}" não encontrada dentro do pacote` });
+      params.issues.push({ file: use.file, message: `Arquivo "${use.path}" não encontrado dentro do pacote` });
       continue;
     }
     const bytes = new Uint8Array(await Bun.file(absolute).arrayBuffer());
     try {
-      images.set(use.path, classifyTenantMedia({ bytes, allowVector: use.allowVector }).bytes);
+      images.set(use.path, classifyTenantMedia({ bytes, allowVector: use.allowVector, isAudio: use.isAudio === true }).bytes);
     } catch (error) {
-      params.issues.push({ file: use.file, message: `Imagem "${use.path}": ${error instanceof Error ? error.message : 'recusada'}` });
+      params.issues.push({ file: use.file, message: `Arquivo "${use.path}": ${error instanceof Error ? error.message : 'recusada'}` });
     }
   }
   return images;

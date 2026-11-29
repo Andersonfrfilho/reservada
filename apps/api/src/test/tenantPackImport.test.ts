@@ -257,6 +257,48 @@ describe('T3.1 tenant-pack/v1 import', () => {
     expect(second.report.theme.updated).toBe(0);
   });
 
+  test('the pack stores its own ambient audio by bytes: idempotent, replaced only when the file changes, and the path never reaches the settings', async () => {
+    const base = tenant();
+    const tenantWithAudio = (audioFile: string) => tenant({ siteSettings: { ...base.siteSettings, ambientSound: { isEnabled: true, audioFile } } });
+    const tone = (seed: number) => Buffer.concat([Buffer.from('ID3\u0003\u0000\u0000'), Buffer.alloc(512, seed)]);
+    await mkdir(join(directory, 'audio'), { recursive: true });
+    await writeFile(join(directory, 'audio/ambient.mp3'), tone(1));
+    await writeFile(join(directory, 'tenant.json'), JSON.stringify(tenantWithAudio('audio/ambient.mp3')));
+    const tenantsService = new TenantsService(database);
+    const tenantId = (await tenantsService.findBySlug(SLUG)).id;
+    const imagesBefore = await imageCount(tenantId);
+
+    const first = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(first.report.brand.created).toBe(1);
+    const stored = (await tenantsService.findBySlug(SLUG)).siteSettings.ambientSound;
+    expect(stored).toEqual({ isEnabled: true, audioId: expect.any(String) });
+    expect(await imageCount(tenantId)).toBe(imagesBefore + 1);
+
+    const second = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect([second.report.brand.unchanged, second.report.brand.created, second.report.brand.updated]).toEqual([2, 0, 0]);
+    expect((await tenantsService.findBySlug(SLUG)).siteSettings.ambientSound?.audioId).toBe(stored?.audioId);
+    expect(await imageCount(tenantId)).toBe(imagesBefore + 1);
+
+    await writeFile(join(directory, 'audio/ambient.mp3'), tone(2));
+    const third = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(third.report.brand.updated).toBe(1);
+    const replaced = (await tenantsService.findBySlug(SLUG)).siteSettings.ambientSound;
+    expect(replaced?.audioId).not.toBe(stored?.audioId);
+    expect(await imageCount(tenantId)).toBe(imagesBefore + 1);
+  });
+
+  test('an ambient audio that is not audio, or sits outside brand/ and audio/, refuses the whole pack', async () => {
+    const base = tenant();
+    await writeFile(join(directory, 'audio/fake.mp3'), Buffer.from(RED_PIXEL, 'base64'));
+    const attempt = async (audioFile: string) => {
+      await writeFile(join(directory, 'tenant.json'), JSON.stringify(tenant({ siteSettings: { ...base.siteSettings, ambientSound: { isEnabled: true, audioFile } } })));
+      return importer.import({ directory, isDryRun: true, owner: OWNER }).then(() => undefined, (error: unknown) => error);
+    };
+    expect(await attempt('audio/fake.mp3')).toBeInstanceOf(TenantPackInvalidError);
+    expect(await attempt('photos/hero.png')).toBeInstanceOf(TenantPackInvalidError);
+    expect(await attempt('audio/../tenant.json')).toBeInstanceOf(TenantPackInvalidError);
+  });
+
   test('an invalid pack is refused with every problem at once and nothing is written', async () => {
     const broken = await mkdtemp(join(tmpdir(), 'tenant-pack-bad-'));
     try {

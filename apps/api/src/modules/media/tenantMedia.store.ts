@@ -7,6 +7,7 @@ import { MAXIMUM_PHOTO_BYTES, PhotoTooLargeError, PhotoTypeNotAllowedError, dete
 import { DomainError } from '@/shared/errors/AppError';
 import { ERROR_CODES } from '@/shared/errors/codes';
 
+import { classifyAmbientAudio } from './ambientAudio';
 import { MAXIMUM_IMAGE_PIXELS, MAXIMUM_IMAGE_SIDE, isWithinImageLimits, readImageDimensions } from './imageDimensions';
 import { MAXIMUM_BRAND_ELEMENTS, sanitizeSvg } from './svgSafety';
 
@@ -30,7 +31,7 @@ export class ImageDimensionsNotAllowedError extends DomainError {
 
 export type TenantMedia = { readonly bytes: Buffer; readonly mime: string };
 
-export type SaveTenantMediaParams = { readonly tenantId: string; readonly bytes: Uint8Array; readonly allowVector?: boolean; readonly executor?: DatabaseExecutor };
+export type SaveTenantMediaParams = { readonly tenantId: string; readonly bytes: Uint8Array; readonly allowVector?: boolean; readonly isAudio?: boolean; readonly executor?: DatabaseExecutor };
 export type TenantMediaLookup = { readonly tenantId: string; readonly mediaId: string; readonly executor?: DatabaseExecutor };
 
 // Port: where a company's brand and photos live. Swapping the bytea table for object storage only changes the adapter.
@@ -62,8 +63,9 @@ export class DatabaseTenantMediaStore implements TenantMediaStore {
   }
 }
 
-// The type comes from the bytes, never from the filename or the declared content type; SVG only when the caller allows it and it passes the allowlist.
-export function classifyTenantMedia(params: Pick<SaveTenantMediaParams, 'bytes' | 'allowVector'>): { readonly mime: string; readonly bytes: Uint8Array } {
+// The type comes from the bytes, never from the filename or the declared content type; audio only when the caller asks for it (it then accepts nothing else); SVG only when the caller allows it and it passes the allowlist.
+export function classifyTenantMedia(params: Pick<SaveTenantMediaParams, 'bytes' | 'allowVector' | 'isAudio'>): { readonly mime: string; readonly bytes: Uint8Array } {
+  if (params.isAudio) return classifyAmbientAudio(params.bytes);
   const raster = detectImageMime(params.bytes);
   if (raster) {
     if (params.bytes.byteLength > MAXIMUM_PHOTO_BYTES) throw new PhotoTooLargeError();

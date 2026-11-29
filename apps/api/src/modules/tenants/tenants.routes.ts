@@ -2,12 +2,13 @@
 import { z } from 'zod';
 
 import type { AppEnvironment } from '@/config/environment';
-import type { SiteSettings } from '@/infra/database/schema';
+import type { AmbientSoundSettings, SiteSettings } from '@/infra/database/schema';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import type { PackagesService } from '@/modules/catalog/packages.service';
 import { buildPublicTheme } from '@/modules/company/companyTheme';
 import { buildPublicThemePresets, themePresetsSchema } from '@/modules/company/themePresets';
+import { buildAmbientAudioUrl } from '@/modules/media/ambientAudio';
 import { buildBrandUrls } from '@/modules/media/brand.service';
 import type { SitePhotosService } from '@/modules/media/sitePhotos.service';
 import { isPublicTableBookingEnabled } from '@/modules/reservations/tableBookingHours';
@@ -68,7 +69,7 @@ export const staySchema = z.object({
   notice: z.string().trim().max(600).default(''),
 });
 
-export const ambientSoundSchema = z.object({ isEnabled: z.boolean().default(false), isAnimated: z.boolean().optional() });
+export const ambientSoundSchema = z.object({ isEnabled: z.boolean().default(false), isAnimated: z.boolean().optional(), startsAutomatically: z.boolean().optional() });
 
 export const eventSpaceSchema = z.object({ hours: z.string().trim().max(160).default('') });
 
@@ -131,8 +132,15 @@ export const siteSettingsSchema = z.object({
   location: locationSchema.optional(),
 });
 
+// The stored media id never leaves the API: the site gets the URL of the track (null = play the generated sound).
+function buildPublicAmbientSound(params: { readonly settings: AmbientSoundSettings; readonly slug: string }) {
+  const { audioId, ...rest } = params.settings;
+  return { ...rest, audioUrl: buildAmbientAudioUrl({ slug: params.slug, audioId }) };
+}
+
 // Blocks the company did not fill come out empty, so the site can hide them.
-function publicPresentation(settings: SiteSettings): Pick<Required<SiteSettings>, 'restaurant' | 'values' | 'heroHighlights' | 'stay' | 'eventSpace' | 'about' | 'ambientSound' | 'menuNotice' | 'tableBooking'> {
+function publicPresentation(params: { readonly settings: SiteSettings; readonly slug: string }) {
+  const { settings, slug } = params;
   return {
     about: settings.about?.isEnabled === true ? settings.about : { isEnabled: false, title: '', summary: '', body: '' },
     restaurant: settings.restaurant ?? restaurantSchema.parse({}),
@@ -140,7 +148,7 @@ function publicPresentation(settings: SiteSettings): Pick<Required<SiteSettings>
     heroHighlights: settings.heroHighlights ?? [],
     stay: settings.stay ?? staySchema.parse({}),
     eventSpace: settings.eventSpace ?? eventSpaceSchema.parse({}),
-    ambientSound: settings.ambientSound ?? ambientSoundSchema.parse({}),
+    ambientSound: buildPublicAmbientSound({ settings: settings.ambientSound ?? ambientSoundSchema.parse({}), slug }),
     menuNotice: settings.menuNotice?.isEnabled === true ? settings.menuNotice : menuNoticeSchema.parse({}),
     tableBooking: { slots: settings.tableBooking?.slots ?? [], isPublicEnabled: isPublicTableBookingEnabled(settings) },
   };
@@ -186,7 +194,7 @@ export async function buildPublicSitePayload(params: { readonly tenant: Tenant; 
     id: item.id, name: item.name, priceCents: item.priceCents, priceNote: item.priceNote, includes: item.includes, capacity: item.capacity,
   }));
   const { socialLinks, metaPixelId, googleTagId, googleTagManagerId = '', location, tagline = '', cityLabel = '', regionLabel = '' } = tenant.siteSettings;
-  const presentation = publicPresentation(tenant.siteSettings);
+  const presentation = publicPresentation({ settings: tenant.siteSettings, slug: tenant.slug });
   const sitePhotos = await sitePhotosService.describe({ tenantId: tenant.id, slug: tenant.slug, settings: tenant.siteSettings });
   return {
     name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), themePresets: buildPublicThemePresets({ presets: tenant.siteSettings.themePresets, isProduction: publicEnvironment === 'production' }), socialLinks, metaPixelId, googleTagId, googleTagManagerId,

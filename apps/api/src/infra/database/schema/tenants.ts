@@ -87,7 +87,9 @@ export type StayPresentation = { readonly checkIn: string; readonly checkOut: st
 
 // Soft nature ambience on the site: off until the company turns it on, and the visitor still has to press play.
 // isAnimated: the page also moves with the sound (petals/fireflies); a missing value means on.
-export type AmbientSoundSettings = { readonly isEnabled: boolean; readonly isAnimated?: boolean | undefined };
+// startsAutomatically: the site starts the sound softly at the visitor's first gesture (never before; a visitor who paused is left alone).
+// audioId: the company's own ambient track (media store id); without it the site plays the generated sound.
+export type AmbientSoundSettings = { readonly isEnabled: boolean; readonly isAnimated?: boolean | undefined; readonly startsAutomatically?: boolean | undefined; readonly audioId?: string | undefined };
 
 export type EventSpacePresentation = { readonly hours: string };
 

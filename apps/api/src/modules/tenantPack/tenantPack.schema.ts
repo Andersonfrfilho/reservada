@@ -11,7 +11,7 @@ import { campaignPackSchema } from '@/modules/campaigns/campaignPack.schema';
 import { darkThemeSchema } from '@/modules/company/themePresets';
 import { suggestionConditionsSchema } from '@/modules/suggestions/suggestionRule.schema';
 import { MAXIMUM_SUGGESTION_NOTE } from '@/shared/booking/profileSuggestions';
-import { siteSettingsSchema } from '@/modules/tenants/tenants.routes';
+import { ambientSoundSchema, siteSettingsSchema } from '@/modules/tenants/tenants.routes';
 
 import { blockedDatesPackSchema, seasonsPackSchema, staffDaysOffPackSchema } from './tenantPack.stayRulesSchema';
 
@@ -42,13 +42,17 @@ const unitSchema = z.object({
 // Bookable spaces ("Unidades" in the panel, spec 006): the packages name the ones they occupy by key.
 const resourceSchema = z.object({ key: z.string().max(80).regex(SLUG_PATTERN, 'Use minúsculas, números e hífen'), name: z.string().trim().min(1).max(160) });
 
+// Where the company's own ambient track lives in the pack (brand/ or audio/); the importer stores it in the media store and keeps only its id.
+const audioFileSchema = z.string().trim().min(1).max(200).regex(/^(brand|audio)\/[^\\]+$/, 'Use um caminho em brand/ ou audio/').refine((path) => !path.includes('..'), 'Caminho inválido');
+const packSiteSettingsSchema = siteSettingsSchema.extend({ ambientSound: ambientSoundSchema.extend({ audioFile: audioFileSchema.optional() }).optional() });
+
 export const tenantFileSchema = z.object({
   format: z.literal(TENANT_PACK_FORMAT),
   slug: z.string().max(80).regex(SLUG_PATTERN, 'Use minúsculas, números e hífen'),
   name: z.string().trim().min(1).max(160),
   timezone: z.string().refine((value) => Intl.supportedValuesOf('timeZone').includes(value) || value === 'UTC', 'Fuso horário desconhecido').default('America/Sao_Paulo'),
   businessHours: businessHoursSchema.default([]),
-  siteSettings: siteSettingsSchema,
+  siteSettings: packSiteSettingsSchema,
   // Coupon campaign (the "desconto especial" of the site); created from the pack only while the company has none, the panel owns it afterwards.
   campaign: campaignPackSchema.optional(),
   // Palette (id of one of siteSettings.themePresets) that becomes the real theme, only while the company has no theme saved.

@@ -41,6 +41,9 @@
     "regionLabel": "litoral de exemplo",
     "socialLinks": {
       "instagram": "https://www.instagram.com/pousadaexemplo/",
+      "facebook": "https://www.facebook.com/pousadaexemplo",
+      "youtube": "https://www.youtube.com/@pousadaexemplo",
+      "google": "https://maps.app.goo.gl/pousadaexemplo",
       "whatsapp": "5500000000000"
     },
     "metaPixelId": "",
@@ -115,6 +118,13 @@
     "lodging": {
       "title": "Quartos e lofts"
     },
+    "news": {
+      "title": "Novidades"
+    },
+    "gallery": {
+      "title": "Um passeio pela pousada"
+    },
+    "paymentMethods": ["pix", "debit", "credit", "cash"],
     "eventSpace": {
       "hours": "Reuniões: dias úteis, das 9h às 17h",
       "eyebrow": "Reuniões e eventos",

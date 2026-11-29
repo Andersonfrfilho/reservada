@@ -46,5 +46,14 @@
     "statusChip": "此预订的当前状态",
     "filterPill": "按此类优惠筛选列表",
     "activeChip": "已启用筛选：点按即可移除"
+  },
+  "payment": {
+    "title": "支付方式",
+    "pix": "Pix",
+    "debit": "借记卡",
+    "credit": "信用卡",
+    "cash": "现金",
+    "bank-transfer": "银行转账",
+    "boleto": "Boleto（银行账单）"
   }
 }

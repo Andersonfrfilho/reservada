@@ -18,7 +18,7 @@ export function ValuesEditor({ value, onChange }: ValuesEditorProps): ReactNode 
   return (
     <section className="card" data-preview-field="values">
       <h2>Valores</h2>
-      <p className="muted">A seção “O que nos move” só aparece no site com pelo menos um valor.</p>
+      <p className="muted">Aparecem no fim da página “Nossa história” quando ela está ligada (senão, na página inicial). Só com pelo menos um valor.</p>
       <div className="item-list">
         {values.map((entry, index) => (
           <div className="item-row item-row-value" key={index}>

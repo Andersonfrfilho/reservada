@@ -16,16 +16,18 @@ type MultiSelectMenuProps = {
   readonly options: readonly SelectOption[];
   readonly values: readonly string[];
   readonly onChange: (values: string[]) => void;
+  // What the trigger says with nothing ticked; filters mean "Todos", a list of choices may mean "Nenhuma".
+  readonly emptyLabel?: string;
 };
 
 // Same trigger as SelectMenu, but the list stays open and each option is a checkbox: filters with several values.
-export function MultiSelectMenu({ id, label, options, values, onChange }: MultiSelectMenuProps): ReactNode {
+export function MultiSelectMenu({ id, label, options, values, onChange, emptyLabel = 'Todos' }: MultiSelectMenuProps): ReactNode {
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const popover = usePopover(rootRef, panelRef);
   useAnchoredPosition({ anchorRef: triggerRef, panelRef, isOpen: popover.isOpen });
-  const summary = values.length === 0 ? 'Todos' : values.length === 1 ? (options.find((option) => option.id === values[0])?.label ?? '1 selecionado') : `${values.length} selecionados`;
+  const summary = values.length === 0 ? emptyLabel : values.length === 1 ? (options.find((option) => option.id === values[0])?.label ?? '1 selecionado') : `${values.length} selecionados`;
 
   useEffect(() => {
     if (popover.isOpen) panelRef.current?.querySelector('input')?.focus();

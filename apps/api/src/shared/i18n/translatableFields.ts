@@ -17,7 +17,7 @@ const list = (path: string, label: string): TranslatableFieldSpec => ({ path, la
 export const TRANSLATABLE_FIELDS: Readonly<Record<TranslatableEntityType, readonly TranslatableFieldSpec[]>> = {
   site: [
     text('tagline', 'Slogan'), text('cityLabel', 'Cidade'), text('regionLabel', 'Região'),
-    text('lodging.title', 'Título da hospedagem'),
+    text('lodging.title', 'Título da hospedagem'), text('news.title', 'Nome da seção de novidades'), text('gallery.title', 'Título da galeria'),
     text('heroHighlights.*.label', 'Destaque do topo'),
     text('values.*.title', 'Valor: título'), longText('values.*.text', 'Valor: texto'),
     text('stay.checkIn', 'Check-in'), text('stay.checkOut', 'Check-out'), text('stay.breakfast', 'Café da manhã'), longText('stay.notice', 'Destaque acima das datas'),

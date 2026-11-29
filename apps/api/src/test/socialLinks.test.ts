@@ -10,7 +10,7 @@ describe('API: social links schema', () => {
   test('accepts the profile link on each network and turns empty into undefined', () => {
     const parsed = socialLinksSchema.parse({
       instagram: 'https://www.instagram.com/pousadaexemplo/', facebook: 'https://m.facebook.com/exemplo', tiktok: 'https://www.tiktok.com/@exemplo',
-      youtube: 'https://youtu.be/abc', x: 'https://x.com/exemplo', linkedin: 'https://br.linkedin.com/in/exemplo', whatsapp: '5511987654321',
+      youtube: 'https://youtu.be/abc', x: 'https://x.com/exemplo', linkedin: 'https://br.linkedin.com/in/exemplo', google: 'https://maps.app.goo.gl/abc123', whatsapp: '5511987654321',
     });
     expect(parsed.x).toBe('https://x.com/exemplo');
     expect(socialLinksSchema.parse({ instagram: '', whatsapp: '' })).toEqual({ instagram: undefined, whatsapp: undefined });
@@ -21,6 +21,8 @@ describe('API: social links schema', () => {
       expect(socialLinksSchema.safeParse({ instagram: value }).success).toBe(false);
     }
     expect(socialLinksSchema.safeParse({ x: 'https://instagram.com/exemplo' }).success).toBe(false);
+    for (const value of ['https://google.com.evil.example/x', 'https://notgoogle.com/x', 'https://goo.gl.evil.example/x']) expect(socialLinksSchema.safeParse({ google: value }).success).toBe(false);
+    expect(socialLinksSchema.safeParse({ google: 'https://www.google.com/maps/place/Exemplo' }).success).toBe(true);
   });
 
   test('WhatsApp is 12 or 13 digits and nothing else', () => {

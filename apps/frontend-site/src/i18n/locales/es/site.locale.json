@@ -46,5 +46,14 @@
     "statusChip": "Situación actual de esta reserva",
     "filterPill": "Filtrar la lista por este tipo de oferta",
     "activeChip": "Filtro activo: toca para quitar"
+  },
+  "payment": {
+    "title": "Formas de pago",
+    "pix": "Pix",
+    "debit": "Tarjeta de débito",
+    "credit": "Tarjeta de crédito",
+    "cash": "Efectivo",
+    "bank-transfer": "Transferencia bancaria",
+    "boleto": "Boleto bancario"
   }
 }

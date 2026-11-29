@@ -29,7 +29,7 @@ export type PublicPackage = {
   readonly capacity: number | null;
 };
 
-export type SocialLinks = Partial<Record<'instagram' | 'facebook' | 'tiktok' | 'youtube' | 'x' | 'linkedin' | 'whatsapp', string>>;
+export type SocialLinks = Partial<Record<'instagram' | 'facebook' | 'tiktok' | 'youtube' | 'x' | 'linkedin' | 'google' | 'whatsapp', string>>;
 
 export type SiteLocation = {
   readonly latitude: number | null;
@@ -84,6 +84,10 @@ export type SitePresentation = {
   readonly stay: SiteStay;
   readonly eventSpace: SiteEventSpace;
   readonly lodging: { readonly title: string };
+  // `title` empty = the product's own word; `hasPosts` false hides the news link everywhere.
+  readonly news: { readonly title: string; readonly hasPosts: boolean };
+  readonly gallery: { readonly title: string };
+  readonly paymentMethods: readonly string[];
   readonly ambientSound?: { readonly isEnabled: boolean; readonly isAnimated?: boolean; readonly isBirdsEnabled?: boolean; readonly startsAutomatically?: boolean; readonly audioUrl?: string | null };
   readonly menuNotice?: SiteMenuNotice;
   readonly tableBooking?: SiteTableBooking;

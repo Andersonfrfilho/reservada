@@ -11,7 +11,7 @@ import { PhotoImage } from './PhotoImage';
 import { PhotoPlaceholder } from './PhotoPlaceholder';
 
 const MAX_DOTS = 5;
-const PLACEHOLDER_ICON = { lodging: 'bed', event: 'party', restaurant: 'utensils' } as const;
+const PLACEHOLDER_ICON = { lodging: 'bed', event: 'glasses-toast', restaurant: 'utensils' } as const;
 
 function flagClass(label: string): string {
   return label === PHOTO_LABEL.RESTAURANT ? 'media-flag' : 'media-flag is-common';

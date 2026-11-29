@@ -109,6 +109,9 @@ import { ReservationBillingService } from '@/modules/reservations/reservationBil
 import { ReservationRescheduleService } from '@/modules/reservations/reservationReschedule.service';
 import { buildReservationsRoutes } from '@/modules/reservations/reservations.routes';
 import { VisitsService } from '@/modules/visits/visits.service';
+import { createTranslationProvider } from '@/modules/translations/translationProvider';
+import { buildTranslationsRoutes } from '@/modules/translations/translations.routes';
+import { TranslationsService } from '@/modules/translations/translations.service';
 import { buildVisitsRoutes } from '@/modules/visits/visits.routes';
 import { SuggestionRulesService } from '@/modules/suggestions/suggestionRules.service';
 import { buildSuggestionsRoutes } from '@/modules/suggestions/suggestions.routes';
@@ -217,7 +220,8 @@ export function createApplication(params: CreateApplicationParams): Application 
   const addonsService = new AddonsService(catalog);
   const resourcesService = new BookableResourcesService(database);
   const menuItemsService = new MenuItemsService(catalog);
-  const catalogDependencies = { tenantsService, packagesService, addonsService, menuItemsService, resourcesService };
+  const translationsService = new TranslationsService(database);
+  const catalogDependencies = { tenantsService, packagesService, addonsService, menuItemsService, resourcesService, translations: translationsService };
   const advanceOrdersService = new AdvanceOrdersService(database, realtimeHub);
   const mediaStore = new DatabaseTenantMediaStore(database);
   const sitePhotosService = new SitePhotosService(tenantsService, mediaStore, new DatabaseMediaVersionsStore(database));
@@ -332,13 +336,17 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildBirthdaySuggestionsRoutes({ tenantsService }),
     ...buildSuggestionsRoutes({ suggestions }),
     ...buildVisitsRoutes({ visits: visitsService, tenantsService }),
-    ...buildStayRulesRoutes({ stayRules, packagesService, tenantsService, ...(params.now ? { now: params.now } : {}) }),
+    ...buildTranslationsRoutes({
+      translations: translationsService, tenantsService, provider: createTranslationProvider(environment.TRANSLATION_PROVIDER),
+      sources: { packagesService, menuItemsService, addonsService, botSettings, stayRules },
+    }),
+    ...buildStayRulesRoutes({ stayRules, packagesService, tenantsService, translations: translationsService, ...(params.now ? { now: params.now } : {}) }),
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildPackageRulesRoutes({ packagesService, resourcesService }),
     ...buildAddonsRoutes({ addonsService }),
     ...buildWelcomeStickerRoutes({ welcomeSticker }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
-    ...buildTenantsRoutes({ tenantsService, packagesService, sitePhotosService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL }),
+    ...buildTenantsRoutes({ tenantsService, packagesService, sitePhotosService, translations: translationsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL }),
     ...buildCompanyRoutes({ companyService, certificateService }),
     ...buildMediaRoutes({ tenantsService, mediaStore }),
     ...buildPhotosRoutes({ sitePhotosService }),

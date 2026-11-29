@@ -10,6 +10,7 @@ import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 import type { StayCalendar } from '@/shared/booking/stayRules.types';
 import { addDaysToIso, isValidIsoDate } from '@/shared/time/dates';
+import { lookupForRequest, translateList, type TranslationSource } from '@/modules/translations/publicTranslations';
 
 import { parseStayRuleBody, STAY_RULE_KINDS, type StayRuleKind } from './stayRule.schema';
 import type { StayRulesService } from './stayRules.service';
@@ -59,6 +60,7 @@ export type StayRulesRoutesDependencies = {
   readonly packagesService: Pick<PackagesService, 'findById'>;
   readonly tenantsService: Pick<TenantsService, 'findBySlug'>;
   readonly now?: () => Date;
+  readonly translations?: TranslationSource | undefined;
 };
 
 // Staff (catalog:manage, like the package rules they sit over) and the public calendar the site draws.
@@ -128,7 +130,9 @@ export function buildStayRulesRoutes(dependencies: StayRulesRoutesDependencies):
       handler: async (context) => {
         publicLimiter.consume(context.ip);
         const tenant = await tenantsService.findBySlug(context.params['slug'] ?? '');
-        const data = toPublicCalendar({ calendar: await stayRules.calendar(tenant.id), today: now().toISOString().slice(0, 10) });
+        const calendar = toPublicCalendar({ calendar: await stayRules.calendar(tenant.id), today: now().toISOString().slice(0, 10) });
+        const lookup = await lookupForRequest({ translations: dependencies.translations, tenantId: tenant.id, url: context.url });
+        const data = { ...calendar, seasons: translateList({ lookup, entityType: 'season', items: calendar.seasons }) };
         return { response: new Response(JSON.stringify({ data }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${PUBLIC_CACHE_SECONDS}` } }) };
       },
     }),

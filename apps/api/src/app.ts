@@ -360,7 +360,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildMessageHistoryRoutes({ database, mail, history: messageHistory, templateLabels: new Map(buildTemplateDefinitions().filter((definition) => definition.locale === TEMPLATE_LOCALE).map((definition) => [definition.key, definition.label])) }),
     ...buildStaffPasswordResetRoutes({ userModule, tenantsService, environment }),
     ...buildCampaignsRoutes({ campaigns, tenantsService }),
-    ...buildLegalRoutes({ legalPagesService, tenantsService }),
+    ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
     ...buildGuestsRoutes({ suggestions, campaigns, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));

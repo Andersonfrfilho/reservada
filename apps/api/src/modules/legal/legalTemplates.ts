@@ -1,5 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { SiteLocale } from '@/shared/i18n/siteLocales';
+
 import { LEGAL_PAGE_KIND, type LegalPageKind } from './legal.constant';
+import type { LegalTemplateSet } from './legal.types';
+import { LEGAL_TEMPLATES_EN } from './legalTemplates.en';
+import { LEGAL_TEMPLATES_ES } from './legalTemplates.es';
+import { LEGAL_TEMPLATES_ZH } from './legalTemplates.zh';
 
 // Generic texts, valid for any company: everything that is the company's own arrives through {{placeholders}} at serving time.
 const PRIVACY_TEMPLATE = `Esta política explica, em linguagem simples, como {{displayName}} cuida dos seus dados pessoais quando você usa este site, faz uma reserva ou conversa conosco pelo WhatsApp, em conformidade com a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).
@@ -194,12 +200,13 @@ Esses dados ficam bloqueados para qualquer outro uso e são apagados quando o pr
 
 Fale com a gente {{contactSentence}}. Mais detalhes sobre como tratamos os dados estão na [Política de Privacidade]({{privacyUrl}}).`;
 
-const TEMPLATES: Readonly<Record<LegalPageKind, string>> = {
-  [LEGAL_PAGE_KIND.PRIVACY]: PRIVACY_TEMPLATE,
-  [LEGAL_PAGE_KIND.TERMS]: TERMS_TEMPLATE,
-  [LEGAL_PAGE_KIND.DELETION]: DELETION_TEMPLATE,
+const TEMPLATES: Readonly<Record<SiteLocale, LegalTemplateSet>> = {
+  'pt-BR': { [LEGAL_PAGE_KIND.PRIVACY]: PRIVACY_TEMPLATE, [LEGAL_PAGE_KIND.TERMS]: TERMS_TEMPLATE, [LEGAL_PAGE_KIND.DELETION]: DELETION_TEMPLATE },
+  en: LEGAL_TEMPLATES_EN,
+  es: LEGAL_TEMPLATES_ES,
+  'zh-CN': LEGAL_TEMPLATES_ZH,
 };
 
-export function legalTemplateOf(kind: LegalPageKind): string {
-  return TEMPLATES[kind];
+export function legalTemplateOf(kind: LegalPageKind, locale: SiteLocale = 'pt-BR'): string {
+  return TEMPLATES[locale][kind];
 }

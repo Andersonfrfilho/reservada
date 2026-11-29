@@ -2,24 +2,28 @@
 import type { CompanyService } from '@/modules/company/company.service';
 import { joinSitePath } from '@/modules/site/sitePath';
 import type { ActorParams, Tenant, TenantsService } from '@/modules/tenants/tenants.service';
+import type { TranslationLookup } from '@/modules/translations/translations.service';
+import { DEFAULT_SITE_LOCALE, type SiteLocale } from '@/shared/i18n/siteLocales';
 import { readLocalClock } from '@/shared/time/dates';
 
-import { LEGAL_PAGE_KINDS, LEGAL_PAGE_SLUG, LEGAL_PAGE_TITLE, LEGAL_TEMPLATE_UPDATED_ON, type LegalPageKind } from './legal.constant';
+import { LEGAL_PAGE_KINDS, LEGAL_PAGE_SLUG, LEGAL_TEMPLATE_UPDATED_ON, type LegalPageKind } from './legal.constant';
 import type { LegalPageView } from './legal.types';
+import { describeLegalDate, legalTextOf } from './legalText';
 import { legalTemplateOf } from './legalTemplates';
 import { buildLegalValues, fillLegalTemplate } from './legalValues';
 
-const MONTH_NAMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'] as const;
-
-const DESCRIPTION: Readonly<Record<LegalPageKind, (name: string) => string>> = {
-  privacy: (name) => `Como ${name} trata os seus dados pessoais, para quê, por quanto tempo e como exercer os seus direitos (LGPD).`,
-  terms: (name) => `Regras de uso do site e do atendimento por WhatsApp de ${name}: reservas, preços, cancelamento e responsabilidades.`,
-  deletion: (name) => `Como pedir a exclusão dos seus dados em ${name}, o que é apagado, o que a lei manda guardar e em quanto tempo respondemos.`,
+export type RenderLegalPageParams = {
+  readonly tenant: Tenant;
+  readonly kind: LegalPageKind;
+  readonly locale?: SiteLocale;
+  // The company's translations in `locale` (see TranslationsService.lookup); without them an owner text is served in Portuguese.
+  readonly translations?: TranslationLookup;
+  readonly useTemplate?: boolean;
 };
 
-export function describeIsoDate(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-').map(Number);
-  return `${day} de ${MONTH_NAMES[(month ?? 1) - 1]} de ${year}`;
+function translatedBodyOf(params: { readonly lookup: TranslationLookup | undefined; readonly kind: LegalPageKind }): string | undefined {
+  const value = params.lookup?.fieldsOf('site', 'site')?.[`legalPages.${params.kind}.body`];
+  return typeof value === 'string' && value.trim() !== '' ? value : undefined;
 }
 
 export type StaffLegalPage = {
@@ -41,23 +45,31 @@ export class LegalPagesService {
     private readonly site: { readonly publicBaseUrl: string; readonly siteBasePath: string },
   ) {}
 
-  async render(params: { readonly tenant: Tenant; readonly kind: LegalPageKind; readonly useTemplate?: boolean }): Promise<LegalPageView> {
+  // Override + translation = the translation; override without translation = the company's Portuguese text (isFallback); no override = the generic template in the locale.
+  async render(params: RenderLegalPageParams): Promise<LegalPageView> {
     const { tenant, kind } = params;
+    const locale = params.locale ?? DEFAULT_SITE_LOCALE;
     const profile = await this.companyService.getProfile(tenant.id);
-    const values = buildLegalValues({ displayName: tenant.name, profile, siteUrl: this.siteUrl() });
     const custom = params.useTemplate ? undefined : tenant.siteSettings.legalPages?.[kind];
     const isCustom = custom !== undefined && custom.body.trim() !== '';
+    const translated = isCustom && locale !== DEFAULT_SITE_LOCALE ? translatedBodyOf({ lookup: params.translations, kind }) : undefined;
+    const isFallback = isCustom && locale !== DEFAULT_SITE_LOCALE && translated === undefined;
+    const bodyLocale: SiteLocale = isFallback ? DEFAULT_SITE_LOCALE : locale;
+    const template = isCustom ? (translated ?? custom.body) : legalTemplateOf(kind, locale);
+    const values = buildLegalValues({ displayName: tenant.name, profile, siteUrl: this.siteUrl(), locale: bodyLocale });
     const updatedOn = isCustom ? custom.updatedOn : LEGAL_TEMPLATE_UPDATED_ON;
+    const text = legalTextOf(locale);
     return {
-      kind, slug: LEGAL_PAGE_SLUG[kind], title: LEGAL_PAGE_TITLE[kind], description: DESCRIPTION[kind](tenant.name),
-      markdown: fillLegalTemplate({ template: isCustom ? custom.body : legalTemplateOf(kind), values }),
-      updatedOn, updatedLabel: describeIsoDate(updatedOn), isCustom,
+      kind, slug: LEGAL_PAGE_SLUG[kind], title: text.titles[kind], description: text.descriptions[kind](tenant.name),
+      markdown: fillLegalTemplate({ template, values }),
+      updatedOn, updatedLabel: describeLegalDate({ isoDate: updatedOn, locale }), isCustom, locale, isFallback,
     };
   }
 
-  async renderBySlug(params: { readonly tenant: Tenant; readonly slug: string }): Promise<LegalPageView | undefined> {
-    const kind = LEGAL_PAGE_KINDS.find((candidate) => LEGAL_PAGE_SLUG[candidate] === params.slug);
-    return kind ? this.render({ tenant: params.tenant, kind }) : undefined;
+  async renderBySlug(params: { readonly tenant: Tenant; readonly slug: string; readonly locale?: SiteLocale; readonly translations?: TranslationLookup }): Promise<LegalPageView | undefined> {
+    const { slug, ...rest } = params;
+    const kind = LEGAL_PAGE_KINDS.find((candidate) => LEGAL_PAGE_SLUG[candidate] === slug);
+    return kind ? this.render({ ...rest, kind }) : undefined;
   }
 
   async listForStaff(tenantId: string): Promise<StaffLegalPage[]> {

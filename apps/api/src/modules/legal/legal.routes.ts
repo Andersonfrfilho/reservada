@@ -6,7 +6,9 @@ import { createRateLimiter } from '@/infra/http/rateLimiter';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
+import { lookupForRequest, type TranslationSource } from '@/modules/translations/publicTranslations';
 import { NotFoundError } from '@/shared/errors/AppError';
+import { readRequestLocale } from '@/shared/i18n/requestLocale';
 
 import { LEGAL_BODY_MAXIMUM_LENGTH, LEGAL_PAGE_KINDS, LEGAL_PLACEHOLDERS, type LegalPageKind } from './legal.constant';
 import type { LegalPagesService } from './legalPages.service';
@@ -15,7 +17,7 @@ const TAG = 'Páginas legais';
 const readLimiter = createRateLimiter({ limit: 120, windowMs: 60_000 });
 const saveBodySchema = z.object({ body: z.string().max(LEGAL_BODY_MAXIMUM_LENGTH, 'Texto longo demais') });
 
-export type LegalRoutesDependencies = { readonly legalPagesService: LegalPagesService; readonly tenantsService: TenantsService };
+export type LegalRoutesDependencies = { readonly legalPagesService: LegalPagesService; readonly tenantsService: TenantsService; readonly translations?: TranslationSource };
 
 function kindOf(raw: string | undefined): LegalPageKind {
   const kind = LEGAL_PAGE_KINDS.find((candidate) => candidate === raw);
@@ -23,7 +25,7 @@ function kindOf(raw: string | undefined): LegalPageKind {
   return kind;
 }
 
-export function buildLegalRoutes({ legalPagesService, tenantsService }: LegalRoutesDependencies): RouteDefinition[] {
+export function buildLegalRoutes({ legalPagesService, tenantsService, translations }: LegalRoutesDependencies): RouteDefinition[] {
   const permission = PERMISSION.SETTINGS_MANAGE;
   return [
     defineRoute({
@@ -31,7 +33,9 @@ export function buildLegalRoutes({ legalPagesService, tenantsService }: LegalRou
       handler: async (context) => {
         readLimiter.consume(context.ip);
         const tenant = await tenantsService.findBySlug(context.params['slug'] ?? '');
-        return { data: await legalPagesService.render({ tenant, kind: kindOf(context.params['kind']) }) };
+        const locale = readRequestLocale(context.url);
+        const lookup = await lookupForRequest({ translations, tenantId: tenant.id, url: context.url });
+        return { data: await legalPagesService.render({ tenant, kind: kindOf(context.params['kind']), locale, translations: lookup }) };
       },
     }),
     defineRoute({

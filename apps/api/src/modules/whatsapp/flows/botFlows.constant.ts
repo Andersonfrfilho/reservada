@@ -53,6 +53,7 @@ export const FLOW_ACTION = {
   PARSE_CHILD_AGES: 'parse_child_ages',
   LOAD_LOCATION: 'load_location',
   CHECK_TABLE_OFFER: 'check_table_offer',
+  CHECK_MEALS_OFFER: 'check_meals_offer',
   START_TABLE_BOOKING: 'start_table_booking',
   CHECK_TABLE_TIME: 'check_table_time',
   BUILD_TABLE_TIMES_HINT: 'build_table_times_hint',
@@ -200,6 +201,8 @@ export const NAV_OPTION = {
 
 // Site page that lists the catalog; the full URL comes from PUBLIC_BASE_URL.
 export const CATALOG_PATH = '/produtos';
+export const MENU_PATH = '/cardapio';
+export const GUEST_AREA_PATH = '/conta';
 export const MAXIMUM_GUESTS = 500;
 
 // Where each flow keeps who is coming: adults and children asked apart, one age per child, and the total the rest of the flow reads.

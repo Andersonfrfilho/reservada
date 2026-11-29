@@ -239,6 +239,10 @@ export function createApplication(params: CreateApplicationParams): Application 
   const mail = new MailService({
     database, notification, tenants: tenantsService, staff: staffUsersService, environment,
     findLogoMime: async ({ tenantId }) => (await findEmailLogo({ tenantsService, mediaStore, tenantId }))?.mime,
+    describeMealsOffer: async ({ tenantId, menuUrl, guestAreaUrl }) => {
+      if ((await menuItemsService.list({ tenantId, onlyAvailable: true })).length === 0) return undefined;
+      return botTexts.renderBotText({ tenantId, key: 'meals_offer', variables: { menuUrl, guestAreaUrl } });
+    },
     describePackagePrice: async ({ tenantId, packageId }) => {
       const found = await packagesService.findById({ tenantId, packageId });
       return found.priceCents === null ? undefined : `a partir de ${formatMoney(found.priceCents)}${found.priceNote ? ` ${found.priceNote}` : ''}`;

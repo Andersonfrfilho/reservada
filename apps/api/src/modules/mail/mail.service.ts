@@ -27,10 +27,11 @@ import { buildMailContact, buildSystemHtmlVariables, safeBrandColor, type MailBu
 
 const logger = createLogger('mail');
 const ACCOUNT_PAGE_PATH = '/conta';
+const MENU_PAGE_PATH = '/cardapio';
 const PANEL_ROUTE_PATH = '/painel/reservas';
 const RECIPIENT_STAFF_ROLES: readonly string[] = [STAFF_ROLE.OWNER, STAFF_ROLE.MANAGER];
 const LOGO_FILENAME = 'logo.png';
-const RESEND_DROPPED_KEYS: ReadonlySet<string> = new Set(['tenantName', 'logoHtml', 'buttonHtml', 'footerHtml', 'summaryCardHtml', RESENT_FROM_FIELD]);
+const RESEND_DROPPED_KEYS: ReadonlySet<string> = new Set(['tenantName', 'logoHtml', 'buttonHtml', 'footerHtml', 'summaryCardHtml', 'mealsOfferHtml', RESENT_FROM_FIELD]);
 
 type StaffDirectory = { list(tenantId: string): Promise<readonly StaffListItem[]> };
 
@@ -55,6 +56,8 @@ export type MailServiceDependencies = {
   readonly staff: StaffDirectory;
   readonly environment: Environment;
   // "a partir de R$ …" of the booked package, when it has a price; best effort.
+  // The meals line of the confirmation e-mail (the text edited in Robô → Textos); undefined when the company has no menu.
+  readonly describeMealsOffer?: (params: { readonly tenantId: string; readonly menuUrl: string; readonly guestAreaUrl: string }) => Promise<string | undefined>;
   readonly describePackagePrice?: (params: { readonly tenantId: string; readonly packageId: string }) => Promise<string | undefined>;
   readonly findLogoMime: (params: { readonly tenantId: string; readonly mediaId: string }) => Promise<string | undefined>;
 };
@@ -87,8 +90,11 @@ export class MailService {
       buttons.push({ label: 'Ver minha conta', url: this.siteUrl(ACCOUNT_PAGE_PATH) });
       const priceFromText = row.packageId && params.templateKey !== MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED
         ? await this.dependencies.describePackagePrice?.({ tenantId: params.tenantId, packageId: row.packageId }).catch(() => undefined) : undefined;
+      const mealsOfferText = params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED && row.kind === 'lodging'
+        ? await this.dependencies.describeMealsOffer?.({ tenantId: params.tenantId, menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) }).catch(() => undefined) : undefined;
       const variables = {
-        ...(priceFromText ? { priceFromText } : {}),
+        ...(priceFromText ? { priceFromText } : {}), ...(mealsOfferText ? { mealsOfferText } : {}),
+        ...(params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) } : {}),
         guestFirstName: row.guestName.trim().split(/\s+/)[0] ?? row.guestName, guestName: row.guestName, reservationCode: row.code,
         reservationDates: describeReservationDates(row), packageName: row.packageName ?? 'Reserva', guestsCount: String(row.guests), ...params.extra,
       };

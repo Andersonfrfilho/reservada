@@ -17,6 +17,7 @@ function hostilePayload(definition: (typeof definitions)[number]): Record<string
   payload['buttonHtml'] = '<table data-system="button"></table>';
   payload['footerHtml'] = '<table data-system="footer"></table>';
   payload['summaryCardHtml'] = '<table data-system="summary"></table>';
+  payload['mealsOfferHtml'] = '<table data-system="meals"></table>';
   payload['arrivalsTableHtml'] = '<table data-system="arrivals"></table>';
   payload['departuresTableHtml'] = '<table data-system="departures"></table>';
   return payload;

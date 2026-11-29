@@ -16,6 +16,7 @@ const SYSTEM_HTML_DETAILS: readonly TemplateVariable[] = [
   { name: 'logoHtml', required: true, example: '', description: 'Faixa do topo com a logo, o nome e a cor da empresa (HTML montado pelo sistema)' },
   { name: 'buttonHtml', required: false, example: '', description: 'Botão principal do e-mail, com o link certo (e links secundários); HTML montado pelo sistema' },
   { name: 'footerHtml', required: true, example: '', description: 'Rodapé com contato, endereço, WhatsApp, site, redes, aviso legal e a assinatura da plataforma (HTML montado pelo sistema)' },
+  { name: 'mealsOfferHtml', required: false, example: '', description: 'Linha que oferece refeições ao hóspede (texto de Robô → Textos), só quando a empresa tem cardápio; HTML montado pelo sistema' },
   { name: 'summaryCardHtml', required: false, example: '', description: 'Cartão com o resumo da reserva: código, pacote, datas com dia da semana, pessoas, valor "a partir de" e a situação (HTML montado pelo sistema)' },
 ];
 const DAILY_SUMMARY_TABLES: readonly TemplateVariable[] = [

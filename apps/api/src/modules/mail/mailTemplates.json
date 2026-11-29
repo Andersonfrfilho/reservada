@@ -86,6 +86,21 @@
     "name": "priceFromText",
     "description": "Valor do pacote, quando cadastrado",
     "example": "a partir de R$ 450,00 por noite"
+   },
+   {
+    "name": "mealsOfferText",
+    "description": "Linha de oferta de refeições (texto de Robô → Textos), vazia se a empresa não tem cardápio",
+    "example": "Temos restaurante sob demanda para hóspedes. Veja o cardápio e escolha suas refeições para os dias da estadia: https://reservada.exemplo.com.br/cardapio — peça pela Área do hóspede ou responda aqui."
+   },
+   {
+    "name": "menuUrl",
+    "description": "Link do cardápio no site",
+    "example": "https://reservada.exemplo.com.br/cardapio"
+   },
+   {
+    "name": "guestAreaUrl",
+    "description": "Link da Área do hóspede no site",
+    "example": "https://reservada.exemplo.com.br/conta"
    }
   ],
   "calendar": true,

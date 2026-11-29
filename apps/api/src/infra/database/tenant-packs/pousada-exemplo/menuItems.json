@@ -46,7 +46,8 @@
     "name": "Sanduíche Natural",
     "description": "Pão integral, frango desfiado, cenoura, alface e requeijão.",
     "priceCents": 2000,
-    "position": 4
+    "position": 4,
+    "accompaniments": "Batata rústica e salada verde"
   },
   {
     "category": "Doces",

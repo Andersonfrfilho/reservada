@@ -8,6 +8,7 @@ import { NotFoundError } from '@/shared/errors/AppError';
 import { CATALOG_NAME, CatalogDirectory } from './catalogModule';
 
 const ALL_WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
+const MAXIMUM_ACCOMPANIMENTS = 300;
 
 export type MenuItemInput = {
   readonly category: string;
@@ -22,12 +23,14 @@ export type MenuItemInput = {
   // Who may order it; absent = everyone (stored in attributes.orderEligibility).
   readonly minimumAge?: number | null | undefined;
   readonly audience?: OrderAudience | undefined;
+  // Side dishes served with it (attributes.accompaniments), up to 300 characters; absent = none.
+  readonly accompaniments?: string | undefined;
 };
 
 export type MenuItemChanges = Partial<Omit<MenuItemInput, 'isAvailable'>>;
 
 // `minimumAge` / `audience`: who may order it (attributes.orderEligibility), shown on the site and enforced when the order is placed.
-export type MenuItemView = Omit<MenuItemInput, 'minimumAge' | 'audience'> & { readonly id: string; readonly photoUrl: string | null; readonly minimumAge: number | null; readonly audience: OrderAudience };
+export type MenuItemView = Omit<MenuItemInput, 'minimumAge' | 'audience' | 'accompaniments'> & { readonly id: string; readonly photoUrl: string | null; readonly minimumAge: number | null; readonly audience: OrderAudience; readonly accompaniments: string };
 
 // Dishes are products of the "Cardápio" catalog (catalog-module): section = category, availability schedule =
 // weekdays and serving hours, "out of stock" = paused. Edited in the panel by products-ui.
@@ -54,7 +57,7 @@ export class MenuItemsService {
     const product = await this.catalog.useCases.createProduct.execute({
       companyId: tenantId, catalogId, sectionId, name: input.name.trim(), priceInCents: input.priceCents, sortOrder: input.position,
       ...(input.description ? { description: input.description } : {}),
-      attributes: toOrderEligibilityAttributes(eligibilityOf(input)),
+      attributes: attributesOf({ eligibility: eligibilityOf(input), accompaniments: input.accompaniments }),
       availabilitySchedule: isEveryDay ? null : {
         weekdays: [...new Set(input.weekdays)].sort() as (0 | 1 | 2 | 3 | 4 | 5 | 6)[],
         ...(input.serveFrom ? { from: input.serveFrom } : {}), ...(input.serveUntil ? { until: input.serveUntil } : {}),
@@ -76,7 +79,12 @@ export class MenuItemsService {
       companyId: tenantId, id: current.id, name: next.name.trim(), priceInCents: next.priceCents, sortOrder: next.position,
       ...(sectionId === undefined ? {} : { sectionId }),
       ...(changes.description === undefined ? {} : { description: changes.description }),
-      ...(changes.minimumAge === undefined && changes.audience === undefined ? {} : { attributes: toOrderEligibilityAttributes(eligibilityOf({ minimumAge: changes.minimumAge === undefined ? current.minimumAge : changes.minimumAge, audience: changes.audience ?? current.audience })) }),
+      ...(changes.minimumAge === undefined && changes.audience === undefined && changes.accompaniments === undefined ? {} : {
+        attributes: attributesOf({
+          eligibility: eligibilityOf({ minimumAge: changes.minimumAge === undefined ? current.minimumAge : changes.minimumAge, audience: changes.audience ?? current.audience }),
+          accompaniments: changes.accompaniments ?? current.accompaniments,
+        }),
+      }),
       availabilitySchedule: isEveryDay ? null : {
         weekdays: [...new Set(next.weekdays)].sort() as (0 | 1 | 2 | 3 | 4 | 5 | 6)[],
         ...(next.serveFrom ? { from: next.serveFrom } : {}), ...(next.serveUntil ? { until: next.serveUntil } : {}),
@@ -87,6 +95,16 @@ export class MenuItemsService {
 
 function eligibilityOf(input: { readonly minimumAge?: number | null | undefined; readonly audience?: OrderAudience | undefined }): OrderEligibility {
   return { minimumAge: input.minimumAge ?? undefined, audience: input.audience ?? ORDER_AUDIENCE.EVERYONE };
+}
+
+function attributesOf(params: { readonly eligibility: OrderEligibility; readonly accompaniments: string | undefined }): Record<string, unknown> {
+  const accompaniments = params.accompaniments?.trim() ?? '';
+  return { ...toOrderEligibilityAttributes(params.eligibility), ...(accompaniments === '' ? {} : { accompaniments }) };
+}
+
+function readAccompaniments(attributes: Product['attributes']): string {
+  const value = attributes?.['accompaniments'];
+  return typeof value === 'string' ? value.slice(0, MAXIMUM_ACCOMPANIMENTS) : '';
 }
 
 function toView(product: Product): MenuItemView {
@@ -106,5 +124,6 @@ function toView(product: Product): MenuItemView {
     photoUrl: product.imageUrl,
     minimumAge: eligibility.minimumAge ?? null,
     audience: eligibility.audience,
+    accompaniments: readAccompaniments(product.attributes),
   };
 }

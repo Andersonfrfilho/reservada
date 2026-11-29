@@ -1,11 +1,14 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
+import { useIsTableBookingPublic } from '../../context/SiteContext';
+
 import { useBooking } from '../BookingContext';
 import type { Offer } from '../offer.types';
 import { defaultStay, toIso } from '../stayDates';
 import { eventDefaultGuests } from '../../lib/party';
 import { Icon } from './Icon';
+import { RestaurantContactButton } from './RestaurantContactButton';
 
 type OfferPrimaryActionProps = { readonly offer: Offer; readonly extraClass?: string; readonly label?: string };
 
@@ -13,7 +16,11 @@ type OfferPrimaryActionProps = { readonly offer: Offer; readonly extraClass?: st
 // "Reservar mesa". Pacote A: the first two open the pre-reservation dialog, the restaurant opens the table booking dialog.
 export function OfferPrimaryAction({ offer, extraClass, label }: OfferPrimaryActionProps): ReactNode {
   const { openBooking, openTable } = useBooking();
+  const isTableBookingPublic = useIsTableBookingPublic();
   const className = extraClass === undefined ? 'btn btn-primary' : `btn btn-primary ${extraClass}`;
+  if (offer.kind === 'restaurant' && !isTableBookingPublic) {
+    return <RestaurantContactButton className={className} />;
+  }
   if (offer.kind === 'restaurant') {
     return (
       <button type="button" className={className} onClick={openTable}><Icon name="utensils" /><span>{label ?? 'Reservar mesa'}</span></button>

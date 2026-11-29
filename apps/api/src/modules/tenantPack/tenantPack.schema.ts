@@ -143,6 +143,8 @@ export const menuItemFileSchema = z.array(z.object({
   serveFrom: z.string().regex(TIME_PATTERN).nullable().default(null), serveUntil: z.string().regex(TIME_PATTERN).nullable().default(null),
   // Who may order it: a minimum age (1-21) and/or only staying guests; absent = everyone.
   minimumAge: z.number().int().min(1).max(21).nullable().optional(), audience: z.enum(['everyone', 'staying_guests']).optional(),
+  // Side dishes served with it, shown under the dish on the site and the table menu.
+  accompaniments: z.string().trim().max(300).default(''),
 }));
 
 export const faqFileSchema = z.array(z.object({

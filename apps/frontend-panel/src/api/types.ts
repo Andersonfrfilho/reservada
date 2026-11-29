@@ -209,7 +209,7 @@ export type SiteSettings = {
 export type MenuNotice = { isEnabled: boolean; title: string; message: string; buttonLabel: string };
 // Named periods of table-booking times; `weekdays` (0 = Sunday) empty or absent = every day.
 export type TableSlotPeriod = { label: string; times: string[]; weekdays?: number[] };
-export type TableBookingSettings = { slots: TableSlotPeriod[] };
+export type TableBookingSettings = { slots: TableSlotPeriod[]; isPublicEnabled?: boolean };
 export type AboutPage = { isEnabled: boolean; title: string; summary: string; body: string };
 export type SiteSettingsInput = Omit<SiteSettings, 'location'> & { location: SiteLocationInput };
 

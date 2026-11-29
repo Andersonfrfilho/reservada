@@ -103,7 +103,8 @@ export type MenuNotice = { readonly isEnabled: boolean; readonly title: string; 
 
 // Named periods of table-booking times (e.g. Almoço 11:00, 12:00); `weekdays` (0 = Sunday) empty or absent means every day.
 export type TableSlotPeriod = { readonly label: string; readonly times: readonly string[]; readonly weekdays?: readonly number[] | undefined };
-export type TableBookingSettings = { readonly slots: readonly TableSlotPeriod[] };
+// `isPublicEnabled` false (default true): only hosted guests order meals; the site and the robot stop offering a table to visitors.
+export type TableBookingSettings = { readonly slots: readonly TableSlotPeriod[]; readonly isPublicEnabled?: boolean | undefined };
 
 export type SiteSettings = {
   readonly brand?: BrandMediaIds | undefined;

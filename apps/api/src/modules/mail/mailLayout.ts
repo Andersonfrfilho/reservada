@@ -216,7 +216,17 @@ export type SystemHtmlParams = {
   readonly year?: number | undefined;
 };
 
-export type SystemHtmlVariables = { readonly logoHtml: string; readonly buttonHtml: string; readonly footerHtml: string; readonly summaryCardHtml: string };
+export type SystemHtmlVariables = { readonly logoHtml: string; readonly buttonHtml: string; readonly footerHtml: string; readonly summaryCardHtml: string; readonly mealsOfferHtml: string };
+
+const URL_IN_TEXT = /https?:\/\/[^\s<>"]+/g;
+
+// The meals line (text edited in Robô → Textos) as a boxed paragraph; empty when the company has no menu. Links are made clickable after escaping.
+export function buildMealsOfferHtml(params: { readonly text: string | undefined; readonly brandColor: string }): string {
+  const text = params.text?.trim() ?? '';
+  if (text === '') return '';
+  const linked = escapeEmailHtml(text).replace(URL_IN_TEXT, (url) => `<a href="${url}" style="color:${params.brandColor};font-weight:bold">${url}</a>`);
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f6f7f4;border-left:4px solid ${params.brandColor};border-radius:8px"><tr><td style="padding:14px 18px;${EMAIL_FONT};font-size:14px;line-height:21px;color:#2b3a33">🍽️ ${linked}</td></tr></table>`;
+}
 
 // The HTML variables the system builds for every e-mail; sending and the editor preview both come through here, so they cannot drift apart.
 export function buildSystemHtmlVariables(params: SystemHtmlParams): SystemHtmlVariables {
@@ -226,5 +236,6 @@ export function buildSystemHtmlVariables(params: SystemHtmlParams): SystemHtmlVa
     buttonHtml: params.buttonHtml ?? buildButtonsHtml({ buttons: params.buttons, brandColor: params.brandColor, showRawLink: kind === 'account' }),
     footerHtml: buildFooterHtml({ tenantName: params.tenantName, kind, brandColor: params.brandColor, contact: params.contact, year: params.year }),
     summaryCardHtml: buildSummaryCardHtml({ templateKey: params.templateKey, values: params.values, brandColor: params.brandColor }),
+    mealsOfferHtml: buildMealsOfferHtml({ text: params.values['mealsOfferText'], brandColor: params.brandColor }),
   };
 }

@@ -152,7 +152,7 @@ function restaurantOffer({ data, restaurant, sitePhotos, restaurantPhotos = [] }
     .map((dish) => ({ src: dish.photoUrl ?? '', alt: dish.name, label: PHOTO_LABEL.RESTAURANT }));
   const photos = dishPhotos.length > 0 ? dishPhotos : (restaurantPhotos.length > 0 ? restaurantPhotos : sitePhotos).map((src, index) => ({ src, alt: `Foto ${index + 1}`, label: PHOTO_LABEL.GALLERY }));
   const menuSections = data.menu.sections.filter((section) => section.items.length > 0)
-    .map((section) => ({ name: capitalize(section.name.trim()), items: section.items.map(({ id, name, description, priceCents, photoUrl }) => ({ id, name, description, priceCents, photoUrl })) }));
+    .map((section) => ({ name: capitalize(section.name.trim()), items: section.items.map(({ id, name, description, priceCents, photoUrl, accompaniments }) => ({ id, name, description, priceCents, photoUrl, accompaniments: accompaniments ?? '' })) }));
   return {
     id: RESTAURANT_OFFER_ID, kind: 'restaurant', packageCategory: undefined, title: restaurant.title === '' ? 'Restaurante' : restaurant.title, eyebrow: 'Restaurante',
     summary: restaurant.summary === '' ? 'Veja o cardápio e reserve a sua mesa.' : restaurant.summary,

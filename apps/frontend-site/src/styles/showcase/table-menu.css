@@ -48,3 +48,4 @@
 /* The staging banner is sticky at the top too: the bar sits right under it. */
 body:has(.environment-banner) .showcase .table-menu-bar { top: 30px; }
 body:has(.environment-banner) .showcase .table-menu-section { scroll-margin-top: 160px; }
+.showcase .table-menu-dish-text p.table-menu-accompaniments { font-style: italic; }

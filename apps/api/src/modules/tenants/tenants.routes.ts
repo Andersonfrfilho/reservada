@@ -10,6 +10,7 @@ import { buildPublicTheme } from '@/modules/company/companyTheme';
 import { buildPublicThemePresets, themePresetsSchema } from '@/modules/company/themePresets';
 import { buildBrandUrls } from '@/modules/media/brand.service';
 import type { SitePhotosService } from '@/modules/media/sitePhotos.service';
+import { isPublicTableBookingEnabled } from '@/modules/reservations/tableBookingHours';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { ValidationError } from '@/shared/errors/AppError';
@@ -88,6 +89,7 @@ export const menuNoticeSchema = z.object({
 const CLOCK_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export const tableSlotsSettingsSchema = z.object({
+  isPublicEnabled: z.boolean().default(true),
   slots: z.array(z.object({
     label: z.string().trim().min(1, 'Informe o nome do período').max(40),
     times: z.array(z.string().regex(CLOCK_TIME_PATTERN, 'Horário inválido')).min(1, 'Informe ao menos um horário').max(48)
@@ -140,7 +142,7 @@ function publicPresentation(settings: SiteSettings): Pick<Required<SiteSettings>
     eventSpace: settings.eventSpace ?? eventSpaceSchema.parse({}),
     ambientSound: settings.ambientSound ?? ambientSoundSchema.parse({}),
     menuNotice: settings.menuNotice?.isEnabled === true ? settings.menuNotice : menuNoticeSchema.parse({}),
-    tableBooking: settings.tableBooking ?? { slots: [] },
+    tableBooking: { slots: settings.tableBooking?.slots ?? [], isPublicEnabled: isPublicTableBookingEnabled(settings) },
   };
 }
 

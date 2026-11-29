@@ -61,7 +61,7 @@ export type SiteMenuNotice = { readonly isEnabled: boolean; readonly title: stri
 
 // Named periods of table-booking times; empty means every half hour inside the opening hours.
 export type SiteTablePeriod = { readonly label: string; readonly times: readonly string[]; readonly weekdays?: readonly number[] };
-export type SiteTableBooking = { readonly slots: readonly SiteTablePeriod[] };
+export type SiteTableBooking = { readonly slots: readonly SiteTablePeriod[]; readonly isPublicEnabled?: boolean };
 
 export type SitePresentation = {
   readonly about: SiteAbout;
@@ -286,6 +286,8 @@ export type ShowcaseMenuItem = {
   // Who may order it; absent on an older API.
   readonly minimumAge?: number | null;
   readonly audience?: 'everyone' | 'staying_guests';
+  // Side dishes served with it; absent on an older API.
+  readonly accompaniments?: string;
 };
 
 // An optional extra of the company ("Opcionais"), the way the public showcase sends it: its group is the company's own.

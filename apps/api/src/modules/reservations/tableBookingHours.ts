@@ -5,6 +5,11 @@ import type { Tenant } from '@/modules/tenants/tenants.service';
 import { ValidationError } from '@/shared/errors/AppError';
 import { minutesFromTime, readLocalClock, weekdayOf } from '@/shared/time/dates';
 
+// Public table booking (site and robot) is on unless the company turned it off.
+export function isPublicTableBookingEnabled(settings: { readonly tableBooking?: { readonly isPublicEnabled?: boolean | undefined } | undefined }): boolean {
+  return settings.tableBooking?.isPublicEnabled !== false;
+}
+
 export type OpenWindow = { readonly opensAt: string; readonly closesAt: string };
 
 // The only place table booking reads the tenant hours: weekly intervals plus date exceptions (tenant.businessExceptions).

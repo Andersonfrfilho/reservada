@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react';
 
 import type { TableBookingSettings, TableSlotPeriod } from '@/api/types';
-import { Field } from '@/ui/Field';
+import { Field, Toggle } from '@/ui/Field';
 import { Icon } from '@/ui/Icon';
 import { TimeInput } from '@/ui/TimeInput';
 
@@ -53,19 +53,23 @@ function PeriodRow({ period, index, onChange, onRemove }: PeriodRowProps): React
 // Optional named periods with the exact times guests can book a table (site, API and WhatsApp bot); empty keeps every half hour of the opening hours.
 export function TableSlotsEditor({ value, error, onChange }: TableSlotsEditorProps): ReactNode {
   const periods = value?.slots ?? [];
+  const isPublic = value?.isPublicEnabled ?? true;
   function patchAt(index: number, next: TableSlotPeriod): void {
-    onChange({ slots: periods.map((period, position) => (position === index ? next : period)) });
+    onChange({ ...value, slots: periods.map((period, position) => (position === index ? next : period)) });
   }
   return (
     <section className="card" data-preview-field="tableBooking">
-      <h2>Horários da reserva de mesa</h2>
+      <h2>Reserva de mesa</h2>
+      <Toggle label="Reserva de mesa pelo site" isChecked={value?.isPublicEnabled ?? true} onChange={(isPublicEnabled) => onChange({ slots: periods, ...value, isPublicEnabled })} />
+      <p className="muted">{isPublic ? 'Visitantes podem reservar mesa pelo site e pelo robô.' : 'Só hóspedes pedem refeições, pela área do hóspede e pelo WhatsApp. O site e o robô deixam de oferecer reserva de mesa; as reservas já feitas continuam na lista.'}</p>
+      <h3>Horários</h3>
       <p className="muted">Sem períodos, o site e o robô oferecem todo meia hora dentro do funcionamento. Com períodos (Almoço, Jantar…), só esses horários são oferecidos, e só nos dias em que o restaurante abre. Os horários definidos aqui valem mesmo fora do horário de atendimento.</p>
       <div className="item-list">
         {periods.map((period, index) => (
-          <PeriodRow key={index} period={period} index={index} onChange={(next) => patchAt(index, next)} onRemove={() => onChange({ slots: periods.filter((_, position) => position !== index) })} />
+          <PeriodRow key={index} period={period} index={index} onChange={(next) => patchAt(index, next)} onRemove={() => onChange({ ...value, slots: periods.filter((_, position) => position !== index) })} />
         ))}
       </div>
-      {periods.length < MAXIMUM_PERIODS ? <button type="button" className="btn btn-secondary btn-small" onClick={() => onChange({ slots: [...periods, { label: '', times: [] }] })}><Icon name="plus" />Adicionar período</button> : null}
+      {periods.length < MAXIMUM_PERIODS ? <button type="button" className="btn btn-secondary btn-small" onClick={() => onChange({ ...value, slots: [...periods, { label: '', times: [] }] })}><Icon name="plus" />Adicionar período</button> : null}
       {error ? <small className="field-error" role="alert">{error}</small> : null}
     </section>
   );

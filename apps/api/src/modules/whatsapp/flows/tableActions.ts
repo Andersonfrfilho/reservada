@@ -2,7 +2,7 @@
 import { eq } from 'drizzle-orm';
 
 import { tenants } from '@/infra/database/schema';
-import { checkTableSlot, listOpenWindows, listTablePeriods } from '@/modules/reservations/tableBookingHours';
+import { checkTableSlot, isPublicTableBookingEnabled, listOpenWindows, listTablePeriods } from '@/modules/reservations/tableBookingHours';
 import { parseClockTime, readLocalClock, WEEKDAY_NAMES, addDaysToIso, weekdayOf } from '@/shared/time/dates';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
@@ -50,6 +50,7 @@ export function createTableActions(services: BotFlowServices): FlowActions {
       const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
       const checkOut = readText(context, CONTEXT_KEY.CHECK_OUT);
       const tenant = await loadTenant(session.companyId);
+      if (!tenant || !isPublicTableBookingEnabled(tenant.siteSettings)) return { context: { [CONTEXT_KEY.CHECK_PASSED]: false } };
       if (context[CONTEXT_KEY.TABLE_OFFERED] === true || context[CONTEXT_KEY.RESERVATION_KIND] !== 'lodging' || !checkIn || !checkOut || !tenant) {
         return { context: { [CONTEXT_KEY.CHECK_PASSED]: false } };
       }
@@ -63,6 +64,12 @@ export function createTableActions(services: BotFlowServices): FlowActions {
       });
       if (openDays.length === 0) return { context: { [CONTEXT_KEY.CHECK_PASSED]: false } };
       return { context: { [CONTEXT_KEY.CHECK_PASSED]: true, [CONTEXT_KEY.TABLE_OFFERED]: true, [CONTEXT_KEY.TABLE_STAY_DAYS]: openDays } };
+    },
+    // After a lodging request: the menu line, only for a company that has dishes to show.
+    [FLOW_ACTION.CHECK_MEALS_OFFER]: async ({ session, context }) => {
+      if (context[CONTEXT_KEY.RESERVATION_KIND] !== 'lodging') return { context: { [CONTEXT_KEY.CHECK_PASSED]: false } };
+      const dishes = await services.menuItemsService.list({ tenantId: session.companyId, onlyAvailable: true });
+      return { context: { [CONTEXT_KEY.CHECK_PASSED]: dishes.length > 0 } };
     },
     [FLOW_ACTION.START_TABLE_BOOKING]: async () => ({
       context: { ...Object.fromEntries(TABLE_TABLE_KEYS.map((key) => [key, null])), [CONTEXT_KEY.INVALID_COUNT]: 0 },

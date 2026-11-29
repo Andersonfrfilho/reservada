@@ -76,7 +76,7 @@ function isSameMenuItem(current: MenuItemView, desired: DesiredMenuItem): boolea
   return current.category === desired.category && current.description === desired.description && current.priceCents === desired.priceCents
     && current.position === desired.position && current.serveFrom === desired.serveFrom && current.serveUntil === desired.serveUntil
     && [...current.weekdays].sort().join() === [...desired.weekdays].sort().join()
-    && current.minimumAge === (desired.minimumAge ?? null) && current.audience === (desired.audience ?? 'everyone');
+    && current.minimumAge === (desired.minimumAge ?? null) && current.audience === (desired.audience ?? 'everyone') && current.accompaniments === desired.accompaniments;
 }
 
 // Dishes are matched by name.

@@ -18,7 +18,8 @@ import type { ReservationsService } from '@/modules/reservations/reservations.se
 import type { SiteBookingsService } from '@/modules/reservations/siteBookings.service';
 import type { ReservationClaimsService } from './reservationClaims.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
-import { UnauthenticatedError, ValidationError } from '@/shared/errors/AppError';
+import { isPublicTableBookingEnabled } from '@/modules/reservations/tableBookingHours';
+import { NotFoundError, UnauthenticatedError, ValidationError } from '@/shared/errors/AppError';
 import { resolveParty } from '@/shared/booking/party';
 import { isValidCpf } from '@/shared/text/cpf';
 import { normalizePersonName } from '@adatechnology/document-intake';
@@ -186,6 +187,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
       handler: async (context) => {
         requestLimiter.consume(context.ip);
         const tenant = await tenantOf(context);
+        if (!isPublicTableBookingEnabled(tenant.siteSettings)) throw new NotFoundError('Recurso');
         const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, people: typedPeople, adults, children, childrenAges, childrenMonths, cribsNeeded, companions: companionInputs, ...slot } = context.body;
         const party = resolveParty({ guests: adults === undefined ? typedPeople : undefined, adults, children, childrenAges, childrenMonths, cribsNeeded });
         if (party.guests > MAXIMUM_TABLE_PEOPLE) throw new ValidationError('Para mesas muito grandes, fale com a equipe', { field: 'adults' });

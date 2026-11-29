@@ -14,6 +14,7 @@ export function MenuDish({ dish, hasPhotoColumn }: MenuDishProps): ReactNode {
       <div className="table-menu-dish-text">
         <strong>{dish.name}</strong>
         {dish.description !== '' && <p>{dish.description}</p>}
+        {dish.accompaniments !== '' && <p className="table-menu-accompaniments">Acompanha: {dish.accompaniments}</p>}
       </div>
       <span className="table-menu-price">{dish.priceCents > 0 ? formatBrl(dish.priceCents) : 'Sob consulta'}</span>
     </li>

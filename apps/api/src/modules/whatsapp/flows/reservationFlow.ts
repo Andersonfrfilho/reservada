@@ -193,8 +193,12 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       // The code goes alone, in monospace, so it is easy to copy.
       confirmed_code: messageNode({ id: 'confirmed_code', text: `\`\`\`{{${CONTEXT_KEY.RESERVATION_CODE}}}\`\`\``, next: 'confirmed_link' }),
       confirmed_link: ctaUrlNode({
-        id: 'confirmed_link', body: texts.reservation_track, displayText: LINK_BUTTON.RESERVATION, url: `{{${CONTEXT_KEY.RESERVATION_CLAIM_URL}}}`, next: 'table_check',
+        id: 'confirmed_link', body: texts.reservation_track, displayText: LINK_BUTTON.RESERVATION, url: `{{${CONTEXT_KEY.RESERVATION_CLAIM_URL}}}`, next: 'meals_check',
       }),
+      // After a lodging request: tells the guest the restaurant serves hosted guests on demand (only when the company has a menu).
+      meals_check: actionNode({ id: 'meals_check', kind: FLOW_ACTION.CHECK_MEALS_OFFER, next: 'meals_check_ok' }),
+      meals_check_ok: checkNode({ id: 'meals_check_ok', whenPassed: 'meals_offer', whenFailed: 'table_check' }),
+      meals_offer: messageNode({ id: 'meals_offer', text: texts.meals_offer, next: 'table_check' }),
       // Once per conversation, after a lodging request: offers a table on the stay days the restaurant opens.
       table_check: actionNode({ id: 'table_check', kind: FLOW_ACTION.CHECK_TABLE_OFFER, next: 'table_check_ok' }),
       table_check_ok: checkNode({ id: 'table_check_ok', whenPassed: 'table_offer', whenFailed: ANYTHING_ELSE }),

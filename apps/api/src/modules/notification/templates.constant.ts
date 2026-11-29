@@ -42,6 +42,8 @@ export const VARIABLE_DETAILS: Readonly<Record<string, { readonly description: s
   reservationCode: { description: 'Código da reserva', example: 'RES-2031' },
   guestFirstName: { description: 'Primeiro nome do hóspede', example: 'Maria' },
   reservationClaimUrl: { description: 'Link de uso único para ligar a reserva à conta do hóspede no site', example: 'https://reservada.exemplo.com.br/reservas/conta?vincular=…' },
+  menuUrl: { description: 'Link do cardápio no site', example: 'https://reservada.exemplo.com.br/reservas/cardapio' },
+  guestAreaUrl: { description: 'Link da Área do hóspede no site', example: 'https://reservada.exemplo.com.br/reservas/conta' },
   catalogUrl: { description: 'Link da vitrine de produtos no site', example: 'https://reservada.exemplo.com.br/reservas/produtos' },
   capacity: { description: 'Quantas pessoas o pacote comporta', example: '60' },
   agesLabel: { description: 'Idades das crianças como a pessoa as escreveu, ex.: 6 e 9 anos', example: '6 e 9 anos' },

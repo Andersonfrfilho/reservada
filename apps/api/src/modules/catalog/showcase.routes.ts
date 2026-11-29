@@ -27,7 +27,7 @@ export type ShowcaseRoutesDependencies = {
 export type ShowcasePackage = Pick<PackageView, 'id' | 'category' | 'name' | 'description' | 'priceCents' | 'priceNote' | 'includes' | 'capacity' | 'notes' | 'amenities' | 'photoUrl' | 'details'> & {
   readonly holdsCheckoutDay: boolean;
 };
-export type ShowcaseMenuItem = Pick<MenuItemView, 'id' | 'name' | 'description' | 'priceCents' | 'photoUrl' | 'minimumAge' | 'audience'>;
+export type ShowcaseMenuItem = Pick<MenuItemView, 'id' | 'name' | 'description' | 'priceCents' | 'photoUrl' | 'minimumAge' | 'audience' | 'accompaniments'>;
 export type ShowcaseMenuSection = { readonly name: string; readonly items: ShowcaseMenuItem[] };
 
 // Public showcase of the site (landing, products and detail pages): active packages and available dishes, read from
@@ -88,7 +88,7 @@ function groupMenu(items: readonly MenuItemView[]): ShowcaseMenuSection[] {
   const sections = new Map<string, ShowcaseMenuItem[]>();
   for (const item of items) {
     const section = sections.get(item.category) ?? [];
-    section.push({ id: item.id, name: item.name, description: item.description, priceCents: item.priceCents, photoUrl: item.photoUrl, minimumAge: item.minimumAge, audience: item.audience });
+    section.push({ id: item.id, name: item.name, description: item.description, priceCents: item.priceCents, photoUrl: item.photoUrl, minimumAge: item.minimumAge, audience: item.audience, accompaniments: item.accompaniments });
     sections.set(item.category, section);
   }
   return [...sections].map(([name, sectionItems]) => ({ name, items: sectionItems }));

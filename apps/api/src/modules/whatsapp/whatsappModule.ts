@@ -22,7 +22,7 @@ import { createPostgresNonceStore } from './postgresNonceStore';
 import { restoreSimulatorMimeType } from './simulatorMime';
 import { PostgresMediaStorage } from './postgresMediaStorage';
 import type { BotFlowServices } from './flows/botFlow.types';
-import { BACK_KEYWORDS, CANCEL_KEYWORDS, CATALOG_PATH, CONTEXT_KEY, GREETING_KEYWORDS, HANDOFF_KEYWORDS, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS, SEND_RETRY } from './flows/botFlows.constant';
+import { BACK_KEYWORDS, CANCEL_KEYWORDS, CATALOG_PATH, CONTEXT_KEY, GREETING_KEYWORDS, GUEST_AREA_PATH, HANDOFF_KEYWORDS, MENU_PATH, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS, SEND_RETRY } from './flows/botFlows.constant';
 import { createOrderTimeValidator } from './flows/orderActions';
 import { createGuestLimitValidator } from './flows/reservationActions';
 import { registerBotFlows } from './flows/registerBotFlows';
@@ -83,6 +83,7 @@ function buildSiteUrl(environment: CreateWhatsAppModuleParams['environment']): s
 function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
   const { tenantsService } = params;
   const catalogUrl = `${params.environment.PUBLIC_BASE_URL.replace(/\/$/, '')}${joinSitePath({ basePath: params.environment.SITE_BASE_PATH, path: CATALOG_PATH })}`;
+  const siteLink = (path: string): string => `${params.environment.PUBLIC_BASE_URL.replace(/\/$/, '')}${joinSitePath({ basePath: params.environment.SITE_BASE_PATH, path })}`;
   const orderTimeValidator = createOrderTimeValidator(params.services);
   const guestLimitValidator = createGuestLimitValidator({ packagesService: params.services.packagesService, botTexts: params.botTexts, database: params.database });
   // The text the tenant edited in Robô → Textos, read each time the runner needs it.
@@ -128,7 +129,7 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
       const name = (profileName ?? storedName)?.trim();
       const variables = {
         tenantName: tenant.name, businessHoursText: describeBusinessHours(tenant.businessHours),
-        catalogUrl,
+        catalogUrl, menuUrl: siteLink(MENU_PATH), guestAreaUrl: siteLink(GUEST_AREA_PATH),
         ...buildScheduleVariables({ timezone: tenant.timezone, entries: tenant.businessHours, exceptions: tenant.businessExceptions, now: (params.now ?? (() => new Date()))() }),
         contactName: name ?? '', contactFirstName: name?.split(/\s+/)[0] || NAMELESS_GREETING,
       };

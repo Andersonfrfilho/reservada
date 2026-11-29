@@ -123,6 +123,12 @@ const EMPTY_PRESENTATION: SitePresentation = {
   eventSpace: { hours: '' },
 };
 
+// Public table booking is on unless the company turned it off (hosted guests then order meals from the guest area).
+export function useIsTableBookingPublic(): boolean {
+  const state = useSite();
+  return state.status === 'ready' && state.site.tableBooking?.isPublicEnabled !== false;
+}
+
 // Blocks the company filled in (restaurant details, values, stay and event hours); empty ones are not drawn.
 export function useSitePresentation(): SitePresentation {
   const state = useSite();

@@ -11,3 +11,4 @@
 .showcase .summary-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .showcase .summary-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.92rem; }
 .showcase .summary-list .icon { flex: none; color: var(--teal-deep); }
+.showcase .menu-dish small.menu-accompaniments { font-style: italic; }

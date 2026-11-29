@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 
 import { BrandImage } from '../components/BrandImage';
-import { useSiteName, useSitePhotos, useSitePresentation } from '../context/SiteContext';
+import { useIsTableBookingPublic, useSiteName, useSitePhotos, useSitePresentation } from '../context/SiteContext';
 import { BookingProvider, useBooking } from '../showcase/BookingContext';
 import { BrandIcon } from '../components/BrandIcon';
 import { Icon } from '../showcase/components/Icon';
@@ -25,6 +26,7 @@ function MenuBody(): ReactNode {
   const photos = useSitePhotos();
   const whatsAppUrl = useWhatsAppUrl();
   const { openTable } = useBooking();
+  const isTableBookingPublic = useIsTableBookingPublic();
   const [query, setQuery] = useState('');
   const [isNoticeOpen, setIsNoticeOpen] = useState(() => !wasMenuNoticeSeen());
   const allSections = showcase.status === 'ready' ? showcase.offers.restaurant.menuSections ?? [] : [];
@@ -79,7 +81,9 @@ function MenuBody(): ReactNode {
         ))}
       </main>
       <footer className="table-menu-footer">
-        <button type="button" className="btn btn-primary" onClick={openTable}><Icon name="utensils" />Fazer pedido antecipado</button>
+        {isTableBookingPublic
+          ? <button type="button" className="btn btn-primary" onClick={openTable}><Icon name="utensils" />Fazer pedido antecipado</button>
+          : <Link className="btn btn-primary" to="/conta"><Icon name="user" />Hospedado aqui? Peça suas refeições na Área do hóspede</Link>}
         {whatsAppUrl !== undefined && <a className="btn btn-ghost" href={whatsAppUrl} target="_blank" rel="noreferrer"><BrandIcon brand="whatsapp" className="icon-lg" />WhatsApp</a>}
       </footer>
       {isNoticeOpen && menuNotice?.isEnabled === true && <MenuNoticeDialog notice={menuNotice} onClose={() => setIsNoticeOpen(false)} />}

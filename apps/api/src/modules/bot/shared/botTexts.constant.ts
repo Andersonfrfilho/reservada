@@ -301,6 +301,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Claro! O que você quer corrigir?',
     placeholders: [],
   },
+  meals_offer: {
+    label: 'Refeições: oferta depois da hospedagem',
+    description: 'Depois de registrar um pedido de hospedagem, quando a empresa tem cardápio. {{menuUrl}} vira o link do cardápio; {{guestAreaUrl}}, o da Área do hóspede.',
+    defaultBody: 'Temos restaurante sob demanda para hóspedes. Veja o cardápio e escolha suas refeições para os dias da estadia: {{menuUrl}} — peça pela Área do hóspede ou responda aqui.',
+    placeholders: ['{{menuUrl}}', '{{guestAreaUrl}}'],
+  },
   table_offer: {
     label: 'Mesa: oferta depois da hospedagem',
     description: 'Uma vez por conversa, depois de registrar um pedido de hospedagem.',

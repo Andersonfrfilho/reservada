@@ -2,14 +2,16 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
-import { useSitePhotos, useSitePresentation } from '../../../context/SiteContext';
+import { useIsTableBookingPublic, useSitePhotos, useSitePresentation } from '../../../context/SiteContext';
 import { Icon } from '../../components/Icon';
 import { PhotoImage } from '../../components/PhotoImage';
+import { RestaurantContactButton } from '../../components/RestaurantContactButton';
 import { useBooking } from '../../BookingContext';
 import { RESTAURANT_OFFER_ID } from '../../buildOffers';
 
 export function RestaurantSection(): ReactNode {
   const { openTable } = useBooking();
+  const isTableBookingPublic = useIsTableBookingPublic();
   const photos = useSitePhotos();
   const sidePhoto = photos.restaurant[0] ?? photos.gallery[1];
   const { restaurant } = useSitePresentation();
@@ -28,7 +30,7 @@ export function RestaurantSection(): ReactNode {
             </ul>
           )}
           <div className="button-row">
-            <button type="button" className="btn btn-primary" onClick={openTable}><Icon name="utensils" />Reservar mesa</button>
+            {isTableBookingPublic ? <button type="button" className="btn btn-primary" onClick={openTable}><Icon name="utensils" />Reservar mesa</button> : <RestaurantContactButton className="btn btn-primary" />}
             <Link className="btn btn-ghost" to={`/detalhe?id=${RESTAURANT_OFFER_ID}`}><Icon name="camera" />Fotos e detalhes</Link>
             <Link className="btn btn-ghost" to="/cardapio"><Icon name="utensils" />Ver cardápio</Link>
           </div>

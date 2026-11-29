@@ -1,0 +1,1 @@
+ALTER TABLE "guest_accounts" ADD COLUMN "cpf_person_hash" varchar(64);

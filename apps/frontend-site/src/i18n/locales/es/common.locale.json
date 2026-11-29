@@ -30,7 +30,8 @@
     "GUEST_PHONE_ALREADY_USED": "Este teléfono ya está en otra cuenta.",
     "PHONE_INVALID": "Indica un celular con código de área, p. ej.: (11) 99999-0000",
     "VERIFICATION_CODE_INVALID": "Este código ya no es válido. Solicita uno nuevo.",
-    "GUEST_ACTIVATION_REQUIRED": "Confirma tu correo y tu celular para hacer esto. El paso está en la parte superior de tu cuenta."
+    "GUEST_ACTIVATION_REQUIRED": "Confirma tu correo y tu celular para hacer esto. El paso está en la parte superior de tu cuenta.",
+    "COUPON_ALREADY_USED_BY_PERSON": "Ya usaste este descuento en otra reserva."
   },
   "priceOnRequest": "Consultar precio",
   "timeRange": "{opensAt} a {closesAt}",

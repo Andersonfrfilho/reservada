@@ -295,6 +295,13 @@
       "when": 1795974245636,
       "tag": "0041_notification_queue_to_package",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795992134970,
+      "tag": "0042_coupon_one_use_per_person",
+      "breakpoints": true
     }
   ]
 }

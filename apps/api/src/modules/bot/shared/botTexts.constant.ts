@@ -303,6 +303,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Não consegui validar esse cupom 😕 Quer tentar outro código ou seguir sem cupom?',
     placeholders: [],
   },
+  coupon_already_used: {
+    label: 'Cupom: já usado pela pessoa',
+    description: 'Quando a mesma pessoa já usou o desconto em outra reserva; segue sem desconto.',
+    defaultBody: 'Este desconto já foi usado por você em outra reserva. Vou seguir sem o cupom 💛',
+    placeholders: [],
+  },
   reservation_ask_notes: {
     label: 'Reserva: observação',
     description: 'Pergunta observações (pet, ocasião especial…).',

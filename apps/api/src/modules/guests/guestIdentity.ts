@@ -15,6 +15,11 @@ export function hashGuestCpf(params: { readonly pepper: string; readonly phone: 
   return createHmac('sha256', params.pepper).update(`${params.phone}:${params.cpfDigits}`).digest('hex');
 }
 
+// Same person on any phone: used only to hold the launch coupon to one use per person.
+export function hashGuestPerson(params: { readonly pepper: string; readonly cpfDigits: string }): string {
+  return createHmac('sha256', params.pepper).update(`person:${params.cpfDigits}`).digest('hex');
+}
+
 export function lastCpfDigits(cpfDigits: string): string {
   return cpfDigits.slice(-3);
 }

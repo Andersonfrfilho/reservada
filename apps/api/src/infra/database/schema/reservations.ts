@@ -18,6 +18,8 @@ export const guestAccounts = pgTable(
     // HMAC-SHA256 (server pepper) of phone + CPF digits; only the last 3 digits are kept for the masked display.
     cpfHash: varchar('cpf_hash', { length: 64 }),
     cpfLastDigits: varchar('cpf_last_digits', { length: 3 }),
+    // HMAC-SHA256 of the CPF digits alone (no phone): tells that two accounts on different phones are the same person (one use of the launch coupon). Older rows have none.
+    cpfPersonHash: varchar('cpf_person_hash', { length: 64 }),
     // When the guest agreed to personalised offers (separate from the privacy consent); null = no consent or revoked.
     offersConsentAt: timestamp('offers_consent_at', { withTimezone: true }),
     // Set when the guest opens the link sent to `email`; changing the e-mail clears it.

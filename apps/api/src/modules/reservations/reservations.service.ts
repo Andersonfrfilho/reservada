@@ -23,6 +23,7 @@ import { dateColumnInRange } from '@/shared/time/dateRangeQuery';
 import { listBookedRangesBySpaces, type BookedRange } from './bookedRanges.queries';
 import { CHANGE_ORIGIN, diffReservationRows } from './reservationChanges';
 import { applyDiscount } from '@/modules/campaigns/campaignDiscount';
+import { CouponAlreadyUsedByPersonError, hasPersonUsedCoupon, withCouponLock } from '@/modules/campaigns/couponPersonUse';
 import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import { listAddonsByReservation, replaceReservationAddons } from './reservationAddons.queries';
 import { resolveAddonChange, resolveChosenAddons } from './reservationAddons.rules';
@@ -126,7 +127,8 @@ export class ReservationsService {
     const { packageName } = prepared;
     const contact = await this.contactsRepository.upsert({ executor, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
     const reservationId = randomUUID();
-    const coupon = await this.redeemCoupon({ tenantId: params.tenantId, input, requestType: params.requestType, prepared, reservationId, customerRef: contact.phone });
+  const { coupon, row } = await withCouponLock(params.tenantId, async () => {
+    const coupon = await this.redeemCoupon({ tenantId: params.tenantId, input, requestType: params.requestType, prepared, reservationId, customerRef: contact.phone, guestAccountId: params.guestAccountId, executor });
     const discountedPriceCents = coupon?.discountedPriceCents ?? null;
     const row = await insertWithUniqueCode({
       prefix: RESERVATION_CODE_PREFIX,
@@ -152,6 +154,8 @@ export class ReservationsService {
       if (coupon) await this.campaigns?.releaseBooking({ tenantId: params.tenantId, reservationId });
       throw error;
     });
+    return { coupon, row };
+  });
     if (row.offersConsentAt && params.guestAccountId) {
       await executor.update(guestAccounts).set({ offersConsentAt: row.offersConsentAt }).where(and(eq(guestAccounts.id, params.guestAccountId), isNull(guestAccounts.offersConsentAt)));
     }
@@ -170,6 +174,7 @@ export class ReservationsService {
   private async redeemCoupon(params: {
     readonly tenantId: string; readonly input: ReservationInput; readonly requestType: string | undefined;
     readonly prepared: { readonly estimatedPriceCents: number | null }; readonly reservationId: string; readonly customerRef: string;
+    readonly guestAccountId: string | null | undefined; readonly executor: DatabaseExecutor;
   }): Promise<AppliedCoupon | undefined> {
     const { campaigns } = this;
     if (!campaigns) return undefined;
@@ -177,6 +182,13 @@ export class ReservationsService {
     const coupon = params.input.couponCode ? await campaigns.resolveCoupon({ tenantId: params.tenantId, code: params.input.couponCode })
       : params.requestType === 'quote' ? undefined : await campaigns.findAutomatic({ tenantId: params.tenantId });
     if (!coupon) return undefined;
+    // Only a request with a price estimate redeems a use, so only that one is held to one use per person.
+    if (params.prepared.estimatedPriceCents !== null && await hasPersonUsedCoupon({
+      executor: params.executor, tenantId: params.tenantId, person: { phone: params.customerRef, email: params.input.guestEmail, guestAccountId: params.guestAccountId },
+    })) {
+      if (isTyped) throw new CouponAlreadyUsedByPersonError();
+      return undefined;
+    }
     try {
       const { discountedPriceCents } = await campaigns.redeemForBooking({
         tenantId: params.tenantId, coupon, reservationId: params.reservationId, packageId: params.input.packageId, priceCents: params.prepared.estimatedPriceCents, customerRef: params.customerRef,

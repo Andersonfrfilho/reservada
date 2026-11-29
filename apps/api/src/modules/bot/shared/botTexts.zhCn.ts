@@ -50,6 +50,7 @@ export const BOT_TEXTS_ZH_CN: BotTextTranslations = {
   coupon_ask: '您有优惠券吗？🎟️',
   coupon_ask_code: '请问您的优惠券代码是什么？直接在这里输入即可。',
   coupon_invalid: '无法验证这张优惠券 😕 要再试一个代码，还是不使用优惠券继续？',
+  coupon_already_used: '您已在另一笔预订中使用过此折扣。我将不使用优惠券继续 💛',
   reservation_ask_notes: '还有什么想告诉我们的吗？比如宠物、生日、特殊需求……没有的话，请点击 *无备注*。',
   reservation_confirmed: '搞定！🎉 您的预订请求已记录。编号在下面这条消息里 👇\n\n团队会核实空位并在这里回复您。日期须经我们确认后才算保留成功。',
   summary_window_note: 'ℹ️ 该套餐的时段为 {{windowFrom}} 至 {{windowTo}}；加住的一晚由团队与您确认。',

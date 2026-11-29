@@ -30,7 +30,8 @@
     "GUEST_PHONE_ALREADY_USED": "该电话号码已绑定到其他账户。",
     "PHONE_INVALID": "请填写带区号的手机号码，例如：(11) 99999-0000",
     "VERIFICATION_CODE_INVALID": "此验证码已失效，请重新获取。",
-    "GUEST_ACTIVATION_REQUIRED": "请先确认您的邮箱和手机号后再进行此操作，相关步骤位于账户页面顶部。"
+    "GUEST_ACTIVATION_REQUIRED": "请先确认您的邮箱和手机号后再进行此操作，相关步骤位于账户页面顶部。",
+    "COUPON_ALREADY_USED_BY_PERSON": "您已在另一笔预订中使用过此折扣。"
   },
   "priceOnRequest": "价格请咨询",
   "timeRange": "{opensAt} 至 {closesAt}",

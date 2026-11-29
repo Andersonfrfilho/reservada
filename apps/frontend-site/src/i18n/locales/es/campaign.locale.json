@@ -18,7 +18,17 @@
     "optional": "opcional",
     "checking": "Comprobando…",
     "apply": "Aplicar",
-    "applied": "Cupón aplicado: {percent}% de descuento. El equipo confirma el valor final."
+    "applied": "Cupón aplicado: {percent}% de descuento. El equipo confirma el valor final.",
+    "launchOption": "Aplicar el {percent}% de inauguración",
+    "launchHint": "Usamos el WhatsApp, el e-mail y el nombre que ya completaste arriba.",
+    "launchMissing": "Completa tu WhatsApp y e-mail arriba para aplicar el descuento.",
+    "launchApply": "Aplicar descuento",
+    "launchApplying": "Aplicando…",
+    "launchApplied": "Descuento de inauguración aplicado: {percent}%. El equipo confirma el valor final.",
+    "launchRemove": "Quitar descuento",
+    "launchAlreadyRegistered": "Ya pediste este descuento: escribe el código enviado a tu e-mail en el campo de arriba.",
+    "launchAutomatic": "El descuento de inauguración del {percent}% ya está aplicado, sin cupón.",
+    "alreadyUsed": "Ya usaste este descuento en otra reserva."
   },
   "dialog": {
     "percentBadge": "-{percent}%",

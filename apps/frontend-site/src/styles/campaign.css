@@ -38,3 +38,16 @@
   .campaign-strip small { white-space: nowrap; }
   .campaign-strip small::before { content: "· "; }
 }
+
+/* Desconto de inauguração aplicado de dentro do formulário de reserva/orçamento. */
+.launch-option { display: grid; gap: 8px; }
+.launch-option-toggle {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 14px; border: 1px solid var(--teal-dark, #146466); border-radius: 12px;
+  background: var(--teal-tint); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+}
+.launch-option-toggle:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.launch-option-toggle > span:first-of-type { flex: 1 1 auto; min-width: 0; }
+.launch-option-badge { flex: none; padding: 2px 10px; border-radius: 999px; background: var(--teal-dark, #146466); color: var(--on-primary, #fff); font-weight: 800; }
+.launch-option-panel { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: var(--teal-tint); }
+.launch-option.is-applied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.coupon-field-status.is-invalid { color: var(--state-bad-fg); }

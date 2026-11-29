@@ -30,7 +30,8 @@
     "GUEST_PHONE_ALREADY_USED": "Este telefone já está em outra conta.",
     "PHONE_INVALID": "Informe um celular com DDD, ex.: (11) 99999-0000",
     "VERIFICATION_CODE_INVALID": "Este código não vale mais. Peça um novo.",
-    "GUEST_ACTIVATION_REQUIRED": "Confirme seu e-mail e seu celular para fazer isso. A etapa está no topo da sua conta."
+    "GUEST_ACTIVATION_REQUIRED": "Confirme seu e-mail e seu celular para fazer isso. A etapa está no topo da sua conta.",
+    "COUPON_ALREADY_USED_BY_PERSON": "Este desconto já foi usado por você em outra reserva."
   },
   "priceOnRequest": "Sob consulta",
   "timeRange": "{opensAt} às {closesAt}",

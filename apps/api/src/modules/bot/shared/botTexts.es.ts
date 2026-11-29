@@ -50,6 +50,7 @@ export const BOT_TEXTS_ES: BotTextTranslations = {
   coupon_ask: '¿Tienes un cupón de descuento? 🎟️',
   coupon_ask_code: '¿Cuál es el código de tu cupón? Puedes escribirlo aquí.',
   coupon_invalid: 'No pude validar ese cupón 😕 ¿Quieres probar otro código o seguir sin cupón?',
+  coupon_already_used: 'Este descuento ya fue usado por ti en otra reserva. Sigo sin el cupón 💛',
   reservation_ask_notes: '¿Quieres contarnos algo más? Mascota, cumpleaños, alguna necesidad especial… Si no, toca *Sin notas*.',
   reservation_confirmed: '¡Listo! 🎉 Tu solicitud de reserva quedó anotada. El código viene en el mensaje de abajo 👇\n\nNuestro equipo comprobará la disponibilidad y te responderá por aquí. La fecha solo queda garantizada después de nuestra confirmación.',
   summary_window_note: 'ℹ️ El paquete va del {{windowFrom}} al {{windowTo}}; la noche extra la confirma el equipo contigo.',

@@ -24,7 +24,8 @@ export function CampaignProvider({ children }: { readonly children: ReactNode })
   return (
     <CampaignContext.Provider value={state}>
       {children}
-      {isDialogOpen && campaign !== undefined && <CampaignDialog campaign={campaign} onClose={() => setIsDialogOpen(false)} />}
+      {/* The provider sits above the page's .showcase root, and the dialog styles are scoped to it. */}
+      {isDialogOpen && campaign !== undefined && <div className="showcase"><CampaignDialog campaign={campaign} onClose={() => setIsDialogOpen(false)} /></div>}
     </CampaignContext.Provider>
   );
 }

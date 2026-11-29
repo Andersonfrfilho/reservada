@@ -1,10 +1,18 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { BOT_LABELS, BOT_LABEL_KEYS } from './botLabels.constant';
+
 type BotTextDefinition = {
   readonly label: string;
   readonly description: string;
   readonly defaultBody: string;
   readonly placeholders: readonly string[];
 };
+
+// Button and list-row labels the graphs carry: one editable text each, so the panel changes them like any other robot text.
+const LABEL_DEFINITIONS = Object.fromEntries(BOT_LABEL_KEYS.map((key) => [key, {
+  label: `Rótulo: ${BOT_LABELS[key]['pt-BR']}`, description: 'Texto de botão ou de linha de lista nas conversas (limite do WhatsApp: botão 20 caracteres, linha de lista 24).',
+  defaultBody: BOT_LABELS[key]['pt-BR'], placeholders: [],
+}])) as unknown as { readonly [Key in (typeof BOT_LABEL_KEYS)[number]]: { readonly label: string; readonly description: string; readonly defaultBody: string; readonly placeholders: readonly string[] } };
 
 export const BOT_TEXT_DEFINITIONS = {
   welcome: {
@@ -685,6 +693,25 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Por enquanto só consigo ler mensagens de texto 🙏 Pode escrever para mim? Se preferir, chamo alguém da equipe.',
     placeholders: [],
   },
+  language_prompt: {
+    label: 'Escolha do idioma',
+    description: 'Lista de idiomas (Português, English, Español, 中文) que abre pela opção "Language / Idioma" do menu.',
+    defaultBody: 'Em qual idioma você prefere conversar? 🌐\nWhich language do you prefer? / ¿En qué idioma prefieres? / 您想用哪种语言交流？',
+    placeholders: [],
+  },
+  language_button: {
+    label: 'Botão da lista de idiomas',
+    description: 'Rótulo do botão que abre a lista de idiomas (até 20 caracteres).',
+    defaultBody: 'Language / Idioma',
+    placeholders: [],
+  },
+  language_changed: {
+    label: 'Idioma escolhido',
+    description: 'Confirmação logo depois que a pessoa troca de idioma; já sai no idioma escolhido.',
+    defaultBody: 'Combinado! Vamos conversar em português 🌿',
+    placeholders: [],
+  },
+  ...LABEL_DEFINITIONS,
 } as const satisfies Record<string, BotTextDefinition>;
 
 export type BotTextKey = keyof typeof BOT_TEXT_DEFINITIONS;

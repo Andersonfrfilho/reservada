@@ -7,9 +7,11 @@ import { request } from '@/api/http';
 
 import '@/styles/conversations.css';
 
+import { FLOW_LABEL_EXAMPLES } from './flowLabelExamples';
+
 const ROOT_FLOW_KEY = 'main';
 // Example value of each `{{variable}}` that appears in a button or list label, so the editor measures the label the contact will read.
-const VARIABLE_EXAMPLES = { nameButtonTitle: 'Maria Aparecida', botText_menu_button: 'Ver opções' } as const;
+const VARIABLE_EXAMPLES = { nameButtonTitle: 'Maria Aparecida', botText_menu_button: 'Ver opções', botText_language_button: 'Language / Idioma', ...FLOW_LABEL_EXAMPLES } as const;
 const flowPath = (key: string): string => `/flows/${encodeURIComponent(key)}`;
 
 // Create and delete are left out: the bot's actions are wired to the seeded flow keys.

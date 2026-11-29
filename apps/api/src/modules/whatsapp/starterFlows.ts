@@ -13,6 +13,8 @@ import type { BotFlowGraph } from './flows/flowNodes';
 import {
   buildAnythingElseFlow, buildFaqEntries, buildFaqFlow, buildMainFlow, buildMenuEntryFlow, buildMenuFlow, buildReleasedFlow,
 } from './flows/frontDeskFlows';
+import { buildLanguageChangedFlow, buildLanguageFlow } from './flows/languageFlows';
+import { localizeGraphLabels } from './flows/localizeLabels';
 import { buildMyReservationFlow } from './flows/myReservationFlow';
 import { buildOrderFlow } from './flows/orderFlow';
 import { buildReservationFlow } from './flows/reservationFlow';
@@ -36,13 +38,15 @@ async function buildBotFlows(params: BotFlowSeedParams): Promise<BotFlowGraph[]>
     params.botSettings.activeMenuOptions({ tenantId }),
     params.botSettings.activeFaq({ tenantId }),
   ]);
-  return [
+  const graphs = [
     buildMainFlow(texts),
     buildMenuEntryFlow(texts),
     buildMenuFlow({ texts, options, faq }),
     buildMenuFlow({ texts, options, faq, hasReservation: true }),
     buildAnythingElseFlow({ texts, faq }),
     buildReleasedFlow(texts),
+    buildLanguageFlow(texts),
+    buildLanguageChangedFlow(texts),
     buildFaqFlow(texts),
     buildPackagesFlow({ texts, category: 'lodging' }),
     buildPackagesFlow({ texts, category: 'event' }),
@@ -52,6 +56,7 @@ async function buildBotFlows(params: BotFlowSeedParams): Promise<BotFlowGraph[]>
     buildTableFlow(texts),
     buildMyReservationFlow(texts),
   ];
+  return graphs.map(localizeGraphLabels);
 }
 
 // The version is the hash of what the seed writes, so any change to a graph (code, FAQ, menu options) reseeds the untouched ones on its own.

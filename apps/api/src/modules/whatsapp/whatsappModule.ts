@@ -22,6 +22,8 @@ import { createPostgresNonceStore } from './postgresNonceStore';
 import { restoreSimulatorMimeType } from './simulatorMime';
 import { PostgresMediaStorage } from './postgresMediaStorage';
 import type { BotFlowServices } from './flows/botFlow.types';
+import { runWithBotLocale } from '@/modules/bot/shared/botLocale';
+import { LANGUAGE_CHOICE_KEYWORDS, LANGUAGE_MENU_KEYWORDS } from '@/shared/i18n/detectMessageLanguage';
 import { BACK_KEYWORDS, CANCEL_KEYWORDS, CATALOG_PATH, CONTEXT_KEY, GREETING_KEYWORDS, GUEST_AREA_PATH, HANDOFF_KEYWORDS, MENU_PATH, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS, SEND_RETRY } from './flows/botFlows.constant';
 import { createOrderTimeValidator } from './flows/orderActions';
 import { createGuestLimitValidator } from './flows/reservationActions';
@@ -93,6 +95,8 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
     timeZone: BUSINESS_TIME_ZONE,
     globalKeywords: [
       { keywords: RESTART_KEYWORDS, target: `flow:${FLOW_KEY.MENU_ENTRY}` },
+      { keywords: LANGUAGE_MENU_KEYWORDS, target: `flow:${FLOW_KEY.LANGUAGE}` },
+      { keywords: LANGUAGE_CHOICE_KEYWORDS, target: `flow:${FLOW_KEY.LANGUAGE_CHANGED}` },
       { keywords: GREETING_KEYWORDS, target: 'restart' },
       { keywords: HANDOFF_KEYWORDS, target: 'handoff' },
       { keywords: CANCEL_KEYWORDS, target: 'cancel' },
@@ -182,7 +186,7 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
   registerBotFlows({
     module, services: { ...params.services, database, realtimeHub: params.realtimeHub, contactsRepository: params.contactsRepository, botTexts: params.botTexts, now: params.now ?? (() => new Date()), siteUrl: buildSiteUrl(params.environment), tenantsService: params.tenantsService },
   });
-  const worker = new InboundWorker({ database, process: (job) => module.webhook.processInboundDispatch.execute(job) });
+  const worker = new InboundWorker({ database, process: (job) => runWithBotLocale(() => module.webhook.processInboundDispatch.execute(job)) });
   return { module, worker, isSimulator, simulator: buildSimulatorIngress({ params, moduleParts, mainModule: module, config, isSimulatorMounted }), mediaStorage, appSecret: config.appSecret };
 }
 

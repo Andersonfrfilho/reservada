@@ -59,6 +59,7 @@ export const BOT_TEXTS_EN: BotTextTranslations = {
   table_confirmed: 'Table request noted! 🍽️ The code is in the message below 👇\n\nOur team will confirm with you here.',
   reservation_track: 'Follow your reservation on the site 👇',
   package_search_intro: 'To show only the packages that fit your group, I need two things: the date and how many people 😊 The team confirms availability afterwards.',
+  package_smaller_party_note: 'Holds {{minimumGuests}} to {{capacity}} people; the price is the package price.',
   package_none_fit: 'We do not have a package that fits that many people 😕 Would you like to talk to the team to see what we can do?',
   menu_site_link: 'Here is our showcase, with photos, prices and details of everything 🌿 Tap the button 👇',
   catalog_link: 'Would you like to see photos and all the details? Tap the button 👇',

@@ -357,6 +357,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Para mostrar só os pacotes que cabem no seu grupo, preciso de duas informações: a data e quantas pessoas 😊 A equipe confirma a disponibilidade depois.',
     placeholders: [],
   },
+  package_smaller_party_note: {
+    label: 'Pacotes: grupo menor que o mínimo',
+    description: 'Aviso quando o grupo é menor do que o pacote acomoda (casa inteira); o valor é o do pacote.',
+    defaultBody: 'Acomoda de {{minimumGuests}} a {{capacity}} pessoas; o valor é o do pacote.',
+    placeholders: ['{{minimumGuests}}', '{{capacity}}'],
+  },
   package_none_fit: {
     label: 'Pacotes: nenhum comporta',
     description: 'Quando nenhum pacote comporta o número de pessoas informado.',

@@ -59,6 +59,7 @@ export const BOT_TEXTS_ES: BotTextTranslations = {
   table_confirmed: '¡Solicitud de mesa anotada! 🍽️ El código viene en el mensaje de abajo 👇\n\nNuestro equipo lo confirmará contigo por aquí.',
   reservation_track: 'Sigue tu reserva en la web 👇',
   package_search_intro: 'Para mostrar solo los paquetes que caben en tu grupo, necesito dos datos: la fecha y cuántas personas 😊 El equipo confirma la disponibilidad después.',
+  package_smaller_party_note: 'Acomoda de {{minimumGuests}} a {{capacity}} personas; el valor es el del paquete.',
   package_none_fit: 'No tenemos un paquete para ese número de personas 😕 ¿Quieres hablar con el equipo para ver qué se puede hacer?',
   menu_site_link: 'Aquí está nuestra vitrina, con fotos, valores y detalles de todo 🌿 Toca el botón 👇',
   catalog_link: '¿Quieres ver fotos y todos los detalles? Toca el botón 👇',

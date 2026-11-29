@@ -13,6 +13,7 @@ import { suggestionConditionsSchema } from '@/modules/suggestions/suggestionRule
 import { MAXIMUM_SUGGESTION_NOTE } from '@/shared/booking/profileSuggestions';
 import { ambientSoundSchema, siteSettingsSchema } from '@/modules/tenants/tenants.routes';
 
+import { packLocaleTextsSchema, packTranslationsSchema } from './tenantPack.translationsSchema';
 import { blockedDatesPackSchema, seasonsPackSchema, staffDaysOffPackSchema } from './tenantPack.stayRulesSchema';
 
 export const TENANT_PACK_FORMAT = 'tenant-pack/v1';
@@ -65,6 +66,8 @@ export const tenantFileSchema = z.object({
   defaultDarkThemePresetId: z.string().trim().min(1).max(40).optional(),
   defaultDarkTheme: darkThemeSchema.optional(),
   menuOptions: z.array(menuOptionSchema).default([]),
+  // The site texts in other languages ({ en | es | zh-CN: { <site path>: text | list } }); a language present replaces the company's, a language left out is not touched.
+  siteTranslations: packTranslationsSchema.optional(),
   // Legacy single example post (always a draft); new packs list posts in news.json.
   newsPost: z.object({
     slug: z.string().regex(SLUG_PATTERN), title: z.string().min(1), excerpt: z.string().min(1), body: z.string().min(1),
@@ -106,6 +109,7 @@ export const packageFileSchema = z.array(z.object({
   holdsCheckoutDay: z.boolean().default(false),
   // Names the package had before: a renamed package keeps its id (and its reservations) instead of becoming a new one.
   formerNames: z.array(z.string().trim().min(1).max(160)).max(10).default([]),
+  translations: packTranslationsSchema.optional(),
 }));
 
 // Optional extras ("Opcionais"): the groups are the company's own (name and order), each add-on sits in one; the packages it attaches to are named
@@ -121,6 +125,7 @@ export const addonFileSchema = z.object({
     // Who may order it (attributes.orderEligibility); absent = everyone.
     minimumAge: z.number().int().min(1).max(21).nullable().optional(), audience: z.enum(['everyone', 'staying_guests']).optional(),
     packageNames: z.array(z.string().trim().min(1).max(160)).max(100).default([]),
+    translations: packTranslationsSchema.optional(),
   })).max(200).default([]),
 });
 
@@ -149,11 +154,14 @@ export const menuItemFileSchema = z.array(z.object({
   minimumAge: z.number().int().min(1).max(21).nullable().optional(), audience: z.enum(['everyone', 'staying_guests']).optional(),
   // Side dishes served with it, shown under the dish on the site and the table menu.
   accompaniments: z.string().trim().max(300).default(''),
+  // The dish in other languages, and its section's name (the section is the Portuguese `category`; every dish of it may carry the same text, conflicts are refused).
+  translations: packTranslationsSchema.optional(), categoryTranslations: packLocaleTextsSchema.optional(),
 }));
 
 export const faqFileSchema = z.array(z.object({
   question: z.string().trim().min(1).max(300), answer: z.string().trim().min(1).max(1500), keywords: z.array(z.string()).default([]),
   isActive: z.boolean().default(true), position: z.number().int().min(0).default(0),
+  translations: packTranslationsSchema.optional(),
 }));
 
 export const NEWS_STATUS = { PUBLISHED: 'published', DRAFT: 'draft' } as const;

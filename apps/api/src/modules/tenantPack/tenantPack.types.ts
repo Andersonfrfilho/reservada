@@ -15,10 +15,11 @@ import type { StaffUsersService } from '@/modules/staff/staffUsers.service';
 import type { StayRulesService } from '@/modules/stayRules/stayRules.service';
 import type { SuggestionRulesService } from '@/modules/suggestions/suggestionRules.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
+import type { TranslationsService } from '@/modules/translations/translations.service';
 
 import type { TenantPack } from './tenantPack.reader';
 
-export const ENTITY_KINDS = ['tenant', 'owner', 'brand', 'photos', 'menuOptions', 'faq', 'resources', 'packages', 'packagePhotos', 'addons', 'suggestionRules', 'seasons', 'staffDaysOff', 'blockedDates', 'menuItems', 'quickReplies', 'botTexts', 'newsPost', 'campaign', 'theme'] as const;
+export const ENTITY_KINDS = ['tenant', 'owner', 'brand', 'photos', 'menuOptions', 'faq', 'resources', 'packages', 'packagePhotos', 'addons', 'suggestionRules', 'seasons', 'staffDaysOff', 'blockedDates', 'menuItems', 'quickReplies', 'botTexts', 'newsPost', 'campaign', 'theme', 'translations'] as const;
 export type EntityKind = (typeof ENTITY_KINDS)[number];
 export type Outcome = 'created' | 'updated' | 'unchanged' | 'removed';
 export type TenantPackReport = Record<EntityKind, Record<Outcome, number>>;
@@ -37,6 +38,7 @@ export type TenantPackServices = {
   readonly productPhotos: Pick<ProductPhotoCleaner, 'clear'>;
   readonly menuItemsService: MenuItemsService;
   readonly quickReplies: { readonly list: ListQuickRepliesUseCase; readonly create: CreateQuickReplyUseCase; readonly update: UpdateQuickReplyUseCase };
+  readonly translations: Pick<TranslationsService, 'listAll' | 'save'>;
   readonly notification: NotificationModule;
   readonly content: ContentModule;
   // Creates or reseeds the company's bot flows from what the pack just wrote; absent where there is no WhatsApp module.

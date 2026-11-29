@@ -11,7 +11,12 @@
     "isPaused": false,
     "description": "Suíte tranquila no primeiro andar, com janela para o pátio interno.",
     "amenities": "Ar-condicionado, TV, Wi-Fi, Cofre",
-    "photoFile": "photos/room-suite.png"
+    "photoFile": "photos/room-suite.png",
+    "translations": {
+      "en": { "name": "Suite 101", "description": "Quiet suite on the first floor, with a window onto the inner courtyard." },
+      "es": { "name": "Suite 101", "description": "Suite tranquila en la planta baja, con ventana al patio interior." },
+      "zh-CN": { "name": "101 套房", "description": "一楼安静的套房，窗户朝向内院。" }
+    }
   },
   {
     "category": "lodging",

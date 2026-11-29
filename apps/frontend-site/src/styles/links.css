@@ -2,6 +2,7 @@
 /* The SDK page drawn with the company's theme (same variables as the rest of the site, light and night). */
 .links-page {
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--cream);
 }
 .links-page .alh-page {
@@ -15,6 +16,7 @@
   --alh-on-primary: var(--on-primary, #fff);
   --alh-accent: var(--peach);
   min-height: 100vh;
+  min-height: 100dvh;
   padding-top: 40px;
 }
 .links-page .alh-header-name {
@@ -39,3 +41,7 @@
   font-size: 0.85rem;
 }
 .links-footer .ada-attribution { max-width: 420px; margin: 0 auto; }
+/* The footer always sits at the bottom of the screen, also with few links. */
+.links-page .alh-page { display: flex; flex-direction: column; }
+.links-page .alh-column { flex: 1; width: 100%; }
+.links-page .links-footer { margin-top: auto; }

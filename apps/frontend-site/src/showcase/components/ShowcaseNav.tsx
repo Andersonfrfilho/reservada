@@ -21,6 +21,14 @@ const VALUES_SECTION = { hash: '#sustentabilidade', icon: 'leaf', label: 'Valore
 type NavLink = { readonly key: string; readonly to: { readonly pathname: string; readonly hash?: string }; readonly icon: string; readonly label: string; readonly sectionId?: string };
 
 // the prototype header; on the other pages the links go back to the landing sections.
+// On a phone only a few pills fit before scrolling: stays and events come first, the rest keep their order.
+const STRIP_PRIORITY = ['#hospedagem', '#eventos', '#restaurante'];
+
+function orderForStrip(links: readonly NavLink[]): NavLink[] {
+  const rank = (link: NavLink): number => { const index = STRIP_PRIORITY.indexOf(link.key); return index === -1 ? STRIP_PRIORITY.length : index; };
+  return [...links].sort((first, second) => rank(first) - rank(second));
+}
+
 export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): ReactNode {
   const isScrolled = useIsScrolled();
   const siteName = useSiteName();
@@ -67,7 +75,7 @@ export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): Rea
         <button type="button" className="icon-button nav-menu-button" aria-label="Abrir menu" aria-expanded={isSheetOpen} aria-controls="nav-sheet" onClick={() => setIsSheetOpen(true)}>
           <span className="nav-burger" aria-hidden="true" />
         </button>
-        <nav className="nav-strip" aria-label="Seções (atalhos)" ref={stripRef}>{links.map((link) => renderLink(link))}</nav>
+        <nav className="nav-strip" aria-label="Seções (atalhos)" ref={stripRef}>{orderForStrip(links).map((link) => renderLink(link))}</nav>
       </header>
       {isSheetOpen && (
         <div className="nav-sheet" id="nav-sheet" role="dialog" aria-modal="true" aria-label="Menu">

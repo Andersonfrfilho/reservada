@@ -35,7 +35,7 @@ export function applyPostMeta(params: { readonly post: PublicPost; readonly url:
     ...openGraph.tags.map((tag) => ({ attribute: 'property', key: 'article:tag', value: tag }) as const),
   ];
   const elements = entries.map(writeEntry);
-  const descriptions = [...document.head.querySelectorAll('meta[name="description"]:not([data-post-meta])')];
+  const descriptions = [...document.head.querySelectorAll('meta[name="description"]:not([data-post-meta]), link[rel="canonical"]:not([data-post-meta])')];
   descriptions.forEach((element) => element.remove());
   return () => {
     elements.forEach((element) => element.remove());

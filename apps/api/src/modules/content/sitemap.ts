@@ -3,10 +3,10 @@ import { buildSitemapXml } from '@adatechnology/content-contracts';
 import type { ContentModule } from '@adatechnology/content-module';
 
 import { LEGAL_PAGE_SLUG } from '@/modules/legal/legal.constant';
-import { joinSitePath } from '@/modules/site/sitePath';
+import { buildLocalePath, SITE_LOCALES } from '@/shared/i18n/siteLocales';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
-const SITE_PAGES = ['/', '/produtos', '/novidades', ...Object.values(LEGAL_PAGE_SLUG).map((slug) => `/${slug}`)] as const;
+const SITE_PAGES = ['/', '/produtos', '/cardapio', '/nossa-historia', '/novidades', ...Object.values(LEGAL_PAGE_SLUG).map((slug) => `/${slug}`)] as const;
 const SITEMAP_CACHE_CONTROL = 'public, max-age=300';
 
 // The site's own pages plus the published posts that content-module lists (the module does not own the sitemap).
@@ -18,13 +18,14 @@ export function createSitemapHandler(params: {
   readonly siteBasePath: string;
 }): (request: Request) => Promise<Response | undefined> {
   const baseUrl = params.publicBaseUrl.replace(/\/$/, '');
-  const sitemapPath = joinSitePath({ basePath: params.siteBasePath, path: '/sitemap.xml' });
+  const sitemapPath = buildLocalePath({ basePath: params.siteBasePath, locale: 'pt-BR', path: '/sitemap.xml' });
   return async (request) => {
     if (request.method !== 'GET' || new URL(request.url).pathname !== sitemapPath) return undefined;
     const tenant = await params.tenantsService.findBySlugOrUndefined(params.defaultTenantSlug);
     const listEntries = params.content.useCases.listSitemapEntries;
     const posts = tenant && listEntries ? await listEntries.execute({ companyId: tenant.id }) : [];
-    const pages = SITE_PAGES.map((path) => ({ loc: `${baseUrl}${joinSitePath({ basePath: params.siteBasePath, path })}` }));
+    // Every page in every site language (each page's own <head> carries the hreflang alternates); posts stay in Portuguese.
+    const pages = SITE_PAGES.flatMap((path) => SITE_LOCALES.map((locale) => ({ loc: `${baseUrl}${buildLocalePath({ basePath: params.siteBasePath, locale, path })}` })));
     return new Response(buildSitemapXml([...pages, ...posts]), {
       headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': SITEMAP_CACHE_CONTROL },
     });

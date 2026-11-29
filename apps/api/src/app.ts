@@ -112,6 +112,8 @@ import { VisitsService } from '@/modules/visits/visits.service';
 import { createTranslationProvider } from '@/modules/translations/translationProvider';
 import { buildTranslationsRoutes } from '@/modules/translations/translations.routes';
 import { TranslationsService } from '@/modules/translations/translations.service';
+import { lookupFor } from '@/modules/translations/publicTranslations';
+import type { SiteLocale } from '@/shared/i18n/siteLocales';
 import { buildVisitsRoutes } from '@/modules/visits/visits.routes';
 import { SuggestionRulesService } from '@/modules/suggestions/suggestionRules.service';
 import { buildSuggestionsRoutes } from '@/modules/suggestions/suggestions.routes';
@@ -188,7 +190,8 @@ export type Application = {
     // Privacy, terms and data-deletion pages: the static handler prerenders them into the site's HTML.
     readonly legalPagesService: LegalPagesService;
     // The same payloads the public routes answer (site-config, site, showcase), for the static handler to write into the page.
-    readonly loadSiteBootstrap: (tenant: Tenant) => Promise<SiteBootstrap>;
+    readonly loadSiteBootstrap: (tenant: Tenant, locale?: SiteLocale) => Promise<SiteBootstrap>;
+    readonly translationsService: TranslationsService;
   };
 };
 
@@ -388,17 +391,19 @@ export function createApplication(params: CreateApplicationParams): Application 
     await botFlows.seed(tenant.id);
     await customersSync.backfill(tenant.id);
   }
-  const loadSiteBootstrap = async (tenant: Tenant): Promise<SiteBootstrap> => {
+  // The first byte carries the payloads in the page's language (the path's), exactly as the public routes answer with ?lang=.
+  const loadSiteBootstrap = async (tenant: Tenant, locale: SiteLocale = 'pt-BR'): Promise<SiteBootstrap> => {
+    const lookup = await lookupFor({ translations: translationsService, tenantId: tenant.id, locale });
     const [site, showcase] = await Promise.all([
-      buildPublicSitePayload({ tenant, packagesService, sitePhotosService, publicEnvironment: toPublicEnvironment(resolveAppEnvironment(environment)) }),
+      buildPublicSitePayload({ tenant, packagesService, sitePhotosService, publicEnvironment: toPublicEnvironment(resolveAppEnvironment(environment)), lookup }),
       // The showcase only refines the first paint: without it the page still opens with the company identity.
-      buildShowcasePayload({ tenant, dependencies: catalogDependencies }).catch(() => undefined),
+      buildShowcasePayload({ tenant, dependencies: catalogDependencies, lookup }).catch(() => undefined),
     ]);
     const config = buildSiteConfigPayload({ defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL });
     return { config, site, ...(showcase ? { showcase } : {}) };
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });
-  return { router, handleSitemap, content, customers, customersSync, mailJobs, notificationRuntime, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap } };
+  return { router, handleSitemap, content, customers, customersSync, mailJobs, notificationRuntime, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

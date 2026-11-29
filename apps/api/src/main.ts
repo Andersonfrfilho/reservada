@@ -6,7 +6,9 @@ import { closeDatabase, database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
 import { startContentScheduler } from '@adatechnology/content-module';
 import { TRUSTED_PROXY_HEADER, resolveClientIp } from '@adatechnology/module-http';
-import { LEGAL_SLUGS, MENU_PATH, buildLegalDocument, buildMenuDocument, type LegalDocument } from '@/modules/legal/legalPageDocument';
+import type { LegalDocument } from '@/modules/legal/legalPageDocument';
+import { loadLocalizedLegalDocument } from '@/modules/legal/loadLocalizedLegalDocument';
+import type { SiteLocale } from '@/shared/i18n/siteLocales';
 import { createStaticHandler } from '@/infra/http/staticFiles';
 import { isMarkedEnvironment } from '@/modules/mail/mailEnvironmentMark';
 import { TenantFaviconCache } from '@/infra/http/tenantFaviconCache';
@@ -40,28 +42,26 @@ async function loadTenantFavicon(): Promise<TenantMedia | undefined> {
   const mediaId = tenant?.siteSettings.brand?.faviconId;
   return tenant && mediaId ? mediaStore.find({ tenantId: tenant.id, mediaId }) : undefined;
 }
-async function loadLegalDocument(path: string): Promise<LegalDocument | undefined> {
-  const isMenu = path === MENU_PATH;
-  if (!isMenu && !LEGAL_SLUGS.has(path)) return undefined;
+async function loadLegalDocument(path: string, locale: SiteLocale): Promise<LegalDocument | undefined> {
   const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
-  if (isMenu) return tenant ? buildMenuDocument({ siteName: tenant.name, summary: tenant.siteSettings.restaurant?.summary ?? '' }) : undefined;
-  const view = tenant ? await application.services.legalPagesService.renderBySlug({ tenant, slug: path }) : undefined;
-  return tenant && view ? buildLegalDocument({ view, siteName: tenant.name }) : undefined;
+  if (!tenant) return undefined;
+  const { legalPagesService, translationsService } = application.services;
+  return loadLocalizedLegalDocument({ tenant, path, locale, legalPagesService, translations: translationsService });
 }
 async function loadThemeStyles(): Promise<SiteThemeStyles | undefined> {
   const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
   return tenant ? buildSiteThemeStyles(buildPublicTheme(tenant.siteSettings.theme)) : undefined;
 }
-async function loadSiteBootstrap(): Promise<SiteBootstrap | undefined> {
+async function loadSiteBootstrap(locale: SiteLocale): Promise<SiteBootstrap | undefined> {
   const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
   if (!tenant) return undefined;
   // A failure here only costs the first-paint data: the site falls back to fetching it.
-  return application.services.loadSiteBootstrap(tenant).catch((error: unknown) => {
+  return application.services.loadSiteBootstrap(tenant, locale).catch((error: unknown) => {
     logger.warn('site bootstrap failed', { error: error instanceof Error ? error.message : 'unknown' });
     return undefined;
   });
 }
-const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, loadLegalDocument, loadThemeStyles, loadSiteBootstrap, siteBasePath: environment.SITE_BASE_PATH, loadTenantFavicon: () => faviconCache.get(), isEnvironmentMarked: isMarkedEnvironment(resolveAppEnvironment(environment)) });
+const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, publicBaseUrl: environment.PUBLIC_BASE_URL, loadLegalDocument, loadThemeStyles, loadSiteBootstrap, siteBasePath: environment.SITE_BASE_PATH, loadTenantFavicon: () => faviconCache.get(), isEnvironmentMarked: isMarkedEnvironment(resolveAppEnvironment(environment)) });
 
 const server = Bun.serve({
   port: environment.PORT,

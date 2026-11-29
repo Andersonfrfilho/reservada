@@ -14,6 +14,7 @@ import { useToast } from '@/ui/Toast';
 import '@/styles/settings.css';
 
 import { AboutEditor } from './site/AboutEditor';
+import { AmbientAudioEditor } from './site/AmbientAudioEditor';
 import { AnnouncementEditor } from './site/AnnouncementEditor';
 import { RestaurantEditor } from './site/RestaurantEditor';
 import { MenuNoticeEditor } from './site/MenuNoticeEditor';
@@ -159,9 +160,12 @@ export function SitePage(): ReactNode {
               <StayEditor stay={settings.stay} eventSpace={settings.eventSpace} onChange={(next) => setSettings({ ...settings, ...next })} />
               <section className="card">
                 <h2>Som ambiente</h2>
-                <p className="muted">Sons suaves de natureza, gerados no navegador. Começa desligado: só toca quando o visitante aperta o botão do site.</p>
+                <p className="muted">Sons suaves de natureza (gerados no navegador ou o áudio da própria empresa). Começa desligado: só toca quando o visitante aperta o botão do site.</p>
                 <Toggle label="Oferecer som ambiente" isChecked={settings.ambientSound?.isEnabled ?? false} onChange={(isEnabled) => setSettings({ ...settings, ambientSound: { ...settings.ambientSound, isEnabled } })} />
-                <Toggle label="Animar a página com o som" isChecked={settings.ambientSound?.isAnimated ?? true} isDisabled={!(settings.ambientSound?.isEnabled ?? false)} onChange={(isAnimated) => setSettings({ ...settings, ambientSound: { isEnabled: settings.ambientSound?.isEnabled ?? false, isAnimated } })} />
+                <Toggle label="Animar a página com o som" isChecked={settings.ambientSound?.isAnimated ?? true} isDisabled={!(settings.ambientSound?.isEnabled ?? false)} onChange={(isAnimated) => setSettings({ ...settings, ambientSound: { ...settings.ambientSound, isEnabled: settings.ambientSound?.isEnabled ?? false, isAnimated } })} />
+                <Toggle label="Começar a tocar baixinho quando o visitante interagir com a página" isChecked={settings.ambientSound?.startsAutomatically ?? false} isDisabled={!(settings.ambientSound?.isEnabled ?? false)} onChange={(startsAutomatically) => setSettings({ ...settings, ambientSound: { ...settings.ambientSound, isEnabled: settings.ambientSound?.isEnabled ?? false, startsAutomatically } })} />
+                <p className="muted">O navegador só libera som depois de um toque ou tecla do visitante: o som começa baixo no primeiro gesto, nunca antes. Quem pausar não é incomodado de novo, e o cardápio não toca sozinho.</p>
+                <AmbientAudioEditor />
                 <p className="muted">Enquanto o som toca, um vento leve leva sementinhas da esquerda para a direita, com rajadas no ritmo do som (paletas claras), ou vagalumes piscam (escuras). Não aparece para quem prefere menos movimento.</p>
               </section>
               <TableSlotsEditor value={settings.tableBooking} error={errors['tableBooking']} onChange={(tableBooking) => setSettings({ ...settings, tableBooking })} />

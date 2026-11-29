@@ -19,6 +19,7 @@ import { daysBetweenIso } from '@/shared/time/holidays';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { applyDiscount } from '@/modules/campaigns/campaignDiscount';
+import { hasPersonUsedCoupon } from '@/modules/campaigns/couponPersonUse';
 import { reservationRequestInputSchema } from './actionInputs';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, PARTY_CONTEXT } from './botFlows.constant';
 import { isOccasionKind, type OccasionKind } from '@/shared/booking/welcome';
@@ -262,8 +263,15 @@ export function createReservationActions(services: BotFlowServices): FlowActions
         throw error;
       }) : undefined;
       if (!coupon) return { context: { ...failedCheck(context), [CONTEXT_KEY.COUPON_CODE]: null } };
+      const isUsed = await hasPersonUsedCoupon({ executor: services.database, tenantId: session.companyId, person: { phone: session.whatsappNumber, email: undefined, guestAccountId: undefined } });
+      if (isUsed) {
+        const notice = await botTexts.renderBotText({ tenantId: session.companyId, key: 'coupon_already_used', variables: {} });
+        return { context: passedCheck({ [CONTEXT_KEY.COUPON_CODE]: null, [CONTEXT_KEY.COUPON_ASKED]: true, [CONTEXT_KEY.COUPON_USED]: true, [botTextVariable('coupon_already_used')]: notice }) };
+      }
       return { context: passedCheck({ [CONTEXT_KEY.COUPON_CODE]: coupon.couponCode ?? code, [CONTEXT_KEY.COUPON_ASKED]: true }) };
     },
+    // The robot says the discount was already used (the booking is not refused: it goes on without the coupon).
+    [FLOW_ACTION.CHECK_COUPON_USED]: async ({ context }) => ({ context: { [CONTEXT_KEY.CHECK_PASSED]: context[CONTEXT_KEY.COUPON_USED] !== true, [CONTEXT_KEY.COUPON_USED]: false } }),
     [FLOW_ACTION.PREPARE_GUEST_NAME]: async ({ session }) => {
       const name = await contactName({ tenantId: session.companyId, phone: session.whatsappNumber });
       const firstName = name?.trim().split(/\s+/)[0];

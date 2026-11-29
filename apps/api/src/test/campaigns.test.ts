@@ -8,6 +8,7 @@ import { auditEvents, guestAccounts, reservations, tenants } from '@/infra/datab
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { COUPONS_BASE_PATH, DEFAULT_LEAD_TAG, LEAD_CONSENT_TEXT } from '@/modules/campaigns/campaign.constant';
+import { hasPersonUsedCoupon } from '@/modules/campaigns/couponPersonUse';
 import { toModuleWindow } from '@/modules/campaigns/campaignWindow';
 import { readAnnotations } from '@/modules/customers/customerAnnotations.routes';
 import { toCustomerPhone } from '@/modules/customers/customersSync.service';
@@ -321,6 +322,70 @@ describe('coupon validation and booking', () => {
     await saveCampaign();
     expect((await database.select({ id: reservations.id }).from(reservations)).length).toBe(reservationsBefore);
     expect((await database.select({ id: guestAccounts.id }).from(guestAccounts)).length).toBe(accountsBefore);
+  });
+});
+
+describe('one use of the coupon per person', () => {
+  const PERSON_MESSAGE = 'Este desconto já foi usado por você em outra reserva.';
+  let personCounter = 0;
+
+  function bookAs(identity: { phone: string; email: string; cpf: number }, couponCode = 'BEMVINDO20') {
+    personCounter += 1;
+    return context.request({
+      method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: `person-${personCounter}`,
+      body: { kind: 'event', packageId, guestName: 'Pessoa Teste', guestPhone: identity.phone, guestEmail: identity.email, guestCpf: buildValidCpf(identity.cpf), checkIn: EVENT_DAY, checkOut: null, guests: 10, notes: '', acceptsPrivacy: true, couponCode },
+    });
+  }
+
+  async function refused(response: Awaited<ReturnType<typeof bookAs>>): Promise<void> {
+    expect(response.status).toBe(409);
+    expect(JSON.stringify(response.body)).toContain('COUPON_ALREADY_USED_BY_PERSON');
+    expect(JSON.stringify(response.body)).toContain(PERSON_MESSAGE);
+  }
+
+  test('the same phone (with or without the ninth digit), the same e-mail in another case and the same CPF on another phone are refused', async () => {
+    await saveCampaign();
+    const first = await bookAs({ phone: '(11) 98888-7001', email: 'um@exemplo.test', cpf: 7001 });
+    expect(first.status).toBe(201);
+    // The guest account of the booking route already stops a reused phone or e-mail (before the coupon), so those two rules are checked on their own.
+    const person = (phone: string, email: string | null) => ({ executor: database, tenantId, person: { phone, email, guestAccountId: null } });
+    expect(await hasPersonUsedCoupon(person('5511988887001', null))).toBe(true);
+    expect(await hasPersonUsedCoupon(person('551188887001', null))).toBe(true);
+    expect(await hasPersonUsedCoupon(person('551177770099', null))).toBe(false);
+    expect(await hasPersonUsedCoupon(person('551177770098', 'UM@Exemplo.Test'))).toBe(true);
+    expect(await hasPersonUsedCoupon(person('551177770098', 'nao@exemplo.test'))).toBe(false);
+    await refused(await bookAs({ phone: '(11) 97777-7003', email: 'outro3@exemplo.test', cpf: 7001 }));
+    expect((await bookAs({ phone: '(11) 97777-7004', email: 'outro4@exemplo.test', cpf: 7104 })).status).toBe(201);
+  });
+
+  test('a refused or cancelled reservation gives the use back, so the person can use the coupon again', async () => {
+    const identity = { phone: '(11) 98888-7010', email: 'volta@exemplo.test', cpf: 7010 };
+    const first = await bookAs(identity);
+    expect(first.status).toBe(201);
+    await refused(await bookAs(identity));
+    const [row] = await database.select().from(reservations).where(eq(reservations.code, dataOf<{ code: string }>(first.body).code));
+    expect((await context.request({ method: 'POST', path: `/v1/reservations/${row?.id}/status`, token: ownerToken, body: { status: 'refused', note: '' } })).status).toBe(200);
+    expect((await bookAs(identity)).status).toBe(201);
+  });
+
+  test('an automatic offer is simply not applied to someone who already used it', async () => {
+    await saveCampaign({ isAutomatic: true });
+    const identity = { phone: '(11) 98888-7020', email: 'auto@exemplo.test', cpf: 7020 };
+    const first = await context.request({
+      method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: 'person-auto-1',
+      body: { kind: 'event', packageId, guestName: 'Pessoa Teste', guestPhone: identity.phone, guestEmail: identity.email, guestCpf: buildValidCpf(identity.cpf), checkIn: EVENT_DAY, checkOut: null, guests: 10, notes: '', acceptsPrivacy: true },
+    });
+    expect(first.status).toBe(201);
+    const second = await context.request({
+      method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: 'person-auto-2',
+      body: { kind: 'event', packageId, guestName: 'Pessoa Teste', guestPhone: '(11) 8888-7020', guestEmail: 'x@exemplo.test', guestCpf: buildValidCpf(7020), checkIn: EVENT_DAY, checkOut: null, guests: 10, notes: '', acceptsPrivacy: true },
+    });
+    expect(second.status).toBe(201);
+    const [applied] = await database.select().from(reservations).where(eq(reservations.code, dataOf<{ code: string }>(first.body).code));
+    const [skipped] = await database.select().from(reservations).where(eq(reservations.code, dataOf<{ code: string }>(second.body).code));
+    expect(applied?.couponDiscountPercent).toBe(20);
+    expect(skipped?.couponDiscountPercent).toBeNull();
+    await saveCampaign();
   });
 });
 

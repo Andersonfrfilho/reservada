@@ -50,6 +50,7 @@ export const BOT_TEXTS_EN: BotTextTranslations = {
   coupon_ask: 'Do you have a discount coupon? 🎟️',
   coupon_ask_code: 'What is your coupon code? You can type it here.',
   coupon_invalid: 'I could not validate that coupon 😕 Would you like to try another code or continue without a coupon?',
+  coupon_already_used: 'This discount has already been used by you on another booking. I will continue without the coupon 💛',
   reservation_ask_notes: 'Would you like to tell us anything else? A pet, a birthday, a special need… If not, tap *No notes*.',
   reservation_confirmed: 'All done! 🎉 Your reservation request has been noted. The code is in the message below 👇\n\nOur team will check availability and reply to you here. The date is only guaranteed after our confirmation.',
   summary_window_note: 'ℹ️ The package runs from {{windowFrom}} to {{windowTo}}; the team will confirm the extra night with you.',

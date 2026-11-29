@@ -19,3 +19,4 @@ export const COUPONS_SERVICE_SCOPE = 'coupons:service';
 export const COUPON_PROBE_ITEM = { productId: 'booking', priceCents: 100_000_000, quantity: 1 } as const;
 // The coupon module's opaque order reference for a reservation or quote request.
 export const BOOKING_ORDER_KIND = 'reservation';
+export const COUPON_ALREADY_USED_BY_PERSON_MESSAGE = 'Este desconto já foi usado por você em outra reserva.';

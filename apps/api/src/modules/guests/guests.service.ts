@@ -17,7 +17,7 @@ import { isUniqueViolation } from '@/shared/text/publicCode';
 import { DEFAULT_SITE_LOCALE, type SiteLocale } from '@/shared/i18n/siteLocales';
 
 import { GuestCredentialsError, GuestIdentityConflictError } from './guests.errors';
-import { canonicalGuestPhone, hashGuestCpf, isSameDigest, lastCpfDigits } from './guestIdentity';
+import { canonicalGuestPhone, hashGuestCpf, hashGuestPerson, isSameDigest, lastCpfDigits } from './guestIdentity';
 
 export const GUEST_SESSION_COOKIE = 'reservada_guest';
 export const GUEST_SESSION_COOKIE_PATH = '/v1/public';
@@ -94,7 +94,7 @@ export class GuestsService {
     try {
       const [row] = await this.database.insert(guestAccounts).values({
         tenantId: params.tenantId, name: params.name.trim(), email: params.email?.trim().toLowerCase() || null, phone: identity.phone,
-        cpfHash: identity.cpfHash, cpfLastDigits: lastCpfDigits(identity.cpfDigits), locale: params.locale ?? DEFAULT_SITE_LOCALE,
+        cpfHash: identity.cpfHash, cpfLastDigits: lastCpfDigits(identity.cpfDigits), cpfPersonHash: hashGuestPerson({ pepper: this.pepper, cpfDigits: identity.cpfDigits }), locale: params.locale ?? DEFAULT_SITE_LOCALE,
       }).returning();
       if (!row) throw new NotFoundError('Conta');
       this.onAccountCreated?.(row);

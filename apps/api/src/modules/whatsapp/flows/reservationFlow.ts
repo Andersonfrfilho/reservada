@@ -159,7 +159,10 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         id: 'coupon_code', questionType: 'text', contextKey: CONTEXT_KEY.COUPON_CODE, question: texts.coupon_ask_code, validation: { minLength: 2, maxLength: 40 }, next: 'coupon_apply',
       }),
       coupon_apply: actionNode({ id: 'coupon_apply', kind: FLOW_ACTION.APPLY_COUPON, next: 'coupon_apply_ok' }),
-      coupon_apply_ok: checkNode({ id: 'coupon_apply_ok', whenPassed: 'build_summary', whenFailed: 'coupon_invalid' }),
+      coupon_apply_ok: checkNode({ id: 'coupon_apply_ok', whenPassed: 'coupon_used_check', whenFailed: 'coupon_invalid' }),
+      coupon_used_check: actionNode({ id: 'coupon_used_check', kind: FLOW_ACTION.CHECK_COUPON_USED, next: 'coupon_used_gate' }),
+      coupon_used_gate: checkNode({ id: 'coupon_used_gate', whenPassed: 'build_summary', whenFailed: 'coupon_used_notice' }),
+      coupon_used_notice: messageNode({ id: 'coupon_used_notice', text: texts.coupon_already_used, next: 'build_summary' }),
       coupon_invalid: choiceNode({
         id: 'coupon_invalid', question: texts.coupon_invalid, options: [['again', '🎟️ Outro código'], ['no', 'Sem cupom']],
         byAnswer: { again: 'coupon_code', no: 'coupon_declined' }, fallback: texts.fallback,

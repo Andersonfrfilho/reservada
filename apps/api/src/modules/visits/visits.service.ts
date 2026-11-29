@@ -6,20 +6,21 @@ import { visitRequests } from '@/infra/database/schema';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
+import { formatPhone } from '@/shared/text/formatters';
 import { insertWithUniqueCode } from '@/shared/text/publicCode';
 
 import type { VisitRequestBody } from './visitRequest.schema';
 import { VISIT_CODE_PREFIX, type VisitOccasion, type VisitStatus } from './visits.constant';
 
 export type VisitView = {
-  readonly id: string; readonly code: string; readonly guestName: string; readonly guestPhone: string; readonly eventDate: string; readonly guests: number;
+  readonly id: string; readonly code: string; readonly guestName: string; readonly guestPhone: string; readonly guestPhoneFormatted: string; readonly eventDate: string; readonly guests: number;
   readonly occasionKind: VisitOccasion; readonly occasionNote: string | null; readonly visitDate: string | null; readonly visitTime: string | null;
   readonly message: string; readonly status: VisitStatus; readonly statusNote: string; readonly createdAt: string;
 };
 
 function toView(row: typeof visitRequests.$inferSelect): VisitView {
   return {
-    id: row.id, code: row.code, guestName: row.guestName, guestPhone: row.guestPhone, eventDate: row.eventDate, guests: row.guests,
+    id: row.id, code: row.code, guestName: row.guestName, guestPhone: row.guestPhone, guestPhoneFormatted: formatPhone(row.guestPhone), eventDate: row.eventDate, guests: row.guests,
     occasionKind: row.occasionKind as VisitOccasion, occasionNote: row.occasionNote, visitDate: row.visitDate, visitTime: row.visitTime, message: row.message,
     status: row.status as VisitStatus, statusNote: row.statusNote, createdAt: row.createdAt.toISOString(),
   };

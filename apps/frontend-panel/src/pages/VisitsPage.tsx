@@ -31,7 +31,7 @@ function describeWish(visit: VisitRequest): string {
 
 const COLUMNS: readonly DataTableColumn<VisitRequest>[] = [
   { id: 'code', header: 'Código', render: (visit) => visit.code },
-  { id: 'guestName', header: 'Quem pediu', render: (visit) => <><strong>{visit.guestName}</strong><br /><small className="muted">{visit.guestPhone}</small></> },
+  { id: 'guestName', header: 'Quem pediu', render: (visit) => <><strong>{visit.guestName}</strong><br /><small className="muted">{visit.guestPhoneFormatted}</small></> },
   { id: 'eventDate', header: 'Evento em', isSortable: true, render: (visit) => formatIsoDate(visit.eventDate) },
   { id: 'guests', header: 'Convidados', isSortable: true, render: (visit) => visit.guests },
   { id: 'occasion', header: 'Ocasião', render: (visit) => describeOccasion(visit) },
@@ -66,7 +66,7 @@ export function VisitsPage(): ReactNode {
   const rows = useMemo(() => {
     const term = listQuery.search.trim().toLowerCase();
     const filtered = (list.data ?? []).filter((visit) => (listQuery.multi.status.length === 0 || listQuery.multi.status.includes(visit.status))
-      && (term === '' || `${visit.code} ${visit.guestName} ${visit.guestPhone}`.toLowerCase().includes(term)));
+      && (term === '' || `${visit.code} ${visit.guestName} ${visit.guestPhoneFormatted}`.toLowerCase().includes(term)));
     const { sortBy, sortDirection } = listQuery;
     if (sortBy === undefined) return filtered;
     const sign = sortDirection === 'desc' ? -1 : 1;
@@ -106,7 +106,7 @@ export function VisitsPage(): ReactNode {
           renderDetail={(visit) => <VisitDetail visit={visit} isBusy={busyId === visit.id} onAnswer={(...args) => void handleAnswer(...args)} />}
           renderCard={(visit) => (
             <>
-              <div className="order-head"><div><strong>{visit.guestName}</strong><br /><small className="muted">{visit.code} · {visit.guestPhone}</small></div><Chip tone={STATUS_TONE[visit.status]}>{STATUS_LABEL[visit.status]}</Chip></div>
+              <div className="order-head"><div><strong>{visit.guestName}</strong><br /><small className="muted">{visit.code} · {visit.guestPhoneFormatted}</small></div><Chip tone={STATUS_TONE[visit.status]}>{STATUS_LABEL[visit.status]}</Chip></div>
               <p>Evento em <strong>{formatIsoDate(visit.eventDate)}</strong> · {visit.guests} convidados · {describeOccasion(visit)}</p>
               <p className="muted">Visita: {describeWish(visit)}</p>
               <VisitDetail visit={visit} isBusy={busyId === visit.id} onAnswer={(...args) => void handleAnswer(...args)} />

@@ -183,6 +183,22 @@ describe('theme presets', () => {
     expect(buildPublicThemePresets({ presets: [BLUSH], isProduction: false, isEnabled: false })).toEqual([]);
   });
 
+  test('the "Testar cores" switch is per company: off sends no presets and survives a site-settings save, on sends them again', async () => {
+    expect((await context.request({ method: 'PUT', path: '/v1/company/theme-presets', token: ownerToken, body: [NIGHT] })).status).toBe(200);
+    expect((await context.request({ method: 'PUT', path: '/v1/company/theme-tester', token: managerToken, body: { isEnabled: false } })).status).toBe(403);
+    expect((await context.request({ method: 'PUT', path: '/v1/company/theme-tester', token: ownerToken, body: { isEnabled: false } })).status).toBe(200);
+    expect((await readPublic()).themePresets).toEqual([]);
+    expect(dataOf<{ isThemeTesterEnabled: boolean }>((await context.request({ method: 'GET', path: '/v1/company', token: ownerToken })).body).isThemeTesterEnabled).toBe(false);
+
+    const { isThemeTesterEnabled: _kept, ...settings } = dataOf<Record<string, unknown>>((await context.request({ method: 'GET', path: '/v1/settings/site', token: ownerToken })).body);
+    await context.request({ method: 'PUT', path: '/v1/settings/site', token: ownerToken, body: settings });
+    expect((await readPublic()).themePresets).toEqual([]);
+
+    expect((await context.request({ method: 'PUT', path: '/v1/company/theme-tester', token: ownerToken, body: { isEnabled: true } })).status).toBe(200);
+    expect((await readPublic()).themePresets.map((preset) => preset.id)).toEqual(['noite']);
+    await context.request({ method: 'PUT', path: '/v1/company/theme-presets', token: ownerToken, body: [] });
+  });
+
   test('is owner-only, stores the list, exposes it publicly, applies one as the real theme and removes it', async () => {
     const asManager = await context.request({ method: 'PUT', path: '/v1/company/theme-presets', token: managerToken, body: [BLUSH] });
     expect(asManager.status).toBe(403);

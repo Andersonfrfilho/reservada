@@ -38,6 +38,8 @@
 .showcase .pill-list .icon { flex: none; width: 15px; height: 15px; }
 .showcase .pill-list li > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .showcase .pill-list .pill-more { flex: none; }
+/* The last visible pill leaves room for "+N" on its own line, so the counter never opens a third line. */
+.showcase .pill-list.has-more li:nth-last-child(2) { max-width: calc(100% - 52px); }
 
 .showcase .offer-foot { display: grid; gap: 12px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
 .showcase .offer-price { display: grid; margin: 0; line-height: 1.25; color: var(--teal-deep); }

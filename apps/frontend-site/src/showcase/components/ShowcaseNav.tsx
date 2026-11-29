@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 import { useSiteName, useSitePresentation } from '../../context/SiteContext';
@@ -38,6 +38,13 @@ export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): Rea
   const activeSectionId = useActiveSectionId(sectionIds, isLanding);
   const isActive = (link: NavLink): boolean => (link.sectionId === undefined ? pathname.startsWith(link.to.pathname) : isLanding && link.sectionId === activeSectionId);
   useScrollLock(isSheetOpen);
+  const stripRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const strip = stripRef.current;
+    const active = strip?.querySelector<HTMLElement>('a.is-active');
+    if (strip === null || strip === undefined || active === null || active === undefined) return;
+    strip.scrollTo({ left: active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2, behavior: 'smooth' });
+  }, [activeSectionId, pathname]);
   useEffect(() => setIsSheetOpen(false), [pathname]);
 
   function renderLink(link: NavLink, onNavigate?: () => void): ReactNode {
@@ -60,7 +67,7 @@ export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): Rea
         <button type="button" className="icon-button nav-menu-button" aria-label="Abrir menu" aria-expanded={isSheetOpen} aria-controls="nav-sheet" onClick={() => setIsSheetOpen(true)}>
           <span className="nav-burger" aria-hidden="true" />
         </button>
-        <nav className="nav-strip" aria-label="Seções (atalhos)">{links.map((link) => renderLink(link))}</nav>
+        <nav className="nav-strip" aria-label="Seções (atalhos)" ref={stripRef}>{links.map((link) => renderLink(link))}</nav>
       </header>
       {isSheetOpen && (
         <div className="nav-sheet" id="nav-sheet" role="dialog" aria-modal="true" aria-label="Menu">

@@ -37,7 +37,7 @@ export function PillList({ pills, maxVisible = pills.length, maxLines = 2 }: Pil
   }, [maxVisible]);
 
   return (
-    <ul className="pill-list" ref={listRef}>
+    <ul className={hiddenCount > 0 ? 'pill-list has-more' : 'pill-list'} ref={listRef}>
       {visible.map((pill) => (
         <Chip key={`${pill.icon}-${pill.label}`} item={pill} />
       ))}

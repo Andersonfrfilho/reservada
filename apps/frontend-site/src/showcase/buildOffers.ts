@@ -53,7 +53,7 @@ function isRepeatedSchedule(params: { readonly note: string; readonly shown: rea
 }
 
 function eyebrowOf(pack: ShowcasePackage): string {
-  const tagLabel = pack.details?.content.tagLabel.trim() ?? '';
+  const tagLabel = pack.details?.content.tagLabel?.trim() ?? '';
   if (tagLabel !== '') return tagLabel;
   if (pack.category !== 'lodging') return 'Evento';
   if (textOf(pack).startsWith('chalé')) return 'Chalé';

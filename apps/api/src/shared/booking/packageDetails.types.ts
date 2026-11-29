@@ -36,10 +36,21 @@ export type CountRange = { readonly min: number; readonly max: number };
 export type ProfileMatch = { readonly adults?: CountRange | undefined; readonly children?: CountRange | undefined; readonly requiresPet?: boolean | undefined };
 export type PriceProfile = { readonly key: string; readonly label: string; readonly priceCents: number; readonly match?: ProfileMatch | undefined };
 
+export const EXTRA_PERSON_BASIS = { NEAREST_SMALLER: 'nearest-smaller' } as const;
+// A party no profile takes is priced as the nearest smaller profile plus these amounts for each person beyond it (per stay, like the profile price).
+// `babyCents` absent = a baby beyond the profile costs the same as a child.
+export type ExtraPersonPricing = {
+  readonly adultCents: number;
+  readonly childCents: number;
+  readonly babyCents?: number | undefined;
+  readonly basedOn: (typeof EXTRA_PERSON_BASIS)[keyof typeof EXTRA_PERSON_BASIS];
+};
+
 export type PackagePricing = {
   readonly mode: PricingMode;
   readonly weekdayPrices: readonly WeekdayPrice[];
   readonly profiles: readonly PriceProfile[];
+  readonly extraPerson?: ExtraPersonPricing | undefined;
 };
 
 export type PackageContent = {

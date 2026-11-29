@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { z } from 'zod';
 
-import { AMENITY_ICONS, PRICING_MODE, type PackageDetails } from '@/shared/booking/packageDetails.types';
+import { AMENITY_ICONS, EXTRA_PERSON_BASIS, PRICING_MODE, type PackageDetails } from '@/shared/booking/packageDetails.types';
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const KEY_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -35,13 +35,19 @@ const rangeSchema = z.object({ min: z.number().int().min(0).max(MAXIMUM_PARTY_CO
 const matchSchema = z.object({ adults: rangeSchema.optional(), children: rangeSchema.optional(), requiresPet: z.boolean().optional() })
   .transform((match) => (match.adults === undefined && match.children === undefined && match.requiresPet !== true ? undefined : match));
 
+const extraPersonSchema = z.object({
+  adultCents: priceSchema, childCents: priceSchema, babyCents: priceSchema.optional(), basedOn: z.enum([EXTRA_PERSON_BASIS.NEAREST_SMALLER]).default(EXTRA_PERSON_BASIS.NEAREST_SMALLER),
+});
+
 export const pricingSchema = z.object({
   mode: z.enum([PRICING_MODE.FIXED, PRICING_MODE.WEEKDAY, PRICING_MODE.PROFILE]).default(PRICING_MODE.FIXED),
   weekdayPrices: z.array(z.object({ weekdays: weekdaysSchema.refine((days) => days.length > 0, 'Escolha ao menos um dia'), priceCents: priceSchema, label: z.string().trim().max(60).default('') })).max(7).default([]),
+  extraPerson: extraPersonSchema.optional(),
   profiles: z.array(z.object({ key: z.string().max(40).regex(KEY_PATTERN, 'Use minúsculas, números e hífen'), label: z.string().trim().min(1).max(60), priceCents: priceSchema, match: matchSchema.optional() })).max(8).default([]),
 }).refine((pricing) => pricing.mode !== PRICING_MODE.WEEKDAY || pricing.weekdayPrices.length > 0, { message: 'Informe o preço por dia da semana', path: ['weekdayPrices'] })
   .refine((pricing) => pricing.mode !== PRICING_MODE.PROFILE || pricing.profiles.length > 0, { message: 'Informe ao menos um perfil', path: ['profiles'] })
   .refine((pricing) => pricing.profiles.every((profile) => profile.match !== undefined) || pricing.profiles.every((profile) => profile.match === undefined), { message: 'Defina a composição em todos os perfis, ou em nenhum', path: ['profiles'] })
+  .refine((pricing) => pricing.extraPerson === undefined || pricing.profiles.every((profile) => profile.match !== undefined), { message: 'O valor por pessoa extra precisa da composição em todos os perfis', path: ['extraPerson'] })
   .refine((pricing) => new Set(pricing.profiles.map((profile) => profile.key)).size === pricing.profiles.length, { message: 'Perfis com a mesma chave', path: ['profiles'] })
   .refine((pricing) => {
     const days = pricing.weekdayPrices.flatMap((band) => band.weekdays);

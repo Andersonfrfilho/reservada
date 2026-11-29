@@ -8,7 +8,8 @@ import type { PackageCategory, PackageView } from '@/modules/catalog/packages.se
 import { botTextVariable } from '@/modules/notification/templates.constant';
 import { loadStayCalendar } from '@/modules/stayRules/stayCalendar.repository';
 import { stayTargetOf } from '@/modules/stayRules/stayTarget';
-import { canAskAboutPet, estimatePrice, hasAutomaticProfiles, isStartAllowed, matchProfile } from '@/shared/booking/packageBookingRules';
+import { canAskAboutPet, describeProfileExtras, estimatePrice, hasAutomaticProfiles, isStartAllowed, quoteProfile } from '@/shared/booking/packageBookingRules';
+import { isBabyAge } from '@/shared/booking/partyAges';
 import { resolveStayRules } from '@/shared/booking/stayRules';
 import { PRICING_MODE } from '@/shared/booking/packageDetails.types';
 import { formatMoney } from '@/shared/text/formatters';
@@ -53,6 +54,13 @@ async function offerableAddons(params: { readonly services: Pick<BotFlowServices
   const target = { category: kindOf(params.context), packageId: packageId === UNKNOWN_PACKAGE_ID ? null : packageId, occasionKind };
   return addons.filter((addon) => addon.rules.occasionKinds.length > 0 && isAddonApplicable(addon, target));
 }
+// Adults, children and babies the guest told; the babies come from the ages when they were asked.
+function botPartyComposition(context: Readonly<Record<string, unknown>>): { readonly adults: number; readonly children: number; readonly babies: number } {
+  const guests = readNumber(context, CONTEXT_KEY.GUESTS) ?? 0;
+  const ages = partyOfContext({ context, keys: PARTY_CONTEXT.RESERVATION }).childrenAges;
+  return { adults: readNumber(context, CONTEXT_KEY.ADULTS) ?? guests, children: readNumber(context, CONTEXT_KEY.CHILDREN) ?? 0, babies: ages?.filter(isBabyAge).length ?? 0 };
+}
+
 const BUTTON_TITLE_LIMIT = 20;
 const BUTTON_EMOJI_SPACE = 3;
 const RESERVATION_KEYS_TO_CLEAR = [
@@ -213,12 +221,11 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const packageName = chosen ? { [CONTEXT_KEY.PACKAGE_NAME]: chosen.name } : {};
       if (!pricing || pricing.mode !== PRICING_MODE.PROFILE || pricing.profiles.length === 0) return { context: { ...packageName, [CONTEXT_KEY.PRICE_STEP]: 'none', [CONTEXT_KEY.PRICE_OPTION]: null } };
       if (!hasAutomaticProfiles(pricing)) return { context: { ...packageName, [CONTEXT_KEY.PRICE_STEP]: 'manual' } };
-      const guests = readNumber(context, CONTEXT_KEY.GUESTS) ?? 0;
-      const party = { adults: readNumber(context, CONTEXT_KEY.ADULTS) ?? guests, children: readNumber(context, CONTEXT_KEY.CHILDREN) ?? 0 };
+      const party = botPartyComposition(context);
       const petAnswer = readText(context, CONTEXT_KEY.HAS_PET);
       if (petAnswer === undefined && canAskAboutPet({ pricing, party })) return { context: { ...packageName, [CONTEXT_KEY.PRICE_STEP]: 'pet' } };
-      const profile = matchProfile({ pricing, party: { ...party, hasPet: petAnswer === 'yes' } });
-      return { context: { ...packageName, [CONTEXT_KEY.PRICE_STEP]: profile ? 'none' : 'no_match', [CONTEXT_KEY.PRICE_OPTION]: profile?.key ?? null } };
+      const quote = quoteProfile({ pricing, party: { ...party, hasPet: petAnswer === 'yes' } });
+      return { context: { ...packageName, [CONTEXT_KEY.PRICE_STEP]: quote ? 'none' : 'no_match', [CONTEXT_KEY.PRICE_OPTION]: quote?.profile.key ?? null } };
     },
     [FLOW_ACTION.PREPARE_GUEST_NAME]: async ({ session }) => {
       const name = await contactName({ tenantId: session.companyId, phone: session.whatsappNumber });
@@ -248,9 +255,10 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const period = chosen && checkIn ? periodOf({ item: chosen, checkIn, checkOut: readText(context, CONTEXT_KEY.CHECK_OUT), calendar }) : undefined;
       const checkOut = kindOf(context) === 'lodging' ? readText(context, CONTEXT_KEY.CHECK_OUT) : period?.checkOut ?? undefined;
       const pricing = chosen && checkIn ? resolveStayRules({ target: stayTargetOf(chosen), date: checkIn, calendar }).pricing : undefined;
+      const quote = pricing && hasAutomaticProfiles(pricing) ? quoteProfile({ pricing, party: { ...botPartyComposition(context), hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes' } }) : undefined;
       const estimate = chosen && checkIn && pricing ? estimatePrice({
         pricing, kind: chosen.category, checkIn, checkOut: period?.checkOut ?? null,
-        optionKey: readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null, baseNights: chosen.details.booking.nights,
+        optionKey: readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null, extraCents: quote?.extraCents ?? 0, extraNote: quote ? describeProfileExtras({ quote }) : '', baseNights: chosen.details.booking.nights,
       }) : undefined;
       const isoDates = [checkIn, checkOut].filter((date): date is string => Boolean(date));
       const [occasions, place] = await Promise.all([loadOccasions({ services, tenantId, isoDates }), loadTenantPlace({ services, tenantId })]);

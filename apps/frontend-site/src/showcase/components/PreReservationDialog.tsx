@@ -9,7 +9,7 @@ import { isValidCpf, maskCpf } from '../../lib/cpf';
 import { focusNext } from '../../lib/focusNext';
 import { maskPhone } from '../../lib/phoneMask';
 import type { BookingRequest } from '../BookingContext';
-import { canAskAboutPet, hasAutomaticProfiles, matchProfile } from '../../../../api/src/shared/booking/packageBookingRules';
+import { canAskAboutPet, describeProfileExtras, hasAutomaticProfiles, quoteProfile } from '../../../../api/src/shared/booking/packageBookingRules';
 import { formatBrl } from '../buildOffers';
 import { useStayCalendar } from '../hooks/useStayCalendar';
 import { crossesBlockedDays } from '../bookedNights';
@@ -26,7 +26,7 @@ import { AddonFields } from './AddonFields';
 import { WelcomeFields } from './WelcomeFields';
 import { PartyOffersOptIn } from './PartyOffersOptIn';
 import { PartyFields } from './PartyFields';
-import { initialPartyOf } from '../../lib/party';
+import { babiesOf, initialPartyOf } from '../../lib/party';
 import { PackageBookingSummary } from './PackageBookingSummary';
 import { CompanyBookingFields } from './CompanyBookingFields';
 import { DateRangePicker } from './DateRangePicker';
@@ -71,7 +71,8 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   form.setPricing(pricing);
   const isAutomatic = pricing !== undefined && hasAutomaticProfiles(pricing);
   const party = { adults: form.partyState.party.adults, children: form.partyState.party.children };
-  const automaticProfile = isAutomatic ? matchProfile({ pricing, party: { ...party, hasPet: values.hasPet } }) : undefined;
+  const automaticQuote = isAutomatic ? quoteProfile({ pricing, party: { ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) } }) : undefined;
+  const automaticProfile = automaticQuote?.profile;
   const profiles = pricing?.mode === 'profile' && !isAutomatic ? pricing.profiles : [];
   const { setField } = form;
   const isEvent = values.kind === 'event';
@@ -160,10 +161,10 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   {isAutomatic && (
                     <div className="profile-choice">
                       {canAskAboutPet({ pricing, party }) && <CribSwitch id="resPet" label={t('reservation.preReservation.bringingPet')} isOn={values.hasPet} onChange={(isOn) => form.setField('hasPet', isOn)} />}
-                      <p className="portal-note" role="status"><Icon name={automaticProfile === undefined ? 'x-circle' : 'heart'} /><span>{automaticProfile === undefined ? t('stay.rules.profileNoMatch') : <>{t('reservation.preReservation.option')}: <strong>{automaticProfile.label}</strong> · {formatBrl(automaticProfile.priceCents)}</>}</span></p>
+                      <p className="portal-note" role="status"><Icon name={automaticProfile === undefined ? 'x-circle' : 'heart'} /><span>{automaticProfile === undefined ? t('stay.rules.profileNoMatch') : <>{t('reservation.preReservation.option')}: <strong>{automaticProfile.label}</strong>{automaticQuote !== undefined && automaticQuote.extraCents > 0 ? ` ${describeProfileExtras({ quote: automaticQuote, translate: t })}` : ''} · {formatBrl(automaticProfile.priceCents + (automaticQuote?.extraCents ?? 0))}</>}</span></p>
                     </div>
                   )}
-                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={isAutomatic ? automaticProfile?.key ?? '' : values.priceOptionKey} discountPercent={couponPercent} />
+                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={isAutomatic ? automaticProfile?.key ?? '' : values.priceOptionKey} extraCents={automaticQuote?.extraCents ?? 0} extraNote={automaticQuote === undefined ? '' : describeProfileExtras({ quote: automaticQuote, translate: t })} discountPercent={couponPercent} />
                   <CompanionsAccordion idPrefix="res" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={values.isCompany} months={form.partyState.party.months} onChange={form.partyState.setDrafts} />
                   <AddonFields idPrefix="res" welcome={form.partyState.welcome} onChange={form.partyState.setWelcome} category={values.kind} packageId={values.packageId} checkIn={values.checkIn} />
                   <WelcomeFields idPrefix="res" welcome={form.partyState.welcome} errors={form.partyState.welcomeErrors} onChange={form.partyState.setWelcome} />

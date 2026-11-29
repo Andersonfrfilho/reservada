@@ -90,6 +90,8 @@
     "profileNoChildren": "无儿童",
     "profileWithPet": "携带宠物",
     "profileNoMatch": "该人员组成请联系我们的团队",
+    "profileExtraAdults": "额外成人 {count} 位",
+    "profileExtraChildren": "额外儿童 {count} 位",
     "startOnlyLodging": "“{packageName}”套餐仅限以下日期入住：{weekdays}",
     "startOnlyEvent": "“{packageName}”套餐的活动仅限以下日期开始：{weekdays}",
     "startOnlyInSeasonLodging": "{seasonName}期间，“{packageName}”套餐仅限以下日期入住：{weekdays}",

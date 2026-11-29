@@ -7,8 +7,9 @@ import { parseGuestLimit } from '@/modules/catalog/packageCapacity';
 import { readPackageDetails } from '@/modules/catalog/packageDetails.schema';
 import { loadStayCalendar } from '@/modules/stayRules/stayCalendar.repository';
 import {
-  estimatePrice, findBookingViolation, hasAutomaticProfiles, matchProfile, maximumGuestsOf, PROFILE_NO_MATCH_MESSAGE,
+  describeProfileExtras, estimatePrice, findBookingViolation, hasAutomaticProfiles, maximumGuestsOf, PROFILE_NO_MATCH_MESSAGE, quoteProfile,
 } from '@/shared/booking/packageBookingRules';
+import { isBabyAge } from '@/shared/booking/partyAges';
 import { resolveStayPeriod, resolveStayRules } from '@/shared/booking/stayRules';
 import { PRICING_MODE, type PackagePricing } from '@/shared/booking/packageDetails.types';
 import { ValidationError } from '@/shared/errors/AppError';
@@ -26,14 +27,15 @@ export type PreparedPackageBooking = {
 
 // A package whose profiles carry match rules never trusts the client's choice: the profile comes from the party (and the pet),
 // and a party no profile takes is refused. Otherwise the guest's own choice stands.
-function resolveOptionKey(params: { readonly pricing: PackagePricing; readonly input: ReservationInput }): string | null {
+function resolveOption(params: { readonly pricing: PackagePricing; readonly input: ReservationInput }): { readonly optionKey: string | null; readonly extraCents: number; readonly extraNote: string } {
   const { pricing, input } = params;
-  if (!hasAutomaticProfiles(pricing)) return input.priceOptionKey ?? null;
+  if (!hasAutomaticProfiles(pricing)) return { optionKey: input.priceOptionKey ?? null, extraCents: 0, extraNote: '' };
   const previous = pricing.profiles.find((profile) => profile.key === input.priceOptionKey);
   const hasPet = input.hasPet ?? previous?.match?.requiresPet === true;
-  const profile = matchProfile({ pricing, party: { adults: input.adults ?? input.guests, children: input.children ?? 0, hasPet } });
-  if (!profile) throw new ValidationError(PROFILE_NO_MATCH_MESSAGE, { field: 'guests' });
-  return profile.key;
+  const babies = input.childrenAges?.filter(isBabyAge).length;
+  const quote = quoteProfile({ pricing, party: { adults: input.adults ?? input.guests, children: input.children ?? 0, hasPet, ...(babies === undefined ? {} : { babies }) } });
+  if (!quote) throw new ValidationError(PROFILE_NO_MATCH_MESSAGE, { field: 'guests' });
+  return { optionKey: quote.profile.key, extraCents: quote.extraCents, extraNote: describeProfileExtras({ quote }) };
 }
 
 // The package rules (spec 006) and the company calendar applied to a request from any channel: fixed length (or a season's
@@ -65,11 +67,11 @@ export async function preparePackageBooking(params: {
   if (period.violation) throw new ValidationError(period.violation, { field: 'checkIn' });
   const dates = { checkIn: period.checkIn, checkOut: period.checkOut };
   const pricing = resolution.pricing;
-  const optionKey = resolveOptionKey({ pricing, input });
+  const { optionKey, extraCents, extraNote } = resolveOption({ pricing, input });
   if (optionKey !== null && (pricing.mode !== PRICING_MODE.PROFILE || !pricing.profiles.some((profile) => profile.key === optionKey))) {
     throw new ValidationError('Opção de hospedagem inválida para este pacote', { field: 'priceOptionKey' });
   }
-  const estimate = estimatePrice({ pricing, kind: input.kind, ...dates, optionKey, baseNights: details.booking.nights });
+  const estimate = estimatePrice({ pricing, kind: input.kind, ...dates, optionKey, extraCents, extraNote, baseNights: details.booking.nights });
   return {
     packageName: row.name, ...dates,
     priceOptionKey: estimate?.optionKey ?? null, priceOptionLabel: estimate?.optionLabel ?? null, estimatedPriceCents: estimate?.totalCents ?? null,

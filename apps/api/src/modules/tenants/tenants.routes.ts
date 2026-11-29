@@ -125,6 +125,14 @@ export const tableSlotsSettingsSchema = z.object({
 
 export const assistantSchema = z.object({ name: z.string().trim().max(40).default('') });
 
+const BRAZILIAN_PHONE_DIGITS = /^[1-9]{2}9?\d{8}$/;
+export const onCallContactSchema = z.object({
+  isEnabled: z.boolean().default(false),
+  phone: z.string().trim().transform((value) => value.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '')).default(''),
+  label: z.string().trim().max(60).optional(),
+}).refine((value) => !value.isEnabled || BRAZILIAN_PHONE_DIGITS.test(value.phone), { message: 'Informe um telefone brasileiro com DDD', path: ['phone'] })
+  .refine((value) => value.phone === '' || BRAZILIAN_PHONE_DIGITS.test(value.phone), { message: 'Informe um telefone brasileiro com DDD', path: ['phone'] });
+
 export const siteSettingsSchema = z.object({
   restaurant: restaurantSchema.optional(),
   values: siteValuesSchema,
@@ -137,6 +145,7 @@ export const siteSettingsSchema = z.object({
   tableBooking: tableSlotsSettingsSchema.optional(),
   ambientSound: ambientSoundSchema.optional(),
   assistant: assistantSchema.optional(),
+  onCallContact: onCallContactSchema.optional(),
   themePresets: themePresetsSchema.optional(),
   isThemeTesterEnabled: z.boolean().optional(),
   tagline: z.string().trim().max(160).default(''),

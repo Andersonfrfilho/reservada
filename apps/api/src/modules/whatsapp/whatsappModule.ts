@@ -43,6 +43,16 @@ function withDateAnswerNormalized<TJob extends { readonly kind: string }>(job: T
   return { ...job, message: { ...message, text: { ...message.text, body: slashForm } } };
 }
 
+const ASSISTANT_ROLE: Readonly<Record<string, string>> = { 'pt-BR': 'o assistente virtual', en: 'the virtual assistant', es: 'el asistente virtual', 'zh-CN': '虚拟助手' };
+
+// "Sofia, o assistente virtual" or, with no name set, just "o assistente virtual" (never a hole in the greeting).
+function describeAssistant(name: string | undefined): string {
+  const locale = currentBotLocale();
+  const role = ASSISTANT_ROLE[locale] ?? ASSISTANT_ROLE['pt-BR'] ?? '';
+  if (!name) return role;
+  return locale === 'zh-CN' ? `${name}，${role}` : `${name}, ${role}`;
+}
+
 const SIMULATOR_CREDENTIAL = 'simulator';
 const NAMELESS_GREETING = 'tudo bem';
 
@@ -109,8 +119,8 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
       { keywords: LANGUAGE_MENU_KEYWORDS, target: `flow:${FLOW_KEY.LANGUAGE}` },
       { keywords: LANGUAGE_CHOICE_KEYWORDS, target: `flow:${FLOW_KEY.LANGUAGE_CHANGED}` },
       { keywords: GREETING_KEYWORDS, target: 'restart' },
-      { keywords: HANDOFF_KEYWORDS, target: 'handoff' },
-      { keywords: HANDOFF_PHRASES, target: 'handoff', match: 'word' },
+      { keywords: HANDOFF_KEYWORDS, target: `flow:${FLOW_KEY.HUMAN_REQUEST}` },
+      { keywords: HANDOFF_PHRASES, target: `flow:${FLOW_KEY.HUMAN_REQUEST}`, match: 'word' },
       { keywords: CANCEL_KEYWORDS, target: 'cancel' },
       { keywords: BACK_KEYWORDS, target: 'back' },
     ],
@@ -145,7 +155,7 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
       ]);
       const name = (profileName ?? storedName)?.trim();
       const variables = {
-        tenantName: tenant.name, companyName: tenant.name, assistantName: tenant.siteSettings.assistant?.name?.trim() || tenant.name, businessHoursText: describeBusinessHours(tenant.businessHours),
+        tenantName: tenant.name, companyName: tenant.name, assistantName: tenant.siteSettings.assistant?.name?.trim() ?? '', assistantIntro: describeAssistant(tenant.siteSettings.assistant?.name?.trim()), businessHoursText: describeBusinessHours(tenant.businessHours),
         catalogUrl, menuUrl: siteLink(MENU_PATH), guestAreaUrl: siteLink(GUEST_AREA_PATH),
         ...buildScheduleVariables({ locale: currentBotLocale(), timezone: tenant.timezone, entries: tenant.businessHours, exceptions: tenant.businessExceptions, now: (params.now ?? (() => new Date()))() }),
         contactName: name ?? '', contactFirstName: name?.split(/\s+/)[0] || NAMELESS_GREETING,

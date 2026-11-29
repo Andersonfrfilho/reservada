@@ -29,7 +29,7 @@ const TARGET_BY_ACTION: Partial<Record<MenuOptionAction, string>> = {
   [MENU_OPTION_ACTION.ADVANCE_ORDER]: flowTarget(FLOW_KEY.ORDER),
   [MENU_OPTION_ACTION.RESERVATION_REQUEST]: flowTarget(FLOW_KEY.RESERVATION),
   [MENU_OPTION_ACTION.FAQ]: flowTarget(FLOW_KEY.FAQ),
-  [MENU_OPTION_ACTION.HUMAN]: NODE.HANDOFF,
+  [MENU_OPTION_ACTION.HUMAN]: flowTarget(FLOW_KEY.HUMAN_REQUEST),
 };
 
 // FAQ answers reached by keyword; `syncFaqRoutes` rewrites exactly these nodes and routes.
@@ -136,9 +136,22 @@ export function buildAnythingElseFlow(params: { readonly texts: BotTexts; readon
       goodbye: messageNode({ id: 'goodbye', text: texts.goodbye }),
       anything_else: choiceNode({
         id: 'anything_else', question: texts.anything_else, options: [NAV_OPTION.MENU, NAV_OPTION.HUMAN, NAV_OPTION.THANKS],
-        byAnswer: { menu: MENU_ENTRY, human: NODE.HANDOFF, thanks: 'goodbye' },
+        byAnswer: { menu: MENU_ENTRY, human: flowTarget(FLOW_KEY.HUMAN_REQUEST), thanks: 'goodbye' },
         byKeyword: faqEntries.routes, fallback: texts.fallback,
       }),
+    },
+  };
+}
+
+// Every request for a person goes through here: a hosted guest asking out of hours first gets the on-call contact (and the team an urgent alert), then the handoff.
+export function buildHumanRequestFlow(texts: BotTexts): BotFlowGraph {
+  return {
+    key: FLOW_KEY.HUMAN_REQUEST, label: 'Pedido de atendente', startNodeId: 'check_on_call',
+    nodes: {
+      check_on_call: actionNode({ id: 'check_on_call', kind: FLOW_ACTION.CHECK_ON_CALL, next: 'has_on_call' }),
+      has_on_call: checkNode({ id: 'has_on_call', whenPassed: 'on_call_link', whenFailed: NODE.HANDOFF }),
+      on_call_link: ctaUrlNode({ id: 'on_call_link', body: texts.on_call_contact, displayText: LINK_BUTTON.ON_CALL, url: `{{${CONTEXT_KEY.ON_CALL_URL}}}`, next: NODE.HANDOFF }),
+      [NODE.HANDOFF]: handoffNode(texts),
     },
   };
 }

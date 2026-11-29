@@ -2,7 +2,7 @@
 import type { BotTextTranslations } from './botTexts.types';
 
 export const BOT_TEXTS_ES: BotTextTranslations = {
-  welcome: '¡Hola! Qué alegría recibirte en *{{companyName}}* 🌿 Soy {{assistantName}}, el asistente virtual, y estoy aquí las 24 horas para atenderte. ¿Empezamos?',
+  welcome: '¡Hola! Qué alegría recibirte en *{{companyName}}* 🌿 Soy {{assistantIntro}}, y estoy aquí las 24 horas para atenderte. ¿Empezamos?',
   welcome_back: '¡Qué bueno verte de nuevo, {{contactFirstName}}! 😊',
   menu_prompt: '¿Cómo puedo ayudarte hoy? Toca *Ver opciones* y elige 👇',
   menu_button: 'Ver opciones',
@@ -46,6 +46,7 @@ export const BOT_TEXTS_ES: BotTextTranslations = {
   reservation_ask_occasion_other: '¿Cuál es la ocasión? Escríbela en pocas palabras 😊',
   reservation_ask_addons: 'Tenemos opcionales para que la fecha sea aún más especial 🎉 ¿Quieres incluir alguno? El equipo confirma el valor y acuerda los detalles contigo.',
   reservation_ask_name: '¿A nombre de quién queda la solicitud?',
+  on_call_contact: 'Si es urgente, puedes hablar ahora con {{onCallLabel}} con el botón de abajo 👇',
   coupon_ask: '¿Tienes un cupón de descuento? 🎟️',
   coupon_ask_code: '¿Cuál es el código de tu cupón? Puedes escribirlo aquí.',
   coupon_invalid: 'No pude validar ese cupón 😕 ¿Quieres probar otro código o seguir sin cupón?',
@@ -104,7 +105,7 @@ export const BOT_TEXTS_ES: BotTextTranslations = {
   date_season_notice: '🌞 *{{seasonName}}*: {{seasonNotice}}',
   price_option_question: '¿Qué opción les conviene más? 💛',
   price_pet_question: '¿Llevarán mascota? 🐾',
-  price_no_match: 'Para esta composición, habla con el equipo 💛 El {{packageName}} no tiene una opción para ese grupo. ¿Quieres cambiar las personas o hablar con el equipo?',
+  price_no_match: 'Para esta composición, habla con el equipo 💛 El paquete {{packageName}} no tiene una opción para ese grupo. ¿Quieres cambiar las personas o hablar con el equipo?',
   invalid_time: 'No pude entender esa hora 🕐 ¿Puedes escribirla así: *12:30*?',
   people_ask_exact_range: '¿Cuántas personas exactamente? Escribe el número, de 7 a 10 😊',
   people_ask_exact_more: '¿Cuántas personas, más o menos? Escribe el número (a partir de 11) 😊',

@@ -240,7 +240,9 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const petAnswer = readText(context, CONTEXT_KEY.HAS_PET);
       if (petAnswer === undefined && canAskAboutPet({ pricing, party })) return { context: { ...packageName, [CONTEXT_KEY.PRICE_STEP]: 'pet' } };
       const quote = quoteProfile({ pricing, party: { ...party, hasPet: petAnswer === 'yes' } });
-      return { context: { ...packageName, [CONTEXT_KEY.PRICE_STEP]: quote ? 'none' : 'no_match', [CONTEXT_KEY.PRICE_OPTION]: pricing.composition ? null : quote?.profile.key ?? null } };
+      // The text names the package, so it is filled here from the package itself (the flow texts are filled before the conversation context exists).
+      const noMatchText = quote ? {} : { [botTextVariable('price_no_match')]: await botTexts.renderBotText({ tenantId: session.companyId, key: 'price_no_match', variables: { packageName: chosen?.name ?? '' } }) };
+      return { context: { ...packageName, ...noMatchText, [CONTEXT_KEY.PRICE_STEP]: quote ? 'none' : 'no_match', [CONTEXT_KEY.PRICE_OPTION]: pricing.composition ? null : quote?.profile.key ?? null } };
     },
     // Before the summary: an automatic campaign needs no question; an open campaign that asks for a coupon makes the robot ask once.
     [FLOW_ACTION.CHECK_COUPON_OFFER]: async ({ session, context }) => {

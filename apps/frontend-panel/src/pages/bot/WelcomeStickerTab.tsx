@@ -7,7 +7,11 @@ import {
 } from '@/api/welcomeStickerApi';
 import { useResource } from '@/hooks/useResource';
 import { removeBrandImage, uploadBrandImage } from '@/api/brandApi';
+import type { ImageEditResult } from '@adatechnology/image-editor-ui';
+
 import { Field, Toggle } from '@/ui/Field';
+import { Icon } from '@/ui/Icon';
+import { PhotoEditorDialog, resultToFile } from '@/ui/PhotoEditorDialog';
 import { FilePicker } from '@/ui/FilePicker';
 import { ErrorState, LoadingState } from '@/ui/StateViews';
 import { useToast } from '@/ui/Toast';
@@ -67,6 +71,12 @@ type AssistantSectionProps = { readonly sticker: WelcomeSticker; readonly isBusy
 // The robot's persona: the name it introduces itself with ({{assistantName}}) and the picture its welcome sticker is drawn from.
 function AssistantSection({ sticker, isBusy, onNameSave, onAvatarChange }: AssistantSectionProps): ReactNode {
   const [name, setName] = useState(sticker.assistantName);
+  const [editingSource, setEditingSource] = useState<string>();
+  const handlePick = (file: File): void => setEditingSource(URL.createObjectURL(file));
+  const handleSave = (result: ImageEditResult): void => {
+    onAvatarChange(resultToFile(result, 'assistant-avatar'));
+    setEditingSource(undefined);
+  };
   return (
     <div className="sticker-group">
       <h3 id="assistant-title">Assistente</h3>
@@ -74,12 +84,15 @@ function AssistantSection({ sticker, isBusy, onNameSave, onAvatarChange }: Assis
         {(props) => <input {...props} maxLength={40} value={name} disabled={isBusy} onChange={(event) => setName(event.target.value)} onBlur={() => { if (name.trim() !== sticker.assistantName) onNameSave(name.trim()); }} />}
       </Field>
       <div className="brand-slot">
-        {sticker.assistantAvatarUrl ? <span className="brand-preview" data-slot="assistantAvatar"><img src={sticker.assistantAvatarUrl} alt="Avatar atual do assistente" /></span> : <div className="brand-preview"><span>Sem avatar</span></div>}
+        {sticker.assistantAvatarUrl
+          ? <button type="button" className="photo-thumb brand-thumb assistant-avatar-thumb" disabled={isBusy} aria-label="Recortar o avatar atual" onClick={() => setEditingSource(sticker.assistantAvatarUrl ?? undefined)}><span className="brand-preview" data-slot="assistantAvatar"><img src={sticker.assistantAvatarUrl} alt="Avatar atual do assistente" /></span><span className="photo-thumb-badge"><Icon name="edit" />Recortar</span></button>
+          : <div className="brand-preview"><span>Sem avatar</span></div>}
         <div className="brand-actions">
-          <FilePicker label={sticker.assistantAvatarUrl ? 'Trocar avatar' : 'Enviar avatar'} ariaLabel="Enviar avatar do assistente" accept={AVATAR_TYPES} isDisabled={isBusy} onPick={onAvatarChange} />
+          <FilePicker label={sticker.assistantAvatarUrl ? 'Trocar avatar' : 'Enviar avatar'} ariaLabel="Enviar avatar do assistente" accept={AVATAR_TYPES} isDisabled={isBusy} onPick={handlePick} />
           {sticker.assistantAvatarUrl ? <button type="button" className="btn btn-secondary btn-small" disabled={isBusy} onClick={() => onAvatarChange(undefined)}>Remover</button> : null}
         </div>
       </div>
+      {editingSource ? <PhotoEditorDialog source={editingSource} use="avatar" outputType="image/png" maxOutputSide={1024} isSaving={isBusy} onSave={handleSave} onClose={() => setEditingSource(undefined)} /> : null}
     </div>
   );
 }

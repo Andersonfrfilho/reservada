@@ -2,7 +2,7 @@
 import type { BotTextTranslations } from './botTexts.types';
 
 export const BOT_TEXTS_ZH_CN: BotTextTranslations = {
-  welcome: '您好！很高兴在 *{{companyName}}* 迎接您 🌿 我是{{assistantName}}，虚拟助手，全天 24 小时为您服务。我们开始吧？',
+  welcome: '您好！很高兴在 *{{companyName}}* 迎接您 🌿 我是{{assistantIntro}}，全天 24 小时为您服务。我们开始吧？',
   welcome_back: '{{contactFirstName}}，很高兴再次见到您！😊',
   menu_prompt: '今天有什么可以帮您？点击 *查看选项* 选择一项 👇',
   menu_button: '查看选项',
@@ -46,6 +46,7 @@ export const BOT_TEXTS_ZH_CN: BotTextTranslations = {
   reservation_ask_occasion_other: '是什么场合呢？用几个字写下来就行 😊',
   reservation_ask_addons: '我们有一些增值项目，能让这一天更特别 🎉 想加入吗？团队会与您确认价格并商定细节。',
   reservation_ask_name: '预订请求用谁的名字登记？',
+  on_call_contact: '如果很紧急，您可以通过下面的按钮立即联系{{onCallLabel}} 👇',
   coupon_ask: '您有优惠券吗？🎟️',
   coupon_ask_code: '请问您的优惠券代码是什么？直接在这里输入即可。',
   coupon_invalid: '无法验证这张优惠券 😕 要再试一个代码，还是不使用优惠券继续？',

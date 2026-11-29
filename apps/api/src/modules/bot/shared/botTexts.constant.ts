@@ -18,8 +18,8 @@ export const BOT_TEXT_DEFINITIONS = {
   welcome: {
     label: 'Boas-vindas',
     description: 'Primeira mensagem de quem chama pela primeira vez.',
-    defaultBody: 'Olá! Que alegria receber você no *{{companyName}}* 🌿 Sou {{assistantName}}, o assistente virtual, e estou aqui 24 horas para te atender. Vamos começar?',
-    placeholders: ['{{contactFirstName}}', '{{companyName}}', '{{assistantName}}', '{{tenantName}}', '{{statusAgora}}', '{{horarioAtendimento}}'],
+    defaultBody: 'Olá! Que alegria receber você no *{{companyName}}* 🌿 Sou {{assistantIntro}}, e estou aqui 24 horas para te atender. Vamos começar?',
+    placeholders: ['{{contactFirstName}}', '{{companyName}}', '{{assistantName}}', '{{assistantIntro}}', '{{tenantName}}', '{{statusAgora}}', '{{horarioAtendimento}}'],
   },
   welcome_back: {
     label: 'Boas-vindas (retorno)',
@@ -278,6 +278,12 @@ export const BOT_TEXT_DEFINITIONS = {
     description: 'Pergunta em nome de quem fica o pedido.',
     defaultBody: 'Em nome de quem fica o pedido?',
     placeholders: [],
+  },
+  on_call_contact: {
+    label: 'Plantão: contato para hóspedes',
+    description: 'Mostrado a quem está hospedado e pede uma pessoa fora do horário, com o botão do WhatsApp do plantão. {{onCallLabel}} é o nome do contato.',
+    defaultBody: 'Se for urgente, você pode falar agora com {{onCallLabel}} pelo botão abaixo 👇',
+    placeholders: ['{{onCallLabel}}'],
   },
   coupon_ask: {
     label: 'Cupom: tem cupom?',
@@ -630,7 +636,7 @@ export const BOT_TEXT_DEFINITIONS = {
   price_no_match: {
     label: 'Composição sem opção de preço',
     description: 'Quando nenhuma opção do pacote atende ao número de adultos e crianças. {{packageName}} vira o nome do pacote.',
-    defaultBody: 'Para essa composição, fale com a equipe 💛 O {{packageName}} não tem uma opção para esse grupo. Quer mudar as pessoas ou falar com a equipe?',
+    defaultBody: 'Para essa composição, fale com a equipe 💛 O pacote {{packageName}} não tem uma opção para esse grupo. Quer mudar as pessoas ou falar com a equipe?',
     placeholders: ['{{packageName}}'],
   },
   invalid_time: {

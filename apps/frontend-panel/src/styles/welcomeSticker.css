@@ -20,3 +20,6 @@
 .sticker-preview-dark figcaption { color: #d1d7db; }
 .sticker-preview-empty { padding: 16px; text-align: center; font-size: 0.9rem; }
 @media (max-width: 720px) { .sticker-settings { grid-template-columns: minmax(0, 1fr); } }
+
+/* The assistant avatar is shown round, as the sticker will draw it. */
+.assistant-avatar-thumb .brand-preview, .assistant-avatar-thumb img, .sticker-settings [data-slot="assistantAvatar"] img { border-radius: 50%; }

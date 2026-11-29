@@ -18,7 +18,7 @@ export function botTextVariable(key: BotTextKey): string {
 
 // These texts cite what the guest just did (dish, order code); the actions render them from the flow context.
 export const CONTEXT_BOT_TEXT_KEYS: readonly BotTextKey[] = [
-  'order_ask_quantity', 'order_confirmed', 'reservation_confirmed',
+  'order_ask_quantity', 'order_confirmed', 'price_no_match', 'on_call_contact', 'reservation_confirmed',
   'date_confirm_checkin', 'date_confirm_checkout', 'date_confirm_event', 'date_confirm_order', 'date_confirm_table', 'date_holiday', 'date_commemorative', 'date_stay_nights',
   'menu_my_reservation_one', 'my_reschedule_intro', 'my_reschedule_too_late', 'my_reschedule_limit', 'my_reschedule_invalid', 'my_reschedule_done',
 ];
@@ -34,8 +34,10 @@ export type ReservationReplyStatus = keyof typeof RESERVATION_REPLY_KEY;
 export const VARIABLE_DETAILS: Readonly<Record<string, { readonly description: string; readonly example: string }>> = {
   contactFirstName: { description: 'Primeiro nome de quem conversa', example: 'Maria' },
   tenantName: { description: 'Nome do estabelecimento', example: 'Pousada Exemplo' },
+  onCallLabel: { description: 'Nome do contato de plantão (Robô > Plantão)', example: 'o plantão' },
   companyName: { description: 'Nome da empresa (o mesmo de {{tenantName}})', example: 'Pousada Exemplo' },
-  assistantName: { description: 'Nome do assistente virtual (Robô > Figurinha); sem nome, o da empresa', example: 'Sofia' },
+  assistantName: { description: 'Nome do assistente virtual (Robô > Figurinha); vazio sem nome', example: 'Sofia' },
+  assistantIntro: { description: 'Apresentação do assistente: com nome "Sofia, o assistente virtual", sem nome "o assistente virtual"', example: 'Sofia, o assistente virtual' },
   horarioFrase: { description: 'Horário da equipe em uma frase', example: 'de segunda a sábado, das 8h às 18h' },
   retornoEquipe: { description: 'Quando a equipe volta (vazio dentro do horário)', example: 'Como hoje é domingo, retornamos amanhã às 8h.' },
   businessHoursText: { description: 'Horário de atendimento cadastrado', example: 'de segunda a sexta, das 8h às 18h' },

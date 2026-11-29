@@ -15,6 +15,7 @@ export const MAIL_TEMPLATE_KEY = {
   STAFF_NEW_VISIT: 'mail.staff.new-visit',
   STAFF_DAILY_SUMMARY: 'mail.staff.daily-summary',
   STAFF_ACCESS_BLOCKED: 'mail.staff.access-blocked',
+  STAFF_GUEST_ON_CALL: 'mail.staff.guest-on-call',
   STAFF_DATA_DELETION_REQUEST: 'mail.staff.data-deletion-request',
   STAFF_PASSWORD_RESET: 'mail.account.staff-password-reset',
   STAFF_EMAIL_CHANGE_CONFIRMATION: 'mail.account.staff-email-change-confirmation',

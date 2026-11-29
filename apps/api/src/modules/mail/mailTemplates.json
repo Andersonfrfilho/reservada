@@ -506,6 +506,27 @@
   "hasButton": false
  },
  {
+  "key": "mail.staff.guest-on-call",
+  "file": "staff-guest-on-call.html",
+  "label": "E-mail: hóspede pediu a equipe fora do horário (equipe)",
+  "description": "Enviado à equipe quando um hóspede hospedado pede uma pessoa fora do horário de atendimento e recebe o contato de plantão.",
+  "subject": "Urgente: hóspede pediu a equipe fora do horário ({{reservationCode}})",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva do hóspede",
+    "example": "RES-2031"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
   "key": "mail.staff.data-deletion-request",
   "file": "staff-data-deletion-request.html",
   "label": "E-mail: pedido de exclusão de dados (equipe)",

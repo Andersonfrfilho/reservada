@@ -15,6 +15,8 @@ import { buildRecipesHttp, createReservadaRecipeModule } from '@/modules/recipes
 import { buildCouponsHttp, createReservadaCouponModule } from '@/modules/campaigns/couponsModule';
 import { buildBotRoutes } from '@/modules/bot/bot.routes';
 import { BotSettingsService } from '@/modules/bot/botSettings.service';
+import { buildOnCallRoutes } from '@/modules/bot/onCall/onCall.routes';
+import { OnCallService } from '@/modules/bot/onCall/onCall.service';
 import { buildWelcomeStickerRoutes } from '@/modules/bot/welcomeSticker/welcomeSticker.routes';
 import { WelcomeStickerService } from '@/modules/bot/welcomeSticker/welcomeSticker.service';
 import { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
@@ -233,6 +235,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const mediaStore = new DatabaseTenantMediaStore(database);
   const sitePhotosService = new SitePhotosService(tenantsService, mediaStore, new DatabaseMediaVersionsStore(database));
   const welcomeSticker = new WelcomeStickerService(database, tenantsService, mediaStore);
+  const onCall = new OnCallService(database, tenantsService);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
   const visitsService = new VisitsService(database, contactsRepository);
   const companionsService = new ReservationCompanionsService(database, reservationsService);
@@ -253,7 +256,18 @@ export function createApplication(params: CreateApplicationParams): Application 
       message: 'Um contato quer falar com uma pessoa.', link: PANEL_LINK.CONVERSATION(conversationId),
       dedupeKey: buildHandoffDedupeKey({ conversationId, occurredAt }),
     }),
-    services: { botSettings, welcomeSticker, mediaStore, campaigns: () => campaignsRef.current, packagesService, menuItemsService, advanceOrdersService, reservationsService, reservationClaimsService, rescheduleService },
+    services: { botSettings, welcomeSticker, mediaStore, onCall, campaigns: () => campaignsRef.current,
+      alertOnCall: async ({ tenantId, reservationCode, today }) => {
+        await staffNotifier.notifyStaff({
+          tenantId, category: STAFF_NOTIFICATION_CATEGORY.ON_CALL, title: 'Urgente: hóspede pediu a equipe fora do horário',
+          message: `Reserva ${reservationCode}. Ele recebeu o contato de plantão.`, link: PANEL_LINK.RESERVATION(reservationCode), dedupeKey: `on-call:${reservationCode}:${today}`,
+        });
+        await mail.sendStaffMail({
+          tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_GUEST_ON_CALL, variables: { reservationCode }, dedupeKey: `mail:on-call:${reservationCode}:${today}`,
+          buttonLabel: 'Abrir a reserva', panelPath: PANEL_LINK.RESERVATION(reservationCode),
+        });
+      },
+      packagesService, menuItemsService, advanceOrdersService, reservationsService, reservationClaimsService, rescheduleService },
   });
   registerStaffNotifications({ notifyStaff: staffNotifier.notifyStaff, reservationsService, advanceOrdersService, rescheduleService });
   const mail = new MailService({
@@ -354,6 +368,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildPackageRulesRoutes({ packagesService, resourcesService }),
     ...buildAddonsRoutes({ addonsService }),
     ...buildWelcomeStickerRoutes({ welcomeSticker }),
+    ...buildOnCallRoutes({ onCall }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
     ...buildTenantsRoutes({ tenantsService, packagesService, sitePhotosService, translations: translationsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL }),
     ...buildCompanyRoutes({ companyService, certificateService }),

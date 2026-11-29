@@ -55,6 +55,9 @@ export type BrandMediaIds = {
 // The robot's persona: the name it introduces itself with (`{{assistantName}}` in the robot texts).
 export type AssistantSettings = { readonly name: string };
 
+// Who an in-house guest can call when the team is off: shown (WhatsApp link) when they ask for a person outside business hours. `phone` = BR digits.
+export type OnCallContact = { readonly isEnabled: boolean; readonly phone: string; readonly label?: string | undefined };
+
 // Colors the site applies on top of the product look; each one is optional and unset keeps the product value.
 export type ThemeColors = {
   readonly primaryColor?: string | undefined;
@@ -159,6 +162,7 @@ export type SiteSettings = {
   readonly about?: AboutPage | undefined;
   readonly ambientSound?: AmbientSoundSettings | undefined;
   readonly assistant?: AssistantSettings | undefined;
+  readonly onCallContact?: OnCallContact | undefined;
   readonly legalPages?: LegalPageOverrides | undefined;
   readonly menuNotice?: MenuNotice | undefined;
   readonly tableBooking?: TableBookingSettings | undefined;

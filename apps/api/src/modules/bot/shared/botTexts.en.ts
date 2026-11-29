@@ -2,7 +2,7 @@
 import type { BotTextTranslations } from './botTexts.types';
 
 export const BOT_TEXTS_EN: BotTextTranslations = {
-  welcome: 'Hello! We are so happy to have you at *{{companyName}}* 🌿 I am {{assistantName}}, the virtual assistant, and I am here 24 hours a day to help you. Shall we start?',
+  welcome: 'Hello! We are so happy to have you at *{{companyName}}* 🌿 I am {{assistantIntro}}, and I am here 24 hours a day to help you. Shall we start?',
   welcome_back: 'So good to see you again, {{contactFirstName}}! 😊',
   menu_prompt: 'How can I help you today? Tap *View options* and pick one 👇',
   menu_button: 'View options',
@@ -46,6 +46,7 @@ export const BOT_TEXTS_EN: BotTextTranslations = {
   reservation_ask_occasion_other: 'What is the occasion? Write it in a few words 😊',
   reservation_ask_addons: 'We have extras to make the date even more special 🎉 Would you like to include any? The team confirms the price and arranges the details with you.',
   reservation_ask_name: 'In whose name should the request be?',
+  on_call_contact: 'If it is urgent, you can talk right now to {{onCallLabel}} with the button below 👇',
   coupon_ask: 'Do you have a discount coupon? 🎟️',
   coupon_ask_code: 'What is your coupon code? You can type it here.',
   coupon_invalid: 'I could not validate that coupon 😕 Would you like to try another code or continue without a coupon?',
@@ -104,7 +105,7 @@ export const BOT_TEXTS_EN: BotTextTranslations = {
   date_season_notice: '🌞 *{{seasonName}}*: {{seasonNotice}}',
   price_option_question: 'Which option suits you best? 💛',
   price_pet_question: 'Will you bring a pet? 🐾',
-  price_no_match: 'For this group, please talk to the team 💛 The {{packageName}} has no option for it. Would you like to change the number of people or talk to the team?',
+  price_no_match: 'For this group, please talk to the team 💛 The {{packageName}} package has no option for it. Would you like to change the number of people or talk to the team?',
   invalid_time: 'I could not understand that time 🕐 Could you write it like this: *12:30*?',
   people_ask_exact_range: 'How many people exactly? Write the number, from 7 to 10 😊',
   people_ask_exact_more: 'Roughly how many people? Write the number (11 or more) 😊',

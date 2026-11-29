@@ -16,6 +16,7 @@ export const FLOW_KEY = {
   MY_RESERVATION: 'my_reservation',
   LANGUAGE: 'language',
   LANGUAGE_CHANGED: 'language_changed',
+  HUMAN_REQUEST: 'human_request',
 } as const;
 
 export const FLOW_ACTION = {
@@ -46,6 +47,7 @@ export const FLOW_ACTION = {
   APPLY_FIXED_LENGTH: 'apply_fixed_length',
   CHECK_PRICE_OPTIONS: 'check_price_options',
   CHECK_COUPON_OFFER: 'check_coupon_offer',
+  CHECK_ON_CALL: 'check_on_call',
   APPLY_COUPON: 'apply_coupon',
   DESCRIBE_DATE: 'describe_date',
   RESOLVE_PEOPLE: 'resolve_people',
@@ -120,6 +122,7 @@ export const CONTEXT_KEY = {
   PRICE_STEP: 'priceStep',
   HAS_PET: 'hasPet',
   COUPON_CODE: 'couponCode',
+  ON_CALL_URL: 'onCallUrl',
   COUPON_ASKED: 'couponAsked',
   GUEST_NAME: 'guestName',
   NAME_BUTTON_TITLE: 'nameButtonTitle',
@@ -220,7 +223,7 @@ export const PARTY_CONTEXT = {
 } as const;
 export type PartyContext = (typeof PARTY_CONTEXT)[keyof typeof PARTY_CONTEXT];
 // Link button labels (WhatsApp allows 20 characters).
-export const LINK_BUTTON = { SITE: 'Ver no site', MENU: 'Ver cardápio', PACKAGE: 'Ver fotos e detalhes', RESERVATION: 'Acompanhar reserva', DIRECTIONS: 'Como chegar', MY_ACCOUNT: 'Minha área' } as const;
+export const LINK_BUTTON = { SITE: 'Ver no site', MENU: 'Ver cardápio', PACKAGE: 'Ver fotos e detalhes', RESERVATION: 'Acompanhar reserva', DIRECTIONS: 'Como chegar', MY_ACCOUNT: 'Minha área', ON_CALL: 'Falar no WhatsApp' } as const;
 // Shortcut rows of "quantas pessoas": 1 to 6, then a range and "more than", each of the last two asking the exact number.
 export const PEOPLE_CHOICE = { RANGE_ID: 'range_7_10', MORE_ID: 'more_than_10', RANGE_MINIMUM: 7, RANGE_MAXIMUM: 10 } as const;
 

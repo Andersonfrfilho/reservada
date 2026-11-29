@@ -4,9 +4,14 @@ import { and, eq, sql } from 'drizzle-orm';
 import type { DatabaseExecutor } from '@/infra/database/connection';
 import { contacts } from '@/infra/database/schema';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
+import { parseSiteLocale, type SiteLocale } from '@/shared/i18n/siteLocales';
 import { normalizePhone } from '@/shared/text/formatters';
 
 export type ContactRow = typeof contacts.$inferSelect;
+
+export function localeOfContact(contact: Pick<ContactRow, 'locale'>): SiteLocale | undefined {
+  return parseSiteLocale(contact.locale);
+}
 
 export type UpsertContactParams = {
   readonly executor: DatabaseExecutor;
@@ -33,6 +38,12 @@ export class ContactsRepository {
     if (!row) throw new NotFoundError('Contato');
     this.onUpserted?.(row);
     return row;
+  }
+
+  // The language the contact chose or was recognized in; null = undecided (Portuguese).
+  async setLocale(params: { readonly executor: DatabaseExecutor; readonly tenantId: string; readonly phone: string; readonly locale: SiteLocale }): Promise<void> {
+    await params.executor.update(contacts).set({ locale: params.locale })
+      .where(and(eq(contacts.tenantId, params.tenantId), eq(contacts.phone, params.phone)));
   }
 
   async findName(params: { readonly executor: DatabaseExecutor; readonly tenantId: string; readonly phone: string }): Promise<string | undefined> {

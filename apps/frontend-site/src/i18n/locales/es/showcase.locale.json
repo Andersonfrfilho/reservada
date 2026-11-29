@@ -1,0 +1,128 @@
+{
+  "nav": {
+    "lodging": "Alojamiento",
+    "restaurant": "Restaurante",
+    "events": "Eventos",
+    "values": "Valores",
+    "news": "Novedades",
+    "homeLabel": "{siteName}, inicio",
+    "sections": "Secciones",
+    "account": "Mi cuenta",
+    "book": "Reservar",
+    "openMenu": "Abrir menú",
+    "shortcuts": "Secciones (atajos)",
+    "menu": "Menú",
+    "closeMenu": "Cerrar menú"
+  },
+  "footer": {
+    "logoAlt": "Logotipo de {name}",
+    "stayTimes": "Check-in {checkIn} · Check-out {checkOut}"
+  },
+  "layout": {
+    "skipToContent": "Ir al contenido"
+  },
+  "state": {
+    "loading": "Cargando alojamientos y eventos…",
+    "retry": "Intentar de nuevo"
+  },
+  "attribution": {
+    "rights": "© {year} {siteName}. Todos los derechos reservados.",
+    "platform": "Plataforma Reservada — una solución de [[link]]"
+  },
+  "stays": {
+    "kind": {
+      "lodging": "Solicitud de alojamiento",
+      "event": "Solicitud de evento",
+      "restaurant": "Mesa en el restaurante"
+    },
+    "rangeAtTime": "{range} a las {time}",
+    "onBehalf": "A nombre de {company}",
+    "companions": "Acompañantes",
+    "orderDishes": "Pedir platos",
+    "reschedule": "Cambiar fecha",
+    "directions": "Cómo llegar",
+    "loading": "Cargando tus reservas…",
+    "empty": "Aún no tienes solicitudes de reserva.",
+    "upcoming": "Próximas estadías",
+    "history": "Historial"
+  },
+  "calendar": {
+    "add": "Añadir al calendario",
+    "google": "Google Calendar",
+    "outlook": "Outlook",
+    "apple": "Calendario de Apple (iPhone/Mac)",
+    "ics": "Otra aplicación (.ics)"
+  },
+  "booking": {
+    "pricesLabel": "Valores y reserva",
+    "seeDates": "Ver fechas y reservar",
+    "otherDates": "Otras fechas: pedir presupuesto",
+    "requestQuote": "Pedir presupuesto",
+    "eventContractNote": "La fecha queda confirmada con el anticipo pagado y el contrato firmado: el equipo coordina el contrato contigo.",
+    "hint": "Reserva aquí en pocos pasos: el equipo confirma la fecha y el valor, y el estado aparece en tu Área del huésped."
+  },
+  "carousel": {
+    "roleDescription": "carrusel",
+    "photosOf": "Fotos de {title}",
+    "dragHint": "Arrastra la foto o usa las flechas para ver las demás",
+    "previousOf": "Foto anterior de {title}",
+    "previous": "Foto anterior",
+    "nextOf": "Siguiente foto de {title}",
+    "next": "Siguiente foto"
+  },
+  "catalog": {
+    "all": "Todos",
+    "queryChip": "“{query}”",
+    "filters": "Filtros",
+    "filtersWithCount": "Filtros ({count})",
+    "closeFilters": "Cerrar filtros",
+    "filterByType": "Filtrar por tipo",
+    "search": "Buscar",
+    "searchPlaceholder": "Buscar: piscina, casa, boda…",
+    "sort": "Ordenar",
+    "applyFilters": "Ver resultados",
+    "activeFilters": "Filtros activos",
+    "removeFilter": "Quitar filtro {label}"
+  },
+  "chip": {
+    "capacity": "Capacidad máxima: {count, plural, one {# persona} other {# personas}}",
+    "hours": "Horario de funcionamiento: {label}",
+    "period": "Período de la reserva: {label}",
+    "audience": "Público: {label}",
+    "included": "Incluido: {label}"
+  },
+  "switch": {
+    "yes": "Sí",
+    "no": "No"
+  },
+  "gallery": {
+    "openPhoto": "Abrir foto {number}: {alt}",
+    "seeAll": "Ver las {count} fotos"
+  },
+  "distance": {
+    "openRoute": "Abrir ruta en Google Maps",
+    "fallbackNoPlace": "Sin problema: abre la ruta en Google Maps.",
+    "fallbackPlace": "Sin problema: queda en {place}.",
+    "privacyTip": "Usa tu ubicación solo en este navegador, sin guardarla",
+    "see": "Ver la distancia hasta el lugar",
+    "loading": "Buscando tu ubicación…",
+    "away": "≈ {kilometers} km de ti",
+    "straight": "(en línea recta)",
+    "drive": "En coche: unos {time} [[estimate]]",
+    "estimate": "(estimación)",
+    "privacy": "Tu ubicación se usa solo en tu navegador y no se guarda.",
+    "driveMinutes": "{minutes} min",
+    "driveHours": "{hours} h",
+    "driveHoursMinutes": "{hours} h {minutes} min"
+  },
+  "lightbox": {
+    "dialog": "Galería de fotos",
+    "close": "Cerrar galería"
+  },
+  "offer": {
+    "details": "Detalles",
+    "bookTable": "Reservar mesa",
+    "book": "Reservar",
+    "bookDate": "Reservar fecha"
+  }
+}

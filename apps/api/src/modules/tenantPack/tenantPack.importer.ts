@@ -21,6 +21,7 @@ import { createReservadaNotificationModule } from '@/modules/notification/notifi
 import { createStaffUserModule } from '@/modules/staff/staffUserModule';
 import { StaffUsersService } from '@/modules/staff/staffUsers.service';
 import { TenantsService } from '@/modules/tenants/tenants.service';
+import { TranslationsService } from '@/modules/translations/translations.service';
 
 import { syncBotTexts, syncFaq, syncMenuOptions, syncQuickReplies } from './tenantPack.botSync';
 import { syncAddons } from './tenantPack.addonsSync';
@@ -29,6 +30,7 @@ import { syncStayRules } from './tenantPack.stayRulesSync';
 import { syncMenuItems, syncPackages } from './tenantPack.catalogSync';
 import { syncResources } from './tenantPack.resourcesSync';
 import { syncNews } from './tenantPack.newsSync';
+import { syncTranslations } from './tenantPack.translationsSync';
 import { syncLinks } from './tenantPack.linksSync';
 import { syncTenantMedia } from './tenantPack.mediaSync';
 import { syncCampaign, syncDefaultDarkTheme, syncDefaultTheme, syncImposedTheme } from './tenantPack.extrasSync';
@@ -69,6 +71,7 @@ export class TenantPackImporter {
     await syncQuickReplies(context);
     await syncBotTexts(context);
     await syncNews(context);
+    await syncTranslations(context);
     await syncLinks(context);
     if (!params.isDryRun && context.tenantId) await this.services.seedBotFlows?.(context.tenantId);
     return { slug: pack.tenant.slug, report: context.report };
@@ -96,6 +99,7 @@ export async function createTenantPackImporter(params: { readonly database: Data
       list: new ListQuickRepliesUseCase(quickReplyRepository), create: new CreateQuickReplyUseCase(quickReplyRepository),
       update: new UpdateQuickReplyUseCase(quickReplyRepository),
     },
+    translations: new TranslationsService(database),
     notification: createReservadaNotificationModule({ database, environment }),
     content: createReservadaContentModule({ database, environment }),
     linkHub: createReservadaLinkHubModule(database),

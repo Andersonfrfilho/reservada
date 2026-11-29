@@ -1,0 +1,41 @@
+{
+  "offerLine": "de [[from]] a [[to]]",
+  "offer": {
+    "periodRange": "del {from} al {to}",
+    "periodUntil": "hasta el {date}",
+    "periodFrom": "a partir del {date}",
+    "automatic": "descuento aplicado en la reserva",
+    "withCoupon": "con tu cupón, en la reserva"
+  },
+  "strip": {
+    "label": "Cupón de descuento",
+    "earn": "Consigue {percent}% de descuento",
+    "onBooking": "{percent}% de descuento en la reserva",
+    "until": "hasta el {date}"
+  },
+  "coupon": {
+    "label": "Cupón de descuento",
+    "optional": "opcional",
+    "checking": "Comprobando…",
+    "apply": "Aplicar",
+    "applied": "Cupón aplicado: {percent}% de descuento. El equipo confirma el valor final."
+  },
+  "dialog": {
+    "validUntil": "Válido hasta el {date}.",
+    "outcomeCreated": "También enviamos el cupón a tu correo electrónico.",
+    "outcomeExisting": "Este contacto ya estaba registrado: el cupón se envió al correo de la primera solicitud.",
+    "close": "Cerrar",
+    "yourCoupon": "Tu cupón de {percent}% de descuento",
+    "alreadyRequested": "Ya pediste este cupón",
+    "copied": "Copiado",
+    "copyCode": "Copiar código",
+    "useCode": "Escribe el código en la solicitud de reserva o de presupuesto; el equipo confirma el valor final.",
+    "done": "Listo",
+    "name": "Nombre",
+    "whatsApp": "WhatsApp",
+    "email": "Correo electrónico",
+    "consent": "Acepto recibir el cupón y que mis datos se usen solo para esta campaña y para contactarme (LGPD, la ley brasileña de protección de datos)",
+    "sending": "Enviando…",
+    "submit": "Quiero mi cupón"
+  }
+}

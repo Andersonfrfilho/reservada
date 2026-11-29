@@ -26,6 +26,8 @@ export const guestAccounts = pgTable(
     phoneVerifiedAt: timestamp('phone_verified_at', { withTimezone: true }),
     failedLogins: integer('failed_logins').notNull().default(0),
     lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    // The site language the guest used (pt-BR, en, es, zh-CN): guest e-mails go out in it.
+    locale: varchar('locale', { length: 10 }).notNull().default('pt-BR'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -87,6 +89,8 @@ export const reservations = pgTable(
     guestName: varchar('guest_name', { length: 120 }).notNull(),
     guestPhone: varchar('guest_phone', { length: 20 }).notNull(),
     guestEmail: varchar('guest_email', { length: 200 }),
+    // The site language the guest used (pt-BR, en, es, zh-CN): guest e-mails go out in it.
+    locale: varchar('locale', { length: 10 }).notNull().default('pt-BR'),
     checkIn: date('check_in', { mode: 'string' }).notNull(),
     checkOut: date('check_out', { mode: 'string' }),
     // Total of people (`adults` + `children`); kept as the number the package rules and the lists compare.

@@ -1,0 +1,72 @@
+{
+  "dialog": {
+    "stepTable": "Table",
+    "stepDishes": "Dishes (optional)",
+    "stepReview": "Review and confirm",
+    "title": "Book a table",
+    "close": "Close",
+    "requestNote": "This is a table request: our team confirms it, and you can follow it in the Guest area. No payment is made here."
+  },
+  "dishes": {
+    "search": "Search dishes",
+    "searchPlaceholder": "E.g. risotto, wine, dessert",
+    "categories": "Menu categories",
+    "all": "All",
+    "yourOrder": "Your order",
+    "itemCount": "{count, plural, one {# item} other {# items}}"
+  },
+  "footer": {
+    "continue": "Continue",
+    "reviewOrder": "Review order",
+    "confirm": "Confirm booking",
+    "back": "Back",
+    "dishes": "Dishes",
+    "paidOnSite": "paid on site",
+    "skip": "Skip",
+    "sending": "Sending…"
+  },
+  "progress": {
+    "table": "Table",
+    "dishes": "Dishes",
+    "review": "Review",
+    "label": "Booking steps"
+  },
+  "review": {
+    "table": "Table",
+    "change": "Change",
+    "add": "Add",
+    "day": "Day",
+    "time": "Time",
+    "people": "People",
+    "name": "Name",
+    "phone": "Phone",
+    "email": "Email",
+    "cpf": "CPF (Brazilian tax ID)",
+    "message": "Message",
+    "dishes": "Dishes",
+    "consent": "I agree that my data is used only to handle this request (LGPD, Brazilian data protection law)"
+  },
+  "success": {
+    "title": "Table request sent",
+    "code": "Code",
+    "when": "{date} at {time}, {party}.",
+    "teamConfirms": "Our team confirms the table and the status appears in your Guest area.",
+    "dishesPaid": "Your dishes (order {code}) are paid on site.",
+    "track": "Follow in My account",
+    "done": "Done"
+  },
+  "tableStep": {
+    "openingHours": "Opening hours: {hours}",
+    "day": "Day",
+    "time": "Time",
+    "chooseDayFirst": "Choose the day first.",
+    "noTimes": "No free times on this day.",
+    "name": "Name",
+    "phone": "Phone",
+    "email": "Email",
+    "emailHint": "optional — to receive the confirmation",
+    "cpfHint": "to follow your request (CPF is the Brazilian tax ID)",
+    "message": "Message",
+    "optional": "optional"
+  }
+}

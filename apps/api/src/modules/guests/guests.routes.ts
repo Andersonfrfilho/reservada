@@ -25,6 +25,7 @@ import { isValidCpf } from '@/shared/text/cpf';
 import { normalizePersonName } from '@adatechnology/document-intake';
 import { isValidIsoDate } from '@/shared/time/dates';
 import { readLocalClock } from '@/shared/time/dates';
+import { readRequestLocale } from '@/shared/i18n/requestLocale';
 
 import type { GuestActivationService } from './guestActivation.service';
 import { buildGuestAuthRoutes } from './guestAuth.routes';
@@ -151,7 +152,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     accountFloodLimiter.consume(params.context.ip);
     accountLimiter.consume(`${params.context.ip}:${fields.guestPhone.replace(/\D/g, '')}`);
     const { guest } = await guestsService.linkAccount({
-      tenantId: params.tenantId, name: fields.guestName, phone: fields.guestPhone, cpf: fields.guestCpf, email: fields.guestEmail, ip: params.context.ip,
+      tenantId: params.tenantId, name: fields.guestName, phone: fields.guestPhone, cpf: fields.guestCpf, email: fields.guestEmail, ip: params.context.ip, locale: readRequestLocale(params.context.url),
     });
     return { guestAccountId: guest.id, cookies: undefined };
   }
@@ -177,7 +178,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, billing: _billing, companions: _companions, ...fields } = context.body;
         const input = { ...fields, ...(await prepareBooking(context.body, tenant.id)) };
         const { guestAccountId, cookies } = await resolveRequester({ context, tenantId: tenant.id, isCpfRequired: true, fields: context.body });
-        const reservation = await reservationsService.create({ tenantId: tenant.id, channel: 'site', input, guestAccountId, ip: context.ip });
+        const reservation = await reservationsService.create({ tenantId: tenant.id, channel: 'site', input, guestAccountId, ip: context.ip, locale: readRequestLocale(context.url) });
         return { status: 201, data: { code: reservation.code, status: reservation.status }, ...(cookies ? { cookies } : {}) };
       },
     }),
@@ -193,7 +194,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         if (party.guests > MAXIMUM_TABLE_PEOPLE) throw new ValidationError('Para mesas muito grandes, fale com a equipe', { field: 'adults' });
         const companions = prepareCompanions({ companions: companionInputs ?? [], isCompany: false, existing: [], party });
         const { guestAccountId, cookies } = await resolveRequester({ context, tenantId: tenant.id, isCpfRequired: true, fields: context.body });
-        const result = await siteBookingsService.createTableBooking({ tenant, guestAccountId, ip: context.ip, booking: { ...slot, ...party, people: party.guests, companions } });
+        const result = await siteBookingsService.createTableBooking({ tenant, guestAccountId, ip: context.ip, locale: readRequestLocale(context.url), booking: { ...slot, ...party, people: party.guests, companions } });
         return { status: 201, data: result, ...(cookies ? { cookies } : {}) };
       },
     }),
@@ -223,7 +224,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, billing: _billing, companions: _companions, ...fields } = context.body;
         const input = { ...fields, ...(await prepareBooking(context.body, tenant.id)) };
         const { guestAccountId, cookies } = await resolveRequester({ context, tenantId: tenant.id, isCpfRequired: false, fields: context.body });
-        const reservation = await reservationsService.create({ tenantId: tenant.id, channel: 'site', requestType: 'quote', input, guestAccountId, ip: context.ip });
+        const reservation = await reservationsService.create({ tenantId: tenant.id, channel: 'site', requestType: 'quote', input, guestAccountId, ip: context.ip, locale: readRequestLocale(context.url) });
         return { status: 201, data: { code: reservation.code, status: reservation.status }, ...(cookies ? { cookies } : {}) };
       },
     }),

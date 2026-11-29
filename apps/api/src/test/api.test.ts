@@ -462,7 +462,7 @@ describe('A2.1 A7 catalog and site settings', () => {
     );
     expect(showcase.packages.every((item) => item['category'] === 'lodging' || item['category'] === 'event')).toBe(true);
     expect(showcase.menu.sections.length).toBeGreaterThan(0);
-    expect(Object.keys(showcase.menu.sections[0]?.items[0] ?? {}).sort()).toEqual(['audience', 'description', 'id', 'minimumAge', 'name', 'photoUrl', 'priceCents']);
+    expect(Object.keys(showcase.menu.sections[0]?.items[0] ?? {}).sort()).toEqual(['accompaniments', 'audience', 'description', 'id', 'minimumAge', 'name', 'photoUrl', 'priceCents']);
     expect((await context.request({ method: 'GET', path: '/v1/public/nao-existe/showcase' })).status).toBe(404);
   });
 

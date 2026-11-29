@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { describeError } from '../../api/ApiError';
 import { publicApi } from '../../api/publicApi';
 import type { GuestReservation, RescheduleState, ReservationStatus } from '../../api/types';
+import { t } from '../../i18n/messages';
 import { describeBlockedReason } from '../../lib/rescheduleRules';
 import { describeCountdown } from '../../lib/stayCountdown';
 import { useShowcase } from '../ShowcaseContext';
@@ -29,7 +30,7 @@ const STATUS_STYLE: Readonly<Record<ReservationStatus, { readonly className: str
   refused: { className: 'is-cancelled', icon: 'x-circle' },
   cancelled: { className: 'is-cancelled', icon: 'x-circle' },
 };
-const KIND_TITLE: Readonly<Record<GuestReservation['kind'], string>> = { lodging: 'Pedido de hospedagem', event: 'Pedido de evento', restaurant: 'Mesa no restaurante' };
+const KIND_TITLE_KEY: Readonly<Record<GuestReservation['kind'], string>> = { lodging: 'showcase.stays.kind.lodging', event: 'showcase.stays.kind.event', restaurant: 'showcase.stays.kind.restaurant' };
 const UPCOMING: readonly ReservationStatus[] = ['pending', 'confirmed'];
 const RESCHEDULABLE_KINDS: readonly GuestReservation['kind'][] = ['lodging', 'restaurant'];
 const COMPANION_KINDS: readonly GuestReservation['kind'][] = ['lodging', 'event', 'restaurant'];
@@ -45,34 +46,34 @@ function StayCard({ item, photo, isHero, rescheduleState, onOrder, onReschedule,
   const checkIn = parseIso(item.checkIn);
   const checkOut = item.checkOut === null ? undefined : parseIso(item.checkOut);
   const countdown = UPCOMING.includes(item.status) ? describeCountdown({ checkIn: item.checkIn, checkOut: item.checkOut, now: new Date() }) : undefined;
-  const title = item.packageName ?? KIND_TITLE[item.kind];
+  const title = item.packageName ?? t(KIND_TITLE_KEY[item.kind]);
   const isTable = item.kind === 'restaurant';
   return (
     <article className={isHero ? 'stay-card is-hero' : 'stay-card'}>
       <PhotoImage src={photo} alt="" loading="lazy" decoding="async" width="480" height="320" />
       <div className="stay-body">
         <div className="stay-top"><h3>{title}</h3><span className={`status-chip ${style.className}`}><Icon name={style.icon} />{item.statusLabel}</span></div>
-        {checkIn !== undefined && <p className="stay-line"><Icon name={isTable ? 'utensils' : 'calendar'} />{formatRangeLabel(checkIn, checkOut)}{item.reservedTime !== null && ` às ${item.reservedTime}`}</p>}
-        <p className="stay-line"><Icon name="users" />{describePartyDraft(partyFromReservation(item))}</p>
+        {checkIn !== undefined && <p className="stay-line"><Icon name={isTable ? 'utensils' : 'calendar'} />{item.reservedTime === null ? formatRangeLabel(checkIn, checkOut) : t('showcase.stays.rangeAtTime', { range: formatRangeLabel(checkIn, checkOut), time: item.reservedTime })}</p>}
+        <p className="stay-line"><Icon name="users" />{describePartyDraft(partyFromReservation(item), t)}</p>
         {countdown !== undefined && <p className="stay-countdown"><Icon name="clock" /><strong>{countdown}</strong></p>}
-        {item.companyTradeName !== null && <p className="stay-line"><Icon name="briefcase" />Em nome de {item.companyTradeName}</p>}
+        {item.companyTradeName !== null && <p className="stay-line"><Icon name="briefcase" />{t('showcase.stays.onBehalf', { company: item.companyTradeName })}</p>}
         <p className="stay-code"><Icon name="receipt" />{item.code}</p>
         {UPCOMING.includes(item.status) && (
           <div className="stay-actions">
             <AddToCalendarMenu stay={item} />
             {COMPANION_KINDS.includes(item.kind) && item.guests > 1 && (
-              <button type="button" className="stay-action" onClick={() => onCompanions(item)}><Icon name="users" /><span>Acompanhantes</span></button>
+              <button type="button" className="stay-action" onClick={() => onCompanions(item)}><Icon name="users" /><span>{t('showcase.stays.companions')}</span></button>
             )}
             {item.kind === 'lodging' && (
-              <button type="button" className="stay-action" onClick={() => onOrder(item)}><Icon name="utensils" /><span>Pedir pratos</span></button>
+              <button type="button" className="stay-action" onClick={() => onOrder(item)}><Icon name="utensils" /><span>{t('showcase.stays.orderDishes')}</span></button>
             )}
             {RESCHEDULABLE_KINDS.includes(item.kind) && rescheduleState !== undefined && (
               <button type="button" className="stay-action" disabled={!rescheduleState.isAllowed} aria-describedby={rescheduleState.isAllowed ? undefined : `reschedule-${item.code}`} onClick={() => onReschedule(item)}>
-                <Icon name="calendar" /><span>Trocar data</span>
+                <Icon name="calendar" /><span>{t('showcase.stays.reschedule')}</span>
               </button>
             )}
             {item.status === 'confirmed' && location !== undefined && (
-              <a className="stay-action" href={location.routeUrl} target="_blank" rel="noopener noreferrer"><Icon name="compass" /><span>Como chegar</span></a>
+              <a className="stay-action" href={location.routeUrl} target="_blank" rel="noopener noreferrer"><Icon name="compass" /><span>{t('showcase.stays.directions')}</span></a>
             )}
           </div>
         )}
@@ -104,13 +105,13 @@ export function AccountBookings(): ReactNode {
     return () => { isActive = false; };
   }, [reloadCount]);
 
-  if (state.status === 'loading') return <p className="showcase-state" role="status">Carregando suas reservas…</p>;
+  if (state.status === 'loading') return <p className="showcase-state" role="status">{t('showcase.stays.loading')}</p>;
   if (state.status === 'error') return <p className="notice notice-error" role="alert">{state.message}</p>;
   const offers = showcase.status === 'ready' ? showcase.offers.all : [];
   const photoOf = (item: GuestReservation): string | undefined => offers.find((offer) => offer.title === item.packageName)?.photos[0]?.src;
   const upcoming = state.items.filter((item) => UPCOMING.includes(item.status)).sort((first, second) => first.checkIn.localeCompare(second.checkIn));
   const history = state.items.filter((item) => !UPCOMING.includes(item.status)).sort((first, second) => second.checkIn.localeCompare(first.checkIn));
-  if (state.items.length === 0) return <p className="empty-note"><Icon name="calendar" />Você ainda não tem pedidos de reserva.</p>;
+  if (state.items.length === 0) return <p className="empty-note"><Icon name="calendar" />{t('showcase.stays.empty')}</p>;
   return (
     <div className="tab-panel">
       {ordering !== undefined && <StayOrderDialog stay={ordering} onClose={() => setOrdering(undefined)} />}
@@ -118,13 +119,13 @@ export function AccountBookings(): ReactNode {
       {rescheduling !== undefined && <RescheduleDialog stay={rescheduling} onClose={() => setRescheduling(undefined)} onChanged={() => setReloadCount((count) => count + 1)} />}
       {upcoming.length > 0 && (
         <section className="stay-section">
-          <h2><Icon name="key" />Próximas estadias</h2>
+          <h2><Icon name="key" />{t('showcase.stays.upcoming')}</h2>
           <div className="stay-list">{upcoming.map((item, index) => <StayCard key={item.code} item={item} photo={photoOf(item)} isHero={index === 0} rescheduleState={rescheduleStates[item.code]} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={() => setReloadCount((count) => count + 1)} />)}</div>
         </section>
       )}
       {history.length > 0 && (
         <section className="stay-section">
-          <h2><Icon name="history" />Histórico</h2>
+          <h2><Icon name="history" />{t('showcase.stays.history')}</h2>
           <div className="stay-list">{history.map((item) => <StayCard key={item.code} item={item} photo={photoOf(item)} isHero={false} rescheduleState={rescheduleStates[item.code]} onOrder={setOrdering} onReschedule={setRescheduling} onCompanions={setEditingCompanions} onChanged={() => setReloadCount((count) => count + 1)} />)}</div>
         </section>
       )}

@@ -10,6 +10,7 @@ import { classifyTenantMedia } from '@/modules/media/tenantMedia.store';
 import { DomainError } from '@/shared/errors/AppError';
 import { ERROR_CODES } from '@/shared/errors/codes';
 
+import { findPackTranslationIssues } from './tenantPack.translationsIssues';
 import {
   PUBLIC_BASE_URL_PLACEHOLDER, botTextsFileSchema, faqFileSchema, addonFileSchema, suggestionRuleFileSchema, menuItemFileSchema, newsFileSchema, packageFileSchema, tenantFileSchema, NEWS_STATUS,
   type AddonFile, type SuggestionRuleFile, type BotTextsFile, type FaqFile, type MenuItemFile, type NewsFile, type PackageFile, type TenantFile,
@@ -78,7 +79,7 @@ export async function readTenantPack(params: { readonly directory: string; reado
 
   const pack = tenant && packages && menuItems && addons && suggestionRules && faq && botTexts && news ? { tenant, packages, menuItems, addons, suggestionRules, faq, quickReplies, links, botTexts, news } : undefined;
   const images = tenant && packages ? await readImages({ root, uses: listImageUses({ tenant, packages, news: news ?? [] }), issues }) : new Map<string, Uint8Array>();
-  issues.push(...findDuplicates({ tenant, packages, menuItems, addons, faq, quickReplies, news }));
+  issues.push(...findDuplicates({ tenant, packages, menuItems, addons, faq, quickReplies, news }), ...findPackTranslationIssues({ tenant, packages, menuItems, addons, faq }));
   if (issues.length > 0 || !pack) throw new TenantPackInvalidError(issues);
   return { ...pack, images };
 }

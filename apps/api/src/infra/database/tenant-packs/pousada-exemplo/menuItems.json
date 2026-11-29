@@ -4,7 +4,13 @@
     "name": "Café Coado",
     "description": "Xícara de café passado na hora, para tomar puro ou com leite.",
     "priceCents": 600,
-    "position": 1
+    "position": 1,
+    "translations": {
+      "en": { "name": "Filter Coffee", "description": "A cup of freshly brewed coffee, black or with milk." },
+      "es": { "name": "Café filtrado", "description": "Taza de café recién colado, solo o con leche." },
+      "zh-CN": { "name": "手冲咖啡", "description": "现煮咖啡，可黑咖啡或加牛奶。" }
+    },
+    "categoryTranslations": { "en": "Coffees", "es": "Cafés", "zh": "咖啡" }
   },
   {
     "category": "Cafés",

@@ -10,7 +10,7 @@ import { partyQuestionNodes } from './partyNodes';
 
 const EVENT_WORDS = ['festa', 'casamento', 'aniversario', 'confraternizacao'];
 const LODGING_WORDS = ['casa', 'chale', 'pernoite', 'fim de semana'];
-const RESERVATION_SUMMARY_TEXT = ['Confere se está tudo certinho 👇', '', `{{${CONTEXT_KEY.RESERVATION_RECEIPT}}}`].join('\n');
+const summaryText = (intro: string): string => [intro, '', `{{${CONTEXT_KEY.RESERVATION_RECEIPT}}}`].join('\n');
 
 function kindKeywordRoutes(): Record<string, string> {
   return {
@@ -99,7 +99,7 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       prepare_name: actionNode({ id: 'prepare_name', kind: FLOW_ACTION.PREPARE_GUEST_NAME, next: 'name_known' }),
       name_known: checkNode({ id: 'name_known', whenPassed: 'name', whenFailed: 'name_typed' }),
       name: choiceNode({
-        id: 'name', question: `${texts.reservation_ask_name} Se for outro nome, é só escrever.`,
+        id: 'name', question: `${texts.reservation_ask_name} ${texts.reservation_name_hint}`,
         options: [['profile', `✅ {{${CONTEXT_KEY.NAME_BUTTON_TITLE}}}`]], contextKey: CONTEXT_KEY.GUEST_NAME, acceptsFreeText: true,
         byAnswer: { profile: 'use_profile_name' }, defaultNext: 'name_length', fallback: texts.fallback,
       }),
@@ -148,7 +148,7 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       }),
       addon_set: actionNode({ id: 'addon_set', kind: FLOW_ACTION.SET_ADDON, next: 'build_summary' }),
       build_summary: actionNode({ id: 'build_summary', kind: FLOW_ACTION.BUILD_RESERVATION_SUMMARY, next: 'summary_text' }),
-      summary_text: messageNode({ id: 'summary_text', text: RESERVATION_SUMMARY_TEXT, next: 'summary_place' }),
+      summary_text: messageNode({ id: 'summary_text', text: summaryText(texts.summary_intro_reservation), next: 'summary_place' }),
       ...locationNodes({ id: 'summary_place', next: 'summary' }),
       summary: choiceNode({
         id: 'summary', question: texts.summary_buttons_question, options: [NAV_OPTION.CONFIRM, NAV_OPTION.FIX, NAV_OPTION.CANCEL],

@@ -2,10 +2,12 @@
 import type { ReservationRow } from '@/modules/reservations/reservation.types';
 import { describeParty } from '@/shared/booking/party';
 import { daysBetweenIso } from '@/shared/time/holidays';
+import { botBookingTranslate, summaryText } from '@/modules/bot/shared/botSummaryText';
+import { currentBotLocale } from '@/modules/bot/shared/botLocale';
+import { countedPhrase } from '@/shared/i18n/botWords';
 
-import { RESERVATION_KIND_LABEL, STATUS_WORD, describeReservationPackage } from './myReservationData';
+import { describeReservationPackage, reservationKindLabel, statusWord } from './myReservationData';
 import { describeSummaryDate, type Occasions } from './summaryBuilders';
-import { pluralize } from './flowContext';
 
 type SlotRow = Pick<ReservationRow, 'kind' | 'checkIn' | 'checkOut' | 'reservedTime'>;
 
@@ -13,13 +15,13 @@ const block = (lines: readonly string[]): string => lines.join('\n');
 
 function whenLines(params: { readonly row: SlotRow; readonly occasions: Occasions }): string[] {
   const { row, occasions } = params;
-  if (row.kind === 'restaurant') return [describeSummaryDate({ isoDate: row.checkIn, occasions }), `Horário: ${row.reservedTime ?? ''}`];
+  if (row.kind === 'restaurant') return [describeSummaryDate({ isoDate: row.checkIn, occasions }), `${summaryText('time')}: ${row.reservedTime ?? ''}`];
   if (row.kind === 'event' || !row.checkOut) return [describeSummaryDate({ isoDate: row.checkIn, occasions })];
   const nights = daysBetweenIso({ from: row.checkIn, to: row.checkOut });
   return [
-    `Entrada: ${describeSummaryDate({ isoDate: row.checkIn, occasions })}`,
-    `Saída: ${describeSummaryDate({ isoDate: row.checkOut, occasions })}`,
-    `${nights} ${pluralize({ count: nights, one: 'noite', many: 'noites' })}`,
+    `${summaryText('checkIn')}: ${describeSummaryDate({ isoDate: row.checkIn, occasions })}`,
+    `${summaryText('checkOut')}: ${describeSummaryDate({ isoDate: row.checkOut, occasions })}`,
+    countedPhrase({ locale: currentBotLocale(), noun: 'night', count: nights }),
   ];
 }
 
@@ -33,20 +35,20 @@ export function buildMyReservationSummaryText(params: {
   const { row } = params;
   const hasCompanions = row.kind !== 'restaurant' || params.companionsCount > 0;
   const blocks = [
-    [`*${RESERVATION_KIND_LABEL[row.kind] ?? row.kind}*`, describeReservationPackage(row)],
-    [row.kind === 'lodging' ? '*📅 Estadia*' : '*📅 Quando*', ...whenLines({ row, occasions: params.occasions })],
-    ['*🙋 Pessoas*', describeParty(row), ...(hasCompanions ? [`Acompanhantes informados: ${params.companionsCount}`] : [])],
-    ...(row.billingKind === 'company' && row.billingTradeName ? [['*🏢 Empresa*', row.billingTradeName]] : []),
-    ['*📌 Situação*', `${(STATUS_WORD[row.status] ?? row.status).replace(/^./, (letter) => letter.toUpperCase())}`],
-    ...(params.address ? [['*📍 Local*', params.address]] : []),
+    [`*${reservationKindLabel(row.kind)}*`, describeReservationPackage(row)],
+    [`*${summaryText(row.kind === 'lodging' ? 'stay' : 'when')}*`, ...whenLines({ row, occasions: params.occasions })],
+    [`*${summaryText('people')}*`, describeParty({ ...row, translate: botBookingTranslate() }), ...(hasCompanions ? [summaryText('companions', { count: params.companionsCount })] : [])],
+    ...(row.billingKind === 'company' && row.billingTradeName ? [[`*${summaryText('company')}*`, row.billingTradeName]] : []),
+    [`*${summaryText('status')}*`, statusWord(row.status).replace(/^./u, (letter) => letter.toUpperCase())],
+    ...(params.address ? [[`*${summaryText('place')}*`, params.address]] : []),
   ];
-  return ['*Sua reserva*', ...blocks.map(block)].join('\n\n');
+  return [`*${summaryText('summary.yours')}*`, ...blocks.map(block)].join('\n\n');
 }
 
 export function buildRescheduleSummaryText(params: { readonly row: ReservationRow; readonly next: SlotRow; readonly occasions: Occasions }): string {
   return [
-    '*Troca de data*',
-    block(['*📅 Hoje*', ...whenLines({ row: params.row, occasions: params.occasions })]),
-    block(['*📅 Depois da troca*', ...whenLines({ row: params.next, occasions: params.occasions })]),
+    `*${summaryText('summary.reschedule')}*`,
+    block([`*${summaryText('today')}*`, ...whenLines({ row: params.row, occasions: params.occasions })]),
+    block([`*${summaryText('afterChange')}*`, ...whenLines({ row: params.next, occasions: params.occasions })]),
   ].join('\n\n');
 }

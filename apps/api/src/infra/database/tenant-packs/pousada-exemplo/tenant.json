@@ -30,6 +30,11 @@
       "closesAt": "17:00"
     }
   ],
+  "siteTranslations": {
+    "en": { "tagline": "Urban guesthouse two blocks from the boardwalk" },
+    "es": { "tagline": "Posada urbana a dos cuadras del paseo marítimo" },
+    "zh-CN": { "tagline": "距海滨步道两个街区的城市民宿" }
+  },
   "siteSettings": {
     "tagline": "Pousada urbana a duas quadras do calçadão",
     "cityLabel": "Cidade Praiana-EX",

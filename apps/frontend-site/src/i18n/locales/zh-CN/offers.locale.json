@@ -1,0 +1,89 @@
+{
+  "pagination": {
+    "label": "页码",
+    "previousPage": "上一页",
+    "previous": "上一页",
+    "pageNumber": "第 {number} 页",
+    "status": "第 {page} 页，共 {totalPages} 页",
+    "nextPage": "下一页",
+    "next": "下一页"
+  },
+  "photo": {
+    "unavailable": "暂无照片"
+  },
+  "pillList": {
+    "more": "另有 {count} 项：{summary}"
+  },
+  "party": {
+    "monthsOptional": "月龄（选填）",
+    "monthCount": "{count, plural, other {# 个月}}",
+    "age": "年龄",
+    "ageCount": "{count, plural, =0 {不满 1 岁} other {# 岁}}",
+    "ageCountBaby": "{count, plural, =0 {不满 1 岁} other {# 岁}} · 婴儿",
+    "less": "减少{label}",
+    "more": "增加{label}",
+    "ruleRange": "此套餐接待 {minimum} 至 {maximum} 人。",
+    "ruleMaximum": "此套餐最多可容纳 {maximum} 人。",
+    "ruleMinimum": "此套餐至少需要 {minimum} 人。",
+    "legend": "出行人员",
+    "adults": "成人",
+    "adultsHint": "18 岁及以上",
+    "children": "儿童",
+    "childrenHint": "17 岁及以下；0 至 2 岁为婴儿",
+    "babyName": "婴儿 {ordinal}",
+    "childName": "儿童 {ordinal}",
+    "ageOf": "年龄 — {name}",
+    "monthsOf": "月龄 — {name}",
+    "needsCrib": "需要婴儿床吗？",
+    "totalPeople": "{count, plural, other {# 人}}",
+    "adultCount": "{count, plural, other {# 位成人}}",
+    "childCount": "{count, plural, other {# 位儿童}}"
+  },
+  "restaurant": {
+    "whatsAppMessage": "您好！我想了解一下餐厅的情况。",
+    "viewMenu": "查看菜单",
+    "contactUs": "联系我们",
+    "menuTitle": "菜单",
+    "menuEmpty": "菜单尚未发布。",
+    "accompanies": "配菜：{items}",
+    "summaryLabel": "亮点与联系方式",
+    "highlights": "亮点",
+    "hours": "营业时间",
+    "information": "相关信息"
+  },
+  "seeAll": "查看全部（{count}）",
+  "suggestions": {
+    "title": "为您推荐",
+    "coupon": "优惠券：",
+    "inYourOrder": "已在您的订单中",
+    "add": "添加",
+    "useCoupon": "使用优惠券"
+  },
+  "whatsAppAlt": "更喜欢用 WhatsApp 吗？",
+  "whatsAppFab": "通过 WhatsApp 联系",
+  "welcome": {
+    "noOccasion": "无特别场合",
+    "birthdayOwner": "是谁的生日？",
+    "occasionName": "是什么场合？",
+    "title": "欢迎惊喜",
+    "check": "请检查",
+    "filled": "已填写",
+    "optional": "选填",
+    "optionalLower": "选填",
+    "gender": "您的性别",
+    "birthDate": "您的出生日期",
+    "occasion": "特别场合",
+    "occasionDate": "场合日期（选填）",
+    "loves": "您喜欢什么？",
+    "lovesPlaceholder": "例如：红酒、巧克力",
+    "occasionKinds": {
+      "birthday": "生日",
+      "proposal": "求婚",
+      "honeymoon": "蜜月 / 婚礼",
+      "celebration": "庆祝",
+      "other": "其他"
+    },
+    "purpose": "选填——我们会用它来准备惊喜和专属优惠",
+    "purposeSentence": "选填——我们会用它来准备惊喜和专属优惠。"
+  }
+}

@@ -11,11 +11,14 @@ import { database } from '@/infra/database/connection';
 import { auditEvents, dataDeletionRequests, tenants } from '@/infra/database/schema';
 import { createStaticHandler } from '@/infra/http/staticFiles';
 import { LEGAL_PAGE_KINDS, LEGAL_PLACEHOLDERS } from '@/modules/legal/legal.constant';
-import { LEGAL_SLUGS, buildLegalDocument } from '@/modules/legal/legalPageDocument';
+import { LEGAL_SLUGS, buildLegalDocument, buildMenuDocument } from '@/modules/legal/legalPageDocument';
+import { loadLocalizedLegalDocument } from '@/modules/legal/loadLocalizedLegalDocument';
 import { renderMarkdownToHtml } from '@/modules/legal/legalMarkdown';
 import { legalTemplateOf } from '@/modules/legal/legalTemplates';
 import { buildLegalValues, fillLegalTemplate } from '@/modules/legal/legalValues';
 import { TenantsService } from '@/modules/tenants/tenants.service';
+import { TranslationsService } from '@/modules/translations/translations.service';
+import { SITE_LOCALES, TRANSLATED_SITE_LOCALES, type SiteLocale } from '@/shared/i18n/siteLocales';
 
 import { buildValidCpf } from './cpfFixture';
 import { settleMail, listOutbox } from './mailSupport';
@@ -30,7 +33,7 @@ const PROFILE = {
   email: 'contato@exemplo.local', phone: '(00) 99999-0000',
   address: { postalCode: '00000-000', street: 'Rua Exemplo', streetNumber: '10', complement: '', district: 'Centro', city: 'Cidade Exemplo', state: 'SP' },
 };
-type PublicPage = { kind: string; title: string; markdown: string; updatedOn: string; isCustom: boolean; description: string };
+type PublicPage = { kind: string; title: string; markdown: string; updatedOn: string; isCustom: boolean; description: string; locale?: string; isFallback?: boolean; updatedLabel?: string };
 type Notice = { category: string; title: string; payload: { link?: string } };
 
 let context: TestContext;
@@ -49,7 +52,7 @@ beforeAll(async () => {
 
 afterAll(async () => { await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);
 
-const fetchPage = (kind: string, slug = SLUG) => context.request({ method: 'GET', path: `/v1/public/${slug}/legal-pages/${kind}` });
+const fetchPage = (kind: string, slug = SLUG, lang = '') => context.request({ method: 'GET', path: `/v1/public/${slug}/legal-pages/${kind}${lang ? `?lang=${lang}` : ''}` });
 
 describe('template filling', () => {
   test('every placeholder in every generic text is a known one, and filling leaves none behind', () => {
@@ -131,6 +134,105 @@ describe('public pages and the owner text', () => {
     expect((await context.request({ ...attempt, token: frontDeskToken })).status).toBe(403);
     expect((await context.request({ method: 'GET', path: '/v1/settings/legal-pages', token: frontDeskToken })).status).toBe(403);
     expect((await context.request({ method: 'PUT', path: '/v1/settings/legal-pages/inventada', token: ownerToken, body: { body: 'x' } })).status).toBe(404);
+  });
+});
+
+describe('the pages in every site language', () => {
+  const TITLES: Readonly<Record<SiteLocale, string>> = { 'pt-BR': 'Política de Privacidade', en: 'Privacy Policy', es: 'Política de Privacidad', 'zh-CN': '隐私政策' };
+  const LANG: Readonly<Record<SiteLocale, string>> = { 'pt-BR': '', en: 'en', es: 'es', 'zh-CN': 'zh' };
+  const translations = new TranslationsService(database);
+
+  async function tenantId(): Promise<string> {
+    const [tenant] = await database.select().from(tenants).where(eq(tenants.slug, SLUG));
+    return tenant?.id ?? '';
+  }
+
+  test('every locale has all three templates with the same placeholders, and filling leaves none behind', () => {
+    const values = (locale: SiteLocale) => buildLegalValues({ displayName: 'Casa Teste', profile: undefined, siteUrl: 'https://site.exemplo.test', locale });
+    for (const kind of LEGAL_PAGE_KINDS) {
+      const original = [...new Set([...legalTemplateOf(kind).matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1]))].sort();
+      for (const locale of TRANSLATED_SITE_LOCALES) {
+        const template = legalTemplateOf(kind, locale);
+        expect([...new Set([...template.matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1]))].sort()).toEqual(original);
+        expect(fillLegalTemplate({ template, values: values(locale) })).not.toContain('{{');
+        expect(template).not.toBe(legalTemplateOf(kind));
+      }
+    }
+  });
+
+  test('company data is written in the locale of the page', () => {
+    const profile = { ...PROFILE, address: { ...PROFILE.address, postalCode: '12345678' } };
+    const build = (locale: SiteLocale) => buildLegalValues({ displayName: 'Casa Teste', profile, siteUrl: 'https://site.exemplo.test', locale });
+    expect(build('en').contactSentence).toBe('by e-mail at **contato@exemplo.local** or by WhatsApp or phone at **(00) 99999-0000**');
+    expect(build('en').controllerIdentity).toContain('registered under CNPJ 11.222.333/0001-81');
+    expect(build('es').controllerIdentity).toContain('con sede en Rua Exemplo, 10');
+    expect(build('es').jurisdiction).toBe('el foro de la comarca de Cidade Exemplo/SP, Brasil');
+    expect(build('zh-CN').controllerIdentity).toContain('是本页所述个人数据处理的责任方');
+    expect(buildLegalValues({ displayName: 'Casa Teste', profile: undefined, siteUrl: 'https://s.test', locale: 'en' }).contactSentence).toBe('through the contact channels published on this site');
+  });
+
+  test('the generic text is served in English, Spanish and Chinese with the date in the language', async () => {
+    for (const locale of SITE_LOCALES) {
+      const page = dataOf<PublicPage>((await fetchPage('privacy', SLUG, LANG[locale])).body);
+      expect(page.locale).toBe(locale);
+      expect(page.isFallback).toBe(false);
+      expect(page.isCustom).toBe(false);
+      expect(page.title).toBe(TITLES[locale]);
+      expect(page.markdown).not.toContain('{{');
+      expect(page.markdown).toContain('Pousada Exemplo Ltda');
+    }
+    const english = dataOf<PublicPage>((await fetchPage('privacy', SLUG, 'en')).body);
+    expect(english.markdown).toContain('Brazilian General Data Protection Law (LGPD, Law No. 13,709/2018)');
+    expect(english.updatedLabel).toBe('November 28, 2026');
+    expect(dataOf<PublicPage>((await fetchPage('terms', SLUG, 'es')).body).markdown).toContain('Estos términos explican');
+    expect(dataOf<PublicPage>((await fetchPage('deletion', SLUG, 'zh')).body).updatedLabel).toBe('2026年11月28日');
+    expect(dataOf<PublicPage>((await fetchPage('privacy', SLUG, 'xx')).body).locale).toBe('pt-BR');
+  });
+
+  test('an owner text with a translation serves the translation; without one it serves the Portuguese text flagged as fallback', async () => {
+    await context.request({ method: 'PUT', path: '/v1/settings/legal-pages/deletion', token: ownerToken, body: { body: 'Texto próprio de {{displayName}}.' } });
+    const id = await tenantId();
+    try {
+      const withoutTranslation = dataOf<PublicPage>((await fetchPage('deletion', SLUG, 'en')).body);
+      expect(withoutTranslation.isCustom).toBe(true);
+      expect(withoutTranslation.isFallback).toBe(true);
+      expect(withoutTranslation.markdown).toBe('Texto próprio de Pousada Exemplo.');
+      expect(withoutTranslation.title).toBe('Data deletion');
+      expect(dataOf<PublicPage>((await fetchPage('deletion')).body).isFallback).toBe(false);
+
+      await translations.save({ tenantId: id, entityType: 'site', entityKey: 'site', locale: 'en', fields: { 'legalPages.deletion.body': "{{displayName}}'s own text." } });
+      const translated = dataOf<PublicPage>((await fetchPage('deletion', SLUG, 'en')).body);
+      expect(translated.isFallback).toBe(false);
+      expect(translated.markdown).toBe("Pousada Exemplo's own text.");
+      expect(dataOf<PublicPage>((await fetchPage('deletion', SLUG, 'es')).body).isFallback).toBe(true);
+      expect(dataOf<PublicPage>((await fetchPage('deletion')).body).markdown).toBe('Texto próprio de Pousada Exemplo.');
+    } finally {
+      await translations.save({ tenantId: id, entityType: 'site', entityKey: 'site', locale: 'en', fields: {} });
+      await context.request({ method: 'PUT', path: '/v1/settings/legal-pages/deletion', token: ownerToken, body: { body: '' } });
+    }
+  });
+
+  test('the server head: title per locale, the menu summary translated, and unknown paths ignored', async () => {
+    const { legalPagesService } = context.application.services;
+    const id = await tenantId();
+    const [tenant] = await database.select().from(tenants).where(eq(tenants.id, id));
+    if (!tenant) throw new Error('tenant missing');
+    const load = (path: string, locale: SiteLocale) => loadLocalizedLegalDocument({ tenant, path, locale, legalPagesService, translations });
+    for (const locale of SITE_LOCALES) expect((await load('privacidade', locale))?.title).toBe(`${TITLES[locale]} — Pousada Exemplo`);
+    expect((await load('termos', 'en'))?.bodyHtml).toContain('Last updated: ');
+    expect((await load('termos', 'zh-CN'))?.bodyHtml).toContain('最后更新: ');
+    expect((await load('cardapio', 'en'))?.title).toBe('Menu — Pousada Exemplo');
+    expect((await load('cardapio', 'es'))?.title).toBe('Menú — Pousada Exemplo');
+    expect((await load('cardapio', 'zh-CN'))?.title).toBe('菜单 — Pousada Exemplo');
+    expect((await load('cardapio', 'en'))?.description).toContain('menu');
+    await translations.save({ tenantId: id, entityType: 'site', entityKey: 'site', locale: 'en', fields: { 'restaurant.summary': 'Home cooking by the river.' } });
+    try {
+      expect((await load('cardapio', 'en'))?.description).toBe('Home cooking by the river.');
+    } finally {
+      await translations.save({ tenantId: id, entityType: 'site', entityKey: 'site', locale: 'en', fields: {} });
+    }
+    expect(await load('produtos', 'en')).toBeUndefined();
+    expect(buildMenuDocument({ siteName: 'X', summary: '' }).title).toBe('Cardápio — X');
   });
 });
 

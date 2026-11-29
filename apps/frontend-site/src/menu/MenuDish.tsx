@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
+import { t } from '../i18n/messages';
 import { PhotoImage } from '../showcase/components/PhotoImage';
 import { formatBrl } from '../showcase/buildOffers';
 import type { OfferMenuItem } from '../showcase/offer.types';
@@ -14,9 +15,9 @@ export function MenuDish({ dish, hasPhotoColumn }: MenuDishProps): ReactNode {
       <div className="table-menu-dish-text">
         <strong>{dish.name}</strong>
         {dish.description !== '' && <p>{dish.description}</p>}
-        {dish.accompaniments !== '' && <p className="table-menu-accompaniments">Acompanha: {dish.accompaniments}</p>}
+        {dish.accompaniments !== '' && <p className="table-menu-accompaniments">{t('menu.accompanies', { items: dish.accompaniments })}</p>}
       </div>
-      <span className="table-menu-price">{dish.priceCents > 0 ? formatBrl(dish.priceCents) : 'Sob consulta'}</span>
+      <span className="table-menu-price">{dish.priceCents > 0 ? formatBrl(dish.priceCents) : t('menu.onRequest')}</span>
     </li>
   );
 }

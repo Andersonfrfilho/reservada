@@ -8,7 +8,7 @@ import { ANYTHING_ELSE } from './frontDeskFlows';
 import { peopleQuestionNodes } from './peopleNodes';
 
 const QUANTITY_OPTIONS = [['1', '🍽️ 1'], ['2', '🍽️ 2'], ['3', '🍽️ 3']] as const;
-const ORDER_SUMMARY_TEXT = ['Confere seu pedido 👇', '', `{{${CONTEXT_KEY.ORDER_RECEIPT}}}`].join('\n');
+const summaryText = (intro: string): string => [intro, '', `{{${CONTEXT_KEY.ORDER_RECEIPT}}}`].join('\n');
 
 // A order started from "Minha reserva" (stay mode) picks the day among the days of the stay and already knows the name and the people.
 const isStay = (id: string, whenStay: string, whenOther: string) =>
@@ -80,7 +80,7 @@ export function buildOrderFlow(texts: BotTexts): BotFlowGraph {
         validation: { minLength: 2, maxLength: 120 }, next: 'build_summary',
       }),
       build_summary: actionNode({ id: 'build_summary', kind: FLOW_ACTION.BUILD_ORDER_SUMMARY, next: 'summary_text' }),
-      summary_text: messageNode({ id: 'summary_text', text: ORDER_SUMMARY_TEXT, next: 'summary_place' }),
+      summary_text: messageNode({ id: 'summary_text', text: summaryText(texts.summary_intro_order), next: 'summary_place' }),
       ...locationNodes({ id: 'summary_place', next: 'summary' }),
       summary: choiceNode({
         id: 'summary', question: texts.summary_buttons_question, options: [NAV_OPTION.CONFIRM, NAV_OPTION.FIX, NAV_OPTION.CANCEL],

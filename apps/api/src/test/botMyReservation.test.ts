@@ -82,7 +82,7 @@ describe('menu entry: "Minha reserva"', () => {
     await book(chat, stay());
     const replies = await chat.text('oi');
     expect(bodiesOf(replies)).toContain('Vi que você tem uma reserva para 11–13 dez (Casa do Lago)');
-    expect(optionIdsOf(lastOf(replies))).toEqual(['my_reservation', 'lodging_packages', 'event_packages', 'restaurant_menu', 'advance_order', 'reservation_request', 'site_link', 'faq', 'human']);
+    expect(optionIdsOf(lastOf(replies))).toEqual(['my_reservation', 'lodging_packages', 'event_packages', 'restaurant_menu', 'advance_order', 'reservation_request', 'site_link', 'faq', 'human', 'language']);
     expect(lastOf(replies)?.options[0]?.title).toBe('🧳 Minha reserva');
     expect(optionIdsOf(lastOf(await chat.text('menu')))[0]).toBe('my_reservation');
   });

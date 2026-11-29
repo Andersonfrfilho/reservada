@@ -6,6 +6,7 @@ import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import { BrandImage } from '../components/BrandImage';
 import { useSiteName } from '../context/SiteContext';
+import { t } from '../i18n/messages';
 import { AdaAttribution } from '../showcase/components/AdaAttribution';
 import { Icon } from '../showcase/components/Icon';
 
@@ -20,7 +21,7 @@ export function ConfirmEmailChangePage(): ReactNode {
   const [state, setState] = useState<ChangeState>({ status: 'working' });
 
   useEffect(() => {
-    document.title = `Confirmar novo e-mail — ${siteName}`;
+    document.title = t('account.confirmEmailChange.docTitle', { siteName });
     if (token !== '') navigate('/conta/confirmar-novo-email', { replace: true });
   }, [token, siteName, navigate]);
 
@@ -36,16 +37,16 @@ export function ConfirmEmailChangePage(): ReactNode {
   return (
     <div className="showcase account-page js-motion">
       <header className="account-header">
-        <Link className="account-brand" to="/" aria-label={`Voltar ao site de ${siteName}`}><BrandImage variant="mark" alt="" /><span>{siteName}</span></Link>
+        <Link className="account-brand" to="/" aria-label={t('account.page.backToSite', { siteName })}><BrandImage variant="mark" alt="" /><span>{siteName}</span></Link>
       </header>
       <main className="account-main" id="accountMain">
         <section className="login-card" aria-labelledby="changeTitle">
-          <h1 id="changeTitle">Confirmar novo e-mail</h1>
-          {state.status === 'working' && token !== '' && <p className="showcase-state" role="status">Confirmando…</p>}
-          {state.status === 'working' && token === '' && <p className="empty-note" role="alert"><Icon name="x-circle" />Este link não vale mais. Peça um novo na sua conta.</p>}
-          {state.status === 'done' && <p className="empty-note is-success" role="status"><Icon name="check-circle" />E-mail alterado. Se pedir, entre de novo com o endereço novo.</p>}
+          <h1 id="changeTitle">{t('account.confirmEmailChange.heading')}</h1>
+          {state.status === 'working' && token !== '' && <p className="showcase-state" role="status">{t('account.confirmEmail.working')}</p>}
+          {state.status === 'working' && token === '' && <p className="empty-note" role="alert"><Icon name="x-circle" />{t('account.confirmEmailChange.invalidLink')}</p>}
+          {state.status === 'done' && <p className="empty-note is-success" role="status"><Icon name="check-circle" />{t('account.confirmEmailChange.done')}</p>}
           {state.status === 'failed' && <p className="empty-note" role="alert"><Icon name="x-circle" />{state.message}</p>}
-          <Link className="btn btn-primary" to="/conta"><Icon name="user" />Ir para minha conta</Link>
+          <Link className="btn btn-primary" to="/conta"><Icon name="user" />{t('account.confirmEmail.goToAccount')}</Link>
         </section>
       </main>
       <footer className="site-footer"><AdaAttribution /></footer>

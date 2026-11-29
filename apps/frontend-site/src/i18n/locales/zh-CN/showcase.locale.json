@@ -1,0 +1,128 @@
+{
+  "nav": {
+    "lodging": "住宿",
+    "restaurant": "餐厅",
+    "events": "活动",
+    "values": "理念",
+    "news": "最新动态",
+    "homeLabel": "{siteName}，返回首页",
+    "sections": "栏目",
+    "account": "我的账户",
+    "book": "预订",
+    "openMenu": "打开菜单",
+    "shortcuts": "栏目（快捷入口）",
+    "menu": "菜单",
+    "closeMenu": "关闭菜单"
+  },
+  "footer": {
+    "logoAlt": "{name}标志",
+    "stayTimes": "入住 {checkIn} · 退房 {checkOut}"
+  },
+  "layout": {
+    "skipToContent": "跳到主要内容"
+  },
+  "state": {
+    "loading": "正在加载住宿和活动…",
+    "retry": "重试"
+  },
+  "attribution": {
+    "rights": "© {year} {siteName}。保留所有权利。",
+    "platform": "Reservada 平台——由 [[link]] 提供的解决方案"
+  },
+  "stays": {
+    "kind": {
+      "lodging": "住宿预订申请",
+      "event": "活动预订申请",
+      "restaurant": "餐厅订位"
+    },
+    "rangeAtTime": "{range} {time}",
+    "onBehalf": "以 {company} 名义",
+    "companions": "同行人",
+    "orderDishes": "点餐",
+    "reschedule": "更改日期",
+    "directions": "查看路线",
+    "loading": "正在加载您的预订…",
+    "empty": "您还没有预订申请。",
+    "upcoming": "即将到来的行程",
+    "history": "历史记录"
+  },
+  "calendar": {
+    "add": "添加到日历",
+    "google": "Google 日历",
+    "outlook": "Outlook",
+    "apple": "Apple 日历（iPhone/Mac）",
+    "ics": "其他应用（.ics）"
+  },
+  "booking": {
+    "pricesLabel": "价格与预订",
+    "seeDates": "查看日期并预订",
+    "otherDates": "其他日期：申请报价",
+    "requestQuote": "申请报价",
+    "eventContractNote": "支付定金并签署合同后，日期即确认：团队会与您商定合同事宜。",
+    "hint": "几步即可在此预订：团队会确认日期和价格，状态将显示在您的“住客专区”中。"
+  },
+  "carousel": {
+    "roleDescription": "轮播",
+    "photosOf": "{title}的照片",
+    "dragHint": "拖动照片或使用箭头查看更多",
+    "previousOf": "{title}的上一张照片",
+    "previous": "上一张照片",
+    "nextOf": "{title}的下一张照片",
+    "next": "下一张照片"
+  },
+  "catalog": {
+    "all": "全部",
+    "queryChip": "“{query}”",
+    "filters": "筛选",
+    "filtersWithCount": "筛选（{count}）",
+    "closeFilters": "关闭筛选",
+    "filterByType": "按类型筛选",
+    "search": "搜索",
+    "searchPlaceholder": "搜索：泳池、房屋、婚礼…",
+    "sort": "排序",
+    "applyFilters": "查看结果",
+    "activeFilters": "已选筛选",
+    "removeFilter": "移除筛选“{label}”"
+  },
+  "chip": {
+    "capacity": "最大容量：{count, plural, other {# 人}}",
+    "hours": "营业时间：{label}",
+    "period": "预订时段：{label}",
+    "audience": "适合人群：{label}",
+    "included": "包含：{label}"
+  },
+  "switch": {
+    "yes": "是",
+    "no": "否"
+  },
+  "gallery": {
+    "openPhoto": "打开第 {number} 张照片：{alt}",
+    "seeAll": "查看全部 {count} 张照片"
+  },
+  "distance": {
+    "openRoute": "在 Google 地图中打开路线",
+    "fallbackNoPlace": "没关系：请在 Google 地图中打开路线。",
+    "fallbackPlace": "没关系：就在{place}。",
+    "privacyTip": "仅在此浏览器中使用您的位置，不会保存",
+    "see": "查看到此处的距离",
+    "loading": "正在获取您的位置…",
+    "away": "距您约 {kilometers} 公里",
+    "straight": "（直线距离）",
+    "drive": "驾车：约 {time} [[estimate]]",
+    "estimate": "（估算）",
+    "privacy": "您的位置仅在浏览器中使用，不会被保存。",
+    "driveMinutes": "{minutes} 分钟",
+    "driveHours": "{hours} 小时",
+    "driveHoursMinutes": "{hours} 小时 {minutes} 分钟"
+  },
+  "lightbox": {
+    "dialog": "照片图库",
+    "close": "关闭图库"
+  },
+  "offer": {
+    "details": "详情",
+    "bookTable": "预订餐位",
+    "book": "预订",
+    "bookDate": "预订日期"
+  }
+}

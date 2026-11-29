@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useState, type ReactNode } from 'react';
 
+import { t } from '../i18n/messages';
 import { measurePassword } from '../lib/passwordStrength';
 import { Icon } from '../showcase/components/Icon';
 
@@ -20,7 +21,7 @@ export function PasswordInput({ id, value, onChange, autoComplete, shouldShowStr
     <>
       <span className="password-input">
         <input id={id} type={isVisible ? 'text' : 'password'} autoComplete={autoComplete} required value={value} onChange={(event) => onChange(event.target.value)} />
-        <button type="button" className="password-toggle" aria-pressed={isVisible} aria-label={isVisible ? 'Ocultar a senha' : 'Mostrar a senha'} onClick={() => setIsVisible((current) => !current)}>
+        <button type="button" className="password-toggle" aria-pressed={isVisible} aria-label={isVisible ? t('account.password.hide') : t('account.password.show')} onClick={() => setIsVisible((current) => !current)}>
           <Icon name={isVisible ? 'eye-off' : 'eye'} />
         </button>
       </span>

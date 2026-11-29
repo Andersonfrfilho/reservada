@@ -2,6 +2,8 @@
 import type { buildShowcasePayload } from '@/modules/catalog/showcase.routes';
 import { escapeHtml } from '@/modules/legal/legalMarkdown';
 import type { buildPublicSitePayload, buildSiteConfigPayload } from '@/modules/tenants/tenants.routes';
+import { describeSiteDefault } from '@/shared/i18n/siteHeadText';
+import type { SiteLocale } from '@/shared/i18n/siteLocales';
 
 export const SITE_BOOTSTRAP_ELEMENT_ID = 'site-bootstrap';
 
@@ -35,11 +37,11 @@ function iconHref(params: { readonly bootstrap: SiteBootstrap; readonly prefix: 
 }
 
 // Writes the company's own head and data into the site's index.html; the legal/menu injection runs after and still wins for its paths.
-export function withSiteBootstrap(params: { readonly html: string; readonly bootstrap: SiteBootstrap; readonly prefix: string; readonly isLanding: boolean }): string {
+export function withSiteBootstrap(params: { readonly html: string; readonly bootstrap: SiteBootstrap; readonly prefix: string; readonly isLanding: boolean; readonly locale?: SiteLocale }): string {
   const { bootstrap, prefix } = params;
   const { site, config } = bootstrap;
   const title = escapeHtml(titleOf(site));
-  const description = escapeHtml(site.tagline === '' ? `Faça seu pedido de reserva em ${site.name}.` : site.tagline);
+  const description = escapeHtml(site.tagline === '' ? describeSiteDefault({ locale: params.locale ?? 'pt-BR', siteName: site.name }) : site.tagline);
   const [heroPhoto] = site.photos['hero'] ?? [];
   const tags = [
     '<meta property="og:type" content="website" />',

@@ -100,7 +100,7 @@ export class MessageHistoryService {
     const where = sql.join(conditionsOf(query), sql` AND `);
     const column = query.sortBy ? SORT_COLUMN[query.sortBy] : SORT_COLUMN.createdAt;
     const direction = query.sortBy && query.sortDirection === 'asc' ? sql`ASC` : sql`DESC`;
-    const from = sql`FROM notification.deliveries d JOIN notification.notifications n ON n.id = d.notification_id LEFT JOIN email_outbox o ON o.id::text = d.provider_message_id LEFT JOIN notification_queue_jobs q ON q.delivery_id = d.id AND q.attempt = d.attempt AND q.status = 'pending'`;
+    const from = sql`FROM notification.deliveries d JOIN notification.notifications n ON n.id = d.notification_id LEFT JOIN email_outbox o ON o.id::text = d.provider_message_id LEFT JOIN notification.queue_jobs q ON q.delivery_id = d.id AND q.attempt = d.attempt AND q.status = 'pending'`;
     const rows = await this.database.execute(sql`SELECT d.id, d.notification_id, d.channel, d.target_masked, n.template_key, d.status, d.error_code, d.attempt, d.created_at, o.id AS outbox_id, q.run_at AS next_attempt_at, n.payload
       ${from} WHERE ${where} ORDER BY ${column} ${direction}, d.id LIMIT ${query.perPage} OFFSET ${(query.page - 1) * query.perPage}`) as unknown as Row[];
     const counted = await this.database.execute(sql`SELECT count(*)::int AS total ${from} WHERE ${where}`) as unknown as { total: number }[];

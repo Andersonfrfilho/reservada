@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { ApiError, GENERIC_ERROR_MESSAGE } from '../api/ApiError';
+import { ApiError, genericErrorMessage } from '../api/ApiError';
+import { t } from '../i18n/messages';
 
 export type AccountErrorField = 'currentPassword' | 'email' | 'phone' | 'general';
 export type AccountError = { readonly field: AccountErrorField; readonly message: string };
@@ -16,13 +17,13 @@ export function buildWhatsappLink(params: { readonly number: string; readonly me
 
 // Anchors a server refusal on the input it is about: wrong current password, the e-mail or phone named in details, a wait (429) or a general line.
 export function toAccountError(error: unknown): AccountError {
-  if (!(error instanceof ApiError)) return { field: 'general', message: GENERIC_ERROR_MESSAGE };
+  if (!(error instanceof ApiError)) return { field: 'general', message: genericErrorMessage() };
   if (error.code === WRONG_PASSWORD_CODE) return { field: 'currentPassword', message: error.message };
   for (const [path, message] of Object.entries(error.fieldErrors)) {
     const field = FIELD_BY_PATH[path];
     if (field !== undefined) return { field, message };
   }
-  if (error.status === RATE_LIMIT_STATUS) return { field: 'general', message: 'Muitas tentativas. Aguarde um pouco e tente de novo.' };
+  if (error.status === RATE_LIMIT_STATUS) return { field: 'general', message: t('common.errors.tooManyAttempts') };
   return { field: 'general', message: error.message };
 }
 

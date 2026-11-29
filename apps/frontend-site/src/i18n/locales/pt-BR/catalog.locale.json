@@ -1,0 +1,49 @@
+{
+  "offers": {
+    "onRequest": "Sob consulta",
+    "photoOf": "{name} — foto {number}",
+    "photoNumber": "Foto {number}",
+    "eyebrowEvent": "Evento",
+    "eyebrowChalet": "Chalé",
+    "eyebrowWholeHouse": "Casa inteira",
+    "eyebrowLodging": "Hospedagem",
+    "perStay": "por estadia",
+    "perEvent": "por evento",
+    "perNight": "a diária",
+    "perDay": "por dia",
+    "arrivalDays": "Entrada: {weekdays}",
+    "availableDays": "Disponível: {weekdays}",
+    "priceNight": "Diária",
+    "pricePackage": "Pacote",
+    "parking": "Estacionamento para {spots} carros",
+    "upToPeople": "Até {capacity} pessoas",
+    "upTo": "Até {capacity}",
+    "menu": "Cardápio",
+    "atRestaurant": "no restaurante",
+    "openToVisitors": "Aberto a visitantes",
+    "restaurant": "Restaurante",
+    "restaurantSummary": "Veja o cardápio e reserve a sua mesa."
+  },
+  "photoLabel": {
+    "restaurant": "Restaurante",
+    "photo": "Foto"
+  },
+  "types": {
+    "lodging": "Hospedagem",
+    "events": "Eventos",
+    "restaurant": "Restaurante"
+  },
+  "sort": {
+    "relevance": "Relevância",
+    "lowestPrice": "Menor preço",
+    "largestCapacity": "Maior capacidade"
+  },
+  "page": {
+    "defaultHeading": "Tudo o que oferecemos",
+    "backHome": "Voltar ao início",
+    "itemCount": "{count, plural, =1 {# item} other {# itens}}",
+    "emptyCategory": "Nada nesta categoria ainda.",
+    "emptySearch": "Nada encontrado para “{query}”.",
+    "clearFilters": "Limpar filtros"
+  }
+}

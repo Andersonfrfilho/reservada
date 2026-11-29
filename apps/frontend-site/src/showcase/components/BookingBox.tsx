@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import { CampaignOfferPrice } from '../../campaign/CampaignOfferPrice';
+import { t } from '../../i18n/messages';
 import { useBooking } from '../BookingContext';
 import type { Offer } from '../offer.types';
 import { DistanceWidget } from './DistanceWidget';
@@ -12,14 +13,12 @@ import { OfferPrimaryAction } from './OfferPrimaryAction';
 import { PaymentInfo } from './PaymentInfo';
 import { WhatsAppAlt } from './WhatsAppAlt';
 
-const EVENT_CONTRACT_NOTE = 'A data fica confirmada com o sinal pago e o contrato assinado: a equipe combina o contrato com você.';
-
 // the prototype bookingHtml.
 export function BookingBox({ offer }: { readonly offer: Offer }): ReactNode {
   const { openQuote } = useBooking();
-  const isHouse = offer.kind === 'lodging' && offer.eyebrow === 'Casa inteira';
+  const isHouse = offer.kind === 'lodging' && offer.isWholeHouse;
   return (
-    <aside className="booking-box" aria-label="Valores e reserva">
+    <aside className="booking-box" aria-label={t('showcase.booking.pricesLabel')}>
       <ul className="price-list">
         {offer.prices.map((price) => (
           <li key={`${price.label}-${price.value}`}><span>{price.label}<small>{price.note}</small></span><strong>{price.value}</strong></li>
@@ -30,23 +29,23 @@ export function BookingBox({ offer }: { readonly offer: Offer }): ReactNode {
         {offer.kind === 'lodging' ? (
           // The prototype's primaryCtaHref: the availability section of the landing page with this unit picked.
           <Link className="btn btn-primary" to={{ pathname: '/', search: `?unidade=${encodeURIComponent(offer.id)}`, hash: '#disponibilidade' }}>
-            <Icon name="calendar" /><span>Ver datas e reservar</span>
+            <Icon name="calendar" /><span>{t('showcase.booking.seeDates')}</span>
           </Link>
         ) : <OfferPrimaryAction offer={offer} />}
         <WhatsAppAlt />
       </div>
       {isHouse && (
         <button type="button" className="btn btn-ghost" onClick={() => openQuote({ kind: 'lodging', packageId: offer.id })}>
-          <Icon name="edit" /><span>Outras datas: pedir orçamento</span>
+          <Icon name="edit" /><span>{t('showcase.booking.otherDates')}</span>
         </button>
       )}
       {offer.kind === 'event' && (
         <button type="button" className="btn btn-ghost" onClick={() => openQuote({ kind: 'event', packageId: offer.id, guests: eventDefaultGuests(offer.capacity) })}>
-          <Icon name="edit" /><span>Pedir orçamento</span>
+          <Icon name="edit" /><span>{t('showcase.booking.requestQuote')}</span>
         </button>
       )}
-      {offer.kind === 'event' && <p className="portal-note"><Icon name="clock" /><span>{EVENT_CONTRACT_NOTE}</span></p>}
-      <p className="booking-hint">Reserve aqui em poucos passos: a equipe confirma a data e o valor, e o status aparece na sua Área do hóspede.</p>
+      {offer.kind === 'event' && <p className="portal-note"><Icon name="clock" /><span>{t('showcase.booking.eventContractNote')}</span></p>}
+      <p className="booking-hint">{t('showcase.booking.hint')}</p>
       <PaymentInfo />
       <DistanceWidget />
     </aside>

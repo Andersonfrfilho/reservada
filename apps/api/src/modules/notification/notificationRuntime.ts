@@ -29,14 +29,14 @@ type Schedule = { readonly name: string; readonly run: () => Promise<void> };
 // A delivery still `queued` with no pending job lost it (the process died between the insert and the enqueue, or the handler hit a database failure): put it back.
 async function requeueStuckDeliveries(database: Database): Promise<void> {
   await database.execute(sql`
-    INSERT INTO notification_queue_jobs (delivery_id, notification_id, company_id, channel, attempt)
+    INSERT INTO notification.queue_jobs (delivery_id, notification_id, company_id, channel, attempt)
     SELECT d.id, d.notification_id, d.company_id, d.channel, d.attempt FROM notification.deliveries d
     WHERE d.status = 'queued' AND d.attempt < ${DELIVERY_RETRY_ATTEMPTS}
       AND d.updated_at < now() - make_interval(mins => ${STUCK_AFTER_MINUTES}) AND d.created_at > now() - make_interval(hours => ${STUCK_GIVE_UP_HOURS})
-      AND NOT EXISTS (SELECT 1 FROM notification_queue_jobs j WHERE j.delivery_id = d.id AND j.status = ${QUEUE_JOB_STATUS.PENDING})
+      AND NOT EXISTS (SELECT 1 FROM notification.queue_jobs j WHERE j.delivery_id = d.id AND j.status = ${QUEUE_JOB_STATUS.PENDING})
     ON CONFLICT (delivery_id, attempt) DO UPDATE
       SET status = ${QUEUE_JOB_STATUS.PENDING}, claims = 0, run_at = now(), locked_until = NULL, finished_at = NULL, updated_at = now()
-      WHERE notification_queue_jobs.status <> ${QUEUE_JOB_STATUS.PENDING}`);
+      WHERE notification.queue_jobs.status <> ${QUEUE_JOB_STATUS.PENDING}`);
 }
 
 // One instance runs each schedule at a time: the transaction-scoped advisory lock is held for the run and released on commit or crash.

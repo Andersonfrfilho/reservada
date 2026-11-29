@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { publicApi } from '../../api/publicApi';
 import type { GuestMe, PhoneVerificationStart } from '../../api/types';
 import { useGuest } from '../../context/GuestContext';
+import { t } from '../../i18n/messages';
 import { buildWhatsappLink } from '../../lib/accountSelfService';
 import { Icon } from '../../showcase/components/Icon';
 import { PortalField } from '../../showcase/components/PortalField';
@@ -30,7 +31,7 @@ export function PhoneVerificationCard({ guest, initial }: { readonly guest: Gues
     return () => clearInterval(timer);
   }, [isWaiting, refresh]);
 
-  if (guest.phoneVerified) return start === undefined ? null : <p className="empty-note is-success" role="status"><Icon name="check-circle" />Telefone verificado.</p>;
+  if (guest.phoneVerified) return start === undefined ? null : <p className="empty-note is-success" role="status"><Icon name="check-circle" />{t('account.phoneVerification.verified')}</p>;
 
   const inbound = start?.method === INBOUND_METHOD ? start.inbound : undefined;
   const link = inbound?.whatsappNumber ? buildWhatsappLink({ number: inbound.whatsappNumber, message: inbound.message }) : undefined;
@@ -45,26 +46,26 @@ export function PhoneVerificationCard({ guest, initial }: { readonly guest: Gues
   }
 
   return (
-    <div className="phone-verification" role="region" aria-label="Confirmar telefone">
-      <p><Icon name="phone" />Confirme que o número {guest.phone} é seu.</p>
+    <div className="phone-verification" role="region" aria-label={t('account.phoneVerification.region')}>
+      <p><Icon name="phone" />{t('account.phoneVerification.confirmThat', { phone: guest.phone })}</p>
       {start === undefined && (
         <button type="button" className="btn btn-primary" disabled={starting.isSending} onClick={() => void handleGenerate()}>
-          <Icon name="whatsapp" />{starting.isSending ? 'Preparando…' : 'Confirmar pelo WhatsApp'}
+          <Icon name="whatsapp" />{starting.isSending ? t('account.phoneVerification.preparing') : t('account.phoneVerification.viaWhatsapp')}
         </button>
       )}
       {link !== undefined && (
         <>
-          <a className="btn btn-primary" href={link} target="_blank" rel="noreferrer"><Icon name="whatsapp" />Confirmar pelo WhatsApp</a>
-          <p className="field-hint" role="status">Envie a mensagem pronta no WhatsApp. Esta tela atualiza sozinha.</p>
+          <a className="btn btn-primary" href={link} target="_blank" rel="noreferrer"><Icon name="whatsapp" />{t('account.phoneVerification.viaWhatsapp')}</a>
+          <p className="field-hint" role="status">{t('account.phoneVerification.sendMessage')}</p>
         </>
       )}
       {start !== undefined && link === undefined && (
         <form className="account-form" onSubmit={(event) => void handleTypedCode(event)} noValidate>
-          <PortalField id="phone-code" label="Código recebido" icon="key" error={typing.error?.field === 'general' ? undefined : typing.error?.message}>
+          <PortalField id="phone-code" label={t('account.phoneVerification.codeLabel')} icon="key" error={typing.error?.field === 'general' ? undefined : typing.error?.message}>
             <input id="phone-code" type="text" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(event.target.value)} />
           </PortalField>
           <FormFeedback error={typing.error} isDone={false} successText="" />
-          <button type="submit" className="btn btn-primary" disabled={typing.isSending || code.trim().length < 4}><Icon name="check" />Confirmar código</button>
+          <button type="submit" className="btn btn-primary" disabled={typing.isSending || code.trim().length < 4}><Icon name="check" />{t('account.phoneVerification.confirmCode')}</button>
         </form>
       )}
       <FormFeedback error={starting.error} isDone={false} successText="" />

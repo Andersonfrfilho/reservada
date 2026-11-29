@@ -151,7 +151,7 @@ describe('A1 front desk', () => {
     const replies = await openChat().text('oi');
     expect(replies[0]?.body).toContain('Oi, Maria!');
     expect(replies[1]?.kind).toBe('list');
-    expect(optionIds(replies[1])).toEqual(['lodging_packages', 'event_packages', 'restaurant_menu', 'advance_order', 'reservation_request', 'site_link', 'faq', 'human']);
+    expect(optionIds(replies[1])).toEqual(['lodging_packages', 'event_packages', 'restaurant_menu', 'advance_order', 'reservation_request', 'site_link', 'faq', 'human', 'language']);
     expect(replies[1]?.options[0]?.description).toBe('Veja os quartos e as diárias');
   });
 

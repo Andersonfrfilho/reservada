@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 're
 import type { GuestReservation } from '../../api/types';
 import { BrandIcon, type BrandName } from '../../components/BrandIcon';
 import { useSiteIdentity } from '../../context/SiteContext';
+import { t } from '../../i18n/messages';
 import { downloadStayIcs } from '../../lib/downloadStayIcs';
 import { buildGoogleCalendarUrl, buildOutlookCalendarUrl, type StayCalendarLinkParams } from '../../lib/stayCalendarLinks';
 import { usePopover } from '../hooks/usePopover';
@@ -34,10 +35,10 @@ export function AddToCalendarMenu({ stay }: { readonly stay: GuestReservation })
 
   const params: StayCalendarLinkParams = { ...stay, now: new Date(), siteName: name, locationLabel: cityLabel };
   const options: readonly CalendarOption[] = [
-    { id: 'google', label: 'Google Agenda', brand: 'googlecalendar', href: buildGoogleCalendarUrl(params) },
+    { id: 'google', label: t('showcase.calendar.google'), brand: 'googlecalendar', href: buildGoogleCalendarUrl(params) },
     { id: 'outlook', label: 'Outlook', brand: 'microsoftoutlook', href: buildOutlookCalendarUrl(params) },
-    { id: 'apple', label: 'Apple Agenda (iPhone/Mac)', brand: 'apple', href: undefined },
-    { id: 'ics', label: 'Outro aplicativo (.ics)', brand: undefined, href: undefined },
+    { id: 'apple', label: t('showcase.calendar.apple'), brand: 'apple', href: undefined },
+    { id: 'ics', label: t('showcase.calendar.ics'), brand: undefined, href: undefined },
   ];
 
   function close(shouldRefocus: boolean): void {
@@ -68,11 +69,11 @@ export function AddToCalendarMenu({ stay }: { readonly stay: GuestReservation })
   return (
     <div className="calendar-menu-root" ref={rootRef}>
       <button type="button" className="stay-action" ref={triggerRef} aria-haspopup="menu" aria-expanded={popover.isOpen} aria-controls={popover.isOpen ? menuId : undefined} onClick={popover.toggle}>
-        <Icon name="calendar" /><span>Adicionar à agenda</span><Icon name="chevron-down" />
+        <Icon name="calendar" /><span>{t('showcase.calendar.add')}</span><Icon name="chevron-down" />
       </button>
       {popover.isOpen && (
         <PopoverPortal anchorRef={triggerRef}>
-          <div className="anchored-popover calendar-menu" ref={panelRef} id={menuId} role="menu" aria-label="Adicionar à agenda" onKeyDown={handleMenuKeyDown}>
+          <div className="anchored-popover calendar-menu" ref={panelRef} id={menuId} role="menu" aria-label={t('showcase.calendar.add')} onKeyDown={handleMenuKeyDown}>
             {options.map((option) => {
               const content = <>{option.brand === undefined ? <Icon name="download" /> : <BrandIcon brand={option.brand} />}<span>{option.label}</span></>;
               return option.href === undefined

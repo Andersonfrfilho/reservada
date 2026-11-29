@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { TRUSTED_PROXY_HEADER } from '@adatechnology/module-http';
 import { DEFAULT_SITE_BASE_PATH, isValidSiteBasePath } from '@/modules/site/sitePath';
+import { TRANSLATION_PROVIDER_NAMES } from '@/modules/translations/translationProvider';
 
 const WHATSAPP_MODE = { META: 'meta', SIMULATOR: 'simulator' } as const;
 const EMAIL_MODE = { TEST: 'test', LIVE: 'live' } as const;
@@ -53,8 +54,13 @@ const environmentSchema = z
     VAPID_PRIVATE_KEY: z.string().min(1).optional(),
     VAPID_SUBJECT: z.string().regex(/^(mailto:|https:\/\/)/, 'must start with mailto: or https://').optional(),
     TRUSTED_PROXY_HEADER: z.enum([TRUSTED_PROXY_HEADER.NONE, TRUSTED_PROXY_HEADER.X_REAL_IP, TRUSTED_PROXY_HEADER.X_FORWARDED_FOR]).default(TRUSTED_PROXY_HEADER.NONE),
+    // "Traduzir automaticamente" in the panel: none (default, button hidden) or fake (tests/demos only, never in production).
+    TRANSLATION_PROVIDER: z.enum(TRANSLATION_PROVIDER_NAMES).default('none'),
   })
   .superRefine((value, context) => {
+    if (value.TRANSLATION_PROVIDER === 'fake' && (value.APP_ENV === 'production' || (value.NODE_ENV === 'production' && value.APP_ENV === undefined))) {
+      context.addIssue({ code: 'custom', path: ['TRANSLATION_PROVIDER'], message: 'fake is not allowed in production' });
+    }
     // Staging shares the production image (NODE_ENV=production); a dev/test APP_ENV there would be a misconfiguration.
     if (value.NODE_ENV === 'production' && value.APP_ENV !== undefined && !PRODUCTION_RUNTIME_APP_ENVIRONMENTS.has(value.APP_ENV)) {
       context.addIssue({ code: 'custom', path: ['APP_ENV'], message: 'must be absent, "staging" or "production" when NODE_ENV=production' });

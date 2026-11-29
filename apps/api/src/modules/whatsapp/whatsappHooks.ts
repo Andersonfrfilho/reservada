@@ -9,10 +9,13 @@ import type { Database } from '@/infra/database/connection';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
 import type { ActivationMessenger } from '@/modules/guests/guestActivationBot.service';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
+import { setBotLocale } from '@/modules/bot/shared/botLocale';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 import { maskPhone } from '@/shared/logging/redact';
+
+import { settleContactLanguage } from './contactLanguage';
 
 const logger = createLogger('whatsapp');
 const CONVERSATION_CHANNEL_PREFIX = 'conv:';
@@ -88,14 +91,17 @@ export function createWhatsAppHooks(dependencies: WhatsAppHooksDependencies): Me
     onMessageReceived: async (message, session, contact) => {
       const text = message.text?.body;
       const buttonId = message.interactive?.button_reply?.id;
+      const contactRow = await contactsRepository.upsert({
+        executor: database, tenantId: session.companyId, phone: session.whatsappNumber, name: contact?.profileName, isInternationalDigits: true,
+      });
+      setBotLocale(await settleContactLanguage({
+        contactsRepository, executor: database, tenantId: session.companyId, contact: contactRow, text, replyId: buttonId ?? message.interactive?.list_reply?.id,
+      }));
       if ((text || buttonId) && dependencies.interceptInbound && dependencies.messenger) {
         const isHandled = await dependencies.interceptInbound({ companyId: session.companyId, whatsappNumber: session.whatsappNumber, text, buttonId, messenger: dependencies.messenger })
           .catch((error: unknown) => { logger.error('phone activation interception failed', { error: describeError(error) }); return false; });
         if (isHandled) return { outcome: 'handled' };
       }
-      await contactsRepository.upsert({
-        executor: database, tenantId: session.companyId, phone: session.whatsappNumber, name: contact?.profileName, isInternationalDigits: true,
-      });
       return { outcome: 'continue' };
     },
     onConversationModeChanged: async (change) => {

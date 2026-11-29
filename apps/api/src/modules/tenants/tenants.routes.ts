@@ -23,6 +23,8 @@ import { businessEntriesSchema, businessExceptionsSchema } from './shared/busine
 import { normalizeSiteLocation } from './shared/siteLocation';
 import { socialLinksSchema } from './shared/socialLinks';
 import { activeAnnouncement, type Tenant, type TenantsService } from './tenants.service';
+import { lookupForRequest, translateList, type TranslationSource } from '@/modules/translations/publicTranslations';
+import { PORTUGUESE_LOOKUP, type TranslationLookup } from '@/modules/translations/translations.service';
 
 const TAG = 'Configurações';
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -198,6 +200,7 @@ export type TenantsRoutesDependencies = {
   readonly appEnvironment: AppEnvironment;
   readonly siteBasePath: string;
   readonly publicBaseUrl: string;
+  readonly translations?: TranslationSource | undefined;
 };
 
 export type PublicEnvironment = 'staging' | 'production' | 'development';
@@ -212,16 +215,17 @@ export function buildSiteConfigPayload(params: { readonly defaultTenantSlug: str
 }
 
 // Single source of GET /v1/public/:slug/site; the static handler writes the same object into the site's first byte.
-export async function buildPublicSitePayload(params: { readonly tenant: Tenant; readonly packagesService: PackagesService; readonly sitePhotosService: SitePhotosService; readonly publicEnvironment: PublicEnvironment }) {
+export async function buildPublicSitePayload(params: { readonly tenant: Tenant; readonly packagesService: PackagesService; readonly sitePhotosService: SitePhotosService; readonly publicEnvironment: PublicEnvironment; readonly lookup?: TranslationLookup }) {
   const { tenant, packagesService, sitePhotosService, publicEnvironment } = params;
+  const lookup = params.lookup ?? PORTUGUESE_LOOKUP;
   const active = await packagesService.list({ tenantId: tenant.id, onlyActive: true });
-  const toPublic = (category: 'lodging' | 'event') => active.filter((item) => item.category === category).map((item) => ({
+  const toPublic = (category: 'lodging' | 'event') => translateList({ lookup, entityType: 'package', items: active.filter((item) => item.category === category).map((item) => ({
     id: item.id, name: item.name, priceCents: item.priceCents, priceNote: item.priceNote, includes: item.includes, capacity: item.capacity,
-  }));
+  })) });
   const { socialLinks, metaPixelId, googleTagId, googleTagManagerId = '', location, tagline = '', cityLabel = '', regionLabel = '' } = tenant.siteSettings;
   const presentation = publicPresentation({ settings: tenant.siteSettings, slug: tenant.slug });
   const sitePhotos = await sitePhotosService.describe({ tenantId: tenant.id, slug: tenant.slug, settings: tenant.siteSettings });
-  return {
+  return lookup.translate({ entityType: 'site', entityKey: 'site', entity: {
     name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), themePresets: buildPublicThemePresets({ presets: tenant.siteSettings.themePresets, isProduction: publicEnvironment === 'production', isEnabled: tenant.siteSettings.isThemeTesterEnabled }), socialLinks, metaPixelId, googleTagId, googleTagManagerId,
     photos: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => photo.url)])),
     photoDetails: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => ({ altText: photo.altText, focalPoint: photo.focalPoint }))])),
@@ -229,10 +233,10 @@ export async function buildPublicSitePayload(params: { readonly tenant: Tenant; 
     announcement: activeAnnouncement({ tenant, now: new Date() }),
     businessHours: tenant.businessHours,
     packages: { lodging: toPublic('lodging'), event: toPublic('event') },
-  };
+  } });
 }
 
-export function buildTenantsRoutes({ tenantsService, packagesService, sitePhotosService, defaultTenantSlug, appEnvironment, siteBasePath, publicBaseUrl }: TenantsRoutesDependencies): RouteDefinition[] {
+export function buildTenantsRoutes({ tenantsService, packagesService, sitePhotosService, defaultTenantSlug, appEnvironment, siteBasePath, publicBaseUrl, translations }: TenantsRoutesDependencies): RouteDefinition[] {
   const permission = PERMISSION.SETTINGS_MANAGE;
   const publicEnvironment = toPublicEnvironment(appEnvironment);
   return [
@@ -294,7 +298,8 @@ export function buildTenantsRoutes({ tenantsService, packagesService, sitePhotos
       method: 'GET', path: '/v1/public/:slug/site', auth: ROUTE_AUTH.PUBLIC, tag: 'Público', summary: 'Configuração pública do site',
       handler: async (context) => {
         const tenant = await tenantsService.findBySlug(context.params['slug'] ?? '');
-        const body = JSON.stringify({ data: await buildPublicSitePayload({ tenant, packagesService, sitePhotosService, publicEnvironment }) });
+        const lookup = await lookupForRequest({ translations, tenantId: tenant.id, url: context.url });
+        const body = JSON.stringify({ data: await buildPublicSitePayload({ tenant, packagesService, sitePhotosService, publicEnvironment, lookup }) });
         return { response: new Response(body, { headers: {
           'content-type': 'application/json; charset=utf-8',
           'access-control-allow-origin': '*',

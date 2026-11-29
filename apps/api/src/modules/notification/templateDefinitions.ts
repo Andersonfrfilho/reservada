@@ -2,6 +2,8 @@
 import type { NotificationModuleConfig } from '@adatechnology/notification-module';
 
 import { BOT_TEXT_DEFINITIONS, BOT_TEXT_KEYS, type BotTextKey } from '@/modules/bot/shared/botTexts.constant';
+import { BOT_TEXT_TRANSLATIONS } from '@/modules/bot/shared/botTexts.translations';
+import { LOCALE_NATIVE_NAMES, TRANSLATED_SITE_LOCALES } from '@/shared/i18n/siteLocales';
 
 import { buildMailTemplateDefinitions } from '@/modules/mail/mailTemplateDefinitions';
 
@@ -23,9 +25,9 @@ function variablesOf(body: string, declared: readonly string[] = []): TemplateVa
   }));
 }
 
-function definitionOf(params: { readonly key: string; readonly label: string; readonly description: string; readonly body: string; readonly placeholders?: readonly string[] }): TemplateDefinition {
+function definitionOf(params: { readonly key: string; readonly label: string; readonly description: string; readonly body: string; readonly placeholders?: readonly string[]; readonly locale?: string }): TemplateDefinition {
   return {
-    key: params.key, channel: TEMPLATE_CHANNEL, locale: TEMPLATE_LOCALE, label: params.label, description: params.description,
+    key: params.key, channel: TEMPLATE_CHANNEL, locale: params.locale ?? TEMPLATE_LOCALE, label: params.label, description: params.description,
     body: params.body, variables: variablesOf(params.body, params.placeholders),
   };
 }
@@ -65,6 +67,15 @@ const STAFF_NOTICE_PUSH_DEFINITION: TemplateDefinition = { ...STAFF_NOTICE_DEFIN
 
 export const EDITABLE_BOT_TEXT_KEYS: readonly BotTextKey[] = BOT_TEXT_KEYS;
 
+// The same robot texts in the other site languages: a contact who writes in English hears the English version; the label says which language it is.
+function buildTranslatedBotTexts(): TemplateDefinition[] {
+  return TRANSLATED_SITE_LOCALES.flatMap((locale) => EDITABLE_BOT_TEXT_KEYS.map((key) => definitionOf({
+    key: botTemplateKey(key), locale, label: `${BOT_TEXT_DEFINITIONS[key].label} (${LOCALE_NATIVE_NAMES[locale]})`,
+    description: `Versão em ${LOCALE_NATIVE_NAMES[locale]}, usada com quem conversa nesse idioma. Sem texto aqui, vale o português. ${BOT_TEXT_DEFINITIONS[key].description}`,
+    body: BOT_TEXT_TRANSLATIONS[locale][key], placeholders: BOT_TEXT_DEFINITIONS[key].placeholders,
+  })));
+}
+
 // Every robot text the runner can render per tenant, plus the reply suggested for each reservation status.
 export function buildTemplateDefinitions(): TemplateDefinition[] {
   const botTexts = EDITABLE_BOT_TEXT_KEYS.map((key) => definitionOf({
@@ -74,5 +85,5 @@ export function buildTemplateDefinitions(): TemplateDefinition[] {
     key: RESERVATION_REPLY_KEY[status], label: RESERVATION_REPLIES[status].label,
     description: 'Mensagem sugerida na tela da reserva, antes de enviar ao hóspede.', body: RESERVATION_REPLIES[status].body,
   }));
-  return [...botTexts, ...replies, STAFF_NOTICE_DEFINITION, STAFF_NOTICE_PUSH_DEFINITION, ...buildMailTemplateDefinitions()];
+  return [...botTexts, ...replies, ...buildTranslatedBotTexts(), STAFF_NOTICE_DEFINITION, STAFF_NOTICE_PUSH_DEFINITION, ...buildMailTemplateDefinitions()];
 }

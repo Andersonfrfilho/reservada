@@ -21,6 +21,7 @@ import { reservationRequestInputSchema } from './actionInputs';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, PARTY_CONTEXT } from './botFlows.constant';
 import { isOccasionKind, type OccasionKind } from '@/shared/booking/welcome';
 import { OCCASION_KINDS_WITHOUT_NOTE } from '@/shared/booking/welcomeOptions';
+import { botRowLabel } from '@/modules/bot/shared/botLabels.constant';
 import { partyOfContext } from './partyActions';
 import { listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 import { loadOccasions } from './dateActions';
@@ -135,14 +136,14 @@ export function createReservationProviders(services: BotFlowServices): ChoicePro
       const available = await filterAvailable({ services, tenantId: session.companyId, items: fitting, checkIn, checkOut, calendar });
       const options = [
         ...available.map((item) => listRow({ id: item.id, title: `📦 ${item.name}` })),
-        listRow({ id: UNKNOWN_PACKAGE_ID, title: '🤷 Ainda não sei' }),
+        listRow({ id: UNKNOWN_PACKAGE_ID, title: botRowLabel('dontKnowYet') }),
       ];
       return pageOf({ options, page, pageSize });
     },
     [CHOICE_PROVIDER.ADDON_OFFERS]: async ({ session, context, page, pageSize }) => {
       const addons = await offerableAddons({ services, tenantId: session.companyId, context });
       const options = [
-        listRow({ id: NO_ADDON_ID, title: '🚫 Não, obrigado' }),
+        listRow({ id: NO_ADDON_ID, title: botRowLabel('noAddon') }),
         ...addons.map((addon) => listRow({ id: addon.id, title: addon.name, description: `${addon.groupName} · ${describeAddonPrice(addon)}` })),
       ];
       return pageOf({ options, page, pageSize });

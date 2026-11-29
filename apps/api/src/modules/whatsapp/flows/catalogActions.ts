@@ -7,13 +7,15 @@ import type { StayCalendar } from '@/shared/booking/stayRules.types';
 import type { PackageCategory, PackageView } from '@/modules/catalog/packages.service';
 import { formatMoney } from '@/shared/text/formatters';
 import { WEEKDAY_NAMES } from '@/shared/time/dates';
+import { currentBotLocale } from '@/modules/bot/shared/botLocale';
+import { countedPhrase } from '@/shared/i18n/botWords';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
 import { isLocationFaq } from './frontDeskFlows';
 import { describeFromPrice, describeRuleLines, fitsRequest, isPackageFree, periodOf } from './packageFit';
 import { fillScheduleVariables } from './scheduleVariables';
-import { categoriesOf, listRow, pageOf, pluralize, readNumber, readText } from './flowContext';
+import { categoriesOf, listRow, pageOf, readNumber, readText } from './flowContext';
 
 const CATEGORY_EMOJI: Readonly<Record<PackageCategory, string>> = { lodging: '🏡', event: '🎉' };
 const ALL_WEEKDAYS = 7;
@@ -83,7 +85,7 @@ export function createCatalogProviders(services: BotFlowServices): ChoiceProvide
       const items = await menuItemsService.list({ tenantId: session.companyId, onlyAvailable: true });
       const options = categoriesOf(items).map((category) => {
         const count = items.filter((item) => item.category === category).length;
-        return listRow({ id: category, title: `🍽️ ${category}`, description: `${count} ${pluralize({ count, one: 'opção', many: 'opções' })}` });
+        return listRow({ id: category, title: `🍽️ ${category}`, description: countedPhrase({ locale: currentBotLocale(), noun: 'option', count }) });
       });
       return pageOf({ options, page, pageSize });
     },

@@ -1,0 +1,128 @@
+{
+  "nav": {
+    "lodging": "Lodging",
+    "restaurant": "Restaurant",
+    "events": "Events",
+    "values": "Values",
+    "news": "News",
+    "homeLabel": "{siteName}, home",
+    "sections": "Sections",
+    "account": "My account",
+    "book": "Book",
+    "openMenu": "Open menu",
+    "shortcuts": "Sections (shortcuts)",
+    "menu": "Menu",
+    "closeMenu": "Close menu"
+  },
+  "footer": {
+    "logoAlt": "{name} logo",
+    "stayTimes": "Check-in {checkIn} · Check-out {checkOut}"
+  },
+  "layout": {
+    "skipToContent": "Skip to content"
+  },
+  "state": {
+    "loading": "Loading lodging and events…",
+    "retry": "Try again"
+  },
+  "attribution": {
+    "rights": "© {year} {siteName}. All rights reserved.",
+    "platform": "Reservada platform — a solution by [[link]]"
+  },
+  "stays": {
+    "kind": {
+      "lodging": "Lodging request",
+      "event": "Event request",
+      "restaurant": "Restaurant table"
+    },
+    "rangeAtTime": "{range} at {time}",
+    "onBehalf": "On behalf of {company}",
+    "companions": "Companions",
+    "orderDishes": "Order dishes",
+    "reschedule": "Change date",
+    "directions": "Get directions",
+    "loading": "Loading your bookings…",
+    "empty": "You don't have any booking requests yet.",
+    "upcoming": "Upcoming stays",
+    "history": "History"
+  },
+  "calendar": {
+    "add": "Add to calendar",
+    "google": "Google Calendar",
+    "outlook": "Outlook",
+    "apple": "Apple Calendar (iPhone/Mac)",
+    "ics": "Other app (.ics)"
+  },
+  "booking": {
+    "pricesLabel": "Prices and booking",
+    "seeDates": "See dates and book",
+    "otherDates": "Other dates: request a quote",
+    "requestQuote": "Request a quote",
+    "eventContractNote": "The date is confirmed once the deposit is paid and the contract is signed: the team will arrange the contract with you.",
+    "hint": "Book here in a few steps: the team confirms the date and price, and the status shows up in your Guest area."
+  },
+  "carousel": {
+    "roleDescription": "carousel",
+    "photosOf": "Photos of {title}",
+    "dragHint": "Drag the photo or use the arrows to see the others",
+    "previousOf": "Previous photo of {title}",
+    "previous": "Previous photo",
+    "nextOf": "Next photo of {title}",
+    "next": "Next photo"
+  },
+  "catalog": {
+    "all": "All",
+    "queryChip": "“{query}”",
+    "filters": "Filters",
+    "filtersWithCount": "Filters ({count})",
+    "closeFilters": "Close filters",
+    "filterByType": "Filter by type",
+    "search": "Search",
+    "searchPlaceholder": "Search: pool, house, wedding…",
+    "sort": "Sort",
+    "applyFilters": "See results",
+    "activeFilters": "Active filters",
+    "removeFilter": "Remove filter {label}"
+  },
+  "chip": {
+    "capacity": "Maximum capacity: {count, plural, one {# person} other {# people}}",
+    "hours": "Opening hours: {label}",
+    "period": "Booking period: {label}",
+    "audience": "For: {label}",
+    "included": "Included: {label}"
+  },
+  "switch": {
+    "yes": "Yes",
+    "no": "No"
+  },
+  "gallery": {
+    "openPhoto": "Open photo {number}: {alt}",
+    "seeAll": "See all {count} photos"
+  },
+  "distance": {
+    "openRoute": "Open route in Google Maps",
+    "fallbackNoPlace": "No problem: open the route in Google Maps.",
+    "fallbackPlace": "No problem: it is in {place}.",
+    "privacyTip": "Uses your location only in this browser, without saving it",
+    "see": "See the distance to the place",
+    "loading": "Finding your location…",
+    "away": "≈ {kilometers} km from you",
+    "straight": "(as the crow flies)",
+    "drive": "By car: about {time} [[estimate]]",
+    "estimate": "(estimate)",
+    "privacy": "Your location is used only in your browser and is not saved.",
+    "driveMinutes": "{minutes} min",
+    "driveHours": "{hours}h",
+    "driveHoursMinutes": "{hours}h {minutes}min"
+  },
+  "lightbox": {
+    "dialog": "Photo gallery",
+    "close": "Close gallery"
+  },
+  "offer": {
+    "details": "Details",
+    "bookTable": "Book a table",
+    "book": "Book",
+    "bookDate": "Book the date"
+  }
+}

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useState, type ReactNode } from 'react';
 
+import { t } from '../../i18n/messages';
 import type { OfferPhoto } from '../offer.types';
 import { PHOTO_LABEL } from '../offerPhotos.constant';
 import { Icon } from './Icon';
@@ -24,13 +25,13 @@ export function DetailGallery({ photos, kind = 'lodging' }: { readonly photos: r
     <>
       <div className={`mosaic mosaic-count-${Math.min(photos.length, 4)}`} id="detailGallery">
         {photos.map((photo, index) => (
-          <button key={`${photo.src}-${index}`} type="button" className="mosaic-item" aria-label={`Abrir foto ${index + 1}: ${photo.alt}`} onClick={() => setOpenIndex(index)}>
+          <button key={`${photo.src}-${index}`} type="button" className="mosaic-item" aria-label={t('showcase.gallery.openPhoto', { number: index + 1, alt: photo.alt })} onClick={() => setOpenIndex(index)}>
             <PhotoImage src={photo.src} alt={photo.alt} fallbackIcon={PLACEHOLDER_ICON[kind]} {...(index === 0 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })} decoding="async" />
             <span className={labelClass(photo.label)}>{photo.label}</span>
           </button>
         ))}
         {photos.length > MOSAIC_SIZE && (
-          <button type="button" className="btn btn-light mosaic-more" onClick={() => setOpenIndex(0)}><Icon name="camera" /><span>Ver as {photos.length} fotos</span></button>
+          <button type="button" className="btn btn-light mosaic-more" onClick={() => setOpenIndex(0)}><Icon name="camera" /><span>{t('showcase.gallery.seeAll', { count: photos.length })}</span></button>
         )}
       </div>
       {openIndex !== undefined && <Lightbox photos={photos} index={openIndex} onIndexChange={setOpenIndex} onClose={() => setOpenIndex(undefined)} />}

@@ -14,6 +14,8 @@ export const FLOW_KEY = {
   MENU_ENTRY: 'menu_entry',
   MENU_GUEST: 'menu_guest',
   MY_RESERVATION: 'my_reservation',
+  LANGUAGE: 'language',
+  LANGUAGE_CHANGED: 'language_changed',
 } as const;
 
 export const FLOW_ACTION = {
@@ -197,6 +199,7 @@ export const NAV_OPTION = {
   RESTART: ['restart', '✏️ Recomeçar'],
   SKIP: ['skip', '⏭️ Sem observação'],
   MY_RESERVATION: ['my_reservation', '🧳 Minha reserva'],
+  LANGUAGE: ['language', '🌐 Language / Idioma'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 // Site page that lists the catalog; the full URL comes from PUBLIC_BASE_URL.
@@ -216,12 +219,16 @@ export const LINK_BUTTON = { SITE: 'Ver no site', MENU: 'Ver cardápio', PACKAGE
 // Shortcut rows of "quantas pessoas": 1 to 6, then a range and "more than", each of the last two asking the exact number.
 export const PEOPLE_CHOICE = { RANGE_ID: 'range_7_10', MORE_ID: 'more_than_10', RANGE_MINIMUM: 7, RANGE_MAXIMUM: 10 } as const;
 
-export const HANDOFF_KEYWORDS = ['atendente', 'humano', 'humana'];
-export const RESTART_KEYWORDS = ['menu', 'inicio', 'comecar', 'recomecar', 'opcoes'];
+// Commands in the four languages the robot speaks (Portuguese, English, Spanish, Chinese).
+export const HANDOFF_KEYWORDS = ['atendente', 'humano', 'humana', 'human', 'agent', 'representative', 'staff', 'agente', '人工', '客服', '真人'];
+export const RESTART_KEYWORDS = ['menu', 'inicio', 'comecar', 'recomecar', 'opcoes', 'start', 'options', 'home', 'opciones', 'comenzar', '菜单', '开始', '选项'];
 // Global commands match only when the whole message is the command ("quero sair para jantar" is just a sentence).
-export const CANCEL_KEYWORDS = ['sair', 'cancelar', 'encerrar', 'parar'];
-export const BACK_KEYWORDS = ['voltar'];
-export const GREETING_KEYWORDS = ['oi', 'ola', 'bom dia', 'boa tarde', 'boa noite'];
+export const CANCEL_KEYWORDS = ['sair', 'cancelar', 'encerrar', 'parar', 'cancel', 'exit', 'quit', 'stop', 'salir', '取消', '退出'];
+export const BACK_KEYWORDS = ['voltar', 'back', 'volver', '返回'];
+export const GREETING_KEYWORDS = [
+  'oi', 'ola', 'bom dia', 'boa tarde', 'boa noite', 'hi', 'hello', 'hey', 'good morning', 'good afternoon', 'good evening',
+  'hola', 'buenos dias', 'buenas tardes', 'buenas noches', '你好', '您好', '早上好', '下午好', '晚上好',
+];
 
 // Third wrong answer in a row calls a person (two warnings first), for the runner's questions and the app's own checks.
 export const MAXIMUM_INVALID_ANSWERS = 3;

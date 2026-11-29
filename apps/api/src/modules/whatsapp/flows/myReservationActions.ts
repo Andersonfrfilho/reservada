@@ -10,7 +10,7 @@ import { loadOccasions } from './dateActions';
 import { listRow, pageOf, passedCheck, readText } from './flowContext';
 import { loadTenantPlace } from './locationActions';
 import {
-  RESERVATION_KIND_LABEL, describeReservationPackage, describeReservationWhen, findActiveReservation, listActiveReservations, loadTimezone,
+  describeReservationPackage, describeReservationWhen, findActiveReservation, listActiveReservations, loadTimezone, reservationKindLabel,
 } from './myReservationData';
 import { buildMyReservationSummaryText } from './myReservationSummary';
 import { dayTitle, readDays } from './tableActions';
@@ -23,7 +23,7 @@ export function createMyReservationProviders(services: BotFlowServices): ChoiceP
       const rows = await listActiveReservations({ services, tenantId: session.companyId, phone: session.whatsappNumber });
       const options = rows.map((row) => listRow({
         id: row.code, title: `🧳 ${row.code}`,
-        description: `${RESERVATION_KIND_LABEL[row.kind] ?? row.kind} · ${describeReservationWhen(row)} · ${describeReservationPackage(row)}`,
+        description: `${reservationKindLabel(row.kind)} · ${describeReservationWhen(row)} · ${describeReservationPackage(row)}`,
       }));
       return pageOf({ options, page, pageSize });
     },

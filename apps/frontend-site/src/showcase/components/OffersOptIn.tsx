@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { publicApi } from '../../api/publicApi';
 import type { GuestSuggestion, SuggestionPreviewBody } from '../../api/types';
+import { t } from '../../i18n/messages';
 import { SuggestionCards } from './SuggestionCards';
 
 import '../../styles/offers.css';
@@ -44,12 +45,12 @@ export function OffersOptIn({ idPrefix, isChecked, onChange, draft, chosenAddonI
       <div className="form-field consent-field">
         <label htmlFor={`${idPrefix}OffersConsent`}>
           <input id={`${idPrefix}OffersConsent`} type="checkbox" checked={isChecked} onChange={(event) => onChange(event.target.checked)} />
-          <span>Quero receber ofertas personalizadas</span>
+          <span>{t('booking.offersOptIn.label')}</span>
         </label>
-        <small className="field-hint">Opcional — usamos os dados que você informou (como idade e ocasião) só para sugerir opcionais e ofertas que combinam com você. Você pode desfazer quando quiser, no seu perfil.</small>
+        <small className="field-hint">{t('booking.offersOptIn.hint')}</small>
       </div>
       {isChecked && suggestions.length > 0 && (
-        <SuggestionCards title="Pensamos em você" suggestions={suggestions} chosenAddonIds={chosenAddonIds} {...(onAddAddon === undefined ? {} : { onAddAddon })} {...(onUseCoupon === undefined ? {} : { onUseCoupon })} />
+        <SuggestionCards title={t('booking.offersOptIn.suggestionsTitle')} suggestions={suggestions} chosenAddonIds={chosenAddonIds} {...(onAddAddon === undefined ? {} : { onAddAddon })} {...(onUseCoupon === undefined ? {} : { onUseCoupon })} />
       )}
     </div>
   );

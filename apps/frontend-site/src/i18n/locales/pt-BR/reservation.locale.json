@@ -1,0 +1,93 @@
+{
+  "payment": {
+    "agreedWithTeam": "Pagamento combinado com a nossa equipe depois da confirmação."
+  },
+  "packageSummary": {
+    "estimate": "Estimativa [[total]]{option}, a equipe confirma o valor",
+    "estimateWithDiscount": "Estimativa [[total]]{option}, com {percent}% de desconto [[discounted]], a equipe confirma o valor"
+  },
+  "common": {
+    "close": "Fechar",
+    "received": "Recebemos seu pedido",
+    "code": "Código",
+    "trackInAccount": "Acompanhar em Minha conta",
+    "done": "Concluir",
+    "dates": "Datas",
+    "name": "Nome",
+    "phone": "Telefone",
+    "email": "E-mail",
+    "message": "Mensagem",
+    "optional": "opcional",
+    "consent": "Aceito que meus dados sejam usados só para tratar este pedido (LGPD)",
+    "sending": "Enviando…",
+    "sendRequest": "Enviar pedido"
+  },
+  "preReservation": {
+    "sent": "Pré-reserva enviada. A equipe confirma a data e o valor, e você acompanha o status na Área do hóspede; nenhum pagamento foi feito.",
+    "sentFor": "Pré-reserva de {title} enviada. A equipe confirma a data e o valor, e você acompanha o status na Área do hóspede; nenhum pagamento foi feito.",
+    "notSure": "Ainda não sei",
+    "groupLodging": "Hospedagem",
+    "groupEvents": "Eventos",
+    "title": "Reservar",
+    "titleEvent": "Reservar data do evento",
+    "fallbackTitle": "Pedido de reserva",
+    "intro": "É um pedido de pré-reserva: a equipe confirma a data e o valor, e o status aparece na sua Área do hóspede. Nenhum pagamento é feito aqui.",
+    "package": "Pacote",
+    "eventDate": "Data do evento",
+    "option": "Opção",
+    "bringingPet": "Vou levar pet",
+    "cpfHint": "para você acompanhar a reserva"
+  },
+  "quote": {
+    "title": "Pedir orçamento",
+    "protocol": "Protocolo",
+    "sent": "Pedido de orçamento. A equipe responde pelo contato que você deixou.",
+    "sentFor": "Pedido de orçamento para [[title]]. A equipe responde pelo contato que você deixou.",
+    "fallbackTitle": "Orçamento",
+    "intro": "Conte quando e para quantas pessoas: a equipe responde com o valor pelo contato que você deixar.",
+    "eventDates": "Data (e até, se for mais de um dia)"
+  },
+  "reschedule": {
+    "chooseDayAndTime": "Escolha o dia e o horário.",
+    "chooseCheckInOut": "Escolha a entrada e a saída.",
+    "title": "Trocar a data",
+    "loading": "Carregando…",
+    "changed": "Data trocada",
+    "changedNote": "Reserva {code} com a nova data. A equipe foi avisada e o status continua o mesmo. {usage}.",
+    "rules": "Troca {deadline} · [[usage]]. Só para datas livres, com as mesmas pessoas.",
+    "changing": "Trocando…",
+    "confirm": "Confirmar troca",
+    "now": "Agora: [[value]]",
+    "newDates": "Novas datas",
+    "newDay": "Novo dia",
+    "dateAtTime": "{date} às {time}",
+    "chooseDayFirst": "Escolha o dia primeiro"
+  },
+  "visit": {
+    "noPreference": "Sem preferência",
+    "title": "Agendar uma visita",
+    "received": "Recebemos seu pedido de visita",
+    "sentNote": "A equipe responde pelo telefone que você deixou para combinar o dia e o horário.",
+    "intro": "Conte a data que você imagina e como será o evento: a equipe combina uma visita ao espaço.",
+    "eventDate": "Data desejada para o evento",
+    "guests": "Número de convidados",
+    "occasion": "Ocasião",
+    "occasionNote": "Qual ocasião?",
+    "visitDate": "Dia preferido para a visita (opcional)",
+    "visitTime": "Horário preferido (opcional)"
+  },
+  "stayOrder": {
+    "chooseDish": "Escolha ao menos um prato.",
+    "title": "Pedir pratos",
+    "sent": "Pedido enviado",
+    "order": "Pedido",
+    "when": "{date} às {time}.",
+    "linked": "Ligado à sua estadia {code}. Os pratos são pagos no local.",
+    "intro": "Adiante os pratos de um dia da sua estadia ({code}). Você paga no restaurante.",
+    "chooseTime": "Escolha o horário",
+    "fewerPeople": "Menos pessoas",
+    "morePeople": "Mais pessoas",
+    "minimumAge": "Um dos pratos é só para maiores de {age} anos: precisamos conferir a idade.",
+    "total": "Total"
+  }
+}

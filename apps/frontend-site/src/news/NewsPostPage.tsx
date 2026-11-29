@@ -5,6 +5,7 @@ import { buildPostRef } from '@adatechnology/content-contracts';
 import { Link, Navigate, useParams } from 'react-router-dom';
 
 import { useSiteName } from '../context/SiteContext';
+import { t } from '../i18n/messages';
 import { buildSitePath } from '../lib/constants';
 import { Icon } from '../showcase/components/Icon';
 import { applyPostMeta } from './applyPostMeta';
@@ -37,7 +38,7 @@ export function NewsPostPage(): ReactNode {
   const { slug = '' } = useParams();
   return (
     <main className="catalog news-page news-post-page" id="catalog">
-      <Link className="detail-back" to="/novidades"><Icon name="arrow-left" /><span>Todas as novidades</span></Link>
+      <Link className="detail-back" to="/novidades"><Icon name="arrow-left" /><span>{t('news.post.allNews')}</span></Link>
       <NewsProvider><PostLoader key={slug} slug={slug} /></NewsProvider>
     </main>
   );

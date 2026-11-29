@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { useSitePhotos, useSitePresentation } from '../../../context/SiteContext';
+import { t } from '../../../i18n/messages';
 import { useBooking } from '../../BookingContext';
 import { Icon } from '../../components/Icon';
 import { PhotoImage } from '../../components/PhotoImage';
@@ -21,10 +22,6 @@ function pickLinkedOffer(params: { readonly offers: readonly Offer[]; readonly v
   return params.offers.find((offer) => offer.id.toLowerCase() === value || toSlug(offer.title) === toSlug(value));
 }
 
-const DEFAULT_EYEBROW = 'Eventos';
-const DEFAULT_TITLE = 'Espaço para eventos';
-const DEFAULT_CTA_LABEL = 'Conheça a disponibilidade';
-const DEFAULT_PACKAGES_TITLE = 'Pacotes de evento';
 const DEFAULT_HIGHLIGHT_ICON = 'check-circle';
 
 // Everything in the header comes from the company's data (Painel > Site); every event package is listed here, none behind a "see more".
@@ -41,13 +38,13 @@ export function EventsSection({ offers }: { readonly offers: readonly Offer[] })
     const frame = requestAnimationFrame(() => document.getElementById(`pacote-${linkedId}`)?.scrollIntoView({ block: 'center' }));
     return () => cancelAnimationFrame(frame);
   }, [linkedId]);
-  const ctaLabel = eventSpace.ctaLabel === '' ? DEFAULT_CTA_LABEL : eventSpace.ctaLabel;
+  const ctaLabel = eventSpace.ctaLabel === '' ? t('landing.events.defaultCta') : eventSpace.ctaLabel;
   return (
     <section className="section" id="eventos">
       <div className="split is-reverse">
         <div data-reveal="" data-preview-field="eventSpace">
-          <span className="eyebrow-dark event-eyebrow">{eventSpace.eyebrow === '' ? DEFAULT_EYEBROW : eventSpace.eyebrow}</span>
-          <h2>{eventSpace.title === '' ? DEFAULT_TITLE : eventSpace.title}</h2>
+          <span className="eyebrow-dark event-eyebrow">{eventSpace.eyebrow === '' ? t('landing.events.defaultEyebrow') : eventSpace.eyebrow}</span>
+          <h2>{eventSpace.title === '' ? t('landing.events.defaultTitle') : eventSpace.title}</h2>
           {eventSpace.subtitle !== '' && <p className="event-subtitle">{eventSpace.subtitle}</p>}
           {eventSpace.spaces.length > 0 && (
             <ul className="event-spaces">
@@ -64,10 +61,10 @@ export function EventsSection({ offers }: { readonly offers: readonly Offer[] })
           <div className="button-row">
             {eventSpace.isVisitRequestEnabled
               ? <button type="button" className="btn btn-primary" onClick={openVisit}><Icon name="calendar" />{ctaLabel}</button>
-              : <button type="button" className="btn btn-primary" onClick={() => openBooking({ kind: 'event' })}><Icon name="calendar" />Reservar data</button>}
+              : <button type="button" className="btn btn-primary" onClick={() => openBooking({ kind: 'event' })}><Icon name="calendar" />{t('landing.events.bookDate')}</button>}
             <WhatsAppAlt />
           </div>
-          <p className="booking-hint">{eventSpace.ctaHelp === '' ? 'Reserve aqui em poucos passos — ou fale com a gente no WhatsApp.' : eventSpace.ctaHelp}</p>
+          <p className="booking-hint">{eventSpace.ctaHelp === '' ? t('landing.events.defaultHelp') : eventSpace.ctaHelp}</p>
         </div>
         {sidePhoto !== undefined && (
           <div className="media media-tall" data-reveal="">
@@ -75,7 +72,7 @@ export function EventsSection({ offers }: { readonly offers: readonly Offer[] })
           </div>
         )}
       </div>
-      <h3 className="offer-subhead" data-reveal="">{eventSpace.packagesTitle === '' ? DEFAULT_PACKAGES_TITLE : eventSpace.packagesTitle}</h3>
+      <h3 className="offer-subhead" data-reveal="">{eventSpace.packagesTitle === '' ? t('landing.events.defaultPackagesTitle') : eventSpace.packagesTitle}</h3>
       <div className="offer-grid">
         {cards.map((offer) => <OfferCard key={offer.id} offer={offer} variant="compact" isHighlighted={offer.id === linkedId} />)}
       </div>

@@ -1,0 +1,72 @@
+{
+  "dialog": {
+    "stepTable": "餐桌",
+    "stepDishes": "菜品（选填）",
+    "stepReview": "核对并确认",
+    "title": "预订餐桌",
+    "close": "关闭",
+    "requestNote": "这是餐桌预订申请：团队确认后，您可在“住客专区”查看进度。此处无需付款。"
+  },
+  "dishes": {
+    "search": "搜索菜品",
+    "searchPlaceholder": "例如：烩饭、葡萄酒、甜点",
+    "categories": "菜单分类",
+    "all": "全部",
+    "yourOrder": "您的订单",
+    "itemCount": "{count, plural, other {# 项}}"
+  },
+  "footer": {
+    "continue": "继续",
+    "reviewOrder": "核对订单",
+    "confirm": "确认预订",
+    "back": "返回",
+    "dishes": "菜品",
+    "paidOnSite": "到店支付",
+    "skip": "跳过",
+    "sending": "发送中…"
+  },
+  "progress": {
+    "table": "餐桌",
+    "dishes": "菜品",
+    "review": "核对",
+    "label": "预订步骤"
+  },
+  "review": {
+    "table": "餐桌",
+    "change": "修改",
+    "add": "添加",
+    "day": "日期",
+    "time": "时间",
+    "people": "人数",
+    "name": "姓名",
+    "phone": "电话",
+    "email": "电子邮箱",
+    "cpf": "CPF（巴西税号）",
+    "message": "留言",
+    "dishes": "菜品",
+    "consent": "我同意仅将我的数据用于处理此申请（LGPD，巴西数据保护法）"
+  },
+  "success": {
+    "title": "餐桌申请已发送",
+    "code": "编号",
+    "when": "{date} {time}，{party}。",
+    "teamConfirms": "团队确认餐桌后，状态会显示在您的“住客专区”。",
+    "dishesPaid": "您点的菜品（订单 {code}）到店支付。",
+    "track": "在“我的账户”中查看",
+    "done": "完成"
+  },
+  "tableStep": {
+    "openingHours": "营业时间：{hours}",
+    "day": "日期",
+    "time": "时间",
+    "chooseDayFirst": "请先选择日期。",
+    "noTimes": "当天没有可预订的时间。",
+    "name": "姓名",
+    "phone": "电话",
+    "email": "电子邮箱",
+    "emailHint": "选填 — 用于接收确认信息",
+    "cpfHint": "用于查看申请进度（CPF 为巴西税号）",
+    "message": "留言",
+    "optional": "选填"
+  }
+}

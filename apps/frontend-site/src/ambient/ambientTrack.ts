@@ -55,7 +55,7 @@ export function createAmbientTrack(params: { readonly url: string; readonly onFa
 
   function waitUntilPlaying(audio: HTMLAudioElement): Promise<void> {
     return new Promise((resolve, reject) => {
-      const timeout = window.setTimeout(() => reject(new Error('Áudio ambiente demorou para carregar')), START_TIMEOUT_MS);
+      const timeout = window.setTimeout(() => reject(new Error('Ambient audio took too long to start')), START_TIMEOUT_MS);
       audio.play().then(() => { window.clearTimeout(timeout); resolve(); }, (error: unknown) => { window.clearTimeout(timeout); reject(error); });
     });
   }

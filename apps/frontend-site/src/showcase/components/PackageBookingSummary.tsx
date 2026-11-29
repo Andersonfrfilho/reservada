@@ -2,6 +2,8 @@
 import type { ReactNode } from 'react';
 
 import { describeSchedule, estimatePrice } from '../../../../api/src/shared/booking/packageBookingRules';
+import { t } from '../../i18n/messages';
+import { tNodes } from '../../i18n/tNodes';
 import { formatBrl } from '../buildOffers';
 import { useStayCalendar } from '../hooks/useStayCalendar';
 import { resolveOfferStay } from '../stayCalendar';
@@ -16,7 +18,7 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
   const calendar = useStayCalendar();
   const details = offer?.details;
   if (offer === undefined || details === undefined || offer.packageCategory === undefined) return null;
-  const schedule = describeSchedule({ rules: details.booking, kind: offer.packageCategory });
+  const schedule = describeSchedule({ rules: details.booking, kind: offer.packageCategory, translate: t });
   const arrival = parseIso(checkIn);
   // The season's own pricing (when it has one) and the package length the profile price is for.
   const pricing = (arrival === undefined ? undefined : resolveOfferStay({ offer, calendar, date: arrival })?.pricing) ?? details.pricing;
@@ -30,8 +32,11 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
       <span>
         {schedule}
         {schedule !== '' && estimate !== undefined ? ' · ' : ''}
-        {estimate === undefined ? null : <>Estimativa <strong>{formatBrl(estimate.totalCents)}</strong>{estimate.optionLabel === null ? '' : ` (${estimate.optionLabel})`}
-          {discountPercent === undefined ? '' : <>, com {discountPercent}% de desconto <strong>{formatBrl(Math.round(estimate.totalCents * (100 - discountPercent) / 100))}</strong></>}, a equipe confirma o valor</>}
+        {estimate === undefined ? null : <>
+          {tNodes(discountPercent === undefined ? 'reservation.packageSummary.estimate' : 'reservation.packageSummary.estimateWithDiscount', {
+            total: <strong>{formatBrl(estimate.totalCents)}</strong>,
+            discounted: <strong>{formatBrl(Math.round(estimate.totalCents * (100 - (discountPercent ?? 0)) / 100))}</strong>,
+          }, { option: estimate.optionLabel === null ? '' : ` (${estimate.optionLabel})`, percent: discountPercent ?? 0 })}</>}
       </span>
     </p>
   );

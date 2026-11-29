@@ -3,6 +3,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './App';
+import { CURRENT_LOCALE } from './i18n/currentLocale';
+import { loadMessages } from './i18n/loadMessages';
 import { captureClaimToken } from './lib/claimToken';
 import './styles/motion-tokens.css';
 import './styles/base.css';
@@ -31,6 +33,7 @@ import './styles/showcase/select-menu.css';
 import './styles/showcase/products.css';
 import './styles/showcase/app.css';
 import './styles/showcase/account.css';
+import './styles/locale.css';
 
 captureClaimToken();
 
@@ -44,10 +47,17 @@ window.addEventListener('vite:preloadError', (event) => {
   window.location.reload();
 });
 
-const rootElement = document.getElementById('root');
-if (rootElement === null) throw new Error('Root element not found');
-createRoot(rootElement).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// The visitor's language comes from the URL; its texts load before the first render so nothing flashes in Portuguese.
+async function start(): Promise<void> {
+  await loadMessages(CURRENT_LOCALE);
+  document.documentElement.lang = CURRENT_LOCALE;
+  const rootElement = document.getElementById('root');
+  if (rootElement === null) throw new Error('Root element not found');
+  createRoot(rootElement).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+}
+
+void start();

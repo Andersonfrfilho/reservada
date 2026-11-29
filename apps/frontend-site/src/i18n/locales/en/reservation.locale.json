@@ -1,0 +1,93 @@
+{
+  "payment": {
+    "agreedWithTeam": "Payment is arranged with our team after confirmation."
+  },
+  "packageSummary": {
+    "estimate": "Estimate [[total]]{option}, our team confirms the final amount",
+    "estimateWithDiscount": "Estimate [[total]]{option}, with {percent}% off [[discounted]], our team confirms the final amount"
+  },
+  "common": {
+    "close": "Close",
+    "received": "We received your request",
+    "code": "Code",
+    "trackInAccount": "Follow in My account",
+    "done": "Done",
+    "dates": "Dates",
+    "name": "Name",
+    "phone": "Phone",
+    "email": "Email",
+    "message": "Message",
+    "optional": "optional",
+    "consent": "I agree that my data is used only to handle this request (LGPD, Brazilian data protection law)",
+    "sending": "Sending…",
+    "sendRequest": "Send request"
+  },
+  "preReservation": {
+    "sent": "Pre-booking sent. Our team confirms the date and the amount, and you can follow the status in the Guest area; no payment has been made.",
+    "sentFor": "Pre-booking for {title} sent. Our team confirms the date and the amount, and you can follow the status in the Guest area; no payment has been made.",
+    "notSure": "I don't know yet",
+    "groupLodging": "Lodging",
+    "groupEvents": "Events",
+    "title": "Book",
+    "titleEvent": "Book the event date",
+    "fallbackTitle": "Booking request",
+    "intro": "This is a pre-booking request: our team confirms the date and the amount, and the status appears in your Guest area. No payment is made here.",
+    "package": "Package",
+    "eventDate": "Event date",
+    "option": "Option",
+    "bringingPet": "I'm bringing a pet",
+    "cpfHint": "to follow your booking (CPF is the Brazilian tax ID)"
+  },
+  "quote": {
+    "title": "Request a quote",
+    "protocol": "Reference",
+    "sent": "Quote request. Our team replies using the contact you left.",
+    "sentFor": "Quote request for [[title]]. Our team replies using the contact you left.",
+    "fallbackTitle": "Quote",
+    "intro": "Tell us when and for how many people: our team replies with the price using the contact you leave.",
+    "eventDates": "Date (and until, if it lasts more than a day)"
+  },
+  "reschedule": {
+    "chooseDayAndTime": "Choose the day and the time.",
+    "chooseCheckInOut": "Choose the check-in and check-out.",
+    "title": "Change the date",
+    "loading": "Loading…",
+    "changed": "Date changed",
+    "changedNote": "Booking {code} now has the new date. Our team was notified and the status stays the same. {usage}.",
+    "rules": "Changes {deadline} · [[usage]]. Only for free dates, with the same guests.",
+    "changing": "Changing…",
+    "confirm": "Confirm change",
+    "now": "Now: [[value]]",
+    "newDates": "New dates",
+    "newDay": "New day",
+    "dateAtTime": "{date} at {time}",
+    "chooseDayFirst": "Choose the day first"
+  },
+  "visit": {
+    "noPreference": "No preference",
+    "title": "Schedule a visit",
+    "received": "We received your visit request",
+    "sentNote": "Our team replies using the phone number you left to arrange the day and time.",
+    "intro": "Tell us the date you have in mind and what the event will be like: our team arranges a visit to the venue.",
+    "eventDate": "Desired event date",
+    "guests": "Number of guests",
+    "occasion": "Occasion",
+    "occasionNote": "Which occasion?",
+    "visitDate": "Preferred day for the visit (optional)",
+    "visitTime": "Preferred time (optional)"
+  },
+  "stayOrder": {
+    "chooseDish": "Choose at least one dish.",
+    "title": "Order dishes",
+    "sent": "Order sent",
+    "order": "Order",
+    "when": "{date} at {time}.",
+    "linked": "Linked to your stay {code}. The dishes are paid on site.",
+    "intro": "Order ahead the dishes for a day of your stay ({code}). You pay at the restaurant.",
+    "chooseTime": "Choose the time",
+    "fewerPeople": "Fewer people",
+    "morePeople": "More people",
+    "minimumAge": "One of the dishes is only for guests over {age}: we need to check your age.",
+    "total": "Total"
+  }
+}

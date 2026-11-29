@@ -36,6 +36,7 @@ export const AUDIT_ACTION = {
   MENU_ITEM_PRICE_CHANGED: 'menu_item.price_changed',
   BOT_SETTINGS_CHANGED: 'bot.settings_changed',
   SITE_SETTINGS_CHANGED: 'site.settings_changed',
+  SITE_TRANSLATIONS_CHANGED: 'site.translations_changed',
   CAMPAIGN_CHANGED: 'campaign.changed',
   BUSINESS_HOURS_CHANGED: 'business_hours.changed',
   COMPANY_PROFILE_CHANGED: 'company.profile_changed',

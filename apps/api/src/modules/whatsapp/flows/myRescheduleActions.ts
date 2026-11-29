@@ -7,12 +7,14 @@ import { NotFoundError, ReservationDatesUnavailableError, ValidationError } from
 import type { BotFlowServices, FlowActions } from './botFlow.types';
 import { CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
 import { loadOccasions } from './dateActions';
-import { failedCheck, passedCheck, pluralize, readText } from './flowContext';
-import { STATUS_WORD, describeReservationWhen } from './myReservationData';
+import { failedCheck, passedCheck, readText } from './flowContext';
+import { describeReservationWhen, statusWord } from './myReservationData';
 import { buildRescheduleSummaryText } from './myReservationSummary';
 import {
   RescheduleLimitReachedError, RescheduleNotAllowedError, RescheduleTooLateError,
 } from '@/modules/reservations/reservationReschedule.errors';
+import { currentBotLocale } from '@/modules/bot/shared/botLocale';
+import { countedWord } from '@/shared/i18n/botWords';
 
 type FlowContext = Readonly<Record<string, unknown>>;
 type Slot = { readonly checkIn: string; readonly checkOut: string | null; readonly time: string | null };
@@ -37,12 +39,12 @@ export function createMyRescheduleActions(services: BotFlowServices): FlowAction
     const { tenantId, state } = params;
     if (state.reason === 'too_late') {
       return botTexts.renderBotText({ tenantId, key: 'my_reschedule_too_late', variables: {
-        minimumDays: String(state.minimumDays), daysWord: pluralize({ count: state.minimumDays, one: 'dia', many: 'dias' }),
+        minimumDays: String(state.minimumDays), daysWord: countedWord({ locale: currentBotLocale(), noun: 'day', count: state.minimumDays }),
       } });
     }
     if (state.reason === 'limit') {
       return botTexts.renderBotText({ tenantId, key: 'my_reschedule_limit', variables: {
-        maximumChanges: String(state.maximumChanges), changesWord: pluralize({ count: state.maximumChanges, one: 'troca', many: 'trocas' }),
+        maximumChanges: String(state.maximumChanges), changesWord: countedWord({ locale: currentBotLocale(), noun: 'change', count: state.maximumChanges }),
       } });
     }
     return botTexts.renderBotText({ tenantId, key: 'my_reschedule_not_allowed' });
@@ -110,7 +112,7 @@ export function createMyRescheduleActions(services: BotFlowServices): FlowAction
         const result = await rescheduleService.rescheduleByPhone({ tenant: await tenantsService.findById(tenantId), phone: session.whatsappNumber, reservationCode: code, ...slot });
         const done = await botTexts.renderBotText({ tenantId, key: 'my_reschedule_done', variables: {
           newDates: describeReservationWhen({ kind: readText(context, CONTEXT_KEY.MY_RESERVATION_KIND) ?? 'lodging', checkIn: result.checkIn, checkOut: result.checkOut, reservedTime: result.reservedTime }),
-          statusWord: STATUS_WORD[result.status] ?? result.status,
+          statusWord: statusWord(result.status),
         } });
         return { context: { [botTextVariable('my_reschedule_done')]: done } };
       } catch (error) {

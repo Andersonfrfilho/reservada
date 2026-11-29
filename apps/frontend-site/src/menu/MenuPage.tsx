@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { BrandImage } from '../components/BrandImage';
 import { useIsTableBookingPublic, useSiteName, useSitePhotos, useSitePresentation } from '../context/SiteContext';
+import { t } from '../i18n/messages';
 import { BookingProvider, useBooking } from '../showcase/BookingContext';
 import { BrandIcon } from '../components/BrandIcon';
 import { Icon } from '../showcase/components/Icon';
@@ -37,7 +38,7 @@ function MenuBody(): ReactNode {
   const stripPhotos = (photos.restaurant.length > 0 ? photos.restaurant : photos.gallery).slice(0, PHOTO_STRIP_LIMIT);
 
   useEffect(() => {
-    document.title = `Cardápio — ${siteName}`;
+    document.title = t('menu.documentTitle', { siteName });
   }, [siteName]);
 
   return (
@@ -46,22 +47,22 @@ function MenuBody(): ReactNode {
         <BrandImage variant="mark" className="table-menu-mark" alt="" />
         <div>
           <h1>{siteName}</h1>
-          <p>Cardápio{restaurant.headline !== '' ? ` · ${restaurant.headline}` : ''}</p>
+          <p>{t('menu.title')}{restaurant.headline !== '' ? ` · ${restaurant.headline}` : ''}</p>
         </div>
       </header>
       {stripPhotos.length > 0 && (
-        <ul className="table-menu-strip" aria-label="Fotos do restaurante">
-          {stripPhotos.map((src, index) => <li key={src}><PhotoImage src={src} alt={`Foto ${index + 1} do restaurante`} loading="lazy" decoding="async" /></li>)}
+        <ul className="table-menu-strip" aria-label={t('menu.photosLabel')}>
+          {stripPhotos.map((src, index) => <li key={src}><PhotoImage src={src} alt={t('menu.photoAlt', { number: index + 1 })} loading="lazy" decoding="async" /></li>)}
         </ul>
       )}
       <div className="table-menu-bar">
         <label className="table-menu-search">
           <Icon name="search" />
-          <span className="visually-hidden">Buscar no cardápio</span>
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar um prato ou bebida" autoComplete="off" />
+          <span className="visually-hidden">{t('menu.searchLabel')}</span>
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('menu.searchPlaceholder')} autoComplete="off" />
         </label>
         {sections.length > 0 && (
-          <nav className="table-menu-tabs" aria-label="Seções do cardápio">
+          <nav className="table-menu-tabs" aria-label={t('menu.sectionsLabel')}>
             {sections.map((section) => {
               const anchor = toSectionAnchor(section.name);
               return <a key={anchor} href={`#${anchor}`} className={anchor === active ? 'is-active' : undefined} aria-current={anchor === active ? 'true' : undefined}>{section.name}</a>;
@@ -71,8 +72,8 @@ function MenuBody(): ReactNode {
       </div>
       <main className="table-menu-main">
         {showcase.status !== 'ready' ? <ShowcaseState state={showcase} /> : null}
-        {showcase.status === 'ready' && allSections.length === 0 ? <p className="table-menu-empty">O cardápio ainda não foi publicado.</p> : null}
-        {showcase.status === 'ready' && allSections.length > 0 && sections.length === 0 ? <p className="table-menu-empty" role="status">Nenhum prato encontrado para “{query}”.</p> : null}
+        {showcase.status === 'ready' && allSections.length === 0 ? <p className="table-menu-empty">{t('menu.notPublished')}</p> : null}
+        {showcase.status === 'ready' && allSections.length > 0 && sections.length === 0 ? <p className="table-menu-empty" role="status">{t('menu.noResults', { query })}</p> : null}
         {sections.map((section) => (
           <section key={section.name} id={toSectionAnchor(section.name)} className="table-menu-section" aria-labelledby={`${toSectionAnchor(section.name)}-title`}>
             <h2 id={`${toSectionAnchor(section.name)}-title`}>{section.name}</h2>
@@ -82,8 +83,8 @@ function MenuBody(): ReactNode {
       </main>
       <footer className="table-menu-footer">
         {isTableBookingPublic
-          ? <button type="button" className="btn btn-primary" onClick={openTable}><Icon name="utensils" />Fazer pedido antecipado</button>
-          : <Link className="btn btn-primary" to="/conta"><Icon name="user" />Hospedado aqui? Peça suas refeições na Área do hóspede</Link>}
+          ? <button type="button" className="btn btn-primary" onClick={openTable}><Icon name="utensils" />{t('menu.advanceOrder')}</button>
+          : <Link className="btn btn-primary" to="/conta"><Icon name="user" />{t('menu.stayingHere')}</Link>}
         {whatsAppUrl !== undefined && <a className="btn btn-ghost" href={whatsAppUrl} target="_blank" rel="noreferrer"><BrandIcon brand="whatsapp" className="icon-lg" />WhatsApp</a>}
       </footer>
       {isNoticeOpen && menuNotice?.isEnabled === true && <MenuNoticeDialog notice={menuNotice} onClose={() => setIsNoticeOpen(false)} />}

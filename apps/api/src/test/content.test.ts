@@ -100,6 +100,8 @@ describe('T2b.5 news (content-module)', () => {
     const xml = await sitemap?.text();
     expect(xml).toContain(`/novidades/${published.shortId}-${published.slug}`);
     expect(xml).toContain('/novidades</loc>');
+    expect(xml).toContain('/en/novidades</loc>');
+    expect(xml).toContain('/zh/cardapio</loc>');
     expect(xml).not.toContain(draft.slug);
 
     const importer = await createTenantPackImporter({ database, environment });

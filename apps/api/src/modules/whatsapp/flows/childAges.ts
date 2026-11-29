@@ -1,14 +1,15 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { describeAgeList, MAXIMUM_CHILD_AGE } from '@/shared/booking/party';
+import { botBookingTranslate } from '@/modules/bot/shared/botSummaryText';
 
 export type ParsedChildAges =
   | { readonly isValid: true; readonly ages: number[]; readonly months: (number | null)[] }
   | { readonly isValid: false; readonly reason: 'count' | 'range' };
 
 const MONTHS_PER_YEAR = 12;
-const NONE_PATTERN = /^\s*(nenhum[ao]?|nao|zero|sem|0)\s*$/;
-const NUMBER_WORDS: Readonly<Record<string, number>> = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4 };
-const AGE_TOKEN = /(\d{1,3})\s*(mes(?:es)?)?|\b(bebe|recem[- ]?nascid[oa])\b/g;
+const NONE_PATTERN = /^\s*(nenhum[ao]?|nao|zero|sem|0|none|no|nobody|ninguno|ninguna|nadie|sin ninos|没有|无)\s*$/;
+const NUMBER_WORDS: Readonly<Record<string, number>> = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, one: 1, two: 2, three: 3, four: 4, uno: 1, dos: 2, cuatro: 4 };
+const AGE_TOKEN = /(\d{1,3})\s*(mes(?:es)?|months?|个月)?|\b(bebe|baby|recem[- ]?nascid[oa])\b/g;
 
 function stripAccents(text: string): string {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -40,5 +41,5 @@ export function parseChildAges(params: { readonly text: string; readonly expecte
 }
 
 export function describeAges(ages: readonly number[], months: readonly (number | null)[] = []): string {
-  return describeAgeList(ages, months);
+  return describeAgeList(ages, months, botBookingTranslate());
 }

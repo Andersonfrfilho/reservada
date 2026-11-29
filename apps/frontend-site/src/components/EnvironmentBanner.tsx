@@ -2,14 +2,14 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
 import { useSite } from '../context/SiteContext';
+import { t } from '../i18n/messages';
 
-const BANNER_TEXT = '🚧 Ambiente de homologação — dados de teste';
 const OFFSET_PROPERTY = '--environment-banner-height';
 
 // Shown on every deploy that is not production; it pushes the page down and keeps the sticky headers below it.
 export function EnvironmentBanner(): ReactNode {
   const state = useSite();
-  const text = state.status === 'ready' && state.environment !== 'production' ? BANNER_TEXT : undefined;
+  const text = state.status === 'ready' && state.environment !== 'production' ? t('site.environmentBanner') : undefined;
   const bannerRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {

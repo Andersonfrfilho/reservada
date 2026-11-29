@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { parseIsoDate } from './birthday';
+import { translateBookingPortuguese, type BookingTranslate } from './bookingText';
 import { GENDERS, MAXIMUM_LOVES_NOTE, MAXIMUM_OCCASION_NOTE, OCCASION_KIND, OCCASION_KINDS, OCCASION_KINDS_WITHOUT_NOTE, type Gender, type OccasionKind } from './welcomeOptions';
 
 // The optional welcome-surprise answers of a form; '' = not informed.
@@ -29,13 +30,13 @@ export function isOccasionValue(value: string): value is OccasionKind {
   return OCCASION_KINDS.includes(value as OccasionKind);
 }
 
-export function validateWelcome(welcome: WelcomeDraft): WelcomeErrors {
+export function validateWelcome(welcome: WelcomeDraft, translate: BookingTranslate = translateBookingPortuguese): WelcomeErrors {
   const errors: { -readonly [Key in keyof WelcomeErrors]: string } = {};
-  if (welcome.bookerBirthDate !== '' && parseIsoDate(welcome.bookerBirthDate) === undefined) errors.bookerBirthDate = 'Data de nascimento inválida.';
-  if (welcome.occasionKind === OCCASION_KIND.OTHER && welcome.occasionNote.trim() === '') errors.occasionNote = 'Conte qual é a ocasião.';
-  if (welcome.occasionNote.trim().length > MAXIMUM_OCCASION_NOTE) errors.occasionNote = `Até ${MAXIMUM_OCCASION_NOTE} caracteres.`;
-  if (welcome.occasionDate !== '' && !ISO_DATE.test(welcome.occasionDate)) errors.occasionDate = 'Data inválida.';
-  if (welcome.lovesNote.trim().length > MAXIMUM_LOVES_NOTE) errors.lovesNote = `Até ${MAXIMUM_LOVES_NOTE} caracteres.`;
+  if (welcome.bookerBirthDate !== '' && parseIsoDate(welcome.bookerBirthDate) === undefined) errors.bookerBirthDate = translate('stay.form.welcomeBirthDateInvalid');
+  if (welcome.occasionKind === OCCASION_KIND.OTHER && welcome.occasionNote.trim() === '') errors.occasionNote = translate('stay.form.welcomeOccasionRequired');
+  if (welcome.occasionNote.trim().length > MAXIMUM_OCCASION_NOTE) errors.occasionNote = translate('stay.form.welcomeNoteTooLong', { maximum: MAXIMUM_OCCASION_NOTE });
+  if (welcome.occasionDate !== '' && !ISO_DATE.test(welcome.occasionDate)) errors.occasionDate = translate('stay.form.welcomeDateInvalid');
+  if (welcome.lovesNote.trim().length > MAXIMUM_LOVES_NOTE) errors.lovesNote = translate('stay.form.welcomeNoteTooLong', { maximum: MAXIMUM_LOVES_NOTE });
   return errors;
 }
 

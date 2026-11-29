@@ -1,0 +1,93 @@
+{
+  "payment": {
+    "agreedWithTeam": "El pago se acuerda con nuestro equipo después de la confirmación."
+  },
+  "packageSummary": {
+    "estimate": "Estimación [[total]]{option}, el equipo confirma el valor",
+    "estimateWithDiscount": "Estimación [[total]]{option}, con {percent}% de descuento [[discounted]], el equipo confirma el valor"
+  },
+  "common": {
+    "close": "Cerrar",
+    "received": "Hemos recibido tu solicitud",
+    "code": "Código",
+    "trackInAccount": "Seguir en Mi cuenta",
+    "done": "Terminar",
+    "dates": "Fechas",
+    "name": "Nombre",
+    "phone": "Teléfono",
+    "email": "Correo electrónico",
+    "message": "Mensaje",
+    "optional": "opcional",
+    "consent": "Acepto que mis datos se usen solo para tramitar este pedido (LGPD, ley brasileña de protección de datos)",
+    "sending": "Enviando…",
+    "sendRequest": "Enviar pedido"
+  },
+  "preReservation": {
+    "sent": "Prerreserva enviada. El equipo confirma la fecha y el valor, y tú sigues el estado en el Área del huésped; no se ha realizado ningún pago.",
+    "sentFor": "Prerreserva de {title} enviada. El equipo confirma la fecha y el valor, y tú sigues el estado en el Área del huésped; no se ha realizado ningún pago.",
+    "notSure": "Aún no lo sé",
+    "groupLodging": "Alojamiento",
+    "groupEvents": "Eventos",
+    "title": "Reservar",
+    "titleEvent": "Reservar la fecha del evento",
+    "fallbackTitle": "Solicitud de reserva",
+    "intro": "Es una solicitud de prerreserva: el equipo confirma la fecha y el valor, y el estado aparece en tu Área del huésped. Aquí no se realiza ningún pago.",
+    "package": "Paquete",
+    "eventDate": "Fecha del evento",
+    "option": "Opción",
+    "bringingPet": "Llevaré mascota",
+    "cpfHint": "para seguir tu reserva (CPF es el documento fiscal brasileño)"
+  },
+  "quote": {
+    "title": "Pedir presupuesto",
+    "protocol": "Protocolo",
+    "sent": "Solicitud de presupuesto. El equipo responde por el contacto que dejaste.",
+    "sentFor": "Solicitud de presupuesto para [[title]]. El equipo responde por el contacto que dejaste.",
+    "fallbackTitle": "Presupuesto",
+    "intro": "Cuéntanos cuándo y para cuántas personas: el equipo responde con el valor por el contacto que dejes.",
+    "eventDates": "Fecha (y hasta, si dura más de un día)"
+  },
+  "reschedule": {
+    "chooseDayAndTime": "Elige el día y la hora.",
+    "chooseCheckInOut": "Elige la entrada y la salida.",
+    "title": "Cambiar la fecha",
+    "loading": "Cargando…",
+    "changed": "Fecha cambiada",
+    "changedNote": "Reserva {code} con la nueva fecha. El equipo fue avisado y el estado sigue igual. {usage}.",
+    "rules": "Cambio {deadline} · [[usage]]. Solo para fechas libres, con las mismas personas.",
+    "changing": "Cambiando…",
+    "confirm": "Confirmar cambio",
+    "now": "Ahora: [[value]]",
+    "newDates": "Nuevas fechas",
+    "newDay": "Nuevo día",
+    "dateAtTime": "{date} a las {time}",
+    "chooseDayFirst": "Elige primero el día"
+  },
+  "visit": {
+    "noPreference": "Sin preferencia",
+    "title": "Programar una visita",
+    "received": "Hemos recibido tu solicitud de visita",
+    "sentNote": "El equipo responde por el teléfono que dejaste para acordar el día y la hora.",
+    "intro": "Cuéntanos la fecha que imaginas y cómo será el evento: el equipo acuerda una visita al espacio.",
+    "eventDate": "Fecha deseada para el evento",
+    "guests": "Número de invitados",
+    "occasion": "Ocasión",
+    "occasionNote": "¿Qué ocasión?",
+    "visitDate": "Día preferido para la visita (opcional)",
+    "visitTime": "Hora preferida (opcional)"
+  },
+  "stayOrder": {
+    "chooseDish": "Elige al menos un plato.",
+    "title": "Pedir platos",
+    "sent": "Pedido enviado",
+    "order": "Pedido",
+    "when": "{date} a las {time}.",
+    "linked": "Vinculado a tu estadía {code}. Los platos se pagan en el lugar.",
+    "intro": "Adelanta los platos de un día de tu estadía ({code}). Pagas en el restaurante.",
+    "chooseTime": "Elige la hora",
+    "fewerPeople": "Menos personas",
+    "morePeople": "Más personas",
+    "minimumAge": "Uno de los platos es solo para mayores de {age} años: necesitamos comprobar la edad.",
+    "total": "Total"
+  }
+}

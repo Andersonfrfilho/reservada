@@ -65,9 +65,11 @@ import { MailService } from '@/modules/mail/mail.service';
 import { buildMessageHistoryRoutes } from '@/modules/mail/messageHistory.routes';
 import { MessageHistoryService } from '@/modules/mail/messageHistory.service';
 import { buildTemplateDefinitions } from '@/modules/notification/templateDefinitions';
+import { TEMPLATE_LOCALE } from '@/modules/notification/templates.constant';
 import { registerVisitNotifications } from '@/modules/visits/visitNotifications';
 import { registerMailEvents } from '@/modules/mail/mailEvents';
 import { MailJobs } from '@/modules/mail/mailJobs';
+import { describePriceFrom } from '@/modules/mail/mailText';
 import { staffMailBridge } from '@/modules/mail/staffMailBridge';
 import { MAIL_TEMPLATE_KEY } from '@/modules/mail/mail.constant';
 import { DELETION_RESPONSE_DAYS } from '@/modules/legal/legal.constant';
@@ -91,7 +93,7 @@ import type { EmailDriverPort, PushDriverPort } from '@adatechnology/notificatio
 import { selectPushDriver } from '@/modules/notification/pushDriver';
 import { buildNotificationHttp, createReservadaNotificationModule, ensureBotTemplates, type DeliveryExhaustedEvent } from '@/modules/notification/notificationModule';
 import { createNotificationRuntime, type NotificationRuntime } from '@/modules/notification/notificationRuntime';
-import { createPostgresDeliveryQueue } from '@/modules/notification/postgresDeliveryQueue';
+import { createDeliveryQueue } from '@/modules/notification/deliveryQueue';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { SiteBookingsService } from '@/modules/reservations/siteBookings.service';
 import { DataDeletionService } from '@/modules/guests/dataDeletion.service';
@@ -108,6 +110,11 @@ import { ReservationBillingService } from '@/modules/reservations/reservationBil
 import { ReservationRescheduleService } from '@/modules/reservations/reservationReschedule.service';
 import { buildReservationsRoutes } from '@/modules/reservations/reservations.routes';
 import { VisitsService } from '@/modules/visits/visits.service';
+import { createTranslationProvider } from '@/modules/translations/translationProvider';
+import { buildTranslationsRoutes } from '@/modules/translations/translations.routes';
+import { TranslationsService } from '@/modules/translations/translations.service';
+import { lookupFor } from '@/modules/translations/publicTranslations';
+import type { SiteLocale } from '@/shared/i18n/siteLocales';
 import { buildVisitsRoutes } from '@/modules/visits/visits.routes';
 import { SuggestionRulesService } from '@/modules/suggestions/suggestionRules.service';
 import { buildSuggestionsRoutes } from '@/modules/suggestions/suggestions.routes';
@@ -186,7 +193,8 @@ export type Application = {
     // Privacy, terms and data-deletion pages: the static handler prerenders them into the site's HTML.
     readonly legalPagesService: LegalPagesService;
     // The same payloads the public routes answer (site-config, site, showcase), for the static handler to write into the page.
-    readonly loadSiteBootstrap: (tenant: Tenant) => Promise<SiteBootstrap>;
+    readonly loadSiteBootstrap: (tenant: Tenant, locale?: SiteLocale) => Promise<SiteBootstrap>;
+    readonly translationsService: TranslationsService;
   };
 };
 
@@ -204,7 +212,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const certificateService = new CertificateService(database, createCertificateVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), (tenantId) => companyService.findTaxId(tenantId), params.now);
   const botSettings = new BotSettingsService(database);
   const pushDriver = params.pushDriver ?? selectPushDriver(environment);
-  const deliveryQueue = createPostgresDeliveryQueue({ database });
+  const deliveryQueue = createDeliveryQueue({ database });
   // The notifier needs the module and the module's alert needs the notifier: the hook only runs after both exist.
   let notifyDeliveryExhausted: ((event: DeliveryExhaustedEvent) => void) | undefined;
   const notification = createReservadaNotificationModule({ database, environment, queue: deliveryQueue, onDeliveryExhausted: (event) => notifyDeliveryExhausted?.(event), emailDriver: params.emailProvider ? withEnvironmentMark(params.emailProvider, resolveAppEnvironment(environment)) : selectEmailDriver({ environment, appEnvironment: resolveAppEnvironment(environment), database, tenants: tenantsService }), ...(pushDriver ? { pushDriver } : {}) });
@@ -219,7 +227,8 @@ export function createApplication(params: CreateApplicationParams): Application 
   const addonsService = new AddonsService(catalog);
   const resourcesService = new BookableResourcesService(database);
   const menuItemsService = new MenuItemsService(catalog);
-  const catalogDependencies = { tenantsService, packagesService, addonsService, menuItemsService, resourcesService };
+  const translationsService = new TranslationsService(database);
+  const catalogDependencies = { tenantsService, packagesService, addonsService, menuItemsService, resourcesService, translations: translationsService };
   const advanceOrdersService = new AdvanceOrdersService(database, realtimeHub);
   const mediaStore = new DatabaseTenantMediaStore(database);
   const sitePhotosService = new SitePhotosService(tenantsService, mediaStore, new DatabaseMediaVersionsStore(database));
@@ -253,9 +262,9 @@ export function createApplication(params: CreateApplicationParams): Application 
       if ((await menuItemsService.list({ tenantId, onlyAvailable: true })).length === 0) return undefined;
       return botTexts.renderBotText({ tenantId, key: 'meals_offer', variables: { menuUrl, guestAreaUrl } });
     },
-    describePackagePrice: async ({ tenantId, packageId }) => {
+    describePackagePrice: async ({ tenantId, packageId, locale }) => {
       const found = await packagesService.findById({ tenantId, packageId });
-      return found.priceCents === null ? undefined : `a partir de ${formatMoney(found.priceCents)}${found.priceNote ? ` ${found.priceNote}` : ''}`;
+      return found.priceCents === null ? undefined : describePriceFrom({ price: `${formatMoney(found.priceCents)}${found.priceNote ? ` ${found.priceNote}` : ''}`, locale });
     },
   });
   const legalPagesService = new LegalPagesService(tenantsService, companyService, { publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });
@@ -334,13 +343,17 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildBirthdaySuggestionsRoutes({ tenantsService }),
     ...buildSuggestionsRoutes({ suggestions }),
     ...buildVisitsRoutes({ visits: visitsService, tenantsService }),
-    ...buildStayRulesRoutes({ stayRules, packagesService, tenantsService, ...(params.now ? { now: params.now } : {}) }),
+    ...buildTranslationsRoutes({
+      translations: translationsService, tenantsService, provider: createTranslationProvider(environment.TRANSLATION_PROVIDER),
+      sources: { packagesService, menuItemsService, addonsService, botSettings, stayRules },
+    }),
+    ...buildStayRulesRoutes({ stayRules, packagesService, tenantsService, translations: translationsService, ...(params.now ? { now: params.now } : {}) }),
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildPackageRulesRoutes({ packagesService, resourcesService }),
     ...buildAddonsRoutes({ addonsService }),
     ...buildWelcomeStickerRoutes({ welcomeSticker }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
-    ...buildTenantsRoutes({ tenantsService, packagesService, sitePhotosService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL }),
+    ...buildTenantsRoutes({ tenantsService, packagesService, sitePhotosService, translations: translationsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL }),
     ...buildCompanyRoutes({ companyService, certificateService }),
     ...buildMediaRoutes({ tenantsService, mediaStore }),
     ...buildPhotosRoutes({ sitePhotosService }),
@@ -351,10 +364,10 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildCustomerRecordRoutes({ database, customers }),
     ...buildCustomerActivityRoutes({ database, customers, sync: customersSync }),
     ...buildMailRoutes({ database, environment, tenantsService, mediaStore, packagesService }),
-    ...buildMessageHistoryRoutes({ database, mail, history: messageHistory, templateLabels: new Map(buildTemplateDefinitions().map((definition) => [definition.key, definition.label])) }),
+    ...buildMessageHistoryRoutes({ database, mail, history: messageHistory, templateLabels: new Map(buildTemplateDefinitions().filter((definition) => definition.locale === TEMPLATE_LOCALE).map((definition) => [definition.key, definition.label])) }),
     ...buildStaffPasswordResetRoutes({ userModule, tenantsService, environment }),
     ...buildCampaignsRoutes({ campaigns, tenantsService }),
-    ...buildLegalRoutes({ legalPagesService, tenantsService }),
+    ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
     ...buildGuestsRoutes({ suggestions, campaigns, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
@@ -383,17 +396,19 @@ export function createApplication(params: CreateApplicationParams): Application 
     await botFlows.seed(tenant.id);
     await customersSync.backfill(tenant.id);
   }
-  const loadSiteBootstrap = async (tenant: Tenant): Promise<SiteBootstrap> => {
+  // The first byte carries the payloads in the page's language (the path's), exactly as the public routes answer with ?lang=.
+  const loadSiteBootstrap = async (tenant: Tenant, locale: SiteLocale = 'pt-BR'): Promise<SiteBootstrap> => {
+    const lookup = await lookupFor({ translations: translationsService, tenantId: tenant.id, locale });
     const [site, showcase] = await Promise.all([
-      buildPublicSitePayload({ tenant, packagesService, sitePhotosService, publicEnvironment: toPublicEnvironment(resolveAppEnvironment(environment)) }),
+      buildPublicSitePayload({ tenant, packagesService, sitePhotosService, publicEnvironment: toPublicEnvironment(resolveAppEnvironment(environment)), lookup }),
       // The showcase only refines the first paint: without it the page still opens with the company identity.
-      buildShowcasePayload({ tenant, dependencies: catalogDependencies }).catch(() => undefined),
+      buildShowcasePayload({ tenant, dependencies: catalogDependencies, lookup }).catch(() => undefined),
     ]);
     const config = buildSiteConfigPayload({ defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL });
     return { config, site, ...(showcase ? { showcase } : {}) };
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

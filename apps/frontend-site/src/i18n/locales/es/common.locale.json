@@ -1,0 +1,37 @@
+{
+  "back": "Volver",
+  "sending": "Enviando…",
+  "saving": "Guardando…",
+  "name": "Nombre",
+  "email": "Correo electrónico",
+  "phone": "Teléfono",
+  "cpf": "CPF (ID fiscal de Brasil)",
+  "password": "Contraseña",
+  "newPassword": "Nueva contraseña",
+  "currentPassword": "Contraseña actual",
+  "confirmed": "Confirmado",
+  "pending": "Pendiente",
+  "validation": {
+    "name": "Indica tu nombre.",
+    "phone": "Indica el teléfono con código de área.",
+    "cpf": "Indica un CPF válido.",
+    "email": "Indica un correo electrónico válido.",
+    "passwordLength": "La contraseña necesita al menos {minimum} caracteres."
+  },
+  "errors": {
+    "generic": "No pudimos completar la acción ahora. Inténtalo de nuevo en unos instantes.",
+    "NETWORK_ERROR": "Sin conexión con el servidor. Revisa tu internet.",
+    "tooManyAttempts": "Demasiados intentos. Espera un poco e inténtalo de nuevo.",
+    "INVALID_CREDENTIALS": "El correo, el teléfono o la contraseña no coinciden.",
+    "GUEST_PASSWORD_SETUP_REQUIRED": "Crea tu contraseña para continuar. Confirmaremos tu CPF una sola vez.",
+    "GUEST_EMAIL_ALREADY_USED": "Este correo ya tiene cuenta. Inicia sesión con tu contraseña o usa \"Olvidé mi contraseña\".",
+    "INVALID_OR_EXPIRED_LINK": "Este enlace ya no es válido. Solicita uno nuevo.",
+    "CURRENT_PASSWORD_INVALID": "La contraseña actual no coincide.",
+    "GUEST_PHONE_ALREADY_USED": "Este teléfono ya está en otra cuenta.",
+    "PHONE_INVALID": "Indica un celular con código de área, p. ej.: (11) 99999-0000",
+    "VERIFICATION_CODE_INVALID": "Este código ya no es válido. Solicita uno nuevo.",
+    "GUEST_ACTIVATION_REQUIRED": "Confirma tu correo y tu celular para hacer esto. El paso está en la parte superior de tu cuenta."
+  },
+  "priceOnRequest": "Consultar precio",
+  "timeRange": "{opensAt} a {closesAt}"
+}

@@ -1,0 +1,41 @@
+{
+  "offerLine": "de [[from]] por [[to]]",
+  "offer": {
+    "periodRange": "de {from} a {to}",
+    "periodUntil": "até {date}",
+    "periodFrom": "a partir de {date}",
+    "automatic": "desconto aplicado na reserva",
+    "withCoupon": "com o seu cupom, na reserva"
+  },
+  "strip": {
+    "label": "Cupom de desconto",
+    "earn": "Ganhe {percent}% de desconto",
+    "onBooking": "{percent}% de desconto na reserva",
+    "until": "até {date}"
+  },
+  "coupon": {
+    "label": "Cupom de desconto",
+    "optional": "opcional",
+    "checking": "Conferindo…",
+    "apply": "Aplicar",
+    "applied": "Cupom aplicado: {percent}% de desconto. A equipe confirma o valor final."
+  },
+  "dialog": {
+    "validUntil": "Vale até {date}.",
+    "outcomeCreated": "Também enviamos o cupom para o seu e-mail.",
+    "outcomeExisting": "Este contato já estava cadastrado: o cupom foi enviado para o e-mail do primeiro pedido.",
+    "close": "Fechar",
+    "yourCoupon": "Seu cupom de {percent}% de desconto",
+    "alreadyRequested": "Você já pediu este cupom",
+    "copied": "Copiado",
+    "copyCode": "Copiar código",
+    "useCode": "Digite o código no pedido de reserva ou de orçamento; a equipe confirma o valor final.",
+    "done": "Concluir",
+    "name": "Nome",
+    "whatsApp": "WhatsApp",
+    "email": "E-mail",
+    "consent": "Aceito receber o cupom e que meus dados sejam usados só para esta campanha e para falar com você (LGPD)",
+    "sending": "Enviando…",
+    "submit": "Quero meu cupom"
+  }
+}

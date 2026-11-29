@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { PublicCampaign } from '../api/types';
-import { formatDate } from '../lib/format';
+import { formatIsoDay } from '../i18n/formatters';
+import { t } from '../i18n/messages';
 
 export type CampaignOfferLine = {
   readonly percent: number;
@@ -16,9 +17,9 @@ export function discountedCents(params: { readonly priceCents: number; readonly 
 }
 
 function describePeriod(campaign: PublicCampaign): string {
-  if (campaign.validFrom !== null && campaign.validTo !== null) return `de ${formatDate(campaign.validFrom)} a ${formatDate(campaign.validTo)}`;
-  if (campaign.validTo !== null) return `até ${formatDate(campaign.validTo)}`;
-  if (campaign.validFrom !== null) return `a partir de ${formatDate(campaign.validFrom)}`;
+  if (campaign.validFrom !== null && campaign.validTo !== null) return t('campaign.offer.periodRange', { from: formatIsoDay(campaign.validFrom), to: formatIsoDay(campaign.validTo) });
+  if (campaign.validTo !== null) return t('campaign.offer.periodUntil', { date: formatIsoDay(campaign.validTo) });
+  if (campaign.validFrom !== null) return t('campaign.offer.periodFrom', { date: formatIsoDay(campaign.validFrom) });
   return '';
 }
 
@@ -28,6 +29,6 @@ export function buildCampaignOfferLine(params: { readonly campaign: PublicCampai
   if (campaign === undefined || priceCents === undefined || priceCents <= 0) return undefined;
   return {
     percent: campaign.discountPercent, fromCents: priceCents, toCents: discountedCents({ priceCents, discountPercent: campaign.discountPercent }), period: describePeriod(campaign),
-    condition: campaign.isAutomatic ? 'desconto aplicado na reserva' : 'com o seu cupom, na reserva',
+    condition: t(campaign.isAutomatic ? 'campaign.offer.automatic' : 'campaign.offer.withCoupon'),
   };
 }

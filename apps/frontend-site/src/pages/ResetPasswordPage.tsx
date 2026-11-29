@@ -7,6 +7,7 @@ import { publicApi } from '../api/publicApi';
 import { BrandImage } from '../components/BrandImage';
 import { PasswordInput } from '../components/PasswordInput';
 import { useSiteName } from '../context/SiteContext';
+import { t } from '../i18n/messages';
 import { PASSWORD_MINIMUM_LENGTH } from '../lib/passwordStrength';
 import { AdaAttribution } from '../showcase/components/AdaAttribution';
 import { Icon } from '../showcase/components/Icon';
@@ -23,13 +24,13 @@ export function ResetPasswordPage(): ReactNode {
   const [isDone, setIsDone] = useState(false);
 
   useEffect(() => {
-    document.title = `Nova senha — ${siteName}`;
+    document.title = t('account.reset.docTitle', { siteName });
   }, [siteName]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (password.length < PASSWORD_MINIMUM_LENGTH) return setError(`A senha precisa de pelo menos ${PASSWORD_MINIMUM_LENGTH} caracteres.`);
-    if (password !== repeated) return setError('As duas senhas precisam ser iguais.');
+    if (password.length < PASSWORD_MINIMUM_LENGTH) return setError(t('common.validation.passwordLength', { minimum: PASSWORD_MINIMUM_LENGTH }));
+    if (password !== repeated) return setError(t('account.reset.mismatch'));
     setIsSubmitting(true);
     setError(undefined);
     try {
@@ -44,27 +45,27 @@ export function ResetPasswordPage(): ReactNode {
   return (
     <div className="showcase account-page js-motion">
       <header className="account-header">
-        <Link className="account-brand" to="/" aria-label={`Voltar ao site de ${siteName}`}><BrandImage variant="mark" alt="" /><span>{siteName}</span></Link>
+        <Link className="account-brand" to="/" aria-label={t('account.page.backToSite', { siteName })}><BrandImage variant="mark" alt="" /><span>{siteName}</span></Link>
       </header>
       <main className="account-main" id="accountMain">
         <section className="login-card" aria-labelledby="resetTitle">
-          <h1 id="resetTitle">Criar nova senha</h1>
+          <h1 id="resetTitle">{t('account.reset.heading')}</h1>
           {isDone ? (
             <>
-              <p className="empty-note is-success" role="status"><Icon name="check-circle" />Senha alterada. Entre com a nova senha.</p>
-              <Link className="btn btn-primary" to="/conta"><Icon name="log-in" />Entrar</Link>
+              <p className="empty-note is-success" role="status"><Icon name="check-circle" />{t('account.reset.done')}</p>
+              <Link className="btn btn-primary" to="/conta"><Icon name="log-in" />{t('account.auth.login')}</Link>
             </>
           ) : (
             <form className="login-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
-              <PortalField id="reset-password" label="Nova senha" icon="lock" error={undefined}>
+              <PortalField id="reset-password" label={t('common.newPassword')} icon="lock" error={undefined}>
                 <PasswordInput id="reset-password" value={password} onChange={setPassword} autoComplete="new-password" shouldShowStrength />
               </PortalField>
-              <PortalField id="reset-repeat" label="Repita a senha" icon="lock" error={undefined}>
+              <PortalField id="reset-repeat" label={t('account.reset.repeat')} icon="lock" error={undefined}>
                 <PasswordInput id="reset-repeat" value={repeated} onChange={setRepeated} autoComplete="new-password" />
               </PortalField>
               {error !== undefined && <p className="empty-note" role="alert"><Icon name="x-circle" />{error}</p>}
               <button id="reset-submit" type="submit" className="btn btn-primary" disabled={isSubmitting || token === ''}>
-                <Icon name="check" />{isSubmitting ? 'Salvando…' : 'Salvar nova senha'}
+                <Icon name="check" />{isSubmitting ? t('common.saving') : t('account.reset.save')}
               </button>
             </form>
           )}

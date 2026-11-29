@@ -6,6 +6,7 @@ import { AmbientSoundToggle } from "../../ambient/AmbientSoundToggle";
 import { CampaignProvider } from "../../campaign/CampaignContext";
 import { CampaignStrip } from "../../campaign/CampaignStrip";
 import { SiteOverlays } from "../../components/SiteOverlays";
+import { t } from "../../i18n/messages";
 import { BookingProvider } from "../BookingContext";
 import { useRevealOnScroll } from "../hooks/useRevealOnScroll";
 import { useScrollToHash } from "../hooks/useScrollToHash";
@@ -24,7 +25,7 @@ export function ShowcaseLayout(): ReactNode {
     <CampaignProvider>
       <BookingProvider>
       <a className="skip-link" href="#conteudo">
-        Ir para o conteúdo
+        {t("showcase.layout.skipToContent")}
       </a>
       <div className="site-frame">
         <div className="showcase js-motion site-frame-body" ref={rootRef}>

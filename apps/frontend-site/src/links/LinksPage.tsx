@@ -10,12 +10,13 @@ import { ColorModeToggle } from '../components/ColorModeToggle';
 import { useSiteIdentity } from '../context/SiteContext';
 import { AdaAttribution } from '../showcase/components/AdaAttribution';
 import '../styles/links.css';
+import { CURRENT_LOCALE } from '../i18n/currentLocale';
+import { LanguageSwitcher } from '../i18n/LanguageSwitcher';
+import { t } from '../i18n/messages';
 import { linksPublicApi } from './linksApi';
 import { resolveLinksLocale } from './linksLocale';
 
 type LinksState = { readonly status: 'loading' } | { readonly status: 'ready'; readonly links: PublicHubLink[] } | { readonly status: 'error' };
-
-const LOAD_ERROR = 'Não foi possível carregar os links. Atualize a página para tentar de novo.';
 
 function renderSiteLink({ href, className, onClick, children }: RenderLinkParams): ReactNode {
   return <Link to={href} className={className} onClick={onClick}>{children}</Link>;
@@ -25,11 +26,11 @@ function renderSiteLink({ href, className, onClick, children }: RenderLinkParams
 export function LinksPage(): ReactNode {
   const { name, tagline } = useSiteIdentity();
   const { search } = useLocation();
-  const locale = resolveLinksLocale({ search, documentLanguage: document.documentElement.lang });
+  const locale = resolveLinksLocale({ search, pageLocale: CURRENT_LOCALE });
   const [state, setState] = useState<LinksState>({ status: 'loading' });
 
   useEffect(() => {
-    document.title = `Links — ${name}`;
+    document.title = t('links.documentTitle', { siteName: name });
   }, [name]);
 
   useEffect(() => {
@@ -42,7 +43,7 @@ export function LinksPage(): ReactNode {
     };
   }, [locale]);
 
-  const header = <LinkHubHeader logo={<BrandImage variant="mark" alt={name} />} name={name} {...(tagline ? { tagline } : {})} actions={<ColorModeToggle />} />;
+  const header = <LinkHubHeader logo={<BrandImage variant="mark" alt={name} />} name={name} {...(tagline ? { tagline } : {})} actions={<><LanguageSwitcher id="links-language" /><ColorModeToggle /></>} />;
   const footer = <footer className="links-footer"><AdaAttribution /></footer>;
 
   return (
@@ -50,7 +51,7 @@ export function LinksPage(): ReactNode {
       {state.status === 'ready' ? (
         <LinkHubPage links={state.links} header={header} footer={footer} labels={linkHubPublicLabelsFor(locale)} renderLink={renderSiteLink} onLinkClick={(link) => linksPublicApi.recordClick(link.id)} />
       ) : (
-        <LinkHubPage links={[]} header={header} footer={footer} labels={{ ...linkHubPublicLabelsFor(locale), empty: state.status === 'error' ? LOAD_ERROR : '' }} />
+        <LinkHubPage links={[]} header={header} footer={footer} labels={{ ...linkHubPublicLabelsFor(locale), empty: state.status === 'error' ? t('links.loadError') : '' }} />
       )}
     </div>
   );

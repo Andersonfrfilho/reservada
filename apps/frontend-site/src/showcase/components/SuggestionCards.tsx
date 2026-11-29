@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 
 import type { GuestSuggestion } from '../../api/types';
+import { t } from '../../i18n/messages';
 import { Icon } from './Icon';
 
 import '../../styles/offers.css';
@@ -32,13 +33,13 @@ export function SuggestionCards({ title, suggestions, chosenAddonIds, onAddAddon
                 {addon !== undefined && addon.description !== '' && <p>{addon.description}</p>}
                 {coupon !== undefined && <span className="suggestion-card-meta">{coupon.discountLabel}</span>}
                 {coupon !== undefined && coupon.text !== '' && <p>{coupon.text}</p>}
-                {coupon?.code && <p className="suggestion-code">Cupom: <code>{coupon.code}</code></p>}
+                {coupon?.code && <p className="suggestion-code">{t('offers.suggestions.coupon')} <code>{coupon.code}</code></p>}
               </div>
-              {addon !== undefined && isChosen && <span className="suggestion-card-state"><Icon name="check-circle" />No seu pedido</span>}
+              {addon !== undefined && isChosen && <span className="suggestion-card-state"><Icon name="check-circle" />{t('offers.suggestions.inYourOrder')}</span>}
               {addon !== undefined && !isChosen && onAddAddon !== undefined && (
-                <button type="button" className="btn btn-ghost" aria-busy={isBusy} disabled={isBusy} onClick={() => onAddAddon(addon.id)}><Icon name="check" /><span>Adicionar</span></button>
+                <button type="button" className="btn btn-ghost" aria-busy={isBusy} disabled={isBusy} onClick={() => onAddAddon(addon.id)}><Icon name="check" /><span>{t('offers.suggestions.add')}</span></button>
               )}
-              {coupon?.code && onUseCoupon !== undefined && <button type="button" className="btn btn-ghost" onClick={() => onUseCoupon(coupon.code ?? '')}><Icon name="check" /><span>Usar cupom</span></button>}
+              {coupon?.code && onUseCoupon !== undefined && <button type="button" className="btn btn-ghost" onClick={() => onUseCoupon(coupon.code ?? '')}><Icon name="check" /><span>{t('offers.suggestions.useCoupon')}</span></button>}
             </li>
           );
         })}

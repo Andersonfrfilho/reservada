@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useState, type ReactNode } from 'react';
 
+import { t } from '../i18n/messages';
 import { Icon } from '../showcase/components/Icon';
 import { ForgotPasswordForm } from './ForgotPasswordForm';
 import { LoginForm } from './LoginForm';
@@ -20,14 +21,14 @@ export function AuthTabs(): ReactNode {
   }
 
   return (
-    <div className="auth-box" aria-label="Acesso à conta">
+    <div className="auth-box" aria-label={t('account.auth.ariaLabel')}>
       {hasTabs && (
-        <div className="tabs auth-tabs" role="tablist" aria-label="Entrar ou criar conta">
+        <div className="tabs auth-tabs" role="tablist" aria-label={t('account.auth.tabsLabel')}>
           <button type="button" role="tab" id="tab-login" aria-selected={mode === 'login'} aria-controls="panel-auth" onClick={() => setMode('login')}>
-            <Icon name="log-in" /><span>Entrar</span>
+            <Icon name="log-in" /><span>{t('account.auth.login')}</span>
           </button>
           <button type="button" role="tab" id="tab-register" aria-selected={mode === 'register'} aria-controls="panel-auth" onClick={() => setMode('register')}>
-            <Icon name="user" /><span>Criar conta</span>
+            <Icon name="user" /><span>{t('account.auth.register')}</span>
           </button>
         </div>
       )}

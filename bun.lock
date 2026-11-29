@@ -25,7 +25,7 @@
         "@adatechnology/meta-whatsapp-module": "0.16.0",
         "@adatechnology/module-http": "0.4.0",
         "@adatechnology/notification-contracts": "0.7.0",
-        "@adatechnology/notification-module": "0.8.0",
+        "@adatechnology/notification-module": "0.9.0",
         "@adatechnology/push-provider": "0.2.2",
         "@adatechnology/recipe-contracts": "0.1.0",
         "@adatechnology/recipe-module": "0.1.0",
@@ -172,7 +172,7 @@
 
     "@adatechnology/notification-contracts": ["@adatechnology/notification-contracts@0.7.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-jRebhEAimcRNowItee4ODN5nLciABwnPU8tC+PPXGvngF/v1d8R7Vxtb3eq9akJG6d0jvQhep8lZhxrSjAyOhA=="],
 
-    "@adatechnology/notification-module": ["@adatechnology/notification-module@0.8.0", "", { "dependencies": { "@adatechnology/module-http": "0.3.0", "@adatechnology/notification-contracts": "0.7.0", "zod": "^3.24.1" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <2" } }, "sha512-XM/2LbXePLRWgJ2IyOANb4QyyvFopVOglWx9XU7H9b6njVJmxfRxKrXcoU9vCUt0No2q8VgBtaNutydbz787Nw=="],
+    "@adatechnology/notification-module": ["@adatechnology/notification-module@0.9.0", "", { "dependencies": { "@adatechnology/module-http": "0.4.0", "@adatechnology/notification-contracts": "0.7.0", "zod": "^3.24.1" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <2" } }, "sha512-Epj0omZ2makV7JV/smgmIsjdVj1esdwjMfgpr/0WNBqC6E7ftk0aWfYR2MjE3Te//rTp+BpD2DuO6OFZY29Rwg=="],
 
     "@adatechnology/notification-ui": ["@adatechnology/notification-ui@0.8.0", "", { "dependencies": { "@adatechnology/conversations-ui": "0.23.0", "@adatechnology/notification-client": "0.5.0", "@adatechnology/notification-contracts": "0.6.0", "clsx": "^2.1.1", "lucide-react": "^1.21.0" }, "peerDependencies": { "@tanstack/react-query": "^5", "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-VGI7B04Yqzx2RMYjYrzGEsCxulFmNMfYXHEJyjO8Eh2rebdBQTP5yqkdUcdUPy7m40zBzS1sc9YlyyZG5uejNQ=="],
 
@@ -785,8 +785,6 @@
     "@adatechnology/notification-client/@adatechnology/notification-contracts": ["@adatechnology/notification-contracts@0.6.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-T3zrxyTxl04iuIXabdG+d+XkFpD1JAENRTQZuLL8RmF5gq49MaKfP8Oa/Z8k1GJaE6DOE00XhSwcbq5gpfg24Q=="],
 
     "@adatechnology/notification-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
-
-    "@adatechnology/notification-module/@adatechnology/module-http": ["@adatechnology/module-http@0.3.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-M5x7TU6w3yV2JRVV7gRjhkPzsGfI/HCZ5MRdjgv8mOlV4cQiJwSmu4OwHfIaaXTY3v+gh1MvN78vtXhJ7xsTjA=="],
 
     "@adatechnology/notification-module/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 

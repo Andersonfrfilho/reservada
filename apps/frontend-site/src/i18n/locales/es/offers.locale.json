@@ -1,0 +1,89 @@
+{
+  "pagination": {
+    "label": "Páginas",
+    "previousPage": "Página anterior",
+    "previous": "Anterior",
+    "pageNumber": "Página {number}",
+    "status": "Página {page} de {totalPages}",
+    "nextPage": "Página siguiente",
+    "next": "Siguiente"
+  },
+  "photo": {
+    "unavailable": "Sin foto disponible"
+  },
+  "pillList": {
+    "more": "{count} más: {summary}"
+  },
+  "party": {
+    "monthsOptional": "Meses (opcional)",
+    "monthCount": "{count, plural, one {# mes} other {# meses}}",
+    "age": "Edad",
+    "ageCount": "{count, plural, =0 {Menos de 1 año} one {# año} other {# años}}",
+    "ageCountBaby": "{count, plural, =0 {Menos de 1 año} one {# año} other {# años}} · bebé",
+    "less": "Menos {label}",
+    "more": "Más {label}",
+    "ruleRange": "El paquete admite de {minimum} a {maximum} personas.",
+    "ruleMaximum": "El paquete admite hasta {maximum} personas.",
+    "ruleMinimum": "El paquete requiere al menos {minimum} personas.",
+    "legend": "Quién viene",
+    "adults": "Adultos",
+    "adultsHint": "18 años o más",
+    "children": "Niños",
+    "childrenHint": "Hasta 17 años; de 0 a 2 años es bebé",
+    "babyName": "Bebé {ordinal}",
+    "childName": "Niño {ordinal}",
+    "ageOf": "Edad — {name}",
+    "monthsOf": "Meses — {name}",
+    "needsCrib": "¿Necesita cuna?",
+    "totalPeople": "{count, plural, one {# persona} other {# personas}}",
+    "adultCount": "{count, plural, one {# adulto} other {# adultos}}",
+    "childCount": "{count, plural, one {# niño} other {# niños}}"
+  },
+  "restaurant": {
+    "whatsAppMessage": "¡Hola! Me gustaría saber más sobre el restaurante.",
+    "viewMenu": "Ver carta",
+    "contactUs": "Escríbenos",
+    "menuTitle": "Carta",
+    "menuEmpty": "La carta aún no ha sido publicada.",
+    "accompanies": "Acompañamiento: {items}",
+    "summaryLabel": "Destacados y contacto",
+    "highlights": "Destacados",
+    "hours": "Horarios",
+    "information": "Información"
+  },
+  "seeAll": "Ver todos ({count})",
+  "suggestions": {
+    "title": "Sugerencias para ti",
+    "coupon": "Cupón:",
+    "inYourOrder": "En tu pedido",
+    "add": "Añadir",
+    "useCoupon": "Usar cupón"
+  },
+  "whatsAppAlt": "¿Prefieres WhatsApp?",
+  "whatsAppFab": "Hablar por WhatsApp",
+  "welcome": {
+    "noOccasion": "Ninguna ocasión",
+    "birthdayOwner": "¿De quién es el cumpleaños?",
+    "occasionName": "¿Cuál es la ocasión?",
+    "title": "Sorpresa de bienvenida",
+    "check": "Revisa",
+    "filled": "Completado",
+    "optional": "Opcional",
+    "optionalLower": "opcional",
+    "gender": "Tu género",
+    "birthDate": "Tu fecha de nacimiento",
+    "occasion": "Ocasión especial",
+    "occasionDate": "Fecha de la ocasión (opcional)",
+    "loves": "¿Algo que te encante?",
+    "lovesPlaceholder": "Ej.: vino tinto, chocolate",
+    "occasionKinds": {
+      "birthday": "Cumpleaños",
+      "proposal": "Propuesta de matrimonio",
+      "honeymoon": "Luna de miel / boda",
+      "celebration": "Celebración",
+      "other": "Otro"
+    },
+    "purpose": "Opcional: lo usamos para preparar sorpresas y ofertas personalizadas",
+    "purposeSentence": "Opcional: lo usamos para preparar sorpresas y ofertas personalizadas."
+  }
+}

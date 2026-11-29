@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { buildSlotDrafts, toCompanionBodies, validateDrafts, type CompanionDraft, type CompanionDraftErrors } from '../lib/companionDrafts';
 import { validateParty, type PartyDraft, type PartyErrors, type PartyLimits } from '../lib/party';
 import type { GuestCompanionBody } from '../api/types';
+import { t } from '../i18n/messages';
 import { EMPTY_WELCOME, toWelcomeBody, validateWelcome, type WelcomeBody, type WelcomeDraft, type WelcomeErrors } from '../lib/welcome';
 
 export type PartyCompanionsState = {
@@ -53,9 +54,9 @@ export function usePartyCompanions(initial: PartyDraft): PartyCompanionsState {
   }
 
   function validate(params: { readonly isCompany: boolean; readonly limits?: PartyLimits }): boolean {
-    const foundParty = validateParty({ party, ...(params.limits === undefined ? {} : { limits: params.limits }) });
+    const foundParty = validateParty({ party, translate: t, ...(params.limits === undefined ? {} : { limits: params.limits }) });
     const foundCompanions = validateDrafts({ drafts, isCompany: params.isCompany });
-    const foundWelcome = validateWelcome(welcome);
+    const foundWelcome = validateWelcome(welcome, t);
     setPartyErrors(foundParty);
     setCompanionErrors(foundCompanions);
     setWelcomeErrors(foundWelcome);

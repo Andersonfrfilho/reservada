@@ -1,0 +1,148 @@
+{
+  "addons": {
+    "title": "Extras",
+    "occasionHint": "¿Celebran algo? Elige la ocasión en «Sorpresa de bienvenida» para ver los extras de esa fecha.",
+    "priceNote": "El equipo confirma el valor después de la solicitud; no se cobra nada ahora.",
+    "intro": "Se piden junto con la reserva, con el valor acordado con el equipo.",
+    "occasionNote": "Aparece al elegir la ocasión en el formulario de reserva.",
+    "lineLabel": "Extras:",
+    "separator": ", ",
+    "more": "y {count} más"
+  },
+  "birthDate": {
+    "placeholder": "DD/MM/AAAA"
+  },
+  "common": {
+    "optional": "opcional"
+  },
+  "companions": {
+    "titleAdult": "Acompañante {number} — Adulto",
+    "titleChild": "Niño/a {number} — {age}",
+    "titleBaby": "Bebé {number} — {age}",
+    "document": "Documento (CPF o RG)",
+    "documentStored": "guardado: solo se muestra el final",
+    "documentReplace": "Cambiar",
+    "title": "Quién va contigo",
+    "titleCompany": "datos de todos",
+    "hintCompany": "Reserva de empresa: cada persona necesita nombre y documento, y los adultos, celular.",
+    "hintEmpty": "Complétalo ahora o déjalo para después: puedes completarlo en Mi cuenta hasta la fecha de entrada.",
+    "hintProgress": "{filled} de {total} {filled, plural, one {completado} other {completados}}: puedes completar el resto en Mi cuenta hasta la fecha de entrada.",
+    "chipMissing": "Falta",
+    "chipFilled": "Completado",
+    "chipOptional": "Opcional",
+    "name": "Nombre",
+    "phone": "Celular",
+    "gender": "Género",
+    "birthDate": "Fecha de nacimiento",
+    "diet": "Restricciones alimentarias",
+    "notes": "Observación",
+    "showMore": "Mostrar las otras {count} personas"
+  },
+  "company": {
+    "checking": "Consultando el CNPJ…",
+    "inactive": "Este CNPJ (identificación fiscal de empresas en Brasil) figura con la situación [[status]] en la Receita Federal. Solo las empresas activas pueden reservar a nombre de la empresa.",
+    "foundDetail": "{legalName} · situación {status}",
+    "unavailable": "No pudimos consultar el CNPJ ahora. Indica la razón social abajo; el equipo la verifica después.",
+    "billingLabel": "Reserva a nombre de",
+    "myName": "Mi nombre",
+    "aCompany": "Una empresa",
+    "cnpj": "CNPJ de la empresa (identificación fiscal brasileña)",
+    "legalName": "Razón social",
+    "hint": "En reservas de empresa, todos los acompañantes indican su documento y los adultos, un celular."
+  },
+  "discard": {
+    "title": "¿Cerrar sin enviar?",
+    "text": "Los datos completados en esta reserva se perderán.",
+    "keep": "Seguir editando",
+    "close": "Cerrar sin enviar"
+  },
+  "dates": {
+    "nights": "{count, plural, one {# noche} other {# noches}}",
+    "past": "Fecha pasada",
+    "held": "Ocupado",
+    "today": "Hoy",
+    "holiday": "Feriado: {name}",
+    "dayLabelHoliday": ", feriado: {name}",
+    "dayLabelHeld": ", ocupado",
+    "holidaysOfMonth": "Feriados del mes",
+    "tapCheckIn": "Toca la entrada",
+    "nowCheckOut": "Ahora la salida",
+    "chooseDate": "Elige la fecha",
+    "chooseDates": "Elige las fechas",
+    "dialogSingle": "Elegir la fecha",
+    "dialogRange": "Elegir fechas de entrada y salida",
+    "tabDate": "Fecha",
+    "tabCheckIn": "Entrada",
+    "tabUntil": "Hasta",
+    "tabCheckOut": "Salida",
+    "choose": "Elegir",
+    "previousMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "suggestions": "Sugerencias de fechas",
+    "seasonNotices": "Avisos de temporada",
+    "holidayLegend": "Feriado",
+    "tapDate": "Toca la fecha",
+    "clear": "Limpiar",
+    "done": "Listo"
+  },
+  "dishes": {
+    "ageRule": "Solo para mayores de {age}",
+    "stayingOnly": "Solo para huéspedes",
+    "idle": "Elige el día y la hora para ver los platos que se sirven.",
+    "loading": "Buscando los platos…",
+    "none": "No se sirve ningún plato en ese día y horario.",
+    "notFound": "No se encontró ningún plato. Prueba con otra palabra o categoría.",
+    "quantityOf": "Cantidad de {name}",
+    "less": "Menos {name}",
+    "more": "Más {name}",
+    "noteLabel": "Observación para {name}",
+    "notePlaceholder": "Observación (ej.: sin cebolla)",
+    "total": "Total de los platos [[total]] · se paga en el lugar"
+  },
+  "gender": {
+    "unspecified": "Prefiero no indicarlo",
+    "female": "Femenino",
+    "male": "Masculino",
+    "other": "Otro"
+  },
+  "guests": {
+    "adults": {
+      "label": "Adultos",
+      "hint": "13 años o más",
+      "less": "Menos adultos",
+      "more": "Más adultos"
+    },
+    "children": {
+      "label": "Niños",
+      "hint": "Hasta 12 años",
+      "less": "Menos niños",
+      "more": "Más niños"
+    },
+    "dialog": "Elegir número de huéspedes",
+    "done": "Listo"
+  },
+  "guestDialog": {
+    "title": "Acompañantes y sorpresa",
+    "close": "Cerrar",
+    "loading": "Cargando…",
+    "intro": "Reserva {code}: {party}.",
+    "noOthers": "No hay otras personas además de ti.",
+    "openEach": "Abre a cada persona para completar; todo es opcional.",
+    "companyRule": "Es una reserva de empresa: cada persona necesita documento (los niños también) y los adultos, celular.",
+    "canEdit": "Puedes cambiar la lista hasta la fecha de entrada.",
+    "saved": "Guardado. El equipo ya lo ve.",
+    "save": "Guardar",
+    "saving": "Guardando…"
+  },
+  "offersOptIn": {
+    "label": "Quiero recibir ofertas personalizadas",
+    "hint": "Opcional — usamos los datos que indicaste (como edad y ocasión) solo para sugerirte extras y ofertas que te encajen. Puedes revertirlo cuando quieras, en tu perfil.",
+    "suggestionsTitle": "Pensamos en ti"
+  },
+  "orderSummary": {
+    "empty": "Ningún plato elegido. Pedir con antelación es opcional.",
+    "remove": "Quitar {name}",
+    "total": "Total",
+    "paidOnSite": "se paga en el lugar"
+  }
+}

@@ -22,6 +22,8 @@ export const visitRequests = pgTable(
     visitDate: date('visit_date', { mode: 'string' }),
     visitTime: varchar('visit_time', { length: 5 }),
     message: text('message').notNull().default(''),
+    // The site language the guest used (pt-BR, en, es, zh-CN): guest e-mails go out in it.
+    locale: varchar('locale', { length: 10 }).notNull().default('pt-BR'),
     status: varchar('status', { length: 20 }).notNull().default('pending'),
     statusNote: text('status_note').notNull().default(''),
     privacyAcceptedAt: timestamp('privacy_accepted_at', { withTimezone: true }).notNull(),

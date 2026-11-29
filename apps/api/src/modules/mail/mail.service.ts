@@ -13,7 +13,7 @@ import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { NotFoundError } from '@/shared/errors/AppError';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
-import { WEEKDAY_NAMES, formatIsoDateBr, weekdayOf } from '@/shared/time/dates';
+import type { SiteLocale } from '@/shared/i18n/siteLocales';
 
 import {
   CALENDAR_ATTACHMENT_VARIABLE, LOGO_ATTACHMENT_VARIABLE, LOGO_CONTENT_ID, MAIL_CATEGORY, MAIL_CHANNEL, MAIL_TEMPLATE_KEY, type MailTemplateKey,
@@ -24,6 +24,8 @@ import type { ResendOriginal } from './messageHistory.service';
 import { isDemoPhoneNumber } from './demoRecipients';
 import { findMailAddress } from './mailAddress';
 import { buildMailContact, buildSystemHtmlVariables, safeBrandColor, type MailButton } from './mailLayout';
+import { createMailRecipientResolver } from './mailRecipients';
+import { describeDay, describeDayAtTime, describeDayRange, describeValidUntil, mailTextsOf, toMailLocale } from './mailText';
 
 const logger = createLogger('mail');
 const ACCOUNT_PAGE_PATH = '/conta';
@@ -44,6 +46,7 @@ export type MailSendParams = {
   readonly buttons?: readonly MailButton[];
   readonly dedupeKey: string;
   readonly withCalendarOfReservation?: string;
+  readonly locale?: SiteLocale;
   // Resend of an earlier message: keeps its button and points back to it.
   readonly buttonHtml?: string;
   readonly resentFrom?: string;
@@ -58,48 +61,50 @@ export type MailServiceDependencies = {
   // "a partir de R$ …" of the booked package, when it has a price; best effort.
   // The meals line of the confirmation e-mail (the text edited in Robô → Textos); undefined when the company has no menu.
   readonly describeMealsOffer?: (params: { readonly tenantId: string; readonly menuUrl: string; readonly guestAreaUrl: string }) => Promise<string | undefined>;
-  readonly describePackagePrice?: (params: { readonly tenantId: string; readonly packageId: string }) => Promise<string | undefined>;
+  readonly describePackagePrice?: (params: { readonly tenantId: string; readonly packageId: string; readonly locale: SiteLocale }) => Promise<string | undefined>;
   readonly findLogoMime: (params: { readonly tenantId: string; readonly mediaId: string }) => Promise<string | undefined>;
 };
 
-function describeDay(isoDate: string): string {
-  return `${WEEKDAY_NAMES[weekdayOf(isoDate)]?.slice(0, 3) ?? ''}, ${formatIsoDateBr(isoDate)}`;
-}
-
-export function describeReservationDates(row: { readonly checkIn: string; readonly checkOut: string | null; readonly reservedTime: string | null }): string {
-  if (row.reservedTime) return `${describeDay(row.checkIn)} às ${row.reservedTime}`;
-  return row.checkOut && row.checkOut !== row.checkIn ? `${describeDay(row.checkIn)} a ${describeDay(row.checkOut)}` : describeDay(row.checkIn);
+export function describeReservationDates(row: { readonly checkIn: string; readonly checkOut: string | null; readonly reservedTime: string | null }, locale?: SiteLocale): string {
+  if (row.reservedTime) return describeDayAtTime({ isoDate: row.checkIn, time: row.reservedTime, locale });
+  return row.checkOut && row.checkOut !== row.checkIn ? describeDayRange({ from: row.checkIn, to: row.checkOut, locale }) : describeDay({ isoDate: row.checkIn, locale });
 }
 
 // Sends through the notification module (template, dedupe, preferences, suppression, delivery history); this class only fills the variables.
 export class MailService {
   private readonly ensuredTenants = new Set<string>();
+  private readonly recipients: ReturnType<typeof createMailRecipientResolver>;
 
-  constructor(private readonly dependencies: MailServiceDependencies) {}
+  constructor(private readonly dependencies: MailServiceDependencies) {
+    this.recipients = createMailRecipientResolver(dependencies.database);
+  }
 
-  async sendGuestReservationMail(params: { readonly tenantId: string; readonly reservationId: string; readonly templateKey: MailTemplateKey; readonly extra?: Record<string, string>; readonly dedupeSuffix: string; readonly buttons?: 'location' | 'account' | 'review' }): Promise<void> {
+  async sendGuestReservationMail(params: { readonly tenantId: string; readonly reservationId: string; readonly templateKey: MailTemplateKey; readonly extra?: (locale: SiteLocale) => Record<string, string>; readonly dedupeSuffix: string; readonly buttons?: 'location' | 'account' | 'review' }): Promise<void> {
     await this.safely('guest reservation mail', async () => {
       const [row] = await this.dependencies.database.select().from(reservations).where(and(eq(reservations.id, params.reservationId), eq(reservations.tenantId, params.tenantId)));
       if (!row) throw new NotFoundError('Reserva');
       if (!row.guestEmail || isDemoPhoneNumber(row.guestPhone)) return;
       const tenant = await this.dependencies.tenants.findById(params.tenantId);
+      const locale = await this.localeOf({ tenantId: params.tenantId, recipientId: row.id });
+      const texts = mailTextsOf(locale);
       const settings = tenant.siteSettings;
       const buttons: MailButton[] = [];
       if (params.buttons === 'location' && settings.location?.routeUrl) buttons.push({ label: 'Como chegar', url: settings.location.routeUrl });
       if (params.buttons === 'review' && settings.reviewUrl) buttons.push({ label: 'Avaliar a estadia', url: settings.reviewUrl });
       buttons.push({ label: 'Ver minha conta', url: this.siteUrl(ACCOUNT_PAGE_PATH) });
       const priceFromText = row.packageId && params.templateKey !== MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED
-        ? await this.dependencies.describePackagePrice?.({ tenantId: params.tenantId, packageId: row.packageId }).catch(() => undefined) : undefined;
-      const mealsOfferText = params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED && row.kind === 'lodging'
+        ? await this.dependencies.describePackagePrice?.({ tenantId: params.tenantId, packageId: row.packageId, locale }).catch(() => undefined) : undefined;
+      // The meals line is the company's own text (Robô → Textos), written in Portuguese: other languages leave it out until it has translations.
+      const mealsOfferText = params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED && row.kind === 'lodging' && locale === 'pt-BR'
         ? await this.dependencies.describeMealsOffer?.({ tenantId: params.tenantId, menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) }).catch(() => undefined) : undefined;
       const variables = {
         ...(priceFromText ? { priceFromText } : {}), ...(mealsOfferText ? { mealsOfferText } : {}),
         ...(params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) } : {}),
         guestFirstName: row.guestName.trim().split(/\s+/)[0] ?? row.guestName, guestName: row.guestName, reservationCode: row.code,
-        reservationDates: describeReservationDates(row), packageName: row.packageName ?? 'Reserva', guestsCount: String(row.guests), ...params.extra,
+        reservationDates: describeReservationDates(row, locale), packageName: row.packageName ?? texts.reservationFallback, guestsCount: String(row.guests), ...params.extra?.(locale),
       };
       await this.send({
-        tenantId: params.tenantId, recipientId: row.id, templateKey: params.templateKey, category: MAIL_CATEGORY.GUEST, variables, buttons,
+        tenantId: params.tenantId, recipientId: row.id, templateKey: params.templateKey, category: MAIL_CATEGORY.GUEST, variables, buttons, locale,
         dedupeKey: `mail:${params.templateKey}:${row.id}:${params.dedupeSuffix}`,
         ...(params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { withCalendarOfReservation: row.id } : {}),
       });
@@ -111,8 +116,8 @@ export class MailService {
     await this.safely('coupon mail', () => this.send({
       tenantId: params.tenantId, recipientId: params.leadId, templateKey: MAIL_TEMPLATE_KEY.GUEST_CAMPAIGN_COUPON, category: MAIL_CATEGORY.GUEST,
       variables: {
-        guestFirstName: params.name?.trim().split(/\s+/)[0] ?? 'você', couponCode: params.couponCode, discountPercent: String(params.discountPercent),
-        validUntilText: params.validTo ? `Vale até ${formatIsoDateBr(params.validTo)}.` : '', termsText: params.terms,
+        guestFirstName: params.name?.trim().split(/\s+/)[0] ?? mailTextsOf(undefined).friendFallback, couponCode: params.couponCode, discountPercent: String(params.discountPercent),
+        validUntilText: params.validTo ? describeValidUntil({ isoDate: params.validTo, locale: undefined }) : '', termsText: params.terms,
       },
       buttons: [{ label: 'Reservar com desconto', url: this.siteUrl('/') }], dedupeKey: `mail:${MAIL_TEMPLATE_KEY.GUEST_CAMPAIGN_COUPON}:${params.leadId}`,
     }));
@@ -158,6 +163,7 @@ export class MailService {
   async send(params: MailSendParams): Promise<void> {
     const { notification, tenants, environment } = this.dependencies;
     await this.ensureTemplates(params.tenantId);
+    const locale = params.locale ?? await this.localeOf({ tenantId: params.tenantId, recipientId: params.recipientId });
     const tenant = await tenants.findById(params.tenantId);
     const brandColor = safeBrandColor(tenant.siteSettings.theme?.primaryColor);
     const logoMediaId = tenant.siteSettings.brand?.lightId ?? tenant.siteSettings.brand?.logoId;
@@ -170,7 +176,7 @@ export class MailService {
       payload: {
         tenantName: tenant.name, ...params.variables,
         ...buildSystemHtmlVariables({
-          templateKey: params.templateKey, tenantName: tenant.name, brandColor, logo, buttons: params.buttons ?? [], buttonHtml: params.buttonHtml, values: params.variables,
+          templateKey: params.templateKey, tenantName: tenant.name, brandColor, logo, buttons: params.buttons ?? [], buttonHtml: params.buttonHtml, values: params.variables, locale,
           contact: buildMailContact({ siteSettings: tenant.siteSettings, siteUrl: this.siteUrl('/'), address: await findMailAddress({ database: this.dependencies.database, tenantId: params.tenantId }) }),
         }),
         ...(params.resentFrom ? { [RESENT_FROM_FIELD]: params.resentFrom } : {}),
@@ -178,6 +184,12 @@ export class MailService {
         ...(params.withCalendarOfReservation ? { [CALENDAR_ATTACHMENT_VARIABLE]: { filename: 'reserva.ics', contentType: 'text/calendar', url: buildMailAssetUrl({ ...assetBase, kind: MAIL_ASSET_KIND.CALENDAR, id: params.withCalendarOfReservation }) } } : {}),
       },
     });
+  }
+
+  // The language the module will pick the model in: what the guest used on the site, or Portuguese when the company has no models in it.
+  private async localeOf(params: { readonly tenantId: string; readonly recipientId: string }): Promise<SiteLocale> {
+    const recipient = await this.recipients.resolve({ userId: params.recipientId, companyId: params.tenantId });
+    return toMailLocale(recipient?.locale);
   }
 
   private async ensureTemplates(tenantId: string): Promise<void> {

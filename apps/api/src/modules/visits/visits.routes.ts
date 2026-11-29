@@ -7,6 +7,7 @@ import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { NotFoundError } from '@/shared/errors/AppError';
+import { readRequestLocale } from '@/shared/i18n/requestLocale';
 import { readLocalClock } from '@/shared/time/dates';
 
 import { visitRequestSchema, visitStatusSchema } from './visitRequest.schema';
@@ -28,7 +29,7 @@ export function buildVisitsRoutes({ visits, tenantsService }: VisitsRoutesDepend
         requestLimiter.consume(context.ip);
         const tenant = await tenantsService.findBySlug(context.params['slug'] ?? '');
         const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
-        const visit = await visits.create({ tenantId: tenant.id, today, input: context.body, ip: context.ip });
+        const visit = await visits.create({ tenantId: tenant.id, today, input: context.body, ip: context.ip, locale: readRequestLocale(context.url) });
         return { status: 201, data: { code: visit.code, status: visit.status } };
       },
     }),

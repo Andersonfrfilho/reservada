@@ -1,0 +1,16 @@
+{
+  "documentTitle": "Cardápio — {siteName}",
+  "title": "Cardápio",
+  "photosLabel": "Fotos do restaurante",
+  "photoAlt": "Foto {number} do restaurante",
+  "searchLabel": "Buscar no cardápio",
+  "searchPlaceholder": "Buscar um prato ou bebida",
+  "sectionsLabel": "Seções do cardápio",
+  "notPublished": "O cardápio ainda não foi publicado.",
+  "noResults": "Nenhum prato encontrado para “{query}”.",
+  "advanceOrder": "Fazer pedido antecipado",
+  "stayingHere": "Hospedado aqui? Peça suas refeições na Área do hóspede",
+  "accompanies": "Acompanha: {items}",
+  "onRequest": "Sob consulta",
+  "noticeDefaultButton": "Entendi"
+}

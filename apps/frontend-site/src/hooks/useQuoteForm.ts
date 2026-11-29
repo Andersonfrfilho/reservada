@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { ReservationKind } from '../api/types';
+import { t } from '../i18n/messages';
 import { todayIso } from '../lib/format';
 import { isCompletePhone } from '../lib/phoneMask';
 import { DEFAULT_PARTY, toPartyBody, type PartyDraft, type PartyLimits } from '../lib/party';
@@ -29,13 +30,13 @@ export type QuoteFieldErrors = { readonly [Key in keyof QuoteFormValues]?: strin
 // The prototype's quoteErrors: the e-mail is optional, the end date too (a stay still needs it to be priced).
 export function validateQuote(values: QuoteFormValues): QuoteFieldErrors {
   const errors: { -readonly [Key in keyof QuoteFormValues]?: string } = {};
-  if (values.guestName.trim().length < 2) errors.guestName = 'Informe seu nome.';
-  if (!isCompletePhone(values.guestPhone)) errors.guestPhone = 'Informe o telefone com DDD.';
-  if (values.guestEmail.trim() !== '' && !EMAIL_PATTERN.test(values.guestEmail.trim())) errors.guestEmail = 'E-mail inválido.';
-  if (values.checkIn === '') errors.checkIn = 'Escolha a data.';
-  else if (values.checkIn < todayIso()) errors.checkIn = 'A data não pode estar no passado.';
-  if (values.checkOut !== '' && values.checkOut <= values.checkIn) errors.checkOut = 'A data final precisa ser depois da inicial.';
-  if (values.kind === 'lodging' && values.checkOut === '') errors.checkOut = 'Escolha a data final.';
+  if (values.guestName.trim().length < 2) errors.guestName = t('common.validation.name');
+  if (!isCompletePhone(values.guestPhone)) errors.guestPhone = t('common.validation.phone');
+  if (values.guestEmail.trim() !== '' && !EMAIL_PATTERN.test(values.guestEmail.trim())) errors.guestEmail = t('forms.validation.emailShort');
+  if (values.checkIn === '') errors.checkIn = t('forms.validation.chooseDate');
+  else if (values.checkIn < todayIso()) errors.checkIn = t('forms.validation.pastDate');
+  if (values.checkOut !== '' && values.checkOut <= values.checkIn) errors.checkOut = t('forms.validation.endAfterStart');
+  if (values.kind === 'lodging' && values.checkOut === '') errors.checkOut = t('forms.validation.chooseEndDate');
   return errors;
 }
 

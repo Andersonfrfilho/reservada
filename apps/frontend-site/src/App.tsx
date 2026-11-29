@@ -6,6 +6,8 @@ import { AboutPage } from './about/AboutPage';
 import { EnvironmentBanner } from './components/EnvironmentBanner';
 import { ThemePresetSwitcher } from './components/ThemePresetSwitcher';
 import { TooltipHost } from './components/TooltipHost';
+import { LanguageSuggestion } from './i18n/LanguageSuggestion';
+import { useLocaleHeadLinks } from './i18n/useLocaleHeadLinks';
 import { GuestProvider } from './context/GuestContext';
 import { SiteProvider } from './context/SiteContext';
 import { ROUTER_BASENAME } from './lib/constants';
@@ -25,13 +27,20 @@ import { ProductsPage } from './showcase/pages/ProductsPage';
 import { ShowcaseProvider } from './showcase/ShowcaseContext';
 
 // Routes mirror the prototype pages: landing.html, produtos.html, detalhe.html and conta.html; novidades is the blog.
+function LocaleHeadLinks(): null {
+  useLocaleHeadLinks();
+  return null;
+}
+
 export function App(): ReactNode {
   return (
     <BrowserRouter basename={ROUTER_BASENAME}>
+      <LocaleHeadLinks />
       <SiteProvider>
         <EnvironmentBanner />
         <TooltipHost />
         <ThemePresetSwitcher />
+        <LanguageSuggestion />
         <GuestProvider>
           <ShowcaseProvider>
             <Routes>

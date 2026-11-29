@@ -2,6 +2,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+import { t } from '../../../i18n/messages';
 import { useBooking } from '../../BookingContext';
 import { CardCarousel } from '../../components/CardCarousel';
 import { Icon } from '../../components/Icon';
@@ -37,7 +38,7 @@ export function AvailabilityResults({ offers, range, adults, childCount, occupie
   const stayCalendar = useStayCalendar();
   const { checkIn, checkOut } = range;
   if (checkIn === undefined || checkOut === undefined) {
-    return <div className="availability-results"><p className="availability-empty"><Icon name="calendar" /><span>Escolha a data de entrada e a de saída.</span></p></div>;
+    return <div className="availability-results"><p className="availability-empty"><Icon name="calendar" /><span>{t('landing.results.pickDates')}</span></p></div>;
   }
   const guests = adults + childCount;
   const missed = preferredId !== undefined ? offers.find((offer) => offer.id === preferredId && (occupiedIds.has(offer.id) || (offer.capacity !== 0 && offer.capacity < guests))) : undefined;
@@ -45,15 +46,15 @@ export function AvailabilityResults({ offers, range, adults, childCount, occupie
     .filter((offer) => (offer.capacity === 0 || offer.capacity >= guests) && !occupiedIds.has(offer.id))
     .sort((first, second) => Number(second.id === preferredId) - Number(first.id === preferredId));
   if (fitting.length === 0) {
-    return <div className="availability-results"><p className="availability-empty"><Icon name="calendar" /><span>Sem unidade livre nessas datas para esse grupo.</span></p></div>;
+    return <div className="availability-results"><p className="availability-empty"><Icon name="calendar" /><span>{t('landing.results.noneFree')}</span></p></div>;
   }
   return (
     <div key={`${toIso(checkIn)}|${toIso(checkOut)}|${guests}`} className="availability-results stagger-in" aria-live="polite">
       <header className="results-head" style={staggerStyle(0)}>
-        <h3><Icon name="calendar" /><span>Opções de hospedagem</span></h3>
-        <p>{formatDayMonth(checkIn)} a {formatDayMonth(checkOut)} · {formatGuestsLabel(adults, childCount)} · a equipe confirma as datas</p>
+        <h3><Icon name="calendar" /><span>{t('landing.results.title')}</span></h3>
+        <p>{t('landing.results.summary', { from: formatDayMonth(checkIn), to: formatDayMonth(checkOut), guests: formatGuestsLabel(adults, childCount) })}</p>
       </header>
-      {missed !== undefined && <p className="availability-empty"><Icon name="calendar" /><span>{missed.title} está ocupado ou não comporta o grupo. Veja as alternativas.</span></p>}
+      {missed !== undefined && <p className="availability-empty"><Icon name="calendar" /><span>{t('landing.results.missed', { title: missed.title })}</span></p>}
       {fitting.map((offer, index) => {
         const href = `/detalhe?id=${encodeURIComponent(offer.id)}`;
         const pricing = priceStay({ offer, checkIn, checkOut, calendar: stayCalendar });
@@ -72,9 +73,9 @@ export function AvailabilityResults({ offers, range, adults, childCount, occupie
                   <button type="button" className="btn btn-primary btn-small" onClick={() => (pricing.action === 'book'
                     ? openBooking({ kind: 'lodging', packageId: offer.id, checkIn: toIso(checkIn), checkOut: toIso(checkOut), guests, adults, children: childCount })
                     : openQuote({ kind: 'lodging', packageId: offer.id, checkIn: toIso(checkIn), checkOut: toIso(checkOut), guests, adults, children: childCount }))}>
-                    <Icon name={pricing.action === 'book' ? 'key' : 'edit'} /><span>{pricing.action === 'book' ? 'Reservar agora' : 'Pedir orçamento'}</span>
+                    <Icon name={pricing.action === 'book' ? 'key' : 'edit'} /><span>{pricing.action === 'book' ? t('landing.results.bookNow') : t('landing.results.requestQuote')}</span>
                   </button>
-                  <Link className="btn btn-ghost btn-small" to={href}><Icon name="arrow-right" /><span>Detalhes</span></Link>
+                  <Link className="btn btn-ghost btn-small" to={href}><Icon name="arrow-right" /><span>{t('landing.results.details')}</span></Link>
                   <WhatsAppAlt />
                 </div>
               </div>

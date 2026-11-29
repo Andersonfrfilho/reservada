@@ -1,0 +1,49 @@
+{
+  "offers": {
+    "onRequest": "价格面议",
+    "photoOf": "{name}——照片{number}",
+    "photoNumber": "照片{number}",
+    "eyebrowEvent": "活动",
+    "eyebrowChalet": "木屋",
+    "eyebrowWholeHouse": "整栋房屋",
+    "eyebrowLodging": "住宿",
+    "perStay": "每次住宿",
+    "perEvent": "每场活动",
+    "perNight": "每晚",
+    "perDay": "每天",
+    "arrivalDays": "入住日：{weekdays}",
+    "availableDays": "可订日期：{weekdays}",
+    "priceNight": "每晚",
+    "pricePackage": "套餐",
+    "parking": "可停放{spots}辆车",
+    "upToPeople": "最多{capacity}人",
+    "upTo": "最多{capacity}人",
+    "menu": "菜单",
+    "atRestaurant": "到店查看",
+    "openToVisitors": "对访客开放",
+    "restaurant": "餐厅",
+    "restaurantSummary": "查看菜单并预订您的餐位。"
+  },
+  "photoLabel": {
+    "restaurant": "餐厅",
+    "photo": "照片"
+  },
+  "types": {
+    "lodging": "住宿",
+    "events": "活动",
+    "restaurant": "餐厅"
+  },
+  "sort": {
+    "relevance": "相关度",
+    "lowestPrice": "价格最低",
+    "largestCapacity": "容量最大"
+  },
+  "page": {
+    "defaultHeading": "我们提供的一切",
+    "backHome": "返回首页",
+    "itemCount": "共{count}项",
+    "emptyCategory": "该类别暂时没有内容。",
+    "emptySearch": "没有找到与“{query}”相关的内容。",
+    "clearFilters": "清除筛选"
+  }
+}

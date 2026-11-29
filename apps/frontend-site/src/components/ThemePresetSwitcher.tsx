@@ -3,6 +3,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 
 import type { ThemePresetOption } from '../api/types';
 import { useSite } from '../context/SiteContext';
+import { t } from '../i18n/messages';
 import { applyPresetOverlay, setColorMode } from '../lib/applyTheme';
 import { readStorage, writeStorage } from '../lib/safeStorage';
 import { selectableThemePresets } from '../lib/themePresets';
@@ -54,8 +55,8 @@ export function ThemePresetSwitcher(): ReactNode {
   return (
     <div className="theme-switcher" data-testid="theme-preset-switcher">
       {isOpen && (
-        <div className="theme-switcher-panel" role="group" aria-label="Testar cores do site">
-          <p className="theme-switcher-title">Testar cores (tema escuro)</p>
+        <div className="theme-switcher-panel" role="group" aria-label={t('site.themeSwitcher.groupLabel')}>
+          <p className="theme-switcher-title">{t('site.themeSwitcher.title')}</p>
           {presets.map((preset) => (
             <button key={preset.id} type="button" className="theme-switcher-option" aria-pressed={preset.id === selected?.id} onClick={() => handleSelect(preset.id)}>
               <span className="theme-switcher-dot" style={dotStyle(preset)} aria-hidden="true" />
@@ -63,13 +64,13 @@ export function ThemePresetSwitcher(): ReactNode {
             </button>
           ))}
           <button type="button" className="theme-switcher-option theme-switcher-reset" aria-pressed={selected === undefined} onClick={() => handleSelect(undefined)}>
-            Voltar ao tema salvo
+            {t('site.themeSwitcher.reset')}
           </button>
         </div>
       )}
       <button type="button" className="theme-switcher-toggle" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
         {selected ? <span className="theme-switcher-dot" style={dotStyle(selected)} aria-hidden="true" /> : null}
-        Testar cores
+        {t('site.themeSwitcher.toggle')}
       </button>
     </div>
   );

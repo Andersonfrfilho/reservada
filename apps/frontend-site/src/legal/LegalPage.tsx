@@ -7,6 +7,7 @@ import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { LegalPageData, LegalPageKind } from '../api/types';
 import { useSiteName } from '../context/SiteContext';
+import { t } from '../i18n/messages';
 import { Icon } from '../showcase/components/Icon';
 
 import '@adatechnology/content-ui/styles.css';
@@ -37,14 +38,14 @@ export function LegalPage({ kind }: { readonly kind: LegalPageKind }): ReactNode
   }, [state, siteName]);
   return (
     <main className="catalog news-page news-post-page about-page" id="catalog">
-      <Link className="detail-back" to="/"><Icon name="arrow-left" /><span>Início</span></Link>
-      {state.status === 'loading' && <p className="news-state" role="status">Carregando…</p>}
+      <Link className="detail-back" to="/"><Icon name="arrow-left" /><span>{t('legal.home')}</span></Link>
+      {state.status === 'loading' && <p className="news-state" role="status">{t('legal.loading')}</p>}
       {state.status === 'error' && <p className="news-state" role="alert"><Icon name="x-circle" />{state.message}</p>}
       {state.status === 'ready' && (
         <article className="news-article">
           <header className="news-article-header">
             <h1>{state.page.title}</h1>
-            <p className="news-lede">Última atualização: {state.page.updatedLabel}</p>
+            <p className="news-lede">{t('legal.lastUpdate', { date: state.page.updatedLabel })}</p>
           </header>
           <MarkdownContent markdown={state.page.markdown} className="news-prose" />
         </article>

@@ -2,6 +2,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
+import { t } from '../../../i18n/messages';
 import { useSitePresentation } from '../../../context/SiteContext';
 import { useBooking } from '../../BookingContext';
 import { DateRangePicker } from '../../components/DateRangePicker';
@@ -59,20 +60,20 @@ export function AvailabilitySection(): ReactNode {
 
   return (
     <section className="availability" id="disponibilidade" aria-labelledby="availability-title">
-      <h2 id="availability-title"><Icon name="calendar" />Conheça nossa hospedagem – reserve sua data aqui</h2>
+      <h2 id="availability-title"><Icon name="calendar" />{t('landing.availability.title')}</h2>
       {notice !== '' && <p className="availability-notice" data-preview-field="stay"><Icon name="sun" /><span>{notice}</span></p>}
       <SeasonHighlights />
       <form className="availability-form" noValidate onSubmit={handleSubmit}>
-        <DateRangePicker id="datesField" label="Datas" range={range} onChange={setRange} blockedDays={blockedDays} openSignal={openSignal} startRule={startRule} />
-        <GuestsField label="Hóspedes" guests={guests} onChange={setGuests} />
-        <button type="submit" className="btn btn-primary submit-button"><Icon name="search" />Ver opções</button>
+        <DateRangePicker id="datesField" label={t('landing.availability.dates')} range={range} onChange={setRange} blockedDays={blockedDays} openSignal={openSignal} startRule={startRule} />
+        <GuestsField label={t('landing.availability.guests')} guests={guests} onChange={setGuests} />
+        <button type="submit" className="btn btn-primary submit-button"><Icon name="search" />{t('landing.availability.viewOptions')}</button>
       </form>
-      <p className="booking-hint">Reserve aqui em poucos passos: a equipe confirma a data e o valor, e o status aparece na sua Área do hóspede.</p>
+      <p className="booking-hint">{t('landing.availability.hintSteps')}</p>
       {showcase.status === 'ready' && <AvailabilityResults offers={showcase.offers.lodging} range={range} adults={guests.adults} childCount={guests.children} occupiedIds={occupiedIds} {...(preferredId === undefined ? {} : { preferredId })} />}
-      <p className="booking-hint">Pré-reserva sem pagamento: a equipe confirma a disponibilidade e o valor, e você acompanha o status na Área do hóspede.</p>
+      <p className="booking-hint">{t('landing.availability.hintNoPayment')}</p>
       {terms.length > 0 && (
         <section className="results-terms" aria-labelledby="terms-title">
-          <h3 id="terms-title"><Icon name="shield" />Condições</h3>
+          <h3 id="terms-title"><Icon name="shield" />{t('landing.availability.terms')}</h3>
           <ul>
             {terms.map((term) => <li key={term}><Icon name="shield" /><span><LinkedText text={term} /></span></li>)}
           </ul>

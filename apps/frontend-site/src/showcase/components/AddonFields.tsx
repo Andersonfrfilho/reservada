@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, type ReactNode } from 'react';
 
-import { addonNoticeMessage, describeAddonPrice, groupAddons, isAddonApplicable, isAddonNoticeTooShort } from '../../lib/addons';
+import { t } from '../../i18n/messages';
+import { addonNoticeMessage, describeSiteAddonPrice, groupAddons, isAddonApplicable, isAddonNoticeTooShort } from '../../lib/addons';
 import type { WelcomeDraft } from '../../lib/welcome';
 import { toIso } from '../stayDates';
 import { useAddons } from '../ShowcaseContext';
@@ -38,22 +39,22 @@ export function AddonFields({ idPrefix, welcome, onChange, category, packageId, 
   }
   return (
     <section className="addon-fields" aria-labelledby={`${idPrefix}AddonsTitle`} data-preview-field="addons">
-      <h4 id={`${idPrefix}AddonsTitle`} className="addon-fields-title"><Icon name="sparkles" />Opcionais <em>opcional</em></h4>
+      <h4 id={`${idPrefix}AddonsTitle`} className="addon-fields-title"><Icon name="sparkles" />{t('booking.addons.title')} <em>{t('booking.common.optional')}</em></h4>
       {groupAddons(offered).map((group) => (
         <div className="addon-group" key={group.groupName}>
           <p className="addon-group-name">{group.groupName}</p>
           {group.addons.map((addon) => (
             <div className="addon-offer" key={addon.id}>
-              <CribSwitch id={`${idPrefix}Addon${addon.id}`} label={`${addon.name} · ${describeAddonPrice(addon)}`} isOn={welcome.addonIds.includes(addon.id)} onChange={(isOn) => toggle(addon.id, isOn)} />
+              <CribSwitch id={`${idPrefix}Addon${addon.id}`} label={`${addon.name} · ${describeSiteAddonPrice(addon)}`} isOn={welcome.addonIds.includes(addon.id)} onChange={(isOn) => toggle(addon.id, isOn)} />
               {addon.description !== '' && <p className="booking-hint">{addon.description}</p>}
               {welcome.addonIds.includes(addon.id) && isAddonNoticeTooShort({ rules: addon.rules, checkIn, today }) && addon.rules.minimumNoticeDays !== null
-                && <p className="booking-hint" role="status"><Icon name="clock" />{addonNoticeMessage(addon.rules.minimumNoticeDays)}</p>}
+                && <p className="booking-hint" role="status"><Icon name="clock" />{addonNoticeMessage(addon.rules.minimumNoticeDays, t)}</p>}
             </div>
           ))}
         </div>
       ))}
-      {isOccasionHintShown && <p className="booking-hint"><Icon name="party" />Comemorando algo? Escolha a ocasião em “Surpresa de boas-vindas” para ver os opcionais da data.</p>}
-      <p className="booking-hint">O valor é confirmado pela equipe depois do pedido; nada é cobrado agora.</p>
+      {isOccasionHintShown && <p className="booking-hint"><Icon name="party" />{t('booking.addons.occasionHint')}</p>}
+      <p className="booking-hint">{t('booking.addons.priceNote')}</p>
     </section>
   );
 }

@@ -35,6 +35,7 @@ import { isGender, resolveBirthDate, resolveWelcome, type Welcome } from '@/shar
 import { CompanionsLimitExceededError } from './reservationCompanions.errors';
 import { insertCompanions } from './reservationCompanions.service';
 import type { Gender } from '@/shared/booking/welcome';
+import { DEFAULT_SITE_LOCALE, type SiteLocale } from '@/shared/i18n/siteLocales';
 import { BILLING_KIND, type BillingKind, type ResolvedBilling } from './reservationBilling.types';
 import {
   toReservationView, toWelcomeView, type AuditEntryView, type WelcomeView, type ReservationChannel, type ReservationInput, type ReservationKind, type ReservationRow,
@@ -71,6 +72,8 @@ export type CreateReservationParams = {
   readonly guestAccountId?: string | undefined;
   readonly createdByStaffId?: string | undefined;
   readonly ip?: string | undefined;
+  // The site language of the guest; guest e-mails go out in it. Absent = Portuguese.
+  readonly locale?: SiteLocale | undefined;
 };
 
 export type ListReservationsParams = {
@@ -129,7 +132,7 @@ export class ReservationsService {
       prefix: RESERVATION_CODE_PREFIX,
       insert: (code) => executor.transaction(async (savepoint) => {
         const [inserted] = await savepoint.insert(reservations).values({
-          id: reservationId, tenantId: params.tenantId, code, contactId: contact.id, guestAccountId: params.guestAccountId ?? null,
+          id: reservationId, tenantId: params.tenantId, code, locale: params.locale ?? DEFAULT_SITE_LOCALE, contactId: contact.id, guestAccountId: params.guestAccountId ?? null,
           channel: params.channel, kind: input.kind, requestType: params.requestType ?? 'reservation', packageId: input.packageId, packageName,
           guestName: input.guestName.trim(), guestPhone: contact.phone, guestEmail: input.guestEmail?.trim().toLowerCase() || null,
           checkIn: input.checkIn, checkOut: input.checkOut, guests: party.guests, adults: party.adults, children: party.children, childrenAges: [...party.childrenAges],

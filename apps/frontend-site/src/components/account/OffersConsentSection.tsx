@@ -5,6 +5,7 @@ import { describeError } from '../../api/ApiError';
 import { publicApi } from '../../api/publicApi';
 import type { GuestMe } from '../../api/types';
 import { useGuest } from '../../context/GuestContext';
+import { t } from '../../i18n/messages';
 import { Icon } from '../../showcase/components/Icon';
 
 import '../../styles/offers.css';
@@ -30,13 +31,13 @@ export function OffersConsentSection({ guest }: { readonly guest: GuestMe }): Re
 
   return (
     <section className="offers-card" aria-labelledby="offersConsentTitle">
-      <h3 id="offersConsentTitle"><Icon name="sparkles" />Ofertas personalizadas</h3>
+      <h3 id="offersConsentTitle"><Icon name="sparkles" />{t('account.offers.title')}</h3>
       <div className="form-field consent-field">
         <label htmlFor="profileOffersConsent">
           <input id="profileOffersConsent" type="checkbox" checked={guest.offersConsent} disabled={isSaving} onChange={(event) => void handleChange(event.target.checked)} />
-          <span>Quero receber ofertas personalizadas</span>
+          <span>{t('account.offers.label')}</span>
         </label>
-        <small className="field-hint">Usamos os dados opcionais que você informou para sugerir opcionais e ofertas. Desmarque quando quiser: as sugestões deixam de aparecer.</small>
+        <small className="field-hint">{t('account.offers.hint')}</small>
       </div>
       {error !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{error}</span></p>}
     </section>

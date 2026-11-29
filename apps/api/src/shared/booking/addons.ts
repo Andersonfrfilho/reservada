@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 // Pure (imports only the options file): the API, the panel and the site share this file.
+import { translateBookingPortuguese, type BookingTranslate } from './bookingText';
 import type { OrderEligibility } from './orderEligibility';
 
 import type { OccasionKind } from './welcomeOptions';
@@ -55,8 +56,8 @@ export function isAddonApplicable(addon: Pick<AddonView, 'rules'> & { readonly i
   return target.occasionKind !== null && target.occasionKind !== undefined && rules.occasionKinds.includes(target.occasionKind as OccasionKind);
 }
 
-export function describeAddonPrice(addon: Pick<AddonView, 'priceCents' | 'priceNote'>): string {
-  if (addon.priceCents === null) return addon.priceNote.trim() || DEFAULT_ADDON_PRICE_NOTE;
+export function describeAddonPrice(addon: Pick<AddonView, 'priceCents' | 'priceNote'>, translate: BookingTranslate = translateBookingPortuguese): string {
+  if (addon.priceCents === null) return addon.priceNote.trim() || translate('stay.form.addonPriceOnRequest');
   const reais = (addon.priceCents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return `R$ ${reais}`;
 }
@@ -72,8 +73,8 @@ export function isAddonNoticeTooShort(params: { readonly rules: Pick<AddonRules,
   return daysBetween(today, checkIn) < rules.minimumNoticeDays;
 }
 
-export function addonNoticeMessage(minimumNoticeDays: number): string {
-  return `Para preparar com carinho, precisamos de ${minimumNoticeDays} ${minimumNoticeDays === 1 ? 'dia' : 'dias'} de antecedência. Vamos confirmar com você se for possível.`;
+export function addonNoticeMessage(minimumNoticeDays: number, translate: BookingTranslate = translateBookingPortuguese): string {
+  return translate('stay.form.addonNoticeTooShort', { days: minimumNoticeDays });
 }
 
 // Groups in the order the company set (group position, then name), add-ons inside by position.

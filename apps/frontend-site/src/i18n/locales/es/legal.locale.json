@@ -1,0 +1,27 @@
+{
+  "pages": {
+    "privacy": "Política de Privacidad",
+    "terms": "Términos de Uso",
+    "deletion": "Eliminación de datos"
+  },
+  "linksLabel": "Documentos legales",
+  "privacyNote": "Consulta la [[link]].",
+  "home": "Inicio",
+  "loading": "Cargando…",
+  "lastUpdate": "Última actualización: {date}",
+  "deletion": {
+    "title": "Tus datos",
+    "sent": "Solicitud de eliminación enviada.",
+    "sentOn": "Solicitud de eliminación enviada el {date}.",
+    "respondBy": "El equipo responde hasta el {deadline}.",
+    "defaultDeadline": "15 días",
+    "intro": "Puedes pedir al equipo que elimine tu cuenta y tus datos. Algunos registros pueden conservarse por obligación legal. [[link]].",
+    "learnMore": "Mira cómo funciona",
+    "start": "Eliminar mi cuenta y mis datos",
+    "confirmTitle": "¿Estás seguro?",
+    "confirmBody": "Enviaremos la solicitud al equipo y te avisaremos cuando termine. Puede que haya que cancelar antes las reservas futuras.",
+    "back": "Volver",
+    "sending": "Enviando…",
+    "send": "Sí, enviar la solicitud"
+  }
+}

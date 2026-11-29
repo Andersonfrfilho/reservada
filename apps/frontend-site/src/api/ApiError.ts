@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { t } from '../i18n/messages';
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -14,8 +16,10 @@ export class ApiError extends Error {
   }
 }
 
-export const GENERIC_ERROR_MESSAGE = 'Não foi possível concluir agora. Tente novamente em instantes.';
+export function genericErrorMessage(): string {
+  return t('common.errors.generic');
+}
 
 export function describeError(error: unknown): string {
-  return error instanceof ApiError ? error.message : GENERIC_ERROR_MESSAGE;
+  return error instanceof ApiError ? error.message : genericErrorMessage();
 }

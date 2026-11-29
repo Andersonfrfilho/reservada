@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { GuestCompanion, GuestCompanionBody } from '../api/types';
+import { t } from '../i18n/messages';
 import { isBrazilianMobilePhone, normalizePersonName, parseCompanionDocument } from './brazilianDocuments';
 import { maskPhone, stripCountryCode } from './phoneMask';
 import type { PartyDraft } from './party';
@@ -80,14 +81,14 @@ export function buildSlotDrafts(params: { readonly party: PartyDraft; readonly c
 function validateDraft(params: { readonly draft: CompanionDraft; readonly isCompany: boolean }): CompanionDraftErrors {
   const { draft } = params;
   const errors: { -readonly [Key in keyof CompanionDraftErrors]: string } = {};
-  if (draft.name.trim().length < 2) errors.name = 'Informe o nome.';
-  if (draft.ageGroup === 'child' && !isChildAgeValid(draft.childAge)) errors.childAge = 'Informe a idade da criança, de 0 a 17 anos.';
+  if (draft.name.trim().length < 2) errors.name = t('forms.companion.name');
+  if (draft.ageGroup === 'child' && !isChildAgeValid(draft.childAge)) errors.childAge = t('forms.companion.childAge');
   if (!params.isCompany) return errors;
   if (needsNewDocument(draft)) {
-    const parsed = draft.document.trim() === '' ? 'Informe o documento (CPF ou RG).' : parseCompanionDocument(draft.document);
+    const parsed = draft.document.trim() === '' ? t('forms.companion.document') : parseCompanionDocument(draft.document, t);
     if (typeof parsed === 'string') errors.document = parsed;
   }
-  if (draft.ageGroup === 'adult' && !isBrazilianMobilePhone(draft.phone)) errors.phone = 'Informe um celular com DDD.';
+  if (draft.ageGroup === 'adult' && !isBrazilianMobilePhone(draft.phone)) errors.phone = t('forms.companion.mobile');
   return errors;
 }
 

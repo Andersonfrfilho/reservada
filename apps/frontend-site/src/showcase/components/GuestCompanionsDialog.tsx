@@ -5,6 +5,7 @@ import { ApiError, describeError } from '../../api/ApiError';
 import { publicApi } from '../../api/publicApi';
 import type { GuestReservation } from '../../api/types';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { t } from '../../i18n/messages';
 import { buildSlotDrafts, draftFromCompanion, slotDraftKey, toCompanionBodies, validateDrafts, type CompanionDraft, type CompanionDraftErrors } from '../../lib/companionDrafts';
 import { describePartyDraft, partyFromReservation } from '../../lib/party';
 import { EMPTY_WELCOME, toWelcomeBody, validateWelcome, welcomeFromBody, type WelcomeDraft, type WelcomeErrors } from '../../lib/welcome';
@@ -78,7 +79,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const found = validateDrafts({ drafts, isCompany });
-    const foundWelcome = validateWelcome(welcome);
+    const foundWelcome = validateWelcome(welcome, t);
     setErrors(found);
     setWelcomeErrors(foundWelcome);
     if (Object.keys(found).length > 0 || Object.keys(foundWelcome).length > 0) return;
@@ -102,24 +103,24 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
     <div className="checkout-scrim" onClick={handleScrimClick}>
       <div className="checkout portal-dialog companions-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" ref={dialogRef} tabIndex={-1}>
         <header className="checkout-head">
-          <h2 id="portalDialogTitle">Acompanhantes e surpresa</h2>
-          <button type="button" className="icon-button" aria-label="Fechar" onClick={onClose}><Icon name="x" /></button>
+          <h2 id="portalDialogTitle">{t('booking.guestDialog.title')}</h2>
+          <button type="button" className="icon-button" aria-label={t('booking.guestDialog.close')} onClick={onClose}><Icon name="x" /></button>
         </header>
         <div className="checkout-body"><div className="checkout-stage">
-          {load.status === 'loading' && <p className="showcase-state" role="status">Carregando…</p>}
+          {load.status === 'loading' && <p className="showcase-state" role="status">{t('booking.guestDialog.loading')}</p>}
           {load.status === 'error' && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{load.message}</span></p>}
           {load.status === 'ready' && (
             <form className="guest-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
-              <p className="portal-note"><Icon name="users" /><span>Reserva {stay.code}: {describePartyDraft(party)}. {drafts.length === 0 ? 'Não há outras pessoas além de você.' : 'Abra cada pessoa para preencher; tudo é opcional.'} {isCompany ? 'É uma reserva de empresa: cada pessoa precisa de documento (crianças também) e os adultos de celular.' : 'Dá para mudar a lista até a data da entrada.'}</span></p>
+              <p className="portal-note"><Icon name="users" /><span>{[t('booking.guestDialog.intro', { code: stay.code, party: describePartyDraft(party, t) }), drafts.length === 0 ? t('booking.guestDialog.noOthers') : t('booking.guestDialog.openEach'), isCompany ? t('booking.guestDialog.companyRule') : t('booking.guestDialog.canEdit')].join(' ')}</span></p>
               <CompanionsAccordion idPrefix="guest" drafts={drafts} errors={errors} isCompany={isCompany} months={party.months} onChange={handleChange} />
               <AddonFields idPrefix="guest" welcome={welcome} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} category={stay.kind} packageId={stay.packageId ?? ''} checkIn={stay.checkIn} />
               <WelcomeFields idPrefix="guest" welcome={welcome} errors={welcomeErrors} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} />
               <OffersOptIn idPrefix="guest" isChecked={offersConsent} onChange={setOffersConsent} draft={undefined} />
-              {isSaved && <p className="portal-note" role="status"><Icon name="check-circle" /><span>Salvo. A equipe já enxerga.</span></p>}
+              {isSaved && <p className="portal-note" role="status"><Icon name="check-circle" /><span>{t('booking.guestDialog.saved')}</span></p>}
               {submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{submitError}</span></p>}
               <div className="checkout-actions">
-                <button type="button" className="btn btn-ghost" onClick={onClose}><span>Fechar</span></button>
-                <button type="submit" className="btn btn-primary" aria-busy={isSaving} disabled={isSaving}><Icon name="check" /><span>{isSaving ? 'Salvando…' : 'Salvar'}</span></button>
+                <button type="button" className="btn btn-ghost" onClick={onClose}><span>{t('booking.guestDialog.close')}</span></button>
+                <button type="submit" className="btn btn-primary" aria-busy={isSaving} disabled={isSaving}><Icon name="check" /><span>{isSaving ? t('booking.guestDialog.saving') : t('booking.guestDialog.save')}</span></button>
               </div>
             </form>
           )}

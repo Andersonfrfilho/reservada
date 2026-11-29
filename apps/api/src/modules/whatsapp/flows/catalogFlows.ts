@@ -10,8 +10,6 @@ import {
 import { emptyChoiceNode, flowTarget } from './frontDeskFlows';
 import { partyQuestionNodes } from './partyNodes';
 
-const PACKAGE_ACTIONS_TEXT = 'Gostou? Posso anotar um pedido de reserva para você 😊';
-const RESTAURANT_ACTIONS_TEXT = 'Quer garantir seu prato? Faça um pedido antecipado e a cozinha prepara tudo para você 😋';
 
 export function buildPackagesFlow(params: { readonly texts: BotTexts; readonly category: PackageCategory }): BotFlowGraph {
   const { texts, category } = params;
@@ -41,7 +39,7 @@ export function buildPackagesFlow(params: { readonly texts: BotTexts; readonly c
       }),
       ...locationNodes({ id: 'place', next: 'actions' }),
       actions: choiceNode({
-        id: 'actions', question: PACKAGE_ACTIONS_TEXT, options: [['reserve', '📝 Quero reservar'], ['others', '📦 Outros pacotes'], NAV_OPTION.HUMAN],
+        id: 'actions', question: texts.package_actions, options: [['reserve', '📝 Quero reservar'], ['others', '📦 Outros pacotes'], NAV_OPTION.HUMAN],
         byAnswer: { reserve: 'reserve', others: 'pick', human: NODE.HANDOFF }, fallback: texts.fallback,
       }),
       reserve: setContextNode({ id: 'reserve', values: { [CONTEXT_KEY.RESERVATION_PRESET]: true }, next: flowTarget(FLOW_KEY.RESERVATION) }),
@@ -93,7 +91,7 @@ export function buildRestaurantFlow(texts: BotTexts): BotFlowGraph {
       dishes: messageNode({ id: 'dishes', text: `{{${CONTEXT_KEY.MENU_CATEGORY_TEXT}}}`, next: 'catalog_link' }),
       catalog_link: ctaUrlNode({ id: 'catalog_link', body: texts.catalog_link, displayText: LINK_BUTTON.MENU, url: '{{catalogUrl}}', next: 'actions' }),
       actions: choiceNode({
-        id: 'actions', question: RESTAURANT_ACTIONS_TEXT,
+        id: 'actions', question: texts.restaurant_actions,
         options: [['order', '🍽️ Fazer pedido'], ['categories', '📋 Outras categorias'], NAV_OPTION.HUMAN],
         byAnswer: { order: flowTarget(FLOW_KEY.ORDER), categories: 'categories', human: NODE.HANDOFF }, fallback: texts.fallback,
       }),

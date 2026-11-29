@@ -15,7 +15,7 @@ import { toStaffRole } from '@/modules/staff/staffUsers.service';
 import { BUSINESS_TIME_ZONE } from '@/shared/time/dates';
 
 import { DELIVERY_RETRY_ATTEMPTS, DELIVERY_RETRY_BACKOFF_SECONDS } from './deliveryQueue.constant';
-import { createPostgresDeliveryQueue } from './postgresDeliveryQueue';
+import { createDeliveryQueue } from './deliveryQueue';
 import { buildTemplateDefinitions } from './templateDefinitions';
 import { TEMPLATE_LOCALE } from './templates.constant';
 
@@ -36,7 +36,7 @@ const ALERTED_CHANNELS: ReadonlySet<string> = new Set(['email', 'whatsapp']);
 // Three uses: the template editor (WhatsApp texts and e-mail models), the team's inbox (bell) and the e-mail channel (guests, team, accounts).
 // The recipient resolver reads the address at send time; the module never stores it.
 export function createReservadaNotificationModule(params: { readonly database: Database; readonly environment: Environment; readonly emailDriver?: EmailDriverPort; readonly pushDriver?: PushDriverPort; readonly queue?: QueuePort; readonly onDeliveryExhausted?: (event: DeliveryExhaustedEvent) => void }): NotificationModule {
-  const queue = params.queue ?? createPostgresDeliveryQueue({ database: params.database });
+  const queue = params.queue ?? createDeliveryQueue({ database: params.database });
   const module = createNotificationModule({
     db: params.database,
     hooks: {

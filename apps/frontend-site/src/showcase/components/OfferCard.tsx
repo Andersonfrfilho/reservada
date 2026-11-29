@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import { CampaignOfferPrice } from '../../campaign/CampaignOfferPrice';
+import { t } from '../../i18n/messages';
 import type { Offer } from '../offer.types';
 import { AddonsLine } from './AddonsList';
 import { CardCarousel } from './CardCarousel';
@@ -35,7 +36,7 @@ export function OfferCard({ offer, variant, isHighlighted = false }: OfferCardPr
           {offer.kind !== 'restaurant' && <CampaignOfferPrice priceCents={offer.priceCents} />}
           <div className="offer-actions">
             <OfferPrimaryAction offer={offer} extraClass="btn-small" />
-            <Link className="btn btn-ghost btn-small" to={href}><Icon name="arrow-right" /><span>Detalhes</span></Link>
+            <Link className="btn btn-ghost btn-small" to={href}><Icon name="arrow-right" /><span>{t('showcase.offer.details')}</span></Link>
             <WhatsAppAlt />
           </div>
         </div>

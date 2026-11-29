@@ -1,0 +1,89 @@
+{
+  "pagination": {
+    "label": "Pages",
+    "previousPage": "Previous page",
+    "previous": "Previous",
+    "pageNumber": "Page {number}",
+    "status": "Page {page} of {totalPages}",
+    "nextPage": "Next page",
+    "next": "Next"
+  },
+  "photo": {
+    "unavailable": "No photo available"
+  },
+  "pillList": {
+    "more": "{count} more: {summary}"
+  },
+  "party": {
+    "monthsOptional": "Months (optional)",
+    "monthCount": "{count, plural, one {# month} other {# months}}",
+    "age": "Age",
+    "ageCount": "{count, plural, =0 {Under 1 year} one {# year} other {# years}}",
+    "ageCountBaby": "{count, plural, =0 {Under 1 year} one {# year} other {# years}} · baby",
+    "less": "Fewer {label}",
+    "more": "More {label}",
+    "ruleRange": "The package accepts {minimum} to {maximum} people.",
+    "ruleMaximum": "The package holds up to {maximum} people.",
+    "ruleMinimum": "The package requires at least {minimum} people.",
+    "legend": "Who is coming",
+    "adults": "Adults",
+    "adultsHint": "18 years or older",
+    "children": "Children",
+    "childrenHint": "Up to 17 years; ages 0 to 2 count as a baby",
+    "babyName": "Baby {ordinal}",
+    "childName": "Child {ordinal}",
+    "ageOf": "Age — {name}",
+    "monthsOf": "Months — {name}",
+    "needsCrib": "Needs a crib?",
+    "totalPeople": "{count, plural, one {# person} other {# people}}",
+    "adultCount": "{count, plural, one {# adult} other {# adults}}",
+    "childCount": "{count, plural, one {# child} other {# children}}"
+  },
+  "restaurant": {
+    "whatsAppMessage": "Hello! I'd like to know more about the restaurant.",
+    "viewMenu": "View menu",
+    "contactUs": "Contact us",
+    "menuTitle": "Menu",
+    "menuEmpty": "The menu has not been published yet.",
+    "accompanies": "Served with: {items}",
+    "summaryLabel": "Highlights and contact",
+    "highlights": "Highlights",
+    "hours": "Hours",
+    "information": "Information"
+  },
+  "seeAll": "See all ({count})",
+  "suggestions": {
+    "title": "Suggestions for you",
+    "coupon": "Coupon:",
+    "inYourOrder": "In your order",
+    "add": "Add",
+    "useCoupon": "Use coupon"
+  },
+  "whatsAppAlt": "Prefer WhatsApp?",
+  "whatsAppFab": "Chat on WhatsApp",
+  "welcome": {
+    "noOccasion": "No occasion",
+    "birthdayOwner": "Whose birthday is it?",
+    "occasionName": "What is the occasion?",
+    "title": "Welcome surprise",
+    "check": "Check",
+    "filled": "Filled in",
+    "optional": "Optional",
+    "optionalLower": "optional",
+    "gender": "Your gender",
+    "birthDate": "Your date of birth",
+    "occasion": "Special occasion",
+    "occasionDate": "Date of the occasion (optional)",
+    "loves": "Something you love?",
+    "lovesPlaceholder": "E.g. red wine, chocolate",
+    "occasionKinds": {
+      "birthday": "Birthday",
+      "proposal": "Marriage proposal",
+      "honeymoon": "Honeymoon / wedding",
+      "celebration": "Celebration",
+      "other": "Other"
+    },
+    "purpose": "Optional — we use this to prepare surprises and personalized offers",
+    "purposeSentence": "Optional — we use this to prepare surprises and personalized offers."
+  }
+}

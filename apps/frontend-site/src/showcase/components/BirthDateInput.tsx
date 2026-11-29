@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useState, type ReactNode } from 'react';
 
+import { t } from '../../i18n/messages';
 import { birthDateFromMask, formatBirthDate, maskBirthDate } from '../../lib/birthday';
 import { focusNext } from '../../lib/focusNext';
 
@@ -21,7 +22,7 @@ export function BirthDateInput({ id, value, nextId, isInvalid = false, described
   }
 
   return (
-    <input id={id} inputMode="numeric" autoComplete="bday" placeholder="DD/MM/AAAA" maxLength={10} value={shown} aria-invalid={isInvalid || isIncomplete} {...(describedBy ? { 'aria-describedby': describedBy } : {})}
+    <input id={id} inputMode="numeric" autoComplete="bday" placeholder={t('booking.birthDate.placeholder')} maxLength={10} value={shown} aria-invalid={isInvalid || isIncomplete} {...(describedBy ? { 'aria-describedby': describedBy } : {})}
       onChange={(event) => handleChange(event.target.value)} />
   );
 }

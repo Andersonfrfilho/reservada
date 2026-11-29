@@ -1,13 +1,14 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
+import { t } from '../../i18n/messages';
 import { crossesBlockedDays, lastSelectableEnd, NO_BLOCKED_DAYS, type BlockedDays } from '../bookedNights';
 import { listQuickPicks, type QuickPick } from '../dateRangeQuickPicks';
 import type { DateRange } from '../hooks/dateRange.types';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { usePopover } from '../hooks/usePopover';
 import { useScrollLock } from '../hooks/useScrollLock';
-import { addDays, diffInDays, formatDayMonth, formatFullDate, formatRangeLabel, pluralize, toIso, today } from '../stayDates';
+import { addDays, diffInDays, formatDayMonth, formatFullDate, formatRangeLabel, toIso, today } from '../stayDates';
 import type { StartRule } from '../packageCalendar';
 import { DateRangeMonth } from './DateRangeMonth';
 import { Icon } from './Icon';
@@ -47,8 +48,8 @@ function addMonths(date: Date, amount: number): Date {
 }
 
 function summaryOf(checkIn: Date | undefined, checkOut: Date | undefined): string {
-  if (checkIn !== undefined && checkOut !== undefined) return pluralize(diffInDays(checkIn, checkOut), 'noite', 'noites');
-  return checkIn === undefined ? 'Toque na entrada' : 'Agora a saída';
+  if (checkIn !== undefined && checkOut !== undefined) return t('booking.dates.nights', { count: diffInDays(checkIn, checkOut) });
+  return checkIn === undefined ? t('booking.dates.tapCheckIn') : t('booking.dates.nowCheckOut');
 }
 
 // The prototype's date range picker (docs/preview date-range-picker.js + date-range-markup.js): trigger, Entrada/Saída
@@ -181,30 +182,30 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
       <button type="button" className="field-trigger" id={id} ref={triggerRef} data-trigger aria-haspopup="dialog" aria-expanded={popover.isOpen}
         aria-labelledby={`${id}Label ${id}Value`} onClick={handleToggle}>
         <Icon name="calendar" />
-        <span className={value === '' ? 'field-value is-placeholder' : 'field-value'} id={`${id}Value`}>{value === '' ? isSingleDate ? 'Escolha a data' : 'Escolha as datas' : value}</span>
+        <span className={value === '' ? 'field-value is-placeholder' : 'field-value'} id={`${id}Value`}>{value === '' ? isSingleDate ? t('booking.dates.chooseDate') : t('booking.dates.chooseDates') : value}</span>
         <Icon name="chevron-down" className="icon-chevron" />
       </button>
       {popover.isOpen && <div className="popover-scrim" onClick={handleClose} />}
       {popover.isOpen && (
-        <div className="popover date-popover" role="dialog" aria-label={isSingleDate ? 'Escolher a data' : 'Escolher datas de entrada e saída'} aria-modal={!isWide} ref={popoverRef} onKeyDown={handleDayKeyDown}>
+        <div className="popover date-popover" role="dialog" aria-label={isSingleDate ? t('booking.dates.dialogSingle') : t('booking.dates.dialogRange')} aria-modal={!isWide} ref={popoverRef} onKeyDown={handleDayKeyDown}>
           <div className="popover-head">
             <div className={isSingleDate ? 'range-tabs is-single' : 'range-tabs'}>
               <button type="button" className={edge === 'in' ? 'range-tab is-active' : 'range-tab'} onClick={() => setEdge('in')}>
-                <small>{isCheckOutOptional || isSingleDate ? 'Data' : 'Entrada'}</small><strong>{checkIn === undefined ? 'Escolher' : formatDayMonth(checkIn)}</strong>
+                <small>{isCheckOutOptional || isSingleDate ? t('booking.dates.tabDate') : t('booking.dates.tabCheckIn')}</small><strong>{checkIn === undefined ? t('booking.dates.choose') : formatDayMonth(checkIn)}</strong>
               </button>
               {!isSingleDate && <Icon name="arrow-right" />}
               {!isSingleDate && (
                 <button type="button" className={edge === 'out' ? 'range-tab is-active' : 'range-tab'} disabled={checkIn === undefined} onClick={() => setEdge('out')}>
-                  <small>{isCheckOutOptional ? 'Até' : 'Saída'}</small><strong>{checkOut === undefined ? 'Escolher' : formatDayMonth(checkOut)}</strong>
+                  <small>{isCheckOutOptional ? t('booking.dates.tabUntil') : t('booking.dates.tabCheckOut')}</small><strong>{checkOut === undefined ? t('booking.dates.choose') : formatDayMonth(checkOut)}</strong>
                 </button>
               )}
             </div>
             <div className="month-nav">
-              <button type="button" className="icon-button" aria-label="Mês anterior" disabled={viewMonth <= startOfMonth(today())} onClick={() => handleNavigate(-1)}><Icon name="chevron-left" /></button>
-              <button type="button" className="icon-button" aria-label="Próximo mês" onClick={() => handleNavigate(1)}><Icon name="chevron-right" /></button>
+              <button type="button" className="icon-button" aria-label={t('booking.dates.previousMonth')} disabled={viewMonth <= startOfMonth(today())} onClick={() => handleNavigate(-1)}><Icon name="chevron-left" /></button>
+              <button type="button" className="icon-button" aria-label={t('booking.dates.nextMonth')} onClick={() => handleNavigate(1)}><Icon name="chevron-right" /></button>
             </div>
           </div>
-          {!isSingleDate && <div className="quick-picks" role="group" aria-label="Sugestões de datas">
+          {!isSingleDate && <div className="quick-picks" role="group" aria-label={t('booking.dates.suggestions')}>
             {picks.map((pick) => {
               const isSelected = checkIn !== undefined && checkOut !== undefined && diffInDays(pick.checkIn, checkIn) === 0 && diffInDays(pick.checkOut, checkOut) === 0;
               return (
@@ -221,13 +222,13 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
                 {...(startRule ? { isClosed: startRule.isClosed, describeDay: startRule.describeDay } : {})} />
             ))}
           </div>
-          {notices.length > 0 && <ul className="season-notes" aria-label="Avisos de temporada">{notices.map((notice) => <li key={notice}><Icon name="sun" />{notice}</li>)}</ul>}
+          {notices.length > 0 && <ul className="season-notes" aria-label={t('booking.dates.seasonNotices')}>{notices.map((notice) => <li key={notice}><Icon name="sun" />{notice}</li>)}</ul>}
           <div className="popover-foot">
-            <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />Feriado</span></div>
-            <strong>{isSingleDate ? (checkIn === undefined ? 'Toque na data' : '') : summaryOf(checkIn, checkOut)}</strong>
+            <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />{t('booking.dates.holidayLegend')}</span></div>
+            <strong>{isSingleDate ? (checkIn === undefined ? t('booking.dates.tapDate') : '') : summaryOf(checkIn, checkOut)}</strong>
             <div className="foot-actions">
-              <button type="button" className="btn btn-ghost btn-small" onClick={handleClear}>Limpar</button>
-              <button type="button" className="btn btn-primary btn-small" disabled={!isComplete} onClick={handleClose}>Pronto</button>
+              <button type="button" className="btn btn-ghost btn-small" onClick={handleClear}>{t('booking.dates.clear')}</button>
+              <button type="button" className="btn btn-primary btn-small" disabled={!isComplete} onClick={handleClose}>{t('booking.dates.done')}</button>
             </div>
           </div>
         </div>

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
+import { t } from '../../i18n/messages';
 import type { OfferItem } from '../offer.types';
 import { splitPills } from '../pillSplit';
 import { Chip } from './Chip';
@@ -42,7 +43,7 @@ export function PillList({ pills, maxVisible = pills.length, maxLines = 2 }: Pil
         <Chip key={`${pill.icon}-${pill.label}`} item={pill} />
       ))}
       {hiddenCount > 0 && (
-        <li className="pill-more" data-tip={hiddenSummary} aria-label={`Mais ${hiddenCount}: ${hiddenSummary}`}>+{hiddenCount}</li>
+        <li className="pill-more" data-tip={hiddenSummary} aria-label={t('offers.pillList.more', { count: hiddenCount, summary: hiddenSummary })}>+{hiddenCount}</li>
       )}
     </ul>
   );

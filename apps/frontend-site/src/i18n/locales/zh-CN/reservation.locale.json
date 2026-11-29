@@ -1,0 +1,93 @@
+{
+  "payment": {
+    "agreedWithTeam": "确认后，我们的团队会与您商定付款方式。"
+  },
+  "packageSummary": {
+    "estimate": "预估 [[total]]{option}，最终金额由团队确认",
+    "estimateWithDiscount": "预估 [[total]]{option}，享 {percent}% 折扣后 [[discounted]]，最终金额由团队确认"
+  },
+  "common": {
+    "close": "关闭",
+    "received": "我们已收到您的申请",
+    "code": "编号",
+    "trackInAccount": "在“我的账户”中查看",
+    "done": "完成",
+    "dates": "日期",
+    "name": "姓名",
+    "phone": "电话",
+    "email": "电子邮箱",
+    "message": "留言",
+    "optional": "选填",
+    "consent": "我同意仅将我的数据用于处理此申请（LGPD，巴西数据保护法）",
+    "sending": "发送中…",
+    "sendRequest": "提交申请"
+  },
+  "preReservation": {
+    "sent": "预订申请已发送。团队确认日期和金额后，您可在“住客专区”查看状态；目前尚未付款。",
+    "sentFor": "{title} 的预订申请已发送。团队确认日期和金额后，您可在“住客专区”查看状态；目前尚未付款。",
+    "notSure": "暂未确定",
+    "groupLodging": "住宿",
+    "groupEvents": "活动",
+    "title": "预订",
+    "titleEvent": "预订活动日期",
+    "fallbackTitle": "预订申请",
+    "intro": "这是预订申请：团队确认日期和金额后，状态会显示在您的“住客专区”。此处无需付款。",
+    "package": "套餐",
+    "eventDate": "活动日期",
+    "option": "选项",
+    "bringingPet": "我会带宠物",
+    "cpfHint": "用于查看预订进度（CPF 为巴西税号）"
+  },
+  "quote": {
+    "title": "申请报价",
+    "protocol": "参考编号",
+    "sent": "报价申请已提交。团队会通过您留下的联系方式回复。",
+    "sentFor": "已提交 [[title]] 的报价申请。团队会通过您留下的联系方式回复。",
+    "fallbackTitle": "报价",
+    "intro": "请告诉我们时间和人数：团队会通过您留下的联系方式回复报价。",
+    "eventDates": "日期（若超过一天，请填写结束日期）"
+  },
+  "reschedule": {
+    "chooseDayAndTime": "请选择日期和时间。",
+    "chooseCheckInOut": "请选择入住和退房日期。",
+    "title": "更改日期",
+    "loading": "加载中…",
+    "changed": "日期已更改",
+    "changedNote": "预订 {code} 已更新为新日期。团队已收到通知，状态保持不变。{usage}。",
+    "rules": "更改 {deadline} · [[usage]]。仅限空闲日期，且人数不变。",
+    "changing": "更改中…",
+    "confirm": "确认更改",
+    "now": "当前：[[value]]",
+    "newDates": "新日期",
+    "newDay": "新日期",
+    "dateAtTime": "{date} {time}",
+    "chooseDayFirst": "请先选择日期"
+  },
+  "visit": {
+    "noPreference": "无偏好",
+    "title": "预约参观",
+    "received": "我们已收到您的参观申请",
+    "sentNote": "团队会通过您留下的电话联系您，商定参观的日期和时间。",
+    "intro": "请告诉我们您设想的日期和活动形式：团队会安排您参观场地。",
+    "eventDate": "期望的活动日期",
+    "guests": "宾客人数",
+    "occasion": "活动类型",
+    "occasionNote": "是什么活动？",
+    "visitDate": "偏好的参观日期（选填）",
+    "visitTime": "偏好的参观时间（选填）"
+  },
+  "stayOrder": {
+    "chooseDish": "请至少选择一道菜。",
+    "title": "点菜",
+    "sent": "订单已发送",
+    "order": "订单",
+    "when": "{date} {time}。",
+    "linked": "已关联您的住宿 {code}。菜品到店支付。",
+    "intro": "提前预订住宿期间某天的菜品（{code}）。到餐厅支付。",
+    "chooseTime": "请选择时间",
+    "fewerPeople": "减少人数",
+    "morePeople": "增加人数",
+    "minimumAge": "其中一道菜仅限 {age} 岁以上的客人：我们需要核对年龄。",
+    "total": "合计"
+  }
+}

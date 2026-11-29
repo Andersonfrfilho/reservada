@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { translateBookingPortuguese, type BookingTranslate } from './bookingText';
 import { BABY_MAXIMUM_AGE, describeChildAge, describeParty, isBabyAge, MAXIMUM_BABY_MONTHS } from './partyAges';
 
 export const MAXIMUM_CHILD_AGE = 17;
@@ -79,30 +80,31 @@ function isAgeValid(raw: string): boolean {
   return raw.trim() !== '' && Number.isInteger(age) && age >= 0 && age <= MAXIMUM_CHILD_AGE;
 }
 
-export function validateParty(params: { readonly party: PartyDraft; readonly limits?: PartyLimits }): PartyErrors {
+export function validateParty(params: { readonly party: PartyDraft; readonly limits?: PartyLimits; readonly translate?: BookingTranslate }): PartyErrors {
   const { party } = params;
+  const translate = params.translate ?? translateBookingPortuguese;
   const errors: { -readonly [Key in keyof PartyErrors]: string } = {};
   const total = partyTotal(party);
   const { minimum, maximum } = params.limits ?? {};
-  if (minimum !== undefined && total < minimum) errors.total = `Este pacote pede ao menos ${minimum} ${minimum === 1 ? 'pessoa' : 'pessoas'}.`;
-  if (maximum !== undefined && maximum > 0 && total > maximum) errors.total = `Este pacote comporta até ${maximum} pessoas.`;
-  if (party.ages.length !== party.children || !party.ages.every(isAgeValid)) errors.ages = 'Informe a idade de cada criança.';
+  if (minimum !== undefined && total < minimum) errors.total = translate('stay.form.partyMinimum', { minimum });
+  if (maximum !== undefined && maximum > 0 && total > maximum) errors.total = translate('stay.form.partyMaximum', { maximum });
+  if (party.ages.length !== party.children || !party.ages.every(isAgeValid)) errors.ages = translate('stay.form.partyAgesRequired');
   return errors;
 }
 
-export function ageLabel(raw: string, months = ''): string {
-  if (raw.trim() === '') return 'idade não informada';
-  return describeChildAge({ age: Number(raw), months: months === '' ? null : Number(months) });
+export function ageLabel(raw: string, months = '', translate: BookingTranslate = translateBookingPortuguese): string {
+  if (raw.trim() === '') return translate('stay.form.ageNotTold');
+  return describeChildAge({ age: Number(raw), months: months === '' ? null : Number(months), translate });
 }
 
 export { isBabyAge, BABY_MAXIMUM_AGE, describeChildAge };
 
 // "2 adultos · 1 criança (6 anos) · 1 bebê (8 meses) · berço: sim"
-export function describePartyDraft(party: PartyDraft): string {
+export function describePartyDraft(party: PartyDraft, translate: BookingTranslate = translateBookingPortuguese): string {
   const told = party.ages.map((age, index) => ({ age, index })).filter((entry) => entry.age.trim() !== '');
   return describeParty({
     adults: party.adults, children: party.children, childrenAges: told.map((entry) => Number(entry.age)),
-    childrenMonths: told.map((entry) => (party.months[entry.index] ? Number(party.months[entry.index]) : null)), cribsNeeded: cribsOf(party),
+    childrenMonths: told.map((entry) => (party.months[entry.index] ? Number(party.months[entry.index]) : null)), cribsNeeded: cribsOf(party), translate,
   });
 }
 

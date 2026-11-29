@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import type { MenuNotice } from '@/api/types';
 import { Field, Toggle } from '@/ui/Field';
+import { TranslationsField } from '@/translations/TranslationsField';
 
 export const EMPTY_MENU_NOTICE: MenuNotice = { isEnabled: false, title: '', message: '', buttonLabel: '' };
 
@@ -18,7 +19,9 @@ export function MenuNoticeEditor({ value, error, onChange }: MenuNoticeEditorPro
       <Toggle label="Mostrar o aviso" isChecked={notice.isEnabled} onChange={(isEnabled) => onChange({ ...notice, isEnabled })} />
       <div className="form-grid">
         <div className="is-wide"><Field label="Título">{(props) => <input {...props} maxLength={120} value={notice.title} onChange={(event) => onChange({ ...notice, title: event.target.value })} />}</Field></div>
+        <TranslationsField entityType="site" entityKey="site" path="menuNotice.title" label="Título do aviso do cardápio" />
         <div className="is-wide"><Field label="Texto">{(props) => <textarea {...props} rows={5} maxLength={800} value={notice.message} onChange={(event) => onChange({ ...notice, message: event.target.value })} />}</Field></div>
+        <TranslationsField entityType="site" entityKey="site" path="menuNotice.message" label="Texto do aviso do cardápio" />
         <Field label="Texto do botão" hint="Ex.: Entendi, ver cardápio">{(props) => <input {...props} maxLength={40} value={notice.buttonLabel} onChange={(event) => onChange({ ...notice, buttonLabel: event.target.value })} />}</Field>
       </div>
       {error ? <small className="field-error" role="alert">{error}</small> : null}

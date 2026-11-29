@@ -1,0 +1,50 @@
+{
+  "announcement": {
+    "dismiss": "Entendi",
+    "conditions": "Condições:",
+    "fallbackConditions": "Condições completas em breve"
+  },
+  "colorMode": {
+    "label": "Tema escuro",
+    "toLight": "Voltar ao tema claro",
+    "toDark": "Usar o tema escuro"
+  },
+  "cookies": {
+    "title": "Cookies e privacidade",
+    "withTrackers": "Usamos cookies de medição (Meta e Google) para saber se nossos anúncios funcionam. Eles só são ativados se você aceitar, e nunca recebem seus dados de contato.",
+    "withoutTrackers": "Este site só usa o armazenamento necessário para funcionar. Se você aceitar, medições de anúncios poderão ser ativadas no futuro.",
+    "privacyPolicy": "Política de Privacidade",
+    "decline": "Recusar",
+    "accept": "Aceitar"
+  },
+  "environmentBanner": "🚧 Ambiente de homologação — dados de teste",
+  "share": {
+    "message": "Faça seu pedido de reserva em {name}, {cityLabel}:",
+    "messageWithoutCity": "Faça seu pedido de reserva em {name}:",
+    "title": "Compartilhe",
+    "whatsapp": "Compartilhar no WhatsApp",
+    "facebook": "Compartilhar no Facebook",
+    "copyLink": "Copiar link",
+    "copyFailed": "Não foi possível copiar. Copie o endereço pelo navegador.",
+    "copied": "Link copiado!"
+  },
+  "social": {
+    "follow": "Siga {siteName}",
+    "networkOf": "{network} de {siteName}"
+  },
+  "themeSwitcher": {
+    "groupLabel": "Testar cores do site",
+    "title": "Testar cores (tema escuro)",
+    "reset": "Voltar ao tema salvo",
+    "toggle": "Testar cores"
+  },
+  "tooltips": {
+    "commonArea": "Área comum, não faz parte da unidade",
+    "dishPhoto": "Foto do prato servido no restaurante",
+    "carouselDots": "Posição da foto no carrossel",
+    "announcementBadge": "Condição especial da oferta em destaque",
+    "statusChip": "Situação atual desta reserva",
+    "filterPill": "Filtrar a lista por este tipo de oferta",
+    "activeChip": "Filtro ativo: toque para remover"
+  }
+}

@@ -72,7 +72,8 @@ export function buildMenuFlow(params: {
 }): BotFlowGraph {
   const { texts } = params;
   const hasReservation = params.hasReservation === true;
-  const menuOptions = hasReservation ? params.options.slice(0, WHATSAPP_CHOICE_LIMIT.LIST_ROWS - 1) : params.options;
+  // A list holds ten rows: the language row always closes the menu, and "Minha reserva" opens it when there is one.
+  const menuOptions = params.options.slice(0, WHATSAPP_CHOICE_LIMIT.LIST_ROWS - (hasReservation ? 2 : 1));
   const faqEntries = buildFaqEntries(params.faq);
   const nodes: Record<string, FlowNodeData> = { ...faqEntries.nodes, [NODE.HANDOFF]: handoffNode(texts) };
   const options: ChoiceOption[] = hasReservation ? [NAV_OPTION.MY_RESERVATION] : [];
@@ -99,6 +100,8 @@ export function buildMenuFlow(params: {
     }
     byAnswer[optionId] = TARGET_BY_ACTION[option.action] ?? NODE.HANDOFF;
   });
+  options.push(NAV_OPTION.LANGUAGE);
+  byAnswer[NAV_OPTION.LANGUAGE[0]] = flowTarget(FLOW_KEY.LANGUAGE);
   nodes['menu'] = choiceNode({
     id: 'menu', question: texts.menu_prompt, listButtonLabel: texts.menu_button, options, descriptions, byAnswer,
     byKeyword: faqEntries.routes, fallback: texts.fallback,

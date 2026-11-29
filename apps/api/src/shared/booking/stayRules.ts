@@ -1,14 +1,13 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 // The one resolver of "what can an arrival on this day be": blocked date (special rule) > season > package rules, then staff
 // days off and closed dates. The API enforces it, the bot asks with it and the site draws the calendar with it.
+import { translateBookingPortuguese, WEEKDAY_KEYS, type BookingTranslate } from './bookingText';
 import { applyFixedLength, describeWeekdays, isStartAllowed, shiftIsoDate, weekdayOfIso, type BookingKind } from './packageBookingRules';
 import type { PackageDetails } from './packageDetails.types';
 import {
   BLOCKED_DATE_MODE, DAY_OFF_BLOCK, type BlockedDate, type BookingSeason, type StaffDayOff, type StayCalendar, type StayPeriod, type StayResolution, type StayRuleShape,
 } from './stayRules.types';
 
-const WEEKDAY_ON = ['aos domingos', 'às segundas', 'às terças', 'às quartas', 'às quintas', 'às sextas', 'aos sábados'] as const;
-const WEEKDAY_LONG = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'] as const;
 const DAYS_PER_WEEK = 7;
 
 export type StayTarget = { readonly packageId: string; readonly packageName: string; readonly kind: BookingKind; readonly details: PackageDetails };
@@ -17,12 +16,22 @@ function isWithin(params: { readonly date: string; readonly startsOn: string; re
   return params.date >= params.startsOn && params.date <= params.endsOn;
 }
 
-function shortDate(isoDate: string): string {
-  return `${isoDate.slice(8, 10)}/${isoDate.slice(5, 7)}`;
+function shortDate(params: { readonly isoDate: string; readonly translate: BookingTranslate }): string {
+  return params.translate('stay.rules.shortDate', { day: params.isoDate.slice(8, 10), month: params.isoDate.slice(5, 7) });
 }
 
-export function describeDateRange(params: { readonly startsOn: string; readonly endsOn: string }): string {
-  return params.startsOn === params.endsOn ? shortDate(params.startsOn) : `${shortDate(params.startsOn)} a ${shortDate(params.endsOn)}`;
+export function describeDateRange(params: { readonly startsOn: string; readonly endsOn: string; readonly translate?: BookingTranslate }): string {
+  const translate = params.translate ?? translateBookingPortuguese;
+  const from = shortDate({ isoDate: params.startsOn, translate });
+  return params.startsOn === params.endsOn ? from : translate('stay.rules.range', { from, to: shortDate({ isoDate: params.endsOn, translate }) });
+}
+
+function closedMessage(params: { readonly closed: BlockedDate; readonly translate: BookingTranslate }): string {
+  return params.translate('stay.rules.closedOn', { label: params.closed.label, range: describeDateRange({ ...params.closed, translate: params.translate }) });
+}
+
+function weekdayPhrase(params: { readonly group: 'weekdayOn' | 'weekdayAt'; readonly weekday: number; readonly translate: BookingTranslate }): string {
+  return params.translate(`stay.rules.${params.group}.${WEEKDAY_KEYS[params.weekday] ?? 'sun'}`);
 }
 
 function appliesToPackage(params: { readonly packageIds: readonly string[]; readonly target: StayTarget; readonly isLodgingOnly: boolean }): boolean {
@@ -50,47 +59,56 @@ function dayOffBlocking(params: { readonly daysOff: readonly StaffDayOff[]; read
   return params.daysOff.find((dayOff) => dayOff.weekdays.includes(weekday) && (dayOff.blocks === DAY_OFF_BLOCK.BOTH || dayOff.blocks === params.role));
 }
 
-function applyShape(params: { readonly target: StayTarget; readonly shape: StayRuleShape; readonly date: string }): { readonly rules: StayResolution['rules']; readonly refusal: string | undefined } {
-  const { target, shape, date } = params;
+function applyShape(params: { readonly target: StayTarget; readonly shape: StayRuleShape; readonly date: string; readonly translate: BookingTranslate }): { readonly rules: StayResolution['rules']; readonly refusal: string | undefined } {
+  const { target, shape, date, translate } = params;
   const base = target.details.booking;
   const nights = shape.endWeekday !== null ? nightsUntilWeekday({ checkIn: date, endWeekday: shape.endWeekday }) : shape.nights ?? base.nights;
   const rules = { ...base, startWeekdays: shape.startWeekdays, nights: target.kind === 'lodging' ? nights : base.nights };
   const isTooShort = target.kind === 'lodging' && shape.minNights !== null && nights !== null && nights < shape.minNights;
   const refusal = isTooShort && shape.endWeekday !== null
-    ? `A estadia termina sempre ${onWeekday(shape.endWeekday)} e o mínimo é de ${shape.minNights} diárias: chegando ${onWeekday(weekdayOfIso(date))} não dá`
-    : isTooShort ? `O mínimo é de ${shape.minNights} diárias` : undefined;
+    ? translate('stay.rules.endsOnWeekdayTooShort', {
+      endDay: onWeekday({ weekday: shape.endWeekday, translate }), minimumNights: String(shape.minNights), arrivalDay: onWeekday({ weekday: weekdayOfIso(date), translate }),
+    })
+    : isTooShort ? translate('stay.rules.minimumNights', { minimumNights: String(shape.minNights) }) : undefined;
   return { rules, refusal };
 }
 
-function startDayRefusal(params: { readonly target: StayTarget; readonly rules: StayResolution['rules']; readonly date: string; readonly seasonName: string | undefined }): string | undefined {
+function startDayRefusal(params: {
+  readonly target: StayTarget; readonly rules: StayResolution['rules']; readonly date: string; readonly seasonName: string | undefined; readonly translate: BookingTranslate;
+}): string | undefined {
   if (isStartAllowed(params.rules, params.date)) return undefined;
-  const role = params.target.kind === 'lodging' ? 'a entrada' : 'o evento';
-  const prefix = params.seasonName === undefined ? '' : `Em ${params.seasonName}, `;
-  return capitalize(`${prefix}${role} do pacote ${params.target.packageName} é só em: ${describeWeekdays(params.rules.startWeekdays)}`);
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  const { translate, target } = params;
+  const isLodging = target.kind === 'lodging';
+  const weekdays = describeWeekdays(params.rules.startWeekdays, translate);
+  if (params.seasonName === undefined) return translate(isLodging ? 'stay.rules.startOnlyLodging' : 'stay.rules.startOnlyEvent', { packageName: target.packageName, weekdays });
+  return translate(isLodging ? 'stay.rules.startOnlyInSeasonLodging' : 'stay.rules.startOnlyInSeasonEvent', { seasonName: params.seasonName, packageName: target.packageName, weekdays });
 }
 
 // "no domingo", "na sexta".
-function onWeekday(weekday: number): string {
-  return `${weekday === 0 || weekday === 6 ? 'no' : 'na'} ${WEEKDAY_LONG[weekday]}`;
+function onWeekday(params: { readonly weekday: number; readonly translate: BookingTranslate }): string {
+  return weekdayPhrase({ group: 'weekdayAt', ...params });
+}
+
+function dayOffMessage(params: { readonly role: 'arrival' | 'departure'; readonly weekday: number; readonly label: string; readonly translate: BookingTranslate }): string {
+  const weekdays = weekdayPhrase({ group: 'weekdayOn', weekday: params.weekday, translate: params.translate });
+  const base = params.role === 'arrival' ? 'stay.rules.noArrivals' : 'stay.rules.noDepartures';
+  return params.label ? params.translate(`${base}Labeled`, { weekdays, label: params.label }) : params.translate(base, { weekdays });
 }
 
 // The effective rules for an arrival (or an event) on `date`. `refusal` set = this date cannot be a start for the package.
-export function resolveStayRules(params: { readonly target: StayTarget; readonly date: string; readonly calendar: StayCalendar }): StayResolution {
+export function resolveStayRules(params: { readonly target: StayTarget; readonly date: string; readonly calendar: StayCalendar; readonly translate?: BookingTranslate }): StayResolution {
   const { target, date, calendar } = params;
+  const translate = params.translate ?? translateBookingPortuguese;
   const blocked = findBlockedDates({ calendar, target, date });
   const closed = blocked.find((entry) => entry.mode === BLOCKED_DATE_MODE.CLOSED);
   const special = blocked.find((entry) => entry.mode === BLOCKED_DATE_MODE.SPECIAL && entry.rule !== null);
   const season = special ? undefined : findSeason({ calendar, target, date });
   const shape = special?.rule ?? season;
-  const shaped = shape ? applyShape({ target, shape, date }) : { rules: target.details.booking, refusal: undefined };
+  const shaped = shape ? applyShape({ target, shape, date, translate }) : { rules: target.details.booking, refusal: undefined };
   const dayOff = dayOffBlocking({ daysOff: calendar.daysOff, date, role: 'arrival' });
-  const refusal = closed ? `${closed.label}: fechado em ${describeDateRange(closed)}`
-    : dayOff ? `Não fazemos entradas ${WEEKDAY_ON[weekdayOfIso(date)]}${dayOff.label ? ` (${dayOff.label})` : ''}`
-      : startDayRefusal({ target, rules: shaped.rules, date, seasonName: season?.name ?? special?.label }) ?? shaped.refusal;
+  const refusal = closed ? closedMessage({ closed, translate })
+    : dayOff ? dayOffMessage({ role: 'arrival', weekday: weekdayOfIso(date), label: dayOff.label, translate })
+      : startDayRefusal({ target, rules: shaped.rules, date, seasonName: season?.name ?? special?.label, translate }) ?? shaped.refusal;
   return {
     rules: shaped.rules, minNights: shape?.minNights ?? null, pricing: season?.pricing ?? target.details.pricing,
     season: season ? { id: season.id, name: season.name, notice: season.notice } : null,
@@ -114,28 +132,30 @@ function crossedClosedDate(params: { readonly calendar: StayCalendar; readonly t
 // The period of a request: the length the rules fix (a season's end weekday included), then the minimum, the departure
 // day off and the closed dates it would cross. `violation` set = refused (the arrival refusal comes first).
 export function resolveStayPeriod(params: {
-  readonly target: StayTarget; readonly calendar: StayCalendar; readonly checkIn: string; readonly checkOut: string | null; readonly resolution?: StayResolution;
+  readonly target: StayTarget; readonly calendar: StayCalendar; readonly checkIn: string; readonly checkOut: string | null; readonly resolution?: StayResolution; readonly translate?: BookingTranslate;
 }): StayPeriod {
   const { target, calendar } = params;
-  const resolution = params.resolution ?? resolveStayRules({ target, date: params.checkIn, calendar });
+  const translate = params.translate ?? translateBookingPortuguese;
+  const resolution = params.resolution ?? resolveStayRules({ target, date: params.checkIn, calendar, translate });
   const dates = applyFixedLength({ rules: resolution.rules, kind: target.kind, checkIn: params.checkIn, checkOut: params.checkOut });
   if (resolution.refusal) return { ...dates, violation: resolution.refusal };
   const nights = dates.checkOut === null ? 0 : Math.round((Date.parse(dates.checkOut) - Date.parse(dates.checkIn)) / 86_400_000);
   if (target.kind === 'lodging' && dates.checkOut !== null && resolution.minNights !== null && nights < resolution.minNights) {
-    return { ...dates, violation: `O mínimo é de ${resolution.minNights} diárias` };
+    return { ...dates, violation: translate('stay.rules.minimumNights', { minimumNights: String(resolution.minNights) }) };
   }
   const departure = target.kind === 'lodging' ? dates.checkOut : null;
   const dayOff = departure === null ? undefined : dayOffBlocking({ daysOff: calendar.daysOff, date: departure, role: 'departure' });
-  if (departure !== null && dayOff) return { ...dates, violation: `Não fazemos saídas ${WEEKDAY_ON[weekdayOfIso(departure)]}${dayOff.label ? ` (${dayOff.label})` : ''}` };
+  if (departure !== null && dayOff) return { ...dates, violation: dayOffMessage({ role: 'departure', weekday: weekdayOfIso(departure), label: dayOff.label, translate }) };
   const closed = crossedClosedDate({ calendar, target, checkIn: dates.checkIn, last: lastHeldDay({ kind: target.kind, ...dates }) });
-  return { ...dates, violation: closed ? `${closed.label}: fechado em ${describeDateRange(closed)}` : undefined };
+  return { ...dates, violation: closed ? closedMessage({ closed, translate }) : undefined };
 }
 
 // "quarta a sexta, saída no domingo, mínimo de 2 diárias" — the season rule in plain words (panel list, bot, site).
-export function describeStayShape(shape: StayRuleShape): string {
+export function describeStayShape(shape: StayRuleShape, translate: BookingTranslate = translateBookingPortuguese): string {
   return [
-    `entrada ${describeWeekdays(shape.startWeekdays)}`,
-    shape.endWeekday !== null ? `saída sempre ${onWeekday(shape.endWeekday)}` : shape.nights !== null ? `${shape.nights} ${shape.nights === 1 ? 'diária' : 'diárias'} fixas` : '',
-    shape.minNights !== null ? `mínimo de ${shape.minNights} ${shape.minNights === 1 ? 'diária' : 'diárias'}` : '',
+    translate('stay.rules.shapeEntry', { weekdays: describeWeekdays(shape.startWeekdays, translate) }),
+    shape.endWeekday !== null ? translate('stay.rules.shapeExit', { endDay: onWeekday({ weekday: shape.endWeekday, translate }) })
+      : shape.nights !== null ? translate('stay.rules.shapeFixedNights', { nights: shape.nights }) : '',
+    shape.minNights !== null ? translate('stay.rules.shapeMinimumNights', { minimumNights: shape.minNights }) : '',
   ].filter(Boolean).join(', ');
 }

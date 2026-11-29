@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 
 import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
+import { t } from '../i18n/messages';
 import { PortalField } from '../showcase/components/PortalField';
 import { useCampaign } from './CampaignContext';
 
@@ -42,14 +43,14 @@ export function CouponField({ id, value, onChange, onResolved }: CouponFieldProp
   }
 
   return (
-    <PortalField id={id} label="Cupom de desconto" icon="sparkles" hint="opcional" error={check.status === 'invalid' ? check.message : undefined}>
+    <PortalField id={id} label={t('campaign.coupon.label')} icon="sparkles" hint={t('campaign.coupon.optional')} error={check.status === 'invalid' ? check.message : undefined}>
       <div className="coupon-field">
         <div className="coupon-field-row">
           <input id={id} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={24} value={value} aria-invalid={check.status === 'invalid'} aria-describedby={`${id}Error`}
             onChange={(event) => handleChange(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void handleApply(); } }} />
-          <button type="button" className="btn btn-ghost" disabled={value === '' || check.status === 'checking'} aria-busy={check.status === 'checking'} onClick={() => void handleApply()}>{check.status === 'checking' ? 'Conferindo…' : 'Aplicar'}</button>
+          <button type="button" className="btn btn-ghost" disabled={value === '' || check.status === 'checking'} aria-busy={check.status === 'checking'} onClick={() => void handleApply()}>{check.status === 'checking' ? t('campaign.coupon.checking') : t('campaign.coupon.apply')}</button>
         </div>
-        {check.status === 'valid' && <p className="coupon-field-status is-valid" role="status">Cupom aplicado: {check.percent}% de desconto. A equipe confirma o valor final.</p>}
+        {check.status === 'valid' && <p className="coupon-field-status is-valid" role="status">{t('campaign.coupon.applied', { percent: check.percent })}</p>}
       </div>
     </PortalField>
   );

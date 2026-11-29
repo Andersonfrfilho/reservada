@@ -7,7 +7,8 @@ import { BrandImage } from './BrandImage';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { dismissAnnouncement } from '../lib/announcementDismissal';
 import { toInternalPath } from '../lib/internalLink';
-import { ANNOUNCEMENT_FALLBACK_CONDITIONS, ROUTER_BASENAME } from '../lib/constants';
+import { ROUTER_BASENAME } from '../lib/constants';
+import { t } from '../i18n/messages';
 import { readMotionMs } from '../lib/motion';
 import { isSafeUrl } from '../lib/safeUrl';
 import '../styles/announcement.css';
@@ -39,9 +40,9 @@ export function AnnouncementModal({ announcement, onClose }: AnnouncementModalPr
     navigate(internalPath);
   }
 
-  const conditions = announcement.conditions.trim() === '' ? ANNOUNCEMENT_FALLBACK_CONDITIONS : announcement.conditions;
+  const conditions = announcement.conditions.trim() === '' ? t('site.announcement.fallbackConditions') : announcement.conditions;
   const hasLink = announcement.buttonUrl.trim() !== '' && isSafeUrl(announcement.buttonUrl);
-  const buttonLabel = announcement.buttonLabel.trim() === '' ? 'Entendi' : announcement.buttonLabel;
+  const buttonLabel = announcement.buttonLabel.trim() === '' ? t('site.announcement.dismiss') : announcement.buttonLabel;
 
   return (
     <div className={isClosing ? 'ann-overlay is-closing' : 'ann-overlay'} onMouseDown={(event) => event.target === event.currentTarget && handleClose()}>
@@ -55,7 +56,7 @@ export function AnnouncementModal({ announcement, onClose }: AnnouncementModalPr
           </svg>
           <p className="ann-message">{announcement.message}</p>
           {announcement.discountText.trim() !== '' && <p className="ann-badge">{announcement.discountText}</p>}
-          <p className="ann-conditions"><strong>Condições:</strong> {conditions}</p>
+          <p className="ann-conditions"><strong>{t('site.announcement.conditions')}</strong> {conditions}</p>
           {hasLink ? (
             <a className="ann-button" data-autofocus href={announcement.buttonUrl} onClick={handleLinkClick}>{buttonLabel}</a>
           ) : (

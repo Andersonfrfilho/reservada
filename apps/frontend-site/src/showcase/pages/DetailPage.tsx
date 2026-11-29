@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
 import { useSiteName } from '../../context/SiteContext';
+import { t } from '../../i18n/messages';
 import { AddonsList } from '../components/AddonsList';
 import { BookingBox } from '../components/BookingBox';
 import { DetailGallery } from '../components/DetailGallery';
@@ -19,10 +20,10 @@ import { useShowcase } from '../ShowcaseContext';
 
 const BACK_LINKS = { lodging: '/#hospedagem', event: '/#eventos', restaurant: '/#restaurante' } as const;
 const SECTION_TITLES = [
-  { key: 'amenities', title: 'O que tem', icon: 'check-circle' },
-  { key: 'included', title: 'Incluso', icon: 'sparkles' },
-  { key: 'schedule', title: 'Horários', icon: 'clock' },
-  { key: 'rules', title: 'Regras e condições', icon: 'shield' },
+  { key: 'amenities', titleKey: 'detail.sections.amenities', icon: 'check-circle' },
+  { key: 'included', titleKey: 'detail.sections.included', icon: 'sparkles' },
+  { key: 'schedule', titleKey: 'detail.sections.schedule', icon: 'clock' },
+  { key: 'rules', titleKey: 'detail.sections.rules', icon: 'shield' },
 ] as const;
 
 function DetailSection({ title, icon, items }: { readonly title: string; readonly icon: string; readonly items: readonly OfferItem[] }): ReactNode {
@@ -39,7 +40,7 @@ function OfferDetail({ offer, related }: { readonly offer: Offer; readonly relat
   return (
     <>
       <div className="detail-head">
-        <Link className="detail-back" to={BACK_LINKS[offer.kind]}><Icon name="arrow-left" /><span>Voltar</span></Link>
+        <Link className="detail-back" to={BACK_LINKS[offer.kind]}><Icon name="arrow-left" /><span>{t('detail.back')}</span></Link>
         <span className="offer-eyebrow">{offer.eyebrow}</span>
         <h1>{offer.title}</h1>
         <p className="detail-summary">{offer.summary}</p>
@@ -56,7 +57,7 @@ function OfferDetail({ offer, related }: { readonly offer: Offer; readonly relat
         ) : (
           <>
             <div className="detail-main">
-              {SECTION_TITLES.map((section) => <DetailSection key={section.key} title={section.title} icon={section.icon} items={offer[section.key]} />)}
+              {SECTION_TITLES.map((section) => <DetailSection key={section.key} title={t(section.titleKey)} icon={section.icon} items={offer[section.key]} />)}
               <AddonsList offer={offer} />
             </div>
             <BookingBox offer={offer} />
@@ -65,7 +66,7 @@ function OfferDetail({ offer, related }: { readonly offer: Offer; readonly relat
       </div>
       {related.length > 0 && (
         <section className="detail-related">
-          <h2>Outras opções</h2>
+          <h2>{t('detail.related')}</h2>
           <div className="offer-grid">{related.map((other) => <OfferCard key={other.id} offer={other} variant="compact" />)}</div>
         </section>
       )}
@@ -88,9 +89,9 @@ export function DetailPage(): ReactNode {
     <main className="detail" id="detail">
       {offer === undefined ? (
         <div className="detail-head">
-          <h1>Não encontramos essa opção</h1>
-          <p className="detail-summary">O link pode estar incompleto.</p>
-          <Link className="btn btn-primary" to="/#hospedagem"><Icon name="arrow-left" /><span>Ver hospedagens</span></Link>
+          <h1>{t('detail.notFound.title')}</h1>
+          <p className="detail-summary">{t('detail.notFound.hint')}</p>
+          <Link className="btn btn-primary" to="/#hospedagem"><Icon name="arrow-left" /><span>{t('detail.notFound.viewLodging')}</span></Link>
         </div>
       ) : (
         <OfferDetail offer={offer} related={offers.filter((other) => other.id !== offer.id && other.kind === offer.kind)} />

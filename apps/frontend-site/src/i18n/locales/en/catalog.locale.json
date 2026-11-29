@@ -1,0 +1,49 @@
+{
+  "offers": {
+    "onRequest": "On request",
+    "photoOf": "{name} — photo {number}",
+    "photoNumber": "Photo {number}",
+    "eyebrowEvent": "Event",
+    "eyebrowChalet": "Chalet",
+    "eyebrowWholeHouse": "Whole house",
+    "eyebrowLodging": "Lodging",
+    "perStay": "per stay",
+    "perEvent": "per event",
+    "perNight": "per night",
+    "perDay": "per day",
+    "arrivalDays": "Arrival: {weekdays}",
+    "availableDays": "Available: {weekdays}",
+    "priceNight": "Nightly rate",
+    "pricePackage": "Package",
+    "parking": "Parking for {spots} {spots, plural, =1 {car} other {cars}}",
+    "upToPeople": "Up to {capacity} people",
+    "upTo": "Up to {capacity}",
+    "menu": "Menu",
+    "atRestaurant": "at the restaurant",
+    "openToVisitors": "Open to visitors",
+    "restaurant": "Restaurant",
+    "restaurantSummary": "See the menu and book your table."
+  },
+  "photoLabel": {
+    "restaurant": "Restaurant",
+    "photo": "Photo"
+  },
+  "types": {
+    "lodging": "Lodging",
+    "events": "Events",
+    "restaurant": "Restaurant"
+  },
+  "sort": {
+    "relevance": "Relevance",
+    "lowestPrice": "Lowest price",
+    "largestCapacity": "Largest capacity"
+  },
+  "page": {
+    "defaultHeading": "Everything we offer",
+    "backHome": "Back to home",
+    "itemCount": "{count, plural, =1 {# item} other {# items}}",
+    "emptyCategory": "Nothing in this category yet.",
+    "emptySearch": "Nothing found for “{query}”.",
+    "clearFilters": "Clear filters"
+  }
+}

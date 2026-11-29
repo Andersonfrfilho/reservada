@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
+import { tNodes } from '../i18n/tNodes';
 import { formatBrl } from '../showcase/buildOffers';
 import { useCampaign } from './CampaignContext';
 import { buildCampaignOfferLine } from './campaignOffer';
@@ -17,7 +18,7 @@ export function CampaignOfferPrice({ priceCents }: CampaignOfferPriceProps): Rea
     <p className="campaign-offer" role="note">
       <span className="campaign-offer-badge">-{line.percent}%</span>
       <span className="campaign-offer-text">
-        de <s>{formatBrl(line.fromCents)}</s> por <strong>{formatBrl(line.toCents)}</strong>
+        {tNodes('campaign.offerLine', { from: <s>{formatBrl(line.fromCents)}</s>, to: <strong>{formatBrl(line.toCents)}</strong> })}
         <small>{line.period === '' ? line.condition : `${line.period} · ${line.condition}`}</small>
       </span>
     </p>

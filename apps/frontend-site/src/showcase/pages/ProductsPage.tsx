@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import { useSiteName, useSitePresentation } from '../../context/SiteContext';
+import { t } from '../../i18n/messages';
 import { CatalogBar } from '../components/CatalogBar';
 import { Icon } from '../components/Icon';
 import { OfferCard } from '../components/OfferCard';
@@ -11,9 +12,6 @@ import { SeasonHighlights } from '../components/SeasonHighlights';
 import { ShowcaseState } from '../components/ShowcaseState';
 import { ALL_TYPES, PAGE_SIZE, matchesQuery, sortOffers, typeOf, useCatalogFilters } from '../hooks/useCatalogFilters';
 import { useShowcase } from '../ShowcaseContext';
-import { pluralize } from '../stayDates';
-
-const DEFAULT_HEADING = 'Tudo o que oferecemos';
 
 // Prototype products page. The date and people filters of the prototype compute live availability (Pacote B),
 // so they stay out; type, search, sort and pages work as in the prototype.
@@ -23,7 +21,7 @@ export function ProductsPage(): ReactNode {
   const siteName = useSiteName();
   const lodgingTitle = useSitePresentation().lodging.title;
   const isLodgingList = filters.type === 'hospedagem';
-  const heading = isLodgingList && lodgingTitle !== '' ? lodgingTitle : DEFAULT_HEADING;
+  const heading = isLodgingList && lodgingTitle !== '' ? lodgingTitle : t('catalog.page.defaultHeading');
   useEffect(() => {
     document.title = `${heading} — ${siteName}`;
   }, [heading, siteName]);
@@ -41,19 +39,19 @@ export function ProductsPage(): ReactNode {
 
   return (
     <main className="catalog" id="catalog">
-      <Link className="detail-back" to="/"><Icon name="arrow-left" /><span>Voltar ao início</span></Link>
+      <Link className="detail-back" to="/"><Icon name="arrow-left" /><span>{t('catalog.page.backHome')}</span></Link>
       <h1>{heading}</h1>
       {isLodgingList && <SeasonHighlights />}
       <CatalogBar filters={filters} countFor={countFor} />
       {showcase.status !== 'ready' ? <ShowcaseState state={showcase} /> : (
         <>
-          <p className="catalog-count" aria-live="polite">{pluralize(ofType.length, 'item', 'itens')}</p>
+          <p className="catalog-count" aria-live="polite">{t('catalog.page.itemCount', { count: ofType.length })}</p>
           <div className="offer-grid">
             {ofType.length === 0 && (
               <div className="catalog-empty">
                 <Icon name="search" />
-                <p>{filters.query === '' ? 'Nada nesta categoria ainda.' : `Nada encontrado para “${filters.query}”.`}</p>
-                <button type="button" className="btn btn-ghost btn-small" onClick={() => filters.update({ type: ALL_TYPES, query: '', page: 1 })}><Icon name="x" /><span>Limpar filtros</span></button>
+                <p>{filters.query === '' ? t('catalog.page.emptyCategory') : t('catalog.page.emptySearch', { query: filters.query })}</p>
+                <button type="button" className="btn btn-ghost btn-small" onClick={() => filters.update({ type: ALL_TYPES, query: '', page: 1 })}><Icon name="x" /><span>{t('catalog.page.clearFilters')}</span></button>
               </div>
             )}
             {ofType.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((offer) => <OfferCard key={offer.id} offer={offer} variant="compact" />)}

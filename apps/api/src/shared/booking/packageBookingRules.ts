@@ -117,7 +117,8 @@ export function describeWeekdays(weekdays: readonly number[], translate: Booking
   const isRun = sunday.every((day, index) => index === 0 || day === (sunday[index - 1] ?? -2) + 1);
   if (isRun && sunday.length >= MINIMUM_RUN_LENGTH) return translate('stay.rules.range', { from: longName(sunday[0]), to: longName(sunday.at(-1)) });
   const mondayFirst = [...weekdays].sort((left, right) => ((left + 6) % 7) - ((right + 6) % 7));
-  if (mondayFirst.length <= 2) return translate('stay.rules.listTwo', { first: longName(mondayFirst[0]), second: longName(mondayFirst[1]) });
+  if (mondayFirst.length === 1) return longName(mondayFirst[0]);
+  if (mondayFirst.length === 2) return translate('stay.rules.listTwo', { first: longName(mondayFirst[0]), second: longName(mondayFirst[1]) });
   const names = mondayFirst.map((weekday) => weekdayShortName({ weekday, translate }));
   return translate('stay.rules.listMany', { head: names.slice(0, -1).join(translate('stay.rules.listSeparator')), last: names.at(-1) ?? '' });
 }

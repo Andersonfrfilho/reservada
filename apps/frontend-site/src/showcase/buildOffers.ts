@@ -1,20 +1,21 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ShowcaseData, ShowcaseMenuItem, ShowcasePackage, SiteRestaurant } from '../api/types';
 import { describeSchedule, describeWeekdays, describeWeekendStay, lowestPriceCents } from '../../../api/src/shared/booking/packageBookingRules';
+import { WEEKDAY_KEYS } from '../../../api/src/shared/booking/bookingText';
+import { CURRENT_LOCALE } from '../i18n/currentLocale';
+import { t } from '../i18n/messages';
 import type { Offer, OfferItem, OfferPhoto, OfferPrice } from './offer.types';
 import { PHOTO_LABEL } from './offerPhotos.constant';
 
 export const RESTAURANT_OFFER_ID = 'restaurante';
 const RESTAURANT_PRICE_SECTIONS = ['Banquete', 'Pratos'];
-const ON_REQUEST = 'Sob consulta';
 const CLOCK_PATTERN = /\d\s?h/;
-const WEEKDAY_WORD_PATTERN = /segunda|terça|quarta|quinta|sexta|sábado|domingo/gi;
 const PARKING_PATTERN = /estacionamento/i;
 
 const item = (icon: string, label: string, tip?: string): OfferItem => (tip === undefined ? { icon, label } : { icon, label, tip });
 
-const wholeReais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
-const exactReais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const wholeReais = new Intl.NumberFormat(CURRENT_LOCALE, { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+const exactReais = new Intl.NumberFormat(CURRENT_LOCALE, { style: 'currency', currency: 'BRL' });
 
 export function formatBrl(priceCents: number): string {
   return (priceCents % 100 === 0 ? wholeReais : exactReais).format(priceCents / 100);
@@ -22,6 +23,10 @@ export function formatBrl(priceCents: number): string {
 
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function onRequestLabel(): string {
+  return t('catalog.offers.onRequest');
 }
 
 function parseCapacity(capacity: string): number {
@@ -36,12 +41,13 @@ function textOf(pack: ShowcasePackage): string {
 function photosOf(pack: ShowcasePackage): readonly OfferPhoto[] {
   const main = pack.photoUrl === null ? [] : [{ src: pack.photoUrl, alt: pack.name, label: PHOTO_LABEL.CATALOG }];
   const gallery = [...new Set((pack.details?.content.gallery ?? []).filter((url) => url !== '' && url !== pack.photoUrl))]
-    .map((src, index) => ({ src, alt: `${pack.name} — foto ${index + 2}`, label: PHOTO_LABEL.CATALOG }));
+    .map((src, index) => ({ src, alt: t('catalog.offers.photoOf', { name: pack.name, number: index + 2 }), label: PHOTO_LABEL.CATALOG }));
   return [...main, ...gallery];
 }
 
 function weekdayWords(text: string): string[] {
-  return (text.toLowerCase().match(WEEKDAY_WORD_PATTERN) ?? []);
+  const names = WEEKDAY_KEYS.map((key) => t(`stay.rules.weekdayLong.${key}`).toLowerCase());
+  return text.toLowerCase().match(new RegExp(names.join('|'), 'g')) ?? [];
 }
 
 // A note that only restates days the schedule already names ("Fim de semana, sexta a domingo") is dropped.
@@ -55,13 +61,13 @@ function isRepeatedSchedule(params: { readonly note: string; readonly shown: rea
 function eyebrowOf(pack: ShowcasePackage): string {
   const tagLabel = pack.details?.content.tagLabel?.trim() ?? '';
   if (tagLabel !== '') return tagLabel;
-  if (pack.category !== 'lodging') return 'Evento';
-  if (textOf(pack).startsWith('chalé')) return 'Chalé';
-  return pack.name.toLowerCase().includes('casa') ? 'Casa inteira' : 'Hospedagem';
+  if (pack.category !== 'lodging') return t('catalog.offers.eyebrowEvent');
+  if (/^(chalé|chalet|cabin|cabaña)/.test(textOf(pack))) return t('catalog.offers.eyebrowChalet');
+  return /casa|house|home/.test(pack.name.toLowerCase()) ? t('catalog.offers.eyebrowWholeHouse') : t('catalog.offers.eyebrowLodging');
 }
 
 function isPerNight(pack: ShowcasePackage): boolean {
-  return pack.category === 'lodging' && pack.priceCents !== null && pack.priceNote.toLowerCase().includes('noite');
+  return pack.category === 'lodging' && pack.priceCents !== null && /noite|night|noche|晚/.test(pack.priceNote.toLowerCase());
 }
 
 // Profiles or weekday bands that all cost the same are one price, not a list of identical options.
@@ -76,12 +82,12 @@ function uniformPriceCents(pack: ShowcasePackage): number | undefined {
 // Prices that change by occupancy profile or by weekday: one row each, the lowest shown on the cards as "a partir de".
 function variantPrices(pack: ShowcasePackage): OfferPrice[] {
   const pricing = pack.details?.pricing;
-  const unit = pack.category === 'lodging' ? 'por estadia' : 'por evento';
+  const unit = t(pack.category === 'lodging' ? 'catalog.offers.perStay' : 'catalog.offers.perEvent');
   if (uniformPriceCents(pack) !== undefined) return [];
   if (pricing?.mode === 'profile') return pricing.profiles.map((profile) => ({ label: profile.label, value: formatBrl(profile.priceCents), note: pack.priceNote.trim() || unit }));
   if (pricing?.mode === 'weekday') {
-    const perDay = pack.category === 'lodging' ? 'a diária' : 'por dia';
-    return pricing.weekdayPrices.map((band) => ({ label: band.label || capitalize(describeWeekdays(band.weekdays)), value: formatBrl(band.priceCents), note: perDay }));
+    const perDay = t(pack.category === 'lodging' ? 'catalog.offers.perNight' : 'catalog.offers.perDay');
+    return pricing.weekdayPrices.map((band) => ({ label: band.label || capitalize(describeWeekdays(band.weekdays, t)), value: formatBrl(band.priceCents), note: perDay }));
   }
   return [];
 }
@@ -89,10 +95,10 @@ function variantPrices(pack: ShowcasePackage): OfferPrice[] {
 function scheduleItems(pack: ShowcasePackage): OfferItem[] {
   const booking = pack.details?.booking;
   if (!booking) return [];
-  const schedule = (pack.category === 'lodging' ? describeWeekendStay(booking) : '') || describeSchedule({ rules: booking, kind: pack.category });
+  const schedule = (pack.category === 'lodging' ? describeWeekendStay(booking, t) : '') || describeSchedule({ rules: booking, kind: pack.category, translate: t });
   const isFixedWeekend = booking.startWeekdays.length === 1 && (booking.nights !== null || booking.eventDays !== null);
   const days = booking.startWeekdays.length > 0 && booking.startWeekdays.length < 7 && !isFixedWeekend
-    ? [item('calendar', `${pack.category === 'lodging' ? 'Entrada' : 'Disponível'}: ${describeWeekdays(booking.startWeekdays)}`)] : [];
+    ? [item('calendar', t(pack.category === 'lodging' ? 'catalog.offers.arrivalDays' : 'catalog.offers.availableDays', { weekdays: describeWeekdays(booking.startWeekdays, t) }))] : [];
   return [
     ...(schedule === '' ? [] : [item('clock', schedule)]),
     ...days,
@@ -101,10 +107,10 @@ function scheduleItems(pack: ShowcasePackage): OfferItem[] {
 
 function priceOf(pack: ShowcasePackage): OfferPrice {
   const priceCents = uniformPriceCents(pack) ?? pack.priceCents;
-  const fallbackNote = pack.category === 'lodging' ? 'por estadia' : 'por evento';
+  const fallbackNote = t(pack.category === 'lodging' ? 'catalog.offers.perStay' : 'catalog.offers.perEvent');
   return {
-    label: isPerNight(pack) ? 'Diária' : 'Pacote',
-    value: priceCents === null ? ON_REQUEST : formatBrl(priceCents),
+    label: t(isPerNight(pack) ? 'catalog.offers.priceNight' : 'catalog.offers.pricePackage'),
+    value: priceCents === null ? onRequestLabel() : formatBrl(priceCents),
     note: pack.priceNote.trim() === '' ? fallbackNote : pack.priceNote,
   };
 }
@@ -116,13 +122,13 @@ function amenityTags(pack: ShowcasePackage): readonly string[] {
 function parkingAmenity(params: { readonly pack: ShowcasePackage; readonly shown: readonly OfferItem[] }): OfferItem[] {
   const spots = params.pack.details?.booking.parkingSpots ?? null;
   if (spots === null || params.shown.some((entry) => PARKING_PATTERN.test(entry.label))) return [];
-  return [item('car', `Estacionamento para ${spots} carros`)];
+  return [item('car', t('catalog.offers.parking', { spots }))];
 }
 
 function packageToOffer(pack: ShowcasePackage): Offer {
   const details = pack.details;
   const capacity = details?.booking.maxGuests ?? parseCapacity(pack.capacity);
-  const capacityLabel = pack.capacity.trim() === '' ? `Até ${capacity} pessoas` : capitalize(pack.capacity.trim());
+  const capacityLabel = pack.capacity.trim() === '' ? t('catalog.offers.upToPeople', { capacity }) : capitalize(pack.capacity.trim());
   const ruleSchedule = scheduleItems(pack);
   // A price note that already spells out the hours ("sexta 10h a domingo 18h") would repeat the schedule drawn from the rules.
   const isNoteRepeatingSchedule = ruleSchedule.length > 0 && CLOCK_PATTERN.test(pack.priceNote);
@@ -133,7 +139,7 @@ function packageToOffer(pack: ShowcasePackage): Offer {
   const richAmenities = (details?.content.amenities ?? []).map((amenity) => item(amenity.icon, amenity.label));
   const highlights = (details?.content.highlights ?? []).map((amenity) => item(amenity.icon, amenity.label));
   const pills = [
-    ...(capacity > 0 ? [item('users', `Até ${capacity}`, capacityLabel)] : []),
+    ...(capacity > 0 ? [item('users', t('catalog.offers.upTo', { capacity }), capacityLabel)] : []),
     ...(ruleSchedule[0] ? [item('calendar', ruleSchedule[0].label)] : []),
     ...(highlights.length > 0 ? highlights : richAmenities.slice(0, 3)),
     ...tags,
@@ -172,24 +178,22 @@ function restaurantPrices(data: ShowcaseData): OfferPrice[] {
     const section = data.menu.sections.find((candidate) => candidate.name === name);
     return (section?.items ?? []).map((dish: ShowcaseMenuItem) => ({ label: dish.name, value: formatBrl(dish.priceCents), note: name.toLowerCase() }));
   });
-  return priced.length > 0 ? priced : [{ label: 'Cardápio', value: ON_REQUEST, note: 'no restaurante' }];
+  return priced.length > 0 ? priced : [{ label: t('catalog.offers.menu'), value: onRequestLabel(), note: t('catalog.offers.atRestaurant') }];
 }
 
 type BuildOffersParams = { readonly data: ShowcaseData; readonly restaurant: SiteRestaurant; readonly sitePhotos: readonly string[]; readonly restaurantPhotos?: readonly string[] };
 
-const OPEN_TO_VISITORS = 'Aberto a visitantes';
-
 function restaurantOffer({ data, restaurant, sitePhotos, restaurantPhotos = [] }: BuildOffersParams): Offer {
-  const visitors = restaurant.openToVisitors ? [item('users', OPEN_TO_VISITORS)] : [];
+  const visitors = restaurant.openToVisitors ? [item('users', t('catalog.offers.openToVisitors'))] : [];
   const dishPhotos = data.menu.sections.flatMap((section) => section.items)
     .filter((dish) => dish.photoUrl !== null)
     .map((dish) => ({ src: dish.photoUrl ?? '', alt: dish.name, label: PHOTO_LABEL.RESTAURANT }));
-  const photos = dishPhotos.length > 0 ? dishPhotos : (restaurantPhotos.length > 0 ? restaurantPhotos : sitePhotos).map((src, index) => ({ src, alt: `Foto ${index + 1}`, label: PHOTO_LABEL.GALLERY }));
+  const photos = dishPhotos.length > 0 ? dishPhotos : (restaurantPhotos.length > 0 ? restaurantPhotos : sitePhotos).map((src, index) => ({ src, alt: t('catalog.offers.photoNumber', { number: index + 1 }), label: PHOTO_LABEL.GALLERY }));
   const menuSections = data.menu.sections.filter((section) => section.items.length > 0)
     .map((section) => ({ name: capitalize(section.name.trim()), items: section.items.map(({ id, name, description, priceCents, photoUrl, accompaniments }) => ({ id, name, description, priceCents, photoUrl, accompaniments: accompaniments ?? '' })) }));
   return {
-    id: RESTAURANT_OFFER_ID, kind: 'restaurant', packageCategory: undefined, title: restaurant.title === '' ? 'Restaurante' : restaurant.title, eyebrow: 'Restaurante',
-    summary: restaurant.summary === '' ? 'Veja o cardápio e reserve a sua mesa.' : restaurant.summary,
+    id: RESTAURANT_OFFER_ID, kind: 'restaurant', packageCategory: undefined, title: restaurant.title === '' ? t('catalog.offers.restaurant') : restaurant.title, eyebrow: t('catalog.offers.restaurant'),
+    summary: restaurant.summary === '' ? t('catalog.offers.restaurantSummary') : restaurant.summary,
     capacity: 0,
     isPerNight: false,
     pills: [...restaurant.highlights.map((label) => item('check-circle', label)), ...visitors],

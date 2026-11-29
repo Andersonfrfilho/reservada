@@ -4,6 +4,7 @@ import { EMPTY_STAY_CALENDAR, type StayCalendar } from '../../../api/src/shared/
 import { crossesBlockedDays, type BlockedDays } from './bookedNights';
 import type { Offer } from './offer.types';
 import { describeCalendarDay, isClosedDay, seasonNoticesFor, stayTargetOfOffer } from './stayCalendar';
+import { t } from '../i18n/messages';
 import { parseIso, toIso } from './stayDates';
 
 // What the calendar needs from the package rules and the company calendar: which days can be a start, the end a fixed
@@ -51,7 +52,7 @@ export function buildStartRule(params: { readonly offer: Offer | undefined; read
   const isPackageFixed = target.kind === 'lodging' ? target.details.booking.nights !== null : target.details.booking.eventDays !== null;
   return {
     isAllowed: (date) => {
-      if (resolveStayRules({ target, date: toIso(date), calendar }).refusal !== undefined) return false;
+      if (resolveStayRules({ target, date: toIso(date), calendar, translate: t }).refusal !== undefined) return false;
       if (!isFixedAt(date)) return true;
       const end = endFor(date);
       return periodOf(date, end).violation === undefined && !crossesBlockedDays({ checkIn: date, checkOut: end, blocked, isInclusive });
@@ -62,6 +63,6 @@ export function buildStartRule(params: { readonly offer: Offer | undefined; read
     isClosed: (date) => isClosedDay({ target, calendar, date }),
     describeDay: (date) => describeCalendarDay({ target, calendar, date }),
     noticesFor: (from, to) => seasonNoticesFor({ target, calendar, from, to }),
-    summary: target.details.booking.startWeekdays.length > 0 || hasCalendarRules(calendar) ? 'Só os dias em que o pacote começa ficam livres no calendário.' : '',
+    summary: target.details.booking.startWeekdays.length > 0 || hasCalendarRules(calendar) ? t('stay.calendar.startDaysOnly') : '',
   };
 }

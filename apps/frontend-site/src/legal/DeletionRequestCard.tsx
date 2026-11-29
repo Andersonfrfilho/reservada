@@ -5,7 +5,9 @@ import { Link } from 'react-router-dom';
 import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { DeletionRequestState } from '../api/types';
-import { formatDate as formatIsoDate } from '../lib/format';
+import { formatIsoDay } from '../i18n/formatters';
+import { t } from '../i18n/messages';
+import { tNodes } from '../i18n/tNodes';
 import { Icon } from '../showcase/components/Icon';
 
 import '../styles/legal.css';
@@ -38,22 +40,22 @@ export function DeletionRequestCard(): ReactNode {
 
   return (
     <section className="deletion-card" aria-labelledby="deletionTitle">
-      <h3 id="deletionTitle"><Icon name="lock" />Seus dados</h3>
+      <h3 id="deletionTitle"><Icon name="lock" />{t('legal.deletion.title')}</h3>
       {state?.status === 'pending' ? (
         <p className="portal-note" role="status">
           <Icon name="check-circle" />
-          <span>Pedido de exclusão enviado{state.requestedAt === null ? '' : ` em ${formatIsoDate(state.requestedAt.slice(0, 10))}`}. A equipe responde até {state.deadlineOn === null ? '15 dias' : formatIsoDate(state.deadlineOn)}.</span>
+          <span>{state.requestedAt === null ? t('legal.deletion.sent') : t('legal.deletion.sentOn', { date: formatIsoDay(state.requestedAt.slice(0, 10)) })} {t('legal.deletion.respondBy', { deadline: state.deadlineOn === null ? t('legal.deletion.defaultDeadline') : formatIsoDay(state.deadlineOn) })}</span>
         </p>
       ) : (
         <>
-          <p>Você pode pedir que a equipe apague a sua conta e os seus dados. Alguns registros podem ser mantidos por obrigação legal. <Link to="/exclusao-de-dados">Saiba como funciona</Link>.</p>
-          {!isConfirming && <button type="button" className="btn btn-ghost" onClick={() => setIsConfirming(true)}><Icon name="x-circle" /><span>Excluir minha conta e meus dados</span></button>}
+          <p>{tNodes('legal.deletion.intro', { link: <Link to="/exclusao-de-dados">{t('legal.deletion.learnMore')}</Link> })}</p>
+          {!isConfirming && <button type="button" className="btn btn-ghost" onClick={() => setIsConfirming(true)}><Icon name="x-circle" /><span>{t('legal.deletion.start')}</span></button>}
           {isConfirming && (
             <div role="alertdialog" aria-labelledby="deletionConfirm">
-              <p id="deletionConfirm"><strong>Tem certeza?</strong> Enviamos o pedido para a equipe e você será avisado quando terminar. Reservas futuras podem precisar ser canceladas antes.</p>
+              <p id="deletionConfirm"><strong>{t('legal.deletion.confirmTitle')}</strong> {t('legal.deletion.confirmBody')}</p>
               <div className="checkout-actions">
-                <button type="button" className="btn btn-ghost" onClick={() => setIsConfirming(false)} disabled={isSending}><span>Voltar</span></button>
-                <button type="button" className="btn btn-primary" aria-busy={isSending} disabled={isSending} onClick={() => void handleConfirm()}><Icon name="check" /><span>{isSending ? 'Enviando…' : 'Sim, enviar o pedido'}</span></button>
+                <button type="button" className="btn btn-ghost" onClick={() => setIsConfirming(false)} disabled={isSending}><span>{t('legal.deletion.back')}</span></button>
+                <button type="button" className="btn btn-primary" aria-busy={isSending} disabled={isSending} onClick={() => void handleConfirm()}><Icon name="check" /><span>{isSending ? t('legal.deletion.sending') : t('legal.deletion.send')}</span></button>
               </div>
             </div>
           )}

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { PackageCategory, PackageDetails } from '../api/types';
+import { t } from '../i18n/messages';
 
 export type OfferKind = 'lodging' | 'event' | 'restaurant';
 
@@ -38,10 +39,11 @@ export type Offer = {
   readonly holdsCheckoutDay?: boolean;
 };
 
+// `label` is a getter: it is translated when a screen reads it, not when the module loads.
 export const CATALOG_TYPES = [
-  { id: 'hospedagem', label: 'Hospedagem', icon: 'bed', kind: 'lodging' },
-  { id: 'eventos', label: 'Eventos', icon: 'party', kind: 'event' },
-  { id: 'restaurante', label: 'Restaurante', icon: 'utensils', kind: 'restaurant' },
+  { id: 'hospedagem', get label(): string { return t('catalog.types.lodging'); }, icon: 'bed', kind: 'lodging' },
+  { id: 'eventos', get label(): string { return t('catalog.types.events'); }, icon: 'party', kind: 'event' },
+  { id: 'restaurante', get label(): string { return t('catalog.types.restaurant'); }, icon: 'utensils', kind: 'restaurant' },
 ] as const;
 
 export type CatalogType = (typeof CATALOG_TYPES)[number];

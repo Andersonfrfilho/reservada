@@ -1,0 +1,15 @@
+{
+  "sections": {
+    "amenities": "What is here",
+    "included": "Included",
+    "schedule": "Schedule",
+    "rules": "Rules and terms"
+  },
+  "back": "Back",
+  "related": "Other options",
+  "notFound": {
+    "title": "We could not find this option",
+    "hint": "The link may be incomplete.",
+    "viewLodging": "See lodging"
+  }
+}

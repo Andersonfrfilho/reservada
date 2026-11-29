@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+import { t } from '../../../i18n/messages';
 import { Icon } from '../../components/Icon';
 import { BrandImage } from '../../../components/BrandImage';
 import { useSiteIdentity, useSitePhotos, useSitePresentation } from '../../../context/SiteContext';
@@ -27,10 +28,10 @@ export function HeroSection(): ReactNode {
           </ul>
         )}
         <div className="hero-actions hero-anim">
-          <Link className="btn btn-light" to={{ hash: '#disponibilidade' }}><Icon name="calendar" />Ver datas e reservar</Link>
+          <Link className="btn btn-light" to={{ hash: '#disponibilidade' }}><Icon name="calendar" />{t('landing.hero.viewDates')}</Link>
         </div>
       </div>
-      <BrandImage variant="light" tone="photo" className="hero-logo hero-anim" alt={`Logotipo de ${name}`} />
+      <BrandImage variant="light" tone="photo" className="hero-logo hero-anim" alt={t('landing.hero.logoAlt', { name })} />
     </section>
   );
 }

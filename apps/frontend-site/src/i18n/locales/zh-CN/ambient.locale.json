@@ -1,0 +1,8 @@
+{
+  "group": "环境音",
+  "play": "播放自然之声",
+  "pause": "暂停自然之声",
+  "volume": "音量{step}/{total}",
+  "volumeDown": "调低音量",
+  "volumeUp": "调高音量"
+}

@@ -5,6 +5,7 @@ import { useAsyncResource, useContentPublicApi, useContentText } from '@adatechn
 import { Link, useSearchParams } from 'react-router-dom';
 
 import { useSiteName } from '../context/SiteContext';
+import { t } from '../i18n/messages';
 import { Icon } from '../showcase/components/Icon';
 import { NewsCard } from './NewsCard';
 import { NewsPagination } from './NewsPagination';
@@ -24,8 +25,8 @@ function NewsList({ page, tag }: { readonly page: number; readonly tag: string |
     <>
       {(tags.data?.length ?? 0) > 0 && (
         <nav className="news-tags-bar" aria-label={messages.tagsLabel}>
-          <span className="news-tags-label">Assunto</span>
-          <Link className="filter-pill" to={getListHref({ page: FIRST_PAGE })} {...(tag === undefined ? { 'aria-current': "page" as const } : {})}>Todos</Link>
+          <span className="news-tags-label">{t('news.list.subject')}</span>
+          <Link className="filter-pill" to={getListHref({ page: FIRST_PAGE })} {...(tag === undefined ? { 'aria-current': "page" as const } : {})}>{t('news.list.all')}</Link>
           {tags.data?.map((entry) => (
             <Link key={entry.tag} className="filter-pill" to={getListHref({ page: FIRST_PAGE, tag: entry.tag })} {...(entry.tag === tag ? { 'aria-current': "page" as const } : {})}>
               {formatTagLabel(entry.tag)}<span className="filter-count">{entry.count}</span>
@@ -51,13 +52,13 @@ export function NewsListPage(): ReactNode {
   const tag = searchParams.get('tag') ?? undefined;
   const siteName = useSiteName();
   useEffect(() => {
-    document.title = `Novidades — ${siteName}`;
+    document.title = t('news.list.documentTitle', { siteName });
   }, [siteName]);
   return (
     <main className="catalog news-page" id="catalog">
-      <Link className="detail-back" to="/"><Icon name="arrow-left" /><span>Voltar ao início</span></Link>
-      <h1>Novidades</h1>
-      <p className="news-lead">Notícias, avisos e dicas para aproveitar sua estadia.</p>
+      <Link className="detail-back" to="/"><Icon name="arrow-left" /><span>{t('news.list.backHome')}</span></Link>
+      <h1>{t('news.list.title')}</h1>
+      <p className="news-lead">{t('news.list.lead')}</p>
       <NewsProvider><NewsList page={page} tag={tag} /></NewsProvider>
     </main>
   );

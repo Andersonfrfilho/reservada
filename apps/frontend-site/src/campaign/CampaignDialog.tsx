@@ -3,7 +3,8 @@ import { useCallback, useRef, useState, type FormEvent, type MouseEvent, type Re
 
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useCouponLeadForm } from '../hooks/useCouponLeadForm';
-import { formatDate } from '../lib/format';
+import { formatIsoDay } from '../i18n/formatters';
+import { t } from '../i18n/messages';
 import { Icon } from '../showcase/components/Icon';
 import { PortalField } from '../showcase/components/PortalField';
 import { useScrollLock } from '../showcase/hooks/useScrollLock';
@@ -13,9 +14,8 @@ import { PrivacyPolicyNote } from '../legal/PrivacyPolicyNote';
 type CampaignDialogProps = { readonly campaign: PublicCampaign; readonly onClose: () => void };
 
 function describeOutcome(grant: CouponGrant): string {
-  const validity = grant.validTo === null ? '' : ` Vale até ${formatDate(grant.validTo)}.`;
-  if (grant.outcome === 'created') return `Também enviamos o cupom para o seu e-mail.${validity}`;
-  return `Este contato já estava cadastrado: o cupom foi enviado para o e-mail do primeiro pedido.${validity}`;
+  const validity = grant.validTo === null ? '' : ` ${t('campaign.dialog.validUntil', { date: formatIsoDay(grant.validTo) })}`;
+  return `${t(grant.outcome === 'created' ? 'campaign.dialog.outcomeCreated' : 'campaign.dialog.outcomeExisting')}${validity}`;
 }
 
 // Leaves the contact (WhatsApp, e-mail, optional name, LGPD consent) and gets the code on screen; the same code also goes by e-mail.
@@ -51,42 +51,42 @@ export function CampaignDialog({ campaign, onClose }: CampaignDialogProps): Reac
       <div className="checkout portal-dialog" role="dialog" aria-modal="true" aria-labelledby="campaignDialogTitle" ref={dialogRef} tabIndex={-1}>
         <header className="checkout-head">
           <h2 id="campaignDialogTitle">{campaign.title}</h2>
-          <button type="button" className="icon-button" aria-label="Fechar" onClick={onClose}><Icon name="x" /></button>
+          <button type="button" className="icon-button" aria-label={t('campaign.dialog.close')} onClick={onClose}><Icon name="x" /></button>
         </header>
         <div className="checkout-body">
           <div className="checkout-stage">
             {grant !== undefined ? (
               <div className="success-panel" role="status">
-                <h3 tabIndex={-1}>{grant.outcome === 'created' ? `Seu cupom de ${grant.discountPercent}% de desconto` : 'Você já pediu este cupom'}</h3>
+                <h3 tabIndex={-1}>{grant.outcome === 'created' ? t('campaign.dialog.yourCoupon', { percent: grant.discountPercent }) : t('campaign.dialog.alreadyRequested')}</h3>
                 {grant.couponCode !== null && (
                   <>
                     <p className="coupon-code" data-testid="coupon-code">{grant.couponCode}</p>
                     <div className="checkout-actions">
-                      <button type="button" className="btn btn-ghost" onClick={() => void handleCopy(grant.couponCode ?? '')}><Icon name="copy" /><span>{isCopied ? 'Copiado' : 'Copiar código'}</span></button>
+                      <button type="button" className="btn btn-ghost" onClick={() => void handleCopy(grant.couponCode ?? '')}><Icon name="copy" /><span>{isCopied ? t('campaign.dialog.copied') : t('campaign.dialog.copyCode')}</span></button>
                     </div>
                   </>
                 )}
-                <p className="portal-note" data-testid="coupon-outcome"><Icon name="mail" /><span>{describeOutcome(grant)} Digite o código no pedido de reserva ou de orçamento; a equipe confirma o valor final.</span></p>
+                <p className="portal-note" data-testid="coupon-outcome"><Icon name="mail" /><span>{describeOutcome(grant)} {t('campaign.dialog.useCode')}</span></p>
                 {campaign.terms !== '' && <p className="portal-note"><Icon name="message" /><span>{campaign.terms}</span></p>}
-                <div className="checkout-actions"><button type="button" className="btn btn-primary" onClick={onClose}><Icon name="check" /><span>Concluir</span></button></div>
+                <div className="checkout-actions"><button type="button" className="btn btn-primary" onClick={onClose}><Icon name="check" /><span>{t('campaign.dialog.done')}</span></button></div>
               </div>
             ) : (
               <>
                 {campaign.text !== '' && <p className="portal-note"><Icon name="message" /><span>{campaign.text}</span></p>}
                 <form className="guest-form" noValidate onSubmit={handleSubmit}>
-                  <PortalField id="coupon-name" label="Nome" icon="user" hint="opcional" error={errors.name}>
+                  <PortalField id="coupon-name" label={t('campaign.dialog.name')} icon="user" hint={t('campaign.coupon.optional')} error={errors.name}>
                     <input id="coupon-name" autoComplete="name" value={values.name} aria-invalid={errors.name !== undefined} aria-describedby="coupon-nameError" onChange={(event) => form.setField('name', event.target.value)} />
                   </PortalField>
-                  <PortalField id="coupon-phone" label="WhatsApp" icon="phone" error={errors.phone}>
+                  <PortalField id="coupon-phone" label={t('campaign.dialog.whatsApp')} icon="phone" error={errors.phone}>
                     <input id="coupon-phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(00) 99999-9999" value={values.phone} aria-invalid={errors.phone !== undefined} aria-describedby="coupon-phoneError" onChange={(event) => form.setField('phone', event.target.value)} />
                   </PortalField>
-                  <PortalField id="coupon-email" label="E-mail" icon="mail" error={errors.email}>
+                  <PortalField id="coupon-email" label={t('campaign.dialog.email')} icon="mail" error={errors.email}>
                     <input id="coupon-email" type="email" autoComplete="email" value={values.email} aria-invalid={errors.email !== undefined} aria-describedby="coupon-emailError" onChange={(event) => form.setField('email', event.target.value)} />
                   </PortalField>
                   <div className="form-field consent-field">
                     <label htmlFor="coupon-acceptsPrivacy">
                       <input id="coupon-acceptsPrivacy" type="checkbox" checked={values.acceptsPrivacy} aria-invalid={errors.acceptsPrivacy !== undefined} aria-describedby="coupon-acceptsPrivacyError" onChange={(event) => form.setField('acceptsPrivacy', event.target.checked)} />
-                      <span>Aceito receber o cupom e que meus dados sejam usados só para esta campanha e para falar com você (LGPD)</span>
+                      <span>{t('campaign.dialog.consent')}</span>
                     </label>
                     <PrivacyPolicyNote />
                     <span className="field-error" id="coupon-acceptsPrivacyError" role="alert">{errors.acceptsPrivacy ?? ''}</span>
@@ -94,7 +94,7 @@ export function CampaignDialog({ campaign, onClose }: CampaignDialogProps): Reac
                   {form.submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{form.submitError}</span></p>}
                   <div className="checkout-actions">
                     <button type="submit" className="btn btn-primary" aria-busy={form.isSubmitting} disabled={form.isSubmitting}>
-                      <Icon name="check" /><span>{form.isSubmitting ? 'Enviando…' : 'Quero meu cupom'}</span>
+                      <Icon name="check" /><span>{form.isSubmitting ? t('campaign.dialog.sending') : t('campaign.dialog.submit')}</span>
                     </button>
                   </div>
                 </form>

@@ -1,0 +1,8 @@
+{
+  "group": "Sonido ambiente",
+  "play": "Reproducir el sonido de la naturaleza",
+  "pause": "Pausar el sonido de la naturaleza",
+  "volume": "Volumen {step} de {total}",
+  "volumeDown": "Bajar volumen",
+  "volumeUp": "Subir volumen"
+}

@@ -3,9 +3,10 @@
 import { describeDateRange, findBlockedDates, findSeason, resolveStayRules, type StayTarget } from '../../../api/src/shared/booking/stayRules';
 import { BLOCKED_DATE_MODE, DAY_OFF_BLOCK, type StayCalendar, type StayResolution } from '../../../api/src/shared/booking/stayRules.types';
 import type { Offer } from './offer.types';
+import { t } from '../i18n/messages';
 import { toIso } from './stayDates';
 
-const WEEKDAY_PLURAL = ['domingos', 'segundas', 'terças', 'quartas', 'quintas', 'sextas', 'sábados'] as const;
+const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
 export function stayTargetOfOffer(offer: Offer | undefined): StayTarget | undefined {
   if (offer === undefined || offer.details === undefined || offer.packageCategory === undefined) return undefined;
@@ -14,7 +15,7 @@ export function stayTargetOfOffer(offer: Offer | undefined): StayTarget | undefi
 
 export function resolveOfferStay(params: { readonly offer: Offer | undefined; readonly calendar: StayCalendar; readonly date: Date }): StayResolution | undefined {
   const target = stayTargetOfOffer(params.offer);
-  return target === undefined ? undefined : resolveStayRules({ target, date: toIso(params.date), calendar: params.calendar });
+  return target === undefined ? undefined : resolveStayRules({ target, date: toIso(params.date), calendar: params.calendar, translate: t });
 }
 
 // Struck-through days: a closed date of this package (no arrival, no stay through it).
@@ -27,11 +28,11 @@ export function describeCalendarDay(params: { readonly target: StayTarget; reado
   const isoDate = toIso(params.date);
   const blocked = findBlockedDates({ calendar: params.calendar, target: params.target, date: isoDate });
   const closed = blocked.find((entry) => entry.mode === BLOCKED_DATE_MODE.CLOSED);
-  if (closed) return `${closed.label}: fechado em ${describeDateRange(closed)}`;
+  if (closed) return t('stay.rules.closedOn', { label: closed.label, range: describeDateRange({ ...closed, translate: t }) });
   const weekday = params.date.getDay();
   const dayOff = params.calendar.daysOff.find((entry) => entry.weekdays.includes(weekday));
-  const dayOffText = dayOff === undefined ? '' : dayOff.blocks === DAY_OFF_BLOCK.BOTH ? `Sem entradas e saídas às ${WEEKDAY_PLURAL[weekday]}`
-    : dayOff.blocks === DAY_OFF_BLOCK.ARRIVAL ? `Sem entradas às ${WEEKDAY_PLURAL[weekday]}` : `Sem saídas às ${WEEKDAY_PLURAL[weekday]}`;
+  const dayOffKey = dayOff === undefined ? undefined : dayOff.blocks === DAY_OFF_BLOCK.BOTH ? 'noArrivalsOrDepartures' : dayOff.blocks === DAY_OFF_BLOCK.ARRIVAL ? 'noArrivals' : 'noDepartures';
+  const dayOffText = dayOffKey === undefined ? '' : t(`stay.calendar.${dayOffKey}`, { weekday: t(`stay.calendar.weekdayPlural.${WEEKDAY_KEYS[weekday] ?? 'sun'}`) });
   const special = blocked.find((entry) => entry.mode === BLOCKED_DATE_MODE.SPECIAL);
   const season = findSeason({ calendar: params.calendar, target: params.target, date: isoDate });
   const parts = [dayOffText, special?.label ?? '', season?.name ?? ''].filter(Boolean);

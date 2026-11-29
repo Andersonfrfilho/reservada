@@ -1,0 +1,48 @@
+{
+  "loadError": "No se pudieron cargar las novedades. Inténtalo de nuevo.",
+  "content": {
+    "loading": "Cargando…",
+    "loadError": "No se pudo cargar.",
+    "retry": "Intentar de nuevo",
+    "readingTime": "{minutes} min de lectura",
+    "byAuthor": "Por {author}",
+    "tagsLabel": "Filtrar por etiqueta",
+    "notFound": "Publicación no encontrada.",
+    "postsEmpty": "Aún no hay publicaciones."
+  },
+  "card": {
+    "read": "Leer la novedad"
+  },
+  "list": {
+    "subject": "Tema",
+    "all": "Todos",
+    "documentTitle": "Novedades — {siteName}",
+    "backHome": "Volver al inicio",
+    "title": "Novedades",
+    "lead": "Noticias, avisos y consejos para disfrutar de tu estancia."
+  },
+  "post": {
+    "tagsLabel": "Temas de esta novedad",
+    "tags": "Temas",
+    "allNews": "Todas las novedades"
+  },
+  "pagination": {
+    "label": "Páginas",
+    "previousPage": "Página anterior",
+    "previous": "Anterior",
+    "pageNumber": "Página {number}",
+    "status": "Página {page} de {totalPages}",
+    "nextPage": "Página siguiente",
+    "next": "Siguiente"
+  },
+  "related": {
+    "title": "Publicaciones relacionadas"
+  },
+  "share": {
+    "title": "Comparte esta novedad",
+    "on": "Compartir en {network}",
+    "copyLink": "Copiar enlace",
+    "copied": "¡Enlace copiado!",
+    "copyFailed": "No se pudo copiar. Copia la dirección desde el navegador."
+  }
+}

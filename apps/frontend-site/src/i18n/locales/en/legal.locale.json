@@ -1,0 +1,27 @@
+{
+  "pages": {
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Use",
+    "deletion": "Data deletion"
+  },
+  "linksLabel": "Legal documents",
+  "privacyNote": "See the [[link]].",
+  "home": "Home",
+  "loading": "Loading…",
+  "lastUpdate": "Last updated: {date}",
+  "deletion": {
+    "title": "Your data",
+    "sent": "Deletion request sent.",
+    "sentOn": "Deletion request sent on {date}.",
+    "respondBy": "Our team replies by {deadline}.",
+    "defaultDeadline": "15 days",
+    "intro": "You can ask our team to delete your account and your data. Some records may be kept because of legal obligations. [[link]].",
+    "learnMore": "Learn how it works",
+    "start": "Delete my account and data",
+    "confirmTitle": "Are you sure?",
+    "confirmBody": "We will send the request to our team and let you know when it is done. Upcoming bookings may need to be canceled first.",
+    "back": "Back",
+    "sending": "Sending…",
+    "send": "Yes, send the request"
+  }
+}

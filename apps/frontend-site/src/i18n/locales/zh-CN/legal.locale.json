@@ -1,0 +1,27 @@
+{
+  "pages": {
+    "privacy": "隐私政策",
+    "terms": "使用条款",
+    "deletion": "数据删除"
+  },
+  "linksLabel": "法律文件",
+  "privacyNote": "请查看[[link]]。",
+  "home": "首页",
+  "loading": "加载中…",
+  "lastUpdate": "最后更新：{date}",
+  "deletion": {
+    "title": "您的数据",
+    "sent": "删除申请已提交。",
+    "sentOn": "删除申请已于{date}提交。",
+    "respondBy": "团队将在{deadline}前回复。",
+    "defaultDeadline": "15天",
+    "intro": "您可以请团队删除您的账户和数据。部分记录可能因法律义务而被保留。[[link]]。",
+    "learnMore": "了解流程",
+    "start": "删除我的账户和数据",
+    "confirmTitle": "确定吗？",
+    "confirmBody": "我们会把申请转给团队，处理完成后通知您。未来的预订可能需要先取消。",
+    "back": "返回",
+    "sending": "提交中…",
+    "send": "是，提交申请"
+  }
+}

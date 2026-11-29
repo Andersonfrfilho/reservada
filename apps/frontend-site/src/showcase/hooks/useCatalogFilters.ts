@@ -1,14 +1,15 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useSearchParams } from 'react-router-dom';
 
+import { t } from '../../i18n/messages';
 import { CATALOG_TYPES, type Offer } from '../offer.types';
 
 export const ALL_TYPES = 'todos';
 export const PAGE_SIZE = 6;
 export const SORTS = [
-  { id: 'relevancia', label: 'Relevância' },
-  { id: 'preco', label: 'Menor preço' },
-  { id: 'capacidade', label: 'Maior capacidade' },
+  { id: 'relevancia', get label(): string { return t('catalog.sort.relevance'); } },
+  { id: 'preco', get label(): string { return t('catalog.sort.lowestPrice'); } },
+  { id: 'capacidade', get label(): string { return t('catalog.sort.largestCapacity'); } },
 ] as const;
 
 export type CatalogFilters = {

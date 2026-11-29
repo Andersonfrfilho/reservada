@@ -1,0 +1,8 @@
+{
+  "group": "Ambient sound",
+  "play": "Play nature sounds",
+  "pause": "Pause nature sounds",
+  "volume": "Volume {step} of {total}",
+  "volumeDown": "Lower volume",
+  "volumeUp": "Raise volume"
+}

@@ -1,8 +1,16 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-export const WEEKDAY_ABBREVIATIONS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-export const WEEKDAY_NAMES = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
-export const MONTH_ABBREVIATIONS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-export const MONTH_NAMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+import { monthNames, weekdayNames } from '../i18n/formatters';
+import { t } from '../i18n/messages';
+
+// Intl abbreviations carry a trailing dot in some languages ("sex.", "jan."); the calendars draw them without it.
+function withoutDot(names: readonly string[]): readonly string[] {
+  return names.map((name) => name.replace(/\.$/, ''));
+}
+
+export const WEEKDAY_ABBREVIATIONS = withoutDot(weekdayNames('short'));
+export const WEEKDAY_NAMES = weekdayNames('long');
+export const MONTH_ABBREVIATIONS = withoutDot(monthNames('short'));
+export const MONTH_NAMES = monthNames('long');
 const DAY_MS = 86_400_000;
 const FRIDAY = 5;
 const FIRST_STAY_OFFSET_DAYS = 4;
@@ -38,22 +46,26 @@ export function pluralize(count: number, singular: string, plural: string): stri
 }
 
 export function formatDayMonth(date: Date): string {
-  return `${WEEKDAY_ABBREVIATIONS[date.getDay()]}, ${date.getDate()} ${MONTH_ABBREVIATIONS[date.getMonth()]}`;
+  return t('stay.dates.dayMonth', { weekday: WEEKDAY_ABBREVIATIONS[date.getDay()], day: String(date.getDate()), month: MONTH_ABBREVIATIONS[date.getMonth()] });
 }
 
 export function formatFullDate(date: Date): string {
-  return `${WEEKDAY_NAMES[date.getDay()]}, ${date.getDate()} de ${MONTH_NAMES[date.getMonth()]} de ${date.getFullYear()}`;
+  return t('stay.dates.fullDate', { weekday: WEEKDAY_NAMES[date.getDay()], day: String(date.getDate()), month: MONTH_NAMES[date.getMonth()], year: String(date.getFullYear()) });
+}
+
+export function formatNights(count: number): string {
+  return t('stay.dates.nights', { count });
 }
 
 export function formatRangeLabel(checkIn: Date | undefined, checkOut: Date | undefined): string {
   if (checkIn === undefined) return '';
-  if (checkOut === undefined) return `${formatDayMonth(checkIn)} → saída`;
-  return `${formatDayMonth(checkIn)} → ${formatDayMonth(checkOut)} · ${pluralize(diffInDays(checkIn, checkOut), 'noite', 'noites')}`;
+  if (checkOut === undefined) return t('stay.dates.rangeOpen', { from: formatDayMonth(checkIn) });
+  return t('stay.dates.range', { from: formatDayMonth(checkIn), to: formatDayMonth(checkOut), nights: formatNights(diffInDays(checkIn, checkOut)) });
 }
 
 export function formatGuestsLabel(adults: number, children: number): string {
-  const adultsLabel = pluralize(adults, 'adulto', 'adultos');
-  return children === 0 ? adultsLabel : `${adultsLabel} · ${pluralize(children, 'criança', 'crianças')}`;
+  const adultsLabel = t('stay.dates.adults', { count: adults });
+  return children === 0 ? adultsLabel : `${adultsLabel} · ${t('stay.dates.children', { count: children })}`;
 }
 
 // Same default as the prototype: the first Friday at least four days ahead, two nights, two adults.

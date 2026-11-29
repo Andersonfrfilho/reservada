@@ -1,0 +1,49 @@
+{
+  "nav": {
+    "lodging": "Alojamiento",
+    "restaurant": "Restaurante",
+    "events": "Eventos",
+    "values": "Valores",
+    "news": "Novedades",
+    "homeLabel": "{siteName}, inicio",
+    "sections": "Secciones",
+    "account": "Mi cuenta",
+    "book": "Reservar",
+    "openMenu": "Abrir menú",
+    "shortcuts": "Secciones (atajos)",
+    "menu": "Menú",
+    "closeMenu": "Cerrar menú"
+  },
+  "footer": {
+    "logoAlt": "Logotipo de {name}",
+    "stayTimes": "Check-in {checkIn} · Check-out {checkOut}"
+  },
+  "layout": {
+    "skipToContent": "Ir al contenido"
+  },
+  "state": {
+    "loading": "Cargando alojamientos y eventos…",
+    "retry": "Intentar de nuevo"
+  },
+  "attribution": {
+    "rights": "© {year} {siteName}. Todos los derechos reservados.",
+    "platform": "Plataforma Reservada — una solución de [[link]]"
+  },
+  "stays": {
+    "kind": {
+      "lodging": "Solicitud de alojamiento",
+      "event": "Solicitud de evento",
+      "restaurant": "Mesa en el restaurante"
+    },
+    "rangeAtTime": "{range} a las {time}",
+    "onBehalf": "A nombre de {company}",
+    "companions": "Acompañantes",
+    "orderDishes": "Pedir platos",
+    "reschedule": "Cambiar fecha",
+    "directions": "Cómo llegar",
+    "loading": "Cargando tus reservas…",
+    "empty": "Aún no tienes solicitudes de reserva.",
+    "upcoming": "Próximas estadías",
+    "history": "Historial"
+  }
+}

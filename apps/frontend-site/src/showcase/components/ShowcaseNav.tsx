@@ -6,18 +6,19 @@ import { useSiteName, useSitePresentation } from '../../context/SiteContext';
 import { BrandImage } from '../../components/BrandImage';
 import { ColorModeToggle } from '../../components/ColorModeToggle';
 import { LanguageSwitcher } from '../../i18n/LanguageSwitcher';
+import { t } from '../../i18n/messages';
 import { useActiveSectionId } from '../hooks/useActiveSectionId';
 import { useIsScrolled } from '../hooks/useIsScrolled';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { Icon } from './Icon';
 
 const SECTIONS = [
-  { hash: '#hospedagem', icon: 'bed', label: 'Hospedagem' },
-  { hash: '#restaurante', icon: 'utensils', label: 'Restaurante' },
-  { hash: '#eventos', icon: 'party', label: 'Eventos' },
+  { hash: '#hospedagem', icon: 'bed', labelKey: 'showcase.nav.lodging' },
+  { hash: '#restaurante', icon: 'utensils', labelKey: 'showcase.nav.restaurant' },
+  { hash: '#eventos', icon: 'party', labelKey: 'showcase.nav.events' },
 ] as const;
 
-const VALUES_SECTION = { hash: '#sustentabilidade', icon: 'leaf', label: 'Valores' } as const;
+const VALUES_SECTION = { hash: '#sustentabilidade', icon: 'leaf', labelKey: 'showcase.nav.values' } as const;
 
 type NavLink = { readonly key: string; readonly to: { readonly pathname: string; readonly hash?: string }; readonly icon: string; readonly label: string; readonly sectionId?: string };
 
@@ -39,9 +40,9 @@ export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): Rea
   const hasValues = presentation.values.length > 0;
   const sections = isLanding && hasValues ? [...SECTIONS, VALUES_SECTION] : SECTIONS;
   const links: NavLink[] = [
-    ...sections.map((section): NavLink => ({ key: section.hash, to: { pathname: '/', hash: section.hash }, icon: section.icon, label: section.label, sectionId: section.hash.slice(1) })),
+    ...sections.map((section): NavLink => ({ key: section.hash, to: { pathname: '/', hash: section.hash }, icon: section.icon, label: t(section.labelKey), sectionId: section.hash.slice(1) })),
     ...(presentation.about.isEnabled ? [{ key: 'about', to: { pathname: '/nossa-historia' }, icon: 'leaf', label: presentation.about.title }] : []),
-    { key: 'news', to: { pathname: '/novidades' }, icon: 'sparkles', label: 'Novidades' },
+    { key: 'news', to: { pathname: '/novidades' }, icon: 'sparkles', label: t('showcase.nav.news') },
   ];
   const sectionIds = links.flatMap((link) => (link.sectionId === undefined ? [] : [link.sectionId]));
   const activeSectionId = useActiveSectionId(sectionIds, isLanding);
@@ -63,26 +64,26 @@ export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): Rea
   return (
     <>
       <header className={isScrolled ? 'site-nav is-scrolled' : 'site-nav'}>
-        <Link className="logo" to={isLanding ? { hash: '#topo' } : '/'} aria-label={`${siteName}, início`}>
+        <Link className="logo" to={isLanding ? { hash: '#topo' } : '/'} aria-label={t('showcase.nav.homeLabel', { siteName })}>
           <BrandImage variant="mark" className="logo-mark" alt="" />
           <span>{siteName}</span>
         </Link>
-        <nav aria-label="Seções">{links.map((link) => renderLink(link))}</nav>
+        <nav aria-label={t('showcase.nav.sections')}>{links.map((link) => renderLink(link))}</nav>
         <LanguageSwitcher id="nav-language" />
         <ColorModeToggle />
-        <Link className="icon-button account-link" to="/conta" aria-label="Minha conta" title="Minha conta"><Icon name="user" /></Link>
+        <Link className="icon-button account-link" to="/conta" aria-label={t('showcase.nav.account')} title={t('showcase.nav.account')}><Icon name="user" /></Link>
         {isLanding && (
-          <Link className="btn btn-primary" to={{ hash: '#disponibilidade' }}><Icon name="calendar" /><span>Reservar</span></Link>
+          <Link className="btn btn-primary" to={{ hash: '#disponibilidade' }}><Icon name="calendar" /><span>{t('showcase.nav.book')}</span></Link>
         )}
-        <button type="button" className="icon-button nav-menu-button" aria-label="Abrir menu" aria-expanded={isSheetOpen} aria-controls="nav-sheet" onClick={() => setIsSheetOpen(true)}>
+        <button type="button" className="icon-button nav-menu-button" aria-label={t('showcase.nav.openMenu')} aria-expanded={isSheetOpen} aria-controls="nav-sheet" onClick={() => setIsSheetOpen(true)}>
           <span className="nav-burger" aria-hidden="true" />
         </button>
-        <nav className="nav-strip" aria-label="Seções (atalhos)" ref={stripRef}>{orderForStrip(links).map((link) => renderLink(link))}</nav>
+        <nav className="nav-strip" aria-label={t('showcase.nav.shortcuts')} ref={stripRef}>{orderForStrip(links).map((link) => renderLink(link))}</nav>
       </header>
       {isSheetOpen && (
-        <div className="nav-sheet" id="nav-sheet" role="dialog" aria-modal="true" aria-label="Menu">
-          <button type="button" className="icon-button nav-sheet-close" aria-label="Fechar menu" onClick={() => setIsSheetOpen(false)}><Icon name="x" /></button>
-          <nav aria-label="Menu">{links.map((link) => renderLink(link, () => setIsSheetOpen(false)))}</nav>
+        <div className="nav-sheet" id="nav-sheet" role="dialog" aria-modal="true" aria-label={t('showcase.nav.menu')}>
+          <button type="button" className="icon-button nav-sheet-close" aria-label={t('showcase.nav.closeMenu')} onClick={() => setIsSheetOpen(false)}><Icon name="x" /></button>
+          <nav aria-label={t('showcase.nav.menu')}>{links.map((link) => renderLink(link, () => setIsSheetOpen(false)))}</nav>
           <LanguageSwitcher id="sheet-language" />
         </div>
       )}

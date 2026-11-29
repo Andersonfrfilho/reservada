@@ -1,0 +1,13 @@
+{
+  "addons": {
+    "title": "Opcionais",
+    "optional": "opcional",
+    "occasionHint": "Comemorando algo? Escolha a ocasião em “Surpresa de boas-vindas” para ver os opcionais da data.",
+    "priceNote": "O valor é confirmado pela equipe depois do pedido; nada é cobrado agora.",
+    "intro": "Pedidos junto da reserva, com o valor combinado com a equipe.",
+    "occasionNote": "Aparece ao escolher a ocasião no formulário de reserva.",
+    "lineLabel": "Opcionais:",
+    "separator": ", ",
+    "more": "e mais {count}"
+  }
+}

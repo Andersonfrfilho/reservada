@@ -1,0 +1,49 @@
+{
+  "nav": {
+    "lodging": "Lodging",
+    "restaurant": "Restaurant",
+    "events": "Events",
+    "values": "Values",
+    "news": "News",
+    "homeLabel": "{siteName}, home",
+    "sections": "Sections",
+    "account": "My account",
+    "book": "Book",
+    "openMenu": "Open menu",
+    "shortcuts": "Sections (shortcuts)",
+    "menu": "Menu",
+    "closeMenu": "Close menu"
+  },
+  "footer": {
+    "logoAlt": "{name} logo",
+    "stayTimes": "Check-in {checkIn} · Check-out {checkOut}"
+  },
+  "layout": {
+    "skipToContent": "Skip to content"
+  },
+  "state": {
+    "loading": "Loading lodging and events…",
+    "retry": "Try again"
+  },
+  "attribution": {
+    "rights": "© {year} {siteName}. All rights reserved.",
+    "platform": "Reservada platform — a solution by [[link]]"
+  },
+  "stays": {
+    "kind": {
+      "lodging": "Lodging request",
+      "event": "Event request",
+      "restaurant": "Restaurant table"
+    },
+    "rangeAtTime": "{range} at {time}",
+    "onBehalf": "On behalf of {company}",
+    "companions": "Companions",
+    "orderDishes": "Order dishes",
+    "reschedule": "Change date",
+    "directions": "Get directions",
+    "loading": "Loading your bookings…",
+    "empty": "You don't have any booking requests yet.",
+    "upcoming": "Upcoming stays",
+    "history": "History"
+  }
+}

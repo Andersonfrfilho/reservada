@@ -1,0 +1,49 @@
+{
+  "nav": {
+    "lodging": "住宿",
+    "restaurant": "餐厅",
+    "events": "活动",
+    "values": "理念",
+    "news": "最新动态",
+    "homeLabel": "{siteName}，返回首页",
+    "sections": "栏目",
+    "account": "我的账户",
+    "book": "预订",
+    "openMenu": "打开菜单",
+    "shortcuts": "栏目（快捷入口）",
+    "menu": "菜单",
+    "closeMenu": "关闭菜单"
+  },
+  "footer": {
+    "logoAlt": "{name}标志",
+    "stayTimes": "入住 {checkIn} · 退房 {checkOut}"
+  },
+  "layout": {
+    "skipToContent": "跳到主要内容"
+  },
+  "state": {
+    "loading": "正在加载住宿和活动…",
+    "retry": "重试"
+  },
+  "attribution": {
+    "rights": "© {year} {siteName}。保留所有权利。",
+    "platform": "Reservada 平台——由 [[link]] 提供的解决方案"
+  },
+  "stays": {
+    "kind": {
+      "lodging": "住宿预订申请",
+      "event": "活动预订申请",
+      "restaurant": "餐厅订位"
+    },
+    "rangeAtTime": "{range} {time}",
+    "onBehalf": "以 {company} 名义",
+    "companions": "同行人",
+    "orderDishes": "点餐",
+    "reschedule": "更改日期",
+    "directions": "查看路线",
+    "loading": "正在加载您的预订…",
+    "empty": "您还没有预订申请。",
+    "upcoming": "即将到来的行程",
+    "history": "历史记录"
+  }
+}

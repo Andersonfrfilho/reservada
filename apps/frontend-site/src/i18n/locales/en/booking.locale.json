@@ -1,0 +1,13 @@
+{
+  "addons": {
+    "title": "Extras",
+    "optional": "optional",
+    "occasionHint": "Celebrating something? Choose the occasion under “Welcome surprise” to see the extras for that date.",
+    "priceNote": "The team confirms the price after your request; nothing is charged now.",
+    "intro": "Requested along with the booking, with the price agreed with the team.",
+    "occasionNote": "Shown when you choose the occasion in the booking form.",
+    "lineLabel": "Extras:",
+    "separator": ", ",
+    "more": "and {count} more"
+  }
+}

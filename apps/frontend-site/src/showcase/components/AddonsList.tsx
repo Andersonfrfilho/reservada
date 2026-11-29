@@ -2,6 +2,7 @@
 import { MarkdownContent } from '@adatechnology/content-ui';
 import type { ReactNode } from 'react';
 
+import { t } from '../../i18n/messages';
 import { describeAddonPrice, groupAddons, isAddonApplicable } from '../../lib/addons';
 import type { Offer } from '../offer.types';
 import { Icon } from './Icon';
@@ -15,8 +16,8 @@ export function AddonsList({ offer }: { readonly offer: Offer }): ReactNode {
   if (addons.length === 0) return null;
   return (
     <section className="detail-card addons-detail" data-reveal="" data-preview-field="addons">
-      <h2><Icon name="sparkles" />Opcionais</h2>
-      <p className="muted">Pedidos junto da reserva, com o valor combinado com a equipe.</p>
+      <h2><Icon name="sparkles" />{t('booking.addons.title')}</h2>
+      <p className="muted">{t('booking.addons.intro')}</p>
       {groupAddons(addons).map((group) => (
         <div className="addon-group" key={group.groupName}>
           <h3>{group.groupName}</h3>
@@ -26,7 +27,7 @@ export function AddonsList({ offer }: { readonly offer: Offer }): ReactNode {
                 <div className="addon-head"><strong>{addon.name}</strong><span className="addon-price">{describeAddonPrice(addon)}</span></div>
                 {addon.description !== '' && <MarkdownContent markdown={addon.description} headingLevelOffset={3} className="addon-prose" />}
                 {addon.rules.items.length > 0 && <ul className="detail-list">{addon.rules.items.map((item) => <li key={item}><Icon name="check-circle" /><span>{item}</span></li>)}</ul>}
-                {addon.rules.occasionKinds.length > 0 && <p className="booking-hint"><Icon name="party" />Aparece ao escolher a ocasião no formulário de reserva.</p>}
+                {addon.rules.occasionKinds.length > 0 && <p className="booking-hint"><Icon name="party" />{t('booking.addons.occasionNote')}</p>}
               </li>
             ))}
           </ul>
@@ -40,5 +41,5 @@ export function AddonsList({ offer }: { readonly offer: Offer }): ReactNode {
 export function AddonsLine({ offer }: { readonly offer: Offer }): ReactNode {
   const names = useAddons().filter((addon) => isAddonApplicable({ ...addon, rules: { ...addon.rules, occasionKinds: [] } }, { category: offer.kind, packageId: offer.id })).map((addon) => addon.name);
   if (names.length === 0) return null;
-  return <p className="addon-line"><Icon name="sparkles" /><span><strong>Opcionais:</strong> {names.slice(0, 3).join(', ')}{names.length > 3 ? ` e mais ${names.length - 3}` : ''}</span></p>;
+  return <p className="addon-line"><Icon name="sparkles" /><span><strong>{t('booking.addons.lineLabel')}</strong> {names.slice(0, 3).join(t('booking.addons.separator'))}{names.length > 3 ? ` ${t('booking.addons.more', { count: names.length - 3 })}` : ''}</span></p>;
 }

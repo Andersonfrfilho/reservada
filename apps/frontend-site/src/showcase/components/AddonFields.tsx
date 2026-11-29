@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, type ReactNode } from 'react';
 
+import { t } from '../../i18n/messages';
 import { addonNoticeMessage, describeAddonPrice, groupAddons, isAddonApplicable, isAddonNoticeTooShort } from '../../lib/addons';
 import type { WelcomeDraft } from '../../lib/welcome';
 import { toIso } from '../stayDates';
@@ -38,7 +39,7 @@ export function AddonFields({ idPrefix, welcome, onChange, category, packageId, 
   }
   return (
     <section className="addon-fields" aria-labelledby={`${idPrefix}AddonsTitle`} data-preview-field="addons">
-      <h4 id={`${idPrefix}AddonsTitle`} className="addon-fields-title"><Icon name="sparkles" />Opcionais <em>opcional</em></h4>
+      <h4 id={`${idPrefix}AddonsTitle`} className="addon-fields-title"><Icon name="sparkles" />{t('booking.addons.title')} <em>{t('booking.addons.optional')}</em></h4>
       {groupAddons(offered).map((group) => (
         <div className="addon-group" key={group.groupName}>
           <p className="addon-group-name">{group.groupName}</p>
@@ -52,8 +53,8 @@ export function AddonFields({ idPrefix, welcome, onChange, category, packageId, 
           ))}
         </div>
       ))}
-      {isOccasionHintShown && <p className="booking-hint"><Icon name="party" />Comemorando algo? Escolha a ocasião em “Surpresa de boas-vindas” para ver os opcionais da data.</p>}
-      <p className="booking-hint">O valor é confirmado pela equipe depois do pedido; nada é cobrado agora.</p>
+      {isOccasionHintShown && <p className="booking-hint"><Icon name="party" />{t('booking.addons.occasionHint')}</p>}
+      <p className="booking-hint">{t('booking.addons.priceNote')}</p>
     </section>
   );
 }

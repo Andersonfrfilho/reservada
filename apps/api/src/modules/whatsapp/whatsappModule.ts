@@ -15,6 +15,7 @@ import type { ContactsRepository } from '@/modules/contacts/contacts.repository'
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import { joinSitePath } from '@/modules/site/sitePath';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
+import { dateTextToSlashForm } from '@/shared/time/dateText';
 import { BUSINESS_TIME_ZONE } from '@/shared/time/dates';
 
 import { createPostgresInboundQueue, InboundWorker } from './postgresInboundQueue';
@@ -32,6 +33,15 @@ import { registerBotFlows } from './flows/registerBotFlows';
 import { FLOW_KEY } from './starterFlows';
 import type { SimulatorIngress } from './simulatorIngress';
 import { createRealtimeBridge, createWhatsAppHooks, type WhatsAppHooksDependencies } from './whatsappHooks';
+
+// A whole-message date written with the month name ("03 de Janeiro") reaches the flow's date question as "03/01".
+function withDateAnswerNormalized<TJob extends { readonly kind: string }>(job: TJob): TJob {
+  const message = (job as { message?: { text?: { body?: string } } }).message;
+  const body = message?.text?.body;
+  const slashForm = typeof body === 'string' ? dateTextToSlashForm(body) : undefined;
+  if (!message?.text || slashForm === undefined) return job;
+  return { ...job, message: { ...message, text: { ...message.text, body: slashForm } } };
+}
 
 const SIMULATOR_CREDENTIAL = 'simulator';
 const NAMELESS_GREETING = 'tudo bem';
@@ -189,7 +199,7 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
   registerBotFlows({
     module, services: { ...params.services, database, realtimeHub: params.realtimeHub, contactsRepository: params.contactsRepository, botTexts: params.botTexts, now: params.now ?? (() => new Date()), siteUrl: buildSiteUrl(params.environment), tenantsService: params.tenantsService },
   });
-  const worker = new InboundWorker({ database, process: (job) => runWithBotLocale(() => module.webhook.processInboundDispatch.execute(job)) });
+  const worker = new InboundWorker({ database, process: (job) => runWithBotLocale(() => module.webhook.processInboundDispatch.execute(withDateAnswerNormalized(job))) });
   return { module, worker, isSimulator, simulator: buildSimulatorIngress({ params, moduleParts, mainModule: module, config, isSimulatorMounted }), mediaStorage, appSecret: config.appSecret };
 }
 

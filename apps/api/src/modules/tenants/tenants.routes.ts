@@ -74,7 +74,7 @@ export const staySchema = z.object({
   seasonNoticeDays: z.number().int().min(1).max(365).default(DEFAULT_SEASON_NOTICE_DAYS),
 });
 
-export const ambientSoundSchema = z.object({ isEnabled: z.boolean().default(false), isAnimated: z.boolean().optional(), startsAutomatically: z.boolean().optional() });
+export const ambientSoundSchema = z.object({ isEnabled: z.boolean().default(false), isAnimated: z.boolean().optional(), isBirdsEnabled: z.boolean().optional(), startsAutomatically: z.boolean().optional() });
 
 const eventHighlightsSchema = z.array(z.object({
   icon: z.string().trim().regex(/^[a-z0-9-]{0,30}$/, 'Nome de ícone inválido').transform((value) => value || undefined).optional(),

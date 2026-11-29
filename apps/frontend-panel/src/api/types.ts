@@ -181,7 +181,7 @@ export type RestaurantPresentation = {
 export type SiteValue = { icon?: string; title: string; text: string };
 export type HeroHighlight = { icon?: string; label: string };
 export type StayPresentation = { checkIn: string; checkOut: string; breakfast: string; notice?: string; seasonNoticeDays?: number };
-export type AmbientSoundSettings = { isEnabled: boolean; isAnimated?: boolean; startsAutomatically?: boolean };
+export type AmbientSoundSettings = { isEnabled: boolean; isAnimated?: boolean; isBirdsEnabled?: boolean; startsAutomatically?: boolean };
 export type AmbientAudioState = { audioUrl: string | null };
 export type EventSpacePresentation = {
   hours: string;

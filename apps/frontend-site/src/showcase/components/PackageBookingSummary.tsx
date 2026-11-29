@@ -4,12 +4,12 @@ import type { ReactNode } from 'react';
 import { describeSchedule, estimatePrice, type PartyComposition } from '../../../../api/src/shared/booking/packageBookingRules';
 import { t } from '../../i18n/messages';
 import { tNodes } from '../../i18n/tNodes';
-import { formatBrl } from '../buildOffers';
 import { useStayCalendar } from '../hooks/useStayCalendar';
 import { resolveOfferStay } from '../stayCalendar';
 import { parseIso } from '../stayDates';
 import type { Offer } from '../offer.types';
 import { Icon } from './Icon';
+import { Price } from './Price';
 import { PriceBreakdown } from './PriceBreakdown';
 
 type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly party?: PartyComposition | undefined; readonly discountPercent?: number | undefined };
@@ -35,8 +35,8 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
         {schedule !== '' && estimate !== undefined ? ' · ' : ''}
         {estimate === undefined ? null : <>
           {tNodes(discountPercent === undefined ? 'reservation.packageSummary.estimate' : 'reservation.packageSummary.estimateWithDiscount', {
-            total: <strong>{formatBrl(estimate.totalCents)}</strong>,
-            discounted: <strong>{formatBrl(Math.round(estimate.totalCents * (100 - (discountPercent ?? 0)) / 100))}</strong>,
+            total: <strong><Price cents={estimate.totalCents} /></strong>,
+            discounted: <strong><Price cents={Math.round(estimate.totalCents * (100 - (discountPercent ?? 0)) / 100)} /></strong>,
           }, { option: estimate.optionLabel === null ? '' : ` (${estimate.optionLabel})`, percent: discountPercent ?? 0 })}
           {estimate.lines !== undefined && estimate.lines.length > 0 ? <PriceBreakdown lines={estimate.lines} totalCents={estimate.totalCents} /> : null}</>}
       </span>

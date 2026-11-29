@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { TRUSTED_PROXY_HEADER } from '@adatechnology/module-http';
 import { DEFAULT_SITE_BASE_PATH, isValidSiteBasePath } from '@/modules/site/sitePath';
+import { EXCHANGE_RATES_PROVIDER_NAMES } from '@/modules/exchangeRates/exchangeRatesProviderNames';
 import { TRANSLATION_PROVIDER_NAMES } from '@/modules/translations/translationProvider';
 
 const WHATSAPP_MODE = { META: 'meta', SIMULATOR: 'simulator' } as const;
@@ -56,10 +57,15 @@ const environmentSchema = z
     TRUSTED_PROXY_HEADER: z.enum([TRUSTED_PROXY_HEADER.NONE, TRUSTED_PROXY_HEADER.X_REAL_IP, TRUSTED_PROXY_HEADER.X_FORWARDED_FOR]).default(TRUSTED_PROXY_HEADER.NONE),
     // "Traduzir automaticamente" in the panel: none (default, button hidden) or fake (tests/demos only, never in production).
     TRANSLATION_PROVIDER: z.enum(TRANSLATION_PROVIDER_NAMES).default('none'),
+    // Converted prices on the site: bcb (Banco Central PTAX, Frankfurter fallback), fake (tests/demos only, never in production) or none (feature off).
+    EXCHANGE_RATES_PROVIDER: z.enum(EXCHANGE_RATES_PROVIDER_NAMES).default('bcb'),
   })
   .superRefine((value, context) => {
     if (value.TRANSLATION_PROVIDER === 'fake' && (value.APP_ENV === 'production' || (value.NODE_ENV === 'production' && value.APP_ENV === undefined))) {
       context.addIssue({ code: 'custom', path: ['TRANSLATION_PROVIDER'], message: 'fake is not allowed in production' });
+    }
+    if (value.EXCHANGE_RATES_PROVIDER === 'fake' && (value.APP_ENV === 'production' || (value.NODE_ENV === 'production' && value.APP_ENV === undefined))) {
+      context.addIssue({ code: 'custom', path: ['EXCHANGE_RATES_PROVIDER'], message: 'fake is not allowed in production' });
     }
     // Staging shares the production image (NODE_ENV=production); a dev/test APP_ENV there would be a misconfiguration.
     if (value.NODE_ENV === 'production' && value.APP_ENV !== undefined && !PRODUCTION_RUNTIME_APP_ENVIRONMENTS.has(value.APP_ENV)) {

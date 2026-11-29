@@ -37,6 +37,7 @@ import { PortalField } from './PortalField';
 import { PreReservationSuccess } from './PreReservationSuccess';
 import { WhatsAppAlt } from './WhatsAppAlt';
 import { PrivacyPolicyNote } from '../../legal/PrivacyPolicyNote';
+import { Price } from './Price';
 
 const PHONE_FULL_LENGTH = 11;
 
@@ -163,7 +164,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   {isAutomatic && (
                     <div className="profile-choice">
                       {canAskAboutPet({ pricing, party }) && <CribSwitch id="resPet" label={t('reservation.preReservation.bringingPet')} isOn={values.hasPet} onChange={(isOn) => form.setField('hasPet', isOn)} />}
-                      <p className="portal-note" role="status"><Icon name={automaticProfile === undefined ? 'x-circle' : 'heart'} /><span>{automaticProfile === undefined ? t('stay.rules.profileNoMatch') : <>{t('reservation.preReservation.option')}: <strong>{automaticProfile.label}</strong>{' '}· {formatBrl(automaticProfile.priceCents)}</>}</span></p>
+                      <p className="portal-note" role="status"><Icon name={automaticProfile === undefined ? 'x-circle' : 'heart'} /><span>{automaticProfile === undefined ? t('stay.rules.profileNoMatch') : <>{t('reservation.preReservation.option')}: <strong>{automaticProfile.label}</strong> · <Price cents={automaticProfile.priceCents} /></>}</span></p>
                     </div>
                   )}
                   <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={isAutomatic ? automaticProfile?.key ?? '' : values.priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} discountPercent={couponPercent} />

@@ -2,9 +2,9 @@
 import type { ReactNode } from 'react';
 
 import { t } from '../../i18n/messages';
-import { formatBrl } from '../buildOffers';
 import { Icon } from './Icon';
 import type { TableBookingStep } from './TableBookingProgress';
+import { Price } from './Price';
 
 type TableBookingFooterProps = {
   readonly step: TableBookingStep;
@@ -23,7 +23,7 @@ export function TableBookingFooter({ step, totalCents, hasDishes, isSubmitting, 
     <footer className={`order-footer is-${step}`}>
       <div className="order-footer-row">
         {step !== 'table' && <button type="button" className="btn btn-ghost" onClick={onBack}><Icon name="arrow-left" /><span>{t('table.footer.back')}</span></button>}
-        {hasDishes && <p className="order-total"><Icon name="receipt" /><span>{t('table.footer.dishes')} <strong>{formatBrl(totalCents)}</strong><small>{t('table.footer.paidOnSite')}</small></span></p>}
+        {hasDishes && <p className="order-total"><Icon name="receipt" /><span>{t('table.footer.dishes')} <strong><Price cents={totalCents} /></strong><small>{t('table.footer.paidOnSite')}</small></span></p>}
         <div className="order-footer-actions">
           {step === 'dishes' && !hasDishes && <button type="button" className="btn btn-ghost" onClick={onNext}><span>{t('table.footer.skip')}</span></button>}
           <button key={step} type={isReview ? 'submit' : 'button'} className="btn btn-primary" aria-busy={isSubmitting} disabled={isSubmitting} onClick={isReview ? undefined : onNext}>

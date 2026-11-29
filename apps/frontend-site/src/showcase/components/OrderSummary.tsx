@@ -2,9 +2,9 @@
 import type { ReactNode } from 'react';
 
 import { t } from '../../i18n/messages';
-import { formatBrl } from '../buildOffers';
 import type { DraftLine } from './DishPicker';
 import { Icon } from './Icon';
+import { Price } from './Price';
 
 type OrderSummaryProps = { readonly lines: readonly DraftLine[]; readonly totalCents: number; readonly onRemove?: (id: string) => void };
 
@@ -17,12 +17,12 @@ export function OrderSummary({ lines, totalCents, onRemove }: OrderSummaryProps)
         {lines.map((line) => (
           <li key={line.id}>
             <span className="order-summary-name"><strong>{line.quantity}×</strong> {line.name}{line.note !== '' && <small>{line.note}</small>}</span>
-            <span className="order-summary-price">{formatBrl(line.subtotalCents)}</span>
+            <span className="order-summary-price"><Price cents={line.subtotalCents} /></span>
             {onRemove !== undefined && <button type="button" className="icon-button" aria-label={t('booking.orderSummary.remove', { name: line.name })} onClick={() => onRemove(line.id)}><Icon name="x" /></button>}
           </li>
         ))}
       </ul>
-      <p className="order-summary-total"><span>{t('booking.orderSummary.total')} <small>{t('booking.orderSummary.paidOnSite')}</small></span><strong>{formatBrl(totalCents)}</strong></p>
+      <p className="order-summary-total"><span>{t('booking.orderSummary.total')} <small>{t('booking.orderSummary.paidOnSite')}</small></span><strong><Price cents={totalCents} /></strong></p>
     </div>
   );
 }

@@ -13,13 +13,13 @@ import { useDishMenu } from '../hooks/useDishMenu';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { addDays, diffInDays, formatDayMonth, formatFullDate, parseIso, today, toIso } from '../stayDates';
 import { t } from '../../i18n/messages';
-import { formatBrl } from '../buildOffers';
 import { chosenMinimumAge, DishPicker, sumDraft, toOrderLines, type DishDraft } from './DishPicker';
 import { BirthDateInput } from './BirthDateInput';
 import { DraftRestoredNote } from './DraftRestoredNote';
 import { Icon } from './Icon';
 import { PortalField } from './PortalField';
 import { SelectMenu } from './SelectMenu';
+import { Price } from './Price';
 
 const MAXIMUM_LISTED_DAYS = 31;
 
@@ -166,7 +166,7 @@ export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactN
           <footer className="order-footer">
             {error !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{error}</span></p>}
             <div className="order-footer-row">
-              <p className="order-total"><Icon name="receipt" /><span>{t('reservation.stayOrder.total')} <strong>{formatBrl(total)}</strong><small>{t('table.footer.paidOnSite')}</small></span></p>
+              <p className="order-total"><Icon name="receipt" /><span>{t('reservation.stayOrder.total')} <strong><Price cents={total} /></strong><small>{t('table.footer.paidOnSite')}</small></span></p>
               <button type="submit" className="btn btn-primary" aria-busy={isSubmitting} disabled={isSubmitting}><Icon name="check" /><span>{t(isSubmitting ? 'reservation.common.sending' : 'reservation.common.sendRequest')}</span></button>
             </div>
           </footer>

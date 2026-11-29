@@ -71,3 +71,20 @@ describe('SECRET_ENVELOPE_KEY', () => {
     expect(parseEnvironment({ ...withoutKey, NODE_ENV: 'test' }).NODE_ENV).toBe('test');
   });
 });
+
+describe('EXCHANGE_RATES_PROVIDER', () => {
+  test('defaults to the Banco Central provider and accepts none', () => {
+    expect(parseEnvironment({ ...BASE, NODE_ENV: 'test' }).EXCHANGE_RATES_PROVIDER).toBe('bcb');
+    expect(parseEnvironment({ ...BASE, NODE_ENV: 'test', EXCHANGE_RATES_PROVIDER: 'none' }).EXCHANGE_RATES_PROVIDER).toBe('none');
+  });
+
+  test('the fake provider is refused in production, allowed in staging', () => {
+    expect(() => parseEnvironment({ ...BASE, NODE_ENV: 'production', APP_ENV: 'production', EXCHANGE_RATES_PROVIDER: 'fake' })).toThrow();
+    expect(() => parseEnvironment({ ...BASE, NODE_ENV: 'production', EXCHANGE_RATES_PROVIDER: 'fake' })).toThrow();
+    expect(parseEnvironment({ ...BASE, NODE_ENV: 'production', APP_ENV: 'staging', EXCHANGE_RATES_PROVIDER: 'fake' }).EXCHANGE_RATES_PROVIDER).toBe('fake');
+  });
+
+  test('an unknown provider is refused', () => {
+    expect(() => parseEnvironment({ ...BASE, NODE_ENV: 'test', EXCHANGE_RATES_PROVIDER: 'x' })).toThrow();
+  });
+});

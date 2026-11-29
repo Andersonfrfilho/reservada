@@ -4,10 +4,10 @@ import type { ReactNode } from 'react';
 import type { MenuSections, OrderLineBody } from '../../api/types';
 import { t } from '../../i18n/messages';
 import { tNodes } from '../../i18n/tNodes';
-import { formatBrl } from '../buildOffers';
 import type { DishMenuState } from '../hooks/useDishMenu';
 import { Icon } from './Icon';
 import { PhotoImage } from './PhotoImage';
+import { Price } from './Price';
 
 export const MAXIMUM_DISH_QUANTITY = 50;
 const NOTE_LIMIT = 200;
@@ -88,7 +88,7 @@ export function DishPicker({ state, draft, onChange, isGrid = false, sectionName
               return (
                 <li key={dish.id} className={line.quantity > 0 ? 'dish-row is-chosen' : 'dish-row'}>
                   {isGrid && <div className="dish-photo"><PhotoImage src={dish.photoUrl ?? undefined} alt="" fallbackIcon="utensils" loading="lazy" decoding="async" /></div>}
-                  <span className="dish-info"><strong>{dish.name}</strong>{dish.description !== '' && <small>{dish.description}</small>}<em>{formatBrl(dish.priceCents)}</em>{describeRule(dish) !== undefined && <small className="dish-rule"><Icon name="lock" />{describeRule(dish)}</small>}</span>
+                  <span className="dish-info"><strong>{dish.name}</strong>{dish.description !== '' && <small>{dish.description}</small>}<em><Price cents={dish.priceCents} /></em>{describeRule(dish) !== undefined && <small className="dish-rule"><Icon name="lock" />{describeRule(dish)}</small>}</span>
                   <div className="stepper" role="group" aria-label={t('booking.dishes.quantityOf', { name: dish.name })}>
                     <button type="button" className="icon-button" aria-label={t('booking.dishes.less', { name: dish.name })} disabled={line.quantity <= 0} onClick={() => setLine(dish.id, { quantity: line.quantity - 1 })}><Icon name="minus" /></button>
                     <output className="stepper-count" aria-live="polite">{line.quantity}</output>
@@ -103,7 +103,7 @@ export function DishPicker({ state, draft, onChange, isGrid = false, sectionName
           </ul>
         </section>
       ))}
-      {!isGrid && <p className="dish-total"><Icon name="receipt" /><span>{tNodes('booking.dishes.total', { total: <strong>{formatBrl(total)}</strong> })}</span></p>}
+      {!isGrid && <p className="dish-total"><Icon name="receipt" /><span>{tNodes('booking.dishes.total', { total: <strong><Price cents={total} /></strong> })}</span></p>}
     </div>
   );
 }

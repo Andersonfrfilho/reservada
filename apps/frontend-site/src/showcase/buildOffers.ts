@@ -96,10 +96,10 @@ function variantPrices(pack: ShowcasePackage): OfferPrice[] {
   const pricing = pack.details?.pricing;
   const unit = t(pack.category === 'lodging' ? 'catalog.offers.perStay' : 'catalog.offers.perEvent');
   if (uniformPriceCents(pack) !== undefined) return [];
-  if (pricing?.mode === 'profile') return pricing.profiles.map((profile) => ({ label: profile.label, value: formatBrl(profile.priceCents), note: pack.priceNote.trim() || unit }));
+  if (pricing?.mode === 'profile') return pricing.profiles.map((profile) => ({ label: profile.label, value: formatBrl(profile.priceCents), cents: profile.priceCents, note: pack.priceNote.trim() || unit }));
   if (pricing?.mode === 'weekday') {
     const perDay = t(pack.category === 'lodging' ? 'catalog.offers.perNight' : 'catalog.offers.perDay');
-    return pricing.weekdayPrices.map((band) => ({ label: band.label || capitalize(describeWeekdays(band.weekdays, t)), value: formatBrl(band.priceCents), note: perDay }));
+    return pricing.weekdayPrices.map((band) => ({ label: band.label || capitalize(describeWeekdays(band.weekdays, t)), value: formatBrl(band.priceCents), cents: band.priceCents, note: perDay }));
   }
   return [];
 }
@@ -123,6 +123,7 @@ function priceOf(pack: ShowcasePackage): OfferPrice {
   return {
     label: t(isPerNight(pack) ? 'catalog.offers.priceNight' : 'catalog.offers.pricePackage'),
     value: priceCents === null ? onRequestLabel() : formatBrl(priceCents),
+    ...(priceCents === null ? {} : { cents: priceCents }),
     note: pack.priceNote.trim() === '' ? fallbackNote : pack.priceNote,
   };
 }
@@ -189,7 +190,7 @@ function packageToOffer(pack: ShowcasePackage): Offer {
 function restaurantPrices(data: ShowcaseData): OfferPrice[] {
   const priced = RESTAURANT_PRICE_SECTIONS.flatMap((name) => {
     const section = data.menu.sections.find((candidate) => candidate.name === name);
-    return (section?.items ?? []).map((dish: ShowcaseMenuItem) => ({ label: dish.name, value: formatBrl(dish.priceCents), note: name.toLowerCase() }));
+    return (section?.items ?? []).map((dish: ShowcaseMenuItem) => ({ label: dish.name, value: formatBrl(dish.priceCents), cents: dish.priceCents, note: name.toLowerCase() }));
   });
   return priced.length > 0 ? priced : [{ label: t('catalog.offers.menu'), value: onRequestLabel(), note: t('catalog.offers.atRestaurant') }];
 }

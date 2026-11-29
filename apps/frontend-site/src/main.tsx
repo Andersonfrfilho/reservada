@@ -6,6 +6,7 @@ import { App } from './App';
 import { CURRENT_LOCALE } from './i18n/currentLocale';
 import { loadMessages } from './i18n/loadMessages';
 import { captureClaimToken } from './lib/claimToken';
+import { loadExchangeRates } from './lib/exchangeRates';
 import './styles/motion-tokens.css';
 import './styles/base.css';
 import './styles/layout.css';
@@ -49,7 +50,7 @@ window.addEventListener('vite:preloadError', (event) => {
 
 // The visitor's language comes from the URL; its texts load before the first render so nothing flashes in Portuguese.
 async function start(): Promise<void> {
-  await loadMessages(CURRENT_LOCALE);
+  await Promise.all([loadMessages(CURRENT_LOCALE), loadExchangeRates()]);
   document.documentElement.lang = CURRENT_LOCALE;
   const rootElement = document.getElementById('root');
   if (rootElement === null) throw new Error('Root element not found');

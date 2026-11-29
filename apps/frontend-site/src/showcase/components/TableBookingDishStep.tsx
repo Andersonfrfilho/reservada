@@ -3,10 +3,10 @@ import type { ReactNode } from 'react';
 
 import type { DishMenuState } from '../hooks/useDishMenu';
 import { t } from '../../i18n/messages';
-import { formatBrl } from '../buildOffers';
 import { DishPicker, type DishDraft, type DraftLine } from './DishPicker';
 import { Icon } from './Icon';
 import { OrderSummary } from './OrderSummary';
+import { Price } from './Price';
 
 export type DishFilter = { readonly query: string; readonly sectionName: string };
 
@@ -57,7 +57,7 @@ export function TableBookingDishStep({ menu, draft, lines, totalCents, filter, i
         {isSummaryOpen && <div id="dishSummaryPanel" className="dish-summary-panel"><OrderSummary lines={lines} totalCents={totalCents} onRemove={handleRemove} /></div>}
         <button type="button" className="dish-summary-toggle" aria-expanded={isSummaryOpen} aria-controls="dishSummaryPanel" onClick={onSummaryToggle}>
           <Icon name="receipt" />
-          <span>{t('table.dishes.yourOrder')} · {t('table.dishes.itemCount', { count: itemCount })} · <strong>{formatBrl(totalCents)}</strong></span>
+          <span>{t('table.dishes.yourOrder')} · {t('table.dishes.itemCount', { count: itemCount })} · <strong><Price cents={totalCents} /></strong></span>
           {isSummaryOpen ? <Icon name="chevron-down" className="is-open" /> : <Icon name="chevron-down" />}
         </button>
       </div>

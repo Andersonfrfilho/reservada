@@ -26,8 +26,8 @@ function hostilePayload(definition: (typeof definitions)[number]): Record<string
 
 describe('e-mail models', () => {
   test('there is one model per e-mail the product sends, all valid for the module', () => {
-    expect(definitions.filter((definition) => definition.locale === 'pt-BR')).toHaveLength(23);
-    expect(definitions).toHaveLength(23 + 13 * 3);
+    expect(definitions.filter((definition) => definition.locale === 'pt-BR')).toHaveLength(24);
+    expect(definitions).toHaveLength(24 + 13 * 3);
     expect(() => assertTemplateDefinitions(definitions)).not.toThrow();
     for (const definition of definitions) {
       expect(findUnsafeEmailHtml(definition.body)).toEqual([]);

@@ -61,6 +61,10 @@
   },
   "whatsAppAlt": "¿Prefieres WhatsApp?",
   "whatsAppFab": "Hablar por WhatsApp",
+  "fabPeek": {
+    "named": "¡Hola! Soy {name}. ¿Puedo ayudar? 🌿",
+    "anonymous": "¡Hola! ¿Puedo ayudar? 🌿"
+  },
   "welcome": {
     "noOccasion": "Ninguna ocasión",
     "birthdayOwner": "¿De quién es el cumpleaños?",

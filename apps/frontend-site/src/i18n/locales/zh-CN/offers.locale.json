@@ -61,6 +61,10 @@
   },
   "whatsAppAlt": "更喜欢用 WhatsApp 吗？",
   "whatsAppFab": "通过 WhatsApp 联系",
+  "fabPeek": {
+    "named": "你好！我是{name}，需要帮忙吗？🌿",
+    "anonymous": "你好！需要帮忙吗？🌿"
+  },
   "welcome": {
     "noOccasion": "无特别场合",
     "birthdayOwner": "是谁的生日？",

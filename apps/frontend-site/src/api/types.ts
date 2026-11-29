@@ -98,13 +98,17 @@ export type PublicBusinessHours = {
 
 export type PhotoDetail = { readonly altText: string; readonly focalPoint: { readonly x: number; readonly y: number } };
 
-export type SiteBrand = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>>;
+export type SiteBrand = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>> & { readonly assistantFigureUrl?: string | null };
+
+// The robot's persona on the public site: its name and whether its figure peeks from the WhatsApp button.
+export type SiteAssistant = { readonly name: string; readonly isFabPeekEnabled: boolean };
 
 export type ThemePresetOption = { readonly id: string; readonly label: string; readonly tokens: PresetColors };
 
 export type SiteData = SitePresentation & {
   readonly name: string;
   readonly brand: SiteBrand;
+  readonly assistant?: SiteAssistant;
   readonly theme?: RuntimeTheme;
   // Palettes to compare on staging; the API sends none in production.
   readonly themePresets?: readonly ThemePresetOption[];

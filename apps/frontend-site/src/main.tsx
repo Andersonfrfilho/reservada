@@ -20,6 +20,7 @@ import './styles/showcase/booking-fields.css';
 import './styles/showcase/booking-checkout.css';
 import './styles/showcase/gallery.css';
 import './styles/showcase/landing-chat.css';
+import './styles/showcase/fab-peek.css';
 import './styles/showcase/ambient.css';
 import './styles/showcase/offers.css';
 import './styles/showcase/services.css';

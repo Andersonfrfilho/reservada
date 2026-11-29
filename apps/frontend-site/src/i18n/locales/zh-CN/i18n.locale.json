@@ -1,0 +1,12 @@
+{
+  "switcher": {
+    "label": "语言：{language}。切换语言",
+    "tip": "网站语言",
+    "listLabel": "语言"
+  },
+  "suggestion": {
+    "label": "语言建议",
+    "accept": "查看中文版？",
+    "dismiss": "继续使用当前语言"
+  }
+}

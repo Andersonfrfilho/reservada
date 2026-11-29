@@ -5,6 +5,7 @@ import { Link, useMatch } from 'react-router-dom';
 import { useSite, useSiteIdentity, useSitePresentation } from '../../context/SiteContext';
 import { BrandImage } from '../../components/BrandImage';
 import { ColorModeToggle } from '../../components/ColorModeToggle';
+import { LanguageSwitcher } from '../../i18n/LanguageSwitcher';
 import { ShareButtons } from '../../components/ShareButtons';
 import { SocialLinks } from '../../components/SocialLinks';
 import { LegalLinks } from '../../legal/LegalLinks';
@@ -29,7 +30,7 @@ export function ShowcaseFooter({ isLanding }: { readonly isLanding: boolean }): 
         <li><Link to="/conta"><Icon name="user" />Minha conta</Link></li>
       </ul>
       {state.status === 'ready' && <SocialLinks links={state.site.socialLinks} />}
-      <ColorModeToggle />
+      <div className="footer-preferences"><LanguageSwitcher id="footer-language" /><ColorModeToggle /></div>
       {!isPostPage && <ShareButtons />}
       <LegalLinks />
       <AdaAttribution />

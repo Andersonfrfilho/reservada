@@ -6,6 +6,7 @@ import { AboutPage } from './about/AboutPage';
 import { EnvironmentBanner } from './components/EnvironmentBanner';
 import { ThemePresetSwitcher } from './components/ThemePresetSwitcher';
 import { TooltipHost } from './components/TooltipHost';
+import { LanguageSuggestion } from './i18n/LanguageSuggestion';
 import { GuestProvider } from './context/GuestContext';
 import { SiteProvider } from './context/SiteContext';
 import { ROUTER_BASENAME } from './lib/constants';
@@ -31,6 +32,7 @@ export function App(): ReactNode {
         <EnvironmentBanner />
         <TooltipHost />
         <ThemePresetSwitcher />
+        <LanguageSuggestion />
         <GuestProvider>
           <ShowcaseProvider>
             <Routes>

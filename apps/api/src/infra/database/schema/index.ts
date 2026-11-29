@@ -22,3 +22,4 @@ export * from './welcomeSticker';
 export * from './notificationQueue';
 export * from './whatsapp';
 export * from './whatsappMedia';
+export * from './translations';

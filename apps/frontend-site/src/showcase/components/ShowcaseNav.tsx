@@ -5,6 +5,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useSiteName, useSitePresentation } from '../../context/SiteContext';
 import { BrandImage } from '../../components/BrandImage';
 import { ColorModeToggle } from '../../components/ColorModeToggle';
+import { LanguageSwitcher } from '../../i18n/LanguageSwitcher';
 import { useActiveSectionId } from '../hooks/useActiveSectionId';
 import { useIsScrolled } from '../hooks/useIsScrolled';
 import { useScrollLock } from '../hooks/useScrollLock';
@@ -67,6 +68,7 @@ export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): Rea
           <span>{siteName}</span>
         </Link>
         <nav aria-label="Seções">{links.map((link) => renderLink(link))}</nav>
+        <LanguageSwitcher id="nav-language" />
         <ColorModeToggle />
         <Link className="icon-button account-link" to="/conta" aria-label="Minha conta" title="Minha conta"><Icon name="user" /></Link>
         {isLanding && (
@@ -81,6 +83,7 @@ export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): Rea
         <div className="nav-sheet" id="nav-sheet" role="dialog" aria-modal="true" aria-label="Menu">
           <button type="button" className="icon-button nav-sheet-close" aria-label="Fechar menu" onClick={() => setIsSheetOpen(false)}><Icon name="x" /></button>
           <nav aria-label="Menu">{links.map((link) => renderLink(link, () => setIsSheetOpen(false)))}</nav>
+          <LanguageSwitcher id="sheet-language" />
         </div>
       )}
     </>

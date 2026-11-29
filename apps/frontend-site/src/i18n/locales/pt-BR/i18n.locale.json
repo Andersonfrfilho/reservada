@@ -1,0 +1,12 @@
+{
+  "switcher": {
+    "label": "Idioma: {language}. Trocar idioma",
+    "tip": "Idioma do site",
+    "listLabel": "Idiomas"
+  },
+  "suggestion": {
+    "label": "Sugestão de idioma",
+    "accept": "Ver em português?",
+    "dismiss": "Continuar neste idioma"
+  }
+}

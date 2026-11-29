@@ -281,6 +281,13 @@
       "when": 1795962265047,
       "tag": "0039_sunday_adjustments",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795966711582,
+      "tag": "0040_site_languages",
+      "breakpoints": true
     }
   ]
 }

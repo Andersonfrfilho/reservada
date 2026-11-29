@@ -18,7 +18,17 @@
     "optional": "optional",
     "checking": "Checking…",
     "apply": "Apply",
-    "applied": "Coupon applied: {percent}% off. Our team confirms the final price."
+    "applied": "Coupon applied: {percent}% off. Our team confirms the final price.",
+    "launchOption": "Apply the {percent}% opening discount",
+    "launchHint": "We use the WhatsApp, e-mail and name you already filled in above.",
+    "launchMissing": "Fill in your WhatsApp and e-mail above to apply the discount.",
+    "launchApply": "Apply discount",
+    "launchApplying": "Applying…",
+    "launchApplied": "Opening discount applied: {percent}%. The team confirms the final amount.",
+    "launchRemove": "Remove discount",
+    "launchAlreadyRegistered": "You already asked for this discount: type the code sent to your e-mail in the field above.",
+    "launchAutomatic": "The {percent}% opening discount is already applied, no coupon needed.",
+    "alreadyUsed": "You have already used this discount on another booking."
   },
   "dialog": {
     "percentBadge": "-{percent}%",

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useRef, useState } from 'react';
 
-import { describeError } from '../api/ApiError';
+import { ApiError, describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { ReservationKind } from '../api/types';
 import { t } from '../i18n/messages';
@@ -122,7 +122,12 @@ export function useQuoteForm(initial: QuoteFormValues, initialParty: PartyDraft 
       setConfirmationCode(result.code);
       draft.clear();
     } catch (error: unknown) {
-      setSubmitError(describeError(error));
+      const couponError = error instanceof ApiError ? error.fieldErrors['couponCode'] : undefined;
+      if (couponError === undefined) setSubmitError(describeError(error));
+      else {
+        setErrors((current) => ({ ...current, couponCode: couponError }));
+        document.getElementById('quote-couponCode')?.focus();
+      }
     } finally {
       setIsSubmitting(false);
     }

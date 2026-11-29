@@ -19,6 +19,7 @@ import { useShowcase } from '../ShowcaseContext';
 import { t } from '../../i18n/messages';
 import { parseIso, toIso } from '../stayDates';
 import { buildStartRule } from '../packageCalendar';
+import { useCampaign } from '../../campaign/CampaignContext';
 import { CouponField } from '../../campaign/CouponField';
 import { CompanionsAccordion } from './CompanionsAccordion';
 import { DraftRestoredNote } from './DraftRestoredNote';
@@ -54,6 +55,9 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   }, `booking:${request.kind}:${request.packageId ?? ''}`);
   const { values, errors } = form;
   const [couponPercent, setCouponPercent] = useState<number | undefined>(undefined);
+  const campaign = useCampaign();
+  // Nothing typed and the open campaign is automatic: the server applies it, so the estimate already shows it.
+  const appliedPercent = values.couponCode !== '' ? couponPercent : campaign?.isAutomatic === true && !campaign.capturesLeads ? campaign.discountPercent : undefined;
   const range = { checkIn: parseIso(values.checkIn), checkOut: parseIso(values.checkOut) };
   const lodgingOffers = showcase.status === 'ready' ? showcase.offers.lodging : [];
   const eventOffers = showcase.status === 'ready' ? showcase.offers.event : [];
@@ -166,7 +170,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                       <p className="portal-note" role="status"><Icon name={automaticProfile === undefined ? 'x-circle' : 'heart'} /><span>{automaticProfile === undefined ? t('stay.rules.profileNoMatch') : <>{t('reservation.preReservation.option')}: <strong>{automaticProfile.label}</strong>{' '}· {formatBrl(automaticProfile.priceCents)}</>}</span></p>
                     </div>
                   )}
-                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={isAutomatic ? automaticProfile?.key ?? '' : values.priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} discountPercent={couponPercent} />
+                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={isAutomatic ? automaticProfile?.key ?? '' : values.priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} discountPercent={appliedPercent} />
                   <CompanionsAccordion idPrefix="res" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={values.isCompany} months={form.partyState.party.months} onChange={form.partyState.setDrafts} onPickHistory={form.partyState.applyHistoryEntry} />
                   <AddonFields idPrefix="res" welcome={form.partyState.welcome} onChange={form.partyState.setWelcome} category={values.kind} packageId={values.packageId} checkIn={values.checkIn} />
                   <WelcomeFields idPrefix="res" welcome={form.partyState.welcome} errors={form.partyState.welcomeErrors} onChange={form.partyState.setWelcome} />
@@ -184,7 +188,8 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   <PortalField id="guestEmail" label={t('reservation.common.email')} icon="mail" hint={t('reservation.common.optional')} error={errors.guestEmail}>
                     <input id="guestEmail" type="email" autoComplete="email" value={values.guestEmail} aria-invalid={errors.guestEmail !== undefined} aria-describedby="guestEmailError" onChange={(event) => form.setField('guestEmail', event.target.value)} />
                   </PortalField>
-                  <CouponField id="couponCode" value={values.couponCode} onChange={(code) => form.setField('couponCode', code)} onResolved={setCouponPercent} />
+                  <CouponField id="couponCode" value={values.couponCode} onChange={(code) => form.setField('couponCode', code)} onResolved={setCouponPercent} error={errors.couponCode}
+                    contact={{ name: values.guestName, phone: values.guestPhone, email: values.guestEmail, phoneFieldId: 'guestPhone', emailFieldId: 'guestEmail' }} />
                   <CompanyBookingFields form={form} />
                   <PortalField id="notes" label={t('reservation.common.message')} icon="message" hint={t('reservation.common.optional')} error={undefined}>
                     <textarea id="notes" rows={3} maxLength={1000} value={values.notes} onChange={(event) => form.setField('notes', event.target.value)} />

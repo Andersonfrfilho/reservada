@@ -6,7 +6,7 @@ import {
 import { ANYTHING_ELSE } from './frontDeskFlows';
 import { partyQuestionNodes } from './partyNodes';
 
-const SUMMARY_TEXT = ['Confere sua mesa 👇', '', `{{${CONTEXT_KEY.RESERVATION_RECEIPT}}}`].join('\n');
+const summaryText = (intro: string): string => [intro, '', `{{${CONTEXT_KEY.RESERVATION_RECEIPT}}}`].join('\n');
 
 // The hour question and its check: `afterPassed` is where a valid hour leads; a refused hour says why and asks again.
 export function timeNodes(params: { readonly prefix: string; readonly texts: BotTexts; readonly afterPassed: string }): ReturnType<typeof messageNode>[] {
@@ -48,7 +48,7 @@ export function buildTableFlow(texts: BotTexts): BotFlowGraph {
         validation: { minLength: 2, maxLength: 120 }, next: 'build_summary',
       }),
       build_summary: actionNode({ id: 'build_summary', kind: FLOW_ACTION.BUILD_TABLE_SUMMARY, next: 'summary_text' }),
-      summary_text: messageNode({ id: 'summary_text', text: SUMMARY_TEXT, next: 'summary_place' }),
+      summary_text: messageNode({ id: 'summary_text', text: summaryText(texts.summary_intro_table), next: 'summary_place' }),
       ...locationNodes({ id: 'summary_place', next: 'summary' }),
       summary: choiceNode({
         id: 'summary', question: texts.summary_buttons_question, options: [NAV_OPTION.CONFIRM, NAV_OPTION.FIX, NAV_OPTION.CANCEL],

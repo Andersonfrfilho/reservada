@@ -13,7 +13,9 @@ setDefaultTimeout(30_000);
 let context: TestContext;
 const openChat = createChatOpener({ getContext: () => context, phonePrefix: '55009930' });
 
-beforeAll(async () => { context = await createTestContext(); }, 30_000);
+const MONDAY_10_AM_SAO_PAULO = new Date('2026-12-07T13:00:00Z');
+
+beforeAll(async () => { context = await createTestContext({ now: () => MONDAY_10_AM_SAO_PAULO }); }, 30_000);
 afterAll(async () => { await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);
 
 async function storedLocale(phone: string): Promise<string | null | undefined> {
@@ -86,5 +88,37 @@ describe('bot language', () => {
     const asked = await chat.tap('reservation_request', 'list');
     expect(bodiesOf(asked)).toContain('Is it for lodging or for an event?');
     expect(asked.at(-1)?.options.map((option) => option.title)).toEqual(['🏡 Lodging', '🎉 Event']);
+  });
+
+  test('an English reservation reads in English from the schedule to the summary and the confirmation', async () => {
+    const chat = openChat();
+    const welcome = await chat.text('Hello');
+    expect(bodiesOf(welcome)).toContain('We are available now');
+    expect(bodiesOf(welcome)).toContain('Team: ');
+    await chat.tap('reservation_request', 'list');
+    await chat.tap('lodging');
+    await chat.tap('none', 'list');
+    expect(bodiesOf(await chat.text('12/12'))).toContain('Check-in Saturday');
+    expect(bodiesOf(await chat.text('14/12'))).toContain('2 nights');
+    await chat.tap('2', 'list');
+    await chat.tap('0', 'list');
+    await chat.tap('profile');
+    await chat.tap('skip');
+    const summary = await chat.tap('no', 'list');
+    expect(bodiesOf(summary)).toContain('Reservation summary');
+    expect(bodiesOf(summary)).toContain('Check-out: Monday');
+    expect(summary.at(-1)?.options.map((option) => option.title)).toEqual(['✅ Confirm', '✏️ Fix', '❌ Cancel']);
+    expect(bodiesOf(await chat.tap('confirm'))).toContain('Your reservation request has been noted');
+  });
+
+  test('a Chinese reservation uses Chinese buttons and measure words', async () => {
+    const chat = openChat();
+    await chat.text('你好');
+    const kind = await chat.tap('reservation_request', 'list');
+    expect(kind.at(-1)?.options.map((option) => option.title)).toEqual(['🏡 住宿', '🎉 活动']);
+    await chat.tap('lodging');
+    await chat.tap('none', 'list');
+    await chat.text('12/12');
+    expect(bodiesOf(await chat.text('14/12'))).toContain('2晚');
   });
 });

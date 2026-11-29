@@ -2,13 +2,16 @@
 import type { PackageCategory, PackageView } from '@/modules/catalog/packages.service';
 import { describeSchedule, type PriceEstimate } from '@/shared/booking/packageBookingRules';
 import { formatMoney } from '@/shared/text/formatters';
-import { WEEKDAY_NAMES, formatIsoDateBr, weekdayOf } from '@/shared/time/dates';
+import { formatIsoDateBr } from '@/shared/time/dates';
 import { daysBetweenIso, type DateOccasion } from '@/shared/time/holidays';
 
 import { describeParty } from '@/shared/booking/party';
+import { botBookingTranslate, summaryText } from '@/modules/bot/shared/botSummaryText';
+import { currentBotLocale } from '@/modules/bot/shared/botLocale';
+import { countedPhrase, weekdayName } from '@/shared/i18n/botWords';
 
 import { CONTEXT_KEY, PARTY_CONTEXT, type PartyContext } from './botFlows.constant';
-import { pluralize, readNumber, readText } from './flowContext';
+import { readNumber, readText } from './flowContext';
 
 // "2 adultos · 1 criança (6 anos)" from what the party questions collected; a context without them (older conversation) falls back to the total.
 export function describePartyContext(params: { readonly context: FlowContext; readonly keys: PartyContext }): string {
@@ -18,15 +21,13 @@ export function describePartyContext(params: { readonly context: FlowContext; re
   const children = readNumber(context, keys.children) ?? 0;
   const ages = Array.isArray(context[keys.ages]) ? (context[keys.ages] as unknown[]).filter((age): age is number => typeof age === 'number') : [];
   const months = Array.isArray(context[keys.months]) ? (context[keys.months] as unknown[]).map((value) => (typeof value === 'number' ? value : null)) : [];
-  return describeParty({ adults, children, childrenAges: ages, childrenMonths: months, cribsNeeded: readNumber(context, keys.cribs) ?? 0 });
+  return describeParty({ adults, children, childrenAges: ages, childrenMonths: months, cribsNeeded: readNumber(context, keys.cribs) ?? 0, translate: botBookingTranslate() });
 }
 
 type FlowContext = Readonly<Record<string, unknown>>;
 export type Occasions = Readonly<Record<string, DateOccasion>>;
 
-const PRICE_ON_REQUEST = 'Valor sob consulta';
 const PER_NIGHT_NOTE = /noite|diária/i;
-const FINAL_VALUE_NOTE = 'valor final confirmado pela equipe';
 const INCLUDES_PREVIEW_LENGTH = 140;
 const WEEKDAY_PATTERN = 'segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo';
 const WINDOW_PATTERN = new RegExp(`(?:de\\s+)?(${WEEKDAY_PATTERN})(?:-feira)?\\s+(?:a|até|ate)\\s+(${WEEKDAY_PATTERN})`, 'i');
@@ -35,14 +36,12 @@ const WEEKDAY_BY_NAME: Readonly<Record<string, number>> = {
 };
 
 export function weekdayLabel(isoDate: string): string {
-  const day = weekdayOf(isoDate);
-  const name = WEEKDAY_NAMES[day] ?? '';
-  return day === 6 || day === 0 ? name : `${name}-feira`;
+  return weekdayName({ isoDate, locale: currentBotLocale() });
 }
 
 export function describeSummaryDate(params: { readonly isoDate: string; readonly occasions: Occasions }): string {
   const occasion = params.occasions[params.isoDate];
-  const marks = [occasion?.holiday ? `feriado de ${occasion.holiday}` : undefined, occasion?.commemorative].filter(Boolean);
+  const marks = [occasion?.holiday ? summaryText('holiday', { name: occasion.holiday }) : undefined, occasion?.commemorative].filter(Boolean);
   return [`${weekdayLabel(params.isoDate)}, ${formatIsoDateBr(params.isoDate)}`, ...marks].join(' · ');
 }
 
@@ -62,24 +61,24 @@ export function exceedsPackageWindow(params: { readonly window: ReturnType<typeo
 }
 
 function describePrice(item: PackageView | undefined, estimate: PriceEstimate | undefined): string[] {
-  const finalNote = `_${FINAL_VALUE_NOTE[0]?.toUpperCase()}${FINAL_VALUE_NOTE.slice(1)}_`;
-  if (estimate) return [`${estimate.optionLabel ? `${estimate.optionLabel}: ` : 'Estimativa: '}*${formatMoney(estimate.totalCents)}*`, finalNote];
-  if (!item || item.priceCents === null) return [PRICE_ON_REQUEST];
-  const label = PER_NIGHT_NOTE.test(item.priceNote) ? 'Diária a partir de' : 'A partir de';
-  return [`${label} *${formatMoney(item.priceCents)}*`, `_${FINAL_VALUE_NOTE[0]?.toUpperCase()}${FINAL_VALUE_NOTE.slice(1)}_`];
+  const finalNote = `_${summaryText('finalValue')}_`;
+  if (estimate) return [`${estimate.optionLabel ? `${estimate.optionLabel}: ` : `${summaryText('estimate')}: `}*${formatMoney(estimate.totalCents)}*`, finalNote];
+  if (!item || item.priceCents === null) return [summaryText('priceOnRequest')];
+  const label = PER_NIGHT_NOTE.test(item.priceNote) ? summaryText('nightlyFrom') : summaryText('priceFrom');
+  return [`${label} *${formatMoney(item.priceCents)}*`, finalNote];
 }
 
 function describeCapacity(capacity: string): string | undefined {
   const trimmed = capacity.trim();
   if (!trimmed) return undefined;
-  return /^\d+/.test(trimmed) ? `👥 Até ${trimmed}` : `👥 ${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}`;
+  return /^\d+/.test(trimmed) ? summaryText('upTo', { capacity: trimmed }) : `👥 ${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}`;
 }
 
 function packageBlock(item: PackageView | undefined, fallbackName: string | undefined): string[] {
-  if (!item) return ['*📦 Pacote*', fallbackName ?? 'A combinar'];
+  if (!item) return [`*${summaryText('package')}*`, fallbackName ?? summaryText('toBeArranged')];
   const includes = item.includes.length > INCLUDES_PREVIEW_LENGTH ? `${item.includes.slice(0, INCLUDES_PREVIEW_LENGTH - 1)}…` : item.includes;
   const notes = item.notes.split('\n').map((line) => line.trim()).filter(Boolean).join(' · ');
-  return ['*📦 Pacote*', item.name, ...(includes ? [includes] : []), ...(describeCapacity(item.capacity) ? [describeCapacity(item.capacity) as string] : []), ...(notes ? [`_${notes}_`] : [])];
+  return [`*${summaryText('package')}*`, item.name, ...(includes ? [includes] : []), ...(describeCapacity(item.capacity) ? [describeCapacity(item.capacity) as string] : []), ...(notes ? [`_${notes}_`] : [])];
 }
 
 const block = (lines: readonly string[]): string => lines.join('\n');
@@ -104,29 +103,29 @@ export function buildReservationSummaryText(params: {
   const schedule = params.item ? describeSchedule({ rules: params.item.details.booking, kind }) : '';
   const when = kind === 'event'
     ? [
-      '*📅 Data*', ...(checkIn ? [describeSummaryDate({ isoDate: checkIn, occasions })] : []),
-      ...(params.eventEnd ? [`Até: ${describeSummaryDate({ isoDate: params.eventEnd, occasions })}`] : []), ...(schedule ? [`🕒 ${schedule}`] : []),
+      `*${summaryText('date')}*`, ...(checkIn ? [describeSummaryDate({ isoDate: checkIn, occasions })] : []),
+      ...(params.eventEnd ? [`${summaryText('until')}: ${describeSummaryDate({ isoDate: params.eventEnd, occasions })}`] : []), ...(schedule ? [`🕒 ${schedule}`] : []),
     ]
     : [
-      '*📅 Estadia*',
-      ...(checkIn ? [`Entrada: ${describeSummaryDate({ isoDate: checkIn, occasions })}`] : []),
-      ...(checkOut ? [`Saída: ${describeSummaryDate({ isoDate: checkOut, occasions })}`] : []),
-      ...(nights > 0 ? [`${nights} ${pluralize({ count: nights, one: 'noite', many: 'noites' })}`] : []),
+      `*${summaryText('stay')}*`,
+      ...(checkIn ? [`${summaryText('checkIn')}: ${describeSummaryDate({ isoDate: checkIn, occasions })}`] : []),
+      ...(checkOut ? [`${summaryText('checkOut')}: ${describeSummaryDate({ isoDate: checkOut, occasions })}`] : []),
+      ...(nights > 0 ? [countedPhrase({ locale: currentBotLocale(), noun: 'night', count: nights })] : []),
       ...(schedule ? [`🕒 ${schedule}`] : []),
       ...(params.windowNote ? [params.windowNote] : []),
     ];
   const who = [
-    kind === 'event' ? '*🙋 Convidados*' : '*🙋 Hóspedes*',
+    `*${summaryText(kind === 'event' ? 'invitees' : 'guests')}*`,
     describePartyContext({ context, keys: PARTY_CONTEXT.RESERVATION }),
-    ...(readText(context, CONTEXT_KEY.GUEST_NAME) ? [`Nome: ${readText(context, CONTEXT_KEY.GUEST_NAME)}`] : []),
-    ...(notes ? [`Observação: ${notes}`] : []),
-    ...(readText(context, CONTEXT_KEY.ADDON_LABEL) ? [`🎉 Opcional: ${readText(context, CONTEXT_KEY.ADDON_LABEL)} (a equipe confirma o valor)`] : []),
+    ...(readText(context, CONTEXT_KEY.GUEST_NAME) ? [`${summaryText('name')}: ${readText(context, CONTEXT_KEY.GUEST_NAME)}`] : []),
+    ...(notes ? [`${summaryText('notes')}: ${notes}`] : []),
+    ...(readText(context, CONTEXT_KEY.ADDON_LABEL) ? [summaryText('addon', { label: readText(context, CONTEXT_KEY.ADDON_LABEL) })] : []),
   ];
   const blocks = [
-    packageBlock(params.item, readText(context, CONTEXT_KEY.PACKAGE_NAME)), when, who, ['*💰 Valor*', ...describePrice(params.item, params.estimate)],
-    ...(params.address ? [['*📍 Local*', params.address]] : []),
+    packageBlock(params.item, readText(context, CONTEXT_KEY.PACKAGE_NAME)), when, who, [`*${summaryText('value')}*`, ...describePrice(params.item, params.estimate)],
+    ...(params.address ? [[`*${summaryText('place')}*`, params.address]] : []),
   ];
-  return ['*Resumo da reserva*', ...blocks.map(block)].join('\n\n');
+  return [`*${summaryText('summary.reservation')}*`, ...blocks.map(block)].join('\n\n');
 }
 
 export type OrderSummaryLine = { readonly name: string; readonly priceCents: number; readonly quantity: number };
@@ -144,12 +143,12 @@ export function buildOrderSummaryText(params: {
   const name = readText(context, CONTEXT_KEY.ORDER_CUSTOMER_NAME);
   const total = params.lines.reduce((sum, line) => sum + line.priceCents * line.quantity, 0);
   const blocks = [
-    ['*🍽️ Pedido*', ...params.lines.map((line) => `${line.quantity}x ${line.name}: ${formatMoney(line.priceCents * line.quantity)}`), `Total: *${formatMoney(total)}*`, '_Pago no local_'],
-    ['*📅 Quando*', ...(date ? [describeSummaryDate({ isoDate: date, occasions: params.occasions })] : []), `Horário: ${readText(context, CONTEXT_KEY.ORDER_TIME) ?? ''}`, `${people} ${pluralize({ count: people, one: 'pessoa', many: 'pessoas' })}`],
-    ['*🙋 Em nome de*', ...(name ? [name] : []), ...(notes ? [`Observação: ${notes}`] : [])],
-    ...(params.address ? [['*📍 Local*', params.address]] : []),
+    [`*${summaryText('order')}*`, ...params.lines.map((line) => `${line.quantity}x ${line.name}: ${formatMoney(line.priceCents * line.quantity)}`), `${summaryText('total')}: *${formatMoney(total)}*`, `_${summaryText('paidOnSite')}_`],
+    [`*${summaryText('when')}*`, ...(date ? [describeSummaryDate({ isoDate: date, occasions: params.occasions })] : []), `${summaryText('time')}: ${readText(context, CONTEXT_KEY.ORDER_TIME) ?? ''}`, countedPhrase({ locale: currentBotLocale(), noun: 'person', count: people })],
+    [`*${summaryText('onBehalfOf')}*`, ...(name ? [name] : []), ...(notes ? [`${summaryText('notes')}: ${notes}`] : [])],
+    ...(params.address ? [[`*${summaryText('place')}*`, params.address]] : []),
   ];
-  return ['*Resumo do pedido*', ...blocks.map(block)].join('\n\n');
+  return [`*${summaryText('summary.order')}*`, ...blocks.map(block)].join('\n\n');
 }
 
 export function buildTableSummaryText(params: { readonly context: FlowContext; readonly occasions: Occasions; readonly address: string }): string {
@@ -157,9 +156,9 @@ export function buildTableSummaryText(params: { readonly context: FlowContext; r
   const date = readText(context, CONTEXT_KEY.TABLE_DATE);
   const name = readText(context, CONTEXT_KEY.GUEST_NAME);
   const blocks = [
-    ['*🍽️ Mesa no restaurante*', ...(date ? [describeSummaryDate({ isoDate: date, occasions: params.occasions })] : []), `Horário: ${readText(context, CONTEXT_KEY.TABLE_TIME) ?? ''}`],
-    ['*🙋 Reserva*', describePartyContext({ context, keys: PARTY_CONTEXT.TABLE }), ...(name ? [`Nome: ${name}`] : [])],
-    ...(params.address ? [['*📍 Local*', params.address]] : []),
+    [`*${summaryText('tableAtRestaurant')}*`, ...(date ? [describeSummaryDate({ isoDate: date, occasions: params.occasions })] : []), `${summaryText('time')}: ${readText(context, CONTEXT_KEY.TABLE_TIME) ?? ''}`],
+    [`*${summaryText('reservationTitle')}*`, describePartyContext({ context, keys: PARTY_CONTEXT.TABLE }), ...(name ? [`${summaryText('name')}: ${name}`] : [])],
+    ...(params.address ? [[`*${summaryText('place')}*`, params.address]] : []),
   ];
-  return ['*Resumo da mesa*', ...blocks.map(block)].join('\n\n');
+  return [`*${summaryText('summary.table')}*`, ...blocks.map(block)].join('\n\n');
 }

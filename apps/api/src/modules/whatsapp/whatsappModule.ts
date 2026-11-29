@@ -22,8 +22,9 @@ import { createPostgresNonceStore } from './postgresNonceStore';
 import { restoreSimulatorMimeType } from './simulatorMime';
 import { PostgresMediaStorage } from './postgresMediaStorage';
 import type { BotFlowServices } from './flows/botFlow.types';
-import { runWithBotLocale } from '@/modules/bot/shared/botLocale';
+import { currentBotLocale, runWithBotLocale } from '@/modules/bot/shared/botLocale';
 import { LANGUAGE_CHOICE_KEYWORDS, LANGUAGE_MENU_KEYWORDS } from '@/shared/i18n/detectMessageLanguage';
+import { botTextVariable } from '@/modules/notification/templates.constant';
 import { BACK_KEYWORDS, CANCEL_KEYWORDS, CATALOG_PATH, CONTEXT_KEY, GREETING_KEYWORDS, GUEST_AREA_PATH, HANDOFF_KEYWORDS, MENU_PATH, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS, SEND_RETRY } from './flows/botFlows.constant';
 import { createOrderTimeValidator } from './flows/orderActions';
 import { createGuestLimitValidator } from './flows/reservationActions';
@@ -108,6 +109,7 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
     maxInvalidAnswers: MAXIMUM_INVALID_ANSWERS,
     sendRetry: SEND_RETRY,
     defaultFallbackMessage: editedText('fallback'),
+    listButtonLabel: `{{${botTextVariable('label_view_options')}}}`,
     nonTextAnswerMessage: editedText('unsupported_message'),
     rejectionMessages: {
       'invalid-format': editedText('invalid_date'),
@@ -134,7 +136,7 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
       const variables = {
         tenantName: tenant.name, businessHoursText: describeBusinessHours(tenant.businessHours),
         catalogUrl, menuUrl: siteLink(MENU_PATH), guestAreaUrl: siteLink(GUEST_AREA_PATH),
-        ...buildScheduleVariables({ timezone: tenant.timezone, entries: tenant.businessHours, exceptions: tenant.businessExceptions, now: (params.now ?? (() => new Date()))() }),
+        ...buildScheduleVariables({ locale: currentBotLocale(), timezone: tenant.timezone, entries: tenant.businessHours, exceptions: tenant.businessExceptions, now: (params.now ?? (() => new Date()))() }),
         contactName: name ?? '', contactFirstName: name?.split(/\s+/)[0] || NAMELESS_GREETING,
       };
       return { ...variables, ...(await params.botTexts.flowVariables({ tenantId: session.companyId, variables })) };

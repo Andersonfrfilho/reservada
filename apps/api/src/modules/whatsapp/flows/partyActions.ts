@@ -1,10 +1,13 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { countBabies, MAXIMUM_CHILD_AGE } from '@/shared/booking/party';
+import { botRowLabel } from '@/modules/bot/shared/botLabels.constant';
+import { currentBotLocale } from '@/modules/bot/shared/botLocale';
+import { countedPhrase, describeBabies } from '@/shared/i18n/botWords';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, MAXIMUM_GUESTS, type PartyContext } from './botFlows.constant';
 import { describeAges, parseChildAges, parseChildrenCount } from './childAges';
-import { failedCheck, listRow, pageOf, passedCheck, pluralize, readNumber, readText } from './flowContext';
+import { failedCheck, listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 import { maximumPeople } from './peopleActions';
 import type { PeopleCategory } from './peopleNodes';
 
@@ -34,8 +37,8 @@ export function createPartyProviders(services: BotFlowServices): ChoiceProviders
       const maximum = await maximumChildren({ services, tenantId: session.companyId, category: categoryOf(node.actionParams?.['category']), keys, context });
       const counts = Array.from({ length: Math.min(SHORTCUT_COUNT, maximum) }, (_unused, index) => index + 1);
       const options = [
-        listRow({ id: NO_CHILDREN_ID, title: 'Nenhuma' }),
-        ...counts.map((count) => listRow({ id: String(count), title: `${count} ${pluralize({ count, one: 'criança', many: 'crianças' })}` })),
+        listRow({ id: NO_CHILDREN_ID, title: botRowLabel('noChildren') }),
+        ...counts.map((count) => listRow({ id: String(count), title: countedPhrase({ locale: currentBotLocale(), noun: 'child', count }) })),
       ];
       return pageOf({ options, page, pageSize });
     },
@@ -68,7 +71,7 @@ export function createPartyActions(services: BotFlowServices): FlowActions {
       const keys = keysOf(node.actionParams?.['keys']);
       const babies = countBabies(partyOfContext({ context, keys }).childrenAges);
       if (babies === 0) return { context: failedCheck(context) };
-      const babiesLabel = babies === 1 ? 'o bebê' : `os ${babies} bebês`;
+      const babiesLabel = describeBabies({ locale: currentBotLocale(), count: babies });
       const question = await botTexts.renderBotText({ tenantId: session.companyId, key: 'party_ask_crib', variables: { babiesLabel } });
       return { context: passedCheck({ [CONTEXT_KEY.CRIB_QUESTION]: question }) };
     },

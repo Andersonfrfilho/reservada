@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 // Button and list-row labels the flow graphs carry. WhatsApp limits: button ≤ 20 characters, list row ≤ 24.
+import { currentBotLocale } from './botLocale';
+
 export type BotLabelTranslations = { readonly 'pt-BR': string; readonly en: string; readonly es: string; readonly 'zh-CN': string };
 
 const label = (portuguese: string, english: string, spanish: string, chinese: string): BotLabelTranslations => (
@@ -75,3 +77,14 @@ export const BOT_LABEL_KEYS = Object.keys(BOT_LABELS) as BotLabelKey[];
 export const BOT_LABEL_KEY_BY_TITLE: ReadonlyMap<string, BotLabelKey> = new Map(
   [...BOT_LABEL_KEYS].reverse().map((key) => [BOT_LABELS[key]['pt-BR'], key] as const),
 );
+
+// Rows the robot builds while it runs (not graph nodes, so not texts the panel edits): fixed in each language.
+const ROW_LABELS = {
+  dontKnowYet: label('🤷 Ainda não sei', '🤷 Not sure yet', '🤷 Aún no lo sé', '🤷 还不确定'),
+  noAddon: label('🚫 Não, obrigado', '🚫 No, thanks', '🚫 No, gracias', '🚫 不用了'),
+  noChildren: label('Nenhuma', 'None', 'Ninguno', '没有'),
+} as const satisfies Record<string, BotLabelTranslations>;
+
+export function botRowLabel(key: keyof typeof ROW_LABELS): string {
+  return ROW_LABELS[key][currentBotLocale()];
+}

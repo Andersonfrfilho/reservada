@@ -693,6 +693,42 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Por enquanto só consigo ler mensagens de texto 🙏 Pode escrever para mim? Se preferir, chamo alguém da equipe.',
     placeholders: [],
   },
+  reservation_name_hint: {
+    label: 'Pedido de reserva: dica do nome',
+    description: 'Vai logo depois da pergunta "Em nome de quem fica o pedido?", ao lado do botão com o nome do perfil.',
+    defaultBody: 'Se for outro nome, é só escrever.',
+    placeholders: [],
+  },
+  package_actions: {
+    label: 'Depois do pacote: convite para reservar',
+    description: 'Acompanha os botões "Quero reservar", "Outros pacotes" e "Chamar a equipe" depois de mostrar um pacote.',
+    defaultBody: 'Gostou? Posso anotar um pedido de reserva para você 😊',
+    placeholders: [],
+  },
+  restaurant_actions: {
+    label: 'Depois do cardápio: convite para pedir',
+    description: 'Acompanha os botões "Fazer pedido" e "Outras categorias" depois de mostrar uma categoria do cardápio.',
+    defaultBody: 'Quer garantir seu prato? Faça um pedido antecipado e a cozinha prepara tudo para você 😋',
+    placeholders: [],
+  },
+  summary_intro_reservation: {
+    label: 'Resumo da reserva: abertura',
+    description: 'Primeira linha da mensagem que mostra o resumo do pedido de reserva, antes de Confirmar / Corrigir / Cancelar.',
+    defaultBody: 'Confere se está tudo certinho 👇',
+    placeholders: [],
+  },
+  summary_intro_order: {
+    label: 'Resumo do pedido: abertura',
+    description: 'Primeira linha da mensagem que mostra o resumo do pedido antecipado.',
+    defaultBody: 'Confere seu pedido 👇',
+    placeholders: [],
+  },
+  summary_intro_table: {
+    label: 'Resumo da mesa: abertura',
+    description: 'Primeira linha da mensagem que mostra o resumo do pedido de mesa.',
+    defaultBody: 'Confere sua mesa 👇',
+    placeholders: [],
+  },
   language_prompt: {
     label: 'Escolha do idioma',
     description: 'Lista de idiomas (Português, English, Español, 中文) que abre pela opção "Language / Idioma" do menu.',

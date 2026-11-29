@@ -99,6 +99,17 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   `bot/shared/botTexts.constant.ts` com `{{…}}`). Painel: Robô → Textos (`TemplateDefinitionsEditor`). Os nós dos fluxos
   levam `{{botText_<chave>}}`, resolvido por empresa em `resolveVariables`; erros por tipo de pergunta, handoff e
   `text_too_long` e o rótulo do botão do menu (`menu_button`) também são editáveis.
+- Idioma do robô (2026-11-29): `contacts.locale` (null = não decidido = pt-BR) guarda `pt-BR|en|es|zh-CN`. O gancho
+  `onMessageReceived` (`whatsapp/contactLanguage.ts`) reconhece o idioma nas primeiras mensagens (`detectMessageLanguage`,
+  `shared/i18n/`), aceita a escolha explícita a qualquer momento ("English", "Español", "中文", "Português", ou a linha tocada
+  em "Language / Idioma", última linha do menu) e grava; depois disso a detecção nunca troca sozinha. O idioma vale só no
+  turno (`bot/shared/botLocale.ts`, `AsyncLocalStorage` aberto pelo `InboundWorker`): `BotTextRenderer` lê o corpo do idioma
+  e cai no pt-BR por chave. Textos: `botTexts.en|es|zhCn.ts` (+ rótulos de botão em `botLabels.constant.ts`, uma tabela com
+  as 4 colunas) viram definições `bot.<chave>` com `locale` en/es/zh-CN, rotuladas "(English)" etc. no Robô → Textos; o dono
+  edita cada idioma à parte. Rótulos dos grafos viram `{{botText_label_…}}` (`flows/localizeLabels.ts`), então grafo editado
+  pelo dono mantém os rótulos em português. Palavras de código (noite/pessoas, dias da semana, resumos, horário de atendimento)
+  vêm de `shared/i18n/botWords.ts`, `bot/shared/botSummaryText.ts` e `businessHoursSummary.ts`. Dado da empresa (nomes de
+  pacote, FAQ, linhas do menu, motivos de recusa) segue em português até o serviço de traduções de entidades.
 - Robô (decisões do dono, 2026-11-26): hospedagem e eventos perguntam datas e pessoas antes de listar pacotes e só
   mostram os que comportam o grupo; menu tem "Ver no site" (`PUBLIC_BASE_URL` + base do site + `/produtos`). Nunca prometer
   disponibilidade nem pagamento online (conforme o escopo contratado): valor é "Diária a partir de …, valor final confirmado pela

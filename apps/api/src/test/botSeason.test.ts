@@ -35,7 +35,7 @@ beforeAll(async () => {
   } })).id;
   await new StayRulesService(database, packagesService).save({ tenantId, actorId: undefined, ip: undefined, rule: { kind: STAY_RULE_KIND.SEASON, body: {
     name: 'Temporada de verão', startsOn: '2041-01-01', endsOn: '2041-02-28', packageIds: [], startWeekdays: [3, 4, 5], endWeekday: 0, nights: null, minNights: 2,
-    pricing: null, notice: NOTICE, isActive: true,
+    pricing: null, notice: NOTICE, campaignLine: '', isActive: true,
   } } });
 }, 60_000);
 afterAll(async () => { await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);

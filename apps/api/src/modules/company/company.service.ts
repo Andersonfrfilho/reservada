@@ -82,6 +82,18 @@ export class CompanyService {
     return (await this.tenantsService.getSiteSettings(tenantId)).themePresets ?? [];
   }
 
+  async getIsThemeTesterEnabled(tenantId: string): Promise<boolean> {
+    return (await this.tenantsService.getSiteSettings(tenantId)).isThemeTesterEnabled !== false;
+  }
+
+  async updateIsThemeTesterEnabled(params: ActorParams & { readonly isEnabled: boolean }): Promise<boolean> {
+    const settings = await this.tenantsService.mutateSiteSettings({
+      ...params, auditAction: AUDIT_ACTION.COMPANY_THEME_CHANGED,
+      mutate: async (current) => ({ ...current, isThemeTesterEnabled: params.isEnabled }),
+    });
+    return settings.isThemeTesterEnabled !== false;
+  }
+
   async replaceThemePresets(params: ActorParams & { readonly presets: readonly ThemePreset[] }): Promise<readonly ThemePreset[]> {
     const settings = await this.tenantsService.mutateSiteSettings({
       ...params, auditAction: AUDIT_ACTION.COMPANY_THEME_CHANGED,

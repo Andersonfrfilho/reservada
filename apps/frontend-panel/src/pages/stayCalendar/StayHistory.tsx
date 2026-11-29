@@ -7,7 +7,7 @@ const KIND_TEXT = { seasons: 'Temporada', 'days-off': 'Folga', 'blocked-dates': 
 const CHANGE_TEXT: Readonly<Record<string, string>> = { created: 'criada', updated: 'alterada', removed: 'apagada' };
 const FIELD_TEXT: Readonly<Record<string, string>> = {
   name: 'Nome', label: 'Nome', startsOn: 'Primeiro dia', endsOn: 'Último dia', packageIds: 'Pacotes', startWeekdays: 'Dias de entrada', endWeekday: 'Dia da saída',
-  nights: 'Diárias fixas', minNights: 'Mínimo de diárias', notice: 'Aviso', isActive: 'Ativa', weekdays: 'Dias', blocks: 'Bloqueia', mode: 'Tipo', rule: 'Regra especial', pricing: 'Preços',
+  nights: 'Diárias fixas', minNights: 'Mínimo de diárias', notice: 'Aviso', campaignLine: 'Linha de campanha', isActive: 'Ativa', weekdays: 'Dias', blocks: 'Bloqueia', mode: 'Tipo', rule: 'Regra especial', pricing: 'Preços',
 };
 const WEEKDAY_SHORT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const VISIBLE_ENTRIES = 15;

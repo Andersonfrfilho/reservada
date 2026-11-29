@@ -6,7 +6,7 @@ import type { StayCalendar } from '@/api/stayRulesApi';
 import { describeYearDay } from './yearDays';
 
 const CALENDAR: StayCalendar = {
-  seasons: [{ id: 's', name: 'Temporada de verão', startsOn: '2026-12-01', endsOn: '2027-02-28', packageIds: [], startWeekdays: [3, 4, 5], endWeekday: 0, nights: null, minNights: 2, pricing: null, notice: '', isActive: true }],
+  seasons: [{ id: 's', name: 'Temporada de verão', startsOn: '2026-12-01', endsOn: '2027-02-28', packageIds: [], startWeekdays: [3, 4, 5], endWeekday: 0, nights: null, minNights: 2, pricing: null, notice: '', campaignLine: '', isActive: true }],
   daysOff: [{ id: 'd', label: 'Folga', weekdays: [1], blocks: 'both' }],
   blockedDates: [{ id: 'b', label: 'Reforma', startsOn: '2026-12-15', endsOn: '2026-12-15', mode: 'closed', packageIds: [], rule: null }],
 };

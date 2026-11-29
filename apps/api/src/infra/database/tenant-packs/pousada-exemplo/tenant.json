@@ -104,10 +104,29 @@
     "stay": {
       "checkIn": "14h",
       "checkOut": "11h",
-      "breakfast": "Café da manhã incluso em todas as diárias"
+      "breakfast": "Café da manhã incluso em todas as diárias",
+      "seasonNoticeDays": 60
+    },
+    "lodging": {
+      "title": "Quartos e lofts"
     },
     "eventSpace": {
-      "hours": "Reuniões: dias úteis, das 9h às 17h"
+      "hours": "Reuniões: dias úteis, das 9h às 17h",
+      "eyebrow": "Reuniões e eventos",
+      "title": "Seu encontro, do seu jeito",
+      "subtitle": "Dois ambientes para receber a sua equipe ou a sua festa.",
+      "spaces": [
+        { "name": "Sala de reuniões", "description": "Mesa para 30 pessoas, projetor e internet dedicada." },
+        { "name": "Varanda coberta", "description": "Área aberta para confraternizações e pequenas festas." }
+      ],
+      "highlights": [
+        { "icon": "users", "label": "Até 30 pessoas" },
+        { "icon": "handshake", "label": "Equipe própria do início ao fim" }
+      ],
+      "ctaLabel": "Conheça a disponibilidade",
+      "ctaHelp": "Conte a data que você imagina e combinamos uma visita ao espaço.",
+      "packagesTitle": "Formatos de locação",
+      "isVisitRequestEnabled": true
     },
     "tableBooking": {
       "slots": [
@@ -287,7 +306,8 @@
       ],
       "endWeekday": 0,
       "minNights": 2,
-      "notice": "Nas férias de julho você pode chegar na quinta ou na sexta e ficar até domingo, mínimo de 2 diárias."
+      "notice": "Nas férias de julho você pode chegar na quinta ou na sexta e ficar até domingo, mínimo de 2 diárias.",
+      "campaignLine": "Aproveite: tarifa de férias válida até o fim de julho"
     }
   ],
   "staffDaysOff": [],

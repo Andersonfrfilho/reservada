@@ -342,6 +342,52 @@
   "hasButton": true
  },
  {
+  "key": "mail.staff.new-visit",
+  "file": "staff-new-visit.html",
+  "label": "E-mail: pedido de visita (equipe)",
+  "description": "Enviado à equipe quando alguém pede para visitar o espaço de eventos.",
+  "subject": "Novo pedido de visita {{visitCode}}",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "visitCode",
+    "description": "Código do pedido de visita",
+    "example": "VIS-AB234"
+   },
+   {
+    "name": "guestName",
+    "description": "Nome de quem pediu",
+    "example": "Maria da Silva"
+   },
+   {
+    "name": "eventDate",
+    "description": "Data desejada para o evento",
+    "example": "20/03/2027"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de convidados",
+    "example": "80"
+   },
+   {
+    "name": "occasionText",
+    "description": "Ocasião do evento",
+    "example": "Casamento"
+   },
+   {
+    "name": "visitWish",
+    "description": "Dia e horário preferidos para a visita",
+    "example": "05/12/2026 às 10:00"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
   "key": "mail.staff.guest-rescheduled",
   "file": "staff-guest-rescheduled.html",
   "label": "E-mail: hóspede trocou a data (equipe)",

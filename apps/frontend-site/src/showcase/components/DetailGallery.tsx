@@ -15,15 +15,17 @@ function labelClass(label: string): string {
 }
 
 // the prototype galleryHtml: mosaic of five, "Ver as N fotos", lightbox.
-export function DetailGallery({ photos }: { readonly photos: readonly OfferPhoto[] }): ReactNode {
+const PLACEHOLDER_ICON = { lodging: 'bed', event: 'party', restaurant: 'utensils' } as const;
+
+export function DetailGallery({ photos, kind = 'lodging' }: { readonly photos: readonly OfferPhoto[]; readonly kind?: keyof typeof PLACEHOLDER_ICON }): ReactNode {
   const [openIndex, setOpenIndex] = useState<number | undefined>(undefined);
-  if (photos.length === 0) return <div className="mosaic mosaic-empty" id="detailGallery"><PhotoPlaceholder /></div>;
+  if (photos.length === 0) return <div className="mosaic mosaic-empty" id="detailGallery"><PhotoPlaceholder icon={PLACEHOLDER_ICON[kind]} /></div>;
   return (
     <>
       <div className={`mosaic mosaic-count-${Math.min(photos.length, 4)}`} id="detailGallery">
         {photos.map((photo, index) => (
           <button key={`${photo.src}-${index}`} type="button" className="mosaic-item" aria-label={`Abrir foto ${index + 1}: ${photo.alt}`} onClick={() => setOpenIndex(index)}>
-            <PhotoImage src={photo.src} alt={photo.alt} {...(index === 0 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })} decoding="async" />
+            <PhotoImage src={photo.src} alt={photo.alt} fallbackIcon={PLACEHOLDER_ICON[kind]} {...(index === 0 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })} decoding="async" />
             <span className={labelClass(photo.label)}>{photo.label}</span>
           </button>
         ))}

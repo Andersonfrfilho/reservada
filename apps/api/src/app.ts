@@ -64,6 +64,7 @@ import { MailService } from '@/modules/mail/mail.service';
 import { buildMessageHistoryRoutes } from '@/modules/mail/messageHistory.routes';
 import { MessageHistoryService } from '@/modules/mail/messageHistory.service';
 import { buildTemplateDefinitions } from '@/modules/notification/templateDefinitions';
+import { registerVisitNotifications } from '@/modules/visits/visitNotifications';
 import { registerMailEvents } from '@/modules/mail/mailEvents';
 import { MailJobs } from '@/modules/mail/mailJobs';
 import { staffMailBridge } from '@/modules/mail/staffMailBridge';
@@ -105,6 +106,8 @@ import { CnpjLookupService, type CnpjFetch } from '@/modules/reservations/cnpjLo
 import { ReservationBillingService } from '@/modules/reservations/reservationBilling.service';
 import { ReservationRescheduleService } from '@/modules/reservations/reservationReschedule.service';
 import { buildReservationsRoutes } from '@/modules/reservations/reservations.routes';
+import { VisitsService } from '@/modules/visits/visits.service';
+import { buildVisitsRoutes } from '@/modules/visits/visits.routes';
 import { SuggestionRulesService } from '@/modules/suggestions/suggestionRules.service';
 import { buildSuggestionsRoutes } from '@/modules/suggestions/suggestions.routes';
 import { StayRulesService } from '@/modules/stayRules/stayRules.service';
@@ -218,6 +221,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const sitePhotosService = new SitePhotosService(tenantsService, mediaStore, new DatabaseMediaVersionsStore(database));
   const welcomeSticker = new WelcomeStickerService(database, tenantsService, mediaStore);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
+  const visitsService = new VisitsService(database, contactsRepository);
   const companionsService = new ReservationCompanionsService(database, reservationsService);
   const billingService = new ReservationBillingService(new CnpjLookupService(params.cnpjFetch ? { fetchFunction: params.cnpjFetch } : {}));
   const rescheduleService = new ReservationRescheduleService(database, reservationsService, params.now);
@@ -277,6 +281,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       variables: { name: member.name, expiresText: '1 hora' }, button: { label: 'Criar uma nova senha', url: event.resetUrl },
     });
   };
+  registerVisitNotifications({ visitsService, notifyStaff: staffNotifier.notifyStaff, mail });
   registerStaffAccountMail({ database, mail, panelOrigin: environment.PANEL_ORIGIN });
   const passwordAuth = new GuestPasswordAuthService(database, guestsService, new AuthTokensService(database), mail);
   const guestChallenges = new GuestChallengesService(database);
@@ -324,6 +329,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildReservationCompanionsRoutes({ companionsService }),
     ...buildBirthdaySuggestionsRoutes({ tenantsService }),
     ...buildSuggestionsRoutes({ suggestions }),
+    ...buildVisitsRoutes({ visits: visitsService, tenantsService }),
     ...buildStayRulesRoutes({ stayRules, packagesService, tenantsService, ...(params.now ? { now: params.now } : {}) }),
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildPackageRulesRoutes({ packagesService, resourcesService }),

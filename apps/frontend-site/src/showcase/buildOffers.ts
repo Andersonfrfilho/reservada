@@ -8,6 +8,8 @@ export const RESTAURANT_OFFER_ID = 'restaurante';
 const RESTAURANT_PRICE_SECTIONS = ['Banquete', 'Pratos'];
 const ON_REQUEST = 'Sob consulta';
 const CLOCK_PATTERN = /\d\s?h/;
+const WEEKDAY_WORD_PATTERN = /segunda|terça|quarta|quinta|sexta|sábado|domingo/gi;
+const PARKING_PATTERN = /estacionamento/i;
 
 const item = (icon: string, label: string, tip?: string): OfferItem => (tip === undefined ? { icon, label } : { icon, label, tip });
 
@@ -33,12 +35,26 @@ function textOf(pack: ShowcasePackage): string {
 
 function photosOf(pack: ShowcasePackage): readonly OfferPhoto[] {
   const main = pack.photoUrl === null ? [] : [{ src: pack.photoUrl, alt: pack.name, label: PHOTO_LABEL.CATALOG }];
-  const gallery = (pack.details?.content.gallery ?? []).filter((url) => url !== pack.photoUrl)
+  const gallery = [...new Set((pack.details?.content.gallery ?? []).filter((url) => url !== '' && url !== pack.photoUrl))]
     .map((src, index) => ({ src, alt: `${pack.name} — foto ${index + 2}`, label: PHOTO_LABEL.CATALOG }));
   return [...main, ...gallery];
 }
 
+function weekdayWords(text: string): string[] {
+  return (text.toLowerCase().match(WEEKDAY_WORD_PATTERN) ?? []);
+}
+
+// A note that only restates days the schedule already names ("Fim de semana, sexta a domingo") is dropped.
+function isRepeatedSchedule(params: { readonly note: string; readonly shown: readonly string[] }): boolean {
+  const words = weekdayWords(params.note);
+  if (words.length === 0) return false;
+  const shownWords = new Set(params.shown.flatMap(weekdayWords));
+  return words.every((word) => shownWords.has(word));
+}
+
 function eyebrowOf(pack: ShowcasePackage): string {
+  const tagLabel = pack.details?.content.tagLabel.trim() ?? '';
+  if (tagLabel !== '') return tagLabel;
   if (pack.category !== 'lodging') return 'Evento';
   if (textOf(pack).startsWith('chalé')) return 'Chalé';
   return pack.name.toLowerCase().includes('casa') ? 'Casa inteira' : 'Hospedagem';
@@ -48,10 +64,20 @@ function isPerNight(pack: ShowcasePackage): boolean {
   return pack.category === 'lodging' && pack.priceCents !== null && pack.priceNote.toLowerCase().includes('noite');
 }
 
+// Profiles or weekday bands that all cost the same are one price, not a list of identical options.
+function uniformPriceCents(pack: ShowcasePackage): number | undefined {
+  const pricing = pack.details?.pricing;
+  const prices = pricing?.mode === 'profile' ? pricing.profiles.map((profile) => profile.priceCents)
+    : pricing?.mode === 'weekday' ? pricing.weekdayPrices.map((band) => band.priceCents) : [];
+  const [first] = prices;
+  return first !== undefined && prices.every((price) => price === first) ? first : undefined;
+}
+
 // Prices that change by occupancy profile or by weekday: one row each, the lowest shown on the cards as "a partir de".
 function variantPrices(pack: ShowcasePackage): OfferPrice[] {
   const pricing = pack.details?.pricing;
   const unit = pack.category === 'lodging' ? 'por estadia' : 'por evento';
+  if (uniformPriceCents(pack) !== undefined) return [];
   if (pricing?.mode === 'profile') return pricing.profiles.map((profile) => ({ label: profile.label, value: formatBrl(profile.priceCents), note: pack.priceNote.trim() || unit }));
   if (pricing?.mode === 'weekday') {
     const perDay = pack.category === 'lodging' ? 'a diária' : 'por dia';
@@ -70,21 +96,27 @@ function scheduleItems(pack: ShowcasePackage): OfferItem[] {
   return [
     ...(schedule === '' ? [] : [item('clock', schedule)]),
     ...days,
-    ...(booking.parkingSpots === null ? [] : [item('car', `Estacionamento para ${booking.parkingSpots} carros`)]),
   ];
 }
 
 function priceOf(pack: ShowcasePackage): OfferPrice {
+  const priceCents = uniformPriceCents(pack) ?? pack.priceCents;
   const fallbackNote = pack.category === 'lodging' ? 'por estadia' : 'por evento';
   return {
     label: isPerNight(pack) ? 'Diária' : 'Pacote',
-    value: pack.priceCents === null ? ON_REQUEST : formatBrl(pack.priceCents),
+    value: priceCents === null ? ON_REQUEST : formatBrl(priceCents),
     note: pack.priceNote.trim() === '' ? fallbackNote : pack.priceNote,
   };
 }
 
 function amenityTags(pack: ShowcasePackage): readonly string[] {
   return pack.amenities.split(',').map((tag) => tag.trim()).filter(Boolean);
+}
+
+function parkingAmenity(params: { readonly pack: ShowcasePackage; readonly shown: readonly OfferItem[] }): OfferItem[] {
+  const spots = params.pack.details?.booking.parkingSpots ?? null;
+  if (spots === null || params.shown.some((entry) => PARKING_PATTERN.test(entry.label))) return [];
+  return [item('car', `Estacionamento para ${spots} carros`)];
 }
 
 function packageToOffer(pack: ShowcasePackage): Offer {
@@ -94,7 +126,9 @@ function packageToOffer(pack: ShowcasePackage): Offer {
   const ruleSchedule = scheduleItems(pack);
   // A price note that already spells out the hours ("sexta 10h a domingo 18h") would repeat the schedule drawn from the rules.
   const isNoteRepeatingSchedule = ruleSchedule.length > 0 && CLOCK_PATTERN.test(pack.priceNote);
-  const schedule = [...ruleSchedule, ...(pack.priceNote.trim() === '' || isNoteRepeatingSchedule ? [] : [item('clock', capitalize(pack.priceNote.trim()))])];
+  const note = pack.priceNote.trim();
+  const isNoteDuplicated = isNoteRepeatingSchedule || isRepeatedSchedule({ note, shown: ruleSchedule.map((entry) => entry.label) });
+  const schedule = [...ruleSchedule, ...(note === '' || isNoteDuplicated ? [] : [item('clock', capitalize(note))])];
   const tags = amenityTags(pack).map((tag) => item('check-circle', tag));
   const richAmenities = (details?.content.amenities ?? []).map((amenity) => item(amenity.icon, amenity.label));
   const highlights = (details?.content.highlights ?? []).map((amenity) => item(amenity.icon, amenity.label));
@@ -120,7 +154,7 @@ function packageToOffer(pack: ShowcasePackage): Offer {
     pills,
     prices: variants.length > 0 ? variants : [priceOf(pack)],
     priceCents: lowest ?? undefined,
-    amenities: [...(capacity > 0 ? [item('users', capacityLabel)] : []), ...richAmenities, ...tags],
+    amenities: [...(capacity > 0 ? [item('users', capacityLabel)] : []), ...richAmenities, ...tags, ...parkingAmenity({ pack, shown: [...richAmenities, ...tags] })],
     // The itemized inclusions replace the free summary text (kept for the bot's card), so nothing shows twice.
     included: (details?.content.inclusions.length ?? 0) > 0
       ? (details?.content.inclusions ?? []).map((inclusion) => item('sparkles', inclusion))

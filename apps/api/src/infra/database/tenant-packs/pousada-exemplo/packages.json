@@ -64,6 +64,7 @@
     "capacity": "30 pessoas",
     "notes": "Atendimento apenas em dias úteis.",
     "position": 1,
-    "isPaused": false
+    "isPaused": false,
+    "details": { "content": { "tagLabel": "Sala de reuniões" } }
   }
 ]

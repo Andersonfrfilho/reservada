@@ -18,7 +18,7 @@ export function BrandSection({ company, onThemeSaved, onPresetsChanged }: BrandS
       <ThemeEditor theme={company.theme} fontPairs={company.fontPairs} onSaved={onThemeSaved} />
       <DarkThemeSection theme={company.theme} onSaved={onThemeSaved} />
       <LogoThemeSection theme={company.theme} onSaved={onThemeSaved} />
-      <ThemePresetsSection presets={company.themePresets} theme={company.theme} onApplied={onThemeSaved} onChanged={onPresetsChanged} />
+      <ThemePresetsSection presets={company.themePresets} isTesterEnabled={company.isThemeTesterEnabled} theme={company.theme} onApplied={onThemeSaved} onChanged={onPresetsChanged} />
     </>
   );
 }

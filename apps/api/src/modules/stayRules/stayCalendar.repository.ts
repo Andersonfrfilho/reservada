@@ -9,7 +9,7 @@ import type { BlockedDate, BlockedDateMode, BookingSeason, DayOffBlock, StaffDay
 export function toSeason(row: typeof bookingSeasons.$inferSelect): BookingSeason {
   return {
     id: row.id, name: row.name, startsOn: row.startsOn, endsOn: row.endsOn, packageIds: row.packageIds, startWeekdays: row.startWeekdays,
-    endWeekday: row.endWeekday, nights: row.nights, minNights: row.minNights, pricing: (row.pricing as PackagePricing | null) ?? null, notice: row.notice, isActive: row.isActive,
+    endWeekday: row.endWeekday, nights: row.nights, minNights: row.minNights, pricing: (row.pricing as PackagePricing | null) ?? null, notice: row.notice, campaignLine: row.campaignLine, isActive: row.isActive,
   };
 }
 

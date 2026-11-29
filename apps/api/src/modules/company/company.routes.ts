@@ -72,6 +72,8 @@ export const reviewLinkSchema = z.object({
   reviewUrl: z.string().trim().max(REVIEW_URL_MAXIMUM_LENGTH, 'Endereço muito longo').default('').refine((value) => value === '' || isHttpsUrl(value), 'Use um endereço que comece com https://'),
 });
 
+export const themeTesterSchema = z.object({ isEnabled: z.boolean() });
+
 export type CompanyRoutesDependencies = { readonly companyService: CompanyService; readonly certificateService: CertificateService };
 
 // Every route here needs company:manage, which only the owner holds, so the check is the route's, not the screen's.
@@ -91,6 +93,7 @@ export function buildCompanyRoutes({ companyService, certificateService }: Compa
             dark: buildPublicDarkTheme(theme.dark), isLogoFollowingTheme: theme.isLogoFollowingTheme === true,
           },
           themePresets: await companyService.getThemePresets(tenantId),
+          isThemeTesterEnabled: await companyService.getIsThemeTesterEnabled(tenantId),
           fontPairs: FONT_PAIRS,
           reservationRules: await companyService.getReservationRules(tenantId),
           reviewUrl: await companyService.getReviewUrl(tenantId),
@@ -108,6 +111,10 @@ export function buildCompanyRoutes({ companyService, certificateService }: Compa
     defineRoute({
       method: 'PUT', path: '/v1/company/theme-presets', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Substituir a lista de paletas para teste (aparecem no site fora de produção)', bodySchema: themePresetsSchema,
       handler: async (context) => ({ data: await companyService.replaceThemePresets({ ...actorOf(context), presets: context.body }) }),
+    }),
+    defineRoute({
+      method: 'PUT', path: '/v1/company/theme-tester', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Ligar ou desligar o botão "Testar cores" do site (desligado quando a empresa já escolheu o tema)', bodySchema: themeTesterSchema,
+      handler: async (context) => ({ data: { isThemeTesterEnabled: await companyService.updateIsThemeTesterEnabled({ ...actorOf(context), isEnabled: context.body.isEnabled }) } }),
     }),
     defineRoute({
       method: 'POST', path: '/v1/company/theme-presets/:presetId/apply', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Aplicar uma paleta como tema real do site (mantém as fontes)',

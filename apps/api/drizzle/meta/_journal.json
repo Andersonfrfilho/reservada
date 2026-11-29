@@ -274,6 +274,13 @@
       "when": 1795894000259,
       "tag": "0038_booking_seasons",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795962265047,
+      "tag": "0039_sunday_adjustments",
+      "breakpoints": true
     }
   ]
 }

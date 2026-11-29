@@ -83,7 +83,7 @@ export type SiteValue = { readonly icon?: string | undefined; readonly title: st
 export type HeroHighlight = { readonly icon?: string | undefined; readonly label: string };
 
 // `notice` is a highlighted line near the booking form (e.g. "our packages are weekend stays").
-export type StayPresentation = { readonly checkIn: string; readonly checkOut: string; readonly breakfast: string; readonly notice?: string | undefined };
+export type StayPresentation = { readonly checkIn: string; readonly checkOut: string; readonly breakfast: string; readonly notice?: string | undefined; readonly seasonNoticeDays?: number | undefined };
 
 // Soft nature ambience on the site: off until the company turns it on, and the visitor still has to press play.
 // isAnimated: the page also moves with the sound (petals/fireflies); a missing value means on.
@@ -91,7 +91,22 @@ export type StayPresentation = { readonly checkIn: string; readonly checkOut: st
 // audioId: the company's own ambient track (media store id); without it the site plays the generated sound.
 export type AmbientSoundSettings = { readonly isEnabled: boolean; readonly isAnimated?: boolean | undefined; readonly startsAutomatically?: boolean | undefined; readonly audioId?: string | undefined };
 
-export type EventSpacePresentation = { readonly hours: string };
+// The events section of the landing, all from data: header, the spaces (two columns of cards), highlight bullets, the visit CTA and the packages heading.
+export type EventSpacePresentation = {
+  readonly hours: string;
+  readonly eyebrow?: string | undefined;
+  readonly title?: string | undefined;
+  readonly subtitle?: string | undefined;
+  readonly spaces?: readonly { readonly name: string; readonly description: string }[] | undefined;
+  readonly highlights?: readonly { readonly icon?: string | undefined; readonly label: string }[] | undefined;
+  readonly ctaLabel?: string | undefined;
+  readonly ctaHelp?: string | undefined;
+  readonly packagesTitle?: string | undefined;
+  readonly isVisitRequestEnabled?: boolean | undefined;
+};
+
+// Title of the lodging list page (/produtos?tipo=hospedagem); empty keeps the product text.
+export type LodgingPresentation = { readonly title: string };
 
 // "Nossa história" page of the site (spec 006): markdown body, edited in Painel > Site.
 export type AboutPage = { readonly isEnabled: boolean; readonly title: string; readonly summary: string; readonly body: string };
@@ -112,6 +127,8 @@ export type SiteSettings = {
   readonly brand?: BrandMediaIds | undefined;
   readonly theme?: ThemeSettings | undefined;
   readonly themePresets?: readonly ThemePreset[] | undefined;
+  // Per company: false hides the "Testar cores" switcher (the company already chose its themes); unset means on.
+  readonly isThemeTesterEnabled?: boolean | undefined;
   readonly heroPhotoIds?: readonly string[] | undefined;
   readonly galleryPhotoIds?: readonly string[] | undefined;
   // Photos of the restaurant: its section and detail page on the site and the strip on the table menu (/cardapio).
@@ -129,6 +146,7 @@ export type SiteSettings = {
   readonly heroHighlights?: readonly HeroHighlight[] | undefined;
   readonly stay?: StayPresentation | undefined;
   readonly eventSpace?: EventSpacePresentation | undefined;
+  readonly lodging?: LodgingPresentation | undefined;
   readonly announcement: Announcement;
   readonly location?: SiteLocation | undefined;
   // Where the guest rates the stay; the review e-mail is sent only when it is set.

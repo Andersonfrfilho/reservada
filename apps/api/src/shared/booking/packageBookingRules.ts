@@ -99,13 +99,18 @@ export function describeProfileMatch(match: ProfileMatch): string {
 
 export const PROFILE_NO_MATCH_MESSAGE = 'Para essa composição, fale com a equipe';
 
+const MINIMUM_RUN_LENGTH = 3;
+
+// A run inside the Sunday-first week reads "segunda a quinta"; any other group is listed in calendar order starting Monday ("sex, sáb e dom").
 export function describeWeekdays(weekdays: readonly number[]): string {
   if (weekdays.length === 0 || weekdays.length === 7) return 'todos os dias';
-  const sorted = [...weekdays].sort((left, right) => left - right);
-  const isRun = sorted.every((day, index) => index === 0 || day === (sorted[index - 1] ?? -2) + 1);
-  if (isRun && sorted.length > 2) return `${WEEKDAY_LONG[sorted[0] ?? 0]} a ${WEEKDAY_LONG[sorted.at(-1) ?? 0]}`;
-  if (sorted.length <= 2) return sorted.map((day) => WEEKDAY_LONG[day]).join(' e ');
-  return sorted.map((day) => WEEKDAY_SHORT[day]).join(', ');
+  const sunday = [...weekdays].sort((left, right) => left - right);
+  const isRun = sunday.every((day, index) => index === 0 || day === (sunday[index - 1] ?? -2) + 1);
+  if (isRun && sunday.length >= MINIMUM_RUN_LENGTH) return `${WEEKDAY_LONG[sunday[0] ?? 0]} a ${WEEKDAY_LONG[sunday.at(-1) ?? 0]}`;
+  const mondayFirst = [...weekdays].sort((left, right) => ((left + 6) % 7) - ((right + 6) % 7));
+  if (mondayFirst.length <= 2) return mondayFirst.map((day) => WEEKDAY_LONG[day]).join(' e ');
+  const names = mondayFirst.map((day) => WEEKDAY_SHORT[day]);
+  return `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`;
 }
 
 // The reason a start date, a length or a group does not fit the package (Portuguese, shown as is), or undefined.

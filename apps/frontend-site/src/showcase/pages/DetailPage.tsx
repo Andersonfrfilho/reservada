@@ -12,6 +12,7 @@ import { OfferCard } from '../components/OfferCard';
 import { PillList } from '../components/PillList';
 import { RestaurantMenu } from '../components/RestaurantMenu';
 import { RestaurantSummary } from '../components/RestaurantSummary';
+import { SeasonHighlights } from '../components/SeasonHighlights';
 import { ShowcaseState } from '../components/ShowcaseState';
 import type { Offer, OfferItem } from '../offer.types';
 import { useShowcase } from '../ShowcaseContext';
@@ -43,8 +44,9 @@ function OfferDetail({ offer, related }: { readonly offer: Offer; readonly relat
         <h1>{offer.title}</h1>
         <p className="detail-summary">{offer.summary}</p>
         <PillList pills={offer.pills} />
+        {offer.kind === 'lodging' && <SeasonHighlights packageId={offer.id} />}
       </div>
-      <DetailGallery key={offer.id} photos={offer.photos} />
+      <DetailGallery key={offer.id} photos={offer.photos} kind={offer.kind} />
       <div className="detail-layout">
         {offer.kind === 'restaurant' ? (
           <>

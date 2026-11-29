@@ -15,6 +15,7 @@ import { useOccupiedPackageIds } from '../../hooks/useOccupiedPackageIds';
 import { buildStartRule } from '../../packageCalendar';
 import { defaultStay, parseIso, toIso } from '../../stayDates';
 import { useShowcase } from '../../ShowcaseContext';
+import { SeasonHighlights } from '../../components/SeasonHighlights';
 import { sharedConditions } from '../../sharedConditions';
 import { AvailabilityResults } from './AvailabilityResults';
 
@@ -60,6 +61,7 @@ export function AvailabilitySection(): ReactNode {
     <section className="availability" id="disponibilidade" aria-labelledby="availability-title">
       <h2 id="availability-title"><Icon name="calendar" />Conheça nossa hospedagem – reserve sua data aqui</h2>
       {notice !== '' && <p className="availability-notice" data-preview-field="stay"><Icon name="sun" /><span>{notice}</span></p>}
+      <SeasonHighlights />
       <form className="availability-form" noValidate onSubmit={handleSubmit}>
         <DateRangePicker id="datesField" label="Datas" range={range} onChange={setRange} blockedDays={blockedDays} openSignal={openSignal} startRule={startRule} />
         <GuestsField label="Hóspedes" guests={guests} onChange={setGuests} />

@@ -8,6 +8,7 @@ export const STAFF_NOTICE_PUSH_CHANNEL = 'push';
 export const STAFF_NOTIFICATION_CATEGORY = {
   RESERVATION: 'reservation',
   QUOTE: 'quote',
+  VISIT: 'visit',
   ORDER: 'order',
   HANDOFF: 'handoff',
   CANCELLATION: 'cancellation',
@@ -21,6 +22,7 @@ export type StaffNotificationCategory = (typeof STAFF_NOTIFICATION_CATEGORY)[key
 export const CATEGORY_PERMISSION: Readonly<Record<StaffNotificationCategory, Permission>> = {
   reservation: PERMISSION.RESERVATIONS_MANAGE,
   quote: PERMISSION.RESERVATIONS_MANAGE,
+  visit: PERMISSION.RESERVATIONS_MANAGE,
   order: PERMISSION.ORDERS_MANAGE,
   handoff: PERMISSION.CONVERSATIONS_MANAGE,
   cancellation: PERMISSION.RESERVATIONS_MANAGE,
@@ -31,6 +33,7 @@ export const CATEGORY_PERMISSION: Readonly<Record<StaffNotificationCategory, Per
 
 export const PANEL_LINK = {
   RESERVATION: (reservationCode: string): string => `/reservas?q=${reservationCode}`,
+  VISIT: (visitCode: string): string => `/visitas?q=${visitCode}`,
   ORDER: (orderCode: string): string => `/pedidos?q=${orderCode}`,
   CONVERSATION: (conversationId: string): string => `/conversas/${conversationId}`,
   DATA_DELETION: '/privacidade',

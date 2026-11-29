@@ -5,7 +5,7 @@ import { STAY_RULE_KIND, type BookingSeason, type SeasonInput, type StayCalendar
 import { Field, Toggle } from '@/ui/Field';
 import { Modal } from '@/ui/Modal';
 
-import { MAXIMUM_STAY_NOTICE, MAXIMUM_STAY_RULE_NAME } from '../../../../api/src/shared/booking/stayRules.types';
+import { MAXIMUM_CAMPAIGN_LINE, MAXIMUM_STAY_NOTICE, MAXIMUM_STAY_RULE_NAME } from '../../../../api/src/shared/booking/stayRules.types';
 import { PackagesField } from './PackagesField';
 import { PeriodFields } from './PeriodFields';
 import { StayShapeFields } from './StayShapeFields';
@@ -14,7 +14,7 @@ import { useStayRuleActions } from './useStayRuleActions';
 type SeasonDialogProps = { readonly season: BookingSeason | undefined; readonly onClose: () => void; readonly onSaved: (calendar: StayCalendar) => void };
 
 const EMPTY_SEASON: SeasonInput = {
-  name: '', startsOn: '', endsOn: '', packageIds: [], startWeekdays: [], endWeekday: null, nights: null, minNights: null, pricing: null, notice: '', isActive: true,
+  name: '', startsOn: '', endsOn: '', packageIds: [], startWeekdays: [], endWeekday: null, nights: null, minNights: null, pricing: null, notice: '', campaignLine: '', isActive: true,
 };
 
 // A season: dates, packages, arrival days, how the stay ends, minimum and the notice the bot and the site show.
@@ -30,7 +30,7 @@ export function SeasonDialog({ season, onClose, onSaved }: SeasonDialogProps): R
     setError(undefined);
     setIsSaving(true);
     const { id: _id, ...rest } = draft as SeasonInput & { readonly id?: string };
-    const rule = { ...rest, name: rest.name.trim(), notice: rest.notice.trim() };
+    const rule = { ...rest, name: rest.name.trim(), notice: rest.notice.trim(), campaignLine: rest.campaignLine.trim() };
     const calendar = await actions.save({ kind: STAY_RULE_KIND.SEASON, ruleId: season?.id, rule });
     setIsSaving(false);
     if (calendar) onSaved(calendar);
@@ -47,6 +47,10 @@ export function SeasonDialog({ season, onClose, onSaved }: SeasonDialogProps): R
       <Field label="Aviso ao hóspede" hint="O robô manda ao confirmar a data, e o site mostra no calendário.">
         {(props) => <textarea {...props} rows={3} maxLength={MAXIMUM_STAY_NOTICE} value={draft.notice} placeholder="Ex.: De dezembro a fevereiro você pode chegar na quarta, quinta ou sexta e ficar até domingo."
           onChange={(event) => setDraft({ ...draft, notice: event.target.value })} />}
+      </Field>
+      <Field label="Linha de campanha (opcional)" hint="Aparece junto do destaque da temporada no site, a partir de 60 dias antes e até o fim dela.">
+        {(props) => <input {...props} maxLength={MAXIMUM_CAMPAIGN_LINE} value={draft.campaignLine} placeholder="Ex.: Aproveite: válido até o Carnaval"
+          onChange={(event) => setDraft({ ...draft, campaignLine: event.target.value })} />}
       </Field>
       {draft.pricing ? <p className="hint">Esta temporada tem preços próprios, vindos do pacote da empresa; eles continuam valendo.</p> : null}
       <Toggle label="Temporada ativa" isChecked={draft.isActive} onChange={(isActive) => setDraft({ ...draft, isActive })} />

@@ -78,6 +78,6 @@ export const themePresetsSchema = z.array(themePresetSchema).max(MAXIMUM_THEME_P
 });
 
 // Presets exist to compare palettes while testing: the production site never receives them.
-export function buildPublicThemePresets(params: { readonly presets: readonly ThemePreset[] | undefined; readonly isProduction: boolean }): readonly ThemePreset[] {
-  return params.isProduction ? [] : params.presets ?? [];
+export function buildPublicThemePresets(params: { readonly presets: readonly ThemePreset[] | undefined; readonly isProduction: boolean; readonly isEnabled?: boolean | undefined }): readonly ThemePreset[] {
+  return params.isProduction || params.isEnabled === false ? [] : params.presets ?? [];
 }

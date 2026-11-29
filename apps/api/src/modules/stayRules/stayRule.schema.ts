@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { pricingSchema } from '@/modules/catalog/packageDetails.schema';
 import {
-  BLOCKED_DATE_MODE, BLOCKED_DATE_MODES, DAY_OFF_BLOCKS, MAXIMUM_STAY_NIGHTS, MAXIMUM_STAY_NOTICE, MAXIMUM_STAY_RULE_NAME,
+  BLOCKED_DATE_MODE, BLOCKED_DATE_MODES, DAY_OFF_BLOCKS, MAXIMUM_CAMPAIGN_LINE, MAXIMUM_STAY_NIGHTS, MAXIMUM_STAY_NOTICE, MAXIMUM_STAY_RULE_NAME,
 } from '@/shared/booking/stayRules.types';
 import { addDaysToIso, isValidIsoDate } from '@/shared/time/dates';
 
@@ -45,6 +45,7 @@ export const seasonBodySchema = z.object({
   minNights: nightCount,
   pricing: pricingSchema.nullable().default(null),
   notice: z.string().trim().max(MAXIMUM_STAY_NOTICE).default(''),
+  campaignLine: z.string().trim().max(MAXIMUM_CAMPAIGN_LINE).default(''),
   isActive: z.boolean().default(true),
 }).refine(isRangeValid, RANGE_MESSAGE).refine((season) => season.endWeekday === null || season.nights === null, LENGTH_MESSAGE);
 export type SeasonBody = z.output<typeof seasonBodySchema>;

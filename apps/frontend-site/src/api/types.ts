@@ -51,7 +51,7 @@ export type SiteValue = { readonly icon?: string; readonly title: string; readon
 
 export type SiteHeroHighlight = { readonly icon?: string; readonly label: string };
 
-export type SiteStay = { readonly checkIn: string; readonly checkOut: string; readonly breakfast: string; readonly notice?: string };
+export type SiteStay = { readonly checkIn: string; readonly checkOut: string; readonly breakfast: string; readonly notice?: string; readonly seasonNoticeDays?: number };
 
 // "Nossa história" (spec 006): markdown page, off unless the company turned it on.
 export type SiteAbout = { readonly isEnabled: boolean; readonly title: string; readonly summary: string; readonly body: string };
@@ -63,13 +63,27 @@ export type SiteMenuNotice = { readonly isEnabled: boolean; readonly title: stri
 export type SiteTablePeriod = { readonly label: string; readonly times: readonly string[]; readonly weekdays?: readonly number[] };
 export type SiteTableBooking = { readonly slots: readonly SiteTablePeriod[]; readonly isPublicEnabled?: boolean };
 
+export type SiteEventSpace = {
+  readonly hours: string;
+  readonly eyebrow: string;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly spaces: readonly { readonly name: string; readonly description: string }[];
+  readonly highlights: readonly { readonly icon?: string; readonly label: string }[];
+  readonly ctaLabel: string;
+  readonly ctaHelp: string;
+  readonly packagesTitle: string;
+  readonly isVisitRequestEnabled: boolean;
+};
+
 export type SitePresentation = {
   readonly about: SiteAbout;
   readonly restaurant: SiteRestaurant;
   readonly values: readonly SiteValue[];
   readonly heroHighlights: readonly SiteHeroHighlight[];
   readonly stay: SiteStay;
-  readonly eventSpace: { readonly hours: string };
+  readonly eventSpace: SiteEventSpace;
+  readonly lodging: { readonly title: string };
   readonly ambientSound?: { readonly isEnabled: boolean; readonly isAnimated?: boolean; readonly startsAutomatically?: boolean; readonly audioUrl?: string | null };
   readonly menuNotice?: SiteMenuNotice;
   readonly tableBooking?: SiteTableBooking;

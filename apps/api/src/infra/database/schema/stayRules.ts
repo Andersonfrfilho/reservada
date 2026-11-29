@@ -24,6 +24,8 @@ export const bookingSeasons = pgTable(
     minNights: smallint('min_nights'),
     pricing: jsonb('pricing').$type<PackagePricing>(),
     notice: text('notice').notNull().default(''),
+    // Optional extra line for the site highlight ("Aproveite: válido até o Carnaval").
+    campaignLine: text('campaign_line').notNull().default(''),
     isActive: boolean('is_active').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

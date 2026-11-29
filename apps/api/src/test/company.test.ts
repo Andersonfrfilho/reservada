@@ -180,6 +180,7 @@ describe('theme presets', () => {
   test('production never receives presets', () => {
     expect(buildPublicThemePresets({ presets: [BLUSH], isProduction: true })).toEqual([]);
     expect(buildPublicThemePresets({ presets: [BLUSH], isProduction: false })).toEqual([BLUSH]);
+    expect(buildPublicThemePresets({ presets: [BLUSH], isProduction: false, isEnabled: false })).toEqual([]);
   });
 
   test('is owner-only, stores the list, exposes it publicly, applies one as the real theme and removes it', async () => {

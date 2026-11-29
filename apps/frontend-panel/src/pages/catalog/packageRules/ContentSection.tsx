@@ -25,6 +25,9 @@ export function ContentSection({ content, onChange }: ContentSectionProps): Reac
   return (
     <section className="card rules-card" aria-labelledby="rules-content-title">
       <h2 id="rules-content-title">O que mostrar no site e no robô</h2>
+      <Field label="Etiqueta do cartão" hint="Texto pequeno acima do título (ex.: o nome do espaço). Vazio mostra a categoria (Hospedagem, Evento).">
+        {(props) => <input {...props} maxLength={40} value={content.tagLabel} onChange={(event) => onChange({ ...content, tagLabel: event.target.value })} />}
+      </Field>
       <h3 className="rules-subtitle">Comodidades</h3>
       <div className="item-list">
         {content.amenities.map((amenity, index) => (

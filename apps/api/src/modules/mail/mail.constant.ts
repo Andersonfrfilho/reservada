@@ -12,6 +12,7 @@ export const MAIL_TEMPLATE_KEY = {
   GUEST_CAMPAIGN_COUPON: 'mail.guest.campaign-coupon',
   STAFF_NEW_PREBOOKING: 'mail.staff.new-prebooking',
   STAFF_GUEST_RESCHEDULED: 'mail.staff.guest-rescheduled',
+  STAFF_NEW_VISIT: 'mail.staff.new-visit',
   STAFF_DAILY_SUMMARY: 'mail.staff.daily-summary',
   STAFF_ACCESS_BLOCKED: 'mail.staff.access-blocked',
   STAFF_DATA_DELETION_REQUEST: 'mail.staff.data-deletion-request',

@@ -17,6 +17,7 @@ export * from './staff';
 export * from './stayRules';
 export * from './suggestionRules';
 export * from './tenants';
+export * from './visitRequests';
 export * from './welcomeSticker';
 export * from './notificationQueue';
 export * from './whatsapp';

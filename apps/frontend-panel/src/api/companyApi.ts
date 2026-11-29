@@ -23,7 +23,7 @@ export type ThemePresetColors = {
 };
 export type ThemePreset = { readonly id: string; readonly label: string; readonly tokens: ThemePresetColors };
 export type ReservationRules = { guestRescheduleMinDays: number; guestRescheduleMaxChanges: number };
-export type CompanyData = { profile: CompanyProfile; theme: CompanyTheme; themePresets: readonly ThemePreset[]; fontPairs: readonly FontPair[]; reservationRules: ReservationRules; reviewUrl: string };
+export type CompanyData = { profile: CompanyProfile; theme: CompanyTheme; themePresets: readonly ThemePreset[]; isThemeTesterEnabled: boolean; fontPairs: readonly FontPair[]; reservationRules: ReservationRules; reviewUrl: string };
 
 export type CertificateStatus = 'valid' | 'expiring' | 'expired';
 export type CertificateSummary = {
@@ -64,6 +64,10 @@ export function removeThemePreset(presetId: string): Promise<readonly ThemePrese
 
 export function saveReservationRules(rules: ReservationRules): Promise<ReservationRules> {
   return request('/company/reservation-rules', { method: 'PUT', body: rules });
+}
+
+export function saveThemeTester(isEnabled: boolean): Promise<{ isThemeTesterEnabled: boolean }> {
+  return request('/company/theme-tester', { method: 'PUT', body: { isEnabled } });
 }
 
 export function saveReviewLink(reviewUrl: string): Promise<{ reviewUrl: string }> {

@@ -55,6 +55,8 @@ export const contentSchema = z.object({
   highlights: z.array(amenitySchema).max(6).default([]),
   inclusions: z.array(z.string().trim().min(1).max(400)).max(40).default([]),
   notes: z.array(z.object({ title: z.string().trim().max(80).default(''), text: z.string().trim().min(1).max(1000) })).max(10).default([]),
+  // Declared before the gallery: the pack importer compares the serialized details, and the pack side puts the gallery last.
+  tagLabel: z.string().trim().max(40).default(''),
   gallery: z.array(imageUrlSchema).max(24).default([]),
 });
 

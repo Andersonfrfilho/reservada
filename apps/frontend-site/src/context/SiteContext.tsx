@@ -120,7 +120,8 @@ const EMPTY_PRESENTATION: SitePresentation = {
   values: [],
   heroHighlights: [],
   stay: { checkIn: '', checkOut: '', breakfast: '', notice: '' },
-  eventSpace: { hours: '' },
+  eventSpace: { hours: '', eyebrow: '', title: '', subtitle: '', spaces: [], highlights: [], ctaLabel: '', ctaHelp: '', packagesTitle: '', isVisitRequestEnabled: true },
+  lodging: { title: '' },
 };
 
 // Public table booking is on unless the company turned it off (hosted guests then order meals from the guest area).

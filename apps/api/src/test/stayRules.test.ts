@@ -24,7 +24,7 @@ const target: StayTarget = { packageId: '00000000-0000-4000-8000-000000000001', 
 
 const SUMMER: BookingSeason = {
   id: 'season', name: 'Temporada de verão', startsOn: '2026-12-01', endsOn: SEASON_LAST_DAY, packageIds: [], startWeekdays: [3, 4, 5], endWeekday: 0, nights: null,
-  minNights: 2, pricing: null, notice: 'Chegue na quarta, quinta ou sexta.', isActive: true,
+  minNights: 2, pricing: null, notice: 'Chegue na quarta, quinta ou sexta.', campaignLine: '', isActive: true,
 };
 const withSummer: StayCalendar = { ...EMPTY_STAY_CALENDAR, seasons: [SUMMER] };
 

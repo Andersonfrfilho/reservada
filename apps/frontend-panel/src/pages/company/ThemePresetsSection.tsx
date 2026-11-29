@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useState, type CSSProperties, type ReactNode } from 'react';
 
-import { applyThemePreset, removeThemePreset, type CompanyTheme, type ThemePreset } from '@/api/companyApi';
+import { applyThemePreset, removeThemePreset, saveThemeTester, type CompanyTheme, type ThemePreset } from '@/api/companyApi';
 import { errorMessage } from '@/api/http';
 import { useTenantBrand } from '@/brand/TenantBrandContext';
 import { isLighterThan } from '@/lib/themeColors';
+import { SwitchRow } from '@/notification/SwitchRow';
 import { useConfirm } from '@/ui/ConfirmProvider';
 import { Icon } from '@/ui/Icon';
 import { useToast } from '@/ui/Toast';
@@ -12,6 +13,7 @@ import { useToast } from '@/ui/Toast';
 type ThemePresetsSectionProps = {
   readonly presets: readonly ThemePreset[];
   readonly theme: CompanyTheme;
+  readonly isTesterEnabled: boolean;
   readonly onApplied: (theme: CompanyTheme) => void;
   readonly onChanged: (presets: readonly ThemePreset[]) => void;
 };
@@ -36,11 +38,12 @@ function themeOf(params: { readonly preset: ThemePreset; readonly current: Compa
   };
 }
 
-export function ThemePresetsSection({ presets, theme, onApplied, onChanged }: ThemePresetsSectionProps): ReactNode {
+export function ThemePresetsSection({ presets, theme, isTesterEnabled, onApplied, onChanged }: ThemePresetsSectionProps): ReactNode {
   const toast = useToast();
   const confirm = useConfirm();
   const brand = useTenantBrand();
   const [busyId, setBusyId] = useState<string | undefined>();
+  const [isTesterOn, setIsTesterOn] = useState(isTesterEnabled);
 
   async function handleApply(preset: ThemePreset): Promise<void> {
     const isNight = isDarkPreset(preset);
@@ -76,12 +79,24 @@ export function ThemePresetsSection({ presets, theme, onApplied, onChanged }: Th
     }
   }
 
-  if (presets.length === 0) return null;
+  async function handleToggleTester(): Promise<void> {
+    const next = !isTesterOn;
+    try {
+      await saveThemeTester(next);
+      setIsTesterOn(next);
+      toast.success(next ? 'O botão "Testar cores" volta a aparecer no site de homologação.' : 'O botão "Testar cores" foi removido do site.');
+    } catch (caught) {
+      toast.error(errorMessage(caught));
+    }
+  }
+
   return (
     <section className="card company-card" aria-labelledby="company-theme-presets">
       <h2 id="company-theme-presets">Paletas para teste</h2>
+      <SwitchRow label="Mostrar o botão &quot;Testar cores&quot; no site" isOn={isTesterOn} onToggle={() => void handleToggleTester()}
+        hint="Desligue quando a empresa já escolheu o tema: o botão e as paletas deixam de ir para o site." />
       <p className="hint">No site de homologação aparece o botão &quot;Testar cores&quot; para comparar estas paletas. Em produção ele não aparece. Aplique a escolhida para torná-la o tema real do site.</p>
-      <ul className="preset-list">
+      {presets.length === 0 ? null : <ul className="preset-list">
         {presets.map((preset) => (
           <li key={preset.id} className="preset-item">
             <span className="preset-dot" style={dotStyle(preset)} aria-hidden="true" />
@@ -90,7 +105,7 @@ export function ThemePresetsSection({ presets, theme, onApplied, onChanged }: Th
             <button type="button" className="btn btn-ghost" disabled={busyId !== undefined} onClick={() => void handleRemove(preset)}>Remover</button>
           </li>
         ))}
-      </ul>
+      </ul>}
     </section>
   );
 }

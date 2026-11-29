@@ -14,6 +14,7 @@ import type { SitePhotosService } from '@/modules/media/sitePhotos.service';
 import { isPublicTableBookingEnabled } from '@/modules/reservations/tableBookingHours';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
+import { DEFAULT_SEASON_NOTICE_DAYS } from '@/shared/booking/seasonHighlights';
 import { ValidationError } from '@/shared/errors/AppError';
 import { addDaysToIso, isValidIsoDate, readLocalClock } from '@/shared/time/dates';
 
@@ -67,11 +68,32 @@ export const staySchema = z.object({
   checkOut: z.string().trim().max(40).default(''),
   breakfast: z.string().trim().max(120).default(''),
   notice: z.string().trim().max(600).default(''),
+  // The season notice shows on the site from this many days before the season starts (and while it runs).
+  seasonNoticeDays: z.number().int().min(1).max(365).default(DEFAULT_SEASON_NOTICE_DAYS),
 });
 
 export const ambientSoundSchema = z.object({ isEnabled: z.boolean().default(false), isAnimated: z.boolean().optional(), startsAutomatically: z.boolean().optional() });
 
-export const eventSpaceSchema = z.object({ hours: z.string().trim().max(160).default('') });
+const eventHighlightsSchema = z.array(z.object({
+  icon: z.string().trim().regex(/^[a-z0-9-]{0,30}$/, 'Nome de ícone inválido').transform((value) => value || undefined).optional(),
+  label: z.string().trim().min(1).max(80),
+})).max(8).default([]);
+
+export const eventSpaceSchema = z.object({
+  hours: z.string().trim().max(160).default(''),
+  eyebrow: z.string().trim().max(60).default(''),
+  title: z.string().trim().max(120).default(''),
+  subtitle: z.string().trim().max(400).default(''),
+  spaces: z.array(z.object({ name: z.string().trim().min(1).max(80), description: z.string().trim().max(400).default('') })).max(4).default([]),
+  highlights: eventHighlightsSchema,
+  ctaLabel: z.string().trim().max(60).default(''),
+  ctaHelp: z.string().trim().max(240).default(''),
+  packagesTitle: z.string().trim().max(80).default(''),
+  // The "Conheça a disponibilidade" visit form on the events section; on unless the company turns it off.
+  isVisitRequestEnabled: z.boolean().default(true),
+});
+
+export const lodgingPresentationSchema = z.object({ title: z.string().trim().max(80).default('') });
 
 export const aboutPageSchema = z.object({
   isEnabled: z.boolean().default(false),
@@ -105,11 +127,13 @@ export const siteSettingsSchema = z.object({
   heroHighlights: heroHighlightsSchema,
   stay: staySchema.optional(),
   eventSpace: eventSpaceSchema.optional(),
+  lodging: lodgingPresentationSchema.optional(),
   about: aboutPageSchema.optional(),
   menuNotice: menuNoticeSchema.optional(),
   tableBooking: tableSlotsSettingsSchema.optional(),
   ambientSound: ambientSoundSchema.optional(),
   themePresets: themePresetsSchema.optional(),
+  isThemeTesterEnabled: z.boolean().optional(),
   tagline: z.string().trim().max(160).default(''),
   cityLabel: z.string().trim().max(80).default(''),
   regionLabel: z.string().trim().max(80).default(''),
@@ -148,6 +172,7 @@ function publicPresentation(params: { readonly settings: SiteSettings; readonly 
     heroHighlights: settings.heroHighlights ?? [],
     stay: settings.stay ?? staySchema.parse({}),
     eventSpace: settings.eventSpace ?? eventSpaceSchema.parse({}),
+    lodging: settings.lodging ?? lodgingPresentationSchema.parse({}),
     ambientSound: buildPublicAmbientSound({ settings: settings.ambientSound ?? ambientSoundSchema.parse({}), slug }),
     menuNotice: settings.menuNotice?.isEnabled === true ? settings.menuNotice : menuNoticeSchema.parse({}),
     tableBooking: { slots: settings.tableBooking?.slots ?? [], isPublicEnabled: isPublicTableBookingEnabled(settings) },
@@ -197,7 +222,7 @@ export async function buildPublicSitePayload(params: { readonly tenant: Tenant; 
   const presentation = publicPresentation({ settings: tenant.siteSettings, slug: tenant.slug });
   const sitePhotos = await sitePhotosService.describe({ tenantId: tenant.id, slug: tenant.slug, settings: tenant.siteSettings });
   return {
-    name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), themePresets: buildPublicThemePresets({ presets: tenant.siteSettings.themePresets, isProduction: publicEnvironment === 'production' }), socialLinks, metaPixelId, googleTagId, googleTagManagerId,
+    name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), themePresets: buildPublicThemePresets({ presets: tenant.siteSettings.themePresets, isProduction: publicEnvironment === 'production', isEnabled: tenant.siteSettings.isThemeTesterEnabled }), socialLinks, metaPixelId, googleTagId, googleTagManagerId,
     photos: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => photo.url)])),
     photoDetails: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => ({ altText: photo.altText, focalPoint: photo.focalPoint }))])),
     location: location === undefined ? null : { latitude: location.latitude ?? null, longitude: location.longitude ?? null, routeUrl: location.routeUrl },

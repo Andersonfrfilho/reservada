@@ -49,6 +49,8 @@ export type PackageContent = {
   readonly inclusions: readonly string[];
   readonly notes: readonly { readonly title: string; readonly text: string }[];
   readonly gallery: readonly string[];
+  // The small label above the card title; empty = the category ("Evento", "Hospedagem"...).
+  readonly tagLabel: string;
 };
 
 export type PackageDetails = {

@@ -14,6 +14,7 @@ export const BLOCKED_DATE_MODES = [BLOCKED_DATE_MODE.CLOSED, BLOCKED_DATE_MODE.S
 export const MAXIMUM_STAY_RULE_NAME = 80;
 export const MAXIMUM_STAY_NOTICE = 500;
 export const MAXIMUM_STAY_NIGHTS = 30;
+export const MAXIMUM_CAMPAIGN_LINE = 120;
 
 // The date rule of a season or of a special date. `endWeekday` (the stay always ends that weekday) and `nights` (fixed length)
 // exclude each other; both null keep the package's own length. Empty `startWeekdays` = any arrival day.
@@ -34,6 +35,7 @@ export type BookingSeason = StayRuleShape & {
   readonly packageIds: readonly string[];
   readonly pricing: PackagePricing | null;
   readonly notice: string;
+  readonly campaignLine: string;
   readonly isActive: boolean;
 };
 

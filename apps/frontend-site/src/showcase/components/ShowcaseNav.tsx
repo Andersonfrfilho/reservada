@@ -1,11 +1,13 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 
 import { useSiteName, useSitePresentation } from '../../context/SiteContext';
 import { BrandImage } from '../../components/BrandImage';
 import { ColorModeToggle } from '../../components/ColorModeToggle';
+import { useActiveSectionId } from '../hooks/useActiveSectionId';
 import { useIsScrolled } from '../hooks/useIsScrolled';
+import { useScrollLock } from '../hooks/useScrollLock';
 import { Icon } from './Icon';
 
 const SECTIONS = [
@@ -16,31 +18,56 @@ const SECTIONS = [
 
 const VALUES_SECTION = { hash: '#sustentabilidade', icon: 'leaf', label: 'Valores' } as const;
 
+type NavLink = { readonly key: string; readonly to: { readonly pathname: string; readonly hash?: string }; readonly icon: string; readonly label: string; readonly sectionId?: string };
+
 // the prototype header; on the other pages the links go back to the landing sections.
 export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): ReactNode {
   const isScrolled = useIsScrolled();
   const siteName = useSiteName();
   const presentation = useSitePresentation();
+  const { pathname } = useLocation();
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
   const hasValues = presentation.values.length > 0;
   const sections = isLanding && hasValues ? [...SECTIONS, VALUES_SECTION] : SECTIONS;
+  const links: NavLink[] = [
+    ...sections.map((section): NavLink => ({ key: section.hash, to: { pathname: '/', hash: section.hash }, icon: section.icon, label: section.label, sectionId: section.hash.slice(1) })),
+    ...(presentation.about.isEnabled ? [{ key: 'about', to: { pathname: '/nossa-historia' }, icon: 'leaf', label: presentation.about.title }] : []),
+    { key: 'news', to: { pathname: '/novidades' }, icon: 'sparkles', label: 'Novidades' },
+  ];
+  const sectionIds = links.flatMap((link) => (link.sectionId === undefined ? [] : [link.sectionId]));
+  const activeSectionId = useActiveSectionId(sectionIds, isLanding);
+  const isActive = (link: NavLink): boolean => (link.sectionId === undefined ? pathname.startsWith(link.to.pathname) : isLanding && link.sectionId === activeSectionId);
+  useScrollLock(isSheetOpen);
+  useEffect(() => setIsSheetOpen(false), [pathname]);
+
+  function renderLink(link: NavLink, onNavigate?: () => void): ReactNode {
+    return <Link key={link.key} to={link.to} className={isActive(link) ? 'is-active' : undefined} aria-current={isActive(link) ? 'true' : undefined} onClick={onNavigate}><Icon name={link.icon} />{link.label}</Link>;
+  }
+
   return (
-    <header className={isScrolled ? 'site-nav is-scrolled' : 'site-nav'}>
-      <Link className="logo" to={isLanding ? { hash: '#topo' } : '/'} aria-label={`${siteName}, início`}>
-        <BrandImage variant="mark" className="logo-mark" alt="" />
-        <span>{siteName}</span>
-      </Link>
-      <nav aria-label="Seções">
-        {sections.map((section) => (
-          <Link key={section.hash} to={{ pathname: '/', hash: section.hash }}><Icon name={section.icon} />{section.label}</Link>
-        ))}
-        {presentation.about.isEnabled && <Link to="/nossa-historia"><Icon name="leaf" />{presentation.about.title}</Link>}
-        <Link to="/novidades"><Icon name="sparkles" />Novidades</Link>
-      </nav>
-      <ColorModeToggle />
-      <Link className="icon-button account-link" to="/conta" aria-label="Minha conta" title="Minha conta"><Icon name="user" /></Link>
-      {isLanding && (
-        <Link className="btn btn-primary" to={{ hash: '#disponibilidade' }}><Icon name="calendar" /><span>Reservar</span></Link>
+    <>
+      <header className={isScrolled ? 'site-nav is-scrolled' : 'site-nav'}>
+        <Link className="logo" to={isLanding ? { hash: '#topo' } : '/'} aria-label={`${siteName}, início`}>
+          <BrandImage variant="mark" className="logo-mark" alt="" />
+          <span>{siteName}</span>
+        </Link>
+        <nav aria-label="Seções">{links.map((link) => renderLink(link))}</nav>
+        <ColorModeToggle />
+        <Link className="icon-button account-link" to="/conta" aria-label="Minha conta" title="Minha conta"><Icon name="user" /></Link>
+        {isLanding && (
+          <Link className="btn btn-primary" to={{ hash: '#disponibilidade' }}><Icon name="calendar" /><span>Reservar</span></Link>
+        )}
+        <button type="button" className="icon-button nav-menu-button" aria-label="Abrir menu" aria-expanded={isSheetOpen} aria-controls="nav-sheet" onClick={() => setIsSheetOpen(true)}>
+          <span className="nav-burger" aria-hidden="true" />
+        </button>
+        <nav className="nav-strip" aria-label="Seções (atalhos)">{links.map((link) => renderLink(link))}</nav>
+      </header>
+      {isSheetOpen && (
+        <div className="nav-sheet" id="nav-sheet" role="dialog" aria-modal="true" aria-label="Menu">
+          <button type="button" className="icon-button nav-sheet-close" aria-label="Fechar menu" onClick={() => setIsSheetOpen(false)}><Icon name="x" /></button>
+          <nav aria-label="Menu">{links.map((link) => renderLink(link, () => setIsSheetOpen(false)))}</nav>
+        </div>
       )}
-    </header>
+    </>
   );
 }

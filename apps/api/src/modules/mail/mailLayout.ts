@@ -154,6 +154,7 @@ function pillFor(templateKey: string, values: Readonly<Record<string, string>>):
   switch (templateKey) {
     case MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED:
     case MAIL_TEMPLATE_KEY.STAFF_NEW_PREBOOKING:
+    case MAIL_TEMPLATE_KEY.STAFF_NEW_VISIT:
       return { label: label ?? 'Aguardando confirmação', tone: 'warning' };
     case MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED:
     case MAIL_TEMPLATE_KEY.GUEST_REMINDER:
@@ -175,6 +176,10 @@ function peopleText(count: string): string {
 function buildSummaryRows(params: { readonly kind: MailKind; readonly values: Readonly<Record<string, string>> }): EmailSummaryRow[] {
   const { values } = params;
   const rows: EmailSummaryRow[] = [];
+  if (values['visitCode']) rows.push({ icon: '🧾', label: 'Visita', value: values['visitCode'], isCode: true });
+  if (values['visitCode'] && values['eventDate']) rows.push({ icon: '📅', label: 'Evento em', value: values['eventDate'] });
+  if (values['visitCode'] && values['occasionText']) rows.push({ icon: '🎉', label: 'Ocasião', value: values['occasionText'] });
+  if (values['visitCode'] && values['visitWish']) rows.push({ icon: '🏡', label: 'Visita', value: values['visitWish'] });
   if (values['reservationCode']) rows.push({ icon: '🧾', label: 'Reserva', value: values['reservationCode'], isCode: true });
   if (params.kind === 'staff' && values['guestName']) rows.push({ icon: '👤', label: 'Hóspede', value: values['guestName'] });
   if (values['packageName']) rows.push({ icon: '🏡', label: 'Pacote', value: values['packageName'], detail: values['priceFromText'] });

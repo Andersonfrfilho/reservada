@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { useIsTableBookingPublic } from '../../context/SiteContext';
 
+import { t } from '../../i18n/messages';
 import { useBooking } from '../BookingContext';
 import type { Offer } from '../offer.types';
 import { defaultStay, toIso } from '../stayDates';
@@ -23,7 +24,7 @@ export function OfferPrimaryAction({ offer, extraClass, label }: OfferPrimaryAct
   }
   if (offer.kind === 'restaurant') {
     return (
-      <button type="button" className={className} onClick={openTable}><Icon name="utensils" /><span>{label ?? 'Reservar mesa'}</span></button>
+      <button type="button" className={className} onClick={openTable}><Icon name="utensils" /><span>{label ?? t('showcase.offer.bookTable')}</span></button>
     );
   }
 
@@ -39,7 +40,7 @@ export function OfferPrimaryAction({ offer, extraClass, label }: OfferPrimaryAct
 
   return (
     <button type="button" className={className} onClick={handleClick}>
-      <Icon name="calendar" /><span>{label ?? (offer.kind === 'lodging' ? 'Reservar' : 'Reservar data')}</span>
+      <Icon name="calendar" /><span>{label ?? (offer.kind === 'lodging' ? t('showcase.offer.book') : t('showcase.offer.bookDate'))}</span>
     </button>
   );
 }

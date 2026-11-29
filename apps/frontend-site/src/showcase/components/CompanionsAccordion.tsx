@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { t } from '../../i18n/messages';
 import { formatCompanionDocumentInput, normalizePersonName } from '../../lib/brazilianDocuments';
 import { isDraftEmpty, type CompanionDraft, type CompanionDraftErrors } from '../../lib/companionDrafts';
 import { ageLabel } from '../../lib/party';
@@ -37,9 +38,9 @@ function kindOf(draft: CompanionDraft): PersonKind {
 function titleOf(params: { readonly draft: CompanionDraft; readonly drafts: readonly CompanionDraft[]; readonly months: readonly string[] }): string {
   const { draft } = params;
   const kind = kindOf(draft);
-  if (kind === 'adult') return `Acompanhante ${draft.slot + 1} — Adulto`;
+  if (kind === 'adult') return t('booking.companions.titleAdult', { number: draft.slot + 1 });
   const ordinal = params.drafts.filter((other) => other.ageGroup === 'child' && other.slot <= draft.slot && kindOf(other) === kind).length;
-  return `${kind === 'baby' ? 'Bebê' : 'Criança'} ${ordinal} — ${ageLabel(draft.childAge, params.months[draft.slot] ?? '')}`;
+  return t(kind === 'baby' ? 'booking.companions.titleBaby' : 'booking.companions.titleChild', { number: ordinal, age: ageLabel(draft.childAge, params.months[draft.slot] ?? '') });
 }
 
 // One collapsible section per person besides the booker, created from the counts; all optional unless the booking is for a company.
@@ -72,16 +73,16 @@ export function CompanionsAccordion({ idPrefix, drafts, errors, isCompany, month
     const id = `${base}-document`;
     if (draft.storedDocumentMasked !== null && !draft.isReplacingDocument) {
       return (
-        <PortalField id={id} label="Documento (CPF ou RG)" icon="shield" hint="guardado: só o final aparece" error={undefined}>
+        <PortalField id={id} label={t('booking.companions.document')} icon="shield" hint={t('booking.companions.documentStored')} error={undefined}>
           <span className="document-stored">
             <input id={id} value={draft.storedDocumentMasked} readOnly />
-            <button type="button" className="btn btn-secondary" onClick={() => patch(draft.key, { isReplacingDocument: true, document: '' })}>Trocar</button>
+            <button type="button" className="btn btn-secondary" onClick={() => patch(draft.key, { isReplacingDocument: true, document: '' })}>{t('booking.companions.documentReplace')}</button>
           </span>
         </PortalField>
       );
     }
     return (
-      <PortalField id={id} label="Documento (CPF ou RG)" icon="shield" error={errors[draft.key]?.document}>
+      <PortalField id={id} label={t('booking.companions.document')} icon="shield" error={errors[draft.key]?.document}>
         <input id={id} autoComplete="off" spellCheck={false} maxLength={30} value={draft.document} aria-invalid={errors[draft.key]?.document !== undefined} aria-describedby={`${id}Error`}
           onChange={(event) => patch(draft.key, { document: formatCompanionDocumentInput(event.target.value) })} />
       </PortalField>
@@ -95,10 +96,10 @@ export function CompanionsAccordion({ idPrefix, drafts, errors, isCompany, month
   const filledCount = drafts.filter((draft) => !isDraftEmpty(draft)).length;
   return (
     <section className="companions-accordion" aria-labelledby={`${idPrefix}CompanionsTitle`}>
-      <h4 className="companions-title" id={`${idPrefix}CompanionsTitle`}><Icon name="users" />Quem vai com você <em>{isCompany ? 'dados de todos' : 'opcional'}</em></h4>
+      <h4 className="companions-title" id={`${idPrefix}CompanionsTitle`}><Icon name="users" />{t('booking.companions.title')} <em>{isCompany ? t('booking.companions.titleCompany') : t('booking.common.optional')}</em></h4>
       <p className="booking-hint">{isCompany
-        ? 'Reserva de empresa: cada pessoa precisa de nome e documento, e os adultos de celular.'
-        : `${filledCount === 0 ? 'Preencha agora ou deixe para depois' : `${filledCount} de ${drafts.length} preenchido${filledCount === 1 ? '' : 's'}`}: dá para completar em Minha conta até a data da entrada.`}</p>
+        ? t('booking.companions.hintCompany')
+        : filledCount === 0 ? t('booking.companions.hintEmpty') : t('booking.companions.hintProgress', { filled: filledCount, total: drafts.length })}</p>
       <ul className="accordion-list">
         {visibleDrafts.map((draft) => {
           const base = `${idPrefix}Companion${draft.key}`;
@@ -113,37 +114,37 @@ export function CompanionsAccordion({ idPrefix, drafts, errors, isCompany, month
                   <span className="accordion-title">{titleOf({ draft, drafts, months: monthsByChild })}</span>
                   {draft.name.trim() !== '' && <span className="accordion-name">{draft.name.trim()}</span>}
                   <span className={`accordion-chip${isFilled ? ' is-filled' : ''}${found === undefined ? '' : ' is-error'}`}>
-                    <Icon name={found !== undefined ? 'x-circle' : isFilled ? 'check-circle' : 'edit'} />{found !== undefined ? 'Falta' : isFilled ? 'Preenchido' : 'Opcional'}
+                    <Icon name={found !== undefined ? 'x-circle' : isFilled ? 'check-circle' : 'edit'} />{found !== undefined ? t('booking.companions.chipMissing') : isFilled ? t('booking.companions.chipFilled') : t('booking.companions.chipOptional')}
                   </span>
                   <Icon name="chevron-down" className="accordion-chevron" />
                 </button>
               </h5>
               <div className="accordion-panel" id={`${base}-panel`} role="region" aria-labelledby={`${base}-trigger`} hidden={!isOpen}>
                 <div className="guest-form companion-fields">
-                  <PortalField id={`${base}-name`} label="Nome" icon="user" error={found?.name}>
+                  <PortalField id={`${base}-name`} label={t('booking.companions.name')} icon="user" error={found?.name}>
                     <input id={`${base}-name`} autoComplete="off" maxLength={120} value={draft.name} aria-invalid={found?.name !== undefined} aria-describedby={`${base}-nameError`}
                       onBlur={() => patch(draft.key, { name: normalizePersonName(draft.name) })} onChange={(event) => patch(draft.key, { name: event.target.value })} />
                   </PortalField>
                   {draft.ageGroup === 'child' && found?.childAge !== undefined && <span className="field-error" role="alert">{found.childAge}</span>}
                   {isCompany ? renderDocument(draft, base) : null}
                   {isCompany && draft.ageGroup === 'adult' ? (
-                    <PortalField id={`${base}-phone`} label="Celular" icon="phone" error={found?.phone}>
+                    <PortalField id={`${base}-phone`} label={t('booking.companions.phone')} icon="phone" error={found?.phone}>
                       <input id={`${base}-phone`} type="tel" inputMode="tel" autoComplete="off" placeholder="(00) 99999-9999" value={draft.phone} aria-invalid={found?.phone !== undefined} aria-describedby={`${base}-phoneError`}
                         onChange={(event) => patch(draft.key, { phone: maskPhone(event.target.value) })} />
                     </PortalField>
                   ) : null}
                   <div className="form-field">
-                    <span className="field-label" id={`${base}-genderLabel`}><Icon name="user" />Gênero <em>opcional</em></span>
-                    <GenderPicker id={`${base}-gender`} label="Gênero" value={draft.gender} onChange={(gender) => patch(draft.key, { gender })} />
+                    <span className="field-label" id={`${base}-genderLabel`}><Icon name="user" />{t('booking.companions.gender')} <em>{t('booking.common.optional')}</em></span>
+                    <GenderPicker id={`${base}-gender`} label={t('booking.companions.gender')} value={draft.gender} onChange={(gender) => patch(draft.key, { gender })} />
                     <small className="field-hint">{WELCOME_PURPOSE}</small>
                   </div>
-                  <PortalField id={`${base}-birthDate`} label="Data de nascimento" icon="calendar" hint="opcional" error={undefined}>
+                  <PortalField id={`${base}-birthDate`} label={t('booking.companions.birthDate')} icon="calendar" hint={t('booking.common.optional')} error={undefined}>
                     <BirthDateInput id={`${base}-birthDate`} value={draft.birthDate} nextId={`${base}-diet`} onChange={(birthDate) => patch(draft.key, { birthDate })} />
                   </PortalField>
-                  <PortalField id={`${base}-diet`} label="Restrição alimentar" icon="utensils" hint="opcional" error={undefined}>
+                  <PortalField id={`${base}-diet`} label={t('booking.companions.diet')} icon="utensils" hint={t('booking.common.optional')} error={undefined}>
                     <input id={`${base}-diet`} maxLength={200} value={draft.dietaryNotes} onChange={(event) => patch(draft.key, { dietaryNotes: event.target.value })} />
                   </PortalField>
-                  <PortalField id={`${base}-notes`} label="Observação" icon="message" hint="opcional" error={undefined}>
+                  <PortalField id={`${base}-notes`} label={t('booking.companions.notes')} icon="message" hint={t('booking.common.optional')} error={undefined}>
                     <input id={`${base}-notes`} maxLength={300} value={draft.notes} onChange={(event) => patch(draft.key, { notes: event.target.value })} />
                   </PortalField>
                 </div>
@@ -152,7 +153,7 @@ export function CompanionsAccordion({ idPrefix, drafts, errors, isCompany, month
           );
         })}
       </ul>
-      {hasHidden ? <button type="button" className="btn btn-secondary companions-more" onClick={() => setIsShowingAll(true)}><Icon name="users" /><span>Mostrar as outras {drafts.length - VISIBLE_LIMIT} pessoas</span></button> : null}
+      {hasHidden ? <button type="button" className="btn btn-secondary companions-more" onClick={() => setIsShowingAll(true)}><Icon name="users" /><span>{t('booking.companions.showMore', { count: drafts.length - VISIBLE_LIMIT })}</span></button> : null}
     </section>
   );
 }

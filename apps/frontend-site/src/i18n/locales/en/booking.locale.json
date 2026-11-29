@@ -1,7 +1,6 @@
 {
   "addons": {
     "title": "Extras",
-    "optional": "optional",
     "occasionHint": "Celebrating something? Choose the occasion under “Welcome surprise” to see the extras for that date.",
     "priceNote": "The team confirms the price after your request; nothing is charged now.",
     "intro": "Requested along with the booking, with the price agreed with the team.",
@@ -9,5 +8,138 @@
     "lineLabel": "Extras:",
     "separator": ", ",
     "more": "and {count} more"
+  },
+  "birthDate": {
+    "placeholder": "DD/MM/YYYY"
+  },
+  "common": {
+    "optional": "optional"
+  },
+  "companions": {
+    "titleAdult": "Companion {number} — Adult",
+    "titleChild": "Child {number} — {age}",
+    "titleBaby": "Baby {number} — {age}",
+    "document": "ID document (CPF or RG)",
+    "documentStored": "saved: only the last digits are shown",
+    "documentReplace": "Change",
+    "title": "Who is coming with you",
+    "titleCompany": "details for everyone",
+    "hintCompany": "Company booking: each person needs a name and an ID document, and adults need a mobile phone.",
+    "hintEmpty": "Fill in now or leave it for later: you can complete it in My account until the check-in date.",
+    "hintProgress": "{filled} of {total} filled in: you can complete the rest in My account until the check-in date.",
+    "chipMissing": "Missing",
+    "chipFilled": "Filled in",
+    "chipOptional": "Optional",
+    "name": "Name",
+    "phone": "Mobile phone",
+    "gender": "Gender",
+    "birthDate": "Date of birth",
+    "diet": "Dietary restrictions",
+    "notes": "Notes",
+    "showMore": "Show the other {count} people"
+  },
+  "company": {
+    "checking": "Checking the CNPJ…",
+    "inactive": "This CNPJ (Brazilian company tax ID) has the status [[status]] with the Brazilian Federal Revenue Service. Only active companies can book on behalf of a company.",
+    "foundDetail": "{legalName} · status {status}",
+    "unavailable": "We couldn't check the CNPJ right now. Enter the company's legal name below; the team will verify it later.",
+    "billingLabel": "Booking in the name of",
+    "myName": "My name",
+    "aCompany": "A company",
+    "cnpj": "Company CNPJ (Brazilian tax ID)",
+    "legalName": "Legal name",
+    "hint": "For company bookings, every companion provides an ID document and adults provide a mobile phone."
+  },
+  "discard": {
+    "title": "Close without sending?",
+    "text": "The details filled in for this booking will be lost.",
+    "keep": "Keep editing",
+    "close": "Close without sending"
+  },
+  "dates": {
+    "nights": "{count, plural, one {# night} other {# nights}}",
+    "past": "Past date",
+    "held": "Booked",
+    "today": "Today",
+    "holiday": "Holiday: {name}",
+    "dayLabelHoliday": ", holiday: {name}",
+    "dayLabelHeld": ", booked",
+    "holidaysOfMonth": "Holidays this month",
+    "tapCheckIn": "Tap the check-in date",
+    "nowCheckOut": "Now the check-out date",
+    "chooseDate": "Choose the date",
+    "chooseDates": "Choose your dates",
+    "dialogSingle": "Choose the date",
+    "dialogRange": "Choose check-in and check-out dates",
+    "tabDate": "Date",
+    "tabCheckIn": "Check-in",
+    "tabUntil": "Until",
+    "tabCheckOut": "Check-out",
+    "choose": "Choose",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "suggestions": "Date suggestions",
+    "seasonNotices": "Season notices",
+    "holidayLegend": "Holiday",
+    "tapDate": "Tap the date",
+    "clear": "Clear",
+    "done": "Done"
+  },
+  "dishes": {
+    "ageRule": "Only for guests over {age}",
+    "stayingOnly": "Only for staying guests",
+    "idle": "Choose the day and time to see the dishes served.",
+    "loading": "Looking up the dishes…",
+    "none": "No dishes are served on that day and time.",
+    "notFound": "No dishes found. Try another word or category.",
+    "quantityOf": "Quantity of {name}",
+    "less": "Less {name}",
+    "more": "More {name}",
+    "noteLabel": "Note for {name}",
+    "notePlaceholder": "Note (e.g. no onion)",
+    "total": "Dishes total [[total]] · paid on site"
+  },
+  "gender": {
+    "unspecified": "Prefer not to say"
+  },
+  "guests": {
+    "adults": {
+      "label": "Adults",
+      "hint": "13 years or older",
+      "less": "Fewer adults",
+      "more": "More adults"
+    },
+    "children": {
+      "label": "Children",
+      "hint": "Up to 12 years old",
+      "less": "Fewer children",
+      "more": "More children"
+    },
+    "dialog": "Choose the number of guests",
+    "done": "Done"
+  },
+  "guestDialog": {
+    "title": "Companions and surprise",
+    "close": "Close",
+    "loading": "Loading…",
+    "intro": "Booking {code}: {party}.",
+    "noOthers": "There is nobody else besides you.",
+    "openEach": "Open each person to fill in their details; everything is optional.",
+    "companyRule": "This is a company booking: each person needs an ID document (children too) and adults need a mobile phone.",
+    "canEdit": "You can change the list until the check-in date.",
+    "saved": "Saved. The team can already see it.",
+    "save": "Save",
+    "saving": "Saving…"
+  },
+  "offersOptIn": {
+    "label": "I want to receive personalized offers",
+    "hint": "Optional — we use the details you gave us (such as age and occasion) only to suggest extras and offers that suit you. You can opt out at any time in your profile.",
+    "suggestionsTitle": "Thinking of you"
+  },
+  "orderSummary": {
+    "empty": "No dishes chosen. Ordering ahead is optional.",
+    "remove": "Remove {name}",
+    "total": "Total",
+    "paidOnSite": "paid on site"
   }
 }

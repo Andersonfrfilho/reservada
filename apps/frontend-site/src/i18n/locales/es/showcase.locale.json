@@ -45,5 +45,82 @@
     "empty": "Aún no tienes solicitudes de reserva.",
     "upcoming": "Próximas estadías",
     "history": "Historial"
+  },
+  "calendar": {
+    "add": "Añadir al calendario",
+    "google": "Google Calendar",
+    "outlook": "Outlook",
+    "apple": "Calendario de Apple (iPhone/Mac)",
+    "ics": "Otra aplicación (.ics)"
+  },
+  "booking": {
+    "pricesLabel": "Valores y reserva",
+    "seeDates": "Ver fechas y reservar",
+    "otherDates": "Otras fechas: pedir presupuesto",
+    "requestQuote": "Pedir presupuesto",
+    "eventContractNote": "La fecha queda confirmada con el anticipo pagado y el contrato firmado: el equipo coordina el contrato contigo.",
+    "hint": "Reserva aquí en pocos pasos: el equipo confirma la fecha y el valor, y el estado aparece en tu Área del huésped."
+  },
+  "carousel": {
+    "roleDescription": "carrusel",
+    "photosOf": "Fotos de {title}",
+    "dragHint": "Arrastra la foto o usa las flechas para ver las demás",
+    "previousOf": "Foto anterior de {title}",
+    "previous": "Foto anterior",
+    "nextOf": "Siguiente foto de {title}",
+    "next": "Siguiente foto"
+  },
+  "catalog": {
+    "all": "Todos",
+    "queryChip": "“{query}”",
+    "filters": "Filtros",
+    "filtersWithCount": "Filtros ({count})",
+    "closeFilters": "Cerrar filtros",
+    "filterByType": "Filtrar por tipo",
+    "search": "Buscar",
+    "searchPlaceholder": "Buscar: piscina, casa, boda…",
+    "sort": "Ordenar",
+    "applyFilters": "Ver resultados",
+    "activeFilters": "Filtros activos",
+    "removeFilter": "Quitar filtro {label}"
+  },
+  "chip": {
+    "capacityPattern": "^hasta\\s+(\\d+)",
+    "capacity": "Capacidad máxima: {count, plural, one {# persona} other {# personas}}",
+    "hours": "Horario de funcionamiento: {label}",
+    "period": "Período de la reserva: {label}",
+    "audience": "Público: {label}",
+    "included": "Incluido: {label}"
+  },
+  "switch": {
+    "yes": "Sí",
+    "no": "No"
+  },
+  "gallery": {
+    "openPhoto": "Abrir foto {number}: {alt}",
+    "seeAll": "Ver las {count} fotos"
+  },
+  "distance": {
+    "openRoute": "Abrir ruta en Google Maps",
+    "fallbackNoPlace": "Sin problema: abre la ruta en Google Maps.",
+    "fallbackPlace": "Sin problema: queda en {place}.",
+    "privacyTip": "Usa tu ubicación solo en este navegador, sin guardarla",
+    "see": "Ver la distancia hasta el lugar",
+    "loading": "Buscando tu ubicación…",
+    "away": "≈ {kilometers} km de ti",
+    "straight": "(en línea recta)",
+    "drive": "En coche: unos {time} [[estimate]]",
+    "estimate": "(estimación)",
+    "privacy": "Tu ubicación se usa solo en tu navegador y no se guarda."
+  },
+  "lightbox": {
+    "dialog": "Galería de fotos",
+    "close": "Cerrar galería"
+  },
+  "offer": {
+    "details": "Detalles",
+    "bookTable": "Reservar mesa",
+    "book": "Reservar",
+    "bookDate": "Reservar fecha"
   }
 }

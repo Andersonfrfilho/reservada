@@ -2,6 +2,8 @@
 import type { ReactNode } from 'react';
 
 import type { MenuSections, OrderLineBody } from '../../api/types';
+import { t } from '../../i18n/messages';
+import { tNodes } from '../../i18n/tNodes';
 import { formatBrl } from '../buildOffers';
 import type { DishMenuState } from '../hooks/useDishMenu';
 import { Icon } from './Icon';
@@ -28,7 +30,7 @@ export function chosenMinimumAge(params: { readonly draft: DishDraft; readonly m
 }
 
 function describeRule(dish: { readonly minimumAge?: number | null; readonly audience?: string }): string | undefined {
-  const parts = [...(dish.minimumAge ? [`Só para maiores de ${dish.minimumAge}`] : []), ...(dish.audience === 'staying_guests' ? ['Só para hóspedes'] : [])];
+  const parts = [...(dish.minimumAge ? [t('booking.dishes.ageRule', { age: dish.minimumAge })] : []), ...(dish.audience === 'staying_guests' ? [t('booking.dishes.stayingOnly')] : [])];
   return parts.length === 0 ? undefined : parts.join(' · ');
 }
 
@@ -58,10 +60,10 @@ type DishPickerProps = {
 // Dishes of the day, each with a quantity stepper and a note once chosen. Paid at the establishment: nothing is charged here.
 // isGrid shows photo cards in columns and leaves the total to the caller (a sticky footer).
 export function DishPicker({ state, draft, onChange, isGrid = false, sectionName = '', query = '' }: DishPickerProps): ReactNode {
-  if (state.status === 'idle') return <p className="dish-hint"><Icon name="clock" />Escolha o dia e o horário para ver os pratos servidos.</p>;
-  if (state.status === 'loading') return <p className="dish-hint" role="status"><Icon name="clock" />Buscando os pratos…</p>;
+  if (state.status === 'idle') return <p className="dish-hint"><Icon name="clock" />{t('booking.dishes.idle')}</p>;
+  if (state.status === 'loading') return <p className="dish-hint" role="status"><Icon name="clock" />{t('booking.dishes.loading')}</p>;
   if (state.status === 'error') return <p className="dish-hint" role="alert"><Icon name="x-circle" />{state.message}</p>;
-  if (state.menu.sections.length === 0) return <p className="dish-hint"><Icon name="utensils" />Nenhum prato é servido nesse dia e horário.</p>;
+  if (state.menu.sections.length === 0) return <p className="dish-hint"><Icon name="utensils" />{t('booking.dishes.none')}</p>;
 
   function setLine(id: string, change: Partial<{ quantity: number; note: string }>): void {
     const current = draft[id] ?? { quantity: 0, note: '' };
@@ -74,7 +76,7 @@ export function DishPicker({ state, draft, onChange, isGrid = false, sectionName
     .filter((section) => sectionName === '' || section.name === sectionName)
     .map((section) => ({ ...section, items: section.items.filter((dish) => needle === '' || normalizeSearch(`${dish.name} ${dish.description}`).includes(needle)) }))
     .filter((section) => section.items.length > 0);
-  if (visibleSections.length === 0) return <p className="dish-hint" role="status"><Icon name="utensils" />Nenhum prato encontrado. Tente outra palavra ou categoria.</p>;
+  if (visibleSections.length === 0) return <p className="dish-hint" role="status"><Icon name="utensils" />{t('booking.dishes.notFound')}</p>;
   return (
     <div className={isGrid ? 'dish-picker is-grid' : 'dish-picker'}>
       {visibleSections.map((section) => (
@@ -87,13 +89,13 @@ export function DishPicker({ state, draft, onChange, isGrid = false, sectionName
                 <li key={dish.id} className={line.quantity > 0 ? 'dish-row is-chosen' : 'dish-row'}>
                   {isGrid && <div className="dish-photo"><PhotoImage src={dish.photoUrl ?? undefined} alt="" fallbackIcon="utensils" loading="lazy" decoding="async" /></div>}
                   <span className="dish-info"><strong>{dish.name}</strong>{dish.description !== '' && <small>{dish.description}</small>}<em>{formatBrl(dish.priceCents)}</em>{describeRule(dish) !== undefined && <small className="dish-rule"><Icon name="lock" />{describeRule(dish)}</small>}</span>
-                  <div className="stepper" role="group" aria-label={`Quantidade de ${dish.name}`}>
-                    <button type="button" className="icon-button" aria-label={`Menos ${dish.name}`} disabled={line.quantity <= 0} onClick={() => setLine(dish.id, { quantity: line.quantity - 1 })}><Icon name="minus" /></button>
+                  <div className="stepper" role="group" aria-label={t('booking.dishes.quantityOf', { name: dish.name })}>
+                    <button type="button" className="icon-button" aria-label={t('booking.dishes.less', { name: dish.name })} disabled={line.quantity <= 0} onClick={() => setLine(dish.id, { quantity: line.quantity - 1 })}><Icon name="minus" /></button>
                     <output className="stepper-count" aria-live="polite">{line.quantity}</output>
-                    <button type="button" className="icon-button" aria-label={`Mais ${dish.name}`} disabled={line.quantity >= MAXIMUM_DISH_QUANTITY} onClick={() => setLine(dish.id, { quantity: line.quantity + 1 })}><Icon name="plus" /></button>
+                    <button type="button" className="icon-button" aria-label={t('booking.dishes.more', { name: dish.name })} disabled={line.quantity >= MAXIMUM_DISH_QUANTITY} onClick={() => setLine(dish.id, { quantity: line.quantity + 1 })}><Icon name="plus" /></button>
                   </div>
                   {line.quantity > 0 && (
-                    <input className="dish-note" aria-label={`Observação para ${dish.name}`} placeholder="Observação (ex.: sem cebola)" maxLength={NOTE_LIMIT} value={line.note} onChange={(event) => setLine(dish.id, { note: event.target.value })} />
+                    <input className="dish-note" aria-label={t('booking.dishes.noteLabel', { name: dish.name })} placeholder={t('booking.dishes.notePlaceholder')} maxLength={NOTE_LIMIT} value={line.note} onChange={(event) => setLine(dish.id, { note: event.target.value })} />
                   )}
                 </li>
               );
@@ -101,7 +103,7 @@ export function DishPicker({ state, draft, onChange, isGrid = false, sectionName
           </ul>
         </section>
       ))}
-      {!isGrid && <p className="dish-total"><Icon name="receipt" /><span>Total dos pratos <strong>{formatBrl(total)}</strong> · pago no local</span></p>}
+      {!isGrid && <p className="dish-total"><Icon name="receipt" /><span>{tNodes('booking.dishes.total', { total: <strong>{formatBrl(total)}</strong> })}</span></p>}
     </div>
   );
 }

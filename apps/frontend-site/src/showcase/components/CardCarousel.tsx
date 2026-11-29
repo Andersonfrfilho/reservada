@@ -2,6 +2,7 @@
 import { useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+import { t } from '../../i18n/messages';
 import { useCarousel } from '../hooks/useCarousel';
 import type { Offer } from '../offer.types';
 import { PHOTO_LABEL } from '../offerPhotos.constant';
@@ -25,7 +26,7 @@ export function CardCarousel({ offer, href }: { readonly offer: Offer; readonly 
     return <div className="card-carousel"><PhotoPlaceholder icon={PLACEHOLDER_ICON[offer.kind]} /></div>;
   }
   return (
-    <div className="card-carousel" aria-roledescription="carrossel" aria-label={`Fotos de ${offer.title}`}>
+    <div className="card-carousel" aria-roledescription={t('showcase.carousel.roleDescription')} aria-label={t('showcase.carousel.photosOf', { title: offer.title })}>
       <div className="carousel-track" ref={trackRef}>
         {offer.photos.map((photo, photoIndex) => (
           <Link key={`${photo.src}-${photoIndex}`} className="carousel-slide" to={href} tabIndex={photoIndex === 0 ? 0 : -1}>
@@ -34,9 +35,9 @@ export function CardCarousel({ offer, href }: { readonly offer: Offer; readonly 
           </Link>
         ))}
       </div>
-      <span className="media-count" title="Arraste a foto ou use as setas para ver as outras"><Icon name="camera" /><span>{index + 1}/{total}</span></span>
-      <button type="button" className="carousel-nav is-prev" aria-label={`Foto anterior de ${offer.title}`} title="Foto anterior" onClick={() => step(-1)}><Icon name="chevron-left" /></button>
-      <button type="button" className="carousel-nav is-next" aria-label={`Próxima foto de ${offer.title}`} title="Próxima foto" onClick={() => step(1)}><Icon name="chevron-right" /></button>
+      <span className="media-count" title={t('showcase.carousel.dragHint')}><Icon name="camera" /><span>{index + 1}/{total}</span></span>
+      <button type="button" className="carousel-nav is-prev" aria-label={t('showcase.carousel.previousOf', { title: offer.title })} title={t('showcase.carousel.previous')} onClick={() => step(-1)}><Icon name="chevron-left" /></button>
+      <button type="button" className="carousel-nav is-next" aria-label={t('showcase.carousel.nextOf', { title: offer.title })} title={t('showcase.carousel.next')} onClick={() => step(1)}><Icon name="chevron-right" /></button>
       <div className="carousel-dots" aria-hidden="true">
         {Array.from({ length: Math.min(total, MAX_DOTS) }, (_, dotIndex) => <span key={dotIndex} className={dotIndex === activeDot ? 'is-active' : undefined} />)}
       </div>

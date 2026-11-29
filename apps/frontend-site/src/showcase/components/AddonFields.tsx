@@ -39,7 +39,7 @@ export function AddonFields({ idPrefix, welcome, onChange, category, packageId, 
   }
   return (
     <section className="addon-fields" aria-labelledby={`${idPrefix}AddonsTitle`} data-preview-field="addons">
-      <h4 id={`${idPrefix}AddonsTitle`} className="addon-fields-title"><Icon name="sparkles" />{t('booking.addons.title')} <em>{t('booking.addons.optional')}</em></h4>
+      <h4 id={`${idPrefix}AddonsTitle`} className="addon-fields-title"><Icon name="sparkles" />{t('booking.addons.title')} <em>{t('booking.common.optional')}</em></h4>
       {groupAddons(offered).map((group) => (
         <div className="addon-group" key={group.groupName}>
           <p className="addon-group-name">{group.groupName}</p>

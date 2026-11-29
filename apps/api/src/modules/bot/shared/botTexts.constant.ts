@@ -18,8 +18,8 @@ export const BOT_TEXT_DEFINITIONS = {
   welcome: {
     label: 'Boas-vindas',
     description: 'Primeira mensagem de quem chama pela primeira vez.',
-    defaultBody: 'Oi, {{contactFirstName}}! 🌿 Que alegria receber você aqui no *{{tenantName}}*.\n\nSou a assistente virtual e atendo 24 horas, todos os dias.\n\n{{statusAgora}}\n🕗 Equipe: {{horarioAtendimento}}',
-    placeholders: ['{{contactFirstName}}', '{{tenantName}}', '{{statusAgora}}', '{{horarioAtendimento}}'],
+    defaultBody: 'Olá! Que alegria receber você no *{{companyName}}* 🌿 Sou {{assistantName}}, o assistente virtual, e estou aqui 24 horas para te atender. Vamos começar?',
+    placeholders: ['{{contactFirstName}}', '{{companyName}}', '{{assistantName}}', '{{tenantName}}', '{{statusAgora}}', '{{horarioAtendimento}}'],
   },
   welcome_back: {
     label: 'Boas-vindas (retorno)',
@@ -59,9 +59,9 @@ export const BOT_TEXT_DEFINITIONS = {
   },
   human_out_of_hours: {
     label: 'Atendente (fora do horário)',
-    description: 'Quando a pessoa pede atendente fora do horário. {{businessHoursText}} vira o horário cadastrado.',
-    defaultBody: '{{statusAgora}}\n🕗 Equipe: {{horarioAtendimento}}\n\nDeixei seu pedido anotado e alguém te responde assim que voltarmos. Enquanto isso, a assistente atende 24 horas pelo *menu*.',
-    placeholders: ['{{businessHoursText}}', '{{statusAgora}}', '{{horarioAtendimento}}'],
+    description: 'Só aparece quando a pessoa pede para falar com a equipe fora do horário (o aviso de horário não vai na saudação).',
+    defaultBody: 'Anotei seu pedido para falar com a equipe 🙋 Nosso time responde {{horarioFrase}}. {{retornoEquipe}}\n\nEnquanto isso, posso te ajudar por aqui: é só mandar *menu*.',
+    placeholders: ['{{horarioFrase}}', '{{retornoEquipe}}', '{{horarioAtendimento}}', '{{statusAgora}}', '{{businessHoursText}}'],
   },
   released_by_staff: {
     label: 'Volta ao robô',

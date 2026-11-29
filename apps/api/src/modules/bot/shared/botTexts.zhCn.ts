@@ -2,14 +2,14 @@
 import type { BotTextTranslations } from './botTexts.types';
 
 export const BOT_TEXTS_ZH_CN: BotTextTranslations = {
-  welcome: '{{contactFirstName}}，您好！🌿 很高兴在 *{{tenantName}}* 迎接您。\n\n我是虚拟助手，全天 24 小时为您服务。\n\n{{statusAgora}}\n🕗 团队服务时间：{{horarioAtendimento}}',
+  welcome: '您好！很高兴在 *{{companyName}}* 迎接您 🌿 我是{{assistantName}}，虚拟助手，全天 24 小时为您服务。我们开始吧？',
   welcome_back: '{{contactFirstName}}，很高兴再次见到您！😊',
   menu_prompt: '今天有什么可以帮您？点击 *查看选项* 选择一项 👇',
   menu_button: '查看选项',
   fallback: '嗯，我好像没有完全理解 🤔\n\n请从下面的选项中选择一项。如果您愿意，我可以帮您联系团队成员。',
   anything_else: '还有什么可以帮您的吗？💚',
   human_in_hours: '好的！🙋 我已经通知了我们的团队，稍后会有人在这里继续为您服务。\n\n{{statusAgora}}\n\n如需返回菜单，发送 *menu* 即可。',
-  human_out_of_hours: '{{statusAgora}}\n🕗 团队服务时间：{{horarioAtendimento}}\n\n我已记下您的请求，团队恢复上班后会尽快回复您。在此期间，助手仍可通过 *菜单* 全天 24 小时为您服务。',
+  human_out_of_hours: '我已记下您想联系团队的请求 🙋 团队服务时间：{{horarioFrase}}。{{retornoEquipe}}\n\n在此期间我可以在这里为您服务：发送 *菜单* 即可。',
   released_by_staff: '很高兴为您服务！🌻 如果还有其他需要，我随时都在。',
   lodging_intro: '看看我们的住宿套餐吧 🏡 点击任意一个，查看包含的全部内容。',
   event_intro: '这是我们的活动套餐 🎉 点击任意一个查看详情。',

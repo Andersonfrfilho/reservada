@@ -2,14 +2,14 @@
 import type { BotTextTranslations } from './botTexts.types';
 
 export const BOT_TEXTS_ES: BotTextTranslations = {
-  welcome: '¡Hola, {{contactFirstName}}! 🌿 Qué alegría recibirte en *{{tenantName}}*.\n\nSoy la asistente virtual y atiendo las 24 horas, todos los días.\n\n{{statusAgora}}\n🕗 Equipo: {{horarioAtendimento}}',
+  welcome: '¡Hola! Qué alegría recibirte en *{{companyName}}* 🌿 Soy {{assistantName}}, el asistente virtual, y estoy aquí las 24 horas para atenderte. ¿Empezamos?',
   welcome_back: '¡Qué bueno verte de nuevo, {{contactFirstName}}! 😊',
   menu_prompt: '¿Cómo puedo ayudarte hoy? Toca *Ver opciones* y elige 👇',
   menu_button: 'Ver opciones',
   fallback: 'Mmm, creo que no te entendí bien 🤔\n\n¿Puedes elegir una de las opciones de abajo? Si prefieres, llamo a alguien del equipo.',
   anything_else: '¿Puedo ayudarte en algo más? 💚',
   human_in_hours: '¡De acuerdo! 🙋 Ya llamé a alguien de nuestro equipo, que seguirá contigo por aquí en unos instantes.\n\n{{statusAgora}}\n\nSi quieres volver al menú, solo envía *menú*.',
-  human_out_of_hours: '{{statusAgora}}\n🕗 Equipo: {{horarioAtendimento}}\n\nDejé anotada tu solicitud y alguien te responderá en cuanto volvamos. Mientras tanto, la asistente atiende las 24 horas desde el *menú*.',
+  human_out_of_hours: 'Anoté tu solicitud para hablar con el equipo 🙋 Nuestro equipo responde {{horarioFrase}}. {{retornoEquipe}}\n\nMientras tanto puedo ayudarte por aquí: solo envía *menú*.',
   released_by_staff: '¡Fue un placer atenderte! 🌻 Si necesitas algo más, aquí estoy.',
   lodging_intro: 'Mira nuestros paquetes de alojamiento 🏡 Toca uno para ver todo lo que incluye.',
   event_intro: 'Estos son nuestros paquetes para eventos 🎉 Toca uno para ver los detalles.',

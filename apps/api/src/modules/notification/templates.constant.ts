@@ -34,6 +34,10 @@ export type ReservationReplyStatus = keyof typeof RESERVATION_REPLY_KEY;
 export const VARIABLE_DETAILS: Readonly<Record<string, { readonly description: string; readonly example: string }>> = {
   contactFirstName: { description: 'Primeiro nome de quem conversa', example: 'Maria' },
   tenantName: { description: 'Nome do estabelecimento', example: 'Pousada Exemplo' },
+  companyName: { description: 'Nome da empresa (o mesmo de {{tenantName}})', example: 'Pousada Exemplo' },
+  assistantName: { description: 'Nome do assistente virtual (Robô > Figurinha); sem nome, o da empresa', example: 'Sofia' },
+  horarioFrase: { description: 'Horário da equipe em uma frase', example: 'de segunda a sábado, das 8h às 18h' },
+  retornoEquipe: { description: 'Quando a equipe volta (vazio dentro do horário)', example: 'Como hoje é domingo, retornamos amanhã às 8h.' },
   businessHoursText: { description: 'Horário de atendimento cadastrado', example: 'de segunda a sexta, das 8h às 18h' },
   horarioAtendimento: { description: 'Horário da equipe, resumido (dias, pausas e datas especiais)', example: 'Seg a sex: 8h–12h e 14h–18h · Sáb: 8h–18h · Dom: fechado' },
   statusAgora: { description: 'Se a equipe está atendendo agora ou quando volta', example: 'Estamos atendendo agora 🟢' },

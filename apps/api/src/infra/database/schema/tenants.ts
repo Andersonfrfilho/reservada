@@ -48,7 +48,12 @@ export type BrandMediaIds = {
   readonly markId?: string | undefined;
   readonly lightId?: string | undefined;
   readonly faviconId?: string | undefined;
+  // The assistant's picture (the robot's persona); the welcome sticker is drawn from it when it exists.
+  readonly assistantAvatarId?: string | undefined;
 };
+
+// The robot's persona: the name it introduces itself with (`{{assistantName}}` in the robot texts).
+export type AssistantSettings = { readonly name: string };
 
 // Colors the site applies on top of the product look; each one is optional and unset keeps the product value.
 export type ThemeColors = {
@@ -153,6 +158,7 @@ export type SiteSettings = {
   readonly reviewUrl?: string | undefined;
   readonly about?: AboutPage | undefined;
   readonly ambientSound?: AmbientSoundSettings | undefined;
+  readonly assistant?: AssistantSettings | undefined;
   readonly legalPages?: LegalPageOverrides | undefined;
   readonly menuNotice?: MenuNotice | undefined;
   readonly tableBooking?: TableBookingSettings | undefined;

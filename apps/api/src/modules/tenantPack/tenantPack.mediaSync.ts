@@ -6,7 +6,7 @@ import type { TenantMediaStore } from '@/modules/media/tenantMedia.store';
 import { tally, type SyncContext } from './tenantPack.types';
 
 const MEDIA_IMPORT_IP = 'tenant-import';
-const BRAND_KEYS = { logo: 'logoId', mark: 'markId', light: 'lightId', favicon: 'faviconId' } as const;
+const BRAND_KEYS = { logo: 'logoId', mark: 'markId', light: 'lightId', favicon: 'faviconId', assistantAvatar: 'assistantAvatarId' } as const;
 const PHOTO_KEYS = { hero: 'heroPhotoIds', gallery: 'galleryPhotoIds', restaurant: 'restaurantPhotoIds' } as const;
 const MEDIA_URL_PATTERN = /\/media\/([0-9a-f-]{36})$/;
 

@@ -29,7 +29,7 @@ describe('bot language', () => {
   test('an English first message gets the English welcome and menu, and "Português" switches back', async () => {
     const chat = openChat();
     const first = await chat.text('Hello, I would like to book a room');
-    expect(bodiesOf(first)).toContain('Hi, Maria!');
+    expect(bodiesOf(first)).toContain('Shall we start?');
     expect(bodiesOf(first)).toContain('How can I help you today?');
     expect((listOf(first) as { buttonLabel?: string } | undefined)?.buttonLabel).toBe('View options');
     expect(await storedLocale(chat.phone)).toBe('en');
@@ -52,7 +52,7 @@ describe('bot language', () => {
 
   test('a Portuguese first message keeps Portuguese and never flips later on its own', async () => {
     const chat = openChat();
-    expect(bodiesOf(await chat.text('Olá, quero reservar uma pousada'))).toContain('Oi, Maria!');
+    expect(bodiesOf(await chat.text('Olá, quero reservar uma pousada'))).toContain('Vamos começar?');
     const later = await chat.text('hello');
     expect(bodiesOf(later)).not.toContain('How can I help you');
     expect(await storedLocale(chat.phone)).toBe('pt-BR');
@@ -93,8 +93,7 @@ describe('bot language', () => {
   test('an English reservation reads in English from the schedule to the summary and the confirmation', async () => {
     const chat = openChat();
     const welcome = await chat.text('Hello');
-    expect(bodiesOf(welcome)).toContain('We are available now');
-    expect(bodiesOf(welcome)).toContain('Team: ');
+    expect(bodiesOf(welcome)).toContain('virtual assistant');
     await chat.tap('reservation_request', 'list');
     await chat.tap('lodging');
     await chat.tap('none', 'list');

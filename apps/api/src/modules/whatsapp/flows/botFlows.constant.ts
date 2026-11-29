@@ -221,6 +221,11 @@ export const PEOPLE_CHOICE = { RANGE_ID: 'range_7_10', MORE_ID: 'more_than_10', 
 
 // Commands in the four languages the robot speaks (Portuguese, English, Spanish, Chinese).
 export const HANDOFF_KEYWORDS = ['atendente', 'humano', 'humana', 'human', 'agent', 'representative', 'staff', 'agente', '人工', '客服', '真人'];
+// Matched as whole words anywhere in the message ("quero falar com uma pessoa"): asking for a person always reaches the handoff.
+export const HANDOFF_PHRASES = [
+  'atendente', 'humano', 'humana', 'falar com uma pessoa', 'falar com pessoa', 'falar com alguem', 'falar com a equipe', 'falar com o pessoal', 'pessoa de verdade', 'ser humano',
+  'talk to a person', 'talk to someone', 'speak to a person', 'speak to someone', 'real person', 'talk to the team', 'hablar con una persona', 'hablar con alguien', 'hablar con el equipo', 'persona real', '转人工', '找人工', '联系团队',
+];
 export const RESTART_KEYWORDS = ['menu', 'inicio', 'comecar', 'recomecar', 'opcoes', 'start', 'options', 'home', 'opciones', 'comenzar', '菜单', '开始', '选项'];
 // Global commands match only when the whole message is the command ("quero sair para jantar" is just a sentence).
 export const CANCEL_KEYWORDS = ['sair', 'cancelar', 'encerrar', 'parar', 'cancel', 'exit', 'quit', 'stop', 'salir', '取消', '退出'];

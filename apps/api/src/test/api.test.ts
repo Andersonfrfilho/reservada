@@ -92,7 +92,7 @@ describe('A1.1 A1.7 A1.8 inbound processing', () => {
     setLogSink(undefined);
     expect(context.sent).toHaveLength(3);
     expect(context.sent[0]?.kind).toBe('sticker');
-    expect(context.sent[1]?.body).toContain('Oi, Carla!');
+    expect(context.sent[1]?.body).toContain('Que alegria receber você');
     expect(context.sent[2]?.kind).toBe('list');
     expect(lines.join('\n')).not.toContain(CONTACT_PHONE);
     expect(lines.join('\n')).not.toContain('Olá');

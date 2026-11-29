@@ -209,14 +209,16 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID);
       const chosen = packageId && packageId !== UNKNOWN_PACKAGE_ID ? await findPackageOrUndefined({ packagesService, tenantId: session.companyId, packageId }) : undefined;
       const pricing = chosen?.details.pricing;
-      if (!pricing || pricing.mode !== PRICING_MODE.PROFILE || pricing.profiles.length === 0) return { context: { [CONTEXT_KEY.PRICE_STEP]: 'none', [CONTEXT_KEY.PRICE_OPTION]: null } };
-      if (!hasAutomaticProfiles(pricing)) return { context: { [CONTEXT_KEY.PRICE_STEP]: 'manual' } };
+      // The texts of this step name the package; the context may have lost the name (preset, "não sei ainda"), so it is refreshed here.
+      const packageName = chosen ? { [CONTEXT_KEY.PACKAGE_NAME]: chosen.name } : {};
+      if (!pricing || pricing.mode !== PRICING_MODE.PROFILE || pricing.profiles.length === 0) return { context: { ...packageName, [CONTEXT_KEY.PRICE_STEP]: 'none', [CONTEXT_KEY.PRICE_OPTION]: null } };
+      if (!hasAutomaticProfiles(pricing)) return { context: { ...packageName, [CONTEXT_KEY.PRICE_STEP]: 'manual' } };
       const guests = readNumber(context, CONTEXT_KEY.GUESTS) ?? 0;
       const party = { adults: readNumber(context, CONTEXT_KEY.ADULTS) ?? guests, children: readNumber(context, CONTEXT_KEY.CHILDREN) ?? 0 };
       const petAnswer = readText(context, CONTEXT_KEY.HAS_PET);
-      if (petAnswer === undefined && canAskAboutPet({ pricing, party })) return { context: { [CONTEXT_KEY.PRICE_STEP]: 'pet' } };
+      if (petAnswer === undefined && canAskAboutPet({ pricing, party })) return { context: { ...packageName, [CONTEXT_KEY.PRICE_STEP]: 'pet' } };
       const profile = matchProfile({ pricing, party: { ...party, hasPet: petAnswer === 'yes' } });
-      return { context: { [CONTEXT_KEY.PRICE_STEP]: profile ? 'none' : 'no_match', [CONTEXT_KEY.PRICE_OPTION]: profile?.key ?? null } };
+      return { context: { ...packageName, [CONTEXT_KEY.PRICE_STEP]: profile ? 'none' : 'no_match', [CONTEXT_KEY.PRICE_OPTION]: profile?.key ?? null } };
     },
     [FLOW_ACTION.PREPARE_GUEST_NAME]: async ({ session }) => {
       const name = await contactName({ tenantId: session.companyId, phone: session.whatsappNumber });

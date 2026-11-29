@@ -25,7 +25,7 @@ import type { BotFlowServices } from './flows/botFlow.types';
 import { currentBotLocale, runWithBotLocale } from '@/modules/bot/shared/botLocale';
 import { LANGUAGE_CHOICE_KEYWORDS, LANGUAGE_MENU_KEYWORDS } from '@/shared/i18n/detectMessageLanguage';
 import { botTextVariable } from '@/modules/notification/templates.constant';
-import { BACK_KEYWORDS, CANCEL_KEYWORDS, CATALOG_PATH, CONTEXT_KEY, GREETING_KEYWORDS, GUEST_AREA_PATH, HANDOFF_KEYWORDS, MENU_PATH, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS, SEND_RETRY } from './flows/botFlows.constant';
+import { BACK_KEYWORDS, CANCEL_KEYWORDS, CATALOG_PATH, CONTEXT_KEY, GREETING_KEYWORDS, GUEST_AREA_PATH, HANDOFF_KEYWORDS, HANDOFF_PHRASES, MENU_PATH, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS, SEND_RETRY } from './flows/botFlows.constant';
 import { createOrderTimeValidator } from './flows/orderActions';
 import { createGuestLimitValidator } from './flows/reservationActions';
 import { registerBotFlows } from './flows/registerBotFlows';
@@ -100,6 +100,7 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
       { keywords: LANGUAGE_CHOICE_KEYWORDS, target: `flow:${FLOW_KEY.LANGUAGE_CHANGED}` },
       { keywords: GREETING_KEYWORDS, target: 'restart' },
       { keywords: HANDOFF_KEYWORDS, target: 'handoff' },
+      { keywords: HANDOFF_PHRASES, target: 'handoff', match: 'word' },
       { keywords: CANCEL_KEYWORDS, target: 'cancel' },
       { keywords: BACK_KEYWORDS, target: 'back' },
     ],
@@ -134,7 +135,7 @@ function buildFlowRunner(params: CreateWhatsAppModuleParams): FlowRunnerConfig {
       ]);
       const name = (profileName ?? storedName)?.trim();
       const variables = {
-        tenantName: tenant.name, businessHoursText: describeBusinessHours(tenant.businessHours),
+        tenantName: tenant.name, companyName: tenant.name, assistantName: tenant.siteSettings.assistant?.name?.trim() || tenant.name, businessHoursText: describeBusinessHours(tenant.businessHours),
         catalogUrl, menuUrl: siteLink(MENU_PATH), guestAreaUrl: siteLink(GUEST_AREA_PATH),
         ...buildScheduleVariables({ locale: currentBotLocale(), timezone: tenant.timezone, entries: tenant.businessHours, exceptions: tenant.businessExceptions, now: (params.now ?? (() => new Date()))() }),
         contactName: name ?? '', contactFirstName: name?.split(/\s+/)[0] || NAMELESS_GREETING,

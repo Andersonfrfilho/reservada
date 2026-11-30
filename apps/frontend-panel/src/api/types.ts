@@ -157,7 +157,7 @@ export type FaqEntry = FaqInput & { id: string };
 export type BusinessHoursEntry = { weekday: number; opensAt: string; closesAt: string };
 export type BusinessException = { date: string; kind: 'closed' | 'special'; label: string; intervals: { opensAt: string; closesAt: string }[] };
 export type BusinessSchedule = { entries: BusinessHoursEntry[]; exceptions: BusinessException[] };
-export type SocialLinks = { instagram?: string; facebook?: string; tiktok?: string; youtube?: string; x?: string; linkedin?: string; whatsapp?: string };
+export type SocialLinks = { instagram?: string; facebook?: string; tiktok?: string; youtube?: string; x?: string; linkedin?: string; google?: string; whatsapp?: string };
 export type Announcement = {
   isEnabled: boolean;
   title: string;
@@ -196,6 +196,10 @@ export type EventSpacePresentation = {
   isVisitRequestEnabled?: boolean;
 };
 export type LodgingPresentation = { title: string };
+export type NewsPresentation = { title: string };
+export type GalleryPresentation = { title: string };
+export const PAYMENT_METHOD_KEYS = ['pix', 'debit', 'credit', 'cash', 'bank-transfer', 'boleto'] as const;
+export type PaymentMethodKey = (typeof PAYMENT_METHOD_KEYS)[number];
 export type SiteLocation = { latitude?: number; longitude?: number; mapsUrl?: string; routeUrl: string };
 export type SiteLocationInput = { mapsUrl: string; latitude: number | null; longitude: number | null };
 export type SiteSettings = {
@@ -212,6 +216,9 @@ export type SiteSettings = {
   stay?: StayPresentation;
   eventSpace?: EventSpacePresentation;
   lodging?: LodgingPresentation;
+  news?: NewsPresentation;
+  gallery?: GalleryPresentation;
+  paymentMethods?: PaymentMethodKey[];
   about?: AboutPage;
   menuNotice?: MenuNotice;
   tableBooking?: TableBookingSettings;

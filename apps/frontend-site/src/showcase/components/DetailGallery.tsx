@@ -16,7 +16,7 @@ function labelClass(label: string): string {
 }
 
 // the prototype galleryHtml: mosaic of five, "Ver as N fotos", lightbox.
-const PLACEHOLDER_ICON = { lodging: 'bed', event: 'party', restaurant: 'utensils' } as const;
+const PLACEHOLDER_ICON = { lodging: 'bed', event: 'glasses-toast', restaurant: 'utensils' } as const;
 
 export function DetailGallery({ photos, kind = 'lodging' }: { readonly photos: readonly OfferPhoto[]; readonly kind?: keyof typeof PLACEHOLDER_ICON }): ReactNode {
   const [openIndex, setOpenIndex] = useState<number | undefined>(undefined);

@@ -10,6 +10,7 @@ import { Icon } from '../showcase/components/Icon';
 import { NewsCard } from './NewsCard';
 import { NewsPagination } from './NewsPagination';
 import { NewsProvider } from './NewsProvider';
+import { useNewsLabel } from './useNewsLabel';
 import { getListHref } from './newsLinks';
 
 const FIRST_PAGE = 1;
@@ -51,13 +52,14 @@ export function NewsListPage(): ReactNode {
   const page = Math.max(FIRST_PAGE, Number(searchParams.get('page')) || FIRST_PAGE);
   const tag = searchParams.get('tag') ?? undefined;
   const siteName = useSiteName();
+  const newsLabel = useNewsLabel();
   useEffect(() => {
-    document.title = t('news.list.documentTitle', { siteName });
-  }, [siteName]);
+    document.title = t('news.list.documentTitle', { title: newsLabel, siteName });
+  }, [newsLabel, siteName]);
   return (
     <main className="catalog news-page" id="catalog">
       <Link className="detail-back" to="/"><Icon name="arrow-left" /><span>{t('news.list.backHome')}</span></Link>
-      <h1>{t('news.list.title')}</h1>
+      <h1>{newsLabel}</h1>
       <p className="news-lead">{t('news.list.lead')}</p>
       <NewsProvider><NewsList page={page} tag={tag} /></NewsProvider>
     </main>

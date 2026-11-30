@@ -109,6 +109,7 @@
 .showcase .footer-group-title { margin: 0; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
 .showcase .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; margin: 0; padding: 0; list-style: none; }
 .showcase .footer-link { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; text-decoration: none; }
+.showcase .footer-pay { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); }
 .showcase .footer-link:hover { color: var(--teal-dark); }
 .showcase .share-feedback { margin: 0; font-size: 0.88rem; color: var(--teal-dark); }
 .showcase .share-feedback:empty { display: none; }

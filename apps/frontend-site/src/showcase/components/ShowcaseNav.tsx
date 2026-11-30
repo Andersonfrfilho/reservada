@@ -7,6 +7,7 @@ import { BrandImage } from '../../components/BrandImage';
 import { ColorModeToggle } from '../../components/ColorModeToggle';
 import { LanguageSwitcher } from '../../i18n/LanguageSwitcher';
 import { t } from '../../i18n/messages';
+import { useHasNews, useNewsLabel } from '../../news/useNewsLabel';
 import { useActiveSectionId } from '../hooks/useActiveSectionId';
 import { useIsScrolled } from '../hooks/useIsScrolled';
 import { useScrollLock } from '../hooks/useScrollLock';
@@ -14,22 +15,13 @@ import { Icon } from './Icon';
 
 const SECTIONS = [
   { hash: '#hospedagem', icon: 'bed', labelKey: 'showcase.nav.lodging' },
+  { hash: '#eventos', icon: 'glasses-toast', labelKey: 'showcase.nav.events' },
   { hash: '#restaurante', icon: 'utensils', labelKey: 'showcase.nav.restaurant' },
-  { hash: '#eventos', icon: 'party', labelKey: 'showcase.nav.events' },
 ] as const;
-
-const VALUES_SECTION = { hash: '#sustentabilidade', icon: 'leaf', labelKey: 'showcase.nav.values' } as const;
 
 type NavLink = { readonly key: string; readonly to: { readonly pathname: string; readonly hash?: string }; readonly icon: string; readonly label: string; readonly sectionId?: string };
 
-// the prototype header; on the other pages the links go back to the landing sections.
-// On a phone only a few pills fit before scrolling: stays and events come first, the rest keep their order.
-const STRIP_PRIORITY = ['#hospedagem', '#eventos', '#restaurante'];
-
-function orderForStrip(links: readonly NavLink[]): NavLink[] {
-  const rank = (link: NavLink): number => { const index = STRIP_PRIORITY.indexOf(link.key); return index === -1 ? STRIP_PRIORITY.length : index; };
-  return [...links].sort((first, second) => rank(first) - rank(second));
-}
+// Same order everywhere (header, phone strip, sheet): stay, events, restaurant, our story, news; on the other pages the links go back to the landing sections.
 
 export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): ReactNode {
   const isScrolled = useIsScrolled();
@@ -37,12 +29,12 @@ export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): Rea
   const presentation = useSitePresentation();
   const { pathname } = useLocation();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const hasValues = presentation.values.length > 0;
-  const sections = isLanding && hasValues ? [...SECTIONS, VALUES_SECTION] : SECTIONS;
+  const newsLabel = useNewsLabel();
+  const hasNews = useHasNews();
   const links: NavLink[] = [
-    ...sections.map((section): NavLink => ({ key: section.hash, to: { pathname: '/', hash: section.hash }, icon: section.icon, label: t(section.labelKey), sectionId: section.hash.slice(1) })),
+    ...SECTIONS.map((section): NavLink => ({ key: section.hash, to: { pathname: '/', hash: section.hash }, icon: section.icon, label: t(section.labelKey), sectionId: section.hash.slice(1) })),
     ...(presentation.about.isEnabled ? [{ key: 'about', to: { pathname: '/nossa-historia' }, icon: 'leaf', label: presentation.about.title }] : []),
-    { key: 'news', to: { pathname: '/novidades' }, icon: 'sparkles', label: t('showcase.nav.news') },
+    ...(hasNews ? [{ key: 'news', to: { pathname: '/novidades' }, icon: 'sparkles', label: newsLabel }] : []),
   ];
   const sectionIds = links.flatMap((link) => (link.sectionId === undefined ? [] : [link.sectionId]));
   const activeSectionId = useActiveSectionId(sectionIds, isLanding);
@@ -78,7 +70,7 @@ export function ShowcaseNav({ isLanding }: { readonly isLanding: boolean }): Rea
         <button type="button" className="icon-button nav-menu-button" aria-label={t('showcase.nav.openMenu')} aria-expanded={isSheetOpen} aria-controls="nav-sheet" onClick={() => setIsSheetOpen(true)}>
           <span className="nav-burger" aria-hidden="true" />
         </button>
-        <nav className="nav-strip" aria-label={t('showcase.nav.shortcuts')} ref={stripRef}>{orderForStrip(links).map((link) => renderLink(link))}</nav>
+        <nav className="nav-strip" aria-label={t('showcase.nav.shortcuts')} ref={stripRef}>{links.map((link) => renderLink(link))}</nav>
       </header>
       {isSheetOpen && (
         <div className="nav-sheet" id="nav-sheet" role="dialog" aria-modal="true" aria-label={t('showcase.nav.menu')}>

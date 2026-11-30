@@ -2,7 +2,7 @@
 import { useEffect, type ReactNode } from 'react';
 
 import { ShowcaseState } from '../components/ShowcaseState';
-import { useSiteIdentity } from '../../context/SiteContext';
+import { useSiteIdentity, useSitePresentation } from '../../context/SiteContext';
 import { useShowcase } from '../ShowcaseContext';
 import { AvailabilitySection } from './landing/AvailabilitySection';
 import { EventsSection } from './landing/EventsSection';
@@ -16,6 +16,8 @@ import { RestaurantSection } from './landing/RestaurantSection';
 export function LandingPage(): ReactNode {
   const showcase = useShowcase();
   const { name, tagline } = useSiteIdentity();
+  // The values move to the end of "Nossa história" when that page is on; otherwise they stay here.
+  const isAboutEnabled = useSitePresentation().about.isEnabled;
   useEffect(() => {
     document.title = tagline === '' ? name : `${name} — ${tagline}`;
   }, [name, tagline]);
@@ -35,7 +37,7 @@ export function LandingPage(): ReactNode {
       <GallerySection />
       <PaymentSection />
       <LocationSection />
-      <ValuesSection />
+      {!isAboutEnabled && <ValuesSection />}
     </main>
   );
 }

@@ -23,6 +23,8 @@ import { TableSlotsEditor } from './site/TableSlotsEditor';
 import { EventSpaceEditor } from './site/EventSpaceEditor';
 import { StayEditor } from './site/StayEditor';
 import { ValuesEditor } from './site/ValuesEditor';
+import { PaymentMethodsEditor } from './site/PaymentMethodsEditor';
+import { SectionTitlesEditor } from './site/SectionTitlesEditor';
 import { HeroHighlightsEditor } from './site/HeroHighlightsEditor';
 import { PhotosEditor } from './site/PhotosEditor';
 import { SocialLinksEditor } from './site/social/SocialLinksEditor';
@@ -177,6 +179,8 @@ export function SitePage(): ReactNode {
               <MenuNoticeEditor value={settings.menuNotice} error={errors['menuNotice']} onChange={(menuNotice) => setSettings({ ...settings, menuNotice })} />
               <ValuesEditor value={settings.values} onChange={(values) => setSettings({ ...settings, values })} />
               <AboutEditor value={settings.about} error={errors['about']} onChange={(about) => setSettings({ ...settings, about })} />
+              <SectionTitlesEditor news={settings.news} gallery={settings.gallery} onChange={(next) => setSettings({ ...settings, ...next })} />
+              <PaymentMethodsEditor value={settings.paymentMethods} onChange={(paymentMethods) => setSettings({ ...settings, paymentMethods })} />
               <PhotosEditor onChange={() => setPhotosVersion((version) => version + 1)} />
               <SocialLinksEditor value={settings.socialLinks} errors={errors} onChange={(socialLinks) => setSettings({ ...settings, socialLinks })} />
               <section className="card">

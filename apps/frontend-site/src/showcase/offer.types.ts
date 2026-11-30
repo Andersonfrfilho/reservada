@@ -44,7 +44,7 @@ export type Offer = {
 // `label` is a getter: it is translated when a screen reads it, not when the module loads.
 export const CATALOG_TYPES = [
   { id: 'hospedagem', get label(): string { return t('catalog.types.lodging'); }, icon: 'bed', kind: 'lodging' },
-  { id: 'eventos', get label(): string { return t('catalog.types.events'); }, icon: 'party', kind: 'event' },
+  { id: 'eventos', get label(): string { return t('catalog.types.events'); }, icon: 'glasses-toast', kind: 'event' },
   { id: 'restaurante', get label(): string { return t('catalog.types.restaurant'); }, icon: 'utensils', kind: 'restaurant' },
 ] as const;
 

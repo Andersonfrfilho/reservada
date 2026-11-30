@@ -8,7 +8,7 @@
     "byAuthor": "作者：{author}",
     "tagsLabel": "按标签筛选",
     "notFound": "未找到该文章。",
-    "postsEmpty": "暂无已发布的文章。"
+    "postsEmpty": "暂时还没有动态，请稍后再来看看！"
   },
   "card": {
     "read": "阅读动态"
@@ -16,7 +16,7 @@
   "list": {
     "subject": "主题",
     "all": "全部",
-    "documentTitle": "最新动态——{siteName}",
+    "documentTitle": "{title}——{siteName}",
     "backHome": "返回首页",
     "title": "最新动态",
     "lead": "资讯、通知和小贴士，助您尽享住宿时光。"

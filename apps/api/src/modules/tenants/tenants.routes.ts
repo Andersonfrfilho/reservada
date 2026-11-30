@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import type { AppEnvironment } from '@/config/environment';
-import type { AmbientSoundSettings, SiteSettings } from '@/infra/database/schema';
+import { PAYMENT_METHOD_KEYS, type AmbientSoundSettings, type SiteSettings } from '@/infra/database/schema';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import type { PackagesService } from '@/modules/catalog/packages.service';
@@ -104,6 +104,9 @@ function fillDefaults<TSchema extends z.ZodTypeAny>(schema: TSchema, value: unkn
 }
 
 export const lodgingPresentationSchema = z.object({ title: z.string().trim().max(80).default('') });
+export const newsPresentationSchema = z.object({ title: z.string().trim().max(60).default('') });
+export const galleryPresentationSchema = z.object({ title: z.string().trim().max(80).default('') });
+export const paymentMethodsSchema = z.array(z.enum(PAYMENT_METHOD_KEYS)).max(PAYMENT_METHOD_KEYS.length).transform((keys) => [...new Set(keys)]);
 
 export const aboutPageSchema = z.object({
   isEnabled: z.boolean().default(false),
@@ -148,6 +151,9 @@ export const siteSettingsSchema = z.object({
   stay: staySchema.optional(),
   eventSpace: eventSpaceSchema.optional(),
   lodging: lodgingPresentationSchema.optional(),
+  news: newsPresentationSchema.optional(),
+  gallery: galleryPresentationSchema.optional(),
+  paymentMethods: paymentMethodsSchema.optional(),
   about: aboutPageSchema.optional(),
   menuNotice: menuNoticeSchema.optional(),
   tableBooking: tableSlotsSettingsSchema.optional(),
@@ -195,6 +201,9 @@ function publicPresentation(params: { readonly settings: SiteSettings; readonly 
     stay: fillDefaults(staySchema, settings.stay),
     eventSpace: fillDefaults(eventSpaceSchema, settings.eventSpace),
     lodging: fillDefaults(lodgingPresentationSchema, settings.lodging),
+    news: fillDefaults(newsPresentationSchema, settings.news),
+    gallery: fillDefaults(galleryPresentationSchema, settings.gallery),
+    paymentMethods: settings.paymentMethods ?? [],
     ambientSound: buildPublicAmbientSound({ settings: settings.ambientSound ?? ambientSoundSchema.parse({}), slug }),
     menuNotice: settings.menuNotice?.isEnabled === true ? settings.menuNotice : menuNoticeSchema.parse({}),
     tableBooking: { slots: settings.tableBooking?.slots ?? [], isPublicEnabled: isPublicTableBookingEnabled(settings) },
@@ -213,7 +222,10 @@ const publicHoursLimiter = createRateLimiter({ limit: 120, windowMs: 60_000 });
 const isoDateQuery = z.string().refine(isValidIsoDate, 'Data inválida');
 const publicHoursQuerySchema = z.object({ from: isoDateQuery.optional(), to: isoDateQuery.optional() });
 
+export type HasPublishedPosts = (tenantId: string) => Promise<boolean>;
+
 export type TenantsRoutesDependencies = {
+  readonly hasPublishedPosts?: HasPublishedPosts | undefined;
   readonly tenantsService: TenantsService;
   readonly packagesService: PackagesService;
   readonly sitePhotosService: SitePhotosService;
@@ -236,7 +248,7 @@ export function buildSiteConfigPayload(params: { readonly defaultTenantSlug: str
 }
 
 // Single source of GET /v1/public/:slug/site; the static handler writes the same object into the site's first byte.
-export async function buildPublicSitePayload(params: { readonly tenant: Tenant; readonly packagesService: PackagesService; readonly sitePhotosService: SitePhotosService; readonly publicEnvironment: PublicEnvironment; readonly lookup?: TranslationLookup }) {
+export async function buildPublicSitePayload(params: { readonly tenant: Tenant; readonly packagesService: PackagesService; readonly sitePhotosService: SitePhotosService; readonly publicEnvironment: PublicEnvironment; readonly lookup?: TranslationLookup; readonly hasPublishedPosts?: HasPublishedPosts }) {
   const { tenant, packagesService, sitePhotosService, publicEnvironment } = params;
   const lookup = params.lookup ?? PORTUGUESE_LOOKUP;
   const active = await packagesService.list({ tenantId: tenant.id, onlyActive: true });
@@ -245,9 +257,11 @@ export async function buildPublicSitePayload(params: { readonly tenant: Tenant; 
   })) });
   const { socialLinks, metaPixelId, googleTagId, googleTagManagerId = '', location, tagline = '', cityLabel = '', regionLabel = '' } = tenant.siteSettings;
   const presentation = publicPresentation({ settings: tenant.siteSettings, slug: tenant.slug });
+  // Without a way to count posts the link stays (never hide news by accident).
+  const hasPosts = params.hasPublishedPosts === undefined ? true : await params.hasPublishedPosts(tenant.id);
   const sitePhotos = await sitePhotosService.describe({ tenantId: tenant.id, slug: tenant.slug, settings: tenant.siteSettings });
   return lookup.translate({ entityType: 'site', entityKey: 'site', entity: {
-    name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), themePresets: buildPublicThemePresets({ presets: tenant.siteSettings.themePresets, isProduction: publicEnvironment === 'production', isEnabled: tenant.siteSettings.isThemeTesterEnabled }), socialLinks, metaPixelId, googleTagId, googleTagManagerId,
+    name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, news: { ...presentation.news, hasPosts }, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), themePresets: buildPublicThemePresets({ presets: tenant.siteSettings.themePresets, isProduction: publicEnvironment === 'production', isEnabled: tenant.siteSettings.isThemeTesterEnabled }), socialLinks, metaPixelId, googleTagId, googleTagManagerId,
     photos: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => photo.url)])),
     photoDetails: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => ({ altText: photo.altText, focalPoint: photo.focalPoint }))])),
     location: location === undefined ? null : { latitude: location.latitude ?? null, longitude: location.longitude ?? null, routeUrl: location.routeUrl },
@@ -257,7 +271,7 @@ export async function buildPublicSitePayload(params: { readonly tenant: Tenant; 
   } });
 }
 
-export function buildTenantsRoutes({ tenantsService, packagesService, sitePhotosService, defaultTenantSlug, appEnvironment, siteBasePath, publicBaseUrl, translations }: TenantsRoutesDependencies): RouteDefinition[] {
+export function buildTenantsRoutes({ hasPublishedPosts, tenantsService, packagesService, sitePhotosService, defaultTenantSlug, appEnvironment, siteBasePath, publicBaseUrl, translations }: TenantsRoutesDependencies): RouteDefinition[] {
   const permission = PERMISSION.SETTINGS_MANAGE;
   const publicEnvironment = toPublicEnvironment(appEnvironment);
   return [
@@ -320,7 +334,7 @@ export function buildTenantsRoutes({ tenantsService, packagesService, sitePhotos
       handler: async (context) => {
         const tenant = await tenantsService.findBySlug(context.params['slug'] ?? '');
         const lookup = await lookupForRequest({ translations, tenantId: tenant.id, url: context.url });
-        const body = JSON.stringify({ data: await buildPublicSitePayload({ tenant, packagesService, sitePhotosService, publicEnvironment, lookup }) });
+        const body = JSON.stringify({ data: await buildPublicSitePayload({ tenant, packagesService, sitePhotosService, publicEnvironment, lookup, ...(hasPublishedPosts ? { hasPublishedPosts } : {}) }) });
         return { response: new Response(body, { headers: {
           'content-type': 'application/json; charset=utf-8',
           'access-control-allow-origin': '*',

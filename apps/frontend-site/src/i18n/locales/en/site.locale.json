@@ -46,5 +46,14 @@
     "statusChip": "Current status of this reservation",
     "filterPill": "Filter the list by this type of offer",
     "activeChip": "Active filter: tap to remove"
+  },
+  "payment": {
+    "title": "Payment methods",
+    "pix": "Pix",
+    "debit": "Debit card",
+    "credit": "Credit card",
+    "cash": "Cash",
+    "bank-transfer": "Bank transfer",
+    "boleto": "Boleto (bank slip)"
   }
 }

@@ -8,7 +8,7 @@
     "byAuthor": "Por {author}",
     "tagsLabel": "Filtrar por tag",
     "notFound": "Post não encontrado.",
-    "postsEmpty": "Nenhum post publicado ainda."
+    "postsEmpty": "Ainda não temos novidades por aqui. Volte em breve!"
   },
   "card": {
     "read": "Ler novidade"
@@ -16,7 +16,7 @@
   "list": {
     "subject": "Assunto",
     "all": "Todos",
-    "documentTitle": "Novidades — {siteName}",
+    "documentTitle": "{title} — {siteName}",
     "backHome": "Voltar ao início",
     "title": "Novidades",
     "lead": "Notícias, avisos e dicas para aproveitar sua estadia."

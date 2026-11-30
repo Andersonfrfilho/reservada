@@ -8,7 +8,9 @@ import { ColorModeToggle } from '../../components/ColorModeToggle';
 import { LanguageSwitcher } from '../../i18n/LanguageSwitcher';
 import { t } from '../../i18n/messages';
 import { ShareButtons } from '../../components/ShareButtons';
+import { PaymentMethods } from '../../components/PaymentMethods';
 import { SocialLinks } from '../../components/SocialLinks';
+import { useHasNews, useNewsLabel } from '../../news/useNewsLabel';
 import { LegalLinks } from '../../legal/LegalLinks';
 import { AdaAttribution } from './AdaAttribution';
 import { Icon } from './Icon';
@@ -20,6 +22,8 @@ export function ShowcaseFooter({ isLanding }: { readonly isLanding: boolean }): 
   const isPostPage = useMatch('/novidades/:slug') !== null;
   const presentation = useSitePresentation();
   const { checkIn, checkOut } = presentation.stay;
+  const newsLabel = useNewsLabel();
+  const hasNews = useHasNews();
   return (
     <footer className="site-footer landing-footer">
       <BrandImage variant="logo" tone="footer" className="footer-logo" alt={t('showcase.footer.logoAlt', { name })} loading="lazy" />
@@ -27,12 +31,13 @@ export function ShowcaseFooter({ isLanding }: { readonly isLanding: boolean }): 
         {cityLabel !== '' && <li><Icon name="map-pin" />{cityLabel}</li>}
         {isLanding && checkIn !== '' && checkOut !== '' && <li><Icon name="clock" />{t('showcase.footer.stayTimes', { checkIn, checkOut })}</li>}
         {presentation.about.isEnabled && <li><Link to="/nossa-historia"><Icon name="leaf" />{presentation.about.title}</Link></li>}
-        <li><Link to="/novidades"><Icon name="sparkles" />{t('showcase.nav.news')}</Link></li>
+        {hasNews && <li><Link to="/novidades"><Icon name="sparkles" />{newsLabel}</Link></li>}
         <li><Link to="/conta"><Icon name="user" />{t('showcase.nav.account')}</Link></li>
       </ul>
+      <PaymentMethods />
       {state.status === 'ready' && <SocialLinks links={state.site.socialLinks} />}
-      <div className="footer-preferences"><LanguageSwitcher id="footer-language" /><ColorModeToggle /></div>
       {!isPostPage && <ShareButtons />}
+      <div className="footer-preferences"><LanguageSwitcher id="footer-language" /><ColorModeToggle /></div>
       <LegalLinks />
       <AdaAttribution />
     </footer>

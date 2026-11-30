@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 
 import { t } from '../i18n/messages';
 import { useSite, useSiteName, useSitePhotos, useSitePresentation } from '../context/SiteContext';
+import { ValuesSection } from '../showcase/pages/landing/LandingExtras';
 import { Icon } from '../showcase/components/Icon';
 
 import '@adatechnology/content-ui/styles.css';
@@ -21,6 +22,7 @@ export function AboutPage(): ReactNode {
   }, [about, siteName]);
   if (state.status !== 'ready') return <main className="catalog news-page news-post-page" id="catalog"><p className="news-state" role="status">{t('about.loading')}</p></main>;
   return (
+    <>
     <main className="catalog news-page news-post-page about-page" id="catalog">
       <Link className="detail-back" to="/"><Icon name="arrow-left" /><span>{t('about.home')}</span></Link>
       {about.isEnabled ? (
@@ -36,5 +38,7 @@ export function AboutPage(): ReactNode {
         <p className="news-state"><Icon name="sparkles" />{t('about.notPublished')}</p>
       )}
     </main>
+    {about.isEnabled && <ValuesSection />}
+    </>
   );
 }

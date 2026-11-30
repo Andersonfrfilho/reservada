@@ -8,7 +8,7 @@
     "byAuthor": "By {author}",
     "tagsLabel": "Filter by tag",
     "notFound": "Post not found.",
-    "postsEmpty": "No posts published yet."
+    "postsEmpty": "No news yet. Please check back soon!"
   },
   "card": {
     "read": "Read the news"
@@ -16,7 +16,7 @@
   "list": {
     "subject": "Topic",
     "all": "All",
-    "documentTitle": "News — {siteName}",
+    "documentTitle": "{title} — {siteName}",
     "backHome": "Back to home",
     "title": "News",
     "lead": "News, notices and tips to enjoy your stay."

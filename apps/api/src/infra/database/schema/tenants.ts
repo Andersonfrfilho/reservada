@@ -21,6 +21,7 @@ export type SocialLinks = {
   readonly youtube?: string | undefined;
   readonly x?: string | undefined;
   readonly linkedin?: string | undefined;
+  readonly google?: string | undefined;
   readonly whatsapp?: string | undefined;
 };
 
@@ -119,6 +120,14 @@ export type EventSpacePresentation = {
 // Title of the lodging list page (/produtos?tipo=hospedagem); empty keeps the product text.
 export type LodgingPresentation = { readonly title: string };
 
+// Section names the company chose; empty keeps the product text in the visitor's language.
+export type NewsPresentation = { readonly title: string };
+export type GalleryPresentation = { readonly title: string };
+
+// Keys of the fixed payment-method catalog (labels and icons live in the site); empty list hides the footer block.
+export const PAYMENT_METHOD_KEYS = ['pix', 'debit', 'credit', 'cash', 'bank-transfer', 'boleto'] as const;
+export type PaymentMethodKey = (typeof PAYMENT_METHOD_KEYS)[number];
+
 // "Nossa história" page of the site (spec 006): markdown body, edited in Painel > Site.
 export type AboutPage = { readonly isEnabled: boolean; readonly title: string; readonly summary: string; readonly body: string };
 
@@ -158,6 +167,9 @@ export type SiteSettings = {
   readonly stay?: StayPresentation | undefined;
   readonly eventSpace?: EventSpacePresentation | undefined;
   readonly lodging?: LodgingPresentation | undefined;
+  readonly news?: NewsPresentation | undefined;
+  readonly gallery?: GalleryPresentation | undefined;
+  readonly paymentMethods?: readonly PaymentMethodKey[] | undefined;
   readonly announcement: Announcement;
   readonly location?: SiteLocation | undefined;
   // Where the guest rates the stay; the review e-mail is sent only when it is set.

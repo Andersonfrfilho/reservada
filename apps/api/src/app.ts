@@ -228,6 +228,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const botTexts = new BotTextRenderer(notification);
   const catalog = createReservadaCatalogModule(database);
   const content = createReservadaContentModule({ database, environment });
+  const hasPublishedPosts = async (tenantId: string): Promise<boolean> => ((await content.useCases.listPublishedPosts.execute({ companyId: tenantId, page: 1, pageSize: 1 })).pagination.total > 0);
   const linkHub = createReservadaLinkHubModule(database);
   const exchangeRates = createReservadaExchangeRates({ database, providerName: environment.EXCHANGE_RATES_PROVIDER, ...(params.now ? { now: params.now } : {}) });
   const packagesService = new PackagesService(catalog);
@@ -376,7 +377,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildWelcomeStickerRoutes({ welcomeSticker }),
     ...buildOnCallRoutes({ onCall }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
-    ...buildTenantsRoutes({ tenantsService, packagesService, sitePhotosService, translations: translationsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL }),
+    ...buildTenantsRoutes({ hasPublishedPosts, tenantsService, packagesService, sitePhotosService, translations: translationsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL }),
     ...buildCompanyRoutes({ companyService, certificateService }),
     ...buildMediaRoutes({ tenantsService, mediaStore }),
     ...buildPhotosRoutes({ sitePhotosService }),
@@ -423,7 +424,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const loadSiteBootstrap = async (tenant: Tenant, locale: SiteLocale = 'pt-BR'): Promise<SiteBootstrap> => {
     const lookup = await lookupFor({ translations: translationsService, tenantId: tenant.id, locale });
     const [site, showcase] = await Promise.all([
-      buildPublicSitePayload({ tenant, packagesService, sitePhotosService, publicEnvironment: toPublicEnvironment(resolveAppEnvironment(environment)), lookup }),
+      buildPublicSitePayload({ tenant, packagesService, sitePhotosService, publicEnvironment: toPublicEnvironment(resolveAppEnvironment(environment)), lookup, hasPublishedPosts }),
       // The showcase only refines the first paint: without it the page still opens with the company identity.
       buildShowcasePayload({ tenant, dependencies: catalogDependencies, lookup }).catch(() => undefined),
     ]);

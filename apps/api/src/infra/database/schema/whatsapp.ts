@@ -19,6 +19,9 @@ export const whatsappInboundJobs = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
     takenUntil: timestamp('taken_until', { withTimezone: true }),
     lastError: text('last_error'),
+    // Times the job was picked up and when it first was: a retry can tell which replies its earlier run already sent.
+    claims: integer('claims').notNull().default(0),
+    firstTakenAt: timestamp('first_taken_at', { withTimezone: true }),
   },
   (table) => [
     index('whatsapp_inbound_jobs_run_at').on(table.runAt),

@@ -365,7 +365,8 @@ describe('security review regressions', () => {
     await sendInbound({ id: 'wamid.retry', text: 'menu' });
     await context.application.whatsapp.worker.drain();
     setLogSink(undefined);
-    expect(context.sent.length).toBe(before);
+    // The lost reply is not resent; the contact gets only the contingency text.
+    expect(context.sent.slice(before).map((message) => message.body)).toEqual(['Recebemos sua mensagem! Nossa equipe já foi avisada e responde em instantes.']);
     expect(lines.join('\n')).toContain('flow runner failed');
     const audit = dataOf<{ action: string; targetId: string | null; metadata: Record<string, unknown> }[]>(
       (await context.request({ method: 'GET', path: '/v1/audit', token: ownerToken })).body,
@@ -395,14 +396,15 @@ describe('security review regressions', () => {
 
   test('a send that keeps failing on the network exhausts the retries, records the attempts and calls the team', async () => {
     const phone = '5500977772222';
-    context.failures.connectionDrops = 99;
+    context.failures.connectionDrops = 3;
     const before = context.sent.length;
     await sendInbound({ id: 'wamid.retry-exhausts', text: 'menu', from: phone });
     await context.application.whatsapp.worker.drain();
-    const attempts = 99 - context.failures.connectionDrops;
+    const attempts = 3 - context.failures.connectionDrops;
     context.failures.connectionDrops = 0;
     expect(attempts).toBe(3);
-    expect(context.sent.slice(before).some((message) => message.to === phone)).toBe(false);
+    // The three tries of the reply failed; the contingency text is the only thing the contact got.
+    expect(context.sent.slice(before).filter((message) => message.to === phone).map((message) => message.body)).toEqual(['Recebemos sua mensagem! Nossa equipe já foi avisada e responde em instantes.']);
     const [session] = await database.select({ id: sessions.id, humanRequestedAt: sessions.humanRequestedAt }).from(sessions).where(eq(sessions.whatsappNumber, phone));
     expect(session?.humanRequestedAt).not.toBeNull();
     const audit = dataOf<{ action: string; targetId: string | null; metadata: Record<string, unknown> }[]>((await context.request({ method: 'GET', path: '/v1/audit', token: ownerToken })).body);

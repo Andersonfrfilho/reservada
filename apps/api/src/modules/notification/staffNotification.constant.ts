@@ -16,6 +16,7 @@ export const STAFF_NOTIFICATION_CATEGORY = {
   CERTIFICATE: 'certificate',
   PRIVACY: 'privacy',
   DELIVERY: 'delivery',
+  CONTINGENCY: 'contingency',
 } as const;
 export type StaffNotificationCategory = (typeof STAFF_NOTIFICATION_CATEGORY)[keyof typeof STAFF_NOTIFICATION_CATEGORY];
 
@@ -31,6 +32,7 @@ export const CATEGORY_PERMISSION: Readonly<Record<StaffNotificationCategory, Per
   certificate: PERMISSION.COMPANY_MANAGE,
   privacy: PERMISSION.CUSTOMERS_WRITE,
   delivery: PERMISSION.BOT_MANAGE,
+  contingency: PERMISSION.CONVERSATIONS_MANAGE,
 };
 
 export const PANEL_LINK = {

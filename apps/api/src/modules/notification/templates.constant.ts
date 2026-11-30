@@ -18,6 +18,7 @@ export function botTextVariable(key: BotTextKey): string {
 
 // These texts cite what the guest just did (dish, order code); the actions render them from the flow context.
 export const CONTEXT_BOT_TEXT_KEYS: readonly BotTextKey[] = [
+  'contingency_reply',
   'order_ask_quantity', 'order_confirmed', 'price_no_match', 'on_call_contact', 'reservation_confirmed', 'coupon_already_used',
   'date_confirm_checkin', 'date_confirm_checkout', 'date_confirm_event', 'date_confirm_order', 'date_confirm_table', 'date_holiday', 'date_commemorative', 'date_stay_nights',
   'menu_my_reservation_one', 'my_reschedule_intro', 'my_reschedule_too_late', 'my_reschedule_limit', 'my_reschedule_invalid', 'my_reschedule_done',

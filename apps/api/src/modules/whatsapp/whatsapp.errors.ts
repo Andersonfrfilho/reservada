@@ -47,3 +47,15 @@ export class InvalidFlowGraphPayloadError extends DomainError {
     super({ code: ERROR_CODES.INVALID_FLOW_GRAPH, message, status: 422 });
   }
 }
+
+export class OutboundMessageNotFailedError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.OUTBOUND_MESSAGE_NOT_FAILED, message: 'Só dá para reenviar uma mensagem que não foi enviada', status: 409 });
+  }
+}
+
+export class IdempotencyKeyReusedError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.IDEMPOTENCY_KEY_REUSED, message: 'Esta chave de envio já foi usada em outra conversa', status: 409 });
+  }
+}

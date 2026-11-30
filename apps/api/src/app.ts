@@ -39,6 +39,7 @@ import { buildExchangeRatesRoutes } from '@/modules/exchangeRates/exchangeRates.
 import { createReservadaExchangeRates } from '@/modules/exchangeRates/exchangeRatesModule';
 import { buildLinkHubHttp, createReservadaLinkHubModule } from '@/modules/linkHub/linkHubModule';
 import { buildCustomerActivityRoutes } from '@/modules/customers/customerActivity.routes';
+import { readQueueHealth } from '@/modules/whatsapp/resilience/queueHealth';
 import { buildWhatsAppConnectionRoutes } from '@/modules/whatsapp/whatsappConnection.routes';
 import { buildWhatsAppDocumentsRoutes } from '@/modules/whatsapp/whatsappDocuments.routes';
 import { buildCustomerRecordRoutes } from '@/modules/customers/customerRecord.routes';
@@ -261,7 +262,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const inboundActivation: { current: GuestActivationBot | undefined } = { current: undefined };
   const whatsapp = createWhatsAppModule({
     interceptInbound: async (inbound) => (await inboundActivation.current?.handle(inbound)) ?? false,
-    environment, database, realtimeHub, tenantsService, contactsRepository, botTexts, now: params.now, graphBaseUrl: params.graphBaseUrl,
+    environment, database, realtimeHub, tenantsService, contactsRepository, botTexts, notifyStaff: staffNotifier.notifyStaff, now: params.now, graphBaseUrl: params.graphBaseUrl,
     onHumanRequested: ({ companyId, conversationId, occurredAt }) => staffNotifier.notifyStaff({
       tenantId: companyId, category: STAFF_NOTIFICATION_CATEGORY.HANDOFF, title: 'Conversa pedindo atendente',
       message: 'Um contato quer falar com uma pessoa.', link: PANEL_LINK.CONVERSATION(conversationId),
@@ -400,7 +401,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildGuestsRoutes({ suggestions, campaigns, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
-  routes.push(...buildSystemRoutes({ routes, isProduction: resolveAppEnvironment(environment) === 'production' }));
+  routes.push(...buildSystemRoutes({ routes, database, isProduction: resolveAppEnvironment(environment) === 'production' }));
 
   const router = createRouter({
     routes,
@@ -453,11 +454,15 @@ function combineModuleHttp(routers: readonly ModuleHttp[]): ModuleHttp {
   };
 }
 
-function buildSystemRoutes(params: { readonly routes: readonly RouteDefinition[]; readonly isProduction: boolean }): RouteDefinition[] {
+function buildSystemRoutes(params: { readonly routes: readonly RouteDefinition[]; readonly database: Database; readonly isProduction: boolean }): RouteDefinition[] {
   const system: RouteDefinition[] = [
     defineRoute({
       method: 'GET', path: '/v1/health', auth: ROUTE_AUTH.PUBLIC, tag: 'Sistema', summary: 'Saúde do serviço',
-      handler: async () => ({ data: { status: 'ok' } }),
+      // 503 while the WhatsApp queue is stale (an inbound job or a customer message waiting for more than 5 minutes): the uptime monitor alerts.
+      handler: async () => {
+        const queue = await readQueueHealth(params.database);
+        return { status: queue.isStale ? 503 : 200, data: { status: queue.isStale ? 'degraded' : 'ok', queue } };
+      },
     }),
   ];
   if (params.isProduction) return system;

@@ -51,6 +51,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Posso te ajudar em mais alguma coisa? 💚',
     placeholders: [],
   },
+  contingency_reply: {
+    label: 'Resposta de contingência',
+    description: 'Enviada quando o robô não conseguiu responder uma mensagem; a conversa passa para a equipe.',
+    defaultBody: 'Recebemos sua mensagem! Nossa equipe já foi avisada e responde em instantes.',
+    placeholders: [],
+  },
   human_in_hours: {
     label: 'Atendente (no horário)',
     description: 'Quando a pessoa pede atendente dentro do horário de atendimento.',

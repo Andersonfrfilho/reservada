@@ -14,6 +14,14 @@ const MAXIMUM_PAGE = 200;
 // The conversations-ui sends `before` as a timestamp in milliseconds; ISO is accepted too.
 const beforeSchema = z.union([z.string().datetime(), z.string().regex(/^\d{10,}$/).transform((milliseconds) => new Date(Number(milliseconds)).toISOString())]);
 
+const idempotencyKeySchema = z.string().trim().min(8).max(100);
+const IDEMPOTENCY_HEADER = 'idempotency-key';
+
+function idempotencyKeyOf(request: Request): string | undefined {
+  const parsed = idempotencyKeySchema.safeParse(request.headers.get(IDEMPOTENCY_HEADER) ?? undefined);
+  return parsed.success ? parsed.data : undefined;
+}
+
 export type ConversationsRoutesDependencies = {
   readonly conversationsService: ConversationsService;
   readonly realtimeHub: RealtimeHub;
@@ -55,10 +63,20 @@ export function buildConversationsRoutes({ conversationsService, realtimeHub }: 
     }),
     defineRoute({
       method: 'POST', path: '/v1/conversations/:id/messages', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Responder pelo WhatsApp',
-      bodySchema: z.object({ text: z.string().trim().min(1, 'Escreva a mensagem').max(1000) }),
+      // `clientMessageId` (or the `Idempotency-Key` header) is chosen per reply by the client: a repeated POST answers 200 with the same message, never a second send.
+      bodySchema: z.object({ text: z.string().trim().min(1, 'Escreva a mensagem').max(1000), clientMessageId: idempotencyKeySchema.optional() }),
+      handler: async (context) => {
+        const result = await conversationsService.sendStaffMessage({
+          ...actorOf(context), conversationId: conversationId(context.params), text: context.body.text,
+          idempotencyKey: context.body.clientMessageId ?? idempotencyKeyOf(context.request),
+        });
+        return { status: result.isNew ? 201 : 200, data: result.message };
+      },
+    }),
+    defineRoute({
+      method: 'POST', path: '/v1/conversations/:id/messages/:messageId/resend', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Reenviar uma resposta que não foi enviada',
       handler: async (context) => ({
-        status: 201,
-        data: await conversationsService.sendStaffMessage({ ...actorOf(context), conversationId: conversationId(context.params), text: context.body.text }),
+        data: await conversationsService.resendStaffMessage({ ...actorOf(context), conversationId: conversationId(context.params), messageId: context.params['messageId'] ?? '' }),
       }),
     }),
     defineRoute({

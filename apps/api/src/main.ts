@@ -123,6 +123,9 @@ if (environment.NODE_ENV === 'production' && environment.TRUSTED_PROXY_HEADER ==
 
 if (isRunningBackground) {
   application.whatsapp.worker.start();
+  // Panel replies waiting for a retry, and the loop that answers any customer left waiting (one instance at a time, by advisory lock).
+  application.whatsapp.outbound.start();
+  application.whatsapp.watchdog.start();
   application.mailJobs.start();
   // Sends the durable delivery queue and runs the module's schedules (one instance at a time, by advisory lock).
   application.notificationRuntime.start();
@@ -141,6 +144,8 @@ async function shutdown(signal: string): Promise<void> {
   application.mailJobs.stop();
   await application.notificationRuntime.stop();
   application.whatsapp.worker.stop();
+  application.whatsapp.outbound.stop();
+  application.whatsapp.watchdog.stop();
   await server.stop();
   await flushErrorTracking();
   await closeDatabase();

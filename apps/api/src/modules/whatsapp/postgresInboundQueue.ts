@@ -9,7 +9,8 @@ import { createLogger } from '@/shared/logging/logger';
 import { purgeExpiredNonces } from './postgresNonceStore';
 
 const logger = createLogger('whatsapp.inbound-worker');
-const MAXIMUM_ATTEMPTS = 8;
+export const INBOUND_MAXIMUM_ATTEMPTS = 8;
+const MAXIMUM_ATTEMPTS = INBOUND_MAXIMUM_ATTEMPTS;
 const LEASE_SECONDS = 120;
 const IDLE_WAIT_MS = 1_000;
 const MAINTENANCE_INTERVAL_MS = 60 * 60 * 1_000;
@@ -37,12 +38,12 @@ export function createPostgresInboundQueue(database: Database): InboundDispatchQ
   };
 }
 
-type ClaimedJob = { readonly job_id: string; readonly payload: InboundDispatchJob; readonly attempts: number };
+type ClaimedJob = { readonly job_id: string; readonly payload: InboundDispatchJob; readonly attempts: number; readonly claims: number; readonly first_taken_at: string };
 
 async function claimNextJob(database: Database): Promise<ClaimedJob | undefined> {
   const rows = await database.execute(sql`
     UPDATE whatsapp_inbound_jobs AS job
-    SET taken_until = now() + make_interval(secs => ${LEASE_SECONDS})
+    SET taken_until = now() + make_interval(secs => ${LEASE_SECONDS}), claims = job.claims + 1, first_taken_at = COALESCE(job.first_taken_at, now())
     WHERE job.job_id = (
       SELECT candidate.job_id FROM whatsapp_inbound_jobs AS candidate
       WHERE candidate.run_at <= now()
@@ -58,13 +59,17 @@ async function claimNextJob(database: Database): Promise<ClaimedJob | undefined>
       LIMIT 1
       FOR UPDATE SKIP LOCKED
     )
-    RETURNING job.job_id, job.payload, job.attempts`);
+    RETURNING job.job_id, job.payload, job.attempts, job.claims, job.first_taken_at::text AS first_taken_at`);
   return rows[0] as ClaimedJob | undefined;
 }
 
 export type InboundWorkerParams = {
   readonly database: Database;
   readonly process: (job: InboundDispatchJob) => Promise<void>;
+  // Runs when a job gave up: the customer's message stays unanswered, so the caller replies and calls the team.
+  readonly onExhausted?: ((job: InboundDispatchJob) => Promise<void>) | undefined;
+  // True when the reply to this customer message already went out since `since` (an earlier run of the same job).
+  readonly hasReplied?: ((params: { readonly job: InboundDispatchJob; readonly since: string }) => Promise<boolean>) | undefined;
 };
 
 // One loop (never setInterval): a tick only starts after the previous one ended.
@@ -78,6 +83,11 @@ export class InboundWorker {
   async processNext(): Promise<boolean> {
     const row = await claimNextJob(this.params.database);
     if (!row) return false;
+    if (await this.wasAlreadyReplied(row)) {
+      logger.warn('inbound job already replied by an earlier run, skipped', { kind: row.payload.kind, claims: row.claims });
+      await this.params.database.execute(sql`DELETE FROM whatsapp_inbound_jobs WHERE job_id = ${row.job_id}`);
+      return true;
+    }
     try {
       await this.params.process(row.payload);
       await this.params.database.execute(sql`DELETE FROM whatsapp_inbound_jobs WHERE job_id = ${row.job_id}`);
@@ -86,6 +96,7 @@ export class InboundWorker {
       logger.error('inbound job failed', { attempts, error: describeError(error) });
       // The contact's message stays unanswered from here on: this is the line an alert should catch.
       if (attempts >= MAXIMUM_ATTEMPTS) logger.error('inbound job exhausted its attempts', { kind: row.payload.kind, attempts });
+      if (attempts >= MAXIMUM_ATTEMPTS) await this.notifyExhausted(row.payload);
       await this.params.database.execute(sql`
         UPDATE whatsapp_inbound_jobs
         SET attempts = attempts + 1, taken_until = NULL,
@@ -94,6 +105,16 @@ export class InboundWorker {
         WHERE job_id = ${row.job_id}`);
     }
     return true;
+  }
+
+  // The job died after sending (worker killed before the delete) and is back: the customer must not get the same answer twice.
+  private async wasAlreadyReplied(row: ClaimedJob): Promise<boolean> {
+    if (row.claims <= 1 || row.payload.kind !== 'message' || !this.params.hasReplied) return false;
+    return this.params.hasReplied({ job: row.payload, since: row.first_taken_at }).catch(() => false);
+  }
+
+  private async notifyExhausted(job: InboundDispatchJob): Promise<void> {
+    await this.params.onExhausted?.(job).catch((error: unknown) => logger.error('exhausted job follow-up failed', { error: describeError(error) }));
   }
 
   // Expired anti-replay nonces, claim links expired for a month, and jobs that gave up more than a week ago; neither is read again.

@@ -18,6 +18,10 @@ export const AUDIT_ACTION = {
   CONVERSATION_TAKEN_OVER: 'conversation.taken_over',
   CONVERSATION_RELEASED: 'conversation.released',
   BOT_REPLY_FAILED: 'bot.reply_failed',
+  // The customer got the contingency text and the conversation went to the team; metadata carries the reason only.
+  CONVERSATION_CONTINGENCY: 'conversation.contingency',
+  // A panel reply sent again by hand (never the text).
+  CONVERSATION_MESSAGE_RESENT: 'conversation.message_resent',
   RESERVATION_CREATED: 'reservation.created',
   RESERVATION_UPDATED: 'reservation.updated',
   RESERVATION_STATUS_CHANGED: 'reservation.status_changed',

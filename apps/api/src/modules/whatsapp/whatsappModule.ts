@@ -12,6 +12,7 @@ import type { BotTextKey } from '@/modules/bot/shared/botTexts.constant';
 import { describeBusinessHours, toModuleBusinessHours } from '@/modules/bot/shared/businessHours';
 import { buildScheduleVariables } from '@/modules/bot/shared/businessHoursSummary';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
+import type { NotifyStaff } from '@/modules/notification/staffNotifier';
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import { joinSitePath } from '@/modules/site/sitePath';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
@@ -19,6 +20,11 @@ import { dateTextToSlashForm } from '@/shared/time/dateText';
 import { BUSINESS_TIME_ZONE } from '@/shared/time/dates';
 
 import { createPostgresInboundQueue, InboundWorker } from './postgresInboundQueue';
+import { CONTINGENCY_REASON } from './resilience/contingencyReply.constant';
+import { ContingencyReplyService } from './resilience/contingencyReply.service';
+import { findRepliedSince } from './resilience/inboundReplyMarker';
+import { StaffOutboundQueue } from './resilience/staffOutboundQueue';
+import { UnansweredWatchdog } from './resilience/unansweredWatchdog';
 import { createPostgresNonceStore } from './postgresNonceStore';
 import { restoreSimulatorMimeType } from './simulatorMime';
 import { PostgresMediaStorage } from './postgresMediaStorage';
@@ -61,6 +67,10 @@ const NAMELESS_GREETING = 'tudo bem';
 export type WhatsAppModule = {
   readonly module: MetaWhatsAppModule;
   readonly worker: InboundWorker;
+  // Contingency reply, the unanswered-conversation loop and the durable queue of panel replies (all started by the worker role).
+  readonly contingency: ContingencyReplyService;
+  readonly watchdog: UnansweredWatchdog;
+  readonly outbound: StaffOutboundQueue;
   // WHATSAPP_MODE=simulator: no real channel at all (no webhook, nothing leaves for Meta).
   readonly isSimulator: boolean;
   // Present only where the staff test simulator is mounted (never in production); in meta mode it is a second module with its own per-boot secret.
@@ -78,6 +88,7 @@ export type CreateWhatsAppModuleParams = {
   readonly tenantsService: TenantsService;
   readonly contactsRepository: ContactsRepository;
   readonly botTexts: BotTextRenderer;
+  readonly notifyStaff: NotifyStaff;
   readonly services: Omit<BotFlowServices, 'database' | 'realtimeHub' | 'contactsRepository' | 'botTexts' | 'now' | 'siteUrl' | 'tenantsService'>;
   readonly now?: (() => Date) | undefined;
   readonly graphBaseUrl?: string | undefined;
@@ -177,6 +188,7 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
   const { database } = params;
   const config = buildConfig(params);
   let createdModule: MetaWhatsAppModule | undefined;
+  const contingency = new ContingencyReplyService({ database, getModule: () => createdModule, botTexts: params.botTexts, notifyStaff: params.notifyStaff });
   const mediaStorage = new PostgresMediaStorage(database, config.appSecret);
   const isSimulator = params.environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR;
   const isSimulatorMounted = isSimulatorAvailable(params.environment);
@@ -195,6 +207,7 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
       database, contactsRepository: params.contactsRepository,
       renderYearOnlyDateReply: ({ companyId }) => params.botTexts.renderBotText({ tenantId: companyId, key: 'date_year_only', variables: {} }),
       requestHuman: async (request) => { await createdModule?.conversations.requestHuman.execute(request); },
+      replyContingency: (request) => contingency.replyOnce({ ...request, reason: CONTINGENCY_REASON.FLOW_ERROR }).then(() => undefined),
       ...(params.onHumanRequested ? { onHumanRequested: params.onHumanRequested } : {}),
       ...(params.interceptInbound ? { interceptInbound: params.interceptInbound } : {}),
       messenger: {
@@ -212,11 +225,21 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
   registerBotFlows({
     module, services: { ...params.services, database, realtimeHub: params.realtimeHub, contactsRepository: params.contactsRepository, botTexts: params.botTexts, now: params.now ?? (() => new Date()), siteUrl: buildSiteUrl(params.environment), tenantsService: params.tenantsService },
   });
-  const worker = new InboundWorker({ database, process: (job) => runWithBotLocale(async () => {
-    const dates = await splitStayDatesAnswer({ database, job });
-    return runWithPendingCheckOut({ checkOut: dates.checkOut, run: () => module.webhook.processInboundDispatch.execute(withDateAnswerNormalized(dates.job)) });
-  }) });
-  return { module, worker, isSimulator, simulator: buildSimulatorIngress({ params, moduleParts, mainModule: module, config, isSimulatorMounted }), mediaStorage, appSecret: config.appSecret };
+  const worker = new InboundWorker({
+    database,
+    process: (job) => runWithBotLocale(async () => {
+      const dates = await splitStayDatesAnswer({ database, job });
+      return runWithPendingCheckOut({ checkOut: dates.checkOut, run: () => module.webhook.processInboundDispatch.execute(withDateAnswerNormalized(dates.job)) });
+    }),
+    hasReplied: ({ job, since }) => findRepliedSince({ database, job, since }),
+    onExhausted: async (job) => {
+      const whatsappNumber = job.kind === 'message' ? job.message.from : job.whatsappNumber;
+      await contingency.replyOnce({ companyId: job.companyId, whatsappNumber, reason: CONTINGENCY_REASON.JOB_EXHAUSTED });
+    },
+  });
+  const watchdog = new UnansweredWatchdog({ database, contingency });
+  const outbound = new StaffOutboundQueue({ database, getModule: () => createdModule, notifyStaff: params.notifyStaff });
+  return { module, worker, contingency, watchdog, outbound, isSimulator, simulator: buildSimulatorIngress({ params, moduleParts, mainModule: module, config, isSimulatorMounted }), mediaStorage, appSecret: config.appSecret };
 }
 
 // Meta mode keeps its own secret; the simulator signs with a separate module that only receives (the worker of the main module processes the queue).

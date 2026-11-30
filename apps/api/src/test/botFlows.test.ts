@@ -334,7 +334,8 @@ describe('M1 a failure after the reservation was created', () => {
     await chat.tap('skip');
     await chat.tap('no');
     context.failures.remaining = 1;
-    expect(await chat.tap('confirm')).toHaveLength(0);
+    // The confirmation was lost: the contact gets only the contingency text.
+    expect((await chat.tap('confirm')).map((message) => message.body)).toEqual(['Recebemos sua mensagem! Nossa equipe já foi avisada e responde em instantes.']);
     expect(await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone))).toHaveLength(1);
     // The module marks the message as handled before running the flow, so the job is done and a forced retry has nothing to run.
     expect(await database.execute(sql`SELECT 1 FROM whatsapp_inbound_jobs`)).toHaveLength(0);

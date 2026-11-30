@@ -57,6 +57,8 @@ export type WhatsAppHooksDependencies = {
   readonly contactsRepository: ContactsRepository;
   // The module is built after its hooks, so the queue action is handed over lazily.
   readonly requestHuman: (params: { readonly companyId: string; readonly whatsappNumber: string }) => Promise<void>;
+  // The robot lost the reply: the customer gets the contingency text and the team is called (once per customer message).
+  readonly replyContingency: (params: { readonly companyId: string; readonly whatsappNumber: string }) => Promise<void>;
   // The contact (or the flow) asked for a person: the team is told with the conversation id, never the number.
   readonly onHumanRequested?: (params: { readonly companyId: string; readonly conversationId: string; readonly occurredAt: Date }) => Promise<void>;
   // Runs before the bot: answers phone confirmations and the "foi você?" prompt itself (true = handled, the flow must not run).
@@ -83,6 +85,7 @@ export function createWhatsAppHooks(dependencies: WhatsAppHooksDependencies): Me
       targetKind: 'conversation', targetId: session?.id, metadata: { stage: details.stage, flowKey: details.flowKey, nodeId: details.nodeId, ...(details.send ?? {}) },
     });
     if (details.stage !== 'handoff') await dependencies.requestHuman({ companyId: details.companyId, whatsappNumber: details.whatsappNumber });
+    await dependencies.replyContingency({ companyId: details.companyId, whatsappNumber: details.whatsappNumber });
   }
 
   async function announceHumanRequest(change: ConversationModeChange): Promise<void> {

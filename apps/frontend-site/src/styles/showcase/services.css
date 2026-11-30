@@ -23,9 +23,10 @@
 .showcase .location-card { display: grid; gap: 14px; padding: 22px; border-radius: 20px; background: var(--surface, #fff); border: 1px solid var(--line); }
 .showcase .location-card h3 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--teal-deep); }
 .showcase .location-card > p { margin: 0; color: var(--ink-soft); }
-.showcase .location-map { display: grid; gap: 10px; }
-.showcase .location-map-frame { width: 100%; aspect-ratio: 16 / 9; min-height: 240px; border: 1px solid var(--line); border-radius: 16px; background: var(--teal-tint); }
-.showcase .location-map-placeholder { display: grid; place-items: center; align-content: center; gap: 6px; width: 100%; aspect-ratio: 16 / 9; min-height: 200px; padding: 16px; border: 1.5px dashed var(--line); border-radius: 16px; background: var(--teal-tint); color: var(--teal-deep); font: inherit; font-weight: 700; cursor: pointer; text-align: center; }
+.showcase .location-map { display: grid; gap: 10px; max-width: 720px; }
+@media (max-width: 640px) { .showcase .location-map-frame { height: 220px; } }
+.showcase .location-map-frame { width: 100%; height: 280px; border: 1px solid var(--line); border-radius: 16px; background: var(--teal-tint); }
+.showcase .location-map-placeholder { display: grid; place-items: center; align-content: center; gap: 6px; width: 100%; min-height: 120px; padding: 16px; border: 1.5px dashed var(--line); border-radius: 16px; background: var(--teal-tint); color: var(--teal-deep); font: inherit; font-weight: 700; cursor: pointer; text-align: center; }
 .showcase .location-map-placeholder .icon { width: 28px; height: 28px; }
 .showcase .location-map-placeholder small { max-width: 32ch; font-weight: 400; color: var(--ink-soft); }
 .showcase .location-map-placeholder:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 2px; }

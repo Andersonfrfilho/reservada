@@ -437,7 +437,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     const config = buildSiteConfigPayload({ defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL, sentryBrowserDsn: environment.SENTRY_BROWSER_DSN });
     return { config, site, ...(showcase ? { showcase } : {}) };
   };
-  const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });
+  const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production' });
   return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 

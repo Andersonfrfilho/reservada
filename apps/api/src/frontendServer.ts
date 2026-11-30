@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { FRONTEND_CONTEXT_PATH } from '@/infra/http/frontendContext';
 import type { SiteBootstrap } from '@/infra/http/siteBootstrap';
 import type { SiteThemeStyles } from '@/infra/http/siteThemeInjection';
+import { ROBOTS_TXT_PATH, serveRobotsTxt, withNoindexHeader } from '@/infra/http/searchIndexing';
 import { createStaticHandler } from '@/infra/http/staticFiles';
 import type { LegalDocument } from '@/modules/legal/legalPageDocument';
 import type { TenantMedia } from '@/modules/media/tenantMedia.store';
@@ -44,6 +45,7 @@ initErrorTracking({ dsn: frontendEnvironment.SENTRY_DSN, environment: frontendEn
 const logger = createLogger(`frontend-${frontendEnvironment.FRONTEND_ROLE}`);
 const apiBase = frontendEnvironment.API_INTERNAL_URL.replace(/\/$/, '');
 const isPanel = frontendEnvironment.FRONTEND_ROLE === FRONTEND_ROLE.PANEL;
+const isIndexable = frontendEnvironment.APP_ENV === 'production';
 const sitemapPath = `${frontendEnvironment.SITE_BASE_PATH === DEFAULT_SITE_BASE_PATH ? '' : frontendEnvironment.SITE_BASE_PATH}/sitemap.xml`;
 
 async function fetchContext<TValue>(path: string): Promise<TValue | undefined> {
@@ -115,8 +117,15 @@ function redirectToPanel(url: URL): Response | undefined {
 }
 
 async function handle(request: Request): Promise<Response> {
+  const response = await route(request);
+  return isIndexable ? response : withNoindexHeader(response);
+}
+
+async function route(request: Request): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === '/health') return Response.json({ data: { status: 'ok' } });
+  // The panel is never a search result, in any environment.
+  if (isPanel && url.pathname === ROBOTS_TXT_PATH) return serveRobotsTxt({ isIndexable: false });
   if (isApiPath(url.pathname)) return forwardToApi(request);
   if (isPanel) {
     if (url.pathname === '/') return Response.redirect(`${PANEL_PREFIX}/`, 302);

@@ -16,11 +16,14 @@ export function createSitemapHandler(params: {
   readonly defaultTenantSlug: string;
   readonly publicBaseUrl: string;
   readonly siteBasePath: string;
+  // Outside production the sitemap does not exist, so no search engine learns the non-production addresses.
+  readonly isIndexable: boolean;
 }): (request: Request) => Promise<Response | undefined> {
   const baseUrl = params.publicBaseUrl.replace(/\/$/, '');
   const sitemapPath = buildLocalePath({ basePath: params.siteBasePath, locale: 'pt-BR', path: '/sitemap.xml' });
   return async (request) => {
     if (request.method !== 'GET' || new URL(request.url).pathname !== sitemapPath) return undefined;
+    if (!params.isIndexable) return new Response('Not found', { status: 404 });
     const tenant = await params.tenantsService.findBySlugOrUndefined(params.defaultTenantSlug);
     const listEntries = params.content.useCases.listSitemapEntries;
     const posts = tenant && listEntries ? await listEntries.execute({ companyId: tenant.id }) : [];

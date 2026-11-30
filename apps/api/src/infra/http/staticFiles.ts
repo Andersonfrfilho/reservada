@@ -11,6 +11,7 @@ import { splitLocalePath, type SiteLocale } from '@/shared/i18n/siteLocales';
 import { isEnvironmentFaviconFile, renderEnvironmentFavicon, type EnvironmentFaviconFile } from './environmentFavicon';
 import { withSiteBootstrap, type SiteBootstrap } from './siteBootstrap';
 import { buildCjkThemeCss, CJK_THEME_CSS_FILE, withLocaleHead } from './siteLocaleHead';
+import { ROBOTS_TXT_PATH, serveRobotsTxt, buildSitemapUrl, withNoindexMeta } from './searchIndexing';
 import { THEME_CSS_FILE, themeStylesVersion, withSiteTheme, type SiteThemeStyles } from './siteThemeInjection';
 import { PANEL_CONTENT_SECURITY_POLICY, SECURITY_HEADERS, SITE_CONTENT_SECURITY_POLICY } from './securityHeaders.constant';
 
@@ -34,6 +35,7 @@ export type StaticHandlerParams = {
   // The company's own tab icon, when it uploaded one; without it the product's default favicon is served.
   readonly loadTenantFavicon?: () => Promise<TenantMedia | undefined>;
   // Outside production the tab icon gets the 🚧 variant (favicon-staging.svg and friends); in production those paths do not exist.
+  // The same flag keeps the site out of search engines: robots.txt disallows everything and the HTML carries noindex.
   readonly isEnvironmentMarked?: boolean;
   // Text of a legal page (privacy, terms, data deletion) or the menu head, for a site path without the slash and the language prefix.
   readonly loadLegalDocument?: (path: string, locale: SiteLocale) => Promise<LegalDocument | undefined>;
@@ -58,6 +60,9 @@ export function createStaticHandler(params: StaticHandlerParams): (request: Requ
     if (request.method !== 'GET' && request.method !== 'HEAD') return undefined;
     const url = new URL(request.url);
     const { pathname } = url;
+    if (pathname === ROBOTS_TXT_PATH) {
+      return serveRobotsTxt({ isIndexable: params.isEnvironmentMarked !== true, sitemapUrl: buildSitemapUrl({ request, sitemapPath: `${isSiteAtRoot ? '' : siteBasePath}/sitemap.xml` }) });
+    }
     const legacyRedirect = redirectLegacySitePath({ url, siteBasePath });
     if (legacyRedirect) return legacyRedirect;
     if (pathname === '/' && !isSiteAtRoot) return Response.redirect(`${siteBasePath}/`, 302);
@@ -120,14 +125,14 @@ async function serveFromMount(params: { readonly mount: StaticMount; readonly pa
   ]);
   return serveSiteIndex({
     path: index, siteBasePath: mount.siteBasePath, csp: mount.contentSecurityPolicy, legal, styles, bootstrap, isLanding: pagePath === '/',
-    isPresetTestingEnabled: params.isEnvironmentMarked === true, locale: page.locale, pagePath, publicBaseUrl: params.publicBaseUrl,
+    isPresetTestingEnabled: params.isEnvironmentMarked === true, isNoindex: params.isEnvironmentMarked === true, locale: page.locale, pagePath, publicBaseUrl: params.publicBaseUrl,
   });
 }
 
 // The bundle is built with base '/', so the deploy's SITE_BASE_PATH is applied here, when the page is served.
 type ServeSiteIndexParams = {
   readonly path: string; readonly siteBasePath: string; readonly csp: string; readonly legal?: LegalDocument | undefined; readonly styles?: SiteThemeStyles | undefined;
-  readonly bootstrap?: SiteBootstrap | undefined; readonly isLanding: boolean; readonly isPresetTestingEnabled: boolean;
+  readonly bootstrap?: SiteBootstrap | undefined; readonly isLanding: boolean; readonly isPresetTestingEnabled: boolean; readonly isNoindex: boolean;
   readonly locale: SiteLocale; readonly pagePath: string; readonly publicBaseUrl: string | undefined;
 };
 
@@ -143,7 +148,8 @@ async function serveSiteIndex(params: ServeSiteIndexParams): Promise<Response> {
   });
   const localized = withLocaleHead({ html: themed, locale: params.locale, path: params.pagePath, siteBasePath: params.siteBasePath, publicBaseUrl: params.publicBaseUrl ?? params.bootstrap?.config.publicBaseUrl, assetPrefix: prefix });
   const withData = params.bootstrap ? withSiteBootstrap({ html: localized, bootstrap: params.bootstrap, prefix, isLanding: params.isLanding, locale: params.locale }) : localized;
-  const html = withLegalDocument({ html: withData, legal: params.legal });
+  const withLegal = withLegalDocument({ html: withData, legal: params.legal });
+  const html = params.isNoindex ? withNoindexMeta(withLegal) : withLegal;
   const headers = new Headers(SECURITY_HEADERS);
   headers.set('cache-control', 'no-cache');
   headers.set('content-type', 'text/html;charset=utf-8');

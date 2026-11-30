@@ -197,3 +197,23 @@ describe('favicon de ambiente (🚧)', () => {
     expect(second?.status).toBe(304);
   });
 });
+
+describe('indexação por buscadores', () => {
+  test('em produção o robots.txt libera tudo e aponta o sitemap do próprio host, e o HTML não leva noindex', async () => {
+    const robots = await fetchResponse({ path: '/robots.txt' });
+    expect(robots.headers.get('content-type')).toContain('text/plain');
+    expect(await robots.text()).toBe('User-agent: *\nAllow: /\nSitemap: https://localhost/sitemap.xml\n');
+    expect(await (await fetchResponse({ path: '/' })).text()).not.toContain('name="robots"');
+  });
+
+  test('com o site numa subpasta o sitemap do robots.txt segue a base, e o robots.txt fica na raiz', async () => {
+    expect(await (await fetchResponse({ path: '/robots.txt', siteBasePath: '/reservas' })).text()).toContain('Sitemap: https://localhost/reservas/sitemap.xml');
+  });
+
+  test('fora de produção o robots.txt bloqueia tudo e toda página do site leva noindex', async () => {
+    expect(await (await fetchResponse({ path: '/robots.txt', isEnvironmentMarked: true })).text()).toBe('User-agent: *\nDisallow: /\n');
+    for (const path of ['/', '/en/produtos', '/novidades/x']) {
+      expect(await (await fetchResponse({ path, isEnvironmentMarked: true })).text()).toContain('<meta name="robots" content="noindex, nofollow" />');
+    }
+  });
+});

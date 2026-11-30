@@ -9,6 +9,7 @@ import { TRUSTED_PROXY_HEADER, resolveClientIp } from '@adatechnology/module-htt
 import type { LegalDocument } from '@/modules/legal/legalPageDocument';
 import { loadLocalizedLegalDocument } from '@/modules/legal/loadLocalizedLegalDocument';
 import type { SiteLocale } from '@/shared/i18n/siteLocales';
+import { createFrontendContextHandler } from '@/infra/http/frontendContext';
 import { createStaticHandler } from '@/infra/http/staticFiles';
 import { isMarkedEnvironment } from '@/modules/mail/mailEnvironmentMark';
 import { TenantFaviconCache } from '@/infra/http/tenantFaviconCache';
@@ -62,21 +63,27 @@ async function loadSiteBootstrap(locale: SiteLocale): Promise<SiteBootstrap | un
     return undefined;
   });
 }
+const serveFrontendContext = createFrontendContextHandler({ loadSiteBootstrap, loadThemeStyles, loadLegalDocument, loadTenantFavicon: () => faviconCache.get() });
+const isServingFrontends = environment.SERVE_FRONTENDS === 'true';
 const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, publicBaseUrl: environment.PUBLIC_BASE_URL, loadLegalDocument, loadThemeStyles, loadSiteBootstrap, siteBasePath: environment.SITE_BASE_PATH, loadTenantFavicon: () => faviconCache.get(), isEnvironmentMarked: isMarkedEnvironment(resolveAppEnvironment(environment)) });
 
 const server = Bun.serve({
   port: environment.PORT,
+  hostname: environment.HOST,
   idleTimeout: 120,
   development: false,
   maxRequestBodySize: MAXIMUM_REQUEST_BODY_BYTES,
   error: () => new Response('Erro interno', { status: 500 }),
   fetch: async (request, bunServer) => {
     const ip = resolveClientIp({ headers: request.headers, socketAddress: bunServer.requestIP(request)?.address, trustedHeader: environment.TRUSTED_PROXY_HEADER });
+    const contextResponse = await serveFrontendContext(request);
+    if (contextResponse) return contextResponse;
     const apiResponse = await application.router.handle(request, ip);
     if (apiResponse) return apiResponse;
     const sitemapResponse = await application.handleSitemap(request);
     if (sitemapResponse) return sitemapResponse;
-    return (await serveStatic(request)) ?? new Response('Not found', { status: 404 });
+    const staticResponse = isServingFrontends ? await serveStatic(request) : undefined;
+    return staticResponse ?? new Response('Not found', { status: 404 });
   },
 });
 

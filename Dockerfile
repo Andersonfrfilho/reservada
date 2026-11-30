@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-# One image: builds the panel and the site, then runs the API, which serves /v1, /painel, /reservas and /aviso.js.
+# One image, three services: api (main.ts, SERVE_FRONTENDS=false) and the site and panel (frontendServer.ts, FRONTEND_ROLE=site|panel).
 FROM oven/bun:1.3.14 AS build
 WORKDIR /app
 COPY package.json bun.lock tsconfig.base.json ./

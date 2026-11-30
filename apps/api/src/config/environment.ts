@@ -42,6 +42,10 @@ const environmentSchema = z
     SEED_OWNER_EMAIL: z.string().email().optional(),
     SEED_OWNER_PASSWORD: z.string().min(8).optional(),
     STATIC_ROOT: z.string().optional(),
+    // false on the deployed api service: the site and the panel run as their own services (frontendServer.ts) and proxy /v1 here.
+    SERVE_FRONTENDS: z.enum(['true', 'false']).default('true'),
+    // '::' on Railway so the private network (IPv6) reaches the api service; the default keeps local dev on IPv4.
+    HOST: z.string().min(1).default('0.0.0.0'),
     SITE_BASE_PATH: z.string().refine(isValidSiteBasePath, 'must start with /, have no trailing / (except "/") and no ..').default(DEFAULT_SITE_BASE_PATH),
     // test (default) captures every e-mail in the database and sends nothing; live needs the provider settings below.
     EMAIL_MODE: z.enum([EMAIL_MODE.TEST, EMAIL_MODE.LIVE]).default(EMAIL_MODE.TEST),

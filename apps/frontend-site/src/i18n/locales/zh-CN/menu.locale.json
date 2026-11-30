@@ -12,5 +12,6 @@
   "stayingHere": "住在这里？请在“住客专区”预订餐食",
   "accompanies": "配餐：{items}",
   "onRequest": "价格面议",
-  "noticeDefaultButton": "知道了"
+  "noticeDefaultButton": "知道了",
+  "backToSite": "返回网站"
 }

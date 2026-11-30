@@ -7,7 +7,6 @@ import { BrandImage } from '../../components/BrandImage';
 import { ColorModeToggle } from '../../components/ColorModeToggle';
 import { LanguageSwitcher } from '../../i18n/LanguageSwitcher';
 import { t } from '../../i18n/messages';
-import { ShareButtons } from '../../components/ShareButtons';
 import { PaymentMethods } from '../../components/PaymentMethods';
 import { SocialLinks } from '../../components/SocialLinks';
 import { useHasNews, useNewsLabel } from '../../news/useNewsLabel';
@@ -36,7 +35,6 @@ export function ShowcaseFooter({ isLanding }: { readonly isLanding: boolean }): 
       </ul>
       <PaymentMethods />
       {state.status === 'ready' && <SocialLinks links={state.site.socialLinks} />}
-      {!isPostPage && <ShareButtons />}
       <div className="footer-preferences"><LanguageSwitcher id="footer-language" /><ColorModeToggle /></div>
       <LegalLinks />
       <AdaAttribution />

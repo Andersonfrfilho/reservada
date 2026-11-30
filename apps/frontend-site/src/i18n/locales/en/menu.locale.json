@@ -12,5 +12,6 @@
   "stayingHere": "Staying with us? Order your meals in the Guest area",
   "accompanies": "Comes with: {items}",
   "onRequest": "On request",
-  "noticeDefaultButton": "Got it"
+  "noticeDefaultButton": "Got it",
+  "backToSite": "Back to the website"
 }

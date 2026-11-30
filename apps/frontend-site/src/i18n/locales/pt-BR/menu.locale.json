@@ -12,5 +12,6 @@
   "stayingHere": "Hospedado aqui? Peça suas refeições na Área do hóspede",
   "accompanies": "Acompanha: {items}",
   "onRequest": "Sob consulta",
-  "noticeDefaultButton": "Entendi"
+  "noticeDefaultButton": "Entendi",
+  "backToSite": "Voltar ao site"
 }

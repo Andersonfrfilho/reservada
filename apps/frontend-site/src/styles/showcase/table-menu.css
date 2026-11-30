@@ -51,6 +51,6 @@ body:has(.environment-banner) .showcase .table-menu-section { scroll-margin-top:
 .showcase .table-menu-dish-text p.table-menu-accompaniments { font-style: italic; }
 
 .showcase .table-menu-header .color-mode-toggle { margin-left: auto; }
-.showcase .table-menu-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; color: var(--teal-deep); font-weight: 600; text-decoration: none; background: var(--surface, var(--white)); }
-.showcase .table-menu-back:hover, .showcase .table-menu-back:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
-.showcase .table-menu-back .icon { width: 18px; height: 18px; }
+.showcase .table-menu-back { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 12px 0 8px; border: 1px solid var(--line); border-radius: 999px; font-weight: 600; text-decoration: none; color: var(--teal-deep); background: var(--surface, var(--white)); }
+.showcase .table-menu-back:hover, .showcase .table-menu-back:focus-visible { background: var(--teal-tint); }
+.showcase .table-menu-back .icon { width: 20px; height: 20px; }

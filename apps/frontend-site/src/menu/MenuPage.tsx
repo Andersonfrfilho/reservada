@@ -44,8 +44,8 @@ function MenuBody(): ReactNode {
 
   return (
     <div className="table-menu">
-      <Link className="table-menu-back" to="/"><Icon name="arrow-left" /><span>{t('menu.backToSite')}</span></Link>
       <header className="table-menu-header">
+        <Link className="table-menu-back" to="/" data-tip={t('menu.backToSite')}><Icon name="arrow-left" /><span>{t('menu.back')}</span></Link>
         <BrandImage variant="mark" className="table-menu-mark" alt="" />
         <div>
           <h1>{siteName}</h1>

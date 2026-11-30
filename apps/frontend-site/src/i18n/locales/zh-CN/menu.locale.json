@@ -13,5 +13,6 @@
   "accompanies": "配餐：{items}",
   "onRequest": "价格面议",
   "noticeDefaultButton": "知道了",
-  "backToSite": "返回网站"
+  "backToSite": "返回网站",
+  "back": "返回"
 }

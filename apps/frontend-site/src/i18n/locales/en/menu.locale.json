@@ -13,5 +13,6 @@
   "accompanies": "Comes with: {items}",
   "onRequest": "On request",
   "noticeDefaultButton": "Got it",
-  "backToSite": "Back to the website"
+  "backToSite": "Back to the website",
+  "back": "Back"
 }

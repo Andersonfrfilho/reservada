@@ -13,5 +13,6 @@
   "accompanies": "Acompaña: {items}",
   "onRequest": "A consultar",
   "noticeDefaultButton": "Entendido",
-  "backToSite": "Volver a la web"
+  "backToSite": "Volver a la web",
+  "back": "Volver"
 }

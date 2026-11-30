@@ -14,7 +14,7 @@ export type MailTexts = {
     readonly orderTitle: string; readonly order: string; readonly when: string; readonly dishes: string; readonly total: string;
   };
   // The line under the account button: invites to create the account (or to enter it) and says what gets linked; {code} is the reservation or order code.
-  readonly accountInvite: { readonly createReservation: string; readonly enterReservation: string; readonly createOrder: string; readonly enterOrder: string };
+  readonly accountInvite: { readonly createReservation: string; readonly enterReservation: string; readonly linkReservation: string; readonly createOrder: string; readonly enterOrder: string };
   readonly pills: Readonly<Record<MailPillKey, string>>;
   readonly footer: {
     readonly guest: string; readonly account: string; readonly staff: string; readonly rights: string; readonly platformPrefix: string; readonly platformSuffix: string; readonly route: string; readonly rawLinkCaption: string;
@@ -38,6 +38,7 @@ const PORTUGUESE: MailTexts = {
   accountInvite: {
     createReservation: 'Crie sua conta com este e-mail e a reserva {code} fica ligada a ela, junto de tudo o que você reservar depois.',
     enterReservation: 'Acesse a sua área do hóspede para acompanhar a reserva {code} e tudo o que você reservar.',
+    linkReservation: 'Entre na sua área do hóspede e a reserva {code} fica ligada à sua conta.',
     createOrder: 'Crie sua conta com este e-mail para acompanhar o pedido {code} e tudo o que você reservar, em um só lugar.',
     enterOrder: 'Acesse a sua área do hóspede para acompanhar o pedido {code} e tudo o que você reservar.',
   },
@@ -68,6 +69,7 @@ const ENGLISH: MailTexts = {
   accountInvite: {
     createReservation: 'Create your account with this e-mail and reservation {code} will be linked to it, along with everything you book later.',
     enterReservation: 'Open your guest area to follow reservation {code} and everything you book.',
+    linkReservation: 'Sign in to your guest area and reservation {code} will be linked to your account.',
     createOrder: 'Create your account with this e-mail to follow order {code} and everything you book, in one place.',
     enterOrder: 'Open your guest area to follow order {code} and everything you book.',
   },
@@ -100,6 +102,7 @@ const SPANISH: MailTexts = {
   accountInvite: {
     createReservation: 'Crea tu cuenta con este correo y la reserva {code} quedará vinculada a ella, junto con todo lo que reserves después.',
     enterReservation: 'Entra en tu área de huésped para seguir la reserva {code} y todo lo que reserves.',
+    linkReservation: 'Entra en tu área de huésped y la reserva {code} quedará vinculada a tu cuenta.',
     createOrder: 'Crea tu cuenta con este correo para seguir el pedido {code} y todo lo que reserves, en un solo lugar.',
     enterOrder: 'Entra en tu área de huésped para seguir el pedido {code} y todo lo que reserves.',
   },
@@ -132,6 +135,7 @@ const CHINESE: MailTexts = {
   accountInvite: {
     createReservation: '使用此邮箱创建账户，预订 {code} 将自动关联到账户，之后的预订也都在这里。',
     enterReservation: '进入您的住客专区，跟进预订 {code} 和您的所有预订。',
+    linkReservation: '登录您的住客专区，预订 {code} 将关联到您的账户。',
     createOrder: '使用此邮箱创建账户，即可在同一处跟进订餐 {code} 和您的所有预订。',
     enterOrder: '进入您的住客专区，跟进订餐 {code} 和您的所有预订。',
   },
@@ -170,8 +174,9 @@ function fill(template: string, values: Readonly<Record<string, string | number>
   return template.replace(/\{(\w+)\}/g, (_match, name: string) => String(values[name] ?? ''));
 }
 
-export function describeAccountInvite(params: { readonly kind: 'reservation' | 'order'; readonly hasAccount: boolean; readonly code: string; readonly locale: SiteLocale | undefined }): string {
+export function describeAccountInvite(params: { readonly kind: 'reservation' | 'order'; readonly hasAccount: boolean; readonly isLinked?: boolean | undefined; readonly code: string; readonly locale: SiteLocale | undefined }): string {
   const { accountInvite } = mailTextsOf(params.locale);
+  if (params.kind === 'reservation' && params.hasAccount && params.isLinked === false) return fill(accountInvite.linkReservation, { code: params.code });
   const key = `${params.hasAccount ? 'enter' : 'create'}${params.kind === 'reservation' ? 'Reservation' : 'Order'}` as keyof MailTexts['accountInvite'];
   return fill(accountInvite[key], { code: params.code });
 }

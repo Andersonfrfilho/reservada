@@ -20,13 +20,14 @@ export async function findGuestAccountIds(params: { readonly executor: DatabaseE
   return [...new Set(rows.map((row) => row.id))];
 }
 
-// A booking by someone who already has an account goes to that account by itself, when exactly one account is theirs; two candidates link nothing.
+// Only a WhatsApp booking links by itself: the sender's number is the proof. A typed phone or e-mail (site, panel) proves nothing; those go by the claim link.
 export async function linkReservationToExistingAccount(params: { readonly executor: DatabaseExecutor; readonly tenantId: string; readonly reservationId: string }): Promise<{ readonly isLinked: boolean }> {
-  const [row] = await params.executor.select({ phone: reservations.guestPhone, email: reservations.guestEmail, accountId: reservations.guestAccountId }).from(reservations)
+  const [row] = await params.executor.select({ phone: reservations.guestPhone, channel: reservations.channel, accountId: reservations.guestAccountId }).from(reservations)
     .where(and(eq(reservations.id, params.reservationId), eq(reservations.tenantId, params.tenantId)));
   if (!row) return { isLinked: false };
   if (row.accountId) return { isLinked: true };
-  const ids = await findGuestAccountIds({ executor: params.executor, tenantId: params.tenantId, email: row.email, phone: row.phone });
+  if (row.channel !== 'whatsapp') return { isLinked: false };
+  const ids = await findGuestAccountIds({ executor: params.executor, tenantId: params.tenantId, phone: row.phone });
   const [only] = ids;
   if (ids.length !== 1 || !only) return { isLinked: false };
   await params.executor.update(reservations).set({ guestAccountId: only }).where(and(eq(reservations.id, params.reservationId), sql`${reservations.guestAccountId} IS NULL`));

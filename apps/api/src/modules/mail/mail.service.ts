@@ -105,7 +105,7 @@ export class MailService {
         ? await this.dependencies.describeMealsOffer?.({ tenantId: params.tenantId, menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) }).catch(() => undefined) : undefined;
       const variables = {
         ...(priceFromText ? { priceFromText } : {}), ...(mealsOfferText ? { mealsOfferText } : {}),
-        ...(invite ? { accountInviteText: describeAccountInvite({ kind: 'reservation', hasAccount: invite.hasAccount, code: row.code, locale }) } : {}),
+        ...(invite ? { accountInviteText: describeAccountInvite({ kind: 'reservation', hasAccount: invite.hasAccount, isLinked: invite.isLinked, code: row.code, locale }) } : {}),
         ...(params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) } : {}),
         guestFirstName: row.guestName.trim().split(/\s+/)[0] ?? row.guestName, guestName: row.guestName, reservationCode: row.code,
         reservationDates: describeReservationDates(row, locale), packageName: row.packageName ?? texts.reservationFallback, guestsCount: String(row.guests), ...params.extra?.(locale),
@@ -139,7 +139,7 @@ export class MailService {
         variables: {
           guestFirstName: order.customerName.trim().split(/\s+/)[0] ?? order.customerName, orderCode: order.code, orderDates: describeDayAtTime({ isoDate: order.scheduledFor, time: order.scheduledTime, locale }),
           guestsCount: String(order.people), orderItemsText: items.map((item) => `${item.quantity}x ${item.name}`).join(' · '), orderTotalText: formatMoney(order.totalCents),
-          accountInviteText: describeAccountInvite({ kind: 'order', hasAccount: invite.hasAccount, code: order.code, locale }),
+          accountInviteText: describeAccountInvite({ kind: 'order', hasAccount: invite.hasAccount, isLinked: invite.isLinked, code: order.code, locale }),
         },
         dedupeKey: `mail:${MAIL_TEMPLATE_KEY.GUEST_ORDER_RECEIVED}:${order.id}`,
       });
@@ -148,12 +148,14 @@ export class MailService {
 
   // "Criar minha conta" until the address has an account, then "Acessar minha área". A reservation not yet on an account travels in the link as a single-use claim; the site opens sign-up with the address filled in.
   // Only people with no account yet are invited to create one; whoever has one (by e-mail or phone) just gets the way into the guest area.
-  private async buildAccountButton(params: { readonly tenantId: string; readonly email: string; readonly phone: string; readonly reservation?: { readonly id: string; readonly guestAccountId: string | null } }): Promise<{ readonly button: MailButton; readonly hasAccount: boolean }> {
+  private async buildAccountButton(params: { readonly tenantId: string; readonly email: string; readonly phone: string; readonly reservation?: { readonly id: string; readonly guestAccountId: string | null } }): Promise<{ readonly button: MailButton; readonly hasAccount: boolean; readonly isLinked: boolean }> {
     const { claims, database } = this.dependencies;
     const hasAccount = Boolean(params.reservation?.guestAccountId) || (await findGuestAccountIds({ executor: database, tenantId: params.tenantId, email: params.email, phone: params.phone })).length > 0;
-    if (hasAccount) return { hasAccount, button: { label: 'Acessar minha área', url: this.siteUrl(ACCOUNT_PAGE_PATH) } };
+    const isLinked = Boolean(params.reservation?.guestAccountId);
+    // An account exists but this booking is not on it: the owner links it after logging in, with the same single-use claim.
+    if (hasAccount && (isLinked || !params.reservation)) return { hasAccount, isLinked, button: { label: 'Acessar minha área', url: this.siteUrl(ACCOUNT_PAGE_PATH) } };
     const token = params.reservation ? await claims.issue({ tenantId: params.tenantId, reservationId: params.reservation.id, channel: CLAIM_CHANNEL.EMAIL }) : undefined;
-    return { hasAccount, button: { label: 'Criar minha conta', url: claims.buildAccountLink({ token, email: params.email, mode: 'create' }) } };
+    return { hasAccount, isLinked, button: { label: hasAccount ? 'Acessar minha área' : 'Criar minha conta', url: claims.buildAccountLink({ token, email: params.email, mode: hasAccount ? 'enter' : 'create' }) } };
   }
 
   // The coupon the visitor already saw on screen, by e-mail. The lead id is the recipient (see mailRecipients) and the dedupe key, so a repeat request never queues a second one.

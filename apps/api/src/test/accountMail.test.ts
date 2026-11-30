@@ -196,7 +196,7 @@ describe('the guest e-mail for every channel', () => {
     expect((await listOutbox()).filter((mail) => mail.subject.includes(withoutEmail.code) && mail.toAddress !== environment.SEED_OWNER_EMAIL)).toHaveLength(0);
   });
 
-  test('someone who already has an account gets no invitation: the reservation goes to it by e-mail, and the e-mail only opens the guest area', async () => {
+  test('a typed e-mail of an existing account is not proof: no auto-link, no invitation, "Acessar minha área" with the claim to link after login', async () => {
     counter += 1;
     const phone = `3599666${String(1000 + counter)}`;
     await signUpGuest({ context, slug: SLUG, ip: `account-mail-existing-${counter}`, phone, cpf: buildValidCpf(9300 + counter) });
@@ -204,36 +204,26 @@ describe('the guest e-mail for every channel', () => {
     const receipt = await receiptOf({ email: `hospede${phone}@exemplo.test`, code: created.code });
     const button = accountButtonOf(receipt);
     expect(button.label).toBe('Acessar minha área');
-    expect(button.url.searchParams.has('vincular')).toBe(false);
+    expect(button.url.searchParams.get('modo')).toBe('entrar');
+    expect(button.url.searchParams.get('vincular')).toBeTruthy();
     expect(receipt.html).not.toContain('Crie sua conta');
     const [row] = await database.select().from(reservations).where(eq(reservations.id, created.id));
-    expect(row?.guestAccountId).not.toBeNull();
-    expect(await database.select().from(reservationClaimTokens).where(eq(reservationClaimTokens.reservationId, created.id))).toHaveLength(0);
+    expect(row?.guestAccountId).toBeNull();
   });
 
-  test('the same phone (nine digit indifferent) links the booking even with another e-mail; two candidate accounts link nothing', async () => {
+  test('only the WhatsApp number links by itself; the same phone typed in the panel or on the site does not', async () => {
     counter += 1;
     const phone = `3599555${String(1000 + counter)}`;
     await signUpGuest({ context, slug: SLUG, ip: `account-mail-phone-${counter}`, phone, cpf: buildValidCpf(9400 + counter) });
     const [account] = await database.select({ id: guestAccounts.id }).from(guestAccounts).where(eq(guestAccounts.email, `hospede${phone}@exemplo.test`));
-    const linked = await context.application.services.reservationsService.create({
-      tenantId, channel: 'panel',
-      input: { kind: 'event', packageId: null, guestName: 'Joana', guestPhone: `+55${phone}`, guestEmail: null, checkIn: '2031-10-15', checkOut: null, guests: 2, notes: '' },
+    const create = (channel: 'whatsapp' | 'panel', day: string) => context.application.services.reservationsService.create({
+      tenantId, channel,
+      input: { kind: 'event', packageId: null, guestName: 'Joana', guestPhone: `+55${phone}`, guestEmail: null, checkIn: day, checkOut: null, guests: 2, notes: '' },
     });
-    const [row] = await database.select().from(reservations).where(eq(reservations.id, linked.id));
-    expect(row?.guestAccountId).toBe(account?.id ?? 'none');
-    counter += 1;
-    const otherPhone = `3599444${String(1000 + counter)}`;
-    await signUpGuest({ context, slug: SLUG, ip: `account-mail-other-${counter}`, phone: otherPhone, cpf: buildValidCpf(9450 + counter) });
-    const ambiguous = await context.application.services.reservationsService.create({
-      tenantId, channel: 'panel',
-      input: { kind: 'event', packageId: null, guestName: 'Joana', guestPhone: `+55${phone}`, guestEmail: `hospede${otherPhone}@exemplo.test`, checkIn: '2031-10-16', checkOut: null, guests: 2, notes: '' },
-    });
-    const [unlinked] = await database.select().from(reservations).where(eq(reservations.id, ambiguous.id));
-    expect(unlinked?.guestAccountId).toBeNull();
-    const receipt = await receiptOf({ email: `hospede${otherPhone}@exemplo.test`, code: ambiguous.code });
-    expect(accountButtonOf(receipt).label).toBe('Acessar minha área');
-    expect(accountButtonOf(receipt).url.searchParams.has('vincular')).toBe(false);
+    const viaWhatsapp = await create('whatsapp', '2031-10-15');
+    expect((await database.select().from(reservations).where(eq(reservations.id, viaWhatsapp.id)))[0]?.guestAccountId).toBe(account?.id ?? 'none');
+    const typed = await create('panel', '2031-10-16');
+    expect((await database.select().from(reservations).where(eq(reservations.id, typed.id)))[0]?.guestAccountId).toBeNull();
   });
 
   test('a demo phone is never e-mailed', async () => {

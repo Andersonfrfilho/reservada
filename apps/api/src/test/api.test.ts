@@ -447,7 +447,7 @@ describe('A2.1 A7 catalog and site settings', () => {
   test('site-config tells the site which company this deploy serves, and only a coarse environment', async () => {
     const response = await context.request({ method: 'GET', path: '/v1/public/site-config' });
     expect(response.status).toBe(200);
-    expect(dataOf<Record<string, string>>(response.body)).toEqual({ tenantSlug: environment.DEFAULT_TENANT_SLUG, environment: 'development', basePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL.replace(/\/$/, '') });
+    expect(dataOf<Record<string, string | null>>(response.body)).toEqual({ tenantSlug: environment.DEFAULT_TENANT_SLUG, environment: 'development', basePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL.replace(/\/$/, ''), sentryDsn: null });
     expect(response.headers.get('access-control-allow-origin')).toBe('*');
   });
 

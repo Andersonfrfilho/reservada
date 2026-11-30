@@ -8,6 +8,7 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
 };
 
 const META_PIXEL_SOURCES = 'https://connect.facebook.net https://www.facebook.com';
+const SENTRY_INGEST_SOURCES = 'https://*.ingest.us.sentry.io';
 const GOOGLE_TAG_SOURCES = 'https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com';
 
 export const PANEL_CONTENT_SECURITY_POLICY = [
@@ -16,7 +17,7 @@ export const PANEL_CONTENT_SECURITY_POLICY = [
   "style-src 'self' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "script-src 'self'",
-  "connect-src 'self' blob:",
+  `connect-src 'self' blob: ${SENTRY_INGEST_SOURCES}`,
   "worker-src 'self'",
   "frame-ancestors 'none'",
   "base-uri 'self'",
@@ -29,7 +30,7 @@ export const SITE_CONTENT_SECURITY_POLICY = [
   "style-src 'self' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   `script-src 'self' ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES}`,
-  `connect-src 'self' ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES}`,
+  `connect-src 'self' ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES} ${SENTRY_INGEST_SOURCES}`,
   "frame-src https://maps.google.com https://www.google.com",
   "frame-ancestors 'self'",
   "base-uri 'self'",

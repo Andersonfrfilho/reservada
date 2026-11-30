@@ -6,6 +6,7 @@ import { AppError, ForbiddenError, NotFoundError, RateLimitedError, Unauthentica
 import { ERROR_CODES } from '@/shared/errors/codes';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
+import { reportUnexpectedError } from '@/shared/observability/errorTracking';
 
 import { parseCookies, serializeCookie } from './cookies';
 import { ROUTE_AUTH, type RequestFormData, type GuestPrincipal, type HttpResult, type RequestContext, type RouteDefinition, type StaffPrincipal } from './http.types';
@@ -240,7 +241,10 @@ function errorResponse(params: { readonly error: unknown; readonly headers: Head
   const { error, headers } = params;
   if (error instanceof RateLimitedError) headers.set('retry-after', String(error.retryAfterSeconds));
   if (error instanceof AppError) {
-    if (error.status >= 500) logger.error('request failed', { code: error.code, path: new URL(params.request.url).pathname });
+    if (error.status >= 500) {
+      logger.error('request failed', { code: error.code, path: new URL(params.request.url).pathname });
+      reportUnexpectedError(error);
+    }
     return jsonResponse({ status: error.status, payload: errorPayload(error.code, error.message, error.details), headers });
   }
   logger.error('unexpected error', {
@@ -249,5 +253,6 @@ function errorResponse(params: { readonly error: unknown; readonly headers: Head
     error: describeError(error),
     stackFrames: error instanceof Error ? error.stack?.split('\n').filter((line) => line.trim().startsWith('at ')).slice(0, 8).join('\n') : undefined,
   });
+  reportUnexpectedError(error);
   return jsonResponse({ status: 500, payload: errorPayload(ERROR_CODES.INTERNAL_ERROR, 'Erro interno. Tente de novo.'), headers });
 }

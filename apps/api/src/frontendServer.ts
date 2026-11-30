@@ -14,6 +14,7 @@ import type { TenantMedia } from '@/modules/media/tenantMedia.store';
 import { DEFAULT_SITE_BASE_PATH, isValidSiteBasePath } from '@/modules/site/sitePath';
 import type { SiteLocale } from '@/shared/i18n/siteLocales';
 import { createLogger } from '@/shared/logging/logger';
+import { flushErrorTracking, initErrorTracking, reportUnexpectedError } from '@/shared/observability/errorTracking';
 
 const FRONTEND_ROLE = { SITE: 'site', PANEL: 'panel' } as const;
 const PANEL_PREFIX = '/painel';
@@ -33,7 +34,12 @@ const frontendEnvironment = z.object({
   PANEL_ORIGIN: z.string().url().optional(),
   SITE_BASE_PATH: z.string().refine(isValidSiteBasePath).default(DEFAULT_SITE_BASE_PATH),
   STATIC_ROOT: z.string().optional(),
+  SENTRY_DSN: z.string().url().optional(),
+  SENTRY_ENVIRONMENT: z.string().min(1).optional(),
+  RAILWAY_GIT_COMMIT_SHA: z.string().min(1).optional(),
 }).parse(process.env);
+
+initErrorTracking({ dsn: frontendEnvironment.SENTRY_DSN, environment: frontendEnvironment.SENTRY_ENVIRONMENT ?? frontendEnvironment.APP_ENV, release: frontendEnvironment.RAILWAY_GIT_COMMIT_SHA, role: `frontend-${frontendEnvironment.FRONTEND_ROLE}` });
 
 const logger = createLogger(`frontend-${frontendEnvironment.FRONTEND_ROLE}`);
 const apiBase = frontendEnvironment.API_INTERNAL_URL.replace(/\/$/, '');

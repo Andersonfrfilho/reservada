@@ -6,6 +6,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { App } from '@/App';
 import { AuthProvider } from '@/auth/AuthContext';
 import { TenantBrandProvider } from '@/brand/TenantBrandContext';
+import { initBrowserErrorTracking } from '@/lib/errorTracking';
 import { EnvironmentBanner } from '@/ui/EnvironmentBanner';
 import { ConfirmProvider } from '@/ui/ConfirmProvider';
 import { ToastProvider } from '@/ui/Toast';
@@ -26,6 +27,12 @@ window.addEventListener('vite:preloadError', (event) => {
   sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
   window.location.reload();
 });
+
+// The DSN is runtime config from the api (never compiled in); a failed fetch only means no error tracking.
+fetch('/v1/public/site-config')
+  .then(async (response) => ((await response.json()) as { readonly data: { readonly sentryDsn?: string | null; readonly environment: string } }).data)
+  .then((config) => initBrowserErrorTracking({ configuration: { dsn: config.sentryDsn, environment: config.environment } }))
+  .catch(() => undefined);
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element not found');

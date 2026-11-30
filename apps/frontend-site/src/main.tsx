@@ -6,7 +6,9 @@ import { App } from './App';
 import { CURRENT_LOCALE } from './i18n/currentLocale';
 import { loadMessages } from './i18n/loadMessages';
 import { captureClaimToken } from './lib/claimToken';
+import { initBrowserErrorTracking } from './lib/errorTracking';
 import { loadExchangeRates } from './lib/exchangeRates';
+import { fetchSiteConfig } from './lib/tenant';
 import './styles/motion-tokens.css';
 import './styles/base.css';
 import './styles/layout.css';
@@ -51,6 +53,8 @@ window.addEventListener('vite:preloadError', (event) => {
 
 // The visitor's language comes from the URL; its texts load before the first render so nothing flashes in Portuguese.
 async function start(): Promise<void> {
+  // The DSN arrives with the company's first byte; a failed config fetch only means no error tracking.
+  void fetchSiteConfig().then((config) => initBrowserErrorTracking({ configuration: { dsn: config.sentryDsn, environment: config.environment } })).catch(() => undefined);
   await Promise.all([loadMessages(CURRENT_LOCALE), loadExchangeRates()]);
   document.documentElement.lang = CURRENT_LOCALE;
   const rootElement = document.getElementById('root');

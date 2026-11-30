@@ -19,6 +19,7 @@ import { buildPublicTheme } from '@/modules/company/companyTheme';
 import type { SiteBootstrap } from '@/infra/http/siteBootstrap';
 import { buildSiteThemeStyles, type SiteThemeStyles } from '@/infra/http/siteThemeInjection';
 import { createLogger } from '@/shared/logging/logger';
+import { flushErrorTracking, initErrorTracking, reportUnexpectedError } from '@/shared/observability/errorTracking';
 
 import { createStaffUserModule } from '@/modules/staff/staffUserModule';
 import { createApplication } from './app';
@@ -31,6 +32,7 @@ const MAXIMUM_REQUEST_BODY_BYTES = 9 * 1024 * 1024;
 const REPOSITORY_ROOT = environment.STATIC_ROOT ?? resolve(import.meta.dir, '../../..');
 
 const PROCESS_ROLE = environment.PROCESS_ROLE;
+initErrorTracking({ dsn: environment.SENTRY_DSN, environment: environment.SENTRY_ENVIRONMENT ?? resolveAppEnvironment(environment), release: environment.RAILWAY_GIT_COMMIT_SHA, role: PROCESS_ROLE });
 const isServingHttp = PROCESS_ROLE === 'all' || PROCESS_ROLE === 'api';
 const isRunningBackground = PROCESS_ROLE === 'all' || PROCESS_ROLE === 'worker';
 
@@ -52,7 +54,12 @@ if (PROCESS_ROLE === 'all') {
 // The daily jobs as a Railway cron service: each run does its work once and the process leaves.
 async function runDailyJobsAndExit(): Promise<never> {
   const results = await Promise.allSettled([application.services.certificateExpiryCheck.runOnce(), application.services.exchangeRatesJob?.runOnce()]);
-  for (const result of results) if (result.status === 'rejected') logger.error('daily job failed', { error: result.reason instanceof Error ? result.reason.message : 'unknown' });
+  for (const result of results) {
+    if (result.status !== 'rejected') continue;
+    logger.error('daily job failed', { error: result.reason instanceof Error ? result.reason.message : 'unknown' });
+    reportUnexpectedError(result.reason);
+  }
+  await flushErrorTracking();
   await closeDatabase();
   process.exit(results.some((result) => result.status === 'rejected') ? 1 : 0);
 }
@@ -91,7 +98,10 @@ const server = Bun.serve({
   idleTimeout: 120,
   development: false,
   maxRequestBodySize: MAXIMUM_REQUEST_BODY_BYTES,
-  error: () => new Response('Erro interno', { status: 500 }),
+  error: (error) => {
+    reportUnexpectedError(error);
+    return new Response('Erro interno', { status: 500 });
+  },
   fetch: async (request, bunServer) => {
     // The worker answers only its health check; every request of the product goes to the api.
     if (!isServingHttp) return new URL(request.url).pathname === '/v1/health' ? Response.json({ data: { status: 'ok' } }) : new Response('Not found', { status: 404 });
@@ -132,6 +142,7 @@ async function shutdown(signal: string): Promise<void> {
   await application.notificationRuntime.stop();
   application.whatsapp.worker.stop();
   await server.stop();
+  await flushErrorTracking();
   await closeDatabase();
   clearTimeout(forceExit);
   process.exit(0);

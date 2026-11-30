@@ -50,6 +50,12 @@ const environmentSchema = z
     HOST: z.string().min(1).default('0.0.0.0'),
     // all (dev, one process) | api (HTTP only) | worker (queues and minute schedules) | cron (daily jobs, run once and exit).
     PROCESS_ROLE: z.enum(['all', 'api', 'worker', 'cron']).default('all'),
+    // Error tracking: no SENTRY_DSN = off (dev, test). SENTRY_ENVIRONMENT defaults to the resolved APP_ENV.
+    // SENTRY_BROWSER_DSN reaches the site and the panel at runtime through site-config (a DSN is public by design, never compiled in).
+    SENTRY_DSN: z.string().url().optional(),
+    SENTRY_ENVIRONMENT: z.string().min(1).optional(),
+    SENTRY_BROWSER_DSN: z.string().url().optional(),
+    RAILWAY_GIT_COMMIT_SHA: z.string().min(1).optional(),
     // Private S3-compatible bucket (Railway bucket by reference) for every stored file; all five are required when NODE_ENV=production.
     // Without them dev and test use a local adapter (infra/storage/createObjectStorage.ts).
     BUCKET_NAME: z.string().min(1).optional(),

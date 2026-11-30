@@ -16,6 +16,7 @@ import { PackagesService } from '@/modules/catalog/packages.service';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { createReservadaContentModule } from '@/modules/content/contentModule';
 import { createReservadaLinkHubModule } from '@/modules/linkHub/linkHubModule';
+import { WelcomeStickerService } from '@/modules/bot/welcomeSticker/welcomeSticker.service';
 import { DatabaseTenantMediaStore } from '@/modules/media/tenantMedia.store';
 import { createReservadaNotificationModule } from '@/modules/notification/notificationModule';
 import { createStaffUserModule } from '@/modules/staff/staffUserModule';
@@ -32,6 +33,7 @@ import { syncResources } from './tenantPack.resourcesSync';
 import { syncNews } from './tenantPack.newsSync';
 import { syncTranslations } from './tenantPack.translationsSync';
 import { syncLinks } from './tenantPack.linksSync';
+import { syncWelcomeSticker } from './tenantPack.stickerSync';
 import { syncTenantMedia } from './tenantPack.mediaSync';
 import { syncCampaign, syncDefaultDarkTheme, syncDefaultTheme, syncImposedTheme } from './tenantPack.extrasSync';
 import { syncInitialOwner, syncTenantProfile } from './tenantPack.profileSync';
@@ -73,6 +75,7 @@ export class TenantPackImporter {
     await syncNews(context);
     await syncTranslations(context);
     await syncLinks(context);
+    await syncWelcomeSticker(context);
     if (!params.isDryRun && context.tenantId) await this.services.seedBotFlows?.(context.tenantId);
     return { slug: pack.tenant.slug, report: context.report };
   }
@@ -82,10 +85,12 @@ export async function createTenantPackImporter(params: { readonly database: Data
   const { database, environment } = params;
   const catalog = createReservadaCatalogModule(database);
   const quickReplyRepository = new QuickReplyRepository(database);
+  const tenantsService = new TenantsService(database);
+  const mediaStore = new DatabaseTenantMediaStore(database);
   return new TenantPackImporter({
-    tenantsService: new TenantsService(database),
+    tenantsService,
     staffUsersService: new StaffUsersService(database, await createStaffUserModule({ database, environment })),
-    mediaStore: new DatabaseTenantMediaStore(database),
+    mediaStore,
     botSettings: new BotSettingsService(database),
     campaigns: new CampaignSiteService(createBareCouponModule(database)),
     packagesService: new PackagesService(catalog),
@@ -103,6 +108,7 @@ export async function createTenantPackImporter(params: { readonly database: Data
     notification: createReservadaNotificationModule({ database, environment }),
     content: createReservadaContentModule({ database, environment }),
     linkHub: createReservadaLinkHubModule(database),
+    welcomeSticker: new WelcomeStickerService(database, tenantsService, mediaStore),
     seedBotFlows: params.seedBotFlows,
   }, environment.PUBLIC_BASE_URL);
 }

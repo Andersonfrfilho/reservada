@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { WelcomeStickerService } from '@/modules/bot/welcomeSticker/welcomeSticker.service';
 import type { CreateQuickReplyUseCase, ListQuickRepliesUseCase, UpdateQuickReplyUseCase } from '@adatechnology/meta-whatsapp-module';
 import type { NotificationModule } from '@adatechnology/notification-module';
 import type { ContentModule } from '@adatechnology/content-module';
@@ -20,7 +21,7 @@ import type { TranslationsService } from '@/modules/translations/translations.se
 
 import type { TenantPack } from './tenantPack.reader';
 
-export const ENTITY_KINDS = ['tenant', 'owner', 'brand', 'photos', 'menuOptions', 'faq', 'resources', 'packages', 'packagePhotos', 'addons', 'suggestionRules', 'seasons', 'staffDaysOff', 'blockedDates', 'menuItems', 'quickReplies', 'botTexts', 'newsPost', 'campaign', 'theme', 'translations', 'links'] as const;
+export const ENTITY_KINDS = ['tenant', 'owner', 'brand', 'photos', 'menuOptions', 'faq', 'resources', 'packages', 'packagePhotos', 'addons', 'suggestionRules', 'seasons', 'staffDaysOff', 'blockedDates', 'menuItems', 'quickReplies', 'botTexts', 'newsPost', 'campaign', 'theme', 'translations', 'links', 'welcomeSticker'] as const;
 export type EntityKind = (typeof ENTITY_KINDS)[number];
 export type Outcome = 'created' | 'updated' | 'unchanged' | 'removed';
 export type TenantPackReport = Record<EntityKind, Record<Outcome, number>>;
@@ -43,6 +44,7 @@ export type TenantPackServices = {
   readonly notification: NotificationModule;
   readonly content: ContentModule;
   readonly linkHub: LinkHubModule;
+  readonly welcomeSticker: Pick<WelcomeStickerService, 'view' | 'update'>;
   // Creates or reseeds the company's bot flows from what the pack just wrote; absent where there is no WhatsApp module.
   readonly seedBotFlows?: ((tenantId: string) => Promise<void>) | undefined;
 };

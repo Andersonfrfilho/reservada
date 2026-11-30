@@ -416,7 +416,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   async function initialize(): Promise<void> {
     const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
     if (!tenant) return;
-    await ensureBotTemplates({ notification, tenantId: tenant.id });
+    await ensureBotTemplates({ notification, tenantId: tenant.id, database });
     await botFlows.seed(tenant.id);
     await customersSync.backfill(tenant.id);
   }

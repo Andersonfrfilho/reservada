@@ -302,6 +302,13 @@
       "when": 1795992134970,
       "tag": "0042_coupon_one_use_per_person",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796036238276,
+      "tag": "0043_sticker_style_avatar",
+      "breakpoints": true
     }
   ]
 }

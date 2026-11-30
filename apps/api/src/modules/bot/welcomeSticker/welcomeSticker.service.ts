@@ -66,7 +66,7 @@ export class WelcomeStickerService {
     return this.toView({ tenantId, settings: await this.readSettings(tenantId), file });
   }
 
-  async update(params: ActorParams & { readonly isEnabled: boolean; readonly sendMode: StickerMode; readonly style?: StickerStyle | undefined; readonly assistantName?: string | undefined; readonly isFabPeekEnabled?: boolean | undefined }): Promise<WelcomeStickerView> {
+  async update(params: Omit<ActorParams, 'actorId'> & { readonly actorId: string | undefined; readonly isEnabled: boolean; readonly sendMode: StickerMode; readonly style?: StickerStyle | undefined; readonly assistantName?: string | undefined; readonly isFabPeekEnabled?: boolean | undefined }): Promise<WelcomeStickerView> {
     const { assistantName, isFabPeekEnabled } = params;
     if (assistantName !== undefined || isFabPeekEnabled !== undefined) {
       await this.tenantsService.mutateSiteSettings({ ...params, mutate: async (current) => ({
@@ -185,7 +185,7 @@ export class WelcomeStickerService {
     return mark && markId ? { mediaId: markId, bytes: mark.bytes } : undefined;
   }
 
-  private async audit(params: ActorParams & { readonly change: string }): Promise<void> {
+  private async audit(params: Omit<ActorParams, 'actorId'> & { readonly actorId: string | undefined; readonly change: string }): Promise<void> {
     await recordAudit({
       executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
       action: AUDIT_ACTION.BOT_SETTINGS_CHANGED, metadata: { welcomeSticker: params.change },

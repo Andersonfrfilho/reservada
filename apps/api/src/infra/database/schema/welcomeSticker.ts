@@ -15,7 +15,7 @@ export const welcomeStickerSettings = pgTable('welcome_sticker_settings', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   check('welcome_sticker_settings_send_mode_check', sql`${table.sendMode} IN ('first_contact', 'every_session')`),
-  check('welcome_sticker_settings_style_check', sql`${table.style} IN ('light', 'outline', 'original')`),
+  check('welcome_sticker_settings_style_check', sql`${table.style} IN ('light', 'outline', 'original', 'avatar')`),
 ]);
 
 // One row per contact that already received the sticker: the claim that makes "first contact only" hold even with two messages at once.

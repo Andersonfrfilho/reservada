@@ -1,0 +1,2 @@
+ALTER TABLE "welcome_sticker_settings" DROP CONSTRAINT "welcome_sticker_settings_style_check";--> statement-breakpoint
+ALTER TABLE "welcome_sticker_settings" ADD CONSTRAINT "welcome_sticker_settings_style_check" CHECK ("welcome_sticker_settings"."style" IN ('light', 'outline', 'original', 'avatar'));

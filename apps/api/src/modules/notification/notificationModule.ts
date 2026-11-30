@@ -16,6 +16,7 @@ import { BUSINESS_TIME_ZONE } from '@/shared/time/dates';
 
 import { DELIVERY_RETRY_ATTEMPTS, DELIVERY_RETRY_BACKOFF_SECONDS } from './deliveryQueue.constant';
 import { createDeliveryQueue } from './deliveryQueue';
+import { refreshUntouchedTemplates } from './refreshUntouchedTemplates';
 import { buildTemplateDefinitions } from './templateDefinitions';
 import { TEMPLATE_LOCALE } from './templates.constant';
 
@@ -82,6 +83,9 @@ export function buildNotificationHttp(params: { readonly notification: Notificat
   });
 }
 
-export async function ensureBotTemplates(params: { readonly notification: NotificationModule; readonly tenantId: string }): Promise<void> {
+export async function ensureBotTemplates(params: { readonly notification: NotificationModule; readonly tenantId: string; readonly database?: Database }): Promise<void> {
   await params.notification.useCases.ensureTemplateDefinitions.execute({ companyId: params.tenantId });
+  if (params.database === undefined) return;
+  const defaults = buildTemplateDefinitions().map((definition) => ({ key: definition.key, channel: definition.channel, locale: definition.locale ?? TEMPLATE_LOCALE, body: definition.body }));
+  await refreshUntouchedTemplates({ database: params.database, tenantId: params.tenantId, defaults });
 }

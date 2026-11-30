@@ -2,6 +2,7 @@
 import { z } from 'zod';
 
 import { MENU_OPTION_ACTIONS } from '@/modules/bot/shared/menuActions.constant';
+import { STICKER_MODE, STICKER_STYLE } from '@/modules/bot/welcomeSticker/welcomeSticker.constant';
 import { addonRulesSchema } from '@/modules/catalog/addonRules.schema';
 import { PACKAGE_SECTION } from '@/modules/catalog/catalogModule';
 import { bookingRulesSchema, contentSchema, pricingSchema } from '@/modules/catalog/packageDetails.schema';
@@ -68,6 +69,8 @@ export const tenantFileSchema = z.object({
   menuOptions: z.array(menuOptionSchema).default([]),
   // The order of the /cardapio sections (section names as in menuItems.json); absent = the order the categories first appear in menuItems.json.
   menuSectionOrder: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
+  // The welcome sticker look and sending mode; absent = whatever the company has (or the product default).
+  welcomeSticker: z.object({ style: z.nativeEnum(STICKER_STYLE).optional(), sendMode: z.nativeEnum(STICKER_MODE).optional(), isEnabled: z.boolean().optional() }).optional(),
   // The site texts in other languages ({ en | es | zh-CN: { <site path>: text | list } }); a language present replaces the company's, a language left out is not touched.
   siteTranslations: packTranslationsSchema.optional(),
   // Legacy single example post (always a draft); new packs list posts in news.json.

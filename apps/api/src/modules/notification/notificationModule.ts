@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto';
 
 import { createNotificationModule, createNotificationRoutes, type NotificationModule } from '@adatechnology/notification-module';
 import { createModuleFetchRouter, type ModuleFetchRouter } from '@adatechnology/module-http/fetch';
-import type { EmailDriverPort, PushDriverPort, QueuePort } from '@adatechnology/notification-contracts';
+import type { RealtimeNotifierPort, EmailDriverPort, PushDriverPort, QueuePort } from '@adatechnology/notification-contracts';
 import type { UserModule } from '@adatechnology/user-module';
 
 import type { Environment } from '@/config/environment';
@@ -36,7 +36,7 @@ const ALERTED_CHANNELS: ReadonlySet<string> = new Set(['email', 'whatsapp']);
 
 // Three uses: the template editor (WhatsApp texts and e-mail models), the team's inbox (bell) and the e-mail channel (guests, team, accounts).
 // The recipient resolver reads the address at send time; the module never stores it.
-export function createReservadaNotificationModule(params: { readonly database: Database; readonly environment: Environment; readonly emailDriver?: EmailDriverPort; readonly pushDriver?: PushDriverPort; readonly queue?: QueuePort; readonly onDeliveryExhausted?: (event: DeliveryExhaustedEvent) => void }): NotificationModule {
+export function createReservadaNotificationModule(params: { readonly database: Database; readonly environment: Environment; readonly emailDriver?: EmailDriverPort; readonly pushDriver?: PushDriverPort; readonly queue?: QueuePort; readonly onDeliveryExhausted?: (event: DeliveryExhaustedEvent) => void; readonly realtime?: RealtimeNotifierPort }): NotificationModule {
   const queue = params.queue ?? createDeliveryQueue({ database: params.database });
   const module = createNotificationModule({
     db: params.database,
@@ -52,7 +52,7 @@ export function createReservadaNotificationModule(params: { readonly database: D
       templateDefinitions: buildTemplateDefinitions(), retry: { attempts: DELIVERY_RETRY_ATTEMPTS, backoffSeconds: DELIVERY_RETRY_BACKOFF_SECONDS },
     },
     providers: {
-      recipientResolver: createMailRecipientResolver(params.database), queue, ...(params.emailDriver || params.pushDriver ? { channels: { ...(params.emailDriver ? { email: params.emailDriver } : {}), ...(params.pushDriver ? { push: params.pushDriver } : {}) } } : {}), templateRenderer: createEmailTemplateRenderer(),
+      recipientResolver: createMailRecipientResolver(params.database), queue, ...(params.realtime ? { realtime: params.realtime } : {}), ...(params.emailDriver || params.pushDriver ? { channels: { ...(params.emailDriver ? { email: params.emailDriver } : {}), ...(params.pushDriver ? { push: params.pushDriver } : {}) } } : {}), templateRenderer: createEmailTemplateRenderer(),
     },
   });
   return module;

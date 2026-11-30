@@ -48,6 +48,8 @@ const environmentSchema = z
     SERVE_FRONTENDS: z.enum(['true', 'false']).default('true'),
     // '::' on Railway so the private network (IPv6) reaches the api service; the default keeps local dev on IPv4.
     HOST: z.string().min(1).default('0.0.0.0'),
+    // all (dev, one process) | api (HTTP only) | worker (queues and minute schedules) | cron (daily jobs, run once and exit).
+    PROCESS_ROLE: z.enum(['all', 'api', 'worker', 'cron']).default('all'),
     // Private S3-compatible bucket (Railway bucket by reference) for every stored file; all five are required when NODE_ENV=production.
     // Without them dev and test use a local adapter (infra/storage/createObjectStorage.ts).
     BUCKET_NAME: z.string().min(1).optional(),

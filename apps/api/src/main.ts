@@ -2,7 +2,8 @@
 import { resolve } from 'node:path';
 
 import { environment, resolveAppEnvironment } from '@/config/environment';
-import { closeDatabase, database } from '@/infra/database/connection';
+import { closeDatabase, database, sqlClient } from '@/infra/database/connection';
+import { createPostgresEventRelay } from '@/infra/realtime/postgresEventRelay';
 import { runMigrations } from '@/infra/database/migrate';
 import { startContentScheduler } from '@adatechnology/content-module';
 import { TRUSTED_PROXY_HEADER, resolveClientIp } from '@adatechnology/module-http';
@@ -29,15 +30,32 @@ const MAXIMUM_REQUEST_BODY_BYTES = 9 * 1024 * 1024;
 
 const REPOSITORY_ROOT = environment.STATIC_ROOT ?? resolve(import.meta.dir, '../../..');
 
-if (environment.NODE_ENV === 'production') await runMigrations();
+const PROCESS_ROLE = environment.PROCESS_ROLE;
+const isServingHttp = PROCESS_ROLE === 'all' || PROCESS_ROLE === 'api';
+const isRunningBackground = PROCESS_ROLE === 'all' || PROCESS_ROLE === 'worker';
+
+// Only the api migrates and seeds: two processes doing it at the same boot would race.
+if (isServingHttp && environment.NODE_ENV === 'production') await runMigrations();
 
 const faviconCache = new TenantFaviconCache(loadTenantFavicon);
 const application = createApplication({
   environment, database, userModule: await createStaffUserModule({ database, environment }), onFaviconChanged: () => faviconCache.invalidate(),
+  ...(PROCESS_ROLE === 'all' ? {} : { eventRelay: createPostgresEventRelay({ sql: sqlClient }) }),
 });
-await application.initialize();
-application.services.certificateExpiryCheck.start();
-application.services.exchangeRatesJob?.start();
+if (PROCESS_ROLE === 'cron') await runDailyJobsAndExit();
+if (isServingHttp) await application.initialize();
+if (PROCESS_ROLE === 'all') {
+  application.services.certificateExpiryCheck.start();
+  application.services.exchangeRatesJob?.start();
+}
+
+// The daily jobs as a Railway cron service: each run does its work once and the process leaves.
+async function runDailyJobsAndExit(): Promise<never> {
+  const results = await Promise.allSettled([application.services.certificateExpiryCheck.runOnce(), application.services.exchangeRatesJob?.runOnce()]);
+  for (const result of results) if (result.status === 'rejected') logger.error('daily job failed', { error: result.reason instanceof Error ? result.reason.message : 'unknown' });
+  await closeDatabase();
+  process.exit(results.some((result) => result.status === 'rejected') ? 1 : 0);
+}
 const { tenantsService, mediaStore } = application.services;
 async function loadTenantFavicon(): Promise<TenantMedia | undefined> {
   const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
@@ -75,6 +93,8 @@ const server = Bun.serve({
   maxRequestBodySize: MAXIMUM_REQUEST_BODY_BYTES,
   error: () => new Response('Erro interno', { status: 500 }),
   fetch: async (request, bunServer) => {
+    // The worker answers only its health check; every request of the product goes to the api.
+    if (!isServingHttp) return new URL(request.url).pathname === '/v1/health' ? Response.json({ data: { status: 'ok' } }) : new Response('Not found', { status: 404 });
     const ip = resolveClientIp({ headers: request.headers, socketAddress: bunServer.requestIP(request)?.address, trustedHeader: environment.TRUSTED_PROXY_HEADER });
     const contextResponse = await serveFrontendContext(request);
     if (contextResponse) return contextResponse;
@@ -91,13 +111,15 @@ if (environment.NODE_ENV === 'production' && environment.TRUSTED_PROXY_HEADER ==
   logger.warn('TRUSTED_PROXY_HEADER is none in production: every client shares the proxy IP and rate limits collapse');
 }
 
-application.whatsapp.worker.start();
-application.mailJobs.start();
-// Sends the durable delivery queue and runs the module's schedules (one instance at a time, by advisory lock).
-application.notificationRuntime.start();
+if (isRunningBackground) {
+  application.whatsapp.worker.start();
+  application.mailJobs.start();
+  // Sends the durable delivery queue and runs the module's schedules (one instance at a time, by advisory lock).
+  application.notificationRuntime.start();
+}
 // Publishes due scheduled posts and recurrences every minute (one cycle at a time; rows locked in Postgres).
-const stopContentScheduler = startContentScheduler({ module: application.content, logger: createLogger('content-scheduler') });
-logger.info('server started', { port: server.port, whatsappMode: environment.WHATSAPP_MODE });
+const stopContentScheduler = isRunningBackground ? startContentScheduler({ module: application.content, logger: createLogger('content-scheduler') }) : () => undefined;
+logger.info('server started', { port: server.port, role: PROCESS_ROLE, whatsappMode: environment.WHATSAPP_MODE });
 
 let isShuttingDown = false;
 async function shutdown(signal: string): Promise<void> {

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, eq, isNotNull, notInArray } from 'drizzle-orm';
+import { and, eq, isNotNull, notInArray, sql, type SQL } from 'drizzle-orm';
 
-import type { DatabaseExecutor } from '@/infra/database/connection';
+import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { guestAccounts, reservations } from '@/infra/database/schema';
 import { DomainError } from '@/shared/errors/AppError';
 import { ERROR_CODES } from '@/shared/errors/codes';
@@ -40,10 +40,21 @@ export async function hasPersonUsedCoupon(params: { readonly executor: DatabaseE
 
 const queues = new Map<string, Promise<unknown>>();
 
+// Same company, same lock across processes (api takes site bookings, the worker runs the bot's).
+function couponLockKey(tenantId: string): SQL {
+  return sql`hashtextextended(${`coupon:${tenantId}`}, 0)`;
+}
+
 // Check-then-redeem must not interleave for one company, or two simultaneous requests of one person both pass.
-export async function withCouponLock<TResult>(tenantId: string, work: () => Promise<TResult>): Promise<TResult> {
+// In process the calls queue up (one database connection held at a time); across processes a transaction-scoped advisory lock serializes them.
+export async function withCouponLock<TResult>(params: { readonly database: Database; readonly tenantId: string; readonly work: () => Promise<TResult> }): Promise<TResult> {
+  const { tenantId } = params;
   const previous = queues.get(tenantId) ?? Promise.resolve();
-  const run = previous.catch(() => undefined).then(work);
+  const locked = (): Promise<TResult> => params.database.transaction(async (transaction) => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(${couponLockKey(tenantId)})`);
+    return params.work();
+  });
+  const run = previous.catch(() => undefined).then(locked);
   const tail = run.catch(() => undefined);
   queues.set(tenantId, tail);
   try {

@@ -7,6 +7,8 @@ import type { Database } from '@/infra/database/connection';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
 import { SCALAR_DOCS_HTML, buildOpenApiDocument } from '@/infra/http/openApi';
 import { RealtimeHub } from '@/infra/http/realtimeHub';
+import type { EventRelay } from '@/infra/realtime/postgresEventRelay';
+import { createRelayedRealtimeNotifier } from '@/infra/realtime/relayedRealtimeNotifier';
 import { createRouter, type Router } from '@/infra/http/router';
 import { buildCampaignsRoutes } from '@/modules/campaigns/campaigns.routes';
 import { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
@@ -157,6 +159,8 @@ export type CreateApplicationParams = {
   readonly now?: () => Date;
   // Called when the company's favicon changes, so a process-local copy of it can be dropped.
   readonly onFaviconChanged?: () => void;
+  // Live events between api and worker (Postgres LISTEN/NOTIFY); without it each process only sees its own events.
+  readonly eventRelay?: EventRelay;
   // Graph API base URL; tests point it at a local fake that records the sends.
   readonly graphBaseUrl?: string;
   // CNPJ lookup transport (BrasilAPI); tests stub it so no company is ever queried.
@@ -207,6 +211,7 @@ export type Application = {
 export function createApplication(params: CreateApplicationParams): Application {
   const { database, environment } = params;
   const realtimeHub = new RealtimeHub();
+  if (params.eventRelay) realtimeHub.attachRelay(params.eventRelay);
   const tenantsService = new TenantsService(database);
   const { userModule } = params;
   const staffUsersService = new StaffUsersService(database, userModule);
@@ -221,7 +226,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const deliveryQueue = createDeliveryQueue({ database });
   // The notifier needs the module and the module's alert needs the notifier: the hook only runs after both exist.
   let notifyDeliveryExhausted: ((event: DeliveryExhaustedEvent) => void) | undefined;
-  const notification = createReservadaNotificationModule({ database, environment, queue: deliveryQueue, onDeliveryExhausted: (event) => notifyDeliveryExhausted?.(event), emailDriver: params.emailProvider ? withEnvironmentMark(params.emailProvider, resolveAppEnvironment(environment)) : selectEmailDriver({ environment, appEnvironment: resolveAppEnvironment(environment), database, tenants: tenantsService }), ...(pushDriver ? { pushDriver } : {}) });
+  const notification = createReservadaNotificationModule({ database, environment, queue: deliveryQueue, ...(params.eventRelay ? { realtime: createRelayedRealtimeNotifier(params.eventRelay) } : {}), onDeliveryExhausted: (event) => notifyDeliveryExhausted?.(event), emailDriver: params.emailProvider ? withEnvironmentMark(params.emailProvider, resolveAppEnvironment(environment)) : selectEmailDriver({ environment, appEnvironment: resolveAppEnvironment(environment), database, tenants: tenantsService }), ...(pushDriver ? { pushDriver } : {}) });
   const staffNotifier = new StaffNotifier(notification, staffUsersService, pushDriver !== undefined);
   notifyDeliveryExhausted = (event) => void staffNotifier.notifyStaff(buildDeliveryExhaustedNotice(event));
   const certificateExpiryCheck = new CertificateExpiryCheck(database, staffNotifier.notifyStaff, params.now);

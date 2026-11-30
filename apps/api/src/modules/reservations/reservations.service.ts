@@ -127,7 +127,7 @@ export class ReservationsService {
     const { packageName } = prepared;
     const contact = await this.contactsRepository.upsert({ executor, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
     const reservationId = randomUUID();
-  const { coupon, row } = await withCouponLock(params.tenantId, async () => {
+  const { coupon, row } = await withCouponLock({ database: this.database, tenantId: params.tenantId, work: async () => {
     const coupon = await this.redeemCoupon({ tenantId: params.tenantId, input, requestType: params.requestType, prepared, reservationId, customerRef: contact.phone, guestAccountId: params.guestAccountId, executor });
     const discountedPriceCents = coupon?.discountedPriceCents ?? null;
     const row = await insertWithUniqueCode({
@@ -155,7 +155,7 @@ export class ReservationsService {
       throw error;
     });
     return { coupon, row };
-  });
+  } });
     if (row.offersConsentAt && params.guestAccountId) {
       await executor.update(guestAccounts).set({ offersConsentAt: row.offersConsentAt }).where(and(eq(guestAccounts.id, params.guestAccountId), isNull(guestAccounts.offersConsentAt)));
     }

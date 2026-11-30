@@ -31,6 +31,10 @@ export const advanceOrders = pgTable(
     // Id of the meta-whatsapp-module session the order came from (schema meta_whatsapp, no FK across schemas).
     conversationId: uuid('conversation_id'),
     customerName: varchar('customer_name', { length: 120 }).notNull(),
+    // Optional, given by the orderer: where the order receipt (and the invitation to the guest area) goes.
+    guestEmail: varchar('guest_email', { length: 200 }),
+    // The language the orderer used (pt-BR, en, es, zh-CN): the receipt goes out in it.
+    locale: varchar('locale', { length: 10 }).notNull().default('pt-BR'),
     scheduledFor: date('scheduled_for', { mode: 'string' }).notNull(),
     scheduledTime: varchar('scheduled_time', { length: 5 }).notNull(),
     people: integer('people').notNull().default(1),

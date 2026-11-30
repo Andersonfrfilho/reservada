@@ -41,6 +41,7 @@ async function requestLodging(chat: BotChat): Promise<void> {
   await chat.tap('reserve');
   await chat.tap('profile');
   await chat.tap('skip');
+  await chat.tap('skip');
   await chat.tap('no');
   await chat.tap('confirm');
 }

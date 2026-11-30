@@ -143,7 +143,7 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
           <Field label="Telefone (com DDD)" error={errors.guestPhone}>
             {(props) => <input {...props} inputMode="tel" value={values.guestPhone} onChange={(event) => patch({ guestPhone: event.target.value })} />}
           </Field>
-          <Field label="E-mail (opcional)" error={errors.guestEmail}>
+          <Field label="E-mail (opcional)" hint="Com e-mail, o hóspede recebe a confirmação e o convite para criar a conta e ver a reserva." error={errors.guestEmail}>
             {(props) => <input {...props} type="email" value={values.guestEmail ?? ''} onChange={(event) => patch({ guestEmail: event.target.value || null })} />}
           </Field>
           <div className="is-wide">

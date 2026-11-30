@@ -37,6 +37,8 @@ function dayMonthIn(params: { readonly now: Date; readonly days: number }): stri
 async function pickName(chat: DemoChat, typedName: string): Promise<void> {
   if (await chat.offers(OPTION.PROFILE)) await chat.pick(OPTION.PROFILE);
   else await chat.say(typedName);
+  // The optional e-mail question comes next: demo contacts give none.
+  await chat.pick(OPTION.SKIP);
 }
 
 function dayMonthOfIso(isoDate: string): string {
@@ -93,6 +95,7 @@ async function restaurantOrder({ chat, now }: ScenarioContext): Promise<void> {
   await chat.pickFirst();
   await chat.pick('2');
   await chat.pick(OPTION.FINISH);
+  await chat.pick(OPTION.SKIP);
   await chat.pick(OPTION.SKIP);
   await chat.pick(OPTION.CONFIRM);
 }

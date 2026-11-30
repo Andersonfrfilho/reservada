@@ -26,6 +26,9 @@ import { isOccasionKind, type OccasionKind } from '@/shared/booking/welcome';
 import { OCCASION_KINDS_WITHOUT_NOTE } from '@/shared/booking/welcomeOptions';
 import { botRowLabel } from '@/modules/bot/shared/botLabels.constant';
 import { botBookingTranslate } from '@/modules/bot/shared/botSummaryText';
+import { currentBotLocale } from '@/modules/bot/shared/botLocale';
+import { isReservationOnAccount } from '@/modules/guests/existingGuestAccount';
+import { EMAIL_KEYS_TO_CLEAR, readGuestEmail } from './emailActions';
 import { partyOfContext } from './partyActions';
 import { failedCheck, listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 import { loadOccasions } from './dateActions';
@@ -82,6 +85,7 @@ const BUTTON_EMOJI_SPACE = 3;
 const RESERVATION_KEYS_TO_CLEAR = [
   CONTEXT_KEY.RESERVATION_KIND, CONTEXT_KEY.PACKAGE_ID, CONTEXT_KEY.PACKAGE_NAME, CONTEXT_KEY.CHECK_IN, CONTEXT_KEY.CHECK_OUT,
   CONTEXT_KEY.GUESTS, CONTEXT_KEY.ADULTS, CONTEXT_KEY.CHILDREN, CONTEXT_KEY.CHILDREN_AGES, CONTEXT_KEY.CHILDREN_AGES_TEXT, CONTEXT_KEY.CHILDREN_MONTHS, CONTEXT_KEY.CRIBS_NEEDED, CONTEXT_KEY.CRIB_ANSWER, CONTEXT_KEY.OCCASION_KIND, CONTEXT_KEY.OCCASION_NOTE, CONTEXT_KEY.ADDON_QUESTION, CONTEXT_KEY.ADDON_CHOICE, CONTEXT_KEY.ADDON_IDS, CONTEXT_KEY.ADDON_LABEL, CONTEXT_KEY.PRICE_OPTION, CONTEXT_KEY.PRICE_STEP, CONTEXT_KEY.HAS_PET, CONTEXT_KEY.COUPON_CODE, CONTEXT_KEY.COUPON_ASKED, CONTEXT_KEY.GUEST_NAME, CONTEXT_KEY.NOTES, CONTEXT_KEY.RESERVATION_RECEIPT, CONTEXT_KEY.RESERVATION_CODE,
+  ...EMAIL_KEYS_TO_CLEAR,
 ];
 
 // Only "not found" means the package is gone; any other failure (database, catalog) must surface, not read as "no package".
@@ -330,21 +334,23 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID) ?? null;
       const priceOptionKey = readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null;
       const reservation = await reservationsService.create({
-        tenantId: session.companyId, channel: 'whatsapp',
+        tenantId: session.companyId, channel: 'whatsapp', locale: currentBotLocale(),
         input: {
           kind, packageId: packageId === UNKNOWN_PACKAGE_ID ? null : packageId, guestName, priceOptionKey, hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes',
           // "+" keeps the number as WhatsApp sent it (simulator numbers start with 0).
-          guestPhone: `+${session.whatsappNumber}`, couponCode: readText(context, CONTEXT_KEY.COUPON_CODE) ?? null, guestEmail: null, checkIn, checkOut, guests, notes, ...partyOfContext({ context, keys: PARTY_CONTEXT.RESERVATION }),
+          guestPhone: `+${session.whatsappNumber}`, couponCode: readText(context, CONTEXT_KEY.COUPON_CODE) ?? null, guestEmail: readGuestEmail(context), checkIn, checkOut, guests, notes, ...partyOfContext({ context, keys: PARTY_CONTEXT.RESERVATION }),
           ...occasionOfContext(context),
         },
       });
-      const claimToken = await reservationClaimsService.issue({ tenantId: session.companyId, reservationId: reservation.id });
+      // Someone who already has an account got the reservation on it when it was created: no sign-up link then, only the way into the guest area.
+      const isLinked = await isReservationOnAccount({ executor: database, reservationId: reservation.id });
+      const claimUrl = isLinked ? reservationClaimsService.buildAccountPageLink() : reservationClaimsService.buildLink(await reservationClaimsService.issue({ tenantId: session.companyId, reservationId: reservation.id }));
       const confirmation = await botTexts.renderBotText({
         tenantId: session.companyId, key: 'reservation_confirmed',
-        variables: { reservationCode: reservation.code, reservationClaimUrl: reservationClaimsService.buildLink(claimToken) },
+        variables: { reservationCode: reservation.code, reservationClaimUrl: claimUrl },
       });
       return { context: {
-        [CONTEXT_KEY.RESERVATION_CODE]: reservation.code, [CONTEXT_KEY.RESERVATION_CLAIM_URL]: reservationClaimsService.buildLink(claimToken),
+        [CONTEXT_KEY.RESERVATION_CODE]: reservation.code, [CONTEXT_KEY.RESERVATION_CLAIM_URL]: claimUrl, [CONTEXT_KEY.ACCOUNT_LINKED]: isLinked,
         [botTextVariable('reservation_confirmed')]: confirmation,
       } };
     },

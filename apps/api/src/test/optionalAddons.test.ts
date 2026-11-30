@@ -222,6 +222,7 @@ describe('optional add-ons in the bot', () => {
     await chat.text('2');
     await chat.tap('0', 'list');
     await chat.text('Maria');
+    await chat.tap('skip', 'button');
     return chat.tap('skip', 'button');
   }
   const lastReservation = async () => (await database.select().from(reservations).orderBy(desc(reservations.createdAt)).limit(1))[0];

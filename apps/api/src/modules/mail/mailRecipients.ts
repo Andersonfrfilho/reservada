@@ -6,7 +6,7 @@ import { accountChallenges, users } from '@adatechnology/user-module/schema';
 import { and, eq } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
-import { guestAccountChallenges, guestAccounts, reservations } from '@/infra/database/schema';
+import { advanceOrders, guestAccountChallenges, guestAccounts, reservations } from '@/infra/database/schema';
 
 import { DEFAULT_SITE_LOCALE, type SiteLocale } from '@/shared/i18n/siteLocales';
 
@@ -22,13 +22,16 @@ async function usableLocale(params: { readonly database: Database; readonly comp
   return found ? locale : DEFAULT_SITE_LOCALE;
 }
 
-// The module only knows an opaque user id: a reservation, a guest account, a coupon lead or a staff member of this company.
+// The module only knows an opaque user id: a reservation, an advance order, a guest account, a coupon lead or a staff member of this company.
 export function createMailRecipientResolver(database: Database): RecipientResolverPort {
   return {
     resolve: async ({ userId, companyId }) => {
       const [reservation] = await database.select({ email: reservations.guestEmail, name: reservations.guestName, locale: reservations.locale }).from(reservations)
         .where(and(eq(reservations.id, userId), eq(reservations.tenantId, companyId)));
       if (reservation) return reservation.email ? { email: reservation.email, displayName: reservation.name, locale: await usableLocale({ database, companyId, stored: reservation.locale }) } : {};
+      const [order] = await database.select({ email: advanceOrders.guestEmail, name: advanceOrders.customerName, locale: advanceOrders.locale }).from(advanceOrders)
+        .where(and(eq(advanceOrders.id, userId), eq(advanceOrders.tenantId, companyId)));
+      if (order) return order.email ? { email: order.email, displayName: order.name, locale: await usableLocale({ database, companyId, stored: order.locale }) } : {};
       const [guest] = await database.select({ email: guestAccounts.email, name: guestAccounts.name, locale: guestAccounts.locale }).from(guestAccounts)
         .where(and(eq(guestAccounts.id, userId), eq(guestAccounts.tenantId, companyId)));
       if (guest) return guest.email ? { email: guest.email, displayName: guest.name, locale: await usableLocale({ database, companyId, stored: guest.locale }) } : {};

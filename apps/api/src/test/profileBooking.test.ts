@@ -111,6 +111,7 @@ describe('the bot picks the profile from the adults and children', () => {
     await chat.tap('yes', 'button');
     await chat.tap('profile', 'button');
     await chat.tap('skip', 'button');
+    await chat.tap('skip', 'button');
     const summary = bodiesOf(await chat.tap('no', 'list'));
     expect(summary).toContain('Casal com pet: *R$ 2.250,00*');
     await chat.tap('confirm', 'button');
@@ -126,6 +127,7 @@ describe('the bot picks the profile from the adults and children', () => {
     expect(bodiesOf(next)).not.toContain('Vão levar pet?');
     expect(question).not.toContain('casal');
     await chat.tap('profile', 'button');
+    await chat.tap('skip', 'button');
     await chat.tap('skip', 'button');
     expect(bodiesOf(await chat.tap('no', 'list'))).toContain('Casal + 1 adulto: *R$ 2.550,00*');
   });

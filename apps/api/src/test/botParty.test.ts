@@ -84,6 +84,7 @@ describe('"E crianças?" after the adults', () => {
     const accepted = await chat.text('uma de 6 e outra de 9');
     expect(bodiesOf(accepted)).toContain('Anotei: 6 e 9 anos');
     await chat.text('Maria');
+    await chat.tap('skip', 'button');
     expect(bodiesOf(await chat.tap('skip', 'button'))).toContain('especial');
     expect(bodiesOf(await chat.tap('no', 'list'))).toContain('2 adultos · 2 crianças (6 e 9 anos)');
   });
@@ -94,6 +95,7 @@ describe('"E crianças?" after the adults', () => {
     await chat.tap('1', 'list');
     await chat.text('7 anos');
     await chat.text('Maria');
+    await chat.tap('skip', 'button');
     await chat.tap('skip', 'button');
     await chat.tap('no', 'list');
     await chat.tap('confirm', 'button');
@@ -121,6 +123,7 @@ describe('babies: months and the crib', () => {
     await chat.tap('yes', 'button');
     await chat.text('Maria');
     await chat.tap('skip', 'button');
+    await chat.tap('skip', 'button');
     expect(bodiesOf(await chat.tap('no', 'list'))).toContain('2 adultos · 1 bebê (8 meses) · berço: sim');
     await chat.tap('confirm', 'button');
     const [row] = await database.select().from(reservations).orderBy(desc(reservations.createdAt)).limit(1);
@@ -134,6 +137,7 @@ describe('babies: months and the crib', () => {
     expect(bodiesOf(await chat.text('bebê'))).toContain('berço');
     await chat.tap('no', 'button');
     await chat.text('Maria');
+    await chat.tap('skip', 'button');
     await chat.tap('skip', 'button');
     expect(bodiesOf(await chat.tap('no', 'list'))).toContain('1 bebê (menos de 1 ano) · berço: não');
   });
@@ -153,6 +157,7 @@ describe('the optional "celebrating something?" question', () => {
     await reachChildrenQuestion(chat);
     await chat.tap('0', 'list');
     await chat.text('Maria');
+    await chat.tap('skip', 'button');
     return chat.tap('skip', 'button');
   }
 

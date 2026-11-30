@@ -11,7 +11,10 @@ export type MailTexts = {
     readonly title: string; readonly staffTitle: string; readonly visit: string; readonly eventOn: string; readonly occasion: string; readonly reservation: string; readonly guest: string;
     readonly package: string; readonly before: string; readonly now: string; readonly dates: string; readonly people: string; readonly addons: string;
     readonly onePerson: string; readonly manyPeople: string;
+    readonly orderTitle: string; readonly order: string; readonly when: string; readonly dishes: string; readonly total: string;
   };
+  // The line under the account button: invites to create the account (or to enter it) and says what gets linked; {code} is the reservation or order code.
+  readonly accountInvite: { readonly createReservation: string; readonly enterReservation: string; readonly createOrder: string; readonly enterOrder: string };
   readonly pills: Readonly<Record<MailPillKey, string>>;
   readonly footer: {
     readonly guest: string; readonly account: string; readonly staff: string; readonly rights: string; readonly platformPrefix: string; readonly platformSuffix: string; readonly route: string; readonly rawLinkCaption: string;
@@ -30,6 +33,13 @@ const PORTUGUESE: MailTexts = {
   summary: {
     title: 'Resumo da reserva', staffTitle: 'Reserva', visit: 'Visita', eventOn: 'Evento em', occasion: 'Ocasião', reservation: 'Reserva', guest: 'Hóspede', package: 'Pacote', before: 'Antes', now: 'Agora',
     dates: 'Datas', people: 'Pessoas', addons: 'Opcionais', onePerson: '1 pessoa', manyPeople: '{count} pessoas',
+    orderTitle: 'Resumo do pedido', order: 'Pedido', when: 'Quando', dishes: 'Pratos', total: 'Total',
+  },
+  accountInvite: {
+    createReservation: 'Crie sua conta com este e-mail e a reserva {code} fica ligada a ela, junto de tudo o que você reservar depois.',
+    enterReservation: 'Acesse a sua área do hóspede para acompanhar a reserva {code} e tudo o que você reservar.',
+    createOrder: 'Crie sua conta com este e-mail para acompanhar o pedido {code} e tudo o que você reservar, em um só lugar.',
+    enterOrder: 'Acesse a sua área do hóspede para acompanhar o pedido {code} e tudo o que você reservar.',
   },
   pills: { waiting: 'Aguardando confirmação', confirmed: 'Confirmada', changed: 'Data alterada', cancelled: 'Cancelada' },
   footer: {
@@ -53,6 +63,13 @@ const ENGLISH: MailTexts = {
   summary: {
     title: 'Reservation summary', staffTitle: 'Reservation', visit: 'Visit', eventOn: 'Event on', occasion: 'Occasion', reservation: 'Reservation', guest: 'Guest', package: 'Package', before: 'Before', now: 'Now',
     dates: 'Dates', people: 'Guests', addons: 'Extras', onePerson: '1 guest', manyPeople: '{count} guests',
+    orderTitle: 'Order summary', order: 'Order', when: 'When', dishes: 'Dishes', total: 'Total',
+  },
+  accountInvite: {
+    createReservation: 'Create your account with this e-mail and reservation {code} will be linked to it, along with everything you book later.',
+    enterReservation: 'Open your guest area to follow reservation {code} and everything you book.',
+    createOrder: 'Create your account with this e-mail to follow order {code} and everything you book, in one place.',
+    enterOrder: 'Open your guest area to follow order {code} and everything you book.',
   },
   pills: { waiting: 'Awaiting confirmation', confirmed: 'Confirmed', changed: 'Date changed', cancelled: 'Cancelled' },
   footer: {
@@ -70,7 +87,7 @@ const ENGLISH: MailTexts = {
   duration: { hours: '{count} hours', oneHour: '1 hour', minutes: '{count} minutes' },
   buttons: {
     'Como chegar': 'Get directions', 'Avaliar a estadia': 'Review your stay', 'Ver minha conta': 'View my account', 'Confirmar meu e-mail': 'Confirm my e-mail', 'Criar uma nova senha': 'Create a new password',
-    'Confirmar novo e-mail': 'Confirm new e-mail', 'Ir para o site': 'Go to the website', 'Reservar com desconto': 'Book with a discount',
+    'Confirmar novo e-mail': 'Confirm new e-mail', 'Ir para o site': 'Go to the website', 'Reservar com desconto': 'Book with a discount', 'Criar minha conta': 'Create my account', 'Acessar minha área': 'Open my guest area',
   },
 };
 
@@ -78,6 +95,13 @@ const SPANISH: MailTexts = {
   summary: {
     title: 'Resumen de la reserva', staffTitle: 'Reserva', visit: 'Visita', eventOn: 'Evento el', occasion: 'Ocasión', reservation: 'Reserva', guest: 'Huésped', package: 'Paquete', before: 'Antes', now: 'Ahora',
     dates: 'Fechas', people: 'Personas', addons: 'Extras', onePerson: '1 persona', manyPeople: '{count} personas',
+    orderTitle: 'Resumen del pedido', order: 'Pedido', when: 'Cuándo', dishes: 'Platos', total: 'Total',
+  },
+  accountInvite: {
+    createReservation: 'Crea tu cuenta con este correo y la reserva {code} quedará vinculada a ella, junto con todo lo que reserves después.',
+    enterReservation: 'Entra en tu área de huésped para seguir la reserva {code} y todo lo que reserves.',
+    createOrder: 'Crea tu cuenta con este correo para seguir el pedido {code} y todo lo que reserves, en un solo lugar.',
+    enterOrder: 'Entra en tu área de huésped para seguir el pedido {code} y todo lo que reserves.',
   },
   pills: { waiting: 'Pendiente de confirmación', confirmed: 'Confirmada', changed: 'Fecha cambiada', cancelled: 'Cancelada' },
   footer: {
@@ -95,7 +119,7 @@ const SPANISH: MailTexts = {
   duration: { hours: '{count} horas', oneHour: '1 hora', minutes: '{count} minutos' },
   buttons: {
     'Como chegar': 'Cómo llegar', 'Avaliar a estadia': 'Valorar tu estancia', 'Ver minha conta': 'Ver mi cuenta', 'Confirmar meu e-mail': 'Confirmar mi correo', 'Criar uma nova senha': 'Crear una contraseña nueva',
-    'Confirmar novo e-mail': 'Confirmar el nuevo correo', 'Ir para o site': 'Ir a la web', 'Reservar com desconto': 'Reservar con descuento',
+    'Confirmar novo e-mail': 'Confirmar el nuevo correo', 'Ir para o site': 'Ir a la web', 'Reservar com desconto': 'Reservar con descuento', 'Criar minha conta': 'Crear mi cuenta', 'Acessar minha área': 'Entrar en mi área',
   },
 };
 
@@ -103,6 +127,13 @@ const CHINESE: MailTexts = {
   summary: {
     title: '预订摘要', staffTitle: '预订', visit: '参观', eventOn: '活动日期', occasion: '场合', reservation: '预订', guest: '住客', package: '套餐', before: '原日期', now: '现日期',
     dates: '日期', people: '人数', addons: '附加项目', onePerson: '1 人', manyPeople: '{count} 人',
+    orderTitle: '订餐摘要', order: '订餐', when: '时间', dishes: '菜品', total: '合计',
+  },
+  accountInvite: {
+    createReservation: '使用此邮箱创建账户，预订 {code} 将自动关联到账户，之后的预订也都在这里。',
+    enterReservation: '进入您的住客专区，跟进预订 {code} 和您的所有预订。',
+    createOrder: '使用此邮箱创建账户，即可在同一处跟进订餐 {code} 和您的所有预订。',
+    enterOrder: '进入您的住客专区，跟进订餐 {code} 和您的所有预订。',
   },
   pills: { waiting: '等待确认', confirmed: '已确认', changed: '日期已更改', cancelled: '已取消' },
   footer: {
@@ -120,7 +151,7 @@ const CHINESE: MailTexts = {
   duration: { hours: '{count} 小时', oneHour: '1 小时', minutes: '{count} 分钟' },
   buttons: {
     'Como chegar': '查看路线', 'Avaliar a estadia': '评价您的住宿', 'Ver minha conta': '查看我的账户', 'Confirmar meu e-mail': '确认我的邮箱', 'Criar uma nova senha': '创建新密码',
-    'Confirmar novo e-mail': '确认新邮箱', 'Ir para o site': '前往网站', 'Reservar com desconto': '享折扣预订',
+    'Confirmar novo e-mail': '确认新邮箱', 'Ir para o site': '前往网站', 'Reservar com desconto': '享折扣预订', 'Criar minha conta': '创建我的账户', 'Acessar minha área': '进入我的专区',
   },
 };
 
@@ -137,6 +168,12 @@ export function mailTextsOf(locale: SiteLocale | undefined): MailTexts {
 
 function fill(template: string, values: Readonly<Record<string, string | number>>): string {
   return template.replace(/\{(\w+)\}/g, (_match, name: string) => String(values[name] ?? ''));
+}
+
+export function describeAccountInvite(params: { readonly kind: 'reservation' | 'order'; readonly hasAccount: boolean; readonly code: string; readonly locale: SiteLocale | undefined }): string {
+  const { accountInvite } = mailTextsOf(params.locale);
+  const key = `${params.hasAccount ? 'enter' : 'create'}${params.kind === 'reservation' ? 'Reservation' : 'Order'}` as keyof MailTexts['accountInvite'];
+  return fill(accountInvite[key], { code: params.code });
 }
 
 export function describePeople(params: { readonly count: string; readonly locale: SiteLocale | undefined }): string {

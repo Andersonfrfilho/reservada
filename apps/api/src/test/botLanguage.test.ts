@@ -103,6 +103,7 @@ describe('bot language', () => {
     await chat.tap('0', 'list');
     await chat.tap('profile');
     await chat.tap('skip');
+    await chat.tap('skip');
     const summary = await chat.tap('no', 'list');
     expect(bodiesOf(summary)).toContain('Reservation summary');
     expect(bodiesOf(summary)).toContain('Check-out: Monday');

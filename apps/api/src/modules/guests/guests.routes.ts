@@ -208,7 +208,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         const guest = await guestsService.me(principal);
         const { reservationCode, ...order } = context.body;
         const result = await siteBookingsService.createStayOrder({
-          tenant, guestAccountId: principal.guestId, guest: { name: guest.name, phone: guest.phone }, order: { reservationCode, ...order },
+          tenant, guestAccountId: principal.guestId, guest: { name: guest.name, phone: guest.phone, email: guest.email }, locale: readRequestLocale(context.url), order: { reservationCode, ...order },
         });
         return { status: 201, data: result };
       },

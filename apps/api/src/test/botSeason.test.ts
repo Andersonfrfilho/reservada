@@ -88,6 +88,7 @@ describe('the season in the bot', () => {
     await chat.tap('reserve');
     await chat.tap('profile');
     await chat.tap('skip');
+    await chat.tap('skip');
     const summary = bodiesOf(await chat.tap('no'));
     expect(summary).toContain('Saída: domingo, 13/01/2041');
     await chat.tap('confirm');

@@ -19,6 +19,8 @@ export const BOT_LABELS = {
   label_cancel: label('❌ Cancelar', '❌ Cancel', '❌ Cancelar', '❌ 取消'),
   label_restart: label('✏️ Recomeçar', '✏️ Start over', '✏️ Reiniciar', '✏️ 重新开始'),
   label_no_notes: label('⏭️ Sem observação', '⏭️ No notes', '⏭️ Sin notas', '⏭️ 无备注'),
+  label_skip: label('⏭️ Pular', '⏭️ Skip', '⏭️ Omitir', '⏭️ 跳过'),
+  label_email: label('✉️ E-mail', '✉️ E-mail', '✉️ Correo', '✉️ 邮箱'),
   label_my_reservation: label('🧳 Minha reserva', '🧳 My reservation', '🧳 Mi reserva', '🧳 我的预订'),
   label_language: label('🌐 Language / Idioma', '🌐 Language / Idioma', '🌐 Language / Idioma', '🌐 语言 / Language'),
   label_view_site: label('Ver no site', 'View on the site', 'Ver en la web', '在网站查看'),

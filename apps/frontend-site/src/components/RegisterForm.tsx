@@ -15,12 +15,14 @@ import { PasswordInput } from './PasswordInput';
 const PHONE_FULL_LENGTH = 11;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function RegisterForm(): ReactNode {
+type RegisterFormProps = { readonly initialEmail?: string | undefined };
+
+export function RegisterForm({ initialEmail }: RegisterFormProps): ReactNode {
   const { register } = useGuest();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [cpf, setCpf] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialEmail ?? '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);

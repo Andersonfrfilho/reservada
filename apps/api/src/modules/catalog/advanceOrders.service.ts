@@ -11,6 +11,7 @@ import { readOrderEligibility } from '@/shared/booking/orderEligibility';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
+import { DEFAULT_SITE_LOCALE, type SiteLocale } from '@/shared/i18n/siteLocales';
 import { dateColumnInRange } from '@/shared/time/dateRangeQuery';
 import { anyOf, buildOrderBy, type SortDirection } from '@/shared/http/listQuery';
 import { buildSearchCondition } from '@/shared/text/searchFilter';
@@ -31,6 +32,8 @@ export type CreateAdvanceOrderParams = {
   readonly channel?: OrderChannel | undefined;
   readonly reservationId?: string | undefined;
   readonly customerName: string;
+  readonly guestEmail?: string | null | undefined;
+  readonly locale?: SiteLocale | undefined;
   readonly scheduledFor: string;
   readonly scheduledTime: string;
   readonly people: number;
@@ -112,7 +115,7 @@ export class AdvanceOrdersService {
           const [row] = await savepoint.insert(advanceOrders).values({
             tenantId: params.tenantId, code, contactId: params.contactId, conversationId: params.conversationId ?? null,
             channel: params.channel ?? 'whatsapp', reservationId: params.reservationId ?? null,
-            customerName: params.customerName, scheduledFor: params.scheduledFor, scheduledTime: params.scheduledTime,
+            customerName: params.customerName, guestEmail: params.guestEmail?.trim().toLowerCase() || null, locale: params.locale ?? DEFAULT_SITE_LOCALE, scheduledFor: params.scheduledFor, scheduledTime: params.scheduledTime,
             people: params.people, notes: params.notes, totalCents,
           }).returning();
           if (!row) throw new NotFoundError('Pedido');

@@ -151,6 +151,7 @@ function pillFor(params: { readonly templateKey: string; readonly values: Readon
   const label = params.values['statusLabel'];
   switch (templateKey) {
     case MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED:
+    case MAIL_TEMPLATE_KEY.GUEST_ORDER_RECEIVED:
     case MAIL_TEMPLATE_KEY.STAFF_NEW_PREBOOKING:
     case MAIL_TEMPLATE_KEY.STAFF_NEW_VISIT:
       return { label: label ?? texts.pills.waiting, tone: 'warning' };
@@ -176,11 +177,15 @@ function buildSummaryRows(params: { readonly kind: MailKind; readonly values: Re
   if (values['visitCode'] && values['occasionText']) rows.push({ icon: '🎉', label: summary.occasion, value: values['occasionText'] });
   if (values['visitCode'] && values['visitWish']) rows.push({ icon: '🏡', label: summary.visit, value: values['visitWish'] });
   if (values['reservationCode']) rows.push({ icon: '🧾', label: summary.reservation, value: values['reservationCode'], isCode: true });
+  if (values['orderCode']) rows.push({ icon: '🧾', label: summary.order, value: values['orderCode'], isCode: true });
+  if (values['orderDates']) rows.push({ icon: '📅', label: summary.when, value: values['orderDates'] });
   if (params.kind === 'staff' && values['guestName']) rows.push({ icon: '👤', label: summary.guest, value: values['guestName'] });
   if (values['packageName']) rows.push({ icon: '🏡', label: summary.package, value: values['packageName'], detail: values['priceFromText'] });
   if (values['previousDates']) rows.push({ icon: '📅', label: summary.before, value: values['previousDates'], isStruck: true });
   if (values['reservationDates']) rows.push({ icon: values['previousDates'] ? '🔁' : '📅', label: values['previousDates'] ? summary.now : summary.dates, value: values['reservationDates'] });
   if (values['guestsCount']) rows.push({ icon: '👥', label: summary.people, value: describePeople({ count: values['guestsCount'], locale: params.locale }) });
+  if (values['orderItemsText']) rows.push({ icon: '🍽️', label: summary.dishes, value: values['orderItemsText'] });
+  if (values['orderTotalText']) rows.push({ icon: '💰', label: summary.total, value: values['orderTotalText'] });
   if (params.kind === 'staff' && values['addons']) rows.push({ icon: '🎉', label: summary.addons, value: values['addons'] });
   return rows;
 }
@@ -191,7 +196,7 @@ export function buildSummaryCardHtml(params: { readonly templateKey: string; rea
   const rows = buildSummaryRows({ kind, values: params.values, locale: params.locale });
   if (rows.length === 0) return '';
   return renderEmailSummaryCard({
-    title: kind === 'staff' ? texts.summary.staffTitle : texts.summary.title, rows, accentColor: params.brandColor, pill: pillFor({ templateKey: params.templateKey, values: params.values, texts }), compact: kind === 'staff',
+    title: kind === 'staff' ? texts.summary.staffTitle : params.values['orderCode'] ? texts.summary.orderTitle : texts.summary.title, rows, accentColor: params.brandColor, pill: pillFor({ templateKey: params.templateKey, values: params.values, texts }), compact: kind === 'staff',
   });
 }
 

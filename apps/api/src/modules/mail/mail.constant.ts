@@ -4,6 +4,7 @@ export const MAIL_LOCALE = 'pt-BR';
 
 export const MAIL_TEMPLATE_KEY = {
   GUEST_PREBOOKING_RECEIVED: 'mail.guest.prebooking-received',
+  GUEST_ORDER_RECEIVED: 'mail.guest.order-received',
   GUEST_RESERVATION_CONFIRMED: 'mail.guest.reservation-confirmed',
   GUEST_RESERVATION_RESCHEDULED: 'mail.guest.reservation-rescheduled',
   GUEST_RESERVATION_CANCELLED: 'mail.guest.reservation-cancelled',

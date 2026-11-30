@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { t } from '../i18n/messages';
+import { peekAccountHint } from '../lib/claimToken';
 import { Icon } from '../showcase/components/Icon';
 import { ForgotPasswordForm } from './ForgotPasswordForm';
 import { LoginForm } from './LoginForm';
@@ -11,7 +12,9 @@ import { RegisterForm } from './RegisterForm';
 type AuthMode = 'login' | 'register' | 'forgot' | 'setup';
 
 export function AuthTabs(): ReactNode {
-  const [mode, setMode] = useState<AuthMode>('login');
+  // The e-mail link says whether its address already has an account: sign-up opens with the address filled in, otherwise login.
+  const [hint] = useState(peekAccountHint);
+  const [mode, setMode] = useState<AuthMode>(hint.mode ?? 'login');
   const [setupIdentifier, setSetupIdentifier] = useState('');
   const hasTabs = mode === 'login' || mode === 'register';
 
@@ -34,7 +37,7 @@ export function AuthTabs(): ReactNode {
       )}
       <div id="panel-auth" role={hasTabs ? 'tabpanel' : undefined} aria-labelledby={mode === 'login' ? 'tab-login' : mode === 'register' ? 'tab-register' : undefined}>
         {mode === 'login' && <LoginForm onForgotPassword={() => setMode('forgot')} onPasswordSetupRequired={handlePasswordSetupRequired} />}
-        {mode === 'register' && <RegisterForm />}
+        {mode === 'register' && <RegisterForm initialEmail={hint.email} />}
         {mode === 'forgot' && <ForgotPasswordForm onBack={() => setMode('login')} />}
         {mode === 'setup' && <PasswordSetupForm initialPhone={setupIdentifier} onBack={() => setMode('login')} />}
       </div>

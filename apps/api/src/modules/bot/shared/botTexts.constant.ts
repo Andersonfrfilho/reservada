@@ -273,6 +273,18 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Temos opcionais para deixar a data ainda mais especial 🎉 Quer incluir algum? A equipe confirma o valor e combina os detalhes com você.',
     placeholders: [],
   },
+  ask_email: {
+    label: 'E-mail (opcional)',
+    description: 'Antes do resumo da reserva ou do pedido antecipado: pede o e-mail, que é opcional e serve para enviar a confirmação e o acesso à área do hóspede.',
+    defaultBody: 'Quer receber a confirmação por e-mail e o acesso à sua área do hóspede? Escreva o seu e-mail aqui, ou toque em *Pular*. ✉️',
+    placeholders: [],
+  },
+  invalid_email: {
+    label: 'E-mail inválido',
+    description: 'Quando o que a pessoa escreveu não parece um e-mail.',
+    defaultBody: 'Esse e-mail não parece certo 🤔 Pode escrever de novo, assim: *nome@exemplo.com*? Ou toque em *Pular*.',
+    placeholders: [],
+  },
   reservation_ask_name: {
     label: 'Reserva: nome',
     description: 'Pergunta em nome de quem fica o pedido.',
@@ -377,8 +389,14 @@ export const BOT_TEXT_DEFINITIONS = {
   },
   reservation_track: {
     label: 'Reserva: acompanhar no site',
-    description: 'Texto do botão "Acompanhar reserva", depois do código da reserva.',
-    defaultBody: 'Acompanhe sua reserva pelo site 👇',
+    description: 'Texto do botão "Acompanhar reserva", depois do código da reserva, para quem ainda não tem conta: convida a criar a conta.',
+    defaultBody: 'Crie sua conta no site e acompanhe sua reserva por lá 👇',
+    placeholders: [],
+  },
+  reservation_track_account: {
+    label: 'Reserva: ver na área do hóspede',
+    description: 'Texto do botão "Acompanhar reserva" para quem já tem conta (a reserva já foi ligada a ela).',
+    defaultBody: 'Veja sua reserva na sua área do hóspede 👇',
     placeholders: [],
   },
   package_search_intro: {

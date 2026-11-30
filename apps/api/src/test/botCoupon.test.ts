@@ -61,6 +61,7 @@ async function reachCouponStep(chat: ReturnType<typeof openChat>) {
   await chat.tap('0', 'list');
   await chat.tap('profile', 'button');
   await chat.tap('skip', 'button');
+  await chat.tap('skip', 'button');
   return chat.tap('no', 'list');
 }
 

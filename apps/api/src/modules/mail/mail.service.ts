@@ -5,7 +5,9 @@ import { and, eq } from 'drizzle-orm';
 
 import type { Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
-import { reservations } from '@/infra/database/schema';
+import { advanceOrderItems, advanceOrders, contacts, reservations } from '@/infra/database/schema';
+import { findGuestAccountIds } from '@/modules/guests/existingGuestAccount';
+import { CLAIM_CHANNEL, type ReservationClaimsService } from '@/modules/guests/reservationClaims.service';
 import { joinSitePath } from '@/modules/site/sitePath';
 import type { StaffListItem } from '@/modules/staff/staffUsers.service';
 import { STAFF_ROLE, STAFF_STATUS } from '@/modules/staff/shared/permissions.constant';
@@ -14,6 +16,7 @@ import { NotFoundError } from '@/shared/errors/AppError';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 import type { SiteLocale } from '@/shared/i18n/siteLocales';
+import { formatMoney } from '@/shared/text/formatters';
 
 import {
   CALENDAR_ATTACHMENT_VARIABLE, LOGO_ATTACHMENT_VARIABLE, LOGO_CONTENT_ID, MAIL_CATEGORY, MAIL_CHANNEL, MAIL_TEMPLATE_KEY, type MailTemplateKey,
@@ -25,7 +28,7 @@ import { isDemoPhoneNumber } from './demoRecipients';
 import { findMailAddress } from './mailAddress';
 import { buildMailContact, buildSystemHtmlVariables, safeBrandColor, type MailButton } from './mailLayout';
 import { createMailRecipientResolver } from './mailRecipients';
-import { describeDay, describeDayAtTime, describeDayRange, describeValidUntil, mailTextsOf, toMailLocale } from './mailText';
+import { describeAccountInvite, describeDay, describeDayAtTime, describeDayRange, describeValidUntil, mailTextsOf, toMailLocale } from './mailText';
 
 const logger = createLogger('mail');
 const ACCOUNT_PAGE_PATH = '/conta';
@@ -58,6 +61,8 @@ export type MailServiceDependencies = {
   readonly tenants: TenantsService;
   readonly staff: StaffDirectory;
   readonly environment: Environment;
+  // The e-mail button carries a single-use link that ties the reservation to the account the guest creates (or opens).
+  readonly claims: ReservationClaimsService;
   // "a partir de R$ …" of the booked package, when it has a price; best effort.
   // The meals line of the confirmation e-mail (the text edited in Robô → Textos); undefined when the company has no menu.
   readonly describeMealsOffer?: (params: { readonly tenantId: string; readonly menuUrl: string; readonly guestAreaUrl: string }) => Promise<string | undefined>;
@@ -79,7 +84,7 @@ export class MailService {
     this.recipients = createMailRecipientResolver(dependencies.database);
   }
 
-  async sendGuestReservationMail(params: { readonly tenantId: string; readonly reservationId: string; readonly templateKey: MailTemplateKey; readonly extra?: (locale: SiteLocale) => Record<string, string>; readonly dedupeSuffix: string; readonly buttons?: 'location' | 'account' | 'review' }): Promise<void> {
+  async sendGuestReservationMail(params: { readonly tenantId: string; readonly reservationId: string; readonly templateKey: MailTemplateKey; readonly extra?: (locale: SiteLocale) => Record<string, string>; readonly dedupeSuffix: string; readonly buttons?: 'location' | 'account' | 'review' | 'invite' }): Promise<void> {
     await this.safely('guest reservation mail', async () => {
       const [row] = await this.dependencies.database.select().from(reservations).where(and(eq(reservations.id, params.reservationId), eq(reservations.tenantId, params.tenantId)));
       if (!row) throw new NotFoundError('Reserva');
@@ -91,7 +96,8 @@ export class MailService {
       const buttons: MailButton[] = [];
       if (params.buttons === 'location' && settings.location?.routeUrl) buttons.push({ label: 'Como chegar', url: settings.location.routeUrl });
       if (params.buttons === 'review' && settings.reviewUrl) buttons.push({ label: 'Avaliar a estadia', url: settings.reviewUrl });
-      buttons.push({ label: 'Ver minha conta', url: this.siteUrl(ACCOUNT_PAGE_PATH) });
+      const invite = params.buttons === 'invite' ? await this.buildAccountButton({ tenantId: params.tenantId, email: row.guestEmail, phone: row.guestPhone, reservation: row }) : undefined;
+      buttons.push(invite?.button ?? { label: 'Ver minha conta', url: this.siteUrl(ACCOUNT_PAGE_PATH) });
       const priceFromText = row.packageId && params.templateKey !== MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED
         ? await this.dependencies.describePackagePrice?.({ tenantId: params.tenantId, packageId: row.packageId, locale }).catch(() => undefined) : undefined;
       // The meals line is the company's own text (Robô → Textos), written in Portuguese: other languages leave it out until it has translations.
@@ -99,6 +105,7 @@ export class MailService {
         ? await this.dependencies.describeMealsOffer?.({ tenantId: params.tenantId, menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) }).catch(() => undefined) : undefined;
       const variables = {
         ...(priceFromText ? { priceFromText } : {}), ...(mealsOfferText ? { mealsOfferText } : {}),
+        ...(invite ? { accountInviteText: describeAccountInvite({ kind: 'reservation', hasAccount: invite.hasAccount, code: row.code, locale }) } : {}),
         ...(params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) } : {}),
         guestFirstName: row.guestName.trim().split(/\s+/)[0] ?? row.guestName, guestName: row.guestName, reservationCode: row.code,
         reservationDates: describeReservationDates(row, locale), packageName: row.packageName ?? texts.reservationFallback, guestsCount: String(row.guests), ...params.extra?.(locale),
@@ -109,6 +116,44 @@ export class MailService {
         ...(params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { withCalendarOfReservation: row.id } : {}),
       });
     });
+  }
+
+  // The receipt of an advance order, to the e-mail the orderer gave (site table / stay orders and the robot), with the button to create or open the guest account.
+  async sendGuestOrderMail(params: { readonly tenantId: string; readonly orderId: string }): Promise<void> {
+    await this.safely('guest order mail', async () => {
+      const [found] = await this.dependencies.database.select({ order: advanceOrders, phone: contacts.phone }).from(advanceOrders)
+        .innerJoin(contacts, eq(contacts.id, advanceOrders.contactId))
+        .where(and(eq(advanceOrders.id, params.orderId), eq(advanceOrders.tenantId, params.tenantId)));
+      if (!found) throw new NotFoundError('Pedido');
+      const { order } = found;
+      if (!order.guestEmail || isDemoPhoneNumber(found.phone)) return;
+      const locale = toMailLocale(order.locale);
+      const items = await this.dependencies.database.select().from(advanceOrderItems).where(eq(advanceOrderItems.orderId, order.id));
+      const [stay] = order.reservationId
+        ? await this.dependencies.database.select({ id: reservations.id, guestAccountId: reservations.guestAccountId }).from(reservations)
+          .where(and(eq(reservations.id, order.reservationId), eq(reservations.tenantId, params.tenantId)))
+        : [];
+      const invite = await this.buildAccountButton({ tenantId: params.tenantId, email: order.guestEmail, phone: found.phone, ...(stay ? { reservation: stay } : {}) });
+      await this.send({
+        tenantId: params.tenantId, recipientId: order.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_ORDER_RECEIVED, category: MAIL_CATEGORY.GUEST, locale, buttons: [invite.button],
+        variables: {
+          guestFirstName: order.customerName.trim().split(/\s+/)[0] ?? order.customerName, orderCode: order.code, orderDates: describeDayAtTime({ isoDate: order.scheduledFor, time: order.scheduledTime, locale }),
+          guestsCount: String(order.people), orderItemsText: items.map((item) => `${item.quantity}x ${item.name}`).join(' · '), orderTotalText: formatMoney(order.totalCents),
+          accountInviteText: describeAccountInvite({ kind: 'order', hasAccount: invite.hasAccount, code: order.code, locale }),
+        },
+        dedupeKey: `mail:${MAIL_TEMPLATE_KEY.GUEST_ORDER_RECEIVED}:${order.id}`,
+      });
+    });
+  }
+
+  // "Criar minha conta" until the address has an account, then "Acessar minha área". A reservation not yet on an account travels in the link as a single-use claim; the site opens sign-up with the address filled in.
+  // Only people with no account yet are invited to create one; whoever has one (by e-mail or phone) just gets the way into the guest area.
+  private async buildAccountButton(params: { readonly tenantId: string; readonly email: string; readonly phone: string; readonly reservation?: { readonly id: string; readonly guestAccountId: string | null } }): Promise<{ readonly button: MailButton; readonly hasAccount: boolean }> {
+    const { claims, database } = this.dependencies;
+    const hasAccount = Boolean(params.reservation?.guestAccountId) || (await findGuestAccountIds({ executor: database, tenantId: params.tenantId, email: params.email, phone: params.phone })).length > 0;
+    if (hasAccount) return { hasAccount, button: { label: 'Acessar minha área', url: this.siteUrl(ACCOUNT_PAGE_PATH) } };
+    const token = params.reservation ? await claims.issue({ tenantId: params.tenantId, reservationId: params.reservation.id, channel: CLAIM_CHANNEL.EMAIL }) : undefined;
+    return { hasAccount, button: { label: 'Criar minha conta', url: claims.buildAccountLink({ token, email: params.email, mode: 'create' }) } };
   }
 
   // The coupon the visitor already saw on screen, by e-mail. The lead id is the recipient (see mailRecipients) and the dedupe key, so a repeat request never queues a second one.

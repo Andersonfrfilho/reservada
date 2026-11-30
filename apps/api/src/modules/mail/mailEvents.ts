@@ -1,4 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { Database } from '@/infra/database/connection';
+import { linkReservationToExistingAccount } from '@/modules/guests/existingGuestAccount';
+import type { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
 import type { ReservationRow } from '@/modules/reservations/reservation.types';
 import type { ReservationView } from '@/modules/reservations/reservation.types';
 import type { ReservationRescheduleService } from '@/modules/reservations/reservationReschedule.service';
@@ -23,7 +26,9 @@ type RegisterParams = {
   readonly mail: MailService;
   readonly reservationsService: ReservationsService;
   readonly rescheduleService: ReservationRescheduleService;
+  readonly advanceOrdersService: AdvanceOrdersService;
   readonly realtimeHub: RealtimeHub;
+  readonly database: Database;
   readonly loadReservation: (reservationId: string) => Promise<ReservationRow | undefined>;
 };
 
@@ -33,12 +38,21 @@ export function registerMailEvents(params: RegisterParams): void {
   const previousOnCreated = params.reservationsService.onCreated;
   params.reservationsService.onCreated = async (tenantId: string, view: ReservationView) => {
     await previousOnCreated?.(tenantId, view);
-    if (view.channel === 'panel' || isDemoPhoneNumber(view.guestPhone)) return;
-    await mail.sendGuestReservationMail({ tenantId, reservationId: view.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED, dedupeSuffix: 'created', buttons: 'account' });
+    if (isDemoPhoneNumber(view.guestPhone)) return;
+    await linkReservationToExistingAccount({ executor: params.database, tenantId, reservationId: view.id }).catch((error: unknown) => logger.warn('account link failed', { error: describeError(error) }));
+    // Every channel (site, robot, panel): the guest e-mail only goes when the booking has an address, and its button invites to the guest area.
+    await mail.sendGuestReservationMail({ tenantId, reservationId: view.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED, dedupeSuffix: 'created', buttons: 'invite' });
+    // The team that typed it in the panel does not need to be told about it.
+    if (view.channel === 'panel') return;
     await mail.sendStaffMail({
       tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_NEW_PREBOOKING, dedupeKey: `mail:staff-new:${view.id}`, buttonLabel: 'Abrir no painel', panelPath: `${PANEL_RESERVATIONS_PATH}?q=${encodeURIComponent(view.code)}`,
       variables: { reservationCode: view.code, guestName: view.guestName, packageName: view.packageName ?? 'Reserva', guestsCount: String(view.guests), reservationDates: describeReservationDates(view), addons: view.addons.map((addon) => addon.label).join(', ') },
     });
+  };
+  const previousOnOrderCreated = params.advanceOrdersService.onCreated;
+  params.advanceOrdersService.onCreated = async (created) => {
+    await previousOnOrderCreated?.(created);
+    await mail.sendGuestOrderMail(created);
   };
   const previousOnRescheduled = params.rescheduleService.onRescheduled;
   params.rescheduleService.onRescheduled = async (event) => {

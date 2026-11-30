@@ -6,6 +6,7 @@ import {
 import { MAXIMUM_NAME_LENGTH, MAXIMUM_NOTES_LENGTH } from './actionInputs';
 import { ANYTHING_ELSE, flowTarget } from './frontDeskFlows';
 import { MAXIMUM_OCCASION_NOTE } from '@/shared/booking/welcome';
+import { emailQuestionNodes } from './emailNodes';
 import { partyQuestionNodes } from './partyNodes';
 
 const EVENT_WORDS = ['festa', 'casamento', 'aniversario', 'confraternizacao'];
@@ -105,14 +106,16 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         byAnswer: { profile: 'use_profile_name' }, defaultNext: 'name_length', fallback: texts.fallback,
       }),
       ...textLengthGuardNodes({
-        id: 'name_length', contextKey: CONTEXT_KEY.GUEST_NAME, maximum: MAXIMUM_NAME_LENGTH, text: texts.text_too_long, whenPassed: 'notes', askAgain: 'name',
+        id: 'name_length', contextKey: CONTEXT_KEY.GUEST_NAME, maximum: MAXIMUM_NAME_LENGTH, text: texts.text_too_long, whenPassed: 'email', askAgain: 'name',
       }),
       use_profile_name: actionNode({ id: 'use_profile_name', kind: FLOW_ACTION.USE_PROFILE_NAME, next: 'profile_ok' }),
-      profile_ok: checkNode({ id: 'profile_ok', whenPassed: 'notes', whenFailed: 'name_typed' }),
+      profile_ok: checkNode({ id: 'profile_ok', whenPassed: 'email', whenFailed: 'name_typed' }),
       name_typed: questionNode({
         id: 'name_typed', questionType: 'text', contextKey: CONTEXT_KEY.GUEST_NAME, question: texts.reservation_ask_name,
-        validation: { minLength: 2, maxLength: 120 }, next: 'notes',
+        validation: { minLength: 2, maxLength: 120 }, next: 'email',
       }),
+      // Optional: the confirmation and the invitation to the guest area go there; skipped when the phone already has an address on file.
+      ...emailQuestionNodes({ id: 'email', texts, next: 'notes' }),
       notes: choiceNode({
         id: 'notes', question: texts.reservation_ask_notes, options: [NAV_OPTION.SKIP], contextKey: CONTEXT_KEY.NOTES, acceptsFreeText: true,
         byAnswer: { skip: 'skip_notes' }, defaultNext: 'notes_length', fallback: texts.fallback,
@@ -176,8 +179,8 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         byAnswer: { confirm: 'create', fix: 'fix', cancel: 'cancelled' }, fallback: texts.fallback,
       }),
       fix: choiceNode({
-        id: 'fix', question: texts.summary_fix_question, options: [['dates', '📅 Datas'], ['people', '👥 Pessoas'], ['name', '🙋 Nome'], ['package', '📦 Pacote'], NAV_OPTION.BACK_TO_SUMMARY],
-        byAnswer: { dates: 'fix_dates', people: 'fix_guests', name: 'fix_name', package: 'fix_package', back: 'build_summary' }, fallback: texts.fallback,
+        id: 'fix', question: texts.summary_fix_question, options: [['dates', '📅 Datas'], ['people', '👥 Pessoas'], ['name', '🙋 Nome'], NAV_OPTION.EMAIL, ['package', '📦 Pacote'], NAV_OPTION.BACK_TO_SUMMARY],
+        byAnswer: { dates: 'fix_dates', people: 'fix_guests', name: 'fix_name', email: 'fix_email_ask', package: 'fix_package', back: 'build_summary' }, fallback: texts.fallback,
       }),
       fix_dates: conditionNode({ id: 'fix_dates', contextKey: CONTEXT_KEY.RESERVATION_KIND, value: 'event', whenTrue: 'fix_event_date', whenFalse: 'fix_checkin' }),
       fix_checkin: questionNode({
@@ -203,6 +206,7 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         id: 'fix_name', questionType: 'text', contextKey: CONTEXT_KEY.GUEST_NAME, question: texts.reservation_ask_name,
         validation: { minLength: 2, maxLength: 120 }, next: 'build_summary',
       }),
+      ...emailQuestionNodes({ id: 'fix_email', texts, next: 'build_summary', isFix: true }),
       fix_package: dynamicChoiceNode({
         id: 'fix_package', provider: CHOICE_PROVIDER.RESERVATION_PACKAGES, contextKey: CONTEXT_KEY.PACKAGE_ID, question: texts.reservation_ask_package,
         listButtonLabel: 'Ver pacotes', fallback: texts.fallback, next: 'fix_set_package',
@@ -213,7 +217,12 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       create: { ...actionNode({ id: 'create', kind: FLOW_ACTION.CREATE_RESERVATION_REQUEST, params: { whenIncomplete: 'restart' }, next: 'confirmed' }), possibleNext: ['restart'] },
       confirmed: messageNode({ id: 'confirmed', text: texts.reservation_confirmed, next: 'confirmed_code' }),
       // The code goes alone, in monospace, so it is easy to copy.
-      confirmed_code: messageNode({ id: 'confirmed_code', text: `\`\`\`{{${CONTEXT_KEY.RESERVATION_CODE}}}\`\`\``, next: 'confirmed_link' }),
+      confirmed_code: messageNode({ id: 'confirmed_code', text: `\`\`\`{{${CONTEXT_KEY.RESERVATION_CODE}}}\`\`\``, next: 'confirmed_link_gate' }),
+      // Someone with an account has the reservation linked already: the button opens the guest area instead of inviting to sign up.
+      confirmed_link_gate: conditionNode({ id: 'confirmed_link_gate', contextKey: CONTEXT_KEY.ACCOUNT_LINKED, value: 'true', whenTrue: 'confirmed_link_account', whenFalse: 'confirmed_link' }),
+      confirmed_link_account: ctaUrlNode({
+        id: 'confirmed_link_account', body: texts.reservation_track_account, displayText: LINK_BUTTON.MY_ACCOUNT, url: `{{${CONTEXT_KEY.RESERVATION_CLAIM_URL}}}`, next: 'meals_check',
+      }),
       confirmed_link: ctaUrlNode({
         id: 'confirmed_link', body: texts.reservation_track, displayText: LINK_BUTTON.RESERVATION, url: `{{${CONTEXT_KEY.RESERVATION_CLAIM_URL}}}`, next: 'meals_check',
       }),

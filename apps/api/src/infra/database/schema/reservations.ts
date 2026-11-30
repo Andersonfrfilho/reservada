@@ -173,9 +173,14 @@ export const reservationClaimTokens = pgTable(
     tenantId: uuid('tenant_id').notNull().references(() => tenants.id),
     reservationId: uuid('reservation_id').notNull().references(() => reservations.id, { onDelete: 'cascade' }),
     tokenHash: varchar('token_hash', { length: 128 }).notNull().unique(),
+    // Where the link was sent: a new WhatsApp link replaces the older WhatsApp ones only; every e-mail keeps its own link.
+    channel: varchar('channel', { length: 20 }).notNull().default('whatsapp'),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     usedAt: timestamp('used_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index('reservation_claim_tokens_reservation_idx').on(table.reservationId)],
+  (table) => [
+    index('reservation_claim_tokens_reservation_idx').on(table.reservationId),
+    check('reservation_claim_tokens_channel_check', sql`${table.channel} IN ('whatsapp', 'email')`),
+  ],
 );

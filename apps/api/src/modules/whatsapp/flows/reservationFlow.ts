@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, LINK_BUTTON, NAV_OPTION, NODE, PARTY_CONTEXT } from './botFlows.constant';
 import {
-  actionNode, checkNode, choiceNode, conditionNode, ctaUrlNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, locationNodes, messageNode, questionNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
+  actionNode, checkNode, choiceNode, conditionNode, ctaUrlNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, locationNodes, messageNode, pendingCheckOutNodes, questionNode, setContextNode, textLengthGuardNodes, type BotFlowGraph, type BotTexts,
 } from './flowNodes';
 import { MAXIMUM_NAME_LENGTH, MAXIMUM_NOTES_LENGTH } from './actionInputs';
 import { ANYTHING_ELSE, flowTarget } from './frontDeskFlows';
@@ -80,7 +80,8 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         id: 'checkin', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_IN, question: texts.reservation_ask_checkin,
         validation: { minDate: 'today' }, next: 'checkin_confirm',
       }),
-      ...dateConfirmationNodes({ id: 'checkin', role: 'checkIn', contextKey: CONTEXT_KEY.CHECK_IN, next: 'fixed_length' }),
+      ...dateConfirmationNodes({ id: 'checkin', role: 'checkIn', contextKey: CONTEXT_KEY.CHECK_IN, next: 'checkin_pending' }),
+      ...pendingCheckOutNodes({ id: 'checkin', passedNext: 'checkout_confirm', failedNext: 'fixed_length' }),
       // A package of fixed length (Friday → Sunday) sets the departure itself.
       fixed_length: actionNode({ id: 'fixed_length', kind: FLOW_ACTION.APPLY_FIXED_LENGTH, next: 'fixed_length_ok' }),
       fixed_length_ok: checkNode({ id: 'fixed_length_ok', whenPassed: 'guests', whenFailed: 'checkout' }),
@@ -183,7 +184,8 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         id: 'fix_checkin', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_IN, question: texts.reservation_ask_checkin,
         validation: { minDate: 'today' }, next: 'fix_checkin_confirm',
       }),
-      ...dateConfirmationNodes({ id: 'fix_checkin', role: 'checkIn', contextKey: CONTEXT_KEY.CHECK_IN, next: 'fix_fixed_length' }),
+      ...dateConfirmationNodes({ id: 'fix_checkin', role: 'checkIn', contextKey: CONTEXT_KEY.CHECK_IN, next: 'fix_checkin_pending' }),
+      ...pendingCheckOutNodes({ id: 'fix_checkin', passedNext: 'fix_checkout_confirm', failedNext: 'fix_fixed_length' }),
       fix_fixed_length: actionNode({ id: 'fix_fixed_length', kind: FLOW_ACTION.APPLY_FIXED_LENGTH, next: 'fix_fixed_length_ok' }),
       fix_fixed_length_ok: checkNode({ id: 'fix_fixed_length_ok', whenPassed: 'build_summary', whenFailed: 'fix_checkout' }),
       fix_checkout: questionNode({

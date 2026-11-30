@@ -27,6 +27,8 @@ import { currentBotLocale, runWithBotLocale } from '@/modules/bot/shared/botLoca
 import { LANGUAGE_CHOICE_KEYWORDS, LANGUAGE_MENU_KEYWORDS } from '@/shared/i18n/detectMessageLanguage';
 import { botTextVariable } from '@/modules/notification/templates.constant';
 import { BACK_KEYWORDS, CANCEL_KEYWORDS, CATALOG_PATH, CONTEXT_KEY, GREETING_KEYWORDS, GUEST_AREA_PATH, HANDOFF_KEYWORDS, HANDOFF_PHRASES, MENU_PATH, MAXIMUM_INVALID_ANSWERS, RESTART_KEYWORDS, SEND_RETRY } from './flows/botFlows.constant';
+import { runWithPendingCheckOut } from '@/modules/bot/shared/pendingCheckOut';
+import { splitStayDatesAnswer } from './stayDateAnswer';
 import { createOrderTimeValidator } from './flows/orderActions';
 import { createGuestLimitValidator } from './flows/reservationActions';
 import { registerBotFlows } from './flows/registerBotFlows';
@@ -191,6 +193,7 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
     },
     hooks: createWhatsAppHooks({
       database, contactsRepository: params.contactsRepository,
+      renderYearOnlyDateReply: ({ companyId }) => params.botTexts.renderBotText({ tenantId: companyId, key: 'date_year_only', variables: {} }),
       requestHuman: async (request) => { await createdModule?.conversations.requestHuman.execute(request); },
       ...(params.onHumanRequested ? { onHumanRequested: params.onHumanRequested } : {}),
       ...(params.interceptInbound ? { interceptInbound: params.interceptInbound } : {}),
@@ -209,7 +212,10 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
   registerBotFlows({
     module, services: { ...params.services, database, realtimeHub: params.realtimeHub, contactsRepository: params.contactsRepository, botTexts: params.botTexts, now: params.now ?? (() => new Date()), siteUrl: buildSiteUrl(params.environment), tenantsService: params.tenantsService },
   });
-  const worker = new InboundWorker({ database, process: (job) => runWithBotLocale(() => module.webhook.processInboundDispatch.execute(withDateAnswerNormalized(job))) });
+  const worker = new InboundWorker({ database, process: (job) => runWithBotLocale(async () => {
+    const dates = await splitStayDatesAnswer({ database, job });
+    return runWithPendingCheckOut({ checkOut: dates.checkOut, run: () => module.webhook.processInboundDispatch.execute(withDateAnswerNormalized(dates.job)) });
+  }) });
   return { module, worker, isSimulator, simulator: buildSimulatorIngress({ params, moduleParts, mainModule: module, config, isSimulatorMounted }), mediaStorage, appSecret: config.appSecret };
 }
 

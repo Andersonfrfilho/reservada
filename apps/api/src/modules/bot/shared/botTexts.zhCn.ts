@@ -98,6 +98,7 @@ export const BOT_TEXTS_ZH_CN: BotTextTranslations = {
   date_commemorative: '纪念日：{{commemorativeName}} 🎉',
   date_stay_nights: '{{nights}}{{nightsWord}}，{{checkInShort}} 至 {{checkOutShort}}',
   invalid_date: '我没能看懂这个日期 📅 可以这样写吗：*12/12* 或 *12/12/2026*？',
+  date_year_only: '已记下年份 😊 请告诉我日期（日/月），例如：*12/12*。也可以一次发送入住和退房日期：*23/12 到 26/12*。',
   past_date: '这个日期不行 😅 请选择今天及以后的日期。',
   checkout_before_checkin: '这个日期不行 😅 退房日期必须晚于入住日期。',
   over_capacity: '这个套餐最多可容纳 {{capacity}} 人 👥 请告诉我另一个人数。如果人数更多，请联系团队。',

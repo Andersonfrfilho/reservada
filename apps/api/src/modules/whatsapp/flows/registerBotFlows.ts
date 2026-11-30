@@ -5,6 +5,7 @@ import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.ty
 import { CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
 import { failedCheck, passedCheck, readText } from './flowContext';
 import { createDateActions } from './dateActions';
+import { createPendingCheckOutActions } from './pendingCheckOutActions';
 import { createCatalogActions, createCatalogProviders } from './catalogActions';
 import { createTableActions, createTableProviders } from './tableActions';
 import { createLocationActions } from './locationActions';
@@ -62,6 +63,7 @@ export function registerBotFlows(params: { readonly module: MetaWhatsAppModule; 
     [FLOW_ACTION.SEND_PACKAGE_PHOTO]: createPackagePhotoAction({ module: params.module, database: services.database, mediaStore: services.mediaStore, packagesService: services.packagesService }),
     ...createCatalogActions(services),
     ...createDateActions(services),
+    ...createPendingCheckOutActions(services),
     ...createOrderActions(services),
     ...createReservationActions(services),
     ...createOnCallActions(services),

@@ -9,10 +9,10 @@ import { orderLines, toSummaryEntries, type SummaryField } from './conversationS
 
 const SUMMARY_LABELS = {
   title: 'Resumo coletado pelo robô',
-  empty: 'Ainda sem datas ou pessoas',
+  empty: 'O robô ainda não coletou dados',
   collapse: 'Recolher resumo',
   expand: 'Mostrar resumo',
-  notCollected: 'Ainda não informado',
+  notCollected: 'Não informado',
 } as const;
 
 type ConversationSummaryCardProps = {

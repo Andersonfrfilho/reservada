@@ -85,7 +85,7 @@ const RESERVATION_KEYS_TO_CLEAR = [
 ];
 
 // Only "not found" means the package is gone; any other failure (database, catalog) must surface, not read as "no package".
-async function findPackageOrUndefined(params: {
+export async function findPackageOrUndefined(params: {
   readonly packagesService: BotFlowServices['packagesService'];
   readonly tenantId: string;
   readonly packageId: string;
@@ -104,7 +104,7 @@ const kindOf = (context: Readonly<Record<string, unknown>>): PackageCategory =>
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // A date refused by the company calendar (season days, day off, blocked date, minimum): the reason, then the season notice.
-async function describeDateRefusal(params: {
+export async function describeDateRefusal(params: {
   readonly services: Pick<BotFlowServices, 'botTexts' | 'database'>; readonly tenantId: string; readonly item: PackageView; readonly checkIn: string; readonly checkOut: string | undefined;
 }): Promise<string | undefined> {
   const { services, tenantId, item, checkIn } = params;
@@ -187,8 +187,9 @@ export function createReservationActions(services: BotFlowServices): FlowActions
     contactsRepository.findName({ executor: database, ...params });
   return {
     // The package list asks dates and people first, over a clean slate.
-    [FLOW_ACTION.START_PACKAGE_SEARCH]: async () => ({ context: {
+    [FLOW_ACTION.START_PACKAGE_SEARCH]: async ({ node }) => ({ context: {
       ...Object.fromEntries(RESERVATION_KEYS_TO_CLEAR.map((key) => [key, null])),
+      [CONTEXT_KEY.RESERVATION_KIND]: node.actionParams?.['category'] ?? null,
       [CONTEXT_KEY.RESERVATION_PRESET]: false, [CONTEXT_KEY.PRESET_APPLIED]: false, [CONTEXT_KEY.DATES_KNOWN]: false, [CONTEXT_KEY.INVALID_COUNT]: 0,
     } }),
     // Coming from "Quero reservar" keeps the package and the dates and people already answered; otherwise starts clean.

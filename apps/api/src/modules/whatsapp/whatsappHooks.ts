@@ -15,7 +15,9 @@ import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 import { maskPhone } from '@/shared/logging/redact';
 
+import { isYearOnlyAnswer } from '@/shared/time/dateRangeText';
 import { settleContactLanguage } from './contactLanguage';
+import { DATE_QUESTION_NODES } from './flows/botFlows.constant';
 
 const logger = createLogger('whatsapp');
 const CONVERSATION_CHANNEL_PREFIX = 'conv:';
@@ -60,6 +62,8 @@ export type WhatsAppHooksDependencies = {
   // Runs before the bot: answers phone confirmations and the "foi você?" prompt itself (true = handled, the flow must not run).
   readonly interceptInbound?: ((params: { readonly companyId: string; readonly whatsappNumber: string; readonly text?: string | undefined; readonly buttonId?: string | undefined; readonly messenger: ActivationMessenger }) => Promise<boolean>) | undefined;
   readonly messenger?: ActivationMessenger | undefined;
+  // The kind answer to a date question that got only a year; it does not count as an invalid answer.
+  readonly renderYearOnlyDateReply?: ((params: { readonly companyId: string }) => Promise<string>) | undefined;
   readonly ingestMedia: (media: { readonly companyId: string; readonly messageId: string; readonly sourceMediaId: string; readonly mimeType: string; readonly filename?: string }) => Promise<void>;
 };
 
@@ -97,6 +101,10 @@ export function createWhatsAppHooks(dependencies: WhatsAppHooksDependencies): Me
       setBotLocale(await settleContactLanguage({
         contactsRepository, executor: database, tenantId: session.companyId, contact: contactRow, text, replyId: buttonId ?? message.interactive?.list_reply?.id,
       }));
+      if (text && session.currentNodeId && DATE_QUESTION_NODES.has(session.currentNodeId) && isYearOnlyAnswer(text) && dependencies.renderYearOnlyDateReply && dependencies.messenger) {
+        await dependencies.messenger.sendText({ companyId: session.companyId, whatsappNumber: session.whatsappNumber, text: await dependencies.renderYearOnlyDateReply({ companyId: session.companyId }) });
+        return { outcome: 'handled' };
+      }
       if ((text || buttonId) && dependencies.interceptInbound && dependencies.messenger) {
         const isHandled = await dependencies.interceptInbound({ companyId: session.companyId, whatsappNumber: session.whatsappNumber, text, buttonId, messenger: dependencies.messenger })
           .catch((error: unknown) => { logger.error('phone activation interception failed', { error: describeError(error) }); return false; });

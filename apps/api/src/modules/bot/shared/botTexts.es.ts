@@ -98,6 +98,7 @@ export const BOT_TEXTS_ES: BotTextTranslations = {
   date_commemorative: 'Fecha conmemorativa: {{commemorativeName}} 🎉',
   date_stay_nights: '{{nights}} {{nightsWord}}, del {{checkInShort}} al {{checkOutShort}}',
   invalid_date: 'No pude entender esa fecha 📅 ¿Puedes escribirla así: *12/12* o *12/12/2026*?',
+  date_year_only: 'Anoté el año 😊 Dime ahora el día y el mes, así: *12/12*. Si prefieres, envía entrada y salida juntas: *23/12 al 26/12*.',
   past_date: 'Esa fecha no sirve 😅 Elige una fecha a partir de hoy.',
   checkout_before_checkin: 'Esa fecha no sirve 😅 La salida tiene que ser después de la entrada.',
   over_capacity: 'Este paquete admite hasta {{capacity}} personas 👥 ¿Puedes decirme otro número? Si son más personas, solo llama al equipo.',

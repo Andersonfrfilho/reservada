@@ -591,6 +591,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Não consegui entender essa data 📅 Pode escrever assim: *12/12* ou *12/12/2026*?',
     placeholders: [],
   },
+  date_year_only: {
+    label: 'Data: só o ano',
+    description: 'Quando a pessoa responde apenas o ano (ex.: "2026") na pergunta de uma data; não conta como resposta inválida.',
+    defaultBody: 'Anotei o ano 😊 Me diga o dia e o mês, assim: *12/12*. Se preferir, mande entrada e saída juntas: *23/12 a 26/12*.',
+    placeholders: [],
+  },
   past_date: {
     label: 'Data no passado',
     description: 'Quando a data escolhida já passou.',

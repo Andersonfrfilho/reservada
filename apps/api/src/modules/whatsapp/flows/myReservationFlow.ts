@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, LINK_BUTTON, NAV_OPTION, NODE } from './botFlows.constant';
 import {
-  actionNode, checkNode, choiceNode, conditionNode, ctaUrlNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, locationNodes, messageNode, questionNode, retryNode,
+  actionNode, checkNode, choiceNode, conditionNode, ctaUrlNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, locationNodes, messageNode, pendingCheckOutNodes, questionNode, retryNode,
   type BotFlowGraph, type BotTexts, type ChoiceOption,
 } from './flowNodes';
 import { ANYTHING_ELSE, flowTarget } from './frontDeskFlows';
@@ -51,7 +51,8 @@ function rescheduleNodes(texts: BotTexts): BotFlowGraph['nodes'] {
     rs_checkin: questionNode({
       id: 'rs_checkin', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_IN, question: texts.reservation_ask_checkin, validation: { minDate: 'today' }, next: 'rs_checkin_confirm',
     }),
-    ...dateConfirmationNodes({ id: 'rs_checkin', role: 'checkIn', contextKey: CONTEXT_KEY.CHECK_IN, next: 'rs_checkout' }),
+    ...dateConfirmationNodes({ id: 'rs_checkin', role: 'checkIn', contextKey: CONTEXT_KEY.CHECK_IN, next: 'rs_checkin_pending' }),
+    ...pendingCheckOutNodes({ id: 'rs_checkin', passedNext: 'rs_checkout_confirm', failedNext: 'rs_checkout' }),
     rs_checkout: questionNode({
       id: 'rs_checkout', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_OUT, question: texts.reservation_ask_checkout,
       validation: { minDate: 'today', afterContextKey: CONTEXT_KEY.CHECK_IN }, next: 'rs_checkout_confirm',

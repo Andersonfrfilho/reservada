@@ -45,6 +45,7 @@ export const FLOW_ACTION = {
   BUILD_RESERVATION_SUMMARY: 'build_reservation_summary',
   CREATE_RESERVATION_REQUEST: 'create_reservation_request',
   APPLY_FIXED_LENGTH: 'apply_fixed_length',
+  APPLY_PENDING_CHECKOUT: 'apply_pending_checkout',
   CHECK_PRICE_OPTIONS: 'check_price_options',
   CHECK_COUPON_OFFER: 'check_coupon_offer',
   CHECK_ON_CALL: 'check_on_call',
@@ -152,6 +153,7 @@ export const CONTEXT_KEY = {
   FAQ_ANSWER: 'faqAnswer',
   FAQ_IS_LOCATION: 'faqIsLocation',
   DATE_CONFIRMATION: 'dateConfirmation',
+  PENDING_CHECKOUT_NOTE: 'pendingCheckOutNote',
   PEOPLE_ERROR: 'peopleError',
   PARTY_ACK: 'partyAck',
   PACKAGE_URL: 'packageUrl',
@@ -250,3 +252,8 @@ export const MAXIMUM_INVALID_ANSWERS = 3;
 
 // SDK defaults made explicit. A timeout is not retried: Meta may have accepted the message and the Cloud API has no idempotency key.
 export const SEND_RETRY = { maxAttempts: 3, baseDelayMs: 500, maxDelayMs: 5000 } as const;
+
+// Nodes that ask a stay arrival (a departure typed with it is taken too) and the other date questions of the robot.
+export const STAY_ARRIVAL_NODES: ReadonlySet<string> = new Set(['checkin', 'fix_checkin', 'rs_checkin']);
+export const SINGLE_DATE_NODES: ReadonlySet<string> = new Set(['event_date', 'fix_event_date']);
+export const DATE_QUESTION_NODES: ReadonlySet<string> = new Set([...STAY_ARRIVAL_NODES, ...SINGLE_DATE_NODES, 'checkout', 'fix_checkout', 'rs_checkout']);

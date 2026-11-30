@@ -5,7 +5,7 @@ import type { PackageCategory } from '@/modules/catalog/packages.service';
 
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, FLOW_KEY, LINK_BUTTON, NAV_OPTION, NODE, PARTY_CONTEXT } from './botFlows.constant';
 import {
-  actionNode, checkNode, choiceNode, ctaUrlNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, locationNodes, messageNode, questionNode, setContextNode, type BotFlowGraph, type BotTexts,
+  actionNode, checkNode, choiceNode, ctaUrlNode, dateConfirmationNodes, dynamicChoiceNode, handoffNode, locationNodes, messageNode, pendingCheckOutNodes, questionNode, setContextNode, type BotFlowGraph, type BotTexts,
 } from './flowNodes';
 import { emptyChoiceNode, flowTarget } from './frontDeskFlows';
 import { partyQuestionNodes } from './partyNodes';
@@ -20,7 +20,7 @@ export function buildPackagesFlow(params: { readonly texts: BotTexts; readonly c
     label: isLodging ? 'Pacotes de hospedagem' : 'Pacotes de eventos',
     startNodeId: 'start',
     nodes: {
-      start: actionNode({ id: 'start', kind: FLOW_ACTION.START_PACKAGE_SEARCH, next: 'check' }),
+      start: actionNode({ id: 'start', kind: FLOW_ACTION.START_PACKAGE_SEARCH, params: { category }, next: 'check' }),
       check: actionNode({ id: 'check', kind: FLOW_ACTION.CHECK_OPTIONS, params: { provider }, next: 'has_options' }),
       has_options: checkNode({ id: 'has_options', whenPassed: 'intro', whenFailed: 'empty' }),
       intro: messageNode({ id: 'intro', text: texts.package_search_intro, next: isLodging ? 'checkin' : 'event_date' }),
@@ -68,7 +68,8 @@ function buildDateQuestions(params: { readonly texts: BotTexts; readonly isLodgi
       id: 'checkin', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_IN, question: texts.reservation_ask_checkin,
       validation: { minDate: 'today' }, next: 'checkin_confirm',
     }),
-    ...dateConfirmationNodes({ id: 'checkin', role: 'checkIn', contextKey: CONTEXT_KEY.CHECK_IN, next: 'checkout' }),
+    ...dateConfirmationNodes({ id: 'checkin', role: 'checkIn', contextKey: CONTEXT_KEY.CHECK_IN, next: 'checkin_pending' }),
+    ...pendingCheckOutNodes({ id: 'checkin', passedNext: 'checkout_confirm', failedNext: 'checkout' }),
     checkout: questionNode({
       id: 'checkout', questionType: 'date', contextKey: CONTEXT_KEY.CHECK_OUT, question: texts.reservation_ask_checkout,
       validation: { minDate: 'today', afterContextKey: CONTEXT_KEY.CHECK_IN }, next: 'checkout_confirm',

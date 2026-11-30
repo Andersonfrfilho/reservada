@@ -38,7 +38,8 @@ export type TableBookingParams = {
 export type StayOrderParams = {
   readonly tenant: Tenant;
   readonly guestAccountId: string;
-  readonly guest: { readonly name: string; readonly phone: string };
+  readonly guest: { readonly name: string; readonly phone: string; readonly email?: string | null | undefined };
+  readonly locale?: SiteLocale | undefined;
   readonly order: {
     readonly reservationCode: string; readonly date: string; readonly time: string;
     readonly people: number; readonly notes: string; readonly items: readonly SiteOrderLine[];
@@ -82,7 +83,7 @@ export class SiteBookingsService {
       const contact = await this.contactsRepository.upsert({ executor: transaction, tenantId: tenant.id, phone: booking.guestPhone, name: booking.guestName });
       const order = await this.advanceOrdersService.create({
         executor: transaction, tenantId: tenant.id, contactId: contact.id, channel: 'site', reservationId: reservation.id,
-        customerName: booking.guestName, scheduledFor: booking.date, scheduledTime: booking.time, people: booking.people, notes: '', items: lines,
+        customerName: booking.guestName, guestEmail: booking.guestEmail, locale: params.locale, scheduledFor: booking.date, scheduledTime: booking.time, people: booking.people, notes: '', items: lines,
       });
       return { reservation, orderId: order.id, orderCode: order.code };
     }).catch(async (error: unknown) => {
@@ -108,7 +109,7 @@ export class SiteBookingsService {
       if (birthDate) await transaction.update(reservations).set({ bookerBirthDate: birthDate }).where(and(eq(reservations.id, stay.id), isNull(reservations.bookerBirthDate)));
       return this.advanceOrdersService.create({
         executor: transaction, tenantId: tenant.id, contactId: contact.id, channel: 'site', reservationId: stay.id,
-        customerName: params.guest.name, scheduledFor: order.date, scheduledTime: order.time, people: order.people, notes: order.notes, items: lines,
+        customerName: params.guest.name, guestEmail: params.guest.email ?? stay.guestEmail, locale: params.locale, scheduledFor: order.date, scheduledTime: order.time, people: order.people, notes: order.notes, items: lines,
       });
     });
     await this.advanceOrdersService.announceCreated({ tenantId: tenant.id, orderId: created.id });

@@ -271,6 +271,7 @@ describe('A4 reservation request', () => {
     expect(optionIds(name.at(-1))).toEqual(['profile']);
     expect(name.at(-1)?.options[0]?.title).toBe('✅ Maria');
     await chat.tap('profile');
+    await chat.tap('skip');
     await chat.text('Vamos levar um cachorro');
     const summary = await chat.tap('no');
     expect(summary[0]?.body).toContain('Confere se está tudo certinho');
@@ -289,7 +290,7 @@ describe('A4 reservation request', () => {
     expect(bodies(done)).toContain('A data só fica garantida depois da nossa confirmação');
     const claimLink = new RegExp(`${environment.PUBLIC_BASE_URL}/conta\\?vincular=([\\w-]{40,})`).exec(linkOf(done)?.url ?? '');
     expect(claimLink?.[1]).toBeDefined();
-    expect(bodies(done)).toContain('Acompanhe sua reserva pelo site');
+    expect(bodies(done)).toContain('Crie sua conta no site e acompanhe');
     expect(logLines.join('\n')).not.toContain(claimLink?.[1] ?? 'missing');
     const [row] = await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone));
     expect(row).toMatchObject({
@@ -310,6 +311,7 @@ describe('A4 reservation request', () => {
     await chat.text('0');
     await chat.text('Joana Prado');
     await chat.tap('skip');
+    await chat.tap('skip');
     await chat.tap('no');
     await chat.tap('confirm');
     const [row] = await database.select().from(reservations).where(eq(reservations.guestPhone, chat.phone));
@@ -328,6 +330,7 @@ describe('M1 a failure after the reservation was created', () => {
     await chat.text('40');
     await chat.text('0');
     await chat.text('Rita Prado');
+    await chat.tap('skip');
     await chat.tap('skip');
     await chat.tap('no');
     context.failures.remaining = 1;
@@ -352,6 +355,7 @@ describe('L7 the robot actions refuse input outside the limits', () => {
     await chat.text('0');
     await chat.text('Rita Prado');
     await chat.tap('skip');
+    await chat.tap('skip');
     await chat.tap('no');
     await database.execute(sql`UPDATE meta_whatsapp.sessions SET context = jsonb_set(context, '{guestName}', to_jsonb(repeat('a', 130)::text)) WHERE whatsapp_number = ${chat.phone}`);
     await chat.tap('confirm');
@@ -372,6 +376,7 @@ describe('N3 over-long free text is refused by the flow itself', () => {
     await chat.text('40');
     await chat.text('0');
     await chat.text('Rita Prado');
+    await chat.tap('skip');
     expect(bodies(await chat.text(TOO_LONG))).toContain('grande demais');
     await chat.tap('skip');
     const summary = await chat.tap('no');
@@ -394,7 +399,8 @@ describe('N3 over-long free text is refused by the flow itself', () => {
     await chat.tap('2');
     await chat.tap('finish');
     expect(bodies(await chat.text(TOO_LONG))).toContain('grande demais');
-    const summary = await chat.text('sem cebola');
+    await chat.text('sem cebola');
+    const summary = await chat.tap('skip');
     expect(bodies(summary)).toContain('*Resumo do pedido*');
     expect(bodies(summary)).toContain('Observação: sem cebola');
   });
@@ -446,6 +452,7 @@ describe('A4 error texts follow the question asked', () => {
     await chat.tap(chalet?.id ?? '', 'list');
     await chat.tap('reserve');
     await chat.tap('profile');
+    await chat.tap('skip');
     await chat.tap('skip');
     const summary = await chat.tap('no');
     expect(summary[0]?.body).toMatch(/\*💰 Valor\*\nDiária a partir de \*R\$ [\d.,]+\*\n_Valor final confirmado pela equipe_/);
@@ -535,6 +542,7 @@ describe('B packages ask dates and people before the list', () => {
     expect(bodies(name)).not.toContain('Quantos adultos');
     await chat.tap('profile');
     await chat.tap('skip');
+    await chat.tap('skip');
     const summary = await chat.tap('no');
     expect(summary[0]?.body).toContain('*📅 Data*\nsábado, 20/03/2027');
     expect(summary[0]?.body).toContain('*🙋 Convidados*\n30 adultos');
@@ -618,6 +626,7 @@ describe('A2 restaurant and advance order', () => {
     expect(bodies(await chat.tap(chickenId))).toContain('Quantas porções de *Omelete da casa*?');
     await chat.tap('2');
     await chat.tap('finish');
+    await chat.tap('skip');
     const summary = await chat.tap('skip');
     expect(summary[0]?.body).toContain('*Resumo do pedido*');
     expect(summary[0]?.body).toContain('2x Omelete da casa: R$ 178,00\nTotal: *R$ 178,00*\n_Pago no local_');

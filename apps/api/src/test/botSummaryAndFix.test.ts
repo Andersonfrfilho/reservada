@@ -48,6 +48,7 @@ async function reachSummary(chat: BotChat, params: { readonly checkOut: string }
   await chat.tap('reserve');
   await chat.tap('profile');
   await chat.tap('skip');
+  await chat.tap('skip');
   return chat.tap('no');
 }
 
@@ -71,7 +72,7 @@ describe('complete summary before sending', () => {
     const chat = openChat();
     await reachSummary(chat, { checkOut: '13/12' });
     const ask = await chat.tap('fix');
-    expect(optionIdsOf(lastOf(ask))).toEqual(['dates', 'people', 'name', 'package', 'back']);
+    expect(optionIdsOf(lastOf(ask))).toEqual(['dates', 'people', 'name', 'email', 'package', 'back']);
     const afterPeople = await chat.tap('people', 'list');
     expect(optionIdsOf(lastOf(afterPeople))[0]).toBe('1');
     await chat.tap('2', 'list');
@@ -113,6 +114,7 @@ describe('complete summary before sending', () => {
     await chat.tap(dishId, 'list');
     await chat.tap('2');
     await chat.tap('finish');
+    await chat.tap('skip');
     const summary = await chat.tap('skip');
     expect(bodiesOf(summary)).toContain('*🍽️ Pedido*\n2x Feijoada: R$ 120,00\nTotal: *R$ 120,00*');
     expect(optionIdsOf(lastOf(summary))).toEqual(['confirm', 'fix', 'cancel']);

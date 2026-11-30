@@ -7,6 +7,7 @@ type Subjects = Readonly<Record<TranslatedSiteLocale, string>>;
 
 export const MAIL_VARIANT_SUBJECTS: Readonly<Record<string, Subjects>> = {
   [MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED]: { en: 'We received your reservation request {{reservationCode}}', es: 'Recibimos tu solicitud de reserva {{reservationCode}}', 'zh-CN': '我们已收到您的预订申请 {{reservationCode}}' },
+  [MAIL_TEMPLATE_KEY.GUEST_ORDER_RECEIVED]: { en: 'We received your advance order {{orderCode}}', es: 'Recibimos tu pedido anticipado {{orderCode}}', 'zh-CN': '我们已收到您的预订餐点 {{orderCode}}' },
   [MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED]: { en: 'Reservation {{reservationCode}} confirmed', es: 'Reserva {{reservationCode}} confirmada', 'zh-CN': '预订 {{reservationCode}} 已确认' },
   [MAIL_TEMPLATE_KEY.GUEST_RESERVATION_RESCHEDULED]: { en: 'The date of reservation {{reservationCode}} has changed', es: 'La fecha de la reserva {{reservationCode}} cambió', 'zh-CN': '预订 {{reservationCode}} 的日期已更改' },
   [MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED]: { en: 'About your reservation {{reservationCode}}', es: 'Sobre tu reserva {{reservationCode}}', 'zh-CN': '关于您的预订 {{reservationCode}}' },

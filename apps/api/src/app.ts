@@ -277,7 +277,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   });
   registerStaffNotifications({ notifyStaff: staffNotifier.notifyStaff, reservationsService, advanceOrdersService, rescheduleService });
   const mail = new MailService({
-    database, notification, tenants: tenantsService, staff: staffUsersService, environment,
+    database, notification, tenants: tenantsService, staff: staffUsersService, environment, claims: reservationClaimsService,
     findLogoMime: async ({ tenantId }) => (await findEmailLogo({ tenantsService, mediaStore, tenantId }))?.mime,
     describeMealsOffer: async ({ tenantId, menuUrl, guestAreaUrl }) => {
       if ((await menuItemsService.list({ tenantId, onlyAvailable: true })).length === 0) return undefined;
@@ -305,7 +305,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const stayRules = new StayRulesService(database, packagesService, params.now);
   const messageHistory = new MessageHistoryService(database);
   registerMailEvents({
-    mail, reservationsService, rescheduleService, realtimeHub,
+    mail, database, reservationsService, rescheduleService, advanceOrdersService, realtimeHub,
     loadReservation: async (reservationId) => (await database.select().from(reservations).where(eq(reservations.id, reservationId)))[0],
   });
   staffMailBridge.passwordResetRequested = async (event) => {

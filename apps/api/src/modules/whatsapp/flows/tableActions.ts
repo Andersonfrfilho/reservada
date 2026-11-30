@@ -7,6 +7,9 @@ import { parseClockTime, readLocalClock, WEEKDAY_NAMES, addDaysToIso, weekdayOf 
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, PARTY_CONTEXT } from './botFlows.constant';
+import { currentBotLocale } from '@/modules/bot/shared/botLocale';
+import { isReservationOnAccount } from '@/modules/guests/existingGuestAccount';
+import { readGuestEmail } from './emailActions';
 import { partyOfContext } from './partyActions';
 import { loadOccasions } from './dateActions';
 import { failedCheck, listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
@@ -117,11 +120,12 @@ export function createTableActions(services: BotFlowServices): FlowActions {
       const guestName = readText(context, CONTEXT_KEY.GUEST_NAME);
       if (!date || !time || !people || !guestName) return { next: String(node.actionParams?.['whenIncomplete'] ?? '') };
       const reservation = await reservationsService.create({
-        tenantId: session.companyId, channel: 'whatsapp',
-        input: { kind: 'restaurant', packageId: null, guestName, guestPhone: `+${session.whatsappNumber}`, guestEmail: null, checkIn: date, checkOut: null, guests: people, reservedTime: time, notes: '', ...partyOfContext({ context, keys: PARTY_CONTEXT.TABLE }) },
+        tenantId: session.companyId, channel: 'whatsapp', locale: currentBotLocale(),
+        input: { kind: 'restaurant', packageId: null, guestName, guestPhone: `+${session.whatsappNumber}`, guestEmail: readGuestEmail(context), checkIn: date, checkOut: null, guests: people, reservedTime: time, notes: '', ...partyOfContext({ context, keys: PARTY_CONTEXT.TABLE }) },
       });
-      const claimToken = await reservationClaimsService.issue({ tenantId: session.companyId, reservationId: reservation.id });
-      return { context: { [CONTEXT_KEY.TABLE_CODE]: reservation.code, [CONTEXT_KEY.RESERVATION_CLAIM_URL]: reservationClaimsService.buildLink(claimToken) } };
+      const isLinked = await isReservationOnAccount({ executor: database, reservationId: reservation.id });
+      const claimUrl = isLinked ? reservationClaimsService.buildAccountPageLink() : reservationClaimsService.buildLink(await reservationClaimsService.issue({ tenantId: session.companyId, reservationId: reservation.id }));
+      return { context: { [CONTEXT_KEY.TABLE_CODE]: reservation.code, [CONTEXT_KEY.RESERVATION_CLAIM_URL]: claimUrl, [CONTEXT_KEY.ACCOUNT_LINKED]: isLinked } };
     },
   };
 }

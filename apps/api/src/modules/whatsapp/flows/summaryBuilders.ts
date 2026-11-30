@@ -89,6 +89,12 @@ function packageBlock(item: PackageView | undefined, fallbackName: string | unde
 
 const block = (lines: readonly string[]): string => lines.join('\n');
 
+// The address the confirmation and the guest area invitation will go to; nothing when the contact skipped it.
+const emailLine = (context: FlowContext): string[] => {
+  const email = readText(context, CONTEXT_KEY.GUEST_EMAIL);
+  return email ? [`${summaryText('email')}: ${email}`] : [];
+};
+
 // Complete summary in blocks, sent before the confirm / fix / cancel buttons.
 export function buildReservationSummaryText(params: {
   readonly context: FlowContext;
@@ -126,6 +132,7 @@ export function buildReservationSummaryText(params: {
     `*${summaryText(kind === 'event' ? 'invitees' : 'guests')}*`,
     describePartyContext({ context, keys: PARTY_CONTEXT.RESERVATION }),
     ...(readText(context, CONTEXT_KEY.GUEST_NAME) ? [`${summaryText('name')}: ${readText(context, CONTEXT_KEY.GUEST_NAME)}`] : []),
+    ...emailLine(context),
     ...(notes ? [`${summaryText('notes')}: ${notes}`] : []),
     ...(readText(context, CONTEXT_KEY.ADDON_LABEL) ? [summaryText('addon', { label: readText(context, CONTEXT_KEY.ADDON_LABEL) })] : []),
   ];
@@ -153,7 +160,7 @@ export function buildOrderSummaryText(params: {
   const blocks = [
     [`*${summaryText('order')}*`, ...params.lines.map((line) => `${line.quantity}x ${line.name}: ${formatMoney(line.priceCents * line.quantity)}`), `${summaryText('total')}: *${formatMoney(total)}*`, `_${summaryText('paidOnSite')}_`],
     [`*${summaryText('when')}*`, ...(date ? [describeSummaryDate({ isoDate: date, occasions: params.occasions })] : []), `${summaryText('time')}: ${readText(context, CONTEXT_KEY.ORDER_TIME) ?? ''}`, countedPhrase({ locale: currentBotLocale(), noun: 'person', count: people })],
-    [`*${summaryText('onBehalfOf')}*`, ...(name ? [name] : []), ...(notes ? [`${summaryText('notes')}: ${notes}`] : [])],
+    [`*${summaryText('onBehalfOf')}*`, ...(name ? [name] : []), ...emailLine(context), ...(notes ? [`${summaryText('notes')}: ${notes}`] : [])],
     ...(params.address ? [[`*${summaryText('place')}*`, params.address]] : []),
   ];
   return [`*${summaryText('summary.order')}*`, ...blocks.map(block)].join('\n\n');
@@ -165,7 +172,7 @@ export function buildTableSummaryText(params: { readonly context: FlowContext; r
   const name = readText(context, CONTEXT_KEY.GUEST_NAME);
   const blocks = [
     [`*${summaryText('tableAtRestaurant')}*`, ...(date ? [describeSummaryDate({ isoDate: date, occasions: params.occasions })] : []), `${summaryText('time')}: ${readText(context, CONTEXT_KEY.TABLE_TIME) ?? ''}`],
-    [`*${summaryText('reservationTitle')}*`, describePartyContext({ context, keys: PARTY_CONTEXT.TABLE }), ...(name ? [`${summaryText('name')}: ${name}`] : [])],
+    [`*${summaryText('reservationTitle')}*`, describePartyContext({ context, keys: PARTY_CONTEXT.TABLE }), ...(name ? [`${summaryText('name')}: ${name}`] : []), ...emailLine(context)],
     ...(params.address ? [[`*${summaryText('place')}*`, params.address]] : []),
   ];
   return [`*${summaryText('summary.table')}*`, ...blocks.map(block)].join('\n\n');

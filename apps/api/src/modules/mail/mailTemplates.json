@@ -3,7 +3,7 @@
   "key": "mail.guest.prebooking-received",
   "file": "guest-prebooking-received.html",
   "label": "E-mail: pré-reserva recebida",
-  "description": "Enviado ao hóspede assim que o pedido chega.",
+  "description": "Enviado ao hóspede assim que o pedido chega, em qualquer canal (site, WhatsApp ou painel), com o botão para criar a conta ou acessar a área do hóspede.",
   "subject": "Recebemos seu pedido de reserva {{reservationCode}}",
   "variables": [
    {
@@ -40,6 +40,62 @@
     "name": "priceFromText",
     "description": "Valor do pacote, quando cadastrado",
     "example": "a partir de R$ 450,00 por noite"
+   },
+   {
+    "name": "accountInviteText",
+    "description": "Convite sob o botão: criar a conta (ou entrar) e o que fica ligado a ela; vem no idioma do hóspede",
+    "example": "Crie sua conta com este e-mail e a reserva RES-2031 fica ligada a ela, junto de tudo o que você reservar depois."
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.guest.order-received",
+  "file": "guest-order-received.html",
+  "label": "E-mail: pedido antecipado recebido",
+  "description": "Enviado a quem faz um pedido antecipado e informou o e-mail, com o botão para criar a conta ou acessar a área do hóspede.",
+  "subject": "Recebemos seu pedido antecipado {{orderCode}}",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome de quem pediu",
+    "example": "Maria"
+   },
+   {
+    "name": "orderCode",
+    "description": "Código do pedido",
+    "example": "PED-1042"
+   },
+   {
+    "name": "orderDates",
+    "description": "Dia e hora do pedido",
+    "example": "sáb, 12/12/2026 às 12:30"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   },
+   {
+    "name": "orderItemsText",
+    "description": "Pratos pedidos, com as quantidades",
+    "example": "2x Galinhada · 1x Pudim"
+   },
+   {
+    "name": "orderTotalText",
+    "description": "Total do pedido (pago no local)",
+    "example": "R$ 120,00"
+   },
+   {
+    "name": "accountInviteText",
+    "description": "Convite sob o botão: criar a conta (ou entrar) e o que fica ligado a ela; vem no idioma do hóspede",
+    "example": "Crie sua conta com este e-mail e a reserva RES-2031 fica ligada a ela, junto de tudo o que você reservar depois."
    }
   ],
   "calendar": false,

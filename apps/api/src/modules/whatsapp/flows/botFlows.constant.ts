@@ -76,6 +76,8 @@ export const FLOW_ACTION = {
   START_MY_RESCHEDULE: 'start_my_reschedule',
   CHECK_MY_RESCHEDULE_SLOT: 'check_my_reschedule_slot',
   APPLY_MY_RESCHEDULE: 'apply_my_reschedule',
+  RESOLVE_GUEST_EMAIL: 'resolve_guest_email',
+  CHECK_GUEST_EMAIL: 'check_guest_email',
 } as const;
 
 export const CHOICE_PROVIDER = {
@@ -191,6 +193,9 @@ export const CONTEXT_KEY = {
   ORDER_STAY_ACTIVE: 'orderStayActive',
   ORDER_STAY_DAYS: 'orderStayDays',
   ORDER_RESERVATION_ID: 'orderReservationId',
+  GUEST_EMAIL: 'guestEmail',
+  ACCOUNT_LINKED: 'accountLinked',
+  GUEST_EMAIL_ASKED: 'guestEmailAsked',
 } as const;
 
 export const NODE = {
@@ -210,6 +215,8 @@ export const NAV_OPTION = {
   CANCEL: ['cancel', '❌ Cancelar'],
   RESTART: ['restart', '✏️ Recomeçar'],
   SKIP: ['skip', '⏭️ Sem observação'],
+  SKIP_EMAIL: ['skip', '⏭️ Pular'],
+  EMAIL: ['email', '✉️ E-mail'],
   MY_RESERVATION: ['my_reservation', '🧳 Minha reserva'],
   LANGUAGE: ['language', '🌐 Language / Idioma'],
 } as const satisfies Record<string, readonly [string, string]>;

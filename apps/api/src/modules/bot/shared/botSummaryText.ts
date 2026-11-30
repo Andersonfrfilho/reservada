@@ -9,7 +9,7 @@ import { currentBotLocale } from './botLocale';
 const SUMMARY_PT = {
   'summary.reservation': 'Resumo da reserva', 'summary.order': 'Resumo do pedido', 'summary.table': 'Resumo da mesa', 'summary.yours': 'Sua reserva', 'summary.reschedule': 'Troca de data',
   'package': '📦 Pacote', 'toBeArranged': 'A combinar', 'date': '📅 Data', 'until': 'Até', 'stay': '📅 Estadia', 'when': '📅 Quando', 'checkIn': 'Entrada', 'checkOut': 'Saída',
-  'guests': '🙋 Hóspedes', 'invitees': '🙋 Convidados', 'people': '🙋 Pessoas', 'name': 'Nome', 'notes': 'Observação', 'addon': '🎉 Opcional: {label} (a equipe confirma o valor)',
+  'guests': '🙋 Hóspedes', 'invitees': '🙋 Convidados', 'people': '🙋 Pessoas', 'name': 'Nome', 'email': '✉️ E-mail', 'notes': 'Observação', 'addon': '🎉 Opcional: {label} (a equipe confirma o valor)',
   'value': '💰 Valor', 'place': '📍 Local', 'estimate': 'Estimativa', 'nightlyFrom': 'Diária a partir de', 'priceFrom': 'A partir de', 'finalValue': 'Valor final confirmado pela equipe',
   'priceOnRequest': 'Valor sob consulta', 'discount': 'Desconto de {percent}%', 'withDiscount': 'Valor com desconto', 'upTo': '👥 Até {capacity}', 'holiday': 'feriado de {name}', 'order': '🍽️ Pedido', 'total': 'Total', 'paidOnSite': 'Pago no local',
   'time': 'Horário', 'onBehalfOf': '🙋 Em nome de', 'tableAtRestaurant': '🍽️ Mesa no restaurante', 'reservationTitle': '🙋 Reserva', 'companions': 'Acompanhantes informados: {count}',
@@ -24,7 +24,7 @@ type SummaryDictionary = Readonly<Record<SummaryTextKey, string>>;
 const SUMMARY_EN: SummaryDictionary = {
   'summary.reservation': 'Reservation summary', 'summary.order': 'Order summary', 'summary.table': 'Table summary', 'summary.yours': 'Your reservation', 'summary.reschedule': 'Date change',
   'package': '📦 Package', 'toBeArranged': 'To be arranged', 'date': '📅 Date', 'until': 'Until', 'stay': '📅 Stay', 'when': '📅 When', 'checkIn': 'Check-in', 'checkOut': 'Check-out',
-  'guests': '🙋 Guests', 'invitees': '🙋 Guests', 'people': '🙋 People', 'name': 'Name', 'notes': 'Notes', 'addon': '🎉 Extra: {label} (the team confirms the price)',
+  'guests': '🙋 Guests', 'invitees': '🙋 Guests', 'people': '🙋 People', 'name': 'Name', 'email': '✉️ E-mail', 'notes': 'Notes', 'addon': '🎉 Extra: {label} (the team confirms the price)',
   'value': '💰 Price', 'place': '📍 Location', 'estimate': 'Estimate', 'nightlyFrom': 'Per night from', 'priceFrom': 'From', 'finalValue': 'Final price confirmed by the team',
   'priceOnRequest': 'Price on request', 'discount': '{percent}% discount', 'withDiscount': 'Price with discount', 'upTo': '👥 Up to {capacity}', 'holiday': 'public holiday: {name}', 'order': '🍽️ Order', 'total': 'Total', 'paidOnSite': 'Paid on site',
   'time': 'Time', 'onBehalfOf': '🙋 In the name of', 'tableAtRestaurant': '🍽️ Table at the restaurant', 'reservationTitle': '🙋 Reservation', 'companions': 'Companions registered: {count}',
@@ -36,7 +36,7 @@ const SUMMARY_EN: SummaryDictionary = {
 const SUMMARY_ES: SummaryDictionary = {
   'summary.reservation': 'Resumen de la reserva', 'summary.order': 'Resumen del pedido', 'summary.table': 'Resumen de la mesa', 'summary.yours': 'Tu reserva', 'summary.reschedule': 'Cambio de fecha',
   'package': '📦 Paquete', 'toBeArranged': 'A convenir', 'date': '📅 Fecha', 'until': 'Hasta', 'stay': '📅 Estancia', 'when': '📅 Cuándo', 'checkIn': 'Entrada', 'checkOut': 'Salida',
-  'guests': '🙋 Huéspedes', 'invitees': '🙋 Invitados', 'people': '🙋 Personas', 'name': 'Nombre', 'notes': 'Observación', 'addon': '🎉 Opcional: {label} (el equipo confirma el valor)',
+  'guests': '🙋 Huéspedes', 'invitees': '🙋 Invitados', 'people': '🙋 Personas', 'name': 'Nombre', 'email': '✉️ Correo', 'notes': 'Observación', 'addon': '🎉 Opcional: {label} (el equipo confirma el valor)',
   'value': '💰 Valor', 'place': '📍 Lugar', 'estimate': 'Estimación', 'nightlyFrom': 'Por noche desde', 'priceFrom': 'Desde', 'finalValue': 'Valor final confirmado por el equipo',
   'priceOnRequest': 'Precio a consultar', 'discount': 'Descuento del {percent}%', 'withDiscount': 'Valor con descuento', 'upTo': '👥 Hasta {capacity}', 'holiday': 'feriado: {name}', 'order': '🍽️ Pedido', 'total': 'Total', 'paidOnSite': 'Se paga en el lugar',
   'time': 'Hora', 'onBehalfOf': '🙋 A nombre de', 'tableAtRestaurant': '🍽️ Mesa en el restaurante', 'reservationTitle': '🙋 Reserva', 'companions': 'Acompañantes informados: {count}',
@@ -48,7 +48,7 @@ const SUMMARY_ES: SummaryDictionary = {
 const SUMMARY_ZH: SummaryDictionary = {
   'summary.reservation': '预订摘要', 'summary.order': '订餐摘要', 'summary.table': '餐桌摘要', 'summary.yours': '您的预订', 'summary.reschedule': '更改日期',
   'package': '📦 套餐', 'toBeArranged': '待定', 'date': '📅 日期', 'until': '至', 'stay': '📅 住宿', 'when': '📅 时间', 'checkIn': '入住', 'checkOut': '退房',
-  'guests': '🙋 住客', 'invitees': '🙋 宾客', 'people': '🙋 人员', 'name': '姓名', 'notes': '备注', 'addon': '🎉 增值项目：{label}（价格由团队确认）',
+  'guests': '🙋 住客', 'invitees': '🙋 宾客', 'people': '🙋 人员', 'name': '姓名', 'email': '✉️ 邮箱', 'notes': '备注', 'addon': '🎉 增值项目：{label}（价格由团队确认）',
   'value': '💰 价格', 'place': '📍 地点', 'estimate': '预估', 'nightlyFrom': '每晚起价', 'priceFrom': '起价', 'finalValue': '最终价格以团队确认为准',
   'priceOnRequest': '价格面议', 'discount': '{percent}% 折扣', 'withDiscount': '折后价格', 'upTo': '👥 最多 {capacity}', 'holiday': '公共假日：{name}', 'order': '🍽️ 订餐', 'total': '合计', 'paidOnSite': '到店付款',
   'time': '时间', 'onBehalfOf': '🙋 登记姓名', 'tableAtRestaurant': '🍽️ 餐厅餐桌', 'reservationTitle': '🙋 预订', 'companions': '已登记的同行人员：{count}',

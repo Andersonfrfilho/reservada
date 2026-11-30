@@ -129,7 +129,8 @@ describe('scheduled mails are idempotent', () => {
     await context.application.mailJobs.runDue();
     await settleMail();
     expect(await countOf((subject, to) => to === booked.guestEmail && subject.includes('é em breve'))).toBe(1);
-    expect(await countOf((_subject, to) => to === notBooked.guestEmail || to === pending.guestEmail)).toBe(0);
+    // A panel booking with an address now gets its receipt; the reminder is what must not go to these two.
+    expect(await countOf((subject, to) => subject.includes('é em breve') && (to === notBooked.guestEmail || to === pending.guestEmail))).toBe(0);
   });
 
   test('the review request needs the link set by the company and goes once, one day after the check-out', async () => {

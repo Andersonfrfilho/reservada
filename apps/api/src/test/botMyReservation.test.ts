@@ -338,6 +338,7 @@ describe('the other options', () => {
     await chat.tap(optionIdsOf(lastOf(items))[0] ?? '', 'list');
     await chat.tap('1');
     await chat.tap('finish');
+    await chat.tap('skip');
     const summary = await chat.tap('skip');
     expect(bodiesOf(summary)).toContain('*Resumo do pedido*');
     expect(bodiesOf(summary)).toContain('3 pessoas');

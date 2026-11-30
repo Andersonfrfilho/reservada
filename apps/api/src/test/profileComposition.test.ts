@@ -146,6 +146,7 @@ describe('the bot quotes it too', () => {
     await chat.tap('no', 'button');
     await chat.tap('profile', 'button');
     await chat.tap('skip', 'button');
+    await chat.tap('skip', 'button');
     const summary = bodiesOf(await chat.tap('no', 'list'));
     expect(summary).toContain('Casal (2 adultos): R$ 2.100,00\nAdulto extra: R$ 450,00\nCriança: R$ 75,00\n*Total: R$ 2.625,00*');
   });

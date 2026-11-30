@@ -11,7 +11,9 @@ import { botTextVariable } from '@/modules/notification/templates.constant';
 
 import { MAXIMUM_ORDER_QUANTITY, advanceOrderInputSchema } from './actionInputs';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
+import { EMAIL_KEYS_TO_CLEAR, readGuestEmail } from './emailActions';
 import { loadOccasions } from './dateActions';
+import { currentBotLocale } from '@/modules/bot/shared/botLocale';
 import { loadTenantPlace } from './locationActions';
 import { buildOrderSummaryText } from './summaryBuilders';
 import { availableItems, categoriesOf, failedCheck, listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
@@ -22,7 +24,7 @@ export type OrderLine = { readonly menuItemId: string; readonly name: string; re
 const ORDER_KEYS_TO_CLEAR = [
   CONTEXT_KEY.ORDER_DATE, CONTEXT_KEY.ORDER_TIME, CONTEXT_KEY.PEOPLE, CONTEXT_KEY.ORDER_CATEGORY, CONTEXT_KEY.ORDER_ITEM_ID,
   CONTEXT_KEY.ORDER_ITEM_NAME, CONTEXT_KEY.ORDER_QUANTITY, CONTEXT_KEY.ORDER_CUSTOMER_NAME, CONTEXT_KEY.ORDER_CODE, CONTEXT_KEY.NOTES,
-  CONTEXT_KEY.ORDER_RECEIPT,
+  CONTEXT_KEY.ORDER_RECEIPT, ...EMAIL_KEYS_TO_CLEAR,
 ];
 
 function readLines(context: Readonly<Record<string, unknown>>): OrderLine[] {
@@ -127,7 +129,7 @@ export function createOrderActions(services: BotFlowServices): FlowActions {
       });
       const whenFailed = String(node.actionParams?.['whenFailed'] ?? '');
       const order = await advanceOrdersService.create({
-        executor: database, tenantId: session.companyId, contactId: contact.id, conversationId: session.id, customerName,
+        executor: database, tenantId: session.companyId, contactId: contact.id, conversationId: session.id, customerName, guestEmail: readGuestEmail(context), locale: currentBotLocale(),
         scheduledFor, scheduledTime, people, notes, items: lines,
         ...(context[CONTEXT_KEY.ORDER_STAY_ACTIVE] === true && stayReservationId ? { reservationId: stayReservationId } : {}),
       }).catch((error: unknown) => {

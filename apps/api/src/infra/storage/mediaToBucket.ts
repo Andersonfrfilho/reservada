@@ -93,7 +93,11 @@ async function runTable(params: MediaToBucketParams & { readonly adapter: TableA
     const last = rows.at(-1);
     if (!last) return report;
     for (const row of rows) {
-      await processRow({ adapter: params.adapter, storage: params.storage, row, shouldClearBytes: params.shouldClearBytes, report }).catch(() => { report.failed += 1; });
+      await processRow({ adapter: params.adapter, storage: params.storage, row, shouldClearBytes: params.shouldClearBytes, report }).catch((error: unknown) => {
+        report.failed += 1;
+        // The reason only (never the bytes or the key): a rerun retries the row, the operator needs to know why it failed.
+        console.error(`falha ao copiar (${params.adapter.area}): ${error instanceof Error ? error.message : 'erro desconhecido'}`);
+      });
     }
     cursor = last.cursor;
   }

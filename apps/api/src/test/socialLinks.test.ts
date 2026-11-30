@@ -23,6 +23,8 @@ describe('API: social links schema', () => {
     expect(socialLinksSchema.safeParse({ x: 'https://instagram.com/exemplo' }).success).toBe(false);
     for (const value of ['https://google.com.evil.example/x', 'https://notgoogle.com/x', 'https://goo.gl.evil.example/x']) expect(socialLinksSchema.safeParse({ google: value }).success).toBe(false);
     expect(socialLinksSchema.safeParse({ google: 'https://www.google.com/maps/place/Exemplo' }).success).toBe(true);
+    for (const value of ['https://www.google.com/maps/place/Exemplo', 'https://g.page/exemplo', 'https://business.google.com/n/123/profile', 'https://maps.app.goo.gl/abc123']) expect(socialLinksSchema.safeParse({ google: value }).success).toBe(true);
+    expect(socialLinksSchema.safeParse({ facebook: 'https://www.facebook.com/share/abc123/', youtube: 'https://www.youtube.com/@exemplo' }).success).toBe(true);
   });
 
   test('WhatsApp is 12 or 13 digits and nothing else', () => {

@@ -11,11 +11,11 @@
   .nav-mobile-bar a, .nav-mobile-bar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 4px 2px; border: 0; border-radius: 12px; background: transparent; color: rgba(255, 255, 255, 0.85); font: inherit; font-size: 0.72rem; line-height: 1.15; text-align: center; text-decoration: none; cursor: pointer; }
   .nav-mobile-bar a[aria-current='page'] { background: var(--peach); color: var(--teal-deep); font-weight: 700; }
 }
-/* Thin, menu-coloured scrollbar on whatever scrolls inside the menu (the SDK list or the column); visible while the pointer is over it. */
-.nav-desktop, .nav-desktop * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
-.nav-desktop:hover, .nav-desktop:hover *, .nav-desktop:focus-within, .nav-desktop:focus-within * { scrollbar-color: rgba(255, 255, 255, 0.28) transparent; }
+/* Thin, menu-coloured scrollbar on whatever scrolls inside the menu (the SDK list or the column); always visible but subtle, stronger while the pointer is over it. */
+.nav-desktop, .nav-desktop * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.16) transparent; }
+.nav-desktop:hover, .nav-desktop:hover *, .nav-desktop:focus-within, .nav-desktop:focus-within * { scrollbar-color: rgba(255, 255, 255, 0.36) transparent; }
 .nav-desktop::-webkit-scrollbar, .nav-desktop *::-webkit-scrollbar { width: 6px; height: 6px; background: transparent; }
 .nav-desktop::-webkit-scrollbar-button, .nav-desktop *::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 .nav-desktop::-webkit-scrollbar-track, .nav-desktop *::-webkit-scrollbar-track { background: transparent; }
-.nav-desktop::-webkit-scrollbar-thumb, .nav-desktop *::-webkit-scrollbar-thumb { border-radius: 999px; background: transparent; }
-.nav-desktop:hover::-webkit-scrollbar-thumb, .nav-desktop:hover *::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.28); }
+.nav-desktop::-webkit-scrollbar-thumb, .nav-desktop *::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(255, 255, 255, 0.16); }
+.nav-desktop:hover::-webkit-scrollbar-thumb, .nav-desktop:hover *::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.36); }

@@ -10,6 +10,8 @@ const WHATSAPP_MODE = { META: 'meta', SIMULATOR: 'simulator' } as const;
 const EMAIL_MODE = { TEST: 'test', LIVE: 'live' } as const;
 const EMAIL_PROVIDER = { RESEND: 'resend', SMTP: 'smtp' } as const;
 
+const BUCKET_KEYS = ['BUCKET_NAME', 'BUCKET_ENDPOINT', 'BUCKET_REGION', 'BUCKET_ACCESS_KEY_ID', 'BUCKET_SECRET_ACCESS_KEY'] as const;
+
 const environmentSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']),
@@ -46,6 +48,13 @@ const environmentSchema = z
     SERVE_FRONTENDS: z.enum(['true', 'false']).default('true'),
     // '::' on Railway so the private network (IPv6) reaches the api service; the default keeps local dev on IPv4.
     HOST: z.string().min(1).default('0.0.0.0'),
+    // Private S3-compatible bucket (Railway bucket by reference) for every stored file; all five are required when NODE_ENV=production.
+    // Without them dev and test use a local adapter (infra/storage/createObjectStorage.ts).
+    BUCKET_NAME: z.string().min(1).optional(),
+    BUCKET_ENDPOINT: z.string().url().optional(),
+    BUCKET_REGION: z.string().min(1).optional(),
+    BUCKET_ACCESS_KEY_ID: z.string().min(1).optional(),
+    BUCKET_SECRET_ACCESS_KEY: z.string().min(1).optional(),
     SITE_BASE_PATH: z.string().refine(isValidSiteBasePath, 'must start with /, have no trailing / (except "/") and no ..').default(DEFAULT_SITE_BASE_PATH),
     // test (default) captures every e-mail in the database and sends nothing; live needs the provider settings below.
     EMAIL_MODE: z.enum([EMAIL_MODE.TEST, EMAIL_MODE.LIVE]).default(EMAIL_MODE.TEST),
@@ -80,6 +89,11 @@ const environmentSchema = z
     }
     if (value.NODE_ENV !== 'test' && !value.SECRET_ENVELOPE_KEY) {
       context.addIssue({ code: 'custom', path: ['SECRET_ENVELOPE_KEY'], message: 'required outside test (seals the A1 certificate and its password)' });
+    }
+    if (value.NODE_ENV === 'production') {
+      for (const key of BUCKET_KEYS) {
+        if (!value[key]) context.addIssue({ code: 'custom', path: [key], message: 'required when NODE_ENV=production (files live in the private bucket, never in the database)' });
+      }
     }
     const vapidKeys = [value.VAPID_PUBLIC_KEY, value.VAPID_PRIVATE_KEY, value.VAPID_SUBJECT];
     if (vapidKeys.some(Boolean) && !vapidKeys.every(Boolean)) {

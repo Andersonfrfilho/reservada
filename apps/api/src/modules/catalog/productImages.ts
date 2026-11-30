@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, eq } from 'drizzle-orm';
-
 import type { Database } from '@/infra/database/connection';
-import { productImages } from '@/infra/database/schema';
+import { getObjectStorage } from '@/infra/storage/createObjectStorage';
+import type { ObjectStorage } from '@/infra/storage/objectStorage.port';
+import { insertProductImage, readProductImage } from '@/modules/media/productImageRows';
 import { DomainError } from '@/shared/errors/AppError';
 import { ERROR_CODES } from '@/shared/errors/codes';
 
@@ -30,24 +30,19 @@ export function detectImageMime(bytes: Uint8Array): string | undefined {
   return undefined;
 }
 
-// Product photos without a bucket: bytes in Postgres, the catalog product keeps only the public URL (`imageUrl`).
-// Swapping for the catalog image port (object storage) later only changes this file.
+// Product photos: the file lives in the object storage, the catalog product keeps only the public URL (`imageUrl`).
 export class ProductImagesStore {
-  constructor(private readonly database: Database) {}
+  constructor(private readonly database: Database, private readonly storage: ObjectStorage = getObjectStorage()) {}
 
   async save(params: { readonly tenantId: string; readonly bytes: Uint8Array }): Promise<{ url: string; key: string }> {
     if (params.bytes.byteLength > MAXIMUM_PHOTO_BYTES) throw new PhotoTooLargeError();
     const mime = detectImageMime(params.bytes);
     if (!mime) throw new PhotoTypeNotAllowedError();
-    const [row] = await this.database.insert(productImages)
-      .values({ tenantId: params.tenantId, mime, bytes: Buffer.from(params.bytes) }).returning({ id: productImages.id });
-    const key = row?.id ?? '';
+    const key = await insertProductImage({ executor: this.database, storage: this.storage, tenantId: params.tenantId, mime, bytes: params.bytes });
     return { url: `${PRODUCT_IMAGE_PATH}/${key}`, key };
   }
 
   async find(imageId: string): Promise<{ bytes: Buffer; mime: string } | undefined> {
-    const [row] = await this.database.select({ bytes: productImages.bytes, mime: productImages.mime }).from(productImages)
-      .where(and(eq(productImages.id, imageId)));
-    return row;
+    return readProductImage({ database: this.database, storage: this.storage, imageId });
   }
 }

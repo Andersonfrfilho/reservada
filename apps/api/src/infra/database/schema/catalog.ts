@@ -12,12 +12,16 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
   dataType: () => 'bytea',
 });
 
-// Product photos (catalog-module keeps only `imageUrl`); see modules/catalog/productImages.ts.
+// Product photos, brand and audio (catalog-module keeps only `imageUrl`); the file lives in the private bucket (`objectKey`).
+// `bytes` is only the legacy copy: rows not yet moved by the media-to-bucket command still serve from it.
 export const productImages = pgTable('product_images', {
   id: uuid('id').primaryKey().defaultRandom(),
   tenantId: uuid('tenant_id').notNull().references(() => tenants.id),
   mime: varchar('mime', { length: 40 }).notNull(),
-  bytes: bytea('bytes').notNull(),
+  bytes: bytea('bytes'),
+  objectKey: varchar('object_key', { length: 200 }),
+  sizeBytes: integer('size_bytes'),
+  sha256: varchar('sha256', { length: 64 }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

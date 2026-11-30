@@ -17,6 +17,11 @@ const BASE = {
   META_ACCESS_TOKEN: 'token',
   META_PHONE_NUMBER_ID: '123',
   DEFAULT_TENANT_SLUG: 'exemplo',
+  BUCKET_NAME: 'reservada-test',
+  BUCKET_ENDPOINT: 'https://storage.example.com',
+  BUCKET_REGION: 'auto',
+  BUCKET_ACCESS_KEY_ID: 'access-key-id',
+  BUCKET_SECRET_ACCESS_KEY: 'secret-access-key',
 };
 
 describe('L2 APP_ENV against NODE_ENV', () => {

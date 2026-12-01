@@ -12,6 +12,7 @@ import { loadLocalizedLegalDocument } from '@/modules/legal/loadLocalizedLegalDo
 import type { SiteLocale } from '@/shared/i18n/siteLocales';
 import { createFrontendContextHandler } from '@/infra/http/frontendContext';
 import { withNoindexHeader } from '@/infra/http/searchIndexing';
+import { redirectWwwHost } from '@/infra/http/wwwRedirect';
 import { createStaticHandler } from '@/infra/http/staticFiles';
 import { isMarkedEnvironment } from '@/modules/mail/mailEnvironmentMark';
 import { TenantFaviconCache } from '@/infra/http/tenantFaviconCache';
@@ -95,6 +96,8 @@ const isEnvironmentMarked = isMarkedEnvironment(resolveAppEnvironment(environmen
 const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, publicBaseUrl: environment.PUBLIC_BASE_URL, loadLegalDocument, loadThemeStyles, loadSiteBootstrap, siteBasePath: environment.SITE_BASE_PATH, loadTenantFavicon: () => faviconCache.get(), isEnvironmentMarked });
 
 async function handleHttp(request: Request, ip: string): Promise<Response> {
+  const wwwRedirect = redirectWwwHost(request);
+  if (wwwRedirect) return wwwRedirect;
   const contextResponse = await serveFrontendContext(request);
   if (contextResponse) return contextResponse;
   const apiResponse = await application.router.handle(request, ip);

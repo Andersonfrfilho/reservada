@@ -10,6 +10,7 @@ export type MailTexts = {
   readonly summary: {
     readonly title: string; readonly staffTitle: string; readonly visit: string; readonly eventOn: string; readonly occasion: string; readonly reservation: string; readonly guest: string;
     readonly package: string; readonly before: string; readonly now: string; readonly dates: string; readonly people: string; readonly addons: string;
+    readonly phone: string; readonly email: string; readonly channel: string; readonly estimate: string; readonly notes: string;
     readonly onePerson: string; readonly manyPeople: string;
     readonly orderTitle: string; readonly order: string; readonly when: string; readonly dishes: string; readonly total: string;
   };
@@ -32,7 +33,7 @@ export type MailTexts = {
 const PORTUGUESE: MailTexts = {
   summary: {
     title: 'Resumo da reserva', staffTitle: 'Reserva', visit: 'Visita', eventOn: 'Evento em', occasion: 'Ocasião', reservation: 'Reserva', guest: 'Hóspede', package: 'Pacote', before: 'Antes', now: 'Agora',
-    dates: 'Datas', people: 'Pessoas', addons: 'Opcionais', onePerson: '1 pessoa', manyPeople: '{count} pessoas',
+    dates: 'Datas', people: 'Pessoas', addons: 'Opcionais', phone: 'Telefone', email: 'E-mail', channel: 'Canal', estimate: 'Valor estimado', notes: 'Observação', onePerson: '1 pessoa', manyPeople: '{count} pessoas',
     orderTitle: 'Resumo do pedido', order: 'Pedido', when: 'Quando', dishes: 'Pratos', total: 'Total',
   },
   accountInvite: {
@@ -63,7 +64,7 @@ const PORTUGUESE: MailTexts = {
 const ENGLISH: MailTexts = {
   summary: {
     title: 'Reservation summary', staffTitle: 'Reservation', visit: 'Visit', eventOn: 'Event on', occasion: 'Occasion', reservation: 'Reservation', guest: 'Guest', package: 'Package', before: 'Before', now: 'Now',
-    dates: 'Dates', people: 'Guests', addons: 'Extras', onePerson: '1 guest', manyPeople: '{count} guests',
+    dates: 'Dates', people: 'Guests', addons: 'Extras', phone: 'Phone', email: 'E-mail', channel: 'Channel', estimate: 'Estimated price', notes: 'Notes', onePerson: '1 guest', manyPeople: '{count} guests',
     orderTitle: 'Order summary', order: 'Order', when: 'When', dishes: 'Dishes', total: 'Total',
   },
   accountInvite: {
@@ -96,7 +97,7 @@ const ENGLISH: MailTexts = {
 const SPANISH: MailTexts = {
   summary: {
     title: 'Resumen de la reserva', staffTitle: 'Reserva', visit: 'Visita', eventOn: 'Evento el', occasion: 'Ocasión', reservation: 'Reserva', guest: 'Huésped', package: 'Paquete', before: 'Antes', now: 'Ahora',
-    dates: 'Fechas', people: 'Personas', addons: 'Extras', onePerson: '1 persona', manyPeople: '{count} personas',
+    dates: 'Fechas', people: 'Personas', addons: 'Extras', phone: 'Teléfono', email: 'Correo', channel: 'Canal', estimate: 'Valor estimado', notes: 'Observación', onePerson: '1 persona', manyPeople: '{count} personas',
     orderTitle: 'Resumen del pedido', order: 'Pedido', when: 'Cuándo', dishes: 'Platos', total: 'Total',
   },
   accountInvite: {
@@ -129,7 +130,7 @@ const SPANISH: MailTexts = {
 const CHINESE: MailTexts = {
   summary: {
     title: '预订摘要', staffTitle: '预订', visit: '参观', eventOn: '活动日期', occasion: '场合', reservation: '预订', guest: '住客', package: '套餐', before: '原日期', now: '现日期',
-    dates: '日期', people: '人数', addons: '附加项目', onePerson: '1 人', manyPeople: '{count} 人',
+    dates: '日期', people: '人数', addons: '附加项目', phone: '电话', email: '电子邮件', channel: '渠道', estimate: '预估价格', notes: '备注', onePerson: '1 人', manyPeople: '{count} 人',
     orderTitle: '订餐摘要', order: '订餐', when: '时间', dishes: '菜品', total: '合计',
   },
   accountInvite: {

@@ -13,6 +13,8 @@ import { isDemoPhoneNumber } from './demoRecipients';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 import { formatIsoDateBr } from '@/shared/time/dates';
+import { describeParty } from '@/shared/booking/partyAges';
+import { formatMoney } from '@/shared/text/formatters';
 
 import { MAIL_TEMPLATE_KEY } from './mail.constant';
 import { describeReservationDates, type MailService } from './mail.service';
@@ -46,7 +48,7 @@ export function registerMailEvents(params: RegisterParams): void {
     if (view.channel === 'panel') return;
     await mail.sendStaffMail({
       tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_NEW_PREBOOKING, dedupeKey: `mail:staff-new:${view.id}`, buttonLabel: 'Abrir no painel', panelPath: `${PANEL_RESERVATIONS_PATH}?q=${encodeURIComponent(view.code)}`,
-      variables: { reservationCode: view.code, guestName: view.guestName, packageName: view.packageName ?? 'Reserva', guestsCount: String(view.guests), reservationDates: describeReservationDates(view), addons: view.addons.map((addon) => addon.label).join(', ') },
+      variables: { reservationCode: view.code, guestName: view.guestName, packageName: view.packageName ?? 'Reserva', guestsCount: String(view.guests), reservationDates: describeReservationDates(view), addons: view.addons.map((addon) => addon.label).join(', '), ...staffGuestDetails(view) },
     });
   };
   const previousOnOrderCreated = params.advanceOrdersService.onCreated;
@@ -93,4 +95,19 @@ async function notifyStatus(params: RegisterParams & { readonly tenantId: string
       extra: (locale) => { const status = mailTextsOf(locale).cancelled[row.status as MailCancelledStatus]; return { statusLabel: status.label, statusTitle: status.title, statusText: status.text }; },
     });
   }
+}
+
+const STAFF_CHANNEL_LABEL = { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel' } as const;
+
+// What the team needs to call the guest back and check the request at a glance (only in the staff e-mail).
+export function staffGuestDetails(view: ReservationView): Record<string, string> {
+  const price = view.discountedPriceCents ?? view.estimatedPriceCents;
+  return {
+    guestPhone: view.guestPhoneFormatted,
+    guestEmail: view.guestEmail ?? '',
+    partyText: describeParty({ adults: view.adults, children: view.children, childrenAges: view.childrenAges, childrenMonths: view.childrenMonths, cribsNeeded: view.cribsNeeded }),
+    channelLabel: STAFF_CHANNEL_LABEL[view.channel],
+    estimateText: price === null ? '' : `${formatMoney(price)}${view.priceOptionLabel ? ` · ${view.priceOptionLabel}` : ''}${view.couponCode ? ` · cupom ${view.couponCode}` : ''}`,
+    guestNotes: view.notes.trim(),
+  };
 }

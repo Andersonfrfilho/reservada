@@ -89,7 +89,8 @@ function formatWhatsapp(digits: string): string {
 export function buildHeaderHtml(params: { readonly tenantName: string; readonly brandColor: string; readonly logo: EmailLogo }): string {
   const logo = renderEmailLogoHtml({ displayName: params.tenantName, logo: params.logo });
   const textColor = readableTextOn(params.brandColor);
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${params.brandColor}"><tr><td class="px" width="56" valign="middle" style="padding:20px 0 20px 36px">${logo}</td><td valign="middle" style="padding:20px 36px 20px 16px;${EMAIL_FONT};font-size:20px;line-height:26px;color:${textColor}"><strong>${escapeEmailHtml(params.tenantName)}</strong></td></tr></table>`;
+  // Logo and name centered on one line (a nested centered table: Outlook ignores margin auto).
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${params.brandColor}"><tr><td align="center" class="px" style="padding:20px 36px"><table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td valign="middle" style="padding-right:14px">${logo}</td><td valign="middle" style="${EMAIL_FONT};font-size:20px;line-height:26px;color:${textColor}"><strong>${escapeEmailHtml(params.tenantName)}</strong></td></tr></table></td></tr></table>`;
 }
 
 export type MailButtonsParams = { readonly buttons: readonly MailButton[]; readonly brandColor: string; readonly showRawLink?: boolean | undefined; readonly locale?: SiteLocale | undefined };
@@ -183,10 +184,16 @@ function buildSummaryRows(params: { readonly kind: MailKind; readonly values: Re
   if (values['packageName']) rows.push({ icon: '🏡', label: summary.package, value: values['packageName'], detail: values['priceFromText'] });
   if (values['previousDates']) rows.push({ icon: '📅', label: summary.before, value: values['previousDates'], isStruck: true });
   if (values['reservationDates']) rows.push({ icon: values['previousDates'] ? '🔁' : '📅', label: values['previousDates'] ? summary.now : summary.dates, value: values['reservationDates'] });
-  if (values['guestsCount']) rows.push({ icon: '👥', label: summary.people, value: describePeople({ count: values['guestsCount'], locale: params.locale }) });
+  if (params.kind === 'staff' && values['guestPhone']) rows.push({ icon: '📞', label: summary.phone, value: values['guestPhone'] });
+  if (params.kind === 'staff' && values['guestEmail']) rows.push({ icon: '✉️', label: summary.email, value: values['guestEmail'] });
+  if (params.kind === 'staff' && values['partyText']) rows.push({ icon: '👥', label: summary.people, value: values['partyText'] });
+  else if (values['guestsCount']) rows.push({ icon: '👥', label: summary.people, value: describePeople({ count: values['guestsCount'], locale: params.locale }) });
   if (values['orderItemsText']) rows.push({ icon: '🍽️', label: summary.dishes, value: values['orderItemsText'] });
   if (values['orderTotalText']) rows.push({ icon: '💰', label: summary.total, value: values['orderTotalText'] });
   if (params.kind === 'staff' && values['addons']) rows.push({ icon: '🎉', label: summary.addons, value: values['addons'] });
+  if (params.kind === 'staff' && values['estimateText']) rows.push({ icon: '💰', label: summary.estimate, value: values['estimateText'] });
+  if (params.kind === 'staff' && values['channelLabel']) rows.push({ icon: '📲', label: summary.channel, value: values['channelLabel'] });
+  if (params.kind === 'staff' && values['guestNotes']) rows.push({ icon: '📝', label: summary.notes, value: values['guestNotes'] });
   return rows;
 }
 

@@ -392,6 +392,36 @@
     "name": "addons",
     "description": "Opcionais que o hóspede pediu, separados por vírgula (vazio quando não pediu nenhum)",
     "example": "Pacote de comemoração"
+   },
+   {
+    "name": "guestPhone",
+    "description": "Telefone do hóspede",
+    "example": "(00) 90000-0000"
+   },
+   {
+    "name": "guestEmail",
+    "description": "E-mail do hóspede (vazio quando não informou)",
+    "example": "hospede@exemplo.com"
+   },
+   {
+    "name": "partyText",
+    "description": "Adultos, crianças com idade e bebês",
+    "example": "2 adultos · 1 criança (6 anos)"
+   },
+   {
+    "name": "estimateText",
+    "description": "Valor estimado com a opção e o cupom (vazio quando não há estimativa)",
+    "example": "R$ 2.100,00 · Casal"
+   },
+   {
+    "name": "channelLabel",
+    "description": "Canal do pedido (Site, WhatsApp)",
+    "example": "Site"
+   },
+   {
+    "name": "guestNotes",
+    "description": "Observação que o hóspede escreveu",
+    "example": "Chegamos depois das 18h"
    }
   ],
   "calendar": false,

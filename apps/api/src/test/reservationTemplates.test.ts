@@ -76,4 +76,18 @@ describe('WhatsApp templates for a guest outside the 24 h window', () => {
     const down = (async () => new Response('', { status: 500 })) as unknown as typeof fetch;
     expect(await createApprovedTemplatesSource({ wabaId: '123456789', accessToken: 'token', apiVersion: 'v21.0', fetcher: down }).approvedNames()).toBeUndefined();
   });
+
+  test('in the conversation, the templates of its latest reservation come with the text, and the chosen one is sent', async () => {
+    const [session] = await database.select({ id: sessions.id }).from(sessions).where(eq(sessions.whatsappNumber, '5511988880300'));
+    const listed = dataOf<{ name: string; bodyText: string }[]>((await context.request({ method: 'GET', path: `/v1/conversations/${session?.id}/templates`, token: ownerToken })).body);
+    expect(listed.map((item) => item.name)).toEqual(['reserva_recebida', 'atendimento_pendente']);
+    expect(listed[0]?.bodyText).toStartWith('Oi, Maria! Recebemos seu pedido de reserva');
+    const before = context.graphRequests.length;
+    const sent = await context.request({ method: 'POST', path: `/v1/conversations/${session?.id}/template`, token: ownerToken, body: { templateName: 'atendimento_pendente' } });
+    expect(sent.status).toBe(200);
+    expect(context.graphRequests.length).toBe(before + 1);
+    const refused = await context.request({ method: 'POST', path: `/v1/conversations/${session?.id}/template`, token: ownerToken, body: { templateName: 'reserva_confirmada' } });
+    expect(refused.status).toBe(400);
+  });
 });
+

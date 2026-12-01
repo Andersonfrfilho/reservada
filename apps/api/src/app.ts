@@ -156,6 +156,7 @@ import type { SiteBootstrap } from '@/infra/http/siteBootstrap';
 import { buildConversationsRoutes } from '@/modules/whatsapp/conversations.routes';
 import { buildPackageOfferRoutes } from '@/modules/whatsapp/packageOffer/packageOffer.routes';
 import { createApprovedTemplatesSource } from '@/modules/whatsapp/templates/approvedTemplates';
+import { buildConversationTemplatesRoutes } from '@/modules/whatsapp/templates/conversationTemplates.routes';
 import { PackageOfferService } from '@/modules/whatsapp/packageOffer/packageOffer.service';
 import { ConversationsService } from '@/modules/whatsapp/conversations.service';
 import { createBotFlowsEnsurer, syncFaqRoutes } from '@/modules/whatsapp/starterFlows';
@@ -382,6 +383,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     return [...new Set(aggregate.phones.map((phone) => canonicalPhone(phone.number)))];
   };
   const conversationsService = new ConversationsService({ database, whatsapp });
+  const approvedTemplates = createApprovedTemplatesSource({ wabaId: environment.META_WABA_ID, accessToken: environment.META_ACCESS_TOKEN, apiVersion: environment.META_API_VERSION });
   const botFlows = createBotFlowsEnsurer({ module: whatsapp.module, botSettings });
 
   const routes: RouteDefinition[] = [
@@ -390,6 +392,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildStaffRoutes({ database, userModule, staffUsersService, tenantsService, isSimulatorEnabled: whatsapp.simulator !== undefined }),
     ...buildStaffAvatarRoutes({ database, staffUsersService }),
     ...buildConversationsRoutes({ conversationsService, realtimeHub }),
+    ...buildConversationTemplatesRoutes({ database, conversationsService, approvedTemplates }),
     ...buildPackageOfferRoutes({ packageOfferService: new PackageOfferService({
       database, packagesService, reservationsService, conversationsService,
       siteUrl: new URL(joinSitePath({ basePath: environment.SITE_BASE_PATH, path: '/' }), environment.PUBLIC_BASE_URL).toString(),
@@ -402,7 +405,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildDashboardRoutes({ dashboardService: new DashboardService(database, { packages: packagesService, reservations: reservationsService, conversations: conversationsService }), tenantsService, now: params.now }),
     ...buildReservationsRoutes({
       reservationsService, conversationsService, tenantsService, botTexts,
-      approvedTemplates: createApprovedTemplatesSource({ wabaId: environment.META_WABA_ID, accessToken: environment.META_ACCESS_TOKEN, apiVersion: environment.META_API_VERSION }),
+      approvedTemplates,
     }),
     ...buildReservationCompanionsRoutes({ companionsService }),
     ...buildBirthdaySuggestionsRoutes({ tenantsService }),

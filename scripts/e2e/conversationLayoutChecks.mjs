@@ -42,7 +42,9 @@ const measure = (page) => page.evaluate(() => {
   if (!pane || !transcript) return undefined;
   const reply = pane.lastElementChild.getBoundingClientRect();
   const visibleBottom = Math.min(pane.getBoundingClientRect().bottom, window.innerHeight);
-  return { transcriptHeight: Math.round(transcript.getBoundingClientRect().height), replyBottom: Math.round(reply.bottom), visibleBottom: Math.round(visibleBottom) };
+  const chips = document.querySelector('.cv-workspace-chips');
+  const chipsOverflow = chips ? chips.scrollWidth - chips.clientWidth : 0;
+  return { chipsOverflow, transcriptHeight: Math.round(transcript.getBoundingClientRect().height), replyBottom: Math.round(reply.bottom), visibleBottom: Math.round(visibleBottom) };
 });
 
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
@@ -53,6 +55,7 @@ for (const viewport of VIEWPORTS) {
   const metrics = await measure(page);
   if (!metrics) { check(`${size}: conversa aberta`, false, 'painel da conversa não encontrado'); await page.close(); continue; }
   check(`${size}: conversa com altura útil`, metrics.transcriptHeight >= MINIMUM_TRANSCRIPT_PX, `${metrics.transcriptHeight}px`);
+  check(`${size}: filtros da lista cabem na coluna`, metrics.chipsOverflow <= 1, `${metrics.chipsOverflow}px sobrando`);
   check(`${size}: campo de resposta visível`, metrics.replyBottom <= metrics.visibleBottom + 1, `fim ${metrics.replyBottom}px, visível até ${metrics.visibleBottom}px`);
   await page.close();
 }

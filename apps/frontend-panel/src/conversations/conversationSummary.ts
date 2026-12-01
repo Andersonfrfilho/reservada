@@ -2,6 +2,7 @@
 import type { ConversationContextEntry, ConversationSummary } from '@adatechnology/conversations-ui';
 
 import { formatCents } from '@/lib/format';
+import { RESERVATION_STATUS_LABEL } from '@/lib/labels';
 
 import { orderTotalCents } from '../../../api/src/shared/booking/menuSides';
 
@@ -18,6 +19,14 @@ const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'] as const;
 const KIND_LABEL: Readonly<Record<string, string>> = { lodging: 'Hospedagem', event: 'Evento' };
 const OCCASION_LABEL: Readonly<Record<string, string>> = {
   birthday: 'Aniversário', proposal: 'Pedido de casamento', honeymoon: 'Lua de mel / casamento', celebration: 'Comemoração', other: 'Outro',
+};
+// Same symbols as the robot's own summary, so the box and the chat read alike.
+const FIELD_ICON: Readonly<Record<string, string>> = {
+  reservationKind: '🏷️', packageName: '📦', checkIn: '📅', checkOut: '🏁', adults: '🧑', children: '🧒', guests: '👥', cribsNeeded: '🛏️',
+  priceOptionLabel: '🧾', hasPet: '🐾', couponCode: '🎟️', occasion: '🎉', addonLabel: '🎁', guestName: '👤', guestEmail: '✉️', notes: '📝',
+  estimatedPrice: '💰', reservationCode: '🔖', reservationStatus: '📌', orderDate: '📅', orderTime: '🕒', people: '👥', orderItems: '🍽️',
+  orderTotal: '💰', orderCustomerName: '👤', orderCode: '🔖', tableKind: '🍽️', tableDate: '📅', tableTime: '🕒', tablePeople: '👥', tableCode: '🔖',
+  handoffReason: '🙋',
 };
 const PET_LABEL: Readonly<Record<string, string>> = { yes: 'Sim', no: 'Não' };
 
@@ -71,6 +80,22 @@ function partyFields(context: Context): Field[] {
   ];
 }
 
+function cribsText(context: Context): string | undefined {
+  const cribs = count(context, 'cribsNeeded');
+  if (cribs === undefined || cribs === 0) return undefined;
+  return cribs === 1 ? 'Sim' : `${cribs} berços`;
+}
+
+function centsText(context: Context, key: string): string | undefined {
+  const cents = count(context, key);
+  return cents === undefined ? undefined : formatCents(cents);
+}
+
+function statusText(context: Context): string | undefined {
+  const status = text(context, 'reservationStatus');
+  return status ? (RESERVATION_STATUS_LABEL as Readonly<Record<string, string>>)[status] ?? status : undefined;
+}
+
 function occasionText(context: Context): string | undefined {
   const kind = text(context, 'occasionKind');
   if (!kind) return undefined;
@@ -87,9 +112,13 @@ function reservationFields(context: Context): Field[] {
     ['reservationKind', 'Tipo', kind ? KIND_LABEL[kind] : undefined], ['packageName', 'Pacote', text(context, 'packageName')],
     ...(isEvent ? [['checkIn', 'Data', weekdayDate(text(context, 'checkIn'))] as const]
       : [['checkIn', 'Entrada', weekdayDate(text(context, 'checkIn'))] as const, ['checkOut', 'Saída', weekdayDate(text(context, 'checkOut'))] as const]),
-    ...partyFields(context),
+    ...partyFields(context), ['cribsNeeded', 'Berço', cribsText(context)],
+    ['priceOptionLabel', 'Opção', text(context, 'priceOptionLabel')],
     ['hasPet', 'Pet', pet ? PET_LABEL[pet] : undefined], ['couponCode', 'Cupom', text(context, 'couponCode')], ['occasion', 'Ocasião', occasionText(context)],
-    ['guestName', 'Nome', text(context, 'guestName')], ['notes', 'Observação', text(context, 'notes')], ['reservationCode', 'Código', text(context, 'reservationCode')],
+    ['addonLabel', 'Opcional', text(context, 'addonLabel')],
+    ['guestName', 'Nome', text(context, 'guestName')], ['guestEmail', 'E-mail', text(context, 'guestEmail')], ['notes', 'Observação', text(context, 'notes')],
+    ['estimatedPrice', 'Valor estimado', centsText(context, 'estimatedPriceCents')],
+    ['reservationCode', 'Código', text(context, 'reservationCode')], ['reservationStatus', 'Situação', statusText(context)],
   ];
 }
 
@@ -100,7 +129,9 @@ function orderFields(context: Context): Field[] {
     ['orderDate', 'Dia', weekdayDate(text(context, 'orderDate'))], ['orderTime', 'Horário', text(context, 'orderTime')],
     ['people', 'Pessoas', text(context, 'people')],
     ['orderItems', 'Itens', lines.length > 0 ? lines.map((line) => `${line.quantity}x ${line.name}`).join(', ') : undefined],
-    ['orderTotal', 'Total', lines.length > 0 ? formatCents(total) : undefined], ['orderCode', 'Código', text(context, 'orderCode')],
+    ['orderTotal', 'Total', lines.length > 0 ? formatCents(total) : undefined],
+    ['orderCustomerName', 'Nome', text(context, 'orderCustomerName') ?? text(context, 'guestName')], ['guestEmail', 'E-mail', text(context, 'guestEmail')],
+    ['orderCode', 'Código', text(context, 'orderCode')],
   ];
 }
 
@@ -108,6 +139,7 @@ function tableFields(context: Context): Field[] {
   return [
     ['tableKind', 'Tipo', 'Mesa no restaurante'], ['tableDate', 'Dia', weekdayDate(text(context, 'tableDate'))], ['tableTime', 'Horário', text(context, 'tableTime')],
     ['tablePeople', 'Pessoas', text(context, 'tablePeople')],
+    ['guestName', 'Nome', text(context, 'guestName')], ['guestEmail', 'E-mail', text(context, 'guestEmail')], ['tableCode', 'Código', text(context, 'tableCode')],
   ];
 }
 
@@ -141,7 +173,7 @@ export function toSummaryEntries(params: {
   const all: Field[] = reason ? [...fields, ['handoffReason', 'Motivo do atendimento', reason]] : fields;
   const { onSelect } = params;
   return all.flatMap(([key, label, value]) => (value === undefined ? [] : [{
-    key, label, value, status: 'completed' as const,
+    key, label, value, status: 'completed' as const, ...(FIELD_ICON[key] ? { icon: FIELD_ICON[key] } : {}),
     ...(onSelect ? { onSelect: () => onSelect({ key, label, value }) } : {}),
   }]));
 }

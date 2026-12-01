@@ -90,11 +90,16 @@
 .reservada-conversations .cv-workspace-pane > * { flex-shrink: 0; }
 .reservada-conversations .cv-workspace-pane > .cv-workspace-transcript { flex: 1 0 240px; min-height: 240px; }
 .reservada-conversations .cv-workspace-pane > :last-child:not(.cv-workspace-transcript) { position: sticky; bottom: 0; z-index: 2; }
-@media (max-height: 820px) {
-  .reservada-conversations .reservada-summary .max-h-64 { max-height: 132px; }
-}
+/* The pane scrolls as a whole, so the summary shows every item instead of scrolling inside itself. */
+.reservada-conversations .reservada-summary .max-h-64 { max-height: none; }
 /* Browser zoom on a notebook: the workspace fits the window and the conversation gives way first, so the reply field stays on screen. */
 @media (max-height: 580px) {
   .reservada-conversations { min-height: 0; }
   .reservada-conversations .cv-workspace-pane > .cv-workspace-transcript { flex-basis: 140px; min-height: 140px; }
 }
+
+/* Window filters wrap instead of cutting the last chip in the 340 px list column. */
+.reservada-conversations .cv-workspace-chips { flex-wrap: wrap; column-gap: 2px; row-gap: 6px; overflow: visible; }
+.reservada-conversations .cv-workspace-chips > button { padding-inline: 8px; }
+/* Every item the summary lists is collected: the "✓ N" chip only repeats the counter beside the title. */
+.reservada-conversations .reservada-summary button[aria-expanded] > span:last-child > span.rounded-full { display: none; }

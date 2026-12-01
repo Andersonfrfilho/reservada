@@ -13,6 +13,7 @@ import {
   isWindowOpen, toConversationSummary, toMessagePayload, toQueuedMessagePayload, toVisibleContext,
   type ConversationSummaryView, type MessagePayloadView,
 } from './conversationViews';
+import { withSummaryDetails } from './conversationSummaryDetails';
 import { FLOW_KEY } from './starterFlows';
 import { findDeliveredMessage } from './resilience/staffOutboundQueue';
 import { ConversationNotInHumanModeError, IdempotencyKeyReusedError, OutboundMessageNotFailedError, WhatsAppWindowClosedError } from './whatsapp.errors';
@@ -67,7 +68,8 @@ export class ConversationsService {
   }
 
   async context(params: TenantConversation): Promise<Record<string, unknown>> {
-    return toVisibleContext((await this.findSession(params)).context);
+    const context = toVisibleContext((await this.findSession(params)).context);
+    return withSummaryDetails({ database: this.dependencies.database, tenantId: params.tenantId, context });
   }
 
   // Newest page first, returned in chronological order (the module's listByConversation returns the oldest N).

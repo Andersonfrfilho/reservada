@@ -16,6 +16,8 @@ import { t } from '../../i18n/messages';
 import { chosenMinimumAge, DishPicker, sumDraft, toOrderLines, type DishDraft } from './DishPicker';
 import { BirthDateInput } from './BirthDateInput';
 import { DraftRestoredNote } from './DraftRestoredNote';
+import { beginConversion } from '../../lib/marketingContext';
+import { trackOrderSent } from '../../lib/tracking';
 import { Icon } from './Icon';
 import { PortalField } from './PortalField';
 import { SelectMenu } from './SelectMenu';
@@ -89,7 +91,9 @@ export function StayOrderDialog({ stay, onClose }: StayOrderDialogProps): ReactN
     setIsSubmitting(true);
     setError(undefined);
     try {
-      const placed = await publicApi.submitStayOrder({ reservationCode: stay.code, date: isoDate, time, people, notes: notes.trim(), items, ...(minimumAge !== undefined && birthDate !== '' ? { birthDate } : {}) });
+      const marketing = await beginConversion();
+      const placed = await publicApi.submitStayOrder({ ...marketing.body, reservationCode: stay.code, date: isoDate, time, people, notes: notes.trim(), items, ...(minimumAge !== undefined && birthDate !== '' ? { birthDate } : {}) });
+      trackOrderSent(marketing.eventId);
       setResult(placed);
       formDraft.clear();
     } catch (failure: unknown) {

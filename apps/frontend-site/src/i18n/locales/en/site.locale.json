@@ -11,7 +11,7 @@
   },
   "cookies": {
     "title": "Cookies and privacy",
-    "withTrackers": "We use measurement cookies (Meta and Google) to learn whether our ads work. They are only turned on if you accept, and they never receive your contact details.",
+    "withTrackers": "We use measurement and advertising cookies (Meta and Google) to learn whether our ads work and to show them to people who may be interested. They are only turned on if you accept, and they never receive your contact details.",
     "withoutTrackers": "This site only uses the storage it needs to work. If you accept, ad measurement may be turned on in the future.",
     "privacyPolicy": "Privacy Policy",
     "decline": "Decline",
@@ -55,5 +55,9 @@
     "cash": "Cash",
     "bank-transfer": "Bank transfer",
     "boleto": "Boleto (bank slip)"
+  },
+  "whatsapp": {
+    "greeting": "Hello!",
+    "codeSuffix": "(code {code})"
   }
 }

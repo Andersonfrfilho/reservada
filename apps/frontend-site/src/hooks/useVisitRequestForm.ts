@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import { todayIso } from '../lib/format';
-import { trackLead } from '../lib/tracking';
+import { newMarketingEventId, trackReservationRequest } from '../lib/tracking';
 import { useFormDraft, type FormDraft } from './useFormDraft';
 import { validateVisitRequest, type VisitFieldErrors, type VisitFormValues } from '../lib/visitRequestValidation';
 
@@ -56,7 +56,7 @@ export function useVisitRequestForm(blockedDays: ReadonlySet<string>): VisitRequ
         ...(values.visitDate === '' ? {} : { visitDate: values.visitDate }), ...(values.visitTime === '' ? {} : { visitTime: values.visitTime }),
         message: values.message.trim(), acceptsPrivacy: true,
       });
-      trackLead();
+      trackReservationRequest(newMarketingEventId());
       setConfirmationCode(result.code);
       draft.clear();
     } catch (caught) {

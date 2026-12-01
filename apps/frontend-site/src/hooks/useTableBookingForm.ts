@@ -10,7 +10,8 @@ import { restoreCompanionDocuments, stripCompanionDocuments, mergeRestored, type
 import { blankGuestOwnData, prefillFromGuest } from '../lib/guestPrefill';
 import { EMPTY_WELCOME } from '../lib/welcome';
 import { validateTableBooking, type TableBookingErrors, type TableBookingValues } from '../lib/tableBookingValidation';
-import { trackLead } from '../lib/tracking';
+import { beginConversion } from '../lib/marketingContext';
+import { trackOrderSent, trackReservationRequest } from '../lib/tracking';
 import { MAXIMUM_TABLE_PEOPLE } from '../lib/tableBookingValidation';
 import { useFormDraft, type DraftSplit, type FormDraft } from './useFormDraft';
 import { usePartyCompanions, type PartyCompanionsDraft, type PartyCompanionsState } from './usePartyCompanions';
@@ -99,13 +100,16 @@ export function useTableBookingForm(): TableBookingForm {
     setIsSubmitting(true);
     setSubmitError(undefined);
     try {
+      const marketing = await beginConversion();
       const booked = await publicApi.submitTableBooking({
+        ...marketing.body,
         guestName: values.guestName.trim(), guestPhone: values.guestPhone, guestEmail: values.guestEmail.trim() === '' ? null : values.guestEmail.trim(),
         ...(guest === undefined ? { guestCpf: values.guestCpf.replace(/\D/g, '') } : {}),
         date: values.date, time: values.time, ...toPartyBody(partyState.party), ...partyState.welcomeBody(), ...partyState.offersBody(), notes: values.notes.trim(), items, acceptsPrivacy: true,
         ...(partyState.toBodies(false).length > 0 ? { companions: partyState.toBodies(false) } : {}),
       });
-      trackLead();
+      if (items.length > 0) trackOrderSent(marketing.eventId);
+      else trackReservationRequest(marketing.eventId);
       setResult(booked);
       draft.clear();
       await refresh().catch(() => undefined);

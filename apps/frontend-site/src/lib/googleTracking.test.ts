@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { describe, expect, test } from 'bun:test';
 
-import { GA4_ID_PATTERN, GOOGLE_EVENT, GTM_ID_PATTERN, installGoogleTag, pickGoogleTag, trackGoogleEvent, trackGooglePageView, type GoogleTarget } from './googleTracking';
+import { ADS_ID_PATTERN, GA4_ID_PATTERN, trackAdsConversion, GOOGLE_EVENT, GTM_ID_PATTERN, installGoogleTag, pickGoogleTag, trackGoogleEvent, trackGooglePageView, type GoogleTarget } from './googleTracking';
 
 function layerCommands(target: GoogleTarget): unknown[][] {
   return (target.dataLayer ?? []).map((entry) => (Array.isArray(entry) || (typeof entry === 'object' && entry !== null && 'length' in entry) ? Array.from(entry as ArrayLike<unknown>) : [entry]));
@@ -24,13 +24,13 @@ describe('Google tag IDs', () => {
 });
 
 describe('Consent Mode v2 and loading', () => {
-  test('starts every storage denied, then grants only analytics, before the script is requested', () => {
+  test('starts every storage denied, then grants analytics and ads storage, before the script is requested', () => {
     const target: GoogleTarget = {};
     const order: string[] = [];
     installGoogleTag({ target, tag: { kind: 'ga4', id: 'G-ABCD1234' }, loadScript: (source) => order.push(`script:${source}`) });
     const commands = layerCommands(target);
     expect(commands[0]).toEqual(['consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied', wait_for_update: 500 }]);
-    expect(commands[1]).toEqual(['consent', 'update', { analytics_storage: 'granted' }]);
+    expect(commands[1]).toEqual(['consent', 'update', { analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted' }]);
     expect(commands.some((command) => command[0] === 'config' && command[1] === 'G-ABCD1234')).toBe(true);
     expect(JSON.stringify(commands)).toContain('"send_page_view":false');
     expect(order).toEqual(['script:https://www.googletagmanager.com/gtag/js?id=G-ABCD1234']);
@@ -72,5 +72,48 @@ describe('events', () => {
     installGoogleTag({ target: gtm, tag: { kind: 'gtm', id: 'GTM-ABC1234' }, loadScript: () => undefined });
     trackGoogleEvent({ target: gtm, tag: { kind: 'gtm', id: 'GTM-ABC1234' }, name: GOOGLE_EVENT.COUPON_REQUEST });
     expect(gtm.dataLayer?.at(-1)).toEqual({ event: 'coupon_requested' });
+  });
+});
+
+describe('Google Ads', () => {
+  test('an Ads-only company loads gtag.js for the AW id and configures it; nothing loads without an id', () => {
+    expect(pickGoogleTag({ adsId: 'AW-1234567890' })).toEqual({ kind: 'ads', id: 'AW-1234567890' });
+    expect(pickGoogleTag({ adsId: 'AW-' })).toBeUndefined();
+    expect(pickGoogleTag({ adsId: '' })).toBeUndefined();
+    expect(ADS_ID_PATTERN.test('G-ABCD1234')).toBe(false);
+    const target: GoogleTarget = {};
+    const sources: string[] = [];
+    installGoogleTag({ target, tag: { kind: 'ads', id: 'AW-1234567890' }, loadScript: (source) => sources.push(source) });
+    expect(layerCommands(target).some((command) => command[0] === 'config' && command[1] === 'AW-1234567890')).toBe(true);
+    expect(sources).toEqual(['https://www.googletagmanager.com/gtag/js?id=AW-1234567890']);
+  });
+
+  test('with GA4 the AW id is configured on the same script', () => {
+    const target: GoogleTarget = {};
+    const sources: string[] = [];
+    installGoogleTag({ target, tag: { kind: 'ga4', id: 'G-ABCD1234' }, adsId: 'AW-1234567890', loadScript: (source) => sources.push(source) });
+    const configs = layerCommands(target).filter((command) => command[0] === 'config').map((command) => command[1]);
+    expect(configs).toEqual(['G-ABCD1234', 'AW-1234567890']);
+    expect(sources).toHaveLength(1);
+  });
+
+  test('a conversion is sent only with a valid label, carrying the event id as transaction_id', () => {
+    const target: GoogleTarget = {};
+    const tag = { kind: 'ga4', id: 'G-ABCD1234' } as const;
+    installGoogleTag({ target, tag, adsId: 'AW-1234567890', loadScript: () => undefined });
+    trackAdsConversion({ target, tag, adsId: 'AW-1234567890', label: undefined, eventId: 'e1' });
+    trackAdsConversion({ target, tag, adsId: 'AW-1234567890', label: '<b>', eventId: 'e1' });
+    trackAdsConversion({ target, tag: undefined, adsId: 'AW-1234567890', label: 'AbC-123_xyz', eventId: 'e1' });
+    expect(layerCommands(target).some((command) => command[1] === 'conversion')).toBe(false);
+    trackAdsConversion({ target, tag, adsId: 'AW-1234567890', label: 'AbC-123_xyz', eventId: 'e1' });
+    expect(layerCommands(target).at(-1)).toEqual(['event', 'conversion', { send_to: 'AW-1234567890/AbC-123_xyz', transaction_id: 'e1' }]);
+  });
+
+  test('an event id is attached to the GA4 event', () => {
+    const target: GoogleTarget = {};
+    const tag = { kind: 'ga4', id: 'G-ABCD1234' } as const;
+    installGoogleTag({ target, tag, loadScript: () => undefined });
+    trackGoogleEvent({ target, tag, name: GOOGLE_EVENT.WHATSAPP_CLICK, eventId: 'abc' });
+    expect(layerCommands(target).at(-1)).toEqual(['event', 'whatsapp_click', { event_id: 'abc' }]);
   });
 });

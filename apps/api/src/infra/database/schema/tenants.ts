@@ -158,6 +158,9 @@ export type SiteSettings = {
   readonly googleTagId: string;
   // GTM container (GTM-XXXX): the alternative to the GA4 tag, loaded on the site only after the visitor accepts analytics cookies.
   readonly googleTagManagerId?: string | undefined;
+  // Google Ads (AW-XXXX) and the conversion label of each site event (event name -> label); the tag is loaded only after the visitor accepts.
+  readonly googleAdsId?: string | undefined;
+  readonly googleAdsConversionLabels?: Readonly<Record<string, string>> | undefined;
   readonly tagline?: string | undefined;
   readonly cityLabel?: string | undefined;
   readonly regionLabel?: string | undefined;

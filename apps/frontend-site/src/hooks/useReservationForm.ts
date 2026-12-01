@@ -15,7 +15,8 @@ import { restoreCompanionDocuments, stripCompanionDocuments, mergeRestored, type
 import { blankGuestOwnData, prefillFromGuest } from '../lib/guestPrefill';
 import type { CompanionDraftErrors } from '../lib/companionDrafts';
 import { babiesOf, DEFAULT_PARTY, toPartyBody, type PartyDraft, type PartyLimits } from '../lib/party';
-import { trackLead } from '../lib/tracking';
+import { beginConversion } from '../lib/marketingContext';
+import { trackReservationRequest } from '../lib/tracking';
 import { validateReservation, type FieldErrors, type ReservationFormValues } from '../lib/reservationValidation';
 import { EMPTY_WELCOME } from '../lib/welcome';
 import { usePartyCompanions, type PartyCompanionsDraft, type PartyCompanionsState } from './usePartyCompanions';
@@ -215,8 +216,9 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
     setIsSubmitting(true);
     setSubmitError(undefined);
     try {
-      const result = await publicApi.submitReservationRequest(buildBody());
-      trackLead();
+      const marketing = await beginConversion();
+      const result = await publicApi.submitReservationRequest({ ...buildBody(), ...marketing.body });
+      trackReservationRequest(marketing.eventId);
       setConfirmationCode(result.code);
       draft.clear();
       await refresh().catch(() => undefined);

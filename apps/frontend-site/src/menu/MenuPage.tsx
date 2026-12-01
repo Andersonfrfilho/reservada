@@ -11,6 +11,7 @@ import { BrandIcon } from '../components/BrandIcon';
 import { Icon } from '../showcase/components/Icon';
 import { PhotoImage } from '../showcase/components/PhotoImage';
 import { ShowcaseState } from '../showcase/components/ShowcaseState';
+import { trackWhatsAppClick } from '../lib/tracking';
 import { useWhatsAppUrl } from '../showcase/hooks/useWhatsAppUrl';
 import { useShowcase } from '../showcase/ShowcaseContext';
 import { MenuDish } from './MenuDish';
@@ -88,7 +89,7 @@ function MenuBody(): ReactNode {
         {isTableBookingPublic
           ? <button type="button" className="btn btn-primary" onClick={openTable}><Icon name="utensils" />{t('menu.advanceOrder')}</button>
           : <Link className="btn btn-primary" to="/conta"><Icon name="user" />{t('menu.stayingHere')}</Link>}
-        {whatsAppUrl !== undefined && <a className="btn btn-ghost" href={whatsAppUrl} target="_blank" rel="noreferrer"><BrandIcon brand="whatsapp" className="icon-lg" />WhatsApp</a>}
+        {whatsAppUrl !== undefined && <a className="btn btn-ghost" href={whatsAppUrl} onClick={trackWhatsAppClick} target="_blank" rel="noreferrer"><BrandIcon brand="whatsapp" className="icon-lg" />WhatsApp</a>}
       </footer>
       {isNoticeOpen && menuNotice?.isEnabled === true && <MenuNoticeDialog notice={menuNotice} onClose={() => setIsNoticeOpen(false)} />}
     </div>

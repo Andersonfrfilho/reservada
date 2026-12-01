@@ -11,7 +11,7 @@
   },
   "cookies": {
     "title": "Cookie 与隐私",
-    "withTrackers": "我们使用统计 Cookie（Meta 和 Google）来了解广告效果。只有在您同意后才会启用，且绝不会获取您的联系方式。",
+    "withTrackers": "我们使用统计和广告 Cookie（Meta 和 Google）来了解广告效果，并向可能感兴趣的人展示广告。只有在您同意后才会启用，且绝不会获取您的联系方式。",
     "withoutTrackers": "本网站仅使用运行所必需的存储。如果您同意，今后可能会启用广告效果统计。",
     "privacyPolicy": "隐私政策",
     "decline": "拒绝",
@@ -55,5 +55,9 @@
     "cash": "现金",
     "bank-transfer": "银行转账",
     "boleto": "Boleto（银行账单）"
+  },
+  "whatsapp": {
+    "greeting": "你好！",
+    "codeSuffix": "（代码 {code}）"
   }
 }

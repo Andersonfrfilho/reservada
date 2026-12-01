@@ -20,6 +20,7 @@ import { addDaysToIso, isValidIsoDate, readLocalClock } from '@/shared/time/date
 
 import { intervalsOfWeekday, isOpenAt, resolveBusinessDay } from './shared/businessSchedule';
 import { businessEntriesSchema, businessExceptionsSchema } from './shared/businessSchedule.schema';
+import { GOOGLE_ADS_CONVERSION_EVENTS } from './shared/marketingEvents.constant';
 import { normalizeSiteLocation } from './shared/siteLocation';
 import { socialLinksSchema } from './shared/socialLinks';
 import { activeAnnouncement, type Tenant, type TenantsService } from './tenants.service';
@@ -169,6 +170,8 @@ export const siteSettingsSchema = z.object({
   metaPixelId: z.string().trim().regex(/^\d{0,20}$/, 'O ID do Pixel tem só números').default(''),
   googleTagId: z.string().trim().toUpperCase().regex(/^(|G-[A-Z0-9]{4,20})$/, 'Use o ID de medição do GA4, no formato G-XXXXXXXXXX').default(''),
   googleTagManagerId: z.string().trim().toUpperCase().regex(/^(|GTM-[A-Z0-9]{4,12})$/, 'Use o ID do contêiner, no formato GTM-XXXXXXX').default(''),
+  googleAdsId: z.string().trim().toUpperCase().regex(/^(|AW-[0-9]{6,15})$/, 'Use o ID do Google Ads, no formato AW-0000000000').default(''),
+  googleAdsConversionLabels: z.partialRecord(z.enum(GOOGLE_ADS_CONVERSION_EVENTS), z.string().trim().regex(/^(|[A-Za-z0-9_-]{6,40})$/, 'Rótulo de conversão inválido')).default({}),
   announcement: z.object({
     isEnabled: z.boolean(),
     title: z.string().trim().max(120),
@@ -256,13 +259,13 @@ export async function buildPublicSitePayload(params: { readonly tenant: Tenant; 
   const toPublic = (category: 'lodging' | 'event') => translateList({ lookup, entityType: 'package', items: active.filter((item) => item.category === category).map((item) => ({
     id: item.id, name: item.name, priceCents: item.priceCents, priceNote: item.priceNote, includes: item.includes, capacity: item.capacity,
   })) });
-  const { socialLinks, metaPixelId, googleTagId, googleTagManagerId = '', location, tagline = '', cityLabel = '', regionLabel = '' } = tenant.siteSettings;
+  const { socialLinks, metaPixelId, googleTagId, googleTagManagerId = '', googleAdsId = '', googleAdsConversionLabels = {}, location, tagline = '', cityLabel = '', regionLabel = '' } = tenant.siteSettings;
   const presentation = publicPresentation({ settings: tenant.siteSettings, slug: tenant.slug });
   // Without a way to count posts the link stays (never hide news by accident).
   const hasPosts = params.hasPublishedPosts === undefined ? true : await params.hasPublishedPosts(tenant.id);
   const sitePhotos = await sitePhotosService.describe({ tenantId: tenant.id, slug: tenant.slug, settings: tenant.siteSettings });
   return lookup.translate({ entityType: 'site', entityKey: 'site', entity: {
-    name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, news: { ...presentation.news, hasPosts }, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), themePresets: buildPublicThemePresets({ presets: tenant.siteSettings.themePresets, isProduction: publicEnvironment === 'production', isEnabled: tenant.siteSettings.isThemeTesterEnabled }), socialLinks, metaPixelId, googleTagId, googleTagManagerId,
+    name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, news: { ...presentation.news, hasPosts }, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), themePresets: buildPublicThemePresets({ presets: tenant.siteSettings.themePresets, isProduction: publicEnvironment === 'production', isEnabled: tenant.siteSettings.isThemeTesterEnabled }), socialLinks, metaPixelId, googleTagId, googleTagManagerId, googleAdsId, googleAdsConversionLabels,
     photos: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => photo.url)])),
     photoDetails: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => ({ altText: photo.altText, focalPoint: photo.focalPoint }))])),
     location: location === undefined ? null : { latitude: location.latitude ?? null, longitude: location.longitude ?? null, routeUrl: location.routeUrl },

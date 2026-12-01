@@ -207,6 +207,8 @@ export type SiteSettings = {
   metaPixelId: string;
   googleTagId: string;
   googleTagManagerId?: string;
+  googleAdsId?: string;
+  googleAdsConversionLabels?: Record<string, string>;
   tagline?: string;
   cityLabel?: string;
   regionLabel?: string;

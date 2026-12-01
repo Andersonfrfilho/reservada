@@ -148,6 +148,15 @@ function resolveSitePageSafely(params: Parameters<typeof resolveSitePage>[0]): R
   }
 }
 
+// The crawler body is a bonus: if rendering it throws, the page still goes out with the head and the data the SPA needs.
+function withPrerenderedBodySafely(params: Parameters<typeof withPrerenderedBody>[0]): string {
+  try {
+    return withPrerenderedBody(params);
+  } catch {
+    return params.html;
+  }
+}
+
 async function serveSiteIndex(params: ServeSiteIndexParams): Promise<Response> {
   const prefix = params.siteBasePath === DEFAULT_SITE_BASE_PATH ? '' : params.siteBasePath;
   const themed = withSiteTheme({
@@ -162,7 +171,7 @@ async function serveSiteIndex(params: ServeSiteIndexParams): Promise<Response> {
   const localized = withLocaleHead({ html: themed, locale: params.locale, path: seoPage?.canonicalPath ?? params.pagePath, siteBasePath: params.siteBasePath, publicBaseUrl: params.publicBaseUrl ?? params.bootstrap?.config.publicBaseUrl, assetPrefix: prefix });
   const withData = params.bootstrap ? withSiteBootstrap({ html: localized, bootstrap: params.bootstrap, prefix, isLanding: params.isLanding, locale: params.locale, ...(seoPage ? { page: seoPage } : {}) }) : localized;
   const withLegal = withLegalDocument({ html: withData, legal: params.legal });
-  const withBody = params.legal || !seoPage || !params.bootstrap ? withLegal : withPrerenderedBody({ html: withLegal, page: seoPage, bootstrap: params.bootstrap, locale: params.locale });
+  const withBody = params.legal || !seoPage || !params.bootstrap ? withLegal : withPrerenderedBodySafely({ html: withLegal, page: seoPage, bootstrap: params.bootstrap, locale: params.locale });
   const html = params.isNoindex ? withNoindexMeta(withBody) : withBody;
   const headers = new Headers(SECURITY_HEADERS);
   headers.set('cache-control', 'no-cache');

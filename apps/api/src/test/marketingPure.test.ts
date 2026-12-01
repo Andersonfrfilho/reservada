@@ -117,3 +117,14 @@ describe('click-to-WhatsApp referral', () => {
     expect(readReferral(null)).toBeUndefined();
   });
 });
+
+describe('referral field lengths', () => {
+  test('every field is cut to its column length', () => {
+    const referral = readReferral({ referral: { headline: 'h'.repeat(300), source_url: 'u'.repeat(900), source_id: 'i'.repeat(150), source_type: 't'.repeat(90), ctwa_clid: 'c'.repeat(400) } });
+    expect(referral?.headline).toHaveLength(200);
+    expect(referral?.source_url).toHaveLength(500);
+    expect(referral?.source_id).toHaveLength(100);
+    expect(referral?.source_type).toHaveLength(40);
+    expect(referral?.ctwa_clid).toHaveLength(300);
+  });
+});

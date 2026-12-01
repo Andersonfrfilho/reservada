@@ -80,7 +80,7 @@ function landingPage(context: Context): SitePage {
 }
 
 function productsPage(context: Context, tipo: string | undefined): SitePage {
-  const kind = tipo !== undefined && tipo in PRODUCT_TYPES ? PRODUCT_TYPES[tipo as keyof typeof PRODUCT_TYPES] : undefined;
+  const kind = tipo !== undefined && Object.hasOwn(PRODUCT_TYPES, tipo) ? PRODUCT_TYPES[tipo as keyof typeof PRODUCT_TYPES] : undefined;
   const offers = kind === undefined ? context.offers : context.offers.filter((offer) => offer.category === kind);
   const labels = kindLabels(context, kind);
   const type = capitalize(joinList({ locale: context.locale, items: labels }));

@@ -7,7 +7,12 @@ import { extractAttributionCode } from './attributionCode';
 import type { MetaReferral } from './marketing.types';
 
 const logger = createLogger('marketing.whatsapp');
-const REFERRAL_FIELDS = ['source_url', 'source_id', 'source_type', 'headline', 'body', 'media_type', 'image_url', 'video_url', 'thumbnail_url', 'ctwa_clid'] as const;
+// Column lengths of marketing_attributions (migration 0047); fields the table does not keep get a generous cap.
+const REFERRAL_FIELD_LENGTHS = {
+  source_url: 500, source_id: 100, source_type: 40, headline: 200, ctwa_clid: 300,
+  body: 500, media_type: 40, image_url: 500, video_url: 500, thumbnail_url: 500,
+} as const;
+const REFERRAL_FIELDS = Object.keys(REFERRAL_FIELD_LENGTHS) as readonly (keyof typeof REFERRAL_FIELD_LENGTHS)[];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -20,7 +25,7 @@ export function readReferral(message: unknown): MetaReferral | undefined {
   const referral: Record<string, string> = {};
   for (const field of REFERRAL_FIELDS) {
     const value = raw[field];
-    if (typeof value === 'string' && value !== '') referral[field] = value;
+    if (typeof value === 'string' && value !== '') referral[field] = value.slice(0, REFERRAL_FIELD_LENGTHS[field]);
   }
   return Object.keys(referral).length === 0 ? undefined : referral;
 }

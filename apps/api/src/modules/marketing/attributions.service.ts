@@ -75,7 +75,7 @@ export class AttributionsService {
 
   async resolveForOrder(params: { readonly tenantId: string; readonly contactId: string; readonly reservationId: string | undefined }): Promise<string | undefined> {
     if (params.reservationId) {
-      const [reservation] = await this.database.select({ attributionId: reservations.attributionId }).from(reservations).where(eq(reservations.id, params.reservationId));
+      const [reservation] = await this.database.select({ attributionId: reservations.attributionId }).from(reservations).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId)));
       if (reservation?.attributionId) return reservation.attributionId;
     }
     const [contact] = await this.database.select({ phone: contacts.phone }).from(contacts).where(and(eq(contacts.tenantId, params.tenantId), eq(contacts.id, params.contactId)));

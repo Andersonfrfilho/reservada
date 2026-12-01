@@ -137,8 +137,8 @@ beforeAll(async () => {
 });
 afterAll(() => rm(repositoryRoot, { recursive: true, force: true }));
 
-async function serve(path: string): Promise<string> {
-  const handler = createStaticHandler({ repositoryRoot, loadSiteBootstrap: async () => bootstrapOf() });
+async function serve(path: string, bootstrap: SiteBootstrap = bootstrapOf()): Promise<string> {
+  const handler = createStaticHandler({ repositoryRoot, loadSiteBootstrap: async () => bootstrap });
   return (await (await handler(new Request(`http://localhost${path}`)))?.text()) ?? '';
 }
 
@@ -173,5 +173,24 @@ describe('sitemap', () => {
     const xml = (await (await handler(new Request('http://localhost/sitemap.xml')))?.text()) ?? '';
     expect(xml).toContain('https://pousada.example/detalhe?id=pkg-1</loc>');
     expect(xml).toContain('https://pousada.example/zh/detalhe?id=pkg-1</loc>');
+  });
+});
+
+describe('hardening', () => {
+  test('?tipo=constructor falls back to the generic products page', () => {
+    const generic = resolveSitePage({ bootstrap: bootstrapOf(), locale: 'pt-BR', pagePath: '/produtos', query: {} });
+    const inherited = resolveSitePage({ bootstrap: bootstrapOf(), locale: 'pt-BR', pagePath: '/produtos', query: { tipo: 'constructor' } });
+    expect(inherited.title).toBe(generic.title);
+    expect(inherited.offers.map((offer) => offer.id)).toEqual(generic.offers.map((offer) => offer.id));
+  });
+});
+
+describe('prerender failure', () => {
+  test('a bootstrap the body renderer cannot read still serves the page, without the prerendered body', async () => {
+    const malformed = { ...bootstrapOf(), company: { phone: '1', address: null } } as unknown as SiteBootstrap;
+    expect(() => renderSiteBody({ page: resolveSitePage({ bootstrap: malformed, locale: 'pt-BR', pagePath: '/', query: {} }), bootstrap: malformed, locale: 'pt-BR' })).toThrow();
+    const html = await serve('/', malformed);
+    expect(html).toContain('<title>');
+    expect(html).toContain('<div id="root"></div>');
   });
 });

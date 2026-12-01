@@ -25,12 +25,12 @@ async function siteCode(fields: Record<string, string>): Promise<string> {
 }
 
 // A site request from this phone: the reservation is tagged by the conversation link, since it carries no code of its own.
-async function reservationFor(phoneDigits: string, seed: number) {
+async function reservationFor(phoneDigits: string, seed: number, checkIn = '2032-05-10') {
   ipCounter += 1;
   const local = phoneDigits.slice(2);
   const response = await context.request({
     method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: `wa-${ipCounter}`,
-    body: { kind: 'event', guestName: 'Paulo Reis', guestPhone: `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`, guestEmail: `wa${seed}@teste.local`, guestCpf: buildValidCpf(700 + seed), checkIn: '2032-05-10', checkOut: null, guests: 10, notes: '', acceptsPrivacy: true },
+    body: { kind: 'event', guestName: 'Paulo Reis', guestPhone: `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`, guestEmail: `wa${seed}@teste.local`, guestCpf: buildValidCpf(700 + seed), checkIn, checkOut: null, guests: 10, notes: '', acceptsPrivacy: true },
   });
   expect(response.status).toBe(201);
   const code = dataOf<{ code: string }>(response.body).code;
@@ -90,6 +90,20 @@ describe('conversation attribution', () => {
     const chosen = (await reservationFor('5500977770204', 4)).attributionId;
     const [row] = await database.select({ code: marketingAttributions.code }).from(marketingAttributions).where(eq(marketingAttributions.id, chosen ?? ''));
     expect(row?.code).toBe(newer);
+  });
+});
+
+describe('order attribution scope', () => {
+  test('the reservation origin is only read within the tenant that owns the reservation', async () => {
+    const code = await siteCode({ utm_source: 'google' });
+    await recorder.recordInbound({ companyId: tenantId, whatsappNumber: '5500977770207', sessionId: undefined, message: {}, text: `Oi (cód. ${code})` });
+    const { code: reservationCode, attributionId } = await reservationFor('5500977770207', 7, '2032-06-14');
+    expect(attributionId).not.toBeNull();
+    const [row] = await database.select({ id: reservations.id }).from(reservations).where(eq(reservations.code, reservationCode));
+    const service = new AttributionsService(database);
+    const unknownContact = '00000000-0000-4000-8000-000000000001';
+    expect(await service.resolveForOrder({ tenantId, contactId: unknownContact, reservationId: row?.id })).toBe(attributionId ?? undefined);
+    expect(await service.resolveForOrder({ tenantId: '00000000-0000-4000-8000-000000000002', contactId: unknownContact, reservationId: row?.id })).toBeUndefined();
   });
 });
 

@@ -85,6 +85,8 @@ const ORDER_SORT_COLUMNS = {
 export class AdvanceOrdersService {
   // Plugged by the application: tells the team an order arrived (after the commit, never inside it).
   onCreated?: (params: { readonly tenantId: string; readonly orderId: string }) => Promise<void>;
+  // Plugged by the application: the origin of the order (its reservation's, else the customer's WhatsApp conversation).
+  resolveAttributionId?: (params: { readonly tenantId: string; readonly contactId: string; readonly reservationId: string | undefined }) => Promise<string | undefined>;
 
   constructor(private readonly database: Database, private readonly realtimeHub: RealtimeHub) {}
 
@@ -106,6 +108,7 @@ export class AdvanceOrdersService {
       executor: params.executor, tenantId: params.tenantId, contactId: params.contactId, reservationId: params.reservationId, onDate: params.scheduledFor,
       eligibilities: params.items.map((item) => readOrderEligibility(catalog.find((candidate) => candidate.id === item.menuItemId)?.attributes)),
     });
+    const attributionId = await this.resolveAttributionId?.({ tenantId: params.tenantId, contactId: params.contactId, reservationId: params.reservationId });
     const totalCents = lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
     // Order and items commit together: a failure on the items must not leave an order without lines.
     const order = await params.executor.transaction(async (transaction) => {
@@ -116,7 +119,7 @@ export class AdvanceOrdersService {
             tenantId: params.tenantId, code, contactId: params.contactId, conversationId: params.conversationId ?? null,
             channel: params.channel ?? 'whatsapp', reservationId: params.reservationId ?? null,
             customerName: params.customerName, guestEmail: params.guestEmail?.trim().toLowerCase() || null, locale: params.locale ?? DEFAULT_SITE_LOCALE, scheduledFor: params.scheduledFor, scheduledTime: params.scheduledTime,
-            people: params.people, notes: params.notes, totalCents,
+            people: params.people, notes: params.notes, totalCents, attributionId: attributionId ?? null,
           }).returning();
           if (!row) throw new NotFoundError('Pedido');
           return row;

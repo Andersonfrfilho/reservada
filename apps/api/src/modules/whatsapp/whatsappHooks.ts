@@ -64,6 +64,8 @@ export type WhatsAppHooksDependencies = {
   // Runs before the bot: answers phone confirmations and the "foi você?" prompt itself (true = handled, the flow must not run).
   readonly interceptInbound?: ((params: { readonly companyId: string; readonly whatsappNumber: string; readonly text?: string | undefined; readonly buttonId?: string | undefined; readonly messenger: ActivationMessenger }) => Promise<boolean>) | undefined;
   readonly messenger?: ActivationMessenger | undefined;
+  // Ties the conversation to the ad click or site visit it came from (the code in the greeting, or Meta's referral); best effort, never blocks the bot.
+  readonly recordAttribution?: ((params: { readonly companyId: string; readonly whatsappNumber: string; readonly sessionId: string | undefined; readonly message: unknown; readonly text: string | undefined }) => Promise<void>) | undefined;
   // The kind answer to a date question that got only a year; it does not count as an invalid answer.
   readonly renderYearOnlyDateReply?: ((params: { readonly companyId: string }) => Promise<string>) | undefined;
   readonly ingestMedia: (media: { readonly companyId: string; readonly messageId: string; readonly sourceMediaId: string; readonly mimeType: string; readonly filename?: string }) => Promise<void>;
@@ -98,6 +100,7 @@ export function createWhatsAppHooks(dependencies: WhatsAppHooksDependencies): Me
     onMessageReceived: async (message, session, contact) => {
       const text = message.text?.body;
       const buttonId = message.interactive?.button_reply?.id;
+      await dependencies.recordAttribution?.({ companyId: session.companyId, whatsappNumber: session.whatsappNumber, sessionId: session.id, message, text });
       const contactRow = await contactsRepository.upsert({
         executor: database, tenantId: session.companyId, phone: session.whatsappNumber, name: contact?.profileName, isInternationalDigits: true,
       });

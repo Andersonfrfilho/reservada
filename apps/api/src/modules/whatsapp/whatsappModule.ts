@@ -94,6 +94,7 @@ export type CreateWhatsAppModuleParams = {
   readonly graphBaseUrl?: string | undefined;
   readonly onHumanRequested?: WhatsAppHooksDependencies['onHumanRequested'] | undefined;
   readonly interceptInbound?: WhatsAppHooksDependencies['interceptInbound'];
+  readonly recordAttribution?: WhatsAppHooksDependencies['recordAttribution'];
 };
 
 function buildConfig(params: CreateWhatsAppModuleParams): MetaWhatsAppModuleConfig {
@@ -210,6 +211,7 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
       replyContingency: (request) => contingency.replyOnce({ ...request, reason: CONTINGENCY_REASON.FLOW_ERROR }).then(() => undefined),
       ...(params.onHumanRequested ? { onHumanRequested: params.onHumanRequested } : {}),
       ...(params.interceptInbound ? { interceptInbound: params.interceptInbound } : {}),
+      ...(params.recordAttribution ? { recordAttribution: params.recordAttribution } : {}),
       messenger: {
         sendText: async (reply) => { await createdModule?.conversations.send.sendText({ companyId: reply.companyId, whatsappNumber: reply.whatsappNumber, body: reply.text, sender: 'bot', startState: 'start' }); },
         sendButtons: async (reply) => { await createdModule?.conversations.send.sendInteractive({ companyId: reply.companyId, whatsappNumber: reply.whatsappNumber, interactive: { kind: 'buttons', body: reply.body, buttons: reply.buttons }, sender: 'bot', startState: 'start' }); },

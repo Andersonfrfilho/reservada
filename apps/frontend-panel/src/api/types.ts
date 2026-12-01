@@ -87,6 +87,8 @@ export type Reservation = Omit<ReservationInput, 'kind'> & {
   company: BillingCompany | null;
   companionDocumentsMasked: string[];
   conversationId: string | null;
+  // Where the request came from (ad click, campaign); read-only, null without a tracked origin.
+  origin: { label: string; source: string | null; medium: string | null; campaign: string | null } | null;
   createdAt: string;
   updatedAt: string;
 };

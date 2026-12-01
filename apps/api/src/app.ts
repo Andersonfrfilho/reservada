@@ -108,6 +108,7 @@ import { buildAttributionRoutes } from '@/modules/marketing/attributions.routes'
 import { MarketingConversionQueue } from '@/modules/marketing/conversionQueue';
 import { createFetchMetaConversionsClient, type MetaConversionsClient } from '@/modules/marketing/metaConversions';
 import { SiteConversionRecorder } from '@/modules/marketing/siteConversionRecorder';
+import { WhatsAppAttributionRecorder } from '@/modules/marketing/whatsappAttribution';
 import { joinSitePath } from '@/modules/site/sitePath';
 import { DataDeletionService } from '@/modules/guests/dataDeletion.service';
 import { buildGuestsRoutes } from '@/modules/guests/guests.routes';
@@ -277,7 +278,12 @@ export function createApplication(params: CreateApplicationParams): Application 
   // The inbound WhatsApp hook is built before the mail service; the phone verification is plugged in once both exist.
   const campaignsRef: { current: CampaignSiteService | undefined } = { current: undefined };
   const inboundActivation: { current: GuestActivationBot | undefined } = { current: undefined };
+  const whatsappAttribution = new WhatsAppAttributionRecorder(attributions);
+  reservationsService.resolveAttributionId = (request) => attributions.latestForPhone(request);
+  reservationsService.describeOrigins = (ids) => attributions.describeMany(ids);
+  advanceOrdersService.resolveAttributionId = (request) => attributions.resolveForOrder(request);
   const whatsapp = createWhatsAppModule({
+    recordAttribution: (inbound) => whatsappAttribution.recordInbound(inbound),
     interceptInbound: async (inbound) => (await inboundActivation.current?.handle(inbound)) ?? false,
     environment, database, realtimeHub, tenantsService, contactsRepository, botTexts, notifyStaff: staffNotifier.notifyStaff, now: params.now, graphBaseUrl: params.graphBaseUrl,
     onHumanRequested: ({ companyId, conversationId, occurredAt }) => staffNotifier.notifyStaff({

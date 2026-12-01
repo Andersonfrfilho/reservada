@@ -2,6 +2,7 @@
 import type { reservations } from '@/infra/database/schema';
 
 import { toBillingCompanyView, type BillingCompanyView, type BillingKind, type ResolvedBilling } from './reservationBilling.types';
+import type { AttributionOrigin } from '@/modules/marketing/marketing.types';
 import type { PreparedCompanion } from './reservationCompanion.rules';
 import type { Gender, OccasionKind } from '@/shared/booking/welcome';
 
@@ -102,6 +103,8 @@ export type ReservationView = {
   // Masked documents of the companions (company bookings only), in order: what the list and its export may show.
   readonly companionDocumentsMasked: readonly string[];
   readonly conversationId: string | null;
+  // Where the request came from (ad click, campaign), read-only; null when no tracked origin was captured.
+  readonly origin: AttributionOrigin | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 };
@@ -142,6 +145,7 @@ export function toReservationView(params: {
   readonly companionsCount: number;
   readonly companionDocumentsMasked: readonly string[];
   readonly addons: readonly ReservationAddonView[];
+  readonly origin: AttributionOrigin | null;
 }): ReservationView {
   const { row } = params;
   return {
@@ -180,6 +184,7 @@ export function toReservationView(params: {
     company: toBillingCompanyView(row),
     companionDocumentsMasked: params.companionDocumentsMasked,
     conversationId: params.conversationId,
+    origin: params.origin,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

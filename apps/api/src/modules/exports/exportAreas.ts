@@ -39,6 +39,9 @@ export const RESERVATION_COLUMNS: readonly ExportColumn<ReservationView>[] = [
   // Masked on purpose: an export leaves the panel, so the whole document never goes into it.
   { header: 'Documentos dos acompanhantes', kind: TEXT, width: WIDE_WIDTH, value: (row) => (row.companionDocumentsMasked.length > 0 ? row.companionDocumentsMasked.join(' | ') : null) },
   { header: 'Canal', kind: TEXT, width: NARROW_WIDTH, value: (row) => labelOf(EXPORT_LABEL.reservationChannel, row.channel) },
+  { header: 'Origem (fonte)', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => row.origin?.source ?? null },
+  { header: 'Origem (mídia)', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => row.origin?.medium ?? null },
+  { header: 'Origem (campanha)', kind: TEXT, width: WIDE_WIDTH, value: (row) => row.origin?.campaign ?? null },
   { header: 'Status', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => labelOf(EXPORT_LABEL.reservationStatus, row.status) },
 ];
 

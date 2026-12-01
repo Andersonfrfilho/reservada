@@ -7,6 +7,7 @@ import { ATTRIBUTION_CODE_ALPHABET, ATTRIBUTION_CODE_LENGTH } from '@/modules/ma
 import { extractAttributionCode, generateAttributionCode, normalizeAttributionCode } from '@/modules/marketing/attributionCode';
 import { buildMetaServerEvent, createFetchMetaConversionsClient, hashEmail, hashPhone, MetaConversionsError } from '@/modules/marketing/metaConversions';
 import { buildOriginLabel } from '@/modules/marketing/originLabel';
+import { readReferral } from '@/modules/marketing/whatsappAttribution';
 import { MARKETING_EVENT } from '@/modules/tenants/shared/marketingEvents.constant';
 
 const sha = (value: string): string => createHash('sha256').update(value).digest('hex');
@@ -100,5 +101,19 @@ describe('origin label', () => {
     expect(buildOriginLabel({ ...empty, gclid: 'Cj0K' })).toMatchObject({ label: 'Google Ads', source: 'google' });
     expect(buildOriginLabel({ ...empty, fbclid: 'AAA' })).toMatchObject({ label: 'Anúncio Meta', source: 'meta' });
     expect(buildOriginLabel({ ...empty, kind: 'meta_ctwa', referralHeadline: 'Fim de semana' })).toMatchObject({ label: 'Anúncio Meta', medium: 'click_to_whatsapp', campaign: 'Fim de semana' });
+  });
+});
+
+describe('click-to-WhatsApp referral', () => {
+  test('is read structurally from a message the installed contracts would have stripped it from', () => {
+    const message = { id: 'wamid.1', from: '5500977770301', type: 'text', text: { body: 'Oi' }, referral: { source_type: 'ad', source_id: '120200', source_url: 'https://fb.me/x', headline: 'Fim de semana', ctwa_clid: 'AfX9', ignored: { nested: true }, body: 7 } };
+    expect(readReferral(message)).toEqual({ source_type: 'ad', source_id: '120200', source_url: 'https://fb.me/x', headline: 'Fim de semana', ctwa_clid: 'AfX9' });
+  });
+
+  test('a message without a usable referral gives nothing', () => {
+    expect(readReferral({ text: { body: 'Oi' } })).toBeUndefined();
+    expect(readReferral({ referral: 'ad' })).toBeUndefined();
+    expect(readReferral({ referral: { unknown: 'x' } })).toBeUndefined();
+    expect(readReferral(null)).toBeUndefined();
   });
 });

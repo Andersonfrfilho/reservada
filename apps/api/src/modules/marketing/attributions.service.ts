@@ -2,7 +2,7 @@
 import { and, desc, eq, gte, inArray } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
-import { advanceOrders, marketingAttributions, reservations, whatsappConversationAttributions } from '@/infra/database/schema';
+import { advanceOrders, contacts, marketingAttributions, reservations, whatsappConversationAttributions } from '@/infra/database/schema';
 
 import { generateAttributionCode, normalizeAttributionCode } from './attributionCode';
 import { ATTRIBUTION_CODE_MAXIMUM_TRIES, ATTRIBUTION_KIND, CONVERSATION_ATTRIBUTION_WINDOW_DAYS } from './marketing.constant';
@@ -35,8 +35,14 @@ export class AttributionsService {
     });
   }
 
-  createFromReferral(params: { readonly tenantId: string; readonly referral: MetaReferral }): Promise<{ readonly id: string; readonly code: string }> {
+  // The same click id (a redelivered webhook, a second message) reuses the first attribution.
+  async createFromReferral(params: { readonly tenantId: string; readonly referral: MetaReferral }): Promise<{ readonly id: string; readonly code: string }> {
     const { referral } = params;
+    if (referral.ctwa_clid) {
+      const [existing] = await this.database.select({ id: marketingAttributions.id, code: marketingAttributions.code }).from(marketingAttributions)
+        .where(and(eq(marketingAttributions.tenantId, params.tenantId), eq(marketingAttributions.ctwaClid, referral.ctwa_clid)));
+      if (existing) return existing;
+    }
     return this.insertWithFreshCode({
       tenantId: params.tenantId,
       values: {
@@ -65,6 +71,15 @@ export class AttributionsService {
       .where(and(eq(whatsappConversationAttributions.tenantId, params.tenantId), eq(whatsappConversationAttributions.phone, params.phone), gte(whatsappConversationAttributions.createdAt, since)))
       .orderBy(desc(whatsappConversationAttributions.createdAt)).limit(1);
     return row?.attributionId;
+  }
+
+  async resolveForOrder(params: { readonly tenantId: string; readonly contactId: string; readonly reservationId: string | undefined }): Promise<string | undefined> {
+    if (params.reservationId) {
+      const [reservation] = await this.database.select({ attributionId: reservations.attributionId }).from(reservations).where(eq(reservations.id, params.reservationId));
+      if (reservation?.attributionId) return reservation.attributionId;
+    }
+    const [contact] = await this.database.select({ phone: contacts.phone }).from(contacts).where(and(eq(contacts.tenantId, params.tenantId), eq(contacts.id, params.contactId)));
+    return contact === undefined ? undefined : this.latestForPhone({ tenantId: params.tenantId, phone: contact.phone });
   }
 
   async attachToReservation(params: { readonly tenantId: string; readonly reservationId: string; readonly attributionId: string }): Promise<void> {

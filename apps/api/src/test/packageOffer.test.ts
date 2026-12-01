@@ -49,7 +49,7 @@ describe('package offer for a guest who did not pick one', () => {
   test('the message names the dates, the nights and the price, and closes with a single question', () => {
     const text = buildPackageOfferText({
       request: { checkIn: '2026-12-31', checkOut: '2027-01-03', adults: 2, children: 0 },
-      packages: [{ id: 'a', name: 'Recanto', url: 'https://x.test/detalhe?id=a', estimateCents: 675_000, fromCents: 450_000 },
+      packages: [{ id: 'a', name: 'Casa do Lago', url: 'https://x.test/detalhe?id=a', estimateCents: 675_000, fromCents: 450_000 },
         { id: 'b', name: 'Chalé', url: 'https://x.test/detalhe?id=b', estimateCents: undefined, fromCents: null }],
     });
     expect(text).toContain('*qui 31/12 a dom 03/01* (3 noites) · 2 adultos');

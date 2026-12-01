@@ -6,6 +6,7 @@ import { and, desc, eq, ilike, isNotNull, lt, or, sql, type SQL } from 'drizzle-
 import type { Database } from '@/infra/database/connection';
 import { contacts } from '@/infra/database/schema';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
+import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import { NotFoundError } from '@/shared/errors/AppError';
 import { canonicalPhone, canonicalPhoneSql } from '@/shared/text/formatters';
 
@@ -130,6 +131,24 @@ export class ConversationsService {
     if (!session) throw new WhatsAppWindowClosedError();
     const { message } = await this.sendStaffText({ ...params, session });
     return { message, conversationId: session.id };
+  }
+
+  // An approved WhatsApp template to a contact whose 24 h window is closed: only ever a staff action, charged by Meta.
+  async sendTemplateToContact(params: ActorParams & {
+    readonly phone: string; readonly templateName: string; readonly languageCode: string; readonly bodyParameters: readonly string[];
+    readonly audit: { readonly targetKind: string; readonly targetId: string };
+  }): Promise<{ conversationId: string | null }> {
+    const session = await this.sessionForPhone({ tenantId: params.tenantId, phone: params.phone });
+    const whatsappNumber = session?.whatsappNumber ?? params.phone.replace(/\D/g, '');
+    await this.module.conversations.send.sendTemplate({
+      companyId: params.tenantId, whatsappNumber, templateName: params.templateName, languageCode: params.languageCode,
+      bodyParameters: [...params.bodyParameters], sender: 'agent', agentUserId: params.actorId, startState: 'start',
+    });
+    await recordAudit({
+      executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.CONVERSATION_TEMPLATE_SENT,
+      targetKind: params.audit.targetKind, targetId: params.audit.targetId, metadata: { templateName: params.templateName },
+    });
+    return { conversationId: session?.id ?? null };
   }
 
   // "Reenviar": a failed panel reply goes back to the queue (audited) and is tried at once.

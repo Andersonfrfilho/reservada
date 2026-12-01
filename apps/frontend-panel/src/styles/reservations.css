@@ -14,6 +14,10 @@
 .action-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .reply-box { display: grid; gap: 10px; }
 .reply-box textarea { min-height: 120px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 12px; resize: vertical; width: 100%; }
+.template-reply { display: grid; gap: 10px; padding-top: 4px; }
+.template-reply .field { margin-bottom: 0; }
+/* The template as the guest will read it: a sent WhatsApp bubble. */
+.template-reply-preview { margin: 0; padding: 10px 14px; border-radius: 12px 12px 4px 12px; background: var(--teal-tint); white-space: pre-wrap; overflow-wrap: anywhere; }
 .notice { margin: 0; padding: 10px 14px; border-radius: 12px; background: #fdeccb; color: var(--amber-ink); font-weight: 600; }
 /* The sidebar takes 230px, so the table needs more than the phone breakpoint before it stops fitting. */
 .res-table table.data th, .res-table table.data td { padding: 12px 10px; }

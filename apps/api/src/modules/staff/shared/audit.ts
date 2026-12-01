@@ -22,6 +22,8 @@ export const AUDIT_ACTION = {
   CONVERSATION_CONTINGENCY: 'conversation.contingency',
   // A panel reply sent again by hand (never the text).
   CONVERSATION_MESSAGE_RESENT: 'conversation.message_resent',
+  // A WhatsApp template sent by the team outside the 24 h window (charged by Meta): only the template name is kept.
+  CONVERSATION_TEMPLATE_SENT: 'conversation.template_sent',
   RESERVATION_CREATED: 'reservation.created',
   RESERVATION_UPDATED: 'reservation.updated',
   RESERVATION_STATUS_CHANGED: 'reservation.status_changed',

@@ -51,3 +51,12 @@ export function fetchBirthdaySuggestions(): Promise<BirthdaySuggestions> {
 export function saveBirthdaySuggestions(suggestions: Record<string, string>): Promise<BirthdaySuggestions> {
   return request('/birthday-suggestions', { method: 'PUT', body: { suggestions } });
 }
+
+export type ReplyTemplateOption = { readonly name: string; readonly label: string; readonly preview: string };
+
+export function getReplyTemplates(id: string): Promise<ReplyTemplateOption[]> {
+  return request(`/reservations/${id}/reply-templates`);
+}
+export function sendReplyTemplate(id: string, templateName: string): Promise<{ conversationId: string | null }> {
+  return request(`/reservations/${id}/reply-template`, { method: 'POST', body: { templateName } });
+}

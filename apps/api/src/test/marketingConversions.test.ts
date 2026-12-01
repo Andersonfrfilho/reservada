@@ -157,6 +157,21 @@ describe('Meta Conversions API queue', () => {
     failure = undefined;
   });
 
+  test('a job whose handling throws counts its attempts and ends failed instead of being reclaimed forever', async () => {
+    await requestReservation({ marketingEventId: 'event-throws-001', adsConsent: true });
+    const queue = context.application.marketingConversions;
+    Object.assign(queue, { loadContact: async (): Promise<never> => { throw new Error('database unavailable'); } });
+    try {
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        await makeDue();
+        await queue.drain();
+      }
+    } finally {
+      Reflect.deleteProperty(queue, 'loadContact');
+    }
+    expect((await jobs()).find((row) => row.eventId === 'event-throws-001')).toMatchObject({ status: 'failed', attempts: 6, lastError: 'exhausted' });
+  });
+
   test('a job whose lease expired (worker died) is taken again', async () => {
     await requestReservation({ marketingEventId: 'event-lease-0001', adsConsent: true });
     await database.execute(sql`UPDATE marketing_conversion_jobs SET status = 'sending', taken_until = now() - interval '1 minute' WHERE event_id = 'event-lease-0001'`);

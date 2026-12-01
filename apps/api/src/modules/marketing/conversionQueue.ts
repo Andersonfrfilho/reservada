@@ -43,7 +43,7 @@ export type EnqueueConversionParams = {
 
 type ClaimedJob = { readonly id: string; readonly tenantId: string; readonly eventId: string; readonly eventName: MarketingEvent; readonly entityKind: ConversionEntityKind; readonly entityId: string; readonly metaBrowserId: string | null; readonly metaClickId: string | null; readonly eventTime: Date; readonly attempts: number };
 
-// Meta Conversions API as a durable queue: persisted with the booking, retried with backoff by the worker, one send per event id.
+// Meta Conversions API as a durable queue: enqueued right after the booking commits (see SiteConversionRecorder), retried with backoff by the worker, one send per event id.
 export class MarketingConversionQueue {
   private isRunning = false;
   private wakeUp: (() => void) | undefined;
@@ -88,11 +88,11 @@ export class MarketingConversionQueue {
     this.wakeUp?.();
   }
 
-  // A job whose lease expired (the worker died mid-send) is picked up again; the event id keeps Meta from counting it twice.
+  // Every claim counts as an attempt, so a job that crashes its handler (or its worker) still runs out of tries; the event id keeps Meta from counting a re-send twice.
   private async claim(): Promise<ClaimedJob | undefined> {
     const rows = await this.database.execute(sql`
       UPDATE marketing_conversion_jobs AS job
-      SET status = ${CONVERSION_STATUS.SENDING}, taken_until = now() + make_interval(secs => ${CONVERSION_LEASE_SECONDS})
+      SET status = ${CONVERSION_STATUS.SENDING}, attempts = job.attempts + 1, taken_until = now() + make_interval(secs => ${CONVERSION_LEASE_SECONDS})
       WHERE job.id = (
         SELECT candidate.id FROM marketing_conversion_jobs AS candidate
         WHERE (candidate.status = ${CONVERSION_STATUS.PENDING} AND candidate.next_attempt_at <= now())
@@ -105,25 +105,31 @@ export class MarketingConversionQueue {
     return row ? { ...row, eventTime: new Date(row.eventTime) } : undefined;
   }
 
+  // `job.attempts` already counts this try (the claim incremented it).
   private async run(job: ClaimedJob): Promise<void> {
+    if (job.attempts > CONVERSION_MAXIMUM_ATTEMPTS) return this.fail({ job, code: CONVERSION_FAILURE.EXHAUSTED, shouldNotify: true });
+    try {
+      await this.send(job);
+    } catch (error: unknown) {
+      logger.warn('conversion not sent', { jobId: job.id, attempts: job.attempts, error: describeError(error) });
+      const isTemporary = !(error instanceof MetaConversionsError) || error.isTemporary;
+      if (isTemporary && job.attempts < CONVERSION_MAXIMUM_ATTEMPTS) return this.scheduleRetry(job);
+      await this.fail({ job, code: isTemporary ? CONVERSION_FAILURE.EXHAUSTED : CONVERSION_FAILURE.REJECTED, shouldNotify: true });
+    }
+  }
+
+  private async send(job: ClaimedJob): Promise<void> {
     const { accessToken, testEventCode } = this.dependencies;
     const tenant = await this.dependencies.loadTenant(job.tenantId).catch(() => undefined);
     const pixelId = tenant?.siteSettings.metaPixelId;
     if (accessToken === undefined || !pixelId) return this.fail({ job, code: CONVERSION_FAILURE.NOT_CONFIGURED, shouldNotify: false });
     const contact = await this.loadContact(job);
     if (contact === undefined) return this.fail({ job, code: CONVERSION_FAILURE.ENTITY_MISSING, shouldNotify: false });
-    try {
-      await this.dependencies.client.send({
-        pixelId, accessToken, testEventCode,
-        event: buildMetaServerEvent({ eventId: job.eventId, eventName: job.eventName, eventTime: job.eventTime, sourceUrl: this.dependencies.siteUrl, email: contact.email, phone: contact.phone, browserId: job.metaBrowserId, clickId: job.metaClickId }),
-      });
-      await this.database.update(marketingConversionJobs).set({ status: CONVERSION_STATUS.DONE, attempts: job.attempts + 1, takenUntil: null, lastError: null, finishedAt: sql`now()` }).where(eq(marketingConversionJobs.id, job.id));
-    } catch (error: unknown) {
-      logger.warn('conversion not sent', { jobId: job.id, attempts: job.attempts + 1, error: describeError(error) });
-      const isTemporary = !(error instanceof MetaConversionsError) || error.isTemporary;
-      if (isTemporary && job.attempts + 1 < CONVERSION_MAXIMUM_ATTEMPTS) return this.scheduleRetry(job);
-      await this.fail({ job, code: isTemporary ? CONVERSION_FAILURE.EXHAUSTED : CONVERSION_FAILURE.REJECTED, shouldNotify: true });
-    }
+    await this.dependencies.client.send({
+      pixelId, accessToken, testEventCode,
+      event: buildMetaServerEvent({ eventId: job.eventId, eventName: job.eventName, eventTime: job.eventTime, sourceUrl: this.dependencies.siteUrl, email: contact.email, phone: contact.phone, browserId: job.metaBrowserId, clickId: job.metaClickId }),
+    });
+    await this.database.update(marketingConversionJobs).set({ status: CONVERSION_STATUS.DONE, takenUntil: null, lastError: null, finishedAt: sql`now()` }).where(eq(marketingConversionJobs.id, job.id));
   }
 
   private async loadContact(job: ClaimedJob): Promise<{ readonly email: string | null; readonly phone: string | null } | undefined> {
@@ -138,16 +144,16 @@ export class MarketingConversionQueue {
   }
 
   private async scheduleRetry(job: ClaimedJob): Promise<void> {
-    const delay = backoffSeconds({ attempts: job.attempts + 1, baseSeconds: CONVERSION_BACKOFF_BASE_SECONDS, capSeconds: CONVERSION_BACKOFF_CAP_SECONDS });
+    const delay = backoffSeconds({ attempts: job.attempts, baseSeconds: CONVERSION_BACKOFF_BASE_SECONDS, capSeconds: CONVERSION_BACKOFF_CAP_SECONDS });
     await this.database.update(marketingConversionJobs)
-      .set({ status: CONVERSION_STATUS.PENDING, attempts: job.attempts + 1, nextAttemptAt: sql`now() + make_interval(secs => ${delay})`, takenUntil: null, lastError: CONVERSION_FAILURE.TEMPORARY })
+      .set({ status: CONVERSION_STATUS.PENDING, nextAttemptAt: sql`now() + make_interval(secs => ${delay})`, takenUntil: null, lastError: CONVERSION_FAILURE.TEMPORARY })
       .where(eq(marketingConversionJobs.id, job.id));
   }
 
   private async fail(params: { readonly job: ClaimedJob; readonly code: ConversionFailureCode; readonly shouldNotify: boolean }): Promise<void> {
     const { job, code } = params;
     await this.database.update(marketingConversionJobs)
-      .set({ status: CONVERSION_STATUS.FAILED, attempts: job.attempts + 1, lastError: code, takenUntil: null, finishedAt: sql`now()` }).where(eq(marketingConversionJobs.id, job.id));
+      .set({ status: CONVERSION_STATUS.FAILED, lastError: code, takenUntil: null, finishedAt: sql`now()` }).where(eq(marketingConversionJobs.id, job.id));
     if (!params.shouldNotify) return;
     await this.dependencies.notifyStaff({
       tenantId: job.tenantId, category: STAFF_NOTIFICATION_CATEGORY.DELIVERY, title: CONVERSION_FAILED_NOTICE_TITLE, message: CONVERSION_FAILED_NOTICE_MESSAGE,

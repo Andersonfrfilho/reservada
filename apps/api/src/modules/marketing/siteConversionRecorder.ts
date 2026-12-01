@@ -7,11 +7,13 @@ import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
 import type { AttributionsService } from './attributions.service';
-import type { MarketingConversionQueue } from './conversionQueue';
+import type { EnqueueConversionParams, MarketingConversionQueue } from './conversionQueue';
 import { CONVERSION_ENTITY } from './marketing.constant';
 import type { MarketingFieldsInput } from './marketingFields.schema';
 
 const logger = createLogger('marketing.site');
+const ENQUEUE_MAXIMUM_TRIES = 3;
+const ENQUEUE_BACKOFF_MILLISECONDS = 100;
 
 export type RecordSiteConversionParams = {
   readonly tenant: Tenant;
@@ -51,10 +53,22 @@ export class SiteConversionRecorder {
     const isReservation = params.reservationId !== undefined;
     const entityId = params.reservationId ?? params.orderId;
     if (entityId === undefined) return;
-    await this.queue.enqueue({
+    await this.enqueueWithRetry({
       tenant, eventId: marketing.marketingEventId ?? randomUUID(), eventName: params.eventName,
       entityKind: isReservation ? CONVERSION_ENTITY.RESERVATION : CONVERSION_ENTITY.ADVANCE_ORDER, entityId,
       metaBrowserId: marketing.metaBrowserId, metaClickId: marketing.metaClickId,
     });
+  }
+  // The booking is already committed, so a database hiccup here would silently lose the conversion: try a few times before giving up.
+  private async enqueueWithRetry(params: EnqueueConversionParams): Promise<void> {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        await this.queue.enqueue(params);
+        return;
+      } catch (error: unknown) {
+        if (attempt >= ENQUEUE_MAXIMUM_TRIES) throw error;
+        await new Promise<void>((resolve) => setTimeout(resolve, ENQUEUE_BACKOFF_MILLISECONDS * attempt));
+      }
+    }
   }
 }

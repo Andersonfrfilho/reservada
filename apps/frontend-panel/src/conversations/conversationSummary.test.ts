@@ -27,7 +27,7 @@ describe('what the robot collected, in the side box', () => {
       priceOptionLabel: 'Casal com bebê', addonLabel: 'Cesta de café', guestName: 'Maria', guestEmail: 'maria@exemplo.test', notes: 'Chegamos tarde',
       estimatedPriceCents: 675_000, reservationCode: 'RES-ABC123', reservationStatus: 'pending',
     }, { waitingHuman: false } as ConversationSummary)).toEqual({
-      Tipo: 'Hospedagem', Pacote: 'Chalé Ipê', Entrada: 'qua 23/12', Saída: 'sáb 26/12', Adultos: '2', Crianças: '1 criança (<1 anos)', Berço: 'Sim',
+      Tipo: 'Hospedagem', Pacote: 'Chalé Ipê', Entrada: 'qua 23/12', Saída: 'sáb 26/12', Adultos: '2', Crianças: '1 criança (<1 ano)', Berço: 'Sim',
       Opção: 'Casal com bebê', Opcional: 'Cesta de café', Nome: 'Maria', 'E-mail': 'maria@exemplo.test', Observação: 'Chegamos tarde',
       'Valor estimado': formatCents(675_000), Código: 'RES-ABC123', Situação: 'Pré-reserva',
     });

@@ -60,7 +60,7 @@ function plural(params: { readonly amount: number; readonly one: string; readonl
 function agesText(context: Context): string | undefined {
   const ages = Array.isArray(context['childrenAges']) ? (context['childrenAges'] as unknown[]).filter((age): age is number => typeof age === 'number') : [];
   if (ages.length === 0) return undefined;
-  return `${ages.map((age) => (age === 0 ? '<1' : String(age))).join(', ')} ${ages.length === 1 && ages[0] === 1 ? 'ano' : 'anos'}`;
+  return `${ages.map((age) => (age === 0 ? '<1' : String(age))).join(', ')} ${ages.every((age) => age <= 1) ? 'ano' : 'anos'}`;
 }
 
 function childrenText(context: Context): string | undefined {

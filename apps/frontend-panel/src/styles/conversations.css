@@ -103,3 +103,14 @@
 .reservada-conversations .cv-workspace-chips > button { padding-inline: 8px; }
 /* Every item the summary lists is collected: the "✓ N" chip only repeats the counter beside the title. */
 .reservada-conversations .reservada-summary button[aria-expanded] > span:last-child > span.rounded-full { display: none; }
+
+/* Summary cards, compact: as many columns as fit, one short line for the label and one for the value. */
+.reservada-conversations .reservada-summary .max-h-64 { padding: 0 12px 10px; }
+.reservada-conversations .reservada-summary .max-h-64 > .grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 6px; margin-top: 8px; }
+.reservada-conversations .reservada-summary .max-h-64 > .grid > div { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-width: 1px; box-shadow: none; }
+.reservada-conversations .reservada-summary .max-h-64 > .grid > div > dt { flex-shrink: 0; justify-content: flex-start; margin-bottom: 0; }
+.reservada-conversations .reservada-summary .max-h-64 > .grid > div > dd { flex: 1; min-width: 0; }
+.reservada-conversations .reservada-summary .max-h-64 > .grid > div > dt > span:last-child { display: none; }
+.reservada-conversations .reservada-summary .max-h-64 > .grid > div > dt > span:first-child { font-size: 0.85rem; }
+.reservada-conversations .reservada-summary .max-h-64 > .grid > div > dd { text-align: left; }
+.reservada-conversations .reservada-summary .max-h-64 > .grid > div > dd button { text-align: left; }

@@ -16,6 +16,7 @@ import { createLogger } from '@/shared/logging/logger';
 import { maskPhone } from '@/shared/logging/redact';
 
 import { isYearOnlyAnswer } from '@/shared/time/dateRangeText';
+import { expireIdleFlow } from '@/modules/bot/flowTimeout/flowTimeout';
 import { settleContactLanguage } from './contactLanguage';
 import { DATE_QUESTION_NODES } from './flows/botFlows.constant';
 
@@ -68,6 +69,8 @@ export type WhatsAppHooksDependencies = {
   readonly recordAttribution?: ((params: { readonly companyId: string; readonly whatsappNumber: string; readonly sessionId: string | undefined; readonly message: unknown; readonly text: string | undefined }) => Promise<void>) | undefined;
   // The kind answer to a date question that got only a year; it does not count as an invalid answer.
   readonly renderYearOnlyDateReply?: ((params: { readonly companyId: string }) => Promise<string>) | undefined;
+  // Minutes a conversation may stop in the middle of a flow before the next message starts the robot over (0 = never).
+  readonly flowTimeoutMinutesOf?: ((companyId: string) => Promise<number>) | undefined;
   readonly ingestMedia: (media: { readonly companyId: string; readonly messageId: string; readonly sourceMediaId: string; readonly mimeType: string; readonly filename?: string }) => Promise<void>;
 };
 
@@ -97,9 +100,15 @@ export function createWhatsAppHooks(dependencies: WhatsAppHooksDependencies): Me
   }
 
   return {
-    onMessageReceived: async (message, session, contact) => {
+    onMessageReceived: async (message, receivedSession, contact) => {
+      let session = receivedSession;
       const text = message.text?.body;
       const buttonId = message.interactive?.button_reply?.id;
+      if ((session.flowKey || session.currentNodeId) && dependencies.flowTimeoutMinutesOf) {
+        const timeoutMinutes = await dependencies.flowTimeoutMinutesOf(session.companyId);
+        const hasExpired = await expireIdleFlow({ database, sessionId: session.id, timeoutMinutes, now: new Date() });
+        if (hasExpired) session = { ...session, flowKey: null, currentNodeId: null };
+      }
       await dependencies.recordAttribution?.({ companyId: session.companyId, whatsappNumber: session.whatsappNumber, sessionId: session.id, message, text });
       const contactRow = await contactsRepository.upsert({
         executor: database, tenantId: session.companyId, phone: session.whatsappNumber, name: contact?.profileName, isInternationalDigits: true,

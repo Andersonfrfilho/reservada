@@ -19,6 +19,8 @@ import { buildBotRoutes } from '@/modules/bot/bot.routes';
 import { BotSettingsService } from '@/modules/bot/botSettings.service';
 import { buildOnCallRoutes } from '@/modules/bot/onCall/onCall.routes';
 import { OnCallService } from '@/modules/bot/onCall/onCall.service';
+import { buildFlowTimeoutRoutes } from '@/modules/bot/flowTimeout/flowTimeout.routes';
+import { FlowTimeoutService } from '@/modules/bot/flowTimeout/flowTimeout.service';
 import { buildWelcomeStickerRoutes } from '@/modules/bot/welcomeSticker/welcomeSticker.routes';
 import { WelcomeStickerService } from '@/modules/bot/welcomeSticker/welcomeSticker.service';
 import { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
@@ -260,6 +262,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const sitePhotosService = new SitePhotosService(tenantsService, mediaStore, new DatabaseMediaVersionsStore(database));
   const welcomeSticker = new WelcomeStickerService(database, tenantsService, mediaStore);
   const onCall = new OnCallService(database, tenantsService);
+  const flowTimeout = new FlowTimeoutService(database, tenantsService);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
   const visitsService = new VisitsService(database, contactsRepository);
   const companionsService = new ReservationCompanionsService(database, reservationsService);
@@ -406,6 +409,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildAddonsRoutes({ addonsService }),
     ...buildWelcomeStickerRoutes({ welcomeSticker }),
     ...buildOnCallRoutes({ onCall }),
+    ...buildFlowTimeoutRoutes({ flowTimeout }),
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
     ...buildTenantsRoutes({ hasPublishedPosts, tenantsService, packagesService, sitePhotosService, translations: translationsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL, sentryBrowserDsn: environment.SENTRY_BROWSER_DSN }),
     ...buildCompanyRoutes({ companyService, certificateService }),

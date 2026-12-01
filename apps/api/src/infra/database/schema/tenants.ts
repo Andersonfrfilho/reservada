@@ -181,6 +181,8 @@ export type SiteSettings = {
   readonly ambientSound?: AmbientSoundSettings | undefined;
   readonly assistant?: AssistantSettings | undefined;
   readonly onCallContact?: OnCallContact | undefined;
+  // Minutes a conversation may stop in the middle of a robot flow before it starts over; 0 = never; absent = 60.
+  readonly flowTimeoutMinutes?: number | undefined;
   readonly legalPages?: LegalPageOverrides | undefined;
   readonly menuNotice?: MenuNotice | undefined;
   readonly tableBooking?: TableBookingSettings | undefined;

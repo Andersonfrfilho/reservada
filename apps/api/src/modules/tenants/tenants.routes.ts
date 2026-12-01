@@ -161,6 +161,7 @@ export const siteSettingsSchema = z.object({
   ambientSound: ambientSoundSchema.optional(),
   assistant: assistantSchema.optional(),
   onCallContact: onCallContactSchema.optional(),
+  flowTimeoutMinutes: z.number().int().min(0).max(7 * 24 * 60).optional(),
   themePresets: themePresetsSchema.optional(),
   isThemeTesterEnabled: z.boolean().optional(),
   tagline: z.string().trim().max(160).default(''),

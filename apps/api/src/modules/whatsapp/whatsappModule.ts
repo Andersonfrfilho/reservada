@@ -40,6 +40,7 @@ import { createGuestLimitValidator } from './flows/reservationActions';
 import { registerBotFlows } from './flows/registerBotFlows';
 import { FLOW_KEY } from './starterFlows';
 import type { SimulatorIngress } from './simulatorIngress';
+import { readFlowTimeoutMinutes } from '@/modules/bot/flowTimeout/flowTimeout';
 import { createRealtimeBridge, createWhatsAppHooks, type WhatsAppHooksDependencies } from './whatsappHooks';
 
 // A whole-message date written with the month name ("03 de Janeiro") reaches the flow's date question as "03/01".
@@ -206,6 +207,7 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
     },
     hooks: createWhatsAppHooks({
       database, contactsRepository: params.contactsRepository,
+      flowTimeoutMinutesOf: async (companyId) => readFlowTimeoutMinutes((await params.tenantsService.getSiteSettings(companyId)).flowTimeoutMinutes),
       renderYearOnlyDateReply: ({ companyId }) => params.botTexts.renderBotText({ tenantId: companyId, key: 'date_year_only', variables: {} }),
       requestHuman: async (request) => { await createdModule?.conversations.requestHuman.execute(request); },
       replyContingency: (request) => contingency.replyOnce({ ...request, reason: CONTINGENCY_REASON.FLOW_ERROR }).then(() => undefined),

@@ -10,6 +10,8 @@ import { splitLocalePath, type SiteLocale } from '@/shared/i18n/siteLocales';
 
 import { isEnvironmentFaviconFile, renderEnvironmentFavicon, type EnvironmentFaviconFile } from './environmentFavicon';
 import { withSiteBootstrap, type SiteBootstrap } from './siteBootstrap';
+import { withPrerenderedBody } from './sitePrerender';
+import { readSitePageQuery, resolveSitePage, type SitePageQuery } from './siteSeo';
 import { buildCjkThemeCss, CJK_THEME_CSS_FILE, withLocaleHead } from './siteLocaleHead';
 import { ROBOTS_TXT_PATH, serveRobotsTxt, buildSitemapUrl, withNoindexMeta } from './searchIndexing';
 import { THEME_CSS_FILE, themeStylesVersion, withSiteTheme, type SiteThemeStyles } from './siteThemeInjection';
@@ -126,6 +128,7 @@ async function serveFromMount(params: { readonly mount: StaticMount; readonly pa
   return serveSiteIndex({
     path: index, siteBasePath: mount.siteBasePath, csp: mount.contentSecurityPolicy, legal, styles, bootstrap, isLanding: pagePath === '/',
     isPresetTestingEnabled: params.isEnvironmentMarked === true, isNoindex: params.isEnvironmentMarked === true, locale: page.locale, pagePath, publicBaseUrl: params.publicBaseUrl,
+    query: readSitePageQuery(new URL(params.request.url).searchParams),
   });
 }
 
@@ -133,8 +136,17 @@ async function serveFromMount(params: { readonly mount: StaticMount; readonly pa
 type ServeSiteIndexParams = {
   readonly path: string; readonly siteBasePath: string; readonly csp: string; readonly legal?: LegalDocument | undefined; readonly styles?: SiteThemeStyles | undefined;
   readonly bootstrap?: SiteBootstrap | undefined; readonly isLanding: boolean; readonly isPresetTestingEnabled: boolean; readonly isNoindex: boolean;
-  readonly locale: SiteLocale; readonly pagePath: string; readonly publicBaseUrl: string | undefined;
+  readonly locale: SiteLocale; readonly pagePath: string; readonly publicBaseUrl: string | undefined; readonly query: SitePageQuery;
 };
+
+// Per-page SEO only refines the head: a payload it cannot read leaves the page with the company's generic head.
+function resolveSitePageSafely(params: Parameters<typeof resolveSitePage>[0]): ReturnType<typeof resolveSitePage> | undefined {
+  try {
+    return resolveSitePage(params);
+  } catch {
+    return undefined;
+  }
+}
 
 async function serveSiteIndex(params: ServeSiteIndexParams): Promise<Response> {
   const prefix = params.siteBasePath === DEFAULT_SITE_BASE_PATH ? '' : params.siteBasePath;
@@ -146,10 +158,12 @@ async function serveSiteIndex(params: ServeSiteIndexParams): Promise<Response> {
     prefix,
     isPresetTestingEnabled: params.isPresetTestingEnabled,
   });
-  const localized = withLocaleHead({ html: themed, locale: params.locale, path: params.pagePath, siteBasePath: params.siteBasePath, publicBaseUrl: params.publicBaseUrl ?? params.bootstrap?.config.publicBaseUrl, assetPrefix: prefix });
-  const withData = params.bootstrap ? withSiteBootstrap({ html: localized, bootstrap: params.bootstrap, prefix, isLanding: params.isLanding, locale: params.locale }) : localized;
+  const seoPage = params.bootstrap ? resolveSitePageSafely({ bootstrap: params.bootstrap, locale: params.locale, pagePath: params.pagePath, query: params.query }) : undefined;
+  const localized = withLocaleHead({ html: themed, locale: params.locale, path: seoPage?.canonicalPath ?? params.pagePath, siteBasePath: params.siteBasePath, publicBaseUrl: params.publicBaseUrl ?? params.bootstrap?.config.publicBaseUrl, assetPrefix: prefix });
+  const withData = params.bootstrap ? withSiteBootstrap({ html: localized, bootstrap: params.bootstrap, prefix, isLanding: params.isLanding, locale: params.locale, ...(seoPage ? { page: seoPage } : {}) }) : localized;
   const withLegal = withLegalDocument({ html: withData, legal: params.legal });
-  const html = params.isNoindex ? withNoindexMeta(withLegal) : withLegal;
+  const withBody = params.legal || !seoPage || !params.bootstrap ? withLegal : withPrerenderedBody({ html: withLegal, page: seoPage, bootstrap: params.bootstrap, locale: params.locale });
+  const html = params.isNoindex ? withNoindexMeta(withBody) : withBody;
   const headers = new Headers(SECURITY_HEADERS);
   headers.set('cache-control', 'no-cache');
   headers.set('content-type', 'text/html;charset=utf-8');
@@ -183,6 +197,8 @@ function withLegalDocument(params: { readonly html: string; readonly legal: Lega
   return params.html
     .replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(legal.title)}</title>`)
     .replace(/<meta name="description" content="[^"]*" \/>/, () => `<meta name="description" content="${escapeHtml(legal.description)}" />`)
+    .replace(/<meta property="og:title" content="[^"]*" \/>/, () => `<meta property="og:title" content="${escapeHtml(legal.title)}" />`)
+    .replace(/<meta property="og:description" content="[^"]*" \/>/, () => `<meta property="og:description" content="${escapeHtml(legal.description)}" />`)
     .replace('<div id="root"></div>', (root) => (legal.bodyHtml === '' ? root : `<div id="root">${legal.bodyHtml}</div>`));
 }
 

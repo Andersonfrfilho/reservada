@@ -34,6 +34,7 @@ import { CertificateService } from '@/modules/company/certificate.service';
 import { createCertificateVault } from '@/modules/company/certificateVault';
 import { buildCompanyRoutes } from '@/modules/company/company.routes';
 import { CompanyService } from '@/modules/company/company.service';
+import { toPublicCompanyContact } from '@/modules/company/publicCompanyContact';
 import { buildContentHttp, createReservadaContentModule } from '@/modules/content/contentModule';
 import { buildExchangeRatesRoutes } from '@/modules/exchangeRates/exchangeRates.routes';
 import { createReservadaExchangeRates } from '@/modules/exchangeRates/exchangeRatesModule';
@@ -429,15 +430,18 @@ export function createApplication(params: CreateApplicationParams): Application 
   // The first byte carries the payloads in the page's language (the path's), exactly as the public routes answer with ?lang=.
   const loadSiteBootstrap = async (tenant: Tenant, locale: SiteLocale = 'pt-BR'): Promise<SiteBootstrap> => {
     const lookup = await lookupFor({ translations: translationsService, tenantId: tenant.id, locale });
-    const [site, showcase] = await Promise.all([
+    const [site, showcase, company] = await Promise.all([
       buildPublicSitePayload({ tenant, packagesService, sitePhotosService, publicEnvironment: toPublicEnvironment(resolveAppEnvironment(environment)), lookup, hasPublishedPosts }),
       // The showcase only refines the first paint: without it the page still opens with the company identity.
       buildShowcasePayload({ tenant, dependencies: catalogDependencies, lookup }).catch(() => undefined),
+      // Phone and address only feed the schema.org markup; without them the markup just omits those fields.
+      companyService.getProfile(tenant.id).then(toPublicCompanyContact).catch(() => undefined),
     ]);
     const config = buildSiteConfigPayload({ defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL, sentryBrowserDsn: environment.SENTRY_BROWSER_DSN });
-    return { config, site, ...(showcase ? { showcase } : {}) };
+    return { config, site, ...(showcase ? { showcase } : {}), ...(company ? { company } : {}) };
   };
-  const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production' });
+  const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',
+    listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id) });
   return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 

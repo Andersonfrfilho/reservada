@@ -159,6 +159,8 @@ export const menuItemFileSchema = z.array(z.object({
   minimumAge: z.number().int().min(1).max(21).nullable().optional(), audience: z.enum(['everyone', 'staying_guests']).optional(),
   // Side dishes served with it, shown under the dish on the site and the table menu.
   accompaniments: z.string().trim().max(300).default(''),
+  // Side dishes the dish includes (the customer picks them), and whether this item is a side only sold with such a dish.
+  includedSides: z.number().int().min(0).max(20).default(0), isSoldWithDish: z.boolean().default(false),
   // The dish in other languages, and its section's name (the section is the Portuguese `category`; every dish of it may carry the same text, conflicts are refused).
   translations: packTranslationsSchema.optional(), categoryTranslations: packLocaleTextsSchema.optional(),
 }));

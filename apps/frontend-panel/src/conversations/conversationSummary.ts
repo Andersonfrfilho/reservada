@@ -3,8 +3,15 @@ import type { ConversationContextEntry, ConversationSummary } from '@adatechnolo
 
 import { formatCents } from '@/lib/format';
 
+import { orderTotalCents } from '../../../api/src/shared/booking/menuSides';
+
 type Context = Readonly<Record<string, unknown>>;
-export type OrderLine = { readonly name: string; readonly priceCents: number; readonly quantity: number };
+export type OrderLine = { readonly name: string; readonly priceCents: number; readonly quantity: number; readonly includedSides?: number; readonly isSoldWithDish?: boolean };
+
+// Sides the dishes include cost nothing, extras keep their price (the rule the order is stored with).
+export function orderLinesTotal(lines: readonly OrderLine[]): number {
+  return orderTotalCents(lines.map((line) => ({ quantity: line.quantity, unitPriceCents: line.priceCents, includedSides: line.includedSides ?? 0, isSoldWithDish: line.isSoldWithDish ?? false })));
+}
 type Field = readonly [key: string, label: string, value: string | undefined];
 
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'] as const;
@@ -88,7 +95,7 @@ function reservationFields(context: Context): Field[] {
 
 function orderFields(context: Context): Field[] {
   const lines = orderLines(context);
-  const total = lines.reduce((sum, line) => sum + line.priceCents * line.quantity, 0);
+  const total = orderLinesTotal(lines);
   return [
     ['orderDate', 'Dia', weekdayDate(text(context, 'orderDate'))], ['orderTime', 'Horário', text(context, 'orderTime')],
     ['people', 'Pessoas', text(context, 'people')],

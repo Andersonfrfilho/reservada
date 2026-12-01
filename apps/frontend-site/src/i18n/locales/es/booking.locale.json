@@ -102,7 +102,9 @@
     "more": "Más {name}",
     "noteLabel": "Observación para {name}",
     "notePlaceholder": "Observación (ej.: sin cebolla)",
-    "total": "Total de los platos [[total]] · se paga en el lugar"
+    "total": "Total de los platos [[total]] · se paga en el lugar",
+    "sidesWithoutDish": "El acompañamiento solo se puede pedir con un plato.",
+    "sidesIncluded": "{included} de {total} acompañamientos incluidos en los platos"
   },
   "gender": {
     "unspecified": "Prefiero no indicarlo",

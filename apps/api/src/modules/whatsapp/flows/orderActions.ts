@@ -2,6 +2,7 @@
 import type { FlowAnswerValidator } from '@adatechnology/meta-whatsapp-module';
 import { parseFlowInteger, type ConversationSession } from '@adatechnology/meta-whatsapp-contracts';
 
+import { SidesWithoutDishError } from '@/modules/catalog/advanceOrders.service';
 import { BirthDateRequiredError, MinimumAgeNotMetError, StayingGuestsOnlyError } from '@/shared/errors/AppError';
 import { formatMoney } from '@/shared/text/formatters';
 import { describeIsoDate, parseClockTime } from '@/shared/time/dates';
@@ -19,7 +20,10 @@ import { buildOrderSummaryText } from './summaryBuilders';
 import { availableItems, categoriesOf, failedCheck, listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 
 
-export type OrderLine = { readonly menuItemId: string; readonly name: string; readonly priceCents: number; readonly quantity: number };
+export type OrderLine = {
+  readonly menuItemId: string; readonly name: string; readonly priceCents: number; readonly quantity: number;
+  readonly includedSides?: number; readonly isSoldWithDish?: boolean;
+};
 
 const ORDER_KEYS_TO_CLEAR = [
   CONTEXT_KEY.ORDER_DATE, CONTEXT_KEY.ORDER_TIME, CONTEXT_KEY.PEOPLE, CONTEXT_KEY.ORDER_CATEGORY, CONTEXT_KEY.ORDER_ITEM_ID,
@@ -99,7 +103,7 @@ export function createOrderActions(services: BotFlowServices): FlowActions {
       const item = await findItem({ tenantId: session.companyId, menuItemId: readText(context, CONTEXT_KEY.ORDER_ITEM_ID) });
       if (!item || !quantity || quantity < 1 || quantity > MAXIMUM_ORDER_QUANTITY) return { context: failedCheck(context) };
       const others = readLines(context).filter((line) => line.menuItemId !== item.id);
-      const line: OrderLine = { menuItemId: item.id, name: item.name, priceCents: item.priceCents, quantity };
+      const line: OrderLine = { menuItemId: item.id, name: item.name, priceCents: item.priceCents, quantity, includedSides: item.includedSides, isSoldWithDish: item.isSoldWithDish };
       return { context: passedCheck({ [CONTEXT_KEY.ORDER_ITEMS]: [...others, line], [CONTEXT_KEY.ORDER_QUANTITY]: quantity }) };
     },
     [FLOW_ACTION.RESOLVE_ORDER_NAME]: async ({ session, context }) => {
@@ -144,10 +148,10 @@ export function createOrderActions(services: BotFlowServices): FlowActions {
   };
 }
 
-type EligibilityRefusal = BirthDateRequiredError | MinimumAgeNotMetError | StayingGuestsOnlyError;
+type EligibilityRefusal = BirthDateRequiredError | MinimumAgeNotMetError | StayingGuestsOnlyError | SidesWithoutDishError;
 
 function isEligibilityRefusal(error: unknown): error is EligibilityRefusal {
-  return error instanceof BirthDateRequiredError || error instanceof MinimumAgeNotMetError || error instanceof StayingGuestsOnlyError;
+  return error instanceof BirthDateRequiredError || error instanceof MinimumAgeNotMetError || error instanceof StayingGuestsOnlyError || error instanceof SidesWithoutDishError;
 }
 
 // The bot has no birth date to ask for: it points to the site, where the date is asked inline.

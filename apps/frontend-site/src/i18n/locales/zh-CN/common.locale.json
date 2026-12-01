@@ -41,5 +41,12 @@
       "bcbPtax": "巴西中央银行",
       "frankfurter": "欧洲央行"
     }
+  },
+  "menuSides": {
+    "includedIntro": "选择主菜，另含{count}份配菜。",
+    "extraFooter": "额外配菜：每份{price}，仅限搭配主菜点选。",
+    "extraFooterNoPrice": "额外配菜另行收费，仅限搭配主菜点选。",
+    "included": "含在主菜内",
+    "extraPrice": "额外 {price}"
   }
 }

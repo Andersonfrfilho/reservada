@@ -328,6 +328,9 @@ export type ShowcaseMenuItem = {
   readonly audience?: 'everyone' | 'staying_guests';
   // Side dishes served with it; absent on an older API.
   readonly accompaniments?: string;
+  // How many sides the dish includes, and whether the item is a side only sold with such a dish; absent on an older API.
+  readonly includedSides?: number;
+  readonly isSoldWithDish?: boolean;
 };
 
 // An optional extra of the company ("Opcionais"), the way the public showcase sends it: its group is the company's own.

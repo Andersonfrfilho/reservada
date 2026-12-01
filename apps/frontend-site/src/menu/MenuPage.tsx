@@ -15,6 +15,8 @@ import { trackWhatsAppClick } from '../lib/tracking';
 import { useWhatsAppUrl } from '../showcase/hooks/useWhatsAppUrl';
 import { useShowcase } from '../showcase/ShowcaseContext';
 import { MenuDish } from './MenuDish';
+import { SectionNote } from '../showcase/components/SectionNote';
+import { sectionNotesOf } from '../showcase/menuSectionNotes';
 import { MenuNoticeDialog } from './MenuNoticeDialog';
 import { wasMenuNoticeSeen } from './menuNoticeSession';
 import { filterMenuSections, toSectionAnchor } from './menuSearch';
@@ -81,7 +83,9 @@ function MenuBody(): ReactNode {
         {sections.map((section) => (
           <section key={section.name} id={toSectionAnchor(section.name)} className="table-menu-section" aria-labelledby={`${toSectionAnchor(section.name)}-title`}>
             <h2 id={`${toSectionAnchor(section.name)}-title`}>{section.name}</h2>
+            <SectionNote text={sectionNotesOf(section.items).intro} />
             <ul>{section.items.map((dish) => <MenuDish key={dish.id} dish={dish} hasPhotoColumn={hasPhotoColumn} />)}</ul>
+            <SectionNote text={sectionNotesOf(section.items).footer} />
           </section>
         ))}
       </main>

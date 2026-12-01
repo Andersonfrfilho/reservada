@@ -7,6 +7,7 @@ import { advanceOrderItems, advanceOrders, contacts, reservations } from '@/infr
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
 import { assertEligibleToOrder } from '@/modules/reservations/orderEligibility.guard';
 import { ageOn } from '@/shared/booking/birthday';
+import { readIncludedSides, readIsSoldWithDish, sidesAllowanceOf, splitSideLines, type SideOrderLine } from '@/shared/booking/menuSides';
 import { readOrderEligibility } from '@/shared/booking/orderEligibility';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
@@ -99,11 +100,14 @@ export class AdvanceOrdersService {
     const ids = params.items.map((item) => item.menuItemId);
     const catalog = await params.executor.select({ id: products.id, name: products.name, priceCents: products.priceInCents, attributes: products.attributes }).from(products)
       .where(and(eq(products.companyId, params.tenantId), inArray(products.id, ids), isNull(products.deletedAt)));
-    const lines = params.items.map((item) => {
+    const lines = linesWithSides(params.items.map((item) => {
       const menuItem = catalog.find((candidate) => candidate.id === item.menuItemId);
       if (!menuItem || menuItem.priceCents === null) throw new ValidationError('Item do cardápio indisponível');
-      return { menuItemId: menuItem.id, name: menuItem.name, unitPriceCents: menuItem.priceCents, quantity: item.quantity, note: (item.note ?? '').trim().slice(0, 200) };
-    });
+      return {
+        menuItemId: menuItem.id, name: menuItem.name, unitPriceCents: menuItem.priceCents, quantity: item.quantity, note: (item.note ?? '').trim().slice(0, 200),
+        includedSides: readIncludedSides(menuItem.attributes), isSoldWithDish: readIsSoldWithDish(menuItem.attributes),
+      };
+    }));
     await assertEligibleToOrder({
       executor: params.executor, tenantId: params.tenantId, contactId: params.contactId, reservationId: params.reservationId, onDate: params.scheduledFor,
       eligibilities: params.items.map((item) => readOrderEligibility(catalog.find((candidate) => candidate.id === item.menuItemId)?.attributes)),
@@ -203,4 +207,27 @@ function toView(params: {
     customerAge: params.birthDate ? ageOn(params.birthDate, order.scheduledFor) ?? null : null,
     createdAt: order.createdAt.toISOString(),
   };
+}
+
+const INCLUDED_SIDE_SUFFIX = ' (incluso no prato)';
+const SIDES_WITHOUT_DISH_MESSAGE = 'Acompanhamento só pode ser pedido junto com um prato';
+
+export class SidesWithoutDishError extends ValidationError {
+  constructor() {
+    super(SIDES_WITHOUT_DISH_MESSAGE, { field: 'items' });
+  }
+}
+
+type PricedOrderLine = SideOrderLine & { readonly menuItemId: string; readonly name: string; readonly note: string };
+type StoredOrderLine = { readonly menuItemId: string; readonly name: string; readonly unitPriceCents: number; readonly quantity: number; readonly note: string };
+
+// Sides only come with a dish that includes them: the included ones are stored at no cost, the extras at their price.
+export function linesWithSides(lines: readonly PricedOrderLine[]): StoredOrderLine[] {
+  if (sidesAllowanceOf(lines).hasSidesWithoutDish) throw new SidesWithoutDishError();
+  return splitSideLines(lines).flatMap(({ line, includedQuantity, extraQuantity }) => {
+    const base = { menuItemId: line.menuItemId, note: line.note };
+    const included = includedQuantity > 0 ? [{ ...base, name: `${line.name}${INCLUDED_SIDE_SUFFIX}`, unitPriceCents: 0, quantity: includedQuantity }] : [];
+    const extra = extraQuantity > 0 ? [{ ...base, name: line.name, unitPriceCents: line.unitPriceCents, quantity: extraQuantity }] : [];
+    return [...included, ...extra];
+  });
 }

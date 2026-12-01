@@ -5,7 +5,7 @@ import { ConversationContextPanel, type ConversationSummary } from '@adatechnolo
 import { Modal } from '@/ui/Modal';
 import { formatCents } from '@/lib/format';
 
-import { orderLines, toSummaryEntries, type SummaryField } from './conversationSummary';
+import { orderLines, orderLinesTotal, toSummaryEntries, type SummaryField } from './conversationSummary';
 
 const SUMMARY_LABELS = {
   title: 'Resumo coletado pelo robô',
@@ -22,13 +22,13 @@ type ConversationSummaryCardProps = {
 
 function OrderItemsList({ context }: { readonly context: Record<string, unknown> | undefined }): ReactNode {
   const lines = orderLines(context ?? {});
-  const total = lines.reduce((sum, line) => sum + line.priceCents * line.quantity, 0);
+  const total = orderLinesTotal(lines);
   return (
     <ul className="summary-items">
       {lines.map((line) => (
         <li key={line.name}>
           <span>{line.quantity}x {line.name}</span>
-          <strong>{formatCents(line.priceCents * line.quantity)}</strong>
+          <strong>{line.isSoldWithDish === true ? 'Acompanhamento' : formatCents(line.priceCents * line.quantity)}</strong>
         </li>
       ))}
       <li className="summary-items-total"><span>Total</span><strong>{formatCents(total)}</strong></li>

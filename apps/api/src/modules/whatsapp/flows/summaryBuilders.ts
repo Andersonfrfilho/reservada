@@ -5,6 +5,7 @@ import { formatMoney } from '@/shared/text/formatters';
 import { formatIsoDateBr } from '@/shared/time/dates';
 import { daysBetweenIso, type DateOccasion } from '@/shared/time/holidays';
 
+import { orderTotalCents, splitSideLines } from '@/shared/booking/menuSides';
 import { describeParty } from '@/shared/booking/party';
 import { botBookingTranslate, summaryText } from '@/modules/bot/shared/botSummaryText';
 import { currentBotLocale } from '@/modules/bot/shared/botLocale';
@@ -143,7 +144,17 @@ export function buildReservationSummaryText(params: {
   return [`*${summaryText('summary.reservation')}*`, ...blocks.map(block)].join('\n\n');
 }
 
-export type OrderSummaryLine = { readonly name: string; readonly priceCents: number; readonly quantity: number };
+export type OrderSummaryLine = { readonly name: string; readonly priceCents: number; readonly quantity: number; readonly includedSides?: number; readonly isSoldWithDish?: boolean };
+
+// Sides the dishes include cost nothing; extras keep their price (same rule the order is stored with).
+function orderSummaryRows(lines: readonly OrderSummaryLine[]): { readonly rows: string[]; readonly totalCents: number } {
+  const parts = splitSideLines(lines.map((line) => ({ ...line, unitPriceCents: line.priceCents, includedSides: line.includedSides ?? 0, isSoldWithDish: line.isSoldWithDish ?? false })));
+  const rows = parts.flatMap(({ line, includedQuantity, extraQuantity }) => [
+    ...(includedQuantity > 0 ? [`${includedQuantity}x ${line.name}: ${summaryText('includedSide')}`] : []),
+    ...(extraQuantity > 0 ? [`${extraQuantity}x ${line.name}: ${formatMoney(line.priceCents * extraQuantity)}`] : []),
+  ]);
+  return { rows, totalCents: orderTotalCents(parts.map(({ line }) => line)) };
+}
 
 export function buildOrderSummaryText(params: {
   readonly context: FlowContext;
@@ -156,9 +167,9 @@ export function buildOrderSummaryText(params: {
   const people = readNumber(context, CONTEXT_KEY.PEOPLE) ?? 0;
   const notes = readText(context, CONTEXT_KEY.NOTES);
   const name = readText(context, CONTEXT_KEY.ORDER_CUSTOMER_NAME);
-  const total = params.lines.reduce((sum, line) => sum + line.priceCents * line.quantity, 0);
+  const { rows, totalCents } = orderSummaryRows(params.lines);
   const blocks = [
-    [`*${summaryText('order')}*`, ...params.lines.map((line) => `${line.quantity}x ${line.name}: ${formatMoney(line.priceCents * line.quantity)}`), `${summaryText('total')}: *${formatMoney(total)}*`, `_${summaryText('paidOnSite')}_`],
+    [`*${summaryText('order')}*`, ...rows, `${summaryText('total')}: *${formatMoney(totalCents)}*`, `_${summaryText('paidOnSite')}_`],
     [`*${summaryText('when')}*`, ...(date ? [describeSummaryDate({ isoDate: date, occasions: params.occasions })] : []), `${summaryText('time')}: ${readText(context, CONTEXT_KEY.ORDER_TIME) ?? ''}`, countedPhrase({ locale: currentBotLocale(), noun: 'person', count: people })],
     [`*${summaryText('onBehalfOf')}*`, ...(name ? [name] : []), ...emailLine(context), ...(notes ? [`${summaryText('notes')}: ${notes}`] : [])],
     ...(params.address ? [[`*${summaryText('place')}*`, params.address]] : []),

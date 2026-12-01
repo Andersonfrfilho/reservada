@@ -41,5 +41,12 @@
       "bcbPtax": "Banco Central do Brasil",
       "frankfurter": "European Central Bank"
     }
+  },
+  "menuSides": {
+    "includedIntro": "{count, plural, one {Choose your dish plus # included side.} other {Choose your dish plus # included sides.}}",
+    "extraFooter": "Extra side: {price} each, only with a dish.",
+    "extraFooterNoPrice": "Extra sides are charged separately, only with a dish.",
+    "included": "Included with the dish",
+    "extraPrice": "extra {price}"
   }
 }

@@ -5,6 +5,8 @@ import { t } from '../../i18n/messages';
 import type { OfferMenuSection } from '../offer.types';
 import { Icon } from './Icon';
 import { Price } from './Price';
+import { SectionNote } from './SectionNote';
+import { sectionNotesOf } from '../menuSectionNotes';
 
 export function RestaurantMenu({ sections }: { readonly sections: readonly OfferMenuSection[] }): ReactNode {
   if (sections.length === 0) {
@@ -15,14 +17,16 @@ export function RestaurantMenu({ sections }: { readonly sections: readonly Offer
       {sections.map((section) => (
         <section key={section.name} className="detail-card menu-section" data-reveal="">
           <h2><Icon name="utensils" />{section.name}</h2>
+          <SectionNote text={sectionNotesOf(section.items).intro} />
           <ul className="menu-list">
             {section.items.map((dish) => (
               <li key={dish.id}>
                 <span className="menu-dish"><strong>{dish.name}</strong>{dish.description !== '' && <small>{dish.description}</small>}{dish.accompaniments !== '' && <small className="menu-accompaniments">{t('offers.restaurant.accompanies', { items: dish.accompaniments })}</small>}</span>
-                <span className="menu-price"><Price cents={dish.priceCents} /></span>
+                <span className={dish.isSoldWithDish ? 'menu-price is-included' : 'menu-price'}>{dish.isSoldWithDish ? t('common.menuSides.included') : <Price cents={dish.priceCents} />}</span>
               </li>
             ))}
           </ul>
+          <SectionNote text={sectionNotesOf(section.items).footer} />
         </section>
       ))}
     </>

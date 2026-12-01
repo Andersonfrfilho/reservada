@@ -17,7 +17,7 @@ export function MenuDish({ dish, hasPhotoColumn }: MenuDishProps): ReactNode {
         {dish.description !== '' && <p>{dish.description}</p>}
         {dish.accompaniments !== '' && <p className="table-menu-accompaniments">{t('menu.accompanies', { items: dish.accompaniments })}</p>}
       </div>
-      <span className="table-menu-price">{dish.priceCents > 0 ? <Price cents={dish.priceCents} /> : t('menu.onRequest')}</span>
+      <span className={dish.isSoldWithDish ? 'table-menu-price is-included' : 'table-menu-price'}>{dish.isSoldWithDish ? t('common.menuSides.included') : dish.priceCents > 0 ? <Price cents={dish.priceCents} /> : t('menu.onRequest')}</span>
     </li>
   );
 }

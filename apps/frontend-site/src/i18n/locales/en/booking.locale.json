@@ -102,7 +102,9 @@
     "more": "More {name}",
     "noteLabel": "Note for {name}",
     "notePlaceholder": "Note (e.g. no onion)",
-    "total": "Dishes total [[total]] · paid on site"
+    "total": "Dishes total [[total]] · paid on site",
+    "sidesWithoutDish": "Sides can only be ordered with a dish.",
+    "sidesIncluded": "{included} of {total} sides included with the dishes"
   },
   "gender": {
     "unspecified": "Prefer not to say",

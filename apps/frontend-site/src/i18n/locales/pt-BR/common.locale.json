@@ -41,5 +41,12 @@
       "bcbPtax": "Banco Central do Brasil",
       "frankfurter": "Banco Central Europeu"
     }
+  },
+  "menuSides": {
+    "includedIntro": "{count, plural, one {Escolha seu prato e mais # acompanhamento incluso.} other {Escolha seu prato e mais # acompanhamentos inclusos.}}",
+    "extraFooter": "Acompanhamento extra: {price} cada, somente junto com pedido de prato.",
+    "extraFooterNoPrice": "Acompanhamento extra é cobrado à parte, somente junto com pedido de prato.",
+    "included": "Incluso no prato",
+    "extraPrice": "extra {price}"
   }
 }

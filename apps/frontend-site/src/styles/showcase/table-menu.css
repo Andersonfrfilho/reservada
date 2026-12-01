@@ -61,3 +61,7 @@ body:has(.environment-banner) .showcase .table-menu-section { scroll-margin-top:
 .showcase .table-menu-back { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 12px 0 8px; border: 1px solid var(--line); border-radius: 999px; font-weight: 600; text-decoration: none; color: var(--teal-deep); background: var(--surface, var(--white)); }
 .showcase .table-menu-back:hover, .showcase .table-menu-back:focus-visible { background: var(--teal-tint); }
 .showcase .table-menu-back .icon { width: 20px; height: 20px; }
+.showcase .table-menu-price.is-included, .showcase .menu-price.is-included { font-size: 0.85rem; font-weight: 600; color: var(--ink); opacity: 0.75; white-space: normal; text-align: right; }
+.showcase .menu-section-note { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--teal-tint); color: var(--ink); font-size: 0.95rem; font-weight: 600; line-height: 1.35; }
+.showcase .menu-section-note .icon { flex: none; margin-top: 2px; color: var(--teal-dark, currentColor); }
+.showcase .dish-sides-warning { color: var(--danger); }

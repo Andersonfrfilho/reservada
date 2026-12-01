@@ -102,7 +102,9 @@
     "more": "增加{name}",
     "noteLabel": "{name}的备注",
     "notePlaceholder": "备注（例如：不要洋葱）",
-    "total": "菜品合计 [[total]] · 到店支付"
+    "total": "菜品合计 [[total]] · 到店支付",
+    "sidesWithoutDish": "配菜只能搭配主菜点选。",
+    "sidesIncluded": "主菜含{total}份配菜中的{included}份"
   },
   "gender": {
     "unspecified": "不愿透露",

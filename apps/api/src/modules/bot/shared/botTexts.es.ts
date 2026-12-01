@@ -8,6 +8,7 @@ export const BOT_TEXTS_ES: BotTextTranslations = {
   menu_button: 'Ver opciones',
   fallback: 'Mmm, creo que no te entendí bien 🤔\n\n¿Puedes elegir una de las opciones de abajo? Si prefieres, llamo a alguien del equipo.',
   anything_else: '¿Puedo ayudarte en algo más? 💚',
+  flow_timeout_closing: '¡Hola! Notamos que no tuvimos más respuesta y, para optimizar nuestra atención, estamos finalizando esta conversación por ahora.\n\nSi todavía necesitas algo, ¡estamos a tu disposición! Solo escríbenos de nuevo aquí, a este mismo número. 😊\n\n¡Gracias por tu contacto y esperamos hablar contigo pronto!',
   contingency_reply: '¡Recibimos tu mensaje! Nuestro equipo ya fue avisado y responde en unos instantes.',
   human_in_hours: '¡De acuerdo! 🙋 Ya llamé a alguien de nuestro equipo, que seguirá contigo por aquí en unos instantes.\n\n{{statusAgora}}\n\nSi quieres volver al menú, solo envía *menú*.',
   human_out_of_hours: 'Anoté tu solicitud para hablar con el equipo 🙋 Nuestro equipo responde {{horarioFrase}}. {{retornoEquipe}}\n\nMientras tanto puedo ayudarte por aquí: solo envía *menú*.',

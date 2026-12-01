@@ -51,6 +51,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Posso te ajudar em mais alguma coisa? 💚',
     placeholders: [],
   },
+  flow_timeout_closing: {
+    label: 'Encerramento por conversa parada',
+    description: 'Enviada quando o cliente para de responder no meio de um fluxo e passa o tempo de "Conversa parada" (Robô > Fluxos). Só sai dentro das 24 horas do WhatsApp, sem custo.',
+    defaultBody: 'Olá! Percebemos que não tivemos mais retorno e, para otimizar nosso atendimento, estamos finalizando esta conversa por enquanto.\n\nCaso ainda precise de algo, ficamos à disposição! É só nos chamar novamente aqui por este mesmo número. 😊\n\nAgradecemos o seu contato e esperamos falar com você em breve!',
+    placeholders: [],
+  },
   contingency_reply: {
     label: 'Resposta de contingência',
     description: 'Enviada quando o robô não conseguiu responder uma mensagem; a conversa passa para a equipe.',

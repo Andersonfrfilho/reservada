@@ -183,6 +183,8 @@ export type SiteSettings = {
   readonly onCallContact?: OnCallContact | undefined;
   // Minutes a conversation may stop in the middle of a robot flow before it starts over; 0 = never; absent = 60.
   readonly flowTimeoutMinutes?: number | undefined;
+  // When that time passes, the robot sends the closing text (free, only inside WhatsApp's 24 h window); absent = on.
+  readonly flowTimeoutClosingEnabled?: boolean | undefined;
   readonly legalPages?: LegalPageOverrides | undefined;
   readonly menuNotice?: MenuNotice | undefined;
   readonly tableBooking?: TableBookingSettings | undefined;

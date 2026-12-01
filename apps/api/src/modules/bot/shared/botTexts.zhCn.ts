@@ -8,6 +8,7 @@ export const BOT_TEXTS_ZH_CN: BotTextTranslations = {
   menu_button: '查看选项',
   fallback: '嗯，我好像没有完全理解 🤔\n\n请从下面的选项中选择一项。如果您愿意，我可以帮您联系团队成员。',
   anything_else: '还有什么可以帮您的吗？💚',
+  flow_timeout_closing: '您好！我们注意到您暂时没有回复，为了更好地安排服务，我们先结束本次对话。\n\n如果您还需要任何帮助，我们随时在这里！只需通过这个号码再次给我们发消息即可。😊\n\n感谢您的联系，期待很快与您交流！',
   contingency_reply: '我们已收到您的消息！团队已收到通知，稍后会回复您。',
   human_in_hours: '好的！🙋 我已经通知了我们的团队，稍后会有人在这里继续为您服务。\n\n{{statusAgora}}\n\n如需返回菜单，发送 *menu* 即可。',
   human_out_of_hours: '我已记下您想联系团队的请求 🙋 团队服务时间：{{horarioFrase}}。{{retornoEquipe}}\n\n在此期间我可以在这里为您服务：发送 *菜单* 即可。',

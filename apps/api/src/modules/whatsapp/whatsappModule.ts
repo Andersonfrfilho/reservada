@@ -41,6 +41,7 @@ import { registerBotFlows } from './flows/registerBotFlows';
 import { FLOW_KEY } from './starterFlows';
 import type { SimulatorIngress } from './simulatorIngress';
 import { readFlowTimeoutMinutes } from '@/modules/bot/flowTimeout/flowTimeout';
+import { IdleFlowCloser } from '@/modules/bot/flowTimeout/idleFlowCloser';
 import { createRealtimeBridge, createWhatsAppHooks, type WhatsAppHooksDependencies } from './whatsappHooks';
 
 // A whole-message date written with the month name ("03 de Janeiro") reaches the flow's date question as "03/01".
@@ -71,6 +72,7 @@ export type WhatsAppModule = {
   // Contingency reply, the unanswered-conversation loop and the durable queue of panel replies (all started by the worker role).
   readonly contingency: ContingencyReplyService;
   readonly watchdog: UnansweredWatchdog;
+  readonly idleFlowCloser: IdleFlowCloser;
   readonly outbound: StaffOutboundQueue;
   // WHATSAPP_MODE=simulator: no real channel at all (no webhook, nothing leaves for Meta).
   readonly isSimulator: boolean;
@@ -242,8 +244,9 @@ export function createWhatsAppModule(params: CreateWhatsAppModuleParams): WhatsA
     },
   });
   const watchdog = new UnansweredWatchdog({ database, contingency });
+  const idleFlowCloser = new IdleFlowCloser({ database, getModule: () => createdModule, renderClosing: ({ companyId }) => params.botTexts.renderBotText({ tenantId: companyId, key: 'flow_timeout_closing' }) });
   const outbound = new StaffOutboundQueue({ database, getModule: () => createdModule, notifyStaff: params.notifyStaff });
-  return { module, worker, contingency, watchdog, outbound, isSimulator, simulator: buildSimulatorIngress({ params, moduleParts, mainModule: module, config, isSimulatorMounted }), mediaStorage, appSecret: config.appSecret };
+  return { module, worker, contingency, watchdog, idleFlowCloser, outbound, isSimulator, simulator: buildSimulatorIngress({ params, moduleParts, mainModule: module, config, isSimulatorMounted }), mediaStorage, appSecret: config.appSecret };
 }
 
 // Meta mode keeps its own secret; the simulator signs with a separate module that only receives (the worker of the main module processes the queue).

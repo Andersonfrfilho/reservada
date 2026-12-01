@@ -10,7 +10,7 @@ import type { FlowTimeoutService } from './flowTimeout.service';
 
 const TAG = 'Robô';
 const permission = PERMISSION.BOT_MANAGE;
-const flowTimeoutSchema = z.object({ minutes: z.number().int().min(0).max(MAXIMUM_FLOW_TIMEOUT_MINUTES) });
+const flowTimeoutSchema = z.object({ minutes: z.number().int().min(0).max(MAXIMUM_FLOW_TIMEOUT_MINUTES), sendsClosingMessage: z.boolean().default(true) });
 
 export function buildFlowTimeoutRoutes({ flowTimeout }: { readonly flowTimeout: FlowTimeoutService }): RouteDefinition[] {
   return [
@@ -19,9 +19,9 @@ export function buildFlowTimeoutRoutes({ flowTimeout }: { readonly flowTimeout: 
       handler: async (context) => ({ data: await flowTimeout.view(actorOf(context).tenantId) }),
     }),
     defineRoute({
-      method: 'PUT', path: '/v1/bot/flow-timeout', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Salvar o tempo, em minutos (0 = nunca expira)',
+      method: 'PUT', path: '/v1/bot/flow-timeout', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Salvar o tempo, em minutos (0 = nunca expira), e se o robô manda a mensagem de encerramento',
       bodySchema: flowTimeoutSchema,
-      handler: async (context) => ({ data: await flowTimeout.update({ ...actorOf(context), minutes: context.body.minutes }) }),
+      handler: async (context) => ({ data: await flowTimeout.update({ ...actorOf(context), minutes: context.body.minutes, sendsClosingMessage: context.body.sendsClosingMessage }) }),
     }),
   ];
 }

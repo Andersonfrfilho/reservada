@@ -134,6 +134,7 @@ if (isRunningBackground) {
   // Panel replies waiting for a retry, and the loop that answers any customer left waiting (one instance at a time, by advisory lock).
   application.whatsapp.outbound.start();
   application.whatsapp.watchdog.start();
+  application.whatsapp.idleFlowCloser.start();
   application.mailJobs.start();
   application.marketingConversions.start();
   // Sends the durable delivery queue and runs the module's schedules (one instance at a time, by advisory lock).
@@ -156,6 +157,7 @@ async function shutdown(signal: string): Promise<void> {
   application.whatsapp.worker.stop();
   application.whatsapp.outbound.stop();
   application.whatsapp.watchdog.stop();
+  application.whatsapp.idleFlowCloser.stop();
   await server.stop();
   await flushErrorTracking();
   await closeDatabase();

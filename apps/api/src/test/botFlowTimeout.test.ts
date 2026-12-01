@@ -65,3 +65,61 @@ describe('a conversation stopped in the middle of a flow', () => {
     expect(readFlowTimeoutMinutes(-3)).toBe(60);
   });
 });
+
+const CLOSING_START = 'Olá! Percebemos que não tivemos mais retorno';
+
+async function setClosingEnabled(isEnabled: boolean | undefined): Promise<void> {
+  const [tenant] = await database.select({ id: tenants.id, siteSettings: tenants.siteSettings }).from(tenants);
+  await database.update(tenants).set({ siteSettings: { ...tenant?.siteSettings, flowTimeoutClosingEnabled: isEnabled } as typeof tenants.$inferInsert.siteSettings }).where(eq(tenants.id, tenant?.id ?? ''));
+}
+
+async function sessionOf(chat: BotChat): Promise<{ readonly flowKey: string | null; readonly currentNodeId: string | null } | undefined> {
+  const [session] = await database.select({ flowKey: sessions.flowKey, currentNodeId: sessions.currentNodeId }).from(sessions).where(eq(sessions.whatsappNumber, chat.phone));
+  return session;
+}
+
+function closingTextsTo(chat: BotChat): number {
+  return context.sent.filter((message) => message.to === chat.phone && (message.body ?? '').startsWith(CLOSING_START)).length;
+}
+
+describe('the robot closes a conversation stopped in the middle of a flow', () => {
+  test('after the timeout it sends the closing text once and the flow goes back to the start', async () => {
+    await setTimeoutMinutes(undefined);
+    await setClosingEnabled(undefined);
+    const chat = openChat();
+    await openLodgingQuestion(chat);
+    await ageConversation({ chat, minutes: 61 });
+    await context.application.whatsapp.idleFlowCloser.runOnce();
+    await context.application.whatsapp.idleFlowCloser.runOnce();
+    expect(closingTextsTo(chat)).toBe(1);
+    expect(await sessionOf(chat)).toEqual({ flowKey: null, currentNodeId: null });
+  });
+
+  test('switched off, the flow is reset without any text', async () => {
+    await setClosingEnabled(false);
+    const chat = openChat();
+    await openLodgingQuestion(chat);
+    await ageConversation({ chat, minutes: 61 });
+    await context.application.whatsapp.idleFlowCloser.runOnce();
+    expect(closingTextsTo(chat)).toBe(0);
+    expect(await sessionOf(chat)).toEqual({ flowKey: null, currentNodeId: null });
+    await setClosingEnabled(undefined);
+  });
+
+  test('outside the 24 h window nothing is sent (no paid message), and a team conversation is never touched', async () => {
+    const outside = openChat();
+    await openLodgingQuestion(outside);
+    await ageConversation({ chat: outside, minutes: 61 });
+    await database.update(sessions).set({ lastInboundAt: sql`now() - interval '25 hours'` }).where(eq(sessions.whatsappNumber, outside.phone));
+    const withTeam = openChat();
+    await openLodgingQuestion(withTeam);
+    await ageConversation({ chat: withTeam, minutes: 61 });
+    await database.update(sessions).set({ mode: 'human' }).where(eq(sessions.whatsappNumber, withTeam.phone));
+    await context.application.whatsapp.idleFlowCloser.runOnce();
+    expect(closingTextsTo(outside)).toBe(0);
+    expect(await sessionOf(outside)).toEqual({ flowKey: null, currentNodeId: null });
+    expect(closingTextsTo(withTeam)).toBe(0);
+    expect((await sessionOf(withTeam))?.currentNodeId).not.toBeNull();
+  });
+});
+

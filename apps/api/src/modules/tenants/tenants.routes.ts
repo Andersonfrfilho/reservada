@@ -162,6 +162,7 @@ export const siteSettingsSchema = z.object({
   assistant: assistantSchema.optional(),
   onCallContact: onCallContactSchema.optional(),
   flowTimeoutMinutes: z.number().int().min(0).max(7 * 24 * 60).optional(),
+  flowTimeoutClosingEnabled: z.boolean().optional(),
   themePresets: themePresetsSchema.optional(),
   isThemeTesterEnabled: z.boolean().optional(),
   tagline: z.string().trim().max(160).default(''),

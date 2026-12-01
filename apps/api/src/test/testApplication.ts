@@ -8,12 +8,13 @@ import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
 import { seedExampleTenant } from '@/infra/database/seed';
+import type { MetaConversionsClient } from '@/modules/marketing/metaConversions';
 import type { CnpjFetch } from '@/modules/reservations/cnpjLookup.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
 // One message the fake Graph API accepted: `kind` is text, list or buttons; `body` is the text the contact reads.
 // Bun's default hook timeout is 5 s and ignores bunfig; a loaded machine makes migrate + seed pass it.
-export const HOOK_TIMEOUT_MILLISECONDS = 60_000;
+export const HOOK_TIMEOUT_MILLISECONDS = Number(process.env['TEST_HOOK_TIMEOUT_MS'] ?? 60_000);
 
 export type SentOption = { readonly id: string; readonly title: string; readonly description?: string };
 export type SentMessage = {
@@ -137,7 +138,7 @@ function startFakeGraph(params: { readonly sent: SentMessage[]; readonly graphRe
   });
 }
 
-export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly pushDriver?: PushDriverPort; readonly emailProvider?: EmailDriverPort; readonly keepPackTableSlots?: boolean } = {}): Promise<TestContext> {
+export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly pushDriver?: PushDriverPort; readonly emailProvider?: EmailDriverPort; readonly metaConversionsClient?: MetaConversionsClient; readonly keepPackTableSlots?: boolean } = {}): Promise<TestContext> {
   const appEnvironment = { ...environment, ...options.environmentOverride };
   await resetDatabase({ keepPackTableSlots: options.keepPackTableSlots === true });
   const sent: SentMessage[] = [];
@@ -160,6 +161,7 @@ export async function createTestContext(options: { readonly now?: () => Date; re
     cnpjFetch: options.cnpjFetch ?? (async () => { throw new TypeError('no network in tests'); }),
     ...(options.pushDriver ? { pushDriver: options.pushDriver } : {}),
     ...(options.emailProvider ? { emailProvider: options.emailProvider } : {}),
+    ...(options.metaConversionsClient ? { metaConversionsClient: options.metaConversionsClient } : {}),
   });
   await application.initialize();
   application.notificationRuntime.start();

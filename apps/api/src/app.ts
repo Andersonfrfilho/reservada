@@ -104,6 +104,13 @@ import { createNotificationRuntime, type NotificationRuntime } from '@/modules/n
 import { createDeliveryQueue } from '@/modules/notification/deliveryQueue';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { SiteBookingsService } from '@/modules/reservations/siteBookings.service';
+import { AttributionsService } from '@/modules/marketing/attributions.service';
+import { buildAttributionRoutes } from '@/modules/marketing/attributions.routes';
+import { MarketingConversionQueue } from '@/modules/marketing/conversionQueue';
+import { createFetchMetaConversionsClient, type MetaConversionsClient } from '@/modules/marketing/metaConversions';
+import { SiteConversionRecorder } from '@/modules/marketing/siteConversionRecorder';
+import { WhatsAppAttributionRecorder } from '@/modules/marketing/whatsappAttribution';
+import { joinSitePath } from '@/modules/site/sitePath';
 import { DataDeletionService } from '@/modules/guests/dataDeletion.service';
 import { buildGuestsRoutes } from '@/modules/guests/guests.routes';
 import { buildLegalRoutes } from '@/modules/legal/legal.routes';
@@ -171,6 +178,8 @@ export type CreateApplicationParams = {
   readonly pushDriver?: PushDriverPort;
   // Provider behind the environment mark; tests inject one that records what would leave the server.
   readonly emailProvider?: EmailDriverPort;
+  // Meta Conversions API transport; tests inject one that records what would leave the server.
+  readonly metaConversionsClient?: MetaConversionsClient;
 };
 
 export type Application = {
@@ -185,6 +194,8 @@ export type Application = {
   readonly mailJobs: MailJobs;
   readonly notificationRuntime: NotificationRuntime;
   readonly whatsapp: WhatsAppModule;
+  // Durable Meta conversions; main.ts starts it on the worker (it only sends when META_CONVERSIONS_API_TOKEN is set).
+  readonly marketingConversions: MarketingConversionQueue;
   // Creates what the bot needs to answer (starter flows of the default tenant); safe to run on every boot.
   readonly initialize: () => Promise<void>;
   // Creates or reseeds the starter flows of one company (the tenant-pack import calls it at the end).
@@ -257,11 +268,23 @@ export function createApplication(params: CreateApplicationParams): Application 
   const guestsService = new GuestsService(database, reservationsService, environment.GUEST_IDENTITY_PEPPER ?? '');
   guestsService.onAccountCreated = (account) => customersSync.linkQuietly({ tenantId: account.tenantId, phone: account.phone, name: account.name, email: account.email ?? undefined });
   const siteBookingsService = new SiteBookingsService(database, reservationsService, advanceOrdersService, menuItemsService, contactsRepository);
+  const attributions = new AttributionsService(database);
+  const marketingConversions = new MarketingConversionQueue({
+    database, client: params.metaConversionsClient ?? createFetchMetaConversionsClient({ apiVersion: environment.META_API_VERSION }), loadTenant: (tenantId) => tenantsService.findById(tenantId),
+    notifyStaff: staffNotifier.notifyStaff, accessToken: environment.META_CONVERSIONS_API_TOKEN, testEventCode: environment.META_CONVERSIONS_TEST_EVENT_CODE,
+    siteUrl: new URL(joinSitePath({ basePath: environment.SITE_BASE_PATH, path: '/' }), environment.PUBLIC_BASE_URL).toString(),
+  });
+  const siteConversionRecorder = new SiteConversionRecorder(attributions, marketingConversions);
   const reservationClaimsService = new ReservationClaimsService(database, environment.PUBLIC_BASE_URL, environment.SITE_BASE_PATH);
   // The inbound WhatsApp hook is built before the mail service; the phone verification is plugged in once both exist.
   const campaignsRef: { current: CampaignSiteService | undefined } = { current: undefined };
   const inboundActivation: { current: GuestActivationBot | undefined } = { current: undefined };
+  const whatsappAttribution = new WhatsAppAttributionRecorder(attributions);
+  reservationsService.resolveAttributionId = (request) => attributions.latestForPhone(request);
+  reservationsService.describeOrigins = (ids) => attributions.describeMany(ids);
+  advanceOrdersService.resolveAttributionId = (request) => attributions.resolveForOrder(request);
   const whatsapp = createWhatsAppModule({
+    recordAttribution: (inbound) => whatsappAttribution.recordInbound(inbound),
     interceptInbound: async (inbound) => (await inboundActivation.current?.handle(inbound)) ?? false,
     environment, database, realtimeHub, tenantsService, contactsRepository, botTexts, notifyStaff: staffNotifier.notifyStaff, now: params.now, graphBaseUrl: params.graphBaseUrl,
     onHumanRequested: ({ companyId, conversationId, occurredAt }) => staffNotifier.notifyStaff({
@@ -398,8 +421,9 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildMessageHistoryRoutes({ database, mail, history: messageHistory, templateLabels: new Map(buildTemplateDefinitions().filter((definition) => definition.locale === TEMPLATE_LOCALE).map((definition) => [definition.key, definition.label])) }),
     ...buildStaffPasswordResetRoutes({ userModule, tenantsService, environment }),
     ...buildCampaignsRoutes({ campaigns, tenantsService }),
+    ...buildAttributionRoutes({ attributions, tenantsService }),
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
-    ...buildGuestsRoutes({ suggestions, campaigns, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ...buildGuestsRoutes({ suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, database, isProduction: resolveAppEnvironment(environment) === 'production' }));
@@ -442,7 +466,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',
     listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id) });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, whatsapp, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

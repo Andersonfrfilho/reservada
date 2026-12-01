@@ -11,7 +11,7 @@
   },
   "cookies": {
     "title": "Cookies y privacidad",
-    "withTrackers": "Usamos cookies de medición (Meta y Google) para saber si nuestros anuncios funcionan. Solo se activan si aceptas y nunca reciben tus datos de contacto.",
+    "withTrackers": "Usamos cookies de medición y de publicidad (Meta y Google) para saber si nuestros anuncios funcionan y mostrarlos a quien le interesa. Solo se activan si aceptas y nunca reciben tus datos de contacto.",
     "withoutTrackers": "Esta web solo usa el almacenamiento necesario para funcionar. Si aceptas, en el futuro podrán activarse mediciones de anuncios.",
     "privacyPolicy": "Política de Privacidad",
     "decline": "Rechazar",
@@ -55,5 +55,9 @@
     "cash": "Efectivo",
     "bank-transfer": "Transferencia bancaria",
     "boleto": "Boleto bancario"
+  },
+  "whatsapp": {
+    "greeting": "¡Hola!",
+    "codeSuffix": "(cód. {code})"
   }
 }

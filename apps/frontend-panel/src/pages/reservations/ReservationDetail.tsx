@@ -84,6 +84,7 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
             <div><dt>{DATE_LABEL[reservation.kind].start}</dt><dd>{formatIsoDate(reservation.checkIn)}</dd></div>
             {reservation.kind === 'restaurant' ? <div><dt>Horário</dt><dd>{reservation.reservedTime ?? '—'}</dd></div> : <div><dt>{reservation.kind === 'lodging' ? 'Saída' : 'Fim'}</dt><dd>{formatIsoDate(reservation.checkOut)}</dd></div>}
             <div><dt>Pessoas</dt><dd>{reservation.children > 0 ? `${reservation.guests} pessoas · ` : ''}{describePartyDraft(partyFromReservation(reservation))}</dd></div>
+            {reservation.origin !== null ? <div><dt>Origem</dt><dd><Chip tone="teal">{reservation.origin.label}</Chip></dd></div> : null}
             <div><dt>Criada em</dt><dd>{formatDateTime(reservation.createdAt)}</dd></div>
             <div className="is-wide"><dt>Observações</dt><dd>{reservation.notes || '—'}</dd></div>
             {reservation.statusNote ? <div className="is-wide"><dt>Nota do status</dt><dd>{reservation.statusNote}</dd></div> : null}

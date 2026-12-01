@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 
 import { useSite } from '../context/SiteContext';
 import { useCookieConsent } from '../hooks/useCookieConsent';
+import { captureAttribution } from '../lib/attribution';
 import { isAnnouncementDismissed } from '../lib/announcementDismissal';
 import { loadTrackers, trackPageView } from '../lib/tracking';
 import { isTrackingAllowed } from '../lib/trackingConsent';
@@ -20,8 +21,12 @@ export function SiteOverlays(): ReactNode {
   const { pathname } = useLocation();
 
   useEffect(() => {
+    captureAttribution({ search: window.location.search, pathname: window.location.pathname });
+  }, []);
+
+  useEffect(() => {
     if (isTrackingAllowed(consent) && site !== undefined) {
-      loadTrackers({ metaPixelId: site.metaPixelId, googleTagId: site.googleTagId, googleTagManagerId: site.googleTagManagerId ?? null });
+      loadTrackers({ metaPixelId: site.metaPixelId, googleTagId: site.googleTagId, googleTagManagerId: site.googleTagManagerId ?? null, googleAdsId: site.googleAdsId ?? null, googleAdsConversionLabels: site.googleAdsConversionLabels ?? {} });
     }
   }, [consent, site]);
 
@@ -32,7 +37,7 @@ export function SiteOverlays(): ReactNode {
 
   const announcement = site?.announcement ?? null;
   const shouldShowAnnouncement = announcement !== null && !isAnnouncementClosed && !isAnnouncementDismissed(announcement);
-  const hasTrackers = Boolean(site?.metaPixelId) || Boolean(site?.googleTagId) || Boolean(site?.googleTagManagerId);
+  const hasTrackers = Boolean(site?.metaPixelId) || Boolean(site?.googleTagId) || Boolean(site?.googleTagManagerId) || Boolean(site?.googleAdsId);
 
   return (
     <div className="site-shell">

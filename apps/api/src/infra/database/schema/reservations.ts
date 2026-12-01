@@ -141,6 +141,8 @@ export const reservations = pgTable(
     couponCode: varchar('coupon_code', { length: 24 }),
     couponDiscountPercent: integer('coupon_discount_percent'),
     discountedPriceCents: integer('discounted_price_cents'),
+    // Where the request came from (ad click, campaign); set by the site's attribution code or by the WhatsApp conversation link.
+    attributionId: uuid('attribution_id'),
     // Panel user id (user-module, audience `staff`); no FK across schemas.
     createdByStaffId: uuid('created_by_staff_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

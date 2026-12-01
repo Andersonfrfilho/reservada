@@ -28,6 +28,7 @@ import { SectionTitlesEditor } from './site/SectionTitlesEditor';
 import { HeroHighlightsEditor } from './site/HeroHighlightsEditor';
 import { PhotosEditor } from './site/PhotosEditor';
 import { SocialLinksEditor } from './site/social/SocialLinksEditor';
+import { TrackingEditor, validateTracking } from './site/TrackingEditor';
 import { validateSocialLinks } from './site/social/socialNetworks';
 import { EmbedSnippet } from './site/EmbedSnippet';
 import { usePreviewSplit } from './site/preview/usePreviewSplit';
@@ -61,8 +62,7 @@ function isValidUrl(value: string): boolean {
 function validate(settings: SiteSettings): Record<string, string> {
   const errors: Record<string, string> = {};
   Object.assign(errors, validateSocialLinks(settings.socialLinks));
-  if (!/^(|G-[A-Z0-9]{4,20})$/.test(settings.googleTagId)) errors['googleTagId'] = 'Use o formato G-XXXXXXXXXX (ID de medição do GA4).';
-  if (!/^(|GTM-[A-Z0-9]{4,12})$/.test(settings.googleTagManagerId ?? '')) errors['googleTagManagerId'] = 'Use o formato GTM-XXXXXXX (ID do contêiner).';
+  Object.assign(errors, validateTracking(settings));
   const { announcement } = settings;
   if (announcement.isEnabled && !announcement.title.trim()) errors.title = 'Informe o título do aviso.';
   if (announcement.buttonUrl && !isValidUrl(announcement.buttonUrl)) errors.buttonUrl = 'Informe um endereço completo, começando com https://';
@@ -183,14 +183,7 @@ export function SitePage(): ReactNode {
               <PaymentMethodsEditor value={settings.paymentMethods} onChange={(paymentMethods) => setSettings({ ...settings, paymentMethods })} />
               <PhotosEditor onChange={() => setPhotosVersion((version) => version + 1)} />
               <SocialLinksEditor value={settings.socialLinks} errors={errors} onChange={(socialLinks) => setSettings({ ...settings, socialLinks })} />
-              <section className="card">
-                <h2>Rastreamento</h2>
-                <div className="form-grid">
-                  <Field label="ID do Meta Pixel" hint="Só carrega depois que o visitante aceita os cookies.">{(props) => <input {...props} value={settings.metaPixelId} onChange={(event) => setSettings({ ...settings, metaPixelId: event.target.value.trim() })} />}</Field>
-                  <Field label="ID de medição do Google Analytics (GA4)" hint="Ex.: G-XXXXXXXXXX. Só carrega depois que o visitante aceita os cookies." error={errors['googleTagId']}>{(props) => <input {...props} maxLength={22} value={settings.googleTagId} onChange={(event) => setSettings({ ...settings, googleTagId: event.target.value.trim().toUpperCase() })} />}</Field>
-                  <Field label="ID do Google Tag Manager" hint="Ex.: GTM-XXXXXXX. Use este ou o GA4, não os dois." error={errors['googleTagManagerId']}>{(props) => <input {...props} maxLength={16} value={settings.googleTagManagerId ?? ''} onChange={(event) => setSettings({ ...settings, googleTagManagerId: event.target.value.trim().toUpperCase() })} />}</Field>
-                </div>
-              </section>
+              <TrackingEditor value={settings} errors={errors} onChange={setSettings} />
               <LocationEditor value={locationDraft} errors={errors} onChange={setLocationDraft} />
               <AnnouncementEditor value={settings.announcement} errors={errors} onChange={(announcement) => setSettings({ ...settings, announcement })} />
               <LegalPagesEditor />

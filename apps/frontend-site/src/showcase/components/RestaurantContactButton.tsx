@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { BrandIcon } from '../../components/BrandIcon';
 import { t } from '../../i18n/messages';
+import { trackWhatsAppClick } from '../../lib/tracking';
 import { useWhatsAppUrl } from '../hooks/useWhatsAppUrl';
 import { Icon } from './Icon';
 
@@ -11,5 +12,5 @@ import { Icon } from './Icon';
 export function RestaurantContactButton({ className }: { readonly className: string }): ReactNode {
   const whatsAppUrl = useWhatsAppUrl(t('offers.restaurant.whatsAppMessage'));
   if (whatsAppUrl === undefined) return <Link className={className} to="/cardapio"><Icon name="utensils" /><span>{t('offers.restaurant.viewMenu')}</span></Link>;
-  return <a className={className} href={whatsAppUrl} target="_blank" rel="noreferrer"><BrandIcon brand="whatsapp" className="icon-lg" /><span>{t('offers.restaurant.contactUs')}</span></a>;
+  return <a className={className} href={whatsAppUrl} onClick={trackWhatsAppClick} target="_blank" rel="noreferrer"><BrandIcon brand="whatsapp" className="icon-lg" /><span>{t('offers.restaurant.contactUs')}</span></a>;
 }

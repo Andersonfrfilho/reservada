@@ -8,7 +8,8 @@ import { t } from '../i18n/messages';
 import { todayIso } from '../lib/format';
 import { isCompletePhone } from '../lib/phoneMask';
 import { DEFAULT_PARTY, toPartyBody, type PartyDraft, type PartyLimits } from '../lib/party';
-import { trackLead } from '../lib/tracking';
+import { beginConversion } from '../lib/marketingContext';
+import { trackReservationRequest } from '../lib/tracking';
 import { restoreCompanionDocuments, stripCompanionDocuments, mergeRestored, type CompanionDocuments } from '../lib/formDraftSecrets';
 import { EMPTY_WELCOME } from '../lib/welcome';
 import { useFormDraft, type DraftSplit, type FormDraft } from './useFormDraft';
@@ -111,14 +112,16 @@ export function useQuoteForm(initial: QuoteFormValues, initialParty: PartyDraft 
     setIsSubmitting(true);
     setSubmitError(undefined);
     try {
+      const marketing = await beginConversion();
       const result = await publicApi.submitQuoteRequest({
+        ...marketing.body,
         kind: values.kind, packageId: values.packageId === '' ? null : values.packageId, guestName: values.guestName.trim(), guestPhone: values.guestPhone,
         guestEmail: values.guestEmail.trim() === '' ? null : values.guestEmail.trim(), checkIn: values.checkIn,
         checkOut: values.checkOut === '' ? null : values.checkOut, ...toPartyBody(partyState.party), ...partyState.welcomeBody(), ...partyState.offersBody(), notes: values.notes.trim(), acceptsPrivacy: true,
         ...(partyState.toBodies(false).length > 0 ? { companions: partyState.toBodies(false) } : {}),
         ...(values.couponCode === '' ? {} : { couponCode: values.couponCode }),
       });
-      trackLead();
+      trackReservationRequest(marketing.eventId);
       setConfirmationCode(result.code);
       draft.clear();
     } catch (error: unknown) {

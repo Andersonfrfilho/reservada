@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { t } from '../../i18n/messages';
 import { useSite } from '../../context/SiteContext';
 import { useFabPeekSchedule } from '../hooks/useFabPeekSchedule';
+import { trackWhatsAppClick } from '../../lib/tracking';
 import { useWhatsAppUrl } from '../hooks/useWhatsAppUrl';
 import { BrandIcon } from '../../components/BrandIcon';
 import { FabPeek } from './FabPeek';
@@ -18,7 +19,7 @@ export function WhatsAppFab(): ReactNode {
   const isAutoPeeking = useFabPeekSchedule({ hasFigure: figureUrl !== undefined, isEnabled: isPeekEnabled });
   if (url === undefined) return null;
   return (
-    <a className="whatsapp-fab on-dark" href={url} target="_blank" rel="noreferrer" aria-label={t('offers.whatsAppFab')} data-testid="whatsapp-fab" data-peek={isAutoPeeking ? 'auto' : undefined}>
+    <a className="whatsapp-fab on-dark" href={url} onClick={trackWhatsAppClick} target="_blank" rel="noreferrer" aria-label={t('offers.whatsAppFab')} data-testid="whatsapp-fab" data-peek={isAutoPeeking ? 'auto' : undefined}>
       <FabPeek figureUrl={figureUrl} assistantName={site?.assistant?.name ?? ''} />
       <BrandIcon brand="whatsapp" className="icon-lg" />
       <span>WhatsApp</span>

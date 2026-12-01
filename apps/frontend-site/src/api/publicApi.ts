@@ -21,6 +21,8 @@ export const publicApi = {
     basePath().then((base) => request<CouponGrant>(`${base}/campaign/leads`, { method: 'POST', body })),
   validateCoupon: (code: string): Promise<CouponCheck> =>
     basePath().then((base) => request<CouponCheck>(`${base}/coupons/validate`, { method: 'POST', body: { code } })),
+  createAttribution: (body: Record<string, string | undefined>): Promise<{ readonly code: string }> =>
+    basePath().then((base) => request<{ code: string }>(`${base}/attributions`, { method: 'POST', body })),
   fetchShowcase: (): Promise<ShowcaseData> => basePath().then((base) => request<ShowcaseData>(`${base}/showcase`)),
   submitReservationRequest: (body: ReservationRequestBody): Promise<ReservationRequestResult> =>
     basePath().then((base) => request<ReservationRequestResult>(`${base}/reservation-requests`, { method: 'POST', body })),

@@ -121,6 +121,17 @@ describe('T3.3 site: notice script, social links, Pixel and Google', () => {
     expect(await publicSite()).toMatchObject({ googleTagId: 'G-ABCD1234', googleTagManagerId: '' });
   });
 
+  test('the Google Ads ID and per-event conversion labels are validated and exposed publicly', async () => {
+    const labels = { whatsapp_click: 'AbC-123_xyz', order_sent: '' };
+    expect((await saveSettings(siteSettings({ googleAdsId: ' aw-1234567890 ', googleAdsConversionLabels: labels }))).status).toBe(200);
+    expect(await publicSite()).toMatchObject({ googleAdsId: 'AW-1234567890', googleAdsConversionLabels: labels });
+    for (const invalid of [{ googleAdsId: 'AW-' }, { googleAdsId: 'G-ABCD1234' }, { googleAdsConversionLabels: { unknown_event: 'AbC-123_xyz' } }, { googleAdsConversionLabels: { whatsapp_click: '<b>' } }]) {
+      expect((await saveSettings(siteSettings(invalid))).status).toBe(400);
+    }
+    expect((await saveSettings(siteSettings())).status).toBe(200);
+    expect(await publicSite()).toMatchObject({ googleAdsId: '', googleAdsConversionLabels: {} });
+  });
+
   test('a disabled notice, one that has not started and one that has ended do not reach the public', async () => {
     await saveSettings(siteSettings({ announcement: { ...announcement, isEnabled: false } }));
     expect((await publicSite()).announcement).toBeNull();

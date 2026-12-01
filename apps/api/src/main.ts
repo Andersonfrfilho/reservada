@@ -135,6 +135,7 @@ if (isRunningBackground) {
   application.whatsapp.outbound.start();
   application.whatsapp.watchdog.start();
   application.mailJobs.start();
+  application.marketingConversions.start();
   // Sends the durable delivery queue and runs the module's schedules (one instance at a time, by advisory lock).
   application.notificationRuntime.start();
 }
@@ -150,6 +151,7 @@ async function shutdown(signal: string): Promise<void> {
   const forceExit = setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS);
   stopContentScheduler();
   application.mailJobs.stop();
+  application.marketingConversions.stop();
   await application.notificationRuntime.stop();
   application.whatsapp.worker.stop();
   application.whatsapp.outbound.stop();

@@ -32,6 +32,9 @@ const environmentSchema = z
     META_ACCESS_TOKEN: z.string().min(1).optional(),
     META_PHONE_NUMBER_ID: z.string().min(1).optional(),
     META_API_VERSION: z.string().default('v21.0'),
+    // Meta Conversions API (server-side Lead events). No token = the feature is off. Never logged; the pixel id comes from each company's site settings.
+    META_CONVERSIONS_API_TOKEN: z.string().min(1).optional(),
+    META_CONVERSIONS_TEST_EVENT_CODE: z.string().min(1).optional(),
     // Phone verification by outbound message (off unless set): an approved WhatsApp authentication template, or Twilio SMS. The default method stays the free inbound one.
     PHONE_VERIFICATION_TEMPLATE_NAME: z.string().min(1).optional(),
     PHONE_VERIFICATION_TEMPLATE_LANGUAGE: z.string().min(2).default('pt_BR'),

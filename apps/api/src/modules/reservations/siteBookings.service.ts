@@ -50,6 +50,9 @@ export type StayOrderParams = {
 
 export type SiteBookingResult = { readonly code: string; readonly status: string; readonly orderCode: string | null };
 
+// What the route needs after creating: the public result plus the ids marketing attaches to (never sent to the client).
+export type SiteBookingCreated = { readonly result: SiteBookingResult; readonly reservationId: string; readonly orderId: string | null };
+
 const NO_ITEMS_MESSAGE = 'Escolha ao menos um prato';
 
 // Table bookings and guest-area orders from the site: same validation the WhatsApp bot applies to its orders
@@ -63,7 +66,7 @@ export class SiteBookingsService {
     private readonly contactsRepository: ContactsRepository,
   ) {}
 
-  async createTableBooking(params: TableBookingParams): Promise<SiteBookingResult> {
+  async createTableBooking(params: TableBookingParams): Promise<SiteBookingCreated> {
     const { tenant, booking } = params;
     assertTableSlot({ tenant, date: booking.date, time: booking.time });
     const lines = await this.validateLines({ tenant, date: booking.date, time: booking.time, items: booking.items, isRequired: false });
@@ -92,10 +95,10 @@ export class SiteBookingsService {
       throw error;
     });
     await this.announce({ tenantId: tenant.id, reservation: created.reservation, orderId: created.orderId });
-    return { code: created.reservation.code, status: created.reservation.status, orderCode: created.orderCode };
+    return { result: { code: created.reservation.code, status: created.reservation.status, orderCode: created.orderCode }, reservationId: created.reservation.id, orderId: created.orderId ?? null };
   }
 
-  async createStayOrder(params: StayOrderParams): Promise<SiteBookingResult> {
+  async createStayOrder(params: StayOrderParams): Promise<SiteBookingCreated> {
     const { tenant, order } = params;
     const stay = (await this.reservationsService.listForGuest({ tenantId: tenant.id, guestAccountId: params.guestAccountId }))
       .find((row) => row.code === order.reservationCode && row.kind === 'lodging' && (row.status === 'pending' || row.status === 'confirmed'));
@@ -113,7 +116,7 @@ export class SiteBookingsService {
       });
     });
     await this.advanceOrdersService.announceCreated({ tenantId: tenant.id, orderId: created.id });
-    return { code: stay.code, status: stay.status, orderCode: created.code };
+    return { result: { code: stay.code, status: stay.status, orderCode: created.code }, reservationId: stay.id, orderId: created.id };
   }
 
   private async announce(params: { readonly tenantId: string; readonly reservation: ReservationView; readonly orderId: string | undefined }): Promise<void> {

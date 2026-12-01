@@ -126,6 +126,8 @@ export type SiteData = SitePresentation & {
   readonly metaPixelId: string | null;
   readonly googleTagId: string | null;
   readonly googleTagManagerId?: string | null;
+  readonly googleAdsId?: string | null;
+  readonly googleAdsConversionLabels?: Readonly<Record<string, string>>;
   readonly announcement: Announcement | null;
   readonly location: SiteLocation | null;
   readonly packages: { readonly lodging: readonly PublicPackage[]; readonly event: readonly PublicPackage[] };
@@ -231,6 +233,15 @@ export type RescheduleResult = {
   readonly state: RescheduleState;
 };
 
+// Added to every conversion request: the id shared with the browser pixel and, when the visitor accepted ads cookies, the consent flag and Meta's own cookies.
+export type MarketingFields = {
+  readonly marketingEventId?: string;
+  readonly attributionCode?: string;
+  readonly adsConsent?: true;
+  readonly metaBrowserId?: string;
+  readonly metaClickId?: string;
+};
+
 export type ReservationRequestBody = {
   readonly kind: ReservationKind;
   readonly packageId: string | null;
@@ -252,7 +263,7 @@ export type ReservationRequestBody = {
   readonly couponCode?: string;
   readonly billing?: CompanyBillingBody;
   readonly companions?: readonly GuestCompanionBody[];
-} & Partial<WelcomeBody>;
+} & Partial<WelcomeBody> & MarketingFields;
 
 // Nights held by confirmed reservations; `to` is exclusive (the check-out day, or the day after an event).
 export type BookedRange = { readonly from: string; readonly to: string };
@@ -345,7 +356,7 @@ export type TableBookingBody = {
   readonly acceptsPrivacy: true;
   readonly offersConsent?: boolean;
   readonly companions?: readonly GuestCompanionBody[];
-} & Partial<WelcomeBody>;
+} & Partial<WelcomeBody> & MarketingFields;
 
 export type StayOrderBody = {
   readonly reservationCode: string;
@@ -356,7 +367,7 @@ export type StayOrderBody = {
   readonly items: readonly OrderLineBody[];
   // Asked inline when a chosen dish has a minimum age; the server keeps it on the stay.
   readonly birthDate?: string;
-};
+} & MarketingFields;
 
 export type SiteBookingResult = { readonly code: string; readonly status: string; readonly orderCode: string | null };
 

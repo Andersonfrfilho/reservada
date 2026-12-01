@@ -6,6 +6,7 @@ import { users } from '@adatechnology/user-module/schema';
 import { and, asc, count, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
+import type { AttributionOrigin } from '@/modules/marketing/marketing.types';
 import { auditEvents, contacts, guestAccounts, reservationClaimTokens, reservations } from '@/infra/database/schema';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
@@ -103,6 +104,9 @@ export class ReservationsService {
   // Plugged by the application: tells the team a request arrived (after the commit, never inside it).
   onCreated?: (tenantId: string, view: ReservationView) => Promise<void>;
   // Plugged by the application: where the coupon a booking typed (or the automatic campaign) is resolved. Absent (demo data), no discount applies.
+  // Plugged by the application: the attribution of the WhatsApp conversation of this phone (last 30 days), for requests that did not carry a code.
+  describeOrigins?: (ids: readonly string[]) => Promise<Map<string, AttributionOrigin>>;
+  resolveAttributionId?: (params: { readonly tenantId: string; readonly phone: string }) => Promise<string | undefined>;
   campaigns?: Pick<CampaignSiteService, 'resolveCoupon' | 'findAutomatic' | 'redeemForBooking' | 'releaseBooking' | 'estimateBooking'>;
 
   constructor(
@@ -127,6 +131,7 @@ export class ReservationsService {
     const { packageName } = prepared;
     const contact = await this.contactsRepository.upsert({ executor, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
     const reservationId = randomUUID();
+    const attributionId = await this.resolveAttributionId?.({ tenantId: params.tenantId, phone: contact.phone });
   const { coupon, row } = await withCouponLock({ database: this.database, tenantId: params.tenantId, work: async () => {
     const coupon = await this.redeemCoupon({ tenantId: params.tenantId, input, requestType: params.requestType, prepared, reservationId, customerRef: contact.phone, guestAccountId: params.guestAccountId, executor });
     const discountedPriceCents = coupon?.discountedPriceCents ?? null;
@@ -143,7 +148,7 @@ export class ReservationsService {
           reservedTime: input.reservedTime ?? null, notes: input.notes.trim(),
           priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
           couponCode: coupon?.couponCode ?? null, couponDiscountPercent: coupon?.discountPercent ?? null, discountedPriceCents,
-          createdByStaffId: params.createdByStaffId ?? null, ...billingColumns(input.billing),
+          attributionId: attributionId ?? null, createdByStaffId: params.createdByStaffId ?? null, ...billingColumns(input.billing),
         }).returning();
         if (!inserted) throw new NotFoundError('Reserva');
         await insertCompanions({ executor: savepoint, tenantId: params.tenantId, reservationId: inserted.id, companions });
@@ -380,7 +385,9 @@ export class ReservationsService {
     const addonsByReservation = await listAddonsByReservation({ executor, reservationIds: params.rows.map((row) => row.id) });
     const companyRowIds = params.rows.filter((row) => row.billingKind === BILLING_KIND.COMPANY).map((row) => row.id);
     const documentsByReservation = await listMaskedDocumentsByReservation({ executor, reservationIds: companyRowIds });
+    const origins = await this.describeOrigins?.(params.rows.flatMap((row) => (row.attributionId ? [row.attributionId] : [])));
     return params.rows.map((row) => toReservationView({
+      origin: (row.attributionId ? origins?.get(row.attributionId) : undefined) ?? null,
       row, conversationId: row.contactId ? conversationByContact.get(row.contactId) ?? null : null, phoneFormatted: formatPhone(row.guestPhone),
       companionsCount: companionsByReservation.get(row.id) ?? 0, companionDocumentsMasked: documentsByReservation.get(row.id) ?? [], addons: addonsByReservation.get(row.id) ?? [],
     }));

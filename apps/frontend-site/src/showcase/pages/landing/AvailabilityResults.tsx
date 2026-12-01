@@ -12,7 +12,7 @@ import type { DateRange } from '../../hooks/dateRange.types';
 import { useStayCalendar } from '../../hooks/useStayCalendar';
 import type { Offer } from '../../offer.types';
 import { formatDayMonth, formatGuestsLabel, toIso } from '../../stayDates';
-import { CampaignOfferPrice } from '../../../campaign/CampaignOfferPrice';
+import { CampaignStayOffer } from '../../../campaign/CampaignStayOffer';
 import { priceStay } from './availabilityPricing';
 import { Price } from '../../components/Price';
 
@@ -69,7 +69,7 @@ export function AvailabilityResults({ offers, range, adults, childCount, occupie
               <PillList pills={offer.pills} maxVisible={MAX_CARD_PILLS} />
               <div className="offer-foot">
                 <p className="offer-price"><small>{pricing.caption}</small><strong>{pricing.cents === undefined ? pricing.value : <Price cents={pricing.cents} />}</strong><span>{pricing.note}</span></p>
-                {pricing.action === 'book' && <CampaignOfferPrice priceCents={offer.priceCents} />}
+                {pricing.action === 'book' && <CampaignStayOffer stayCents={pricing.cents} nights={pricing.nights} checkIn={checkIn} />}
                 <div className="offer-actions">
                   <button type="button" className="btn btn-primary btn-small" onClick={() => (pricing.action === 'book'
                     ? openBooking({ kind: 'lodging', packageId: offer.id, checkIn: toIso(checkIn), checkOut: toIso(checkOut), guests, adults, children: childCount })

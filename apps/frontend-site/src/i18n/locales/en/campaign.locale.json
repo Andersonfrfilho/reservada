@@ -50,5 +50,12 @@
     "consent": "I agree to receive the coupon and to have my data used only for this campaign and to contact me (LGPD, the Brazilian data protection law)",
     "sending": "Sending…",
     "submit": "Get my coupon"
+  },
+  "stay": {
+    "dates": "{from} → {to}",
+    "nights": "{nights, plural, one {# night} other {# nights}}",
+    "fullPrice": "Price without discount: {price}",
+    "fromPrefix": "from",
+    "save": "You save {amount}"
   }
 }

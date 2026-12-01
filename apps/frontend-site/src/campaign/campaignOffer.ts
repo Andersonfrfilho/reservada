@@ -32,3 +32,12 @@ export function buildCampaignOfferLine(params: { readonly campaign: PublicCampai
     condition: t(campaign.isAutomatic ? 'campaign.offer.automatic' : 'campaign.offer.withCoupon'),
   };
 }
+
+export type CampaignStayOffer = CampaignOfferLine & { readonly title: string; readonly savedCents: number };
+
+// The campaign over the price of the dates the visitor picked (3 nights from Thursday: R$ 6.750 → R$ 5.400), never the package list price.
+export function buildCampaignStayOffer(params: { readonly campaign: PublicCampaign | undefined; readonly stayCents: number | undefined }): CampaignStayOffer | undefined {
+  const line = buildCampaignOfferLine({ campaign: params.campaign, priceCents: params.stayCents });
+  if (line === undefined || params.campaign === undefined) return undefined;
+  return { ...line, title: params.campaign.title, savedCents: line.fromCents - line.toCents };
+}

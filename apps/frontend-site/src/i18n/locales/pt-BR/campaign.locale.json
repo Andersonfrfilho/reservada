@@ -50,5 +50,12 @@
     "consent": "Aceito receber o cupom e que meus dados sejam usados só para esta campanha e para falar com você (LGPD)",
     "sending": "Enviando…",
     "submit": "Quero meu cupom"
+  },
+  "stay": {
+    "dates": "{from} → {to}",
+    "nights": "{nights, plural, one {# diária} other {# diárias}}",
+    "fullPrice": "Valor sem desconto: {price}",
+    "fromPrefix": "a partir de",
+    "save": "Você economiza {amount}"
   }
 }

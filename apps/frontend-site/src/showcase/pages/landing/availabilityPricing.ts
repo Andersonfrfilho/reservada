@@ -14,6 +14,8 @@ export type StayPricing = {
   readonly caption: string;
   readonly value: string;
   readonly cents?: number;
+  // Set when `cents` is the whole stay (not a "from" price): how many nights it covers.
+  readonly nights?: number;
   readonly note: string;
   readonly action: 'book' | 'quote';
 };
@@ -46,8 +48,8 @@ export function priceStay(params: { readonly offer: Offer; readonly checkIn: Dat
   if (baseNights !== null && offer.priceCents !== undefined) {
     // A season can lengthen the fixed stay (arrive Wednesday, leave Sunday): the package price goes pro rata per night.
     const nights = resolveOfferStay({ offer, calendar, date: checkIn })?.rules.nights ?? baseNights;
-    if (nights !== baseNights) return { caption: t('landing.pricing.stayOfNights', { nights }), value: formatBrl(Math.round((offer.priceCents * nights) / baseNights)), cents: Math.round((offer.priceCents * nights) / baseNights), note: t('landing.pricing.finalConfirmed'), action: 'book' };
-    return { caption: t('landing.pricing.package'), value: formatBrl(offer.priceCents), cents: offer.priceCents, note: offer.prices[0]?.note ?? '', action: 'book' };
+    if (nights !== baseNights) return { caption: t('landing.pricing.stayOfNights', { nights }), value: formatBrl(Math.round((offer.priceCents * nights) / baseNights)), cents: Math.round((offer.priceCents * nights) / baseNights), nights, note: t('landing.pricing.finalConfirmed'), action: 'book' };
+    return { caption: t('landing.pricing.package'), value: formatBrl(offer.priceCents), cents: offer.priceCents, nights: baseNights, note: offer.prices[0]?.note ?? '', action: 'book' };
   }
   const nights = diffInDays(checkIn, checkOut);
   const listPrice = offer.priceCents;
@@ -56,7 +58,7 @@ export function priceStay(params: { readonly offer: Offer; readonly checkIn: Dat
   }
   const isWeekendPackage = checkIn.getDay() === FRIDAY && nights === WEEKEND_PACKAGE_NIGHTS;
   if (isWeekendPackage && listPrice !== undefined) {
-    return { caption: t('landing.pricing.weekendPackage'), value: formatBrl(listPrice), cents: listPrice, note: offer.prices[0]?.note ?? '', action: 'book' };
+    return { caption: t('landing.pricing.weekendPackage'), value: formatBrl(listPrice), cents: listPrice, nights: WEEKEND_PACKAGE_NIGHTS, note: offer.prices[0]?.note ?? '', action: 'book' };
   }
   return { caption: t('landing.pricing.forTheseDates'), value: t('landing.pricing.onRequest'), note: t('landing.pricing.soldAsWeekend'), action: 'quote' };
 }

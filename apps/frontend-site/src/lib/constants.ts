@@ -4,6 +4,7 @@ import { LOCALE_BASENAME, SITE_ROOT_PATH } from '../i18n/currentLocale';
 export const ADA_WEBSITE_URL = 'https://adatechnology.com.br';
 export const DEFAULT_SITE_NAME = 'Reservada';
 export const COOKIE_CONSENT_STORAGE_KEY = 'reservada:cookie-consent';
+export const COOKIE_CONSENT_CHANGED_EVENT = 'reservada:cookie-consent-changed';
 export const ANNOUNCEMENT_STORAGE_PREFIX = 'reservada:announcement:';
 export const ANNOUNCEMENT_FALLBACK_CONDITIONS = 'Condições completas em breve';
 

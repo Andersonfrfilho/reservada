@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
-import { ATTRIBUTION_STORAGE_KEY, captureAttribution, parseAttributionParams, readCapturedAttribution } from './attribution';
+import { ATTRIBUTION_STORAGE_KEY, captureAttribution, parseAttributionParams, readCapturedAttribution, restrictToConsent } from './attribution';
 
 const store = new Map<string, string>();
 
@@ -39,5 +39,21 @@ describe('attribution capture', () => {
     captureAttribution({ search: '?utm_source=google', pathname: '/outra' });
     expect(readCapturedAttribution()).toEqual({ utm_source: 'meta', fbclid: 'AAA', landingPath: '/' });
     expect(store.has(ATTRIBUTION_STORAGE_KEY)).toBe(true);
+  });
+});
+
+describe('consent gate', () => {
+  const captured = { utm_source: 'google', gclid: 'Cj0K', fbclid: 'AAA', landingPath: '/' };
+
+  test('without consent only utm_* and the landing path remain', () => {
+    expect(restrictToConsent({ captured, hasConsent: false })).toEqual({ utm_source: 'google', landingPath: '/' });
+  });
+
+  test('without consent and without utm_* nothing remains', () => {
+    expect(restrictToConsent({ captured: { gclid: 'x', landingPath: '/' }, hasConsent: false })).toBeUndefined();
+  });
+
+  test('with consent everything is kept', () => {
+    expect(restrictToConsent({ captured, hasConsent: true })).toEqual(captured);
   });
 });

@@ -155,6 +155,7 @@ import { TenantsService, type Tenant } from '@/modules/tenants/tenants.service';
 import type { SiteBootstrap } from '@/infra/http/siteBootstrap';
 import { buildConversationsRoutes } from '@/modules/whatsapp/conversations.routes';
 import { buildPackageOfferRoutes } from '@/modules/whatsapp/packageOffer/packageOffer.routes';
+import { createApprovedTemplatesSource } from '@/modules/whatsapp/templates/approvedTemplates';
 import { PackageOfferService } from '@/modules/whatsapp/packageOffer/packageOffer.service';
 import { ConversationsService } from '@/modules/whatsapp/conversations.service';
 import { createBotFlowsEnsurer, syncFaqRoutes } from '@/modules/whatsapp/starterFlows';
@@ -399,7 +400,10 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildWhatsAppConnectionRoutes({ environment, database, whatsapp }),
     ...buildAvailabilityRoutes({ reservationsService, tenantsService }),
     ...buildDashboardRoutes({ dashboardService: new DashboardService(database, { packages: packagesService, reservations: reservationsService, conversations: conversationsService }), tenantsService, now: params.now }),
-    ...buildReservationsRoutes({ reservationsService, conversationsService, tenantsService, botTexts }),
+    ...buildReservationsRoutes({
+      reservationsService, conversationsService, tenantsService, botTexts,
+      approvedTemplates: createApprovedTemplatesSource({ wabaId: environment.META_WABA_ID, accessToken: environment.META_ACCESS_TOKEN, apiVersion: environment.META_API_VERSION }),
+    }),
     ...buildReservationCompanionsRoutes({ companionsService }),
     ...buildBirthdaySuggestionsRoutes({ tenantsService }),
     ...buildSuggestionsRoutes({ suggestions }),

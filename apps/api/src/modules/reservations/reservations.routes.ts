@@ -12,6 +12,7 @@ import { normalizePersonName } from '@adatechnology/document-intake';
 import { withDateRange } from '@/shared/time/dateRangeQuery';
 import { describeIsoDate } from '@/shared/time/dates';
 import { ValidationError } from '@/shared/errors/AppError';
+import type { ApprovedTemplatesSource } from '@/modules/whatsapp/templates/approvedTemplates';
 import { RESERVATION_TEMPLATES, templateOptionsFor } from '@/modules/whatsapp/templates/reservationTemplates';
 
 import { resolveParty } from '@/shared/booking/party';
@@ -80,6 +81,7 @@ export type ReservationsRoutesDependencies = {
   readonly conversationsService: ConversationsService;
   readonly tenantsService: TenantsService;
   readonly botTexts: BotTextRenderer;
+  readonly approvedTemplates?: ApprovedTemplatesSource;
 };
 
 export function buildReservationsRoutes(dependencies: ReservationsRoutesDependencies): RouteDefinition[] {
@@ -158,7 +160,9 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
       summary: 'Modelos do WhatsApp para falar com o hóspede com a janela de 24 h fechada (prévia com os dados da reserva)',
       handler: async (context) => {
         const reservation = await reservationsService.findById({ tenantId: actorOf(context).tenantId, reservationId: reservationId(context.params) });
-        return { data: templateOptionsFor({ guestName: reservation.guestName, code: reservation.code, status: reservation.status, checkIn: reservation.checkIn, checkOut: reservation.checkOut }) };
+        const approved = await dependencies.approvedTemplates?.approvedNames();
+        return { data: templateOptionsFor({ guestName: reservation.guestName, code: reservation.code, status: reservation.status, checkIn: reservation.checkIn, checkOut: reservation.checkOut })
+          .filter((option) => approved === undefined || approved.has(option.name)) };
       },
     }),
     defineRoute({

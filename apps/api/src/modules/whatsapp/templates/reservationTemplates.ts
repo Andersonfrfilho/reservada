@@ -28,6 +28,36 @@ export const RESERVATION_TEMPLATES: readonly ReservationTemplate[] = [
     parametersOf: (subject) => (subject.checkOut && subject.status === 'pending'
       ? [firstName(subject.guestName), subject.code, describeIsoDate(subject.checkIn), describeIsoDate(subject.checkOut)] : undefined),
   },
+  {
+    name: 'reserva_confirmada',
+    label: 'Reserva confirmada',
+    languageCode: 'pt_BR',
+    body: 'Oi, {{1}}! Sua reserva *{{2}}* para {{3}} a {{4}} está confirmada ✅ Qualquer dúvida, é só responder esta mensagem.',
+    parametersOf: (subject) => (subject.checkOut && subject.status === 'confirmed'
+      ? [firstName(subject.guestName), subject.code, describeIsoDate(subject.checkIn), describeIsoDate(subject.checkOut)] : undefined),
+  },
+  {
+    name: 'reserva_data_indisponivel',
+    label: 'Datas indisponíveis',
+    languageCode: 'pt_BR',
+    body: 'Oi, {{1}}! As datas {{2}} a {{3}} do seu pedido *{{4}}* não estão disponíveis. Responda esta mensagem que te ajudamos a encontrar outra data.',
+    parametersOf: (subject) => (subject.checkOut && subject.status === 'refused'
+      ? [firstName(subject.guestName), describeIsoDate(subject.checkIn), describeIsoDate(subject.checkOut), subject.code] : undefined),
+  },
+  {
+    name: 'atendimento_pendente',
+    label: 'Pedido em aberto (retomar o atendimento)',
+    languageCode: 'pt_BR',
+    body: 'Oi, {{1}}! Seu pedido *{{2}}* ainda está em aberto com a gente. Responda esta mensagem para continuarmos o atendimento.',
+    parametersOf: (subject) => (subject.status === 'pending' ? [firstName(subject.guestName), subject.code] : undefined),
+  },
+  {
+    name: 'lembrete_chegada',
+    label: 'Lembrete da chegada',
+    languageCode: 'pt_BR',
+    body: 'Oi, {{1}}! Sua estadia começa em {{2}} 🌿 Se precisar de algo antes da chegada, é só responder esta mensagem.',
+    parametersOf: (subject) => (subject.checkOut && subject.status === 'confirmed' ? [firstName(subject.guestName), describeIsoDate(subject.checkIn)] : undefined),
+  },
 ];
 
 export function fillTemplate(params: { readonly body: string; readonly parameters: readonly string[] }): string {

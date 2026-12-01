@@ -4,6 +4,7 @@ import { and, eq } from 'drizzle-orm';
 
 import { database } from '@/infra/database/connection';
 import { auditEvents } from '@/infra/database/schema';
+import { createApprovedTemplatesSource } from '@/modules/whatsapp/templates/approvedTemplates';
 import { fillTemplate, templateOptionsFor } from '@/modules/whatsapp/templates/reservationTemplates';
 
 import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
@@ -20,19 +21,24 @@ afterAll(async () => { await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);
 
 describe('WhatsApp templates for a guest outside the 24 h window', () => {
   test('the stay template is filled with the first name, the code and both dates', () => {
-    const [option] = templateOptionsFor({ guestName: 'Maria Exemplo', code: 'RES-TESTE1', status: 'pending', checkIn: '2027-02-05', checkOut: '2027-02-07' });
+    const pending = templateOptionsFor({ guestName: 'Maria Exemplo', code: 'RES-TESTE1', status: 'pending', checkIn: '2027-02-05', checkOut: '2027-02-07' });
+    expect(pending.map((option) => option.name)).toEqual(['reserva_recebida', 'atendimento_pendente']);
+    const [option] = pending;
     expect(option?.name).toBe('reserva_recebida');
     expect(option?.preview).toStartWith('Oi, Maria! Recebemos seu pedido de reserva *RES-TESTE1* para 05/02/2027');
     expect(option?.preview).not.toContain('{{');
-    expect(templateOptionsFor({ guestName: 'Ana', code: 'RES-1', status: 'pending', checkIn: '2027-02-05', checkOut: null })).toEqual([]);
-    expect(templateOptionsFor({ guestName: 'Ana', code: 'RES-1', status: 'cancelled', checkIn: '2027-02-05', checkOut: '2027-02-07' })).toEqual([]);
+    const names = (status: string, checkOut: string | null = '2027-02-07'): string[] => templateOptionsFor({ guestName: 'Ana', code: 'RES-1', status, checkIn: '2027-02-05', checkOut }).map((item) => item.name);
+    expect(names('pending', null)).toEqual(['atendimento_pendente']);
+    expect(names('confirmed')).toEqual(['reserva_confirmada', 'lembrete_chegada']);
+    expect(names('refused')).toEqual(['reserva_data_indisponivel']);
+    expect(names('cancelled')).toEqual([]);
     expect(fillTemplate({ body: '{{1}} e {{2}}', parameters: ['a'] })).toBe('a e {{2}}');
   });
 
   test('the team sends it by hand: one call to Meta with the template and its parameters, audited with the name only', async () => {
     const created = dataOf<{ id: string; code: string }>((await context.request({ method: 'POST', path: '/v1/reservations', token: ownerToken, body: STAY })).body);
     const options = dataOf<{ name: string; preview: string }[]>((await context.request({ method: 'GET', path: `/v1/reservations/${created.id}/reply-templates`, token: ownerToken })).body);
-    expect(options.map((option) => option.name)).toEqual(['reserva_recebida']);
+    expect(options.map((option) => option.name)).toEqual(['reserva_recebida', 'atendimento_pendente']);
     const before = context.graphRequests.length;
     const sent = await context.request({ method: 'POST', path: `/v1/reservations/${created.id}/reply-template`, token: ownerToken, body: { templateName: 'reserva_recebida' } });
     expect(sent.status).toBe(200);
@@ -47,5 +53,22 @@ describe('WhatsApp templates for a guest outside the 24 h window', () => {
     const refused = await context.request({ method: 'POST', path: `/v1/reservations/${created.id}/reply-template`, token: ownerToken, body: { templateName: 'promocao' } });
     expect(refused.status).toBe(400);
     expect(context.graphRequests.length).toBe(before);
+  });
+
+  test('only the names Meta approved count, read once per ten minutes; without the account or with Meta down it is unknown', async () => {
+    let calls = 0;
+    const fetcher = (async () => {
+      calls += 1;
+      return new Response(JSON.stringify({ data: [
+        { name: 'reserva_recebida', status: 'APPROVED', language: 'pt_BR' }, { name: 'reserva_confirmada', status: 'PENDING', language: 'pt_BR' },
+      ] }));
+    }) as unknown as typeof fetch;
+    const source = createApprovedTemplatesSource({ wabaId: '123456789', accessToken: 'token', apiVersion: 'v21.0', fetcher });
+    expect([...(await source.approvedNames() ?? [])]).toEqual(['reserva_recebida']);
+    await source.approvedNames();
+    expect(calls).toBe(1);
+    expect(await createApprovedTemplatesSource({ wabaId: undefined, accessToken: 'token', apiVersion: 'v21.0', fetcher }).approvedNames()).toBeUndefined();
+    const down = (async () => new Response('', { status: 500 })) as unknown as typeof fetch;
+    expect(await createApprovedTemplatesSource({ wabaId: '123456789', accessToken: 'token', apiVersion: 'v21.0', fetcher: down }).approvedNames()).toBeUndefined();
   });
 });

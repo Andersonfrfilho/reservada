@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { CURRENT_LOCALE } from './i18n/currentLocale';
 import { loadMessages } from './i18n/loadMessages';
+import { captureAttribution } from './lib/attribution';
 import { captureClaimToken } from './lib/claimToken';
 import { initBrowserErrorTracking } from './lib/errorTracking';
 import { loadExchangeRates } from './lib/exchangeRates';
@@ -40,6 +41,8 @@ import './styles/showcase/account.css';
 import './styles/locale.css';
 
 captureClaimToken();
+// Before the first render: child effects (the WhatsApp links asking for the code) run before any parent effect.
+captureAttribution({ search: window.location.search, pathname: window.location.pathname });
 
 // A rebuild replaces the hashed chunks: a tab opened before it reloads once instead of rendering a blank screen.
 const CHUNK_RELOAD_KEY = 'chunk-reload-at';

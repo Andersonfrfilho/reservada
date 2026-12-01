@@ -4,7 +4,6 @@ import { useLocation } from 'react-router-dom';
 
 import { useSite } from '../context/SiteContext';
 import { useCookieConsent } from '../hooks/useCookieConsent';
-import { captureAttribution } from '../lib/attribution';
 import { isAnnouncementDismissed } from '../lib/announcementDismissal';
 import { loadTrackers, trackPageView } from '../lib/tracking';
 import { isTrackingAllowed } from '../lib/trackingConsent';
@@ -19,10 +18,6 @@ export function SiteOverlays(): ReactNode {
   const site = state.status === 'ready' ? state.site : undefined;
 
   const { pathname } = useLocation();
-
-  useEffect(() => {
-    captureAttribution({ search: window.location.search, pathname: window.location.pathname });
-  }, []);
 
   useEffect(() => {
     if (isTrackingAllowed(consent) && site !== undefined) {

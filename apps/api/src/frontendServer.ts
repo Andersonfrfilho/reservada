@@ -125,7 +125,7 @@ async function handle(request: Request): Promise<Response> {
 async function route(request: Request): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === '/health') return Response.json({ data: { status: 'ok' } });
-  const wwwRedirect = isPanel ? undefined : redirectWwwHost(request);
+  const wwwRedirect = redirectWwwHost(request);
   if (wwwRedirect) return wwwRedirect;
   // The panel is never a search result, in any environment.
   if (isPanel && url.pathname === ROBOTS_TXT_PATH) return serveRobotsTxt({ isIndexable: false });

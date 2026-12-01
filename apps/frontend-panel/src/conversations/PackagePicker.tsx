@@ -37,6 +37,7 @@ export function PackagePicker({ packages, selectedIds, onChange }: PackagePicker
       </label>
       <div className="package-picker-actions">
         <span>{selectedIds.length === 1 ? '1 escolhido' : `${selectedIds.length} escolhidos`}</span>
+        <button type="button" className="btn btn-secondary btn-small" onClick={() => onChange([...new Set([...selectedIds, ...visible.map((item) => item.id)])])}>{query.trim() ? 'Marcar os da busca' : 'Marcar todos'}</button>
         <button type="button" className="btn btn-secondary btn-small" onClick={() => onChange(fittingIds)}>Só os que cabem</button>
         <button type="button" className="btn btn-secondary btn-small" onClick={() => onChange([])}>Limpar</button>
       </div>

@@ -9,6 +9,7 @@ export * from './company';
 export * from './contacts';
 export * from './dataDeletionRequests';
 export * from './mail';
+export * from './marketing';
 export * from './mediaVersions';
 export * from './reservationAddons';
 export * from './reservationCompanions';

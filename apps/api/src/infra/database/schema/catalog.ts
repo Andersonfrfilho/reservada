@@ -47,6 +47,7 @@ export const advanceOrders = pgTable(
     // `whatsapp` (the bot) or `site` (table booking / guest area); a site order may hang from a reservation.
     channel: varchar('channel', { length: 20 }).notNull().default('whatsapp'),
     reservationId: uuid('reservation_id').references(() => reservations.id),
+    attributionId: uuid('attribution_id'),
     totalCents: integer('total_cents').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

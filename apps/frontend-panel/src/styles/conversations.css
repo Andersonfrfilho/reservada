@@ -83,3 +83,18 @@
 .reservada-conversations :has(> textarea) > textarea { border-color: transparent; background: transparent; }
 .reservada-conversations textarea:focus-visible { outline: none; box-shadow: none; }
 .reservada-conversations :has(> textarea:focus-visible) { box-shadow: 0 0 0 3px var(--teal-tint); }
+
+/* Notebook screens (768 px tall and less): the reply field never leaves the screen. The pane scrolls as a whole, the
+   conversation keeps a usable height and the composer sticks to the bottom of the pane. */
+.reservada-conversations .cv-workspace-pane { overflow-y: auto; overscroll-behavior: contain; }
+.reservada-conversations .cv-workspace-pane > * { flex-shrink: 0; }
+.reservada-conversations .cv-workspace-pane > .cv-workspace-transcript { flex: 1 0 240px; min-height: 240px; }
+.reservada-conversations .cv-workspace-pane > :last-child:not(.cv-workspace-transcript) { position: sticky; bottom: 0; z-index: 2; }
+@media (max-height: 820px) {
+  .reservada-conversations .reservada-summary .max-h-64 { max-height: 132px; }
+}
+/* Browser zoom on a notebook: the workspace fits the window and the conversation gives way first, so the reply field stays on screen. */
+@media (max-height: 580px) {
+  .reservada-conversations { min-height: 0; }
+  .reservada-conversations .cv-workspace-pane > .cv-workspace-transcript { flex-basis: 140px; min-height: 140px; }
+}

@@ -18,6 +18,14 @@ regras do cardápio, datas bloqueadas — ficam **fora do repositório**, em
 - [ ] `frontend-site` e `frontend-panel` quando mexer em front ou em `frontendServer.ts`.
 - [ ] Todos os serviços em `SUCCESS` e `/v1/health` com `status: ok`.
 
+## Testes obrigatórios antes de levar à produção
+
+- [ ] Painel em tamanho de notebook: `node scripts/e2e/conversationLayoutChecks.mjs` contra o staging (1366×625, 1280×600,
+      1093×520 = navegador em 125%). A conversa aparece e o campo de resposta fica visível sem rolar a página.
+- [ ] Toda tela do painel mexida aberta também em 1366×625 (notebook com a barra do navegador e a do Windows), não só em tela grande.
+- [ ] Resumo da conversa no painel com todos os dados que o robô coletou: tipo, **pacote/produto escolhido**, datas, adultos,
+      crianças, nome, e-mail e observação. Conferido numa conversa de teste feita até o fim no simulador do staging.
+
 ## Dados do cliente (o que não viaja com o código)
 
 - [ ] Configurações do site (`site_settings`): WhatsApp, redes sociais, plantão, avisos, horários, temporadas, datas bloqueadas.

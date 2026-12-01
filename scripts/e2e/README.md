@@ -24,3 +24,8 @@ Limitadores de taxa: a API recusa o 6º pedido de reserva em 10 min por IP (`req
 roteiro mais de 4 vezes seguidas em 10 min faz o passo "c" estourar o tempo (a API devolve 429). Reinicie a API para zerar.
 
 `brandChecks` e `photoChecks` apagam a marca e as fotos da empresa; o roteiro guarda as imagens antes (`companyMediaBackup.mjs`) e as restaura no fim, mesmo em caso de falha.
+
+Tela de conversa em notebook (`conversationLayoutChecks.mjs`): abre uma conversa em 1366×625, 1280×600, 1366×768, 1920×950 e
+1093×520 (notebook com o navegador em 125%) e falha se a conversa tiver menos de 140 px ou se o campo de resposta (ou o aviso da
+janela de 24 h) ficar fora da tela. `CONVERSATION_ID` = uma conversa com a janela aberta, para medir o campo de resposta de verdade.
+Só lê a tela; não grava nada.

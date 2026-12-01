@@ -13,7 +13,9 @@ import { readNumber, readText } from '../flows/flowContext';
 import { fitsRequest, isPackageFree } from '../flows/packageFit';
 import { buildPackageOfferText, type OfferedPackage, type OfferRequest } from './packageOfferText';
 
-export type PackageOfferView = { readonly text: string; readonly packages: readonly OfferedPackage[]; readonly request: OfferRequest };
+// Every active package of the kind, the ones that take the group on the dates first (`fits`); the text holds only the selected ones.
+export type OfferCandidate = OfferedPackage & { readonly fits: boolean };
+export type PackageOfferView = { readonly text: string; readonly packages: readonly OfferCandidate[]; readonly selectedIds: readonly string[]; readonly request: OfferRequest };
 
 type Context = Record<string, unknown>;
 
@@ -54,7 +56,7 @@ function estimateOf(params: { readonly item: PackageView; readonly request: Offe
 export class PackageOfferService {
   constructor(private readonly dependencies: PackageOfferServiceDependencies) {}
 
-  async build(params: { readonly tenantId: string; readonly conversationId: string }): Promise<PackageOfferView> {
+  async build(params: { readonly tenantId: string; readonly conversationId: string; readonly packageIds?: readonly string[] | undefined }): Promise<PackageOfferView> {
     const { database, packagesService, reservationsService } = this.dependencies;
     const context = await this.dependencies.conversationsService.context(params);
     const category: PackageCategory = context['reservationKind'] === 'event' ? 'event' : 'lodging';
@@ -65,15 +67,19 @@ export class PackageOfferService {
       packagesService.list({ tenantId: params.tenantId, onlyActive: true, category }),
       loadStayCalendar({ executor: database, tenantId: params.tenantId }),
     ]);
-    const fitting = items.filter((item) => fitsRequest({ item, guests, checkIn: request.checkIn, checkOut: request.checkOut, calendar }));
-    const free = request.checkIn
-      ? await Promise.all(fitting.map((item) => isPackageFree({ reservationsService, tenantId: params.tenantId, item, checkIn: request.checkIn ?? '', checkOut: request.checkOut, calendar })))
-      : fitting.map(() => true);
-    const packages = fitting.filter((_item, index) => free[index]).map((item) => ({
+    const fitsRules = items.map((item) => fitsRequest({ item, guests, checkIn: request.checkIn, checkOut: request.checkOut, calendar }));
+    const free = await Promise.all(items.map((item, index) => (request.checkIn && fitsRules[index]
+      ? isPackageFree({ reservationsService, tenantId: params.tenantId, item, checkIn: request.checkIn, checkOut: request.checkOut, calendar })
+      : Promise.resolve(fitsRules[index] === true))));
+    const candidates = items.map((item, index): OfferCandidate => ({
       id: item.id, name: item.name, url: new URL(`detalhe?id=${encodeURIComponent(item.id)}`, this.dependencies.siteUrl).toString(),
-      estimateCents: estimateOf({ item, request, party, calendar }),
+      estimateCents: free[index] ? estimateOf({ item, request, party, calendar }) : undefined,
       fromCents: lowestPriceCents({ pricing: item.details.pricing, basePriceCents: item.priceCents }),
+      fits: free[index] === true,
     }));
-    return { request, packages, text: buildPackageOfferText({ request, packages }) };
+    const packages = [...candidates.filter((item) => item.fits), ...candidates.filter((item) => !item.fits)];
+    const wanted = params.packageIds ? new Set(params.packageIds) : undefined;
+    const selected = packages.filter((item) => (wanted ? wanted.has(item.id) : item.fits));
+    return { request, packages, selectedIds: selected.map((item) => item.id), text: buildPackageOfferText({ request, packages: selected }) };
   }
 }

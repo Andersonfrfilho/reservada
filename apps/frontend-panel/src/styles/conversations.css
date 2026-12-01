@@ -152,3 +152,14 @@
 @media (max-height: 680px) {
   .reservada-conversations .cv-workspace-header { display: none; }
 }
+
+/* "Enviar pacotes ao cliente": search, tick the packages, the message follows. */
+.package-offer { display: grid; gap: 10px; }
+.package-offer .field { margin-bottom: 0; }
+.package-picker { display: grid; gap: 8px; }
+.package-picker-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 0.88rem; }
+.package-picker-actions > span { margin-right: auto; font-weight: 600; }
+.package-picker-list { display: grid; gap: 2px; max-height: 260px; overflow-y: auto; border: 1.5px solid var(--line); border-radius: 12px; }
+.package-picker-option { justify-content: flex-start; }
+.package-picker-name { display: grid; flex: 1; min-width: 0; }
+.package-picker-name small { color: var(--ink-soft); font-weight: 400; }

@@ -38,12 +38,21 @@ afterAll(async () => { await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);
 describe('package offer for a guest who did not pick one', () => {
   test('lists only the packages that take the group, each with its link', async () => {
     const offer = await offerFor({ reservationKind: 'lodging', adults: 4, children: 1 }).build({ tenantId, conversationId: 'x' });
-    const ids = offer.packages.map((item) => item.id);
-    expect(ids).toContain(largeId);
-    expect(ids).not.toContain(smallId);
+    expect(offer.selectedIds).toContain(largeId);
+    expect(offer.selectedIds).not.toContain(smallId);
+    expect(offer.packages.find((item) => item.id === smallId)?.fits).toBe(false);
+    expect(offer.packages.findIndex((item) => item.id === largeId)).toBeLessThan(offer.packages.findIndex((item) => item.id === smallId));
+    expect(offer.text).not.toContain('Chalé pequeno da oferta');
     expect(offer.text).toContain('*Casa grande da oferta*');
     expect(offer.text).toContain(`https://site.exemplo.test/detalhe?id=${largeId}`);
     expect(offer.text).toContain('4 adultos · 1 criança');
+  });
+
+  test('the team picks the packages: the message holds exactly those, even one that does not fit', async () => {
+    const offer = await offerFor({ reservationKind: 'lodging', adults: 4 }).build({ tenantId, conversationId: 'x', packageIds: [smallId] });
+    expect(offer.selectedIds).toEqual([smallId]);
+    expect(offer.text).toContain('*Chalé pequeno da oferta*');
+    expect(offer.text).not.toContain('Casa grande da oferta');
   });
 
   test('the message names the dates, the nights and the price, and closes with a single question', () => {

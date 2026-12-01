@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { and, eq } from 'drizzle-orm';
+import { messages, sessions } from '@adatechnology/meta-whatsapp-module';
+import { and, desc, eq } from 'drizzle-orm';
 
 import { database } from '@/infra/database/connection';
 import { auditEvents } from '@/infra/database/schema';
@@ -43,6 +44,10 @@ describe('WhatsApp templates for a guest outside the 24 h window', () => {
     const sent = await context.request({ method: 'POST', path: `/v1/reservations/${created.id}/reply-template`, token: ownerToken, body: { templateName: 'reserva_recebida' } });
     expect(sent.status).toBe(200);
     expect(context.graphRequests.length).toBe(before + 1);
+    const [stored] = await database.select({ content: messages.content }).from(messages).orderBy(desc(messages.createdAt)).limit(1);
+    expect(stored?.content).toStartWith('Oi, Maria! Recebemos seu pedido de reserva');
+    const [session] = await database.select({ mode: sessions.mode }).from(sessions).where(eq(sessions.whatsappNumber, '5511988880300'));
+    expect(session?.mode).toBe('human');
     const [audit] = await database.select().from(auditEvents).where(and(eq(auditEvents.action, 'conversation.template_sent'), eq(auditEvents.targetId, created.id)));
     expect(audit?.metadata).toEqual({ templateName: 'reserva_recebida' });
   });

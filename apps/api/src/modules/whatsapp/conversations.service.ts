@@ -69,8 +69,9 @@ export class ConversationsService {
   }
 
   async context(params: TenantConversation): Promise<Record<string, unknown>> {
-    const context = toVisibleContext((await this.findSession(params)).context);
-    return withSummaryDetails({ database: this.dependencies.database, tenantId: params.tenantId, context });
+    const session = await this.findSession(params);
+    const context = toVisibleContext(session.context);
+    return withSummaryDetails({ database: this.dependencies.database, tenantId: params.tenantId, context, whatsappNumber: session.whatsappNumber });
   }
 
   // Newest page first, returned in chronological order (the module's listByConversation returns the oldest N).
@@ -136,18 +137,30 @@ export class ConversationsService {
   // An approved WhatsApp template to a contact whose 24 h window is closed: only ever a staff action, charged by Meta.
   async sendTemplateToContact(params: ActorParams & {
     readonly phone: string; readonly templateName: string; readonly languageCode: string; readonly bodyParameters: readonly string[];
+    readonly renderedBody: string;
     readonly audit: { readonly targetKind: string; readonly targetId: string };
   }): Promise<{ conversationId: string | null }> {
-    const session = await this.sessionForPhone({ tenantId: params.tenantId, phone: params.phone });
-    const whatsappNumber = session?.whatsappNumber ?? params.phone.replace(/\D/g, '');
-    await this.module.conversations.send.sendTemplate({
+    const existing = await this.sessionForPhone({ tenantId: params.tenantId, phone: params.phone });
+    const whatsappNumber = existing?.whatsappNumber ?? params.phone.replace(/\D/g, '');
+    const row = await this.module.conversations.send.sendTemplate({
       companyId: params.tenantId, whatsappNumber, templateName: params.templateName, languageCode: params.languageCode,
       bodyParameters: [...params.bodyParameters], sender: 'agent', agentUserId: params.actorId, startState: 'start',
+    });
+    // The transcript shows what the guest read, not the template name (meta-whatsapp-module stores the name until `renderedBody` ships).
+    if (row) {
+      await this.database.update(messages).set({ content: params.renderedBody, payload: { ...(row.payload ?? {}), renderedBody: params.renderedBody } })
+        .where(eq(messages.id, row.id));
+    }
+    // The guest's answer goes to the team that called, never to the robot.
+    await runWithRequestIp({
+      ip: params.ip,
+      run: () => this.module.conversations.takeover.execute({ companyId: params.tenantId, whatsappNumber, agentUserId: params.actorId }),
     });
     await recordAudit({
       executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.CONVERSATION_TEMPLATE_SENT,
       targetKind: params.audit.targetKind, targetId: params.audit.targetId, metadata: { templateName: params.templateName },
     });
+    const session = existing ?? await this.sessionForPhone({ tenantId: params.tenantId, phone: params.phone });
     return { conversationId: session?.id ?? null };
   }
 

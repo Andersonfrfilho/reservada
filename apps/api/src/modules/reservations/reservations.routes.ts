@@ -13,7 +13,7 @@ import { withDateRange } from '@/shared/time/dateRangeQuery';
 import { describeIsoDate } from '@/shared/time/dates';
 import { ValidationError } from '@/shared/errors/AppError';
 import type { ApprovedTemplatesSource } from '@/modules/whatsapp/templates/approvedTemplates';
-import { RESERVATION_TEMPLATES, templateOptionsFor } from '@/modules/whatsapp/templates/reservationTemplates';
+import { fillTemplate, RESERVATION_TEMPLATES, templateOptionsFor } from '@/modules/whatsapp/templates/reservationTemplates';
 
 import { resolveParty } from '@/shared/booking/party';
 
@@ -177,6 +177,7 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
         if (!template || !bodyParameters) throw new ValidationError('Modelo indisponível para esta reserva', { field: 'templateName' });
         const sent = await conversationsService.sendTemplateToContact({
           ...actor, phone: reservation.guestPhone, templateName: template.name, languageCode: template.languageCode, bodyParameters,
+          renderedBody: fillTemplate({ body: template.body, parameters: bodyParameters }),
           audit: { targetKind: 'reservation', targetId: reservation.id },
         });
         return { data: sent };

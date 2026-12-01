@@ -35,4 +35,17 @@ describe('conversation summary details', () => {
     expect(otherCompany['packageName']).toBeUndefined();
     expect(otherCompany['reservationStatus']).toBeUndefined();
   });
+
+  test('a guest without robot answers shows the latest reservation of the phone', async () => {
+    const created = (await context.request({ method: 'POST', path: '/v1/reservations', token: await context.loginAsOwner(), body: {
+      kind: 'lodging', guestName: 'Maria Exemplo', guestPhone: '5516988221999', checkIn: '2027-02-05', checkOut: '2027-02-07', guests: 2, notes: '',
+    } })).body as { data: { code: string } };
+    const details = await withSummaryDetails({ database, tenantId, context: {}, whatsappNumber: '5516988221999' });
+    expect(details['reservationCode']).toBe(created.data.code);
+    expect(details['guestName']).toBe('Maria Exemplo');
+    expect(details['reservationStatus']).toBe('pending');
+    const robot = await withSummaryDetails({ database, tenantId, context: { reservationKind: 'event' }, whatsappNumber: '5516988221999' });
+    expect(robot['reservationCode']).toBeUndefined();
+  });
 });
+

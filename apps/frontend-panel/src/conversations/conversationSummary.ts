@@ -28,6 +28,8 @@ const FIELD_ICON: Readonly<Record<string, string>> = {
   orderTotal: '💰', orderCustomerName: '👤', orderCode: '🔖', tableKind: '🍽️', tableDate: '📅', tableTime: '🕒', tablePeople: '👥', tableCode: '🔖',
   handoffReason: '🙋',
 };
+// Guest who answered "Ainda não sei": the team sees at once that the package is still to be offered.
+const PACKAGE_UNDECIDED = 'A definir';
 const PET_LABEL: Readonly<Record<string, string>> = { yes: 'Sim', no: 'Não' };
 
 const text = (context: Context, key: string): string | undefined => {
@@ -109,7 +111,7 @@ function reservationFields(context: Context): Field[] {
   const kind = text(context, 'reservationKind');
   const pet = text(context, 'hasPet');
   return [
-    ['reservationKind', 'Tipo', kind ? KIND_LABEL[kind] : undefined], ['packageName', 'Pacote', text(context, 'packageName')],
+    ['reservationKind', 'Tipo', kind ? KIND_LABEL[kind] : undefined], ['packageName', 'Pacote', text(context, 'packageName') ?? (kind ? PACKAGE_UNDECIDED : undefined)],
     ...(isEvent ? [['checkIn', 'Data', weekdayDate(text(context, 'checkIn'))] as const]
       : [['checkIn', 'Entrada', weekdayDate(text(context, 'checkIn'))] as const, ['checkOut', 'Saída', weekdayDate(text(context, 'checkOut'))] as const]),
     ...partyFields(context), ['cribsNeeded', 'Berço', cribsText(context)],

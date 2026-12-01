@@ -154,6 +154,8 @@ import { buildPublicSitePayload, buildSiteConfigPayload, buildTenantsRoutes, toP
 import { TenantsService, type Tenant } from '@/modules/tenants/tenants.service';
 import type { SiteBootstrap } from '@/infra/http/siteBootstrap';
 import { buildConversationsRoutes } from '@/modules/whatsapp/conversations.routes';
+import { buildPackageOfferRoutes } from '@/modules/whatsapp/packageOffer/packageOffer.routes';
+import { PackageOfferService } from '@/modules/whatsapp/packageOffer/packageOffer.service';
 import { ConversationsService } from '@/modules/whatsapp/conversations.service';
 import { createBotFlowsEnsurer, syncFaqRoutes } from '@/modules/whatsapp/starterFlows';
 import { buildFlowsRoutes } from '@/modules/whatsapp/flows.routes';
@@ -387,6 +389,10 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildStaffRoutes({ database, userModule, staffUsersService, tenantsService, isSimulatorEnabled: whatsapp.simulator !== undefined }),
     ...buildStaffAvatarRoutes({ database, staffUsersService }),
     ...buildConversationsRoutes({ conversationsService, realtimeHub }),
+    ...buildPackageOfferRoutes({ packageOfferService: new PackageOfferService({
+      database, packagesService, reservationsService, conversationsService,
+      siteUrl: new URL(joinSitePath({ basePath: environment.SITE_BASE_PATH, path: '/' }), environment.PUBLIC_BASE_URL).toString(),
+    }) }),
     ...buildWhatsAppRoutes({ environment, database, whatsapp, conversationsService, tenantsService, ensureBotFlows: botFlows.ensureOnce }),
     ...buildFlowsRoutes({ whatsapp }),
     ...buildWhatsAppDocumentsRoutes({ database, whatsapp }),

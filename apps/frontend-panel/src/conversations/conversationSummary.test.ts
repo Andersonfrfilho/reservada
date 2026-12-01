@@ -35,13 +35,13 @@ describe('what the robot collected, in the side box', () => {
 
   test('empty items are hidden and nothing shows without a label', () => {
     const entries = toSummaryEntries({ conversation: waiting, context: { reservationKind: 'lodging', checkIn: '2026-12-23', checkOut: null, adults: null, packageId: null, invalidCount: 1, checkPassed: false, datesKnown: false } });
-    expect(entries.map((entry) => entry.label)).toEqual(['Tipo', 'Entrada', 'Motivo do atendimento']);
+    expect(entries.map((entry) => entry.label)).toEqual(['Tipo', 'Pacote', 'Entrada', 'Motivo do atendimento']);
     expect(entries.every((entry) => entry.label.trim() !== '' && entry.value)).toBe(true);
   });
 
   test('an event shows one date and no children when there are none', () => {
     expect(labelled({ reservationKind: 'event', checkIn: '2026-12-12', adults: 30, children: 0 }, { waitingHuman: false } as ConversationSummary))
-      .toEqual({ Tipo: 'Evento', Data: 'sáb 12/12', Adultos: '30', Crianças: 'Nenhuma' });
+      .toEqual({ Tipo: 'Evento', Pacote: 'A definir', Data: 'sáb 12/12', Adultos: '30', Crianças: 'Nenhuma' });
   });
 
   test('a conversation with nothing collected and no handoff has no entries', () => {

@@ -142,15 +142,10 @@ export class ConversationsService {
   }): Promise<{ conversationId: string | null }> {
     const existing = await this.sessionForPhone({ tenantId: params.tenantId, phone: params.phone });
     const whatsappNumber = existing?.whatsappNumber ?? params.phone.replace(/\D/g, '');
-    const row = await this.module.conversations.send.sendTemplate({
+    await this.module.conversations.send.sendTemplate({
       companyId: params.tenantId, whatsappNumber, templateName: params.templateName, languageCode: params.languageCode,
-      bodyParameters: [...params.bodyParameters], sender: 'agent', agentUserId: params.actorId, startState: 'start',
+      bodyParameters: [...params.bodyParameters], renderedBody: params.renderedBody, sender: 'agent', agentUserId: params.actorId, startState: 'start',
     });
-    // The transcript shows what the guest read, not the template name (meta-whatsapp-module stores the name until `renderedBody` ships).
-    if (row) {
-      await this.database.update(messages).set({ content: params.renderedBody, payload: { ...(row.payload ?? {}), renderedBody: params.renderedBody } })
-        .where(eq(messages.id, row.id));
-    }
     // The guest's answer goes to the team that called, never to the robot.
     await runWithRequestIp({
       ip: params.ip,

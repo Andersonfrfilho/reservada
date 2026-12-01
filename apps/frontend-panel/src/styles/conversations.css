@@ -84,82 +84,35 @@
 .reservada-conversations textarea:focus-visible { outline: none; box-shadow: none; }
 .reservada-conversations :has(> textarea:focus-visible) { box-shadow: 0 0 0 3px var(--teal-tint); }
 
-/* Notebook screens (768 px tall and less): the reply field never leaves the screen. The pane scrolls as a whole, the
-   conversation keeps a usable height and the composer sticks to the bottom of the pane. */
-.reservada-conversations .cv-workspace-pane { overflow-y: auto; overscroll-behavior: contain; }
-.reservada-conversations .cv-workspace-pane > * { flex-shrink: 0; }
-.reservada-conversations .cv-workspace-pane > .cv-workspace-transcript { flex: 1 0 240px; min-height: 240px; }
-.reservada-conversations .cv-workspace-pane > :last-child:not(.cv-workspace-transcript) { position: sticky; bottom: 0; z-index: 2; }
-/* The pane scrolls as a whole, so the summary shows every item instead of scrolling inside itself. */
-.reservada-conversations .reservada-summary .max-h-64 { max-height: none; }
-
-/* Window filters wrap instead of cutting the last chip in the 340 px list column. */
+/* Window filters wrap instead of cutting the last chip in the 340 px list column (the house chips are wider than the SDK's). */
 .reservada-conversations .cv-workspace-chips { flex-wrap: wrap; column-gap: 2px; row-gap: 6px; overflow: visible; }
 .reservada-conversations .cv-workspace-chips > button { padding-inline: 8px; }
-/* Every item the summary lists is collected: the "✓ N" chip only repeats the counter beside the title. */
-.reservada-conversations .reservada-summary button[aria-expanded] > span:last-child > span.rounded-full { display: none; }
-
-/* Summary cards, compact: as many columns as fit, one short line for the label and one for the value. */
-.reservada-conversations .reservada-summary .max-h-64 { padding: 0 12px 10px; }
-.reservada-conversations .reservada-summary .max-h-64 > .grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 6px; margin-top: 8px; }
-.reservada-conversations .reservada-summary .max-h-64 > .grid > div { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-width: 1px; box-shadow: none; }
-.reservada-conversations .reservada-summary .max-h-64 > .grid > div > dt { flex-shrink: 0; justify-content: flex-start; margin-bottom: 0; }
-.reservada-conversations .reservada-summary .max-h-64 > .grid > div > dd { flex: 1; min-width: 0; }
-.reservada-conversations .reservada-summary .max-h-64 > .grid > div > dt > span:last-child { display: none; }
-.reservada-conversations .reservada-summary .max-h-64 > .grid > div > dt > span:first-child { font-size: 0.85rem; }
-.reservada-conversations .reservada-summary .max-h-64 > .grid > div > dd { text-align: left; }
-.reservada-conversations .reservada-summary .max-h-64 > .grid > div > dd button { text-align: left; }
 
 /* The conversation page fills the window without a page scroll: the workspace takes what is left
-   between the top bar and the one-line footer. */
+   between the top bar and the one-line footer. The notebook layout of the pane itself comes from the SDK. */
 .view-area.is-conversations { overflow: hidden; }
 .view-area.is-conversations > .view { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .view-area.is-conversations .reservada-conversations { flex: 1 1 auto; height: auto; min-height: 0; }
 .view-area.is-conversations .app-footer { margin-top: 6px; }
 
-/* Notebook (768 px tall or less, with the browser bars): the messages come first, like WhatsApp Web.
-   Compact top bar and header, no quick-reply strip (the ⚡ in the reply field opens the same list),
-   the summary folded into one line (it opens on a click). */
+/* Notebook (820 px tall or less): the panel shell and the house sizes shrink with the SDK's short-screen layout. */
 @media (max-height: 820px) {
   .view-area.is-conversations { padding: 8px 16px 4px; }
-  .app-main:has(> .view-area.is-conversations) > .topbar { padding-block: 6px; }
+  .app-main:has(> .view-area.is-conversations) > .topbar { padding-block: 2px; }
   .app-main:has(> .view-area.is-conversations) > .topbar .topbar-place { display: none; }
   .app-main:has(> .view-area.is-conversations) > .topbar h1 { font-size: 1.1rem; }
-  .reservada-conversations .cv-workspace-header { padding-bottom: 6px; }
-  .reservada-conversations .cv-workspace-toggle,
-  .reservada-conversations .cv-workspace-header .btn { min-height: 34px; padding: 0 12px; font-size: 0.85rem; }
-  .reservada-conversations .cv-qr-bar { display: none; }
-  .reservada-conversations .cv-workspace-pane > :first-child { padding-block: 4px; }
-  .reservada-conversations .reservada-summary { padding: 4px 10px; }
-  .reservada-conversations .reservada-summary button[aria-expanded] { padding-block: 6px; }
-  .reservada-conversations .cv-composer-bar { padding-block: 6px; }
-  .reservada-conversations .cv-workspace-pane > .cv-workspace-transcript { flex-basis: 10rem; min-height: 10rem; }
-  .app-main:has(> .view-area.is-conversations) > .topbar { padding-block: 2px; }
-  .reservada-conversations .cv-workspace-header { padding-bottom: 4px; }
   .reservada-conversations .cv-workspace-header__titles p { font-size: 0.8rem; }
   .reservada-conversations .cv-workspace-toggle,
-  .reservada-conversations .cv-workspace-header .btn { min-height: 30px; font-size: 0.8rem; }
+  .reservada-conversations .cv-workspace-header .btn { min-height: 30px; padding: 0 12px; font-size: 0.8rem; }
   .reservada-conversations .reservada-summary { padding: 2px 8px; border-bottom: 0; }
   .reservada-conversations .reservada-summary button[aria-expanded] { padding-block: 4px; }
-  .reservada-conversations .cv-composer-bar { padding-block: 4px; }
   .view-area.is-conversations .app-footer { margin-top: 2px; font-size: 0.72rem; }
   .view-area.is-conversations .app-footer img { height: 16px; width: auto; }
   .reservada-conversations .cv-header-icon { width: 34px; height: 34px; }
   .reservada-conversations .cv-header-action,
   .reservada-conversations .cv-header-action--primary { min-height: 34px; font-size: 0.85rem; }
 }
-/* Very short window (notebook with the Chrome warning bar, or zoom): the counters and bulk actions row gives its height to the messages. */
-@media (max-height: 680px) {
-  .reservada-conversations .cv-workspace-header { display: none; }
-}
 
-/* "Enviar pacotes ao cliente": search, tick the packages, the message follows. */
+/* "Enviar pacotes ao cliente": the SDK picker, then the message. */
 .package-offer { display: grid; gap: 10px; }
 .package-offer .field { margin-bottom: 0; }
-.package-picker { display: grid; gap: 8px; }
-.package-picker-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 0.88rem; }
-.package-picker-actions > span { margin-right: auto; font-weight: 600; }
-.package-picker-list { display: grid; gap: 2px; max-height: 260px; overflow-y: auto; border: 1.5px solid var(--line); border-radius: 12px; }
-.package-picker-option { justify-content: flex-start; }
-.package-picker-name { display: grid; flex: 1; min-width: 0; }
-.package-picker-name small { color: var(--ink-soft); font-weight: 400; }

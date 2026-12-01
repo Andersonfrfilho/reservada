@@ -11,6 +11,13 @@
 .showcase .table-menu-strip { display: flex; gap: 8px; margin: 0; padding: 12px 16px 4px; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; }
 .showcase .table-menu-strip li { flex: none; width: 132px; height: 92px; border-radius: 12px; overflow: hidden; scroll-snap-align: start; background: var(--teal-tint); }
 .showcase .table-menu-strip img, .showcase .table-menu-strip .photo-placeholder { width: 100%; height: 100%; object-fit: cover; }
+.showcase .table-menu-strip { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 18%, transparent) transparent; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.showcase .table-menu-strip:hover, .showcase .table-menu-strip:focus-within { scrollbar-color: color-mix(in srgb, var(--ink) 36%, transparent) transparent; }
+.showcase .table-menu-strip::-webkit-scrollbar { height: 6px; background: transparent; }
+.showcase .table-menu-strip::-webkit-scrollbar-button { display: none; }
+.showcase .table-menu-strip::-webkit-scrollbar-track { background: transparent; }
+.showcase .table-menu-strip::-webkit-scrollbar-thumb { border-radius: 999px; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.showcase .table-menu-strip:hover::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink) 36%, transparent); }
 
 .showcase .table-menu-bar { position: sticky; top: 0; z-index: 20; display: grid; gap: 8px; padding: 10px 16px 8px; background: var(--cream); border-bottom: 1px solid var(--line); }
 .showcase .table-menu-search { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface, var(--white)); }

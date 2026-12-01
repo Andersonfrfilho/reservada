@@ -92,11 +92,6 @@
 .reservada-conversations .cv-workspace-pane > :last-child:not(.cv-workspace-transcript) { position: sticky; bottom: 0; z-index: 2; }
 /* The pane scrolls as a whole, so the summary shows every item instead of scrolling inside itself. */
 .reservada-conversations .reservada-summary .max-h-64 { max-height: none; }
-/* Browser zoom on a notebook: the workspace fits the window and the conversation gives way first, so the reply field stays on screen. */
-@media (max-height: 580px) {
-  .reservada-conversations { min-height: 0; }
-  .reservada-conversations .cv-workspace-pane > .cv-workspace-transcript { flex-basis: 140px; min-height: 140px; }
-}
 
 /* Window filters wrap instead of cutting the last chip in the 340 px list column. */
 .reservada-conversations .cv-workspace-chips { flex-wrap: wrap; column-gap: 2px; row-gap: 6px; overflow: visible; }
@@ -114,3 +109,46 @@
 .reservada-conversations .reservada-summary .max-h-64 > .grid > div > dt > span:first-child { font-size: 0.85rem; }
 .reservada-conversations .reservada-summary .max-h-64 > .grid > div > dd { text-align: left; }
 .reservada-conversations .reservada-summary .max-h-64 > .grid > div > dd button { text-align: left; }
+
+/* The conversation page fills the window without a page scroll: the workspace takes what is left
+   between the top bar and the one-line footer. */
+.view-area.is-conversations { overflow: hidden; }
+.view-area.is-conversations > .view { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.view-area.is-conversations .reservada-conversations { flex: 1 1 auto; height: auto; min-height: 0; }
+.view-area.is-conversations .app-footer { margin-top: 6px; }
+
+/* Notebook (768 px tall or less, with the browser bars): the messages come first, like WhatsApp Web.
+   Compact top bar and header, no quick-reply strip (the ⚡ in the reply field opens the same list),
+   the summary folded into one line (it opens on a click). */
+@media (max-height: 820px) {
+  .view-area.is-conversations { padding: 8px 16px 4px; }
+  .app-main:has(> .view-area.is-conversations) > .topbar { padding-block: 6px; }
+  .app-main:has(> .view-area.is-conversations) > .topbar .topbar-place { display: none; }
+  .app-main:has(> .view-area.is-conversations) > .topbar h1 { font-size: 1.1rem; }
+  .reservada-conversations .cv-workspace-header { padding-bottom: 6px; }
+  .reservada-conversations .cv-workspace-toggle,
+  .reservada-conversations .cv-workspace-header .btn { min-height: 34px; padding: 0 12px; font-size: 0.85rem; }
+  .reservada-conversations .cv-qr-bar { display: none; }
+  .reservada-conversations .cv-workspace-pane > :first-child { padding-block: 4px; }
+  .reservada-conversations .reservada-summary { padding: 4px 10px; }
+  .reservada-conversations .reservada-summary button[aria-expanded] { padding-block: 6px; }
+  .reservada-conversations .cv-composer-bar { padding-block: 6px; }
+  .reservada-conversations .cv-workspace-pane > .cv-workspace-transcript { flex-basis: 10rem; min-height: 10rem; }
+  .app-main:has(> .view-area.is-conversations) > .topbar { padding-block: 2px; }
+  .reservada-conversations .cv-workspace-header { padding-bottom: 4px; }
+  .reservada-conversations .cv-workspace-header__titles p { font-size: 0.8rem; }
+  .reservada-conversations .cv-workspace-toggle,
+  .reservada-conversations .cv-workspace-header .btn { min-height: 30px; font-size: 0.8rem; }
+  .reservada-conversations .reservada-summary { padding: 2px 8px; border-bottom: 0; }
+  .reservada-conversations .reservada-summary button[aria-expanded] { padding-block: 4px; }
+  .reservada-conversations .cv-composer-bar { padding-block: 4px; }
+  .view-area.is-conversations .app-footer { margin-top: 2px; font-size: 0.72rem; }
+  .view-area.is-conversations .app-footer img { height: 16px; width: auto; }
+  .reservada-conversations .cv-header-icon { width: 34px; height: 34px; }
+  .reservada-conversations .cv-header-action,
+  .reservada-conversations .cv-header-action--primary { min-height: 34px; font-size: 0.85rem; }
+}
+/* Very short window (notebook with the Chrome warning bar, or zoom): the counters and bulk actions row gives its height to the messages. */
+@media (max-height: 680px) {
+  .reservada-conversations .cv-workspace-header { display: none; }
+}

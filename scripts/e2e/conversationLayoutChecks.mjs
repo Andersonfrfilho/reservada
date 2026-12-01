@@ -10,9 +10,14 @@ const OWNER_EMAIL = process.env.OWNER_EMAIL ?? 'dono@exemplo.local';
 const OWNER_PASSWORD = process.env.OWNER_PASSWORD ?? 'exemplo-dev-2026';
 const SETTLE_MS = 2500;
 const MINIMUM_TRANSCRIPT_PX = 140;
+// On a notebook the messages are the point of the screen: at least this share of the window height.
+const MINIMUM_NOTEBOOK_TRANSCRIPT_SHARE = 0.45;
+const NOTEBOOK_MAX_HEIGHT = 820;
+// Below this (browser zoom) only the usable height and the reply field are required.
+const NOTEBOOK_MIN_HEIGHT = 560;
 // Notebook 1366×768 and 1280×720 with the browser bars and the Windows taskbar, a large screen, and the browser at 125 % zoom.
 const VIEWPORTS = [
-  { width: 1366, height: 625 }, { width: 1280, height: 600 }, { width: 1366, height: 768 }, { width: 1920, height: 950 }, { width: 1093, height: 520 },
+  { width: 1366, height: 577 }, { width: 1366, height: 625 }, { width: 1280, height: 600 }, { width: 1366, height: 768 }, { width: 1920, height: 950 }, { width: 1093, height: 520 },
 ];
 const requireFromPlaywright = createRequire(join(process.env.PLAYWRIGHT_DIR ?? process.cwd(), 'package.json'));
 const { chromium } = (() => { try { return requireFromPlaywright('playwright'); } catch { return requireFromPlaywright('playwright-core'); } })();
@@ -44,7 +49,8 @@ const measure = (page) => page.evaluate(() => {
   const visibleBottom = Math.min(pane.getBoundingClientRect().bottom, window.innerHeight);
   const chips = document.querySelector('.cv-workspace-chips');
   const chipsOverflow = chips ? chips.scrollWidth - chips.clientWidth : 0;
-  return { chipsOverflow, transcriptHeight: Math.round(transcript.getBoundingClientRect().height), replyBottom: Math.round(reply.bottom), visibleBottom: Math.round(visibleBottom) };
+  const pageOverflow = document.documentElement.scrollHeight - window.innerHeight;
+  return { pageOverflow, chipsOverflow, transcriptHeight: Math.round(transcript.getBoundingClientRect().height), replyBottom: Math.round(reply.bottom), visibleBottom: Math.round(visibleBottom) };
 });
 
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
@@ -55,6 +61,11 @@ for (const viewport of VIEWPORTS) {
   const metrics = await measure(page);
   if (!metrics) { check(`${size}: conversa aberta`, false, 'painel da conversa não encontrado'); await page.close(); continue; }
   check(`${size}: conversa com altura útil`, metrics.transcriptHeight >= MINIMUM_TRANSCRIPT_PX, `${metrics.transcriptHeight}px`);
+  if (viewport.height <= NOTEBOOK_MAX_HEIGHT && viewport.height >= NOTEBOOK_MIN_HEIGHT) {
+    const share = metrics.transcriptHeight / viewport.height;
+    check(`${size}: mensagens ocupam a tela`, share >= MINIMUM_NOTEBOOK_TRANSCRIPT_SHARE, `${Math.round(share * 100)}% da altura`);
+  }
+  check(`${size}: página sem rolagem própria`, metrics.pageOverflow <= 1, `${metrics.pageOverflow}px a mais`);
   check(`${size}: filtros da lista cabem na coluna`, metrics.chipsOverflow <= 1, `${metrics.chipsOverflow}px sobrando`);
   check(`${size}: campo de resposta visível`, metrics.replyBottom <= metrics.visibleBottom + 1, `fim ${metrics.replyBottom}px, visível até ${metrics.visibleBottom}px`);
   await page.close();

@@ -8,6 +8,10 @@ import { formatCents } from '@/lib/format';
 import { orderLines, orderLinesTotal, toSummaryEntries, type SummaryField } from './conversationSummary';
 import { usePaneScrollToEnd } from './usePaneScrollToEnd';
 
+// On a notebook the summary starts folded into one line so the messages keep the height; a click opens it.
+const TALL_SCREEN_QUERY = '(min-height: 821px)';
+const isTallScreen = (): boolean => typeof window === 'undefined' || window.matchMedia(TALL_SCREEN_QUERY).matches;
+
 const SUMMARY_LABELS = {
   title: 'Resumo coletado pelo robô',
   empty: 'O robô ainda não coletou dados',
@@ -44,7 +48,7 @@ export function ConversationSummaryCard({ conversation, context }: ConversationS
   return (
     <>
       <span ref={paneAnchor} hidden />
-      <ConversationContextPanel className="reservada-summary" entries={entries} labels={SUMMARY_LABELS} defaultOpen />
+      <ConversationContextPanel className="reservada-summary" entries={entries} labels={SUMMARY_LABELS} defaultOpen={isTallScreen()} />
       {selected ? (
         <Modal title={selected.label} onClose={() => setSelected(undefined)}>
           {selected.key === 'orderItems' ? <OrderItemsList context={context} /> : <p className="summary-full-text">{selected.value}</p>}

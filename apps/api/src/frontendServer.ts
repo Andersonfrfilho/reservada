@@ -10,6 +10,7 @@ import type { SiteBootstrap } from '@/infra/http/siteBootstrap';
 import type { SiteThemeStyles } from '@/infra/http/siteThemeInjection';
 import { ROBOTS_TXT_PATH, serveRobotsTxt, withNoindexHeader } from '@/infra/http/searchIndexing';
 import { createStaticHandler } from '@/infra/http/staticFiles';
+import { redirectWwwHost } from '@/infra/http/wwwRedirect';
 import type { LegalDocument } from '@/modules/legal/legalPageDocument';
 import type { TenantMedia } from '@/modules/media/tenantMedia.store';
 import { DEFAULT_SITE_BASE_PATH, isValidSiteBasePath } from '@/modules/site/sitePath';
@@ -124,6 +125,8 @@ async function handle(request: Request): Promise<Response> {
 async function route(request: Request): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === '/health') return Response.json({ data: { status: 'ok' } });
+  const wwwRedirect = isPanel ? undefined : redirectWwwHost(request);
+  if (wwwRedirect) return wwwRedirect;
   // The panel is never a search result, in any environment.
   if (isPanel && url.pathname === ROBOTS_TXT_PATH) return serveRobotsTxt({ isIndexable: false });
   if (isApiPath(url.pathname)) return forwardToApi(request);

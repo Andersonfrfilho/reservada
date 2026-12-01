@@ -54,7 +54,7 @@
 .campaign-stay { display: grid; gap: 6px; margin: 10px 0 0; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--teal-dark, #146466) 28%, transparent); border-radius: 14px; background: var(--teal-tint); color: var(--ink); line-height: 1.3; }
 .campaign-stay p { margin: 0; }
 .campaign-stay-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.campaign-stay-title { overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.campaign-stay-title { min-width: 0; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .campaign-stay-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.92rem; }
 .campaign-stay-nights { padding: 2px 8px; border-radius: 999px; background: var(--surface, #fff); font-size: 0.8rem; font-weight: 700; }
 .campaign-stay-prices { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }

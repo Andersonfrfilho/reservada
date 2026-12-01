@@ -10,8 +10,6 @@ import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { withEnvironmentMark } from './mailEnvironmentMark';
 
 export const CAPTURE_DRIVER_NAME = 'capture';
-const LOGO_FILENAME_PREFIX = 'logo.';
-const LOGO_IMG_PATTERN = /<img[^>]*src="cid:logo"[^>]*>/gi;
 
 type EmailEnvironment = Pick<Environment, 'EMAIL_MODE' | 'EMAIL_PROVIDER' | 'RESEND_API_KEY' | 'SMTP_URL' | 'EMAIL_FROM' | 'EMAIL_REPLY_TO' | 'DEFAULT_TENANT_SLUG'>;
 
@@ -30,18 +28,6 @@ export function createCaptureEmailDriver(params: { readonly database: Database; 
   };
 }
 
-// The published e-mail provider has no inline (cid) attachment yet: until it does, the live driver swaps the logo for plain text instead of sending a broken image.
-export function withoutInlineLogo(driver: EmailDriverPort): EmailDriverPort {
-  return {
-    driver: driver.driver,
-    send: (message) => driver.send({
-      ...message,
-      html: message.html.replace(LOGO_IMG_PATTERN, ''),
-      ...(message.attachments ? { attachments: message.attachments.filter((attachment) => !attachment.filename.startsWith(LOGO_FILENAME_PREFIX)) } : {}),
-    }),
-  };
-}
-
 export function createLiveEmailDriver(environment: EmailEnvironment): EmailDriverPort {
   const from = environment.EMAIL_FROM ?? '';
   const provider = environment.EMAIL_PROVIDER === EMAIL_PROVIDER.SMTP
@@ -55,6 +41,6 @@ export function selectEmailDriver(params: { readonly environment: EmailEnvironme
   const { environment } = params;
   const base = environment.EMAIL_MODE === EMAIL_MODE.TEST
     ? createCaptureEmailDriver({ database: params.database, tenants: params.tenants, tenantSlug: environment.DEFAULT_TENANT_SLUG })
-    : withoutInlineLogo(createLiveEmailDriver(environment));
+    : createLiveEmailDriver(environment);
   return withEnvironmentMark(base, params.appEnvironment);
 }

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { EMAIL_MODE, EMAIL_PROVIDER, parseEnvironment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
-import { createCaptureEmailDriver, selectEmailDriver, withoutInlineLogo } from '@/modules/mail/emailDriver';
+import { createCaptureEmailDriver, selectEmailDriver } from '@/modules/mail/emailDriver';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 import { environment } from '@/config/environment';
 
@@ -45,17 +45,6 @@ describe('driver selection by environment', () => {
   test('live mode uses the provider named by EMAIL_PROVIDER', () => {
     expect(selectEmailDriver({ environment: { ...live, EMAIL_MODE: 'live', EMAIL_PROVIDER: 'resend' }, appEnvironment: 'production', database, tenants }).driver).toBe('resend');
     expect(selectEmailDriver({ environment: { ...live, EMAIL_MODE: 'live', EMAIL_PROVIDER: 'smtp' }, appEnvironment: 'production', database, tenants }).driver).toBe('smtp');
-  });
-
-  test('the live driver drops the inline logo until the e-mail provider supports it', async () => {
-    const sent: unknown[] = [];
-    const inner = { driver: 'resend', send: async (message: unknown) => { sent.push(message); return { outcome: 'sent' as const }; } };
-    const wrapped = withoutInlineLogo(inner);
-    await wrapped.send({ to: 'a@b.test', subject: 's', text: 't', html: '<p>x</p><img src="cid:logo" width="1">', attachments: [{ filename: 'logo.png', contentType: 'image/png', url: 'http://localhost/x' }, { filename: 'reserva.ics', contentType: 'text/calendar', url: 'http://localhost/y' }] });
-    expect(JSON.stringify(sent)).not.toContain('cid:logo');
-    expect(JSON.stringify(sent)).toContain('reserva.ics');
-    expect(JSON.stringify(sent)).not.toContain('logo.png');
-
   });
 });
 

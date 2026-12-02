@@ -1,7 +1,9 @@
 # Tasks — Spec 007
 
 Cada task fecha com `bun run typecheck` + testes do aceite + commit isolado + evidência em `evidence.md`.
-Task de tela fecha também com o `feature-review.md` (1366 e 375, controles da casa, prova no navegador).
+Task de tela fecha também com o `feature-review.md` e com o **agente revisor de telas e usabilidade** (§10.2):
+outro agente mede por JS em 1366, 1150, 768 e 375 (sobreposição, quebra de texto em campo, overflow, alvos ≥ 44 px,
+desabilitado visível) e reprova antes de a tela ser anunciada.
 ⛔ = para e pergunta. Modelos pelo `model-economy.md`.
 
 ## Fase 0 — SDK (`plan.md` §4)

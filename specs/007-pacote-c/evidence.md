@@ -92,3 +92,14 @@ Rodada 2 (8fab286) aprovada em 1366/1150/768/375 nas 7 telas com stepper; foco 4
 paginador `.pager` de Conversas (1,93:1) e Cardápio (2,11:1), que vêm dos pacotes de tela do SDK
 (`conversations-ui`, `products-ui`); no painel, `.icon-btn:disabled`, `.range-tab:disabled`, `.gallery-grip:disabled`
 e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK por PR e no painel numa task própria.
+
+### Suíte completa da API depois de T1.3 + layout (8fab286)
+
+- Rodada completa com a máquina em carga 16–46 (outras sessões): 1530 pass, 11 fail, todas por tempo esgotado
+  (5 s nos testes, 30–60 s no `createTestContext`); nenhuma asserção falhou.
+- Os arquivos que falharam, rodados à parte: `guestPhoneCpf`, `mailEnvironmentMark`, `securityFollowups`,
+  `siteBehavior` → 52 pass, 0 fail; `marketingWhatsapp` → 6/6 em duas repetições (1 falha por tempo na 1ª).
+- Antes: `botDateText`, `welcomeSurpriseOff`, `botLinksAndLocation` → 35/35 à parte; a falha deles vinha de um servidor
+  de dev deixado ligado no mesmo banco de teste (o `DROP SCHEMA` do contexto esperava a conexão).
+- Conclusão: sem regressão; a suíte não aguenta a máquina sobrecarregada (cada arquivo recria o banco inteiro).
+  Pendência: rodar a suíte completa de novo com a máquina ociosa antes do staging (T8.2).

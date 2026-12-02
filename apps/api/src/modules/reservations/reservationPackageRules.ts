@@ -5,12 +5,14 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { DatabaseExecutor } from '@/infra/database/connection';
 import { parseGuestLimit } from '@/modules/catalog/packageCapacity';
 import { readPackageDetails } from '@/modules/catalog/packageDetails.schema';
+import type { HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
 import { loadStayCalendar } from '@/modules/stayRules/stayCalendar.repository';
 import {
-  estimatePrice, findBookingViolation, hasAutomaticProfiles, maximumGuestsOf, PROFILE_NO_MATCH_MESSAGE, quoteProfile,
+  findBookingViolation, hasAutomaticProfiles, maximumGuestsOf, PROFILE_NO_MATCH_MESSAGE, quoteProfile,
 } from '@/shared/booking/packageBookingRules';
 import type { PartyComposition } from '@/shared/booking/packageBookingRules';
 import { isBabyAge } from '@/shared/booking/partyAges';
+import { priceStay, type StayPricing } from '@/shared/booking/stayPricing';
 import { resolveStayPeriod, resolveStayRules } from '@/shared/booking/stayRules';
 import { PRICING_MODE, type PackagePricing } from '@/shared/booking/packageDetails.types';
 import { ValidationError } from '@/shared/errors/AppError';
@@ -24,6 +26,9 @@ export type PreparedPackageBooking = {
   readonly priceOptionKey: string | null;
   readonly priceOptionLabel: string | null;
   readonly estimatedPriceCents: number | null;
+  // The per-night price behind the estimate; undefined = no price (request without package, restaurant, quote request or a package priced on request).
+  readonly pricing?: StayPricing | undefined;
+  readonly depositPercent?: number | undefined;
 };
 
 // A package whose profiles carry match rules never trusts the client's choice: the profile comes from the party (and the pet),
@@ -46,6 +51,8 @@ function resolveOption(params: { readonly pricing: PackagePricing; readonly inpu
 // A quote request asks for a price, not for held dates: the dates stay as typed and no rule refuses it.
 export async function preparePackageBooking(params: {
   readonly executor: DatabaseExecutor; readonly tenantId: string; readonly input: ReservationInput; readonly isQuote?: boolean;
+  // Absent (a reschedule never reads the price), no night is a holiday.
+  readonly holidayCalendars?: Pick<HolidayCalendarProvider, 'calendarForRange'> | undefined;
 }): Promise<PreparedPackageBooking> {
   const { input } = params;
   const untouched = { packageName: null, checkIn: input.checkIn, checkOut: input.checkOut, priceOptionKey: null, priceOptionLabel: null, estimatedPriceCents: null };
@@ -73,9 +80,15 @@ export async function preparePackageBooking(params: {
   if (optionKey !== null && (pricing.mode !== PRICING_MODE.PROFILE || !pricing.profiles.some((profile) => profile.key === optionKey))) {
     throw new ValidationError('Opção de hospedagem inválida para este pacote', { field: 'priceOptionKey' });
   }
-  const estimate = estimatePrice({ pricing, kind: input.kind, ...dates, optionKey, party, baseNights: details.booking.nights });
+  const holidays = params.holidayCalendars
+    ? await params.holidayCalendars.calendarForRange({ tenantId: params.tenantId, from: dates.checkIn, to: dates.checkOut ?? dates.checkIn }) : undefined;
+  const estimate = priceStay({
+    pricing, isSeasonal: pricing !== details.pricing, holidayRule: pricing.holiday ?? details.pricing.holiday, kind: input.kind, ...dates, optionKey, party,
+    baseNights: details.booking.nights, calendar: holidays,
+  });
   return {
     packageName: row.name, ...dates,
-    priceOptionKey: estimate?.optionKey ?? null, priceOptionLabel: estimate?.optionLabel ?? null, estimatedPriceCents: estimate?.totalCents ?? null,
+    priceOptionKey: estimate?.optionKey ?? null, priceOptionLabel: estimate?.optionLabel ?? null, estimatedPriceCents: estimate?.subtotalCents ?? null,
+    pricing: estimate, depositPercent: details.pricing.depositPercent,
   };
 }

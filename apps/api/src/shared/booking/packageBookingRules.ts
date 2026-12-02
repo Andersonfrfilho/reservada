@@ -268,7 +268,7 @@ function capitalize(text: string): string {
 }
 
 // Days that are charged: each night of a stay, each day of an event (inclusive).
-function chargedDays(params: { readonly kind: BookingKind; readonly checkIn: string; readonly checkOut: string | null }): string[] {
+export function chargedDays(params: { readonly kind: BookingKind; readonly checkIn: string; readonly checkOut: string | null }): string[] {
   const { kind, checkIn, checkOut } = params;
   const count = kind === 'lodging' ? Math.max(daysBetween(checkIn, checkOut ?? checkIn), 1) : daysBetween(checkIn, checkOut ?? checkIn) + 1;
   return Array.from({ length: count }, (_, index) => shiftIsoDate(checkIn, index));

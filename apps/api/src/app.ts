@@ -10,6 +10,8 @@ import { RealtimeHub } from '@/infra/http/realtimeHub';
 import type { EventRelay } from '@/infra/realtime/postgresEventRelay';
 import { createRelayedRealtimeNotifier } from '@/infra/realtime/relayedRealtimeNotifier';
 import { createRouter, type Router } from '@/infra/http/router';
+import { buildQuotesRoutes } from '@/modules/quotes/quotes.routes';
+import { QuoteService } from '@/modules/quotes/quoteStay.service';
 import { buildCampaignsRoutes } from '@/modules/campaigns/campaigns.routes';
 import { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import { buildRecipePlanningRoutes } from '@/modules/recipes/recipePlanning.routes';
@@ -350,7 +352,9 @@ export function createApplication(params: CreateApplicationParams): Application 
   campaignsRef.current = campaigns;
   const recipes = createReservadaRecipeModule({ database, catalog });
   reservationsService.campaigns = campaigns;
+  reservationsService.holidayCalendars = holidayCalendars;
   const suggestions = new SuggestionRulesService(database, addonsService, campaigns);
+  const quotes = new QuoteService({ database, packagesService, tenantsService, holidayCalendars, campaigns, now: params.now });
   const stayRules = new StayRulesService(database, packagesService, params.now);
   const tenantHolidays = new TenantHolidaysService(database, holidayCalendars);
   const messageHistory = new MessageHistoryService(database);
@@ -409,7 +413,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildConversationsRoutes({ conversationsService, realtimeHub }),
     ...buildConversationTemplatesRoutes({ database, conversationsService, approvedTemplates }),
     ...buildPackageOfferRoutes({ packageOfferService: new PackageOfferService({
-      database, packagesService, reservationsService, conversationsService,
+      database, packagesService, reservationsService, conversationsService, holidayCalendars,
       siteUrl: new URL(joinSitePath({ basePath: environment.SITE_BASE_PATH, path: '/' }), environment.PUBLIC_BASE_URL).toString(),
     }) }),
     ...buildWhatsAppRoutes({ environment, database, whatsapp, conversationsService, tenantsService, ensureBotFlows: botFlows.ensureOnce }),
@@ -456,6 +460,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildMessageHistoryRoutes({ database, mail, history: messageHistory, templateLabels: new Map(buildTemplateDefinitions().filter((definition) => definition.locale === TEMPLATE_LOCALE).map((definition) => [definition.key, definition.label])) }),
     ...buildStaffPasswordResetRoutes({ userModule, tenantsService, environment }),
     ...buildCampaignsRoutes({ campaigns, tenantsService }),
+    ...buildQuotesRoutes({ quotes, tenantsService }),
     ...buildAttributionRoutes({ attributions, tenantsService }),
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
     ...buildGuestsRoutes({ suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),

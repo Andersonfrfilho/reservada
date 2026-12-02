@@ -28,7 +28,7 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
   salva e recarrega.
 - [x] T1.4 Feriados: municipais por empresa (tabela) + nacionais do `shared/time/holidays`; regra de preço de
   feriado no `details.pricing` do pacote. Aceite: teste de cotação em feriado, véspera e emenda. (`haiku`)
-- [ ] T1.5 Serviço de cotação único (`quoteStay`): pacote + datas + perfil + temporada + feriado + cupom → total,
+- [x] T1.5 Serviço de cotação único (`quoteStay`): pacote + datas + perfil + temporada + feriado + cupom → total,
   sinal, saldo, vencimentos. Site, robô e painel usam o mesmo. Aceite: testes por regra; preço nunca vem do cliente.
 - [ ] T1.6 Criar pré-reserva (`placeHold`) a partir de site, robô e painel: expira vencidas colidindo, grava a reserva
   `awaiting_payment`, agenda `expire_hold`. Pedido de evento/sob consulta segue `pending`; a equipe converte em

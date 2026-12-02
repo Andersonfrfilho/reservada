@@ -8,8 +8,9 @@ import type { PackageCategory, PackageView } from '@/modules/catalog/packages.se
 import { botTextVariable } from '@/modules/notification/templates.constant';
 import { loadStayCalendar } from '@/modules/stayRules/stayCalendar.repository';
 import { stayTargetOf } from '@/modules/stayRules/stayTarget';
-import { canAskAboutPet, estimatePrice, hasAutomaticProfiles, isStartAllowed, quoteProfile } from '@/shared/booking/packageBookingRules';
+import { canAskAboutPet, hasAutomaticProfiles, isStartAllowed, quoteProfile } from '@/shared/booking/packageBookingRules';
 import { isBabyAge } from '@/shared/booking/partyAges';
+import { priceStay, toPriceEstimate } from '@/shared/booking/stayPricing';
 import { resolveStayRules } from '@/shared/booking/stayRules';
 import { PRICING_MODE } from '@/shared/booking/packageDetails.types';
 import { formatMoney } from '@/shared/text/formatters';
@@ -311,10 +312,12 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const period = chosen && checkIn ? periodOf({ item: chosen, checkIn, checkOut: readText(context, CONTEXT_KEY.CHECK_OUT), calendar }) : undefined;
       const checkOut = kindOf(context) === 'lodging' ? readText(context, CONTEXT_KEY.CHECK_OUT) : period?.checkOut ?? undefined;
       const pricing = chosen && checkIn ? resolveStayRules({ target: stayTargetOf(chosen), date: checkIn, calendar }).pricing : undefined;
-      const estimate = chosen && checkIn && pricing ? estimatePrice({
-        pricing, kind: chosen.category, checkIn, checkOut: period?.checkOut ?? null,
+      const stayPricing = chosen && checkIn && pricing ? priceStay({
+        pricing, isSeasonal: pricing !== chosen.details.pricing, holidayRule: pricing.holiday ?? chosen.details.pricing.holiday, kind: chosen.category, checkIn, checkOut: period?.checkOut ?? null,
         optionKey: readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null, party: { ...botPartyComposition(context), hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes' }, baseNights: chosen.details.booking.nights, translate: botBookingTranslate(),
+        calendar: await services.holidayCalendars.calendarForRange({ tenantId, from: checkIn, to: period?.checkOut ?? checkIn }),
       }) : undefined;
+      const estimate = stayPricing ? toPriceEstimate(stayPricing) : undefined;
       const isoDates = [checkIn, checkOut].filter((date): date is string => Boolean(date));
       const [occasions, place] = await Promise.all([loadOccasions({ services, tenantId, isoDates }), loadTenantPlace({ services, tenantId })]);
       const nights = checkIn && checkOut ? daysBetweenIso({ from: checkIn, to: checkOut }) : 0;

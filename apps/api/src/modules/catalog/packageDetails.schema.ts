@@ -61,6 +61,7 @@ export const pricingSchema = z.object({
   weekdayPrices: z.array(z.object({ weekdays: weekdaysSchema.refine((days) => days.length > 0, 'Escolha ao menos um dia'), priceCents: priceSchema, label: z.string().trim().max(60).default('') })).max(7).default([]),
   composition: compositionSchema.optional(),
   holiday: holidayPricingSchema.optional(),
+  depositPercent: z.number().int().min(1, 'O sinal mínimo é 1%').max(100, 'O sinal máximo é 100%').optional(),
   profiles: z.array(z.object({ key: z.string().max(40).regex(KEY_PATTERN, 'Use minúsculas, números e hífen'), label: z.string().trim().min(1).max(60), priceCents: priceSchema, match: matchSchema.optional() })).max(8).default([]),
 }).refine((pricing) => pricing.mode !== PRICING_MODE.WEEKDAY || pricing.weekdayPrices.length > 0, { message: 'Informe o preço por dia da semana', path: ['weekdayPrices'] })
   .refine((pricing) => pricing.mode !== PRICING_MODE.PROFILE || pricing.profiles.length > 0 || pricing.composition !== undefined, { message: 'Informe ao menos um perfil', path: ['profiles'] })

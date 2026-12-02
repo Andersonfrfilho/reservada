@@ -1,0 +1,63 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { NightPriceLine } from '@/shared/booking/holidayPricing';
+import type { PriceLine } from '@/shared/booking/packageBookingRules';
+import type { PaymentMethod, QuoteChannel } from '@/shared/booking/paymentTerms';
+
+import type { QUOTE_COUPON_STATUS, QUOTE_STATUS } from './quote.constant';
+
+export type QuoteStayParams = {
+  readonly tenantId: string;
+  readonly packageId: string;
+  readonly checkIn: string;
+  readonly checkOut: string | null;
+  readonly adults: number;
+  // One age per child; the price never comes from the caller.
+  readonly childrenAges: readonly number[];
+  readonly hasPet?: boolean | undefined;
+  // Profile chosen by the guest, for packages whose profiles are not picked from the party.
+  readonly priceOptionKey?: string | null | undefined;
+  readonly couponCode?: string | null | undefined;
+  readonly channel: QuoteChannel;
+};
+
+export type QuoteCoupon = {
+  readonly code: string;
+  readonly status: (typeof QUOTE_COUPON_STATUS)[keyof typeof QUOTE_COUPON_STATUS];
+  readonly discountPercent: number | null;
+  readonly discountCents: number;
+  readonly message: string | null;
+};
+
+export type PricedStayQuote = {
+  readonly status: typeof QUOTE_STATUS.PRICED;
+  readonly packageId: string;
+  // The dates the package rules settled (a fixed length moves the end date).
+  readonly checkIn: string;
+  readonly checkOut: string | null;
+  readonly nights: readonly NightPriceLine[];
+  readonly partyLines: readonly PriceLine[];
+  readonly optionKey: string | null;
+  readonly optionLabel: string | null;
+  readonly subtotalCents: number;
+  readonly coupon: QuoteCoupon | null;
+  readonly discountCents: number;
+  readonly totalCents: number;
+  readonly depositPercent: number;
+  readonly depositCents: number;
+  readonly balanceCents: number;
+  readonly balanceDueOn: string | null;
+  readonly isFullPaymentDue: boolean;
+  readonly paymentMethods: readonly PaymentMethod[];
+  readonly holdExpiresAt: string;
+  readonly reasons: readonly string[];
+};
+
+export type OnRequestStayQuote = {
+  readonly status: typeof QUOTE_STATUS.ON_REQUEST;
+  readonly packageId: string;
+  readonly checkIn: string;
+  readonly checkOut: string | null;
+  readonly reasons: readonly string[];
+};
+
+export type StayQuote = PricedStayQuote | OnRequestStayQuote;

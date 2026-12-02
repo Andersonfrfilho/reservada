@@ -289,6 +289,15 @@ export type PublicCampaign = {
 };
 export type CouponLeadBody = { readonly name: string; readonly phone: string; readonly email: string; readonly acceptsPrivacy: true };
 export type CouponGrant = { readonly outcome: 'created' | 'already-registered'; readonly couponCode: string | null; readonly discountPercent: number; readonly validTo: string | null };
+// What the site reads of `POST /quotes`: the price of a stay, computed by the server (the site never prices a stay itself).
+export type StayQuoteBody = {
+  readonly packageId: string; readonly checkIn: string; readonly checkOut: string | null; readonly adults: number; readonly childrenAges: readonly number[];
+  readonly hasPet?: boolean | undefined; readonly priceOptionKey?: string | null | undefined;
+};
+export type StayQuoteView =
+  | { readonly status: 'priced'; readonly subtotalCents: number; readonly optionLabel: string | null }
+  | { readonly status: 'on_request' };
+
 export type CouponCheck = { readonly couponCode: string; readonly discountPercent: number };
 
 export type VisitOccasion = 'wedding' | 'birthday' | 'party' | 'corporate' | 'other';

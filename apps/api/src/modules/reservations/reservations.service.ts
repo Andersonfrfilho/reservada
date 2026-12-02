@@ -24,6 +24,7 @@ import { dateColumnInRange } from '@/shared/time/dateRangeQuery';
 import { listBookedRangesBySpaces, type BookedRange } from './bookedRanges.queries';
 import { CHANGE_ORIGIN, diffReservationRows } from './reservationChanges';
 import { applyDiscount } from '@/modules/campaigns/campaignDiscount';
+import type { HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
 import { CouponAlreadyUsedByPersonError, hasPersonUsedCoupon, withCouponLock } from '@/modules/campaigns/couponPersonUse';
 import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import { listAddonsByReservation, replaceReservationAddons } from './reservationAddons.queries';
@@ -117,6 +118,8 @@ export class ReservationsService {
   // Plugged by the application: the attribution of the WhatsApp conversation of this phone (last 30 days), for requests that did not carry a code.
   describeOrigins?: (ids: readonly string[]) => Promise<Map<string, AttributionOrigin>>;
   resolveAttributionId?: (params: { readonly tenantId: string; readonly phone: string }) => Promise<string | undefined>;
+  // Plugged by the application: the company's holidays, so the stored estimate follows the package's holiday price rule. Absent, no night is a holiday.
+  holidayCalendars?: Pick<HolidayCalendarProvider, 'calendarForRange'>;
   campaigns?: Pick<CampaignSiteService, 'resolveCoupon' | 'findAutomatic' | 'redeemForBooking' | 'releaseBooking' | 'estimateBooking'>;
 
   constructor(
@@ -128,7 +131,10 @@ export class ReservationsService {
   async create(params: CreateReservationParams): Promise<ReservationView> {
     const executor = params.executor ?? this.database;
     const party = resolveParty(params.input);
-    const prepared = await preparePackageBooking({ executor, tenantId: params.tenantId, input: { ...params.input, guests: party.guests, adults: party.adults, children: party.children }, isQuote: params.requestType === 'quote' });
+    const prepared = await preparePackageBooking({
+      executor, tenantId: params.tenantId, input: { ...params.input, guests: party.guests, adults: party.adults, children: party.children }, isQuote: params.requestType === 'quote',
+      holidayCalendars: this.holidayCalendars,
+    });
     const input = { ...params.input, checkIn: prepared.checkIn, checkOut: prepared.checkOut };
     ensureDateOrder(input);
     const welcome = welcomeColumns(input);
@@ -291,7 +297,7 @@ export class ReservationsService {
     const party = resolveParty(params.input);
     // The panel keeps the profile already chosen unless it sends another one.
     const prepared = await preparePackageBooking({
-      executor: this.database, tenantId: params.tenantId, isQuote,
+      executor: this.database, tenantId: params.tenantId, isQuote, holidayCalendars: this.holidayCalendars,
       input: { ...params.input, guests: party.guests, adults: party.adults, children: party.children, priceOptionKey: params.input.priceOptionKey === undefined && params.input.packageId === before.packageId ? before.priceOptionKey : params.input.priceOptionKey },
     });
     const input = { ...params.input, checkIn: prepared.checkIn, checkOut: prepared.checkOut };

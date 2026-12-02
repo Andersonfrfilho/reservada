@@ -70,6 +70,8 @@ export type PackagePricing = {
   readonly composition?: CompositionPricing | undefined;
   // Absent = holidays change nothing.
   readonly holiday?: HolidayPricing | undefined;
+  // Absent = the company's deposit percent (booking rules).
+  readonly depositPercent?: number | undefined;
 };
 
 export type PackageContent = {

@@ -49,6 +49,9 @@ export const contentAdminApi: ContentAdminApi = {
   createRecurrence: async (input) => readData(await send({ url: RECURRENCES_URL, init: jsonInit({ method: 'POST', body: input }) })),
   updateRecurrence: async (id, input) => readData(await send({ url: `${RECURRENCES_URL}/${id}`, init: jsonInit({ method: 'PATCH', body: input }) })),
   removeRecurrence: async (id) => { await send({ url: `${RECURRENCES_URL}/${id}`, init: jsonInit({ method: 'DELETE' }) }); },
+  uploadImage: async (file) => readData(await send({
+    url: `${POSTS_URL}/images`, init: { method: 'POST', headers: { 'Content-Type': file.type }, body: file },
+  })),
   uploadCoverImage: async (file) => readData(await send({
     url: `${POSTS_URL}/cover-images`, init: { method: 'POST', headers: { 'Content-Type': file.type }, body: file },
   })),

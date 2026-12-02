@@ -8,8 +8,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@adatechnology/content-contracts": "0.2.0",
-    "@adatechnology/content-ui": "0.4.0",
+    "@adatechnology/content-contracts": "0.3.0",
+    "@adatechnology/content-ui": "0.5.0",
     "@adatechnology/document-intake": "0.2.0",
     "@adatechnology/site-preview-ui": "0.1.0",
     "react": "^19.3.1",

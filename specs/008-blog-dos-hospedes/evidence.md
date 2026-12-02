@@ -90,3 +90,10 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 - **Fase 1 publicada**: content-contracts 0.3.0 · content-module 0.3.0 · content-ui 0.5.0.
 - #93 rebaseado sobre `51438ddc`, gates locais de novo (86 · 187 · 121), **CI verde (7 min)**, merge `d2ad6651` com o ok escrito do dono.
 
+## T1.5 — Reservada com o SDK da Fase 1 (sonnet)
+- `47cbde2`: content-contracts 0.3.0 · content-module 0.3.0 · content-ui 0.5.0 (+ `module-http` 0.4.0, exigido pelo content-module 0.3.0); painel com `uploadImage` → `POST /v1/content/posts/images` (habilita "Inserir fotos"); importador do pacote usa `uploadImage` nas fotos do corpo e `uploadCoverImage` na capa; teste da rota (png 201, svg 400, sem token 401/403).
+- `20871b7`: regra `.news-prose img` do site não se aplica mais dentro de `.adc-figure`/`.adc-gallery`/`.adc-lightbox` (o CSS do content-ui já era carregado pelo `NewsProvider`, escopado em `.adc-root`).
+- Gates: typecheck dos 3 apps ok; API 702 pass / 0 fail (`cd apps/api && bun --env-file=../../envs/env.test test`); build do painel e do site ok.
+- **Pré-existentes, fora da spec:** `make test` falha ("refusing to reset a non-test database": `bun run --cwd` não resolve o `--env-file` relativo); `make guard` acusa 7 termos proibidos em `apps/api/src/test/mailTemplatePreview.test.ts` e `apps/frontend-site/src/lib/stayCalendarLinks.test.ts` (igual sem as mudanças desta task).
+- Visual (galeria, tela cheia, "Inserir fotos", fotos do pacote importado) fica para a T4.1.
+

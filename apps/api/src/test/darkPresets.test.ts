@@ -8,7 +8,7 @@ import { contrastRatio } from '@/modules/company/companyTheme';
 import { darkThemeSchema, themePresetsSchema } from '@/modules/company/themePresets';
 import { isDarkPalette } from '@/shared/theme/themeStyles';
 
-const PACK = join(import.meta.dir, '../infra/database/tenant-packs/pousada-exemplo/tenant.json');
+const PACK = join(import.meta.dir, '../infra/database/tenant-packs/reservada/tenant.json');
 const pack = JSON.parse(readFileSync(PACK, 'utf8')) as { siteSettings: { themePresets: unknown }; defaultDarkThemePresetId: string };
 const presets = themePresetsSchema.parse(pack.siteSettings.themePresets);
 

@@ -1,7 +1,7 @@
 {
   "format": "tenant-pack/v1",
-  "slug": "pousada-exemplo",
-  "name": "Pousada Exemplo",
+  "slug": "reservada",
+  "name": "Reservada",
   "timezone": "America/Sao_Paulo",
   "businessHours": [
     {
@@ -51,7 +51,7 @@
     "announcement": {
       "isEnabled": true,
       "title": "Novidade de exemplo ✨",
-      "message": "Aviso de demonstração da Pousada Exemplo. Edite ou desligue em Painel → Site.",
+      "message": "Aviso de demonstração da Reservada. Edite ou desligue em Painel → Site.",
       "discountText": "Oferta ilustrativa",
       "conditions": "",
       "buttonLabel": "Ver quartos",
@@ -60,7 +60,7 @@
       "endsOn": "2099-12-31"
     },
     "restaurant": {
-      "title": "Café da Pousada Exemplo",
+      "title": "Café da Reservada",
       "headline": "Café e lanches ao longo do dia",
       "summary": "Café da manhã no salão térreo e lanches leves à tarde, abertos também a quem não está hospedado.",
       "hours": [

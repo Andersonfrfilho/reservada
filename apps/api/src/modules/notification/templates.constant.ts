@@ -34,9 +34,9 @@ export type ReservationReplyStatus = keyof typeof RESERVATION_REPLY_KEY;
 
 export const VARIABLE_DETAILS: Readonly<Record<string, { readonly description: string; readonly example: string }>> = {
   contactFirstName: { description: 'Primeiro nome de quem conversa', example: 'Maria' },
-  tenantName: { description: 'Nome do estabelecimento', example: 'Pousada Exemplo' },
+  tenantName: { description: 'Nome do estabelecimento', example: 'Reservada' },
   onCallLabel: { description: 'Nome do contato de plantão (Robô > Plantão)', example: 'o plantão' },
-  companyName: { description: 'Nome da empresa (o mesmo de {{tenantName}})', example: 'Pousada Exemplo' },
+  companyName: { description: 'Nome da empresa (o mesmo de {{tenantName}})', example: 'Reservada' },
   assistantName: { description: 'Nome do assistente virtual (Robô > Figurinha); vazio sem nome', example: 'Sofia' },
   assistantIntro: { description: 'Apresentação do assistente: com nome "Sofia, o assistente virtual", sem nome "o assistente virtual"', example: 'Sofia, o assistente virtual' },
   horarioFrase: { description: 'Horário da equipe em uma frase', example: 'de segunda a sábado, das 8h às 18h' },

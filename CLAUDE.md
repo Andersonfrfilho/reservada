@@ -10,7 +10,7 @@ Atendimento por WhatsApp + agenda de reservas para hospedagem rural, restaurante
 empresas, um deploy por empresa. Tudo o que é da empresa (nome, marca, fotos, textos, links, localização, horário,
 catálogo, FAQ) é dado no banco, editável no painel; o deploy só diz qual é a empresa (`DEFAULT_TENANT_SLUG`, exposto em
 runtime por `GET /v1/public/site-config`). Sem configuração, site e painel mostram o nome e a marca do produto
-("Reservada"). Em dev a empresa é a **Pousada Exemplo** (fictícia).
+("Reservada"). Em dev a empresa de demonstração é a **Reservada** (fictícia, com a marca do produto).
 
 ## Estado
 
@@ -61,7 +61,7 @@ Dados de demonstração (`apps/api/src/infra/database/demoData/`): sem tabela ne
 conversas passam pelo mesmo caminho do simulador (o robô real responde; o processo força `WHATSAPP_MODE=simulator` e recusa `APP_ENV=production`), depois ganham horários nos últimos dias. Sem `--future-blocking` nenhuma reserva futura segura data
 (só recusada/cancelada). Cada reserva respeita as regras do pacote (spec 006: dia de entrada, duração fixa, mínimo/máximo de pessoas, perfil de ocupação; as confirmadas andam semana a semana até a unidade ficar livre: `demoStays.ts`), e as conversas do robô escolhem datas válidas para o pacote (`LodgingPlan`). Rodar duas vezes não duplica (avisa e para); `demo-clear` apaga conversas, reservas, pedidos, clientes, contatos e avisos (por link) dessa faixa e nada mais. Teste: `src/test/demoData.test.ts` (banco privado, descartado).
 
-Login de dev: `dono@exemplo.local` / `exemplo-dev-2026` (empresa de demonstração "Pousada Exemplo", slug `pousada-exemplo`). Servidor local extra na porta 4120 (`bun src/main.ts` com `envs/env.dev` e `DATABASE_URL`/`DEFAULT_TENANT_SLUG` de outro banco, só para demonstrar um pacote de empresa real ao dono): depois de `make build`, reiniciar o processo para pegar código novo da API. `WHATSAPP_MODE=simulator` em dev: nada sai para a
+Login de dev: `dono@reservada.local` / `reservada-dev-2026` (empresa de demonstração "Reservada", slug `reservada`). Servidor local extra na porta 4120 (`bun src/main.ts` com `envs/env.dev` e `DATABASE_URL`/`DEFAULT_TENANT_SLUG` de outro banco, só para demonstrar um pacote de empresa real ao dono): depois de `make build`, reiniciar o processo para pegar código novo da API. `WHATSAPP_MODE=simulator` em dev: nada sai para a
 Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conversa (Conversas → "Novo contato de teste"). Em staging/produção `WHATSAPP_MODE=meta` exige
 `META_APP_SECRET`, `META_VERIFY_TOKEN`, `META_ACCESS_TOKEN`, `META_PHONE_NUMBER_ID` (boot falha sem eles).
 
@@ -207,8 +207,8 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   diretório com `tenant.json`, `faq.json`, `menuItems.json`, `packages.json`, `quickReplies.json`, `botTexts.json` e `news.json` (opcionais),
   `brand/` e `photos/`. `make tenant-import PACK=<dir> [DRY_RUN=1] [CONFIRM=1]` valida o pacote inteiro (todos os erros de uma vez) e aplica pelos
   serviços do produto, idempotente por chave natural (slug, nome do pacote, nome do prato, pergunta, atalho, ação do menu), com
-  relatório criado/atualizado/inalterado; imagens passam pelo `TenantMediaStore`. O exemplo completo e versionado é a **Pousada Exemplo**
-  (`apps/api/src/infra/database/tenant-packs/pousada-exemplo/`): `make dev` (`db:seed`) importa esse pacote. O pacote de uma empresa real
+  relatório criado/atualizado/inalterado; imagens passam pelo `TenantMediaStore`. O exemplo completo e versionado é a **Reservada**
+  (`apps/api/src/infra/database/tenant-packs/reservada/`): `make dev` (`db:seed`) importa esse pacote. O pacote de uma empresa real
   fica **fora** do repositório (`ada-technology/projetos-fechados/<cliente>/dados/tenant-pack/`).
   Só a primeira unidade de `units` (sede) é usada hoje; as demais esperam a spec 005.
 - Horário de atendimento (2026-11-26): vários intervalos por dia (pausa para almoço) e exceções por data. `tenants.business_hours` (jsonb) é a lista plana de

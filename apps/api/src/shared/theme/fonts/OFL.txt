@@ -4,6 +4,7 @@ Copyright 2017 The Playfair Display Project Authors (https://github.com/clausegg
 Copyright 2016 The Nunito Sans Project Authors (https://github.com/Fonthausen/NunitoSans)
 Copyright 2014-2018 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries. Copyright 2019 Google LLC.
 Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
+Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source' (Noto Sans SC)
 
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

@@ -106,3 +106,10 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 - `16d83e3`: rate limit nas operações de `CONTENT_RATE_LIMITED_OPERATIONS` com o `createRateLimiter` da app; 429 + `Retry-After`. IP real passado aos roteadores dos módulos. API 715 pass.
 - Decisões do coordenador (em andamento): cookie do hóspede continua `Path=/v1/public` (não alargar); rotas da comunidade servidas em `/v1/public/content/community/*`. Upload de foto com limite próprio (60/h conta, 120/h IP).
 
+- `395a3c9`: rotas da comunidade também em `/v1/public/content/community/*` (cookie `Path=/v1/public` mantido; teste de ida e volta do cookie); upload com limite próprio (60/h conta, 120/h IP). API 719 pass.
+
+## T3.3 — sino e e-mails (sonnet)
+- `b0b7dc9`: `communityHooks.ts`; sino categoria `content` (sem título nem nome: o aviso vai por push a provedor externo); e-mails `community-post-approved.html` / `community-post-rejected.html` (tabelas, estilos inline) no catálogo, variáveis `postTitle`, `decisionTitle`, `decisionText`, `reviewNote` no editor; auditoria `content.community.reviewed` (origem painel) em `audit_events`.
+- Gates: typecheck ok; 6 testes novos; API 726 pass / 1 fail (`reservationMail.test.ts:190`, intermitente pré-existente: o `replace` da assinatura às vezes não muda nada). `make mail-templates` **não** rodado em banco nenhum.
+- Ressalva: o payload do e-mail leva primeiro nome, título e nota, como todos os e-mails atuais do app (chave de deduplicação só com ids). "Só ids" exigiria mudança no módulo de notificação.
+

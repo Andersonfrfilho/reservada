@@ -66,8 +66,12 @@ export const contentAdminApi: ContentAdminApi = {
   uploadCoverImage: async (file) => readData(await send({
     url: `${POSTS_URL}/cover-images`, init: { method: 'POST', headers: { 'Content-Type': file.type }, body: file },
   })),
-  approvePost: (id) => announceModeration((async () => readData(await send({ url: `${POSTS_URL}/${id}/approve`, init: jsonInit({ method: 'POST' }) })))()),
-  rejectPost: ({ id, note }) => announceModeration((async () => readData(await send({ url: `${POSTS_URL}/${id}/reject`, init: jsonInit({ method: 'POST', body: { note } }) })))()),
+  approvePost: (id, expectedUpdatedAt) => announceModeration((async () => readData(await send({
+    url: `${POSTS_URL}/${id}/approve`, init: jsonInit({ method: 'POST', ...(expectedUpdatedAt === undefined ? {} : { body: { expectedUpdatedAt } }) }),
+  })))()),
+  rejectPost: ({ id, note, expectedUpdatedAt }) => announceModeration((async () => readData(await send({
+    url: `${POSTS_URL}/${id}/reject`, init: jsonInit({ method: 'POST', body: { note, ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }) } }),
+  })))()),
   unpublishCommunityPost: ({ id, note }) => announceModeration((async () => readData(await send({
     url: `${POSTS_URL}/${id}/unpublish-community`, init: jsonInit({ method: 'POST', ...(note === undefined ? {} : { body: { note } }) }),
   })))()),

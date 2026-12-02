@@ -50,6 +50,14 @@ describe('createCommunityProvider', () => {
     expect((upload.calls[0]?.init?.headers as Record<string, string>)['Content-Type']).toBe('image/webp');
   });
 
+  test('reads the company moderation mode and the limits from the guest settings route', async () => {
+    const { fetcher, calls } = recordingFetcher(() => json(200, { data: { communityModeration: 'before', communityDailyLimit: 3, maxImagesPerPost: 12 } }));
+    const limits = await createCommunityProvider({ fullName: 'Maria', fetcher }).getLimits?.();
+    expect(limits).toEqual({ maxImagesPerPost: 12, dailyLimit: 3, moderation: 'before' });
+    expect(calls[0]?.url).toBe('/v1/public/content/community/settings');
+    expect(calls[0]?.init?.credentials).toBe('include');
+  });
+
   test('keeps status, code and publicDetails on thrown errors, and reads Retry-After on 429', async () => {
     const forbidden = recordingFetcher(() => json(403, { error: { code: 'CONTENT_COMMUNITY_AUTHOR_NOT_ELIGIBLE', message: 'Ainda não.' } }));
     const error = await createCommunityProvider({ fullName: 'Maria', fetcher: forbidden.fetcher }).getOwnPost('p1').catch((reason: unknown) => reason);

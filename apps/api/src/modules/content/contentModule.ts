@@ -12,6 +12,7 @@ import { PERMISSION, hasPermission } from '@/modules/staff/shared/permissions.co
 import { toStaffRole } from '@/modules/staff/staffUsers.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
+import { COMMUNITY_TERMS_VERSION } from './communityAudit.constant';
 import { applyCommunityGuards } from './communityGuards';
 import { applyContentAdminAudit } from './contentAdminAudit';
 
@@ -44,6 +45,7 @@ export function createReservadaContentModule(params: { readonly database: Databa
     db: params.database,
     config: {
       adminScopes: [ADMIN_SCOPE],
+      termsVersion: COMMUNITY_TERMS_VERSION,
       feed: { siteUrl: publicBaseUrl, title: NEWS_TITLE, language: 'pt-BR', postPathTemplate: joinSitePath({ basePath: params.environment.SITE_BASE_PATH, path: NEWS_POST_PATH_TEMPLATE }) },
     },
     ...(params.hooks ? { hooks: params.hooks } : {}),

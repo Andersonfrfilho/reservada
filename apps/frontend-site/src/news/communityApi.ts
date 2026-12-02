@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { CommunityPost, Paginated } from '@adatechnology/content-contracts';
+import type { CommunityPost, ContentSettings, Paginated } from '@adatechnology/content-contracts';
 import type { CommunityContentProvider } from '@adatechnology/content-ui';
 
 import { requestOrThrow, toQuery, type Fetcher } from './contentHttp';
@@ -34,6 +34,11 @@ export function createCommunityProvider(params: { readonly fullName: string; rea
     updatePost: async (id, input) => readData(await call(`${COMMUNITY_URL}/posts/${id}`, jsonInit({ method: 'PATCH', body: input }))),
     submitPost: async ({ id, termsAccepted }) => readData(await call(`${COMMUNITY_URL}/posts/${id}/submit`, jsonInit({ method: 'POST', body: { termsAccepted } }))),
     deletePost: async (id) => { await call(`${COMMUNITY_URL}/posts/${id}`, jsonInit({ method: 'DELETE' })); },
+    // The company's moderation mode lets the editor's public notice say when the story appears.
+    getLimits: async () => {
+      const settings = await readData<ContentSettings>(await call(`${COMMUNITY_URL}/settings`, jsonInit({ method: 'GET' })));
+      return { maxImagesPerPost: settings.maxImagesPerPost, dailyLimit: settings.communityDailyLimit, moderation: settings.communityModeration };
+    },
     uploadImage: async (file) => readData(await call(`${COMMUNITY_URL}/images`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': file.type }, body: file })),
   };
 }

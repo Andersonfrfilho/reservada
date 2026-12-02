@@ -3,6 +3,7 @@
 .company-card { display: grid; gap: 0; align-content: start; }
 .company-card > .hint { margin-bottom: 16px; color: var(--ink-soft); }
 .company-card .form-grid { gap: 0 16px; align-items: start; }
+@media (max-width: 899px) { .company-card .form-grid { grid-template-columns: minmax(0, 1fr); } }
 .company-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 8px; }
 
 .theme-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
@@ -65,10 +66,12 @@ button.swatch:hover { transform: scale(1.08); }
 .bands-list { display: grid; gap: 12px; margin: 0 0 12px; padding: 0; list-style: none; }
 .band-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; padding: 12px 16px; border: 1.5px solid var(--line); border-radius: 12px; }
 .band-title { display: none; flex: 1 0 100%; font-weight: 700; color: var(--teal-deep); }
-.band-row .stepper-field { margin-bottom: 0; }
+.band-row .stepper-field { margin-bottom: 0; flex: none; }
+.band-row .stepper { width: 292px; }
 .band-row .band-remove { min-height: 48px; margin-left: auto; white-space: nowrap; }
 .band-row .band-error { flex: 1 0 100%; }
 @media (max-width: 600px) {
+  .band-row .stepper { width: 100%; max-width: none; }
   .band-row { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 14px; padding: 16px; }
   .band-title { display: block; flex: none; }
   .band-row .band-remove { width: 100%; margin-left: 0; justify-content: center; }

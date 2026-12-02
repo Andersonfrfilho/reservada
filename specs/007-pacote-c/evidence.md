@@ -64,3 +64,21 @@ Medido com Playwright (Chromium headless) em `/painel/empresa#pagamento`, 3 faix
 | 375 | 0 | uma coluna, 14 px entre blocos | 0 | 0 | 0 | 0 | 0 | 3,4:1 |
 
 Mudanças: faixa em flex com espaço de 24 px e `Remover` ao fim da linha (48 px de altura); celular (≤ 600 px) um cartão por faixa, título "Faixa N", campos e `Remover` em largura total; stepper com sufixo `nowrap` e botões que não encolhem; "−"/"+" desativado sem `opacity` (cor `--ink-soft` clareada sobre `--surface`, borda `--slate`).
+
+### T1.3 — rodada 2 (revisão independente): todos os Steppers
+
+Playwright, banco próprio, em 1366 / 1150 / 768 / 375. Telas: `/empresa#pagamento` (15 steppers), `/empresa#reservas` (2), `/cardapio/regras` evento, hospedagem e "Por perfil" com perfis automáticos (9), `/reservas` → Nova reserva (2), `/calendario` → Nova temporada (1).
+
+| Verificação (todas as telas e larguras) | Resultado |
+|---|---|
+| Controles a menos de 4 px um do outro ou sobrepostos | 0 |
+| Botão/valor/dica fora do campo, do cartão ou da tela | 0 |
+| Campo com scrollWidth > clientWidth | 0 |
+| Rótulo ou sufixo em 2 linhas | 0 |
+| Overflow horizontal do documento | 0 |
+| Botão do stepper < 44 px a 375 | 0 |
+| Desativado (stepper, `Remover`, `Salvar`), menor contraste | 3,4:1 (era 2,56:1 no `Remover`) |
+| Anel de foco do stepper | 3 px `--teal`, 4,14:1 (era 1,15:1) |
+| Faixas: esquerda do stepper de devolução em cada linha | 608 px nas 3 linhas (1366 e 1150) |
+
+Mudanças: stepper ocupa 100 % do campo (máx. 360 px), valor com `min-width: 0` e botões fixos; faixas com largura fixa de 292 px por stepper; formulário da empresa em uma coluna abaixo de 900 px; `.rules-numbers` com 3 colunas só a partir de 1360 px; botões primário, perigo e secundário desativados sem `opacity`.

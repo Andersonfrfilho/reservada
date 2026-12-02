@@ -28,7 +28,7 @@
 .rules-subtitle { margin: 6px 0 0; font-size: 0.95rem; color: var(--teal-deep); }
 .rules-card > .btn { justify-self: start; }
 .rules-numbers { row-gap: 4px; }
-@media (min-width: 1024px) { .rules-numbers { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1360px) { .rules-numbers { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .rules-sharing { display: flex; gap: 8px; align-items: flex-start; margin: 0; color: var(--teal-deep); font-weight: 600; }
 .rules-sharing .icon { flex: none; }
 

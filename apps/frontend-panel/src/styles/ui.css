@@ -59,6 +59,8 @@
 .btn-secondary { background: transparent; color: var(--teal-dark); border-color: var(--teal-dark); }
 .btn-secondary:hover:not(:disabled) { background: var(--teal-tint); }
 .btn-danger { background: var(--red); color: #fff; }
+.btn-primary:disabled, .btn-danger:disabled { opacity: 1; background: var(--slate); color: var(--ink-soft); }
+.btn-secondary:disabled { opacity: 1; border-color: var(--slate); color: color-mix(in srgb, var(--ink-soft) 72%, var(--white)); }
 .btn-ghost-light { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.4); min-height: 40px; }
 .btn-small { min-height: 36px; padding: 0 14px; font-size: 0.9rem; }
 .btn-block { width: 100%; }

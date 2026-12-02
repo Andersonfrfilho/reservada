@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { formatTagLabel } from '@adatechnology/content-contracts';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { formatPostDate, MarkdownContent, useContentText } from '@adatechnology/content-ui';
 import type { PublicPost } from '@adatechnology/content-contracts';
 import { Link } from 'react-router-dom';
@@ -10,20 +10,29 @@ import { PhotoPlaceholder } from '../showcase/components/PhotoPlaceholder';
 import { GuestByline } from './GuestByline';
 import { GuestPostReport } from './GuestPostReport';
 import { PostShare } from './PostShare';
+import { ReadingProgress } from './ReadingProgress';
 import { RelatedPosts } from './RelatedPosts';
 import { getListHref, getTagHref } from './newsLinks';
+import { isStoryPost } from './storyPost';
+import { useScrollReveal } from './useScrollReveal';
 
 type PostArticleProps = { readonly post: PublicPost; readonly shareUrl: string };
 
 export function PostArticle({ post, shareUrl }: PostArticleProps): ReactNode {
   const { locale, format } = useContentText();
+  const articleRef = useRef<HTMLElement>(null);
+  const isStory = isStoryPost(post);
+  const hasOverlay = isStory && post.coverImageUrl !== null;
+  useScrollReveal(articleRef, post.id);
   return (
     <>
-      <article className="news-article">
+      <ReadingProgress articleRef={articleRef} />
+      <article ref={articleRef} className={isStory ? 'news-article news-article--story' : 'news-article'}>
+        <div className={hasOverlay ? 'news-masthead news-masthead--overlay' : 'news-masthead'}>
         <figure className="news-hero">
           {post.coverImageUrl === null
             ? <PhotoPlaceholder icon="sparkles" />
-            : <img src={post.coverImageUrl} alt={post.coverImageAlt ?? ''} decoding="async" />}
+            : <img src={post.coverImageUrl} alt={post.coverImageAlt ?? ''} width={1680} height={720} decoding="async" />}
         </figure>
         <header className="news-article-header">
           <h1>{post.title}</h1>
@@ -35,6 +44,7 @@ export function PostArticle({ post, shareUrl }: PostArticleProps): ReactNode {
           </ul>
           {post.excerpt !== null && <p className="news-lede">{post.excerpt}</p>}
         </header>
+        </div>
         <MarkdownContent markdown={post.body} headingLevelOffset={1} className="news-prose" />
         {post.tags.length > 0 && (
           <nav className="news-tags-bar" aria-label="Assuntos desta novidade">

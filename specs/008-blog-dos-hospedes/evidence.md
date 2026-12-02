@@ -85,3 +85,8 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 3. Fase 3 (T3.1–T3.5) no Reservada com as versões novas; depois T1.5 junto (subir versões, `uploadImage`).
 4. Fase 4 com o revisor de telas (1366/768/375: sobreposição, overflow, quebra de texto em campo, alvo de toque).
 
+## Publicação
+- `main` destravado por outra sessão: #96 (mesma correção do zod no `login-lockout`) e #97 (teste do job-queue que travava o `bun test`). Nosso #95 fechado como duplicado.
+- **Fase 1 publicada**: content-contracts 0.3.0 · content-module 0.3.0 · content-ui 0.5.0.
+- #93 rebaseado sobre `51438ddc`, gates locais de novo (86 · 187 · 121), **CI verde (7 min)**, merge `d2ad6651` com o ok escrito do dono.
+

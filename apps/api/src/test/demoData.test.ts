@@ -13,9 +13,11 @@ type RoundTrip = {
   lodgingPackages: number;
   lodgingRequest: { kind: string; package_id: string | null }[];
   demoReservations: { status: string; holding_future: string }[];
+  communityPosts: { status: string; has_revision: boolean; has_note: boolean; images: string }[];
+  openReports: number;
   orderStatuses: string[];
   real: Fingerprint; withDemo: Fingerprint; afterSecond: Fingerprint; afterClear: Fingerprint;
-  seeded: { isAlreadySeeded: boolean; customers: number; reservations: number; orders: number; notices: number; conversations: { created: number; failed: string[]; skipped: string[] } };
+  seeded: { isAlreadySeeded: boolean; customers: number; reservations: number; orders: number; notices: number; conversations: { created: number; failed: string[]; skipped: string[] }; community: { guests: number } };
   second: { isAlreadySeeded: boolean };
   cleared: Record<string, number>;
   clearedAgain: Record<string, number>;
@@ -81,6 +83,15 @@ describe('demo data seed and clear', () => {
     expect(result.seeded.notices).toBeGreaterThan(0);
   });
 
+  test('guest community posts come in every moderation state: published (one with a gallery, one revised), pending, rejected with a note, plus an open report', () => {
+    expect(result.communityPosts.map((post) => post.status).sort()).toEqual(['pending_review', 'published', 'published', 'published', 'rejected']);
+    expect(result.communityPosts.filter((post) => post.has_revision)).toHaveLength(1);
+    expect(result.communityPosts.filter((post) => post.status === 'rejected' && post.has_note)).toHaveLength(1);
+    expect(result.communityPosts.some((post) => Number(post.images) === 3)).toBe(true);
+    expect(result.openReports).toBe(1);
+    expect(result.seeded.community.guests).toBe(5);
+  });
+
   test('running it twice does not duplicate anything', () => {
     expect(result.second.isAlreadySeeded).toBe(true);
     expect(result.afterSecond).toEqual(result.withDemo);
@@ -88,6 +99,7 @@ describe('demo data seed and clear', () => {
 
   test('clearing returns every table to exactly what was there, row for row', () => {
     expect(result.cleared['conversations']).toBe(15);
+    expect([result.cleared['guestAccounts'], result.cleared['communityPosts'], result.cleared['communityReports'], result.cleared['communityImages']]).toEqual([5, 5, 1, 4]);
     expect(result.afterClear).toEqual(result.real);
   });
 

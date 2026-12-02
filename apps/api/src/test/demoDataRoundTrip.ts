@@ -19,7 +19,8 @@ const REAL_PHONE_DIGITS = '5511999990001';
 const TABLES = [
   ['contacts', 'contacts'], ['reservations', 'reservations'], ['orders', 'advance_orders'], ['sessions', 'meta_whatsapp.sessions'],
   ['messages', 'meta_whatsapp.messages'], ['customers', 'customer.customers'], ['notifications', 'notification.notifications'], ['audit', 'audit_events'],
-  ['documents', 'meta_whatsapp.documents'], ['companions', 'reservation_companions'],
+  ['documents', 'meta_whatsapp.documents'], ['companions', 'reservation_companions'], ['guests', 'guest_accounts'], ['posts', 'content.posts'],
+  ['reports', 'content.post_reports'], ['communityImages', 'content.community_images'], ['productImages', 'product_images'],
 ] as const;
 
 type Fingerprint = Record<string, { readonly count: number; readonly ids: string }>;
@@ -69,12 +70,15 @@ async function main(): Promise<void> {
     FROM reservations WHERE guest_phone ~ '5500900003' GROUP BY status`);
   const lodgingRequest = await database.execute<{ kind: string; package_id: string | null }>(sql`SELECT kind, package_id FROM reservations WHERE channel = 'whatsapp' AND guest_phone LIKE ${`%${LODGING_REQUEST_PHONE_SUFFIX}`}`);
   const orderStatuses = await database.execute<{ status: string }>(sql`SELECT DISTINCT status FROM advance_orders WHERE customer_name LIKE '%Exemplo'`);
+  const communityPosts = await database.execute<{ status: string; has_revision: boolean; has_note: boolean; images: string }>(sql`SELECT status, pending_revision IS NOT NULL AS has_revision, review_note IS NOT NULL AS has_note,
+    (length(body) - length(replace(body, '![', '')))/2 AS images FROM content.posts WHERE origin = 'community' ORDER BY title`);
+  const openReports = await database.execute<{ count: string }>(sql`SELECT count(*)::text AS count FROM content.post_reports WHERE resolved_at IS NULL`);
   const second = await seedDemoData({ application, database, tenantId: tenant.id, isFutureBlocking: false });
   const afterSecond = await fingerprint();
   const cleared = await clearDemoData({ database, application, tenantId: tenant.id });
   const afterClear = await fingerprint();
   const clearedAgain = await clearDemoData({ database, application, tenantId: tenant.id });
-  process.stdout.write(`RESULT ${JSON.stringify({ lodgingPackages, lodgingRequest, demoReservations, orderStatuses: orderStatuses.map((row) => row.status), real, seeded, withDemo, second, afterSecond, cleared, afterClear, clearedAgain })}\n`);
+  process.stdout.write(`RESULT ${JSON.stringify({ lodgingPackages, lodgingRequest, demoReservations, orderStatuses: orderStatuses.map((row) => row.status), real, seeded, withDemo, communityPosts, openReports: Number(openReports[0]?.count ?? 0), second, afterSecond, cleared, afterClear, clearedAgain })}\n`);
   await closeDatabase();
 }
 

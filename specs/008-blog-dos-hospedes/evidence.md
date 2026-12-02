@@ -74,3 +74,14 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 - https://github.com/Andersonfrfilho/adatechnology-packages/pull/93 (branch `feat/content-community`, 8 commits).
 - **Bloqueio fora da spec:** CI de `main` falha desde antes do #90 no build do `user-module` (TS2742, duas instâncias de `drizzle-orm` por peer `zod` 3 × 4 no `login-lockout`); o #91 não resolveu. Nada publica até isso ser corrigido — inclusive a Fase 1 (npm ainda em contracts 0.2.0 / module 0.2.2 / ui 0.4.0).
 
+## Correção do main do SDK (ok escrito do dono, 2026-12-02)
+- PR #95 `fix(login-lockout): pin the drizzle-orm peer to zod 3…`: `zod ^3` como devDependency do `login-lockout`; lockfile resolve `drizzle-orm(…)(zod@3.25.76)`. `pnpm run build:all` local ok. O #91 tinha corrigido à mão e o #92 desfez.
+- CI do #95 em andamento quando a espera em segundo plano foi encerrada pelo sistema por falta de memória (30 GB, ~2 GB livres). Não reiniciada.
+- Worktree `content-photos` removido (mesclado no #90).
+
+## Próximos passos (ordem)
+1. #95 com CI verde → merge → CI do `main` verde → `publish.yml` publica a Fase 1.
+2. #93 (Fase 2) com CI verde → merge → publicação.
+3. Fase 3 (T3.1–T3.5) no Reservada com as versões novas; depois T1.5 junto (subir versões, `uploadImage`).
+4. Fase 4 com o revisor de telas (1366/768/375: sobreposição, overflow, quebra de texto em campo, alvo de toque).
+

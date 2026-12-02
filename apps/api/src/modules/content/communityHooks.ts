@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { buildPostPath, type CommunityPostReviewedEvent, type CommunityPostSubmittedEvent, type ContentHooks, type Post, type PostReportedEvent } from '@adatechnology/content-contracts';
+import { POST_ORIGIN, buildPostPath, type CommunityPostReviewedEvent, type CommunityPostSubmittedEvent, type ContentHooks, type Post, type PostReportedEvent } from '@adatechnology/content-contracts';
 import { and, eq } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
@@ -11,6 +11,7 @@ import type { NotifyStaff } from '@/modules/notification/staffNotifier';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
+import type { CommunityImagePurger } from './communityImagePurge.service';
 import { NEWS_BASE_PATH } from './contentModule';
 
 const logger = createLogger('content-community');
@@ -31,6 +32,7 @@ type Dependencies = {
   readonly database: Database;
   readonly notifyStaff: NotifyStaff;
   readonly mail: Pick<MailService, 'sendGuestAccountNotice' | 'siteUrl'>;
+  readonly imagePurger?: CommunityImagePurger;
   readonly loadPost: (params: { readonly companyId: string; readonly id: string }) => Promise<Post>;
 };
 
@@ -78,7 +80,17 @@ export function buildCommunityContentHooks(dependencies: Dependencies): ContentH
     });
   }
 
+  async function purgeAuthorImages(post: Post): Promise<void> {
+    if (!dependencies.imagePurger || post.origin !== POST_ORIGIN.COMMUNITY || !post.authorAccountId) return;
+    try {
+      await dependencies.imagePurger.purgeUnreferencedImages({ companyId: post.companyId, accountId: post.authorAccountId });
+    } catch (error) {
+      logger.warn('community image purge failed', { postId: post.id, error: describeError(error) });
+    }
+  }
+
   return {
+    onPostChanged: (event) => purgeAuthorImages(event.post),
     onCommunityPostSubmitted: async (event) => {
       const isWaiting = event.moderation === 'before';
       await dependencies.notifyStaff({

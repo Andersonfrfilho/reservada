@@ -23,6 +23,7 @@ import { buildCompanyRoutes } from '@/modules/company/company.routes';
 import { CompanyService } from '@/modules/company/company.service';
 import { GuestCommunityAuthor } from '@/modules/content/communityAuthor.adapter';
 import { buildCommunityContentHooks } from '@/modules/content/communityHooks';
+import { CommunityImagePurgeService } from '@/modules/content/communityImagePurge.service';
 import { buildContentHttp, createReservadaContentModule } from '@/modules/content/contentModule';
 import { buildCustomerActivityRoutes } from '@/modules/customers/customerActivity.routes';
 import { buildWhatsAppConnectionRoutes } from '@/modules/whatsapp/whatsappConnection.routes';
@@ -197,7 +198,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   });
   const content: ContentModule = createReservadaContentModule({
     database, environment, communityAuthor,
-    hooks: buildCommunityContentHooks({ database, notifyStaff: staffNotifier.notifyStaff, mail, loadPost: (post) => content.useCases.getPost.execute(post) }),
+    hooks: buildCommunityContentHooks({ database, notifyStaff: staffNotifier.notifyStaff, mail, imagePurger: new CommunityImagePurgeService(database, params.now), loadPost: (post) => content.useCases.getPost.execute(post) }),
   });
   const mailJobs = new MailJobs(database, mail, params.now);
   const messageHistory = new MessageHistoryService(database);

@@ -12,6 +12,7 @@ import { toModuleWindow } from '@/modules/campaigns/campaignWindow';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { BOT_TEXT_DEFINITIONS } from '@/modules/bot/shared/botTexts.constant';
+import { isNotificationDedupeConflict } from '@/modules/mail/dedupeConflict';
 import { createHoldExpiredNotifier } from '@/modules/reservations/holdExpiredNotifier';
 import { createExpireHoldHandler, type HoldExpiredNotifier } from '@/modules/reservations/holdExpiry.service';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
@@ -218,8 +219,7 @@ describe('the notice never goes out twice', () => {
     await makeDueByDatabaseClock(reservationId);
     const job = await expireHoldJobOf(reservationId);
     const handler = realHandler();
-    // The loser of the race on the dedupe key may be rejected (the timer would retry it); the next delivery finds the notice already queued.
-    await Promise.allSettled([run(handler, job), run(handler, job)]);
+    await Promise.all([run(handler, job), run(handler, job)]);
     await run(handler, job);
     expect((await rowOf(reservationId))?.status).toBe('expired');
     expect(await queuedNotices(reservationId)).toBe(1);
@@ -419,5 +419,16 @@ describe('connection pool', () => {
   test('a burst of holds can need two connections each and still leaves part of the pool free', () => {
     expect(HOLD_TRANSACTION_CONCURRENCY).toBeGreaterThanOrEqual(1);
     expect(HOLD_TRANSACTION_CONCURRENCY * 2).toBeLessThan(DATABASE_POOL_SIZE);
+  });
+});
+
+describe('dedupe conflict', () => {
+  test('only a unique violation on the notification dedupe index counts as already queued', () => {
+    const conflict = { code: '23505', constraint_name: 'idx_notifications_dedupe' };
+    expect(isNotificationDedupeConflict(conflict)).toBe(true);
+    expect(isNotificationDedupeConflict(Object.assign(new Error('Failed query'), { cause: conflict }))).toBe(true);
+    expect(isNotificationDedupeConflict({ code: '23505', constraint_name: 'other_index' })).toBe(false);
+    expect(isNotificationDedupeConflict({ code: '40001', constraint_name: 'idx_notifications_dedupe' })).toBe(false);
+    expect(isNotificationDedupeConflict(new Error('connection lost'))).toBe(false);
   });
 });

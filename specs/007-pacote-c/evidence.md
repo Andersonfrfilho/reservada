@@ -227,3 +227,4 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
 - `startState` do `sendText` do SDK (meta-whatsapp-module 0.17.0): só é usado em `getOrCreate` quando a sessão **não existe**; sessão existente volta intacta (`index.js` `getOrCreate`). Nada a mudar.
 - Testes: `holdExpiry.test.ts` 22 (e-mail que falha 1× → 1 e-mail, cupom que falha 1× → liberado e aviso 1×, e-mail não sai se reaberta).
 
+- Corrida na chave de dedupe: `sendGuestReservationMailOrThrow` trata violação única (23505) no índice `idx_notifications_dedupe` como já enfileirado (`mail/dedupeConflict.ts`, olha a cadeia de `cause`); qualquer outro erro continua rejeitando. Teste de execução dupla volta a exigir as duas resolvidas, 1 e-mail e 1 job de WhatsApp (`holdExpiry.test.ts` 23).

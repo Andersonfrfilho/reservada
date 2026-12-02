@@ -25,6 +25,7 @@ import { MAIL_ASSET_KIND, buildMailAssetUrl } from './mailAssets';
 import { RESENT_FROM_FIELD } from './messageHistory.constant';
 import type { ResendOriginal } from './messageHistory.service';
 import { isDemoPhoneNumber } from './demoRecipients';
+import { isNotificationDedupeConflict } from './dedupeConflict';
 import { findMailAddress } from './mailAddress';
 import { buildMailContact, buildSystemHtmlVariables, safeBrandColor, type MailButton } from './mailLayout';
 import { createMailRecipientResolver } from './mailRecipients';
@@ -97,7 +98,7 @@ export class MailService {
     await this.safely('guest reservation mail', () => this.sendGuestReservationMailOrThrow(params));
   }
 
-  // For a caller that retries (a job): a mail that cannot be queued rejects instead of being logged; the dedupe key keeps the retry from sending twice.
+  // For a caller that retries (a job): a mail that cannot be queued rejects instead of being logged; the dedupe key keeps the retry from sending twice, and losing a concurrent race on that key counts as queued.
   async sendGuestReservationMailOrThrow(params: GuestReservationMailParams): Promise<void> {
     const [row] = await this.dependencies.database.select().from(reservations).where(and(eq(reservations.id, params.reservationId), eq(reservations.tenantId, params.tenantId)));
     if (!row) throw new NotFoundError('Reserva');
@@ -125,11 +126,15 @@ export class MailService {
       guestFirstName: row.guestName.trim().split(/\s+/)[0] ?? row.guestName, guestName: row.guestName, reservationCode: row.code,
       reservationDates: describeReservationDates(row, locale), packageName: row.packageName ?? texts.reservationFallback, guestsCount: String(row.guests), ...params.extra?.(locale),
     };
-    await this.send({
-      tenantId: params.tenantId, recipientId: row.id, templateKey: params.templateKey, category: MAIL_CATEGORY.GUEST, variables, buttons, locale,
-      dedupeKey: `mail:${params.templateKey}:${row.id}:${params.dedupeSuffix}`,
-      ...(params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { withCalendarOfReservation: row.id } : {}),
-    });
+    try {
+      await this.send({
+        tenantId: params.tenantId, recipientId: row.id, templateKey: params.templateKey, category: MAIL_CATEGORY.GUEST, variables, buttons, locale,
+        dedupeKey: `mail:${params.templateKey}:${row.id}:${params.dedupeSuffix}`,
+        ...(params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { withCalendarOfReservation: row.id } : {}),
+      });
+    } catch (error: unknown) {
+      if (!isNotificationDedupeConflict(error)) throw error;
+    }
   }
 
   // The receipt of an advance order, to the e-mail the orderer gave (site table / stay orders and the robot), with the button to create or open the guest account.

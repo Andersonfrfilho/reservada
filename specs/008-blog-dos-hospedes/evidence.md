@@ -13,3 +13,8 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 - Gates: contracts check limpo + 72 pass; module check + 75 pass; content-ui check + 48 pass.
 - Regressão: corpo representativo antigo renderiza byte a byte igual (saída capturada antes da mudança). Mudança visível esperada pela spec: imagem sozinha **com título** passa a ser figura com legenda; sem título continua `<p><img>`.
 
+## T1.3 — galeria e tela cheia no content-ui (sonnet)
+- SDK `8cf58d09` `feat(content-ui): photo figures, grid galleries and accessible fullscreen viewer`: `ImageLightbox`, `ZoomableImage`, `lib/imageGallery.ts` (helpers puros), CSS por tokens `--adc`, locales pt-BR/en. Changeset minor.
+- Gates: check limpo; `bun test` 56 pass / 0 fail (8 novos); `pnpm run build` ok (rodado de novo depois do commit).
+- **Pendente de verificação no app (T1.5/T4.1):** o pacote não tem ambiente DOM de teste, então teclado, foco preso, devolução de foco, gesto de deslizar e trava de rolagem só serão provados no navegador; grade 2/3/4+ e 375 px sem rolagem horizontal idem. Sem portal: ancestral com `transform` quebraria o `position: fixed`; conferir no app.
+

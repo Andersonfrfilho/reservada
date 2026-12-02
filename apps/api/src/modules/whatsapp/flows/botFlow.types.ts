@@ -6,6 +6,7 @@ import type { RealtimeHub } from '@/infra/http/realtimeHub';
 import type { BotSettingsService } from '@/modules/bot/botSettings.service';
 import type { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
 import type { MenuItemsService } from '@/modules/catalog/menuItems.service';
+import type { HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
 import type { PackagesService } from '@/modules/catalog/packages.service';
 import type { OnCallService } from '@/modules/bot/onCall/onCall.service';
 import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
@@ -25,6 +26,8 @@ export type BotFlowServices = {
   readonly contactsRepository: ContactsRepository;
   readonly botSettings: BotSettingsService;
   readonly botTexts: BotTextRenderer;
+  // The company's holidays (national, optional ones it enabled, municipal), shared with the prices.
+  readonly holidayCalendars: Pick<HolidayCalendarProvider, 'calendarForRange'>;
   readonly now: () => Date;
   // Public site root (PUBLIC_BASE_URL + SITE_BASE_PATH, no trailing slash): the base of the links the robot sends.
   readonly siteUrl: string;

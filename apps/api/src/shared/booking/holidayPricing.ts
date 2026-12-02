@@ -14,6 +14,8 @@ export type NightPricesResult = { readonly lines: readonly NightPriceLine[]; rea
 
 type PriceNightsParams = {
   readonly nights: readonly NightInput[];
+  // Must cover every year the nights touch plus the next one (eve of 1 January, bridge of 31 December): get it from
+  // `HolidayCalendarProvider.calendarForRange` over the stay's span.
   readonly calendar: Pick<HolidayCalendar, 'holidayOn' | 'bridgeDays'>;
   // Absent = the package has no holiday rule and every night keeps its base price.
   readonly rule?: HolidayPricing | undefined;
@@ -29,10 +31,14 @@ function adjusted(params: { readonly baseCents: number; readonly rule: HolidayPr
 export function priceNights(params: PriceNightsParams): NightPricesResult {
   const { calendar, rule } = params;
   const bridgeDatesByYear = new Map<number, ReadonlySet<string>>();
+  const bridgesOf = (year: number): ReadonlySet<string> => {
+    if (!bridgeDatesByYear.has(year)) bridgeDatesByYear.set(year, new Set(calendar.bridgeDays({ year }).map((bridge) => bridge.bridgeDate)));
+    return bridgeDatesByYear.get(year) ?? new Set();
+  };
+  // The SDK files a bridge under its holiday's year, so Monday 31 December (bridge of Tuesday 1 January) is in the next year's list.
   const isBridgeDay = (date: string): boolean => {
     const year = Number(date.slice(0, 4));
-    if (!bridgeDatesByYear.has(year)) bridgeDatesByYear.set(year, new Set(calendar.bridgeDays({ year }).map((bridge) => bridge.bridgeDate)));
-    return bridgeDatesByYear.get(year)?.has(date) === true;
+    return bridgesOf(year).has(date) || bridgesOf(year + 1).has(date);
   };
   const lines = params.nights.map((night): NightPriceLine => {
     const plain = night.isSeasonal ? NIGHT_PRICE_REASON.SEASON : NIGHT_PRICE_REASON.BASE;

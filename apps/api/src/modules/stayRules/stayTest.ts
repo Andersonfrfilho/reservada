@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { HolidayCalendar } from '@adatechnology/holidays';
+
 import type { PackageView } from '@/modules/catalog/packages.service';
 import { describeWeekdays, estimatePrice } from '@/shared/booking/packageBookingRules';
 import { resolveStayPeriod, resolveStayRules } from '@/shared/booking/stayRules';
@@ -25,7 +27,7 @@ export type StayTestResult = {
 };
 
 // "Testar uma data": what the site and the bot will offer for an arrival on `date` in this package, from the same resolver.
-export function testStayDate(params: { readonly item: PackageView; readonly calendar: StayCalendar; readonly date: string; readonly checkOut: string | null }): StayTestResult {
+export function testStayDate(params: { readonly item: PackageView; readonly calendar: StayCalendar; readonly date: string; readonly checkOut: string | null; readonly holidays: Pick<HolidayCalendar, 'holidayOn'> }): StayTestResult {
   const target = stayTargetOf(params.item);
   const resolution = resolveStayRules({ target, date: params.date, calendar: params.calendar });
   const period = resolveStayPeriod({ target, calendar: params.calendar, checkIn: params.date, checkOut: params.checkOut, resolution });
@@ -39,7 +41,7 @@ export function testStayDate(params: { readonly item: PackageView; readonly cale
     packageName: params.item.name, date: params.date, isArrivalAllowed: resolution.refusal === undefined, refusal,
     seasonName: resolution.season?.name ?? null, notice: resolution.season?.notice || null, specialLabel: resolution.special?.label ?? null,
     startDays: describeWeekdays(resolution.rules.startWeekdays), checkOut: period.checkOut, nights, minNights: resolution.minNights,
-    estimatedPriceCents: estimate?.totalCents ?? null, holiday: occasionOf({ isoDate: params.date }).holiday ?? null,
+    estimatedPriceCents: estimate?.totalCents ?? null, holiday: occasionOf({ isoDate: params.date, calendar: params.holidays }).holiday ?? null,
   };
 }
 

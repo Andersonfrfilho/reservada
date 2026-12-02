@@ -9,13 +9,18 @@ import { resolveHolidaySettings } from '@/shared/holidays/holidaySettings.schema
 
 type StoredHoliday = typeof tenantHolidays.$inferSelect;
 
-// Years around the asked one, so the eve of 1 January and a bridge over the year end see the neighbouring year's holidays.
-const NEIGHBOUR_YEARS = [-1, 0, 1] as const;
+const CACHE_TTL_MILLISECONDS = 60_000;
 
-// Pure: the company's holidays as the SDK's extra holidays for one year (a recurring day repeats; a one-off only in its year).
-export function expandTenantHolidays(params: { readonly holidays: readonly Pick<StoredHoliday, 'date' | 'name' | 'isRecurring'>[]; readonly year: number }): Holiday[] {
+/**
+ * Pure: the company's holidays as the SDK's extra holidays for every year from `fromYear - 1` to `toYear + 1` (the margin keeps the
+ * eve of 1 January and a bridge over the year end correct). A recurring day repeats each year; a one-off only in its own year;
+ * a recurring 29 February is skipped in common years; the first holiday of a date wins.
+ */
+export function expandTenantHolidays(params: {
+  readonly holidays: readonly Pick<StoredHoliday, 'date' | 'name' | 'isRecurring'>[]; readonly fromYear: number; readonly toYear: number;
+}): Holiday[] {
   const expanded = new Map<string, Holiday>();
-  for (const year of NEIGHBOUR_YEARS.map((offset) => params.year + offset)) {
+  for (let year = params.fromYear - 1; year <= params.toYear + 1; year += 1) {
     for (const holiday of params.holidays) {
       const date = holiday.isRecurring ? `${year}${holiday.date.slice(4)}` : holiday.date;
       if (!isLocalDate(date) || Number(date.slice(0, 4)) !== year || expanded.has(date)) continue;
@@ -25,30 +30,53 @@ export function expandTenantHolidays(params: { readonly holidays: readonly Pick<
   return [...expanded.values()];
 }
 
-// The SDK calendar of a company: national + the optional ones the company turned on + its own holidays. Cached by company and
-// year; every change to the company's holidays or setting calls `invalidate`.
+/**
+ * The SDK calendar of a company: national + the optional ones the company turned on + its own holidays.
+ *
+ * The cache is per process (api and worker are separate services, each with its own copy): `invalidate` only reaches the process
+ * that made the change, so every entry also expires after 60 s. A read that started before an `invalidate` never stores its result.
+ */
 export class HolidayCalendarProvider {
-  private readonly cache = new Map<string, HolidayCalendar>();
+  private readonly cache = new Map<string, { readonly calendar: HolidayCalendar; readonly expiresAt: number }>();
+  private readonly versions = new Map<string, number>();
 
-  constructor(private readonly database: Database, private readonly tenants: Pick<TenantsService, 'getSiteSettings'>) {}
+  constructor(
+    private readonly database: Database,
+    private readonly tenants: Pick<TenantsService, 'getSiteSettings'>,
+    private readonly now: () => number = Date.now,
+  ) {}
 
-  async calendarFor(params: { readonly tenantId: string; readonly year: number }): Promise<HolidayCalendar> {
-    const key = `${params.tenantId}:${params.year}`;
+  /** Calendar for a whole year; holidays of the neighbouring years are included. */
+  calendarFor(params: { readonly tenantId: string; readonly year: number }): Promise<HolidayCalendar> {
+    return this.calendarForRange({ tenantId: params.tenantId, from: `${params.year}-01-01`, to: `${params.year}-12-31` });
+  }
+
+  /**
+   * Calendar covering `from`..`to` (inclusive, 'YYYY-MM-DD'): the company's holidays are expanded for every year of the span plus one
+   * year on each side. Use it for a stay that crosses a year end; query only dates inside the span (plus the day after, for eves).
+   */
+  async calendarForRange(params: { readonly tenantId: string; readonly from: string; readonly to: string }): Promise<HolidayCalendar> {
+    const years = [Number(params.from.slice(0, 4)), Number(params.to.slice(0, 4))];
+    const fromYear = Math.min(...years);
+    const toYear = Math.max(...years);
+    const key = `${params.tenantId}:${fromYear}:${toYear}`;
     const cached = this.cache.get(key);
-    if (cached) return cached;
+    if (cached && cached.expiresAt > this.now()) return cached.calendar;
+    const version = this.versions.get(params.tenantId) ?? 0;
     const [siteSettings, holidays] = await Promise.all([
       this.tenants.getSiteSettings(params.tenantId),
       this.database.select().from(tenantHolidays).where(eq(tenantHolidays.tenantId, params.tenantId)),
     ]);
     const calendar = createHolidayCalendar({
       includeOptional: resolveHolidaySettings(siteSettings.holidaySettings).includeOptionalNationalHolidays,
-      extraHolidays: expandTenantHolidays({ holidays, year: params.year }),
+      extraHolidays: expandTenantHolidays({ holidays, fromYear, toYear }),
     });
-    this.cache.set(key, calendar);
+    if ((this.versions.get(params.tenantId) ?? 0) === version) this.cache.set(key, { calendar, expiresAt: this.now() + CACHE_TTL_MILLISECONDS });
     return calendar;
   }
 
   invalidate(tenantId: string): void {
+    this.versions.set(tenantId, (this.versions.get(tenantId) ?? 0) + 1);
     for (const key of this.cache.keys()) if (key.startsWith(`${tenantId}:`)) this.cache.delete(key);
   }
 }

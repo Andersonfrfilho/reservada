@@ -50,7 +50,7 @@ const compositionSchema = z.object({
 const holidayPricingSchema = z.object({
   adjustment: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal(HOLIDAY_ADJUSTMENT_KIND.PERCENT), percent: z.number().int().min(-90, 'O desconto máximo é 90%').max(500, 'O acréscimo máximo é 500%') }),
-    z.object({ kind: z.literal(HOLIDAY_ADJUSTMENT_KIND.NIGHT_CENTS), cents: priceSchema }),
+    z.object({ kind: z.literal(HOLIDAY_ADJUSTMENT_KIND.NIGHT_CENTS), cents: priceSchema.min(1, 'Informe um valor maior que zero') }),
   ]),
   appliesToEve: z.boolean().optional(),
   appliesToBridge: z.boolean().optional(),

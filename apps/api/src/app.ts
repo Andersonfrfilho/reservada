@@ -301,6 +301,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   reservationsService.resolveAttributionId = (request) => attributions.latestForPhone(request);
   reservationsService.describeOrigins = (ids) => attributions.describeMany(ids);
   advanceOrdersService.resolveAttributionId = (request) => attributions.resolveForOrder(request);
+  const holidayCalendars = new HolidayCalendarProvider(database, tenantsService);
   const whatsapp = createWhatsAppModule({
     recordAttribution: (inbound) => whatsappAttribution.recordInbound(inbound),
     interceptInbound: async (inbound) => (await inboundActivation.current?.handle(inbound)) ?? false,
@@ -310,7 +311,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       message: 'Um contato quer falar com uma pessoa.', link: PANEL_LINK.CONVERSATION(conversationId),
       dedupeKey: buildHandoffDedupeKey({ conversationId, occurredAt }),
     }),
-    services: { botSettings, welcomeSticker, mediaStore, onCall, campaigns: () => campaignsRef.current,
+    services: { holidayCalendars, botSettings, welcomeSticker, mediaStore, onCall, campaigns: () => campaignsRef.current,
       alertOnCall: async ({ tenantId, reservationCode, today }) => {
         await staffNotifier.notifyStaff({
           tenantId, category: STAFF_NOTIFICATION_CATEGORY.ON_CALL, title: 'Urgente: hóspede pediu a equipe fora do horário',
@@ -351,7 +352,6 @@ export function createApplication(params: CreateApplicationParams): Application 
   reservationsService.campaigns = campaigns;
   const suggestions = new SuggestionRulesService(database, addonsService, campaigns);
   const stayRules = new StayRulesService(database, packagesService, params.now);
-  const holidayCalendars = new HolidayCalendarProvider(database, tenantsService);
   const tenantHolidays = new TenantHolidaysService(database, holidayCalendars);
   const messageHistory = new MessageHistoryService(database);
   registerMailEvents({
@@ -431,7 +431,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       translations: translationsService, tenantsService, provider: createTranslationProvider(environment.TRANSLATION_PROVIDER),
       sources: { packagesService, menuItemsService, addonsService, botSettings, stayRules },
     }),
-    ...buildStayRulesRoutes({ stayRules, packagesService, tenantsService, translations: translationsService, ...(params.now ? { now: params.now } : {}) }),
+    ...buildStayRulesRoutes({ stayRules, holidayCalendars, packagesService, tenantsService, translations: translationsService, ...(params.now ? { now: params.now } : {}) }),
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildPackageRulesRoutes({ packagesService, resourcesService }),
     ...buildAddonsRoutes({ addonsService }),

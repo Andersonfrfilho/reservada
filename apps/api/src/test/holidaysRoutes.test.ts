@@ -100,3 +100,40 @@ describe('holiday calendar provider', () => {
     expect(after.holidayOn({ date: '2027-02-08' })?.name).toContain('Carnaval');
   });
 });
+
+describe('holiday calendar provider cache', () => {
+  const siteSettings = () => new TenantsService(database).getSiteSettings(tenantId);
+
+  test('an entry expires after 60 s', async () => {
+    let clock = 1_000;
+    let reads = 0;
+    const provider = new HolidayCalendarProvider(database, { getSiteSettings: () => { reads += 1; return siteSettings(); } }, () => clock);
+    const first = await provider.calendarFor({ tenantId, year: 2031 });
+    clock += 59_000;
+    expect(await provider.calendarFor({ tenantId, year: 2031 })).toBe(first);
+    clock += 2_000;
+    expect(await provider.calendarFor({ tenantId, year: 2031 })).not.toBe(first);
+    expect(reads).toBe(2);
+  });
+
+  test('a read that started before invalidate does not store its stale calendar', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    let reads = 0;
+    const provider = new HolidayCalendarProvider(database, { getSiteSettings: async () => { reads += 1; if (reads === 1) await gate; return siteSettings(); } });
+    const inFlight = provider.calendarFor({ tenantId, year: 2032 });
+    provider.invalidate(tenantId);
+    release();
+    await inFlight;
+    await provider.calendarFor({ tenantId, year: 2032 });
+    expect(reads).toBe(2);
+  });
+
+  test('a range expands the company holidays across every year of the span', async () => {
+    const provider = new HolidayCalendarProvider(database, new TenantsService(database));
+    await new TenantHolidaysService(database, provider).create({ tenantId, actorId: crypto.randomUUID(), ip: 'test', date: '2026-06-15', name: 'Padroeiro', isRecurring: true });
+    const calendar = await provider.calendarForRange({ tenantId, from: '2029-12-28', to: '2031-01-03' });
+    for (const date of ['2029-06-15', '2030-06-15', '2031-06-15']) expect(calendar.holidayOn({ date })?.name).toBe('Padroeiro');
+    expect(calendar.holidayOn({ date: '2030-01-01' })).toBeDefined();
+  });
+});

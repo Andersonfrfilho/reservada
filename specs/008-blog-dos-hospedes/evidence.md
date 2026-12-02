@@ -60,3 +60,8 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 - Tabela de rotas: 401 sem sessão e 403 inelegível em toda `/community/*`; sem a porta, rotas iguais às de hoje (snapshot); OpenAPI com todo operationId do módulo completo.
 - **Pré-existente, fora do escopo:** `tag_labels` também grava como string JSON (`jsonb_typeof = string`). Registrar para correção à parte.
 
+## T2.5 — abas públicas, selo e denúncia (sonnet)
+- SDK `a1c363d3`: `PublicOriginTabs` (`?origem=casa|hospedes`, casa omitido), `CommunityByline` (selo "Hóspede", "por {nome}", "Estadia em <mês>"), `ReportPostDialog`/`ReportPostControl`, porta pública `origin?`, `reportPost?`, `isCommunityEnabled?`. Sem `isCommunityEnabled` a página é a de hoje (cartão da equipe com markup idêntico ao anterior, comparado com a saída antiga).
+- Gates: content-ui check · 82 pass · build · prettier/eslint limpos.
+- Pendente de navegador (T4.1): layout/toque, setas entre abas, voltar/avançar com roteador real, contraste do selo, foco no diálogo. `ActionDialog` (pré-existente) não prende o foco.
+

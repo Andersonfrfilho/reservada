@@ -46,3 +46,11 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 - SQL de concorrência rodado num banco descartável: 10 criações em paralelo → exatamente 3 gravadas, 7 × 429. **Sem o lock o mesmo teste gravou 10** (o teste pega a corrida). Banco/papel apagados.
 - Anotado para a revisão: slug gerado fora da transação (mesmo título em paralelo → 409); teto de upload de 24 h não é atômico; `displayName` ignorado em edição de post publicado no modo `before`.
 
+## T2.3 — moderação, configurações, denúncias (sonnet)
+- SDK `92e7395b`: aprovar/recusar/despublicar/arquivar, lote com `allSettled`, configurações (upsert), denúncias (criar/listar/resolver), trava `CommunityPostReadOnlyError` nos use cases da equipe, `openReportCount` numa consulta agrupada por página.
+- Gates: contracts 86 · module 173 pass (7 skip SQL) · ui 72; SQL (`community.sql.test.ts`) 5 pass num banco descartável, apagado depois. 20 células da máquina de estados geradas da tabela.
+- **Bug achado pelo teste SQL:** o driver Bun SQL grava jsonb como string JSON escalar; `pending_revision ->> 'state'` voltava nulo. Contornado na leitura (`countByStatus`); correção na escrita fica na T2.4. Provável o mesmo em `tag_labels` (pré-existente).
+
+## Fase 1 — CI depois do merge
+- **Falha de processo:** o merge do #90 foi feito com a lista de checks ainda vazia (CI não tinha começado). O CI do PR e o do `main` em `7d8268bf` falharam, mas no build do `user-module`/`login-lockout` (drizzle-orm duplicado, TS2742), quebrado antes e corrigido pelo #91 (`3f2ec484`, outra sessão). Regra daqui em diante: merge só com o CI verde.
+

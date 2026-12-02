@@ -20,14 +20,18 @@ export const whatsappContingencyReplies = pgTable(
   (table) => [uniqueIndex('whatsapp_contingency_replies_inbound').on(table.inboundMessageId)],
 );
 
-// Replies the staff wrote in the panel: durable, idempotent by the client key, retried with backoff by the worker.
+// Messages the platform sends to a guest, durable and idempotent by key, retried with backoff by the worker: replies the staff wrote in the panel
+// (kind 'text', with a conversation and the author) and approved templates the system sends by itself (kind 'template', only references to the reservation).
 export const whatsappOutboundJobs = pgTable(
   'whatsapp_outbound_jobs',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     tenantId: uuid('tenant_id').notNull(),
-    sessionId: uuid('session_id').notNull(),
-    actorId: uuid('actor_id').notNull(),
+    sessionId: uuid('session_id'),
+    actorId: uuid('actor_id'),
+    kind: varchar('kind', { length: 16 }).notNull().default('text'),
+    reservationId: uuid('reservation_id'),
+    templateName: varchar('template_name', { length: 100 }),
     idempotencyKey: text('idempotency_key').notNull(),
     body: text('body').notNull(),
     status: varchar('status', { length: 16 }).notNull().default('pending'),

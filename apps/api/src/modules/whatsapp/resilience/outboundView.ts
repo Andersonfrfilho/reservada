@@ -5,8 +5,8 @@ import {
 
 export type OutboundJobRecord = {
   readonly id: string;
-  readonly sessionId: string;
-  readonly actorId: string;
+  readonly sessionId: string | null;
+  readonly actorId: string | null;
   readonly body: string;
   readonly status: string;
   readonly attempts: number;

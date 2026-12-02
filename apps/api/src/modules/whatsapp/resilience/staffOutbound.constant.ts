@@ -1,4 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+export const OUTBOUND_KIND = { TEXT: 'text', TEMPLATE: 'template' } as const;
+export type OutboundKind = (typeof OUTBOUND_KIND)[keyof typeof OUTBOUND_KIND];
+
 export const OUTBOUND_STATUS = { PENDING: 'pending', SENT: 'sent', FAILED: 'failed' } as const;
 export type OutboundStatus = (typeof OUTBOUND_STATUS)[keyof typeof OUTBOUND_STATUS];
 
@@ -22,6 +25,8 @@ export const OUTBOUND_LEASE_SECONDS = 60;
 export const OUTBOUND_IDLE_WAIT_MS = 1_000;
 export const OUTBOUND_VIEW_LIMIT = 50;
 export const OUTBOUND_FAILED_NOTICE_TITLE = 'Resposta não enviada';
+export const GUEST_TEMPLATE_FAILED_NOTICE_TITLE = 'Resumo do pedido não enviado';
+export const GUEST_TEMPLATE_FAILED_NOTICE_MESSAGE = 'O resumo do pedido do site não chegou ao hóspede pelo WhatsApp. Abra a reserva e fale com ele.';
 export const OUTBOUND_FAILED_NOTICE_MESSAGE = 'Uma resposta escrita no painel não chegou ao cliente. Abra a conversa e use "Reenviar".';
 
 // Plain pt-BR for the team, never the provider's text.

@@ -156,6 +156,9 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   confirma o e-mail e levanta o bloqueio). Tokens em `auth_tokens` só como SHA-256 (`modules/mail/authTokens.service.ts`). Bloqueio progressivo igual ao do painel,
   por e-mail (`email:<endereço>`) ou telefone; erro genérico "E-mail, telefone ou senha não conferem". Código: `modules/guests/guestPasswordAuth.service.ts`,
   `guestAuth.routes.ts`, `guestPassword.ts`. Reserva feita pelo WhatsApp continua ligada por link (claim), agora só de dentro da conta logada.
+- Chaves por empresa em `site_settings` (Empresa → Reservas; `GET/PUT /v1/company/switches`, ligadas por padrão): `welcomeSurprise.isEnabled` (desligada, o site, o robô, a área do hóspede e o formulário do painel não perguntam
+  gênero, nascimento e ocasião; reserva que já tem os dados continua mostrando) e `guestNotifications.isSiteRequestWhatsAppEnabled` (pedido de reserva vindo do site, canal `site`, recebe o modelo `reserva_recebida` pelo WhatsApp).
+  O envio é um job `kind='template'` da fila `whatsapp_outbound_jobs` (só ids; chave `wa:guest-site-request:<reservaId>`; retry com backoff, 6 tentativas, sino ao falhar), enviado por `ConversationsService.sendSystemTemplate`.
 - E-mail pelo SDK da casa (2026-11-27): canal `email` do `notification-module` com `@adatechnology/email-provider` (Resend por HTTP, ou SMTP/Mailpit local). Env:
   `EMAIL_MODE=test|live` (padrão `test`; `live` exige `EMAIL_FROM` e `RESEND_API_KEY` ou `SMTP_URL`, senão o boot falha), `EMAIL_PROVIDER=resend|smtp`, `RESEND_API_KEY`, `SMTP_URL`,
   `EMAIL_FROM`, `EMAIL_REPLY_TO`. Em `test` nada sai do servidor: o driver `capture` grava a mensagem renderizada em `email_outbox`; o painel mostra em Robô > Envios

@@ -1,0 +1,70 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { and, eq } from 'drizzle-orm';
+
+import type { Database } from '@/infra/database/connection';
+import { reservations } from '@/infra/database/schema';
+import { isDemoPhoneNumber } from '@/modules/mail/demoRecipients';
+import type { ReservationsService } from '@/modules/reservations/reservations.service';
+import { isSiteRequestWhatsAppEnabled } from '@/modules/tenants/companySwitches';
+import type { TenantsService } from '@/modules/tenants/tenants.service';
+import { describeError } from '@/shared/errors/describeError';
+import { createLogger } from '@/shared/logging/logger';
+
+import type { ConversationsService } from './conversations.service';
+import type { GuestTemplateSender, StaffOutboundQueue } from './resilience/staffOutboundQueue';
+import type { ApprovedTemplatesSource } from './templates/approvedTemplates';
+import { fillTemplate, RESERVATION_TEMPLATES, type ReservationTemplateSubject } from './templates/reservationTemplates';
+
+const logger = createLogger('whatsapp.guest-request');
+
+export const GUEST_SITE_REQUEST_TEMPLATE = 'reserva_recebida';
+const idempotencyKeyOf = (reservationId: string): string => `wa:guest-site-request:${reservationId}`;
+
+function templateOf(templateName: string) {
+  return RESERVATION_TEMPLATES.find((candidate) => candidate.name === templateName);
+}
+
+type RegisterParams = {
+  readonly reservationsService: ReservationsService;
+  readonly tenantsService: TenantsService;
+  readonly outbound: Pick<StaffOutboundQueue, 'enqueueGuestTemplate'>;
+  readonly approvedTemplates: ApprovedTemplatesSource;
+};
+
+// A request that arrives from the site (never the team, the robot or the panel) gets the approved "pedido recebido" template, through the durable queue.
+// It never blocks or fails the booking: the job is only persisted here, the worker sends and retries.
+export function registerGuestSiteRequestWhatsApp(params: RegisterParams): void {
+  const previousOnCreated = params.reservationsService.onCreated;
+  params.reservationsService.onCreated = async (tenantId, view) => {
+    await previousOnCreated?.(tenantId, view);
+    if (view.channel !== 'site' || view.requestType !== 'reservation' || isDemoPhoneNumber(view.guestPhone)) return;
+    try {
+      if (!isSiteRequestWhatsAppEnabled(await params.tenantsService.getSiteSettings(tenantId))) return;
+      const template = templateOf(GUEST_SITE_REQUEST_TEMPLATE);
+      if (!template?.parametersOf({ guestName: view.guestName, code: view.code, status: view.status, checkIn: view.checkIn, checkOut: view.checkOut })) return;
+      // Unknown (undefined) = Meta could not be asked: try, and let Meta answer.
+      const approved = await params.approvedTemplates.approvedNames();
+      if (approved !== undefined && !approved.has(template.name)) return;
+      await params.outbound.enqueueGuestTemplate({ tenantId, reservationId: view.id, templateName: template.name, idempotencyKey: idempotencyKeyOf(view.id) });
+    } catch (error: unknown) {
+      logger.warn('guest request message not queued', { reservationId: view.id, error: describeError(error) });
+    }
+  };
+}
+
+// Runs when the worker takes the job: reads the reservation now, so no personal data sits in the queue.
+export function createGuestTemplateSender(params: { readonly database: Database; readonly conversationsService: Pick<ConversationsService, 'sendSystemTemplate'> }): GuestTemplateSender {
+  return async ({ tenantId, reservationId, templateName }) => {
+    const [row] = await params.database.select().from(reservations).where(and(eq(reservations.tenantId, tenantId), eq(reservations.id, reservationId)));
+    const template = templateOf(templateName);
+    if (!row || !template) return;
+    const subject: ReservationTemplateSubject = { guestName: row.guestName, code: row.code, status: row.status, checkIn: row.checkIn, checkOut: row.checkOut };
+    // The team already answered (confirmed or refused): "estamos conferindo" would be stale.
+    const bodyParameters = template.parametersOf(subject);
+    if (!bodyParameters) return;
+    await params.conversationsService.sendSystemTemplate({
+      tenantId, phone: row.guestPhone, templateName: template.name, languageCode: template.languageCode, bodyParameters,
+      renderedBody: fillTemplate({ body: template.body, parameters: bodyParameters }),
+    });
+  };
+}

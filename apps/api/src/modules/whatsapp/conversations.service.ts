@@ -97,7 +97,8 @@ export class ConversationsService {
     return Promise.all(jobs.map(async (job) => toQueuedMessagePayload({ job, agentName: await this.agentNameOf(job.actorId), now })));
   }
 
-  private async agentNameOf(userId: string): Promise<string | null> {
+  private async agentNameOf(userId: string | null): Promise<string | null> {
+    if (userId === null) return null;
     const [staff] = await this.database.select({ name: users.name }).from(users).where(eq(users.id, userId));
     return staff?.name ?? null;
   }
@@ -157,6 +158,18 @@ export class ConversationsService {
     });
     const session = existing ?? await this.sessionForPhone({ tenantId: params.tenantId, phone: params.phone });
     return { conversationId: session?.id ?? null };
+  }
+
+  // An approved template the system sends by itself (no staff actor): the conversation stays with the robot, and the message shows in the transcript.
+  async sendSystemTemplate(params: {
+    readonly tenantId: string; readonly phone: string; readonly templateName: string; readonly languageCode: string;
+    readonly bodyParameters: readonly string[]; readonly renderedBody: string;
+  }): Promise<void> {
+    const existing = await this.sessionForPhone({ tenantId: params.tenantId, phone: params.phone });
+    await this.module.conversations.send.sendTemplate({
+      companyId: params.tenantId, whatsappNumber: existing?.whatsappNumber ?? params.phone.replace(/\D/g, ''), templateName: params.templateName, languageCode: params.languageCode,
+      bodyParameters: [...params.bodyParameters], renderedBody: params.renderedBody, sender: 'bot', startState: 'start',
+    });
   }
 
   // "Reenviar": a failed panel reply goes back to the queue (audited) and is tried at once.

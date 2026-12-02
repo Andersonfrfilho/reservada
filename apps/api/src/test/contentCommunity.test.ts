@@ -1,22 +1,25 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import type { ModuleRouteTable } from '@adatechnology/module-http';
 import { eq } from 'drizzle-orm';
 
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
-import { reservations, tenants } from '@/infra/database/schema';
+import { guestAccounts, reservations, tenants } from '@/infra/database/schema';
 import { GuestCommunityAuthor, toDefaultDisplayName } from '@/modules/content/communityAuthor.adapter';
-import { AUTHORING_PER_ACCOUNT_LIMIT, AUTHORING_PER_IP_LIMIT, REPORT_PER_IP_LIMIT } from '@/modules/content/communityRateLimit.constant';
-import { GuestsService } from '@/modules/guests/guests.service';
+import { applyCommunityRateLimits } from '@/modules/content/communityRateLimit';
+import { AUTHORING_PER_ACCOUNT_LIMIT, AUTHORING_PER_IP_LIMIT, REPORT_PER_IP_LIMIT, UPLOAD_PER_ACCOUNT_LIMIT, UPLOAD_PER_IP_LIMIT } from '@/modules/content/communityRateLimit.constant';
+import { GUEST_SESSION_COOKIE_PATH, GuestsService } from '@/modules/guests/guests.service';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 
 import { buildValidCpf } from './cpfFixture';
-import { HOOK_TIMEOUT_MILLISECONDS, buildExtraTenantParams, createTestContext, dataOf, signUpGuest, type TestContext } from './testApplication';
+import { GUEST_TEST_PASSWORD, HOOK_TIMEOUT_MILLISECONDS, buildExtraTenantParams, createTestContext, dataOf, signUpGuest, type TestContext } from './testApplication';
 
 setDefaultTimeout(60_000);
 
 const SLUG = environment.DEFAULT_TENANT_SLUG;
 const COMMUNITY_POSTS_PATH = '/v1/content/community/posts';
+const PUBLIC_COMMUNITY_POSTS_PATH = '/v1/public/content/community/posts';
 const NO_STAY = { checkIn: '2020-03-10', checkOut: '2020-03-12' };
 let context: TestContext;
 let tenantId: string;
@@ -147,5 +150,58 @@ describe('T3.2 community rate limit', () => {
     for (let call = 0; call < AUTHORING_PER_IP_LIMIT.limit; call += 1) expect((await send('authoring-ip-a')).status).toBe(401);
     expect((await send('authoring-ip-a')).status).toBe(429);
     expect((await send('authoring-ip-b')).status).toBe(401);
+  });
+});
+
+describe('guest cookie round trip', () => {
+  const pathMatches = (cookiePath: string, requestPath: string) => requestPath === cookiePath || requestPath.startsWith(`${cookiePath}/`);
+
+  test('the cookie from the guest login reaches the community routes mounted under its Path, not the /v1/content mount', async () => {
+    const guest = await newGuest();
+    await addStay({ accountId: guest.accountId, status: 'confirmed', ...NO_STAY });
+    const [account] = await database.select({ phone: guestAccounts.phone }).from(guestAccounts).where(eq(guestAccounts.id, guest.accountId));
+    const login = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/guests/login`, ip: 'community-login', body: { identifier: account!.phone, password: GUEST_TEST_PASSWORD } });
+    expect(login.status).toBe(200);
+    const setCookie = login.headers.get('set-cookie') ?? '';
+    const cookiePath = /Path=([^;]+)/i.exec(setCookie)?.[1] ?? '';
+    expect(cookiePath).toBe(GUEST_SESSION_COOKIE_PATH);
+    expect(cookiePath).toBe('/v1/public');
+    expect(pathMatches(cookiePath, COMMUNITY_POSTS_PATH)).toBe(false);
+    expect(pathMatches(cookiePath, PUBLIC_COMMUNITY_POSTS_PATH)).toBe(true);
+    const cookie = setCookie.split(';')[0] ?? '';
+
+    const sent = await context.request({ method: 'GET', path: PUBLIC_COMMUNITY_POSTS_PATH, headers: { cookie }, ip: 'community-roundtrip' });
+    expect(sent.status).toBe(200);
+    // What the browser would do for the old mount: no cookie, so no session.
+    expect((await context.request({ method: 'GET', path: COMMUNITY_POSTS_PATH, ip: 'community-roundtrip' })).status).toBe(401);
+    expect((await context.request({ method: 'GET', path: PUBLIC_COMMUNITY_POSTS_PATH, ip: 'community-roundtrip' })).status).toBe(401);
+  });
+
+  test('staff routes are not exposed under the guest-cookie mount', async () => {
+    expect((await context.request({ method: 'GET', path: '/v1/public/content/posts', ip: 'community-staff' })).status).toBe(404);
+  });
+});
+
+describe('T3.2 upload limit is separate from authoring', () => {
+  const uploadRoute = { method: 'POST', path: '/community/images', scope: 'public', operationId: 'uploadCommunityImage', summary: '', handler: async () => ({ kind: 'empty', status: 204 }) } as never;
+  const authoringRoute = { method: 'POST', path: '/community/posts', scope: 'public', operationId: 'createCommunityPost', summary: '', handler: async () => ({ kind: 'empty', status: 204 }) } as never;
+  const fakeAuthor = (accountId: string) => ({ resolveAuthor: async () => ({ companyId: 'company', accountId, defaultDisplayName: 'A' }), checkEligibility: async () => ({ eligible: true as const }) });
+  const call = async (routes: ModuleRouteTable, index: number, ip: string) => (await routes[index]!.handler({ ip, headers: {} } as never)) as { status: number };
+
+  test('uploads: 60 per account and 120 per IP, without spending the authoring allowance', async () => {
+    const routes = applyCommunityRateLimits({ routes: [uploadRoute, authoringRoute], communityAuthor: fakeAuthor('account-a') });
+    for (let n = 0; n < UPLOAD_PER_ACCOUNT_LIMIT.limit; n += 1) expect((await call(routes, 0, `upload-ip-${n}`)).status).toBe(204);
+    expect((await call(routes, 0, 'upload-ip-new')).status).toBe(429);
+    for (let n = 0; n < AUTHORING_PER_ACCOUNT_LIMIT.limit; n += 1) expect((await call(routes, 1, `authoring-ip-${n}`)).status).toBe(204);
+    expect((await call(routes, 1, 'authoring-ip-new')).status).toBe(429);
+  });
+
+  test('uploads per IP', async () => {
+    let counter2 = 0;
+    const author = { resolveAuthor: async () => ({ companyId: 'company', accountId: `account-${counter2 += 1}`, defaultDisplayName: 'A' }), checkEligibility: async () => ({ eligible: true as const }) };
+    const routes = applyCommunityRateLimits({ routes: [uploadRoute], communityAuthor: author });
+    for (let n = 0; n < UPLOAD_PER_IP_LIMIT.limit; n += 1) expect((await call(routes, 0, 'same-ip')).status).toBe(204);
+    expect((await call(routes, 0, 'same-ip')).status).toBe(429);
+    expect((await call(routes, 0, 'other-ip')).status).toBe(204);
   });
 });

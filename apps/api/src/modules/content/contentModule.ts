@@ -17,6 +17,9 @@ import { applyCommunityRateLimits } from './communityRateLimit';
 const BEARER_PREFIX = 'Bearer ';
 const ADMIN_SCOPE = 'admin';
 export const CONTENT_BASE_PATH = '/v1/content';
+// Guest-area cookie is scoped to /v1/public, so the browser only sends it to the community routes mounted here.
+export const COMMUNITY_PUBLIC_BASE_PATH = '/v1/public/content';
+const COMMUNITY_PATH_PREFIX = '/community/';
 export const NEWS_POST_PATH_TEMPLATE = '/novidades/{shortId}-{slug}';
 const NEWS_TITLE = 'Novidades';
 
@@ -66,8 +69,9 @@ export function buildContentHttp(params: {
       },
     },
   });
-  return createModuleFetchRouter({
-    routes: params.communityAuthor ? applyCommunityRateLimits({ routes, communityAuthor: params.communityAuthor }) : routes,
+  const limitedRoutes = params.communityAuthor ? applyCommunityRateLimits({ routes, communityAuthor: params.communityAuthor }) : routes;
+  const staffRouter = createModuleFetchRouter({
+    routes: limitedRoutes,
     basePath: CONTENT_BASE_PATH,
     authResolver: {
       resolve: async ({ headers }) => {
@@ -80,4 +84,14 @@ export function buildContentHttp(params: {
       },
     },
   });
+  // Same handlers (and the same limiters) under the guest cookie path; the session comes from the port, not from an auth resolver.
+  const communityRouter = createModuleFetchRouter({
+    routes: limitedRoutes.filter((route) => route.path.startsWith(COMMUNITY_PATH_PREFIX)),
+    basePath: COMMUNITY_PUBLIC_BASE_PATH,
+  });
+  return {
+    routes: [...staffRouter.routes, ...communityRouter.routes],
+    match: (request) => staffRouter.match(request) || communityRouter.match(request),
+    handle: (request, options) => (communityRouter.match(request) ? communityRouter.handle(request, options) : staffRouter.handle(request, options)),
+  };
 }

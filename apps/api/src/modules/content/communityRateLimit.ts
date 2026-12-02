@@ -8,7 +8,8 @@ import { RateLimitedError } from '@/shared/errors/AppError';
 import { ERROR_CODES } from '@/shared/errors/codes';
 
 import {
-  AUTHORING_PER_ACCOUNT_LIMIT, AUTHORING_PER_IP_LIMIT, COMMUNITY_RATE_LIMITED_MESSAGE, REPORT_OPERATIONS, REPORT_PER_IP_LIMIT,
+  AUTHORING_PER_ACCOUNT_LIMIT, AUTHORING_PER_IP_LIMIT, COMMUNITY_RATE_LIMITED_MESSAGE, REPORT_OPERATIONS, REPORT_PER_IP_LIMIT, UPLOAD_OPERATIONS,
+  UPLOAD_PER_ACCOUNT_LIMIT, UPLOAD_PER_IP_LIMIT,
 } from './communityRateLimit.constant';
 
 const UNKNOWN_IP = 'unknown';
@@ -23,16 +24,17 @@ function rateLimitedResult(error: RateLimitedError): HttpResult {
 
 // The module only lists which operations to limit; the app owns the limiter, so the wrapper lives here.
 export function applyCommunityRateLimits(params: { readonly routes: ModuleRouteTable; readonly communityAuthor: CommunityAuthorPort }): ModuleRouteTable {
-  const authoringPerIp = createRateLimiter(AUTHORING_PER_IP_LIMIT);
-  const authoringPerAccount = createRateLimiter(AUTHORING_PER_ACCOUNT_LIMIT);
   const reportPerIp = createRateLimiter(REPORT_PER_IP_LIMIT);
+  const authoringLimiters = { perIp: createRateLimiter(AUTHORING_PER_IP_LIMIT), perAccount: createRateLimiter(AUTHORING_PER_ACCOUNT_LIMIT) };
+  const uploadLimiters = { perIp: createRateLimiter(UPLOAD_PER_IP_LIMIT), perAccount: createRateLimiter(UPLOAD_PER_ACCOUNT_LIMIT) };
 
-  // Every limited operation that is not a report is authoring.
+  // Every limited operation that is neither a report nor an upload is authoring.
   async function consume(request: { readonly operationId: string; readonly ip: string; readonly headers: Readonly<Record<string, string>> }): Promise<void> {
     if (REPORT_OPERATIONS.some((operation) => operation === request.operationId)) return reportPerIp.consume(request.ip);
-    authoringPerIp.consume(request.ip);
+    const limiters = UPLOAD_OPERATIONS.some((operation) => operation === request.operationId) ? uploadLimiters : authoringLimiters;
+    limiters.perIp.consume(request.ip);
     const author = await params.communityAuthor.resolveAuthor({ headers: request.headers });
-    if (author) authoringPerAccount.consume(`${author.companyId}:${author.accountId}`);
+    if (author) limiters.perAccount.consume(`${author.companyId}:${author.accountId}`);
   }
 
   return params.routes.map((route): ModuleRoute => {

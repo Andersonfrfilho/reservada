@@ -80,6 +80,7 @@ Meta; o simulador é o do `conversations-ui`, em tela dividida ao lado da conver
   equipe pelo `user-module` (público `staff`) + `user-ui`; cardápio e pacotes pelo `catalog-module` + `products-ui`
   (rotas do módulo montadas pelo `module-http`, fotos em `product_images`). Estado e lacunas em
   `specs/003-migracao-sdks/design-fase1.md` ("Estado fase 2").
+- Blog da comunidade (spec 008): rotas `/community/*` do `content-module` também em `/v1/public/content/community/*` (o cookie do hóspede `reservada_guest` tem `Path=/v1/public`; o site usa só esse caminho). `GuestCommunityAuthor` (`modules/content/communityAuthor.adapter.ts`) é o `CommunityAuthorPort`: sessão do hóspede → conta; elegível com reserva `confirmed` e check-out antes de hoje no fuso do tenant. Limites (`communityRateLimit*.ts`): autoria 20/h por conta e 60/h por IP; fotos 60/h por conta e 120/h por IP; denúncia 5/h por IP; 429 com `Retry-After`.
 - Blog "Novidades" (T2b.5): `content-module` + `content-contracts` + `content-ui` 0.1.0 (`modules/content/contentModule.ts`; migrations no
   schema `content`, rodadas em `runMigrations`). Rotas do módulo no `combineModuleHttp`, base `/v1/content`: admin `/v1/content/posts*`
   (lista, CRUD, `publish`, `unpublish`, `tags`, `cover-images`) só com a permissão nova `content:manage` (dono e gerente; recepção sem

@@ -97,3 +97,12 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 - **Pré-existentes, fora da spec:** `make test` falha ("refusing to reset a non-test database": `bun run --cwd` não resolve o `--env-file` relativo); `make guard` acusa 7 termos proibidos em `apps/api/src/test/mailTemplatePreview.test.ts` e `apps/frontend-site/src/lib/stayCalendarLinks.test.ts` (igual sem as mudanças desta task).
 - Visual (galeria, tela cheia, "Inserir fotos", fotos do pacote importado) fica para a T4.1.
 
+## Conteúdo do cliente (fora do repositório) e importador
+- Os 3 posts do cliente já estavam no pacote da empresa (`projetos-fechados/.../tenant-pack/news.json`); as 5 fotos de WhatsApp de 2026-12-02 conferidas uma a uma contra as do pacote (todas usadas). Legenda posta nas 2 fotos do corpo (backup `news.json.bak-2026-12-02-legendas`).
+- `140fe68` `fix(tenant-pack): photo captions in a news body survive the import`: o padrão de imagem do importador recusava `![alt](photos/x.webp "legenda")` (foto não subia e ficava com caminho local). Teste novo; 5 pass.
+
+## T3.1 / T3.2 — porta do hóspede e rate limit (sonnet)
+- `49ca2ef`: `GuestCommunityAuthor` (cookie `reservada_guest` validado por `GuestsService.authenticate`; elegível = reserva `confirmed` com check-out antes de hoje no fuso do tenant; `referenceMonth` = mês do check-in da estadia mais recente; nome "Maria S."). SDK 0.4.0/0.4.0/0.6.0. API 712 pass.
+- `16d83e3`: rate limit nas operações de `CONTENT_RATE_LIMITED_OPERATIONS` com o `createRateLimiter` da app; 429 + `Retry-After`. IP real passado aos roteadores dos módulos. API 715 pass.
+- Decisões do coordenador (em andamento): cookie do hóspede continua `Path=/v1/public` (não alargar); rotas da comunidade servidas em `/v1/public/content/community/*`. Upload de foto com limite próprio (60/h conta, 120/h IP).
+

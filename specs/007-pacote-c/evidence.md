@@ -219,3 +219,11 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
 - Testes: `holdExpiry.test.ts` 19 (ramos por status, cupom, idempotência sob retry e execução dupla, varrida avisada uma vez, worker parado e depois ligado, remetente do WhatsApp por janela/modelo/ambiente, pool). `mailRenderer.test.ts` passou de 25 para 26 modelos pt-BR. Typecheck da API limpo.
 - **Pendências**: submeter `reserva_prereserva_expirada` (pt_BR, 2 parâmetros) à Meta; o texto do robô sai em português (fora de um turno do robô não há idioma do contato; o e-mail usa o idioma do hóspede).
 
+### T1.7 — ajustes da revisão
+
+- E-mail: `MailService.sendGuestReservationMailOrThrow` (sem engolir erro; o `sendGuestReservationMail` continua sendo o mesmo corpo dentro de `safely`) é o que o aviso usa; falha ao enfileirar rejeita e o timer repete, a chave de dedupe impede o 2º envio. O e-mail só sai com a reserva ainda `expired` (`onlyIfStatus`). Quem perde a corrida na chave de dedupe numa execução simultânea pode ser rejeitado e é repetido.
+- Cupom: a devolução (idempotente) roda também no ramo "já expirada" e não é mais engolida; falha rejeita antes do aviso e a repetição recupera. `publish` só depois do cupom e do aviso.
+- `HOLD_STATUS.EXPIRED` no lugar do literal; `failNotReady` acima do comentário do roteador.
+- `startState` do `sendText` do SDK (meta-whatsapp-module 0.17.0): só é usado em `getOrCreate` quando a sessão **não existe**; sessão existente volta intacta (`index.js` `getOrCreate`). Nada a mudar.
+- Testes: `holdExpiry.test.ts` 22 (e-mail que falha 1× → 1 e-mail, cupom que falha 1× → liberado e aviso 1×, e-mail não sai se reaberta).
+

@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
 import { reservations } from '@/infra/database/schema';
+import { HOLD_STATUS } from '@/modules/reservations/holdGuards';
 import { isDemoPhoneNumber } from '@/modules/mail/demoRecipients';
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
 import { createLogger } from '@/shared/logging/logger';
@@ -39,7 +40,7 @@ type SenderParams = {
 export function createHoldExpiredSender(params: SenderParams): GuestTemplateSender {
   return async ({ tenantId, reservationId }) => {
     const [row] = await params.database.select().from(reservations).where(and(eq(reservations.tenantId, tenantId), eq(reservations.id, reservationId)));
-    if (!row || row.status !== 'expired' || isDemoPhoneNumber(row.guestPhone)) return;
+    if (!row || row.status !== HOLD_STATUS.EXPIRED || isDemoPhoneNumber(row.guestPhone)) return;
     if (!params.isDeliveryEnabled) {
       logger.info('hold expiry notice logged, not sent outside production', { reservationCode: row.code, contact: maskPhone(row.guestPhone) });
       return;

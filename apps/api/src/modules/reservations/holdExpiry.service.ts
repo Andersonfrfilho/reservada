@@ -7,7 +7,6 @@ import { reservations } from '@/infra/database/schema';
 import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
 import { buildReservationJobKey, type ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
-import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
 import { HOLD_STATUS } from './holdGuards';
@@ -42,8 +41,12 @@ export function createExpireHoldHandler(dependencies: HoldExpiryDependencies): J
     const reservationId = job.reference.id;
     const outcome = await expireIfDue({ ...dependencies, tenantId, reservationId, job });
     if (outcome === 'not_due_yet') throw new Error('hold deadline not reached by the database clock yet');
-    if (outcome === 'expired') await afterExpiry({ ...dependencies, tenantId, reservationId });
-    if (outcome === 'expired' || outcome === 'already_expired') await dependencies.notifyGuest({ tenantId, reservationId, holdNonce: holdNonceOf(job) });
+    if (outcome === 'expired' || outcome === 'already_expired') {
+      // Idempotent and not swallowed: a failure here retries the timer, which lands in `already_expired` and tries again.
+      await dependencies.reservationsService.releaseCoupon({ tenantId, reservationId });
+      await dependencies.notifyGuest({ tenantId, reservationId, holdNonce: holdNonceOf(job) });
+    }
+    if (outcome === 'expired') dependencies.reservationsService.publish({ tenantId, reservationId });
     logger.info('expire_hold handled', { reservationId, outcome });
   };
 }
@@ -66,12 +69,4 @@ async function expireIfDue(params: HoldExpiryDependencies & { readonly tenantId:
     });
     return 'expired';
   });
-}
-
-// After the commit: the coupon module has its own connection. A failure is logged, never undoes the expiry nor stops the notice.
-async function afterExpiry(params: HoldExpiryDependencies & { readonly tenantId: string; readonly reservationId: string }): Promise<void> {
-  const { tenantId, reservationId } = params;
-  await params.reservationsService.releaseCoupon({ tenantId, reservationId })
-    .catch((error: unknown) => logger.warn('expired hold kept its coupon use', { reservationId, error: describeError(error) }));
-  params.reservationsService.publish({ tenantId, reservationId });
 }

@@ -535,12 +535,12 @@ export function createApplication(params: CreateApplicationParams): Application 
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;
 
-// Each SDK module brings its own fetch router; the first one that recognises the request answers it.
 // A timer that fires before the application finished building is retried by the queue, never lost.
 function failNotReady(): Promise<void> {
   return Promise.reject(new Error('expire_hold handler not ready'));
 }
 
+// Each SDK module brings its own fetch router; the first one that recognises the request answers it.
 function combineModuleHttp(routers: readonly ModuleHttp[]): ModuleHttp {
   return {
     match: (request) => routers.some((router) => router.match(request)),

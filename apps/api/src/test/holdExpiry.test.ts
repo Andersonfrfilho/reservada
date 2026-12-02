@@ -14,6 +14,7 @@ import { PackagesService } from '@/modules/catalog/packages.service';
 import { BOT_TEXT_DEFINITIONS } from '@/modules/bot/shared/botTexts.constant';
 import { createHoldExpiredNotifier } from '@/modules/reservations/holdExpiredNotifier';
 import { createExpireHoldHandler, type HoldExpiredNotifier } from '@/modules/reservations/holdExpiry.service';
+import type { ReservationsService } from '@/modules/reservations/reservations.service';
 import { HOLD_TRANSACTION_CONCURRENCY, PlaceHoldService, type PlaceHoldParams } from '@/modules/reservations/placeHold.service';
 import { createHoldExpiredSender } from '@/modules/whatsapp/guestHoldExpiredWhatsApp';
 import { HOLD_EXPIRED_TEMPLATE } from '@/modules/whatsapp/templates/reservationTemplates';
@@ -85,9 +86,8 @@ function recordingNotifier(): { readonly notifier: HoldExpiredNotifier; readonly
   return { calls, notifier: async ({ reservationId, holdNonce }) => { calls.push({ reservationId, holdNonce }); } };
 }
 
-function handlerWith(notifyGuest: HoldExpiredNotifier) {
-  const { services, reservationJobs } = context.application;
-  return createExpireHoldHandler({ database, scheduler: reservationJobs.scheduler, reservationsService: services.reservationsService, notifyGuest });
+function handlerWith(notifyGuest: HoldExpiredNotifier, reservationsService: Pick<ReservationsService, 'releaseCoupon' | 'publish'> = context.application.services.reservationsService) {
+  return createExpireHoldHandler({ database, scheduler: context.application.reservationJobs.scheduler, reservationsService, notifyGuest });
 }
 
 // The composition the application wires: the real notifier over the real mail service and the durable WhatsApp queue.
@@ -218,7 +218,8 @@ describe('the notice never goes out twice', () => {
     await makeDueByDatabaseClock(reservationId);
     const job = await expireHoldJobOf(reservationId);
     const handler = realHandler();
-    await Promise.all([run(handler, job), run(handler, job)]);
+    // The loser of the race on the dedupe key may be rejected (the timer would retry it); the next delivery finds the notice already queued.
+    await Promise.allSettled([run(handler, job), run(handler, job)]);
     await run(handler, job);
     expect((await rowOf(reservationId))?.status).toBe('expired');
     expect(await queuedNotices(reservationId)).toBe(1);
@@ -248,6 +249,64 @@ describe('the notice never goes out twice', () => {
     await run(handler, job);
     await run(handler, job);
     expect(await queuedNotices(reservationId)).toBe(1);
+  });
+});
+
+describe('failures are retried, never swallowed', () => {
+  test('a mail that cannot be queued rejects the timer; the retry sends exactly one mail and one WhatsApp job', async () => {
+    const params = holdParams();
+    const reservationId = await placeHold(params);
+    await makeDueByDatabaseClock(reservationId);
+    const job = await expireHoldJobOf(reservationId);
+    const { mailService } = context.application.services;
+    let isFirst = true;
+    const flaky = {
+      sendGuestReservationMailOrThrow: async (mail: Parameters<typeof mailService.sendGuestReservationMailOrThrow>[0]) => {
+        if (isFirst) { isFirst = false; throw new Error('mail queue unavailable'); }
+        await mailService.sendGuestReservationMailOrThrow(mail);
+      },
+    };
+    const handler = handlerWith(createHoldExpiredNotifier({ mail: flaky, outbound: context.application.whatsapp.outbound }));
+    await expect(run(handler, job)).rejects.toThrow('mail queue unavailable');
+    await run(handler, job);
+    const email = params.input.guestEmail ?? '';
+    await waitForMail((candidate) => candidate.toAddress === email);
+    await settleMail();
+    expect(await expiryMailsTo(email)).toBe(1);
+    expect(await queuedNotices(reservationId)).toBe(1);
+  });
+
+  test('the e-mail is not sent for a reservation that is no longer expired (reopened)', async () => {
+    const params = holdParams();
+    const reservationId = await placeHold(params);
+    await context.application.services.mailService.sendGuestReservationMailOrThrow({
+      tenantId, reservationId, templateKey: 'mail.guest.hold-expired', dedupeSuffix: 'reopened', buttons: 'rebook', onlyIfStatus: 'expired',
+    });
+    await settleMail();
+    expect(await expiryMailsTo(params.input.guestEmail ?? '')).toBe(0);
+  });
+
+  test('a coupon release that fails on the first run is recovered by the retry, and the notice goes out once', async () => {
+    const reservationId = await placeHold(holdParams({ couponCode: COUPON_CODE }));
+    await makeDueByDatabaseClock(reservationId);
+    const job = await expireHoldJobOf(reservationId);
+    const real = context.application.services.reservationsService;
+    let isFirst = true;
+    const flakyReservations = {
+      publish: real.publish.bind(real),
+      releaseCoupon: async (target: Parameters<ReservationsService['releaseCoupon']>[0]) => {
+        if (isFirst) { isFirst = false; throw new Error('coupon module unavailable'); }
+        await real.releaseCoupon(target);
+      },
+    };
+    const { notifier, calls } = recordingNotifier();
+    const handler = handlerWith(notifier, flakyReservations);
+    await expect(run(handler, job)).rejects.toThrow('coupon module unavailable');
+    expect(await couponStatusOf(reservationId)).toBe('redeemed');
+    expect(calls).toEqual([]);
+    await run(handler, job);
+    expect(await couponStatusOf(reservationId)).toBe('released');
+    expect(calls).toHaveLength(1);
   });
 });
 

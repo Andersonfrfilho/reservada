@@ -54,3 +54,9 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 ## Fase 1 — CI depois do merge
 - **Falha de processo:** o merge do #90 foi feito com a lista de checks ainda vazia (CI não tinha começado). O CI do PR e o do `main` em `7d8268bf` falharam, mas no build do `user-module`/`login-lockout` (drizzle-orm duplicado, TS2742), quebrado antes e corrigido pelo #91 (`3f2ec484`, outra sessão). Regra daqui em diante: merge só com o CI verde.
 
+## T2.4 — rotas, OpenAPI e jsonb (sonnet)
+- SDK `a5b2edbb` `fix(content-module): store pending_revision as a jsonb object` (`customType` com `::text::jsonb`; só `::jsonb` não bastou, o Bun reempacota a string) e `94b1ac25` rotas `/community/*` (público + sessão pela porta, `no-store`), moderação/configurações/denúncias no admin, `POST /public/posts/:id/reports` 202, `CONTENT_RATE_LIMITED_OPERATIONS`, README + CATALOGO.
+- Gates: contracts 86 · module 184 pass (7 skip SQL) · ui 72; build ok; prettier/eslint limpos. SQL em banco descartável: 21 pass (`jsonb_typeof = 'object'` falhava antes da correção).
+- Tabela de rotas: 401 sem sessão e 403 inelegível em toda `/community/*`; sem a porta, rotas iguais às de hoje (snapshot); OpenAPI com todo operationId do módulo completo.
+- **Pré-existente, fora do escopo:** `tag_labels` também grava como string JSON (`jsonb_typeof = string`). Registrar para correção à parte.
+

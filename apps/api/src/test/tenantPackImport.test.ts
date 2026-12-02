@@ -164,6 +164,27 @@ describe('T3.1 tenant-pack/v1 import', () => {
     expect(await imageCount(tenantId)).toBe(imagesWithCovers);
   });
 
+  test('images written in a post body are uploaded once and become links in the text', async () => {
+    const tenantId = (await new TenantsService(database).findBySlug(SLUG)).id;
+    const content = createReservadaContentModule({ database, environment }).useCases;
+    await writeFile(join(directory, 'photos/body.png'), Buffer.from(BLUE_PIXEL, 'base64'));
+    const entry = { slug: 'com-fotos', title: 'Com fotos', excerpt: 'Resumo', body: 'Antes\n\n![Foto do meio](photos/body.png)\n\nDepois', status: 'published', publishedAt: '2026-01-12T12:00:00-03:00' };
+    await writeFile(join(directory, 'news.json'), JSON.stringify([entry]));
+    const before = await imageCount(tenantId);
+    await importer.import({ directory, isDryRun: false, owner: OWNER });
+    const summary = (await content.listPosts.execute({ companyId: tenantId, search: 'com-fotos' })).data.find((item) => item.slug === 'com-fotos');
+    const saved = await content.getPost.execute({ companyId: tenantId, id: summary?.id ?? '' });
+    expect(saved.body).toMatch(/^Antes\n\n!\[Foto do meio\]\(https?:\/\/[^)]+\)\n\nDepois$/);
+    expect(await imageCount(tenantId)).toBe(before + 1);
+
+    const again = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(again.report.newsPost).toEqual({ created: 0, updated: 0, unchanged: 1 });
+    expect(await imageCount(tenantId)).toBe(before + 1);
+
+    await writeFile(join(directory, 'news.json'), JSON.stringify([{ ...entry, body: '![Sumiu](photos/nao-existe.png)' }]));
+    await expect(importer.import({ directory, isDryRun: true, owner: OWNER })).rejects.toBeInstanceOf(TenantPackInvalidError);
+  });
+
   test('a legacy tenant.json newsPost still imports as a draft', async () => {
     const tenantId = (await new TenantsService(database).findBySlug(SLUG)).id;
     await writeFile(join(directory, 'news.json'), '[]');

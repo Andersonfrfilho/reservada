@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { CommunityAuthorPort, ContentImageStoragePort } from '@adatechnology/content-contracts';
+import type { CommunityAuthorPort, ContentHooks, ContentImageStoragePort } from '@adatechnology/content-contracts';
 import { createContentModule, createContentRoutes, type ContentModule } from '@adatechnology/content-module';
 import { createModuleFetchRouter, type ModuleFetchRouter } from '@adatechnology/module-http/fetch';
 import type { UserModule } from '@adatechnology/user-module';
@@ -20,7 +20,8 @@ export const CONTENT_BASE_PATH = '/v1/content';
 // Guest-area cookie is scoped to /v1/public, so the browser only sends it to the community routes mounted here.
 export const COMMUNITY_PUBLIC_BASE_PATH = '/v1/public/content';
 const COMMUNITY_PATH_PREFIX = '/community/';
-export const NEWS_POST_PATH_TEMPLATE = '/novidades/{shortId}-{slug}';
+export const NEWS_BASE_PATH = '/novidades';
+export const NEWS_POST_PATH_TEMPLATE = `${NEWS_BASE_PATH}/{shortId}-{slug}`;
 const NEWS_TITLE = 'Novidades';
 
 // Covers use the catalog's photo store (bytes in Postgres, no bucket). The port only carries the key
@@ -36,7 +37,7 @@ class CoverImageStorage implements ContentImageStoragePort {
   }
 }
 
-export function createReservadaContentModule(params: { readonly database: Database; readonly environment: Environment; readonly communityAuthor?: CommunityAuthorPort }): ContentModule {
+export function createReservadaContentModule(params: { readonly database: Database; readonly environment: Environment; readonly communityAuthor?: CommunityAuthorPort; readonly hooks?: ContentHooks }): ContentModule {
   const publicBaseUrl = params.environment.PUBLIC_BASE_URL.replace(/\/$/, '');
   return createContentModule({
     db: params.database,
@@ -44,6 +45,7 @@ export function createReservadaContentModule(params: { readonly database: Databa
       adminScopes: [ADMIN_SCOPE],
       feed: { siteUrl: publicBaseUrl, title: NEWS_TITLE, language: 'pt-BR', postPathTemplate: joinSitePath({ basePath: params.environment.SITE_BASE_PATH, path: NEWS_POST_PATH_TEMPLATE }) },
     },
+    ...(params.hooks ? { hooks: params.hooks } : {}),
     providers: {
       imageStorage: new CoverImageStorage(new ProductImagesStore(params.database), publicBaseUrl),
       ...(params.communityAuthor ? { communityAuthor: params.communityAuthor } : {}),

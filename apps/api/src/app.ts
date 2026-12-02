@@ -22,6 +22,7 @@ import { createCertificateVault } from '@/modules/company/certificateVault';
 import { buildCompanyRoutes } from '@/modules/company/company.routes';
 import { CompanyService } from '@/modules/company/company.service';
 import { GuestCommunityAuthor } from '@/modules/content/communityAuthor.adapter';
+import { buildCommunityContentHooks } from '@/modules/content/communityHooks';
 import { buildContentHttp, createReservadaContentModule } from '@/modules/content/contentModule';
 import { buildCustomerActivityRoutes } from '@/modules/customers/customerActivity.routes';
 import { buildWhatsAppConnectionRoutes } from '@/modules/whatsapp/whatsappConnection.routes';
@@ -173,7 +174,6 @@ export function createApplication(params: CreateApplicationParams): Application 
   const rescheduleService = new ReservationRescheduleService(database, reservationsService, params.now);
   const guestsService = new GuestsService(database, reservationsService, environment.GUEST_IDENTITY_PEPPER ?? '');
   const communityAuthor = new GuestCommunityAuthor(database, guestsService, params.now);
-  const content = createReservadaContentModule({ database, environment, communityAuthor });
   guestsService.onAccountCreated = (account) => customersSync.linkQuietly({ tenantId: account.tenantId, phone: account.phone, name: account.name, email: account.email ?? undefined });
   const siteBookingsService = new SiteBookingsService(database, reservationsService, advanceOrdersService, menuItemsService, contactsRepository);
   const reservationClaimsService = new ReservationClaimsService(database, environment.PUBLIC_BASE_URL, environment.SITE_BASE_PATH);
@@ -194,6 +194,10 @@ export function createApplication(params: CreateApplicationParams): Application 
       const found = await packagesService.findById({ tenantId, packageId });
       return found.priceCents === null ? undefined : `a partir de ${formatMoney(found.priceCents)}${found.priceNote ? ` ${found.priceNote}` : ''}`;
     },
+  });
+  const content: ContentModule = createReservadaContentModule({
+    database, environment, communityAuthor,
+    hooks: buildCommunityContentHooks({ database, notifyStaff: staffNotifier.notifyStaff, mail, loadPost: (post) => content.useCases.getPost.execute(post) }),
   });
   const mailJobs = new MailJobs(database, mail, params.now);
   const messageHistory = new MessageHistoryService(database);

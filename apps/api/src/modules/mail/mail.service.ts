@@ -119,6 +119,14 @@ export class MailService {
     }));
   }
 
+  // Guest-facing notice tied to the guest account (not to a reservation); the address is resolved by the module at delivery.
+  async sendGuestAccountNotice(params: { readonly tenantId: string; readonly accountId: string; readonly templateKey: MailTemplateKey; readonly variables: Record<string, string>; readonly buttons: readonly MailButton[]; readonly dedupeKey: string }): Promise<void> {
+    await this.safely('guest account notice', () => this.send({
+      tenantId: params.tenantId, recipientId: params.accountId, templateKey: params.templateKey, category: MAIL_CATEGORY.GUEST,
+      variables: params.variables, buttons: params.buttons, dedupeKey: params.dedupeKey,
+    }));
+  }
+
   // A new attempt linked to the original: the model and the brand are read now, the idempotency key belongs to this attempt only.
   async resend(params: { readonly tenantId: string; readonly original: ResendOriginal; readonly attemptNumber: number }): Promise<void> {
     const { original } = params;

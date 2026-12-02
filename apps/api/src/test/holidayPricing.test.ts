@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { createHolidayCalendar } from '@adatechnology/holidays';
 
-import { pricingSchema } from '@/modules/catalog/packageDetails.schema';
+import { pricingSchema, readPackageDetails } from '@/modules/catalog/packageDetails.schema';
 import { expandTenantHolidays } from '@/modules/holidays/holidayCalendar.provider';
 import { occasionOf } from '@/shared/time/holidays';
 import { priceNights, NIGHT_PRICE_REASON } from '@/shared/booking/holidayPricing';
@@ -134,5 +134,18 @@ describe('package pricing schema', () => {
     expect(pricingSchema.safeParse({ holiday: { adjustment: { kind: 'percent', percent: 900 } } }).success).toBe(false);
     expect(pricingSchema.safeParse({ holiday: { adjustment: { kind: 'night_cents', cents: -1 } } }).success).toBe(false);
     expect(pricingSchema.safeParse({ holiday: { adjustment: { kind: 'night_cents', cents: 0 } } }).success).toBe(false);
+  });
+
+  test('a holiday percent below 0 is refused on write and 0 is accepted', () => {
+    expect(pricingSchema.safeParse({ holiday: { adjustment: { kind: 'percent', percent: -1 } } }).success).toBe(false);
+    expect(pricingSchema.safeParse({ holiday: { adjustment: { kind: 'percent', percent: -90 } } }).success).toBe(false);
+    expect(pricingSchema.safeParse({ holiday: { adjustment: { kind: 'percent', percent: 0 } } }).success).toBe(true);
+  });
+
+  test('a stored negative percent reads as 0% and keeps the rest of the pricing', () => {
+    const stored = { pricing: { mode: 'weekday', weekdayPrices: [{ weekdays: [5], priceCents: 90_000 }], holiday: { adjustment: { kind: 'percent', percent: -20 } } } };
+    const details = readPackageDetails(stored);
+    expect(details.pricing.holiday?.adjustment).toEqual({ kind: 'percent', percent: 0 });
+    expect(details.pricing.weekdayPrices[0]?.priceCents).toBe(90_000);
   });
 });

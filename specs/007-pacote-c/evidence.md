@@ -228,3 +228,9 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
 - Testes: `holdExpiry.test.ts` 22 (e-mail que falha 1× → 1 e-mail, cupom que falha 1× → liberado e aviso 1×, e-mail não sai se reaberta).
 
 - Corrida na chave de dedupe: `sendGuestReservationMailOrThrow` trata violação única (23505) no índice `idx_notifications_dedupe` como já enfileirado (`mail/dedupeConflict.ts`, olha a cadeia de `cause`); qualquer outro erro continua rejeitando. Teste de execução dupla volta a exigir as duas resolvidas, 1 e-mail e 1 job de WhatsApp (`holdExpiry.test.ts` 23).
+
+## T1.10 — Regra de feriado com piso 0% (P3)
+
+- `details.pricing.holiday.adjustment` percent agora `0..500` (`packageDetails.schema.ts`); negativo é recusado na escrita (400 no painel). Mensagem: "A regra de feriado só aumenta o preço; desconto por data é oferta".
+- Leitura leniente (`readPackageDetails`): pacote guardado com percent negativo lê como 0% (o restante do preço é preservado, em vez de virar "sem regras") e registra um aviso por processo, sem dado pessoal. Nenhum pacote do seed/pack tem a regra.
+- Testes em `holidayPricing.test.ts` (19): escrita recusa -1/-90 e aceita 0; leitura de -20 vira 0 e mantém o preço por dia da semana. Regressão `quotes`, `stayPricing`, `paymentTerms` verdes. Typecheck limpo.

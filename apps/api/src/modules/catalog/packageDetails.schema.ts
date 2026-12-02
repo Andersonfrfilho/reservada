@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { z } from 'zod';
 
+import { createLogger } from '@/shared/logging/logger';
 import { AMENITY_ICONS, HOLIDAY_ADJUSTMENT_KIND, PRICING_MODE, type PackageDetails } from '@/shared/booking/packageDetails.types';
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -49,7 +50,7 @@ const compositionSchema = z.object({
 
 const holidayPricingSchema = z.object({
   adjustment: z.discriminatedUnion('kind', [
-    z.object({ kind: z.literal(HOLIDAY_ADJUSTMENT_KIND.PERCENT), percent: z.number().int().min(-90, 'O desconto máximo é 90%').max(500, 'O acréscimo máximo é 500%') }),
+    z.object({ kind: z.literal(HOLIDAY_ADJUSTMENT_KIND.PERCENT), percent: z.number().int().min(0, 'A regra de feriado só aumenta o preço; desconto por data é oferta').max(500, 'O acréscimo máximo é 500%') }),
     z.object({ kind: z.literal(HOLIDAY_ADJUSTMENT_KIND.NIGHT_CENTS), cents: priceSchema.min(1, 'Informe um valor maior que zero') }),
   ]),
   appliesToEve: z.boolean().optional(),
@@ -99,8 +100,29 @@ export function parsePackageDetails(value: unknown): PackageDetails {
   return packageDetailsSchema.parse(value);
 }
 
+const logger = createLogger('package-details');
+let hasLoggedLegacyHolidayDiscount = false;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+// Packages stored before the holiday rule got a 0% floor may carry a negative percent: read it as 0%, never as "no rules".
+function clampLegacyHolidayDiscount(value: unknown): unknown {
+  if (!isRecord(value) || !isRecord(value['pricing'])) return value;
+  const holiday = value['pricing']['holiday'];
+  if (!isRecord(holiday) || !isRecord(holiday['adjustment'])) return value;
+  const adjustment = holiday['adjustment'];
+  if (adjustment['kind'] !== HOLIDAY_ADJUSTMENT_KIND.PERCENT || typeof adjustment['percent'] !== 'number' || adjustment['percent'] >= 0) return value;
+  if (!hasLoggedLegacyHolidayDiscount) {
+    hasLoggedLegacyHolidayDiscount = true;
+    logger.warn('stored holiday rule had a negative percent; read as 0%');
+  }
+  return { ...value, pricing: { ...value['pricing'], holiday: { ...holiday, adjustment: { ...adjustment, percent: 0 } } } };
+}
+
 // Stored data is trusted only after parsing: a hand-edited attribute that no longer validates reads as "no rules".
 export function readPackageDetails(value: unknown): PackageDetails {
-  const parsed = packageDetailsSchema.safeParse(value ?? {});
+  const parsed = packageDetailsSchema.safeParse(clampLegacyHolidayDiscount(value ?? {}));
   return parsed.success ? parsed.data : EMPTY_PACKAGE_DETAILS;
 }

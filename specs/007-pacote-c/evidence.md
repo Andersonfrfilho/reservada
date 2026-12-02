@@ -51,3 +51,16 @@ Banco dos testes desta árvore: `reservada_test_pacote_c` (o `reservada_test` é
 - Prazo da pré-reserva é editado em horas no painel (Stepper de 1 em 1); o valor guardado segue em minutos (mínimo 15). Minutos quebrados são arredondados ao salvar pelo painel.
 - Abaixo da última faixa de cancelamento nada é devolvido; não se exige faixa com 0 dias.
 - Gancho do sinal por pacote: apenas comentário em `BOOKING_RULES_DEFAULTS.depositPercent`.
+
+## T1.3 — layout das faixas de cancelamento (Empresa → Pagamento)
+
+Medido com Playwright (Chromium headless) em `/painel/empresa#pagamento`, 3 faixas, dono de desenvolvimento.
+
+| Largura | Cruzamentos entre controles da faixa | Menor espaço lateral | Fora do cartão da faixa / da tela | Campo com scrollWidth > clientWidth | Sufixo em 2 linhas | Overflow horizontal do documento | Botão/campo < 44 px | Contraste do "−" desativado |
+|---|---|---|---|---|---|---|---|---|
+| 1366 | 0 | 24 px | 0 | 0 | 0 | 0 | 0 | 3,4:1 |
+| 1150 | 0 | 24 px | 0 | 0 | 0 | 0 | 0 | 3,4:1 |
+| 768 | 0 | linhas quebram (Remover à direita) | 0 | 0 | 0 | 0 | 0 | 3,4:1 |
+| 375 | 0 | uma coluna, 14 px entre blocos | 0 | 0 | 0 | 0 | 0 | 3,4:1 |
+
+Mudanças: faixa em flex com espaço de 24 px e `Remover` ao fim da linha (48 px de altura); celular (≤ 600 px) um cartão por faixa, título "Faixa N", campos e `Remover` em largura total; stepper com sufixo `nowrap` e botões que não encolhem; "−"/"+" desativado sem `opacity` (cor `--ink-soft` clareada sobre `--surface`, borda `--slate`).

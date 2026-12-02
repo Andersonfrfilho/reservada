@@ -1,10 +1,11 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-.stepper { display: inline-flex; align-items: center; gap: 10px; width: fit-content; }
-.stepper-button { display: inline-flex; align-items: center; justify-content: center; width: var(--field-height); height: var(--field-height); border: var(--field-border); border-radius: var(--field-radius); background: var(--field-bg); color: var(--teal-deep); cursor: pointer; }
+.stepper { display: inline-flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; }
+.stepper-button { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--field-height); height: var(--field-height); border: var(--field-border); border-radius: var(--field-radius); background: var(--field-bg); color: var(--teal-deep); cursor: pointer; }
 .stepper-button svg { width: 18px; height: 18px; }
 .stepper-button:hover:not(:disabled) { border-color: var(--teal); background: var(--teal-tint); }
 .stepper-button:focus-visible { outline: 3px solid var(--teal-tint); border-color: var(--teal); }
-.stepper-button:disabled { opacity: 0.45; cursor: not-allowed; }
-.stepper-value { display: inline-flex; align-items: baseline; justify-content: center; gap: 6px; min-width: 120px; min-height: var(--field-height); padding: 0 var(--field-padding-x); align-content: center; align-items: center; border: var(--field-border); border-radius: var(--field-radius); background: var(--field-bg); font: var(--field-font); }
+.stepper-button:disabled { border-color: var(--slate); background: var(--surface); color: color-mix(in srgb, var(--ink-soft) 72%, var(--white)); cursor: not-allowed; }
+.stepper-value { display: inline-flex; align-items: baseline; justify-content: center; gap: 6px; flex: 1 1 auto; min-width: 120px; white-space: nowrap; min-height: var(--field-height); padding: 0 var(--field-padding-x); align-content: center; align-items: center; border: var(--field-border); border-radius: var(--field-radius); background: var(--field-bg); font: var(--field-font); }
 .stepper-value strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .stepper-value span { color: var(--ink-soft); }
+@media (max-width: 600px) { .stepper-field .stepper { display: flex; width: 100%; } }

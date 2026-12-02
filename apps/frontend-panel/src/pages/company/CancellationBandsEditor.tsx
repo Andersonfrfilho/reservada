@@ -34,11 +34,12 @@ export function CancellationBandsEditor({ bands, errors, onChange }: Cancellatio
       <ol className="bands-list">
         {bands.map((band, index) => (
           <li key={index} className="band-row">
+            <span className="band-title">Faixa {index + 1}</span>
             <Stepper label={`Faixa ${index + 1}: antecedência`} value={band.minDaysBeforeCheckIn} minimum={0} maximum={MAXIMUM_BAND_DAYS}
               unit={(value) => pluralize(value, 'dia ou mais', 'dias ou mais')} onChange={(minDaysBeforeCheckIn) => handleBandChange(index, { minDaysBeforeCheckIn })} />
             <Stepper label={`Faixa ${index + 1}: devolução`} value={band.refundPercent} minimum={0} maximum={100}
               unit={() => '% devolvido'} onChange={(refundPercent) => handleBandChange(index, { refundPercent })} />
-            <button type="button" className="btn btn-secondary" aria-label={`Remover faixa ${index + 1}`} disabled={bands.length <= 1} onClick={() => onChange(bands.filter((_, position) => position !== index))}><Icon name="trash" />Remover</button>
+            <button type="button" className="btn btn-secondary band-remove" aria-label={`Remover faixa ${index + 1}`} disabled={bands.length <= 1} onClick={() => onChange(bands.filter((_, position) => position !== index))}><Icon name="trash" />Remover</button>
             {errors[`cancellationBands.${index}.minDaysBeforeCheckIn`] ? <small role="alert" className="field-error band-error">{errors[`cancellationBands.${index}.minDaysBeforeCheckIn`]}</small> : null}
           </li>
         ))}

@@ -19,7 +19,7 @@ describe('news body images from the tenant pack', () => {
   });
 
   test('a re-import reuses the URLs already in the post and uploads nothing', async () => {
-    const existingBody = 'Texto antigo ![a](https://site/img/1) ![e](https://cdn.exemplo/x.png) ![b](https://site/img/2)';
+    const existingBody = 'Texto antigo ![Na cidade](https://site/img/1) ![externa](https://cdn.exemplo/x.png) ![No campo](https://site/img/2)';
     let uploads = 0;
     const body = await resolveBodyImages({ body: BODY, existingBody, upload: async () => { uploads += 1; return 'https://site/novo'; } });
     expect(uploads).toBe(0);
@@ -33,6 +33,14 @@ describe('news body images from the tenant pack', () => {
     await resolveBodyImages({ body: BODY, existingBody: '![a](https://site/img/1)', upload: async () => { uploads += 1; return 'https://site/novo'; } });
     expect(uploads).toBe(2);
   });
+  test('a swapped or reordered photo (different alt or caption in the slot) is uploaded again', async () => {
+    const existingBody = '![No campo](https://site/img/2) ![externa](https://cdn.exemplo/x.png) ![Na cidade](https://site/img/1)';
+    let uploads = 0;
+    const body = await resolveBodyImages({ body: BODY, existingBody, upload: async () => `https://site/novo/${++uploads}` });
+    expect(uploads).toBe(2);
+    expect(body).toContain('![Na cidade](https://site/novo/1)');
+  });
+
   test('a caption (quoted title) keeps the image in the upload and survives the path swap', async () => {
     const captioned = '![Na cidade](photos/a.webp "Antes da mudança")\n\n![No campo](photos/b.webp \'Depois\')';
     expect(listBodyImagePaths(captioned)).toEqual(['photos/a.webp', 'photos/b.webp']);

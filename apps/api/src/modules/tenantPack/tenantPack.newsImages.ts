@@ -9,8 +9,21 @@ export type ResolveBodyImagesParams = {
   readonly upload: (path: string) => Promise<string | undefined>;
 };
 
+type BodyImage = { readonly alt: string; readonly source: string; readonly title: string };
+
+function listImages(body: string): BodyImage[] {
+  return [...body.matchAll(MARKDOWN_IMAGE_PATTERN)].map((match) => ({ alt: match[1] ?? '', source: match[2] ?? '', title: match[3] ?? '' }));
+}
+
 function listImageSources(body: string): string[] {
-  return [...body.matchAll(MARKDOWN_IMAGE_PATTERN)].map((match) => match[2] ?? '');
+  return listImages(body).map((image) => image.source);
+}
+
+// Same slot, same alt and caption: treated as the same photo. A swapped or reordered photo changes its text and is re-uploaded.
+function findReusableUrl(params: { readonly image: BodyImage; readonly previous: BodyImage | undefined }): string | undefined {
+  const { image, previous } = params;
+  if (!previous || isPackPath(previous.source)) return undefined;
+  return previous.alt === image.alt && previous.title === image.title ? previous.source : undefined;
 }
 
 function isPackPath(source: string): boolean {
@@ -22,16 +35,17 @@ export function listBodyImagePaths(body: string): string[] {
   return listImageSources(body).filter(isPackPath);
 }
 
-// Same position, same image: an already imported body keeps its URLs, so a re-import uploads nothing again.
+// An already imported body keeps its URLs, so a re-import uploads nothing again.
 async function resolveSources(params: ResolveBodyImagesParams): Promise<string[]> {
-  const sources = listImageSources(params.body);
-  const existing = params.existingBody === undefined ? [] : listImageSources(params.existingBody);
-  const canReuse = existing.length === sources.length;
+  const images = listImages(params.body);
+  const existing = params.existingBody === undefined ? [] : listImages(params.existingBody);
+  const canReuse = existing.length === images.length;
   const resolved: string[] = [];
-  for (const [index, source] of sources.entries()) {
-    if (!isPackPath(source)) resolved.push(source);
-    else if (canReuse && !isPackPath(existing[index] ?? '')) resolved.push(existing[index] ?? source);
-    else resolved.push((await params.upload(source)) ?? source);
+  for (const [index, image] of images.entries()) {
+    const reusable = canReuse ? findReusableUrl({ image, previous: existing[index] }) : undefined;
+    if (!isPackPath(image.source)) resolved.push(image.source);
+    else if (reusable) resolved.push(reusable);
+    else resolved.push((await params.upload(image.source)) ?? image.source);
   }
   return resolved;
 }

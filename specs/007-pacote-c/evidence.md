@@ -114,3 +114,10 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
 - **Handlers registrados: nenhum.** Os handlers vêm com as tasks de cada efeito (`expire_hold` em T1.7; `charge_balance`/`remind_balance` em T3.4; `post_sale`, `issue_invoice`, `channel_push` nas suas). Até lá, job de tipo sem handler vira `failed` com motivo claro e dispara `onExhausted` — nunca é dado como concluído. Nada agenda esses jobs ainda (o primeiro agendamento é T1.6).
 - `onExhausted`: log sem PII (`jobId`, `kind`, `attempts`) + aviso no sino da equipe (`buildJobExhaustedNotice`, categoria `reservation_job`, permissão de reservas, dedupe por job, só ids/texto fixo), mesmo `StaffNotifier` das outras filas.
 - Testes: `reservationJobScheduler.test.ts` (fila em memória + relógio falso do SDK: chave, payload, idempotência, cancelar só a reserva certa, cancelado não roda) e `reservationJobs.test.ts` (Postgres de teste: idempotência, cancelar/recusar pela rota do painel, expirar pelo serviço, confirmar não mexe, rollback não deixa job, tipo sem handler → `failed` + aviso). 11/11; mais `reservationHolds`, `api`, `reservationReschedule`, `reservationRequests`, `staffPush`, `reservationClaims` sem regressão (typecheck limpo).
+
+### T1.2 — ajustes da revisão
+
+- Teste de atomicidade: falha forçada depois do `cancelPending` dentro da transação do `setStatus` → status continua `pending` e os 6 jobs continuam `pending`.
+- Encerramento: `stopTimeoutMs` do worker em 4 s, para um handler lento não consumir os 10 s do `SHUTDOWN_TIMEOUT_MS` antes do WhatsApp e do banco.
+- `onExhausted` loga em `info` (o SDK já loga `job_failed` em erro); o aviso à equipe continua.
+- Follow-ups gravados em `tasks.md` (T1.6/T1.7/T3.4): `suffix` por pré-reserva ao rearmar, handlers relendo o status, `reschedule` na troca de data, api migra antes de worker/cron.

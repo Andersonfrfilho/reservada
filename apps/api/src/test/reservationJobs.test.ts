@@ -94,6 +94,28 @@ describe('reservation timers on the SDK job queue (Postgres)', () => {
     expect(await jobStatuses(reservationId)).toEqual(Array(6).fill('pending'));
   });
 
+  test('a failure after the timers are cancelled rolls back the status and the cancellation together', async () => {
+    const reservationId = await insertPendingReservation();
+    await scheduleAllKinds(reservationId);
+    const service = context.application.services.reservationsService;
+    const realScheduler = service.jobScheduler;
+    service.jobScheduler = {
+      schedule: (params, options) => (realScheduler as NonNullable<typeof realScheduler>).schedule(params, options),
+      cancelPending: async (params, options) => {
+        await (realScheduler as NonNullable<typeof realScheduler>).cancelPending(params, options);
+        throw new Error('forced failure after cancelPending');
+      },
+    };
+    try {
+      await expect(service.setStatus({ tenantId, reservationId, status: 'cancelled', note: '', actorId: ownerId, ip: '127.0.0.1' })).rejects.toThrow('forced failure');
+    } finally {
+      service.jobScheduler = realScheduler as NonNullable<typeof realScheduler>;
+    }
+    const [row] = await database.select({ status: reservations.status }).from(reservations).where(eq(reservations.id, reservationId));
+    expect(row?.status).toBe('pending');
+    expect(await jobStatuses(reservationId)).toEqual(Array(6).fill('pending'));
+  });
+
   test('a rollback of the host transaction leaves no timer behind', async () => {
     const reservationId = await insertPendingReservation();
     const { scheduler } = context.application.reservationJobs;

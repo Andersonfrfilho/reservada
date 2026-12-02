@@ -11,6 +11,8 @@ import { createReservationJobScheduler, type ReservationJobScheduler } from './r
 import type { ReservationJobKind } from './reservationJob.constant';
 
 const logger = createLogger('reservation-jobs');
+// Leaves room in the process shutdown budget for the WhatsApp worker and the database close.
+const WORKER_STOP_TIMEOUT_MS = 4_000;
 
 export type ReservationJobQueue = JobQueueModule & { readonly scheduler: ReservationJobScheduler };
 
@@ -22,6 +24,7 @@ export function createReservationJobQueue(params: { readonly database: Database;
     db: params.database,
     handlers: params.handlers ?? {},
     logger,
+    worker: { stopTimeoutMs: WORKER_STOP_TIMEOUT_MS },
     hooks: { onExhausted: (job) => handleExhausted({ job, notifyStaff: params.notifyStaff }) },
   });
   return { ...module, scheduler: createReservationJobScheduler(module.queue) };
@@ -29,7 +32,7 @@ export function createReservationJobQueue(params: { readonly database: Database;
 
 async function handleExhausted(params: { readonly job: JobRecord; readonly notifyStaff: NotifyStaff }): Promise<void> {
   const { job } = params;
-  logger.error('reservation job exhausted', { jobId: job.id, kind: job.kind, attempts: job.attempts });
+  logger.info('reservation job exhausted', { jobId: job.id, kind: job.kind, attempts: job.attempts });
   if (!job.ownerRef) return;
   await params.notifyStaff(buildJobExhaustedNotice({ tenantId: job.ownerRef, jobId: job.id }));
 }

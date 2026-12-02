@@ -33,8 +33,13 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
 - [ ] T1.6 Criar pré-reserva (`placeHold`) a partir de site, robô e painel: expira vencidas colidindo, grava a reserva
   `awaiting_payment`, agenda `expire_hold`. Pedido de evento/sob consulta segue `pending`; a equipe converte em
   pré-reserva. Aceite: testes por canal; limite de pré-reservas ativas por contato.
+  Follow-ups do T1.2: (a) rearmar timer depois de reabrir a reserva exige `suffix` por pré-reserva (a chave de um job
+  cancelado bloqueia o reuso) ou reabrir fica proibido; (b) a troca de data pelo hóspede
+  (`reservationReschedule.service.ts`) chama o `reschedule` do SDK nos jobs derivados de data (aqui e em T3.4).
 - [ ] T1.7 Expiração: job `expire_hold` marca `expired`, avisa por WhatsApp/e-mail (idempotente). Aceite: vencida
   não bloqueia novo pedido mesmo com o worker parado; aviso não sai 2×.
+  Regra para todo handler (T1.7, T3.4, T5.2...): reler o status da reserva e não fazer nada se estiver encerrada, com
+  teste. Runbook: os papéis worker/cron assumem que a api já migrou (só ela roda as migrations).
 - [ ] T1.8 Painel: grade unidades × dias (mês/semana) com pré-reserva (com contagem regressiva), confirmada, portal,
   bloqueio e feriado; celular em lista por dia. Aceite: e2e em 1366 e 375.
 

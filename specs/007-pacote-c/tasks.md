@@ -21,7 +21,7 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
   `external_source/external_reference` (único por tenant); constraint `reservations_no_overlap` e trigger de claims
   passam a contar `awaiting_payment`. Rollback escrito no topo do SQL. Aceite: migration no journal do Drizzle;
   teste: pré-reserva bloqueia a data; `expired` libera; 20 pré-reservas simultâneas → 1 sucesso e 19 × 409.
-- [ ] T1.2 Timers da reserva sobre o S1 (`job-queue` do SDK, `plan.md` §4): `expire_hold`, `charge_balance`,
+- [x] T1.2 Timers da reserva sobre o S1 (`job-queue` do SDK, `plan.md` §4): `expire_hold`, `charge_balance`,
   `remind_balance`, `post_sale`, `issue_invoice`, `channel_push`. Aceite: cancelar a reserva cancela os pendentes.
 - [x] T1.3 Regras de pagamento por empresa (prazo por canal, % do sinal, vencimento do saldo, boleto mínimo, caução,
   faixas de cancelamento) em `tenants.settings` validado por zod + tela no painel. Aceite: teste do schema; tela

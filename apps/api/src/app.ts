@@ -104,6 +104,7 @@ import { StaffNotifier, type NotifyStaff } from '@/modules/notification/staffNot
 import type { EmailDriverPort, PushDriverPort } from '@adatechnology/notification-contracts';
 import { selectPushDriver } from '@/modules/notification/pushDriver';
 import { buildNotificationHttp, createReservadaNotificationModule, ensureBotTemplates, type DeliveryExhaustedEvent } from '@/modules/notification/notificationModule';
+import { createReservationJobQueue, type ReservationJobQueue } from '@/modules/shared/jobs/reservationJobQueue';
 import { createNotificationRuntime, type NotificationRuntime } from '@/modules/notification/notificationRuntime';
 import { createDeliveryQueue } from '@/modules/notification/deliveryQueue';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
@@ -202,6 +203,8 @@ export type Application = {
   // E-mail reminders, review requests and the daily summary; main.ts starts and stops its timer.
   readonly mailJobs: MailJobs;
   readonly notificationRuntime: NotificationRuntime;
+  // Durable timers of the reservation (SDK job-queue); main.ts starts the worker on the worker role and purges on the cron role.
+  readonly reservationJobs: ReservationJobQueue;
   readonly whatsapp: WhatsAppModule;
   // Durable Meta conversions; main.ts starts it on the worker (it only sends when META_CONVERSIONS_API_TOKEN is set).
   readonly marketingConversions: MarketingConversionQueue;
@@ -271,6 +274,8 @@ export function createApplication(params: CreateApplicationParams): Application 
   const onCall = new OnCallService(database, tenantsService);
   const flowTimeout = new FlowTimeoutService(database, tenantsService);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
+  const reservationJobs = createReservationJobQueue({ database, notifyStaff: staffNotifier.notifyStaff });
+  reservationsService.jobScheduler = reservationJobs.scheduler;
   const visitsService = new VisitsService(database, contactsRepository);
   const companionsService = new ReservationCompanionsService(database, reservationsService);
   const billingService = new ReservationBillingService(new CnpjLookupService(params.cnpjFetch ? { fetchFunction: params.cnpjFetch } : {}));
@@ -490,7 +495,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',
     listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id) });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

@@ -39,6 +39,8 @@ import { insertCompanions } from './reservationCompanions.service';
 import type { Gender } from '@/shared/booking/welcome';
 import { DEFAULT_SITE_LOCALE, type SiteLocale } from '@/shared/i18n/siteLocales';
 import { BILLING_KIND, type BillingKind, type ResolvedBilling } from './reservationBilling.types';
+import { JOB_CANCELLING_STATUSES } from '@/modules/shared/jobs/reservationJob.constant';
+import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
 import {
   toReservationView, toWelcomeView, type AuditEntryView, type WelcomeView, type ReservationChannel, type ReservationInput, type ReservationKind, type ReservationRow,
   type ReservationRequestType, type ReservationStatus, type ReservationView,
@@ -109,6 +111,8 @@ type TenantReservation = { readonly tenantId: string; readonly reservationId: st
 export class ReservationsService {
   // Plugged by the application: tells the team a request arrived (after the commit, never inside it).
   onCreated?: (tenantId: string, view: ReservationView) => Promise<void>;
+  // Plugged by the application: where the reservation's timers are cancelled when it is cancelled, refused or expired. Absent (demo data), there are none.
+  jobScheduler?: ReservationJobScheduler;
   // Plugged by the application: where the coupon a booking typed (or the automatic campaign) is resolved. Absent (demo data), no discount applies.
   // Plugged by the application: the attribution of the WhatsApp conversation of this phone (last 30 days), for requests that did not carry a code.
   describeOrigins?: (ids: readonly string[]) => Promise<Map<string, AttributionOrigin>>;
@@ -326,9 +330,13 @@ export class ReservationsService {
 
   async setStatus(params: ActorParams & { readonly reservationId: string; readonly status: ReservationStatus; readonly note: string }): Promise<ReservationView> {
     const current = await this.findRow(params);
-    const [row] = await guardOverlap(() => this.database.update(reservations)
-      .set({ status: params.status, statusNote: params.note.trim(), updatedAt: new Date() })
-      .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).returning());
+    const [row] = await guardOverlap(() => this.database.transaction(async (transaction) => {
+      const updated = await transaction.update(reservations)
+        .set({ status: params.status, statusNote: params.note.trim(), updatedAt: new Date() })
+        .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).returning();
+      if (updated.length > 0 && JOB_CANCELLING_STATUSES.has(params.status)) await this.jobScheduler?.cancelPending({ reservationId: params.reservationId }, { transaction });
+      return updated;
+    }));
     if (!row) throw new NotFoundError('Reserva');
     await this.syncCouponWithStatus({ tenantId: params.tenantId, before: current, after: row });
     if (params.status === 'cancelled' || params.status === 'refused') {

@@ -20,6 +20,8 @@
         "@adatechnology/email-provider": "0.3.0",
         "@adatechnology/exchange-rates-contracts": "0.2.0",
         "@adatechnology/exchange-rates-module": "0.2.0",
+        "@adatechnology/job-queue-contracts": "0.1.0",
+        "@adatechnology/job-queue-module": "0.1.0",
         "@adatechnology/link-hub-contracts": "0.1.0",
         "@adatechnology/link-hub-module": "0.1.0",
         "@adatechnology/login-lockout": "0.2.0",
@@ -157,6 +159,10 @@
     "@adatechnology/image-cutout": ["@adatechnology/image-cutout@0.1.0", "", { "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-jYczeZrl/SdgOWGpFSVBwSIeKbRToDo+fj/iugxjmCCARixSlHO/QD2mbrvYsjkIBsQEZxjwx6w4KjGliRB1+g=="],
 
     "@adatechnology/image-editor-ui": ["@adatechnology/image-editor-ui@0.2.0", "", { "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-tMG6r7e02UeimOMtdQEuKIJrZWD+6MOMJn/6WSu7W8C1/x1GuOQvAOPfBX2v1YB0+Q+UY7PpyJE96S200UMsnw=="],
+
+    "@adatechnology/job-queue-contracts": ["@adatechnology/job-queue-contracts@0.1.0", "", {}, "sha512-vgkge9a7FtKBfkxESUzuayfNd8fbXRakfycHRYVTMPirGyZIi/zfEUAAoQxAbL3pNRtMUqaMznkScSnSs46vxA=="],
+
+    "@adatechnology/job-queue-module": ["@adatechnology/job-queue-module@0.1.0", "", { "dependencies": { "@adatechnology/job-queue-contracts": "0.1.0" }, "peerDependencies": { "drizzle-orm": ">=0.36.0 <2" } }, "sha512-sRdkB46pdMBwGdSLImM60/WEyOpNbPCPOWGMExjrLSE9cl54kd6zZi1bp7gpo8UPDRsTExm03ya+QWSZ4XInCw=="],
 
     "@adatechnology/link-hub-contracts": ["@adatechnology/link-hub-contracts@0.1.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-L0wqNCzhhmMAVWh+dq8uglS10wLin8WhVIawlVJ7rvvhB8IR7aAN149zVWjyhZsjWpsxAyjqTuWqQpldFRbqnw=="],
 

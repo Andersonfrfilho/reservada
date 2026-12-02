@@ -103,3 +103,14 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
   de dev deixado ligado no mesmo banco de teste (o `DROP SCHEMA` do contexto esperava a conexão).
 - Conclusão: sem regressão; a suíte não aguenta a máquina sobrecarregada (cada arquivo recria o banco inteiro).
   Pendência: rodar a suíte completa de novo com a máquina ociosa antes do staging (T8.2).
+
+## T1.2 — Timers da reserva sobre o SDK `job-queue` (0.1.0)
+
+- Pacotes `@adatechnology/job-queue-contracts` e `@adatechnology/job-queue-module` 0.1.0 (npm), `bun.lock` commitado.
+- Migration: `runJobQueueMigrations` em `migrate.ts` (schema `job_queue`, journal próprio `drizzle.job_queue_migrations`, mesmo caminho dos outros módulos do SDK). Nada criado fora do journal; o reset dos testes também derruba `job_queue`.
+- Porta `ReservationJobScheduler` (`modules/shared/jobs/`): `schedule` (referência `reservation:<id>`, chave `<kind>:<reservationId>[:<suffix>]`, `ownerRef` = empresa, payload só `tenantId`/`reservationId`) e `cancelPending`. Tipos: `expire_hold`, `charge_balance`, `remind_balance`, `post_sale`, `issue_invoice`, `channel_push`.
+- `ReservationsService.setStatus` troca o status e cancela os jobs pendentes **na mesma transação** (`cancelled`, `refused`, `expired`); rollback desfaz os dois.
+- Worker: `start()` só em `PROCESS_ROLE` `all`/`worker`, `stop()` no shutdown; no `cron` roda `purgeFinished()` junto das rotinas diárias (a recuperação de lease vencido já é do `runOnce` do worker).
+- **Handlers registrados: nenhum.** Os handlers vêm com as tasks de cada efeito (`expire_hold` em T1.7; `charge_balance`/`remind_balance` em T3.4; `post_sale`, `issue_invoice`, `channel_push` nas suas). Até lá, job de tipo sem handler vira `failed` com motivo claro e dispara `onExhausted` — nunca é dado como concluído. Nada agenda esses jobs ainda (o primeiro agendamento é T1.6).
+- `onExhausted`: log sem PII (`jobId`, `kind`, `attempts`) + aviso no sino da equipe (`buildJobExhaustedNotice`, categoria `reservation_job`, permissão de reservas, dedupe por job, só ids/texto fixo), mesmo `StaffNotifier` das outras filas.
+- Testes: `reservationJobScheduler.test.ts` (fila em memória + relógio falso do SDK: chave, payload, idempotência, cancelar só a reserva certa, cancelado não roda) e `reservationJobs.test.ts` (Postgres de teste: idempotência, cancelar/recusar pela rota do painel, expirar pelo serviço, confirmar não mexe, rollback não deixa job, tipo sem handler → `failed` + aviso). 11/11; mais `reservationHolds`, `api`, `reservationReschedule`, `reservationRequests`, `staffPush`, `reservationClaims` sem regressão (typecheck limpo).

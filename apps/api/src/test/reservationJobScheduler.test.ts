@@ -1,0 +1,63 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { describe, expect, test } from 'bun:test';
+import type { JobHandler } from '@adatechnology/job-queue-contracts';
+import { createFakeClock, createInMemoryJobQueue } from '@adatechnology/job-queue-module/testing';
+
+import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
+import { buildReservationJobKey, createReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
+
+const TENANT_ID = '11111111-1111-4111-8111-111111111111';
+const RESERVATION_ID = '22222222-2222-4222-8222-222222222222';
+const OTHER_RESERVATION_ID = '33333333-3333-4333-8333-333333333333';
+const HOUR_MILLISECONDS = 3_600_000;
+
+function build(handlers: Record<string, JobHandler> = {}) {
+  const clock = createFakeClock(new Date('2034-01-10T12:00:00Z'));
+  const queue = createInMemoryJobQueue({ clock, handlers });
+  return { clock, queue, scheduler: createReservationJobScheduler(queue) };
+}
+
+describe('reservation job scheduler', () => {
+  test('schedules by reservation reference with a deterministic key and ids only in the payload', async () => {
+    const { clock, queue, scheduler } = build();
+    await scheduler.schedule({ kind: RESERVATION_JOB_KIND.EXPIRE_HOLD, tenantId: TENANT_ID, reservationId: RESERVATION_ID, runAt: new Date(clock.now().getTime() + HOUR_MILLISECONDS) });
+    const [job] = queue.all();
+    expect(job?.reference).toEqual({ type: 'reservation', id: RESERVATION_ID });
+    expect(job?.idempotencyKey).toBe(`expire_hold:${RESERVATION_ID}`);
+    expect(job?.ownerRef).toBe(TENANT_ID);
+    expect(job?.payload).toEqual({ tenantId: TENANT_ID, reservationId: RESERVATION_ID });
+  });
+
+  test('the suffix tells apart jobs of one kind; the same key never creates a second job', async () => {
+    const { clock, queue, scheduler } = build();
+    const runAt = new Date(clock.now().getTime() + HOUR_MILLISECONDS);
+    const base = { tenantId: TENANT_ID, reservationId: RESERVATION_ID, runAt };
+    await scheduler.schedule({ ...base, kind: RESERVATION_JOB_KIND.POST_SALE, suffix: 'checkin' });
+    await scheduler.schedule({ ...base, kind: RESERVATION_JOB_KIND.POST_SALE, suffix: 'checkin' });
+    await scheduler.schedule({ ...base, kind: RESERVATION_JOB_KIND.POST_SALE, suffix: 'checkout' });
+    expect(queue.all().map((job) => job.idempotencyKey).sort()).toEqual([`post_sale:${RESERVATION_ID}:checkin`, `post_sale:${RESERVATION_ID}:checkout`]);
+    expect(buildReservationJobKey({ kind: RESERVATION_JOB_KIND.CHARGE_BALANCE, reservationId: RESERVATION_ID })).toBe(`charge_balance:${RESERVATION_ID}`);
+  });
+
+  test('cancelling the reservation cancels every pending kind of that reservation and nothing else', async () => {
+    const { clock, queue, scheduler } = build();
+    const runAt = new Date(clock.now().getTime() + HOUR_MILLISECONDS);
+    for (const kind of Object.values(RESERVATION_JOB_KIND)) await scheduler.schedule({ kind, tenantId: TENANT_ID, reservationId: RESERVATION_ID, runAt });
+    await scheduler.schedule({ kind: RESERVATION_JOB_KIND.EXPIRE_HOLD, tenantId: TENANT_ID, reservationId: OTHER_RESERVATION_ID, runAt });
+    expect(await scheduler.cancelPending({ reservationId: RESERVATION_ID })).toBe(6);
+    const statusByReservation = queue.all().map((job) => `${job.reference.id}:${job.status}`);
+    expect(statusByReservation.filter((entry) => entry.startsWith(RESERVATION_ID)).every((entry) => entry.endsWith(':cancelled'))).toBe(true);
+    expect(statusByReservation).toContain(`${OTHER_RESERVATION_ID}:pending`);
+  });
+
+  test('a cancelled timer never runs when its time comes', async () => {
+    const calls: string[] = [];
+    const { clock, queue, scheduler } = build({ [RESERVATION_JOB_KIND.EXPIRE_HOLD]: async ({ job }) => { calls.push(job.reference.id); } });
+    await scheduler.schedule({ kind: RESERVATION_JOB_KIND.EXPIRE_HOLD, tenantId: TENANT_ID, reservationId: RESERVATION_ID, runAt: new Date(clock.now().getTime() + HOUR_MILLISECONDS) });
+    await scheduler.schedule({ kind: RESERVATION_JOB_KIND.EXPIRE_HOLD, tenantId: TENANT_ID, reservationId: OTHER_RESERVATION_ID, runAt: new Date(clock.now().getTime() + HOUR_MILLISECONDS) });
+    await scheduler.cancelPending({ reservationId: RESERVATION_ID });
+    clock.advanceMilliseconds(2 * HOUR_MILLISECONDS);
+    await queue.runDue();
+    expect(calls).toEqual([OTHER_RESERVATION_ID]);
+  });
+});

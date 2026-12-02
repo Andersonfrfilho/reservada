@@ -54,7 +54,7 @@ if (PROCESS_ROLE === 'all') {
 
 // The daily jobs as a Railway cron service: each run does its work once and the process leaves.
 async function runDailyJobsAndExit(): Promise<never> {
-  const results = await Promise.allSettled([application.services.certificateExpiryCheck.runOnce(), application.services.exchangeRatesJob?.runOnce()]);
+  const results = await Promise.allSettled([application.services.certificateExpiryCheck.runOnce(), application.services.exchangeRatesJob?.runOnce(), application.reservationJobs.worker.purgeFinished()]);
   for (const result of results) {
     if (result.status !== 'rejected') continue;
     logger.error('daily job failed', { error: result.reason instanceof Error ? result.reason.message : 'unknown' });
@@ -139,6 +139,7 @@ if (isRunningBackground) {
   application.marketingConversions.start();
   // Sends the durable delivery queue and runs the module's schedules (one instance at a time, by advisory lock).
   application.notificationRuntime.start();
+  application.reservationJobs.worker.start();
 }
 // Publishes due scheduled posts and recurrences every minute (one cycle at a time; rows locked in Postgres).
 const stopContentScheduler = isRunningBackground ? startContentScheduler({ module: application.content, logger: createLogger('content-scheduler') }) : () => undefined;
@@ -154,6 +155,7 @@ async function shutdown(signal: string): Promise<void> {
   application.mailJobs.stop();
   application.marketingConversions.stop();
   await application.notificationRuntime.stop();
+  await application.reservationJobs.worker.stop();
   application.whatsapp.worker.stop();
   application.whatsapp.outbound.stop();
   application.whatsapp.watchdog.stop();

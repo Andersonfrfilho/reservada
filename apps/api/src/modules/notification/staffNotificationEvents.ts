@@ -57,6 +57,14 @@ export function buildDeliveryExhaustedNotice(event: { readonly tenantId: string;
   };
 }
 
+// A reservation timer (expiry, balance charge, reminder...) ran out of attempts: ids only, the team opens the reservations to see what is stuck.
+export function buildJobExhaustedNotice(event: { readonly tenantId: string; readonly jobId: string }): Parameters<NotifyStaff>[0] {
+  return {
+    tenantId: event.tenantId, category: STAFF_NOTIFICATION_CATEGORY.RESERVATION_JOB, title: 'Uma tarefa automática de reserva falhou',
+    message: 'As tentativas automáticas acabaram. Abra as reservas para conferir e tratar à mão.', link: PANEL_LINK.RESERVATIONS, dedupeKey: `reservation-job:exhausted:${event.jobId}`,
+  };
+}
+
 export function buildHandoffDedupeKey(params: { readonly conversationId: string; readonly occurredAt: Date }): string {
   return `handoff:${params.conversationId}:${Math.floor(params.occurredAt.getTime() / HANDOFF_DEDUPE_WINDOW_MS)}`;
 }

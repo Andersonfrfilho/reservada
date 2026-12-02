@@ -88,6 +88,7 @@ export async function resetDatabase(options: { readonly keepPackTableSlots?: boo
   await database.execute(sql`DROP SCHEMA IF EXISTS recipes CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS link_hub CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS exchange_rates CASCADE`);
+  await database.execute(sql`DROP SCHEMA IF EXISTS job_queue CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS drizzle CASCADE`);
   await database.execute(sql`CREATE SCHEMA public`);
   await runMigrations();

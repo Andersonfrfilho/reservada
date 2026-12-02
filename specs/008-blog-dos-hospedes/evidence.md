@@ -113,3 +113,11 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 - Gates: typecheck ok; 6 testes novos; API 726 pass / 1 fail (`reservationMail.test.ts:190`, intermitente pré-existente: o `replace` da assinatura às vezes não muda nada). `make mail-templates` **não** rodado em banco nenhum.
 - Ressalva: o payload do e-mail leva primeiro nome, título e nota, como todos os e-mails atuais do app (chave de deduplicação só com ids). "Só ids" exigiria mudança no módulo de notificação.
 
+## T3.4 — telas (sonnet)
+- `4307595` painel (moderação em Novidades, contador no menu, inclusive na folha "Mais"); `d236107` site (abas `?origem=hospedes`, byline de hóspede, "Denunciar", aba "Minhas histórias" em `/conta?aba=historias`, visível só se `GET …/community/posts?pageSize=1` = 200); `ac04be2` auditoria das ações do hóspede (origem `guest`, só ids e status).
+- Gates: typecheck ok; API 730 pass; site 30 pass (11 novos dos adaptadores); build ok; guard só os 7 pré-existentes.
+- Lacuna do SDK (registrar para PR genérico): content-ui 0.6.0 não exporta `CommunityByline`/`ReportPostControl`; o app escreveu `GuestByline`/`GuestPostReport`.
+
+## Tela da história (pedido do dono, 2026-12-02)
+- "Capricha na tela com animações, pois é uma história": abertura com zoom lento, barra de progresso, revelação ao rolar, capitular e citação em destaque; tudo desligado com "reduzir movimento". Todos os posts suave; tag "Nossa história" com destaque maior (padrão proposto, sem objeção).
+

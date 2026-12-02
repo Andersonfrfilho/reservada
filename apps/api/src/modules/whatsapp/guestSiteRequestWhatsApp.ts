@@ -9,6 +9,7 @@ import { isSiteRequestWhatsAppEnabled } from '@/modules/tenants/companySwitches'
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
+import { maskPhone } from '@/shared/logging/redact';
 
 import type { ConversationsService } from './conversations.service';
 import type { GuestTemplateSender, StaffOutboundQueue } from './resilience/staffOutboundQueue';
@@ -19,6 +20,7 @@ const logger = createLogger('whatsapp.guest-request');
 
 export const GUEST_SITE_REQUEST_TEMPLATE = 'reserva_recebida';
 export const GUEST_SITE_QUOTE_TEMPLATE = 'orcamento_recebido';
+const LOGGED_ONLY_APP_ENVIRONMENTS: ReadonlySet<string> = new Set(['staging', 'development']);
 const idempotencyKeyOf = (reservationId: string): string => `wa:guest-site-request:${reservationId}`;
 
 function templateOf(templateName: string) {
@@ -53,8 +55,16 @@ export function registerGuestSiteRequestWhatsApp(params: RegisterParams): void {
   };
 }
 
+// Staging and development keep real guests out of reach: automatic guest messages are only logged there.
+export function isGuestMessagingDelivered(appEnvironment: string | undefined): boolean {
+  return appEnvironment === undefined || !LOGGED_ONLY_APP_ENVIRONMENTS.has(appEnvironment);
+}
+
 // Runs when the worker takes the job: reads the reservation now, so no personal data sits in the queue.
-export function createGuestTemplateSender(params: { readonly database: Database; readonly conversationsService: Pick<ConversationsService, 'sendSystemTemplate'> }): GuestTemplateSender {
+// `isDeliveryEnabled` false (staging, development): the message is only logged, never sent to the guest.
+export function createGuestTemplateSender(params: {
+  readonly database: Database; readonly conversationsService: Pick<ConversationsService, 'sendSystemTemplate'>; readonly isDeliveryEnabled: boolean;
+}): GuestTemplateSender {
   return async ({ tenantId, reservationId, templateName }) => {
     const [row] = await params.database.select().from(reservations).where(and(eq(reservations.tenantId, tenantId), eq(reservations.id, reservationId)));
     const template = templateOf(templateName);
@@ -63,6 +73,10 @@ export function createGuestTemplateSender(params: { readonly database: Database;
     // The team already answered (confirmed or refused): "estamos conferindo" would be stale.
     const bodyParameters = template.parametersOf(subject);
     if (!bodyParameters) return;
+    if (!params.isDeliveryEnabled) {
+      logger.info('guest template logged, not sent outside production', { reservationCode: row.code, templateName: template.name, contact: maskPhone(row.guestPhone) });
+      return;
+    }
     await params.conversationsService.sendSystemTemplate({
       tenantId, phone: row.guestPhone, templateName: template.name, languageCode: template.languageCode, bodyParameters,
       renderedBody: fillTemplate({ body: template.body, parameters: bodyParameters }),

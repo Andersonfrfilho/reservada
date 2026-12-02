@@ -156,7 +156,7 @@ import { TenantsService, type Tenant } from '@/modules/tenants/tenants.service';
 import type { SiteBootstrap } from '@/infra/http/siteBootstrap';
 import { buildConversationsRoutes } from '@/modules/whatsapp/conversations.routes';
 import { buildPackageOfferRoutes } from '@/modules/whatsapp/packageOffer/packageOffer.routes';
-import { createGuestTemplateSender, registerGuestSiteRequestWhatsApp } from '@/modules/whatsapp/guestSiteRequestWhatsApp';
+import { createGuestTemplateSender, isGuestMessagingDelivered, registerGuestSiteRequestWhatsApp } from '@/modules/whatsapp/guestSiteRequestWhatsApp';
 import { createApprovedTemplatesSource } from '@/modules/whatsapp/templates/approvedTemplates';
 import { buildConversationTemplatesRoutes } from '@/modules/whatsapp/templates/conversationTemplates.routes';
 import { PackageOfferService } from '@/modules/whatsapp/packageOffer/packageOffer.service';
@@ -386,7 +386,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const conversationsService = new ConversationsService({ database, whatsapp });
   const approvedTemplates = createApprovedTemplatesSource({ wabaId: environment.META_WABA_ID, accessToken: environment.META_ACCESS_TOKEN, apiVersion: environment.META_API_VERSION });
-  whatsapp.outbound.guestTemplateSender = createGuestTemplateSender({ database, conversationsService });
+  whatsapp.outbound.guestTemplateSender = createGuestTemplateSender({ database, conversationsService, isDeliveryEnabled: isGuestMessagingDelivered(environment.APP_ENV) });
   registerGuestSiteRequestWhatsApp({ reservationsService, tenantsService, outbound: whatsapp.outbound, approvedTemplates });
   const botFlows = createBotFlowsEnsurer({ module: whatsapp.module, botSettings });
 

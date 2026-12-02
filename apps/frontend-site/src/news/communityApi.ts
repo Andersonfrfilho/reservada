@@ -8,6 +8,7 @@ import { requestOrThrow, toQuery, type Fetcher } from './contentHttp';
 const COMMUNITY_URL = '/v1/public/content/community';
 const NOT_ELIGIBLE_STATUS = 403;
 
+// Same rule as the API's toDefaultDisplayName (communityAuthor.adapter.ts); the two cannot share a package, so both are tested with the same cases.
 export function toDefaultDisplayName(fullName: string): string {
   const [firstName = '', ...otherNames] = fullName.trim().split(/\s+/);
   const lastName = otherNames.at(-1);

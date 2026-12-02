@@ -74,6 +74,9 @@ describe('createCommunityProvider', () => {
     expect(toDefaultDisplayName('Maria da Silva')).toBe('Maria S.');
     expect(createCommunityProvider({ fullName: 'João Pedro Souza', fetcher: async () => json(200, {}) }).defaultDisplayName).toBe('João S.');
     expect(toDefaultDisplayName('Cher')).toBe('Cher');
+    expect(toDefaultDisplayName('Maria de Souza')).toBe('Maria S.');
+    expect(toDefaultDisplayName('  Maria ')).toBe('Maria');
+    expect(toDefaultDisplayName('ana   lima')).toBe('ana L.');
   });
 });
 

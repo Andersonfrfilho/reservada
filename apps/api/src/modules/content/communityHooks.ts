@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { POST_ORIGIN, buildPostPath, type CommunityPostReviewedEvent, type CommunityPostSubmittedEvent, type ContentHooks, type Post, type PostReportedEvent } from '@adatechnology/content-contracts';
+import { COMMUNITY_MODERATION, POST_ORIGIN, buildPostPath, type CommunityPostReviewedEvent, type CommunityPostSubmittedEvent, type ContentHooks, type Post, type PostReportedEvent } from '@adatechnology/content-contracts';
 import { and, eq } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
@@ -15,7 +15,8 @@ import type { CommunityImagePurger } from './communityImagePurge.service';
 import { NEWS_BASE_PATH } from './contentModule';
 
 const logger = createLogger('content-community');
-const MY_STORIES_PATH = '/conta?aba=historias';
+const ACCOUNT_PATH = '/conta';
+const MY_STORIES_PATH = `${ACCOUNT_PATH}?aba=historias`;
 const NO_NOTE_TEXT = 'A equipe não deixou um recado.';
 export const COMMUNITY_REVIEW_AUDIT_ACTION = 'content.community.reviewed';
 export const COMMUNITY_AUDIT_ORIGIN = 'panel';
@@ -37,7 +38,7 @@ type Dependencies = {
 };
 
 function describeSubmission(event: CommunityPostSubmittedEvent): string {
-  const isPublishedDirectly = event.moderation === 'after';
+  const isPublishedDirectly = event.moderation === COMMUNITY_MODERATION.AFTER;
   if (event.kind === 'revision') return isPublishedDirectly ? 'Post de hóspede editado' : 'Edição de post aguardando aprovação';
   return isPublishedDirectly ? 'Novo post de hóspede publicado' : 'Novo post de hóspede aguardando aprovação';
 }
@@ -68,7 +69,7 @@ export function buildCommunityContentHooks(dependencies: Dependencies): ContentH
     const post = await dependencies.loadPost({ companyId: event.companyId, id: event.postId });
     const variables = { guestFirstName: account.name.trim().split(/\s+/)[0] ?? account.name, postTitle: post.title };
     const postUrl = mail.siteUrl(buildPostPath({ basePath: NEWS_BASE_PATH, shortId: post.shortId, slug: post.slug }));
-    const accountUrl = mail.siteUrl('/conta');
+    const accountUrl = mail.siteUrl(ACCOUNT_PATH);
     await mail.sendGuestAccountNotice({
       tenantId: event.companyId, accountId: event.authorAccountId,
       templateKey: isApproved ? MAIL_TEMPLATE_KEY.GUEST_COMMUNITY_POST_APPROVED : MAIL_TEMPLATE_KEY.GUEST_COMMUNITY_POST_REJECTED,
@@ -92,7 +93,7 @@ export function buildCommunityContentHooks(dependencies: Dependencies): ContentH
   return {
     onPostChanged: (event) => purgeAuthorImages(event.post),
     onCommunityPostSubmitted: async (event) => {
-      const isWaiting = event.moderation === 'before';
+      const isWaiting = event.moderation === COMMUNITY_MODERATION.BEFORE;
       await dependencies.notifyStaff({
         tenantId: event.companyId, category: STAFF_NOTIFICATION_CATEGORY.CONTENT, title: describeSubmission(event),
         message: isWaiting ? 'Abra a moderação para aprovar ou recusar.' : 'Veja o post na moderação do blog.',

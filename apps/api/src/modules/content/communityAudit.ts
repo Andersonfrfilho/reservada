@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { CommunityAuthorPort, Post, PostStatus } from '@adatechnology/content-contracts';
+import { COMMUNITY_REVISION_STATE, POST_STATUS, type CommunityAuthorPort, type Post, type PostStatus } from '@adatechnology/content-contracts';
 import type { ModuleRoute, ModuleRouteTable } from '@adatechnology/module-http';
 
 import type { Database } from '@/infra/database/connection';
@@ -19,7 +19,7 @@ type LoadPost = (params: { readonly companyId: string; readonly id: string }) =>
 type Snapshot = { readonly status: PostStatus; readonly isRevisionPending: boolean };
 
 function toSnapshot(post: Post): Snapshot {
-  return { status: post.status, isRevisionPending: post.pendingRevision?.state === 'pending' };
+  return { status: post.status, isRevisionPending: post.pendingRevision?.state === COMMUNITY_REVISION_STATE.PENDING };
 }
 
 function readCreatedPostId(body: unknown): string | undefined {
@@ -77,7 +77,7 @@ export function applyCommunityAudit(params: { readonly routes: ModuleRouteTable;
         if (!author || !isSuccess || !postId) return result;
         try {
           const after = action === COMMUNITY_GUEST_AUDIT_ACTION.DELETED
-            ? { status: 'archived' as const, isRevisionPending: false }
+            ? { status: POST_STATUS.ARCHIVED, isRevisionPending: false }
             : await readSnapshot({ loadPost: params.loadPost, companyId: author.companyId, id: postId });
           await recordGuestAudit({ database: params.database, action, companyId: author.companyId, accountId: author.accountId, postId, ip: context.ip, before, after });
         } catch (error) {

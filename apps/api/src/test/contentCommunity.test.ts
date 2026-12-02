@@ -58,6 +58,10 @@ describe('T3.1 community author', () => {
   test('first name plus the initial of the last name', () => {
     expect(toDefaultDisplayName('Maria de Souza')).toBe('Maria S.');
     expect(toDefaultDisplayName('  Maria ')).toBe('Maria');
+    expect(toDefaultDisplayName('Maria da Silva')).toBe('Maria S.');
+    expect(toDefaultDisplayName('João Pedro Souza')).toBe('João S.');
+    expect(toDefaultDisplayName('Cher')).toBe('Cher');
+    expect(toDefaultDisplayName('ana   lima')).toBe('ana L.');
   });
 
   test('resolves the guest session to the account and the default display name; invalid session is anonymous', async () => {

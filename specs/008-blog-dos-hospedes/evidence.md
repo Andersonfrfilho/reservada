@@ -40,3 +40,9 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 - Migration provada num banco descartável (aplicar 0000–0002, linha antiga lê `origin='staff'`, `pending_review` grava, reaplicar = no-op); banco e papel apagados depois.
 - Desvios aceitos: `StatusChip` do content-ui ganhou os status novos (changeset patch); contadores antigos restritos a `origin='staff'` (rascunho de hóspede não infla a aba da equipe); `openReportCount` preenchido na T2.3.
 
+## T2.2 — casos de uso do hóspede (sonnet)
+- SDK `23830409`: `CommunityRepository` (advisory lock + janela móvel de 24 h), 8 use cases em `use-cases/community/`, hook `onCommunityPostSubmitted` (só ids), wiring opcional só com `communityAuthor`; `UploadImageUseCase` ganha `keyPrefix` opcional.
+- Gates: contracts 86 · module 119 pass (4 skip: SQL sem `CONTENT_TEST_DATABASE_URL`) · ui 72; check limpo.
+- SQL de concorrência rodado num banco descartável: 10 criações em paralelo → exatamente 3 gravadas, 7 × 429. **Sem o lock o mesmo teste gravou 10** (o teste pega a corrida). Banco/papel apagados.
+- Anotado para a revisão: slug gerado fora da transação (mesmo título em paralelo → 409); teto de upload de 24 h não é atômico; `displayName` ignorado em edição de post publicado no modo `before`.
+

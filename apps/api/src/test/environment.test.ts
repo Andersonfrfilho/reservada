@@ -10,6 +10,7 @@ const BASE = {
   SECRET_ENVELOPE_KEY: Buffer.alloc(32, 7).toString('base64'),
   PUBLIC_BASE_URL: 'https://reservada.example.com',
   PANEL_ORIGIN: 'https://reservada.example.com',
+  TRUSTED_PROXY_HEADER: 'x-real-ip',
   SITE_ORIGIN: 'https://reservada.example.com',
   WHATSAPP_MODE: 'meta',
   META_APP_SECRET: 'secret',

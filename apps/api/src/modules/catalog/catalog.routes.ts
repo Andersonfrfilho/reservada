@@ -50,7 +50,7 @@ function buildImageRoutes({ productImages }: CatalogRoutesDependencies): RouteDe
         const imageId = context.params['id'] ?? '';
         const photo = UUID_PATTERN.test(imageId) ? await productImages.find(imageId) : undefined;
         if (!photo) throw new NotFoundError('Foto');
-        return { response: new Response(new Uint8Array(photo.bytes), { headers: { 'content-type': photo.mime, 'cache-control': `public, max-age=${PHOTO_CACHE_SECONDS}` } }) };
+        return { response: new Response(new Uint8Array(photo.bytes), { headers: { 'content-type': photo.mime, 'x-content-type-options': 'nosniff', 'cache-control': `public, max-age=${PHOTO_CACHE_SECONDS}` } }) };
       },
     }),
   ];

@@ -68,6 +68,8 @@
     "label": "我的账户",
     "bookings": "预订",
     "profile": "个人资料",
+    "stories": "我的故事",
+    "storiesLoading": "加载中…",
     "yourData": "您的资料",
     "cpfLine": "CPF {cpf}"
   },

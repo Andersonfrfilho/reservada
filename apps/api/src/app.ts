@@ -37,6 +37,10 @@ import { createCertificateVault } from '@/modules/company/certificateVault';
 import { buildCompanyRoutes } from '@/modules/company/company.routes';
 import { buildCompanySwitchesRoutes } from '@/modules/company/companySwitches.routes';
 import { CompanyService } from '@/modules/company/company.service';
+import { GuestCommunityAuthor } from '@/modules/content/communityAuthor.adapter';
+import { memoizeAuthorPerRequest } from '@/modules/content/communityRequestAuthor';
+import { buildCommunityContentHooks } from '@/modules/content/communityHooks';
+import { CommunityImagePurgeService } from '@/modules/content/communityImagePurge.service';
 import { toPublicCompanyContact } from '@/modules/company/publicCompanyContact';
 import { buildContentHttp, createReservadaContentModule } from '@/modules/content/contentModule';
 import { buildExchangeRatesRoutes } from '@/modules/exchangeRates/exchangeRates.routes';
@@ -253,8 +257,6 @@ export function createApplication(params: CreateApplicationParams): Application 
   const certificateExpiryCheck = new CertificateExpiryCheck(database, staffNotifier.notifyStaff, params.now);
   const botTexts = new BotTextRenderer(notification);
   const catalog = createReservadaCatalogModule(database);
-  const content = createReservadaContentModule({ database, environment });
-  const hasPublishedPosts = async (tenantId: string): Promise<boolean> => ((await content.useCases.listPublishedPosts.execute({ companyId: tenantId, page: 1, pageSize: 1 })).pagination.total > 0);
   const linkHub = createReservadaLinkHubModule(database);
   const exchangeRates = createReservadaExchangeRates({ database, providerName: environment.EXCHANGE_RATES_PROVIDER, ...(params.now ? { now: params.now } : {}) });
   const packagesService = new PackagesService(catalog);
@@ -275,6 +277,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const billingService = new ReservationBillingService(new CnpjLookupService(params.cnpjFetch ? { fetchFunction: params.cnpjFetch } : {}));
   const rescheduleService = new ReservationRescheduleService(database, reservationsService, params.now);
   const guestsService = new GuestsService(database, reservationsService, environment.GUEST_IDENTITY_PEPPER ?? '');
+  const communityAuthor = memoizeAuthorPerRequest(new GuestCommunityAuthor(database, guestsService, params.now));
   guestsService.onAccountCreated = (account) => customersSync.linkQuietly({ tenantId: account.tenantId, phone: account.phone, name: account.name, email: account.email ?? undefined });
   const siteBookingsService = new SiteBookingsService(database, reservationsService, advanceOrdersService, menuItemsService, contactsRepository);
   const attributions = new AttributionsService(database);
@@ -327,6 +330,11 @@ export function createApplication(params: CreateApplicationParams): Application 
       return found.priceCents === null ? undefined : describePriceFrom({ price: `${formatMoney(found.priceCents)}${found.priceNote ? ` ${found.priceNote}` : ''}`, locale });
     },
   });
+  const content: ContentModule = createReservadaContentModule({
+    database, environment, communityAuthor,
+    hooks: buildCommunityContentHooks({ database, notifyStaff: staffNotifier.notifyStaff, mail, imagePurger: new CommunityImagePurgeService(database, params.now), loadPost: (post) => content.useCases.getPost.execute(post) }),
+  });
+  const hasPublishedPosts = async (tenantId: string): Promise<boolean> => ((await content.useCases.listPublishedPosts.execute({ companyId: tenantId, page: 1, pageSize: 1 })).pagination.total > 0);
   const legalPagesService = new LegalPagesService(tenantsService, companyService, { publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH });
   const dataDeletionService = new DataDeletionService(database, staffNotifier.notifyStaff);
   dataDeletionService.onRequested = (event) => mail.sendStaffMail({
@@ -462,7 +470,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     authenticateGuest: async (cookies) => guestsService.authenticate(cookies[GUEST_SESSION_COOKIE]),
     isSecureCookie: environment.PUBLIC_BASE_URL.startsWith('https://'),
     fallback: combineModuleHttp([buildCatalogHttp({ catalog, userModule }), buildNotificationHttp({ notification, userModule, vapidPublicKey: environment.VAPID_PUBLIC_KEY }),
-      buildContentHttp({ content, userModule, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG }),
+      buildContentHttp({ content, userModule, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, communityAuthor, database }),
       buildLinkHubHttp({ linkHub, userModule, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG }),
       buildQuickRepliesHttp({ whatsapp: whatsapp.module, userModule }), buildCustomersHttp({ customers, userModule }), buildCouponsHttp({ coupons, userModule, database }), buildRecipesHttp({ recipes, userModule })]),
   });

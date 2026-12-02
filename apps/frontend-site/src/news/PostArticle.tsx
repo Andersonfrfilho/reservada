@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { formatTagLabel } from '@adatechnology/content-contracts';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { formatPostDate, MarkdownContent, useContentText } from '@adatechnology/content-ui';
 import type { PublicPost } from '@adatechnology/content-contracts';
 import { Link } from 'react-router-dom';
@@ -9,31 +9,44 @@ import { CURRENT_LOCALE } from '../i18n/currentLocale';
 import { t } from '../i18n/messages';
 import { Icon } from '../showcase/components/Icon';
 import { PhotoPlaceholder } from '../showcase/components/PhotoPlaceholder';
+import { GuestByline } from './GuestByline';
+import { GuestPostReport } from './GuestPostReport';
 import { PostShare } from './PostShare';
+import { ReadingProgress } from './ReadingProgress';
 import { RelatedPosts } from './RelatedPosts';
-import { getTagHref } from './newsLinks';
+import { getListHref, getTagHref } from './newsLinks';
+import { isStoryPost } from './storyPost';
+import { useScrollReveal } from './useScrollReveal';
 
 type PostArticleProps = { readonly post: PublicPost; readonly shareUrl: string };
 
 export function PostArticle({ post, shareUrl }: PostArticleProps): ReactNode {
   const { format } = useContentText();
+  const articleRef = useRef<HTMLElement>(null);
+  const isStory = isStoryPost(post);
+  const hasOverlay = isStory && post.coverImageUrl !== null;
+  useScrollReveal(articleRef, post.id);
   return (
     <>
-      <article className="news-article">
+      <ReadingProgress articleRef={articleRef} />
+      <article ref={articleRef} className={isStory ? 'news-article news-article--story' : 'news-article'}>
+        <div className={hasOverlay ? 'news-masthead news-masthead--overlay' : 'news-masthead'}>
         <figure className="news-hero">
           {post.coverImageUrl === null
             ? <PhotoPlaceholder icon="sparkles" />
-            : <img src={post.coverImageUrl} alt={post.coverImageAlt ?? ''} decoding="async" />}
+            : <img src={post.coverImageUrl} alt={post.coverImageAlt ?? ''} width={1680} height={720} decoding="async" />}
         </figure>
         <header className="news-article-header">
           <h1>{post.title}</h1>
           <ul className="news-meta">
             <li><Icon name="calendar" /><time dateTime={post.publishedAt}>{formatPostDate(post.publishedAt, CURRENT_LOCALE)}</time></li>
             <li><Icon name="clock" />{format('readingTime', { minutes: post.readingTimeMinutes })}</li>
-            {post.authorName !== null && <li><Icon name="user" />{format('byAuthor', { author: post.authorName })}</li>}
+            {post.communityAuthor !== null && <li><GuestByline author={post.communityAuthor} /></li>}
+            {post.authorName !== null && post.communityAuthor === null && <li><Icon name="user" />{format('byAuthor', { author: post.authorName })}</li>}
           </ul>
           {post.excerpt !== null && <p className="news-lede">{post.excerpt}</p>}
         </header>
+        </div>
         <MarkdownContent markdown={post.body} headingLevelOffset={1} className="news-prose" />
         {post.tags.length > 0 && (
           <nav className="news-tags-bar" aria-label={t('news.post.tagsLabel')}>
@@ -42,9 +55,10 @@ export function PostArticle({ post, shareUrl }: PostArticleProps): ReactNode {
           </nav>
         )}
         <PostShare url={shareUrl} title={post.title} />
+        {post.origin === 'community' && <GuestPostReport postId={post.id} />}
       </article>
       <RelatedPosts post={post} />
-      <Link className="detail-back" to="/novidades"><Icon name="arrow-left" /><span>{t('news.post.allNews')}</span></Link>
+      <Link className="detail-back" to={getListHref({ page: 1, origin: post.origin === 'community' ? 'hospedes' : 'casa' })}><Icon name="arrow-left" /><span>{t('news.post.allNews')}</span></Link>
     </>
   );
 }

@@ -15,6 +15,7 @@ import {
   PUBLIC_BASE_URL_PLACEHOLDER, botTextsFileSchema, faqFileSchema, addonFileSchema, suggestionRuleFileSchema, menuItemFileSchema, newsFileSchema, packageFileSchema, tenantFileSchema, NEWS_STATUS,
   type AddonFile, type SuggestionRuleFile, type BotTextsFile, type FaqFile, type MenuItemFile, type NewsFile, type PackageFile, type TenantFile,
 } from './tenantPack.schema';
+import { listBodyImagePaths } from './tenantPack.newsImages';
 
 export type TenantPackIssue = { readonly file: string; readonly message: string };
 
@@ -136,6 +137,7 @@ function listImageUses(pack: { readonly tenant: TenantFile; readonly packages: P
     ...photos.gallery.map((path) => ({ file: 'tenant.json photos.gallery', path, allowVector: false })),
     ...photos.restaurant.map((path) => ({ file: 'tenant.json photos.restaurant', path, allowVector: false })),
     ...pack.news.flatMap((post) => (post.coverFile ? [{ file: `news.json ${post.slug}`, path: post.coverFile, allowVector: false }] : [])),
+    ...pack.news.flatMap((post) => listBodyImagePaths(post.body).map((path) => ({ file: `news.json ${post.slug} (texto)`, path, allowVector: false }))),
     ...pack.packages.flatMap((item) => (item.photoFile ? [{ file: `packages.json ${item.name}`, path: item.photoFile, allowVector: false }] : [])),
     ...pack.packages.flatMap((item) => (item.details?.content.galleryFiles ?? []).map((path) => ({ file: `packages.json ${item.name} galleryFiles`, path, allowVector: false }))),
   ];

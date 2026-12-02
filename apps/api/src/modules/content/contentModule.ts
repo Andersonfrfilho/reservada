@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { ContentImageStoragePort } from '@adatechnology/content-contracts';
+import type { CommunityAuthorPort, ContentHooks, ContentSettings, ContentImageStoragePort } from '@adatechnology/content-contracts';
 import { createContentModule, createContentRoutes, type ContentModule } from '@adatechnology/content-module';
 import { createModuleFetchRouter, type ModuleFetchRouter } from '@adatechnology/module-http/fetch';
 import type { UserModule } from '@adatechnology/user-module';
@@ -12,10 +12,18 @@ import { PERMISSION, hasPermission } from '@/modules/staff/shared/permissions.co
 import { toStaffRole } from '@/modules/staff/staffUsers.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
+import { COMMUNITY_TERMS_VERSION } from './communityAudit.constant';
+import { applyCommunityGuards } from './communityGuards';
+import { applyContentAdminAudit } from './contentAdminAudit';
+
 const BEARER_PREFIX = 'Bearer ';
 const ADMIN_SCOPE = 'admin';
 export const CONTENT_BASE_PATH = '/v1/content';
-export const NEWS_POST_PATH_TEMPLATE = '/novidades/{shortId}-{slug}';
+// Guest-area cookie is scoped to /v1/public, so the browser only sends it to the community routes mounted here.
+export const COMMUNITY_PUBLIC_BASE_PATH = '/v1/public/content';
+const COMMUNITY_PATH_PREFIX = '/community/';
+export const NEWS_BASE_PATH = '/novidades';
+export const NEWS_POST_PATH_TEMPLATE = `${NEWS_BASE_PATH}/{shortId}-{slug}`;
 const NEWS_TITLE = 'Novidades';
 
 // Covers use the catalog's photo store (bytes in Postgres, no bucket). The port only carries the key
@@ -31,16 +39,27 @@ class CoverImageStorage implements ContentImageStoragePort {
   }
 }
 
-export function createReservadaContentModule(params: { readonly database: Database; readonly environment: Environment }): ContentModule {
+export function createReservadaContentModule(params: { readonly database: Database; readonly environment: Environment; readonly communityAuthor?: CommunityAuthorPort; readonly hooks?: ContentHooks }): ContentModule {
   const publicBaseUrl = params.environment.PUBLIC_BASE_URL.replace(/\/$/, '');
   return createContentModule({
     db: params.database,
     config: {
       adminScopes: [ADMIN_SCOPE],
+      termsVersion: COMMUNITY_TERMS_VERSION,
       feed: { siteUrl: publicBaseUrl, title: NEWS_TITLE, language: 'pt-BR', postPathTemplate: joinSitePath({ basePath: params.environment.SITE_BASE_PATH, path: NEWS_POST_PATH_TEMPLATE }) },
     },
-    providers: { imageStorage: new CoverImageStorage(new ProductImagesStore(params.database), publicBaseUrl) },
+    ...(params.hooks ? { hooks: params.hooks } : {}),
+    providers: {
+      imageStorage: new CoverImageStorage(new ProductImagesStore(params.database), publicBaseUrl),
+      ...(params.communityAuthor ? { communityAuthor: params.communityAuthor } : {}),
+    },
   });
+}
+
+async function loadSettingsOrThrow(content: ContentModule, target: { readonly companyId: string }): Promise<ContentSettings> {
+  const settings = await content.useCases.getContentSettings?.execute(target);
+  if (!settings) throw new Error('content settings are not available without the community author port');
+  return settings;
 }
 
 // /v1/content/posts* only for staff with content:manage (owner and manager); /v1/content/public/* is the news of the default tenant.
@@ -49,18 +68,25 @@ export function buildContentHttp(params: {
   readonly userModule: UserModule;
   readonly tenantsService: TenantsService;
   readonly defaultTenantSlug: string;
+  readonly communityAuthor?: CommunityAuthorPort;
+  readonly database: Database;
 }): ModuleFetchRouter {
   let defaultTenantId: string | undefined;
-  return createModuleFetchRouter({
-    routes: createContentRoutes({
-      module: params.content,
-      publicCompanyResolver: {
-        resolve: async () => {
-          defaultTenantId ??= (await params.tenantsService.findBySlugOrUndefined(params.defaultTenantSlug))?.id;
-          return defaultTenantId;
-        },
+  const routes = createContentRoutes({
+    module: params.content,
+    publicCompanyResolver: {
+      resolve: async () => {
+        defaultTenantId ??= (await params.tenantsService.findBySlugOrUndefined(params.defaultTenantSlug))?.id;
+        return defaultTenantId;
       },
-    }),
+    },
+  });
+  const adminAuditedRoutes = applyContentAdminAudit({ routes, database: params.database, loadSettings: (target) => loadSettingsOrThrow(params.content, target) });
+  const limitedRoutes = params.communityAuthor
+    ? applyCommunityGuards({ routes: adminAuditedRoutes, database: params.database, communityAuthor: params.communityAuthor, loadPost: (post) => params.content.useCases.getPost.execute(post) })
+    : adminAuditedRoutes;
+  const staffRouter = createModuleFetchRouter({
+    routes: limitedRoutes,
     basePath: CONTENT_BASE_PATH,
     authResolver: {
       resolve: async ({ headers }) => {
@@ -73,4 +99,14 @@ export function buildContentHttp(params: {
       },
     },
   });
+  // Same handlers (and the same limiters) under the guest cookie path; the session comes from the port, not from an auth resolver.
+  const communityRouter = createModuleFetchRouter({
+    routes: limitedRoutes.filter((route) => route.path.startsWith(COMMUNITY_PATH_PREFIX)),
+    basePath: COMMUNITY_PUBLIC_BASE_PATH,
+  });
+  return {
+    routes: [...staffRouter.routes, ...communityRouter.routes],
+    match: (request) => staffRouter.match(request) || communityRouter.match(request),
+    handle: (request, options) => (communityRouter.match(request) ? communityRouter.handle(request, options) : staffRouter.handle(request, options)),
+  };
 }

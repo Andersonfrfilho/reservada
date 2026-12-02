@@ -8,6 +8,8 @@ export const PREVIEW_PREFIX = '0';
 export const SIMULATOR_WHATSAPP_MODE = 'simulator';
 export const LOCAL_IP = '127.0.0.1';
 
+// Community authors take phones after the 35 customers/callers, still inside the demo pattern.
+export const DEMO_COMMUNITY_FIRST_PHONE_NUMBER = 36;
 export const DEMO_CUSTOMER_COUNT = 20;
 export const DEMO_CONVERSATION_COUNT = 15;
 export const SECONDS_BETWEEN_MESSAGES = 40;

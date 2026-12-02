@@ -190,6 +190,8 @@ export type SiteSettings = {
   readonly tableBooking?: TableBookingSettings | undefined;
   // `isEnabled` false (default true): no "Surpresa de boas-vindas" questions on the site, the robot, the guest area or the panel form.
   readonly welcomeSurprise?: { readonly isEnabled?: boolean | undefined } | undefined;
+  // `isUndecidedAllowed` false (default true): the guest must pick a package, with no "Ainda não sei" option on the site and in the robot.
+  readonly packageChoice?: { readonly isUndecidedAllowed?: boolean | undefined } | undefined;
   // Messages the platform sends to the guest by itself; each flag is on unless the company turned it off.
   readonly guestNotifications?: { readonly isSiteRequestWhatsAppEnabled?: boolean | undefined } | undefined;
   // How a guest proves a new phone: whatsapp-inbound (default, free), whatsapp-template or sms (off until configured).

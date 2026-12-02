@@ -5,16 +5,16 @@ import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http
 import { actorOf } from '@/modules/staff/staff.routes';
 import { AUDIT_ACTION } from '@/modules/staff/shared/audit';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
-import { isSiteRequestWhatsAppEnabled, isWelcomeSurpriseEnabled } from '@/modules/tenants/companySwitches';
+import { isSiteRequestWhatsAppEnabled, isUndecidedPackageAllowed, isWelcomeSurpriseEnabled } from '@/modules/tenants/companySwitches';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import type { SiteSettings } from '@/infra/database/schema';
 
 const PATH = '/v1/company/switches';
 
-const switchesSchema = z.object({ isWelcomeSurpriseEnabled: z.boolean(), isSiteRequestWhatsAppEnabled: z.boolean() });
+const switchesSchema = z.object({ isWelcomeSurpriseEnabled: z.boolean(), isSiteRequestWhatsAppEnabled: z.boolean(), isUndecidedPackageAllowed: z.boolean() });
 
 function viewOf(settings: SiteSettings): z.infer<typeof switchesSchema> {
-  return { isWelcomeSurpriseEnabled: isWelcomeSurpriseEnabled(settings), isSiteRequestWhatsAppEnabled: isSiteRequestWhatsAppEnabled(settings) };
+  return { isWelcomeSurpriseEnabled: isWelcomeSurpriseEnabled(settings), isSiteRequestWhatsAppEnabled: isSiteRequestWhatsAppEnabled(settings), isUndecidedPackageAllowed: isUndecidedPackageAllowed(settings) };
 }
 
 export type CompanySwitchesRoutesDependencies = { readonly tenantsService: TenantsService };
@@ -36,6 +36,7 @@ export function buildCompanySwitchesRoutes(dependencies: CompanySwitchesRoutesDe
           mutate: async (current) => ({
             ...current,
             welcomeSurprise: { isEnabled: context.body.isWelcomeSurpriseEnabled },
+            packageChoice: { isUndecidedAllowed: context.body.isUndecidedPackageAllowed },
             guestNotifications: { ...current.guestNotifications, isSiteRequestWhatsAppEnabled: context.body.isSiteRequestWhatsAppEnabled },
           }),
         });

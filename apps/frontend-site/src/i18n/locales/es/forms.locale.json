@@ -16,6 +16,7 @@
     "chooseEndDate": "Elige la fecha final.",
     "checkoutNotBefore": "La salida debe ser igual o posterior a la entrada.",
     "chooseCheckout": "Elige la fecha de salida.",
+    "choosePackage": "Elige un paquete.",
     "cnpj": "Indica un CNPJ válido (ID fiscal de empresa en Brasil).",
     "legalName": "Indica la razón social de la empresa.",
     "cnpjInactive": "Este CNPJ no está activo en la Receita Federal de Brasil.",

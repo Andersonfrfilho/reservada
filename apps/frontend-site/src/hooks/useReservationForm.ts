@@ -9,6 +9,7 @@ import { ApiError, describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { ReservationKind } from '../api/types';
 import { useGuest } from '../context/GuestContext';
+import { useIsUndecidedPackageAllowed } from '../context/SiteContext';
 import { t } from '../i18n/messages';
 import { normalizeBrazilianDocument } from '../lib/brazilianDocuments';
 import { restoreCompanionDocuments, stripCompanionDocuments, mergeRestored, type CompanionDocuments } from '../lib/formDraftSecrets';
@@ -79,6 +80,7 @@ export type ReservationFormState = {
 
 export function useReservationForm(initial: InitialValues = {}, draftKey = 'booking'): ReservationFormState {
   const { guest, refresh } = useGuest();
+  const isUndecidedAllowed = useIsUndecidedPackageAllowed();
   const { party: initialParty, ...initialValues } = initial;
   const [values, setValues] = useState<ReservationFormValues>(() => ({ ...EMPTY_VALUES, ...initialValues }));
   const partyState = usePartyCompanions(initialParty ?? DEFAULT_PARTY);
@@ -132,7 +134,7 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
   }
 
   function validateDetails(): boolean {
-    const found: FieldErrors = { ...validateReservation({ values, isCpfRequired: guest === undefined, isLegalNameRequired }) };
+    const found: FieldErrors = { ...validateReservation({ values, isCpfRequired: guest === undefined, isLegalNameRequired, isPackageRequired: !isUndecidedAllowed }) };
     const refusedByLookup = values.isCompany && lookup.status === 'done' && lookup.lookup.status === 'found' && !lookup.lookup.isActive;
     const withLookup: FieldErrors = refusedByLookup && found.cnpj === undefined ? { ...found, cnpj: t('forms.validation.cnpjInactive') } : found;
     setErrors(withLookup);

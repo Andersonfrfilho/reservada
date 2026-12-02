@@ -25,7 +25,7 @@ describe('salvar o formulário do Site', () => {
     const put = (path: string, body: unknown) => context.request({ method: 'PUT', path, token: ownerToken, body });
     expect((await put('/v1/company/guest-activation', { mode: 'required' })).status).toBe(200);
     expect((await put('/v1/birthday-suggestions', { suggestions: { aries: 'Texto de teste para áries' } })).status).toBe(200);
-    expect((await put('/v1/company/switches', { isWelcomeSurpriseEnabled: false, isSiteRequestWhatsAppEnabled: false })).status).toBe(200);
+    expect((await put('/v1/company/switches', { isWelcomeSurpriseEnabled: false, isSiteRequestWhatsAppEnabled: false, isUndecidedPackageAllowed: false })).status).toBe(200);
     await context.application.services.tenantsService.mutateSiteSettings({ tenantId, actorId: undefined, ip: 'test', mutate: async (current) => ({ ...current, phoneVerificationMethod: 'sms' }) });
 
     const form = await siteForm();
@@ -40,6 +40,7 @@ describe('salvar o formulário do Site', () => {
     expect((after['birthdaySuggestions'] as Record<string, string>)['aries']).toBe('Texto de teste para áries');
     expect(after['welcomeSurprise']).toEqual({ isEnabled: false });
     expect(after['guestNotifications']).toEqual({ isSiteRequestWhatsAppEnabled: false });
+    expect(after['packageChoice']).toEqual({ isUndecidedAllowed: false });
   });
 
   test('uma chave com valor padrão que o formulário não envia mantém o valor guardado', async () => {

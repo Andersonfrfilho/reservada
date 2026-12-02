@@ -26,6 +26,7 @@
     "sent": "Pré-reserva enviada. A equipe confirma a data e o valor, e você acompanha o status na Área do hóspede; nenhum pagamento foi feito.",
     "sentFor": "Pré-reserva de {title} enviada. A equipe confirma a data e o valor, e você acompanha o status na Área do hóspede; nenhum pagamento foi feito.",
     "notSure": "Ainda não sei",
+    "choosePackage": "Escolha um pacote",
     "groupLodging": "Hospedagem",
     "groupEvents": "Eventos",
     "title": "Reservar",

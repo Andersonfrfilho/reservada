@@ -16,6 +16,7 @@ import { companionInputSchema, MAXIMUM_COMPANIONS } from '@/modules/reservations
 import type { ReservationCompanionsService } from '@/modules/reservations/reservationCompanions.service';
 import type { ReservationRescheduleService } from '@/modules/reservations/reservationReschedule.service';
 import { babyFields, welcomeFields } from '@/modules/reservations/reservationWelcome.schema';
+import { assertPackageChosen } from '@/modules/reservations/packageChoice';
 import { ignoreWelcomeAnswers } from '@/modules/reservations/welcomeSurprise';
 import { reservationInputSchema } from '@/modules/reservations/reservations.routes';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
@@ -182,6 +183,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         const tenant = await tenantOf(context);
         const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
         if (context.body.checkIn < today) throw new ValidationError('Escolha uma data de hoje em diante');
+        assertPackageChosen({ packageId: context.body.packageId, settings: tenant.siteSettings });
         const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, billing: _billing, companions: _companions, ...typedFields } = context.body;
         const withMarketing = ignoreWelcomeAnswers({ body: typedFields, settings: tenant.siteSettings });
         const { fields, marketing: marketingFields } = splitMarketing(withMarketing);
@@ -237,6 +239,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         const tenant = await tenantOf(context);
         const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
         if (context.body.checkIn < today) throw new ValidationError('Escolha uma data de hoje em diante');
+        assertPackageChosen({ packageId: context.body.packageId, settings: tenant.siteSettings });
         const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, billing: _billing, companions: _companions, ...typedFields } = context.body;
         const withMarketing = ignoreWelcomeAnswers({ body: typedFields, settings: tenant.siteSettings });
         const { fields, marketing: marketingFields } = splitMarketing(withMarketing);

@@ -26,6 +26,7 @@
     "sent": "Prerreserva enviada. El equipo confirma la fecha y el valor, y tú sigues el estado en el Área del huésped; no se ha realizado ningún pago.",
     "sentFor": "Prerreserva de {title} enviada. El equipo confirma la fecha y el valor, y tú sigues el estado en el Área del huésped; no se ha realizado ningún pago.",
     "notSure": "Aún no lo sé",
+    "choosePackage": "Elige un paquete",
     "groupLodging": "Alojamiento",
     "groupEvents": "Eventos",
     "title": "Reservar",

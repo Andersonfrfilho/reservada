@@ -24,7 +24,7 @@ import { reservationRequestInputSchema } from './actionInputs';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, PARTY_CONTEXT } from './botFlows.constant';
 import { isOccasionKind, type OccasionKind } from '@/shared/booking/welcome';
 import { OCCASION_KINDS_WITHOUT_NOTE } from '@/shared/booking/welcomeOptions';
-import { isWelcomeSurpriseEnabled } from '@/modules/tenants/companySwitches';
+import { isUndecidedPackageAllowed, isWelcomeSurpriseEnabled } from '@/modules/tenants/companySwitches';
 import { botRowLabel } from '@/modules/bot/shared/botLabels.constant';
 import { botBookingTranslate } from '@/modules/bot/shared/botSummaryText';
 import { currentBotLocale } from '@/modules/bot/shared/botLocale';
@@ -155,18 +155,19 @@ export function createGuestLimitValidator(services: Pick<BotFlowServices, 'packa
 export function createReservationProviders(services: BotFlowServices): ChoiceProviders {
   return {
     [CHOICE_PROVIDER.RESERVATION_PACKAGES]: async ({ session, context, page, pageSize }) => {
-      const [items, calendar] = await Promise.all([
+      const [items, calendar, settings] = await Promise.all([
         services.packagesService.list({ tenantId: session.companyId, onlyActive: true, category: kindOf(context) }),
         loadStayCalendar({ executor: services.database, tenantId: session.companyId }),
+        services.tenantsService.getSiteSettings(session.companyId),
       ]);
       const checkIn = readText(context, CONTEXT_KEY.CHECK_IN);
       const checkOut = readText(context, CONTEXT_KEY.CHECK_OUT);
       const fitting = items.filter((item) => fitsRequest({ item, guests: readNumber(context, CONTEXT_KEY.GUESTS), checkIn, checkOut, calendar }));
       const available = await filterAvailable({ services, tenantId: session.companyId, items: fitting, checkIn, checkOut, calendar });
-      const options = [
-        ...available.map((item) => listRow({ id: item.id, title: `📦 ${item.name}` })),
-        listRow({ id: UNKNOWN_PACKAGE_ID, title: botRowLabel('dontKnowYet') }),
-      ];
+      const packageRows = available.map((item) => listRow({ id: item.id, title: `📦 ${item.name}` }));
+      // An empty list cannot be sent, so with nothing to pick the way out stays even when the company turned it off.
+      const isUndecidedOffered = isUndecidedPackageAllowed(settings) || packageRows.length === 0;
+      const options = isUndecidedOffered ? [...packageRows, listRow({ id: UNKNOWN_PACKAGE_ID, title: botRowLabel('dontKnowYet') })] : packageRows;
       return pageOf({ options, page, pageSize });
     },
     [CHOICE_PROVIDER.ADDON_OFFERS]: async ({ session, context, page, pageSize }) => {

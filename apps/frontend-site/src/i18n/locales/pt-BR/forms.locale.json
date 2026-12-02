@@ -16,6 +16,7 @@
     "chooseEndDate": "Escolha a data final.",
     "checkoutNotBefore": "A saída deve ser igual ou depois da entrada.",
     "chooseCheckout": "Escolha a data de saída.",
+    "choosePackage": "Escolha um pacote.",
     "cnpj": "Informe um CNPJ válido.",
     "legalName": "Informe a razão social da empresa.",
     "cnpjInactive": "Este CNPJ não está ativo na Receita Federal.",

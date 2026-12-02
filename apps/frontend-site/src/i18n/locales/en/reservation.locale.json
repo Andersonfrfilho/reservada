@@ -26,6 +26,7 @@
     "sent": "Pre-booking sent. Our team confirms the date and the amount, and you can follow the status in the Guest area; no payment has been made.",
     "sentFor": "Pre-booking for {title} sent. Our team confirms the date and the amount, and you can follow the status in the Guest area; no payment has been made.",
     "notSure": "I don't know yet",
+    "choosePackage": "Choose a package",
     "groupLodging": "Lodging",
     "groupEvents": "Events",
     "title": "Book",

@@ -36,6 +36,8 @@ export function GuestSwitchesSection(): ReactNode {
       <Toggle label="Pedir surpresa de boas-vindas" isChecked={switches.isWelcomeSurpriseEnabled} onChange={(isWelcomeSurpriseEnabled) => void handleChange({ isWelcomeSurpriseEnabled })} />
       <p className="hint">Cada resumo enviado pelo WhatsApp é cobrado pela Meta; quem informou e-mail recebe o resumo por e-mail também. Só vale para pedidos feitos pelo site.</p>
       <Toggle label="Enviar resumo do pedido do site pelo WhatsApp" isChecked={switches.isSiteRequestWhatsAppEnabled} onChange={(isSiteRequestWhatsAppEnabled) => void handleChange({ isSiteRequestWhatsAppEnabled })} />
+      <p className="hint">Desligado, o hóspede escolhe um pacote no site e no robô; a oferta de pacotes para quem não decidiu deixa de ser usada.</p>
+      <Toggle label="Permitir “Ainda não sei” na escolha do pacote" isChecked={switches.isUndecidedPackageAllowed} onChange={(isUndecidedPackageAllowed) => void handleChange({ isUndecidedPackageAllowed })} />
       {error ? <p role="alert" className="field-error">{error}</p> : null}
     </section>
   );

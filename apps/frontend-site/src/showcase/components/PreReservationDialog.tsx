@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 
 import { useGuest } from '../../context/GuestContext';
+import { useIsUndecidedPackageAllowed } from '../../context/SiteContext';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useReservationForm } from '../../hooks/useReservationForm';
 import { normalizePersonName } from '../../lib/brazilianDocuments';
@@ -63,8 +64,9 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   const lodgingOffers = showcase.status === 'ready' ? showcase.offers.lodging : [];
   const eventOffers = showcase.status === 'ready' ? showcase.offers.event : [];
   const offers = [...lodgingOffers, ...eventOffers];
+  const isUndecidedAllowed = useIsUndecidedPackageAllowed();
   const packageOptions: readonly SelectOption[] = [
-    { id: '', label: t('reservation.preReservation.notSure') },
+    ...(isUndecidedAllowed ? [{ id: '', label: t('reservation.preReservation.notSure') }] : values.packageId === '' ? [{ id: '', label: t('reservation.preReservation.choosePackage') }] : []),
     ...lodgingOffers.map((offer) => ({ id: offer.id, label: offer.title, group: t('reservation.preReservation.groupLodging') })),
     ...eventOffers.map((offer) => ({ id: offer.id, label: offer.title, group: t('reservation.preReservation.groupEvents') })),
   ];
@@ -150,7 +152,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                 </p>
                 <form className="guest-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
                   <DraftRestoredNote draft={form.draft} />
-                  <PortalField id="portalPackage" label={t('reservation.preReservation.package')} icon="home" error={undefined}>
+                  <PortalField id="portalPackage" label={t('reservation.preReservation.package')} icon="home" error={errors.packageId}>
                     <SelectMenu id="portalPackage" label={t('reservation.preReservation.package')} value={values.packageId} options={packageOptions} onChange={handlePackageChange} />
                   </PortalField>
                   <div className="form-field">

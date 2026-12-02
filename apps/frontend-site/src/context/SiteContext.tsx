@@ -139,6 +139,12 @@ export function useIsWelcomeSurpriseEnabled(): boolean {
   return state.status !== 'ready' || state.site.welcomeSurprise?.isEnabled !== false;
 }
 
+// "Ainda não sei" is offered in the package choice unless the company turned it off.
+export function useIsUndecidedPackageAllowed(): boolean {
+  const state = useSite();
+  return state.status !== 'ready' || state.site.packageChoice?.isUndecidedAllowed !== false;
+}
+
 // Blocks the company filled in (restaurant details, values, stay and event hours); empty ones are not drawn.
 export function useSitePresentation(): SitePresentation {
   const state = useSite();

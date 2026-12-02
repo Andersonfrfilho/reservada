@@ -16,6 +16,7 @@
     "chooseEndDate": "Please choose the end date.",
     "checkoutNotBefore": "Check-out must be on or after check-in.",
     "chooseCheckout": "Please choose the check-out date.",
+    "choosePackage": "Please choose a package.",
     "cnpj": "Please enter a valid CNPJ (Brazilian company tax ID).",
     "legalName": "Please enter the company's legal name.",
     "cnpjInactive": "This CNPJ is not active with the Brazilian Federal Revenue.",

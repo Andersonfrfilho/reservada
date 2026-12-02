@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { request } from './http';
 
-export type CompanySwitches = { readonly isWelcomeSurpriseEnabled: boolean; readonly isSiteRequestWhatsAppEnabled: boolean };
+export type CompanySwitches = { readonly isWelcomeSurpriseEnabled: boolean; readonly isSiteRequestWhatsAppEnabled: boolean; readonly isUndecidedPackageAllowed: boolean };
 
 export function fetchCompanySwitches(): Promise<CompanySwitches> {
   return request('/company/switches');

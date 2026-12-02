@@ -93,6 +93,8 @@ export type SitePresentation = {
   readonly tableBooking?: SiteTableBooking;
   // `isEnabled` false hides the "Surpresa de boas-vindas" section everywhere; absent means on.
   readonly welcomeSurprise?: { readonly isEnabled: boolean };
+  // `isUndecidedAllowed` false removes "Ainda não sei" from every package choice; absent means on.
+  readonly packageChoice?: { readonly isUndecidedAllowed: boolean };
 };
 
 export type BusinessInterval = { readonly opensAt: string; readonly closesAt: string };

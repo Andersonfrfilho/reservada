@@ -32,10 +32,11 @@ export type FieldErrors = { readonly [Key in keyof ReservationFormValues]?: stri
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // `isLegalNameRequired`: the CNPJ lookup is down, so the booker types the company's legal name.
-export function validateReservation(params: { readonly values: ReservationFormValues; readonly isCpfRequired: boolean; readonly isLegalNameRequired: boolean }): FieldErrors {
+export function validateReservation(params: { readonly values: ReservationFormValues; readonly isCpfRequired: boolean; readonly isLegalNameRequired: boolean; readonly isPackageRequired?: boolean }): FieldErrors {
   const { values } = params;
   const errors: { -readonly [Key in keyof ReservationFormValues]?: string } = {};
   const today = todayIso();
+  if (params.isPackageRequired === true && values.packageId === '') errors.packageId = t('forms.validation.choosePackage');
   if (values.guestName.trim().length < 2) errors.guestName = t('common.validation.name');
   if (!isCompletePhone(values.guestPhone)) errors.guestPhone = t('common.validation.phone');
   if (values.guestEmail.trim() !== '' && !EMAIL_PATTERN.test(values.guestEmail.trim())) errors.guestEmail = t('common.validation.email');

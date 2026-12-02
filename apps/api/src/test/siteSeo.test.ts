@@ -150,7 +150,7 @@ describe('served page', () => {
     expect(html).toContain('<link rel="canonical" href="https://pousada.example/en/detalhe?id=pkg-1" data-locale-head="canonical" />');
     expect(html).toContain('hreflang="zh-Hans" href="https://pousada.example/zh/detalhe?id=pkg-1"');
     expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
-    expect(html).toContain('<div id="root"><main><h1>Suíte 101</h1>');
+    expect(html).toContain('<div id="root"><main class="site-prerender"><h1>Suíte 101</h1>');
     const scripts = [...html.matchAll(/<script\b([^>]*)>/g)].map((match) => match[1] ?? '');
     expect(scripts.length).toBeGreaterThan(0);
     for (const attributes of scripts) expect(attributes).toMatch(/type="application\/(ld\+)?json"|src=/);

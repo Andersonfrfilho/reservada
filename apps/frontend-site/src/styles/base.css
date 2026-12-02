@@ -38,6 +38,8 @@ h1, h2, h3 { font-family: var(--font-heading, inherit); }
 a { color: var(--teal-dark); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
+/* Server-rendered copy for crawlers: kept in the DOM, never painted, until React replaces it. */
+.site-prerender { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :focus-visible { outline: 3px solid var(--teal-deep); outline-offset: 2px; }
 .skip-link { position: absolute; left: 8px; top: -60px; z-index: 3000; padding: 10px 16px; border-radius: 999px; background: var(--teal-deep); color: var(--on-deep, #fff); }
 .skip-link:focus { top: 8px; }

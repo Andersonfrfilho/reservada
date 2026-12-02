@@ -5,7 +5,7 @@ import { environment } from '@/config/environment';
 import { closeDatabase, database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
 import { startContentScheduler } from '@adatechnology/content-module';
-import { TRUSTED_PROXY_HEADER, resolveClientIp } from '@adatechnology/module-http';
+import { resolveClientIp } from '@adatechnology/module-http';
 import { createStaticHandler } from '@/infra/http/staticFiles';
 import { TenantFaviconCache } from '@/infra/http/tenantFaviconCache';
 import type { TenantMedia } from '@/modules/media/tenantMedia.store';
@@ -51,10 +51,6 @@ const server = Bun.serve({
     return (await serveStatic(request)) ?? new Response('Not found', { status: 404 });
   },
 });
-
-if (environment.NODE_ENV === 'production' && environment.TRUSTED_PROXY_HEADER === TRUSTED_PROXY_HEADER.NONE) {
-  logger.warn('TRUSTED_PROXY_HEADER is none in production: every client shares the proxy IP and rate limits collapse');
-}
 
 application.whatsapp.worker.start();
 application.mailJobs.start();

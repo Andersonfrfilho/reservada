@@ -35,6 +35,19 @@ describe('client IP behind the edge', () => {
     expect(parseEnvironment(base).TRUSTED_PROXY_HEADER).toBe('none');
     expect(() => parseEnvironment({ ...base, TRUSTED_PROXY_HEADER: 'forwarded' })).toThrow();
   });
+
+  test('production refuses to boot without a trusted proxy header; staging, development and test are unaffected', () => {
+    const production = {
+      NODE_ENV: 'production', APP_ENV: 'production', DATABASE_URL: 'postgres://u:p@localhost:5442/x', JWT_SECRET: 'x'.repeat(32), PUBLIC_BASE_URL: 'http://a.test',
+      PANEL_ORIGIN: 'http://a.test', SITE_ORIGIN: 'http://a.test', WHATSAPP_MODE: 'meta', DEFAULT_TENANT_SLUG: 's',
+      META_APP_SECRET: 'secret', META_VERIFY_TOKEN: 'verify', META_ACCESS_TOKEN: 'token', META_PHONE_NUMBER_ID: '1', GUEST_IDENTITY_PEPPER: 'p'.repeat(32), SECRET_ENVELOPE_KEY: Buffer.alloc(32, 1).toString('base64'),
+    };
+    expect(() => parseEnvironment(production)).toThrow(/TRUSTED_PROXY_HEADER/);
+    expect(() => parseEnvironment({ ...production, APP_ENV: undefined })).toThrow(/TRUSTED_PROXY_HEADER/);
+    expect(parseEnvironment({ ...production, TRUSTED_PROXY_HEADER: 'x-forwarded-for' }).TRUSTED_PROXY_HEADER).toBe('x-forwarded-for');
+    expect(parseEnvironment({ ...production, APP_ENV: 'staging' }).TRUSTED_PROXY_HEADER).toBe('none');
+    expect(parseEnvironment({ ...production, NODE_ENV: 'development', APP_ENV: undefined }).TRUSTED_PROXY_HEADER).toBe('none');
+  });
 });
 
 describe('client IP hardening', () => {

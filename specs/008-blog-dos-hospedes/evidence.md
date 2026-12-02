@@ -65,3 +65,12 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 - Gates: content-ui check · 82 pass · build · prettier/eslint limpos.
 - Pendente de navegador (T4.1): layout/toque, setas entre abas, voltar/avançar com roteador real, contraste do selo, foco no diálogo. `ActionDialog` (pré-existente) não prende o foco.
 
+## T2.6 — "Minhas histórias" e moderação no painel (sonnet)
+- SDK `942a4691` + `ea544e79` (depois do rebase sobre `0db10441`): `CommunityStoriesPage` e editor do hóspede (termos obrigatórios, motivo da recusa, edição aguardando aprovação), moderação no `ContentWorkspace` (filtro de origem na URL, aba/contador "Aguardando aprovação", atual × proposta, lote com resumo, configurações, denúncias), `usePendingReviewCount`.
+- Correção pedida na revisão do coordenador: a aba contava edições pendentes mas não as listava → filtro `pending_review` = status `pending_review` OU revisão `pending` (SQL e fake), testado em Postgres real (6 pass).
+- Gates depois do rebase: contracts 86 · module 187 pass (8 skip SQL) · ui 121; check limpo.
+
+## Fase 2 — PR
+- https://github.com/Andersonfrfilho/adatechnology-packages/pull/93 (branch `feat/content-community`, 8 commits).
+- **Bloqueio fora da spec:** CI de `main` falha desde antes do #90 no build do `user-module` (TS2742, duas instâncias de `drizzle-orm` por peer `zod` 3 × 4 no `login-lockout`); o #91 não resolveu. Nada publica até isso ser corrigido — inclusive a Fase 1 (npm ainda em contracts 0.2.0 / module 0.2.2 / ui 0.4.0).
+

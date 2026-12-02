@@ -12,4 +12,8 @@ export const QUOTE_MESSAGE = {
   NO_BOLETO: 'Boleto indisponível: a entrada é muito próxima.',
 } as const;
 
+export const QUOTE_MESSAGE_CHECK_OUT = 'A saída precisa ser depois da entrada';
+// The boleto issue rule belongs to the charges task; until then the quote assumes a boleto issued today and due in this many days.
+export const BOLETO_ASSUMED_DUE_DAYS = 3;
+export const COUPON_CHECK_RATE_LIMIT = { limit: 20, windowMs: 10 * 60_000 } as const;
 export const QUOTE_RATE_LIMIT = { limit: 60, windowMs: 60_000 } as const;

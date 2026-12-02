@@ -48,7 +48,11 @@ export type PricedStayQuote = {
   readonly balanceDueOn: string | null;
   readonly isFullPaymentDue: boolean;
   readonly paymentMethods: readonly PaymentMethod[];
-  readonly holdExpiresAt: string;
+  // Null when the company does not take paid pre-reservations.
+  readonly holdExpiresAt: string | null;
+  // How long a boleto keeps the dates (due date + extra business days); null without boleto.
+  readonly boletoHoldExpiresAt: string | null;
+  readonly isPrepaidBookingEnabled: boolean;
   readonly reasons: readonly string[];
 };
 

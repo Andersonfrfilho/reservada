@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { Database } from '@/infra/database/connection';
+import { INVALID_COUPON_MESSAGE } from '@/modules/campaigns/campaign.constant';
 import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import type { PackagesService } from '@/modules/catalog/packages.service';
 import type { HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
@@ -7,11 +8,12 @@ import { preparePackageBooking } from '@/modules/reservations/reservationPackage
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
 import { resolveParty } from '@/shared/booking/party';
-import { buildPaymentTerms, PAYMENT_METHOD } from '@/shared/booking/paymentTerms';
+import { boletoHoldExpiresAt, buildPaymentTerms, PAYMENT_METHOD, QUOTE_CHANNEL } from '@/shared/booking/paymentTerms';
+import { shiftIsoDate } from '@/shared/booking/packageBookingRules';
 import { ValidationError } from '@/shared/errors/AppError';
 import { BUSINESS_TIME_ZONE, readLocalClock } from '@/shared/time/dates';
 
-import { QUOTE_COUPON_STATUS, QUOTE_MESSAGE, QUOTE_STATUS } from './quote.constant';
+import { BOLETO_ASSUMED_DUE_DAYS, QUOTE_COUPON_STATUS, QUOTE_MESSAGE, QUOTE_MESSAGE_CHECK_OUT, QUOTE_STATUS } from './quote.constant';
 import { describeNightReasons, describePaymentReasons } from './quoteReasons';
 import type { QuoteCoupon, QuoteStayParams, StayQuote } from './quoteStay.types';
 
@@ -35,6 +37,8 @@ export class QuoteService {
     const today = readLocalClock({ now, timezone: BUSINESS_TIME_ZONE }).date;
     if (params.checkIn < today) throw new ValidationError(QUOTE_MESSAGE.PAST_CHECK_IN, { field: 'checkIn' });
     const item = await packagesService.findById({ tenantId: params.tenantId, packageId: params.packageId });
+    const isReversed = params.checkOut !== null && (item.category === 'lodging' ? params.checkOut <= params.checkIn : params.checkOut < params.checkIn);
+    if (isReversed) throw new ValidationError(QUOTE_MESSAGE_CHECK_OUT, { field: 'checkOut' });
     const party = resolveParty({ adults: params.adults, children: params.childrenAges.length, childrenAges: params.childrenAges });
     const prepared = await preparePackageBooking({
       executor: database, tenantId: params.tenantId, holidayCalendars: this.dependencies.holidayCalendars,
@@ -49,15 +53,23 @@ export class QuoteService {
     const totalCents = pricing.subtotalCents - (coupon?.discountCents ?? 0);
     const rules = resolveBookingRules((await tenantsService.getSiteSettings(params.tenantId)).bookingRules);
     const terms = buildPaymentTerms({ totalCents, rules, depositPercentOverride: prepared.depositPercent, checkIn: prepared.checkIn, today, now, channel: params.channel });
+    const hasBoleto = terms.paymentMethods.includes(PAYMENT_METHOD.BOLETO);
+    const boletoHold = hasBoleto ? await this.boletoHold({ tenantId: params.tenantId, today, extraBusinessDays: rules.boletoExtraBusinessDays }) : null;
     return {
       status: QUOTE_STATUS.PRICED, packageId: item.id, checkIn: prepared.checkIn, checkOut: prepared.checkOut,
       nights: pricing.nights, partyLines: pricing.partyLines, optionKey: pricing.optionKey, optionLabel: pricing.optionLabel,
-      subtotalCents: pricing.subtotalCents, coupon, discountCents: coupon?.discountCents ?? 0, totalCents, ...terms,
+      subtotalCents: pricing.subtotalCents, coupon, discountCents: coupon?.discountCents ?? 0, totalCents, ...terms, boletoHoldExpiresAt: boletoHold,
       reasons: [
         ...describeNightReasons(pricing.nights), ...(coupon?.message ? [coupon.message] : []),
-        ...describePaymentReasons({ isFullPaymentDue: terms.isFullPaymentDue, hasBoleto: terms.paymentMethods.includes(PAYMENT_METHOD.BOLETO) }),
+        ...(terms.isPrepaidBookingEnabled ? describePaymentReasons({ isFullPaymentDue: terms.isFullPaymentDue, hasBoleto }) : []),
       ],
     };
+  }
+
+  private async boletoHold(params: { readonly tenantId: string; readonly today: string; readonly extraBusinessDays: number }): Promise<string> {
+    const dueOn = shiftIsoDate(params.today, BOLETO_ASSUMED_DUE_DAYS);
+    const calendar = await this.dependencies.holidayCalendars.calendarForRange({ tenantId: params.tenantId, from: params.today, to: dueOn });
+    return boletoHoldExpiresAt({ dueOn, extraBusinessDays: params.extraBusinessDays, calendar });
   }
 
   // A typed code that does not hold is reported on the quote (the price stays without it); redeeming happens when the reservation is made.
@@ -65,13 +77,15 @@ export class QuoteService {
     const { campaigns } = this.dependencies;
     const code = params.params.couponCode?.trim();
     if (!code) return null;
-    const invalid = (message: string): QuoteCoupon => ({ code, status: QUOTE_COUPON_STATUS.INVALID, discountPercent: null, discountCents: 0, message });
+    // The site is public: every refusal reads the same, so the answer cannot tell a guesser which codes exist. Staff and the bot get the reason.
+    const isPublic = params.params.channel === QUOTE_CHANNEL.SITE;
+    const invalid = (message: string): QuoteCoupon => ({ code, status: QUOTE_COUPON_STATUS.INVALID, discountPercent: null, discountCents: 0, message: isPublic ? INVALID_COUPON_MESSAGE : message });
     if (!campaigns) return invalid(QUOTE_MESSAGE.COUPON_UNAVAILABLE);
     try {
       const found = await campaigns.resolveCoupon({ tenantId: params.params.tenantId, code });
       const discounted = await campaigns.estimateBooking({ tenantId: params.params.tenantId, couponCode: found.couponCode ?? code, packageId: params.params.packageId, priceCents: params.subtotalCents });
       if (discounted === null) return invalid(QUOTE_MESSAGE.COUPON_NOT_APPLICABLE);
-      return { code: found.couponCode ?? code, status: QUOTE_COUPON_STATUS.APPLIED, discountPercent: found.discountPercent, discountCents: params.subtotalCents - discounted, message: null };
+      return { code: found.couponCode ?? code, status: QUOTE_COUPON_STATUS.APPLIED, discountPercent: found.discountPercent, discountCents: Math.min(params.subtotalCents, Math.max(0, params.subtotalCents - discounted)), message: null };
     } catch (error) {
       if (error instanceof ValidationError) return invalid(error.message);
       throw error;

@@ -9,6 +9,7 @@ import { COUPONS_BASE_PATH, DEFAULT_LEAD_TAG, LEAD_CONSENT_TEXT } from '@/module
 import { toModuleWindow } from '@/modules/campaigns/campaignWindow';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
+import { HolidayCalendarProvider, findCalendarOrUndefined } from '@/modules/holidays/holidayCalendar.provider';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 import { addDaysToIso, readLocalClock } from '@/shared/time/dates';
 
@@ -59,7 +60,7 @@ async function createPackage(params: { readonly tenant: string; readonly name: s
 }
 
 function bookingRules(body: Record<string, unknown>) {
-  return context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body });
+  return context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, ...body } });
 }
 
 function campaignBody(overrides: { readonly validFrom: string; readonly validTo: string }) {
@@ -81,6 +82,7 @@ async function saveCampaign(window: { readonly validFrom: string; readonly valid
 beforeAll(async () => {
   context = await createTestContext({ now: () => FIXED_NOW });
   ownerToken = await context.loginAsOwner();
+  expect((await bookingRules({ isPrepaidBookingEnabled: true })).status).toBe(200);
   tenantId = (await database.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, SLUG)))[0]?.id ?? '';
   lodgingId = await createPackage({ tenant: tenantId, name: 'Chalé da cotação' });
   await configurePackage(lodgingId, { ...WEEKDAY_PRICING, holiday: { adjustment: { kind: 'percent', percent: 50 }, appliesToEve: true, appliesToBridge: true } });
@@ -127,6 +129,16 @@ describe('POST /v1/public/:slug/quotes: price', () => {
     const result = await quoted({ totalCents: 1, subtotalCents: 1, depositCents: 1, channel: 'panel', tenantId: '00000000-0000-4000-8000-000000000000' });
     expect(result).toMatchObject({ subtotalCents: PLAIN_TOTAL_CENTS, totalCents: PLAIN_TOTAL_CENTS });
     expect(result.holdExpiresAt).toBe('2030-06-16T15:00:00.000Z');
+  });
+
+  test('an unbounded or reversed stay is refused fast, before any pricing', async () => {
+    const started = performance.now();
+    for (const checkOut of ['9999-12-31', '2030-10-05', '2030-08-05', '2030-08-01']) {
+      expect((await quote({ checkOut })).status).toBe(400);
+    }
+    expect((await quote({ checkIn: '9999-12-30', checkOut: null })).status).toBe(400);
+    expect(performance.now() - started).toBeLessThan(5_000);
+    expect((await quote({ checkOut: '2030-10-04' })).status).toBe(200);
   });
 
   test('a package of another company answers 404; so does an unknown company', async () => {
@@ -191,10 +203,63 @@ describe('POST /v1/public/:slug/quotes: coupon (checked, never redeemed)', () =>
     expect(unknown.reasons).toContain(unknown.coupon?.message ?? '');
   });
 
+  test('the public answer is the same for an unknown, an expired and a not applicable code (no oracle)', async () => {
+    const unknown = (await quoted({ couponCode: 'NAOEXISTE' })).coupon?.message;
+    await saveCampaign({ validFrom: addDaysToIso({ isoDate: TODAY, days: -9 }), validTo: addDaysToIso({ isoDate: TODAY, days: -1 }) });
+    const expired = (await quoted({ couponCode: 'COTA20' })).coupon?.message;
+    expect(unknown).toBeTruthy();
+    expect(expired).toBe(unknown ?? '');
+    await saveCampaign({ validFrom: addDaysToIso({ isoDate: TODAY, days: -2 }), validTo: addDaysToIso({ isoDate: TODAY, days: 20 }) });
+  });
+
+  test('typing codes is limited like the coupon check', async () => {
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 22; attempt += 1) {
+      statuses.push((await context.request({ method: 'POST', path: QUOTES_PATH, ip: 'coupon-guesser', body: { packageId: lodgingId, adults: 2, childrenAges: [], ...PLAIN, couponCode: `X${attempt}ZZ` } })).status);
+    }
+    expect(statuses.slice(20)).toEqual([429, 429]);
+  });
+
   test('an expired or not yet started coupon is reported as invalid', async () => {
     await saveCampaign({ validFrom: addDaysToIso({ isoDate: TODAY, days: -9 }), validTo: addDaysToIso({ isoDate: TODAY, days: -1 }) });
     expect((await quoted({ couponCode: 'COTA20' })).coupon).toMatchObject({ status: 'invalid', discountCents: 0 });
     await saveCampaign({ validFrom: addDaysToIso({ isoDate: TODAY, days: 3 }), validTo: addDaysToIso({ isoDate: TODAY, days: 20 }) });
     expect((await quoted({ couponCode: 'COTA20' })).coupon).toMatchObject({ status: 'invalid', discountCents: 0 });
+  });
+});
+
+describe('boleto hold, prepaid switch, OpenAPI and bounded calendar cache', () => {
+  test('boleto keeps the dates until the due date plus the extra business days; without boleto there is none', async () => {
+    const withBoleto = await quoted() as QuoteBody & { boletoHoldExpiresAt: string | null };
+    // Issued today (Sat 2030-06-15), due in 3 days (Tue 18th), + 3 business days = Fri 21st.
+    expect(withBoleto.boletoHoldExpiresAt).toBe('2030-06-22T02:59:59.000Z');
+    const close = await quoted({ checkIn: '2030-06-20', checkOut: '2030-06-22' }) as QuoteBody & { boletoHoldExpiresAt: string | null };
+    expect(close.boletoHoldExpiresAt).toBeNull();
+  });
+
+  test('a company without paid pre-reservations gets no deposit, no hold and no payment method', async () => {
+    expect((await bookingRules({ isPrepaidBookingEnabled: false })).status).toBe(200);
+    const result = await quoted();
+    expect(result).toMatchObject({ depositCents: 0, balanceCents: PLAIN_TOTAL_CENTS, holdExpiresAt: null, paymentMethods: [] });
+    expect((await bookingRules({ isPrepaidBookingEnabled: true })).status).toBe(200);
+  });
+
+  test('the OpenAPI document describes the answer of the quote route', async () => {
+    const document = (await context.request({ method: 'GET', path: '/v1/openapi.json' })).body as { paths: Record<string, Record<string, { responses: Record<string, unknown> }>> };
+    expect(Object.keys(document.paths['/v1/public/{slug}/quotes']?.['post']?.responses ?? {})).toContain('200');
+  });
+
+  test('the holiday calendar cache stays bounded however many year spans are asked', async () => {
+    const provider = new HolidayCalendarProvider(database, { getSiteSettings: async () => ({}) } as never);
+    for (let from = 2000; from <= 2100; from += 1) {
+      for (const length of [0, 1, 2]) await provider.calendarForRange({ tenantId, from: `${from}-01-01`, to: `${from + length}-01-01` });
+    }
+    expect((provider as unknown as { cache: Map<string, unknown> }).cache.size).toBeLessThanOrEqual(200);
+  });
+
+  test('a failing calendar read costs the holiday rule, not the answer', async () => {
+    const failing = { calendarForRange: async () => { throw new Error('db down'); } };
+    expect(await findCalendarOrUndefined({ provider: failing, tenantId, from: '2030-08-05', to: '2030-08-07' })).toBeUndefined();
+    expect(await findCalendarOrUndefined({ provider: undefined, tenantId, from: '2030-08-05', to: '2030-08-07' })).toBeUndefined();
   });
 });

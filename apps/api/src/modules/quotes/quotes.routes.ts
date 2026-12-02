@@ -4,15 +4,20 @@ import { z } from 'zod';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
-import { QUOTE_CHANNEL } from '@/shared/booking/paymentTerms';
+import { PAYMENT_METHOD, QUOTE_CHANNEL } from '@/shared/booking/paymentTerms';
+import { MAXIMUM_STAY_NIGHTS, STAY_TOO_LONG_MESSAGE } from '@/shared/booking/stayPricing';
 import { isValidIsoDate } from '@/shared/time/dates';
+import { daysBetweenIso } from '@/shared/time/holidays';
 
-import { QUOTE_RATE_LIMIT, QUOTE_TAG } from './quote.constant';
+import { COUPON_CHECK_RATE_LIMIT, QUOTE_COUPON_STATUS, QUOTE_MESSAGE_CHECK_OUT, QUOTE_RATE_LIMIT, QUOTE_STATUS, QUOTE_TAG } from './quote.constant';
 import type { QuoteService } from './quoteStay.service';
 
 const MAXIMUM_PARTY_MEMBERS = 40;
-const isoDate = z.string().refine(isValidIsoDate, 'Data inválida');
+const MAXIMUM_YEAR = 2100;
+const isoDate = z.string().refine(isValidIsoDate, 'Data inválida').refine((value) => Number(value.slice(0, 4)) <= MAXIMUM_YEAR, 'Data inválida');
 const quoteLimiter = createRateLimiter(QUOTE_RATE_LIMIT);
+// A typed code is a guess at a secret: it gets the same tight limit as the coupon check.
+const couponLimiter = createRateLimiter(COUPON_CHECK_RATE_LIMIT);
 
 // No price, channel or company field: the price is computed here, the channel is the site, the company comes from the slug.
 const quoteBodySchema = z.object({
@@ -24,23 +29,38 @@ const quoteBodySchema = z.object({
   hasPet: z.boolean().optional(),
   priceOptionKey: z.string().max(40).nullable().optional(),
   couponCode: z.string().trim().max(40).nullable().optional(),
+}).superRefine((body, context) => {
+  if (body.checkOut === null) return;
+  const nights = daysBetweenIso({ from: body.checkIn, to: body.checkOut });
+  if (nights < 1) context.addIssue({ code: 'custom', path: ['checkOut'], message: QUOTE_MESSAGE_CHECK_OUT });
+  else if (nights > MAXIMUM_STAY_NIGHTS) context.addIssue({ code: 'custom', path: ['checkOut'], message: STAY_TOO_LONG_MESSAGE });
 });
+
+const nightSchema = z.object({ date: z.string(), baseCents: z.number().int(), cents: z.number().int(), reason: z.enum(['base', 'season', 'holiday', 'eve', 'bridge']), holidayName: z.string().nullable() });
+const quoteResponseSchema = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal(QUOTE_STATUS.PRICED), packageId: z.string(), checkIn: z.string(), checkOut: z.string().nullable(),
+    nights: z.array(nightSchema), partyLines: z.array(z.object({ label: z.string(), cents: z.number().int() })), optionKey: z.string().nullable(), optionLabel: z.string().nullable(),
+    subtotalCents: z.number().int(),
+    coupon: z.object({ code: z.string(), status: z.enum([QUOTE_COUPON_STATUS.APPLIED, QUOTE_COUPON_STATUS.INVALID]), discountPercent: z.number().nullable(), discountCents: z.number().int(), message: z.string().nullable() }).nullable(),
+    discountCents: z.number().int(), totalCents: z.number().int(), isPrepaidBookingEnabled: z.boolean(), depositPercent: z.number(), depositCents: z.number().int(), balanceCents: z.number().int(),
+    balanceDueOn: z.string().nullable(), isFullPaymentDue: z.boolean(), paymentMethods: z.array(z.enum([PAYMENT_METHOD.PIX, PAYMENT_METHOD.CARD, PAYMENT_METHOD.BOLETO])),
+    holdExpiresAt: z.string().nullable(), boletoHoldExpiresAt: z.string().nullable(), reasons: z.array(z.string()),
+  }),
+  z.object({ status: z.literal(QUOTE_STATUS.ON_REQUEST), packageId: z.string(), checkIn: z.string(), checkOut: z.string().nullable(), reasons: z.array(z.string()) }),
+]);
 
 export function buildQuotesRoutes(dependencies: { readonly quotes: Pick<QuoteService, 'quoteStay'>; readonly tenantsService: TenantsService }): RouteDefinition[] {
   const { quotes, tenantsService } = dependencies;
   return [
     defineRoute({
       method: 'POST', path: '/v1/public/:slug/quotes', auth: ROUTE_AUTH.PUBLIC, tag: QUOTE_TAG, summary: 'Cotar uma estadia (diárias, feriados, cupom, sinal e saldo)',
-      bodySchema: quoteBodySchema,
+      bodySchema: quoteBodySchema, responseSchema: quoteResponseSchema,
       handler: async (context) => {
         quoteLimiter.consume(context.ip);
+        if (context.body.couponCode) couponLimiter.consume(context.ip);
         const tenant = await tenantsService.findBySlug(context.params['slug'] ?? '');
-        const { priceOptionKey, couponCode, hasPet, ...body } = context.body;
-        return {
-          data: await quotes.quoteStay({
-            tenantId: tenant.id, channel: QUOTE_CHANNEL.SITE, ...body, hasPet, priceOptionKey, couponCode,
-          }),
-        };
+        return { data: await quotes.quoteStay({ tenantId: tenant.id, channel: QUOTE_CHANNEL.SITE, ...context.body }) };
       },
     }),
   ];

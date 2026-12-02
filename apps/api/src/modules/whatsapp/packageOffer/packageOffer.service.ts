@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { Database } from '@/infra/database/connection';
-import type { HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
+import { findCalendarOrUndefined, type HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
 import type { PackageCategory, PackagesService, PackageView } from '@/modules/catalog/packages.service';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
 import { loadStayCalendar } from '@/modules/stayRules/stayCalendar.repository';
@@ -53,7 +53,7 @@ async function estimateOf(params: {
   const resolution = resolveStayRules({ target, date: request.checkIn, calendar: params.calendar });
   const period = resolveStayPeriod({ target, calendar: params.calendar, checkIn: request.checkIn, checkOut: request.checkOut ?? null, resolution });
   const optionKey = params.party ? matchProfile({ pricing: resolution.pricing, party: params.party })?.key ?? null : null;
-  const holidays = await params.holidayCalendars?.calendarForRange({ tenantId: params.tenantId, from: period.checkIn, to: period.checkOut ?? period.checkIn });
+  const holidays = await findCalendarOrUndefined({ provider: params.holidayCalendars, tenantId: params.tenantId, from: period.checkIn, to: period.checkOut ?? period.checkIn });
   return priceStay({
     pricing: resolution.pricing, isSeasonal: resolution.pricing !== item.details.pricing, holidayRule: resolution.pricing.holiday ?? item.details.pricing.holiday,
     kind: item.category, checkIn: period.checkIn, checkOut: period.checkOut, optionKey, baseNights: item.details.booking.nights, calendar: holidays,

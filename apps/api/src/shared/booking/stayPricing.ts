@@ -4,9 +4,14 @@
 import type { HolidayCalendar } from '@adatechnology/holidays';
 
 import { priceNights, type NightPriceLine } from './holidayPricing';
-import { chargedDays, estimatePrice, weekdayOfIso, type BookingKind, type PartyComposition, type PriceEstimate, type PriceLine } from './packageBookingRules';
+import { ValidationError } from '@/shared/errors/AppError';
+import { chargedDays, estimatePrice, weekdayOfIso, withAdjustmentLine, type BookingKind, type PartyComposition, type PriceEstimate, type PriceLine } from './packageBookingRules';
 import { PRICING_MODE, type HolidayPricing, type PackagePricing } from './packageDetails.types';
 import type { BookingTranslate } from './bookingText';
+
+// The longest stay (or event) priced: bounds the work of every caller, the quote route and the bot alike.
+export const MAXIMUM_STAY_NIGHTS = 60;
+export const STAY_TOO_LONG_MESSAGE = `A estadia pode ter no máximo ${MAXIMUM_STAY_NIGHTS} diárias`;
 
 export type StayPricing = {
   readonly nights: readonly NightPriceLine[];
@@ -37,6 +42,7 @@ const NO_HOLIDAYS: Pick<HolidayCalendar, 'holidayOn' | 'bridgeDays'> = { holiday
 
 // A stay price is for the whole stay: it is spread over the nights in whole cents, the first nights taking the leftover cents.
 function spreadOverDays(params: { readonly days: readonly string[]; readonly totalCents: number }): number[] {
+  if (params.days.length === 0) return [];
   const share = Math.floor(params.totalCents / params.days.length);
   const leftover = params.totalCents - share * params.days.length;
   return params.days.map((_, index) => share + (index < leftover ? 1 : 0));
@@ -51,6 +57,9 @@ function baseCentsOfDays(params: { readonly pricing: PackagePricing; readonly da
 
 // Undefined = the package has no price for this request ("a partir de" / on request).
 export function priceStay(params: PriceStayParams): StayPricing | undefined {
+  // Counted before anything is built, so a far-away end date costs nothing.
+  const spanDays = params.checkOut === null ? 0 : Math.round((Date.parse(params.checkOut) - Date.parse(params.checkIn)) / 86_400_000);
+  if (spanDays > MAXIMUM_STAY_NIGHTS) throw new ValidationError(STAY_TOO_LONG_MESSAGE, { field: 'checkOut' });
   const estimate = estimatePrice({
     pricing: params.pricing, kind: params.kind, checkIn: params.checkIn, checkOut: params.checkOut, optionKey: params.optionKey,
     baseNights: params.baseNights, party: params.party, translate: params.translate,
@@ -67,8 +76,8 @@ export function priceStay(params: PriceStayParams): StayPricing | undefined {
   return { nights: priced.lines, subtotalCents: priced.totalCents, optionKey: estimate.optionKey, optionLabel: estimate.optionLabel, partyLines: estimate.lines ?? [] };
 }
 
-// The shape the chat summary and the site draw: the itemized party lines are kept only while they still add up to the total (a holiday night changes the total, not the lines).
-export function toPriceEstimate(pricing: StayPricing): PriceEstimate {
-  const isItemized = pricing.partyLines.length > 0 && pricing.partyLines.reduce((sum, line) => sum + line.cents, 0) === pricing.subtotalCents;
-  return { totalCents: pricing.subtotalCents, optionKey: pricing.optionKey, optionLabel: pricing.optionLabel, extraCents: 0, ...(isItemized ? { lines: pricing.partyLines } : {}) };
+// The shape the chat summary and the site draw: the party lines (with an adjustment line when holiday nights or pro rata move the total).
+export function toPriceEstimate(pricing: StayPricing, translate?: BookingTranslate): PriceEstimate {
+  const lines = pricing.partyLines.length > 0 ? withAdjustmentLine({ lines: pricing.partyLines, totalCents: pricing.subtotalCents, translate }) : undefined;
+  return { totalCents: pricing.subtotalCents, optionKey: pricing.optionKey, optionLabel: pricing.optionLabel, extraCents: 0, ...(lines ? { lines } : {}) };
 }

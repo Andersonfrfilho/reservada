@@ -5,7 +5,7 @@ import { describe, expect, test } from 'bun:test';
 import { NIGHT_PRICE_REASON } from '@/shared/booking/holidayPricing';
 import { estimatePrice } from '@/shared/booking/packageBookingRules';
 import { HOLIDAY_ADJUSTMENT_KIND, PRICING_MODE, type HolidayPricing, type PackagePricing } from '@/shared/booking/packageDetails.types';
-import { priceStay, toPriceEstimate } from '@/shared/booking/stayPricing';
+import { MAXIMUM_STAY_NIGHTS, priceStay, toPriceEstimate } from '@/shared/booking/stayPricing';
 
 const calendar = createHolidayCalendar({ extraHolidays: [{ date: '2030-07-09', name: 'Aniversário da cidade', kind: 'municipal' }] });
 const surcharge = (overrides: Partial<HolidayPricing> = {}): HolidayPricing => ({ adjustment: { kind: HOLIDAY_ADJUSTMENT_KIND.PERCENT, percent: 50 }, ...overrides });
@@ -77,7 +77,15 @@ describe('priceStay: rules by night', () => {
     const result = stay({ pricing: COMPOSITION, party, holidayRule: surcharge(), checkIn: '2030-09-07', checkOut: '2030-09-08' });
     expect(result?.partyLines.map((line) => line.cents)).toEqual([200_000, 30_000, 0]);
     expect(result?.subtotalCents).toBe(345_000);
-    expect(toPriceEstimate(result!).lines).toBeUndefined();
+    expect(toPriceEstimate(result!).lines?.map((line) => line.cents)).toEqual([200_000, 30_000, 0, 115_000]);
     expect(toPriceEstimate(stay({ pricing: COMPOSITION, party, checkIn: '2030-09-02', checkOut: '2030-09-03' })!).lines).toHaveLength(3);
+  });
+});
+
+describe('priceStay: bounds', () => {
+  test('a stay longer than the cap is refused before anything is built', () => {
+    expect(() => stay({ pricing: WEEKDAY, checkIn: '2030-08-05', checkOut: '9999-12-31' })).toThrow('no máximo');
+    expect(() => stay({ pricing: WEEKDAY, checkIn: '2030-08-05', checkOut: '2030-10-05' })).toThrow('no máximo');
+    expect(stay({ pricing: WEEKDAY, checkIn: '2030-08-05', checkOut: '2030-10-04' })?.nights).toHaveLength(MAXIMUM_STAY_NIGHTS);
   });
 });

@@ -122,6 +122,13 @@ export function priceComposition(params: { readonly composition: CompositionPric
   return { totalCents: lines.reduce((sum, line) => sum + line.cents, 0), lines };
 }
 
+// The party lines plus one adjustment line when the total differs from their sum (holiday nights, pro rata): the lines always add up to the total.
+export function withAdjustmentLine(params: { readonly lines: readonly PriceLine[]; readonly totalCents: number; readonly translate?: BookingTranslate | undefined }): readonly PriceLine[] {
+  const difference = params.totalCents - params.lines.reduce((sum, line) => sum + line.cents, 0);
+  if (difference === 0) return params.lines;
+  return [...params.lines, { label: (params.translate ?? translateBookingPortuguese)('stay.rules.priceAdjustment'), cents: difference }];
+}
+
 // One item per line ("Casal (2 adultos): R$ 2.100,00") and the total on its own line; `markTotal` wraps that last line (WhatsApp bold).
 export function describePriceLines(params: {
   readonly quote: Pick<CompositionQuote, 'totalCents' | 'lines'>; readonly formatMoney: (cents: number) => string;

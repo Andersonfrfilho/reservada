@@ -10,6 +10,7 @@ import { loadStayCalendar } from '@/modules/stayRules/stayCalendar.repository';
 import { stayTargetOf } from '@/modules/stayRules/stayTarget';
 import { canAskAboutPet, hasAutomaticProfiles, isStartAllowed, quoteProfile } from '@/shared/booking/packageBookingRules';
 import { isBabyAge } from '@/shared/booking/partyAges';
+import { findCalendarOrUndefined } from '@/modules/holidays/holidayCalendar.provider';
 import { priceStay, toPriceEstimate } from '@/shared/booking/stayPricing';
 import { resolveStayRules } from '@/shared/booking/stayRules';
 import { PRICING_MODE } from '@/shared/booking/packageDetails.types';
@@ -315,9 +316,9 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const stayPricing = chosen && checkIn && pricing ? priceStay({
         pricing, isSeasonal: pricing !== chosen.details.pricing, holidayRule: pricing.holiday ?? chosen.details.pricing.holiday, kind: chosen.category, checkIn, checkOut: period?.checkOut ?? null,
         optionKey: readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null, party: { ...botPartyComposition(context), hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes' }, baseNights: chosen.details.booking.nights, translate: botBookingTranslate(),
-        calendar: await services.holidayCalendars.calendarForRange({ tenantId, from: checkIn, to: period?.checkOut ?? checkIn }),
+        calendar: await findCalendarOrUndefined({ provider: services.holidayCalendars, tenantId, from: checkIn, to: period?.checkOut ?? checkIn }),
       }) : undefined;
-      const estimate = stayPricing ? toPriceEstimate(stayPricing) : undefined;
+      const estimate = stayPricing ? toPriceEstimate(stayPricing, botBookingTranslate()) : undefined;
       const isoDates = [checkIn, checkOut].filter((date): date is string => Boolean(date));
       const [occasions, place] = await Promise.all([loadOccasions({ services, tenantId, isoDates }), loadTenantPlace({ services, tenantId })]);
       const nights = checkIn && checkOut ? daysBetweenIso({ from: checkIn, to: checkOut }) : 0;

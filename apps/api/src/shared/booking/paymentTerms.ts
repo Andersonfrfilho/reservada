@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 // Deposit, balance and deadlines of a priced stay, pure: the company's booking rules over a total and the check-in date.
+import type { HolidayCalendar } from '@adatechnology/holidays';
+
 import type { BookingRules } from './bookingRules.schema';
 import { shiftIsoDate } from './packageBookingRules';
 
@@ -13,6 +15,7 @@ const MILLISECONDS_PER_DAY = 86_400_000;
 const MILLISECONDS_PER_MINUTE = 60_000;
 
 export type PaymentTerms = {
+  readonly isPrepaidBookingEnabled: boolean;
   readonly depositPercent: number;
   // What is charged to hold the dates; the whole total when the balance date has already passed.
   readonly depositCents: number;
@@ -21,7 +24,8 @@ export type PaymentTerms = {
   readonly balanceDueOn: string | null;
   readonly isFullPaymentDue: boolean;
   readonly paymentMethods: readonly PaymentMethod[];
-  readonly holdExpiresAt: string;
+  // Null when the company does not take paid pre-reservations (nothing is held).
+  readonly holdExpiresAt: string | null;
 };
 
 function daysBetween(from: string, to: string): number {
@@ -40,6 +44,9 @@ export function buildPaymentTerms(params: {
   readonly channel: QuoteChannel;
 }): PaymentTerms {
   const { rules, totalCents } = params;
+  if (!rules.isPrepaidBookingEnabled) {
+    return { isPrepaidBookingEnabled: false, depositPercent: 0, depositCents: 0, balanceCents: totalCents, balanceDueOn: null, isFullPaymentDue: false, paymentMethods: [], holdExpiresAt: null };
+  }
   const depositPercent = params.depositPercentOverride ?? rules.depositPercent;
   const balanceDueOn = shiftIsoDate(params.checkIn, -rules.balanceDueDaysBeforeCheckIn);
   const isFullPaymentDue = params.today >= balanceDueOn;
@@ -48,8 +55,20 @@ export function buildPaymentTerms(params: {
   const daysUntilCheckIn = daysBetween(params.today, params.checkIn);
   const holdMinutes = rules.holdMinutesByChannel[params.channel === QUOTE_CHANNEL.BOT ? 'whatsapp' : params.channel];
   return {
-    depositPercent, depositCents, balanceCents, balanceDueOn: balanceCents > 0 ? balanceDueOn : null, isFullPaymentDue,
+    isPrepaidBookingEnabled: true, depositPercent, depositCents, balanceCents, balanceDueOn: balanceCents > 0 ? balanceDueOn : null, isFullPaymentDue,
     paymentMethods: daysUntilCheckIn >= rules.boletoMinDaysBeforeCheckIn ? [PAYMENT_METHOD.PIX, PAYMENT_METHOD.CARD, PAYMENT_METHOD.BOLETO] : [PAYMENT_METHOD.PIX, PAYMENT_METHOD.CARD],
     holdExpiresAt: new Date(params.now.getTime() + holdMinutes * MILLISECONDS_PER_MINUTE).toISOString(),
   };
+}
+
+// Brazil has no daylight saving time, and the product has one business time zone (`BUSINESS_TIME_ZONE`, UTC-3).
+const END_OF_BUSINESS_DAY = 'T23:59:59-03:00';
+
+// A boleto keeps the dates held until its due date plus the company's extra business days (spec 007 §4), to the end of that day.
+// `calendar` is the company's, so its own holidays are not business days.
+export function boletoHoldExpiresAt(params: {
+  readonly dueOn: string; readonly extraBusinessDays: number; readonly calendar: Pick<HolidayCalendar, 'addBusinessDays'>;
+}): string {
+  const lastDay = params.extraBusinessDays === 0 ? params.dueOn : params.calendar.addBusinessDays({ date: params.dueOn, days: params.extraBusinessDays });
+  return new Date(`${lastDay}${END_OF_BUSINESS_DAY}`).toISOString();
 }

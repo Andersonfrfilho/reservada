@@ -51,7 +51,7 @@ function resolveOption(params: { readonly pricing: PackagePricing; readonly inpu
 // A quote request asks for a price, not for held dates: the dates stay as typed and no rule refuses it.
 export async function preparePackageBooking(params: {
   readonly executor: DatabaseExecutor; readonly tenantId: string; readonly input: ReservationInput; readonly isQuote?: boolean;
-  // Absent (a reschedule never reads the price), no night is a holiday.
+  // Absent (a reschedule never reads the price), no night is a holiday; create, update and the quote always pass it.
   readonly holidayCalendars?: Pick<HolidayCalendarProvider, 'calendarForRange'> | undefined;
 }): Promise<PreparedPackageBooking> {
   const { input } = params;

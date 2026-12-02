@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
-import { describeSchedule, estimatePrice, type PartyComposition } from '../../../../api/src/shared/booking/packageBookingRules';
+import { describeSchedule, estimatePrice, withAdjustmentLine, type PartyComposition } from '../../../../api/src/shared/booking/packageBookingRules';
 import { t } from '../../i18n/messages';
 import { tNodes } from '../../i18n/tNodes';
 import type { StayQuoteBody } from '../../api/types';
@@ -29,13 +29,13 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
   const arrival = parseIso(checkIn);
   // The season's own pricing (when it has one) and the package length the profile price is for.
   const pricing = (arrival === undefined ? undefined : resolveOfferStay({ offer, calendar, date: arrival })?.pricing) ?? details.pricing;
-  // The total is the server's; the itemized lines (in the visitor's language) stay only while they still add up to it.
+  // The total is the server's; the itemized lines (in the visitor's language) are kept, with an adjustment line when holiday nights or pro rata move the total.
   const itemized = checkIn === '' || quote?.status !== 'priced' ? undefined : estimatePrice({
     pricing, kind: offer.packageCategory, checkIn, checkOut: checkOut === '' ? null : checkOut, optionKey: priceOptionKey === '' ? null : priceOptionKey, party, translate: t, baseNights: details.booking.nights,
   });
   const estimate = quote?.status !== 'priced' ? undefined : {
     totalCents: quote.subtotalCents, optionLabel: quote.optionLabel,
-    lines: itemized?.lines !== undefined && itemized.lines.reduce((sum, line) => sum + line.cents, 0) === quote.subtotalCents ? itemized.lines : undefined,
+    lines: itemized?.lines !== undefined && itemized.lines.length > 0 ? withAdjustmentLine({ lines: itemized.lines, totalCents: quote.subtotalCents, translate: t }) : undefined,
   };
   if (schedule === '' && estimate === undefined) return null;
   return (

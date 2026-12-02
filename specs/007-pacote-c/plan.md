@@ -94,3 +94,44 @@ configuração (ao confirmar o pagamento ou manual). Se o município não for at
 | M8 | Staging, e2e da versão testável, auditoria §15 | tudo | 20 h |
 
 Total ≈ 255 h em 8 semanas: só cabe com M2/M4/M5 em paralelo a M3 (agentes separados, worktrees separados).
+
+## 4. O que vai para o SDK × o que fica no produto (mapa de 2026-12-02)
+
+Regra: o que outro produto (comandada, transportada, quickcart, ada-technology) usaria vai para
+`adatechnology-packages` por PR (branch + changeset + testes); o Reservada só configura. Merge e publicação só com
+ok escrito do Anderson, **um PR por vez** (`feature-review.md` §7).
+
+### SDK — novo ou evolução
+
+| # | Pacote | Novo/evolução | O que entra | Quem mais usa |
+|---|---|---|---|---|
+| S1 | `job-queue-contracts` + `job-queue` (adaptador Postgres) | novo | Timer durável por referência: `schedule({ kind, runAt, reference, idempotencyKey })`, `cancelByReference`, worker `SKIP LOCKED` + lease, backoff, limite, gancho `onExhausted`, consulta de status e reprocesso | comandada (pedido), transportada (prazos), notification-module pode migrar a fila dele |
+| S2 | `payment-contracts` | evolução | `CHARGE_KIND.BOLETO`, `maxInstallments`, `payer.document`, `payer.isForeign`, `preAuthorize?`/`captureCharge?` | todos os provedores |
+| S3 | `asaas-payment-provider` | novo | Pix, link de cartão parcelado, boleto, estorno, pré-autorização, webhook com token | qualquer produto que cobre no Brasil |
+| S4 | `payment-module` — cobranças avulsas | evolução | Tabela de cobranças por referência do host, webhook idempotente com baixa, registro manual (balcão), estorno com aprovação (proposta → aprovada → enviada), eventos `onChargeApproved/Failed/Refunded`, credencial por empresa | comandada (pedido pelo WhatsApp), quickcart |
+| S5 | `payments-ui` | novo | Lista de cobranças com status, reenviar, reprocessar em massa, aprovar estorno, conectar a conta do provedor; componente do pagador (Pix copia-e-cola + QR, link) | idem |
+| S6 | `channel-manager-contracts` + `beds24-channel-provider` | novo | Porta de portais: disponibilidade, preço, reservas (webhook + listagem desde), mapeamento de quartos; Channex depois como 2º adaptador | qualquer produto de hospedagem |
+| S7 | `holidays` | novo | Feriados nacionais (fixos e móveis) + municipais injetados, dias úteis, emendas | transportada (prazos), reservada (preço, vencimento do saldo) |
+| S8 | `evolution-whatsapp-provider` + `whatsapp-lines-ui` | evolução + novo | Gestão de instância (criar, QR, estado, reconectar) e tela "linhas do WhatsApp" | transportada |
+| S9 | `notification-module` — jornadas | evolução | Mensagens por marco relativo a uma data (D-3 da entrada, D+1 da saída), cancelamento por referência, limite de envio por linha, opt-out por palavra | transportada, comandada |
+| S10 | `survey` (contracts/module/ui) | novo | Pesquisa de satisfação por link com token, nota + comentário, resultados | todos |
+| S11 | Porta de NFS-e (`fiscal-provider`) | evolução | `ServiceInvoiceIssuerPort` (emitir, cancelar, consultar) com adaptador NFS-e Nacional (já existe) e adaptador Asaas | comandada, quickcart |
+| S12 | `resource-timeline-ui` | novo | Grade recursos × dias com faixas (status, cor, tooltip), mês/semana, lista no celular | transportada (veículos), comandada (mesas) |
+| S13 | `catalog-module` — capacidade por dia | evolução | Vagas por dia/turno e pausa de venda por produto | comandada (turnos) |
+
+Já existe e só se usa: `web-chat-widget` (chat no site), `object-storage-provider` (documentos), `coupon-module`,
+`secret-envelope` (credenciais), `notification-module` (modelos e envio).
+
+### Produto — fica no Reservada
+
+- Estados da reserva, pré-reserva e constraint de exclusão (T1.1, feito).
+- Cotação de hospedagem (`quoteStay`): pacote, temporada, feriado, perfil, cupom.
+- Política de sinal, saldo, caução e faixas de cancelamento por empresa; o que cobrar e quando (usa S1 e S4).
+- Casar reserva do portal com a agenda e alertar conflito (usa S6).
+- Quais marcos de pós-venda existem e os textos padrão (usa S9, S10).
+- Regra de quando emitir a nota (usa S11); painel do dono.
+
+### Impacto no prazo
+
+Cerca de +45 h (contratos, READMEs, changesets e PRs) e uma fila de 13 PRs, um por vez, que dependem do seu ok.
+Ordem dos PRs pelo caminho crítico: S1 → S7 → S2+S3 → S4 → S5 → S6 → S12 → S9 → S8 → S10 → S11 → S13.

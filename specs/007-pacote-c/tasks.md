@@ -4,6 +4,14 @@ Cada task fecha com `bun run typecheck` + testes do aceite + commit isolado + ev
 Task de tela fecha também com o `feature-review.md` (1366 e 375, controles da casa, prova no navegador).
 ⛔ = para e pergunta. Modelos pelo `model-economy.md`.
 
+## Fase 0 — SDK (`plan.md` §4)
+> 🤖 Modelo: `sonnet` · repositório `adatechnology-packages`, uma branch e um PR por pacote. ⛔ merge/publicação.
+
+- [ ] S1 `job-queue` · S7 `holidays` · S2+S3 Asaas · S4 cobranças no `payment-module` · S5 `payments-ui` · S6 portais +
+  Beds24 · S12 `resource-timeline-ui` · S9 jornadas · S8 linhas Evolution · S10 `survey` · S11 NFS-e · S13 capacidade.
+  Cada um: contrato, testes, README, changeset, linha no `CATALOGO.md`, PR. A task do produto que depende dele
+  espera a publicação (ou `bun link` enquanto o PR está aberto).
+
 ## Fase 1 — Pré-reserva com prazo e agenda (M1)
 > 🤖 Modelo: `sonnet` (T1.4 → `haiku`)
 
@@ -11,8 +19,8 @@ Task de tela fecha também com o `feature-review.md` (1366 e 375, controles da c
   `external_source/external_reference` (único por tenant); constraint `reservations_no_overlap` e trigger de claims
   passam a contar `awaiting_payment`. Rollback escrito no topo do SQL. Aceite: migration no journal do Drizzle;
   teste: pré-reserva bloqueia a data; `expired` libera; 20 pré-reservas simultâneas → 1 sucesso e 19 × 409.
-- [ ] T1.2 `reservation_jobs` + worker (`SKIP LOCKED`, lease, backoff, limite, alerta ao esgotar) no papel `worker`.
-  Aceite: job repetido não roda 2×; lease vencido é retomado; cancelar a reserva cancela os pendentes.
+- [ ] T1.2 Timers da reserva sobre o S1 (`job-queue` do SDK, `plan.md` §4): `expire_hold`, `charge_balance`,
+  `remind_balance`, `post_sale`, `issue_invoice`, `channel_push`. Aceite: cancelar a reserva cancela os pendentes.
 - [ ] T1.3 Regras de pagamento por empresa (prazo por canal, % do sinal, vencimento do saldo, boleto mínimo, caução,
   faixas de cancelamento) em `tenants.settings` validado por zod + tela no painel. Aceite: teste do schema; tela
   salva e recarrega.

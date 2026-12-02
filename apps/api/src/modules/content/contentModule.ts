@@ -12,6 +12,7 @@ import { PERMISSION, hasPermission } from '@/modules/staff/shared/permissions.co
 import { toStaffRole } from '@/modules/staff/staffUsers.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
+import { applyCommunityAudit } from './communityAudit';
 import { applyCommunityRateLimits } from './communityRateLimit';
 
 const BEARER_PREFIX = 'Bearer ';
@@ -60,6 +61,7 @@ export function buildContentHttp(params: {
   readonly tenantsService: TenantsService;
   readonly defaultTenantSlug: string;
   readonly communityAuthor?: CommunityAuthorPort;
+  readonly database: Database;
 }): ModuleFetchRouter {
   let defaultTenantId: string | undefined;
   const routes = createContentRoutes({
@@ -71,7 +73,10 @@ export function buildContentHttp(params: {
       },
     },
   });
-  const limitedRoutes = params.communityAuthor ? applyCommunityRateLimits({ routes, communityAuthor: params.communityAuthor }) : routes;
+  const rateLimitedRoutes = params.communityAuthor ? applyCommunityRateLimits({ routes, communityAuthor: params.communityAuthor }) : routes;
+  const limitedRoutes = params.communityAuthor
+    ? applyCommunityAudit({ routes: rateLimitedRoutes, database: params.database, communityAuthor: params.communityAuthor, loadPost: (post) => params.content.useCases.getPost.execute(post) })
+    : rateLimitedRoutes;
   const staffRouter = createModuleFetchRouter({
     routes: limitedRoutes,
     basePath: CONTENT_BASE_PATH,

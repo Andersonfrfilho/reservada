@@ -1,0 +1,335 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { JobRecord } from '@adatechnology/job-queue-contracts';
+import { afterAll, beforeAll, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { eq, sql } from 'drizzle-orm';
+
+import { environment } from '@/config/environment';
+import { database } from '@/infra/database/connection';
+import { campaignOfferSettings, reservations, tenants } from '@/infra/database/schema';
+import { COUPONS_BASE_PATH, DEFAULT_LEAD_TAG, LEAD_CONSENT_TEXT } from '@/modules/campaigns/campaign.constant';
+import { toModuleWindow } from '@/modules/campaigns/campaignWindow';
+import { decideDiscounts, DISCOUNT_WINNER, type OfferMatch } from '@/modules/campaigns/offerDecision';
+import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
+import { PackagesService } from '@/modules/catalog/packages.service';
+import { createExpireHoldHandler } from '@/modules/reservations/holdExpiry.service';
+import type { PlaceHoldParams } from '@/modules/reservations/placeHold.service';
+
+import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
+
+setDefaultTimeout(60_000);
+
+const SLUG = environment.DEFAULT_TENANT_SLUG;
+const QUOTES_PATH = `/v1/public/${SLUG}/quotes`;
+const CAMPAIGNS_PATH = `${COUPONS_BASE_PATH}/campaigns`;
+const NOW = new Date('2030-06-15T15:00:00Z');
+const TIMEZONE = 'America/Sao_Paulo';
+// 2030-08-05 is a Monday: two weekday nights at R$ 1.000,00.
+const PLAIN = { checkIn: '2030-08-05', checkOut: '2030-08-07' };
+const LIST_CENTS = 200_000;
+const WEEKDAY_PRICING = { mode: 'weekday', weekdayPrices: [{ weekdays: [0, 1, 2, 3, 4, 5, 6], priceCents: 100_000 }] };
+const OPEN_WINDOW = { validFrom: '2030-01-01', validTo: '2040-12-31' };
+const WEEK_MILLISECONDS = 7 * 86_400_000;
+
+type Discount = { readonly kind: 'percent'; readonly value: number };
+type CampaignSpec = {
+  readonly name: string; readonly percent: number; readonly isAutomatic: boolean; readonly code: string; readonly window?: { validFrom: string; validTo: string };
+  readonly usageLimitTotal?: number | null; readonly productIds?: readonly string[]; readonly isActive?: boolean;
+};
+type QuoteBody = {
+  status: string; listPriceCents: number; subtotalCents: number; discountCents: number; totalCents: number; depositCents: number; balanceCents: number; reasons: string[];
+  offer: { id?: string; name: string; discountCents: number } | null;
+  coupon: { code: string; status: string; discountCents: number; message: string | null } | null;
+};
+
+let context: TestContext;
+let ownerToken = '';
+let tenantId = '';
+let packageId = '';
+let otherPackageId = '';
+let counter = 0;
+let weekCursor = 0;
+const campaignIds = new Map<string, string>();
+
+function percentOf(cents: number, percent: number): number { return Math.round((cents * percent) / 100); }
+
+async function createPackage(name: string): Promise<string> {
+  const created = await new PackagesService(createReservadaCatalogModule(database)).create({
+    tenantId, input: { category: 'lodging', name, priceCents: null, priceNote: '', includes: '', capacity: '', notes: '', position: 0, isPaused: false },
+  });
+  const rules = await context.request({ method: 'PUT', path: `/v1/package-rules/${created.id}`, token: ownerToken, body: { details: { pricing: WEEKDAY_PRICING }, resourceIds: [], holdsCheckoutDay: false } });
+  expect(rules.status).toBe(204);
+  return created.id;
+}
+
+function campaignBody(spec: CampaignSpec) {
+  const discount: Discount = { kind: 'percent', value: spec.percent };
+  return {
+    name: spec.name, title: spec.name, text: 'Desconto.', terms: '', isActive: spec.isActive ?? true, isAutomatic: spec.isAutomatic,
+    ...toModuleWindow({ ...(spec.window ?? OPEN_WINDOW), timezone: TIMEZONE }), usageLimitTotal: spec.usageLimitTotal ?? null,
+    discount: { ...discount, maxDiscountCents: null, minSubtotalCents: null }, fixedCode: spec.code, leadTag: DEFAULT_LEAD_TAG,
+    scope: spec.productIds ? { kind: 'products', productIds: spec.productIds } : { kind: 'all' },
+    leadCapture: { enabled: !spec.isAutomatic, fields: { name: 'optional', phone: 'required', email: 'required' }, consentText: LEAD_CONSENT_TEXT },
+  };
+}
+
+async function saveCampaign(spec: CampaignSpec): Promise<string> {
+  const existing = campaignIds.get(spec.name);
+  const response = await context.request({ method: existing ? 'PATCH' : 'POST', path: existing ? `${CAMPAIGNS_PATH}/${existing}` : CAMPAIGNS_PATH, token: ownerToken, body: campaignBody(spec) });
+  expect(response.status).toBeLessThan(300);
+  const id = existing ?? dataOf<{ id: string }>(response.body).id;
+  campaignIds.set(spec.name, id);
+  return id;
+}
+
+async function deactivateAll(): Promise<void> {
+  for (const [name, id] of campaignIds) {
+    const response = await context.request({ method: 'PATCH', path: `${CAMPAIGNS_PATH}/${id}`, token: ownerToken, body: { isActive: false } });
+    expect(response.status).toBeLessThan(300);
+    campaignIds.set(name, id);
+  }
+  await database.delete(campaignOfferSettings);
+}
+
+const stackOffer = (campaignId: string) => database.insert(campaignOfferSettings).values({ tenantId, campaignId, stacksWithCoupon: true });
+
+function quote(body: Record<string, unknown> = {}) {
+  counter += 1;
+  return context.request({ method: 'POST', path: QUOTES_PATH, ip: `offer-quote-${counter}`, body: { packageId, adults: 2, childrenAges: [], ...PLAIN, ...body } });
+}
+const quoted = async (body: Record<string, unknown> = {}): Promise<QuoteBody> => dataOf<QuoteBody>((await quote(body)).body);
+
+function holdParams(couponCode?: string): PlaceHoldParams {
+  counter += 1;
+  weekCursor += 1;
+  const start = new Date(Date.UTC(2032, 0, 5) + weekCursor * WEEK_MILLISECONDS);
+  return {
+    tenantId, channel: 'panel', ip: '127.0.0.1',
+    input: {
+      kind: 'lodging', packageId, guestName: 'Hóspede Fictício', guestPhone: `00997${String(counter).padStart(6, '0')}`, guestEmail: `oferta${counter}@example.invalid`,
+      checkIn: start.toISOString().slice(0, 10), checkOut: new Date(start.getTime() + 2 * 86_400_000).toISOString().slice(0, 10), guests: 2, adults: 2, children: 0, childrenAges: [], notes: '',
+      ...(couponCode ? { couponCode } : {}),
+    },
+  };
+}
+
+async function placeHold(params: PlaceHoldParams): Promise<string> {
+  const result = await context.application.services.placeHold.holdOrRequest(params);
+  expect(result.isHold).toBe(true);
+  return result.reservation.id;
+}
+
+const rowOf = async (reservationId: string) => (await database.select().from(reservations).where(eq(reservations.id, reservationId)))[0];
+
+async function redemptionsOf(campaignId: string): Promise<{ orderRef: { kind: string; id: string }; status: string }[]> {
+  const listed = await context.request({ method: 'GET', path: `${CAMPAIGNS_PATH}/${campaignId}/redemptions?pageSize=100`, token: ownerToken });
+  return dataOf<{ orderRef: { kind: string; id: string }; status: string }[]>(listed.body);
+}
+
+async function useOf(params: { readonly name: string; readonly reservationId: string }): Promise<string | undefined> {
+  const id = campaignIds.get(params.name) ?? '';
+  return (await redemptionsOf(id)).find((redemption) => redemption.orderRef.id === params.reservationId)?.status;
+}
+
+async function expireHold(reservationId: string): Promise<void> {
+  await database.update(reservations).set({ holdExpiresAt: sql`now() - interval '1 hour'` }).where(eq(reservations.id, reservationId));
+  const jobs = await context.application.reservationJobs.queue.listByReference({ type: 'reservation', id: reservationId });
+  const job = jobs.find((candidate): candidate is JobRecord => candidate.kind === 'expire_hold');
+  if (!job) throw new Error('no expire_hold job');
+  const handler = createExpireHoldHandler({
+    database, scheduler: context.application.reservationJobs.scheduler, reservationsService: context.application.services.reservationsService, notifyGuest: async () => {},
+  });
+  await handler({ job, signal: new AbortController().signal });
+}
+
+const OFFER_20: CampaignSpec = { name: 'Oferta vinte', percent: 20, isAutomatic: true, code: 'OFERTA20' };
+// Its own campaign: the limit counts every use the campaign ever had.
+const LIMITED = (limit: number): CampaignSpec => ({ name: `Oferta limitada ${limit}`, percent: 20, isAutomatic: true, code: `LIMITADA${limit}`, usageLimitTotal: limit });
+const OFFER_30: CampaignSpec = { name: 'Oferta trinta', percent: 30, isAutomatic: true, code: 'OFERTA30' };
+const COUPON_10: CampaignSpec = { name: 'Cupom dez', percent: 10, isAutomatic: false, code: 'CUPOM10' };
+const COUPON_25: CampaignSpec = { name: 'Cupom vinte e cinco', percent: 25, isAutomatic: false, code: 'CUPOM25' };
+
+beforeAll(async () => {
+  context = await createTestContext({ now: () => NOW });
+  ownerToken = await context.loginAsOwner();
+  tenantId = (await database.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, SLUG)))[0]?.id ?? '';
+  expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true } })).status).toBe(200);
+  packageId = await createPackage('Chalé das ofertas');
+  otherPackageId = await createPackage('Chalé sem oferta');
+}, 60_000);
+
+beforeEach(async () => { await deactivateAll(); });
+afterAll(async () => { await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);
+
+describe('decideDiscounts (pure)', () => {
+  const offer = (overrides: Partial<OfferMatch> = {}): OfferMatch => ({ campaignId: 'c1', name: 'Oferta', discountCents: 40_000, stacksWithCoupon: false, ...overrides });
+
+  test('nothing, one of them, the bigger one, a tie goes to the offer', () => {
+    expect(decideDiscounts({ listPriceCents: 200_000, offer: null, couponDiscountCents: null })).toMatchObject({ winner: DISCOUNT_WINNER.NONE, totalCents: 200_000 });
+    expect(decideDiscounts({ listPriceCents: 200_000, offer: offer(), couponDiscountCents: null })).toMatchObject({ winner: DISCOUNT_WINNER.OFFER, totalCents: 160_000 });
+    expect(decideDiscounts({ listPriceCents: 200_000, offer: null, couponDiscountCents: 50_000 })).toMatchObject({ winner: DISCOUNT_WINNER.COUPON, totalCents: 150_000 });
+    expect(decideDiscounts({ listPriceCents: 200_000, offer: offer(), couponDiscountCents: 50_000 })).toMatchObject({ winner: DISCOUNT_WINNER.COUPON, couponDiscountCents: 50_000, offerDiscountCents: 0 });
+    expect(decideDiscounts({ listPriceCents: 200_000, offer: offer(), couponDiscountCents: 30_000 })).toMatchObject({ winner: DISCOUNT_WINNER.OFFER, isCouponSuperseded: true, couponDiscountCents: 0 });
+    expect(decideDiscounts({ listPriceCents: 200_000, offer: offer(), couponDiscountCents: 40_000 })).toMatchObject({ winner: DISCOUNT_WINNER.OFFER, isCouponSuperseded: true });
+  });
+
+  test('stacking adds both and the total never goes below zero', () => {
+    expect(decideDiscounts({ listPriceCents: 200_000, offer: offer({ stacksWithCoupon: true }), couponDiscountCents: 16_000 })).toMatchObject({ winner: DISCOUNT_WINNER.BOTH, totalCents: 144_000 });
+    const overshoot = decideDiscounts({ listPriceCents: 200_000, offer: offer({ stacksWithCoupon: true, discountCents: 500_000 }), couponDiscountCents: 90_000 });
+    expect(overshoot).toMatchObject({ offerDiscountCents: 200_000, couponDiscountCents: 0, totalCents: 0 });
+    const capped = decideDiscounts({ listPriceCents: 200_000, offer: offer({ stacksWithCoupon: true, discountCents: 150_000 }), couponDiscountCents: 90_000 });
+    expect(capped.totalCents).toBe(0);
+    expect(capped.offerDiscountCents + capped.couponDiscountCents).toBe(200_000);
+  });
+});
+
+describe('quote: automatic offer', () => {
+  test('no offer: the list price is the total', async () => {
+    const result = await quoted();
+    expect(result).toMatchObject({ status: 'priced', listPriceCents: LIST_CENTS, subtotalCents: LIST_CENTS, discountCents: 0, totalCents: LIST_CENTS, offer: null });
+  });
+
+  test('one offer: "from, to", the deposit and the balance are computed after it and add up exactly', async () => {
+    await saveCampaign(OFFER_20);
+    const result = await quoted();
+    expect(result).toMatchObject({ listPriceCents: LIST_CENTS, discountCents: 40_000, totalCents: 160_000, coupon: null });
+    expect(result.offer).toMatchObject({ name: 'Oferta vinte', discountCents: 40_000 });
+    expect(result.depositCents + result.balanceCents).toBe(result.totalCents);
+    expect(result.reasons).toEqual(expect.arrayContaining([expect.stringContaining('Oferta Oferta vinte')]));
+  });
+
+  test('the public route never leaks the campaign id', async () => {
+    await saveCampaign(OFFER_20);
+    const result = await quoted();
+    expect(Object.keys(result.offer ?? {}).sort()).toEqual(['discountCents', 'name']);
+    expect(JSON.stringify(result)).not.toContain(campaignIds.get(OFFER_20.name) ?? 'no-id');
+  });
+
+  test('two offers: the best one wins', async () => {
+    await saveCampaign(OFFER_20);
+    await saveCampaign(OFFER_30);
+    const result = await quoted();
+    expect(result.offer).toMatchObject({ name: 'Oferta trinta', discountCents: 60_000 });
+    expect(result.totalCents).toBe(140_000);
+  });
+
+  test('offer and coupon that do not stack: the bigger discount wins and the reason says which', async () => {
+    await saveCampaign(OFFER_20);
+    await saveCampaign(COUPON_25);
+    const couponWins = await quoted({ couponCode: 'CUPOM25' });
+    expect(couponWins).toMatchObject({ offer: null, discountCents: 50_000, totalCents: 150_000, coupon: { status: 'applied', discountCents: 50_000 } });
+    expect(couponWins.reasons).toEqual(expect.arrayContaining([expect.stringContaining('dá um desconto maior que a oferta')]));
+    await saveCampaign(COUPON_10);
+    const offerWins = await quoted({ couponCode: 'CUPOM10' });
+    expect(offerWins.offer).toMatchObject({ discountCents: 40_000 });
+    expect(offerWins).toMatchObject({ discountCents: 40_000, totalCents: 160_000, coupon: { status: 'superseded', discountCents: 0 } });
+    expect(offerWins.reasons).toEqual(expect.arrayContaining([expect.stringContaining('os dois não somam')]));
+  });
+
+  test('offer that stacks: both apply (the coupon over the price after the offer) and the total is never below zero', async () => {
+    const offerId = await saveCampaign(OFFER_20);
+    await saveCampaign(COUPON_10);
+    await stackOffer(offerId);
+    const both = await quoted({ couponCode: 'CUPOM10' });
+    expect(both).toMatchObject({ discountCents: 40_000 + 16_000, totalCents: 144_000, coupon: { status: 'applied', discountCents: 16_000 } });
+    expect(both.offer?.discountCents).toBe(40_000);
+    await saveCampaign({ ...OFFER_20, percent: 100 });
+    const free = await quoted({ couponCode: 'CUPOM10' });
+    expect(free.totalCents).toBeGreaterThanOrEqual(0);
+    expect(free.totalCents + free.discountCents).toBe(LIST_CENTS);
+  });
+
+  test('offer expired, not started, switched off, for another package or past its limit does not apply', async () => {
+    await saveCampaign({ ...OFFER_20, name: 'Vencida', code: 'VENCIDA', window: { validFrom: '2030-01-01', validTo: '2030-06-01' } });
+    expect((await quoted()).offer).toBeNull();
+    await saveCampaign({ ...OFFER_20, name: 'Futura', code: 'FUTURA', window: { validFrom: '2030-07-01', validTo: '2030-12-31' } });
+    expect((await quoted()).offer).toBeNull();
+    await saveCampaign({ ...OFFER_20, name: 'Desligada', code: 'DESLIGADA', isActive: false });
+    expect((await quoted()).offer).toBeNull();
+    await saveCampaign({ ...OFFER_20, name: 'Outro pacote', code: 'OUTROPACOTE', productIds: [otherPackageId] });
+    expect((await quoted()).offer).toBeNull();
+    expect((await quoted({ packageId: otherPackageId })).offer).toMatchObject({ name: 'Outro pacote' });
+  });
+});
+
+describe('hold: the offer used is recorded and its use follows the hold', () => {
+  test('the hold terms snapshot records the list price, the offer and its use, and the total is the quote total', async () => {
+    await saveCampaign(OFFER_20);
+    const reservationId = await placeHold(holdParams());
+    const row = await rowOf(reservationId);
+    expect(row).toMatchObject({
+      status: 'awaiting_payment', listPriceCents: LIST_CENTS, offerName: 'Oferta vinte', offerDiscountCents: 40_000, couponDiscountCents: null,
+      discountedPriceCents: 160_000, paymentTotalCents: 160_000,
+    });
+    expect(row?.offerCampaignId).toBe(campaignIds.get(OFFER_20.name));
+    expect((row?.depositCents ?? 0) + (row?.balanceCents ?? 0)).toBe(160_000);
+    expect(await useOf({ name: OFFER_20.name, reservationId })).toBe('redeemed');
+  });
+
+  test('offer plus a typed coupon that stack: both are redeemed and both are in the snapshot', async () => {
+    const offerId = await saveCampaign(OFFER_20);
+    await saveCampaign(COUPON_10);
+    await stackOffer(offerId);
+    const reservationId = await placeHold(holdParams('CUPOM10'));
+    expect(await rowOf(reservationId)).toMatchObject({
+      couponCode: 'CUPOM10', couponDiscountPercent: 10, offerDiscountCents: 40_000, couponDiscountCents: 16_000, discountedPriceCents: 144_000, paymentTotalCents: 144_000,
+    });
+    expect(await useOf({ name: OFFER_20.name, reservationId })).toBe('redeemed');
+    expect(await useOf({ name: COUPON_10.name, reservationId })).toBe('redeemed');
+  });
+
+  test('a coupon that lost to the offer is not stored and not redeemed; one that won leaves the offer unused', async () => {
+    await saveCampaign(OFFER_20);
+    await saveCampaign(COUPON_10);
+    await saveCampaign(COUPON_25);
+    const lost = await placeHold(holdParams('CUPOM10'));
+    expect(await rowOf(lost)).toMatchObject({ couponCode: null, couponDiscountCents: null, offerDiscountCents: 40_000, paymentTotalCents: 160_000 });
+    expect(await useOf({ name: COUPON_10.name, reservationId: lost })).toBeUndefined();
+    const won = await placeHold(holdParams('CUPOM25'));
+    expect(await rowOf(won)).toMatchObject({ couponCode: 'CUPOM25', offerCampaignId: null, offerDiscountCents: null, couponDiscountCents: 50_000, paymentTotalCents: 150_000 });
+    expect(await useOf({ name: OFFER_20.name, reservationId: won })).toBeUndefined();
+  });
+
+  test('the offer use is counted on the hold and given back when the hold expires', async () => {
+    const limited = LIMITED(1);
+    await saveCampaign(limited);
+    const reservationId = await placeHold(holdParams());
+    expect(await useOf({ name: limited.name, reservationId })).toBe('redeemed');
+    expect((await quoted()).offer).toBeNull();
+    await expireHold(reservationId);
+    expect((await rowOf(reservationId))?.status).toBe('expired');
+    expect(await useOf({ name: limited.name, reservationId })).toBe('released');
+    expect((await quoted()).offer).toMatchObject({ name: limited.name });
+  });
+
+  test('an offer that ran out between the quote and the hold refuses with a clear 409 and keeps nothing', async () => {
+    const offerId = await saveCampaign(LIMITED(1));
+    const params = holdParams();
+    const stale = await context.application.services.quotes.quoteStay({
+      tenantId, packageId, checkIn: params.input.checkIn, checkOut: params.input.checkOut, adults: 2, childrenAges: [], channel: 'panel',
+    });
+    expect(stale.status).toBe('priced');
+    const taken = await placeHold(holdParams());
+    const before = (await database.select({ id: reservations.id }).from(reservations)).length;
+    if (stale.status !== 'priced') throw new Error('unreachable');
+    const failure = await context.application.services.placeHold.placeHold({ ...params, quote: stale }).catch((error: unknown) => error);
+    expect(failure).toMatchObject({ code: 'PRICE_CHANGED_MEANWHILE', status: 409 });
+    expect((await database.select({ id: reservations.id }).from(reservations)).length).toBe(before);
+    expect((await redemptionsOf(offerId)).filter((redemption) => redemption.status === 'redeemed').map((redemption) => redemption.orderRef.id)).toEqual([taken]);
+  });
+});
+
+describe('site, bot and panel show the same numbers', () => {
+  test('the quote the site reads, the hold the panel reads and the stored hold agree', async () => {
+    await saveCampaign(OFFER_20);
+    const params = holdParams();
+    const siteQuote = await quoted({ checkIn: params.input.checkIn, checkOut: params.input.checkOut });
+    const reservationId = await placeHold(params);
+    const panel = dataOf<{ hold: { listPriceCents: number; totalCents: number; offer: { name: string; discountCents: number } | null; depositCents: number; balanceCents: number } }>(
+      (await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}`, token: ownerToken })).body,
+    );
+    expect(panel.hold).toMatchObject({ listPriceCents: siteQuote.listPriceCents, totalCents: siteQuote.totalCents, offer: { name: siteQuote.offer?.name, discountCents: siteQuote.offer?.discountCents } });
+    expect(panel.hold.depositCents).toBe(siteQuote.depositCents);
+    expect(panel.hold.balanceCents).toBe(siteQuote.balanceCents);
+    expect(percentOf(LIST_CENTS, 20)).toBe(siteQuote.discountCents);
+  });
+});

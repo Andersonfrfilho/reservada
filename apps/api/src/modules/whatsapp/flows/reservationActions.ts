@@ -20,7 +20,6 @@ import { truncate } from '@/shared/text/normalizeText';
 import { daysBetweenIso } from '@/shared/time/holidays';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
-import { applyDiscount } from '@/modules/campaigns/campaignDiscount';
 import { hasPersonUsedCoupon } from '@/modules/campaigns/couponPersonUse';
 import { reservationRequestInputSchema } from './actionInputs';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, PARTY_CONTEXT } from './botFlows.constant';
@@ -34,12 +33,14 @@ import { isReservationOnAccount } from '@/modules/guests/existingGuestAccount';
 import { EMAIL_KEYS_TO_CLEAR, readGuestEmail } from './emailActions';
 import { buildHoldTextVariables } from './holdConfirmation';
 import { partyOfContext } from './partyActions';
+import { QUOTE_COUPON_STATUS, QUOTE_STATUS } from '@/modules/quotes/quote.constant';
+import { QUOTE_CHANNEL } from '@/shared/booking/paymentTerms';
 import { failedCheck, listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 import { loadOccasions } from './dateActions';
 import { loadTenantPlace } from './locationActions';
 import { filterAvailable } from './catalogActions';
 import { fitsRequest, periodOf, startDaysText, stayPeriodOf } from './packageFit';
-import { buildReservationSummaryText, exceedsPackageWindow, findPackageWindow } from './summaryBuilders';
+import { buildReservationSummaryText, exceedsPackageWindow, findPackageWindow, type SummaryDiscount } from './summaryBuilders';
 
 const UNKNOWN_PACKAGE_ID = 'none';
 
@@ -71,17 +72,27 @@ function botPartyComposition(context: Readonly<Record<string, unknown>>): { read
   return { adults: readNumber(context, CONTEXT_KEY.ADULTS) ?? guests, children: readNumber(context, CONTEXT_KEY.CHILDREN) ?? 0, babies: ages?.filter(isBabyAge).length ?? 0 };
 }
 
-// The percent the booking will get: the coupon the guest typed (validated), otherwise an automatic campaign.
+// What the booking will get: the quote's automatic offer and validated coupon (the typed one), over the stay's list price.
+// A stay the quote refuses has no discount lines; the rules that refuse it were already told to the guest.
 async function findDiscount(params: {
-  readonly services: Pick<BotFlowServices, 'campaigns'>; readonly tenantId: string; readonly context: Readonly<Record<string, unknown>>; readonly totalCents: number;
-}): Promise<{ readonly percent: number; readonly discountedCents: number } | undefined> {
-  const campaigns = params.services.campaigns();
-  if (!campaigns) return undefined;
-  const code = readText(params.context, CONTEXT_KEY.COUPON_CODE);
-  const found = code
-    ? await campaigns.resolveCoupon({ tenantId: params.tenantId, code }).catch(() => undefined)
-    : await campaigns.findAutomatic({ tenantId: params.tenantId });
-  return found ? { percent: found.discountPercent, discountedCents: applyDiscount({ priceCents: params.totalCents, discountPercent: found.discountPercent }) } : undefined;
+  readonly services: Pick<BotFlowServices, 'quotes'>; readonly tenantId: string; readonly context: Readonly<Record<string, unknown>>;
+  readonly packageId: string; readonly checkIn: string; readonly checkOut: string | null;
+}): Promise<SummaryDiscount | undefined> {
+  const quotes = params.services.quotes();
+  if (!quotes) return undefined;
+  const { context } = params;
+  const party = partyOfContext({ context, keys: PARTY_CONTEXT.RESERVATION });
+  const quote = await quotes.quoteStay({
+    tenantId: params.tenantId, packageId: params.packageId, checkIn: params.checkIn, checkOut: params.checkOut, adults: party.adults, childrenAges: party.childrenAges,
+    hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes', priceOptionKey: readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null, couponCode: readText(context, CONTEXT_KEY.COUPON_CODE) ?? null,
+    channel: QUOTE_CHANNEL.BOT,
+  }).catch((error: unknown) => {
+    if (error instanceof ValidationError) return undefined;
+    throw error;
+  });
+  if (quote?.status !== QUOTE_STATUS.PRICED || quote.discountCents <= 0) return undefined;
+  const coupon = quote.coupon?.status === QUOTE_COUPON_STATUS.APPLIED && quote.coupon.discountPercent !== null ? { percent: quote.coupon.discountPercent, cents: quote.coupon.discountCents } : undefined;
+  return { offer: quote.offer ? { name: quote.offer.name, cents: quote.offer.discountCents } : undefined, coupon, totalCents: quote.totalCents };
 }
 
 const BUTTON_TITLE_LIMIT = 20;
@@ -327,7 +338,7 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const windowNote = exceedsPackageWindow({ window, nights }) && window
         ? await botTexts.renderBotText({ tenantId, key: 'summary_window_note', variables: { windowFrom: window.fromName, windowTo: window.toName } })
         : undefined;
-      const discount = estimate ? await findDiscount({ services, tenantId, context, totalCents: estimate.totalCents }) : undefined;
+      const discount = estimate && chosen && checkIn ? await findDiscount({ services, tenantId, context, packageId: chosen.id, checkIn, checkOut: checkOut ?? null }) : undefined;
       const receipt = buildReservationSummaryText({
         context, item: chosen, kind: kindOf(context), occasions, address: place.address, ...(windowNote ? { windowNote } : {}),
         ...(estimate ? { estimate } : {}), ...(discount ? { discount } : {}), ...(checkOut && kindOf(context) === 'event' ? { eventEnd: checkOut } : {}),

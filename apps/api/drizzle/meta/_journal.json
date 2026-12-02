@@ -365,6 +365,13 @@
       "when": 1796249250694,
       "tag": "0051_reservation_hold_terms",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796253860837,
+      "tag": "0052_offer_snapshot_in_hold",
+      "breakpoints": true
     }
   ]
 }

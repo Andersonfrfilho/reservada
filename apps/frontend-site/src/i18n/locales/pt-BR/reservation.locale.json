@@ -4,7 +4,9 @@
   },
   "packageSummary": {
     "estimate": "Estimativa [[total]]{option}, a equipe confirma o valor",
-    "estimateWithDiscount": "Estimativa [[total]]{option}, com {percent}% de desconto [[discounted]], a equipe confirma o valor"
+    "estimateWithDiscount": "Estimativa{option}: de [[total]] por [[discounted]] ({label}), a equipe confirma o valor",
+    "byOffer": "oferta {name}",
+    "byCoupon": "cupom {code}"
   },
   "common": {
     "close": "Fechar",

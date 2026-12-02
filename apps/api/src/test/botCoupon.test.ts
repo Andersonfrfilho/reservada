@@ -101,6 +101,7 @@ describe('coupon in the bot reservation', () => {
     const chat = openChat();
     const summary = bodiesOf(await reachCouponStep(chat));
     expect(summary).not.toContain('Tem um cupom');
+    expect(summary).toContain('Oferta Inauguração: -R$ 400,00');
     expect(summary).toContain('Valor com desconto: R$ 1.600,00');
   });
 });

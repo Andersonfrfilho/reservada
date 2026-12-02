@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 
 import { errorMessage } from '@/api/http';
 import { changeReservationStatus, getReservation, placeReservationHold } from '@/api/reservationsApi';
-import type { ReservationKind, ReservationStatus } from '@/api/types';
+import type { ReservationHold, ReservationKind, ReservationStatus } from '@/api/types';
 import { useResource } from '@/hooks/useResource';
 import { formatCents, formatDateTime, formatIsoDate } from '@/lib/format';
 import { describeHistoryChanges, describeHistoryOrigin } from '@/lib/historyChanges';
@@ -29,6 +29,13 @@ type ReservationDetailProps = { reservationId: string; onClose: () => void; onEd
 
 const DATE_LABEL: Record<ReservationKind, { start: string }> = { lodging: { start: 'Entrada' }, event: { start: 'Data do evento' }, restaurant: { start: 'Dia' } };
 const PAYMENT_METHOD_LABEL = { pix: 'Pix', card: 'Cartão', boleto: 'Boleto' } as const;
+
+// "De R$ 2.000,00 por R$ 1.600,00 (oferta X) · " when the quote lowered the price; nothing for a hold that had no discount.
+function describeHoldDiscounts(hold: ReservationHold): string {
+  if (hold.listPriceCents === null || hold.listPriceCents === hold.totalCents) return '';
+  const reasons = [hold.offer === null ? '' : `oferta ${hold.offer.name}`, hold.couponDiscountCents === null || hold.couponDiscountCents <= 0 ? '' : 'cupom'].filter((reason) => reason !== '');
+  return `De ${formatCents(hold.listPriceCents)} por ${formatCents(hold.totalCents)}${reasons.length > 0 ? ` (${reasons.join(' + ')})` : ''} · `;
+}
 const ACTIONS: { status: ReservationStatus; label: string; from: ReservationStatus[]; isDestructive: boolean }[] = [
   { status: 'confirmed', label: 'Confirmar', from: ['pending', 'awaiting_payment', 'refused', 'cancelled'], isDestructive: false },
   { status: 'refused', label: 'Recusar', from: ['pending'], isDestructive: true },
@@ -102,7 +109,7 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
             {reservation.priceOptionLabel ? <div><dt>Opção</dt><dd>{reservation.priceOptionLabel}</dd></div> : null}
             {reservation.estimatedPriceCents !== null ? <div><dt>Estimativa</dt><dd>{formatCents(reservation.estimatedPriceCents)} <small className="muted">a equipe confirma o valor</small></dd></div> : null}
             {reservation.couponCode !== null ? <div><dt>Cupom</dt><dd><code className="template-key">{reservation.couponCode}</code> <Chip tone="green">{reservation.couponDiscountPercent}% de desconto</Chip>{reservation.discountedPriceCents !== null ? <> · com desconto {formatCents(reservation.discountedPriceCents)}</> : null} <small className="muted">a equipe confirma o valor</small></dd></div> : null}
-            {reservation.hold === null ? null : <div className="is-wide"><dt>Pré-reserva paga</dt><dd>Sinal {formatCents(reservation.hold.depositCents)} de {formatCents(reservation.hold.totalCents)} · {PAYMENT_METHOD_LABEL[reservation.hold.paymentMethod]}{reservation.status === 'awaiting_payment' && reservation.hold.expiresAt !== null ? <> · datas reservadas até {formatDateTime(reservation.hold.expiresAt)}</> : null}</dd></div>}
+            {reservation.hold === null ? null : <div className="is-wide"><dt>Pré-reserva paga</dt><dd>{describeHoldDiscounts(reservation.hold)}Sinal {formatCents(reservation.hold.depositCents)} de {formatCents(reservation.hold.totalCents)} · {PAYMENT_METHOD_LABEL[reservation.hold.paymentMethod]}{reservation.status === 'awaiting_payment' && reservation.hold.expiresAt !== null ? <> · datas reservadas até {formatDateTime(reservation.hold.expiresAt)}</> : null}</dd></div>}
             <div><dt>{DATE_LABEL[reservation.kind].start}</dt><dd>{formatIsoDate(reservation.checkIn)}</dd></div>
             {reservation.kind === 'restaurant' ? <div><dt>Horário</dt><dd>{reservation.reservedTime ?? '—'}</dd></div> : <div><dt>{reservation.kind === 'lodging' ? 'Saída' : 'Fim'}</dt><dd>{formatIsoDate(reservation.checkOut)}</dd></div>}
             <div><dt>Pessoas</dt><dd>{reservation.children > 0 ? `${reservation.guests} pessoas · ` : ''}{describePartyDraft(partyFromReservation(reservation))}</dd></div>

@@ -5,10 +5,15 @@ import {
 } from '@adatechnology/coupon-contracts';
 import type { CouponModule } from '@adatechnology/coupon-module';
 
+import { and, eq } from 'drizzle-orm';
+
+import type { Database } from '@/infra/database/connection';
+import { campaignOfferSettings } from '@/infra/database/schema';
 import { ValidationError } from '@/shared/errors/AppError';
 
-import { CAMPAIGN_UNAVAILABLE_MESSAGE, COUPON_PROBE_ITEM, BOOKING_ORDER_KIND, DEFAULT_CAMPAIGN_NAME, DEFAULT_LEAD_TAG, INVALID_COUPON_MESSAGE, LEAD_CONSENT_TEXT } from './campaign.constant';
+import { CAMPAIGN_UNAVAILABLE_MESSAGE, COUPON_PROBE_ITEM, BOOKING_ORDER_KIND, DEFAULT_CAMPAIGN_NAME, DEFAULT_LEAD_TAG, INVALID_COUPON_MESSAGE, LEAD_CONSENT_TEXT, OFFER_ORDER_KIND, OFFER_FALLBACK_NAME } from './campaign.constant';
 import { toLocalDates, toModuleWindow } from './campaignWindow';
+import type { OfferMatch } from './offerDecision';
 
 // What the site and the booking know about a campaign: the percent offer of the company, with dates as inclusive local days.
 export type SiteCampaign = {
@@ -70,6 +75,8 @@ function toPackView(campaign: Campaign, timezone: string): PackCampaignView {
 export type BookingCouponTarget = { readonly couponCode: string | null; readonly campaignId?: string | undefined };
 
 export type BookingCouponParams = {
+  // Where the use is counted: the booking itself (default) or, for an automatic offer stacked with a typed coupon, its own order so both can live on one reservation.
+  readonly orderKind?: string | undefined;
   readonly tenantId: string;
   readonly coupon: BookingCouponTarget;
   readonly reservationId: string;
@@ -78,8 +85,8 @@ export type BookingCouponParams = {
   readonly customerRef: string;
 };
 
-function bookingOrderRef(reservationId: string): { readonly kind: string; readonly id: string } {
-  return { kind: BOOKING_ORDER_KIND, id: reservationId };
+function bookingOrderRef(reservationId: string, kind: string = BOOKING_ORDER_KIND): { readonly kind: string; readonly id: string } {
+  return { kind, id: reservationId };
 }
 
 function bookingCouponTarget(coupon: BookingCouponTarget): { readonly code?: string; readonly campaignId?: string } {
@@ -100,7 +107,8 @@ function toValidationError(error: unknown): unknown {
 
 // The app's view of the coupon module: the site and the booking keep their percent-and-dates vocabulary, the module keeps the data.
 export class CampaignSiteService {
-  constructor(private readonly coupons: CouponModule) {}
+  // `database` only serves the Reservada-only offer settings; without it every offer reads as not stacking.
+  constructor(private readonly coupons: CouponModule, private readonly database?: Database) {}
 
   // The campaign the site banner shows: open, a percent offer, preferring the one that collects contacts; undefined while none is open.
   async findPublic(params: { readonly tenantId: string; readonly timezone: string }): Promise<SiteCampaign | undefined> {
@@ -139,15 +147,37 @@ export class CampaignSiteService {
   async redeemForBooking(params: BookingCouponParams): Promise<{ readonly discountedPriceCents: number | null }> {
     if (params.priceCents === null) return { discountedPriceCents: null };
     const { redemption } = await this.coupons.useCases.redeemCoupon.execute({
-      companyId: params.tenantId, ...bookingCouponTarget(params.coupon), orderRef: bookingOrderRef(params.reservationId),
+      companyId: params.tenantId, ...bookingCouponTarget(params.coupon), orderRef: bookingOrderRef(params.reservationId, params.orderKind),
       items: [bookingItem(params)], customerRef: params.customerRef,
     }).catch((error: unknown) => { throw toInvalidCouponError(error); });
     return { discountedPriceCents: params.priceCents - redemption.discountCents };
   }
 
-  // Idempotent: a request that never redeemed, or was already released, answers the same.
+  // Idempotent: a request that never redeemed, or was already released, answers the same. Gives back the coupon use and the automatic offer use alike.
   async releaseBooking(params: { readonly tenantId: string; readonly reservationId: string }): Promise<void> {
-    await this.coupons.useCases.releaseRedemption.execute({ companyId: params.tenantId, orderRef: bookingOrderRef(params.reservationId) });
+    for (const kind of [BOOKING_ORDER_KIND, OFFER_ORDER_KIND]) {
+      await this.coupons.useCases.releaseRedemption.execute({ companyId: params.tenantId, orderRef: bookingOrderRef(params.reservationId, kind) });
+    }
+  }
+
+  // The best open automatic offer for this package and price, by the module's own eligibility (window, package scope, limits, minimum subtotal, cap).
+  // Read-only: the use is only counted when the booking redeems it.
+  async findOffer(params: { readonly tenantId: string; readonly packageId: string; readonly priceCents: number; readonly at?: Date | undefined }): Promise<OfferMatch | undefined> {
+    const found = await this.coupons.useCases.findAutomatic.execute({
+      companyId: params.tenantId, items: [bookingItem({ packageId: params.packageId, priceCents: params.priceCents })], ...(params.at ? { at: params.at } : {}),
+    });
+    if (!found || found.validation.discountCents <= 0) return undefined;
+    return {
+      campaignId: found.campaign.id, name: found.campaign.title || OFFER_FALLBACK_NAME, discountCents: found.validation.discountCents,
+      stacksWithCoupon: await this.readStacksWithCoupon({ tenantId: params.tenantId, campaignId: found.campaign.id }),
+    };
+  }
+
+  private async readStacksWithCoupon(params: { readonly tenantId: string; readonly campaignId: string }): Promise<boolean> {
+    if (!this.database) return false;
+    const [row] = await this.database.select({ stacksWithCoupon: campaignOfferSettings.stacksWithCoupon }).from(campaignOfferSettings)
+      .where(and(eq(campaignOfferSettings.tenantId, params.tenantId), eq(campaignOfferSettings.campaignId, params.campaignId)));
+    return row?.stacksWithCoupon ?? false;
   }
 
   // The estimate after an edit, from the module's own rules (cap, minimum subtotal). Null when the module does not price it (e.g. its own use already filled the limit).

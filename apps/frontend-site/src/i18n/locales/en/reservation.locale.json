@@ -4,7 +4,9 @@
   },
   "packageSummary": {
     "estimate": "Estimate [[total]]{option}, our team confirms the final amount",
-    "estimateWithDiscount": "Estimate [[total]]{option}, with {percent}% off [[discounted]], our team confirms the final amount"
+    "estimateWithDiscount": "Estimate{option}: from [[total]] to [[discounted]] ({label}), our team confirms the final amount",
+    "byOffer": "offer {name}",
+    "byCoupon": "coupon {code}"
   },
   "common": {
     "close": "Close",

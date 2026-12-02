@@ -31,6 +31,13 @@ export type QuoteCoupon = {
   readonly message: string | null;
 };
 
+// The automatic offer applied to the quote. `id` is internal: the public route never returns it.
+export type QuoteOffer = {
+  readonly id: string;
+  readonly name: string;
+  readonly discountCents: number;
+};
+
 export type PricedStayQuote = {
   readonly status: typeof QUOTE_STATUS.PRICED;
   readonly packageId: string;
@@ -41,8 +48,12 @@ export type PricedStayQuote = {
   readonly partyLines: readonly PriceLine[];
   readonly optionKey: string | null;
   readonly optionLabel: string | null;
+  // The price before any discount (same figure as `listPriceCents`, kept for callers that read `subtotalCents`).
   readonly subtotalCents: number;
+  readonly listPriceCents: number;
+  readonly offer: QuoteOffer | null;
   readonly coupon: QuoteCoupon | null;
+  // Offer plus coupon: `totalCents` is `listPriceCents` minus this, never below zero.
   readonly discountCents: number;
   readonly totalCents: number;
   readonly depositPercent: number;

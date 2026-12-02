@@ -11,6 +11,7 @@ import { daysBetweenIso } from '@/shared/time/holidays';
 
 import { COUPON_CHECK_RATE_LIMIT, QUOTE_COUPON_STATUS, QUOTE_MESSAGE_CHECK_OUT, QUOTE_RATE_LIMIT, QUOTE_STATUS, QUOTE_TAG } from './quote.constant';
 import type { QuoteService } from './quoteStay.service';
+import type { StayQuote } from './quoteStay.types';
 
 const MAXIMUM_PARTY_MEMBERS = 40;
 const MAXIMUM_YEAR = 2100;
@@ -42,14 +43,21 @@ const quoteResponseSchema = z.discriminatedUnion('status', [
   z.object({
     status: z.literal(QUOTE_STATUS.PRICED), packageId: z.string(), checkIn: z.string(), checkOut: z.string().nullable(),
     nights: z.array(nightSchema), partyLines: z.array(z.object({ label: z.string(), cents: z.number().int() })), optionKey: z.string().nullable(), optionLabel: z.string().nullable(),
-    subtotalCents: z.number().int(),
-    coupon: z.object({ code: z.string(), status: z.enum([QUOTE_COUPON_STATUS.APPLIED, QUOTE_COUPON_STATUS.INVALID]), discountPercent: z.number().nullable(), discountCents: z.number().int(), message: z.string().nullable() }).nullable(),
+    subtotalCents: z.number().int(), listPriceCents: z.number().int(),
+    // Only the name and the discount: which campaign it is stays inside.
+    offer: z.object({ name: z.string(), discountCents: z.number().int() }).nullable(),
+    coupon: z.object({ code: z.string(), status: z.enum([QUOTE_COUPON_STATUS.APPLIED, QUOTE_COUPON_STATUS.INVALID, QUOTE_COUPON_STATUS.SUPERSEDED]), discountPercent: z.number().nullable(), discountCents: z.number().int(), message: z.string().nullable() }).nullable(),
     discountCents: z.number().int(), totalCents: z.number().int(), isPrepaidBookingEnabled: z.boolean(), depositPercent: z.number(), depositCents: z.number().int(), balanceCents: z.number().int(),
     balanceDueOn: z.string().nullable(), isFullPaymentDue: z.boolean(), paymentMethods: z.array(z.enum([PAYMENT_METHOD.PIX, PAYMENT_METHOD.CARD, PAYMENT_METHOD.BOLETO])),
     holdExpiresAt: z.string().nullable(), boletoHoldExpiresAt: z.string().nullable(), reasons: z.array(z.string()),
   }),
   z.object({ status: z.literal(QUOTE_STATUS.ON_REQUEST), packageId: z.string(), checkIn: z.string(), checkOut: z.string().nullable(), reasons: z.array(z.string()) }),
 ]);
+
+function toPublicQuote(quote: StayQuote): unknown {
+  if (quote.status !== QUOTE_STATUS.PRICED || quote.offer === null) return quote;
+  return { ...quote, offer: { name: quote.offer.name, discountCents: quote.offer.discountCents } };
+}
 
 export function buildQuotesRoutes(dependencies: { readonly quotes: Pick<QuoteService, 'quoteStay'>; readonly tenantsService: TenantsService }): RouteDefinition[] {
   const { quotes, tenantsService } = dependencies;
@@ -61,7 +69,8 @@ export function buildQuotesRoutes(dependencies: { readonly quotes: Pick<QuoteSer
         quoteLimiter.consume(context.ip);
         if (context.body.couponCode) couponLimiter.consume(context.ip);
         const tenant = await tenantsService.findBySlug(context.params['slug'] ?? '');
-        return { data: await quotes.quoteStay({ tenantId: tenant.id, channel: QUOTE_CHANNEL.SITE, ...context.body }) };
+        const quote = await quotes.quoteStay({ tenantId: tenant.id, channel: QUOTE_CHANNEL.SITE, ...context.body });
+        return { data: toPublicQuote(quote) };
       },
     }),
   ];

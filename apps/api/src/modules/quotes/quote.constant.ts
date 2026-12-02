@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 export const QUOTE_TAG = 'Cotação';
 export const QUOTE_STATUS = { PRICED: 'priced', ON_REQUEST: 'on_request' } as const;
-export const QUOTE_COUPON_STATUS = { APPLIED: 'applied', INVALID: 'invalid' } as const;
+export const QUOTE_COUPON_STATUS = { APPLIED: 'applied', INVALID: 'invalid', SUPERSEDED: 'superseded' } as const;
 
 export const QUOTE_MESSAGE = {
   PAST_CHECK_IN: 'Escolha uma data de hoje em diante',

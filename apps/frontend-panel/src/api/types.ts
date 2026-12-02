@@ -62,7 +62,11 @@ export type BillingCompany = {
   address: { postalCode: string; street: string; streetNumber: string; complement: string; district: string; city: string; state: string } | null;
 };
 export type PaymentMethod = 'pix' | 'card' | 'boleto';
-export type ReservationHold = { expiresAt: string | null; paymentMethod: PaymentMethod; totalCents: number; depositCents: number; balanceCents: number; balanceDueOn: string | null };
+// `listPriceCents`, `offer` and `couponDiscountCents` are the discounts the quote applied when the hold was placed (null when the hold came from a request that already had its price).
+export type ReservationHold = {
+  expiresAt: string | null; paymentMethod: PaymentMethod; totalCents: number; depositCents: number; balanceCents: number; balanceDueOn: string | null;
+  listPriceCents: number | null; offer: { name: string; discountCents: number } | null; couponDiscountCents: number | null;
+};
 export type Reservation = Omit<ReservationInput, 'kind'> & {
   kind: ReservationKind;
   guests: number;

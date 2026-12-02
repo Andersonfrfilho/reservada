@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { NIGHT_PRICE_REASON, type NightPriceLine } from '@/shared/booking/holidayPricing';
+import { formatMoney } from '@/shared/text/formatters';
 import { formatIsoDateBr } from '@/shared/time/dates';
 
 import { QUOTE_MESSAGE } from './quote.constant';
@@ -24,4 +25,16 @@ export function describePaymentReasons(params: { readonly isFullPaymentDue: bool
     ...(params.isFullPaymentDue ? [QUOTE_MESSAGE.FULL_PAYMENT_DUE] : []),
     ...(params.hasBoleto ? [] : [QUOTE_MESSAGE.NO_BOLETO]),
   ];
+}
+
+export function describeOfferReason(params: { readonly name: string; readonly discountCents: number }): string {
+  return `Oferta ${params.name}: desconto de ${formatMoney(params.discountCents)}.`;
+}
+
+export function describeCouponBeatsOfferReason(params: { readonly couponCode: string; readonly offerName: string }): string {
+  return `O cupom ${params.couponCode} dá um desconto maior que a oferta ${params.offerName}: vale o cupom.`;
+}
+
+export function describeOfferBeatsCouponReason(params: { readonly couponCode: string; readonly offerName: string }): string {
+  return `A oferta ${params.offerName} dá um desconto maior que o cupom ${params.couponCode}: vale a oferta (os dois não somam).`;
 }

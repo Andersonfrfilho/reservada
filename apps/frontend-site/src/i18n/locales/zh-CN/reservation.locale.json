@@ -4,7 +4,9 @@
   },
   "packageSummary": {
     "estimate": "预估 [[total]]{option}，最终金额由团队确认",
-    "estimateWithDiscount": "预估 [[total]]{option}，享 {percent}% 折扣后 [[discounted]]，最终金额由团队确认"
+    "estimateWithDiscount": "预估{option}：原价 [[total]]，现价 [[discounted]]（{label}），最终金额由团队确认",
+    "byOffer": "优惠 {name}",
+    "byCoupon": "优惠码 {code}"
   },
   "common": {
     "close": "关闭",

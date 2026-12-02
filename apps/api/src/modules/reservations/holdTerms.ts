@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 
 import type { DatabaseExecutor } from '@/infra/database/connection';
+import { QUOTE_COUPON_STATUS } from '@/modules/quotes/quote.constant';
 import type { PricedStayQuote } from '@/modules/quotes/quoteStay.types';
 import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
 import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
@@ -24,7 +25,9 @@ export function buildTerms(params: { readonly quote: PricedStayQuote; readonly p
   if (deadline === null) throw new ValidationError(PAYMENT_METHOD_UNAVAILABLE, { field: 'paymentMethod' });
   return {
     holdExpiresAt: new Date(deadline), paymentTotalCents: quote.totalCents, depositCents: quote.depositCents, balanceCents: quote.balanceCents,
-    balanceDueOn: quote.balanceDueOn, paymentMethod,
+    balanceDueOn: quote.balanceDueOn, paymentMethod, listPriceCents: quote.listPriceCents,
+    offer: quote.offer === null ? null : { campaignId: quote.offer.id, name: quote.offer.name, discountCents: quote.offer.discountCents },
+    isCouponSuperseded: quote.coupon?.status === QUOTE_COUPON_STATUS.SUPERSEDED,
   };
 }
 

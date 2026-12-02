@@ -24,7 +24,7 @@ const DAY_MILLISECONDS = 86_400_000;
 const WEEKDAY_PRICING = { mode: 'weekday', weekdayPrices: [{ weekdays: [0, 1, 2, 3, 4], priceCents: 100_000 }, { weekdays: [5, 6], priceCents: 200_000 }] };
 const TOTAL_CENTS = 200_000;
 
-type HoldBody = { code: string; status: string; hold: null | { expiresAt: string; paymentMethod: string; totalCents: number; depositCents: number; balanceCents: number; balanceDueOn: string | null } };
+type HoldBody = { code: string; status: string; hold: null | { expiresAt: string; paymentMethod: string; totalCents: number; depositCents: number; balanceCents: number; balanceDueOn: string | null; listPriceCents: number | null; offer: { name: string; discountCents: number } | null; couponDiscountCents: number | null } };
 type HistoryEntry = { action: string; actorName: string | null; metadata: { from?: string; to?: string; origin?: string; changes?: { field: string; from?: unknown; to?: unknown }[]; hold?: { totalCents: number } } };
 
 let current = START;
@@ -107,7 +107,7 @@ describe('site channel', () => {
     expect(response.status).toBe(201);
     const body = dataOf<HoldBody>(response.body);
     expect(body.status).toBe('awaiting_payment');
-    expect(body.hold).toEqual({ expiresAt: '2030-06-16T15:00:00.000Z', paymentMethod: 'pix', totalCents: TOTAL_CENTS, depositCents: 100_000, balanceCents: 100_000, balanceDueOn: '2030-07-29' });
+    expect(body.hold).toEqual({ expiresAt: '2030-06-16T15:00:00.000Z', paymentMethod: 'pix', totalCents: TOTAL_CENTS, depositCents: 100_000, balanceCents: 100_000, balanceDueOn: '2030-07-29', listPriceCents: TOTAL_CENTS, offer: null, couponDiscountCents: null });
     const [row] = await database.select().from(reservations).where(eq(reservations.code, body.code));
     expect(row).toMatchObject({ status: 'awaiting_payment', channel: 'site', paymentTotalCents: TOTAL_CENTS, estimatedPriceCents: TOTAL_CENTS });
     expect(row?.holdExpiresAt?.toISOString()).toBe('2030-06-16T15:00:00.000Z');

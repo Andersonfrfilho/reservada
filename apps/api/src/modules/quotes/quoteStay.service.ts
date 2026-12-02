@@ -2,6 +2,7 @@
 import type { Database } from '@/infra/database/connection';
 import { INVALID_COUPON_MESSAGE } from '@/modules/campaigns/campaign.constant';
 import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
+import { decideDiscounts, DISCOUNT_WINNER, type OfferMatch } from '@/modules/campaigns/offerDecision';
 import type { PackagesService } from '@/modules/catalog/packages.service';
 import type { HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
 import { preparePackageBooking } from '@/modules/reservations/reservationPackageRules';
@@ -15,8 +16,8 @@ import { ValidationError } from '@/shared/errors/AppError';
 import { BUSINESS_TIME_ZONE, readLocalClock } from '@/shared/time/dates';
 
 import { BOLETO_ASSUMED_DUE_DAYS, QUOTE_COUPON_STATUS, QUOTE_MESSAGE, QUOTE_MESSAGE_CHECK_OUT, QUOTE_STATUS } from './quote.constant';
-import { describeNightReasons, describePaymentReasons } from './quoteReasons';
-import type { QuoteCoupon, QuoteStayParams, StayQuote } from './quoteStay.types';
+import { describeCouponBeatsOfferReason, describeNightReasons, describeOfferBeatsCouponReason, describeOfferReason, describePaymentReasons } from './quoteReasons';
+import type { QuoteCoupon, QuoteOffer, QuoteStayParams, StayQuote } from './quoteStay.types';
 
 type QuoteServiceDependencies = {
   readonly database: Database;
@@ -24,9 +25,11 @@ type QuoteServiceDependencies = {
   readonly tenantsService: Pick<TenantsService, 'getSiteSettings'>;
   readonly holidayCalendars: Pick<HolidayCalendarProvider, 'calendarForRange'>;
   // Absent (no coupon module), a typed code is reported as unavailable.
-  readonly campaigns?: Pick<CampaignSiteService, 'resolveCoupon' | 'estimateBooking'> | undefined;
+  readonly campaigns?: Pick<CampaignSiteService, 'resolveCoupon' | 'estimateBooking' | 'findOffer'> | undefined;
   readonly now?: (() => Date) | undefined;
 };
+
+type AppliedDiscounts = { readonly offer: QuoteOffer | null; readonly coupon: QuoteCoupon | null; readonly discountCents: number; readonly reasons: readonly string[] };
 
 function fixedPricing(totalCents: number): StayPricing {
   return { subtotalCents: totalCents, nights: [], partyLines: [], optionKey: null, optionLabel: null };
@@ -54,8 +57,10 @@ export class QuoteService {
     });
     const pricing = params.fixedTotalCents === undefined ? prepared.pricing : fixedPricing(params.fixedTotalCents);
     if (!pricing) return { status: QUOTE_STATUS.ON_REQUEST, packageId: item.id, checkIn: prepared.checkIn, checkOut: prepared.checkOut, reasons: [QUOTE_MESSAGE.ON_REQUEST] };
-    const coupon = params.fixedTotalCents === undefined ? await this.checkCoupon({ params, subtotalCents: pricing.subtotalCents }) : null;
-    const totalCents = pricing.subtotalCents - (coupon?.discountCents ?? 0);
+    const listPriceCents = pricing.subtotalCents;
+    const discounts = params.fixedTotalCents === undefined ? await this.applyDiscounts({ params, listPriceCents, now }) : { offer: null, coupon: null, discountCents: 0, reasons: [] };
+    const { offer, coupon } = discounts;
+    const totalCents = listPriceCents - discounts.discountCents;
     const rules = resolveBookingRules((await tenantsService.getSiteSettings(params.tenantId)).bookingRules);
     const terms = buildPaymentTerms({ totalCents, rules, depositPercentOverride: prepared.depositPercent, checkIn: prepared.checkIn, today, now, channel: params.channel });
     const hasBoleto = terms.paymentMethods.includes(PAYMENT_METHOD.BOLETO);
@@ -63,9 +68,9 @@ export class QuoteService {
     return {
       status: QUOTE_STATUS.PRICED, packageId: item.id, checkIn: prepared.checkIn, checkOut: prepared.checkOut,
       nights: pricing.nights, partyLines: pricing.partyLines, optionKey: pricing.optionKey, optionLabel: pricing.optionLabel,
-      subtotalCents: pricing.subtotalCents, coupon, discountCents: coupon?.discountCents ?? 0, totalCents, ...terms, boletoHoldExpiresAt: boletoHold,
+      subtotalCents: listPriceCents, listPriceCents, offer, coupon, discountCents: discounts.discountCents, totalCents, ...terms, boletoHoldExpiresAt: boletoHold,
       reasons: [
-        ...describeNightReasons(pricing.nights), ...(coupon?.message ? [coupon.message] : []),
+        ...describeNightReasons(pricing.nights), ...discounts.reasons,
         ...(terms.isPrepaidBookingEnabled ? describePaymentReasons({ isFullPaymentDue: terms.isFullPaymentDue, hasBoleto }) : []),
       ],
     };
@@ -75,6 +80,30 @@ export class QuoteService {
     const dueOn = shiftIsoDate(params.today, BOLETO_ASSUMED_DUE_DAYS);
     const calendar = await this.dependencies.holidayCalendars.calendarForRange({ tenantId: params.tenantId, from: params.today, to: dueOn });
     return boletoHoldExpiresAt({ dueOn, extraBusinessDays: params.extraBusinessDays, calendar });
+  }
+
+  // The automatic offer and the typed coupon over the list price: the module's own rules say what each is worth, the offer's setting says whether they add up.
+  // Nothing is redeemed here (a use is counted when the booking is made).
+  private async applyDiscounts(params: { readonly params: QuoteStayParams; readonly listPriceCents: number; readonly now: Date }): Promise<AppliedDiscounts> {
+    const { listPriceCents } = params;
+    const found = await this.dependencies.campaigns?.findOffer({ tenantId: params.params.tenantId, packageId: params.params.packageId, priceCents: listPriceCents, at: params.now });
+    const candidate: OfferMatch | null = found ?? null;
+    const couponBase = candidate?.stacksWithCoupon ? listPriceCents - candidate.discountCents : listPriceCents;
+    const checked = await this.checkCoupon({ params: params.params, subtotalCents: couponBase });
+    const decision = decideDiscounts({ listPriceCents, offer: candidate, couponDiscountCents: checked?.status === QUOTE_COUPON_STATUS.APPLIED ? checked.discountCents : null });
+    const hasOffer = decision.winner === DISCOUNT_WINNER.OFFER || decision.winner === DISCOUNT_WINNER.BOTH;
+    const offer = hasOffer && candidate ? { id: candidate.campaignId, name: candidate.name, discountCents: decision.offerDiscountCents } : null;
+    const reasons = [...(offer ? [describeOfferReason(offer)] : [])];
+    let coupon = checked;
+    if (checked && decision.isCouponSuperseded && candidate) {
+      const message = describeOfferBeatsCouponReason({ couponCode: checked.code, offerName: candidate.name });
+      coupon = { ...checked, status: QUOTE_COUPON_STATUS.SUPERSEDED, discountCents: 0, message };
+    } else if (checked?.status === QUOTE_COUPON_STATUS.APPLIED && candidate && decision.winner === DISCOUNT_WINNER.COUPON) {
+      reasons.push(describeCouponBeatsOfferReason({ couponCode: checked.code, offerName: candidate.name }));
+    }
+    if (coupon && decision.winner === DISCOUNT_WINNER.BOTH) coupon = { ...coupon, discountCents: decision.couponDiscountCents };
+    if (coupon?.message) reasons.push(coupon.message);
+    return { offer, coupon, discountCents: decision.offerDiscountCents + decision.couponDiscountCents, reasons };
   }
 
   // A typed code that does not hold is reported on the quote (the price stays without it); redeeming happens when the reservation is made.

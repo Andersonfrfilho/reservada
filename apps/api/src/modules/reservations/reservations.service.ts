@@ -14,7 +14,7 @@ import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
-import { NotFoundError, ReservationDatesUnavailableError, ValidationError } from '@/shared/errors/AppError';
+import { NotFoundError, PriceChangedMeanwhileError, ReservationDatesUnavailableError, ValidationError } from '@/shared/errors/AppError';
 import { canonicalPhoneSql, formatPhone } from '@/shared/text/formatters';
 import { anyOf, buildOrderBy, type SortDirection } from '@/shared/http/listQuery';
 import { buildSearchCondition } from '@/shared/text/searchFilter';
@@ -29,9 +29,11 @@ import type { HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar
 import { MAXIMUM_STAY_NIGHTS } from '@/shared/booking/stayPricing';
 import { CouponAlreadyUsedByPersonError, hasPersonUsedCoupon, withCouponLock } from '@/modules/campaigns/couponPersonUse';
 import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
+import { OFFER_ORDER_KIND } from '@/modules/campaigns/campaign.constant';
 import { listAddonsByReservation, replaceReservationAddons } from './reservationAddons.queries';
 import { resolveAddonChange, resolveChosenAddons } from './reservationAddons.rules';
 import { preparePackageBooking } from './reservationPackageRules';
+import { discountColumns, redeemQuotedOffer, type AppliedOffer } from './reservationOffers';
 import type { CompanionView } from './reservationCompanion.types';
 import { countCompanionsByReservation, listCompanionRows, listCompanionViews, listMaskedDocumentsByReservation, syncChildAges } from './reservationCompanions.queries';
 import { slotOfPosition } from './reservationCompanion.types';
@@ -83,6 +85,11 @@ export type ListReservationsParams = {
   readonly perPage: number;
 };
 
+type RedeemCouponParams = {
+  readonly tenantId: string; readonly input: ReservationInput; readonly requestType: string | undefined; readonly isHold: boolean;
+  readonly prepared: { readonly estimatedPriceCents: number | null }; readonly reservationId: string; readonly customerRef: string;
+  readonly guestAccountId: string | null | undefined; readonly executor: DatabaseExecutor;
+};
 type AppliedCoupon = { readonly couponCode: string | null; readonly discountPercent: number; readonly discountedPriceCents: number | null };
 
 function nightsOf(stay: { readonly checkIn: string; readonly checkOut: string | null }): number {
@@ -134,8 +141,12 @@ export class ReservationsService {
     const reservationId = randomUUID();
     const attributionId = await this.resolveAttributionId?.({ tenantId: params.tenantId, phone: contact.phone });
   const { coupon, row } = await withCouponLock({ database: this.database, tenantId: params.tenantId, transaction: params.executor, work: async () => {
-    const coupon = await this.redeemCoupon({ tenantId: params.tenantId, input, requestType: params.requestType, isHold: params.hold !== undefined, prepared, reservationId, customerRef: contact.phone, guestAccountId: params.guestAccountId, executor });
-    const discountedPriceCents = coupon?.discountedPriceCents ?? null;
+    const { coupon, offer } = await this.redeemDiscounts({ tenantId: params.tenantId, input, requestType: params.requestType, hold: params.hold, prepared, reservationId, customerRef: contact.phone, guestAccountId: params.guestAccountId, executor });
+    const discounts = discountColumns({ estimatedPriceCents: prepared.estimatedPriceCents, offer, couponDiscountedPriceCents: coupon?.discountedPriceCents, isHold: params.hold !== undefined });
+    if (params.hold && (discounts.discountedPriceCents ?? prepared.estimatedPriceCents) !== params.hold.paymentTotalCents) {
+      await this.campaigns?.releaseBooking({ tenantId: params.tenantId, reservationId });
+      throw new PriceChangedMeanwhileError();
+    }
     const row = await insertWithUniqueCode({
       prefix: RESERVATION_CODE_PREFIX,
       insert: (code) => executor.transaction(async (savepoint) => {
@@ -148,7 +159,7 @@ export class ReservationsService {
           offersConsentAt: params.channel === 'site' && input.offersConsent === true ? new Date() : null,
           reservedTime: input.reservedTime ?? null, notes: input.notes.trim(),
           priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
-          couponCode: coupon?.couponCode ?? null, couponDiscountPercent: coupon?.discountPercent ?? null, discountedPriceCents,
+          couponCode: coupon?.couponCode ?? null, couponDiscountPercent: coupon?.discountPercent ?? null, ...discounts,
           attributionId: attributionId ?? null, createdByStaffId: params.createdByStaffId ?? null, ...billingColumns(input.billing), ...(params.hold ? holdColumns(params.hold) : {}),
         }).returning();
         if (!inserted) throw new NotFoundError('Reserva');
@@ -157,7 +168,7 @@ export class ReservationsService {
         return inserted;
       }),
     }).catch(async (error: unknown) => {
-      if (coupon) await this.campaigns?.releaseBooking({ tenantId: params.tenantId, reservationId });
+      if (coupon || offer) await this.campaigns?.releaseBooking({ tenantId: params.tenantId, reservationId });
       throw error;
     });
     return { coupon, row };
@@ -175,13 +186,32 @@ export class ReservationsService {
     return view;
   }
 
+  // A hold redeems exactly what its quote applied: the automatic offer (its own order) and the typed coupon over the price after the offer, unless the offer beat the coupon.
+  // Any other request keeps the one discount of the booking (the typed coupon, or the automatic campaign when none was typed).
+  private async redeemDiscounts(params: Omit<RedeemCouponParams, 'isHold'> & { readonly hold: ReservationHoldTerms | undefined }): Promise<{ readonly coupon: AppliedCoupon | undefined; readonly offer: AppliedOffer | undefined }> {
+    const { campaigns } = this;
+    const quoted = params.hold?.offer ?? null;
+    if (!campaigns || quoted === null) {
+      const isSuperseded = params.hold?.isCouponSuperseded === true;
+      return { coupon: isSuperseded ? undefined : await this.redeemCoupon({ ...params, isHold: params.hold !== undefined }), offer: undefined };
+    }
+    const offer = await redeemQuotedOffer({
+      campaigns, tenantId: params.tenantId, offer: quoted, reservationId: params.reservationId, packageId: params.input.packageId,
+      priceCents: params.prepared.estimatedPriceCents, customerRef: params.customerRef,
+    });
+    try {
+      const afterOffer = { estimatedPriceCents: params.prepared.estimatedPriceCents === null ? null : params.prepared.estimatedPriceCents - offer.discountCents };
+      const coupon = params.hold?.isCouponSuperseded === true ? undefined : await this.redeemCoupon({ ...params, prepared: afterOffer, isHold: true });
+      return { coupon, offer };
+    } catch (error) {
+      await campaigns.releaseBooking({ tenantId: params.tenantId, reservationId: params.reservationId });
+      throw error;
+    }
+  }
+
   // The percent comes from the campaign, never from the form; an invalid typed coupon refuses the request (400) before anything is stored.
   // An automatic offer the module cannot redeem any more (limit reached) simply does not apply; a hold is priced by the quote, which only knows typed codes.
-  private async redeemCoupon(params: {
-    readonly tenantId: string; readonly input: ReservationInput; readonly requestType: string | undefined; readonly isHold: boolean;
-    readonly prepared: { readonly estimatedPriceCents: number | null }; readonly reservationId: string; readonly customerRef: string;
-    readonly guestAccountId: string | null | undefined; readonly executor: DatabaseExecutor;
-  }): Promise<AppliedCoupon | undefined> {
+  private async redeemCoupon(params: RedeemCouponParams): Promise<AppliedCoupon | undefined> {
     const { campaigns } = this;
     if (!campaigns) return undefined;
     const isTyped = Boolean(params.input.couponCode);
@@ -210,7 +240,8 @@ export class ReservationsService {
   private async syncCouponWithStatus(params: { readonly tenantId: string; readonly before: ReservationRow; readonly after: ReservationRow }): Promise<void> {
     const { campaigns } = this;
     const { before, after } = params;
-    if (!campaigns || after.couponDiscountPercent === null) return;
+    const hasOffer = after.offerCampaignId !== null;
+    if (!campaigns || (after.couponDiscountPercent === null && !hasOffer)) return;
     const wasClosed = CLOSED_STATUSES.has(before.status);
     const isClosed = CLOSED_STATUSES.has(after.status);
     if (isClosed && !wasClosed) {
@@ -218,11 +249,20 @@ export class ReservationsService {
       return;
     }
     if (!wasClosed || isClosed) return;
+    const warn = (error: unknown) => logger.warn('reopened reservation kept without its coupon use', { reservationId: after.id, error: describeError(error) });
+    if (hasOffer && after.offerCampaignId !== null) {
+      await campaigns.redeemForBooking({
+        tenantId: params.tenantId, coupon: { couponCode: null, campaignId: after.offerCampaignId }, orderKind: OFFER_ORDER_KIND, reservationId: after.id, packageId: after.packageId,
+        priceCents: after.listPriceCents, customerRef: after.guestPhone,
+      }).catch(warn);
+    }
+    if (after.couponDiscountPercent === null) return;
     const coupon = after.couponCode ? { couponCode: after.couponCode } : await campaigns.findAutomatic({ tenantId: params.tenantId });
     if (!coupon) return;
+    const listPriceCents = after.listPriceCents ?? after.estimatedPriceCents;
     await campaigns.redeemForBooking({
-      tenantId: params.tenantId, coupon, reservationId: after.id, packageId: after.packageId, priceCents: after.estimatedPriceCents, customerRef: after.guestPhone,
-    }).catch((error: unknown) => logger.warn('reopened reservation kept without its coupon use', { reservationId: after.id, error: describeError(error) }));
+      tenantId: params.tenantId, coupon, reservationId: after.id, packageId: after.packageId, priceCents: listPriceCents === null ? null : listPriceCents - (after.offerDiscountCents ?? 0), customerRef: after.guestPhone,
+    }).catch(warn);
   }
 
   // The estimate after an edit: the module prices a coupon with a code; an automatic offer (no code) keeps the stored percent.

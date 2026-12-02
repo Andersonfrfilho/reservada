@@ -301,6 +301,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const rescheduleService = new ReservationRescheduleService(database, reservationsService, params.now);
   rescheduleService.jobScheduler = reservationJobs.scheduler;
   const placeHoldRef: { current: PlaceHoldService | undefined } = { current: undefined };
+  const quotesRef: { current: QuoteService | undefined } = { current: undefined };
   const guestsService = new GuestsService(database, reservationsService, environment.GUEST_IDENTITY_PEPPER ?? '');
   guestsService.onAccountCreated = (account) => customersSync.linkQuietly({ tenantId: account.tenantId, phone: account.phone, name: account.name, email: account.email ?? undefined });
   const siteBookingsService = new SiteBookingsService(database, reservationsService, advanceOrdersService, menuItemsService, contactsRepository);
@@ -329,7 +330,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       message: 'Um contato quer falar com uma pessoa.', link: PANEL_LINK.CONVERSATION(conversationId),
       dedupeKey: buildHandoffDedupeKey({ conversationId, occurredAt }),
     }),
-    services: { holidayCalendars, botSettings, welcomeSticker, mediaStore, onCall, campaigns: () => campaignsRef.current, placeHold: () => placeHoldRef.current,
+    services: { holidayCalendars, botSettings, welcomeSticker, mediaStore, onCall, campaigns: () => campaignsRef.current, placeHold: () => placeHoldRef.current, quotes: () => quotesRef.current,
       alertOnCall: async ({ tenantId, reservationCode, today }) => {
         await staffNotifier.notifyStaff({
           tenantId, category: STAFF_NOTIFICATION_CATEGORY.ON_CALL, title: 'Urgente: hóspede pediu a equipe fora do horário',
@@ -364,13 +365,14 @@ export function createApplication(params: CreateApplicationParams): Application 
   const mailJobs = new MailJobs(database, mail, params.now);
   const notificationRuntime = createNotificationRuntime({ database, module: notification, queue: deliveryQueue });
   const coupons = createReservadaCouponModule({ database, customers, customersSync, sendCouponMail: (couponMail) => mail.sendCouponMail(couponMail), now: params.now });
-  const campaigns = new CampaignSiteService(coupons);
+  const campaigns = new CampaignSiteService(coupons, database);
   campaignsRef.current = campaigns;
   const recipes = createReservadaRecipeModule({ database, catalog });
   reservationsService.campaigns = campaigns;
   reservationsService.holidayCalendars = holidayCalendars;
   const suggestions = new SuggestionRulesService(database, addonsService, campaigns);
   const quotes = new QuoteService({ database, packagesService, tenantsService, holidayCalendars, campaigns, now: params.now });
+  quotesRef.current = quotes;
   const placeHold = new PlaceHoldService({ database, reservationsService, quotes, tenantsService, scheduler: reservationJobs.scheduler, now: params.now });
   placeHoldRef.current = placeHold;
   const stayRules = new StayRulesService(database, packagesService, params.now);

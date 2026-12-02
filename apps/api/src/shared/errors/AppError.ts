@@ -86,6 +86,12 @@ export class ReservationChangedMeanwhileError extends DomainError {
   }
 }
 
+export class PriceChangedMeanwhileError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.PRICE_CHANGED_MEANWHILE, message: 'O valor mudou enquanto você reservava (uma oferta acabou ou mudou). Confira o novo valor e tente de novo.', status: 409 });
+  }
+}
+
 export class TenantHolidayDuplicateError extends DomainError {
   constructor() {
     super({ code: ERROR_CODES.TENANT_HOLIDAY_DUPLICATE, message: 'Já existe um feriado cadastrado nesta data', status: 409 });

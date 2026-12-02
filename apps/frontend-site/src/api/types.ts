@@ -292,10 +292,15 @@ export type CouponGrant = { readonly outcome: 'created' | 'already-registered'; 
 // What the site reads of `POST /quotes`: the price of a stay, computed by the server (the site never prices a stay itself).
 export type StayQuoteBody = {
   readonly packageId: string; readonly checkIn: string; readonly checkOut: string | null; readonly adults: number; readonly childrenAges: readonly number[];
-  readonly hasPet?: boolean | undefined; readonly priceOptionKey?: string | null | undefined;
+  readonly hasPet?: boolean | undefined; readonly priceOptionKey?: string | null | undefined; readonly couponCode?: string | undefined;
 };
+// `listPriceCents` is the price before any discount and `totalCents` what is paid; the offer carries only its name and discount.
 export type StayQuoteView =
-  | { readonly status: 'priced'; readonly subtotalCents: number; readonly optionLabel: string | null }
+  | {
+    readonly status: 'priced'; readonly subtotalCents: number; readonly listPriceCents: number; readonly totalCents: number; readonly optionLabel: string | null;
+    readonly offer: { readonly name: string; readonly discountCents: number } | null;
+    readonly coupon: { readonly code: string; readonly status: 'applied' | 'invalid' | 'superseded'; readonly discountCents: number; readonly message: string | null } | null;
+  }
   | { readonly status: 'on_request' };
 
 export type CouponCheck = { readonly couponCode: string; readonly discountPercent: number };

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { describeSchedule, estimatePrice, withAdjustmentLine, type PartyComposition } from '../../../../api/src/shared/booking/packageBookingRules';
 import { t } from '../../i18n/messages';
 import { tNodes } from '../../i18n/tNodes';
-import type { StayQuoteBody } from '../../api/types';
+import type { StayQuoteBody, StayQuoteView } from '../../api/types';
 import { useStayCalendar } from '../hooks/useStayCalendar';
 import { useStayQuote } from '../hooks/useStayQuote';
 import { resolveOfferStay } from '../stayCalendar';
@@ -14,14 +14,22 @@ import { Icon } from './Icon';
 import { Price } from './Price';
 import { PriceBreakdown } from './PriceBreakdown';
 
-type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly party?: PartyComposition | undefined; readonly childrenAges?: readonly number[] | undefined; readonly discountPercent?: number | undefined };
+type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly party?: PartyComposition | undefined; readonly childrenAges?: readonly number[] | undefined; readonly couponCode?: string | undefined };
+
+// The server's words for what lowered the price (the offer, the coupon, or both); empty when nothing did.
+function describeDiscountLabel(quote: Extract<StayQuoteView, { readonly status: 'priced' }>): string {
+  const byCoupon = quote.coupon?.status === 'applied' && quote.coupon.discountCents > 0 ? t('reservation.packageSummary.byCoupon', { code: quote.coupon.code }) : '';
+  const byOffer = quote.offer === null ? '' : t('reservation.packageSummary.byOffer', { name: quote.offer.name });
+  return [byOffer, byCoupon].filter((label) => label !== '').join(' + ');
+}
 
 // Times of the package and the estimate for the chosen dates/profile (spec 006); the team confirms the final value.
-export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, childrenAges, discountPercent }: PackageBookingSummaryProps): ReactNode {
+export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, childrenAges, couponCode }: PackageBookingSummaryProps): ReactNode {
   const calendar = useStayCalendar();
   const isComplete = offer !== undefined && checkIn !== '' && party !== undefined && childrenAges !== undefined && childrenAges.length === party.children;
   const quote = useStayQuote(isComplete ? ({
     packageId: offer.id, checkIn, checkOut: checkOut === '' ? null : checkOut, adults: party.adults, childrenAges, hasPet: party.hasPet === true, priceOptionKey: priceOptionKey === '' ? null : priceOptionKey,
+    ...(couponCode === undefined || couponCode === '' ? {} : { couponCode }),
   } satisfies StayQuoteBody) : undefined);
   const details = offer?.details;
   if (offer === undefined || details === undefined || offer.packageCategory === undefined) return null;
@@ -34,8 +42,8 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
     pricing, kind: offer.packageCategory, checkIn, checkOut: checkOut === '' ? null : checkOut, optionKey: priceOptionKey === '' ? null : priceOptionKey, party, translate: t, baseNights: details.booking.nights,
   });
   const estimate = quote?.status !== 'priced' ? undefined : {
-    totalCents: quote.subtotalCents, optionLabel: quote.optionLabel,
-    lines: itemized?.lines !== undefined && itemized.lines.length > 0 ? withAdjustmentLine({ lines: itemized.lines, totalCents: quote.subtotalCents, translate: t }) : undefined,
+    totalCents: quote.listPriceCents, finalCents: quote.totalCents, optionLabel: quote.optionLabel, discountLabel: describeDiscountLabel(quote),
+    lines: itemized?.lines !== undefined && itemized.lines.length > 0 ? withAdjustmentLine({ lines: itemized.lines, totalCents: quote.listPriceCents, translate: t }) : undefined,
   };
   if (schedule === '' && estimate === undefined) return null;
   return (
@@ -45,10 +53,10 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
         {schedule}
         {schedule !== '' && estimate !== undefined ? ' · ' : ''}
         {estimate === undefined ? null : <>
-          {tNodes(discountPercent === undefined ? 'reservation.packageSummary.estimate' : 'reservation.packageSummary.estimateWithDiscount', {
+          {tNodes(estimate.discountLabel === '' ? 'reservation.packageSummary.estimate' : 'reservation.packageSummary.estimateWithDiscount', {
             total: <strong><Price cents={estimate.totalCents} /></strong>,
-            discounted: <strong><Price cents={Math.round(estimate.totalCents * (100 - (discountPercent ?? 0)) / 100)} /></strong>,
-          }, { option: estimate.optionLabel === null ? '' : ` (${estimate.optionLabel})`, percent: discountPercent ?? 0 })}
+            discounted: <strong><Price cents={estimate.finalCents} /></strong>,
+          }, { option: estimate.optionLabel === null ? '' : ` (${estimate.optionLabel})`, label: estimate.discountLabel })}
           {estimate.lines !== undefined && estimate.lines.length > 0 ? <PriceBreakdown lines={estimate.lines} totalCents={estimate.totalCents} /> : null}</>}
       </span>
     </p>

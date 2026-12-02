@@ -79,6 +79,11 @@ export type ReservationHoldTerms = {
   readonly balanceCents: number;
   readonly balanceDueOn: string | null;
   readonly paymentMethod: PaymentMethod;
+  // The discounts the quote applied, so the hold redeems exactly them (the list price, the automatic offer, the coupon's share).
+  readonly listPriceCents: number;
+  readonly offer: { readonly campaignId: string; readonly name: string; readonly discountCents: number } | null;
+  // The quote kept the offer because it beat the typed coupon: the coupon is not redeemed.
+  readonly isCouponSuperseded: boolean;
 };
 
 export type ReservationHoldView = {
@@ -88,6 +93,10 @@ export type ReservationHoldView = {
   readonly depositCents: number;
   readonly balanceCents: number;
   readonly balanceDueOn: string | null;
+  // Same numbers the quote showed: list price, the offer (name and discount only) and the coupon's share.
+  readonly listPriceCents: number | null;
+  readonly offer: { readonly name: string; readonly discountCents: number } | null;
+  readonly couponDiscountCents: number | null;
 };
 
 export type ReservationView = {
@@ -224,5 +233,7 @@ function toHoldView(row: ReservationRow): ReservationHoldView | null {
   return {
     expiresAt: row.holdExpiresAt?.toISOString() ?? null, paymentMethod: row.paymentMethod as PaymentMethod, totalCents: row.paymentTotalCents,
     depositCents: row.depositCents, balanceCents: row.balanceCents, balanceDueOn: row.balanceDueOn,
+    listPriceCents: row.listPriceCents, couponDiscountCents: row.couponDiscountCents,
+    offer: row.offerName === null || row.offerDiscountCents === null ? null : { name: row.offerName, discountCents: row.offerDiscountCents },
   };
 }

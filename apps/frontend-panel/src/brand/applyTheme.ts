@@ -2,10 +2,8 @@
 export type RuntimeTheme = {
   readonly primaryColor: string | null;
   readonly accentColor: string | null;
-  readonly fonts: { readonly headingFamily: string; readonly bodyFamily: string; readonly stylesheetUrl: string | null } | null;
+  readonly fonts: { readonly headingFamily: string; readonly bodyFamily: string } | null;
 };
-
-const FONTS_LINK_ID = 'tenant-theme-fonts';
 
 // The company primary is the product's --teal-dark (buttons, links); the accent is --peach. The rest is derived, never a new hex.
 export function buildThemeVariables(theme: RuntimeTheme): Record<string, string> {
@@ -34,15 +32,6 @@ function buildThemeCss(theme: RuntimeTheme): string {
   return declarations.length === 0 ? '' : `:root, :root .showcase { ${declarations.join('; ')}; }`;
 }
 
-function upsertInHead<TElement extends HTMLElement>(params: { readonly id: string; readonly create: () => TElement }): TElement {
-  const existing = document.getElementById(params.id) as TElement | null;
-  if (existing) return existing;
-  const created = params.create();
-  created.id = params.id;
-  document.head.append(created);
-  return created;
-}
-
 // A constructed stylesheet is not an inline <style>, so the page's `style-src` (no 'unsafe-inline') lets it through.
 const themeSheet = new CSSStyleSheet();
 
@@ -55,9 +44,4 @@ function applyThemeSheet(css: string): void {
 export function applyTheme(theme: RuntimeTheme | undefined): void {
   const css = theme ? buildThemeCss(theme) : '';
   applyThemeSheet(css);
-  const stylesheetUrl = theme?.fonts?.stylesheetUrl ?? null;
-  const link = document.getElementById(FONTS_LINK_ID) as HTMLLinkElement | null;
-  if (!stylesheetUrl) { link?.remove(); return; }
-  const target = upsertInHead({ id: FONTS_LINK_ID, create: () => Object.assign(document.createElement('link'), { rel: 'stylesheet' }) });
-  if (target.href !== stylesheetUrl) target.href = stylesheetUrl;
 }

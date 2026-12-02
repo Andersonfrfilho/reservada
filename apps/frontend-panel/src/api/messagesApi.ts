@@ -8,10 +8,12 @@ export type MessageHistoryItem = {
   readonly id: string;
   readonly channel: 'email' | 'whatsapp';
   readonly targetMasked: string | null;
+  readonly templateKey: string;
   readonly templateLabel: string;
   readonly status: MessageStatus;
   readonly statusLabel: string;
   readonly reason: string | null;
+  readonly retry: { readonly nextAttempt: number; readonly maximumAttempts: number; readonly nextAttemptAt: string | null } | null;
   readonly createdAt: string;
   readonly isTestCapture: boolean;
   readonly capturedMailId: string | null;

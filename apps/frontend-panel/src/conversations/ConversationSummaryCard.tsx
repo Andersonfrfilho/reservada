@@ -5,14 +5,14 @@ import { ConversationContextPanel, type ConversationSummary } from '@adatechnolo
 import { Modal } from '@/ui/Modal';
 import { formatCents } from '@/lib/format';
 
-import { orderLines, toSummaryEntries, type SummaryField } from './conversationSummary';
+import { orderLines, orderLinesTotal, toSummaryEntries, type SummaryField } from './conversationSummary';
 
 const SUMMARY_LABELS = {
   title: 'Resumo coletado pelo robô',
-  empty: 'Ainda sem datas ou pessoas',
+  empty: 'O robô ainda não coletou dados',
   collapse: 'Recolher resumo',
   expand: 'Mostrar resumo',
-  notCollected: 'Ainda não informado',
+  notCollected: 'Não informado',
 } as const;
 
 type ConversationSummaryCardProps = {
@@ -22,13 +22,13 @@ type ConversationSummaryCardProps = {
 
 function OrderItemsList({ context }: { readonly context: Record<string, unknown> | undefined }): ReactNode {
   const lines = orderLines(context ?? {});
-  const total = lines.reduce((sum, line) => sum + line.priceCents * line.quantity, 0);
+  const total = orderLinesTotal(lines);
   return (
     <ul className="summary-items">
       {lines.map((line) => (
         <li key={line.name}>
           <span>{line.quantity}x {line.name}</span>
-          <strong>{formatCents(line.priceCents * line.quantity)}</strong>
+          <strong>{line.isSoldWithDish === true ? 'Acompanhamento' : formatCents(line.priceCents * line.quantity)}</strong>
         </li>
       ))}
       <li className="summary-items-total"><span>Total</span><strong>{formatCents(total)}</strong></li>
@@ -41,7 +41,7 @@ export function ConversationSummaryCard({ conversation, context }: ConversationS
   const entries = toSummaryEntries({ conversation, context, onSelect: setSelected });
   return (
     <>
-      <ConversationContextPanel entries={entries} labels={SUMMARY_LABELS} defaultOpen />
+      <ConversationContextPanel className="reservada-summary" density="compact" entries={entries} labels={SUMMARY_LABELS} defaultOpen />
       {selected ? (
         <Modal title={selected.label} onClose={() => setSelected(undefined)}>
           {selected.key === 'orderItems' ? <OrderItemsList context={context} /> : <p className="summary-full-text">{selected.value}</p>}

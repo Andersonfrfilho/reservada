@@ -1,6 +1,4 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { createHmac } from 'node:crypto';
-
 import { InvalidWebhookSignatureError as ModuleInvalidSignatureError, isPreviewContact, toPreviewContact } from '@adatechnology/meta-whatsapp-contracts';
 import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -19,13 +17,13 @@ import { normalizePhone } from '@/shared/text/formatters';
 
 import type { ConversationsService } from './conversations.service';
 import { conversationKeyOf } from './postgresInboundQueue';
-import { InvalidWebhookSignatureError, SimulatorDisabledError } from './whatsapp.errors';
+import { InvalidWebhookSignatureError } from './whatsapp.errors';
+import { deliverSimulatorInbound, type SimulatorCommand } from './simulatorIngress';
 import type { WhatsAppModule } from './whatsappModule';
 
 const logger = createLogger('whatsapp.webhook');
 const invalidSignatureLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
 const SIMULATOR_HISTORY_LIMIT = 200;
-const SIGNATURE_PREFIX = 'sha256=';
 
 export type WhatsAppRoutesDependencies = {
   readonly environment: Environment;
@@ -98,14 +96,15 @@ const simulatorCommandSchema = z.object({
 });
 
 // Zod marks an absent optional field as `undefined`; the SDK's command type wants it missing.
-function withoutUndefined<TCommand extends object>(command: TCommand): Parameters<WhatsAppModule['module']['webhook']['buildPreviewPayload']>[0] {
-  return Object.fromEntries(Object.entries(command).filter(([, value]) => value !== undefined)) as Parameters<WhatsAppModule['module']['webhook']['buildPreviewPayload']>[0];
+function withoutUndefined<TCommand extends object>(command: TCommand): SimulatorCommand {
+  return Object.fromEntries(Object.entries(command).filter(([, value]) => value !== undefined)) as SimulatorCommand;
 }
 
 function buildSimulatorRoutes(dependencies: WhatsAppRoutesDependencies): RouteDefinition[] {
   const { database, whatsapp, conversationsService } = dependencies;
   const permission = PERMISSION.SIMULATOR_USE;
-  const ensureEnabled = (): void => { if (!whatsapp.isSimulator) throw new SimulatorDisabledError(); };
+  // Production (or SIMULATOR_ENABLED=false): the routes do not exist, so a request is a plain 404.
+  if (!whatsapp.simulator) return [];
   const previewNumberOf = (raw: string): string => {
     if (isPreviewContact(raw)) return previewNumberSchema.parse(raw);
     const phone = normalizePhone(raw);
@@ -122,16 +121,11 @@ function buildSimulatorRoutes(dependencies: WhatsAppRoutesDependencies): RouteDe
       method: 'POST', path: '/v1/simulator/inbound', auth: ROUTE_AUTH.STAFF, permission, tag: 'Simulador', summary: 'Mensagem do cliente de teste (ponte do simulador)',
       bodySchema: simulatorCommandSchema,
       handler: async (context) => {
-        ensureEnabled();
         const { tenantId } = actorOf(context);
         const { command, profileName } = context.body;
         const whatsappNumber = command.from;
         await dependencies.ensureBotFlows(tenantId);
-        const payload = whatsapp.module.webhook.buildPreviewPayload(withoutUndefined(command), profileName ? { profileName } : undefined);
-        const rawBody = JSON.stringify(payload);
-        const signatureHeader = `${SIGNATURE_PREFIX}${createHmac('sha256', whatsapp.appSecret).update(rawBody).digest('hex')}`;
-        await whatsapp.module.webhook.receive.execute({ companyId: tenantId, rawBody, signatureHeader });
-        await whatsapp.worker.drain();
+        await deliverSimulatorInbound({ whatsapp, companyId: tenantId, command: withoutUndefined(command), profileName });
         return { data: await historyFor({ tenantId, whatsappNumber }) };
       },
     }),
@@ -139,7 +133,6 @@ function buildSimulatorRoutes(dependencies: WhatsAppRoutesDependencies): RouteDe
       method: 'GET', path: '/v1/simulator/conversations', auth: ROUTE_AUTH.STAFF, permission, tag: 'Simulador', summary: 'Mensagens da conversa de teste',
       querySchema: z.object({ phone: z.string().min(8).max(20) }),
       handler: async (context) => {
-        ensureEnabled();
         return { data: await historyFor({ tenantId: actorOf(context).tenantId, whatsappNumber: previewNumberOf(context.query.phone) }) };
       },
     }),
@@ -147,7 +140,6 @@ function buildSimulatorRoutes(dependencies: WhatsAppRoutesDependencies): RouteDe
       method: 'DELETE', path: '/v1/simulator/conversations', auth: ROUTE_AUTH.STAFF, permission, tag: 'Simulador', summary: 'Reiniciar conversa de teste',
       querySchema: z.object({ phone: z.string().min(8).max(20) }),
       handler: async (context) => {
-        ensureEnabled();
         const { tenantId } = actorOf(context);
         const whatsappNumber = previewNumberOf(context.query.phone);
         const session = await conversationsService.sessionForPhone({ tenantId, phone: whatsappNumber });

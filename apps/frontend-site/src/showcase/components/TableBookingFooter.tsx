@@ -1,9 +1,10 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
-import { formatBrl } from '../buildOffers';
+import { t } from '../../i18n/messages';
 import { Icon } from './Icon';
 import type { TableBookingStep } from './TableBookingProgress';
+import { Price } from './Price';
 
 type TableBookingFooterProps = {
   readonly step: TableBookingStep;
@@ -14,20 +15,20 @@ type TableBookingFooterProps = {
   readonly onNext: () => void;
 };
 
-const NEXT_LABEL = { table: 'Continuar', dishes: 'Revisar pedido', review: 'Confirmar reserva' } as const;
+const NEXT_LABEL_KEYS = { table: 'table.footer.continue', dishes: 'table.footer.reviewOrder', review: 'table.footer.confirm' } as const;
 
 export function TableBookingFooter({ step, totalCents, hasDishes, isSubmitting, onBack, onNext }: TableBookingFooterProps): ReactNode {
   const isReview = step === 'review';
   return (
     <footer className={`order-footer is-${step}`}>
       <div className="order-footer-row">
-        {step !== 'table' && <button type="button" className="btn btn-ghost" onClick={onBack}><Icon name="arrow-left" /><span>Voltar</span></button>}
-        {hasDishes && <p className="order-total"><Icon name="receipt" /><span>Pratos <strong>{formatBrl(totalCents)}</strong><small>pago no local</small></span></p>}
+        {step !== 'table' && <button type="button" className="btn btn-ghost" onClick={onBack}><Icon name="arrow-left" /><span>{t('table.footer.back')}</span></button>}
+        {hasDishes && <p className="order-total"><Icon name="receipt" /><span>{t('table.footer.dishes')} <strong><Price cents={totalCents} /></strong><small>{t('table.footer.paidOnSite')}</small></span></p>}
         <div className="order-footer-actions">
-          {step === 'dishes' && !hasDishes && <button type="button" className="btn btn-ghost" onClick={onNext}><span>Pular</span></button>}
+          {step === 'dishes' && !hasDishes && <button type="button" className="btn btn-ghost" onClick={onNext}><span>{t('table.footer.skip')}</span></button>}
           <button key={step} type={isReview ? 'submit' : 'button'} className="btn btn-primary" aria-busy={isSubmitting} disabled={isSubmitting} onClick={isReview ? undefined : onNext}>
             <Icon name={isReview ? 'check' : 'arrow-right'} />
-            <span>{isSubmitting ? 'Enviando…' : NEXT_LABEL[step]}</span>
+            <span>{isSubmitting ? t('table.footer.sending') : t(NEXT_LABEL_KEYS[step])}</span>
           </button>
         </div>
       </div>

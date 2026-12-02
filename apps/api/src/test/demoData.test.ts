@@ -19,6 +19,10 @@ type RoundTrip = {
   real: Fingerprint; withDemo: Fingerprint; afterSecond: Fingerprint; afterClear: Fingerprint;
   seeded: { isAlreadySeeded: boolean; customers: number; reservations: number; orders: number; notices: number; conversations: { created: number; failed: string[]; skipped: string[] }; community: { guests: number } };
   second: { isAlreadySeeded: boolean };
+  weekendBookings: { kind: string; status: string; start_weekday: string; nights: string | null; guests: number; option: string | null }[];
+  partialClear: { reservations: number };
+  afterPartialClear: Fingerprint;
+  leftoverClaims: number;
   cleared: Record<string, number>;
   clearedAgain: Record<string, number>;
 };
@@ -76,6 +80,14 @@ describe('demo data seed and clear', () => {
     expect((result.withDemo['companions']?.count ?? 0) - (result.real['companions']?.count ?? 0)).toBeGreaterThan(5);
   });
 
+  test('bookings on weekend-only packages start on the allowed day, keep the fixed length and the group limits', () => {
+    const lodging = result.weekendBookings.filter((row) => row.kind === 'lodging');
+    const events = result.weekendBookings.filter((row) => row.kind === 'event');
+    expect(lodging.length).toBeGreaterThan(0);
+    expect(lodging.every((row) => row.start_weekday === '5' && row.nights === '2' && row.guests >= 2 && row.guests <= 4 && row.option !== null)).toBe(true);
+    expect(events.every((row) => row.start_weekday === '6' && row.guests >= 10)).toBe(true);
+  });
+
   test('customers, orders and team notices are made too', () => {
     expect(result.seeded.customers).toBe(20);
     expect(result.seeded.orders).toBeGreaterThan(0);
@@ -101,6 +113,12 @@ describe('demo data seed and clear', () => {
     expect(result.cleared['conversations']).toBe(15);
     expect([result.cleared['guestAccounts'], result.cleared['communityPosts'], result.cleared['communityReports'], result.cleared['communityImages']]).toEqual([5, 5, 1, 4]);
     expect(result.afterClear).toEqual(result.real);
+  });
+
+  test('a partial run (reservations only, dates held) is cleared back to the baseline, claims included', () => {
+    expect(result.partialClear.reservations).toBeGreaterThan(20);
+    expect(result.afterPartialClear).toEqual(result.real);
+    expect(result.leftoverClaims).toBe(0);
   });
 
   test('clearing again finds nothing', () => {

@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
+import { t } from '../i18n/messages';
 import { Icon } from '../showcase/components/Icon';
 import { PortalField } from '../showcase/components/PortalField';
 
@@ -18,7 +19,7 @@ export function ForgotPasswordForm({ onBack }: { readonly onBack: () => void }):
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (!EMAIL_PATTERN.test(email.trim())) {
-      setError('Informe um e-mail válido.');
+      setError(t('common.validation.email'));
       return;
     }
     setIsSubmitting(true);
@@ -34,23 +35,23 @@ export function ForgotPasswordForm({ onBack }: { readonly onBack: () => void }):
 
   return (
     <form className="login-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
-      <h2 className="auth-subtitle">Esqueci minha senha</h2>
+      <h2 className="auth-subtitle">{t('account.forgot.title')}</h2>
       {isSent ? (
-        <p className="empty-note is-success" role="status"><Icon name="check-circle" />Se existir uma conta com esse e-mail, enviamos o link para criar uma nova senha. Olhe também o spam.</p>
+        <p className="empty-note is-success" role="status"><Icon name="check-circle" />{t('account.forgot.sent')}</p>
       ) : (
         <>
-          <p className="auth-lead">Digite o e-mail da conta. Enviamos um link para você criar uma nova senha.</p>
-          <PortalField id="forgot-email" label="E-mail" icon="mail" error={undefined}>
+          <p className="auth-lead">{t('account.forgot.lead')}</p>
+          <PortalField id="forgot-email" label={t('common.email')} icon="mail" error={undefined}>
             <input id="forgot-email" type="email" inputMode="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
           </PortalField>
           {error !== undefined && <p className="empty-note" role="alert"><Icon name="x-circle" />{error}</p>}
           <button id="forgot-submit" type="submit" className="btn btn-primary" disabled={isSubmitting}>
-            <Icon name="mail" />{isSubmitting ? 'Enviando…' : 'Enviar o link'}
+            <Icon name="mail" />{isSubmitting ? t('common.sending') : t('account.forgot.submit')}
           </button>
-          <p className="auth-lead"><Icon name="whatsapp" /> Sua conta não tem e-mail? Peça o link à equipe pelo WhatsApp.</p>
+          <p className="auth-lead"><Icon name="whatsapp" /> {t('account.forgot.noEmail')}</p>
         </>
       )}
-      <button type="button" className="btn btn-ghost btn-small" onClick={onBack}><Icon name="arrow-left" /><span>Voltar</span></button>
+      <button type="button" className="btn btn-ghost btn-small" onClick={onBack}><Icon name="arrow-left" /><span>{t('common.back')}</span></button>
     </form>
   );
 }

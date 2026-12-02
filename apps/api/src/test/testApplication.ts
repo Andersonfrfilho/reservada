@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { PushDriverPort } from '@adatechnology/notification-contracts';
+import type { EmailDriverPort, PushDriverPort } from '@adatechnology/notification-contracts';
 import { sql } from 'drizzle-orm';
 
 import { createStaffUserModule } from '@/modules/staff/staffUserModule';
@@ -8,12 +8,13 @@ import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
 import { runMigrations } from '@/infra/database/migrate';
 import { seedExampleTenant } from '@/infra/database/seed';
+import type { MetaConversionsClient } from '@/modules/marketing/metaConversions';
 import type { CnpjFetch } from '@/modules/reservations/cnpjLookup.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
 // One message the fake Graph API accepted: `kind` is text, list or buttons; `body` is the text the contact reads.
 // Bun's default hook timeout is 5 s and ignores bunfig; a loaded machine makes migrate + seed pass it.
-export const HOOK_TIMEOUT_MILLISECONDS = 60_000;
+export const HOOK_TIMEOUT_MILLISECONDS = Number(process.env['TEST_HOOK_TIMEOUT_MS'] ?? 60_000);
 
 export type SentOption = { readonly id: string; readonly title: string; readonly description?: string };
 export type SentMessage = {
@@ -44,6 +45,8 @@ export type TestResponse = { status: number; body: Record<string, unknown>; head
 export type TestContext = {
   readonly application: Application;
   readonly sent: SentMessage[];
+  // Every request the fake Graph received (path), including media uploads: a contact that must not reach Meta leaves it empty.
+  readonly graphRequests: string[];
   // `remaining`: Graph answers 503 (a Meta refusal, never retried); `connectionDrops`: the request never reaches the Graph (a network failure, retried).
   readonly failures: { remaining: number; connectionDrops: number };
   readonly request: (params: RequestParams) => Promise<TestResponse>;
@@ -69,10 +72,10 @@ export async function clearCompanyMedia(params: { readonly context: TestContext;
   const { context, token } = params;
   const photos = dataOf<Record<'hero' | 'gallery', { id: string }[]>>((await context.request({ method: 'GET', path: '/v1/settings/photos', token })).body);
   await Promise.all((['hero', 'gallery'] as const).flatMap((kind) => photos[kind].map((photo) => context.request({ method: 'DELETE', path: `/v1/settings/photos/${kind}/${photo.id}`, token }))));
-  await Promise.all(['logo', 'mark', 'light', 'favicon'].map((slot) => context.request({ method: 'DELETE', path: `/v1/settings/brand/${slot}`, token })));
+  await Promise.all(['logo', 'mark', 'light', 'favicon', 'assistantAvatar', 'assistantFigure'].map((slot) => context.request({ method: 'DELETE', path: `/v1/settings/brand/${slot}`, token })));
 }
 
-export async function resetDatabase(): Promise<void> {
+export async function resetDatabase(options: { readonly keepPackTableSlots?: boolean } = {}): Promise<void> {
   if (!environment.DATABASE_URL.includes('_test')) throw new Error('refusing to reset a non-test database');
   await database.execute(sql`DROP SCHEMA IF EXISTS public CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS meta_whatsapp CASCADE`);
@@ -81,16 +84,24 @@ export async function resetDatabase(): Promise<void> {
   await database.execute(sql`DROP SCHEMA IF EXISTS notification CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS content CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS customer CASCADE`);
+  await database.execute(sql`DROP SCHEMA IF EXISTS coupons CASCADE`);
+  await database.execute(sql`DROP SCHEMA IF EXISTS recipes CASCADE`);
+  await database.execute(sql`DROP SCHEMA IF EXISTS link_hub CASCADE`);
+  await database.execute(sql`DROP SCHEMA IF EXISTS exchange_rates CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS drizzle CASCADE`);
   await database.execute(sql`CREATE SCHEMA public`);
   await runMigrations();
   await seedExampleTenant({ database, environment });
+  // The pack's demo periods would narrow every table time the suites book; the suite that needs them sets its own.
+  if (options.keepPackTableSlots === true) return;
+  await database.execute(sql`UPDATE tenants SET site_settings = site_settings - 'tableBooking'`);
 }
 
 type GraphMessage = {
   readonly to: string;
   readonly type: string;
   readonly text?: { body: string };
+  readonly image?: { caption?: string };
   readonly location?: { latitude: number; longitude: number; name?: string; address?: string };
   readonly interactive?: {
     type: string;
@@ -100,7 +111,7 @@ type GraphMessage = {
 };
 
 function toSentMessage(message: GraphMessage): SentMessage {
-  if (message.type !== 'interactive') return { to: message.to, kind: message.type, body: message.text?.body ?? '', options: [], ...(message.location ? { location: message.location } : {}) };
+  if (message.type !== 'interactive') return { to: message.to, kind: message.type, body: message.text?.body ?? message.image?.caption ?? '', options: [], ...(message.location ? { location: message.location } : {}) };
   const kind = message.interactive?.type === 'button' ? 'buttons' : message.interactive?.type ?? 'interactive';
   const action = message.interactive?.action;
   if (message.interactive?.type === 'cta_url' && action?.parameters) {
@@ -111,10 +122,11 @@ function toSentMessage(message: GraphMessage): SentMessage {
 }
 
 // Stands in for the Graph API (config.baseUrl): records every send and fails on demand.
-function startFakeGraph(params: { readonly sent: SentMessage[]; readonly failures: { remaining: number; connectionDrops: number } }) {
+function startFakeGraph(params: { readonly sent: SentMessage[]; readonly graphRequests: string[]; readonly failures: { remaining: number; connectionDrops: number } }) {
   return Bun.serve({
     port: 0,
     fetch: async (request) => {
+      params.graphRequests.push(new URL(request.url).pathname);
       if (params.failures.remaining > 0) {
         params.failures.remaining -= 1;
         return Response.json({ error: { message: 'unavailable', code: 2 } }, { status: 503 });
@@ -126,12 +138,13 @@ function startFakeGraph(params: { readonly sent: SentMessage[]; readonly failure
   });
 }
 
-export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly pushDriver?: PushDriverPort } = {}): Promise<TestContext> {
+export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly pushDriver?: PushDriverPort; readonly emailProvider?: EmailDriverPort; readonly metaConversionsClient?: MetaConversionsClient; readonly keepPackTableSlots?: boolean } = {}): Promise<TestContext> {
   const appEnvironment = { ...environment, ...options.environmentOverride };
-  await resetDatabase();
+  await resetDatabase({ keepPackTableSlots: options.keepPackTableSlots === true });
   const sent: SentMessage[] = [];
   const failures = { remaining: 0, connectionDrops: 0 };
-  const graph = startFakeGraph({ sent, failures });
+  const graphRequests: string[] = [];
+  const graph = startFakeGraph({ sent, graphRequests, failures });
   const graphBaseUrl = `http://localhost:${graph.port}`;
   const realFetch = globalThis.fetch;
   globalThis.fetch = Object.assign((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
@@ -147,8 +160,11 @@ export async function createTestContext(options: { readonly now?: () => Date; re
     // Never reach BrasilAPI from a test: without a stub every lookup is "unavailable".
     cnpjFetch: options.cnpjFetch ?? (async () => { throw new TypeError('no network in tests'); }),
     ...(options.pushDriver ? { pushDriver: options.pushDriver } : {}),
+    ...(options.emailProvider ? { emailProvider: options.emailProvider } : {}),
+    ...(options.metaConversionsClient ? { metaConversionsClient: options.metaConversionsClient } : {}),
   });
   await application.initialize();
+  application.notificationRuntime.start();
 
   async function request(params: RequestParams): Promise<TestResponse> {
     const headers = new Headers(params.headers);
@@ -171,7 +187,7 @@ export async function createTestContext(options: { readonly now?: () => Date; re
     return (response.body['data'] as { accessToken: string }).accessToken;
   }
 
-  return { application, sent, failures, request, loginAsOwner, stop: async () => { globalThis.fetch = realFetch; await graph.stop(true); } };
+  return { application, sent, graphRequests, failures, request, loginAsOwner, stop: async () => { globalThis.fetch = realFetch; await application.notificationRuntime.stop(); await graph.stop(true); } };
 }
 
 export function dataOf<TValue>(body: Record<string, unknown>): TValue {

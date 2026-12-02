@@ -125,8 +125,8 @@ describe('M3 re-importing the example pack restores a missing menu option', () =
     await database.delete(botMenuOptions).where(and(eq(botMenuOptions.tenantId, tenantId), eq(botMenuOptions.action, 'site_link')));
     const importer = await createTenantPackImporter({ database, environment });
     const importExample = () => importer.import({ directory: EXAMPLE_TENANT_PACK_DIRECTORY, isDryRun: false });
-    expect((await importExample()).report.menuOptions).toEqual({ created: 1, updated: 0, unchanged: 7 });
-    expect((await importExample()).report.menuOptions).toEqual({ created: 0, updated: 0, unchanged: 8 });
+    expect((await importExample()).report.menuOptions).toEqual({ created: 1, updated: 0, unchanged: 7, removed: 0 });
+    expect((await importExample()).report.menuOptions).toEqual({ created: 0, updated: 0, unchanged: 8, removed: 0 });
     const options = await database.select({ action: botMenuOptions.action, position: botMenuOptions.position }).from(botMenuOptions)
       .where(eq(botMenuOptions.tenantId, tenantId));
     const ordered = [...options].sort((first, second) => first.position - second.position).map((option) => option.action);

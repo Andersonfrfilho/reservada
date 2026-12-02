@@ -22,6 +22,7 @@ type PublicSite = {
   socialLinks: Record<string, string>;
   metaPixelId: string;
   googleTagId: string;
+  googleTagManagerId: string;
   announcement: { title: string; message: string; buttonUrl: string } | null;
   location: { latitude: number | null; longitude: number | null; routeUrl: string } | null;
 };
@@ -38,7 +39,10 @@ const announcement = {
 function siteSettings(overrides: Record<string, unknown> = {}) {
   return {
     socialLinks: { instagram: 'https://instagram.com/pousadaexemplo', facebook: 'https://facebook.com/pousadaexemplo', whatsapp: '5500999990000' },
-    metaPixelId: '1234567890123', googleTagId: 'G-ABCD1234', announcement, ...overrides,
+    metaPixelId: '1234567890123', googleTagId: 'G-ABCD1234', announcement,
+    // A save keeps every key it omits, so the "never set" state is sent explicitly.
+    tagline: '', cityLabel: '', regionLabel: '', googleTagManagerId: '', googleAdsId: '', googleAdsConversionLabels: {},
+    restaurant: {}, stay: {}, eventSpace: {}, values: [], heroHighlights: [], ...overrides,
   };
 }
 
@@ -113,6 +117,24 @@ describe('T3.3 site: notice script, social links, Pixel and Google', () => {
     expect(site.announcement).toMatchObject({ title: 'Novidade', buttonUrl: 'https://pousadaexemplo.example/reservas' });
   });
 
+  test('the GTM container is accepted in upper case, exposed publicly and can be cleared', async () => {
+    expect((await saveSettings(siteSettings({ googleTagId: '', googleTagManagerId: ' gtm-abc1234 ' }))).status).toBe(200);
+    expect(await publicSite()).toMatchObject({ googleTagId: '', googleTagManagerId: 'GTM-ABC1234' });
+    expect((await saveSettings(siteSettings())).status).toBe(200);
+    expect(await publicSite()).toMatchObject({ googleTagId: 'G-ABCD1234', googleTagManagerId: '' });
+  });
+
+  test('the Google Ads ID and per-event conversion labels are validated and exposed publicly', async () => {
+    const labels = { whatsapp_click: 'AbC-123_xyz', order_sent: '' };
+    expect((await saveSettings(siteSettings({ googleAdsId: ' aw-1234567890 ', googleAdsConversionLabels: labels }))).status).toBe(200);
+    expect(await publicSite()).toMatchObject({ googleAdsId: 'AW-1234567890', googleAdsConversionLabels: labels });
+    for (const invalid of [{ googleAdsId: 'AW-' }, { googleAdsId: 'G-ABCD1234' }, { googleAdsConversionLabels: { unknown_event: 'AbC-123_xyz' } }, { googleAdsConversionLabels: { whatsapp_click: '<b>' } }]) {
+      expect((await saveSettings(siteSettings(invalid))).status).toBe(400);
+    }
+    expect((await saveSettings(siteSettings())).status).toBe(200);
+    expect(await publicSite()).toMatchObject({ googleAdsId: '', googleAdsConversionLabels: {} });
+  });
+
   test('a disabled notice, one that has not started and one that has ended do not reach the public', async () => {
     await saveSettings(siteSettings({ announcement: { ...announcement, isEnabled: false } }));
     expect((await publicSite()).announcement).toBeNull();
@@ -126,6 +148,9 @@ describe('T3.3 site: notice script, social links, Pixel and Google', () => {
     await saveSettings(siteSettings());
     expect((await saveSettings(siteSettings({ metaPixelId: 'abc' }))).status).toBe(400);
     expect((await saveSettings(siteSettings({ googleTagId: '<script>' }))).status).toBe(400);
+    for (const invalid of [{ googleTagId: 'GTM-ABCD123' }, { googleTagId: 'AW-1234567' }, { googleTagManagerId: 'G-ABCD1234' }, { googleTagManagerId: 'GTM-' }, { googleTagManagerId: 'GTM-<b>' }]) {
+      expect((await saveSettings(siteSettings(invalid))).status).toBe(400);
+    }
     expect((await saveSettings(siteSettings({ socialLinks: { instagram: 'javascript:alert(1)' } }))).status).toBe(400);
     expect((await saveSettings(siteSettings({ announcement: { ...announcement, buttonUrl: 'javascript:alert(1)' } }))).status).toBe(400);
     expect(await publicSite()).toMatchObject({ metaPixelId: '1234567890123', googleTagId: 'G-ABCD1234' });

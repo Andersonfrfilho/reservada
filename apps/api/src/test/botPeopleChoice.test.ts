@@ -41,12 +41,12 @@ async function reachPeopleQuestion(chat: BotChat): Promise<SentMessage> {
   return question;
 }
 
-describe('"Quantas pessoas vêm?" as a list', () => {
+describe('"Quantos adultos vêm?" as a list', () => {
   test('offers 1 to 6, 7 to 10 and more than 10 within the WhatsApp list limits', async () => {
     const question = await reachPeopleQuestion(openChat());
     expect(question.kind).toBe('list');
     expect(optionIdsOf(question)).toEqual(['1', '2', '3', '4', '5', '6', 'range_7_10', 'more_than_10']);
-    expect(question.options.map((option) => option.title).slice(0, 2)).toEqual(['1 pessoa', '2 pessoas']);
+    expect(question.options.map((option) => option.title).slice(0, 2)).toEqual(['1 adulto', '2 adultos']);
     expect(question.options.length).toBeLessThanOrEqual(LIST_LIMITS.rows);
     for (const option of question.options) expect(Array.from(option.title).length).toBeLessThanOrEqual(LIST_LIMITS.rowTitle);
   });
@@ -54,14 +54,14 @@ describe('"Quantas pessoas vêm?" as a list', () => {
   test('a tapped shortcut moves on to the packages', async () => {
     const chat = openChat();
     await reachPeopleQuestion(chat);
-    const replies = await chat.tap('3', 'list');
-    expect(bodiesOf(replies)).toContain('pacotes');
+    expect(bodiesOf(await chat.tap('3', 'list'))).toContain('crianças');
+    expect(bodiesOf(await chat.tap('0', 'list'))).toContain('pacotes');
   });
 
   test('a typed number still works', async () => {
     const chat = openChat();
     await reachPeopleQuestion(chat);
-    expect(bodiesOf(await chat.text('4'))).not.toContain('Escolher');
+    expect(bodiesOf(await chat.text('4'))).toContain('crianças');
   });
 
   test('"7 a 10" and "Mais de 10" ask the exact number and keep it within their range', async () => {
@@ -69,18 +69,20 @@ describe('"Quantas pessoas vêm?" as a list', () => {
     await reachPeopleQuestion(range);
     expect(bodiesOf(await range.tap('range_7_10', 'list'))).toContain('de 7 a 10');
     expect(bodiesOf(await range.text('12'))).toContain('Pode me mandar só o número');
-    expect(bodiesOf(await range.text('8'))).toContain('pacotes');
+    expect(bodiesOf(await range.text('8'))).toContain('crianças');
+    expect(bodiesOf(await range.text('0'))).toContain('pacotes');
 
     const more = openChat();
     await reachPeopleQuestion(more);
     expect(bodiesOf(await more.tap('more_than_10', 'list'))).toContain('a partir de 11');
-    expect(bodiesOf(await more.text('15'))).toContain('pacotes');
+    expect(bodiesOf(await more.text('15'))).toContain('crianças');
+    expect(bodiesOf(await more.text('nenhuma'))).toContain('pacotes');
   });
 
   test('a typed 8 is 8 people, not the eighth row', async () => {
     const chat = openChat();
     await reachPeopleQuestion(chat);
-    expect(bodiesOf(await chat.text('8'))).not.toContain('a partir de 11');
+    expect(bodiesOf(await chat.text('8'))).toContain('crianças');
   });
 
   test('nonsense is refused with the number text; three in a row call the team', async () => {

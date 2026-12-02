@@ -3,8 +3,10 @@ import { useMemo, type ReactNode } from 'react';
 
 import type { BookedRange } from '../../api/types';
 import { describePriceDifference, estimateStayCents } from '../../lib/rescheduleRules';
+import { t } from '../../i18n/messages';
 import { expandBookedRanges } from '../bookedNights';
 import type { DateRange } from '../hooks/dateRange.types';
+import { tNodes } from '../../i18n/tNodes';
 import type { Offer } from '../offer.types';
 import { formatRangeLabel, parseIso } from '../stayDates';
 import { DateRangePicker } from './DateRangePicker';
@@ -30,9 +32,9 @@ export function RescheduleStayFields({ current, offer, occupiedRanges, range, on
     : undefined;
   return (
     <>
-      <p className="reschedule-current"><Icon name="calendar" /><span>Agora: <strong>{formatRangeLabel(currentStart, currentEnd)}</strong></span></p>
+      <p className="reschedule-current"><Icon name="calendar" /><span>{tNodes('reservation.reschedule.now', { value: <strong>{formatRangeLabel(currentStart, currentEnd)}</strong> })}</span></p>
       <div className="form-field">
-        <DateRangePicker id="rescheduleDates" label="Novas datas" range={range} blockedDays={blockedDays} isCompact onChange={onChange} />
+        <DateRangePicker id="rescheduleDates" label={t('reservation.reschedule.newDates')} range={range} blockedDays={blockedDays} isCompact onChange={onChange} />
       </div>
       {difference !== undefined && <p className={`reschedule-price is-${difference.tone}`} role="status"><Icon name="receipt" /><span>{difference.label}</span></p>}
     </>

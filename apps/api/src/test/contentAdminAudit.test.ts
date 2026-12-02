@@ -62,7 +62,7 @@ describe('content admin audit', () => {
     await database.update(guestAccounts).set({ email: 'admin-audit@exemplo.test' }).where(eq(guestAccounts.id, accountId));
     await database.insert(reservations).values({
       tenantId, code: 'AA-00001', guestAccountId: accountId, channel: 'panel', kind: 'lodging', guestName: 'Ana Lima', guestPhone: phone.replace(/\D/g, ''),
-      checkIn: '2020-03-10', checkOut: '2020-03-12', guests: 2, status: 'confirmed',
+      checkIn: '2020-03-10', checkOut: '2020-03-12', guests: 2, adults: 2, status: 'confirmed',
     });
     const guestCall = (init: { method: string; path: string; body?: unknown }) => context.request({ ...init, headers: { cookie }, ip: 'admin-audit-guest' });
     const postId = dataOf<{ id: string }>((await guestCall({ method: 'POST', path: '/v1/public/content/community/posts', body: { title: 'Auditoria', body: 'Texto.' } })).body).id;

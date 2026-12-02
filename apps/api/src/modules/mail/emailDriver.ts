@@ -2,14 +2,14 @@
 import { EMAIL_DRIVER, type DeliveryAttemptResult, type EmailDriverPort, type SendEmailParams } from '@adatechnology/notification-contracts';
 import { createEmailProvider } from '@adatechnology/email-provider';
 
-import { EMAIL_MODE, EMAIL_PROVIDER, type Environment } from '@/config/environment';
+import { EMAIL_MODE, EMAIL_PROVIDER, type AppEnvironment, type Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
 import { emailOutbox } from '@/infra/database/schema';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
+import { withEnvironmentMark } from './mailEnvironmentMark';
+
 export const CAPTURE_DRIVER_NAME = 'capture';
-const LOGO_FILENAME_PREFIX = 'logo.';
-const LOGO_IMG_PATTERN = /<img[^>]*src="cid:logo"[^>]*>/gi;
 
 type EmailEnvironment = Pick<Environment, 'EMAIL_MODE' | 'EMAIL_PROVIDER' | 'RESEND_API_KEY' | 'SMTP_URL' | 'EMAIL_FROM' | 'EMAIL_REPLY_TO' | 'DEFAULT_TENANT_SLUG'>;
 
@@ -28,18 +28,6 @@ export function createCaptureEmailDriver(params: { readonly database: Database; 
   };
 }
 
-// The published e-mail provider has no inline (cid) attachment yet: until it does, the live driver swaps the logo for plain text instead of sending a broken image.
-export function withoutInlineLogo(driver: EmailDriverPort): EmailDriverPort {
-  return {
-    driver: driver.driver,
-    send: (message) => driver.send({
-      ...message,
-      html: message.html.replace(LOGO_IMG_PATTERN, ''),
-      ...(message.attachments ? { attachments: message.attachments.filter((attachment) => !attachment.filename.startsWith(LOGO_FILENAME_PREFIX)) } : {}),
-    }),
-  };
-}
-
 export function createLiveEmailDriver(environment: EmailEnvironment): EmailDriverPort {
   const from = environment.EMAIL_FROM ?? '';
   const provider = environment.EMAIL_PROVIDER === EMAIL_PROVIDER.SMTP
@@ -49,10 +37,10 @@ export function createLiveEmailDriver(environment: EmailEnvironment): EmailDrive
   return replyTo ? { driver: provider.driver, send: (message) => provider.send({ replyTo, ...message }) } : provider;
 }
 
-export function selectEmailDriver(params: { readonly environment: EmailEnvironment; readonly database: Database; readonly tenants: Pick<TenantsService, 'findBySlug'> }): EmailDriverPort {
+export function selectEmailDriver(params: { readonly environment: EmailEnvironment; readonly appEnvironment: AppEnvironment; readonly database: Database; readonly tenants: Pick<TenantsService, 'findBySlug'> }): EmailDriverPort {
   const { environment } = params;
-  if (environment.EMAIL_MODE === EMAIL_MODE.TEST) {
-    return createCaptureEmailDriver({ database: params.database, tenants: params.tenants, tenantSlug: environment.DEFAULT_TENANT_SLUG });
-  }
-  return withoutInlineLogo(createLiveEmailDriver(environment));
+  const base = environment.EMAIL_MODE === EMAIL_MODE.TEST
+    ? createCaptureEmailDriver({ database: params.database, tenants: params.tenants, tenantSlug: environment.DEFAULT_TENANT_SLUG })
+    : createLiveEmailDriver(environment);
+  return withEnvironmentMark(base, params.appEnvironment);
 }

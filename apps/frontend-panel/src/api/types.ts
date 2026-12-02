@@ -1,4 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { WelcomeBody } from '../../../api/src/shared/booking/welcomeDraft';
+import type { AddonRules, AddonView } from '../../../api/src/shared/booking/addons';
+import type { Gender } from '../../../api/src/shared/booking/welcomeOptions';
+
+export type { AddonRules, AddonView };
+export type ReservationAddon = { productId: string; label: string; priceCents: number | null };
+
 export type Role = 'owner' | 'manager' | 'front_desk';
 export type Permission =
   | 'conversations:manage' | 'reservations:manage' | 'orders:manage' | 'catalog:read' | 'catalog:manage' | 'content:manage'
@@ -39,15 +46,24 @@ export type ReservationInput = {
   guestEmail: string | null;
   checkIn: string;
   checkOut: string | null;
-  guests: number;
+  // The group: adults + children, one age (0-17) per child; the total (`guests`) is their sum.
+  adults: number;
+  children: number;
+  childrenAges: number[];
+  // Months (1-11) of each child under 1 year, parallel to `childrenAges` (null = not told), and the cribs the house puts for babies (0-2).
+  childrenMonths: (number | null)[];
+  cribsNeeded: number;
   notes: string;
-};
+  // A pet comes along: read only by a package whose profiles follow the party.
+  hasPet?: boolean;
+} & Partial<WelcomeBody>;
 export type BillingCompany = {
   cnpj: string; cnpjFormatted: string; legalName: string; tradeName: string; cnpjStatus: string | null; isCnpjVerified: boolean;
   address: { postalCode: string; street: string; streetNumber: string; complement: string; district: string; city: string; state: string } | null;
 };
 export type Reservation = Omit<ReservationInput, 'kind'> & {
   kind: ReservationKind;
+  guests: number;
   reservedTime: string | null;
   requestType: 'reservation' | 'quote';
   id: string;
@@ -57,23 +73,34 @@ export type Reservation = Omit<ReservationInput, 'kind'> & {
   statusNote: string;
   packageName: string | null;
   guestPhoneFormatted: string;
+  // Spec 006: occupancy profile picked and the estimate at request time (the team confirms the final value).
+  priceOptionLabel: string | null;
+  estimatedPriceCents: number | null;
+  couponCode: string | null;
+  couponDiscountPercent: number | null;
+  discountedPriceCents: number | null;
   companionsCount: number;
+  // The list only flags that the guest left a surprise; the content is in the detail.
+  hasSurprise: boolean;
+  addons: ReservationAddon[];
   billingKind: 'person' | 'company';
   company: BillingCompany | null;
   companionDocumentsMasked: string[];
   conversationId: string | null;
+  // Where the request came from (ad click, campaign); read-only, null without a tracked origin.
+  origin: { label: string; source: string | null; medium: string | null; campaign: string | null } | null;
   createdAt: string;
   updatedAt: string;
 };
 export type CompanionAgeGroup = 'adult' | 'child';
 export type CompanionDocumentKind = 'cpf' | 'cnpj' | 'rg';
 export type Companion = {
-  id: string; name: string; ageGroup: CompanionAgeGroup; childAge: number | null; dietaryNotes: string; notes: string;
+  id: string; name: string; ageGroup: CompanionAgeGroup; slot: number; childAge: number | null; dietaryNotes: string; notes: string; gender: Gender | null; birthDate: string | null;
   // The document only ever comes masked; `phone` is digits with the country code.
   documentKind: CompanionDocumentKind | null; documentMasked: string | null; phone: string | null; phoneFormatted: string | null;
 };
 // `id` without `document` keeps the stored document (company bookings only).
-export type CompanionInput = Pick<Companion, 'name' | 'ageGroup' | 'childAge' | 'dietaryNotes' | 'notes'> & { id?: string; document?: string | null; phone?: string | null };
+export type CompanionInput = Pick<Companion, 'name' | 'ageGroup' | 'childAge' | 'dietaryNotes' | 'notes'> & { id?: string; slot?: number; gender?: Gender | null; birthDate?: string | null; document?: string | null; phone?: string | null };
 export type AuditEntry = {
   id: string;
   action: string;
@@ -83,7 +110,9 @@ export type AuditEntry = {
   targetKind?: string;
   targetId?: string;
 };
-export type ReservationDetail = Reservation & { companions: Companion[]; history: AuditEntry[] };
+// State of the guest's site account (never the address or the number); null = the reservation has no account.
+export type GuestAccountState = { readonly isEmailVerified: boolean; readonly isPhoneVerified: boolean };
+export type ReservationDetail = Reservation & { welcome: WelcomeBody; companions: Companion[]; history: AuditEntry[]; guestAccount: GuestAccountState | null };
 export type ReplySuggestion = { conversationId: string | null; text: string; isWindowOpen: boolean };
 export type Pagination = { total: number; page: number; perPage: number };
 export type Paged<TItem> = { data: TItem[]; pagination: Pagination };
@@ -105,7 +134,8 @@ export type AdvanceOrder = {
   reservationId: string | null;
   reservationCode: string | null;
   totalCents: number;
-  items: { name: string; unitPriceCents: number; quantity: number; note: string }[];
+  items: { name: string; unitPriceCents: number; quantity: number; note: string; minimumAge: number | null }[];
+  customerAge: number | null;
   createdAt: string;
 };
 
@@ -129,7 +159,7 @@ export type FaqEntry = FaqInput & { id: string };
 export type BusinessHoursEntry = { weekday: number; opensAt: string; closesAt: string };
 export type BusinessException = { date: string; kind: 'closed' | 'special'; label: string; intervals: { opensAt: string; closesAt: string }[] };
 export type BusinessSchedule = { entries: BusinessHoursEntry[]; exceptions: BusinessException[] };
-export type SocialLinks = { instagram?: string; facebook?: string; tiktok?: string; youtube?: string; x?: string; linkedin?: string; whatsapp?: string };
+export type SocialLinks = { instagram?: string; facebook?: string; tiktok?: string; youtube?: string; x?: string; linkedin?: string; google?: string; whatsapp?: string };
 export type Announcement = {
   isEnabled: boolean;
   title: string;
@@ -152,14 +182,35 @@ export type RestaurantPresentation = {
 };
 export type SiteValue = { icon?: string; title: string; text: string };
 export type HeroHighlight = { icon?: string; label: string };
-export type StayPresentation = { checkIn: string; checkOut: string; breakfast: string };
-export type EventSpacePresentation = { hours: string };
+export type StayPresentation = { checkIn: string; checkOut: string; breakfast: string; notice?: string; seasonNoticeDays?: number };
+export type AmbientSoundSettings = { isEnabled: boolean; isAnimated?: boolean; isBirdsEnabled?: boolean; startsAutomatically?: boolean };
+export type AmbientAudioState = { audioUrl: string | null };
+export type EventSpacePresentation = {
+  hours: string;
+  eyebrow?: string;
+  title?: string;
+  subtitle?: string;
+  spaces?: { name: string; description: string }[];
+  highlights?: { icon?: string; label: string }[];
+  ctaLabel?: string;
+  ctaHelp?: string;
+  packagesTitle?: string;
+  isVisitRequestEnabled?: boolean;
+};
+export type LodgingPresentation = { title: string };
+export type NewsPresentation = { title: string };
+export type GalleryPresentation = { title: string };
+export const PAYMENT_METHOD_KEYS = ['pix', 'debit', 'credit', 'cash', 'bank-transfer', 'boleto'] as const;
+export type PaymentMethodKey = (typeof PAYMENT_METHOD_KEYS)[number];
 export type SiteLocation = { latitude?: number; longitude?: number; mapsUrl?: string; routeUrl: string };
 export type SiteLocationInput = { mapsUrl: string; latitude: number | null; longitude: number | null };
 export type SiteSettings = {
   socialLinks: SocialLinks;
   metaPixelId: string;
   googleTagId: string;
+  googleTagManagerId?: string;
+  googleAdsId?: string;
+  googleAdsConversionLabels?: Record<string, string>;
   tagline?: string;
   cityLabel?: string;
   regionLabel?: string;
@@ -168,9 +219,23 @@ export type SiteSettings = {
   heroHighlights?: HeroHighlight[];
   stay?: StayPresentation;
   eventSpace?: EventSpacePresentation;
+  lodging?: LodgingPresentation;
+  news?: NewsPresentation;
+  gallery?: GalleryPresentation;
+  paymentMethods?: PaymentMethodKey[];
+  about?: AboutPage;
+  menuNotice?: MenuNotice;
+  tableBooking?: TableBookingSettings;
+  ambientSound?: AmbientSoundSettings;
   announcement: Announcement;
   location?: SiteLocation;
 };
+// Pop-up of the table menu (/cardapio), shown once per visit.
+export type MenuNotice = { isEnabled: boolean; title: string; message: string; buttonLabel: string };
+// Named periods of table-booking times; `weekdays` (0 = Sunday) empty or absent = every day.
+export type TableSlotPeriod = { label: string; times: string[]; weekdays?: number[] };
+export type TableBookingSettings = { slots: TableSlotPeriod[]; isPublicEnabled?: boolean };
+export type AboutPage = { isEnabled: boolean; title: string; summary: string; body: string };
 export type SiteSettingsInput = Omit<SiteSettings, 'location'> & { location: SiteLocationInput };
 
 export type StaffUser = {
@@ -183,4 +248,6 @@ export type StaffUser = {
   lastLoginAt: string | null;
   // Short-lived signed URL; null = no photo (the screen shows the initial).
   avatarUrl: string | null;
+  isEmailVerified: boolean;
+  isPhoneVerified: boolean;
 };

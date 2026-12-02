@@ -6,7 +6,7 @@ include envs/env.$(ENV)
 export
 COMPOSE = docker compose -p $(PROJECT_NAME) --env-file envs/env.$(ENV)
 
-.PHONY: up down logs install db-migrate db-seed tenant-import mail-templates demo-seed demo-clear dev api panel site test typecheck build guard guard-test check e2e
+.PHONY: up down logs install db-migrate db-seed tenant-import media-to-bucket mail-templates demo-seed demo-clear dev api panel site test typecheck build guard guard-test check e2e
 
 up:
 	$(COMPOSE) up -d --wait
@@ -33,6 +33,10 @@ tenant-import:
 	@test -n "$(PACK)" || (echo "Informe PACK=<diretorio do pacote>"; exit 2)
 	@if [ -n "$(INCOMING_DATABASE_URL)" ] && [ "$(origin DATABASE_URL)" != "command line" ] && [ "$(INCOMING_DATABASE_URL)" != "$(DATABASE_URL)" ]; then echo "DATABASE_URL do shell seria ignorado (envs/env.$(ENV) vence). Use: make tenant-import PACK=... DATABASE_URL=<url>"; exit 2; fi
 	bun run --cwd apps/api db:import-pack $(abspath $(PACK)) $(if $(DRY_RUN),--dry-run,) $(if $(CONFIRM),--yes,)
+# Copies the legacy bytea files (photos, brand, audio, WhatsApp media) to the private bucket and verifies sha256: make media-to-bucket [CONFIRM=1] [CLEAR_BYTES=1].
+# Without CONFIRM=1 it only shows the masked database and destination. CLEAR_BYTES=1 (a later run) nulls the bytea of rows whose bucket copy is verified again.
+media-to-bucket:
+	cd apps/api && bun --env-file=../../envs/env.$(ENV) src/infra/storage/migrateMediaToBucket.ts $(if $(CLEAR_BYTES),--clear-bytes,) $(if $(CONFIRM),--yes,)
 # Saves the versioned e-mail models (apps/api/src/modules/mail/templates) in the notification module, per company: make mail-templates [UPDATE=1 CONFIRM=1].
 mail-templates:
 	bun run --cwd apps/api mail:templates $(if $(UPDATE),--update,) $(if $(CONFIRM),--yes,)

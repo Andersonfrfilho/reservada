@@ -1,0 +1,27 @@
+{
+  "pages": {
+    "privacy": "Política de Privacidade",
+    "terms": "Termos de Uso",
+    "deletion": "Exclusão de dados"
+  },
+  "linksLabel": "Documentos legais",
+  "privacyNote": "Veja a [[link]].",
+  "home": "Início",
+  "loading": "Carregando…",
+  "lastUpdate": "Última atualização: {date}",
+  "deletion": {
+    "title": "Seus dados",
+    "sent": "Pedido de exclusão enviado.",
+    "sentOn": "Pedido de exclusão enviado em {date}.",
+    "respondBy": "A equipe responde até {deadline}.",
+    "defaultDeadline": "15 dias",
+    "intro": "Você pode pedir que a equipe apague a sua conta e os seus dados. Alguns registros podem ser mantidos por obrigação legal. [[link]].",
+    "learnMore": "Saiba como funciona",
+    "start": "Excluir minha conta e meus dados",
+    "confirmTitle": "Tem certeza?",
+    "confirmBody": "Enviamos o pedido para a equipe e você será avisado quando terminar. Reservas futuras podem precisar ser canceladas antes.",
+    "back": "Voltar",
+    "sending": "Enviando…",
+    "send": "Sim, enviar o pedido"
+  }
+}

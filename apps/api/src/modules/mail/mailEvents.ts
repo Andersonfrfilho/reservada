@@ -1,4 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { Database } from '@/infra/database/connection';
+import { linkReservationToExistingAccount } from '@/modules/guests/existingGuestAccount';
+import type { AdvanceOrdersService } from '@/modules/catalog/advanceOrders.service';
 import type { ReservationRow } from '@/modules/reservations/reservation.types';
 import type { ReservationView } from '@/modules/reservations/reservation.types';
 import type { ReservationRescheduleService } from '@/modules/reservations/reservationReschedule.service';
@@ -10,22 +13,24 @@ import { isDemoPhoneNumber } from './demoRecipients';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 import { formatIsoDateBr } from '@/shared/time/dates';
+import { describeParty } from '@/shared/booking/partyAges';
+import { formatMoney } from '@/shared/text/formatters';
 
 import { MAIL_TEMPLATE_KEY } from './mail.constant';
-import { describeReservationDates, type MailService } from './mail.service';
+import { BOOKING_STAFF_ROLES, describeReservationDates, type MailService } from './mail.service';
+import { mailTextsOf, type MailCancelledStatus } from './mailText';
 
 const logger = createLogger('mail-events');
 const PANEL_RESERVATIONS_PATH = '/painel/reservas';
 const PANEL_ACTIVITY_PATH = '/painel/atividade';
-const CANCELLED_LABEL = { cancelled: 'Cancelada', refused: 'Recusada' } as const;
-const CANCELLED_TEXT = { cancelled: 'Sua reserva foi cancelada.', refused: 'Infelizmente não temos disponibilidade para as datas pedidas.' } as const;
-const CANCELLED_TITLE = { cancelled: 'Sua reserva foi cancelada', refused: 'Não foi possível confirmar sua reserva' } as const;
 
 type RegisterParams = {
   readonly mail: MailService;
   readonly reservationsService: ReservationsService;
   readonly rescheduleService: ReservationRescheduleService;
+  readonly advanceOrdersService: AdvanceOrdersService;
   readonly realtimeHub: RealtimeHub;
+  readonly database: Database;
   readonly loadReservation: (reservationId: string) => Promise<ReservationRow | undefined>;
 };
 
@@ -35,12 +40,21 @@ export function registerMailEvents(params: RegisterParams): void {
   const previousOnCreated = params.reservationsService.onCreated;
   params.reservationsService.onCreated = async (tenantId: string, view: ReservationView) => {
     await previousOnCreated?.(tenantId, view);
-    if (view.channel === 'panel' || isDemoPhoneNumber(view.guestPhone)) return;
-    await mail.sendGuestReservationMail({ tenantId, reservationId: view.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED, dedupeSuffix: 'created', buttons: 'account' });
+    if (isDemoPhoneNumber(view.guestPhone)) return;
+    await linkReservationToExistingAccount({ executor: params.database, tenantId, reservationId: view.id }).catch((error: unknown) => logger.warn('account link failed', { error: describeError(error) }));
+    // Every channel (site, robot, panel): the guest e-mail only goes when the booking has an address, and its button invites to the guest area.
+    await mail.sendGuestReservationMail({ tenantId, reservationId: view.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_PREBOOKING_RECEIVED, dedupeSuffix: 'created', buttons: 'invite' });
+    // The team that typed it in the panel does not need to be told about it.
+    if (view.channel === 'panel') return;
     await mail.sendStaffMail({
-      tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_NEW_PREBOOKING, dedupeKey: `mail:staff-new:${view.id}`, buttonLabel: 'Abrir no painel', panelPath: `${PANEL_RESERVATIONS_PATH}?q=${encodeURIComponent(view.code)}`,
-      variables: { reservationCode: view.code, guestName: view.guestName, packageName: view.packageName ?? 'Reserva', guestsCount: String(view.guests), reservationDates: describeReservationDates(view) },
+      tenantId, roles: BOOKING_STAFF_ROLES, templateKey: MAIL_TEMPLATE_KEY.STAFF_NEW_PREBOOKING, dedupeKey: `mail:staff-new:${view.id}`, buttonLabel: 'Abrir no painel', panelPath: `${PANEL_RESERVATIONS_PATH}?q=${encodeURIComponent(view.code)}`,
+      variables: { reservationCode: view.code, guestName: view.guestName, packageName: view.packageName ?? 'Reserva', guestsCount: String(view.guests), reservationDates: describeReservationDates(view), addons: view.addons.map((addon) => addon.label).join(', '), ...staffGuestDetails(view) },
     });
+  };
+  const previousOnOrderCreated = params.advanceOrdersService.onCreated;
+  params.advanceOrdersService.onCreated = async (created) => {
+    await previousOnOrderCreated?.(created);
+    await mail.sendGuestOrderMail(created);
   };
   const previousOnRescheduled = params.rescheduleService.onRescheduled;
   params.rescheduleService.onRescheduled = async (event) => {
@@ -49,7 +63,7 @@ export function registerMailEvents(params: RegisterParams): void {
     if (isDemoPhoneNumber(after.guestPhone)) return;
     await mail.sendGuestReservationMail({ tenantId, reservationId: after.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_RESERVATION_RESCHEDULED, dedupeSuffix: `rescheduled:${after.guestRescheduleCount}`, buttons: 'account' });
     await mail.sendStaffMail({
-      tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_GUEST_RESCHEDULED, dedupeKey: `mail:staff-rescheduled:${after.id}:${after.guestRescheduleCount}`, buttonLabel: 'Abrir no painel', panelPath: `${PANEL_RESERVATIONS_PATH}?q=${encodeURIComponent(after.code)}`,
+      tenantId, roles: BOOKING_STAFF_ROLES, templateKey: MAIL_TEMPLATE_KEY.STAFF_GUEST_RESCHEDULED, dedupeKey: `mail:staff-rescheduled:${after.id}:${after.guestRescheduleCount}`, buttonLabel: 'Abrir no painel', panelPath: `${PANEL_RESERVATIONS_PATH}?q=${encodeURIComponent(after.code)}`,
       variables: { reservationCode: after.code, guestName: after.guestName, previousDates: describeReservationDates(before), reservationDates: describeReservationDates(after), packageName: after.packageName ?? 'Reserva', guestsCount: String(after.guests) },
     });
   };
@@ -78,7 +92,22 @@ async function notifyStatus(params: RegisterParams & { readonly tenantId: string
   if (row.status === 'cancelled' || row.status === 'refused') {
     await params.mail.sendGuestReservationMail({
       tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED, dedupeSuffix: row.status, buttons: 'account',
-      extra: { statusLabel: CANCELLED_LABEL[row.status], statusTitle: CANCELLED_TITLE[row.status], statusText: CANCELLED_TEXT[row.status] },
+      extra: (locale) => { const status = mailTextsOf(locale).cancelled[row.status as MailCancelledStatus]; return { statusLabel: status.label, statusTitle: status.title, statusText: status.text }; },
     });
   }
+}
+
+const STAFF_CHANNEL_LABEL = { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel' } as const;
+
+// What the team needs to call the guest back and check the request at a glance (only in the staff e-mail).
+export function staffGuestDetails(view: ReservationView): Record<string, string> {
+  const price = view.discountedPriceCents ?? view.estimatedPriceCents;
+  return {
+    guestPhone: view.guestPhoneFormatted,
+    guestEmail: view.guestEmail ?? '',
+    partyText: describeParty({ adults: view.adults, children: view.children, childrenAges: view.childrenAges, childrenMonths: view.childrenMonths, cribsNeeded: view.cribsNeeded }),
+    channelLabel: STAFF_CHANNEL_LABEL[view.channel],
+    estimateText: price === null ? '' : `${formatMoney(price)}${view.priceOptionLabel ? ` · ${view.priceOptionLabel}` : ''}${view.couponCode ? ` · cupom ${view.couponCode}` : ''}`,
+    guestNotes: view.notes.trim(),
+  };
 }

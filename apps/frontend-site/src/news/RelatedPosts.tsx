@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useAsyncResource, useContentPublicApi } from '@adatechnology/content-ui';
 import type { PublicPost, PublicPostSummary } from '@adatechnology/content-contracts';
 
+import { t } from '../i18n/messages';
 import { NewsCard } from './NewsCard';
 
 const CANDIDATE_COUNT = 24;
@@ -27,7 +28,7 @@ export function RelatedPosts({ post }: { readonly post: PublicPost }): ReactNode
   if (related.length === 0) return null;
   return (
     <section className="news-related" aria-labelledby="news-related-title">
-      <h2 id="news-related-title">Posts relacionados</h2>
+      <h2 id="news-related-title">{t('news.related.title')}</h2>
       <div className="offer-grid news-grid">{related.map((entry) => <NewsCard key={entry.id} post={entry} />)}</div>
     </section>
   );

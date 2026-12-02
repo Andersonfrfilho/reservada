@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useRef, type ReactNode } from 'react';
 
+import { t } from '../../i18n/messages';
 import { usePopover } from '../hooks/usePopover';
 import { formatGuestsLabel } from '../stayDates';
 import { Icon } from './Icon';
@@ -9,8 +10,8 @@ export type Guests = { readonly adults: number; readonly children: number };
 
 const LIMITS = { adults: { min: 1, max: 12 }, children: { min: 0, max: 6 } } as const;
 const STEPPERS = [
-  { kind: 'adults', label: 'Adultos', icon: 'user', hint: '13 anos ou mais' },
-  { kind: 'children', label: 'Crianças', icon: 'baby', hint: 'Até 12 anos' },
+  { kind: 'adults', icon: 'user' },
+  { kind: 'children', icon: 'baby' },
 ] as const;
 
 type GuestsFieldProps = { readonly label: string; readonly guests: Guests; readonly onChange: (guests: Guests) => void };
@@ -28,21 +29,21 @@ export function GuestsField({ label, guests, onChange }: GuestsFieldProps): Reac
         <Icon name="chevron-down" className="icon-chevron" />
       </button>
       {popover.isOpen && (
-        <div className="popover guests-popover" role="dialog" aria-label="Escolher número de hóspedes">
+        <div className="popover guests-popover" role="dialog" aria-label={t('booking.guests.dialog')}>
           {STEPPERS.map((stepper) => (
             <div key={stepper.kind} className="stepper-row">
               <span className="stepper-icon"><Icon name={stepper.icon} /></span>
-              <div className="stepper-text"><strong id={`${stepper.kind}Label`}>{stepper.label}</strong><small>{stepper.hint}</small></div>
+              <div className="stepper-text"><strong id={`${stepper.kind}Label`}>{t(`booking.guests.${stepper.kind}.label`)}</strong><small>{t(`booking.guests.${stepper.kind}.hint`)}</small></div>
               <div className="stepper" role="group" aria-labelledby={`${stepper.kind}Label`}>
-                <button type="button" className="icon-button" aria-label={`Menos ${stepper.label.toLowerCase()}`} disabled={guests[stepper.kind] <= LIMITS[stepper.kind].min}
+                <button type="button" className="icon-button" aria-label={t(`booking.guests.${stepper.kind}.less`)} disabled={guests[stepper.kind] <= LIMITS[stepper.kind].min}
                   onClick={() => onChange({ ...guests, [stepper.kind]: guests[stepper.kind] - 1 })}><Icon name="minus" /></button>
                 <output className="stepper-count" aria-live="polite">{guests[stepper.kind]}</output>
-                <button type="button" className="icon-button" aria-label={`Mais ${stepper.label.toLowerCase()}`} disabled={guests[stepper.kind] >= LIMITS[stepper.kind].max}
+                <button type="button" className="icon-button" aria-label={t(`booking.guests.${stepper.kind}.more`)} disabled={guests[stepper.kind] >= LIMITS[stepper.kind].max}
                   onClick={() => onChange({ ...guests, [stepper.kind]: guests[stepper.kind] + 1 })}><Icon name="plus" /></button>
               </div>
             </div>
           ))}
-          <button type="button" className="btn btn-primary btn-small guests-done" onClick={popover.close}>Pronto</button>
+          <button type="button" className="btn btn-primary btn-small guests-done" onClick={popover.close}>{t('booking.guests.done')}</button>
         </div>
       )}
     </div>

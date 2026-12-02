@@ -5,10 +5,12 @@ import { parsePublicOriginTab, PublicOriginTabs, useAsyncResource, useContentPub
 import { Link, useSearchParams } from 'react-router-dom';
 
 import { useSiteName } from '../context/SiteContext';
+import { t } from '../i18n/messages';
 import { Icon } from '../showcase/components/Icon';
 import { NewsCard } from './NewsCard';
 import { NewsPagination } from './NewsPagination';
 import { NewsProvider } from './NewsProvider';
+import { useNewsLabel } from './useNewsLabel';
 import { getListHref } from './newsLinks';
 
 const FIRST_PAGE = 1;
@@ -27,8 +29,8 @@ function NewsList({ page, tag, origin }: NewsListProps): ReactNode {
       {api.isCommunityEnabled && <PublicOriginTabs active={origin} getTabHref={(target) => getListHref({ page: FIRST_PAGE, origin: target })} />}
       {(tags.data?.length ?? 0) > 0 && (
         <nav className="news-tags-bar" aria-label={messages.tagsLabel}>
-          <span className="news-tags-label">Assunto</span>
-          <Link className="filter-pill" to={getListHref({ page: FIRST_PAGE, origin })} {...(tag === undefined ? { 'aria-current': "page" as const } : {})}>Todos</Link>
+          <span className="news-tags-label">{t('news.list.subject')}</span>
+          <Link className="filter-pill" to={getListHref({ page: FIRST_PAGE, origin })} {...(tag === undefined ? { 'aria-current': "page" as const } : {})}>{t('news.list.all')}</Link>
           {tags.data?.map((entry) => (
             <Link key={entry.tag} className="filter-pill" to={getListHref({ page: FIRST_PAGE, tag: entry.tag, origin })} {...(entry.tag === tag ? { 'aria-current': "page" as const } : {})}>
               {formatTagLabel(entry.tag)}<span className="filter-count">{entry.count}</span>
@@ -54,14 +56,15 @@ export function NewsListPage(): ReactNode {
   const tag = searchParams.get('tag') ?? undefined;
   const origin = parsePublicOriginTab(searchParams.toString());
   const siteName = useSiteName();
+  const newsLabel = useNewsLabel();
   useEffect(() => {
-    document.title = `Novidades — ${siteName}`;
-  }, [siteName]);
+    document.title = t('news.list.documentTitle', { title: newsLabel, siteName });
+  }, [newsLabel, siteName]);
   return (
     <main className="catalog news-page" id="catalog">
-      <Link className="detail-back" to="/"><Icon name="arrow-left" /><span>Voltar ao início</span></Link>
-      <h1>Novidades</h1>
-      <p className="news-lead">Notícias, avisos e dicas para aproveitar sua estadia.</p>
+      <Link className="detail-back" to="/"><Icon name="arrow-left" /><span>{t('news.list.backHome')}</span></Link>
+      <h1>{newsLabel}</h1>
+      <p className="news-lead">{t('news.list.lead')}</p>
       <NewsProvider><NewsList page={page} tag={tag} origin={origin} /></NewsProvider>
     </main>
   );

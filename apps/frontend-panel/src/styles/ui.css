@@ -19,6 +19,8 @@
 .tenant-mark { height: 24px; width: auto; }
 .topbar h1 { margin: 0; font-weight: 700; font-size: 1.4rem; line-height: 1.15; color: var(--ink); }
 .user { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.user-name { color: inherit; text-decoration: none; border-radius: 6px; }
+.user-name:hover { text-decoration: underline; }
 .user-avatar { display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 50%; background: var(--teal-dark); color: #fff; }
 .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .user-avatar.is-large { width: 96px; height: 96px; font-size: 2rem; }
@@ -173,3 +175,6 @@ fieldset.field { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
   --adc-radius-base: 12px;
   --adc-font-title: inherit;
 }
+
+.template-key { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.7rem; color: var(--ink-soft); white-space: nowrap; }
+.confirm-message { white-space: pre-line; }

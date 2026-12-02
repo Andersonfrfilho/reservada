@@ -1,0 +1,3 @@
+/* Chinese: CJK fonts after the company's own (Latin) fonts, and line breaking that never overflows on a phone. */
+html:lang(zh-CN) body, html:lang(zh-CN) .showcase { font-family: var(--font-body, system-ui), 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Source Han Sans SC', sans-serif; line-break: strict; overflow-wrap: anywhere; }
+html:lang(zh-CN) h1, html:lang(zh-CN) h2, html:lang(zh-CN) h3 { font-family: var(--font-heading, inherit), 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; letter-spacing: 0; }

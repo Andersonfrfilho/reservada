@@ -1,0 +1,21 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* link-hub-ui in the panel's palette and field tokens. */
+.links-workspace .alh-workspace,
+.links-workspace .alh-page {
+  --alh-font: inherit;
+  --alh-page-bg: var(--cream);
+  --alh-surface: var(--surface, #fff);
+  --alh-ink: var(--ink);
+  --alh-ink-soft: var(--ink-soft);
+  --alh-line: var(--line);
+  --alh-primary: var(--teal-dark);
+  --alh-on-primary: var(--on-primary, #fff);
+  --alh-accent: var(--peach);
+  --alh-field-height: var(--field-height, 44px);
+}
+.links-workspace .alh-workspace-header { justify-content: flex-end; }
+.links-workspace .alh-workspace-header > div:empty { display: none; }
+.links-workspace .alh-workspace-header { align-items: center; }
+.links-workspace .alh-workspace-header > div { margin-right: auto; }
+.links-public-link { display: inline-flex; align-items: center; gap: 6px; }
+.links-workspace .alh-header-logo img { width: 78%; height: 78%; object-fit: contain; }

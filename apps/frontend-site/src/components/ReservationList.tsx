@@ -5,14 +5,16 @@ import { Link } from 'react-router-dom';
 import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { GuestReservation } from '../api/types';
+import { t } from '../i18n/messages';
 import { formatDate } from '../lib/format';
+import { describePartyDraft, partyFromReservation } from '../lib/party';
 
 type ListState =
   | { readonly status: 'loading' }
   | { readonly status: 'error'; readonly message: string }
   | { readonly status: 'ready'; readonly items: readonly GuestReservation[] };
 
-const KIND_LABELS = { lodging: 'Hospedagem', event: 'Evento', restaurant: 'Mesa no restaurante' } as const;
+const KIND_LABEL_KEYS = { lodging: 'account.reservations.kind.lodging', event: 'account.reservations.kind.event', restaurant: 'account.reservations.kind.restaurant' } as const;
 
 export function ReservationList(): ReactNode {
   const [state, setState] = useState<ListState>({ status: 'loading' });
@@ -32,13 +34,13 @@ export function ReservationList(): ReactNode {
     };
   }, []);
 
-  if (state.status === 'loading') return <p className="state-message" role="status">Carregando suas reservas…</p>;
+  if (state.status === 'loading') return <p className="state-message" role="status">{t('account.reservations.loading')}</p>;
   if (state.status === 'error') return <p className="notice notice-error" role="alert">{state.message}</p>;
   if (state.items.length === 0) {
     return (
       <div className="empty-state">
-        <p>Você ainda não tem pedidos de reserva.</p>
-        <Link className="btn btn-primary" to={{ pathname: '/', search: window.location.search }}>Fazer um pedido de reserva</Link>
+        <p>{t('account.reservations.empty')}</p>
+        <Link className="btn btn-primary" to={{ pathname: '/', search: window.location.search }}>{t('account.reservations.makeRequest')}</Link>
       </div>
     );
   }
@@ -50,11 +52,11 @@ export function ReservationList(): ReactNode {
             <strong className="reservation-code-small">{item.code}</strong>
             <span className={`status-chip status-${item.status}`}>{item.statusLabel}</span>
           </div>
-          <p>{KIND_LABELS[item.kind]}{item.packageName !== null && ` · ${item.packageName}`}</p>
+          <p>{t(KIND_LABEL_KEYS[item.kind])}{item.packageName !== null && ` · ${item.packageName}`}</p>
           <p className="reservation-meta">
-            {formatDate(item.checkIn)}{item.reservedTime !== null && ` às ${item.reservedTime}`}
-            {item.checkOut !== null && item.checkOut !== item.checkIn && ` a ${formatDate(item.checkOut)}`}
-            {` · ${item.guests} ${item.guests === 1 ? 'pessoa' : 'pessoas'}`}
+            {formatDate(item.checkIn)}{item.reservedTime !== null && ` ${t('account.reservations.at', { time: item.reservedTime })}`}
+            {item.checkOut !== null && item.checkOut !== item.checkIn && ` ${t('account.reservations.until', { date: formatDate(item.checkOut) })}`}
+            {` · ${describePartyDraft(partyFromReservation(item), t)}`}
           </p>
         </li>
       ))}

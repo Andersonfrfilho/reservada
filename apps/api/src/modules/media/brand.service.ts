@@ -7,12 +7,12 @@ import type { ActorParams, TenantsService } from '@/modules/tenants/tenants.serv
 import type { TenantMediaStore } from './tenantMedia.store';
 
 // The brand belongs to the company (tenant), not to a unit: a future branch model keeps reading it from the tenant.
-export const BRAND_SLOTS = ['logo', 'mark', 'light', 'favicon'] as const;
+export const BRAND_SLOTS = ['logo', 'mark', 'light', 'favicon', 'assistantAvatar', 'assistantFigure'] as const;
 export type BrandSlot = (typeof BRAND_SLOTS)[number];
 
-const KEY_BY_SLOT: Readonly<Record<BrandSlot, keyof BrandMediaIds>> = { logo: 'logoId', mark: 'markId', light: 'lightId', favicon: 'faviconId' };
+const KEY_BY_SLOT: Readonly<Record<BrandSlot, keyof BrandMediaIds>> = { logo: 'logoId', mark: 'markId', light: 'lightId', favicon: 'faviconId', assistantAvatar: 'assistantAvatarId', assistantFigure: 'assistantFigureId' };
 
-export type BrandUrls = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>>;
+export type BrandUrls = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl' | 'assistantAvatarUrl' | 'assistantFigureUrl', string | null>>;
 
 export function isBrandSlot(value: string): value is BrandSlot {
   return (BRAND_SLOTS as readonly string[]).includes(value);
@@ -23,6 +23,7 @@ export function buildBrandUrls(params: { readonly slug: string; readonly brand: 
   return {
     logoUrl: urlOf(params.brand?.logoId), markUrl: urlOf(params.brand?.markId),
     lightUrl: urlOf(params.brand?.lightId), faviconUrl: urlOf(params.brand?.faviconId),
+    assistantAvatarUrl: urlOf(params.brand?.assistantAvatarId), assistantFigureUrl: urlOf(params.brand?.assistantFigureId),
   };
 }
 

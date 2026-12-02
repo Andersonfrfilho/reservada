@@ -26,21 +26,36 @@ export function readAnnotations(attributes: unknown): { readonly tags: string[];
   return { tags, notes: typeof bag[NOTES_FIELD] === 'string' ? (bag[NOTES_FIELD] as string) : '' };
 }
 
+async function ensureFieldsInCatalog(params: { readonly customers: CustomerModule; readonly tenantId: string; readonly actorId?: string | undefined }) {
+  const { customers, tenantId, actorId } = params;
+  const settings = await customers.useCases.getSettings.execute({ companyId: tenantId });
+  const known = new Set(settings.fieldCatalog.map((field) => field.name));
+  const missing = [{ name: TAGS_FIELD, label: 'Etiquetas', type: 'text' as const }, { name: NOTES_FIELD, label: 'Notas internas', type: 'text' as const }].filter((field) => !known.has(field.name));
+  if (missing.length === 0) return settings;
+  return customers.useCases.updateSettings.execute({
+    companyId: tenantId, ...(actorId ? { actorUserId: actorId } : {}),
+    input: { maskPhoneInList: settings.maskPhoneInList, documentCatalog: settings.documentCatalog.map((document) => ({ ...document })), fieldCatalog: [...settings.fieldCatalog.map((field) => ({ ...field })), ...missing] } as never,
+  });
+}
+
+// Adds one tag to a customer without touching the others (the coupon campaign tags who asked for it); no-op when it is already there.
+export async function addCustomerTag(params: { readonly customers: CustomerModule; readonly tenantId: string; readonly customerId: string; readonly tag: string }): Promise<void> {
+  const { customers, tenantId } = params;
+  const aggregate = await customers.repositories.customers.findById({ companyId: tenantId, id: params.customerId });
+  if (!aggregate) throw new NotFoundError('Cliente');
+  const attributes = (aggregate.customer.attributes ?? {}) as Record<string, unknown>;
+  const { tags } = readAnnotations(attributes);
+  if (tags.includes(params.tag) || tags.length >= MAXIMUM_TAGS) return;
+  const settings = await ensureFieldsInCatalog({ customers, tenantId });
+  await customers.useCases.updateCustomer.execute({
+    companyId: tenantId, customerId: params.customerId, input: { attributes: { ...attributes, [TAGS_FIELD]: [...tags, params.tag].join(TAG_SEPARATOR) } } as never, settings,
+  });
+}
+
 type AnnotationDependencies = { readonly customers: CustomerModule; readonly recordPath: string; readonly database: Database };
 
 export function buildAnnotationRoutes(dependencies: AnnotationDependencies): RouteDefinition[] {
   const { customers, database } = dependencies;
-
-  async function ensureFieldsInCatalog(tenantId: string, actorId: string) {
-    const settings = await customers.useCases.getSettings.execute({ companyId: tenantId });
-    const known = new Set(settings.fieldCatalog.map((field) => field.name));
-    const missing = [{ name: TAGS_FIELD, label: 'Etiquetas', type: 'text' as const }, { name: NOTES_FIELD, label: 'Notas internas', type: 'text' as const }].filter((field) => !known.has(field.name));
-    if (missing.length === 0) return settings;
-    return customers.useCases.updateSettings.execute({
-      companyId: tenantId, actorUserId: actorId,
-      input: { maskPhoneInList: settings.maskPhoneInList, documentCatalog: settings.documentCatalog.map((document) => ({ ...document })), fieldCatalog: [...settings.fieldCatalog.map((field) => ({ ...field })), ...missing] } as never,
-    });
-  }
 
   return [
     defineRoute({
@@ -50,7 +65,7 @@ export function buildAnnotationRoutes(dependencies: AnnotationDependencies): Rou
         const actor = actorOf(context);
         const aggregate = await customers.repositories.customers.findById({ companyId: actor.tenantId, id: context.params['id'] ?? '' });
         if (!aggregate) throw new NotFoundError('Cliente');
-        const settings = await ensureFieldsInCatalog(actor.tenantId, actor.actorId);
+        const settings = await ensureFieldsInCatalog({ customers, tenantId: actor.tenantId, actorId: actor.actorId });
         const tags = [...new Set(context.body.tags)];
         const { [TAGS_FIELD]: _tags, [NOTES_FIELD]: _notes, ...others } = (aggregate.customer.attributes ?? {}) as Record<string, unknown>;
         const attributes = { ...others, ...(tags.length > 0 ? { [TAGS_FIELD]: tags.join(TAG_SEPARATOR) } : {}), ...(context.body.notes ? { [NOTES_FIELD]: context.body.notes } : {}) };

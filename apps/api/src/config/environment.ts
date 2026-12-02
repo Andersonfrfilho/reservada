@@ -3,10 +3,14 @@ import { z } from 'zod';
 
 import { TRUSTED_PROXY_HEADER } from '@adatechnology/module-http';
 import { DEFAULT_SITE_BASE_PATH, isValidSiteBasePath } from '@/modules/site/sitePath';
+import { EXCHANGE_RATES_PROVIDER_NAMES } from '@/modules/exchangeRates/exchangeRatesProviderNames';
+import { TRANSLATION_PROVIDER_NAMES } from '@/modules/translations/translationProvider';
 
 const WHATSAPP_MODE = { META: 'meta', SIMULATOR: 'simulator' } as const;
 const EMAIL_MODE = { TEST: 'test', LIVE: 'live' } as const;
 const EMAIL_PROVIDER = { RESEND: 'resend', SMTP: 'smtp' } as const;
+
+const BUCKET_KEYS = ['BUCKET_NAME', 'BUCKET_ENDPOINT', 'BUCKET_REGION', 'BUCKET_ACCESS_KEY_ID', 'BUCKET_SECRET_ACCESS_KEY'] as const;
 
 const environmentSchema = z
   .object({
@@ -28,10 +32,42 @@ const environmentSchema = z
     META_ACCESS_TOKEN: z.string().min(1).optional(),
     META_PHONE_NUMBER_ID: z.string().min(1).optional(),
     META_API_VERSION: z.string().default('v21.0'),
+    // WhatsApp Business Account: with it the panel offers only the templates Meta approved; without it, every template of the catalog.
+    META_WABA_ID: z.string().regex(/^\d{5,20}$/).optional(),
+    // Meta Conversions API (server-side Lead events). No token = the feature is off. Never logged; the pixel id comes from each company's site settings.
+    META_CONVERSIONS_API_TOKEN: z.string().min(1).optional(),
+    META_CONVERSIONS_TEST_EVENT_CODE: z.string().min(1).optional(),
+    // Phone verification by outbound message (off unless set): an approved WhatsApp authentication template, or Twilio SMS. The default method stays the free inbound one.
+    PHONE_VERIFICATION_TEMPLATE_NAME: z.string().min(1).optional(),
+    PHONE_VERIFICATION_TEMPLATE_LANGUAGE: z.string().min(2).default('pt_BR'),
+    SMS_TWILIO_ACCOUNT_SID: z.string().min(1).optional(),
+    SMS_TWILIO_AUTH_TOKEN: z.string().min(1).optional(),
+    SMS_TWILIO_FROM: z.string().min(1).optional(),
+    // Test simulator next to the real channel; on by default outside production, never in production (see isSimulatorAvailable).
+    SIMULATOR_ENABLED: z.enum(['true', 'false']).optional(),
     DEFAULT_TENANT_SLUG: z.string().min(1),
     SEED_OWNER_EMAIL: z.string().email().optional(),
     SEED_OWNER_PASSWORD: z.string().min(8).optional(),
     STATIC_ROOT: z.string().optional(),
+    // false on the deployed api service: the site and the panel run as their own services (frontendServer.ts) and proxy /v1 here.
+    SERVE_FRONTENDS: z.enum(['true', 'false']).default('true'),
+    // '::' on Railway so the private network (IPv6) reaches the api service; the default keeps local dev on IPv4.
+    HOST: z.string().min(1).default('0.0.0.0'),
+    // all (dev, one process) | api (HTTP only) | worker (queues and minute schedules) | cron (daily jobs, run once and exit).
+    PROCESS_ROLE: z.enum(['all', 'api', 'worker', 'cron']).default('all'),
+    // Error tracking: no SENTRY_DSN = off (dev, test). SENTRY_ENVIRONMENT defaults to the resolved APP_ENV.
+    // SENTRY_BROWSER_DSN reaches the site and the panel at runtime through site-config (a DSN is public by design, never compiled in).
+    SENTRY_DSN: z.string().url().optional(),
+    SENTRY_ENVIRONMENT: z.string().min(1).optional(),
+    SENTRY_BROWSER_DSN: z.string().url().optional(),
+    RAILWAY_GIT_COMMIT_SHA: z.string().min(1).optional(),
+    // Private S3-compatible bucket (Railway bucket by reference) for every stored file; all five are required when NODE_ENV=production.
+    // Without them dev and test use a local adapter (infra/storage/createObjectStorage.ts).
+    BUCKET_NAME: z.string().min(1).optional(),
+    BUCKET_ENDPOINT: z.string().url().optional(),
+    BUCKET_REGION: z.string().min(1).optional(),
+    BUCKET_ACCESS_KEY_ID: z.string().min(1).optional(),
+    BUCKET_SECRET_ACCESS_KEY: z.string().min(1).optional(),
     SITE_BASE_PATH: z.string().refine(isValidSiteBasePath, 'must start with /, have no trailing / (except "/") and no ..').default(DEFAULT_SITE_BASE_PATH),
     // test (default) captures every e-mail in the database and sends nothing; live needs the provider settings below.
     EMAIL_MODE: z.enum([EMAIL_MODE.TEST, EMAIL_MODE.LIVE]).default(EMAIL_MODE.TEST),
@@ -45,8 +81,18 @@ const environmentSchema = z
     VAPID_PRIVATE_KEY: z.string().min(1).optional(),
     VAPID_SUBJECT: z.string().regex(/^(mailto:|https:\/\/)/, 'must start with mailto: or https://').optional(),
     TRUSTED_PROXY_HEADER: z.enum([TRUSTED_PROXY_HEADER.NONE, TRUSTED_PROXY_HEADER.X_REAL_IP, TRUSTED_PROXY_HEADER.X_FORWARDED_FOR]).default(TRUSTED_PROXY_HEADER.NONE),
+    // "Traduzir automaticamente" in the panel: none (default, button hidden) or fake (tests/demos only, never in production).
+    TRANSLATION_PROVIDER: z.enum(TRANSLATION_PROVIDER_NAMES).default('none'),
+    // Converted prices on the site: bcb (Banco Central PTAX, Frankfurter fallback), fake (tests/demos only, never in production) or none (feature off).
+    EXCHANGE_RATES_PROVIDER: z.enum(EXCHANGE_RATES_PROVIDER_NAMES).default('bcb'),
   })
   .superRefine((value, context) => {
+    if (value.TRANSLATION_PROVIDER === 'fake' && (value.APP_ENV === 'production' || (value.NODE_ENV === 'production' && value.APP_ENV === undefined))) {
+      context.addIssue({ code: 'custom', path: ['TRANSLATION_PROVIDER'], message: 'fake is not allowed in production' });
+    }
+    if (value.EXCHANGE_RATES_PROVIDER === 'fake' && (value.APP_ENV === 'production' || (value.NODE_ENV === 'production' && value.APP_ENV === undefined))) {
+      context.addIssue({ code: 'custom', path: ['EXCHANGE_RATES_PROVIDER'], message: 'fake is not allowed in production' });
+    }
     // Staging shares the production image (NODE_ENV=production); a dev/test APP_ENV there would be a misconfiguration.
     if (value.NODE_ENV === 'production' && value.APP_ENV !== undefined && !PRODUCTION_RUNTIME_APP_ENVIRONMENTS.has(value.APP_ENV)) {
       context.addIssue({ code: 'custom', path: ['APP_ENV'], message: 'must be absent, "staging" or "production" when NODE_ENV=production' });
@@ -59,6 +105,11 @@ const environmentSchema = z
     }
     if (value.NODE_ENV !== 'test' && !value.SECRET_ENVELOPE_KEY) {
       context.addIssue({ code: 'custom', path: ['SECRET_ENVELOPE_KEY'], message: 'required outside test (seals the A1 certificate and its password)' });
+    }
+    if (value.NODE_ENV === 'production') {
+      for (const key of BUCKET_KEYS) {
+        if (!value[key]) context.addIssue({ code: 'custom', path: [key], message: 'required when NODE_ENV=production (files live in the private bucket, never in the database)' });
+      }
     }
     const vapidKeys = [value.VAPID_PUBLIC_KEY, value.VAPID_PRIVATE_KEY, value.VAPID_SUBJECT];
     if (vapidKeys.some(Boolean) && !vapidKeys.every(Boolean)) {
@@ -97,5 +148,10 @@ export function parseEnvironment(source: Record<string, string | undefined>): En
 
 export const environment: Environment = parseEnvironment(process.env);
 
-export const isSimulatorEnabled = environment.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR;
+// The staff test simulator exists only outside production: always in simulator mode, and beside the real Meta channel unless SIMULATOR_ENABLED=false.
+export function isSimulatorAvailable(value: { readonly NODE_ENV: string; readonly APP_ENV?: AppEnvironment | undefined; readonly WHATSAPP_MODE: string; readonly SIMULATOR_ENABLED?: string | undefined }): boolean {
+  if (resolveAppEnvironment(value) === 'production') return false;
+  if (value.WHATSAPP_MODE === WHATSAPP_MODE.SIMULATOR) return true;
+  return value.SIMULATOR_ENABLED !== 'false';
+}
 export { EMAIL_MODE, EMAIL_PROVIDER, WHATSAPP_MODE };

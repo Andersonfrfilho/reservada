@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { StaffAccountRecoveryPanel, type RecoverAccountParams } from '@adatechnology/user-ui';
 import type { ReactNode } from 'react';
 
 import type { StaffUser } from '@/api/types';
+import { PANEL_ACCOUNT_CONTROLS } from '@/ui/AccountControls';
 import { FilePicker } from '@/ui/FilePicker';
 import { Icon } from '@/ui/Icon';
 import { UserPhoto } from '@/ui/UserPhoto';
@@ -36,4 +38,28 @@ function Account({ member, isSelf, isBusy, onPassword, onUnlock, onToggleStatus 
   );
 }
 
-export const StaffMemberActions = { Photo, Account };
+const RECOVERY_LABELS = {
+  recoveryTitle: 'Recuperar o acesso',
+  recoveryIdentityConfirmed: 'Conferi a identidade da pessoa fora do sistema',
+  recoveryNewEmail: 'Novo e-mail do acesso',
+  recoverySubmit: 'Trocar e-mail e enviar link de senha',
+  recoveryUnlock: 'Destravar acesso',
+  recoveryLocked: 'Acesso bloqueado por tentativas de entrada',
+  recoveryDone: 'Feito. O link de nova senha foi para o endereço novo e as sessões antigas foram encerradas.',
+} as const;
+
+type RecoveryProps = { readonly member: StaffUser; readonly onRecover: (params: RecoverAccountParams) => Promise<void> };
+
+// For who lost the e-mail and the phone: the owner checks the identity off-line, swaps the e-mail and the person creates a new password.
+function Recovery({ member, onRecover }: RecoveryProps): ReactNode {
+  return (
+    <div className="account-recovery sdk-panel">
+      <StaffAccountRecoveryPanel
+        account={{ isEmailVerified: member.isEmailVerified, isPhoneVerified: member.isPhoneVerified, isLocked: member.isLocked, reservationCodes: [] }}
+        onRecover={onRecover} labels={RECOVERY_LABELS} controls={PANEL_ACCOUNT_CONTROLS}
+      />
+    </div>
+  );
+}
+
+export const StaffMemberActions = { Photo, Account, Recovery };

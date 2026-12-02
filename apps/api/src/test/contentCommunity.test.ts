@@ -37,7 +37,7 @@ async function addStay(params: { readonly accountId: string; readonly status: st
   counter += 1;
   await database.insert(reservations).values({
     tenantId: params.tenant ?? tenantId, code: `CM-${String(counter).padStart(5, '0')}`, guestAccountId: params.accountId, channel: 'panel', kind: 'lodging',
-    guestName: 'Maria Souza', guestPhone: '00977771000', checkIn: params.checkIn, checkOut: params.checkOut, guests: 2, status: params.status,
+    guestName: 'Maria Souza', guestPhone: '00977771000', checkIn: params.checkIn, checkOut: params.checkOut, guests: 2, adults: 2, status: params.status,
   });
 }
 

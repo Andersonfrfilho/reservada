@@ -3,14 +3,15 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 
 import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
-import type { ShowcaseData } from '../api/types';
+import type { ShowcaseAddon, ShowcaseData } from '../api/types';
 import { useSitePhotos, useSitePresentation } from '../context/SiteContext';
+import { readSiteBootstrap } from '../lib/siteBootstrap';
 import { buildOffers, type ShowcaseOffers } from './buildOffers';
 
 type ShowcaseState =
   | { readonly status: 'loading' }
   | { readonly status: 'error'; readonly message: string }
-  | { readonly status: 'ready'; readonly offers: ShowcaseOffers };
+  | { readonly status: 'ready'; readonly offers: ShowcaseOffers; readonly addons: readonly ShowcaseAddon[] };
 
 type LoadState =
   | { readonly status: 'loading' }
@@ -19,20 +20,26 @@ type LoadState =
 
 const ShowcaseContext = createContext<ShowcaseState>({ status: 'loading' });
 
+function initialLoadState(): LoadState {
+  const showcase = readSiteBootstrap()?.showcase;
+  return showcase ? { status: 'ready', data: showcase } : { status: 'loading' };
+}
+
 export function ShowcaseProvider({ children }: { children: ReactNode }): ReactNode {
-  const [loaded, setLoaded] = useState<LoadState>({ status: 'loading' });
+  const [loaded, setLoaded] = useState<LoadState>(initialLoadState);
   const { restaurant } = useSitePresentation();
-  const sitePhotos = useSitePhotos().gallery;
+  const { gallery: sitePhotos, restaurant: restaurantPhotos } = useSitePhotos();
 
   useEffect(() => {
     let isActive = true;
     publicApi
       .fetchShowcase()
       .then((data) => {
-        if (isActive) setLoaded({ status: 'ready', data });
+        if (isActive) setLoaded((current) => (current.status === 'ready' && JSON.stringify(current.data) === JSON.stringify(data) ? current : { status: 'ready', data }));
       })
       .catch((error: unknown) => {
-        if (isActive) setLoaded({ status: 'error', message: describeError(error) });
+        // Data the page opened with stays on screen when the refresh fails.
+        if (isActive) setLoaded((current) => (current.status === 'ready' ? current : { status: 'error', message: describeError(error) }));
       });
     return () => {
       isActive = false;
@@ -40,8 +47,8 @@ export function ShowcaseProvider({ children }: { children: ReactNode }): ReactNo
   }, []);
 
   const state = useMemo<ShowcaseState>(
-    () => (loaded.status === 'ready' ? { status: 'ready', offers: buildOffers({ data: loaded.data, restaurant, sitePhotos }) } : loaded),
-    [loaded, restaurant, sitePhotos],
+    () => (loaded.status === 'ready' ? { status: 'ready', offers: buildOffers({ data: loaded.data, restaurant, sitePhotos, restaurantPhotos }), addons: loaded.data.addons ?? [] } : loaded),
+    [loaded, restaurant, sitePhotos, restaurantPhotos],
   );
 
   return <ShowcaseContext.Provider value={state}>{children}</ShowcaseContext.Provider>;
@@ -49,4 +56,12 @@ export function ShowcaseProvider({ children }: { children: ReactNode }): ReactNo
 
 export function useShowcase(): ShowcaseState {
   return useContext(ShowcaseContext);
+}
+
+const NO_ADDONS: readonly ShowcaseAddon[] = [];
+
+// The company's optional extras; empty while loading or when it has none.
+export function useAddons(): readonly ShowcaseAddon[] {
+  const state = useContext(ShowcaseContext);
+  return state.status === 'ready' ? state.addons : NO_ADDONS;
 }

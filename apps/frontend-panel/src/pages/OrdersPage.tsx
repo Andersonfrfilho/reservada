@@ -49,10 +49,11 @@ function OrderDetail({ order, busyId, onAction }: { order: AdvanceOrder; busyId:
   return (
     <div className="order-detail">
       <ul className="order-items">
-        {order.items.map((item) => <li key={item.name}><span>{item.quantity}× {item.name}{item.note ? <small className="muted"> · {item.note}</small> : null}</span><span>{formatCents(item.unitPriceCents * item.quantity)}</span></li>)}
+        {order.items.map((item) => <li key={item.name}><span>{item.quantity}× {item.name}{item.minimumAge ? <> <Chip tone="red">+{item.minimumAge}</Chip></> : null}{item.note ? <small className="muted"> · {item.note}</small> : null}</span><span>{formatCents(item.unitPriceCents * item.quantity)}</span></li>)}
       </ul>
       <div className="order-total"><span>Total</span><span>{formatCents(order.totalCents)}</span></div>
       {order.notes ? <p className="muted">Obs.: {order.notes}</p> : null}
+      {order.items.some((item) => item.minimumAge) ? <p className="muted">{order.customerAge === null ? 'Idade de quem pediu: não informada.' : `Idade de quem pediu: ${order.customerAge} anos.`}</p> : null}
       <div className="action-row">
         {ORDER_ACTIONS.filter((action) => action.from.includes(order.status)).map((action) => (
           <button key={action.status} type="button" className={action.isDestructive ? 'btn btn-secondary btn-small' : 'btn btn-primary btn-small'} disabled={busyId === order.id} onClick={() => onAction(order, action.status, action.label, action.isDestructive)}>{action.label}</button>

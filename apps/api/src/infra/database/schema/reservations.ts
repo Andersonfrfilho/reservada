@@ -18,16 +18,45 @@ export const guestAccounts = pgTable(
     // HMAC-SHA256 (server pepper) of phone + CPF digits; only the last 3 digits are kept for the masked display.
     cpfHash: varchar('cpf_hash', { length: 64 }),
     cpfLastDigits: varchar('cpf_last_digits', { length: 3 }),
+    // HMAC-SHA256 of the CPF digits alone (no phone): tells that two accounts on different phones are the same person (one use of the launch coupon). Older rows have none.
+    cpfPersonHash: varchar('cpf_person_hash', { length: 64 }),
+    // When the guest agreed to personalised offers (separate from the privacy consent); null = no consent or revoked.
+    offersConsentAt: timestamp('offers_consent_at', { withTimezone: true }),
     // Set when the guest opens the link sent to `email`; changing the e-mail clears it.
     emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+    // Set when the phone is proven (WhatsApp message from the number, or a code); a new phone clears it.
+    phoneVerifiedAt: timestamp('phone_verified_at', { withTimezone: true }),
     failedLogins: integer('failed_logins').notNull().default(0),
     lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    // The site language the guest used (pt-BR, en, es, zh-CN): guest e-mails go out in it.
+    locale: varchar('locale', { length: 10 }).notNull().default('pt-BR'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     uniqueIndex('guest_accounts_tenant_email_unique').on(table.tenantId, table.email),
     uniqueIndex('guest_accounts_tenant_phone_cpf_unique').on(table.tenantId, table.phone).where(sql`${table.cpfHash} IS NOT NULL`),
   ],
+);
+
+// One-time challenges of the guest account (same shape as the SDK user-module `account_challenges`): the e-mail change link
+// (kind email_change, target = new address) and the phone code (kind phone_code, target = phone). Only the hash is kept.
+export const guestAccountChallenges = pgTable(
+  'guest_account_challenges',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id').notNull().references(() => tenants.id),
+    guestId: uuid('guest_id').notNull().references(() => guestAccounts.id, { onDelete: 'cascade' }),
+    kind: varchar('kind', { length: 32 }).notNull(),
+    secretHash: varchar('secret_hash', { length: 64 }).notNull(),
+    target: varchar('target', { length: 320 }).notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    // When the bot asked "foi você?" for this code (at most once).
+    askedAt: timestamp('asked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('guest_account_challenges_guest_kind_idx').on(table.guestId, table.kind), index('guest_account_challenges_secret_idx').on(table.kind, table.secretHash)],
 );
 
 export const guestSessions = pgTable('guest_sessions', {
@@ -62,9 +91,31 @@ export const reservations = pgTable(
     guestName: varchar('guest_name', { length: 120 }).notNull(),
     guestPhone: varchar('guest_phone', { length: 20 }).notNull(),
     guestEmail: varchar('guest_email', { length: 200 }),
+    // The site language the guest used (pt-BR, en, es, zh-CN): guest e-mails go out in it.
+    locale: varchar('locale', { length: 10 }).notNull().default('pt-BR'),
     checkIn: date('check_in', { mode: 'string' }).notNull(),
     checkOut: date('check_out', { mode: 'string' }),
+    // Total of people (`adults` + `children`); kept as the number the package rules and the lists compare.
     guests: integer('guests').notNull(),
+    adults: integer('adults').notNull().default(1),
+    children: integer('children').notNull().default(0),
+    // One age (0-17) per child, in the order of the child slots; its length always equals `children`.
+    childrenAges: jsonb('children_ages').$type<number[]>().notNull().default(sql`'[]'::jsonb`),
+    // Parallel to `children_ages`: months (1-11) of a child under 1 year, null when not told; its length always equals `children`.
+    childrenMonths: jsonb('children_months').$type<(number | null)[]>().notNull().default(sql`'[]'::jsonb`),
+    // Babies (age 0-2) the house must put a crib for; never above the number of babies.
+    cribsNeeded: integer('cribs_needed').notNull().default(0),
+    // Optional, only for the welcome surprise: 'female' | 'male' | 'other'; null = not informed.
+    bookerGender: varchar('booker_gender', { length: 10 }),
+    // Optional: full birth date, for the welcome surprise and the minimum age of an item; staff-only, never exported.
+    bookerBirthDate: date('booker_birth_date', { mode: 'string' }),
+    // Optional special occasion (VARCHAR: birthday | proposal | honeymoon | celebration | other) and what the guest loves, for the welcome surprise.
+    occasionKind: varchar('occasion_kind', { length: 20 }),
+    occasionNote: varchar('occasion_note', { length: 120 }),
+    occasionDate: date('occasion_date', { mode: 'string' }),
+    lovesNote: varchar('loves_note', { length: 200 }),
+    // When the guest opted in to personalised offers for this booking; null = did not (or revoked). Staff-side suggestions never need it.
+    offersConsentAt: timestamp('offers_consent_at', { withTimezone: true }),
     // "HH:MM" (24h) of a table booking (`kind` restaurant); null for stays and events.
     reservedTime: varchar('reserved_time', { length: 5 }),
     notes: text('notes').notNull().default(''),
@@ -81,6 +132,17 @@ export const reservations = pgTable(
     // true only when the registration (situação) came from the CNPJ lookup; typed-by-hand data stays false.
     billingCnpjVerified: boolean('billing_cnpj_verified').notNull().default(false),
     billingAddress: jsonb('billing_address').$type<BillingAddress>(),
+    // Occupancy profile picked for a package priced by profile (spec 006) and the estimate at request time (the team
+    // confirms the final value).
+    priceOptionKey: varchar('price_option_key', { length: 40 }),
+    priceOptionLabel: varchar('price_option_label', { length: 60 }),
+    estimatedPriceCents: integer('estimated_price_cents'),
+    // Coupon typed on the site form (validated against the campaign at request time) and the estimate after its discount.
+    couponCode: varchar('coupon_code', { length: 24 }),
+    couponDiscountPercent: integer('coupon_discount_percent'),
+    discountedPriceCents: integer('discounted_price_cents'),
+    // Where the request came from (ad click, campaign); set by the site's attribution code or by the WhatsApp conversation link.
+    attributionId: uuid('attribution_id'),
     // Panel user id (user-module, audience `staff`); no FK across schemas.
     createdByStaffId: uuid('created_by_staff_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -97,6 +159,10 @@ export const reservations = pgTable(
     check('reservations_billing_company_check', sql`${table.billingKind} = 'person' OR (${table.billingCnpj} IS NOT NULL AND ${table.billingLegalName} IS NOT NULL)`),
     index('reservations_tenant_billing_idx').on(table.tenantId, table.billingKind),
     check('reservations_guests_check', sql`${table.guests} > 0`),
+    check('reservations_party_check', sql`${table.adults} >= 1 AND ${table.children} >= 0 AND ${table.guests} = ${table.adults} + ${table.children}`),
+    check('reservations_cribs_check', sql`${table.cribsNeeded} >= 0 AND ${table.cribsNeeded} <= ${table.children}`),
+    check('reservations_gender_check', sql`${table.bookerGender} IS NULL OR ${table.bookerGender} IN ('female', 'male', 'other')`),
+    check('reservations_occasion_kind_check', sql`${table.occasionKind} IS NULL OR ${table.occasionKind} IN ('birthday', 'proposal', 'honeymoon', 'celebration', 'other')`),
     check('reservations_dates_check', sql`${table.checkOut} IS NULL OR ${table.checkOut} >= ${table.checkIn}`),
   ],
 );
@@ -109,9 +175,14 @@ export const reservationClaimTokens = pgTable(
     tenantId: uuid('tenant_id').notNull().references(() => tenants.id),
     reservationId: uuid('reservation_id').notNull().references(() => reservations.id, { onDelete: 'cascade' }),
     tokenHash: varchar('token_hash', { length: 128 }).notNull().unique(),
+    // Where the link was sent: a new WhatsApp link replaces the older WhatsApp ones only; every e-mail keeps its own link.
+    channel: varchar('channel', { length: 20 }).notNull().default('whatsapp'),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     usedAt: timestamp('used_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index('reservation_claim_tokens_reservation_idx').on(table.reservationId)],
+  (table) => [
+    index('reservation_claim_tokens_reservation_idx').on(table.reservationId),
+    check('reservation_claim_tokens_channel_check', sql`${table.channel} IN ('whatsapp', 'email')`),
+  ],
 );

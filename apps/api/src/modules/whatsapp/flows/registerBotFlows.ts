@@ -5,14 +5,19 @@ import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.ty
 import { CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
 import { failedCheck, passedCheck, readText } from './flowContext';
 import { createDateActions } from './dateActions';
+import { createPendingCheckOutActions } from './pendingCheckOutActions';
 import { createCatalogActions, createCatalogProviders } from './catalogActions';
 import { createTableActions, createTableProviders } from './tableActions';
 import { createLocationActions } from './locationActions';
+import { createPartyActions, createPartyProviders } from './partyActions';
 import { createPeopleActions, createPeopleProviders } from './peopleActions';
 import { createOrderActions, createOrderProviders } from './orderActions';
+import { createPackagePhotoAction } from './packagePhotoAction';
 import { createWelcomeStickerAction } from './welcomeStickerAction';
 import { createMyReservationActions, createMyReservationProviders } from './myReservationActions';
 import { createMyRescheduleActions } from './myRescheduleActions';
+import { createOnCallActions } from './onCallActions';
+import { createEmailActions } from './emailActions';
 import { createReservationActions, createReservationProviders } from './reservationActions';
 
 function createGenericActions(providers: ChoiceProviders): FlowActions {
@@ -49,17 +54,23 @@ export function registerBotFlows(params: { readonly module: MetaWhatsAppModule; 
     ...createOrderProviders(services),
     ...createReservationProviders(services),
     ...createPeopleProviders(services),
+    ...createPartyProviders(services),
     ...createTableProviders(),
     ...createMyReservationProviders(services),
   };
   const actions: FlowActions = {
     ...createGenericActions(providers),
     [FLOW_ACTION.SEND_WELCOME_STICKER]: createWelcomeStickerAction({ module: params.module, welcomeSticker: services.welcomeSticker }),
+    [FLOW_ACTION.SEND_PACKAGE_PHOTO]: createPackagePhotoAction({ module: params.module, database: services.database, mediaStore: services.mediaStore, packagesService: services.packagesService }),
     ...createCatalogActions(services),
     ...createDateActions(services),
+    ...createPendingCheckOutActions(services),
     ...createOrderActions(services),
     ...createReservationActions(services),
+    ...createEmailActions(services),
+    ...createOnCallActions(services),
     ...createPeopleActions(services),
+    ...createPartyActions(services),
     ...createLocationActions(services),
     ...createTableActions(services),
     ...createMyReservationActions(services),

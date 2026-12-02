@@ -11,7 +11,15 @@ import { csvEnumList, sortFields } from '@/shared/http/listQuery';
 import { normalizePersonName } from '@adatechnology/document-intake';
 import { withDateRange } from '@/shared/time/dateRangeQuery';
 import { describeIsoDate } from '@/shared/time/dates';
+import { ValidationError } from '@/shared/errors/AppError';
+import type { ApprovedTemplatesSource } from '@/modules/whatsapp/templates/approvedTemplates';
+import { fillTemplate, RESERVATION_TEMPLATES, templateOptionsFor } from '@/modules/whatsapp/templates/reservationTemplates';
 
+import { resolveParty } from '@/shared/booking/party';
+
+import { prepareCompanions } from './reservationCompanion.rules';
+import { companionInputSchema, MAXIMUM_COMPANIONS } from './reservationCompanion.types';
+import { babyFields, welcomeFields } from './reservationWelcome.schema';
 import { BILLING_KINDS } from './reservationBilling.types';
 import { RESERVATION_CHANNELS, RESERVATION_KINDS, RESERVATION_STATUSES, type ReservationView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
@@ -27,8 +35,17 @@ const reservationFields = {
   guestEmail: z.string().trim().email('E-mail inválido').max(200).nullable(),
   checkIn: z.string().regex(DATE_PATTERN, 'Data inválida'),
   checkOut: z.string().regex(DATE_PATTERN, 'Data inválida').nullable(),
-  guests: z.number().int().min(1, 'Informe quantas pessoas').max(1000),
+  // Legacy total; adults + children (+ one age per child) is the way to send the group.
+  guests: z.number().int().min(1, 'Informe quantas pessoas').max(1000).optional(),
+  adults: z.number().int().min(1, 'Informe ao menos um adulto').max(1000).optional(),
+  children: z.number().int().min(0).max(1000).optional(),
+  childrenAges: z.array(z.number().int().min(0, 'Idade inválida').max(17, 'Criança tem até 17 anos')).max(1000).optional(),
+  ...babyFields,
+  ...welcomeFields,
   notes: z.string().trim().max(1000),
+  // Occupancy profile of a package priced by profile (spec 006).
+  priceOptionKey: z.string().trim().max(40).nullable().optional(),
+  hasPet: z.boolean().optional(),
 };
 
 export const reservationInputSchema = z.object({
@@ -37,6 +54,7 @@ export const reservationInputSchema = z.object({
   guestEmail: reservationFields.guestEmail.default(null),
   checkOut: reservationFields.checkOut.default(null),
   notes: reservationFields.notes.default(''),
+  companions: z.array(companionInputSchema).max(MAXIMUM_COMPANIONS).optional(),
 });
 
 const reservationPatchSchema = z.object(reservationFields).partial();
@@ -63,6 +81,7 @@ export type ReservationsRoutesDependencies = {
   readonly conversationsService: ConversationsService;
   readonly tenantsService: TenantsService;
   readonly botTexts: BotTextRenderer;
+  readonly approvedTemplates?: ApprovedTemplatesSource;
 };
 
 export function buildReservationsRoutes(dependencies: ReservationsRoutesDependencies): RouteDefinition[] {
@@ -91,7 +110,10 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
       bodySchema: reservationInputSchema,
       handler: async (context) => {
         const actor = actorOf(context);
-        return { status: 201, data: await reservationsService.create({ tenantId: actor.tenantId, channel: 'panel', input: context.body, createdByStaffId: actor.actorId, ip: actor.ip }) };
+        const { companions: companionInputs, ...fields } = context.body;
+        const party = resolveParty(fields);
+        const companions = prepareCompanions({ companions: companionInputs ?? [], isCompany: false, existing: [], party });
+        return { status: 201, data: await reservationsService.create({ tenantId: actor.tenantId, channel: 'panel', input: { ...fields, ...party, companions }, createdByStaffId: actor.actorId, ip: actor.ip }) };
       },
     }),
     defineRoute({
@@ -102,8 +124,9 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
         const current = await reservationsService.findRow({ tenantId: actor.tenantId, reservationId: reservationId(context.params) });
         const input = {
           kind: current.kind as 'lodging' | 'event', packageId: current.packageId, guestName: current.guestName, guestPhone: current.guestPhone,
-          guestEmail: current.guestEmail, checkIn: current.checkIn, checkOut: current.checkOut, guests: current.guests, notes: current.notes,
+          guestEmail: current.guestEmail, checkIn: current.checkIn, checkOut: current.checkOut, notes: current.notes,
           ...stripUndefined(context.body),
+          ...resolveParty(hasPartyField(context.body) ? context.body : { adults: current.adults, children: current.children, childrenAges: current.childrenAges, childrenMonths: current.childrenMonths, cribsNeeded: current.cribsNeeded }),
         };
         return { data: await reservationsService.update({ ...actor, reservationId: current.id, input }) };
       },
@@ -132,7 +155,41 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
         return { data: message };
       },
     }),
+    defineRoute({
+      method: 'GET', path: '/v1/reservations/:id/reply-templates', auth: ROUTE_AUTH.STAFF, permission, tag: TAG,
+      summary: 'Modelos do WhatsApp para falar com o hóspede com a janela de 24 h fechada (prévia com os dados da reserva)',
+      handler: async (context) => {
+        const reservation = await reservationsService.findById({ tenantId: actorOf(context).tenantId, reservationId: reservationId(context.params) });
+        const approved = await dependencies.approvedTemplates?.approvedNames();
+        return { data: templateOptionsFor({ guestName: reservation.guestName, code: reservation.code, status: reservation.status, checkIn: reservation.checkIn, checkOut: reservation.checkOut, requestType: reservation.requestType })
+          .filter((option) => approved === undefined || approved.has(option.name)) };
+      },
+    }),
+    defineRoute({
+      method: 'POST', path: '/v1/reservations/:id/reply-template', auth: ROUTE_AUTH.STAFF, permission, tag: TAG,
+      summary: 'Enviar um modelo aprovado do WhatsApp ao hóspede (cobrado pela Meta)',
+      bodySchema: z.object({ templateName: z.string().trim().min(1).max(100) }),
+      handler: async (context) => {
+        const actor = actorOf(context);
+        const reservation = await reservationsService.findById({ tenantId: actor.tenantId, reservationId: reservationId(context.params) });
+        const template = RESERVATION_TEMPLATES.find((candidate) => candidate.name === context.body.templateName);
+        const bodyParameters = template?.parametersOf({ guestName: reservation.guestName, code: reservation.code, status: reservation.status, checkIn: reservation.checkIn, checkOut: reservation.checkOut, requestType: reservation.requestType });
+        if (!template || !bodyParameters) throw new ValidationError('Modelo indisponível para esta reserva', { field: 'templateName' });
+        const sent = await conversationsService.sendTemplateToContact({
+          ...actor, phone: reservation.guestPhone, templateName: template.name, languageCode: template.languageCode, bodyParameters,
+          renderedBody: fillTemplate({ body: template.body, parameters: bodyParameters }),
+          audit: { targetKind: 'reservation', targetId: reservation.id },
+        });
+        return { data: sent };
+      },
+    }),
   ];
+}
+
+const PARTY_FIELDS = ['guests', 'adults', 'children', 'childrenAges', 'childrenMonths', 'cribsNeeded'] as const;
+
+function hasPartyField(body: Readonly<Record<string, unknown>>): boolean {
+  return PARTY_FIELDS.some((field) => body[field] !== undefined);
 }
 
 type Defined<TValue> = { [TKey in keyof TValue]?: Exclude<TValue[TKey], undefined> };

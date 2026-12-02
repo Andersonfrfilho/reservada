@@ -17,7 +17,17 @@
   --success-tint: #e2f4e8;
   --radius: 16px;
   --shadow: 0 10px 30px rgba(13, 74, 76, 0.14);
-  font-family: var(--font-body, 'Space Grotesk', system-ui, sans-serif);
+  --state-ok-bg: color-mix(in srgb, #1c6b3a 16%, var(--surface, #fff));
+  --state-ok-fg: color-mix(in srgb, #1c6b3a 45%, var(--ink));
+  --state-bad-bg: color-mix(in srgb, #b3261e 14%, var(--surface, #fff));
+  --state-bad-fg: color-mix(in srgb, #b3261e 45%, var(--ink));
+  --state-warn-bg: color-mix(in srgb, #f3b13f 28%, var(--surface, #fff));
+  --state-warn-fg: color-mix(in srgb, #8a5a00 45%, var(--ink));
+  --state-neutral-bg: color-mix(in srgb, var(--ink) 10%, var(--surface, #fff));
+  --state-neutral-fg: color-mix(in srgb, var(--ink) 85%, var(--surface, #fff));
+  --state-ok-solid: color-mix(in srgb, #1c6b3a 70%, var(--ink));
+  --state-bad-solid: color-mix(in srgb, #b3261e 70%, var(--ink));
+  font-family: var(--font-body, 'Space Grotesk', 'Space Grotesk Fallback', system-ui, sans-serif);
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
@@ -28,8 +38,10 @@ h1, h2, h3 { font-family: var(--font-heading, inherit); }
 a { color: var(--teal-dark); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
+/* Server-rendered copy for crawlers: kept in the DOM, never painted, until React replaces it. */
+.site-prerender { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :focus-visible { outline: 3px solid var(--teal-deep); outline-offset: 2px; }
-.skip-link { position: absolute; left: 8px; top: -60px; z-index: 3000; padding: 10px 16px; border-radius: 999px; background: var(--teal-deep); color: #fff; }
+.skip-link { position: absolute; left: 8px; top: -60px; z-index: 3000; padding: 10px 16px; border-radius: 999px; background: var(--teal-deep); color: var(--on-deep, #fff); }
 .skip-link:focus { top: 8px; }
 
 .btn {
@@ -38,7 +50,7 @@ button { cursor: pointer; }
 }
 .btn:hover:not(:disabled) { transform: translateY(-1px); }
 .btn:disabled { opacity: 0.6; cursor: progress; }
-.btn-primary { background: var(--teal-dark); color: #fff; }
+.btn-primary { background: var(--teal-dark); color: var(--on-primary, #fff); }
 .btn-primary:hover:not(:disabled) { background: var(--teal-deep); }
 .btn-ghost { background: transparent; color: var(--teal-dark); border-color: var(--teal-dark); }
 .btn-block { width: 100%; min-height: 54px; font-size: 1.05rem; }
@@ -55,3 +67,6 @@ button { cursor: pointer; }
 }
 
 .environment-banner { position: sticky; top: 0; z-index: 2000; padding: 6px 12px; text-align: center; font-size: 0.8125rem; font-weight: 600; line-height: 1.3; color: #5c3d00; background: #fff1c2; border-bottom: 1px solid #e6c866; }
+
+/* Dark palettes: the full logo swaps to the light version (BrandImage); the small dark mark gets a light disc instead. */
+html[data-scheme='dark'] img.logo-mark, html[data-scheme='dark'] .account-brand img:not(.brand-themed-source) { padding: 3px; border-radius: 50%; background: var(--ink); }

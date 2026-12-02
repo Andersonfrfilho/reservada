@@ -1,0 +1,63 @@
+{
+  "announcement": {
+    "dismiss": "Got it",
+    "conditions": "Terms:",
+    "fallbackConditions": "Full terms coming soon"
+  },
+  "colorMode": {
+    "label": "Dark theme",
+    "toLight": "Back to the light theme",
+    "toDark": "Use the dark theme"
+  },
+  "cookies": {
+    "title": "Cookies and privacy",
+    "withTrackers": "We use measurement and advertising cookies (Meta and Google) to learn whether our ads work and to show them to people who may be interested. They are only turned on if you accept, and they never receive your contact details.",
+    "withoutTrackers": "This site only uses the storage it needs to work. If you accept, ad measurement may be turned on in the future.",
+    "privacyPolicy": "Privacy Policy",
+    "decline": "Decline",
+    "accept": "Accept"
+  },
+  "environmentBanner": "🚧 Staging environment — test data",
+  "share": {
+    "message": "Request your reservation at {name}, {cityLabel}:",
+    "messageWithoutCity": "Request your reservation at {name}:",
+    "title": "Share",
+    "whatsapp": "Share on WhatsApp",
+    "facebook": "Share on Facebook",
+    "copyLink": "Copy link",
+    "copyFailed": "Could not copy. Copy the address from your browser.",
+    "copied": "Link copied!"
+  },
+  "social": {
+    "follow": "Follow {siteName}",
+    "networkOf": "{siteName} on {network}"
+  },
+  "themeSwitcher": {
+    "groupLabel": "Try the site colors",
+    "title": "Try colors (dark theme)",
+    "reset": "Back to the saved theme",
+    "toggle": "Try colors"
+  },
+  "tooltips": {
+    "commonArea": "Shared area, not part of the unit",
+    "dishPhoto": "Photo of the dish served at the restaurant",
+    "carouselDots": "Photo position in the carousel",
+    "announcementBadge": "Special condition of the featured offer",
+    "statusChip": "Current status of this reservation",
+    "filterPill": "Filter the list by this type of offer",
+    "activeChip": "Active filter: tap to remove"
+  },
+  "payment": {
+    "title": "Payment methods",
+    "pix": "Pix",
+    "debit": "Debit card",
+    "credit": "Credit card",
+    "cash": "Cash",
+    "bank-transfer": "Bank transfer",
+    "boleto": "Boleto (bank slip)"
+  },
+  "whatsapp": {
+    "greeting": "Hello!",
+    "codeSuffix": "(code {code})"
+  }
+}

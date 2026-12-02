@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { MessageRow, SessionRow } from '@adatechnology/meta-whatsapp-module';
 
+import { describeOutboundJob, stateOf, type OutboundDeliveryView, type OutboundJobRecord } from './resilience/outboundView';
+import { OUTBOUND_STATE } from './resilience/staffOutbound.constant';
+
 // Shapes of `@adatechnology/conversations-ui` (ConversationSummary, MessagePayload): the panel renders them as they come.
 export const WHATSAPP_WINDOW_MS = 24 * 60 * 60 * 1000;
 const RUNTIME_CONTEXT_PREFIX = '__';
@@ -50,6 +53,8 @@ export type MessagePayloadView = {
   readonly timestamp: string;
   readonly status?: string;
   readonly agentName?: string | null;
+  // Only on a panel reply that is not delivered yet: where it is in the durable queue and whether "Reenviar" applies.
+  readonly delivery?: OutboundDeliveryView;
 };
 
 export function isWindowOpen(params: { readonly lastInboundAt: Date | null; readonly now: Date }): boolean {
@@ -158,4 +163,14 @@ export function toMessagePayload(params: { readonly row: MessageRow; readonly ag
 // Answers the bot collected; the flow runner's own bookkeeping (`__flow`) stays out of the panel.
 export function toVisibleContext(context: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(context).filter(([key]) => !key.startsWith(RUNTIME_CONTEXT_PREFIX)));
+}
+
+// A panel reply still in the queue: `queued` and `failed` are the statuses the conversations UI already draws (clock and warning).
+export function toQueuedMessagePayload(params: { readonly job: OutboundJobRecord; readonly agentName: string | null; readonly now: Date }): MessagePayloadView {
+  const { job } = params;
+  const delivery = describeOutboundJob({ job, now: params.now });
+  return {
+    id: job.id, type: 'text', content: job.body, direction: 'outbound', sender: 'agent', timestamp: job.createdAt.toISOString(),
+    status: stateOf({ job, now: params.now }) === OUTBOUND_STATE.FAILED ? 'failed' : 'queued', agentName: params.agentName, delivery,
+  };
 }

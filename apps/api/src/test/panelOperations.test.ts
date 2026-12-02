@@ -215,14 +215,14 @@ describe('A5.5 business hours', () => {
 });
 
 describe('A5.7 simulator only outside production', () => {
-  test('with the real Meta mode on, the simulator routes answer 404 and send nothing', async () => {
-    const before = context.sent.length;
+  test('with the real Meta mode on outside production, the simulator works and sends nothing to Meta (production 404 is in whatsappHybrid.test.ts)', async () => {
+    const before = context.graphRequests.length;
     const inbound = await context.request({
       method: 'POST', path: '/v1/simulator/inbound', token: ownerToken,
       body: { command: { kind: 'text', from: '0559000000001', text: 'oi' } },
     });
-    expect(inbound.status).toBe(404);
-    expect((await context.request({ method: 'GET', path: '/v1/simulator/conversations?phone=0559000000001', token: ownerToken })).status).toBe(404);
-    expect(context.sent.length).toBe(before);
+    expect(inbound.status).toBe(200);
+    expect((await context.request({ method: 'GET', path: '/v1/simulator/conversations?phone=0559000000001', token: ownerToken })).status).toBe(200);
+    expect(context.graphRequests.length).toBe(before);
   });
 });

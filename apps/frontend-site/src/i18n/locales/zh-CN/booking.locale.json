@@ -1,0 +1,159 @@
+{
+  "addons": {
+    "title": "附加项目",
+    "occasionHint": "有什么庆祝活动吗？请在“欢迎惊喜”中选择场合，即可查看当天可选的附加项目。",
+    "priceNote": "费用将在您提交申请后由团队确认，现在不会收取任何费用。",
+    "intro": "随预订一并申请，费用与团队商定。",
+    "occasionNote": "在预订表单中选择场合后会显示。",
+    "lineLabel": "附加项目：",
+    "separator": "、",
+    "more": "等另外 {count} 项"
+  },
+  "birthDate": {
+    "placeholder": "DD/MM/YYYY"
+  },
+  "common": {
+    "optional": "可选"
+  },
+  "companions": {
+    "titleAdult": "同行人 {number} — 成人",
+    "titleChild": "儿童 {number} — {age}",
+    "titleBaby": "婴儿 {number} — {age}",
+    "document": "证件（CPF 或 RG）",
+    "documentStored": "已保存：仅显示末尾数字",
+    "documentReplace": "更换",
+    "title": "同行人员",
+    "titleCompany": "需填写所有人信息",
+    "hintCompany": "企业预订：每位同行人都需要填写姓名和证件，成人还需填写手机号。",
+    "hintEmpty": "可以现在填写，也可以稍后补充：入住日前都可在“我的账户”中完善。",
+    "hintProgress": "已填写 {filled}/{total}：入住日前都可在“我的账户”中继续完善。",
+    "chipMissing": "待补充",
+    "chipFilled": "已填写",
+    "chipOptional": "可选",
+    "name": "姓名",
+    "phone": "手机",
+    "gender": "性别",
+    "birthDate": "出生日期",
+    "diet": "饮食限制",
+    "notes": "备注",
+    "showMore": "显示其余 {count} 人",
+    "history": {
+      "title": "用之前同行的人快速填写",
+      "fillAdult": "用 {name} 填写下一个成人位置",
+      "fillChild": "用 {name} 填写下一个儿童位置"
+    }
+  },
+  "company": {
+    "checking": "正在查询 CNPJ…",
+    "inactive": "该 CNPJ（巴西企业税号）在巴西联邦税务局的状态为 [[status]]。只有状态正常的企业才能以企业名义预订。",
+    "foundDetail": "{legalName} · 状态 {status}",
+    "unavailable": "暂时无法查询 CNPJ。请在下方填写公司全称，团队稍后会核实。",
+    "billingLabel": "预订名义",
+    "myName": "我本人",
+    "aCompany": "企业",
+    "cnpj": "企业 CNPJ（巴西企业税号）",
+    "legalName": "公司全称",
+    "hint": "企业预订时，所有同行人都需提供证件，成人还需提供手机号。"
+  },
+  "discard": {
+    "title": "不提交就关闭吗？",
+    "text": "已填写的内容会保留，再次打开时会恢复。",
+    "keep": "继续编辑",
+    "close": "不提交并关闭"
+  },
+  "dates": {
+    "nights": "{count, plural, other {# 晚}}",
+    "past": "已过日期",
+    "held": "已被预订",
+    "today": "今天",
+    "holiday": "节假日：{name}",
+    "dayLabelHoliday": "，节假日：{name}",
+    "dayLabelHeld": "，已被预订",
+    "holidaysOfMonth": "本月节假日",
+    "tapCheckIn": "点击入住日期",
+    "nowCheckOut": "现在选择退房日期",
+    "chooseDate": "选择日期",
+    "chooseDates": "选择日期",
+    "dialogSingle": "选择日期",
+    "dialogRange": "选择入住和退房日期",
+    "tabDate": "日期",
+    "tabCheckIn": "入住",
+    "tabUntil": "至",
+    "tabCheckOut": "退房",
+    "choose": "选择",
+    "previousMonth": "上个月",
+    "nextMonth": "下个月",
+    "suggestions": "推荐日期",
+    "seasonNotices": "季节提示",
+    "holidayLegend": "节假日",
+    "tapDate": "点击日期",
+    "clear": "清除",
+    "done": "完成"
+  },
+  "dishes": {
+    "ageRule": "仅限 {age} 岁以上",
+    "stayingOnly": "仅限住客",
+    "idle": "请选择日期和时间，查看当时供应的菜品。",
+    "loading": "正在查找菜品…",
+    "none": "该日期和时间没有供应菜品。",
+    "notFound": "没有找到菜品。请换个关键词或分类试试。",
+    "quantityOf": "{name}的数量",
+    "less": "减少{name}",
+    "more": "增加{name}",
+    "noteLabel": "{name}的备注",
+    "notePlaceholder": "备注（例如：不要洋葱）",
+    "total": "菜品合计 [[total]] · 到店支付",
+    "sidesWithoutDish": "配菜只能搭配主菜点选。",
+    "sidesIncluded": "主菜含{total}份配菜中的{included}份"
+  },
+  "gender": {
+    "unspecified": "不愿透露",
+    "female": "女",
+    "male": "男",
+    "other": "其他"
+  },
+  "guests": {
+    "adults": {
+      "label": "成人",
+      "hint": "13 岁及以上",
+      "less": "减少成人",
+      "more": "增加成人"
+    },
+    "children": {
+      "label": "儿童",
+      "hint": "12 岁及以下",
+      "less": "减少儿童",
+      "more": "增加儿童"
+    },
+    "dialog": "选择住客人数",
+    "done": "完成"
+  },
+  "guestDialog": {
+    "title": "同行人与惊喜",
+    "close": "关闭",
+    "loading": "加载中…",
+    "intro": "预订 {code}：{party}。",
+    "noOthers": "除您之外没有其他同行人。",
+    "openEach": "展开每位同行人即可填写，全部为选填。",
+    "companyRule": "这是企业预订：每位同行人（包括儿童）都需要提供证件，成人还需提供手机号。",
+    "canEdit": "入住日前都可以修改名单。",
+    "saved": "已保存，团队已可查看。",
+    "save": "保存",
+    "saving": "保存中…"
+  },
+  "offersOptIn": {
+    "label": "我想收到个性化优惠",
+    "hint": "可选——我们仅会根据您提供的信息（如年龄和场合）为您推荐合适的附加项目和优惠。您可随时在个人资料中取消。",
+    "suggestionsTitle": "为您精心推荐"
+  },
+  "orderSummary": {
+    "empty": "尚未选择菜品。提前点餐为可选项。",
+    "remove": "移除{name}",
+    "total": "合计",
+    "paidOnSite": "到店支付"
+  },
+  "draft": {
+    "restored": "已为您恢复之前填写的内容",
+    "clear": "清除"
+  }
+}

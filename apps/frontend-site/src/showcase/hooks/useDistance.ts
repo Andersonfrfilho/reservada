@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useState } from 'react';
 
+import { t } from '../../i18n/messages';
+
 export type Coordinates = { readonly latitude: number; readonly longitude: number };
 
 // Port of the prototype; the target is the point the owner set in the panel.
@@ -30,8 +32,8 @@ function formatDriveTime(straightKm: number): string {
   const totalMinutes = Math.round((((straightKm * ROAD_FACTOR) / AVERAGE_SPEED_KMH) * 60) / 10) * 10;
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  if (hours === 0) return `${Math.max(minutes, 10)} min`;
-  return minutes === 0 ? `${hours}h` : `${hours}h${String(minutes).padStart(2, '0')}`;
+  if (hours === 0) return t('showcase.distance.driveMinutes', { minutes: Math.max(minutes, 10) });
+  return minutes === 0 ? t('showcase.distance.driveHours', { hours }) : t('showcase.distance.driveHoursMinutes', { hours, minutes: String(minutes).padStart(2, '0') });
 }
 
 export function useDistance(target: Coordinates): { readonly state: DistanceState; readonly request: () => void } {

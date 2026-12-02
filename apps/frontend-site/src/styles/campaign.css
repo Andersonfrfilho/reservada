@@ -1,0 +1,65 @@
+/* Cupom de desconto: faixa fina acima do menu e código no sucesso. Só tokens do site. */
+.campaign-strip {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; padding: 6px 16px;
+  background: var(--teal-dark, #146466); color: var(--on-primary, #fff);
+}
+.campaign-strip small { opacity: 0.85; }
+.campaign-strip-button {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px;
+  background: transparent; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.campaign-strip-button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.coupon-code {
+  margin: 8px 0; padding: 14px 20px; border: 2px dashed currentColor; border-radius: 12px; text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.6rem; letter-spacing: 0.12em; font-weight: 700; user-select: all;
+}
+.coupon-field { display: grid; gap: 6px; }
+.coupon-field-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.coupon-field-row input { flex: 1 1 160px; text-transform: uppercase; }
+.coupon-field-status { margin: 0; font-size: 0.9rem; }
+.coupon-field-status.is-valid { color: var(--state-ok-fg); }
+
+/* Desconto da campanha no cartão e no detalhe do pacote. */
+.campaign-offer { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; padding: 8px 10px; border-radius: 12px; background: var(--teal-tint); color: var(--ink); line-height: 1.3; }
+.campaign-offer-badge { flex: none; padding: 4px 10px; border-radius: 999px; background: var(--teal-dark, #146466); color: var(--on-primary, #fff); font-weight: 800; }
+.campaign-offer-text { font-size: 0.95rem; }
+.campaign-offer-text s { opacity: 0.7; }
+.campaign-offer-text strong { font-size: 1.05rem; }
+.campaign-offer-text small { display: block; font-size: 0.78rem; opacity: 0.85; }
+.campaign-strip span.campaign-strip-button { text-decoration: none; cursor: default; }
+
+.campaign-percent { margin: 0; font-size: 2.6rem; font-weight: 800; line-height: 1; color: var(--teal-dark, #146466); }
+.ann-badge-button { border: 0; font: inherit; cursor: pointer; min-height: 44px; }
+.ann-badge-button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+@media (max-width: 520px) {
+  .campaign-strip { flex-wrap: nowrap; gap: 6px; padding: 0 12px; font-size: 0.85rem; }
+  .campaign-strip-button { padding: 0 4px; gap: 6px; }
+  .campaign-strip-button .icon { width: 16px; height: 16px; }
+  .campaign-strip small { white-space: nowrap; }
+  .campaign-strip small::before { content: "· "; }
+}
+
+/* Desconto de inauguração aplicado de dentro do formulário de reserva/orçamento. */
+.launch-option { display: grid; gap: 8px; }
+.launch-option-toggle {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 14px; border: 1px solid var(--teal-dark, #146466); border-radius: 12px;
+  background: var(--teal-tint); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+}
+.launch-option-toggle:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.launch-option-toggle > span:first-of-type { flex: 1 1 auto; min-width: 0; }
+.launch-option-badge { flex: none; padding: 2px 10px; border-radius: 999px; background: var(--teal-dark, #146466); color: var(--on-primary, #fff); font-weight: 800; }
+.launch-option-panel { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: var(--teal-tint); }
+.launch-option.is-applied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.coupon-field-status.is-invalid { color: var(--state-bad-fg); }
+.campaign-stay { display: grid; gap: 6px; margin: 10px 0 0; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--teal-dark, #146466) 28%, transparent); border-radius: 14px; background: var(--teal-tint); color: var(--ink); line-height: 1.3; }
+.campaign-stay p { margin: 0; }
+.campaign-stay-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.campaign-stay-title { min-width: 0; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.campaign-stay-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.92rem; }
+.campaign-stay-nights { padding: 2px 8px; border-radius: 999px; background: var(--surface, #fff); font-size: 0.8rem; font-weight: 700; }
+.campaign-stay-prices { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.campaign-stay-prices s { font-size: 0.95rem; opacity: 0.7; }
+.campaign-stay-prices strong { color: var(--teal-dark, #146466); font-size: 1.4rem; font-weight: 800; }
+.campaign-stay-prices strong small { font-size: 0.8rem; font-weight: 600; }
+.campaign-stay-save { justify-self: start; padding: 3px 10px; border-radius: 999px; background: var(--teal-dark, #146466); color: var(--on-primary, #fff); font-size: 0.85rem; font-weight: 700; }
+.campaign-stay-condition { font-size: 0.78rem; opacity: 0.85; }

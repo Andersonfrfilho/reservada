@@ -70,7 +70,8 @@ async function writePack(parts: { readonly tenantFile?: unknown; readonly packag
 
 const totals = (report: TenantPackReport) => ENTITY_KINDS.reduce((sum, kind) => ({
   created: sum.created + report[kind].created, updated: sum.updated + report[kind].updated, unchanged: sum.unchanged + report[kind].unchanged,
-}), { created: 0, updated: 0, unchanged: 0 });
+  removed: sum.removed + report[kind].removed,
+}), { created: 0, updated: 0, unchanged: 0, removed: 0 });
 
 async function imageCount(tenantId: string): Promise<number> {
   const [row] = await database.select({ total: count() }).from(productImages).where(eq(productImages.tenantId, tenantId));
@@ -92,7 +93,7 @@ describe('T3.1 tenant-pack/v1 import', () => {
     directory = await mkdtemp(join(tmpdir(), 'tenant-pack-'));
     await writePack();
     const { report } = await importer.import({ directory, isDryRun: true, owner: OWNER });
-    expect(report.tenant).toEqual({ created: 1, updated: 0, unchanged: 0 });
+    expect(report.tenant).toEqual({ created: 1, updated: 0, unchanged: 0, removed: 0 });
     expect(report.packages.created).toBe(2);
     expect(report.owner.created).toBe(1);
     expect(await new TenantsService(database).findBySlugOrUndefined(SLUG)).toBeUndefined();
@@ -114,7 +115,7 @@ describe('T3.1 tenant-pack/v1 import', () => {
     expect(imagesAfterFirst).toBe(4);
 
     const second = await importer.import({ directory, isDryRun: false, owner: OWNER });
-    expect(totals(second.report)).toEqual({ created: 0, updated: 0, unchanged: totals(second.report).unchanged });
+    expect(totals(second.report)).toEqual({ created: 0, updated: 0, unchanged: totals(second.report).unchanged, removed: 0 });
     expect(second.report.packages.unchanged).toBe(2);
     expect(await imageCount(created.id)).toBe(imagesAfterFirst);
   });
@@ -123,7 +124,7 @@ describe('T3.1 tenant-pack/v1 import', () => {
     const tenantId = (await new TenantsService(database).findBySlug(SLUG)).id;
     await writePack({ packagesFile: packages(35_000), faqFile: faq('Sim, com aviso.'), roomImage: BLUE_PIXEL });
     const { report } = await importer.import({ directory, isDryRun: false, owner: OWNER });
-    expect(report.packages).toEqual({ created: 0, updated: 1, unchanged: 1 });
+    expect(report.packages).toEqual({ created: 0, updated: 1, unchanged: 1, removed: 0 });
     expect(report.faq.updated).toBe(1);
     expect(report.brand.unchanged + report.photos.unchanged).toBe(3);
     const catalog = createReservadaCatalogModule(database);
@@ -132,6 +133,48 @@ describe('T3.1 tenant-pack/v1 import', () => {
     expect(list.find((item) => item.name === 'Quarto Azul')?.priceCents).toBe(35_000);
     expect((await new MenuItemsService(catalog).list({ tenantId }))).toHaveLength(1);
     expect(await imageCount(tenantId)).toBe(4);
+  });
+
+  test('the pack owns the package photos: a listed gallery is synced by bytes and a photo no longer listed is taken off', async () => {
+    const tenantId = (await new TenantsService(database).findBySlug(SLUG)).id;
+    const withGallery = (gallery: readonly string[], photoFile?: string) => [
+      { ...packages(35_000)[0], ...(photoFile ? { photoFile } : { photoFile: undefined }), details: { content: { galleryFiles: gallery } } },
+      packages()[1],
+    ];
+    await writePack({ packagesFile: withGallery(['photos/hero.png', 'photos/g1.png'], 'photos/room.png'), roomImage: BLUE_PIXEL });
+    await importer.import({ directory, isDryRun: false, owner: OWNER });
+    const service = new PackagesService(createReservadaCatalogModule(database));
+    const roomOf = async () => (await service.list({ tenantId })).find((item) => item.name === 'Quarto Azul');
+    expect((await roomOf())?.details.content.gallery).toHaveLength(2);
+    const withPhotos = await imageCount(tenantId);
+
+    await writePack({ packagesFile: withGallery(['photos/g1.png']), roomImage: BLUE_PIXEL });
+    const dryRun = await importer.import({ directory, isDryRun: true, owner: OWNER });
+    expect(dryRun.report.packagePhotos.removed).toBe(2);
+    const { report } = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(report.packagePhotos.removed).toBe(2);
+    const room = await roomOf();
+    expect(room?.photoUrl).toBeNull();
+    expect(room?.details.content.gallery).toHaveLength(1);
+    expect(await imageCount(tenantId)).toBe(withPhotos - 2);
+
+    const again = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(again.report.packagePhotos.removed).toBe(0);
+    expect(again.report.packages.unchanged).toBe(2);
+  });
+
+  test('a package renamed with formerNames keeps its id instead of becoming a new package', async () => {
+    const tenantId = (await new TenantsService(database).findBySlug(SLUG)).id;
+    const service = new PackagesService(createReservadaCatalogModule(database));
+    const before = (await service.list({ tenantId })).find((item) => item.name === 'Salão');
+    await writePack({ packagesFile: [packages()[0], { ...packages()[1], name: 'Salão de festas', formerNames: ['Salão'] }] });
+    const { report } = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(report.packages.created).toBe(0);
+    const after = await service.list({ tenantId });
+    expect(after.find((item) => item.name === 'Salão de festas')?.id).toBe(before?.id ?? 'missing');
+    expect(after.some((item) => item.name === 'Salão')).toBe(false);
+    await writePack();
+    await importer.import({ directory, isDryRun: false, owner: OWNER });
   });
 
   test('news.json posts import through the content module: status, cover, idempotent by slug, updates in place', async () => {
@@ -143,7 +186,7 @@ describe('T3.1 tenant-pack/v1 import', () => {
     });
     await writeFile(join(directory, 'news.json'), JSON.stringify([post(), post({ slug: 'rascunho', title: 'Rascunho', status: 'draft', publishedAt: undefined })]));
     const first = await importer.import({ directory, isDryRun: false, owner: OWNER });
-    expect(first.report.newsPost).toEqual({ created: 2, updated: 0, unchanged: 0 });
+    expect(first.report.newsPost).toEqual({ created: 2, updated: 0, unchanged: 0, removed: 0 });
     const listed = (await content.listPosts.execute({ companyId: tenantId })).data;
     expect(listed.find((item) => item.slug === 'primeiro-post')).toMatchObject({ status: 'published', tags: ['novidades'] });
     expect(listed.find((item) => item.slug === 'primeiro-post')?.coverImageUrl).toMatch(/^https?:\/\//);
@@ -151,12 +194,12 @@ describe('T3.1 tenant-pack/v1 import', () => {
     const imagesWithCovers = await imageCount(tenantId);
 
     const second = await importer.import({ directory, isDryRun: false, owner: OWNER });
-    expect(second.report.newsPost).toEqual({ created: 0, updated: 0, unchanged: 2 });
+    expect(second.report.newsPost).toEqual({ created: 0, updated: 0, unchanged: 2, removed: 0 });
     expect(await imageCount(tenantId)).toBe(imagesWithCovers);
 
     await writeFile(join(directory, 'news.json'), JSON.stringify([post({ title: 'Título novo' }), post({ slug: 'rascunho', title: 'Rascunho', status: 'published', publishedAt: '2026-01-11T12:00:00-03:00' })]));
     const third = await importer.import({ directory, isDryRun: false, owner: OWNER });
-    expect(third.report.newsPost).toEqual({ created: 0, updated: 2, unchanged: 0 });
+    expect(third.report.newsPost).toEqual({ created: 0, updated: 2, unchanged: 0, removed: 0 });
     const after = (await content.listPosts.execute({ companyId: tenantId })).data;
     expect(after.find((item) => item.slug === 'primeiro-post')?.title).toBe('Título novo');
     expect(after.find((item) => item.slug === 'rascunho')?.status).toBe('published');
@@ -178,7 +221,7 @@ describe('T3.1 tenant-pack/v1 import', () => {
     expect(await imageCount(tenantId)).toBe(before + 1);
 
     const again = await importer.import({ directory, isDryRun: false, owner: OWNER });
-    expect(again.report.newsPost).toEqual({ created: 0, updated: 0, unchanged: 1 });
+    expect(again.report.newsPost).toEqual({ created: 0, updated: 0, unchanged: 1, removed: 0 });
     expect(await imageCount(tenantId)).toBe(before + 1);
 
     await writeFile(join(directory, 'news.json'), JSON.stringify([{ ...entry, body: '![Sumiu](photos/nao-existe.png)' }]));
@@ -192,6 +235,89 @@ describe('T3.1 tenant-pack/v1 import', () => {
     await importer.import({ directory, isDryRun: false, owner: OWNER });
     const legacy = (await createReservadaContentModule({ database, environment }).useCases.listPosts.execute({ companyId: tenantId })).data.find((item) => item.slug === 'legado');
     expect(legacy?.status).toBe('draft');
+  });
+
+  test('the pack sets the coupon campaign, the default palette and the ambient sound; a second run leaves them alone', async () => {
+    const tenantId = (await new TenantsService(database).findBySlug(SLUG)).id;
+    const campaign = { title: 'Desconto de abertura', text: 'Ganhe 20%.', discountPercent: 20, validFrom: '2026-12-11', validTo: '2027-02-09', couponCode: '', isActive: true, terms: '', leadTag: 'cupom-abertura' };
+    const base = tenant();
+    const withExtras = tenant({
+      campaign, defaultThemePresetId: 'quente',
+      siteSettings: { ...base.siteSettings, ambientSound: { isEnabled: true }, stay: { checkIn: '', checkOut: '', breakfast: '', notice: 'Pacotes de fim de semana.' },
+        themePresets: [{ id: 'quente', label: 'Quente', tokens: { primaryColor: '#0f6f79', accentColor: '#f7c8b4', backgroundColor: '#fde4d9', surfaceColor: '#fff6f0', inkColor: '#23343a' } }] },
+    });
+    await writeFile(join(directory, 'tenant.json'), JSON.stringify(withExtras));
+    const first = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(first.report.campaign.created).toBe(1);
+    expect(first.report.theme.created).toBe(1);
+    const stored = await new TenantsService(database).findBySlug(SLUG);
+    expect(stored.siteSettings.theme?.primaryColor).toBe('#0f6f79');
+    expect(stored.siteSettings.ambientSound).toEqual({ isEnabled: true });
+    expect(stored.siteSettings.stay?.notice).toBe('Pacotes de fim de semana.');
+    const { CampaignSiteService } = await import('@/modules/campaigns/campaignSite.service');
+    const { createBareCouponModule } = await import('@/modules/campaigns/couponsModule');
+    const saved = await new CampaignSiteService(createBareCouponModule(database)).readPackCampaign({ tenantId, timezone: 'America/Sao_Paulo' });
+    if (!saved) throw new Error('the pack campaign was not stored');
+    expect([saved.discountPercent, saved.validTo, saved.isActive]).toEqual([20, '2027-02-09', true]);
+    const second = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect([second.report.campaign.unchanged, second.report.theme.unchanged, second.report.tenant.unchanged]).toEqual([1, 1, 1]);
+  });
+
+  test('an imposed palette and the logo option replace the saved light theme, keep the rest, and a second run changes nothing', async () => {
+    const base = tenant();
+    const presets = [
+      { id: 'quente', label: 'Quente', tokens: { primaryColor: '#0f6f79', accentColor: '#f7c8b4', backgroundColor: '#fde4d9', surfaceColor: '#fff6f0', inkColor: '#23343a' } },
+      { id: 'campo', label: 'Campo', tokens: { primaryColor: '#1b4026', accentColor: '#dfe9e2', backgroundColor: '#faf8f4', surfaceColor: '#ffffff', inkColor: '#2d2d2d', lineColor: '#dfe3da' } },
+    ];
+    await writeFile(join(directory, 'tenant.json'), JSON.stringify(tenant({ themePresetId: 'campo', isLogoFollowingTheme: true, siteSettings: { ...base.siteSettings, themePresets: presets } })));
+    const first = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(first.report.theme.updated).toBe(1);
+    const stored = (await new TenantsService(database).findBySlug(SLUG)).siteSettings.theme;
+    expect([stored?.primaryColor, stored?.lineColor, stored?.isLogoFollowingTheme]).toEqual(['#1b4026', '#dfe3da', true]);
+    const second = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(second.report.theme.updated).toBe(0);
+  });
+
+  test('the pack stores its own ambient audio by bytes: idempotent, replaced only when the file changes, and the path never reaches the settings', async () => {
+    const base = tenant();
+    const tenantWithAudio = (audioFile: string) => tenant({ siteSettings: { ...base.siteSettings, ambientSound: { isEnabled: true, audioFile } } });
+    const tone = (seed: number) => Buffer.concat([Buffer.from('ID3\u0003\u0000\u0000'), Buffer.alloc(512, seed)]);
+    await mkdir(join(directory, 'audio'), { recursive: true });
+    await writeFile(join(directory, 'audio/ambient.mp3'), tone(1));
+    await writeFile(join(directory, 'tenant.json'), JSON.stringify(tenantWithAudio('audio/ambient.mp3')));
+    const tenantsService = new TenantsService(database);
+    const tenantId = (await tenantsService.findBySlug(SLUG)).id;
+    const imagesBefore = await imageCount(tenantId);
+
+    const first = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(first.report.brand.created).toBe(1);
+    const stored = (await tenantsService.findBySlug(SLUG)).siteSettings.ambientSound;
+    expect(stored).toEqual({ isEnabled: true, audioId: expect.any(String) });
+    expect(await imageCount(tenantId)).toBe(imagesBefore + 1);
+
+    const second = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect([second.report.brand.unchanged, second.report.brand.created, second.report.brand.updated]).toEqual([2, 0, 0]);
+    expect((await tenantsService.findBySlug(SLUG)).siteSettings.ambientSound?.audioId).toBe(stored?.audioId);
+    expect(await imageCount(tenantId)).toBe(imagesBefore + 1);
+
+    await writeFile(join(directory, 'audio/ambient.mp3'), tone(2));
+    const third = await importer.import({ directory, isDryRun: false, owner: OWNER });
+    expect(third.report.brand.updated).toBe(1);
+    const replaced = (await tenantsService.findBySlug(SLUG)).siteSettings.ambientSound;
+    expect(replaced?.audioId).not.toBe(stored?.audioId);
+    expect(await imageCount(tenantId)).toBe(imagesBefore + 1);
+  });
+
+  test('an ambient audio that is not audio, or sits outside brand/ and audio/, refuses the whole pack', async () => {
+    const base = tenant();
+    await writeFile(join(directory, 'audio/fake.mp3'), Buffer.from(RED_PIXEL, 'base64'));
+    const attempt = async (audioFile: string) => {
+      await writeFile(join(directory, 'tenant.json'), JSON.stringify(tenant({ siteSettings: { ...base.siteSettings, ambientSound: { isEnabled: true, audioFile } } })));
+      return importer.import({ directory, isDryRun: true, owner: OWNER }).then(() => undefined, (error: unknown) => error);
+    };
+    expect(await attempt('audio/fake.mp3')).toBeInstanceOf(TenantPackInvalidError);
+    expect(await attempt('photos/hero.png')).toBeInstanceOf(TenantPackInvalidError);
+    expect(await attempt('audio/../tenant.json')).toBeInstanceOf(TenantPackInvalidError);
   });
 
   test('an invalid pack is refused with every problem at once and nothing is written', async () => {

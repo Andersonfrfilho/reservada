@@ -41,12 +41,15 @@ async function reachSummary(chat: BotChat, params: { readonly checkOut: string }
   await chat.tap('lodging_packages', 'list');
   await chat.text('11/12');
   await chat.text(params.checkOut);
-  const list = await chat.tap('4', 'list');
+  await chat.tap('4', 'list');
+  const list = await chat.tap('0', 'list');
   expect(optionIdsOf(lastOf(list))).toContain(weekendPackageId);
   await chat.tap(weekendPackageId, 'list');
   await chat.tap('reserve');
   await chat.tap('profile');
-  return chat.tap('skip');
+  await chat.tap('skip');
+  await chat.tap('skip');
+  return chat.tap('no');
 }
 
 describe('complete summary before sending', () => {
@@ -69,11 +72,12 @@ describe('complete summary before sending', () => {
     const chat = openChat();
     await reachSummary(chat, { checkOut: '13/12' });
     const ask = await chat.tap('fix');
-    expect(optionIdsOf(lastOf(ask))).toEqual(['dates', 'people', 'name', 'package', 'back']);
+    expect(optionIdsOf(lastOf(ask))).toEqual(['dates', 'people', 'name', 'email', 'package', 'back']);
     const afterPeople = await chat.tap('people', 'list');
     expect(optionIdsOf(lastOf(afterPeople))[0]).toBe('1');
-    const peopleBack = await chat.tap('2', 'list');
-    expect(bodiesOf(peopleBack)).toContain('*🙋 Hóspedes*\n2 pessoas');
+    await chat.tap('2', 'list');
+    const peopleBack = await chat.tap('0', 'list');
+    expect(bodiesOf(peopleBack)).toContain('*🙋 Hóspedes*\n2 adultos');
     await chat.tap('fix');
     expect(bodiesOf(await chat.tap('name', 'list'))).toContain('Em nome de quem');
     expect(bodiesOf(await chat.text('Joana Souza'))).toContain('Nome: Joana Souza');
@@ -110,6 +114,7 @@ describe('complete summary before sending', () => {
     await chat.tap(dishId, 'list');
     await chat.tap('2');
     await chat.tap('finish');
+    await chat.tap('skip');
     const summary = await chat.tap('skip');
     expect(bodiesOf(summary)).toContain('*🍽️ Pedido*\n2x Feijoada: R$ 120,00\nTotal: *R$ 120,00*');
     expect(optionIdsOf(lastOf(summary))).toEqual(['confirm', 'fix', 'cancel']);

@@ -11,14 +11,29 @@ export const AUDIT_ACTION = {
   STAFF_DEACTIVATED: 'staff.deactivated',
   STAFF_PASSWORD_RESET: 'staff.password_reset',
   STAFF_AVATAR_CHANGED: 'staff.avatar_changed',
+  STAFF_PASSWORD_CHANGED: 'staff.password_changed',
+  STAFF_EMAIL_CHANGED: 'staff.email_changed',
+  STAFF_PHONE_CHANGED: 'staff.phone_changed',
+  STAFF_RECOVERED: 'staff.recovered',
   CONVERSATION_TAKEN_OVER: 'conversation.taken_over',
   CONVERSATION_RELEASED: 'conversation.released',
   BOT_REPLY_FAILED: 'bot.reply_failed',
+  // The customer got the contingency text and the conversation went to the team; metadata carries the reason only.
+  CONVERSATION_CONTINGENCY: 'conversation.contingency',
+  // A panel reply sent again by hand (never the text).
+  CONVERSATION_MESSAGE_RESENT: 'conversation.message_resent',
+  // A WhatsApp template sent by the team outside the 24 h window (charged by Meta): only the template name is kept.
+  CONVERSATION_TEMPLATE_SENT: 'conversation.template_sent',
   RESERVATION_CREATED: 'reservation.created',
   RESERVATION_UPDATED: 'reservation.updated',
   RESERVATION_STATUS_CHANGED: 'reservation.status_changed',
   RESERVATION_COMPANIONS_CHANGED: 'reservation.companions_changed',
+  // Metadata never carries the welcome content (gender, birthday, occasion, what the guest loves).
+  RESERVATION_WELCOME_CHANGED: 'reservation.welcome_changed',
   RESERVATION_RESCHEDULED_BY_GUEST: 'reservation.rescheduled_by_guest',
+  // Metadata carries the code and the status change, never the guest's contact or message.
+  VISIT_REQUEST_CREATED: 'visit_request.created',
+  VISIT_REQUEST_STATUS_CHANGED: 'visit_request.status_changed',
   ORDER_STATUS_CHANGED: 'order.status_changed',
   CUSTOMER_ANNOTATIONS_CHANGED: 'customer.annotations_changed',
   MESSAGE_RESENT: 'message.resent',
@@ -27,6 +42,8 @@ export const AUDIT_ACTION = {
   MENU_ITEM_PRICE_CHANGED: 'menu_item.price_changed',
   BOT_SETTINGS_CHANGED: 'bot.settings_changed',
   SITE_SETTINGS_CHANGED: 'site.settings_changed',
+  SITE_TRANSLATIONS_CHANGED: 'site.translations_changed',
+  CAMPAIGN_CHANGED: 'campaign.changed',
   BUSINESS_HOURS_CHANGED: 'business_hours.changed',
   COMPANY_PROFILE_CHANGED: 'company.profile_changed',
   COMPANY_THEME_CHANGED: 'company.theme_changed',
@@ -34,6 +51,23 @@ export const AUDIT_ACTION = {
   COMPANY_REVIEW_LINK_CHANGED: 'company.review_link_changed',
   COMPANY_CERTIFICATE_UPLOADED: 'company.certificate_uploaded',
   COMPANY_CERTIFICATE_REMOVED: 'company.certificate_removed',
+  GUEST_PASSWORD_CHANGED: 'guest_account.password_changed',
+  GUEST_EMAIL_CHANGED: 'guest_account.email_changed',
+  GUEST_PHONE_CHANGED: 'guest_account.phone_changed',
+  GUEST_PHONE_VERIFIED: 'guest_account.phone_verified',
+  // Metadata says what the team did (e-mail swapped, unlocked), never the values.
+  GUEST_PHONE_VERIFICATION_DECLINED: 'guest_account.phone_verification_declined',
+  GUEST_ACCOUNT_RECOVERED: 'guest_account.recovered',
+  COMPANY_GUEST_ACTIVATION_CHANGED: 'company.guest_activation_changed',
+  COMPANY_PHONE_VERIFICATION_CHANGED: 'company.phone_verification_changed',
+  COMPANY_BIRTHDAY_SUGGESTIONS_CHANGED: 'company.birthday_suggestions_changed',
+  COMPANY_SWITCHES_CHANGED: 'company.switches_changed',
+  SUGGESTION_RULE_CHANGED: 'suggestion_rule.changed',
+  STAY_RULE_CHANGED: 'stay_rule.changed',
+  GUEST_OFFERS_CONSENT_CHANGED: 'guest_account.offers_consent_changed',
+  DATA_DELETION_REQUESTED: 'data_deletion.requested',
+  DATA_DELETION_COMPLETED: 'data_deletion.completed',
+  DATA_DELETION_DECLINED: 'data_deletion.declined',
 } as const;
 export type AuditAction = (typeof AUDIT_ACTION)[keyof typeof AUDIT_ACTION];
 

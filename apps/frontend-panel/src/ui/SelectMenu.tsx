@@ -8,7 +8,7 @@ import { PopoverPortal } from './popover/PopoverPortal';
 import { useAnchoredPosition } from './popover/useAnchoredPosition';
 import './selectMenu.css';
 
-export type SelectOption = { readonly id: string; readonly label: string; readonly group?: string; readonly description?: string };
+export type SelectOption = { readonly id: string; readonly label: string; readonly group?: string; readonly description?: string; readonly isDisabled?: boolean };
 
 type SelectMenuProps = {
   readonly id: string;
@@ -44,6 +44,7 @@ export function SelectMenu({ id, label, options, value, onChange }: SelectMenuPr
 
   function choose(index: number): void {
     const option = options[index];
+    if (option?.isDisabled) return;
     if (option !== undefined) onChange(option.id);
     popover.close();
     triggerRef.current?.focus();
@@ -88,7 +89,7 @@ export function SelectMenu({ id, label, options, value, onChange }: SelectMenuPr
               {options.map((option, index) => (
                 <Fragment key={option.id}>
                   {option.group !== undefined && option.group !== options[index - 1]?.group && <li role="presentation" className="sort-group">{option.group}</li>}
-                  <li role="option" id={`${listId}-${index}`} aria-selected={option.id === value} className={index === activeIndex ? 'is-active' : undefined}
+                  <li role="option" id={`${listId}-${index}`} aria-selected={option.id === value} aria-disabled={option.isDisabled ? true : undefined} className={[index === activeIndex ? 'is-active' : '', option.isDisabled ? 'is-disabled' : ''].filter(Boolean).join(' ') || undefined}
                     onClick={() => choose(index)} onMouseMove={() => setActiveIndex(index)}>
                     <Icon name="check" />
                     <span className="select-option-text"><span>{option.label}</span>{option.description !== undefined && <small>{option.description}</small>}</span>

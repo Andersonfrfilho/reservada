@@ -47,7 +47,7 @@ async function newGuest(): Promise<Guest> {
   await database.update(guestAccounts).set({ email: `purge-${counter}@exemplo.test` }).where(eq(guestAccounts.id, accountId));
   await database.insert(reservations).values({
     tenantId, code: `PG-${String(counter).padStart(5, '0')}`, guestAccountId: accountId, channel: 'panel', kind: 'lodging',
-    guestName: 'Maria Souza', guestPhone: phone.replace(/\D/g, ''), checkIn: '2020-03-10', checkOut: '2020-03-12', guests: 2, status: 'confirmed',
+    guestName: 'Maria Souza', guestPhone: phone.replace(/\D/g, ''), checkIn: '2020-03-10', checkOut: '2020-03-12', guests: 2, adults: 2, status: 'confirmed',
   });
   return { cookie, accountId };
 }

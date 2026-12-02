@@ -41,7 +41,7 @@ async function newGuest(options: { readonly hasStay: boolean }): Promise<{ reado
   if (options.hasStay) {
     await database.insert(reservations).values({
       tenantId, code: `AU-${String(counter).padStart(5, '0')}`, guestAccountId: accountId, channel: 'panel', kind: 'lodging',
-      guestName: SECRET_NAME, guestPhone: phone.replace(/\D/g, ''), checkIn: '2020-03-10', checkOut: '2020-03-12', guests: 2, status: 'confirmed',
+      guestName: SECRET_NAME, guestPhone: phone.replace(/\D/g, ''), checkIn: '2020-03-10', checkOut: '2020-03-12', guests: 2, adults: 2, status: 'confirmed',
     });
   }
   return { cookie, accountId, ip };

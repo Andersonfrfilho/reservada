@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ContentPublicApi } from '@adatechnology/content-ui';
 
+import { t } from '../i18n/messages';
 import { requestOrThrow, toQuery, type Fetcher } from './contentHttp';
 
 const PUBLIC_POSTS_URL = '/v1/content/public/posts';
@@ -11,7 +12,7 @@ async function fetchJson(params: { readonly fetcher: Fetcher; readonly url: stri
     return await requestOrThrow(params);
   } catch (error) {
     if ((error as { status?: number }).status === NOT_FOUND_STATUS) return new Response(null, { status: NOT_FOUND_STATUS });
-    throw new Error('Não foi possível carregar as novidades. Tente de novo.');
+    throw new Error(t('news.loadError'));
   }
 }
 

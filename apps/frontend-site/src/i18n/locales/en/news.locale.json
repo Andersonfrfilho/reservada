@@ -1,0 +1,48 @@
+{
+  "loadError": "Could not load the news. Please try again.",
+  "content": {
+    "loading": "Loading…",
+    "loadError": "Could not load.",
+    "retry": "Try again",
+    "readingTime": "{minutes} min read",
+    "byAuthor": "By {author}",
+    "tagsLabel": "Filter by tag",
+    "notFound": "Post not found.",
+    "postsEmpty": "No news yet. Please check back soon!"
+  },
+  "card": {
+    "read": "Read the news"
+  },
+  "list": {
+    "subject": "Topic",
+    "all": "All",
+    "documentTitle": "{title} — {siteName}",
+    "backHome": "Back to home",
+    "title": "News",
+    "lead": "News, notices and tips to enjoy your stay."
+  },
+  "post": {
+    "tagsLabel": "Topics of this post",
+    "tags": "Topics",
+    "allNews": "All news"
+  },
+  "pagination": {
+    "label": "Pages",
+    "previousPage": "Previous page",
+    "previous": "Previous",
+    "pageNumber": "Page {number}",
+    "status": "Page {page} of {totalPages}",
+    "nextPage": "Next page",
+    "next": "Next"
+  },
+  "related": {
+    "title": "Related posts"
+  },
+  "share": {
+    "title": "Share this post",
+    "on": "Share on {network}",
+    "copyLink": "Copy link",
+    "copied": "Link copied!",
+    "copyFailed": "Could not copy. Copy the address from your browser."
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "sections": {
+    "amenities": "设施与特色",
+    "included": "包含内容",
+    "schedule": "时间安排",
+    "rules": "规则与条款"
+  },
+  "back": "返回",
+  "related": "其他选择",
+  "notFound": {
+    "title": "没有找到该选项",
+    "hint": "链接可能不完整。",
+    "viewLodging": "查看住宿"
+  }
+}

@@ -1,5 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { RuntimeTheme } from '../lib/applyTheme';
+import type { PackageDetails } from '../../../api/src/shared/booking/packageDetails.types';
+import type { AddonView } from '../../../api/src/shared/booking/addons';
+import type { WelcomeBody } from '../../../api/src/shared/booking/welcomeDraft';
+import type { Gender } from '../../../api/src/shared/booking/welcomeOptions';
+import type { PresetColors, RuntimeTheme } from '../lib/applyTheme';
 
 export type ReservationKind = 'lodging' | 'event';
 export type GuestReservationKind = ReservationKind | 'restaurant';
@@ -25,7 +29,7 @@ export type PublicPackage = {
   readonly capacity: number | null;
 };
 
-export type SocialLinks = Partial<Record<'instagram' | 'facebook' | 'tiktok' | 'youtube' | 'x' | 'linkedin' | 'whatsapp', string>>;
+export type SocialLinks = Partial<Record<'instagram' | 'facebook' | 'tiktok' | 'youtube' | 'x' | 'linkedin' | 'google' | 'whatsapp', string>>;
 
 export type SiteLocation = {
   readonly latitude: number | null;
@@ -47,14 +51,50 @@ export type SiteValue = { readonly icon?: string; readonly title: string; readon
 
 export type SiteHeroHighlight = { readonly icon?: string; readonly label: string };
 
-export type SiteStay = { readonly checkIn: string; readonly checkOut: string; readonly breakfast: string };
+export type SiteStay = { readonly checkIn: string; readonly checkOut: string; readonly breakfast: string; readonly notice?: string; readonly seasonNoticeDays?: number };
+
+// "Nossa história" (spec 006): markdown page, off unless the company turned it on.
+export type SiteAbout = { readonly isEnabled: boolean; readonly title: string; readonly summary: string; readonly body: string };
+
+// Pop-up of the table menu (/cardapio); the API sends it with `isEnabled: false` when the company has none.
+export type SiteMenuNotice = { readonly isEnabled: boolean; readonly title: string; readonly message: string; readonly buttonLabel: string };
+
+// Named periods of table-booking times; empty means every half hour inside the opening hours.
+export type SiteTablePeriod = { readonly label: string; readonly times: readonly string[]; readonly weekdays?: readonly number[] };
+export type SiteTableBooking = { readonly slots: readonly SiteTablePeriod[]; readonly isPublicEnabled?: boolean };
+
+export type SiteEventSpace = {
+  readonly hours: string;
+  readonly eyebrow: string;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly spaces: readonly { readonly name: string; readonly description: string }[];
+  readonly highlights: readonly { readonly icon?: string; readonly label: string }[];
+  readonly ctaLabel: string;
+  readonly ctaHelp: string;
+  readonly packagesTitle: string;
+  readonly isVisitRequestEnabled: boolean;
+};
 
 export type SitePresentation = {
+  readonly about: SiteAbout;
   readonly restaurant: SiteRestaurant;
   readonly values: readonly SiteValue[];
   readonly heroHighlights: readonly SiteHeroHighlight[];
   readonly stay: SiteStay;
-  readonly eventSpace: { readonly hours: string };
+  readonly eventSpace: SiteEventSpace;
+  readonly lodging: { readonly title: string };
+  // `title` empty = the product's own word; `hasPosts` false hides the news link everywhere.
+  readonly news: { readonly title: string; readonly hasPosts: boolean };
+  readonly gallery: { readonly title: string };
+  readonly paymentMethods: readonly string[];
+  readonly ambientSound?: { readonly isEnabled: boolean; readonly isAnimated?: boolean; readonly isBirdsEnabled?: boolean; readonly startsAutomatically?: boolean; readonly audioUrl?: string | null };
+  readonly menuNotice?: SiteMenuNotice;
+  readonly tableBooking?: SiteTableBooking;
+  // `isEnabled` false hides the "Surpresa de boas-vindas" section everywhere; absent means on.
+  readonly welcomeSurprise?: { readonly isEnabled: boolean };
+  // `isUndecidedAllowed` false removes "Ainda não sei" from every package choice; absent means on.
+  readonly packageChoice?: { readonly isUndecidedAllowed: boolean };
 };
 
 export type BusinessInterval = { readonly opensAt: string; readonly closesAt: string };
@@ -66,21 +106,32 @@ export type PublicBusinessHours = {
 
 export type PhotoDetail = { readonly altText: string; readonly focalPoint: { readonly x: number; readonly y: number } };
 
-export type SiteBrand = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>>;
+export type SiteBrand = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>> & { readonly assistantFigureUrl?: string | null };
+
+// The robot's persona on the public site: its name and whether its figure peeks from the WhatsApp button.
+export type SiteAssistant = { readonly name: string; readonly isFabPeekEnabled: boolean };
+
+export type ThemePresetOption = { readonly id: string; readonly label: string; readonly tokens: PresetColors };
 
 export type SiteData = SitePresentation & {
   readonly name: string;
   readonly brand: SiteBrand;
+  readonly assistant?: SiteAssistant;
   readonly theme?: RuntimeTheme;
-  readonly photos: { readonly hero: readonly string[]; readonly gallery: readonly string[] };
+  // Palettes to compare on staging; the API sends none in production.
+  readonly themePresets?: readonly ThemePresetOption[];
+  readonly photos: { readonly hero: readonly string[]; readonly gallery: readonly string[]; readonly restaurant: readonly string[] };
   // Parallel to `photos`: alt text and focal point set in the panel's photo editor (absent on older payloads).
-  readonly photoDetails?: { readonly hero: readonly PhotoDetail[]; readonly gallery: readonly PhotoDetail[] };
+  readonly photoDetails?: { readonly hero: readonly PhotoDetail[]; readonly gallery: readonly PhotoDetail[]; readonly restaurant: readonly PhotoDetail[] };
   readonly tagline: string;
   readonly cityLabel: string;
   readonly regionLabel: string;
   readonly socialLinks: SocialLinks;
   readonly metaPixelId: string | null;
   readonly googleTagId: string | null;
+  readonly googleTagManagerId?: string | null;
+  readonly googleAdsId?: string | null;
+  readonly googleAdsConversionLabels?: Readonly<Record<string, string>>;
   readonly announcement: Announcement | null;
   readonly location: SiteLocation | null;
   readonly packages: { readonly lodging: readonly PublicPackage[]; readonly event: readonly PublicPackage[] };
@@ -91,23 +142,37 @@ export type GuestMe = {
   readonly name: string;
   readonly email: string | null;
   readonly emailVerified: boolean;
+  readonly phoneVerified: boolean;
+  readonly isActivated: boolean;
+  // Only on GET /guests/me: the company asks for e-mail and phone before data-changing actions.
+  readonly activationRequired?: boolean;
   readonly hasPassword: boolean;
   readonly phone: string;
   readonly cpfMasked: string | null;
+  // Agreed to personalised offers (separate from the privacy consent); revocable in the profile.
+  readonly offersConsent: boolean;
 };
 
 export type GuestReservation = {
   readonly code: string;
   readonly kind: GuestReservationKind;
+  readonly packageId: string | null;
   readonly packageName: string | null;
   readonly checkIn: string;
   readonly checkOut: string | null;
   readonly guests: number;
+  readonly adults: number;
+  readonly children: number;
+  readonly childrenAges: readonly number[];
+  readonly childrenMonths: readonly (number | null)[];
+  readonly cribsNeeded: number;
   readonly reservedTime: string | null;
   readonly status: ReservationStatus;
   readonly statusLabel: string;
   readonly billingKind: 'person' | 'company';
   readonly companyTradeName: string | null;
+  // Opted in to personalised offers on this booking: the guest area then lists the suggestions the owner allowed.
+  readonly hasOffersConsent: boolean;
   readonly createdAt: string;
 };
 
@@ -115,9 +180,12 @@ export type GuestCompanion = {
   readonly id: string;
   readonly name: string;
   readonly ageGroup: 'adult' | 'child';
+  readonly slot: number;
   readonly childAge: number | null;
   readonly dietaryNotes: string;
   readonly notes: string;
+  readonly gender: Gender | null;
+  readonly birthDate: string | null;
   readonly documentKind: 'cpf' | 'cnpj' | 'rg' | null;
   // The server only ever returns the last characters of a document.
   readonly documentMasked: string | null;
@@ -127,11 +195,14 @@ export type GuestCompanion = {
 
 export type GuestCompanionBody = {
   readonly id?: string;
+  readonly slot?: number;
   readonly name: string;
   readonly ageGroup: 'adult' | 'child';
   readonly childAge: number | null;
   readonly dietaryNotes: string;
   readonly notes: string;
+  readonly gender: Gender | null;
+  readonly birthDate: string | null;
   readonly document?: string;
   readonly phone?: string;
 };
@@ -166,6 +237,15 @@ export type RescheduleResult = {
   readonly state: RescheduleState;
 };
 
+// Added to every conversion request: the id shared with the browser pixel and, when the visitor accepted ads cookies, the consent flag and Meta's own cookies.
+export type MarketingFields = {
+  readonly marketingEventId?: string;
+  readonly attributionCode?: string;
+  readonly adsConsent?: true;
+  readonly metaBrowserId?: string;
+  readonly metaClickId?: string;
+};
+
 export type ReservationRequestBody = {
   readonly kind: ReservationKind;
   readonly packageId: string | null;
@@ -175,21 +255,54 @@ export type ReservationRequestBody = {
   readonly guestCpf?: string;
   readonly checkIn: string;
   readonly checkOut: string | null;
-  readonly guests: number;
+  readonly adults: number;
+  readonly children: number;
+  readonly childrenAges: readonly number[];
+  readonly childrenMonths: readonly (number | null)[];
+  readonly cribsNeeded: number;
   readonly notes: string;
   readonly acceptsPrivacy: true;
+  // Separate opt-in, unticked by default; absent = no.
+  readonly offersConsent?: boolean;
+  readonly couponCode?: string;
   readonly billing?: CompanyBillingBody;
   readonly companions?: readonly GuestCompanionBody[];
-};
+} & Partial<WelcomeBody> & MarketingFields;
 
 // Nights held by confirmed reservations; `to` is exclusive (the check-out day, or the day after an event).
 export type BookedRange = { readonly from: string; readonly to: string };
 
 export type QuoteRequestBody = Omit<ReservationRequestBody, 'guestEmail'> & { readonly guestEmail: string | null };
 
+// The open coupon campaign (banner and dialog); the code itself is only given to who leaves a contact.
+export type PublicCampaign = {
+  readonly title: string;
+  readonly text: string;
+  readonly discountPercent: number;
+  readonly validFrom: string | null;
+  readonly validTo: string | null;
+  // On: the discount applies by itself; off: the card advertises it and the booking needs the coupon.
+  readonly isAutomatic: boolean;
+  readonly terms: string;
+  // False for an automatic campaign: the discount needs no coupon, so there is no contact to ask for.
+  readonly capturesLeads: boolean;
+};
+export type CouponLeadBody = { readonly name: string; readonly phone: string; readonly email: string; readonly acceptsPrivacy: true };
+export type CouponGrant = { readonly outcome: 'created' | 'already-registered'; readonly couponCode: string | null; readonly discountPercent: number; readonly validTo: string | null };
+export type CouponCheck = { readonly couponCode: string; readonly discountPercent: number };
+
+export type VisitOccasion = 'wedding' | 'birthday' | 'party' | 'corporate' | 'other';
+export type VisitRequestBody = {
+  readonly guestName: string; readonly guestPhone: string; readonly eventDate: string; readonly guests: number; readonly occasionKind: VisitOccasion; readonly occasionNote?: string;
+  readonly visitDate?: string; readonly visitTime?: string; readonly message: string; readonly acceptsPrivacy: true;
+};
+export type VisitRequestResult = { readonly code: string; readonly status: 'pending' };
+
 export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' };
 
 export type PackageCategory = 'lodging' | 'event';
+
+export type { PackageDetails };
 
 export type ShowcasePackage = {
   readonly id: string;
@@ -203,6 +316,9 @@ export type ShowcasePackage = {
   readonly notes: string;
   readonly amenities: string;
   readonly photoUrl: string | null;
+  // Booking rules, prices and content (spec 006); absent on an older API.
+  readonly details?: PackageDetails;
+  readonly holdsCheckoutDay?: boolean;
 };
 
 export type ShowcaseMenuItem = {
@@ -211,10 +327,22 @@ export type ShowcaseMenuItem = {
   readonly description: string;
   readonly priceCents: number;
   readonly photoUrl: string | null;
+  // Who may order it; absent on an older API.
+  readonly minimumAge?: number | null;
+  readonly audience?: 'everyone' | 'staying_guests';
+  // Side dishes served with it; absent on an older API.
+  readonly accompaniments?: string;
+  // How many sides the dish includes, and whether the item is a side only sold with such a dish; absent on an older API.
+  readonly includedSides?: number;
+  readonly isSoldWithDish?: boolean;
 };
+
+// An optional extra of the company ("Opcionais"), the way the public showcase sends it: its group is the company's own.
+export type ShowcaseAddon = Omit<AddonView, 'isPaused'>;
 
 export type ShowcaseData = {
   readonly packages: readonly ShowcasePackage[];
+  readonly addons?: readonly ShowcaseAddon[];
   readonly menu: { readonly sections: readonly { readonly name: string; readonly items: readonly ShowcaseMenuItem[] }[] };
 };
 
@@ -227,11 +355,15 @@ export type TableBookingBody = {
   readonly guestCpf?: string;
   readonly date: string;
   readonly time: string;
-  readonly people: number;
+  readonly adults: number;
+  readonly children: number;
+  readonly childrenAges: readonly number[];
   readonly notes: string;
   readonly items: readonly OrderLineBody[];
   readonly acceptsPrivacy: true;
-};
+  readonly offersConsent?: boolean;
+  readonly companions?: readonly GuestCompanionBody[];
+} & Partial<WelcomeBody> & MarketingFields;
 
 export type StayOrderBody = {
   readonly reservationCode: string;
@@ -240,8 +372,50 @@ export type StayOrderBody = {
   readonly people: number;
   readonly notes: string;
   readonly items: readonly OrderLineBody[];
-};
+  // Asked inline when a chosen dish has a minimum age; the server keeps it on the stay.
+  readonly birthDate?: string;
+} & MarketingFields;
 
 export type SiteBookingResult = { readonly code: string; readonly status: string; readonly orderCode: string | null };
 
 export type MenuSections = { readonly sections: readonly { readonly name: string; readonly items: readonly ShowcaseMenuItem[] }[] };
+
+export type LegalPageKind = 'privacy' | 'terms' | 'deletion';
+export type LegalPageData = {
+  readonly kind: LegalPageKind;
+  readonly title: string;
+  readonly description: string;
+  readonly markdown: string;
+  readonly updatedLabel: string;
+};
+
+export type DeletionRequestState = { readonly status: 'none' | 'pending' | 'completed' | 'declined'; readonly requestedAt: string | null; readonly deadlineOn: string | null };
+
+export type PhoneVerificationStart = {
+  readonly method: string;
+  readonly isFallback: boolean;
+  readonly inbound?: { readonly code: string; readonly message: string; readonly whatsappNumber?: string };
+};
+export type ChangePhoneResult = { readonly guest: GuestMe; readonly verification: PhoneVerificationStart };
+
+// A suggestion the owner allowed the guest to see: never a rule name, reason, age or sign.
+export type GuestSuggestion = {
+  readonly ruleId: string;
+  readonly actionKind: 'addon' | 'coupon' | 'note';
+  readonly addon?: { readonly id: string; readonly name: string; readonly description: string; readonly priceLabel: string; readonly isChosen: boolean };
+  readonly coupon?: { readonly id: string; readonly title: string; readonly text: string; readonly discountLabel: string; readonly code: string | null };
+};
+
+export type SuggestionPreviewBody = {
+  readonly acceptsOffers: true;
+  readonly kind: 'lodging' | 'event' | 'restaurant';
+  readonly packageId: string | null;
+  readonly checkIn: string;
+  readonly checkOut: string | null;
+  readonly adults: number;
+  readonly children: number;
+  readonly childrenAges: readonly number[];
+  readonly occasionKind: string | null;
+  readonly booker: { readonly birthDate: string | null; readonly gender: string | null };
+  readonly companions: readonly { readonly birthDate: string | null; readonly gender: string | null }[];
+};

@@ -1,0 +1,10 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.profile-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.profile-section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg, 12px); padding: 20px; display: grid; gap: 12px; }
+.profile-section h2 { margin: 0; font-size: 1.1rem; }
+.profile-section .muted { margin: 0; }
+.profile-section form { display: grid; gap: 12px; }
+.profile-current { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.account-recovery { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
+.account-recovery form { display: grid; gap: 12px; }
+.account-recovery ul { margin: 0; padding-left: 18px; }

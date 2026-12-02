@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
-import { tenants } from '@/infra/database/schema';
+import { reservations, tenants } from '@/infra/database/schema';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import { setLogSink } from '@/shared/logging/logger';
@@ -76,6 +76,16 @@ describe('table booking from the site', () => {
     expect(lodging.some((item) => item.code === code)).toBe(false);
     const confirmed = await context.request({ method: 'POST', path: `/v1/reservations/${mine?.id}/status`, token: ownerToken, body: { status: 'confirmed' } });
     expect(confirmed.status).toBe(200);
+  });
+
+  test('keeps the optional e-mail on the reservation and refuses an invalid one', async () => {
+    const created = await bookTable({ guestEmail: 'convidado@exemplo.test' });
+    expect(created.status).toBe(201);
+    const { code } = dataOf<{ code: string }>(created.body);
+    const [row] = await database.select({ guestEmail: reservations.guestEmail }).from(reservations).where(eq(reservations.code, code));
+    expect(row?.guestEmail).toBe('convidado@exemplo.test');
+    expect((await bookTable({ guestEmail: 'sem-arroba' })).status).toBe(400);
+    expect((await bookTable({ guestEmail: '' })).status).toBe(201);
   });
 
   test('refuses a closed weekday, a time outside the hours, a past date and an invalid CPF', async () => {

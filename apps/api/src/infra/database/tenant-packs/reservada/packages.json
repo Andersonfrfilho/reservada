@@ -1,0 +1,75 @@
+[
+  {
+    "category": "lodging",
+    "name": "Suíte 101",
+    "priceCents": 28000,
+    "priceNote": "por diária",
+    "includes": "Cama queen, ar-condicionado, TV a cabo e banheiro próprio.",
+    "capacity": "2 pessoas",
+    "notes": "Café da manhã incluso\nEntrada às 14h, saída às 11h",
+    "position": 1,
+    "isPaused": false,
+    "description": "Suíte tranquila no primeiro andar, com janela para o pátio interno.",
+    "amenities": "Ar-condicionado, TV, Wi-Fi, Cofre",
+    "photoFile": "photos/room-suite.png",
+    "translations": {
+      "en": { "name": "Suite 101", "description": "Quiet suite on the first floor, with a window onto the inner courtyard." },
+      "es": { "name": "Suite 101", "description": "Suite tranquila en la planta baja, con ventana al patio interior." },
+      "zh-CN": { "name": "101 套房", "description": "一楼安静的套房，窗户朝向内院。" }
+    }
+  },
+  {
+    "category": "lodging",
+    "name": "Quarto Família",
+    "priceCents": 39000,
+    "priceNote": "por diária",
+    "includes": "Uma cama de casal e duas de solteiro, ar-condicionado, TV e banheiro privativo.",
+    "capacity": "4 pessoas",
+    "notes": "Café da manhã incluso\nBerço disponível sob pedido\nEntrada às 14h, saída às 11h",
+    "position": 2,
+    "isPaused": false,
+    "description": "Espaço amplo para quem viaja com crianças ou em grupo pequeno.",
+    "amenities": "Ar-condicionado, TV, Wi-Fi, Frigobar",
+    "photoFile": "photos/room-family.png"
+  },
+  {
+    "category": "lodging",
+    "name": "Quarto Duplo",
+    "priceCents": 22000,
+    "priceNote": "por diária",
+    "includes": "Duas camas de solteiro, ventilador de teto e banheiro privativo.",
+    "capacity": "2 pessoas",
+    "notes": "Café da manhã incluso\nEntrada às 14h, saída às 11h",
+    "position": 3,
+    "isPaused": false,
+    "description": "Opção simples e econômica para viagens curtas ou a trabalho.",
+    "amenities": "Ventilador, TV, Wi-Fi",
+    "photoFile": "photos/room-double.png"
+  },
+  {
+    "category": "lodging",
+    "name": "Loft",
+    "priceCents": 36000,
+    "priceNote": "por diária",
+    "includes": "Cama de casal, sofá-cama, cozinha compacta, ar-condicionado e banheiro privativo.",
+    "capacity": "3 pessoas",
+    "notes": "Café da manhã incluso\nEntrada às 14h, saída às 11h",
+    "position": 4,
+    "isPaused": false,
+    "description": "Ambiente único com cozinha compacta, bom para estadias mais longas.",
+    "amenities": "Cozinha compacta, Ar-condicionado, Wi-Fi, Mesa de trabalho",
+    "photoFile": "photos/room-loft.png"
+  },
+  {
+    "category": "event",
+    "name": "Reserva do espaço para reuniões",
+    "priceCents": 120000,
+    "priceNote": "por período de 4 horas",
+    "includes": "Sala com mesa de reunião, projetor, internet dedicada e café de recepção.",
+    "capacity": "30 pessoas",
+    "notes": "Atendimento apenas em dias úteis.",
+    "position": 1,
+    "isPaused": false,
+    "details": { "content": { "tagLabel": "Sala de reuniões" } }
+  }
+]

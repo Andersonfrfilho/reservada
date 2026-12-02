@@ -3,36 +3,39 @@ import type { ReactNode } from 'react';
 
 import type { SiteLocation } from '../../api/types';
 import { useSiteIdentity } from '../../context/SiteContext';
+import { formatNumber } from '../../i18n/formatters';
+import { t } from '../../i18n/messages';
+import { tNodes } from '../../i18n/tNodes';
 import { useDistance } from '../hooks/useDistance';
 import { useSiteLocation } from '../hooks/useSiteLocation';
 import { Icon } from './Icon';
 
 
 function RouteLink({ routeUrl }: { readonly routeUrl: string }): ReactNode {
-  return <a className="distance-route" href={routeUrl} target="_blank" rel="noopener noreferrer"><Icon name="compass" /><span>Abrir rota no Google Maps</span></a>;
+  return <a className="distance-route" href={routeUrl} target="_blank" rel="noopener noreferrer"><Icon name="compass" /><span>{t('showcase.distance.openRoute')}</span></a>;
 }
 
 function DistanceWithCoordinates({ latitude, longitude, routeUrl }: { readonly latitude: number; readonly longitude: number; readonly routeUrl: SiteLocation['routeUrl'] }): ReactNode {
   const { state, request } = useDistance({ latitude, longitude });
   const { placeLabel } = useSiteIdentity();
-  const fallbackText = placeLabel === '' ? 'Sem problema: abra a rota no Google Maps.' : `Sem problema: fica em ${placeLabel}.`;
+  const fallbackText = placeLabel === '' ? t('showcase.distance.fallbackNoPlace') : t('showcase.distance.fallbackPlace', { place: placeLabel });
   return (
     <div className="distance-widget" data-preview-field="location">
-      <button type="button" className="btn btn-ghost btn-small" disabled={state.status === 'loading'} title="Usa sua localização só neste navegador, sem salvar" onClick={request}>
-        <Icon name="map-pin" /><span>Ver distância até o local</span>
+      <button type="button" className="btn btn-ghost btn-small" disabled={state.status === 'loading'} title={t('showcase.distance.privacyTip')} onClick={request}>
+        <Icon name="map-pin" /><span>{t('showcase.distance.see')}</span>
       </button>
       <div className="distance-result" aria-live="polite">
-        {state.status === 'loading' && <p className="distance-loading"><Icon name="clock" /><span>Buscando sua localização…</span></p>}
+        {state.status === 'loading' && <p className="distance-loading"><Icon name="clock" /><span>{t('showcase.distance.loading')}</span></p>}
         {state.status === 'fallback' && <p className="distance-fallback"><Icon name="map-pin" /><span>{fallbackText}</span></p>}
         {state.status === 'ready' && (
           <>
-            <p className="distance-main"><strong>≈ {state.kilometers.toLocaleString('pt-BR')} km de você</strong> <span>(em linha reta)</span></p>
-            <p className="distance-drive"><Icon name="car" /><span>De carro: cerca de {state.driveTime} <em>(estimativa)</em></span></p>
+            <p className="distance-main"><strong>{t('showcase.distance.away', { kilometers: formatNumber(state.kilometers) })}</strong> <span>{t('showcase.distance.straight')}</span></p>
+            <p className="distance-drive"><Icon name="car" /><span>{tNodes('showcase.distance.drive', { estimate: <em>{t('showcase.distance.estimate')}</em> }, { time: state.driveTime })}</span></p>
           </>
         )}
       </div>
       <RouteLink routeUrl={routeUrl} />
-      <p className="distance-privacy"><Icon name="lock" /><span>Sua localização é usada só no seu navegador e não é salva.</span></p>
+      <p className="distance-privacy"><Icon name="lock" /><span>{t('showcase.distance.privacy')}</span></p>
     </div>
   );
 }

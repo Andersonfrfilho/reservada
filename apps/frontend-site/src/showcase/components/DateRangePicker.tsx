@@ -1,13 +1,15 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
+import { t } from '../../i18n/messages';
 import { crossesBlockedDays, lastSelectableEnd, NO_BLOCKED_DAYS, type BlockedDays } from '../bookedNights';
 import { listQuickPicks, type QuickPick } from '../dateRangeQuickPicks';
 import type { DateRange } from '../hooks/dateRange.types';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { usePopover } from '../hooks/usePopover';
 import { useScrollLock } from '../hooks/useScrollLock';
-import { addDays, diffInDays, formatDayMonth, formatFullDate, formatRangeLabel, pluralize, toIso, today } from '../stayDates';
+import { addDays, diffInDays, formatDayMonth, formatFullDate, formatRangeLabel, toIso, today } from '../stayDates';
+import type { StartRule } from '../packageCalendar';
 import { DateRangeMonth } from './DateRangeMonth';
 import { Icon } from './Icon';
 
@@ -33,6 +35,8 @@ type DateRangePickerProps = {
   readonly isDayClosed?: (date: Date) => boolean;
   // Where the calendar opens while nothing is chosen (default: today).
   readonly startMonth?: Date | undefined;
+  // Package rules (spec 006): only the allowed start days can be picked, and a fixed length closes the range on the first tap.
+  readonly startRule?: StartRule | undefined;
 };
 
 function startOfMonth(date: Date): Date {
@@ -44,13 +48,13 @@ function addMonths(date: Date, amount: number): Date {
 }
 
 function summaryOf(checkIn: Date | undefined, checkOut: Date | undefined): string {
-  if (checkIn !== undefined && checkOut !== undefined) return pluralize(diffInDays(checkIn, checkOut), 'noite', 'noites');
-  return checkIn === undefined ? 'Toque na entrada' : 'Agora a saída';
+  if (checkIn !== undefined && checkOut !== undefined) return t('booking.dates.nights', { count: diffInDays(checkIn, checkOut) });
+  return checkIn === undefined ? t('booking.dates.tapCheckIn') : t('booking.dates.nowCheckOut');
 }
 
 // The prototype's date range picker (docs/preview date-range-picker.js + date-range-markup.js): trigger, Entrada/Saída
 // tabs, quick picks, months with national holidays, hover preview and a bottom sheet on narrow screens.
-export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional = false, blockedDays = NO_BLOCKED_DAYS, openSignal = 0, isCompact = false, isSingleDate = false, isDayClosed, startMonth }: DateRangePickerProps): ReactNode {
+export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional = false, blockedDays = NO_BLOCKED_DAYS, openSignal = 0, isCompact = false, isSingleDate = false, isDayClosed, startMonth, startRule }: DateRangePickerProps): ReactNode {
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -62,7 +66,8 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   const [focusDate, setFocusDate] = useState(() => checkIn ?? today());
   const [hover, setHover] = useState<Date | undefined>(undefined);
   const [edge, setEdge] = useState<'in' | 'out'>('in');
-  const picks = useMemo<readonly QuickPick[]>(() => (popover.isOpen ? listQuickPicks() : []), [popover.isOpen]);
+  const isFixedLength = startRule?.isAlwaysFixed === true;
+  const picks = useMemo<readonly QuickPick[]>(() => (popover.isOpen && !isFixedLength ? listQuickPicks() : []), [popover.isOpen, isFixedLength]);
   const monthCount = isWide && !isCompact ? 2 : 1;
   const isComplete = checkIn !== undefined && (checkOut !== undefined || isCheckOutOptional || isSingleDate);
   const value = isSingleDate && checkIn !== undefined ? formatFullDate(checkIn) : formatRangeLabel(checkIn, checkOut);
@@ -81,6 +86,10 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   // While choosing the end, days past the first held night are out of reach; a day before the start restarts the range.
   function isBlocked(date: Date): boolean {
     if (isDayClosed?.(date) === true) return true;
+    const isChoosingStart = edge === 'in' || checkIn === undefined || checkOut !== undefined || startRule?.endFor(checkIn) !== undefined;
+    if (startRule !== undefined && isChoosingStart && !startRule.isAllowed(date)) return true;
+    // A free length still has the company calendar's minimum, departure days off and closed dates.
+    if (startRule !== undefined && !isChoosingStart && checkIn !== undefined && date > checkIn && !startRule.isEndAllowed(checkIn, date)) return true;
     return edge === 'out' && checkIn !== undefined && checkOut === undefined && lastEnd !== undefined && date > lastEnd;
   }
 
@@ -114,13 +123,19 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   function handlePick(date: Date): void {
     setFocusDate(date);
     if (isSingleDate) return commit({ checkIn: date, checkOut: undefined });
+    const fixedEnd = startRule?.endFor(date);
+    if (fixedEnd !== undefined) return commit({ checkIn: date, checkOut: fixedEnd });
     if (edge === 'out' && checkIn !== undefined && date > checkIn) return commit({ checkIn, checkOut: date });
     setEdge('out');
     onChange({ checkIn: date, checkOut: undefined });
   }
 
   function isPickBlocked(pick: QuickPick): boolean {
-    return crossesBlockedDays({ checkIn: pick.checkIn, checkOut: pick.checkOut, blocked: blockedDays, isInclusive });
+    if (crossesBlockedDays({ checkIn: pick.checkIn, checkOut: pick.checkOut, blocked: blockedDays, isInclusive })) return true;
+    if (startRule === undefined) return false;
+    // A shortcut the package or the company calendar would refuse (wrong arrival day, other end, minimum) is not offered.
+    const fixedEnd = startRule.endFor(pick.checkIn);
+    return !startRule.isAllowed(pick.checkIn) || (fixedEnd !== undefined && diffInDays(fixedEnd, pick.checkOut) !== 0) || !startRule.isEndAllowed(pick.checkIn, pick.checkOut);
   }
 
   function handleQuickPick(pick: QuickPick): void {
@@ -160,36 +175,37 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   }
 
   const selection = { checkIn, checkOut, hover, focusDate };
+  const notices = popover.isOpen && startRule !== undefined ? startRule.noticesFor(viewMonth, addDays(addMonths(viewMonth, monthCount), -1)) : [];
   return (
     <div className="field" id={`${id}Field`} ref={rootRef} onKeyDown={handleRootKeyDown}>
       <span className="field-label" id={`${id}Label`}><Icon name="calendar" />{label}</span>
       <button type="button" className="field-trigger" id={id} ref={triggerRef} data-trigger aria-haspopup="dialog" aria-expanded={popover.isOpen}
         aria-labelledby={`${id}Label ${id}Value`} onClick={handleToggle}>
         <Icon name="calendar" />
-        <span className={value === '' ? 'field-value is-placeholder' : 'field-value'} id={`${id}Value`}>{value === '' ? isSingleDate ? 'Escolha a data' : 'Escolha as datas' : value}</span>
+        <span className={value === '' ? 'field-value is-placeholder' : 'field-value'} id={`${id}Value`}>{value === '' ? isSingleDate ? t('booking.dates.chooseDate') : t('booking.dates.chooseDates') : value}</span>
         <Icon name="chevron-down" className="icon-chevron" />
       </button>
       {popover.isOpen && <div className="popover-scrim" onClick={handleClose} />}
       {popover.isOpen && (
-        <div className="popover date-popover" role="dialog" aria-label={isSingleDate ? 'Escolher a data' : 'Escolher datas de entrada e saída'} aria-modal={!isWide} ref={popoverRef} onKeyDown={handleDayKeyDown}>
+        <div className="popover date-popover" role="dialog" aria-label={isSingleDate ? t('booking.dates.dialogSingle') : t('booking.dates.dialogRange')} aria-modal={!isWide} ref={popoverRef} onKeyDown={handleDayKeyDown}>
           <div className="popover-head">
             <div className={isSingleDate ? 'range-tabs is-single' : 'range-tabs'}>
               <button type="button" className={edge === 'in' ? 'range-tab is-active' : 'range-tab'} onClick={() => setEdge('in')}>
-                <small>{isCheckOutOptional || isSingleDate ? 'Data' : 'Entrada'}</small><strong>{checkIn === undefined ? 'Escolher' : formatDayMonth(checkIn)}</strong>
+                <small>{isCheckOutOptional || isSingleDate ? t('booking.dates.tabDate') : t('booking.dates.tabCheckIn')}</small><strong>{checkIn === undefined ? t('booking.dates.choose') : formatDayMonth(checkIn)}</strong>
               </button>
               {!isSingleDate && <Icon name="arrow-right" />}
               {!isSingleDate && (
                 <button type="button" className={edge === 'out' ? 'range-tab is-active' : 'range-tab'} disabled={checkIn === undefined} onClick={() => setEdge('out')}>
-                  <small>{isCheckOutOptional ? 'Até' : 'Saída'}</small><strong>{checkOut === undefined ? 'Escolher' : formatDayMonth(checkOut)}</strong>
+                  <small>{isCheckOutOptional ? t('booking.dates.tabUntil') : t('booking.dates.tabCheckOut')}</small><strong>{checkOut === undefined ? t('booking.dates.choose') : formatDayMonth(checkOut)}</strong>
                 </button>
               )}
             </div>
             <div className="month-nav">
-              <button type="button" className="icon-button" aria-label="Mês anterior" disabled={viewMonth <= startOfMonth(today())} onClick={() => handleNavigate(-1)}><Icon name="chevron-left" /></button>
-              <button type="button" className="icon-button" aria-label="Próximo mês" onClick={() => handleNavigate(1)}><Icon name="chevron-right" /></button>
+              <button type="button" className="icon-button" aria-label={t('booking.dates.previousMonth')} disabled={viewMonth <= startOfMonth(today())} onClick={() => handleNavigate(-1)}><Icon name="chevron-left" /></button>
+              <button type="button" className="icon-button" aria-label={t('booking.dates.nextMonth')} onClick={() => handleNavigate(1)}><Icon name="chevron-right" /></button>
             </div>
           </div>
-          {!isSingleDate && <div className="quick-picks" role="group" aria-label="Sugestões de datas">
+          {!isSingleDate && <div className="quick-picks" role="group" aria-label={t('booking.dates.suggestions')}>
             {picks.map((pick) => {
               const isSelected = checkIn !== undefined && checkOut !== undefined && diffInDays(pick.checkIn, checkIn) === 0 && diffInDays(pick.checkOut, checkOut) === 0;
               return (
@@ -202,15 +218,17 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
           </div>}
           <div className="months" onMouseLeave={() => setHover(undefined)}>
             {Array.from({ length: monthCount }, (_, index) => addMonths(viewMonth, index)).map((monthStart) => (
-              <DateRangeMonth key={monthStart.getTime()} monthStart={monthStart} selection={selection} onPick={handlePick} onHover={handleHover} isHeld={isHeld} isBlocked={isBlocked} />
+              <DateRangeMonth key={monthStart.getTime()} monthStart={monthStart} selection={selection} onPick={handlePick} onHover={handleHover} isHeld={isHeld} isBlocked={isBlocked}
+                {...(startRule ? { isClosed: startRule.isClosed, describeDay: startRule.describeDay } : {})} />
             ))}
           </div>
+          {notices.length > 0 && <ul className="season-notes" aria-label={t('booking.dates.seasonNotices')}>{notices.map((notice) => <li key={notice}><Icon name="sun" />{notice}</li>)}</ul>}
           <div className="popover-foot">
-            <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />Feriado</span></div>
-            <strong>{isSingleDate ? (checkIn === undefined ? 'Toque na data' : '') : summaryOf(checkIn, checkOut)}</strong>
+            <div className="legends"><span className="weekend-legend"><i className="holiday-ring" />{t('booking.dates.holidayLegend')}</span></div>
+            <strong>{isSingleDate ? (checkIn === undefined ? t('booking.dates.tapDate') : '') : summaryOf(checkIn, checkOut)}</strong>
             <div className="foot-actions">
-              <button type="button" className="btn btn-ghost btn-small" onClick={handleClear}>Limpar</button>
-              <button type="button" className="btn btn-primary btn-small" disabled={!isComplete} onClick={handleClose}>Pronto</button>
+              <button type="button" className="btn btn-ghost btn-small" onClick={handleClear}>{t('booking.dates.clear')}</button>
+              <button type="button" className="btn btn-primary btn-small" disabled={!isComplete} onClick={handleClose}>{t('booking.dates.done')}</button>
             </div>
           </div>
         </div>

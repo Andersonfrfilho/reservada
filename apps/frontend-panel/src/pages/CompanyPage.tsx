@@ -2,7 +2,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { getCompany, type CompanyTheme, type ReservationRules } from '@/api/companyApi';
+import { getCompany, type CompanyTheme, type ReservationRules, type ThemePreset } from '@/api/companyApi';
 import { useAuth } from '@/auth/AuthContext';
 import { useResource } from '@/hooks/useResource';
 import { Icon } from '@/ui/Icon';
@@ -20,6 +20,10 @@ import { CertificateSection } from './company/CertificateSection';
 import { ContactSection } from './company/ContactSection';
 import { IdentificationSection } from './company/IdentificationSection';
 import { ReservationRulesSection } from './company/ReservationRulesSection';
+import { BirthdaySuggestionsSection } from './company/BirthdaySuggestionsSection';
+import { GuestActivationSection } from './company/GuestActivationSection';
+import { GuestSwitchesSection } from './company/GuestSwitchesSection';
+import { PhoneVerificationSection } from './company/PhoneVerificationSection';
 import { ReviewLinkSection } from './company/ReviewLinkSection';
 import { useCompanyProfileForm } from './company/useCompanyProfileForm';
 
@@ -61,6 +65,10 @@ export function CompanyPage(): ReactNode {
     if (resource.data) resource.setData({ ...resource.data, theme });
   }
 
+  function handlePresetsChanged(themePresets: readonly ThemePreset[]): void {
+    if (resource.data) resource.setData({ ...resource.data, themePresets });
+  }
+
   function handleRulesSaved(reservationRules: ReservationRules): void {
     if (resource.data) resource.setData({ ...resource.data, reservationRules });
   }
@@ -90,10 +98,14 @@ export function CompanyPage(): ReactNode {
         {isWaiting && resource.error ? <ErrorState message={resource.error} onRetry={resource.reload} /> : null}
         {resource.data && activeId === 'identificacao' ? <IdentificationSection form={form} /> : null}
         {resource.data && activeId === 'contato' ? <ContactSection form={form} /> : null}
-        {resource.data && activeId === 'marca' ? <BrandSection company={resource.data} onThemeSaved={handleThemeSaved} /> : null}
+        {resource.data && activeId === 'marca' ? <BrandSection company={resource.data} onThemeSaved={handleThemeSaved} onPresetsChanged={handlePresetsChanged} /> : null}
         {activeId === 'horario' ? <BusinessHoursSection /> : null}
         {resource.data && activeId === 'reservas' ? <ReservationRulesSection rules={resource.data.reservationRules} onSaved={handleRulesSaved} /> : null}
         {resource.data && activeId === 'reservas' ? <ReviewLinkSection reviewUrl={resource.data.reviewUrl} onSaved={handleReviewLinkSaved} /> : null}
+        {isOwner && activeId === 'reservas' ? <GuestSwitchesSection /> : null}
+        {isOwner && activeId === 'reservas' ? <GuestActivationSection /> : null}
+        {isOwner && activeId === 'reservas' ? <PhoneVerificationSection /> : null}
+        {isOwner && activeId === 'reservas' ? <BirthdaySuggestionsSection /> : null}
         {isOwner && activeId === 'certificado' ? <CertificateSection /> : null}
       </div>
       {resource.data && isProfileTab ? (

@@ -15,6 +15,7 @@ import '@/styles/connection.css';
 type Traffic = { readonly lastDay: number; readonly lastAt: string | null };
 type Connection = {
   readonly mode: 'simulator' | 'meta';
+  readonly isSimulatorEnabled: boolean;
   readonly apiVersion: string;
   readonly webhookUrl: string | null;
   readonly credentials: { readonly phoneNumberId: string | null; readonly hasAccessToken: boolean; readonly hasAppSecret: boolean; readonly hasVerifyToken: boolean } | null;
@@ -87,6 +88,9 @@ export function WhatsAppConnectionPage(): ReactNode {
                 ) : null}
               </>
             )}
+            {data.mode === 'meta' && data.isSimulatorEnabled ? (
+              <p className="connection-simulator-note"><Chip tone="amber">Simulador de teste</Chip> WhatsApp real ligado + simulador de teste: contatos de teste (número com 0 na frente) falam só com o simulador e nunca saem para a Meta. Em produção o simulador não existe.</p>
+            ) : null}
             <small className="muted">Versão da API da Meta: {data.apiVersion}</small>
           </section>
           <TrafficCard title="Recebidas" traffic={data.inbound} />

@@ -1,0 +1,15 @@
+{
+  "sections": {
+    "amenities": "O que tem",
+    "included": "Incluso",
+    "schedule": "Horários",
+    "rules": "Regras e condições"
+  },
+  "back": "Voltar",
+  "related": "Outras opções",
+  "notFound": {
+    "title": "Não encontramos essa opção",
+    "hint": "O link pode estar incompleto.",
+    "viewLodging": "Ver hospedagens"
+  }
+}

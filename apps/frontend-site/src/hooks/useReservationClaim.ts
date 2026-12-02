@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { ApiError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
+import { t } from '../i18n/messages';
 import { clearClaimToken, peekClaimToken } from '../lib/claimToken';
 
 export type ClaimState =
@@ -12,14 +13,10 @@ export type ClaimState =
   | { readonly status: 'done'; readonly code: string }
   | { readonly status: 'failed'; readonly message: string };
 
-const INVALID_LINK_MESSAGE = 'Este link não vale mais (já foi usado ou expirou). Fale com a gente pelo WhatsApp.';
-const ALREADY_LINKED_MESSAGE = 'Esta reserva já está ligada a outra conta.';
-const GENERIC_FAILURE_MESSAGE = 'Não foi possível ligar a reserva agora. Abra o link do WhatsApp de novo em instantes.';
-
 function describeFailure(error: unknown): string {
-  if (error instanceof ApiError && error.status === 404) return INVALID_LINK_MESSAGE;
-  if (error instanceof ApiError && error.status === 409) return ALREADY_LINKED_MESSAGE;
-  return GENERIC_FAILURE_MESSAGE;
+  if (error instanceof ApiError && error.status === 404) return t('account.claim.invalidLink');
+  if (error instanceof ApiError && error.status === 409) return t('account.claim.alreadyLinked');
+  return t('account.claim.failed');
 }
 
 // A link from the WhatsApp confirmation waits for the guest to log in or sign up, then ties the reservation to the account.

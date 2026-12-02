@@ -1,39 +1,42 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
 .ann-overlay {
-  --ann-teal: #1f8a8c;
-  --ann-teal-deep: #0d4a4c;
-  --ann-ink: #12302f;
-  --ann-amber: #f3b13f;
-  --ann-amber-ink: #4a2f00;
+  --ann-teal: var(--teal, #1f8a8c);
+  --ann-teal-deep: var(--teal-dark, #0d4a4c);
+  --ann-ink: var(--ink, #12302f);
+  --ann-amber: var(--peach, #f3b13f);
+  --ann-amber-ink: var(--on-peach, #4a2f00);
+  --ann-surface: var(--surface, #fff);
+  --ann-line: var(--line, #d9e6e3);
+  --ann-on-primary: var(--on-primary, #fff);
   --ann-peach: #fbe6dc;
   position: fixed; inset: 0; z-index: 2147483000;
   display: grid; place-items: center; padding: 16px; overflow-y: auto;
   background: rgba(8, 36, 37, 0.62); backdrop-filter: blur(4px);
-  font-family: var(--font-body, 'Space Grotesk', system-ui, sans-serif); color: var(--ann-ink); line-height: 1.5;
+  font-family: var(--font-body, 'Space Grotesk', 'Space Grotesk Fallback', system-ui, sans-serif); color: var(--ann-ink); line-height: 1.5;
 }
 .ann-overlay *, .ann-overlay *::before, .ann-overlay *::after { box-sizing: border-box; }
 .ann-dialog {
-  width: min(460px, 100%); margin: auto; padding: 8px; border-radius: 28px; background: #fff;
+  width: min(460px, 100%); margin: auto; padding: 8px; border-radius: 28px; background: var(--ann-surface);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35); outline: none;
 }
 .ann-inner {
   display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 26px 22px 22px;
-  border: 1.5px solid #d9e6e3; border-radius: 22px; text-align: center;
+  border: 1.5px solid var(--ann-line); border-radius: 22px; text-align: center;
 }
 .ann-logo { width: 84px; height: auto; margin: 0; }
-.ann-title { margin: 0; font-family: var(--font-heading, Fraunces, Georgia, 'Times New Roman', serif); font-size: clamp(1.6rem, 6vw, 2.1rem); line-height: 1.12; color: var(--ann-teal-deep); }
+.ann-title { margin: 0; font-family: var(--font-heading, Fraunces, 'Fraunces Fallback', Georgia, 'Times New Roman', serif); font-size: clamp(1.6rem, 6vw, 2.1rem); line-height: 1.12; color: var(--ann-teal-deep); }
 .ann-ornament { width: 180px; height: 18px; color: var(--ann-teal); }
 .ann-message { margin: 0; font-size: 1.02rem; white-space: pre-line; }
 .ann-badge {
   margin: 2px 0; padding: 8px 20px; border-radius: 999px; background: var(--ann-amber); color: var(--ann-amber-ink);
-  font-size: 1.25rem; font-weight: 700; letter-spacing: 0.01em; box-shadow: 0 6px 16px rgba(243, 177, 63, 0.45);
+  font-size: 1.25rem; font-weight: 700; letter-spacing: 0.01em; box-shadow: 0 6px 16px color-mix(in srgb, var(--ann-amber) 45%, transparent);
 }
 .ann-conditions { margin: 0; font-size: 0.86rem; opacity: 0.85; white-space: pre-line; }
 .ann-button {
   display: inline-flex; align-items: center; justify-content: center; align-self: stretch; margin-top: 6px;
   min-height: 54px; padding: 12px 20px; border: 0; border-radius: 999px; cursor: pointer;
-  background: var(--ann-teal-deep); color: #fff; font: inherit; font-weight: 700; font-size: 1.05rem; text-decoration: none;
-  box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ann-teal-deep);
+  background: var(--ann-teal-deep); color: var(--ann-on-primary); font: inherit; font-weight: 700; font-size: 1.05rem; text-decoration: none;
+  box-shadow: 0 0 0 3px var(--ann-surface), 0 0 0 5px var(--ann-teal-deep);
 }
 .ann-button:hover { background: var(--ann-teal); }
 .ann-button:focus-visible { outline: 3px solid var(--ann-amber); outline-offset: 5px; }

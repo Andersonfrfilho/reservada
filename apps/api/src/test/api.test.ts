@@ -92,7 +92,7 @@ describe('A1.1 A1.7 A1.8 inbound processing', () => {
     setLogSink(undefined);
     expect(context.sent).toHaveLength(3);
     expect(context.sent[0]?.kind).toBe('sticker');
-    expect(context.sent[1]?.body).toContain('Oi, Carla!');
+    expect(context.sent[1]?.body).toContain('Que alegria receber você');
     expect(context.sent[2]?.kind).toBe('list');
     expect(lines.join('\n')).not.toContain(CONTACT_PHONE);
     expect(lines.join('\n')).not.toContain('Olá');
@@ -365,7 +365,8 @@ describe('security review regressions', () => {
     await sendInbound({ id: 'wamid.retry', text: 'menu' });
     await context.application.whatsapp.worker.drain();
     setLogSink(undefined);
-    expect(context.sent.length).toBe(before);
+    // The lost reply is not resent; the contact gets only the contingency text.
+    expect(context.sent.slice(before).map((message) => message.body)).toEqual(['Recebemos sua mensagem! Nossa equipe já foi avisada e responde em instantes.']);
     expect(lines.join('\n')).toContain('flow runner failed');
     const audit = dataOf<{ action: string; targetId: string | null; metadata: Record<string, unknown> }[]>(
       (await context.request({ method: 'GET', path: '/v1/audit', token: ownerToken })).body,
@@ -395,14 +396,15 @@ describe('security review regressions', () => {
 
   test('a send that keeps failing on the network exhausts the retries, records the attempts and calls the team', async () => {
     const phone = '5500977772222';
-    context.failures.connectionDrops = 99;
+    context.failures.connectionDrops = 3;
     const before = context.sent.length;
     await sendInbound({ id: 'wamid.retry-exhausts', text: 'menu', from: phone });
     await context.application.whatsapp.worker.drain();
-    const attempts = 99 - context.failures.connectionDrops;
+    const attempts = 3 - context.failures.connectionDrops;
     context.failures.connectionDrops = 0;
     expect(attempts).toBe(3);
-    expect(context.sent.slice(before).some((message) => message.to === phone)).toBe(false);
+    // The three tries of the reply failed; the contingency text is the only thing the contact got.
+    expect(context.sent.slice(before).filter((message) => message.to === phone).map((message) => message.body)).toEqual(['Recebemos sua mensagem! Nossa equipe já foi avisada e responde em instantes.']);
     const [session] = await database.select({ id: sessions.id, humanRequestedAt: sessions.humanRequestedAt }).from(sessions).where(eq(sessions.whatsappNumber, phone));
     expect(session?.humanRequestedAt).not.toBeNull();
     const audit = dataOf<{ action: string; targetId: string | null; metadata: Record<string, unknown> }[]>((await context.request({ method: 'GET', path: '/v1/audit', token: ownerToken })).body);
@@ -437,7 +439,7 @@ describe('A2.1 A7 catalog and site settings', () => {
 
   test('the catalog routes of the SDK serve the seeded menu and packages to the panel', async () => {
     const catalogs = dataOf<{ name: string }[]>((await context.request({ method: 'GET', path: '/v1/catalogs', token: ownerToken })).body);
-    expect(catalogs.map((catalog) => catalog.name).sort()).toEqual(['Cardápio', 'Pacotes']);
+    expect(catalogs.map((catalog) => catalog.name).sort()).toEqual(['Cardápio', 'Opcionais', 'Pacotes']);
     const site = dataOf<{ packages: { event: { name: string; priceLabel?: string }[] } }>(
       (await context.request({ method: 'GET', path: `/v1/public/${environment.DEFAULT_TENANT_SLUG}/site` })).body,
     );
@@ -447,7 +449,7 @@ describe('A2.1 A7 catalog and site settings', () => {
   test('site-config tells the site which company this deploy serves, and only a coarse environment', async () => {
     const response = await context.request({ method: 'GET', path: '/v1/public/site-config' });
     expect(response.status).toBe(200);
-    expect(dataOf<Record<string, string>>(response.body)).toEqual({ tenantSlug: environment.DEFAULT_TENANT_SLUG, environment: 'development', basePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL.replace(/\/$/, '') });
+    expect(dataOf<Record<string, string | null>>(response.body)).toEqual({ tenantSlug: environment.DEFAULT_TENANT_SLUG, environment: 'development', basePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL.replace(/\/$/, ''), sentryDsn: null });
     expect(response.headers.get('access-control-allow-origin')).toBe('*');
   });
 
@@ -458,11 +460,11 @@ describe('A2.1 A7 catalog and site settings', () => {
     const showcase = dataOf<{ packages: Record<string, unknown>[]; menu: { sections: { name: string; items: Record<string, unknown>[] }[] } }>(response.body);
     expect(showcase.packages.length).toBeGreaterThan(0);
     expect(Object.keys(showcase.packages[0] ?? {}).sort()).toEqual(
-      ['amenities', 'capacity', 'category', 'description', 'id', 'includes', 'name', 'notes', 'photoUrl', 'priceCents', 'priceNote'],
+      ['amenities', 'capacity', 'category', 'description', 'details', 'holdsCheckoutDay', 'id', 'includes', 'name', 'notes', 'photoUrl', 'priceCents', 'priceNote'],
     );
     expect(showcase.packages.every((item) => item['category'] === 'lodging' || item['category'] === 'event')).toBe(true);
     expect(showcase.menu.sections.length).toBeGreaterThan(0);
-    expect(Object.keys(showcase.menu.sections[0]?.items[0] ?? {}).sort()).toEqual(['description', 'id', 'name', 'photoUrl', 'priceCents']);
+    expect(Object.keys(showcase.menu.sections[0]?.items[0] ?? {}).sort()).toEqual(['accompaniments', 'audience', 'description', 'id', 'includedSides', 'isSoldWithDish', 'minimumAge', 'name', 'photoUrl', 'priceCents']);
     expect((await context.request({ method: 'GET', path: '/v1/public/nao-existe/showcase' })).status).toBe(404);
   });
 

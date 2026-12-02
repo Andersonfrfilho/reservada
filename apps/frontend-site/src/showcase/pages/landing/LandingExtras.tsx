@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
+import { t } from '../../../i18n/messages';
 import { DistanceWidget } from '../../components/DistanceWidget';
+import { LocationMap } from '../../components/LocationMap';
 import { Icon } from '../../components/Icon';
 import { PaymentInfo } from '../../components/PaymentInfo';
 import { useSiteIdentity, useSitePresentation } from '../../../context/SiteContext';
@@ -11,8 +13,8 @@ export function PaymentSection(): ReactNode {
   return (
     <section className="section" id="pagamento" aria-labelledby="payment-title">
       <div className="section-head" data-reveal="">
-        <span className="eyebrow-dark">Pagamento</span>
-        <h2 id="payment-title">Formas de pagamento</h2>
+        <span className="eyebrow-dark">{t('landing.extras.paymentEyebrow')}</span>
+        <h2 id="payment-title">{t('landing.extras.paymentTitle')}</h2>
       </div>
       <div data-reveal=""><PaymentInfo /></div>
     </section>
@@ -26,9 +28,10 @@ export function LocationSection(): ReactNode {
   return (
     <section className="section" id="como-chegar" aria-labelledby="location-title">
       <div className="location-card" data-reveal="">
-        <h3 id="location-title"><Icon name="map-pin" />Como chegar</h3>
+        <h3 id="location-title"><Icon name="map-pin" />{t('landing.extras.howToGetThere')}</h3>
         {placeLabel !== '' && <p>{placeLabel}</p>}
         <DistanceWidget />
+        <LocationMap />
       </div>
     </section>
   );
@@ -40,8 +43,8 @@ export function ValuesSection(): ReactNode {
   return (
     <section className="section section-teal on-dark" id="sustentabilidade" data-preview-field="values">
       <div className="section-head" data-reveal="">
-        <span className="eyebrow">O que nos move</span>
-        <h2>Cuidar do lugar e de quem vive nele</h2>
+        <span className="eyebrow">{t('landing.extras.valuesEyebrow')}</span>
+        <h2>{t('landing.extras.valuesTitle')}</h2>
       </div>
       <div className="values">
         {values.map((value) => (

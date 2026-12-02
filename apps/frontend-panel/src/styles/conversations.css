@@ -83,3 +83,36 @@
 .reservada-conversations :has(> textarea) > textarea { border-color: transparent; background: transparent; }
 .reservada-conversations textarea:focus-visible { outline: none; box-shadow: none; }
 .reservada-conversations :has(> textarea:focus-visible) { box-shadow: 0 0 0 3px var(--teal-tint); }
+
+/* Window filters wrap instead of cutting the last chip in the 340 px list column (the house chips are wider than the SDK's). */
+.reservada-conversations .cv-workspace-chips { flex-wrap: wrap; column-gap: 2px; row-gap: 6px; overflow: visible; }
+.reservada-conversations .cv-workspace-chips > button { padding-inline: 8px; }
+
+/* The conversation page fills the window without a page scroll: the workspace takes what is left
+   between the top bar and the one-line footer. The notebook layout of the pane itself comes from the SDK. */
+.view-area.is-conversations { overflow: hidden; }
+.view-area.is-conversations > .view { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.view-area.is-conversations .reservada-conversations { flex: 1 1 auto; height: auto; min-height: 0; }
+.view-area.is-conversations .app-footer { margin-top: 6px; }
+
+/* Notebook (820 px tall or less): the panel shell and the house sizes shrink with the SDK's short-screen layout. */
+@media (max-height: 820px) {
+  .view-area.is-conversations { padding: 8px 16px 4px; }
+  .app-main:has(> .view-area.is-conversations) > .topbar { padding-block: 2px; }
+  .app-main:has(> .view-area.is-conversations) > .topbar .topbar-place { display: none; }
+  .app-main:has(> .view-area.is-conversations) > .topbar h1 { font-size: 1.1rem; }
+  .reservada-conversations .cv-workspace-header__titles p { font-size: 0.8rem; }
+  .reservada-conversations .cv-workspace-toggle,
+  .reservada-conversations .cv-workspace-header .btn { min-height: 30px; padding: 0 12px; font-size: 0.8rem; }
+  .reservada-conversations .reservada-summary { padding: 2px 8px; border-bottom: 0; }
+  .reservada-conversations .reservada-summary button[aria-expanded] { padding-block: 4px; }
+  .view-area.is-conversations .app-footer { margin-top: 2px; font-size: 0.72rem; }
+  .view-area.is-conversations .app-footer img { height: 16px; width: auto; }
+  .reservada-conversations .cv-header-icon { width: 34px; height: 34px; }
+  .reservada-conversations .cv-header-action,
+  .reservada-conversations .cv-header-action--primary { min-height: 34px; font-size: 0.85rem; }
+}
+
+/* "Enviar pacotes ao cliente": the SDK picker, then the message. */
+.package-offer { display: grid; gap: 10px; }
+.package-offer .field { margin-bottom: 0; }

@@ -6,7 +6,7 @@ import { getEmailMode, listMessageHistory, resendMessages, type MessageHistoryIt
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useListQuery } from '@/hooks/useListQuery';
 import { useResource } from '@/hooks/useResource';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import { BatchActionBar } from '@/ui/BatchActionBar';
 import { Chip } from '@/ui/Chip';
 import { DataTable, type DataTableColumn } from '@/ui/DataTable';
@@ -55,6 +55,7 @@ export function MessagesTab(): ReactNode {
     { id: 'channel', header: 'Canal', isSortable: true, render: (row) => CHANNEL_LABEL[row.channel] },
     { id: 'target', header: 'Destinatário', render: (row) => row.targetMasked ?? '—' },
     { id: 'template', header: 'Mensagem', isSortable: true, render: (row) => <>{row.templateLabel}{row.isResend ? <><br /><small className="muted">Reenvio</small></> : null}</> },
+    { id: 'templateKey', header: 'Modelo', render: (row) => <code className="template-key">{row.templateKey}</code> },
     { id: 'status', header: 'Status', isSortable: true, render: (row) => <StatusCell row={row} onPreview={setPreviewId} /> },
     { id: 'actions', header: '', render: (row) => (row.canResend ? <button type="button" className="btn btn-secondary btn-small" onClick={() => void handleResend([row.id])}>Reenviar</button> : null) },
   ];
@@ -62,7 +63,7 @@ export function MessagesTab(): ReactNode {
   return (
     <>
       {mode.data?.isTestMode ? <p className="empty-note" role="status">Modo de teste: nenhum e-mail sai do servidor. Cada envio fica guardado aqui para você abrir e conferir.</p> : null}
-      <FilterBar searchId="m-search" searchValue={listQuery.search} searchPlaceholder="Mensagem ou destinatário" onSearchChange={listQuery.setSearch} hasActiveFilters={listQuery.hasActiveFilters} onClear={listQuery.clear} total={list.data?.pagination.total}
+      <FilterBar searchId="m-search" searchValue={listQuery.search} searchPlaceholder="Mensagem, modelo ou destinatário" onSearchChange={listQuery.setSearch} hasActiveFilters={listQuery.hasActiveFilters} onClear={listQuery.clear} total={list.data?.pagination.total}
         actions={<ExportMenu area="messages" query={apiQuery} total={list.data?.pagination.total} pageCount={rows.length} />}>
         <FilterField id="m-status" label="Status"><MultiSelectMenu id="m-status" label="Status" values={listQuery.multi.status} onChange={(next) => listQuery.setMulti('status', next)}
           options={Object.entries(STATUS_LABEL).map(([id, label]) => ({ id, label }))} /></FilterField>
@@ -82,6 +83,7 @@ export function MessagesTab(): ReactNode {
           renderCard={(row) => (
             <>
               <span className="row"><strong>{row.templateLabel}</strong><StatusCell row={row} onPreview={setPreviewId} /></span>
+              <code className="template-key">{row.templateKey}</code>
               <span className="muted">{CHANNEL_LABEL[row.channel]} · {row.targetMasked ?? '—'} · {formatDateTime(row.createdAt)}</span>
               {row.canResend ? <button type="button" className="btn btn-secondary btn-small" onClick={() => void handleResend([row.id])}>Reenviar</button> : null}
             </>
@@ -93,11 +95,18 @@ export function MessagesTab(): ReactNode {
   );
 }
 
+// Today shows just the hour; another day needs the date too.
+function describeNextAttempt(isoInstant: string): string {
+  const isToday = new Date(isoInstant).toDateString() === new Date().toDateString();
+  return isToday ? `Próxima tentativa às ${formatRelativeTime(isoInstant)}` : `Próxima tentativa em ${formatDateTime(isoInstant)}`;
+}
+
 function StatusCell({ row, onPreview }: { readonly row: MessageHistoryItem; readonly onPreview: (mailId: string) => void }): ReactNode {
   return (
     <>
       <Chip tone={STATUS_TONE[row.status]}>{row.statusLabel}</Chip>
       {row.reason ? <><br /><small className="muted">{row.reason}</small></> : null}
+      {row.retry?.nextAttemptAt ? <><br /><small className="muted">{describeNextAttempt(row.retry.nextAttemptAt)}</small></> : null}
       {row.capturedMailId ? <><br /><button type="button" className="btn btn-secondary btn-small" onClick={() => onPreview(row.capturedMailId ?? '')}>Ver o e-mail</button></> : null}
     </>
   );

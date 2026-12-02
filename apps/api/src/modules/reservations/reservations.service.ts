@@ -1,39 +1,53 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { randomUUID } from 'node:crypto';
+
 import { sessions } from '@adatechnology/meta-whatsapp-module';
-import { products } from '@adatechnology/catalog-module';
 import { users } from '@adatechnology/user-module/schema';
-import { and, asc, count, desc, eq, gte, inArray, isNull, lt, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
-import { auditEvents, contacts, reservationClaimTokens, reservations } from '@/infra/database/schema';
+import type { AttributionOrigin } from '@/modules/marketing/marketing.types';
+import { auditEvents, contacts, guestAccounts, reservationClaimTokens, reservations } from '@/infra/database/schema';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
-import { parseGuestLimit } from '@/modules/catalog/packageCapacity';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
+import { describeError } from '@/shared/errors/describeError';
+import { createLogger } from '@/shared/logging/logger';
 import { NotFoundError, ReservationDatesUnavailableError, ValidationError } from '@/shared/errors/AppError';
 import { canonicalPhoneSql, formatPhone } from '@/shared/text/formatters';
 import { anyOf, buildOrderBy, type SortDirection } from '@/shared/http/listQuery';
 import { buildSearchCondition } from '@/shared/text/searchFilter';
 import { insertWithUniqueCode } from '@/shared/text/publicCode';
 import { dateColumnInRange } from '@/shared/time/dateRangeQuery';
-import { addDaysToIso } from '@/shared/time/dates';
 
+import { listBookedRangesBySpaces, type BookedRange } from './bookedRanges.queries';
 import { CHANGE_ORIGIN, diffReservationRows } from './reservationChanges';
+import { applyDiscount } from '@/modules/campaigns/campaignDiscount';
+import { CouponAlreadyUsedByPersonError, hasPersonUsedCoupon, withCouponLock } from '@/modules/campaigns/couponPersonUse';
+import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
+import { listAddonsByReservation, replaceReservationAddons } from './reservationAddons.queries';
+import { resolveAddonChange, resolveChosenAddons } from './reservationAddons.rules';
+import { preparePackageBooking } from './reservationPackageRules';
 import type { CompanionView } from './reservationCompanion.types';
-import { countCompanionsByReservation, listCompanionViews, listMaskedDocumentsByReservation } from './reservationCompanions.queries';
+import { countCompanionsByReservation, listCompanionRows, listCompanionViews, listMaskedDocumentsByReservation, syncChildAges } from './reservationCompanions.queries';
+import { slotOfPosition } from './reservationCompanion.types';
+import { resolveParty, type Party } from '@/shared/booking/party';
+import { isGender, resolveBirthDate, resolveWelcome, type Welcome } from '@/shared/booking/welcome';
 import { CompanionsLimitExceededError } from './reservationCompanions.errors';
 import { insertCompanions } from './reservationCompanions.service';
+import type { Gender } from '@/shared/booking/welcome';
+import { DEFAULT_SITE_LOCALE, type SiteLocale } from '@/shared/i18n/siteLocales';
 import { BILLING_KIND, type BillingKind, type ResolvedBilling } from './reservationBilling.types';
 import {
-  toReservationView, type AuditEntryView, type ReservationChannel, type ReservationInput, type ReservationKind, type ReservationRow,
+  toReservationView, toWelcomeView, type AuditEntryView, type WelcomeView, type ReservationChannel, type ReservationInput, type ReservationKind, type ReservationRow,
   type ReservationRequestType, type ReservationStatus, type ReservationView,
 } from './reservation.types';
 
 const RESERVATION_CODE_PREFIX = 'RES';
 const EXCLUSION_VIOLATION = '23P01';
 
-export type BookedRange = { readonly packageId: string; readonly from: string; readonly to: string };
+export type { BookedRange } from './bookedRanges.queries';
 
 function isExclusionViolation(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
@@ -60,6 +74,8 @@ export type CreateReservationParams = {
   readonly guestAccountId?: string | undefined;
   readonly createdByStaffId?: string | undefined;
   readonly ip?: string | undefined;
+  // The site language of the guest; guest e-mails go out in it. Absent = Portuguese.
+  readonly locale?: SiteLocale | undefined;
 };
 
 export type ListReservationsParams = {
@@ -77,11 +93,21 @@ export type ListReservationsParams = {
   readonly perPage: number;
 };
 
+type AppliedCoupon = { readonly couponCode: string | null; readonly discountPercent: number; readonly discountedPriceCents: number | null };
+
+const CLOSED_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'refused']);
+const logger = createLogger('reservations');
+
 type TenantReservation = { readonly tenantId: string; readonly reservationId: string };
 
 export class ReservationsService {
   // Plugged by the application: tells the team a request arrived (after the commit, never inside it).
   onCreated?: (tenantId: string, view: ReservationView) => Promise<void>;
+  // Plugged by the application: where the coupon a booking typed (or the automatic campaign) is resolved. Absent (demo data), no discount applies.
+  // Plugged by the application: the attribution of the WhatsApp conversation of this phone (last 30 days), for requests that did not carry a code.
+  describeOrigins?: (ids: readonly string[]) => Promise<Map<string, AttributionOrigin>>;
+  resolveAttributionId?: (params: { readonly tenantId: string; readonly phone: string }) => Promise<string | undefined>;
+  campaigns?: Pick<CampaignSiteService, 'resolveCoupon' | 'findAutomatic' | 'redeemForBooking' | 'releaseBooking' | 'estimateBooking'>;
 
   constructor(
     private readonly database: Database,
@@ -91,27 +117,53 @@ export class ReservationsService {
 
   async create(params: CreateReservationParams): Promise<ReservationView> {
     const executor = params.executor ?? this.database;
-    const { input } = params;
+    const party = resolveParty(params.input);
+    const prepared = await preparePackageBooking({ executor, tenantId: params.tenantId, input: { ...params.input, guests: party.guests, adults: party.adults, children: party.children }, isQuote: params.requestType === 'quote' });
+    const input = { ...params.input, checkIn: prepared.checkIn, checkOut: prepared.checkOut };
     ensureDateOrder(input);
+    const welcome = welcomeColumns(input);
+    const chosenAddons = await resolveChosenAddons({
+      database: this.database, tenantId: params.tenantId, addonIds: input.addonIds ?? [], kind: input.kind, packageId: input.packageId, occasionKind: welcome.occasionKind,
+      orderer: { birthDate: resolveBirthDate({ value: input.bookerBirthDate }), onDate: input.checkIn },
+    });
     const companions = input.companions ?? [];
-    if (companions.length > input.guests - 1) throw new CompanionsLimitExceededError({ maximum: input.guests - 1 });
-    const packageName = await this.resolvePackageName({ executor, tenantId: params.tenantId, packageId: input.packageId, guests: input.guests });
+    if (companions.length > party.guests - 1) throw new CompanionsLimitExceededError({ maximum: party.guests - 1 });
+    const { packageName } = prepared;
     const contact = await this.contactsRepository.upsert({ executor, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
+    const reservationId = randomUUID();
+    const attributionId = await this.resolveAttributionId?.({ tenantId: params.tenantId, phone: contact.phone });
+  const { coupon, row } = await withCouponLock({ database: this.database, tenantId: params.tenantId, work: async () => {
+    const coupon = await this.redeemCoupon({ tenantId: params.tenantId, input, requestType: params.requestType, prepared, reservationId, customerRef: contact.phone, guestAccountId: params.guestAccountId, executor });
+    const discountedPriceCents = coupon?.discountedPriceCents ?? null;
     const row = await insertWithUniqueCode({
       prefix: RESERVATION_CODE_PREFIX,
       insert: (code) => executor.transaction(async (savepoint) => {
         const [inserted] = await savepoint.insert(reservations).values({
-          tenantId: params.tenantId, code, contactId: contact.id, guestAccountId: params.guestAccountId ?? null,
+          id: reservationId, tenantId: params.tenantId, code, locale: params.locale ?? DEFAULT_SITE_LOCALE, contactId: contact.id, guestAccountId: params.guestAccountId ?? null,
           channel: params.channel, kind: input.kind, requestType: params.requestType ?? 'reservation', packageId: input.packageId, packageName,
           guestName: input.guestName.trim(), guestPhone: contact.phone, guestEmail: input.guestEmail?.trim().toLowerCase() || null,
-          checkIn: input.checkIn, checkOut: input.checkOut, guests: input.guests, reservedTime: input.reservedTime ?? null, notes: input.notes.trim(),
-          createdByStaffId: params.createdByStaffId ?? null, ...billingColumns(input.billing),
+          checkIn: input.checkIn, checkOut: input.checkOut, guests: party.guests, adults: party.adults, children: party.children, childrenAges: [...party.childrenAges],
+          childrenMonths: [...party.childrenMonths], cribsNeeded: party.cribsNeeded, bookerGender: resolveGender(input.bookerGender), bookerBirthDate: resolveBirthDate({ value: input.bookerBirthDate }), ...welcome,
+          offersConsentAt: params.channel === 'site' && input.offersConsent === true ? new Date() : null,
+          reservedTime: input.reservedTime ?? null, notes: input.notes.trim(),
+          priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
+          couponCode: coupon?.couponCode ?? null, couponDiscountPercent: coupon?.discountPercent ?? null, discountedPriceCents,
+          attributionId: attributionId ?? null, createdByStaffId: params.createdByStaffId ?? null, ...billingColumns(input.billing),
         }).returning();
         if (!inserted) throw new NotFoundError('Reserva');
         await insertCompanions({ executor: savepoint, tenantId: params.tenantId, reservationId: inserted.id, companions });
+        await replaceReservationAddons({ executor: savepoint, tenantId: params.tenantId, reservationId: inserted.id, change: { keptIds: [], added: chosenAddons } });
         return inserted;
       }),
+    }).catch(async (error: unknown) => {
+      if (coupon) await this.campaigns?.releaseBooking({ tenantId: params.tenantId, reservationId });
+      throw error;
     });
+    return { coupon, row };
+  } });
+    if (row.offersConsentAt && params.guestAccountId) {
+      await executor.update(guestAccounts).set({ offersConsentAt: row.offersConsentAt }).where(and(eq(guestAccounts.id, params.guestAccountId), isNull(guestAccounts.offersConsentAt)));
+    }
     await recordAudit({
       executor, tenantId: params.tenantId, actorId: params.createdByStaffId ?? params.guestAccountId, ip: params.ip,
       actorKind: params.createdByStaffId ? 'staff' : params.guestAccountId ? 'guest' : 'system',
@@ -120,6 +172,69 @@ export class ReservationsService {
     const view = await this.toView({ tenantId: params.tenantId, row, executor });
     if (!params.executor) await this.announceCreated({ tenantId: params.tenantId, view });
     return view;
+  }
+
+  // The percent comes from the campaign, never from the form; an invalid typed coupon refuses the request (400) before anything is stored.
+  // An automatic offer the module cannot redeem any more (limit reached) simply does not apply.
+  private async redeemCoupon(params: {
+    readonly tenantId: string; readonly input: ReservationInput; readonly requestType: string | undefined;
+    readonly prepared: { readonly estimatedPriceCents: number | null }; readonly reservationId: string; readonly customerRef: string;
+    readonly guestAccountId: string | null | undefined; readonly executor: DatabaseExecutor;
+  }): Promise<AppliedCoupon | undefined> {
+    const { campaigns } = this;
+    if (!campaigns) return undefined;
+    const isTyped = Boolean(params.input.couponCode);
+    const coupon = params.input.couponCode ? await campaigns.resolveCoupon({ tenantId: params.tenantId, code: params.input.couponCode })
+      : params.requestType === 'quote' ? undefined : await campaigns.findAutomatic({ tenantId: params.tenantId });
+    if (!coupon) return undefined;
+    // Only a request with a price estimate redeems a use, so only that one is held to one use per person.
+    if (params.prepared.estimatedPriceCents !== null && await hasPersonUsedCoupon({
+      executor: params.executor, tenantId: params.tenantId, person: { phone: params.customerRef, email: params.input.guestEmail, guestAccountId: params.guestAccountId },
+    })) {
+      if (isTyped) throw new CouponAlreadyUsedByPersonError();
+      return undefined;
+    }
+    try {
+      const { discountedPriceCents } = await campaigns.redeemForBooking({
+        tenantId: params.tenantId, coupon, reservationId: params.reservationId, packageId: params.input.packageId, priceCents: params.prepared.estimatedPriceCents, customerRef: params.customerRef,
+      });
+      return { couponCode: coupon.couponCode, discountPercent: coupon.discountPercent, discountedPriceCents };
+    } catch (error) {
+      if (isTyped || !(error instanceof ValidationError)) throw error;
+      return undefined;
+    }
+  }
+
+  // Refused or cancelled gives the use back; reopening takes it again. The team is the authority on a reopen, so a coupon that no longer redeems is logged, not refused.
+  private async syncCouponWithStatus(params: { readonly tenantId: string; readonly before: ReservationRow; readonly after: ReservationRow }): Promise<void> {
+    const { campaigns } = this;
+    const { before, after } = params;
+    if (!campaigns || after.couponDiscountPercent === null) return;
+    const wasClosed = CLOSED_STATUSES.has(before.status);
+    const isClosed = CLOSED_STATUSES.has(after.status);
+    if (isClosed && !wasClosed) {
+      await campaigns.releaseBooking({ tenantId: params.tenantId, reservationId: after.id });
+      return;
+    }
+    if (!wasClosed || isClosed) return;
+    const coupon = after.couponCode ? { couponCode: after.couponCode } : await campaigns.findAutomatic({ tenantId: params.tenantId });
+    if (!coupon) return;
+    await campaigns.redeemForBooking({
+      tenantId: params.tenantId, coupon, reservationId: after.id, packageId: after.packageId, priceCents: after.estimatedPriceCents, customerRef: after.guestPhone,
+    }).catch((error: unknown) => logger.warn('reopened reservation kept without its coupon use', { reservationId: after.id, error: describeError(error) }));
+  }
+
+  // The estimate after an edit: the module prices a coupon with a code; an automatic offer (no code) keeps the stored percent.
+  private async estimateDiscount(params: { readonly tenantId: string; readonly before: ReservationRow; readonly priceCents: number | null }): Promise<number | null> {
+    const { before, priceCents } = params;
+    if (before.couponDiscountPercent === null || priceCents === null) return null;
+    const quoted = before.couponCode && this.campaigns
+      ? await this.campaigns.estimateBooking({ tenantId: params.tenantId, couponCode: before.couponCode, packageId: before.packageId, priceCents }) : null;
+    return quoted ?? applyDiscount({ priceCents, discountPercent: before.couponDiscountPercent });
+  }
+
+  async releaseCoupon(params: TenantReservation): Promise<void> {
+    await this.campaigns?.releaseBooking(params);
   }
 
   async announceCreated(params: { readonly tenantId: string; readonly view: ReservationView }): Promise<void> {
@@ -140,14 +255,19 @@ export class ReservationsService {
     return { items: await this.toViews({ tenantId: params.tenantId, rows }), total: totalRow?.total ?? 0 };
   }
 
-  async findById(params: TenantReservation): Promise<ReservationView & { companions: CompanionView[]; history: AuditEntryView[] }> {
+  async findById(params: TenantReservation): Promise<ReservationView & { welcome: WelcomeView; companions: CompanionView[]; history: AuditEntryView[]; guestAccount: { readonly isEmailVerified: boolean; readonly isPhoneVerified: boolean } | null }> {
     const row = await this.findRow(params);
+    const [account] = row.guestAccountId ? await this.database.select({ email: guestAccounts.emailVerifiedAt, phone: guestAccounts.phoneVerifiedAt }).from(guestAccounts).where(eq(guestAccounts.id, row.guestAccountId)) : [];
     const history = await this.database.select({ event: auditEvents, actorName: users.name }).from(auditEvents)
       .leftJoin(users, eq(users.id, auditEvents.actorId))
       .where(and(eq(auditEvents.tenantId, params.tenantId), eq(auditEvents.targetKind, 'reservation'), eq(auditEvents.targetId, row.id)))
       .orderBy(desc(auditEvents.createdAt));
+    const view = await this.toView({ tenantId: params.tenantId, row, executor: this.database });
     return {
-      ...(await this.toView({ tenantId: params.tenantId, row, executor: this.database })),
+      ...view,
+      welcome: toWelcomeView(row, view.addons.map((addon) => addon.productId)),
+      // Only the state (confirmed or pending), never the address or the number.
+      guestAccount: account ? { isEmailVerified: account.email !== null, isPhoneVerified: account.phone !== null } : null,
       companions: await listCompanionViews({ executor: this.database, reservationId: row.id }),
       history: history.map(({ event, actorName }) => ({
         id: event.id, action: event.action, actorName, metadata: event.metadata, createdAt: event.createdAt.toISOString(),
@@ -157,17 +277,38 @@ export class ReservationsService {
 
   async update(params: ActorParams & { readonly reservationId: string; readonly input: ReservationInput }): Promise<ReservationView> {
     const before = await this.findRow(params);
-    const { input } = params;
+    const isQuote = before.requestType === 'quote';
+    const party = resolveParty(params.input);
+    // The panel keeps the profile already chosen unless it sends another one.
+    const prepared = await preparePackageBooking({
+      executor: this.database, tenantId: params.tenantId, isQuote,
+      input: { ...params.input, guests: party.guests, adults: party.adults, children: party.children, priceOptionKey: params.input.priceOptionKey === undefined && params.input.packageId === before.packageId ? before.priceOptionKey : params.input.priceOptionKey },
+    });
+    const input = { ...params.input, checkIn: prepared.checkIn, checkOut: prepared.checkOut };
     ensureDateOrder(input);
-    await this.ensureRoomForCompanions({ reservationId: params.reservationId, guests: input.guests });
-    const packageName = await this.resolvePackageName({ executor: this.database, tenantId: params.tenantId, packageId: input.packageId, guests: input.guests });
+    const welcome = welcomeUpdate({ input, before });
+    const addonIds = input.addonIds;
+    const addonChange = addonIds === undefined ? undefined : await resolveAddonChange({
+      database: this.database, tenantId: params.tenantId, addonIds, kind: input.kind, packageId: input.packageId,
+      occasionKind: welcome.occasionKind === undefined ? before.occasionKind : welcome.occasionKind,
+      storedIds: ((await listAddonsByReservation({ executor: this.database, reservationIds: [before.id] })).get(before.id) ?? []).map((addon) => addon.productId),
+    });
+    await this.ensureRoomForCompanions({ reservationId: params.reservationId, party });
+    const { packageName } = prepared;
     const contact = await this.contactsRepository.upsert({ executor: this.database, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
+    const discountedPriceCents = await this.estimateDiscount({ tenantId: params.tenantId, before, priceCents: prepared.estimatedPriceCents });
     const [row] = await guardOverlap(() => this.database.update(reservations).set({
       kind: input.kind, packageId: input.packageId, packageName, guestName: input.guestName.trim(), guestPhone: contact.phone,
       contactId: contact.id, guestEmail: input.guestEmail?.trim().toLowerCase() || null, checkIn: input.checkIn,
-      checkOut: input.checkOut, guests: input.guests, notes: input.notes.trim(), updatedAt: new Date(),
+      checkOut: input.checkOut, guests: party.guests, adults: party.adults, children: party.children, childrenAges: [...party.childrenAges],
+      childrenMonths: [...party.childrenMonths], cribsNeeded: party.cribsNeeded, ...welcome,
+      notes: input.notes.trim(), updatedAt: new Date(),
+      priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
+      discountedPriceCents,
     }).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).returning());
     if (!row) throw new NotFoundError('Reserva');
+    await syncChildAges({ executor: this.database, reservationId: row.id, childrenAges: party.childrenAges });
+    if (addonChange) await replaceReservationAddons({ executor: this.database, tenantId: params.tenantId, reservationId: row.id, change: addonChange });
     await recordAudit({
       executor: this.database, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip,
       action: AUDIT_ACTION.RESERVATION_UPDATED, targetKind: 'reservation', targetId: row.id,
@@ -183,6 +324,7 @@ export class ReservationsService {
       .set({ status: params.status, statusNote: params.note.trim(), updatedAt: new Date() })
       .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).returning());
     if (!row) throw new NotFoundError('Reserva');
+    await this.syncCouponWithStatus({ tenantId: params.tenantId, before: current, after: row });
     if (params.status === 'cancelled' || params.status === 'refused') {
       await this.database.update(reservationClaimTokens).set({ usedAt: new Date() })
         .where(and(eq(reservationClaimTokens.reservationId, row.id), isNull(reservationClaimTokens.usedAt)));
@@ -196,20 +338,9 @@ export class ReservationsService {
     return this.toView({ tenantId: params.tenantId, row, executor: this.database });
   }
 
-  // Nights held by confirmed reservations (pending ones hold nothing). `to` is exclusive: the check-out day for a stay, the day after for an event.
-  async listBookedRanges(params: { readonly tenantId: string; readonly from: string; readonly to: string; readonly packageId?: string }): Promise<BookedRange[]> {
-    const conditions: SQL[] = [
-      eq(reservations.tenantId, params.tenantId), eq(reservations.status, 'confirmed'), lt(reservations.checkIn, params.to),
-      gte(sql`COALESCE(${reservations.checkOut}, ${reservations.checkIn})`, params.from),
-    ];
-    conditions.push(params.packageId ? eq(reservations.packageId, params.packageId) : sql`${reservations.packageId} IS NOT NULL`);
-    const rows = await this.database.select({ packageId: reservations.packageId, kind: reservations.kind, checkIn: reservations.checkIn, checkOut: reservations.checkOut })
-      .from(reservations).where(and(...conditions)).orderBy(asc(reservations.checkIn));
-    return rows.flatMap((row) => {
-      if (row.packageId === null) return [];
-      const to = row.kind === 'lodging' ? row.checkOut : addDaysToIso({ isoDate: row.checkOut ?? row.checkIn, days: 1 });
-      return to === null || to <= params.from ? [] : [{ packageId: row.packageId, from: row.checkIn, to }];
-    });
+  // Days held by confirmed reservations on the spaces of the package(s) (pending ones hold nothing). `to` is exclusive.
+  listBookedRanges(params: { readonly tenantId: string; readonly from: string; readonly to: string; readonly packageId?: string }): Promise<BookedRange[]> {
+    return listBookedRangesBySpaces({ database: this.database, ...params });
   }
 
   async listForGuest(params: { readonly tenantId: string; readonly guestAccountId: string }): Promise<ReservationRow[]> {
@@ -226,22 +357,14 @@ export class ReservationsService {
   }
 
   // Lowering the head count below the companions already listed would leave a list the booking cannot hold.
-  private async ensureRoomForCompanions(params: { readonly reservationId: string; readonly guests: number }): Promise<void> {
-    const companionsCount = (await countCompanionsByReservation({ executor: this.database, reservationIds: [params.reservationId] })).get(params.reservationId) ?? 0;
-    if (companionsCount > params.guests - 1) throw new ValidationError(`Há ${companionsCount} acompanhantes nesta reserva: remova alguns antes de reduzir as pessoas`, { field: 'guests' });
-  }
-
-  private async resolvePackageName(
-    params: { executor: DatabaseExecutor; tenantId: string; packageId: string | null; guests: number },
-  ): Promise<string | null> {
-    if (!params.packageId) return null;
-    const [row] = await params.executor.select({ name: products.name, attributes: products.attributes }).from(products)
-      .where(and(eq(products.companyId, params.tenantId), eq(products.id, params.packageId), isNull(products.deletedAt)));
-    if (!row) throw new ValidationError('Pacote não encontrado');
-    const capacity = row.attributes?.['capacity'];
-    const limit = typeof capacity === 'string' || typeof capacity === 'number' ? parseGuestLimit(String(capacity)) : undefined;
-    if (limit !== undefined && params.guests > limit) throw new ValidationError(`O pacote ${row.name} comporta até ${limit} pessoas`);
-    return row.name;
+  private async ensureRoomForCompanions(params: { readonly reservationId: string; readonly party: Party }): Promise<void> {
+    const rows = await listCompanionRows({ executor: this.database, reservationId: params.reservationId });
+    const adultSlots = params.party.adults - 1;
+    const hasAdultOverflow = rows.some((row) => row.ageGroup === 'adult' && slotOfPosition(row) >= adultSlots);
+    const hasChildOverflow = rows.some((row) => row.ageGroup === 'child' && slotOfPosition(row) >= params.party.children);
+    if (hasAdultOverflow || hasChildOverflow) {
+      throw new ValidationError(`Há ${rows.length} acompanhantes nesta reserva: remova alguns antes de reduzir as pessoas`, { field: hasChildOverflow ? 'children' : 'adults' });
+    }
   }
 
   private async toView(params: { readonly tenantId: string; readonly row: ReservationRow; readonly executor: DatabaseExecutor }): Promise<ReservationView> {
@@ -259,13 +382,43 @@ export class ReservationsService {
       .orderBy(contacts.id, desc(sessions.updatedAt));
     const conversationByContact = new Map(conversationRows.map((row) => [row.contactId, row.id]));
     const companionsByReservation = await countCompanionsByReservation({ executor, reservationIds: params.rows.map((row) => row.id) });
+    const addonsByReservation = await listAddonsByReservation({ executor, reservationIds: params.rows.map((row) => row.id) });
     const companyRowIds = params.rows.filter((row) => row.billingKind === BILLING_KIND.COMPANY).map((row) => row.id);
     const documentsByReservation = await listMaskedDocumentsByReservation({ executor, reservationIds: companyRowIds });
+    const origins = await this.describeOrigins?.(params.rows.flatMap((row) => (row.attributionId ? [row.attributionId] : [])));
     return params.rows.map((row) => toReservationView({
+      origin: (row.attributionId ? origins?.get(row.attributionId) : undefined) ?? null,
       row, conversationId: row.contactId ? conversationByContact.get(row.contactId) ?? null : null, phoneFormatted: formatPhone(row.guestPhone),
-      companionsCount: companionsByReservation.get(row.id) ?? 0, companionDocumentsMasked: documentsByReservation.get(row.id) ?? [],
+      companionsCount: companionsByReservation.get(row.id) ?? 0, companionDocumentsMasked: documentsByReservation.get(row.id) ?? [], addons: addonsByReservation.get(row.id) ?? [],
     }));
   }
+}
+
+function resolveGender(value: string | null | undefined): Gender | null {
+  if (value === null || value === undefined) return null;
+  if (!isGender(value)) throw new ValidationError('Gênero inválido', { field: 'bookerGender' });
+  return value;
+}
+
+function welcomeColumns(input: ReservationInput) {
+  return resolveWelcome(input);
+}
+
+// The panel form always sends the welcome fields; a guest-area or older caller that sends none keeps what is stored.
+function welcomeUpdate(params: { readonly input: ReservationInput; readonly before: ReservationRow }): Partial<Welcome> & { readonly bookerGender?: string | null; readonly bookerBirthDate?: string | null } {
+  const { input, before } = params;
+  const isSent = [input.occasionKind, input.occasionNote, input.occasionDate, input.lovesNote, input.bookerGender, input.bookerBirthDate].some((value) => value !== undefined);
+  if (!isSent) return {};
+  const welcome = resolveWelcome({
+    occasionKind: input.occasionKind === undefined ? before.occasionKind : input.occasionKind,
+    occasionNote: input.occasionNote === undefined ? before.occasionNote : input.occasionNote,
+    occasionDate: input.occasionDate === undefined ? before.occasionDate : input.occasionDate,
+    lovesNote: input.lovesNote === undefined ? before.lovesNote : input.lovesNote,
+  });
+  return {
+    ...welcome, bookerGender: input.bookerGender === undefined ? before.bookerGender : resolveGender(input.bookerGender),
+    bookerBirthDate: input.bookerBirthDate === undefined ? before.bookerBirthDate : resolveBirthDate({ value: input.bookerBirthDate }),
+  };
 }
 
 function billingColumns(billing: ResolvedBilling | undefined) {

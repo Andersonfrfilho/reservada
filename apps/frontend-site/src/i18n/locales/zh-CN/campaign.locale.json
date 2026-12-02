@@ -1,0 +1,61 @@
+{
+  "offerLine": "原价[[from]]，现价[[to]]",
+  "offer": {
+    "periodRange": "{from}至{to}",
+    "periodUntil": "有效期至{date}",
+    "periodFrom": "自{date}起",
+    "automatic": "预订时自动享受折扣",
+    "withCoupon": "预订时使用您的优惠券"
+  },
+  "strip": {
+    "label": "优惠券",
+    "earn": "领取{percent}%折扣",
+    "onBooking": "预订立减{percent}%",
+    "until": "有效期至{date}"
+  },
+  "coupon": {
+    "label": "优惠券",
+    "optional": "选填",
+    "checking": "验证中…",
+    "apply": "使用",
+    "applied": "优惠券已使用：{percent}%折扣。最终价格由团队确认。",
+    "launchOption": "使用 {percent}% 开业折扣",
+    "launchHint": "我们使用您在上方已填写的 WhatsApp、电子邮件和姓名。",
+    "launchMissing": "请先在上方填写 WhatsApp 和电子邮件，以使用折扣。",
+    "launchApply": "使用折扣",
+    "launchApplying": "正在使用…",
+    "launchApplied": "已使用开业折扣：{percent}%。最终金额由团队确认。",
+    "launchRemove": "取消折扣",
+    "launchAlreadyRegistered": "您已申请过此折扣：请在上方字段输入发送到您邮箱的代码。",
+    "launchAutomatic": "{percent}% 开业折扣已自动使用，无需优惠券。",
+    "alreadyUsed": "您已在另一笔预订中使用过此折扣。"
+  },
+  "dialog": {
+    "percentBadge": "-{percent}%",
+    "automaticTitle": "{percent}% 折扣，无需优惠券",
+    "automaticInfo": "折扣会自动用于您的预订：直接在网站或 WhatsApp 预订即可。",
+    "validUntil": "有效期至{date}。",
+    "outcomeCreated": "我们也已把优惠券发送到您的邮箱。",
+    "outcomeExisting": "该联系方式已登记：优惠券已发送至首次申请时的邮箱。",
+    "close": "关闭",
+    "yourCoupon": "您的{percent}%折扣优惠券",
+    "alreadyRequested": "您已领取过这张优惠券",
+    "copied": "已复制",
+    "copyCode": "复制优惠码",
+    "useCode": "请在预订或报价申请中输入优惠码；最终价格由团队确认。",
+    "done": "完成",
+    "name": "姓名",
+    "whatsApp": "WhatsApp",
+    "email": "邮箱",
+    "consent": "我同意接收优惠券，并同意我的数据仅用于本次活动及与我联系（LGPD，巴西数据保护法）",
+    "sending": "提交中…",
+    "submit": "领取我的优惠券"
+  },
+  "stay": {
+    "dates": "{from} → {to}",
+    "nights": "{nights}晚",
+    "fullPrice": "原价：{price}",
+    "fromPrefix": "起",
+    "save": "立省{amount}"
+  }
+}

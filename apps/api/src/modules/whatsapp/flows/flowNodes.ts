@@ -177,6 +177,17 @@ export function dateConfirmationNodes(params: {
   };
 }
 
+// Right after the arrival is confirmed: a departure typed in the same message ("23/12\n26/12") is applied here and its question skipped;
+// when it cannot be used, the reason (if any) is said and the flow goes on to `failedNext`.
+export function pendingCheckOutNodes(params: { readonly id: string; readonly passedNext: string; readonly failedNext: string }): Record<string, FlowNodeData> {
+  const { id } = params;
+  return {
+    [`${id}_pending`]: actionNode({ id: `${id}_pending`, kind: FLOW_ACTION.APPLY_PENDING_CHECKOUT, next: `${id}_pending_ok` }),
+    [`${id}_pending_ok`]: checkNode({ id: `${id}_pending_ok`, whenPassed: params.passedNext, whenFailed: `${id}_pending_note` }),
+    [`${id}_pending_note`]: messageNode({ id: `${id}_pending_note`, text: `{{${CONTEXT_KEY.PENDING_CHECKOUT_NOTE}}}`, next: params.failedNext }),
+  };
+}
+
 // Text with a button that opens `url` (both accept `{{variable}}`); with no link after filling, nothing is sent and the flow moves on.
 export function ctaUrlNode(params: {
   readonly id: string;

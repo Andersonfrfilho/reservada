@@ -8,7 +8,7 @@ type RawChange = { field: string; from?: unknown; to?: unknown };
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'] as const;
 const DEFAULT_ORIGIN_LABEL = { guest: 'pelo hóspede', whatsapp: 'pelo WhatsApp' } as const;
 const FIELD_LABEL: Readonly<Record<string, string>> = {
-  guests: 'Pessoas', packageName: 'Pacote', guestName: 'Nome', reservedTime: 'Horário', notes: 'Observações', guestPhone: 'Telefone', guestEmail: 'E-mail',
+  guests: 'Pessoas', adults: 'Adultos', children: 'Crianças', packageName: 'Pacote', guestName: 'Nome', reservedTime: 'Horário', notes: 'Observações', guestPhone: 'Telefone', guestEmail: 'E-mail',
 };
 const HIDDEN_VALUE_TEXT = 'alterado';
 const EMPTY_VALUE_TEXT = '—';

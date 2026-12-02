@@ -17,6 +17,7 @@ export const SOCIAL_FIELDS: readonly SocialField[] = [
   { key: 'youtube', label: 'YouTube', placeholder: '@canal ou link do canal' },
   { key: 'x', label: 'X', placeholder: '@usuario ou link do perfil' },
   { key: 'linkedin', label: 'LinkedIn', placeholder: 'usuario ou link do perfil' },
+  { key: 'google', label: 'Google', placeholder: 'link do perfil da empresa no Google (Maps ou Meu Negócio)' },
   { key: 'whatsapp', label: 'WhatsApp', placeholder: '+55 (DD) 90000-0000' },
 ];
 
@@ -28,9 +29,11 @@ export const SOCIAL_DOMAINS: Readonly<Record<UrlNetwork, readonly string[]>> = {
   youtube: ['youtube.com', 'youtu.be'],
   x: ['x.com', 'twitter.com'],
   linkedin: ['linkedin.com'],
+  google: ['google.com', 'google.com.br', 'g.page', 'goo.gl', 'share.google'],
 };
 
-const PROFILE_BASE: Readonly<Record<UrlNetwork, string>> = {
+// Google has no handle: only a pasted link is accepted.
+const PROFILE_BASE: Readonly<Partial<Record<UrlNetwork, string>>> = {
   instagram: 'https://www.instagram.com/',
   facebook: 'https://www.facebook.com/',
   tiktok: 'https://www.tiktok.com/@',
@@ -62,14 +65,15 @@ export function isAllowedSocialUrl(params: { readonly network: UrlNetwork; reado
 export function completeSocialUrl(params: { readonly network: UrlNetwork; readonly value: string }): string {
   const trimmed = params.value.trim();
   if (trimmed === '' || SCHEME_PATTERN.test(trimmed)) return trimmed;
-  if (HANDLE_PATTERN.test(trimmed)) return `${PROFILE_BASE[params.network]}${trimmed.replace(/^@/, '')}`;
+  const profileBase = PROFILE_BASE[params.network];
+  if (profileBase !== undefined && HANDLE_PATTERN.test(trimmed)) return `${profileBase}${trimmed.replace(/^@/, '')}`;
   const withScheme = `https://${trimmed}`;
   return isAllowedSocialUrl({ network: params.network, value: withScheme }) ? withScheme : trimmed;
 }
 
 export function socialUrlProblem(params: { readonly network: UrlNetwork; readonly label: string; readonly value: string }): string | undefined {
   if (params.value === '' || isAllowedSocialUrl({ network: params.network, value: params.value })) return undefined;
-  return `Use o link do perfil no ${params.label} ou só o @usuário.`;
+  return params.network === 'google' ? 'Use o link do perfil da empresa no Google (Maps ou Meu Negócio).' : `Use o link do perfil no ${params.label} ou só o @usuário.`;
 }
 
 function digitsOf(text: string): string {

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
 import { EXAMPLE_TENANT_PACK_DIRECTORY } from '@/infra/database/seed';
+import { createSitemapHandler } from '@/modules/content/sitemap';
 import { createTenantPackImporter } from '@/modules/tenantPack/tenantPack.importer';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 
@@ -110,14 +111,22 @@ describe('T2b.5 news (content-module)', () => {
     const published = await createPost('Post no sitemap');
     await context.request({ method: 'POST', path: `/v1/content/posts/${published.id}/publish`, token: ownerToken, body: {} });
     const draft = await createPost('Rascunho fora do sitemap');
-    const sitemap = await context.application.handleSitemap(new Request('http://localhost/sitemap.xml'));
+    const productionSitemap = createSitemapHandler({
+      content: context.application.content, tenantsService: context.application.services.tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG,
+      publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: true,
+    });
+    const sitemap = await productionSitemap(new Request('http://localhost/sitemap.xml'));
     const xml = await sitemap?.text();
     expect(xml).toContain(`/novidades/${published.shortId}-${published.slug}`);
     expect(xml).toContain('/novidades</loc>');
+    expect(xml).toContain('/en/novidades</loc>');
+    expect(xml).toContain('/zh/cardapio</loc>');
     expect(xml).not.toContain(draft.slug);
+    // The test app is not production: its own sitemap does not exist.
+    expect((await context.application.handleSitemap(new Request('http://localhost/sitemap.xml')))?.status).toBe(404);
 
     const importer = await createTenantPackImporter({ database, environment });
-    expect((await importer.import({ directory: EXAMPLE_TENANT_PACK_DIRECTORY, isDryRun: false })).report.newsPost).toEqual({ created: 0, updated: 0, unchanged: 5 });
+    expect((await importer.import({ directory: EXAMPLE_TENANT_PACK_DIRECTORY, isDryRun: false })).report.newsPost).toEqual({ created: 0, updated: 0, unchanged: 5, removed: 0 });
     expect(await publicSlugs()).toContain('cardapio-especial-de-fim-de-semana');
   });
 });

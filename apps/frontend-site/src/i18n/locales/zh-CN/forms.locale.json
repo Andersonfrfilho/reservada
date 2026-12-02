@@ -1,0 +1,53 @@
+{
+  "password": {
+    "strength": {
+      "empty": "请至少使用 {minimum} 个字符",
+      "missing": "还差 {count} 个字符",
+      "strong": "密码强度：强",
+      "medium": "不错。混合使用字母、数字和符号会更安全",
+      "weak": "较弱。请混合使用字母和数字"
+    }
+  },
+  "validation": {
+    "emailShort": "邮箱格式不正确。",
+    "chooseDate": "请选择日期。",
+    "pastDate": "日期不能是过去的日期。",
+    "endAfterStart": "结束日期必须晚于开始日期。",
+    "chooseEndDate": "请选择结束日期。",
+    "checkoutNotBefore": "退房日期不能早于入住日期。",
+    "chooseCheckout": "请选择退房日期。",
+    "choosePackage": "请选择一个套餐。",
+    "cnpj": "请填写有效的 CNPJ（巴西企业税号）。",
+    "legalName": "请填写公司的法定名称。",
+    "cnpjInactive": "该 CNPJ 在巴西联邦税务局登记中未处于有效状态。",
+    "acceptToSend": "需要同意后才能提交申请。",
+    "acceptToReceiveCoupon": "需要同意后才能领取优惠券。",
+    "acceptDataUse": "需要同意数据使用条款后才能提交申请。",
+    "chooseDay": "请选择日期。",
+    "chooseTime": "请选择时间。"
+  },
+  "coupon": {
+    "name": "请填写完整姓名，或留空。",
+    "whatsapp": "请填写带区号的 WhatsApp 号码。"
+  },
+  "visit": {
+    "eventDate": "请选择您心仪的日期。",
+    "dateTaken": "该日期已被占用，请选择其他日期。",
+    "guests": "请填写人数。",
+    "occasionNote": "请告诉我们是什么场合。",
+    "visitDate": "参观日期必须是今天或之后。"
+  },
+  "occasion": {
+    "wedding": "婚礼",
+    "birthday": "生日",
+    "party": "聚会",
+    "corporate": "公司联谊",
+    "other": "其他"
+  },
+  "companion": {
+    "name": "请填写姓名。",
+    "childAge": "请填写儿童年龄（0 至 17 岁）。",
+    "document": "请填写证件（CPF 或 RG）。",
+    "mobile": "请填写带区号的手机号码。"
+  }
+}

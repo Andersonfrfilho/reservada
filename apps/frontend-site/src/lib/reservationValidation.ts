@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { t } from '../i18n/messages';
 import { BRAZILIAN_DOCUMENT_KIND, detectBrazilianDocumentKind, isValidBrazilianDocument } from './brazilianDocuments';
 import { isValidCpf } from './cpf';
 import { isCompletePhone } from './phoneMask';
@@ -13,12 +14,17 @@ export type ReservationFormValues = {
   readonly guestCpf: string;
   readonly checkIn: string;
   readonly checkOut: string;
-  readonly guests: string;
   readonly notes: string;
   readonly acceptsPrivacy: boolean;
   readonly isCompany: boolean;
   readonly cnpj: string;
   readonly legalName: string;
+  // Occupancy profile of a package priced by profile (spec 006); empty when the package has none.
+  readonly priceOptionKey: string;
+  // A pet comes along: only read by a package whose profiles follow the party.
+  readonly hasPet: boolean;
+  // Coupon of the open campaign; empty when none.
+  readonly couponCode: string;
 };
 
 export type FieldErrors = { readonly [Key in keyof ReservationFormValues]?: string | undefined };
@@ -26,26 +32,25 @@ export type FieldErrors = { readonly [Key in keyof ReservationFormValues]?: stri
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // `isLegalNameRequired`: the CNPJ lookup is down, so the booker types the company's legal name.
-export function validateReservation(params: { readonly values: ReservationFormValues; readonly isCpfRequired: boolean; readonly isLegalNameRequired: boolean }): FieldErrors {
+export function validateReservation(params: { readonly values: ReservationFormValues; readonly isCpfRequired: boolean; readonly isLegalNameRequired: boolean; readonly isPackageRequired?: boolean }): FieldErrors {
   const { values } = params;
   const errors: { -readonly [Key in keyof ReservationFormValues]?: string } = {};
   const today = todayIso();
-  if (values.guestName.trim().length < 2) errors.guestName = 'Informe seu nome.';
-  if (!isCompletePhone(values.guestPhone)) errors.guestPhone = 'Informe o telefone com DDD.';
-  if (values.guestEmail.trim() !== '' && !EMAIL_PATTERN.test(values.guestEmail.trim())) errors.guestEmail = 'Informe um e-mail válido.';
-  if (params.isCpfRequired && !isValidCpf(values.guestCpf)) errors.guestCpf = 'Informe um CPF válido.';
-  if (values.checkIn === '') errors.checkIn = 'Escolha a data.';
-  else if (values.checkIn < today) errors.checkIn = 'A data não pode estar no passado.';
+  if (params.isPackageRequired === true && values.packageId === '') errors.packageId = t('forms.validation.choosePackage');
+  if (values.guestName.trim().length < 2) errors.guestName = t('common.validation.name');
+  if (!isCompletePhone(values.guestPhone)) errors.guestPhone = t('common.validation.phone');
+  if (values.guestEmail.trim() !== '' && !EMAIL_PATTERN.test(values.guestEmail.trim())) errors.guestEmail = t('common.validation.email');
+  if (params.isCpfRequired && !isValidCpf(values.guestCpf)) errors.guestCpf = t('common.validation.cpf');
+  if (values.checkIn === '') errors.checkIn = t('forms.validation.chooseDate');
+  else if (values.checkIn < today) errors.checkIn = t('forms.validation.pastDate');
   if (values.checkOut !== '' && values.checkOut < values.checkIn) {
-    errors.checkOut = 'A saída deve ser igual ou depois da entrada.';
+    errors.checkOut = t('forms.validation.checkoutNotBefore');
   }
-  if (values.kind === 'lodging' && values.checkOut === '') errors.checkOut = 'Escolha a data de saída.';
-  const guestCount = Number(values.guests);
-  if (!Number.isInteger(guestCount) || guestCount < 1) errors.guests = 'Informe ao menos 1 pessoa.';
+  if (values.kind === 'lodging' && values.checkOut === '') errors.checkOut = t('forms.validation.chooseCheckout');
   if (values.isCompany) {
-    if (detectBrazilianDocumentKind(values.cnpj) !== BRAZILIAN_DOCUMENT_KIND.CNPJ || !isValidBrazilianDocument(values.cnpj)) errors.cnpj = 'Informe um CNPJ válido.';
-    else if (params.isLegalNameRequired && values.legalName.trim().length < 2) errors.legalName = 'Informe a razão social da empresa.';
+    if (detectBrazilianDocumentKind(values.cnpj) !== BRAZILIAN_DOCUMENT_KIND.CNPJ || !isValidBrazilianDocument(values.cnpj)) errors.cnpj = t('forms.validation.cnpj');
+    else if (params.isLegalNameRequired && values.legalName.trim().length < 2) errors.legalName = t('forms.validation.legalName');
   }
-  if (!values.acceptsPrivacy) errors.acceptsPrivacy = 'É preciso aceitar para enviar o pedido.';
+  if (!values.acceptsPrivacy) errors.acceptsPrivacy = t('forms.validation.acceptToSend');
   return errors;
 }

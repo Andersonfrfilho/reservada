@@ -10,7 +10,7 @@ import { COMMUNITY_REVIEW_AUDIT_ACTION } from '@/modules/content/communityHooks'
 import { GuestsService } from '@/modules/guests/guests.service';
 
 import { buildValidCpf } from './cpfFixture';
-import { listOutbox, settleMail, waitForMail } from './mailSupport';
+import { listOutbox, markedSubject, settleMail, waitForMail } from './mailSupport';
 import { HOOK_TIMEOUT_MILLISECONDS, createTestContext, dataOf, signUpGuest, type TestContext } from './testApplication';
 
 setDefaultTimeout(60_000);
@@ -46,7 +46,7 @@ async function newGuest(): Promise<{ readonly cookie: string; readonly email: st
   await database.update(guestAccounts).set({ email }).where(eq(guestAccounts.id, accountId));
   await database.insert(reservations).values({
     tenantId, code: `HK-${String(counter).padStart(5, '0')}`, guestAccountId: accountId, channel: 'panel', kind: 'lodging',
-    guestName: 'Maria Souza', guestPhone: phone.replace(/\D/g, ''), checkIn: '2020-03-10', checkOut: '2020-03-12', guests: 2, status: 'confirmed',
+    guestName: 'Maria Souza', guestPhone: phone.replace(/\D/g, ''), checkIn: '2020-03-10', checkOut: '2020-03-12', guests: 2, adults: 2, status: 'confirmed',
   });
   return { cookie, email, accountId };
 }
@@ -123,12 +123,12 @@ describe('T3.3 guest e-mails and audit trail', () => {
     const guest = await newGuest();
     const id = await submitPost(guest, 'Fim de semana no chalé');
     expect((await staffPost(`${id}/approve`)).status).toBe(200);
-    const mail = await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === 'Seu post foi publicado');
+    const mail = await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === markedSubject('Seu post foi publicado'));
     expect(mail.html).toContain('Fim de semana no chalé');
     expect(mail.html).toContain('Maria');
     expect(mail.html).toContain('/novidades/');
     await settleMail();
-    expect((await listOutbox()).filter((candidate) => candidate.toAddress === guest.email)).toHaveLength(1);
+    expect((await listOutbox()).filter((candidate) => candidate.toAddress === guest.email && candidate.subject === markedSubject('Seu post foi publicado'))).toHaveLength(1);
     const [audit] = await database.select().from(auditEvents).where(and(eq(auditEvents.targetId, id), eq(auditEvents.action, COMMUNITY_REVIEW_AUDIT_ACTION)));
     expect(audit).toMatchObject({ tenantId, actorKind: 'staff', targetKind: 'content_post' });
     expect(audit?.actorId).toBeTruthy();
@@ -139,14 +139,14 @@ describe('T3.3 guest e-mails and audit trail', () => {
     const guest = await newGuest();
     const id = await submitPost(guest, 'Post que será recusado');
     expect((await staffPost(`${id}/reject`, { note: NOTE_WITH_MARKUP })).status).toBe(200);
-    const mail = await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === 'Uma atualização sobre o seu post');
+    const mail = await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === markedSubject('Uma atualização sobre o seu post'));
     expect(mail.html).not.toContain('<script>alert(1)</script>');
     expect(mail.html).toContain('&lt;script&gt;');
     expect(mail.html).toContain('revise');
     expect(mail.html).toContain('aba=historias');
     expect(mail.html).toContain('Seu post não foi publicado');
     await settleMail();
-    expect((await listOutbox()).filter((candidate) => candidate.toAddress === guest.email)).toHaveLength(1);
+    expect((await listOutbox()).filter((candidate) => candidate.toAddress === guest.email && candidate.subject === markedSubject('Uma atualização sobre o seu post'))).toHaveLength(1);
     const [audit] = await database.select().from(auditEvents).where(and(eq(auditEvents.targetId, id), eq(auditEvents.action, COMMUNITY_REVIEW_AUDIT_ACTION)));
     expect(audit?.metadata).toMatchObject({ decision: 'rejected', target: 'post', origin: 'panel' });
     expect(JSON.stringify(audit?.metadata)).not.toContain('script');
@@ -156,9 +156,9 @@ describe('T3.3 guest e-mails and audit trail', () => {
     const guest = await newGuest();
     const id = await submitPost(guest, 'Post que sai do ar');
     expect((await staffPost(`${id}/approve`)).status).toBe(200);
-    await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === 'Seu post foi publicado');
+    await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === markedSubject('Seu post foi publicado'));
     expect((await staffPost(`${id}/unpublish-community`, { note: 'Fora do tema do blog.' })).status).toBe(200);
-    const mail = await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === 'Uma atualização sobre o seu post');
+    const mail = await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === markedSubject('Uma atualização sobre o seu post'));
     expect(mail.html).toContain('Seu post foi retirado do ar');
     expect(mail.html).toContain('Fora do tema do blog.');
   });

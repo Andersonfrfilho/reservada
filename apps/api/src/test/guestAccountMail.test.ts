@@ -9,7 +9,7 @@ import { AUTH_TOKEN_KIND } from '@/modules/mail/mail.constant';
 import { AuthTokensService } from '@/modules/mail/authTokens.service';
 
 import { buildValidCpf } from './cpfFixture';
-import { settleMail, tokenOf, waitForMail } from './mailSupport';
+import { settleMail, tokenOf, waitForMail, markedSubject } from './mailSupport';
 import { GUEST_TEST_PASSWORD, createTestContext, dataOf, guestSignUpBody, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
 setDefaultTimeout(30_000);
@@ -50,7 +50,7 @@ describe('sign-up with e-mail and password', () => {
     expect(row?.passwordHash).toStartWith('$argon2');
     expect(JSON.stringify(row)).not.toContain(GUEST_TEST_PASSWORD);
     expect(dataOf<{ email: string }>((await me(cookie)).body).email).toBe(guest.email);
-    const mail = await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === 'Confirme seu e-mail');
+    const mail = await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === markedSubject('Confirme seu e-mail'));
     expect(mail.html).toContain('Confirmar meu e-mail');
   });
 
@@ -75,7 +75,7 @@ describe('e-mail confirmation link', () => {
   test('works once: it confirms, then the same link answers like an unknown one', async () => {
     const guest = nextGuest();
     const { cookie } = await signUp(guest);
-    const mail = await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === 'Confirme seu e-mail');
+    const mail = await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === markedSubject('Confirme seu e-mail'));
     const token = tokenOf(mail);
     expect((await post('email/confirm', { token })).status).toBe(204);
     expect(dataOf<{ emailVerified: boolean }>((await me(cookie)).body).emailVerified).toBe(true);
@@ -99,7 +99,7 @@ describe('e-mail confirmation link', () => {
   test('a new link replaces the previous one and the link of another kind is not accepted', async () => {
     const guest = nextGuest();
     const { cookie } = await signUp(guest);
-    await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === 'Confirme seu e-mail');
+    await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === markedSubject('Confirme seu e-mail'));
     const [row] = await database.select().from(guestAccounts).where(eq(guestAccounts.email, guest.email));
     const tokens = new AuthTokensService(database);
     const first = await tokens.issue({ tenantId: row?.tenantId ?? '', kind: AUTH_TOKEN_KIND.GUEST_EMAIL_CONFIRMATION, subjectId: row?.id ?? '', ttlSeconds: 600 });
@@ -121,7 +121,7 @@ describe('password recovery by e-mail', () => {
     expect(known.status).toBe(202);
     expect(unknown.status).toBe(202);
     expect(known.body).toEqual(unknown.body);
-    await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === 'Redefinição de senha');
+    await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === markedSubject('Redefinição de senha'));
     await settleMail();
     const [stranger] = await database.select().from(guestAccounts).where(eq(guestAccounts.email, `ninguem-${counter}@exemplo.test`));
     expect(stranger).toBeUndefined();
@@ -131,7 +131,7 @@ describe('password recovery by e-mail', () => {
     const guest = nextGuest();
     const { cookie } = await signUp(guest);
     await post('password-reset/request', { email: guest.email }, 'reset-ip-3');
-    const mail = await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === 'Redefinição de senha');
+    const mail = await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === markedSubject('Redefinição de senha'));
     const token = tokenOf(mail);
     const weak = await post('password-reset/confirm', { token, password: 'senha123' });
     expect(weak.status).toBe(400);
@@ -150,7 +150,7 @@ describe('password recovery by e-mail', () => {
     for (let attempt = 0; attempt < 5; attempt += 1) await post('login', { identifier: guest.email, password: 'Errada-0000-abc' }, `lift-${attempt}-${guest.ip}`);
     expect((await post('login', { identifier: guest.email, password: GUEST_TEST_PASSWORD }, guest.ip)).status).toBe(429);
     await post('password-reset/request', { email: guest.email }, 'reset-ip-4');
-    const mail = await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === 'Redefinição de senha');
+    const mail = await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === markedSubject('Redefinição de senha'));
     expect((await post('password-reset/confirm', { token: tokenOf(mail), password: NEW_PASSWORD })).status).toBe(204);
     expect((await post('login', { identifier: guest.email, password: NEW_PASSWORD }, guest.ip)).status).toBe(200);
   });
@@ -158,7 +158,7 @@ describe('password recovery by e-mail', () => {
   test('tokens are stored only as a hash', async () => {
     const guest = nextGuest();
     await signUp(guest);
-    const mail = await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === 'Confirme seu e-mail');
+    const mail = await waitForMail((candidate) => candidate.toAddress === guest.email && candidate.subject === markedSubject('Confirme seu e-mail'));
     const token = tokenOf(mail);
     expect(JSON.stringify(await database.select().from(authTokens))).not.toContain(token);
   });
@@ -174,7 +174,7 @@ describe('login by e-mail', () => {
     expect((await post('login', { identifier: guest.email, password: GUEST_TEST_PASSWORD }, guest.ip)).status).toBe(429);
     const events = await database.select().from(auditEvents).where(eq(auditEvents.action, 'guest.locked'));
     expect(JSON.stringify(events)).not.toContain(guest.email);
-    const alert = await waitForMail((candidate) => candidate.toAddress === environment.SEED_OWNER_EMAIL && candidate.subject.startsWith('Acesso bloqueado'));
+    const alert = await waitForMail((candidate) => candidate.toAddress === environment.SEED_OWNER_EMAIL && candidate.subject.startsWith(markedSubject('Acesso bloqueado')));
     expect(alert.html).not.toContain(guest.email);
   });
 

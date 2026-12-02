@@ -41,6 +41,7 @@ describe('client IP behind the edge', () => {
       NODE_ENV: 'production', APP_ENV: 'production', DATABASE_URL: 'postgres://u:p@localhost:5442/x', JWT_SECRET: 'x'.repeat(32), PUBLIC_BASE_URL: 'http://a.test',
       PANEL_ORIGIN: 'http://a.test', SITE_ORIGIN: 'http://a.test', WHATSAPP_MODE: 'meta', DEFAULT_TENANT_SLUG: 's',
       META_APP_SECRET: 'secret', META_VERIFY_TOKEN: 'verify', META_ACCESS_TOKEN: 'token', META_PHONE_NUMBER_ID: '1', GUEST_IDENTITY_PEPPER: 'p'.repeat(32), SECRET_ENVELOPE_KEY: Buffer.alloc(32, 1).toString('base64'),
+      BUCKET_NAME: 'bucket', BUCKET_ENDPOINT: 'https://storage.example.com', BUCKET_REGION: 'auto', BUCKET_ACCESS_KEY_ID: 'id', BUCKET_SECRET_ACCESS_KEY: 'secret',
     };
     expect(() => parseEnvironment(production)).toThrow(/TRUSTED_PROXY_HEADER/);
     expect(() => parseEnvironment({ ...production, APP_ENV: undefined })).toThrow(/TRUSTED_PROXY_HEADER/);

@@ -6,6 +6,7 @@ import {
 } from '@adatechnology/products-ui';
 
 import { listSections, productsApi } from '@/catalog/productsApi';
+import { CatalogTabs } from '@/pages/catalog/CatalogTabs';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
 import { FilterField } from '@/ui/FilterBar';
 import { Icon } from '@/ui/Icon';
@@ -21,7 +22,7 @@ const PRODUCTS_CONFIG: Partial<ProductsConfig> = {
   locale: 'pt-BR',
   fields: [
     PRODUCT_OPTIONAL_FIELD.SECTION, PRODUCT_OPTIONAL_FIELD.PRICE_ON_REQUEST, PRODUCT_OPTIONAL_FIELD.AVAILABILITY_SCHEDULE,
-    PRODUCT_OPTIONAL_FIELD.ATTRIBUTES, PRODUCT_OPTIONAL_FIELD.SORT_ORDER,
+    PRODUCT_OPTIONAL_FIELD.ORDER_ELIGIBILITY, PRODUCT_OPTIONAL_FIELD.ATTRIBUTES, PRODUCT_OPTIONAL_FIELD.SORT_ORDER,
   ],
   priceOnRequestLabel: 'Valor sob consulta',
 };
@@ -96,6 +97,7 @@ export function CatalogPage(): ReactNode {
   return (
     <>
       <PageHeader title="Cardápio e pacotes" subtitle="O que o robô e o site oferecem: pratos por categoria e pacotes de hospedagem e eventos." />
+      <CatalogTabs />
       <ProductsProvider api={feedbackApi} config={PRODUCTS_CONFIG}>
         {/* Keyed by the tab: switching tabs remounts the workspace, which closes an open product drawer. */}
         <div className="sdk-panel"><ProductsWorkspace key={area} area={area} onAreaChange={setArea} sections={sections} listing={listing} /></div>

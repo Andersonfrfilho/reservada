@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { t } from '../i18n/messages';
+
 // One shared tooltip: declare data-tip="text" (optional data-tip-pos="bottom"); hover, focus and touch tap show it.
 const SHOW_DELAY_MS = 300;
 const VIEWPORT_MARGIN = 8;
@@ -6,14 +8,15 @@ const GAP = 8;
 const SCROLL_HIDE_PX = 24;
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
 const TIP_SELECTOR = '[data-tip]';
+// Message keys, not texts: they are translated when the tips are applied, never at import time.
 const DEFAULT_TIPS: readonly (readonly [string, string])[] = [
-  ['.media-flag.is-common, .mosaic-label.is-common', 'Área comum, não faz parte da unidade'],
-  ['.media-flag:not(.is-common), .mosaic-label:not(.is-common)', 'Foto do prato servido no restaurante'],
-  ['.carousel-dots', 'Posição da foto no carrossel'],
-  ['.ann-badge', 'Condição especial da oferta em destaque'],
-  ['.status-chip', 'Situação atual desta reserva'],
-  ['.filter-pill', 'Filtrar a lista por este tipo de oferta'],
-  ['.active-chip', 'Filtro ativo: toque para remover'],
+  ['.media-flag.is-common, .mosaic-label.is-common', 'site.tooltips.commonArea'],
+  ['.media-flag:not(.is-common), .mosaic-label:not(.is-common)', 'site.tooltips.dishPhoto'],
+  ['.carousel-dots', 'site.tooltips.carouselDots'],
+  ['.ann-badge', 'site.tooltips.announcementBadge'],
+  ['.status-chip', 'site.tooltips.statusChip'],
+  ['.filter-pill', 'site.tooltips.filterPill'],
+  ['.active-chip', 'site.tooltips.activeChip'],
 ];
 
 function elementTarget(event: Event): HTMLElement | undefined {
@@ -23,8 +26,8 @@ function elementTarget(event: Event): HTMLElement | undefined {
 }
 
 function prepare(root: ParentNode): void {
-  for (const [selector, text] of DEFAULT_TIPS) {
-    root.querySelectorAll<HTMLElement>(selector).forEach((node) => { if (node.dataset['tip'] === undefined) node.dataset['tip'] = text; });
+  for (const [selector, messageKey] of DEFAULT_TIPS) {
+    root.querySelectorAll<HTMLElement>(selector).forEach((node) => { if (node.dataset['tip'] === undefined) node.dataset['tip'] = t(messageKey); });
   }
   root.querySelectorAll<HTMLElement>('[title]').forEach((node) => {
     if (node.closest('svg') !== null || node.tagName === 'IFRAME') return;

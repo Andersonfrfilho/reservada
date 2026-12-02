@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+import { t } from '../../i18n/messages';
 import { Icon } from './Icon';
 import { WhatsAppAlt } from './WhatsAppAlt';
 
@@ -14,17 +15,17 @@ export function PreReservationSuccess({ code, title, onClose }: PreReservationSu
         <circle className="success-circle" cx="26" cy="26" r="24" fill="none" />
         <path className="success-tick" d="M14 27l8 8 16-17" fill="none" />
       </svg>
-      <h3 tabIndex={-1}>Recebemos seu pedido</h3>
-      <p className="success-code"><Icon name="receipt" /><span>Código <strong>{code}</strong></span></p>
+      <h3 tabIndex={-1}>{t('reservation.common.received')}</h3>
+      <p className="success-code"><Icon name="receipt" /><span>{t('reservation.common.code')} <strong>{code}</strong></span></p>
       <p className="portal-note">
         <Icon name="message" />
         <span>
-          Pré-reserva{title === undefined ? '' : ` de ${title}`} enviada. A equipe confirma a data e o valor, e você acompanha o status na Área do hóspede; nenhum pagamento foi feito.
+          {title === undefined ? t('reservation.preReservation.sent') : t('reservation.preReservation.sentFor', { title })}
         </span>
       </p>
       <div className="checkout-actions">
-        <Link className="btn btn-primary" to="/conta" onClick={onClose}><Icon name="user" /><span>Acompanhar em Minha conta</span></Link>
-        <button type="button" className="btn btn-ghost" onClick={onClose}><Icon name="check" /><span>Concluir</span></button>
+        <Link className="btn btn-primary" to="/conta" onClick={onClose}><Icon name="user" /><span>{t('reservation.common.trackInAccount')}</span></Link>
+        <button type="button" className="btn btn-ghost" onClick={onClose}><Icon name="check" /><span>{t('reservation.common.done')}</span></button>
         <WhatsAppAlt />
       </div>
     </div>

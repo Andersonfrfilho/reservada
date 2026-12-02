@@ -12,7 +12,7 @@ export function listReservations(query: ListQuery): Promise<{ data: Reservation[
 export function getReservation(id: string): Promise<ReservationDetail> {
   return request(`/reservations/${id}`);
 }
-export function createReservation(input: ReservationInput): Promise<Reservation> {
+export function createReservation(input: ReservationInput & { companions?: CompanionInput[] }): Promise<Reservation> {
   return request('/reservations', { method: 'POST', body: input });
 }
 export function updateReservation(id: string, input: Partial<ReservationInput>): Promise<Reservation> {
@@ -40,4 +40,23 @@ export function changeOrderStatus(id: string, status: OrderStatus): Promise<Adva
 
 export function listAudit(query: ListQuery): Promise<{ data: AuditEntry[]; pagination: Pagination }> {
   return requestPaged('/audit', query);
+}
+
+export type BirthdaySuggestions = { suggestions: Record<string, string>; defaults: Record<string, string> };
+
+export function fetchBirthdaySuggestions(): Promise<BirthdaySuggestions> {
+  return request('/birthday-suggestions');
+}
+
+export function saveBirthdaySuggestions(suggestions: Record<string, string>): Promise<BirthdaySuggestions> {
+  return request('/birthday-suggestions', { method: 'PUT', body: { suggestions } });
+}
+
+export type ReplyTemplateOption = { readonly name: string; readonly label: string; readonly preview: string };
+
+export function getReplyTemplates(id: string): Promise<ReplyTemplateOption[]> {
+  return request(`/reservations/${id}/reply-templates`);
+}
+export function sendReplyTemplate(id: string, templateName: string): Promise<{ conversationId: string | null }> {
+  return request(`/reservations/${id}/reply-template`, { method: 'POST', body: { templateName } });
 }

@@ -2,7 +2,9 @@
 import type { reservations } from '@/infra/database/schema';
 
 import { toBillingCompanyView, type BillingCompanyView, type BillingKind, type ResolvedBilling } from './reservationBilling.types';
+import type { AttributionOrigin } from '@/modules/marketing/marketing.types';
 import type { PreparedCompanion } from './reservationCompanion.rules';
+import type { Gender, OccasionKind } from '@/shared/booking/welcome';
 
 export const RESERVATION_STATUSES = ['pending', 'confirmed', 'refused', 'cancelled'] as const;
 export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
@@ -19,6 +21,8 @@ export const RESERVATION_STATUS_LABEL: Readonly<Record<ReservationStatus, string
   cancelled: 'Cancelada',
 };
 
+export type ReservationAddonView = { readonly productId: string; readonly label: string; readonly priceCents: number | null };
+
 export type ReservationRow = typeof reservations.$inferSelect;
 
 export type ReservationInput = {
@@ -30,8 +34,31 @@ export type ReservationInput = {
   readonly checkIn: string;
   readonly checkOut: string | null;
   readonly guests: number;
+  // Optional: absent = `guests` adults and no child; present, `guests` must be adults + children and `childrenAges` has one age per child.
+  readonly adults?: number | undefined;
+  readonly children?: number | undefined;
+  readonly childrenAges?: readonly number[] | undefined;
+  readonly childrenMonths?: readonly (number | null)[] | undefined;
+  readonly cribsNeeded?: number | undefined;
+  // Welcome surprise (all optional, never in logs or audit); undefined on update keeps the stored value.
+  readonly bookerGender?: Gender | null | undefined;
+  readonly bookerBirthDate?: string | null | undefined;
+  readonly occasionKind?: string | null | undefined;
+  readonly occasionNote?: string | null | undefined;
+  readonly occasionDate?: string | null | undefined;
+  readonly lovesNote?: string | null | undefined;
+  // Optional extras (add-on products); undefined on update keeps the chosen ones. An id that does not apply is a 400 on `addonIds`.
+  readonly addonIds?: readonly string[] | undefined;
+  // The guest ticked "Quero receber ofertas personalizadas" (only the site and the guest area send it; stored as a timestamp).
+  readonly offersConsent?: boolean | undefined;
   readonly notes: string;
   readonly reservedTime?: string | null;
+  // Occupancy profile of a package priced by profile (spec 006); undefined on update keeps the stored one.
+  readonly priceOptionKey?: string | null | undefined;
+  // A pet comes along: only read by packages whose profiles are chosen from the party (a pet profile).
+  readonly hasPet?: boolean | undefined;
+  // Coupon typed on the site form; only the site booking sends it (see `resolveCoupon`).
+  readonly couponCode?: string | null | undefined;
   // Only the site booking carries these; the company is already resolved (lookup done) and the companions already checked.
   readonly billing?: ResolvedBilling | undefined;
   readonly companions?: readonly PreparedCompanion[] | undefined;
@@ -54,17 +81,54 @@ export type ReservationView = {
   readonly checkIn: string;
   readonly checkOut: string | null;
   readonly guests: number;
+  readonly adults: number;
+  readonly children: number;
+  readonly childrenAges: readonly number[];
+  readonly childrenMonths: readonly (number | null)[];
+  readonly cribsNeeded: number;
+  // True when the guest left an occasion or something they love: the staff list shows the "Surpresa" chip, never the content.
+  readonly hasSurprise: boolean;
+  // The optional extras of the booking as they were when chosen (name and price are a snapshot): a pill each on the list and the detail.
+  readonly addons: readonly ReservationAddonView[];
   readonly reservedTime: string | null;
   readonly notes: string;
+  readonly priceOptionLabel: string | null;
+  readonly estimatedPriceCents: number | null;
+  readonly couponCode: string | null;
+  readonly couponDiscountPercent: number | null;
+  readonly discountedPriceCents: number | null;
   readonly companionsCount: number;
   readonly billingKind: BillingKind;
   readonly company: BillingCompanyView | null;
   // Masked documents of the companions (company bookings only), in order: what the list and its export may show.
   readonly companionDocumentsMasked: readonly string[];
   readonly conversationId: string | null;
+  // Where the request came from (ad click, campaign), read-only; null when no tracked origin was captured.
+  readonly origin: AttributionOrigin | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 };
+
+// Detail only (never in the list or exports): what the welcome surprise is prepared from.
+export type WelcomeView = {
+  readonly bookerGender: Gender | null;
+  readonly bookerBirthDate: string | null;
+  readonly occasionKind: OccasionKind | null;
+  readonly occasionNote: string | null;
+  readonly occasionDate: string | null;
+  readonly lovesNote: string | null;
+  readonly addonIds: readonly string[];
+  // The guest agreed to personalised offers on this booking.
+  readonly offersConsent: boolean;
+};
+
+export function toWelcomeView(row: ReservationRow, addonIds: readonly string[] = []): WelcomeView {
+  return {
+    bookerGender: row.bookerGender as Gender | null, bookerBirthDate: row.bookerBirthDate, occasionKind: row.occasionKind as OccasionKind | null,
+    occasionNote: row.occasionNote, occasionDate: row.occasionDate, lovesNote: row.lovesNote,
+    addonIds, offersConsent: row.offersConsentAt !== null,
+  };
+}
 
 export type AuditEntryView = {
   readonly id: string;
@@ -80,6 +144,8 @@ export function toReservationView(params: {
   readonly phoneFormatted: string;
   readonly companionsCount: number;
   readonly companionDocumentsMasked: readonly string[];
+  readonly addons: readonly ReservationAddonView[];
+  readonly origin: AttributionOrigin | null;
 }): ReservationView {
   const { row } = params;
   return {
@@ -99,13 +165,26 @@ export function toReservationView(params: {
     checkIn: row.checkIn,
     checkOut: row.checkOut,
     guests: row.guests,
+    adults: row.adults,
+    children: row.children,
+    childrenAges: row.childrenAges,
+    childrenMonths: row.childrenMonths,
+    cribsNeeded: row.cribsNeeded,
+    hasSurprise: row.occasionKind !== null || row.lovesNote !== null,
+    addons: params.addons,
     reservedTime: row.reservedTime,
     notes: row.notes,
+    priceOptionLabel: row.priceOptionLabel,
+    estimatedPriceCents: row.estimatedPriceCents,
+    couponCode: row.couponCode,
+    couponDiscountPercent: row.couponDiscountPercent,
+    discountedPriceCents: row.discountedPriceCents,
     companionsCount: params.companionsCount,
     billingKind: row.billingKind as BillingKind,
     company: toBillingCompanyView(row),
     companionDocumentsMasked: params.companionDocumentsMasked,
     conversationId: params.conversationId,
+    origin: params.origin,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

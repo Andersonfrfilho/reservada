@@ -8,11 +8,16 @@ export const STAFF_NOTICE_PUSH_CHANNEL = 'push';
 export const STAFF_NOTIFICATION_CATEGORY = {
   RESERVATION: 'reservation',
   QUOTE: 'quote',
+  VISIT: 'visit',
   ORDER: 'order',
   HANDOFF: 'handoff',
+  ON_CALL: 'on_call',
   CANCELLATION: 'cancellation',
   CERTIFICATE: 'certificate',
   CONTENT: 'content',
+  PRIVACY: 'privacy',
+  DELIVERY: 'delivery',
+  CONTINGENCY: 'contingency',
 } as const;
 export type StaffNotificationCategory = (typeof STAFF_NOTIFICATION_CATEGORY)[keyof typeof STAFF_NOTIFICATION_CATEGORY];
 
@@ -20,19 +25,28 @@ export type StaffNotificationCategory = (typeof STAFF_NOTIFICATION_CATEGORY)[key
 export const CATEGORY_PERMISSION: Readonly<Record<StaffNotificationCategory, Permission>> = {
   reservation: PERMISSION.RESERVATIONS_MANAGE,
   quote: PERMISSION.RESERVATIONS_MANAGE,
+  visit: PERMISSION.RESERVATIONS_MANAGE,
   order: PERMISSION.ORDERS_MANAGE,
   handoff: PERMISSION.CONVERSATIONS_MANAGE,
+  on_call: PERMISSION.CONVERSATIONS_MANAGE,
   cancellation: PERMISSION.RESERVATIONS_MANAGE,
   certificate: PERMISSION.COMPANY_MANAGE,
   content: PERMISSION.CONTENT_MANAGE,
+  privacy: PERMISSION.CUSTOMERS_WRITE,
+  delivery: PERMISSION.BOT_MANAGE,
+  contingency: PERMISSION.CONVERSATIONS_MANAGE,
 };
 
 export const PANEL_LINK = {
   RESERVATION: (reservationCode: string): string => `/reservas?q=${reservationCode}`,
+  VISIT: (visitCode: string): string => `/visitas?q=${visitCode}`,
   ORDER: (orderCode: string): string => `/pedidos?q=${orderCode}`,
   CONVERSATION: (conversationId: string): string => `/conversas/${conversationId}`,
   NEWS_PENDING_REVIEW: '/novidades?tab=pending_review&origin=community',
   NEWS_COMMUNITY: '/novidades?origin=community',
+  DATA_DELETION: '/privacidade',
+  CUSTOMERS: '/clientes',
+  DELIVERY_HISTORY: '/notificacoes',
 } as const;
 
 export const HANDOFF_DEDUPE_WINDOW_MS = 10 * 60 * 1000;

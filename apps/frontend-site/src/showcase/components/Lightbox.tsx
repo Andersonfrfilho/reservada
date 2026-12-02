@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { t } from '../../i18n/messages';
 import { useScrollLock } from '../hooks/useScrollLock';
 import type { OfferPhoto } from '../offer.types';
 import { Icon } from './Icon';
@@ -33,14 +34,14 @@ export function Lightbox({ photos, index, onIndexChange, onClose }: LightboxProp
 
   if (photo === undefined) return null;
   return (
-    <div className="lightbox" role="dialog" aria-modal="true" aria-label="Galeria de fotos" ref={rootRef} tabIndex={-1}>
-      <button type="button" className="lightbox-close icon-button" aria-label="Fechar galeria" data-autofocus="" onClick={onClose}><Icon name="x" /></button>
-      <button type="button" className="lightbox-nav is-prev icon-button" aria-label="Foto anterior" onClick={() => step(-1)}><Icon name="chevron-left" /></button>
+    <div className="lightbox" role="dialog" aria-modal="true" aria-label={t('showcase.lightbox.dialog')} ref={rootRef} tabIndex={-1}>
+      <button type="button" className="lightbox-close icon-button" aria-label={t('showcase.lightbox.close')} data-autofocus="" onClick={onClose}><Icon name="x" /></button>
+      <button type="button" className="lightbox-nav is-prev icon-button" aria-label={t('showcase.carousel.previous')} onClick={() => step(-1)}><Icon name="chevron-left" /></button>
       <figure>
         <img key={photo.src} className="is-swapping" src={photo.src} alt={photo.alt} />
         <figcaption>{`${photo.label} · ${photo.alt}`} ({index + 1}/{photos.length})</figcaption>
       </figure>
-      <button type="button" className="lightbox-nav is-next icon-button" aria-label="Próxima foto" onClick={() => step(1)}><Icon name="chevron-right" /></button>
+      <button type="button" className="lightbox-nav is-next icon-button" aria-label={t('showcase.carousel.next')} onClick={() => step(1)}><Icon name="chevron-right" /></button>
     </div>
   );
 }

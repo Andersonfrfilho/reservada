@@ -32,13 +32,16 @@ afterAll(async () => {
 }, HOOK_TIMEOUT_MILLISECONDS);
 
 // A site request signs the guest in (phone + CPF) and ties the reservation to the new account.
-async function bookAsGuest(params: { readonly guests: number }): Promise<Booked> {
+type Party = { readonly guests?: number; readonly adults?: number; readonly children?: number; readonly childrenAges?: number[] };
+const WITH_CHILD: Party = { adults: 3, children: 1, childrenAges: [6] };
+
+async function bookAsGuest(params: Party): Promise<Booked> {
   seed += 1;
   const response = await context.request({
     method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: `companions-${seed}`,
     body: {
       kind: 'event', guestName: 'Hóspede Teste', guestPhone: `0099999${String(2000 + seed)}`, guestEmail: null, checkIn: '2031-03-10', checkOut: null,
-      guests: params.guests, notes: '', guestCpf: buildValidCpf(seed), acceptsPrivacy: true,
+      ...params, notes: '', guestCpf: buildValidCpf(seed), acceptsPrivacy: true,
     },
   });
   expect(response.status).toBe(201);
@@ -60,13 +63,13 @@ async function changeCount(booked: Booked): Promise<number> {
 
 describe('reservation companions', () => {
   test('staff replaces the whole list and reads it back in order, with the count on the list item', async () => {
-    const booked = await bookAsGuest({ guests: 4 });
+    const booked = await bookAsGuest(WITH_CHILD);
     const saved = await staffPut(booked, [CHILD, ADULT]);
     expect(saved.status).toBe(200);
-    expect(dataOf<CompanionBody[]>(saved.body).map((companion) => companion.name)).toEqual(['Davi Exemplo', 'Marta Exemplo']);
+    expect(dataOf<CompanionBody[]>(saved.body).map((companion) => companion.name)).toEqual(['Marta Exemplo', 'Davi Exemplo']);
     const read = dataOf<CompanionBody[]>((await context.request({ method: 'GET', path: staffPath(booked), token: ownerToken })).body);
-    expect(read[0]).toMatchObject({ ageGroup: 'child', childAge: 6, dietaryNotes: 'Sem lactose', notes: 'Dorme no mesmo quarto' });
-    expect(read[1]).toMatchObject({ ageGroup: 'adult', childAge: null, dietaryNotes: '', notes: '' });
+    expect(read[1]).toMatchObject({ ageGroup: 'child', childAge: 6, dietaryNotes: 'Sem lactose', notes: 'Dorme no mesmo quarto' });
+    expect(read[0]).toMatchObject({ ageGroup: 'adult', childAge: null, dietaryNotes: '', notes: '' });
     const detail = dataOf<{ companionsCount: number; companions: CompanionBody[] }>((await context.request({ method: 'GET', path: `/v1/reservations/${booked.id}`, token: ownerToken })).body);
     expect(detail.companionsCount).toBe(2);
     expect(detail.companions).toHaveLength(2);
@@ -75,7 +78,7 @@ describe('reservation companions', () => {
   });
 
   test('replace swaps the list, saving the same list again changes nothing, and an empty list clears it', async () => {
-    const booked = await bookAsGuest({ guests: 4 });
+    const booked = await bookAsGuest(WITH_CHILD);
     await staffPut(booked, [ADULT, CHILD]);
     expect(await changeCount(booked)).toBe(1);
     await staffPut(booked, [ADULT, CHILD]);
@@ -98,7 +101,7 @@ describe('reservation companions', () => {
   });
 
   test('the limit is the head count minus the booker, for staff and for the guest', async () => {
-    const booked = await bookAsGuest({ guests: 3 });
+    const booked = await bookAsGuest({ adults: 2, children: 1, childrenAges: [6] });
     expect((await staffPut(booked, [ADULT, CHILD])).status).toBe(200);
     const overStaff = await staffPut(booked, [ADULT, CHILD, ADULT]);
     expect(overStaff.status).toBe(400);
@@ -109,26 +112,26 @@ describe('reservation companions', () => {
   });
 
   test('lowering the head count below the listed companions is refused', async () => {
-    const booked = await bookAsGuest({ guests: 3 });
+    const booked = await bookAsGuest({ adults: 2, children: 1, childrenAges: [6] });
     await staffPut(booked, [ADULT, CHILD]);
     const lowered = await context.request({ method: 'PATCH', path: `/v1/reservations/${booked.id}`, token: ownerToken, body: { guests: 2 } });
     expect(lowered.status).toBe(400);
-    expect((await context.request({ method: 'PATCH', path: `/v1/reservations/${booked.id}`, token: ownerToken, body: { guests: 3 } })).status).toBe(200);
+    expect((await context.request({ method: 'PATCH', path: `/v1/reservations/${booked.id}`, token: ownerToken, body: { adults: 2, children: 1, childrenAges: [6] } })).status).toBe(200);
   });
 
   test('validation: name, age group, child age and note sizes', async () => {
-    const booked = await bookAsGuest({ guests: 6 });
+    const booked = await bookAsGuest({ adults: 4, children: 2, childrenAges: [0, 9] });
     const invalid: unknown[][] = [
       [{ ...ADULT, name: ' A ' }], [{ ...ADULT, ageGroup: 'teen' }], [{ ...ADULT, childAge: 5 }], [{ ...CHILD, childAge: 18 }], [{ ...CHILD, childAge: -1 }],
       [{ ...ADULT, dietaryNotes: 'x'.repeat(201) }], [{ ...ADULT, notes: 'x'.repeat(301) }],
     ];
     for (const companions of invalid) expect((await staffPut(booked, companions)).status).toBe(400);
     const trimmed = dataOf<CompanionBody[]>((await staffPut(booked, [{ ...CHILD, name: '  Davi Exemplo  ', childAge: 0 }, { ...CHILD, childAge: null }])).body);
-    expect(trimmed.map((companion) => [companion.name, companion.childAge])).toEqual([['Davi Exemplo', 0], ['Davi Exemplo', null]]);
+    expect(trimmed.map((companion) => [companion.name, companion.childAge])).toEqual([['Davi Exemplo', 0], ['Davi Exemplo', 9]]);
   });
 
   test('a guest reads and replaces the list of their own reservation', async () => {
-    const booked = await bookAsGuest({ guests: 4 });
+    const booked = await bookAsGuest(WITH_CHILD);
     expect((await guestPut(booked, [ADULT, CHILD])).status).toBe(200);
     const read = dataOf<CompanionBody[]>((await context.request({ method: 'GET', path: guestPath(booked), headers: { cookie: booked.cookie } })).body);
     expect(read.map((companion) => companion.name)).toEqual(['Marta Exemplo', 'Davi Exemplo']);
@@ -151,7 +154,7 @@ describe('reservation companions', () => {
   });
 
   test('a guest can edit while pending or confirmed, and not after a decision against the booking or after check-in', async () => {
-    const booked = await bookAsGuest({ guests: 4 });
+    const booked = await bookAsGuest(WITH_CHILD);
     expect((await guestPut(booked, [ADULT])).status).toBe(200);
     await context.request({ method: 'POST', path: `/v1/reservations/${booked.id}/status`, token: ownerToken, body: { status: 'confirmed' } });
     expect((await guestPut(booked, [ADULT, CHILD])).status).toBe(200);
@@ -165,6 +168,27 @@ describe('reservation companions', () => {
     const past = await bookAsGuest({ guests: 4 });
     await database.update(reservations).set({ checkIn: '2020-01-10' }).where(eq(reservations.id, past.id));
     expect((await guestPut(past, [ADULT])).status).toBe(409);
+  });
+
+  test('the child age is the one of the booking, and a place is by group: adults − 1 adult places and one per child', async () => {
+    const booked = await bookAsGuest({ adults: 3, children: 2, childrenAges: [4, 11] });
+    const typedWrongAge = dataOf<CompanionBody[]>((await staffPut(booked, [{ ...CHILD, slot: 1, childAge: 2 }, { ...ADULT, slot: 1 }])).body);
+    expect(typedWrongAge.map((companion) => [companion.ageGroup, companion.childAge])).toEqual([['adult', null], ['child', 11]]);
+    expect((await staffPut(booked, [{ ...ADULT, slot: 2 }])).status).toBe(400);
+    expect((await staffPut(booked, [{ ...CHILD, slot: 2 }])).status).toBe(400);
+    expect((await staffPut(booked, [{ ...ADULT, slot: 0 }, { ...ADULT, slot: 0 }])).status).toBe(400);
+    const tooManyChildren = await staffPut(booked, [CHILD, CHILD, CHILD]);
+    expect((tooManyChildren.body['error'] as { code: string }).code).toBe('COMPANIONS_LIMIT_EXCEEDED');
+    const noChildren = await bookAsGuest({ guests: 3 });
+    expect((await staffPut(noChildren, [CHILD])).status).toBe(400);
+  });
+
+  test('changing the ages in the panel rewrites the age of the child companions', async () => {
+    const booked = await bookAsGuest({ adults: 2, children: 1, childrenAges: [4] });
+    await staffPut(booked, [CHILD]);
+    await context.request({ method: 'PATCH', path: `/v1/reservations/${booked.id}`, token: ownerToken, body: { adults: 2, children: 1, childrenAges: [9] } });
+    const read = dataOf<CompanionBody[]>((await context.request({ method: 'GET', path: staffPath(booked), token: ownerToken })).body);
+    expect(read.map((companion) => companion.childAge)).toEqual([9]);
   });
 
   test('every companions route is in the OpenAPI document', async () => {

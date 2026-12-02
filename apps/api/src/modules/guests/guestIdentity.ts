@@ -3,6 +3,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { canonicalPhone, normalizePhone } from '@/shared/text/formatters';
 
+export const BRAZIL_MOBILE = /^55\d{2}9\d{8}$/;
+
 // Same digits the account stores: country code + ninth digit, so both ways of typing a mobile land on one account.
 export function canonicalGuestPhone(raw: string): string | undefined {
   const phone = normalizePhone(raw);
@@ -11,6 +13,11 @@ export function canonicalGuestPhone(raw: string): string | undefined {
 
 export function hashGuestCpf(params: { readonly pepper: string; readonly phone: string; readonly cpfDigits: string }): string {
   return createHmac('sha256', params.pepper).update(`${params.phone}:${params.cpfDigits}`).digest('hex');
+}
+
+// Same person on any phone: used only to hold the launch coupon to one use per person.
+export function hashGuestPerson(params: { readonly pepper: string; readonly cpfDigits: string }): string {
+  return createHmac('sha256', params.pepper).update(`person:${params.cpfDigits}`).digest('hex');
 }
 
 export function lastCpfDigits(cpfDigits: string): string {

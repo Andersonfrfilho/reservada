@@ -10,7 +10,7 @@ import {
 
 type UseCases = ContentModule['useCases'];
 
-const PHOTO_DIRECTORY = new URL('../tenant-packs/pousada-exemplo/photos/', import.meta.url);
+const PHOTO_DIRECTORY = new URL('../tenant-packs/reservada/photos/', import.meta.url);
 const PNG_MIME = 'image/png';
 
 // Photos go through the guest's own upload use case, so they are registered like the real ones (only the author's own photos may enter the text).

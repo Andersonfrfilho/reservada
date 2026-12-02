@@ -25,10 +25,12 @@ export type GuestRescheduleRoutesDependencies = {
   readonly rescheduleService: ReservationRescheduleService;
   readonly tenantsService: TenantsService;
   readonly guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>;
+  // Same as guestOf, then the company's activation rule (the actions that change data).
+  readonly activeGuestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>;
 };
 
 export function buildGuestRescheduleRoutes(dependencies: GuestRescheduleRoutesDependencies): RouteDefinition[] {
-  const { rescheduleService, tenantsService, guestOf } = dependencies;
+  const { rescheduleService, tenantsService, guestOf, activeGuestOf } = dependencies;
   return [
     defineRoute({
       method: 'GET', path: '/v1/public/:slug/guests/me/reschedule-states', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Quais das minhas reservas aceitam troca de data',
@@ -52,7 +54,7 @@ export function buildGuestRescheduleRoutes(dependencies: GuestRescheduleRoutesDe
       method: 'POST', path: RESERVATION_PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Trocar a data da minha reserva (datas livres, dentro do prazo)',
       bodySchema: rescheduleSchema,
       handler: async (context) => {
-        const principal = await guestOf(context);
+        const principal = await activeGuestOf(context);
         changeLimiter.consume(`${context.ip}:${principal.guestId}`);
         return { data: await rescheduleService.reschedule({
           tenant: await tenantsService.findById(principal.tenantId), guestAccountId: principal.guestId,

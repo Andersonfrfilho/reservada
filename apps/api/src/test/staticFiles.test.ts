@@ -5,10 +5,12 @@ import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
+import sharp from 'sharp';
+
 import { createStaticHandler } from '@/infra/http/staticFiles';
 import type { TenantMedia } from '@/modules/media/tenantMedia.store';
 
-const DEFAULT_ICON = '<svg>default-icon</svg>';
+const DEFAULT_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#0d4a4c"/></svg>';
 const SITE_INDEX = '<html><head><title>site</title></head><body><script src="/assets/site.js"></script></body></html>';
 const PANEL_INDEX = '<html><head><title>painel</title></head><body></body></html>';
 const TENANT_PNG: TenantMedia = { mime: 'image/png', bytes: Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]) };
@@ -25,12 +27,12 @@ async function writeApp(params: { readonly directory: string; readonly indexHtml
   ]);
 }
 
-async function ask(params: { readonly path: string; readonly siteBasePath?: string; readonly tenantFavicon?: TenantMedia }): Promise<Response | undefined> {
-  const handler = createStaticHandler({ repositoryRoot, ...(params.siteBasePath ? { siteBasePath: params.siteBasePath } : {}), loadTenantFavicon: async () => params.tenantFavicon });
+async function ask(params: { readonly path: string; readonly siteBasePath?: string; readonly tenantFavicon?: TenantMedia; readonly isEnvironmentMarked?: boolean }): Promise<Response | undefined> {
+  const handler = createStaticHandler({ repositoryRoot, isEnvironmentMarked: params.isEnvironmentMarked ?? false, ...(params.siteBasePath ? { siteBasePath: params.siteBasePath } : {}), loadTenantFavicon: async () => params.tenantFavicon });
   return handler(new Request(`http://localhost${params.path}`));
 }
 
-async function fetchResponse(params: { readonly path: string; readonly siteBasePath?: string; readonly tenantFavicon?: TenantMedia }): Promise<Response> {
+async function fetchResponse(params: { readonly path: string; readonly siteBasePath?: string; readonly tenantFavicon?: TenantMedia; readonly isEnvironmentMarked?: boolean }): Promise<Response> {
   const response = await ask(params);
   if (!response) throw new Error('no static response');
   return response;
@@ -142,5 +144,76 @@ describe('SITE_BASE_PATH=/loja', () => {
     const response = await fetchResponse({ path: '/reservas/produtos?a=1', siteBasePath });
     expect(response.status).toBe(301);
     expect(response.headers.get('location')).toBe('/loja/produtos?a=1');
+  });
+});
+
+describe('favicon de ambiente (🚧)', () => {
+  const ENVIRONMENT_FILES = ['favicon-staging.svg', 'favicon-staging-64.png', 'apple-touch-icon-staging.png'];
+
+  test('em produção as variantes não existem, no site e no painel, e o favicon real segue intacto', async () => {
+    for (const prefix of ['', '/painel']) {
+      for (const file of ENVIRONMENT_FILES) {
+        expect((await fetchResponse({ path: `${prefix}/${file}` })).status).toBe(404);
+      }
+      expect(await (await fetchResponse({ path: `${prefix}/favicon.svg` })).text()).toBe(DEFAULT_ICON);
+    }
+  });
+
+  test('fora de produção o favicon puro continua o da empresa, sem selo', async () => {
+    expect(await (await fetchResponse({ path: '/favicon.svg', isEnvironmentMarked: true })).text()).toBe(DEFAULT_ICON);
+  });
+
+  test('fora de produção o SVG leva a marca da empresa no canto superior direito e o 🚧 no inferior esquerdo, dentro dos limites', async () => {
+    const png = await sharp({ create: { width: 32, height: 32, channels: 4, background: '#0d4a4c' } }).png().toBuffer();
+    const response = await fetchResponse({ path: '/favicon-staging.svg', tenantFavicon: { mime: 'image/png', bytes: png }, isEnvironmentMarked: true });
+    expect(response.headers.get('content-type')).toBe('image/svg+xml');
+    const svg = await response.text();
+    expect(svg).toContain('viewBox="0 0 192 192"');
+    expect(svg).toMatch(/<image href="data:image\/png;base64,[^"]+" x="42" y="0" width="150" height="150"/);
+    expect(svg).toContain('translate(4 70) scale(1.19)');
+  });
+
+  test('os PNGs saem no tamanho certo e o canto inferior esquerdo recebe o 🚧 enquanto o superior direito mostra a marca', async () => {
+    const png = await sharp({ create: { width: 32, height: 32, channels: 4, background: '#0d4a4c' } }).png().toBuffer();
+    for (const [file, size] of [['favicon-staging-64.png', 64], ['apple-touch-icon-staging.png', 180]] as const) {
+      for (const prefix of ['', '/painel']) {
+        const response = await fetchResponse({ path: `${prefix}/${file}`, tenantFavicon: { mime: 'image/png', bytes: png }, isEnvironmentMarked: true });
+        expect(response.headers.get('content-type')).toBe('image/png');
+        const raw = await sharp(Buffer.from(await response.arrayBuffer())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+        expect([raw.info.width, raw.info.height]).toEqual([size, size]);
+        const pixelAt = (x: number, y: number): number[] => Array.from(raw.data.subarray((y * size + x) * 4, (y * size + x) * 4 + 4));
+        expect(pixelAt(Math.round(size * 0.8), Math.round(size * 0.2))).toEqual([13, 74, 76, 255]);
+        expect(pixelAt(Math.round(size * 0.04), Math.round(size * 0.04))[3]).toBe(0);
+        expect(pixelAt(Math.round(size * 0.35), Math.round(size * 0.65))[3]).toBe(255);
+      }
+    }
+  });
+
+  test('sem favicon da empresa usa o padrão do produto como marca, e responde 304 ao mesmo ETag', async () => {
+    const first = await fetchResponse({ path: '/painel/favicon-staging.svg', isEnvironmentMarked: true });
+    expect(first.status).toBe(200);
+    const handler = createStaticHandler({ repositoryRoot, isEnvironmentMarked: true });
+    const second = await handler(new Request('http://localhost/painel/favicon-staging.svg', { headers: { 'if-none-match': first.headers.get('etag') ?? '' } }));
+    expect(second?.status).toBe(304);
+  });
+});
+
+describe('indexação por buscadores', () => {
+  test('em produção o robots.txt libera tudo e aponta o sitemap do próprio host, e o HTML não leva noindex', async () => {
+    const robots = await fetchResponse({ path: '/robots.txt' });
+    expect(robots.headers.get('content-type')).toContain('text/plain');
+    expect(await robots.text()).toBe('User-agent: *\nAllow: /\nSitemap: https://localhost/sitemap.xml\n');
+    expect(await (await fetchResponse({ path: '/' })).text()).not.toContain('name="robots"');
+  });
+
+  test('com o site numa subpasta o sitemap do robots.txt segue a base, e o robots.txt fica na raiz', async () => {
+    expect(await (await fetchResponse({ path: '/robots.txt', siteBasePath: '/reservas' })).text()).toContain('Sitemap: https://localhost/reservas/sitemap.xml');
+  });
+
+  test('fora de produção o robots.txt bloqueia tudo e toda página do site leva noindex', async () => {
+    expect(await (await fetchResponse({ path: '/robots.txt', isEnvironmentMarked: true })).text()).toBe('User-agent: *\nDisallow: /\n');
+    for (const path of ['/', '/en/produtos', '/novidades/x']) {
+      expect(await (await fetchResponse({ path, isEnvironmentMarked: true })).text()).toContain('<meta name="robots" content="noindex, nofollow" />');
+    }
   });
 });

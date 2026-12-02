@@ -28,7 +28,7 @@ export type DemoOrdersResult = { readonly views: readonly AdvanceOrderView[] };
 
 export async function seedDemoOrders(params: { readonly database: Database; readonly tenantId: string; readonly staffId: string | undefined }): Promise<DemoOrdersResult> {
   const { database, tenantId } = params;
-  const dishes = (await new MenuItemsService(createReservadaCatalogModule(database)).list({ tenantId, onlyAvailable: true })).filter((dish) => dish.priceCents > 0);
+  const dishes = (await new MenuItemsService(createReservadaCatalogModule(database)).list({ tenantId, onlyAvailable: true })).filter((dish) => dish.priceCents > 0 && dish.minimumAge === null && dish.audience === 'everyone');
   if (dishes.length === 0) return { views: [] };
   const service = new AdvanceOrdersService(database, new RealtimeHub());
   const contactsRepository = new ContactsRepository();

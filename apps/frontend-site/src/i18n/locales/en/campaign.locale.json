@@ -1,0 +1,61 @@
+{
+  "offerLine": "from [[from]] to [[to]]",
+  "offer": {
+    "periodRange": "from {from} to {to}",
+    "periodUntil": "until {date}",
+    "periodFrom": "starting {date}",
+    "automatic": "discount applied at booking",
+    "withCoupon": "with your coupon, at booking"
+  },
+  "strip": {
+    "label": "Discount coupon",
+    "earn": "Get {percent}% off",
+    "onBooking": "{percent}% off your booking",
+    "until": "until {date}"
+  },
+  "coupon": {
+    "label": "Discount coupon",
+    "optional": "optional",
+    "checking": "Checking…",
+    "apply": "Apply",
+    "applied": "Coupon applied: {percent}% off. Our team confirms the final price.",
+    "launchOption": "Apply the {percent}% opening discount",
+    "launchHint": "We use the WhatsApp, e-mail and name you already filled in above.",
+    "launchMissing": "Fill in your WhatsApp and e-mail above to apply the discount.",
+    "launchApply": "Apply discount",
+    "launchApplying": "Applying…",
+    "launchApplied": "Opening discount applied: {percent}%. The team confirms the final amount.",
+    "launchRemove": "Remove discount",
+    "launchAlreadyRegistered": "You already asked for this discount: type the code sent to your e-mail in the field above.",
+    "launchAutomatic": "The {percent}% opening discount is already applied, no coupon needed.",
+    "alreadyUsed": "You have already used this discount on another booking."
+  },
+  "dialog": {
+    "percentBadge": "-{percent}%",
+    "automaticTitle": "{percent}% off, no coupon needed",
+    "automaticInfo": "The discount is applied to your booking automatically: just book on the site or on WhatsApp.",
+    "validUntil": "Valid until {date}.",
+    "outcomeCreated": "We also sent the coupon to your e-mail.",
+    "outcomeExisting": "This contact was already registered: the coupon was sent to the e-mail of the first request.",
+    "close": "Close",
+    "yourCoupon": "Your {percent}% off coupon",
+    "alreadyRequested": "You have already requested this coupon",
+    "copied": "Copied",
+    "copyCode": "Copy code",
+    "useCode": "Enter the code in your booking or quote request; our team confirms the final price.",
+    "done": "Done",
+    "name": "Name",
+    "whatsApp": "WhatsApp",
+    "email": "E-mail",
+    "consent": "I agree to receive the coupon and to have my data used only for this campaign and to contact me (LGPD, the Brazilian data protection law)",
+    "sending": "Sending…",
+    "submit": "Get my coupon"
+  },
+  "stay": {
+    "dates": "{from} → {to}",
+    "nights": "{nights, plural, one {# night} other {# nights}}",
+    "fullPrice": "Price without discount: {price}",
+    "fromPrefix": "from",
+    "save": "You save {amount}"
+  }
+}

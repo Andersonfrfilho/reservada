@@ -17,7 +17,9 @@ function formatDay(isoDate: string): string {
 function describeStay(view: ReservationView): string {
   const period = view.checkOut && view.checkOut !== view.checkIn ? `${formatDay(view.checkIn)} a ${formatDay(view.checkOut)}` : formatDay(view.checkIn);
   const place = view.packageName ? `${view.packageName} · ` : '';
-  return `${view.guestName} · ${place}${period} · ${view.guests} ${view.guests === 1 ? 'pessoa' : 'pessoas'}`;
+  const people = `${view.guests} ${view.guests === 1 ? 'pessoa' : 'pessoas'}`;
+  const addon = view.addons.length > 0 ? ` · Opcionais: ${view.addons.map((item) => item.label).join(', ')}` : '';
+  return `${view.guestName} · ${place}${period} · ${people}${addon}`;
 }
 
 export function buildReservationNotice(view: ReservationView): Parameters<NotifyStaff>[0] | undefined {
@@ -41,6 +43,17 @@ export function buildRescheduleNotice(event: RescheduledEvent): Omit<Parameters<
     category: STAFF_NOTIFICATION_CATEGORY.RESERVATION, title: `Hóspede trocou a data · ${after.code}`,
     message: `${after.guestName} · ${describePeriod(before)} → ${describePeriod(after)}`, link: PANEL_LINK.RESERVATION(after.code),
     dedupeKey: `reservation:rescheduled:${after.id}:${after.guestRescheduleCount}`,
+  };
+}
+
+const CHANNEL_NOUN = { email: 'e-mail', whatsapp: 'mensagem de WhatsApp' } as const;
+
+// The retries ran out: the team sees it in the bell and resends from Notificações → Envios.
+export function buildDeliveryExhaustedNotice(event: { readonly tenantId: string; readonly deliveryId: string; readonly channel: string }): Parameters<NotifyStaff>[0] {
+  const noun = event.channel in CHANNEL_NOUN ? CHANNEL_NOUN[event.channel as keyof typeof CHANNEL_NOUN] : 'mensagem';
+  return {
+    tenantId: event.tenantId, category: STAFF_NOTIFICATION_CATEGORY.DELIVERY, title: `Não foi possível enviar um ${noun}`,
+    message: 'As tentativas automáticas acabaram. Abra Envios para ver o motivo e reenviar.', link: PANEL_LINK.DELIVERY_HISTORY, dedupeKey: `delivery:exhausted:${event.deliveryId}`,
   };
 }
 

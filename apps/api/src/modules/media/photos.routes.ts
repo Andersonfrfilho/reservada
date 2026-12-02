@@ -8,7 +8,7 @@ import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 
 import { parseImageEdit } from './imageEdit.schema';
-import { isPhotoKind, type PhotoKind, type SitePhotosService } from './sitePhotos.service';
+import { PHOTO_KINDS, isPhotoKind, type PhotoKind, type SitePhotosService } from './sitePhotos.service';
 
 const TAG = 'Fotos do site';
 
@@ -27,7 +27,7 @@ export function buildPhotosRoutes({ sitePhotosService }: { readonly sitePhotosSe
     }),
     defineRoute({
       method: 'POST', path: '/v1/settings/photos/:kind', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, multipart: true,
-      summary: 'Enviar foto (kind: hero ou gallery)',
+      summary: 'Enviar foto (kind: hero, gallery ou restaurant)',
       handler: async (context) => {
         const kind = kindOf(context);
         const file = context.formData?.get('file');
@@ -63,8 +63,8 @@ export function buildPhotosRoutes({ sitePhotosService }: { readonly sitePhotosSe
       handler: async (context) => ({ data: await sitePhotosService.removeMany({ ...actorOf(context), kind: kindOf(context), mediaIds: context.body.ids }) }),
     }),
     defineRoute({
-      method: 'POST', path: '/v1/settings/photos/:kind/move', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Mover fotos para a outra área (abertura ou galeria)',
-      bodySchema: z.object({ ids: z.array(z.string().uuid()).min(1).max(50), to: z.enum(['hero', 'gallery']) }),
+      method: 'POST', path: '/v1/settings/photos/:kind/move', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Mover fotos para outra área (abertura, galeria ou restaurante)',
+      bodySchema: z.object({ ids: z.array(z.string().uuid()).min(1).max(50), to: z.enum(PHOTO_KINDS) }),
       handler: async (context) => ({ data: await sitePhotosService.move({ ...actorOf(context), kind: kindOf(context), to: context.body.to, mediaIds: context.body.ids }) }),
     }),
     defineRoute({

@@ -1,0 +1,85 @@
+{
+  "pricing": {
+    "forTheseDates": "Para essas datas",
+    "onRequest": "Sob consulta",
+    "entryOnly": "entrada só {weekdays}",
+    "from": "A partir de",
+    "finalConfirmed": "valor final confirmado pela equipe",
+    "stayOfNights": "Estadia de {nights} diárias",
+    "package": "Pacote",
+    "nightlyFrom": "Diária a partir de",
+    "weekendPackage": "Pacote fim de semana",
+    "soldAsWeekend": "vendida como pacote de fim de semana"
+  },
+  "results": {
+    "pickDates": "Escolha a data de entrada e a de saída.",
+    "noneFree": "Sem unidade livre nessas datas para esse grupo.",
+    "title": "Opções de hospedagem",
+    "summary": "{from} a {to} · {guests} · a equipe confirma as datas",
+    "missed": "{title} está ocupado ou não comporta o grupo. Veja as alternativas.",
+    "bookNow": "Reservar agora",
+    "requestQuote": "Pedir orçamento",
+    "details": "Detalhes"
+  },
+  "availability": {
+    "title": "Conheça nossa hospedagem – reserve sua data aqui",
+    "dates": "Datas",
+    "guests": "Hóspedes",
+    "viewOptions": "Ver opções",
+    "hintSteps": "Reserve aqui em poucos passos: a equipe confirma a data e o valor, e o status aparece na sua Área do hóspede.",
+    "hintNoPayment": "Pré-reserva sem pagamento: a equipe confirma a disponibilidade e o valor, e você acompanha o status na Área do hóspede.",
+    "terms": "Condições"
+  },
+  "events": {
+    "defaultEyebrow": "Eventos",
+    "defaultTitle": "Espaço para eventos",
+    "defaultCta": "Conheça a disponibilidade",
+    "defaultPackagesTitle": "Pacotes de evento",
+    "bookDate": "Reservar data",
+    "defaultHelp": "Reserve aqui em poucos passos — ou fale com a gente no WhatsApp."
+  },
+  "gallery": {
+    "photoOf": "Foto {number} de {name}",
+    "eyebrow": "Galeria",
+    "title": "Um pouquinho de {name}",
+    "openPhoto": "Abrir foto {number}"
+  },
+  "hero": {
+    "viewDates": "Ver datas e reservar",
+    "logoAlt": "Logotipo de {name}"
+  },
+  "extras": {
+    "paymentEyebrow": "Pagamento",
+    "paymentTitle": "Formas de pagamento",
+    "howToGetThere": "Como chegar",
+    "valuesEyebrow": "O que nos move",
+    "valuesTitle": "Cuidar do lugar e de quem vive nele"
+  },
+  "lodging": {
+    "eyebrow": "Hospedagem",
+    "heading": "{count, plural, =1 {{word} jeito de ficar} other {{word} jeitos de ficar}}",
+    "stayTimes": "Check-in {checkIn} · check-out {checkOut}",
+    "others": "Outras acomodações",
+    "countWord": {
+      "0": "Nenhum",
+      "1": "Um",
+      "2": "Dois",
+      "3": "Três",
+      "4": "Quatro",
+      "5": "Cinco",
+      "6": "Seis",
+      "7": "Sete",
+      "8": "Oito",
+      "9": "Nove",
+      "10": "Dez"
+    }
+  },
+  "restaurant": {
+    "title": "Restaurante",
+    "eyebrow": "Restaurante",
+    "openToVisitors": "Aberto a visitantes",
+    "bookTable": "Reservar mesa",
+    "photosAndDetails": "Fotos e detalhes",
+    "viewMenu": "Ver cardápio"
+  }
+}

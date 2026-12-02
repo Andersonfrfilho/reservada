@@ -1,0 +1,61 @@
+{
+  "offerLine": "de [[from]] por [[to]]",
+  "offer": {
+    "periodRange": "de {from} a {to}",
+    "periodUntil": "até {date}",
+    "periodFrom": "a partir de {date}",
+    "automatic": "desconto aplicado na reserva",
+    "withCoupon": "com o seu cupom, na reserva"
+  },
+  "strip": {
+    "label": "Cupom de desconto",
+    "earn": "Ganhe {percent}% de desconto",
+    "onBooking": "{percent}% de desconto na reserva",
+    "until": "até {date}"
+  },
+  "coupon": {
+    "label": "Cupom de desconto",
+    "optional": "opcional",
+    "checking": "Conferindo…",
+    "apply": "Aplicar",
+    "applied": "Cupom aplicado: {percent}% de desconto. A equipe confirma o valor final.",
+    "launchOption": "Aplicar {percent}% de inauguração",
+    "launchHint": "Usamos o WhatsApp, o e-mail e o nome que você já preencheu acima.",
+    "launchMissing": "Preencha o WhatsApp e o e-mail acima para aplicar o desconto.",
+    "launchApply": "Aplicar desconto",
+    "launchApplying": "Aplicando…",
+    "launchApplied": "Desconto de inauguração aplicado: {percent}%. A equipe confirma o valor final.",
+    "launchRemove": "Remover desconto",
+    "launchAlreadyRegistered": "Você já pediu este desconto: digite o código enviado para o seu e-mail no campo acima.",
+    "launchAutomatic": "O desconto de inauguração de {percent}% já está aplicado, sem cupom.",
+    "alreadyUsed": "Este desconto já foi usado por você em outra reserva."
+  },
+  "dialog": {
+    "percentBadge": "-{percent}%",
+    "automaticTitle": "{percent}% de desconto, sem cupom",
+    "automaticInfo": "O desconto já entra na sua reserva: é só reservar pelo site ou pelo WhatsApp.",
+    "validUntil": "Vale até {date}.",
+    "outcomeCreated": "Também enviamos o cupom para o seu e-mail.",
+    "outcomeExisting": "Este contato já estava cadastrado: o cupom foi enviado para o e-mail do primeiro pedido.",
+    "close": "Fechar",
+    "yourCoupon": "Seu cupom de {percent}% de desconto",
+    "alreadyRequested": "Você já pediu este cupom",
+    "copied": "Copiado",
+    "copyCode": "Copiar código",
+    "useCode": "Digite o código no pedido de reserva ou de orçamento; a equipe confirma o valor final.",
+    "done": "Concluir",
+    "name": "Nome",
+    "whatsApp": "WhatsApp",
+    "email": "E-mail",
+    "consent": "Aceito receber o cupom e que meus dados sejam usados só para esta campanha e para falar com você (LGPD)",
+    "sending": "Enviando…",
+    "submit": "Quero meu cupom"
+  },
+  "stay": {
+    "dates": "{from} → {to}",
+    "nights": "{nights, plural, one {# diária} other {# diárias}}",
+    "fullPrice": "Valor sem desconto: {price}",
+    "fromPrefix": "a partir de",
+    "save": "Você economiza {amount}"
+  }
+}

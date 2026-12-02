@@ -3,13 +3,13 @@
   "key": "mail.guest.prebooking-received",
   "file": "guest-prebooking-received.html",
   "label": "E-mail: pré-reserva recebida",
-  "description": "Enviado ao hóspede assim que o pedido chega.",
+  "description": "Enviado ao hóspede assim que o pedido chega, em qualquer canal (site, WhatsApp ou painel), com o botão para criar a conta ou acessar a área do hóspede.",
   "subject": "Recebemos seu pedido de reserva {{reservationCode}}",
   "variables": [
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -40,6 +40,62 @@
     "name": "priceFromText",
     "description": "Valor do pacote, quando cadastrado",
     "example": "a partir de R$ 450,00 por noite"
+   },
+   {
+    "name": "accountInviteText",
+    "description": "Convite sob o botão: criar a conta (ou entrar) e o que fica ligado a ela; vem no idioma do hóspede",
+    "example": "Crie sua conta com este e-mail e a reserva RES-2031 fica ligada a ela, junto de tudo o que você reservar depois."
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.guest.order-received",
+  "file": "guest-order-received.html",
+  "label": "E-mail: pedido antecipado recebido",
+  "description": "Enviado a quem faz um pedido antecipado e informou o e-mail, com o botão para criar a conta ou acessar a área do hóspede.",
+  "subject": "Recebemos seu pedido antecipado {{orderCode}}",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Reservada"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome de quem pediu",
+    "example": "Maria"
+   },
+   {
+    "name": "orderCode",
+    "description": "Código do pedido",
+    "example": "PED-1042"
+   },
+   {
+    "name": "orderDates",
+    "description": "Dia e hora do pedido",
+    "example": "sáb, 12/12/2026 às 12:30"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   },
+   {
+    "name": "orderItemsText",
+    "description": "Pratos pedidos, com as quantidades",
+    "example": "2x Galinhada · 1x Pudim"
+   },
+   {
+    "name": "orderTotalText",
+    "description": "Total do pedido (pago no local)",
+    "example": "R$ 120,00"
+   },
+   {
+    "name": "accountInviteText",
+    "description": "Convite sob o botão: criar a conta (ou entrar) e o que fica ligado a ela; vem no idioma do hóspede",
+    "example": "Crie sua conta com este e-mail e a reserva RES-2031 fica ligada a ela, junto de tudo o que você reservar depois."
    }
   ],
   "calendar": false,
@@ -55,7 +111,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -86,6 +142,21 @@
     "name": "priceFromText",
     "description": "Valor do pacote, quando cadastrado",
     "example": "a partir de R$ 450,00 por noite"
+   },
+   {
+    "name": "mealsOfferText",
+    "description": "Linha de oferta de refeições (texto de Robô → Textos), vazia se a empresa não tem cardápio",
+    "example": "Temos restaurante sob demanda para hóspedes. Veja o cardápio e escolha suas refeições para os dias da estadia: https://reservada.exemplo.com.br/cardapio — peça pela Área do hóspede ou responda aqui."
+   },
+   {
+    "name": "menuUrl",
+    "description": "Link do cardápio no site",
+    "example": "https://reservada.exemplo.com.br/cardapio"
+   },
+   {
+    "name": "guestAreaUrl",
+    "description": "Link da Área do hóspede no site",
+    "example": "https://reservada.exemplo.com.br/conta"
    }
   ],
   "calendar": true,
@@ -101,7 +172,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -147,7 +218,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -203,7 +274,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -249,7 +320,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -290,7 +361,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "reservationCode",
@@ -316,6 +387,87 @@
     "name": "guestName",
     "description": "Nome do hóspede",
     "example": "Maria da Silva"
+   },
+   {
+    "name": "addons",
+    "description": "Opcionais que o hóspede pediu, separados por vírgula (vazio quando não pediu nenhum)",
+    "example": "Pacote de comemoração"
+   },
+   {
+    "name": "guestPhone",
+    "description": "Telefone do hóspede",
+    "example": "(00) 90000-0000"
+   },
+   {
+    "name": "guestEmail",
+    "description": "E-mail do hóspede (vazio quando não informou)",
+    "example": "hospede@exemplo.com"
+   },
+   {
+    "name": "partyText",
+    "description": "Adultos, crianças com idade e bebês",
+    "example": "2 adultos · 1 criança (6 anos)"
+   },
+   {
+    "name": "estimateText",
+    "description": "Valor estimado com a opção e o cupom (vazio quando não há estimativa)",
+    "example": "R$ 2.100,00 · Casal"
+   },
+   {
+    "name": "channelLabel",
+    "description": "Canal do pedido (Site, WhatsApp)",
+    "example": "Site"
+   },
+   {
+    "name": "guestNotes",
+    "description": "Observação que o hóspede escreveu",
+    "example": "Chegamos depois das 18h"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.staff.new-visit",
+  "file": "staff-new-visit.html",
+  "label": "E-mail: pedido de visita (equipe)",
+  "description": "Enviado à equipe quando alguém pede para visitar o espaço de eventos.",
+  "subject": "Novo pedido de visita {{visitCode}}",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Reservada"
+   },
+   {
+    "name": "visitCode",
+    "description": "Código do pedido de visita",
+    "example": "VIS-AB234"
+   },
+   {
+    "name": "guestName",
+    "description": "Nome de quem pediu",
+    "example": "Maria da Silva"
+   },
+   {
+    "name": "eventDate",
+    "description": "Data desejada para o evento",
+    "example": "20/03/2027"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de convidados",
+    "example": "80"
+   },
+   {
+    "name": "occasionText",
+    "description": "Ocasião do evento",
+    "example": "Casamento"
+   },
+   {
+    "name": "visitWish",
+    "description": "Dia e horário preferidos para a visita",
+    "example": "05/12/2026 às 10:00"
    }
   ],
   "calendar": false,
@@ -331,7 +483,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "reservationCode",
@@ -377,7 +529,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "dayLabel",
@@ -418,7 +570,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "accessKind",
@@ -440,6 +592,58 @@
   "hasButton": false
  },
  {
+  "key": "mail.staff.guest-on-call",
+  "file": "staff-guest-on-call.html",
+  "label": "E-mail: hóspede pediu a equipe fora do horário (equipe)",
+  "description": "Enviado à equipe quando um hóspede hospedado pede uma pessoa fora do horário de atendimento e recebe o contato de plantão.",
+  "subject": "Urgente: hóspede pediu a equipe fora do horário ({{reservationCode}})",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Reservada"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva do hóspede",
+    "example": "RES-2031"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.staff.data-deletion-request",
+  "file": "staff-data-deletion-request.html",
+  "label": "E-mail: pedido de exclusão de dados (equipe)",
+  "description": "Enviado à equipe quando um hóspede pede a exclusão da conta e dos dados pela área do hóspede.",
+  "subject": "Pedido de exclusão de dados de um hóspede",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Reservada"
+   },
+   {
+    "name": "requestedAtText",
+    "description": "Quando o pedido foi feito",
+    "example": "27/11 às 15:30"
+   },
+   {
+    "name": "deadlineText",
+    "description": "Data limite para responder",
+    "example": "12/12"
+   },
+   {
+    "name": "deadlineDays",
+    "description": "Prazo em dias",
+    "example": "15"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
   "key": "mail.account.staff-password-reset",
   "file": "account-staff-password-reset.html",
   "label": "E-mail: recuperação de senha do painel",
@@ -449,7 +653,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "name",
@@ -475,7 +679,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -501,7 +705,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -518,6 +722,214 @@
   "hasButton": true
  },
  {
+  "key": "mail.guest.campaign-coupon",
+  "file": "guest-campaign-coupon.html",
+  "label": "E-mail: cupom de desconto",
+  "description": "Enviado a quem pediu o cupom pelo site, com o código e a validade.",
+  "subject": "Seu cupom de {{discountPercent}}% de desconto",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Reservada"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome de quem pediu (ou \"você\")",
+    "example": "Maria"
+   },
+   {
+    "name": "couponCode",
+    "description": "Código do cupom",
+    "example": "BEMVINDO20"
+   },
+   {
+    "name": "discountPercent",
+    "description": "Percentual de desconto",
+    "example": "20"
+   },
+   {
+    "name": "validUntilText",
+    "description": "Até quando vale o cupom",
+    "example": "Vale até 27/12/2026."
+   },
+   {
+    "name": "termsText",
+    "description": "Condições da campanha",
+    "example": "Não cumulativo com outras promoções."
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.account.guest-email-change-confirmation",
+  "file": "account-guest-email-change-confirmation.html",
+  "label": "E-mail: confirme seu novo e-mail",
+  "description": "Enviado ao NOVO endereço quando o hóspede pede para trocar o e-mail da conta.",
+  "subject": "Confirme seu novo e-mail",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Reservada"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "expiresText",
+    "description": "Validade do link",
+    "example": "24 horas"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.account.guest-email-changed",
+  "file": "account-guest-email-changed.html",
+  "label": "E-mail: seu e-mail foi alterado",
+  "description": "Enviado ao endereço ANTIGO depois que a troca de e-mail é confirmada.",
+  "subject": "Seu e-mail foi alterado",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Reservada"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "newEmailMasked",
+    "description": "E-mail novo, parcialmente oculto",
+    "example": "m***@g***.com"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.account.guest-phone-changed",
+  "file": "account-guest-phone-changed.html",
+  "label": "E-mail: seu telefone foi alterado",
+  "description": "Enviado ao e-mail da conta quando o telefone é trocado.",
+  "subject": "Seu telefone foi alterado",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Reservada"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.account.guest-password-changed",
+  "file": "account-guest-password-changed.html",
+  "label": "E-mail: sua senha foi alterada",
+  "description": "Enviado ao e-mail da conta quando a senha é trocada.",
+  "subject": "Sua senha foi alterada",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Reservada"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.account.guest-phone-verification-declined",
+  "file": "account-guest-phone-verification-declined.html",
+  "label": "E-mail: alguém negou a ativação do celular",
+  "description": "Enviado ao e-mail da conta quando o número dela é usado numa ativação e a pessoa responde 'não fui eu' ao robô.",
+  "subject": "Alguém usou o seu número numa ativação",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Reservada"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.account.staff-email-change-confirmation",
+  "file": "account-staff-email-change-confirmation.html",
+  "label": "E-mail: confirme seu novo e-mail do painel",
+  "description": "Enviado ao NOVO endereço quando alguém da equipe pede para trocar o e-mail do próprio acesso.",
+  "subject": "Confirme seu novo e-mail",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Reservada"
+   },
+   {
+    "name": "name",
+    "description": "Nome de quem pediu",
+    "example": "Ana"
+   },
+   {
+    "name": "expiresText",
+    "description": "Validade do link",
+    "example": "24 horas"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.account.staff-email-changed",
+  "file": "account-staff-email-changed.html",
+  "label": "E-mail: o e-mail do seu acesso foi alterado",
+  "description": "Enviado ao endereço ANTIGO depois que a troca de e-mail do acesso é confirmada.",
+  "subject": "O e-mail do seu acesso foi alterado",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Reservada"
+   },
+   {
+    "name": "name",
+    "description": "Nome de quem trocou",
+    "example": "Ana"
+   },
+   {
+    "name": "newEmailMasked",
+    "description": "E-mail novo, parcialmente oculto",
+    "example": "a***@e***.com"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
   "key": "mail.guest.community-post-approved",
   "file": "community-post-approved.html",
   "label": "E-mail: post do hóspede aprovado",
@@ -527,7 +939,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -553,7 +965,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",

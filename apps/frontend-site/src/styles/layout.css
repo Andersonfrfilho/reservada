@@ -1,7 +1,7 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
 .site-shell .site-header {
   position: sticky; top: 0; z-index: 900; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 10px 16px; background: rgba(255, 248, 244, 0.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+  padding: 10px 16px; background: color-mix(in srgb, var(--cream, #fff8f4) 94%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
 }
 .site-shell .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--teal-deep); font-weight: 700; text-decoration: none; }
 .site-shell .brand img { height: 40px; width: auto; }
@@ -9,31 +9,33 @@
 .site-shell .site-header nav { display: flex; gap: 4px; }
 .site-shell .site-header nav a { padding: 8px 14px; border-radius: 999px; color: var(--ink); font-weight: 500; text-decoration: none; font-size: 0.95rem; }
 .site-shell .site-header nav a:hover { background: var(--teal-tint); }
-.site-shell .site-header nav a.active { background: var(--teal-deep); color: #fff; }
+.site-shell .site-header nav a.active { background: var(--teal-deep); color: var(--on-deep, #fff); }
 
 .site-shell .hero { position: relative; isolation: isolate; overflow: hidden; display: grid; align-items: end; min-height: 380px; padding: 56px 16px 110px; color: #fff; background: var(--teal-deep); }
 .site-shell .hero-compact { min-height: 240px; padding-bottom: 84px; }
 .site-shell .hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(8, 52, 54, 0.45) 0%, rgba(8, 52, 54, 0.88) 100%); }
 .site-shell .hero-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
 .site-shell .hero-content { width: 100%; max-width: 720px; margin: 0 auto; }
-.site-shell .eyebrow { margin-bottom: 10px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--peach); }
+.site-shell .eyebrow { margin-bottom: 10px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-text, var(--peach)); }
 .site-shell .hero h1 { margin-bottom: 10px; font-size: clamp(2rem, 8vw, 3.4rem); line-height: 1.04; letter-spacing: -0.02em; }
-.site-shell .hero-lead { margin: 0; max-width: 540px; font-size: clamp(1rem, 3.5vw, 1.2rem); color: var(--peach); }
+.site-shell .hero-lead { margin: 0; max-width: 540px; font-size: clamp(1rem, 3.5vw, 1.2rem); color: var(--accent-text, var(--peach)); }
 
 .site-shell .container { position: relative; z-index: 2; width: 100%; max-width: 720px; margin: -72px auto 0; padding: 0 16px 24px; }
-.site-shell .card { padding: 22px 18px; border-radius: 22px; background: #fff; box-shadow: var(--shadow); }
+.site-shell .card { padding: 22px 18px; border-radius: 22px; background: var(--surface, #fff); box-shadow: var(--shadow); }
 .site-shell .card h2 { margin-bottom: 8px; color: var(--teal-deep); font-size: 1.5rem; }
 .site-shell .state-card { text-align: center; }
 
-.site-shell .site-footer { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 26px 16px 30px; background: var(--teal-deep); color: #e3f2f2; font-size: 0.82rem; text-align: center; }
-.site-shell .site-footer a { color: #fff; font-weight: 600; text-underline-offset: 0.15em; }
+.site-shell .site-footer { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 26px 16px 30px; background: var(--teal-deep); color: var(--on-deep, #e3f2f2); font-size: 0.82rem; text-align: center; }
+.site-shell .site-footer a { color: var(--on-deep, #fff); font-weight: 600; text-underline-offset: 0.15em; }
 .site-shell .ada-mark { flex: none; width: 28px; height: 28px; object-fit: contain; }
 .site-shell .ada-lines { display: grid; margin: 0; line-height: 1.5; }
 
 .site-shell .cookie-banner {
   position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 1500; display: grid; gap: 12px; max-width: 760px; margin: 0 auto; padding: 16px 18px;
-  border-radius: 18px; background: #fff; box-shadow: 0 14px 44px rgba(13, 74, 76, 0.32); border: 1px solid var(--line);
+  border-radius: 18px; background: var(--surface, #fff); box-shadow: 0 14px 44px rgba(13, 74, 76, 0.32); border: 1px solid var(--line);
 }
+/* A modal dialog owns the screen: the consent banner waits until it closes instead of covering its buttons. */
+body:has([aria-modal="true"]) .site-shell .cookie-banner { display: none; }
 .site-shell .cookie-banner h2 { margin-bottom: 4px; font-size: 1.05rem; color: var(--teal-deep); }
 .site-shell .cookie-banner p { margin: 0; font-size: 0.88rem; color: var(--ink-soft); }
 .site-shell .cookie-actions { display: flex; gap: 10px; }

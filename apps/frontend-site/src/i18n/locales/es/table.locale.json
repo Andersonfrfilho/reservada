@@ -1,0 +1,72 @@
+{
+  "dialog": {
+    "stepTable": "Mesa",
+    "stepDishes": "Platos (opcional)",
+    "stepReview": "Revisar y confirmar",
+    "title": "Reservar mesa",
+    "close": "Cerrar",
+    "requestNote": "Es una solicitud de mesa: el equipo la confirma y tú la sigues en el Área del huésped. Aquí no se realiza ningún pago."
+  },
+  "dishes": {
+    "search": "Buscar plato",
+    "searchPlaceholder": "Ej.: risotto, vino, postre",
+    "categories": "Categorías de la carta",
+    "all": "Todos",
+    "yourOrder": "Tu pedido",
+    "itemCount": "{count, plural, one {# artículo} other {# artículos}}"
+  },
+  "footer": {
+    "continue": "Continuar",
+    "reviewOrder": "Revisar pedido",
+    "confirm": "Confirmar reserva",
+    "back": "Volver",
+    "dishes": "Platos",
+    "paidOnSite": "se paga en el lugar",
+    "skip": "Omitir",
+    "sending": "Enviando…"
+  },
+  "progress": {
+    "table": "Mesa",
+    "dishes": "Platos",
+    "review": "Revisar",
+    "label": "Etapas de la reserva"
+  },
+  "review": {
+    "table": "Mesa",
+    "change": "Cambiar",
+    "add": "Añadir",
+    "day": "Día",
+    "time": "Hora",
+    "people": "Personas",
+    "name": "Nombre",
+    "phone": "Teléfono",
+    "email": "Correo electrónico",
+    "cpf": "CPF (documento fiscal brasileño)",
+    "message": "Mensaje",
+    "dishes": "Platos",
+    "consent": "Acepto que mis datos se usen solo para tramitar este pedido (LGPD, ley brasileña de protección de datos)"
+  },
+  "success": {
+    "title": "Solicitud de mesa enviada",
+    "code": "Código",
+    "when": "{date} a las {time}, {party}.",
+    "teamConfirms": "El equipo confirma la mesa y el estado aparece en tu Área del huésped.",
+    "dishesPaid": "Tus platos (pedido {code}) se pagan en el lugar.",
+    "track": "Seguir en Mi cuenta",
+    "done": "Terminar"
+  },
+  "tableStep": {
+    "openingHours": "Horario: {hours}",
+    "day": "Día",
+    "time": "Hora",
+    "chooseDayFirst": "Elige primero el día.",
+    "noTimes": "No hay horarios libres ese día.",
+    "name": "Nombre",
+    "phone": "Teléfono",
+    "email": "Correo electrónico",
+    "emailHint": "opcional — para recibir la confirmación",
+    "cpfHint": "para seguir tu pedido (CPF es el documento fiscal brasileño)",
+    "message": "Mensaje",
+    "optional": "opcional"
+  }
+}

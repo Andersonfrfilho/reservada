@@ -1,0 +1,18 @@
+{
+  "documentTitle": "Carta — {siteName}",
+  "title": "Carta",
+  "photosLabel": "Fotos del restaurante",
+  "photoAlt": "Foto {number} del restaurante",
+  "searchLabel": "Buscar en la carta",
+  "searchPlaceholder": "Buscar un plato o bebida",
+  "sectionsLabel": "Secciones de la carta",
+  "notPublished": "La carta aún no se ha publicado.",
+  "noResults": "No se encontró ningún plato para “{query}”.",
+  "advanceOrder": "Hacer un pedido anticipado",
+  "stayingHere": "¿Te hospedas aquí? Pide tus comidas en el Área del huésped",
+  "accompanies": "Acompaña: {items}",
+  "onRequest": "A consultar",
+  "noticeDefaultButton": "Entendido",
+  "backToSite": "Volver a la web",
+  "back": "Volver"
+}

@@ -7,9 +7,10 @@ import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/a
 import type { Tenant } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ReservationDatesUnavailableError, ValidationError } from '@/shared/errors/AppError';
 import { canonicalPhoneSql, reservationPhoneOf } from '@/shared/text/formatters';
-import { addDaysToIso, readLocalClock } from '@/shared/time/dates';
+import { addDaysToIso, formatIsoDateBr, readLocalClock } from '@/shared/time/dates';
 
 import { CHANGE_ORIGIN, diffReservationRows, type ReservationChange } from './reservationChanges';
+import { preparePackageBooking } from './reservationPackageRules';
 import { RescheduleLimitReachedError, RescheduleNotAllowedError, RescheduleTooLateError } from './reservationReschedule.errors';
 import { evaluateReschedule, type RescheduleSettings, type RescheduleState } from './reservationReschedule.rules';
 import type { ReservationRow } from './reservation.types';
@@ -125,6 +126,7 @@ export class ReservationRescheduleService {
   async validateNewSlot(params: { readonly tenant: Tenant; readonly row: ReservationRow; readonly slot: NewSlot }): Promise<void> {
     const today = readLocalClock({ now: this.now(), timezone: params.tenant.timezone }).date;
     this.assertNewSlot({ row: params.row, slot: params.slot, today, tenant: params.tenant });
+    await this.assertPackageRules({ row: params.row, slot: params.slot });
     const { row, slot } = params;
     if (row.kind !== 'lodging' || slot.checkOut === null || row.packageId === null) return;
     const busy = await this.listOccupiedRanges({ executor: this.database, row, from: slot.checkIn, to: slot.checkOut });
@@ -137,6 +139,7 @@ export class ReservationRescheduleService {
     const state = evaluateReschedule({ row: found, settings: settingsOf(tenant), today });
     if (!state.isAllowed) throw errorFor(state);
     this.assertNewSlot({ row: found, slot: params.slot, today, tenant });
+    await this.assertPackageRules({ row: found, slot: params.slot });
     const { before, after } = await this.applyChange({ rowId: found.id, tenant, slot: params.slot, actor: params.actor, today });
     const changes = diffReservationRows({ before, after });
     this.reservationsService.publish({ tenantId: tenant.id, reservationId: after.id });
@@ -159,6 +162,17 @@ export class ReservationRescheduleService {
     }
     if (checkOut === null || checkOut <= checkIn) throw new ValidationError('A saída precisa ser depois da entrada', { field: 'checkOut' });
     if (checkIn === row.checkIn && checkOut === row.checkOut) throw new ValidationError('Escolha datas diferentes das atuais', { field: 'checkIn' });
+  }
+
+  // The package rules (spec 006): allowed start day and fixed length. Shared spaces are guarded by the database on update.
+  private async assertPackageRules(params: { readonly row: ReservationRow; readonly slot: NewSlot }): Promise<void> {
+    const { row, slot } = params;
+    if (row.kind === 'restaurant' || row.packageId === null) return;
+    const prepared = await preparePackageBooking({
+      executor: this.database, tenantId: row.tenantId,
+      input: { kind: row.kind as 'lodging' | 'event', packageId: row.packageId, guestName: row.guestName, guestPhone: row.guestPhone, guestEmail: row.guestEmail, checkIn: slot.checkIn, checkOut: slot.checkOut, guests: row.guests, notes: row.notes },
+    });
+    if (prepared.checkOut !== slot.checkOut) throw new ValidationError(`Este pacote tem duração fixa: a saída fica em ${formatIsoDateBr(prepared.checkOut ?? slot.checkIn)}`, { field: 'checkOut' });
   }
 
   // One unit at a time: the advisory lock serializes two guests heading for the same dates, and the row lock stops a double click from using two changes.

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useSiteIdentity } from '../context/SiteContext';
+import { t } from '../i18n/messages';
 import { readMotionMs } from '../lib/motion';
 import { SocialIcon } from './SocialIcon';
 
@@ -10,7 +11,7 @@ const COPIED_TOAST_VISIBLE_MS = 1500;
 
 export function ShareButtons(): ReactNode {
   const { name, cityLabel } = useSiteIdentity();
-  const shareMessage = `Faça seu pedido de reserva em ${name}${cityLabel === '' ? '' : `, ${cityLabel}`}:`;
+  const shareMessage = cityLabel === '' ? t('site.share.messageWithoutCity', { name }) : t('site.share.message', { name, cityLabel });
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [isToastLeaving, setIsToastLeaving] = useState(false);
   const timers = useRef<number[]>([]);
@@ -41,16 +42,16 @@ export function ShareButtons(): ReactNode {
 
   return (
     <div className="footer-group">
-      <h2 className="footer-group-title">Compartilhe</h2>
+      <h2 className="footer-group-title">{t('site.share.title')}</h2>
       <ul className="footer-links">
         <li>
-          <a className="footer-link" href={whatsappUrl} target="_blank" rel="noreferrer" aria-label="Compartilhar no WhatsApp" data-tip="Compartilhar no WhatsApp">
+          <a className="footer-link" href={whatsappUrl} target="_blank" rel="noreferrer" aria-label={t('site.share.whatsapp')} data-tip={t('site.share.whatsapp')}>
             <SocialIcon network="whatsapp" />
             <span>WhatsApp</span>
           </a>
         </li>
         <li>
-          <a className="footer-link" href={facebookUrl} target="_blank" rel="noreferrer" aria-label="Compartilhar no Facebook" data-tip="Compartilhar no Facebook">
+          <a className="footer-link" href={facebookUrl} target="_blank" rel="noreferrer" aria-label={t('site.share.facebook')} data-tip={t('site.share.facebook')}>
             <SocialIcon network="facebook" />
             <span>Facebook</span>
           </a>
@@ -67,14 +68,14 @@ export function ShareButtons(): ReactNode {
                 <path d="M15.5 5.5v-.5a2 2 0 0 0-2-2H6a2.5 2.5 0 0 0-2.5 2.5v7.5a2 2 0 0 0 2 2H6" fill="none" stroke="currentColor" strokeWidth="2" />
               </svg>
             )}
-            <span>Copiar link</span>
+            <span>{t('site.share.copyLink')}</span>
           </button>
         </li>
       </ul>
       <p className="share-feedback" role="status">
-        {copyState === 'failed' && 'Não foi possível copiar. Copie o endereço pelo navegador.'}
+        {copyState === 'failed' && t('site.share.copyFailed')}
       </p>
-      {copyState === 'copied' && <div className={isToastLeaving ? 'toast is-leaving' : 'toast'} role="status">Link copiado!</div>}
+      {copyState === 'copied' && <div className={isToastLeaving ? 'toast is-leaving' : 'toast'} role="status">{t('site.share.copied')}</div>}
     </div>
   );
 }

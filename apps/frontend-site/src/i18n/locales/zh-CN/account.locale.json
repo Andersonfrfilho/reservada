@@ -1,0 +1,173 @@
+{
+  "auth": {
+    "ariaLabel": "账户入口",
+    "tabsLabel": "登录或注册账户",
+    "login": "登录",
+    "register": "注册账户"
+  },
+  "login": {
+    "identifierLabel": "邮箱或电话",
+    "identifierPlaceholder": "you@email.com 或 (00) 99999-9999",
+    "missingFields": "请填写邮箱或电话以及密码。",
+    "submitting": "正在登录…",
+    "forgot": "忘记密码"
+  },
+  "forgot": {
+    "title": "忘记密码",
+    "sent": "如果该邮箱对应有账户，我们已发送创建新密码的链接。请同时查看垃圾邮件文件夹。",
+    "lead": "请输入账户邮箱，我们会发送一个创建新密码的链接给您。",
+    "submit": "发送链接",
+    "noEmail": "账户没有绑定邮箱？请通过 WhatsApp 向我们的团队索取链接。"
+  },
+  "setup": {
+    "title": "创建您的密码",
+    "lead": "您的账户已存在。请确认一次 CPF 并设置密码，之后即可仅用密码登录。",
+    "emailHint": "用于找回密码",
+    "submit": "创建密码并登录"
+  },
+  "register": {
+    "cpfHint": "用于识别您的预订",
+    "submit": "注册账户",
+    "submitting": "正在创建账户…"
+  },
+  "password": {
+    "show": "显示密码",
+    "hide": "隐藏密码"
+  },
+  "reservations": {
+    "loading": "正在加载您的预订…",
+    "empty": "您还没有预订申请。",
+    "makeRequest": "提交预订申请",
+    "kind": {
+      "lodging": "住宿",
+      "event": "活动",
+      "restaurant": "餐厅订位"
+    },
+    "at": "{time}",
+    "until": "至 {date}"
+  },
+  "page": {
+    "title": "我的账户 — {siteName}",
+    "backToSite": "返回 {siteName} 网站",
+    "logout": "退出登录",
+    "checkingSession": "正在验证您的登录状态…",
+    "logoAlt": "{siteName} 标志",
+    "guestArea": "住客专区",
+    "claimWaitingLogin": "请登录或注册账户，查看您通过 WhatsApp 提交的预订。",
+    "claiming": "正在将预订关联到您的账户…",
+    "hello": "您好，",
+    "pendingActivation": "您的账户尚未激活",
+    "claimDone": "预订 {code} 已关联到您的账户。"
+  },
+  "claim": {
+    "invalidLink": "此链接已失效（已被使用或已过期），请通过 WhatsApp 联系我们。",
+    "alreadyLinked": "此预订已关联到其他账户。",
+    "failed": "暂时无法关联预订，请稍后重新打开 WhatsApp 中的链接。"
+  },
+  "tabs": {
+    "label": "我的账户",
+    "bookings": "预订",
+    "profile": "个人资料",
+    "stories": "我的故事",
+    "storiesLoading": "加载中…",
+    "yourData": "您的资料",
+    "cpfLine": "CPF {cpf}"
+  },
+  "confirmEmail": {
+    "docTitle": "确认邮箱 — {siteName}",
+    "heading": "确认邮箱",
+    "working": "正在确认…",
+    "done": "邮箱已确认，谢谢！",
+    "goToAccount": "前往我的账户"
+  },
+  "confirmEmailChange": {
+    "docTitle": "确认新邮箱 — {siteName}",
+    "heading": "确认新邮箱",
+    "invalidLink": "此链接已失效，请在您的账户中重新申请。",
+    "done": "邮箱已更改。如有提示，请使用新邮箱重新登录。"
+  },
+  "reset": {
+    "docTitle": "新密码 — {siteName}",
+    "heading": "创建新密码",
+    "repeat": "再次输入密码",
+    "mismatch": "两次输入的密码必须一致。",
+    "done": "密码已更改，请使用新密码登录。",
+    "save": "保存新密码"
+  },
+  "activation": {
+    "emailSent": "我们已向您的邮箱发送了链接。如未找到，请查看垃圾邮件文件夹。",
+    "resent": "链接已重新发送。",
+    "resend": "重新发送链接",
+    "mobile": "手机",
+    "success": "账户已激活：邮箱和手机均已确认。",
+    "title": "激活您的账户",
+    "progressLabel": "已完成 {done}/2 步",
+    "progress": "{done}/2",
+    "required": "如需更改日期、同行人或点餐，请先完成这两步确认。"
+  },
+  "changeEmail": {
+    "notConfirmed": "未确认",
+    "newEmail": "新邮箱",
+    "newEmailHint": "我们会向其发送链接",
+    "success": "我们已向新邮箱发送链接，您打开链接后邮箱才会更改。",
+    "submit": "发送确认链接"
+  },
+  "changePassword": {
+    "title": "密码",
+    "success": "密码已更改，其他设备已退出登录。",
+    "submit": "修改密码"
+  },
+  "changePhone": {
+    "verified": "已验证",
+    "notVerified": "未验证",
+    "newPhone": "新手机号",
+    "cpfHint": "用于确认是您本人",
+    "success": "电话已保存，还需要确认该号码属于您。",
+    "submit": "保存电话"
+  },
+  "offers": {
+    "title": "个性化优惠",
+    "label": "我愿意接收个性化优惠",
+    "hint": "我们会根据您填写的可选信息推荐附加项目和优惠。您可以随时取消勾选，推荐将不再显示。"
+  },
+  "phoneVerification": {
+    "region": "确认电话",
+    "verified": "电话已验证。",
+    "confirmThat": "请确认号码 {phone} 属于您。",
+    "preparing": "正在准备…",
+    "viaWhatsapp": "通过 WhatsApp 确认",
+    "sendMessage": "请在 WhatsApp 中发送预设的消息，此页面会自动更新。",
+    "codeLabel": "收到的验证码",
+    "confirmCode": "确认验证码"
+  },
+  "profileName": {
+    "title": "您的姓名",
+    "success": "姓名已更新。",
+    "submit": "保存姓名"
+  },
+  "countdown": {
+    "days": "还有 {days} 天",
+    "tomorrow": "还有 1 天：就是明天",
+    "today": "就是今天",
+    "inProgress": "入住进行中"
+  },
+  "calendar": {
+    "stay": "住宿",
+    "description": "{guests} 位客人。预订号 {code}。",
+    "reminder": "您在 {siteName} 的住宿将于明天开始"
+  },
+  "reschedule": {
+    "unknownDifference": "最终价格由我们的团队确认",
+    "sameDifference": "参考价格相同",
+    "moreDifference": "多 {amount}（参考价格）",
+    "lessDifference": "少 {amount}（参考价格）",
+    "usage": "已使用 {used}/{maximum} 次更改",
+    "deadlineSameDay": "最晚至入住当天",
+    "deadlineDays": "最晚至入住前 {days} 天",
+    "blockedNoChanges": "更改日期需由我们的团队处理，请联系我们。",
+    "blockedLimit": "此预订的更改次数已用完，请联系我们的团队。",
+    "blockedTooLateWithDate": "更改期限已过（截止至 {date}），请联系我们的团队。",
+    "blockedTooLate": "更改期限已过，请联系我们的团队。",
+    "blockedNotAllowed": "此预订无法在此更改日期，请联系我们的团队。"
+  }
+}

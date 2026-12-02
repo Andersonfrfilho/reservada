@@ -1,0 +1,48 @@
+{
+  "loadError": "Não foi possível carregar as novidades. Tente de novo.",
+  "content": {
+    "loading": "Carregando…",
+    "loadError": "Não foi possível carregar.",
+    "retry": "Tentar de novo",
+    "readingTime": "{minutes} min de leitura",
+    "byAuthor": "Por {author}",
+    "tagsLabel": "Filtrar por tag",
+    "notFound": "Post não encontrado.",
+    "postsEmpty": "Ainda não temos novidades por aqui. Volte em breve!"
+  },
+  "card": {
+    "read": "Ler novidade"
+  },
+  "list": {
+    "subject": "Assunto",
+    "all": "Todos",
+    "documentTitle": "{title} — {siteName}",
+    "backHome": "Voltar ao início",
+    "title": "Novidades",
+    "lead": "Notícias, avisos e dicas para aproveitar sua estadia."
+  },
+  "post": {
+    "tagsLabel": "Assuntos desta novidade",
+    "tags": "Assuntos",
+    "allNews": "Todas as novidades"
+  },
+  "pagination": {
+    "label": "Páginas",
+    "previousPage": "Página anterior",
+    "previous": "Anterior",
+    "pageNumber": "Página {number}",
+    "status": "Página {page} de {totalPages}",
+    "nextPage": "Próxima página",
+    "next": "Próxima"
+  },
+  "related": {
+    "title": "Posts relacionados"
+  },
+  "share": {
+    "title": "Compartilhe esta novidade",
+    "on": "Compartilhar no {network}",
+    "copyLink": "Copiar link",
+    "copied": "Link copiado!",
+    "copyFailed": "Não foi possível copiar. Copie o endereço pelo navegador."
+  }
+}

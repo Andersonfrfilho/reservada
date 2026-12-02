@@ -1,0 +1,53 @@
+{
+  "password": {
+    "strength": {
+      "empty": "Use at least {minimum} characters",
+      "missing": "{count, plural, one {# more character needed} other {# more characters needed}}",
+      "strong": "Strong password",
+      "medium": "Good. Mixing letters, numbers and symbols makes it stronger",
+      "weak": "Weak. Mix letters and numbers"
+    }
+  },
+  "validation": {
+    "emailShort": "Invalid email address.",
+    "chooseDate": "Please choose the date.",
+    "pastDate": "The date cannot be in the past.",
+    "endAfterStart": "The end date must be after the start date.",
+    "chooseEndDate": "Please choose the end date.",
+    "checkoutNotBefore": "Check-out must be on or after check-in.",
+    "chooseCheckout": "Please choose the check-out date.",
+    "choosePackage": "Please choose a package.",
+    "cnpj": "Please enter a valid CNPJ (Brazilian company tax ID).",
+    "legalName": "Please enter the company's legal name.",
+    "cnpjInactive": "This CNPJ is not active with the Brazilian Federal Revenue.",
+    "acceptToSend": "You need to accept to send the request.",
+    "acceptToReceiveCoupon": "You need to accept to receive the coupon.",
+    "acceptDataUse": "You need to accept the use of your data to send the request.",
+    "chooseDay": "Please choose the day.",
+    "chooseTime": "Please choose the time."
+  },
+  "coupon": {
+    "name": "Enter your full name or leave it blank.",
+    "whatsapp": "Please enter your WhatsApp number with area code."
+  },
+  "visit": {
+    "eventDate": "Choose the date you have in mind.",
+    "dateTaken": "That date is already taken. Please choose another.",
+    "guests": "Please enter how many people.",
+    "occasionNote": "Tell us what the occasion is.",
+    "visitDate": "The visit must be today or later."
+  },
+  "occasion": {
+    "wedding": "Wedding",
+    "birthday": "Birthday",
+    "party": "Party",
+    "corporate": "Company get-together",
+    "other": "Other"
+  },
+  "companion": {
+    "name": "Please enter the name.",
+    "childAge": "Enter the child's age, from 0 to 17.",
+    "document": "Please enter the ID document (CPF or RG).",
+    "mobile": "Please enter a mobile number with area code."
+  }
+}

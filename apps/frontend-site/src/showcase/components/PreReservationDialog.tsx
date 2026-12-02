@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 
 import { useGuest } from '../../context/GuestContext';
+import { useIsUndecidedPackageAllowed } from '../../context/SiteContext';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useReservationForm } from '../../hooks/useReservationForm';
 import { normalizePersonName } from '../../lib/brazilianDocuments';
@@ -9,12 +10,27 @@ import { isValidCpf, maskCpf } from '../../lib/cpf';
 import { focusNext } from '../../lib/focusNext';
 import { maskPhone } from '../../lib/phoneMask';
 import type { BookingRequest } from '../BookingContext';
+import { canAskAboutPet, hasAutomaticProfiles, quoteProfile } from '../../../../api/src/shared/booking/packageBookingRules';
+import { formatBrl } from '../buildOffers';
+import { useStayCalendar } from '../hooks/useStayCalendar';
 import { crossesBlockedDays } from '../bookedNights';
 import { useBookedDays } from '../hooks/useBookedDays';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { useShowcase } from '../ShowcaseContext';
+import { t } from '../../i18n/messages';
 import { parseIso, toIso } from '../stayDates';
-import { CompanionsEditor } from './CompanionsEditor';
+import { buildStartRule } from '../packageCalendar';
+import { useCampaign } from '../../campaign/CampaignContext';
+import { CouponField } from '../../campaign/CouponField';
+import { CompanionsAccordion } from './CompanionsAccordion';
+import { DraftRestoredNote } from './DraftRestoredNote';
+import { CribSwitch } from './CribSwitch';
+import { AddonFields } from './AddonFields';
+import { WelcomeFields } from './WelcomeFields';
+import { PartyOffersOptIn } from './PartyOffersOptIn';
+import { PartyFields } from './PartyFields';
+import { babiesOf, initialPartyOf } from '../../lib/party';
+import { PackageBookingSummary } from './PackageBookingSummary';
 import { CompanyBookingFields } from './CompanyBookingFields';
 import { DateRangePicker } from './DateRangePicker';
 import { Icon } from './Icon';
@@ -22,10 +38,10 @@ import { SelectMenu, type SelectOption } from './SelectMenu';
 import { PortalField } from './PortalField';
 import { PreReservationSuccess } from './PreReservationSuccess';
 import { WhatsAppAlt } from './WhatsAppAlt';
+import { PrivacyPolicyNote } from '../../legal/PrivacyPolicyNote';
+import { Price } from './Price';
 
 const PHONE_FULL_LENGTH = 11;
-
-type Stage = 'details' | 'companions';
 
 type PreReservationDialogProps = { readonly request: BookingRequest; readonly onClose: () => void };
 
@@ -33,34 +49,55 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   const dialogRef = useRef<HTMLDivElement>(null);
   const showcase = useShowcase();
   const { guest } = useGuest();
+  const requested = showcase.status === 'ready' ? showcase.offers.all.find((offer) => offer.id === request.packageId) : undefined;
   const form = useReservationForm({
     kind: request.kind, packageId: request.packageId ?? '', checkIn: request.checkIn ?? '', checkOut: request.checkOut ?? '',
-    guests: String(request.guests ?? 2),
-  });
+    party: initialPartyOf(request),
+    priceOptionKey: requested?.details?.pricing.mode === 'profile' ? requested.details.pricing.profiles[0]?.key ?? '' : '',
+  }, `booking:${request.kind}:${request.packageId ?? ''}`);
   const { values, errors } = form;
-  const [stage, setStage] = useState<Stage>('details');
-  const [nextCompanionKey, setNextCompanionKey] = useState(1);
-  const guestCount = Number(values.guests);
-  const hasRoomForCompanions = Number.isInteger(guestCount) && guestCount > 1;
+  const [couponPercent, setCouponPercent] = useState<number | undefined>(undefined);
+  const campaign = useCampaign();
+  // Nothing typed and the open campaign is automatic: the server applies it, so the estimate already shows it.
+  const appliedPercent = values.couponCode !== '' ? couponPercent : campaign?.isAutomatic === true && !campaign.capturesLeads ? campaign.discountPercent : undefined;
   const range = { checkIn: parseIso(values.checkIn), checkOut: parseIso(values.checkOut) };
   const lodgingOffers = showcase.status === 'ready' ? showcase.offers.lodging : [];
   const eventOffers = showcase.status === 'ready' ? showcase.offers.event : [];
   const offers = [...lodgingOffers, ...eventOffers];
+  const isUndecidedAllowed = useIsUndecidedPackageAllowed();
   const packageOptions: readonly SelectOption[] = [
-    { id: '', label: 'Ainda não sei' },
-    ...lodgingOffers.map((offer) => ({ id: offer.id, label: offer.title, group: 'Hospedagem' })),
-    ...eventOffers.map((offer) => ({ id: offer.id, label: offer.title, group: 'Eventos' })),
+    ...(isUndecidedAllowed ? [{ id: '', label: t('reservation.preReservation.notSure') }] : values.packageId === '' ? [{ id: '', label: t('reservation.preReservation.choosePackage') }] : []),
+    ...lodgingOffers.map((offer) => ({ id: offer.id, label: offer.title, group: t('reservation.preReservation.groupLodging') })),
+    ...eventOffers.map((offer) => ({ id: offer.id, label: offer.title, group: t('reservation.preReservation.groupEvents') })),
   ];
   const selected = offers.find((offer) => offer.id === values.packageId);
   const blockedDays = useBookedDays(values.packageId === '' ? undefined : values.packageId);
+  const stayCalendar = useStayCalendar();
+  const startRule = buildStartRule({ offer: selected, blocked: blockedDays, calendar: stayCalendar });
+  form.setPartyLimits({ minimum: selected?.details?.booking.allowsSmallerParty === true ? undefined : selected?.details?.booking.minGuests ?? undefined, maximum: selected?.details?.booking.maxGuests ?? (selected !== undefined && selected.capacity > 0 ? selected.capacity : undefined) });
+  const pricing = selected?.details?.pricing;
+  form.setPricing(pricing);
+  const isAutomatic = pricing !== undefined && hasAutomaticProfiles(pricing);
+  const party = { adults: form.partyState.party.adults, children: form.partyState.party.children };
+  const automaticQuote = isAutomatic ? quoteProfile({ pricing, party: { ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }, translate: t }) : undefined;
+  const automaticProfile = automaticQuote?.profile;
+  const profiles = pricing?.mode === 'profile' && !isAutomatic ? pricing.profiles : [];
   const { setField } = form;
   const isEvent = values.kind === 'event';
+  const isInclusive = isEvent || selected?.holdsCheckoutDay === true;
+  // Dates that no longer fit the chosen package (held days, a start day it does not take) are cleared; a fixed length moves the end.
   useEffect(() => {
     const { checkIn, checkOut } = range;
-    if (checkIn === undefined || !crossesBlockedDays({ checkIn, checkOut, blocked: blockedDays, isInclusive: isEvent })) return;
-    setField('checkIn', '');
-    setField('checkOut', '');
-  }, [blockedDays, range, isEvent, setField]);
+    if (checkIn === undefined) return;
+    const isRefused = crossesBlockedDays({ checkIn, checkOut, blocked: blockedDays, isInclusive }) || (startRule !== undefined && !startRule.isAllowed(checkIn));
+    if (isRefused) {
+      setField('checkIn', '');
+      setField('checkOut', '');
+      return;
+    }
+    const fixedEnd = startRule?.endFor?.(checkIn);
+    if (startRule?.endFor !== undefined && toIso(fixedEnd ?? checkIn) !== (checkOut === undefined ? toIso(checkIn) : toIso(checkOut))) setField('checkOut', fixedEnd === undefined ? '' : toIso(fixedEnd));
+  }, [blockedDays, range, isInclusive, startRule, setField]);
   const handleEscape = useCallback(() => onClose(), [onClose]);
   useFocusTrap(dialogRef, handleEscape);
   useScrollLock(true);
@@ -73,6 +110,8 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
     form.setField('packageId', packageId);
     const offer = offers.find((candidate) => candidate.id === packageId);
     if (offer?.packageCategory !== undefined) form.setField('kind', offer.packageCategory);
+    const firstProfile = offer?.details?.pricing.mode === 'profile' ? offer.details.pricing.profiles[0]?.key : undefined;
+    form.setField('priceOptionKey', firstProfile ?? '');
   }
 
   function handlePhoneChange(raw: string): void {
@@ -89,26 +128,16 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (stage === 'details' && hasRoomForCompanions) {
-      if (form.validateDetails()) setStage('companions');
-      return;
-    }
-    const outcome = await form.submit();
-    if (outcome === 'companions' || outcome === 'details') setStage(outcome);
+    await form.submit();
   }
 
-  function handleCompanionsChange(drafts: Parameters<typeof form.setCompanions>[0]): void {
-    setNextCompanionKey((current) => current + 1);
-    form.setCompanions(drafts);
-  }
-
-  const title = values.kind === 'event' ? 'Reservar data do evento' : 'Reservar';
+  const title = t(values.kind === 'event' ? 'reservation.preReservation.titleEvent' : 'reservation.preReservation.title');
   return (
     <div className="checkout-scrim" onClick={handleScrimClick}>
       <div className="checkout portal-dialog" role="dialog" aria-modal="true" aria-labelledby="portalDialogTitle" ref={dialogRef} tabIndex={-1}>
         <header className="checkout-head">
           <h2 id="portalDialogTitle">{title}</h2>
-          <button type="button" className="icon-button" aria-label="Fechar" onClick={onClose}><Icon name="x" /></button>
+          <button type="button" className="icon-button" aria-label={t('reservation.common.close')} onClick={onClose}><Icon name="x" /></button>
         </header>
         <div className="checkout-body">
           <div className="checkout-stage">
@@ -116,66 +145,73 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
               <PreReservationSuccess code={form.confirmationCode} title={selected?.title} onClose={onClose} />
             ) : (
               <>
-                <h3 className="step-title" tabIndex={-1}>{selected?.title ?? 'Pedido de reserva'}</h3>
+                <h3 className="step-title" tabIndex={-1}>{selected?.title ?? t('reservation.preReservation.fallbackTitle')}</h3>
                 <p className="portal-note">
                   <Icon name="calendar" />
-                  <span>É um pedido de pré-reserva: a equipe confirma a data e o valor, e o status aparece na sua Área do hóspede. Nenhum pagamento é feito aqui.</span>
+                  <span>{t('reservation.preReservation.intro')}</span>
                 </p>
                 <form className="guest-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
-                  {stage === 'details' ? (
-                  <>
-                  <PortalField id="portalPackage" label="Pacote" icon="home" error={undefined}>
-                    <SelectMenu id="portalPackage" label="Pacote" value={values.packageId} options={packageOptions} onChange={handlePackageChange} />
+                  <DraftRestoredNote draft={form.draft} />
+                  <PortalField id="portalPackage" label={t('reservation.preReservation.package')} icon="home" error={errors.packageId}>
+                    <SelectMenu id="portalPackage" label={t('reservation.preReservation.package')} value={values.packageId} options={packageOptions} onChange={handlePackageChange} />
                   </PortalField>
                   <div className="form-field">
-                    <DateRangePicker id="portalDates" label={values.kind === 'event' ? 'Data do evento' : 'Datas'} range={range} isCheckOutOptional={values.kind === 'event'} blockedDays={blockedDays} isCompact
+                    <DateRangePicker id="portalDates" label={t(values.kind === 'event' ? 'reservation.preReservation.eventDate' : 'reservation.common.dates')} range={range} isCheckOutOptional={values.kind === 'event'} blockedDays={blockedDays} isCompact startRule={startRule}
                       onChange={(next) => { form.setField('checkIn', next.checkIn === undefined ? '' : toIso(next.checkIn)); form.setField('checkOut', next.checkOut === undefined ? '' : toIso(next.checkOut)); }} />
                     <span className="field-error" id="checkInError" role="alert">{errors.checkIn ?? ''}</span>
                     <span className="field-error" id="checkOutError" role="alert">{errors.checkOut ?? ''}</span>
                   </div>
-                  <PortalField id="guests" label="Pessoas" icon="users" error={errors.guests}>
-                    <input id="guests" type="number" inputMode="numeric" min={1} value={values.guests} aria-invalid={errors.guests !== undefined} aria-describedby="guestsError" onChange={(event) => form.setField('guests', event.target.value)} />
-                  </PortalField>
-                  <PortalField id="guestName" label="Nome" icon="user" error={errors.guestName}>
+                  {profiles.length > 0 && (
+                    <PortalField id="portalPriceOption" label={t('reservation.preReservation.option')} icon="heart" error={undefined}>
+                      <SelectMenu id="portalPriceOption" label={t('reservation.preReservation.option')} value={values.priceOptionKey} options={profiles.map((profile) => ({ id: profile.key, label: `${profile.label} · ${formatBrl(profile.priceCents)}` }))} onChange={(key) => form.setField('priceOptionKey', key)} />
+                    </PortalField>
+                  )}
+                  <PartyFields idPrefix="res" party={form.partyState.party} errors={form.partyState.partyErrors} limits={{ minimum: selected?.details?.booking.allowsSmallerParty === true ? undefined : selected?.details?.booking.minGuests ?? undefined, maximum: selected?.details?.booking.maxGuests ?? (selected !== undefined && selected.capacity > 0 ? selected.capacity : undefined) }} onChange={form.partyState.setParty} />
+                  {isAutomatic && (
+                    <div className="profile-choice">
+                      {canAskAboutPet({ pricing, party }) && <CribSwitch id="resPet" label={t('reservation.preReservation.bringingPet')} isOn={values.hasPet} onChange={(isOn) => form.setField('hasPet', isOn)} />}
+                      <p className="portal-note" role="status"><Icon name={automaticProfile === undefined ? 'x-circle' : 'heart'} /><span>{automaticProfile === undefined ? t('stay.rules.profileNoMatch') : <>{t('reservation.preReservation.option')}: <strong>{automaticProfile.label}</strong> · <Price cents={automaticProfile.priceCents} /></>}</span></p>
+                    </div>
+                  )}
+                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={isAutomatic ? automaticProfile?.key ?? '' : values.priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} discountPercent={appliedPercent} />
+                  <CompanionsAccordion idPrefix="res" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={values.isCompany} months={form.partyState.party.months} onChange={form.partyState.setDrafts} onPickHistory={form.partyState.applyHistoryEntry} />
+                  <AddonFields idPrefix="res" welcome={form.partyState.welcome} onChange={form.partyState.setWelcome} category={values.kind} packageId={values.packageId} checkIn={values.checkIn} />
+                  <WelcomeFields idPrefix="res" welcome={form.partyState.welcome} errors={form.partyState.welcomeErrors} onChange={form.partyState.setWelcome} />
+                  <PortalField id="guestName" label={t('reservation.common.name')} icon="user" error={errors.guestName}>
                     <input id="guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} aria-describedby="guestNameError" onBlur={() => form.setField('guestName', normalizePersonName(values.guestName))} onChange={(event) => form.setField('guestName', event.target.value)} />
                   </PortalField>
-                  <PortalField id="guestPhone" label="Telefone" icon="phone" error={errors.guestPhone}>
+                  <PortalField id="guestPhone" label={t('reservation.common.phone')} icon="phone" error={errors.guestPhone}>
                     <input id="guestPhone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(00) 99999-9999" value={values.guestPhone} aria-invalid={errors.guestPhone !== undefined} aria-describedby="guestPhoneError" onChange={(event) => handlePhoneChange(event.target.value)} />
                   </PortalField>
                   {guest === undefined && (
-                    <PortalField id="guestCpf" label="CPF" icon="lock" hint="para você acompanhar a reserva" error={errors.guestCpf}>
+                    <PortalField id="guestCpf" label="CPF" icon="lock" hint={t('reservation.preReservation.cpfHint')} error={errors.guestCpf}>
                       <input id="guestCpf" inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={values.guestCpf} aria-invalid={errors.guestCpf !== undefined} aria-describedby="guestCpfError" onChange={(event) => handleCpfChange(event.target.value)} />
                     </PortalField>
                   )}
-                  <PortalField id="guestEmail" label="E-mail" icon="mail" hint="opcional" error={errors.guestEmail}>
+                  <PortalField id="guestEmail" label={t('reservation.common.email')} icon="mail" hint={t('reservation.common.optional')} error={errors.guestEmail}>
                     <input id="guestEmail" type="email" autoComplete="email" value={values.guestEmail} aria-invalid={errors.guestEmail !== undefined} aria-describedby="guestEmailError" onChange={(event) => form.setField('guestEmail', event.target.value)} />
                   </PortalField>
+                  <CouponField id="couponCode" value={values.couponCode} onChange={(code) => form.setField('couponCode', code)} onResolved={setCouponPercent} error={errors.couponCode}
+                    contact={{ name: values.guestName, phone: values.guestPhone, email: values.guestEmail, phoneFieldId: 'guestPhone', emailFieldId: 'guestEmail' }} />
                   <CompanyBookingFields form={form} />
-                  <PortalField id="notes" label="Mensagem" icon="message" hint="opcional" error={undefined}>
+                  <PortalField id="notes" label={t('reservation.common.message')} icon="message" hint={t('reservation.common.optional')} error={undefined}>
                     <textarea id="notes" rows={3} maxLength={1000} value={values.notes} onChange={(event) => form.setField('notes', event.target.value)} />
                   </PortalField>
+                  <PartyOffersOptIn idPrefix="res" partyState={form.partyState} kind={values.kind} packageId={values.packageId} checkIn={values.checkIn} checkOut={values.checkOut} onUseCoupon={(code) => form.setField('couponCode', code)} />
                   <div className="form-field consent-field">
                     <label htmlFor="acceptsPrivacy">
                       <input id="acceptsPrivacy" type="checkbox" checked={values.acceptsPrivacy} aria-invalid={errors.acceptsPrivacy !== undefined} aria-describedby="acceptsPrivacyError" onChange={(event) => form.setField('acceptsPrivacy', event.target.checked)} />
-                      <span>Aceito que meus dados sejam usados só para tratar este pedido (LGPD)</span>
+                      <span>{t('reservation.common.consent')}</span>
                     </label>
+                    <PrivacyPolicyNote />
                     <span className="field-error" id="acceptsPrivacyError" role="alert">{errors.acceptsPrivacy ?? ''}</span>
                   </div>
-                  </>
-                  ) : (
-                    <>
-                      <h4 className="step-subtitle" tabIndex={-1}>Quem vai com você?</h4>
-                      <p className="portal-note"><Icon name="users" /><span>Opcional: você já conta como uma das {guestCount} pessoas, então cabem até {guestCount - 1}. {values.isCompany ? 'Como a reserva é de uma empresa, cada pessoa precisa de documento e os adultos de celular.' : 'Se preferir, a equipe pergunta depois, ou você completa em Minha conta.'}</span></p>
-                      <CompanionsEditor drafts={form.companions} errors={form.companionErrors} maximum={guestCount - 1} isCompany={values.isCompany} nextKey={nextCompanionKey} onChange={handleCompanionsChange} />
-                    </>
-                  )}
                   {form.submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{form.submitError}</span></p>}
                   <div className="checkout-actions">
                     <WhatsAppAlt />
-                    {stage === 'companions' && <button type="button" className="btn btn-ghost" onClick={() => setStage('details')}><Icon name="arrow-left" /><span>Voltar</span></button>}
                     <button type="submit" className="btn btn-primary" aria-busy={form.isSubmitting} disabled={form.isSubmitting}>
-                      <Icon name={stage === 'details' && hasRoomForCompanions ? 'arrow-right' : 'check'} />
-                      <span>{form.isSubmitting ? 'Enviando…' : stage === 'details' && hasRoomForCompanions ? 'Continuar' : 'Enviar pedido'}</span>
+                      <Icon name="check" />
+                      <span>{t(form.isSubmitting ? 'reservation.common.sending' : 'reservation.common.sendRequest')}</span>
                     </button>
                   </div>
                 </form>

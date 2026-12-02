@@ -82,7 +82,7 @@ describe('menu entry: "Minha reserva"', () => {
     await book(chat, stay());
     const replies = await chat.text('oi');
     expect(bodiesOf(replies)).toContain('Vi que você tem uma reserva para 11–13 dez (Casa do Lago)');
-    expect(optionIdsOf(lastOf(replies))).toEqual(['my_reservation', 'lodging_packages', 'event_packages', 'restaurant_menu', 'advance_order', 'reservation_request', 'site_link', 'faq', 'human']);
+    expect(optionIdsOf(lastOf(replies))).toEqual(['my_reservation', 'lodging_packages', 'event_packages', 'restaurant_menu', 'advance_order', 'reservation_request', 'site_link', 'faq', 'human', 'language']);
     expect(lastOf(replies)?.options[0]?.title).toBe('🧳 Minha reserva');
     expect(optionIdsOf(lastOf(await chat.text('menu')))[0]).toBe('my_reservation');
   });
@@ -132,7 +132,7 @@ describe('summary of the reservation', () => {
     expect(summary).toContain('Entrada: sexta-feira, 11/12/2026');
     expect(summary).toContain('Saída: domingo, 13/12/2026');
     expect(summary).toContain('2 noites');
-    expect(summary).toContain('3 pessoas');
+    expect(summary).toContain('3 adultos');
     expect(summary).toContain('Acompanhantes informados: 0');
     expect(summary).toContain('Aguardando a confirmação da equipe');
     expect(summary).not.toContain(code);
@@ -338,6 +338,7 @@ describe('the other options', () => {
     await chat.tap(optionIdsOf(lastOf(items))[0] ?? '', 'list');
     await chat.tap('1');
     await chat.tap('finish');
+    await chat.tap('skip');
     const summary = await chat.tap('skip');
     expect(bodiesOf(summary)).toContain('*Resumo do pedido*');
     expect(bodiesOf(summary)).toContain('3 pessoas');

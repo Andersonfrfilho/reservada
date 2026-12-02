@@ -3,6 +3,7 @@ import { desc, eq } from 'drizzle-orm';
 
 import { database } from '@/infra/database/connection';
 import { emailOutbox } from '@/infra/database/schema';
+import { ENVIRONMENT_SUBJECT_PREFIX } from '@/modules/mail/mail.constant';
 
 export type CapturedMail = typeof emailOutbox.$inferSelect;
 
@@ -37,4 +38,9 @@ export function tokenOf(mail: CapturedMail): string {
 
 export async function clearOutbox(): Promise<void> {
   await database.delete(emailOutbox).where(eq(emailOutbox.toAddress, emailOutbox.toAddress));
+}
+
+// The test environment is not production, so every captured subject carries the environment prefix.
+export function markedSubject(subject: string): string {
+  return ENVIRONMENT_SUBJECT_PREFIX + subject;
 }

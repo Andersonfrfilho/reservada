@@ -3,7 +3,7 @@ import { and, count, desc, eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { z } from 'zod';
 
-import { EMAIL_MODE, type Environment } from '@/config/environment';
+import { EMAIL_MODE, resolveAppEnvironment, type Environment } from '@/config/environment';
 import type { Database } from '@/infra/database/connection';
 import { emailOutbox, reservations } from '@/infra/database/schema';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
@@ -15,9 +15,12 @@ import type { PackagesService } from '@/modules/catalog/packages.service';
 import { maskEmail } from '@/modules/security/securityAudit';
 
 import { LOGO_CONTENT_ID } from './mail.constant';
+import { findMailAddress } from './mailAddress';
 import { buildMailContact } from './mailLayout';
+import { toMailLocale } from './mailText';
 import { joinSitePath } from '@/modules/site/sitePath';
 import { MAIL_ASSET_KIND, buildMailAssetUrl, isValidMailAssetSignature, type MailAssetKind } from './mailAssets';
+import { isMarkedEnvironment } from './mailEnvironmentMark';
 import { TEMPLATE_PREVIEW_TTL_SECONDS, TemplatePreviewStore, renderTemplatePreview } from './mailTemplatePreview';
 import { buildReservationCalendar } from './reservationCalendar';
 
@@ -27,7 +30,7 @@ const listQuerySchema = z.object({ page: z.coerce.number().int().min(1).default(
 const SVG_MIME = 'image/svg+xml';
 const PREVIEW_TTL_SECONDS = 10 * 60;
 const TEMPLATE_PREVIEW_CONTENT_SECURITY_POLICY = "default-src 'none'; img-src 'self' data: https:; style-src 'unsafe-inline'; sandbox";
-const templatePreviewBodySchema = z.object({ key: z.string().min(1).max(120), subject: z.string().max(300).optional(), body: z.string().max(200_000) });
+const templatePreviewBodySchema = z.object({ key: z.string().min(1).max(120), subject: z.string().max(300).optional(), body: z.string().max(200_000), locale: z.string().max(10).optional() });
 const PREVIEW_CONTENT_SECURITY_POLICY = "default-src 'none'; img-src data: https:; style-src 'unsafe-inline'; sandbox";
 
 export type MailRoutesDependencies = {
@@ -128,8 +131,8 @@ export function buildMailRoutes(dependencies: MailRoutesDependencies): RouteDefi
         const mailSiteUrl = `${environment.PUBLIC_BASE_URL.replace(/\/$/, '')}${joinSitePath({ basePath: environment.SITE_BASE_PATH, path: '/' })}`;
         const logoUrl = logo ? buildMailAssetUrl({ secret, baseUrl: '', kind: MAIL_ASSET_KIND.LOGO, id: tenant.id, ttlSeconds: TEMPLATE_PREVIEW_TTL_SECONDS }) : undefined;
         const rendered = await renderTemplatePreview({
-          key: context.body.key, subject: context.body.subject ?? '', body: context.body.body, tenant: { name: tenant.name, primaryColor: tenant.siteSettings.theme?.primaryColor, contact: buildMailContact({ siteSettings: tenant.siteSettings, siteUrl: mailSiteUrl }) },
-          packageName: firstPackage?.name, logoUrl, buttonUrl: `${environment.PUBLIC_BASE_URL.replace(/\/$/, '')}/conta`,
+          key: context.body.key, locale: toMailLocale(context.body.locale), subject: context.body.subject ?? '', body: context.body.body, tenant: { name: tenant.name, primaryColor: tenant.siteSettings.theme?.primaryColor, contact: buildMailContact({ siteSettings: tenant.siteSettings, siteUrl: mailSiteUrl, address: await findMailAddress({ database, tenantId }) }) },
+          packageName: firstPackage?.name, logoUrl, buttonUrl: `${environment.PUBLIC_BASE_URL.replace(/\/$/, '')}/conta`, isEnvironmentMarked: isMarkedEnvironment(resolveAppEnvironment(environment)),
         });
         const previewId = previews.put(rendered.html);
         const url = buildMailAssetUrl({ secret, baseUrl: '', kind: MAIL_ASSET_KIND.TEMPLATE_PREVIEW, id: previewId, ttlSeconds: TEMPLATE_PREVIEW_TTL_SECONDS });

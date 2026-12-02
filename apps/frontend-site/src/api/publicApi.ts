@@ -1,7 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { resolveTenantSlug } from '../lib/tenant';
 import { request } from './request';
-import type { BookedRange, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData } from './types';
+import type { WelcomeBody } from '../lib/welcome';
+import type { GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData, VisitRequestBody, VisitRequestResult } from './types';
+
+import type { CompanionHistoryEntry } from '../../../api/src/shared/booking/companionHistory';
+import type { StayCalendar } from '../../../api/src/shared/booking/stayRules.types';
 
 const basePath = async (): Promise<string> => `/v1/public/${await resolveTenantSlug()}`;
 
@@ -12,11 +16,20 @@ export type PasswordResetBody = { token: string; password: string };
 
 export const publicApi = {
   fetchSite: (): Promise<SiteData> => basePath().then((base) => request<SiteData>(`${base}/site`)),
+  fetchCampaign: (): Promise<PublicCampaign | null> => basePath().then((base) => request<PublicCampaign | null>(`${base}/campaign`)),
+  requestCoupon: (body: CouponLeadBody): Promise<CouponGrant> =>
+    basePath().then((base) => request<CouponGrant>(`${base}/campaign/leads`, { method: 'POST', body })),
+  validateCoupon: (code: string): Promise<CouponCheck> =>
+    basePath().then((base) => request<CouponCheck>(`${base}/coupons/validate`, { method: 'POST', body: { code } })),
+  createAttribution: (body: Record<string, string | undefined>): Promise<{ readonly code: string }> =>
+    basePath().then((base) => request<{ code: string }>(`${base}/attributions`, { method: 'POST', body })),
   fetchShowcase: (): Promise<ShowcaseData> => basePath().then((base) => request<ShowcaseData>(`${base}/showcase`)),
   submitReservationRequest: (body: ReservationRequestBody): Promise<ReservationRequestResult> =>
     basePath().then((base) => request<ReservationRequestResult>(`${base}/reservation-requests`, { method: 'POST', body })),
   submitQuoteRequest: (body: QuoteRequestBody): Promise<ReservationRequestResult> =>
     basePath().then((base) => request<ReservationRequestResult>(`${base}/quote-requests`, { method: 'POST', body })),
+  submitVisitRequest: (body: VisitRequestBody): Promise<VisitRequestResult> =>
+    basePath().then((base) => request<VisitRequestResult>(`${base}/visit-requests`, { method: 'POST', body })),
   submitTableBooking: (body: TableBookingBody): Promise<SiteBookingResult> =>
     basePath().then((base) => request<SiteBookingResult>(`${base}/table-bookings`, { method: 'POST', body })),
   submitStayOrder: (body: StayOrderBody): Promise<SiteBookingResult> =>
@@ -27,6 +40,8 @@ export const publicApi = {
     basePath().then((base) => request<MenuSections>(`${base}/menu?date=${params.date}&time=${params.time}`)),
   fetchBookedRanges: (params: { readonly packageId: string; readonly from: string; readonly to: string }): Promise<{ readonly ranges: readonly BookedRange[] }> =>
     basePath().then((base) => request<{ ranges: readonly BookedRange[] }>(`${base}/packages/${encodeURIComponent(params.packageId)}/booked-dates?from=${params.from}&to=${params.to}`)),
+  fetchExchangeRates: (): Promise<unknown> => basePath().then((base) => request<unknown>(`${base}/exchange-rates`)),
+  fetchStayCalendar: (): Promise<StayCalendar> => basePath().then((base) => request<StayCalendar>(`${base}/stay-calendar`)),
   fetchOccupiedPackageIds: (params: { readonly from: string; readonly to: string }): Promise<{ readonly packageIds: readonly string[] }> =>
     basePath().then((base) => request<{ packageIds: readonly string[] }>(`${base}/occupied-packages?from=${params.from}&to=${params.to}`)),
   registerGuest: (body: RegisterGuestBody): Promise<GuestMe> =>
@@ -44,6 +59,20 @@ export const publicApi = {
   confirmGuestPasswordReset: (body: PasswordResetBody): Promise<void> =>
     basePath().then((base) => request<void>(`${base}/guests/password-reset/confirm`, { method: 'POST', body })),
   logoutGuest: (): Promise<void> => basePath().then((base) => request<void>(`${base}/guests/logout`, { method: 'POST' })),
+  updateGuestName: (name: string): Promise<GuestMe> =>
+    basePath().then((base) => request<GuestMe>(`${base}/guests/me`, { method: 'PATCH', body: { name } })),
+  changeGuestPassword: (body: { readonly currentPassword: string; readonly newPassword: string }): Promise<void> =>
+    basePath().then((base) => request<void>(`${base}/guests/me/password`, { method: 'POST', body })),
+  requestGuestEmailChange: (body: { readonly currentPassword: string; readonly newEmail: string }): Promise<void> =>
+    basePath().then((base) => request<void>(`${base}/guests/me/email/change`, { method: 'POST', body })),
+  confirmGuestEmailChange: (token: string): Promise<void> =>
+    basePath().then((base) => request<void>(`${base}/guests/email/change/confirm`, { method: 'POST', body: { token } })),
+  changeGuestPhone: (body: { readonly currentPassword: string; readonly phone: string; readonly cpf: string }): Promise<ChangePhoneResult> =>
+    basePath().then((base) => request<ChangePhoneResult>(`${base}/guests/me/phone`, { method: 'POST', body })),
+  startGuestPhoneVerification: (): Promise<PhoneVerificationStart> =>
+    basePath().then((base) => request<PhoneVerificationStart>(`${base}/guests/me/phone/verification`, { method: 'POST' })),
+  verifyGuestPhone: (code: string): Promise<void> =>
+    basePath().then((base) => request<void>(`${base}/guests/me/phone/verify`, { method: 'POST', body: { code } })),
   fetchGuest: (): Promise<GuestMe> => basePath().then((base) => request<GuestMe>(`${base}/guests/me`)),
   claimReservation: (token: string): Promise<{ code: string }> =>
     basePath().then((base) => request<{ code: string }>(`${base}/guests/me/reservations/claim`, { method: 'POST', body: { token } })),
@@ -55,10 +84,28 @@ export const publicApi = {
     basePath().then((base) => request<RescheduleResult>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/reschedule`, { method: 'POST', body })),
   lookupCompany: (cnpj: string): Promise<CompanyLookup> =>
     basePath().then((base) => request<CompanyLookup>(`${base}/company-lookup/${encodeURIComponent(cnpj)}`)),
+  previewSuggestions: (body: SuggestionPreviewBody): Promise<GuestSuggestion[]> =>
+    basePath().then((base) => request<GuestSuggestion[]>(`${base}/suggestions/preview`, { method: 'POST', body })),
+  fetchReservationSuggestions: (code: string): Promise<GuestSuggestion[]> =>
+    basePath().then((base) => request<GuestSuggestion[]>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/suggestions`)),
+  setOffersConsent: (isAccepted: boolean): Promise<GuestMe> =>
+    basePath().then((base) => request<GuestMe>(`${base}/guests/me/offers-consent`, { method: 'PUT', body: { isAccepted } })),
+  fetchGuestWelcome: (code: string): Promise<WelcomeBody & { readonly offersConsent?: boolean }> =>
+    basePath().then((base) => request<WelcomeBody & { readonly offersConsent?: boolean }>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/welcome`)),
+  saveGuestWelcome: (code: string, welcome: WelcomeBody & { readonly offersConsent?: boolean }): Promise<WelcomeBody> =>
+    basePath().then((base) => request<WelcomeBody>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/welcome`, { method: 'PUT', body: welcome })),
   fetchGuestCompanions: (code: string): Promise<GuestCompanion[]> =>
     basePath().then((base) => request<GuestCompanion[]>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/companions`)),
+  fetchCompanionHistory: (): Promise<CompanionHistoryEntry[]> =>
+    basePath().then((base) => request<CompanionHistoryEntry[]>(`${base}/guests/me/companions-history`)),
   saveGuestCompanions: (code: string, companions: readonly GuestCompanionBody[]): Promise<GuestCompanion[]> =>
     basePath().then((base) => request<GuestCompanion[]>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/companions`, { method: 'PUT', body: { companions } })),
+  fetchLegalPage: (kind: LegalPageKind): Promise<LegalPageData> =>
+    basePath().then((base) => request<LegalPageData>(`${base}/legal-pages/${kind}`)),
+  fetchDeletionRequest: (): Promise<DeletionRequestState> =>
+    basePath().then((base) => request<DeletionRequestState>(`${base}/guests/me/data-deletion-request`)),
+  requestDeletion: (): Promise<DeletionRequestState> =>
+    basePath().then((base) => request<DeletionRequestState>(`${base}/guests/me/data-deletion-request`, { method: 'POST' })),
   fetchGuestReservations: (): Promise<GuestReservation[]> =>
     basePath().then((base) => request<GuestReservation[]>(`${base}/guests/me/reservations`)),
 };

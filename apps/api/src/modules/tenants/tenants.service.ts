@@ -2,7 +2,8 @@
 import { eq } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
-import { tenants, type Announcement, type BusinessException, type BusinessHoursEntry, type SiteSettings } from '@/infra/database/schema';
+import { tenants, type Announcement, type BusinessException, type BusinessHoursEntry, type SiteSettings, type AboutPage } from '@/infra/database/schema';
+import { withAudioId } from '@/modules/media/ambientAudio';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit, type AuditAction } from '@/modules/staff/shared/audit';
 import { NotFoundError } from '@/shared/errors/AppError';
 import { readLocalClock } from '@/shared/time/dates';
@@ -64,17 +65,16 @@ export class TenantsService {
     return (await this.findById(tenantId)).siteSettings;
   }
 
-  // The form never carries the company's media (brand, photos): they have their own routes and survive a form save.
-  async updateSiteSettings(params: ActorParams & { readonly settings: SiteSettings }): Promise<SiteSettings> {
-    return this.mutateSiteSettings({
-      ...params,
-      mutate: async ({ brand, theme, heroPhotoIds, galleryPhotoIds, reviewUrl }) => ({
-        ...params.settings, ...(reviewUrl ? { reviewUrl } : {}), ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}),
-      }),
-    });
+  // A save changes only the keys it sends; every other key (media, switches, anything the form does not know) keeps its stored value.
+  async updateSiteSettings(params: ActorParams & { readonly settings: Partial<SiteSettings> }): Promise<SiteSettings> {
+    return this.mutateSiteSettings({ ...params, mutate: async (current) => mergeSiteSettings({ current, incoming: params.settings }) });
   }
 
-  // Applies a company pack: the form-like fields replace the stored ones, the media ids (brand, photos) stay as they are.
+  async updateAboutPage(params: ActorParams & { readonly about: AboutPage }): Promise<SiteSettings> {
+    return this.mutateSiteSettings({ ...params, mutate: async (current) => ({ ...current, about: params.about }) });
+  }
+
+  // Applies a company pack: the keys it carries replace the stored ones, everything else (media ids, switches) stays as it is.
   async importProfile(params: {
     readonly tenantId: string; readonly name: string; readonly timezone: string;
     readonly businessHours: BusinessHoursEntry[]; readonly siteSettings: SiteSettings;
@@ -82,8 +82,7 @@ export class TenantsService {
     await this.database.transaction(async (transaction) => {
       const [row] = await transaction.select({ siteSettings: tenants.siteSettings }).from(tenants).where(eq(tenants.id, params.tenantId)).for('update');
       if (!row) throw new NotFoundError('Estabelecimento');
-      const { brand, theme, heroPhotoIds, galleryPhotoIds, reviewUrl } = row.siteSettings;
-      const siteSettings = { ...params.siteSettings, ...(reviewUrl && !params.siteSettings.reviewUrl ? { reviewUrl } : {}), ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}) };
+      const siteSettings = mergeSiteSettings({ current: row.siteSettings, incoming: params.siteSettings });
       await transaction.update(tenants).set({
         name: params.name, timezone: params.timezone, siteSettings, updatedAt: new Date(),
         businessHours: [...params.businessHours].sort((left, right) => left.weekday - right.weekday || left.opensAt.localeCompare(right.opensAt)),
@@ -112,6 +111,12 @@ export class TenantsService {
       return settings;
     });
   }
+}
+
+// The company's own audio track is a media id the form never carries: a sent `ambientSound` keeps the stored one.
+function mergeSiteSettings(params: { readonly current: SiteSettings; readonly incoming: Partial<SiteSettings> }): SiteSettings {
+  const merged: SiteSettings = { ...params.current, ...params.incoming };
+  return params.incoming.ambientSound ? withAudioId({ settings: merged, audioId: params.current.ambientSound?.audioId }) : merged;
 }
 
 export function activeAnnouncement(params: { readonly tenant: Tenant; readonly now: Date }): Announcement | null {

@@ -14,6 +14,10 @@
 .action-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .reply-box { display: grid; gap: 10px; }
 .reply-box textarea { min-height: 120px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 12px; resize: vertical; width: 100%; }
+.template-reply { display: grid; gap: 10px; padding-top: 4px; }
+.template-reply .field { margin-bottom: 0; }
+/* The template as the guest will read it: a sent WhatsApp bubble. */
+.template-reply-preview { margin: 0; padding: 10px 14px; border-radius: 12px 12px 4px 12px; background: var(--teal-tint); white-space: pre-wrap; overflow-wrap: anywhere; }
 .notice { margin: 0; padding: 10px 14px; border-radius: 12px; background: #fdeccb; color: var(--amber-ink); font-weight: 600; }
 /* The sidebar takes 230px, so the table needs more than the phone breakpoint before it stops fitting. */
 .res-table table.data th, .res-table table.data td { padding: 12px 10px; }
@@ -47,3 +51,22 @@
 .company-trade-name { margin: 0 0 8px; font-size: 1.15rem; font-weight: 700; color: var(--ink); }
 .document-stored { display: flex; gap: 8px; align-items: center; }
 .document-stored input { flex: 1; min-width: 0; }
+
+/* Party selector and companions accordion (reservation form and companions dialog). */
+.party-fields { border: 0; padding: 0; margin: 0; display: grid; gap: 12px; min-width: 0; }
+.party-fields > legend { display: flex; align-items: center; gap: 8px; padding: 0; margin-bottom: 6px; font-weight: 700; }
+.party-steppers { display: flex; flex-wrap: wrap; gap: 16px 24px; }
+.party-ages { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.party-age { display: grid; gap: 8px; align-content: start; }
+.party-age.is-baby { grid-column: 1 / -1; padding: 10px; border: 1.5px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--teal-tint) 55%, var(--surface, #fff)); }
+.welcome-section { margin-top: 4px; }
+.party-total { display: flex; align-items: center; gap: 8px; margin: 0; }
+.party-total .icon { color: var(--teal-dark); width: 18px; height: 18px; }
+.companions-accordion { display: grid; gap: 8px; margin-top: 4px; }
+.party-fields { padding-bottom: 8px; }
+.companions-accordion > p { margin: 0; }
+.guests-party { display: block; color: var(--ink-soft); font-size: 0.8rem; }
+
+.birthday-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.birthday-highlight { font-weight: 600; color: var(--green); }
+.zodiac-suggestion { margin: 2px 0 10px; font-size: .92rem; }

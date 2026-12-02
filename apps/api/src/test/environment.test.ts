@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { describe, expect, test } from 'bun:test';
 
-import { parseEnvironment } from '@/config/environment';
+import { isSimulatorAvailable, parseEnvironment } from '@/config/environment';
 
 const BASE = {
   DATABASE_URL: 'postgres://user:password@localhost:5442/reservada_test',
@@ -18,6 +18,11 @@ const BASE = {
   META_ACCESS_TOKEN: 'token',
   META_PHONE_NUMBER_ID: '123',
   DEFAULT_TENANT_SLUG: 'exemplo',
+  BUCKET_NAME: 'reservada-test',
+  BUCKET_ENDPOINT: 'https://storage.example.com',
+  BUCKET_REGION: 'auto',
+  BUCKET_ACCESS_KEY_ID: 'access-key-id',
+  BUCKET_SECRET_ACCESS_KEY: 'secret-access-key',
 };
 
 describe('L2 APP_ENV against NODE_ENV', () => {
@@ -35,6 +40,15 @@ describe('L2 APP_ENV against NODE_ENV', () => {
   test('production refuses the simulator; staging on the production image allows it', () => {
     expect(() => parseEnvironment({ ...BASE, NODE_ENV: 'production', WHATSAPP_MODE: 'simulator' })).toThrow('WHATSAPP_MODE');
     expect(parseEnvironment({ ...BASE, NODE_ENV: 'production', APP_ENV: 'staging', WHATSAPP_MODE: 'simulator' }).WHATSAPP_MODE).toBe('simulator');
+  });
+
+  test('the test simulator beside the real channel: on outside production, switchable, never in production', () => {
+    const staging = { ...BASE, NODE_ENV: 'production', APP_ENV: 'staging' };
+    expect(isSimulatorAvailable(parseEnvironment(staging))).toBe(true);
+    expect(isSimulatorAvailable(parseEnvironment({ ...staging, SIMULATOR_ENABLED: 'false' }))).toBe(false);
+    expect(isSimulatorAvailable(parseEnvironment({ ...BASE, NODE_ENV: 'production', SIMULATOR_ENABLED: 'true' }))).toBe(false);
+    expect(isSimulatorAvailable(parseEnvironment({ ...BASE, NODE_ENV: 'production', APP_ENV: 'production', SIMULATOR_ENABLED: 'true' }))).toBe(false);
+    expect(() => parseEnvironment({ ...staging, SIMULATOR_ENABLED: 'maybe' })).toThrow('SIMULATOR_ENABLED');
   });
 
   test('outside production APP_ENV=staging is fine', () => {
@@ -61,5 +75,22 @@ describe('SECRET_ENVELOPE_KEY', () => {
     expect(() => parseEnvironment({ ...withoutKey, NODE_ENV: 'production' })).toThrow('SECRET_ENVELOPE_KEY');
     expect(() => parseEnvironment({ ...BASE, NODE_ENV: 'production', SECRET_ENVELOPE_KEY: 'curta' })).toThrow('SECRET_ENVELOPE_KEY');
     expect(parseEnvironment({ ...withoutKey, NODE_ENV: 'test' }).NODE_ENV).toBe('test');
+  });
+});
+
+describe('EXCHANGE_RATES_PROVIDER', () => {
+  test('defaults to the Banco Central provider and accepts none', () => {
+    expect(parseEnvironment({ ...BASE, NODE_ENV: 'test' }).EXCHANGE_RATES_PROVIDER).toBe('bcb');
+    expect(parseEnvironment({ ...BASE, NODE_ENV: 'test', EXCHANGE_RATES_PROVIDER: 'none' }).EXCHANGE_RATES_PROVIDER).toBe('none');
+  });
+
+  test('the fake provider is refused in production, allowed in staging', () => {
+    expect(() => parseEnvironment({ ...BASE, NODE_ENV: 'production', APP_ENV: 'production', EXCHANGE_RATES_PROVIDER: 'fake' })).toThrow();
+    expect(() => parseEnvironment({ ...BASE, NODE_ENV: 'production', EXCHANGE_RATES_PROVIDER: 'fake' })).toThrow();
+    expect(parseEnvironment({ ...BASE, NODE_ENV: 'production', APP_ENV: 'staging', EXCHANGE_RATES_PROVIDER: 'fake' }).EXCHANGE_RATES_PROVIDER).toBe('fake');
+  });
+
+  test('an unknown provider is refused', () => {
+    expect(() => parseEnvironment({ ...BASE, NODE_ENV: 'test', EXCHANGE_RATES_PROVIDER: 'x' })).toThrow();
   });
 });

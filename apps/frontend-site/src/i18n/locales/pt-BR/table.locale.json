@@ -1,0 +1,72 @@
+{
+  "dialog": {
+    "stepTable": "Mesa",
+    "stepDishes": "Pratos (opcional)",
+    "stepReview": "Revisar e confirmar",
+    "title": "Reservar mesa",
+    "close": "Fechar",
+    "requestNote": "É um pedido de mesa: a equipe confirma, e você acompanha na Área do hóspede. Nenhum pagamento é feito aqui."
+  },
+  "dishes": {
+    "search": "Buscar prato",
+    "searchPlaceholder": "Ex.: risoto, vinho, sobremesa",
+    "categories": "Categorias do cardápio",
+    "all": "Todos",
+    "yourOrder": "Seu pedido",
+    "itemCount": "{count, plural, =1 {# item} other {# itens}}"
+  },
+  "footer": {
+    "continue": "Continuar",
+    "reviewOrder": "Revisar pedido",
+    "confirm": "Confirmar reserva",
+    "back": "Voltar",
+    "dishes": "Pratos",
+    "paidOnSite": "pago no local",
+    "skip": "Pular",
+    "sending": "Enviando…"
+  },
+  "progress": {
+    "table": "Mesa",
+    "dishes": "Pratos",
+    "review": "Revisar",
+    "label": "Etapas da reserva"
+  },
+  "review": {
+    "table": "Mesa",
+    "change": "Alterar",
+    "add": "Adicionar",
+    "day": "Dia",
+    "time": "Horário",
+    "people": "Pessoas",
+    "name": "Nome",
+    "phone": "Telefone",
+    "email": "E-mail",
+    "cpf": "CPF",
+    "message": "Mensagem",
+    "dishes": "Pratos",
+    "consent": "Aceito que meus dados sejam usados só para tratar este pedido (LGPD)"
+  },
+  "success": {
+    "title": "Pedido de mesa enviado",
+    "code": "Código",
+    "when": "{date} às {time}, {party}.",
+    "teamConfirms": "A equipe confirma a mesa e o status aparece na sua Área do hóspede.",
+    "dishesPaid": "Seus pratos (pedido {code}) são pagos no local.",
+    "track": "Acompanhar em Minha conta",
+    "done": "Concluir"
+  },
+  "tableStep": {
+    "openingHours": "Funcionamento: {hours}",
+    "day": "Dia",
+    "time": "Horário",
+    "chooseDayFirst": "Escolha o dia primeiro.",
+    "noTimes": "Sem horários livres nesse dia.",
+    "name": "Nome",
+    "phone": "Telefone",
+    "email": "E-mail",
+    "emailHint": "opcional — para receber a confirmação",
+    "cpfHint": "para você acompanhar o pedido",
+    "message": "Mensagem",
+    "optional": "opcional"
+  }
+}

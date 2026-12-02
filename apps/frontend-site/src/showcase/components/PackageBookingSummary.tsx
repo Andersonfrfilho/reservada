@@ -1,0 +1,45 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { ReactNode } from 'react';
+
+import { describeSchedule, estimatePrice, type PartyComposition } from '../../../../api/src/shared/booking/packageBookingRules';
+import { t } from '../../i18n/messages';
+import { tNodes } from '../../i18n/tNodes';
+import { useStayCalendar } from '../hooks/useStayCalendar';
+import { resolveOfferStay } from '../stayCalendar';
+import { parseIso } from '../stayDates';
+import type { Offer } from '../offer.types';
+import { Icon } from './Icon';
+import { Price } from './Price';
+import { PriceBreakdown } from './PriceBreakdown';
+
+type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly party?: PartyComposition | undefined; readonly discountPercent?: number | undefined };
+
+// Times of the package and the estimate for the chosen dates/profile (spec 006); the team confirms the final value.
+export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, discountPercent }: PackageBookingSummaryProps): ReactNode {
+  const calendar = useStayCalendar();
+  const details = offer?.details;
+  if (offer === undefined || details === undefined || offer.packageCategory === undefined) return null;
+  const schedule = describeSchedule({ rules: details.booking, kind: offer.packageCategory, translate: t });
+  const arrival = parseIso(checkIn);
+  // The season's own pricing (when it has one) and the package length the profile price is for.
+  const pricing = (arrival === undefined ? undefined : resolveOfferStay({ offer, calendar, date: arrival })?.pricing) ?? details.pricing;
+  const estimate = checkIn === '' ? undefined : estimatePrice({
+    pricing, kind: offer.packageCategory, checkIn, checkOut: checkOut === '' ? null : checkOut, optionKey: priceOptionKey === '' ? null : priceOptionKey, party, translate: t, baseNights: details.booking.nights,
+  });
+  if (schedule === '' && estimate === undefined) return null;
+  return (
+    <p className="portal-note package-summary" role="status">
+      <Icon name="clock" />
+      <span>
+        {schedule}
+        {schedule !== '' && estimate !== undefined ? ' · ' : ''}
+        {estimate === undefined ? null : <>
+          {tNodes(discountPercent === undefined ? 'reservation.packageSummary.estimate' : 'reservation.packageSummary.estimateWithDiscount', {
+            total: <strong><Price cents={estimate.totalCents} /></strong>,
+            discounted: <strong><Price cents={Math.round(estimate.totalCents * (100 - (discountPercent ?? 0)) / 100)} /></strong>,
+          }, { option: estimate.optionLabel === null ? '' : ` (${estimate.optionLabel})`, percent: discountPercent ?? 0 })}
+          {estimate.lines !== undefined && estimate.lines.length > 0 ? <PriceBreakdown lines={estimate.lines} totalCents={estimate.totalCents} /> : null}</>}
+      </span>
+    </p>
+  );
+}

@@ -1,0 +1,159 @@
+{
+  "addons": {
+    "title": "Opcionais",
+    "occasionHint": "Comemorando algo? Escolha a ocasião em “Surpresa de boas-vindas” para ver os opcionais da data.",
+    "priceNote": "O valor é confirmado pela equipe depois do pedido; nada é cobrado agora.",
+    "intro": "Pedidos junto da reserva, com o valor combinado com a equipe.",
+    "occasionNote": "Aparece ao escolher a ocasião no formulário de reserva.",
+    "lineLabel": "Opcionais:",
+    "separator": ", ",
+    "more": "e mais {count}"
+  },
+  "birthDate": {
+    "placeholder": "DD/MM/AAAA"
+  },
+  "common": {
+    "optional": "opcional"
+  },
+  "companions": {
+    "titleAdult": "Acompanhante {number} — Adulto",
+    "titleChild": "Criança {number} — {age}",
+    "titleBaby": "Bebê {number} — {age}",
+    "document": "Documento (CPF ou RG)",
+    "documentStored": "guardado: só o final aparece",
+    "documentReplace": "Trocar",
+    "title": "Quem vai com você",
+    "titleCompany": "dados de todos",
+    "hintCompany": "Reserva de empresa: cada pessoa precisa de nome e documento, e os adultos de celular.",
+    "hintEmpty": "Preencha agora ou deixe para depois: dá para completar em Minha conta até a data da entrada.",
+    "hintProgress": "{filled} de {total} {filled, plural, one {preenchido} other {preenchidos}}: dá para completar em Minha conta até a data da entrada.",
+    "chipMissing": "Falta",
+    "chipFilled": "Preenchido",
+    "chipOptional": "Opcional",
+    "name": "Nome",
+    "phone": "Celular",
+    "gender": "Gênero",
+    "birthDate": "Data de nascimento",
+    "diet": "Restrição alimentar",
+    "notes": "Observação",
+    "showMore": "Mostrar as outras {count} pessoas",
+    "history": {
+      "title": "Preencher com quem já veio com você",
+      "fillAdult": "Preencher o próximo lugar de adulto com {name}",
+      "fillChild": "Preencher o próximo lugar de criança com {name}"
+    }
+  },
+  "company": {
+    "checking": "Consultando o CNPJ…",
+    "inactive": "Este CNPJ está com situação [[status]] na Receita Federal. Só empresas ativas podem reservar em nome da empresa.",
+    "foundDetail": "{legalName} · situação {status}",
+    "unavailable": "Não conseguimos consultar o CNPJ agora. Informe a razão social abaixo; a equipe confere depois.",
+    "billingLabel": "Reserva em nome de",
+    "myName": "Meu nome",
+    "aCompany": "Uma empresa",
+    "cnpj": "CNPJ da empresa",
+    "legalName": "Razão social",
+    "hint": "Em reserva de empresa, todos os acompanhantes informam o documento e os adultos, um celular."
+  },
+  "discard": {
+    "title": "Fechar sem enviar?",
+    "text": "O que você preencheu fica guardado e volta quando você abrir de novo.",
+    "keep": "Continuar editando",
+    "close": "Fechar sem enviar"
+  },
+  "dates": {
+    "nights": "{count, plural, one {# noite} other {# noites}}",
+    "past": "Data passada",
+    "held": "Ocupado",
+    "today": "Hoje",
+    "holiday": "Feriado: {name}",
+    "dayLabelHoliday": ", feriado: {name}",
+    "dayLabelHeld": ", ocupado",
+    "holidaysOfMonth": "Feriados do mês",
+    "tapCheckIn": "Toque na entrada",
+    "nowCheckOut": "Agora a saída",
+    "chooseDate": "Escolha a data",
+    "chooseDates": "Escolha as datas",
+    "dialogSingle": "Escolher a data",
+    "dialogRange": "Escolher datas de entrada e saída",
+    "tabDate": "Data",
+    "tabCheckIn": "Entrada",
+    "tabUntil": "Até",
+    "tabCheckOut": "Saída",
+    "choose": "Escolher",
+    "previousMonth": "Mês anterior",
+    "nextMonth": "Próximo mês",
+    "suggestions": "Sugestões de datas",
+    "seasonNotices": "Avisos de temporada",
+    "holidayLegend": "Feriado",
+    "tapDate": "Toque na data",
+    "clear": "Limpar",
+    "done": "Pronto"
+  },
+  "dishes": {
+    "ageRule": "Só para maiores de {age}",
+    "stayingOnly": "Só para hóspedes",
+    "idle": "Escolha o dia e o horário para ver os pratos servidos.",
+    "loading": "Buscando os pratos…",
+    "none": "Nenhum prato é servido nesse dia e horário.",
+    "notFound": "Nenhum prato encontrado. Tente outra palavra ou categoria.",
+    "quantityOf": "Quantidade de {name}",
+    "less": "Menos {name}",
+    "more": "Mais {name}",
+    "noteLabel": "Observação para {name}",
+    "notePlaceholder": "Observação (ex.: sem cebola)",
+    "total": "Total dos pratos [[total]] · pago no local",
+    "sidesWithoutDish": "Acompanhamento só pode ser pedido junto com um prato.",
+    "sidesIncluded": "{included} de {total} acompanhamentos inclusos nos pratos"
+  },
+  "gender": {
+    "unspecified": "Prefiro não informar",
+    "female": "Feminino",
+    "male": "Masculino",
+    "other": "Outro"
+  },
+  "guests": {
+    "adults": {
+      "label": "Adultos",
+      "hint": "13 anos ou mais",
+      "less": "Menos adultos",
+      "more": "Mais adultos"
+    },
+    "children": {
+      "label": "Crianças",
+      "hint": "Até 12 anos",
+      "less": "Menos crianças",
+      "more": "Mais crianças"
+    },
+    "dialog": "Escolher número de hóspedes",
+    "done": "Pronto"
+  },
+  "guestDialog": {
+    "title": "Acompanhantes e surpresa",
+    "close": "Fechar",
+    "loading": "Carregando…",
+    "intro": "Reserva {code}: {party}.",
+    "noOthers": "Não há outras pessoas além de você.",
+    "openEach": "Abra cada pessoa para preencher; tudo é opcional.",
+    "companyRule": "É uma reserva de empresa: cada pessoa precisa de documento (crianças também) e os adultos de celular.",
+    "canEdit": "Dá para mudar a lista até a data da entrada.",
+    "saved": "Salvo. A equipe já enxerga.",
+    "save": "Salvar",
+    "saving": "Salvando…"
+  },
+  "offersOptIn": {
+    "label": "Quero receber ofertas personalizadas",
+    "hint": "Opcional — usamos os dados que você informou (como idade e ocasião) só para sugerir opcionais e ofertas que combinam com você. Você pode desfazer quando quiser, no seu perfil.",
+    "suggestionsTitle": "Pensamos em você"
+  },
+  "orderSummary": {
+    "empty": "Nenhum prato escolhido. Pedir antes é opcional.",
+    "remove": "Remover {name}",
+    "total": "Total",
+    "paidOnSite": "pago no local"
+  },
+  "draft": {
+    "restored": "Recuperamos o que você tinha preenchido",
+    "clear": "Limpar"
+  }
+}

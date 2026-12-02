@@ -5,7 +5,9 @@ import { describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { SiteData, SitePresentation } from '../api/types';
 import { applyTheme } from '../lib/applyTheme';
+import { applyTabIcons } from '../lib/tabIcons';
 import { DEFAULT_SITE_NAME, SITE_ASSET_PREFIX } from '../lib/constants';
+import { readSiteBootstrap } from '../lib/siteBootstrap';
 import { fetchSiteConfig, type SiteConfig } from '../lib/tenant';
 import { usePreviewedSite } from '../preview/usePreviewedSite';
 
@@ -16,17 +18,28 @@ type SiteState =
 
 const SiteContext = createContext<SiteState>({ status: 'loading' });
 
+function initialSiteState(): SiteState {
+  const bootstrap = readSiteBootstrap();
+  return bootstrap ? { status: 'ready', site: bootstrap.site, environment: bootstrap.config.environment } : { status: 'loading' };
+}
+
+function isSameData(left: unknown, right: unknown): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
 export function SiteProvider({ children }: { children: ReactNode }): ReactNode {
-  const [state, setState] = useState<SiteState>({ status: 'loading' });
+  const [state, setState] = useState<SiteState>(initialSiteState);
 
   useEffect(() => {
     let isActive = true;
+    const hasBootstrap = readSiteBootstrap() !== undefined;
     Promise.all([publicApi.fetchSite(), fetchSiteConfig()])
       .then(([site, config]) => {
-        if (isActive) setState({ status: 'ready', site, environment: config.environment });
+        if (isActive) setState((current) => (current.status === 'ready' && isSameData(current.site, site) ? current : { status: 'ready', site, environment: config.environment }));
       })
       .catch((error: unknown) => {
-        if (isActive) setState({ status: 'error', message: describeError(error) });
+        // The page already shows the company: a failed refresh keeps it instead of replacing it with an error.
+        if (isActive && !hasBootstrap) setState({ status: 'error', message: describeError(error) });
       });
     return () => {
       isActive = false;
@@ -34,16 +47,14 @@ export function SiteProvider({ children }: { children: ReactNode }): ReactNode {
   }, []);
 
   const theme = state.status === 'ready' ? state.site.theme : undefined;
-  useEffect(() => { applyTheme(theme); }, [theme]);
+  // While loading there is no theme yet: the first paint already has the saved one, so nothing is cleared.
+  useEffect(() => { if (theme) applyTheme(theme); }, [theme]);
 
   const faviconUrl = state.status === 'ready' ? state.site.brand.faviconUrl : null;
+  const isEnvironmentMarked = state.status === 'ready' && state.environment !== 'production';
   useEffect(() => {
-    if (faviconUrl === null) return;
-    for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]')) {
-      link.removeAttribute('type');
-      link.href = faviconUrl;
-    }
-  }, [faviconUrl]);
+    applyTabIcons({ faviconUrl, isEnvironmentMarked, assetPrefix: SITE_ASSET_PREFIX });
+  }, [faviconUrl, isEnvironmentMarked]);
 
   // The panel's preview asks for a reload after a photo changes: the data is fetched again in place, the page (and its scroll) stays.
   const reloadSite = useCallback((): void => {
@@ -100,16 +111,39 @@ export function useSiteBrand(): SiteBrandAssets {
 // Photos the company uploaded; empty lists mean the blocks that need them are not drawn (never another company's picture).
 export function useSitePhotos(): SiteData['photos'] {
   const state = useSite();
-  return state.status === 'ready' ? state.site.photos : { hero: [], gallery: [] };
+  return state.status === 'ready' ? state.site.photos : { hero: [], gallery: [], restaurant: [] };
 }
 
 const EMPTY_PRESENTATION: SitePresentation = {
+  about: { isEnabled: false, title: '', summary: '', body: '' },
   restaurant: { title: '', headline: '', summary: '', hours: [], highlights: [], amenities: [], openToVisitors: false },
   values: [],
   heroHighlights: [],
-  stay: { checkIn: '', checkOut: '', breakfast: '' },
-  eventSpace: { hours: '' },
+  stay: { checkIn: '', checkOut: '', breakfast: '', notice: '' },
+  eventSpace: { hours: '', eyebrow: '', title: '', subtitle: '', spaces: [], highlights: [], ctaLabel: '', ctaHelp: '', packagesTitle: '', isVisitRequestEnabled: true },
+  lodging: { title: '' },
+  news: { title: '', hasPosts: true },
+  gallery: { title: '' },
+  paymentMethods: [],
 };
+
+// Public table booking is on unless the company turned it off (hosted guests then order meals from the guest area).
+export function useIsTableBookingPublic(): boolean {
+  const state = useSite();
+  return state.status === 'ready' && state.site.tableBooking?.isPublicEnabled !== false;
+}
+
+// The "Surpresa de boas-vindas" questions are asked unless the company turned them off.
+export function useIsWelcomeSurpriseEnabled(): boolean {
+  const state = useSite();
+  return state.status !== 'ready' || state.site.welcomeSurprise?.isEnabled !== false;
+}
+
+// "Ainda não sei" is offered in the package choice unless the company turned it off.
+export function useIsUndecidedPackageAllowed(): boolean {
+  const state = useSite();
+  return state.status !== 'ready' || state.site.packageChoice?.isUndecidedAllowed !== false;
+}
 
 // Blocks the company filled in (restaurant details, values, stay and event hours); empty ones are not drawn.
 export function useSitePresentation(): SitePresentation {

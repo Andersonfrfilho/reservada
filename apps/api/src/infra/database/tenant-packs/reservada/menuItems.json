@@ -1,0 +1,87 @@
+[
+  {
+    "category": "Cafés",
+    "name": "Café Coado",
+    "description": "Xícara de café passado na hora, para tomar puro ou com leite.",
+    "priceCents": 600,
+    "position": 1,
+    "translations": {
+      "en": { "name": "Filter Coffee", "description": "A cup of freshly brewed coffee, black or with milk." },
+      "es": { "name": "Café filtrado", "description": "Taza de café recién colado, solo o con leche." },
+      "zh-CN": { "name": "手冲咖啡", "description": "现煮咖啡，可黑咖啡或加牛奶。" }
+    },
+    "categoryTranslations": { "en": "Coffees", "es": "Cafés", "zh": "咖啡" }
+  },
+  {
+    "category": "Cafés",
+    "name": "Cappuccino",
+    "description": "Espresso com leite vaporizado e uma pitada de canela.",
+    "priceCents": 1100,
+    "position": 2
+  },
+  {
+    "category": "Cafés",
+    "name": "Chá Gelado da Casa",
+    "description": "Chá preto com rodelas de limão, servido com bastante gelo.",
+    "priceCents": 900,
+    "position": 3
+  },
+  {
+    "category": "Lanches",
+    "name": "Pão de Queijo (porção com 5)",
+    "description": "Pãezinhos quentinhos, assados a cada meia hora.",
+    "priceCents": 1400,
+    "position": 1
+  },
+  {
+    "category": "Lanches",
+    "name": "Misto Quente",
+    "description": "Pão de forma tostado com presunto e queijo derretido.",
+    "priceCents": 1600,
+    "position": 2
+  },
+  {
+    "category": "Lanches",
+    "name": "Tapioca de Queijo Coalho",
+    "description": "Massa fina de tapioca recheada com queijo coalho grelhado.",
+    "priceCents": 1750,
+    "position": 3
+  },
+  {
+    "category": "Lanches",
+    "name": "Sanduíche Natural",
+    "description": "Pão integral, frango desfiado, cenoura, alface e requeijão.",
+    "priceCents": 2000,
+    "position": 4,
+    "accompaniments": "Batata rústica e salada verde"
+  },
+  {
+    "category": "Doces",
+    "name": "Bolo do Dia (fatia)",
+    "description": "Fatia de bolo caseiro; o sabor muda a cada manhã.",
+    "priceCents": 1200,
+    "position": 1
+  },
+  {
+    "category": "Doces",
+    "name": "Salada de Frutas",
+    "description": "Mamão, melão e banana em cubos, com laranja espremida por cima.",
+    "priceCents": 1300,
+    "position": 2
+  },
+  {
+    "category": "Bebidas",
+    "name": "Água de Coco",
+    "description": "Coco verde gelado, servido no próprio fruto.",
+    "priceCents": 1000,
+    "position": 1
+  },
+  {
+    "category": "Bebidas",
+    "name": "Vinho Tinto da Casa (taça)",
+    "description": "Taça de vinho tinto seco, servida na temperatura da adega. Só para maiores de 18 anos.",
+    "priceCents": 2800,
+    "position": 2,
+    "minimumAge": 18
+  }
+]

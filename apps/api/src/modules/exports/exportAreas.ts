@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { describeAgeList } from '@/shared/booking/party';
 import type { AdvanceOrderView } from '@/modules/catalog/advanceOrders.service';
 import type { MessageHistoryItem } from '@/modules/mail/messageHistory.service';
 import type { ReservationView } from '@/modules/reservations/reservation.types';
@@ -31,9 +32,16 @@ export const RESERVATION_COLUMNS: readonly ExportColumn<ReservationView>[] = [
   { header: 'Saída', kind: EXPORT_CELL_KIND.DATE, width: NARROW_WIDTH, value: (row) => row.checkOut },
   { header: 'Horário', kind: TEXT, width: NARROW_WIDTH, value: (row) => row.reservedTime },
   { header: 'Pessoas', kind: EXPORT_CELL_KIND.INTEGER, width: NARROW_WIDTH, value: (row) => row.guests },
+  { header: 'Adultos', kind: EXPORT_CELL_KIND.INTEGER, width: NARROW_WIDTH, value: (row) => row.adults },
+  { header: 'Crianças', kind: EXPORT_CELL_KIND.INTEGER, width: NARROW_WIDTH, value: (row) => row.children },
+  { header: 'Idades das crianças', kind: EXPORT_CELL_KIND.TEXT, width: NARROW_WIDTH, value: (row) => describeAgeList(row.childrenAges, row.childrenMonths) },
+  { header: 'Berços', kind: EXPORT_CELL_KIND.INTEGER, width: NARROW_WIDTH, value: (row) => row.cribsNeeded },
   // Masked on purpose: an export leaves the panel, so the whole document never goes into it.
   { header: 'Documentos dos acompanhantes', kind: TEXT, width: WIDE_WIDTH, value: (row) => (row.companionDocumentsMasked.length > 0 ? row.companionDocumentsMasked.join(' | ') : null) },
   { header: 'Canal', kind: TEXT, width: NARROW_WIDTH, value: (row) => labelOf(EXPORT_LABEL.reservationChannel, row.channel) },
+  { header: 'Origem (fonte)', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => row.origin?.source ?? null },
+  { header: 'Origem (mídia)', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => row.origin?.medium ?? null },
+  { header: 'Origem (campanha)', kind: TEXT, width: WIDE_WIDTH, value: (row) => row.origin?.campaign ?? null },
   { header: 'Status', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => labelOf(EXPORT_LABEL.reservationStatus, row.status) },
 ];
 
@@ -84,6 +92,7 @@ export const MESSAGE_COLUMNS: readonly ExportColumn<MessageHistoryItem>[] = [
   { header: 'Canal', kind: TEXT, width: NARROW_WIDTH, value: (row) => (row.channel === 'email' ? 'E-mail' : 'WhatsApp') },
   { header: 'Destinatário', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => row.targetMasked },
   { header: 'Mensagem', kind: TEXT, width: WIDE_WIDTH, value: (row) => row.templateLabel },
+  { header: 'Modelo', kind: TEXT, width: WIDE_WIDTH, value: (row) => row.templateKey },
   { header: 'Status', kind: TEXT, width: MEDIUM_WIDTH, value: (row) => row.statusLabel },
   { header: 'Motivo', kind: TEXT, width: WIDE_WIDTH, value: (row) => row.reason },
   { header: 'Reenvio', kind: TEXT, width: NARROW_WIDTH, value: (row) => (row.isResend ? 'Sim' : 'Não') },

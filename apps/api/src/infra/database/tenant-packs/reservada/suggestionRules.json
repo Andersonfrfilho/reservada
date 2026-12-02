@@ -1,0 +1,33 @@
+[
+  {
+    "name": "Aniversário durante a estadia",
+    "conditions": {
+      "birthdayDuringStay": true
+    },
+    "actionKind": "addon",
+    "addonName": "Garrafa de vinho no quarto",
+    "showToGuest": true,
+    "isActive": true
+  },
+  {
+    "name": "Casal em época de lua de mel",
+    "conditions": {
+      "partyShapes": [
+        "couple"
+      ],
+      "kinds": [
+        "lodging"
+      ],
+      "months": [
+        1,
+        2,
+        7,
+        12
+      ]
+    },
+    "actionKind": "note",
+    "note": "Casal viajando em alta temporada: oferecer café da manhã no quarto e vinho de boas-vindas.",
+    "showToGuest": false,
+    "isActive": true
+  }
+]

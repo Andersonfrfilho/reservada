@@ -1,0 +1,18 @@
+{
+  "documentTitle": "Menu — {siteName}",
+  "title": "Menu",
+  "photosLabel": "Restaurant photos",
+  "photoAlt": "Restaurant photo {number}",
+  "searchLabel": "Search the menu",
+  "searchPlaceholder": "Search for a dish or drink",
+  "sectionsLabel": "Menu sections",
+  "notPublished": "The menu has not been published yet.",
+  "noResults": "No dishes found for “{query}”.",
+  "advanceOrder": "Place an advance order",
+  "stayingHere": "Staying with us? Order your meals in the Guest area",
+  "accompanies": "Comes with: {items}",
+  "onRequest": "On request",
+  "noticeDefaultButton": "Got it",
+  "backToSite": "Back to the website",
+  "back": "Back"
+}

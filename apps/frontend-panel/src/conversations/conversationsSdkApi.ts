@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { CompanyDocument, ConversationDocument, ConversationsApi, ConversationSummary, MessagePayload } from '@adatechnology/conversations-ui';
+import type { CompanyDocument, ConversationDocument, ConversationsApi, ConversationSummary, ConversationTemplate, MessagePayload } from '@adatechnology/conversations-ui';
 
 import { ApiError, request, requestPaged } from '@/api/http';
 
@@ -48,7 +48,13 @@ export const conversationsSdkApi: ConversationsApi = {
   },
   getDocumentUrl: async (uploadId, disposition) => (await request<{ url: string }>('/whatsapp/documents/url', { query: { uploadId, disposition: disposition ?? 'inline' } })).url,
   sendMedia: () => unsupported('Envio de arquivo'),
-  sendTemplate: () => unsupported('Envio de modelo da Meta'),
+  // Window closed: the approved templates that fit the conversation (its latest reservation), text already filled; sending needs one chosen.
+  listTemplates: (conversationId?: string) => (conversationId
+    ? request<ConversationTemplate[]>(`/conversations/${encodeURIComponent(conversationId)}/templates`) : Promise.resolve([])),
+  sendTemplate: async (conversationId, data) => {
+    if (!data.templateName) throw new ApiError(400, { code: 'TEMPLATE_REQUIRED', message: 'Escolha um modelo aprovado para enviar.' });
+    await request(`/conversations/${encodeURIComponent(conversationId)}/template`, { method: 'POST', body: { templateName: data.templateName } });
+  },
   getMediaProxyUrl: () => unsupported('Mídia'),
 };
 

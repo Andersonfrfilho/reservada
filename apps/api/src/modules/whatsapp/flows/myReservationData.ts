@@ -5,19 +5,22 @@ import { reservations, tenants } from '@/infra/database/schema';
 import type { ReservationRow } from '@/modules/reservations/reservation.types';
 import { canonicalPhoneSql, reservationPhoneOf } from '@/shared/text/formatters';
 import { readLocalClock } from '@/shared/time/dates';
+import { monthAbbreviations, summaryText } from '@/modules/bot/shared/botSummaryText';
 
 import type { BotFlowServices } from './botFlow.types';
 
 const ACTIVE_STATUSES = ['pending', 'confirmed'];
-const MONTH_ABBREVIATIONS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'] as const;
 
-export const RESERVATION_KIND_LABEL: Readonly<Record<string, string>> = {
-  lodging: '🏡 Hospedagem', event: '🎉 Evento', restaurant: '🍽️ Mesa no restaurante',
-};
+export function reservationKindLabel(kind: string): string {
+  if (kind === 'lodging') return summaryText('lodging');
+  if (kind === 'event') return summaryText('event');
+  return kind === 'restaurant' ? summaryText('tableAtRestaurant') : kind;
+}
 
-export const STATUS_WORD: Readonly<Record<string, string>> = {
-  pending: 'aguardando a confirmação da equipe', confirmed: 'confirmada',
-};
+export function statusWord(status: string): string {
+  if (status === 'pending') return summaryText('statusPending');
+  return status === 'confirmed' ? summaryText('statusConfirmed') : status;
+}
 
 function shortDate(isoDate: string): { readonly day: number; readonly month: number } {
   const [, month, day] = isoDate.split('-');
@@ -27,7 +30,8 @@ function shortDate(isoDate: string): { readonly day: number; readonly month: num
 // "4–6 dez", "28 nov–2 dez" or "4 dez" for a single day.
 export function describeShortRange(params: { readonly checkIn: string; readonly checkOut: string | null }): string {
   const start = shortDate(params.checkIn);
-  const monthName = (month: number): string => MONTH_ABBREVIATIONS[month - 1] ?? '';
+  const months = monthAbbreviations();
+  const monthName = (month: number): string => months[month - 1] ?? '';
   if (!params.checkOut || params.checkOut === params.checkIn) return `${start.day} ${monthName(start.month)}`;
   const end = shortDate(params.checkOut);
   return start.month === end.month
@@ -36,12 +40,12 @@ export function describeShortRange(params: { readonly checkIn: string; readonly 
 }
 
 export function describeReservationWhen(row: Pick<ReservationRow, 'kind' | 'checkIn' | 'checkOut' | 'reservedTime'>): string {
-  if (row.kind === 'restaurant') return `${describeShortRange({ checkIn: row.checkIn, checkOut: null })}${row.reservedTime ? ` às ${row.reservedTime}` : ''}`;
+  if (row.kind === 'restaurant') return `${describeShortRange({ checkIn: row.checkIn, checkOut: null })}${row.reservedTime ? ` ${summaryText('at')} ${row.reservedTime}`.replace('  ', ' ') : ''}`;
   return describeShortRange({ checkIn: row.checkIn, checkOut: row.checkOut });
 }
 
 export function describeReservationPackage(row: Pick<ReservationRow, 'kind' | 'packageName'>): string {
-  return row.packageName ?? (row.kind === 'restaurant' ? 'mesa no restaurante' : 'pacote a combinar');
+  return row.packageName ?? (row.kind === 'restaurant' ? summaryText('tableAtRestaurant').replace(/^\S+ /u, '') : summaryText('toBeArranged'));
 }
 
 export async function loadTimezone(params: { readonly services: Pick<BotFlowServices, 'database'>; readonly tenantId: string }): Promise<string | undefined> {

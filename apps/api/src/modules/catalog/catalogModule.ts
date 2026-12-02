@@ -5,8 +5,8 @@ import { createCatalogModule, type CatalogModule } from '@adatechnology/catalog-
 import type { Database } from '@/infra/database/connection';
 import { BUSINESS_TIME_ZONE } from '@/shared/time/dates';
 
-// Two catalogs per tenant: the restaurant menu (sections = categories) and the packages (sections = lodging/event).
-export const CATALOG_NAME = { MENU: 'Cardápio', PACKAGES: 'Pacotes' } as const;
+// Three catalogs per tenant: the restaurant menu (sections = categories), the packages (sections = lodging/event) and the optional extras (sections = the company's own groups).
+export const CATALOG_NAME = { MENU: 'Cardápio', PACKAGES: 'Pacotes', ADDONS: 'Opcionais' } as const;
 export const PACKAGE_SECTION = { lodging: 'Hospedagem', event: 'Eventos' } as const;
 const PAGE_SIZE = 100;
 

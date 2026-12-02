@@ -1,0 +1,18 @@
+{
+  "documentTitle": "菜单——{siteName}",
+  "title": "菜单",
+  "photosLabel": "餐厅照片",
+  "photoAlt": "餐厅照片{number}",
+  "searchLabel": "搜索菜单",
+  "searchPlaceholder": "搜索菜品或饮品",
+  "sectionsLabel": "菜单分类",
+  "notPublished": "菜单尚未发布。",
+  "noResults": "没有找到与“{query}”相关的菜品。",
+  "advanceOrder": "提前点餐",
+  "stayingHere": "住在这里？请在“住客专区”预订餐食",
+  "accompanies": "配餐：{items}",
+  "onRequest": "价格面议",
+  "noticeDefaultButton": "知道了",
+  "backToSite": "返回网站",
+  "back": "返回"
+}

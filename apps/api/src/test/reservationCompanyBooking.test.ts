@@ -55,7 +55,7 @@ function bookingBody(extra: Record<string, unknown>, guests = 4) {
   seed += 1;
   return {
     kind: 'event', guestName: 'JOÃO da SILVA', guestPhone: `0099999${String(1000 + seed)}`, guestEmail: null, checkIn: '2031-05-10', checkOut: null,
-    guests, notes: '', guestCpf: buildValidCpf(seed), acceptsPrivacy: true, ...extra,
+    adults: guests - 1, children: 1, childrenAges: [6], notes: '', guestCpf: buildValidCpf(seed), acceptsPrivacy: true, ...extra,
   };
 }
 

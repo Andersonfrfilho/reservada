@@ -1,0 +1,5 @@
+/* Logo drawn as a mask: the shape comes from the company image, the color from the theme (--ink on the page, light over a photo). */
+.brand-themed { display: inline-block; line-height: 0; background-color: var(--ink); mask-repeat: no-repeat; mask-position: center; mask-size: contain; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; -webkit-mask-size: contain; }
+.brand-themed.brand-tone-photo { background-color: var(--accent-text, var(--peach)); }
+.brand-themed.brand-tone-footer { background-color: var(--on-peach, var(--teal-deep)); }
+.brand-themed > .brand-themed-source { display: block; width: inherit; height: inherit; max-width: 100%; padding: 0; border-radius: 0; background: none; object-fit: contain; visibility: hidden; }

@@ -30,6 +30,7 @@ import { ReservationDetail } from './reservations/ReservationDetail';
 import { ReservationForm } from './reservations/ReservationForm';
 
 const SEARCH_DEBOUNCE_MS = 250;
+const ACTIVE_STATUSES: readonly ReservationStatus[] = ['pending', 'confirmed'];
 const SORTABLE_COLUMNS = ['code', 'guestName', 'kind', 'checkIn', 'guests', 'channel', 'status'];
 const BATCH_ACTIONS: { status: ReservationStatus; label: string; isDestructive: boolean }[] = [
   { status: 'confirmed', label: 'Confirmar', isDestructive: false },
@@ -60,7 +61,8 @@ export function ReservationsPage(): ReactNode {
   const [refreshToken, setRefreshToken] = useState(0);
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
   const debouncedSearch = useDebouncedValue(listQuery.search, SEARCH_DEBOUNCE_MS);
-  const apiQuery = { ...listQuery.query, search: debouncedSearch };
+  // No status chosen = the reservations still in play: cancelled and refused ones leave the list but stay one filter away.
+  const apiQuery = { ...listQuery.query, search: debouncedSearch, status: listQuery.multi.status.length > 0 ? listQuery.query['status'] : ACTIVE_STATUSES.join(',') };
   const list = useResource(() => listReservations(apiQuery), [JSON.stringify(apiQuery)]);
 
   useRealtime((eventName) => {
@@ -101,7 +103,7 @@ export function ReservationsPage(): ReactNode {
       <PageHeader title="Reservas" subtitle="Pré-reservas chegam do WhatsApp e do site; a equipe confirma ou recusa." />
       <FilterBar searchId="f-search" searchValue={listQuery.search} searchPlaceholder="Nome, empresa, telefone ou código" onSearchChange={listQuery.setSearch} hasActiveFilters={listQuery.hasActiveFilters} onClear={listQuery.clear} total={list.data?.pagination.total}
         actions={<><ExportMenu area="reservations" query={apiQuery} total={list.data?.pagination.total} pageCount={rows.length} /><button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>Nova reserva</button></>}>
-        <FilterField id="f-status" label="Status"><MultiSelectMenu id="f-status" label="Status" values={listQuery.multi.status} onChange={(next) => listQuery.setMulti('status', next)}
+        <FilterField id="f-status" label="Status"><MultiSelectMenu id="f-status" label="Status" emptyLabel="Ativas" values={listQuery.multi.status} onChange={(next) => listQuery.setMulti('status', next)}
           options={Object.entries(RESERVATION_STATUS_LABEL).map(([id, label]) => ({ id, label }))} /></FilterField>
         <FilterField id="f-channel" label="Canal"><MultiSelectMenu id="f-channel" label="Canal" values={listQuery.multi.channel} onChange={(next) => listQuery.setMulti('channel', next)}
           options={Object.entries(CHANNEL_LABEL).map(([id, label]) => ({ id, label }))} /></FilterField>

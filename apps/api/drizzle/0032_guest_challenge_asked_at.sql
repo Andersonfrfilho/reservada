@@ -1,0 +1,1 @@
+ALTER TABLE "guest_account_challenges" ADD COLUMN "asked_at" timestamp with time zone;

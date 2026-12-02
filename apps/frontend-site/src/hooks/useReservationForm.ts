@@ -1,15 +1,26 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
+import { useFormDraft, type DraftSplit, type FormDraft } from './useFormDraft';
+
+import { hasAutomaticProfiles, quoteProfile } from '../../../api/src/shared/booking/packageBookingRules';
+import type { PackagePricing } from '../../../api/src/shared/booking/packageDetails.types';
 import { ApiError, describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
 import type { ReservationKind } from '../api/types';
 import { useGuest } from '../context/GuestContext';
+import { useIsUndecidedPackageAllowed } from '../context/SiteContext';
+import { t } from '../i18n/messages';
 import { normalizeBrazilianDocument } from '../lib/brazilianDocuments';
-import { toCompanionBodies, validateDrafts, type CompanionDraft, type CompanionDraftErrors } from '../lib/companionDrafts';
-import { maskPhone, stripCountryCode } from '../lib/phoneMask';
-import { trackLead } from '../lib/tracking';
+import { restoreCompanionDocuments, stripCompanionDocuments, mergeRestored, type CompanionDocuments } from '../lib/formDraftSecrets';
+import { blankGuestOwnData, prefillFromGuest } from '../lib/guestPrefill';
+import type { CompanionDraftErrors } from '../lib/companionDrafts';
+import { babiesOf, DEFAULT_PARTY, toPartyBody, type PartyDraft, type PartyLimits } from '../lib/party';
+import { beginConversion } from '../lib/marketingContext';
+import { trackReservationRequest } from '../lib/tracking';
 import { validateReservation, type FieldErrors, type ReservationFormValues } from '../lib/reservationValidation';
+import { EMPTY_WELCOME } from '../lib/welcome';
+import { usePartyCompanions, type PartyCompanionsDraft, type PartyCompanionsState } from './usePartyCompanions';
 import { useCompanyLookup, type CompanyLookupState } from '../showcase/hooks/useCompanyLookup';
 
 const EMPTY_VALUES: ReservationFormValues = {
@@ -21,59 +32,96 @@ const EMPTY_VALUES: ReservationFormValues = {
   guestCpf: '',
   checkIn: '',
   checkOut: '',
-  guests: '2',
   notes: '',
   acceptsPrivacy: false,
   isCompany: false,
   cnpj: '',
   legalName: '',
+  priceOptionKey: '',
+  hasPet: false,
+  couponCode: '',
 };
 
 // Server paths of the company fields and the field each one belongs to.
 const SERVER_FIELD_ALIASES: Readonly<Record<string, keyof ReservationFormValues>> = { 'billing.cnpj': 'cnpj', 'billing.legalName': 'legalName' };
 const COMPANION_PATH = /^companions\.(\d+)\.(document|phone|name|childAge)$/;
 
-export type SubmitOutcome = 'sent' | 'details' | 'companions' | 'failed';
+export type SubmitOutcome = 'sent' | 'details' | 'failed';
+
+type InitialValues = Partial<ReservationFormValues> & { readonly party?: PartyDraft };
+
+type ReservationDraftState = { readonly values: ReservationFormValues; readonly party: PartyCompanionsDraft };
+type ReservationDraftSecret = { readonly guestCpf: string; readonly cnpj: string; readonly documents: CompanionDocuments };
+
+// Current wins over the draft for what the visitor asked for now (package, dates) and for the account's own data.
+const PREFER_CURRENT: readonly (keyof ReservationFormValues)[] = ['guestName', 'guestPhone', 'guestEmail', 'packageId', 'checkIn', 'checkOut'];
 
 export type ReservationFormState = {
+  // Kept per mode and package; restored when the same form opens again.
+  readonly draft: FormDraft;
   readonly values: ReservationFormValues;
   readonly errors: FieldErrors;
   readonly isSubmitting: boolean;
   readonly submitError: string | undefined;
   readonly confirmationCode: string | undefined;
   readonly lookup: CompanyLookupState;
-  readonly companions: readonly CompanionDraft[];
-  readonly companionErrors: Readonly<Record<number, CompanionDraftErrors>>;
-  readonly setCompanions: (companions: readonly CompanionDraft[]) => void;
+  readonly partyState: PartyCompanionsState;
+  // What the chosen package takes (minimum and maximum of people); set by the dialog on every render.
+  readonly setPartyLimits: (limits: PartyLimits) => void;
+  // The pricing of the chosen package, set by the dialog on every render: profiles that follow the party pick the option and refuse a party none takes.
+  readonly setPricing: (pricing: PackagePricing | undefined) => void;
   readonly setField: <TKey extends keyof ReservationFormValues>(key: TKey, value: ReservationFormValues[TKey]) => void;
   readonly setKind: (kind: ReservationKind) => void;
-  // Checks what the first step asks (focusing the first problem); the companions step has its own check inside `submit`.
+  // Checks the whole form (focusing the first problem).
   readonly validateDetails: () => boolean;
   readonly submit: () => Promise<SubmitOutcome>;
   readonly reset: () => void;
 };
 
-export function useReservationForm(initial: Partial<ReservationFormValues> = {}): ReservationFormState {
+export function useReservationForm(initial: InitialValues = {}, draftKey = 'booking'): ReservationFormState {
   const { guest, refresh } = useGuest();
-  const [values, setValues] = useState<ReservationFormValues>(() => ({ ...EMPTY_VALUES, ...initial }));
+  const isUndecidedAllowed = useIsUndecidedPackageAllowed();
+  const { party: initialParty, ...initialValues } = initial;
+  const [values, setValues] = useState<ReservationFormValues>(() => ({ ...EMPTY_VALUES, ...initialValues }));
+  const partyState = usePartyCompanions(initialParty ?? DEFAULT_PARTY);
+  const limitsRef = useRef<PartyLimits>({});
+  const pricingRef = useRef<PackagePricing | undefined>(undefined);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);
   const [confirmationCode, setConfirmationCode] = useState<string | undefined>(undefined);
-  const [companions, setCompanions] = useState<readonly CompanionDraft[]>([]);
-  const [companionErrors, setCompanionErrors] = useState<Readonly<Record<number, CompanionDraftErrors>>>({});
   const lookup = useCompanyLookup(values.isCompany ? values.cnpj : '');
   const isLegalNameRequired = lookup.status === 'done' && lookup.lookup.status === 'unavailable';
 
   useEffect(() => {
     if (guest === undefined) return;
-    setValues((current) => ({
-      ...current,
-      guestName: current.guestName === '' ? guest.name : current.guestName,
-      guestEmail: current.guestEmail === '' ? (guest.email ?? '') : current.guestEmail,
-      guestPhone: current.guestPhone === '' ? maskPhone(stripCountryCode(guest.phone)) : current.guestPhone,
-    }));
+    setValues((current) => prefillFromGuest({ values: current, guest }));
   }, [guest]);
+
+  const draftSplit: DraftSplit<ReservationDraftState, ReservationDraftSecret> = {
+    extract: (state) => {
+      const { safe, documents } = stripCompanionDocuments(state.party.typed);
+      const blanked = blankGuestOwnData({ values: state.values, guest });
+      return { safe: { values: { ...blanked, guestCpf: '', cnpj: '', acceptsPrivacy: false }, party: { ...state.party, typed: safe } }, secret: { guestCpf: state.values.guestCpf, cnpj: state.values.cnpj, documents } };
+    },
+    merge: ({ safe, secret }) => ({
+      values: { ...safe.values, guestCpf: secret?.guestCpf ?? '', cnpj: secret?.cnpj ?? '' },
+      party: { ...safe.party, typed: restoreCompanionDocuments({ drafts: safe.party.typed, documents: secret?.documents }) },
+    }),
+  };
+  const draft = useFormDraft({
+    key: draftKey, state: { values, party: partyState.draftState }, split: draftSplit,
+    onRestore: (stored) => {
+      setValues((current) => mergeRestored({ current, stored: stored.values, preferCurrent: PREFER_CURRENT }));
+      const isPartyUntouched = JSON.stringify(partyState.party) === JSON.stringify(DEFAULT_PARTY);
+      partyState.restoreDraftState({ ...stored.party, party: isPartyUntouched ? stored.party.party : partyState.party });
+    },
+    onDiscard: () => {
+      setValues(prefillFromGuest({ values: { ...EMPTY_VALUES, ...initialValues }, guest }));
+      partyState.restoreDraftState({ party: initialParty ?? DEFAULT_PARTY, welcome: EMPTY_WELCOME, typed: [] });
+      setErrors({});
+    },
+  });
 
   function setField<TKey extends keyof ReservationFormValues>(key: TKey, value: ReservationFormValues[TKey]): void {
     setValues((current) => ({ ...current, [key]: value }));
@@ -86,16 +134,34 @@ export function useReservationForm(initial: Partial<ReservationFormValues> = {})
   }
 
   function validateDetails(): boolean {
-    const found: FieldErrors = { ...validateReservation({ values, isCpfRequired: guest === undefined, isLegalNameRequired }) };
+    const found: FieldErrors = { ...validateReservation({ values, isCpfRequired: guest === undefined, isLegalNameRequired, isPackageRequired: !isUndecidedAllowed }) };
     const refusedByLookup = values.isCompany && lookup.status === 'done' && lookup.lookup.status === 'found' && !lookup.lookup.isActive;
-    const withLookup: FieldErrors = refusedByLookup && found.cnpj === undefined ? { ...found, cnpj: 'Este CNPJ não está ativo na Receita Federal.' } : found;
+    const withLookup: FieldErrors = refusedByLookup && found.cnpj === undefined ? { ...found, cnpj: t('forms.validation.cnpjInactive') } : found;
     setErrors(withLookup);
     const firstInvalidField = (Object.keys(withLookup) as (keyof FieldErrors)[]).find((key) => withLookup[key] !== undefined);
+    const isPartyValid = partyState.validate({ isCompany: values.isCompany, limits: limitsRef.current }) && isProfileFound();
     if (firstInvalidField !== undefined) document.getElementById(firstInvalidField)?.focus();
-    return firstInvalidField === undefined;
+    else if (!isPartyValid) document.getElementById('resParty')?.focus();
+    return firstInvalidField === undefined && isPartyValid;
+  }
+
+  function automaticProfile() {
+    const pricing = pricingRef.current;
+    if (pricing === undefined || !hasAutomaticProfiles(pricing)) return undefined;
+    const { adults, children } = partyState.party;
+    return { profile: quoteProfile({ pricing, party: { adults, children, hasPet: values.hasPet, babies: babiesOf(partyState.party) } })?.profile };
+  }
+
+  function isProfileFound(): boolean {
+    const automatic = automaticProfile();
+    if (automatic === undefined || automatic.profile !== undefined) return true;
+    partyState.setPartyErrors({ total: t('stay.rules.profileNoMatch') });
+    return false;
   }
 
   function buildBody() {
+    const automatic = automaticProfile();
+    const optionKey = automatic === undefined ? values.priceOptionKey : automatic.profile?.key ?? '';
     const cnpj = normalizeBrazilianDocument(values.cnpj);
     const legalName = values.legalName.trim();
     return {
@@ -107,11 +173,14 @@ export function useReservationForm(initial: Partial<ReservationFormValues> = {})
       ...(guest === undefined ? { guestCpf: values.guestCpf.replace(/\D/g, '') } : {}),
       checkIn: values.checkIn,
       checkOut: values.checkOut === '' ? null : values.checkOut,
-      guests: Number(values.guests),
+      ...toPartyBody(partyState.party), ...partyState.welcomeBody(), ...partyState.offersBody(),
       notes: values.notes.trim(),
+      ...(optionKey === '' ? {} : { priceOptionKey: optionKey }),
+      ...(automatic !== undefined ? { hasPet: values.hasPet } : {}),
+      ...(values.couponCode === '' ? {} : { couponCode: values.couponCode }),
       acceptsPrivacy: true as const,
       ...(values.isCompany ? { billing: { kind: 'company' as const, cnpj, ...(isLegalNameRequired && legalName !== '' ? { legalName } : {}) } } : {}),
-      ...(companions.length > 0 ? { companions: toCompanionBodies({ drafts: companions, isCompany: values.isCompany }) } : {}),
+      ...(partyState.toBodies(values.isCompany).length > 0 ? { companions: partyState.toBodies(values.isCompany) } : {}),
     };
   }
 
@@ -121,21 +190,24 @@ export function useReservationForm(initial: Partial<ReservationFormValues> = {})
     let hasCompanionIssue = false;
     for (const [path, message] of Object.entries(fieldErrors)) {
       const match = COMPANION_PATH.exec(path);
-      const draft = match === null ? undefined : companions[Number(match[1])];
-      if (match === null || draft === undefined) continue;
-      companionIssues[draft.key] = { ...companionIssues[draft.key], [match[2] as keyof CompanionDraftErrors]: message };
+      const draft = match === null ? undefined : partyState.toBodies(values.isCompany)[Number(match[1])];
+      const sentDraft = draft === undefined ? undefined : partyState.drafts.find((candidate) => candidate.ageGroup === draft.ageGroup && candidate.slot === draft.slot);
+      if (match === null || sentDraft === undefined) continue;
+      companionIssues[sentDraft.key] = { ...companionIssues[sentDraft.key], [match[2] as keyof CompanionDraftErrors]: message };
       hasCompanionIssue = true;
     }
     if (hasCompanionIssue) {
-      setCompanionErrors(companionIssues);
-      return 'companions';
+      partyState.setCompanionErrors(companionIssues);
+      return 'details';
     }
     const detailIssues: Record<string, string> = {};
+    const partyMessage = fieldErrors['guests'] ?? fieldErrors['adults'] ?? fieldErrors['childrenAges'] ?? fieldErrors['children'];
+    if (partyMessage !== undefined) partyState.setPartyErrors({ total: partyMessage });
     for (const [path, message] of Object.entries(fieldErrors)) {
       const key = SERVER_FIELD_ALIASES[path] ?? (path in EMPTY_VALUES ? (path as keyof ReservationFormValues) : undefined);
       if (key !== undefined) detailIssues[key] = message;
     }
-    if (Object.keys(detailIssues).length === 0) return undefined;
+    if (Object.keys(detailIssues).length === 0) return partyMessage === undefined ? undefined : 'details';
     setErrors(detailIssues);
     document.getElementById(Object.keys(detailIssues)[0] ?? '')?.focus();
     return 'details';
@@ -143,15 +215,14 @@ export function useReservationForm(initial: Partial<ReservationFormValues> = {})
 
   async function submit(): Promise<SubmitOutcome> {
     if (!validateDetails()) return 'details';
-    const foundCompanions = validateDrafts({ drafts: companions, isCompany: values.isCompany });
-    setCompanionErrors(foundCompanions);
-    if (Object.keys(foundCompanions).length > 0) return 'companions';
     setIsSubmitting(true);
     setSubmitError(undefined);
     try {
-      const result = await publicApi.submitReservationRequest(buildBody());
-      trackLead();
+      const marketing = await beginConversion();
+      const result = await publicApi.submitReservationRequest({ ...buildBody(), ...marketing.body });
+      trackReservationRequest(marketing.eventId);
       setConfirmationCode(result.code);
+      draft.clear();
       await refresh().catch(() => undefined);
       return 'sent';
     } catch (error: unknown) {
@@ -166,10 +237,11 @@ export function useReservationForm(initial: Partial<ReservationFormValues> = {})
 
   function reset(): void {
     setValues((current) => ({ ...EMPTY_VALUES, guestName: current.guestName, guestEmail: current.guestEmail, guestCpf: current.guestCpf, guestPhone: current.guestPhone }));
-    setCompanions([]);
-    setCompanionErrors({});
+    partyState.reset();
     setConfirmationCode(undefined);
   }
 
-  return { values, errors, isSubmitting, submitError, confirmationCode, lookup, companions, companionErrors, setCompanions, setField, setKind, validateDetails, submit, reset };
+  return {
+    draft, values, errors, isSubmitting, submitError, confirmationCode, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setField, setKind, validateDetails, submit, reset,
+  };
 }

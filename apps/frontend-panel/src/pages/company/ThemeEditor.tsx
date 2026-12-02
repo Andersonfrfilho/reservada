@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 
-import { saveCompanyTheme, type CompanyTheme, type FontPair } from '@/api/companyApi';
+import { buildThemeInput, saveCompanyTheme, type CompanyTheme, type FontPair } from '@/api/companyApi';
 import { errorMessage } from '@/api/http';
 import { buildThemeVariables } from '@/brand/applyTheme';
 import { useTenantBrand } from '@/brand/TenantBrandContext';
@@ -16,7 +16,6 @@ const PRODUCT_PRIMARY = '#146466';
 const PRODUCT_ACCENT = '#fbe6dc';
 const PRIMARY_PRESETS = ['#146466', '#7a2e4d', '#1f4e8c', '#2f6b3a', '#8a4b12', '#4a3a8c'];
 const ACCENT_PRESETS = ['#fbe6dc', '#e3eefb', '#e6f4dc', '#fdf1c9', '#f1e4f5', '#e9edee'];
-const PREVIEW_FONTS_LINK_ID = 'tenant-theme-preview-fonts';
 
 type ThemeDraft = { primaryColor: string; accentColor: string; fontPairId: string };
 
@@ -38,27 +37,21 @@ export function ThemeEditor({ theme, fontPairs, onSaved }: ThemeEditorProps): Re
   const [isSaving, setIsSaving] = useState(false);
   const pair = fontPairs.find((candidate) => candidate.id === draft.fontPairId) ?? fontPairs[0];
   const isDirty = JSON.stringify(draft) !== JSON.stringify(toDraft(theme));
-  const canSave = isDirty && isAcceptable({ color: draft.primaryColor, textColor: TEXT_ON_PRIMARY }) && isAcceptable({ color: draft.accentColor, textColor: TEXT_ON_ACCENT });
+  const canSave = isDirty && isAcceptable({ color: draft.primaryColor, textColor: theme.onPrimaryColor ?? TEXT_ON_PRIMARY }) && isAcceptable({ color: draft.accentColor, textColor: theme.inkColor ?? TEXT_ON_ACCENT });
 
   useEffect(() => { setDraft(toDraft(theme)); }, [theme]);
-
-  useEffect(() => {
-    const link = document.getElementById(PREVIEW_FONTS_LINK_ID) ?? Object.assign(document.createElement('link'), { id: PREVIEW_FONTS_LINK_ID, rel: 'stylesheet' });
-    if (pair?.stylesheetUrl) { (link as HTMLLinkElement).href = pair.stylesheetUrl; document.head.append(link); } else link.remove();
-    return () => link.remove();
-  }, [pair]);
 
   const previewStyle = useMemo<CSSProperties>(() => buildThemeVariables({
     primaryColor: HEX_COLOR_PATTERN.test(draft.primaryColor) ? draft.primaryColor : null,
     accentColor: HEX_COLOR_PATTERN.test(draft.accentColor) ? draft.accentColor : null,
-    fonts: pair ? { headingFamily: pair.headingFamily, bodyFamily: pair.bodyFamily, stylesheetUrl: null } : null,
+    fonts: pair ? { headingFamily: pair.headingFamily, bodyFamily: pair.bodyFamily } : null,
   }) as CSSProperties, [draft, pair]);
 
   async function handleSave(): Promise<void> {
     setIsSaving(true);
     try {
-      await saveCompanyTheme(draft);
-      onSaved({ primaryColor: draft.primaryColor || null, accentColor: draft.accentColor || null, fontPairId: draft.fontPairId });
+      await saveCompanyTheme(buildThemeInput({ theme, changes: draft }));
+      onSaved({ ...theme, primaryColor: draft.primaryColor || null, accentColor: draft.accentColor || null, fontPairId: draft.fontPairId });
       brand.reload();
       toast.success('Cores e fontes salvas.');
     } catch (caught) {

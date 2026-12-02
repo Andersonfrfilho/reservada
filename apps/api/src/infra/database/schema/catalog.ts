@@ -12,12 +12,16 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
   dataType: () => 'bytea',
 });
 
-// Product photos (catalog-module keeps only `imageUrl`); see modules/catalog/productImages.ts.
+// Product photos, brand and audio (catalog-module keeps only `imageUrl`); the file lives in the private bucket (`objectKey`).
+// `bytes` is only the legacy copy: rows not yet moved by the media-to-bucket command still serve from it.
 export const productImages = pgTable('product_images', {
   id: uuid('id').primaryKey().defaultRandom(),
   tenantId: uuid('tenant_id').notNull().references(() => tenants.id),
   mime: varchar('mime', { length: 40 }).notNull(),
-  bytes: bytea('bytes').notNull(),
+  bytes: bytea('bytes'),
+  objectKey: varchar('object_key', { length: 200 }),
+  sizeBytes: integer('size_bytes'),
+  sha256: varchar('sha256', { length: 64 }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -31,6 +35,10 @@ export const advanceOrders = pgTable(
     // Id of the meta-whatsapp-module session the order came from (schema meta_whatsapp, no FK across schemas).
     conversationId: uuid('conversation_id'),
     customerName: varchar('customer_name', { length: 120 }).notNull(),
+    // Optional, given by the orderer: where the order receipt (and the invitation to the guest area) goes.
+    guestEmail: varchar('guest_email', { length: 200 }),
+    // The language the orderer used (pt-BR, en, es, zh-CN): the receipt goes out in it.
+    locale: varchar('locale', { length: 10 }).notNull().default('pt-BR'),
     scheduledFor: date('scheduled_for', { mode: 'string' }).notNull(),
     scheduledTime: varchar('scheduled_time', { length: 5 }).notNull(),
     people: integer('people').notNull().default(1),
@@ -39,6 +47,7 @@ export const advanceOrders = pgTable(
     // `whatsapp` (the bot) or `site` (table booking / guest area); a site order may hang from a reservation.
     channel: varchar('channel', { length: 20 }).notNull().default('whatsapp'),
     reservationId: uuid('reservation_id').references(() => reservations.id),
+    attributionId: uuid('attribution_id'),
     totalCents: integer('total_cents').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

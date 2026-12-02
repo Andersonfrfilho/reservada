@@ -1,0 +1,85 @@
+{
+  "pricing": {
+    "forTheseDates": "所选日期",
+    "onRequest": "价格面议",
+    "entryOnly": "仅限{weekdays}入住",
+    "from": "起价",
+    "finalConfirmed": "最终价格由我们的团队确认",
+    "stayOfNights": "住宿{nights}晚",
+    "package": "套餐",
+    "nightlyFrom": "每晚起价",
+    "weekendPackage": "周末套餐",
+    "soldAsWeekend": "以周末套餐形式销售"
+  },
+  "results": {
+    "pickDates": "请选择入住和退房日期。",
+    "noneFree": "这些日期没有适合该人数的空房。",
+    "title": "住宿选择",
+    "summary": "{from}至{to} · {guests} · 日期由我们的团队确认",
+    "missed": "{title}已被占用或容纳不下该人数，请看看其他选择。",
+    "bookNow": "立即预订",
+    "requestQuote": "索取报价",
+    "details": "详情"
+  },
+  "availability": {
+    "title": "了解我们的住宿——在这里预订您的日期",
+    "dates": "日期",
+    "guests": "住客",
+    "viewOptions": "查看选择",
+    "hintSteps": "只需几步即可预订：团队会确认日期和价格，状态将显示在您的“住客专区”。",
+    "hintNoPayment": "无需付款的预订申请：团队会确认空房和价格，您可在“住客专区”查看状态。",
+    "terms": "条款"
+  },
+  "events": {
+    "defaultEyebrow": "活动",
+    "defaultTitle": "活动场地",
+    "defaultCta": "查看可订日期",
+    "defaultPackagesTitle": "活动套餐",
+    "bookDate": "预订日期",
+    "defaultHelp": "只需几步即可预订，也可以通过WhatsApp联系我们。"
+  },
+  "gallery": {
+    "photoOf": "{name}的照片{number}",
+    "eyebrow": "图库",
+    "title": "一窥{name}",
+    "openPhoto": "打开照片{number}"
+  },
+  "hero": {
+    "viewDates": "查看日期并预订",
+    "logoAlt": "{name}标志"
+  },
+  "extras": {
+    "paymentEyebrow": "付款",
+    "paymentTitle": "付款方式",
+    "howToGetThere": "交通指南",
+    "valuesEyebrow": "我们的信念",
+    "valuesTitle": "守护这片土地和生活在这里的人"
+  },
+  "lodging": {
+    "eyebrow": "住宿",
+    "heading": "{word}种住宿方式",
+    "stayTimes": "入住 {checkIn} · 退房 {checkOut}",
+    "others": "更多住宿",
+    "countWord": {
+      "0": "零",
+      "1": "一",
+      "2": "两",
+      "3": "三",
+      "4": "四",
+      "5": "五",
+      "6": "六",
+      "7": "七",
+      "8": "八",
+      "9": "九",
+      "10": "十"
+    }
+  },
+  "restaurant": {
+    "title": "餐厅",
+    "eyebrow": "餐厅",
+    "openToVisitors": "对访客开放",
+    "bookTable": "预订餐位",
+    "photosAndDetails": "照片与详情",
+    "viewMenu": "查看菜单"
+  }
+}

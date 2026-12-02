@@ -1,15 +1,20 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { PackageCategory } from '../api/types';
+import type { PackageCategory, PackageDetails } from '../api/types';
+import { t } from '../i18n/messages';
 
 export type OfferKind = 'lodging' | 'event' | 'restaurant';
 
-export type OfferItem = { readonly icon: string; readonly label: string; readonly tip?: string };
+// `topic` names a condition (the note's title) so the same condition written in several packages is recognised as one.
+export type OfferItem = { readonly icon: string; readonly label: string; readonly tip?: string; readonly topic?: string; readonly capacity?: number };
 
-export type OfferPrice = { readonly label: string; readonly value: string; readonly note: string };
+// `cents` set = a real price: the site shows it with the visitor-currency approximation (`Price`); `value` is the text without it.
+export type OfferPrice = { readonly label: string; readonly value: string; readonly note: string; readonly cents?: number };
 
 export type OfferPhoto = { readonly src: string; readonly alt: string; readonly label: string };
 
-export type OfferMenuItem = { readonly id: string; readonly name: string; readonly description: string; readonly priceCents: number };
+export type OfferMenuItem = { readonly id: string; readonly name: string; readonly description: string; readonly priceCents: number; readonly photoUrl: string | null; readonly accompaniments: string;
+  readonly includedSides: number; readonly isSoldWithDish: boolean;
+};
 
 export type OfferMenuSection = { readonly name: string; readonly items: readonly OfferMenuItem[] };
 
@@ -20,6 +25,7 @@ export type Offer = {
   readonly packageCategory: PackageCategory | undefined;
   readonly title: string;
   readonly eyebrow: string;
+  readonly isWholeHouse: boolean;
   readonly summary: string;
   readonly capacity: number;
   readonly isPerNight: boolean;
@@ -32,12 +38,16 @@ export type Offer = {
   readonly rules: readonly OfferItem[];
   readonly photos: readonly OfferPhoto[];
   readonly menuSections?: readonly OfferMenuSection[];
+  // Package rules (spec 006): allowed start days, fixed length, prices by profile or weekday. Absent on the restaurant.
+  readonly details?: PackageDetails;
+  readonly holdsCheckoutDay?: boolean;
 };
 
+// `label` is a getter: it is translated when a screen reads it, not when the module loads.
 export const CATALOG_TYPES = [
-  { id: 'hospedagem', label: 'Hospedagem', icon: 'bed', kind: 'lodging' },
-  { id: 'eventos', label: 'Eventos', icon: 'party', kind: 'event' },
-  { id: 'restaurante', label: 'Restaurante', icon: 'utensils', kind: 'restaurant' },
+  { id: 'hospedagem', get label(): string { return t('catalog.types.lodging'); }, icon: 'bed', kind: 'lodging' },
+  { id: 'eventos', get label(): string { return t('catalog.types.events'); }, icon: 'glasses-toast', kind: 'event' },
+  { id: 'restaurante', get label(): string { return t('catalog.types.restaurant'); }, icon: 'utensils', kind: 'restaurant' },
 ] as const;
 
 export type CatalogType = (typeof CATALOG_TYPES)[number];

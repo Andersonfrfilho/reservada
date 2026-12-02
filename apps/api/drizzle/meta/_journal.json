@@ -162,6 +162,188 @@
       "when": 1795786440175,
       "tag": "0022_login_lockouts",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795787833928,
+      "tag": "0023_package_resources",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795796729157,
+      "tag": "0024_campaign_coupons",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795804061255,
+      "tag": "0025_data_deletion_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795808132459,
+      "tag": "0026_sticker_style",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1795808514382,
+      "tag": "0027_party_adults_children",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1795812708789,
+      "tag": "0028_party_babies_welcome",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795814629449,
+      "tag": "0029_campaign_automatic",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795818069534,
+      "tag": "0030_guest_account_self_service",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795820245516,
+      "tag": "0031_coupons_to_module",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795823293646,
+      "tag": "0032_guest_challenge_asked_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795823497127,
+      "tag": "0033_optional_addons",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795825683581,
+      "tag": "0034_birth_date",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1795831032000,
+      "tag": "0035_coupon_lead_tag",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1795831784726,
+      "tag": "0036_profile_suggestions",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1795892587174,
+      "tag": "0037_notification_queue",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1795894000259,
+      "tag": "0038_booking_seasons",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795962265047,
+      "tag": "0039_sunday_adjustments",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795966711582,
+      "tag": "0040_site_languages",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795974245636,
+      "tag": "0041_notification_queue_to_package",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795992134970,
+      "tag": "0042_coupon_one_use_per_person",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796036238276,
+      "tag": "0043_sticker_style_avatar",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796047979650,
+      "tag": "0044_account_mail",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796065380409,
+      "tag": "0045_media_object_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796076390106,
+      "tag": "0046_whatsapp_resilience",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796087211650,
+      "tag": "0047_marketing_attribution",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796180910195,
+      "tag": "0048_whatsapp_outbound_templates",
+      "breakpoints": true
     }
   ]
 }

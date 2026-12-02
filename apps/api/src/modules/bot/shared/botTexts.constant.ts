@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { BOT_LABELS, BOT_LABEL_KEYS } from './botLabels.constant';
+
 type BotTextDefinition = {
   readonly label: string;
   readonly description: string;
@@ -6,12 +8,18 @@ type BotTextDefinition = {
   readonly placeholders: readonly string[];
 };
 
+// Button and list-row labels the graphs carry: one editable text each, so the panel changes them like any other robot text.
+const LABEL_DEFINITIONS = Object.fromEntries(BOT_LABEL_KEYS.map((key) => [key, {
+  label: `Rótulo: ${BOT_LABELS[key]['pt-BR']}`, description: 'Texto de botão ou de linha de lista nas conversas (limite do WhatsApp: botão 20 caracteres, linha de lista 24).',
+  defaultBody: BOT_LABELS[key]['pt-BR'], placeholders: [],
+}])) as unknown as { readonly [Key in (typeof BOT_LABEL_KEYS)[number]]: { readonly label: string; readonly description: string; readonly defaultBody: string; readonly placeholders: readonly string[] } };
+
 export const BOT_TEXT_DEFINITIONS = {
   welcome: {
     label: 'Boas-vindas',
     description: 'Primeira mensagem de quem chama pela primeira vez.',
-    defaultBody: 'Oi, {{contactFirstName}}! 🌿 Que alegria receber você aqui no *{{tenantName}}*.\n\nSou a assistente virtual e atendo 24 horas, todos os dias.\n\n{{statusAgora}}\n🕗 Equipe: {{horarioAtendimento}}',
-    placeholders: ['{{contactFirstName}}', '{{tenantName}}', '{{statusAgora}}', '{{horarioAtendimento}}'],
+    defaultBody: 'Olá! Que alegria receber você no *{{companyName}}* 🌿 Sou {{assistantIntro}}, e estou aqui 24 horas para te atender. Vamos começar?',
+    placeholders: ['{{contactFirstName}}', '{{companyName}}', '{{assistantName}}', '{{assistantIntro}}', '{{tenantName}}', '{{statusAgora}}', '{{horarioAtendimento}}'],
   },
   welcome_back: {
     label: 'Boas-vindas (retorno)',
@@ -43,6 +51,18 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Posso te ajudar em mais alguma coisa? 💚',
     placeholders: [],
   },
+  flow_timeout_closing: {
+    label: 'Encerramento por conversa parada',
+    description: 'Enviada quando o cliente para de responder no meio de um fluxo e passa o tempo de "Conversa parada" (Robô > Fluxos). Só sai dentro das 24 horas do WhatsApp, sem custo.',
+    defaultBody: 'Olá! Percebemos que não tivemos mais retorno e, para otimizar nosso atendimento, estamos finalizando esta conversa por enquanto.\n\nCaso ainda precise de algo, ficamos à disposição! É só nos chamar novamente aqui por este mesmo número. 😊\n\nAgradecemos o seu contato e esperamos falar com você em breve!',
+    placeholders: [],
+  },
+  contingency_reply: {
+    label: 'Resposta de contingência',
+    description: 'Enviada quando o robô não conseguiu responder uma mensagem; a conversa passa para a equipe.',
+    defaultBody: 'Recebemos sua mensagem! Nossa equipe já foi avisada e responde em instantes.',
+    placeholders: [],
+  },
   human_in_hours: {
     label: 'Atendente (no horário)',
     description: 'Quando a pessoa pede atendente dentro do horário de atendimento.',
@@ -51,9 +71,9 @@ export const BOT_TEXT_DEFINITIONS = {
   },
   human_out_of_hours: {
     label: 'Atendente (fora do horário)',
-    description: 'Quando a pessoa pede atendente fora do horário. {{businessHoursText}} vira o horário cadastrado.',
-    defaultBody: '{{statusAgora}}\n🕗 Equipe: {{horarioAtendimento}}\n\nDeixei seu pedido anotado e alguém te responde assim que voltarmos. Enquanto isso, a assistente atende 24 horas pelo *menu*.',
-    placeholders: ['{{businessHoursText}}', '{{statusAgora}}', '{{horarioAtendimento}}'],
+    description: 'Só aparece quando a pessoa pede para falar com a equipe fora do horário (o aviso de horário não vai na saudação).',
+    defaultBody: 'Anotei seu pedido para falar com a equipe 🙋 Nosso time responde {{horarioFrase}}. {{retornoEquipe}}\n\nEnquanto isso, posso te ajudar por aqui: é só mandar *menu*.',
+    placeholders: ['{{horarioFrase}}', '{{retornoEquipe}}', '{{horarioAtendimento}}', '{{statusAgora}}', '{{businessHoursText}}'],
   },
   released_by_staff: {
     label: 'Volta ao robô',
@@ -193,16 +213,124 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'E a data de saída?',
     placeholders: [],
   },
-  reservation_ask_guests: {
-    label: 'Reserva: pessoas',
-    description: 'Pergunta o número de pessoas.',
-    defaultBody: 'Quantas pessoas vêm? 👨‍👩‍👧‍👦 Toque em *Escolher* ou escreva o número.',
+  reservation_ask_adults: {
+    label: 'Reserva: adultos',
+    description: 'Pergunta quantos adultos vêm (primeira das duas perguntas de pessoas).',
+    defaultBody: 'Quantos adultos vêm? 👨‍👩 Toque em *Escolher* ou escreva o número.',
+    placeholders: [],
+  },
+  party_ask_children: {
+    label: 'Reserva: crianças',
+    description: 'Pergunta quantas crianças (até 17 anos) vêm, depois dos adultos.',
+    defaultBody: 'E crianças? 🧒 Toque em *Escolher* ou escreva o número (até 17 anos).',
+    placeholders: [],
+  },
+  party_ask_ages: {
+    label: 'Reserva: idades das crianças',
+    description: 'Pede a idade de cada criança, numa mensagem só.',
+    defaultBody: 'Quais as idades das crianças? Escreva em uma mensagem só, por exemplo: *6 e 9* 😊',
+    placeholders: [],
+  },
+  party_ages_ack: {
+    label: 'Reserva: idades anotadas',
+    description: 'Confirma as idades entendidas. {{agesLabel}} vira "6 e 9 anos".',
+    defaultBody: 'Anotei: {{agesLabel}} 👍',
+    placeholders: ['{{agesLabel}}'],
+  },
+  party_ages_count: {
+    label: 'Reserva: idades não entendidas',
+    description: 'Quando a quantidade de idades não bate com a de crianças. {{childrenCount}} vira o número de crianças.',
+    defaultBody: 'Preciso de {{childrenCount}} idade(s), uma para cada criança. Pode escrever de novo? Por exemplo: *6 e 9*',
+    placeholders: ['{{childrenCount}}'],
+  },
+  party_ages_range: {
+    label: 'Reserva: idade fora do limite',
+    description: 'Quando alguma idade passa do limite de criança. {{maximumAge}} vira o limite.',
+    defaultBody: 'Criança tem até {{maximumAge}} anos. Quem tem mais entra como adulto. Pode escrever as idades de novo?',
+    placeholders: ['{{maximumAge}}'],
+  },
+  party_children_over_capacity: {
+    label: 'Reserva: crianças acima da capacidade',
+    description: 'Quando adultos + crianças passam do que cabe. {{capacity}} vira quantas crianças ainda cabem.',
+    defaultBody: 'Com esses adultos cabem mais {{capacity}} crianças 👥 Pode me dizer outro número? Se for mais gente, é só chamar a equipe.',
+    placeholders: ['{{capacity}}'],
+  },
+  party_ask_crib: {
+    label: 'Reserva: berço',
+    description: 'Pergunta se precisa de berço quando há bebê (0 a 2 anos). {{babiesLabel}} vira "o bebê" ou "os 2 bebês".',
+    defaultBody: 'Precisa de berço para {{babiesLabel}}? 🛏️',
+    placeholders: ['{{babiesLabel}}'],
+  },
+  reservation_ask_occasion: {
+    label: 'Reserva: ocasião especial',
+    description: 'Pergunta opcional, no fim do pedido de hospedagem ou evento, para preparar uma surpresa de boas-vindas.',
+    defaultBody: 'Estão comemorando algo especial? 🎉 Se quiser, a equipe prepara uma surpresa de boas-vindas.',
+    placeholders: [],
+  },
+  reservation_ask_occasion_whose: {
+    label: 'Reserva: aniversário de quem',
+    description: 'Pergunta de quem é o aniversário (opcional).',
+    defaultBody: 'De quem é o aniversário? Pode escrever o nome, ou tocar em *Sem observação*.',
+    placeholders: [],
+  },
+  reservation_ask_occasion_other: {
+    label: 'Reserva: qual ocasião',
+    description: 'Pede a ocasião quando a pessoa escolhe "Outro" (até 120 caracteres).',
+    defaultBody: 'Qual é a ocasião? Escreva em poucas palavras 😊',
+    placeholders: [],
+  },
+  reservation_ask_addons: {
+    label: 'Reserva: opcionais da ocasião',
+    description: 'Oferece os opcionais cadastrados para a ocasião escolhida (pacote de comemoração, passeios…), em lista. Só aparece quando há algum para oferecer; a equipe confirma o valor.',
+    defaultBody: 'Temos opcionais para deixar a data ainda mais especial 🎉 Quer incluir algum? A equipe confirma o valor e combina os detalhes com você.',
+    placeholders: [],
+  },
+  ask_email: {
+    label: 'E-mail (opcional)',
+    description: 'Antes do resumo da reserva ou do pedido antecipado: pede o e-mail, que é opcional e serve para enviar a confirmação e o acesso à área do hóspede.',
+    defaultBody: 'Quer receber a confirmação por e-mail e o acesso à sua área do hóspede? Escreva o seu e-mail aqui, ou toque em *Pular*. ✉️',
+    placeholders: [],
+  },
+  invalid_email: {
+    label: 'E-mail inválido',
+    description: 'Quando o que a pessoa escreveu não parece um e-mail.',
+    defaultBody: 'Esse e-mail não parece certo 🤔 Pode escrever de novo, assim: *nome@exemplo.com*? Ou toque em *Pular*.',
     placeholders: [],
   },
   reservation_ask_name: {
     label: 'Reserva: nome',
     description: 'Pergunta em nome de quem fica o pedido.',
     defaultBody: 'Em nome de quem fica o pedido?',
+    placeholders: [],
+  },
+  on_call_contact: {
+    label: 'Plantão: contato para hóspedes',
+    description: 'Mostrado a quem está hospedado e pede uma pessoa fora do horário, com o botão do WhatsApp do plantão. {{onCallLabel}} é o nome do contato.',
+    defaultBody: 'Se for urgente, você pode falar agora com {{onCallLabel}} pelo botão abaixo 👇',
+    placeholders: ['{{onCallLabel}}'],
+  },
+  coupon_ask: {
+    label: 'Cupom: tem cupom?',
+    description: 'Antes do resumo, quando há uma campanha aberta que pede cupom.',
+    defaultBody: 'Tem um cupom de desconto? 🎟️',
+    placeholders: [],
+  },
+  coupon_ask_code: {
+    label: 'Cupom: qual o código?',
+    description: 'Pede o código do cupom.',
+    defaultBody: 'Qual é o código do seu cupom? Pode escrever aqui.',
+    placeholders: [],
+  },
+  coupon_invalid: {
+    label: 'Cupom: código inválido',
+    description: 'Quando o código não vale (não existe, venceu ou não se aplica).',
+    defaultBody: 'Não consegui validar esse cupom 😕 Quer tentar outro código ou seguir sem cupom?',
+    placeholders: [],
+  },
+  coupon_already_used: {
+    label: 'Cupom: já usado pela pessoa',
+    description: 'Quando a mesma pessoa já usou o desconto em outra reserva; segue sem desconto.',
+    defaultBody: 'Este desconto já foi usado por você em outra reserva. Vou seguir sem o cupom 💛',
     placeholders: [],
   },
   reservation_ask_notes: {
@@ -234,6 +362,12 @@ export const BOT_TEXT_DEFINITIONS = {
     description: 'Quando a pessoa toca em Corrigir no resumo.',
     defaultBody: 'Claro! O que você quer corrigir?',
     placeholders: [],
+  },
+  meals_offer: {
+    label: 'Refeições: oferta depois da hospedagem',
+    description: 'Depois de registrar um pedido de hospedagem, quando a empresa tem cardápio. {{menuUrl}} vira o link do cardápio; {{guestAreaUrl}}, o da Área do hóspede.',
+    defaultBody: 'Temos restaurante sob demanda para hóspedes. Veja o cardápio e escolha suas refeições para os dias da estadia: {{menuUrl}} — peça pela Área do hóspede ou responda aqui.',
+    placeholders: ['{{menuUrl}}', '{{guestAreaUrl}}'],
   },
   table_offer: {
     label: 'Mesa: oferta depois da hospedagem',
@@ -267,8 +401,14 @@ export const BOT_TEXT_DEFINITIONS = {
   },
   reservation_track: {
     label: 'Reserva: acompanhar no site',
-    description: 'Texto do botão "Acompanhar reserva", depois do código da reserva.',
-    defaultBody: 'Acompanhe sua reserva pelo site 👇',
+    description: 'Texto do botão "Acompanhar reserva", depois do código da reserva, para quem ainda não tem conta: convida a criar a conta.',
+    defaultBody: 'Crie sua conta no site e acompanhe sua reserva por lá 👇',
+    placeholders: [],
+  },
+  reservation_track_account: {
+    label: 'Reserva: ver na área do hóspede',
+    description: 'Texto do botão "Acompanhar reserva" para quem já tem conta (a reserva já foi ligada a ela).',
+    defaultBody: 'Veja sua reserva na sua área do hóspede 👇',
     placeholders: [],
   },
   package_search_intro: {
@@ -276,6 +416,12 @@ export const BOT_TEXT_DEFINITIONS = {
     description: 'Antes de perguntar as datas e o número de pessoas, nos pacotes de hospedagem e de eventos.',
     defaultBody: 'Para mostrar só os pacotes que cabem no seu grupo, preciso de duas informações: a data e quantas pessoas 😊 A equipe confirma a disponibilidade depois.',
     placeholders: [],
+  },
+  package_smaller_party_note: {
+    label: 'Pacotes: grupo menor que o mínimo',
+    description: 'Aviso quando o grupo é menor do que o pacote acomoda (casa inteira); o valor é o do pacote.',
+    defaultBody: 'Acomoda de {{minimumGuests}} a {{capacity}} pessoas; o valor é o do pacote.',
+    placeholders: ['{{minimumGuests}}', '{{capacity}}'],
   },
   package_none_fit: {
     label: 'Pacotes: nenhum comporta',
@@ -475,6 +621,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Não consegui entender essa data 📅 Pode escrever assim: *12/12* ou *12/12/2026*?',
     placeholders: [],
   },
+  date_year_only: {
+    label: 'Data: só o ano',
+    description: 'Quando a pessoa responde apenas o ano (ex.: "2026") na pergunta de uma data; não conta como resposta inválida.',
+    defaultBody: 'Anotei o ano 😊 Me diga o dia e o mês, assim: *12/12*. Se preferir, mande entrada e saída juntas: *23/12 a 26/12*.',
+    placeholders: [],
+  },
   past_date: {
     label: 'Data no passado',
     description: 'Quando a data escolhida já passou.',
@@ -492,6 +644,42 @@ export const BOT_TEXT_DEFINITIONS = {
     description: 'Quando o número de pessoas passa do que o pacote escolhido comporta. {{capacity}} vira o limite.',
     defaultBody: 'Esse pacote comporta até {{capacity}} pessoas 👥 Pode me dizer outro número? Se for mais gente, é só chamar a equipe.',
     placeholders: ['{{capacity}}'],
+  },
+  package_start_day: {
+    label: 'Pacote em outro dia da semana',
+    description: 'Quando a data escolhida não é um dia em que o pacote começa. {{allowedDays}} vira os dias permitidos (ex.: sexta).',
+    defaultBody: 'Esse pacote começa só em: {{allowedDays}} 📅 Pode me mandar outra data?',
+    placeholders: ['{{allowedDays}}'],
+  },
+  stay_date_unavailable: {
+    label: 'Data fora do calendário',
+    description: 'Quando a data cai numa data bloqueada, numa folga da equipe, abaixo do mínimo de diárias ou fora dos dias de entrada de uma temporada. {{stayRefusal}} vira o motivo (ex.: Em Temporada de verão, a entrada do pacote é só em: quarta a sexta).',
+    defaultBody: '{{stayRefusal}} 📅 Pode me mandar outra data?',
+    placeholders: ['{{stayRefusal}}'],
+  },
+  date_season_notice: {
+    label: 'Data: temporada',
+    description: 'Acrescentada quando a data cai numa temporada com aviso (Painel > Calendário e temporadas). {{seasonNotice}} é o aviso da temporada; {{seasonName}}, o nome.',
+    defaultBody: '🌞 *{{seasonName}}*: {{seasonNotice}}',
+    placeholders: ['{{seasonName}}', '{{seasonNotice}}'],
+  },
+  price_option_question: {
+    label: 'Pergunta da opção de hospedagem',
+    description: 'Quando o pacote tem preço por perfil (casal, casal com pet…): pergunta qual opção.',
+    defaultBody: 'Qual opção combina com vocês? 💛',
+    placeholders: [],
+  },
+  price_pet_question: {
+    label: 'Pergunta do pet',
+    description: 'Quando o pacote tem preço por composição e existe uma opção com pet para o grupo: pergunta se vai levar pet.',
+    defaultBody: 'Vão levar pet? 🐾',
+    placeholders: [],
+  },
+  price_no_match: {
+    label: 'Composição sem opção de preço',
+    description: 'Quando nenhuma opção do pacote atende ao número de adultos e crianças. {{packageName}} vira o nome do pacote.',
+    defaultBody: 'Para essa composição, fale com a equipe 💛 O pacote {{packageName}} não tem uma opção para esse grupo. Quer mudar as pessoas ou falar com a equipe?',
+    placeholders: ['{{packageName}}'],
   },
   invalid_time: {
     label: 'Horário inválido',
@@ -535,12 +723,103 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Ainda estou aprendendo as respostas por aqui 📚 Quer falar com alguém da equipe?',
     placeholders: [],
   },
+  phone_activation_prompt: {
+    label: 'Ativação do celular: pergunta',
+    description: 'Quando alguém com a ativação da conta pendente escreve ao robô: pergunta se foi a própria pessoa (só nome e e-mail mascarados).',
+    defaultBody: 'Vi que você está ativando sua conta ({{maskedName}}, {{maskedEmail}}). Foi você?',
+    placeholders: ['{{maskedName}}', '{{maskedEmail}}'],
+  },
+  phone_activation_yes: {
+    label: 'Ativação do celular: botão Sim',
+    description: 'Rótulo do botão que confirma (até 20 caracteres).',
+    defaultBody: '✅ Sim, confirmar',
+    placeholders: [],
+  },
+  phone_activation_no: {
+    label: 'Ativação do celular: botão Não',
+    description: 'Rótulo do botão que nega (até 20 caracteres).',
+    defaultBody: '🚫 Não fui eu',
+    placeholders: [],
+  },
+  phone_activation_confirmed: {
+    label: 'Ativação do celular: confirmado',
+    description: 'Depois que o número é confirmado.',
+    defaultBody: 'Pronto, seu número foi confirmado ✅',
+    placeholders: [],
+  },
+  phone_activation_declined: {
+    label: 'Ativação do celular: não fui eu',
+    description: 'Depois que a pessoa diz que não foi ela.',
+    defaultBody: 'Tudo bem, cancelamos a verificação. Nada foi alterado. 🙏',
+    placeholders: [],
+  },
+  phone_activation_rejected: {
+    label: 'Ativação do celular: não deu certo',
+    description: 'Código errado, vencido ou já usado (nunca diz o motivo).',
+    defaultBody: 'Não consegui confirmar este código. Peça um novo na sua conta do site. 🙏',
+    placeholders: [],
+  },
   unsupported_message: {
     label: 'Mensagem sem texto',
     description: 'Quando chega áudio, foto ou figurinha.',
     defaultBody: 'Por enquanto só consigo ler mensagens de texto 🙏 Pode escrever para mim? Se preferir, chamo alguém da equipe.',
     placeholders: [],
   },
+  reservation_name_hint: {
+    label: 'Pedido de reserva: dica do nome',
+    description: 'Vai logo depois da pergunta "Em nome de quem fica o pedido?", ao lado do botão com o nome do perfil.',
+    defaultBody: 'Se for outro nome, é só escrever.',
+    placeholders: [],
+  },
+  package_actions: {
+    label: 'Depois do pacote: convite para reservar',
+    description: 'Acompanha os botões "Quero reservar", "Outros pacotes" e "Chamar a equipe" depois de mostrar um pacote.',
+    defaultBody: 'Gostou? Posso anotar um pedido de reserva para você 😊',
+    placeholders: [],
+  },
+  restaurant_actions: {
+    label: 'Depois do cardápio: convite para pedir',
+    description: 'Acompanha os botões "Fazer pedido" e "Outras categorias" depois de mostrar uma categoria do cardápio.',
+    defaultBody: 'Quer garantir seu prato? Faça um pedido antecipado e a cozinha prepara tudo para você 😋',
+    placeholders: [],
+  },
+  summary_intro_reservation: {
+    label: 'Resumo da reserva: abertura',
+    description: 'Primeira linha da mensagem que mostra o resumo do pedido de reserva, antes de Confirmar / Corrigir / Cancelar.',
+    defaultBody: 'Confere se está tudo certinho 👇',
+    placeholders: [],
+  },
+  summary_intro_order: {
+    label: 'Resumo do pedido: abertura',
+    description: 'Primeira linha da mensagem que mostra o resumo do pedido antecipado.',
+    defaultBody: 'Confere seu pedido 👇',
+    placeholders: [],
+  },
+  summary_intro_table: {
+    label: 'Resumo da mesa: abertura',
+    description: 'Primeira linha da mensagem que mostra o resumo do pedido de mesa.',
+    defaultBody: 'Confere sua mesa 👇',
+    placeholders: [],
+  },
+  language_prompt: {
+    label: 'Escolha do idioma',
+    description: 'Lista de idiomas (Português, English, Español, 中文) que abre pela opção "Language / Idioma" do menu.',
+    defaultBody: 'Em qual idioma você prefere conversar? 🌐\nWhich language do you prefer? / ¿En qué idioma prefieres? / 您想用哪种语言交流？',
+    placeholders: [],
+  },
+  language_button: {
+    label: 'Botão da lista de idiomas',
+    description: 'Rótulo do botão que abre a lista de idiomas (até 20 caracteres).',
+    defaultBody: 'Language / Idioma',
+    placeholders: [],
+  },
+  language_changed: {
+    label: 'Idioma escolhido',
+    description: 'Confirmação logo depois que a pessoa troca de idioma; já sai no idioma escolhido.',
+    defaultBody: 'Combinado! Vamos conversar em português 🌿',
+    placeholders: [],
+  },
+  ...LABEL_DEFINITIONS,
 } as const satisfies Record<string, BotTextDefinition>;
 
 export type BotTextKey = keyof typeof BOT_TEXT_DEFINITIONS;

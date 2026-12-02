@@ -7,6 +7,9 @@ export type NavGroupConfig = { readonly id: string; readonly label: string; read
 export const NAV_GROUPS: readonly NavGroupConfig[] = [
   { id: 'operation', label: 'Operação', entries: [
     { to: '/reservas', label: 'Reservas', icon: 'list', permission: 'reservations:manage', keywords: 'pré-reserva orçamento mesa hospedagem' },
+    { to: '/visitas', label: 'Visitas', icon: 'calendar', permission: 'reservations:manage', keywords: 'visita espaço eventos disponibilidade casamento' },
+    { to: '/calendario', label: 'Calendário e temporadas', icon: 'calendar', permission: 'catalog:manage', keywords: 'temporada verão férias folga feriado bloqueio datas' },
+    { to: '/sugestoes', label: 'Sugestões por perfil', icon: 'sparkles', permission: 'settings:manage', keywords: 'ofertas regras aniversário opcional cupom perfil' },
     { to: '/pedidos', label: 'Pedidos', icon: 'bag', permission: 'orders:manage', keywords: 'encomenda antecipado' },
     { to: '/clientes', label: 'Clientes', icon: 'contact', permission: 'customers:read', keywords: 'hóspedes cadastro' },
   ] },
@@ -19,13 +22,17 @@ export const NAV_GROUPS: readonly NavGroupConfig[] = [
   ] },
   { id: 'site', label: 'Site', entries: [
     { to: '/site', label: 'Site', icon: 'globe', permission: 'settings:manage', keywords: 'fotos aviso redes' },
+    { to: '/traducoes', label: 'Traduções', icon: 'globe', permission: 'settings:manage', keywords: 'idiomas inglês espanhol chinês english español' },
+    { to: '/campanhas', label: 'Campanhas', icon: 'tag', permission: 'customers:read', keywords: 'cupom desconto contatos leads' },
     { to: '/novidades', label: 'Novidades', icon: 'news', permission: 'content:manage', keywords: 'blog posts' },
+    { to: '/links', label: 'Página de links', icon: 'link', permission: 'content:manage', keywords: 'instagram bio linktree botões redes' },
     { to: '/cardapio', label: 'Cardápio e pacotes', icon: 'box', permission: 'catalog:manage', keywords: 'catálogo preços pratos' },
   ] },
   { id: 'company', label: 'Empresa', entries: [
     { to: '/empresa', label: 'Empresa', icon: 'contact', permission: 'settings:manage', keywords: 'marca horário certificado' },
     { to: '/usuarios', label: 'Usuários', icon: 'users', permission: 'staff:manage', keywords: 'equipe permissões' },
     { to: '/notificacoes', label: 'Notificações', icon: 'send', permission: 'bot:manage', keywords: 'e-mails envios reenviar modelos falhou' },
+    { to: '/privacidade', label: 'Privacidade', icon: 'file', permission: 'customers:write', keywords: 'lgpd exclusão de dados pedidos' },
     { to: '/atividade', label: 'Atividade', icon: 'activity', permission: 'audit:read', keywords: 'auditoria histórico' },
   ] },
 ];

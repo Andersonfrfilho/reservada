@@ -1,9 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useState, type ReactNode } from 'react';
 import type { ImageEditResult } from '@adatechnology/image-editor-ui';
+import type { RecoverAccountParams } from '@adatechnology/user-ui';
 
 import { errorMessage } from '@/api/http';
 import { listStaff, resetStaffPassword, updateStaff, createStaff, type UpdateStaffInput } from '@/api/botApi';
+import { recoverStaffAccess } from '@/api/staffAccountApi';
 import { removeStaffAvatar, uploadStaffAvatar } from '@/api/staffAvatarApi';
 import type { Role, StaffUser } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
@@ -80,6 +82,12 @@ export function StaffPage(): ReactNode {
 
   const update = (member: StaffUser, input: UpdateStaffInput, success: string, closes = false): Promise<void> => runSave(() => updateStaff(member.id, input), success, closes);
 
+  // Errors reach the SDK panel, which prints the server's text under the field.
+  async function recover(member: StaffUser, params: RecoverAccountParams): Promise<void> {
+    await recoverStaffAccess({ staffId: member.id, ...params });
+    team.reload();
+  }
+
   async function handleBatchStatus(status: 'active' | 'inactive'): Promise<void> {
     const targets = (team.data ?? []).filter((member) => selectedIds.has(member.id) && member.id !== self?.id && member.status !== status);
     const results = await Promise.allSettled(targets.map((member) => updateStaff(member.id, { status })));
@@ -135,9 +143,10 @@ export function StaffPage(): ReactNode {
           onSubmit={(input) => void update(liveEditing, { name: input.name, role: input.role as Role }, 'Usuário atualizado', true)}
           avatar={<StaffMemberActions.Photo member={liveEditing} isBusy={isSaving} onEdit={() => setDialog({ kind: 'photo', member: liveEditing })}
             onPick={(file) => void runSave(() => uploadStaffAvatar({ staffId: liveEditing.id, file }), 'Foto atualizada', false)} onRemove={() => void runSave(() => removeStaffAvatar(liveEditing.id), 'Foto removida', false)} />}
-          extra={<StaffMemberActions.Account member={liveEditing} isSelf={liveEditing.id === self?.id} isBusy={isSaving}
+          extra={<><StaffMemberActions.Account member={liveEditing} isSelf={liveEditing.id === self?.id} isBusy={isSaving}
             onPassword={() => setDialog({ kind: 'password', member: liveEditing })} onUnlock={() => void update(liveEditing, { unlock: true }, 'Acesso desbloqueado')}
-            onToggleStatus={() => void update(liveEditing, { status: liveEditing.status === 'active' ? 'inactive' : 'active' }, liveEditing.status === 'active' ? 'Usuário desativado' : 'Usuário ativado')} />} />
+            onToggleStatus={() => void update(liveEditing, { status: liveEditing.status === 'active' ? 'inactive' : 'active' }, liveEditing.status === 'active' ? 'Usuário desativado' : 'Usuário ativado')} />
+            {liveEditing.id === self?.id ? null : <StaffMemberActions.Recovery member={liveEditing} onRecover={(params) => recover(liveEditing, params)} />}</>} />
       ) : null}
       {dialog?.kind === 'password' ? <PasswordMemberDialog member={toProfile(dialog.member)} isSaving={isSaving} onClose={() => setDialog(undefined)} onSubmit={(password) => void runSave(() => resetStaffPassword(dialog.member.id, password), 'Senha redefinida')} /> : null}
       {dialog?.kind === 'photo' && dialog.member.avatarUrl ? <PhotoEditorDialog source={dialog.member.avatarUrl} use="avatar" maxOutputSide={AVATAR_SIDE_PIXELS} isSaving={isSaving} onSave={(result) => void handlePhoto(dialog.member, result)} onClose={() => setDialog({ kind: 'edit', member: dialog.member })} /> : null}

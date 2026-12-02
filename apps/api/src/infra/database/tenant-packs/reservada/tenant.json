@@ -1,0 +1,330 @@
+{
+  "format": "tenant-pack/v1",
+  "slug": "reservada",
+  "name": "Reservada",
+  "timezone": "America/Sao_Paulo",
+  "businessHours": [
+    {
+      "weekday": 1,
+      "opensAt": "09:00",
+      "closesAt": "17:00"
+    },
+    {
+      "weekday": 2,
+      "opensAt": "09:00",
+      "closesAt": "17:00"
+    },
+    {
+      "weekday": 3,
+      "opensAt": "09:00",
+      "closesAt": "17:00"
+    },
+    {
+      "weekday": 4,
+      "opensAt": "09:00",
+      "closesAt": "17:00"
+    },
+    {
+      "weekday": 5,
+      "opensAt": "09:00",
+      "closesAt": "17:00"
+    }
+  ],
+  "siteTranslations": {
+    "en": { "tagline": "Urban guesthouse two blocks from the boardwalk" },
+    "es": { "tagline": "Posada urbana a dos cuadras del paseo marítimo" },
+    "zh-CN": { "tagline": "距海滨步道两个街区的城市民宿" }
+  },
+  "siteSettings": {
+    "tagline": "Pousada urbana a duas quadras do calçadão",
+    "cityLabel": "Cidade Praiana-EX",
+    "regionLabel": "litoral de exemplo",
+    "socialLinks": {
+      "instagram": "https://www.instagram.com/pousadaexemplo/",
+      "facebook": "https://www.facebook.com/pousadaexemplo",
+      "youtube": "https://www.youtube.com/@pousadaexemplo",
+      "google": "https://maps.app.goo.gl/pousadaexemplo",
+      "whatsapp": "5500000000000"
+    },
+    "metaPixelId": "",
+    "googleTagId": "",
+    "announcement": {
+      "isEnabled": true,
+      "title": "Novidade de exemplo ✨",
+      "message": "Aviso de demonstração da Reservada. Edite ou desligue em Painel → Site.",
+      "discountText": "Oferta ilustrativa",
+      "conditions": "",
+      "buttonLabel": "Ver quartos",
+      "buttonUrl": "{{PUBLIC_BASE_URL}}/#disponibilidade",
+      "startsOn": "2026-01-01",
+      "endsOn": "2099-12-31"
+    },
+    "restaurant": {
+      "title": "Café da Reservada",
+      "headline": "Café e lanches ao longo do dia",
+      "summary": "Café da manhã no salão térreo e lanches leves à tarde, abertos também a quem não está hospedado.",
+      "hours": [
+        "Café da manhã · 7h às 10h30",
+        "Lanches · 14h às 19h"
+      ],
+      "highlights": [
+        "Pão de queijo quentinho",
+        "Grãos de torra local",
+        "Opções sem lactose"
+      ],
+      "amenities": [
+        "Salão com ar-condicionado",
+        "Mesas na calçada"
+      ],
+      "openToVisitors": true
+    },
+    "values": [
+      {
+        "icon": "leaf",
+        "title": "Consumo consciente",
+        "text": "Coleta seletiva e lâmpadas econômicas em todos os quartos."
+      },
+      {
+        "icon": "accessibility",
+        "title": "Inclusão",
+        "text": "Entrada sem degraus e um quarto no térreo preparado para cadeira de rodas."
+      },
+      {
+        "icon": "handshake",
+        "title": "Comércio do bairro",
+        "text": "Pães e enxoval vêm de pequenos negócios próximos da pousada."
+      }
+    ],
+    "heroHighlights": [
+      {
+        "icon": "coffee",
+        "label": "Café da manhã incluso"
+      },
+      {
+        "icon": "wifi",
+        "label": "Wi-Fi em toda a pousada"
+      },
+      {
+        "icon": "car",
+        "label": "Garagem coberta"
+      }
+    ],
+    "stay": {
+      "checkIn": "14h",
+      "checkOut": "11h",
+      "breakfast": "Café da manhã incluso em todas as diárias",
+      "seasonNoticeDays": 60
+    },
+    "lodging": {
+      "title": "Quartos e lofts"
+    },
+    "news": {
+      "title": "Novidades"
+    },
+    "gallery": {
+      "title": "Um passeio pela pousada"
+    },
+    "paymentMethods": ["pix", "debit", "credit", "cash"],
+    "eventSpace": {
+      "hours": "Reuniões: dias úteis, das 9h às 17h",
+      "eyebrow": "Reuniões e eventos",
+      "title": "Seu encontro, do seu jeito",
+      "subtitle": "Dois ambientes para receber a sua equipe ou a sua festa.",
+      "spaces": [
+        { "name": "Sala de reuniões", "description": "Mesa para 30 pessoas, projetor e internet dedicada." },
+        { "name": "Varanda coberta", "description": "Área aberta para confraternizações e pequenas festas." }
+      ],
+      "highlights": [
+        { "icon": "users", "label": "Até 30 pessoas" },
+        { "icon": "handshake", "label": "Equipe própria do início ao fim" }
+      ],
+      "ctaLabel": "Conheça a disponibilidade",
+      "ctaHelp": "Conte a data que você imagina e combinamos uma visita ao espaço.",
+      "packagesTitle": "Formatos de locação",
+      "isVisitRequestEnabled": true
+    },
+    "tableBooking": {
+      "slots": [
+        {
+          "label": "Almoço",
+          "times": [
+            "11:00",
+            "12:00",
+            "13:00"
+          ]
+        },
+        {
+          "label": "Jantar",
+          "times": [
+            "19:00",
+            "20:00"
+          ]
+        }
+      ]
+    },
+    "themePresets": [
+      {
+        "id": "ceu-estrelado",
+        "label": "Céu estrelado",
+        "tokens": {
+          "primaryColor": "#e2c97e",
+          "accentColor": "#24345a",
+          "backgroundColor": "#0d1526",
+          "surfaceColor": "#16213a",
+          "inkColor": "#e8ecf6",
+          "lineColor": "#5b6d94",
+          "onPrimaryColor": "#0d1526"
+        }
+      },
+      {
+        "id": "mata-a-noite",
+        "label": "Mata à noite",
+        "tokens": {
+          "primaryColor": "#b4cf74",
+          "accentColor": "#2a4030",
+          "backgroundColor": "#0e1a12",
+          "surfaceColor": "#17271b",
+          "inkColor": "#e4eee0",
+          "lineColor": "#5f8566",
+          "onPrimaryColor": "#0e1a12"
+        }
+      },
+      {
+        "id": "lareira",
+        "label": "Lareira",
+        "tokens": {
+          "primaryColor": "#e5946a",
+          "accentColor": "#4a2f22",
+          "backgroundColor": "#1a1613",
+          "surfaceColor": "#262019",
+          "inkColor": "#f1e8de",
+          "lineColor": "#8a7260",
+          "onPrimaryColor": "#1a1613"
+        }
+      },
+      {
+        "id": "lua-cheia",
+        "label": "Lua cheia",
+        "tokens": {
+          "primaryColor": "#c9d3df",
+          "accentColor": "#34404f",
+          "backgroundColor": "#151a22",
+          "surfaceColor": "#1f2631",
+          "inkColor": "#e9edf2",
+          "lineColor": "#6b7a8d",
+          "onPrimaryColor": "#151a22"
+        }
+      }
+    ]
+  },
+  "defaultDarkThemePresetId": "ceu-estrelado",
+  "menuOptions": [
+    {
+      "title": "🛏️ Quartos",
+      "description": "Veja os quartos e as diárias",
+      "action": "lodging_packages",
+      "replyText": "",
+      "position": 1,
+      "isPaused": false
+    },
+    {
+      "title": "💼 Sala de reuniões",
+      "description": "Reserve o espaço por período",
+      "action": "event_packages",
+      "replyText": "",
+      "position": 2,
+      "isPaused": false
+    },
+    {
+      "title": "☕ Café e lanches",
+      "description": "Confira o que servimos",
+      "action": "restaurant_menu",
+      "replyText": "",
+      "position": 3,
+      "isPaused": false
+    },
+    {
+      "title": "🍽️ Pedido antecipado",
+      "description": "Peça o lanche antes de chegar",
+      "action": "advance_order",
+      "replyText": "",
+      "position": 4,
+      "isPaused": false
+    },
+    {
+      "title": "📝 Pedido de reserva",
+      "description": "Mande as datas e a recepção volta com a confirmação",
+      "action": "reservation_request",
+      "replyText": "",
+      "position": 5,
+      "isPaused": false
+    },
+    {
+      "title": "🌐 Ver no site",
+      "description": "Galeria, preços e informações completas",
+      "action": "site_link",
+      "replyText": "",
+      "position": 6,
+      "isPaused": false
+    },
+    {
+      "title": "❓ Dúvidas frequentes",
+      "description": "Respostas sobre estacionamento, café e mais",
+      "action": "faq",
+      "replyText": "",
+      "position": 7,
+      "isPaused": false
+    },
+    {
+      "title": "🙋 Chamar a recepção",
+      "description": "Fale com alguém da recepção",
+      "action": "human",
+      "replyText": "",
+      "position": 8,
+      "isPaused": false
+    }
+  ],
+  "brand": {
+    "logo": "brand/logo.svg",
+    "mark": "brand/mark.svg",
+    "light": "brand/light.svg",
+    "favicon": "brand/favicon.svg"
+  },
+  "photos": {
+    "hero": [
+      "photos/hero.png"
+    ],
+    "gallery": [
+      "photos/gallery-1.png",
+      "photos/gallery-2.png",
+      "photos/gallery-3.png",
+      "photos/gallery-4.png"
+    ]
+  },
+  "units": [
+    {
+      "name": "Unidade Principal",
+      "address": "Rua das Palmeiras, 250 — Cidade Praiana-EX"
+    }
+  ],
+  "seasons": [
+    {
+      "name": "Férias de julho",
+      "startsOn": "2027-07-01",
+      "endsOn": "2027-07-31",
+      "packageNames": [
+        "Loft"
+      ],
+      "startWeekdays": [
+        4,
+        5
+      ],
+      "endWeekday": 0,
+      "minNights": 2,
+      "notice": "Nas férias de julho você pode chegar na quinta ou na sexta e ficar até domingo, mínimo de 2 diárias.",
+      "campaignLine": "Aproveite: tarifa de férias válida até o fim de julho"
+    }
+  ],
+  "staffDaysOff": [],
+  "blockedDates": []
+}

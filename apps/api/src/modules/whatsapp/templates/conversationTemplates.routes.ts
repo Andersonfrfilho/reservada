@@ -1,0 +1,71 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { and, desc, eq, sql } from 'drizzle-orm';
+import { z } from 'zod';
+
+import type { Database } from '@/infra/database/connection';
+import { reservations } from '@/infra/database/schema';
+import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
+import { actorOf } from '@/modules/staff/staff.routes';
+import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
+import { ValidationError } from '@/shared/errors/AppError';
+import { canonicalPhone, canonicalPhoneSql } from '@/shared/text/formatters';
+
+import type { ConversationsService } from '../conversations.service';
+import type { ApprovedTemplatesSource } from './approvedTemplates';
+import { fillTemplate, RESERVATION_TEMPLATES, templateOptionsFor, type ReservationTemplateSubject } from './reservationTemplates';
+
+const TAG = 'Conversas';
+
+type ConversationReservation = ReservationTemplateSubject & { readonly id: string };
+
+// The reservation the templates talk about: the latest one of the conversation's phone.
+async function latestReservationOf(params: { readonly database: Database; readonly tenantId: string; readonly phone: string }): Promise<ConversationReservation | undefined> {
+  const [row] = await params.database.select({
+    id: reservations.id, guestName: reservations.guestName, code: reservations.code, status: reservations.status, checkIn: reservations.checkIn, checkOut: reservations.checkOut, requestType: reservations.requestType,
+  }).from(reservations)
+    .where(and(eq(reservations.tenantId, params.tenantId), sql`${canonicalPhoneSql(reservations.guestPhone)} = ${canonicalPhone(params.phone)}`))
+    .orderBy(desc(reservations.createdAt)).limit(1);
+  return row;
+}
+
+export function buildConversationTemplatesRoutes(params: {
+  readonly database: Database; readonly conversationsService: ConversationsService; readonly approvedTemplates: ApprovedTemplatesSource;
+}): RouteDefinition[] {
+  const { database, conversationsService, approvedTemplates } = params;
+  const permission = PERMISSION.CONVERSATIONS_MANAGE;
+  return [
+    defineRoute({
+      method: 'GET', path: '/v1/conversations/:id/templates', auth: ROUTE_AUTH.STAFF, permission, tag: TAG,
+      summary: 'Modelos aprovados que servem à conversa (pela última reserva do telefone), com o texto preenchido',
+      handler: async (context) => {
+        const { tenantId } = actorOf(context);
+        const session = await conversationsService.findSession({ tenantId, conversationId: context.params['id'] ?? '' });
+        const reservation = await latestReservationOf({ database, tenantId, phone: session.whatsappNumber });
+        if (!reservation) return { data: [] };
+        const [approved, categories] = await Promise.all([approvedTemplates.approvedNames(), approvedTemplates.categories()]);
+        const data = templateOptionsFor(reservation)
+          .filter((option) => approved === undefined || approved.has(option.name))
+          .map((option) => ({ name: option.name, language: 'pt_BR', status: 'APPROVED', category: categories.get(option.name) ?? '', bodyText: option.preview }));
+        return { data };
+      },
+    }),
+    defineRoute({
+      method: 'POST', path: '/v1/conversations/:id/template', auth: ROUTE_AUTH.STAFF, permission, tag: TAG,
+      summary: 'Enviar um modelo aprovado ao cliente da conversa (cobrado pela Meta)',
+      bodySchema: z.object({ templateName: z.string().trim().min(1).max(100) }),
+      handler: async (context) => {
+        const actor = actorOf(context);
+        const session = await conversationsService.findSession({ tenantId: actor.tenantId, conversationId: context.params['id'] ?? '' });
+        const reservation = await latestReservationOf({ database, tenantId: actor.tenantId, phone: session.whatsappNumber });
+        const template = RESERVATION_TEMPLATES.find((candidate) => candidate.name === context.body.templateName);
+        const bodyParameters = reservation ? template?.parametersOf(reservation) : undefined;
+        if (!reservation || !template || !bodyParameters) throw new ValidationError('Modelo indisponível para esta conversa', { field: 'templateName' });
+        const sent = await conversationsService.sendTemplateToContact({
+          ...actor, phone: session.whatsappNumber, templateName: template.name, languageCode: template.languageCode, bodyParameters,
+          renderedBody: fillTemplate({ body: template.body, parameters: bodyParameters }), audit: { targetKind: 'reservation', targetId: reservation.id },
+        });
+        return { data: sent };
+      },
+    }),
+  ];
+}

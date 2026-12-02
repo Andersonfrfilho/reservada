@@ -5,10 +5,11 @@ import {
 } from './flowNodes';
 import { MAXIMUM_NOTES_LENGTH } from './actionInputs';
 import { ANYTHING_ELSE } from './frontDeskFlows';
+import { emailQuestionNodes } from './emailNodes';
 import { peopleQuestionNodes } from './peopleNodes';
 
 const QUANTITY_OPTIONS = [['1', '🍽️ 1'], ['2', '🍽️ 2'], ['3', '🍽️ 3']] as const;
-const ORDER_SUMMARY_TEXT = ['Confere seu pedido 👇', '', `{{${CONTEXT_KEY.ORDER_RECEIPT}}}`].join('\n');
+const summaryText = (intro: string): string => [intro, '', `{{${CONTEXT_KEY.ORDER_RECEIPT}}}`].join('\n');
 
 // A order started from "Minha reserva" (stay mode) picks the day among the days of the stay and already knows the name and the people.
 const isStay = (id: string, whenStay: string, whenOther: string) =>
@@ -74,13 +75,14 @@ export function buildOrderFlow(texts: BotTexts): BotFlowGraph {
       }),
       skip_notes: setContextNode({ id: 'skip_notes', values: { [CONTEXT_KEY.NOTES]: null }, next: 'resolve_name' }),
       resolve_name: actionNode({ id: 'resolve_name', kind: FLOW_ACTION.RESOLVE_ORDER_NAME, next: 'name_known' }),
-      name_known: checkNode({ id: 'name_known', whenPassed: 'build_summary', whenFailed: 'name' }),
+      name_known: checkNode({ id: 'name_known', whenPassed: 'email', whenFailed: 'name' }),
       name: questionNode({
         id: 'name', questionType: 'text', contextKey: CONTEXT_KEY.ORDER_CUSTOMER_NAME, question: texts.reservation_ask_name,
-        validation: { minLength: 2, maxLength: 120 }, next: 'build_summary',
+        validation: { minLength: 2, maxLength: 120 }, next: 'email',
       }),
+      ...emailQuestionNodes({ id: 'email', texts, next: 'build_summary' }),
       build_summary: actionNode({ id: 'build_summary', kind: FLOW_ACTION.BUILD_ORDER_SUMMARY, next: 'summary_text' }),
-      summary_text: messageNode({ id: 'summary_text', text: ORDER_SUMMARY_TEXT, next: 'summary_place' }),
+      summary_text: messageNode({ id: 'summary_text', text: summaryText(texts.summary_intro_order), next: 'summary_place' }),
       ...locationNodes({ id: 'summary_place', next: 'summary' }),
       summary: choiceNode({
         id: 'summary', question: texts.summary_buttons_question, options: [NAV_OPTION.CONFIRM, NAV_OPTION.FIX, NAV_OPTION.CANCEL],
@@ -88,8 +90,8 @@ export function buildOrderFlow(texts: BotTexts): BotFlowGraph {
       }),
       fix: choiceNode({
         id: 'fix', question: texts.summary_fix_question,
-        options: [['datetime', '📅 Dia e hora'], ['people', '👥 Pessoas'], ['items', '🍽️ Pratos'], ['name', '🙋 Nome'], NAV_OPTION.BACK_TO_SUMMARY],
-        byAnswer: { datetime: 'fix_date_gate', people: 'fix_people', items: 'fix_items', name: 'fix_name', back: 'build_summary' }, fallback: texts.fallback,
+        options: [['datetime', '📅 Dia e hora'], ['people', '👥 Pessoas'], ['items', '🍽️ Pratos'], ['name', '🙋 Nome'], NAV_OPTION.EMAIL, NAV_OPTION.BACK_TO_SUMMARY],
+        byAnswer: { datetime: 'fix_date_gate', people: 'fix_people', items: 'fix_items', name: 'fix_name', email: 'fix_email_ask', back: 'build_summary' }, fallback: texts.fallback,
       }),
       // A new day or time changes which dishes are served, so the dishes are picked again.
       fix_date_gate: isStay('fix_date_gate', 'fix_stay_day', 'fix_date'),
@@ -112,12 +114,14 @@ export function buildOrderFlow(texts: BotTexts): BotFlowGraph {
       }),
       fix_time_normalize: actionNode({ id: 'fix_time_normalize', kind: FLOW_ACTION.NORMALIZE_ORDER_TIME, next: 'fix_items' }),
       ...peopleQuestionNodes({ id: 'fix_people', texts, contextKey: CONTEXT_KEY.PEOPLE, category: 'order', question: texts.order_ask_people, next: 'build_summary' }),
+      ...emailQuestionNodes({ id: 'fix_email', texts, next: 'build_summary', isFix: true }),
       fix_items: setContextNode({ id: 'fix_items', values: { [CONTEXT_KEY.ORDER_ITEMS]: [] }, next: 'category' }),
       fix_name: questionNode({
         id: 'fix_name', questionType: 'text', contextKey: CONTEXT_KEY.ORDER_CUSTOMER_NAME, question: texts.reservation_ask_name,
         validation: { minLength: 2, maxLength: 120 }, next: 'build_summary',
       }),
-      create: actionNode({ id: 'create', kind: FLOW_ACTION.CREATE_ADVANCE_ORDER, params: { whenIncomplete: 'start' }, next: 'confirmed' }),
+      create: { ...actionNode({ id: 'create', kind: FLOW_ACTION.CREATE_ADVANCE_ORDER, params: { whenIncomplete: 'start', whenFailed: 'create_refused' }, next: 'confirmed' }), possibleNext: ['start', 'create_refused'] },
+      create_refused: messageNode({ id: 'create_refused', text: `{{${CONTEXT_KEY.ORDER_ERROR}}}`, next: ANYTHING_ELSE }),
       confirmed: messageNode({ id: 'confirmed', text: texts.order_confirmed, next: 'confirmed_code' }),
       confirmed_code: messageNode({ id: 'confirmed_code', text: `\`\`\`{{${CONTEXT_KEY.ORDER_CODE}}}\`\`\``, next: ANYTHING_ELSE }),
       cancelled: messageNode({ id: 'cancelled', text: texts.flow_cancelled, next: ANYTHING_ELSE }),

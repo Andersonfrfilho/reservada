@@ -1,0 +1,52 @@
+{
+  "back": "返回",
+  "sending": "正在发送…",
+  "saving": "正在保存…",
+  "name": "姓名",
+  "email": "电子邮箱",
+  "phone": "电话",
+  "cpf": "CPF（巴西个人税号）",
+  "password": "密码",
+  "newPassword": "新密码",
+  "currentPassword": "当前密码",
+  "confirmed": "已确认",
+  "pending": "待确认",
+  "validation": {
+    "name": "请填写您的姓名。",
+    "phone": "请填写带区号的电话号码。",
+    "cpf": "请填写有效的 CPF。",
+    "email": "请填写有效的电子邮箱。",
+    "passwordLength": "密码至少需要 {minimum} 个字符。"
+  },
+  "errors": {
+    "generic": "暂时无法完成操作，请稍后再试。",
+    "NETWORK_ERROR": "无法连接到服务器，请检查您的网络。",
+    "tooManyAttempts": "尝试次数过多，请稍等片刻后重试。",
+    "INVALID_CREDENTIALS": "邮箱、电话或密码不正确。",
+    "GUEST_PASSWORD_SETUP_REQUIRED": "请先创建密码后继续，我们只需确认一次您的 CPF。",
+    "GUEST_EMAIL_ALREADY_USED": "该邮箱已注册。请使用密码登录，或点击“忘记密码”。",
+    "INVALID_OR_EXPIRED_LINK": "此链接已失效，请重新申请。",
+    "CURRENT_PASSWORD_INVALID": "当前密码不正确。",
+    "GUEST_PHONE_ALREADY_USED": "该电话号码已绑定到其他账户。",
+    "PHONE_INVALID": "请填写带区号的手机号码，例如：(11) 99999-0000",
+    "VERIFICATION_CODE_INVALID": "此验证码已失效，请重新获取。",
+    "GUEST_ACTIVATION_REQUIRED": "请先确认您的邮箱和手机号后再进行此操作，相关步骤位于账户页面顶部。",
+    "COUPON_ALREADY_USED_BY_PERSON": "您已在另一笔预订中使用过此折扣。"
+  },
+  "priceOnRequest": "价格请咨询",
+  "timeRange": "{opensAt} 至 {closesAt}",
+  "price": {
+    "approxTip": "按{source}{date}的汇率折算，仅供参考（{oneUnit} = {rate}）。实际以巴西雷亚尔（BRL）收款。",
+    "sources": {
+      "bcbPtax": "巴西中央银行",
+      "frankfurter": "欧洲央行"
+    }
+  },
+  "menuSides": {
+    "includedIntro": "选择主菜，另含{count}份配菜。",
+    "extraFooter": "额外配菜：每份{price}，仅限搭配主菜点选。",
+    "extraFooterNoPrice": "额外配菜另行收费，仅限搭配主菜点选。",
+    "included": "含在主菜内",
+    "extraPrice": "额外 {price}"
+  }
+}

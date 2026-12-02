@@ -158,9 +158,9 @@ describe('global back command', () => {
     await chat.tap('lodging_packages', 'list');
     await chat.text(TODAY_PLUS.checkIn);
     const askedGuests = await chat.text(TODAY_PLUS.checkOut);
-    expect(bodies(askedGuests)).toContain('Quantas pessoas');
+    expect(bodies(askedGuests)).toContain('Quantos adultos');
     expect(bodies(await chat.text('voltar'))).toContain('data de saída');
-    expect(bodies(await chat.text('15/12'))).toContain('Quantas pessoas');
+    expect(bodies(await chat.text('15/12'))).toContain('Quantos adultos');
     expect(bodies(await chat.text('voltar'))).toContain('data de saída');
     expect(bodies(await chat.text('voltar'))).toContain('data de entrada');
   });

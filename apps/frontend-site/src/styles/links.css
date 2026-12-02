@@ -1,0 +1,47 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* The SDK page drawn with the company's theme (same variables as the rest of the site, light and night). */
+.links-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--cream);
+}
+.links-page .alh-page {
+  --alh-font: var(--font-body, inherit);
+  --alh-page-bg: var(--cream);
+  --alh-surface: var(--surface, #fff);
+  --alh-ink: var(--ink);
+  --alh-ink-soft: var(--ink-soft);
+  --alh-line: var(--line);
+  --alh-primary: var(--teal-dark);
+  --alh-on-primary: var(--on-primary, #fff);
+  --alh-accent: var(--peach);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: 40px;
+}
+.links-page .alh-header-name {
+  font-family: var(--font-heading, inherit);
+  color: var(--ink);
+}
+.links-page .alh-header-logo .brand-image,
+.links-page .alh-header-logo img,
+.links-page .alh-header-logo [role='img'] {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+}
+.links-page .alh-empty:empty {
+  min-height: 280px;
+}
+.links-footer {
+  display: flex;
+  justify-content: center;
+  padding: 24px 0 8px;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+.links-footer .ada-attribution { max-width: 420px; margin: 0 auto; }
+/* The footer always sits at the bottom of the screen, also with few links. */
+.links-page .alh-page { display: flex; flex-direction: column; }
+.links-page .alh-column { flex: 1; width: 100%; }
+.links-page .links-footer { margin-top: auto; }

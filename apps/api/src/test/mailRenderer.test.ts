@@ -17,6 +17,7 @@ function hostilePayload(definition: (typeof definitions)[number]): Record<string
   payload['buttonHtml'] = '<table data-system="button"></table>';
   payload['footerHtml'] = '<table data-system="footer"></table>';
   payload['summaryCardHtml'] = '<table data-system="summary"></table>';
+  payload['mealsOfferHtml'] = '<table data-system="meals"></table>';
   payload['arrivalsTableHtml'] = '<table data-system="arrivals"></table>';
   payload['departuresTableHtml'] = '<table data-system="departures"></table>';
   return payload;
@@ -25,14 +26,15 @@ function hostilePayload(definition: (typeof definitions)[number]): Record<string
 
 describe('e-mail models', () => {
   test('there is one model per e-mail the product sends, all valid for the module', () => {
-    expect(definitions).toHaveLength(15);
+    expect(definitions.filter((definition) => definition.locale === 'pt-BR')).toHaveLength(27);
+    expect(definitions).toHaveLength(27 + 14 * 3);
     expect(() => assertTemplateDefinitions(definitions)).not.toThrow();
     for (const definition of definitions) {
       expect(findUnsafeEmailHtml(definition.body)).toEqual([]);
       expect(definition.channel).toBe('email');
       expect(definition.body).toContain('{{logoHtml}}');
       expect(definition.body).toContain('{{footerHtml}}');
-      expect(definition.body).toContain('lang="pt-BR"');
+      expect(definition.body).toContain(`lang="${definition.locale}"`);
       expect(definition.body).toContain('name="color-scheme" content="light"');
       expect(definition.body).toContain('@media only screen and (max-width: 620px)');
       expect(definition.body).toContain('<h1');
@@ -40,6 +42,22 @@ describe('e-mail models', () => {
       expect(definition.body).not.toMatch(/<(img|script)\b/i);
       expect(definition.body).not.toMatch(/<(script|iframe|form)\b|var\(|display:\s*(flex|grid)/i);
     }
+  });
+
+  test('every guest-facing model has an English, Spanish and Chinese variant that uses exactly the same placeholders', () => {
+    const placeholders = (body: string): string[] => [...new Set([...body.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((match) => match[1] ?? ''))].sort();
+    const sources = definitions.filter((definition) => definition.locale === 'pt-BR' && definitions.some((other) => other.key === definition.key && other.locale === 'en'));
+    expect(sources).toHaveLength(14);
+    for (const source of sources) {
+      for (const locale of ['en', 'es', 'zh-CN']) {
+        const variant = definitions.find((definition) => definition.key === source.key && definition.locale === locale);
+        expect(variant).toBeDefined();
+        expect(placeholders(variant?.body ?? '')).toEqual(placeholders(source.body));
+        if (locale !== 'es') expect(variant?.subject).not.toBe(source.subject);
+        expect(variant?.label).toContain('(');
+      }
+    }
+    expect(definitions.some((definition) => definition.key.startsWith('mail.staff.') && definition.locale !== 'pt-BR')).toBe(false);
   });
 
   test.each(definitions.map((definition) => [definition.key, definition] as const))('%s renders with the values escaped and the system HTML intact', (_key, definition) => {
@@ -112,6 +130,20 @@ describe('e-mail blocks built by the system', () => {
     const staff = buildFooterHtml({ tenantName: 'X', kind: 'staff', brandColor: '#2f5d4a', contact, year: 2031 });
     expect(staff).toContain('Aviso interno');
     expect(staff).not.toContain('wa.me');
+  });
+
+  test('the footer shows the full company address linked to the configured route, else to a Google Maps search, escaped', () => {
+    const address = { street: 'Rua <A>', streetNumber: '12', complement: '', district: 'Centro', city: 'Cidade', state: 'SP', postalCode: '12345678' };
+    const withRoute = buildMailContact({ siteUrl: 'https://site.test/', address, siteSettings: { socialLinks: {}, location: { routeUrl: 'https://maps.test/r' } } as never });
+    expect(withRoute.addressText).toBe('Rua <A>, 12, Centro, Cidade/SP, CEP 12345-678');
+    const routeHtml = buildFooterHtml({ tenantName: 'X', kind: 'guest', brandColor: '#2f5d4a', contact: withRoute, year: 2031 });
+    expect(routeHtml).toContain('href="https://maps.test/r"');
+    expect(routeHtml).toContain('Rua &lt;A&gt;, 12, Centro, Cidade/SP, CEP 12345-678');
+    const withSearch = buildMailContact({ siteUrl: 'https://site.test/', address, siteSettings: { socialLinks: {} } as never });
+    expect(buildFooterHtml({ tenantName: 'X', kind: 'guest', brandColor: '#2f5d4a', contact: withSearch, year: 2031 }))
+      .toContain('https://www.google.com/maps/search/?api=1&amp;query=Rua%20%3CA%3E');
+    const empty = buildMailContact({ siteUrl: undefined, address: { ...address, street: '', streetNumber: '', district: '', city: '', state: '', postalCode: '' }, siteSettings: { socialLinks: {} } as never });
+    expect(empty.addressText).toBeUndefined();
   });
 
   test('the daily list escapes names and says so when empty', () => {

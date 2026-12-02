@@ -28,6 +28,9 @@ export type StaffListItem = {
   readonly lastLoginAt: string | null;
   // Short-lived signed URL (`StaffAvatarStorage.sign`); null = no photo, the screen shows the initial.
   readonly avatarUrl: string | null;
+  // Only the state of the contact checks, never the address or the number.
+  readonly isEmailVerified: boolean;
+  readonly isPhoneVerified: boolean;
 };
 
 type Actor = { readonly tenantId: string; readonly actorId: string; readonly ip: string };
@@ -61,6 +64,8 @@ function toListItem(profile: UserProfile): StaffListItem {
     isLocked: profile.lockedUntil !== undefined,
     lastLoginAt: profile.lastSeenAt ? new Date(profile.lastSeenAt).toISOString() : null,
     avatarUrl: profile.avatarUrl ?? null,
+    isEmailVerified: profile.emailVerified === true,
+    isPhoneVerified: profile.phoneVerified === true,
   };
 }
 
@@ -139,7 +144,7 @@ export class StaffUsersService {
     return toListItem(updated);
   }
 
-  private clearLockout(params: { readonly tenantId: string; readonly email: string }): Promise<void> {
+  clearLockout(params: { readonly tenantId: string; readonly email: string }): Promise<void> {
     return this.lockout.clear({ tenantId: params.tenantId, scope: LOCKOUT_SCOPE.STAFF, identifier: params.email.toLowerCase() });
   }
 

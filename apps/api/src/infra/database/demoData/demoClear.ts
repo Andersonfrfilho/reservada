@@ -9,6 +9,7 @@ import { conversationKeyOf } from '@/modules/whatsapp/postgresInboundQueue';
 import type { Database } from '../connection';
 import { advanceOrderItems, advanceOrders, auditEvents, contacts, guestAccounts, guestSessions, reservations } from '../schema';
 import { removeDemoCommunity } from './demoCommunityClear';
+import { clearDemoLeads } from './demoLeads';
 import { DEMO_NOTIFICATION_DEDUPE_PREFIX } from './demoData.constant';
 import { findDemoScope, type DemoScope } from './demoScope';
 
@@ -23,6 +24,7 @@ export type DemoClearResult = {
   readonly communityPosts: number;
   readonly communityReports: number;
   readonly communityImages: number;
+  readonly leads: number;
 };
 
 type ClearParams = { readonly database: Database; readonly application: Application; readonly tenantId: string };
@@ -79,8 +81,9 @@ export async function clearDemoData(params: ClearParams): Promise<DemoClearResul
   }
   if (scope.customerIds.length > 0) await database.delete(customers).where(inArray(customers.id, scope.customerIds));
   if (scope.contactIds.length > 0) await database.delete(contacts).where(inArray(contacts.id, scope.contactIds));
+  const leads = await clearDemoLeads({ database, tenantId });
   return {
-    conversations: scope.sessions.length, reservations: scope.reservations.length, orders,
+    leads, conversations: scope.sessions.length, reservations: scope.reservations.length, orders,
     customers: scope.customerIds.length, contacts: scope.contactIds.length, notifications,
     guestAccounts: scope.guestAccountIds.length,
     communityPosts: community.posts, communityReports: community.reports, communityImages: community.images,

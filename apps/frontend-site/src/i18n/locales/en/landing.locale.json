@@ -1,0 +1,85 @@
+{
+  "pricing": {
+    "forTheseDates": "For these dates",
+    "onRequest": "On request",
+    "entryOnly": "arrival only {weekdays}",
+    "from": "From",
+    "finalConfirmed": "final price confirmed by our team",
+    "stayOfNights": "Stay of {nights} nights",
+    "package": "Package",
+    "nightlyFrom": "Nightly rate from",
+    "weekendPackage": "Weekend package",
+    "soldAsWeekend": "sold as a weekend package"
+  },
+  "results": {
+    "pickDates": "Choose your check-in and check-out dates.",
+    "noneFree": "No unit is free on these dates for this group.",
+    "title": "Lodging options",
+    "summary": "{from} to {to} · {guests} · our team confirms the dates",
+    "missed": "{title} is taken or does not fit the group. See the alternatives.",
+    "bookNow": "Book now",
+    "requestQuote": "Request a quote",
+    "details": "Details"
+  },
+  "availability": {
+    "title": "Discover our lodging – book your dates here",
+    "dates": "Dates",
+    "guests": "Guests",
+    "viewOptions": "See options",
+    "hintSteps": "Book in a few steps: our team confirms the date and the price, and the status shows up in your Guest area.",
+    "hintNoPayment": "Pre-booking with no payment: our team confirms availability and the price, and you follow the status in your Guest area.",
+    "terms": "Terms"
+  },
+  "events": {
+    "defaultEyebrow": "Events",
+    "defaultTitle": "Event space",
+    "defaultCta": "Check availability",
+    "defaultPackagesTitle": "Event packages",
+    "bookDate": "Book a date",
+    "defaultHelp": "Book in a few steps — or chat with us on WhatsApp."
+  },
+  "gallery": {
+    "photoOf": "Photo {number} of {name}",
+    "eyebrow": "Gallery",
+    "title": "A little taste of {name}",
+    "openPhoto": "Open photo {number}"
+  },
+  "hero": {
+    "viewDates": "See dates and book",
+    "logoAlt": "{name} logo"
+  },
+  "extras": {
+    "paymentEyebrow": "Payment",
+    "paymentTitle": "Ways to pay",
+    "howToGetThere": "How to get here",
+    "valuesEyebrow": "What drives us",
+    "valuesTitle": "Caring for the place and the people who live in it"
+  },
+  "lodging": {
+    "eyebrow": "Lodging",
+    "heading": "{count, plural, =1 {{word} way to stay} other {{word} ways to stay}}",
+    "stayTimes": "Check-in {checkIn} · check-out {checkOut}",
+    "others": "More places to stay",
+    "countWord": {
+      "0": "No",
+      "1": "One",
+      "2": "Two",
+      "3": "Three",
+      "4": "Four",
+      "5": "Five",
+      "6": "Six",
+      "7": "Seven",
+      "8": "Eight",
+      "9": "Nine",
+      "10": "Ten"
+    }
+  },
+  "restaurant": {
+    "title": "Restaurant",
+    "eyebrow": "Restaurant",
+    "openToVisitors": "Open to visitors",
+    "bookTable": "Book a table",
+    "photosAndDetails": "Photos and details",
+    "viewMenu": "View menu"
+  }
+}

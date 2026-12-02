@@ -16,13 +16,14 @@ export function peopleQuestionNodes(params: {
   readonly category: PeopleCategory;
   readonly question: string;
   readonly next: string;
+  readonly unit?: 'adult' | 'person';
 }): Record<string, FlowNodeData> {
   const { id, texts, contextKey } = params;
   return {
     [id]: {
       id, type: 'dynamic_choice', choiceProvider: CHOICE_PROVIDER.PEOPLE_COUNTS, contextKey, question: params.question,
       listButtonLabel: LIST_BUTTON, fallbackMessage: texts.invalid_number, unmatchedChoice: 'default', matchByPosition: false,
-      actionParams: { category: params.category },
+      actionParams: { category: params.category, unit: params.unit ?? 'person' },
       next: { byAnswer: {}, byKeyword: handoffKeywordRoutes(), default: `${id}_resolve` },
     },
     [`${id}_resolve`]: { ...actionNode({

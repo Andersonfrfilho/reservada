@@ -5,7 +5,7 @@ import { buildGoogleCalendarUrl, buildOutlookCalendarUrl, type StayCalendarLinkP
 
 const STAY: StayCalendarLinkParams = {
   code: 'R-1234', packageName: 'Chalé & Lago', checkIn: '2026-12-04', checkOut: '2026-12-06', guests: 2,
-  now: new Date('2026-11-26T12:00:00Z'), siteName: 'Sítio Demo', locationLabel: 'Campos, SP', reservedTime: null,
+  now: new Date('2026-11-26T12:00:00Z'), siteName: 'Pousada Demo', locationLabel: 'Campos, SP', reservedTime: null,
 };
 const TABLE: StayCalendarLinkParams = { ...STAY, packageName: null, checkIn: '2026-12-31', checkOut: null, guests: 1, reservedTime: '23:00' };
 
@@ -15,9 +15,9 @@ describe('buildGoogleCalendarUrl', () => {
     expect(url.origin + url.pathname).toBe('https://calendar.google.com/calendar/render');
     expect(url.searchParams.get('action')).toBe('TEMPLATE');
     expect(url.searchParams.get('dates')).toBe('20261204/20261207');
-    expect(url.searchParams.get('text')).toBe('Sítio Demo · Chalé & Lago');
+    expect(url.searchParams.get('text')).toBe('Pousada Demo · Chalé & Lago');
     expect(url.searchParams.get('details')).toBe('2 pessoas. Reserva R-1234.');
-    expect(url.searchParams.get('location')).toBe('Sítio Demo, Campos, SP');
+    expect(url.searchParams.get('location')).toBe('Pousada Demo, Campos, SP');
   });
 
   test('encodes reserved characters so the query is not split', () => {
@@ -29,7 +29,7 @@ describe('buildGoogleCalendarUrl', () => {
   test('table with a time is a 2 hour timed event, crossing midnight', () => {
     const url = new URL(buildGoogleCalendarUrl(TABLE));
     expect(url.searchParams.get('dates')).toBe('20261231T230000/20270101T010000');
-    expect(url.searchParams.get('text')).toBe('Sítio Demo · Estadia');
+    expect(url.searchParams.get('text')).toBe('Pousada Demo · Estadia');
     expect(url.searchParams.get('details')).toBe('1 pessoa. Reserva R-1234.');
   });
 
@@ -39,7 +39,7 @@ describe('buildGoogleCalendarUrl', () => {
   });
 
   test('empty location label falls back to the site name', () => {
-    expect(new URL(buildGoogleCalendarUrl({ ...STAY, locationLabel: '' })).searchParams.get('location')).toBe('Sítio Demo');
+    expect(new URL(buildGoogleCalendarUrl({ ...STAY, locationLabel: '' })).searchParams.get('location')).toBe('Pousada Demo');
   });
 });
 
@@ -52,7 +52,7 @@ describe('buildOutlookCalendarUrl', () => {
     expect(url.searchParams.get('startdt')).toBe('2026-12-04');
     expect(url.searchParams.get('enddt')).toBe('2026-12-07');
     expect(url.searchParams.get('allday')).toBe('true');
-    expect(url.searchParams.get('subject')).toBe('Sítio Demo · Chalé & Lago');
+    expect(url.searchParams.get('subject')).toBe('Pousada Demo · Chalé & Lago');
     expect(url.searchParams.get('body')).toBe('2 pessoas. Reserva R-1234.');
   });
 

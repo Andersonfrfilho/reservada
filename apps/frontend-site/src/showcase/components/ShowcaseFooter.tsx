@@ -4,8 +4,13 @@ import { Link, useMatch } from 'react-router-dom';
 
 import { useSite, useSiteIdentity, useSitePresentation } from '../../context/SiteContext';
 import { BrandImage } from '../../components/BrandImage';
-import { ShareButtons } from '../../components/ShareButtons';
+import { ColorModeToggle } from '../../components/ColorModeToggle';
+import { LanguageSwitcher } from '../../i18n/LanguageSwitcher';
+import { t } from '../../i18n/messages';
+import { PaymentMethods } from '../../components/PaymentMethods';
 import { SocialLinks } from '../../components/SocialLinks';
+import { useHasNews, useNewsLabel } from '../../news/useNewsLabel';
+import { LegalLinks } from '../../legal/LegalLinks';
 import { AdaAttribution } from './AdaAttribution';
 import { Icon } from './Icon';
 
@@ -14,18 +19,24 @@ export function ShowcaseFooter({ isLanding }: { readonly isLanding: boolean }): 
   const state = useSite();
   // A post page has its own share block for that post; the footer one shares the site, so it stays off there.
   const isPostPage = useMatch('/novidades/:slug') !== null;
-  const { checkIn, checkOut } = useSitePresentation().stay;
+  const presentation = useSitePresentation();
+  const { checkIn, checkOut } = presentation.stay;
+  const newsLabel = useNewsLabel();
+  const hasNews = useHasNews();
   return (
     <footer className="site-footer landing-footer">
-      <BrandImage variant="logo" className="footer-logo" alt={`Logotipo de ${name}`} loading="lazy" />
+      <BrandImage variant="logo" tone="footer" className="footer-logo" alt={t('showcase.footer.logoAlt', { name })} loading="lazy" />
       <ul className="footer-contact">
         {cityLabel !== '' && <li><Icon name="map-pin" />{cityLabel}</li>}
-        {isLanding && checkIn !== '' && checkOut !== '' && <li><Icon name="clock" />Check-in {checkIn} · Check-out {checkOut}</li>}
-        <li><Link to="/novidades"><Icon name="sparkles" />Novidades</Link></li>
-        <li><Link to="/conta"><Icon name="user" />Minha conta</Link></li>
+        {isLanding && checkIn !== '' && checkOut !== '' && <li><Icon name="clock" />{t('showcase.footer.stayTimes', { checkIn, checkOut })}</li>}
+        {presentation.about.isEnabled && <li><Link to="/nossa-historia"><Icon name="leaf" />{presentation.about.title}</Link></li>}
+        {hasNews && <li><Link to="/novidades"><Icon name="sparkles" />{newsLabel}</Link></li>}
+        <li><Link to="/conta"><Icon name="user" />{t('showcase.nav.account')}</Link></li>
       </ul>
+      <PaymentMethods />
       {state.status === 'ready' && <SocialLinks links={state.site.socialLinks} />}
-      {!isPostPage && <ShareButtons />}
+      <div className="footer-preferences"><LanguageSwitcher id="footer-language" /><ColorModeToggle /></div>
+      <LegalLinks />
       <AdaAttribution />
     </footer>
   );

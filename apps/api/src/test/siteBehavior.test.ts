@@ -39,7 +39,10 @@ const announcement = {
 function siteSettings(overrides: Record<string, unknown> = {}) {
   return {
     socialLinks: { instagram: 'https://instagram.com/pousadaexemplo', facebook: 'https://facebook.com/pousadaexemplo', whatsapp: '5500999990000' },
-    metaPixelId: '1234567890123', googleTagId: 'G-ABCD1234', announcement, ...overrides,
+    metaPixelId: '1234567890123', googleTagId: 'G-ABCD1234', announcement,
+    // A save keeps every key it omits, so the "never set" state is sent explicitly.
+    tagline: '', cityLabel: '', regionLabel: '', googleTagManagerId: '', googleAdsId: '', googleAdsConversionLabels: {},
+    restaurant: {}, stay: {}, eventSpace: {}, values: [], heroHighlights: [], ...overrides,
   };
 }
 

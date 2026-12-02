@@ -43,7 +43,7 @@ async function saveSections(overrides: Record<string, unknown>) {
 
 describe('site sections the company names (news, gallery, lodging, payment, profiles)', () => {
   test('defaults are empty: no custom names and no payment methods', async () => {
-    await saveSections({ news: undefined, gallery: undefined, paymentMethods: undefined });
+    await saveSections({ news: {}, gallery: {}, paymentMethods: [] });
     const site = await publicSite();
     expect(site.news.title).toBe('');
     expect(site.gallery.title).toBe('');

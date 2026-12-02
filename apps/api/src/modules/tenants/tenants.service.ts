@@ -65,22 +65,16 @@ export class TenantsService {
     return (await this.findById(tenantId)).siteSettings;
   }
 
-  // The form never carries the company's media (brand, photos): they have their own routes and survive a form save.
-  async updateSiteSettings(params: ActorParams & { readonly settings: SiteSettings }): Promise<SiteSettings> {
-    return this.mutateSiteSettings({
-      ...params,
-      // A body without `about` (older panels, other clients) keeps the stored page; the Site form sends it.
-      mutate: async ({ brand, theme, themePresets, isThemeTesterEnabled, heroPhotoIds, galleryPhotoIds, restaurantPhotoIds, reviewUrl, about, menuNotice, legalPages, ambientSound, assistant, onCallContact, flowTimeoutMinutes, flowTimeoutClosingEnabled, welcomeSurprise, guestNotifications }) => ({
-        ...(ambientSound?.audioId ? withAudioId({ settings: params.settings, audioId: ambientSound.audioId }) : params.settings), ...(assistant && !params.settings.assistant ? { assistant } : {}), ...(onCallContact && !params.settings.onCallContact ? { onCallContact } : {}), ...(flowTimeoutMinutes !== undefined && params.settings.flowTimeoutMinutes === undefined ? { flowTimeoutMinutes } : {}), ...(flowTimeoutClosingEnabled !== undefined && params.settings.flowTimeoutClosingEnabled === undefined ? { flowTimeoutClosingEnabled } : {}), ...(legalPages ? { legalPages } : {}), ...(welcomeSurprise ? { welcomeSurprise } : {}), ...(guestNotifications ? { guestNotifications } : {}), ...(reviewUrl ? { reviewUrl } : {}), ...(about && !params.settings.about ? { about } : {}), ...(menuNotice && !params.settings.menuNotice ? { menuNotice } : {}), ...(themePresets && !params.settings.themePresets ? { themePresets } : {}), ...(isThemeTesterEnabled !== undefined && params.settings.isThemeTesterEnabled === undefined ? { isThemeTesterEnabled } : {}), ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}), ...(restaurantPhotoIds ? { restaurantPhotoIds } : {}),
-      }),
-    });
+  // A save changes only the keys it sends; every other key (media, switches, anything the form does not know) keeps its stored value.
+  async updateSiteSettings(params: ActorParams & { readonly settings: Partial<SiteSettings> }): Promise<SiteSettings> {
+    return this.mutateSiteSettings({ ...params, mutate: async (current) => mergeSiteSettings({ current, incoming: params.settings }) });
   }
 
   async updateAboutPage(params: ActorParams & { readonly about: AboutPage }): Promise<SiteSettings> {
     return this.mutateSiteSettings({ ...params, mutate: async (current) => ({ ...current, about: params.about }) });
   }
 
-  // Applies a company pack: the form-like fields replace the stored ones, the media ids (brand, photos) stay as they are.
+  // Applies a company pack: the keys it carries replace the stored ones, everything else (media ids, switches) stays as it is.
   async importProfile(params: {
     readonly tenantId: string; readonly name: string; readonly timezone: string;
     readonly businessHours: BusinessHoursEntry[]; readonly siteSettings: SiteSettings;
@@ -88,8 +82,7 @@ export class TenantsService {
     await this.database.transaction(async (transaction) => {
       const [row] = await transaction.select({ siteSettings: tenants.siteSettings }).from(tenants).where(eq(tenants.id, params.tenantId)).for('update');
       if (!row) throw new NotFoundError('Estabelecimento');
-      const { brand, theme, themePresets, isThemeTesterEnabled, heroPhotoIds, galleryPhotoIds, restaurantPhotoIds, reviewUrl, about, legalPages, ambientSound, assistant, onCallContact, flowTimeoutMinutes, flowTimeoutClosingEnabled, welcomeSurprise, guestNotifications } = row.siteSettings;
-      const siteSettings = { ...(ambientSound?.audioId ? withAudioId({ settings: params.siteSettings, audioId: ambientSound.audioId }) : params.siteSettings), ...(assistant && !params.siteSettings.assistant ? { assistant } : {}), ...(onCallContact && !params.siteSettings.onCallContact ? { onCallContact } : {}), ...(flowTimeoutMinutes !== undefined && params.siteSettings.flowTimeoutMinutes === undefined ? { flowTimeoutMinutes } : {}), ...(flowTimeoutClosingEnabled !== undefined && params.siteSettings.flowTimeoutClosingEnabled === undefined ? { flowTimeoutClosingEnabled } : {}), ...(legalPages ? { legalPages } : {}), ...(welcomeSurprise ? { welcomeSurprise } : {}), ...(guestNotifications ? { guestNotifications } : {}), ...(reviewUrl && !params.siteSettings.reviewUrl ? { reviewUrl } : {}), ...(about && !params.siteSettings.about ? { about } : {}), ...(themePresets && !params.siteSettings.themePresets ? { themePresets } : {}), ...(isThemeTesterEnabled !== undefined && params.siteSettings.isThemeTesterEnabled === undefined ? { isThemeTesterEnabled } : {}), ...(brand ? { brand } : {}), ...(theme ? { theme } : {}), ...(heroPhotoIds ? { heroPhotoIds } : {}), ...(galleryPhotoIds ? { galleryPhotoIds } : {}), ...(restaurantPhotoIds ? { restaurantPhotoIds } : {}) };
+      const siteSettings = mergeSiteSettings({ current: row.siteSettings, incoming: params.siteSettings });
       await transaction.update(tenants).set({
         name: params.name, timezone: params.timezone, siteSettings, updatedAt: new Date(),
         businessHours: [...params.businessHours].sort((left, right) => left.weekday - right.weekday || left.opensAt.localeCompare(right.opensAt)),
@@ -118,6 +111,12 @@ export class TenantsService {
       return settings;
     });
   }
+}
+
+// The company's own audio track is a media id the form never carries: a sent `ambientSound` keeps the stored one.
+function mergeSiteSettings(params: { readonly current: SiteSettings; readonly incoming: Partial<SiteSettings> }): SiteSettings {
+  const merged: SiteSettings = { ...params.current, ...params.incoming };
+  return params.incoming.ambientSound ? withAudioId({ settings: merged, audioId: params.current.ambientSound?.audioId }) : merged;
 }
 
 export function activeAnnouncement(params: { readonly tenant: Tenant; readonly now: Date }): Announcement | null {

@@ -190,6 +190,9 @@ export const siteSettingsSchema = z.object({
   location: locationSchema.optional(),
 });
 
+// What the Site form sends: a key it omits is not "reset to its default", so the PUT changes only the keys present in the body.
+const siteSettingsUpdateSchema = z.object(Object.fromEntries(Object.entries(siteSettingsSchema.shape).map(([key, field]) => [key, field instanceof z.ZodDefault ? field.unwrap().optional() : field]))) as unknown as z.ZodType<Partial<z.output<typeof siteSettingsSchema>>>;
+
 // The stored media id never leaves the API: the site gets the URL of the track (null = play the generated sound).
 function buildPublicAmbientSound(params: { readonly settings: AmbientSoundSettings; readonly slug: string }) {
   const { audioId, ...rest } = params.settings;
@@ -329,7 +332,7 @@ export function buildTenantsRoutes({ hasPublishedPosts, tenantsService, packages
     }),
     defineRoute({
       method: 'PUT', path: '/v1/settings/site', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Alterar redes, Pixel, Google e aviso',
-      bodySchema: siteSettingsSchema,
+      bodySchema: siteSettingsUpdateSchema,
       handler: async (context) => ({ data: await tenantsService.updateSiteSettings({ ...actorOf(context), settings: context.body }) }),
     }),
     defineRoute({

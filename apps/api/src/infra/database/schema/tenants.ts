@@ -2,6 +2,7 @@
 import { integer, jsonb, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import type { StoredBookingRules } from '@/shared/booking/bookingRules.schema';
+import type { StoredHolidaySettings } from '@/shared/holidays/holidaySettings.schema';
 
 export type BusinessHoursEntry = {
   readonly weekday: number;
@@ -204,6 +205,8 @@ export type SiteSettings = {
   readonly birthdaySuggestions?: Readonly<Record<string, string>> | undefined;
   // Payment and booking rules of the paid pre-reservation; read through resolveBookingRules, which fills what is missing with the defaults.
   readonly bookingRules?: StoredBookingRules | undefined;
+  // Which optional national holidays the company treats as holidays; read through resolveHolidaySettings.
+  readonly holidaySettings?: StoredHolidaySettings | undefined;
 };
 
 export const tenants = pgTable('tenants', {

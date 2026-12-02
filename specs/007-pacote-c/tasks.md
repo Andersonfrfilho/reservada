@@ -26,7 +26,7 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
 - [x] T1.3 Regras de pagamento por empresa (prazo por canal, % do sinal, vencimento do saldo, boleto mínimo, caução,
   faixas de cancelamento) em `tenants.settings` validado por zod + tela no painel. Aceite: teste do schema; tela
   salva e recarrega.
-- [ ] T1.4 Feriados: municipais por empresa (tabela) + nacionais do `shared/time/holidays`; regra de preço de
+- [x] T1.4 Feriados: municipais por empresa (tabela) + nacionais do `shared/time/holidays`; regra de preço de
   feriado no `details.pricing` do pacote. Aceite: teste de cotação em feriado, véspera e emenda. (`haiku`)
 - [ ] T1.5 Serviço de cotação único (`quoteStay`): pacote + datas + perfil + temporada + feriado + cupom → total,
   sinal, saldo, vencimentos. Site, robô e painel usam o mesmo. Aceite: testes por regra; preço nunca vem do cliente.

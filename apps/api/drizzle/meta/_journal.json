@@ -351,6 +351,13 @@
       "when": 1796230659979,
       "tag": "0049_reservation_holds",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796245786275,
+      "tag": "0050_tenant_holidays",
+      "breakpoints": true
     }
   ]
 }

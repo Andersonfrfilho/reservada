@@ -54,11 +54,22 @@ export type CompositionPricing = {
   readonly petCents: number;
 };
 
+export const HOLIDAY_ADJUSTMENT_KIND = { PERCENT: 'percent', NIGHT_CENTS: 'night_cents' } as const;
+export type HolidayAdjustment =
+  // Surcharge (or discount, when negative) over the night's price.
+  | { readonly kind: typeof HOLIDAY_ADJUSTMENT_KIND.PERCENT; readonly percent: number }
+  // A fixed price for the night, replacing the regular one.
+  | { readonly kind: typeof HOLIDAY_ADJUSTMENT_KIND.NIGHT_CENTS; readonly cents: number };
+// Price of holiday nights; the night before a holiday (eve) and the bridge day only when the package says so.
+export type HolidayPricing = { readonly adjustment: HolidayAdjustment; readonly appliesToEve?: boolean | undefined; readonly appliesToBridge?: boolean | undefined };
+
 export type PackagePricing = {
   readonly mode: PricingMode;
   readonly weekdayPrices: readonly WeekdayPrice[];
   readonly profiles: readonly PriceProfile[];
   readonly composition?: CompositionPricing | undefined;
+  // Absent = holidays change nothing.
+  readonly holiday?: HolidayPricing | undefined;
 };
 
 export type PackageContent = {

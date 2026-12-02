@@ -36,6 +36,9 @@ import { CertificateService } from '@/modules/company/certificate.service';
 import { createCertificateVault } from '@/modules/company/certificateVault';
 import { buildCompanyRoutes } from '@/modules/company/company.routes';
 import { buildBookingRulesRoutes } from '@/modules/company/bookingRules.routes';
+import { HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
+import { buildHolidaysRoutes } from '@/modules/holidays/holidays.routes';
+import { TenantHolidaysService } from '@/modules/holidays/tenantHolidays.service';
 import { buildCompanySwitchesRoutes } from '@/modules/company/companySwitches.routes';
 import { CompanyService } from '@/modules/company/company.service';
 import { toPublicCompanyContact } from '@/modules/company/publicCompanyContact';
@@ -348,6 +351,8 @@ export function createApplication(params: CreateApplicationParams): Application 
   reservationsService.campaigns = campaigns;
   const suggestions = new SuggestionRulesService(database, addonsService, campaigns);
   const stayRules = new StayRulesService(database, packagesService, params.now);
+  const holidayCalendars = new HolidayCalendarProvider(database, tenantsService);
+  const tenantHolidays = new TenantHolidaysService(database, holidayCalendars);
   const messageHistory = new MessageHistoryService(database);
   registerMailEvents({
     mail, database, reservationsService, rescheduleService, advanceOrdersService, realtimeHub,
@@ -438,6 +443,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildCompanyRoutes({ companyService, certificateService }),
     ...buildCompanySwitchesRoutes({ tenantsService }),
     ...buildBookingRulesRoutes({ tenantsService }),
+    ...buildHolidaysRoutes({ tenantHolidays, calendars: holidayCalendars, tenantsService }),
     ...buildMediaRoutes({ tenantsService, mediaStore }),
     ...buildPhotosRoutes({ sitePhotosService }),
     ...buildAmbientAudioRoutes({ ambientAudioService: new AmbientAudioService(tenantsService, mediaStore) }),

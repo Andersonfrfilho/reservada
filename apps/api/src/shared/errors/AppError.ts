@@ -65,6 +65,12 @@ export class ReservationDatesUnavailableError extends DomainError {
   }
 }
 
+export class TenantHolidayDuplicateError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.TENANT_HOLIDAY_DUPLICATE, message: 'Já existe um feriado cadastrado nesta data', status: 409 });
+  }
+}
+
 export class UnauthenticatedError extends DomainError {
   constructor(message = 'Sessão inválida ou expirada') {
     super({ code: ERROR_CODES.UNAUTHENTICATED, message, status: 401 });

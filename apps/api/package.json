@@ -28,6 +28,7 @@
     "@adatechnology/email-provider": "0.3.0",
     "@adatechnology/exchange-rates-contracts": "0.2.0",
     "@adatechnology/exchange-rates-module": "0.2.0",
+    "@adatechnology/holidays": "0.1.0",
     "@adatechnology/job-queue-contracts": "0.1.0",
     "@adatechnology/job-queue-module": "0.1.0",
     "@adatechnology/link-hub-contracts": "0.1.0",

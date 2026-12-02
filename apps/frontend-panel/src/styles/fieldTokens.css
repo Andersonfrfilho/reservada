@@ -6,7 +6,7 @@
   --field-border: 1.5px solid var(--line);
   --field-radius: 12px;
   --field-bg: var(--white);
-  --field-font: 500 1rem/1.4 var(--font-body, 'Space Grotesk', system-ui, sans-serif);
+  --field-font: 500 1rem/1.4 var(--font-body, 'Space Grotesk', 'Space Grotesk Fallback', system-ui, sans-serif);
 }
 .field input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color']),
 .field select,

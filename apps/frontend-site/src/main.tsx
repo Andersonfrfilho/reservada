@@ -10,6 +10,7 @@ import { captureClaimToken } from './lib/claimToken';
 import { initBrowserErrorTracking } from './lib/errorTracking';
 import { loadExchangeRates } from './lib/exchangeRates';
 import { fetchSiteConfig } from './lib/tenant';
+import '../../api/src/shared/theme/fonts/fonts.css';
 import './styles/motion-tokens.css';
 import './styles/base.css';
 import './styles/layout.css';

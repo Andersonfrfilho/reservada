@@ -163,7 +163,7 @@ async function serveSiteIndex(params: ServeSiteIndexParams): Promise<Response> {
     html: (await Bun.file(params.path).text())
       .replace(/(src|href)="\/(?!\/)/g, `$1="${prefix}/`)
       .replace('<head>', `<head><meta name="site-base-path" content="${params.siteBasePath}" />`),
-    styles: params.styles ?? { css: '', isDark: false, hasDarkPalette: false, fontsStylesheetUrl: null },
+    styles: params.styles ?? { css: '', isDark: false, hasDarkPalette: false },
     prefix,
     isPresetTestingEnabled: params.isPresetTestingEnabled,
   });

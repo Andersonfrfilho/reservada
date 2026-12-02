@@ -11,6 +11,7 @@ import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 import type { StayCalendar } from '@/shared/booking/stayRules.types';
 import { addDaysToIso, isValidIsoDate } from '@/shared/time/dates';
+import { occasionOf } from '@/shared/time/holidays';
 import { lookupForRequest, translateList, type TranslationSource } from '@/modules/translations/publicTranslations';
 
 import { parseStayRuleBody, STAY_RULE_KINDS, type StayRuleKind } from './stayRule.schema';
@@ -83,6 +84,19 @@ export function buildStayRulesRoutes(dependencies: StayRulesRoutesDependencies):
       ...staff, method: 'GET', path: `${BASE_PATH}/reservations`, summary: 'Reservas confirmadas do ano (para o calendário)',
       querySchema: z.object({ year: z.coerce.number().int().min(2000).max(2100) }),
       handler: async (context) => ({ data: await stayRules.reservationsOfYear({ tenantId: actorOf(context).tenantId, year: context.query.year }) }),
+    }),
+    defineRoute({
+      ...staff, method: 'GET', path: `${BASE_PATH}/holidays`, summary: 'Feriados do ano da empresa (nacionais, facultativos ligados e municipais)',
+      querySchema: z.object({ year: z.coerce.number().int().min(2000).max(2100) }),
+      handler: async (context) => {
+        const { year } = context.query;
+        const calendar = await holidayCalendars.calendarFor({ tenantId: actorOf(context).tenantId, year });
+        const holidays = calendar.holidaysBetween({ from: `${year}-01-01`, to: `${year}-12-31` }).flatMap((holiday) => {
+          const name = occasionOf({ isoDate: holiday.date, calendar }).holiday;
+          return name ? [{ date: holiday.date, name }] : [];
+        });
+        return { data: holidays };
+      },
     }),
     defineRoute({
       ...staff, method: 'GET', path: `${BASE_PATH}/test`, summary: 'Testar uma data: o que o site e o robô oferecem',

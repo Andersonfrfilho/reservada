@@ -23,6 +23,8 @@ export type StayTestResult = {
 const BASE = '/stay-rules';
 
 export function fetchStayCalendar(): Promise<StayCalendar> { return request(BASE); }
+export type YearHoliday = { date: string; name: string };
+export function fetchYearHolidays(year: number): Promise<YearHoliday[]> { return request(`${BASE}/holidays?year=${year}`); }
 export function fetchStayHistory(): Promise<StayHistoryEntry[]> { return request(`${BASE}/history`); }
 export function fetchCalendarReservations(year: number): Promise<CalendarReservation[]> { return request(`${BASE}/reservations?year=${year}`); }
 export function testStayDate(params: { packageId: string; date: string }): Promise<StayTestResult> {

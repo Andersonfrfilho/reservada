@@ -13,6 +13,7 @@ type YearCalendarProps = {
   readonly year: number;
   readonly calendar: StayCalendar;
   readonly reservations: readonly CalendarReservation[];
+  readonly holidays: ReadonlyMap<string, string>;
   readonly onYearChange: (year: number) => void;
 };
 
@@ -20,7 +21,7 @@ function isoOf(params: { readonly year: number; readonly month: number; readonly
   return `${params.year}-${String(params.month + 1).padStart(2, '0')}-${String(params.day).padStart(2, '0')}`;
 }
 
-function MonthGrid({ year, month, calendar, reservations }: { readonly year: number; readonly month: number; readonly calendar: StayCalendar; readonly reservations: readonly CalendarReservation[] }): ReactNode {
+function MonthGrid({ year, month, calendar, reservations, holidays }: { readonly year: number; readonly month: number; readonly calendar: StayCalendar; readonly reservations: readonly CalendarReservation[]; readonly holidays: ReadonlyMap<string, string> }): ReactNode {
   const total = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const firstWeekday = new Date(Date.UTC(year, month, 1)).getUTCDay();
   return (
@@ -30,7 +31,7 @@ function MonthGrid({ year, month, calendar, reservations }: { readonly year: num
         {WEEKDAY_HEADERS.map((letter, index) => <span key={index} className="year-weekday" aria-hidden="true">{letter}</span>)}
         {Array.from({ length: firstWeekday }, (_, index) => <span key={`blank-${index}`} />)}
         {Array.from({ length: total }, (_, index) => {
-          const day = describeYearDay({ isoDate: isoOf({ year, month, day: index + 1 }), calendar, reservations });
+          const day = describeYearDay({ isoDate: isoOf({ year, month, day: index + 1 }), calendar, reservations, holidays });
           const classes = ['year-day', day.seasonTone === undefined ? '' : `season-tone-${day.seasonTone}`, day.isClosed ? 'is-closed' : '', day.isSpecial ? 'is-special' : '',
             day.isDayOff ? 'is-day-off' : '', day.holiday ? 'is-holiday' : '', day.reservationCount > 0 ? 'has-reservation' : ''].filter(Boolean).join(' ');
           return (
@@ -45,7 +46,7 @@ function MonthGrid({ year, month, calendar, reservations }: { readonly year: num
 
 // "Calendário e temporadas": the year at a glance, with seasons as colored bands, closed and special dates, staff days off,
 // national holidays and the confirmed reservations.
-export function YearCalendar({ year, calendar, reservations, onYearChange }: YearCalendarProps): ReactNode {
+export function YearCalendar({ year, calendar, reservations, holidays, onYearChange }: YearCalendarProps): ReactNode {
   const activeSeasons = calendar.seasons.filter((season) => season.isActive);
   return (
     <section className="card year-calendar" aria-labelledby="year-calendar-title">
@@ -63,7 +64,7 @@ export function YearCalendar({ year, calendar, reservations, onYearChange }: Yea
         <li><i className="legend-swatch has-reservation" />Reserva confirmada</li>
       </ul>
       <div className="year-months">
-        {Array.from({ length: 12 }, (_, month) => <MonthGrid key={month} year={year} month={month} calendar={calendar} reservations={reservations} />)}
+        {Array.from({ length: 12 }, (_, month) => <MonthGrid key={month} year={year} month={month} calendar={calendar} reservations={reservations} holidays={holidays} />)}
       </div>
     </section>
   );

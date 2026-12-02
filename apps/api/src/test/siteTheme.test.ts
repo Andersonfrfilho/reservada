@@ -10,7 +10,6 @@ import { createStaticHandler } from '@/infra/http/staticFiles';
 import { buildPublicTheme } from '@/modules/company/companyTheme';
 
 const INDEX = '<!doctype html><html lang="pt-BR"><head><title>site</title><link rel="stylesheet" href="/assets/site.css"></head><body><div id="root"></div></body></html>';
-const FONTS_URL = 'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap';
 const LIGHT = buildSiteThemeStyles(buildPublicTheme({ primaryColor: '#7a1f3d', accentColor: '#f4b6c2', fontPairId: 'playfair-nunito-sans' }));
 const DARK = buildSiteThemeStyles(buildPublicTheme({ primaryColor: '#7a1f3d', accentColor: '#f4b6c2', backgroundColor: '#101820', inkColor: '#f2f2f2' }));
 const EMPTY = buildSiteThemeStyles(buildPublicTheme(undefined));
@@ -31,11 +30,12 @@ function serve(params: { readonly path: string; readonly styles: SiteThemeStyles
 }
 
 describe('theme at the first byte', () => {
-  test('the page links the company sheet after the bundle, with the fonts link and the scheme', async () => {
+  test('the page links the company sheet after the bundle, with the scheme and no third-party fonts', async () => {
     const html = await (await serve({ path: '/', styles: LIGHT }))?.text();
     expect(html).toContain('<html data-scheme="light" lang="pt-BR">');
     expect(html).toContain(`<link rel="stylesheet" href="/theme.css?v=${themeStylesVersion(LIGHT)}" />`);
-    expect(html).toContain(`<link id="tenant-theme-fonts" rel="stylesheet" href="${FONTS_URL.replaceAll('&', '&amp;')}" />`);
+    expect(html).not.toContain('fonts.googleapis.com');
+    expect(LIGHT.css).toContain("--font-heading: 'Playfair Display', 'Playfair Display Fallback', Georgia, serif");
     expect(html?.indexOf('/assets/site.css')).toBeLessThan(html?.indexOf('/theme.css') ?? 0);
     expect(html).not.toContain('theme-boot.js');
   });
@@ -46,10 +46,9 @@ describe('theme at the first byte', () => {
     expect(themeStylesVersion(DARK)).not.toBe(themeStylesVersion(LIGHT));
   });
 
-  test('an empty theme adds no sheet and no fonts link', async () => {
+  test('an empty theme adds no sheet', async () => {
     const html = await (await serve({ path: '/', styles: EMPTY }))?.text();
     expect(html).not.toContain('theme.css');
-    expect(html).not.toContain('tenant-theme-fonts');
     expect(html).toContain('data-scheme="light"');
   });
 

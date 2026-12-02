@@ -16,7 +16,6 @@ const PRODUCT_PRIMARY = '#146466';
 const PRODUCT_ACCENT = '#fbe6dc';
 const PRIMARY_PRESETS = ['#146466', '#7a2e4d', '#1f4e8c', '#2f6b3a', '#8a4b12', '#4a3a8c'];
 const ACCENT_PRESETS = ['#fbe6dc', '#e3eefb', '#e6f4dc', '#fdf1c9', '#f1e4f5', '#e9edee'];
-const PREVIEW_FONTS_LINK_ID = 'tenant-theme-preview-fonts';
 
 type ThemeDraft = { primaryColor: string; accentColor: string; fontPairId: string };
 
@@ -42,16 +41,10 @@ export function ThemeEditor({ theme, fontPairs, onSaved }: ThemeEditorProps): Re
 
   useEffect(() => { setDraft(toDraft(theme)); }, [theme]);
 
-  useEffect(() => {
-    const link = document.getElementById(PREVIEW_FONTS_LINK_ID) ?? Object.assign(document.createElement('link'), { id: PREVIEW_FONTS_LINK_ID, rel: 'stylesheet' });
-    if (pair?.stylesheetUrl) { (link as HTMLLinkElement).href = pair.stylesheetUrl; document.head.append(link); } else link.remove();
-    return () => link.remove();
-  }, [pair]);
-
   const previewStyle = useMemo<CSSProperties>(() => buildThemeVariables({
     primaryColor: HEX_COLOR_PATTERN.test(draft.primaryColor) ? draft.primaryColor : null,
     accentColor: HEX_COLOR_PATTERN.test(draft.accentColor) ? draft.accentColor : null,
-    fonts: pair ? { headingFamily: pair.headingFamily, bodyFamily: pair.bodyFamily, stylesheetUrl: null } : null,
+    fonts: pair ? { headingFamily: pair.headingFamily, bodyFamily: pair.bodyFamily } : null,
   }) as CSSProperties, [draft, pair]);
 
   async function handleSave(): Promise<void> {

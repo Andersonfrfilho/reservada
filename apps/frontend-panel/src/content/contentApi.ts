@@ -5,6 +5,8 @@ import { authorizedFetch } from '@/api/http';
 
 const POSTS_URL = '/v1/content/posts';
 const RECURRENCES_URL = '/v1/content/recurrences';
+const SETTINGS_URL = '/v1/content/settings';
+const REPORTS_URL = '/v1/content/reports';
 
 type ErrorBody = { readonly error?: { readonly message?: string } };
 
@@ -55,4 +57,14 @@ export const contentAdminApi: ContentAdminApi = {
   uploadCoverImage: async (file) => readData(await send({
     url: `${POSTS_URL}/cover-images`, init: { method: 'POST', headers: { 'Content-Type': file.type }, body: file },
   })),
+  approvePost: async (id) => readData(await send({ url: `${POSTS_URL}/${id}/approve`, init: jsonInit({ method: 'POST' }) })),
+  rejectPost: async ({ id, note }) => readData(await send({ url: `${POSTS_URL}/${id}/reject`, init: jsonInit({ method: 'POST', body: { note } }) })),
+  unpublishCommunityPost: async ({ id, note }) => readData(await send({
+    url: `${POSTS_URL}/${id}/unpublish-community`, init: jsonInit({ method: 'POST', ...(note === undefined ? {} : { body: { note } }) }),
+  })),
+  moderatePosts: async (input) => readData(await send({ url: `${POSTS_URL}/moderation`, init: jsonInit({ method: 'POST', body: input }) })),
+  getSettings: async () => readData(await send({ url: SETTINGS_URL })),
+  updateSettings: async (settings) => readData(await send({ url: SETTINGS_URL, init: jsonInit({ method: 'PUT', body: settings }) })),
+  listReports: async (params) => (await send({ url: `${REPORTS_URL}${toQuery({ ...params })}` })).json(),
+  resolveReport: async (id) => readData(await send({ url: `${REPORTS_URL}/${id}/resolve`, init: jsonInit({ method: 'POST' }) })),
 };

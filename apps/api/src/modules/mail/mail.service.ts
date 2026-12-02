@@ -35,6 +35,8 @@ const ACCOUNT_PAGE_PATH = '/conta';
 const MENU_PAGE_PATH = '/cardapio';
 const PANEL_ROUTE_PATH = '/painel/reservas';
 const RECIPIENT_STAFF_ROLES: readonly string[] = [STAFF_ROLE.OWNER, STAFF_ROLE.MANAGER];
+// Booking mails (new pre-booking, guest reschedule) also reach the front desk, who answers the guests.
+export const BOOKING_STAFF_ROLES: readonly string[] = [STAFF_ROLE.OWNER, STAFF_ROLE.MANAGER, STAFF_ROLE.FRONT_DESK];
 const LOGO_FILENAME = 'logo.png';
 const RESEND_DROPPED_KEYS: ReadonlySet<string> = new Set(['tenantName', 'logoHtml', 'buttonHtml', 'footerHtml', 'summaryCardHtml', 'mealsOfferHtml', RESENT_FROM_FIELD]);
 
@@ -170,10 +172,10 @@ export class MailService {
     }));
   }
 
-  // Owners and managers; each one can opt out in their notification preferences (category mail_staff).
-  async sendStaffMail(params: { readonly tenantId: string; readonly templateKey: MailTemplateKey; readonly variables: Record<string, string>; readonly dedupeKey: string; readonly buttonLabel?: string; readonly panelPath?: string }): Promise<void> {
+  // Owners and managers unless `roles` says otherwise; each one can opt out in their notification preferences (category mail_staff).
+  async sendStaffMail(params: { readonly tenantId: string; readonly templateKey: MailTemplateKey; readonly roles?: readonly string[]; readonly variables: Record<string, string>; readonly dedupeKey: string; readonly buttonLabel?: string; readonly panelPath?: string }): Promise<void> {
     await this.safely('staff mail', async () => {
-      const recipients = (await this.dependencies.staff.list(params.tenantId)).filter((member) => member.status === STAFF_STATUS.ACTIVE && RECIPIENT_STAFF_ROLES.includes(member.role));
+      const recipients = (await this.dependencies.staff.list(params.tenantId)).filter((member) => member.status === STAFF_STATUS.ACTIVE && (params.roles ?? RECIPIENT_STAFF_ROLES).includes(member.role));
       const buttons = params.buttonLabel ? [{ label: params.buttonLabel, url: `${this.dependencies.environment.PANEL_ORIGIN.replace(/\/$/, '')}${params.panelPath ?? PANEL_ROUTE_PATH}` }] : [];
       const results = await Promise.allSettled(recipients.map((member) => this.send({
         tenantId: params.tenantId, recipientId: member.id, templateKey: params.templateKey, category: MAIL_CATEGORY.STAFF,

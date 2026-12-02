@@ -75,6 +75,15 @@ describe('mails around a reservation', () => {
     expect(receipt.textBody).not.toContain('<');
   });
 
+  test('the new pre-booking notice also reaches the front desk', async () => {
+    const frontDeskEmail = 'recepcao-aviso@exemplo.test';
+    const created = await context.request({ method: 'POST', path: '/v1/staff', token: ownerToken, body: { name: 'Recepção Exemplo', email: frontDeskEmail, role: 'front_desk', password: 'recepcao-aviso-2026' } });
+    expect(created.status).toBe(201);
+    const { code } = await requestReservation();
+    const notice = await waitForMail((mail) => mail.toAddress === frontDeskEmail && mail.subject === markedSubject(`Nova pré-reserva ${code}`));
+    expect(notice.html).toContain(code);
+  });
+
   test('confirming sends one e-mail with the calendar file and the way to arrive; a repeated event sends nothing more', async () => {
     const { guest, code, id } = await requestReservation();
     const response = await context.request({ method: 'POST', path: `/v1/reservations/${id}/status`, token: ownerToken, body: { status: 'confirmed' } });

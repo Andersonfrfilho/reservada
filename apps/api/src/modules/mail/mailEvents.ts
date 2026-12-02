@@ -17,7 +17,7 @@ import { describeParty } from '@/shared/booking/partyAges';
 import { formatMoney } from '@/shared/text/formatters';
 
 import { MAIL_TEMPLATE_KEY } from './mail.constant';
-import { describeReservationDates, type MailService } from './mail.service';
+import { BOOKING_STAFF_ROLES, describeReservationDates, type MailService } from './mail.service';
 import { mailTextsOf, type MailCancelledStatus } from './mailText';
 
 const logger = createLogger('mail-events');
@@ -47,7 +47,7 @@ export function registerMailEvents(params: RegisterParams): void {
     // The team that typed it in the panel does not need to be told about it.
     if (view.channel === 'panel') return;
     await mail.sendStaffMail({
-      tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_NEW_PREBOOKING, dedupeKey: `mail:staff-new:${view.id}`, buttonLabel: 'Abrir no painel', panelPath: `${PANEL_RESERVATIONS_PATH}?q=${encodeURIComponent(view.code)}`,
+      tenantId, roles: BOOKING_STAFF_ROLES, templateKey: MAIL_TEMPLATE_KEY.STAFF_NEW_PREBOOKING, dedupeKey: `mail:staff-new:${view.id}`, buttonLabel: 'Abrir no painel', panelPath: `${PANEL_RESERVATIONS_PATH}?q=${encodeURIComponent(view.code)}`,
       variables: { reservationCode: view.code, guestName: view.guestName, packageName: view.packageName ?? 'Reserva', guestsCount: String(view.guests), reservationDates: describeReservationDates(view), addons: view.addons.map((addon) => addon.label).join(', '), ...staffGuestDetails(view) },
     });
   };
@@ -63,7 +63,7 @@ export function registerMailEvents(params: RegisterParams): void {
     if (isDemoPhoneNumber(after.guestPhone)) return;
     await mail.sendGuestReservationMail({ tenantId, reservationId: after.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_RESERVATION_RESCHEDULED, dedupeSuffix: `rescheduled:${after.guestRescheduleCount}`, buttons: 'account' });
     await mail.sendStaffMail({
-      tenantId, templateKey: MAIL_TEMPLATE_KEY.STAFF_GUEST_RESCHEDULED, dedupeKey: `mail:staff-rescheduled:${after.id}:${after.guestRescheduleCount}`, buttonLabel: 'Abrir no painel', panelPath: `${PANEL_RESERVATIONS_PATH}?q=${encodeURIComponent(after.code)}`,
+      tenantId, roles: BOOKING_STAFF_ROLES, templateKey: MAIL_TEMPLATE_KEY.STAFF_GUEST_RESCHEDULED, dedupeKey: `mail:staff-rescheduled:${after.id}:${after.guestRescheduleCount}`, buttonLabel: 'Abrir no painel', panelPath: `${PANEL_RESERVATIONS_PATH}?q=${encodeURIComponent(after.code)}`,
       variables: { reservationCode: after.code, guestName: after.guestName, previousDates: describeReservationDates(before), reservationDates: describeReservationDates(after), packageName: after.packageName ?? 'Reserva', guestsCount: String(after.guests) },
     });
   };

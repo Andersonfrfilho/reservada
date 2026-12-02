@@ -65,6 +65,15 @@ export class ReservationDatesUnavailableError extends DomainError {
   }
 }
 
+export class ActiveHoldsLimitReachedError extends DomainError {
+  constructor(maximum: number) {
+    super({
+      code: ERROR_CODES.ACTIVE_HOLDS_LIMIT_REACHED, status: 409, details: { maximum },
+      message: `Você já tem ${maximum} pré-reserva${maximum === 1 ? '' : 's'} aguardando pagamento. Pague ou aguarde o prazo de uma delas para fazer outra.`,
+    });
+  }
+}
+
 export class TenantHolidayDuplicateError extends DomainError {
   constructor() {
     super({ code: ERROR_CODES.TENANT_HOLIDAY_DUPLICATE, message: 'Já existe um feriado cadastrado nesta data', status: 409 });

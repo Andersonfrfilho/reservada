@@ -61,6 +61,8 @@ export type BillingCompany = {
   cnpj: string; cnpjFormatted: string; legalName: string; tradeName: string; cnpjStatus: string | null; isCnpjVerified: boolean;
   address: { postalCode: string; street: string; streetNumber: string; complement: string; district: string; city: string; state: string } | null;
 };
+export type PaymentMethod = 'pix' | 'card' | 'boleto';
+export type ReservationHold = { expiresAt: string | null; paymentMethod: PaymentMethod; totalCents: number; depositCents: number; balanceCents: number; balanceDueOn: string | null };
 export type Reservation = Omit<ReservationInput, 'kind'> & {
   kind: ReservationKind;
   guests: number;
@@ -79,6 +81,8 @@ export type Reservation = Omit<ReservationInput, 'kind'> & {
   couponCode: string | null;
   couponDiscountPercent: number | null;
   discountedPriceCents: number | null;
+  // Terms fixed when the request became a paid pre-reservation; null otherwise.
+  hold: ReservationHold | null;
   companionsCount: number;
   // The list only flags that the guest left a surprise; the content is in the detail.
   hasSurprise: boolean;
@@ -112,7 +116,8 @@ export type AuditEntry = {
 };
 // State of the guest's site account (never the address or the number); null = the reservation has no account.
 export type GuestAccountState = { readonly isEmailVerified: boolean; readonly isPhoneVerified: boolean };
-export type ReservationDetail = Reservation & { welcome: WelcomeBody; companions: Companion[]; history: AuditEntry[]; guestAccount: GuestAccountState | null };
+// `canPlaceHold`: the company takes paid pre-reservations and this request can become one.
+export type ReservationDetail = Reservation & { welcome: WelcomeBody; companions: Companion[]; history: AuditEntry[]; guestAccount: GuestAccountState | null; canPlaceHold: boolean };
 export type ReplySuggestion = { conversationId: string | null; text: string; isWindowOpen: boolean };
 export type Pagination = { total: number; page: number; perPage: number };
 export type Paged<TItem> = { data: TItem[]; pagination: Pagination };

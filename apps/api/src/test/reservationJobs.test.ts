@@ -101,6 +101,7 @@ describe('reservation timers on the SDK job queue (Postgres)', () => {
     const realScheduler = service.jobScheduler;
     service.jobScheduler = {
       schedule: (params, options) => (realScheduler as NonNullable<typeof realScheduler>).schedule(params, options),
+      shiftCheckInDerived: (params, options) => (realScheduler as NonNullable<typeof realScheduler>).shiftCheckInDerived(params, options),
       cancelPending: async (params, options) => {
         await (realScheduler as NonNullable<typeof realScheduler>).cancelPending(params, options);
         throw new Error('forced failure after cancelPending');

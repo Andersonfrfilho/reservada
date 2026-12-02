@@ -57,6 +57,7 @@ export const BOT_TEXTS_ES: BotTextTranslations = {
   invalid_email: 'Ese correo no parece correcto 🤔 ¿Puedes escribirlo de nuevo, así: *nombre@ejemplo.com*? O toca *Omitir*.',
   reservation_ask_notes: '¿Quieres contarnos algo más? Mascota, cumpleaños, alguna necesidad especial… Si no, toca *Sin notas*.',
   reservation_confirmed: '¡Listo! 🎉 Tu solicitud de reserva quedó anotada. El código viene en el mensaje de abajo 👇\n\nNuestro equipo comprobará la disponibilidad y te responderá por aquí. La fecha solo queda garantizada después de nuestra confirmación.',
+  reservation_hold_confirmed: '¡Listo! 🎉 Tu prerreserva quedó registrada y *las fechas quedan reservadas para ti hasta {{holdDeadline}}*.\n\nSeña: *{{depositAmount}}* (valor total: {{totalAmount}}). El código viene en el mensaje de abajo 👇\n\nLa reserva queda garantizada cuando se confirme el pago de la seña. Sin pago hasta el plazo, las fechas vuelven a quedar libres.',
   summary_window_note: 'ℹ️ El paquete va del {{windowFrom}} al {{windowTo}}; la noche extra la confirma el equipo contigo.',
   summary_buttons_question: '¿Está todo bien? Toca *Confirmar* para enviar o *Corregir* para cambiar algo.',
   summary_fix_question: '¡Claro! ¿Qué quieres corregir?',

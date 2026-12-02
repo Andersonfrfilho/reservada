@@ -23,6 +23,7 @@ import { dateColumnInRange } from '@/shared/time/dateRangeQuery';
 
 import { listBookedRangesBySpaces, type BookedRange } from './bookedRanges.queries';
 import { CHANGE_ORIGIN, diffReservationRows } from './reservationChanges';
+import { guardOverlap } from './guardOverlap';
 import { applyDiscount } from '@/modules/campaigns/campaignDiscount';
 import type { HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
 import { MAXIMUM_STAY_NIGHTS } from '@/shared/booking/stayPricing';
@@ -45,35 +46,12 @@ import { JOB_CANCELLING_STATUSES } from '@/modules/shared/jobs/reservationJob.co
 import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
 import {
   toReservationView, toWelcomeView, type AuditEntryView, type WelcomeView, type ReservationChannel, type ReservationInput, type ReservationKind, type ReservationRow,
-  type ReservationRequestType, type ReservationStatus, type ReservationView,
+  type ReservationHoldTerms, type ReservationRequestType, type ReservationStatus, type ReservationView,
 } from './reservation.types';
 
 const RESERVATION_CODE_PREFIX = 'RES';
-const EXCLUSION_VIOLATION = '23P01';
-const DEADLOCK_DETECTED = '40P01';
-const DEADLOCK_RETRY_LIMIT = 3;
 
 export type { BookedRange } from './bookedRanges.queries';
-
-function sqlStateOf(error: unknown): unknown {
-  if (typeof error !== 'object' || error === null) return undefined;
-  return (error as { code?: unknown }).code ?? (error as { cause?: { code?: unknown } }).cause?.code;
-}
-
-// The `reservations_no_overlap` constraint is the guarantee; this only turns its violation into the 409 the panel shows.
-// Concurrent writers over the same nights can also deadlock on each other's in-flight rows: the loser retries (and then meets the winner's row).
-async function guardOverlap<TResult>(run: () => Promise<TResult>): Promise<TResult> {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      return await run();
-    } catch (error) {
-      const code = sqlStateOf(error);
-      const isLastAttempt = attempt >= DEADLOCK_RETRY_LIMIT;
-      if (code === EXCLUSION_VIOLATION || (code === DEADLOCK_DETECTED && isLastAttempt)) throw new ReservationDatesUnavailableError();
-      if (code !== DEADLOCK_DETECTED) throw error;
-    }
-  }
-}
 
 export type CreateReservationParams = {
   readonly executor?: DatabaseExecutor;
@@ -86,6 +64,8 @@ export type CreateReservationParams = {
   readonly ip?: string | undefined;
   // The site language of the guest; guest e-mails go out in it. Absent = Portuguese.
   readonly locale?: SiteLocale | undefined;
+  // Set only by `PlaceHoldService`: the request is stored as an `awaiting_payment` hold with the quoted terms.
+  readonly hold?: ReservationHoldTerms | undefined;
 };
 
 export type ListReservationsParams = {
@@ -154,7 +134,7 @@ export class ReservationsService {
     const reservationId = randomUUID();
     const attributionId = await this.resolveAttributionId?.({ tenantId: params.tenantId, phone: contact.phone });
   const { coupon, row } = await withCouponLock({ database: this.database, tenantId: params.tenantId, work: async () => {
-    const coupon = await this.redeemCoupon({ tenantId: params.tenantId, input, requestType: params.requestType, prepared, reservationId, customerRef: contact.phone, guestAccountId: params.guestAccountId, executor });
+    const coupon = await this.redeemCoupon({ tenantId: params.tenantId, input, requestType: params.requestType, isHold: params.hold !== undefined, prepared, reservationId, customerRef: contact.phone, guestAccountId: params.guestAccountId, executor });
     const discountedPriceCents = coupon?.discountedPriceCents ?? null;
     const row = await insertWithUniqueCode({
       prefix: RESERVATION_CODE_PREFIX,
@@ -169,7 +149,7 @@ export class ReservationsService {
           reservedTime: input.reservedTime ?? null, notes: input.notes.trim(),
           priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
           couponCode: coupon?.couponCode ?? null, couponDiscountPercent: coupon?.discountPercent ?? null, discountedPriceCents,
-          attributionId: attributionId ?? null, createdByStaffId: params.createdByStaffId ?? null, ...billingColumns(input.billing),
+          attributionId: attributionId ?? null, createdByStaffId: params.createdByStaffId ?? null, ...billingColumns(input.billing), ...(params.hold ? holdColumns(params.hold) : {}),
         }).returning();
         if (!inserted) throw new NotFoundError('Reserva');
         await insertCompanions({ executor: savepoint, tenantId: params.tenantId, reservationId: inserted.id, companions });
@@ -196,9 +176,9 @@ export class ReservationsService {
   }
 
   // The percent comes from the campaign, never from the form; an invalid typed coupon refuses the request (400) before anything is stored.
-  // An automatic offer the module cannot redeem any more (limit reached) simply does not apply.
+  // An automatic offer the module cannot redeem any more (limit reached) simply does not apply; a hold is priced by the quote, which only knows typed codes.
   private async redeemCoupon(params: {
-    readonly tenantId: string; readonly input: ReservationInput; readonly requestType: string | undefined;
+    readonly tenantId: string; readonly input: ReservationInput; readonly requestType: string | undefined; readonly isHold: boolean;
     readonly prepared: { readonly estimatedPriceCents: number | null }; readonly reservationId: string; readonly customerRef: string;
     readonly guestAccountId: string | null | undefined; readonly executor: DatabaseExecutor;
   }): Promise<AppliedCoupon | undefined> {
@@ -206,7 +186,7 @@ export class ReservationsService {
     if (!campaigns) return undefined;
     const isTyped = Boolean(params.input.couponCode);
     const coupon = params.input.couponCode ? await campaigns.resolveCoupon({ tenantId: params.tenantId, code: params.input.couponCode })
-      : params.requestType === 'quote' ? undefined : await campaigns.findAutomatic({ tenantId: params.tenantId });
+      : params.requestType === 'quote' || params.isHold ? undefined : await campaigns.findAutomatic({ tenantId: params.tenantId });
     if (!coupon) return undefined;
     // Only a request with a price estimate redeems a use, so only that one is held to one use per person.
     if (params.prepared.estimatedPriceCents !== null && await hasPersonUsedCoupon({
@@ -397,7 +377,7 @@ export class ReservationsService {
     }
   }
 
-  private async toView(params: { readonly tenantId: string; readonly row: ReservationRow; readonly executor: DatabaseExecutor }): Promise<ReservationView> {
+  async toView(params: { readonly tenantId: string; readonly row: ReservationRow; readonly executor: DatabaseExecutor }): Promise<ReservationView> {
     return (await this.toViews({ tenantId: params.tenantId, rows: [params.row], executor: params.executor }))[0] as ReservationView;
   }
 
@@ -448,6 +428,13 @@ function welcomeUpdate(params: { readonly input: ReservationInput; readonly befo
   return {
     ...welcome, bookerGender: input.bookerGender === undefined ? before.bookerGender : resolveGender(input.bookerGender),
     bookerBirthDate: input.bookerBirthDate === undefined ? before.bookerBirthDate : resolveBirthDate({ value: input.bookerBirthDate }),
+  };
+}
+
+function holdColumns(hold: ReservationHoldTerms) {
+  return {
+    status: 'awaiting_payment', holdExpiresAt: hold.holdExpiresAt, paymentTotalCents: hold.paymentTotalCents, depositCents: hold.depositCents,
+    balanceCents: hold.balanceCents, balanceDueOn: hold.balanceDueOn, paymentMethod: hold.paymentMethod,
   };
 }
 

@@ -2,13 +2,18 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+import { formatCurrencyCents, formatDateValue } from '../../i18n/formatters';
 import { t } from '../../i18n/messages';
+import type { ReservationHold } from '../../api/types';
 import { Icon } from './Icon';
 import { WhatsAppAlt } from './WhatsAppAlt';
 
-type PreReservationSuccessProps = { readonly code: string; readonly title: string | undefined; readonly onClose: () => void };
+type PreReservationSuccessProps = { readonly code: string; readonly title: string | undefined; readonly hold?: ReservationHold | undefined; readonly onClose: () => void };
 
-export function PreReservationSuccess({ code, title, onClose }: PreReservationSuccessProps): ReactNode {
+const BUSINESS_TIME_ZONE = 'America/Sao_Paulo';
+
+export function PreReservationSuccess({ code, title, hold, onClose }: PreReservationSuccessProps): ReactNode {
+  const deadline = hold?.expiresAt == null ? undefined : formatDateValue(new Date(hold.expiresAt), { timeZone: BUSINESS_TIME_ZONE, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   return (
     <div className="success-panel" role="status">
       <svg className="success-check" viewBox="0 0 52 52" aria-hidden="true">
@@ -20,7 +25,9 @@ export function PreReservationSuccess({ code, title, onClose }: PreReservationSu
       <p className="portal-note">
         <Icon name="message" />
         <span>
-          {title === undefined ? t('reservation.preReservation.sent') : t('reservation.preReservation.sentFor', { title })}
+          {hold === undefined || deadline === undefined
+            ? (title === undefined ? t('reservation.preReservation.sent') : t('reservation.preReservation.sentFor', { title }))
+            : t('reservation.preReservation.held', { deadline, deposit: formatCurrencyCents(hold.depositCents), total: formatCurrencyCents(hold.totalCents) })}
         </span>
       </p>
       <div className="checkout-actions">

@@ -6,6 +6,7 @@ import type { BookingRules } from './bookingRules.schema';
 import { shiftIsoDate } from './packageBookingRules';
 
 export const PAYMENT_METHOD = { PIX: 'pix', CARD: 'card', BOLETO: 'boleto' } as const;
+export const PAYMENT_METHODS = [PAYMENT_METHOD.PIX, PAYMENT_METHOD.CARD, PAYMENT_METHOD.BOLETO] as const;
 export type PaymentMethod = (typeof PAYMENT_METHOD)[keyof typeof PAYMENT_METHOD];
 
 export const QUOTE_CHANNEL = { SITE: 'site', BOT: 'bot', PANEL: 'panel' } as const;

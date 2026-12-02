@@ -32,6 +32,7 @@ import { botBookingTranslate } from '@/modules/bot/shared/botSummaryText';
 import { currentBotLocale } from '@/modules/bot/shared/botLocale';
 import { isReservationOnAccount } from '@/modules/guests/existingGuestAccount';
 import { EMAIL_KEYS_TO_CLEAR, readGuestEmail } from './emailActions';
+import { buildHoldTextVariables } from './holdConfirmation';
 import { partyOfContext } from './partyActions';
 import { failedCheck, listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 import { loadOccasions } from './dateActions';
@@ -343,21 +344,25 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const { checkIn, checkOut, guests, guestName, notes } = parsed.data;
       const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID) ?? null;
       const priceOptionKey = readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null;
-      const reservation = await reservationsService.create({
-        tenantId: session.companyId, channel: 'whatsapp', locale: currentBotLocale(),
+      const placeHold = services.placeHold();
+      const reservationParams = {
+        tenantId: session.companyId, channel: 'whatsapp' as const, locale: currentBotLocale(),
         input: {
           kind, packageId: packageId === UNKNOWN_PACKAGE_ID ? null : packageId, guestName, priceOptionKey, hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes',
           // "+" keeps the number as WhatsApp sent it (simulator numbers start with 0).
           guestPhone: `+${session.whatsappNumber}`, couponCode: readText(context, CONTEXT_KEY.COUPON_CODE) ?? null, guestEmail: readGuestEmail(context), checkIn, checkOut, guests, notes, ...partyOfContext({ context, keys: PARTY_CONTEXT.RESERVATION }),
           ...occasionOfContext(context),
         },
-      });
+      };
+      // A company that takes paid pre-reservations holds the dates for a priced stay; everything else stays the usual request.
+      const { reservation, isHold } = placeHold ? await placeHold.holdOrRequest(reservationParams) : { reservation: await reservationsService.create(reservationParams), isHold: false };
       // Someone who already has an account got the reservation on it when it was created: no sign-up link then, only the way into the guest area.
       const isLinked = await isReservationOnAccount({ executor: database, reservationId: reservation.id });
       const claimUrl = isLinked ? reservationClaimsService.buildAccountPageLink() : reservationClaimsService.buildLink(await reservationClaimsService.issue({ tenantId: session.companyId, reservationId: reservation.id }));
+      const { hold } = reservation;
       const confirmation = await botTexts.renderBotText({
-        tenantId: session.companyId, key: 'reservation_confirmed',
-        variables: { reservationCode: reservation.code, reservationClaimUrl: claimUrl },
+        tenantId: session.companyId, key: isHold && hold?.expiresAt ? 'reservation_hold_confirmed' : 'reservation_confirmed',
+        variables: { reservationCode: reservation.code, reservationClaimUrl: claimUrl, ...(isHold && hold?.expiresAt ? buildHoldTextVariables({ expiresAt: hold.expiresAt, depositCents: hold.depositCents, totalCents: hold.totalCents }) : {}) },
       });
       return { context: {
         [CONTEXT_KEY.RESERVATION_CODE]: reservation.code, [CONTEXT_KEY.RESERVATION_CLAIM_URL]: claimUrl, [CONTEXT_KEY.ACCOUNT_LINKED]: isLinked,

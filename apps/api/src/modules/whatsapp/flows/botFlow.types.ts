@@ -9,6 +9,7 @@ import type { MenuItemsService } from '@/modules/catalog/menuItems.service';
 import type { HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
 import type { PackagesService } from '@/modules/catalog/packages.service';
 import type { OnCallService } from '@/modules/bot/onCall/onCall.service';
+import type { PlaceHoldService } from '@/modules/reservations/placeHold.service';
 import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
@@ -38,6 +39,8 @@ export type BotFlowServices = {
   readonly alertOnCall: (params: { readonly tenantId: string; readonly reservationCode: string; readonly today: string }) => Promise<void>;
   // Late-bound: the campaigns service is built after the robot.
   readonly campaigns: () => Pick<CampaignSiteService, 'findAutomatic' | 'findPublic' | 'resolveCoupon'> | undefined;
+  // Late-bound: built after the robot. Turns a stay into a paid hold when the company takes them, otherwise the usual request.
+  readonly placeHold: () => Pick<PlaceHoldService, 'holdOrRequest'> | undefined;
   readonly packagesService: PackagesService;
   readonly menuItemsService: MenuItemsService;
   readonly advanceOrdersService: AdvanceOrdersService;

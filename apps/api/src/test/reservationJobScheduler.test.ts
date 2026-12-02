@@ -50,6 +50,21 @@ describe('reservation job scheduler', () => {
     expect(statusByReservation).toContain(`${OTHER_RESERVATION_ID}:pending`);
   });
 
+  test('shifting moves only the pending timers measured from the check-in, of that reservation, by the same days', async () => {
+    const { clock, queue, scheduler } = build();
+    const runAt = new Date(clock.now().getTime() + HOUR_MILLISECONDS);
+    for (const kind of Object.values(RESERVATION_JOB_KIND)) await scheduler.schedule({ kind, tenantId: TENANT_ID, reservationId: RESERVATION_ID, runAt });
+    await scheduler.schedule({ kind: RESERVATION_JOB_KIND.CHARGE_BALANCE, tenantId: TENANT_ID, reservationId: OTHER_RESERVATION_ID, runAt });
+    expect(await scheduler.shiftCheckInDerived({ reservationId: RESERVATION_ID, days: 3 })).toBe(2);
+    expect(await scheduler.shiftCheckInDerived({ reservationId: RESERVATION_ID, days: 0 })).toBe(0);
+    const moved = new Map(queue.all().filter((job) => job.reference.id === RESERVATION_ID).map((job) => [job.kind, job.nextRunAt.getTime() - runAt.getTime()]));
+    expect(moved.get('charge_balance')).toBe(3 * 86_400_000);
+    expect(moved.get('remind_balance')).toBe(3 * 86_400_000);
+    expect(moved.get('expire_hold')).toBe(0);
+    expect(moved.get('post_sale')).toBe(0);
+    expect(queue.all().find((job) => job.reference.id === OTHER_RESERVATION_ID)?.nextRunAt.getTime()).toBe(runAt.getTime());
+  });
+
   test('a cancelled timer never runs when its time comes', async () => {
     const calls: string[] = [];
     const { clock, queue, scheduler } = build({ [RESERVATION_JOB_KIND.EXPIRE_HOLD]: async ({ job }) => { calls.push(job.reference.id); } });

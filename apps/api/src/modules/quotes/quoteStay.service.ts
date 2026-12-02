@@ -10,6 +10,7 @@ import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
 import { resolveParty } from '@/shared/booking/party';
 import { boletoHoldExpiresAt, buildPaymentTerms, PAYMENT_METHOD, QUOTE_CHANNEL } from '@/shared/booking/paymentTerms';
 import { shiftIsoDate } from '@/shared/booking/packageBookingRules';
+import type { StayPricing } from '@/shared/booking/stayPricing';
 import { ValidationError } from '@/shared/errors/AppError';
 import { BUSINESS_TIME_ZONE, readLocalClock } from '@/shared/time/dates';
 
@@ -26,6 +27,10 @@ type QuoteServiceDependencies = {
   readonly campaigns?: Pick<CampaignSiteService, 'resolveCoupon' | 'estimateBooking'> | undefined;
   readonly now?: (() => Date) | undefined;
 };
+
+function fixedPricing(totalCents: number): StayPricing {
+  return { subtotalCents: totalCents, nights: [], partyLines: [], optionKey: null, optionLabel: null };
+}
 
 // The one quote of a stay, in integer cents, for the site, the bot and the panel. Read-only: a coupon is checked, never redeemed.
 export class QuoteService {
@@ -47,9 +52,9 @@ export class QuoteService {
         guests: party.guests, adults: party.adults, children: party.children, childrenAges: party.childrenAges, hasPet: params.hasPet, priceOptionKey: params.priceOptionKey,
       },
     });
-    const { pricing } = prepared;
+    const pricing = params.fixedTotalCents === undefined ? prepared.pricing : fixedPricing(params.fixedTotalCents);
     if (!pricing) return { status: QUOTE_STATUS.ON_REQUEST, packageId: item.id, checkIn: prepared.checkIn, checkOut: prepared.checkOut, reasons: [QUOTE_MESSAGE.ON_REQUEST] };
-    const coupon = await this.checkCoupon({ params, subtotalCents: pricing.subtotalCents });
+    const coupon = params.fixedTotalCents === undefined ? await this.checkCoupon({ params, subtotalCents: pricing.subtotalCents }) : null;
     const totalCents = pricing.subtotalCents - (coupon?.discountCents ?? 0);
     const rules = resolveBookingRules((await tenantsService.getSiteSettings(params.tenantId)).bookingRules);
     const terms = buildPaymentTerms({ totalCents, rules, depositPercentOverride: prepared.depositPercent, checkIn: prepared.checkIn, today, now, channel: params.channel });

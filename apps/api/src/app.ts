@@ -12,6 +12,7 @@ import { createRelayedRealtimeNotifier } from '@/infra/realtime/relayedRealtimeN
 import { createRouter, type Router } from '@/infra/http/router';
 import { buildQuotesRoutes } from '@/modules/quotes/quotes.routes';
 import { QuoteService } from '@/modules/quotes/quoteStay.service';
+import { PlaceHoldService } from '@/modules/reservations/placeHold.service';
 import { buildCampaignsRoutes } from '@/modules/campaigns/campaigns.routes';
 import { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import { buildRecipePlanningRoutes } from '@/modules/recipes/recipePlanning.routes';
@@ -227,6 +228,7 @@ export type Application = {
     readonly mediaStore: TenantMediaStore;
     readonly staffUsersService: StaffUsersService;
     readonly reservationsService: ReservationsService;
+    readonly placeHold: PlaceHoldService;
     readonly conversationsService: ConversationsService;
     readonly reservationClaimsService: ReservationClaimsService;
     // Privacy, terms and data-deletion pages: the static handler prerenders them into the site's HTML.
@@ -285,6 +287,8 @@ export function createApplication(params: CreateApplicationParams): Application 
   const companionsService = new ReservationCompanionsService(database, reservationsService);
   const billingService = new ReservationBillingService(new CnpjLookupService(params.cnpjFetch ? { fetchFunction: params.cnpjFetch } : {}));
   const rescheduleService = new ReservationRescheduleService(database, reservationsService, params.now);
+  rescheduleService.jobScheduler = reservationJobs.scheduler;
+  const placeHoldRef: { current: PlaceHoldService | undefined } = { current: undefined };
   const guestsService = new GuestsService(database, reservationsService, environment.GUEST_IDENTITY_PEPPER ?? '');
   guestsService.onAccountCreated = (account) => customersSync.linkQuietly({ tenantId: account.tenantId, phone: account.phone, name: account.name, email: account.email ?? undefined });
   const siteBookingsService = new SiteBookingsService(database, reservationsService, advanceOrdersService, menuItemsService, contactsRepository);
@@ -313,7 +317,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       message: 'Um contato quer falar com uma pessoa.', link: PANEL_LINK.CONVERSATION(conversationId),
       dedupeKey: buildHandoffDedupeKey({ conversationId, occurredAt }),
     }),
-    services: { holidayCalendars, botSettings, welcomeSticker, mediaStore, onCall, campaigns: () => campaignsRef.current,
+    services: { holidayCalendars, botSettings, welcomeSticker, mediaStore, onCall, campaigns: () => campaignsRef.current, placeHold: () => placeHoldRef.current,
       alertOnCall: async ({ tenantId, reservationCode, today }) => {
         await staffNotifier.notifyStaff({
           tenantId, category: STAFF_NOTIFICATION_CATEGORY.ON_CALL, title: 'Urgente: hóspede pediu a equipe fora do horário',
@@ -355,6 +359,8 @@ export function createApplication(params: CreateApplicationParams): Application 
   reservationsService.holidayCalendars = holidayCalendars;
   const suggestions = new SuggestionRulesService(database, addonsService, campaigns);
   const quotes = new QuoteService({ database, packagesService, tenantsService, holidayCalendars, campaigns, now: params.now });
+  const placeHold = new PlaceHoldService({ database, reservationsService, quotes, tenantsService, scheduler: reservationJobs.scheduler, now: params.now });
+  placeHoldRef.current = placeHold;
   const stayRules = new StayRulesService(database, packagesService, params.now);
   const tenantHolidays = new TenantHolidaysService(database, holidayCalendars);
   const messageHistory = new MessageHistoryService(database);
@@ -422,7 +428,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildWhatsAppConnectionRoutes({ environment, database, whatsapp }),
     ...buildAvailabilityRoutes({ reservationsService, tenantsService }),
     ...buildDashboardRoutes({ dashboardService: new DashboardService(database, { packages: packagesService, reservations: reservationsService, conversations: conversationsService }), tenantsService, now: params.now }),
-    ...buildReservationsRoutes({
+    ...buildReservationsRoutes({ placeHold,
       reservationsService, conversationsService, tenantsService, botTexts,
       approvedTemplates,
     }),
@@ -463,7 +469,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildQuotesRoutes({ quotes, tenantsService }),
     ...buildAttributionRoutes({ attributions, tenantsService }),
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
-    ...buildGuestsRoutes({ suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ...buildGuestsRoutes({ placeHold, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, database, isProduction: resolveAppEnvironment(environment) === 'production' }));
@@ -506,7 +512,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',
     listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id) });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

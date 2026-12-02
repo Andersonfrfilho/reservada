@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import { errorMessage } from '@/api/http';
-import { changeReservationStatus, getReservation } from '@/api/reservationsApi';
+import { changeReservationStatus, getReservation, placeReservationHold } from '@/api/reservationsApi';
 import type { ReservationKind, ReservationStatus } from '@/api/types';
 import { useResource } from '@/hooks/useResource';
 import { formatCents, formatDateTime, formatIsoDate } from '@/lib/format';
@@ -14,9 +14,11 @@ import { Chip } from '@/ui/Chip';
 import { useConfirm } from '@/ui/ConfirmProvider';
 import { Modal } from '@/ui/Modal';
 import { ErrorState, LoadingState } from '@/ui/StateViews';
+import { Field } from '@/ui/Field';
 import { useToast } from '@/ui/Toast';
 
 import { CompanyBlock } from './CompanyBlock';
+import { MoneyInput } from '@/pages/catalog/packageRules/MoneyInput';
 import { SuggestionsBlock } from '@/pages/suggestions/SuggestionsBlock';
 import { WelcomeBlock } from './WelcomeBlock';
 import { CompanionsDialog } from './CompanionsDialog';
@@ -26,6 +28,7 @@ import { ReplyPanel } from './ReplyPanel';
 type ReservationDetailProps = { reservationId: string; onClose: () => void; onEdit: () => void; onChanged: () => void; refreshToken: number };
 
 const DATE_LABEL: Record<ReservationKind, { start: string }> = { lodging: { start: 'Entrada' }, event: { start: 'Data do evento' }, restaurant: { start: 'Dia' } };
+const PAYMENT_METHOD_LABEL = { pix: 'Pix', card: 'Cartão', boleto: 'Boleto' } as const;
 const ACTIONS: { status: ReservationStatus; label: string; from: ReservationStatus[]; isDestructive: boolean }[] = [
   { status: 'confirmed', label: 'Confirmar', from: ['pending', 'awaiting_payment', 'refused', 'cancelled'], isDestructive: false },
   { status: 'refused', label: 'Recusar', from: ['pending'], isDestructive: true },
@@ -40,6 +43,7 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
   const [note, setNote] = useState('');
   const [isBusy, setIsBusy] = useState(false);
   const [isEditingCompanions, setIsEditingCompanions] = useState(false);
+  const [holdTotalCents, setHoldTotalCents] = useState(0);
   const reservation = resource.data;
 
   async function handleStatus(status: ReservationStatus, label: string, isDestructive: boolean): Promise<void> {
@@ -52,6 +56,23 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
       await changeReservationStatus(reservationId, { status, ...(note.trim() ? { note: note.trim() } : {}) });
       toast.success('Status atualizado.');
       setNote('');
+      resource.reload();
+      onChanged();
+    } catch (caught) {
+      toast.error(errorMessage(caught));
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleHold(): Promise<void> {
+    const isConfirmed = await confirm({ title: 'Gerar pré-reserva paga?', message: 'As datas ficam bloqueadas para outros pedidos até o prazo de pagamento da empresa. Passado o prazo sem pagamento, voltam a ficar livres.', confirmLabel: 'Gerar pré-reserva' });
+    if (!isConfirmed) return;
+    setIsBusy(true);
+    try {
+      await placeReservationHold(reservationId, holdTotalCents > 0 ? { totalCents: holdTotalCents } : {});
+      toast.success('Pré-reserva gerada.');
+      setHoldTotalCents(0);
       resource.reload();
       onChanged();
     } catch (caught) {
@@ -81,6 +102,7 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
             {reservation.priceOptionLabel ? <div><dt>Opção</dt><dd>{reservation.priceOptionLabel}</dd></div> : null}
             {reservation.estimatedPriceCents !== null ? <div><dt>Estimativa</dt><dd>{formatCents(reservation.estimatedPriceCents)} <small className="muted">a equipe confirma o valor</small></dd></div> : null}
             {reservation.couponCode !== null ? <div><dt>Cupom</dt><dd><code className="template-key">{reservation.couponCode}</code> <Chip tone="green">{reservation.couponDiscountPercent}% de desconto</Chip>{reservation.discountedPriceCents !== null ? <> · com desconto {formatCents(reservation.discountedPriceCents)}</> : null} <small className="muted">a equipe confirma o valor</small></dd></div> : null}
+            {reservation.hold === null ? null : <div className="is-wide"><dt>Pré-reserva paga</dt><dd>Sinal {formatCents(reservation.hold.depositCents)} de {formatCents(reservation.hold.totalCents)} · {PAYMENT_METHOD_LABEL[reservation.hold.paymentMethod]}{reservation.status === 'awaiting_payment' && reservation.hold.expiresAt !== null ? <> · datas reservadas até {formatDateTime(reservation.hold.expiresAt)}</> : null}</dd></div>}
             <div><dt>{DATE_LABEL[reservation.kind].start}</dt><dd>{formatIsoDate(reservation.checkIn)}</dd></div>
             {reservation.kind === 'restaurant' ? <div><dt>Horário</dt><dd>{reservation.reservedTime ?? '—'}</dd></div> : <div><dt>{reservation.kind === 'lodging' ? 'Saída' : 'Fim'}</dt><dd>{formatIsoDate(reservation.checkOut)}</dd></div>}
             <div><dt>Pessoas</dt><dd>{reservation.children > 0 ? `${reservation.guests} pessoas · ` : ''}{describePartyDraft(partyFromReservation(reservation))}</dd></div>
@@ -101,7 +123,13 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
           <section className="detail-section">
             <h3>Ações</h3>
             <div className="field"><label htmlFor="status-note">Observação para o histórico (opcional)</label><input id="status-note" value={note} onChange={(event) => setNote(event.target.value)} /></div>
+            {reservation.canPlaceHold && reservation.estimatedPriceCents === null ? (
+              <Field label="Valor total da pré-reserva" hint="Pacote sob consulta: informe o valor combinado. O sinal e o prazo seguem as regras da empresa.">
+                {(props) => <MoneyInput id={props.id} cents={holdTotalCents} describedBy={props['aria-describedby']} onChange={setHoldTotalCents} />}
+              </Field>
+            ) : null}
             <div className="action-row">
+              {reservation.canPlaceHold ? <button type="button" className="btn btn-primary" disabled={isBusy || (reservation.estimatedPriceCents === null && holdTotalCents <= 0)} onClick={() => void handleHold()}>Gerar pré-reserva paga</button> : null}
               {ACTIONS.filter((action) => action.from.includes(reservation.status)).map((action) => (
                 <button key={action.status} type="button" className={action.isDestructive ? 'btn btn-secondary' : 'btn btn-primary'} disabled={isBusy} onClick={() => void handleStatus(action.status, action.label, action.isDestructive)}>{action.label}</button>
               ))}

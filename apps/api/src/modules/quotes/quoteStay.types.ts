@@ -18,6 +18,9 @@ export type QuoteStayParams = {
   readonly priceOptionKey?: string | null | undefined;
   readonly couponCode?: string | null | undefined;
   readonly channel: QuoteChannel;
+  // Staff only: a total already settled (the estimate stored on a request, or the value the team set for a package sold on request).
+  // It replaces the package price and skips the coupon (its discount is already in the figure).
+  readonly fixedTotalCents?: number | undefined;
 };
 
 export type QuoteCoupon = {

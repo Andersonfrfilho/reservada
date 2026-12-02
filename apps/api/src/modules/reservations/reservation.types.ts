@@ -5,6 +5,7 @@ import { toBillingCompanyView, type BillingCompanyView, type BillingKind, type R
 import type { AttributionOrigin } from '@/modules/marketing/marketing.types';
 import type { PreparedCompanion } from './reservationCompanion.rules';
 import type { Gender, OccasionKind } from '@/shared/booking/welcome';
+import type { PaymentMethod } from '@/shared/booking/paymentTerms';
 
 export const RESERVATION_STATUSES = ['pending', 'awaiting_payment', 'confirmed', 'expired', 'refused', 'cancelled'] as const;
 export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
@@ -70,6 +71,25 @@ export type ReservationInput = {
   readonly companions?: readonly PreparedCompanion[] | undefined;
 };
 
+// What the quote fixed when the hold was placed (integer cents); the charge is created from these, never recalculated.
+export type ReservationHoldTerms = {
+  readonly holdExpiresAt: Date;
+  readonly paymentTotalCents: number;
+  readonly depositCents: number;
+  readonly balanceCents: number;
+  readonly balanceDueOn: string | null;
+  readonly paymentMethod: PaymentMethod;
+};
+
+export type ReservationHoldView = {
+  readonly expiresAt: string | null;
+  readonly paymentMethod: PaymentMethod;
+  readonly totalCents: number;
+  readonly depositCents: number;
+  readonly balanceCents: number;
+  readonly balanceDueOn: string | null;
+};
+
 export type ReservationView = {
   readonly id: string;
   readonly code: string;
@@ -103,6 +123,8 @@ export type ReservationView = {
   readonly couponCode: string | null;
   readonly couponDiscountPercent: number | null;
   readonly discountedPriceCents: number | null;
+  // Null when the request never became a hold.
+  readonly hold: ReservationHoldView | null;
   readonly companionsCount: number;
   readonly billingKind: BillingKind;
   readonly company: BillingCompanyView | null;
@@ -185,6 +207,7 @@ export function toReservationView(params: {
     couponCode: row.couponCode,
     couponDiscountPercent: row.couponDiscountPercent,
     discountedPriceCents: row.discountedPriceCents,
+    hold: toHoldView(row),
     companionsCount: params.companionsCount,
     billingKind: row.billingKind as BillingKind,
     company: toBillingCompanyView(row),
@@ -193,5 +216,13 @@ export function toReservationView(params: {
     origin: params.origin,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function toHoldView(row: ReservationRow): ReservationHoldView | null {
+  if (row.paymentTotalCents === null || row.depositCents === null || row.balanceCents === null || row.paymentMethod === null) return null;
+  return {
+    expiresAt: row.holdExpiresAt?.toISOString() ?? null, paymentMethod: row.paymentMethod as PaymentMethod, totalCents: row.paymentTotalCents,
+    depositCents: row.depositCents, balanceCents: row.balanceCents, balanceDueOn: row.balanceDueOn,
   };
 }

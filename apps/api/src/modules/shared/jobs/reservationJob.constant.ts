@@ -13,3 +13,6 @@ export const RESERVATION_JOB_REFERENCE_TYPE = 'reservation';
 
 // A reservation that reaches one of these no longer needs its timers; the handler of a job already running still re-reads the status.
 export const JOB_CANCELLING_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'refused', 'expired']);
+
+// Timers measured from the check-in: the guest moving the dates moves them too. Post-sale milestones are not here: each one hangs on its own date.
+export const CHECK_IN_DERIVED_JOB_KINDS: ReadonlySet<string> = new Set([RESERVATION_JOB_KIND.CHARGE_BALANCE, RESERVATION_JOB_KIND.REMIND_BALANCE]);

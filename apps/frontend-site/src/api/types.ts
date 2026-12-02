@@ -307,7 +307,12 @@ export type VisitRequestBody = {
 };
 export type VisitRequestResult = { readonly code: string; readonly status: 'pending' };
 
-export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' };
+export type ReservationHold = {
+  readonly expiresAt: string | null; readonly paymentMethod: 'pix' | 'card' | 'boleto';
+  readonly totalCents: number; readonly depositCents: number; readonly balanceCents: number; readonly balanceDueOn: string | null;
+};
+// `hold` comes back when the company holds the dates until the deposit is paid; otherwise the request waits for the team.
+export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' | 'awaiting_payment'; readonly hold?: ReservationHold | null };
 
 export type PackageCategory = 'lodging' | 'event';
 

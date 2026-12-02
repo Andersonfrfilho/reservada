@@ -16,6 +16,7 @@ import { ValidationError } from '@/shared/errors/AppError';
 import type { ApprovedTemplatesSource } from '@/modules/whatsapp/templates/approvedTemplates';
 import { fillTemplate, RESERVATION_TEMPLATES, templateOptionsFor } from '@/modules/whatsapp/templates/reservationTemplates';
 
+import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
 import { resolveParty } from '@/shared/booking/party';
 
 import { prepareCompanions } from './reservationCompanion.rules';
@@ -23,9 +24,13 @@ import { companionInputSchema, MAXIMUM_COMPANIONS } from './reservationCompanion
 import { babyFields, welcomeFields } from './reservationWelcome.schema';
 import { BILLING_KINDS } from './reservationBilling.types';
 import { RESERVATION_CHANNELS, RESERVATION_KINDS, RESERVATION_STATUSES, STAFF_SETTABLE_STATUSES, type ReservationStatus, type ReservationView } from './reservation.types';
+import { PAYMENT_METHODS } from '@/shared/booking/paymentTerms';
+
+import { isConvertibleRequest, type PlaceHoldService } from './placeHold.service';
 import type { ReservationsService } from './reservations.service';
 
 const TAG = 'Reservas';
+const MAXIMUM_TOTAL_CENTS = 100_000_000;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const reservationFields = {
@@ -84,6 +89,7 @@ export function suggestReply(params: { readonly botTexts: BotTextRenderer; reado
 
 export type ReservationsRoutesDependencies = {
   readonly reservationsService: ReservationsService;
+  readonly placeHold: Pick<PlaceHoldService, 'convertToHold'>;
   readonly conversationsService: ConversationsService;
   readonly tenantsService: TenantsService;
   readonly botTexts: BotTextRenderer;
@@ -91,7 +97,7 @@ export type ReservationsRoutesDependencies = {
 };
 
 export function buildReservationsRoutes(dependencies: ReservationsRoutesDependencies): RouteDefinition[] {
-  const { reservationsService, conversationsService, tenantsService, botTexts } = dependencies;
+  const { reservationsService, conversationsService, tenantsService, botTexts, placeHold } = dependencies;
   const permission = PERMISSION.RESERVATIONS_MANAGE;
   const reservationId = (params: Readonly<Record<string, string>>): string => params['id'] ?? '';
   return [
@@ -109,7 +115,12 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
     }),
     defineRoute({
       method: 'GET', path: '/v1/reservations/:id', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Detalhe da reserva',
-      handler: async (context) => ({ data: await reservationsService.findById({ tenantId: actorOf(context).tenantId, reservationId: reservationId(context.params) }) }),
+      handler: async (context) => {
+        const { tenantId } = actorOf(context);
+        const detail = await reservationsService.findById({ tenantId, reservationId: reservationId(context.params) });
+        const rules = resolveBookingRules((await tenantsService.getSiteSettings(tenantId)).bookingRules);
+        return { data: { ...detail, canPlaceHold: rules.isPrepaidBookingEnabled && isConvertibleRequest(detail) } };
+      },
     }),
     defineRoute({
       method: 'POST', path: '/v1/reservations', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Criar reserva pelo painel',
@@ -141,6 +152,11 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
       method: 'POST', path: '/v1/reservations/:id/status', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Confirmar, recusar ou cancelar',
       bodySchema: z.object({ status: z.enum(STAFF_SETTABLE_STATUSES), note: z.string().trim().max(500).default('') }),
       handler: async (context) => ({ data: await reservationsService.setStatus({ ...actorOf(context), reservationId: reservationId(context.params), ...context.body }) }),
+    }),
+    defineRoute({
+      method: 'POST', path: '/v1/reservations/:id/hold', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Transformar o pedido em pré-reserva aguardando pagamento',
+      bodySchema: z.object({ paymentMethod: z.enum(PAYMENT_METHODS).optional(), totalCents: z.number().int().min(1).max(MAXIMUM_TOTAL_CENTS).optional() }),
+      handler: async (context) => ({ data: await placeHold.convertToHold({ ...actorOf(context), reservationId: reservationId(context.params), ...context.body }) }),
     }),
     defineRoute({
       method: 'GET', path: '/v1/reservations/:id/reply-suggestion', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Mensagem sugerida para o hóspede',

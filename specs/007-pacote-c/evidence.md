@@ -168,3 +168,32 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
 - Rota de cotação: o schema só recusa datas invertidas (noites < 0). Quem decide se o mesmo dia é estadia (recusa, 400) ou evento (aceita) é o `QuoteService`. Testado em `quoteLimits.test.ts`.
 - Oferta do robô: `ValidationError` de `priceStay` (mais de 60 noites) é capturado por pacote; aquele pacote fica sem estimativa e os demais seguem.
 - Edição de reserva no painel (decisão): se a reserva guardada e a nova estadia passam de 60 noites, não reprecifica e mantém o preço guardado (`skipPricing`). Caso contrário reprecifica; esticar uma estadia normal além de 60 noites devolve 400 claro.
+
+## T1.6 — `placeHold` (pré-reserva por site, robô e painel)
+
+- Serviço único `PlaceHoldService` (`modules/reservations/placeHold.service.ts`, guardas em `holdGuards.ts`): `holdOrRequest` (site e robô: com `isPrepaidBookingEnabled` e hospedagem com preço vira `awaiting_payment`; sem a opção, evento, mesa ou pacote sob consulta segue o pedido `pending` de sempre), `placeHold` e `convertToHold` (painel: `pending` -> pré-reserva).
+- Preço, sinal, saldo, vencimento e prazo vêm do `QuoteService` (nunca do cliente; o corpo do site ignora `totalCents`, `depositCents`, `holdExpiresAt`). Boleto usa `boletoHoldExpiresAt`; forma fora da lista da cotação -> 400. Sem forma escolhida: a primeira da cotação (Pix).
+- Mesma transação (`guardOverlap`, extraído para `reservations/guardOverlap.ts`, com o retry de deadlock da T1.1): trava por contato (advisory), limite de pré-reservas ativas (`maxActiveHoldsPerContact`, padrão 2; contato = telefone normalizado ou e-mail, nunca logado; 409 `ACTIVE_HOLDS_LIMIT_REACHED` em pt-BR), varredura que marca `expired` as pré-reservas vencidas que colidem nos mesmos espaços (cancela os timers delas, auditoria `system` / `hold_deadline`), insert `awaiting_payment` com `hold_expires_at` e o snapshot, e `expire_hold` agendado com `suffix` = instante do prazo (chave por pré-reserva; reabrir não reutiliza a chave de um timer cancelado).
+- Migration `0051_reservation_hold_terms` (rollback no topo): `payment_total_cents`, `deposit_cents`, `balance_cents`, `balance_due_on`, `payment_method` (CHECK: forma válida e sinal + saldo = total). `ReservationView.hold` expõe os termos.
+- Troca de data pelo hóspede: `ReservationJobScheduler.shiftCheckInDerived` move os timers medidos do check-in (`charge_balance`, `remind_balance`; `expire_hold` e `post_sale` não) pelos mesmos dias, na transação da troca, e o vencimento do saldo guardado acompanha. Hoje nada agenda `charge_balance`/`remind_balance` (T3.4): testado com timers agendados à mão.
+- Canais: site `POST /v1/public/:slug/reservation-requests` (corpo aceita `paymentMethod`; resposta traz `hold`; `quote-requests` continua `pending`); robô (a ação `CREATE_RESERVATION_REQUEST` chama `holdOrRequest`; texto novo `reservation_hold_confirmed` nos 4 idiomas, no lugar de `reservation_confirmed`); painel `POST /v1/reservations/:id/hold` (`totalCents` só para pedido sem preço; pedido com preço recusa o valor; auditado em `reservation.status_changed` com antes/depois e `hold`), e `GET /v1/reservations/:id` devolve `canPlaceHold`.
+- Testes novos: `placeHold.test.ts` (14), `placeHoldBot.test.ts` (2), `reservationRescheduleJobs.test.ts` (1), +1 em `reservationJobScheduler.test.ts` (5 no arquivo).
+
+### Decisões fora do plano
+
+- **Oferta automática (campanha sem código) não se aplica à pré-reserva**: o preço da pré-reserva é o da cotação, que só conhece cupom digitado; aplicar a oferta no `create` faria cobrar um valor diferente do mostrado. Aberta: decidir se a cotação passa a conhecer a oferta automática.
+- **Concorrência**: `create` pega uma 2ª conexão do pool (trava de cupom) enquanto a transação da pré-reserva segura a sua; 10+ pré-reservas simultâneas esgotariam o pool (max 10). `PlaceHoldService` limita a 4 transações simultâneas por processo (`createConcurrencyLimiter`). A mesma armadilha existe em `SiteBookingsService.createTableBooking` (já existia; fora do escopo).
+- Pré-reserva vencida varrida por outra pré-reserva tem **todos** os timers cancelados, inclusive o `expire_hold`: o aviso ao hóspede (T1.7) não sai nesse caso. Aberta para a T1.7: deixar o `expire_hold` vivo e o handler avisar mesmo com a reserva já `expired` pela varredura?
+- Forma de pagamento: robô e painel usam a padrão (Pix); só a API do site aceita escolher. Sem seletor na tela por enquanto.
+- `hasPet` não é gravado na reserva: a conversão pelo painel usa o preço já guardado (estimativa/desconto do pedido), que já considerou o pet.
+- Evento e "sob consulta" continuam `pending`; o painel converte (valor definido pela equipe quando o pacote não tem preço).
+
+### Mudanças visíveis (para o revisor de telas)
+
+1. Site, diálogo de pré-reserva, tela de sucesso (`PreReservationSuccess`): com pré-reserva paga, em vez de "A equipe confirma a data e o valor... nenhum pagamento foi feito" mostra "Datas reservadas para você até {prazo}. Sinal de {valor} (valor total: {total})..." (`reservation.preReservation.held`, 4 idiomas). A introdução do diálogo ("Nenhum pagamento é feito aqui") não muda: follow-up quando o site souber que a empresa recebe sinal.
+2. Painel, detalhe da reserva: botão "Gerar pré-reserva paga" (só em pedido `pending` de hospedagem/evento com pacote e empresa com a opção ligada; confirmação antes), campo "Valor total da pré-reserva" (MoneyInput) só quando o pedido não tem preço, linha "Pré-reserva paga" (sinal, total, forma, prazo) e, no histórico, as linhas "Valor: ... -> ..." e "Pré-reserva paga: sinal ... de ...".
+3. Robô: texto novo da confirmação com prazo e sinal (editável em Robô > Textos).
+
+### Pendências
+- Aviso por e-mail ao hóspede ainda diz "pré-reserva recebida/aguardando confirmação" (modelo `guest-prebooking-received`): texto de pré-reserva paga e instruções de pagamento vêm com T1.7/T3.2. **Não ligar `isPrepaidBookingEnabled` em empresa real antes da T3.2** (cobrança).
+- Telas não verificadas no navegador nesta task (typecheck verde); passam pelo revisor de telas.

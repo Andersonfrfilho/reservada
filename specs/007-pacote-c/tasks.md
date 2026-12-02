@@ -1,0 +1,109 @@
+# Tasks — Spec 007
+
+Cada task fecha com `bun run typecheck` + testes do aceite + commit isolado + evidência em `evidence.md`.
+Task de tela fecha também com o `feature-review.md` (1366 e 375, controles da casa, prova no navegador).
+⛔ = para e pergunta. Modelos pelo `model-economy.md`.
+
+## Fase 1 — Pré-reserva com prazo e agenda (M1)
+> 🤖 Modelo: `sonnet` (T1.4 → `haiku`)
+
+- [ ] T1.1 Migration: status `awaiting_payment` e `expired`, `hold_expires_at`, `channel` `ota`,
+  `external_source/external_reference` (único por tenant); constraint `reservations_no_overlap` e trigger de claims
+  passam a contar `awaiting_payment`. Rollback escrito no topo do SQL. Aceite: migration no journal do Drizzle;
+  teste: pré-reserva bloqueia a data; `expired` libera; 20 pré-reservas simultâneas → 1 sucesso e 19 × 409.
+- [ ] T1.2 `reservation_jobs` + worker (`SKIP LOCKED`, lease, backoff, limite, alerta ao esgotar) no papel `worker`.
+  Aceite: job repetido não roda 2×; lease vencido é retomado; cancelar a reserva cancela os pendentes.
+- [ ] T1.3 Regras de pagamento por empresa (prazo por canal, % do sinal, vencimento do saldo, boleto mínimo, caução,
+  faixas de cancelamento) em `tenants.settings` validado por zod + tela no painel. Aceite: teste do schema; tela
+  salva e recarrega.
+- [ ] T1.4 Feriados: municipais por empresa (tabela) + nacionais do `shared/time/holidays`; regra de preço de
+  feriado no `details.pricing` do pacote. Aceite: teste de cotação em feriado, véspera e emenda. (`haiku`)
+- [ ] T1.5 Serviço de cotação único (`quoteStay`): pacote + datas + perfil + temporada + feriado + cupom → total,
+  sinal, saldo, vencimentos. Site, robô e painel usam o mesmo. Aceite: testes por regra; preço nunca vem do cliente.
+- [ ] T1.6 Criar pré-reserva (`placeHold`) a partir de site, robô e painel: expira vencidas colidindo, grava a reserva
+  `awaiting_payment`, agenda `expire_hold`. Pedido de evento/sob consulta segue `pending`; a equipe converte em
+  pré-reserva. Aceite: testes por canal; limite de pré-reservas ativas por contato.
+- [ ] T1.7 Expiração: job `expire_hold` marca `expired`, avisa por WhatsApp/e-mail (idempotente). Aceite: vencida
+  não bloqueia novo pedido mesmo com o worker parado; aviso não sai 2×.
+- [ ] T1.8 Painel: grade unidades × dias (mês/semana) com pré-reserva (com contagem regressiva), confirmada, portal,
+  bloqueio e feriado; celular em lista por dia. Aceite: e2e em 1366 e 375.
+
+## Fase 2 — Asaas no SDK (M2)
+> 🤖 Modelo: `sonnet` · repositório `adatechnology-packages`, branch + changeset. ⛔ merge/publicação.
+
+- [ ] T2.1 `payment-contracts`: `CHARGE_KIND.BOLETO`, `maxInstallments`, `payer.document`, `payer.isForeign`,
+  `preAuthorize?`/`captureCharge?`. Aceite: testes do contrato; Mercado Pago continua compilando.
+- [ ] T2.2 `asaas-payment-provider`: cliente (cria/reaproveita customer), Pix (QR + copia-e-cola), link de cartão com
+  parcelas, boleto, cancelamento, estorno total/parcial, pré-autorização, webhook com token e idempotência,
+  sandbox × produção por config. Aceite: testes contra servidor fake; roteiro manual no sandbox em `evidence.md`.
+- [ ] T2.3 ⛔ PR aberto; aguardar ok do Anderson para merge e publicação. Até lá o produto usa `bun link`.
+
+## Fase 3 — Cobranças da reserva (M3)
+> 🤖 Modelo: `sonnet`
+
+- [ ] T3.1 `reservation_charges` + `reservation_refunds` + credencial Asaas por empresa (`secret-envelope`) + tela
+  de conexão com teste de credencial. Aceite: credencial nunca volta na API; teste de BOLA.
+- [ ] T3.2 Gerar cobrança (sinal ou total) ao criar a pré-reserva, por forma escolhida; boleto só acima do mínimo.
+  Aceite: retry não cria 2ª cobrança (idempotência); cartão recusado mantém a pré-reserva.
+- [ ] T3.3 Webhook Asaas → fila → baixa: aprova cobrança, confirma reserva, cancela `expire_hold`, avisa. Pagamento
+  tardio (D1). Aceite: webhook repetido confirma 1×; token errado → 401; sem token configurado → rota não sobe.
+- [ ] T3.4 Saldo: job `charge_balance` no vencimento, `remind_balance` antes; saldo vencido vai para a equipe (não
+  cancela). Aceite: dias úteis com feriado no meio.
+- [ ] T3.5 Caução: pré-autorização ou Pix; devolução registrada (valor, motivo, quem). Aceite: retenção exige motivo.
+- [ ] T3.6 Balcão: débito, dinheiro, transferência (comprovante no bucket). Aceite: Pix/cartão/boleto à mão → 400.
+- [ ] T3.7 Estorno: cálculo pela regra de cancelamento → aprovação por pessoa autorizada → Asaas. Aceite: perfil sem
+  permissão → 403; auditoria com antes/depois.
+- [ ] T3.8 Painel: pagamentos da reserva com status visível, reenviar cobrança, reprocessar em massa (§18). Painel
+  do dono: recebido por forma, a receber, conversão. Aceite: e2e com seed conhecido.
+- [ ] T3.9 Área do hóspede e robô: pagar sinal/saldo (Pix copia-e-cola, link de cartão), comprovante. Aceite: e2e
+  pré-reserva → Pix sandbox → confirmada.
+
+## Fase 4 — Beds24 (M4)
+> 🤖 Modelo: `sonnet` (T4.1 🧠 valida limites da API na conta de teste)
+
+- [ ] T4.1 🧠 Prova de conceito na conta de teste: token, rooms, calendário, preços, reservas, webhook. Registrar
+  limites (taxa, atraso) e se Decolar aparece. Saída: notas em `evidence.md`.
+- [ ] T4.2 Porta `ChannelManager` + adaptador Beds24 + credencial por empresa + mapeamento recurso ↔ room no painel.
+- [ ] T4.3 Push de disponibilidade e preço coalescido (`channel_push`). Aceite: mudança na agenda chega à Beds24 1×.
+- [ ] T4.4 Reservas do portal: webhook + reconciliação a cada 10 min; entra pela constraint; conflito → alerta.
+  Aceite: reserva duplicada do portal entra 1×; colisão gera alerta com as duas reservas.
+
+## Fase 5 — Pós-venda (M5)
+> 🤖 Modelo: `sonnet`
+
+- [ ] T5.1 Linhas Evolution por empresa (teste/produção), conexão por QR no painel, estado da linha visível.
+- [ ] T5.2 Marcos agendados por reserva (lembrete D-N, boas-vindas, despedida, avaliação, pesquisa, cupom de retorno)
+  com textos no módulo de notificação; liga/desliga por marco. Aceite: reserva cancelada cancela os marcos; opt-out.
+- [ ] T5.3 Pesquisa de satisfação com resultado no painel; histórico do hóspede (estadias, pagamentos, notas).
+
+## Fase 6 — NFS-e (M6)
+> 🤖 Modelo: `sonnet` (T6.1 ⛔ com os dados fiscais)
+
+- [ ] T6.1 ⛔ Conferir se o município do cliente é atendido pela NFS-e do Asaas; senão, `fiscal-provider`.
+- [ ] T6.2 Emissão por pagamento (automática/manual), cancelamento, PDF/XML no painel e na área do hóspede.
+
+## Fase 7 — Site e catálogo (M7)
+> 🤖 Modelo: `sonnet`
+
+- [ ] T7.1 Chat no site com o mesmo motor do robô (canal `site`), consultando a mesma agenda.
+- [ ] T7.2 Extras/restaurante com capacidade por dia/turno e pausa de venda.
+- [ ] T7.3 Documentos do hóspede no bucket (link assinado) na área do hóspede.
+
+## Fase 8 — Versão testável (M8)
+> 🤖 Modelo: `sonnet` · ⛔ deploy
+
+- [ ] T8.1 Staging com sandbox Asaas, Beds24 de teste e linha Evolution de teste.
+- [ ] T8.2 E2E dos critérios do `spec.md` §7; auditoria §15 e `security.md`.
+
+## Prompt de execução
+
+Pendente: dados do cliente do `spec.md` §5 (não bloqueiam a Fase 1).
+
+```text
+/oh-my-claudecode:autopilot Execute a spec specs/007-pacote-c/ no worktree reservada-wt/pacote-c (leia spec.md,
+plan.md e tasks.md antes). Uma task por vez, na ordem. Modelos: Fase 1 → executor model=sonnet (T1.4 haiku) ·
+Fases 2–7 → executor model=sonnet · T4.1 🧠 → opus · revisão final → code-reviewer model=sonnet.
+Escalada: gate falhou 2x → sobe um nível e registra em evidence.md. Cada task fecha com bun run typecheck + testes +
+commit isolado, evidência em evidence.md. Pare e pergunte antes de: deploy, merge/publicação no SDK, migration
+destrutiva, gravar dados em staging/produção, e nas tasks ⛔.
+```

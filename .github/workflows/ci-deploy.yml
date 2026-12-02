@@ -8,6 +8,8 @@ on:
     branches: [staging, main]
   pull_request:
     branches: [staging, main]
+  # Re-runs the gates and the deploy of the chosen branch without a new push.
+  workflow_dispatch:
 
 concurrency:
   group: ci-deploy-${{ github.ref }}
@@ -72,7 +74,7 @@ jobs:
 
   deploy:
     name: Deploy ${{ matrix.service }} to ${{ github.ref_name == 'main' && 'production' || 'staging' }}
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     needs: [checks, tests]
     runs-on: ubuntu-latest
     timeout-minutes: 15

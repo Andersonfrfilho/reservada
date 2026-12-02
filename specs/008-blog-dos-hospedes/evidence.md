@@ -34,3 +34,9 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 ## T2.1 — desenho (architect, opus)
 - `design.md` desta spec. Correções ao plano: `status varchar(12)` não cabe `pending_review` (alargar para 16); porta recebe headers (não `Request`); rotas públicas em `/public/posts`; `checkEligibility` devolve `referenceMonth`; tabela `community_images` (bloqueia URL externa em post de hóspede).
 
+## T2.1 — modelo de dados e porta (sonnet, desenho do architect)
+- SDK `565dad8e` (branch `feat/content-community`, base `7d8268bf`): migration `0002_community.sql` aditiva (`ALTER COLUMN "status" SET DATA TYPE varchar(16)`; `db:generate` de novo = "No schema changes"), tabelas `content_settings`, `post_reports`, `community_images`, contratos, 9 erros com `publicDetails`, `CommunityAuthorPort`, hooks, `collectImageSources`, `toPublic*` só com `origin` + `communityAuthor`.
+- Gates: contracts 86 pass · module 86 pass · ui 72 pass; check limpo nos três.
+- Migration provada num banco descartável (aplicar 0000–0002, linha antiga lê `origin='staff'`, `pending_review` grava, reaplicar = no-op); banco e papel apagados depois.
+- Desvios aceitos: `StatusChip` do content-ui ganhou os status novos (changeset patch); contadores antigos restritos a `origin='staff'` (rascunho de hóspede não infla a aba da equipe); `openReportCount` preenchido na T2.3.
+

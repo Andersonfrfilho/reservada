@@ -34,8 +34,8 @@ export function GuestSwitchesSection(): ReactNode {
       <h2 id="company-guest-switches">Hóspede: surpresa e avisos</h2>
       <p className="hint">Pedir surpresa de boas-vindas: no site, no robô e na área do hóspede, pergunta gênero, nascimento e ocasião. Desligado, nada disso é perguntado (reservas que já têm esses dados continuam mostrando).</p>
       <Toggle label="Pedir surpresa de boas-vindas" isChecked={switches.isWelcomeSurpriseEnabled} onChange={(isWelcomeSurpriseEnabled) => void handleChange({ isWelcomeSurpriseEnabled })} />
-      <p className="hint">Cada resumo enviado pelo WhatsApp é cobrado pela Meta; quem informou e-mail recebe o resumo por e-mail também. Só vale para pedidos feitos pelo site.</p>
-      <Toggle label="Enviar resumo do pedido do site pelo WhatsApp" isChecked={switches.isSiteRequestWhatsAppEnabled} onChange={(isSiteRequestWhatsAppEnabled) => void handleChange({ isSiteRequestWhatsAppEnabled })} />
+      <p className="hint">Cada resumo enviado pelo WhatsApp é cobrado pela Meta; quem informou e-mail recebe o resumo por e-mail também. Vale para pedidos de reserva e de orçamento feitos pelo site.</p>
+      <Toggle label="Enviar resumo do pedido do site pelo WhatsApp (reserva e orçamento)" isChecked={switches.isSiteRequestWhatsAppEnabled} onChange={(isSiteRequestWhatsAppEnabled) => void handleChange({ isSiteRequestWhatsAppEnabled })} />
       <p className="hint">Desligado, o hóspede escolhe um pacote no site e no robô; a oferta de pacotes para quem não decidiu deixa de ser usada.</p>
       <Toggle label="Permitir “Ainda não sei” na escolha do pacote" isChecked={switches.isUndecidedPackageAllowed} onChange={(isUndecidedPackageAllowed) => void handleChange({ isUndecidedPackageAllowed })} />
       {error ? <p role="alert" className="field-error">{error}</p> : null}

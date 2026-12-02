@@ -161,7 +161,7 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
       handler: async (context) => {
         const reservation = await reservationsService.findById({ tenantId: actorOf(context).tenantId, reservationId: reservationId(context.params) });
         const approved = await dependencies.approvedTemplates?.approvedNames();
-        return { data: templateOptionsFor({ guestName: reservation.guestName, code: reservation.code, status: reservation.status, checkIn: reservation.checkIn, checkOut: reservation.checkOut })
+        return { data: templateOptionsFor({ guestName: reservation.guestName, code: reservation.code, status: reservation.status, checkIn: reservation.checkIn, checkOut: reservation.checkOut, requestType: reservation.requestType })
           .filter((option) => approved === undefined || approved.has(option.name)) };
       },
     }),
@@ -173,7 +173,7 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
         const actor = actorOf(context);
         const reservation = await reservationsService.findById({ tenantId: actor.tenantId, reservationId: reservationId(context.params) });
         const template = RESERVATION_TEMPLATES.find((candidate) => candidate.name === context.body.templateName);
-        const bodyParameters = template?.parametersOf({ guestName: reservation.guestName, code: reservation.code, status: reservation.status, checkIn: reservation.checkIn, checkOut: reservation.checkOut });
+        const bodyParameters = template?.parametersOf({ guestName: reservation.guestName, code: reservation.code, status: reservation.status, checkIn: reservation.checkIn, checkOut: reservation.checkOut, requestType: reservation.requestType });
         if (!template || !bodyParameters) throw new ValidationError('Modelo indisponível para esta reserva', { field: 'templateName' });
         const sent = await conversationsService.sendTemplateToContact({
           ...actor, phone: reservation.guestPhone, templateName: template.name, languageCode: template.languageCode, bodyParameters,

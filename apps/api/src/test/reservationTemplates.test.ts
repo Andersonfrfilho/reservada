@@ -33,6 +33,13 @@ describe('WhatsApp templates for a guest outside the 24 h window', () => {
     expect(names('confirmed')).toEqual(['reserva_confirmada', 'lembrete_chegada']);
     expect(names('refused')).toEqual(['reserva_data_indisponivel']);
     expect(names('cancelled')).toEqual([]);
+    const quoteNames = (status: string, requestType: string): string[] => templateOptionsFor({ guestName: 'Ana', code: 'ORC-1', status, checkIn: '2027-02-05', checkOut: '2027-02-07', requestType }).map((item) => item.name);
+    expect(quoteNames('pending', 'quote')).toEqual(['orcamento_recebido', 'atendimento_pendente']);
+    expect(quoteNames('confirmed', 'quote')).not.toContain('orcamento_recebido');
+    expect(quoteNames('pending', 'reservation')).not.toContain('orcamento_recebido');
+    expect(names('pending')).not.toContain('orcamento_recebido');
+    expect(templateOptionsFor({ guestName: 'Ana Souza', code: 'ORC-1', status: 'pending', checkIn: '2027-02-05', checkOut: null, requestType: 'quote' })[0]?.preview)
+      .toBe('Oi, Ana! Recebemos seu pedido de orçamento *ORC-1* para 05/02/2027 (sexta) 🌿 Todas as informações do pedido estão aqui. Nossa equipe prepara a proposta e entra em contato por aqui para combinar o pagamento.');
     expect(fillTemplate({ body: '{{1}} e {{2}}', parameters: ['a'] })).toBe('a e {{2}}');
   });
 

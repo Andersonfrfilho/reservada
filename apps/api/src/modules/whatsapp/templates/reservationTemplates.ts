@@ -2,9 +2,12 @@
 import { describeIsoDate } from '@/shared/time/dates';
 
 // WhatsApp templates the team may send about a reservation when the 24 h window is closed. Each one must be approved by
-// Meta under the same name and language in the company's WhatsApp account; sending is always a manual action (charged by Meta).
+// Meta under the same name and language in the company's WhatsApp account; the team sends them by hand and the platform sends the
+// "request received" ones by itself for a request from the site (all charged by Meta).
 export type ReservationTemplateSubject = {
   readonly guestName: string; readonly code: string; readonly status: string; readonly checkIn: string; readonly checkOut: string | null;
+  // 'quote' or 'reservation'; absent is read as a reservation.
+  readonly requestType?: string | undefined;
 };
 
 export type ReservationTemplate = {
@@ -25,8 +28,17 @@ export const RESERVATION_TEMPLATES: readonly ReservationTemplate[] = [
     languageCode: 'pt_BR',
     body: 'Oi, {{1}}! Recebemos seu pedido de reserva *{{2}}* para {{3}} a {{4}} 🌿 Estamos conferindo a disponibilidade e já te respondemos.',
     // A stay still waiting for the team: the text names an arrival and a departure and says it is being checked.
-    parametersOf: (subject) => (subject.checkOut && subject.status === 'pending'
+    parametersOf: (subject) => (subject.checkOut && subject.status === 'pending' && subject.requestType !== 'quote'
       ? [firstName(subject.guestName), subject.code, describeIsoDate(subject.checkIn), describeIsoDate(subject.checkOut)] : undefined),
+  },
+  {
+    name: 'orcamento_recebido',
+    label: 'Pedido de orçamento recebido',
+    languageCode: 'pt_BR',
+    body: 'Oi, {{1}}! Recebemos seu pedido de orçamento *{{2}}* para {{3}} 🌿 Todas as informações do pedido estão aqui. Nossa equipe prepara a proposta e entra em contato por aqui para combinar o pagamento.',
+    // Only a quote still waiting for the proposal.
+    parametersOf: (subject) => (subject.requestType === 'quote' && subject.status === 'pending'
+      ? [firstName(subject.guestName), subject.code, describeIsoDate(subject.checkIn)] : undefined),
   },
   {
     name: 'reserva_confirmada',

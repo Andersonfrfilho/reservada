@@ -21,7 +21,7 @@ type ConversationReservation = ReservationTemplateSubject & { readonly id: strin
 // The reservation the templates talk about: the latest one of the conversation's phone.
 async function latestReservationOf(params: { readonly database: Database; readonly tenantId: string; readonly phone: string }): Promise<ConversationReservation | undefined> {
   const [row] = await params.database.select({
-    id: reservations.id, guestName: reservations.guestName, code: reservations.code, status: reservations.status, checkIn: reservations.checkIn, checkOut: reservations.checkOut,
+    id: reservations.id, guestName: reservations.guestName, code: reservations.code, status: reservations.status, checkIn: reservations.checkIn, checkOut: reservations.checkOut, requestType: reservations.requestType,
   }).from(reservations)
     .where(and(eq(reservations.tenantId, params.tenantId), sql`${canonicalPhoneSql(reservations.guestPhone)} = ${canonicalPhone(params.phone)}`))
     .orderBy(desc(reservations.createdAt)).limit(1);

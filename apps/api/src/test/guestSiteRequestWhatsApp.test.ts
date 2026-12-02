@@ -6,7 +6,7 @@ import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
 import { reservations, tenants, whatsappOutboundJobs, type SiteSettings } from '@/infra/database/schema';
 import type { ReservationView } from '@/modules/reservations/reservation.types';
-import { GUEST_SITE_REQUEST_TEMPLATE, registerGuestSiteRequestWhatsApp } from '@/modules/whatsapp/guestSiteRequestWhatsApp';
+import { GUEST_SITE_QUOTE_TEMPLATE, GUEST_SITE_REQUEST_TEMPLATE, registerGuestSiteRequestWhatsApp } from '@/modules/whatsapp/guestSiteRequestWhatsApp';
 
 import { buildValidCpf } from './cpfFixture';
 import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
@@ -27,13 +27,13 @@ async function setSwitch(isEnabled: boolean | undefined): Promise<void> {
   await database.update(tenants).set({ siteSettings: isEnabled === undefined ? rest : { ...rest, guestNotifications: { isSiteRequestWhatsAppEnabled: isEnabled } } }).where(eq(tenants.id, tenantId));
 }
 
-async function bookFromSite(): Promise<{ readonly id: string; readonly phone: string }> {
+async function bookFromSite(endpoint: 'reservation-requests' | 'quote-requests' = 'reservation-requests'): Promise<{ readonly id: string; readonly phone: string }> {
   counter += 1;
   const phone = `5500977750${String(counter).padStart(2, '0')}`;
   const body = {
     kind: 'lodging', guestName: 'Maria Exemplo', guestPhone: phone, guestEmail: null, guestCpf: buildValidCpf(7500 + counter), checkIn: '2031-05-10', checkOut: '2031-05-12', guests: 2, notes: '', acceptsPrivacy: true,
   };
-  expect((await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: `guest-wa-${counter}`, body })).status).toBe(201);
+  expect((await context.request({ method: 'POST', path: `/v1/public/${SLUG}/${endpoint}`, ip: `guest-wa-${counter}`, body })).status).toBe(201);
   const [row] = await database.select({ id: reservations.id }).from(reservations).where(eq(reservations.guestPhone, phone));
   return { id: row?.id ?? '', phone };
 }
@@ -78,6 +78,20 @@ describe('WhatsApp summary of a site request', () => {
     expect(await jobsOf(id)).toHaveLength(0);
     await context.application.whatsapp.outbound.drain();
     expect(templatesTo(phone)).toHaveLength(0);
+    const quote = await bookFromSite('quote-requests');
+    expect(await jobsOf(quote.id)).toHaveLength(0);
+  });
+
+  test('a quote from the site queues orcamento_recebido once, and a stay still queues reserva_recebida', async () => {
+    await setSwitch(true);
+    const quote = await bookFromSite('quote-requests');
+    expect(await jobsOf(quote.id)).toMatchObject([{ kind: 'template', templateName: GUEST_SITE_QUOTE_TEMPLATE, status: 'pending' }]);
+    await context.application.whatsapp.outbound.drain();
+    expect(templatesTo(quote.phone)).toHaveLength(1);
+    await context.application.whatsapp.outbound.drain();
+    expect(templatesTo(quote.phone)).toHaveLength(1);
+    const stay = await bookFromSite();
+    expect(await jobsOf(stay.id)).toMatchObject([{ templateName: GUEST_SITE_REQUEST_TEMPLATE }]);
   });
 
   test('a panel booking and a site table booking queue nothing', async () => {

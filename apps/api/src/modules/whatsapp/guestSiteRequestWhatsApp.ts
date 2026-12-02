@@ -18,6 +18,7 @@ import { fillTemplate, RESERVATION_TEMPLATES, type ReservationTemplateSubject } 
 const logger = createLogger('whatsapp.guest-request');
 
 export const GUEST_SITE_REQUEST_TEMPLATE = 'reserva_recebida';
+export const GUEST_SITE_QUOTE_TEMPLATE = 'orcamento_recebido';
 const idempotencyKeyOf = (reservationId: string): string => `wa:guest-site-request:${reservationId}`;
 
 function templateOf(templateName: string) {
@@ -31,17 +32,17 @@ type RegisterParams = {
   readonly approvedTemplates: ApprovedTemplatesSource;
 };
 
-// A request that arrives from the site (never the team, the robot or the panel) gets the approved "pedido recebido" template, through the durable queue.
+// A reservation or quote request that arrives from the site (never the team, the robot or the panel) gets the approved "pedido recebido" template (reserva_recebida or orcamento_recebido), through the durable queue.
 // It never blocks or fails the booking: the job is only persisted here, the worker sends and retries.
 export function registerGuestSiteRequestWhatsApp(params: RegisterParams): void {
   const previousOnCreated = params.reservationsService.onCreated;
   params.reservationsService.onCreated = async (tenantId, view) => {
     await previousOnCreated?.(tenantId, view);
-    if (view.channel !== 'site' || view.requestType !== 'reservation' || isDemoPhoneNumber(view.guestPhone)) return;
+    if (view.channel !== 'site' || !['reservation', 'quote'].includes(view.requestType) || isDemoPhoneNumber(view.guestPhone)) return;
     try {
       if (!isSiteRequestWhatsAppEnabled(await params.tenantsService.getSiteSettings(tenantId))) return;
-      const template = templateOf(GUEST_SITE_REQUEST_TEMPLATE);
-      if (!template?.parametersOf({ guestName: view.guestName, code: view.code, status: view.status, checkIn: view.checkIn, checkOut: view.checkOut })) return;
+      const template = templateOf(view.requestType === 'quote' ? GUEST_SITE_QUOTE_TEMPLATE : GUEST_SITE_REQUEST_TEMPLATE);
+      if (!template?.parametersOf({ guestName: view.guestName, code: view.code, status: view.status, checkIn: view.checkIn, checkOut: view.checkOut, requestType: view.requestType })) return;
       // Unknown (undefined) = Meta could not be asked: try, and let Meta answer.
       const approved = await params.approvedTemplates.approvedNames();
       if (approved !== undefined && !approved.has(template.name)) return;
@@ -58,7 +59,7 @@ export function createGuestTemplateSender(params: { readonly database: Database;
     const [row] = await params.database.select().from(reservations).where(and(eq(reservations.tenantId, tenantId), eq(reservations.id, reservationId)));
     const template = templateOf(templateName);
     if (!row || !template) return;
-    const subject: ReservationTemplateSubject = { guestName: row.guestName, code: row.code, status: row.status, checkIn: row.checkIn, checkOut: row.checkOut };
+    const subject: ReservationTemplateSubject = { guestName: row.guestName, code: row.code, status: row.status, checkIn: row.checkIn, checkOut: row.checkOut, requestType: row.requestType };
     // The team already answered (confirmed or refused): "estamos conferindo" would be stale.
     const bodyParameters = template.parametersOf(subject);
     if (!bodyParameters) return;

@@ -18,3 +18,13 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 - Gates: check limpo; `bun test` 56 pass / 0 fail (8 novos); `pnpm run build` ok (rodado de novo depois do commit).
 - **Pendente de verificação no app (T1.5/T4.1):** o pacote não tem ambiente DOM de teste, então teclado, foco preso, devolução de foco, gesto de deslizar e trava de rolagem só serão provados no navegador; grade 2/3/4+ e 375 px sem rolagem horizontal idem. Sem portal: ancestral com `transform` quebraria o `position: fixed`; conferir no app.
 
+## T1.4 — "Inserir fotos" (sonnet)
+- SDK `114d1a55` + `f7abcfa2`: `PhotoInsertDialog`/`PhotoRow`, `usePhotoBatch`, `lib/reduceImage.ts` (≤ 1600 px, webp 0.82→0.7→0.6, depois 1280 px; **JPEG quando o navegador devolve outro tipo**, caso do Safari), `lib/photoMarkdown.ts`, `runWithConcurrency` (2), porta `uploadImage?` com queda para `uploadCoverImage`. `FilePicker` volta a 5 props.
+- Correção pedida na revisão do coordenador: sem o JPEG, iPhone falharia com `photoErrorEncode`.
+- Gates: content-ui check + 72 pass + build; prettier e eslint limpos no diff.
+- Pendente de navegador: canvas real (EXIF, Safari), arrastar/colar, layout 1366/768/375.
+
+## Fase 1 — PR
+- https://github.com/Andersonfrfilho/adatechnology-packages/pull/90 (branch `feat/content-photos`, 5 commits). Contracts 72 · module 75 · ui 72 pass.
+- **Parado:** T1.5 precisa das versões publicadas; merge/publicação só com ok escrito do dono.
+

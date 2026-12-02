@@ -9,6 +9,7 @@ import { hasMenu, placeLabel, type SiteOffer } from './siteSeoOffers';
 
 const EMPTY_ROOT = '<div id="root"></div>';
 const BODY_LIMIT = 2000;
+const PRERENDER_CLASS = 'site-prerender';
 
 type RenderParams = { readonly page: SitePage; readonly bootstrap: SiteBootstrap; readonly locale: SiteLocale };
 
@@ -77,9 +78,10 @@ function bodyOf(params: RenderParams): string {
 }
 
 // Semantic, escaped HTML for crawlers that do not run scripts; React's createRoot replaces it on load.
+// Visually hidden by the site's stylesheet: shown unstyled, it flashed in the browser's default font before React mounted.
 export function renderSiteBody(params: RenderParams): string {
   if (params.page.kind === 'other') return '';
-  return `<main><h1>${escapeHtml(params.page.heading)}</h1>${bodyOf(params)}${navigation(params)}</main>`;
+  return `<main class="${PRERENDER_CLASS}"><h1>${escapeHtml(params.page.heading)}</h1>${bodyOf(params)}${navigation(params)}</main>`;
 }
 
 export function withPrerenderedBody(params: RenderParams & { readonly html: string }): string {

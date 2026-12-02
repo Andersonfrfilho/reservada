@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { ContentImageStoragePort } from '@adatechnology/content-contracts';
+import type { CommunityAuthorPort, ContentImageStoragePort } from '@adatechnology/content-contracts';
 import { createContentModule, createContentRoutes, type ContentModule } from '@adatechnology/content-module';
 import { createModuleFetchRouter, type ModuleFetchRouter } from '@adatechnology/module-http/fetch';
 import type { UserModule } from '@adatechnology/user-module';
@@ -31,7 +31,7 @@ class CoverImageStorage implements ContentImageStoragePort {
   }
 }
 
-export function createReservadaContentModule(params: { readonly database: Database; readonly environment: Environment }): ContentModule {
+export function createReservadaContentModule(params: { readonly database: Database; readonly environment: Environment; readonly communityAuthor?: CommunityAuthorPort }): ContentModule {
   const publicBaseUrl = params.environment.PUBLIC_BASE_URL.replace(/\/$/, '');
   return createContentModule({
     db: params.database,
@@ -39,7 +39,10 @@ export function createReservadaContentModule(params: { readonly database: Databa
       adminScopes: [ADMIN_SCOPE],
       feed: { siteUrl: publicBaseUrl, title: NEWS_TITLE, language: 'pt-BR', postPathTemplate: joinSitePath({ basePath: params.environment.SITE_BASE_PATH, path: NEWS_POST_PATH_TEMPLATE }) },
     },
-    providers: { imageStorage: new CoverImageStorage(new ProductImagesStore(params.database), publicBaseUrl) },
+    providers: {
+      imageStorage: new CoverImageStorage(new ProductImagesStore(params.database), publicBaseUrl),
+      ...(params.communityAuthor ? { communityAuthor: params.communityAuthor } : {}),
+    },
   });
 }
 
@@ -51,16 +54,17 @@ export function buildContentHttp(params: {
   readonly defaultTenantSlug: string;
 }): ModuleFetchRouter {
   let defaultTenantId: string | undefined;
-  return createModuleFetchRouter({
-    routes: createContentRoutes({
-      module: params.content,
-      publicCompanyResolver: {
-        resolve: async () => {
-          defaultTenantId ??= (await params.tenantsService.findBySlugOrUndefined(params.defaultTenantSlug))?.id;
-          return defaultTenantId;
-        },
+  const routes = createContentRoutes({
+    module: params.content,
+    publicCompanyResolver: {
+      resolve: async () => {
+        defaultTenantId ??= (await params.tenantsService.findBySlugOrUndefined(params.defaultTenantSlug))?.id;
+        return defaultTenantId;
       },
-    }),
+    },
+  });
+  return createModuleFetchRouter({
+    routes: routes,
     basePath: CONTENT_BASE_PATH,
     authResolver: {
       resolve: async ({ headers }) => {

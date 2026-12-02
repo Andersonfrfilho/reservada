@@ -82,3 +82,13 @@ Playwright, banco próprio, em 1366 / 1150 / 768 / 375. Telas: `/empresa#pagamen
 | Faixas: esquerda do stepper de devolução em cada linha | 608 px nas 3 linhas (1366 e 1150) |
 
 Mudanças: stepper ocupa 100 % do campo (máx. 360 px), valor com `min-width: 0` e botões fixos; faixas com largura fixa de 292 px por stepper; formulário da empresa em uma coluna abaixo de 900 px; `.rules-numbers` com 3 colunas só a partir de 1360 px; botões primário, perigo e secundário desativados sem `opacity`.
+
+### Revisor de telas (independente) — commit 8fab286: APROVADO
+
+Rodada 1 (dc4602c) reprovada: steppers estouravam a coluna em 768 px em 3 telas; "Remover" desabilitado 2,56:1.
+Rodada 2 (8fab286) aprovada em 1366/1150/768/375 nas 7 telas com stepper; foco 4,14:1; desabilitados ≥ 3,4:1.
+
+**Pendência fora desta mudança (já existia):** botões desabilitados por `opacity` sem contraste mínimo —
+paginador `.pager` de Conversas (1,93:1) e Cardápio (2,11:1), que vêm dos pacotes de tela do SDK
+(`conversations-ui`, `products-ui`); no painel, `.icon-btn:disabled`, `.range-tab:disabled`, `.gallery-grip:disabled`
+e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK por PR e no painel numa task própria.

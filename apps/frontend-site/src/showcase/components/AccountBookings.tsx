@@ -26,12 +26,14 @@ type ListState =
 
 const STATUS_STYLE: Readonly<Record<ReservationStatus, { readonly className: string; readonly icon: string }>> = {
   pending: { className: 'is-pending', icon: 'clock' },
+  awaiting_payment: { className: 'is-pending', icon: 'clock' },
   confirmed: { className: 'is-confirmed', icon: 'check-circle' },
+  expired: { className: 'is-cancelled', icon: 'x-circle' },
   refused: { className: 'is-cancelled', icon: 'x-circle' },
   cancelled: { className: 'is-cancelled', icon: 'x-circle' },
 };
 const KIND_TITLE_KEY: Readonly<Record<GuestReservation['kind'], string>> = { lodging: 'showcase.stays.kind.lodging', event: 'showcase.stays.kind.event', restaurant: 'showcase.stays.kind.restaurant' };
-const UPCOMING: readonly ReservationStatus[] = ['pending', 'confirmed'];
+const UPCOMING: readonly ReservationStatus[] = ['pending', 'awaiting_payment', 'confirmed'];
 const RESCHEDULABLE_KINDS: readonly GuestReservation['kind'][] = ['lodging', 'restaurant'];
 const COMPANION_KINDS: readonly GuestReservation['kind'][] = ['lodging', 'event', 'restaurant'];
 

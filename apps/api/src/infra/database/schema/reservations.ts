@@ -120,6 +120,11 @@ export const reservations = pgTable(
     reservedTime: varchar('reserved_time', { length: 5 }),
     notes: text('notes').notNull().default(''),
     status: varchar('status', { length: 20 }).notNull().default('pending'),
+    // Deadline of an `awaiting_payment` hold (required in that state); past it the hold frees the dates (expiry job + lazy sweep).
+    holdExpiresAt: timestamp('hold_expires_at', { withTimezone: true }),
+    // Booking portal (channel `ota`): which portal and its own booking id; one reservation per portal booking and tenant.
+    externalSource: varchar('external_source', { length: 40 }),
+    externalReference: varchar('external_reference', { length: 80 }),
     statusNote: text('status_note').notNull().default(''),
     // How many times the guest moved the dates on the site (capped by the company setting).
     guestRescheduleCount: integer('guest_reschedule_count').notNull().default(0),
@@ -151,8 +156,11 @@ export const reservations = pgTable(
   (table) => [
     index('reservations_tenant_status_idx').on(table.tenantId, table.status, table.checkIn),
     index('reservations_guest_idx').on(table.guestAccountId),
-    check('reservations_status_check', sql`${table.status} IN ('pending', 'confirmed', 'refused', 'cancelled')`),
-    check('reservations_channel_check', sql`${table.channel} IN ('whatsapp', 'site', 'panel')`),
+    check('reservations_status_check', sql`${table.status} IN ('pending', 'awaiting_payment', 'confirmed', 'expired', 'refused', 'cancelled')`),
+    check('reservations_hold_expires_check', sql`${table.status} <> 'awaiting_payment' OR ${table.holdExpiresAt} IS NOT NULL`),
+    check('reservations_external_check', sql`(${table.externalSource} IS NULL) = (${table.externalReference} IS NULL)`),
+    uniqueIndex('reservations_tenant_external_unique').on(table.tenantId, table.externalSource, table.externalReference).where(sql`${table.externalReference} IS NOT NULL`),
+    check('reservations_channel_check', sql`${table.channel} IN ('whatsapp', 'site', 'panel', 'ota')`),
     check('reservations_kind_check', sql`${table.kind} IN ('lodging', 'event', 'restaurant')`),
     check('reservations_request_type_check', sql`${table.requestType} IN ('reservation', 'quote')`),
     check('reservations_billing_kind_check', sql`${table.billingKind} IN ('person', 'company')`),

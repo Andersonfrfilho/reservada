@@ -97,7 +97,7 @@ async function notifyStatus(params: RegisterParams & { readonly tenantId: string
   }
 }
 
-const STAFF_CHANNEL_LABEL = { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel' } as const;
+const STAFF_CHANNEL_LABEL = { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel', ota: 'Portal' } as const;
 
 // What the team needs to call the guest back and check the request at a glance (only in the staff e-mail).
 export function staffGuestDetails(view: ReservationView): Record<string, string> {

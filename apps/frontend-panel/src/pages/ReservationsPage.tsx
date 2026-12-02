@@ -30,7 +30,7 @@ import { ReservationDetail } from './reservations/ReservationDetail';
 import { ReservationForm } from './reservations/ReservationForm';
 
 const SEARCH_DEBOUNCE_MS = 250;
-const ACTIVE_STATUSES: readonly ReservationStatus[] = ['pending', 'confirmed'];
+const ACTIVE_STATUSES: readonly ReservationStatus[] = ['pending', 'awaiting_payment', 'confirmed'];
 const SORTABLE_COLUMNS = ['code', 'guestName', 'kind', 'checkIn', 'guests', 'channel', 'status'];
 const BATCH_ACTIONS: { status: ReservationStatus; label: string; isDestructive: boolean }[] = [
   { status: 'confirmed', label: 'Confirmar', isDestructive: false },

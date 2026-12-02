@@ -7,7 +7,7 @@ import type { ReservationsService } from '@/modules/reservations/reservations.se
 import { HANDOFF_DEDUPE_WINDOW_MS, PANEL_LINK, STAFF_NOTIFICATION_CATEGORY } from './staffNotification.constant';
 import type { NotifyStaff } from './staffNotifier';
 
-const CHANNEL_LABEL = { whatsapp: 'pelo WhatsApp', site: 'pelo site', panel: 'pelo painel' } as const;
+const CHANNEL_LABEL = { whatsapp: 'pelo WhatsApp', site: 'pelo site', panel: 'pelo painel', ota: 'pelo portal' } as const;
 
 function formatDay(isoDate: string): string {
   const [, month, day] = isoDate.split('-');

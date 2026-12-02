@@ -7,7 +7,7 @@ Task de tela fecha também com o `feature-review.md` (1366 e 375, controles da c
 ## Fase 1 — Pré-reserva com prazo e agenda (M1)
 > 🤖 Modelo: `sonnet` (T1.4 → `haiku`)
 
-- [ ] T1.1 Migration: status `awaiting_payment` e `expired`, `hold_expires_at`, `channel` `ota`,
+- [x] T1.1 Migration: status `awaiting_payment` e `expired`, `hold_expires_at`, `channel` `ota`,
   `external_source/external_reference` (único por tenant); constraint `reservations_no_overlap` e trigger de claims
   passam a contar `awaiting_payment`. Rollback escrito no topo do SQL. Aceite: migration no journal do Drizzle;
   teste: pré-reserva bloqueia a data; `expired` libera; 20 pré-reservas simultâneas → 1 sucesso e 19 × 409.

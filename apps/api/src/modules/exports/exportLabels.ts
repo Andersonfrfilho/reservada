@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 // The wording of the panel (apps/frontend-panel/src/lib/labels.ts), so a sheet reads like the screen it came from.
 export const EXPORT_LABEL = {
-  reservationStatus: { pending: 'Pré-reserva', confirmed: 'Confirmada', refused: 'Recusada', cancelled: 'Cancelada' },
-  reservationChannel: { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel' },
+  reservationStatus: { pending: 'Pré-reserva', awaiting_payment: 'Pré-reserva (aguardando pagamento)', confirmed: 'Confirmada', expired: 'Expirada', refused: 'Recusada', cancelled: 'Cancelada' },
+  reservationChannel: { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel', ota: 'Portal' },
   reservationKind: { lodging: 'Hospedagem', event: 'Evento', restaurant: 'Mesa' },
   orderStatus: { pending: 'Aguardando', confirmed: 'Confirmado', cancelled: 'Cancelado', delivered: 'Entregue' },
   orderChannel: { whatsapp: 'WhatsApp', site: 'Site' },

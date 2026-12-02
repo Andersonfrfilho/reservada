@@ -46,22 +46,28 @@ import {
 
 const RESERVATION_CODE_PREFIX = 'RES';
 const EXCLUSION_VIOLATION = '23P01';
+const DEADLOCK_DETECTED = '40P01';
+const DEADLOCK_RETRY_LIMIT = 3;
 
 export type { BookedRange } from './bookedRanges.queries';
 
-function isExclusionViolation(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) return false;
-  const code = (error as { code?: unknown }).code ?? (error as { cause?: { code?: unknown } }).cause?.code;
-  return code === EXCLUSION_VIOLATION;
+function sqlStateOf(error: unknown): unknown {
+  if (typeof error !== 'object' || error === null) return undefined;
+  return (error as { code?: unknown }).code ?? (error as { cause?: { code?: unknown } }).cause?.code;
 }
 
 // The `reservations_no_overlap` constraint is the guarantee; this only turns its violation into the 409 the panel shows.
+// Concurrent writers over the same nights can also deadlock on each other's in-flight rows: the loser retries (and then meets the winner's row).
 async function guardOverlap<TResult>(run: () => Promise<TResult>): Promise<TResult> {
-  try {
-    return await run();
-  } catch (error) {
-    if (isExclusionViolation(error)) throw new ReservationDatesUnavailableError();
-    throw error;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await run();
+    } catch (error) {
+      const code = sqlStateOf(error);
+      const isLastAttempt = attempt >= DEADLOCK_RETRY_LIMIT;
+      if (code === EXCLUSION_VIOLATION || (code === DEADLOCK_DETECTED && isLastAttempt)) throw new ReservationDatesUnavailableError();
+      if (code !== DEADLOCK_DETECTED) throw error;
+    }
   }
 }
 

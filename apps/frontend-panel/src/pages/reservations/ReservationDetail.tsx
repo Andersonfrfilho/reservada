@@ -27,9 +27,9 @@ type ReservationDetailProps = { reservationId: string; onClose: () => void; onEd
 
 const DATE_LABEL: Record<ReservationKind, { start: string }> = { lodging: { start: 'Entrada' }, event: { start: 'Data do evento' }, restaurant: { start: 'Dia' } };
 const ACTIONS: { status: ReservationStatus; label: string; from: ReservationStatus[]; isDestructive: boolean }[] = [
-  { status: 'confirmed', label: 'Confirmar', from: ['pending', 'refused', 'cancelled'], isDestructive: false },
+  { status: 'confirmed', label: 'Confirmar', from: ['pending', 'awaiting_payment', 'refused', 'cancelled'], isDestructive: false },
   { status: 'refused', label: 'Recusar', from: ['pending'], isDestructive: true },
-  { status: 'cancelled', label: 'Cancelar', from: ['pending', 'confirmed'], isDestructive: true },
+  { status: 'cancelled', label: 'Cancelar', from: ['pending', 'awaiting_payment', 'confirmed'], isDestructive: true },
   { status: 'pending', label: 'Voltar para pré-reserva', from: ['confirmed', 'refused', 'cancelled'], isDestructive: false },
 ];
 

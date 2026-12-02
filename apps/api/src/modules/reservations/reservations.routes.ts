@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
 import type { ConversationsService } from '@/modules/whatsapp/conversations.service';
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
+import type { ReservationReplyStatus } from '@/modules/notification/templates.constant';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
@@ -21,7 +22,7 @@ import { prepareCompanions } from './reservationCompanion.rules';
 import { companionInputSchema, MAXIMUM_COMPANIONS } from './reservationCompanion.types';
 import { babyFields, welcomeFields } from './reservationWelcome.schema';
 import { BILLING_KINDS } from './reservationBilling.types';
-import { RESERVATION_CHANNELS, RESERVATION_KINDS, RESERVATION_STATUSES, type ReservationView } from './reservation.types';
+import { RESERVATION_CHANNELS, RESERVATION_KINDS, RESERVATION_STATUSES, STAFF_SETTABLE_STATUSES, type ReservationStatus, type ReservationView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
 
 const TAG = 'Reservas';
@@ -68,10 +69,15 @@ function describeDates(reservation: ReservationView): string {
   return reservation.checkOut ? `${describeIsoDate(reservation.checkIn)} a ${describeIsoDate(reservation.checkOut)}` : describeIsoDate(reservation.checkIn);
 }
 
+// No dedicated reply text for a hold or an expiry yet: they borrow the closest one.
+const REPLY_STATUS: Readonly<Record<ReservationStatus, ReservationReplyStatus>> = {
+  pending: 'pending', awaiting_payment: 'pending', confirmed: 'confirmed', expired: 'cancelled', refused: 'refused', cancelled: 'cancelled',
+};
+
 export function suggestReply(params: { readonly botTexts: BotTextRenderer; readonly tenantId: string; readonly reservation: ReservationView; readonly tenantName: string }): Promise<string> {
   const { reservation } = params;
   return params.botTexts.renderReservationReply({
-    tenantId: params.tenantId, status: reservation.status,
+    tenantId: params.tenantId, status: REPLY_STATUS[reservation.status],
     variables: { guestFirstName: firstName(reservation.guestName), reservationCode: reservation.code, reservationDates: describeDates(reservation), tenantName: params.tenantName },
   });
 }
@@ -133,7 +139,7 @@ export function buildReservationsRoutes(dependencies: ReservationsRoutesDependen
     }),
     defineRoute({
       method: 'POST', path: '/v1/reservations/:id/status', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Confirmar, recusar ou cancelar',
-      bodySchema: z.object({ status: z.enum(RESERVATION_STATUSES), note: z.string().trim().max(500).default('') }),
+      bodySchema: z.object({ status: z.enum(STAFF_SETTABLE_STATUSES), note: z.string().trim().max(500).default('') }),
       handler: async (context) => ({ data: await reservationsService.setStatus({ ...actorOf(context), reservationId: reservationId(context.params), ...context.body }) }),
     }),
     defineRoute({

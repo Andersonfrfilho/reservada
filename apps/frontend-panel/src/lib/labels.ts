@@ -5,12 +5,12 @@ export const WEEKDAY_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] 
 export const WEEKDAY_LONG = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'] as const;
 
 export const RESERVATION_STATUS_LABEL: Record<ReservationStatus, string> = {
-  pending: 'Pré-reserva', confirmed: 'Confirmada', refused: 'Recusada', cancelled: 'Cancelada',
+  pending: 'Pré-reserva', awaiting_payment: 'Aguardando pagamento', confirmed: 'Confirmada', expired: 'Expirada', refused: 'Recusada', cancelled: 'Cancelada',
 };
 export const RESERVATION_STATUS_TONE: Record<ReservationStatus, string> = {
-  pending: 'amber', confirmed: 'green', refused: 'red', cancelled: 'gray',
+  pending: 'amber', awaiting_payment: 'peach', confirmed: 'green', expired: 'gray', refused: 'red', cancelled: 'gray',
 };
-export const CHANNEL_LABEL: Record<ReservationChannel, string> = { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel' };
+export const CHANNEL_LABEL: Record<ReservationChannel, string> = { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel', ota: 'Portal' };
 export const BILLING_LABEL: Record<'person' | 'company', string> = { person: 'Pessoa', company: 'Empresa' };
 export const KIND_LABEL: Record<ReservationKind, string> = { lodging: 'Hospedagem', event: 'Evento', restaurant: 'Mesa' };
 export const KIND_TONE: Record<ReservationKind, string> = { lodging: 'teal', event: 'outline', restaurant: 'solid' };

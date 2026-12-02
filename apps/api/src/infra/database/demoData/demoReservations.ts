@@ -20,7 +20,7 @@ import { AddonsService } from '@/modules/catalog/addons.service';
 import { isAddonApplicable } from '@/shared/booking/addons';
 
 const STATUS_NOTE: Readonly<Record<ReservationStatus, string>> = {
-  pending: '', confirmed: 'Confirmada pela recepção.', refused: 'Datas indisponíveis nesta temporada.', cancelled: 'Cancelada a pedido do hóspede.',
+  pending: '', awaiting_payment: '', confirmed: 'Confirmada pela recepção.', expired: 'Prazo de pagamento vencido.', refused: 'Datas indisponíveis nesta temporada.', cancelled: 'Cancelada a pedido do hóspede.',
 };
 const NOTES = ['', 'Chegada prevista no fim da tarde.', 'Comemoração de aniversário.', 'Viajando com criança pequena.', 'Prefere andar térreo.', ''] as const;
 const CHANNELS: readonly ReservationChannel[] = ['site', 'whatsapp', 'panel', 'site', 'whatsapp'];

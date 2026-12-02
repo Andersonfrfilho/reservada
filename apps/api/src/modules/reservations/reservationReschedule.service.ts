@@ -13,12 +13,12 @@ import { CHANGE_ORIGIN, diffReservationRows, type ReservationChange } from './re
 import { preparePackageBooking } from './reservationPackageRules';
 import { RescheduleLimitReachedError, RescheduleNotAllowedError, RescheduleTooLateError } from './reservationReschedule.errors';
 import { evaluateReschedule, type RescheduleSettings, type RescheduleState } from './reservationReschedule.rules';
-import type { ReservationRow } from './reservation.types';
+import { DATE_HOLDING_STATUSES, type ReservationRow } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
 import { assertTableSlot } from './tableBookingHours';
 
 const EXCLUSION_VIOLATION = '23P01';
-const HOLDING_STATUSES = ['pending', 'confirmed'];
+const HOLDING_STATUSES = ['pending', ...DATE_HOLDING_STATUSES];
 const OPTIONS_WINDOW_DAYS = 400;
 
 export type OccupiedRange = { readonly from: string; readonly to: string };

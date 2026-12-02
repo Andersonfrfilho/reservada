@@ -6,9 +6,13 @@ import type { AttributionOrigin } from '@/modules/marketing/marketing.types';
 import type { PreparedCompanion } from './reservationCompanion.rules';
 import type { Gender, OccasionKind } from '@/shared/booking/welcome';
 
-export const RESERVATION_STATUSES = ['pending', 'confirmed', 'refused', 'cancelled'] as const;
+export const RESERVATION_STATUSES = ['pending', 'awaiting_payment', 'confirmed', 'expired', 'refused', 'cancelled'] as const;
 export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
-export const RESERVATION_CHANNELS = ['whatsapp', 'site', 'panel'] as const;
+// Statuses that occupy the dates (the database constraint counts exactly these): a hold awaiting payment and a confirmed one.
+// Statuses the panel may set by hand: a hold needs its deadline (placed by the booking flow) and an expiry is the job's.
+export const STAFF_SETTABLE_STATUSES = ['pending', 'confirmed', 'refused', 'cancelled'] as const satisfies readonly ReservationStatus[];
+export const DATE_HOLDING_STATUSES = ['awaiting_payment', 'confirmed'] as const satisfies readonly ReservationStatus[];
+export const RESERVATION_CHANNELS = ['whatsapp', 'site', 'panel', 'ota'] as const;
 export type ReservationChannel = (typeof RESERVATION_CHANNELS)[number];
 export type ReservationKind = 'lodging' | 'event' | 'restaurant';
 export const RESERVATION_KINDS = ['lodging', 'event', 'restaurant'] as const;
@@ -16,7 +20,9 @@ export type ReservationRequestType = 'reservation' | 'quote';
 
 export const RESERVATION_STATUS_LABEL: Readonly<Record<ReservationStatus, string>> = {
   pending: 'Pré-reserva (aguardando confirmação)',
+  awaiting_payment: 'Pré-reserva (aguardando pagamento)',
   confirmed: 'Confirmada',
+  expired: 'Expirada',
   refused: 'Recusada',
   cancelled: 'Cancelada',
 };

@@ -39,7 +39,7 @@ export class DashboardService {
   ) {}
 
   async agenda(params: TenantScope & { readonly today: string }): Promise<AgendaSummary> {
-    const heldToday = and(eq(reservations.tenantId, params.tenantId), inArray(reservations.status, HELD_STATUSES));
+    const heldToday = and(eq(reservations.tenantId, params.tenantId), inArray(reservations.status, [...HELD_STATUSES, 'awaiting_payment']));
     const matches = (condition: SQL) => sql<CountWithPending>`json_build_object(
       'total', count(*) filter (where ${condition}), 'pending', count(*) filter (where ${condition} and ${reservations.status} = 'pending'))`;
     const isCheckIn = sql`${reservations.kind} in ('lodging', 'event') and ${reservations.checkIn} = ${params.today}`;

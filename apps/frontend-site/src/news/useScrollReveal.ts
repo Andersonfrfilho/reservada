@@ -5,7 +5,8 @@ import { decideReveal } from './scrollReveal';
 
 const REVEAL_TARGET_SELECTOR = '.news-prose > *';
 const READY_CLASS = 'is-reveal-ready';
-const OBSERVER_OPTIONS = { threshold: 0.15, rootMargin: '0px 0px 10% 0px' } as const;
+// Threshold 0 with a shrunk bottom edge: a block taller than the screen still crosses it and is revealed.
+const OBSERVER_OPTIONS = { threshold: 0, rootMargin: '0px 0px -12% 0px' } as const;
 
 function showTarget(target: Element, mode: 'instant' | 'animate'): void {
   target.setAttribute('data-reveal', mode === 'instant' ? 'instant' : 'shown');

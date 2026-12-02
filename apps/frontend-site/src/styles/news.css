@@ -136,3 +136,9 @@
   .showcase .news-article [data-reveal], .showcase .news-article [data-reveal] .adc-figure, .showcase .news-article [data-reveal] figcaption, .showcase .news-article .adc-figure[data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
   .showcase .news-progress::-webkit-progress-value { transition: none; }
 }
+
+@media print {
+  .showcase .news-article.is-reveal-ready [data-reveal],
+  .showcase .news-article.is-reveal-ready [data-reveal] .adc-figure,
+  .showcase .news-article.is-reveal-ready [data-reveal] figcaption { opacity: 1 !important; transform: none !important; }
+}

@@ -1,15 +1,21 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import type { GuestMe } from '../api/types';
 import { AccountBookings } from '../showcase/components/AccountBookings';
+import { checkCommunityEligibility } from '../news/communityApi';
 import { Icon } from '../showcase/components/Icon';
 
-const TABS = [
+const BASE_TABS = [
   { id: 'bookings', label: 'Reservas', icon: 'calendar' },
   { id: 'profile', label: 'Perfil', icon: 'user' },
 ] as const;
-type TabId = (typeof TABS)[number]['id'];
+const STORIES_TAB = { id: 'stories', label: 'Minhas histórias', icon: 'edit' } as const;
+const STORIES_QUERY_VALUE = 'historias';
+type TabId = (typeof BASE_TABS)[number]['id'] | typeof STORIES_TAB.id;
+
+const CommunityStoriesTab = lazy(() => import('../news/CommunityStoriesTab').then((module) => ({ default: module.CommunityStoriesTab })));
 
 function ProfilePanel({ guest }: { readonly guest: GuestMe }): ReactNode {
   return (
@@ -28,12 +34,26 @@ function ProfilePanel({ guest }: { readonly guest: GuestMe }): ReactNode {
 
 // Prototype tablist (arrow keys move between tabs). Lembretes and Conversas need services Pacote A does not have.
 export function AccountTabs({ guest }: { readonly guest: GuestMe }): ReactNode {
+  const [searchParams] = useSearchParams();
   const [selected, setSelected] = useState<TabId>('bookings');
+  const [isEligibleToWrite, setIsEligibleToWrite] = useState(false);
+  const wantsStories = searchParams.get('aba') === STORIES_QUERY_VALUE;
+  const tabs = isEligibleToWrite ? [...BASE_TABS, STORIES_TAB] : BASE_TABS;
+
+  useEffect(() => {
+    let isCurrent = true;
+    checkCommunityEligibility().then((isEligible) => {
+      if (!isCurrent) return;
+      setIsEligibleToWrite(isEligible);
+      if (isEligible && wantsStories) setSelected('stories');
+    }).catch(() => undefined);
+    return () => { isCurrent = false; };
+  }, [wantsStories]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number): void {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (step === 0) return;
-    const next = TABS[(index + step + TABS.length) % TABS.length];
+    const next = tabs[(index + step + tabs.length) % tabs.length];
     if (next === undefined) return;
     setSelected(next.id);
     document.getElementById(`tab-${next.id}`)?.focus();
@@ -42,7 +62,7 @@ export function AccountTabs({ guest }: { readonly guest: GuestMe }): ReactNode {
   return (
     <>
       <div className="tabs" role="tablist" aria-label="Minha conta">
-        {TABS.map((tab, index) => (
+        {tabs.map((tab, index) => (
           <button
             key={tab.id} type="button" role="tab" id={`tab-${tab.id}`} aria-controls={`panel-${tab.id}`}
             aria-selected={selected === tab.id} tabIndex={selected === tab.id ? 0 : -1}
@@ -53,7 +73,9 @@ export function AccountTabs({ guest }: { readonly guest: GuestMe }): ReactNode {
         ))}
       </div>
       <div key={selected} role="tabpanel" id={`panel-${selected}`} aria-labelledby={`tab-${selected}`} className="tab-panel">
-        {selected === 'bookings' ? <AccountBookings /> : <ProfilePanel guest={guest} />}
+        {selected === 'bookings' && <AccountBookings />}
+        {selected === 'profile' && <ProfilePanel guest={guest} />}
+        {selected === 'stories' && <Suspense fallback={<p className="empty-note" role="status">Carregando…</p>}><CommunityStoriesTab fullName={guest.name} /></Suspense>}
       </div>
     </>
   );

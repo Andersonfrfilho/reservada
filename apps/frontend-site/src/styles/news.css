@@ -71,3 +71,8 @@
   .showcase .news-card-media img, .showcase .news-chip, .showcase .news-share-button { transition: none; }
   .showcase .news-card:hover .news-card-media img { transform: none; }
 }
+.showcase .news-byline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--ink-soft); font-size: 0.88rem; }
+.showcase .news-guest-badge { padding: 2px 10px; border-radius: 999px; background: var(--teal-tint); color: var(--teal-dark); font-size: 0.78rem; font-weight: 700; }
+.showcase .news-card-byline { margin: 0 0 6px; }
+.showcase .news-report { margin: 18px auto 0; max-width: var(--news-measure, 51rem); }
+.showcase .news-report-sent { margin: 18px auto 0; max-width: var(--news-measure, 51rem); color: var(--ink-soft); }

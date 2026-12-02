@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 
 import { Icon } from '../showcase/components/Icon';
 import { PhotoPlaceholder } from '../showcase/components/PhotoPlaceholder';
+import { GuestByline } from './GuestByline';
 import { getPostHref } from './newsLinks';
 
 // Same card shell as the landing offers: cover on top, eyebrow, title, summary, chips, one action.
@@ -24,6 +25,7 @@ export function NewsCard({ post }: { readonly post: PublicPostSummary }): ReactN
         <span className="offer-eyebrow">
           <time dateTime={post.publishedAt}>{formatPostDate(post.publishedAt, locale)}</time> · {format('readingTime', { minutes: post.readingTimeMinutes })}
         </span>
+        {post.communityAuthor !== null && <p className="news-card-byline"><GuestByline author={post.communityAuthor} /></p>}
         <h3><Link to={href}>{post.title}</Link></h3>
         {post.excerpt !== null && <p className="offer-summary">{post.excerpt}</p>}
         {post.tags.length > 0 && <ul className="pill-list">{post.tags.map((tag) => <li key={tag}>{formatTagLabel(tag, post.tagLabels)}</li>)}</ul>}

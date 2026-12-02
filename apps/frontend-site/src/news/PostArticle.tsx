@@ -7,9 +7,11 @@ import { Link } from 'react-router-dom';
 
 import { Icon } from '../showcase/components/Icon';
 import { PhotoPlaceholder } from '../showcase/components/PhotoPlaceholder';
+import { GuestByline } from './GuestByline';
+import { GuestPostReport } from './GuestPostReport';
 import { PostShare } from './PostShare';
 import { RelatedPosts } from './RelatedPosts';
-import { getTagHref } from './newsLinks';
+import { getListHref, getTagHref } from './newsLinks';
 
 type PostArticleProps = { readonly post: PublicPost; readonly shareUrl: string };
 
@@ -28,7 +30,8 @@ export function PostArticle({ post, shareUrl }: PostArticleProps): ReactNode {
           <ul className="news-meta">
             <li><Icon name="calendar" /><time dateTime={post.publishedAt}>{formatPostDate(post.publishedAt, locale)}</time></li>
             <li><Icon name="clock" />{format('readingTime', { minutes: post.readingTimeMinutes })}</li>
-            {post.authorName !== null && <li><Icon name="user" />{format('byAuthor', { author: post.authorName })}</li>}
+            {post.communityAuthor !== null && <li><GuestByline author={post.communityAuthor} /></li>}
+            {post.authorName !== null && post.communityAuthor === null && <li><Icon name="user" />{format('byAuthor', { author: post.authorName })}</li>}
           </ul>
           {post.excerpt !== null && <p className="news-lede">{post.excerpt}</p>}
         </header>
@@ -40,9 +43,10 @@ export function PostArticle({ post, shareUrl }: PostArticleProps): ReactNode {
           </nav>
         )}
         <PostShare url={shareUrl} title={post.title} />
+        {post.origin === 'community' && <GuestPostReport postId={post.id} />}
       </article>
       <RelatedPosts post={post} />
-      <Link className="detail-back" to="/novidades"><Icon name="arrow-left" /><span>Todas as novidades</span></Link>
+      <Link className="detail-back" to={getListHref({ page: 1, origin: post.origin === 'community' ? 'hospedes' : 'casa' })}><Icon name="arrow-left" /><span>Todas as novidades</span></Link>
     </>
   );
 }

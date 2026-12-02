@@ -28,3 +28,9 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 - https://github.com/Andersonfrfilho/adatechnology-packages/pull/90 (branch `feat/content-photos`, 5 commits). Contracts 72 · module 75 · ui 72 pass.
 - **Parado:** T1.5 precisa das versões publicadas; merge/publicação só com ok escrito do dono.
 
+## Fase 1 — merge
+- PR #90 com merge (`7d8268bf`) depois do ok escrito do dono (2026-12-02). Publicação pelo `publish.yml` depois do CI de `main`.
+
+## T2.1 — desenho (architect, opus)
+- `design.md` desta spec. Correções ao plano: `status varchar(12)` não cabe `pending_review` (alargar para 16); porta recebe headers (não `Request`); rotas públicas em `/public/posts`; `checkEligibility` devolve `referenceMonth`; tabela `community_images` (bloqueia URL externa em post de hóspede).
+

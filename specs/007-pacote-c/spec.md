@@ -45,7 +45,7 @@ ganha o chat com o mesmo robô do WhatsApp, consultando a mesma agenda.
 ### H6 — Catálogo com disponibilidade (1.2 g)
 Extras e restaurante com capacidade por dia/turno e pausa de venda; o robô e o site só oferecem o que tem vaga.
 
-### H7 — Portais pela Beds24 (1.4 revisto)
+### H7 — Portais pela Beds24 (1.4)
 Disponibilidade e preço do Reservada vão para a Beds24, que distribui aos portais; reservas feitas nos portais chegam
 por webhook e **ocupam a agenda** (mesma constraint de exclusão). Conflito (data vendida nos dois lados) vira alerta à
 equipe. O cadastro dos anúncios nos portais continua com a empresa.
@@ -85,8 +85,6 @@ caução registra só valor e motivo), maquininha integrada.
 
 ## 6. Pendências comerciais (não bloqueiam o código)
 
-- **Cláusula 1.4 do aditivo fala em iCal**; o combinado agora é Beds24 com preço e disponibilidade. Registrar por
-  escrito (e-mail ou aditivo nº 2) que a troca é melhoria sem custo de implantação.
 - **Mensalidade da Beds24 (~R$ 125/mês)**: pela cláusula 4.1 é custo de terceiro do cliente; confirmar por escrito.
 - Prazo da versão testável: 56 dias da data de início (2.2). Com início em 2026-12-02, **2027-01-27**.
 

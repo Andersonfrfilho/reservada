@@ -4,7 +4,7 @@ Atendimento por WhatsApp e agenda de reservas para hospedagem rural, restaurante
 para eventos. Produto da Ada Technology, irmão do `comandada`.
 
 Produto genérico: um repositório para todas as empresas, um deploy por empresa. A empresa (nome, marca, fotos, textos,
-catálogo) é dado no banco, editável no painel; em desenvolvimento a empresa é a **Pousada Exemplo** (fictícia).
+catálogo) é dado no banco, editável no painel; em desenvolvimento a empresa de demonstração é a **Reservada** (fictícia, com a marca do produto).
 
 ## O que faz (fase 1)
 
@@ -34,7 +34,7 @@ make install && make dev && make api
 Painel: http://localhost:4100/painel · Site: http://localhost:4100/ · Docs da API: http://localhost:4100/v1/docs
 
 Importar uma empresa: `make tenant-import PACK=<diretório do pacote> [DATABASE_URL=<url>] [DRY_RUN=1] [CONFIRM=1]` (formato `tenant-pack/v1`; exemplo em
-`apps/api/src/infra/database/tenant-packs/pousada-exemplo/`). O deploy escolhe a empresa por `DEFAULT_TENANT_SLUG`.
+`apps/api/src/infra/database/tenant-packs/reservada/`). O deploy escolhe a empresa por `DEFAULT_TENANT_SLUG`.
 Posts de Novidades vão em `news.json` (lista de `{ slug, title, excerpt, body, tags, authorName, coverFile, coverAlt, publishedAt, status }`;
 `status` é `published` ou `draft`, `coverFile` é uma imagem do pacote).
 Sem `CONFIRM=1` o comando só mostra o destino (host:porta/banco, sem usuário nem senha) e a empresa; com `DRY_RUN=1` simula. Nunca aplica migrations

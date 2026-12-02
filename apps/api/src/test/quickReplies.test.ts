@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
-import exampleQuickReplies from '@/infra/database/tenant-packs/pousada-exemplo/quickReplies.json';
+import exampleQuickReplies from '@/infra/database/tenant-packs/reservada/quickReplies.json';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 
 import { buildExtraTenantParams, createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';

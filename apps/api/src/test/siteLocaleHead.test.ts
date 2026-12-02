@@ -26,7 +26,7 @@ const TAGLINES: Readonly<Record<SiteLocale, string>> = { 'pt-BR': 'Descanso na p
 
 function bootstrapIn(locale: SiteLocale): SiteBootstrap {
   return {
-    config: { tenantSlug: 'pousada-exemplo', environment: 'production', basePath: '/', publicBaseUrl: 'https://pousada.example' },
+    config: { tenantSlug: 'reservada', environment: 'production', basePath: '/', publicBaseUrl: 'https://pousada.example' },
     site: { name: 'Pousada Exemplo', tagline: TAGLINES[locale], brand: { faviconUrl: null }, photos: { hero: [], gallery: [], restaurant: [] } },
   } as unknown as SiteBootstrap;
 }

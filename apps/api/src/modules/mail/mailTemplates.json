@@ -9,7 +9,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -60,7 +60,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -111,7 +111,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -172,7 +172,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -218,7 +218,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -274,7 +274,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -320,7 +320,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -361,7 +361,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "reservationCode",
@@ -437,7 +437,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "visitCode",
@@ -483,7 +483,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "reservationCode",
@@ -529,7 +529,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "dayLabel",
@@ -570,7 +570,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "accessKind",
@@ -601,7 +601,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "reservationCode",
@@ -622,7 +622,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "requestedAtText",
@@ -653,7 +653,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "name",
@@ -679,7 +679,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -705,7 +705,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -731,7 +731,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -772,7 +772,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -798,7 +798,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -824,7 +824,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -845,7 +845,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -866,7 +866,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -887,7 +887,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "name",
@@ -913,7 +913,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "name",

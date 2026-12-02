@@ -11,7 +11,7 @@ setDefaultTimeout(120_000);
 
 const DATABASE_NAME = 'reservada_import_guard_test';
 const API_ROOT = join(import.meta.dir, '../..');
-const PACK_DIRECTORY = join(API_ROOT, 'src/infra/database/tenant-packs/pousada-exemplo');
+const PACK_DIRECTORY = join(API_ROOT, 'src/infra/database/tenant-packs/reservada');
 const withDatabase = (name: string): string => {
   const url = new URL(environment.DATABASE_URL);
   url.pathname = `/${name}`;
@@ -74,7 +74,7 @@ describe('tenant pack import guard', () => {
 
     const withoutConfirmation = await runScript('src/infra/database/importTenantPack.ts', [PACK_DIRECTORY]);
     expect(withoutConfirmation.code).toBe(2);
-    expect(withoutConfirmation.output).toContain('pousada-exemplo');
+    expect(withoutConfirmation.output).toContain('reservada');
     expect(withoutConfirmation.output).toContain('Nada foi gravado');
     expect(await countTenants()).toBe(0);
 

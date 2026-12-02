@@ -129,3 +129,8 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 
 ## T4.1 — revisão de telas (sonnet, em andamento)
 - Banco isolado `reservada_spec008` no mesmo container, API em porta própria; o banco de dev das outras sessões não é tocado.
+
+## Decisão do dono (2026-12-02): história publicada é pública
+- História e fotos publicadas ficam públicas no site, e o hóspede é avisado antes de enviar: aviso no topo do editor e ao lado das fotos ("ficarão públicas no site"), dizendo se aparece na hora (modo "Publicar direto") ou depois da aprovação. É também o 1º item dos termos, que passam à versão 2.
+- Fotos de post excluído, arquivado ou recusado (ou retiradas por uma revisão) são apagadas. As fotos de post publicado continuam públicas.
+- Continua pendente: os bytes das fotos estão no Postgres, não no bucket (`code-standart.md` §19). É uma lacuna aceita no design.md e a migração depende de decisão à parte.

@@ -162,3 +162,9 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
 - Robô: leitura de calendário que falha não derruba resumo nem oferta (`findCalendarOrUndefined`: preço sem regra de feriado, aviso no log sem dado pessoal). Linhas itemizadas voltam sempre (como antes), com uma linha "Ajuste de diárias" quando feriado/proporcional mudam o total (chave `stay.rules.priceAdjustment` no API e nos 4 idiomas do site). Mudança visível restante: o resumo do site depende da consulta ao servidor (somente com a idade de cada criança informada) e aparece após ~250 ms.
 - OpenAPI: `defineRoute` aceita `responseSchema`; a rota de cotação documenta a resposta 200.
 - Testes: `quotes.test.ts` 22, `stayPricing.test.ts` 9, `paymentTerms.test.ts` 10. A cotação de empresa sem pré-reserva paga e o boleto quando o pagamento integral já é devido estão cobertos.
+
+### T1.5 — segunda revisão
+
+- Rota de cotação: o schema só recusa datas invertidas (noites < 0). Quem decide se o mesmo dia é estadia (recusa, 400) ou evento (aceita) é o `QuoteService`. Testado em `quoteLimits.test.ts`.
+- Oferta do robô: `ValidationError` de `priceStay` (mais de 60 noites) é capturado por pacote; aquele pacote fica sem estimativa e os demais seguem.
+- Edição de reserva no painel (decisão): se a reserva guardada e a nova estadia passam de 60 noites, não reprecifica e mantém o preço guardado (`skipPricing`). Caso contrário reprecifica; esticar uma estadia normal além de 60 noites devolve 400 claro.

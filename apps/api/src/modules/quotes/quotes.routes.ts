@@ -32,7 +32,8 @@ const quoteBodySchema = z.object({
 }).superRefine((body, context) => {
   if (body.checkOut === null) return;
   const nights = daysBetweenIso({ from: body.checkIn, to: body.checkOut });
-  if (nights < 1) context.addIssue({ code: 'custom', path: ['checkOut'], message: QUOTE_MESSAGE_CHECK_OUT });
+  // Only a reversed pair is refused here: the service decides whether a same-day end is a stay (no) or an event (yes).
+  if (nights < 0) context.addIssue({ code: 'custom', path: ['checkOut'], message: QUOTE_MESSAGE_CHECK_OUT });
   else if (nights > MAXIMUM_STAY_NIGHTS) context.addIssue({ code: 'custom', path: ['checkOut'], message: STAY_TOO_LONG_MESSAGE });
 });
 

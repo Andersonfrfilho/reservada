@@ -53,6 +53,8 @@ export async function preparePackageBooking(params: {
   readonly executor: DatabaseExecutor; readonly tenantId: string; readonly input: ReservationInput; readonly isQuote?: boolean;
   // Absent (a reschedule never reads the price), no night is a holiday; create, update and the quote always pass it.
   readonly holidayCalendars?: Pick<HolidayCalendarProvider, 'calendarForRange'> | undefined;
+  // The caller keeps the price it already stores (an old stay longer than the pricing cap): the rules still apply, no estimate is computed.
+  readonly skipPricing?: boolean | undefined;
 }): Promise<PreparedPackageBooking> {
   const { input } = params;
   const untouched = { packageName: null, checkIn: input.checkIn, checkOut: input.checkOut, priceOptionKey: null, priceOptionLabel: null, estimatedPriceCents: null };
@@ -80,6 +82,7 @@ export async function preparePackageBooking(params: {
   if (optionKey !== null && (pricing.mode !== PRICING_MODE.PROFILE || !pricing.profiles.some((profile) => profile.key === optionKey))) {
     throw new ValidationError('Opção de hospedagem inválida para este pacote', { field: 'priceOptionKey' });
   }
+  if (params.skipPricing === true) return { packageName: row.name, ...dates, priceOptionKey: null, priceOptionLabel: null, estimatedPriceCents: null, depositPercent: details.pricing.depositPercent };
   const holidays = params.holidayCalendars
     ? await params.holidayCalendars.calendarForRange({ tenantId: params.tenantId, from: dates.checkIn, to: dates.checkOut ?? dates.checkIn }) : undefined;
   const estimate = priceStay({

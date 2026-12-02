@@ -25,6 +25,7 @@ import { listBookedRangesBySpaces, type BookedRange } from './bookedRanges.queri
 import { CHANGE_ORIGIN, diffReservationRows } from './reservationChanges';
 import { applyDiscount } from '@/modules/campaigns/campaignDiscount';
 import type { HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
+import { MAXIMUM_STAY_NIGHTS } from '@/shared/booking/stayPricing';
 import { CouponAlreadyUsedByPersonError, hasPersonUsedCoupon, withCouponLock } from '@/modules/campaigns/couponPersonUse';
 import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import { listAddonsByReservation, replaceReservationAddons } from './reservationAddons.queries';
@@ -103,6 +104,10 @@ export type ListReservationsParams = {
 };
 
 type AppliedCoupon = { readonly couponCode: string | null; readonly discountPercent: number; readonly discountedPriceCents: number | null };
+
+function nightsOf(stay: { readonly checkIn: string; readonly checkOut: string | null }): number {
+  return stay.checkOut === null ? 0 : Math.round((Date.parse(stay.checkOut) - Date.parse(stay.checkIn)) / 86_400_000);
+}
 
 const CLOSED_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'refused']);
 const logger = createLogger('reservations');
@@ -295,9 +300,11 @@ export class ReservationsService {
     const before = await this.findRow(params);
     const isQuote = before.requestType === 'quote';
     const party = resolveParty(params.input);
+    // A stay already past the pricing cap, edited and still past it, keeps the price it has (a longer one asked of a normal stay is refused by the pricing).
+    const isPriceKept = nightsOf(before) > MAXIMUM_STAY_NIGHTS && nightsOf(params.input) > MAXIMUM_STAY_NIGHTS;
     // The panel keeps the profile already chosen unless it sends another one.
     const prepared = await preparePackageBooking({
-      executor: this.database, tenantId: params.tenantId, isQuote, holidayCalendars: this.holidayCalendars,
+      executor: this.database, tenantId: params.tenantId, isQuote, holidayCalendars: this.holidayCalendars, skipPricing: isPriceKept,
       input: { ...params.input, guests: party.guests, adults: party.adults, children: party.children, priceOptionKey: params.input.priceOptionKey === undefined && params.input.packageId === before.packageId ? before.priceOptionKey : params.input.priceOptionKey },
     });
     const input = { ...params.input, checkIn: prepared.checkIn, checkOut: prepared.checkOut };
@@ -312,14 +319,17 @@ export class ReservationsService {
     await this.ensureRoomForCompanions({ reservationId: params.reservationId, party });
     const { packageName } = prepared;
     const contact = await this.contactsRepository.upsert({ executor: this.database, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
-    const discountedPriceCents = await this.estimateDiscount({ tenantId: params.tenantId, before, priceCents: prepared.estimatedPriceCents });
+    const priceFields = isPriceKept
+      ? { priceOptionKey: before.priceOptionKey, priceOptionLabel: before.priceOptionLabel, estimatedPriceCents: before.estimatedPriceCents }
+      : { priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents };
+    const discountedPriceCents = isPriceKept ? before.discountedPriceCents : await this.estimateDiscount({ tenantId: params.tenantId, before, priceCents: prepared.estimatedPriceCents });
     const [row] = await guardOverlap(() => this.database.update(reservations).set({
       kind: input.kind, packageId: input.packageId, packageName, guestName: input.guestName.trim(), guestPhone: contact.phone,
       contactId: contact.id, guestEmail: input.guestEmail?.trim().toLowerCase() || null, checkIn: input.checkIn,
       checkOut: input.checkOut, guests: party.guests, adults: party.adults, children: party.children, childrenAges: [...party.childrenAges],
       childrenMonths: [...party.childrenMonths], cribsNeeded: party.cribsNeeded, ...welcome,
       notes: input.notes.trim(), updatedAt: new Date(),
-      priceOptionKey: prepared.priceOptionKey, priceOptionLabel: prepared.priceOptionLabel, estimatedPriceCents: prepared.estimatedPriceCents,
+      ...priceFields,
       discountedPriceCents,
     }).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).returning());
     if (!row) throw new NotFoundError('Reserva');

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { Database } from '@/infra/database/connection';
+import { ValidationError } from '@/shared/errors/AppError';
 import { findCalendarOrUndefined, type HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
 import type { PackageCategory, PackagesService, PackageView } from '@/modules/catalog/packages.service';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
@@ -54,11 +55,17 @@ async function estimateOf(params: {
   const period = resolveStayPeriod({ target, calendar: params.calendar, checkIn: request.checkIn, checkOut: request.checkOut ?? null, resolution });
   const optionKey = params.party ? matchProfile({ pricing: resolution.pricing, party: params.party })?.key ?? null : null;
   const holidays = await findCalendarOrUndefined({ provider: params.holidayCalendars, tenantId: params.tenantId, from: period.checkIn, to: period.checkOut ?? period.checkIn });
-  return priceStay({
-    pricing: resolution.pricing, isSeasonal: resolution.pricing !== item.details.pricing, holidayRule: resolution.pricing.holiday ?? item.details.pricing.holiday,
-    kind: item.category, checkIn: period.checkIn, checkOut: period.checkOut, optionKey, baseNights: item.details.booking.nights, calendar: holidays,
-    ...(params.party ? { party: params.party } : {}),
-  })?.subtotalCents;
+  try {
+    return priceStay({
+      pricing: resolution.pricing, isSeasonal: resolution.pricing !== item.details.pricing, holidayRule: resolution.pricing.holiday ?? item.details.pricing.holiday,
+      kind: item.category, checkIn: period.checkIn, checkOut: period.checkOut, optionKey, baseNights: item.details.booking.nights, calendar: holidays,
+      ...(params.party ? { party: params.party } : {}),
+    })?.subtotalCents;
+  } catch (error) {
+    // A stay the pricing refuses (past its cap) only loses its own estimate; the other packages keep theirs.
+    if (error instanceof ValidationError) return undefined;
+    throw error;
+  }
 }
 
 // "Ainda não sei": the packages that take the group on the dates the robot collected, for the team to send in one tap.

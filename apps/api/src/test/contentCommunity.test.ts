@@ -6,6 +6,7 @@ import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
 import { reservations, tenants } from '@/infra/database/schema';
 import { GuestCommunityAuthor, toDefaultDisplayName } from '@/modules/content/communityAuthor.adapter';
+import { AUTHORING_PER_ACCOUNT_LIMIT, AUTHORING_PER_IP_LIMIT, REPORT_PER_IP_LIMIT } from '@/modules/content/communityRateLimit.constant';
 import { GuestsService } from '@/modules/guests/guests.service';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 
@@ -114,5 +115,37 @@ describe('T3.1 community author', () => {
     expect(created.status).toBe(201);
     const post = dataOf<{ status: string; displayName?: string }>(created.body);
     expect(post.status).toBe('draft');
+  });
+});
+
+describe('T3.2 community rate limit', () => {
+  test('reports: the call after the limit answers 429 with Retry-After and a generic message; another IP is not affected', async () => {
+    const reportPath = '/v1/content/public/posts/00000000-0000-4000-8000-000000000000/reports';
+    const send = (ip: string) => context.request({ method: 'POST', path: reportPath, ip, body: { reason: 'spam' } });
+    for (let call = 0; call < REPORT_PER_IP_LIMIT.limit; call += 1) expect((await send('report-ip-a')).status).not.toBe(429);
+    const blocked = await send('report-ip-a');
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers.get('retry-after'))).toBeGreaterThan(0);
+    expect(JSON.stringify(blocked.body)).toContain('Muitas tentativas');
+    expect((await send('report-ip-b')).status).not.toBe(429);
+  });
+
+  test('authoring: per account, even when the IP changes', async () => {
+    const guest = await newGuest();
+    await addStay({ accountId: guest.accountId, status: 'confirmed', ...NO_STAY });
+    const draft = dataOf<{ id: string }>((await createPost(guest.cookie, 'account-limit-0')).body);
+    const patch = (ip: string) => context.request({ method: 'PATCH', path: `${COMMUNITY_POSTS_PATH}/${draft.id}`, headers: { cookie: guest.cookie }, ip, body: { title: 'Novo título' } });
+    // The create above already used one of the account's calls.
+    for (let call = 1; call < AUTHORING_PER_ACCOUNT_LIMIT.limit; call += 1) expect((await patch(`account-limit-${call}`)).status).toBe(200);
+    const blocked = await patch('account-limit-new-ip');
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get('retry-after')).not.toBeNull();
+  });
+
+  test('authoring: per IP, and another IP is not affected', async () => {
+    const send = (ip: string) => context.request({ method: 'POST', path: COMMUNITY_POSTS_PATH, ip, body: { title: 'x', body: 'y' } });
+    for (let call = 0; call < AUTHORING_PER_IP_LIMIT.limit; call += 1) expect((await send('authoring-ip-a')).status).toBe(401);
+    expect((await send('authoring-ip-a')).status).toBe(429);
+    expect((await send('authoring-ip-b')).status).toBe(401);
   });
 });

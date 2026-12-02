@@ -33,7 +33,7 @@ export type RouterDependencies = {
   readonly authenticateGuest: (cookies: Readonly<Record<string, string>>) => Promise<GuestPrincipal | undefined>;
   readonly isSecureCookie: boolean;
   // Routes of an SDK module (module-http fetch router), tried when no Reservada route matches.
-  readonly fallback?: { readonly match: (request: Request) => boolean; readonly handle: (request: Request) => Promise<Response> };
+  readonly fallback?: { readonly match: (request: Request) => boolean; readonly handle: (request: Request, options: { readonly ip: string }) => Promise<Response> };
 };
 
 export type Router = {
@@ -56,7 +56,7 @@ export function createRouter(dependencies: RouterDependencies): Router {
       if (url.pathname.startsWith(PUBLIC_PATH_PREFIX)) publicCeiling.consume(ip);
       if (url.pathname.startsWith(AUTH_PATH_PREFIX)) authCeiling.consume(ip);
       const match = matchRoute({ compiled, method: request.method, pathname: url.pathname });
-      if (!match && dependencies.fallback?.match(request)) return withHeaders({ response: await dependencies.fallback.handle(request), headers: corsHeaders });
+      if (!match && dependencies.fallback?.match(request)) return withHeaders({ response: await dependencies.fallback.handle(request, { ip }), headers: corsHeaders });
       if (!match) return jsonResponse({ status: 404, payload: errorPayload(ERROR_CODES.NOT_FOUND, 'Rota não encontrada'), headers: corsHeaders });
       const context = await buildContext({ request, url, ip, route: match.route, params: match.params, dependencies });
       const result = await match.route.handler(context);

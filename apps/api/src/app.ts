@@ -257,7 +257,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     authenticateGuest: async (cookies) => guestsService.authenticate(cookies[GUEST_SESSION_COOKIE]),
     isSecureCookie: environment.PUBLIC_BASE_URL.startsWith('https://'),
     fallback: combineModuleHttp([buildCatalogHttp({ catalog, userModule }), buildNotificationHttp({ notification, userModule, vapidPublicKey: environment.VAPID_PUBLIC_KEY }),
-      buildContentHttp({ content, userModule, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG }),
+      buildContentHttp({ content, userModule, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, communityAuthor }),
       buildQuickRepliesHttp({ whatsapp: whatsapp.module, userModule }), buildCustomersHttp({ customers, userModule })]),
   });
   async function initialize(): Promise<void> {
@@ -277,9 +277,9 @@ type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;
 function combineModuleHttp(routers: readonly ModuleHttp[]): ModuleHttp {
   return {
     match: (request) => routers.some((router) => router.match(request)),
-    handle: async (request) => {
+    handle: async (request, options) => {
       const router = routers.find((candidate) => candidate.match(request));
-      return router ? router.handle(request) : new Response('Not found', { status: 404 });
+      return router ? router.handle(request, options) : new Response('Not found', { status: 404 });
     },
   };
 }

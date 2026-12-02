@@ -12,6 +12,8 @@ import { PERMISSION, hasPermission } from '@/modules/staff/shared/permissions.co
 import { toStaffRole } from '@/modules/staff/staffUsers.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
+import { applyCommunityRateLimits } from './communityRateLimit';
+
 const BEARER_PREFIX = 'Bearer ';
 const ADMIN_SCOPE = 'admin';
 export const CONTENT_BASE_PATH = '/v1/content';
@@ -52,6 +54,7 @@ export function buildContentHttp(params: {
   readonly userModule: UserModule;
   readonly tenantsService: TenantsService;
   readonly defaultTenantSlug: string;
+  readonly communityAuthor?: CommunityAuthorPort;
 }): ModuleFetchRouter {
   let defaultTenantId: string | undefined;
   const routes = createContentRoutes({
@@ -64,7 +67,7 @@ export function buildContentHttp(params: {
     },
   });
   return createModuleFetchRouter({
-    routes: routes,
+    routes: params.communityAuthor ? applyCommunityRateLimits({ routes, communityAuthor: params.communityAuthor }) : routes,
     basePath: CONTENT_BASE_PATH,
     authResolver: {
       resolve: async ({ headers }) => {

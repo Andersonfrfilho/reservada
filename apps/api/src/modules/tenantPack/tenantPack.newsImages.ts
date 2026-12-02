@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-const MARKDOWN_IMAGE_PATTERN = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
+// Optional quoted title (`"legenda"` or `'legenda'`) is the photo caption: it must survive the path swap.
+const MARKDOWN_IMAGE_PATTERN = /!\[([^\]]*)\]\(([^)\s]+)(\s+(?:"[^"]*"|'[^']*'))?\)/g;
 const EXTERNAL_SOURCE_PATTERN = /^(https?:)?\/\//;
 
 export type ResolveBodyImagesParams = {
@@ -39,5 +40,7 @@ async function resolveSources(params: ResolveBodyImagesParams): Promise<string[]
 export async function resolveBodyImages(params: ResolveBodyImagesParams): Promise<string> {
   const resolved = await resolveSources(params);
   let index = 0;
-  return params.body.replace(MARKDOWN_IMAGE_PATTERN, (_match, alt: string) => `![${alt}](${resolved[index++] ?? ''})`);
+  return params.body.replace(MARKDOWN_IMAGE_PATTERN, (_match, alt: string, _source: string, title: string | undefined) =>
+    `![${alt}](${resolved[index++] ?? ''}${title ?? ''})`,
+  );
 }

@@ -33,4 +33,11 @@ describe('news body images from the tenant pack', () => {
     await resolveBodyImages({ body: BODY, existingBody: '![a](https://site/img/1)', upload: async () => { uploads += 1; return 'https://site/novo'; } });
     expect(uploads).toBe(2);
   });
+  test('a caption (quoted title) keeps the image in the upload and survives the path swap', async () => {
+    const captioned = '![Na cidade](photos/a.webp "Antes da mudança")\n\n![No campo](photos/b.webp \'Depois\')';
+    expect(listBodyImagePaths(captioned)).toEqual(['photos/a.webp', 'photos/b.webp']);
+    let count = 0;
+    const body = await resolveBodyImages({ body: captioned, existingBody: undefined, upload: async () => `https://site/img/${++count}` });
+    expect(body).toBe('![Na cidade](https://site/img/1 "Antes da mudança")\n\n![No campo](https://site/img/2 \'Depois\')');
+  });
 });

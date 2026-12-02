@@ -92,9 +92,9 @@
 .showcase .news-progress::-webkit-progress-value { background: var(--adc-accent, var(--teal-dark)); border-radius: 0 3px 3px 0; transition: width 0.12s linear; }
 .showcase .news-progress::-moz-progress-bar { background: var(--adc-accent, var(--teal-dark)); border-radius: 0 3px 3px 0; }
 
-/* Space reserved for single figures (the SDK images carry no dimensions) */
-.showcase .news-prose > .adc-figure .adc-figure__button { aspect-ratio: 3 / 2; max-height: 80vh; overflow: hidden; background: var(--teal-tint); }
-.showcase .news-prose > .adc-figure img { width: 100%; height: 100%; object-fit: cover; }
+/* Single figures keep their own proportions (portrait photos are never cropped); galleries keep their 4/3 cells */
+.showcase .news-prose > .adc-figure .adc-figure__button { display: block; width: 100%; aspect-ratio: auto; background: none; }
+.showcase .news-prose > .adc-figure img { display: block; width: auto; max-width: 100%; height: auto; max-height: min(80vh, 56rem); margin-inline: auto; object-fit: contain; border-radius: 16px; }
 
 /* Scroll reveal: hidden only after JS marks the article ready */
 .showcase .news-article.is-reveal-ready [data-reveal="pending"] { opacity: 0; transform: translateY(14px); }

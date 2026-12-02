@@ -23,6 +23,9 @@ export const COMMUNITY_AUDIT_ORIGIN = 'panel';
 
 type RejectedWording = { readonly decisionTitle: string; readonly decisionText: string };
 
+// Repeated saves collapse into one notice per hour; a resubmission after a rejection in a later hour notifies again.
+const SUBMISSION_NOTICE_WINDOW_MILLISECONDS = 60 * 60_000;
+
 const REJECTED_WORDING = {
   rejectedPost: { decisionTitle: 'Seu post não foi publicado', decisionText: 'A equipe analisou a sua história e não pôde publicá-la desta vez.' },
   rejectedRevision: { decisionTitle: 'Sua edição não foi publicada', decisionText: 'A equipe analisou a sua edição e não pôde publicá-la; o post continua como estava.' },
@@ -98,7 +101,7 @@ export function buildCommunityContentHooks(dependencies: Dependencies): ContentH
         tenantId: event.companyId, category: STAFF_NOTIFICATION_CATEGORY.CONTENT, title: describeSubmission(event),
         message: isWaiting ? 'Abra a moderação para aprovar ou recusar.' : 'Veja o post na moderação do blog.',
         link: isWaiting ? PANEL_LINK.NEWS_PENDING_REVIEW : PANEL_LINK.NEWS_COMMUNITY,
-        dedupeKey: `content:submitted:${event.postId}:${event.kind}`,
+        dedupeKey: `content:submitted:${event.postId}:${event.kind}:${Math.floor(Date.now() / SUBMISSION_NOTICE_WINDOW_MILLISECONDS)}`,
       });
     },
     onCommunityPostReviewed: async (event) => {

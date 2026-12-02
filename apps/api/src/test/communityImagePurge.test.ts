@@ -101,13 +101,13 @@ describe('guest photo purge', () => {
     expect(await isStored(shared)).toBe(true);
   });
 
-  test('rejection by the team removes the photos', async () => {
+  test('a rejected post keeps its photos so the author can fix it and send it again', async () => {
     const guest = await newGuest();
     const photo = await oldPhoto(guest);
     const id = await createPost(guest, [photo]);
     await submitPost(guest, id);
     expect((await staffPost(`${id}/reject`, { note: 'Fora do tema.' })).status).toBe(200);
-    expect(await isStored(photo)).toBe(false);
+    expect(await isStored(photo)).toBe(true);
   });
 
   test('archiving by the team removes the photos', async () => {

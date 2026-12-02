@@ -43,6 +43,10 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
 - [ ] T1.8 Painel: grade unidades × dias (mês/semana) com pré-reserva (com contagem regressiva), confirmada, portal,
   bloqueio e feriado; celular em lista por dia. Aceite: e2e em 1366 e 375.
 
+- [ ] T1.9 Ofertas automáticas na cotação (`plan.md` §5 P1): `quoteStay` aplica a oferta sem código, mostra "de → por",
+  a pré-reserva grava a oferta usada, regra de soma com cupom por oferta. Aceite: testes por oferta; site/robô/painel iguais.
+- [ ] T1.10 Regra de feriado com piso 0% (`plan.md` §5 P3): `details.pricing.holiday.adjustment` percent ≥ 0. (`haiku`)
+
 ## Fase 2 — Asaas no SDK (M2)
 > 🤖 Modelo: `sonnet` · repositório `adatechnology-packages`, branch + changeset. ⛔ merge/publicação.
 

@@ -135,3 +135,14 @@ Já existe e só se usa: `web-chat-widget` (chat no site), `object-storage-provi
 
 Cerca de +45 h (contratos, READMEs, changesets e PRs) e uma fila de 13 PRs, um por vez, que dependem do seu ok.
 Ordem dos PRs pelo caminho crítico: S1 → S7 → S2+S3 → S4 → S5 → S6 → S12 → S9 → S8 → S10 → S11 → S13.
+
+## 5. Decisões de produto de 2026-12-02 (Anderson)
+
+Tomadas seguindo a prática das grandes plataformas (Booking, Airbnb, Decolar, gateways de pagamento):
+
+| # | Decisão | Onde entra |
+|---|---|---|
+| P1 | **Oferta automática entra na cotação.** O preço mostrado é o preço pago, com o desconto à vista ("de → por"); a pré-reserva grava qual oferta usou; somar com cupom digitado é regra de cada oferta. | Task nova antes da T3.2 |
+| P2 | **A forma de pagamento é escolhida por quem paga, no link do Asaas**, entre as formas que a regra permite (boleto só com entrada a N+ dias). Robô e site mandam o link; só o painel (balcão) tem seletor. | T3.2, T3.9 |
+| P3 | **Regra de feriado só aumenta o preço** (piso 0%). Desconto por data é oferta, não regra de feriado. | Ajuste do schema da T1.4 |
+| P4 | **Reserva confirmada tem preço congelado.** Mudar data, pacote ou grupo mostra o preço novo e a diferença e só grava com confirmação da equipe; a diferença vira cobrança complementar ou estorno. Antes de confirmar, recalcula livremente. | T3.4, T3.7 |

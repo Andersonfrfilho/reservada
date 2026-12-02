@@ -22,6 +22,7 @@ import { createCertificateVault } from '@/modules/company/certificateVault';
 import { buildCompanyRoutes } from '@/modules/company/company.routes';
 import { CompanyService } from '@/modules/company/company.service';
 import { GuestCommunityAuthor } from '@/modules/content/communityAuthor.adapter';
+import { memoizeAuthorPerRequest } from '@/modules/content/communityRequestAuthor';
 import { buildCommunityContentHooks } from '@/modules/content/communityHooks';
 import { CommunityImagePurgeService } from '@/modules/content/communityImagePurge.service';
 import { buildContentHttp, createReservadaContentModule } from '@/modules/content/contentModule';
@@ -174,7 +175,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const billingService = new ReservationBillingService(new CnpjLookupService(params.cnpjFetch ? { fetchFunction: params.cnpjFetch } : {}));
   const rescheduleService = new ReservationRescheduleService(database, reservationsService, params.now);
   const guestsService = new GuestsService(database, reservationsService, environment.GUEST_IDENTITY_PEPPER ?? '');
-  const communityAuthor = new GuestCommunityAuthor(database, guestsService, params.now);
+  const communityAuthor = memoizeAuthorPerRequest(new GuestCommunityAuthor(database, guestsService, params.now));
   guestsService.onAccountCreated = (account) => customersSync.linkQuietly({ tenantId: account.tenantId, phone: account.phone, name: account.name, email: account.email ?? undefined });
   const siteBookingsService = new SiteBookingsService(database, reservationsService, advanceOrdersService, menuItemsService, contactsRepository);
   const reservationClaimsService = new ReservationClaimsService(database, environment.PUBLIC_BASE_URL, environment.SITE_BASE_PATH);

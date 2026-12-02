@@ -97,6 +97,7 @@ export function buildCommunityContentHooks(dependencies: Dependencies): ContentH
         tenantId: event.companyId, category: STAFF_NOTIFICATION_CATEGORY.CONTENT, title: describeSubmission(event),
         message: isWaiting ? 'Abra a moderação para aprovar ou recusar.' : 'Veja o post na moderação do blog.',
         link: isWaiting ? PANEL_LINK.NEWS_PENDING_REVIEW : PANEL_LINK.NEWS_COMMUNITY,
+        dedupeKey: `content:submitted:${event.postId}:${event.kind}`,
       });
     },
     onCommunityPostReviewed: async (event) => {
@@ -108,7 +109,7 @@ export function buildCommunityContentHooks(dependencies: Dependencies): ContentH
     onPostReported: async (event: PostReportedEvent) => {
       await dependencies.notifyStaff({
         tenantId: event.companyId, category: STAFF_NOTIFICATION_CATEGORY.CONTENT, title: 'Nova denúncia em post de hóspede',
-        message: 'Abra a moderação do blog para analisar.', link: PANEL_LINK.NEWS_COMMUNITY, dedupeKey: `content:reported:${event.reportId}`,
+        message: 'Abra a moderação do blog para analisar.', link: PANEL_LINK.NEWS_COMMUNITY, dedupeKey: `content:reported:${event.postId}`,
       });
     },
   };

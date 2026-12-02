@@ -12,8 +12,7 @@ import { PERMISSION, hasPermission } from '@/modules/staff/shared/permissions.co
 import { toStaffRole } from '@/modules/staff/staffUsers.service';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 
-import { applyCommunityAudit } from './communityAudit';
-import { applyCommunityRateLimits } from './communityRateLimit';
+import { applyCommunityGuards } from './communityGuards';
 import { applyContentAdminAudit } from './contentAdminAudit';
 
 const BEARER_PREFIX = 'Bearer ';
@@ -81,10 +80,9 @@ export function buildContentHttp(params: {
     },
   });
   const adminAuditedRoutes = applyContentAdminAudit({ routes, database: params.database, loadSettings: (target) => loadSettingsOrThrow(params.content, target) });
-  const rateLimitedRoutes = params.communityAuthor ? applyCommunityRateLimits({ routes: adminAuditedRoutes, communityAuthor: params.communityAuthor }) : adminAuditedRoutes;
   const limitedRoutes = params.communityAuthor
-    ? applyCommunityAudit({ routes: rateLimitedRoutes, database: params.database, communityAuthor: params.communityAuthor, loadPost: (post) => params.content.useCases.getPost.execute(post) })
-    : rateLimitedRoutes;
+    ? applyCommunityGuards({ routes: adminAuditedRoutes, database: params.database, communityAuthor: params.communityAuthor, loadPost: (post) => params.content.useCases.getPost.execute(post) })
+    : adminAuditedRoutes;
   const staffRouter = createModuleFetchRouter({
     routes: limitedRoutes,
     basePath: CONTENT_BASE_PATH,

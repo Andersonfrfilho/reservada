@@ -93,6 +93,31 @@ describe('T3.3 staff bell', () => {
   });
 });
 
+describe('T3.3 staff bell dedupe', () => {
+  test('two reports on the same post leave one notice per staff member', async () => {
+    const guest = await newGuest();
+    const id = await submitPost(guest, 'Post denunciado duas vezes');
+    expect((await staffPost(`${id}/approve`)).status).toBe(200);
+    const before = (await bellOf('Nova denúncia em post de hóspede')).length;
+    for (const ip of ['hooks-dedupe-a', 'hooks-dedupe-b']) {
+      expect((await context.request({ method: 'POST', path: `/v1/content/public/posts/${id}/reports`, ip, body: { reason: 'Conteúdo impróprio' } })).status).toBe(202);
+    }
+    expect(await bellOf('Nova denúncia em post de hóspede')).toHaveLength(before + 1);
+  });
+
+  test('editing a published post twice notifies once for the revision kind', async () => {
+    const guest = await newGuest();
+    const id = await submitPost(guest, 'Post editado duas vezes');
+    expect((await staffPost(`${id}/approve`)).status).toBe(200);
+    const title = 'Edição de post aguardando aprovação';
+    const before = (await bellOf(title)).length;
+    for (const body of ['Primeira edição.', 'Segunda edição.']) {
+      expect((await context.request({ method: 'PATCH', path: `${POSTS_PATH}/${id}`, headers: { cookie: guest.cookie }, ip: `hooks-author-${counter}`, body: { body } })).status).toBe(200);
+    }
+    expect(await bellOf(title)).toHaveLength(before + 1);
+  });
+});
+
 describe('T3.3 guest e-mails and audit trail', () => {
   test('approval sends one e-mail to the author, with the post link, and records the audit event with origin panel', async () => {
     const guest = await newGuest();

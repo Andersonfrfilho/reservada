@@ -133,6 +133,12 @@ export function useIsTableBookingPublic(): boolean {
   return state.status === 'ready' && state.site.tableBooking?.isPublicEnabled !== false;
 }
 
+// The "Surpresa de boas-vindas" questions are asked unless the company turned them off.
+export function useIsWelcomeSurpriseEnabled(): boolean {
+  const state = useSite();
+  return state.status !== 'ready' || state.site.welcomeSurprise?.isEnabled !== false;
+}
+
 // Blocks the company filled in (restaurant details, values, stay and event hours); empty ones are not drawn.
 export function useSitePresentation(): SitePresentation {
   const state = useSite();

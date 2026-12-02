@@ -121,9 +121,12 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
         byAnswer: { skip: 'skip_notes' }, defaultNext: 'notes_length', fallback: texts.fallback,
       }),
       ...textLengthGuardNodes({
-        id: 'notes_length', contextKey: CONTEXT_KEY.NOTES, maximum: MAXIMUM_NOTES_LENGTH, text: texts.text_too_long, whenPassed: 'occasion', askAgain: 'notes',
+        id: 'notes_length', contextKey: CONTEXT_KEY.NOTES, maximum: MAXIMUM_NOTES_LENGTH, text: texts.text_too_long, whenPassed: 'welcome_check', askAgain: 'notes',
       }),
-      skip_notes: setContextNode({ id: 'skip_notes', values: { [CONTEXT_KEY.NOTES]: null }, next: 'occasion' }),
+      skip_notes: setContextNode({ id: 'skip_notes', values: { [CONTEXT_KEY.NOTES]: null }, next: 'welcome_check' }),
+      // A company that does not ask for the welcome surprise goes straight on, as if the guest had answered "Não".
+      welcome_check: actionNode({ id: 'welcome_check', kind: FLOW_ACTION.CHECK_WELCOME_SURPRISE, next: 'welcome_check_ok' }),
+      welcome_check_ok: checkNode({ id: 'welcome_check_ok', whenPassed: 'occasion', whenFailed: 'occasion_none' }),
       // One optional question at the end, for the welcome surprise; "Não" (or anything unrelated to the options) leaves it empty.
       occasion: choiceNode({
         id: 'occasion', question: texts.reservation_ask_occasion, contextKey: CONTEXT_KEY.OCCASION_KIND, fallback: texts.fallback,

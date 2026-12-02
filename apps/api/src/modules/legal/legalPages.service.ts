@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { CompanyService } from '@/modules/company/company.service';
 import { joinSitePath } from '@/modules/site/sitePath';
+import { isWelcomeSurpriseEnabled } from '@/modules/tenants/companySwitches';
 import type { ActorParams, Tenant, TenantsService } from '@/modules/tenants/tenants.service';
 import type { TranslationLookup } from '@/modules/translations/translations.service';
 import { DEFAULT_SITE_LOCALE, type SiteLocale } from '@/shared/i18n/siteLocales';
@@ -55,7 +56,7 @@ export class LegalPagesService {
     const translated = isCustom && locale !== DEFAULT_SITE_LOCALE ? translatedBodyOf({ lookup: params.translations, kind }) : undefined;
     const isFallback = isCustom && locale !== DEFAULT_SITE_LOCALE && translated === undefined;
     const bodyLocale: SiteLocale = isFallback ? DEFAULT_SITE_LOCALE : locale;
-    const template = isCustom ? (translated ?? custom.body) : legalTemplateOf(kind, locale);
+    const template = isCustom ? (translated ?? custom.body) : legalTemplateOf(kind, locale, { isWelcomeSurpriseEnabled: isWelcomeSurpriseEnabled(tenant.siteSettings) });
     const values = buildLegalValues({ displayName: tenant.name, profile, siteUrl: this.siteUrl(), locale: bodyLocale });
     const updatedOn = isCustom ? custom.updatedOn : LEGAL_TEMPLATE_UPDATED_ON;
     const text = legalTextOf(locale);

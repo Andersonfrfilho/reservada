@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, type ReactNode } from 'react';
 
+import { useIsWelcomeSurpriseEnabled } from '../../context/SiteContext';
 import { t } from '../../i18n/messages';
 import { addonNoticeMessage, describeSiteAddonPrice, groupAddons, isAddonApplicable, isAddonNoticeTooShort } from '../../lib/addons';
 import type { WelcomeDraft } from '../../lib/welcome';
@@ -22,9 +23,10 @@ type AddonFieldsProps = {
 // The company's optional extras for this booking: the ones offered whatever the occasion, plus those tied to the occasion chosen below.
 export function AddonFields({ idPrefix, welcome, onChange, category, packageId, checkIn }: AddonFieldsProps): ReactNode {
   const all = useAddons();
+  const isWelcomeSurpriseEnabled = useIsWelcomeSurpriseEnabled();
   const target = { category, packageId: packageId === '' ? null : packageId, occasionKind: welcome.occasionKind === '' ? null : welcome.occasionKind };
   const offered = all.filter((addon) => isAddonApplicable(addon, target));
-  const isOccasionHintShown = welcome.occasionKind === '' && all.some((addon) => addon.rules.occasionKinds.length > 0 && isAddonApplicable({ ...addon, rules: { ...addon.rules, occasionKinds: [] } }, target));
+  const isOccasionHintShown = isWelcomeSurpriseEnabled && welcome.occasionKind === '' && all.some((addon) => addon.rules.occasionKinds.length > 0 && isAddonApplicable({ ...addon, rules: { ...addon.rules, occasionKinds: [] } }, target));
   const offeredIds = offered.map((addon) => addon.id).join();
 
   useEffect(() => {

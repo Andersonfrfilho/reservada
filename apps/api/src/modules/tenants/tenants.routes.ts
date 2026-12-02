@@ -12,6 +12,7 @@ import { buildAmbientAudioUrl } from '@/modules/media/ambientAudio';
 import { buildBrandUrls } from '@/modules/media/brand.service';
 import type { SitePhotosService } from '@/modules/media/sitePhotos.service';
 import { isPublicTableBookingEnabled } from '@/modules/reservations/tableBookingHours';
+import { isWelcomeSurpriseEnabled } from './companySwitches';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 import { DEFAULT_SEASON_NOTICE_DAYS } from '@/shared/booking/seasonHighlights';
@@ -212,6 +213,7 @@ function publicPresentation(params: { readonly settings: SiteSettings; readonly 
     ambientSound: buildPublicAmbientSound({ settings: settings.ambientSound ?? ambientSoundSchema.parse({}), slug }),
     menuNotice: settings.menuNotice?.isEnabled === true ? settings.menuNotice : menuNoticeSchema.parse({}),
     tableBooking: { slots: settings.tableBooking?.slots ?? [], isPublicEnabled: isPublicTableBookingEnabled(settings) },
+    welcomeSurprise: { isEnabled: isWelcomeSurpriseEnabled(settings) },
     assistant: { name: settings.assistant?.name.trim() ?? '', isFabPeekEnabled: settings.assistant?.isFabPeekEnabled ?? true },
   };
 }

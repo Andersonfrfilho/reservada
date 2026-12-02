@@ -3,6 +3,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 
 import { listAddons } from '@/api/addonsApi';
 import { listPackages } from '@/api/catalogApi';
+import { fetchCompanySwitches } from '@/api/companySwitchesApi';
 import { loadPackageRules } from '@/api/packageRulesApi';
 import { errorMessage } from '@/api/http';
 import { createReservation, replaceCompanions, updateReservation } from '@/api/reservationsApi';
@@ -49,6 +50,7 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
   const packages = useResource(listPackages, []);
   const rules = useResource(loadPackageRules, []);
   const addons = useResource(listAddons, []);
+  const switches = useResource(fetchCompanySwitches, []);
   const detail = useResource(async () => (reservation ? getReservation(reservation.id) : undefined), [reservation?.id]);
   const [values, setValues] = useState<FormValues>({
     kind: (reservation?.kind === 'restaurant' ? 'lodging' : reservation?.kind) ?? 'lodging', packageId: reservation?.packageId ?? null, guestName: reservation?.guestName ?? '',
@@ -158,7 +160,7 @@ export function ReservationForm({ reservation, onClose, onSaved }: ReservationFo
           <div className="is-wide"><PartyFields party={party} errors={partyErrors} onChange={(next) => { setParty(next); setPartyErrors({}); }} /></div>
           {automaticPricing ? <div className="is-wide"><ProfileChoice pricing={automaticPricing} adults={party.adults} children={party.children} hasPet={hasPet} onPetChange={setTypedPet} /></div> : null}
           <div className="is-wide"><CompanionsAccordion rows={rows} months={party.months} checkIn={values.checkIn} errors={rowErrors} isCompany={isCompany} onChange={(next) => { setTypedRows(next); setRowErrors({}); }} /></div>
-          <div className="is-wide"><WelcomeSection welcome={effectiveWelcome} errors={welcomeErrors} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} /></div>
+          {switches.data?.isWelcomeSurpriseEnabled === false ? null : <div className="is-wide"><WelcomeSection welcome={effectiveWelcome} errors={welcomeErrors} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} /></div>}
           <div className="is-wide"><AddonsSection addons={addons.data ?? []} welcome={effectiveWelcome} kind={values.kind} packageId={values.packageId} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} /></div>
           <div className="is-wide">
             <Field label="Observações">

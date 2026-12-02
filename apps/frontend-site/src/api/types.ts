@@ -91,6 +91,8 @@ export type SitePresentation = {
   readonly ambientSound?: { readonly isEnabled: boolean; readonly isAnimated?: boolean; readonly isBirdsEnabled?: boolean; readonly startsAutomatically?: boolean; readonly audioUrl?: string | null };
   readonly menuNotice?: SiteMenuNotice;
   readonly tableBooking?: SiteTableBooking;
+  // `isEnabled` false hides the "Surpresa de boas-vindas" section everywhere; absent means on.
+  readonly welcomeSurprise?: { readonly isEnabled: boolean };
 };
 
 export type BusinessInterval = { readonly opensAt: string; readonly closesAt: string };

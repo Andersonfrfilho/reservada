@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { OCCASION_KIND, OCCASION_KINDS, MAXIMUM_LOVES_NOTE, MAXIMUM_OCCASION_NOTE, type WelcomeDraft, type WelcomeErrors } from '../../lib/welcome';
+import { useIsWelcomeSurpriseEnabled } from '../../context/SiteContext';
 import { t } from '../../i18n/messages';
 import { parseIso, toIso } from '../stayDates';
 import { BirthDateInput } from './BirthDateInput';
@@ -28,6 +29,7 @@ function noteLabelOf(kind: WelcomeDraft['occasionKind']): string {
 
 // "Surpresa de boas-vindas": all optional, one collapsed section; the purpose of every answer is written next to it.
 export function WelcomeFields({ idPrefix, welcome, errors, onChange }: WelcomeFieldsProps): ReactNode {
+  const isEnabled = useIsWelcomeSurpriseEnabled();
   const [isOpen, setIsOpen] = useState(false);
   const isFilled = welcome.bookerGender !== '' || welcome.bookerBirthDate !== '' || welcome.occasionKind !== '' || welcome.lovesNote.trim() !== '';
   const hasError = Object.keys(errors).length > 0;
@@ -35,6 +37,7 @@ export function WelcomeFields({ idPrefix, welcome, errors, onChange }: WelcomeFi
   const isOccasionOpen = isOpen || hasError;
   const asksNote = welcome.occasionKind === OCCASION_KIND.BIRTHDAY || welcome.occasionKind === OCCASION_KIND.OTHER;
   const asksDate = welcome.occasionKind !== '' && welcome.occasionKind !== OCCASION_KIND.HONEYMOON;
+  if (!isEnabled) return null;
   return (
     <section className={`welcome-fields accordion-item${isOccasionOpen ? ' is-open' : ''}${hasError ? ' has-error' : ''}`} aria-labelledby={`${idPrefix}WelcomeTitle`}>
       <h4 className="accordion-heading">

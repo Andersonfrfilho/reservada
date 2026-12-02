@@ -207,6 +207,14 @@ const TEMPLATES: Readonly<Record<SiteLocale, LegalTemplateSet>> = {
   'zh-CN': LEGAL_TEMPLATES_ZH,
 };
 
-export function legalTemplateOf(kind: LegalPageKind, locale: SiteLocale = 'pt-BR'): string {
-  return TEMPLATES[locale][kind];
+// The two privacy bullets about the welcome surprise (what is collected, and why), in every locale; they go away when the company does not ask for it.
+const WELCOME_SURPRISE_BULLET_PREFIXES = [
+  '- **Surpresa de boas-vindas', '- **Preparar a surpresa', '- **Welcome surprise', '- **Preparing the welcome surprise',
+  '- **Sorpresa de bienvenida', '- **Preparar la sorpresa', '- **欢迎惊喜与优惠', '- **准备欢迎惊喜',
+] as const;
+
+export function legalTemplateOf(kind: LegalPageKind, locale: SiteLocale = 'pt-BR', options: { readonly isWelcomeSurpriseEnabled?: boolean } = {}): string {
+  const template = TEMPLATES[locale][kind];
+  if (options.isWelcomeSurpriseEnabled !== false) return template;
+  return template.split('\n').filter((line) => !WELCOME_SURPRISE_BULLET_PREFIXES.some((prefix) => line.startsWith(prefix))).join('\n');
 }

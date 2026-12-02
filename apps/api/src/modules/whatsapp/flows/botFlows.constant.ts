@@ -56,6 +56,7 @@ export const FLOW_ACTION = {
   RESOLVE_CHILDREN: 'resolve_children',
   CHECK_BABIES: 'check_babies',
   CHECK_ADDONS: 'check_addons',
+  CHECK_WELCOME_SURPRISE: 'check_welcome_surprise',
   SET_ADDON: 'set_addon',
   SET_CRIBS: 'set_cribs',
   SETTLE_PARTY: 'settle_party',

@@ -24,6 +24,7 @@ import { reservationRequestInputSchema } from './actionInputs';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, PARTY_CONTEXT } from './botFlows.constant';
 import { isOccasionKind, type OccasionKind } from '@/shared/booking/welcome';
 import { OCCASION_KINDS_WITHOUT_NOTE } from '@/shared/booking/welcomeOptions';
+import { isWelcomeSurpriseEnabled } from '@/modules/tenants/companySwitches';
 import { botRowLabel } from '@/modules/bot/shared/botLabels.constant';
 import { botBookingTranslate } from '@/modules/bot/shared/botSummaryText';
 import { currentBotLocale } from '@/modules/bot/shared/botLocale';
@@ -186,7 +187,7 @@ export function createReservationProviders(services: BotFlowServices): ChoicePro
 }
 
 export function createReservationActions(services: BotFlowServices): FlowActions {
-  const { packagesService, contactsRepository, reservationsService, reservationClaimsService, database, botTexts } = services;
+  const { packagesService, contactsRepository, reservationsService, reservationClaimsService, database, botTexts, tenantsService } = services;
   const contactName = (params: { readonly tenantId: string; readonly phone: string }) =>
     contactsRepository.findName({ executor: database, ...params });
   return {
@@ -286,6 +287,10 @@ export function createReservationActions(services: BotFlowServices): FlowActions
     [FLOW_ACTION.USE_PROFILE_NAME]: async ({ session }) => {
       const name = await contactName({ tenantId: session.companyId, phone: session.whatsappNumber });
       return { context: name ? passedCheck({ [CONTEXT_KEY.GUEST_NAME]: name }) : { [CONTEXT_KEY.CHECK_PASSED]: false } };
+    },
+    [FLOW_ACTION.CHECK_WELCOME_SURPRISE]: async ({ session }) => {
+      const settings = await tenantsService.getSiteSettings(session.companyId);
+      return { context: { [CONTEXT_KEY.CHECK_PASSED]: isWelcomeSurpriseEnabled(settings) } };
     },
     [FLOW_ACTION.CHECK_ADDONS]: async ({ session, context }) => {
       const addons = await offerableAddons({ services, tenantId: session.companyId, context });

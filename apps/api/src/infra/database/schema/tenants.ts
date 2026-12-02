@@ -188,6 +188,10 @@ export type SiteSettings = {
   readonly legalPages?: LegalPageOverrides | undefined;
   readonly menuNotice?: MenuNotice | undefined;
   readonly tableBooking?: TableBookingSettings | undefined;
+  // `isEnabled` false (default true): no "Surpresa de boas-vindas" questions on the site, the robot, the guest area or the panel form.
+  readonly welcomeSurprise?: { readonly isEnabled?: boolean | undefined } | undefined;
+  // Messages the platform sends to the guest by itself; each flag is on unless the company turned it off.
+  readonly guestNotifications?: { readonly isSiteRequestWhatsAppEnabled?: boolean | undefined } | undefined;
   // How a guest proves a new phone: whatsapp-inbound (default, free), whatsapp-template or sms (off until configured).
   readonly phoneVerificationMethod?: string | undefined;
   // optional (default): the account card asks for e-mail and phone, nothing is blocked; required: actions that change data wait for both.

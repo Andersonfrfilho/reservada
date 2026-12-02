@@ -61,6 +61,7 @@ export const AUDIT_ACTION = {
   COMPANY_GUEST_ACTIVATION_CHANGED: 'company.guest_activation_changed',
   COMPANY_PHONE_VERIFICATION_CHANGED: 'company.phone_verification_changed',
   COMPANY_BIRTHDAY_SUGGESTIONS_CHANGED: 'company.birthday_suggestions_changed',
+  COMPANY_SWITCHES_CHANGED: 'company.switches_changed',
   SUGGESTION_RULE_CHANGED: 'suggestion_rule.changed',
   STAY_RULE_CHANGED: 'stay_rule.changed',
   GUEST_OFFERS_CONSENT_CHANGED: 'guest_account.offers_consent_changed',

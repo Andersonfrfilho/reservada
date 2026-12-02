@@ -4,6 +4,8 @@ import { createRateLimiter } from '@/infra/http/rateLimiter';
 import { replaceCompanionsSchema } from '@/modules/reservations/reservationCompanion.types';
 import { guestWelcomeUpdateSchema } from '@/modules/reservations/reservationWelcome.schema';
 import type { ReservationCompanionsService } from '@/modules/reservations/reservationCompanions.service';
+import { pickWelcomeAnswers } from '@/modules/reservations/welcomeSurprise';
+import { isWelcomeSurpriseEnabled } from '@/modules/tenants/companySwitches';
 import type { TenantsService } from '@/modules/tenants/tenants.service';
 import { readLocalClock } from '@/shared/time/dates';
 
@@ -68,8 +70,11 @@ export function buildGuestCompanionsRoutes(dependencies: GuestCompanionsRoutesDe
         saveLimiter.consume(`${context.ip}:${principal.guestId}`);
         const tenant = await tenantsService.findById(principal.tenantId);
         const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
+        const reservationCode = context.params['code'] ?? '';
+        const welcome = isWelcomeSurpriseEnabled(tenant.siteSettings) ? context.body
+          : { ...context.body, ...pickWelcomeAnswers(await companionsService.getWelcomeForGuest({ tenantId: principal.tenantId, guestAccountId: principal.guestId, reservationCode })) };
         return { data: await companionsService.replaceWelcomeForGuest({
-          tenantId: principal.tenantId, guestAccountId: principal.guestId, reservationCode: context.params['code'] ?? '', today, welcome: context.body, ip: context.ip,
+          tenantId: principal.tenantId, guestAccountId: principal.guestId, reservationCode, today, welcome, ip: context.ip,
         }) };
       },
     }),

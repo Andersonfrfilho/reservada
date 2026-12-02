@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { CommunityAuthorPort, ContentHooks, ContentImageStoragePort } from '@adatechnology/content-contracts';
+import type { CommunityAuthorPort, ContentHooks, ContentSettings, ContentImageStoragePort } from '@adatechnology/content-contracts';
 import { createContentModule, createContentRoutes, type ContentModule } from '@adatechnology/content-module';
 import { createModuleFetchRouter, type ModuleFetchRouter } from '@adatechnology/module-http/fetch';
 import type { UserModule } from '@adatechnology/user-module';
@@ -14,6 +14,7 @@ import type { TenantsService } from '@/modules/tenants/tenants.service';
 
 import { applyCommunityAudit } from './communityAudit';
 import { applyCommunityRateLimits } from './communityRateLimit';
+import { applyContentAdminAudit } from './contentAdminAudit';
 
 const BEARER_PREFIX = 'Bearer ';
 const ADMIN_SCOPE = 'admin';
@@ -54,6 +55,12 @@ export function createReservadaContentModule(params: { readonly database: Databa
   });
 }
 
+async function loadSettingsOrThrow(content: ContentModule, target: { readonly companyId: string }): Promise<ContentSettings> {
+  const settings = await content.useCases.getContentSettings?.execute(target);
+  if (!settings) throw new Error('content settings are not available without the community author port');
+  return settings;
+}
+
 // /v1/content/posts* only for staff with content:manage (owner and manager); /v1/content/public/* is the news of the default tenant.
 export function buildContentHttp(params: {
   readonly content: ContentModule;
@@ -73,7 +80,8 @@ export function buildContentHttp(params: {
       },
     },
   });
-  const rateLimitedRoutes = params.communityAuthor ? applyCommunityRateLimits({ routes, communityAuthor: params.communityAuthor }) : routes;
+  const adminAuditedRoutes = applyContentAdminAudit({ routes, database: params.database, loadSettings: (target) => loadSettingsOrThrow(params.content, target) });
+  const rateLimitedRoutes = params.communityAuthor ? applyCommunityRateLimits({ routes: adminAuditedRoutes, communityAuthor: params.communityAuthor }) : adminAuditedRoutes;
   const limitedRoutes = params.communityAuthor
     ? applyCommunityAudit({ routes: rateLimitedRoutes, database: params.database, communityAuthor: params.communityAuthor, loadPost: (post) => params.content.useCases.getPost.execute(post) })
     : rateLimitedRoutes;

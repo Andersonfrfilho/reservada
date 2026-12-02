@@ -8,7 +8,7 @@ import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
 import {
-  COMMUNITY_GUEST_AUDITED_OPERATIONS, COMMUNITY_GUEST_AUDIT_ACTION, COMMUNITY_GUEST_AUDIT_ORIGIN, COMMUNITY_GUEST_AUDIT_TARGET_KIND, type CommunityGuestAuditAction,
+  COMMUNITY_GUEST_AUDITED_OPERATIONS, COMMUNITY_GUEST_AUDIT_ACTION, COMMUNITY_GUEST_AUDIT_ORIGIN, COMMUNITY_GUEST_AUDIT_TARGET_KIND, COMMUNITY_TERMS_VERSION, type CommunityGuestAuditAction,
 } from './communityAudit.constant';
 
 const logger = createLogger('content-community-audit');
@@ -54,6 +54,7 @@ async function recordGuestAudit(params: RecordParams): Promise<void> {
     metadata: {
       origin: COMMUNITY_GUEST_AUDIT_ORIGIN, statusBefore: params.before?.status ?? null, statusAfter: params.after?.status ?? null,
       isRevisionPending: params.after?.isRevisionPending ?? false,
+      ...(params.action === COMMUNITY_GUEST_AUDIT_ACTION.SUBMITTED ? { termsVersion: COMMUNITY_TERMS_VERSION } : {}),
     },
   });
 }

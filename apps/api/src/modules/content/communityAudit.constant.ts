@@ -3,6 +3,9 @@
 export const COMMUNITY_GUEST_AUDIT_ORIGIN = 'guest';
 export const COMMUNITY_GUEST_AUDIT_TARGET_KIND = 'content_post';
 
+// Bump when the terms text the guest accepts at submission changes (v2: story and photos are public on the site).
+export const COMMUNITY_TERMS_VERSION = '2';
+
 export const COMMUNITY_GUEST_AUDIT_ACTION = {
   CREATED: 'content.community.created',
   UPDATED: 'content.community.updated',

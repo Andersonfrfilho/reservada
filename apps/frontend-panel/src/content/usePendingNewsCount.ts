@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react';
 
 import { NOTIFICATION_CREATED_BROWSER_EVENT } from '@/notification/NotificationCenter';
 
-import { contentAdminApi } from './contentApi';
+import { contentAdminApi, NEWS_MODERATION_CHANGED_BROWSER_EVENT } from './contentApi';
 
 type Params = { readonly isEnabled: boolean; readonly pathname: string };
 
-// Posts waiting for moderation: refreshed on navigation and whenever the bell receives a new notice.
+// Posts waiting for moderation: refreshed on navigation, on a new bell notice and after any moderation action.
 export function usePendingNewsCount({ isEnabled, pathname }: Params): number {
   const [count, setCount] = useState(0);
   const [reloadKey, setReloadKey] = useState(0);
@@ -16,7 +16,11 @@ export function usePendingNewsCount({ isEnabled, pathname }: Params): number {
     if (!isEnabled) return undefined;
     const reload = (): void => setReloadKey((current) => current + 1);
     window.addEventListener(NOTIFICATION_CREATED_BROWSER_EVENT, reload);
-    return () => window.removeEventListener(NOTIFICATION_CREATED_BROWSER_EVENT, reload);
+    window.addEventListener(NEWS_MODERATION_CHANGED_BROWSER_EVENT, reload);
+    return () => {
+      window.removeEventListener(NOTIFICATION_CREATED_BROWSER_EVENT, reload);
+      window.removeEventListener(NEWS_MODERATION_CHANGED_BROWSER_EVENT, reload);
+    };
   }, [isEnabled]);
 
   useEffect(() => {

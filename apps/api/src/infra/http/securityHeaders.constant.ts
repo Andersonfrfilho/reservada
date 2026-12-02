@@ -25,7 +25,7 @@ export const PANEL_CONTENT_SECURITY_POLICY = [
 
 export const SITE_CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  `img-src 'self' data: ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES}`,
+  `img-src 'self' data: blob: ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES}`,
   "style-src 'self' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   `script-src 'self' ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES}`,

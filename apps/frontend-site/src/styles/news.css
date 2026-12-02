@@ -142,3 +142,8 @@
   .showcase .news-article.is-reveal-ready [data-reveal] .adc-figure,
   .showcase .news-article.is-reveal-ready [data-reveal] figcaption { opacity: 1 !important; transform: none !important; }
 }
+
+/* Narrow screens put the title above the lower gradient: the scrim covers the whole photo there. */
+@media (max-width: 900px) {
+  .showcase .news-masthead--overlay .news-hero::after { background: linear-gradient(to top, rgba(8, 40, 40, 0.92) 0%, rgba(8, 40, 40, 0.78) 50%, rgba(8, 40, 40, 0.58) 100%); }
+}

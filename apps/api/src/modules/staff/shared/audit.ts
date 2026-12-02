@@ -48,6 +48,7 @@ export const AUDIT_ACTION = {
   COMPANY_PROFILE_CHANGED: 'company.profile_changed',
   COMPANY_THEME_CHANGED: 'company.theme_changed',
   COMPANY_RESERVATION_RULES_CHANGED: 'company.reservation_rules_changed',
+  COMPANY_BOOKING_RULES_CHANGED: 'company.booking_rules_changed',
   COMPANY_REVIEW_LINK_CHANGED: 'company.review_link_changed',
   COMPANY_CERTIFICATE_UPLOADED: 'company.certificate_uploaded',
   COMPANY_CERTIFICATE_REMOVED: 'company.certificate_removed',

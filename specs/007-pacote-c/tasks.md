@@ -21,7 +21,7 @@ Task de tela fecha também com o `feature-review.md` (1366 e 375, controles da c
   teste: pré-reserva bloqueia a data; `expired` libera; 20 pré-reservas simultâneas → 1 sucesso e 19 × 409.
 - [ ] T1.2 Timers da reserva sobre o S1 (`job-queue` do SDK, `plan.md` §4): `expire_hold`, `charge_balance`,
   `remind_balance`, `post_sale`, `issue_invoice`, `channel_push`. Aceite: cancelar a reserva cancela os pendentes.
-- [ ] T1.3 Regras de pagamento por empresa (prazo por canal, % do sinal, vencimento do saldo, boleto mínimo, caução,
+- [x] T1.3 Regras de pagamento por empresa (prazo por canal, % do sinal, vencimento do saldo, boleto mínimo, caução,
   faixas de cancelamento) em `tenants.settings` validado por zod + tela no painel. Aceite: teste do schema; tela
   salva e recarrega.
 - [ ] T1.4 Feriados: municipais por empresa (tabela) + nacionais do `shared/time/holidays`; regra de preço de

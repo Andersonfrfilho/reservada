@@ -58,3 +58,11 @@ button.swatch:hover { transform: scale(1.08); }
 .night-preview-button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--night-primary); color: var(--night-on-primary); font-weight: 700; }
 .night-preview-tag { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--night-accent); color: var(--night-ink); font-weight: 600; font-size: 0.88rem; }
 .theme-problems { display: grid; gap: 4px; margin: 12px 0 0; padding-left: 20px; color: var(--red, #b3261e); font-weight: 600; }
+
+.bands-editor { margin: 16px 0 0; padding: 0; border: 0; min-width: 0; }
+.bands-editor legend { padding: 0; margin-bottom: 4px; font-size: 1.05rem; font-weight: 700; color: var(--teal-deep); }
+.bands-editor .hint { margin-bottom: 12px; color: var(--ink-soft); }
+.bands-list { display: grid; gap: 12px; margin: 0 0 12px; padding: 0; list-style: none; }
+.band-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 8px 16px; align-items: end; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; }
+.band-row .band-error { grid-column: 1 / -1; }
+@media (max-width: 640px) { .band-row { grid-template-columns: 1fr; } .band-row .btn { justify-self: start; } }

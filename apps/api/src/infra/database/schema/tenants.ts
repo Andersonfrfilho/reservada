@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { integer, jsonb, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 
+import type { StoredBookingRules } from '@/shared/booking/bookingRules.schema';
+
 export type BusinessHoursEntry = {
   readonly weekday: number;
   readonly opensAt: string;
@@ -200,6 +202,8 @@ export type SiteSettings = {
   readonly guestActivation?: 'optional' | 'required' | undefined;
   // Staff-only suggestion per star sign (key = ZodiacSign); a missing sign uses the default text.
   readonly birthdaySuggestions?: Readonly<Record<string, string>> | undefined;
+  // Payment and booking rules of the paid pre-reservation; read through resolveBookingRules, which fills what is missing with the defaults.
+  readonly bookingRules?: StoredBookingRules | undefined;
 };
 
 export const tenants = pgTable('tenants', {

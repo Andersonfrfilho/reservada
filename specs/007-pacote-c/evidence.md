@@ -28,3 +28,26 @@ Banco dos testes desta árvore: `reservada_test_pacote_c` (o `reservada_test` é
 - Resposta sugerida ao hóspede (`suggestReply`): sem texto próprio para pré-reserva/expirada ainda; usa `pending`/`cancelled` (T1.7 traz os textos).
 - Listas de "reserva ativa" (painel, guest, bot "minha reserva", dashboard, troca de telefone) passam a incluir `awaiting_payment`.
   Não mudei fluxos de criação nem as regras de troca de data/acompanhantes do hóspede (T1.6).
+
+## T1.3 — Regras de reserva e pagamento por empresa
+
+- Onde moram: `tenants.site_settings.bookingRules` (jsonb, mesmo padrão das chaves da empresa; sem migration). Schema zod, padrões e limites em
+  `apps/api/src/shared/booking/bookingRules.schema.ts` / `bookingRules.constant.ts`. Leitura para as outras tarefas:
+  `resolveBookingRules(stored?: StoredBookingRules): BookingRules` (pura; valor ausente ou inválido volta aos padrões).
+- API: `GET/PUT /v1/company/booking-rules` (`modules/company/bookingRules.routes.ts`), permissão `company:manage` (só dono, como as demais chaves da empresa),
+  empresa sempre a do token. 400 lista todos os campos inválidos. Documentada no OpenAPI pelo registro de rotas (teste "every route is in the OpenAPI document" verde).
+  Auditoria `company.booking_rules_changed` com `before`/`after` (novo `describeChange` em `TenantsService.mutateSiteSettings`).
+- Painel: aba "Pagamento" em Empresa (`pages/company/BookingRulesSection.tsx`, `CancellationBandsEditor.tsx`, `bookingRulesDraft.ts`); Stepper, SelectMenu e Toggle da casa.
+- Testes: `bookingRules.test.ts` (6) e `bookingRulesRoutes.test.ts` (5). O painel não tem suíte de componentes nem Playwright: verificado no navegador real (abaixo).
+- Suíte da API: 1506 pass, 6 fail em 1512 (907 s, máquina com carga 15): os 6 são timeouts de `beforeAll` (30 s) em `botDateText`, `welcomeSurpriseOff`
+  e `botLinksAndLocation`; reexecutados sozinhos: 0 falha (46 pass nos 5 arquivos). `bun run typecheck` verde nos três apps.
+- Navegador (API 4166 + Vite 5166 desta árvore, banco `reservada_test_pacote_c`, encerrados): aba carrega os valores salvos; faixa repetida mostra o erro no campo; salvar mostra aviso;
+  recarregar mantém; 375 px sem rolagem horizontal, botões ≥ 47 px; sem `select`/`input[type=number]` nativos. Captura: `/tmp/claude-1000/-home-miyazaki-Documents-personal-reservada/bb9f0fc1-ed10-46eb-80aa-0f16cd8fc6dc/scratchpad/booking-rules-375.jpg`.
+  A janela do Chrome não redimensionou para 1366 (ficou 375/2048): 2048 sem overflow.
+
+### Decisões fora do plano
+
+- Permissão `company:manage` (dono) em vez de dono/gerente: é o RBAC das chaves da empresa e o dinheiro é do dono; GET também exige.
+- Prazo da pré-reserva é editado em horas no painel (Stepper de 1 em 1); o valor guardado segue em minutos (mínimo 15). Minutos quebrados são arredondados ao salvar pelo painel.
+- Abaixo da última faixa de cancelamento nada é devolvido; não se exige faixa com 0 dias.
+- Gancho do sinal por pacote: apenas comentário em `BOOKING_RULES_DEFAULTS.depositPercent`.

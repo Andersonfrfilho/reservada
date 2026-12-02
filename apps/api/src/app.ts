@@ -35,6 +35,7 @@ import { CertificateExpiryCheck } from '@/modules/company/certificateExpiry.serv
 import { CertificateService } from '@/modules/company/certificate.service';
 import { createCertificateVault } from '@/modules/company/certificateVault';
 import { buildCompanyRoutes } from '@/modules/company/company.routes';
+import { buildBookingRulesRoutes } from '@/modules/company/bookingRules.routes';
 import { buildCompanySwitchesRoutes } from '@/modules/company/companySwitches.routes';
 import { CompanyService } from '@/modules/company/company.service';
 import { toPublicCompanyContact } from '@/modules/company/publicCompanyContact';
@@ -431,6 +432,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildTenantsRoutes({ hasPublishedPosts, tenantsService, packagesService, sitePhotosService, translations: translationsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL, sentryBrowserDsn: environment.SENTRY_BROWSER_DSN }),
     ...buildCompanyRoutes({ companyService, certificateService }),
     ...buildCompanySwitchesRoutes({ tenantsService }),
+    ...buildBookingRulesRoutes({ tenantsService }),
     ...buildMediaRoutes({ tenantsService, mediaStore }),
     ...buildPhotosRoutes({ sitePhotosService }),
     ...buildAmbientAudioRoutes({ ambientAudioService: new AmbientAudioService(tenantsService, mediaStore) }),

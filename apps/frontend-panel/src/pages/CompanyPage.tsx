@@ -14,6 +14,7 @@ import '@/styles/bot.css';
 import '@/styles/company.css';
 import '@/styles/settings.css';
 
+import { BookingRulesSection } from './company/BookingRulesSection';
 import { BrandSection } from './company/BrandSection';
 import { BusinessHoursSection } from './company/BusinessHoursSection';
 import { CertificateSection } from './company/CertificateSection';
@@ -27,7 +28,7 @@ import { PhoneVerificationSection } from './company/PhoneVerificationSection';
 import { ReviewLinkSection } from './company/ReviewLinkSection';
 import { useCompanyProfileForm } from './company/useCompanyProfileForm';
 
-type TabId = 'identificacao' | 'contato' | 'marca' | 'horario' | 'reservas' | 'certificado';
+type TabId = 'identificacao' | 'contato' | 'marca' | 'horario' | 'reservas' | 'pagamento' | 'certificado';
 type CompanyTab = { readonly id: TabId; readonly label: string; readonly isOwnerOnly: boolean };
 
 // The hours tab is open to managers too (the hours API allows them); everything else is the owner's, and the API says so per route.
@@ -37,6 +38,7 @@ const TABS: readonly CompanyTab[] = [
   { id: 'marca', label: 'Marca', isOwnerOnly: true },
   { id: 'horario', label: 'Horário', isOwnerOnly: false },
   { id: 'reservas', label: 'Reservas', isOwnerOnly: true },
+  { id: 'pagamento', label: 'Pagamento', isOwnerOnly: true },
   { id: 'certificado', label: 'Certificado', isOwnerOnly: true },
 ];
 
@@ -106,6 +108,7 @@ export function CompanyPage(): ReactNode {
         {isOwner && activeId === 'reservas' ? <GuestActivationSection /> : null}
         {isOwner && activeId === 'reservas' ? <PhoneVerificationSection /> : null}
         {isOwner && activeId === 'reservas' ? <BirthdaySuggestionsSection /> : null}
+        {isOwner && activeId === 'pagamento' ? <BookingRulesSection /> : null}
         {isOwner && activeId === 'certificado' ? <CertificateSection /> : null}
       </div>
       {resource.data && isProfileTab ? (

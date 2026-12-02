@@ -74,6 +74,18 @@ export class ActiveHoldsLimitReachedError extends DomainError {
   }
 }
 
+export class HoldTimerNotLiveError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.HOLD_TIMER_NOT_LIVE, message: 'Não foi possível agendar o prazo da pré-reserva. Tente novamente.', status: 500 });
+  }
+}
+
+export class ReservationChangedMeanwhileError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.RESERVATION_CHANGED_MEANWHILE, message: 'A reserva foi alterada enquanto você a revisava. Abra de novo e repita a ação.', status: 409 });
+  }
+}
+
 export class TenantHolidayDuplicateError extends DomainError {
   constructor() {
     super({ code: ERROR_CODES.TENANT_HOLIDAY_DUPLICATE, message: 'Já existe um feriado cadastrado nesta data', status: 409 });

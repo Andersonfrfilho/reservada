@@ -47,8 +47,15 @@ function couponLockKey(tenantId: string): SQL {
 
 // Check-then-redeem must not interleave for one company, or two simultaneous requests of one person both pass.
 // In process the calls queue up (one database connection held at a time); across processes a transaction-scoped advisory lock serializes them.
-export async function withCouponLock<TResult>(params: { readonly database: Database; readonly tenantId: string; readonly work: () => Promise<TResult> }): Promise<TResult> {
+// With `transaction` (the caller's open transaction) the lock is taken on that same connection and lives until it ends: no second connection, no queue.
+export async function withCouponLock<TResult>(params: {
+  readonly database: Database; readonly tenantId: string; readonly work: () => Promise<TResult>; readonly transaction?: DatabaseExecutor | undefined;
+}): Promise<TResult> {
   const { tenantId } = params;
+  if (params.transaction) {
+    await params.transaction.execute(sql`SELECT pg_advisory_xact_lock(${couponLockKey(tenantId)})`);
+    return params.work();
+  }
   const previous = queues.get(tenantId) ?? Promise.resolve();
   const locked = (): Promise<TResult> => params.database.transaction(async (transaction) => {
     await transaction.execute(sql`SELECT pg_advisory_xact_lock(${couponLockKey(tenantId)})`);

@@ -1,14 +1,18 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, eq, gt, inArray, lte, or, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
 
 import type { DatabaseExecutor } from '@/infra/database/connection';
 import { packageResources, reservationResourceClaims, reservations } from '@/infra/database/schema';
+import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
 import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import { ActiveHoldsLimitReachedError } from '@/shared/errors/AppError';
 import { canonicalPhone, canonicalPhoneSql, normalizePhone } from '@/shared/text/formatters';
 import { addDaysToIso } from '@/shared/time/dates';
 
+import type { ReservationRow } from './reservation.types';
+
+const HOLDABLE_KINDS: readonly string[] = ['lodging', 'event'];
 export const HOLD_STATUS = { AWAITING_PAYMENT: 'awaiting_payment', EXPIRED: 'expired' } as const;
 export const HOLD_SWEEP_ORIGIN = 'hold_deadline';
 // Claims of a stay can reach one day past its check-out (shared space that holds the check-out day): the window is widened, and sweeping an expired hold nearby is harmless.
@@ -19,11 +23,21 @@ function contactPhoneOf(rawPhone: string): string {
   return canonicalPhone(normalizePhone(rawPhone) ?? rawPhone.replace(/\D/g, ''));
 }
 
+// A pending request for a stay or an event with a package, not a price request: what the panel can turn into a hold.
+export function isConvertibleRequest(row: Pick<ReservationRow, 'status' | 'requestType' | 'kind' | 'packageId'>): boolean {
+  return row.status === 'pending' && row.requestType === 'reservation' && HOLDABLE_KINDS.includes(row.kind) && row.packageId !== null;
+}
+
+// The database clock decides what has lapsed (every process agrees); `now` is only the clock a test injects.
+function referenceInstant(now: Date | undefined): Date | SQL {
+  return now ?? sql`now()`;
+}
+
 // D1: a lapsed deadline never holds the dates, even with the worker stopped. Runs inside the transaction that places the new hold,
-// before its insert; the job that notifies the guest is cancelled with the rest of the timers (the guest sees the hold as expired).
+// before its insert. The swept hold keeps its `expire_hold` (the handler re-reads the status and tells the guest once); its other timers are cancelled.
 export async function expireCollidingHolds(params: {
   readonly executor: DatabaseExecutor; readonly tenantId: string; readonly packageId: string; readonly checkIn: string; readonly checkOut: string | null;
-  readonly now: Date; readonly scheduler: ReservationJobScheduler | undefined;
+  readonly now: Date | undefined; readonly scheduler: ReservationJobScheduler | undefined;
 }): Promise<string[]> {
   const { executor, tenantId } = params;
   const links = await executor.select({ resourceId: packageResources.resourceId }).from(packageResources)
@@ -33,36 +47,39 @@ export async function expireCollidingHolds(params: {
   const colliding = await executor.select({ id: reservations.id }).from(reservations)
     .innerJoin(reservationResourceClaims, eq(reservationResourceClaims.reservationId, reservations.id))
     .where(and(
-      eq(reservations.tenantId, tenantId), eq(reservations.status, HOLD_STATUS.AWAITING_PAYMENT), lte(reservations.holdExpiresAt, params.now),
+      eq(reservations.tenantId, tenantId), eq(reservations.status, HOLD_STATUS.AWAITING_PAYMENT), lte(reservations.holdExpiresAt, referenceInstant(params.now)),
       inArray(reservationResourceClaims.resourceId, resourceIds), sql`${reservationResourceClaims.period} && daterange(${params.checkIn}::date, ${windowEnd}::date, '[)')`,
     )).for('update', { of: reservations });
   const ids = [...new Set(colliding.map((row) => row.id))];
   if (ids.length === 0) return [];
   const expired = await executor.update(reservations).set({ status: HOLD_STATUS.EXPIRED, updatedAt: new Date() })
     .where(and(inArray(reservations.id, ids), eq(reservations.status, HOLD_STATUS.AWAITING_PAYMENT))).returning({ id: reservations.id });
-  await Promise.all(expired.map(async ({ id }) => {
-    await params.scheduler?.cancelPending({ reservationId: id }, { transaction: executor });
+  // One by one: every call shares the transaction's single connection.
+  for (const { id } of expired) {
+    await params.scheduler?.cancelPending({ reservationId: id, keepKinds: [RESERVATION_JOB_KIND.EXPIRE_HOLD] }, { transaction: executor });
     await recordAudit({
       executor, tenantId, actorId: undefined, actorKind: AUDIT_ACTOR.SYSTEM, action: AUDIT_ACTION.RESERVATION_STATUS_CHANGED, targetKind: 'reservation', targetId: id,
       metadata: { from: HOLD_STATUS.AWAITING_PAYMENT, to: HOLD_STATUS.EXPIRED, origin: HOLD_SWEEP_ORIGIN },
     });
-  }));
+  }
   return expired.map(({ id }) => id);
 }
 
-// One contact at a time: two holds of the same person on different dates cannot both pass the limit. The key (a hash) never leaves the database.
+// One contact at a time: two holds of the same person on different dates cannot both pass the limit. The phone and the e-mail are both identities
+// of the contact, so both are locked, always in the same order (no deadlock between two requests that share one of them). The keys are hashed in the database.
 export async function assertHoldLimit(params: {
-  readonly executor: DatabaseExecutor; readonly tenantId: string; readonly phone: string; readonly email: string | null | undefined; readonly maximum: number; readonly now: Date;
+  readonly executor: DatabaseExecutor; readonly tenantId: string; readonly phone: string; readonly email: string | null | undefined; readonly maximum: number; readonly now: Date | undefined;
 }): Promise<void> {
   const { executor } = params;
   const phone = contactPhoneOf(params.phone);
   const email = params.email?.trim().toLowerCase();
-  await executor.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`hold-contact:${params.tenantId}:${phone}`}, 0))`);
+  const lockKeys = [`hold-contact:${params.tenantId}:phone:${phone}`, ...(email ? [`hold-contact:${params.tenantId}:email:${email}`] : [])].sort();
+  for (const lockKey of lockKeys) await executor.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
   const sameContact = email
     ? or(eq(canonicalPhoneSql(reservations.guestPhone), phone), eq(sql`lower(${reservations.guestEmail})`, email))
     : eq(canonicalPhoneSql(reservations.guestPhone), phone);
   const [row] = await executor.select({ total: sql<number>`count(*)::int` }).from(reservations).where(and(
-    eq(reservations.tenantId, params.tenantId), eq(reservations.status, HOLD_STATUS.AWAITING_PAYMENT), gt(reservations.holdExpiresAt, params.now), sameContact,
+    eq(reservations.tenantId, params.tenantId), eq(reservations.status, HOLD_STATUS.AWAITING_PAYMENT), gt(reservations.holdExpiresAt, referenceInstant(params.now)), sameContact,
   ));
   if ((row?.total ?? 0) >= params.maximum) throw new ActiveHoldsLimitReachedError(params.maximum);
 }

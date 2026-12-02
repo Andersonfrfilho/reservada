@@ -65,6 +65,23 @@ describe('reservation job scheduler', () => {
     expect(queue.all().find((job) => job.reference.id === OTHER_RESERVATION_ID)?.nextRunAt.getTime()).toBe(runAt.getTime());
   });
 
+  test('a shifted timer never lands in the past', async () => {
+    const { queue, scheduler } = build();
+    const runAt = new Date(Date.now() + HOUR_MILLISECONDS);
+    await scheduler.schedule({ kind: RESERVATION_JOB_KIND.CHARGE_BALANCE, tenantId: TENANT_ID, reservationId: RESERVATION_ID, runAt });
+    const before = Date.now();
+    expect(await scheduler.shiftCheckInDerived({ reservationId: RESERVATION_ID, days: -3 })).toBe(1);
+    expect(queue.all()[0]?.nextRunAt.getTime()).toBeGreaterThanOrEqual(before);
+  });
+
+  test('cancelPending can keep some kinds alive', async () => {
+    const { queue, scheduler } = build();
+    const runAt = new Date(Date.now() + HOUR_MILLISECONDS);
+    for (const kind of [RESERVATION_JOB_KIND.EXPIRE_HOLD, RESERVATION_JOB_KIND.CHARGE_BALANCE]) await scheduler.schedule({ kind, tenantId: TENANT_ID, reservationId: RESERVATION_ID, runAt });
+    expect(await scheduler.cancelPending({ reservationId: RESERVATION_ID, keepKinds: [RESERVATION_JOB_KIND.EXPIRE_HOLD] })).toBe(1);
+    expect(queue.all().map((job) => [job.kind, job.status])).toEqual([['expire_hold', 'pending'], ['charge_balance', 'cancelled']]);
+  });
+
   test('a cancelled timer never runs when its time comes', async () => {
     const calls: string[] = [];
     const { clock, queue, scheduler } = build({ [RESERVATION_JOB_KIND.EXPIRE_HOLD]: async ({ job }) => { calls.push(job.reference.id); } });

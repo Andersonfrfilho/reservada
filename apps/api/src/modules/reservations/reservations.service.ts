@@ -133,7 +133,7 @@ export class ReservationsService {
     const contact = await this.contactsRepository.upsert({ executor, tenantId: params.tenantId, phone: input.guestPhone, name: input.guestName });
     const reservationId = randomUUID();
     const attributionId = await this.resolveAttributionId?.({ tenantId: params.tenantId, phone: contact.phone });
-  const { coupon, row } = await withCouponLock({ database: this.database, tenantId: params.tenantId, work: async () => {
+  const { coupon, row } = await withCouponLock({ database: this.database, tenantId: params.tenantId, transaction: params.executor, work: async () => {
     const coupon = await this.redeemCoupon({ tenantId: params.tenantId, input, requestType: params.requestType, isHold: params.hold !== undefined, prepared, reservationId, customerRef: contact.phone, guestAccountId: params.guestAccountId, executor });
     const discountedPriceCents = coupon?.discountedPriceCents ?? null;
     const row = await insertWithUniqueCode({

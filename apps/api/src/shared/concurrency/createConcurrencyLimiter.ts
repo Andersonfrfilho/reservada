@@ -6,13 +6,15 @@ export function createConcurrencyLimiter(limit: number): ConcurrencyLimiter {
   let running = 0;
   const waiting: (() => void)[] = [];
   return async (run) => {
+    // A finishing run hands its slot straight to the next waiter (the count stays), so a newcomer cannot slip in between and exceed the limit.
     if (running >= limit) await new Promise<void>((resolve) => waiting.push(resolve));
-    running += 1;
+    else running += 1;
     try {
       return await run();
     } finally {
-      running -= 1;
-      waiting.shift()?.();
+      const next = waiting.shift();
+      if (next) next();
+      else running -= 1;
     }
   };
 }

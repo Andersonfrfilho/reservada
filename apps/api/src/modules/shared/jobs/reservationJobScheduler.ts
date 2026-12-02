@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { JobQueuePort } from '@adatechnology/job-queue-contracts';
+import type { JobQueuePort, JobRecord } from '@adatechnology/job-queue-contracts';
 
-import { CHECK_IN_DERIVED_JOB_KINDS, RESERVATION_JOB_REFERENCE_TYPE, type ReservationJobKind } from './reservationJob.constant';
+import { CHECK_IN_DERIVED_JOB_KINDS, RESERVATION_JOB_KIND, RESERVATION_JOB_REFERENCE_TYPE, type ReservationJobKind } from './reservationJob.constant';
 
 export type ScheduleReservationJobParams = {
   readonly kind: ReservationJobKind;
@@ -16,8 +16,10 @@ export type ScheduleReservationJobParams = {
 export type ReservationJobOptions = { readonly transaction?: unknown };
 
 export type ReservationJobScheduler = {
-  schedule(params: ScheduleReservationJobParams, options?: ReservationJobOptions): Promise<void>;
-  cancelPending(params: { readonly reservationId: string }, options?: ReservationJobOptions): Promise<number>;
+  // Returns the job of that key: an existing one (cancelled or done) comes back as it is, never revived.
+  schedule(params: ScheduleReservationJobParams, options?: ReservationJobOptions): Promise<Pick<JobRecord, 'status'>>;
+  // `keepKinds` stay alive (the swept hold keeps its `expire_hold`, which tells the guest once).
+  cancelPending(params: { readonly reservationId: string; readonly keepKinds?: readonly ReservationJobKind[] }, options?: ReservationJobOptions): Promise<number>;
   // Moves the pending timers measured from the check-in by `days` (negative = earlier); returns how many moved.
   shiftCheckInDerived(params: { readonly reservationId: string; readonly days: number }, options?: ReservationJobOptions): Promise<number>;
 };
@@ -31,20 +33,29 @@ const MILLISECONDS_PER_DAY = 86_400_000;
 export function createReservationJobScheduler(queue: JobQueuePort): ReservationJobScheduler {
   const reference = (reservationId: string) => ({ type: RESERVATION_JOB_REFERENCE_TYPE, id: reservationId });
   return {
-    async schedule(params, options) {
-      await queue.schedule({
+    schedule(params, options) {
+      return queue.schedule({
         kind: params.kind, runAt: params.runAt, ownerRef: params.tenantId,
         reference: { type: RESERVATION_JOB_REFERENCE_TYPE, id: params.reservationId },
         payload: { tenantId: params.tenantId, reservationId: params.reservationId },
         idempotencyKey: buildReservationJobKey(params),
       }, options);
     },
-    cancelPending: (params, options) => queue.cancelByReference({ reference: reference(params.reservationId) }, options),
+    cancelPending(params, options) {
+      const kinds = params.keepKinds ? Object.values(RESERVATION_JOB_KIND).filter((kind) => !params.keepKinds?.includes(kind)) : undefined;
+      return queue.cancelByReference({ reference: reference(params.reservationId), ...(kinds ? { kinds } : {}) }, options);
+    },
     async shiftCheckInDerived(params, options) {
       if (params.days === 0) return 0;
       const jobs = (await queue.listByReference(reference(params.reservationId))).filter((job) => job.status === 'pending' && CHECK_IN_DERIVED_JOB_KINDS.has(job.kind));
-      const moved = await Promise.all(jobs.map((job) => queue.reschedule({ idempotencyKey: job.idempotencyKey, runAt: new Date(job.nextRunAt.getTime() + params.days * MILLISECONDS_PER_DAY) }, options)));
-      return moved.filter((job) => job !== undefined).length;
+      // One by one: with a transaction in `options` the calls share a single connection.
+      let moved = 0;
+      for (const job of jobs) {
+        const shifted = job.nextRunAt.getTime() + params.days * MILLISECONDS_PER_DAY;
+        const rescheduled = await queue.reschedule({ idempotencyKey: job.idempotencyKey, runAt: new Date(Math.max(Date.now(), shifted)) }, options);
+        if (rescheduled) moved += 1;
+      }
+      return moved;
     },
   };
 }

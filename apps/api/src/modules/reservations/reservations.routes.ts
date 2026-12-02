@@ -26,7 +26,8 @@ import { BILLING_KINDS } from './reservationBilling.types';
 import { RESERVATION_CHANNELS, RESERVATION_KINDS, RESERVATION_STATUSES, STAFF_SETTABLE_STATUSES, type ReservationStatus, type ReservationView } from './reservation.types';
 import { PAYMENT_METHODS } from '@/shared/booking/paymentTerms';
 
-import { isConvertibleRequest, type PlaceHoldService } from './placeHold.service';
+import { isConvertibleRequest } from './holdGuards';
+import type { PlaceHoldService } from './placeHold.service';
 import type { ReservationsService } from './reservations.service';
 
 const TAG = 'Reservas';

@@ -1,33 +1,32 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { eq } from 'drizzle-orm';
 
-import type { Database, DatabaseExecutor } from '@/infra/database/connection';
+import type { Database } from '@/infra/database/connection';
 import { reservations } from '@/infra/database/schema';
 import type { QuoteService } from '@/modules/quotes/quoteStay.service';
 import { QUOTE_STATUS } from '@/modules/quotes/quote.constant';
 import type { PricedStayQuote } from '@/modules/quotes/quoteStay.types';
-import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
 import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
-import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams, TenantsService } from '@/modules/tenants/tenants.service';
 import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
 import { resolveParty } from '@/shared/booking/party';
-import { PAYMENT_METHOD, QUOTE_CHANNEL, type PaymentMethod, type QuoteChannel } from '@/shared/booking/paymentTerms';
+import { QUOTE_CHANNEL, type PaymentMethod, type QuoteChannel } from '@/shared/booking/paymentTerms';
 import { createConcurrencyLimiter } from '@/shared/concurrency/createConcurrencyLimiter';
-import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
+import { NotFoundError, ReservationChangedMeanwhileError, ValidationError } from '@/shared/errors/AppError';
+import { describeError } from '@/shared/errors/describeError';
+import { createLogger } from '@/shared/logging/logger';
 
 import { guardOverlap } from './guardOverlap';
-import { assertHoldLimit, expireCollidingHolds, HOLD_STATUS } from './holdGuards';
-import { CHANGE_ORIGIN, diffReservationRows } from './reservationChanges';
-import type { ReservationChannel, ReservationHoldTerms, ReservationInput, ReservationRow, ReservationView } from './reservation.types';
+import { buildTerms, recordHoldConversion, scheduleExpiry } from './holdTerms';
+import { assertHoldLimit, expireCollidingHolds, HOLD_STATUS, isConvertibleRequest } from './holdGuards';
+import type { ReservationChannel, ReservationInput, ReservationRow, ReservationView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
 
 const HOLD_CHANNEL_TO_QUOTE: Readonly<Record<string, QuoteChannel>> = { site: QUOTE_CHANNEL.SITE, whatsapp: QUOTE_CHANNEL.BOT, panel: QUOTE_CHANNEL.PANEL };
-// Creating a reservation takes a second pooled connection (coupon lock) while the hold transaction keeps its own: bounded, a burst cannot starve the pool (max 10).
+// A typed coupon is resolved and redeemed on the module's own pooled connection while the hold transaction keeps its own: bounded, a burst cannot starve the pool (max 10).
 const HOLD_TRANSACTION_CONCURRENCY = 4;
-const HOLDABLE_KINDS: readonly string[] = ['lodging', 'event'];
+const logger = createLogger('place-hold');
 const MESSAGE = {
-  PAYMENT_METHOD_UNAVAILABLE: 'Esta forma de pagamento não está disponível para estas datas',
   NOT_PENDING: 'Só um pedido aguardando confirmação vira pré-reserva paga',
   NOT_ENABLED: 'Esta empresa não recebe pré-reserva paga: ligue a opção em Empresa, Pagamento',
   NO_PACKAGE: 'O pedido não tem pacote: escolha um pacote antes de gerar a pré-reserva',
@@ -53,11 +52,6 @@ export type ConvertToHoldParams = ActorParams & {
   readonly totalCents?: number | undefined;
 };
 
-// A pending request for a stay or an event with a package, not a price request: what the panel can turn into a hold.
-export function isConvertibleRequest(row: Pick<ReservationRow, 'status' | 'requestType' | 'kind' | 'packageId'>): boolean {
-  return row.status === 'pending' && row.requestType === 'reservation' && HOLDABLE_KINDS.includes(row.kind) && row.packageId !== null;
-}
-
 export type HoldOrRequestResult = { readonly reservation: ReservationView; readonly isHold: boolean };
 
 type PlaceHoldDependencies = {
@@ -76,8 +70,9 @@ export class PlaceHoldService {
 
   constructor(private readonly dependencies: PlaceHoldDependencies) {}
 
-  private now(): Date {
-    return (this.dependencies.now ?? (() => new Date()))();
+  // Only a test injects a clock; otherwise the database clock decides what has lapsed.
+  private injectedNow(): Date | undefined {
+    return this.dependencies.now?.();
   }
 
   // A company without paid pre-reservations, a table, an event or a package sold on request keeps creating the `pending` request it always did.
@@ -93,22 +88,27 @@ export class PlaceHoldService {
     const rules = resolveBookingRules((await this.dependencies.tenantsService.getSiteSettings(params.tenantId)).bookingRules);
     const { packageId } = params.input;
     if (packageId === null) throw new ValidationError(MESSAGE.NO_PACKAGE, { field: 'packageId' });
-    let createdId: string | undefined;
-    const view = await this.limitConcurrency(() => guardOverlap(() => database.transaction(async (transaction) => {
+    let sweptIds: readonly string[] = [];
+    const attempt = async (): Promise<ReservationView> => {
+      let createdId: string | undefined;
       try {
-        const now = this.now();
-        await assertHoldLimit({ executor: transaction, tenantId: params.tenantId, phone: params.input.guestPhone, email: params.input.guestEmail, maximum: rules.maxActiveHoldsPerContact, now });
-        await expireCollidingHolds({ executor: transaction, tenantId: params.tenantId, packageId, checkIn: params.quote.checkIn, checkOut: params.quote.checkOut, now, scheduler });
-        const created = await reservationsService.create({ ...withoutHoldFields(params), executor: transaction, hold: terms });
-        createdId = created.id;
-        await scheduleExpiry({ scheduler, tenantId: params.tenantId, reservationId: created.id, terms, transaction });
-        return created;
+        return await database.transaction(async (transaction) => {
+          const now = this.injectedNow();
+          await assertHoldLimit({ executor: transaction, tenantId: params.tenantId, phone: params.input.guestPhone, email: params.input.guestEmail, maximum: rules.maxActiveHoldsPerContact, now });
+          sweptIds = await expireCollidingHolds({ executor: transaction, tenantId: params.tenantId, packageId, checkIn: params.quote.checkIn, checkOut: params.quote.checkOut, now, scheduler });
+          const created = await reservationsService.create({ ...withoutHoldFields(params), executor: transaction, hold: terms });
+          createdId = created.id;
+          await scheduleExpiry({ scheduler, tenantId: params.tenantId, reservationId: created.id, terms, transaction });
+          return created;
+        });
       } catch (error) {
         // The coupon use lives in the module's own connection: it does not roll back with this transaction.
         if (createdId) await reservationsService.releaseCoupon({ tenantId: params.tenantId, reservationId: createdId });
         throw error;
       }
-    })));
+    };
+    const view = await this.limitConcurrency(() => guardOverlap(attempt));
+    await this.releaseSweptCoupons({ tenantId: params.tenantId, reservationIds: sweptIds });
     await reservationsService.announceCreated({ tenantId: params.tenantId, view });
     return view;
   }
@@ -117,16 +117,18 @@ export class PlaceHoldService {
   async convertToHold(params: ConvertToHoldParams): Promise<ReservationView> {
     const { reservationsService, database, scheduler } = this.dependencies;
     const row = await reservationsService.findRow(params);
-    this.assertConvertible({ row, rules: await this.rulesOf(params.tenantId), totalCents: params.totalCents });
-    const quote = await this.quoteOf({ row, totalCents: params.totalCents });
-    const terms = buildTerms({ quote, paymentMethod: params.paymentMethod });
-    const maximum = (await this.rulesOf(params.tenantId)).maxActiveHoldsPerContact;
-    const after = await this.limitConcurrency(() => guardOverlap(() => database.transaction(async (transaction) => {
-      const now = this.now();
+    const rules = await this.rulesOf(params.tenantId);
+    this.assertConvertible({ row, rules, totalCents: params.totalCents });
+    const terms = buildTerms({ quote: await this.quoteOf({ row, totalCents: params.totalCents }), paymentMethod: params.paymentMethod });
+    let sweptIds: readonly string[] = [];
+    const attempt = () => database.transaction(async (transaction) => {
       const [locked] = await transaction.select().from(reservations).where(eq(reservations.id, row.id)).for('update');
-      if (!locked || locked.status !== 'pending') throw new ValidationError(MESSAGE.NOT_PENDING);
-      await assertHoldLimit({ executor: transaction, tenantId: params.tenantId, phone: locked.guestPhone, email: locked.guestEmail, maximum, now });
-      await expireCollidingHolds({ executor: transaction, tenantId: params.tenantId, packageId: locked.packageId ?? '', checkIn: locked.checkIn, checkOut: locked.checkOut, now, scheduler });
+      if (!locked || !isConvertibleRequest(locked) || locked.packageId === null) throw new ValidationError(MESSAGE.NOT_PENDING);
+      // The quote was made from the row read before the lock: an edit in between would be priced with stale dates.
+      if (locked.updatedAt.getTime() !== row.updatedAt.getTime()) throw new ReservationChangedMeanwhileError();
+      const now = this.injectedNow();
+      await assertHoldLimit({ executor: transaction, tenantId: params.tenantId, phone: locked.guestPhone, email: locked.guestEmail, maximum: rules.maxActiveHoldsPerContact, now });
+      sweptIds = await expireCollidingHolds({ executor: transaction, tenantId: params.tenantId, packageId: locked.packageId, checkIn: locked.checkIn, checkOut: locked.checkOut, now, scheduler });
       const [updated] = await transaction.update(reservations).set({
         status: HOLD_STATUS.AWAITING_PAYMENT, holdExpiresAt: terms.holdExpiresAt, paymentTotalCents: terms.paymentTotalCents, depositCents: terms.depositCents,
         balanceCents: terms.balanceCents, balanceDueOn: terms.balanceDueOn, paymentMethod: terms.paymentMethod,
@@ -136,9 +138,19 @@ export class PlaceHoldService {
       await scheduleExpiry({ scheduler, tenantId: params.tenantId, reservationId: updated.id, terms, transaction });
       await recordHoldConversion({ executor: transaction, actor: params, before: locked, after: updated });
       return updated;
-    })));
+    });
+    const after = await this.limitConcurrency(() => guardOverlap(attempt));
+    await this.releaseSweptCoupons({ tenantId: params.tenantId, reservationIds: sweptIds });
     reservationsService.publish({ tenantId: params.tenantId, reservationId: after.id });
     return reservationsService.toView({ tenantId: params.tenantId, row: after, executor: database });
+  }
+
+  // After the commit (the coupon module uses its own connection): a swept hold gives its coupon use back. A failure is logged, never fails the new hold.
+  private async releaseSweptCoupons(params: { readonly tenantId: string; readonly reservationIds: readonly string[] }): Promise<void> {
+    for (const reservationId of params.reservationIds) {
+      await this.dependencies.reservationsService.releaseCoupon({ tenantId: params.tenantId, reservationId })
+        .catch((error: unknown) => logger.warn('swept hold kept its coupon use', { reservationId, error: describeError(error) }));
+    }
   }
 
   private async rulesOf(tenantId: string) {
@@ -182,37 +194,4 @@ export class PlaceHoldService {
 function withoutHoldFields(params: PlaceHoldParams) {
   const { paymentMethod: _paymentMethod, ...rest } = params;
   return rest;
-}
-
-function buildTerms(params: { readonly quote: PricedStayQuote; readonly paymentMethod: PaymentMethod | undefined }): ReservationHoldTerms {
-  const { quote } = params;
-  const paymentMethod = params.paymentMethod ?? quote.paymentMethods[0] ?? PAYMENT_METHOD.PIX;
-  if (!quote.paymentMethods.includes(paymentMethod)) throw new ValidationError(MESSAGE.PAYMENT_METHOD_UNAVAILABLE, { field: 'paymentMethod' });
-  const deadline = paymentMethod === PAYMENT_METHOD.BOLETO ? quote.boletoHoldExpiresAt : quote.holdExpiresAt;
-  if (deadline === null) throw new ValidationError(MESSAGE.PAYMENT_METHOD_UNAVAILABLE, { field: 'paymentMethod' });
-  return {
-    holdExpiresAt: new Date(deadline), paymentTotalCents: quote.totalCents, depositCents: quote.depositCents, balanceCents: quote.balanceCents,
-    balanceDueOn: quote.balanceDueOn, paymentMethod,
-  };
-}
-
-// The suffix tells one hold of a reservation from the next (a reopened reservation): the key of a cancelled timer is never reused.
-async function scheduleExpiry(params: {
-  readonly scheduler: ReservationJobScheduler; readonly tenantId: string; readonly reservationId: string; readonly terms: ReservationHoldTerms; readonly transaction: DatabaseExecutor;
-}): Promise<void> {
-  await params.scheduler.schedule({
-    kind: RESERVATION_JOB_KIND.EXPIRE_HOLD, tenantId: params.tenantId, reservationId: params.reservationId, runAt: params.terms.holdExpiresAt, suffix: String(params.terms.holdExpiresAt.getTime()),
-  }, { transaction: params.transaction });
-}
-
-async function recordHoldConversion(params: { readonly executor: DatabaseExecutor; readonly actor: ActorParams; readonly before: ReservationRow; readonly after: ReservationRow }): Promise<void> {
-  const { before, after } = params;
-  const priceChange = before.estimatedPriceCents === after.estimatedPriceCents ? [] : [{ field: 'estimatedPriceCents', from: before.estimatedPriceCents, to: after.estimatedPriceCents }];
-  await recordAudit({
-    executor: params.executor, tenantId: params.actor.tenantId, actorId: params.actor.actorId, ip: params.actor.ip, action: AUDIT_ACTION.RESERVATION_STATUS_CHANGED, targetKind: 'reservation', targetId: after.id,
-    metadata: {
-      from: before.status, to: after.status, note: '', origin: CHANGE_ORIGIN.PANEL, changes: [...diffReservationRows({ before, after }), ...priceChange],
-      hold: { totalCents: after.paymentTotalCents, depositCents: after.depositCents, balanceCents: after.balanceCents, paymentMethod: after.paymentMethod, expiresAt: after.holdExpiresAt?.toISOString() ?? null },
-    },
-  });
 }

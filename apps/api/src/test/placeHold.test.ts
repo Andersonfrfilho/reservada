@@ -1,14 +1,14 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
 import { auditEvents, reservations, tenants } from '@/infra/database/schema';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
-import type { PlaceHoldParams } from '@/modules/reservations/placeHold.service';
-import { ActiveHoldsLimitReachedError, ReservationDatesUnavailableError } from '@/shared/errors/AppError';
+import { PlaceHoldService, type PlaceHoldParams } from '@/modules/reservations/placeHold.service';
+import { ActiveHoldsLimitReachedError, ReservationChangedMeanwhileError, ReservationDatesUnavailableError } from '@/shared/errors/AppError';
 
 import { buildValidCpf } from './cpfFixture';
 import { TenantsService } from '@/modules/tenants/tenants.service';
@@ -31,6 +31,7 @@ let current = START;
 let context: TestContext;
 let ownerToken = '';
 let tenantId = '';
+let ownerId = '';
 let counter = 0;
 
 const packages = () => new PackagesService(createReservadaCatalogModule(database));
@@ -78,6 +79,7 @@ beforeAll(async () => {
   context = await createTestContext({ now: () => current });
   ownerToken = await context.loginAsOwner();
   tenantId = (await database.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, SLUG)))[0]?.id ?? '';
+  ownerId = (await context.application.services.staffUsersService.list(tenantId))[0]?.id ?? '';
 }, HOOK_TIMEOUT_MILLISECONDS);
 
 afterAll(async () => { await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);
@@ -127,7 +129,7 @@ describe('site channel', () => {
     expect(dataOf<HoldBody>(response.body)).toMatchObject({ status: 'pending', hold: null });
   });
 
-  test('the expire_hold timer is born with the hold: one job, keyed with a suffix per hold, at the deadline', async () => {
+  test('the expire_hold timer is born with the hold: one job, keyed with a nonce per hold, at the deadline', async () => {
     const packageId = await createPackage({ name: 'Chalé do timer' });
     const response = await siteRequest({ packageId, checkIn: '2030-08-19', checkOut: '2030-08-21' });
     const [row] = await database.select().from(reservations).where(eq(reservations.code, dataOf<HoldBody>(response.body).code));
@@ -135,10 +137,7 @@ describe('site channel', () => {
     expect(jobs).toHaveLength(1);
     expect(jobs[0]).toMatchObject({ kind: 'expire_hold', status: 'pending', ownerRef: tenantId });
     expect(jobs[0]?.runAt.toISOString()).toBe('2030-06-16T15:00:00.000Z');
-    expect(jobs[0]?.idempotencyKey).toBe(`expire_hold:${row?.id}:${row?.holdExpiresAt?.getTime()}`);
-    const { scheduler } = context.application.reservationJobs;
-    await scheduler.schedule({ kind: 'expire_hold', tenantId, reservationId: row?.id ?? '', runAt: row?.holdExpiresAt ?? current, suffix: String(row?.holdExpiresAt?.getTime()) });
-    expect(await jobsOf(row?.id ?? '')).toHaveLength(1);
+    expect(jobs[0]?.idempotencyKey).toMatch(new RegExp(`^expire_hold:${row?.id}:[0-9a-f-]{36}$`));
   });
 });
 
@@ -168,6 +167,35 @@ describe('panel channel: converting a pending request into a hold', () => {
     expect(entry?.metadata).toMatchObject({ from: 'pending', to: 'awaiting_payment', origin: 'panel', hold: { totalCents: TOTAL_CENTS } });
     expect(entry?.metadata.changes).toEqual(expect.arrayContaining([{ field: 'status', from: 'pending', to: 'awaiting_payment' }]));
     expect(entry?.actorName).not.toBeNull();
+  });
+
+  test('the same reservation converted twice the same day (boleto) gets a live timer both times', async () => {
+    const packageId = await createPackage({ name: 'Chalé reaberto' });
+    const id = await pendingRequest({ packageId, checkIn: '2031-09-01', checkOut: '2031-09-03' });
+    const liveTimers = async () => (await jobsOf(id)).filter((job) => job.kind === 'expire_hold' && job.status === 'pending');
+    expect((await convert(id, { paymentMethod: 'boleto' })).status).toBe(200);
+    expect(await liveTimers()).toHaveLength(1);
+    expect((await context.request({ method: 'POST', path: `/v1/reservations/${id}/status`, token: ownerToken, body: { status: 'refused', note: '' } })).status).toBe(200);
+    expect(await liveTimers()).toHaveLength(0);
+    expect((await context.request({ method: 'POST', path: `/v1/reservations/${id}/status`, token: ownerToken, body: { status: 'pending', note: '' } })).status).toBe(200);
+    expect((await convert(id, { paymentMethod: 'boleto' })).status).toBe(200);
+    expect(await liveTimers()).toHaveLength(1);
+    expect((await jobsOf(id)).filter((job) => job.kind === 'expire_hold')).toHaveLength(2);
+  });
+
+  test('a request edited after it was read for the quote is refused with 409, never priced with stale data', async () => {
+    const packageId = await createPackage({ name: 'Chalé editado' });
+    const id = await pendingRequest({ packageId, checkIn: '2031-09-08', checkOut: '2031-09-10' });
+    const { reservationsService, placeHold: service } = context.application.services;
+    const stale = await reservationsService.findRow({ tenantId, reservationId: id });
+    const original = reservationsService.findRow.bind(reservationsService);
+    reservationsService.findRow = async (params) => ({ ...(await original(params)), updatedAt: new Date(stale.updatedAt.getTime() - 1_000) });
+    try {
+      await expect(service.convertToHold({ tenantId, reservationId: id, actorId: ownerId, ip: '127.0.0.1' })).rejects.toBeInstanceOf(ReservationChangedMeanwhileError);
+    } finally {
+      reservationsService.findRow = original;
+    }
+    expect((await rowOf(id))?.status).toBe('pending');
   });
 
   test('only a pending request converts: a second conversion and a refused request are rejected', async () => {
@@ -215,7 +243,8 @@ describe('D1: a lapsed deadline never holds the dates, even with the worker stop
       const second = await placeHold(holdParams({ packageId, checkIn: '2030-12-03', checkOut: '2030-12-05' }));
       expect(second).toMatchObject({ isHold: true, reservation: { status: 'awaiting_payment' } });
       expect((await rowOf(first.reservation.id))?.status).toBe('expired');
-      expect((await jobsOf(first.reservation.id)).map((job) => job.status)).toEqual(['cancelled']);
+      // The swept hold keeps its expire_hold (the handler tells the guest once); every other timer is cancelled.
+      expect((await jobsOf(first.reservation.id)).map((job) => [job.kind, job.status])).toEqual([['expire_hold', 'pending']]);
       const audit = await database.select().from(auditEvents).where(and(eq(auditEvents.targetId, first.reservation.id), eq(auditEvents.action, 'reservation.status_changed')));
       expect(audit[0]).toMatchObject({ actorKind: 'system', metadata: { from: 'awaiting_payment', to: 'expired', origin: 'hold_deadline' } });
     } finally {
@@ -224,7 +253,50 @@ describe('D1: a lapsed deadline never holds the dates, even with the worker stop
   });
 });
 
+describe('the sweep keeps the swept hold\'s expire_hold and cancels its other timers', () => {
+  test('a charge_balance timer of the swept hold is cancelled, its expire_hold stays pending', async () => {
+    const packageId = await createPackage({ name: 'Chalé da varredura' });
+    const first = await placeHold(holdParams({ packageId, checkIn: '2031-05-05', checkOut: '2031-05-07' }));
+    await context.application.reservationJobs.scheduler.schedule({ kind: 'charge_balance', tenantId, reservationId: first.reservation.id, runAt: new Date(current.getTime() + 3 * DAY_MILLISECONDS) });
+    current = new Date(current.getTime() + 25 * 3_600_000);
+    try {
+      await placeHold(holdParams({ packageId, checkIn: '2031-05-05', checkOut: '2031-05-07' }));
+      const byKind = new Map((await jobsOf(first.reservation.id)).map((job) => [job.kind, job.status]));
+      expect(byKind.get('expire_hold')).toBe('pending');
+      expect(byKind.get('charge_balance')).toBe('cancelled');
+    } finally {
+      current = START;
+    }
+  });
+
+  test('the database clock decides what has lapsed when no clock is injected', async () => {
+    const packageId = await createPackage({ name: 'Chalé do relógio' });
+    const first = await placeHold(holdParams({ packageId, checkIn: '2031-06-02', checkOut: '2031-06-04' }));
+    const services = context.application.services;
+    const realClock = new PlaceHoldService({ database, reservationsService: services.reservationsService, quotes: services.quotes, tenantsService: services.tenantsService, scheduler: context.application.reservationJobs.scheduler });
+    await database.update(reservations).set({ holdExpiresAt: sql`now() + interval '1 hour'` }).where(eq(reservations.id, first.reservation.id));
+    await expect(realClock.holdOrRequest(holdParams({ packageId, checkIn: '2031-06-02', checkOut: '2031-06-04' }))).rejects.toBeInstanceOf(ReservationDatesUnavailableError);
+    await database.update(reservations).set({ holdExpiresAt: sql`now() - interval '1 hour'` }).where(eq(reservations.id, first.reservation.id));
+    expect((await realClock.holdOrRequest(holdParams({ packageId, checkIn: '2031-06-02', checkOut: '2031-06-04' }))).isHold).toBe(true);
+    expect((await rowOf(first.reservation.id))?.status).toBe('expired');
+  });
+});
+
 describe('concurrency and limits', () => {
+  test('the limit holds by e-mail too: two simultaneous holds of one e-mail with different phones, limit one', async () => {
+    await enablePrepaid({ maxActiveHoldsPerContact: 1 });
+    try {
+      const packageId = await createPackage({ name: 'Chalé limite e-mail' });
+      const email = 'hospede.ficticio@example.invalid';
+      const attempt = (checkIn: string, checkOut: string) => placeHold({ ...holdParams({ packageId, checkIn, checkOut }), input: { ...holdParams({ packageId, checkIn, checkOut }).input, guestEmail: email } });
+      const results = await Promise.allSettled([attempt('2031-07-01', '2031-07-03'), attempt('2031-07-08', '2031-07-10'), attempt('2031-07-15', '2031-07-17')]);
+      expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+      expect(results.filter((result): result is PromiseRejectedResult => result.status === 'rejected').every((result) => result.reason instanceof ActiveHoldsLimitReachedError)).toBe(true);
+    } finally {
+      await enablePrepaid({ maxActiveHoldsPerContact: 2 });
+    }
+  });
+
   test('20 simultaneous holds on the same dates: one succeeds, 19 get the 409', async () => {
     const packageId = await createPackage({ name: 'Chalé concorrente' });
     const results = await Promise.allSettled(Array.from({ length: 20 }, () => placeHold(holdParams({ packageId, checkIn: '2031-01-06', checkOut: '2031-01-08' }))));

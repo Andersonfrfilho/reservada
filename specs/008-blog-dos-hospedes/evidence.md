@@ -121,3 +121,11 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 ## Tela da história (pedido do dono, 2026-12-02)
 - "Capricha na tela com animações, pois é uma história": abertura com zoom lento, barra de progresso, revelação ao rolar, capitular e citação em destaque; tudo desligado com "reduzir movimento". Todos os posts suave; tag "Nossa história" com destaque maior (padrão proposto, sem objeção).
 
+- `8bda7c6` página de leitura (`storyPost.ts`, `scrollReveal.ts`, `useScrollReveal.ts`, `ReadingProgress.tsx`); `2bc7e5d` foto única não é cortada (`object-fit: contain`, até 80vh) — o retrato do fundador ficaria sem a cabeça no corte 3:2.
+- Importador (`140fe68`): a legenda `![alt](foto "legenda")` sobrevivia só sem título; corrigido, com teste.
+
+## T3.5 — dados de demonstração (sonnet)
+- `5bca6ba`: 5 hóspedes fictícios (`@exemplo.test`), posts publicados ×3, pendente, recusado e um com revisão pendente; uma denúncia. `make demo-clear` remove tudo (conferido por contagem antes/depois).
+
+## T4.1 — revisão de telas (sonnet, em andamento)
+- Banco isolado `reservada_spec008` no mesmo container, API em porta própria; o banco de dev das outras sessões não é tocado.

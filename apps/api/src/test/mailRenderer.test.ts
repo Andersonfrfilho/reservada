@@ -26,8 +26,8 @@ function hostilePayload(definition: (typeof definitions)[number]): Record<string
 
 describe('e-mail models', () => {
   test('there is one model per e-mail the product sends, all valid for the module', () => {
-    expect(definitions.filter((definition) => definition.locale === 'pt-BR')).toHaveLength(25);
-    expect(definitions).toHaveLength(25 + 14 * 3);
+    expect(definitions.filter((definition) => definition.locale === 'pt-BR')).toHaveLength(26);
+    expect(definitions).toHaveLength(26 + 15 * 3);
     expect(() => assertTemplateDefinitions(definitions)).not.toThrow();
     for (const definition of definitions) {
       expect(findUnsafeEmailHtml(definition.body)).toEqual([]);
@@ -47,7 +47,7 @@ describe('e-mail models', () => {
   test('every guest-facing model has an English, Spanish and Chinese variant that uses exactly the same placeholders', () => {
     const placeholders = (body: string): string[] => [...new Set([...body.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((match) => match[1] ?? ''))].sort();
     const sources = definitions.filter((definition) => definition.locale === 'pt-BR' && definitions.some((other) => other.key === definition.key && other.locale === 'en'));
-    expect(sources).toHaveLength(14);
+    expect(sources).toHaveLength(15);
     for (const source of sources) {
       for (const locale of ['en', 'es', 'zh-CN']) {
         const variant = definitions.find((definition) => definition.key === source.key && definition.locale === locale);

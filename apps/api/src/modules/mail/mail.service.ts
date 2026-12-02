@@ -86,7 +86,7 @@ export class MailService {
     this.recipients = createMailRecipientResolver(dependencies.database);
   }
 
-  async sendGuestReservationMail(params: { readonly tenantId: string; readonly reservationId: string; readonly templateKey: MailTemplateKey; readonly extra?: (locale: SiteLocale) => Record<string, string>; readonly dedupeSuffix: string; readonly buttons?: 'location' | 'account' | 'review' | 'invite' }): Promise<void> {
+  async sendGuestReservationMail(params: { readonly tenantId: string; readonly reservationId: string; readonly templateKey: MailTemplateKey; readonly extra?: (locale: SiteLocale) => Record<string, string>; readonly dedupeSuffix: string; readonly buttons?: 'location' | 'account' | 'review' | 'invite' | 'rebook' }): Promise<void> {
     await this.safely('guest reservation mail', async () => {
       const [row] = await this.dependencies.database.select().from(reservations).where(and(eq(reservations.id, params.reservationId), eq(reservations.tenantId, params.tenantId)));
       if (!row) throw new NotFoundError('Reserva');
@@ -99,8 +99,9 @@ export class MailService {
       if (params.buttons === 'location' && settings.location?.routeUrl) buttons.push({ label: 'Como chegar', url: settings.location.routeUrl });
       if (params.buttons === 'review' && settings.reviewUrl) buttons.push({ label: 'Avaliar a estadia', url: settings.reviewUrl });
       const invite = params.buttons === 'invite' ? await this.buildAccountButton({ tenantId: params.tenantId, email: row.guestEmail, phone: row.guestPhone, reservation: row }) : undefined;
-      buttons.push(invite?.button ?? { label: 'Ver minha conta', url: this.siteUrl(ACCOUNT_PAGE_PATH) });
-      const priceFromText = row.packageId && params.templateKey !== MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED
+      if (params.buttons === 'rebook') buttons.push({ label: 'Reservar novamente', url: this.siteUrl('/') });
+      else buttons.push(invite?.button ?? { label: 'Ver minha conta', url: this.siteUrl(ACCOUNT_PAGE_PATH) });
+      const priceFromText = row.packageId && params.templateKey !== MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED && params.templateKey !== MAIL_TEMPLATE_KEY.GUEST_HOLD_EXPIRED
         ? await this.dependencies.describePackagePrice?.({ tenantId: params.tenantId, packageId: row.packageId, locale }).catch(() => undefined) : undefined;
       // The meals line is the company's own text (Robô → Textos), written in Portuguese: other languages leave it out until it has translations.
       const mealsOfferText = params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED && row.kind === 'lodging' && locale === 'pt-BR'

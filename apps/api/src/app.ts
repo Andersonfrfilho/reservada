@@ -111,6 +111,12 @@ import type { EmailDriverPort, PushDriverPort } from '@adatechnology/notificatio
 import { selectPushDriver } from '@/modules/notification/pushDriver';
 import { buildNotificationHttp, createReservadaNotificationModule, ensureBotTemplates, type DeliveryExhaustedEvent } from '@/modules/notification/notificationModule';
 import { createReservationJobQueue, type ReservationJobQueue } from '@/modules/shared/jobs/reservationJobQueue';
+import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
+import { createExpireHoldHandler } from '@/modules/reservations/holdExpiry.service';
+import { createHoldExpiredNotifier } from '@/modules/reservations/holdExpiredNotifier';
+import { createHoldExpiredSender } from '@/modules/whatsapp/guestHoldExpiredWhatsApp';
+import { HOLD_EXPIRED_TEMPLATE } from '@/modules/whatsapp/templates/reservationTemplates';
+import type { JobHandler } from '@adatechnology/job-queue-contracts';
 import { createNotificationRuntime, type NotificationRuntime } from '@/modules/notification/notificationRuntime';
 import { createDeliveryQueue } from '@/modules/notification/deliveryQueue';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
@@ -282,7 +288,12 @@ export function createApplication(params: CreateApplicationParams): Application 
   const onCall = new OnCallService(database, tenantsService);
   const flowTimeout = new FlowTimeoutService(database, tenantsService);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
-  const reservationJobs = createReservationJobQueue({ database, notifyStaff: staffNotifier.notifyStaff });
+  // The handler needs the mail and WhatsApp services, built further down; the worker only starts after the application is complete.
+  const expireHoldRef: { current: JobHandler | undefined } = { current: undefined };
+  const reservationJobs = createReservationJobQueue({
+    database, notifyStaff: staffNotifier.notifyStaff,
+    handlers: { [RESERVATION_JOB_KIND.EXPIRE_HOLD]: (execution) => (expireHoldRef.current ?? failNotReady)(execution) },
+  });
   reservationsService.jobScheduler = reservationJobs.scheduler;
   const visitsService = new VisitsService(database, contactsRepository);
   const companionsService = new ReservationCompanionsService(database, reservationsService);
@@ -408,7 +419,13 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const conversationsService = new ConversationsService({ database, whatsapp });
   const approvedTemplates = createApprovedTemplatesSource({ wabaId: environment.META_WABA_ID, accessToken: environment.META_ACCESS_TOKEN, apiVersion: environment.META_API_VERSION });
-  whatsapp.outbound.guestTemplateSender = createGuestTemplateSender({ database, conversationsService, isDeliveryEnabled: isGuestMessagingDelivered(environment.APP_ENV) });
+  const isGuestDeliveryEnabled = isGuestMessagingDelivered(environment.APP_ENV);
+  const sendGuestTemplate = createGuestTemplateSender({ database, conversationsService, isDeliveryEnabled: isGuestDeliveryEnabled });
+  const sendHoldExpired = createHoldExpiredSender({ database, conversationsService, botTexts, approvedTemplates, bookingUrl: () => mail.siteUrl('/'), isDeliveryEnabled: isGuestDeliveryEnabled });
+  whatsapp.outbound.guestTemplateSender = (job) => (job.templateName === HOLD_EXPIRED_TEMPLATE ? sendHoldExpired(job) : sendGuestTemplate(job));
+  expireHoldRef.current = createExpireHoldHandler({
+    database, scheduler: reservationJobs.scheduler, reservationsService, notifyGuest: createHoldExpiredNotifier({ mail, outbound: whatsapp.outbound }),
+  });
   registerGuestSiteRequestWhatsApp({ reservationsService, tenantsService, outbound: whatsapp.outbound, approvedTemplates });
   const botFlows = createBotFlowsEnsurer({ module: whatsapp.module, botSettings });
 
@@ -519,6 +536,11 @@ export function createApplication(params: CreateApplicationParams): Application 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;
 
 // Each SDK module brings its own fetch router; the first one that recognises the request answers it.
+// A timer that fires before the application finished building is retried by the queue, never lost.
+function failNotReady(): Promise<void> {
+  return Promise.reject(new Error('expire_hold handler not ready'));
+}
+
 function combineModuleHttp(routers: readonly ModuleHttp[]): ModuleHttp {
   return {
     match: (request) => routers.some((router) => router.match(request)),

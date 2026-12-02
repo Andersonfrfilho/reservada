@@ -58,6 +58,7 @@ export const BOT_TEXTS_ZH_CN: BotTextTranslations = {
   reservation_ask_notes: '还有什么想告诉我们的吗？比如宠物、生日、特殊需求……没有的话，请点击 *无备注*。',
   reservation_confirmed: '搞定！🎉 您的预订请求已记录。编号在下面这条消息里 👇\n\n团队会核实空位并在这里回复您。日期须经我们确认后才算保留成功。',
   reservation_hold_confirmed: '搞定！🎉 您的预订已登记，*日期为您保留至 {{holdDeadline}}*。\n\n定金：*{{depositAmount}}*（总价：{{totalAmount}}）。编号在下面这条消息里 👇\n\n定金到账确认后，预订才算成功。逾期未付款，日期将重新开放。',
+  reservation_hold_expired: '您的预订 *{{reservationCode}}* 的保留期限已到，日期已重新开放 🕒\n\n如果您仍想预订，可以在这里重新预订：{{bookingUrl}} — 也可以直接回复此消息，我们来帮您。',
   summary_window_note: 'ℹ️ 该套餐的时段为 {{windowFrom}} 至 {{windowTo}}；加住的一晚由团队与您确认。',
   summary_buttons_question: '一切都对吗？点击 *确认* 提交，或点击 *修改* 更改内容。',
   summary_fix_question: '好的！您想修改什么？',

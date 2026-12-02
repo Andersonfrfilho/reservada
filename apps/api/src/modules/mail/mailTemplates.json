@@ -265,6 +265,47 @@
   "hasButton": true
  },
  {
+  "key": "mail.guest.hold-expired",
+  "file": "guest-hold-expired.html",
+  "label": "E-mail: prazo da pré-reserva encerrado",
+  "description": "Enviado ao hóspede quando o prazo para pagar o sinal da pré-reserva termina sem pagamento e as datas voltam a ficar livres; o botão leva ao site para reservar de novo.",
+  "subject": "O prazo da sua pré-reserva {{reservationCode}} terminou",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
   "key": "mail.guest.reminder",
   "file": "guest-reminder.html",
   "label": "E-mail: lembrete 2 dias antes",

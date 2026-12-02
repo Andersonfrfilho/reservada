@@ -1,0 +1,65 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { and, eq } from 'drizzle-orm';
+
+import type { Database } from '@/infra/database/connection';
+import { reservations } from '@/infra/database/schema';
+import { isDemoPhoneNumber } from '@/modules/mail/demoRecipients';
+import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
+import { createLogger } from '@/shared/logging/logger';
+import { maskPhone } from '@/shared/logging/redact';
+
+import type { ConversationsService } from './conversations.service';
+import type { GuestTemplateSender, StaffOutboundQueue } from './resilience/staffOutboundQueue';
+import type { ApprovedTemplatesSource } from './templates/approvedTemplates';
+import { fillTemplate, HOLD_EXPIRED_TEMPLATE, RESERVATION_TEMPLATES } from './templates/reservationTemplates';
+
+const logger = createLogger('whatsapp.hold-expired');
+
+// The key carries the timer's nonce: a retry or a second run of the same timer never queues a second message.
+export function enqueueHoldExpiredWhatsApp(params: {
+  readonly outbound: Pick<StaffOutboundQueue, 'enqueueGuestTemplate'>; readonly tenantId: string; readonly reservationId: string; readonly holdNonce: string;
+}): Promise<unknown> {
+  return params.outbound.enqueueGuestTemplate({
+    tenantId: params.tenantId, reservationId: params.reservationId, templateName: HOLD_EXPIRED_TEMPLATE, idempotencyKey: `wa:hold-expired:${params.reservationId}:${params.holdNonce}`,
+  });
+}
+
+type SenderParams = {
+  readonly database: Database;
+  readonly conversationsService: Pick<ConversationsService, 'sendSystemText' | 'sendSystemTemplate' | 'windowStateForPhone'>;
+  readonly botTexts: Pick<BotTextRenderer, 'renderBotText'>;
+  readonly approvedTemplates: ApprovedTemplatesSource;
+  readonly bookingUrl: () => string;
+  // False in staging and development: the message is only logged.
+  readonly isDeliveryEnabled: boolean;
+};
+
+// Runs when the outbound worker takes the job (the reservation is read now: no personal data in the queue). Inside the 24 h window the company's own text
+// (Robô → Textos) goes out; outside it the approved template does, and without an approved template the guest is reached by e-mail only.
+export function createHoldExpiredSender(params: SenderParams): GuestTemplateSender {
+  return async ({ tenantId, reservationId }) => {
+    const [row] = await params.database.select().from(reservations).where(and(eq(reservations.tenantId, tenantId), eq(reservations.id, reservationId)));
+    if (!row || row.status !== 'expired' || isDemoPhoneNumber(row.guestPhone)) return;
+    if (!params.isDeliveryEnabled) {
+      logger.info('hold expiry notice logged, not sent outside production', { reservationCode: row.code, contact: maskPhone(row.guestPhone) });
+      return;
+    }
+    const { isWindowOpen } = await params.conversationsService.windowStateForPhone({ tenantId, phone: row.guestPhone });
+    if (isWindowOpen) {
+      const body = await params.botTexts.renderBotText({ tenantId, key: 'reservation_hold_expired', variables: { reservationCode: row.code, bookingUrl: params.bookingUrl() } });
+      await params.conversationsService.sendSystemText({ tenantId, phone: row.guestPhone, body });
+      return;
+    }
+    const template = RESERVATION_TEMPLATES.find((candidate) => candidate.name === HOLD_EXPIRED_TEMPLATE);
+    const bodyParameters = template?.parametersOf({ guestName: row.guestName, code: row.code, status: row.status, checkIn: row.checkIn, checkOut: row.checkOut });
+    if (!template || !bodyParameters) return;
+    const approved = await params.approvedTemplates.approvedNames();
+    if (approved !== undefined && !approved.has(template.name)) {
+      logger.info('hold expiry notice not sent: template not approved and window closed', { reservationCode: row.code });
+      return;
+    }
+    await params.conversationsService.sendSystemTemplate({
+      tenantId, phone: row.guestPhone, templateName: template.name, languageCode: template.languageCode, bodyParameters, renderedBody: fillTemplate({ body: template.body, parameters: bodyParameters }),
+    });
+  };
+}

@@ -2,6 +2,7 @@
 import { eq } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
+import { DATABASE_POOL_SIZE } from '@/infra/database/databasePool.constant';
 import { reservations } from '@/infra/database/schema';
 import type { QuoteService } from '@/modules/quotes/quoteStay.service';
 import { QUOTE_STATUS } from '@/modules/quotes/quote.constant';
@@ -23,8 +24,10 @@ import type { ReservationChannel, ReservationInput, ReservationRow, ReservationV
 import type { ReservationsService } from './reservations.service';
 
 const HOLD_CHANNEL_TO_QUOTE: Readonly<Record<string, QuoteChannel>> = { site: QUOTE_CHANNEL.SITE, whatsapp: QUOTE_CHANNEL.BOT, panel: QUOTE_CHANNEL.PANEL };
-// A typed coupon is resolved and redeemed on the module's own pooled connection while the hold transaction keeps its own: bounded, a burst cannot starve the pool (max 10).
-const HOLD_TRANSACTION_CONCURRENCY = 4;
+// A typed coupon is resolved and redeemed on the module's own pooled connection while the hold transaction keeps its own: each hold can need two connections,
+// so a burst is bounded to 40% of the pool and cannot starve it (the rest serves the other requests and the workers).
+const HOLD_POOL_SHARE = 0.4;
+export const HOLD_TRANSACTION_CONCURRENCY = Math.max(1, Math.floor(DATABASE_POOL_SIZE * HOLD_POOL_SHARE));
 const logger = createLogger('place-hold');
 const MESSAGE = {
   NOT_PENDING: 'Só um pedido aguardando confirmação vira pré-reserva paga',

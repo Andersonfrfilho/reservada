@@ -4,6 +4,7 @@ import postgres from 'postgres';
 
 import { environment } from '@/config/environment';
 
+import { DATABASE_POOL_SIZE } from './databasePool.constant';
 import * as schema from './schema';
 
 export type Database = PostgresJsDatabase<typeof schema>;
@@ -11,7 +12,7 @@ export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 export type DatabaseExecutor = Database | Transaction;
 
 export const sqlClient = postgres(environment.DATABASE_URL, {
-  max: 10,
+  max: DATABASE_POOL_SIZE,
   onnotice: () => undefined,
 });
 

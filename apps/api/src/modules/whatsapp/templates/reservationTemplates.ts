@@ -21,6 +21,8 @@ export type ReservationTemplate = {
 
 const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
 
+export const HOLD_EXPIRED_TEMPLATE = 'reserva_prereserva_expirada';
+
 export const RESERVATION_TEMPLATES: readonly ReservationTemplate[] = [
   {
     name: 'reserva_recebida',
@@ -55,6 +57,13 @@ export const RESERVATION_TEMPLATES: readonly ReservationTemplate[] = [
     body: 'Oi, {{1}}! As datas {{2}} a {{3}} do seu pedido *{{4}}* não estão disponíveis. Responda esta mensagem que te ajudamos a encontrar outra data.',
     parametersOf: (subject) => (subject.checkOut && subject.status === 'refused'
       ? [firstName(subject.guestName), describeIsoDate(subject.checkIn), describeIsoDate(subject.checkOut), subject.code] : undefined),
+  },
+  {
+    name: HOLD_EXPIRED_TEMPLATE,
+    label: 'Prazo da pré-reserva encerrado',
+    languageCode: 'pt_BR',
+    body: 'Oi, {{1}}! O prazo da sua pré-reserva *{{2}}* terminou e as datas voltaram a ficar livres. Se ainda quiser, responda esta mensagem que te ajudamos a reservar de novo.',
+    parametersOf: (subject) => (subject.status === 'expired' ? [firstName(subject.guestName), subject.code] : undefined),
   },
   {
     name: 'atendimento_pendente',

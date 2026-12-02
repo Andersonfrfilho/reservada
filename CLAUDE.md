@@ -27,6 +27,23 @@ runtime por `GET /v1/public/site-config`). Sem configuração, site e painel mos
 - Ajustes do cliente piloto, site (2026-11-29, branch `work/domingo2`; tudo dado da empresa, nada de nome no código). **Ordem do menu** (topo, faixa do celular e folha): Hospedagem, Eventos, Restaurante, Nossa história (se ligada), Novidades; "Valores" saiu do menu. **Valores** (`siteSettings.values`) vão para o FIM de `/nossa-historia` (`ValuesSection` depois do artigo) quando a página está ligada; com ela desligada ficam na landing como antes. **Ícone de Eventos**: `glasses-toast` (duas taças brindando, `public/icons.svg`) no menu, faixa, abas e placeholders; `party` segue nas dicas de ocasião. **Novidades**: `siteSettings.news { title }` (máx. 60; vazio = "Novidades" no idioma do visitante) vale no menu, rodapé, título da página (`news.list.documentTitle` com `{title}`) e `<title>`; a API manda `news { title, hasPosts }` no `GET /site` (`hasPosts` = `content.listPublishedPosts` com `pagination.total > 0`, injetado em `buildPublicSitePayload`/`buildTenantsRoutes`; sem o contador o link fica) e sem post publicado o link some de todo lugar, mas `/novidades` abre com o estado vazio amigável (`news.content.postsEmpty`); o caminho continua `/novidades`. Hooks `news/useNewsLabel.ts` (`useNewsLabel`, `useHasNews`). **Hospedagem**: `siteSettings.lodging.title` é o título da seção da landing E da lista `/produtos?tipo=hospedagem`; vazio mantém o título genérico por contagem de pacotes. **Galeria**: `siteSettings.gallery { title }` (máx. 80) SUBSTITUI o nome da seção (título e sobretítulo "Galeria"; vazio = o texto padrão `landing.gallery.*`). **Formas de pagamento** (rodapé): `siteSettings.paymentMethods` = lista de chaves do catálogo fechado `PAYMENT_METHOD_KEYS` (`pix`, `debit`, `credit`, `cash`, `bank-transfer`, `boleto`; schema recusa outras e repete); rótulos nos 4 idiomas em `site.payment.*`, ícones: marca do Pix (Simple Icons, `BrandIcon pix`) e traço para cartão/dinheiro/transferência/boleto (`PaymentMethods.tsx`); vazio = bloco escondido; painel Site > "Formas de pagamento" (`PaymentMethodsEditor`, `MultiSelectMenu` com `emptyLabel`). **Rodapé social**: UM grupo "Siga …" com Instagram, Facebook, YouTube, Google, WhatsApp (wa.me do número da empresa; TikTok/X/LinkedIn entram depois se preenchidos); `socialLinks.google` novo (hosts `google.com`, `google.com.br`, `g.page`, `goo.gl`, `share.google`, validado na API e no painel, que mantém a mesma lista); "Compartilhe" (WhatsApp/Facebook/copiar link) é uma linha própria logo abaixo e as preferências (idioma, tema) fecham. Textos das seções em `translatableFields` (`news.title`, `gallery.title`) e `TranslationsField` no painel (Site > "Nomes das seções", `SectionTitlesEditor`). Pacote: todos esses campos moram em `siteSettings` do `tenant.json` (mesmo schema do painel). Testes: `siteSections.test.ts`, `socialLinks.test.ts` (API), `lib/socialLinks.test.ts` (site).
 - Spec 005 (filiais) e spec 001 (desenho do produto inteiro, Pacotes B e C, com perguntas abertas) ainda não executadas.
 
+## Deploy (GitHub Actions → Railway)
+
+Repositório privado `Andersonfrfilho/reservada` (histórico sem documentos comerciais; eles ficam em
+`ada-technology/projetos-fechados/`). Pipeline em `.github/workflows/ci-deploy.yml`, teto de 20 min por execução:
+
+- **Push na `staging`** → gates → deploy no ambiente `staging`. **Push na `main`** → gates → deploy em `production`.
+  Pull request para as duas só roda os gates. Fluxo: branch de trabalho → PR para `staging` → testar no staging →
+  merge `staging` → `main`.
+- **Gates** (em paralelo): `bun install --frozen-lockfile`, `bun audit --audit-level=high` (exceção registrada em
+  `docs/SECURITY.md`), trava de termos (`secrets.FORBIDDEN_TERMS`), typecheck, build e testes em 4 partes
+  (`--shard`, equilibradas por `.github/test-timings.json`), cada parte com Postgres próprio.
+- **Deploy**: `railway up --ci` de api, worker, cron, frontend-site e frontend-panel em paralelo, depois
+  `scripts/ci/waitForRailwayDeploy.ts` espera o health check. Token por ambiente: `RAILWAY_TOKEN` nos environments
+  `staging` e `production` do GitHub. `backup` (Dockerfile próprio) continua manual.
+- Arquivo de tempos dos testes desatualizado só desequilibra as partes; atualizar com
+  `bun --env-file=../../envs/env.test test --timings=../../.github/test-timings.json --update-timings` em `apps/api`.
+
 ## Como rodar (local)
 
 ```bash

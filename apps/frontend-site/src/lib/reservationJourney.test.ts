@@ -66,6 +66,15 @@ describe('buildJourney: the path follows what really happened', () => {
   test('an unknown or received payment keeps the full path', () => {
     expect(statesOf(buildJourney({ status: 'confirmed', isPrepaid: true }))).toBe('held:done payment:done clearing:done confirmed:done');
     expect(statesOf(buildJourney({ status: 'confirmed', isPrepaid: true, paymentOutcome: 'received' }))).toBe('held:done payment:done clearing:done confirmed:done');
+    expect(statesOf(buildJourney({ status: 'confirmed', isPrepaid: true, paymentOutcome: 'unknown' }))).toBe('held:done payment:done clearing:done confirmed:done');
+  });
+  test('an unreadable payment never ends a waiting journey off the path', () => {
+    expect(buildJourney({ status: 'payment_confirming', isPrepaid: true, paymentOutcome: 'unknown' }).isDeviation).toBe(false);
+  });
+  test('a refund after the team confirmed never contradicts the confirmed status', () => {
+    const journey = buildJourney({ status: 'confirmed', isPrepaid: true, paymentOutcome: 'issue' });
+    expect(statesOf(journey)).toBe('held:done confirmed:done');
+    expect(journey.isDeviation).toBe(false);
   });
   test('a refund or chargeback while still confirming ends the journey off the path, after the hold and the payment', () => {
     const journey = buildJourney({ status: 'payment_confirming', isPrepaid: true, paymentOutcome: 'issue' });

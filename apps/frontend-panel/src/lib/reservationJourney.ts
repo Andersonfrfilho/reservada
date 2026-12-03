@@ -44,9 +44,9 @@ function journeyOfDeviation(path: readonly JourneyStepId[], deviation: JourneyDe
 }
 
 // "Voltar para pré-reserva" keeps the hold's terms but frees its dates: the reservation is a plain request again, not a pre-reservation waiting for money.
-function pathOf({ status, isPrepaid, isPaymentMissing }: JourneyInput): readonly JourneyStepId[] {
+function pathOf({ status, isPrepaid, isPaymentMissing, paymentIssue }: JourneyInput): readonly JourneyStepId[] {
   if (!isPrepaid || status === 'pending') return REQUEST_PATH;
-  return status === 'confirmed' && isPaymentMissing === true ? UNPAID_PATH : PREPAID_PATH;
+  return status === 'confirmed' && (isPaymentMissing === true || paymentIssue !== undefined) ? UNPAID_PATH : PREPAID_PATH;
 }
 
 // A refund or a chargeback only counts while no charge stands approved: an older reversed charge never hides a newer payment.
@@ -60,7 +60,8 @@ export function journeyFactsOfCharges(charges: readonly { readonly status: strin
 export function buildJourney(input: JourneyInput): Journey {
   const { status, isPrepaid, paymentIssue } = input;
   const path = pathOf(input);
-  if (paymentIssue !== undefined && path === PREPAID_PATH) return journeyOfDeviation(path, paymentIssue, STEPS_DONE_BEFORE_PAYMENT_ISSUE);
+  // The reservation status decides: a refund only ends the journey while the reservation still waits for the money (a confirmed one stays confirmed).
+  if (paymentIssue !== undefined && status === 'payment_confirming') return journeyOfDeviation(path, paymentIssue, STEPS_DONE_BEFORE_PAYMENT_ISSUE);
   if (isDeviationStatus(status)) return journeyOfDeviation(path, status, 1);
   const doneCount = (path === REQUEST_PATH ? REQUEST_DONE : PREPAID_DONE)[status] ?? 0;
   const isFinished = doneCount >= path.length;

@@ -25,9 +25,14 @@ describe('buildJourney: request path and deviations', () => {
   test.each(['expired', 'cancelled', 'refused'] as const)('%s is a deviation after the first step', (status) => {
     expect(statesOf(buildJourney({ status, isPrepaid: true }))).toBe(`held:done ${status}:deviation`);
   });
-  test('a refund or chargeback keeps the hold and the payment, then deviates', () => {
-    expect(statesOf(buildJourney({ status: 'confirmed', isPrepaid: true, paymentIssue: 'refunded' }))).toBe('held:done payment:done refunded:deviation');
+  test('a refund or chargeback while confirming keeps the hold and the payment, then deviates', () => {
+    expect(statesOf(buildJourney({ status: 'payment_confirming', isPrepaid: true, paymentIssue: 'refunded' }))).toBe('held:done payment:done refunded:deviation');
     expect(buildJourney({ status: 'payment_confirming', isPrepaid: true, paymentIssue: 'chargeback' }).currentId).toBe('chargeback');
+  });
+  test('a refund on a confirmed reservation never contradicts the confirmed status', () => {
+    const journey = buildJourney({ status: 'confirmed', isPrepaid: true, paymentIssue: 'refunded' });
+    expect(statesOf(journey)).toBe('held:done confirmed:done');
+    expect(journey.isDeviation).toBe(false);
   });
   test('every step has a label and a hint', () => {
     for (const id of Object.keys(JOURNEY_STEP_LABEL)) expect(JOURNEY_STEP_HINT[id as keyof typeof JOURNEY_STEP_HINT].length).toBeGreaterThan(10);

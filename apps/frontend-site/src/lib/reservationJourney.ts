@@ -9,8 +9,8 @@ export type JourneyStep = { readonly id: JourneyStepId | JourneyDeviationId; rea
 export type JourneyInput = {
   readonly status: ReservationStatus;
   readonly isPrepaid: boolean;
-  // What the money did, as the server tells it: `issue` (refunded or contested, none standing) ends the journey off the path; `null` (nothing was paid) on a confirmed
-  // pre-reservation means the team confirmed it directly. Undefined = unknown, the full path.
+  // What the money did, as the server tells it: `issue` (refunded or contested, none standing) ends a waiting journey off the path; `null` (nothing was paid) or
+  // `issue` on a confirmed pre-reservation means the team confirmed it without a standing payment. Undefined or `unknown` = the full path.
   readonly paymentOutcome?: GuestPaymentOutcome | null | undefined;
 };
 export type Journey = {
@@ -46,7 +46,8 @@ function journeyOfDeviation(path: readonly JourneyStepId[], deviation: JourneyDe
 // "Voltar para pré-reserva" keeps the hold's terms but frees its dates: the reservation is a plain request again, not a pre-reservation waiting for money.
 function pathOf({ status, isPrepaid, paymentOutcome }: JourneyInput): readonly JourneyStepId[] {
   if (!isPrepaid || status === 'pending') return REQUEST_PATH;
-  return status === 'confirmed' && paymentOutcome === null ? UNPAID_PATH : PREPAID_PATH;
+  const hasNoStandingPayment = paymentOutcome === null || paymentOutcome === 'issue';
+  return status === 'confirmed' && hasNoStandingPayment ? UNPAID_PATH : PREPAID_PATH;
 }
 
 // The payment status of the guest's payment route, seen as a reservation status: approved and waiting to clear, or settled. A refund keeps the waiting status.
@@ -62,7 +63,8 @@ export function journeyInputOfPayment(params: { readonly hold: boolean; readonly
 export function buildJourney(input: JourneyInput): Journey {
   const { status, paymentOutcome } = input;
   const path = pathOf(input);
-  if (paymentOutcome === 'issue' && path === PREPAID_PATH) return journeyOfDeviation(path, 'refunded', STEPS_DONE_BEFORE_PAYMENT_ISSUE);
+  // The reservation status decides: a refund only ends the journey while the reservation still waits for the money (a confirmed one stays confirmed).
+  if (paymentOutcome === 'issue' && status === 'payment_confirming') return journeyOfDeviation(path, 'refunded', STEPS_DONE_BEFORE_PAYMENT_ISSUE);
   if (isDeviationStatus(status)) return journeyOfDeviation(path, status, 1);
   const doneCount = (path === REQUEST_PATH ? REQUEST_DONE : PREPAID_DONE)[status] ?? 0;
   const isFinished = doneCount >= path.length;

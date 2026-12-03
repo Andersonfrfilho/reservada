@@ -154,7 +154,8 @@ export type GuestMe = {
   readonly offersConsent: boolean;
 };
 
-export type GuestPaymentOutcome = 'received' | 'issue';
+// `unknown`: the server could not read the charges; the diagram then never claims a payment or its absence.
+export type GuestPaymentOutcome = 'received' | 'issue' | 'unknown';
 
 export type GuestReservation = {
   readonly code: string;

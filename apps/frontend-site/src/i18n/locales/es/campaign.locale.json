@@ -1,5 +1,5 @@
 {
-  "offerLine": "de [[from]] a [[to]]",
+  "offerLine": "de [[from]] por [[to]]",
   "offer": {
     "periodRange": "del {from} al {to}",
     "periodUntil": "hasta el {date}",

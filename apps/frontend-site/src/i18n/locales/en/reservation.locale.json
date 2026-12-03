@@ -4,7 +4,7 @@
   },
   "packageSummary": {
     "estimate": "Estimate [[total]]{option}, our team confirms the final amount",
-    "estimateWithDiscount": "Estimate{option}: from [[total]] to [[discounted]] ({label}), our team confirms the final amount",
+    "estimateWithDiscount": "Estimate{option}: was [[total]], now [[discounted]] ({label}), our team confirms the final amount",
     "priceFirm": "Price{option}: [[discounted]]. Deposit of [[deposit]] now; the dates are held until the payment deadline.",
     "priceFirmWithDiscountPerPerson": "Price{option}: was [[total]], now [[discounted]] ({label}, subject to one use per person; confirmed on the next screen, after sending). Deposit of [[deposit]] now; the dates are held until the payment deadline.",
     "byOffer": "offer {name}",

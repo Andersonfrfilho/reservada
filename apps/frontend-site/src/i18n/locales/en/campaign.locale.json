@@ -1,5 +1,5 @@
 {
-  "offerLine": "from [[from]] to [[to]]",
+  "offerLine": "was [[from]], now [[to]]",
   "offer": {
     "periodRange": "from {from} to {to}",
     "periodUntil": "until {date}",

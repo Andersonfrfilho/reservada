@@ -461,6 +461,20 @@ describe('prepaid on: one use per person, frozen holds, releases, races', () => 
     expect(withUsedContact).toEqual(withoutContact);
   });
 
+  test('a hold on the site with a typed coupon the contact already used is refused exactly like an invalid coupon', async () => {
+    await saveCampaign(OFFER_20);
+    const first = holdParams();
+    await placeHold(first);
+    const attempt = async (couponCode: string, phone: string) => {
+      const params = holdParams(couponCode);
+      return context.application.services.placeHold.holdOrRequest({ ...params, channel: 'site', input: { ...params.input, guestPhone: phone } }).then(() => undefined, (error: unknown) => error as { code: string; status: number; message: string });
+    };
+    const used = await attempt(OFFER_20.code, first.input.guestPhone);
+    const invalid = await attempt('NAOEXISTE', holdParams().input.guestPhone);
+    expect(invalid).toMatchObject({ status: 400 });
+    expect(used).toMatchObject({ code: invalid?.code, status: invalid?.status, message: invalid?.message });
+  });
+
   test('a contact that already used the offer submits: the hold is stored and returned at the full price', async () => {
     await saveCampaign(OFFER_20);
     const first = holdParams();

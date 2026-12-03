@@ -306,6 +306,47 @@
   "hasButton": true
  },
  {
+  "key": "mail.guest.payment-confirming",
+  "file": "guest-payment-confirming.html",
+  "label": "E-mail: pagamento aprovado, aguardando compensação",
+  "description": "Enviado ao hóspede quando o Asaas aprova o pagamento mas o dinheiro ainda não compensou (cartão): as datas seguem reservadas e a reserva fica em confirmação até a compensação.",
+  "subject": "Pagamento aprovado da reserva {{reservationCode}}: aguardando compensação",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
   "key": "mail.guest.reminder",
   "file": "guest-reminder.html",
   "label": "E-mail: lembrete 2 dias antes",

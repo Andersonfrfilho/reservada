@@ -65,11 +65,14 @@ export function buildJobExhaustedNotice(event: { readonly tenantId: string; read
   };
 }
 
-export const PAYMENT_NOTICE_KIND = { CONFIRMED: 'confirmed', REOPENED: 'reopened', DATES_TAKEN: 'dates_taken', NOT_WAITING: 'not_waiting', REFUNDED: 'refunded', UNCONFIRMED: 'unconfirmed', UNCONFIRMED_CHANGE: 'unconfirmed_change' } as const;
+export const PAYMENT_NOTICE_KIND = { CONFIRMED: 'confirmed', CONFIRMING: 'confirming', REOPENED_CONFIRMING: 'reopened_confirming', REFUNDED_CONFIRMING: 'refunded_confirming', REOPENED: 'reopened', DATES_TAKEN: 'dates_taken', NOT_WAITING: 'not_waiting', REFUNDED: 'refunded', UNCONFIRMED: 'unconfirmed', UNCONFIRMED_CHANGE: 'unconfirmed_change' } as const;
 export type PaymentNoticeKind = (typeof PAYMENT_NOTICE_KIND)[keyof typeof PAYMENT_NOTICE_KIND];
 
 const PAYMENT_NOTICE_TEXT: Readonly<Record<PaymentNoticeKind, { readonly title: string; readonly message: string }>> = {
   confirmed: { title: 'Pagamento recebido', message: 'O pagamento caiu e a reserva está confirmada.' },
+  confirming: { title: 'Pagamento aprovado, aguardando compensação', message: 'O pagamento foi aprovado, mas o dinheiro ainda não compensou. As datas seguem reservadas e a reserva fica em confirmação até a compensação.' },
+  reopened_confirming: { title: 'Pagamento tardio aprovado: reserva em confirmação', message: 'O pagamento foi aprovado depois do prazo e as datas seguiam livres: a reserva voltou como em confirmação, até o dinheiro compensar.' },
+  refunded_confirming: { title: 'Pagamento em confirmação foi estornado ou contestado', message: 'A reserva segue em confirmação com as datas reservadas, mas o dinheiro não vai compensar. Abra a reserva e cancele, ou combine um novo pagamento com o hóspede.' },
   reopened: { title: 'Pagamento tardio: reserva reaberta', message: 'O pagamento chegou depois do prazo e as datas seguiam livres: a reserva voltou a confirmada.' },
   dates_taken: { title: 'Pagamento tardio: datas ocupadas', message: 'O pagamento chegou depois do prazo e as datas já foram ocupadas. Estorne o valor ou combine outra data com o hóspede.' },
   not_waiting: { title: 'Pagamento de reserva que não aguarda pagamento', message: 'O pagamento caiu, mas a reserva está cancelada, recusada ou ainda é só um pedido. Confira e, se for o caso, estorne o valor.' },

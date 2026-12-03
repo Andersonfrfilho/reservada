@@ -89,11 +89,12 @@ function send(params: { readonly body: unknown; readonly token?: string | undefi
   });
 }
 
-const PAID_EVENTS: ReadonlySet<string> = new Set(['PAYMENT_RECEIVED', 'PAYMENT_CONFIRMED']);
+const ACCOUNT_STATUS_OF_EVENT: Readonly<Record<string, string>> = { PAYMENT_RECEIVED: 'RECEIVED', PAYMENT_CONFIRMED: 'CONFIRMED' };
 
-// The notice a real payment makes: the account itself says it is paid, which is what the worker asks before it believes the notice.
+// The notice a real payment makes: the account itself says it is paid (a card only approved for a CONFIRMED, cleared for a RECEIVED), which is what the worker asks before it believes the notice.
 const sendOk = (hold: Hold, event = 'PAYMENT_RECEIVED', eventId?: string, ip?: string) => {
-  if (PAID_EVENTS.has(event)) fakeAsaas.markPaid(hold.paymentId);
+  const accountStatus = ACCOUNT_STATUS_OF_EVENT[event];
+  if (accountStatus) fakeAsaas.markPaid(hold.paymentId, accountStatus);
   return send({ body: notice({ hold, event, ...(eventId ? { eventId } : {}) }), token: WEBHOOK_TOKEN, ...(ip ? { ip } : {}) });
 };
 const runWorker = () => context.application.reservationJobs.worker.runOnce();
@@ -245,6 +246,8 @@ describe('payment settles the reservation in the worker, once', () => {
     const hold = await placeHold();
     expect(dataOf<{ duplicate: boolean }>((await sendOk(hold, 'PAYMENT_CONFIRMED', 'evt_same')).body).duplicate).toBe(false);
     expect(dataOf<{ duplicate: boolean }>((await sendOk(hold, 'PAYMENT_CONFIRMED', 'evt_same')).body).duplicate).toBe(true);
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('payment_confirming');
     expect((await sendOk(hold, 'PAYMENT_RECEIVED')).status).toBe(200);
     await runWorker();
     await runWorker();
@@ -423,10 +426,17 @@ describe('card link: the payment that paid is not the charge, and the link ties 
     const body = { id: `evt_link_${Date.now()}`, event: 'PAYMENT_CONFIRMED', dateCreated: '2033-01-01 10:00:00', payment: { id: paymentId, value: hold.depositCents / 100, billingType: 'CREDIT_CARD', paymentLink: linkId } };
     expect((await send({ body, token: WEBHOOK_TOKEN })).status).toBe(200);
     await runWorker();
-    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    expect((await rowOf(hold.reservationId))?.status).toBe('payment_confirming');
     expect(await chargeOf(hold.reservationId)).toMatchObject({ status: 'approved', provider_payment_id: paymentId });
+    expect(await confirmationsOf(hold.reservationId)).toBe(0);
+    fakeAsaas.markPaid(paymentId, 'RECEIVED');
+    expect((await send({ body: { ...body, id: `evt_link_received_${Date.now()}`, event: 'PAYMENT_RECEIVED' }, token: WEBHOOK_TOKEN })).status).toBe(200);
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
     expect(await confirmationsOf(hold.reservationId)).toBe(1);
-    expect((await eventsOf(tenantId)).at(-1)).toMatchObject({ status: 'applied' });
+    // The module ignores the cleared notice (the charge was already approved); the product settles it.
+    expect((await eventsOf(tenantId)).at(-2)).toMatchObject({ status: 'applied' });
+    expect((await eventsOf(tenantId)).at(-1)).toMatchObject({ status: 'ignored' });
   });
 
   test('a payment of another link claiming this link in the notice is refused by the account lookup', async () => {
@@ -716,5 +726,129 @@ describe('the webhook token is made by the server', () => {
   test('without a connection there is nothing to generate for', async () => {
     const other = await ownerTokenOfNewCompany('empresa-sem-conexao');
     expect((await context.request({ method: 'POST', path: '/v1/payments/connection/webhook-token', token: other.token })).status).toBe(409);
+  });
+});
+
+const transitionsOf = async (reservationId: string, to: string) => (await database.select().from(auditEvents)
+  .where(and(eq(auditEvents.targetId, reservationId), eq(auditEvents.action, 'reservation.status_changed'), sql`${auditEvents.metadata}->>'to' = ${to}`)));
+
+// Owner decision 2026-12-03: approved is not cleared. The card's PAYMENT_CONFIRMED only parks the reservation; the PAYMENT_RECEIVED confirms it.
+async function placeCollidingHold(dates: { checkIn: string; checkOut: string }): Promise<number> {
+  counter += 1;
+  return (await context.request({
+    method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: `webhook-site-${counter}`,
+    body: { kind: 'lodging', packageId, guestName: GUEST_NAME, guestPhone: `00966${String(counter).padStart(6, '0')}`, guestEmail: `baixa${counter}@example.invalid`, ...dates, guests: 2, notes: '', guestCpf: buildValidCpf(700 + counter), acceptsPrivacy: true, paymentMethod: 'pix' },
+  })).status;
+}
+
+describe('approved is not cleared: payment_confirming (owner decision 2026-12-03)', () => {
+  test('PAYMENT_CONFIRMED moves the hold to payment_confirming: audited, timers stopped, dates blocked even past the deadline, team told, charge approved', async () => {
+    const hold = await placeHold();
+    expect((await sendOk(hold, 'PAYMENT_CONFIRMED')).status).toBe(200);
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('payment_confirming');
+    expect((await chargeOf(hold.reservationId))?.status).toBe('approved');
+    expect((await transitionsOf(hold.reservationId, 'payment_confirming'))[0]?.metadata).toMatchObject({ from: 'awaiting_payment', to: 'payment_confirming', origin: 'asaas' });
+    expect(await transitionsOf(hold.reservationId, 'confirmed')).toHaveLength(0);
+    expect((await jobOfKind(hold.reservationId, 'expire_hold'))?.status).toBe('cancelled');
+    expect((await waitForNotice(`Pagamento aprovado, aguardando compensação · ${hold.code}`)).title).toContain(hold.code);
+    await database.update(reservations).set({ holdExpiresAt: sql`now() - interval '1 hour'` }).where(eq(reservations.id, hold.reservationId));
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('payment_confirming');
+    expect(await placeCollidingHold(hold.dates)).not.toBe(201);
+    expect((await rowOf(hold.reservationId))?.status).toBe('payment_confirming');
+  });
+
+  test('PAYMENT_RECEIVED after it confirms the reservation, once, from payment_confirming', async () => {
+    const hold = await placeHold();
+    await sendOk(hold, 'PAYMENT_CONFIRMED');
+    await runWorker();
+    await sendOk(hold, 'PAYMENT_RECEIVED');
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    expect((await transitionsOf(hold.reservationId, 'confirmed'))).toHaveLength(1);
+    expect((await transitionsOf(hold.reservationId, 'confirmed'))[0]?.metadata).toMatchObject({ from: 'payment_confirming', origin: 'asaas' });
+    expect((await waitForNotice(`Pagamento recebido · ${hold.code}`)).title).toContain(hold.code);
+  });
+
+  test('a Pix paid straight as PAYMENT_RECEIVED confirms from awaiting_payment, and a late PAYMENT_CONFIRMED changes nothing', async () => {
+    const hold = await placeHold();
+    await sendOk(hold, 'PAYMENT_RECEIVED');
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    expect((await transitionsOf(hold.reservationId, 'confirmed'))[0]?.metadata).toMatchObject({ from: 'awaiting_payment' });
+    await sendOk(hold, 'PAYMENT_CONFIRMED');
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    expect(await transitionsOf(hold.reservationId, 'payment_confirming')).toHaveLength(0);
+    expect(await transitionsOf(hold.reservationId, 'confirmed')).toHaveLength(1);
+  });
+
+  test('duplicate and repeated notices of both kinds leave one transition of each', async () => {
+    const hold = await placeHold();
+    await sendOk(hold, 'PAYMENT_CONFIRMED', 'evt_dup_confirmed');
+    await sendOk(hold, 'PAYMENT_CONFIRMED', 'evt_dup_confirmed');
+    await runWorker();
+    await sendOk(hold, 'PAYMENT_CONFIRMED');
+    await runWorker();
+    expect(await transitionsOf(hold.reservationId, 'payment_confirming')).toHaveLength(1);
+    await sendOk(hold, 'PAYMENT_RECEIVED', 'evt_dup_received');
+    await sendOk(hold, 'PAYMENT_RECEIVED', 'evt_dup_received');
+    await runWorker();
+    await runWorker();
+    expect(await transitionsOf(hold.reservationId, 'confirmed')).toHaveLength(1);
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+  });
+
+  test('a PAYMENT_RECEIVED the account backs only as CONFIRMED is not believed: the reservation stays payment_confirming and the team is told', async () => {
+    const hold = await placeHold();
+    await sendOk(hold, 'PAYMENT_CONFIRMED');
+    await runWorker();
+    expect((await send({ body: notice({ hold, event: 'PAYMENT_RECEIVED' }), token: WEBHOOK_TOKEN })).status).toBe(200);
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('payment_confirming');
+    expect(await transitionsOf(hold.reservationId, 'confirmed')).toHaveLength(0);
+    expect((await waitForNotice(`Aviso de pagamento não confirmado no Asaas · ${hold.code}`)).title).toContain(hold.code);
+  });
+
+  test('RECEIVED_IN_CASH counts as cleared', async () => {
+    const hold = await placeHold();
+    await sendOk(hold, 'PAYMENT_CONFIRMED');
+    await runWorker();
+    fakeAsaas.markPaid(hold.paymentId, 'RECEIVED_IN_CASH');
+    await send({ body: notice({ hold, event: 'PAYMENT_RECEIVED' }), token: WEBHOOK_TOKEN });
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+  });
+
+  test('a refund or chargeback while payment_confirming: the charge records it, the reservation keeps its dates and the team is told to act', async () => {
+    const hold = await placeHold();
+    await sendOk(hold, 'PAYMENT_CONFIRMED');
+    await runWorker();
+    fakeAsaas.markPaid(hold.paymentId, 'REFUNDED');
+    expect((await sendOk(hold, 'PAYMENT_REFUNDED')).status).toBe(200);
+    await runWorker();
+    expect((await chargeOf(hold.reservationId))?.status).toBe('refunded');
+    expect((await rowOf(hold.reservationId))?.status).toBe('payment_confirming');
+    expect((await waitForNotice(`Pagamento em confirmação foi estornado ou contestado · ${hold.code}`)).title).toContain(hold.code);
+  });
+
+  test('late payment (D1): approved after the hold expired and the dates are free, it comes back as payment_confirming; taken, it stays expired', async () => {
+    const free = await placeHold();
+    await expireByTimer(free);
+    await runWorker();
+    await sendOk(free, 'PAYMENT_CONFIRMED');
+    await runWorker();
+    expect((await rowOf(free.reservationId))?.status).toBe('payment_confirming');
+    expect((await waitForNotice(`Pagamento tardio aprovado: reserva em confirmação · ${free.code}`)).title).toContain(free.code);
+    const taken = await placeHold();
+    await expireByTimer(taken);
+    await runWorker();
+    const taker = await placeHold(taken.dates);
+    await sendOk(taken, 'PAYMENT_CONFIRMED');
+    await runWorker();
+    expect((await rowOf(taken.reservationId))?.status).toBe('expired');
+    expect((await rowOf(taker.reservationId))?.status).toBe('awaiting_payment');
+    expect((await waitForNotice(`Pagamento tardio: datas ocupadas · ${taken.code}`)).title).toContain(taken.code);
   });
 });

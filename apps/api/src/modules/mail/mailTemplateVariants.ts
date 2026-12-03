@@ -12,6 +12,7 @@ export const MAIL_VARIANT_SUBJECTS: Readonly<Record<string, Subjects>> = {
   [MAIL_TEMPLATE_KEY.GUEST_RESERVATION_RESCHEDULED]: { en: 'The date of reservation {{reservationCode}} has changed', es: 'La fecha de la reserva {{reservationCode}} cambió', 'zh-CN': '预订 {{reservationCode}} 的日期已更改' },
   [MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED]: { en: 'About your reservation {{reservationCode}}', es: 'Sobre tu reserva {{reservationCode}}', 'zh-CN': '关于您的预订 {{reservationCode}}' },
   [MAIL_TEMPLATE_KEY.GUEST_HOLD_EXPIRED]: { en: 'The deadline for your pre-reservation {{reservationCode}} has passed', es: 'Venció el plazo de tu prerreserva {{reservationCode}}', 'zh-CN': '您的预订 {{reservationCode}} 的保留期限已到' },
+  [MAIL_TEMPLATE_KEY.GUEST_PAYMENT_CONFIRMING]: { en: 'Payment approved for reservation {{reservationCode}}: waiting to clear', es: 'Pago aprobado de la reserva {{reservationCode}}: a la espera de la compensación', 'zh-CN': '预订 {{reservationCode}} 的付款已批准，等待到账' },
   [MAIL_TEMPLATE_KEY.GUEST_REMINDER]: { en: 'Your reservation {{reservationCode}} is coming up', es: 'Tu reserva {{reservationCode}} es muy pronto', 'zh-CN': '您的预订 {{reservationCode}} 即将开始' },
   [MAIL_TEMPLATE_KEY.GUEST_REVIEW_REQUEST]: { en: 'How was your stay, {{guestFirstName}}?', es: '¿Cómo fue tu estancia, {{guestFirstName}}?', 'zh-CN': '{{guestFirstName}}，您的住宿体验如何？' },
   [MAIL_TEMPLATE_KEY.GUEST_EMAIL_CONFIRMATION]: { en: 'Confirm your e-mail', es: 'Confirma tu correo', 'zh-CN': '请确认您的邮箱' },

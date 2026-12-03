@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import type { Database } from '@/infra/database/connection';
 
-import { ASAAS_CHARGEBACK_STATUSES, ASAAS_MONEY_STATUSES, ASAAS_PAID_STATUSES, ASAAS_REFUNDED_STATUSES, EXPECTED_PAYMENT_STATE, EXTERNAL_REFERENCE_SEPARATOR, HTTP_NOT_FOUND, type ExpectedPaymentState, PAYMENT_LINK_CHARGE_PREFIX, PAYMENT_LOOKUP_TIMEOUT_MS } from './paymentVerification.constant';
+import { ASAAS_CHARGEBACK_STATUSES, ASAAS_MONEY_STATUSES, ASAAS_PAID_STATUSES, ASAAS_REFUNDED_STATUSES, ASAAS_SETTLED_STATUSES, EXPECTED_PAYMENT_STATE, EXTERNAL_REFERENCE_SEPARATOR, HTTP_NOT_FOUND, type ExpectedPaymentState, PAYMENT_LINK_CHARGE_PREFIX, PAYMENT_LOOKUP_TIMEOUT_MS } from './paymentVerification.constant';
 import type { PaymentConnectionService } from './paymentConnection.service';
 
 const paymentSchema = z.object({
@@ -39,7 +39,7 @@ export class AsaasPaymentVerifier {
   constructor(private readonly dependencies: { readonly database: Database; readonly connection: Pick<PaymentConnectionService, 'loadProviderConfig'> }) {}
 
   // `paymentId`: the payment the notice names, read before the charge moves (a card link's payment is only stored on the charge after the move).
-  // `expected`: what the notice claims about the money; the account must say the same (paid by default).
+  // `expected`: what the notice claims about the money; the account must say the same (paid by default; `settled` when the notice says the money cleared).
   async verify(charge: StoredCharge, options: { readonly paymentId?: string | undefined; readonly expected?: ExpectedPaymentState } = {}): Promise<PaymentVerification> {
     const expected = options.expected ?? EXPECTED_PAYMENT_STATE.PAID;
     const paymentId = options.paymentId ?? await this.paymentIdOf(charge);
@@ -54,9 +54,9 @@ export class AsaasPaymentVerifier {
     const { payment, charge, expected } = params;
     const status = payment.status ?? '';
     if (expected === EXPECTED_PAYMENT_STATE.FAILED) return payment.deleted || !ASAAS_MONEY_STATUSES.has(status) ? { isConfirmed: true } : { isConfirmed: false, reason: `provider status is ${status}` };
-    const accepted = { [EXPECTED_PAYMENT_STATE.PAID]: ASAAS_PAID_STATUSES, [EXPECTED_PAYMENT_STATE.REFUNDED]: ASAAS_REFUNDED_STATUSES, [EXPECTED_PAYMENT_STATE.CHARGEBACK]: ASAAS_CHARGEBACK_STATUSES }[expected];
+    const accepted = { [EXPECTED_PAYMENT_STATE.PAID]: ASAAS_PAID_STATUSES, [EXPECTED_PAYMENT_STATE.SETTLED]: ASAAS_SETTLED_STATUSES, [EXPECTED_PAYMENT_STATE.REFUNDED]: ASAAS_REFUNDED_STATUSES, [EXPECTED_PAYMENT_STATE.CHARGEBACK]: ASAAS_CHARGEBACK_STATUSES }[expected];
     if (!accepted.has(status)) return { isConfirmed: false, reason: `provider status is ${payment.status ?? 'unknown'}` };
-    if (expected !== EXPECTED_PAYMENT_STATE.PAID) return { isConfirmed: true };
+    if (expected !== EXPECTED_PAYMENT_STATE.PAID && expected !== EXPECTED_PAYMENT_STATE.SETTLED) return { isConfirmed: true };
     if (payment.value === null || payment.value === undefined || Math.round(payment.value * 100) < charge.amountCents) return { isConfirmed: false, reason: 'provider value is below the charge' };
     return { isConfirmed: true };
   }

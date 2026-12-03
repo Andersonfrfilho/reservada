@@ -46,6 +46,7 @@ import { PAYMENT_PROVIDER } from '@/modules/payments/paymentConnection.constant'
 import { createCancelChargeHandler } from '@/modules/payments/cancelChargeJob.handler';
 import { createCreateChargeHandler } from '@/modules/payments/createChargeJob.handler';
 import { PaymentSettlementService } from '@/modules/payments/paymentSettlement.service';
+import { createSettledApprovalLookup } from '@/modules/payments/settledApprovalLookup';
 import { createVerifiedWebhookProcessor } from '@/modules/payments/verifiedWebhookProcessor';
 import { buildPaymentWebhookEventsRoutes } from '@/modules/payments/paymentWebhookEvents.routes';
 import { PaymentWebhookEventsService } from '@/modules/payments/paymentWebhookEvents.service';
@@ -406,7 +407,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const quotes = new QuoteService({ database, packagesService, tenantsService, holidayCalendars, campaigns, now: params.now });
   quotesRef.current = quotes;
   // The company's own Asaas account (decrypted per call) is the provider of every charge; the tables are the charge module's, the link is `reservation:<id>`.
-  const paymentSettlement = new PaymentSettlementService({ scheduler: reservationJobs.scheduler, reservationsService, notifyStaff: staffNotifier.notifyStaff });
+  const paymentSettlement = new PaymentSettlementService({ scheduler: reservationJobs.scheduler, reservationsService, notifyStaff: staffNotifier.notifyStaff, isSettledApproval: createSettledApprovalLookup(database) });
   const chargeModule = createChargeModule({
     db: database,
     // The provider's notice is stored and queued here; the worker settles it (the hooks run there). A declined card is `failed` and keeps the hold: no hook releases it.
@@ -424,7 +425,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   createChargeRef.current = createCreateChargeHandler({ charges: reservationCharges });
   cancelChargeRef.current = createCancelChargeHandler({ charges: reservationCharges });
   const verifiedWebhooks = createVerifiedWebhookProcessor({
-    charges: chargeModule, verifier: new AsaasPaymentVerifier({ database, connection: paymentConnection }), reservationsService, notifyStaff: staffNotifier.notifyStaff, now: params.now, jobKind: CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT,
+    charges: chargeModule, verifier: new AsaasPaymentVerifier({ database, connection: paymentConnection }), settlement: paymentSettlement, reservationsService, notifyStaff: staffNotifier.notifyStaff, now: params.now, jobKind: CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT,
   });
   processWebhookRef.current = verifiedWebhooks.jobHandler;
   const paymentWebhookEvents = new PaymentWebhookEventsService({ database, charges: verifiedWebhooks.useCases });

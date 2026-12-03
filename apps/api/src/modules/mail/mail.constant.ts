@@ -9,6 +9,7 @@ export const MAIL_TEMPLATE_KEY = {
   GUEST_RESERVATION_RESCHEDULED: 'mail.guest.reservation-rescheduled',
   GUEST_RESERVATION_CANCELLED: 'mail.guest.reservation-cancelled',
   GUEST_HOLD_EXPIRED: 'mail.guest.hold-expired',
+  GUEST_PAYMENT_CONFIRMING: 'mail.guest.payment-confirming',
   GUEST_REMINDER: 'mail.guest.reminder',
   GUEST_REVIEW_REQUEST: 'mail.guest.review-request',
   GUEST_CAMPAIGN_COUPON: 'mail.guest.campaign-coupon',

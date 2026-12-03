@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { ChargeHookParams } from '@adatechnology/payment-module';
+import type { ChargeHookParams, StoredCharge } from '@adatechnology/payment-module';
 
 import { buildPaymentNotice, PAYMENT_NOTICE_KIND, type PaymentNoticeKind } from '@/modules/notification/staffNotificationEvents';
 import type { NotifyStaff } from '@/modules/notification/staffNotifier';
@@ -19,11 +19,11 @@ const SETTLING_PURPOSES: ReadonlySet<string> = new Set(Object.values(RESERVATION
 const TIMERS_THAT_END_WITH_PAYMENT: ReadonlySet<string> = new Set([RESERVATION_JOB_KIND.EXPIRE_HOLD, RESERVATION_JOB_KIND.CREATE_CHARGE]);
 const KEPT_TIMER_KINDS = Object.values(RESERVATION_JOB_KIND).filter((kind) => !TIMERS_THAT_END_WITH_PAYMENT.has(kind));
 
-export const SETTLEMENT_OUTCOME = { CONFIRMED: 'confirmed', ALREADY_CONFIRMED: 'already_confirmed', REOPENED: 'reopened', DATES_TAKEN: 'dates_taken', NOT_WAITING: 'not_waiting', UNRELATED: 'unrelated' } as const;
+export const SETTLEMENT_OUTCOME = { CONFIRMED: 'confirmed', ALREADY_CONFIRMED: 'already_confirmed', CONFIRMING: 'confirming', ALREADY_CONFIRMING: 'already_confirming', REOPENED_CONFIRMING: 'reopened_confirming', REOPENED: 'reopened', DATES_TAKEN: 'dates_taken', NOT_WAITING: 'not_waiting', UNRELATED: 'unrelated' } as const;
 export type SettlementOutcome = (typeof SETTLEMENT_OUTCOME)[keyof typeof SETTLEMENT_OUTCOME];
 
 const NOTICE_OF_OUTCOME: Readonly<Partial<Record<SettlementOutcome, PaymentNoticeKind>>> = {
-  confirmed: PAYMENT_NOTICE_KIND.CONFIRMED, already_confirmed: PAYMENT_NOTICE_KIND.CONFIRMED, reopened: PAYMENT_NOTICE_KIND.REOPENED,
+  confirmed: PAYMENT_NOTICE_KIND.CONFIRMED, already_confirmed: PAYMENT_NOTICE_KIND.CONFIRMED, confirming: PAYMENT_NOTICE_KIND.CONFIRMING, already_confirming: PAYMENT_NOTICE_KIND.CONFIRMING, reopened_confirming: PAYMENT_NOTICE_KIND.REOPENED_CONFIRMING, reopened: PAYMENT_NOTICE_KIND.REOPENED,
   dates_taken: PAYMENT_NOTICE_KIND.DATES_TAKEN, not_waiting: PAYMENT_NOTICE_KIND.NOT_WAITING,
 };
 
@@ -39,6 +39,8 @@ type Dependencies = {
   readonly scheduler: ReservationJobScheduler;
   readonly reservationsService: Pick<ReservationsService, 'setStatusBySystem' | 'publish' | 'findRow'>;
   readonly notifyStaff: NotifyStaff;
+  // Whether the approval came from a notice that says the money cleared (PAYMENT_RECEIVED, or a local operation such as the front desk); false for a PAYMENT_CONFIRMED (approved, not cleared).
+  readonly isSettledApproval: (params: { readonly charge: StoredCharge; readonly eventId: string }) => Promise<boolean>;
 };
 
 export function reservationIdOfReference(reference: string): string | undefined {
@@ -48,6 +50,7 @@ export function reservationIdOfReference(reference: string): string | undefined 
 // What the charge module's hooks do to the reservation, in the worker. Each call is idempotent (the module repeats a hook until it concludes): the outcome comes from the status found now,
 // under the row lock, so two workers or a repeated notice confirm once. Late payment (D1): the dates free again, the reservation comes back confirmed; taken (the exclusion constraint says),
 // it stays expired and the team decides the refund. Nothing here is a refund, and a declined card never reaches this class (a failed charge keeps the hold).
+// Owner decision 2026-12-03: a PAYMENT_CONFIRMED (approved, not cleared) only moves the reservation to `payment_confirming` (dates stay blocked, the expiry timer is gone); the PAYMENT_RECEIVED (cleared) confirms it.
 export class PaymentSettlementService {
   constructor(private readonly dependencies: Dependencies) {}
 
@@ -56,14 +59,26 @@ export class PaymentSettlementService {
     const reservationId = reservationIdOfReference(charge.reference);
     if (!reservationId || !SETTLING_PURPOSES.has(charge.purpose)) return SETTLEMENT_OUTCOME.UNRELATED;
     const tenantId = charge.tenantKey;
-    const { outcome, row } = await this.confirmOrExplain({ tenantId, reservationId, chargeId: charge.id });
+    const isSettled = await this.dependencies.isSettledApproval({ charge, eventId: params.eventId });
+    const { outcome, row } = isSettled ? await this.confirmOrExplain({ tenantId, reservationId, chargeId: charge.id }) : await this.moveToConfirming({ tenantId, reservationId, chargeId: charge.id });
     logger.info('approved charge settled', { reservationId, chargeId: charge.id, outcome });
-    const isConfirmed = outcome === SETTLEMENT_OUTCOME.CONFIRMED || outcome === SETTLEMENT_OUTCOME.ALREADY_CONFIRMED || outcome === SETTLEMENT_OUTCOME.REOPENED;
-    // The confirmation e-mail and the panel's live update ride on the publish; the mail dedupes, so a repeat sends nothing new.
-    if (isConfirmed) this.dependencies.reservationsService.publish({ tenantId, reservationId });
-    const kind = NOTICE_OF_OUTCOME[outcome];
-    if (kind) await this.dependencies.notifyStaff(buildPaymentNotice({ tenantId, kind, reservationCode: row.code, dedupeId: charge.id }));
+    await this.announce({ tenantId, reservationId, outcome, row, dedupeId: charge.id });
     return outcome;
+  }
+
+  // The cleared notice after a PAYMENT_CONFIRMED: the charge module ignores it (the charge is already approved) and no hook fires, so the processor calls this. Only a reservation in `payment_confirming` moves.
+  async settleCleared(params: { readonly charge: StoredCharge }): Promise<SettlementOutcome> {
+    const { charge } = params;
+    const reservationId = reservationIdOfReference(charge.reference);
+    if (!reservationId || !SETTLING_PURPOSES.has(charge.purpose)) return SETTLEMENT_OUTCOME.UNRELATED;
+    const tenantId = charge.tenantKey;
+    const { changed, before } = await this.dependencies.reservationsService.setStatusBySystem({
+      tenantId, reservationId, from: [HOLD_STATUS.PAYMENT_CONFIRMING], to: 'confirmed', origin: CHANGE_ORIGIN.ASAAS, reason: `charge:${charge.id}`,
+    });
+    if (!changed) return SETTLEMENT_OUTCOME.ALREADY_CONFIRMED;
+    logger.info('cleared payment settled', { reservationId, chargeId: charge.id });
+    await this.announce({ tenantId, reservationId, outcome: SETTLEMENT_OUTCOME.CONFIRMED, row: before, dedupeId: charge.id });
+    return SETTLEMENT_OUTCOME.CONFIRMED;
   }
 
   // A refund or a chargeback is already on the charge's status (the module records it); the team is told so it can look at the reservation.
@@ -71,14 +86,42 @@ export class PaymentSettlementService {
     const reservationId = reservationIdOfReference(params.charge.reference);
     if (!reservationId) return;
     const row = await this.dependencies.reservationsService.findRow({ tenantId: params.charge.tenantKey, reservationId });
-    await this.dependencies.notifyStaff(buildPaymentNotice({ tenantId: row.tenantId, kind: PAYMENT_NOTICE_KIND.REFUNDED, reservationCode: row.code, dedupeId: params.eventId }));
+    // Money that was approved but never cleared and is now gone: the reservation keeps its dates (no rule cancels by itself), so the team must be told to act.
+    const kind = row.status === HOLD_STATUS.PAYMENT_CONFIRMING ? PAYMENT_NOTICE_KIND.REFUNDED_CONFIRMING : PAYMENT_NOTICE_KIND.REFUNDED;
+    await this.dependencies.notifyStaff(buildPaymentNotice({ tenantId: row.tenantId, kind, reservationCode: row.code, dedupeId: params.eventId }));
+  }
+
+  private async announce(params: { readonly tenantId: string; readonly reservationId: string; readonly outcome: SettlementOutcome; readonly row: ReservationRow; readonly dedupeId: string }): Promise<void> {
+    const { tenantId, reservationId, outcome } = params;
+    const changesStatus = outcome === SETTLEMENT_OUTCOME.CONFIRMED || outcome === SETTLEMENT_OUTCOME.REOPENED || outcome === SETTLEMENT_OUTCOME.CONFIRMING || outcome === SETTLEMENT_OUTCOME.REOPENED_CONFIRMING;
+    // The guest's e-mail and the panel's live update ride on the publish; the mail dedupes, so a repeat sends nothing new.
+    if (changesStatus || outcome === SETTLEMENT_OUTCOME.ALREADY_CONFIRMED || outcome === SETTLEMENT_OUTCOME.ALREADY_CONFIRMING) this.dependencies.reservationsService.publish({ tenantId, reservationId });
+    const kind = NOTICE_OF_OUTCOME[outcome];
+    if (kind) await this.dependencies.notifyStaff(buildPaymentNotice({ tenantId, kind, reservationCode: params.row.code, dedupeId: params.dedupeId }));
+  }
+
+  // Approved, not cleared: the reservation waits for the money with its dates blocked and no deadline running. Already confirmed (the cleared notice came first) or already waiting: nothing changes.
+  private async moveToConfirming(params: { readonly tenantId: string; readonly reservationId: string; readonly chargeId: string }): Promise<{ readonly outcome: SettlementOutcome; readonly row: ReservationRow }> {
+    const { tenantId, reservationId } = params;
+    try {
+      const { changed, before } = await this.dependencies.reservationsService.setStatusBySystem({
+        tenantId, reservationId, from: [HOLD_STATUS.AWAITING_PAYMENT, HOLD_STATUS.EXPIRED], to: HOLD_STATUS.PAYMENT_CONFIRMING, origin: CHANGE_ORIGIN.ASAAS, reason: `charge:${params.chargeId}`,
+        inTransaction: (transaction) => this.dependencies.scheduler.cancelPending({ reservationId, keepKinds: KEPT_TIMER_KINDS }, { transaction }).then(() => undefined),
+      });
+      if (changed) return { outcome: before.status === HOLD_STATUS.EXPIRED ? SETTLEMENT_OUTCOME.REOPENED_CONFIRMING : SETTLEMENT_OUTCOME.CONFIRMING, row: before };
+      if (before.status === 'confirmed') return { outcome: SETTLEMENT_OUTCOME.ALREADY_CONFIRMED, row: before };
+      return { outcome: before.status === HOLD_STATUS.PAYMENT_CONFIRMING ? SETTLEMENT_OUTCOME.ALREADY_CONFIRMING : SETTLEMENT_OUTCOME.NOT_WAITING, row: before };
+    } catch (error) {
+      if (!(error instanceof ReservationDatesUnavailableError)) throw error;
+      return { outcome: SETTLEMENT_OUTCOME.DATES_TAKEN, row: await this.dependencies.reservationsService.findRow({ tenantId, reservationId }) };
+    }
   }
 
   private async confirmOrExplain(params: { readonly tenantId: string; readonly reservationId: string; readonly chargeId: string }): Promise<{ readonly outcome: SettlementOutcome; readonly row: ReservationRow }> {
     const { tenantId, reservationId } = params;
     try {
       const { changed, before } = await this.dependencies.reservationsService.setStatusBySystem({
-        tenantId, reservationId, from: [HOLD_STATUS.AWAITING_PAYMENT, HOLD_STATUS.EXPIRED], to: 'confirmed', origin: CHANGE_ORIGIN.ASAAS, reason: `charge:${params.chargeId}`,
+        tenantId, reservationId, from: [HOLD_STATUS.AWAITING_PAYMENT, HOLD_STATUS.PAYMENT_CONFIRMING, HOLD_STATUS.EXPIRED], to: 'confirmed', origin: CHANGE_ORIGIN.ASAAS, reason: `charge:${params.chargeId}`,
         inTransaction: (transaction) => this.dependencies.scheduler.cancelPending({ reservationId, keepKinds: KEPT_TIMER_KINDS }, { transaction }).then(() => undefined),
       });
       if (changed) return { outcome: before.status === HOLD_STATUS.EXPIRED ? SETTLEMENT_OUTCOME.REOPENED : SETTLEMENT_OUTCOME.CONFIRMED, row: before };

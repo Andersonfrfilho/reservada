@@ -10,23 +10,27 @@ import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
 import type { AsaasPaymentVerifier } from './asaasPaymentVerifier';
-import { EXPECTED_PAYMENT_STATE, type ExpectedPaymentState } from './paymentVerification.constant';
-import { PaymentNotConfirmedError, reservationIdOfReference } from './paymentSettlement.service';
+import { ASAAS_NOTICE, EXPECTED_PAYMENT_STATE, type ExpectedPaymentState } from './paymentVerification.constant';
+import { PaymentNotConfirmedError, reservationIdOfReference, type PaymentSettlementService } from './paymentSettlement.service';
 
 const logger = createLogger('verified-webhook-processor');
 const MAX_ERROR_LENGTH = 500;
 // Every event that moves a charge's status, with what the account must say and the status that makes the notice moot.
-const VERIFIED_EVENTS: Readonly<Record<string, { readonly expected: ExpectedPaymentState; readonly alreadyIn: string; readonly alertKind: PaymentNoticeKind }>> = {
+type VerifiedRule = { readonly expected: ExpectedPaymentState; readonly alreadyIn: string | undefined; readonly alertKind: PaymentNoticeKind };
+const VERIFIED_EVENTS: Readonly<Record<string, VerifiedRule>> = {
   [PAYMENT_EVENT_TYPE.PAYMENT_APPROVED]: { expected: EXPECTED_PAYMENT_STATE.PAID, alreadyIn: CHARGE_STATUS.APPROVED, alertKind: PAYMENT_NOTICE_KIND.UNCONFIRMED },
   [PAYMENT_EVENT_TYPE.PAYMENT_REFUNDED]: { expected: EXPECTED_PAYMENT_STATE.REFUNDED, alreadyIn: CHARGE_STATUS.REFUNDED, alertKind: PAYMENT_NOTICE_KIND.UNCONFIRMED_CHANGE },
   [PAYMENT_EVENT_TYPE.PAYMENT_CHARGEBACK]: { expected: EXPECTED_PAYMENT_STATE.CHARGEBACK, alreadyIn: CHARGE_STATUS.CHARGEBACK, alertKind: PAYMENT_NOTICE_KIND.UNCONFIRMED_CHANGE },
   [PAYMENT_EVENT_TYPE.PAYMENT_FAILED]: { expected: EXPECTED_PAYMENT_STATE.FAILED, alreadyIn: CHARGE_STATUS.FAILED, alertKind: PAYMENT_NOTICE_KIND.UNCONFIRMED_CHANGE },
 };
+// A PAYMENT_RECEIVED must be backed by cleared money (RECEIVED / RECEIVED_IN_CASH) and is never skipped for an already approved charge: it is what turns an approved-not-cleared reservation into a confirmed one.
+const CLEARED_RULE: VerifiedRule = { expected: EXPECTED_PAYMENT_STATE.SETTLED, alreadyIn: undefined, alertKind: PAYMENT_NOTICE_KIND.UNCONFIRMED };
 const NOT_YET_APPLIED: ReadonlySet<string> = new Set([WEBHOOK_EVENT_STATUS.RECEIVED, WEBHOOK_EVENT_STATUS.UNMATCHED, WEBHOOK_EVENT_STATUS.FAILED]);
 
 type Dependencies = {
   readonly charges: Pick<ChargeModule, 'store' | 'jobHandlers'> & { readonly useCases: Pick<ChargeModule['useCases'], 'processWebhookEvent' | 'reprocessWebhookEvent'> };
   readonly verifier: Pick<AsaasPaymentVerifier, 'verify'>;
+  readonly settlement: Pick<PaymentSettlementService, 'settleCleared'>;
   readonly reservationsService: Pick<ReservationsService, 'findRow'>;
   readonly notifyStaff: NotifyStaff;
   readonly now?: (() => Date) | undefined;
@@ -36,6 +40,11 @@ type Dependencies = {
 // A notice is only a claim (the token can leak). The charge module moves the charge to `approved` as soon as it applies a "paid" notice, so the company's own Asaas account must agree BEFORE the module sees it:
 // otherwise a forged notice would leave the charge paid locally (the guest loses the Pix, the real payment is ignored, the hold expiry skips the charge). Unverified: the notice stays failed (the module's own
 // retry/recovery with backoff and cap applies), the team is told once, and the charge is untouched. The same holds for refund, chargeback and failure notices (a forged refund would flip a genuine approved charge): each is checked against the account's current state. Follow-up for the SDK: a verification hook before the status transition, so this wrapper can go.
+function ruleOf(event: { readonly type: string; readonly providerEventType: string }): VerifiedRule | undefined {
+  if (event.type === PAYMENT_EVENT_TYPE.PAYMENT_APPROVED && event.providerEventType === ASAAS_NOTICE.PAYMENT_RECEIVED) return CLEARED_RULE;
+  return VERIFIED_EVENTS[event.type];
+}
+
 export function createVerifiedWebhookProcessor(dependencies: Dependencies) {
   const { store } = dependencies.charges;
 
@@ -52,10 +61,10 @@ export function createVerifiedWebhookProcessor(dependencies: Dependencies) {
 
   async function requireProviderConfirmation(eventId: string): Promise<void> {
     const event = await store.findWebhookEvent(eventId);
-    const rule = event ? VERIFIED_EVENTS[event.type] : undefined;
+    const rule = event ? ruleOf(event) : undefined;
     if (!event || !rule || !NOT_YET_APPLIED.has(event.status)) return;
     const charge = await store.findChargeForEvent({ tenantKey: event.tenantKey, provider: event.provider, providerObjectId: event.providerObjectId, transactionId: event.transactionId, reference: event.reference });
-    if (!charge || charge.status === rule.alreadyIn) return;
+    if (!charge || (rule.alreadyIn !== undefined && charge.status === rule.alreadyIn)) return;
     let verification;
     try {
       verification = await dependencies.verifier.verify(charge, { paymentId: event.transactionId ?? undefined, expected: rule.expected });
@@ -71,10 +80,19 @@ export function createVerifiedWebhookProcessor(dependencies: Dependencies) {
     throw failure;
   }
 
+  // The module ignores a notice for a charge that is already approved, so no hook runs for a PAYMENT_RECEIVED that follows a PAYMENT_CONFIRMED: the settlement is applied here (idempotent, verified above).
+  async function settleClearedNotice(eventId: string): Promise<void> {
+    const event = await store.findWebhookEvent(eventId);
+    if (event?.providerEventType !== ASAAS_NOTICE.PAYMENT_RECEIVED) return;
+    const charge = await store.findChargeForEvent({ tenantKey: event.tenantKey, provider: event.provider, providerObjectId: event.providerObjectId, transactionId: event.transactionId, reference: event.reference });
+    if (charge?.status === CHARGE_STATUS.APPROVED) await dependencies.settlement.settleCleared({ charge });
+  }
+
   const jobHandler: JobHandler = async (execution) => {
     const eventId = execution.job.payload['eventId'];
     if (typeof eventId === 'string') await requireProviderConfirmation(eventId);
     await dependencies.charges.jobHandlers[dependencies.jobKind]?.(execution);
+    if (typeof eventId === 'string') await settleClearedNotice(eventId);
   };
 
   return {
@@ -82,7 +100,9 @@ export function createVerifiedWebhookProcessor(dependencies: Dependencies) {
     useCases: {
       reprocessWebhookEvent: async (params: { readonly eventId: string }) => {
         await requireProviderConfirmation(params.eventId);
-        return dependencies.charges.useCases.reprocessWebhookEvent(params);
+        const result = await dependencies.charges.useCases.reprocessWebhookEvent(params);
+        await settleClearedNotice(params.eventId);
+        return result;
       },
     },
   };

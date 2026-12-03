@@ -9,8 +9,11 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
 ## Fase 0 — SDK (`plan.md` §4)
 > 🤖 Modelo: `sonnet` · repositório `adatechnology-packages`, uma branch e um PR por pacote. ⛔ merge/publicação.
 
-- [ ] S1 `job-queue` · S7 `holidays` · S2+S3 Asaas · S4 cobranças no `payment-module` · S5 `payments-ui` · S6 portais +
-  Beds24 · S12 `resource-timeline-ui` · S9 jornadas · S8 linhas Evolution · S10 `survey` · S11 NFS-e · S13 capacidade.
+- [x] Publicados no npm (conferido em 2026-12-03): S1 `job-queue-contracts`/`job-queue-module` 0.1.0 · S7 `holidays` 0.1.0 ·
+  S2+S3 `payment-contracts` 0.6.0 + `asaas-payment-provider` 0.2.1 · S4 cobranças no `payment-module` 0.4.1 · S5 `payments-ui` 0.1.0 ·
+  S12 `resource-timeline-ui` 0.1.0.
+- [ ] Faltam: S6 portais + Beds24 · S9 jornadas · S8 linhas Evolution (o `evolution-whatsapp-provider` 0.3.0 existe; falta a
+  gestão de linhas por empresa) · S10 `survey` · S11 NFS-e (`fiscal-provider` 0.9.0 existe; falta a decisão da T6.1) · S13 capacidade.
   Cada um: contrato, testes, README, changeset, linha no `CATALOGO.md`, PR. A task do produto que depende dele
   espera a publicação (ou `bun link` enquanto o PR está aberto).
 
@@ -56,12 +59,12 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
 ## Fase 2 — Asaas no SDK (M2)
 > 🤖 Modelo: `sonnet` · repositório `adatechnology-packages`, branch + changeset. ⛔ merge/publicação.
 
-- [ ] T2.1 `payment-contracts`: `CHARGE_KIND.BOLETO`, `maxInstallments`, `payer.document`, `payer.isForeign`,
+- [x] T2.1 `payment-contracts`: `CHARGE_KIND.BOLETO`, `maxInstallments`, `payer.document`, `payer.isForeign`,
   `preAuthorize?`/`captureCharge?`. Aceite: testes do contrato; Mercado Pago continua compilando.
-- [ ] T2.2 `asaas-payment-provider`: cliente (cria/reaproveita customer), Pix (QR + copia-e-cola), link de cartão com
+- [x] T2.2 `asaas-payment-provider`: cliente (cria/reaproveita customer), Pix (QR + copia-e-cola), link de cartão com
   parcelas, boleto, cancelamento, estorno total/parcial, pré-autorização, webhook com token e idempotência,
   sandbox × produção por config. Aceite: testes contra servidor fake; roteiro manual no sandbox em `evidence.md`.
-- [ ] T2.3 ⛔ PR aberto; aguardar ok do Anderson para merge e publicação. Até lá o produto usa `bun link`.
+- [x] T2.3 ⛔ PR aberto; aguardar ok do Anderson para merge e publicação. Até lá o produto usa `bun link`. (Publicado: `payment-contracts` 0.6.0, `asaas-payment-provider` 0.2.1; o produto usa as versões do npm.)
 
 ## Fase 3 — Cobranças da reserva (M3)
 > 🤖 Modelo: `sonnet`

@@ -15,7 +15,7 @@
 .showcase .news-card:hover .news-card-media img { transform: scale(1.04); }
 .showcase .news-card .offer-eyebrow { text-transform: none; letter-spacing: 0.02em; font-size: 0.8rem; color: var(--teal-dark); }
 .showcase .news-page .pagination .page-button { text-decoration: none; }
-.showcase .news-page .page-button.is-disabled { opacity: 0.4; cursor: not-allowed; }
+.showcase .news-page .page-button.is-disabled { border-color: var(--disabled-line); background: var(--disabled-bg); color: var(--disabled-fg); cursor: not-allowed; }
 
 /* Post: hero, then one comfortable reading column */
 .showcase .news-post-page { --news-measure: 51rem; max-width: 1120px; } /* ~68 characters of the 18px body text */

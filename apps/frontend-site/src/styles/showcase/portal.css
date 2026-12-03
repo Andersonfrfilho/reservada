@@ -21,7 +21,7 @@
 .showcase .order-form { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .showcase .order-fields { grid-template-columns: 1fr; gap: 16px; }
 .showcase .day-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.showcase .day-chips .filter-pill:disabled { opacity: 0.45; cursor: not-allowed; }
+.showcase .day-chips .filter-pill:disabled { border-color: var(--disabled-line); background: var(--disabled-bg); color: var(--disabled-fg); cursor: not-allowed; }
 .showcase .dish-picker.is-grid { padding: 0; border: 0; background: transparent; }
 .showcase .dish-list.is-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
 .showcase .dish-list.is-grid .dish-row { grid-template-columns: 1fr; align-content: start; gap: 8px; padding: 0 0 12px; overflow: hidden; }

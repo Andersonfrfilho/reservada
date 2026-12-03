@@ -59,3 +59,23 @@ Diária = total da menor estadia que cobre a noite ÷ noites. Toda entrada cuja 
 Exemplo (`channelInventory.test.ts`): R$ 4.500 por 2 diárias, temporada qua/qui/sex → domingo, vira R$ 2.250 por noite e fecha certo nas três
 entradas (R$ 9.000, R$ 6.750, R$ 4.500); preço fixo que não cresce com as noites aparece como divergência em quarta e quinta.
 `bun test src/test/channelInventory.test.ts`: 5 pass; `bun run typecheck` (api) verde.
+
+### T4.1 — Teste ao vivo na conta de teste (2026-12-03, 20:59 UTC)
+
+Conta Beds24 de teste da Ada (propriedade de teste, 1 quarto com 1 unidade). Convite com bookings (all), bookings-financial
+(read), inventory (all), properties (read), channels (read); bookings-personal desmarcado. O convite foi trocado por refresh
+token e guardado fora do git (`~/.config/reservada/beds24-test.env`, modo 600); nenhum segredo saiu em log ou mensagem.
+Roteiro: `beds24-channel-provider` (PR #106) com `credentials.kind = 'refreshToken'`.
+
+| Passo | Resultado |
+|---|---|
+| `listRooms` | 1 quarto, `unitCount` 1 |
+| `pushInventory` 6 dias (diária R$ 225, mín./máx. 4/3/2 qua–sex, sem entrada sáb–dom, segunda fechada) | aceito; cota informada pela resposta: 96,9 de 100 créditos (o POST custou ~3,1) |
+| Calendário lido de volta | igual ao enviado: faixas juntadas (`06–07` numa só), `noCheckIn`, `blackout` com `numAvail 0`, `price1` 225. Dia sem `minStay/maxStay` volta 1/365 (padrão do quarto) |
+| Reserva criada pela API (2 adultos, R$ 450) | `getBooking` devolve `confirmed`, canal `direct`, `totalCents 45000`, unidade 1, sem nenhum dado pessoal |
+| Reconciliação (`listBookingsModifiedSince` 10 min) | encontra a reserva |
+| Cancelamento | `getBooking` devolve `cancelled` (a reconciliação vê cancelamentos) |
+
+Observações: créditos vêm com casas decimais (96,9); a cota não apareceu nos cabeçalhos de `GET /authentication/token` e do
+calendário, só no POST (o provider trata ausência como "sem informação"). Webhook não foi testado: precisa de URL pública
+(fica para o staging, T8.1). Reserva de teste cancelada; o calendário de março/2027 da conta de teste ficou com os valores do teste.

@@ -167,6 +167,14 @@ Nenhuma rota devolve a chave nem o token do webhook: só metadado (`isConfigured
   - Limite de 10 por minuto por usuário: o 11º → 429 com `Retry-After`.
 - `DELETE /v1/payments/connection`: apaga a chave e o token guardados (409 se não havia conexão).
 
+`GET`/`PUT`/`POST .../test` ganham `webhookUrl` (só com conexão): o endereço que o dono cola no Asaas, `<PUBLIC_BASE_URL>/v1/webhooks/payments/asaas/<id-da-empresa>`. Passo a passo em `docs/pagamentos-asaas-webhook.md`.
+
+### Aviso de pagamento — `POST /v1/webhooks/payments/asaas/:companyId` (público; autenticado pelo token da empresa)
+
+- Cabeçalho `asaas-access-token` = token do webhook guardado da empresa; corpo = evento do Asaas (`{ id, event, dateCreated, payment: { id, value, billingType, externalReference, paymentLink } }`). A empresa vem do endereço, nunca do corpo.
+- 200 `{ data: { received: true, duplicate } }`: gravado uma vez por `id` do evento e enfileirado; a baixa roda no worker. 401 token ausente/errado (30/min por IP, depois 429). 400 corpo que não é um evento do Asaas. 404 empresa desconhecida, id malformado ou **sem token guardado** (a rota não existe para ela). 413 corpo acima do limite do módulo. 503 se o Asaas não puder ser consultado para identificar a cobrança (o Asaas reenvia).
+- Efeitos (worker): `PAYMENT_CONFIRMED`/`PAYMENT_RECEIVED` baixam a cobrança e confirmam a pré-reserva (auditoria `origin: asaas`); depois do prazo, reabrem se as datas seguem livres, senão só avisam a equipe; recusa de cartão marca a cobrança `failed` e mantém a pré-reserva; estorno e contestação mudam o status da cobrança e avisam a equipe.
+
 ## Público (site) — `/v1/public/:tenantSlug/...` (slug do cliente piloto: `<slug-do-cliente>`)
 
 | Método | Rota | Corpo | Resposta |

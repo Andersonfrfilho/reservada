@@ -95,12 +95,20 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
   (ex.: sufixo de tentativa). (e) Aviso ao hóspede de cobrança criada tarde (depois do retry) e o pagamento na Área do hóspede e no robô são da T3.9;
   recusa de cartão (webhook) é da T3.3, que NÃO pode ligar `onChargeFailed` a liberar a pré-reserva. (f) Reprocesso manual do job falho: `queue.retry` do SDK, na tela da T3.8.
   Pendências de SDK: S5 `payments-ui`: locales `es` e `zh-CN` (o produto passa `messages` por idioma e usa pt-BR/en para número e data); S4 `payment-module`: nenhum.
-- [ ] T3.3 Webhook Asaas → fila → baixa: aprova cobrança, confirma reserva, cancela `expire_hold`, avisa. Pagamento
+- [x] T3.3 Webhook Asaas → fila → baixa: aprova cobrança, confirma reserva, cancela `expire_hold`, avisa. Pagamento
   tardio (D1). Aceite: webhook repetido confirma 1×; token errado → 401; sem token configurado → rota não sobe.
   **Obrigatório nesta task (achado da revisão da T3.2):** (1) quando a pré-reserva expira ou é cancelada, cancelar a cobrança pendente no provedor (`cancelCharge` do SDK,
   idempotente) para o hóspede não pagar um Pix/boleto/link de uma reserva que já não segura as datas; (2) caminho do **pagamento tardio (D1)**: pagamento aprovado depois
   da expiração (cobrança já cancelada ou ainda paga no provedor) não confirma sozinho: vai para a equipe decidir (reabrir se as datas seguem livres, senão estornar), com
   alerta e registro; teste: pagamento chega depois do `expire_hold` → reserva continua expirada, evento gravado, equipe avisada.
+  Decisões e pendências (T3.3): (a) **Conflito resolvido a favor de `plan.md` D1** (instrução do Anderson): pagamento tardio com datas livres **volta a `confirmed`** (auditoria `origin: asaas`, aviso à equipe "reserva reaberta");
+  com datas ocupadas (a constraint `reservations_no_overlap` decide, não uma checagem) a reserva **continua `expired`**, o pagamento fica registrado (`approved`) e a equipe é avisada para estornar ou combinar outra data; nunca estorno automático.
+  A nota acima ("não confirma sozinho") vale só para o caso de datas ocupadas. (b) Rota própria no produto (`/v1/webhooks/payments/asaas/:companyId`) e não `createChargeRoutes` do SDK: a rota do SDK
+  não tem como recusar com 404 a empresa sem token, traduz mal o erro de token (o `PaymentError` não vira 401 no roteador do produto) e não limita tentativas. Pendência de SDK (S4 `payment-module`): `createChargeRoutes` aceitar `tenantKeyOf` assíncrono que devolva `undefined` = 404, e mapear `PaymentError.statusCode`; hoje o produto só chama `ingestWebhook`.
+  (c) Autenticação, idempotência pelo id do evento, fila e ganchos são do SDK; o produto escreveu só a baixa (`PaymentSettlementService`), o cancelamento (`cancel_charge`) e a rota. (d) O Asaas não assina nem carimba o aviso: sem janela de tempo para replay; a defesa é a idempotência pelo id do evento e o status só avançar.
+  (e) Recusa de cartão fica `failed` e não libera a pré-reserva (sem gancho `onChargeFailed`). Estorno/contestação: só status + aviso à equipe; o fluxo é da T3.7. (f) Reabertura de `expired` não pega de volta o uso do cupom/oferta que o prazo liberou (`releaseCoupon`): se a reserva reaberta tinha cupom, a equipe confere; resolver em T3.4/T3.7 junto do saldo.
+  (g) `guardOverlap` também devolve `ReservationDatesUnavailableError` depois de 3 deadlocks: nesse caso raríssimo a baixa responderia "datas ocupadas" por engano (a equipe confere). (h) Cobrança `deposit/full` apenas: `balance`/`security_deposit` (T3.4/T3.5) precisam estender `SETTLING_PURPOSES` e dizer o que confirmam.
+  (i) Painel mostra o `webhookUrl` e o passo a passo em `docs/pagamentos-asaas-webhook.md`; a lista de avisos recebidos/falhos com "reprocessar" (`reprocessWebhookEvent`/`reprocessFailedWebhookEvents` do SDK) é da T3.8.
 - [ ] T3.4 Saldo: job `charge_balance` no vencimento, `remind_balance` antes; saldo vencido vai para a equipe (não
   cancela). Aceite: dias úteis com feriado no meio.
 - [ ] T3.5 Caução: pré-autorização ou Pix; devolução registrada (valor, motivo, quem). Aceite: retenção exige motivo.

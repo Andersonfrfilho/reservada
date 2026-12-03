@@ -5,7 +5,7 @@ export type FakeAsaasRequest = { readonly method: string; readonly path: string;
 // `ok`: answers like the account would; `down`: 503 on everything; `rejects`: 400 when a customer or payment is created.
 export type FakeAsaasMode = 'ok' | 'down' | 'rejects';
 
-type StoredPayment = { id: string; status: string; value: number; billingType: string; externalReference: string; dueDate: string; invoiceUrl: string; bankSlipUrl: string };
+type StoredPayment = { id: string; status: string; value: number; billingType: string; externalReference: string | null; dueDate: string; invoiceUrl: string; bankSlipUrl: string; paymentLink?: string };
 type StoredLink = { id: string; url: string; billingType: string; value: number; endDate: string; externalReference: string };
 
 export const FAKE_PIX_PAYLOAD = '00020126580014br.gov.bcb.pix0136FAKE-PIX-COPY-AND-PASTE-FOR-TESTS5204000053039865802BR';
@@ -46,9 +46,18 @@ export function startFakeAsaas() {
     if (pathname === '/customers') return Response.json({ data: [] });
     if (pathname === '/payments') return Response.json({ data: [...payments.values()].filter((payment) => payment.externalReference === query['externalReference']).slice(0, 1) });
     if (pathname === '/paymentLinks') return Response.json({ data: [...links.values()].filter((link) => link.externalReference === query['externalReference']).slice(0, 1) });
+    const payment = /^\/payments\/([^/]+)$/.exec(pathname);
+    if (payment) return answerFound(payments.get(decodeURIComponent(payment[1] ?? '')));
+    const link = /^\/paymentLinks\/([^/]+)$/.exec(pathname);
+    if (link) return answerFound(links.get(decodeURIComponent(link[1] ?? '')));
     if (pathname.endsWith('/pixQrCode')) return Response.json({ payload: FAKE_PIX_PAYLOAD, encodedImage: 'iVBORw0KGgoFAKE', expirationDate: '2099-01-01 23:59:59' });
     if (pathname.endsWith('/identificationField')) return Response.json({ identificationField: FAKE_BOLETO_LINE, barCode: '34199999000010000017900104351004791020150000' });
     return new Response(null, { status: 404, headers: JSON_HEADERS });
+  }
+
+  // An id the account does not hold is a bare 404 (no error body), like the real API.
+  function answerFound(found: StoredPayment | StoredLink | undefined): Response {
+    return found ? Response.json(found) : new Response(null, { status: 404, headers: JSON_HEADERS });
   }
 
   // Deleting a payment or a link is how the provider cancels it; `refusesDelete` answers like a payment that was already paid.
@@ -90,6 +99,15 @@ export function startFakeAsaas() {
     setRejectDescription: (description: string) => { rejectDescription = description; },
     // A payment the provider already holds (a call whose answer was lost): the reference is what the lookup finds it by.
     seedPayment: (externalReference: string, value: number) => { const id = `pay_seeded_${payments.size + 1}`; payments.set(id, { id, status: 'PENDING', value, billingType: 'PIX', externalReference, dueDate: '2099-01-01', invoiceUrl: `https://sandbox.asaas.test/i/${id}`, bankSlipUrl: `https://sandbox.asaas.test/b/${id}.pdf` }); },
+    // The account's own word on a payment: what the verification asks before it believes a notice. A created payment stays PENDING until a test says otherwise.
+    markPaid: (paymentId: string, status = 'RECEIVED', value?: number) => { const payment = payments.get(paymentId); if (!payment) return; payment.status = status; if (value !== undefined) payment.value = value; },
+    // A card-link payment: its own id, tied to the link (and, like the real API may do, optionally carrying no reference of its own).
+    seedLinkPayment: (params: { readonly linkId: string; readonly value: number; readonly status: string }): string => {
+      const id = `pay_link_${payments.size + 1}`;
+      payments.set(id, { id, status: params.status, value: params.value, billingType: 'CREDIT_CARD', externalReference: null, dueDate: '2099-01-01', invoiceUrl: `https://sandbox.asaas.test/i/${id}`, bankSlipUrl: '', paymentLink: params.linkId });
+      return id;
+    },
+    linkIds: () => [...links.keys()],
     setRefusesDelete: (value: boolean) => { refusesDelete = value; },
     setWriteDelay: (milliseconds: number) => { writeDelayMs = milliseconds; },
     clear: () => { requests.length = 0; deletedIds.length = 0; },

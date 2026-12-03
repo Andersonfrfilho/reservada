@@ -57,19 +57,19 @@ function nextDates(): { checkIn: string; checkOut: string } {
 }
 
 // A Pix pre-reservation with its charge already made (the right-away attempt): the ids the provider's notice carries come from the fake account.
-async function placeHold(dates: { checkIn: string; checkOut: string } = nextDates()): Promise<Hold> {
+async function placeHold(dates: { checkIn: string; checkOut: string } = nextDates(), method: 'pix' | 'card' = 'pix'): Promise<Hold> {
   counter += 1;
   const response = await context.request({
     method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: `webhook-site-${counter}`,
     body: {
       kind: 'lodging', packageId, guestName: GUEST_NAME, guestPhone: `00966${String(counter).padStart(6, '0')}`, guestEmail: `baixa${counter}@example.invalid`, ...dates,
-      guests: 2, notes: '', guestCpf: buildValidCpf(700 + counter), acceptsPrivacy: true, paymentMethod: 'pix',
+      guests: 2, notes: '', guestCpf: buildValidCpf(700 + counter), acceptsPrivacy: true, paymentMethod: method,
     },
   });
   expect(response.status).toBe(201);
   const body = dataOf<{ code: string; hold: { depositCents: number } }>(response.body);
   const reservationId = await idOfCode(body.code);
-  const created = fakeAsaas.requests.filter((request) => request.method === 'POST' && request.path === '/payments').at(-1)?.body ?? {};
+  const created = fakeAsaas.requests.filter((request) => request.method === 'POST' && request.path === (method === 'card' ? '/paymentLinks' : '/payments')).at(-1)?.body ?? {};
   const charge = (await database.execute<{ provider_charge_id: string }>(sql`SELECT provider_charge_id FROM payment.charges WHERE reference = ${`reservation:${reservationId}`}`))[0];
   return { reservationId, code: body.code, paymentId: charge?.provider_charge_id ?? '', externalReference: String(created['externalReference']), depositCents: body.hold.depositCents, dates };
 }
@@ -89,7 +89,13 @@ function send(params: { readonly body: unknown; readonly token?: string | undefi
   });
 }
 
-const sendOk = (hold: Hold, event = 'PAYMENT_RECEIVED', eventId?: string, ip?: string) => send({ body: notice({ hold, event, ...(eventId ? { eventId } : {}) }), token: WEBHOOK_TOKEN, ...(ip ? { ip } : {}) });
+const PAID_EVENTS: ReadonlySet<string> = new Set(['PAYMENT_RECEIVED', 'PAYMENT_CONFIRMED']);
+
+// The notice a real payment makes: the account itself says it is paid, which is what the worker asks before it believes the notice.
+const sendOk = (hold: Hold, event = 'PAYMENT_RECEIVED', eventId?: string, ip?: string) => {
+  if (PAID_EVENTS.has(event)) fakeAsaas.markPaid(hold.paymentId);
+  return send({ body: notice({ hold, event, ...(eventId ? { eventId } : {}) }), token: WEBHOOK_TOKEN, ...(ip ? { ip } : {}) });
+};
 const runWorker = () => context.application.reservationJobs.worker.runOnce();
 
 // What the worker does when the timer comes due: the job runs through the real queue.
@@ -296,6 +302,77 @@ describe('payment settles the reservation in the worker, once', () => {
     await runWorker();
     expect((await chargeOf(chargeback.reservationId))?.status).toBe('chargeback');
     expect((await rowOf(chargeback.reservationId))?.status).toBe('confirmed');
+  });
+});
+
+const retryPending = () => context.application.paymentWebhookRecovery.runOnce({ olderThanMs: 0 });
+
+describe('the provider has the last word on every payment', () => {
+  test('a notice the account does not confirm (forged, or ahead of the payment) settles nothing and tells the team; the real payment settles it on the retry', async () => {
+    const hold = await placeHold();
+    expect((await send({ body: notice({ hold, event: 'PAYMENT_RECEIVED' }), token: WEBHOOK_TOKEN })).status).toBe(200);
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('awaiting_payment');
+    expect(await confirmationsOf(hold.reservationId)).toBe(0);
+    expect((await eventsOf(tenantId)).at(-1)).toMatchObject({ status: 'applied', hooked_at: null });
+    expect((await waitForNotice(`Aviso de pagamento não confirmado no Asaas · ${hold.code}`)).title).toContain(hold.code);
+    fakeAsaas.markPaid(hold.paymentId);
+    expect(await retryPending()).toBeGreaterThan(0);
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    expect(await confirmationsOf(hold.reservationId)).toBe(1);
+  });
+
+  test('a payment received for less than the charge, or still pending, at the account is not believed', async () => {
+    const underpaid = await placeHold();
+    await sendOk(underpaid);
+    fakeAsaas.markPaid(underpaid.paymentId, 'RECEIVED', underpaid.depositCents / 100 - 1);
+    await runWorker();
+    expect((await rowOf(underpaid.reservationId))?.status).toBe('awaiting_payment');
+    const refunded = await placeHold();
+    await send({ body: notice({ hold: refunded, event: 'PAYMENT_CONFIRMED' }), token: WEBHOOK_TOKEN });
+    fakeAsaas.markPaid(refunded.paymentId, 'REFUNDED');
+    await runWorker();
+    expect((await rowOf(refunded.reservationId))?.status).toBe('awaiting_payment');
+    expect(await confirmationsOf(underpaid.reservationId) + await confirmationsOf(refunded.reservationId)).toBe(0);
+  });
+
+  test('the provider unreachable is a retry, not a verdict: no alert, nothing settled, and the next try settles it', async () => {
+    const hold = await placeHold();
+    await sendOk(hold);
+    fakeAsaas.setMode('down');
+    await runWorker();
+    fakeAsaas.setMode('ok');
+    expect((await rowOf(hold.reservationId))?.status).toBe('awaiting_payment');
+    expect((await noticesOf(ownerToken)).some((candidate) => candidate.title.includes(`não confirmado no Asaas · ${hold.code}`))).toBe(false);
+    expect(await retryPending()).toBeGreaterThan(0);
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+  });
+});
+
+describe('card link: the payment that paid is not the charge, and the link ties them together', () => {
+  test('the notice carries pay_… and the link: it matches the charge, confirms, and stores the payment id', async () => {
+    const hold = await placeHold(nextDates(), 'card');
+    expect(hold.paymentId).toStartWith('link:');
+    const linkId = hold.paymentId.slice('link:'.length);
+    const paymentId = fakeAsaas.seedLinkPayment({ linkId, value: hold.depositCents / 100, status: 'CONFIRMED' });
+    const body = { id: `evt_link_${Date.now()}`, event: 'PAYMENT_CONFIRMED', dateCreated: '2033-01-01 10:00:00', payment: { id: paymentId, value: hold.depositCents / 100, billingType: 'CREDIT_CARD', paymentLink: linkId } };
+    expect((await send({ body, token: WEBHOOK_TOKEN })).status).toBe(200);
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    expect(await chargeOf(hold.reservationId)).toMatchObject({ status: 'approved', provider_payment_id: paymentId });
+    expect(await confirmationsOf(hold.reservationId)).toBe(1);
+    expect((await eventsOf(tenantId)).at(-1)).toMatchObject({ status: 'applied' });
+  });
+
+  test('a payment of another link claiming this link in the notice is refused by the account lookup', async () => {
+    const hold = await placeHold(nextDates(), 'card');
+    const linkId = hold.paymentId.slice('link:'.length);
+    const paymentId = fakeAsaas.seedLinkPayment({ linkId: 'lnk_someone_else', value: hold.depositCents / 100, status: 'CONFIRMED' });
+    const body = { id: `evt_link_${Date.now()}`, event: 'PAYMENT_CONFIRMED', dateCreated: '2033-01-01 10:00:00', payment: { id: paymentId, value: hold.depositCents / 100, billingType: 'CREDIT_CARD', paymentLink: linkId } };
+    expect((await send({ body, token: WEBHOOK_TOKEN })).status).toBe(200);
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('awaiting_payment');
+    expect((await waitForNotice(`Aviso de pagamento não confirmado no Asaas · ${hold.code}`)).title).toContain(hold.code);
   });
 });
 

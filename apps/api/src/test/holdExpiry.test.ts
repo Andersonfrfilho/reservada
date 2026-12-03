@@ -359,17 +359,18 @@ describe('the WhatsApp notice', () => {
   }
 
   function senderWith(overrides: { readonly isWindowOpen: boolean; readonly approved: ReadonlySet<string> | undefined; readonly isDeliveryEnabled?: boolean }) {
-    const sent: { kind: string; body: string; templateName?: string }[] = [];
+    const sent: { kind: string; body: string; templateName?: string; languageCode?: string }[] = [];
+    const localesSeen: (string | undefined)[] = [];
     const sender = createHoldExpiredSender({
       database, isDeliveryEnabled: overrides.isDeliveryEnabled ?? true, bookingUrl: () => 'https://site.example.invalid/', approvedTemplates: { approvedNames: async () => overrides.approved, categories: async () => new Map() },
-      botTexts: { renderBotText: async ({ variables }) => `${DEFAULT_BODY} ${variables?.['reservationCode']} ${variables?.['bookingUrl']}` },
+      botTexts: { renderBotText: async ({ variables, locale }) => { localesSeen.push(locale); return `${DEFAULT_BODY} ${variables?.['reservationCode']} ${variables?.['bookingUrl']}`; } },
       conversationsService: {
         windowStateForPhone: async () => ({ conversationId: null, isWindowOpen: overrides.isWindowOpen }),
         sendSystemText: async ({ body }) => { sent.push({ kind: 'text', body }); },
-        sendSystemTemplate: async ({ templateName, renderedBody }) => { sent.push({ kind: 'template', body: renderedBody, templateName }); },
+        sendSystemTemplate: async ({ templateName, renderedBody, languageCode }) => { sent.push({ kind: 'template', body: renderedBody, templateName, languageCode }); },
       },
     });
-    return { sender, sent };
+    return { sender, sent, localesSeen };
   }
 
   test('inside the 24 h window the editable text goes out with the code and the booking link', async () => {
@@ -395,6 +396,26 @@ describe('the WhatsApp notice', () => {
     const unknown = senderWith({ isWindowOpen: false, approved: undefined });
     await unknown.sender({ tenantId, reservationId, templateName: HOLD_EXPIRED_TEMPLATE });
     expect(unknown.sent).toHaveLength(1);
+  });
+
+  test('the notice follows the contact language (pt fallback for an unknown one), in the text and in the template', async () => {
+    const expected = { 'pt-BR': 'pt_BR', en: 'en_US', es: 'es', 'zh-CN': 'zh_CN' } as const;
+    for (const [locale, languageCode] of Object.entries(expected)) {
+      const reservationId = await expiredRow();
+      await database.update(reservations).set({ locale }).where(eq(reservations.id, reservationId));
+      const open = senderWith({ isWindowOpen: true, approved: undefined });
+      await open.sender({ tenantId, reservationId, templateName: HOLD_EXPIRED_TEMPLATE });
+      expect(open.localesSeen).toEqual([locale]);
+      const closed = senderWith({ isWindowOpen: false, approved: undefined });
+      await closed.sender({ tenantId, reservationId, templateName: HOLD_EXPIRED_TEMPLATE });
+      expect(closed.sent[0]).toMatchObject({ kind: 'template', templateName: HOLD_EXPIRED_TEMPLATE, languageCode });
+      expect(closed.sent[0]?.body).toContain((await rowOf(reservationId))?.code ?? '?');
+    }
+    const unknownId = await expiredRow();
+    await database.update(reservations).set({ locale: 'fr' }).where(eq(reservations.id, unknownId));
+    const fallback = senderWith({ isWindowOpen: false, approved: undefined });
+    await fallback.sender({ tenantId, reservationId: unknownId, templateName: HOLD_EXPIRED_TEMPLATE });
+    expect(fallback.sent[0]).toMatchObject({ languageCode: 'pt_BR' });
   });
 
   test('a reservation that is no longer expired (reopened) and staging/development send nothing', async () => {

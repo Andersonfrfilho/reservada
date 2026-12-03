@@ -6,13 +6,14 @@ import { reservations } from '@/infra/database/schema';
 import { HOLD_STATUS } from '@/modules/reservations/holdGuards';
 import { isDemoPhoneNumber } from '@/modules/mail/demoRecipients';
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
+import { DEFAULT_SITE_LOCALE, isSiteLocale } from '@/shared/i18n/siteLocales';
 import { createLogger } from '@/shared/logging/logger';
 import { maskPhone } from '@/shared/logging/redact';
 
 import type { ConversationsService } from './conversations.service';
 import type { GuestTemplateSender, StaffOutboundQueue } from './resilience/staffOutboundQueue';
 import type { ApprovedTemplatesSource } from './templates/approvedTemplates';
-import { fillTemplate, HOLD_EXPIRED_TEMPLATE, RESERVATION_TEMPLATES } from './templates/reservationTemplates';
+import { fillTemplate, HOLD_EXPIRED_TEMPLATE, HOLD_EXPIRED_VARIANTS, RESERVATION_TEMPLATES } from './templates/reservationTemplates';
 
 const logger = createLogger('whatsapp.hold-expired');
 
@@ -35,6 +36,7 @@ type SenderParams = {
   readonly isDeliveryEnabled: boolean;
 };
 
+// The text and the template go out in the language the guest used (same source as the e-mail: the reservation's locale; Portuguese when unknown).
 // Runs when the outbound worker takes the job (the reservation is read now: no personal data in the queue). Inside the 24 h window the company's own text
 // (Robô → Textos) goes out; outside it the approved template does, and without an approved template the guest is reached by e-mail only.
 export function createHoldExpiredSender(params: SenderParams): GuestTemplateSender {
@@ -45,9 +47,10 @@ export function createHoldExpiredSender(params: SenderParams): GuestTemplateSend
       logger.info('hold expiry notice logged, not sent outside production', { reservationCode: row.code, contact: maskPhone(row.guestPhone) });
       return;
     }
+    const locale = isSiteLocale(row.locale) ? row.locale : DEFAULT_SITE_LOCALE;
     const { isWindowOpen } = await params.conversationsService.windowStateForPhone({ tenantId, phone: row.guestPhone });
     if (isWindowOpen) {
-      const body = await params.botTexts.renderBotText({ tenantId, key: 'reservation_hold_expired', variables: { reservationCode: row.code, bookingUrl: params.bookingUrl() } });
+      const body = await params.botTexts.renderBotText({ tenantId, key: 'reservation_hold_expired', variables: { reservationCode: row.code, bookingUrl: params.bookingUrl() }, locale });
       await params.conversationsService.sendSystemText({ tenantId, phone: row.guestPhone, body });
       return;
     }
@@ -59,8 +62,9 @@ export function createHoldExpiredSender(params: SenderParams): GuestTemplateSend
       logger.info('hold expiry notice not sent: template not approved and window closed', { reservationCode: row.code });
       return;
     }
+    const variant = HOLD_EXPIRED_VARIANTS[locale];
     await params.conversationsService.sendSystemTemplate({
-      tenantId, phone: row.guestPhone, templateName: template.name, languageCode: template.languageCode, bodyParameters, renderedBody: fillTemplate({ body: template.body, parameters: bodyParameters }),
+      tenantId, phone: row.guestPhone, templateName: template.name, languageCode: variant.languageCode, bodyParameters, renderedBody: fillTemplate({ body: variant.body, parameters: bodyParameters }),
     });
   };
 }

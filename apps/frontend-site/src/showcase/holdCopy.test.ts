@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { StayQuoteView } from '../api/types';
-import { estimateMessageKey, holdOutcomeOf, isHoldQuote, preReservationIntroKey } from './holdCopy';
+import { estimateMessageKey, holdOutcomeOf, isDiscountMissingFromHold, isHoldQuote, preReservationIntroKey } from './holdCopy';
 
 const PRICED = { status: 'priced', subtotalCents: 200_000, listPriceCents: 200_000, totalCents: 160_000, optionLabel: null, isPrepaidBookingEnabled: true, willHold: true, depositCents: 80_000, offer: null, coupon: null } as const satisfies StayQuoteView;
 
@@ -45,5 +45,22 @@ describe('holdOutcomeOf and the pre-reservation intro', () => {
     expect(preReservationIntroKey('hold')).toBe('reservation.preReservation.introPrepaid');
     expect(holdOutcomeOf({ isPrepaidSite: true, quote: { ...PRICED, willHold: false } })).toBe('request');
     expect(holdOutcomeOf({ isPrepaidSite: true, quote: { status: 'on_request' } })).toBe('request');
+  });
+});
+
+describe('isDiscountMissingFromHold', () => {
+  const DISCOUNTED = { ...PRICED, offer: { name: 'Oferta', discountCents: 40_000 } } as const satisfies StayQuoteView;
+  const hold = (totalCents: number) => ({ expiresAt: null, paymentMethod: 'pix', totalCents, depositCents: totalCents / 2, balanceCents: totalCents / 2, balanceDueOn: null }) as const;
+
+  test('true when the screen showed a discount and the hold came back at full price', () => {
+    expect(isDiscountMissingFromHold({ quote: DISCOUNTED, hold: hold(200_000) })).toBe(true);
+  });
+  test('false when the hold kept the discounted total', () => {
+    expect(isDiscountMissingFromHold({ quote: DISCOUNTED, hold: hold(160_000) })).toBe(false);
+  });
+  test('false when no discount was shown, no hold came back or the quote was not priced', () => {
+    expect(isDiscountMissingFromHold({ quote: { ...PRICED, totalCents: 200_000 }, hold: hold(200_000) })).toBe(false);
+    expect(isDiscountMissingFromHold({ quote: DISCOUNTED, hold: undefined })).toBe(false);
+    expect(isDiscountMissingFromHold({ quote: { status: 'on_request' }, hold: hold(200_000) })).toBe(false);
   });
 });

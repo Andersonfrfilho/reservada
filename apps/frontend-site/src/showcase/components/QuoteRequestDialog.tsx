@@ -101,7 +101,7 @@ export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps
                   <PortalField id="quote-guestEmail" label={t('reservation.common.email')} icon="mail" hint={t('reservation.common.optional')} error={errors.guestEmail}>
                     <input id="quote-guestEmail" type="email" autoComplete="email" value={values.guestEmail} aria-invalid={errors.guestEmail !== undefined} onChange={(event) => form.setField('guestEmail', event.target.value)} />
                   </PortalField>
-                  <CouponField id="quote-couponCode" value={values.couponCode} onChange={(code) => form.setField('couponCode', code)} onResolved={() => undefined} error={errors.couponCode}
+                  <CouponField id="quote-couponCode" value={values.couponCode} onChange={(code) => form.setField('couponCode', code)} onResolved={() => undefined} isPriceShown={false} error={errors.couponCode}
                     contact={{ name: values.guestName, phone: values.guestPhone, email: values.guestEmail, phoneFieldId: 'quote-guestPhone', emailFieldId: 'quote-guestEmail' }} />
                   <PortalField id="quote-notes" label={t('reservation.common.message')} icon="message" hint={t('reservation.common.optional')} error={undefined}>
                     <textarea id="quote-notes" rows={3} maxLength={400} value={values.notes} onChange={(event) => form.setField('notes', event.target.value)} />

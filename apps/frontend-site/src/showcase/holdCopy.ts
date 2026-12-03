@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { StayQuoteView } from '../api/types';
+import type { ReservationHold, StayQuoteView } from '../api/types';
 
 // The promise of held dates is made only when the server's own rule (the one the request goes through) will place the hold.
 export function isHoldQuote(quote: StayQuoteView | undefined): boolean {
@@ -33,4 +33,11 @@ export function estimateMessageKey(estimate: { readonly isPrepaid: boolean; read
     return 'reservation.packageSummary.priceFirmWithDiscountPerPerson';
   }
   return hasDiscount ? 'reservation.packageSummary.estimateWithDiscount' : 'reservation.packageSummary.estimate';
+}
+
+// The form showed a discounted total but the hold came back above it: the contact had already used the offer, so the full price stands.
+export function isDiscountMissingFromHold(params: { readonly quote: StayQuoteView | undefined; readonly hold: ReservationHold | undefined }): boolean {
+  const { quote, hold } = params;
+  if (quote?.status !== 'priced' || hold === undefined) return false;
+  return quote.totalCents < quote.listPriceCents && hold.totalCents > quote.totalCents;
 }

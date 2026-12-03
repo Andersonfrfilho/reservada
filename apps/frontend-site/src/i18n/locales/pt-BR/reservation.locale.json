@@ -30,6 +30,7 @@
     "sent": "Pré-reserva enviada. A equipe confirma a data e o valor, e você acompanha o status na Área do hóspede; nenhum pagamento foi feito.",
     "sentFor": "Pré-reserva de {title} enviada. A equipe confirma a data e o valor, e você acompanha o status na Área do hóspede; nenhum pagamento foi feito.",
     "held": "Datas reservadas para você até {deadline}. Sinal de {deposit} (valor total: {total}). Quando o sinal for pago, a reserva fica garantida; sem pagamento até o prazo, as datas voltam a ficar livres.",
+    "discountNotApplied": "O desconto de inauguração não foi aplicado a esta reserva.",
     "notSure": "Ainda não sei",
     "choosePackage": "Escolha um pacote",
     "groupLodging": "Hospedagem",

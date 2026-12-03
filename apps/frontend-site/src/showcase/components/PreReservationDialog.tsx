@@ -13,7 +13,7 @@ import type { BookingRequest } from '../BookingContext';
 import { canAskAboutPet, hasAutomaticProfiles, quoteProfile } from '../../../../api/src/shared/booking/packageBookingRules';
 import type { StayQuoteBody } from '../../api/types';
 import { formatBrl } from '../buildOffers';
-import { holdOutcomeOf, preReservationIntroKey } from '../holdCopy';
+import { holdOutcomeOf, isDiscountMissingFromHold, preReservationIntroKey } from '../holdCopy';
 import { useStayCalendar } from '../hooks/useStayCalendar';
 import { useStayQuote } from '../hooks/useStayQuote';
 import { crossesBlockedDays } from '../bookedNights';
@@ -152,7 +152,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
         <div className="checkout-body">
           <div className="checkout-stage">
             {form.confirmationCode !== undefined ? (
-              <PreReservationSuccess code={form.confirmationCode} title={selected?.title} hold={form.confirmationHold} onClose={onClose} />
+              <PreReservationSuccess code={form.confirmationCode} title={selected?.title} hold={form.confirmationHold} isDiscountMissing={isDiscountMissingFromHold({ quote, hold: form.confirmationHold })} onClose={onClose} />
             ) : (
               <>
                 <h3 className="step-title" tabIndex={-1}>{selected?.title ?? t('reservation.preReservation.fallbackTitle')}</h3>
@@ -201,7 +201,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   <PortalField id="guestEmail" label={t('reservation.common.email')} icon="mail" hint={t('reservation.common.optional')} error={errors.guestEmail}>
                     <input id="guestEmail" type="email" autoComplete="email" value={values.guestEmail} aria-invalid={errors.guestEmail !== undefined} aria-describedby="guestEmailError" onChange={(event) => form.setField('guestEmail', event.target.value)} />
                   </PortalField>
-                  <CouponField id="couponCode" value={values.couponCode} onChange={(code) => form.setField('couponCode', code)} onResolved={setCouponPercent} error={errors.couponCode}
+                  <CouponField id="couponCode" value={values.couponCode} onChange={(code) => form.setField('couponCode', code)} onResolved={setCouponPercent} isPriceShown={quote?.status === 'priced'} error={errors.couponCode}
                     contact={{ name: values.guestName, phone: values.guestPhone, email: values.guestEmail, phoneFieldId: 'guestPhone', emailFieldId: 'guestEmail' }} />
                   <CompanyBookingFields form={form} />
                   <PortalField id="notes" label={t('reservation.common.message')} icon="message" hint={t('reservation.common.optional')} error={undefined}>

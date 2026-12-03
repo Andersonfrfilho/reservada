@@ -28,6 +28,7 @@
     "launchRemove": "Quitar descuento",
     "launchAlreadyRegistered": "Ya pediste este descuento: escribe el código enviado a tu e-mail en el campo de arriba.",
     "launchAutomatic": "El descuento de inauguración del {percent}% ya está aplicado, sin cupón.",
+    "launchAutomaticByTeam": "El descuento de inauguración del {percent}% lo tendrá en cuenta el equipo en el valor que confirme, sin cupón.",
     "alreadyUsed": "Ya usaste este descuento en otra reserva."
   },
   "dialog": {

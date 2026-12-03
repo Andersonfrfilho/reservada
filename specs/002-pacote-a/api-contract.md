@@ -165,6 +165,7 @@ Nenhuma rota devolve a chave nem o token do webhook: só metadado (`isConfigured
   - Sem corpo: testa a chave guardada e grava `lastTested*` só se a chave guardada ainda é a testada.
   - Resposta: o resumo da conexão mais `test: { status: valid|rejected|unreachable, environment, isCandidate }`.
   - Limite de 10 por minuto por usuário: o 11º → 429 com `Retry-After`.
+- `POST /v1/payments/connection/webhook-token` (`company:manage`): o servidor gera o token do webhook (32 bytes aleatórios, base64url) e o devolve **uma única vez** (201, `cache-control: no-store`, resumo + `webhookToken`); guarda só a cópia cifrada, substitui o anterior na hora e audita (`payment_connection.webhook_token_generated`, sem o valor). 409 sem conexão; 5 por minuto por usuário. O painel não oferece mais digitar o token; `PUT` ainda aceita `webhookToken` por compatibilidade.
 - `DELETE /v1/payments/connection`: apaga a chave e o token guardados (409 se não havia conexão).
 
 `GET`/`PUT`/`POST .../test` ganham `webhookUrl` (só com conexão): o endereço que o dono cola no Asaas, `<PUBLIC_BASE_URL>/v1/webhooks/payments/asaas/<id-da-empresa>`. Passo a passo em `docs/pagamentos-asaas-webhook.md`.
@@ -173,7 +174,13 @@ Nenhuma rota devolve a chave nem o token do webhook: só metadado (`isConfigured
 
 - Cabeçalho `asaas-access-token` = token do webhook guardado da empresa; corpo = evento do Asaas (`{ id, event, dateCreated, payment: { id, value, billingType, externalReference, paymentLink } }`). A empresa vem do endereço, nunca do corpo.
 - 200 `{ data: { received: true, duplicate } }`: gravado uma vez por `id` do evento e enfileirado; a baixa roda no worker. 401 token ausente/errado (30/min por IP, depois 429). 400 corpo que não é um evento do Asaas. 404 empresa desconhecida, id malformado ou **sem token guardado** (a rota não existe para ela). 413 corpo acima do limite do módulo. 503 se o Asaas não puder ser consultado para identificar a cobrança (o Asaas reenvia).
-- Efeitos (worker): `PAYMENT_CONFIRMED`/`PAYMENT_RECEIVED` baixam a cobrança e confirmam a pré-reserva (auditoria `origin: asaas`); depois do prazo, reabrem se as datas seguem livres, senão só avisam a equipe; recusa de cartão marca a cobrança `failed` e mantém a pré-reserva; estorno e contestação mudam o status da cobrança e avisam a equipe.
+- O limite de tentativas erradas por IP é consultado **antes** de qualquer consulta (429 mesmo com o token certo; só o 401 o gasta). Em staging e produção `TRUSTED_PROXY_HEADER` precisa estar definido, senão todo cliente tem o IP do proxy.
+- Efeitos (worker; antes de confirmar a reserva o worker consulta o pagamento no Asaas da empresa e só segue se ele confirma, com o mesmo valor e a mesma referência): `PAYMENT_CONFIRMED`/`PAYMENT_RECEIVED` baixam a cobrança e confirmam a pré-reserva (auditoria `origin: asaas`); depois do prazo, reabrem se as datas seguem livres, senão só avisam a equipe; recusa de cartão marca a cobrança `failed` e mantém a pré-reserva; estorno e contestação mudam o status da cobrança e avisam a equipe.
+
+### Avisos de pagamento parados — `/v1/payments/webhook-events` (staff, `settings:manage`)
+
+- `GET ?scope=attention|all&limit=` (padrão `attention`, 50, máx. 100): `WebhookEventView[]` = `{ id, providerEventType, state, reason, isGivenUp, canReprocess, attempts, amountCents, receivedAt, processedAt }`. `state`: `queued|done|ignored|unmatched|amount_mismatch|failed|provider_not_confirming|provider_unreachable|settlement_pending`; `reason` em pt-BR simples (nunca o texto de erro guardado).
+- `POST /:eventId/reprocess`: `{ eventId, outcome: settled|not_settled, state, reason }`; 404 se o aviso não é da empresa do token. `POST /reprocess` com `{ eventIds?: uuid[1..50] }` (sem corpo: todos os pendentes até 50): `{ attempted, settled, results[] }` com `not_found` para id de outra empresa ou inexistente. 10 por minuto por usuário. Cada aviso reprocessado grava `payment_webhook_event.reprocessed` (ator, alvo, IP, hora, estado antes e depois).
 
 ## Público (site) — `/v1/public/:tenantSlug/...` (slug do cliente piloto: `<slug-do-cliente>`)
 

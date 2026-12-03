@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
 /* Ported from the approved prototype, scoped under .showcase. */
-.showcase .field { position: relative; display: grid; gap: 6px; }
+.showcase .field { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .showcase .field-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.9rem; }
 .showcase .field-trigger { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 14px; background: var(--cream); text-align: left; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
 .showcase .field-trigger:hover, .showcase .field-trigger[aria-expanded="true"] { border-color: var(--teal); box-shadow: 0 0 0 4px var(--teal-tint); }

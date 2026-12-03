@@ -400,3 +400,20 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
 - **Classificação por constraint**: `isUniqueViolationOf(error, constraint)` (`publicCode.ts`) lê `constraint_name` do erro ou da `cause` (Drizzle embrulha o erro do driver). `linkAccount`: constraint do e-mail (`guest_accounts_tenant_email_unique`) vira `GuestIdentityConflictError`; constraint do telefone (`guest_accounts_tenant_phone_cpf_unique`) segue o caminho da corrida (relê por telefone e confere o CPF); qualquer outra violação única é relançada. Constantes em `guests.service.ts`. Teste do classificador em `uniqueViolation.test.ts`.
 - **SECURITY.md**: registrado que a existência do e-mail segue inferível com telefone novo (409 contra 201), limitada só pelos limitadores de inundação/conta e não pelo bloqueio progressivo (2026-12-03).
 - **Texto do desconto**: `discountNotApplied` genérico ("O desconto não foi aplicado a esta reserva.") nos 4 idiomas, sem citar a inauguração.
+
+## Rodada 13: N3, overflow horizontal do dialogo de reserva em telefone
+
+- **Causa**: cadeia de grids com coluna `auto` sobre filhos com `white-space: nowrap`. Uma trilha `auto` de grid tem minimo igual ao conteudo minimo do item, e o conteudo minimo de um flex com texto `nowrap` e a largura inteira do texto (`min-width: 0` no rotulo so vale para encolher, nao para o tamanho intrinseco). Medido por sonda (largura `min-content` de cada elemento): `.crib-switch` ("Berco" por opcional) 403 px dentro de `.addon-offer` (grid) dentro de `.addon-fields` (grid) dentro de `.guest-form` (grid) = coluna de 431 px. Segundo contribuinte (451 -> 379): `.field` (campo de datas e seletor de pacote), grid `auto` com o `.field-value` `nowrap` ("sex, 11 dez -> dom, 13 dez"), 359 px. Existe na staging: o commit `e55ab3f` (rotulo do berco) ja esta em `origin/staging`.
+- **Correcao (so CSS, sem inline)**: `grid-template-columns: minmax(0, 1fr)` em `.guest-form`, `.addon-fields`, `.addon-offer` e `.field`; `.guest-form > * { min-width: 0 }`; `min-width: 0` em `.crib-switch`. Arquivos: `booking-checkout.css`, `offers.css`, `portal.css`, `booking-fields.css`. Nenhuma sonda isolada resolvia: era preciso a cadeia inteira mais o `.field`.
+- **Medidas** (Playwright, 5 larguras x 6 dialogos: Suite 101 com Opcionais, Quarto Familia, Quarto Duplo e Loft, Reserva do espaco, Reserva de mesa; acordeoes de acompanhantes e boas-vindas expandidos): `scrollWidth <= clientWidth` do `.checkout`, do `.checkout-body` e de todo filho com overflow auto/scroll, da pagina, e de campos/botoes; alvos de toque >= 44 px (360 e 375); pares de controles com folga >= 4 px.
+
+  | Largura | `.checkout-body` Suite 101 antes | depois | Demais dialogos (scrollers, pagina) | Alvos < 44 px | Pares < 4 px |
+  |---|---|---|---|---|---|
+  | 360 | 451/360 | 360/360 | 0 falhas | 0 | 0 |
+  | 375 | 451/375 | 375/375 | 0 falhas | 0 | 0 |
+  | 768 | 560/560 | 560/560 | 0 falhas | n/a | 1 (artefato) |
+  | 1150 | 560/560 | 560/560 | 0 falhas | n/a | 0 |
+  | 1366 | 560/560 | 560/560 | 0 falhas | n/a | 1 (artefato) |
+
+  Os 2 pares do dialogo de mesa (768 e 1366: gatilho do acompanhante x "Continuar", folga 0) sao artefato da medida: com o corpo rolado ao topo os dois ficam abaixo da area visivel do corpo mas dentro da janela; a geometria real (rolado) os separa em 290 px. Larguras acima de 640 px nao mudaram (sem rolagem lateral antes nem depois).
+- Ambiente: API do worktree na 4220 contra `reservada_pacote_c_review` (sem migration, banco `reservada` nao tocado), encerrada no fim.

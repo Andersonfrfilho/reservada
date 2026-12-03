@@ -87,11 +87,11 @@
 .showcase .addon-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; }
 .showcase .addon-price { color: var(--teal-dark); font-weight: 600; }
 .showcase .addon-prose { margin: 4px 0; color: var(--ink-soft); }
-.showcase .addon-fields { display: grid; gap: 8px; margin: 12px 0; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; }
+.showcase .addon-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 12px 0; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; }
 .showcase .addon-fields-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; color: var(--teal-deep); }
 .showcase .addon-fields-title em { margin-left: auto; font-size: 0.8rem; font-style: normal; color: var(--ink-soft); }
 .showcase .addon-group-name { margin: 4px 0; font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); }
-.showcase .addon-offer { display: grid; gap: 4px; margin-bottom: 8px; }
+.showcase .addon-offer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 8px; }
 .showcase .addon-list .booking-hint, .showcase .addon-fields .booking-hint { display: flex; align-items: flex-start; gap: 6px; }
 
 .showcase .season-highlight { margin-top: 12px; }

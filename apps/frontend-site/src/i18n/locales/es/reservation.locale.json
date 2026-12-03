@@ -6,7 +6,7 @@
     "estimate": "Estimación [[total]]{option}, el equipo confirma el valor",
     "estimateWithDiscount": "Estimación{option}: de [[total]] a [[discounted]] ({label}), el equipo confirma el valor",
     "priceFirm": "Valor{option}: [[discounted]]. Seña de [[deposit]] ahora; las fechas quedan reservadas hasta el plazo de pago.",
-    "priceFirmWithDiscountPerPerson": "Valor{option}: de [[total]] a [[discounted]] ({label}, sujeto a un uso por persona; se confirma en la siguiente pantalla, tras el envío). Seña de [[deposit]] ahora; las fechas quedan reservadas hasta el plazo de pago.",
+    "priceFirmWithDiscountPerPerson": "Valor{option}: de [[total]] por [[discounted]] ({label}, sujeto a un uso por persona; se confirma en la siguiente pantalla, tras el envío). Seña de [[deposit]] ahora; las fechas quedan reservadas hasta el plazo de pago.",
     "byOffer": "oferta {name}",
     "byCoupon": "cupón {code}"
   },

@@ -99,7 +99,7 @@ async function loadSitePost(reference: string): Promise<PublicPost | undefined> 
     return undefined;
   });
 }
-const serveFrontendContext = createFrontendContextHandler({ loadSiteBootstrap, loadThemeStyles, loadLegalDocument, loadTenantFavicon: () => faviconCache.get() });
+const serveFrontendContext = createFrontendContextHandler({ loadSiteBootstrap, loadThemeStyles, loadLegalDocument, loadSitePost, loadTenantFavicon: () => faviconCache.get() });
 const isServingFrontends = environment.SERVE_FRONTENDS === 'true';
 const isEnvironmentMarked = isMarkedEnvironment(resolveAppEnvironment(environment));
 const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, publicBaseUrl: environment.PUBLIC_BASE_URL, loadLegalDocument, loadThemeStyles, loadSiteBootstrap, loadSitePost, siteBasePath: environment.SITE_BASE_PATH, loadTenantFavicon: () => faviconCache.get(), isEnvironmentMarked });

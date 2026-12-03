@@ -393,3 +393,10 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
 
 - Site, todos os controles desabilitados e o calendário (claro e escuro): contraste >= 3:1 do texto.
 - Site, diálogo de pré-reserva em pacote sem estimativa: texto do cupom automático; e tela de sucesso para contato que já usou a oferta (linha de desconto não aplicado).
+
+## Rodada 12: achados da revisão de código sobre o conflito de identidade
+
+- **Mensagem do 409**: `GuestIdentityConflictError` deixou de ser ancorada no telefone ("Este telefone já tem cadastro…") e de usar o código `INVALID_CREDENTIALS` (o site a trocava por "E-mail, telefone ou senha não conferem"). Agora tem código próprio `GUEST_IDENTITY_CONFLICT`, texto único e neutro ("Não foi possível concluir com estes dados. Se você já tem cadastro, entre na Área do hóspede com telefone e CPF; se não, confira o telefone e use outro e-mail.") e nenhum `details`/campo. Telefone, CPF e e-mail seguem indistinguíveis. No site, sem campo a mensagem cai em `submitError`, que os diálogos mostram acima das ações (`role="alert"`); traduções em `common.errors.GUEST_IDENTITY_CONFLICT` nos 4 idiomas (pt-BR, en, es, zh-CN). Nenhum teste da API nem do site afirmava o texto antigo.
+- **Classificação por constraint**: `isUniqueViolationOf(error, constraint)` (`publicCode.ts`) lê `constraint_name` do erro ou da `cause` (Drizzle embrulha o erro do driver). `linkAccount`: constraint do e-mail (`guest_accounts_tenant_email_unique`) vira `GuestIdentityConflictError`; constraint do telefone (`guest_accounts_tenant_phone_cpf_unique`) segue o caminho da corrida (relê por telefone e confere o CPF); qualquer outra violação única é relançada. Constantes em `guests.service.ts`. Teste do classificador em `uniqueViolation.test.ts`.
+- **SECURITY.md**: registrado que a existência do e-mail segue inferível com telefone novo (409 contra 201), limitada só pelos limitadores de inundação/conta e não pelo bloqueio progressivo (2026-12-03).
+- **Texto do desconto**: `discountNotApplied` genérico ("O desconto não foi aplicado a esta reserva.") nos 4 idiomas, sem citar a inauguração.

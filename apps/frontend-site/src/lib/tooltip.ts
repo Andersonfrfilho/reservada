@@ -38,6 +38,8 @@ function prepare(root: ParentNode): void {
   });
   root.querySelectorAll<HTMLElement>(TIP_SELECTOR).forEach((node) => {
     if (!node.matches(FOCUSABLE) && node.closest('[aria-hidden="true"]') === null) node.tabIndex = 0;
+    // Read on focus by screen readers before the popup exists; an element with its own description (TipTarget) keeps it.
+    if (!node.hasAttribute('aria-describedby') && node.dataset['tip']) node.setAttribute('aria-description', node.dataset['tip']);
   });
 }
 

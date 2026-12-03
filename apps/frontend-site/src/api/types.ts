@@ -318,8 +318,17 @@ export type ReservationHold = {
   readonly expiresAt: string | null; readonly paymentMethod: 'pix' | 'card' | 'boleto';
   readonly totalCents: number; readonly depositCents: number; readonly balanceCents: number; readonly balanceDueOn: string | null;
 };
+// What the guest needs to pay one charge: no provider ids. A paid charge carries no codes.
+export type GuestCharge = {
+  readonly purpose: string; readonly kind: 'pix' | 'payment_link' | 'boleto'; readonly status: string; readonly amountCents: number; readonly currency: string; readonly dueAt: string | null;
+  readonly pix: { readonly copyPaste: string; readonly qrCodeBase64: string | null } | null;
+  readonly paymentUrl: string | null;
+  readonly boleto: { readonly url: string | null; readonly identificationField: string | null } | null;
+};
+// Only present when the company charges its pre-reservations (a tested Asaas connection): `charge_pending` is a charge still being made (the team is told if it fails).
+export type GuestPayment = { readonly state: 'none' | 'charge_pending' | 'charge_failed' | 'ready' | 'paid'; readonly charges: readonly GuestCharge[] };
 // `hold` comes back when the company holds the dates until the deposit is paid; otherwise the request waits for the team.
-export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' | 'awaiting_payment'; readonly hold?: ReservationHold | null };
+export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' | 'awaiting_payment'; readonly hold?: ReservationHold | null; readonly payment?: GuestPayment | null };
 
 export type PackageCategory = 'lodging' | 'event';
 

@@ -152,7 +152,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
         <div className="checkout-body">
           <div className="checkout-stage">
             {form.confirmationCode !== undefined ? (
-              <PreReservationSuccess code={form.confirmationCode} title={selected?.title} hold={form.confirmationHold} isDiscountMissing={isDiscountMissingFromHold({ quote, hold: form.confirmationHold })} onClose={onClose} />
+              <PreReservationSuccess code={form.confirmationCode} title={selected?.title} hold={form.confirmationHold} payment={form.confirmationPayment} isDiscountMissing={isDiscountMissingFromHold({ quote, hold: form.confirmationHold })} onClose={onClose} />
             ) : (
               <>
                 <h3 className="step-title" tabIndex={-1}>{selected?.title ?? t('reservation.preReservation.fallbackTitle')}</h3>

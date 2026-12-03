@@ -1,0 +1,41 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+
+import type { GuestCharge, GuestPayment } from '../api/types';
+import { PAYER_MESSAGE_KEYS, payerLocaleOf, paymentStepOf } from './paymentStep';
+
+const PIX_CHARGE: GuestCharge = {
+  purpose: 'deposit', kind: 'pix', status: 'pending', amountCents: 100_000, currency: 'BRL', dueAt: '2030-06-16T15:00:00.000Z',
+  pix: { copyPaste: '000201FAKE', qrCodeBase64: 'iVBOR' }, paymentUrl: null, boleto: null,
+};
+const SITE_LOCALES = ['pt-BR', 'en', 'es', 'zh-CN'] as const;
+
+describe('payment step after the hold', () => {
+  test('nothing is shown when the company does not charge (no payment) or there is nothing left to pay', () => {
+    expect(paymentStepOf(undefined)).toEqual({ kind: 'hidden' });
+    expect(paymentStepOf({ state: 'none', charges: [] })).toEqual({ kind: 'hidden' });
+    expect(paymentStepOf({ state: 'paid', charges: [{ ...PIX_CHARGE, status: 'approved', pix: null }] })).toEqual({ kind: 'hidden' });
+    expect(paymentStepOf({ state: 'ready', charges: [] })).toEqual({ kind: 'hidden' });
+  });
+
+  test('a ready payment shows the pending charge to pay; a charge still being made or failed says so', () => {
+    const ready: GuestPayment = { state: 'ready', charges: [{ ...PIX_CHARGE, status: 'approved' }, PIX_CHARGE] };
+    expect(paymentStepOf(ready)).toEqual({ kind: 'pay', charge: PIX_CHARGE });
+    expect(paymentStepOf({ state: 'charge_pending', charges: [] })).toEqual({ kind: 'creating' });
+    expect(paymentStepOf({ state: 'charge_failed', charges: [] })).toEqual({ kind: 'failed' });
+  });
+
+  test('the payments component gets pt-BR or English formatting; the other languages bring their own words', () => {
+    expect(['pt-BR', 'en', 'es', 'zh-CN'].map(payerLocaleOf)).toEqual(['pt-BR', 'en', 'pt-BR', 'pt-BR']);
+  });
+
+  test('every site language has the words of the payer card and of the notes', () => {
+    for (const locale of SITE_LOCALES) {
+      const scope = JSON.parse(readFileSync(new URL(`../i18n/locales/${locale}/payment.locale.json`, import.meta.url), 'utf8')) as { payer: Record<string, string>; creating: string; failed: string; description: string };
+      for (const key of PAYER_MESSAGE_KEYS) expect(scope.payer[key], `${locale} ${key}`).toBeTruthy();
+      expect(Object.keys(scope.payer).sort()).toEqual([...PAYER_MESSAGE_KEYS].sort());
+      for (const text of [scope.creating, scope.failed, scope.description]) expect(text).toBeTruthy();
+    }
+  });
+});

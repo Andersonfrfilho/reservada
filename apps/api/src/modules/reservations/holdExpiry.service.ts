@@ -4,6 +4,7 @@ import { and, eq, sql } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
 import { reservations } from '@/infra/database/schema';
+import { scheduleChargeCancellation } from '@/modules/payments/chargeCancellation';
 import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
 import { buildReservationJobKey, type ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
@@ -63,6 +64,7 @@ async function expireIfDue(params: HoldExpiryDependencies & { readonly tenantId:
     if (!row.isDue) return row.deadline && row.deadline.getTime() <= params.job.runAt.getTime() ? 'not_due_yet' : 'superseded';
     await transaction.update(reservations).set({ status: HOLD_STATUS.EXPIRED, updatedAt: new Date() }).where(eq(reservations.id, reservationId));
     await params.scheduler.cancelPending({ reservationId }, { transaction });
+    await scheduleChargeCancellation({ scheduler: params.scheduler, executor: transaction, tenantId, reservationId });
     await recordAudit({
       executor: transaction, tenantId, actorId: undefined, actorKind: AUDIT_ACTOR.SYSTEM, action: AUDIT_ACTION.RESERVATION_STATUS_CHANGED, targetKind: 'reservation', targetId: reservationId,
       metadata: { from: HOLD_STATUS.AWAITING_PAYMENT, to: HOLD_STATUS.EXPIRED, origin: HOLD_EXPIRY_ORIGIN },

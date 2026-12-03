@@ -44,9 +44,12 @@ describe('reservation job scheduler', () => {
     const runAt = new Date(clock.now().getTime() + HOUR_MILLISECONDS);
     for (const kind of Object.values(RESERVATION_JOB_KIND)) await scheduler.schedule({ kind, tenantId: TENANT_ID, reservationId: RESERVATION_ID, runAt });
     await scheduler.schedule({ kind: RESERVATION_JOB_KIND.EXPIRE_HOLD, tenantId: TENANT_ID, reservationId: OTHER_RESERVATION_ID, runAt });
-    expect(await scheduler.cancelPending({ reservationId: RESERVATION_ID })).toBe(6);
+    // `cancel_charge` is born with the closing and survives it: it is what takes the charge off the provider.
+    expect(await scheduler.cancelPending({ reservationId: RESERVATION_ID })).toBe(Object.values(RESERVATION_JOB_KIND).length - 1);
+    const closed = queue.all().filter((job) => job.reference.id === RESERVATION_ID);
+    expect(closed.filter((job) => job.kind !== RESERVATION_JOB_KIND.CANCEL_CHARGE).every((job) => job.status === 'cancelled')).toBe(true);
+    expect(closed.find((job) => job.kind === RESERVATION_JOB_KIND.CANCEL_CHARGE)?.status).toBe('pending');
     const statusByReservation = queue.all().map((job) => `${job.reference.id}:${job.status}`);
-    expect(statusByReservation.filter((entry) => entry.startsWith(RESERVATION_ID)).every((entry) => entry.endsWith(':cancelled'))).toBe(true);
     expect(statusByReservation).toContain(`${OTHER_RESERVATION_ID}:pending`);
   });
 

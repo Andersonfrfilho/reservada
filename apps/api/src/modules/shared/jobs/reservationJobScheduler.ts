@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { JobQueuePort, JobRecord } from '@adatechnology/job-queue-contracts';
 
-import { CHECK_IN_DERIVED_JOB_KINDS, RESERVATION_JOB_KIND, RESERVATION_JOB_REFERENCE_TYPE, type ReservationJobKind } from './reservationJob.constant';
+import { CHECK_IN_DERIVED_JOB_KINDS, CLOSING_SURVIVOR_JOB_KINDS, RESERVATION_JOB_KIND, RESERVATION_JOB_REFERENCE_TYPE, type ReservationJobKind } from './reservationJob.constant';
 
 export type ScheduleReservationJobParams = {
   readonly kind: ReservationJobKind;
@@ -42,8 +42,9 @@ export function createReservationJobScheduler(queue: JobQueuePort): ReservationJ
       }, options);
     },
     cancelPending(params, options) {
-      const kinds = params.keepKinds ? Object.values(RESERVATION_JOB_KIND).filter((kind) => !params.keepKinds?.includes(kind)) : undefined;
-      return queue.cancelByReference({ reference: reference(params.reservationId), ...(kinds ? { kinds } : {}) }, options);
+      const kept = [...(params.keepKinds ?? []), ...CLOSING_SURVIVOR_JOB_KINDS];
+      const kinds = Object.values(RESERVATION_JOB_KIND).filter((kind) => !kept.includes(kind));
+      return queue.cancelByReference({ reference: reference(params.reservationId), kinds }, options);
     },
     async shiftCheckInDerived(params, options) {
       if (params.days === 0) return 0;

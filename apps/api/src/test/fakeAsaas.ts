@@ -20,6 +20,8 @@ export function startFakeAsaas() {
   let customerCounter = 0;
   let mode: FakeAsaasMode = 'ok';
   let writeDelayMs = 0;
+  let refusesDelete = false;
+  const deletedIds: string[] = [];
   let rejectDescription = 'dados do cliente invalidos';
 
   const server = Bun.serve({
@@ -32,6 +34,7 @@ export function startFakeAsaas() {
       if (mode === 'down') return Response.json({ errors: [{ code: 'unavailable', description: 'indisponivel' }] }, { status: 503 });
       if (url.pathname.endsWith('/refunds')) return new Response(null, { status: 404, headers: JSON_HEADERS });
       if (request.method === 'GET') return answerRead({ pathname: url.pathname, query });
+      if (request.method === 'DELETE') return answerDelete(url.pathname);
       if (mode === 'rejects') return Response.json({ errors: [{ code: 'invalid_object', description: rejectDescription }] }, { status: 400 });
       if (writeDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, writeDelayMs));
       return answerWrite({ pathname: url.pathname, body: body ?? {} });
@@ -46,6 +49,14 @@ export function startFakeAsaas() {
     if (pathname.endsWith('/pixQrCode')) return Response.json({ payload: FAKE_PIX_PAYLOAD, encodedImage: 'iVBORw0KGgoFAKE', expirationDate: '2099-01-01 23:59:59' });
     if (pathname.endsWith('/identificationField')) return Response.json({ identificationField: FAKE_BOLETO_LINE, barCode: '34199999000010000017900104351004791020150000' });
     return new Response(null, { status: 404, headers: JSON_HEADERS });
+  }
+
+  // Deleting a payment or a link is how the provider cancels it; `refusesDelete` answers like a payment that was already paid.
+  function answerDelete(pathname: string): Response {
+    if (refusesDelete) return Response.json({ errors: [{ code: 'invalid_action', description: 'cobranca ja paga' }] }, { status: 400 });
+    const id = pathname.split('/').at(-1) ?? '';
+    deletedIds.push(id);
+    return Response.json({ deleted: true, id });
   }
 
   function answerWrite(params: { readonly pathname: string; readonly body: Record<string, unknown> }): Response {
@@ -74,13 +85,14 @@ export function startFakeAsaas() {
 
   const fetch: FetchLike = (input, init) => globalThis.fetch(input.replace(/^https:\/\/[^/]+\/v3/, `http://localhost:${server.port}`), init);
   return {
-    fetch, requests,
+    fetch, requests, deletedIds,
     setMode: (next: FakeAsaasMode) => { mode = next; },
     setRejectDescription: (description: string) => { rejectDescription = description; },
     // A payment the provider already holds (a call whose answer was lost): the reference is what the lookup finds it by.
     seedPayment: (externalReference: string, value: number) => { const id = `pay_seeded_${payments.size + 1}`; payments.set(id, { id, status: 'PENDING', value, billingType: 'PIX', externalReference, dueDate: '2099-01-01', invoiceUrl: `https://sandbox.asaas.test/i/${id}`, bankSlipUrl: `https://sandbox.asaas.test/b/${id}.pdf` }); },
+    setRefusesDelete: (value: boolean) => { refusesDelete = value; },
     setWriteDelay: (milliseconds: number) => { writeDelayMs = milliseconds; },
-    clear: () => { requests.length = 0; },
+    clear: () => { requests.length = 0; deletedIds.length = 0; },
     countOf: (method: string, path: string) => requests.filter((request) => request.method === method && request.path === path).length,
     lastBodyOf: (path: string) => requests.filter((request) => request.method === 'POST' && request.path === path).at(-1)?.body,
     stop: () => server.stop(true),

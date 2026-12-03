@@ -18,6 +18,9 @@ import { createTestContext, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from '
 setDefaultTimeout(30_000);
 
 const HOUR_MILLISECONDS = 3_600_000;
+const KINDS = Object.values(RESERVATION_JOB_KIND);
+// A closed reservation keeps only `cancel_charge`: it is born with the closing and takes the charge off the provider.
+const STATUSES_AFTER_CLOSING = KINDS.map((kind) => (kind === RESERVATION_JOB_KIND.CANCEL_CHARGE ? 'pending' : 'cancelled'));
 
 let context: TestContext;
 let ownerToken = '';
@@ -66,7 +69,7 @@ describe('reservation timers on the SDK job queue (Postgres)', () => {
     const reservationId = await insertPendingReservation();
     await scheduleAllKinds(reservationId);
     await scheduleAllKinds(reservationId);
-    expect(await jobStatuses(reservationId)).toEqual(Array(6).fill('pending'));
+    expect(await jobStatuses(reservationId)).toEqual(Array(KINDS.length).fill('pending'));
   });
 
   test.each(['cancelled', 'refused'] as const)('%s through the panel route cancels the pending timers', async (status) => {
@@ -74,7 +77,7 @@ describe('reservation timers on the SDK job queue (Postgres)', () => {
     await scheduleAllKinds(reservationId);
     const response = await context.request({ method: 'POST', path: `/v1/reservations/${reservationId}/status`, token: ownerToken, body: { status, note: '' } });
     expect(response.status).toBe(200);
-    expect(await jobStatuses(reservationId)).toEqual(Array(6).fill('cancelled'));
+    expect(await jobStatuses(reservationId)).toEqual(STATUSES_AFTER_CLOSING);
   });
 
   test('expired cancels the pending timers too, and leaves other reservations alone', async () => {
@@ -83,15 +86,15 @@ describe('reservation timers on the SDK job queue (Postgres)', () => {
     await scheduleAllKinds(reservationId);
     await scheduleAllKinds(otherId);
     await context.application.services.reservationsService.setStatus({ tenantId, reservationId, status: 'expired', note: '', actorId: ownerId, ip: '127.0.0.1' });
-    expect(await jobStatuses(reservationId)).toEqual(Array(6).fill('cancelled'));
-    expect(await jobStatuses(otherId)).toEqual(Array(6).fill('pending'));
+    expect(await jobStatuses(reservationId)).toEqual(STATUSES_AFTER_CLOSING);
+    expect(await jobStatuses(otherId)).toEqual(Array(KINDS.length).fill('pending'));
   });
 
   test('a status that keeps the reservation alive does not touch its timers', async () => {
     const reservationId = await insertPendingReservation();
     await scheduleAllKinds(reservationId);
     await context.application.services.reservationsService.setStatus({ tenantId, reservationId, status: 'confirmed', note: '', actorId: ownerId, ip: '127.0.0.1' });
-    expect(await jobStatuses(reservationId)).toEqual(Array(6).fill('pending'));
+    expect(await jobStatuses(reservationId)).toEqual(Array(KINDS.length).fill('pending'));
   });
 
   test('a failure after the timers are cancelled rolls back the status and the cancellation together', async () => {
@@ -114,7 +117,7 @@ describe('reservation timers on the SDK job queue (Postgres)', () => {
     }
     const [row] = await database.select({ status: reservations.status }).from(reservations).where(eq(reservations.id, reservationId));
     expect(row?.status).toBe('pending');
-    expect(await jobStatuses(reservationId)).toEqual(Array(6).fill('pending'));
+    expect(await jobStatuses(reservationId)).toEqual(Array(KINDS.length).fill('pending'));
   });
 
   test('a rollback of the host transaction leaves no timer behind', async () => {

@@ -15,7 +15,7 @@ const logger = createLogger('create-charge-job');
 const RETRYABLE_CODES: ReadonlySet<string> = new Set([PAYMENT_ERROR_CODE.PROVIDER_UNAVAILABLE, PAYMENT_ERROR_CODE.OUTCOME_UNKNOWN, CHARGE_ERROR_CODE.LOCK_TIMEOUT]);
 
 // Whatever the provider or the module refuse for good (a rejected key, an invalid payer, a boleto without document) ends the job `failed`, which alerts the team; the rest retries with backoff.
-function classify(error: unknown): unknown {
+export function classifyChargeJobError(error: unknown): unknown {
   if (error instanceof NotFoundError) return new PermanentJobError('reservation not found');
   if ((error instanceof PaymentError || error instanceof ChargeError) && !RETRYABLE_CODES.has(error.code)) return new PermanentJobError(buildChargeJobError({ verb: 'refused', code: error.code }));
   // The queue stores the message of what we throw: only the error's name and code go in, never the provider's text.
@@ -39,6 +39,6 @@ async function ensure(params: { readonly charges: Pick<ReservationChargeService,
   try {
     return await params.charges.ensureCharge({ tenantId: params.tenantId, reservationId: params.reservationId });
   } catch (error) {
-    throw classify(error);
+    throw classifyChargeJobError(error);
   }
 }

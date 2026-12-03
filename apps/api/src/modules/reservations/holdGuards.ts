@@ -3,6 +3,7 @@ import { and, eq, gt, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
 
 import type { DatabaseExecutor } from '@/infra/database/connection';
 import { packageResources, reservationResourceClaims, reservations } from '@/infra/database/schema';
+import { scheduleChargeCancellation } from '@/modules/payments/chargeCancellation';
 import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
 import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
@@ -62,6 +63,7 @@ export async function expireCollidingHolds(params: {
   // One by one: every call shares the transaction's single connection.
   for (const { id } of expired) {
     await params.scheduler?.cancelPending({ reservationId: id, keepKinds: [RESERVATION_JOB_KIND.EXPIRE_HOLD] }, { transaction: executor });
+    if (params.scheduler) await scheduleChargeCancellation({ scheduler: params.scheduler, executor, tenantId, reservationId: id });
     await recordAudit({
       executor, tenantId, actorId: undefined, actorKind: AUDIT_ACTOR.SYSTEM, action: AUDIT_ACTION.RESERVATION_STATUS_CHANGED, targetKind: 'reservation', targetId: id,
       metadata: { from: HOLD_STATUS.AWAITING_PAYMENT, to: HOLD_STATUS.EXPIRED, origin: HOLD_SWEEP_ORIGIN },

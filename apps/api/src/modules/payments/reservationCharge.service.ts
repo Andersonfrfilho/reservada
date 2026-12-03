@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { JobQueuePort, JobRecord } from '@adatechnology/job-queue-contracts';
 import { CHARGE_KIND, CHARGE_STATUS, type ChargeKind, type ChargePayer } from '@adatechnology/payment-contracts';
-import { toChargeDto, type ChargeModule, type StoredCharge } from '@adatechnology/payment-module';
+import { ChargeInvalidStateError, toChargeDto, type ChargeModule, type StoredCharge } from '@adatechnology/payment-module';
 import { and, eq } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
@@ -30,10 +30,12 @@ const logger = createLogger('reservation-charge');
 const MILLISECONDS_PER_DAY = 86_400_000;
 const CHARGE_KIND_OF_METHOD: Readonly<Record<PaymentMethod, ChargeKind>> = { [PAYMENT_METHOD.PIX]: CHARGE_KIND.PIX, [PAYMENT_METHOD.CARD]: CHARGE_KIND.PAYMENT_LINK, [PAYMENT_METHOD.BOLETO]: CHARGE_KIND.BOLETO };
 const OPEN_JOB_STATUSES: ReadonlySet<string> = new Set(['pending', 'running']);
+const CLOSED_RESERVATION_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'refused', 'expired']);
+const OPEN_CHARGE_STATUSES: ReadonlySet<string> = new Set([CHARGE_STATUS.PENDING, CHARGE_STATUS.AUTHORIZED]);
 
 type Dependencies = {
   readonly database: Database;
-  readonly charges: Pick<ChargeModule['useCases'], 'createCharge' | 'listByReference'>;
+  readonly charges: Pick<ChargeModule['useCases'], 'createCharge' | 'listByReference' | 'cancelCharge'>;
   readonly connection: Pick<PaymentConnectionService, 'getSummary'>;
   readonly tenantsService: Pick<TenantsService, 'getSiteSettings'>;
   readonly scheduler: ReservationJobScheduler;
@@ -104,6 +106,25 @@ export class ReservationChargeService {
       ...(kind === CHARGE_KIND.PAYMENT_LINK ? { maxInstallments: CARD_LINK_MAX_INSTALLMENTS } : {}), payer: payerOf({ row, document: params.payerDocument }),
     });
     return created ? CHARGE_CREATION_OUTCOME.CREATED : CHARGE_CREATION_OUTCOME.EXISTING;
+  }
+
+  // Takes off the provider what the guest could still pay of a reservation that no longer holds the dates. Idempotent (a charge already cancelled is returned as it is) and safe against the
+  // race with a payment: one that fell meanwhile is not open any more and is left to the webhook. A reservation reopened by the team keeps its charge.
+  async cancelOpenCharges(params: { readonly tenantId: string; readonly reservationId: string }): Promise<number> {
+    const row = await this.findRow(params);
+    if (!CLOSED_RESERVATION_STATUSES.has(row.status)) return 0;
+    const charges = await this.dependencies.charges.listByReference({ tenantKey: params.tenantId, reference: buildChargeReference(params.reservationId) });
+    let cancelled = 0;
+    // One by one: each cancellation takes its own lock and talks to the provider.
+    for (const charge of charges.filter((candidate) => OPEN_CHARGE_STATUSES.has(candidate.status))) {
+      try {
+        await this.dependencies.charges.cancelCharge({ chargeId: charge.id, tenantKey: params.tenantId });
+        cancelled += 1;
+      } catch (error) {
+        if (!(error instanceof ChargeInvalidStateError)) throw error;
+      }
+    }
+    return cancelled;
   }
 
   // A charge made while the company could still charge stays valid after it stops: the guest can pay it, so there is nothing to alert.

@@ -43,7 +43,7 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
   não bloqueia novo pedido mesmo com o worker parado; aviso não sai 2×.
   Regra para todo handler (T1.7, T3.4, T5.2...): reler o status da reserva e não fazer nada se estiver encerrada, com
   teste. Runbook: os papéis worker/cron assumem que a api já migrou (só ela roda as migrations).
-- [ ] T1.8 Painel: grade unidades × dias (mês/semana) com pré-reserva (com contagem regressiva), confirmada, portal,
+- [x] T1.8 Painel: grade unidades × dias (mês/semana) com pré-reserva (com contagem regressiva), confirmada, portal,
   bloqueio e feriado; celular em lista por dia. Aceite: e2e em 1366 e 375.
 
 - [x] T1.9 Ofertas automáticas na cotação (`plan.md` §5 P1): `quoteStay` aplica a oferta sem código, mostra "de → por",

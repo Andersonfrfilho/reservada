@@ -13,6 +13,7 @@
     "db:seed": "bun --env-file=../../envs/env.dev src/infra/database/seed.ts",
     "mail:templates": "bun --env-file=../../envs/env.dev src/infra/database/seedEmailTemplates.ts",
     "demo:seed": "bun --env-file=../../envs/env.dev src/infra/database/demoData/demoSeed.ts",
+    "agenda:demo": "bun --env-file=../../envs/env.dev src/infra/database/demoData/agendaFixture.ts",
     "demo:clear": "bun --env-file=../../envs/env.dev src/infra/database/demoData/demoClearCli.ts"
   },
   "dependencies": {

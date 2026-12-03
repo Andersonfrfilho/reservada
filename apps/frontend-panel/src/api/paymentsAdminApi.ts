@@ -12,7 +12,7 @@ function listChargesQuery(params: ListChargesParams): Record<string, string | nu
   };
 }
 
-// The payments screens of the SDK over the panel's own routes: list, detail, cancel and the two-person refund; desk records come with their routes.
+// The payments screens of the SDK over the panel's own routes: list, detail, cancel, the two-person refund and the front desk with its receipt.
 export const paymentsAdminApi: PaymentsAdminApi = {
   listCharges: (params) => requestRaw<Paginated<Charge>>(CHARGES_PATH, { query: listChargesQuery(params) }),
   getCharge: (id) => request<ChargeDetailData>(`${CHARGES_PATH}/${id}`),
@@ -23,4 +23,12 @@ export const paymentsAdminApi: PaymentsAdminApi = {
   sendRefund: async (chargeId, refundId) => { await request(`${CHARGES_PATH}/${chargeId}/refunds/${refundId}/send`, { method: 'POST' }); },
   retryRefund: async (chargeId, refundId) => { await request(`${CHARGES_PATH}/${chargeId}/refunds/${refundId}/retry`, { method: 'POST' }); },
   reconcileRefund: async (chargeId, refundId) => { await request(`${CHARGES_PATH}/${chargeId}/refunds/${refundId}/reconcile`, { method: 'POST' }); },
+  // Front desk: debit, cash or transfer, the receipt in the company's private bucket and opened by a 5-minute signed link.
+  recordDeskCharge: async (input) => { await request(`${CHARGES_PATH}/desk`, { method: 'POST', body: input }); },
+  uploadReceipt: (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return request<{ readonly objectKey: string }>('/payments/receipts', { method: 'POST', formData });
+  },
+  getReceiptUrl: async (chargeId) => (await request<{ readonly url: string }>(`${CHARGES_PATH}/${chargeId}/receipt-url`)).url,
 };

@@ -1044,3 +1044,39 @@ describe('a refund needs two people (T3.7)', () => {
     expect((await context.request({ method: 'POST', path: `/v1/payments/charges/${chargeId}/refunds/00000000-0000-4000-8000-000000000000/approve`, token: ownerToken })).status).toBe(404);
   });
 });
+
+describe('money taken at the front desk (T3.6)', () => {
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+
+  async function uploadReceipt(bytes: Uint8Array): Promise<Response | undefined> {
+    const form = new FormData();
+    form.append('file', new Blob([Buffer.from(bytes)], { type: 'image/png' }), 'comprovante.png');
+    return context.application.router.handle(new Request('http://localhost/v1/payments/receipts', { method: 'POST', body: form, headers: { authorization: `Bearer ${ownerToken}` } }), 'ip');
+  }
+
+  test('a transfer with its receipt confirms the hold, takes the open Pix off, and the receipt opens only by a short signed link', async () => {
+    const hold = await placeHold();
+    const uploaded = await uploadReceipt(PNG);
+    expect(uploaded?.status).toBe(200);
+    const { objectKey } = ((await uploaded?.json()) as { data: { objectKey: string } }).data;
+    expect(objectKey.startsWith(`tenants/${tenantId}/receipts/`)).toBe(true);
+    const reference = `reservation:${hold.reservationId}`;
+    const refused = await context.request({ method: 'POST', path: '/v1/payments/charges/desk', token: ownerToken, body: { reference, purpose: 'deposit', amountCents: hold.depositCents, method: 'pix' } });
+    expect(refused.status).toBe(400);
+    const recorded = await context.request({ method: 'POST', path: '/v1/payments/charges/desk', token: ownerToken, body: { reference, purpose: 'deposit', amountCents: hold.depositCents, method: 'transfer', receiptObjectKey: objectKey } });
+    expect(recorded.status).toBe(200);
+    const deskChargeId = dataOf<{ id: string; status: string }>(recorded.body).id;
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    const statuses = await database.execute<{ provider: string; status: string }>(sql`SELECT provider, status FROM payment.charges WHERE reference = ${reference} ORDER BY created_at`);
+    expect(statuses.map((row) => `${row.provider}:${row.status}`)).toEqual(['asaas:failed', 'manual:approved']);
+    const link = await context.request({ method: 'GET', path: `/v1/payments/charges/${deskChargeId}/receipt-url`, token: ownerToken });
+    const url = dataOf<{ url: string }>(link.body).url;
+    const opened = await context.application.router.handle(new Request(`http://localhost${url}`), 'ip');
+    expect(opened?.status).toBe(200);
+    expect(opened?.headers.get('content-type')).toBe('image/png');
+    expect((await context.application.router.handle(new Request(`http://localhost${url}x`), 'ip'))?.status).toBe(404);
+    const history = await database.execute<{ method: string }>(sql`SELECT metadata->>'method' AS method FROM audit_events WHERE target_id = ${hold.reservationId} AND action = 'reservation.desk_payment'`);
+    expect(history.map((row) => row.method)).toEqual(['transfer']);
+  });
+});

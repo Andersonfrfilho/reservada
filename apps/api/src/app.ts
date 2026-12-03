@@ -39,6 +39,7 @@ import { buildCatalogHttp } from '@/modules/catalog/catalogHttp';
 import { CertificateExpiryCheck } from '@/modules/company/certificateExpiry.service';
 import { CertificateService } from '@/modules/company/certificate.service';
 import { createCertificateVault } from '@/modules/company/certificateVault';
+import { loadGuestPaymentOutcomes } from '@/modules/payments/guestPaymentOutcomes';
 import { AsaasPaymentVerifier } from '@/modules/payments/asaasPaymentVerifier';
 import { buildPaymentConnectionRoutes } from '@/modules/payments/paymentConnection.routes';
 import { PaymentConnectionService } from '@/modules/payments/paymentConnection.service';
@@ -422,7 +423,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     },
   });
   const reservationCharges = new ReservationChargeService({ database, charges: chargeModule.useCases, connection: paymentConnection, tenantsService, scheduler: reservationJobs.scheduler, queue: reservationJobs.queue, now: params.now });
-  guestsService.paymentOutcomeOf = (row) => reservationCharges.paymentOutcomeOf(row);
+  guestsService.paymentOutcomesOf = (rows) => loadGuestPaymentOutcomes({ database, rows });
   createChargeRef.current = createCreateChargeHandler({ charges: reservationCharges });
   cancelChargeRef.current = createCancelChargeHandler({ charges: reservationCharges });
   const verifiedWebhooks = createVerifiedWebhookProcessor({

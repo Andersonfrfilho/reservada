@@ -21,8 +21,8 @@ import { chargeFailureReasonOf } from './chargeFailureReason';
 import { PAYMENT_CONNECTION_TEST_STATUS, PAYMENT_PROVIDER } from './paymentConnection.constant';
 import type { PaymentConnectionService } from './paymentConnection.service';
 import {
-  BOLETO_DUE_DAYS, BRAZILIAN_CURRENCY, CARD_LINK_MAX_INSTALLMENTS, CHARGE_CREATION_GRACE_MS, CHARGE_CREATION_OUTCOME, CHARGE_DESCRIPTION, GUEST_PAYMENT_OUTCOME, INLINE_CHARGE_DEADLINE_MS, RESERVATION_CHARGE_PURPOSE,
-  RESERVATION_CHARGE_REFERENCE_PREFIX, RESERVATION_PAYMENT_STATE, type ChargeCreationOutcome, type GuestPaymentOutcome, type ReservationChargePurpose, type ReservationPaymentState,
+  BOLETO_DUE_DAYS, BRAZILIAN_CURRENCY, CARD_LINK_MAX_INSTALLMENTS, CHARGE_CREATION_GRACE_MS, CHARGE_CREATION_OUTCOME, CHARGE_DESCRIPTION, INLINE_CHARGE_DEADLINE_MS, RESERVATION_CHARGE_PURPOSE,
+  RESERVATION_CHARGE_REFERENCE_PREFIX, RESERVATION_PAYMENT_STATE, type ChargeCreationOutcome, type ReservationChargePurpose, type ReservationPaymentState,
 } from './reservationCharge.constant';
 import type { EnsureChargeParams, GuestChargeView, GuestPaymentView, StaffPaymentView } from './reservationCharge.types';
 
@@ -161,13 +161,6 @@ export class ReservationChargeService {
       // A stable code mapped from the failed job, never the provider's text (it can echo the guest's data).
       failureReason: snapshot.state === RESERVATION_PAYMENT_STATE.CHARGE_FAILED ? chargeFailureReasonOf(job?.lastError) : null,
     };
-  }
-
-  // Lets the guest's list tell a reservation that is still waiting for money that was already taken back; the caller scopes the row to the guest.
-  async paymentOutcomeOf(row: ReservationRow): Promise<GuestPaymentOutcome | null> {
-    const charges = await this.dependencies.charges.listByReference({ tenantKey: row.tenantId, reference: buildChargeReference(row.id) });
-    if (charges.some((charge) => charge.status === CHARGE_STATUS.APPROVED)) return GUEST_PAYMENT_OUTCOME.RECEIVED;
-    return charges.some(isReversedCharge) ? GUEST_PAYMENT_OUTCOME.ISSUE : null;
   }
 
   private async findRow(params: { readonly tenantId: string; readonly reservationId: string }): Promise<ReservationRow> {

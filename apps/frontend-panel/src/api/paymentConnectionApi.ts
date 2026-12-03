@@ -17,6 +17,11 @@ export type PaymentConnection =
     readonly updatedAt: string;
   };
 
+// What a "Testar" click proved: `isCandidate` means the typed key was tested and nothing was stored.
+export type PaymentConnectionTestOutcome = PaymentConnection & {
+  readonly test: { readonly status: PaymentConnectionTestStatus; readonly environment: PaymentConnectionEnvironment; readonly isCandidate: boolean };
+};
+
 export type SavePaymentConnectionInput = { readonly apiKey?: string; readonly webhookToken?: string };
 
 export function fetchPaymentConnection(): Promise<PaymentConnection> {
@@ -27,8 +32,9 @@ export function savePaymentConnection(input: SavePaymentConnectionInput): Promis
   return request('/payments/connection', { method: 'PUT', body: input });
 }
 
-export function testPaymentConnection(): Promise<PaymentConnection> {
-  return request('/payments/connection/test', { method: 'POST' });
+// With a key, the typed key is tested without being saved; without, the stored one.
+export function testPaymentConnection(candidate?: { readonly apiKey: string }): Promise<PaymentConnectionTestOutcome> {
+  return request('/payments/connection/test', { method: 'POST', ...(candidate ? { body: candidate } : {}) });
 }
 
 export function removePaymentConnection(): Promise<PaymentConnection> {

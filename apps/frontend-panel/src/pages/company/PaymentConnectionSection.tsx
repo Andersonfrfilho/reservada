@@ -17,7 +17,7 @@ import { useToast } from '@/ui/Toast';
 
 import '@/styles/payments.css';
 
-import { describeTestStatus, ENVIRONMENT_LABEL } from './paymentConnectionLabels';
+import { describeCandidateTestStatus, describeTestStatus, ENVIRONMENT_LABEL } from './paymentConnectionLabels';
 
 function toInput(values: Readonly<Record<string, string>>): SavePaymentConnectionInput {
   return { ...(values['apiKey'] ? { apiKey: values['apiKey'] } : {}), ...(values['webhookToken'] ? { webhookToken: values['webhookToken'] } : {}) };
@@ -41,6 +41,7 @@ export function PaymentConnectionSection(): ReactNode {
   const confirm = useConfirm();
   const resource = useResource(fetchPaymentConnection, []);
   const [isRemoving, setIsRemoving] = useState(false);
+  const [formVersion, setFormVersion] = useState(0);
   const connection = resource.data;
 
   if (resource.isLoading && !connection) return <LoadingState />;
@@ -52,18 +53,19 @@ export function PaymentConnectionSection(): ReactNode {
     { key: 'webhookToken', label: 'Token do webhook', isSecret: true, isConfigured: connection.isConfigured && connection.hasWebhookToken, hint: 'Mínimo de 32 caracteres. O mesmo token vai no aviso de pagamento do Asaas.' },
   ];
 
+  // Saving is the only thing that persists; remounting the form drops the typed secrets from the page afterwards.
   async function handleSave(values: Readonly<Record<string, string>>): Promise<void> {
     resource.setData(await savePaymentConnection(toInput(values)));
+    setFormVersion((version) => version + 1);
+    toast.success('Conexão com o Asaas salva.');
   }
 
-  // A key typed but not saved yet is saved first: the test always runs on what the server holds.
+  // A typed key is tested without being saved (a wrong one never replaces a working one); with the field empty, the stored key is tested.
   async function handleTest(values: Readonly<Record<string, string>>): Promise<ProviderConnectionTestResult> {
-    const input = toInput(values);
-    if (Object.keys(input).length > 0) await savePaymentConnection(input);
-    const tested = await testPaymentConnection();
-    resource.setData(tested);
-    const outcome = tested.isConfigured ? describeTestStatus(tested.lastTestStatus) : undefined;
-    return outcome ?? { isOk: false, message: 'Não foi possível testar.' };
+    const candidateKey = values['apiKey'];
+    const tested = await testPaymentConnection(candidateKey ? { apiKey: candidateKey } : undefined);
+    if (!tested.test.isCandidate) resource.setData(tested);
+    return tested.test.isCandidate ? describeCandidateTestStatus(tested.test.status) : (describeTestStatus(tested.test.status) ?? { isOk: false, message: 'Não foi possível testar.' });
   }
 
   async function handleRemove(): Promise<void> {
@@ -87,7 +89,7 @@ export function PaymentConnectionSection(): ReactNode {
       <ConnectionStatus connection={connection} />
       <div className="reservada-payments">
         <PaymentsProvider>
-          <ProviderConnectionForm key={connection.isConfigured ? 'connected' : 'disconnected'} providerName="Asaas" isConnected={connection.isConfigured} fields={fields} onSave={handleSave} {...(connection.isConfigured ? { onTest: handleTest } : {})} />
+          <ProviderConnectionForm key={`${connection.isConfigured ? 'connected' : 'disconnected'}-${formVersion}`} providerName="Asaas" isConnected={connection.isConfigured} fields={fields} onSave={handleSave} {...(connection.isConfigured ? { onTest: handleTest } : {})} />
         </PaymentsProvider>
       </div>
       {connection.isConfigured ? (

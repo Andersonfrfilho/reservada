@@ -11,6 +11,16 @@ const TEST_OUTCOME: Readonly<Record<PaymentConnectionTestStatus, TestOutcome>> =
   unreachable: { isOk: false, message: 'Não foi possível falar com o Asaas agora. Tente de novo em instantes.' },
 };
 
+const CANDIDATE_TEST_OUTCOME: Readonly<Record<PaymentConnectionTestStatus, TestOutcome>> = {
+  valid: { isOk: true, message: 'O Asaas aceitou a chave digitada. Ela ainda não foi guardada: clique em Salvar para usá-la.' },
+  rejected: { isOk: false, message: 'O Asaas recusou a chave digitada. A chave que estava guardada continua a mesma.' },
+  unreachable: { isOk: false, message: 'Não foi possível falar com o Asaas agora. A chave digitada não foi guardada; tente de novo em instantes.' },
+};
+
+export function describeCandidateTestStatus(status: PaymentConnectionTestStatus): TestOutcome {
+  return CANDIDATE_TEST_OUTCOME[status];
+}
+
 export function describeTestStatus(status: PaymentConnectionTestStatus | null): TestOutcome | undefined {
   return status ? TEST_OUTCOME[status] : undefined;
 }

@@ -177,7 +177,7 @@ export class PlaceHoldService {
       hasPet: input.hasPet, priceOptionKey: input.priceOptionKey, couponCode: input.couponCode, channel: HOLD_CHANNEL_TO_QUOTE[params.channel] ?? QUOTE_CHANNEL.SITE,
       person: { phone: input.guestPhone, email: input.guestEmail, guestAccountId: params.guestAccountId },
     });
-    return quote.status === QUOTE_STATUS.PRICED ? quote : undefined;
+    return quote.status === QUOTE_STATUS.PRICED && quote.willHold ? quote : undefined;
   }
 
   private assertConvertible(params: { readonly row: ReservationRow; readonly rules: { readonly isPrepaidBookingEnabled: boolean }; readonly totalCents: number | undefined }): void {

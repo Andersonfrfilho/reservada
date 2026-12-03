@@ -254,6 +254,22 @@ describe('boleto hold, prepaid switch, OpenAPI and bounded calendar cache', () =
     expect((await bookingRules({ isPrepaidBookingEnabled: true })).status).toBe(200);
   });
 
+  test('willHold: true only for a priced lodging with paid pre-reservations on; the same rule holdOrRequest uses', async () => {
+    expect(await quoted()).toMatchObject({ status: 'priced', willHold: true });
+    const unpricedId = await createPackage({ tenant: tenantId, name: 'Chalé sem preço calculado' });
+    const unpriced = await quoted({ packageId: unpricedId });
+    expect(unpriced.status).toBe('on_request');
+    expect(unpriced).not.toHaveProperty('willHold');
+    const held = await context.application.services.placeHold.holdOrRequest({
+      tenantId, channel: 'site', ip: '127.0.0.1',
+      input: { kind: 'lodging', packageId: unpricedId, guestName: 'Hóspede Fictício', guestPhone: '5500996100001', guestEmail: null, ...PLAIN, guests: 2, adults: 2, children: 0, childrenAges: [], notes: '' },
+    });
+    expect(held.isHold).toBe(false);
+    expect((await bookingRules({ isPrepaidBookingEnabled: false })).status).toBe(200);
+    expect(await quoted()).toMatchObject({ status: 'priced', willHold: false });
+    expect((await bookingRules({ isPrepaidBookingEnabled: true })).status).toBe(200);
+  });
+
   test('the OpenAPI document describes the answer of the quote route', async () => {
     const document = (await context.request({ method: 'GET', path: '/v1/openapi.json' })).body as { paths: Record<string, Record<string, { responses: Record<string, unknown> }>> };
     expect(Object.keys(document.paths['/v1/public/{slug}/quotes']?.['post']?.responses ?? {})).toContain('200');

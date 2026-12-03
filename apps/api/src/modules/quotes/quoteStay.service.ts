@@ -73,7 +73,7 @@ export class QuoteService {
     return {
       status: QUOTE_STATUS.PRICED, packageId: item.id, checkIn: prepared.checkIn, checkOut: prepared.checkOut,
       nights: pricing.nights, partyLines: pricing.partyLines, optionKey: pricing.optionKey, optionLabel: pricing.optionLabel,
-      subtotalCents: listPriceCents, listPriceCents, offer, coupon, discountCents: discounts.discountCents, totalCents, ...terms, boletoHoldExpiresAt: boletoHold,
+      subtotalCents: listPriceCents, listPriceCents, offer, coupon, discountCents: discounts.discountCents, totalCents, ...terms, willHold: isHoldable, boletoHoldExpiresAt: boletoHold,
       reasons: [
         ...describeNightReasons(pricing.nights), ...discounts.reasons,
         ...(terms.isPrepaidBookingEnabled ? describePaymentReasons({ isFullPaymentDue: terms.isFullPaymentDue, hasBoleto }) : []),
@@ -150,7 +150,7 @@ export class QuoteService {
     const { campaigns } = this.dependencies;
     const code = params.params.couponCode?.trim();
     if (!code) return null;
-    if (await this.hasPersonUsed(params.params)) return { code, status: QUOTE_COUPON_STATUS.INVALID, discountPercent: null, discountCents: 0, message: COUPON_ALREADY_USED_BY_PERSON_MESSAGE };
+    if (await this.hasPersonUsed(params.params)) return { code, status: QUOTE_COUPON_STATUS.INVALID, discountPercent: null, discountCents: 0, message: params.params.channel === QUOTE_CHANNEL.SITE ? INVALID_COUPON_MESSAGE : COUPON_ALREADY_USED_BY_PERSON_MESSAGE };
     // The site is public: every refusal reads the same, so the answer cannot tell a guesser which codes exist. Staff and the bot get the reason.
     const isPublic = params.params.channel === QUOTE_CHANNEL.SITE;
     const invalid = (message: string): QuoteCoupon => ({ code, status: QUOTE_COUPON_STATUS.INVALID, discountPercent: null, discountCents: 0, message: isPublic ? INVALID_COUPON_MESSAGE : message });

@@ -19,7 +19,7 @@ export type QuoteStayParams = {
   readonly priceOptionKey?: string | null | undefined;
   readonly couponCode?: string | null | undefined;
   readonly channel: QuoteChannel;
-  // Who is asking, when known (bot, hold): the one-use-per-person rule then shows in the quote. The public site route does not know the person.
+  // Who is asking, when known (bot, hold, or the contact typed on the public form): the one-use-per-person rule then shows in the quote (as a price, never as a message, on the site).
   readonly person?: PersonIdentity | undefined;
   // Staff only: a total already settled (the estimate stored on a request, or the value the team set for a package sold on request).
   // It replaces the package price and skips the coupon (its discount is already in the figure).
@@ -72,6 +72,8 @@ export type PricedStayQuote = {
   // How long a boleto keeps the dates (due date + extra business days); null without boleto.
   readonly boletoHoldExpiresAt: string | null;
   readonly isPrepaidBookingEnabled: boolean;
+  // True when a request for this stay becomes a paid hold (`PlaceHoldService.holdOrRequest` places it); the site words its promise from this.
+  readonly willHold: boolean;
   readonly reasons: readonly string[];
 };
 

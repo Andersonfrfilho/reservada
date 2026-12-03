@@ -438,6 +438,33 @@ describe('prepaid on: one use per person, frozen holds, releases, races', () => 
     expect(await rowOf(second)).toMatchObject({ offerCampaignId: null, paymentTotalCents: LIST_CENTS });
   });
 
+  test('the public quote applies the per-person rule from the typed contact and says nothing but the price', async () => {
+    await saveCampaign(OFFER_20);
+    const first = holdParams();
+    await placeHold(first);
+    const { guestPhone, guestEmail } = first.input;
+    const anonymous = await quoted();
+    expect(anonymous.offer).not.toBeNull();
+    const unknownPerson = await quoted({ contactPhone: '5500990000123', contactEmail: 'ninguem@example.invalid' });
+    expect(unknownPerson.totalCents).toBe(anonymous.totalCents);
+    const samePhone = await quoted({ contactPhone: guestPhone });
+    expect(samePhone).toMatchObject({ offer: null, discountCents: 0, totalCents: LIST_CENTS });
+    expect(samePhone.reasons).toEqual([]);
+    expect(await quoted({ contactPhone: '5500990000123', contactEmail: guestEmail ?? '' })).toMatchObject({ offer: null, totalCents: LIST_CENTS });
+    expect((await quote({ contactEmail: 'sem-telefone@example.invalid' })).status).toBe(400);
+    expect((await quote({ contactPhone: '5500990000123', contactEmail: 'invalido' })).status).toBe(400);
+  });
+
+  test('a typed coupon of a person who already used it reads like any refused code on the public quote', async () => {
+    await saveCampaign(OFFER_20);
+    const first = holdParams();
+    await placeHold(first);
+    const unknown = (await quoted({ couponCode: 'NAOEXISTE9' })).coupon?.message;
+    const used = (await quoted({ couponCode: OFFER_20.code, contactPhone: first.input.guestPhone })).coupon;
+    expect(used).toMatchObject({ status: 'invalid', discountCents: 0 });
+    expect(used?.message).toBe(unknown ?? '');
+  });
+
   test('editing an offer hold keeps its price, discount and snapshot self-consistent', async () => {
     await saveCampaign(OFFER_20);
     const params = holdParams();

@@ -208,7 +208,7 @@ Aviso no site atual: `<script src="https://<api>/aviso.js" data-tenant="<slug-do
 Só existe para a empresa com conexão do Asaas **testada (`valid`)**, com o token do webhook guardado e `isPrepaidBookingEnabled`; sem isso nada muda (sem campo `payment`, sem job, sem cobrança).
 
 - `POST /v1/public/:slug/reservation-requests` (pré-reserva): a resposta ganha `payment` quando a empresa cobra. `payment = { state, charges[] }`:
-  `state` = `ready` (cobrança pronta para pagar) | `charge_pending` ("cobrança pendente": sendo gerada, com retry durável) | `charge_failed` | `paid` | `none`.
+  `state` = `ready` (cobrança pronta para pagar) | `charge_pending` ("cobrança pendente": sendo gerada, com retry durável) | `charge_failed` | `paid` | `clearing` | `none`. `clearing` = cobrança aprovada com a reserva ainda em `payment_confirming` ("aprovado, aguardando compensação"); `paid` só depois da compensação (reserva confirmada). Vale também para `GET /v1/reservations/:id/payment`.
   `charges[]` (só o que o hóspede precisa): `purpose` (`deposit`|`full`), `kind` (`pix`|`payment_link`|`boleto`), `status`, `amountCents`, `currency`, `dueAt`, `pix {copyPaste, qrCodeBase64}`, `paymentUrl` (link do cartão), `boleto {url, identificationField}`. Nunca id da cobrança, id do provedor, chave de idempotência, referência nem empresa.
   O CPF digitado no formulário vai ao Asaas só nesta chamada (boleto exige; nunca é guardado, nem em job nem em log).
 - `GET /v1/public/:slug/guests/me/reservations/:code/payment` (sessão do hóspede): mesma forma. Reserva de outro hóspede ou de outra empresa: 404.

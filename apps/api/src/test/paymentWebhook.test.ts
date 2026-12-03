@@ -763,8 +763,11 @@ describe('approved is not cleared: payment_confirming (owner decision 2026-12-03
     const hold = await placeHold();
     await sendOk(hold, 'PAYMENT_CONFIRMED');
     await runWorker();
+    const stateOf = async (): Promise<string> => dataOf<{ state: string }>((await context.request({ method: 'GET', path: `/v1/reservations/${hold.reservationId}/payment`, token: ownerToken })).body).state;
+    expect(await stateOf()).toBe('clearing');
     await sendOk(hold, 'PAYMENT_RECEIVED');
     await runWorker();
+    expect(await stateOf()).toBe('paid');
     expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
     expect((await transitionsOf(hold.reservationId, 'confirmed'))).toHaveLength(1);
     expect((await transitionsOf(hold.reservationId, 'confirmed'))[0]?.metadata).toMatchObject({ from: 'payment_confirming', origin: 'asaas' });

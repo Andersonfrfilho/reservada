@@ -11,6 +11,8 @@ export const RESERVATION_PAYMENT_STATE = {
   CHARGE_FAILED: 'charge_failed',
   READY: 'ready',
   PAID: 'paid',
+  // Approved by the provider but not settled yet (reservation `payment_confirming`): the guest sees "approved, waiting for clearing".
+  CLEARING: 'clearing',
 } as const;
 export type ReservationPaymentState = (typeof RESERVATION_PAYMENT_STATE)[keyof typeof RESERVATION_PAYMENT_STATE];
 

@@ -185,7 +185,7 @@ function payerOf(params: { readonly row: ReservationRow; readonly document: stri
 
 function stateOf(params: { readonly row: ReservationRow; readonly charges: readonly StoredCharge[]; readonly creationJob: JobRecord | undefined }): ReservationPaymentState {
   const { row, charges, creationJob } = params;
-  if (charges.some((charge) => charge.status === CHARGE_STATUS.APPROVED)) return RESERVATION_PAYMENT_STATE.PAID;
+  if (charges.some((charge) => charge.status === CHARGE_STATUS.APPROVED)) return row.status === HOLD_STATUS.PAYMENT_CONFIRMING ? RESERVATION_PAYMENT_STATE.CLEARING : RESERVATION_PAYMENT_STATE.PAID;
   if (row.status !== HOLD_STATUS.AWAITING_PAYMENT) return RESERVATION_PAYMENT_STATE.NONE;
   if (charges.some((charge) => charge.status === CHARGE_STATUS.PENDING)) return RESERVATION_PAYMENT_STATE.READY;
   if (creationJob && OPEN_JOB_STATUSES.has(creationJob.status)) return RESERVATION_PAYMENT_STATE.CHARGE_PENDING;

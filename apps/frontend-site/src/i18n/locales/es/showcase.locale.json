@@ -62,7 +62,13 @@
     "loading": "Cargando tus reservas…",
     "empty": "Aún no tienes solicitudes de reserva.",
     "upcoming": "Próximas estadías",
-    "history": "Historial"
+    "history": "Historial",
+    "payment": {
+      "pay": "Pago",
+      "payTitle": "Pago de la reserva",
+      "nothingDue": "No hay nada que pagar ahora.",
+      "refresh": "Actualizar"
+    }
   },
   "calendar": {
     "add": "Añadir al calendario",

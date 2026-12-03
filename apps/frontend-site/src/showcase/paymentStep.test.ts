@@ -13,6 +13,12 @@ const PIX_CHARGE: GuestCharge = {
 const SITE_LOCALES = ['pt-BR', 'en', 'es', 'zh-CN'] as const;
 
 describe('payment step after the hold', () => {
+  test('a confirmed stay with the balance open shows the balance charge to pay (T3.4/T3.9)', () => {
+    const balance: GuestCharge = { ...PIX_CHARGE, purpose: 'balance' };
+    expect(paymentStepOf({ state: 'balance_due', charges: [balance] }, 'pix')).toEqual({ kind: 'pay', charge: balance });
+    expect(paymentStepOf({ state: 'paid', charges: [] }, 'pix')).toEqual({ kind: 'hidden' });
+  });
+
   test('nothing is shown when the company does not charge (no payment) or there is nothing left to pay', () => {
     expect(paymentStepOf(undefined)).toEqual({ kind: 'hidden' });
     expect(paymentStepOf({ state: 'none', charges: [] })).toEqual({ kind: 'hidden' });

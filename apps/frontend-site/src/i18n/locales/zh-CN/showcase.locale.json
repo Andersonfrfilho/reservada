@@ -62,7 +62,13 @@
     "loading": "正在加载您的预订…",
     "empty": "您还没有预订申请。",
     "upcoming": "即将到来的行程",
-    "history": "历史记录"
+    "history": "历史记录",
+    "payment": {
+      "pay": "付款",
+      "payTitle": "预订付款",
+      "nothingDue": "目前无需付款。",
+      "refresh": "刷新"
+    }
   },
   "calendar": {
     "add": "添加到日历",

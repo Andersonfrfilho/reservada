@@ -14,6 +14,7 @@ import { formatGuestsLabel, formatRangeLabel, parseIso } from '../stayDates';
 import { useSiteLocation } from '../hooks/useSiteLocation';
 import { AddToCalendarMenu } from './AddToCalendarMenu';
 import { GuestCompanionsDialog } from './GuestCompanionsDialog';
+import { StayPayment } from './StayPayment';
 import { StaySuggestions } from './StaySuggestions';
 import { Icon } from './Icon';
 import { PhotoImage } from './PhotoImage';
@@ -39,6 +40,8 @@ const STATUS_STYLE: Readonly<Record<ReservationStatus, { readonly className: str
 };
 const KIND_TITLE_KEY: Readonly<Record<GuestReservation['kind'], string>> = { lodging: 'showcase.stays.kind.lodging', event: 'showcase.stays.kind.event', restaurant: 'showcase.stays.kind.restaurant' };
 const UPCOMING: readonly ReservationStatus[] = ['pending', 'awaiting_payment', 'payment_confirming', 'confirmed'];
+// A prepaid hold still waiting for the deposit, or a confirmed stay whose balance may be open.
+const PAYABLE_STATUSES: readonly ReservationStatus[] = ['awaiting_payment', 'confirmed'];
 const RESCHEDULABLE_KINDS: readonly GuestReservation['kind'][] = ['lodging', 'restaurant'];
 const COMPANION_KINDS: readonly GuestReservation['kind'][] = ['lodging', 'event', 'restaurant'];
 
@@ -89,6 +92,7 @@ function StayCard({ item, photo, isHero, rescheduleState, onOrder, onReschedule,
         {RESCHEDULABLE_KINDS.includes(item.kind) && rescheduleState !== undefined && UPCOMING.includes(item.status) && !rescheduleState.isAllowed && (
           <p className="stay-hint" id={`reschedule-${item.code}`}><Icon name="clock" />{describeBlockedReason(rescheduleState)}</p>
         )}
+        {item.paymentMethod !== null && PAYABLE_STATUSES.includes(item.status) && <StayPayment stay={item} />}
         {UPCOMING.includes(item.status) && <StaySuggestions stay={item} onChanged={onChanged} />}
       </div>
     </article>

@@ -31,5 +31,7 @@
     "copied": "Copiado",
     "copyFailed": "No se pudo copiar. Seleccione el texto y cópielo a mano.",
     "copy": "Copiar"
-  }
+  },
+  "descriptionBalance": "Saldo de la reserva",
+  "payerPendingTextBalance": "En cuanto se confirme el pago, la reserva queda pagada por completo."
 }

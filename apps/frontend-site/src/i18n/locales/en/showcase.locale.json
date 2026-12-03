@@ -62,7 +62,13 @@
     "loading": "Loading your bookings…",
     "empty": "You don't have any booking requests yet.",
     "upcoming": "Upcoming stays",
-    "history": "History"
+    "history": "History",
+    "payment": {
+      "pay": "Payment",
+      "payTitle": "Reservation payment",
+      "nothingDue": "Nothing to pay right now.",
+      "refresh": "Refresh"
+    }
   },
   "calendar": {
     "add": "Add to calendar",

@@ -125,7 +125,7 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
 - [~] T3.8 (parcial, 2026-12-03: seção "Pagamentos" no detalhe da reserva com o estado, o motivo em pt-BR, as cobranças do `payments-ui` e o cancelamento de cobrança em aberto, rotas `GET /v1/payments/charges[/:id]` e `POST /v1/payments/charges/:id/cancel`; faltam reenviar, reprocessar em massa e o painel do dono) Painel: pagamentos da reserva com status visível (inclui o motivo estável `failureReason` que `GET /v1/reservations/:id/payment` já devolve quando o job falhou, em pt-BR
   na tela; nunca o texto do provedor), reenviar cobrança, reprocessar em massa (§18). Painel
   do dono: recebido por forma, a receber, conversão. Aceite: e2e com seed conhecido.
-- [ ] T3.9 Área do hóspede e robô: pagar sinal/saldo (Pix copia-e-cola, link de cartão), comprovante. Também: pedir o CPF do hóspede para gerar o boleto que
+- [~] T3.9 (parcial, 2026-12-03: "Pagamento" no cartão da reserva em Minha conta (`StayPayment`) mostra o sinal da pré-reserva ou o saldo da estadia confirmada, com Pix copia-e-cola/QR e link do cartão, e "Atualizar"; textos próprios do saldo nos 4 idiomas. Faltam: CPF do hóspede para gerar o boleto que não saiu, comprovante, atualização automática do `charge_pending` e o pagamento pelo robô) Área do hóspede e robô: pagar sinal/saldo (Pix copia-e-cola, link de cartão), comprovante. Também: pedir o CPF do hóspede para gerar o boleto que
   não saiu na pré-reserva (T3.2(b)); a tela de pagamento na Minha conta atualiza sozinha o `charge_pending` (o hóspede do site pode estar anônimo na pré-reserva,
   então o passo do site só aponta para a Minha conta). Aceite: e2e
   pré-reserva → Pix sandbox → confirmada.

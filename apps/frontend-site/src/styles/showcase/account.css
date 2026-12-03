@@ -136,3 +136,8 @@
 @media (max-width: 380px) { .showcase .phone-verification .btn { padding-inline: 12px; font-size: 0.95rem; white-space: nowrap; } }
 .showcase .activation-success { font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .showcase .activation-bar i { transition: none; } }
+
+/* Guest area: the payment of a prepaid reservation, opened on demand under the card's actions. */
+.stay-payment { margin-top: 12px; }
+.stay-payment-panel { display: grid; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.stay-payment-refresh { justify-self: start; }

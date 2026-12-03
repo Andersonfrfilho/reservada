@@ -18,7 +18,7 @@ export function paymentStepOf(payment: GuestPayment | undefined, method?: Reserv
   if (payment.state === 'charge_pending') return { kind: 'creating' };
   if (payment.state === 'charge_failed') return { kind: 'failed' };
   if (payment.state === 'clearing') return { kind: 'clearing' };
-  if (payment.state !== 'ready') return { kind: 'hidden' };
+  if (payment.state !== 'ready' && payment.state !== 'balance_due') return { kind: 'hidden' };
   const charge = payment.charges.find((candidate) => candidate.status === 'pending');
   return charge === undefined ? { kind: 'hidden' } : { kind: 'pay', charge };
 }

@@ -33,11 +33,14 @@ export function PaymentStep({ payment, method }: PaymentStepProps): ReactNode {
     );
   }
   const { charge } = view;
+  // The balance is paid on a reservation that is already guaranteed: its own description and waiting text.
+  const isBalance = charge.purpose === 'balance';
+  const messages = isBalance ? { ...PAYER_MESSAGES, payerPendingText: t('payment.payerPendingTextBalance') } : PAYER_MESSAGES;
   return (
     <div className="guest-payment">
-      <PaymentsProvider locale={payerLocaleOf(CURRENT_LOCALE)} messages={PAYER_MESSAGES} timeZone={timeZone}>
+      <PaymentsProvider locale={payerLocaleOf(CURRENT_LOCALE)} messages={messages} timeZone={timeZone}>
         <PayerPaymentCard
-          amountCents={charge.amountCents} currency={charge.currency} description={t('payment.description')} status="pending" expiresAt={charge.dueAt}
+          amountCents={charge.amountCents} currency={charge.currency} description={t(isBalance ? 'payment.descriptionBalance' : 'payment.description')} status="pending" expiresAt={charge.dueAt}
           pix={charge.pix === null ? null : { copyPaste: charge.pix.copyPaste, qrCodeBase64: charge.pix.qrCodeBase64, ticketUrl: null }}
           paymentUrl={charge.paymentUrl} boleto={charge.boleto === null ? null : { url: charge.boleto.url, identificationField: charge.boleto.identificationField, barCode: null }}
         />

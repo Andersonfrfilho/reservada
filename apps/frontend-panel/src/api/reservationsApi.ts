@@ -12,6 +12,10 @@ export function listReservations(query: ListQuery): Promise<{ data: Reservation[
 export function getReservation(id: string): Promise<ReservationDetail> {
   return request(`/reservations/${id}`);
 }
+export type ReservationPaymentView = { state: string; charges: { status: string }[] };
+export function getReservationPayment(id: string): Promise<ReservationPaymentView> {
+  return request(`/reservations/${id}/payment`);
+}
 export function createReservation(input: ReservationInput & { companions?: CompanionInput[] }): Promise<Reservation> {
   return request('/reservations', { method: 'POST', body: input });
 }

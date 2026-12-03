@@ -12,13 +12,13 @@ export const RESERVATION_STATUS_TONE: Record<ReservationStatus, string> = {
 };
 // One short sentence per status, for the tooltip of the status pill.
 export const RESERVATION_STATUS_DESCRIPTION: Record<ReservationStatus, string> = {
-  pending: 'A equipe ainda vai confirmar este pedido.',
-  awaiting_payment: 'As datas estão reservadas até o prazo para pagar o sinal.',
-  payment_confirming: 'O pagamento foi aprovado e aguarda a compensação. As datas seguem reservadas.',
-  confirmed: 'Reserva confirmada.',
+  pending: 'Pedido recebido: a equipe ainda precisa confirmar ou recusar. Sem pagamento antecipado.',
+  awaiting_payment: 'Pré-reserva: as datas ficam bloqueadas até o prazo para pagar o sinal. Sem pagamento, expira sozinha.',
+  payment_confirming: 'Pagamento aprovado, aguardando a compensação (Pix confirma ao receber, boleto leva de 1 a 3 dias úteis, cartão espera a operadora). As datas seguem bloqueadas.',
+  confirmed: 'Reserva confirmada: as datas estão garantidas.',
   expired: 'O prazo para pagar terminou e as datas foram liberadas.',
-  refused: 'A equipe não pôde atender este pedido.',
-  cancelled: 'Reserva cancelada.',
+  refused: 'A equipe recusou este pedido. Avise a pessoa e ofereça outra data.',
+  cancelled: 'Reserva cancelada e datas liberadas. Se houve pagamento, confira o estorno.',
 };
 export const CHANNEL_LABEL: Record<ReservationChannel, string> = { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel', ota: 'Portal' };
 export const BILLING_LABEL: Record<'person' | 'company', string> = { person: 'Pessoa', company: 'Empresa' };

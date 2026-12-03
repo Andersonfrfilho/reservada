@@ -3,3 +3,8 @@
 .tip::after { content: attr(data-tip); position: absolute; z-index: 90; bottom: calc(100% + 6px); left: 50%; translate: -50% 0; padding: 4px 10px; border-radius: 8px; background: var(--teal-deep); color: #fff; font-size: 0.8rem; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity var(--motion-fast) ease; }
 .tip:hover::after, .tip:focus-within::after { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .tip::after { transition: none; } }
+/* Long explanations (status, journey steps): wraps, stays inside the viewport and opens on keyboard focus and touch tap too. */
+.tip--wide::after { width: max-content; max-width: min(280px, calc(100vw - 32px)); white-space: normal; text-align: left; font-weight: 500; line-height: 1.4; left: 0; translate: 0 0; }
+.tip--wide.tip--end::after { left: auto; right: 0; }
+.tip--wide:focus::after { opacity: 1; }
+.tip--wide[tabindex]:focus-visible { outline: 3px solid var(--teal-deep); outline-offset: 2px; border-radius: 8px; }

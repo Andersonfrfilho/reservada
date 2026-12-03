@@ -1,0 +1,39 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.journey { --journey-tone: var(--teal-dark); --journey-tone-bg: var(--teal-tint); --journey-muted: #6b7f7e; container-type: inline-size; display: grid; gap: 8px; width: 100%; margin: 12px 0 4px; }
+.journey.is-expired { --journey-tone: var(--amber-ink); --journey-tone-bg: #fdeccb; }
+.journey.is-cancelled { --journey-tone: var(--ink-soft); --journey-tone-bg: #e8eceb; }
+.journey.is-refused, .journey.is-chargeback { --journey-tone: var(--red); --journey-tone-bg: var(--red-tint); }
+.journey.is-refunded { --journey-tone: var(--amber-ink); --journey-tone-bg: #fdeccb; }
+
+.journey-bar { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 8px; border: 0; border-radius: 999px; background: #e8eceb; color: var(--journey-tone); overflow: hidden; }
+.journey-bar::-webkit-progress-bar { background: #e8eceb; border-radius: 999px; }
+.journey-bar::-webkit-progress-value { background: var(--journey-tone); border-radius: 999px; transition: width var(--motion-slow, 0.5s) cubic-bezier(0.22, 1, 0.36, 1); }
+.journey-bar::-moz-progress-bar { background: var(--journey-tone); border-radius: 999px; }
+
+.journey-steps { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.journey-step { position: relative; min-width: 0; }
+.journey-step .tip { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 4px; cursor: help; }
+.journey-marker { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; border: 2px solid var(--journey-muted); border-radius: 50%; background: var(--white); color: var(--ink-soft); font-size: 0.8rem; font-weight: 800; line-height: 1; }
+.journey-marker .icon { width: 16px; height: 16px; }
+.journey-label { min-width: 0; overflow-wrap: anywhere; color: var(--ink-soft); font-size: 0.9rem; font-weight: 600; line-height: 1.25; }
+
+.journey-step.is-done .journey-marker, .journey-step.is-deviation .journey-marker { background: var(--journey-tone); border-color: var(--journey-tone); color: var(--white); }
+.journey-step.is-done .journey-label { color: var(--ink); }
+.journey-step.is-current .journey-marker { border: 3px solid var(--journey-tone); color: var(--journey-tone); box-shadow: 0 0 0 4px color-mix(in srgb, var(--journey-tone) 22%, transparent); }
+.journey-step.is-current .journey-label { color: var(--ink); font-weight: 800; }
+.journey-step.is-deviation .journey-label { color: var(--journey-tone); font-weight: 800; }
+
+.journey-step:not(:last-child)::after { content: ''; position: absolute; left: 17px; top: calc(50% + 14px); bottom: -10px; width: 2px; background: var(--journey-muted); }
+.journey-step.is-done:not(:last-child)::after { background: var(--journey-tone); }
+
+.journey-note { margin: 0; padding: 8px 12px; border-left: 4px solid var(--journey-tone); border-radius: 0 10px 10px 0; background: var(--journey-tone-bg); color: var(--ink); font-size: 0.88rem; line-height: 1.45; }
+
+@container (min-width: 440px) {
+  .journey-steps { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; }
+  .journey-step .tip { flex-direction: column; justify-content: flex-start; gap: 6px; padding: 4px; text-align: center; }
+  .journey-step:not(:last-child)::after { left: calc(50% + 18px); right: calc(-50% + 18px); top: 17px; bottom: auto; width: auto; height: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-bar::-webkit-progress-value { transition: none; }
+}

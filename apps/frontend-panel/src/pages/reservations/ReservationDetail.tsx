@@ -4,13 +4,16 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import { errorMessage } from '@/api/http';
-import { changeReservationStatus, getReservation, placeReservationHold } from '@/api/reservationsApi';
+import { changeReservationStatus, getReservation, getReservationPayment, placeReservationHold } from '@/api/reservationsApi';
 import type { ReservationHold, ReservationKind, ReservationStatus } from '@/api/types';
 import { useResource } from '@/hooks/useResource';
 import { formatCents, formatDateTime, formatIsoDate } from '@/lib/format';
+import type { JourneyPaymentIssue } from '@/lib/reservationJourney';
 import { describeHistoryChanges, describeHistoryOrigin } from '@/lib/historyChanges';
-import { auditActionLabel, CHANNEL_LABEL, KIND_LABEL, KIND_TONE, RESERVATION_STATUS_LABEL, RESERVATION_STATUS_TONE } from '@/lib/labels';
+import { auditActionLabel, CHANNEL_LABEL, KIND_LABEL, KIND_TONE } from '@/lib/labels';
 import { Chip } from '@/ui/Chip';
+import { ReservationJourney } from '@/ui/ReservationJourney';
+import { ReservationStatusChip } from '@/ui/ReservationStatusChip';
 import { useConfirm } from '@/ui/ConfirmProvider';
 import { Modal } from '@/ui/Modal';
 import { ErrorState, LoadingState } from '@/ui/StateViews';
@@ -43,10 +46,23 @@ const ACTIONS: { status: ReservationStatus; label: string; from: ReservationStat
   { status: 'pending', label: 'Voltar para pré-reserva', from: ['confirmed', 'refused', 'cancelled'], isDestructive: false },
 ];
 
+// A refund or a chargeback is told by the charge itself; a failed read only hides this extra line, never the reservation.
+async function loadPaymentIssue(reservationId: string, reservation: { readonly hold: unknown } | undefined): Promise<JourneyPaymentIssue | undefined> {
+  if (reservation === undefined || reservation.hold === null) return undefined;
+  try {
+    const view = await getReservationPayment(reservationId);
+    if (view.charges.some((charge) => charge.status === 'chargeback')) return 'chargeback';
+    return view.charges.some((charge) => charge.status === 'refunded') ? 'refunded' : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, refreshToken }: ReservationDetailProps): ReactNode {
   const toast = useToast();
   const confirm = useConfirm();
   const resource = useResource(() => getReservation(reservationId), [reservationId, refreshToken]);
+  const payment = useResource(() => loadPaymentIssue(reservationId, resource.data), [reservationId, refreshToken, resource.data?.status, resource.data?.hold === null]);
   const [note, setNote] = useState('');
   const [isBusy, setIsBusy] = useState(false);
   const [isEditingCompanions, setIsEditingCompanions] = useState(false);
@@ -98,7 +114,8 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
       {!reservation && !resource.error ? <LoadingState /> : null}
       {reservation ? (
         <>
-          <div className="row"><Chip tone={RESERVATION_STATUS_TONE[reservation.status]}>{RESERVATION_STATUS_LABEL[reservation.status]}</Chip><Chip tone="peach">{CHANNEL_LABEL[reservation.channel]}</Chip><Chip tone={KIND_TONE[reservation.kind]}>{KIND_LABEL[reservation.kind]}</Chip>{reservation.addons.map((addon) => <Chip key={addon.productId} tone="green">{addon.label}</Chip>)}{reservation.requestType === 'quote' ? <Chip tone="amber">Pedido de orçamento</Chip> : null}{reservation.hasSurprise ? <Chip tone="green">Surpresa</Chip> : null}{reservation.cribsNeeded > 0 ? <Chip tone="teal">{reservation.cribsNeeded === 1 ? 'Berço' : `${reservation.cribsNeeded} berços`}</Chip> : null}</div>
+          <div className="row"><ReservationStatusChip status={reservation.status} /><Chip tone="peach">{CHANNEL_LABEL[reservation.channel]}</Chip><Chip tone={KIND_TONE[reservation.kind]}>{KIND_LABEL[reservation.kind]}</Chip>{reservation.addons.map((addon) => <Chip key={addon.productId} tone="green">{addon.label}</Chip>)}{reservation.requestType === 'quote' ? <Chip tone="amber">Pedido de orçamento</Chip> : null}{reservation.hasSurprise ? <Chip tone="green">Surpresa</Chip> : null}{reservation.cribsNeeded > 0 ? <Chip tone="teal">{reservation.cribsNeeded === 1 ? 'Berço' : `${reservation.cribsNeeded} berços`}</Chip> : null}</div>
+          <ReservationJourney status={reservation.status} isPrepaid={reservation.hold !== null} paymentMethod={reservation.hold?.paymentMethod} paymentIssue={payment.data} />
           <dl className="detail-grid detail-section">
             <div><dt>Hóspede</dt><dd>{reservation.guestName}</dd></div>
             <div><dt>Telefone</dt><dd>{reservation.guestPhoneFormatted}</dd></div>

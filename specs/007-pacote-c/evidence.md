@@ -628,3 +628,20 @@ Sem navegador nesta rodada: as correções de interação (Esc, toque, popup alc
 
 - **Gates**: `bun run typecheck` 0 erros nos 3 workspaces; site 218/218; painel 40/40; API (um arquivo por vez, `reservada_test_pacote_c`) guestPaymentState 5, api 31, reservationCharge 20, paymentWebhook 51, 0 falhas.
 - **Em aberto**: revisão de tela de toque real (Chrome Android/Safari iOS) e do popup hoverable; leitura de cobranças que falha na lista do hóspede vira `paymentOutcome: null` (a confirmada some o passo de pagamento, nunca afirma um pagamento).
+
+## Rodada 18 (revisão da rodada 17: consultas, pagamento desconhecido, estorno x confirmada, dicas, fuso)
+
+| # | Achado | Correção | Commit |
+|---|---|---|---|
+| 1 | "Minha conta" lia as cobranças uma reserva por vez (N+1) | `loadGuestPaymentOutcomes` (`modules/payments/guestPaymentOutcomes.ts`): uma consulta só na tabela `payment.charges` (`tenant_key` + `reference IN (...)`), só para reservas `payment_confirming`/`confirmed` com forma de pagamento; `ReservationChargeService.paymentOutcomeOf` saiu | 68bc1a5 |
+| 2 | Leitura das cobranças que falhava virava "sem pagamento" (caminho "Pré-reserva → Confirmada") | Falha = `paymentOutcome: 'unknown'` para as reservas elegíveis, `logger.error` (só contagem) e `reportUnexpectedError` (Sentry); site trata `unknown` como desconhecido (caminho completo, nunca desvio). Painel: `loadPaymentFacts` manda o erro ao Sentry (`captureException`) e segue desconhecido | 68bc1a5, b38034d |
+| 3 | "Pagamento estornado" no diagrama com o chip "Confirmada" | O status da reserva decide: estorno/contestação só desvia enquanto a reserva está `payment_confirming`; em `confirmed` sem pagamento de pé vale "Pré-reserva → Confirmada" (site e painel) | b38034d |
+| 4 | Dica não abria no toque do Safari iOS (o `click` chega sem `pointerType`) | Site e painel guardam o `pointerType` do `pointerdown` e usam no `click` | 49d7c32 |
+| 5 | Tocar/clicar no texto da dica a fechava (painel: o evento do portal chega ao gatilho e o `blur` fechava) | Painel: clique dentro do popup não alterna, popup `tabIndex=-1` e o `blur` só fecha quando o foco sai dos dois. Site: `pointerdown` e `focusout` dentro da dica não fecham | 49d7c32 |
+| 6 | Dica do site não alcançável pelo ponteiro (WCAG 1.4.13) | `pointer-events: auto` com a dica visível e atraso de 150 ms ao sair; passar do elemento para a dica não fecha | 49d7c32 |
+| 7 | Prazo e cartão de pagamento fixos em São Paulo | `GET /site` manda `timeZone` (fuso da empresa); `useCompanyTimeZone` (padrão do produto enquanto carrega); `formatHoldDeadline({expiresAt, timeZone})`, `PaymentStep` | 0bdc141 |
+| 8 | Arquivos acima de 200 linhas | `reservationPaymentState.ts` (estado puro, 46) tirado do `reservationCharge.service.ts` (215 → 182); `guestReservationView.ts` (51) tirado do `guests.service.ts` (240 → 199). Ficam acima, sem mudança de estrutura nesta rodada: `app.ts` (raiz de composição), `api/types.ts` do site, `tenants.routes.ts`, `api.test.ts` | 203343d |
+
+- **Gates**: typecheck 0 erros (api, site, painel); site 221/221; painel 41/41; API (um arquivo por vez, `reservada_test_pacote_c`) guestPaymentOutcomes 3, guestPaymentState 5, reservationCharge 20, api 31, paymentWebhook 51, 0 falhas.
+- **Tela** (servidor próprio na 4235 com o build do HEAD, banco `reservada_pacote_c_review`, lista do hóspede interceptada): 1366 e 375, confirmada+estorno = "Pré-reserva → Confirmada" sem desvio, confirmada+desconhecido e em confirmação+desconhecido = caminho completo, em confirmação+estorno = desvio "Pagamento estornado"; 0 px de rolagem horizontal; 1366: dica abre no hover, fica com o ponteiro em cima e ao clicar no texto, fecha fora; 375 (toque): abre no toque e fica ao tocar no texto. Toque real em iPhone não testado (Playwright emula Chromium).
+- **Em aberto**: `lib/stayCountdown.ts` ("Faltam N dias") ainda usa São Paulo fixo.

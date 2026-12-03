@@ -26,6 +26,7 @@ import { CHANGE_ORIGIN, diffReservationRows } from './reservationChanges';
 import { guardOverlap } from './guardOverlap';
 import { applyDiscount } from '@/modules/campaigns/campaignDiscount';
 import type { HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
+import { isPublicChannel } from '@/shared/booking/publicChannel';
 import { MAXIMUM_STAY_NIGHTS } from '@/shared/booking/stayPricing';
 import { INVALID_COUPON_MESSAGE } from '@/modules/campaigns/campaign.constant';
 import { CouponAlreadyUsedByPersonError, hasPersonUsedCoupon, withCouponLock } from '@/modules/campaigns/couponPersonUse';
@@ -235,7 +236,7 @@ export class ReservationsService {
       executor: params.executor, tenantId: params.tenantId, person: { phone: params.customerRef, email: params.input.guestEmail, guestAccountId: params.guestAccountId },
     })) {
       // The public site answers exactly as for an invalid coupon, so it cannot tell a stranger that a contact already has a discounted reservation.
-      if (isTyped) throw params.channel === 'site' ? new ValidationError(INVALID_COUPON_MESSAGE, { field: 'couponCode' }) : new CouponAlreadyUsedByPersonError();
+      if (isTyped) throw isPublicChannel(params.channel) ? new ValidationError(INVALID_COUPON_MESSAGE, { field: 'couponCode' }) : new CouponAlreadyUsedByPersonError();
       return undefined;
     }
     try {

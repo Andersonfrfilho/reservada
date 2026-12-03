@@ -2,8 +2,9 @@
 import { PayerPaymentCard, PaymentsProvider, type PaymentsMessages } from '@adatechnology/payments-ui';
 import '@adatechnology/payments-ui/styles.css';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 
-import type { GuestPayment } from '../../api/types';
+import type { GuestPayment, ReservationHold } from '../../api/types';
 import { CURRENT_LOCALE } from '../../i18n/currentLocale';
 import { t } from '../../i18n/messages';
 import { PAYER_MESSAGE_KEYS, payerLocaleOf, paymentStepOf } from '../paymentStep';
@@ -11,17 +12,26 @@ import { Icon } from './Icon';
 
 import '../../styles/showcase/payment.css';
 
-type PaymentStepProps = { readonly payment: GuestPayment | undefined };
+type PaymentStepProps = { readonly payment: GuestPayment | undefined; readonly method: ReservationHold['paymentMethod'] | undefined; readonly onClose: () => void };
+
+const NOTE_MESSAGE = { creating: 'payment.creating', failed: 'payment.failed', boletoLater: 'payment.boletoLater' } as const;
 
 const BUSINESS_TIME_ZONE = 'America/Sao_Paulo';
 // Built once: the language is the URL's, fixed for the page load.
 const PAYER_MESSAGES = Object.fromEntries(PAYER_MESSAGE_KEYS.map((key) => [key, t(`payment.payer.${key}`)])) as Partial<PaymentsMessages>;
 
 // The payment right after the hold: Pix code and QR (with copy), the card link or the boleto, from the house payments component.
-export function PaymentStep({ payment }: PaymentStepProps): ReactNode {
-  const view = paymentStepOf(payment);
+export function PaymentStep({ payment, method, onClose }: PaymentStepProps): ReactNode {
+  const view = paymentStepOf(payment, method);
   if (view.kind === 'hidden') return null;
-  if (view.kind !== 'pay') return <p className="portal-note" role="status"><Icon name="message" /><span>{t(view.kind === 'creating' ? 'payment.creating' : 'payment.failed')}</span></p>;
+  if (view.kind !== 'pay') {
+    return (
+      <p className="portal-note" role="status">
+        <Icon name="message" />
+        <span>{t(NOTE_MESSAGE[view.kind])} <Link to="/conta" onClick={onClose}>{t('reservation.common.trackInAccount')}</Link></span>
+      </p>
+    );
+  }
   const { charge } = view;
   return (
     <div className="guest-payment">

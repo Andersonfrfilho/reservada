@@ -2,6 +2,8 @@
   "description": "Seña de la reserva",
   "creating": "Estamos preparando el pago de la seña. Si hay algún problema, se avisa al equipo y se pone en contacto; las fechas siguen reservadas hasta el plazo.",
   "failed": "No pudimos generar el pago ahora. Se avisó al equipo y se pondrá en contacto; las fechas siguen reservadas hasta el plazo.",
+  "boletoLater": "El boleto aún no está listo. Estará en Mi cuenta en cuanto se genere; si no aparece en unos minutos, inténtelo de nuevo allí o hable con el equipo. Las fechas siguen reservadas hasta el plazo.",
+  "unavailable": "No pudimos mostrar el pago aquí. Siga el pago en Mi cuenta o hable con el equipo; las fechas siguen reservadas hasta el plazo.",
   "payer": {
     "payerCardTitle": "Pago",
     "payerAmountLabel": "Importe a pagar",

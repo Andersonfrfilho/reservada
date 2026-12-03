@@ -2,6 +2,8 @@
   "description": "Reservation deposit",
   "creating": "We are preparing the deposit payment. If anything goes wrong, the team is told and gets in touch; the dates stay held until the deadline.",
   "failed": "We could not create the payment right now. The team has been told and will get in touch; the dates stay held until the deadline.",
+  "boletoLater": "The boleto is not ready yet. It will be in My account as soon as it is generated; if it does not show up in a few minutes, try again there or contact the team. The dates stay held until the deadline.",
+  "unavailable": "We could not show the payment here. Follow it in My account or contact the team; the dates stay held until the deadline.",
   "payer": {
     "payerCardTitle": "Payment",
     "payerAmountLabel": "Amount due",

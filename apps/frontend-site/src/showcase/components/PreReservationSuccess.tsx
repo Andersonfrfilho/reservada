@@ -34,7 +34,7 @@ export function PreReservationSuccess({ code, title, hold, payment, isDiscountMi
         </span>
       </p>
       {isDiscountMissing && <p className="portal-note"><Icon name="message" /><span>{t('reservation.preReservation.discountNotApplied')}</span></p>}
-      {payment !== undefined && <Suspense fallback={null}><PaymentStep payment={payment} /></Suspense>}
+      {payment !== undefined && <Suspense fallback={null}><PaymentStep payment={payment} method={hold?.paymentMethod} onClose={onClose} /></Suspense>}
       <div className="checkout-actions">
         <Link className="btn btn-primary" to="/conta" onClick={onClose}><Icon name="user" /><span>{t('reservation.common.trackInAccount')}</span></Link>
         <button type="button" className="btn btn-ghost" onClick={onClose}><Icon name="check" /><span>{t('reservation.common.done')}</span></button>

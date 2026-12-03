@@ -26,16 +26,22 @@ describe('payment step after the hold', () => {
     expect(paymentStepOf({ state: 'charge_failed', charges: [] })).toEqual({ kind: 'failed' });
   });
 
+  test('a boleto without a charge sends the guest to the guest area instead of waiting; the other methods keep waiting', () => {
+    for (const state of ['charge_pending', 'charge_failed'] as const) expect(paymentStepOf({ state, charges: [] }, 'boleto')).toEqual({ kind: 'boletoLater' });
+    expect(paymentStepOf({ state: 'ready', charges: [PIX_CHARGE] }, 'boleto')).toEqual({ kind: 'pay', charge: PIX_CHARGE });
+    expect(paymentStepOf({ state: 'charge_pending', charges: [] }, 'pix')).toEqual({ kind: 'creating' });
+  });
+
   test('the payments component gets pt-BR or English formatting; the other languages bring their own words', () => {
     expect(['pt-BR', 'en', 'es', 'zh-CN'].map(payerLocaleOf)).toEqual(['pt-BR', 'en', 'pt-BR', 'pt-BR']);
   });
 
   test('every site language has the words of the payer card and of the notes', () => {
     for (const locale of SITE_LOCALES) {
-      const scope = JSON.parse(readFileSync(new URL(`../i18n/locales/${locale}/payment.locale.json`, import.meta.url), 'utf8')) as { payer: Record<string, string>; creating: string; failed: string; description: string };
+      const scope = JSON.parse(readFileSync(new URL(`../i18n/locales/${locale}/payment.locale.json`, import.meta.url), 'utf8')) as { payer: Record<string, string>; creating: string; failed: string; boletoLater: string; unavailable: string; description: string };
       for (const key of PAYER_MESSAGE_KEYS) expect(scope.payer[key], `${locale} ${key}`).toBeTruthy();
       expect(Object.keys(scope.payer).sort()).toEqual([...PAYER_MESSAGE_KEYS].sort());
-      for (const text of [scope.creating, scope.failed, scope.description]) expect(text).toBeTruthy();
+      for (const text of [scope.creating, scope.failed, scope.boletoLater, scope.unavailable, scope.description]) expect(text).toBeTruthy();
     }
   });
 });

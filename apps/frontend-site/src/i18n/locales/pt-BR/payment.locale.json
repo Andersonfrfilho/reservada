@@ -2,6 +2,8 @@
   "description": "Sinal da reserva",
   "creating": "Estamos preparando o pagamento do sinal. Se houver algum problema, a equipe é avisada e entra em contato; as datas continuam reservadas até o prazo.",
   "failed": "Não conseguimos gerar o pagamento agora. A equipe foi avisada e entra em contato; as datas continuam reservadas até o prazo.",
+  "boletoLater": "O boleto ainda não ficou pronto. Ele estará na Minha conta assim que for gerado; se não aparecer em alguns minutos, tente novamente por lá ou fale com a equipe. As datas continuam reservadas até o prazo.",
+  "unavailable": "Não conseguimos mostrar o pagamento aqui. Acompanhe pela Minha conta ou fale com a equipe; as datas continuam reservadas até o prazo.",
   "payer": {
     "payerCardTitle": "Pagamento",
     "payerAmountLabel": "Valor a pagar",

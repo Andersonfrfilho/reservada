@@ -87,23 +87,32 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
   Aceite: retry não cria 2ª cobrança (idempotência); cartão recusado mantém a pré-reserva. Teste: `reservationCharge.test.ts`.
   Decisões e pendências: (a) job `create_charge` na mesma transação da pré-reserva (fila do SDK: lease, backoff, 5 tentativas, `onExhausted` avisa a equipe);
   a recuperação de lease vencido e a trava entre instâncias são do worker do SDK `job-queue`, não do produto. (b) Boleto exige CPF/CNPJ e o produto não guarda o
-  CPF (só hash): só sai quando o formulário do site manda o CPF na hora; criado por painel/robô falha de forma visível (`charge_failed`), e a T3.9 precisa pedir o CPF
-  ao hóspede na hora de pagar. (c) Cartão à vista (`CARD_LINK_MAX_INSTALLMENTS = 1`): falta regra por empresa de parcelas (T1.3-like) antes de parcelar.
+  CPF (só hash): só sai quando o formulário do site manda o CPF na hora. Falha **transitória** da tentativa imediata do site (provedor fora, prazo de 8 s estourado)
+  deixa um job que **não consegue** gerar o boleto, porque o retry do worker não tem o CPF: ele termina `failed` (`PAYMENT_CONFIG_INVALID`) na primeira tentativa e alerta a equipe.
+  Boleto criado por painel/robô falha do mesmo jeito (`charge_failed`). No site, boleto sem cobrança mostra ao hóspede que o boleto estará na Minha conta/pedir de novo
+  (nunca "preparando" para sempre). A T3.9 precisa pedir o CPF ao hóspede na hora de gerar o boleto (rota nova que recebe o CPF só em memória). (c) Cartão à vista (`CARD_LINK_MAX_INSTALLMENTS = 1`): falta regra por empresa de parcelas (T1.3-like) antes de parcelar.
   (d) Pré-reserva reaberta e convertida de novo reaproveita a cobrança `<reserva>:<finalidade>` já existente (falhada/vencida): a T3.3/T3.4 decide como gerar outra
   (ex.: sufixo de tentativa). (e) Aviso ao hóspede de cobrança criada tarde (depois do retry) e o pagamento na Área do hóspede e no robô são da T3.9;
   recusa de cartão (webhook) é da T3.3, que NÃO pode ligar `onChargeFailed` a liberar a pré-reserva. (f) Reprocesso manual do job falho: `queue.retry` do SDK, na tela da T3.8.
   Pendências de SDK: S5 `payments-ui`: locales `es` e `zh-CN` (o produto passa `messages` por idioma e usa pt-BR/en para número e data); S4 `payment-module`: nenhum.
 - [ ] T3.3 Webhook Asaas → fila → baixa: aprova cobrança, confirma reserva, cancela `expire_hold`, avisa. Pagamento
   tardio (D1). Aceite: webhook repetido confirma 1×; token errado → 401; sem token configurado → rota não sobe.
+  **Obrigatório nesta task (achado da revisão da T3.2):** (1) quando a pré-reserva expira ou é cancelada, cancelar a cobrança pendente no provedor (`cancelCharge` do SDK,
+  idempotente) para o hóspede não pagar um Pix/boleto/link de uma reserva que já não segura as datas; (2) caminho do **pagamento tardio (D1)**: pagamento aprovado depois
+  da expiração (cobrança já cancelada ou ainda paga no provedor) não confirma sozinho: vai para a equipe decidir (reabrir se as datas seguem livres, senão estornar), com
+  alerta e registro; teste: pagamento chega depois do `expire_hold` → reserva continua expirada, evento gravado, equipe avisada.
 - [ ] T3.4 Saldo: job `charge_balance` no vencimento, `remind_balance` antes; saldo vencido vai para a equipe (não
   cancela). Aceite: dias úteis com feriado no meio.
 - [ ] T3.5 Caução: pré-autorização ou Pix; devolução registrada (valor, motivo, quem). Aceite: retenção exige motivo.
 - [ ] T3.6 Balcão: débito, dinheiro, transferência (comprovante no bucket). Aceite: Pix/cartão/boleto à mão → 400.
 - [ ] T3.7 Estorno: cálculo pela regra de cancelamento → aprovação por pessoa autorizada → Asaas. Aceite: perfil sem
   permissão → 403; auditoria com antes/depois.
-- [ ] T3.8 Painel: pagamentos da reserva com status visível, reenviar cobrança, reprocessar em massa (§18). Painel
+- [ ] T3.8 Painel: pagamentos da reserva com status visível (inclui o motivo estável `failureReason` que `GET /v1/reservations/:id/payment` já devolve quando o job falhou, em pt-BR
+  na tela; nunca o texto do provedor), reenviar cobrança, reprocessar em massa (§18). Painel
   do dono: recebido por forma, a receber, conversão. Aceite: e2e com seed conhecido.
-- [ ] T3.9 Área do hóspede e robô: pagar sinal/saldo (Pix copia-e-cola, link de cartão), comprovante. Aceite: e2e
+- [ ] T3.9 Área do hóspede e robô: pagar sinal/saldo (Pix copia-e-cola, link de cartão), comprovante. Também: pedir o CPF do hóspede para gerar o boleto que
+  não saiu na pré-reserva (T3.2(b)); a tela de pagamento na Minha conta atualiza sozinha o `charge_pending` (o hóspede do site pode estar anônimo na pré-reserva,
+  então o passo do site só aponta para a Minha conta). Aceite: e2e
   pré-reserva → Pix sandbox → confirmada.
 
 ## Fase 4 — Beds24 (M4)

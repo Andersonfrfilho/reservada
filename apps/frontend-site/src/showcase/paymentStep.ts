@@ -1,15 +1,19 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { GuestCharge, GuestPayment } from '../api/types';
+import type { GuestCharge, GuestPayment, ReservationHold } from '../api/types';
 
 export type PaymentStepView =
   | { readonly kind: 'hidden' }
   | { readonly kind: 'creating' }
   | { readonly kind: 'failed' }
+  | { readonly kind: 'boletoLater' }
   | { readonly kind: 'pay'; readonly charge: GuestCharge };
 
 // The payment step exists only when the server sent `payment` (the company charges its holds): an absent, empty or already paid payment shows nothing.
-export function paymentStepOf(payment: GuestPayment | undefined): PaymentStepView {
+// A boleto needs the CPF typed on the form and the worker retry has none: when the first attempt left no charge, the guest is sent to the guest area instead of waiting for it.
+export function paymentStepOf(payment: GuestPayment | undefined, method?: ReservationHold['paymentMethod']): PaymentStepView {
   if (payment === undefined) return { kind: 'hidden' };
+  const isWithoutCharge = payment.state === 'charge_pending' || payment.state === 'charge_failed';
+  if (isWithoutCharge && method === 'boleto') return { kind: 'boletoLater' };
   if (payment.state === 'charge_pending') return { kind: 'creating' };
   if (payment.state === 'charge_failed') return { kind: 'failed' };
   if (payment.state !== 'ready') return { kind: 'hidden' };

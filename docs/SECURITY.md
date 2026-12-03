@@ -22,3 +22,9 @@ Achados priorizados, com data (`security.md` §10).
   progressivo; não foi alterado aqui. Redesenhar (resposta idêntica nos dois casos) exige decisão de produto.
 - E-mail que já pertence a outra conta (telefone ou CPF diferentes) deixou de dar 500 (violação de `guest_accounts_tenant_email_unique`): responde o
   mesmo 409 de identidade do telefone/CPF, para não criar um sinal novo e distinguível.
+- **Risco aceito (2026-12-03):** a existência de um e-mail continua inferível. Com um telefone novo, um e-mail já cadastrado responde
+  409 e um e-mail livre cria a conta e responde 201. Esse caminho é limitado só por `accountFloodLimiter`/`accountLimiter`, não pelo
+  bloqueio progressivo (que só conta falha de CPF em telefone já cadastrado). Fechar de vez exige resposta idêntica nos dois casos
+  (por exemplo, e-mail de confirmação em ambos), decisão de produto.
+- A mensagem do 409 é única e neutra para telefone, CPF e e-mail (`GUEST_IDENTITY_CONFLICT`), sem apontar campo; só a classificação
+  pela constraint `guest_accounts_tenant_email_unique` a dispara, qualquer outra violação única volta como erro.

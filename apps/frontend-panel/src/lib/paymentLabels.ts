@@ -2,6 +2,9 @@
 import type { ChipTone } from '@/ui/Chip';
 import type { IconName } from '@/ui/Icon';
 
+// Who took the money: the company's Asaas account, or the team at the front desk.
+export const CHARGE_PROVIDER_LABEL: Readonly<Record<string, string>> = { asaas: 'Asaas', manual: 'Balcão' };
+
 export const CHARGE_PURPOSE_LABEL: Readonly<Record<string, string>> = { deposit: 'Sinal', full: 'Valor total', balance: 'Saldo', security_deposit: 'Caução' };
 
 // What the reservation's payment is doing now, in the team's words (state of `GET /reservations/:id/payment`).

@@ -8,7 +8,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { getReservationPayment } from '@/api/reservationsApi';
 import { useResource } from '@/hooks/useResource';
 import { formatDateTime } from '@/lib/format';
-import { CHARGE_PURPOSE_LABEL, describeChargeFailure, PAYMENT_STATE_VIEW } from '@/lib/paymentLabels';
+import { CHARGE_PROVIDER_LABEL, CHARGE_PURPOSE_LABEL, describeChargeFailure, PAYMENT_STATE_VIEW } from '@/lib/paymentLabels';
 import { Chip } from '@/ui/Chip';
 import { Icon } from '@/ui/Icon';
 import { SelectMenu } from '@/ui/SelectMenu';
@@ -33,6 +33,7 @@ export function ReservationPayments({ reservationId, reservationCode, onChanged 
   const labels: PaymentsLabels = {
     reference: () => `Reserva ${reservationCode}`, purpose: (purpose) => CHARGE_PURPOSE_LABEL[purpose] ?? purpose,
     actor: (actorId) => (actorId === staff?.id ? 'Você' : 'Outra pessoa da equipe'),
+    provider: (providerId) => CHARGE_PROVIDER_LABEL[providerId] ?? 'Provedor de pagamento',
   };
 
   function handleChanged(): void {

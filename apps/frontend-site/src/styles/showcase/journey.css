@@ -2,6 +2,7 @@
 .showcase .journey { --journey-tone: var(--teal-dark); --journey-tone-bg: var(--teal-tint); --journey-on-tone: var(--on-primary, #fff); --journey-muted: color-mix(in srgb, var(--ink) 58%, var(--surface, #fff)); container-type: inline-size; display: grid; gap: 8px; width: 100%; margin: 4px 0; text-align: left; }
 .showcase .journey.is-expired { --journey-tone: var(--state-warn-fg); --journey-tone-bg: var(--state-warn-bg); --journey-on-tone: var(--surface, #fff); }
 .showcase .journey.is-cancelled { --journey-tone: var(--state-neutral-fg); --journey-tone-bg: var(--state-neutral-bg); --journey-on-tone: var(--surface, #fff); }
+.showcase .journey.is-refunded { --journey-tone: var(--state-warn-fg); --journey-tone-bg: var(--state-warn-bg); --journey-on-tone: var(--surface, #fff); }
 .showcase .journey.is-refused { --journey-tone: var(--state-bad-fg); --journey-tone-bg: var(--state-bad-bg); --journey-on-tone: var(--surface, #fff); }
 
 .showcase .journey-bar { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 8px; border: 0; border-radius: 999px; background: var(--disabled-bg, #e8eceb); color: var(--journey-tone); overflow: hidden; }

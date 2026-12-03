@@ -15,7 +15,8 @@
     "confirmed": "Confirmada",
     "expired": "Expirada",
     "cancelled": "Cancelada",
-    "refused": "Recusada"
+    "refused": "Recusada",
+    "refunded": "Pagamento estornado"
   },
   "hint": {
     "request": "Recebemos o seu pedido. A equipe confirma pelo WhatsApp e a reserva muda para Confirmada.",
@@ -25,7 +26,8 @@
     "confirmed": "Tudo certo: a sua reserva está garantida.",
     "expired": "O prazo para pagar terminou e as datas foram liberadas. Para reservar de novo, faça um novo pedido ou fale com a equipe.",
     "cancelled": "A reserva foi cancelada. Se foi engano, fale com a equipe pelo WhatsApp.",
-    "refused": "A equipe não pôde atender este pedido. Fale com a equipe para ver outra data ou outra opção."
+    "refused": "A equipe não pôde atender este pedido. Fale com a equipe para ver outra data ou outra opção.",
+    "refunded": "O pagamento foi estornado ou contestado e a reserva não segue sozinha. A equipe vai falar com você; se preferir, fale com ela pelo WhatsApp."
   },
   "method": {
     "payment": {

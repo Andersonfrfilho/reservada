@@ -15,7 +15,8 @@
     "confirmed": "Confirmed",
     "expired": "Expired",
     "cancelled": "Cancelled",
-    "refused": "Declined"
+    "refused": "Declined",
+    "refunded": "Payment reversed"
   },
   "hint": {
     "request": "We received your request. The team confirms it on WhatsApp and the booking changes to Confirmed.",
@@ -25,7 +26,8 @@
     "confirmed": "All set: your booking is secured.",
     "expired": "The deadline to pay has passed and the dates were released. To book again, send a new request or talk to the team.",
     "cancelled": "The booking was cancelled. If this was a mistake, talk to the team on WhatsApp.",
-    "refused": "The team could not accept this request. Talk to the team to find another date or option."
+    "refused": "The team could not accept this request. Talk to the team to find another date or option.",
+    "refunded": "The payment was refunded or disputed, so the booking will not move on by itself. The team will contact you; you can also talk to them on WhatsApp."
   },
   "method": {
     "payment": {

@@ -49,6 +49,7 @@ export function startTooltips(): () => void {
   document.body.append(tip);
   const tipText = tip.querySelector<HTMLElement>('.ada-tooltip-text');
   let current: HTMLElement | undefined;
+  let isDescribing = false;
   let showTimer = 0;
   let shownAtScroll = 0;
 
@@ -67,9 +68,14 @@ export function startTooltips(): () => void {
     tip.style.setProperty('--arrow-x', `${Math.round(Math.min(Math.max(center - left, 12), box.width - 12))}px`);
   }
 
+  function releaseDescription(): void {
+    if (isDescribing) current?.removeAttribute('aria-describedby');
+    isDescribing = false;
+  }
+
   function hide(): void {
     window.clearTimeout(showTimer);
-    current?.removeAttribute('aria-describedby');
+    releaseDescription();
     current = undefined;
     tip.hidden = true;
     tip.classList.remove('is-visible');
@@ -78,12 +84,14 @@ export function startTooltips(): () => void {
   function show(target: HTMLElement): void {
     window.clearTimeout(showTimer);
     if (!target.isConnected || !target.dataset['tip']) return;
-    current?.removeAttribute('aria-describedby');
+    releaseDescription();
     current = target;
     if (tipText !== null) tipText.textContent = target.dataset['tip'] ?? '';
     tip.hidden = false;
     tip.classList.remove('is-visible');
-    target.setAttribute('aria-describedby', tip.id);
+    // A target that already carries its own description keeps it (the popup would only say the same thing twice).
+    isDescribing = !target.hasAttribute('aria-describedby');
+    if (isDescribing) target.setAttribute('aria-describedby', tip.id);
     shownAtScroll = window.scrollY;
     place(target);
     requestAnimationFrame(() => tip.classList.add('is-visible'));

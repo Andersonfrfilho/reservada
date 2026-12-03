@@ -6,6 +6,7 @@ import { publicApi } from '../../api/publicApi';
 import type { GuestReservation, RescheduleState, ReservationStatus } from '../../api/types';
 import { t } from '../../i18n/messages';
 import { describeBlockedReason } from '../../lib/rescheduleRules';
+import { formatHoldDeadline } from '../../lib/holdDeadline';
 import { describeCountdown } from '../../lib/stayCountdown';
 import { useShowcase } from '../ShowcaseContext';
 import { formatGuestsLabel, formatRangeLabel, parseIso } from '../stayDates';
@@ -18,6 +19,7 @@ import { PhotoImage } from './PhotoImage';
 import { RescheduleDialog } from './RescheduleDialog';
 import { ReservationJourney } from './ReservationJourney';
 import { StayOrderDialog } from './StayOrderDialog';
+import { TipTarget } from './TipTarget';
 import { describePartyDraft, partyFromReservation } from '../../lib/party';
 
 type ListState =
@@ -56,13 +58,13 @@ function StayCard({ item, photo, isHero, rescheduleState, onOrder, onReschedule,
     <article className={isHero ? 'stay-card is-hero' : 'stay-card'}>
       <PhotoImage src={photo} alt="" loading="lazy" decoding="async" width="480" height="320" />
       <div className="stay-body">
-        <div className="stay-top"><h3>{title}</h3><span className={`status-chip ${style.className}`} data-tip={t(`showcase.stays.statusHint.${item.status}`)}><Icon name={style.icon} />{t(`showcase.stays.status.${item.status}`)}</span></div>
+        <div className="stay-top"><h3>{title}</h3><TipTarget className={`status-chip ${style.className}`} tip={t(`showcase.stays.statusHint.${item.status}`)}><Icon name={style.icon} />{t(`showcase.stays.status.${item.status}`)}</TipTarget></div>
         {checkIn !== undefined && <p className="stay-line"><Icon name={isTable ? 'utensils' : 'calendar'} />{item.reservedTime === null ? formatRangeLabel(checkIn, checkOut) : t('showcase.stays.rangeAtTime', { range: formatRangeLabel(checkIn, checkOut), time: item.reservedTime })}</p>}
         <p className="stay-line"><Icon name="users" />{describePartyDraft(partyFromReservation(item), t)}</p>
         {countdown !== undefined && <p className="stay-countdown"><Icon name="clock" /><strong>{countdown}</strong></p>}
         {item.companyTradeName !== null && <p className="stay-line"><Icon name="briefcase" />{t('showcase.stays.onBehalf', { company: item.companyTradeName })}</p>}
         <p className="stay-code"><Icon name="receipt" />{item.code}</p>
-        <ReservationJourney status={item.status} isPrepaid={item.paymentMethod !== null} paymentMethod={item.paymentMethod} />
+        <ReservationJourney status={item.status} isPrepaid={item.paymentMethod !== null} paymentOutcome={item.paymentOutcome} paymentMethod={item.paymentMethod} deadline={formatHoldDeadline(item.holdExpiresAt)} />
         {UPCOMING.includes(item.status) && (
           <div className="stay-actions">
             <AddToCalendarMenu stay={item} />

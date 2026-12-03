@@ -2,8 +2,10 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
-import { formatCurrencyCents, formatDateValue } from '../../i18n/formatters';
+import { formatCurrencyCents } from '../../i18n/formatters';
 import { t } from '../../i18n/messages';
+import { formatHoldDeadline } from '../../lib/holdDeadline';
+import { journeyInputOfPayment } from '../../lib/reservationJourney';
 import type { GuestPayment, ReservationHold } from '../../api/types';
 import { Icon } from './Icon';
 import { PaymentStepBoundary } from './PaymentStepBoundary';
@@ -15,10 +17,8 @@ type PreReservationSuccessProps = { readonly code: string; readonly title: strin
 // The payments component (and its styles) is fetched only when a company that charges its holds sends a payment.
 const PaymentStep = lazy(async () => ({ default: (await import('./PaymentStep')).PaymentStep }));
 
-const BUSINESS_TIME_ZONE = 'America/Sao_Paulo';
-
 export function PreReservationSuccess({ code, title, hold, payment, isDiscountMissing = false, onClose }: PreReservationSuccessProps): ReactNode {
-  const deadline = hold?.expiresAt == null ? undefined : formatDateValue(new Date(hold.expiresAt), { timeZone: BUSINESS_TIME_ZONE, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const deadline = formatHoldDeadline(hold?.expiresAt);
   return (
     <div className="success-panel" role="status">
       <svg className="success-check" viewBox="0 0 52 52" aria-hidden="true">
@@ -35,7 +35,7 @@ export function PreReservationSuccess({ code, title, hold, payment, isDiscountMi
             : t('reservation.preReservation.held', { deadline, deposit: formatCurrencyCents(hold.depositCents), total: formatCurrencyCents(hold.totalCents) })}
         </span>
       </p>
-      <ReservationJourney status={hold === undefined ? 'pending' : 'awaiting_payment'} isPrepaid={hold !== undefined} paymentMethod={hold?.paymentMethod} deadline={deadline} />
+      <ReservationJourney {...journeyInputOfPayment({ hold: hold !== undefined, payment })} paymentMethod={hold?.paymentMethod} deadline={deadline} />
       {isDiscountMissing && <p className="portal-note"><Icon name="message" /><span>{t('reservation.preReservation.discountNotApplied')}</span></p>}
       {payment !== undefined && <PaymentStepBoundary><Suspense fallback={null}><PaymentStep payment={payment} method={hold?.paymentMethod} /></Suspense></PaymentStepBoundary>}
       <div className="checkout-actions">

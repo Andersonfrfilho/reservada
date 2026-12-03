@@ -3,14 +3,16 @@ import type { ReactNode } from 'react';
 
 import type { ReservationStatus } from '../../api/types';
 import { t } from '../../i18n/messages';
-import { buildJourney, hasMethodHint, type JourneyPaymentMethod, type JourneyStep } from '../../lib/reservationJourney';
+import { buildJourney, hasMethodHint, type JourneyInput, type JourneyPaymentMethod, type JourneyStep } from '../../lib/reservationJourney';
 import { Icon } from './Icon';
+import { TipTarget } from './TipTarget';
 
 import '../../styles/showcase/journey.css';
 
 type ReservationJourneyProps = {
   readonly status: ReservationStatus;
   readonly isPrepaid: boolean;
+  readonly paymentOutcome?: JourneyInput['paymentOutcome'];
   readonly paymentMethod?: JourneyPaymentMethod | null | undefined;
   readonly deadline?: string | undefined;
 };
@@ -28,8 +30,8 @@ function markerOf(step: JourneyStep, position: number): ReactNode {
 }
 
 // The reservation's way from the request to Confirmada: numbered steps (vertical on narrow cards), a progress bar, and a hint on every step (hover, keyboard focus, touch).
-export function ReservationJourney({ status, isPrepaid, paymentMethod, deadline }: ReservationJourneyProps): ReactNode {
-  const journey = buildJourney({ status, isPrepaid });
+export function ReservationJourney({ status, isPrepaid, paymentOutcome, paymentMethod, deadline }: ReservationJourneyProps): ReactNode {
+  const journey = buildJourney({ status, isPrepaid, paymentOutcome });
   const currentStep = journey.steps[journey.currentPosition - 1];
   const currentLabel = t(`journey.step.${journey.currentId}`);
   const progressText = journey.isDeviation ? t('journey.ended', { label: currentLabel }) : t('journey.stepOf', { current: journey.currentPosition, total: journey.steps.length, label: currentLabel });
@@ -40,10 +42,10 @@ export function ReservationJourney({ status, isPrepaid, paymentMethod, deadline 
       <ol className="journey-steps">
         {journey.steps.map((step, index) => (
           <li key={step.id} className={`journey-step is-${step.state}${step.state === 'deviation' ? ` is-${step.id}` : ''}`} aria-current={index + 1 === journey.currentPosition ? 'step' : undefined}>
-            <span className="journey-tip" tabIndex={0} data-tip={hintOf(step, paymentMethod)}>
+            <TipTarget className="journey-tip" tip={hintOf(step, paymentMethod)}>
               <span className="journey-marker">{markerOf(step, index + 1)}</span>
               <span className="journey-label">{t(`journey.step.${step.id}`)}<span className="visually-hidden">, {t(`journey.state.${step.state === 'deviation' ? 'current' : step.state}`)}</span></span>
-            </span>
+            </TipTarget>
           </li>
         ))}
       </ol>

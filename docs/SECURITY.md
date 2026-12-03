@@ -15,8 +15,10 @@ Achados priorizados, com data (`security.md` §10).
   vazado é só "este contato já usou uma oferta", sem nome, valor ou datas.
 - **Revisar se:** a oferta passar a ter valor alto ou o limite por IP for relaxado.
 
-### 2026-12-03 — Resposta do vínculo de conta distingue telefone já cadastrado
+### 2026-12-03 — Resposta do vínculo de conta distingue telefone e e-mail já cadastrados
 
 - `linkAccount` (chamado antes da checagem do cupom) devolve conflito de identidade quando o telefone já tem conta com outro CPF e
   cria a conta quando não tem. É anterior a esta rodada, limitado por `accountFloodLimiter`/`accountLimiter` e pelo bloqueio
   progressivo; não foi alterado aqui. Redesenhar (resposta idêntica nos dois casos) exige decisão de produto.
+- E-mail que já pertence a outra conta (telefone ou CPF diferentes) deixou de dar 500 (violação de `guest_accounts_tenant_email_unique`): responde o
+  mesmo 409 de identidade do telefone/CPF, para não criar um sinal novo e distinguível.

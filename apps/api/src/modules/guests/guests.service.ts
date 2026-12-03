@@ -102,7 +102,8 @@ export class GuestsService {
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
       const raced = await this.findByPhone(params.tenantId, identity.phone);
-      if (!raced) throw error;
+      // No account on this phone: the collision is the e-mail (unique per company). It answers like the phone/CPF conflict so the reply does not tell the two apart.
+      if (!raced) throw new GuestIdentityConflictError();
       await this.assertCpfMatches({ row: raced, identity, ip: params.ip });
       return { guest: toGuestMe(await this.followSiteLanguage({ row: raced, locale: params.locale })), isNew: false };
     }

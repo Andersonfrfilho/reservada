@@ -2,7 +2,9 @@
 -- It occupies the dates exactly like `awaiting_payment` and `confirmed`: the exclusion constraint and the claims trigger now cover all three.
 --
 -- ROLLBACK (run in this order; the status has no meaning before this migration):
---   UPDATE "reservations" SET "status" = 'awaiting_payment' WHERE "status" = 'payment_confirming';
+--   UPDATE "reservations" SET "status" = 'confirmed' WHERE "status" = 'payment_confirming';
+--   (`confirmed`, not `awaiting_payment`: the payment was approved and the dates are held, and an `awaiting_payment` row would carry a stale "hold_expires_at" and be expired by the old job.
+--   Note for the team: that money had not cleared yet, so conferir no Asaas as cobranças dessas reservas depois de voltar.)
 --   ALTER TABLE "reservations" DROP CONSTRAINT "reservations_status_check";
 --   ALTER TABLE "reservations" ADD CONSTRAINT "reservations_status_check" CHECK ("status" IN ('pending', 'awaiting_payment', 'confirmed', 'expired', 'refused', 'cancelled'));
 --   Then recreate "reservations_no_overlap" and "reservation_resource_claims_sync" from drizzle/0049_reservation_holds.sql (status IN ('awaiting_payment', 'confirmed'))

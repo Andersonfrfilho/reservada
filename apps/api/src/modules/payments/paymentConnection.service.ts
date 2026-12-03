@@ -31,8 +31,8 @@ function environmentOfKey(apiKey: string): PaymentEnvironment {
 function classifyProbeFailure(error: unknown): PaymentConnectionTestStatus {
   if (!(error instanceof AsaasApiError)) throw error;
   if (error.httpStatus === HTTP_UNAUTHORIZED || error.httpStatus === HTTP_FORBIDDEN) return PAYMENT_CONNECTION_TEST_STATUS.REJECTED;
-  // The probe id does not exist: "not found" means the account answered and accepted the key.
-  if (error.httpStatus === HTTP_NOT_FOUND) return PAYMENT_CONNECTION_TEST_STATUS.VALID;
+  // Observed on the real sandbox: an accepted key reads the missing probe payment as a bare 404 with no error code; a 404 that carries a code came from something else.
+  if (error.httpStatus === HTTP_NOT_FOUND && error.providerCodes.length === 0) return PAYMENT_CONNECTION_TEST_STATUS.VALID;
   return PAYMENT_CONNECTION_TEST_STATUS.UNREACHABLE;
 }
 

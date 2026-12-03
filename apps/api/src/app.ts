@@ -43,6 +43,8 @@ import { loadGuestPaymentOutcomes } from '@/modules/payments/guestPaymentOutcome
 import { createPaymentReversalRecorder } from '@/modules/payments/paymentReversalAudit';
 import { AsaasPaymentVerifier } from '@/modules/payments/asaasPaymentVerifier';
 import { buildPaymentConnectionRoutes } from '@/modules/payments/paymentConnection.routes';
+import { buildStaffChargesRoutes } from '@/modules/payments/staffCharges.routes';
+import { StaffChargesService } from '@/modules/payments/staffCharges.service';
 import { PaymentConnectionService } from '@/modules/payments/paymentConnection.service';
 import { PAYMENT_PROVIDER } from '@/modules/payments/paymentConnection.constant';
 import { createCancelChargeHandler } from '@/modules/payments/cancelChargeJob.handler';
@@ -544,6 +546,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildTenantsRoutes({ hasPublishedPosts, tenantsService, packagesService, sitePhotosService, translations: translationsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL, sentryBrowserDsn: environment.SENTRY_BROWSER_DSN }),
     ...buildCompanyRoutes({ companyService, certificateService }),
     ...buildPaymentConnectionRoutes({ paymentConnection, publicBaseUrl: environment.PUBLIC_BASE_URL }),
+    ...buildStaffChargesRoutes({ staffCharges: new StaffChargesService({ database, charges: chargeModule.useCases }) }),
     ...buildPaymentWebhookRoutes({ charges: chargeModule.useCases, paymentConnection }),
     ...buildPaymentWebhookEventsRoutes({ events: paymentWebhookEvents }),
     ...buildCompanySwitchesRoutes({ tenantsService }),

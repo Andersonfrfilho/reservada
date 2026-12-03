@@ -461,3 +461,39 @@ describe('who may read a charge (BOLA)', () => {
     expect((await read(ownerCookie, other.slug)).status).toBe(401);
   });
 });
+
+describe('the team reads and cancels the company charges (T3.8)', () => {
+  type ChargeItem = { id: string; reference: string; status: string; kind: string; amountCents: number };
+  type ChargePage = { data: ChargeItem[]; pagination: { total: number; page: number; pageSize: number; totalPages: number } };
+
+  test('one reservation: its charges by page; the detail carries the refunds; another company never sees them', async () => {
+    const { reservationId } = await holdOf(await siteHold({ method: 'pix' }));
+    const reference = `reservation:${reservationId}`;
+    const listed = await context.request({ method: 'GET', path: `/v1/payments/charges?reference=${encodeURIComponent(reference)}&statuses=pending,approved&pageSize=10`, token: ownerToken });
+    expect(listed.status).toBe(200);
+    const page = listed.body as ChargePage;
+    expect(page.pagination).toEqual({ total: 1, page: 1, pageSize: 10, totalPages: 1 });
+    expect(page.data[0]).toMatchObject({ reference, status: 'pending', kind: 'pix' });
+    const chargeId = page.data[0]?.id ?? '';
+    const detail = await context.request({ method: 'GET', path: `/v1/payments/charges/${chargeId}`, token: ownerToken });
+    expect(dataOf<{ refunds: unknown[] }>(detail.body).refunds).toEqual([]);
+    const otherToken = await tokenOfNewOwner('outra-lista-cobranca');
+    expect((await context.request({ method: 'GET', path: `/v1/payments/charges/${chargeId}`, token: otherToken })).status).toBe(404);
+    expect((await context.request({ method: 'GET', path: `/v1/payments/charges?reference=${encodeURIComponent(reference)}`, token: otherToken })).body).toMatchObject({ data: [], pagination: { total: 0 } });
+    expect((await context.request({ method: 'POST', path: `/v1/payments/charges/${chargeId}/cancel`, token: otherToken })).status).toBe(404);
+  });
+
+  test('cancelling an open charge: cancelled at the provider, written in the reservation history; a second cancel is a 409', async () => {
+    const { reservationId } = await holdOf(await siteHold({ method: 'pix' }));
+    const [charge] = (await chargesOf(reservationId)) as unknown as { id: string }[];
+    const chargeId = charge?.id ?? '';
+    const cancelled = await context.request({ method: 'POST', path: `/v1/payments/charges/${chargeId}/cancel`, token: ownerToken });
+    expect(cancelled.status).toBe(200);
+    expect(dataOf<{ status: string; statusReason: string }>(cancelled.body)).toMatchObject({ status: 'failed', statusReason: 'cancelled' });
+    const history = await database.execute<{ action: string; metadata: { origin: string; changes: unknown } }>(sql`SELECT action, metadata FROM audit_events WHERE target_id = ${reservationId} AND action = 'reservation.charge_cancelled'`);
+    expect(history[0]?.metadata).toMatchObject({ origin: 'panel', changes: [{ field: 'payment', from: 'pending', to: 'cancelled' }] });
+    const again = await context.request({ method: 'POST', path: `/v1/payments/charges/${chargeId}/cancel`, token: ownerToken });
+    expect(again.status).toBe(409);
+    expect((again.body as { error: { code: string } }).error.code).toBe('CHARGE_NOT_CANCELLABLE');
+  });
+});

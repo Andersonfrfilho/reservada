@@ -122,7 +122,7 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
 - [ ] T3.6 Balcão: débito, dinheiro, transferência (comprovante no bucket). Aceite: Pix/cartão/boleto à mão → 400.
 - [ ] T3.7 Estorno: cálculo pela regra de cancelamento → aprovação por pessoa autorizada → Asaas. Aceite: perfil sem
   permissão → 403; auditoria com antes/depois.
-- [ ] T3.8 Painel: pagamentos da reserva com status visível (inclui o motivo estável `failureReason` que `GET /v1/reservations/:id/payment` já devolve quando o job falhou, em pt-BR
+- [~] T3.8 (parcial, 2026-12-03: seção "Pagamentos" no detalhe da reserva com o estado, o motivo em pt-BR, as cobranças do `payments-ui` e o cancelamento de cobrança em aberto, rotas `GET /v1/payments/charges[/:id]` e `POST /v1/payments/charges/:id/cancel`; faltam reenviar, reprocessar em massa e o painel do dono) Painel: pagamentos da reserva com status visível (inclui o motivo estável `failureReason` que `GET /v1/reservations/:id/payment` já devolve quando o job falhou, em pt-BR
   na tela; nunca o texto do provedor), reenviar cobrança, reprocessar em massa (§18). Painel
   do dono: recebido por forma, a receber, conversão. Aceite: e2e com seed conhecido.
 - [ ] T3.9 Área do hóspede e robô: pagar sinal/saldo (Pix copia-e-cola, link de cartão), comprovante. Também: pedir o CPF do hóspede para gerar o boleto que

@@ -12,7 +12,13 @@ export function listReservations(query: ListQuery): Promise<{ data: Reservation[
 export function getReservation(id: string): Promise<ReservationDetail> {
   return request(`/reservations/${id}`);
 }
-export type ReservationPaymentView = { state: string; charges: { status: string }[] };
+export type ReservationPaymentView = {
+  state: string;
+  charges: { status: string }[];
+  // The creation job while it retries (attempt N of M, next try), and why it failed as a stable code (never the provider's text).
+  creation?: { attempts: number; maxAttempts: number; nextAttemptAt: string | null } | null;
+  failureReason?: string | null;
+};
 export function getReservationPayment(id: string): Promise<ReservationPaymentView> {
   return request(`/reservations/${id}/payment`);
 }

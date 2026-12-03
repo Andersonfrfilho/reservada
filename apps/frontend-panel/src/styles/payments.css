@@ -20,3 +20,11 @@
 .payment-connection-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
 .payment-connection-actions .btn { min-height: 42px; }
 @media (max-width: 760px) { .payment-connection-actions .btn { min-height: 44px; } }
+
+/* Reservation detail: the payment state above the SDK's charge list. */
+.reservation-payments .payment-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
+.reservation-payments .payment-failure { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--red, #b42318) 10%, transparent); color: var(--ink); }
+/* Inside the reservation window (1 to 3 charges): the SDK's cards, never the wide table nor the list filters.
+   SDK follow-up: `.apy-cards` is declared after `.apy-only-narrow` and shows the cards next to the table at any width. */
+.reservation-payments .apy-only-wide, .reservation-payments .apy-toolbar, .reservation-payments .apy-pagination, .reservation-payments .apy-pagination-bar { display: none; }
+.reservation-payments .apy-cards.apy-only-narrow { display: flex; }

@@ -86,6 +86,12 @@ export class ReservationChangedMeanwhileError extends DomainError {
   }
 }
 
+export class ChargeNotCancellableError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.CHARGE_NOT_CANCELLABLE, message: 'Só uma cobrança ainda em aberto pode ser cancelada (paga, estornada ou já cancelada não).', status: 409 });
+  }
+}
+
 export class PriceChangedMeanwhileError extends DomainError {
   constructor() {
     super({ code: ERROR_CODES.PRICE_CHANGED_MEANWHILE, message: 'O valor mudou enquanto você reservava (uma oferta acabou ou mudou). Confira o novo valor e tente de novo.', status: 409 });

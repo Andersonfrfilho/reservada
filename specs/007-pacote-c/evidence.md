@@ -333,3 +333,12 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
 - Site, diálogo de pré-reserva (1366/1150/768/375): `button.icon-button` (passos adultos/crianças), `button.btn.btn-ghost` "Aplicar" (`.foot-actions`), `#portalDates`, `#resCompanion1-trigger`, `#resAddon…`, `#resWelcomeTitle`, textos da introdução, do resumo e dos opcionais (pré-reserva paga ligada e desligada); tela de sucesso em 375 (folha em tela cheia); seleção de saída no calendário em pacote sem noites fixas.
 - Site, Minha conta (`.showcase.account-page`): `button.stay-action` "Trocar data" desabilitado, rodapé no fim da página, `button.theme-switcher-toggle`, `a.account-brand` em 375.
 - Painel: detalhe da reserva e modal de confirmação em 375 (folha), botão "Adicionar" acompanhante (44 px), confirmação "Gerar pré-reserva paga?" (botão primário), linha de valor após a conversão do orçamento, e rodapé de "Regras de reserva e pagamento" (e de todas as telas) no fim da área rolável.
+
+## Rodada 8: achados da revisão de código das correções de tela
+
+- **Painel**: na tela Conversas compacta (altura <= 820 px) o `.app-footer` tem `padding-bottom: 4px` (`conversations.css`), mantendo a altura da tela.
+- **Teste de calendário**: `packageRules.test.ts` cobre temporada que termina no domingo (sexta + saída no meio da semana vai ao domingo), pacote livre sem temporada (mantém a saída), `startRule` indefinido com saída (mantém) e pacote que segura o dia de saída.
+- **Tokens**: `--disabled-*` movidos de `showcase/styles.css` para `base.css`, ao lado de `--state-*`.
+- **Desabilitado sem opacity**: `.range-tab`, `.quick-pick`, `.page-button` (site e notícias), `.filter-pill`, `.method-option.is-disabled` e botões do som ambiente usam os tokens. Todo `.btn` desabilitado fica cinza (primário e ghost); `.btn-light` e `.btn-small` também.
+- **Ocupado x indisponível**: botão com `aria-busy='true'` mantém a cor da marca (opacity 0.8, cursor progress); os envios das pré-reservas e do pedido já definem `aria-busy` ao enviar.
+- **Cache do site**: `/v1/public/:slug/site` tem cache de 60 s, então `booking.isPrepaidEnabled` pode atrasar até 60 s depois de o dono mudar o modo. Por isso a introdução do diálogo e a dica dos opcionais também exigem `isPrepaidBookingEnabled` do orçamento quando há orçamento (como o resumo); a busca do orçamento subiu de `PackageBookingSummary` para `PreReservationDialog`.

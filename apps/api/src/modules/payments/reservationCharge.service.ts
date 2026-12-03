@@ -84,7 +84,7 @@ export class ReservationChargeService {
     const row = await this.findRow({ tenantId, reservationId });
     if (row.status !== HOLD_STATUS.AWAITING_PAYMENT) return CHARGE_CREATION_OUTCOME.CLOSED;
     if (!row.holdExpiresAt || row.holdExpiresAt.getTime() <= this.now().getTime()) return CHARGE_CREATION_OUTCOME.LAPSED;
-    if (!(await this.isEnabled(tenantId))) return CHARGE_CREATION_OUTCOME.DISABLED;
+    if (!(await this.isEnabled(tenantId))) return (await this.hasPendingCharge(row)) ? CHARGE_CREATION_OUTCOME.EXISTING : CHARGE_CREATION_OUTCOME.DISABLED;
     const amountCents = row.depositCents ?? 0;
     if (amountCents <= 0) return CHARGE_CREATION_OUTCOME.CLOSED;
     const purpose = (row.balanceCents ?? 0) > 0 ? RESERVATION_CHARGE_PURPOSE.DEPOSIT : RESERVATION_CHARGE_PURPOSE.FULL;
@@ -97,6 +97,12 @@ export class ReservationChargeService {
       ...(kind === CHARGE_KIND.PAYMENT_LINK ? { maxInstallments: CARD_LINK_MAX_INSTALLMENTS } : {}), payer: payerOf({ row, document: params.payerDocument }),
     });
     return created ? CHARGE_CREATION_OUTCOME.CREATED : CHARGE_CREATION_OUTCOME.EXISTING;
+  }
+
+  // A charge made while the company could still charge stays valid after it stops: the guest can pay it, so there is nothing to alert.
+  private async hasPendingCharge(row: ReservationRow): Promise<boolean> {
+    const charges = await this.dependencies.charges.listByReference({ tenantKey: row.tenantId, reference: buildChargeReference(row.id) });
+    return charges.some((charge) => charge.status === CHARGE_STATUS.PENDING);
   }
 
   // Pix and the card link fall due with the hold; a boleto keeps its own due date (the hold deadline already counts the days a boleto takes).

@@ -6,6 +6,8 @@ import { CHARGE_ERROR_CODE, ChargeError } from '@adatechnology/payment-module';
 import { NotFoundError } from '@/shared/errors/AppError';
 import { createLogger } from '@/shared/logging/logger';
 
+import { buildChargeJobError, CHARGE_FAILURE_REASON } from './chargeFailureReason';
+import { CHARGE_CREATION_OUTCOME, type ChargeCreationOutcome } from './reservationCharge.constant';
 import type { ReservationChargeService } from './reservationCharge.service';
 
 const logger = createLogger('create-charge-job');
@@ -15,8 +17,10 @@ const RETRYABLE_CODES: ReadonlySet<string> = new Set([PAYMENT_ERROR_CODE.PROVIDE
 // Whatever the provider or the module refuse for good (a rejected key, an invalid payer, a boleto without document) ends the job `failed`, which alerts the team; the rest retries with backoff.
 function classify(error: unknown): unknown {
   if (error instanceof NotFoundError) return new PermanentJobError('reservation not found');
-  if ((error instanceof PaymentError || error instanceof ChargeError) && !RETRYABLE_CODES.has(error.code)) return new PermanentJobError(`charge refused: ${error.code}`);
-  return error;
+  if ((error instanceof PaymentError || error instanceof ChargeError) && !RETRYABLE_CODES.has(error.code)) return new PermanentJobError(buildChargeJobError({ verb: 'refused', code: error.code }));
+  // The queue stores the message of what we throw: only the error's name and code go in, never the provider's text.
+  const code = (error as { readonly code?: unknown } | null)?.code;
+  return new Error(buildChargeJobError({ verb: 'retry', code: typeof code === 'string' ? code : 'UNKNOWN' }));
 }
 
 // The `create_charge` timer: the durable path of the charge of a hold. It re-reads the reservation and does nothing once the hold is closed.
@@ -24,11 +28,17 @@ export function createCreateChargeHandler(params: { readonly charges: Pick<Reser
   return async ({ job }) => {
     const tenantId = job.ownerRef;
     if (!tenantId) throw new PermanentJobError('create_charge job without an owner');
-    try {
-      const outcome = await params.charges.ensureCharge({ tenantId, reservationId: job.reference.id });
-      logger.info('create_charge handled', { reservationId: job.reference.id, outcome });
-    } catch (error) {
-      throw classify(error);
-    }
+    const outcome = await ensure({ charges: params.charges, tenantId, reservationId: job.reference.id });
+    logger.info('create_charge handled', { reservationId: job.reference.id, outcome });
+    // The hold is still waiting for payment (the service closed every other case), yet the company can no longer charge: a silent `done` would leave the guest with nothing to pay.
+    if (outcome === CHARGE_CREATION_OUTCOME.DISABLED) throw new PermanentJobError(buildChargeJobError({ verb: 'unavailable', code: CHARGE_FAILURE_REASON.CONNECTION_UNAVAILABLE }));
   };
+}
+
+async function ensure(params: { readonly charges: Pick<ReservationChargeService, 'ensureCharge'>; readonly tenantId: string; readonly reservationId: string }): Promise<ChargeCreationOutcome> {
+  try {
+    return await params.charges.ensureCharge({ tenantId: params.tenantId, reservationId: params.reservationId });
+  } catch (error) {
+    throw classify(error);
+  }
 }

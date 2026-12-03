@@ -26,3 +26,6 @@ export const CHARGE_DESCRIPTION = { DEPOSIT: 'Sinal da reserva', FULL: 'Pagament
 
 export const CHARGE_CREATION_OUTCOME = { CREATED: 'created', EXISTING: 'existing', DISABLED: 'disabled', CLOSED: 'closed', LAPSED: 'lapsed' } as const;
 export type ChargeCreationOutcome = (typeof CHARGE_CREATION_OUTCOME)[keyof typeof CHARGE_CREATION_OUTCOME];
+
+// The guest waits for the right-away attempt at most this long; the durable job (and the provider lookup by reference) finishes what the response left behind.
+export const INLINE_CHARGE_DEADLINE_MS = 8_000;

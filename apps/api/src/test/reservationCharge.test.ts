@@ -314,6 +314,25 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     expect(await chargesOf(reservationId)).toHaveLength(0);
   });
 
+  test('the company stops charging after the hold: the job ends failed with a stable reason instead of a silent done, unless a charge already exists', async () => {
+    fakeAsaas.setMode('down');
+    const { reservationId } = await holdOf(await siteHold({ method: 'pix' }));
+    fakeAsaas.setMode('ok');
+    await database.update(companyPaymentConnections).set({ lastTestStatus: 'rejected' }).where(eq(companyPaymentConnections.tenantId, tenantId));
+    fakeAsaas.clear();
+    const failed = await runChargeJob(reservationId);
+    expect(failed).toMatchObject({ status: 'failed' });
+    expect(failed.lastError).toContain('charge unavailable: PAYMENT_CONNECTION_UNAVAILABLE');
+    expect(fakeAsaas.requests).toHaveLength(0);
+    const staff = dataOf<StaffPaymentView>((await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: ownerToken })).body);
+    expect(staff.state).toBe('charge_failed');
+    await database.update(companyPaymentConnections).set({ lastTestStatus: 'valid' }).where(eq(companyPaymentConnections.tenantId, tenantId));
+    const withCharge = await holdOf(await siteHold({ method: 'pix' }));
+    await database.update(companyPaymentConnections).set({ lastTestStatus: 'rejected' }).where(eq(companyPaymentConnections.tenantId, tenantId));
+    expect((await runChargeJob(withCharge.reservationId)).status).toBe('done');
+    await database.update(companyPaymentConnections).set({ lastTestStatus: 'valid' }).where(eq(companyPaymentConnections.tenantId, tenantId));
+  });
+
   test('converting a pending request into a hold charges it too', async () => {
     expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: false } })).status).toBe(200);
     const pending = await holdOf(await siteHold());

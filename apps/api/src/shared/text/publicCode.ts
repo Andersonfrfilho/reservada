@@ -17,6 +17,13 @@ export function isUniqueViolation(error: unknown): boolean {
   return code === UNIQUE_VIOLATION;
 }
 
+// Drizzle wraps the driver error: the Postgres fields live on the error or on its cause.
+export function isUniqueViolationOf(error: unknown, constraintName: string): boolean {
+  if (!isUniqueViolation(error)) return false;
+  const constraint = (error as { constraint_name?: unknown }).constraint_name ?? (error as { cause?: { constraint_name?: unknown } }).cause?.constraint_name;
+  return constraint === constraintName;
+}
+
 export async function insertWithUniqueCode<TResult>(params: {
   readonly prefix: string;
   readonly insert: (code: string) => Promise<TResult>;

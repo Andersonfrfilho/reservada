@@ -13,12 +13,14 @@ import { SECURITY_AUDIT_ACTION, recordSecurityEvent } from '@/modules/security/s
 import { maskPhone } from '@/shared/logging/redact';
 import { NotFoundError, RateLimitedError, ValidationError } from '@/shared/errors/AppError';
 import { maskCpfFromLastDigits, normalizeCpf } from '@/shared/text/cpf';
-import { isUniqueViolation } from '@/shared/text/publicCode';
+import { isUniqueViolationOf } from '@/shared/text/publicCode';
 import { DEFAULT_SITE_LOCALE, type SiteLocale } from '@/shared/i18n/siteLocales';
 
 import { GuestCredentialsError, GuestIdentityConflictError } from './guests.errors';
 import { canonicalGuestPhone, hashGuestCpf, hashGuestPerson, isSameDigest, lastCpfDigits } from './guestIdentity';
 
+export const GUEST_EMAIL_UNIQUE_CONSTRAINT = 'guest_accounts_tenant_email_unique';
+export const GUEST_PHONE_UNIQUE_CONSTRAINT = 'guest_accounts_tenant_phone_cpf_unique';
 export const GUEST_SESSION_COOKIE = 'reservada_guest';
 export const GUEST_SESSION_COOKIE_PATH = '/v1/public';
 export const GUEST_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
@@ -100,10 +102,11 @@ export class GuestsService {
       this.onAccountCreated?.(row);
       return { guest: toGuestMe(row), isNew: true };
     } catch (error) {
-      if (!isUniqueViolation(error)) throw error;
+      // The e-mail is unique per company: it answers like the phone/CPF conflict so the reply does not tell the two apart.
+      if (isUniqueViolationOf(error, GUEST_EMAIL_UNIQUE_CONSTRAINT)) throw new GuestIdentityConflictError();
+      if (!isUniqueViolationOf(error, GUEST_PHONE_UNIQUE_CONSTRAINT)) throw error;
       const raced = await this.findByPhone(params.tenantId, identity.phone);
-      // No account on this phone: the collision is the e-mail (unique per company). It answers like the phone/CPF conflict so the reply does not tell the two apart.
-      if (!raced) throw new GuestIdentityConflictError();
+      if (!raced) throw error;
       await this.assertCpfMatches({ row: raced, identity, ip: params.ip });
       return { guest: toGuestMe(await this.followSiteLanguage({ row: raced, locale: params.locale })), isNew: false };
     }

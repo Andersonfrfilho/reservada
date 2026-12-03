@@ -6,6 +6,7 @@ import { publicApi } from '../../api/publicApi';
 import type { GuestReservation, RescheduleState, ReservationStatus } from '../../api/types';
 import { t } from '../../i18n/messages';
 import { describeBlockedReason } from '../../lib/rescheduleRules';
+import { useCompanyTimeZone } from '../../context/useCompanyTimeZone';
 import { formatHoldDeadline } from '../../lib/holdDeadline';
 import { describeCountdown } from '../../lib/stayCountdown';
 import { useShowcase } from '../ShowcaseContext';
@@ -48,6 +49,7 @@ type StayCardProps = {
 
 function StayCard({ item, photo, isHero, rescheduleState, onOrder, onReschedule, onCompanions, onChanged }: StayCardProps): ReactNode {
   const location = useSiteLocation();
+  const timeZone = useCompanyTimeZone();
   const style = STATUS_STYLE[item.status];
   const checkIn = parseIso(item.checkIn);
   const checkOut = item.checkOut === null ? undefined : parseIso(item.checkOut);
@@ -64,7 +66,7 @@ function StayCard({ item, photo, isHero, rescheduleState, onOrder, onReschedule,
         {countdown !== undefined && <p className="stay-countdown"><Icon name="clock" /><strong>{countdown}</strong></p>}
         {item.companyTradeName !== null && <p className="stay-line"><Icon name="briefcase" />{t('showcase.stays.onBehalf', { company: item.companyTradeName })}</p>}
         <p className="stay-code"><Icon name="receipt" />{item.code}</p>
-        <ReservationJourney status={item.status} isPrepaid={item.paymentMethod !== null} paymentOutcome={item.paymentOutcome} paymentMethod={item.paymentMethod} deadline={formatHoldDeadline(item.holdExpiresAt)} />
+        <ReservationJourney status={item.status} isPrepaid={item.paymentMethod !== null} paymentOutcome={item.paymentOutcome} paymentMethod={item.paymentMethod} deadline={formatHoldDeadline({ expiresAt: item.holdExpiresAt, timeZone })} />
         {UPCOMING.includes(item.status) && (
           <div className="stay-actions">
             <AddToCalendarMenu stay={item} />

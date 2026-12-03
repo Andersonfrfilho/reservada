@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { formatCurrencyCents } from '../../i18n/formatters';
 import { t } from '../../i18n/messages';
+import { useCompanyTimeZone } from '../../context/useCompanyTimeZone';
 import { formatHoldDeadline } from '../../lib/holdDeadline';
 import { journeyInputOfPayment } from '../../lib/reservationJourney';
 import type { GuestPayment, ReservationHold } from '../../api/types';
@@ -18,7 +19,8 @@ type PreReservationSuccessProps = { readonly code: string; readonly title: strin
 const PaymentStep = lazy(async () => ({ default: (await import('./PaymentStep')).PaymentStep }));
 
 export function PreReservationSuccess({ code, title, hold, payment, isDiscountMissing = false, onClose }: PreReservationSuccessProps): ReactNode {
-  const deadline = formatHoldDeadline(hold?.expiresAt);
+  const timeZone = useCompanyTimeZone();
+  const deadline = formatHoldDeadline({ expiresAt: hold?.expiresAt, timeZone });
   return (
     <div className="success-panel" role="status">
       <svg className="success-check" viewBox="0 0 52 52" aria-hidden="true">

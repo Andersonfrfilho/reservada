@@ -116,6 +116,8 @@ export type ThemePresetOption = { readonly id: string; readonly label: string; r
 
 export type SiteData = SitePresentation & {
   readonly name: string;
+  // The company's IANA time zone (deadlines and clocks shown to the guest); absent on older payloads.
+  readonly timeZone?: string;
   readonly brand: SiteBrand;
   readonly assistant?: SiteAssistant;
   readonly theme?: RuntimeTheme;

@@ -4,6 +4,7 @@ import '@adatechnology/payments-ui/styles.css';
 import type { ReactNode } from 'react';
 
 import type { GuestPayment, ReservationHold } from '../../api/types';
+import { useCompanyTimeZone } from '../../context/useCompanyTimeZone';
 import { CURRENT_LOCALE } from '../../i18n/currentLocale';
 import { t } from '../../i18n/messages';
 import { PAYER_MESSAGE_KEYS, payerLocaleOf, paymentStepOf } from '../paymentStep';
@@ -15,12 +16,12 @@ type PaymentStepProps = { readonly payment: GuestPayment | undefined; readonly m
 
 const NOTE_MESSAGE = { creating: 'payment.creating', failed: 'payment.failed', boletoLater: 'payment.boletoLater', clearing: 'payment.clearing' } as const;
 
-const BUSINESS_TIME_ZONE = 'America/Sao_Paulo';
 // Built once: the language is the URL's, fixed for the page load.
 const PAYER_MESSAGES = Object.fromEntries(PAYER_MESSAGE_KEYS.map((key) => [key, t(`payment.payer.${key}`)])) as Partial<PaymentsMessages>;
 
 // The payment right after the hold: Pix code and QR (with copy), the card link or the boleto, from the house payments component.
 export function PaymentStep({ payment, method }: PaymentStepProps): ReactNode {
+  const timeZone = useCompanyTimeZone();
   const view = paymentStepOf(payment, method);
   if (view.kind === 'hidden') return null;
   if (view.kind !== 'pay') {
@@ -34,7 +35,7 @@ export function PaymentStep({ payment, method }: PaymentStepProps): ReactNode {
   const { charge } = view;
   return (
     <div className="guest-payment">
-      <PaymentsProvider locale={payerLocaleOf(CURRENT_LOCALE)} messages={PAYER_MESSAGES} timeZone={BUSINESS_TIME_ZONE}>
+      <PaymentsProvider locale={payerLocaleOf(CURRENT_LOCALE)} messages={PAYER_MESSAGES} timeZone={timeZone}>
         <PayerPaymentCard
           amountCents={charge.amountCents} currency={charge.currency} description={t('payment.description')} status="pending" expiresAt={charge.dueAt}
           pix={charge.pix === null ? null : { copyPaste: charge.pix.copyPaste, qrCodeBase64: charge.pix.qrCodeBase64, ticketUrl: null }}

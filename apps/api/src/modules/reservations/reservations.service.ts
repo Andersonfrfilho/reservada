@@ -27,6 +27,7 @@ import { guardOverlap } from './guardOverlap';
 import { applyDiscount } from '@/modules/campaigns/campaignDiscount';
 import type { HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
 import { MAXIMUM_STAY_NIGHTS } from '@/shared/booking/stayPricing';
+import { INVALID_COUPON_MESSAGE } from '@/modules/campaigns/campaign.constant';
 import { CouponAlreadyUsedByPersonError, hasPersonUsedCoupon, withCouponLock } from '@/modules/campaigns/couponPersonUse';
 import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import { OFFER_ORDER_KIND } from '@/modules/campaigns/campaign.constant';
@@ -94,7 +95,7 @@ export type ListReservationsParams = {
 };
 
 type RedeemCouponParams = {
-  readonly tenantId: string; readonly input: ReservationInput; readonly requestType: string | undefined; readonly isHold: boolean;
+  readonly tenantId: string; readonly channel: ReservationChannel; readonly input: ReservationInput; readonly requestType: string | undefined; readonly isHold: boolean;
   readonly prepared: { readonly estimatedPriceCents: number | null }; readonly reservationId: string; readonly customerRef: string;
   readonly guestAccountId: string | null | undefined; readonly executor: DatabaseExecutor;
 };
@@ -150,7 +151,7 @@ export class ReservationsService {
     const attributionId = await this.resolveAttributionId?.({ tenantId: params.tenantId, phone: contact.phone });
   const { coupon, row } = await withCouponLock({ database: this.database, tenantId: params.tenantId, transaction: params.executor, work: async () => {
     const quoted: QuotedDiscounts | undefined = params.hold;
-    const { coupon, offer } = await this.redeemDiscounts({ tenantId: params.tenantId, input, requestType: params.requestType, quoted, prepared, reservationId, customerRef: contact.phone, guestAccountId: params.guestAccountId, executor });
+    const { coupon, offer } = await this.redeemDiscounts({ tenantId: params.tenantId, channel: params.channel, input, requestType: params.requestType, quoted, prepared, reservationId, customerRef: contact.phone, guestAccountId: params.guestAccountId, executor });
     const discounts = discountColumns({ estimatedPriceCents: prepared.estimatedPriceCents, offer, couponDiscountedPriceCents: coupon?.discountedPriceCents, isHold: quoted !== undefined });
     if (params.hold && (discounts.discountedPriceCents ?? prepared.estimatedPriceCents) !== params.hold.paymentTotalCents) {
       await this.campaigns?.releaseBooking({ tenantId: params.tenantId, reservationId, hasOffer: offer !== undefined });
@@ -233,7 +234,8 @@ export class ReservationsService {
     if (params.prepared.estimatedPriceCents !== null && await hasPersonUsedCoupon({
       executor: params.executor, tenantId: params.tenantId, person: { phone: params.customerRef, email: params.input.guestEmail, guestAccountId: params.guestAccountId },
     })) {
-      if (isTyped) throw new CouponAlreadyUsedByPersonError();
+      // The public site answers exactly as for an invalid coupon, so it cannot tell a stranger that a contact already has a discounted reservation.
+      if (isTyped) throw params.channel === 'site' ? new ValidationError(INVALID_COUPON_MESSAGE, { field: 'couponCode' }) : new CouponAlreadyUsedByPersonError();
       return undefined;
     }
     try {

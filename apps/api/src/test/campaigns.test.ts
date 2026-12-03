@@ -326,7 +326,6 @@ describe('coupon validation and booking', () => {
 });
 
 describe('one use of the coupon per person', () => {
-  const PERSON_MESSAGE = 'Este desconto já foi usado por você em outra reserva.';
   let personCounter = 0;
 
   function bookAs(identity: { phone: string; email: string; cpf: number }, couponCode = 'BEMVINDO20') {
@@ -337,10 +336,13 @@ describe('one use of the coupon per person', () => {
     });
   }
 
+  // The public site must not reveal that a contact already used a coupon: the reply is the one of an invalid coupon.
   async function refused(response: Awaited<ReturnType<typeof bookAs>>): Promise<void> {
-    expect(response.status).toBe(409);
-    expect(JSON.stringify(response.body)).toContain('COUPON_ALREADY_USED_BY_PERSON');
-    expect(JSON.stringify(response.body)).toContain(PERSON_MESSAGE);
+    const invalid = await bookEvent('NAOEXISTE');
+    expect(invalid.status).toBe(400);
+    expect(response.status).toBe(invalid.status);
+    expect(response.body).toEqual(invalid.body);
+    expect(JSON.stringify(response.body)).not.toContain('COUPON_ALREADY_USED_BY_PERSON');
   }
 
   test('the same phone (with or without the ninth digit), the same e-mail in another case and the same CPF on another phone are refused', async () => {

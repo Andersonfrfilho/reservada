@@ -127,6 +127,8 @@ import { CnpjLookupService, type CnpjFetch } from '@/modules/reservations/cnpjLo
 import { ReservationBillingService } from '@/modules/reservations/reservationBilling.service';
 import { ReservationRescheduleService } from '@/modules/reservations/reservationReschedule.service';
 import { buildReservationsRoutes } from '@/modules/reservations/reservations.routes';
+import { buildReservationTimelineRoutes } from '@/modules/reservations/reservationTimeline.routes';
+import { ReservationTimelineService } from '@/modules/reservations/reservationTimeline.service';
 import { VisitsService } from '@/modules/visits/visits.service';
 import { createTranslationProvider } from '@/modules/translations/translationProvider';
 import { buildTranslationsRoutes } from '@/modules/translations/translations.routes';
@@ -407,6 +409,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildWhatsAppConnectionRoutes({ environment, database, whatsapp }),
     ...buildAvailabilityRoutes({ reservationsService, tenantsService }),
     ...buildDashboardRoutes({ dashboardService: new DashboardService(database, { packages: packagesService, reservations: reservationsService, conversations: conversationsService }), tenantsService, now: params.now }),
+    ...buildReservationTimelineRoutes({ timeline: new ReservationTimelineService(database, packagesService) }),
     ...buildReservationsRoutes({
       reservationsService, conversationsService, tenantsService, botTexts,
       approvedTemplates,

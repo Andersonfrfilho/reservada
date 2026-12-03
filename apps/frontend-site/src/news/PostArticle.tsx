@@ -16,6 +16,7 @@ import { RelatedPosts } from './RelatedPosts';
 import { getListHref, getTagHref } from './newsLinks';
 import { isStoryPost } from './storyPost';
 import { useScrollReveal } from './useScrollReveal';
+import { useTypewriter } from './useTypewriter';
 
 type PostArticleProps = { readonly post: PublicPost; readonly shareUrl: string };
 
@@ -25,6 +26,7 @@ export function PostArticle({ post, shareUrl }: PostArticleProps): ReactNode {
   const isStory = isStoryPost(post);
   const hasOverlay = isStory && post.coverImageUrl !== null;
   useScrollReveal(articleRef, post.id);
+  useTypewriter(articleRef, post.id);
   return (
     <>
       <ReadingProgress articleRef={articleRef} />

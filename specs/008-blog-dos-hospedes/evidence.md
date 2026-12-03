@@ -134,3 +134,14 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 - História e fotos publicadas ficam públicas no site, e o hóspede é avisado antes de enviar: aviso no topo do editor e ao lado das fotos ("ficarão públicas no site"), dizendo se aparece na hora (modo "Publicar direto") ou depois da aprovação. É também o 1º item dos termos, que passam à versão 2.
 - Fotos de post excluído, arquivado ou recusado (ou retiradas por uma revisão) são apagadas. As fotos de post publicado continuam públicas.
 - Continua pendente: os bytes das fotos estão no Postgres, não no bucket (`code-standart.md` §19). É uma lacuna aceita no design.md e a migração depende de decisão à parte.
+
+## Produção e pendências tratadas (2026-12-03)
+- Com o ok do dono: SDK publicado (PR #99), staging (PR #3) e produção. Só as notícias do pacote da empresa foram importadas em staging e produção (`syncNews` via `railway ssh`); o `siteSettings` editado no painel ficou intocado.
+- Pendências: a limpeza de fotos também apaga os objetos do bucket (`6107725`); post recusado mantém as fotos (só arquivado limpa); badge no botão "Mais" do celular (`b56ac30`); a sondagem de elegibilidade não gera `console.error` (`1a75cbb`); o OG de cada post vem do servidor (`8c1f169`, PR #5).
+- Pedido do dono, "botões rápidos de redes sociais": `PostShareBar` do content-ui no topo e no fim do post (PRs #4 e #6). Tem WhatsApp, Facebook, X, LinkedIn, Telegram e "Copiar link", mais o compartilhamento nativo onde existe `navigator.share`.
+- Conferido em produção (`/novidades/59qdwg-do-mundo-para-o-mundo`), 1366 e 375:
+  - 2 barras, 6 controles cada, alvos de 44 px, overflow 0, sem erro no console.
+  - Com User-Agent do WhatsApp: `og:type=article`, título e descrição do post, e `og:image` respondendo 200 `image/webp`.
+- Teste instável `reservationMail.test.ts` corrigido: a assinatura forjada sempre muda o 1º dígito (PR #8).
+- Seguem instáveis na CI, ainda sem correção: um bloco que travou até estourar o tempo e um deadlock no preparo de teste (`AccessExclusiveLock`). Os dois passaram ao rodar de novo e ficam registrados como pendência.
+- Limite: o webp do `og:image` pode ficar sem prévia em versões antigas do WhatsApp. Variante JPEG só se aparecer o caso.

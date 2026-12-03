@@ -110,6 +110,13 @@
 .showcase .news-article.is-reveal-ready .adc-gallery[data-reveal="shown"] .adc-figure:nth-child(4) { transition-delay: 270ms; }
 .showcase .news-article.is-reveal-ready .adc-gallery[data-reveal="shown"] .adc-figure:nth-child(n + 5) { transition-delay: 360ms; }
 
+/* Typing: words hidden only after JS wraps them; the caret follows the last typed word */
+.showcase .news-article.is-typing-ready .news-word { opacity: 0; }
+.showcase .news-article.is-typing-ready .news-word[data-typed] { opacity: 1; transition: opacity 180ms ease-out; }
+.showcase .news-article.is-typing-ready .news-word.is-caret { position: relative; }
+.showcase .news-article.is-typing-ready .news-word.is-caret::after { content: '' / ''; position: absolute; top: 0.1em; right: -0.22em; width: 2px; height: 1.05em; background: var(--teal); animation: news-caret-blink 900ms steps(1) infinite; }
+@keyframes news-caret-blink { 50% { opacity: 0; } }
+
 /* Story mode */
 .showcase .news-article--story .news-hero { aspect-ratio: 16 / 9; min-height: 22rem; max-height: 82vh; }
 .showcase .news-masthead--overlay { display: grid; overflow: hidden; border-radius: 24px; box-shadow: var(--shadow); }
@@ -135,12 +142,16 @@
   .showcase .news-hero img, .showcase .news-article-header h1, .showcase .news-article-header .news-meta, .showcase .news-article-header .news-lede { animation: none; }
   .showcase .news-article [data-reveal], .showcase .news-article [data-reveal] .adc-figure, .showcase .news-article [data-reveal] figcaption, .showcase .news-article .adc-figure[data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
   .showcase .news-progress::-webkit-progress-value { transition: none; }
+  .showcase .news-article .news-word { opacity: 1 !important; transition: none !important; }
+  .showcase .news-article .news-word::after { display: none !important; }
 }
 
 @media print {
   .showcase .news-article.is-reveal-ready [data-reveal],
   .showcase .news-article.is-reveal-ready [data-reveal] .adc-figure,
   .showcase .news-article.is-reveal-ready [data-reveal] figcaption { opacity: 1 !important; transform: none !important; }
+  .showcase .news-article.is-typing-ready .news-word { opacity: 1 !important; }
+  .showcase .news-article.is-typing-ready .news-word::after { display: none !important; }
 }
 
 /* Narrow screens put the title above the lower gradient: the scrim covers the whole photo there. */

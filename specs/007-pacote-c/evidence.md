@@ -506,3 +506,11 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
 - **Pendências de SDK** em `tasks.md` (T3.3): `getPayment` no provedor, teto/espera por aviso no módulo, código tipado de valor divergente, `providerPaymentId` no `StoredCharge`.
 
 - **Gates**: `bun run typecheck` 0 erros nos 3 workspaces; site 198/198; painel 21/21; API (um arquivo por vez) paymentWebhook 35, reservationCharge 20, holdExpiry 25, reservationJobs 8, paymentConnection 14, 0 falhas.
+
+## T3.3: verificação no Asaas antes da cobrança virar `approved` (2026-12-03)
+
+- **Problema**: o módulo marcava a cobrança `approved` ao aplicar o aviso e só depois chamava o gancho que verificava no Asaas; um `PAYMENT_RECEIVED` falso deixava a cobrança paga localmente (Pix/boleto/link sumiam para o hóspede, pagamento real ignorado, `cancel_charge` pulava a cobrança, relatórios errados).
+- **Decisão**: opção (a). `verifiedWebhookProcessor.ts` envolve o job `payment.process-webhook-event`, o reprocesso manual e a recuperação: para aviso de pagamento ainda não aplicado, acha a cobrança (`store.findChargeForEvent`), consulta `GET /payments/{id}` (id do próprio aviso, necessário para o link de cartão) e só então chama o módulo. Não confirmado: aviso `failed` (tentativas e espera do módulo, teto e alerta únicos da recuperação), um aviso à equipe por aviso (dedupe pelo id), cobrança `pending` intacta. Fora do ar: `failed` sem alerta, repete. (b) não existe: o módulo 0.4.1 não tem gancho antes da transição; pendência de SDK em `tasks.md`.
+- **Mudanças**: o gancho `onChargeApproved` deixou de verificar (já verificado); estado "Asaas não confirma" agora lê `failed` + marca de erro (`paymentWebhookEventState.ts`).
+- **Testes** (`paymentWebhook.test.ts`, 37): aviso falso = cobrança `pending` sem `provider_payment_id`, reserva `awaiting_payment`, 1 alerta mesmo após a recuperação; pagamento real depois = `approved` + confirmada; falso + expiração do prazo = DELETE no Asaas e cobrança `failed`; falso e depois real = 1 confirmação; caminho feliz, cartão por link, recuperação e reprocesso seguem passando.
+- **Gates**: `bun run typecheck` 0 erros; API (um arquivo por vez) paymentWebhook 37, reservationCharge 20, holdExpiry 25, reservationJobs 8, paymentConnection 14, 0 falhas.

@@ -22,7 +22,7 @@ const REASON: Readonly<Record<WebhookEventState, string>> = {
   unmatched: 'Nenhuma cobrança do Reservada casa com este aviso (ainda).',
   amount_mismatch: 'O valor do aviso é menor que o da cobrança. Confira o pagamento no Asaas antes de reprocessar.',
   failed: 'O processamento falhou.',
-  provider_not_confirming: 'O Asaas ainda não confirma este pagamento. A reserva não foi confirmada.',
+  provider_not_confirming: 'O Asaas ainda não confirma este pagamento. A cobrança e a reserva não foram alteradas.',
   provider_unreachable: 'Não foi possível consultar o Asaas agora. A reserva ainda não foi confirmada.',
   settlement_pending: 'O pagamento foi registrado, mas a reserva ainda não foi atualizada.',
 };
@@ -36,11 +36,12 @@ function stateOf(event: WebhookEventFacts): WebhookEventState {
     case WEBHOOK_EVENT_STATUS.RECEIVED: return WEBHOOK_EVENT_STATE.QUEUED;
     case WEBHOOK_EVENT_STATUS.IGNORED: return WEBHOOK_EVENT_STATE.IGNORED;
     case WEBHOOK_EVENT_STATUS.UNMATCHED: return WEBHOOK_EVENT_STATE.UNMATCHED;
-    case WEBHOOK_EVENT_STATUS.FAILED: return error.startsWith(AMOUNT_MISMATCH_PREFIX) ? WEBHOOK_EVENT_STATE.AMOUNT_MISMATCH : WEBHOOK_EVENT_STATE.FAILED;
-    default:
-      if (event.hookedAt) return WEBHOOK_EVENT_STATE.DONE;
+    case WEBHOOK_EVENT_STATUS.FAILED:
+      if (error.startsWith(AMOUNT_MISMATCH_PREFIX)) return WEBHOOK_EVENT_STATE.AMOUNT_MISMATCH;
       if (error.includes(NOT_CONFIRMED_MARK)) return WEBHOOK_EVENT_STATE.PROVIDER_NOT_CONFIRMING;
-      return error.includes(UNVERIFIABLE_MARK) ? WEBHOOK_EVENT_STATE.PROVIDER_UNREACHABLE : WEBHOOK_EVENT_STATE.SETTLEMENT_PENDING;
+      return error.includes(UNVERIFIABLE_MARK) ? WEBHOOK_EVENT_STATE.PROVIDER_UNREACHABLE : WEBHOOK_EVENT_STATE.FAILED;
+    default:
+      return event.hookedAt ? WEBHOOK_EVENT_STATE.DONE : WEBHOOK_EVENT_STATE.SETTLEMENT_PENDING;
   }
 }
 

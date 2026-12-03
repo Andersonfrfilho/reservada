@@ -37,8 +37,9 @@ const referenceOf = (externalReference: string): string => {
 export class AsaasPaymentVerifier {
   constructor(private readonly dependencies: { readonly database: Database; readonly connection: Pick<PaymentConnectionService, 'loadProviderConfig'> }) {}
 
-  async verify(charge: StoredCharge): Promise<PaymentVerification> {
-    const paymentId = await this.paymentIdOf(charge);
+  // `paymentId`: the payment the notice names, read before the charge moves (a card link's payment is only stored on the charge after the move).
+  async verify(charge: StoredCharge, options: { readonly paymentId?: string | undefined } = {}): Promise<PaymentVerification> {
+    const paymentId = options.paymentId ?? await this.paymentIdOf(charge);
     if (!paymentId) return { isConfirmed: false, reason: 'no payment id on the charge' };
     const payment = await this.fetchPayment({ tenantKey: charge.tenantKey, paymentId });
     if (!payment) return { isConfirmed: false, reason: 'payment not found at the provider' };

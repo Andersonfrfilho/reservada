@@ -317,11 +317,42 @@ describe('the provider has the last word on every payment', () => {
     await runWorker();
     expect((await rowOf(hold.reservationId))?.status).toBe('awaiting_payment');
     expect(await confirmationsOf(hold.reservationId)).toBe(0);
-    expect((await eventsOf(tenantId)).at(-1)).toMatchObject({ status: 'applied', hooked_at: null });
+    expect((await eventsOf(tenantId)).at(-1)).toMatchObject({ status: 'failed', hooked_at: null });
+    expect(await chargeOf(hold.reservationId)).toMatchObject({ status: 'pending', provider_payment_id: null });
     expect((await waitForNotice(`Aviso de pagamento não confirmado no Asaas · ${hold.code}`)).title).toContain(hold.code);
     fakeAsaas.markPaid(hold.paymentId);
     expect(await retryPending()).toBeGreaterThan(0);
     expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    expect(await chargeOf(hold.reservationId)).toMatchObject({ status: 'approved' });
+    expect(await confirmationsOf(hold.reservationId)).toBe(1);
+    expect(await countNotices(`não confirmado no Asaas · ${hold.code}`)).toBe(1);
+  });
+
+  test('a forged notice leaves the charge open for the guest and the team; the hold expiry still takes it off the provider, and a genuine notice afterwards settles normally', async () => {
+    const hold = await placeHold();
+    const forgedEventId = `evt_forged_${Date.now()}`;
+    expect((await send({ body: notice({ hold, event: 'PAYMENT_CONFIRMED', eventId: forgedEventId }), token: WEBHOOK_TOKEN })).status).toBe(200);
+    await runWorker();
+    await retryPending();
+    expect(await chargeOf(hold.reservationId)).toMatchObject({ status: 'pending' });
+    const staffView = dataOf<{ charges: { status: string }[] }>((await context.request({ method: 'GET', path: `/v1/reservations/${hold.reservationId}/payment`, token: ownerToken })).body);
+    expect(staffView.charges.map((charge) => charge.status)).toEqual(['pending']);
+    expect(await countNotices(`não confirmado no Asaas · ${hold.code}`)).toBe(1);
+    await expireByTimer(hold);
+    await runWorker();
+    expect(fakeAsaas.deletedIds).toContain(hold.paymentId);
+    expect((await chargeOf(hold.reservationId))?.status).toBe('failed');
+  });
+
+  test('a genuine notice after a forged one for the same charge settles it once', async () => {
+    const hold = await placeHold();
+    expect((await send({ body: notice({ hold, event: 'PAYMENT_RECEIVED' }), token: WEBHOOK_TOKEN })).status).toBe(200);
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('awaiting_payment');
+    expect((await sendOk(hold, 'PAYMENT_RECEIVED', undefined, 'asaas-ip-genuine')).status).toBe(200);
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    expect(await chargeOf(hold.reservationId)).toMatchObject({ status: 'approved' });
     expect(await confirmationsOf(hold.reservationId)).toBe(1);
   });
 
@@ -468,7 +499,7 @@ describe('stranded notices: recovery with a cap, an alert once, and a way for a 
     expect(settled.status).toBe(200);
     expect(dataOf<{ outcome: string; state: string }>(settled.body)).toMatchObject({ outcome: 'settled', state: 'done' });
     expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
-    const audits = await database.select().from(auditEvents).where(and(eq(auditEvents.targetId, stored.id), eq(auditEvents.action, 'payment_webhook_event.reprocessed')));
+    const audits = await database.select().from(auditEvents).where(and(eq(auditEvents.targetId, stored.id), eq(auditEvents.action, 'payment_webhook_event.reprocessed'))).orderBy(auditEvents.createdAt);
     expect(audits).toHaveLength(2);
     expect(audits[1]).toMatchObject({ actorKind: 'staff', targetKind: 'payment_webhook_event', metadata: { stateBefore: 'provider_not_confirming', stateAfter: 'done' } });
     expect(audits[1]?.actorId).toBeTruthy();

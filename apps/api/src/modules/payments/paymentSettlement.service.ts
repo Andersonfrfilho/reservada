@@ -12,7 +12,6 @@ import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJ
 import { ReservationDatesUnavailableError } from '@/shared/errors/AppError';
 import { createLogger } from '@/shared/logging/logger';
 
-import type { PaymentVerification } from './asaasPaymentVerifier';
 import { RESERVATION_CHARGE_PURPOSE, RESERVATION_CHARGE_REFERENCE_PREFIX } from './reservationCharge.constant';
 
 const logger = createLogger('payment-settlement');
@@ -28,7 +27,7 @@ const NOTICE_OF_OUTCOME: Readonly<Partial<Record<SettlementOutcome, PaymentNotic
   dates_taken: PAYMENT_NOTICE_KIND.DATES_TAKEN, not_waiting: PAYMENT_NOTICE_KIND.NOT_WAITING,
 };
 
-// The provider did not say the payment is paid: the hook fails on purpose so the notice stays pending and is tried again (the charge module keeps it for the retry and the recovery).
+// The provider did not say the payment is paid: the notice is not applied (the charge stays pending) and it is tried again by the module's retry and the recovery.
 export class PaymentNotConfirmedError extends Error {
   constructor(reason: string) {
     super(`payment not confirmed by the provider: ${reason}`);
@@ -37,7 +36,6 @@ export class PaymentNotConfirmedError extends Error {
 }
 
 type Dependencies = {
-  readonly verifier: { readonly verify: (charge: ChargeHookParams['charge']) => Promise<PaymentVerification> };
   readonly scheduler: ReservationJobScheduler;
   readonly reservationsService: Pick<ReservationsService, 'setStatusBySystem' | 'publish' | 'findRow'>;
   readonly notifyStaff: NotifyStaff;
@@ -58,7 +56,6 @@ export class PaymentSettlementService {
     const reservationId = reservationIdOfReference(charge.reference);
     if (!reservationId || !SETTLING_PURPOSES.has(charge.purpose)) return SETTLEMENT_OUTCOME.UNRELATED;
     const tenantId = charge.tenantKey;
-    await this.requireProviderConfirmation({ params, reservationId });
     const { outcome, row } = await this.confirmOrExplain({ tenantId, reservationId, chargeId: charge.id });
     logger.info('approved charge settled', { reservationId, chargeId: charge.id, outcome });
     const isConfirmed = outcome === SETTLEMENT_OUTCOME.CONFIRMED || outcome === SETTLEMENT_OUTCOME.ALREADY_CONFIRMED || outcome === SETTLEMENT_OUTCOME.REOPENED;
@@ -67,17 +64,6 @@ export class PaymentSettlementService {
     const kind = NOTICE_OF_OUTCOME[outcome];
     if (kind) await this.dependencies.notifyStaff(buildPaymentNotice({ tenantId, kind, reservationCode: row.code, dedupeId: charge.id }));
     return outcome;
-  }
-
-  // A notice is only a claim (the token can leak): the company's own Asaas account must agree before the reservation is confirmed. A network failure throws and retries; a "no" tells the team once.
-  private async requireProviderConfirmation(input: { readonly params: ChargeHookParams; readonly reservationId: string }): Promise<void> {
-    const { charge, eventId } = input.params;
-    const verification = await this.dependencies.verifier.verify(charge);
-    if (verification.isConfirmed) return;
-    logger.warn('approved charge not confirmed by the provider', { reservationId: input.reservationId, chargeId: charge.id, eventId, reason: verification.reason });
-    const row = await this.dependencies.reservationsService.findRow({ tenantId: charge.tenantKey, reservationId: input.reservationId });
-    await this.dependencies.notifyStaff(buildPaymentNotice({ tenantId: charge.tenantKey, kind: PAYMENT_NOTICE_KIND.UNCONFIRMED, reservationCode: row.code, dedupeId: eventId }));
-    throw new PaymentNotConfirmedError(verification.reason);
   }
 
   // A refund or a chargeback is already on the charge's status (the module records it); the team is told so it can look at the reservation.

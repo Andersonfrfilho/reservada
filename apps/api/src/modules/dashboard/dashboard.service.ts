@@ -8,6 +8,7 @@ import { advanceOrders, auditEvents, reservations } from '@/infra/database/schem
 import type { PackagesService } from '@/modules/catalog/packages.service';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
 import type { ConversationsService } from '@/modules/whatsapp/conversations.service';
+import { LIVE_RESERVATION_STATUSES } from '@/modules/reservations/reservation.types';
 import { addDaysToIso } from '@/shared/time/dates';
 
 import {
@@ -39,7 +40,7 @@ export class DashboardService {
   ) {}
 
   async agenda(params: TenantScope & { readonly today: string }): Promise<AgendaSummary> {
-    const heldToday = and(eq(reservations.tenantId, params.tenantId), inArray(reservations.status, [...HELD_STATUSES, 'awaiting_payment']));
+    const heldToday = and(eq(reservations.tenantId, params.tenantId), inArray(reservations.status, [...HELD_STATUSES, 'awaiting_payment', 'payment_confirming']));
     const matches = (condition: SQL) => sql<CountWithPending>`json_build_object(
       'total', count(*) filter (where ${condition}), 'pending', count(*) filter (where ${condition} and ${reservations.status} = 'pending'))`;
     const isCheckIn = sql`${reservations.kind} in ('lodging', 'event') and ${reservations.checkIn} = ${params.today}`;
@@ -105,12 +106,12 @@ export class DashboardService {
     return { from: params.today, to, days: OCCUPANCY_WINDOW_DAYS, averagePercent, rows };
   }
 
-  // List price x nights of confirmed stays and events that start in the period; "on request" packages count as unpriced, never as zero.
+  // List price x nights of live (confirmed or approved and waiting to clear) stays and events that start in the period; "on request" packages count as unpriced, never as zero.
   async estimatedValue(params: TenantScope & { readonly period: Period }): Promise<EstimatedValue> {
     const rows = await this.database.select({
       kind: reservations.kind, checkIn: reservations.checkIn, checkOut: reservations.checkOut, priceCents: products.priceInCents,
     }).from(reservations).leftJoin(products, eq(products.id, reservations.packageId)).where(and(
-      eq(reservations.tenantId, params.tenantId), eq(reservations.status, 'confirmed'), inArray(reservations.kind, ['lodging', 'event']),
+      eq(reservations.tenantId, params.tenantId), inArray(reservations.status, [...LIVE_RESERVATION_STATUSES]), inArray(reservations.kind, ['lodging', 'event']),
       gte(reservations.checkIn, params.period.from), lte(reservations.checkIn, params.period.to),
     ));
     let cents = 0;

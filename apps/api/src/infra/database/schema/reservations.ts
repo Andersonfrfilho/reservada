@@ -122,6 +122,13 @@ export const reservations = pgTable(
     status: varchar('status', { length: 20 }).notNull().default('pending'),
     // Deadline of an `awaiting_payment` hold (required in that state); past it the hold frees the dates (expiry job + lazy sweep).
     holdExpiresAt: timestamp('hold_expires_at', { withTimezone: true }),
+    // Terms of a hold as quoted when it was placed (integer cents); kept after confirmation. Null on requests that never became a hold.
+    paymentTotalCents: integer('payment_total_cents'),
+    depositCents: integer('deposit_cents'),
+    balanceCents: integer('balance_cents'),
+    balanceDueOn: date('balance_due_on', { mode: 'string' }),
+    // What the guest chose to pay with (pix | card | boleto); the charge itself is created by the payments task.
+    paymentMethod: varchar('payment_method', { length: 10 }),
     // Booking portal (channel `ota`): which portal and its own booking id; one reservation per portal booking and tenant.
     externalSource: varchar('external_source', { length: 40 }),
     externalReference: varchar('external_reference', { length: 80 }),
@@ -146,6 +153,12 @@ export const reservations = pgTable(
     couponCode: varchar('coupon_code', { length: 24 }),
     couponDiscountPercent: integer('coupon_discount_percent'),
     discountedPriceCents: integer('discounted_price_cents'),
+    // Hold snapshot of the discounts the quote applied (spec 007 T1.9): list price, the automatic offer used and the coupon's share.
+    listPriceCents: integer('list_price_cents'),
+    offerCampaignId: uuid('offer_campaign_id'),
+    offerName: varchar('offer_name', { length: 120 }),
+    offerDiscountCents: integer('offer_discount_cents'),
+    couponDiscountCents: integer('coupon_discount_cents'),
     // Where the request came from (ad click, campaign); set by the site's attribution code or by the WhatsApp conversation link.
     attributionId: uuid('attribution_id'),
     // Panel user id (user-module, audience `staff`); no FK across schemas.
@@ -156,8 +169,11 @@ export const reservations = pgTable(
   (table) => [
     index('reservations_tenant_status_idx').on(table.tenantId, table.status, table.checkIn),
     index('reservations_guest_idx').on(table.guestAccountId),
-    check('reservations_status_check', sql`${table.status} IN ('pending', 'awaiting_payment', 'confirmed', 'expired', 'refused', 'cancelled')`),
+    check('reservations_status_check', sql`${table.status} IN ('pending', 'awaiting_payment', 'payment_confirming', 'confirmed', 'expired', 'refused', 'cancelled')`),
     check('reservations_hold_expires_check', sql`${table.status} <> 'awaiting_payment' OR ${table.holdExpiresAt} IS NOT NULL`),
+    check('reservations_payment_method_check', sql`${table.paymentMethod} IS NULL OR ${table.paymentMethod} IN ('pix', 'card', 'boleto')`),
+    check('reservations_payment_terms_check', sql`${table.paymentTotalCents} IS NULL OR (${table.depositCents} IS NOT NULL AND ${table.balanceCents} IS NOT NULL AND ${table.depositCents} >= 0 AND ${table.balanceCents} >= 0 AND ${table.depositCents} + ${table.balanceCents} = ${table.paymentTotalCents})`),
+    check('reservations_offer_check', sql`(${table.offerCampaignId} IS NULL) = (${table.offerDiscountCents} IS NULL) AND (${table.offerCampaignId} IS NULL) = (${table.offerName} IS NULL) AND (${table.offerDiscountCents} IS NULL OR ${table.offerDiscountCents} >= 0)`),
     check('reservations_external_check', sql`(${table.externalSource} IS NULL) = (${table.externalReference} IS NULL)`),
     uniqueIndex('reservations_tenant_external_unique').on(table.tenantId, table.externalSource, table.externalReference).where(sql`${table.externalReference} IS NOT NULL`),
     check('reservations_channel_check', sql`${table.channel} IN ('whatsapp', 'site', 'panel', 'ota')`),

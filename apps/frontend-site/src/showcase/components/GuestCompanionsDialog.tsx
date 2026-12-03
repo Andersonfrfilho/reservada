@@ -141,7 +141,7 @@ export function GuestCompanionsDialog({ stay, onClose, onSaved }: GuestCompanion
               <DraftRestoredNote draft={draft} />
               <p className="portal-note"><Icon name="users" /><span>{[t('booking.guestDialog.intro', { code: stay.code, party: describePartyDraft(party, t) }), drafts.length === 0 ? t('booking.guestDialog.noOthers') : t('booking.guestDialog.openEach'), isCompany ? t('booking.guestDialog.companyRule') : t('booking.guestDialog.canEdit')].join(' ')}</span></p>
               <CompanionsAccordion idPrefix="guest" drafts={drafts} errors={errors} isCompany={isCompany} months={party.months} onChange={handleChange} onPickHistory={handlePickHistory} />
-              <AddonFields idPrefix="guest" welcome={welcome} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} category={stay.kind} packageId={stay.packageId ?? ''} checkIn={stay.checkIn} />
+              <AddonFields idPrefix="guest" welcome={welcome} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} category={stay.kind} packageId={stay.packageId ?? ''} checkIn={stay.checkIn} isPrepaidQuote />
               <WelcomeFields idPrefix="guest" welcome={welcome} errors={welcomeErrors} onChange={(next) => { setWelcome(next); setWelcomeErrors({}); }} />
               <OffersOptIn idPrefix="guest" isChecked={offersConsent} onChange={setOffersConsent} draft={undefined} />
               {isSaved && <p className="portal-note" role="status"><Icon name="check-circle" /><span>{t('booking.guestDialog.saved')}</span></p>}

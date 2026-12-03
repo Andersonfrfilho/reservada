@@ -3,7 +3,8 @@ import { describe, expect, test } from 'bun:test';
 
 import type { ShowcasePackage } from '../api/types';
 import { buildOffers } from './buildOffers';
-import { buildStartRule } from './packageCalendar';
+import type { BookingSeason, StayCalendar } from '../../../api/src/shared/booking/stayRules.types';
+import { buildStartRule, fixedEndCorrection } from './packageCalendar';
 import { priceStay } from './pages/landing/availabilityPricing';
 import { parseIso, toIso } from './stayDates';
 
@@ -19,6 +20,16 @@ const CHALET: ShowcasePackage = {
   },
   holdsCheckoutDay: false,
 };
+
+const SUNDAY_SEASON: BookingSeason = {
+  id: 'season', name: 'Fim de ano', startsOn: '2026-12-01', endsOn: '2026-12-31', startWeekdays: [], endWeekday: 0, nights: null, minNights: null,
+  packageIds: [], pricing: null, notice: '', campaignLine: '', isActive: true,
+};
+const SUNDAY_CALENDAR: StayCalendar = { seasons: [SUNDAY_SEASON], daysOff: [], blockedDates: [] };
+
+function withoutFixedLength(pack: ShowcasePackage): ShowcasePackage {
+  return { ...pack, details: pack.details === undefined ? undefined : { ...pack.details, booking: { ...pack.details.booking, nights: null } } };
+}
 
 function offerOf(pack: ShowcasePackage) {
   const offers = buildOffers({ data: { packages: [pack], menu: { sections: [] } }, restaurant: { title: '', headline: '', summary: '', hours: [], highlights: [], amenities: [], openToVisitors: false }, sitePhotos: [] });
@@ -54,5 +65,43 @@ describe('package rules on the site (spec 006)', () => {
       .toMatchObject({ action: 'quote', note: 'entrada só sexta' });
     expect(priceStay({ offer, checkIn: parseIso('2026-12-11') ?? new Date(), checkOut: parseIso('2026-12-13') ?? new Date() }))
       .toMatchObject({ action: 'book', caption: 'A partir de' });
+  });
+
+  test('a package without a fixed length keeps the check-out the guest picked; a fixed one moves it to the implied end', () => {
+    const freeLength = offerOf({ ...CHALET, details: CHALET.details === undefined ? undefined : { ...CHALET.details, booking: { ...CHALET.details.booking, nights: null } } });
+    const freeRule = buildStartRule({ offer: freeLength, blocked: new Set() });
+    const checkIn = parseIso('2026-12-11') ?? new Date();
+    expect(fixedEndCorrection({ startRule: freeRule, checkIn, checkOut: parseIso('2026-12-15') })).toBeUndefined();
+    expect(fixedEndCorrection({ startRule: freeRule, checkIn, checkOut: undefined })).toBeUndefined();
+    const fixedRule = buildStartRule({ offer: offerOf(CHALET), blocked: new Set() });
+    expect(fixedEndCorrection({ startRule: fixedRule, checkIn, checkOut: parseIso('2026-12-15') })).toBe('2026-12-13');
+    expect(fixedEndCorrection({ startRule: fixedRule, checkIn, checkOut: parseIso('2026-12-13') })).toBeUndefined();
+    expect(fixedEndCorrection({ startRule: undefined, checkIn, checkOut: undefined })).toBeUndefined();
+  });
+
+  test('a season that ends on Sunday moves a mid-week check-out to Sunday for a Friday check-in', () => {
+    const rule = buildStartRule({ offer: offerOf(withoutFixedLength(CHALET)), blocked: new Set(), calendar: SUNDAY_CALENDAR });
+    const checkIn = parseIso('2026-12-11') ?? new Date();
+    expect(toIso(rule?.endFor(checkIn) ?? new Date())).toBe('2026-12-13');
+    expect(fixedEndCorrection({ startRule: rule, checkIn, checkOut: parseIso('2026-12-15') })).toBe('2026-12-13');
+    expect(fixedEndCorrection({ startRule: rule, checkIn, checkOut: parseIso('2026-12-13') })).toBeUndefined();
+  });
+
+  test('a free package with a start day but no season keeps the picked check-out', () => {
+    const rule = buildStartRule({ offer: offerOf(withoutFixedLength(CHALET)), blocked: new Set() });
+    const checkIn = parseIso('2026-12-11') ?? new Date();
+    expect(rule?.endFor(checkIn)).toBeUndefined();
+    expect(fixedEndCorrection({ startRule: rule, checkIn, checkOut: parseIso('2026-12-15') })).toBeUndefined();
+  });
+
+  test('without a start rule a defined check-out is kept', () => {
+    const checkIn = parseIso('2026-12-11') ?? new Date();
+    expect(fixedEndCorrection({ startRule: undefined, checkIn, checkOut: parseIso('2026-12-15') })).toBeUndefined();
+  });
+
+  test('a package that holds the check-out day follows the same season end', () => {
+    const rule = buildStartRule({ offer: offerOf({ ...withoutFixedLength(CHALET), holdsCheckoutDay: true }), blocked: new Set(), calendar: SUNDAY_CALENDAR });
+    const checkIn = parseIso('2026-12-11') ?? new Date();
+    expect(fixedEndCorrection({ startRule: rule, checkIn, checkOut: parseIso('2026-12-15') })).toBe('2026-12-13');
   });
 });

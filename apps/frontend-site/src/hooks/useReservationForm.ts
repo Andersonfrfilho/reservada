@@ -7,7 +7,7 @@ import { hasAutomaticProfiles, quoteProfile } from '../../../api/src/shared/book
 import type { PackagePricing } from '../../../api/src/shared/booking/packageDetails.types';
 import { ApiError, describeError } from '../api/ApiError';
 import { publicApi } from '../api/publicApi';
-import type { ReservationKind } from '../api/types';
+import type { GuestPayment, ReservationHold, ReservationKind } from '../api/types';
 import { useGuest } from '../context/GuestContext';
 import { useIsUndecidedPackageAllowed } from '../context/SiteContext';
 import { t } from '../i18n/messages';
@@ -64,6 +64,8 @@ export type ReservationFormState = {
   readonly isSubmitting: boolean;
   readonly submitError: string | undefined;
   readonly confirmationCode: string | undefined;
+  readonly confirmationHold: ReservationHold | undefined;
+  readonly confirmationPayment: GuestPayment | undefined;
   readonly lookup: CompanyLookupState;
   readonly partyState: PartyCompanionsState;
   // What the chosen package takes (minimum and maximum of people); set by the dialog on every render.
@@ -90,6 +92,8 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);
   const [confirmationCode, setConfirmationCode] = useState<string | undefined>(undefined);
+  const [confirmationHold, setConfirmationHold] = useState<ReservationHold | undefined>(undefined);
+  const [confirmationPayment, setConfirmationPayment] = useState<GuestPayment | undefined>(undefined);
   const lookup = useCompanyLookup(values.isCompany ? values.cnpj : '');
   const isLegalNameRequired = lookup.status === 'done' && lookup.lookup.status === 'unavailable';
 
@@ -222,6 +226,8 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
       const result = await publicApi.submitReservationRequest({ ...buildBody(), ...marketing.body });
       trackReservationRequest(marketing.eventId);
       setConfirmationCode(result.code);
+      setConfirmationHold(result.hold ?? undefined);
+      setConfirmationPayment(result.payment ?? undefined);
       draft.clear();
       await refresh().catch(() => undefined);
       return 'sent';
@@ -239,9 +245,11 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
     setValues((current) => ({ ...EMPTY_VALUES, guestName: current.guestName, guestEmail: current.guestEmail, guestCpf: current.guestCpf, guestPhone: current.guestPhone }));
     partyState.reset();
     setConfirmationCode(undefined);
+    setConfirmationHold(undefined);
+    setConfirmationPayment(undefined);
   }
 
   return {
-    draft, values, errors, isSubmitting, submitError, confirmationCode, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setField, setKind, validateDetails, submit, reset,
+    draft, values, errors, isSubmitting, submitError, confirmationCode, confirmationHold, confirmationPayment, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setField, setKind, validateDetails, submit, reset,
   };
 }

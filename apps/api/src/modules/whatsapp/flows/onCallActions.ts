@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, eq, lte, gte, sql } from 'drizzle-orm';
+import { and, eq, inArray, lte, gte, sql } from 'drizzle-orm';
 
 import { reservations } from '@/infra/database/schema';
+import { LIVE_RESERVATION_STATUSES } from '@/modules/reservations/reservation.types';
 import { currentBotLocale } from '@/modules/bot/shared/botLocale';
 import { botTextVariable } from '@/modules/notification/templates.constant';
 import { isOpenAt } from '@/modules/tenants/shared/businessSchedule';
@@ -14,10 +15,10 @@ import { CONTEXT_KEY, FLOW_ACTION } from './botFlows.constant';
 const BRAZIL_COUNTRY_CODE = '55';
 const DEFAULT_LABEL: Readonly<Record<string, string>> = { 'pt-BR': 'o plantão', en: 'the on-call contact', es: 'el contacto de guardia', 'zh-CN': '值班联系人' };
 
-// The code of the lodging reservation the number holds right now (confirmed, today between arrival and departure), or undefined.
+// The code of the lodging reservation the number holds right now (live, today between arrival and departure), or undefined.
 async function findInHouseReservationCode(params: { readonly services: Pick<BotFlowServices, 'database'>; readonly tenantId: string; readonly phone: string; readonly today: string }): Promise<string | undefined> {
   const [row] = await params.services.database.select({ code: reservations.code }).from(reservations).where(and(
-    eq(reservations.tenantId, params.tenantId), eq(reservations.requestType, 'reservation'), eq(reservations.kind, 'lodging'), eq(reservations.status, 'confirmed'),
+    eq(reservations.tenantId, params.tenantId), eq(reservations.requestType, 'reservation'), eq(reservations.kind, 'lodging'), inArray(reservations.status, [...LIVE_RESERVATION_STATUSES]),
     sql`${canonicalPhoneSql(reservations.guestPhone)} = ${reservationPhoneOf(params.phone)}`,
     lte(reservations.checkIn, params.today), gte(sql`COALESCE(${reservations.checkOut}, ${reservations.checkIn})`, params.today),
   )).limit(1);

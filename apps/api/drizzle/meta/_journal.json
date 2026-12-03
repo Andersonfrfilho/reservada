@@ -351,6 +351,41 @@
       "when": 1796230659979,
       "tag": "0049_reservation_holds",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796245786275,
+      "tag": "0050_tenant_holidays",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796249250694,
+      "tag": "0051_reservation_hold_terms",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796253860837,
+      "tag": "0052_offer_snapshot_in_hold",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796300799150,
+      "tag": "0053_company_payment_connections",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796312430166,
+      "tag": "0054_reservation_payment_confirming",
+      "breakpoints": true
     }
   ]
 }

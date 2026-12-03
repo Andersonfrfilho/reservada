@@ -37,6 +37,11 @@ import { buildGuestAuthRoutes } from './guestAuth.routes';
 import { buildGuestAccountSelfServiceRoutes, type GuestAccountSelfServiceRoutesDependencies } from './guestAccountSelfService.routes';
 import type { GuestPasswordAuthService } from './guestPasswordAuth.service';
 import { buildDataDeletionRoutes } from './dataDeletion.routes';
+import { buildGuestReservationChargeRoutes } from '@/modules/payments/reservationCharge.routes';
+import type { ReservationChargeService } from '@/modules/payments/reservationCharge.service';
+import type { PlaceHoldService } from '@/modules/reservations/placeHold.service';
+import { PAYMENT_METHODS } from '@/shared/booking/paymentTerms';
+
 import type { DataDeletionService } from './dataDeletion.service';
 import { buildGuestCompanionsRoutes } from './guestCompanions.routes';
 import { buildGuestCompanyLookupRoutes } from './guestCompanyLookup.routes';
@@ -62,13 +67,15 @@ const reservationRequestSchema = reservationInputSchema.extend({
   // Separate, unticked-by-default consent to personalised offers; absent = no.
   offersConsent: z.boolean().optional(),
   couponCode: z.preprocess((value) => (value === '' ? undefined : value), z.string().trim().max(40).optional()),
+  // Only read when the company takes paid pre-reservations; absent = the first method the quote offers.
+  paymentMethod: z.enum(PAYMENT_METHODS).optional(),
   ...marketingFieldsShape,
   billing: billingRequestSchema.optional(),
   companions: z.array(companionInputSchema).max(MAXIMUM_COMPANIONS).optional(),
 });
 
 // A quote asks for a price, not for held dates: the e-mail is optional (the phone is the contact) and a stay still needs both dates.
-const quoteRequestSchema = reservationRequestSchema.extend({ guestEmail: z.string().trim().email('E-mail inválido').max(200).nullable().default(null) });
+const quoteRequestSchema = reservationRequestSchema.omit({ paymentMethod: true }).extend({ guestEmail: z.string().trim().email('E-mail inválido').max(200).nullable().default(null) });
 
 const MAXIMUM_ORDER_QUANTITY = 50;
 const MAXIMUM_TABLE_PEOPLE = 50;
@@ -112,6 +119,8 @@ export type GuestsRoutesDependencies = {
   readonly guestsService: GuestsService;
   readonly reservationClaimsService: ReservationClaimsService;
   readonly reservationsService: ReservationsService;
+  readonly placeHold: Pick<PlaceHoldService, 'holdOrRequest' | 'requestQuote'>;
+  readonly reservationCharges: Pick<ReservationChargeService, 'guestView'>;
   readonly companionsService: ReservationCompanionsService;
   readonly billingService: ReservationBillingService;
   readonly rescheduleService: ReservationRescheduleService;
@@ -129,7 +138,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { suggestions, passwordAuth, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, marketing, dataDeletionService, accountSelfService, activation } = dependencies;
+  const { suggestions, passwordAuth, reservationCharges, guestsService, reservationClaimsService, reservationsService, placeHold, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, marketing, dataDeletionService, accountSelfService, activation } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -184,14 +193,14 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         const today = readLocalClock({ now: new Date(), timezone: tenant.timezone }).date;
         if (context.body.checkIn < today) throw new ValidationError('Escolha uma data de hoje em diante');
         assertPackageChosen({ packageId: context.body.packageId, settings: tenant.siteSettings });
-        const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, billing: _billing, companions: _companions, ...typedFields } = context.body;
+        const { acceptsPrivacy: _acceptsPrivacy, guestCpf: _guestCpf, billing: _billing, companions: _companions, paymentMethod, ...typedFields } = context.body;
         const withMarketing = ignoreWelcomeAnswers({ body: typedFields, settings: tenant.siteSettings });
         const { fields, marketing: marketingFields } = splitMarketing(withMarketing);
         const input = { ...fields, ...(await prepareBooking(context.body, tenant.id)) };
         const { guestAccountId, cookies } = await resolveRequester({ context, tenantId: tenant.id, isCpfRequired: true, fields: context.body });
-        const reservation = await reservationsService.create({ tenantId: tenant.id, channel: 'site', input, guestAccountId, ip: context.ip, locale: readRequestLocale(context.url) });
+        const { reservation, payment } = await placeHold.holdOrRequest({ tenantId: tenant.id, channel: 'site', input, paymentMethod, guestAccountId, payerDocument: context.body.guestCpf, ip: context.ip, locale: readRequestLocale(context.url) });
         await marketing.record({ tenant, marketing: marketingFields, eventName: MARKETING_EVENT.RESERVATION_REQUEST_SENT, reservationId: reservation.id });
-        return { status: 201, data: { code: reservation.code, status: reservation.status }, ...(cookies ? { cookies } : {}) };
+        return { status: 201, data: { code: reservation.code, status: reservation.status, hold: reservation.hold, ...(payment ? { payment } : {}) }, ...(cookies ? { cookies } : {}) };
       },
     }),
     defineRoute({
@@ -245,7 +254,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         const { fields, marketing: marketingFields } = splitMarketing(withMarketing);
         const input = { ...fields, ...(await prepareBooking(context.body, tenant.id)) };
         const { guestAccountId, cookies } = await resolveRequester({ context, tenantId: tenant.id, isCpfRequired: false, fields: context.body });
-        const reservation = await reservationsService.create({ tenantId: tenant.id, channel: 'site', requestType: 'quote', input, guestAccountId, ip: context.ip, locale: readRequestLocale(context.url) });
+        const reservation = await placeHold.requestQuote({ tenantId: tenant.id, channel: 'site', input, guestAccountId, ip: context.ip, locale: readRequestLocale(context.url) });
         await marketing.record({ tenant, marketing: marketingFields, eventName: MARKETING_EVENT.RESERVATION_REQUEST_SENT, reservationId: reservation.id });
         return { status: 201, data: { code: reservation.code, status: reservation.status }, ...(cookies ? { cookies } : {}) };
       },
@@ -293,6 +302,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     ...buildGuestCompanyLookupRoutes({ billingService }),
     ...buildGuestSuggestionsRoutes({ suggestions, tenantsService, guestOf }),
     ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf, activeGuestOf }),
+    ...buildGuestReservationChargeRoutes({ charges: reservationCharges, guestOf }),
     ...buildGuestRescheduleRoutes({ rescheduleService, tenantsService, guestOf, activeGuestOf }),
     ...buildDataDeletionRoutes({ dataDeletionService, guestOf }),
   ];

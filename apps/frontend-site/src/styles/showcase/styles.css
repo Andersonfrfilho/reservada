@@ -19,7 +19,7 @@
   --banner-h: 34px;
   --radius: 16px;
   --shadow: 0 10px 30px rgba(13, 74, 76, 0.14);
-  font-family: var(--font-body, 'Space Grotesk', system-ui, sans-serif);
+  font-family: var(--font-body, 'Space Grotesk', 'Space Grotesk Fallback', system-ui, sans-serif);
 }
 
 .showcase h1, .showcase h2, .showcase h3 { font-family: var(--font-heading, inherit); }
@@ -60,6 +60,12 @@
 .showcase .btn-primary:hover { background: var(--teal-deep); }
 .showcase .btn-light { background: var(--accent-text, var(--peach)); color: var(--on-light, var(--teal-deep)); }
 .showcase .btn-ghost { background: transparent; color: var(--teal-dark); border-color: var(--teal-dark); }
+/* Disabled controls keep >= 3:1 text contrast: a muted color, never opacity. A busy submit keeps the brand color. */
+.showcase .btn:disabled, .showcase .icon-button:disabled, .showcase .stay-action:disabled { opacity: 1; cursor: not-allowed; }
+.showcase .btn[aria-busy='true']:disabled { cursor: progress; }
+.showcase .btn:disabled:not([aria-busy='true']) { background: var(--disabled-bg); border-color: var(--disabled-bg); color: var(--disabled-solid-fg); }
+.showcase .btn-ghost:disabled:not([aria-busy='true']), .showcase .icon-button:disabled, .showcase .stay-action:disabled { background: transparent; border-color: var(--disabled-line); color: var(--disabled-fg); }
+.showcase .btn-primary[aria-busy='true']:disabled { opacity: 0.8; }
 
 .showcase .site-footer { padding: 28px 16px; text-align: center; color: var(--ink-soft); font-size: 0.9rem; }
 .showcase .site-footer p { margin: 2px 0; }

@@ -1,11 +1,11 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
 /* Ported from the approved prototype, scoped under .showcase. */
-.showcase .field { position: relative; display: grid; gap: 6px; }
+.showcase .field { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .showcase .field-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.9rem; }
 .showcase .field-trigger { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 14px; background: var(--cream); text-align: left; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
 .showcase .field-trigger:hover, .showcase .field-trigger[aria-expanded="true"] { border-color: var(--teal); box-shadow: 0 0 0 4px var(--teal-tint); }
 .showcase .field-trigger > .icon:first-child { color: var(--teal-dark); }
-.showcase .field-value { flex: 1; font-weight: 600; color: var(--teal-deep); }
+.showcase .field-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--teal-deep); }
 .showcase .field-value.is-placeholder { color: var(--ink-soft); font-weight: 400; }
 .showcase .field-trigger .icon-chevron { color: var(--ink-soft); transition: transform 0.2s ease; }
 .showcase .field-trigger[aria-expanded="true"] .icon-chevron { transform: rotate(180deg); }
@@ -13,7 +13,6 @@
 .showcase .icon-button { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--line); border-radius: 50%; background: var(--surface, #fff); color: var(--teal-deep); transition: background-color 0.15s ease, transform 0.15s ease; }
 .showcase .icon-button:hover:not(:disabled) { background: var(--teal-tint); }
 .showcase .icon-button:active:not(:disabled) { transform: scale(0.92); }
-.showcase .icon-button:disabled { opacity: 0.35; cursor: not-allowed; }
 .showcase .btn-small { min-height: 44px; padding: 8px 18px; }
 
 .showcase .popover { position: absolute; top: calc(100% + 8px); left: 0; z-index: 40; padding: 16px; border-radius: 20px; background: var(--surface, #fff); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(8, 40, 40, 0.28); animation: popover-in 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -30,7 +29,8 @@
 .showcase .range-tab small { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); }
 .showcase .range-tab strong { font-size: 1rem; color: var(--teal-deep); white-space: nowrap; }
 .showcase .range-tab.is-active { border-color: var(--teal-dark); background: var(--surface, #fff); box-shadow: 0 0 0 4px var(--teal-tint); }
-.showcase .range-tab:disabled { opacity: 0.55; cursor: not-allowed; }
+.showcase .range-tab:disabled { border-color: var(--disabled-line); background: var(--disabled-bg); cursor: not-allowed; }
+.showcase .range-tab:disabled small, .showcase .range-tab:disabled strong { color: var(--disabled-fg); }
 .showcase .month-nav { display: flex; gap: 6px; }
 .showcase .popover-title { color: var(--teal-deep); }
 .showcase .quick-picks { display: flex; gap: 8px; margin: 0 -16px 14px; padding: 2px 16px 4px; overflow-x: auto; scrollbar-width: none; }
@@ -53,9 +53,10 @@
 .showcase .day { position: relative; display: grid; place-items: center; height: 42px; min-width: 0; padding: 0; border: 0; background: transparent; font-weight: 600; color: var(--ink); }
 .showcase .day > span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease; }
 .showcase .day:hover:not(:disabled) > span { background: var(--teal-tint); }
-.showcase .day:disabled { color: color-mix(in srgb, var(--ink) 35%, var(--surface, #fff)); cursor: not-allowed; }
+.showcase .day:disabled { color: var(--disabled-fg); cursor: not-allowed; }
 .showcase .day:disabled > span { text-decoration: line-through; }
-.showcase .quick-pick:disabled { opacity: 0.45; cursor: not-allowed; }
+.showcase .day.is-held:disabled > span { text-decoration: none; box-shadow: inset 0 0 0 1.5px var(--disabled-line); background: repeating-linear-gradient(135deg, transparent 0 4px, var(--disabled-bg) 4px 6px); }
+.showcase .quick-pick:disabled { border-color: var(--disabled-line); background: var(--disabled-bg); color: var(--disabled-fg); cursor: not-allowed; }
 .showcase .day.is-today > span { box-shadow: inset 0 0 0 1.5px var(--ink-soft); }
 .showcase .day.is-weekend::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--amber); }
 .showcase .day.is-holiday > span { box-shadow: inset 0 0 0 2px var(--amber); color: var(--amber-text, var(--amber-ink, #8a5a00)); }
@@ -84,7 +85,6 @@
 .showcase .weekend-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
 .showcase .holiday-ring { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--amber); }
 .showcase .foot-actions { display: flex; gap: 8px; }
-.showcase .foot-actions .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .showcase .stepper-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
 .showcase .stepper-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--teal-tint); color: var(--teal-dark); }

@@ -4,7 +4,11 @@
   },
   "packageSummary": {
     "estimate": "预估 [[total]]{option}，最终金额由团队确认",
-    "estimateWithDiscount": "预估 [[total]]{option}，享 {percent}% 折扣后 [[discounted]]，最终金额由团队确认"
+    "estimateWithDiscount": "预估{option}：原价 [[total]]，现价 [[discounted]]（{label}），最终金额由团队确认",
+    "priceFirm": "费用{option}：[[discounted]]。现在支付定金 [[deposit]]；日期将保留至付款截止时间。",
+    "priceFirmWithDiscountPerPerson": "费用{option}：原价 [[total]]，现价 [[discounted]]（{label}，每人限用一次；在发送后的下一个页面确认）。现在支付定金 [[deposit]]；日期将保留至付款截止时间。",
+    "byOffer": "优惠 {name}",
+    "byCoupon": "优惠码 {code}"
   },
   "common": {
     "close": "关闭",
@@ -25,6 +29,8 @@
   "preReservation": {
     "sent": "预订申请已发送。团队确认日期和金额后，您可在“住客专区”查看状态；目前尚未付款。",
     "sentFor": "{title} 的预订申请已发送。团队确认日期和金额后，您可在“住客专区”查看状态；目前尚未付款。",
+    "held": "日期已为您保留至 {deadline}。定金 {deposit}（总价：{total}）。定金付清后预订即告确认；逾期未付款，日期将重新开放。",
+    "discountNotApplied": "折扣未适用于本次预订。",
     "notSure": "暂未确定",
     "choosePackage": "请选择套餐",
     "groupLodging": "住宿",
@@ -33,6 +39,8 @@
     "titleEvent": "预订活动日期",
     "fallbackTitle": "预订申请",
     "intro": "这是预订申请：团队确认日期和金额后，状态会显示在您的“住客专区”。此处无需付款。",
+    "introPrepaid": "这是预订申请：费用确定后，日期将为您保留至定金付款截止时间。状态会显示在您的“住客专区”。",
+    "introUndecided": "选择日期后，将显示费用和预订方式。状态会显示在您的“住客专区”。",
     "package": "套餐",
     "eventDate": "活动日期",
     "option": "选项",

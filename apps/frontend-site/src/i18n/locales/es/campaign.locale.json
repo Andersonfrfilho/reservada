@@ -1,5 +1,5 @@
 {
-  "offerLine": "de [[from]] a [[to]]",
+  "offerLine": "de [[from]] por [[to]]",
   "offer": {
     "periodRange": "del {from} al {to}",
     "periodUntil": "hasta el {date}",
@@ -28,12 +28,13 @@
     "launchRemove": "Quitar descuento",
     "launchAlreadyRegistered": "Ya pediste este descuento: escribe el código enviado a tu e-mail en el campo de arriba.",
     "launchAutomatic": "El descuento de inauguración del {percent}% ya está aplicado, sin cupón.",
+    "launchAutomaticByTeam": "El descuento de inauguración del {percent}% lo tendrá en cuenta el equipo en el valor que confirme, sin cupón.",
     "alreadyUsed": "Ya usaste este descuento en otra reserva."
   },
   "dialog": {
     "percentBadge": "-{percent}%",
     "automaticTitle": "{percent}% de descuento, sin cupón",
-    "automaticInfo": "El descuento se aplica a tu reserva automáticamente: solo reserva en el sitio o por WhatsApp.",
+    "automaticInfo": "El descuento se aplica a tu reserva automáticamente: solo reserva en la web o por WhatsApp.",
     "validUntil": "Válido hasta el {date}.",
     "outcomeCreated": "También enviamos el cupón a tu correo electrónico.",
     "outcomeExisting": "Este contacto ya estaba registrado: el cupón se envió al correo de la primera solicitud.",

@@ -112,7 +112,7 @@ export class GuestAccountSelfService {
     if (!updated) throw new NotFoundError('Conta');
     // Reservations stay linked to the account; the WhatsApp lookups read the reservation's phone, so the open ones follow the new number.
     await this.database.update(reservations).set({ guestPhone: phone })
-      .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.guestAccountId, row.id), inArray(reservations.status, ['pending', 'awaiting_payment', 'confirmed'])));
+      .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.guestAccountId, row.id), inArray(reservations.status, ['pending', 'awaiting_payment', 'payment_confirming', 'confirmed'])));
     this.onPhoneChanged?.(updated);
     const verification = await this.phoneVerification.start({ tenantId: params.tenantId, guestId: row.id, phone, now: new Date() });
     await this.audit({ tenantId: params.tenantId, guestId: row.id, action: AUDIT_ACTION.GUEST_PHONE_CHANGED, ip: params.ip });

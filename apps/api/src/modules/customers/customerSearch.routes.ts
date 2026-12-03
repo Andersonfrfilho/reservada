@@ -6,6 +6,7 @@ import { and, asc, eq, exists, ilike, inArray, isNull, or, sql, type SQL } from 
 import { z } from 'zod';
 
 import type { Database } from '@/infra/database/connection';
+import { LIVE_RESERVATION_STATUSES } from '@/modules/reservations/reservation.types';
 import { reservations } from '@/infra/database/schema';
 import { buildOrderBy, csvEnumList, sortFields } from '@/shared/http/listQuery';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
@@ -88,10 +89,10 @@ function hasCondition(kind: string): SQL | undefined {
 }
 
 function reservationSituation(filter: string, today: string): SQL {
-  const stay = sql`${reservations.kind} = 'lodging' and ${reservations.status} = 'confirmed'`;
+  const stay = sql`${reservations.kind} = 'lodging' and ${inArray(reservations.status, [...LIVE_RESERVATION_STATUSES])}`;
   const end = sql`coalesce(${reservations.checkOut}, ${reservations.checkIn})`;
   if (filter === RESERVATION_FILTER.PENDING) return sql`${reservations.status} = 'pending'`;
-  if (filter === RESERVATION_FILTER.UPCOMING) return sql`${reservations.status} = 'confirmed' and ${reservations.checkIn} > ${today}`;
+  if (filter === RESERVATION_FILTER.UPCOMING) return sql`${inArray(reservations.status, [...LIVE_RESERVATION_STATUSES])} and ${reservations.checkIn} > ${today}`;
   if (filter === RESERVATION_FILTER.STAYING_NOW) return sql`${stay} and ${reservations.checkIn} <= ${today} and ${end} >= ${today}`;
   if (filter === RESERVATION_FILTER.STAYED) return sql`${stay} and ${end} < ${today}`;
   return sql`true`;

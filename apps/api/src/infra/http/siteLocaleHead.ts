@@ -7,7 +7,7 @@ import { buildLocalePath, LOCALE_HREFLANG, LOCALE_OG, SITE_LOCALES, type SiteLoc
 export const CJK_FONTS_STYLESHEET_URL = 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap';
 export const CJK_THEME_CSS_FILE = 'theme-cjk.css';
 const CJK_FAMILIES = "'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Source Han Sans SC', sans-serif";
-const PRODUCT_FONTS = { heading: "Fraunces, Georgia, 'Times New Roman', serif", body: "'Space Grotesk', system-ui, sans-serif" } as const;
+const PRODUCT_FONTS = { heading: "Fraunces, 'Fraunces Fallback', Georgia, 'Times New Roman', serif", body: "'Space Grotesk', 'Space Grotesk Fallback', system-ui, sans-serif" } as const;
 
 // Every element that names the company font (headings, dialogs, buttons) also falls back to a Chinese font: CSS cannot append to a variable, so
 // the stacks are rewritten whole for zh pages (same specificity trick as the dark palette: :root:lang wins over :root).

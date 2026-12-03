@@ -11,6 +11,7 @@ import { EnvironmentBanner } from '@/ui/EnvironmentBanner';
 import { ConfirmProvider } from '@/ui/ConfirmProvider';
 import { ToastProvider } from '@/ui/Toast';
 
+import '../../api/src/shared/theme/fonts/fonts.css';
 import '@/styles/tailwind.css';
 import '@/styles/motion.css';
 import '@/styles/base.css';

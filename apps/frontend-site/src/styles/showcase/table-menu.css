@@ -24,9 +24,8 @@
 .showcase .table-menu-search:focus-within { border-color: var(--teal-dark); }
 .showcase .table-menu-search .icon { flex: none; color: var(--teal-dark); }
 .showcase .table-menu-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 1rem; }
-.showcase .table-menu-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
-.showcase .table-menu-tabs::-webkit-scrollbar { display: none; }
-.showcase .table-menu-tabs a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface, var(--white)); color: var(--ink); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.showcase .table-menu-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 2px; }
+.showcase .table-menu-tabs a { flex: none; display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; padding: 0 16px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface, var(--white)); color: var(--ink); font-weight: 600; text-decoration: none; }
 .showcase .table-menu-tabs a.is-active { background: var(--teal-dark); border-color: var(--teal-dark); color: var(--on-primary, #fff); }
 
 .showcase .table-menu-main { padding: 0 16px; }

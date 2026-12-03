@@ -25,9 +25,13 @@
   --state-warn-fg: color-mix(in srgb, #8a5a00 45%, var(--ink));
   --state-neutral-bg: color-mix(in srgb, var(--ink) 10%, var(--surface, #fff));
   --state-neutral-fg: color-mix(in srgb, var(--ink) 85%, var(--surface, #fff));
+  --disabled-fg: color-mix(in srgb, var(--ink) 66%, var(--surface, #fff));
+  --disabled-line: color-mix(in srgb, var(--ink) 30%, var(--surface, #fff));
+  --disabled-bg: color-mix(in srgb, var(--ink) 10%, var(--surface, #fff));
+  --disabled-solid-fg: color-mix(in srgb, var(--ink) 70%, var(--surface, #fff));
   --state-ok-solid: color-mix(in srgb, #1c6b3a 70%, var(--ink));
   --state-bad-solid: color-mix(in srgb, #b3261e 70%, var(--ink));
-  font-family: var(--font-body, 'Space Grotesk', system-ui, sans-serif);
+  font-family: var(--font-body, 'Space Grotesk', 'Space Grotesk Fallback', system-ui, sans-serif);
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }

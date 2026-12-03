@@ -2,7 +2,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 
 import { listPackages } from '@/api/catalogApi';
-import { fetchCalendarReservations, fetchStayCalendar, fetchStayHistory, STAY_RULE_KIND, type StayCalendar } from '@/api/stayRulesApi';
+import { fetchCalendarReservations, fetchStayCalendar, fetchStayHistory, fetchYearHolidays, STAY_RULE_KIND, type StayCalendar } from '@/api/stayRulesApi';
 import { useResource } from '@/hooks/useResource';
 import { PageHeader } from '@/ui/PageHeader';
 import { ErrorState, LoadingState } from '@/ui/StateViews';
@@ -25,6 +25,8 @@ export function StayCalendarPage(): ReactNode {
   const [editing, setEditing] = useState<EditTarget | undefined>(undefined);
   const calendar = useResource(fetchStayCalendar, []);
   const reservations = useResource(() => fetchCalendarReservations(year), [year]);
+  const yearHolidays = useResource(() => fetchYearHolidays(year), [year]);
+  const holidays = useMemo(() => new Map((yearHolidays.data ?? []).map((holiday) => [holiday.date, holiday.name])), [yearHolidays.data]);
   const history = useResource(fetchStayHistory, []);
   const packages = useResource(listPackages, []);
   const actions = useStayRuleActions();
@@ -49,7 +51,7 @@ export function StayCalendarPage(): ReactNode {
       {calendar.error ? <ErrorState message={calendar.error} onRetry={calendar.reload} /> : null}
       {calendar.data ? (
         <div className="stay-calendar-page">
-          <YearCalendar year={year} calendar={calendar.data} reservations={reservations.data ?? []} onYearChange={setYear} />
+          <YearCalendar year={year} calendar={calendar.data} reservations={reservations.data ?? []} holidays={holidays} onYearChange={setYear} />
           <TestDatePanel />
           <StayRuleLists calendar={calendar.data} packageNames={packageNames} onEdit={setEditing} onRemove={(params) => void handleRemove(params)} />
           <StayHistory entries={history.data ?? []} />

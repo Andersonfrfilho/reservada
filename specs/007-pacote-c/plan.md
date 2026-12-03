@@ -22,15 +22,34 @@ SDK: `payment-contracts` já tem `ChargeProviderPort` (cobrança avulsa, Pix, li
 
 ### D1 — Estados da reserva
 `pending` (pedido para a equipe: evento, sob consulta) · **`awaiting_payment`** (pré-reserva com `hold_expires_at`) ·
-`confirmed` · **`expired`** · `refused` · `cancelled`. O progresso financeiro não vira estado da reserva: sai da soma
+**`payment_confirming`** (pagamento aprovado, aguardando compensação; D1-a) · `confirmed` · **`expired`** · `refused` · `cancelled`. O progresso financeiro não vira estado da reserva: sai da soma
 das cobranças (`paid_cents`, `balance_due_cents` derivados), para não multiplicar estados.
 
 - `reservations_no_overlap` e o trigger de `reservation_resource_claims` passam a contar
-  `status IN ('awaiting_payment', 'confirmed')`. Migration nova recria constraint e trigger; rollback escrito.
+  `status IN ('awaiting_payment', 'payment_confirming', 'confirmed')` (o terceiro entrou na migration 0054, D1-a). Migration nova recria constraint e trigger; rollback escrito.
 - **Prazo vencido nunca segura a data:** a transação que cria uma pré-reserva primeiro marca `expired` as
   pré-reservas vencidas que colidem com as mesmas unidades; o job de expiração (D3) é quem avisa a pessoa.
 - Pagamento que chega depois de `expired`: unidade livre → volta para `confirmed`; ocupada → alerta à equipe com
   estorno sugerido (nunca automático).
+- **D1-a (2026-12-03, decisão do Anderson): aprovado não é compensado.** Novo estado **`payment_confirming`** ("Em confirmação"):
+  `awaiting_payment` → `payment_confirming` quando o Asaas manda `PAYMENT_CONFIRMED` (verificado); → `confirmed` só quando chega
+  `PAYMENT_RECEIVED`/`RECEIVED_IN_CASH` verificado (do Pix, direto de `awaiting_payment`). Bloqueia as datas como os outros dois
+  (constraint de exclusão e trigger de claims contam os três; migration `0054`, VARCHAR + check, sem ENUM), não expira (o `expire_hold`
+  é cancelado ao entrar e o job só expira `awaiting_payment`) e não é varrido pela expiração preguiçosa. Fora de ordem e repetido são
+  seguros (RECEIVED antes de CONFIRMED confirma; CONFIRMED depois de confirmada não muda nada). Pagamento tardio (D1) vale igual:
+  datas livres → volta como `payment_confirming`; ocupadas → continua `expired` + alerta, sem estorno automático. Estorno/contestação
+  enquanto `payment_confirming`: a reserva não é cancelada sozinha (mesma regra da confirmada), a equipe recebe alerta específico e decide.
+  A cobrança no módulo continua `approved` (o módulo funde os dois avisos); o produto acompanha a compensação pelo tipo do aviso guardado.
+  Detalhes: `docs/pagamentos-asaas-webhook.md`.
+  **Operação (2026-12-03, alinhado com o dono): `payment_confirming` é pago e vivo, vale como `confirmed` para a operação.** Uma constante só,
+  `LIVE_RESERVATION_STATUSES` (`reservation.types.ts`), serve a lembrete e pedido de avaliação por e-mail, resumo diário de chegadas e saídas,
+  valor estimado do painel, elegibilidade de pedido (hóspede hospedado), plantão do robô, "minha reserva" no WhatsApp (direções, acompanhantes),
+  acompanhantes e remarcação pelo hóspede, busca/ficha de clientes, pedido de estadia no site e fichas técnicas. Ficam de fora, de propósito:
+  o e-mail e o template WhatsApp "reserva confirmada" (dizem "confirmada"; o hóspede de `payment_confirming` recebe o e-mail próprio de
+  "pagamento aprovado, aguardando compensação"), a transição `confirmed` em si, a resposta sugerida do painel (`REPLY_STATUS`) e os dados demo.
+  O PAYMENT_RECEIVED fora de ordem confirma de `awaiting_payment`/`payment_confirming`/`expired`; o gancho do CONFIRMED que chega depois de um
+  RECEIVED verificado da mesma cobrança confirma em vez de estacionar. Dinheiro compensado numa reserva encerrada (cancelada, recusada, pedido)
+  avisa a equipe ("avaliar estorno"), nunca "já confirmada".
 - `channel` ganha `ota` e a reserva ganha `external_source`/`external_reference` (único por tenant) para os portais.
 
 ### D2 — Pagamento: Asaas no SDK, cobrança da reserva no produto
@@ -46,6 +65,30 @@ das cobranças (`paid_cents`, `balance_due_cents` derivados), para não multipli
   fail-closed, idempotente pelo id do evento; grava e responde 200, processamento na fila.
 - Credencial é da empresa (`secret-envelope`, como os tokens de WhatsApp): o dinheiro cai na conta dela.
 - Balcão: só registro (débito, dinheiro, transferência com comprovante no bucket); Pix/cartão/boleto à mão → 400.
+
+**Decisão da T3.1 (2026-12-03, `code-standart.md` §2b): o produto NÃO cria `reservation_charges` nem `reservation_refunds`.**
+O `@adatechnology/payment-module` 0.4.1 (migration `0002_payment_charges`) já é dono de `payment.charges`,
+`payment.charge_refunds` e `payment.payment_webhook_events`, com o que a tabela acima descreve (purpose livre, kind
+`pix|payment_link|boleto`, balcão `debit|cash|transfer` com `recorded_by` e `receipt_object_key`, `idempotency_key` único por
+`tenant_key`, estorno proposta → aprovada → enviada com os dois atores). Duplicar seria código à mão no lugar do SDK e duas
+fontes de verdade para o dinheiro. Só o vínculo é do produto: `reference = reservation:<reservationId>` e
+`tenantKey = <tenantId>` (BOLA: toda leitura do módulo é por `tenantKey`, e a rota do produto confere antes que a reserva
+é da empresa do token). Mudanças que a T3.1 faz:
+- `runPaymentMigrations` entra em `migrate.ts` (schema `payment`, diário próprio `payment_migrations`).
+- Tabela do produto `company_payment_connections` (uma linha por empresa): chave de API e token do webhook do Asaas
+  **cifrados** com o `secret-envelope` (mesma chave/AAD por empresa e campo do certificado A1; segredo do §5 já permitido
+  como cifrado em `security.md`), ambiente derivado do prefixo da chave (`$aact_hmlg_` sandbox, `$aact_prod_` produção),
+  resultado do último teste (`last_tested_at`, `last_test_status`). A API só devolve metadado: nunca a chave nem parte dela.
+- Recurso **desligado por padrão**: sem linha em `company_payment_connections` nada muda (sem cobrança, sem webhook, sem
+  tela nova para o hóspede); a T3.2 só gera cobrança com conexão testada e `isPrepaidBookingEnabled` ligado.
+- `resolveProvider` do `createChargeModule` (a T3.2 cria o módulo) usa `PaymentConnectionService.loadProviderConfig`.
+- Tela: `ProviderConnectionForm` do `payments-ui` (SDK) na página Empresa, aba Pagamento, só para o dono.
+- Teste de credencial: o provedor 0.2.1 não tem `verifyCredentials`; o produto faz uma leitura sem efeito pelo próprio
+  SDK (`refundCharge` de um id inexistente começa por `GET /payments/:id/refunds`): 401/403 → chave recusada, 404 → chave
+  aceita. Pendência de SDK registrada em `tasks.md` (S3: `verifyCredentials`), sem HTTP à mão no produto.
+- Revisão de segurança da T3.1 (2026-12-03): o teste aceita uma chave candidata (`{ apiKey }`) que não é guardada; só "Salvar"
+  persiste. O limitador de 10 testes/min é **por processo** (memória): se a API passar de uma réplica, precisa de limite
+  global (Redis ou tabela) antes disso, senão o teto real vira 10 × réplicas.
 
 ### D3 — Timers da reserva: tabela `reservation_jobs`
 Um job por efeito (`expire_hold`, `charge_balance`, `remind_balance`, `post_sale:<marco>`, `issue_invoice`,
@@ -135,3 +178,17 @@ Já existe e só se usa: `web-chat-widget` (chat no site), `object-storage-provi
 
 Cerca de +45 h (contratos, READMEs, changesets e PRs) e uma fila de 13 PRs, um por vez, que dependem do seu ok.
 Ordem dos PRs pelo caminho crítico: S1 → S7 → S2+S3 → S4 → S5 → S6 → S12 → S9 → S8 → S10 → S11 → S13.
+
+## 5. Decisões de produto de 2026-12-02 (Anderson)
+
+Tomadas seguindo a prática das grandes plataformas (Booking, Airbnb, Decolar, gateways de pagamento):
+
+| # | Decisão | Onde entra |
+|---|---|---|
+| P1 | **Oferta automática entra na cotação.** O preço mostrado é o preço pago, com o desconto à vista ("de → por"); a pré-reserva grava qual oferta usou; somar com cupom digitado é regra de cada oferta. | Task nova antes da T3.2 |
+| P2 | **A forma de pagamento é escolhida por quem paga, no link do Asaas**, entre as formas que a regra permite (boleto só com entrada a N+ dias). Robô e site mandam o link; só o painel (balcão) tem seletor. | T3.2, T3.9 |
+| P3 | **Regra de feriado só aumenta o preço** (piso 0%). Desconto por data é oferta, não regra de feriado. | Ajuste do schema da T1.4 |
+| P4 | **Reserva confirmada tem preço congelado.** Mudar data, pacote ou grupo mostra o preço novo e a diferença e só grava com confirmação da equipe; a diferença vira cobrança complementar ou estorno. Antes de confirmar, recalcula livremente. | T3.4, T3.7 |
+| P5 | **A equipe converte um pedido de ORÇAMENTO (`requestType 'quote'`, pendente) em pré-reserva paga com o preço negociado digitado por ela** (`convertToHold` com `totalCents`). Quem converte está sobrepondo a regra de propósito: capacidade e noites mínimas do pedido podem ser violadas **quando há `totalCents` explícito**; a disponibilidade de data continua garantida pela constraint do banco. Preço de lista = `totalCents`, sem oferta nem cupom automáticos, condições de pagamento calculadas pelas regras da empresa. Botão no painel ("Gerar pré-reserva paga", valor obrigatório no campo de dinheiro da casa), só com `isPrepaidBookingEnabled`; trilha de auditoria com antes/depois e ator. | T1.11 |
+| P6 | **O aviso de WhatsApp "pré-reserva expirada" segue o idioma do contato**, mesma origem do e-mail (`locale` da reserva; português se desconhecido): pt-BR, en, es, zh-CN, no texto editável e no modelo da Meta. | T1.12 |
+| P7 | **O modelo da Meta `reserva_prereserva_expirada` é submetido pelo dono.** O repositório traz o guia (`docs/whatsapp/templates/reserva_prereserva_expirada.md`: categoria, idiomas, variáveis, exemplos fictícios, passo a passo); o sistema não chama a API da Meta. | T1.13 |

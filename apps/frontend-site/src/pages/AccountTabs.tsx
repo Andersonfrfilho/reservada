@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import type { GuestMe, PhoneVerificationStart } from '../api/types';
 import { ChangeEmailSection } from '../components/account/ChangeEmailSection';
@@ -10,13 +11,18 @@ import { ProfileNameSection } from '../components/account/ProfileNameSection';
 import { t } from '../i18n/messages';
 import { DeletionRequestCard } from '../legal/DeletionRequestCard';
 import { AccountBookings } from '../showcase/components/AccountBookings';
+import { checkCommunityEligibility } from '../news/communityApi';
 import { Icon } from '../showcase/components/Icon';
 
-const TABS = [
+const BASE_TABS = [
   { id: 'bookings', labelKey: 'account.tabs.bookings', icon: 'calendar' },
   { id: 'profile', labelKey: 'account.tabs.profile', icon: 'user' },
 ] as const;
-type TabId = (typeof TABS)[number]['id'];
+const STORIES_TAB = { id: 'stories', labelKey: 'account.tabs.stories', icon: 'edit' } as const;
+const STORIES_QUERY_VALUE = 'historias';
+type TabId = (typeof BASE_TABS)[number]['id'] | typeof STORIES_TAB.id;
+
+const CommunityStoriesTab = lazy(() => import('../news/CommunityStoriesTab').then((module) => ({ default: module.CommunityStoriesTab })));
 
 function ProfilePanel({ guest, onVerificationStarted }: { readonly guest: GuestMe; readonly onVerificationStarted: (verification: PhoneVerificationStart) => void }): ReactNode {
   return (
@@ -37,12 +43,26 @@ function ProfilePanel({ guest, onVerificationStarted }: { readonly guest: GuestM
 
 // Prototype tablist (arrow keys move between tabs). Lembretes and Conversas need services Pacote A does not have.
 export function AccountTabs({ guest, onVerificationStarted }: { readonly guest: GuestMe; readonly onVerificationStarted: (verification: PhoneVerificationStart) => void }): ReactNode {
+  const [searchParams] = useSearchParams();
   const [selected, setSelected] = useState<TabId>('bookings');
+  const [isEligibleToWrite, setIsEligibleToWrite] = useState(false);
+  const wantsStories = searchParams.get('aba') === STORIES_QUERY_VALUE;
+  const tabs = isEligibleToWrite ? [...BASE_TABS, STORIES_TAB] : BASE_TABS;
+
+  useEffect(() => {
+    let isCurrent = true;
+    checkCommunityEligibility().then((isEligible) => {
+      if (!isCurrent) return;
+      setIsEligibleToWrite(isEligible);
+      if (isEligible && wantsStories) setSelected('stories');
+    }).catch(() => undefined);
+    return () => { isCurrent = false; };
+  }, [wantsStories]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number): void {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (step === 0) return;
-    const next = TABS[(index + step + TABS.length) % TABS.length];
+    const next = tabs[(index + step + tabs.length) % tabs.length];
     if (next === undefined) return;
     setSelected(next.id);
     document.getElementById(`tab-${next.id}`)?.focus();
@@ -51,7 +71,7 @@ export function AccountTabs({ guest, onVerificationStarted }: { readonly guest: 
   return (
     <>
       <div className="tabs" role="tablist" aria-label={t('account.tabs.label')}>
-        {TABS.map((tab, index) => (
+        {tabs.map((tab, index) => (
           <button
             key={tab.id} type="button" role="tab" id={`tab-${tab.id}`} aria-controls={`panel-${tab.id}`}
             aria-selected={selected === tab.id} tabIndex={selected === tab.id ? 0 : -1}
@@ -62,7 +82,9 @@ export function AccountTabs({ guest, onVerificationStarted }: { readonly guest: 
         ))}
       </div>
       <div key={selected} role="tabpanel" id={`panel-${selected}`} aria-labelledby={`tab-${selected}`} className="tab-panel">
-        {selected === 'bookings' ? <AccountBookings /> : <ProfilePanel guest={guest} onVerificationStarted={onVerificationStarted} />}
+        {selected === 'bookings' && <AccountBookings />}
+        {selected === 'profile' && <ProfilePanel guest={guest} onVerificationStarted={onVerificationStarted} />}
+        {selected === 'stories' && <Suspense fallback={<p className="empty-note" role="status">{t('account.tabs.storiesLoading')}</p>}><CommunityStoriesTab fullName={guest.name} /></Suspense>}
       </div>
     </>
   );

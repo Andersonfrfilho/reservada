@@ -6,8 +6,8 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4120';
-const OWNER_EMAIL = process.env.OWNER_EMAIL ?? 'dono@exemplo.local';
-const OWNER_PASSWORD = process.env.OWNER_PASSWORD ?? 'exemplo-dev-2026';
+const OWNER_EMAIL = process.env.OWNER_EMAIL ?? 'dono@reservada.local';
+const OWNER_PASSWORD = process.env.OWNER_PASSWORD ?? 'reservada-dev-2026';
 const SETTLE_MS = 2500;
 const MINIMUM_TRANSCRIPT_PX = 140;
 // On a notebook the messages are the point of the screen: at least this share of the window height.

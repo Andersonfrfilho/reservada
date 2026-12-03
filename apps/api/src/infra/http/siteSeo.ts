@@ -1,11 +1,13 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { buildExcerpt, buildPostRef, type PublicPost } from '@adatechnology/content-contracts';
+
 import { joinList, seoText } from '@/shared/i18n/siteSeoText';
 import type { SiteLocale } from '@/shared/i18n/siteLocales';
 
 import type { SiteBootstrap } from './siteBootstrap';
 import { collectSiteOffers, hasRestaurant, placeLabel, RESTAURANT_OFFER_ID, toAbsoluteUrl, type SiteOffer } from './siteSeoOffers';
 
-export type SitePageKind = 'landing' | 'products' | 'detail' | 'about' | 'news' | 'other';
+export type SitePageKind = 'landing' | 'products' | 'detail' | 'about' | 'news' | 'article' | 'other';
 
 // What a public page says about itself in <head> and in the prerendered body.
 export type SitePage = {
@@ -18,6 +20,8 @@ export type SitePage = {
   readonly heading: string;
   readonly offers: readonly SiteOffer[];
   readonly offer: SiteOffer | undefined;
+  // Set only on a published news post: the head then says `og:type=article` with its publication time.
+  readonly article?: { readonly publishedTime: string };
 };
 
 export type SitePageQuery = { readonly id?: string | undefined; readonly tipo?: string | undefined };
@@ -124,6 +128,14 @@ function newsPage(context: Context): SitePage {
   return { kind: 'news', title, description, imageUrl: context.image, canonicalPath: '/novidades', heading: title, offers: [], offer: undefined };
 }
 
+function postPage(context: Context, post: PublicPost): SitePage {
+  const description = post.seoDescription ?? post.excerpt ?? buildExcerpt(post.body);
+  return {
+    kind: 'article', title: post.seoTitle ?? `${post.title} — ${context.name}`, description, imageUrl: post.coverImageUrl ?? context.image,
+    canonicalPath: `/novidades/${buildPostRef(post)}`, heading: post.title, offers: [], offer: undefined, article: { publishedTime: post.publishedAt },
+  };
+}
+
 // Pages this module does not describe (legal, menu, links, account, posts) keep the company's generic head.
 function genericPage(context: Context, pagePath: string): SitePage {
   const { site } = context.bootstrap;
@@ -131,8 +143,8 @@ function genericPage(context: Context, pagePath: string): SitePage {
   return { kind: 'other', title, description: site.tagline, imageUrl: context.image, canonicalPath: pagePath, heading: context.name, offers: [], offer: undefined };
 }
 
-export function resolveSitePage(params: { readonly bootstrap: SiteBootstrap; readonly locale: SiteLocale; readonly pagePath: string; readonly query: SitePageQuery }): SitePage {
-  const { bootstrap, locale, pagePath, query } = params;
+export function resolveSitePage(params: { readonly bootstrap: SiteBootstrap; readonly locale: SiteLocale; readonly pagePath: string; readonly query: SitePageQuery; readonly post?: PublicPost | undefined }): SitePage {
+  const { bootstrap, locale, pagePath, query, post } = params;
   const { site, config } = bootstrap;
   const [heroPhoto] = site.photos['hero'] ?? [];
   const context: Context = {
@@ -147,7 +159,7 @@ export function resolveSitePage(params: { readonly bootstrap: SiteBootstrap; rea
       case '/detalhe': return detailPage(context, query.id);
       case '/nossa-historia': return aboutPage(context);
       case '/novidades': return newsPage(context);
-      default: return genericPage(context, pagePath);
+      default: return post === undefined ? genericPage(context, pagePath) : postPage(context, post);
     }
   })();
   return withImage({ ...page, description: truncateDescription(page.description) });

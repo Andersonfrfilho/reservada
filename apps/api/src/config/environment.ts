@@ -97,6 +97,9 @@ const environmentSchema = z
     if (value.NODE_ENV === 'production' && value.APP_ENV !== undefined && !PRODUCTION_RUNTIME_APP_ENVIRONMENTS.has(value.APP_ENV)) {
       context.addIssue({ code: 'custom', path: ['APP_ENV'], message: 'must be absent, "staging" or "production" when NODE_ENV=production' });
     }
+    if (resolveAppEnvironment(value) === 'production' && value.TRUSTED_PROXY_HEADER === TRUSTED_PROXY_HEADER.NONE) {
+      context.addIssue({ code: 'custom', path: ['TRUSTED_PROXY_HEADER'], message: 'required in production: without it every client shares the proxy IP and the rate limits collapse' });
+    }
     if (value.NODE_ENV !== 'test' && !value.GUEST_IDENTITY_PEPPER) {
       context.addIssue({ code: 'custom', path: ['GUEST_IDENTITY_PEPPER'], message: 'required outside test (keyed hash of the guest CPF)' });
     }

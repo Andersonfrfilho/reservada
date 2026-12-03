@@ -326,21 +326,23 @@ describe('coupon validation and booking', () => {
 });
 
 describe('one use of the coupon per person', () => {
-  const PERSON_MESSAGE = 'Este desconto já foi usado por você em outra reserva.';
   let personCounter = 0;
 
-  function bookAs(identity: { phone: string; email: string; cpf: number }, couponCode = 'BEMVINDO20') {
+  function bookAs(identity: { phone: string; email: string; cpf: number }, couponCode = 'BEMVINDO20', path = 'reservation-requests') {
     personCounter += 1;
     return context.request({
-      method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: `person-${personCounter}`,
+      method: 'POST', path: `/v1/public/${SLUG}/${path}`, ip: `person-${personCounter}`,
       body: { kind: 'event', packageId, guestName: 'Pessoa Teste', guestPhone: identity.phone, guestEmail: identity.email, guestCpf: buildValidCpf(identity.cpf), checkIn: EVENT_DAY, checkOut: null, guests: 10, notes: '', acceptsPrivacy: true, couponCode },
     });
   }
 
+  // The public site must not reveal that a contact already used a coupon: the reply is the one of an invalid coupon.
   async function refused(response: Awaited<ReturnType<typeof bookAs>>): Promise<void> {
-    expect(response.status).toBe(409);
-    expect(JSON.stringify(response.body)).toContain('COUPON_ALREADY_USED_BY_PERSON');
-    expect(JSON.stringify(response.body)).toContain(PERSON_MESSAGE);
+    const invalid = await bookEvent('NAOEXISTE');
+    expect(invalid.status).toBe(400);
+    expect(response.status).toBe(invalid.status);
+    expect(response.body).toEqual(invalid.body);
+    expect(JSON.stringify(response.body)).not.toContain('COUPON_ALREADY_USED_BY_PERSON');
   }
 
   test('the same phone (with or without the ninth digit), the same e-mail in another case and the same CPF on another phone are refused', async () => {
@@ -366,6 +368,21 @@ describe('one use of the coupon per person', () => {
     const [row] = await database.select().from(reservations).where(eq(reservations.code, dataOf<{ code: string }>(first.body).code));
     expect((await context.request({ method: 'POST', path: `/v1/reservations/${row?.id}/status`, token: ownerToken, body: { status: 'refused', note: '' } })).status).toBe(200);
     expect((await bookAs(identity)).status).toBe(201);
+  });
+
+  test('a request without a price has no use to refuse, so a contact who already used the coupon gets the same answer as a new one', async () => {
+    await saveCampaign();
+    const used = await bookAs({ phone: '(11) 98888-7030', email: 'usou@exemplo.test', cpf: 7030 });
+    expect(used.status).toBe(201);
+    const repeated = await bookAs({ phone: '(11) 97777-7031', email: 'repetido@exemplo.test', cpf: 7030 }, 'BEMVINDO20', 'quote-requests');
+    const fresh = await bookAs({ phone: '(11) 97777-7032', email: 'novo@exemplo.test', cpf: 7032 }, 'BEMVINDO20', 'quote-requests');
+    expect(repeated.status).toBe(fresh.status);
+    // Only the generated reservation code may differ between the two replies.
+    const withoutCode = (body: Record<string, unknown>) => ({ ...dataOf<Record<string, unknown>>(body), code: null });
+    expect(withoutCode(repeated.body)).toEqual(withoutCode(fresh.body));
+    const [row] = await database.select().from(reservations).where(eq(reservations.code, dataOf<{ code: string }>(repeated.body).code));
+    expect(row).toMatchObject({ couponCode: 'BEMVINDO20', estimatedPriceCents: null, discountedPriceCents: null });
+    await saveCampaign();
   });
 
   test('an automatic offer is simply not applied to someone who already used it', async () => {

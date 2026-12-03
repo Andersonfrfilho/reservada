@@ -14,7 +14,7 @@ import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
 import type { PreparedCompanion } from './reservationCompanion.rules';
 import type { SiteLocale } from '@/shared/i18n/siteLocales';
 
-import type { ReservationView } from './reservation.types';
+import { LIVE_RESERVATION_STATUSES, type ReservationView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
 import { assertTableSlot } from './tableBookingHours';
 
@@ -101,7 +101,7 @@ export class SiteBookingsService {
   async createStayOrder(params: StayOrderParams): Promise<SiteBookingCreated> {
     const { tenant, order } = params;
     const stay = (await this.reservationsService.listForGuest({ tenantId: tenant.id, guestAccountId: params.guestAccountId }))
-      .find((row) => row.code === order.reservationCode && row.kind === 'lodging' && (row.status === 'pending' || row.status === 'confirmed'));
+      .find((row) => row.code === order.reservationCode && row.kind === 'lodging' && (row.status === 'pending' || LIVE_RESERVATION_STATUSES.some((status) => status === row.status)));
     if (!stay) throw new NotFoundError('Reserva');
     if (order.date < stay.checkIn || order.date > (stay.checkOut ?? stay.checkIn)) throw new ValidationError('Escolha um dia da sua estadia', { field: 'date' });
     assertTableSlot({ tenant, date: order.date, time: order.time });

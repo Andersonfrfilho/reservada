@@ -159,11 +159,19 @@ function pillFor(params: { readonly templateKey: string; readonly values: Readon
     case MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED:
     case MAIL_TEMPLATE_KEY.GUEST_REMINDER:
       return { label: label ?? texts.pills.confirmed, tone: 'success' };
+    case MAIL_TEMPLATE_KEY.GUEST_PAYMENT_CONFIRMING:
+      return { label: label ?? texts.pills.confirming, tone: 'info' };
     case MAIL_TEMPLATE_KEY.GUEST_RESERVATION_RESCHEDULED:
     case MAIL_TEMPLATE_KEY.STAFF_GUEST_RESCHEDULED:
       return { label: label ?? texts.pills.changed, tone: 'info' };
     case MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED:
       return { label: label ?? texts.pills.cancelled, tone: 'danger' };
+    case MAIL_TEMPLATE_KEY.GUEST_HOLD_EXPIRED:
+      return { label: label ?? texts.pills.expired, tone: 'danger' };
+    case MAIL_TEMPLATE_KEY.GUEST_PAYMENT_REFUNDED:
+      return { label: label ?? texts.pills.refunded, tone: 'warning' };
+    case MAIL_TEMPLATE_KEY.GUEST_BALANCE_DUE:
+      return { label: label ?? texts.pills.balanceDue, tone: 'warning' };
     default:
       return undefined;
   }

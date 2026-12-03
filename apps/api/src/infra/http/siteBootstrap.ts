@@ -54,12 +54,13 @@ export function withSiteBootstrap(params: { readonly html: string; readonly boot
   const pageUrl = page === undefined ? undefined : toAbsoluteUrl({ url: buildLocalePath({ basePath: config.basePath, locale, path: page.canonicalPath }), publicBaseUrl: config.publicBaseUrl });
   const jsonLd = params.isLanding ? buildSiteJsonLd({ bootstrap, locale }) : '';
   const tags = [
-    '<meta property="og:type" content="website" />',
+    `<meta property="og:type" content="${page?.article === undefined ? 'website' : 'article'}" />`,
     `<meta property="og:site_name" content="${escapeHtml(site.name)}" />`,
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     ...(pageUrl === undefined ? [] : [`<meta property="og:url" content="${escapeHtml(pageUrl)}" />`]),
     ...(imageUrl === undefined ? [] : [`<meta property="og:image" content="${escapeHtml(imageUrl)}" />`]),
+    ...(page?.article === undefined ? [] : [`<meta property="article:published_time" content="${escapeHtml(page.article.publishedTime)}" />`]),
     '<meta name="twitter:card" content="summary_large_image" />',
     ...(heroPhoto !== undefined && params.isLanding ? [`<link rel="preload" as="image" href="${escapeHtml(heroPhoto)}" fetchpriority="high" />`] : []),
     ...(jsonLd === '' ? [] : [jsonLd]),

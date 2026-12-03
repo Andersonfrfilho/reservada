@@ -1,0 +1,45 @@
+{
+  "label": "预订进度",
+  "stepOf": "第 {current} 步，共 {total} 步：{label}",
+  "ended": "已结束：{label}",
+  "state": {
+    "done": "已完成",
+    "current": "当前步骤",
+    "upcoming": "下一步"
+  },
+  "step": {
+    "request": "申请",
+    "held": "预订保留",
+    "payment": "付款",
+    "clearing": "确认中",
+    "confirmed": "已确认",
+    "expired": "已过期",
+    "cancelled": "已取消",
+    "refused": "已拒绝",
+    "refunded": "付款已退回"
+  },
+  "hint": {
+    "request": "我们已收到您的申请。团队会通过 WhatsApp 确认，预订随后变为“已确认”。",
+    "held": "您的日期会保留到支付定金的截止时间。",
+    "payment": "请支付定金以锁定预订。付款一经批准，我们就进入确认环节。",
+    "clearing": "付款已获批准，正在等待到账。日期继续为您保留，您无需任何操作。",
+    "confirmed": "一切就绪：您的预订已确定。",
+    "expired": "付款期限已过，日期已释放。如需再次预订，请重新提交申请或联系团队。",
+    "cancelled": "预订已取消。如果是误操作，请通过 WhatsApp 联系团队。",
+    "refused": "团队无法受理此申请。请联系团队，看看其他日期或方案。",
+    "refunded": "付款已被退还或提出争议，预订不会自动继续。团队会与您联系；您也可以通过 WhatsApp 联系团队。"
+  },
+  "method": {
+    "payment": {
+      "pix": "Pix：银行通知后立即确认。",
+      "card": "银行卡：批准后，款项等待发卡机构放款。",
+      "boleto": "Boleto：付款后需 1 至 3 个工作日到账。"
+    },
+    "clearing": {
+      "pix": "Pix：收到款项后通常立即确认。",
+      "card": "银行卡：等待发卡机构放款。",
+      "boleto": "Boleto：到账需 1 至 3 个工作日。"
+    }
+  },
+  "deadline": "付款截止：{deadline}。"
+}

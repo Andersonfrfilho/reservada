@@ -26,7 +26,7 @@
 .showcase .page-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface, #fff); color: var(--teal-deep); font: inherit; font-weight: 600; cursor: pointer; }
 .showcase .page-button:hover:not(:disabled) { background: var(--teal-tint); }
 .showcase .page-button[aria-current="page"] { background: var(--teal-dark); border-color: var(--teal-dark); color: var(--on-primary, #fff); }
-.showcase .page-button:disabled { opacity: 0.4; cursor: not-allowed; }
+.showcase .page-button:disabled { border-color: var(--disabled-line); background: var(--disabled-bg); color: var(--disabled-fg); cursor: not-allowed; }
 .showcase .page-status { display: none; font-weight: 600; color: var(--ink-soft); }
 
 @media (max-width: 600px) {

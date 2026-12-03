@@ -14,24 +14,24 @@ import { createStaticHandler } from '@/infra/http/staticFiles';
 import { toPublicCompanyContact } from '@/modules/company/publicCompanyContact';
 
 const INDEX = '<!doctype html><html lang="pt-BR"><head><meta name="description" content="Produto" /><title>Reservada</title><link rel="icon" href="/favicon.svg" /></head><body><div id="root"></div></body></html>';
-const HERO = '/v1/public/pousada-exemplo/media/hero-1';
+const HERO = '/v1/public/reservada/media/hero-1';
 
 type BootstrapOptions = { readonly withCompany?: boolean; readonly withLodging?: boolean; readonly withMenu?: boolean; readonly name?: string };
 
 function bootstrapOf(options: BootstrapOptions = {}): SiteBootstrap {
   const { withCompany = true, withLodging = true, withMenu = true, name = 'Pousada Exemplo' } = options;
   return {
-    config: { tenantSlug: 'pousada-exemplo', environment: 'production', basePath: '/', publicBaseUrl: 'https://pousada.example' },
+    config: { tenantSlug: 'reservada', environment: 'production', basePath: '/', publicBaseUrl: 'https://pousada.example' },
     site: {
-      name, tagline: 'Descanso na praia', cityLabel: 'Cidade Exemplo', regionLabel: 'EX', brand: { faviconUrl: null, logoUrl: '/v1/public/pousada-exemplo/media/logo' },
-      photos: { hero: [HERO], gallery: ['/v1/public/pousada-exemplo/media/g1'] }, about: { isEnabled: true, title: 'Nossa casa', summary: 'Uma casa de campo.', body: 'Primeiro parágrafo.\n\nSegundo <b>parágrafo</b>.' },
+      name, tagline: 'Descanso na praia', cityLabel: 'Cidade Exemplo', regionLabel: 'EX', brand: { faviconUrl: null, logoUrl: '/v1/public/reservada/media/logo' },
+      photos: { hero: [HERO], gallery: ['/v1/public/reservada/media/g1'] }, about: { isEnabled: true, title: 'Nossa casa', summary: 'Uma casa de campo.', body: 'Primeiro parágrafo.\n\nSegundo <b>parágrafo</b>.' },
       restaurant: { title: withMenu ? 'Café da Casa' : '', summary: withMenu ? 'Cozinha caseira.' : '' }, news: { hasPosts: true },
       socialLinks: { instagram: 'https://instagram.com/exemplo', whatsapp: '5500900000001' }, location: { latitude: -1.5, longitude: -2.5, routeUrl: null },
       businessHours: [{ weekday: 1, opensAt: '08:00', closesAt: '18:00' }], packages: { lodging: [], event: [] },
     },
     showcase: {
       packages: withLodging ? [
-        { id: 'pkg-1', category: 'lodging', name: 'Suíte 101', description: 'Suíte com varanda e vista para o jardim.', priceCents: 30000, includes: 'Café', capacity: '2 pessoas', photoUrl: '/v1/public/pousada-exemplo/media/p1', details: undefined },
+        { id: 'pkg-1', category: 'lodging', name: 'Suíte 101', description: 'Suíte com varanda e vista para o jardim.', priceCents: 30000, includes: 'Café', capacity: '2 pessoas', photoUrl: '/v1/public/reservada/media/p1', details: undefined },
         { id: 'pkg-2', category: 'event', name: 'Festa <Grande>', description: '', priceCents: 90000, includes: '', capacity: '50 pessoas', photoUrl: null, details: undefined },
       ] : [],
       addons: [], menu: { sections: withMenu ? [{ name: 'Pratos', items: [{ id: 'm1', name: 'Café', priceCents: 1500 }] }] : [] },
@@ -62,7 +62,7 @@ describe('page head resolver', () => {
     const detail = resolveSitePage({ bootstrap: bootstrapOf(), locale: 'zh-CN', pagePath: '/detalhe', query: { id: 'pkg-1' } });
     expect(detail.title).toBe('Suíte 101 — Pousada Exemplo');
     expect(detail.description).toBe('Suíte com varanda e vista para o jardim.');
-    expect(detail.imageUrl).toBe('https://pousada.example/v1/public/pousada-exemplo/media/p1');
+    expect(detail.imageUrl).toBe('https://pousada.example/v1/public/reservada/media/p1');
     expect(detail.canonicalPath).toBe('/detalhe?id=pkg-1');
     const unknown = resolveSitePage({ bootstrap: bootstrapOf(), locale: 'pt-BR', pagePath: '/detalhe', query: { id: 'nope' } });
     expect(unknown.canonicalPath).toBe('/detalhe');
@@ -167,7 +167,7 @@ describe('served page', () => {
 describe('sitemap', () => {
   test('lists every offer detail page in each language', async () => {
     const handler = createSitemapHandler({
-      content: { useCases: {} } as never, tenantsService: { findBySlugOrUndefined: async () => ({ id: 'tenant-1' }) } as never, defaultTenantSlug: 'pousada-exemplo',
+      content: { useCases: {} } as never, tenantsService: { findBySlugOrUndefined: async () => ({ id: 'tenant-1' }) } as never, defaultTenantSlug: 'reservada',
       publicBaseUrl: 'https://pousada.example', siteBasePath: '/', isIndexable: true, listOfferIds: async () => ['pkg-1'],
     });
     const xml = (await (await handler(new Request('http://localhost/sitemap.xml')))?.text()) ?? '';

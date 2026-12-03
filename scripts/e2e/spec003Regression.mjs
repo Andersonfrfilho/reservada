@@ -2,7 +2,7 @@
 // E2E da T4.1 (spec 003): simulador -> pré-reserva -> painel -> área do hóspede. Roda contra uma API já no ar.
 //   make build && (API em BASE_URL) && node scripts/e2e/spec003Regression.mjs
 // Env: BASE_URL (http://localhost:4120), PLAYWRIGHT_DIR (pasta com node_modules/playwright), SHOTS_DIR (docs/shots-003),
-//      OWNER_EMAIL, OWNER_PASSWORD, E2E_LODGING_PACKAGE, E2E_LODGING_PRICE (padrão: Pousada Exemplo). Verifica por texto/DOM/console/rede; screenshot só como prova final de 3 telas.
+//      OWNER_EMAIL, OWNER_PASSWORD, E2E_LODGING_PACKAGE, E2E_LODGING_PRICE (padrão: Reservada). Verifica por texto/DOM/console/rede; screenshot só como prova final de 3 telas.
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -18,8 +18,8 @@ import { checkLandingLayout, checkSingleWhatsAppButton } from './layoutChecks.mj
 
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4120';
 const SHOTS_DIR = process.env.SHOTS_DIR ?? 'docs/shots-003';
-const OWNER_EMAIL = process.env.OWNER_EMAIL ?? 'dono@exemplo.local';
-const OWNER_PASSWORD = process.env.OWNER_PASSWORD ?? 'exemplo-dev-2026';
+const OWNER_EMAIL = process.env.OWNER_EMAIL ?? 'dono@reservada.local';
+const OWNER_PASSWORD = process.env.OWNER_PASSWORD ?? 'reservada-dev-2026';
 const LODGING_PACKAGE = process.env.E2E_LODGING_PACKAGE ?? 'Quarto Duplo';
 const LODGING_PRICE = process.env.E2E_LODGING_PRICE ?? 'R$ 220,00';
 const KNOWN_UNAUTHORIZED = ['/auth/refresh', '/guests/me'];

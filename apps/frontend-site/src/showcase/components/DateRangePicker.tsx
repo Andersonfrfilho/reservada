@@ -179,7 +179,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
   return (
     <div className="field" id={`${id}Field`} ref={rootRef} onKeyDown={handleRootKeyDown}>
       <span className="field-label" id={`${id}Label`}><Icon name="calendar" />{label}</span>
-      <button type="button" className="field-trigger" id={id} ref={triggerRef} data-trigger aria-haspopup="dialog" aria-expanded={popover.isOpen}
+      <button type="button" className="field-trigger" id={id} ref={triggerRef} data-trigger aria-haspopup="dialog" aria-expanded={popover.isOpen} title={value === '' ? undefined : value}
         aria-labelledby={`${id}Label ${id}Value`} onClick={handleToggle}>
         <Icon name="calendar" />
         <span className={value === '' ? 'field-value is-placeholder' : 'field-value'} id={`${id}Value`}>{value === '' ? isSingleDate ? t('booking.dates.chooseDate') : t('booking.dates.chooseDates') : value}</span>

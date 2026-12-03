@@ -1,0 +1,77 @@
+[
+  {
+    "slug": "inauguracao-da-nova-area-de-lazer",
+    "title": "Inauguramos a nova área de lazer",
+    "excerpt": "Piscina renovada, deck com espreguiçadeiras e um cantinho de redes à sombra: a nova área de lazer já está aberta aos hóspedes.",
+    "body": "Foram semanas de obra, mas valeu a espera: **a nova área de lazer da Reservada está aberta!**\n\nO que você encontra por lá:\n\n- piscina renovada, com raso para as crianças\n- deck de madeira com espreguiçadeiras\n- cantinho de redes à sombra das árvores\n- chuveirão e vestiários novos\n\nO espaço funciona todos os dias, das 8h às 20h, e é exclusivo para hóspedes. Aproveite o fim de tarde por lá, com um suco gelado do nosso café.\n\nQuer conhecer? [Veja os quartos disponíveis](/#disponibilidade) e venha nos visitar.",
+    "tags": [
+      "Novidades",
+      "Pousada"
+    ],
+    "coverFile": "photos/gallery-1.png",
+    "coverAlt": "Área de lazer da pousada com deck e piscina",
+    "publishedAt": "2026-11-20T12:00:00-03:00",
+    "authorName": "Equipe da Reservada",
+    "status": "published"
+  },
+  {
+    "slug": "cardapio-especial-de-fim-de-semana",
+    "title": "Cardápio especial de fim de semana no nosso café",
+    "excerpt": "Sábados e domingos têm brunch caprichado, com pães quentinhos, ovos mexidos cremosos e uma mesa de doces caseiros.",
+    "body": "A partir deste mês, o **Café da Reservada** serve um brunch especial aos sábados e domingos, das 9h às 13h.\n\n### O que vem na mesa\n\n- pães artesanais e pão de queijo saindo do forno\n- ovos mexidos, frios e frutas da estação\n- bolos e doces caseiros\n- café de torra local, sucos naturais e chá\n\nHá opções sem lactose e vegetarianas. O brunch é aberto também a quem não está hospedado; para grupos acima de seis pessoas, avise com antecedência pelo WhatsApp.",
+    "tags": [
+      "Cardápio",
+      "Café"
+    ],
+    "coverFile": "photos/gallery-2.png",
+    "coverAlt": "Mesa de café da manhã com pães e frutas",
+    "publishedAt": "2026-11-15T10:00:00-03:00",
+    "authorName": "Equipe da Reservada",
+    "status": "published"
+  },
+  {
+    "slug": "musica-ao-vivo-no-sabado",
+    "title": "Música ao vivo no sábado à tarde",
+    "excerpt": "Todo sábado, das 16h às 19h, um violão e boas canções no salão do café. Entrada livre e lanche à vontade para escolher.",
+    "body": "Sábado pede música. Por isso, a partir deste mês teremos **música ao vivo no salão do café**, das 16h às 19h, com artistas da região.\n\n- entrada livre, sem couvert\n- repertório leve, para conversar e relaxar\n- mesas na calçada para quem prefere a brisa\n\nAproveite para pedir um lanche da tarde ou uma porção para dividir. Hóspedes e visitantes são muito bem-vindos.\n\nA programação pode mudar em caso de chuva forte; avisamos no WhatsApp da pousada.",
+    "tags": [
+      "Música",
+      "Eventos"
+    ],
+    "coverFile": "photos/gallery-3.png",
+    "coverAlt": "Salão do café preparado para a música ao vivo",
+    "publishedAt": "2026-11-08T09:00:00-03:00",
+    "authorName": "Equipe da Reservada",
+    "status": "published"
+  },
+  {
+    "slug": "datas-para-eventos-de-fim-de-ano",
+    "title": "Datas abertas para eventos de fim de ano",
+    "excerpt": "Confraternizações, encontros de família e pequenas celebrações: confira as datas ainda livres no nosso salão.",
+    "body": "O fim de ano chegou e o salão da Reservada já recebe pedidos de reserva para **confraternizações e encontros de família**.\n\n### Como funciona\n\n- salão para até 60 pessoas, com cozinha de apoio\n- cardápio sob medida, do café da manhã ao jantar\n- possibilidade de hospedar os convidados em pacotes especiais\n\nAs datas mais procuradas costumam esgotar cedo. Fale com a equipe pelo WhatsApp para consultar a agenda e receber uma proposta. A reserva só é confirmada pela equipe.",
+    "tags": [
+      "Eventos",
+      "Salão"
+    ],
+    "coverFile": "photos/gallery-4.png",
+    "coverAlt": "Salão de eventos montado para uma confraternização",
+    "publishedAt": "2026-11-03T09:00:00-03:00",
+    "authorName": "Equipe da Reservada",
+    "status": "published"
+  },
+  {
+    "slug": "dica-de-passeio-trilha-do-mirante",
+    "title": "Dica de passeio: trilha do mirante ao nascer do sol",
+    "excerpt": "Uma caminhada leve de 40 minutos que termina com vista aberta para o mar. Veja como se preparar e o que levar.",
+    "body": "Quem se hospeda com a gente costuma perguntar por um passeio simples e bonito. Nossa dica é a **trilha do mirante**, na região da pousada.\n\n### Antes de sair\n\n- saia cedo: o nascer do sol é o melhor horário\n- use tênis e leve água e protetor solar\n- a trilha leva cerca de 40 minutos e é de nível fácil\n\nPeça o mapa impresso na recepção e combine o café da manhã para a volta: deixamos o pão de queijo quentinho esperando.",
+    "tags": [
+      "Passeios",
+      "Dicas"
+    ],
+    "coverFile": "photos/room-suite.png",
+    "coverAlt": "Vista da janela da suíte ao amanhecer",
+    "publishedAt": "2026-10-28T08:00:00-03:00",
+    "authorName": "Equipe da Reservada",
+    "status": "published"
+  }
+]

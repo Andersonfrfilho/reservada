@@ -25,6 +25,7 @@ import { MAIL_ASSET_KIND, buildMailAssetUrl } from './mailAssets';
 import { RESENT_FROM_FIELD } from './messageHistory.constant';
 import type { ResendOriginal } from './messageHistory.service';
 import { isDemoPhoneNumber } from './demoRecipients';
+import { isNotificationDedupeConflict } from './dedupeConflict';
 import { findMailAddress } from './mailAddress';
 import { buildMailContact, buildSystemHtmlVariables, safeBrandColor, type MailButton } from './mailLayout';
 import { createMailRecipientResolver } from './mailRecipients';
@@ -72,6 +73,13 @@ export type MailServiceDependencies = {
   readonly findLogoMime: (params: { readonly tenantId: string; readonly mediaId: string }) => Promise<string | undefined>;
 };
 
+export type GuestReservationMailParams = {
+  readonly tenantId: string; readonly reservationId: string; readonly templateKey: MailTemplateKey; readonly extra?: (locale: SiteLocale) => Record<string, string>; readonly dedupeSuffix: string;
+  readonly buttons?: 'location' | 'account' | 'review' | 'invite' | 'rebook';
+  // Sends only while the reservation is still in this status (a reopened hold must not get the "expired" notice).
+  readonly onlyIfStatus?: string;
+};
+
 export function describeReservationDates(row: { readonly checkIn: string; readonly checkOut: string | null; readonly reservedTime: string | null }, locale?: SiteLocale): string {
   if (row.reservedTime) return describeDayAtTime({ isoDate: row.checkIn, time: row.reservedTime, locale });
   return row.checkOut && row.checkOut !== row.checkIn ? describeDayRange({ from: row.checkIn, to: row.checkOut, locale }) : describeDay({ isoDate: row.checkIn, locale });
@@ -86,38 +94,47 @@ export class MailService {
     this.recipients = createMailRecipientResolver(dependencies.database);
   }
 
-  async sendGuestReservationMail(params: { readonly tenantId: string; readonly reservationId: string; readonly templateKey: MailTemplateKey; readonly extra?: (locale: SiteLocale) => Record<string, string>; readonly dedupeSuffix: string; readonly buttons?: 'location' | 'account' | 'review' | 'invite' }): Promise<void> {
-    await this.safely('guest reservation mail', async () => {
-      const [row] = await this.dependencies.database.select().from(reservations).where(and(eq(reservations.id, params.reservationId), eq(reservations.tenantId, params.tenantId)));
-      if (!row) throw new NotFoundError('Reserva');
-      if (!row.guestEmail || isDemoPhoneNumber(row.guestPhone)) return;
-      const tenant = await this.dependencies.tenants.findById(params.tenantId);
-      const locale = await this.localeOf({ tenantId: params.tenantId, recipientId: row.id });
-      const texts = mailTextsOf(locale);
-      const settings = tenant.siteSettings;
-      const buttons: MailButton[] = [];
-      if (params.buttons === 'location' && settings.location?.routeUrl) buttons.push({ label: 'Como chegar', url: settings.location.routeUrl });
-      if (params.buttons === 'review' && settings.reviewUrl) buttons.push({ label: 'Avaliar a estadia', url: settings.reviewUrl });
-      const invite = params.buttons === 'invite' ? await this.buildAccountButton({ tenantId: params.tenantId, email: row.guestEmail, phone: row.guestPhone, reservation: row }) : undefined;
-      buttons.push(invite?.button ?? { label: 'Ver minha conta', url: this.siteUrl(ACCOUNT_PAGE_PATH) });
-      const priceFromText = row.packageId && params.templateKey !== MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED
-        ? await this.dependencies.describePackagePrice?.({ tenantId: params.tenantId, packageId: row.packageId, locale }).catch(() => undefined) : undefined;
-      // The meals line is the company's own text (Robô → Textos), written in Portuguese: other languages leave it out until it has translations.
-      const mealsOfferText = params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED && row.kind === 'lodging' && locale === 'pt-BR'
-        ? await this.dependencies.describeMealsOffer?.({ tenantId: params.tenantId, menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) }).catch(() => undefined) : undefined;
-      const variables = {
-        ...(priceFromText ? { priceFromText } : {}), ...(mealsOfferText ? { mealsOfferText } : {}),
-        ...(invite ? { accountInviteText: describeAccountInvite({ kind: 'reservation', hasAccount: invite.hasAccount, isLinked: invite.isLinked, code: row.code, locale }) } : {}),
-        ...(params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) } : {}),
-        guestFirstName: row.guestName.trim().split(/\s+/)[0] ?? row.guestName, guestName: row.guestName, reservationCode: row.code,
-        reservationDates: describeReservationDates(row, locale), packageName: row.packageName ?? texts.reservationFallback, guestsCount: String(row.guests), ...params.extra?.(locale),
-      };
+  async sendGuestReservationMail(params: GuestReservationMailParams): Promise<void> {
+    await this.safely('guest reservation mail', () => this.sendGuestReservationMailOrThrow(params));
+  }
+
+  // For a caller that retries (a job): a mail that cannot be queued rejects instead of being logged; the dedupe key keeps the retry from sending twice, and losing a concurrent race on that key counts as queued.
+  async sendGuestReservationMailOrThrow(params: GuestReservationMailParams): Promise<void> {
+    const [row] = await this.dependencies.database.select().from(reservations).where(and(eq(reservations.id, params.reservationId), eq(reservations.tenantId, params.tenantId)));
+    if (!row) throw new NotFoundError('Reserva');
+    if (!row.guestEmail || isDemoPhoneNumber(row.guestPhone)) return;
+    if (params.onlyIfStatus && row.status !== params.onlyIfStatus) return;
+    const tenant = await this.dependencies.tenants.findById(params.tenantId);
+    const locale = await this.localeOf({ tenantId: params.tenantId, recipientId: row.id });
+    const texts = mailTextsOf(locale);
+    const settings = tenant.siteSettings;
+    const buttons: MailButton[] = [];
+    if (params.buttons === 'location' && settings.location?.routeUrl) buttons.push({ label: 'Como chegar', url: settings.location.routeUrl });
+    if (params.buttons === 'review' && settings.reviewUrl) buttons.push({ label: 'Avaliar a estadia', url: settings.reviewUrl });
+    const invite = params.buttons === 'invite' ? await this.buildAccountButton({ tenantId: params.tenantId, email: row.guestEmail, phone: row.guestPhone, reservation: row }) : undefined;
+    if (params.buttons === 'rebook') buttons.push({ label: 'Reservar novamente', url: this.siteUrl('/') });
+    else buttons.push(invite?.button ?? { label: 'Ver minha conta', url: this.siteUrl(ACCOUNT_PAGE_PATH) });
+    const priceFromText = row.packageId && params.templateKey !== MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED && params.templateKey !== MAIL_TEMPLATE_KEY.GUEST_HOLD_EXPIRED
+      ? await this.dependencies.describePackagePrice?.({ tenantId: params.tenantId, packageId: row.packageId, locale }).catch(() => undefined) : undefined;
+    // The meals line is the company's own text (Robô → Textos), written in Portuguese: other languages leave it out until it has translations.
+    const mealsOfferText = params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED && row.kind === 'lodging' && locale === 'pt-BR'
+      ? await this.dependencies.describeMealsOffer?.({ tenantId: params.tenantId, menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) }).catch(() => undefined) : undefined;
+    const variables = {
+      ...(priceFromText ? { priceFromText } : {}), ...(mealsOfferText ? { mealsOfferText } : {}),
+      ...(invite ? { accountInviteText: describeAccountInvite({ kind: 'reservation', hasAccount: invite.hasAccount, isLinked: invite.isLinked, code: row.code, locale }) } : {}),
+      ...(params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { menuUrl: this.siteUrl(MENU_PAGE_PATH), guestAreaUrl: this.siteUrl(ACCOUNT_PAGE_PATH) } : {}),
+      guestFirstName: row.guestName.trim().split(/\s+/)[0] ?? row.guestName, guestName: row.guestName, reservationCode: row.code,
+      reservationDates: describeReservationDates(row, locale), packageName: row.packageName ?? texts.reservationFallback, guestsCount: String(row.guests), ...params.extra?.(locale),
+    };
+    try {
       await this.send({
         tenantId: params.tenantId, recipientId: row.id, templateKey: params.templateKey, category: MAIL_CATEGORY.GUEST, variables, buttons, locale,
         dedupeKey: `mail:${params.templateKey}:${row.id}:${params.dedupeSuffix}`,
         ...(params.templateKey === MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED ? { withCalendarOfReservation: row.id } : {}),
       });
-    });
+    } catch (error: unknown) {
+      if (!isNotificationDedupeConflict(error)) throw error;
+    }
   }
 
   // The receipt of an advance order, to the e-mail the orderer gave (site table / stay orders and the robot), with the button to create or open the guest account.
@@ -189,6 +206,14 @@ export class MailService {
     await this.safely('account mail', () => this.send({
       tenantId: params.tenantId, recipientId: params.recipientId, templateKey: params.templateKey, category: MAIL_CATEGORY.ACCOUNT,
       variables: params.variables, buttons: [params.button], dedupeKey: params.dedupeKey,
+    }));
+  }
+
+  // Guest-facing notice tied to the guest account (not to a reservation); the address is resolved by the module at delivery.
+  async sendGuestAccountNotice(params: { readonly tenantId: string; readonly accountId: string; readonly templateKey: MailTemplateKey; readonly variables: Record<string, string>; readonly buttons: readonly MailButton[]; readonly dedupeKey: string }): Promise<void> {
+    await this.safely('guest account notice', () => this.send({
+      tenantId: params.tenantId, recipientId: params.accountId, templateKey: params.templateKey, category: MAIL_CATEGORY.GUEST,
+      variables: params.variables, buttons: params.buttons, dedupeKey: params.dedupeKey,
     }));
   }
 

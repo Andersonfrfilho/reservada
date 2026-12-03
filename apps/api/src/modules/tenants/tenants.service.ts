@@ -98,6 +98,8 @@ export class TenantsService {
     readonly actorId: string | undefined;
     readonly mutate: (current: SiteSettings, executor: DatabaseExecutor) => Promise<SiteSettings>;
     readonly auditAction?: AuditAction;
+    // Extra audit metadata (e.g. before and after) built from the stored and the new settings.
+    readonly describeChange?: (change: { readonly before: SiteSettings; readonly after: SiteSettings }) => Record<string, unknown>;
   }): Promise<SiteSettings> {
     return this.database.transaction(async (transaction) => {
       const [row] = await transaction.select({ siteSettings: tenants.siteSettings }).from(tenants).where(eq(tenants.id, params.tenantId)).for('update');
@@ -107,6 +109,7 @@ export class TenantsService {
       await recordAudit({
         executor: transaction, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: params.auditAction ?? AUDIT_ACTION.SITE_SETTINGS_CHANGED,
         ...(params.actorId ? {} : { actorKind: AUDIT_ACTOR.SYSTEM }),
+        ...(params.describeChange ? { metadata: params.describeChange({ before: row.siteSettings, after: settings }) } : {}),
       });
       return settings;
     });

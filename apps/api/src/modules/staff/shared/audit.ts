@@ -31,6 +31,14 @@ export const AUDIT_ACTION = {
   // Metadata never carries the welcome content (gender, birthday, occasion, what the guest loves).
   RESERVATION_WELCOME_CHANGED: 'reservation.welcome_changed',
   RESERVATION_RESCHEDULED_BY_GUEST: 'reservation.rescheduled_by_guest',
+  // From the provider's notice: the charge status before and after, the amount and the notice id, never the payer.
+  RESERVATION_PAYMENT_REVERSED: 'reservation.payment_reversed',
+  // The team cancelled an open charge of the reservation: charge id, status before and after, amount.
+  RESERVATION_CHARGE_CANCELLED: 'reservation.charge_cancelled',
+  // A refund step by a person (proposed, approved, sent, retried, reconciled): charge id and step, plus the amount on the proposal; the reason stays in the refund itself.
+  RESERVATION_REFUND_STEP: 'reservation.refund_step',
+  // Money taken at the front desk: charge id, method, amount and whether a receipt was attached (never the receipt itself).
+  RESERVATION_DESK_PAYMENT: 'reservation.desk_payment',
   // Metadata carries the code and the status change, never the guest's contact or message.
   VISIT_REQUEST_CREATED: 'visit_request.created',
   VISIT_REQUEST_STATUS_CHANGED: 'visit_request.status_changed',
@@ -48,9 +56,21 @@ export const AUDIT_ACTION = {
   COMPANY_PROFILE_CHANGED: 'company.profile_changed',
   COMPANY_THEME_CHANGED: 'company.theme_changed',
   COMPANY_RESERVATION_RULES_CHANGED: 'company.reservation_rules_changed',
+  COMPANY_BOOKING_RULES_CHANGED: 'company.booking_rules_changed',
+  COMPANY_HOLIDAY_CREATED: 'company.holiday_created',
+  COMPANY_HOLIDAY_REMOVED: 'company.holiday_removed',
+  COMPANY_HOLIDAY_SETTINGS_CHANGED: 'company.holiday_settings_changed',
   COMPANY_REVIEW_LINK_CHANGED: 'company.review_link_changed',
   COMPANY_CERTIFICATE_UPLOADED: 'company.certificate_uploaded',
   COMPANY_CERTIFICATE_REMOVED: 'company.certificate_removed',
+  // Metadata carries the provider, the environment and which secrets changed, never a key or token.
+  PAYMENT_CONNECTION_SAVED: 'payment_connection.saved',
+  PAYMENT_CONNECTION_REMOVED: 'payment_connection.removed',
+  PAYMENT_CONNECTION_TESTED: 'payment_connection.tested',
+  // The server made a new webhook token; metadata only says whether it replaced one, never the value.
+  // A person asked for a stuck payment notice to be processed again; metadata carries the state before and after, never the notice's content.
+  PAYMENT_WEBHOOK_EVENT_REPROCESSED: 'payment_webhook_event.reprocessed',
+  PAYMENT_WEBHOOK_TOKEN_GENERATED: 'payment_connection.webhook_token_generated',
   GUEST_PASSWORD_CHANGED: 'guest_account.password_changed',
   GUEST_EMAIL_CHANGED: 'guest_account.email_changed',
   GUEST_PHONE_CHANGED: 'guest_account.phone_changed',

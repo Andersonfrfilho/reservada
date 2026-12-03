@@ -16,6 +16,8 @@ const JSON_HEADERS = { 'content-type': 'application/json;charset=utf-8' };
 export function startFakeAsaas() {
   const requests: FakeAsaasRequest[] = [];
   const payments = new Map<string, StoredPayment>();
+  // Refunds per payment, as Asaas lists them (the idempotency key travels in `description`).
+  const refunds = new Map<string, { id: string; value: number; description: string; status: string }[]>();
   const links = new Map<string, StoredLink>();
   let customerCounter = 0;
   let mode: FakeAsaasMode = 'ok';
@@ -32,7 +34,11 @@ export function startFakeAsaas() {
       const query = Object.fromEntries(url.searchParams.entries());
       requests.push({ method: request.method, path: url.pathname, query, body });
       if (mode === 'down') return Response.json({ errors: [{ code: 'unavailable', description: 'indisponivel' }] }, { status: 503 });
-      if (url.pathname.endsWith('/refunds')) return new Response(null, { status: 404, headers: JSON_HEADERS });
+      const refundsOf = /^\/payments\/([^/]+)\/refunds$/.exec(url.pathname)?.[1];
+      // An unknown payment answers 404 (the connection test reads the refunds of a made-up id); a known one lists its refunds.
+      if (refundsOf !== undefined) return payments.has(refundsOf) ? Response.json({ data: refunds.get(refundsOf) ?? [] }) : new Response(null, { status: 404, headers: JSON_HEADERS });
+      const refundOf = request.method === 'POST' ? /^\/payments\/([^/]+)\/refund$/.exec(url.pathname)?.[1] : undefined;
+      if (refundOf !== undefined) return answerRefund({ paymentId: refundOf, body: body ?? {} });
       if (request.method === 'GET') return answerRead({ pathname: url.pathname, query });
       if (request.method === 'DELETE') return answerDelete(url.pathname);
       if (mode === 'rejects') return Response.json({ errors: [{ code: 'invalid_object', description: rejectDescription }] }, { status: 400 });
@@ -66,6 +72,16 @@ export function startFakeAsaas() {
     const id = pathname.split('/').at(-1) ?? '';
     deletedIds.push(id);
     return Response.json({ deleted: true, id });
+  }
+
+  function answerRefund(params: { readonly paymentId: string; readonly body: Record<string, unknown> }): Response {
+    const payment = payments.get(params.paymentId);
+    if (!payment) return new Response(null, { status: 404, headers: JSON_HEADERS });
+    const list = refunds.get(params.paymentId) ?? [];
+    const value = typeof params.body['value'] === 'number' ? params.body['value'] : payment.value;
+    list.push({ id: `ref_fake_${list.length + 1}_${params.paymentId}`, value, description: String(params.body['description'] ?? ''), status: 'DONE' });
+    refunds.set(params.paymentId, list);
+    return Response.json(payment);
   }
 
   function answerWrite(params: { readonly pathname: string; readonly body: Record<string, unknown> }): Response {

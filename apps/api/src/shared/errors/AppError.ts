@@ -92,6 +92,18 @@ export class ChargeNotCancellableError extends DomainError {
   }
 }
 
+export class RefundInvalidAmountError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.REFUND_INVALID, message: 'O valor do estorno passa do que ainda pode ser devolvido, ou a cobrança não está paga.', status: 400 });
+  }
+}
+
+export class RefundConflictError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.REFUND_CONFLICT, message: 'Este estorno mudou enquanto você o revisava. Abra a cobrança de novo.', status: 409 });
+  }
+}
+
 export class PriceChangedMeanwhileError extends DomainError {
   constructor() {
     super({ code: ERROR_CODES.PRICE_CHANGED_MEANWHILE, message: 'O valor mudou enquanto você reservava (uma oferta acabou ou mudou). Confira o novo valor e tente de novo.', status: 409 });

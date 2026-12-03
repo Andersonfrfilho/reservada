@@ -120,7 +120,7 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
   cancela). Aceite: dias úteis com feriado no meio.
 - [ ] T3.5 Caução: pré-autorização ou Pix; devolução registrada (valor, motivo, quem). Aceite: retenção exige motivo.
 - [ ] T3.6 Balcão: débito, dinheiro, transferência (comprovante no bucket). Aceite: Pix/cartão/boleto à mão → 400.
-- [ ] T3.7 Estorno: cálculo pela regra de cancelamento → aprovação por pessoa autorizada → Asaas. Aceite: perfil sem
+- [~] T3.7 (parcial, 2026-12-03: proposta pela equipe com valor e motivo, aprovação só do dono e por outra pessoa (o módulo recusa quem propôs: 403), envio ao Asaas, nova tentativa e conferência; cada passo no histórico da reserva (`reservation.refund_step`); tela pelo `RefundsSection` do `payments-ui` no detalhe da cobrança. Falta o valor sugerido pela regra de cancelamento (faixas de 60/30 dias, carta de crédito): as regras ainda não existem no produto) Estorno: cálculo pela regra de cancelamento → aprovação por pessoa autorizada → Asaas. Aceite: perfil sem
   permissão → 403; auditoria com antes/depois.
 - [~] T3.8 (parcial, 2026-12-03: seção "Pagamentos" no detalhe da reserva com o estado, o motivo em pt-BR, as cobranças do `payments-ui` e o cancelamento de cobrança em aberto, rotas `GET /v1/payments/charges[/:id]` e `POST /v1/payments/charges/:id/cancel`; faltam reenviar, reprocessar em massa e o painel do dono) Painel: pagamentos da reserva com status visível (inclui o motivo estável `failureReason` que `GET /v1/reservations/:id/payment` já devolve quando o job falhou, em pt-BR
   na tela; nunca o texto do provedor), reenviar cobrança, reprocessar em massa (§18). Painel

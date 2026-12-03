@@ -35,6 +35,8 @@ export const AUDIT_ACTION = {
   RESERVATION_PAYMENT_REVERSED: 'reservation.payment_reversed',
   // The team cancelled an open charge of the reservation: charge id, status before and after, amount.
   RESERVATION_CHARGE_CANCELLED: 'reservation.charge_cancelled',
+  // A refund step by a person (proposed, approved, sent, retried, reconciled): charge id and step, plus the amount on the proposal; the reason stays in the refund itself.
+  RESERVATION_REFUND_STEP: 'reservation.refund_step',
   // Metadata carries the code and the status change, never the guest's contact or message.
   VISIT_REQUEST_CREATED: 'visit_request.created',
   VISIT_REQUEST_STATUS_CHANGED: 'visit_request.status_changed',

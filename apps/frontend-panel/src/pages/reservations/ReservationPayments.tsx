@@ -4,6 +4,7 @@ import '@adatechnology/payments-ui/styles.css';
 import { useState, type ReactNode } from 'react';
 
 import { paymentsAdminApi } from '@/api/paymentsAdminApi';
+import { useAuth } from '@/auth/AuthContext';
 import { getReservationPayment } from '@/api/reservationsApi';
 import { useResource } from '@/hooks/useResource';
 import { formatDateTime } from '@/lib/format';
@@ -27,7 +28,12 @@ export function ReservationPayments({ reservationId, reservationCode, onChanged 
   const [reloadKey, setReloadKey] = useState(0);
   const view = payment.data ? PAYMENT_STATE_VIEW[payment.data.state] : undefined;
   const creation = payment.data?.creation;
-  const labels: PaymentsLabels = { reference: () => `Reserva ${reservationCode}`, purpose: (purpose) => CHARGE_PURPOSE_LABEL[purpose] ?? purpose };
+  const { staff } = useAuth();
+  // Refunds show who proposed and approved: the panel knows only the person signed in, never an id on the screen.
+  const labels: PaymentsLabels = {
+    reference: () => `Reserva ${reservationCode}`, purpose: (purpose) => CHARGE_PURPOSE_LABEL[purpose] ?? purpose,
+    actor: (actorId) => (actorId === staff?.id ? 'Você' : 'Outra pessoa da equipe'),
+  };
 
   function handleChanged(): void {
     setReloadKey((key) => key + 1);
@@ -46,7 +52,7 @@ export function ReservationPayments({ reservationId, reservationCode, onChanged 
       ) : null}
       {payment.data?.state === 'charge_failed' ? <p className="payment-failure" role="status"><Icon name="alert" />{describeChargeFailure(payment.data.failureReason)}</p> : null}
       <div className="reservada-payments">
-        <PaymentsProvider adminApi={paymentsAdminApi} labels={labels} locale="pt-BR" renderSelect={renderSelect}>
+        <PaymentsProvider adminApi={paymentsAdminApi} labels={labels} locale="pt-BR" renderSelect={renderSelect} {...(staff ? { actorId: staff.id, timeZone: staff.tenant.timezone } : {})}>
           {openChargeId === undefined
             ? <ChargesTable reference={`reservation:${reservationId}`} reloadKey={reloadKey} onOpen={(charge) => setOpenChargeId(charge.id)} isTitleHidden />
             : <ChargeDetail chargeId={openChargeId} onBack={() => setOpenChargeId(undefined)} onChanged={handleChanged} />}

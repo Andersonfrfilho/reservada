@@ -1007,3 +1007,40 @@ describe('the balance of a pre-reservation paid by deposit (T3.4)', () => {
     expect((await balanceChargeOf(hold.reservationId))?.status).toBe('pending');
   });
 });
+
+describe('a refund needs two people (T3.7)', () => {
+  type RefundView = { refunds: { id: string; status: string; amountCents?: number; amount?: { cents: number } }[]; status: string; refundedCents?: number };
+  async function managerToken(): Promise<string> {
+    const email = 'gerente-estorno@teste.local';
+    const password = 'senha-forte-123';
+    await context.request({ method: 'POST', path: '/v1/staff', token: ownerToken, body: { name: 'Gerente Estorno', email, role: 'manager', password } });
+    const login = await context.request({ method: 'POST', path: '/v1/auth/login', body: { email, password }, ip: `login-${email}` });
+    return dataOf<{ accessToken: string }>(login.body).accessToken;
+  }
+
+  test('the team proposes, the proposer cannot approve, the owner approves and sends; every step is in the reservation history', async () => {
+    const hold = await placeHold();
+    await sendOk(hold);
+    await runWorker();
+    const chargeId = (await database.execute<{ id: string }>(sql`SELECT id FROM payment.charges WHERE reference = ${`reservation:${hold.reservationId}`} AND purpose IN ('deposit', 'full')`))[0]?.id ?? '';
+    const manager = await managerToken();
+    const path = `/v1/payments/charges/${chargeId}/refunds`;
+    expect((await context.request({ method: 'POST', path, token: manager, body: { amountCents: hold.depositCents + 1, reason: 'Hóspede cancelou', idempotencyKey: 'refund-too-much-01' } })).status).toBe(400);
+    const proposed = await context.request({ method: 'POST', path, token: manager, body: { amountCents: 10_000, reason: 'Hóspede cancelou', idempotencyKey: 'refund-partial-01' } });
+    expect(proposed.status).toBe(200);
+    const refundId = dataOf<RefundView>(proposed.body).refunds[0]?.id ?? '';
+    // The manager may not approve (owner only), and the owner may not approve a refund the owner proposed (checked by the module, below).
+    expect((await context.request({ method: 'POST', path: `${path}/${refundId}/approve`, token: manager })).status).toBe(403);
+    const approved = await context.request({ method: 'POST', path: `${path}/${refundId}/approve`, token: ownerToken });
+    expect(approved.status).toBe(200);
+    const sent = await context.request({ method: 'POST', path: `${path}/${refundId}/send`, token: ownerToken });
+    expect(sent.status).toBe(200);
+    expect(fakeAsaas.requests.some((request) => request.method === 'POST' && request.path === `/payments/${hold.paymentId}/refund`)).toBe(true);
+    const steps = await database.execute<{ step: string }>(sql`SELECT metadata->>'step' AS step FROM audit_events WHERE target_id = ${hold.reservationId} AND action = 'reservation.refund_step' ORDER BY created_at`);
+    expect(steps.map((row) => row.step)).toEqual(['proposed', 'approved', 'sent']);
+    const own = await context.request({ method: 'POST', path, token: ownerToken, body: { amountCents: 5_000, reason: 'Ajuste', idempotencyKey: 'refund-owner-own-01' } });
+    const ownRefundId = dataOf<RefundView>(own.body).refunds.find((refund) => refund.id !== refundId)?.id ?? '';
+    expect((await context.request({ method: 'POST', path: `${path}/${ownRefundId}/approve`, token: ownerToken })).status).toBe(403);
+    expect((await context.request({ method: 'POST', path: `/v1/payments/charges/${chargeId}/refunds/00000000-0000-4000-8000-000000000000/approve`, token: ownerToken })).status).toBe(404);
+  });
+});

@@ -8,6 +8,8 @@ import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 
 import { SECRET_MAXIMUM_LENGTH, WEBHOOK_TOKEN_MINIMUM_LENGTH } from './paymentConnection.constant';
 import type { PaymentConnectionService } from './paymentConnection.service';
+import type { PaymentConnectionSummary } from './paymentConnection.types';
+import { buildPaymentWebhookUrl } from './paymentWebhook.routes';
 
 const TAG = 'Pagamentos';
 const PATH = '/v1/payments/connection';
@@ -24,23 +26,25 @@ const saveBodySchema = z.object({
 const testBodySchema = z.object({ apiKey: apiKeySchema.optional() });
 
 // The owner connects the company's Asaas account; no route here ever returns the key or the token, only metadata.
-export function buildPaymentConnectionRoutes({ paymentConnection }: { readonly paymentConnection: PaymentConnectionService }): RouteDefinition[] {
+export function buildPaymentConnectionRoutes({ paymentConnection, publicBaseUrl }: { readonly paymentConnection: PaymentConnectionService; readonly publicBaseUrl: string }): RouteDefinition[] {
   const permission = PERMISSION.COMPANY_MANAGE;
+  // The address the owner pastes in the Asaas account (Integrações → Webhooks): it carries the company, the token goes in the header Asaas sends.
+  const withWebhookUrl = <TSummary extends PaymentConnectionSummary>(summary: TSummary, companyId: string): TSummary | (TSummary & { readonly webhookUrl: string }) => (summary.isConfigured ? { ...summary, webhookUrl: buildPaymentWebhookUrl({ publicBaseUrl, companyId }) } : summary);
   return [
     defineRoute({
       method: 'GET', path: PATH, auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Conexão com o Asaas (nunca devolve a chave nem o token)',
-      handler: async (context) => ({ data: await paymentConnection.getSummary(actorOf(context).tenantId) }),
+      handler: async (context) => { const { tenantId } = actorOf(context); return { data: withWebhookUrl(await paymentConnection.getSummary(tenantId), tenantId) }; },
     }),
     defineRoute({
       method: 'PUT', path: PATH, auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Conectar ou atualizar a conta do Asaas (o que ficar de fora continua guardado)', bodySchema: saveBodySchema,
-      handler: async (context) => ({ data: await paymentConnection.save({ ...actorOf(context), apiKey: context.body.apiKey, webhookToken: context.body.webhookToken }) }),
+      handler: async (context) => { const actor = actorOf(context); return { data: withWebhookUrl(await paymentConnection.save({ ...actor, apiKey: context.body.apiKey, webhookToken: context.body.webhookToken }), actor.tenantId) }; },
     }),
     defineRoute({
       method: 'POST', path: `${PATH}/test`, auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Testar uma chave digitada (sem guardar) ou, sem corpo, a chave guardada (leitura sem efeito no Asaas)', bodySchema: testBodySchema,
       handler: async (context) => {
         const actor = actorOf(context);
         testLimiter.consume(actor.actorId);
-        return { data: await paymentConnection.testConnection({ ...actor, apiKey: context.body.apiKey }) };
+        return { data: withWebhookUrl(await paymentConnection.testConnection({ ...actor, apiKey: context.body.apiKey }), actor.tenantId) };
       },
     }),
     defineRoute({

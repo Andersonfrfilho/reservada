@@ -140,6 +140,7 @@ if (isRunningBackground) {
   // Sends the durable delivery queue and runs the module's schedules (one instance at a time, by advisory lock).
   application.notificationRuntime.start();
   application.reservationJobs.worker.start();
+  application.paymentWebhookRecovery.start();
 }
 // Publishes due scheduled posts and recurrences every minute (one cycle at a time; rows locked in Postgres).
 const stopContentScheduler = isRunningBackground ? startContentScheduler({ module: application.content, logger: createLogger('content-scheduler') }) : () => undefined;
@@ -155,6 +156,7 @@ async function shutdown(signal: string): Promise<void> {
   application.mailJobs.stop();
   application.marketingConversions.stop();
   await application.notificationRuntime.stop();
+  application.paymentWebhookRecovery.stop();
   await application.reservationJobs.worker.stop();
   application.whatsapp.worker.stop();
   application.whatsapp.outbound.stop();

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { createAsaasPaymentProvider, type FetchLike } from '@adatechnology/asaas-payment-provider';
-import { createChargeModule } from '@adatechnology/payment-module';
+import { CHARGE_JOB_KIND, createChargeModule } from '@adatechnology/payment-module';
 import { eq } from 'drizzle-orm';
 
 import { reservations } from '@/infra/database/schema';
@@ -42,7 +42,11 @@ import { createCertificateVault } from '@/modules/company/certificateVault';
 import { buildPaymentConnectionRoutes } from '@/modules/payments/paymentConnection.routes';
 import { PaymentConnectionService } from '@/modules/payments/paymentConnection.service';
 import { PAYMENT_PROVIDER } from '@/modules/payments/paymentConnection.constant';
+import { createCancelChargeHandler } from '@/modules/payments/cancelChargeJob.handler';
 import { createCreateChargeHandler } from '@/modules/payments/createChargeJob.handler';
+import { PaymentSettlementService } from '@/modules/payments/paymentSettlement.service';
+import { buildPaymentWebhookRoutes } from '@/modules/payments/paymentWebhook.routes';
+import { createPaymentWebhookRecovery, type PaymentWebhookRecovery } from '@/modules/payments/paymentWebhookRecovery';
 import { buildReservationChargeStaffRoutes } from '@/modules/payments/reservationCharge.routes';
 import { ReservationChargeService } from '@/modules/payments/reservationCharge.service';
 import { createPaymentConnectionVault } from '@/modules/payments/paymentConnectionVault';
@@ -228,6 +232,8 @@ export type Application = {
   readonly notificationRuntime: NotificationRuntime;
   // Durable timers of the reservation (SDK job-queue); main.ts starts the worker on the worker role and purges on the cron role.
   readonly reservationJobs: ReservationJobQueue;
+  // Finds the provider notices a dead process left unqueued; main.ts runs it on the worker role.
+  readonly paymentWebhookRecovery: PaymentWebhookRecovery;
   readonly whatsapp: WhatsAppModule;
   // Durable Meta conversions; main.ts starts it on the worker (it only sends when META_CONVERSIONS_API_TOKEN is set).
   readonly marketingConversions: MarketingConversionQueue;
@@ -305,11 +311,15 @@ export function createApplication(params: CreateApplicationParams): Application 
   // The handler needs the mail and WhatsApp services, built further down; the worker only starts after the application is complete.
   const expireHoldRef: { current: JobHandler | undefined } = { current: undefined };
   const createChargeRef: { current: JobHandler | undefined } = { current: undefined };
+  const cancelChargeRef: { current: JobHandler | undefined } = { current: undefined };
+  const processWebhookRef: { current: JobHandler | undefined } = { current: undefined };
   const reservationJobs = createReservationJobQueue({
     database, notifyStaff: staffNotifier.notifyStaff,
     handlers: {
       [RESERVATION_JOB_KIND.EXPIRE_HOLD]: (execution) => (expireHoldRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.CREATE_CHARGE]: (execution) => (createChargeRef.current ?? failNotReady)(execution),
+      [RESERVATION_JOB_KIND.CANCEL_CHARGE]: (execution) => (cancelChargeRef.current ?? failNotReady)(execution),
+      [CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT]: (execution) => (processWebhookRef.current ?? failNotReady)(execution),
     },
   });
   reservationsService.jobScheduler = reservationJobs.scheduler;
@@ -392,8 +402,15 @@ export function createApplication(params: CreateApplicationParams): Application 
   const quotes = new QuoteService({ database, packagesService, tenantsService, holidayCalendars, campaigns, now: params.now });
   quotesRef.current = quotes;
   // The company's own Asaas account (decrypted per call) is the provider of every charge; the tables are the charge module's, the link is `reservation:<id>`.
+  const paymentSettlement = new PaymentSettlementService({ scheduler: reservationJobs.scheduler, reservationsService, notifyStaff: staffNotifier.notifyStaff });
   const chargeModule = createChargeModule({
     db: database,
+    // The provider's notice is stored and queued here; the worker settles it (the hooks run there). A declined card is `failed` and keeps the hold: no hook releases it.
+    queue: reservationJobs.queue,
+    hooks: {
+      onChargeApproved: async (hook) => { await paymentSettlement.settleApproved(hook); },
+      onChargeRefunded: (hook) => paymentSettlement.noticeRefunded(hook),
+    },
     resolveProvider: async ({ tenantKey, provider }) => {
       const config = provider === PAYMENT_PROVIDER.ASAAS ? await paymentConnection.loadProviderConfig(tenantKey) : undefined;
       return config ? createAsaasPaymentProvider(config) : undefined;
@@ -401,6 +418,9 @@ export function createApplication(params: CreateApplicationParams): Application 
   });
   const reservationCharges = new ReservationChargeService({ database, charges: chargeModule.useCases, connection: paymentConnection, tenantsService, scheduler: reservationJobs.scheduler, queue: reservationJobs.queue, now: params.now });
   createChargeRef.current = createCreateChargeHandler({ charges: reservationCharges });
+  cancelChargeRef.current = createCancelChargeHandler({ charges: reservationCharges });
+  processWebhookRef.current = chargeModule.jobHandlers[CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT];
+  const paymentWebhookRecovery = createPaymentWebhookRecovery({ charges: chargeModule.useCases });
   const placeHold = new PlaceHoldService({ database, reservationsService, quotes, tenantsService, scheduler: reservationJobs.scheduler, charges: reservationCharges, now: params.now });
   placeHoldRef.current = placeHold;
   const stayRules = new StayRulesService(database, packagesService, params.now);
@@ -500,7 +520,8 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
     ...buildTenantsRoutes({ hasPublishedPosts, tenantsService, packagesService, sitePhotosService, translations: translationsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL, sentryBrowserDsn: environment.SENTRY_BROWSER_DSN }),
     ...buildCompanyRoutes({ companyService, certificateService }),
-    ...buildPaymentConnectionRoutes({ paymentConnection }),
+    ...buildPaymentConnectionRoutes({ paymentConnection, publicBaseUrl: environment.PUBLIC_BASE_URL }),
+    ...buildPaymentWebhookRoutes({ charges: chargeModule.useCases, paymentConnection }),
     ...buildCompanySwitchesRoutes({ tenantsService }),
     ...buildBookingRulesRoutes({ tenantsService }),
     ...buildHolidaysRoutes({ tenantHolidays, calendars: holidayCalendars, tenantsService }),
@@ -562,7 +583,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',
     listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id) });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { paymentConnection, reservationCharges, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { paymentConnection, reservationCharges, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

@@ -12,6 +12,8 @@ export type PaymentConnection =
     readonly provider: 'asaas';
     readonly environment: PaymentConnectionEnvironment;
     readonly hasWebhookToken: boolean;
+    // The address to paste in the company's Asaas account (Integrações → Webhooks); the token travels in a header, never here.
+    readonly webhookUrl: string;
     readonly lastTestedAt: string | null;
     readonly lastTestStatus: PaymentConnectionTestStatus | null;
     readonly updatedAt: string;

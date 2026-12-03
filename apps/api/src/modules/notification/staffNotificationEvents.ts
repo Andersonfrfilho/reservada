@@ -65,6 +65,26 @@ export function buildJobExhaustedNotice(event: { readonly tenantId: string; read
   };
 }
 
+export const PAYMENT_NOTICE_KIND = { CONFIRMED: 'confirmed', REOPENED: 'reopened', DATES_TAKEN: 'dates_taken', NOT_WAITING: 'not_waiting', REFUNDED: 'refunded' } as const;
+export type PaymentNoticeKind = (typeof PAYMENT_NOTICE_KIND)[keyof typeof PAYMENT_NOTICE_KIND];
+
+const PAYMENT_NOTICE_TEXT: Readonly<Record<PaymentNoticeKind, { readonly title: string; readonly message: string }>> = {
+  confirmed: { title: 'Pagamento recebido', message: 'O pagamento caiu e a reserva está confirmada.' },
+  reopened: { title: 'Pagamento tardio: reserva reaberta', message: 'O pagamento chegou depois do prazo e as datas seguiam livres: a reserva voltou a confirmada.' },
+  dates_taken: { title: 'Pagamento tardio: datas ocupadas', message: 'O pagamento chegou depois do prazo e as datas já foram ocupadas. Estorne o valor ou combine outra data com o hóspede.' },
+  not_waiting: { title: 'Pagamento de reserva que não aguarda pagamento', message: 'O pagamento caiu, mas a reserva está cancelada, recusada ou ainda é só um pedido. Confira e, se for o caso, estorne o valor.' },
+  refunded: { title: 'Estorno ou contestação de pagamento', message: 'O provedor registrou a devolução ou a contestação de um pagamento. Abra a reserva para conferir.' },
+};
+
+// A payment that reached the reservation (by the provider's notice): the code only, never the guest or the amount. One notice per charge and outcome.
+export function buildPaymentNotice(event: { readonly tenantId: string; readonly kind: PaymentNoticeKind; readonly reservationCode: string; readonly dedupeId: string }): Parameters<NotifyStaff>[0] {
+  const text = PAYMENT_NOTICE_TEXT[event.kind];
+  return {
+    tenantId: event.tenantId, category: STAFF_NOTIFICATION_CATEGORY.RESERVATION, title: `${text.title} · ${event.reservationCode}`, message: text.message,
+    link: PANEL_LINK.RESERVATION(event.reservationCode), dedupeKey: `payment:${event.kind}:${event.dedupeId}`,
+  };
+}
+
 export function buildHandoffDedupeKey(params: { readonly conversationId: string; readonly occurredAt: Date }): string {
   return `handoff:${params.conversationId}:${Math.floor(params.occurredAt.getTime() / HANDOFF_DEDUPE_WINDOW_MS)}`;
 }

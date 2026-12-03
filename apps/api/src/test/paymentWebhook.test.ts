@@ -1,0 +1,416 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { JobRecord } from '@adatechnology/job-queue-contracts';
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { and, eq, sql } from 'drizzle-orm';
+
+import { environment } from '@/config/environment';
+import { database } from '@/infra/database/connection';
+import { auditEvents, companyPaymentConnections, reservations, tenants } from '@/infra/database/schema';
+import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
+import { PackagesService } from '@/modules/catalog/packages.service';
+import { createStaffUserModule } from '@/modules/staff/staffUserModule';
+import { TenantsService } from '@/modules/tenants/tenants.service';
+import { setLogSink } from '@/shared/logging/logger';
+
+import { buildValidCpf } from './cpfFixture';
+import { startFakeAsaas } from './fakeAsaas';
+import { buildExtraTenantParams, createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
+
+setDefaultTimeout(60_000);
+
+const SLUG = environment.DEFAULT_TENANT_SLUG;
+const API_KEY = '$aact_hmlg_FAKE-sandbox-key-for-webhook-tests-0001';
+const WEBHOOK_TOKEN = 'webhook-token-for-settlement-tests-0123456789abcdef';
+const OTHER_WEBHOOK_TOKEN = 'another-company-webhook-token-0123456789abcdef0123';
+const GUEST_NAME = 'Hóspede Baixa Fictício';
+const WEEKDAY_PRICING = { mode: 'weekday', weekdayPrices: [{ weekdays: [0, 1, 2, 3, 4], priceCents: 100_000 }, { weekdays: [5, 6], priceCents: 200_000 }] };
+const MILLISECONDS_PER_DAY = 86_400_000;
+const TOKEN_HEADER = 'asaas-access-token';
+
+type Hold = { readonly reservationId: string; readonly code: string; readonly paymentId: string; readonly externalReference: string; readonly depositCents: number; readonly dates: { checkIn: string; checkOut: string } };
+type ChargeRow = { status: string; provider_payment_id: string | null };
+type EventRow = { status: string; tenant_key: string; event_id: string; hooked_at: Date | null };
+type Notice = { title: string };
+
+const fakeAsaas = startFakeAsaas();
+let context: TestContext;
+let ownerToken = '';
+let tenantId = '';
+let packageId = '';
+let counter = 0;
+let eventCounter = 0;
+let dayCursor = 0;
+
+const rowOf = async (reservationId: string) => (await database.select().from(reservations).where(eq(reservations.id, reservationId)))[0];
+const idOfCode = async (code: string) => (await database.select({ id: reservations.id }).from(reservations).where(eq(reservations.code, code)))[0]?.id ?? '';
+const jobsOf = (reservationId: string) => context.application.reservationJobs.queue.listByReference({ type: 'reservation', id: reservationId });
+const jobOfKind = async (reservationId: string, kind: string): Promise<JobRecord | undefined> => (await jobsOf(reservationId)).filter((job) => job.kind === kind).at(-1);
+const chargeOf = async (reservationId: string) => (await database.execute<ChargeRow>(sql`SELECT status, provider_payment_id FROM payment.charges WHERE reference = ${`reservation:${reservationId}`}`))[0];
+const eventsOf = (tenantKey: string) => database.execute<EventRow>(sql`SELECT status, tenant_key, event_id, hooked_at FROM payment.payment_webhook_events WHERE tenant_key = ${tenantKey} ORDER BY received_at`);
+const confirmationsOf = async (reservationId: string): Promise<number> => (await database.select().from(auditEvents)
+  .where(and(eq(auditEvents.targetId, reservationId), eq(auditEvents.action, 'reservation.status_changed'), sql`${auditEvents.metadata}->>'to' = 'confirmed'`))).length;
+
+function nextDates(): { checkIn: string; checkOut: string } {
+  dayCursor += 1;
+  const start = new Date(Date.UTC(2033, 0, 1) + dayCursor * 3 * MILLISECONDS_PER_DAY);
+  return { checkIn: start.toISOString().slice(0, 10), checkOut: new Date(start.getTime() + 2 * MILLISECONDS_PER_DAY).toISOString().slice(0, 10) };
+}
+
+// A Pix pre-reservation with its charge already made (the right-away attempt): the ids the provider's notice carries come from the fake account.
+async function placeHold(dates: { checkIn: string; checkOut: string } = nextDates()): Promise<Hold> {
+  counter += 1;
+  const response = await context.request({
+    method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: `webhook-site-${counter}`,
+    body: {
+      kind: 'lodging', packageId, guestName: GUEST_NAME, guestPhone: `00966${String(counter).padStart(6, '0')}`, guestEmail: `baixa${counter}@example.invalid`, ...dates,
+      guests: 2, notes: '', guestCpf: buildValidCpf(700 + counter), acceptsPrivacy: true, paymentMethod: 'pix',
+    },
+  });
+  expect(response.status).toBe(201);
+  const body = dataOf<{ code: string; hold: { depositCents: number } }>(response.body);
+  const reservationId = await idOfCode(body.code);
+  const created = fakeAsaas.requests.filter((request) => request.method === 'POST' && request.path === '/payments').at(-1)?.body ?? {};
+  const charge = (await database.execute<{ provider_charge_id: string }>(sql`SELECT provider_charge_id FROM payment.charges WHERE reference = ${`reservation:${reservationId}`}`))[0];
+  return { reservationId, code: body.code, paymentId: charge?.provider_charge_id ?? '', externalReference: String(created['externalReference']), depositCents: body.hold.depositCents, dates };
+}
+
+function notice(params: { readonly hold: Hold; readonly event: string; readonly eventId?: string }): { readonly id: string; readonly event: string; readonly dateCreated: string; readonly payment: Record<string, unknown> } {
+  eventCounter += 1;
+  return {
+    id: params.eventId ?? `evt_${eventCounter}_${Date.now()}`, event: params.event, dateCreated: '2033-01-01 10:00:00',
+    payment: { id: params.hold.paymentId, value: params.hold.depositCents / 100, billingType: 'PIX', externalReference: params.hold.externalReference },
+  };
+}
+
+function send(params: { readonly body: unknown; readonly token?: string | undefined; readonly company?: string; readonly ip?: string }) {
+  return context.request({
+    method: 'POST', path: `/v1/webhooks/payments/asaas/${params.company ?? tenantId}`, body: params.body, ip: params.ip ?? 'asaas-ip',
+    ...(params.token === undefined ? {} : { headers: { [TOKEN_HEADER]: params.token } }),
+  });
+}
+
+const sendOk = (hold: Hold, event = 'PAYMENT_RECEIVED', eventId?: string) => send({ body: notice({ hold, event, ...(eventId ? { eventId } : {}) }), token: WEBHOOK_TOKEN });
+const runWorker = () => context.application.reservationJobs.worker.runOnce();
+
+// What the worker does when the timer comes due: the job runs through the real queue.
+async function runJob(reservationId: string, kind: string): Promise<JobRecord> {
+  const job = await jobOfKind(reservationId, kind);
+  if (!job) throw new Error(`no ${kind} job`);
+  await context.application.reservationJobs.queue.reschedule({ idempotencyKey: job.idempotencyKey, runAt: new Date() });
+  await runWorker();
+  return (await jobOfKind(reservationId, kind)) as JobRecord;
+}
+
+async function expireByTimer(hold: Hold): Promise<void> {
+  await database.update(reservations).set({ holdExpiresAt: sql`now() - interval '1 hour'` }).where(eq(reservations.id, hold.reservationId));
+  expect((await runJob(hold.reservationId, 'expire_hold')).status).toBe('done');
+  expect((await rowOf(hold.reservationId))?.status).toBe('expired');
+}
+
+async function noticesOf(token: string): Promise<Notice[]> {
+  return dataOf<Notice[]>((await context.request({ method: 'GET', path: '/v1/notifications', token })).body);
+}
+
+async function waitForNotice(titlePart: string): Promise<Notice> {
+  const deadline = Date.now() + 8_000;
+  while (Date.now() < deadline) {
+    const found = (await noticesOf(ownerToken)).find((candidate) => candidate.title.includes(titlePart));
+    if (found) return found;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error(`no notice with "${titlePart}"`);
+}
+
+async function ownerTokenOfNewCompany(slug: string): Promise<{ readonly companyId: string; readonly token: string }> {
+  const other = await new TenantsService(database).create(buildExtraTenantParams(slug));
+  const email = `dono-${slug}@teste.local`;
+  await context.application.services.staffUsersService.createInitialOwner({ tenantId: other.id, name: 'Dono de outra empresa', email, password: 'senha-forte-123', ip: '127.0.0.1' });
+  const userModule = await createStaffUserModule({ database, environment });
+  return { companyId: other.id, token: (await userModule.useCases.authenticateLocal.execute({ email, password: 'senha-forte-123', companyId: other.id, ipAddress: '127.0.0.1' })).accessToken };
+}
+
+async function connect(params: { readonly token: string; readonly webhookToken: string }): Promise<void> {
+  expect((await context.request({ method: 'PUT', path: '/v1/payments/connection', token: params.token, body: { apiKey: API_KEY, webhookToken: params.webhookToken } })).status).toBe(200);
+  const tested = await context.request({ method: 'POST', path: '/v1/payments/connection/test', token: params.token });
+  expect(dataOf<{ lastTestStatus: string }>(tested.body).lastTestStatus).toBe('valid');
+}
+
+beforeAll(async () => {
+  context = await createTestContext({ paymentProviderFetch: fakeAsaas.fetch });
+  ownerToken = await context.loginAsOwner();
+  tenantId = (await database.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, SLUG)))[0]?.id ?? '';
+  packageId = (await new PackagesService(createReservadaCatalogModule(database)).create({
+    tenantId, input: { category: 'lodging', name: 'Chalé da baixa', priceCents: null, priceNote: '', includes: '', capacity: '', notes: '', position: 0, isPaused: false },
+  })).id;
+  const rules = await context.request({ method: 'PUT', path: `/v1/package-rules/${packageId}`, token: ownerToken, body: { details: { pricing: WEEKDAY_PRICING }, resourceIds: [], holdsCheckoutDay: false } });
+  expect(rules.status).toBe(204);
+  expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true } })).status).toBe(200);
+}, HOOK_TIMEOUT_MILLISECONDS);
+
+afterAll(async () => {
+  await fakeAsaas.stop();
+  await context.stop();
+}, HOOK_TIMEOUT_MILLISECONDS);
+
+describe('fail-closed: no token configured, no route for that company', () => {
+  test('without a connection, with an unknown or malformed company: 404, nothing stored', async () => {
+    expect((await send({ body: { id: 'evt_x', event: 'PAYMENT_RECEIVED' }, token: WEBHOOK_TOKEN })).status).toBe(404);
+    expect((await send({ body: {}, token: WEBHOOK_TOKEN, company: '00000000-0000-4000-8000-000000000000' })).status).toBe(404);
+    expect((await send({ body: {}, token: WEBHOOK_TOKEN, company: 'not-a-uuid' })).status).toBe(404);
+    expect(await eventsOf(tenantId)).toHaveLength(0);
+  });
+
+  test('a connection saved without the webhook token is also a 404 for that company', async () => {
+    expect((await context.request({ method: 'PUT', path: '/v1/payments/connection', token: ownerToken, body: { apiKey: API_KEY } })).status).toBe(200);
+    expect((await send({ body: { id: 'evt_x', event: 'PAYMENT_RECEIVED' }, token: WEBHOOK_TOKEN })).status).toBe(404);
+    expect((await send({ body: { id: 'evt_x', event: 'PAYMENT_RECEIVED' } })).status).toBe(404);
+    expect(await eventsOf(tenantId)).toHaveLength(0);
+  });
+});
+
+describe('the connection tells the owner where to point the Asaas webhook', () => {
+  test('the summary carries the company address and never the token', async () => {
+    await connect({ token: ownerToken, webhookToken: WEBHOOK_TOKEN });
+    const summary = dataOf<{ webhookUrl: string }>((await context.request({ method: 'GET', path: '/v1/payments/connection', token: ownerToken })).body);
+    expect(summary.webhookUrl).toBe(`${environment.PUBLIC_BASE_URL.replace(/\/$/, '')}/v1/webhooks/payments/asaas/${tenantId}`);
+    expect(JSON.stringify(summary)).not.toContain(WEBHOOK_TOKEN);
+  });
+});
+
+describe('authentication of the notice', () => {
+  test('a wrong token, a missing token and a near-miss token are 401: nothing stored, reservation untouched', async () => {
+    const hold = await placeHold();
+    for (const token of ['wrong-token', `${WEBHOOK_TOKEN}x`, WEBHOOK_TOKEN.slice(0, -1), undefined]) {
+      const response = await send({ body: notice({ hold, event: 'PAYMENT_RECEIVED' }), token, ip: 'bad-token-ip' });
+      expect(response.status).toBe(401);
+    }
+    expect(await eventsOf(tenantId)).toHaveLength(0);
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('awaiting_payment');
+    expect((await chargeOf(hold.reservationId))?.status).toBe('pending');
+  });
+
+  test('guessing is rate limited per address', async () => {
+    let last = 0;
+    for (let attempt = 0; attempt < 40; attempt += 1) last = (await send({ body: { id: 'evt_guess', event: 'PAYMENT_RECEIVED' }, token: `guess-${attempt}`, ip: 'guesser-ip' })).status;
+    expect(last).toBe(429);
+  });
+
+  test('a body that is not an Asaas notice is a 400 for the right token', async () => {
+    expect((await send({ body: { hello: 'world' }, token: WEBHOOK_TOKEN })).status).toBe(400);
+    expect((await context.request({ method: 'POST', path: `/v1/webhooks/payments/asaas/${tenantId}`, rawBody: 'not json', headers: { [TOKEN_HEADER]: WEBHOOK_TOKEN } })).status).toBe(400);
+  });
+});
+
+describe('payment settles the reservation in the worker, once', () => {
+  test('the route only stores and answers; the worker confirms, audits with origin asaas and stops the timers', async () => {
+    const hold = await placeHold();
+    const response = await sendOk(hold);
+    expect(response.status).toBe(200);
+    expect(dataOf<{ received: boolean; duplicate: boolean }>(response.body)).toEqual({ received: true, duplicate: false });
+    expect((await rowOf(hold.reservationId))?.status).toBe('awaiting_payment');
+    expect((await chargeOf(hold.reservationId))?.status).toBe('pending');
+    const webhookJob = (await context.application.reservationJobs.queue.listByReference({ type: 'payment-webhook-event', id: (await database.execute<{ id: string }>(sql`SELECT id FROM payment.payment_webhook_events WHERE tenant_key = ${tenantId} ORDER BY received_at DESC LIMIT 1`))[0]?.id ?? '' }))[0];
+    expect(webhookJob).toMatchObject({ kind: 'payment.process-webhook-event', ownerRef: tenantId, status: 'pending' });
+    expect(Object.keys(webhookJob?.payload ?? {})).toEqual(['eventId']);
+    await runWorker();
+    const row = await rowOf(hold.reservationId);
+    expect(row?.status).toBe('confirmed');
+    expect((await chargeOf(hold.reservationId))?.status).toBe('approved');
+    expect(await confirmationsOf(hold.reservationId)).toBe(1);
+    const audit = (await database.select().from(auditEvents).where(and(eq(auditEvents.targetId, hold.reservationId), sql`${auditEvents.metadata}->>'to' = 'confirmed'`)))[0];
+    expect(audit).toMatchObject({ actorKind: 'system', actorId: null, metadata: { from: 'awaiting_payment', to: 'confirmed', origin: 'asaas' } });
+    expect((await jobOfKind(hold.reservationId, 'expire_hold'))?.status).toBe('cancelled');
+    expect((await jobOfKind(hold.reservationId, 'create_charge'))?.status).toBe('cancelled');
+    expect((await eventsOf(tenantId)).at(-1)).toMatchObject({ status: 'applied' });
+    expect((await waitForNotice(`Pagamento recebido · ${hold.code}`)).title).toContain(hold.code);
+  });
+
+  test('the same notice twice, and a received after a confirmed, confirm once', async () => {
+    const hold = await placeHold();
+    expect(dataOf<{ duplicate: boolean }>((await sendOk(hold, 'PAYMENT_CONFIRMED', 'evt_same')).body).duplicate).toBe(false);
+    expect(dataOf<{ duplicate: boolean }>((await sendOk(hold, 'PAYMENT_CONFIRMED', 'evt_same')).body).duplicate).toBe(true);
+    expect((await sendOk(hold, 'PAYMENT_RECEIVED')).status).toBe(200);
+    await runWorker();
+    await runWorker();
+    expect(await confirmationsOf(hold.reservationId)).toBe(1);
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    expect(await eventsOf(tenantId).then((rows) => rows.filter((row) => row.event_id === 'evt_same'))).toHaveLength(1);
+  });
+
+  test('two workers at once over two notices of one payment: one confirmation', async () => {
+    const hold = await placeHold();
+    await sendOk(hold, 'PAYMENT_CONFIRMED');
+    await sendOk(hold, 'PAYMENT_RECEIVED');
+    await Promise.all([runWorker(), runWorker()]);
+    await runWorker();
+    expect(await confirmationsOf(hold.reservationId)).toBe(1);
+    expect((await chargeOf(hold.reservationId))?.status).toBe('approved');
+  });
+
+  test('the process dies after storing the notice: the recovery queues it again and the worker settles', async () => {
+    const hold = await placeHold();
+    await sendOk(hold);
+    await database.execute(sql`DELETE FROM job_queue.jobs WHERE kind = 'payment.process-webhook-event' AND owner_ref = ${tenantId} AND status = 'pending'`);
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('awaiting_payment');
+    expect(await context.application.paymentWebhookRecovery.runOnce({ olderThanMs: 0 })).toBeGreaterThan(0);
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    expect(await confirmationsOf(hold.reservationId)).toBe(1);
+  });
+
+  test('a declined card keeps the hold: the charge fails, the reservation still waits for payment', async () => {
+    const hold = await placeHold();
+    expect((await sendOk(hold, 'PAYMENT_CREDIT_CARD_CAPTURE_REFUSED')).status).toBe(200);
+    await runWorker();
+    expect((await chargeOf(hold.reservationId))?.status).toBe('failed');
+    const row = await rowOf(hold.reservationId);
+    expect(row?.status).toBe('awaiting_payment');
+    expect((await jobOfKind(hold.reservationId, 'expire_hold'))?.status).toBe('pending');
+    expect(await confirmationsOf(hold.reservationId)).toBe(0);
+  });
+
+  test('a refund or a chargeback is recorded on the charge and tells the team; the reservation is left alone', async () => {
+    const hold = await placeHold();
+    await sendOk(hold);
+    await runWorker();
+    expect((await sendOk(hold, 'PAYMENT_REFUNDED')).status).toBe(200);
+    await runWorker();
+    expect((await chargeOf(hold.reservationId))?.status).toBe('refunded');
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    expect((await waitForNotice(`Estorno ou contestação de pagamento · ${hold.code}`)).title).toContain(hold.code);
+    const chargeback = await placeHold();
+    await sendOk(chargeback);
+    await runWorker();
+    await sendOk(chargeback, 'PAYMENT_CHARGEBACK_REQUESTED');
+    await runWorker();
+    expect((await chargeOf(chargeback.reservationId))?.status).toBe('chargeback');
+    expect((await rowOf(chargeback.reservationId))?.status).toBe('confirmed');
+  });
+});
+
+describe('one company never touches another', () => {
+  test("a notice sent to another company's address, with its own token, cannot settle this company's reservation", async () => {
+    const other = await ownerTokenOfNewCompany('empresa-baixa-b');
+    await connect({ token: other.token, webhookToken: OTHER_WEBHOOK_TOKEN });
+    const hold = await placeHold();
+    expect((await send({ body: notice({ hold, event: 'PAYMENT_RECEIVED' }), token: WEBHOOK_TOKEN, company: other.companyId, ip: 'cross-ip' })).status).toBe(401);
+    expect((await send({ body: notice({ hold, event: 'PAYMENT_RECEIVED' }), token: OTHER_WEBHOOK_TOKEN, company: tenantId, ip: 'cross-ip-2' })).status).toBe(401);
+    expect((await send({ body: notice({ hold, event: 'PAYMENT_RECEIVED' }), token: OTHER_WEBHOOK_TOKEN, company: other.companyId, ip: 'cross-ip-3' })).status).toBe(200);
+    await runWorker();
+    await runWorker();
+    const [stored] = await eventsOf(other.companyId);
+    expect(stored).toMatchObject({ tenant_key: other.companyId, status: 'unmatched' });
+    expect((await rowOf(hold.reservationId))?.status).toBe('awaiting_payment');
+    expect((await chargeOf(hold.reservationId))?.status).toBe('pending');
+    expect(await confirmationsOf(hold.reservationId)).toBe(0);
+  });
+});
+
+describe('the pending charge leaves the provider when the hold closes', () => {
+  test('hold expiry cancels the charge through the queue, once, and the guest has nothing left to pay', async () => {
+    const hold = await placeHold();
+    fakeAsaas.clear();
+    await expireByTimer(hold);
+    const cancelJob = await jobOfKind(hold.reservationId, 'cancel_charge');
+    expect(cancelJob).toMatchObject({ ownerRef: tenantId, payload: { tenantId, reservationId: hold.reservationId } });
+    await runWorker();
+    expect((await jobOfKind(hold.reservationId, 'cancel_charge'))?.status).toBe('done');
+    expect(fakeAsaas.deletedIds).toEqual([hold.paymentId]);
+    expect((await chargeOf(hold.reservationId))?.status).toBe('failed');
+    await runJob(hold.reservationId, 'cancel_charge');
+    expect(fakeAsaas.deletedIds).toEqual([hold.paymentId]);
+  });
+
+  test('the team cancelling the hold does the same; the provider refusing to delete ends the job failed and tells the team', async () => {
+    const hold = await placeHold();
+    fakeAsaas.clear();
+    expect((await context.request({ method: 'POST', path: `/v1/reservations/${hold.reservationId}/status`, token: ownerToken, body: { status: 'cancelled', note: 'desistiu' } })).status).toBe(200);
+    await runWorker();
+    expect(fakeAsaas.deletedIds).toEqual([hold.paymentId]);
+    const refused = await placeHold();
+    fakeAsaas.setRefusesDelete(true);
+    await context.request({ method: 'POST', path: `/v1/reservations/${refused.reservationId}/status`, token: ownerToken, body: { status: 'cancelled', note: '' } });
+    await runWorker();
+    fakeAsaas.setRefusesDelete(false);
+    const job = await jobOfKind(refused.reservationId, 'cancel_charge');
+    expect(job?.status).toBe('failed');
+    expect(job?.lastError ?? '').not.toContain('cobranca ja paga');
+    expect((await chargeOf(refused.reservationId))?.status).toBe('pending');
+    expect((await waitForNotice('Uma tarefa automática de reserva falhou')).title).toBeTruthy();
+  });
+
+  test('a company that never connected a provider gets no cancel job when a hold expires', async () => {
+    const [savedConnection] = await database.select().from(companyPaymentConnections).where(eq(companyPaymentConnections.tenantId, tenantId));
+    await database.delete(companyPaymentConnections).where(eq(companyPaymentConnections.tenantId, tenantId));
+    const placed = await context.application.services.placeHold.holdOrRequest({
+      tenantId, channel: 'panel', ip: '127.0.0.1',
+      input: { kind: 'lodging', packageId, guestName: GUEST_NAME, guestPhone: '00966777001', guestEmail: null, ...nextDates(), guests: 2, adults: 2, children: 0, childrenAges: [], notes: '' },
+    });
+    const reservationId = placed.reservation.id;
+    await database.update(reservations).set({ holdExpiresAt: sql`now() - interval '1 hour'` }).where(eq(reservations.id, reservationId));
+    await runJob(reservationId, 'expire_hold');
+    expect((await jobsOf(reservationId)).map((job) => job.kind)).toEqual(['expire_hold']);
+    if (savedConnection) await database.insert(companyPaymentConnections).values(savedConnection);
+  });
+});
+
+describe('late payment (D1): payment after the hold expired', () => {
+  test('dates still free: the reservation comes back confirmed, audited with the origin, and the team is told', async () => {
+    const hold = await placeHold();
+    await expireByTimer(hold);
+    await runWorker();
+    expect((await chargeOf(hold.reservationId))?.status).toBe('failed');
+    await sendOk(hold);
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    expect((await chargeOf(hold.reservationId))?.status).toBe('approved');
+    const audit = (await database.select().from(auditEvents).where(and(eq(auditEvents.targetId, hold.reservationId), sql`${auditEvents.metadata}->>'to' = 'confirmed'`)))[0];
+    expect(audit?.metadata).toMatchObject({ from: 'expired', to: 'confirmed', origin: 'asaas' });
+    expect((await waitForNotice(`Pagamento tardio: reserva reaberta · ${hold.code}`)).title).toContain(hold.code);
+  });
+
+  test('dates taken meanwhile: the reservation stays expired, the payment is recorded, the team is told to refund or move the guest', async () => {
+    const hold = await placeHold();
+    await expireByTimer(hold);
+    await runWorker();
+    const taker = await placeHold(hold.dates);
+    expect((await rowOf(taker.reservationId))?.status).toBe('awaiting_payment');
+    expect((await sendOk(hold)).status).toBe(200);
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('expired');
+    expect((await chargeOf(hold.reservationId))?.status).toBe('approved');
+    expect((await rowOf(taker.reservationId))?.status).toBe('awaiting_payment');
+    expect(await confirmationsOf(hold.reservationId)).toBe(0);
+    expect((await eventsOf(tenantId)).at(-1)).toMatchObject({ status: 'applied' });
+    expect((await waitForNotice(`Pagamento tardio: datas ocupadas · ${hold.code}`)).title).toContain(hold.code);
+  });
+
+  test('a payment for a cancelled reservation changes nothing and asks the team to look', async () => {
+    const hold = await placeHold();
+    await context.request({ method: 'POST', path: `/v1/reservations/${hold.reservationId}/status`, token: ownerToken, body: { status: 'cancelled', note: '' } });
+    await runWorker();
+    await sendOk(hold);
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('cancelled');
+    expect((await waitForNotice(`Pagamento de reserva que não aguarda pagamento · ${hold.code}`)).title).toContain(hold.code);
+  });
+});
+
+describe('ids only: nothing personal reaches a log line or a job', () => {
+  test('the whole webhook and settlement path leaves no guest data, token or key in logs or job payloads', async () => {
+    const lines: string[] = [];
+    setLogSink((line) => lines.push(line));
+    const hold = await placeHold();
+    await send({ body: notice({ hold, event: 'PAYMENT_RECEIVED' }), token: 'wrong', ip: 'log-ip' });
+    await sendOk(hold);
+    await runWorker();
+    setLogSink(undefined);
+    const text = lines.join('\n');
+    for (const secret of [WEBHOOK_TOKEN, API_KEY, GUEST_NAME, `baixa${counter}@example.invalid`, hold.externalReference]) expect(text).not.toContain(secret);
+    expect(text).toContain('approved charge settled');
+    const jobs = await database.execute<{ payload: unknown }>(sql`SELECT payload FROM job_queue.jobs WHERE kind = 'payment.process-webhook-event' AND owner_ref = ${tenantId}`);
+    for (const job of jobs) expect(Object.keys(job.payload as Record<string, unknown>)).toEqual(['eventId']);
+  });
+});

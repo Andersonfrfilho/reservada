@@ -10,7 +10,7 @@ import type { AttributionOrigin } from '@/modules/marketing/marketing.types';
 import { auditEvents, contacts, guestAccounts, reservationClaimTokens, reservations } from '@/infra/database/schema';
 import { REALTIME_EVENT, type RealtimeHub } from '@/infra/http/realtimeHub';
 import type { ContactsRepository } from '@/modules/contacts/contacts.repository';
-import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
+import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
@@ -22,7 +22,7 @@ import { insertWithUniqueCode } from '@/shared/text/publicCode';
 import { dateColumnInRange } from '@/shared/time/dateRangeQuery';
 
 import { listBookedRangesBySpaces, type BookedRange } from './bookedRanges.queries';
-import { CHANGE_ORIGIN, diffReservationRows } from './reservationChanges';
+import { CHANGE_ORIGIN, diffReservationRows, type ChangeOrigin } from './reservationChanges';
 import { guardOverlap } from './guardOverlap';
 import { applyDiscount } from '@/modules/campaigns/campaignDiscount';
 import type { HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
@@ -48,6 +48,7 @@ import { DEFAULT_SITE_LOCALE, type SiteLocale } from '@/shared/i18n/siteLocales'
 import { BILLING_KIND, type BillingKind, type ResolvedBilling } from './reservationBilling.types';
 import { JOB_CANCELLING_STATUSES } from '@/modules/shared/jobs/reservationJob.constant';
 import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
+import { scheduleChargeCancellation } from '@/modules/payments/chargeCancellation';
 import {
   toReservationView, toWelcomeView, type AuditEntryView, type WelcomeView, type ReservationChannel, type ReservationInput, type ReservationKind, type ReservationRow,
   type ReservationHoldTerms, type ReservationRequestType, type ReservationStatus, type ReservationView,
@@ -392,7 +393,10 @@ export class ReservationsService {
       const updated = await transaction.update(reservations)
         .set({ status: params.status, statusNote: params.note.trim(), updatedAt: new Date() })
         .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).returning();
-      if (updated.length > 0 && JOB_CANCELLING_STATUSES.has(params.status)) await this.jobScheduler?.cancelPending({ reservationId: params.reservationId }, { transaction });
+      if (updated.length > 0 && JOB_CANCELLING_STATUSES.has(params.status)) {
+        await this.jobScheduler?.cancelPending({ reservationId: params.reservationId }, { transaction });
+        if (this.jobScheduler) await scheduleChargeCancellation({ scheduler: this.jobScheduler, executor: transaction, tenantId: params.tenantId, reservationId: params.reservationId });
+      }
       return updated;
     }));
     if (!row) throw new NotFoundError('Reserva');
@@ -408,6 +412,26 @@ export class ReservationsService {
     });
     this.publish({ tenantId: params.tenantId, reservationId: row.id });
     return this.toView({ tenantId: params.tenantId, row, executor: this.database });
+  }
+
+  // The same change the panel makes (overlap guard, coupon use, audit), made by the system and only from the statuses given: under the row lock, a status that already moved is left alone.
+  // `inTransaction` carries the caller's own writes into the same transaction. The team's `statusNote` is not touched.
+  async setStatusBySystem(params: TenantReservation & { readonly from: readonly ReservationStatus[]; readonly to: ReservationStatus; readonly origin: ChangeOrigin; readonly reason: string; readonly inTransaction?: (transaction: DatabaseExecutor) => Promise<void> }): Promise<{ readonly changed: boolean; readonly before: ReservationRow }> {
+    const [row, before] = await guardOverlap(() => this.database.transaction(async (transaction) => {
+      const [locked] = await transaction.select().from(reservations).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId))).for('update');
+      if (!locked) throw new NotFoundError('Reserva');
+      if (!params.from.includes(locked.status as ReservationStatus)) return [undefined, locked] as const;
+      const [updated] = await transaction.update(reservations).set({ status: params.to, updatedAt: new Date() }).where(eq(reservations.id, params.reservationId)).returning();
+      await params.inTransaction?.(transaction);
+      return [updated, locked] as const;
+    }));
+    if (!row) return { changed: false, before };
+    await this.syncCouponWithStatus({ tenantId: params.tenantId, before, after: row });
+    await recordAudit({
+      executor: this.database, tenantId: params.tenantId, actorId: undefined, actorKind: AUDIT_ACTOR.SYSTEM, action: AUDIT_ACTION.RESERVATION_STATUS_CHANGED, targetKind: 'reservation', targetId: row.id,
+      metadata: { from: before.status, to: params.to, reason: params.reason, origin: params.origin },
+    });
+    return { changed: true, before };
   }
 
   // Days held by confirmed reservations on the spaces of the package(s) (pending ones hold nothing). `to` is exclusive.

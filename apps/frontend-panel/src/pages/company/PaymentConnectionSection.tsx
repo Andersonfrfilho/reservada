@@ -15,6 +15,7 @@ import { Icon } from '@/ui/Icon';
 import { ErrorState, LoadingState } from '@/ui/StateViews';
 import { useToast } from '@/ui/Toast';
 
+import '@/styles/connection.css';
 import '@/styles/payments.css';
 
 import { describeCandidateTestStatus, describeTestStatus, ENVIRONMENT_LABEL } from './paymentConnectionLabels';
@@ -31,6 +32,26 @@ function ConnectionStatus({ connection }: { readonly connection: PaymentConnecti
       <Chip tone="teal">{ENVIRONMENT_LABEL[connection.environment]}</Chip>
       {outcome ? <Chip tone={outcome.isOk ? 'green' : 'red'}><Icon name={outcome.isOk ? 'check' : 'close'} />{outcome.isOk ? 'Testada' : 'Teste falhou'} em {formatDateTime(connection.lastTestedAt)}</Chip> : <Chip tone="amber">Ainda não testada</Chip>}
       <span className="muted">Token do webhook: {connection.hasWebhookToken ? 'configurado' : 'não configurado'}</span>
+    </div>
+  );
+}
+
+function WebhookAddress({ webhookUrl, hasWebhookToken }: { readonly webhookUrl: string; readonly hasWebhookToken: boolean }): ReactNode {
+  const toast = useToast();
+
+  async function handleCopy(): Promise<void> {
+    await navigator.clipboard.writeText(webhookUrl);
+    toast.success('Endereço copiado.');
+  }
+
+  return (
+    <div className="connection-webhook">
+      <label htmlFor="payment-webhook-url">Endereço do aviso de pagamento (cole no Asaas, em Integrações → Webhooks)</label>
+      <div className="connection-copy">
+        <input id="payment-webhook-url" readOnly value={webhookUrl} />
+        <button type="button" className="btn btn-secondary btn-small" onClick={() => void handleCopy()}><Icon name="copy" />Copiar</button>
+      </div>
+      <small className="muted">{hasWebhookToken ? 'No mesmo cadastro, use como token de autenticação o token do webhook guardado aqui.' : 'Guarde o token do webhook abaixo: sem ele o aviso é recusado e a cobrança não baixa a reserva.'}</small>
     </div>
   );
 }
@@ -87,6 +108,7 @@ export function PaymentConnectionSection(): ReactNode {
       <h2 id="company-payment-connection">Conexão com o Asaas</h2>
       <p className="hint">O dinheiro das reservas cai direto na conta do Asaas da empresa. A chave fica guardada cifrada e nunca volta para a tela.</p>
       <ConnectionStatus connection={connection} />
+      {connection.isConfigured ? <WebhookAddress webhookUrl={connection.webhookUrl} hasWebhookToken={connection.hasWebhookToken} /> : null}
       <div className="reservada-payments">
         <PaymentsProvider>
           <ProviderConnectionForm key={`${connection.isConfigured ? 'connected' : 'disconnected'}-${formVersion}`} providerName="Asaas" isConnected={connection.isConfigured} fields={fields} onSave={handleSave} {...(connection.isConfigured ? { onTest: handleTest } : {})} />

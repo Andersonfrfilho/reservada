@@ -49,3 +49,15 @@ export function pickMobileBarEntries(canOpen: (permission: string) => boolean): 
   const all = NAV_GROUPS.flatMap((group) => group.entries);
   return MOBILE_BAR_ORDER.flatMap((to) => all.filter((entry) => entry.to === to && canOpen(entry.permission))).slice(0, MOBILE_BAR_SIZE);
 }
+
+// Pending counts of the items that only live inside the "Mais" sheet: the bar shows them on "Mais" itself.
+export function countHiddenBadges(params: { readonly items: readonly { readonly to: string; readonly badge?: number }[]; readonly barEntries: readonly { readonly to: string }[] }): number {
+  return params.items
+    .filter((item) => !params.barEntries.some((entry) => entry.to === item.to))
+    .reduce((total, item) => total + (item.badge ?? 0), 0);
+}
+
+export function describeMoreButton(hiddenPendingCount: number): string {
+  if (hiddenPendingCount <= 0) return 'Mais';
+  return `Mais, ${hiddenPendingCount} ${hiddenPendingCount === 1 ? 'pendência' : 'pendências'}`;
+}

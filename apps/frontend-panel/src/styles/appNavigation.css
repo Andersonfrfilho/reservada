@@ -9,6 +9,8 @@
   .nav-desktop { display: none; }
   .nav-mobile-bar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; gap: 2px; }
   .nav-mobile-bar a, .nav-mobile-bar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 4px 2px; border: 0; border-radius: 12px; background: transparent; color: rgba(255, 255, 255, 0.85); font: inherit; font-size: 0.72rem; line-height: 1.15; text-align: center; text-decoration: none; cursor: pointer; }
+  .nav-mobile-bar button { position: relative; }
+  .nav-mobile-badge { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--peach); color: var(--teal-deep); font-size: 0.68rem; font-weight: 700; line-height: 18px; text-align: center; }
   .nav-mobile-bar a[aria-current='page'] { background: var(--peach); color: var(--teal-deep); font-weight: 700; }
 }
 /* Thin, menu-coloured scrollbar on whatever scrolls inside the menu (the SDK list or the column); always visible but subtle, stronger while the pointer is over it. */

@@ -26,7 +26,7 @@ export const NEWS_BASE_PATH = '/novidades';
 export const NEWS_POST_PATH_TEMPLATE = `${NEWS_BASE_PATH}/{shortId}-{slug}`;
 const NEWS_TITLE = 'Novidades';
 
-// Covers use the catalog's photo store (bytes in Postgres, no bucket). The port only carries the key
+// Covers use the catalog's photo store (the file goes to the private bucket, the row keeps the key). The port only carries the key
 // `content/posts/<companyId>/<file>`, so the tenant comes from it.
 class CoverImageStorage implements ContentImageStoragePort {
   constructor(private readonly images: ProductImagesStore, private readonly publicBaseUrl: string) {}

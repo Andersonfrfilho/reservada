@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/auth/AuthContext';
+import { usePendingNewsCount } from '@/content/usePendingNewsCount';
 
 import { Icon } from './Icon';
 import { GroupedNav, type GroupedNavGroup, type GroupedNavLabels } from './groupedNav/GroupedNav';
@@ -11,6 +12,8 @@ import { NAV_GROUPS, pickMobileBarEntries } from './navigation';
 
 import '@/styles/appNavigation.css';
 
+const NEWS_PATH = '/novidades';
+const NEWS_PERMISSION = 'content:manage';
 const STORAGE_KEY = 'reservada.panel.nav.collapsed';
 const LABELS: GroupedNavLabels = {
   navigation: 'Principal', search: 'Buscar no menu', searchPlaceholder: 'Buscar no menu (Ctrl+K)', noResults: 'Nada encontrado no menu.',
@@ -23,10 +26,11 @@ export function AppNavigation(): ReactNode {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const pendingNewsCount = usePendingNewsCount({ isEnabled: can(NEWS_PERMISSION), pathname });
   useEffect(() => setIsSheetOpen(false), [pathname]);
 
   const groups: GroupedNavGroup[] = NAV_GROUPS
-    .map((group) => ({ id: group.id, label: group.label, items: group.entries.filter((entry) => can(entry.permission)).map((entry) => ({ id: entry.to, label: entry.label, to: entry.to, icon: <Icon name={entry.icon} />, ...(entry.keywords ? { keywords: entry.keywords } : {}) })) }))
+    .map((group) => ({ id: group.id, label: group.label, items: group.entries.filter((entry) => can(entry.permission)).map((entry) => ({ id: entry.to, label: entry.label, to: entry.to, icon: <Icon name={entry.icon} />, ...(entry.keywords ? { keywords: entry.keywords } : {}), ...(entry.to === NEWS_PATH && pendingNewsCount > 0 ? { badge: pendingNewsCount } : {}) })) }))
     .filter((group) => group.items.length > 0);
   const barEntries = pickMobileBarEntries(can);
 

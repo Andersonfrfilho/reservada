@@ -68,6 +68,8 @@
     "label": "Mi cuenta",
     "bookings": "Reservas",
     "profile": "Perfil",
+    "stories": "Mis historias",
+    "storiesLoading": "Cargando…",
     "yourData": "Tus datos",
     "cpfLine": "CPF {cpf}"
   },

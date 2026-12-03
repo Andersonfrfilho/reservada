@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type R
 
 import './groupedNav.css';
 
-export type GroupedNavItem = { readonly id: string; readonly label: string; readonly to: string; readonly icon: ReactNode; readonly keywords?: string };
+export type GroupedNavItem = { readonly id: string; readonly label: string; readonly to: string; readonly icon: ReactNode; readonly keywords?: string; readonly badge?: number };
 export type GroupedNavGroup = { readonly id: string; readonly label: string; readonly items: readonly GroupedNavItem[] };
 export type GroupedNavLabels = {
   readonly navigation: string;
@@ -151,6 +151,7 @@ export function GroupedNav({ groups, currentPath, onNavigate, storageKey, labels
                   open(item);
                 }}>
                 {item.icon}<span>{item.label}</span>
+                {item.badge ? <span className="grouped-nav-badge" role="status" aria-label={`${item.badge} pendentes`}>{item.badge}</span> : null}
               </a>
             )) : null}
           </section>

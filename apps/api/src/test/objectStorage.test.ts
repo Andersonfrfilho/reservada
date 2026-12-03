@@ -52,7 +52,7 @@ describe('seleção do adaptador de armazenamento', () => {
     const production = {
       NODE_ENV: 'production', DATABASE_URL: 'postgres://u:p@localhost:5442/x', JWT_SECRET: 'x'.repeat(32), GUEST_IDENTITY_PEPPER: 'p'.repeat(32),
       SECRET_ENVELOPE_KEY: Buffer.alloc(32, 7).toString('base64'), PUBLIC_BASE_URL: 'https://a.example.com', PANEL_ORIGIN: 'https://a.example.com',
-      SITE_ORIGIN: 'https://a.example.com', WHATSAPP_MODE: 'meta', META_APP_SECRET: 's', META_VERIFY_TOKEN: 'v', META_ACCESS_TOKEN: 't', META_PHONE_NUMBER_ID: '1', DEFAULT_TENANT_SLUG: 'a',
+      SITE_ORIGIN: 'https://a.example.com', WHATSAPP_MODE: 'meta', META_APP_SECRET: 's', META_VERIFY_TOKEN: 'v', META_ACCESS_TOKEN: 't', META_PHONE_NUMBER_ID: '1', DEFAULT_TENANT_SLUG: 'a', TRUSTED_PROXY_HEADER: 'x-real-ip',
     };
     expect(() => parseEnvironment(production)).toThrow('BUCKET_NAME');
     expect(parseEnvironment({ ...production, ...BUCKET }).BUCKET_NAME).toBe('bucket');

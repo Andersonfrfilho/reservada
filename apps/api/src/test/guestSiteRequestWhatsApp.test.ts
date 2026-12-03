@@ -6,7 +6,7 @@ import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
 import { reservations, tenants, whatsappOutboundJobs, type SiteSettings } from '@/infra/database/schema';
 import type { ReservationView } from '@/modules/reservations/reservation.types';
-import { GUEST_SITE_QUOTE_TEMPLATE, GUEST_SITE_REQUEST_TEMPLATE, registerGuestSiteRequestWhatsApp } from '@/modules/whatsapp/guestSiteRequestWhatsApp';
+import { createGuestTemplateSender, GUEST_SITE_QUOTE_TEMPLATE, GUEST_SITE_REQUEST_TEMPLATE, isGuestMessagingDelivered, registerGuestSiteRequestWhatsApp } from '@/modules/whatsapp/guestSiteRequestWhatsApp';
 
 import { buildValidCpf } from './cpfFixture';
 import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
@@ -164,5 +164,26 @@ describe('registration rules around Meta approval', () => {
     });
     const view = { id: 'r2', channel: 'site', requestType: 'reservation', status: 'pending', guestName: 'Maria Exemplo', guestPhone: '5500977749998', code: 'R-2', checkIn: '2031-05-10', checkOut: '2031-05-12' } as unknown as ReservationView;
     await expect(reservationsService.onCreated?.(tenantId, view)).resolves.toBeUndefined();
+  });
+});
+
+describe('automatic guest messages outside production', () => {
+  test('staging and development only log; production and an absent APP_ENV deliver', () => {
+    expect(isGuestMessagingDelivered('staging')).toBe(false);
+    expect(isGuestMessagingDelivered('development')).toBe(false);
+    expect(isGuestMessagingDelivered('production')).toBe(true);
+    expect(isGuestMessagingDelivered(undefined)).toBe(true);
+  });
+
+  test('with delivery off the sender never calls WhatsApp', async () => {
+    await setSwitch(undefined);
+    const { id } = await bookFromSite();
+    const calls: unknown[] = [];
+    const sender = createGuestTemplateSender({ database, conversationsService: { sendSystemTemplate: async (call) => { calls.push(call); } }, isDeliveryEnabled: false });
+    await sender({ tenantId, reservationId: id, templateName: GUEST_SITE_REQUEST_TEMPLATE });
+    expect(calls).toHaveLength(0);
+    const delivering = createGuestTemplateSender({ database, conversationsService: { sendSystemTemplate: async (call) => { calls.push(call); } }, isDeliveryEnabled: true });
+    await delivering({ tenantId, reservationId: id, templateName: GUEST_SITE_REQUEST_TEMPLATE });
+    expect(calls).toHaveLength(1);
   });
 });

@@ -5,6 +5,7 @@ import type { Application } from '@/app';
 
 import { closeDatabase, database, type Database } from '../connection';
 import { readDemoArguments, resolveDemoTenant, write } from './demoCli';
+import { seedDemoCommunity, type DemoCommunityResult } from './demoCommunity';
 import { seedDemoConversations, type DemoConversationsResult } from './demoConversations';
 import { seedDemoCustomers } from './demoCustomers';
 import { seedDemoLeads } from './demoLeads';
@@ -34,6 +35,7 @@ export type DemoSeedResult =
     readonly notices: number;
     readonly leads: number;
     readonly conversations: DemoConversationsResult;
+    readonly community: DemoCommunityResult;
   };
 
 export async function seedDemoData(params: DemoSeedParams): Promise<DemoSeedResult> {
@@ -48,7 +50,8 @@ export async function seedDemoData(params: DemoSeedParams): Promise<DemoSeedResu
   if (!params.isFutureBlocking) await settleFutureRequests({ database: params.database, tenantId, staffId: staff?.staffId });
   const notices = await seedDemoNotices({ application, database: params.database, tenantId, reservations: reservations.views, orders: orders.views });
   const leads = await seedDemoLeads({ database: params.database, tenantId });
-  return { isAlreadySeeded: false, leads, customers, reservations: reservations.views.length, orders: orders.views.length, notices, conversations };
+  const community = await seedDemoCommunity({ application, database: params.database, tenantId, staffId: staff?.staffId });
+  return { isAlreadySeeded: false, leads, customers, reservations: reservations.views.length, orders: orders.views.length, notices, conversations, community };
 }
 
 async function main(): Promise<number> {

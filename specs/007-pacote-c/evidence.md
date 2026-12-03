@@ -606,3 +606,25 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
 - **Achados do caminho**: (1) folga de 2 px entre etapas → alvos com 2 px de margem (4 px entre vizinhos); (2) trilho entre marcadores vazava da etapa (`scrollWidth > clientWidth` a 768+) → cada etapa desenha só a sua metade; (3) anel das etapas futuras com 1,84:1 → `color-mix` de 58 % da tinta; (4) a primeira dica no foco não abria no teste porque o foco por script não é `:focus-visible` (o teste passou a pressionar uma tecla antes; o teclado real abre); (5) popup do painel precisa viver dentro do `<dialog>` (camada superior) e acompanhar a rolagem (o foco rola a página).
 - **Gates**: `bun run typecheck` 0 erros nos 3 workspaces; site 206/206; painel 28/28; API (um arquivo por vez) reservationCharge 20, paymentWebhook 51 (47 + 4 de outro trabalho no mesmo worktree), api 31, 0 falhas.
 - **Não feito / notas**: o site não tem tela de detalhe de uma estadia (o cartão de "Minha conta" é o detalhe), então o diagrama está nos cartões; o painel foi medido só no claro (pedido). Dois agentes mexem neste worktree: os commits desta rodada usam caminhos explícitos.
+
+## Rodada 17 (correção dos achados das duas revisões: diagrama de andamento, dicas, estado `clearing`/`refunded`)
+
+Sem navegador nesta rodada: as correções de interação (Esc, toque, popup alcançável) estão cobertas por teste de lógica pura e precisam do revisor de telas (1366, 375, toque real).
+
+| # | Achado | Como foi corrigido (ou por que não) | Commit |
+|---|---|---|---|
+| 1 | Esc numa dica aberta fechava a reserva inteira | `attachTooltipDismiss` (captura, `preventDefault` + `stopPropagation`) só enquanto a dica está aberta; sem dica aberta o Esc segue pelo `cancel` do `Modal` | 30f83b0 |
+| 2 | Estorno/contestação em `payment_confirming` seguia mostrando "aguardando compensação" ao hóspede | API: estado de pagamento `refunded` (rota do hóspede) e `paymentOutcome` (`received`/`issue`/`null`) na lista do hóspede, só das reservas dele; site: desvio `refunded` ("Pagamento estornado", 4 idiomas); `PaymentStep` fica oculto em `refunded` | 64f4766, 9f582f8 |
+| 3 | Tela de sucesso: "Pague o sinal" com pagamento `clearing` | `journeyInputOfPayment`: `clearing` = Em confirmação, `paid` = Confirmada, `refunded` = desvio; prazo só em `awaiting_payment` | 9f582f8 |
+| 4 | Dica do painel abria e fechava em ~14 ms ao tocar | Pointer events com `pointerType`; toque alterna, toque fora fecha; foco só abre com `:focus-visible` (o toque não abre por foco e depois fecha) | 30f83b0 |
+| 5 | Estorno antigo sobrepunha pagamento novo aprovado | `journeyFactsOfCharges`: qualquer cobrança aprovada anula o desvio | 7ca39e1 |
+| 6 | Confirmada pela equipe sem pagamento marcava "Pagamento" como feito; `pending` com pré-reserva prometia datas bloqueadas | Painel (cobranças) e site (`paymentOutcome` nulo): caminho "Pré-reserva → Confirmada"; `pending` com pré-reserva é pedido simples. Pagamento desconhecido (leitura falhou/carregando) mantém o caminho completo | 7ca39e1, 9f582f8 |
+| 7 | Popup do painel não era alcançável pelo ponteiro (WCAG 1.4.13) | `pointer-events` ligado + atraso de fechamento de 150 ms. **Não feito no site**: a dica compartilhada `lib/tooltip.ts` segue só com `pointer-events: none` (o achado era do painel) | 30f83b0 |
+| 8 | Chip de status e dicas das etapas só por hover, sem descrição anunciada | `TipTarget`: `tabIndex 0` + `aria-describedby` apontando para o texto (oculto); `lib/tooltip.ts` não sobrescreve nem remove a descrição própria | 9f582f8 |
+| 9 | `holdExpiresAt` sem uso | Passado ao cartão de "Minha conta" como prazo para pagar (`formatHoldDeadline`: 24 h, fuso da empresa, idioma do site) | 9f582f8 |
+| 10 | `WideTooltip` > 40 linhas, dois componentes no arquivo | `Tooltip`, `WideTooltip`, `tooltipPlacement`, `tooltipDismiss`; `loadPaymentFacts` tirado do `ReservationDetail` (196 → 184 linhas) | 30f83b0, 7ca39e1 |
+| 11 | Testes | API `guestPaymentState.test.ts` (5: ready, clearing, refunded, paid, confirmada sem pagamento, na rota do hóspede e na lista); `api.test.ts` com `paymentOutcome`; derivação (site 17, painel 15); `holdDeadline`; `tooltipDismiss` (4: Esc engolido, outras teclas, toque fora, limpeza dos ouvintes). O painel não tem ambiente de componente (sem DOM), por isso o teste do Esc é da lógica pura | todos |
+| 12 | F3: pílula dentro do cartão da lista (mobile) só com mouse | Mantido: o cartão é um botão, tocar abre o detalhe, onde a dica existe | — |
+
+- **Gates**: `bun run typecheck` 0 erros nos 3 workspaces; site 218/218; painel 40/40; API (um arquivo por vez, `reservada_test_pacote_c`) guestPaymentState 5, api 31, reservationCharge 20, paymentWebhook 51, 0 falhas.
+- **Em aberto**: revisão de tela de toque real (Chrome Android/Safari iOS) e do popup hoverable; leitura de cobranças que falha na lista do hóspede vira `paymentOutcome: null` (a confirmada some o passo de pagamento, nunca afirma um pagamento).

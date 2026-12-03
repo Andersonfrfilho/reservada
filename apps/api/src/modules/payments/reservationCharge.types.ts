@@ -23,6 +23,8 @@ export type StaffPaymentView = {
   readonly state: ReservationPaymentState;
   readonly charges: readonly ChargeDto[];
   readonly creation: { readonly attempts: number; readonly maxAttempts: number; readonly nextAttemptAt: string | null } | null;
+  // Why the creation job failed, as a stable code (e.g. PAYMENT_CONFIG_INVALID); null unless the state is `charge_failed`.
+  readonly failureReason: string | null;
 };
 
 export type EnsureChargeParams = {

@@ -17,6 +17,7 @@ import { NotFoundError } from '@/shared/errors/AppError';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
+import { chargeFailureReasonOf } from './chargeFailureReason';
 import { PAYMENT_CONNECTION_TEST_STATUS, PAYMENT_PROVIDER } from './paymentConnection.constant';
 import type { PaymentConnectionService } from './paymentConnection.service';
 import {
@@ -136,6 +137,8 @@ export class ReservationChargeService {
     return {
       state: snapshot.state, charges: snapshot.charges.map(toChargeDto),
       creation: job && OPEN_JOB_STATUSES.has(job.status) ? { attempts: job.attempts, maxAttempts: job.maxAttempts, nextAttemptAt: job.nextRunAt.toISOString() } : null,
+      // A stable code mapped from the failed job, never the provider's text (it can echo the guest's data).
+      failureReason: snapshot.state === RESERVATION_PAYMENT_STATE.CHARGE_FAILED ? chargeFailureReasonOf(job?.lastError) : null,
     };
   }
 

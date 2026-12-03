@@ -250,7 +250,8 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     expect(failed.lastError).toContain('charge refused');
     expect(failed.lastError).not.toContain(GUEST_NAME);
     const staff = dataOf<StaffPaymentView>((await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: ownerToken })).body);
-    expect(staff).toMatchObject({ state: 'charge_failed', charges: [], creation: null });
+    expect(staff).toMatchObject({ state: 'charge_failed', charges: [], creation: null, failureReason: 'PAYMENT_CONFIG_INVALID' });
+    expect(JSON.stringify(staff)).not.toContain('dados do cliente');
     expect((await rowOf(reservationId))?.status).toBe('awaiting_payment');
     fakeAsaas.setMode('ok');
   });
@@ -354,7 +355,7 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     expect(failed.lastError).toContain('charge unavailable: PAYMENT_CONNECTION_UNAVAILABLE');
     expect(fakeAsaas.requests).toHaveLength(0);
     const staff = dataOf<StaffPaymentView>((await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: ownerToken })).body);
-    expect(staff.state).toBe('charge_failed');
+    expect(staff).toMatchObject({ state: 'charge_failed', failureReason: 'PAYMENT_CONNECTION_UNAVAILABLE' });
     await database.update(companyPaymentConnections).set({ lastTestStatus: 'valid' }).where(eq(companyPaymentConnections.tenantId, tenantId));
     const withCharge = await holdOf(await siteHold({ method: 'pix' }));
     await database.update(companyPaymentConnections).set({ lastTestStatus: 'rejected' }).where(eq(companyPaymentConnections.tenantId, tenantId));

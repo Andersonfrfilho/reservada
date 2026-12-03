@@ -40,6 +40,7 @@ import { CertificateExpiryCheck } from '@/modules/company/certificateExpiry.serv
 import { CertificateService } from '@/modules/company/certificate.service';
 import { createCertificateVault } from '@/modules/company/certificateVault';
 import { loadGuestPaymentOutcomes } from '@/modules/payments/guestPaymentOutcomes';
+import { createPaymentReversalRecorder } from '@/modules/payments/paymentReversalAudit';
 import { AsaasPaymentVerifier } from '@/modules/payments/asaasPaymentVerifier';
 import { buildPaymentConnectionRoutes } from '@/modules/payments/paymentConnection.routes';
 import { PaymentConnectionService } from '@/modules/payments/paymentConnection.service';
@@ -408,7 +409,10 @@ export function createApplication(params: CreateApplicationParams): Application 
   const quotes = new QuoteService({ database, packagesService, tenantsService, holidayCalendars, campaigns, now: params.now });
   quotesRef.current = quotes;
   // The company's own Asaas account (decrypted per call) is the provider of every charge; the tables are the charge module's, the link is `reservation:<id>`.
-  const paymentSettlement = new PaymentSettlementService({ scheduler: reservationJobs.scheduler, reservationsService, notifyStaff: staffNotifier.notifyStaff, isSettledApproval: createSettledApprovalLookup(database) });
+  const paymentSettlement = new PaymentSettlementService({ scheduler: reservationJobs.scheduler, reservationsService, notifyStaff: staffNotifier.notifyStaff, isSettledApproval: createSettledApprovalLookup(database),
+    recordReversal: createPaymentReversalRecorder(database),
+    notifyGuestOfRefund: ({ row, eventId }) => mail.sendGuestReservationMail({ tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_PAYMENT_REFUNDED, dedupeSuffix: `payment-refunded:${eventId}`, buttons: 'account' }),
+  });
   const chargeModule = createChargeModule({
     db: database,
     // The provider's notice is stored and queued here; the worker settles it (the hooks run there). A declined card is `failed` and keeps the hold: no hook releases it.

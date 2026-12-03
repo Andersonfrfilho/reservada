@@ -347,6 +347,47 @@
   "hasButton": true
  },
  {
+  "key": "mail.guest.payment-refunded",
+  "file": "guest-payment-refunded.html",
+  "label": "E-mail: pagamento estornado",
+  "description": "Enviado ao hóspede quando o Asaas avisa que o pagamento da reserva foi estornado (o valor volta pela mesma forma de pagamento). Não é enviado em contestação (chargeback).",
+  "subject": "O pagamento da reserva {{reservationCode}} foi estornado",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
   "key": "mail.guest.reminder",
   "file": "guest-reminder.html",
   "label": "E-mail: lembrete 2 dias antes",

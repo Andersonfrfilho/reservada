@@ -168,6 +168,8 @@ function pillFor(params: { readonly templateKey: string; readonly values: Readon
       return { label: label ?? texts.pills.cancelled, tone: 'danger' };
     case MAIL_TEMPLATE_KEY.GUEST_HOLD_EXPIRED:
       return { label: label ?? texts.pills.expired, tone: 'danger' };
+    case MAIL_TEMPLATE_KEY.GUEST_PAYMENT_REFUNDED:
+      return { label: label ?? texts.pills.refunded, tone: 'warning' };
     default:
       return undefined;
   }

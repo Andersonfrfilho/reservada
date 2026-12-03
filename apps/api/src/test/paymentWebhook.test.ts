@@ -14,6 +14,7 @@ import { TenantsService } from '@/modules/tenants/tenants.service';
 import { setLogSink } from '@/shared/logging/logger';
 
 import { buildValidCpf } from './cpfFixture';
+import { listOutbox, settleMail, waitForMail } from './mailSupport';
 import { startFakeAsaas } from './fakeAsaas';
 import { buildExtraTenantParams, createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
 
@@ -48,6 +49,14 @@ const jobsOf = (reservationId: string) => context.application.reservationJobs.qu
 const jobOfKind = async (reservationId: string, kind: string): Promise<JobRecord | undefined> => (await jobsOf(reservationId)).filter((job) => job.kind === kind).at(-1);
 const chargeOf = async (reservationId: string) => (await database.execute<ChargeRow>(sql`SELECT status, provider_payment_id FROM payment.charges WHERE reference = ${`reservation:${reservationId}`}`))[0];
 const eventsOf = (tenantKey: string) => database.execute<EventRow>(sql`SELECT status, tenant_key, event_id, hooked_at FROM payment.payment_webhook_events WHERE tenant_key = ${tenantKey} ORDER BY received_at`);
+// The history entries of refunds and chargebacks, without the notice id and the amount (checked by shape).
+const reversalsOf = async (reservationId: string): Promise<unknown[]> => (await database.select().from(auditEvents)
+  .where(and(eq(auditEvents.targetId, reservationId), eq(auditEvents.action, 'reservation.payment_reversed')))).map(({ metadata }) => {
+  const { origin, changes, eventId, amountCents } = metadata as { origin: string; changes: unknown; eventId: unknown; amountCents: unknown };
+  expect(typeof eventId).toBe('string');
+  expect(typeof amountCents).toBe('number');
+  return { origin, changes };
+});
 const confirmationsOf = async (reservationId: string): Promise<number> => (await database.select().from(auditEvents)
   .where(and(eq(auditEvents.targetId, reservationId), eq(auditEvents.action, 'reservation.status_changed'), sql`${auditEvents.metadata}->>'to' = 'confirmed'`))).length;
 
@@ -364,6 +373,9 @@ describe('payment settles the reservation in the worker, once', () => {
     expect((await chargeOf(hold.reservationId))?.status).toBe('refunded');
     expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
     expect((await waitForNotice(`Estorno ou contestação de pagamento · ${hold.code}`)).title).toContain(hold.code);
+    expect(await reversalsOf(hold.reservationId)).toEqual([{ origin: 'asaas', changes: [{ field: 'payment', from: 'approved', to: 'refunded' }] }]);
+    const refundMail = await waitForMail((mail) => mail.subject.includes(hold.code) && mail.subject.includes('estornado'));
+    expect(refundMail.html).not.toContain('{{');
     const chargeback = await placeHold();
     await sendOk(chargeback);
     await runWorker();
@@ -373,6 +385,10 @@ describe('payment settles the reservation in the worker, once', () => {
     expect((await chargeOf(chargeback.reservationId))?.status).toBe('chargeback');
     expect((await rowOf(chargeback.reservationId))?.status).toBe('confirmed');
     expect((await waitForNotice(`Estorno ou contestação de pagamento · ${chargeback.code}`)).title).toContain(chargeback.code);
+    expect(await reversalsOf(chargeback.reservationId)).toEqual([{ origin: 'asaas', changes: [{ field: 'payment', from: 'approved', to: 'chargeback' }] }]);
+    await settleMail();
+    // The guest started the chargeback: no "your payment was refunded" e-mail.
+    expect((await listOutbox()).filter((mail) => mail.subject.includes(chargeback.code) && mail.subject.includes('estornado'))).toHaveLength(0);
   });
 });
 

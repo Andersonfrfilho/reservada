@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { CHARGE_STATUS } from '@adatechnology/payment-contracts';
 import type { ChargeHookParams, StoredCharge } from '@adatechnology/payment-module';
 
 import { buildPaymentNotice, PAYMENT_NOTICE_KIND, type PaymentNoticeKind } from '@/modules/notification/staffNotificationEvents';
@@ -12,6 +13,7 @@ import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJ
 import { ReservationDatesUnavailableError } from '@/shared/errors/AppError';
 import { createLogger } from '@/shared/logging/logger';
 
+import type { RecordPaymentReversal } from './paymentReversalAudit';
 import { RESERVATION_CHARGE_PURPOSE, RESERVATION_CHARGE_REFERENCE_PREFIX } from './reservationCharge.constant';
 
 const logger = createLogger('payment-settlement');
@@ -41,6 +43,10 @@ type Dependencies = {
   readonly notifyStaff: NotifyStaff;
   // Whether the approval came from a notice that says the money cleared (PAYMENT_RECEIVED, or a local operation such as the front desk); false for a PAYMENT_CONFIRMED (approved, not cleared).
   readonly isSettledApproval: (params: { readonly charge: StoredCharge; readonly eventId: string }) => Promise<boolean>;
+  // The reservation history entry of a refund or chargeback (one per notice).
+  readonly recordReversal: RecordPaymentReversal;
+  // The guest's e-mail about a refund (deduped per notice); never for a chargeback, which the guest started.
+  readonly notifyGuestOfRefund: (params: { readonly row: ReservationRow; readonly eventId: string }) => Promise<void>;
 };
 
 export function reservationIdOfReference(reference: string): string | undefined {
@@ -79,11 +85,14 @@ export class PaymentSettlementService {
     return outcome;
   }
 
-  // A refund or a chargeback is already on the charge's status (the module records it); the team is told so it can look at the reservation.
+  // A refund or a chargeback is already on the charge's status (the module records it): the reservation history keeps it, the team is told so it can look at the reservation,
+  // and a refund (not a chargeback) is told to the guest by e-mail.
   async noticeRefunded(params: ChargeHookParams): Promise<void> {
     const reservationId = reservationIdOfReference(params.charge.reference);
     if (!reservationId) return;
     const row = await this.dependencies.reservationsService.findRow({ tenantId: params.charge.tenantKey, reservationId });
+    await this.dependencies.recordReversal({ row, charge: params.charge, previousStatus: params.previousStatus, eventId: params.eventId });
+    if (params.charge.status === CHARGE_STATUS.REFUNDED) await this.dependencies.notifyGuestOfRefund({ row, eventId: params.eventId });
     // Money that was approved but never cleared and is now gone: the reservation keeps its dates (no rule cancels by itself), so the team must be told to act.
     const kind = row.status === HOLD_STATUS.PAYMENT_CONFIRMING ? PAYMENT_NOTICE_KIND.REFUNDED_CONFIRMING : PAYMENT_NOTICE_KIND.REFUNDED;
     await this.dependencies.notifyStaff(buildPaymentNotice({ tenantId: row.tenantId, kind, reservationCode: row.code, dedupeId: params.eventId }));

@@ -31,6 +31,8 @@ export const AUDIT_ACTION = {
   // Metadata never carries the welcome content (gender, birthday, occasion, what the guest loves).
   RESERVATION_WELCOME_CHANGED: 'reservation.welcome_changed',
   RESERVATION_RESCHEDULED_BY_GUEST: 'reservation.rescheduled_by_guest',
+  // From the provider's notice: the charge status before and after, the amount and the notice id, never the payer.
+  RESERVATION_PAYMENT_REVERSED: 'reservation.payment_reversed',
   // Metadata carries the code and the status change, never the guest's contact or message.
   VISIT_REQUEST_CREATED: 'visit_request.created',
   VISIT_REQUEST_STATUS_CHANGED: 'visit_request.status_changed',

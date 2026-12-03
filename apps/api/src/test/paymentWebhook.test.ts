@@ -289,6 +289,7 @@ describe('payment settles the reservation in the worker, once', () => {
     const hold = await placeHold();
     await sendOk(hold);
     await runWorker();
+    fakeAsaas.markPaid(hold.paymentId, 'REFUNDED');
     expect((await sendOk(hold, 'PAYMENT_REFUNDED')).status).toBe(200);
     await runWorker();
     expect((await chargeOf(hold.reservationId))?.status).toBe('refunded');
@@ -297,10 +298,12 @@ describe('payment settles the reservation in the worker, once', () => {
     const chargeback = await placeHold();
     await sendOk(chargeback);
     await runWorker();
+    fakeAsaas.markPaid(chargeback.paymentId, 'CHARGEBACK_REQUESTED');
     await sendOk(chargeback, 'PAYMENT_CHARGEBACK_REQUESTED');
     await runWorker();
     expect((await chargeOf(chargeback.reservationId))?.status).toBe('chargeback');
     expect((await rowOf(chargeback.reservationId))?.status).toBe('confirmed');
+    expect((await waitForNotice(`Estorno ou contestação de pagamento · ${chargeback.code}`)).title).toContain(chargeback.code);
   });
 });
 
@@ -380,6 +383,34 @@ describe('the provider has the last word on every payment', () => {
     expect((await noticesOf(ownerToken)).some((candidate) => candidate.title.includes(`não confirmado no Asaas · ${hold.code}`))).toBe(false);
     expect(await retryPending()).toBeGreaterThan(0);
     expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+  });
+  test('a forged refund, chargeback or failure on a genuinely approved charge leaves it approved and tells the team once; the genuine refund after it is applied', async () => {
+    const hold = await placeHold();
+    await sendOk(hold);
+    await runWorker();
+    for (const event of ['PAYMENT_REFUNDED', 'PAYMENT_CHARGEBACK_REQUESTED', 'PAYMENT_DELETED']) {
+      expect((await send({ body: notice({ hold, event }), token: WEBHOOK_TOKEN })).status).toBe(200);
+      await runWorker();
+      await retryPending();
+    }
+    expect(await chargeOf(hold.reservationId)).toMatchObject({ status: 'approved' });
+    expect((await eventsOf(tenantId)).slice(-3).map((row) => row.status)).toEqual(['failed', 'failed', 'failed']);
+    expect(await countNotices(`Aviso de estorno ou falha não confirmado no Asaas · ${hold.code}`)).toBe(3);
+    fakeAsaas.markPaid(hold.paymentId, 'REFUNDED');
+    expect(await retryPending()).toBeGreaterThan(0);
+    expect(await chargeOf(hold.reservationId)).toMatchObject({ status: 'refunded' });
+  });
+
+  test('a forged refund while the provider is unreachable is a retry without an alert', async () => {
+    const hold = await placeHold();
+    await sendOk(hold);
+    await runWorker();
+    fakeAsaas.setMode('down');
+    await send({ body: notice({ hold, event: 'PAYMENT_REFUNDED' }), token: WEBHOOK_TOKEN });
+    await runWorker();
+    fakeAsaas.setMode('ok');
+    expect(await chargeOf(hold.reservationId)).toMatchObject({ status: 'approved' });
+    expect(await countNotices(`Aviso de estorno ou falha não confirmado no Asaas · ${hold.code}`)).toBe(0);
   });
 });
 

@@ -6,3 +6,12 @@ export const PAYMENT_LINK_CHARGE_PREFIX = 'link:';
 export const EXTERNAL_REFERENCE_SEPARATOR = '#';
 export const PAYMENT_LOOKUP_TIMEOUT_MS = 15_000;
 export const HTTP_NOT_FOUND = 404;
+
+// Asaas statuses that say the money was given back or disputed (the rest of the family stays "paid" until the refund ends).
+export const ASAAS_REFUNDED_STATUSES: ReadonlySet<string> = new Set(['REFUNDED']);
+export const ASAAS_CHARGEBACK_STATUSES: ReadonlySet<string> = new Set(['CHARGEBACK_REQUESTED', 'CHARGEBACK_DISPUTE', 'AWAITING_CHARGEBACK_REVERSAL']);
+// A failure notice (deleted, card refused, risk analysis) is only false when the account says the money is in or went back out.
+export const ASAAS_MONEY_STATUSES: ReadonlySet<string> = new Set([...ASAAS_PAID_STATUSES, ...ASAAS_REFUNDED_STATUSES, ...ASAAS_CHARGEBACK_STATUSES, 'REFUND_REQUESTED', 'REFUND_IN_PROGRESS', 'DUNNING_RECEIVED']);
+
+export const EXPECTED_PAYMENT_STATE = { PAID: 'paid', REFUNDED: 'refunded', CHARGEBACK: 'chargeback', FAILED: 'failed' } as const;
+export type ExpectedPaymentState = (typeof EXPECTED_PAYMENT_STATE)[keyof typeof EXPECTED_PAYMENT_STATE];

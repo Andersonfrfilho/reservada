@@ -3,17 +3,25 @@ import { CHARGE_STATUS, PAYMENT_EVENT_TYPE } from '@adatechnology/payment-contra
 import type { JobHandler } from '@adatechnology/job-queue-contracts';
 import { WEBHOOK_EVENT_STATUS, type ChargeModule } from '@adatechnology/payment-module';
 
-import { buildPaymentNotice, PAYMENT_NOTICE_KIND } from '@/modules/notification/staffNotificationEvents';
+import { buildPaymentNotice, PAYMENT_NOTICE_KIND, type PaymentNoticeKind } from '@/modules/notification/staffNotificationEvents';
 import type { NotifyStaff } from '@/modules/notification/staffNotifier';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
 import type { AsaasPaymentVerifier } from './asaasPaymentVerifier';
+import { EXPECTED_PAYMENT_STATE, type ExpectedPaymentState } from './paymentVerification.constant';
 import { PaymentNotConfirmedError, reservationIdOfReference } from './paymentSettlement.service';
 
 const logger = createLogger('verified-webhook-processor');
 const MAX_ERROR_LENGTH = 500;
+// Every event that moves a charge's status, with what the account must say and the status that makes the notice moot.
+const VERIFIED_EVENTS: Readonly<Record<string, { readonly expected: ExpectedPaymentState; readonly alreadyIn: string; readonly alertKind: PaymentNoticeKind }>> = {
+  [PAYMENT_EVENT_TYPE.PAYMENT_APPROVED]: { expected: EXPECTED_PAYMENT_STATE.PAID, alreadyIn: CHARGE_STATUS.APPROVED, alertKind: PAYMENT_NOTICE_KIND.UNCONFIRMED },
+  [PAYMENT_EVENT_TYPE.PAYMENT_REFUNDED]: { expected: EXPECTED_PAYMENT_STATE.REFUNDED, alreadyIn: CHARGE_STATUS.REFUNDED, alertKind: PAYMENT_NOTICE_KIND.UNCONFIRMED_CHANGE },
+  [PAYMENT_EVENT_TYPE.PAYMENT_CHARGEBACK]: { expected: EXPECTED_PAYMENT_STATE.CHARGEBACK, alreadyIn: CHARGE_STATUS.CHARGEBACK, alertKind: PAYMENT_NOTICE_KIND.UNCONFIRMED_CHANGE },
+  [PAYMENT_EVENT_TYPE.PAYMENT_FAILED]: { expected: EXPECTED_PAYMENT_STATE.FAILED, alreadyIn: CHARGE_STATUS.FAILED, alertKind: PAYMENT_NOTICE_KIND.UNCONFIRMED_CHANGE },
+};
 const NOT_YET_APPLIED: ReadonlySet<string> = new Set([WEBHOOK_EVENT_STATUS.RECEIVED, WEBHOOK_EVENT_STATUS.UNMATCHED, WEBHOOK_EVENT_STATUS.FAILED]);
 
 type Dependencies = {
@@ -27,7 +35,7 @@ type Dependencies = {
 
 // A notice is only a claim (the token can leak). The charge module moves the charge to `approved` as soon as it applies a "paid" notice, so the company's own Asaas account must agree BEFORE the module sees it:
 // otherwise a forged notice would leave the charge paid locally (the guest loses the Pix, the real payment is ignored, the hold expiry skips the charge). Unverified: the notice stays failed (the module's own
-// retry/recovery with backoff and cap applies), the team is told once, and the charge is untouched. Follow-up for the SDK: a verification hook before the status transition, so this wrapper can go.
+// retry/recovery with backoff and cap applies), the team is told once, and the charge is untouched. The same holds for refund, chargeback and failure notices (a forged refund would flip a genuine approved charge): each is checked against the account's current state. Follow-up for the SDK: a verification hook before the status transition, so this wrapper can go.
 export function createVerifiedWebhookProcessor(dependencies: Dependencies) {
   const { store } = dependencies.charges;
 
@@ -35,30 +43,31 @@ export function createVerifiedWebhookProcessor(dependencies: Dependencies) {
     await store.markWebhookEvent({ id: params.eventId, status: WEBHOOK_EVENT_STATUS.FAILED, chargeId: params.chargeId, lastError: params.error.slice(0, MAX_ERROR_LENGTH), at: (dependencies.now ?? (() => new Date()))() });
   }
 
-  async function alertOnce(params: { readonly tenantKey: string; readonly reference: string; readonly eventId: string }): Promise<void> {
+  async function alertOnce(params: { readonly tenantKey: string; readonly reference: string; readonly eventId: string; readonly kind: PaymentNoticeKind }): Promise<void> {
     const reservationId = reservationIdOfReference(params.reference);
     if (!reservationId) return;
     const row = await dependencies.reservationsService.findRow({ tenantId: params.tenantKey, reservationId });
-    await dependencies.notifyStaff(buildPaymentNotice({ tenantId: params.tenantKey, kind: PAYMENT_NOTICE_KIND.UNCONFIRMED, reservationCode: row.code, dedupeId: params.eventId }));
+    await dependencies.notifyStaff(buildPaymentNotice({ tenantId: params.tenantKey, kind: params.kind, reservationCode: row.code, dedupeId: params.eventId }));
   }
 
   async function requireProviderConfirmation(eventId: string): Promise<void> {
     const event = await store.findWebhookEvent(eventId);
-    if (!event || !NOT_YET_APPLIED.has(event.status) || event.type !== PAYMENT_EVENT_TYPE.PAYMENT_APPROVED) return;
+    const rule = event ? VERIFIED_EVENTS[event.type] : undefined;
+    if (!event || !rule || !NOT_YET_APPLIED.has(event.status)) return;
     const charge = await store.findChargeForEvent({ tenantKey: event.tenantKey, provider: event.provider, providerObjectId: event.providerObjectId, transactionId: event.transactionId, reference: event.reference });
-    if (!charge || charge.status === CHARGE_STATUS.APPROVED) return;
+    if (!charge || charge.status === rule.alreadyIn) return;
     let verification;
     try {
-      verification = await dependencies.verifier.verify(charge, { paymentId: event.transactionId ?? undefined });
+      verification = await dependencies.verifier.verify(charge, { paymentId: event.transactionId ?? undefined, expected: rule.expected });
     } catch (error) {
       await markNotApplied({ eventId, chargeId: charge.id, error: describeError(error) });
       throw error;
     }
     if (verification.isConfirmed) return;
-    logger.warn('paid notice not confirmed by the provider', { eventId, chargeId: charge.id, reason: verification.reason });
+    logger.warn('notice not confirmed by the provider', { eventId, type: event.type, chargeId: charge.id, reason: verification.reason });
     const failure = new PaymentNotConfirmedError(verification.reason);
     await markNotApplied({ eventId, chargeId: charge.id, error: failure.message });
-    await alertOnce({ tenantKey: charge.tenantKey, reference: charge.reference, eventId });
+    await alertOnce({ tenantKey: charge.tenantKey, reference: charge.reference, eventId, kind: rule.alertKind });
     throw failure;
   }
 

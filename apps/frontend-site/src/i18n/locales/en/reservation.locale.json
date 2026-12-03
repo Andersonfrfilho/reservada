@@ -30,7 +30,7 @@
     "sent": "Pre-booking sent. Our team confirms the date and the amount, and you can follow the status in the Guest area; no payment has been made.",
     "sentFor": "Pre-booking for {title} sent. Our team confirms the date and the amount, and you can follow the status in the Guest area; no payment has been made.",
     "held": "Dates held for you until {deadline}. Deposit of {deposit} (total: {total}). Once the deposit is paid the booking is guaranteed; without payment by the deadline, the dates become available again.",
-    "discountNotApplied": "The opening discount was not applied to this booking.",
+    "discountNotApplied": "The discount was not applied to this booking.",
     "notSure": "I don't know yet",
     "choosePackage": "Choose a package",
     "groupLodging": "Lodging",

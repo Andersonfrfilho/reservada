@@ -30,7 +30,7 @@
     "sent": "预订申请已发送。团队确认日期和金额后，您可在“住客专区”查看状态；目前尚未付款。",
     "sentFor": "{title} 的预订申请已发送。团队确认日期和金额后，您可在“住客专区”查看状态；目前尚未付款。",
     "held": "日期已为您保留至 {deadline}。定金 {deposit}（总价：{total}）。定金付清后预订即告确认；逾期未付款，日期将重新开放。",
-    "discountNotApplied": "开业折扣未适用于本次预订。",
+    "discountNotApplied": "折扣未适用于本次预订。",
     "notSure": "暂未确定",
     "choosePackage": "请选择套餐",
     "groupLodging": "住宿",

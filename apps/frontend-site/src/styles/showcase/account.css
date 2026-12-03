@@ -133,5 +133,6 @@
 .showcase .activation-detail { margin: 0; color: var(--ink-soft); overflow-wrap: anywhere; }
 .showcase .activation-step .btn { justify-self: start; min-height: 44px; }
 .showcase .activation-step .phone-verification { background: transparent; border: 0; padding: 0; }
+@media (max-width: 380px) { .showcase .phone-verification .btn { padding-inline: 12px; font-size: 0.95rem; white-space: nowrap; } }
 .showcase .activation-success { font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .showcase .activation-bar i { transition: none; } }

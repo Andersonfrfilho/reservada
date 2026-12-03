@@ -1,15 +1,15 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
-/* The payments component on the site palette (the SDK has no colour of its own). */
+/* The payments component on the site palette (the SDK has no colour of its own); every token follows the company theme, light and night. */
 .guest-payment {
-  --apy-surface: var(--white, #fff);
+  --apy-surface: var(--surface, var(--white, #fff));
   --apy-text: var(--ink);
   --apy-muted: var(--ink-soft);
   --apy-border: var(--line);
   --apy-accent: var(--teal-dark);
-  --apy-on-accent: #fff;
-  --apy-danger: var(--danger, #a12622);
-  --apy-success: var(--success, #1c6b3a);
-  --apy-warning: var(--amber-ink);
+  --apy-on-accent: var(--on-primary, #fff);
+  --apy-danger: var(--state-bad-fg, #a12622);
+  --apy-success: var(--state-ok-fg, #1c6b3a);
+  --apy-warning: var(--amber-text, var(--amber-ink));
   --apy-font-body: inherit;
   --apy-font-title: inherit;
   --apy-radius-base: 12px;
@@ -17,4 +17,9 @@
   min-width: 0;
   text-align: left;
 }
+/* `.showcase a` colours every link; the SDK's link-styled buttons need their own colour back, with more weight than it. */
+.showcase .guest-payment .apy-button { color: var(--apy-on-accent); text-decoration: none; }
+.showcase .guest-payment .apy-button--ghost { color: var(--apy-accent); }
+.showcase .guest-payment .apy-button--danger { color: var(--apy-danger); }
+.showcase .guest-payment .apy-button--done { color: var(--apy-success); }
 .guest-payment .apy-copy-value { overflow-wrap: anywhere; word-break: break-all; }

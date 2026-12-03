@@ -2,7 +2,6 @@
 import { PayerPaymentCard, PaymentsProvider, type PaymentsMessages } from '@adatechnology/payments-ui';
 import '@adatechnology/payments-ui/styles.css';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 
 import type { GuestPayment, ReservationHold } from '../../api/types';
 import { CURRENT_LOCALE } from '../../i18n/currentLocale';
@@ -12,7 +11,7 @@ import { Icon } from './Icon';
 
 import '../../styles/showcase/payment.css';
 
-type PaymentStepProps = { readonly payment: GuestPayment | undefined; readonly method: ReservationHold['paymentMethod'] | undefined; readonly onClose: () => void };
+type PaymentStepProps = { readonly payment: GuestPayment | undefined; readonly method: ReservationHold['paymentMethod'] | undefined };
 
 const NOTE_MESSAGE = { creating: 'payment.creating', failed: 'payment.failed', boletoLater: 'payment.boletoLater' } as const;
 
@@ -21,14 +20,14 @@ const BUSINESS_TIME_ZONE = 'America/Sao_Paulo';
 const PAYER_MESSAGES = Object.fromEntries(PAYER_MESSAGE_KEYS.map((key) => [key, t(`payment.payer.${key}`)])) as Partial<PaymentsMessages>;
 
 // The payment right after the hold: Pix code and QR (with copy), the card link or the boleto, from the house payments component.
-export function PaymentStep({ payment, method, onClose }: PaymentStepProps): ReactNode {
+export function PaymentStep({ payment, method }: PaymentStepProps): ReactNode {
   const view = paymentStepOf(payment, method);
   if (view.kind === 'hidden') return null;
   if (view.kind !== 'pay') {
     return (
       <p className="portal-note" role="status">
         <Icon name="message" />
-        <span>{t(NOTE_MESSAGE[view.kind])} <Link to="/conta" onClick={onClose}>{t('reservation.common.trackInAccount')}</Link></span>
+        <span>{t(NOTE_MESSAGE[view.kind])}</span>
       </p>
     );
   }

@@ -7,6 +7,8 @@ import { useConfirm } from '@/ui/ConfirmProvider';
 import { Icon } from '@/ui/Icon';
 import { useToast } from '@/ui/Toast';
 
+import { ConnectionValue } from './ConnectionValue';
+
 type PaymentWebhookTokenProps = { readonly hasWebhookToken: boolean; readonly onGenerated: () => void };
 
 // The server makes the token and shows it once: it lives only in this component's state until the owner says it was pasted in Asaas.
@@ -45,7 +47,7 @@ export function PaymentWebhookToken({ hasWebhookToken, onGenerated }: PaymentWeb
       {freshToken ? (
         <>
           <div className="connection-copy">
-            <input id="payment-webhook-token" readOnly value={freshToken} />
+            <ConnectionValue id="payment-webhook-token" value={freshToken} />
             <button type="button" className="btn btn-secondary btn-small" onClick={() => void handleCopy()}><Icon name="copy" />Copiar</button>
             <button type="button" className="btn btn-secondary btn-small" onClick={() => setFreshToken(undefined)}><Icon name="check" />Já colei no Asaas</button>
           </div>

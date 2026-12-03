@@ -1,14 +1,13 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 
 import { t } from '../../i18n/messages';
 import { Icon } from './Icon';
 
-type PaymentStepBoundaryProps = { readonly children: ReactNode; readonly onClose: () => void };
+type PaymentStepBoundaryProps = { readonly children: ReactNode };
 type PaymentStepBoundaryState = { readonly hasFailed: boolean };
 
-// The payment step is a lazy chunk with a third-party card: if it cannot load or render, the pre-reservation is still received, so the guest keeps the success content and a way to the guest area.
+// The payment step is a lazy chunk with a third-party card: if it cannot load or render, the pre-reservation is still received, so the guest keeps the success content and the guest area button below.
 export class PaymentStepBoundary extends Component<PaymentStepBoundaryProps, PaymentStepBoundaryState> {
   override state: PaymentStepBoundaryState = { hasFailed: false };
 
@@ -25,7 +24,7 @@ export class PaymentStepBoundary extends Component<PaymentStepBoundaryProps, Pay
     return (
       <p className="portal-note" role="status">
         <Icon name="message" />
-        <span>{t('payment.unavailable')} <Link to="/conta" onClick={this.props.onClose}>{t('reservation.common.trackInAccount')}</Link></span>
+        <span>{t('payment.unavailable')}</span>
       </p>
     );
   }

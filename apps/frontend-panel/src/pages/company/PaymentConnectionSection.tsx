@@ -18,6 +18,7 @@ import { useToast } from '@/ui/Toast';
 import '@/styles/connection.css';
 import '@/styles/payments.css';
 
+import { ConnectionValue } from './ConnectionValue';
 import { PaymentWebhookToken } from './PaymentWebhookToken';
 import { describeCandidateTestStatus, describeTestStatus, ENVIRONMENT_LABEL } from './paymentConnectionLabels';
 
@@ -49,7 +50,7 @@ function WebhookAddress({ webhookUrl }: { readonly webhookUrl: string }): ReactN
     <div className="connection-webhook">
       <label htmlFor="payment-webhook-url">Endereço do aviso de pagamento (cole no Asaas, em Integrações → Webhooks)</label>
       <div className="connection-copy">
-        <input id="payment-webhook-url" readOnly value={webhookUrl} />
+        <ConnectionValue id="payment-webhook-url" value={webhookUrl} />
         <button type="button" className="btn btn-secondary btn-small" onClick={() => void handleCopy()}><Icon name="copy" />Copiar</button>
       </div>
     </div>

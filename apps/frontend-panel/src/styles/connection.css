@@ -10,6 +10,7 @@
 .connection-webhook { display: grid; gap: 6px; }
 .connection-copy { display: flex; flex-wrap: wrap; gap: 8px; }
 .connection-copy input { flex: 1 1 260px; min-width: 0; min-height: 40px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--white); }
+.connection-value { display: block; flex: 1 1 100%; min-width: 0; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--white); font-family: ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace; font-size: 0.9rem; line-height: 1.45; overflow-wrap: anywhere; word-break: break-all; user-select: all; }
 .connection-traffic { display: grid; gap: 4px; align-content: start; }
 .connection-traffic h3 { margin: 0; font-size: 0.95rem; color: var(--ink-soft); }
 .connection-count { font-size: 2rem; color: var(--teal-dark); font-variant-numeric: tabular-nums; }

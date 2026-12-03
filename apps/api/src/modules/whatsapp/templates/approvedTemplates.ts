@@ -6,6 +6,7 @@ import { createLogger } from '@/shared/logging/logger';
 
 const logger = createLogger('whatsapp.templates');
 const CACHE_MILLISECONDS = 10 * 60_000;
+const FAILURE_CACHE_MILLISECONDS = 60_000;
 const REQUEST_TIMEOUT_MILLISECONDS = 5_000;
 const APPROVED = 'APPROVED';
 
@@ -25,6 +26,7 @@ export function createApprovedTemplatesSource(params: {
   readonly wabaId: string | undefined; readonly accessToken: string | undefined; readonly apiVersion: string; readonly fetcher?: typeof fetch;
 }): ApprovedTemplatesSource {
   let cached: { readonly names: ReadonlySet<string>; readonly languages: ReadonlyMap<string, ReadonlySet<string>>; readonly categories: ReadonlyMap<string, string>; readonly at: number } | undefined;
+  let failedAt: number | undefined;
   const fetcher = params.fetcher ?? fetch;
   const source: ApprovedTemplatesSource = {
     categories: async () => ((await source.approvedNames()) === undefined ? new Map() : cached?.categories ?? new Map()),
@@ -32,6 +34,7 @@ export function createApprovedTemplatesSource(params: {
     approvedNames: async () => {
       if (!params.wabaId || !params.accessToken) return undefined;
       if (cached && Date.now() - cached.at < CACHE_MILLISECONDS) return cached.names;
+      if (failedAt !== undefined && Date.now() - failedAt < FAILURE_CACHE_MILLISECONDS) return undefined;
       try {
         const url = `https://graph.facebook.com/${params.apiVersion}/${params.wabaId}/message_templates?fields=name,status,language,category&limit=200`;
         const response = await fetcher(url, { headers: { authorization: `Bearer ${params.accessToken}` }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MILLISECONDS) });
@@ -41,8 +44,10 @@ export function createApprovedTemplatesSource(params: {
         const languages = new Map<string, Set<string>>();
         for (const template of approved) languages.set(template.name, (languages.get(template.name) ?? new Set()).add(template.language));
         cached = { names: new Set(approved.map((template) => template.name)), languages, categories: new Map(approved.map((template) => [template.name, template.category ?? ''])), at: Date.now() };
+        failedAt = undefined;
         return cached.names;
       } catch (error: unknown) {
+        failedAt = Date.now();
         logger.warn('approved templates not read', { error: describeError(error) });
         return undefined;
       }

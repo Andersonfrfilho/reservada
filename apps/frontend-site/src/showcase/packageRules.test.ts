@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 
 import type { ShowcasePackage } from '../api/types';
 import { buildOffers } from './buildOffers';
-import { buildStartRule } from './packageCalendar';
+import { buildStartRule, fixedEndCorrection } from './packageCalendar';
 import { priceStay } from './pages/landing/availabilityPricing';
 import { parseIso, toIso } from './stayDates';
 
@@ -54,5 +54,17 @@ describe('package rules on the site (spec 006)', () => {
       .toMatchObject({ action: 'quote', note: 'entrada só sexta' });
     expect(priceStay({ offer, checkIn: parseIso('2026-12-11') ?? new Date(), checkOut: parseIso('2026-12-13') ?? new Date() }))
       .toMatchObject({ action: 'book', caption: 'A partir de' });
+  });
+
+  test('a package without a fixed length keeps the check-out the guest picked; a fixed one moves it to the implied end', () => {
+    const freeLength = offerOf({ ...CHALET, details: CHALET.details === undefined ? undefined : { ...CHALET.details, booking: { ...CHALET.details.booking, nights: null } } });
+    const freeRule = buildStartRule({ offer: freeLength, blocked: new Set() });
+    const checkIn = parseIso('2026-12-11') ?? new Date();
+    expect(fixedEndCorrection({ startRule: freeRule, checkIn, checkOut: parseIso('2026-12-15') })).toBeUndefined();
+    expect(fixedEndCorrection({ startRule: freeRule, checkIn, checkOut: undefined })).toBeUndefined();
+    const fixedRule = buildStartRule({ offer: offerOf(CHALET), blocked: new Set() });
+    expect(fixedEndCorrection({ startRule: fixedRule, checkIn, checkOut: parseIso('2026-12-15') })).toBe('2026-12-13');
+    expect(fixedEndCorrection({ startRule: fixedRule, checkIn, checkOut: parseIso('2026-12-13') })).toBeUndefined();
+    expect(fixedEndCorrection({ startRule: undefined, checkIn, checkOut: undefined })).toBeUndefined();
   });
 });

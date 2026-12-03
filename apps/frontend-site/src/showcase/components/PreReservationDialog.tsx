@@ -19,7 +19,7 @@ import { useScrollLock } from '../hooks/useScrollLock';
 import { useShowcase } from '../ShowcaseContext';
 import { t } from '../../i18n/messages';
 import { parseIso, toIso } from '../stayDates';
-import { buildStartRule } from '../packageCalendar';
+import { buildStartRule, fixedEndCorrection } from '../packageCalendar';
 import { CouponField } from '../../campaign/CouponField';
 import { CompanionsAccordion } from './CompanionsAccordion';
 import { DraftRestoredNote } from './DraftRestoredNote';
@@ -93,8 +93,8 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
       setField('checkOut', '');
       return;
     }
-    const fixedEnd = startRule?.endFor?.(checkIn);
-    if (startRule?.endFor !== undefined && toIso(fixedEnd ?? checkIn) !== (checkOut === undefined ? toIso(checkIn) : toIso(checkOut))) setField('checkOut', fixedEnd === undefined ? '' : toIso(fixedEnd));
+    const correctedCheckOut = fixedEndCorrection({ startRule, checkIn, checkOut });
+    if (correctedCheckOut !== undefined) setField('checkOut', correctedCheckOut);
   }, [blockedDays, range, isInclusive, startRule, setField]);
   const handleEscape = useCallback(() => onClose(), [onClose]);
   useFocusTrap(dialogRef, handleEscape);

@@ -66,3 +66,11 @@ export function buildStartRule(params: { readonly offer: Offer | undefined; read
     summary: target.details.booking.startWeekdays.length > 0 || hasCalendarRules(calendar) ? t('stay.calendar.startDaysOnly') : '',
   };
 }
+
+// The end a fixed-length start implies when it differs from the current one; undefined leaves the end as the guest picked it.
+export function fixedEndCorrection(params: { readonly startRule: StartRule | undefined; readonly checkIn: Date; readonly checkOut: Date | undefined }): string | undefined {
+  const fixedEnd = params.startRule?.endFor(params.checkIn);
+  if (fixedEnd === undefined) return undefined;
+  const current = toIso(params.checkOut ?? params.checkIn);
+  return toIso(fixedEnd) === current ? undefined : toIso(fixedEnd);
+}

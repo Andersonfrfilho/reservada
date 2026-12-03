@@ -13,7 +13,7 @@ import '../../styles/showcase/payment.css';
 
 type PaymentStepProps = { readonly payment: GuestPayment | undefined; readonly method: ReservationHold['paymentMethod'] | undefined };
 
-const NOTE_MESSAGE = { creating: 'payment.creating', failed: 'payment.failed', boletoLater: 'payment.boletoLater' } as const;
+const NOTE_MESSAGE = { creating: 'payment.creating', failed: 'payment.failed', boletoLater: 'payment.boletoLater', clearing: 'payment.clearing' } as const;
 
 const BUSINESS_TIME_ZONE = 'America/Sao_Paulo';
 // Built once: the language is the URL's, fixed for the page load.

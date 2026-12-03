@@ -6,6 +6,7 @@ export type PaymentStepView =
   | { readonly kind: 'creating' }
   | { readonly kind: 'failed' }
   | { readonly kind: 'boletoLater' }
+  | { readonly kind: 'clearing' }
   | { readonly kind: 'pay'; readonly charge: GuestCharge };
 
 // The payment step exists only when the server sent `payment` (the company charges its holds): an absent, empty or already paid payment shows nothing.
@@ -16,6 +17,7 @@ export function paymentStepOf(payment: GuestPayment | undefined, method?: Reserv
   if (isWithoutCharge && method === 'boleto') return { kind: 'boletoLater' };
   if (payment.state === 'charge_pending') return { kind: 'creating' };
   if (payment.state === 'charge_failed') return { kind: 'failed' };
+  if (payment.state === 'clearing') return { kind: 'clearing' };
   if (payment.state !== 'ready') return { kind: 'hidden' };
   const charge = payment.charges.find((candidate) => candidate.status === 'pending');
   return charge === undefined ? { kind: 'hidden' } : { kind: 'pay', charge };

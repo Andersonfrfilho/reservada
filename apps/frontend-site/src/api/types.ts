@@ -174,6 +174,9 @@ export type GuestReservation = {
   readonly companyTradeName: string | null;
   // Opted in to personalised offers on this booking: the guest area then lists the suggestions the owner allowed.
   readonly hasOffersConsent: boolean;
+  // Set for a prepaid hold (how the guest chose to pay); null on the request path.
+  readonly paymentMethod: 'pix' | 'card' | 'boleto' | null;
+  readonly holdExpiresAt: string | null;
   readonly createdAt: string;
 };
 
@@ -326,7 +329,7 @@ export type GuestCharge = {
   readonly boleto: { readonly url: string | null; readonly identificationField: string | null } | null;
 };
 // Only present when the company charges its pre-reservations (a tested Asaas connection): `charge_pending` is a charge still being made (the team is told if it fails).
-export type GuestPayment = { readonly state: 'none' | 'charge_pending' | 'charge_failed' | 'ready' | 'paid'; readonly charges: readonly GuestCharge[] };
+export type GuestPayment = { readonly state: 'none' | 'charge_pending' | 'charge_failed' | 'ready' | 'paid' | 'clearing'; readonly charges: readonly GuestCharge[] };
 // `hold` comes back when the company holds the dates until the deposit is paid; otherwise the request waits for the team.
 export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' | 'awaiting_payment'; readonly hold?: ReservationHold | null; readonly payment?: GuestPayment | null };
 

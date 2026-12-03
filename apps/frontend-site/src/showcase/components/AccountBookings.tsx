@@ -16,6 +16,7 @@ import { StaySuggestions } from './StaySuggestions';
 import { Icon } from './Icon';
 import { PhotoImage } from './PhotoImage';
 import { RescheduleDialog } from './RescheduleDialog';
+import { ReservationJourney } from './ReservationJourney';
 import { StayOrderDialog } from './StayOrderDialog';
 import { describePartyDraft, partyFromReservation } from '../../lib/party';
 
@@ -61,6 +62,7 @@ function StayCard({ item, photo, isHero, rescheduleState, onOrder, onReschedule,
         {countdown !== undefined && <p className="stay-countdown"><Icon name="clock" /><strong>{countdown}</strong></p>}
         {item.companyTradeName !== null && <p className="stay-line"><Icon name="briefcase" />{t('showcase.stays.onBehalf', { company: item.companyTradeName })}</p>}
         <p className="stay-code"><Icon name="receipt" />{item.code}</p>
+        <ReservationJourney status={item.status} isPrepaid={item.paymentMethod !== null} paymentMethod={item.paymentMethod} />
         {UPCOMING.includes(item.status) && (
           <div className="stay-actions">
             <AddToCalendarMenu stay={item} />

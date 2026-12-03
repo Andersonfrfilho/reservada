@@ -18,6 +18,7 @@ describe('payment step after the hold', () => {
     expect(paymentStepOf({ state: 'none', charges: [] })).toEqual({ kind: 'hidden' });
     expect(paymentStepOf({ state: 'paid', charges: [{ ...PIX_CHARGE, status: 'approved', pix: null }] })).toEqual({ kind: 'hidden' });
     expect(paymentStepOf({ state: 'ready', charges: [] })).toEqual({ kind: 'hidden' });
+    expect(paymentStepOf({ state: 'clearing', charges: [{ ...PIX_CHARGE, status: 'approved', pix: null }] })).toEqual({ kind: 'clearing' });
   });
 
   test('a ready payment shows the pending charge to pay; a charge still being made or failed says so', () => {

@@ -50,7 +50,7 @@ export function ReservationList(): ReactNode {
         <li key={item.code} className="reservation-item">
           <div className="reservation-head">
             <strong className="reservation-code-small">{item.code}</strong>
-            <span className={`status-chip status-${item.status}`}>{item.statusLabel}</span>
+            <span className={`status-chip status-${item.status}`} data-tip={t(`showcase.stays.statusHint.${item.status}`)}>{t(`showcase.stays.status.${item.status}`)}</span>
           </div>
           <p>{t(KIND_LABEL_KEYS[item.kind])}{item.packageName !== null && ` · ${item.packageName}`}</p>
           <p className="reservation-meta">

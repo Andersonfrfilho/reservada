@@ -62,8 +62,15 @@ export type GuestReservationView = {
   readonly companyTradeName: string | null;
   // The guest opted in to personalised offers on this booking (the guest area then lists the suggestions the owner allowed).
   readonly hasOffersConsent: boolean;
+  // Set only for a prepaid hold (chosen payment method, deadline); null on the old path (request, team confirms): the journey diagram follows it.
+  readonly paymentMethod: 'pix' | 'card' | 'boleto' | null;
+  readonly holdExpiresAt: string | null;
   readonly createdAt: string;
 };
+
+function guestPaymentMethodOf(method: string | null): 'pix' | 'card' | 'boleto' | null {
+  return method === 'pix' || method === 'card' || method === 'boleto' ? method : null;
+}
 
 export type GuestIdentityParams = { readonly tenantId: string; readonly phone: string; readonly cpf: string; readonly ip?: string | undefined };
 export type EnsureGuestParams = GuestIdentityParams & { readonly name: string; readonly email?: string | null; readonly locale?: SiteLocale | undefined };
@@ -140,7 +147,7 @@ export class GuestsService {
       return {
         code: row.code, kind: row.kind, packageId: row.packageId, packageName: row.packageName, checkIn: row.checkIn, checkOut: row.checkOut,
         guests: row.guests, adults: row.adults, children: row.children, childrenAges: row.childrenAges, childrenMonths: row.childrenMonths, cribsNeeded: row.cribsNeeded, reservedTime: row.reservedTime, status, statusLabel: RESERVATION_STATUS_LABEL[status], statusDescription: RESERVATION_STATUS_DESCRIPTION[status],
-        billingKind: row.billingKind === 'company' ? 'company' : 'person', companyTradeName: row.billingKind === 'company' ? row.billingTradeName : null, hasOffersConsent: row.offersConsentAt !== null, createdAt: row.createdAt.toISOString(),
+        billingKind: row.billingKind === 'company' ? 'company' : 'person', companyTradeName: row.billingKind === 'company' ? row.billingTradeName : null, hasOffersConsent: row.offersConsentAt !== null, paymentMethod: guestPaymentMethodOf(row.paymentMethod), holdExpiresAt: row.holdExpiresAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString(),
       };
     });
   }

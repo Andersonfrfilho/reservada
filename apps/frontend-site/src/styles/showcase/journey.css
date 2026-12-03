@@ -1,0 +1,41 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.showcase .journey { --journey-tone: var(--teal-dark); --journey-tone-bg: var(--teal-tint); --journey-on-tone: var(--on-primary, #fff); container-type: inline-size; display: grid; gap: 8px; width: 100%; margin: 4px 0; text-align: left; }
+.showcase .journey.is-expired { --journey-tone: var(--state-warn-fg); --journey-tone-bg: var(--state-warn-bg); --journey-on-tone: var(--surface, #fff); }
+.showcase .journey.is-cancelled { --journey-tone: var(--state-neutral-fg); --journey-tone-bg: var(--state-neutral-bg); --journey-on-tone: var(--surface, #fff); }
+.showcase .journey.is-refused { --journey-tone: var(--state-bad-fg); --journey-tone-bg: var(--state-bad-bg); --journey-on-tone: var(--surface, #fff); }
+
+.showcase .journey-bar { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 8px; border: 0; border-radius: 999px; background: var(--disabled-bg, #e8eceb); color: var(--journey-tone); overflow: hidden; }
+.showcase .journey-bar::-webkit-progress-bar { background: var(--disabled-bg, #e8eceb); border-radius: 999px; }
+.showcase .journey-bar::-webkit-progress-value { background: var(--journey-tone); border-radius: 999px; transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.showcase .journey-bar::-moz-progress-bar { background: var(--journey-tone); border-radius: 999px; }
+
+.showcase .journey-steps { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.showcase .journey-step { position: relative; min-width: 0; }
+.showcase .journey-tip { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 4px; border-radius: 10px; cursor: help; }
+.showcase .journey-marker { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; border: 2px solid var(--disabled-line, #9aa7a6); border-radius: 50%; background: var(--surface, #fff); color: var(--disabled-fg); font-size: 0.8rem; font-weight: 800; line-height: 1; }
+.showcase .journey-marker .icon { width: 16px; height: 16px; }
+.showcase .journey-label { min-width: 0; overflow-wrap: anywhere; font-size: 0.9rem; font-weight: 600; line-height: 1.25; color: var(--disabled-fg); }
+
+.showcase .journey-step.is-done .journey-marker { background: var(--journey-tone); border-color: var(--journey-tone); color: var(--journey-on-tone); }
+.showcase .journey-step.is-done .journey-label { color: var(--ink); }
+.showcase .journey-step.is-current .journey-marker { border: 3px solid var(--journey-tone); color: var(--journey-tone); box-shadow: 0 0 0 4px color-mix(in srgb, var(--journey-tone) 22%, transparent); }
+.showcase .journey-step.is-current .journey-label { color: var(--ink); font-weight: 800; }
+.showcase .journey-step.is-deviation .journey-marker { background: var(--journey-tone); border-color: var(--journey-tone); color: var(--journey-on-tone); }
+.showcase .journey-step.is-deviation .journey-label { color: var(--journey-tone); font-weight: 800; }
+
+/* Rail between two markers (vertical on narrow cards, horizontal when there is room). */
+.showcase .journey-step:not(:last-child)::after { content: ''; position: absolute; left: 17px; top: calc(50% + 14px); bottom: -10px; width: 2px; background: var(--disabled-line, #9aa7a6); }
+.showcase .journey-step.is-done:not(:last-child)::after { background: var(--journey-tone); }
+
+.showcase .journey-note { margin: 0; padding: 8px 12px; border-left: 4px solid var(--journey-tone); border-radius: 0 10px 10px 0; background: var(--journey-tone-bg); color: var(--ink); font-size: 0.88rem; line-height: 1.45; }
+.showcase .journey-note strong { display: block; margin-top: 2px; }
+
+@container (min-width: 440px) {
+  .showcase .journey-steps { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; }
+  .showcase .journey-tip { flex-direction: column; justify-content: flex-start; gap: 6px; padding: 4px; text-align: center; }
+  .showcase .journey-step:not(:last-child)::after { left: calc(50% + 18px); right: calc(-50% + 18px); top: 17px; bottom: auto; width: auto; height: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase .journey-bar::-webkit-progress-value { transition: none; }
+}

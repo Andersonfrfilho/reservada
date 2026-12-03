@@ -7,6 +7,7 @@ import { t } from '../../i18n/messages';
 import type { GuestPayment, ReservationHold } from '../../api/types';
 import { Icon } from './Icon';
 import { PaymentStepBoundary } from './PaymentStepBoundary';
+import { ReservationJourney } from './ReservationJourney';
 import { WhatsAppAlt } from './WhatsAppAlt';
 
 type PreReservationSuccessProps = { readonly code: string; readonly title: string | undefined; readonly hold?: ReservationHold | undefined; readonly payment?: GuestPayment | undefined; readonly isDiscountMissing?: boolean; readonly onClose: () => void };
@@ -34,6 +35,7 @@ export function PreReservationSuccess({ code, title, hold, payment, isDiscountMi
             : t('reservation.preReservation.held', { deadline, deposit: formatCurrencyCents(hold.depositCents), total: formatCurrencyCents(hold.totalCents) })}
         </span>
       </p>
+      <ReservationJourney status={hold === undefined ? 'pending' : 'awaiting_payment'} isPrepaid={hold !== undefined} paymentMethod={hold?.paymentMethod} deadline={deadline} />
       {isDiscountMissing && <p className="portal-note"><Icon name="message" /><span>{t('reservation.preReservation.discountNotApplied')}</span></p>}
       {payment !== undefined && <PaymentStepBoundary><Suspense fallback={null}><PaymentStep payment={payment} method={hold?.paymentMethod} /></Suspense></PaymentStepBoundary>}
       <div className="checkout-actions">

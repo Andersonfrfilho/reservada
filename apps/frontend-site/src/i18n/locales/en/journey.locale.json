@@ -1,0 +1,43 @@
+{
+  "label": "Booking progress",
+  "stepOf": "Step {current} of {total}: {label}",
+  "ended": "Closed: {label}",
+  "state": {
+    "done": "completed",
+    "current": "current step",
+    "upcoming": "next step"
+  },
+  "step": {
+    "request": "Request",
+    "held": "Pre-booking",
+    "payment": "Payment",
+    "clearing": "Confirming",
+    "confirmed": "Confirmed",
+    "expired": "Expired",
+    "cancelled": "Cancelled",
+    "refused": "Declined"
+  },
+  "hint": {
+    "request": "We received your request. The team confirms it on WhatsApp and the booking changes to Confirmed.",
+    "held": "Your dates are held until the deadline to pay the deposit.",
+    "payment": "Pay the deposit to secure the booking. As soon as the payment is approved, we move on to confirmation.",
+    "clearing": "The payment was approved and is waiting to clear. Your dates stay held and you do not need to do anything.",
+    "confirmed": "All set: your booking is secured.",
+    "expired": "The deadline to pay has passed and the dates were released. To book again, send a new request or talk to the team.",
+    "cancelled": "The booking was cancelled. If this was a mistake, talk to the team on WhatsApp.",
+    "refused": "The team could not accept this request. Talk to the team to find another date or option."
+  },
+  "method": {
+    "payment": {
+      "pix": "Pix: confirmed right away, as soon as the bank notifies us.",
+      "card": "Card: once approved, the amount waits for the card operator to release it.",
+      "boleto": "Boleto: clearing takes 1 to 3 business days after you pay."
+    },
+    "clearing": {
+      "pix": "Pix: usually confirms as soon as the amount is received.",
+      "card": "Card: waiting for the card operator to release the amount.",
+      "boleto": "Boleto: clearing takes 1 to 3 business days."
+    }
+  },
+  "deadline": "Deadline to pay: {deadline}."
+}

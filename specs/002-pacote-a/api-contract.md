@@ -198,7 +198,7 @@ Nenhuma rota devolve a chave nem o token do webhook: só metadado (`isConfigured
 ```
 PublicPackage = { id, name, priceCents: number | null, priceNote, includes, capacity }
 GuestMe = { id, name, email: string | null, phone, cpfMasked: string | null }  // cpfMasked: "***.***.**9-01"; o login só dá leitura das reservas do próprio hóspede (sem pagar/cancelar)
-GuestReservation = { code, kind, packageName, checkIn, checkOut, guests, status, statusLabel, createdAt }
+GuestReservation = { code, kind, packageName, checkIn, checkOut, guests, status, statusLabel, paymentMethod, holdExpiresAt, createdAt }  (paymentMethod e holdExpiresAt só em pré-reserva paga; null no caminho do pedido: o diagrama de andamento do site usa isso)
 statusLabel: pending → "Pré-reserva (aguardando confirmação)", confirmed → "Confirmada", refused → "Recusada", cancelled → "Cancelada"
 ```
 Aviso no site atual: `<script src="https://<api>/aviso.js" data-tenant="<slug-do-cliente>" async></script>`.

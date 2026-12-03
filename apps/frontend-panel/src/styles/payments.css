@@ -18,3 +18,5 @@
 }
 .payment-connection-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
 .payment-connection-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+.payment-connection-actions .btn { min-height: 42px; }
+@media (max-width: 760px) { .payment-connection-actions .btn { min-height: 44px; } }

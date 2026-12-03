@@ -418,6 +418,37 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
   Os 2 pares do dialogo de mesa (768 e 1366: gatilho do acompanhante x "Continuar", folga 0) sao artefato da medida: com o corpo rolado ao topo os dois ficam abaixo da area visivel do corpo mas dentro da janela; a geometria real (rolado) os separa em 290 px. Larguras acima de 640 px nao mudaram (sem rolagem lateral antes nem depois).
 - Ambiente: API do worktree na 4220 contra `reservada_pacote_c_review` (sem migration, banco `reservada` nao tocado), encerrada no fim.
 
+## Rodada 14: N4 (cartao de pre-reserva), N5 (categorias do passo Pratos), botao Desconectar e varredura de rolagem lateral
+
+- **Causa N4**: mesma familia do N3. `.stay-card` era grid `1fr` (minimo = conteudo minimo) sobre `.stay-body` (grid `auto`) sobre `.stay-top` (flex sem quebra) com o chip `white-space: nowrap` de 286 px: o cartao ficava com 395 px de conteudo dentro de 341. Segundo caso da mesma cadeia, achado pela varredura: a aba Perfil de "Minha conta" (`.profile-form` > `.profile-column` > `.account-section` em grid `auto`) crescia 420/375 com um e-mail longo, que e uma linha `nowrap` por natureza (texto sem ponto de quebra).
+- **Correcao N4 (so CSS)**: `minmax(0, 1fr)` em `.stay-card` (e nas colunas de 768+), `.stay-body`, `.profile-form`, `.profile-column`, `.account-section`; `min-width: 0` em `.stay-top` e `.stay-top h3`; em telefone (<= 639 px) `.stay-top` quebra linha e o chip desce para a linha propria; o chip perdeu o `nowrap` (se nem sozinho couber, o texto quebra dentro da pilula, nunca e cortado); `overflow-wrap: anywhere` em `.stay-line/.stay-code/.stay-countdown` (e-mail longo quebra). Cores das pilulas intactas. De 640 px para cima o `.stay-top` segue em linha unica (conferido: nenhum cartao empilha a 768, 1150 e 1366).
+- **Causa N5**: `table-booking.css` mandava `.dish-toolbar .day-chips` em `nowrap` + `overflow-x: auto` (dois blocos `min-width: 900px`, o segundo anulava o `wrap` do primeiro). **Correcao**: `flex-wrap: wrap; gap: 8px` em toda largura, sem rolagem; os dois blocos de media sairam. Mesma decisao aplicada ao outro lugar com a faixa de categorias escondida: abas de secao do cardapio `/cardapio` (`.table-menu-tabs`, "Bebidas" ficava fora: 382/343): `flex-wrap: wrap`, sem rolagem.
+- **Desconectar (painel)**: `.btn-small` e 36 px acima de 760 px. `payments.css`: `.payment-connection-actions .btn { min-height: 42px }` (igual aos botoes do SDK, que medem 42 com a borda) e 44 px ate 760 px. Sem inline.
+- **Medidas** (Playwright, API do worktree na 4230 contra `reservada_pacote_c_review`; reservas de `/conta` simuladas por interceptacao de rede com todos os estados, titulo e empresa longos):
+
+  | Largura | Cartao `.stay-card` scroll/client (pre-reserva, aguardando pagamento, confirmada, expirada, cancelada, recusada) | Chip pre-reserva | Faixa de chips do passo Pratos | Desconectar | Varredura (todas as rotas e dialogos) |
+  |---|---|---|---|---|---|
+  | 360 | antes 395/326; depois 326/326 em todos | 286 px, linha propria, dentro do cartao | wrap, 5 chips de 44 px em 2 linhas, gap 8, scroll 320/320 | 44 px | 0 casos novos |
+  | 375 | antes 395/341; depois 341/341 em todos | 286 px, linha propria, dentro do cartao | wrap, 44 px, gap 8, scroll 335/335 | 44 px | 0 casos novos |
+  | 768 | 734/734, nenhum empilhado | ao lado do titulo (igual a antes) | 1 linha, 44 px, 728/728 | 42 px | so os casos abaixo |
+  | 1150 | 886/886, nenhum empilhado | ao lado do titulo | 1 linha, 624/624 | 42 px | idem |
+  | 1366 | 886/886, nenhum empilhado | ao lado do titulo | 1 linha, 624/624 | 42 px | idem |
+
+  Pagina `scrollWidth == innerWidth` em `/conta` nas 5 larguras. Alvos de toque dos chips 44 px, folga 8 px.
+- **Varredura** (`/tmp/claude-1000/sweep/sweep.mjs`, fora do repositorio): para 11 rotas (`/`, `/produtos`, `/detalhe`, `/nossa-historia`, `/privacidade`, `/termos`, `/exclusao-de-dados`, `/novidades`, `/cardapio`, `/links`, `/conta` com aba Perfil), cada gatilho de dialogo (Reservar, Reservar data, Reservar mesa, Pedir orcamento, acoes do cartao da conta) aberto, com acordeoes expandidos e passos "Continuar", lista todo descendente com `scrollWidth > clientWidth` ou borda direita/esquerda fora da tela, classificando (rolavel, cortado, reticencias, visivel). 360 e 375, claro e escuro, mais 768/1150/1366 claro. O passo Pratos do dialogo de mesa foi medido a parte (`tableflow.mjs`). Resultado depois da correcao, so restam casos deliberados ou falsos positivos:
+
+  | Elemento | Larguras | Classificacao |
+  |---|---|---|
+  | `nav.nav-strip` (menu superior, 592/336 a 592/351) | 360, 375 | faixa de navegacao de telefone com o menu em folha ao lado; nao alterada, o dono decide se vira quebra |
+  | `div.carousel-track` (fotos, `/produtos`), `ul.table-menu-strip` (fotos, `/cardapio`) | 360, 375 | carrossel de fotos deslizavel, deliberado |
+  | `span` com reticencias (datas, titulo de acompanhante, rotulo do opcional) | 360, 375 | truncamento com `text-overflow: ellipsis`, esperado |
+  | `/links` `.alh-header` 347/343 (SDK `links-ui`) | todas | 4 px dentro do preenchimento da coluna, sem corte nem rolagem |
+  | `section.hero` 362/360 | todas | transitorio de animacao de entrada, so aparece logo apos abrir um dialogo; estavel 360/360 |
+  | `.checkout-stage/.dish-step` 355/335 no passo Pratos | 360 a 768 | barra de categorias de sangria total (`margin: 0 -20px`) dentro do preenchimento do corpo do dialogo, sem corte |
+
+  Gap de cobertura: a pilula de cobranca pendente do Asaas (`PayerPaymentCard`) so aparece depois da pre-reserva paga (T3.2, desligada por padrao); nao foi alcancada nesta rodada.
+- Ambiente: API na 4230 contra `reservada_pacote_c_review` (sem migration; banco `reservada` nao tocado), encerrada no fim; a varredura criou contas de hospede de teste nesse banco de revisao.
+
 ## T3.1: conexão do Asaas por empresa (2026-12-03)
 
 - **Decisão**: não criar `reservation_charges`/`reservation_refunds`. O `payment-module` 0.4.1 (migration `0002_payment_charges`, `0003`) já traz

@@ -69,9 +69,10 @@ Task de tela fecha também com o `feature-review.md` (1366 e 375, controles da c
 ## Fase 4 — Beds24 (M4)
 > 🤖 Modelo: `sonnet` (T4.1 🧠 valida limites da API na conta de teste)
 
-- [ ] T4.1 🧠 Prova de conceito na conta de teste: token, rooms, calendário, preços, reservas, webhook. Registrar
+- [ ] T4.1 🧠 (documentação feita em 03/12, ver `evidence.md`; falta a conta de teste) Prova de conceito na conta de teste: token, rooms, calendário, preços, reservas, webhook. Registrar
   limites (taxa, atraso) e se Decolar aparece. Saída: notas em `evidence.md`.
-- [ ] T4.2 Porta `ChannelManager` + adaptador Beds24 + credencial por empresa + mapeamento recurso ↔ room no painel.
+- [ ] T4.2 Porta `ChannelSyncPort` (SDK `scheduling-contracts`) + adaptador `beds24-channel-provider` (adatechnology-packages#106) + credencial por empresa + mapeamento recurso ↔ room no painel.
+- [x] T4.5 Tradução pacote → diária, estadia mín./máx., sem entrada/sem saída, com divergências de preço (`modules/channels/`).
 - [ ] T4.3 Push de disponibilidade e preço coalescido (`channel_push`). Aceite: mudança na agenda chega à Beds24 1×.
 - [ ] T4.4 Reservas do portal: webhook + reconciliação a cada 10 min; entra pela constraint; conflito → alerta.
   Aceite: reserva duplicada do portal entra 1×; colisão gera alerta com as duas reservas.

@@ -28,3 +28,34 @@ Banco dos testes desta árvore: `reservada_test_pacote_c` (o `reservada_test` é
 - Resposta sugerida ao hóspede (`suggestReply`): sem texto próprio para pré-reserva/expirada ainda; usa `pending`/`cancelled` (T1.7 traz os textos).
 - Listas de "reserva ativa" (painel, guest, bot "minha reserva", dashboard, troca de telefone) passam a incluir `awaiting_payment`.
   Não mudei fluxos de criação nem as regras de troca de data/acompanhantes do hóspede (T1.6).
+
+## T4.1 — Prova de conceito da Beds24 (parte de documentação, 2026-12-03)
+
+Fonte: OpenAPI da API V2 (`https://api.beds24.com/v2/apiV2.yaml`, baixado em 03/12/2026) e wiki da Beds24 (categorias API V2,
+Webhooks, Inventory Webhooks, Marketplace for Integration Partners, Despegar, Channel Manager Capabilities). Sem conta de teste:
+a parte "na conta" (token, rooms, calendário, preço, reserva e webhook reais) continua aberta.
+
+| Ponto | Achado | Efeito no desenho |
+|---|---|---|
+| Cota | 100 créditos a cada 5 min **por conta** (todos os tokens dividem); custo varia por chamada; 200 por € 10/mês. Cabeçalhos `X-FiveMinCreditLimit-Remaining/-ResetsIn`, `X-RequestCost`; estouro = 429 ou "Usage limit exceeded" | `channel_push` coalescido por quarto, um POST com todos os quartos; o provider devolve a cota e lança `ChannelSyncRateLimitedError(retryAfterSeconds)` |
+| Sandbox | **Não existe** | Teste numa conta real com anúncio de teste (T8.1) |
+| Autenticação | Convite (24 h) → refresh token (expira com 30 dias sem uso) → token de 24 h. Parceiro do Marketplace: token de organização + `token:p<propertyId>`, cliente ativa com um clique | Provider aceita os dois; Marketplace exige cadastro da Ada como parceira (formulário pelo suporte, a critério da Beds24) |
+| Calendário | `POST /inventory/rooms/calendar` por faixa `from`–`to`: `numAvail`, `minStay`, `maxStay`, `override` (`blackout`, `noCheckIn`, `noCheckOut`, `noCheckInOrCheckOut`), `price1`–`price16` | Tradução do pacote para diária e restrições (abaixo) |
+| Preço | Regra de preço **não se cria** pela API; sem preço diário configurado o calendário fica vazio e o portal não recebe disponibilidade | Na ativação, configurar na conta um preço diário (slot 1) uma vez, à mão |
+| Webhook de reserva | V2 por POST com JSON (opção "sem dados pessoais"), atraso médio de 1 min, **sem assinatura** | Segredo próprio na URL/cabeçalho + reler a reserva na API; reconciliação a cada 10 min por `modifiedFrom` |
+| Decolar | Coberta: conexão bidirecional "Despegar / Decolar" (canal `despegar`): exporta disponibilidade, preço, estadia mín./máx., importa reservas, alterações e cancelamentos. Importação em ~15 min; **não** aceita fechado para entrada/saída | Na Decolar a regra "entra qua/qui/sex, sai domingo" não passa: o mínimo por dia segura parte; confirmar com o suporte se a Decolar Brasil aceita novas propriedades pela Beds24 |
+| Booking.com / Airbnb / Expedia | API bidirecional, importação instantânea, CTA/CTD e mín./máx. suportados | Sem ressalva |
+
+SDK: `@adatechnology/scheduling-contracts` ganhou `ChannelSyncPort` e saiu `@adatechnology/beds24-channel-provider`
+(adatechnology-packages#106, draft, 15 testes com fetch falso).
+
+### Tradução pacote → diária e restrições (`modules/channels/`)
+
+`buildChannelInventory` usa o mesmo resolvedor do site e do robô (`resolveStayRules`/`resolveStayPeriod`/`estimatePrice`) para cada dia de
+entrada: dia sem entrada = `closedToArrival`; estadia fixa = `minStay = maxStay = noites`; saída só nos dias em que alguma estadia termina
+(ou depois do mínimo, nas flexíveis) e nunca em folga de saída = `closedToDeparture`; data fechada = `closed`; noite ocupada = `available 0`.
+Diária = total da menor estadia que cobre a noite ÷ noites. Toda entrada cuja soma das diárias no portal difere do preço do pacote vai para
+`priceMismatches` (a tela mostra antes de ligar); preço "sob consulta" fecha a entrada (`unpricedArrivals`).
+Exemplo (`channelInventory.test.ts`): R$ 4.500 por 2 diárias, temporada qua/qui/sex → domingo, vira R$ 2.250 por noite e fecha certo nas três
+entradas (R$ 9.000, R$ 6.750, R$ 4.500); preço fixo que não cresce com as noites aparece como divergência em quarta e quinta.
+`bun test src/test/channelInventory.test.ts`: 5 pass; `bun run typecheck` (api) verde.

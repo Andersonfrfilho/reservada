@@ -594,6 +594,29 @@ describe('prepaid on: one use per person, frozen holds, releases, races', () => 
       });
     });
 
+    test('fixed-length package, five-night request: no snapping; a closed date on night 4 refuses, otherwise the hold blocks exactly the five stored nights', async () => {
+      const fixedId = await createPackage('Chalé de duas diárias', { booking: { nights: 2 }, pricing: WEEKDAY_PRICING });
+      const base = holdParams();
+      const shift = (days: number) => new Date(Date.parse(`${base.input.checkIn}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+      const checkOut = shift(5);
+      const request = await context.application.services.placeHold.requestQuote({ ...base, input: { ...base.input, packageId: fixedId, checkOut } });
+      const closure = { label: 'Fechado na quarta noite', startsOn: shift(3), endsOn: shift(3), mode: 'closed' };
+      await withBlockedDate(closure, async () => {
+        await expect(convert(request.id, 150_000)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+        expect(await rowOf(request.id)).toMatchObject({ status: 'pending', requestType: 'quote' });
+      });
+      expect((await convert(request.id, 150_000)).status).toBe('awaiting_payment');
+      expect(await rowOf(request.id)).toMatchObject({ checkIn: base.input.checkIn, checkOut });
+    });
+
+    test('a normal (non-override) quote of the same fixed-length package still snaps to its two nights', async () => {
+      const fixedId = await createPackage('Chalé de duas diárias normal', { booking: { nights: 2 }, pricing: WEEKDAY_PRICING });
+      const base = holdParams();
+      const checkOut = new Date(Date.parse(`${base.input.checkIn}T00:00:00Z`) + 5 * 86_400_000).toISOString().slice(0, 10);
+      const quote = await context.application.services.quotes.quoteStay({ tenantId, packageId: fixedId, checkIn: base.input.checkIn, checkOut, adults: 2, childrenAges: [], hasPet: false, channel: 'panel' });
+      expect(quote).toMatchObject({ status: 'priced', checkIn: base.input.checkIn, checkOut: base.input.checkOut });
+    });
+
     test('hold route: no token answers 401 and it demands the reservations permission (every staff role holds it, so no role can be refused with 403)', async () => {
       expect((await context.request({ method: 'POST', path: `/v1/reservations/${ACTOR.actorId}/hold`, body: { totalCents: 1 } })).status).toBe(401);
       const route = context.application.router.routes.find((candidate) => candidate.method === 'POST' && candidate.path === '/v1/reservations/:id/hold');

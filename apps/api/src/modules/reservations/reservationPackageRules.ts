@@ -77,7 +77,7 @@ export async function preparePackageBooking(params: {
   const calendar = await loadStayCalendar({ executor: params.executor, tenantId: params.tenantId });
   const target = { packageId: row.id, packageName: row.name, kind: input.kind, details };
   const resolution = resolveStayRules({ target, date: input.checkIn, calendar, isTeamOverride });
-  const period = resolveStayPeriod({ target, calendar, checkIn: input.checkIn, checkOut: input.checkOut, resolution });
+  const period = resolveStayPeriod({ target, calendar, checkIn: input.checkIn, checkOut: input.checkOut, resolution, isTeamOverride });
   if (period.violation) throw new ValidationError(period.violation, { field: 'checkIn' });
   const dates = { checkIn: period.checkIn, checkOut: period.checkOut };
   const pricing = resolution.pricing;

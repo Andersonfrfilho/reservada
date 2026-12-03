@@ -137,11 +137,14 @@ function crossedClosedDate(params: { readonly calendar: StayCalendar; readonly t
 // day off and the closed dates it would cross. `violation` set = refused (the arrival refusal comes first).
 export function resolveStayPeriod(params: {
   readonly target: StayTarget; readonly calendar: StayCalendar; readonly checkIn: string; readonly checkOut: string | null; readonly resolution?: StayResolution; readonly translate?: BookingTranslate;
+  // Team override: the dates stay exactly as typed (what the hold blocks); no fixed-length or season snapping.
+  readonly isTeamOverride?: boolean;
 }): StayPeriod {
   const { target, calendar } = params;
   const translate = params.translate ?? translateBookingPortuguese;
   const resolution = params.resolution ?? resolveStayRules({ target, date: params.checkIn, calendar, translate });
-  const dates = applyFixedLength({ rules: resolution.rules, kind: target.kind, checkIn: params.checkIn, checkOut: params.checkOut });
+  const dates = params.isTeamOverride === true ? { checkIn: params.checkIn, checkOut: params.checkOut }
+    : applyFixedLength({ rules: resolution.rules, kind: target.kind, checkIn: params.checkIn, checkOut: params.checkOut });
   if (resolution.refusal) return { ...dates, violation: resolution.refusal };
   const nights = dates.checkOut === null ? 0 : Math.round((Date.parse(dates.checkOut) - Date.parse(dates.checkIn)) / 86_400_000);
   if (target.kind === 'lodging' && dates.checkOut !== null && resolution.minNights !== null && nights < resolution.minNights) {

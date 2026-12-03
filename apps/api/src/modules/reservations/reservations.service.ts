@@ -423,14 +423,17 @@ export class ReservationsService {
       if (!params.from.includes(locked.status as ReservationStatus)) return [undefined, locked] as const;
       const [updated] = await transaction.update(reservations).set({ status: params.to, updatedAt: new Date() }).where(eq(reservations.id, params.reservationId)).returning();
       await params.inTransaction?.(transaction);
+      // Same transaction as the change: a confirmation can never exist without its trail.
+      if (updated) {
+        await recordAudit({
+          executor: transaction, tenantId: params.tenantId, actorId: undefined, actorKind: AUDIT_ACTOR.SYSTEM, action: AUDIT_ACTION.RESERVATION_STATUS_CHANGED, targetKind: 'reservation', targetId: updated.id,
+          metadata: { from: locked.status, to: params.to, reason: params.reason, origin: params.origin },
+        });
+      }
       return [updated, locked] as const;
     }));
     if (!row) return { changed: false, before };
     await this.syncCouponWithStatus({ tenantId: params.tenantId, before, after: row });
-    await recordAudit({
-      executor: this.database, tenantId: params.tenantId, actorId: undefined, actorKind: AUDIT_ACTOR.SYSTEM, action: AUDIT_ACTION.RESERVATION_STATUS_CHANGED, targetKind: 'reservation', targetId: row.id,
-      metadata: { from: before.status, to: params.to, reason: params.reason, origin: params.origin },
-    });
     return { changed: true, before };
   }
 

@@ -6,7 +6,7 @@ import type { ReservationRow } from './reservation.types';
 export const GUEST_RESCHEDULE_KINDS: readonly string[] = ['lodging', 'restaurant'];
 const GUEST_RESCHEDULE_STATUSES: readonly string[] = ['pending', 'confirmed'];
 
-export type RescheduleBlockReason = 'status' | 'kind' | 'limit' | 'too_late';
+export type RescheduleBlockReason = 'status' | 'price_fixed' | 'kind' | 'limit' | 'too_late';
 
 export type RescheduleState = {
   readonly isAllowed: boolean;
@@ -35,7 +35,7 @@ function findBlockReason(params: { readonly row: ReservationRow; readonly settin
   const { row, settings } = params;
   if (row.requestType !== 'reservation' || !GUEST_RESCHEDULE_STATUSES.includes(row.status)) return 'status';
   // A price already fixed (hold or confirmed from a hold) cannot move with the dates on the guest's own: the team re-prices it.
-  if (row.listPriceCents !== null || row.offerCampaignId !== null) return 'status';
+  if (row.listPriceCents !== null || row.offerCampaignId !== null) return 'price_fixed';
   if (!GUEST_RESCHEDULE_KINDS.includes(row.kind)) return 'kind';
   if (row.guestRescheduleCount >= settings.maximumChanges) return 'limit';
   if (params.today > params.lastChangeDate) return 'too_late';

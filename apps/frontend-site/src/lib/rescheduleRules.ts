@@ -41,6 +41,7 @@ export function describeDeadline(state: RescheduleState): string {
 // One short line for the card when the change is not available, naming the way out.
 export function describeBlockedReason(state: RescheduleState): string {
   if (state.reason === 'limit') return state.maximumChanges === 0 ? t('account.reschedule.blockedNoChanges') : t('account.reschedule.blockedLimit');
+  if (state.reason === 'price_fixed') return t('account.reschedule.blockedPriceFixed');
   if (state.reason === 'too_late') {
     const lastDay = parseIso(state.lastChangeDate);
     return lastDay === undefined ? t('account.reschedule.blockedTooLate') : t('account.reschedule.blockedTooLateWithDate', { date: formatDayMonth(lastDay) });

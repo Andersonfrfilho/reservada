@@ -213,7 +213,7 @@ export type CompanyLookup =
   | { readonly status: 'unavailable'; readonly cnpj: string; readonly cnpjFormatted: string }
   | { readonly status: 'found'; readonly cnpj: string; readonly cnpjFormatted: string; readonly legalName: string; readonly tradeName: string; readonly registrationStatus: string; readonly isActive: boolean };
 
-export type RescheduleBlockReason = 'status' | 'kind' | 'limit' | 'too_late';
+export type RescheduleBlockReason = 'status' | 'price_fixed' | 'kind' | 'limit' | 'too_late';
 
 export type RescheduleState = {
   readonly isAllowed: boolean;

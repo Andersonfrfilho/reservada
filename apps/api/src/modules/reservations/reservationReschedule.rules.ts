@@ -34,6 +34,8 @@ export function evaluateReschedule(params: { readonly row: ReservationRow; reado
 function findBlockReason(params: { readonly row: ReservationRow; readonly settings: RescheduleSettings; readonly today: string; readonly lastChangeDate: string }): RescheduleBlockReason | undefined {
   const { row, settings } = params;
   if (row.requestType !== 'reservation' || !GUEST_RESCHEDULE_STATUSES.includes(row.status)) return 'status';
+  // A price already fixed (hold or confirmed from a hold) cannot move with the dates on the guest's own: the team re-prices it.
+  if (row.listPriceCents !== null || row.offerCampaignId !== null) return 'status';
   if (!GUEST_RESCHEDULE_KINDS.includes(row.kind)) return 'kind';
   if (row.guestRescheduleCount >= settings.maximumChanges) return 'limit';
   if (params.today > params.lastChangeDate) return 'too_late';

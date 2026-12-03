@@ -442,3 +442,22 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
 - **Gates**: `bun run typecheck` (3 workspaces) 0 erros; API `paymentConnection.test.ts` 10/10, `company.test.ts` 20/20, `bookingRulesRoutes.test.ts` 5/5; painel 20/20; site 192/192.
 - Ambiente: migrations só em `reservada_test_pacote_c`; API temporária na 4311 e Vite na 5311 contra esse banco, encerrados no fim (conexão de teste apagada).
 
+## T3.1 — revisão de segurança independente (2026-12-03)
+
+1. **Testar não sobrescreve mais**: `POST /v1/payments/connection/test` aceita `{ apiKey }` opcional (mesmo Zod do salvar). A chave digitada é provada sem guardar,
+   sem gravar `lastTested*` e sem valor na resposta, auditoria (`isCandidate: true`, só status/ambiente) ou log. Sem corpo, testa a guardada. O painel testa o campo se
+   preenchido, senão a guardada; só "Salvar" persiste, e a mensagem diz em pt-BR que a chave digitada ainda não foi guardada / que a guardada continua a mesma.
+   Teste: candidata recusada deixa chave e `lastTested*` intactos; chave candidata fora de resposta/auditoria/log; 400 para vazio; 422 sem chamada ao Asaas para chave fora do padrão.
+2. **Limite**: teste novo do 11º `/test` no minuto → 429 com `Retry-After`. Limitador é por processo; nota em `plan.md` (limite global se passar de uma réplica).
+3. **Segredo no estado do formulário**: o `ProviderConnectionForm` não expõe limpeza; após "Salvar" o painel remonta o formulário (`key`), o que zera os campos. Após "Testar" sem salvar o
+   valor fica até Salvar/recarregar (necessário para poder salvar). Pendência de SDK em `tasks.md` (T3.1).
+4. **Primeira gravação concorrente**: `INSERT … ON CONFLICT (tenant_id) DO UPDATE` dentro da transação (auditoria `isNew` por `xmax = 0`). Teste: duas gravações simultâneas → 200/200, 1 linha.
+5. **Resultado do teste só para a chave testada**: o `UPDATE` de `lastTested*` é condicionado a `sealed_api_key` ainda ser o envelope sondado. Teste: chave trocada durante a sondagem (servidor falso segura a resposta) → `lastTested*` continua nulo.
+6. **Sandbox real** (variável `ASAAS_HOMOLOG_SITIO_DA_VEINHA_TOKEN` do ambiente; valor nunca impresso; script em scratchpad, só status e códigos), `GET /v3/payments/pay_credential_probe/refunds` em `api-sandbox.asaas.com`:
+   - chave válida do sandbox: **404**, corpo **vazio** (`application/json`, 0 bytes), **sem código de erro** (mesmo com id no formato real `pay_000000000000`: 404 vazio);
+   - chave inválida em formato de sandbox (`$aact_hmlg_` + lixo): **401**, código `invalid_access_token_format`;
+   - o mesmo resultado pelo `refundCharge` do SDK (`AsaasApiError.httpStatus`/`providerCodes`).
+   Não existe código `invalid_object` no 404 real. O mapeamento ficou: VALID só com **404 sem nenhum código de erro**; 404 com código (intermediário/outra rota) → `unreachable`. Servidor falso passou a
+   responder o 404 vazio; modo novo `intermediary` (404 com `route_not_found`) → `unreachable`. Limite conhecido: um 404 vazio de intermediário ainda parece válido; só `verifyCredentials` no SDK (S3) fecha isso.
+7. **Contrato**: seção "Conexão de pagamento — Asaas" em `specs/002-pacote-a/api-contract.md` (corpo do `/test`, resposta `test`, 429).
+- **Gates**: `bun run typecheck` 0 erros nos 3 workspaces; API `paymentConnection.test.ts` 14/14, `company.test.ts` 20/20; painel e site (ver commit).

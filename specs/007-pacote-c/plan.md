@@ -67,6 +67,9 @@ fontes de verdade para o dinheiro. Só o vínculo é do produto: `reference = re
 - Teste de credencial: o provedor 0.2.1 não tem `verifyCredentials`; o produto faz uma leitura sem efeito pelo próprio
   SDK (`refundCharge` de um id inexistente começa por `GET /payments/:id/refunds`): 401/403 → chave recusada, 404 → chave
   aceita. Pendência de SDK registrada em `tasks.md` (S3: `verifyCredentials`), sem HTTP à mão no produto.
+- Revisão de segurança da T3.1 (2026-12-03): o teste aceita uma chave candidata (`{ apiKey }`) que não é guardada; só "Salvar"
+  persiste. O limitador de 10 testes/min é **por processo** (memória): se a API passar de uma réplica, precisa de limite
+  global (Redis ou tabela) antes disso, senão o teto real vira 10 × réplicas.
 
 ### D3 — Timers da reserva: tabela `reservation_jobs`
 Um job por efeito (`expire_hold`, `charge_balance`, `remind_balance`, `post_sale:<marco>`, `issue_invoice`,

@@ -78,6 +78,11 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
   "testada em"/ambiente (a tela do produto desenha esses chips em volta) e o botão "Testar" só chama `onTest` com o que
   foi digitado (o produto salva antes de testar); (c) S4 `payment-module`: nenhum contrato para a credencial por empresa
   (o host decifra no `resolveProvider`), então a tabela de conexão fica no produto até um pacote de "conexão do provedor".
+  Revisão de segurança (2026-12-03): o produto agora testa a chave digitada sem guardar (`POST .../test` com `{ apiKey }`) e
+  limpa o campo depois de "Salvar" remontando o formulário (`key`). Pendência de SDK (S5 `payments-ui`): `ProviderConnectionForm`
+  não deixa a página limpar os campos por si (hoje só por remontagem) e depois de um "Testar" sem salvar o segredo digitado
+  segue no estado do formulário até Salvar/recarregar; pedir prop de limpeza (`clearOnSave`/ref) e `onTest` que diga se o valor
+  foi guardado. (S3) `verifyCredentials()` removeria a dependência de o 404 do probe vir sem código de erro.
 - [ ] T3.2 Gerar cobrança (sinal ou total) ao criar a pré-reserva, por forma escolhida; boleto só acima do mínimo.
   Aceite: retry não cria 2ª cobrança (idempotência); cartão recusado mantém a pré-reserva.
 - [ ] T3.3 Webhook Asaas → fila → baixa: aprova cobrança, confirma reserva, cancela `expire_hold`, avisa. Pagamento

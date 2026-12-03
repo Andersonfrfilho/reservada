@@ -154,6 +154,19 @@ SiteSettings = { socialLinks: { instagram?, facebook?, tiktok?, youtube?, whatsa
 `StaffUser = { id, name, email, role, status: 'active'|'inactive', lastLoginAt, createdAt }`. Erros: `EMAIL_ALREADY_USED`, `LAST_OWNER`.
 `GET /v1/audit?page=` → `AuditEntry[]` + `targetKind`, `targetId`.
 
+## Conexão de pagamento — Asaas (`company:manage`, só o dono)
+
+Nenhuma rota devolve a chave nem o token do webhook: só metadado (`isConfigured`, `provider`, `environment`, `hasWebhookToken`, `lastTestedAt`, `lastTestStatus`, `updatedAt`).
+
+- `GET /v1/payments/connection`: resumo da conexão da empresa (`{ isConfigured: false }` quando não há).
+- `PUT /v1/payments/connection`: `{ apiKey?, webhookToken? }`; o que ficar de fora continua guardado; chave nova zera o último teste. Primeira gravação concorrente vira uma linha só.
+- `POST /v1/payments/connection/test`: corpo opcional `{ apiKey }`.
+  - Com `apiKey`: prova a chave digitada **sem guardar** e sem mexer em `lastTested*`; o valor nunca volta na resposta, nem vai para auditoria ou log; fora do padrão `$aact_hmlg_`/`$aact_prod_` → 422 sem chamar o Asaas.
+  - Sem corpo: testa a chave guardada e grava `lastTested*` só se a chave guardada ainda é a testada.
+  - Resposta: o resumo da conexão mais `test: { status: valid|rejected|unreachable, environment, isCandidate }`.
+  - Limite de 10 por minuto por usuário: o 11º → 429 com `Retry-After`.
+- `DELETE /v1/payments/connection`: apaga a chave e o token guardados (409 se não havia conexão).
+
 ## Público (site) — `/v1/public/:tenantSlug/...` (slug do cliente piloto: `<slug-do-cliente>`)
 
 | Método | Rota | Corpo | Resposta |

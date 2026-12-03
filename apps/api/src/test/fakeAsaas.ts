@@ -19,6 +19,7 @@ export function startFakeAsaas() {
   const links = new Map<string, StoredLink>();
   let customerCounter = 0;
   let mode: FakeAsaasMode = 'ok';
+  let writeDelayMs = 0;
 
   const server = Bun.serve({
     port: 0,
@@ -31,6 +32,7 @@ export function startFakeAsaas() {
       if (url.pathname.endsWith('/refunds')) return new Response(null, { status: 404, headers: JSON_HEADERS });
       if (request.method === 'GET') return answerRead({ pathname: url.pathname, query });
       if (mode === 'rejects') return Response.json({ errors: [{ code: 'invalid_object', description: 'dados do cliente invalidos' }] }, { status: 400 });
+      if (writeDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, writeDelayMs));
       return answerWrite({ pathname: url.pathname, body: body ?? {} });
     },
   });
@@ -73,6 +75,7 @@ export function startFakeAsaas() {
   return {
     fetch, requests,
     setMode: (next: FakeAsaasMode) => { mode = next; },
+    setWriteDelay: (milliseconds: number) => { writeDelayMs = milliseconds; },
     clear: () => { requests.length = 0; },
     countOf: (method: string, path: string) => requests.filter((request) => request.method === method && request.path === path).length,
     lastBodyOf: (path: string) => requests.filter((request) => request.method === 'POST' && request.path === path).at(-1)?.body,

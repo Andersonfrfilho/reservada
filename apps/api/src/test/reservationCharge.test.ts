@@ -290,6 +290,35 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     expect((await chargeJobOf(reservationId)).status).toBe('done');
   });
 
+  test('a slow provider does not hold the guest: past the deadline the response says charge_pending; the abandoned attempt ends harmlessly and the job finds one charge', async () => {
+    const services = context.application.services;
+    const impatient = new PlaceHoldService({
+      database, reservationsService: services.reservationsService, quotes: services.quotes, tenantsService: services.tenantsService, scheduler: context.application.reservationJobs.scheduler,
+      charges: {
+        isEnabled: (id) => services.reservationCharges.isEnabled(id), scheduleCreation: (params) => services.reservationCharges.scheduleCreation(params), guestViewOfHold: (params) => services.reservationCharges.guestViewOfHold(params),
+        tryCreateNow: (params) => services.reservationCharges.tryCreateNow({ ...params, deadlineMs: 300 }),
+      },
+    });
+    counter += 1;
+    fakeAsaas.clear();
+    fakeAsaas.setWriteDelay(1500);
+    const startedAt = Date.now();
+    const placed = await impatient.holdOrRequest({
+      tenantId, channel: 'panel', ip: '127.0.0.1', paymentMethod: 'pix',
+      input: { kind: 'lodging', packageId, guestName: GUEST_NAME, guestPhone: `00980${String(counter).padStart(6, '0')}`, guestEmail: null, ...nextDates(), guests: 2, adults: 2, children: 0, childrenAges: [], notes: '' },
+    });
+    fakeAsaas.setWriteDelay(0);
+    expect(Date.now() - startedAt).toBeLessThan(1400);
+    expect(placed.payment).toMatchObject({ state: 'charge_pending', charges: [] });
+    const reservationId = placed.reservation.id;
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    expect(await chargesOf(reservationId)).toHaveLength(1);
+    const job = await runChargeJob(reservationId);
+    expect(job.status).toBe('done');
+    expect(await chargesOf(reservationId)).toHaveLength(1);
+    expect(fakeAsaas.countOf('POST', '/payments')).toBe(1);
+  });
+
   test('a declined card keeps the pre-reservation: the hold, its deadline and its timer stay; the failed charge is no longer offered', async () => {
     const { reservationId } = await holdOf(await siteHold({ method: 'card' }));
     expect((await runChargeJob(reservationId)).status).toBe('done');

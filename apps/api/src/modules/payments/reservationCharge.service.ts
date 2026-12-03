@@ -20,7 +20,7 @@ import { createLogger } from '@/shared/logging/logger';
 import { PAYMENT_CONNECTION_TEST_STATUS, PAYMENT_PROVIDER } from './paymentConnection.constant';
 import type { PaymentConnectionService } from './paymentConnection.service';
 import {
-  BOLETO_DUE_DAYS, BRAZILIAN_CURRENCY, CARD_LINK_MAX_INSTALLMENTS, CHARGE_CREATION_GRACE_MS, CHARGE_CREATION_OUTCOME, CHARGE_DESCRIPTION, RESERVATION_CHARGE_PURPOSE,
+  BOLETO_DUE_DAYS, BRAZILIAN_CURRENCY, CARD_LINK_MAX_INSTALLMENTS, CHARGE_CREATION_GRACE_MS, CHARGE_CREATION_OUTCOME, CHARGE_DESCRIPTION, INLINE_CHARGE_DEADLINE_MS, RESERVATION_CHARGE_PURPOSE,
   RESERVATION_CHARGE_REFERENCE_PREFIX, RESERVATION_PAYMENT_STATE, type ChargeCreationOutcome, type ReservationChargePurpose, type ReservationPaymentState,
 } from './reservationCharge.constant';
 import type { EnsureChargeParams, GuestChargeView, GuestPaymentView, StaffPaymentView } from './reservationCharge.types';
@@ -69,13 +69,19 @@ export class ReservationChargeService {
     }, { transaction: params.transaction });
   }
 
-  // The right-away attempt: a failure leaves the charge to the durable job and never fails the hold.
-  async tryCreateNow(params: EnsureChargeParams): Promise<void> {
-    try {
-      await this.ensureCharge(params);
-    } catch (error) {
+  // The right-away attempt: a failure leaves the charge to the durable job and never fails the hold. The guest waits at most `deadlineMs`; an attempt left behind keeps
+  // running inside the provider's own timeout (its failure is logged below, never unhandled) and the job finds its charge by reference or waits for its lock.
+  async tryCreateNow(params: EnsureChargeParams & { readonly deadlineMs?: number | undefined }): Promise<void> {
+    const { deadlineMs = INLINE_CHARGE_DEADLINE_MS, ...ensureParams } = params;
+    const attempt = this.ensureCharge(ensureParams).then(() => false, (error: unknown) => {
       logger.warn('charge left to the retry job', { reservationId: params.reservationId, error: describeError(error) });
-    }
+      return false;
+    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(true), deadlineMs); });
+    const isLate = await Promise.race([attempt, deadline]);
+    clearTimeout(timer);
+    if (isLate) logger.warn('charge attempt passed the guest deadline, left to the retry job', { reservationId: params.reservationId, deadlineMs });
   }
 
   // Idempotent: a repeat finds the same charge. It re-reads the reservation and does nothing once the hold is closed or lapsed.

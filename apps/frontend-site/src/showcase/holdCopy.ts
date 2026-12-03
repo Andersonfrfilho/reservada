@@ -6,6 +6,25 @@ export function isHoldQuote(quote: StayQuoteView | undefined): boolean {
   return quote?.status === 'priced' && quote.willHold;
 }
 
+export type HoldOutcome = 'hold' | 'request' | 'unknown';
+
+// Before a quote exists a prepaid site cannot promise either outcome (held dates or a team-confirmed request); once it arrives the server's rule decides.
+export function holdOutcomeOf(params: { readonly isPrepaidSite: boolean; readonly quote: StayQuoteView | undefined }): HoldOutcome {
+  if (!params.isPrepaidSite) return 'request';
+  if (params.quote === undefined) return 'unknown';
+  return isHoldQuote(params.quote) ? 'hold' : 'request';
+}
+
+const INTRO_KEY_BY_OUTCOME: Readonly<Record<HoldOutcome, string>> = {
+  hold: 'reservation.preReservation.introPrepaid',
+  request: 'reservation.preReservation.intro',
+  unknown: 'reservation.preReservation.introUndecided',
+};
+
+export function preReservationIntroKey(outcome: HoldOutcome): string {
+  return INTRO_KEY_BY_OUTCOME[outcome];
+}
+
 export function estimateMessageKey(estimate: { readonly isPrepaid: boolean; readonly discountLabel: string }): string {
   const hasDiscount = estimate.discountLabel !== '';
   if (estimate.isPrepaid) {

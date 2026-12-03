@@ -90,7 +90,7 @@ export function QuoteRequestDialog({ request, onClose }: QuoteRequestDialogProps
                   </div>
                   <PartyFields idPrefix="quote" party={form.partyState.party} errors={form.partyState.partyErrors} limits={limits} onChange={form.partyState.setParty} />
                   <CompanionsAccordion idPrefix="quote" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={false} months={form.partyState.party.months} onChange={form.partyState.setDrafts} onPickHistory={form.partyState.applyHistoryEntry} />
-                  <AddonFields idPrefix="quote" welcome={form.partyState.welcome} onChange={form.partyState.setWelcome} category={values.kind} packageId={values.packageId} checkIn={values.checkIn} />
+                  <AddonFields idPrefix="quote" welcome={form.partyState.welcome} onChange={form.partyState.setWelcome} category={values.kind} packageId={values.packageId} checkIn={values.checkIn} isPrepaidQuote={false} />
                   <WelcomeFields idPrefix="quote" welcome={form.partyState.welcome} errors={form.partyState.welcomeErrors} onChange={form.partyState.setWelcome} />
                   <PortalField id="quote-guestName" label={t('reservation.common.name')} icon="user" error={errors.guestName}>
                     <input id="quote-guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} onChange={(event) => form.setField('guestName', event.target.value)} />

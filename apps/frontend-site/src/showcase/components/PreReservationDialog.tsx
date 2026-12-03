@@ -13,7 +13,7 @@ import type { BookingRequest } from '../BookingContext';
 import { canAskAboutPet, hasAutomaticProfiles, quoteProfile } from '../../../../api/src/shared/booking/packageBookingRules';
 import type { StayQuoteBody } from '../../api/types';
 import { formatBrl } from '../buildOffers';
-import { isHoldQuote } from '../holdCopy';
+import { holdOutcomeOf, preReservationIntroKey } from '../holdCopy';
 import { useStayCalendar } from '../hooks/useStayCalendar';
 import { useStayQuote } from '../hooks/useStayQuote';
 import { crossesBlockedDays } from '../bookedNights';
@@ -92,7 +92,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
     packageId: selected.id, checkIn: values.checkIn, checkOut: values.checkOut === '' ? null : values.checkOut, adults: party.adults, childrenAges, hasPet: values.hasPet, priceOptionKey: priceOptionKey === '' ? null : priceOptionKey,
     ...(quotedCouponCode === '' ? {} : { couponCode: quotedCouponCode }),
   } satisfies StayQuoteBody) : undefined);
-  const isPrepaid = isPrepaidSite && isHoldQuote(quote);
+  const holdOutcome = holdOutcomeOf({ isPrepaidSite, quote });
   const isEvent = values.kind === 'event';
   const isInclusive = isEvent || selected?.holdsCheckoutDay === true;
   // Dates that no longer fit the chosen package (held days, a start day it does not take) are cleared; a fixed length moves the end.
@@ -158,7 +158,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                 <h3 className="step-title" tabIndex={-1}>{selected?.title ?? t('reservation.preReservation.fallbackTitle')}</h3>
                 <p className="portal-note">
                   <Icon name="calendar" />
-                  <span>{t(isPrepaid ? 'reservation.preReservation.introPrepaid' : 'reservation.preReservation.intro')}</span>
+                  <span>{t(preReservationIntroKey(holdOutcome))}</span>
                 </p>
                 <form className="guest-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
                   <DraftRestoredNote draft={form.draft} />
@@ -185,7 +185,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                   )}
                   <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} quote={quote} />
                   <CompanionsAccordion idPrefix="res" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={values.isCompany} months={form.partyState.party.months} onChange={form.partyState.setDrafts} onPickHistory={form.partyState.applyHistoryEntry} />
-                  <AddonFields idPrefix="res" welcome={form.partyState.welcome} onChange={form.partyState.setWelcome} category={values.kind} packageId={values.packageId} checkIn={values.checkIn} isPrepaidQuote={isPrepaid} />
+                  <AddonFields idPrefix="res" welcome={form.partyState.welcome} onChange={form.partyState.setWelcome} category={values.kind} packageId={values.packageId} checkIn={values.checkIn} isPrepaidQuote={holdOutcome !== 'request'} />
                   <WelcomeFields idPrefix="res" welcome={form.partyState.welcome} errors={form.partyState.welcomeErrors} onChange={form.partyState.setWelcome} />
                   <PortalField id="guestName" label={t('reservation.common.name')} icon="user" error={errors.guestName}>
                     <input id="guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} aria-describedby="guestNameError" onBlur={() => form.setField('guestName', normalizePersonName(values.guestName))} onChange={(event) => form.setField('guestName', event.target.value)} />

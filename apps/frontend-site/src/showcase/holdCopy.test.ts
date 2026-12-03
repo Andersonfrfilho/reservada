@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { StayQuoteView } from '../api/types';
-import { estimateMessageKey, isHoldQuote } from './holdCopy';
+import { estimateMessageKey, holdOutcomeOf, isHoldQuote, preReservationIntroKey } from './holdCopy';
 
 const PRICED = { status: 'priced', subtotalCents: 200_000, listPriceCents: 200_000, totalCents: 160_000, optionLabel: null, isPrepaidBookingEnabled: true, willHold: true, depositCents: 80_000, offer: null, coupon: null } as const satisfies StayQuoteView;
 
@@ -24,5 +24,26 @@ describe('estimateMessageKey', () => {
   test('a hold with a discount is subject to one use per person; the final price comes after sending', () => {
     expect(estimateMessageKey({ isPrepaid: true, discountLabel: 'Oferta' })).toBe('reservation.packageSummary.priceFirmWithDiscountPerPerson');
     expect(estimateMessageKey({ isPrepaid: true, discountLabel: '' })).toBe('reservation.packageSummary.priceFirm');
+  });
+});
+
+describe('holdOutcomeOf and the pre-reservation intro', () => {
+  test('a site that is not prepaid keeps the team-confirms copy, quote or not', () => {
+    expect(holdOutcomeOf({ isPrepaidSite: false, quote: undefined })).toBe('request');
+    expect(holdOutcomeOf({ isPrepaidSite: false, quote: PRICED })).toBe('request');
+    expect(preReservationIntroKey('request')).toBe('reservation.preReservation.intro');
+  });
+
+  test('a prepaid site promises nothing until the quote arrives', () => {
+    const outcome = holdOutcomeOf({ isPrepaidSite: true, quote: undefined });
+    expect(outcome).toBe('unknown');
+    expect(preReservationIntroKey(outcome)).toBe('reservation.preReservation.introUndecided');
+  });
+
+  test('once the quote arrives, willHold decides', () => {
+    expect(holdOutcomeOf({ isPrepaidSite: true, quote: PRICED })).toBe('hold');
+    expect(preReservationIntroKey('hold')).toBe('reservation.preReservation.introPrepaid');
+    expect(holdOutcomeOf({ isPrepaidSite: true, quote: { ...PRICED, willHold: false } })).toBe('request');
+    expect(holdOutcomeOf({ isPrepaidSite: true, quote: { status: 'on_request' } })).toBe('request');
   });
 });

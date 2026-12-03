@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { AsaasApiError, ASAAS_API_KEY_PREFIX, createAsaasPaymentProvider, type AsaasProviderConfig, type FetchLike } from '@adatechnology/asaas-payment-provider';
 import { supportsRefunds } from '@adatechnology/payment-contracts';
+import { randomBytes } from 'node:crypto';
+
 import { and, eq, sql } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
@@ -9,7 +11,7 @@ import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 
 import {
-  CREDENTIAL_PROBE_IDEMPOTENCY_KEY, CREDENTIAL_PROBE_PAYMENT_ID, PAYMENT_CONNECTION_TEST_STATUS, PAYMENT_ENVIRONMENT, PAYMENT_PROVIDER,
+  CREDENTIAL_PROBE_IDEMPOTENCY_KEY, CREDENTIAL_PROBE_PAYMENT_ID, PAYMENT_CONNECTION_TEST_STATUS, PAYMENT_ENVIRONMENT, PAYMENT_PROVIDER, WEBHOOK_TOKEN_RANDOM_BYTES,
   type PaymentConnectionTestStatus, type PaymentEnvironment,
 } from './paymentConnection.constant';
 import { PaymentConnectionInvalidError, PaymentConnectionNotConfiguredError } from './paymentConnection.errors';
@@ -55,6 +57,22 @@ export class PaymentConnectionService {
     if (previous) await this.update({ ...params, previous });
     else await this.create(params);
     return this.getSummary(params.tenantId);
+  }
+
+  // The token is made here, never chosen by a person: it is returned once for the owner to paste in Asaas and only its sealed copy is kept. A new one replaces the old at once.
+  async generateWebhookToken(params: ActorParams): Promise<string> {
+    const webhookToken = randomBytes(WEBHOOK_TOKEN_RANDOM_BYTES).toString('base64url');
+    const sealed = await this.vault.seal({ tenantId: params.tenantId, secret: webhookToken, field: 'webhookToken' });
+    await this.database.transaction(async (transaction) => {
+      const [previous] = await transaction.select().from(companyPaymentConnections).where(eq(companyPaymentConnections.tenantId, params.tenantId)).for('update');
+      if (!previous) throw new PaymentConnectionNotConfiguredError();
+      await transaction.update(companyPaymentConnections).set({ sealedWebhookToken: sealed, updatedBy: params.actorId, updatedAt: this.now() }).where(eq(companyPaymentConnections.tenantId, params.tenantId));
+      await recordAudit({
+        executor: transaction, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.PAYMENT_WEBHOOK_TOKEN_GENERATED,
+        targetKind: 'payment_connection', targetId: params.tenantId, metadata: { provider: PAYMENT_PROVIDER.ASAAS, isReplacing: previous.sealedWebhookToken !== null },
+      });
+    });
+    return webhookToken;
   }
 
   async remove(params: ActorParams): Promise<PaymentConnectionSummary> {

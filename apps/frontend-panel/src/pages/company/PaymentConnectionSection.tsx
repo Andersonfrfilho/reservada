@@ -18,10 +18,11 @@ import { useToast } from '@/ui/Toast';
 import '@/styles/connection.css';
 import '@/styles/payments.css';
 
+import { PaymentWebhookToken } from './PaymentWebhookToken';
 import { describeCandidateTestStatus, describeTestStatus, ENVIRONMENT_LABEL } from './paymentConnectionLabels';
 
 function toInput(values: Readonly<Record<string, string>>): SavePaymentConnectionInput {
-  return { ...(values['apiKey'] ? { apiKey: values['apiKey'] } : {}), ...(values['webhookToken'] ? { webhookToken: values['webhookToken'] } : {}) };
+  return values['apiKey'] ? { apiKey: values['apiKey'] } : {};
 }
 
 function ConnectionStatus({ connection }: { readonly connection: PaymentConnection }): ReactNode {
@@ -36,7 +37,7 @@ function ConnectionStatus({ connection }: { readonly connection: PaymentConnecti
   );
 }
 
-function WebhookAddress({ webhookUrl, hasWebhookToken }: { readonly webhookUrl: string; readonly hasWebhookToken: boolean }): ReactNode {
+function WebhookAddress({ webhookUrl }: { readonly webhookUrl: string }): ReactNode {
   const toast = useToast();
 
   async function handleCopy(): Promise<void> {
@@ -51,7 +52,6 @@ function WebhookAddress({ webhookUrl, hasWebhookToken }: { readonly webhookUrl: 
         <input id="payment-webhook-url" readOnly value={webhookUrl} />
         <button type="button" className="btn btn-secondary btn-small" onClick={() => void handleCopy()}><Icon name="copy" />Copiar</button>
       </div>
-      <small className="muted">{hasWebhookToken ? 'No mesmo cadastro, use como token de autenticação o token do webhook guardado aqui.' : 'Guarde o token do webhook abaixo: sem ele o aviso é recusado e a cobrança não baixa a reserva.'}</small>
     </div>
   );
 }
@@ -71,7 +71,6 @@ export function PaymentConnectionSection(): ReactNode {
 
   const fields: readonly ProviderFieldConfig[] = [
     { key: 'apiKey', label: 'Chave de API do Asaas', isSecret: true, isRequired: true, isConfigured: connection.isConfigured, hint: 'Começa com $aact_hmlg_ (sandbox) ou $aact_prod_ (produção): o ambiente vem da chave.' },
-    { key: 'webhookToken', label: 'Token do webhook', isSecret: true, isConfigured: connection.isConfigured && connection.hasWebhookToken, hint: 'Mínimo de 32 caracteres. O mesmo token vai no aviso de pagamento do Asaas.' },
   ];
 
   // Saving is the only thing that persists; remounting the form drops the typed secrets from the page afterwards.
@@ -108,7 +107,8 @@ export function PaymentConnectionSection(): ReactNode {
       <h2 id="company-payment-connection">Conexão com o Asaas</h2>
       <p className="hint">O dinheiro das reservas cai direto na conta do Asaas da empresa. A chave fica guardada cifrada e nunca volta para a tela.</p>
       <ConnectionStatus connection={connection} />
-      {connection.isConfigured ? <WebhookAddress webhookUrl={connection.webhookUrl} hasWebhookToken={connection.hasWebhookToken} /> : null}
+      {connection.isConfigured ? <WebhookAddress webhookUrl={connection.webhookUrl} /> : null}
+      {connection.isConfigured ? <PaymentWebhookToken hasWebhookToken={connection.hasWebhookToken} onGenerated={resource.reload} /> : null}
       <div className="reservada-payments">
         <PaymentsProvider>
           <ProviderConnectionForm key={`${connection.isConfigured ? 'connected' : 'disconnected'}-${formVersion}`} providerName="Asaas" isConnected={connection.isConfigured} fields={fields} onSave={handleSave} {...(connection.isConfigured ? { onTest: handleTest } : {})} />

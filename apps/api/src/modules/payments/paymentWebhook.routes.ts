@@ -15,7 +15,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 const WEBHOOK_PATH_PREFIX = '/v1/webhooks/payments/asaas';
 const RECEIVED_ANSWER = { received: true } as const;
 const HTTP_PAYLOAD_TOO_LARGE = 413;
-// A wrong token is a guess (or a stale configuration): a tight ceiling per address, like the WhatsApp signature check.
+// A wrong token is a guess (or a stale configuration): a tight ceiling per address, like the WhatsApp signature check. Only a 401 spends it; the real client IP needs TRUSTED_PROXY_HEADER behind the proxy.
 const wrongTokenLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
 
 export const buildPaymentWebhookUrl = (params: { readonly publicBaseUrl: string; readonly companyId: string }): string => `${params.publicBaseUrl.replace(/\/$/, '')}${WEBHOOK_PATH_PREFIX}/${params.companyId}`;
@@ -32,6 +32,8 @@ export function buildPaymentWebhookRoutes({ charges, paymentConnection }: Depend
       handler: async (context) => {
         const companyId = context.params['companyId'] ?? '';
         if (!UUID_PATTERN.test(companyId)) throw new NotFoundError('Rota');
+        // An address that already spent its wrong guesses is refused before any lookup or work, whatever token it brings now.
+        wrongTokenLimiter.check(context.ip);
         const connection = await paymentConnection.getSummary(companyId);
         if (!connection.isConfigured || !connection.hasWebhookToken) throw new NotFoundError('Rota');
         if (context.rawBody.length > PAYMENT_WEBHOOK_MAX_BYTES) return { status: HTTP_PAYLOAD_TOO_LARGE, data: null };

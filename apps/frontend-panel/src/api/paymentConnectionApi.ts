@@ -39,6 +39,11 @@ export function testPaymentConnection(candidate?: { readonly apiKey: string }): 
   return request('/payments/connection/test', { method: 'POST', ...(candidate ? { body: candidate } : {}) });
 }
 
+// The new token comes back in this answer only (the server keeps a sealed copy and never sends it again); generating again replaces the old one.
+export function generatePaymentWebhookToken(): Promise<PaymentConnection & { readonly webhookToken: string }> {
+  return request('/payments/connection/webhook-token', { method: 'POST' });
+}
+
 export function removePaymentConnection(): Promise<PaymentConnection> {
   return request('/payments/connection', { method: 'DELETE' });
 }

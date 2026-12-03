@@ -89,7 +89,7 @@ function send(params: { readonly body: unknown; readonly token?: string | undefi
   });
 }
 
-const sendOk = (hold: Hold, event = 'PAYMENT_RECEIVED', eventId?: string) => send({ body: notice({ hold, event, ...(eventId ? { eventId } : {}) }), token: WEBHOOK_TOKEN });
+const sendOk = (hold: Hold, event = 'PAYMENT_RECEIVED', eventId?: string, ip?: string) => send({ body: notice({ hold, event, ...(eventId ? { eventId } : {}) }), token: WEBHOOK_TOKEN, ...(ip ? { ip } : {}) });
 const runWorker = () => context.application.reservationJobs.worker.runOnce();
 
 // What the worker does when the timer comes due: the job runs through the real queue.
@@ -194,6 +194,15 @@ describe('authentication of the notice', () => {
     let last = 0;
     for (let attempt = 0; attempt < 40; attempt += 1) last = (await send({ body: { id: 'evt_guess', event: 'PAYMENT_RECEIVED' }, token: `guess-${attempt}`, ip: 'guesser-ip' })).status;
     expect(last).toBe(429);
+  });
+
+  test('an address that spent its wrong guesses is refused before any work, even with the right token', async () => {
+    const hold = await placeHold();
+    for (let attempt = 0; attempt < 30; attempt += 1) expect((await send({ body: { id: 'evt_guess', event: 'PAYMENT_RECEIVED' }, token: `wrong-${attempt}`, ip: 'locked-ip' })).status).toBe(401);
+    const refused = await sendOk(hold, 'PAYMENT_RECEIVED', undefined, 'locked-ip');
+    expect(refused.status).toBe(429);
+    expect((await eventsOf(tenantId)).filter((row) => row.event_id.startsWith('evt_locked'))).toHaveLength(0);
+    expect((await sendOk(hold, 'PAYMENT_RECEIVED', undefined, 'fresh-ip')).status).toBe(200);
   });
 
   test('a body that is not an Asaas notice is a 400 for the right token', async () => {
@@ -412,5 +421,31 @@ describe('ids only: nothing personal reaches a log line or a job', () => {
     expect(text).toContain('approved charge settled');
     const jobs = await database.execute<{ payload: unknown }>(sql`SELECT payload FROM job_queue.jobs WHERE kind = 'payment.process-webhook-event' AND owner_ref = ${tenantId}`);
     for (const job of jobs) expect(Object.keys(job.payload as Record<string, unknown>)).toEqual(['eventId']);
+  });
+});
+
+describe('the webhook token is made by the server', () => {
+  test('generating shows the token once, replaces the old one at once, audits without the value and never reads back', async () => {
+    const response = await context.request({ method: 'POST', path: '/v1/payments/connection/webhook-token', token: ownerToken });
+    expect(response.status).toBe(201);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    const generated = dataOf<{ webhookToken: string; webhookUrl: string; hasWebhookToken: boolean }>(response.body);
+    expect(generated.webhookToken.length).toBeGreaterThanOrEqual(43);
+    expect(generated.hasWebhookToken).toBe(true);
+    const reread = await context.request({ method: 'GET', path: '/v1/payments/connection', token: ownerToken });
+    expect(JSON.stringify(reread.body)).not.toContain(generated.webhookToken);
+    const hold = await placeHold();
+    expect((await send({ body: notice({ hold, event: 'PAYMENT_RECEIVED' }), token: WEBHOOK_TOKEN, ip: 'rotated-ip' })).status).toBe(401);
+    expect((await send({ body: notice({ hold, event: 'PAYMENT_RECEIVED' }), token: generated.webhookToken, ip: 'rotated-ip' })).status).toBe(200);
+    const audits = await database.select().from(auditEvents).where(and(eq(auditEvents.tenantId, tenantId), eq(auditEvents.action, 'payment_connection.webhook_token_generated')));
+    expect(audits).toHaveLength(1);
+    expect(audits[0]?.actorId).toBeTruthy();
+    expect(JSON.stringify(audits[0])).not.toContain(generated.webhookToken);
+    await connect({ token: ownerToken, webhookToken: WEBHOOK_TOKEN });
+  });
+
+  test('without a connection there is nothing to generate for', async () => {
+    const other = await ownerTokenOfNewCompany('empresa-sem-conexao');
+    expect((await context.request({ method: 'POST', path: '/v1/payments/connection/webhook-token', token: other.token })).status).toBe(409);
   });
 });

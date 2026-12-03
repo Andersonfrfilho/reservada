@@ -59,6 +59,8 @@ export const AUDIT_ACTION = {
   PAYMENT_CONNECTION_SAVED: 'payment_connection.saved',
   PAYMENT_CONNECTION_REMOVED: 'payment_connection.removed',
   PAYMENT_CONNECTION_TESTED: 'payment_connection.tested',
+  // The server made a new webhook token; metadata only says whether it replaced one, never the value.
+  PAYMENT_WEBHOOK_TOKEN_GENERATED: 'payment_connection.webhook_token_generated',
   GUEST_PASSWORD_CHANGED: 'guest_account.password_changed',
   GUEST_EMAIL_CHANGED: 'guest_account.email_changed',
   GUEST_PHONE_CHANGED: 'guest_account.phone_changed',

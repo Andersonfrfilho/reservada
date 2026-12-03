@@ -15,6 +15,8 @@ const TAG = 'Pagamentos';
 const PATH = '/v1/payments/connection';
 // The test calls the provider with the company's key: keep it from being used as a probe.
 const testLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
+const tokenLimiter = createRateLimiter({ limit: 5, windowMs: 60_000 });
+const NO_STORE_HEADERS = { 'cache-control': 'no-store' } as const;
 
 const apiKeySchema = z.string().trim().min(1, 'Informe a chave de API do Asaas').max(SECRET_MAXIMUM_LENGTH);
 
@@ -45,6 +47,16 @@ export function buildPaymentConnectionRoutes({ paymentConnection, publicBaseUrl 
         const actor = actorOf(context);
         testLimiter.consume(actor.actorId);
         return { data: withWebhookUrl(await paymentConnection.testConnection({ ...actor, apiKey: context.body.apiKey }), actor.tenantId) };
+      },
+    }),
+    defineRoute({
+      method: 'POST', path: `${PATH}/webhook-token`, auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Gerar um novo token do webhook (aparece só nesta resposta; substitui o anterior)',
+      handler: async (context) => {
+        const actor = actorOf(context);
+        tokenLimiter.consume(actor.actorId);
+        const webhookToken = await paymentConnection.generateWebhookToken(actor);
+        const summary = withWebhookUrl(await paymentConnection.getSummary(actor.tenantId), actor.tenantId);
+        return { response: Response.json({ data: { ...summary, webhookToken } }, { status: 201, headers: NO_STORE_HEADERS }) };
       },
     }),
     defineRoute({

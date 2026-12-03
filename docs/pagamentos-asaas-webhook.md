@@ -4,7 +4,7 @@ Para o pagamento baixar a reserva sozinho, a conta do Asaas da empresa precisa a
 
 ## Como o dono configura (uma vez, por empresa)
 
-1. No painel: **Empresa > Pagamento > Conexão com o Asaas**. Cole a chave de API, defina um **token do webhook** (mínimo de 32 caracteres, aleatório; guarde-o num cofre de senhas) e clique em **Salvar**.
+1. No painel: **Empresa > Pagamento > Conexão com o Asaas**. Cole a chave de API e clique em **Salvar**. Depois clique em **Gerar token**: o servidor cria um token aleatório de 32 bytes (base64url, 43 caracteres), guarda só a cópia cifrada e mostra o valor **uma única vez**, para você copiar e colar no Asaas (passo 3). Não volta a ser mostrado; **Gerar novo token** substitui o anterior na hora (o Asaas passa a ser recusado até receber o novo) e fica na auditoria sem o valor. Tokens já guardados continuam valendo.
 2. Ainda ali, copie o **Endereço do aviso de pagamento**. Tem a forma `https://<endereço-do-site>/v1/webhooks/payments/asaas/<id-da-empresa>`.
 3. No Asaas: **Integrações > Webhooks > Criar webhook** (sandbox e produção são contas separadas, repita nas duas):
    - **URL**: o endereço copiado no passo 2.
@@ -15,11 +15,15 @@ Para o pagamento baixar a reserva sozinho, a conta do Asaas da empresa precisa a
 
 Sem token guardado a rota **não existe** para a empresa (404): o aviso nunca é aceito sem autenticação. Trocar o token no painel exige trocar também no Asaas.
 
+### Obrigatório em staging e produção: `TRUSTED_PROXY_HEADER`
+
+O limite de tentativas com token errado é por endereço IP. Atrás do proxy do Railway, sem `TRUSTED_PROXY_HEADER` (`x-real-ip` ou `x-forwarded-for`), todo cliente aparece com o IP do proxy: um atacante gasta o limite de todos e o próprio Asaas passa a receber 429. O serviço avisa no log ao subir com `NODE_ENV=production` e `TRUSTED_PROXY_HEADER=none` (staging também roda com `NODE_ENV=production`). **A variável precisa estar definida nos serviços `api` de staging e de produção** (decisão de infraestrutura, não alterada por esta mudança). O limite é consultado **antes** de qualquer trabalho: endereço que já gastou 30 tentativas erradas na janela recebe 429 mesmo com o token certo; só um 401 gasta o limite.
+
 ## O que acontece com cada aviso
 
 | Situação | Resultado |
 |---|---|
-| Token errado ou ausente | 401. Nada é gravado. 30 erros por minuto no mesmo endereço IP → 429. |
+| Token errado ou ausente | 401. Nada é gravado. Depois de 30 erros por minuto no mesmo endereço IP, o endereço recebe 429 antes de qualquer consulta, mesmo com o token certo. |
 | Empresa sem token guardado, desconhecida ou id malformado | 404, igual nos três casos. |
 | Aviso válido | 200 na hora; o aviso é gravado uma vez pelo id do evento do Asaas e enfileirado. Reenvio do mesmo evento → 200 com `duplicate: true`, sem efeito novo. |
 | Pagamento aprovado e pré-reserva aguardando | Cobrança `approved`, reserva `confirmed` (auditoria com origem `asaas`), timers `expire_hold` e `create_charge` cancelados, e-mail de confirmação ao hóspede, aviso à equipe. |

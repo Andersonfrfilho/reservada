@@ -13,6 +13,7 @@ export const PAYMENT_API_KEY_AAD_PREFIX = 'payment-connection:api-key:v1:';
 export const PAYMENT_WEBHOOK_TOKEN_AAD_PREFIX = 'payment-connection:webhook-token:v1:';
 
 export const WEBHOOK_TOKEN_MINIMUM_LENGTH = 32;
+export const WEBHOOK_TOKEN_RANDOM_BYTES = 32;
 export const SECRET_MAXIMUM_LENGTH = 200;
 
 // An id the provider never issues: the credential test reads it and only needs to see whether the key is accepted.

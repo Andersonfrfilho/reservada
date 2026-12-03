@@ -43,8 +43,9 @@ export class BotTextRenderer {
     return bodies.get(botTemplateKey(params.key)) ?? BOT_TEXT_DEFINITIONS[params.key].defaultBody;
   }
 
-  renderBotText(params: { readonly tenantId: string; readonly key: BotTextKey; readonly variables?: TextVariables }): Promise<string> {
-    return this.render({ tenantId: params.tenantId, templateKey: botTemplateKey(params.key), variables: params.variables ?? {}, locale: currentBotLocale() });
+  // `locale` is for a text sent outside an inbound turn (a timer): the language of the contact. Absent = the turn's language.
+  renderBotText(params: { readonly tenantId: string; readonly key: BotTextKey; readonly variables?: TextVariables; readonly locale?: SiteLocale | undefined }): Promise<string> {
+    return this.render({ tenantId: params.tenantId, templateKey: botTemplateKey(params.key), variables: params.variables ?? {}, locale: params.locale ?? currentBotLocale() });
   }
 
   renderReservationReply(params: { readonly tenantId: string; readonly status: ReservationReplyStatus; readonly variables: TextVariables }): Promise<string> {

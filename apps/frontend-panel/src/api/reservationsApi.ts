@@ -12,6 +12,16 @@ export function listReservations(query: ListQuery): Promise<{ data: Reservation[
 export function getReservation(id: string): Promise<ReservationDetail> {
   return request(`/reservations/${id}`);
 }
+export type ReservationPaymentView = {
+  state: string;
+  charges: { status: string }[];
+  // The creation job while it retries (attempt N of M, next try), and why it failed as a stable code (never the provider's text).
+  creation?: { attempts: number; maxAttempts: number; nextAttemptAt: string | null } | null;
+  failureReason?: string | null;
+};
+export function getReservationPayment(id: string): Promise<ReservationPaymentView> {
+  return request(`/reservations/${id}/payment`);
+}
 export function createReservation(input: ReservationInput & { companions?: CompanionInput[] }): Promise<Reservation> {
   return request('/reservations', { method: 'POST', body: input });
 }
@@ -20,6 +30,9 @@ export function updateReservation(id: string, input: Partial<ReservationInput>):
 }
 export function changeReservationStatus(id: string, params: { status: ReservationStatus; note?: string }): Promise<Reservation> {
   return request(`/reservations/${id}/status`, { method: 'POST', body: params });
+}
+export function placeReservationHold(id: string, params: { totalCents?: number }): Promise<Reservation> {
+  return request(`/reservations/${id}/hold`, { method: 'POST', body: params });
 }
 export function replaceCompanions(id: string, companions: CompanionInput[]): Promise<Companion[]> {
   return request(`/reservations/${id}/companions`, { method: 'PUT', body: { companions } });

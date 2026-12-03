@@ -111,6 +111,22 @@ describe('reservation links the guest account without signing anyone in', () => 
     expect(JSON.stringify(other.body)).not.toContain(identity.cpf);
   });
 
+  test('an e-mail that already belongs to another account answers like the phone/CPF conflict, never 500', async () => {
+    const first = nextIdentity();
+    const second = nextIdentity();
+    const sharedEmail = `compartilhado-${first.ip}@exemplo.test`;
+    const created = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: first.ip, body: requestBody(first, { guestEmail: sharedEmail }) });
+    expect(created.status).toBe(201);
+    const phoneConflict = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: first.ip, body: requestBody({ ...first, cpf: buildValidCpf(9998) }) });
+    const emailConflict = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: second.ip, body: requestBody(second, { guestEmail: sharedEmail }) });
+    expect(emailConflict.status).toBe(409);
+    expect(emailConflict.status).toBe(phoneConflict.status);
+    expect(emailConflict.body).toEqual(phoneConflict.body);
+    expect(JSON.stringify(emailConflict.body)).toContain('GUEST_IDENTITY_CONFLICT');
+    expect(JSON.stringify(emailConflict.body)).not.toContain('Este telefone');
+    expect(cookieOf(emailConflict)).toBe('');
+  });
+
   test('e-mail is optional and the CPF is required for a visitor', async () => {
     const identity = nextIdentity();
     const noCpf = await context.request({ method: 'POST', path: `/v1/public/${SLUG}/reservation-requests`, ip: identity.ip, body: requestBody(identity, { guestCpf: undefined }) });

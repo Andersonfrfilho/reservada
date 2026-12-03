@@ -7,6 +7,7 @@ import { database } from '@/infra/database/connection';
 import { auditEvents, reservationCompanions, reservations, tenants } from '@/infra/database/schema';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { MenuItemsService } from '@/modules/catalog/menuItems.service';
+import { assertEligibleToOrder } from '@/modules/reservations/orderEligibility.guard';
 import { DEFAULT_ZODIAC_SUGGESTIONS } from '@/shared/booking/zodiac';
 
 import { buildValidCpf } from './cpfFixture';
@@ -142,6 +143,17 @@ describe('who may order (table booking dishes)', () => {
     const refused = await bookTable({ items: [{ menuItemId: guestsOnlyId, quantity: 1 }] });
     expect(refused.status).toBe(400);
     expect(JSON.stringify(refused.body)).toContain('STAYING_GUESTS_ONLY');
+  });
+
+  test('a stay approved and waiting for the money counts as a staying guest, a pending one does not', async () => {
+    counter += 1;
+    const guest = { guestName: 'Hóspede Fictício', guestPhone: `(00) 95555-${String(2000 + counter)}`, guestEmail: '', kind: 'lodging' as const, packageId: null, checkIn: MONDAY, checkOut: '2031-02-12', guests: 2, notes: '' };
+    const created = await context.application.services.reservationsService.create({ tenantId, channel: 'panel', input: guest });
+    const eligibilities = [{ minimumAge: undefined, audience: 'staying_guests' as const }];
+    const check = () => assertEligibleToOrder({ executor: database, tenantId, reservationId: created.id, onDate: MONDAY, eligibilities });
+    await expect(check()).rejects.toThrow();
+    await database.update(reservations).set({ status: 'payment_confirming' }).where(eq(reservations.id, created.id));
+    await expect(check()).resolves.toBeUndefined();
   });
 
   test('the public menu shows the rule; the staff order line carries the +18 pill data and the age', async () => {

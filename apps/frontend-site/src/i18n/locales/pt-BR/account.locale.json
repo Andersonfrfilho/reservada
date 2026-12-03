@@ -168,6 +168,7 @@
     "blockedLimit": "Você já usou as trocas desta reserva. Fale com a equipe.",
     "blockedTooLateWithDate": "O prazo para trocar terminou (era até {date}). Fale com a equipe.",
     "blockedTooLate": "O prazo para trocar terminou. Fale com a equipe.",
-    "blockedNotAllowed": "Esta reserva não aceita troca de data por aqui. Fale com a equipe."
+    "blockedNotAllowed": "Esta reserva não aceita troca de data por aqui. Fale com a equipe.",
+    "blockedPriceFixed": "O valor desta reserva já está combinado e muda junto com as datas. Para trocar a data, fale com a equipe."
   }
 }

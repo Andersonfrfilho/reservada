@@ -17,6 +17,8 @@ type CouponFieldProps = {
   readonly onResolved: (discountPercent: number | undefined) => void;
   // The form's own contact fields: with them, the open campaign can be applied right here as an option.
   readonly contact: LaunchContact;
+  // Without a price on screen the automatic discount cannot be called applied: the team takes it into the value it confirms.
+  readonly isPriceShown: boolean;
   // A refusal the server anchored on the coupon (e.g. already used by this person).
   readonly error?: string | undefined;
 };
@@ -24,7 +26,7 @@ type CouponFieldProps = {
 type Check = { readonly status: 'idle' } | { readonly status: 'checking' } | { readonly status: 'valid'; readonly percent: number } | { readonly status: 'invalid'; readonly message: string };
 
 // Optional coupon of the open campaign: checked here for the guest's comfort, and again on the server when the request is sent.
-export function CouponField({ id, value, onChange, onResolved, contact, error }: CouponFieldProps): ReactNode {
+export function CouponField({ id, value, onChange, onResolved, contact, isPriceShown, error }: CouponFieldProps): ReactNode {
   const campaign = useCampaign();
   const [check, setCheck] = useState<Check>({ status: 'idle' });
   const [isFromOption, setIsFromOption] = useState(false);
@@ -77,7 +79,7 @@ export function CouponField({ id, value, onChange, onResolved, contact, error }:
     </PortalField>
     {canOffer && <LaunchDiscountOption campaign={campaign} contact={contact} isApplied={isFromOption && check.status === 'valid'} onGranted={handleGranted} onRemove={handleRemove} />}
     {!campaign.capturesLeads && campaign.isAutomatic && value === '' && (
-      <p className="portal-note" role="status"><Icon name="check-circle" /><span>{t('campaign.coupon.launchAutomatic', { percent: campaign.discountPercent })}</span></p>
+      <p className="portal-note" role="status"><Icon name="check-circle" /><span>{t(isPriceShown ? 'campaign.coupon.launchAutomatic' : 'campaign.coupon.launchAutomaticByTeam', { percent: campaign.discountPercent })}</span></p>
     )}
     </>
   );

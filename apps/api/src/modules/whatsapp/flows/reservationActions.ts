@@ -8,8 +8,10 @@ import type { PackageCategory, PackageView } from '@/modules/catalog/packages.se
 import { botTextVariable } from '@/modules/notification/templates.constant';
 import { loadStayCalendar } from '@/modules/stayRules/stayCalendar.repository';
 import { stayTargetOf } from '@/modules/stayRules/stayTarget';
-import { canAskAboutPet, estimatePrice, hasAutomaticProfiles, isStartAllowed, quoteProfile } from '@/shared/booking/packageBookingRules';
+import { canAskAboutPet, hasAutomaticProfiles, isStartAllowed, quoteProfile } from '@/shared/booking/packageBookingRules';
 import { isBabyAge } from '@/shared/booking/partyAges';
+import { findCalendarOrUndefined } from '@/modules/holidays/holidayCalendar.provider';
+import { priceStay, toPriceEstimate } from '@/shared/booking/stayPricing';
 import { resolveStayRules } from '@/shared/booking/stayRules';
 import { PRICING_MODE } from '@/shared/booking/packageDetails.types';
 import { formatMoney } from '@/shared/text/formatters';
@@ -18,7 +20,6 @@ import { truncate } from '@/shared/text/normalizeText';
 import { daysBetweenIso } from '@/shared/time/holidays';
 
 import type { BotFlowServices, ChoiceProviders, FlowActions } from './botFlow.types';
-import { applyDiscount } from '@/modules/campaigns/campaignDiscount';
 import { hasPersonUsedCoupon } from '@/modules/campaigns/couponPersonUse';
 import { reservationRequestInputSchema } from './actionInputs';
 import { CHOICE_PROVIDER, CONTEXT_KEY, FLOW_ACTION, PARTY_CONTEXT } from './botFlows.constant';
@@ -30,13 +31,16 @@ import { botBookingTranslate } from '@/modules/bot/shared/botSummaryText';
 import { currentBotLocale } from '@/modules/bot/shared/botLocale';
 import { isReservationOnAccount } from '@/modules/guests/existingGuestAccount';
 import { EMAIL_KEYS_TO_CLEAR, readGuestEmail } from './emailActions';
+import { buildHoldTextVariables } from './holdConfirmation';
 import { partyOfContext } from './partyActions';
+import { QUOTE_COUPON_STATUS, QUOTE_STATUS } from '@/modules/quotes/quote.constant';
+import { QUOTE_CHANNEL } from '@/shared/booking/paymentTerms';
 import { failedCheck, listRow, pageOf, passedCheck, readNumber, readText } from './flowContext';
 import { loadOccasions } from './dateActions';
 import { loadTenantPlace } from './locationActions';
 import { filterAvailable } from './catalogActions';
 import { fitsRequest, periodOf, startDaysText, stayPeriodOf } from './packageFit';
-import { buildReservationSummaryText, exceedsPackageWindow, findPackageWindow } from './summaryBuilders';
+import { buildReservationSummaryText, exceedsPackageWindow, findPackageWindow, type SummaryDiscount } from './summaryBuilders';
 
 const UNKNOWN_PACKAGE_ID = 'none';
 
@@ -68,17 +72,27 @@ function botPartyComposition(context: Readonly<Record<string, unknown>>): { read
   return { adults: readNumber(context, CONTEXT_KEY.ADULTS) ?? guests, children: readNumber(context, CONTEXT_KEY.CHILDREN) ?? 0, babies: ages?.filter(isBabyAge).length ?? 0 };
 }
 
-// The percent the booking will get: the coupon the guest typed (validated), otherwise an automatic campaign.
+// What the booking will get: the quote's automatic offer and validated coupon (the typed one), over the stay's list price.
+// A stay the quote refuses has no discount lines; the rules that refuse it were already told to the guest.
 async function findDiscount(params: {
-  readonly services: Pick<BotFlowServices, 'campaigns'>; readonly tenantId: string; readonly context: Readonly<Record<string, unknown>>; readonly totalCents: number;
-}): Promise<{ readonly percent: number; readonly discountedCents: number } | undefined> {
-  const campaigns = params.services.campaigns();
-  if (!campaigns) return undefined;
-  const code = readText(params.context, CONTEXT_KEY.COUPON_CODE);
-  const found = code
-    ? await campaigns.resolveCoupon({ tenantId: params.tenantId, code }).catch(() => undefined)
-    : await campaigns.findAutomatic({ tenantId: params.tenantId });
-  return found ? { percent: found.discountPercent, discountedCents: applyDiscount({ priceCents: params.totalCents, discountPercent: found.discountPercent }) } : undefined;
+  readonly services: Pick<BotFlowServices, 'quotes'>; readonly tenantId: string; readonly context: Readonly<Record<string, unknown>>;
+  readonly packageId: string; readonly checkIn: string; readonly checkOut: string | null; readonly phone: string;
+}): Promise<SummaryDiscount | undefined> {
+  const quotes = params.services.quotes();
+  if (!quotes) return undefined;
+  const { context } = params;
+  const party = partyOfContext({ context, keys: PARTY_CONTEXT.RESERVATION });
+  const quote = await quotes.quoteStay({
+    tenantId: params.tenantId, packageId: params.packageId, checkIn: params.checkIn, checkOut: params.checkOut, adults: party.adults, childrenAges: party.childrenAges,
+    hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes', priceOptionKey: readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null, couponCode: readText(context, CONTEXT_KEY.COUPON_CODE) ?? null,
+    channel: QUOTE_CHANNEL.BOT, person: { phone: params.phone, email: undefined, guestAccountId: undefined },
+  }).catch((error: unknown) => {
+    if (error instanceof ValidationError) return undefined;
+    throw error;
+  });
+  if (quote?.status !== QUOTE_STATUS.PRICED || quote.discountCents <= 0) return undefined;
+  const coupon = quote.coupon?.status === QUOTE_COUPON_STATUS.APPLIED && quote.coupon.discountPercent !== null ? { percent: quote.coupon.discountPercent, cents: quote.coupon.discountCents } : undefined;
+  return { offer: quote.offer ? { name: quote.offer.name, cents: quote.offer.discountCents } : undefined, coupon, totalCents: quote.totalCents };
 }
 
 const BUTTON_TITLE_LIMIT = 20;
@@ -311,10 +325,12 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const period = chosen && checkIn ? periodOf({ item: chosen, checkIn, checkOut: readText(context, CONTEXT_KEY.CHECK_OUT), calendar }) : undefined;
       const checkOut = kindOf(context) === 'lodging' ? readText(context, CONTEXT_KEY.CHECK_OUT) : period?.checkOut ?? undefined;
       const pricing = chosen && checkIn ? resolveStayRules({ target: stayTargetOf(chosen), date: checkIn, calendar }).pricing : undefined;
-      const estimate = chosen && checkIn && pricing ? estimatePrice({
-        pricing, kind: chosen.category, checkIn, checkOut: period?.checkOut ?? null,
+      const stayPricing = chosen && checkIn && pricing ? priceStay({
+        pricing, isSeasonal: pricing !== chosen.details.pricing, holidayRule: pricing.holiday ?? chosen.details.pricing.holiday, kind: chosen.category, checkIn, checkOut: period?.checkOut ?? null,
         optionKey: readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null, party: { ...botPartyComposition(context), hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes' }, baseNights: chosen.details.booking.nights, translate: botBookingTranslate(),
+        calendar: await findCalendarOrUndefined({ provider: services.holidayCalendars, tenantId, from: checkIn, to: period?.checkOut ?? checkIn }),
       }) : undefined;
+      const estimate = stayPricing ? toPriceEstimate(stayPricing, botBookingTranslate()) : undefined;
       const isoDates = [checkIn, checkOut].filter((date): date is string => Boolean(date));
       const [occasions, place] = await Promise.all([loadOccasions({ services, tenantId, isoDates }), loadTenantPlace({ services, tenantId })]);
       const nights = checkIn && checkOut ? daysBetweenIso({ from: checkIn, to: checkOut }) : 0;
@@ -322,7 +338,7 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const windowNote = exceedsPackageWindow({ window, nights }) && window
         ? await botTexts.renderBotText({ tenantId, key: 'summary_window_note', variables: { windowFrom: window.fromName, windowTo: window.toName } })
         : undefined;
-      const discount = estimate ? await findDiscount({ services, tenantId, context, totalCents: estimate.totalCents }) : undefined;
+      const discount = estimate && chosen && checkIn ? await findDiscount({ services, tenantId, context, packageId: chosen.id, checkIn, checkOut: checkOut ?? null, phone: `+${session.whatsappNumber}` }) : undefined;
       const receipt = buildReservationSummaryText({
         context, item: chosen, kind: kindOf(context), occasions, address: place.address, ...(windowNote ? { windowNote } : {}),
         ...(estimate ? { estimate } : {}), ...(discount ? { discount } : {}), ...(checkOut && kindOf(context) === 'event' ? { eventEnd: checkOut } : {}),
@@ -339,21 +355,25 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const { checkIn, checkOut, guests, guestName, notes } = parsed.data;
       const packageId = readText(context, CONTEXT_KEY.PACKAGE_ID) ?? null;
       const priceOptionKey = readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null;
-      const reservation = await reservationsService.create({
-        tenantId: session.companyId, channel: 'whatsapp', locale: currentBotLocale(),
+      const placeHold = services.placeHold();
+      const reservationParams = {
+        tenantId: session.companyId, channel: 'whatsapp' as const, locale: currentBotLocale(),
         input: {
           kind, packageId: packageId === UNKNOWN_PACKAGE_ID ? null : packageId, guestName, priceOptionKey, hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes',
           // "+" keeps the number as WhatsApp sent it (simulator numbers start with 0).
           guestPhone: `+${session.whatsappNumber}`, couponCode: readText(context, CONTEXT_KEY.COUPON_CODE) ?? null, guestEmail: readGuestEmail(context), checkIn, checkOut, guests, notes, ...partyOfContext({ context, keys: PARTY_CONTEXT.RESERVATION }),
           ...occasionOfContext(context),
         },
-      });
+      };
+      // A company that takes paid pre-reservations holds the dates for a priced stay; everything else stays the usual request.
+      const { reservation, isHold } = placeHold ? await placeHold.holdOrRequest(reservationParams) : { reservation: await reservationsService.create(reservationParams), isHold: false };
       // Someone who already has an account got the reservation on it when it was created: no sign-up link then, only the way into the guest area.
       const isLinked = await isReservationOnAccount({ executor: database, reservationId: reservation.id });
       const claimUrl = isLinked ? reservationClaimsService.buildAccountPageLink() : reservationClaimsService.buildLink(await reservationClaimsService.issue({ tenantId: session.companyId, reservationId: reservation.id }));
+      const { hold } = reservation;
       const confirmation = await botTexts.renderBotText({
-        tenantId: session.companyId, key: 'reservation_confirmed',
-        variables: { reservationCode: reservation.code, reservationClaimUrl: claimUrl },
+        tenantId: session.companyId, key: isHold && hold?.expiresAt ? 'reservation_hold_confirmed' : 'reservation_confirmed',
+        variables: { reservationCode: reservation.code, reservationClaimUrl: claimUrl, ...(isHold && hold?.expiresAt ? buildHoldTextVariables({ expiresAt: hold.expiresAt, depositCents: hold.depositCents, totalCents: hold.totalCents }) : {}) },
       });
       return { context: {
         [CONTEXT_KEY.RESERVATION_CODE]: reservation.code, [CONTEXT_KEY.RESERVATION_CLAIM_URL]: claimUrl, [CONTEXT_KEY.ACCOUNT_LINKED]: isLinked,

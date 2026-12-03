@@ -1,0 +1,83 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { describe, expect, test } from 'bun:test';
+
+import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
+import { createHolidayCalendar } from '@adatechnology/holidays';
+
+import { boletoHoldExpiresAt, buildPaymentTerms, PAYMENT_METHOD, QUOTE_CHANNEL } from '@/shared/booking/paymentTerms';
+
+const NOW = new Date('2030-06-15T15:00:00Z');
+const TODAY = '2030-06-15';
+const RULES = resolveBookingRules({ isPrepaidBookingEnabled: true, depositPercent: 30, balanceDueDaysBeforeCheckIn: 7, boletoMinDaysBeforeCheckIn: 10, holdMinutesByChannel: { whatsapp: 120, site: 1440, panel: 600 } });
+const terms = (overrides: Partial<Parameters<typeof buildPaymentTerms>[0]> = {}) => buildPaymentTerms({
+  totalCents: 100_000, rules: RULES, checkIn: '2030-08-02', today: TODAY, now: NOW, channel: QUOTE_CHANNEL.SITE, ...overrides,
+});
+
+describe('buildPaymentTerms', () => {
+  test('with the company calendar the balance falls due N business days before: weekends and the holidays in between are skipped', () => {
+    // Check-in Friday 22/11/2030; Consciência Negra (Wed 20/11) and Proclamação da República (Fri 15/11) fall in the week before.
+    expect(terms({ checkIn: '2030-11-22', calendar: createHolidayCalendar() })).toMatchObject({ balanceDueOn: '2030-11-11', isFullPaymentDue: false });
+  });
+
+  test('the deposit is the company percent and the balance is due N days before check-in', () => {
+    expect(terms()).toMatchObject({ depositPercent: 30, depositCents: 30_000, balanceCents: 70_000, balanceDueOn: '2030-07-26', isFullPaymentDue: false });
+  });
+
+  test('a package percent replaces the company one', () => {
+    expect(terms({ depositPercentOverride: 50 })).toMatchObject({ depositPercent: 50, depositCents: 50_000, balanceCents: 50_000 });
+    expect(terms({ depositPercentOverride: 100 })).toMatchObject({ depositCents: 100_000, balanceCents: 0, balanceDueOn: null, isFullPaymentDue: false });
+  });
+
+  test('deposit + balance is always the total, whatever the rounding', () => {
+    for (const totalCents of [1, 999, 33_333, 100_001, 1_234_567]) {
+      for (const percent of [1, 33, 50, 67, 99]) {
+        const result = terms({ totalCents, depositPercentOverride: percent });
+        expect(result.depositCents + result.balanceCents).toBe(totalCents);
+        expect(Number.isInteger(result.depositCents)).toBe(true);
+      }
+    }
+  });
+
+  test('inside the balance window the whole total is due now (the day itself counts)', () => {
+    expect(terms({ checkIn: '2030-06-20' })).toMatchObject({ depositCents: 100_000, balanceCents: 0, balanceDueOn: null, isFullPaymentDue: true });
+    expect(terms({ checkIn: '2030-06-22' })).toMatchObject({ isFullPaymentDue: true });
+    expect(terms({ checkIn: '2030-06-23' })).toMatchObject({ isFullPaymentDue: false, balanceDueOn: '2030-06-16' });
+  });
+
+  test('boleto only when check-in is at least the minimum days away', () => {
+    expect(terms({ checkIn: '2030-06-25' }).paymentMethods).toEqual([PAYMENT_METHOD.PIX, PAYMENT_METHOD.CARD, PAYMENT_METHOD.BOLETO]);
+    expect(terms({ checkIn: '2030-06-24' }).paymentMethods).toEqual([PAYMENT_METHOD.PIX, PAYMENT_METHOD.CARD]);
+  });
+
+  test('the hold expires by channel, from the injected clock (the bot uses the WhatsApp time)', () => {
+    expect(terms({ channel: QUOTE_CHANNEL.BOT }).holdExpiresAt).toBe('2030-06-15T17:00:00.000Z');
+    expect(terms({ channel: QUOTE_CHANNEL.SITE }).holdExpiresAt).toBe('2030-06-16T15:00:00.000Z');
+    expect(terms({ channel: QUOTE_CHANNEL.PANEL }).holdExpiresAt).toBe('2030-06-16T01:00:00.000Z');
+  });
+
+  test('boleto stays available when the whole total is due, as long as check-in is far enough', () => {
+    const near = resolveBookingRules({ isPrepaidBookingEnabled: true, balanceDueDaysBeforeCheckIn: 7, boletoMinDaysBeforeCheckIn: 3 });
+    const result = terms({ rules: near, checkIn: '2030-06-20' });
+    expect(result.isFullPaymentDue).toBe(true);
+    expect(result.paymentMethods).toContain(PAYMENT_METHOD.BOLETO);
+    expect(terms({ rules: near, checkIn: '2030-06-17' }).paymentMethods).not.toContain(PAYMENT_METHOD.BOLETO);
+  });
+
+  test('a company that does not take paid pre-reservations holds nothing and charges nothing online', () => {
+    const off = resolveBookingRules({ isPrepaidBookingEnabled: false });
+    expect(terms({ rules: off })).toMatchObject({ isPrepaidBookingEnabled: false, depositCents: 0, balanceCents: 100_000, balanceDueOn: null, paymentMethods: [], holdExpiresAt: null });
+  });
+});
+
+describe('boletoHoldExpiresAt', () => {
+  const calendar = createHolidayCalendar({ extraHolidays: [{ date: '2030-06-20', name: 'Feriado da cidade', kind: 'municipal' }] });
+  test('due date plus the extra business days, to the end of that day (São Paulo)', () => {
+    // Tuesday 18th + 3 business days = Friday 21st, skipping nothing.
+    expect(boletoHoldExpiresAt({ dueOn: '2030-06-18', extraBusinessDays: 3, calendar: createHolidayCalendar() })).toBe('2030-06-22T02:59:59.000Z');
+    expect(boletoHoldExpiresAt({ dueOn: '2030-06-18', extraBusinessDays: 0, calendar })).toBe('2030-06-19T02:59:59.000Z');
+  });
+  test('weekends and the company holidays are not business days', () => {
+    // 19th is the first business day, 20th is a company holiday, 21st the second, Monday 24th the third.
+    expect(boletoHoldExpiresAt({ dueOn: '2030-06-18', extraBusinessDays: 3, calendar })).toBe('2030-06-25T02:59:59.000Z');
+  });
+});

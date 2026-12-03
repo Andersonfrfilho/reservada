@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { createAsaasPaymentProvider, type FetchLike } from '@adatechnology/asaas-payment-provider';
+import { CHARGE_JOB_KIND, createChargeModule } from '@adatechnology/payment-module';
 import { eq } from 'drizzle-orm';
 
 import { reservations } from '@/infra/database/schema';
@@ -10,6 +12,9 @@ import { RealtimeHub } from '@/infra/http/realtimeHub';
 import type { EventRelay } from '@/infra/realtime/postgresEventRelay';
 import { createRelayedRealtimeNotifier } from '@/infra/realtime/relayedRealtimeNotifier';
 import { createRouter, type Router } from '@/infra/http/router';
+import { buildQuotesRoutes } from '@/modules/quotes/quotes.routes';
+import { QuoteService } from '@/modules/quotes/quoteStay.service';
+import { PlaceHoldService } from '@/modules/reservations/placeHold.service';
 import { buildCampaignsRoutes } from '@/modules/campaigns/campaigns.routes';
 import { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import { buildRecipePlanningRoutes } from '@/modules/recipes/recipePlanning.routes';
@@ -34,7 +39,36 @@ import { buildCatalogHttp } from '@/modules/catalog/catalogHttp';
 import { CertificateExpiryCheck } from '@/modules/company/certificateExpiry.service';
 import { CertificateService } from '@/modules/company/certificate.service';
 import { createCertificateVault } from '@/modules/company/certificateVault';
+import { loadGuestPaymentOutcomes } from '@/modules/payments/guestPaymentOutcomes';
+import { createPaymentReversalRecorder } from '@/modules/payments/paymentReversalAudit';
+import { createChargeBalanceHandler, createRemindBalanceHandler } from '@/modules/payments/balanceJobs.handler';
+import { ReservationBalanceService } from '@/modules/payments/reservationBalance.service';
+import { AsaasPaymentVerifier } from '@/modules/payments/asaasPaymentVerifier';
+import { buildPaymentConnectionRoutes } from '@/modules/payments/paymentConnection.routes';
+import { buildStaffChargesRoutes } from '@/modules/payments/staffCharges.routes';
+import { StaffChargesService } from '@/modules/payments/staffCharges.service';
+import { StaffRefundsService } from '@/modules/payments/staffRefunds.service';
+import { DeskPaymentsService } from '@/modules/payments/deskPayments.service';
+import { getObjectStorage } from '@/infra/storage/createObjectStorage';
+import { PaymentConnectionService } from '@/modules/payments/paymentConnection.service';
+import { PAYMENT_PROVIDER } from '@/modules/payments/paymentConnection.constant';
+import { createCancelChargeHandler } from '@/modules/payments/cancelChargeJob.handler';
+import { createCreateChargeHandler } from '@/modules/payments/createChargeJob.handler';
+import { PaymentSettlementService } from '@/modules/payments/paymentSettlement.service';
+import { createSettledApprovalLookup } from '@/modules/payments/settledApprovalLookup';
+import { createVerifiedWebhookProcessor } from '@/modules/payments/verifiedWebhookProcessor';
+import { buildPaymentWebhookEventsRoutes } from '@/modules/payments/paymentWebhookEvents.routes';
+import { PaymentWebhookEventsService } from '@/modules/payments/paymentWebhookEvents.service';
+import { buildPaymentWebhookRoutes } from '@/modules/payments/paymentWebhook.routes';
+import { createPaymentWebhookRecovery, type PaymentWebhookRecovery } from '@/modules/payments/paymentWebhookRecovery';
+import { buildReservationChargeStaffRoutes } from '@/modules/payments/reservationCharge.routes';
+import { ReservationChargeService } from '@/modules/payments/reservationCharge.service';
+import { createPaymentConnectionVault } from '@/modules/payments/paymentConnectionVault';
 import { buildCompanyRoutes } from '@/modules/company/company.routes';
+import { buildBookingRulesRoutes } from '@/modules/company/bookingRules.routes';
+import { HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
+import { buildHolidaysRoutes } from '@/modules/holidays/holidays.routes';
+import { TenantHolidaysService } from '@/modules/holidays/tenantHolidays.service';
 import { buildCompanySwitchesRoutes } from '@/modules/company/companySwitches.routes';
 import { CompanyService } from '@/modules/company/company.service';
 import { GuestCommunityAuthor } from '@/modules/content/communityAuthor.adapter';
@@ -84,7 +118,7 @@ import { TEMPLATE_LOCALE } from '@/modules/notification/templates.constant';
 import { registerVisitNotifications } from '@/modules/visits/visitNotifications';
 import { registerMailEvents } from '@/modules/mail/mailEvents';
 import { MailJobs } from '@/modules/mail/mailJobs';
-import { describePriceFrom } from '@/modules/mail/mailText';
+import { describeDay, describePriceFrom } from '@/modules/mail/mailText';
 import { staffMailBridge } from '@/modules/mail/staffMailBridge';
 import { MAIL_TEMPLATE_KEY } from '@/modules/mail/mail.constant';
 import { DELETION_RESPONSE_DAYS } from '@/modules/legal/legal.constant';
@@ -107,6 +141,13 @@ import { StaffNotifier, type NotifyStaff } from '@/modules/notification/staffNot
 import type { EmailDriverPort, PushDriverPort } from '@adatechnology/notification-contracts';
 import { selectPushDriver } from '@/modules/notification/pushDriver';
 import { buildNotificationHttp, createReservadaNotificationModule, ensureBotTemplates, type DeliveryExhaustedEvent } from '@/modules/notification/notificationModule';
+import { createReservationJobQueue, type ReservationJobQueue } from '@/modules/shared/jobs/reservationJobQueue';
+import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
+import { createExpireHoldHandler } from '@/modules/reservations/holdExpiry.service';
+import { createHoldExpiredNotifier } from '@/modules/reservations/holdExpiredNotifier';
+import { createHoldExpiredSender } from '@/modules/whatsapp/guestHoldExpiredWhatsApp';
+import { HOLD_EXPIRED_TEMPLATE } from '@/modules/whatsapp/templates/reservationTemplates';
+import type { JobHandler } from '@adatechnology/job-queue-contracts';
 import { createNotificationRuntime, type NotificationRuntime } from '@/modules/notification/notificationRuntime';
 import { createDeliveryQueue } from '@/modules/notification/deliveryQueue';
 import { ContactsRepository } from '@/modules/contacts/contacts.repository';
@@ -192,6 +233,8 @@ export type CreateApplicationParams = {
   readonly emailProvider?: EmailDriverPort;
   // Meta Conversions API transport; tests inject one that records what would leave the server.
   readonly metaConversionsClient?: MetaConversionsClient;
+  // Transport to the payment provider (Asaas); tests point it at a local fake so no real account is ever called.
+  readonly paymentProviderFetch?: FetchLike;
 };
 
 export type Application = {
@@ -205,6 +248,10 @@ export type Application = {
   // E-mail reminders, review requests and the daily summary; main.ts starts and stops its timer.
   readonly mailJobs: MailJobs;
   readonly notificationRuntime: NotificationRuntime;
+  // Durable timers of the reservation (SDK job-queue); main.ts starts the worker on the worker role and purges on the cron role.
+  readonly reservationJobs: ReservationJobQueue;
+  // Finds the provider notices a dead process left unqueued; main.ts runs it on the worker role.
+  readonly paymentWebhookRecovery: PaymentWebhookRecovery;
   readonly whatsapp: WhatsAppModule;
   // Durable Meta conversions; main.ts starts it on the worker (it only sends when META_CONVERSIONS_API_TOKEN is set).
   readonly marketingConversions: MarketingConversionQueue;
@@ -216,12 +263,16 @@ export type Application = {
     // `notifyStaff({ tenantId, category, title, link })`: puts a notice in the panel bell of whoever may open the item.
     readonly notifyStaff: NotifyStaff;
     readonly mailService: MailService;
+    readonly paymentConnection: PaymentConnectionService;
+    readonly reservationCharges: ReservationChargeService;
     readonly certificateExpiryCheck: CertificateExpiryCheck;
     readonly tenantsService: TenantsService;
     readonly guestPhoneVerification: GuestPhoneVerificationService;
     readonly mediaStore: TenantMediaStore;
     readonly staffUsersService: StaffUsersService;
     readonly reservationsService: ReservationsService;
+    readonly placeHold: PlaceHoldService;
+    readonly quotes: QuoteService;
     readonly conversationsService: ConversationsService;
     readonly reservationClaimsService: ReservationClaimsService;
     // Privacy, terms and data-deletion pages: the static handler prerenders them into the site's HTML.
@@ -246,6 +297,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   contactsRepository.onUpserted = (contact) => customersSync.linkQuietly({ tenantId: contact.tenantId, phone: contact.phone, name: contact.name ?? undefined });
   const companyService = new CompanyService(database, tenantsService);
   const certificateService = new CertificateService(database, createCertificateVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), (tenantId) => companyService.findTaxId(tenantId), params.now);
+  const paymentConnection = new PaymentConnectionService(database, createPaymentConnectionVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), params.paymentProviderFetch, params.now);
   const botSettings = new BotSettingsService(database);
   const pushDriver = params.pushDriver ?? selectPushDriver(environment);
   const deliveryQueue = createDeliveryQueue({ database });
@@ -272,10 +324,32 @@ export function createApplication(params: CreateApplicationParams): Application 
   const onCall = new OnCallService(database, tenantsService);
   const flowTimeout = new FlowTimeoutService(database, tenantsService);
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
+  // The handler needs the mail and WhatsApp services, built further down; the worker only starts after the application is complete.
+  const expireHoldRef: { current: JobHandler | undefined } = { current: undefined };
+  const createChargeRef: { current: JobHandler | undefined } = { current: undefined };
+  const cancelChargeRef: { current: JobHandler | undefined } = { current: undefined };
+  const remindBalanceRef: { current: JobHandler | undefined } = { current: undefined };
+  const chargeBalanceRef: { current: JobHandler | undefined } = { current: undefined };
+  const processWebhookRef: { current: JobHandler | undefined } = { current: undefined };
+  const reservationJobs = createReservationJobQueue({
+    database, notifyStaff: staffNotifier.notifyStaff,
+    handlers: {
+      [RESERVATION_JOB_KIND.EXPIRE_HOLD]: (execution) => (expireHoldRef.current ?? failNotReady)(execution),
+      [RESERVATION_JOB_KIND.CREATE_CHARGE]: (execution) => (createChargeRef.current ?? failNotReady)(execution),
+      [RESERVATION_JOB_KIND.CANCEL_CHARGE]: (execution) => (cancelChargeRef.current ?? failNotReady)(execution),
+      [RESERVATION_JOB_KIND.REMIND_BALANCE]: (execution) => (remindBalanceRef.current ?? failNotReady)(execution),
+      [RESERVATION_JOB_KIND.CHARGE_BALANCE]: (execution) => (chargeBalanceRef.current ?? failNotReady)(execution),
+      [CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT]: (execution) => (processWebhookRef.current ?? failNotReady)(execution),
+    },
+  });
+  reservationsService.jobScheduler = reservationJobs.scheduler;
   const visitsService = new VisitsService(database, contactsRepository);
   const companionsService = new ReservationCompanionsService(database, reservationsService);
   const billingService = new ReservationBillingService(new CnpjLookupService(params.cnpjFetch ? { fetchFunction: params.cnpjFetch } : {}));
   const rescheduleService = new ReservationRescheduleService(database, reservationsService, params.now);
+  rescheduleService.jobScheduler = reservationJobs.scheduler;
+  const placeHoldRef: { current: PlaceHoldService | undefined } = { current: undefined };
+  const quotesRef: { current: QuoteService | undefined } = { current: undefined };
   const guestsService = new GuestsService(database, reservationsService, environment.GUEST_IDENTITY_PEPPER ?? '');
   const communityAuthor = memoizeAuthorPerRequest(new GuestCommunityAuthor(database, guestsService, params.now));
   guestsService.onAccountCreated = (account) => customersSync.linkQuietly({ tenantId: account.tenantId, phone: account.phone, name: account.name, email: account.email ?? undefined });
@@ -295,6 +369,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   reservationsService.resolveAttributionId = (request) => attributions.latestForPhone(request);
   reservationsService.describeOrigins = (ids) => attributions.describeMany(ids);
   advanceOrdersService.resolveAttributionId = (request) => attributions.resolveForOrder(request);
+  const holidayCalendars = new HolidayCalendarProvider(database, tenantsService);
   const whatsapp = createWhatsAppModule({
     recordAttribution: (inbound) => whatsappAttribution.recordInbound(inbound),
     interceptInbound: async (inbound) => (await inboundActivation.current?.handle(inbound)) ?? false,
@@ -304,7 +379,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       message: 'Um contato quer falar com uma pessoa.', link: PANEL_LINK.CONVERSATION(conversationId),
       dedupeKey: buildHandoffDedupeKey({ conversationId, occurredAt }),
     }),
-    services: { botSettings, welcomeSticker, mediaStore, onCall, campaigns: () => campaignsRef.current,
+    services: { holidayCalendars, botSettings, welcomeSticker, mediaStore, onCall, campaigns: () => campaignsRef.current, placeHold: () => placeHoldRef.current, quotes: () => quotesRef.current,
       alertOnCall: async ({ tenantId, reservationCode, today }) => {
         await staffNotifier.notifyStaff({
           tenantId, category: STAFF_NOTIFICATION_CATEGORY.ON_CALL, title: 'Urgente: hóspede pediu a equipe fora do horário',
@@ -344,12 +419,58 @@ export function createApplication(params: CreateApplicationParams): Application 
   const mailJobs = new MailJobs(database, mail, params.now);
   const notificationRuntime = createNotificationRuntime({ database, module: notification, queue: deliveryQueue });
   const coupons = createReservadaCouponModule({ database, customers, customersSync, sendCouponMail: (couponMail) => mail.sendCouponMail(couponMail), now: params.now });
-  const campaigns = new CampaignSiteService(coupons);
+  const campaigns = new CampaignSiteService(coupons, database);
   campaignsRef.current = campaigns;
   const recipes = createReservadaRecipeModule({ database, catalog });
   reservationsService.campaigns = campaigns;
+  reservationsService.holidayCalendars = holidayCalendars;
   const suggestions = new SuggestionRulesService(database, addonsService, campaigns);
+  const quotes = new QuoteService({ database, packagesService, tenantsService, holidayCalendars, campaigns, now: params.now });
+  quotesRef.current = quotes;
+  // The company's own Asaas account (decrypted per call) is the provider of every charge; the tables are the charge module's, the link is `reservation:<id>`.
+  const paymentSettlement = new PaymentSettlementService({ scheduler: reservationJobs.scheduler, reservationsService, notifyStaff: staffNotifier.notifyStaff, isSettledApproval: createSettledApprovalLookup(database),
+    recordReversal: createPaymentReversalRecorder(database),
+    notifyGuestOfRefund: ({ row, eventId }) => mail.sendGuestReservationMail({ tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_PAYMENT_REFUNDED, dedupeSuffix: `payment-refunded:${eventId}`, buttons: 'account' }),
+    scheduleBalance: (target) => balanceRef.current?.scheduleTimers(target) ?? Promise.resolve(),
+  });
+  const balanceRef: { current: ReservationBalanceService | undefined } = { current: undefined };
+  const chargeModule = createChargeModule({
+    db: database,
+    // The provider's notice is stored and queued here; the worker settles it (the hooks run there). A declined card is `failed` and keeps the hold: no hook releases it.
+    queue: reservationJobs.queue,
+    hooks: {
+      onChargeApproved: async (hook) => { await paymentSettlement.settleApproved(hook); },
+      onChargeRefunded: (hook) => paymentSettlement.noticeRefunded(hook),
+    },
+    resolveProvider: async ({ tenantKey, provider }) => {
+      const config = provider === PAYMENT_PROVIDER.ASAAS ? await paymentConnection.loadProviderConfig(tenantKey) : undefined;
+      return config ? createAsaasPaymentProvider(config) : undefined;
+    },
+  });
+  const reservationCharges = new ReservationChargeService({ database, charges: chargeModule.useCases, connection: paymentConnection, tenantsService, scheduler: reservationJobs.scheduler, queue: reservationJobs.queue, now: params.now });
+  guestsService.paymentOutcomesOf = (rows) => loadGuestPaymentOutcomes({ database, rows });
+  createChargeRef.current = createCreateChargeHandler({ charges: reservationCharges });
+  cancelChargeRef.current = createCancelChargeHandler({ charges: reservationCharges });
+  const balance = new ReservationBalanceService({
+    database, charges: chargeModule.useCases, scheduler: reservationJobs.scheduler, tenantsService, isChargingEnabled: (tenantId) => reservationCharges.isEnabled(tenantId), notifyStaff: staffNotifier.notifyStaff, now: params.now,
+    sendBalanceReminder: (row) => mail.sendGuestReservationMail({
+      tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_BALANCE_DUE, dedupeSuffix: 'balance-due', buttons: 'account', onlyIfStatus: 'confirmed',
+      extra: (locale) => ({ balanceAmount: formatMoney(row.balanceCents ?? 0), balanceDueDate: row.balanceDueOn ? describeDay({ isoDate: row.balanceDueOn, locale }) : '' }),
+    }),
+  });
+  balanceRef.current = balance;
+  remindBalanceRef.current = createRemindBalanceHandler({ balance });
+  chargeBalanceRef.current = createChargeBalanceHandler({ balance });
+  const verifiedWebhooks = createVerifiedWebhookProcessor({
+    charges: chargeModule, verifier: new AsaasPaymentVerifier({ database, connection: paymentConnection }), settlement: paymentSettlement, reservationsService, notifyStaff: staffNotifier.notifyStaff, now: params.now, jobKind: CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT,
+  });
+  processWebhookRef.current = verifiedWebhooks.jobHandler;
+  const paymentWebhookEvents = new PaymentWebhookEventsService({ database, charges: verifiedWebhooks.useCases });
+  const paymentWebhookRecovery = createPaymentWebhookRecovery({ database, charges: verifiedWebhooks.useCases, notifyStaff: staffNotifier.notifyStaff });
+  const placeHold = new PlaceHoldService({ database, reservationsService, quotes, tenantsService, scheduler: reservationJobs.scheduler, charges: reservationCharges, now: params.now });
+  placeHoldRef.current = placeHold;
   const stayRules = new StayRulesService(database, packagesService, params.now);
+  const tenantHolidays = new TenantHolidaysService(database, holidayCalendars);
   const messageHistory = new MessageHistoryService(database);
   registerMailEvents({
     mail, database, reservationsService, rescheduleService, advanceOrdersService, realtimeHub,
@@ -394,7 +515,13 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const conversationsService = new ConversationsService({ database, whatsapp });
   const approvedTemplates = createApprovedTemplatesSource({ wabaId: environment.META_WABA_ID, accessToken: environment.META_ACCESS_TOKEN, apiVersion: environment.META_API_VERSION });
-  whatsapp.outbound.guestTemplateSender = createGuestTemplateSender({ database, conversationsService, isDeliveryEnabled: isGuestMessagingDelivered(environment.APP_ENV) });
+  const isGuestDeliveryEnabled = isGuestMessagingDelivered(environment.APP_ENV);
+  const sendGuestTemplate = createGuestTemplateSender({ database, conversationsService, isDeliveryEnabled: isGuestDeliveryEnabled });
+  const sendHoldExpired = createHoldExpiredSender({ database, conversationsService, botTexts, approvedTemplates, bookingUrl: () => mail.siteUrl('/'), isDeliveryEnabled: isGuestDeliveryEnabled });
+  whatsapp.outbound.guestTemplateSender = (job) => (job.templateName === HOLD_EXPIRED_TEMPLATE ? sendHoldExpired(job) : sendGuestTemplate(job));
+  expireHoldRef.current = createExpireHoldHandler({
+    database, scheduler: reservationJobs.scheduler, reservationsService, notifyGuest: createHoldExpiredNotifier({ mail, outbound: whatsapp.outbound }),
+  });
   registerGuestSiteRequestWhatsApp({ reservationsService, tenantsService, outbound: whatsapp.outbound, approvedTemplates });
   const botFlows = createBotFlowsEnsurer({ module: whatsapp.module, botSettings });
 
@@ -406,7 +533,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildConversationsRoutes({ conversationsService, realtimeHub }),
     ...buildConversationTemplatesRoutes({ database, conversationsService, approvedTemplates }),
     ...buildPackageOfferRoutes({ packageOfferService: new PackageOfferService({
-      database, packagesService, reservationsService, conversationsService,
+      database, packagesService, reservationsService, conversationsService, holidayCalendars,
       siteUrl: new URL(joinSitePath({ basePath: environment.SITE_BASE_PATH, path: '/' }), environment.PUBLIC_BASE_URL).toString(),
     }) }),
     ...buildWhatsAppRoutes({ environment, database, whatsapp, conversationsService, tenantsService, ensureBotFlows: botFlows.ensureOnce }),
@@ -415,7 +542,8 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildWhatsAppConnectionRoutes({ environment, database, whatsapp }),
     ...buildAvailabilityRoutes({ reservationsService, tenantsService }),
     ...buildDashboardRoutes({ dashboardService: new DashboardService(database, { packages: packagesService, reservations: reservationsService, conversations: conversationsService }), tenantsService, now: params.now }),
-    ...buildReservationsRoutes({
+    ...buildReservationChargeStaffRoutes({ charges: reservationCharges }),
+    ...buildReservationsRoutes({ placeHold,
       reservationsService, conversationsService, tenantsService, botTexts,
       approvedTemplates,
     }),
@@ -428,7 +556,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       translations: translationsService, tenantsService, provider: createTranslationProvider(environment.TRANSLATION_PROVIDER),
       sources: { packagesService, menuItemsService, addonsService, botSettings, stayRules },
     }),
-    ...buildStayRulesRoutes({ stayRules, packagesService, tenantsService, translations: translationsService, ...(params.now ? { now: params.now } : {}) }),
+    ...buildStayRulesRoutes({ stayRules, holidayCalendars, packagesService, tenantsService, translations: translationsService, ...(params.now ? { now: params.now } : {}) }),
     ...buildCatalogRoutes({ advanceOrdersService, packagesService, productImages: new ProductImagesStore(database) }),
     ...buildPackageRulesRoutes({ packagesService, resourcesService }),
     ...buildAddonsRoutes({ addonsService }),
@@ -438,7 +566,14 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
     ...buildTenantsRoutes({ hasPublishedPosts, tenantsService, packagesService, sitePhotosService, translations: translationsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL, sentryBrowserDsn: environment.SENTRY_BROWSER_DSN }),
     ...buildCompanyRoutes({ companyService, certificateService }),
+    ...buildPaymentConnectionRoutes({ paymentConnection, publicBaseUrl: environment.PUBLIC_BASE_URL }),
+    ...buildStaffChargesRoutes({ staffCharges: new StaffChargesService({ database, charges: chargeModule.useCases }), staffRefunds: new StaffRefundsService({ database, charges: chargeModule.useCases }),
+      deskPayments: new DeskPaymentsService({ database, storage: getObjectStorage(), signingSecret: environment.JWT_SECRET, charges: chargeModule.useCases, now: params.now }) }),
+    ...buildPaymentWebhookRoutes({ charges: chargeModule.useCases, paymentConnection }),
+    ...buildPaymentWebhookEventsRoutes({ events: paymentWebhookEvents }),
     ...buildCompanySwitchesRoutes({ tenantsService }),
+    ...buildBookingRulesRoutes({ tenantsService }),
+    ...buildHolidaysRoutes({ tenantHolidays, calendars: holidayCalendars, tenantsService }),
     ...buildMediaRoutes({ tenantsService, mediaStore }),
     ...buildPhotosRoutes({ sitePhotosService }),
     ...buildAmbientAudioRoutes({ ambientAudioService: new AmbientAudioService(tenantsService, mediaStore) }),
@@ -451,9 +586,10 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildMessageHistoryRoutes({ database, mail, history: messageHistory, templateLabels: new Map(buildTemplateDefinitions().filter((definition) => definition.locale === TEMPLATE_LOCALE).map((definition) => [definition.key, definition.label])) }),
     ...buildStaffPasswordResetRoutes({ userModule, tenantsService, environment }),
     ...buildCampaignsRoutes({ campaigns, tenantsService }),
+    ...buildQuotesRoutes({ quotes, tenantsService }),
     ...buildAttributionRoutes({ attributions, tenantsService }),
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
-    ...buildGuestsRoutes({ suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ...buildGuestsRoutes({ placeHold, reservationCharges, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, database, isProduction: resolveAppEnvironment(environment) === 'production' }));
@@ -496,10 +632,15 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',
     listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id) });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { paymentConnection, reservationCharges, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;
+
+// A timer that fires before the application finished building is retried by the queue, never lost.
+function failNotReady(): Promise<void> {
+  return Promise.reject(new Error('expire_hold handler not ready'));
+}
 
 // Each SDK module brings its own fetch router; the first one that recognises the request answers it.
 function combineModuleHttp(routers: readonly ModuleHttp[]): ModuleHttp {

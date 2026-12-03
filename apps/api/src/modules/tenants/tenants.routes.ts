@@ -15,6 +15,7 @@ import { isPublicTableBookingEnabled } from '@/modules/reservations/tableBooking
 import { isUndecidedPackageAllowed, isWelcomeSurpriseEnabled } from './companySwitches';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
+import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
 import { DEFAULT_SEASON_NOTICE_DAYS } from '@/shared/booking/seasonHighlights';
 import { ValidationError } from '@/shared/errors/AppError';
 import { addDaysToIso, isValidIsoDate, readLocalClock } from '@/shared/time/dates';
@@ -218,6 +219,7 @@ function publicPresentation(params: { readonly settings: SiteSettings; readonly 
     tableBooking: { slots: settings.tableBooking?.slots ?? [], isPublicEnabled: isPublicTableBookingEnabled(settings) },
     welcomeSurprise: { isEnabled: isWelcomeSurpriseEnabled(settings) },
     packageChoice: { isUndecidedAllowed: isUndecidedPackageAllowed(settings) },
+    booking: { isPrepaidEnabled: resolveBookingRules(settings.bookingRules).isPrepaidBookingEnabled },
     assistant: { name: settings.assistant?.name.trim() ?? '', isFabPeekEnabled: settings.assistant?.isFabPeekEnabled ?? true },
   };
 }
@@ -273,7 +275,7 @@ export async function buildPublicSitePayload(params: { readonly tenant: Tenant; 
   const hasPosts = params.hasPublishedPosts === undefined ? true : await params.hasPublishedPosts(tenant.id);
   const sitePhotos = await sitePhotosService.describe({ tenantId: tenant.id, slug: tenant.slug, settings: tenant.siteSettings });
   return lookup.translate({ entityType: 'site', entityKey: 'site', entity: {
-    name: tenant.name, tagline, cityLabel, regionLabel, ...presentation, news: { ...presentation.news, hasPosts }, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), themePresets: buildPublicThemePresets({ presets: tenant.siteSettings.themePresets, isProduction: publicEnvironment === 'production', isEnabled: tenant.siteSettings.isThemeTesterEnabled }), socialLinks, metaPixelId, googleTagId, googleTagManagerId, googleAdsId, googleAdsConversionLabels,
+    name: tenant.name, timeZone: tenant.timezone, tagline, cityLabel, regionLabel, ...presentation, news: { ...presentation.news, hasPosts }, brand: buildBrandUrls({ slug: tenant.slug, brand: tenant.siteSettings.brand }), theme: buildPublicTheme(tenant.siteSettings.theme), themePresets: buildPublicThemePresets({ presets: tenant.siteSettings.themePresets, isProduction: publicEnvironment === 'production', isEnabled: tenant.siteSettings.isThemeTesterEnabled }), socialLinks, metaPixelId, googleTagId, googleTagManagerId, googleAdsId, googleAdsConversionLabels,
     photos: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => photo.url)])),
     photoDetails: Object.fromEntries(Object.entries(sitePhotos).map(([kind, photos]) => [kind, photos.map((photo) => ({ altText: photo.altText, focalPoint: photo.focalPoint }))])),
     location: location === undefined ? null : { latitude: location.latitude ?? null, longitude: location.longitude ?? null, routeUrl: location.routeUrl },

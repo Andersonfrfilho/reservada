@@ -3,6 +3,7 @@
     "title": "Extras",
     "occasionHint": "¿Celebran algo? Elige la ocasión en «Sorpresa de bienvenida» para ver los extras de esa fecha.",
     "priceNote": "El equipo confirma el valor después de la solicitud; no se cobra nada ahora.",
+    "priceNotePrepaid": "El equipo confirma el valor de los opcionales después de la solicitud.",
     "intro": "Se piden junto con la reserva, con el valor acordado con el equipo.",
     "occasionNote": "Aparece al elegir la ocasión en el formulario de reserva.",
     "lineLabel": "Extras:",

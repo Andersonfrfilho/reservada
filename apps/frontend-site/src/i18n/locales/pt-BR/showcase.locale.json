@@ -35,6 +35,24 @@
       "event": "Pedido de evento",
       "restaurant": "Mesa no restaurante"
     },
+    "status": {
+      "pending": "Pré-reserva",
+      "awaiting_payment": "Aguardando pagamento",
+      "payment_confirming": "Em confirmação",
+      "confirmed": "Confirmada",
+      "expired": "Expirada",
+      "refused": "Recusada",
+      "cancelled": "Cancelada"
+    },
+    "statusHint": {
+      "pending": "A equipe ainda vai confirmar este pedido.",
+      "awaiting_payment": "As datas estão reservadas até o prazo para pagar o sinal.",
+      "payment_confirming": "O pagamento foi aprovado e aguarda a compensação. As datas seguem reservadas.",
+      "confirmed": "Reserva confirmada.",
+      "expired": "O prazo para pagar terminou e as datas foram liberadas.",
+      "refused": "A equipe não pôde atender este pedido.",
+      "cancelled": "Reserva cancelada."
+    },
     "rangeAtTime": "{range} às {time}",
     "onBehalf": "Em nome de {company}",
     "companions": "Acompanhantes",
@@ -44,7 +62,13 @@
     "loading": "Carregando suas reservas…",
     "empty": "Você ainda não tem pedidos de reserva.",
     "upcoming": "Próximas estadias",
-    "history": "Histórico"
+    "history": "Histórico",
+    "payment": {
+      "pay": "Pagamento",
+      "payTitle": "Pagamento da reserva",
+      "nothingDue": "Nada a pagar agora.",
+      "refresh": "Atualizar"
+    }
   },
   "calendar": {
     "add": "Adicionar à agenda",

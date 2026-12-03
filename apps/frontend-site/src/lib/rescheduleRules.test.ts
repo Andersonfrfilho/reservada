@@ -35,5 +35,6 @@ describe('texts', () => {
     expect(describeUsage({ ...STATE, changesUsed: 1 })).toBe('1 de 2 trocas usadas');
     expect(describeBlockedReason(STATE)).toContain('já usou as trocas');
     expect(describeBlockedReason({ ...STATE, reason: 'too_late' })).toContain('O prazo para trocar terminou');
+    expect(describeBlockedReason({ ...STATE, reason: 'price_fixed' })).toContain('fale com a equipe');
   });
 });

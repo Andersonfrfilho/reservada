@@ -172,6 +172,14 @@ export class ConversationsService {
     });
   }
 
+  // Free text the system sends by itself, only inside the 24 h window (the caller checked it): the robot's voice, no staff actor.
+  async sendSystemText(params: { readonly tenantId: string; readonly phone: string; readonly body: string }): Promise<void> {
+    const existing = await this.sessionForPhone({ tenantId: params.tenantId, phone: params.phone });
+    await this.module.conversations.send.sendText({
+      companyId: params.tenantId, whatsappNumber: existing?.whatsappNumber ?? params.phone.replace(/\D/g, ''), body: params.body, sender: 'bot', startState: 'start',
+    });
+  }
+
   // "Reenviar": a failed panel reply goes back to the queue (audited) and is tried at once.
   async resendStaffMessage(params: ActorParams & { readonly conversationId: string; readonly messageId: string }): Promise<MessagePayloadView> {
     const session = await this.findSession(params);

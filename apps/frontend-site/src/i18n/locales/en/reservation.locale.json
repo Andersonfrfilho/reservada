@@ -4,7 +4,11 @@
   },
   "packageSummary": {
     "estimate": "Estimate [[total]]{option}, our team confirms the final amount",
-    "estimateWithDiscount": "Estimate [[total]]{option}, with {percent}% off [[discounted]], our team confirms the final amount"
+    "estimateWithDiscount": "Estimate{option}: was [[total]], now [[discounted]] ({label}), our team confirms the final amount",
+    "priceFirm": "Price{option}: [[discounted]]. Deposit of [[deposit]] now; the dates are held until the payment deadline.",
+    "priceFirmWithDiscountPerPerson": "Price{option}: was [[total]], now [[discounted]] ({label}, subject to one use per person; confirmed on the next screen, after sending). Deposit of [[deposit]] now; the dates are held until the payment deadline.",
+    "byOffer": "offer {name}",
+    "byCoupon": "coupon {code}"
   },
   "common": {
     "close": "Close",
@@ -25,6 +29,8 @@
   "preReservation": {
     "sent": "Pre-booking sent. Our team confirms the date and the amount, and you can follow the status in the Guest area; no payment has been made.",
     "sentFor": "Pre-booking for {title} sent. Our team confirms the date and the amount, and you can follow the status in the Guest area; no payment has been made.",
+    "held": "Dates held for you until {deadline}. Deposit of {deposit} (total: {total}). Once the deposit is paid the booking is guaranteed; without payment by the deadline, the dates become available again.",
+    "discountNotApplied": "The discount was not applied to this booking.",
     "notSure": "I don't know yet",
     "choosePackage": "Choose a package",
     "groupLodging": "Lodging",
@@ -33,6 +39,8 @@
     "titleEvent": "Book the event date",
     "fallbackTitle": "Booking request",
     "intro": "This is a pre-booking request: our team confirms the date and the amount, and the status appears in your Guest area. No payment is made here.",
+    "introPrepaid": "This is a pre-booking request: once the price is set, the dates are held for you until the deposit payment deadline. The status appears in your Guest area.",
+    "introUndecided": "The price and how the booking works appear as soon as you choose your dates. The status appears in your Guest area.",
     "package": "Package",
     "eventDate": "Event date",
     "option": "Option",

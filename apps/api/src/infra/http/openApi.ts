@@ -21,6 +21,7 @@ function schemaOf(schema: z.ZodType | undefined): unknown {
 function operationOf(route: RouteDefinition): OpenApiOperation {
   const parameters = [...route.path.matchAll(/:(\w+)/g)].map((match) => ({ name: match[1], in: 'path', required: true, schema: { type: 'string' } }));
   const body = schemaOf(route.bodySchema);
+  const response = schemaOf(route.responseSchema);
   return {
     summary: route.summary,
     tags: [route.tag],
@@ -28,7 +29,10 @@ function operationOf(route: RouteDefinition): OpenApiOperation {
     ...(route.permission ? { 'x-permission': route.permission } : {}),
     ...(parameters.length > 0 ? { parameters } : {}),
     ...(body ? { requestBody: { required: true, content: { [route.multipart ? 'multipart/form-data' : 'application/json']: { schema: body } } } } : {}),
-    responses: { default: { description: 'Envelope `{ data }` ou `{ error: { code, message } }`' } },
+    responses: {
+      ...(response ? { '200': { description: 'Envelope `{ data }`', content: { 'application/json': { schema: { type: 'object', properties: { data: response }, required: ['data'] } } } } } : {}),
+      default: { description: 'Envelope `{ data }` ou `{ error: { code, message } }`' },
+    },
   };
 }
 

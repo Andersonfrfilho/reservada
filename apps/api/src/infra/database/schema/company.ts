@@ -39,3 +39,18 @@ export const companyCertificates = pgTable('company_certificates', {
   uploadedBy: uuid('uploaded_by'),
   uploadedAt: timestamp('uploaded_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+// The company's payment-provider account (Asaas): the API key and the webhook token are sealed with the secret envelope and never read back by any route.
+// No row = card, Pix and boleto charges are off for this company.
+export const companyPaymentConnections = pgTable('company_payment_connections', {
+  tenantId: uuid('tenant_id').primaryKey().references(() => tenants.id),
+  provider: varchar('provider', { length: 30 }).notNull(),
+  environment: varchar('environment', { length: 20 }).notNull(),
+  sealedApiKey: text('sealed_api_key').notNull(),
+  sealedWebhookToken: text('sealed_webhook_token'),
+  lastTestedAt: timestamp('last_tested_at', { withTimezone: true }),
+  lastTestStatus: varchar('last_test_status', { length: 20 }),
+  updatedBy: uuid('updated_by'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});

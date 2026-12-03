@@ -1,0 +1,37 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { ROUTE_AUTH, defineRoute, type GuestPrincipal, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
+import { createRateLimiter } from '@/infra/http/rateLimiter';
+import { actorOf } from '@/modules/staff/staff.routes';
+import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
+
+import type { ReservationChargeService } from './reservationCharge.service';
+
+const TAG = 'Pagamentos';
+const readLimiter = createRateLimiter({ limit: 60, windowMs: 10 * 60_000 });
+
+// Both reads prove the reservation belongs to the caller (the token's company, or the signed-in guest) before the charge module is asked for anything.
+export function buildReservationChargeStaffRoutes({ charges }: { readonly charges: Pick<ReservationChargeService, 'staffView'> }): RouteDefinition[] {
+  return [
+    defineRoute({
+      method: 'GET', path: '/v1/reservations/:id/payment', auth: ROUTE_AUTH.STAFF, permission: PERMISSION.RESERVATIONS_MANAGE, tag: TAG, summary: 'Cobranças da reserva e status da geração da cobrança',
+      handler: async (context) => ({ data: await charges.staffView({ tenantId: actorOf(context).tenantId, reservationId: context.params['id'] ?? '' }) }),
+    }),
+  ];
+}
+
+export function buildGuestReservationChargeRoutes(dependencies: {
+  readonly charges: Pick<ReservationChargeService, 'guestView'>;
+  readonly guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>;
+}): RouteDefinition[] {
+  const { charges, guestOf } = dependencies;
+  return [
+    defineRoute({
+      method: 'GET', path: '/v1/public/:slug/guests/me/reservations/:code/payment', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Como pagar a minha reserva (Pix, link do cartão, boleto)',
+      handler: async (context) => {
+        const principal = await guestOf(context);
+        readLimiter.consume(`${context.ip}:${principal.guestId}`);
+        return { data: await charges.guestView({ tenantId: principal.tenantId, guestAccountId: principal.guestId, code: context.params['code'] ?? '' }) };
+      },
+    }),
+  ];
+}

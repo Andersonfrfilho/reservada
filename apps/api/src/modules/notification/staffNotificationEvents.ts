@@ -7,7 +7,7 @@ import type { ReservationsService } from '@/modules/reservations/reservations.se
 import { HANDOFF_DEDUPE_WINDOW_MS, PANEL_LINK, STAFF_NOTIFICATION_CATEGORY } from './staffNotification.constant';
 import type { NotifyStaff } from './staffNotifier';
 
-const CHANNEL_LABEL = { whatsapp: 'pelo WhatsApp', site: 'pelo site', panel: 'pelo painel' } as const;
+const CHANNEL_LABEL = { whatsapp: 'pelo WhatsApp', site: 'pelo site', panel: 'pelo painel', ota: 'pelo portal' } as const;
 
 function formatDay(isoDate: string): string {
   const [, month, day] = isoDate.split('-');
@@ -54,6 +54,50 @@ export function buildDeliveryExhaustedNotice(event: { readonly tenantId: string;
   return {
     tenantId: event.tenantId, category: STAFF_NOTIFICATION_CATEGORY.DELIVERY, title: `Não foi possível enviar um ${noun}`,
     message: 'As tentativas automáticas acabaram. Abra Envios para ver o motivo e reenviar.', link: PANEL_LINK.DELIVERY_HISTORY, dedupeKey: `delivery:exhausted:${event.deliveryId}`,
+  };
+}
+
+// A reservation timer (expiry, balance charge, reminder...) ran out of attempts: ids only, the team opens the reservations to see what is stuck.
+export function buildJobExhaustedNotice(event: { readonly tenantId: string; readonly jobId: string }): Parameters<NotifyStaff>[0] {
+  return {
+    tenantId: event.tenantId, category: STAFF_NOTIFICATION_CATEGORY.RESERVATION_JOB, title: 'Uma tarefa automática de reserva falhou',
+    message: 'As tentativas automáticas acabaram. Abra as reservas para conferir e tratar à mão.', link: PANEL_LINK.RESERVATIONS, dedupeKey: `reservation-job:exhausted:${event.jobId}`,
+  };
+}
+
+export const PAYMENT_NOTICE_KIND = { CONFIRMED: 'confirmed', CONFIRMING: 'confirming', REOPENED_CONFIRMING: 'reopened_confirming', REFUNDED_CONFIRMING: 'refunded_confirming', REOPENED: 'reopened', DATES_TAKEN: 'dates_taken', NOT_WAITING: 'not_waiting', CLEARED_ON_CLOSED: 'cleared_on_closed', REFUNDED: 'refunded', UNCONFIRMED: 'unconfirmed', UNCONFIRMED_CHANGE: 'unconfirmed_change', BALANCE_PAID: 'balance_paid', BALANCE_OVERDUE: 'balance_overdue' } as const;
+export type PaymentNoticeKind = (typeof PAYMENT_NOTICE_KIND)[keyof typeof PAYMENT_NOTICE_KIND];
+
+const PAYMENT_NOTICE_TEXT: Readonly<Record<PaymentNoticeKind, { readonly title: string; readonly message: string }>> = {
+  confirmed: { title: 'Pagamento recebido', message: 'O pagamento caiu e a reserva está confirmada.' },
+  confirming: { title: 'Pagamento aprovado, aguardando compensação', message: 'O pagamento foi aprovado, mas o dinheiro ainda não compensou. As datas seguem reservadas e a reserva fica em confirmação até a compensação.' },
+  reopened_confirming: { title: 'Pagamento tardio aprovado: reserva em confirmação', message: 'O pagamento foi aprovado depois do prazo e as datas seguiam livres: a reserva voltou como em confirmação, até o dinheiro compensar.' },
+  refunded_confirming: { title: 'Pagamento em confirmação foi estornado ou contestado', message: 'A reserva segue em confirmação com as datas reservadas, mas o dinheiro não vai compensar. Abra a reserva e cancele, ou combine um novo pagamento com o hóspede.' },
+  reopened: { title: 'Pagamento tardio: reserva reaberta', message: 'O pagamento chegou depois do prazo e as datas seguiam livres: a reserva voltou a confirmada.' },
+  dates_taken: { title: 'Pagamento tardio: datas ocupadas', message: 'O pagamento chegou depois do prazo e as datas já foram ocupadas. Estorne o valor ou combine outra data com o hóspede.' },
+  not_waiting: { title: 'Pagamento de reserva que não aguarda pagamento', message: 'O pagamento foi aprovado, mas a reserva está cancelada, recusada ou ainda é só um pedido, e nada mudou nela. Avalie o estorno do valor.' },
+  cleared_on_closed: { title: 'Dinheiro compensado numa reserva encerrada', message: 'O dinheiro compensou, mas a reserva está cancelada, recusada ou ainda é só um pedido, e nada mudou nela. Avalie o estorno do valor.' },
+  unconfirmed: { title: 'Aviso de pagamento não confirmado no Asaas', message: 'Chegou um aviso de pagamento que o Asaas não confirma, e a reserva não foi confirmada. Se o pagamento existe, o sistema tenta de novo; se não, confira o Asaas antes de agir.' },
+  unconfirmed_change: { title: 'Aviso de estorno ou falha não confirmado no Asaas', message: 'Chegou um aviso de estorno, contestação ou falha que o Asaas não confirma, e a cobrança foi mantida como estava. Se o aviso é verdadeiro, o sistema tenta de novo; se não, confira o Asaas antes de agir.' },
+  balance_paid: { title: 'Saldo recebido', message: 'O hóspede pagou o saldo da reserva.' },
+  balance_overdue: { title: 'Saldo vencido', message: 'O saldo da reserva venceu sem pagamento. A reserva continua confirmada: fale com o hóspede ou combine o pagamento no balcão.' },
+  refunded: { title: 'Estorno ou contestação de pagamento', message: 'O provedor registrou a devolução ou a contestação de um pagamento. Abra a reserva para conferir.' },
+};
+
+// A payment that reached the reservation (by the provider's notice): the code only, never the guest or the amount. One notice per charge and outcome.
+export function buildPaymentNotice(event: { readonly tenantId: string; readonly kind: PaymentNoticeKind; readonly reservationCode: string; readonly dedupeId: string }): Parameters<NotifyStaff>[0] {
+  const text = PAYMENT_NOTICE_TEXT[event.kind];
+  return {
+    tenantId: event.tenantId, category: STAFF_NOTIFICATION_CATEGORY.RESERVATION, title: `${text.title} · ${event.reservationCode}`, message: text.message,
+    link: PANEL_LINK.RESERVATION(event.reservationCode), dedupeKey: `payment:${event.kind}:${event.dedupeId}`,
+  };
+}
+
+// A payment notice that no automatic try could settle: ids only, once per notice (the team confirms the payment at Asaas and reprocesses it by hand).
+export function buildPaymentWebhookGivenUpNotice(event: { readonly tenantId: string; readonly eventId: string }): Parameters<NotifyStaff>[0] {
+  return {
+    tenantId: event.tenantId, category: STAFF_NOTIFICATION_CATEGORY.RESERVATION_JOB, title: 'Um aviso de pagamento não pôde ser processado',
+    message: 'As tentativas automáticas acabaram. Confira o pagamento no Asaas e reprocese o aviso; se foi pago, confirme a reserva.', link: PANEL_LINK.RESERVATIONS, dedupeKey: `payment-webhook:given-up:${event.eventId}`,
   };
 }
 

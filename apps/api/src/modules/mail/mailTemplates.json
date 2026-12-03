@@ -265,6 +265,180 @@
   "hasButton": true
  },
  {
+  "key": "mail.guest.hold-expired",
+  "file": "guest-hold-expired.html",
+  "label": "E-mail: prazo da pré-reserva encerrado",
+  "description": "Enviado ao hóspede quando o prazo para pagar o sinal da pré-reserva termina sem pagamento e as datas voltam a ficar livres; o botão leva ao site para reservar de novo.",
+  "subject": "O prazo da sua pré-reserva {{reservationCode}} terminou",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.guest.payment-confirming",
+  "file": "guest-payment-confirming.html",
+  "label": "E-mail: pagamento aprovado, aguardando compensação",
+  "description": "Enviado ao hóspede quando o Asaas aprova o pagamento mas o dinheiro ainda não compensou (cartão): as datas seguem reservadas e a reserva fica em confirmação até a compensação.",
+  "subject": "Pagamento aprovado da reserva {{reservationCode}}: aguardando compensação",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.guest.payment-refunded",
+  "file": "guest-payment-refunded.html",
+  "label": "E-mail: pagamento estornado",
+  "description": "Enviado ao hóspede quando o Asaas avisa que o pagamento da reserva foi estornado (o valor volta pela mesma forma de pagamento). Não é enviado em contestação (chargeback).",
+  "subject": "O pagamento da reserva {{reservationCode}} foi estornado",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.guest.balance-due",
+  "file": "guest-balance-due.html",
+  "label": "E-mail: saldo da reserva a pagar",
+  "description": "Enviado ao hóspede antes do vencimento do saldo (os dias vêm de Empresa > Reservas > Lembrete do saldo), com o valor, a data e o botão para pagar na área do hóspede.",
+  "subject": "Saldo da reserva {{reservationCode}}: {{balanceAmount}} até {{balanceDueDate}}",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   },
+   {
+    "name": "balanceAmount",
+    "description": "Valor do saldo",
+    "example": "R$ 1.400,00"
+   },
+   {
+    "name": "balanceDueDate",
+    "description": "Data de vencimento do saldo",
+    "example": "sex, 11/12/2026"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
   "key": "mail.guest.reminder",
   "file": "guest-reminder.html",
   "label": "E-mail: lembrete 2 dias antes",

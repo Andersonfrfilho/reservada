@@ -2,7 +2,7 @@
 import type { ReservationRow } from './reservation.types';
 
 // Where a change came from, as the history line shows it ("pelo painel · Maria", "pelo hóspede", "pelo WhatsApp").
-export const CHANGE_ORIGIN = { PANEL: 'panel', GUEST: 'guest', WHATSAPP: 'whatsapp' } as const;
+export const CHANGE_ORIGIN = { PANEL: 'panel', GUEST: 'guest', WHATSAPP: 'whatsapp', ASAAS: 'asaas' } as const;
 export type ChangeOrigin = (typeof CHANGE_ORIGIN)[keyof typeof CHANGE_ORIGIN];
 
 // `from` and `to` are left out for fields whose values are personal data or free text: the entry says only that it changed.

@@ -244,6 +244,23 @@ describe('deadline, limit and settings', () => {
   });
 });
 
+describe('frozen price', () => {
+  test('a confirmed reservation with a fixed price cannot be moved by the guest, and the state says so; one without a fixed price still can', async () => {
+    const frozen = await bookStay({ checkIn: inDays(720), checkOut: inDays(722) });
+    await confirm(frozen);
+    await database.update(reservations).set({ listPriceCents: 90_000 }).where(eq(reservations.id, frozen.id));
+    const refused = await moveStay(frozen, inDays(730), inDays(732));
+    expect(refused.status).toBe(409);
+    expect(errorCode(refused.body)).toBe('RESCHEDULE_NOT_ALLOWED');
+    expect((await detailOf(frozen)).checkIn).toBe(inDays(720));
+    const guestView = await context.request({ method: 'GET', path: path(frozen), headers: { cookie: frozen.cookie }, ip: 'frozen-state-1' });
+    expect(dataOf<{ state: State }>(guestView.body).state).toMatchObject({ isAllowed: false, reason: 'price_fixed' });
+    const free = await bookStay({ checkIn: inDays(740), checkOut: inDays(742) });
+    await confirm(free);
+    expect((await moveStay(free, inDays(750), inDays(752))).status).toBe(200);
+  });
+});
+
 describe('object-level access', () => {
   test('another guest, a missing code and no session get 404, 404 and 401', async () => {
     const mine = await bookStay({ checkIn: inDays(800), checkOut: inDays(802) });

@@ -168,6 +168,7 @@
     "blockedLimit": "You have used all the changes for this reservation. Please talk to our team.",
     "blockedTooLateWithDate": "The deadline to change has passed (it was until {date}). Please talk to our team.",
     "blockedTooLate": "The deadline to change has passed. Please talk to our team.",
-    "blockedNotAllowed": "This reservation cannot be rescheduled here. Please talk to our team."
+    "blockedNotAllowed": "This reservation cannot be rescheduled here. Please talk to our team.",
+    "blockedPriceFixed": "The price of this reservation is already agreed and changes with the dates. To change the dates, please talk to our team."
   }
 }

@@ -135,7 +135,7 @@ describe('registration rules around Meta approval', () => {
       reservationsService,
       tenantsService: { getSiteSettings: async () => ({}) } as unknown as Parameters<typeof registerGuestSiteRequestWhatsApp>[0]['tenantsService'],
       outbound: { enqueueGuestTemplate: async (job) => { queued.push(job.idempotencyKey); return { jobId: 'job', isNew: true }; } },
-      approvedTemplates: { approvedNames: async () => approved, categories: async () => new Map() },
+      approvedTemplates: { approvedNames: async () => approved, approvedLanguages: async () => undefined, categories: async () => new Map() },
     });
     const view = { id: 'reservation-1', channel: 'site', requestType: 'reservation', status: 'pending', guestName: 'Maria Exemplo', guestPhone, code: 'R-1', checkIn: '2031-05-10', checkOut: '2031-05-12' } as unknown as ReservationView;
     return { queued, announce: () => reservationsService.onCreated?.(tenantId, view) };
@@ -160,7 +160,7 @@ describe('registration rules around Meta approval', () => {
     const reservationsService = { onCreated: undefined } as unknown as Parameters<typeof registerGuestSiteRequestWhatsApp>[0]['reservationsService'];
     registerGuestSiteRequestWhatsApp({
       reservationsService, tenantsService: { getSiteSettings: async () => ({}) } as never,
-      outbound: { enqueueGuestTemplate: async () => { throw new Error('database down'); } }, approvedTemplates: { approvedNames: async () => undefined, categories: async () => new Map() },
+      outbound: { enqueueGuestTemplate: async () => { throw new Error('database down'); } }, approvedTemplates: { approvedNames: async () => undefined, approvedLanguages: async () => undefined, categories: async () => new Map() },
     });
     const view = { id: 'r2', channel: 'site', requestType: 'reservation', status: 'pending', guestName: 'Maria Exemplo', guestPhone: '5500977749998', code: 'R-2', checkIn: '2031-05-10', checkOut: '2031-05-12' } as unknown as ReservationView;
     await expect(reservationsService.onCreated?.(tenantId, view)).resolves.toBeUndefined();

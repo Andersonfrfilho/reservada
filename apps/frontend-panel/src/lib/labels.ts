@@ -5,12 +5,22 @@ export const WEEKDAY_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] 
 export const WEEKDAY_LONG = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'] as const;
 
 export const RESERVATION_STATUS_LABEL: Record<ReservationStatus, string> = {
-  pending: 'Pré-reserva', confirmed: 'Confirmada', refused: 'Recusada', cancelled: 'Cancelada',
+  pending: 'Pré-reserva', awaiting_payment: 'Aguardando pagamento', payment_confirming: 'Em confirmação', confirmed: 'Confirmada', expired: 'Expirada', refused: 'Recusada', cancelled: 'Cancelada',
 };
 export const RESERVATION_STATUS_TONE: Record<ReservationStatus, string> = {
-  pending: 'amber', confirmed: 'green', refused: 'red', cancelled: 'gray',
+  pending: 'amber', awaiting_payment: 'peach', payment_confirming: 'teal', confirmed: 'green', expired: 'gray', refused: 'red', cancelled: 'gray',
 };
-export const CHANNEL_LABEL: Record<ReservationChannel, string> = { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel' };
+// One short sentence per status, for the tooltip of the status pill.
+export const RESERVATION_STATUS_DESCRIPTION: Record<ReservationStatus, string> = {
+  pending: 'Pedido recebido: a equipe ainda precisa confirmar ou recusar. Sem pagamento antecipado.',
+  awaiting_payment: 'Pré-reserva: as datas ficam bloqueadas até o prazo para pagar o sinal. Sem pagamento, expira sozinha.',
+  payment_confirming: 'Pagamento aprovado, aguardando a compensação (Pix confirma ao receber, boleto leva de 1 a 3 dias úteis, cartão espera a operadora). As datas seguem bloqueadas.',
+  confirmed: 'Reserva confirmada: as datas estão garantidas.',
+  expired: 'O prazo para pagar terminou e as datas foram liberadas.',
+  refused: 'A equipe recusou este pedido. Avise a pessoa e ofereça outra data.',
+  cancelled: 'Reserva cancelada e datas liberadas. Se houve pagamento, confira o estorno.',
+};
+export const CHANNEL_LABEL: Record<ReservationChannel, string> = { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel', ota: 'Portal' };
 export const BILLING_LABEL: Record<'person' | 'company', string> = { person: 'Pessoa', company: 'Empresa' };
 export const KIND_LABEL: Record<ReservationKind, string> = { lodging: 'Hospedagem', event: 'Evento', restaurant: 'Mesa' };
 export const KIND_TONE: Record<ReservationKind, string> = { lodging: 'teal', event: 'outline', restaurant: 'solid' };
@@ -47,6 +57,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'reservation.companions_changed': 'Alterou os acompanhantes',
   'reservation.welcome_changed': 'Alterou a surpresa de boas-vindas',
   'reservation.rescheduled_by_guest': 'O hóspede trocou a data da reserva',
+  'reservation.payment_reversed': 'Pagamento estornado ou contestado',
   'visit_request.created': 'Pedido de visita ao espaço de eventos',
   'visit_request.status_changed': 'Pedido de visita respondido',
   'order.status_changed': 'Mudou o status de um pedido',

@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { PublicPost } from '@adatechnology/content-contracts';
+
 import type { LegalDocument } from '@/modules/legal/legalPageDocument';
 import type { TenantMedia } from '@/modules/media/tenantMedia.store';
 import { parseSiteLocale, type SiteLocale } from '@/shared/i18n/siteLocales';
@@ -12,6 +14,7 @@ export const FRONTEND_CONTEXT_PATH = {
   THEME: '/_frontend/theme',
   LEGAL: '/_frontend/legal',
   FAVICON: '/_frontend/favicon',
+  POST: '/_frontend/post',
 } as const;
 
 export type FrontendContextLoaders = {
@@ -19,6 +22,7 @@ export type FrontendContextLoaders = {
   readonly loadThemeStyles: () => Promise<SiteThemeStyles | undefined>;
   readonly loadLegalDocument: (path: string, locale: SiteLocale) => Promise<LegalDocument | undefined>;
   readonly loadTenantFavicon: () => Promise<TenantMedia | undefined>;
+  readonly loadSitePost: (reference: string) => Promise<PublicPost | undefined>;
 };
 
 const NO_STORE = { 'cache-control': 'no-store' } as const;
@@ -39,6 +43,7 @@ export function createFrontendContextHandler(loaders: FrontendContextLoaders): (
       case FRONTEND_CONTEXT_PATH.BOOTSTRAP: return jsonOf(await loaders.loadSiteBootstrap(localeOf(url)));
       case FRONTEND_CONTEXT_PATH.THEME: return jsonOf(await loaders.loadThemeStyles());
       case FRONTEND_CONTEXT_PATH.LEGAL: return jsonOf(await loaders.loadLegalDocument(url.searchParams.get('path') ?? '', localeOf(url)));
+      case FRONTEND_CONTEXT_PATH.POST: return jsonOf(await loaders.loadSitePost(url.searchParams.get('reference') ?? ''));
       case FRONTEND_CONTEXT_PATH.FAVICON: {
         const icon = await loaders.loadTenantFavicon();
         return icon ? new Response(new Uint8Array(icon.bytes), { headers: { ...NO_STORE, 'content-type': icon.mime } }) : new Response(null, { status: 204, headers: NO_STORE });

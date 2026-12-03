@@ -3,6 +3,7 @@
 // over the private network) and forwards /v1 to the api, so the browser keeps one origin and its cookies.
 import { resolve } from 'node:path';
 
+import type { PublicPost } from '@adatechnology/content-contracts';
 import { z } from 'zod';
 
 import { FRONTEND_CONTEXT_PATH } from '@/infra/http/frontendContext';
@@ -81,6 +82,7 @@ const serveStatic = createStaticHandler({
   loadThemeStyles: () => fetchContext<SiteThemeStyles>(FRONTEND_CONTEXT_PATH.THEME),
   loadSiteBootstrap: (locale: SiteLocale) => fetchContext<SiteBootstrap>(`${FRONTEND_CONTEXT_PATH.BOOTSTRAP}?locale=${encodeURIComponent(locale)}`),
   loadLegalDocument: (path: string, locale: SiteLocale) => fetchContext<LegalDocument>(`${FRONTEND_CONTEXT_PATH.LEGAL}?path=${encodeURIComponent(path)}&locale=${encodeURIComponent(locale)}`),
+  loadSitePost: (reference: string) => fetchContext<PublicPost>(`${FRONTEND_CONTEXT_PATH.POST}?reference=${encodeURIComponent(reference)}`),
 });
 
 function isApiPath(pathname: string): boolean {

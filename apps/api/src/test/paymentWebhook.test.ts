@@ -8,6 +8,7 @@ import { database } from '@/infra/database/connection';
 import { auditEvents, companyPaymentConnections, reservations, tenants } from '@/infra/database/schema';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
+import { createSettledApprovalLookup } from '@/modules/payments/settledApprovalLookup';
 import { createStaffUserModule } from '@/modules/staff/staffUserModule';
 import { TenantsService } from '@/modules/tenants/tenants.service';
 import { setLogSink } from '@/shared/logging/logger';
@@ -254,6 +255,71 @@ describe('payment settles the reservation in the worker, once', () => {
     expect(await confirmationsOf(hold.reservationId)).toBe(1);
     expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
     expect(await eventsOf(tenantId).then((rows) => rows.filter((row) => row.event_id === 'evt_same'))).toHaveLength(1);
+  });
+
+  test('a received that arrives while the confirmed hook is still pending confirms, and the late hook leaves it confirmed', async () => {
+    const hold = await placeHold();
+    const setStatus = context.application.services.reservationsService.setStatusBySystem.bind(context.application.services.reservationsService);
+    const service = context.application.services.reservationsService;
+    service.setStatusBySystem = ((params) => { if (params.to === 'payment_confirming') throw new Error('hook interrupted'); return setStatus(params); }) as typeof service.setStatusBySystem;
+    try {
+      await sendOk(hold, 'PAYMENT_CONFIRMED', 'evt_race_confirmed');
+      await runWorker();
+      expect((await eventById('evt_race_confirmed'))).toMatchObject({ status: 'applied', hooked_at: null });
+      expect((await rowOf(hold.reservationId))?.status).toBe('awaiting_payment');
+      await sendOk(hold, 'PAYMENT_RECEIVED', 'evt_race_received');
+      await runWorker();
+      expect((await eventById('evt_race_received')).status).toBe('ignored');
+      expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    } finally {
+      service.setStatusBySystem = setStatus;
+    }
+    await retryPending();
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    expect(await confirmationsOf(hold.reservationId)).toBe(1);
+    expect(await database.select().from(auditEvents).where(and(eq(auditEvents.targetId, hold.reservationId), sql`${auditEvents.metadata}->>'to' = 'payment_confirming'`))).toHaveLength(0);
+    expect((await eventById('evt_race_confirmed')).hooked_at).not.toBeNull();
+  });
+
+  test('the confirmed hook, run after a verified received of the same charge, confirms instead of parking; the failed received settles on a manual reprocess and an exhausted job alerts', async () => {
+    const hold = await placeHold();
+    const service = context.application.services.reservationsService;
+    const setStatus = service.setStatusBySystem.bind(service);
+    service.setStatusBySystem = (() => { throw new Error('settlement interrupted'); }) as typeof service.setStatusBySystem;
+    try {
+      await sendOk(hold, 'PAYMENT_CONFIRMED', 'evt_order_confirmed');
+      await runWorker();
+      await sendOk(hold, 'PAYMENT_RECEIVED', 'evt_order_received');
+      await runWorker();
+      expect((await eventById('evt_order_received')).status).toBe('ignored');
+      expect((await rowOf(hold.reservationId))?.status).toBe('awaiting_payment');
+      await database.execute(sql`UPDATE job_queue.jobs SET attempts = max_attempts - 1, next_run_at = now() WHERE kind = 'payment.process-webhook-event' AND owner_ref = ${tenantId} AND payload->>'eventId' = ${(await eventById('evt_order_received')).id}`);
+      await runWorker();
+    } finally {
+      service.setStatusBySystem = setStatus;
+    }
+    expect((await waitForNotice('Uma tarefa automática de reserva falhou')).title).toContain('falhou');
+    await retryPending();
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    const received = await eventById('evt_order_received');
+    expect((await ownerPost(`/${received.id}/reprocess`)).status).toBe(200);
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    expect(await confirmationsOf(hold.reservationId)).toBe(1);
+  });
+
+  test('a cleared payment for a reservation cancelled while it waited for the money changes nothing and tells the team to look at a refund', async () => {
+    const hold = await placeHold();
+    await sendOk(hold, 'PAYMENT_CONFIRMED');
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('payment_confirming');
+    await context.request({ method: 'POST', path: `/v1/reservations/${hold.reservationId}/status`, token: ownerToken, body: { status: 'cancelled', note: '' } });
+    await runWorker();
+    await sendOk(hold, 'PAYMENT_RECEIVED');
+    await runWorker();
+    expect((await rowOf(hold.reservationId))?.status).toBe('cancelled');
+    expect((await waitForNotice(`Dinheiro compensado numa reserva encerrada · ${hold.code}`)).title).toContain(hold.code);
+    expect(await countNotices(`Pagamento recebido · ${hold.code}`)).toBe(0);
+    expect(await confirmationsOf(hold.reservationId)).toBe(0);
   });
 
   test('two workers at once over two notices of one payment: one confirmation', async () => {
@@ -682,7 +748,7 @@ describe('late payment (D1): payment after the hold expired', () => {
     await sendOk(hold);
     await runWorker();
     expect((await rowOf(hold.reservationId))?.status).toBe('cancelled');
-    expect((await waitForNotice(`Pagamento de reserva que não aguarda pagamento · ${hold.code}`)).title).toContain(hold.code);
+    expect((await waitForNotice(`Dinheiro compensado numa reserva encerrada · ${hold.code}`)).title).toContain(hold.code);
   });
 });
 
@@ -853,5 +919,23 @@ describe('approved is not cleared: payment_confirming (owner decision 2026-12-03
     expect((await rowOf(taken.reservationId))?.status).toBe('expired');
     expect((await rowOf(taker.reservationId))?.status).toBe('awaiting_payment');
     expect((await waitForNotice(`Pagamento tardio: datas ocupadas · ${taken.code}`)).title).toContain(taken.code);
+  });
+});
+
+describe('which approvals mean the money cleared', () => {
+  test('only a local operation or a stored non-confirmed notice settles; an unknown id or another company never does', async () => {
+    const hold = await placeHold();
+    await sendOk(hold, 'PAYMENT_CONFIRMED', 'evt_lookup_confirmed');
+    await runWorker();
+    const charge = (await database.execute<{ id: string; provider: string }>(sql`SELECT id, provider FROM payment.charges WHERE reference = ${`reservation:${hold.reservationId}`}`))[0];
+    const stored = { id: charge?.id ?? '', provider: charge?.provider ?? '', tenantKey: tenantId } as Parameters<ReturnType<typeof createSettledApprovalLookup>>[0]['charge'];
+    const isSettled = createSettledApprovalLookup(database);
+    expect(await isSettled({ charge: stored, eventId: `local:manual:${stored.id}` })).toBe(true);
+    expect(await isSettled({ charge: stored, eventId: 'evt_never_stored' })).toBe(false);
+    expect(await isSettled({ charge: stored, eventId: 'evt_lookup_confirmed' })).toBe(false);
+    expect(await isSettled({ charge: { ...stored, tenantKey: 'another-company' }, eventId: 'evt_lookup_confirmed' })).toBe(false);
+    await sendOk(hold, 'PAYMENT_RECEIVED', 'evt_lookup_received');
+    await runWorker();
+    expect(await isSettled({ charge: stored, eventId: 'evt_lookup_confirmed' })).toBe(true);
   });
 });

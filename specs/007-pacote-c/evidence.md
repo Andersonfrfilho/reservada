@@ -713,3 +713,10 @@ Roteiro: `beds24-channel-provider` (PR #106) com `credentials.kind = 'refreshTok
 Observações: créditos vêm com casas decimais (96,9); a cota não apareceu nos cabeçalhos de `GET /authentication/token` e do
 calendário, só no POST (o provider trata ausência como "sem informação"). Webhook não foi testado: precisa de URL pública
 (fica para o staging, T8.1). Reserva de teste cancelada; o calendário de março/2027 da conta de teste ficou com os valores do teste.
+
+### T4.5 — Conversão no SDK (2026-12-03)
+
+Pedido do Anderson: o genérico fica no SDK. A transformação estadias → diária, estadia mín./máx., sem entrada/saída, fechado
+e divergências virou `@adatechnology/channel-sync-module` 0.1.0 (adatechnology-packages#108). O Reservada mantém só
+`channelStays.ts` (quais estadias cada pacote vende e por quanto, pelo resolvedor do site e do robô) e passa ao SDK as
+estadias, a ocupação, os dias fechados e as folgas de saída. `channelInventory.test.ts` segue com os mesmos 5 casos verdes.

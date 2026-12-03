@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { formatTagLabel } from '@adatechnology/content-contracts';
 import { useRef, type ReactNode } from 'react';
-import { formatPostDate, MarkdownContent, useContentText } from '@adatechnology/content-ui';
+import { formatPostDate, MarkdownContent, PostShareBar, useContentText } from '@adatechnology/content-ui';
 import type { PublicPost } from '@adatechnology/content-contracts';
 import { Link } from 'react-router-dom';
 
@@ -11,7 +11,6 @@ import { Icon } from '../showcase/components/Icon';
 import { PhotoPlaceholder } from '../showcase/components/PhotoPlaceholder';
 import { GuestByline } from './GuestByline';
 import { GuestPostReport } from './GuestPostReport';
-import { PostShare } from './PostShare';
 import { ReadingProgress } from './ReadingProgress';
 import { RelatedPosts } from './RelatedPosts';
 import { getListHref, getTagHref } from './newsLinks';
@@ -47,6 +46,7 @@ export function PostArticle({ post, shareUrl }: PostArticleProps): ReactNode {
           {post.excerpt !== null && <p className="news-lede">{post.excerpt}</p>}
         </header>
         </div>
+        <div className="news-share news-share--top"><PostShareBar url={shareUrl} title={post.title} {...(post.excerpt === null ? {} : { text: post.excerpt })} /></div>
         <MarkdownContent markdown={post.body} headingLevelOffset={1} className="news-prose" />
         {post.tags.length > 0 && (
           <nav className="news-tags-bar" aria-label={t('news.post.tagsLabel')}>
@@ -54,7 +54,10 @@ export function PostArticle({ post, shareUrl }: PostArticleProps): ReactNode {
             {post.tags.map((tag) => <Link key={tag} className="news-chip" to={getTagHref(tag)}>{formatTagLabel(tag, post.tagLabels)}</Link>)}
           </nav>
         )}
-        <PostShare url={shareUrl} title={post.title} />
+        <section className="news-share" aria-labelledby="news-share-title">
+          <h2 id="news-share-title">{t('news.share.title')}</h2>
+          <PostShareBar url={shareUrl} title={post.title} {...(post.excerpt === null ? {} : { text: post.excerpt })} />
+        </section>
         {post.origin === 'community' && <GuestPostReport postId={post.id} />}
       </article>
       <RelatedPosts post={post} />

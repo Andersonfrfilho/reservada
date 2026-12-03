@@ -422,6 +422,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     },
   });
   const reservationCharges = new ReservationChargeService({ database, charges: chargeModule.useCases, connection: paymentConnection, tenantsService, scheduler: reservationJobs.scheduler, queue: reservationJobs.queue, now: params.now });
+  guestsService.paymentOutcomeOf = (row) => reservationCharges.paymentOutcomeOf(row);
   createChargeRef.current = createCreateChargeHandler({ charges: reservationCharges });
   cancelChargeRef.current = createCancelChargeHandler({ charges: reservationCharges });
   const verifiedWebhooks = createVerifiedWebhookProcessor({

@@ -21,8 +21,8 @@ import { chargeFailureReasonOf } from './chargeFailureReason';
 import { PAYMENT_CONNECTION_TEST_STATUS, PAYMENT_PROVIDER } from './paymentConnection.constant';
 import type { PaymentConnectionService } from './paymentConnection.service';
 import {
-  BOLETO_DUE_DAYS, BRAZILIAN_CURRENCY, CARD_LINK_MAX_INSTALLMENTS, CHARGE_CREATION_GRACE_MS, CHARGE_CREATION_OUTCOME, CHARGE_DESCRIPTION, INLINE_CHARGE_DEADLINE_MS, RESERVATION_CHARGE_PURPOSE,
-  RESERVATION_CHARGE_REFERENCE_PREFIX, RESERVATION_PAYMENT_STATE, type ChargeCreationOutcome, type ReservationChargePurpose, type ReservationPaymentState,
+  BOLETO_DUE_DAYS, BRAZILIAN_CURRENCY, CARD_LINK_MAX_INSTALLMENTS, CHARGE_CREATION_GRACE_MS, CHARGE_CREATION_OUTCOME, CHARGE_DESCRIPTION, GUEST_PAYMENT_OUTCOME, INLINE_CHARGE_DEADLINE_MS, RESERVATION_CHARGE_PURPOSE,
+  RESERVATION_CHARGE_REFERENCE_PREFIX, RESERVATION_PAYMENT_STATE, type ChargeCreationOutcome, type GuestPaymentOutcome, type ReservationChargePurpose, type ReservationPaymentState,
 } from './reservationCharge.constant';
 import type { EnsureChargeParams, GuestChargeView, GuestPaymentView, StaffPaymentView } from './reservationCharge.types';
 
@@ -163,6 +163,13 @@ export class ReservationChargeService {
     };
   }
 
+  // Lets the guest's list tell a reservation that is still waiting for money that was already taken back; the caller scopes the row to the guest.
+  async paymentOutcomeOf(row: ReservationRow): Promise<GuestPaymentOutcome | null> {
+    const charges = await this.dependencies.charges.listByReference({ tenantKey: row.tenantId, reference: buildChargeReference(row.id) });
+    if (charges.some((charge) => charge.status === CHARGE_STATUS.APPROVED)) return GUEST_PAYMENT_OUTCOME.RECEIVED;
+    return charges.some(isReversedCharge) ? GUEST_PAYMENT_OUTCOME.ISSUE : null;
+  }
+
   private async findRow(params: { readonly tenantId: string; readonly reservationId: string }): Promise<ReservationRow> {
     const [row] = await this.dependencies.database.select().from(reservations).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId)));
     if (!row) throw new NotFoundError('Reserva');
@@ -183,9 +190,14 @@ function payerOf(params: { readonly row: ReservationRow; readonly document: stri
   return { name: params.row.guestName, email: params.row.guestEmail ?? undefined, document: params.document };
 }
 
+function isReversedCharge(charge: StoredCharge): boolean {
+  return charge.status === CHARGE_STATUS.REFUNDED || charge.status === CHARGE_STATUS.CHARGEBACK;
+}
+
 function stateOf(params: { readonly row: ReservationRow; readonly charges: readonly StoredCharge[]; readonly creationJob: JobRecord | undefined }): ReservationPaymentState {
   const { row, charges, creationJob } = params;
   if (charges.some((charge) => charge.status === CHARGE_STATUS.APPROVED)) return row.status === HOLD_STATUS.PAYMENT_CONFIRMING ? RESERVATION_PAYMENT_STATE.CLEARING : RESERVATION_PAYMENT_STATE.PAID;
+  if (row.status === HOLD_STATUS.PAYMENT_CONFIRMING && charges.some(isReversedCharge)) return RESERVATION_PAYMENT_STATE.REFUNDED;
   if (row.status !== HOLD_STATUS.AWAITING_PAYMENT) return RESERVATION_PAYMENT_STATE.NONE;
   if (charges.some((charge) => charge.status === CHARGE_STATUS.PENDING)) return RESERVATION_PAYMENT_STATE.READY;
   if (creationJob && OPEN_JOB_STATUSES.has(creationJob.status)) return RESERVATION_PAYMENT_STATE.CHARGE_PENDING;

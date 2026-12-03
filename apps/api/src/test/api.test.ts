@@ -244,11 +244,11 @@ describe('A4 reservations from the site and the guest area', () => {
       method: 'POST', path: `/v1/public/${slug}/reservation-requests`, headers: { cookie: anaCookie }, ip: 'ana-request',
       body: { kind: 'event', guestName: 'Ana', guestPhone: '00999990001', guestEmail: 'ana@teste.local', checkIn: '2030-03-01', checkOut: null, guests: 50, notes: '', acceptsPrivacy: true },
     });
-    const anaList = dataOf<{ statusLabel: string; paymentMethod: string | null; holdExpiresAt: string | null }[]>((await context.request({ method: 'GET', path: `/v1/public/${slug}/guests/me/reservations`, headers: { cookie: anaCookie } })).body);
+    const anaList = dataOf<{ statusLabel: string; paymentMethod: string | null; holdExpiresAt: string | null; paymentOutcome: string | null }[]>((await context.request({ method: 'GET', path: `/v1/public/${slug}/guests/me/reservations`, headers: { cookie: anaCookie } })).body);
     const beaList = dataOf<unknown[]>((await context.request({ method: 'GET', path: `/v1/public/${slug}/guests/me/reservations`, headers: { cookie: beaCookie } })).body);
     expect(anaList).toHaveLength(1);
     expect(anaList[0]?.statusLabel).toBe('Pré-reserva (aguardando confirmação)');
-    expect(anaList[0]).toMatchObject({ paymentMethod: null, holdExpiresAt: null });
+    expect(anaList[0]).toMatchObject({ paymentMethod: null, holdExpiresAt: null, paymentOutcome: null });
     expect(beaList).toHaveLength(0);
     expect((await context.request({ method: 'GET', path: `/v1/public/${slug}/guests/me/reservations` })).status).toBe(401);
   });

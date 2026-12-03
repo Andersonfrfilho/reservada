@@ -4,8 +4,9 @@ import { and, eq, gt, isNotNull, isNull } from 'drizzle-orm';
 import type { Database } from '@/infra/database/connection';
 import { guestAccounts, guestSessions, reservations } from '@/infra/database/schema';
 import type { GuestPrincipal } from '@/infra/http/http.types';
+import type { GuestPaymentOutcome } from '@/modules/payments/reservationCharge.constant';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
-import { RESERVATION_STATUS_DESCRIPTION, RESERVATION_STATUS_LABEL, type ReservationStatus } from '@/modules/reservations/reservation.types';
+import { RESERVATION_STATUS_DESCRIPTION, RESERVATION_STATUS_LABEL, type ReservationRow, type ReservationStatus } from '@/modules/reservations/reservation.types';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import { generateOpaqueToken, hashToken } from '@/modules/staff/shared/tokens';
 import { LOCKOUT_SCOPE, LoginLockoutService, type LockoutSubject } from '@/modules/security/loginLockout.service';
@@ -65,8 +66,12 @@ export type GuestReservationView = {
   // Set only for a prepaid hold (chosen payment method, deadline); null on the old path (request, team confirms): the journey diagram follows it.
   readonly paymentMethod: 'pix' | 'card' | 'boleto' | null;
   readonly holdExpiresAt: string | null;
+  // The money of a prepaid hold that is waiting or already confirmed: `received`, or `issue` (refunded or contested, none standing); null when nothing was paid. Lets the diagram stay truthful.
+  readonly paymentOutcome: GuestPaymentOutcome | null;
   readonly createdAt: string;
 };
+
+const OUTCOME_STATUSES: readonly string[] = ['payment_confirming', 'confirmed'];
 
 function guestPaymentMethodOf(method: string | null): 'pix' | 'card' | 'boleto' | null {
   return method === 'pix' || method === 'card' || method === 'boleto' ? method : null;
@@ -81,6 +86,8 @@ export type ResolvedIdentity = { readonly phone: string | undefined; readonly cp
 export class GuestsService {
   // Set by the composition root so a new site account also becomes a customer.
   onAccountCreated: ((account: GuestRow) => void) | undefined;
+  // Set by the composition root: reads the charges of one of the guest's own reservations (without it the list simply carries no outcome).
+  paymentOutcomeOf: ((row: ReservationRow) => Promise<GuestPaymentOutcome | null>) | undefined;
 
   // Counts failures per tenant+phone whether or not the account exists, so a lock never reveals an account; persisted, so a deploy never resets it.
   readonly lockout: LoginLockoutService;
@@ -142,14 +149,21 @@ export class GuestsService {
 
   async listReservations(principal: GuestPrincipal): Promise<GuestReservationView[]> {
     const rows = await this.reservationsService.listForGuest({ tenantId: principal.tenantId, guestAccountId: principal.guestId });
-    return rows.map((row) => {
+    const outcomes = await Promise.all(rows.map((row) => this.paymentOutcomeOfRow(row)));
+    return rows.map((row, index) => {
       const status = row.status as ReservationStatus;
       return {
         code: row.code, kind: row.kind, packageId: row.packageId, packageName: row.packageName, checkIn: row.checkIn, checkOut: row.checkOut,
         guests: row.guests, adults: row.adults, children: row.children, childrenAges: row.childrenAges, childrenMonths: row.childrenMonths, cribsNeeded: row.cribsNeeded, reservedTime: row.reservedTime, status, statusLabel: RESERVATION_STATUS_LABEL[status], statusDescription: RESERVATION_STATUS_DESCRIPTION[status],
-        billingKind: row.billingKind === 'company' ? 'company' : 'person', companyTradeName: row.billingKind === 'company' ? row.billingTradeName : null, hasOffersConsent: row.offersConsentAt !== null, paymentMethod: guestPaymentMethodOf(row.paymentMethod), holdExpiresAt: row.holdExpiresAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString(),
+        billingKind: row.billingKind === 'company' ? 'company' : 'person', companyTradeName: row.billingKind === 'company' ? row.billingTradeName : null, hasOffersConsent: row.offersConsentAt !== null, paymentMethod: guestPaymentMethodOf(row.paymentMethod), holdExpiresAt: row.holdExpiresAt?.toISOString() ?? null, paymentOutcome: outcomes[index] ?? null, createdAt: row.createdAt.toISOString(),
       };
     });
+  }
+
+  // A secondary detail of the list: a failed read leaves the reservation without it, never breaks the list.
+  private async paymentOutcomeOfRow(row: ReservationRow): Promise<GuestPaymentOutcome | null> {
+    if (this.paymentOutcomeOf === undefined || row.paymentMethod === null || !OUTCOME_STATUSES.includes(row.status)) return null;
+    return this.paymentOutcomeOf(row).catch(() => null);
   }
 
   // Opting in stamps the account and every booking of it that has none; revoking clears all of them (the guest never sees offers again until opting in).

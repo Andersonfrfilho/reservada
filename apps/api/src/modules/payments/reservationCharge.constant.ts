@@ -13,8 +13,14 @@ export const RESERVATION_PAYMENT_STATE = {
   PAID: 'paid',
   // Approved by the provider but not settled yet (reservation `payment_confirming`): the guest sees "approved, waiting for clearing".
   CLEARING: 'clearing',
+  // Approved, never settled, and then refunded or contested while the reservation still waits (`payment_confirming`): nothing is left to wait for.
+  REFUNDED: 'refunded',
 } as const;
 export type ReservationPaymentState = (typeof RESERVATION_PAYMENT_STATE)[keyof typeof RESERVATION_PAYMENT_STATE];
+
+// What the guest's reservation list tells about the money (never the charge itself): `received` = a payment was approved; `issue` = it was refunded or contested and none stands.
+export const GUEST_PAYMENT_OUTCOME = { RECEIVED: 'received', ISSUE: 'issue' } as const;
+export type GuestPaymentOutcome = (typeof GUEST_PAYMENT_OUTCOME)[keyof typeof GUEST_PAYMENT_OUTCOME];
 
 // The site and the robot try the charge right away with the guest's document (never stored); the durable job only takes over after this grace.
 export const CHARGE_CREATION_GRACE_MS = 120_000;

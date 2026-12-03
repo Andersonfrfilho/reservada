@@ -46,6 +46,8 @@ import { PAYMENT_PROVIDER } from '@/modules/payments/paymentConnection.constant'
 import { createCancelChargeHandler } from '@/modules/payments/cancelChargeJob.handler';
 import { createCreateChargeHandler } from '@/modules/payments/createChargeJob.handler';
 import { PaymentSettlementService } from '@/modules/payments/paymentSettlement.service';
+import { buildPaymentWebhookEventsRoutes } from '@/modules/payments/paymentWebhookEvents.routes';
+import { PaymentWebhookEventsService } from '@/modules/payments/paymentWebhookEvents.service';
 import { buildPaymentWebhookRoutes } from '@/modules/payments/paymentWebhook.routes';
 import { createPaymentWebhookRecovery, type PaymentWebhookRecovery } from '@/modules/payments/paymentWebhookRecovery';
 import { buildReservationChargeStaffRoutes } from '@/modules/payments/reservationCharge.routes';
@@ -421,7 +423,8 @@ export function createApplication(params: CreateApplicationParams): Application 
   createChargeRef.current = createCreateChargeHandler({ charges: reservationCharges });
   cancelChargeRef.current = createCancelChargeHandler({ charges: reservationCharges });
   processWebhookRef.current = chargeModule.jobHandlers[CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT];
-  const paymentWebhookRecovery = createPaymentWebhookRecovery({ charges: chargeModule.useCases });
+  const paymentWebhookEvents = new PaymentWebhookEventsService({ database, charges: chargeModule.useCases });
+  const paymentWebhookRecovery = createPaymentWebhookRecovery({ database, charges: chargeModule.useCases, notifyStaff: staffNotifier.notifyStaff });
   const placeHold = new PlaceHoldService({ database, reservationsService, quotes, tenantsService, scheduler: reservationJobs.scheduler, charges: reservationCharges, now: params.now });
   placeHoldRef.current = placeHold;
   const stayRules = new StayRulesService(database, packagesService, params.now);
@@ -523,6 +526,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildCompanyRoutes({ companyService, certificateService }),
     ...buildPaymentConnectionRoutes({ paymentConnection, publicBaseUrl: environment.PUBLIC_BASE_URL }),
     ...buildPaymentWebhookRoutes({ charges: chargeModule.useCases, paymentConnection }),
+    ...buildPaymentWebhookEventsRoutes({ events: paymentWebhookEvents }),
     ...buildCompanySwitchesRoutes({ tenantsService }),
     ...buildBookingRulesRoutes({ tenantsService }),
     ...buildHolidaysRoutes({ tenantHolidays, calendars: holidayCalendars, tenantsService }),

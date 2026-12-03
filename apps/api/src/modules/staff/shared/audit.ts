@@ -60,6 +60,8 @@ export const AUDIT_ACTION = {
   PAYMENT_CONNECTION_REMOVED: 'payment_connection.removed',
   PAYMENT_CONNECTION_TESTED: 'payment_connection.tested',
   // The server made a new webhook token; metadata only says whether it replaced one, never the value.
+  // A person asked for a stuck payment notice to be processed again; metadata carries the state before and after, never the notice's content.
+  PAYMENT_WEBHOOK_EVENT_REPROCESSED: 'payment_webhook_event.reprocessed',
   PAYMENT_WEBHOOK_TOKEN_GENERATED: 'payment_connection.webhook_token_generated',
   GUEST_PASSWORD_CHANGED: 'guest_account.password_changed',
   GUEST_EMAIL_CHANGED: 'guest_account.email_changed',

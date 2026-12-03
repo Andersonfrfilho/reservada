@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { JobRecord } from '@adatechnology/job-queue-contracts';
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
@@ -263,14 +263,13 @@ describe('payment settles the reservation in the worker, once', () => {
     expect((await chargeOf(hold.reservationId))?.status).toBe('approved');
   });
 
-  test('the process dies after storing the notice: the recovery queues it again and the worker settles', async () => {
+  test('the process dies after storing the notice: the recovery finds it and settles it', async () => {
     const hold = await placeHold();
     await sendOk(hold);
     await database.execute(sql`DELETE FROM job_queue.jobs WHERE kind = 'payment.process-webhook-event' AND owner_ref = ${tenantId} AND status = 'pending'`);
     await runWorker();
     expect((await rowOf(hold.reservationId))?.status).toBe('awaiting_payment');
     expect(await context.application.paymentWebhookRecovery.runOnce({ olderThanMs: 0 })).toBeGreaterThan(0);
-    await runWorker();
     expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
     expect(await confirmationsOf(hold.reservationId)).toBe(1);
   });
@@ -305,7 +304,11 @@ describe('payment settles the reservation in the worker, once', () => {
   });
 });
 
-const retryPending = () => context.application.paymentWebhookRecovery.runOnce({ olderThanMs: 0 });
+type EventDetail = { id: string; status: string; attempts: number; last_error: string | null; hooked_at: Date | null };
+const eventById = async (providerEventId: string) => (await database.execute<EventDetail>(sql`SELECT id, status, attempts, last_error, hooked_at FROM payment.payment_webhook_events WHERE event_id = ${providerEventId}`))[0] as EventDetail;
+// The recovery waits longer after each try: the tests move the clock by moving the notices' last-try time back.
+const ageEvents = () => database.execute(sql`UPDATE payment.payment_webhook_events SET processed_at = now() - interval '1 day', received_at = received_at - interval '1 day' WHERE tenant_key = ${tenantId}`);
+const retryPending = async () => { await ageEvents(); return context.application.paymentWebhookRecovery.runOnce({ olderThanMs: 0 }); };
 
 describe('the provider has the last word on every payment', () => {
   test('a notice the account does not confirm (forged, or ahead of the payment) settles nothing and tells the team; the real payment settles it on the retry', async () => {
@@ -373,6 +376,133 @@ describe('card link: the payment that paid is not the charge, and the link ties 
     await runWorker();
     expect((await rowOf(hold.reservationId))?.status).toBe('awaiting_payment');
     expect((await waitForNotice(`Aviso de pagamento não confirmado no Asaas · ${hold.code}`)).title).toContain(hold.code);
+  });
+});
+
+const eventsRoute = (path: string) => `/v1/payments/webhook-events${path}`;
+const ownerPost = (path: string, body?: unknown, token = ownerToken) => context.request({ method: 'POST', path: eventsRoute(path), token, ...(body === undefined ? {} : { body }) });
+const countNotices = async (titlePart: string) => (await noticesOf(ownerToken)).filter((candidate) => candidate.title.includes(titlePart)).length;
+const GIVEN_UP_TITLE = 'Um aviso de pagamento não pôde ser processado';
+
+// A notice no charge of this company answers to (a payment the system never created).
+async function sendStranger(): Promise<string> {
+  eventCounter += 1;
+  const id = `evt_stranger_${eventCounter}_${Date.now()}`;
+  const body = { id, event: 'PAYMENT_RECEIVED', dateCreated: '2033-01-01 10:00:00', payment: { id: `pay_nobody_${eventCounter}`, value: 100, billingType: 'PIX', externalReference: `reservation:${crypto.randomUUID()}#nobody` } };
+  expect((await send({ body, token: WEBHOOK_TOKEN })).status).toBe(200);
+  await runWorker();
+  return id;
+}
+
+// A notice the provider will not confirm (yet): applied, reservation not updated.
+async function sendUnconfirmed(): Promise<{ readonly hold: Hold; readonly providerEventId: string }> {
+  const hold = await placeHold();
+  const body = notice({ hold, event: 'PAYMENT_RECEIVED' });
+  expect((await send({ body, token: WEBHOOK_TOKEN })).status).toBe(200);
+  await runWorker();
+  return { hold, providerEventId: body.id };
+}
+
+describe('stranded notices: recovery with a cap, an alert once, and a way for a person to move them', () => {
+  test('a notice no charge answers to is tried again with a growing wait, then given up with one alert; only a person moves it after', async () => {
+    const providerEventId = await sendStranger();
+    expect(await eventById(providerEventId)).toMatchObject({ status: 'unmatched' });
+    const before = (await eventById(providerEventId)).attempts;
+    expect(await context.application.paymentWebhookRecovery.runOnce({ olderThanMs: 0 })).toBe(0);
+    expect((await eventById(providerEventId)).attempts).toBe(before);
+    await database.execute(sql`UPDATE payment.payment_webhook_events SET attempts = 9 WHERE event_id = ${providerEventId}`);
+    await retryPending();
+    expect((await eventById(providerEventId)).attempts).toBe(10);
+    await waitForNotice(GIVEN_UP_TITLE);
+    const countAfterGivingUp = await countNotices(GIVEN_UP_TITLE);
+    await retryPending();
+    expect((await eventById(providerEventId)).attempts).toBe(10);
+    expect(await countNotices(GIVEN_UP_TITLE)).toBe(countAfterGivingUp);
+  });
+
+  test('a value below the charge is never retried by itself and the list says why in plain language', async () => {
+    const hold = await placeHold();
+    const body = notice({ hold, event: 'PAYMENT_RECEIVED' });
+    body.payment['value'] = hold.depositCents / 100 - 1;
+    fakeAsaas.markPaid(hold.paymentId);
+    expect((await send({ body, token: WEBHOOK_TOKEN })).status).toBe(200);
+    await runWorker();
+    const stored = await eventById(body.id);
+    expect(stored.status).toBe('failed');
+    await retryPending();
+    expect((await eventById(body.id)).attempts).toBe(stored.attempts);
+    const listed = dataOf<{ id: string; state: string; reason: string; isGivenUp: boolean; canReprocess: boolean }[]>((await context.request({ method: 'GET', path: eventsRoute(''), token: ownerToken })).body);
+    const item = listed.find((candidate) => candidate.id === stored.id);
+    expect(item).toMatchObject({ state: 'amount_mismatch', isGivenUp: true, canReprocess: true });
+    expect(item?.reason).toContain('valor');
+    expect(JSON.stringify(listed)).not.toContain('valor divergente');
+  });
+
+  test('a reservation update that keeps failing is capped too: one alert, then it stays for a person', async () => {
+    const { hold, providerEventId } = await sendUnconfirmed();
+    expect(await countNotices(`não confirmado no Asaas · ${hold.code}`)).toBe(1);
+    await database.execute(sql`UPDATE payment.payment_webhook_events SET attempts = 9 WHERE event_id = ${providerEventId}`);
+    await retryPending();
+    expect((await eventById(providerEventId)).attempts).toBeGreaterThanOrEqual(10);
+    const attempts = (await eventById(providerEventId)).attempts;
+    await retryPending();
+    expect((await eventById(providerEventId)).attempts).toBe(attempts);
+    expect((await rowOf(hold.reservationId))?.status).toBe('awaiting_payment');
+  });
+
+  test('two recovery passes at once try each notice once (one instance at a time)', async () => {
+    const providerEventId = await sendStranger();
+    await ageEvents();
+    const before = (await eventById(providerEventId)).attempts;
+    await Promise.all([context.application.paymentWebhookRecovery.runOnce({ olderThanMs: 0 }), context.application.paymentWebhookRecovery.runOnce({ olderThanMs: 0 })]);
+    expect((await eventById(providerEventId)).attempts).toBe(before + 1);
+  });
+
+  test('the owner reprocesses one notice: settles it once the account confirms, audited with actor, target and address', async () => {
+    const { hold, providerEventId } = await sendUnconfirmed();
+    const stored = await eventById(providerEventId);
+    const stillWaiting = await ownerPost(`/${stored.id}/reprocess`);
+    expect(dataOf<{ outcome: string; state: string }>(stillWaiting.body)).toMatchObject({ outcome: 'not_settled', state: 'provider_not_confirming' });
+    fakeAsaas.markPaid(hold.paymentId);
+    const settled = await ownerPost(`/${stored.id}/reprocess`);
+    expect(settled.status).toBe(200);
+    expect(dataOf<{ outcome: string; state: string }>(settled.body)).toMatchObject({ outcome: 'settled', state: 'done' });
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    const audits = await database.select().from(auditEvents).where(and(eq(auditEvents.targetId, stored.id), eq(auditEvents.action, 'payment_webhook_event.reprocessed')));
+    expect(audits).toHaveLength(2);
+    expect(audits[1]).toMatchObject({ actorKind: 'staff', targetKind: 'payment_webhook_event', metadata: { stateBefore: 'provider_not_confirming', stateAfter: 'done' } });
+    expect(audits[1]?.actorId).toBeTruthy();
+    expect(audits[1]?.ip).toBeTruthy();
+    expect(await confirmationsOf(hold.reservationId)).toBe(1);
+  });
+
+  test('bulk reprocess gives a line per notice (settled, still waiting, not found) and audits each', async () => {
+    const paid = await sendUnconfirmed();
+    const unpaid = await sendUnconfirmed();
+    fakeAsaas.markPaid(paid.hold.paymentId);
+    const ids = [(await eventById(paid.providerEventId)).id, (await eventById(unpaid.providerEventId)).id, crypto.randomUUID()];
+    const response = await ownerPost('/reprocess', { eventIds: ids });
+    expect(response.status).toBe(200);
+    const summary = dataOf<{ attempted: number; settled: number; results: { eventId: string; outcome: string }[] }>(response.body);
+    expect(summary).toMatchObject({ attempted: 2, settled: 1 });
+    expect(Object.fromEntries(summary.results.map((item) => [item.eventId, item.outcome]))).toEqual({ [ids[0] ?? '']: 'settled', [ids[1] ?? '']: 'not_settled', [ids[2] ?? '']: 'not_found' });
+    expect((await rowOf(paid.hold.reservationId))?.status).toBe('confirmed');
+    expect((await rowOf(unpaid.hold.reservationId))?.status).toBe('awaiting_payment');
+    expect(await database.select().from(auditEvents).where(and(inArray(auditEvents.targetId, ids), eq(auditEvents.action, 'payment_webhook_event.reprocessed')))).toHaveLength(2);
+    expect((await ownerPost('/reprocess')).status).toBe(200);
+    expect((await ownerPost('/reprocess', { eventIds: ['not-a-uuid'] })).status).toBe(400);
+  });
+
+  test("another company's owner can neither see nor reprocess this company's notices", async () => {
+    const { providerEventId } = await sendUnconfirmed();
+    const stored = await eventById(providerEventId);
+    const other = await ownerTokenOfNewCompany('empresa-avisos-b');
+    expect((await ownerPost(`/${stored.id}/reprocess`, undefined, other.token)).status).toBe(404);
+    const summary = dataOf<{ results: { outcome: string }[] }>((await ownerPost('/reprocess', { eventIds: [stored.id] }, other.token)).body);
+    expect(summary.results.map((item) => item.outcome)).toEqual(['not_found']);
+    const theirs = dataOf<{ id: string }[]>((await context.request({ method: 'GET', path: eventsRoute('?scope=all'), token: other.token })).body);
+    expect(theirs.some((item) => item.id === stored.id)).toBe(false);
+    expect((await context.request({ method: 'GET', path: eventsRoute(''), token: '' })).status).toBe(401);
   });
 });
 

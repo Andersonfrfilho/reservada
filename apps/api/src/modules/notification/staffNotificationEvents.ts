@@ -86,6 +86,14 @@ export function buildPaymentNotice(event: { readonly tenantId: string; readonly 
   };
 }
 
+// A payment notice that no automatic try could settle: ids only, once per notice (the team confirms the payment at Asaas and reprocesses it by hand).
+export function buildPaymentWebhookGivenUpNotice(event: { readonly tenantId: string; readonly eventId: string }): Parameters<NotifyStaff>[0] {
+  return {
+    tenantId: event.tenantId, category: STAFF_NOTIFICATION_CATEGORY.RESERVATION_JOB, title: 'Um aviso de pagamento não pôde ser processado',
+    message: 'As tentativas automáticas acabaram. Confira o pagamento no Asaas e reprocese o aviso; se foi pago, confirme a reserva.', link: PANEL_LINK.RESERVATIONS, dedupeKey: `payment-webhook:given-up:${event.eventId}`,
+  };
+}
+
 export function buildHandoffDedupeKey(params: { readonly conversationId: string; readonly occurredAt: Date }): string {
   return `handoff:${params.conversationId}:${Math.floor(params.occurredAt.getTime() / HANDOFF_DEDUPE_WINDOW_MS)}`;
 }

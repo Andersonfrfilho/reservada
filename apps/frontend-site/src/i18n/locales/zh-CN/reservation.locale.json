@@ -7,6 +7,7 @@
     "estimateWithDiscount": "预估{option}：原价 [[total]]，现价 [[discounted]]（{label}），最终金额由团队确认",
     "priceFirm": "费用{option}：[[discounted]]。现在支付定金 [[deposit]]；日期将保留至付款截止时间。",
     "priceFirmWithDiscount": "费用{option}：原价 [[total]]，现价 [[discounted]]（{label}）。现在支付定金 [[deposit]]；日期将保留至付款截止时间。",
+    "priceFirmWithDiscountPerPerson": "费用{option}：原价 [[total]]，现价 [[discounted]]（{label}，每人限用一次；填写联系方式后确认）。现在支付定金 [[deposit]]；日期将保留至付款截止时间。",
     "byOffer": "优惠 {name}",
     "byCoupon": "优惠码 {code}"
   },

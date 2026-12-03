@@ -6,6 +6,7 @@ import { t } from '../../i18n/messages';
 import { tNodes } from '../../i18n/tNodes';
 import type { StayQuoteView } from '../../api/types';
 import { useIsPrepaidBooking } from '../../context/SiteContext';
+import { estimateMessageKey } from '../holdCopy';
 import { useStayCalendar } from '../hooks/useStayCalendar';
 import { resolveOfferStay } from '../stayCalendar';
 import { parseIso } from '../stayDates';
@@ -14,7 +15,7 @@ import { Icon } from './Icon';
 import { Price } from './Price';
 import { PriceBreakdown } from './PriceBreakdown';
 
-type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly party?: PartyComposition | undefined; readonly quote: StayQuoteView | undefined };
+type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly party?: PartyComposition | undefined; readonly quote: StayQuoteView | undefined; readonly isContactKnown?: boolean | undefined };
 
 // The server's words for what lowered the price (the offer, the coupon, or both); empty when nothing did.
 function describeDiscountLabel(quote: Extract<StayQuoteView, { readonly status: 'priced' }>): string {
@@ -23,15 +24,8 @@ function describeDiscountLabel(quote: Extract<StayQuoteView, { readonly status: 
   return [byOffer, byCoupon].filter((label) => label !== '').join(' + ');
 }
 
-// Paid pre-booking: the price is firm and the dates are held; otherwise it is an estimate the team confirms.
-function estimateMessageKey(estimate: { readonly isPrepaid: boolean; readonly discountLabel: string }): string {
-  const hasDiscount = estimate.discountLabel !== '';
-  if (estimate.isPrepaid) return hasDiscount ? 'reservation.packageSummary.priceFirmWithDiscount' : 'reservation.packageSummary.priceFirm';
-  return hasDiscount ? 'reservation.packageSummary.estimateWithDiscount' : 'reservation.packageSummary.estimate';
-}
-
 // Times of the package and the estimate for the chosen dates/profile (spec 006); the team confirms the final value.
-export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, quote }: PackageBookingSummaryProps): ReactNode {
+export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, quote, isContactKnown = true }: PackageBookingSummaryProps): ReactNode {
   const calendar = useStayCalendar();
   const isPrepaidSite = useIsPrepaidBooking();
   const details = offer?.details;
@@ -46,7 +40,7 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
   });
   const estimate = quote?.status !== 'priced' ? undefined : {
     totalCents: quote.listPriceCents, finalCents: quote.totalCents, optionLabel: quote.optionLabel, discountLabel: describeDiscountLabel(quote), depositCents: quote.depositCents,
-    isPrepaid: isPrepaidSite && quote.isPrepaidBookingEnabled && offer.packageCategory === 'lodging',
+    isPrepaid: isPrepaidSite && quote.willHold, isContactKnown,
     lines: itemized?.lines !== undefined && itemized.lines.length > 0 ? withAdjustmentLine({ lines: itemized.lines, totalCents: quote.listPriceCents, translate: t }) : undefined,
   };
   if (schedule === '' && estimate === undefined) return null;

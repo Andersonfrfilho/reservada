@@ -5,10 +5,20 @@ export const WEEKDAY_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] 
 export const WEEKDAY_LONG = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'] as const;
 
 export const RESERVATION_STATUS_LABEL: Record<ReservationStatus, string> = {
-  pending: 'Pré-reserva', awaiting_payment: 'Aguardando pagamento', confirmed: 'Confirmada', expired: 'Expirada', refused: 'Recusada', cancelled: 'Cancelada',
+  pending: 'Pré-reserva', awaiting_payment: 'Aguardando pagamento', payment_confirming: 'Em confirmação', confirmed: 'Confirmada', expired: 'Expirada', refused: 'Recusada', cancelled: 'Cancelada',
 };
 export const RESERVATION_STATUS_TONE: Record<ReservationStatus, string> = {
-  pending: 'amber', awaiting_payment: 'peach', confirmed: 'green', expired: 'gray', refused: 'red', cancelled: 'gray',
+  pending: 'amber', awaiting_payment: 'peach', payment_confirming: 'teal', confirmed: 'green', expired: 'gray', refused: 'red', cancelled: 'gray',
+};
+// One short sentence per status, for the tooltip of the status pill.
+export const RESERVATION_STATUS_DESCRIPTION: Record<ReservationStatus, string> = {
+  pending: 'A equipe ainda vai confirmar este pedido.',
+  awaiting_payment: 'As datas estão reservadas até o prazo para pagar o sinal.',
+  payment_confirming: 'O pagamento foi aprovado e aguarda a compensação. As datas seguem reservadas.',
+  confirmed: 'Reserva confirmada.',
+  expired: 'O prazo para pagar terminou e as datas foram liberadas.',
+  refused: 'A equipe não pôde atender este pedido.',
+  cancelled: 'Reserva cancelada.',
 };
 export const CHANNEL_LABEL: Record<ReservationChannel, string> = { whatsapp: 'WhatsApp', site: 'Site', panel: 'Painel', ota: 'Portal' };
 export const BILLING_LABEL: Record<'person' | 'company', string> = { person: 'Pessoa', company: 'Empresa' };

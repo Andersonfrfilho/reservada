@@ -36,7 +36,7 @@ export type Message = {
 };
 
 export type ReservationKind = 'lodging' | 'event' | 'restaurant';
-export type ReservationStatus = 'pending' | 'awaiting_payment' | 'confirmed' | 'expired' | 'refused' | 'cancelled';
+export type ReservationStatus = 'pending' | 'awaiting_payment' | 'payment_confirming' | 'confirmed' | 'expired' | 'refused' | 'cancelled';
 export type ReservationChannel = 'whatsapp' | 'site' | 'panel' | 'ota';
 export type ReservationInput = {
   kind: Exclude<ReservationKind, 'restaurant'>;

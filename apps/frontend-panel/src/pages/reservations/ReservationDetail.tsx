@@ -37,9 +37,9 @@ function describeHoldDiscounts(hold: ReservationHold): string {
   return `De ${formatCents(hold.listPriceCents)} por ${formatCents(hold.totalCents)}${reasons.length > 0 ? ` (${reasons.join(' + ')})` : ''} · `;
 }
 const ACTIONS: { status: ReservationStatus; label: string; from: ReservationStatus[]; isDestructive: boolean }[] = [
-  { status: 'confirmed', label: 'Confirmar', from: ['pending', 'awaiting_payment', 'refused', 'cancelled'], isDestructive: false },
+  { status: 'confirmed', label: 'Confirmar', from: ['pending', 'awaiting_payment', 'payment_confirming', 'refused', 'cancelled'], isDestructive: false },
   { status: 'refused', label: 'Recusar', from: ['pending'], isDestructive: true },
-  { status: 'cancelled', label: 'Cancelar', from: ['pending', 'awaiting_payment', 'confirmed'], isDestructive: true },
+  { status: 'cancelled', label: 'Cancelar', from: ['pending', 'awaiting_payment', 'payment_confirming', 'confirmed'], isDestructive: true },
   { status: 'pending', label: 'Voltar para pré-reserva', from: ['confirmed', 'refused', 'cancelled'], isDestructive: false },
 ];
 

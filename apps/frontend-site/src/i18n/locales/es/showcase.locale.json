@@ -35,6 +35,24 @@
       "event": "Solicitud de evento",
       "restaurant": "Mesa en el restaurante"
     },
+    "status": {
+      "pending": "Prerreserva",
+      "awaiting_payment": "Pendiente de pago",
+      "payment_confirming": "En confirmación",
+      "confirmed": "Confirmada",
+      "expired": "Vencida",
+      "refused": "Rechazada",
+      "cancelled": "Cancelada"
+    },
+    "statusHint": {
+      "pending": "El equipo aún debe confirmar este pedido.",
+      "awaiting_payment": "Las fechas están reservadas hasta el plazo para pagar la seña.",
+      "payment_confirming": "El pago fue aprobado y espera la compensación. Las fechas siguen reservadas.",
+      "confirmed": "Reserva confirmada.",
+      "expired": "El plazo de pago terminó y las fechas se liberaron.",
+      "refused": "El equipo no pudo atender este pedido.",
+      "cancelled": "Reserva cancelada."
+    },
     "rangeAtTime": "{range} a las {time}",
     "onBehalf": "A nombre de {company}",
     "companions": "Acompañantes",

@@ -35,6 +35,24 @@
       "event": "活动预订申请",
       "restaurant": "餐厅订位"
     },
+    "status": {
+      "pending": "预订申请",
+      "awaiting_payment": "等待付款",
+      "payment_confirming": "确认中",
+      "confirmed": "已确认",
+      "expired": "已逾期",
+      "refused": "已拒绝",
+      "cancelled": "已取消"
+    },
+    "statusHint": {
+      "pending": "团队仍需确认此申请。",
+      "awaiting_payment": "日期已保留至支付定金的期限。",
+      "payment_confirming": "付款已批准，等待到账。日期仍为您保留。",
+      "confirmed": "预订已确认。",
+      "expired": "付款期限已过，日期已释放。",
+      "refused": "团队无法受理此申请。",
+      "cancelled": "预订已取消。"
+    },
     "rangeAtTime": "{range} {time}",
     "onBehalf": "以 {company} 名义",
     "companions": "同行人",

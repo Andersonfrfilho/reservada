@@ -7,7 +7,7 @@ import type { PresetColors, RuntimeTheme } from '../lib/applyTheme';
 
 export type ReservationKind = 'lodging' | 'event';
 export type GuestReservationKind = ReservationKind | 'restaurant';
-export type ReservationStatus = 'pending' | 'awaiting_payment' | 'confirmed' | 'expired' | 'refused' | 'cancelled';
+export type ReservationStatus = 'pending' | 'awaiting_payment' | 'payment_confirming' | 'confirmed' | 'expired' | 'refused' | 'cancelled';
 
 export type Announcement = {
   readonly title: string;

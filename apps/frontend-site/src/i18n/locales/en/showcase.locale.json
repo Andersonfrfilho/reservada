@@ -35,6 +35,24 @@
       "event": "Event request",
       "restaurant": "Restaurant table"
     },
+    "status": {
+      "pending": "Pre-reservation",
+      "awaiting_payment": "Awaiting payment",
+      "payment_confirming": "Being confirmed",
+      "confirmed": "Confirmed",
+      "expired": "Expired",
+      "refused": "Declined",
+      "cancelled": "Cancelled"
+    },
+    "statusHint": {
+      "pending": "The team still has to confirm this request.",
+      "awaiting_payment": "The dates are held until the deadline to pay the deposit.",
+      "payment_confirming": "The payment was approved and is waiting to clear. The dates stay held.",
+      "confirmed": "Reservation confirmed.",
+      "expired": "The payment deadline passed and the dates were released.",
+      "refused": "The team could not take this request.",
+      "cancelled": "Reservation cancelled."
+    },
     "rangeAtTime": "{range} at {time}",
     "onBehalf": "On behalf of {company}",
     "companions": "Companions",

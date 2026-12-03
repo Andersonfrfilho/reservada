@@ -27,13 +27,14 @@ type ListState =
 const STATUS_STYLE: Readonly<Record<ReservationStatus, { readonly className: string; readonly icon: string }>> = {
   pending: { className: 'is-pending', icon: 'clock' },
   awaiting_payment: { className: 'is-pending', icon: 'clock' },
+  payment_confirming: { className: 'is-confirming', icon: 'clock' },
   confirmed: { className: 'is-confirmed', icon: 'check-circle' },
   expired: { className: 'is-cancelled', icon: 'x-circle' },
   refused: { className: 'is-cancelled', icon: 'x-circle' },
   cancelled: { className: 'is-cancelled', icon: 'x-circle' },
 };
 const KIND_TITLE_KEY: Readonly<Record<GuestReservation['kind'], string>> = { lodging: 'showcase.stays.kind.lodging', event: 'showcase.stays.kind.event', restaurant: 'showcase.stays.kind.restaurant' };
-const UPCOMING: readonly ReservationStatus[] = ['pending', 'awaiting_payment', 'confirmed'];
+const UPCOMING: readonly ReservationStatus[] = ['pending', 'awaiting_payment', 'payment_confirming', 'confirmed'];
 const RESCHEDULABLE_KINDS: readonly GuestReservation['kind'][] = ['lodging', 'restaurant'];
 const COMPANION_KINDS: readonly GuestReservation['kind'][] = ['lodging', 'event', 'restaurant'];
 
@@ -54,7 +55,7 @@ function StayCard({ item, photo, isHero, rescheduleState, onOrder, onReschedule,
     <article className={isHero ? 'stay-card is-hero' : 'stay-card'}>
       <PhotoImage src={photo} alt="" loading="lazy" decoding="async" width="480" height="320" />
       <div className="stay-body">
-        <div className="stay-top"><h3>{title}</h3><span className={`status-chip ${style.className}`}><Icon name={style.icon} />{item.statusLabel}</span></div>
+        <div className="stay-top"><h3>{title}</h3><span className={`status-chip ${style.className}`} data-tip={t(`showcase.stays.statusHint.${item.status}`)}><Icon name={style.icon} />{t(`showcase.stays.status.${item.status}`)}</span></div>
         {checkIn !== undefined && <p className="stay-line"><Icon name={isTable ? 'utensils' : 'calendar'} />{item.reservedTime === null ? formatRangeLabel(checkIn, checkOut) : t('showcase.stays.rangeAtTime', { range: formatRangeLabel(checkIn, checkOut), time: item.reservedTime })}</p>}
         <p className="stay-line"><Icon name="users" />{describePartyDraft(partyFromReservation(item), t)}</p>
         {countdown !== undefined && <p className="stay-countdown"><Icon name="clock" /><strong>{countdown}</strong></p>}

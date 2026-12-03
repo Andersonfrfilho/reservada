@@ -5,6 +5,8 @@
   "packageSummary": {
     "estimate": "预估 [[total]]{option}，最终金额由团队确认",
     "estimateWithDiscount": "预估{option}：原价 [[total]]，现价 [[discounted]]（{label}），最终金额由团队确认",
+    "priceFirm": "费用{option}：[[discounted]]。现在支付定金 [[deposit]]；日期将保留至付款截止时间。",
+    "priceFirmWithDiscount": "费用{option}：原价 [[total]]，现价 [[discounted]]（{label}）。现在支付定金 [[deposit]]；日期将保留至付款截止时间。",
     "byOffer": "优惠 {name}",
     "byCoupon": "优惠码 {code}"
   },
@@ -36,6 +38,7 @@
     "titleEvent": "预订活动日期",
     "fallbackTitle": "预订申请",
     "intro": "这是预订申请：团队确认日期和金额后，状态会显示在您的“住客专区”。此处无需付款。",
+    "introPrepaid": "这是预订申请：费用确定后，日期将为您保留至定金付款截止时间。状态会显示在您的“住客专区”。",
     "package": "套餐",
     "eventDate": "活动日期",
     "option": "选项",

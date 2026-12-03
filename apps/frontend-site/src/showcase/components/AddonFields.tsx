@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, type ReactNode } from 'react';
 
-import { useIsWelcomeSurpriseEnabled } from '../../context/SiteContext';
+import { useIsPrepaidBooking, useIsWelcomeSurpriseEnabled } from '../../context/SiteContext';
 import { t } from '../../i18n/messages';
 import { addonNoticeMessage, describeSiteAddonPrice, groupAddons, isAddonApplicable, isAddonNoticeTooShort } from '../../lib/addons';
 import type { WelcomeDraft } from '../../lib/welcome';
@@ -24,6 +24,7 @@ type AddonFieldsProps = {
 export function AddonFields({ idPrefix, welcome, onChange, category, packageId, checkIn }: AddonFieldsProps): ReactNode {
   const all = useAddons();
   const isWelcomeSurpriseEnabled = useIsWelcomeSurpriseEnabled();
+  const isPrepaid = useIsPrepaidBooking() && category === 'lodging';
   const target = { category, packageId: packageId === '' ? null : packageId, occasionKind: welcome.occasionKind === '' ? null : welcome.occasionKind };
   const offered = all.filter((addon) => isAddonApplicable(addon, target));
   const isOccasionHintShown = isWelcomeSurpriseEnabled && welcome.occasionKind === '' && all.some((addon) => addon.rules.occasionKinds.length > 0 && isAddonApplicable({ ...addon, rules: { ...addon.rules, occasionKinds: [] } }, target));
@@ -56,7 +57,7 @@ export function AddonFields({ idPrefix, welcome, onChange, category, packageId, 
         </div>
       ))}
       {isOccasionHintShown && <p className="booking-hint"><Icon name="party" />{t('booking.addons.occasionHint')}</p>}
-      <p className="booking-hint">{t('booking.addons.priceNote')}</p>
+      <p className="booking-hint">{t(isPrepaid ? 'booking.addons.priceNotePrepaid' : 'booking.addons.priceNote')}</p>
     </section>
   );
 }

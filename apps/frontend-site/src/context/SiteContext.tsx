@@ -145,6 +145,12 @@ export function useIsUndecidedPackageAllowed(): boolean {
   return state.status !== 'ready' || state.site.packageChoice?.isUndecidedAllowed !== false;
 }
 
+// The company holds the dates and charges a deposit when a lodging request is sent (paid pre-booking).
+export function useIsPrepaidBooking(): boolean {
+  const state = useSite();
+  return state.status === 'ready' && state.site.booking?.isPrepaidEnabled === true;
+}
+
 // Blocks the company filled in (restaurant details, values, stay and event hours); empty ones are not drawn.
 export function useSitePresentation(): SitePresentation {
   const state = useSite();

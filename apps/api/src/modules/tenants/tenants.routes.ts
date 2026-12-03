@@ -15,6 +15,7 @@ import { isPublicTableBookingEnabled } from '@/modules/reservations/tableBooking
 import { isUndecidedPackageAllowed, isWelcomeSurpriseEnabled } from './companySwitches';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
+import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
 import { DEFAULT_SEASON_NOTICE_DAYS } from '@/shared/booking/seasonHighlights';
 import { ValidationError } from '@/shared/errors/AppError';
 import { addDaysToIso, isValidIsoDate, readLocalClock } from '@/shared/time/dates';
@@ -218,6 +219,7 @@ function publicPresentation(params: { readonly settings: SiteSettings; readonly 
     tableBooking: { slots: settings.tableBooking?.slots ?? [], isPublicEnabled: isPublicTableBookingEnabled(settings) },
     welcomeSurprise: { isEnabled: isWelcomeSurpriseEnabled(settings) },
     packageChoice: { isUndecidedAllowed: isUndecidedPackageAllowed(settings) },
+    booking: { isPrepaidEnabled: resolveBookingRules(settings.bookingRules).isPrepaidBookingEnabled },
     assistant: { name: settings.assistant?.name.trim() ?? '', isFabPeekEnabled: settings.assistant?.isFabPeekEnabled ?? true },
   };
 }

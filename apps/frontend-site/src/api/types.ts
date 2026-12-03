@@ -95,6 +95,7 @@ export type SitePresentation = {
   readonly welcomeSurprise?: { readonly isEnabled: boolean };
   // `isUndecidedAllowed` false removes "Ainda não sei" from every package choice; absent means on.
   readonly packageChoice?: { readonly isUndecidedAllowed: boolean };
+  readonly booking?: { readonly isPrepaidEnabled: boolean };
 };
 
 export type BusinessInterval = { readonly opensAt: string; readonly closesAt: string };
@@ -298,6 +299,7 @@ export type StayQuoteBody = {
 export type StayQuoteView =
   | {
     readonly status: 'priced'; readonly subtotalCents: number; readonly listPriceCents: number; readonly totalCents: number; readonly optionLabel: string | null;
+    readonly isPrepaidBookingEnabled: boolean; readonly depositCents: number;
     readonly offer: { readonly name: string; readonly discountCents: number } | null;
     readonly coupon: { readonly code: string; readonly status: 'applied' | 'invalid' | 'superseded'; readonly discountCents: number; readonly message: string | null } | null;
   }

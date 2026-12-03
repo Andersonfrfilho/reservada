@@ -5,6 +5,8 @@
   "packageSummary": {
     "estimate": "Estimación [[total]]{option}, el equipo confirma el valor",
     "estimateWithDiscount": "Estimación{option}: de [[total]] a [[discounted]] ({label}), el equipo confirma el valor",
+    "priceFirm": "Valor{option}: [[discounted]]. Seña de [[deposit]] ahora; las fechas quedan reservadas hasta el plazo de pago.",
+    "priceFirmWithDiscount": "Valor{option}: de [[total]] a [[discounted]] ({label}). Seña de [[deposit]] ahora; las fechas quedan reservadas hasta el plazo de pago.",
     "byOffer": "oferta {name}",
     "byCoupon": "cupón {code}"
   },
@@ -36,6 +38,7 @@
     "titleEvent": "Reservar la fecha del evento",
     "fallbackTitle": "Solicitud de reserva",
     "intro": "Es una solicitud de prerreserva: el equipo confirma la fecha y el valor, y el estado aparece en tu Área del huésped. Aquí no se realiza ningún pago.",
+    "introPrepaid": "Es una solicitud de prerreserva: con el valor definido, las fechas quedan reservadas para ti hasta el plazo de pago de la seña. El estado aparece en tu Área del huésped.",
     "package": "Paquete",
     "eventDate": "Fecha del evento",
     "option": "Opción",

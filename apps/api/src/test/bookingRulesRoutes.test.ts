@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
+import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
 import { auditEvents, tenants } from '@/infra/database/schema';
 import { TenantsService } from '@/modules/tenants/tenants.service';
@@ -30,6 +31,7 @@ beforeAll(async () => {
 }, HOOK_TIMEOUT_MILLISECONDS);
 afterAll(async () => { await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);
 
+const readPublicPrepaidFlag = async (): Promise<boolean> => dataOf<{ booking: { isPrepaidEnabled: boolean } }>((await context.request({ method: 'GET', path: `/v1/public/${environment.DEFAULT_TENANT_SLUG}/site` })).body).booking.isPrepaidEnabled;
 const read = (token: string) => context.request({ method: 'GET', path: PATH, token });
 
 describe('booking rules routes', () => {
@@ -38,6 +40,7 @@ describe('booking rules routes', () => {
     expect(response.status).toBe(200);
     const rules = dataOf<BookingRules>(response.body);
     expect(rules.isPrepaidBookingEnabled).toBe(false);
+    expect(await readPublicPrepaidFlag()).toBe(false);
     expect(rules.depositPercent).toBe(50);
     expect(rules.cancellationBands.map((band) => band.minDaysBeforeCheckIn)).toEqual([60, 30, 0]);
   });
@@ -46,6 +49,7 @@ describe('booking rules routes', () => {
     const body = { ...dataOf<BookingRules>((await read(ownerToken)).body), isPrepaidBookingEnabled: true, depositPercent: 30, cancellationBands: [{ minDaysBeforeCheckIn: 15, refundPercent: 80 }] };
     const saved = await context.request({ method: 'PUT', path: PATH, token: ownerToken, body });
     expect(saved.status).toBe(200);
+    expect(await readPublicPrepaidFlag()).toBe(true);
     expect(dataOf<BookingRules>((await read(ownerToken)).body)).toMatchObject({ isPrepaidBookingEnabled: true, depositPercent: 30, cancellationBands: [{ minDaysBeforeCheckIn: 15, refundPercent: 80 }] });
     const [event] = await database.select().from(auditEvents).where(eq(auditEvents.action, 'company.booking_rules_changed'));
     const metadata = event?.metadata as { before: BookingRules; after: BookingRules };

@@ -5,6 +5,7 @@ import { describeSchedule, estimatePrice, withAdjustmentLine, type PartyComposit
 import { t } from '../../i18n/messages';
 import { tNodes } from '../../i18n/tNodes';
 import type { StayQuoteBody, StayQuoteView } from '../../api/types';
+import { useIsPrepaidBooking } from '../../context/SiteContext';
 import { useStayCalendar } from '../hooks/useStayCalendar';
 import { useStayQuote } from '../hooks/useStayQuote';
 import { resolveOfferStay } from '../stayCalendar';
@@ -23,9 +24,17 @@ function describeDiscountLabel(quote: Extract<StayQuoteView, { readonly status: 
   return [byOffer, byCoupon].filter((label) => label !== '').join(' + ');
 }
 
+// Paid pre-booking: the price is firm and the dates are held; otherwise it is an estimate the team confirms.
+function estimateMessageKey(estimate: { readonly isPrepaid: boolean; readonly discountLabel: string }): string {
+  const hasDiscount = estimate.discountLabel !== '';
+  if (estimate.isPrepaid) return hasDiscount ? 'reservation.packageSummary.priceFirmWithDiscount' : 'reservation.packageSummary.priceFirm';
+  return hasDiscount ? 'reservation.packageSummary.estimateWithDiscount' : 'reservation.packageSummary.estimate';
+}
+
 // Times of the package and the estimate for the chosen dates/profile (spec 006); the team confirms the final value.
 export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, childrenAges, couponCode }: PackageBookingSummaryProps): ReactNode {
   const calendar = useStayCalendar();
+  const isPrepaidSite = useIsPrepaidBooking();
   const isComplete = offer !== undefined && checkIn !== '' && party !== undefined && childrenAges !== undefined && childrenAges.length === party.children;
   const quote = useStayQuote(isComplete ? ({
     packageId: offer.id, checkIn, checkOut: checkOut === '' ? null : checkOut, adults: party.adults, childrenAges, hasPet: party.hasPet === true, priceOptionKey: priceOptionKey === '' ? null : priceOptionKey,
@@ -42,7 +51,8 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
     pricing, kind: offer.packageCategory, checkIn, checkOut: checkOut === '' ? null : checkOut, optionKey: priceOptionKey === '' ? null : priceOptionKey, party, translate: t, baseNights: details.booking.nights,
   });
   const estimate = quote?.status !== 'priced' ? undefined : {
-    totalCents: quote.listPriceCents, finalCents: quote.totalCents, optionLabel: quote.optionLabel, discountLabel: describeDiscountLabel(quote),
+    totalCents: quote.listPriceCents, finalCents: quote.totalCents, optionLabel: quote.optionLabel, discountLabel: describeDiscountLabel(quote), depositCents: quote.depositCents,
+    isPrepaid: isPrepaidSite && quote.isPrepaidBookingEnabled && offer.packageCategory === 'lodging',
     lines: itemized?.lines !== undefined && itemized.lines.length > 0 ? withAdjustmentLine({ lines: itemized.lines, totalCents: quote.listPriceCents, translate: t }) : undefined,
   };
   if (schedule === '' && estimate === undefined) return null;
@@ -53,9 +63,10 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
         {schedule}
         {schedule !== '' && estimate !== undefined ? ' · ' : ''}
         {estimate === undefined ? null : <>
-          {tNodes(estimate.discountLabel === '' ? 'reservation.packageSummary.estimate' : 'reservation.packageSummary.estimateWithDiscount', {
+          {tNodes(estimateMessageKey(estimate), {
             total: <strong><Price cents={estimate.totalCents} /></strong>,
             discounted: <strong><Price cents={estimate.finalCents} /></strong>,
+            deposit: <strong><Price cents={estimate.depositCents} /></strong>,
           }, { option: estimate.optionLabel === null ? '' : ` (${estimate.optionLabel})`, label: estimate.discountLabel })}
           {estimate.lines !== undefined && estimate.lines.length > 0 ? <PriceBreakdown lines={estimate.lines} totalCents={estimate.totalCents} /> : null}</>}
       </span>

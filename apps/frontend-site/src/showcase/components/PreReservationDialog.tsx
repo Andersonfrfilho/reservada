@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 
 import { useGuest } from '../../context/GuestContext';
-import { useIsUndecidedPackageAllowed } from '../../context/SiteContext';
+import { useIsPrepaidBooking, useIsUndecidedPackageAllowed } from '../../context/SiteContext';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useReservationForm } from '../../hooks/useReservationForm';
 import { normalizePersonName } from '../../lib/brazilianDocuments';
@@ -63,6 +63,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   const eventOffers = showcase.status === 'ready' ? showcase.offers.event : [];
   const offers = [...lodgingOffers, ...eventOffers];
   const isUndecidedAllowed = useIsUndecidedPackageAllowed();
+  const isPrepaid = useIsPrepaidBooking() && values.kind === 'lodging';
   const packageOptions: readonly SelectOption[] = [
     ...(isUndecidedAllowed ? [{ id: '', label: t('reservation.preReservation.notSure') }] : values.packageId === '' ? [{ id: '', label: t('reservation.preReservation.choosePackage') }] : []),
     ...lodgingOffers.map((offer) => ({ id: offer.id, label: offer.title, group: t('reservation.preReservation.groupLodging') })),
@@ -146,7 +147,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                 <h3 className="step-title" tabIndex={-1}>{selected?.title ?? t('reservation.preReservation.fallbackTitle')}</h3>
                 <p className="portal-note">
                   <Icon name="calendar" />
-                  <span>{t('reservation.preReservation.intro')}</span>
+                  <span>{t(isPrepaid ? 'reservation.preReservation.introPrepaid' : 'reservation.preReservation.intro')}</span>
                 </p>
                 <form className="guest-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
                   <DraftRestoredNote draft={form.draft} />

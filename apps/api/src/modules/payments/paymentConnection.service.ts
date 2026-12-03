@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { AsaasApiError, ASAAS_API_KEY_PREFIX, createAsaasPaymentProvider, type AsaasProviderConfig, type FetchLike } from '@adatechnology/asaas-payment-provider';
 import { supportsRefunds } from '@adatechnology/payment-contracts';
-import { eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { companyPaymentConnections } from '@/infra/database/schema';
@@ -13,7 +13,7 @@ import {
   type PaymentConnectionTestStatus, type PaymentEnvironment,
 } from './paymentConnection.constant';
 import { PaymentConnectionInvalidError, PaymentConnectionNotConfiguredError } from './paymentConnection.errors';
-import type { PaymentConnectionSummary, SavePaymentConnectionParams } from './paymentConnection.types';
+import type { PaymentConnectionSummary, PaymentConnectionTestOutcome, SavePaymentConnectionParams, TestPaymentConnectionParams } from './paymentConnection.types';
 import type { PaymentConnectionVault } from './paymentConnectionVault';
 
 const HTTP_UNAUTHORIZED = 401;
@@ -69,30 +69,54 @@ export class PaymentConnectionService {
     return { isConfigured: false };
   }
 
-  // A read that changes nothing: the provider answers 401/403 to a refused key and 404 to the probe id when the key is accepted.
-  async testConnection(params: ActorParams): Promise<PaymentConnectionSummary> {
-    const config = await this.loadProviderConfig(params.tenantId);
-    if (!config) throw new PaymentConnectionNotConfiguredError();
-    const status = await this.probe(config);
-    await this.database.transaction(async (transaction) => {
-      await transaction.update(companyPaymentConnections).set({ lastTestedAt: this.now(), lastTestStatus: status }).where(eq(companyPaymentConnections.tenantId, params.tenantId));
-      await recordAudit({
-        executor: transaction, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.PAYMENT_CONNECTION_TESTED,
-        targetKind: 'payment_connection', targetId: params.tenantId, metadata: { provider: PAYMENT_PROVIDER.ASAAS, environment: config.environment, status },
-      });
-    });
-    return this.getSummary(params.tenantId);
+  // A read that changes nothing. A candidate key is proven without being stored; only the stored key's result is recorded.
+  async testConnection(params: TestPaymentConnectionParams): Promise<PaymentConnectionTestOutcome> {
+    if (params.apiKey) return this.testCandidate({ ...params, apiKey: params.apiKey });
+    return this.testStored(params);
   }
 
   // The seam for the charge module (`resolveProvider`): the opened key lives only in this config, never in a log or a response.
   async loadProviderConfig(tenantId: string): Promise<AsaasProviderConfig | undefined> {
     const [row] = await this.database.select().from(companyPaymentConnections).where(eq(companyPaymentConnections.tenantId, tenantId));
-    if (!row) return undefined;
+    return row ? this.openConfig(row) : undefined;
+  }
+
+  private async openConfig(row: ConnectionRow): Promise<AsaasProviderConfig> {
+    const tenantId = row.tenantId;
     const [apiKey, webhookToken] = await Promise.all([
       this.vault.open({ tenantId, sealed: row.sealedApiKey, field: 'apiKey' }),
       row.sealedWebhookToken ? this.vault.open({ tenantId, sealed: row.sealedWebhookToken, field: 'webhookToken' }) : Promise.resolve(''),
     ]);
     return { apiKey, environment: row.environment as PaymentEnvironment, webhookToken, ...(this.providerFetch ? { fetch: this.providerFetch } : {}) };
+  }
+
+  private async testCandidate(params: TestPaymentConnectionParams & { readonly apiKey: string }): Promise<PaymentConnectionTestOutcome> {
+    const environment = environmentOfKey(params.apiKey);
+    const status = await this.probe({ apiKey: params.apiKey, environment, webhookToken: '', ...(this.providerFetch ? { fetch: this.providerFetch } : {}) });
+    await this.auditTest({ executor: this.database, params, environment, status, isCandidate: true });
+    return { ...(await this.getSummary(params.tenantId)), test: { status, environment, isCandidate: true } };
+  }
+
+  private async testStored(params: TestPaymentConnectionParams): Promise<PaymentConnectionTestOutcome> {
+    const [row] = await this.database.select().from(companyPaymentConnections).where(eq(companyPaymentConnections.tenantId, params.tenantId));
+    if (!row) throw new PaymentConnectionNotConfiguredError();
+    const config = await this.openConfig(row);
+    const status = await this.probe(config);
+    await this.database.transaction(async (transaction) => {
+      // The key may have been replaced while the provider answered: the result then belongs to a key that is gone.
+      await transaction.update(companyPaymentConnections).set({ lastTestedAt: this.now(), lastTestStatus: status })
+        .where(and(eq(companyPaymentConnections.tenantId, params.tenantId), eq(companyPaymentConnections.sealedApiKey, row.sealedApiKey)));
+      await this.auditTest({ executor: transaction, params, environment: config.environment, status, isCandidate: false });
+    });
+    return { ...(await this.getSummary(params.tenantId)), test: { status, environment: config.environment, isCandidate: false } };
+  }
+
+  private async auditTest(input: { readonly executor: DatabaseExecutor; readonly params: TestPaymentConnectionParams; readonly environment: PaymentEnvironment; readonly status: PaymentConnectionTestStatus; readonly isCandidate: boolean }): Promise<void> {
+    const { executor, params, environment, status, isCandidate } = input;
+    await recordAudit({
+      executor, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.PAYMENT_CONNECTION_TESTED,
+      targetKind: 'payment_connection', targetId: params.tenantId, metadata: { provider: PAYMENT_PROVIDER.ASAAS, environment, status, isCandidate },
+    });
   }
 
   private async create(params: SavePaymentConnectionParams): Promise<void> {
@@ -103,8 +127,15 @@ export class PaymentConnectionService {
     const sealedApiKey = await this.vault.seal({ tenantId, secret: apiKey, field: 'apiKey' });
     const sealedWebhookToken = webhookToken ? await this.vault.seal({ tenantId, secret: webhookToken, field: 'webhookToken' }) : null;
     await this.database.transaction(async (transaction) => {
-      await transaction.insert(companyPaymentConnections).values({ tenantId, provider: PAYMENT_PROVIDER.ASAAS, environment, sealedApiKey, sealedWebhookToken, updatedBy: params.actorId, createdAt: now, updatedAt: now });
-      await this.audit({ executor: transaction, params, environment, isKeyChanged: true, isWebhookTokenChanged: webhookToken !== undefined, isNew: true });
+      // Two first saves racing end as one row (the later one updates it) instead of a primary key violation.
+      const [written] = await transaction.insert(companyPaymentConnections)
+        .values({ tenantId, provider: PAYMENT_PROVIDER.ASAAS, environment, sealedApiKey, sealedWebhookToken, updatedBy: params.actorId, createdAt: now, updatedAt: now })
+        .onConflictDoUpdate({
+          target: companyPaymentConnections.tenantId,
+          set: { environment, sealedApiKey, lastTestedAt: null, lastTestStatus: null, updatedBy: params.actorId, updatedAt: now, ...(sealedWebhookToken ? { sealedWebhookToken } : {}) },
+        })
+        .returning({ isInserted: sql<boolean>`(xmax = 0)` });
+      await this.audit({ executor: transaction, params, environment, isKeyChanged: true, isWebhookTokenChanged: webhookToken !== undefined, isNew: written?.isInserted ?? true });
     });
   }
 

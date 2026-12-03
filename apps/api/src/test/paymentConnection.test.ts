@@ -20,17 +20,20 @@ const PRODUCTION_KEY = '$aact_prod_FAKE-production-key-for-tests-0003';
 const WEBHOOK_TOKEN = 'webhook-token-for-tests-0123456789abcdef';
 const PATH = '/v1/payments/connection';
 
-type Summary = { isConfigured: boolean; provider?: string; environment?: string; hasWebhookToken?: boolean; lastTestedAt?: string | null; lastTestStatus?: string | null };
+type Summary = { test?: { status: string; environment: string; isCandidate: boolean }; isConfigured: boolean; provider?: string; environment?: string; hasWebhookToken?: boolean; lastTestedAt?: string | null; lastTestStatus?: string | null };
 type FakeAsaasRequest = { readonly method: string; readonly path: string; readonly accessToken: string | null };
 
 const fakeAsaasRequests: FakeAsaasRequest[] = [];
 // How the fake Asaas answers: by key, like the real account would (a refused key is a 401, an accepted one reaches the missing probe payment: 404).
 let fakeAsaasMode: 'accepts' | 'refuses' | 'down' = 'accepts';
+// While set, the fake holds every answer until released: lets a test change the key while a probe is in flight.
+let fakeAsaasGate: Promise<void> | undefined;
 const fakeAsaas = Bun.serve({
   port: 0,
-  fetch: (request) => {
+  fetch: async (request) => {
     const url = new URL(request.url);
     fakeAsaasRequests.push({ method: request.method, path: url.pathname, accessToken: request.headers.get('access_token') });
+    if (fakeAsaasGate) await fakeAsaasGate;
     if (fakeAsaasMode === 'down') return Response.json({ errors: [{ code: 'unavailable', description: 'indisponivel' }] }, { status: 503 });
     if (fakeAsaasMode === 'refuses') return Response.json({ errors: [{ code: 'invalid_access_token', description: 'A chave de API informada não pertence a esta conta' }] }, { status: 401 });
     return Response.json({ errors: [{ code: 'invalid_object', description: 'Pagamento não encontrado' }] }, { status: 404 });
@@ -143,6 +146,60 @@ describe('payment connection (Asaas) per company', () => {
     fakeAsaasMode = 'accepts';
   });
 
+  test('testing a typed key proves it without storing it: a rejected candidate leaves the stored key and last test untouched', async () => {
+    fakeAsaasMode = 'accepts';
+    const stored = dataOf<Summary>((await context.request({ method: 'POST', path: `${PATH}/test`, token: ownerToken })).body);
+    expect(stored).toMatchObject({ lastTestStatus: 'valid', test: { isCandidate: false } });
+    const logLines: string[] = [];
+    setLogSink((line) => logLines.push(line));
+    fakeAsaasRequests.length = 0;
+    fakeAsaasMode = 'refuses';
+    const response = await context.request({ method: 'POST', path: `${PATH}/test`, token: ownerToken, body: { apiKey: OTHER_SANDBOX_KEY } });
+    setLogSink(undefined);
+    fakeAsaasMode = 'accepts';
+    expect(response.status).toBe(200);
+    const candidate = dataOf<Summary>(response.body);
+    expect(candidate.test).toEqual({ status: 'rejected', environment: 'sandbox', isCandidate: true });
+    expect(candidate).toMatchObject({ lastTestStatus: 'valid', lastTestedAt: stored.lastTestedAt });
+    expect(fakeAsaasRequests.length).toBeGreaterThan(0);
+    expect(fakeAsaasRequests.every((request) => request.method === 'GET' && request.accessToken === OTHER_SANDBOX_KEY)).toBe(true);
+    const config = await context.application.services.paymentConnection.loadProviderConfig(tenantId);
+    expect(config?.apiKey).toBe(SANDBOX_KEY);
+    const events = await database.select().from(auditEvents).where(eq(auditEvents.action, 'payment_connection.tested'));
+    expect(events.at(-1)?.metadata).toMatchObject({ status: 'rejected', isCandidate: true });
+    for (const text of [JSON.stringify(response.body), JSON.stringify(events), logLines.join('\n')]) {
+      expect(text).not.toContain('FAKE-another');
+      expect(text).not.toContain(OTHER_SANDBOX_KEY);
+    }
+  });
+
+  test('a typed key that is not from Asaas is refused (422) without a provider call or echo, and an accepted candidate is still not stored', async () => {
+    fakeAsaasRequests.length = 0;
+    const wrong = await context.request({ method: 'POST', path: `${PATH}/test`, token: ownerToken, body: { apiKey: 'sk_live_not-an-asaas-key-123456' } });
+    expect(wrong.status).toBe(422);
+    expect(JSON.stringify(wrong.body)).not.toContain('not-an-asaas-key');
+    expect((await context.request({ method: 'POST', path: `${PATH}/test`, token: ownerToken, body: { apiKey: '' } })).status).toBe(400);
+    expect(fakeAsaasRequests).toHaveLength(0);
+    const accepted = await context.request({ method: 'POST', path: `${PATH}/test`, token: ownerToken, body: { apiKey: PRODUCTION_KEY } });
+    expect(dataOf<Summary>(accepted.body).test).toEqual({ status: 'valid', environment: 'production', isCandidate: true });
+    expect(dataOf<Summary>(accepted.body)).toMatchObject({ environment: 'sandbox' });
+    expect((await context.application.services.paymentConnection.loadProviderConfig(tenantId))?.apiKey).toBe(SANDBOX_KEY);
+  });
+
+  test('a test answered after the key was replaced does not write its result over the new key', async () => {
+    let release: () => void = () => undefined;
+    fakeAsaasGate = new Promise<void>((resolve) => { release = resolve; });
+    const inFlight = context.request({ method: 'POST', path: `${PATH}/test`, token: ownerToken });
+    await Bun.sleep(300);
+    await save({ apiKey: OTHER_SANDBOX_KEY });
+    fakeAsaasGate = undefined;
+    release();
+    const outcome = dataOf<Summary>((await inFlight).body);
+    expect(outcome).toMatchObject({ lastTestedAt: null, lastTestStatus: null });
+    expect((await context.application.services.paymentConnection.loadProviderConfig(tenantId))?.apiKey).toBe(OTHER_SANDBOX_KEY);
+    await save({ apiKey: SANDBOX_KEY });
+  });
+
   test('changing only the webhook token keeps the key and the last test; a new key clears the test and may change the environment', async () => {
     await context.request({ method: 'POST', path: `${PATH}/test`, token: ownerToken });
     const kept = await save({ webhookToken: `${WEBHOOK_TOKEN}-rotated` });
@@ -195,6 +252,25 @@ describe('payment connection (Asaas) per company', () => {
     expect(dataOf<Summary>((await context.request({ method: 'GET', path: PATH, token: ownerToken })).body)).toMatchObject({ isConfigured: true, environment: 'production' });
   });
 
+  test('two first saves at the same time end as one connection, not a primary key error', async () => {
+    const racing = await new TenantsService(database).create(buildExtraTenantParams('corrida-pagamentos'));
+    await context.application.services.staffUsersService.createInitialOwner({ tenantId: racing.id, name: 'Dono corrida', email: 'dono-corrida@teste.local', password: 'senha-forte-123', ip: '127.0.0.1' });
+    const userModule = await createStaffUserModule({ database, environment });
+    const racingToken = (await userModule.useCases.authenticateLocal.execute({ email: 'dono-corrida@teste.local', password: 'senha-forte-123', companyId: racing.id, ipAddress: '127.0.0.1' })).accessToken;
+    const results = await Promise.all([save({ apiKey: SANDBOX_KEY }, racingToken), save({ apiKey: OTHER_SANDBOX_KEY, webhookToken: WEBHOOK_TOKEN }, racingToken)]);
+    expect(results.map((result) => result.status)).toEqual([200, 200]);
+    expect(await database.select().from(companyPaymentConnections).where(eq(companyPaymentConnections.tenantId, racing.id))).toHaveLength(1);
+
+    // The test limiter is per actor: the 11th call inside a minute is refused with Retry-After (the calls on an unconnected company are 409 but still count).
+    const limited = await new TenantsService(database).create(buildExtraTenantParams('limite-pagamentos'));
+    await context.application.services.staffUsersService.createInitialOwner({ tenantId: limited.id, name: 'Dono limite', email: 'dono-limite@teste.local', password: 'senha-forte-123', ip: '127.0.0.1' });
+    const limitedToken = (await userModule.useCases.authenticateLocal.execute({ email: 'dono-limite@teste.local', password: 'senha-forte-123', companyId: limited.id, ipAddress: '127.0.0.1' })).accessToken;
+    for (let call = 1; call <= 10; call += 1) expect((await context.request({ method: 'POST', path: `${PATH}/test`, token: limitedToken })).status).toBe(409);
+    const eleventh = await context.request({ method: 'POST', path: `${PATH}/test`, token: limitedToken });
+    expect(eleventh.status).toBe(429);
+    expect(Number(eleventh.headers.get('retry-after'))).toBeGreaterThan(0);
+  });
+
   test('disconnecting deletes the sealed secrets and turns the company back to off', async () => {
     const removed = await context.request({ method: 'DELETE', path: PATH, token: ownerToken });
     expect(removed.status).toBe(200);
@@ -202,6 +278,5 @@ describe('payment connection (Asaas) per company', () => {
     expect(await database.select().from(companyPaymentConnections).where(eq(companyPaymentConnections.tenantId, tenantId))).toHaveLength(0);
     expect(await context.application.services.paymentConnection.loadProviderConfig(tenantId)).toBeUndefined();
     expect((await context.request({ method: 'DELETE', path: PATH, token: ownerToken })).status).toBe(409);
-    expect((await context.request({ method: 'POST', path: `${PATH}/test`, token: ownerToken })).status).toBe(409);
   });
 });

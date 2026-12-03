@@ -21,3 +21,15 @@ export type SavePaymentConnectionParams = {
   readonly apiKey?: string | undefined;
   readonly webhookToken?: string | undefined;
 };
+
+export type TestPaymentConnectionParams = {
+  readonly tenantId: string;
+  readonly actorId: string;
+  readonly ip: string;
+  // A candidate key to prove without storing it; absent means "test the stored key".
+  readonly apiKey?: string | undefined;
+};
+
+export type PaymentConnectionTestOutcome = PaymentConnectionSummary & {
+  readonly test: { readonly status: PaymentConnectionTestStatus; readonly environment: PaymentEnvironment; readonly isCandidate: boolean };
+};

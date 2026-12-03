@@ -5,9 +5,8 @@ import type { Database } from '@/infra/database/connection';
 import { guestAccounts, guestSessions, reservations } from '@/infra/database/schema';
 import type { GuestPrincipal } from '@/infra/http/http.types';
 import type { GuestPaymentOutcomes } from '@/modules/payments/guestPaymentOutcomes';
-import type { GuestPaymentOutcome } from '@/modules/payments/reservationCharge.constant';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
-import { RESERVATION_STATUS_DESCRIPTION, RESERVATION_STATUS_LABEL, type ReservationRow, type ReservationStatus } from '@/modules/reservations/reservation.types';
+import type { ReservationRow } from '@/modules/reservations/reservation.types';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import { generateOpaqueToken, hashToken } from '@/modules/staff/shared/tokens';
 import { LOCKOUT_SCOPE, LoginLockoutService, type LockoutSubject } from '@/modules/security/loginLockout.service';
@@ -19,6 +18,7 @@ import { isUniqueViolationOf } from '@/shared/text/publicCode';
 import { DEFAULT_SITE_LOCALE, type SiteLocale } from '@/shared/i18n/siteLocales';
 
 import { GuestCredentialsError, GuestIdentityConflictError } from './guests.errors';
+import { toGuestReservationView, type GuestReservationView } from './guestReservationView';
 import { canonicalGuestPhone, hashGuestCpf, hashGuestPerson, isSameDigest, lastCpfDigits } from './guestIdentity';
 
 export const GUEST_EMAIL_UNIQUE_CONSTRAINT = 'guest_accounts_tenant_email_unique';
@@ -41,40 +41,6 @@ export type GuestMe = {
   // Agreed to personalised offers (a separate consent from the privacy one); revocable in the profile.
   readonly offersConsent: boolean;
 };
-
-export type GuestReservationView = {
-  readonly code: string;
-  readonly kind: string;
-  readonly packageId: string | null;
-  readonly packageName: string | null;
-  readonly checkIn: string;
-  readonly checkOut: string | null;
-  readonly guests: number;
-  readonly adults: number;
-  readonly children: number;
-  readonly childrenAges: readonly number[];
-  readonly childrenMonths: readonly (number | null)[];
-  readonly cribsNeeded: number;
-  readonly reservedTime: string | null;
-  readonly status: ReservationStatus;
-  readonly statusLabel: string;
-  readonly statusDescription: string;
-  // Company bookings ask a document (and a mobile phone for adults) of every companion.
-  readonly billingKind: 'person' | 'company';
-  readonly companyTradeName: string | null;
-  // The guest opted in to personalised offers on this booking (the guest area then lists the suggestions the owner allowed).
-  readonly hasOffersConsent: boolean;
-  // Set only for a prepaid hold (chosen payment method, deadline); null on the old path (request, team confirms): the journey diagram follows it.
-  readonly paymentMethod: 'pix' | 'card' | 'boleto' | null;
-  readonly holdExpiresAt: string | null;
-  // The money of a prepaid hold that is waiting or already confirmed: `received`, or `issue` (refunded or contested, none standing); null when nothing was paid. Lets the diagram stay truthful.
-  readonly paymentOutcome: GuestPaymentOutcome | null;
-  readonly createdAt: string;
-};
-
-function guestPaymentMethodOf(method: string | null): 'pix' | 'card' | 'boleto' | null {
-  return method === 'pix' || method === 'card' || method === 'boleto' ? method : null;
-}
 
 export type GuestIdentityParams = { readonly tenantId: string; readonly phone: string; readonly cpf: string; readonly ip?: string | undefined };
 export type EnsureGuestParams = GuestIdentityParams & { readonly name: string; readonly email?: string | null; readonly locale?: SiteLocale | undefined };
@@ -149,14 +115,7 @@ export class GuestsService {
   async listReservations(principal: GuestPrincipal): Promise<GuestReservationView[]> {
     const rows = await this.reservationsService.listForGuest({ tenantId: principal.tenantId, guestAccountId: principal.guestId });
     const outcomes = (await this.paymentOutcomesOf?.(rows)) ?? new Map();
-    return rows.map((row) => {
-      const status = row.status as ReservationStatus;
-      return {
-        code: row.code, kind: row.kind, packageId: row.packageId, packageName: row.packageName, checkIn: row.checkIn, checkOut: row.checkOut,
-        guests: row.guests, adults: row.adults, children: row.children, childrenAges: row.childrenAges, childrenMonths: row.childrenMonths, cribsNeeded: row.cribsNeeded, reservedTime: row.reservedTime, status, statusLabel: RESERVATION_STATUS_LABEL[status], statusDescription: RESERVATION_STATUS_DESCRIPTION[status],
-        billingKind: row.billingKind === 'company' ? 'company' : 'person', companyTradeName: row.billingKind === 'company' ? row.billingTradeName : null, hasOffersConsent: row.offersConsentAt !== null, paymentMethod: guestPaymentMethodOf(row.paymentMethod), holdExpiresAt: row.holdExpiresAt?.toISOString() ?? null, paymentOutcome: outcomes.get(row.id) ?? null, createdAt: row.createdAt.toISOString(),
-      };
-    });
+    return rows.map((row) => toGuestReservationView({ row, paymentOutcome: outcomes.get(row.id) ?? null }));
   }
 
   // Opting in stamps the account and every booking of it that has none; revoking clears all of them (the guest never sees offers again until opting in).

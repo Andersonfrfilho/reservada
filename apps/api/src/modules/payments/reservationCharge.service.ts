@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { JobQueuePort, JobRecord } from '@adatechnology/job-queue-contracts';
+import type { JobQueuePort } from '@adatechnology/job-queue-contracts';
 import { CHARGE_KIND, CHARGE_STATUS, type ChargeKind, type ChargePayer } from '@adatechnology/payment-contracts';
-import { ChargeInvalidStateError, toChargeDto, type ChargeModule, type StoredCharge } from '@adatechnology/payment-module';
+import { ChargeInvalidStateError, toChargeDto, type ChargeModule } from '@adatechnology/payment-module';
 import { and, eq } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
@@ -22,14 +22,14 @@ import { PAYMENT_CONNECTION_TEST_STATUS, PAYMENT_PROVIDER } from './paymentConne
 import type { PaymentConnectionService } from './paymentConnection.service';
 import {
   BOLETO_DUE_DAYS, BRAZILIAN_CURRENCY, CARD_LINK_MAX_INSTALLMENTS, CHARGE_CREATION_GRACE_MS, CHARGE_CREATION_OUTCOME, CHARGE_DESCRIPTION, INLINE_CHARGE_DEADLINE_MS, RESERVATION_CHARGE_PURPOSE,
-  RESERVATION_CHARGE_REFERENCE_PREFIX, RESERVATION_PAYMENT_STATE, type ChargeCreationOutcome, type ReservationChargePurpose, type ReservationPaymentState,
+  RESERVATION_CHARGE_REFERENCE_PREFIX, RESERVATION_PAYMENT_STATE, type ChargeCreationOutcome, type ReservationChargePurpose,
 } from './reservationCharge.constant';
-import type { EnsureChargeParams, GuestChargeView, GuestPaymentView, StaffPaymentView } from './reservationCharge.types';
+import type { EnsureChargeParams, GuestPaymentView, StaffPaymentView } from './reservationCharge.types';
+import { OPEN_JOB_STATUSES, stateOf, toGuestView, type PaymentSnapshot } from './reservationPaymentState';
 
 const logger = createLogger('reservation-charge');
 const MILLISECONDS_PER_DAY = 86_400_000;
 const CHARGE_KIND_OF_METHOD: Readonly<Record<PaymentMethod, ChargeKind>> = { [PAYMENT_METHOD.PIX]: CHARGE_KIND.PIX, [PAYMENT_METHOD.CARD]: CHARGE_KIND.PAYMENT_LINK, [PAYMENT_METHOD.BOLETO]: CHARGE_KIND.BOLETO };
-const OPEN_JOB_STATUSES: ReadonlySet<string> = new Set(['pending', 'running']);
 const CLOSED_RESERVATION_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'refused', 'expired']);
 const OPEN_CHARGE_STATUSES: ReadonlySet<string> = new Set([CHARGE_STATUS.PENDING, CHARGE_STATUS.AUTHORIZED]);
 
@@ -42,8 +42,6 @@ type Dependencies = {
   readonly queue: Pick<JobQueuePort, 'listByReference'>;
   readonly now?: (() => Date) | undefined;
 };
-
-type PaymentSnapshot = { readonly state: ReservationPaymentState; readonly charges: readonly StoredCharge[]; readonly creationJob: JobRecord | undefined };
 
 export const buildChargeReference = (reservationId: string): string => `${RESERVATION_CHARGE_REFERENCE_PREFIX}${reservationId}`;
 // One charge per reservation and purpose, whatever the retries: the key is what makes a repeated call return the same charge. (The provider joins it to the reference: at most 100 characters.)
@@ -181,35 +179,4 @@ export class ReservationChargeService {
 
 function payerOf(params: { readonly row: ReservationRow; readonly document: string | undefined }): ChargePayer {
   return { name: params.row.guestName, email: params.row.guestEmail ?? undefined, document: params.document };
-}
-
-function isReversedCharge(charge: StoredCharge): boolean {
-  return charge.status === CHARGE_STATUS.REFUNDED || charge.status === CHARGE_STATUS.CHARGEBACK;
-}
-
-function stateOf(params: { readonly row: ReservationRow; readonly charges: readonly StoredCharge[]; readonly creationJob: JobRecord | undefined }): ReservationPaymentState {
-  const { row, charges, creationJob } = params;
-  if (charges.some((charge) => charge.status === CHARGE_STATUS.APPROVED)) return row.status === HOLD_STATUS.PAYMENT_CONFIRMING ? RESERVATION_PAYMENT_STATE.CLEARING : RESERVATION_PAYMENT_STATE.PAID;
-  if (row.status === HOLD_STATUS.PAYMENT_CONFIRMING && charges.some(isReversedCharge)) return RESERVATION_PAYMENT_STATE.REFUNDED;
-  if (row.status !== HOLD_STATUS.AWAITING_PAYMENT) return RESERVATION_PAYMENT_STATE.NONE;
-  if (charges.some((charge) => charge.status === CHARGE_STATUS.PENDING)) return RESERVATION_PAYMENT_STATE.READY;
-  if (creationJob && OPEN_JOB_STATUSES.has(creationJob.status)) return RESERVATION_PAYMENT_STATE.CHARGE_PENDING;
-  if (creationJob?.status === 'failed') return RESERVATION_PAYMENT_STATE.CHARGE_FAILED;
-  return RESERVATION_PAYMENT_STATE.NONE;
-}
-
-function toGuestView(snapshot: PaymentSnapshot): GuestPaymentView {
-  const payable = snapshot.charges.filter((charge) => charge.status === CHARGE_STATUS.PENDING || charge.status === CHARGE_STATUS.APPROVED);
-  return { state: snapshot.state, charges: payable.map(toGuestChargeView) };
-}
-
-function toGuestChargeView(charge: StoredCharge): GuestChargeView {
-  const isPaid = charge.status === CHARGE_STATUS.APPROVED;
-  return {
-    purpose: charge.purpose, kind: charge.kind as GuestChargeView['kind'], status: charge.status, amountCents: charge.amountCents, currency: charge.currency, dueAt: charge.dueAt?.toISOString() ?? null,
-    // A paid charge has nothing left to pay: its codes are not handed out again.
-    pix: !isPaid && charge.pix ? { copyPaste: charge.pix.copyPaste, qrCodeBase64: charge.pix.qrCodeBase64 } : null,
-    paymentUrl: isPaid ? null : charge.paymentUrl,
-    boleto: !isPaid && charge.boleto ? { url: charge.boleto.url, identificationField: charge.boleto.identificationField } : null,
-  };
 }

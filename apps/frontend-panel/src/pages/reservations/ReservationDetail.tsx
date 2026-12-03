@@ -76,7 +76,7 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
 
   async function handleHold(): Promise<void> {
     const quoteWarning = isQuoteRequest ? ' O valor negociado vale no lugar do cálculo do pacote: a capacidade, o dia de entrada e o mínimo de noites deste pedido não são conferidos. Datas fechadas e folgas da empresa continuam valendo.' : '';
-    const isConfirmed = await confirm({ title: 'Gerar pré-reserva paga?', message: `As datas ficam bloqueadas para outros pedidos até o prazo de pagamento da empresa. Passado o prazo sem pagamento, voltam a ficar livres.${quoteWarning}`, confirmLabel: 'Gerar pré-reserva' });
+    const isConfirmed = await confirm({ title: 'Gerar pré-reserva paga?', message: `As datas ficam bloqueadas para outros pedidos até o prazo de pagamento da empresa. Passado o prazo sem pagamento, voltam a ficar livres.${quoteWarning}`, confirmLabel: 'Gerar pré-reserva', isDestructive: false });
     if (!isConfirmed) return;
     setIsBusy(true);
     try {
@@ -110,7 +110,8 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
               </span>) : 'Sem conta no site'}</dd></div>
             {reservation.kind === 'restaurant' ? null : <div><dt>Pacote</dt><dd>{reservation.packageName ?? 'Sem pacote definido'}</dd></div>}
             {reservation.priceOptionLabel ? <div><dt>Opção</dt><dd>{reservation.priceOptionLabel}</dd></div> : null}
-            {reservation.estimatedPriceCents !== null ? <div><dt>Estimativa</dt><dd>{formatCents(reservation.estimatedPriceCents)} <small className="muted">a equipe confirma o valor</small></dd></div> : null}
+            {reservation.hold !== null ? <div><dt>Valor da pré-reserva</dt><dd>{formatCents(reservation.hold.totalCents)}</dd></div> : null}
+            {reservation.hold === null && reservation.estimatedPriceCents !== null ? <div><dt>Estimativa</dt><dd>{formatCents(reservation.estimatedPriceCents)} <small className="muted">a equipe confirma o valor</small></dd></div> : null}
             {reservation.couponCode !== null ? <div><dt>Cupom</dt><dd><code className="template-key">{reservation.couponCode}</code> <Chip tone="green">{reservation.couponDiscountPercent}% de desconto</Chip>{reservation.discountedPriceCents !== null ? <> · com desconto {formatCents(reservation.discountedPriceCents)}</> : null} <small className="muted">a equipe confirma o valor</small></dd></div> : null}
             {reservation.hold === null ? null : <div className="is-wide"><dt>Pré-reserva paga</dt><dd>{describeHoldDiscounts(reservation.hold)}Sinal {formatCents(reservation.hold.depositCents)} de {formatCents(reservation.hold.totalCents)} · {PAYMENT_METHOD_LABEL[reservation.hold.paymentMethod]}{reservation.status === 'awaiting_payment' && reservation.hold.expiresAt !== null ? <> · datas reservadas até {formatDateTime(reservation.hold.expiresAt)}</> : null}</dd></div>}
             <div><dt>{DATE_LABEL[reservation.kind].start}</dt><dd>{formatIsoDate(reservation.checkIn)}</dd></div>

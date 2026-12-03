@@ -41,7 +41,7 @@ export function ReservationJourney({ status, isPrepaid, paymentMethod, paymentIs
       <ol className="journey-steps">
         {journey.steps.map((step, index) => (
           <li key={step.id} className={`journey-step is-${step.state}`} aria-current={index + 1 === journey.currentPosition ? 'step' : undefined}>
-            <Tooltip text={hintOf(step, paymentMethod)} isWide isFocusable isEnd={index > 0 && index === journey.steps.length - 1}>
+            <Tooltip text={hintOf(step, paymentMethod)} isWide isFocusable>
               <span className="journey-marker">{markerOf(step, index + 1)}</span>
               <span className="journey-label">{JOURNEY_STEP_LABEL[step.id]}<span className="visually-hidden">, {JOURNEY_STATE_LABEL[step.state]}</span></span>
             </Tooltip>

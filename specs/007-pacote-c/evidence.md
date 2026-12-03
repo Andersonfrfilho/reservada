@@ -367,3 +367,29 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
 - **5**: `AddonFields.isPrepaidQuote` obrigatório; `QuoteRequestDialog` e `GuestCompanionsDialog` passam `false`.
 - **6**: o ternário `SITE ? INVALID_COUPON_MESSAGE` em `quoteStay.service.ts` **não é morto**: `PlaceHoldService.quoteIfHoldable` cota no canal `site` COM `person`, então o ramo é alcançado no caminho de pré-reserva paga; mantido. `api-contract.md` (cotação, `willHold`, sem contato; cupom genérico no site) e `CLAUDE.md` atualizados.
 - Gates: `bun run typecheck` na raiz limpo; site `bun test` 189 pass; painel 18 pass; api (um arquivo por vez) quotes 25, offers 49, siteBookings 9, placeHold 19, campaigns 25, todos 0 fail.
+
+## Rodada 11: achados da revisão de telas r3 (N1b, N2, O5 e textos)
+
+- **N1b + N2 (contraste do desabilitado, site)**: `base.css` (fonte única): `--disabled-fg` 55% -> 66% e `--disabled-bg` 12% -> 10% da `--ink` sobre `--surface`. Afeta `.range-tab:disabled`, `.page-button`, `.filter-pill`, botão do som ambiente, `.quick-pick`, `.day:disabled` e o dígito de `button.day.is-held` sobre as listras (as listras usam `--disabled-bg`; pior caso = `--disabled-fg` sobre `--disabled-bg`). `--disabled-line` e `--disabled-solid-fg` não mudaram.
+  Calculado por script (`color-mix` resolvido na mão sobre ink/surface reais; claro = padrão do produto `#12302f`/`#ffffff`; escuro = as 4 paletas noturnas do pacote de demonstração):
+
+  | Tema | Antes (55/12) fg/bg | Depois (66/10) fg/bg | Depois: fg/surface | Tinta habilitada/surface (referência) | bg/surface |
+  |---|---|---|---|---|---|
+  | claro | 2,76 | **3,96** | 4,78 | 14,10 | 1,21 |
+  | escuro navy | 3,61 | **5,05** | 6,63 | 13,53 | 1,31 |
+  | escuro verde | 3,54 | **4,93** | 6,50 | 13,11 | 1,32 |
+  | escuro quente | 3,58 | **4,99** | 6,55 | 13,31 | 1,31 |
+  | escuro ardósia | 3,51 | **4,87** | 6,46 | 12,94 | 1,33 |
+
+  Mínimo 3,96 >= 3. Desabilitado segue distinto do habilitado (texto 4,8 a 6,6 contra 13 a 14 do habilitado; fundo cinza visível 1,2 a 1,3 sobre a superfície; `.day:disabled` mantém o risco). Dia reservado segue distinto do indisponível (listras e contorno, sem risco) e do disponível. O revisor deve re-medir no navegador (claro e escuro, 4 larguras).
+- **CSS morto**: `.method-option` (9 linhas em `booking-checkout.css`) removido; sem marcação em nenhum arquivo do site nem importação do SDK (grep em `apps` e `packages`).
+- **Texto de/por**: `priceFirmWithDiscountPerPerson` agora é "de X por Y" (pt-BR, es), "was X, now Y" (en) e "原价 X，现价 Y" (zh-CN, já lia como de/por). Fora do escopo e deixado: `offerLine` e `estimateWithDiscount` do es ainda dizem "de ... a ...".
+- **Sucesso sem o desconto**: `isDiscountMissingFromHold` (`holdCopy.ts`): a tela mostrou total com desconto (`quote.totalCents < listPriceCents`) e o `hold.totalCents` voltou acima dele, ou seja, o contato já tinha usado a oferta. A `PreReservationSuccess` mostra a linha neutra `reservation.preReservation.discountNotApplied` (4 idiomas), sem dizer o motivo. Teste em `holdCopy.test.ts` (verdadeiro, falso com desconto mantido, falso sem desconto/sem hold/`on_request`).
+- **Sem preço na tela**: `CouponField` recebe `isPriceShown`; sem cotação precificada (Quarto Duplo, pedido de orçamento) usa `campaign.coupon.launchAutomaticByTeam` ("a equipe considera o desconto no valor que confirmar"), 4 idiomas; com preço mantém "já está aplicado". Opção honesta escolhida: não afirma valor aplicado. Sem teste de componente (o site não tem harness de DOM); a regra é uma escolha de chave por booleano, derivado de `quote?.status === 'priced'`.
+- **O5 (500 na conta duplicada)**: `guests.service.ts` `linkAccount`: violação única sem conta no telefone = colisão do e-mail (`guest_accounts_tenant_email_unique`); agora lança `GuestIdentityConflictError` (o mesmo 409 e corpo do conflito telefone/CPF), em vez de 500. Teste novo em `guestPhoneCpf.test.ts` (falha sem a correção com 500, passa com ela; compara status e corpo com o conflito de telefone). `docs/SECURITY.md` estendido para o e-mail.
+- Gates: `bun run typecheck` na raiz limpo; site `bun test` 192 pass; painel 18 pass; api (um arquivo por vez) guestAccountMail 11, guestAccountSelfService 22, guestAudience 4, guestPhoneCpf 14, guestSiteRequestWhatsApp 9, siteBookings 9, offers 49, todos 0 fail.
+
+### Telas alteradas (rodada 11) para o revisor re-medir
+
+- Site, todos os controles desabilitados e o calendário (claro e escuro): contraste >= 3:1 do texto.
+- Site, diálogo de pré-reserva em pacote sem estimativa: texto do cupom automático; e tela de sucesso para contato que já usou a oferta (linha de desconto não aplicado).

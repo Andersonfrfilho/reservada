@@ -75,20 +75,30 @@ export async function clearCompanyMedia(params: { readonly context: TestContext;
   await Promise.all(['logo', 'mark', 'light', 'favicon', 'assistantAvatar', 'assistantFigure'].map((slot) => context.request({ method: 'DELETE', path: `/v1/settings/brand/${slot}`, token })));
 }
 
+const TEST_SCHEMAS = ['public', 'meta_whatsapp', '"user"', 'catalog', 'notification', 'content', 'customer', 'coupons', 'recipes', 'link_hub', 'exchange_rates', 'drizzle'] as const;
+const DEADLOCK_CODE = '40P01';
+const DROP_ATTEMPTS = 5;
+
+function isDeadlock(error: unknown): boolean {
+  const cause = error instanceof Error ? (error.cause ?? error) : error;
+  return typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === DEADLOCK_CODE;
+}
+
+// Work left running by the previous suite can still hold locks; Postgres then picks the drop as the deadlock victim.
+async function dropTestSchemas(attempt = 1): Promise<void> {
+  try {
+    // sql.raw over the fixed schema list above, never user input.
+    await database.execute(sql.raw(`DROP SCHEMA IF EXISTS ${TEST_SCHEMAS.join(', ')} CASCADE`));
+  } catch (error) {
+    if (!isDeadlock(error) || attempt >= DROP_ATTEMPTS) throw error;
+    await Bun.sleep(200 * attempt);
+    await dropTestSchemas(attempt + 1);
+  }
+}
+
 export async function resetDatabase(options: { readonly keepPackTableSlots?: boolean } = {}): Promise<void> {
   if (!environment.DATABASE_URL.includes('_test')) throw new Error('refusing to reset a non-test database');
-  await database.execute(sql`DROP SCHEMA IF EXISTS public CASCADE`);
-  await database.execute(sql`DROP SCHEMA IF EXISTS meta_whatsapp CASCADE`);
-  await database.execute(sql`DROP SCHEMA IF EXISTS "user" CASCADE`);
-  await database.execute(sql`DROP SCHEMA IF EXISTS catalog CASCADE`);
-  await database.execute(sql`DROP SCHEMA IF EXISTS notification CASCADE`);
-  await database.execute(sql`DROP SCHEMA IF EXISTS content CASCADE`);
-  await database.execute(sql`DROP SCHEMA IF EXISTS customer CASCADE`);
-  await database.execute(sql`DROP SCHEMA IF EXISTS coupons CASCADE`);
-  await database.execute(sql`DROP SCHEMA IF EXISTS recipes CASCADE`);
-  await database.execute(sql`DROP SCHEMA IF EXISTS link_hub CASCADE`);
-  await database.execute(sql`DROP SCHEMA IF EXISTS exchange_rates CASCADE`);
-  await database.execute(sql`DROP SCHEMA IF EXISTS drizzle CASCADE`);
+  await dropTestSchemas();
   await database.execute(sql`CREATE SCHEMA public`);
   await runMigrations();
   await seedExampleTenant({ database, environment });

@@ -2,8 +2,12 @@
 import { OfferUnavailableError, type CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import { OFFER_ORDER_KIND } from '@/modules/campaigns/campaign.constant';
 import { PriceChangedMeanwhileError } from '@/shared/errors/AppError';
+import { describeError } from '@/shared/errors/describeError';
+import { createLogger } from '@/shared/logging/logger';
 
 import type { ReservationHoldTerms } from './reservation.types';
+
+const logger = createLogger('reservation-offers');
 
 export type AppliedOffer = { readonly campaignId: string; readonly name: string; readonly discountCents: number };
 
@@ -22,13 +26,22 @@ export async function redeemQuotedOffer(params: {
     });
     const discountCents = params.priceCents - (discountedPriceCents ?? params.priceCents);
     if (discountCents !== offer.discountCents) {
-      await params.campaigns.releaseBooking({ tenantId: params.tenantId, reservationId: params.reservationId, hasOffer: true });
+      await releaseQuietly({ campaigns: params.campaigns, tenantId: params.tenantId, reservationId: params.reservationId });
       throw new PriceChangedMeanwhileError();
     }
     return { campaignId: offer.campaignId, name: offer.name, discountCents };
   } catch (error) {
     if (error instanceof OfferUnavailableError) throw new PriceChangedMeanwhileError();
     throw error;
+  }
+}
+
+// Cleanup before the 409: a failed release is logged (no personal data), never hides the price change the guest must see.
+async function releaseQuietly(params: { readonly campaigns: Pick<CampaignSiteService, 'releaseBooking'>; readonly tenantId: string; readonly reservationId: string }): Promise<void> {
+  try {
+    await params.campaigns.releaseBooking({ tenantId: params.tenantId, reservationId: params.reservationId, hasOffer: true });
+  } catch (error) {
+    logger.error('offer use not released after a price change', { reservationId: params.reservationId, error: describeError(error) });
   }
 }
 

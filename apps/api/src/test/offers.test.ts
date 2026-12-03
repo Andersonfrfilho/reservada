@@ -11,6 +11,7 @@ import { toModuleWindow } from '@/modules/campaigns/campaignWindow';
 import { decideDiscounts, DISCOUNT_WINNER, type OfferMatch } from '@/modules/campaigns/offerDecision';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
+import { redeemQuotedOffer } from '@/modules/reservations/reservationOffers';
 import { createExpireHoldHandler } from '@/modules/reservations/holdExpiry.service';
 import type { PlaceHoldParams } from '@/modules/reservations/placeHold.service';
 
@@ -179,6 +180,18 @@ describe('decideDiscounts (pure)', () => {
     const capped = decideDiscounts({ listPriceCents: 200_000, offer: offer({ stacksWithCoupon: true, discountCents: 150_000 }), couponDiscountCents: 90_000 });
     expect(capped.totalCents).toBe(0);
     expect(capped.offerDiscountCents + capped.couponDiscountCents).toBe(200_000);
+  });
+});
+
+describe('redeemQuotedOffer cleanup', () => {
+  test('a failing release does not hide the price change: still PRICE_CHANGED_MEANWHILE', async () => {
+    const campaigns = {
+      redeemForBooking: async () => ({ discountedPriceCents: 150_000 }),
+      releaseBooking: async () => { throw new Error('boom'); },
+    };
+    await expect(redeemQuotedOffer({
+      campaigns: campaigns as never, tenantId: 'tenant', offer: { campaignId: 'campaign', name: 'Oferta', discountCents: 40_000 }, reservationId: 'reservation', packageId: null, priceCents: 200_000, customerRef: 'ref',
+    })).rejects.toMatchObject({ code: 'PRICE_CHANGED_MEANWHILE' });
   });
 });
 
@@ -387,8 +400,8 @@ describe('prepaid off: the quote shows exactly what the request stores', () => {
     await saveCampaign({ ...OFFER_20, name: 'Global', code: 'GLOBAL15', percent: 15 });
     await saveCampaign({ ...OFFER_20, name: 'Do pacote', code: 'PACOTE25', percent: 25, productIds: [packageId] });
     const result = await legacyRequest({ phone: '5500996000010' });
-    expect(result.quoteTotal).toBe(await storedTotal(result.id));
-    expect(result.quoteTotal).toBeLessThan(LIST_CENTS);
+    expect(result.quoteTotal).toBe(170_000);
+    expect(await storedTotal(result.id)).toBe(170_000);
   });
 
   test('a person who already used a discount: no offer in the quote, none stored', async () => {
@@ -542,6 +555,17 @@ describe('prepaid on: one use per person, frozen holds, releases, races', () => 
     await expect(update({ guests: 3, adults: 3 })).rejects.toMatchObject({ code: 'FROZEN_PRICE_EDIT_REFUSED' });
     await update({ notes: 'só uma observação' });
     expect(await rowOf(id)).toMatchObject({ notes: 'só uma observação', discountedPriceCents: 160_000 });
+  });
+
+  test("editing a frozen hold to change a child's age is refused (the age sets the price profile)", async () => {
+    await saveCampaign(OFFER_20);
+    const base = holdParams();
+    const params = { ...base, input: { ...base.input, guests: 3, adults: 2, children: 1, childrenAges: [5] } };
+    const id = await placeHold(params);
+    const update = (input: Record<string, unknown>) => context.application.services.reservationsService.update({ ...ACTOR, tenantId, reservationId: id, input: { ...params.input, ...input } });
+    await expect(update({ childrenAges: [12] })).rejects.toMatchObject({ code: 'FROZEN_PRICE_EDIT_REFUSED', status: 400 });
+    await update({ notes: 'mesma criança' });
+    expect(await rowOf(id)).toMatchObject({ childrenAges: [5], notes: 'mesma criança' });
   });
 
   test('quote request with prepaid off keeps the old storage: no snapshot, no automatic offer', async () => {

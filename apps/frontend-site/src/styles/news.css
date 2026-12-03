@@ -147,3 +147,6 @@
 @media (max-width: 900px) {
   .showcase .news-masthead--overlay .news-hero::after { background: linear-gradient(to top, rgba(8, 40, 40, 0.92) 0%, rgba(8, 40, 40, 0.78) 50%, rgba(8, 40, 40, 0.58) 100%); }
 }
+
+/* Share bar right under the post header, before the text. */
+.showcase .news-share--top { margin: 18px auto 8px; padding: 0; border-top: none; }

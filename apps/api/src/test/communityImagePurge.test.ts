@@ -4,6 +4,7 @@ import { eq, sql } from 'drizzle-orm';
 
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
+import { getObjectStorage } from '@/infra/storage/createObjectStorage';
 import { guestAccounts, productImages, reservations, tenants } from '@/infra/database/schema';
 import { ProductImagesStore, PRODUCT_IMAGE_PATH } from '@/modules/catalog/productImages';
 import { GuestCommunityAuthor } from '@/modules/content/communityAuthor.adapter';
@@ -152,6 +153,28 @@ describe('guest photo purge', () => {
     expect(await service.purgeUnreferencedImages({ companyId: '00000000-0000-4000-8000-000000000000', accountId: other.accountId })).toBe(0);
     expect(await isStored(othersPhoto)).toBe(true);
     expect(await service.purgeUnreferencedImages({ companyId: tenantId, accountId: other.accountId })).toBe(1);
+  });
+
+  async function objectKeyOf(photo: Photo): Promise<string> {
+    const [row] = await database.select({ objectKey: productImages.objectKey }).from(productImages).where(eq(productImages.id, photo.key));
+    return row?.objectKey ?? '';
+  }
+
+  test('the purge also deletes the bucket object of the removed photo', async () => {
+    const guest = await newGuest();
+    const photo = await oldPhoto(guest);
+    const objectKey = await objectKeyOf(photo);
+    expect(await getObjectStorage().get(objectKey)).toBeDefined();
+    expect(await new CommunityImagePurgeService(database).purgeUnreferencedImages({ companyId: tenantId, accountId: guest.accountId })).toBe(1);
+    expect(await getObjectStorage().get(objectKey)).toBeUndefined();
+  });
+
+  test('a failed object delete does not fail the purge', async () => {
+    const guest = await newGuest();
+    await oldPhoto(guest);
+    const failing = { ...getObjectStorage(), delete: async () => { throw new Error('bucket down'); } } as never;
+    const service = new CommunityImagePurgeService(database, () => new Date(), failing);
+    expect(await service.purgeUnreferencedImages({ companyId: tenantId, accountId: guest.accountId })).toBe(1);
   });
 });
 

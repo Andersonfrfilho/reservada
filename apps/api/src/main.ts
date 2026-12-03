@@ -5,6 +5,7 @@ import { environment, resolveAppEnvironment } from '@/config/environment';
 import { closeDatabase, database, sqlClient } from '@/infra/database/connection';
 import { createPostgresEventRelay } from '@/infra/realtime/postgresEventRelay';
 import { runMigrations } from '@/infra/database/migrate';
+import { ContentError, type PublicPost } from '@adatechnology/content-contracts';
 import { startContentScheduler } from '@adatechnology/content-module';
 import { TRUSTED_PROXY_HEADER, resolveClientIp } from '@adatechnology/module-http';
 import type { LegalDocument } from '@/modules/legal/legalPageDocument';
@@ -89,10 +90,19 @@ async function loadSiteBootstrap(locale: SiteLocale): Promise<SiteBootstrap | un
     return undefined;
   });
 }
-const serveFrontendContext = createFrontendContextHandler({ loadSiteBootstrap, loadThemeStyles, loadLegalDocument, loadTenantFavicon: () => faviconCache.get() });
+async function loadSitePost(reference: string): Promise<PublicPost | undefined> {
+  const tenant = await tenantsService.findBySlugOrUndefined(environment.DEFAULT_TENANT_SLUG);
+  if (!tenant) return undefined;
+  // Draft, archived, scheduled and unknown posts all answer "not found": the page keeps the generic head.
+  return application.content.useCases.getPublishedPostBySlug.execute({ companyId: tenant.id, slug: reference }).catch((error: unknown) => {
+    if (!(error instanceof ContentError)) logger.warn('site post lookup failed', { error: error instanceof Error ? error.message : 'unknown' });
+    return undefined;
+  });
+}
+const serveFrontendContext = createFrontendContextHandler({ loadSiteBootstrap, loadThemeStyles, loadLegalDocument, loadSitePost, loadTenantFavicon: () => faviconCache.get() });
 const isServingFrontends = environment.SERVE_FRONTENDS === 'true';
 const isEnvironmentMarked = isMarkedEnvironment(resolveAppEnvironment(environment));
-const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, publicBaseUrl: environment.PUBLIC_BASE_URL, loadLegalDocument, loadThemeStyles, loadSiteBootstrap, siteBasePath: environment.SITE_BASE_PATH, loadTenantFavicon: () => faviconCache.get(), isEnvironmentMarked });
+const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, publicBaseUrl: environment.PUBLIC_BASE_URL, loadLegalDocument, loadThemeStyles, loadSiteBootstrap, loadSitePost, siteBasePath: environment.SITE_BASE_PATH, loadTenantFavicon: () => faviconCache.get(), isEnvironmentMarked });
 
 async function handleHttp(request: Request, ip: string): Promise<Response> {
   const contextResponse = await serveFrontendContext(request);

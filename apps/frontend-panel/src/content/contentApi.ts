@@ -52,7 +52,7 @@ export const contentAdminApi: ContentAdminApi = {
   unpublishPost: async (id) => readData(await send({ url: `${POSTS_URL}/${id}/unpublish`, init: jsonInit({ method: 'POST' }) })),
   archivePost: (id) => announceModeration((async () => { await send({ url: `${POSTS_URL}/${id}`, init: jsonInit({ method: 'DELETE' }) }); })()),
   listTags: async () => readData(await send({ url: `${POSTS_URL}/tags` })),
-  countPosts: async () => readData(await send({ url: `${POSTS_URL}/counts` })),
+  countPosts: async (params) => readData(await send({ url: `${POSTS_URL}/counts${toQuery({ origin: params?.origin })}` })),
   saveAsTemplate: async (id, input) => readData(await send({ url: `${POSTS_URL}/${id}/save-as-template`, init: jsonInit({ method: 'POST', body: input ?? {} }) })),
   createFromTemplate: async (id, input) => readData(await send({ url: `${POSTS_URL}/${id}/from-template`, init: jsonInit({ method: 'POST', body: input ?? {} }) })),
   republishPost: async (id, input) => readData(await send({ url: `${POSTS_URL}/${id}/republish`, init: jsonInit({ method: 'POST', body: input ?? {} }) })),

@@ -94,4 +94,16 @@ describe('checkCommunityEligibility', () => {
     expect(await checkCommunityEligibility(async () => json(403, {}))).toBe(false);
     expect(await checkCommunityEligibility(async () => json(401, {}))).toBe(false);
   });
+
+  test('the expected 403 of an ineligible guest is not reported as an app error', async () => {
+    const originalError = console.error;
+    const reported: unknown[][] = [];
+    console.error = (...args: unknown[]) => { reported.push(args); };
+    try {
+      await checkCommunityEligibility(async () => json(403, {}));
+    } finally {
+      console.error = originalError;
+    }
+    expect(reported).toEqual([]);
+  });
 });

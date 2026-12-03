@@ -5,6 +5,8 @@ import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
+import type { PublicPost } from '@adatechnology/content-contracts';
+
 import type { SiteBootstrap } from '@/infra/http/siteBootstrap';
 import { createStaticHandler } from '@/infra/http/staticFiles';
 
@@ -74,5 +76,56 @@ describe('site bootstrap at the first byte', () => {
     const panel = (await (await serve('/painel/', bootstrapOf()))?.text()) ?? '';
     expect(panel).not.toContain('site-bootstrap');
     expect(panel).toContain('<title>Reservada</title>');
+  });
+});
+
+describe('news post page head for link-preview crawlers', () => {
+  const COVER = '/v1/public/product-images/cover-1';
+  const post = {
+    shortId: 'k3x9ab', slug: 'fim-de-semana', title: 'Fim de semana <ótimo>', excerpt: 'Foi um fim de semana de descanso.', body: 'Corpo do post.',
+    coverImageUrl: `https://pousada.example${COVER}`, publishedAt: '2026-11-30T12:00:00.000Z', seoTitle: null, seoDescription: null,
+  } as unknown as PublicPost;
+  const CRAWLER_AGENT = 'WhatsApp/2.23.20.0 A';
+
+  // The per-page head reads the place labels and the other sections the plain fixture leaves out.
+  const withPlaceLabels = (bootstrap: SiteBootstrap): SiteBootstrap => ({
+    ...bootstrap, site: { ...bootstrap.site, cityLabel: '', regionLabel: '', about: { isEnabled: false, title: '', summary: '', body: '' }, news: { hasPosts: true }, restaurant: { title: '', summary: '' } },
+  } as unknown as SiteBootstrap);
+
+  function serveAs(params: { readonly path: string; readonly isEnvironmentMarked?: boolean; readonly post?: PublicPost }): Promise<Response | undefined> {
+    const handler = createStaticHandler({
+      repositoryRoot, publicBaseUrl: 'https://pousada.example', isEnvironmentMarked: params.isEnvironmentMarked ?? false,
+      loadSiteBootstrap: async () => withPlaceLabels(bootstrapOf()), loadSitePost: async () => params.post,
+    });
+    return handler(new Request(`http://localhost${params.path}`, { headers: { 'user-agent': CRAWLER_AGENT } }));
+  }
+
+  test('carries the post title, excerpt, cover, canonical url, article type and publication time', async () => {
+    const html = (await (await serveAs({ path: '/novidades/k3x9ab-fim-de-semana', post }))?.text()) ?? '';
+    expect(html).toContain('<title>Fim de semana &lt;ótimo&gt; — Pousada Exemplo</title>');
+    expect(html).toContain('<meta property="og:title" content="Fim de semana &lt;ótimo&gt; — Pousada Exemplo" />');
+    expect(html).toContain('<meta property="og:description" content="Foi um fim de semana de descanso." />');
+    expect(html).toContain(`<meta property="og:image" content="https://pousada.example${COVER}" />`);
+    expect(html).toContain('<meta property="og:url" content="https://pousada.example/novidades/k3x9ab-fim-de-semana" />');
+    expect(html).toContain('<link rel="canonical" href="https://pousada.example/novidades/k3x9ab-fim-de-semana"');
+    expect(html).toContain('<meta property="og:type" content="article" />');
+    expect(html).toContain('<meta property="article:published_time" content="2026-11-30T12:00:00.000Z" />');
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
+  });
+
+  test('an unknown or unpublished post keeps the generic head', async () => {
+    const html = (await (await serveAs({ path: '/novidades/zzzzzz-nada' }))?.text()) ?? '';
+    expect(html).toContain('<meta property="og:type" content="website" />');
+    expect(html).not.toContain('article:published_time');
+  });
+
+  test('outside production the post page is still noindex', async () => {
+    const html = (await (await serveAs({ path: '/novidades/k3x9ab-fim-de-semana', post, isEnvironmentMarked: true }))?.text()) ?? '';
+    expect(html).toContain('<meta name="robots" content="noindex, nofollow" />');
+  });
+
+  test('a production post page is not marked noindex', async () => {
+    const html = (await (await serveAs({ path: '/novidades/k3x9ab-fim-de-semana', post }))?.text()) ?? '';
+    expect(html).not.toContain('noindex');
   });
 });

@@ -308,3 +308,9 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
 
 1. **Painel → Reservas → detalhe da reserva, confirmação "Gerar pré-reserva paga?"** (só em pedido de orçamento): o texto agora diz que capacidade, dia de entrada e mínimo de noites não são conferidos e que datas fechadas e folgas da empresa continuam valendo (mensagem mais longa no modal).
 2. **Site → Minha conta → cartão da reserva, troca de data bloqueada** (reserva com preço fixado): nova linha `blockedPriceFixed` em pt-BR, en, es e zh-CN.
+
+## Rodada 6: override da equipe sem ajuste de duração/temporada; cache negativo de modelos (2026-12-02)
+
+- **MED** `stayRules.ts` (`resolveStayPeriod` aceita `isTeamOverride`), `reservationPackageRules.ts`, `quoteStay.types.ts`: com o override da equipe o período **não** é ajustado por duração fixa nem por temporada; datas fechadas e folgas de saída são validadas nas datas exatamente como digitadas/gravadas (o que a pré-reserva bloqueia). Substitui a parte "ajuste de temporada/duração fixa continuam valendo" da rodada 5. Caminho normal (sem override) inalterado. Testes em `offers.test.ts`: pacote de 2 diárias fixas, pedido de 5 noites, data fechada na noite 4 recusa (pedido segue pendente); sem a data fechada converte e grava 5 noites; cotação normal ainda ajusta para 2 noites. O teste da recusa falha sem a correção.
+- **LOW** `approvedTemplates.ts`: falha na consulta de modelos da Meta fica em cache negativo por 60 s (sem nova consulta a cada envio/retry); sucesso limpa a marca. Teste novo `approvedTemplates.test.ts` com `fetch` simulado.
+- Gates (um arquivo por vez): offers 45, placeHold 19, quotes 23, reservationReschedule 18, holdExpiry 25, stayRules 10, approvedTemplates 1; `bun run typecheck` na raiz limpo.

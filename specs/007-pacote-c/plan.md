@@ -22,15 +22,25 @@ SDK: `payment-contracts` já tem `ChargeProviderPort` (cobrança avulsa, Pix, li
 
 ### D1 — Estados da reserva
 `pending` (pedido para a equipe: evento, sob consulta) · **`awaiting_payment`** (pré-reserva com `hold_expires_at`) ·
-`confirmed` · **`expired`** · `refused` · `cancelled`. O progresso financeiro não vira estado da reserva: sai da soma
+**`payment_confirming`** (pagamento aprovado, aguardando compensação; D1-a) · `confirmed` · **`expired`** · `refused` · `cancelled`. O progresso financeiro não vira estado da reserva: sai da soma
 das cobranças (`paid_cents`, `balance_due_cents` derivados), para não multiplicar estados.
 
 - `reservations_no_overlap` e o trigger de `reservation_resource_claims` passam a contar
-  `status IN ('awaiting_payment', 'confirmed')`. Migration nova recria constraint e trigger; rollback escrito.
+  `status IN ('awaiting_payment', 'payment_confirming', 'confirmed')` (o terceiro entrou na migration 0054, D1-a). Migration nova recria constraint e trigger; rollback escrito.
 - **Prazo vencido nunca segura a data:** a transação que cria uma pré-reserva primeiro marca `expired` as
   pré-reservas vencidas que colidem com as mesmas unidades; o job de expiração (D3) é quem avisa a pessoa.
 - Pagamento que chega depois de `expired`: unidade livre → volta para `confirmed`; ocupada → alerta à equipe com
   estorno sugerido (nunca automático).
+- **D1-a (2026-12-03, decisão do Anderson): aprovado não é compensado.** Novo estado **`payment_confirming`** ("Em confirmação"):
+  `awaiting_payment` → `payment_confirming` quando o Asaas manda `PAYMENT_CONFIRMED` (verificado); → `confirmed` só quando chega
+  `PAYMENT_RECEIVED`/`RECEIVED_IN_CASH` verificado (do Pix, direto de `awaiting_payment`). Bloqueia as datas como os outros dois
+  (constraint de exclusão e trigger de claims contam os três; migration `0054`, VARCHAR + check, sem ENUM), não expira (o `expire_hold`
+  é cancelado ao entrar e o job só expira `awaiting_payment`) e não é varrido pela expiração preguiçosa. Fora de ordem e repetido são
+  seguros (RECEIVED antes de CONFIRMED confirma; CONFIRMED depois de confirmada não muda nada). Pagamento tardio (D1) vale igual:
+  datas livres → volta como `payment_confirming`; ocupadas → continua `expired` + alerta, sem estorno automático. Estorno/contestação
+  enquanto `payment_confirming`: a reserva não é cancelada sozinha (mesma regra da confirmada), a equipe recebe alerta específico e decide.
+  A cobrança no módulo continua `approved` (o módulo funde os dois avisos); o produto acompanha a compensação pelo tipo do aviso guardado.
+  Detalhes: `docs/pagamentos-asaas-webhook.md`.
 - `channel` ganha `ota` e a reserva ganha `external_source`/`external_reference` (único por tenant) para os portais.
 
 ### D2 — Pagamento: Asaas no SDK, cobrança da reserva no produto

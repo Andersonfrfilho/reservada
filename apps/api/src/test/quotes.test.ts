@@ -270,6 +270,22 @@ describe('boleto hold, prepaid switch, OpenAPI and bounded calendar cache', () =
     expect((await bookingRules({ isPrepaidBookingEnabled: true })).status).toBe(200);
   });
 
+  test('a priced event package never holds: willHold is false and holdOrRequest makes a request, even typed as lodging', async () => {
+    const eventId = (await new PackagesService(createReservadaCatalogModule(database)).create({
+      tenantId, input: { category: 'event', name: 'Festa cotada', priceCents: null, priceNote: '', includes: '', capacity: '', notes: '', position: 0, isPaused: false },
+    })).id;
+    await configurePackage(eventId, { mode: 'weekday', weekdayPrices: [{ weekdays: [0, 1, 2, 3, 4, 5, 6], priceCents: 300_000 }] });
+    const eventQuote = await quoted({ packageId: eventId, checkIn: '2030-08-10', checkOut: null });
+    expect(eventQuote).toMatchObject({ status: 'priced', willHold: false });
+    const base = { packageId: eventId, guestName: 'Hóspede Fictício', guestPhone: '5500996100002', guestEmail: null, checkIn: '2030-08-10', checkOut: null, guests: 10, adults: 10, children: 0, childrenAges: [], notes: '' };
+    const asEvent = await context.application.services.placeHold.holdOrRequest({ tenantId, channel: 'site', ip: '127.0.0.1', input: { ...base, kind: 'event' } });
+    expect(asEvent.isHold).toBe(false);
+    const asLodging = await context.application.services.placeHold.holdOrRequest({
+      tenantId, channel: 'site', ip: '127.0.0.1', input: { ...base, kind: 'lodging', guestPhone: '5500996100003', checkIn: '2030-08-12', checkOut: '2030-08-14' },
+    });
+    expect(asLodging.isHold).toBe(false);
+  });
+
   test('the OpenAPI document describes the answer of the quote route', async () => {
     const document = (await context.request({ method: 'GET', path: '/v1/openapi.json' })).body as { paths: Record<string, Record<string, { responses: Record<string, unknown> }>> };
     expect(Object.keys(document.paths['/v1/public/{slug}/quotes']?.['post']?.responses ?? {})).toContain('200');

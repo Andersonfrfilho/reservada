@@ -28,3 +28,20 @@ Banco dos testes desta árvore: `reservada_test_pacote_c` (o `reservada_test` é
 - Resposta sugerida ao hóspede (`suggestReply`): sem texto próprio para pré-reserva/expirada ainda; usa `pending`/`cancelled` (T1.7 traz os textos).
 - Listas de "reserva ativa" (painel, guest, bot "minha reserva", dashboard, troca de telefone) passam a incluir `awaiting_payment`.
   Não mudei fluxos de criação nem as regras de troca de data/acompanhantes do hóspede (T1.6).
+
+## T1.8 — Agenda do painel (grade unidades × dias)
+
+- API: `GET /v1/reservations/timeline?from&to` (`reservations:manage`; `from` inclusivo, `to` exclusivo, 1 a 100 dias). Lê as ocupações de dias que o banco
+  já mantém (`reservation_resource_claims`: pré-reserva `awaiting_payment` e `confirmed`), então a grade mostra exatamente o que bloqueia um pedido novo.
+  Linhas: cada unidade (`bookable_resources`) + cada pacote sem unidade ligada; bloqueios = `blocked_dates` `closed` espalhados nas linhas dos pacotes
+  (sem pacote = todas); feriados nacionais por `occasionOf`. Teste `reservationTimeline.test.ts` (2): linhas, pré-reserva, portal (`ota`), confirmada, bloqueio, feriado, recorte, 400/401.
+- Painel: rota `/agenda` (menu Operação > Agenda), `@adatechnology/resource-timeline-ui` 0.1.0 (exato) com o tema mapeado em `styles/agenda.css` (variáveis `--rtl-*` e
+  `rtl-status--hold|confirmed|portal|blocked`). Mapeamento reserva → faixa em `pages/agenda/timelineMapping.ts` (teste: status, contagem regressiva, dica, bloqueio, ordem; 5 testes).
+  Clicar na faixa abre o detalhe da reserva; atualiza em tempo real no evento `reservation`.
+- Dados de demonstração removíveis: `make agenda-demo TENANT=<slug> [CLEAR=1] [DATABASE_URL=<url>]` (`demoData/agendaFixture.ts`; telefones `5500900004xxx`, bloqueio "Demo agenda: …").
+- E2E (Playwright, `scripts/e2e/agendaChecks.mjs`): 48 verificações em 1366, 1150, 768 e 375 px, 0 falhas em duas execuções seguidas: grade (>= 640 px) ou lista por dia (celular), legenda
+  com as 4 situações, contagem regressiva ("expira em HH:MM:SS" / "N d HH:MM:SS"), as 4 situações na tela, feriado, dica no foco, detalhe ao clicar/tocar, sem erro no console.
+- Medidas (todas as larguras): rolagem horizontal da página 0 px; botões da barra sem sobreposição com folga de 4 px; faixas do mesmo período sem sobreposição;
+  375 px: alvos de toque >= 44 px (botões da barra e cartões), um cartão por item, campos empilhados.
+- Lacunas do SDK (para um PR geral depois): (1) o texto "expira em 1 d 01:59:58" passa do fim da faixa curta; (2) o rótulo da unidade trunca com "…" sem `title`;
+  (3) não há `onItemClick` separado para bloqueio (o host ignora o clique pelo id).

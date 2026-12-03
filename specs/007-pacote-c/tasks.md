@@ -33,7 +33,7 @@ Task de tela fecha também com o `feature-review.md` (1366 e 375, controles da c
   pré-reserva. Aceite: testes por canal; limite de pré-reservas ativas por contato.
 - [ ] T1.7 Expiração: job `expire_hold` marca `expired`, avisa por WhatsApp/e-mail (idempotente). Aceite: vencida
   não bloqueia novo pedido mesmo com o worker parado; aviso não sai 2×.
-- [ ] T1.8 Painel: grade unidades × dias (mês/semana) com pré-reserva (com contagem regressiva), confirmada, portal,
+- [x] T1.8 Painel: grade unidades × dias (mês/semana) com pré-reserva (com contagem regressiva), confirmada, portal,
   bloqueio e feriado; celular em lista por dia. Aceite: e2e em 1366 e 375.
 
 ## Fase 2 — Asaas no SDK (M2)

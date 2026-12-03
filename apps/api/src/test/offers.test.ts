@@ -534,6 +534,23 @@ describe('prepaid on: one use per person, frozen holds, releases, races', () => 
     };
     const convert = (reservationId: string, totalCents?: number) => context.application.services.placeHold.convertToHold({ ...ACTOR, tenantId, reservationId, ...(totalCents === undefined ? {} : { totalCents }) });
 
+    type Calendar = { blockedDates: { id: string; label: string }[] };
+    const BLOCKED_DATES_PATH = '/v1/stay-rules/blocked-dates';
+    async function withBlockedDate(rule: Record<string, unknown>, action: () => Promise<void>): Promise<void> {
+      const readCalendar = async () => dataOf<Calendar>((await context.request({ method: 'GET', path: '/v1/stay-rules', token: ownerToken })).body);
+      for (const stale of (await readCalendar()).blockedDates.filter((entry) => entry.label === rule['label'])) {
+        await context.request({ method: 'DELETE', path: `${BLOCKED_DATES_PATH}/${stale.id}`, token: ownerToken });
+      }
+      const created = await context.request({ method: 'POST', path: BLOCKED_DATES_PATH, token: ownerToken, body: rule });
+      expect(created.status).toBe(201);
+      const id = dataOf<Calendar>(created.body).blockedDates.find((entry) => entry.label === rule['label'])?.id;
+      try {
+        await action();
+      } finally {
+        await context.request({ method: 'DELETE', path: `${BLOCKED_DATES_PATH}/${id}`, token: ownerToken });
+      }
+    }
+
     test('the price is required: without it nothing changes', async () => {
       const { request } = await strictRequest();
       await expect(convert(request.id)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
@@ -557,6 +574,30 @@ describe('prepaid on: one use per person, frozen holds, releases, races', () => 
       expect(metadata).toMatchObject({ from: 'pending', to: 'awaiting_payment', hold: { totalCents: 150_000 } });
       expect(metadata.changes).toContainEqual({ field: 'requestType', from: 'quote', to: 'reservation' });
       expect(metadata.changes).toContainEqual({ field: 'estimatedPriceCents', from: null, to: 150_000 });
+    });
+
+    test('the override skips only capacity, start weekday and minimum nights: a closed date of the company calendar still refuses, and the request stays pending', async () => {
+      const { params, request } = await strictRequest();
+      const closure = { label: 'Manutenção', startsOn: params.input.checkIn, endsOn: params.input.checkOut ?? params.input.checkIn, mode: 'closed' };
+      await withBlockedDate(closure, async () => {
+        await expect(convert(request.id, 150_000)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+        expect(await rowOf(request.id)).toMatchObject({ status: 'pending', requestType: 'quote', paymentTotalCents: null });
+      });
+      expect((await convert(request.id, 150_000)).status).toBe('awaiting_payment');
+    });
+
+    test('a minimum of nights in a special rule does not stop the negotiated conversion', async () => {
+      const { params, request } = await strictRequest();
+      const special = { label: 'Pacote longo', startsOn: params.input.checkIn, endsOn: params.input.checkIn, mode: 'special', rule: { startWeekdays: [0, 1, 2, 3, 4, 5, 6], endWeekday: null, nights: null, minNights: 5 } };
+      await withBlockedDate(special, async () => {
+        expect((await convert(request.id, 150_000)).status).toBe('awaiting_payment');
+      });
+    });
+
+    test('hold route: no token answers 401 and it demands the reservations permission (every staff role holds it, so no role can be refused with 403)', async () => {
+      expect((await context.request({ method: 'POST', path: `/v1/reservations/${ACTOR.actorId}/hold`, body: { totalCents: 1 } })).status).toBe(401);
+      const route = context.application.router.routes.find((candidate) => candidate.method === 'POST' && candidate.path === '/v1/reservations/:id/hold');
+      expect(route?.permission).toBe('reservations:manage');
     });
 
     test('the converted hold blocks the dates: the same dates again are refused by the database, and a lodging quote without check-out is refused', async () => {

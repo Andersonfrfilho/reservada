@@ -51,6 +51,8 @@ function resolveOption(params: { readonly pricing: PackagePricing; readonly inpu
 // A quote request asks for a price, not for held dates: the dates stay as typed and no rule refuses it.
 export async function preparePackageBooking(params: {
   readonly executor: DatabaseExecutor; readonly tenantId: string; readonly input: ReservationInput; readonly isQuote?: boolean;
+  // The team converts a quote with a negotiated total: capacity, start weekday and minimum nights are skipped, the company calendar (closed dates, days off) still applies.
+  readonly isTeamOverride?: boolean | undefined;
   // Absent (a reschedule never reads the price), no night is a holiday; create, update and the quote always pass it.
   readonly holidayCalendars?: Pick<HolidayCalendarProvider, 'calendarForRange'> | undefined;
   // The caller keeps the price it already stores (an old stay longer than the pricing cap): the rules still apply, no estimate is computed.
@@ -66,14 +68,15 @@ export async function preparePackageBooking(params: {
   const details = readPackageDetails(row.attributes?.['details']);
   const capacity = row.attributes?.['capacity'];
   const capacityLimit = typeof capacity === 'string' || typeof capacity === 'number' ? parseGuestLimit(String(capacity)) : undefined;
+  const isTeamOverride = params.isTeamOverride === true;
   const limit = maximumGuestsOf({ rules: details.booking, capacityLimit, pricing: details.pricing });
-  if (limit !== undefined && input.guests > limit) throw new ValidationError(`O pacote ${row.name} comporta até ${limit} pessoas`, { field: 'guests' });
+  if (!isTeamOverride && limit !== undefined && input.guests > limit) throw new ValidationError(`O pacote ${row.name} comporta até ${limit} pessoas`, { field: 'guests' });
   const violation = findBookingViolation({ rules: { ...details.booking, startWeekdays: [] }, kind: input.kind, checkIn: input.checkIn, guests: input.guests, packageName: row.name });
-  if (violation) throw new ValidationError(violation, { field: 'guests' });
+  if (violation && !isTeamOverride) throw new ValidationError(violation, { field: 'guests' });
   // Days and length come from the company calendar over the package (season, staff day off, blocked dates: `stayRules.ts`).
   const calendar = await loadStayCalendar({ executor: params.executor, tenantId: params.tenantId });
   const target = { packageId: row.id, packageName: row.name, kind: input.kind, details };
-  const resolution = resolveStayRules({ target, date: input.checkIn, calendar });
+  const resolution = resolveStayRules({ target, date: input.checkIn, calendar, isTeamOverride });
   const period = resolveStayPeriod({ target, calendar, checkIn: input.checkIn, checkOut: input.checkOut, resolution });
   if (period.violation) throw new ValidationError(period.violation, { field: 'checkIn' });
   const dates = { checkIn: period.checkIn, checkOut: period.checkOut };

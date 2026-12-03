@@ -75,7 +75,7 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
   }
 
   async function handleHold(): Promise<void> {
-    const quoteWarning = isQuoteRequest ? ' O valor negociado vale no lugar do cálculo do pacote: a capacidade e o mínimo de noites deste pedido não são conferidos.' : '';
+    const quoteWarning = isQuoteRequest ? ' O valor negociado vale no lugar do cálculo do pacote: a capacidade, o dia de entrada e o mínimo de noites deste pedido não são conferidos. Datas fechadas e folgas da empresa continuam valendo.' : '';
     const isConfirmed = await confirm({ title: 'Gerar pré-reserva paga?', message: `As datas ficam bloqueadas para outros pedidos até o prazo de pagamento da empresa. Passado o prazo sem pagamento, voltam a ficar livres.${quoteWarning}`, confirmLabel: 'Gerar pré-reserva' });
     if (!isConfirmed) return;
     setIsBusy(true);

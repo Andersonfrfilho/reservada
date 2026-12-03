@@ -24,7 +24,7 @@ export type QuoteStayParams = {
   // Staff only: a total already settled (the estimate stored on a request, or the value the team set for a package sold on request).
   // It replaces the package price and skips the coupon (its discount is already in the figure).
   readonly fixedTotalCents?: number | undefined;
-  // Staff only, with `fixedTotalCents`: the team overrides the package rules (capacity, start day, minimum nights) on purpose; the dates stay as typed.
+  // Staff only, with `fixedTotalCents`: the team overrides only capacity, start weekday and minimum nights on purpose; closed dates and days off still refuse.
   readonly isTeamOverride?: boolean | undefined;
 };
 

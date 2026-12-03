@@ -320,6 +320,44 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     expect(fakeAsaas.countOf('POST', '/payments')).toBe(1);
   });
 
+  test('the provider already holds the payment (the answer was lost): ensureCharge finds it by reference, makes no new payment and stores one local row', async () => {
+    const first = await holdOf(await siteHold({ method: 'pix' }));
+    const sent = String(fakeAsaas.lastBodyOf('/payments')?.['externalReference']);
+    expect(sent).toContain(first.reservationId);
+    fakeAsaas.setMode('down');
+    const second = await holdOf(await siteHold({ method: 'pix' }));
+    fakeAsaas.setMode('ok');
+    expect(await chargesOf(second.reservationId)).toHaveLength(0);
+    fakeAsaas.seedPayment(sent.split(first.reservationId).join(second.reservationId), (second.body.hold?.depositCents ?? 0) / 100);
+    fakeAsaas.clear();
+    expect(await context.application.services.reservationCharges.ensureCharge({ tenantId, reservationId: second.reservationId })).toBe('created');
+    expect(fakeAsaas.countOf('POST', '/payments')).toBe(0);
+    expect(await chargesOf(second.reservationId)).toHaveLength(1);
+    expect(await context.application.services.reservationCharges.ensureCharge({ tenantId, reservationId: second.reservationId })).toBe('existing');
+    expect(await chargesOf(second.reservationId)).toHaveLength(1);
+  });
+
+  test('a provider message that echoes the guest CPF and e-mail reaches neither a log line nor the job nor the team view', async () => {
+    const cpf = buildValidCpf(900);
+    const mail = 'hospede.exposto@example.invalid';
+    const lines: string[] = [];
+    setLogSink((line) => lines.push(line));
+    fakeAsaas.setRejectDescription(`CPF ${cpf} invalido para ${mail}`);
+    fakeAsaas.setMode('rejects');
+    const { reservationId } = await holdOf(await siteHold({ method: 'pix' }));
+    const failed = await runChargeJob(reservationId);
+    fakeAsaas.setMode('ok');
+    fakeAsaas.setRejectDescription('dados do cliente invalidos');
+    setLogSink(undefined);
+    const staff = await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: ownerToken });
+    for (const echoed of [cpf, cpf.replace(/\D/g, ''), mail]) {
+      expect(lines.join('\n')).not.toContain(echoed);
+      expect(failed.lastError ?? '').not.toContain(echoed);
+      expect(JSON.stringify(staff.body)).not.toContain(echoed);
+    }
+    expect(lines.join('\n')).toContain('charge left to the retry job');
+  });
+
   test('a declined card keeps the pre-reservation: the hold, its deadline and its timer stay; the failed charge is no longer offered', async () => {
     const { reservationId } = await holdOf(await siteHold({ method: 'card' }));
     expect((await runChargeJob(reservationId)).status).toBe('done');

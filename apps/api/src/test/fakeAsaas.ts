@@ -20,6 +20,7 @@ export function startFakeAsaas() {
   let customerCounter = 0;
   let mode: FakeAsaasMode = 'ok';
   let writeDelayMs = 0;
+  let rejectDescription = 'dados do cliente invalidos';
 
   const server = Bun.serve({
     port: 0,
@@ -31,7 +32,7 @@ export function startFakeAsaas() {
       if (mode === 'down') return Response.json({ errors: [{ code: 'unavailable', description: 'indisponivel' }] }, { status: 503 });
       if (url.pathname.endsWith('/refunds')) return new Response(null, { status: 404, headers: JSON_HEADERS });
       if (request.method === 'GET') return answerRead({ pathname: url.pathname, query });
-      if (mode === 'rejects') return Response.json({ errors: [{ code: 'invalid_object', description: 'dados do cliente invalidos' }] }, { status: 400 });
+      if (mode === 'rejects') return Response.json({ errors: [{ code: 'invalid_object', description: rejectDescription }] }, { status: 400 });
       if (writeDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, writeDelayMs));
       return answerWrite({ pathname: url.pathname, body: body ?? {} });
     },
@@ -75,6 +76,9 @@ export function startFakeAsaas() {
   return {
     fetch, requests,
     setMode: (next: FakeAsaasMode) => { mode = next; },
+    setRejectDescription: (description: string) => { rejectDescription = description; },
+    // A payment the provider already holds (a call whose answer was lost): the reference is what the lookup finds it by.
+    seedPayment: (externalReference: string, value: number) => { const id = `pay_seeded_${payments.size + 1}`; payments.set(id, { id, status: 'PENDING', value, billingType: 'PIX', externalReference, dueDate: '2099-01-01', invoiceUrl: `https://sandbox.asaas.test/i/${id}`, bankSlipUrl: `https://sandbox.asaas.test/b/${id}.pdf` }); },
     setWriteDelay: (milliseconds: number) => { writeDelayMs = milliseconds; },
     clear: () => { requests.length = 0; },
     countOf: (method: string, path: string) => requests.filter((request) => request.method === method && request.path === path).length,

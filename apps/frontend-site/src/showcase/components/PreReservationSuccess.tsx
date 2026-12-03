@@ -6,6 +6,7 @@ import { formatCurrencyCents, formatDateValue } from '../../i18n/formatters';
 import { t } from '../../i18n/messages';
 import type { GuestPayment, ReservationHold } from '../../api/types';
 import { Icon } from './Icon';
+import { PaymentStepBoundary } from './PaymentStepBoundary';
 import { WhatsAppAlt } from './WhatsAppAlt';
 
 type PreReservationSuccessProps = { readonly code: string; readonly title: string | undefined; readonly hold?: ReservationHold | undefined; readonly payment?: GuestPayment | undefined; readonly isDiscountMissing?: boolean; readonly onClose: () => void };
@@ -34,7 +35,7 @@ export function PreReservationSuccess({ code, title, hold, payment, isDiscountMi
         </span>
       </p>
       {isDiscountMissing && <p className="portal-note"><Icon name="message" /><span>{t('reservation.preReservation.discountNotApplied')}</span></p>}
-      {payment !== undefined && <Suspense fallback={null}><PaymentStep payment={payment} method={hold?.paymentMethod} onClose={onClose} /></Suspense>}
+      {payment !== undefined && <PaymentStepBoundary onClose={onClose}><Suspense fallback={null}><PaymentStep payment={payment} method={hold?.paymentMethod} onClose={onClose} /></Suspense></PaymentStepBoundary>}
       <div className="checkout-actions">
         <Link className="btn btn-primary" to="/conta" onClick={onClose}><Icon name="user" /><span>{t('reservation.common.trackInAccount')}</span></Link>
         <button type="button" className="btn btn-ghost" onClick={onClose}><Icon name="check" /><span>{t('reservation.common.done')}</span></button>

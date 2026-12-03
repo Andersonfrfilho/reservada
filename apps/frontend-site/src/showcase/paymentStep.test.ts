@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
 import type { GuestCharge, GuestPayment } from '../api/types';
+import { PaymentStepBoundary } from './components/PaymentStepBoundary';
 import { PAYER_MESSAGE_KEYS, payerLocaleOf, paymentStepOf } from './paymentStep';
 
 const PIX_CHARGE: GuestCharge = {
@@ -30,6 +31,15 @@ describe('payment step after the hold', () => {
     for (const state of ['charge_pending', 'charge_failed'] as const) expect(paymentStepOf({ state, charges: [] }, 'boleto')).toEqual({ kind: 'boletoLater' });
     expect(paymentStepOf({ state: 'ready', charges: [PIX_CHARGE] }, 'boleto')).toEqual({ kind: 'pay', charge: PIX_CHARGE });
     expect(paymentStepOf({ state: 'charge_pending', charges: [] }, 'pix')).toEqual({ kind: 'creating' });
+  });
+
+  test('a failure inside the payment step is caught by the boundary instead of blanking the success content', () => {
+    expect(PaymentStepBoundary.getDerivedStateFromError()).toEqual({ hasFailed: true });
+    const boundary = new PaymentStepBoundary({ children: null, onClose: () => undefined });
+    expect(boundary.state).toEqual({ hasFailed: false });
+    expect(boundary.render()).toBeNull();
+    boundary.state = PaymentStepBoundary.getDerivedStateFromError();
+    expect(boundary.render()).not.toBeNull();
   });
 
   test('the payments component gets pt-BR or English formatting; the other languages bring their own words', () => {

@@ -13,6 +13,8 @@ export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
 // Statuses the panel may set by hand: a hold needs its deadline (placed by the booking flow) and an expiry is the job's.
 export const STAFF_SETTABLE_STATUSES = ['pending', 'confirmed', 'refused', 'cancelled'] as const satisfies readonly ReservationStatus[];
 export const DATE_HOLDING_STATUSES = ['awaiting_payment', 'payment_confirming', 'confirmed'] as const satisfies readonly ReservationStatus[];
+// A paid stay that is on: confirmed, or approved and waiting for the money to clear (D1-a). Everything the guest or the team does with "a confirmed stay" (reminders, summary, directions, companions, reschedule, orders) takes both.
+export const LIVE_RESERVATION_STATUSES = ['payment_confirming', 'confirmed'] as const satisfies readonly ReservationStatus[];
 export const RESERVATION_CHANNELS = ['whatsapp', 'site', 'panel', 'ota'] as const;
 export type ReservationChannel = (typeof RESERVATION_CHANNELS)[number];
 export type ReservationKind = 'lodging' | 'event' | 'restaurant';

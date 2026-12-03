@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, asc, eq, ne } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
 import { reservations, tenants } from '@/infra/database/schema';
@@ -7,6 +7,7 @@ import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 import { addDaysToIso, describeIsoDate, readLocalClock } from '@/shared/time/dates';
 
+import { LIVE_RESERVATION_STATUSES } from '@/modules/reservations/reservation.types';
 import { listAddonsByReservation } from '@/modules/reservations/reservationAddons.queries';
 import { isDemoPhoneNumber } from './demoRecipients';
 import { DAILY_SUMMARY_HOUR, MAIL_TEMPLATE_KEY, REMINDER_DAYS_BEFORE, REVIEW_DAYS_AFTER_CHECKOUT } from './mail.constant';
@@ -76,7 +77,7 @@ export class MailJobs {
 
   private async sendReminders(params: { readonly tenantId: string; readonly today: string }): Promise<void> {
     const rows = await this.database.select().from(reservations).where(and(
-      eq(reservations.tenantId, params.tenantId), eq(reservations.status, 'confirmed'), eq(reservations.checkIn, addDaysToIso({ isoDate: params.today, days: REMINDER_DAYS_BEFORE })),
+      eq(reservations.tenantId, params.tenantId), inArray(reservations.status, [...LIVE_RESERVATION_STATUSES]), eq(reservations.checkIn, addDaysToIso({ isoDate: params.today, days: REMINDER_DAYS_BEFORE })),
     ));
     await Promise.allSettled(rows.map((row) => this.mail.sendGuestReservationMail({ tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_REMINDER, dedupeSuffix: 'reminder', buttons: 'location' })));
   }
@@ -84,14 +85,14 @@ export class MailJobs {
   private async sendReviewRequests(params: { readonly tenantId: string; readonly today: string; readonly hasReviewLink: boolean }): Promise<void> {
     if (!params.hasReviewLink) return;
     const rows = await this.database.select().from(reservations).where(and(
-      eq(reservations.tenantId, params.tenantId), eq(reservations.status, 'confirmed'), eq(reservations.kind, 'lodging'),
+      eq(reservations.tenantId, params.tenantId), inArray(reservations.status, [...LIVE_RESERVATION_STATUSES]), eq(reservations.kind, 'lodging'),
       eq(reservations.checkOut, addDaysToIso({ isoDate: params.today, days: -REVIEW_DAYS_AFTER_CHECKOUT })),
     ));
     await Promise.allSettled(rows.map((row) => this.mail.sendGuestReservationMail({ tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_REVIEW_REQUEST, dedupeSuffix: 'review', buttons: 'review' })));
   }
 
   private async sendDailySummary(params: { readonly tenantId: string; readonly today: string }): Promise<void> {
-    const confirmed = and(eq(reservations.tenantId, params.tenantId), eq(reservations.status, 'confirmed'), ne(reservations.requestType, 'quote'));
+    const confirmed = and(eq(reservations.tenantId, params.tenantId), inArray(reservations.status, [...LIVE_RESERVATION_STATUSES]), ne(reservations.requestType, 'quote'));
     const arrivals = (await this.database.select().from(reservations).where(and(confirmed, eq(reservations.checkIn, params.today))).orderBy(asc(reservations.code))).filter(isReal);
     const departures = (await this.database.select().from(reservations).where(and(confirmed, eq(reservations.kind, 'lodging'), eq(reservations.checkOut, params.today))).orderBy(asc(reservations.code))).filter(isReal);
     if (arrivals.length === 0 && departures.length === 0) return;

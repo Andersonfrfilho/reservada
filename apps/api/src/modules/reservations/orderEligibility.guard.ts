@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, desc, eq, gte, isNotNull, lte, or, isNull } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, lte, or, isNull } from 'drizzle-orm';
 
 import type { DatabaseExecutor } from '@/infra/database/connection';
 import { reservations } from '@/infra/database/schema';
 import { evaluateOrderEligibility, NO_ORDER_RESTRICTION, type OrderEligibility } from '@/shared/booking/orderEligibility';
 import { BirthDateRequiredError, MinimumAgeNotMetError, StayingGuestsOnlyError } from '@/shared/errors/AppError';
+
+import { LIVE_RESERVATION_STATUSES } from './reservation.types';
 
 export type OrderEligibilityParams = {
   readonly executor: DatabaseExecutor;
@@ -37,7 +39,7 @@ async function hasActiveStay(params: OrderEligibilityParams): Promise<boolean> {
   const owner = params.contactId ? eq(reservations.contactId, params.contactId) : params.reservationId ? eq(reservations.id, params.reservationId) : undefined;
   if (!owner) return false;
   const [stay] = await params.executor.select({ id: reservations.id }).from(reservations).where(and(
-    eq(reservations.tenantId, params.tenantId), owner, eq(reservations.kind, 'lodging'), eq(reservations.status, 'confirmed'),
+    eq(reservations.tenantId, params.tenantId), owner, eq(reservations.kind, 'lodging'), inArray(reservations.status, [...LIVE_RESERVATION_STATUSES]),
     lte(reservations.checkIn, params.onDate), or(isNull(reservations.checkOut), gte(reservations.checkOut, params.onDate)),
   )).limit(1);
   return stay !== undefined;

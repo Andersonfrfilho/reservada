@@ -14,11 +14,11 @@ import { toCompanionView, type CompanionInput, type CompanionRow, type Companion
 import { CompanionsLimitExceededError, CompanionsLockedError } from './reservationCompanions.errors';
 import { dedupeCompanionHistory, MAXIMUM_COMPANION_HISTORY, type CompanionHistoryEntry } from '@/shared/booking/companionHistory';
 import { listCompanionHistoryRows, listCompanionRows, listCompanionViews } from './reservationCompanions.queries';
-import { toWelcomeView, type ReservationRow, type ReservationStatus, type WelcomeView } from './reservation.types';
+import { toWelcomeView, LIVE_RESERVATION_STATUSES, type ReservationRow, type ReservationStatus, type WelcomeView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
 
 type CompanionActor = { readonly kind: (typeof AUDIT_ACTOR)[keyof typeof AUDIT_ACTOR]; readonly id: string | undefined; readonly ip: string | undefined };
-const GUEST_EDITABLE_STATUSES: readonly ReservationStatus[] = ['pending', 'confirmed'];
+const GUEST_EDITABLE_STATUSES: readonly ReservationStatus[] = ['pending', ...LIVE_RESERVATION_STATUSES];
 
 // What is stored, without ids and timestamps: two saves of the same list compare equal.
 function fingerprint(companions: readonly (PreparedCompanion | CompanionRow)[]): string {

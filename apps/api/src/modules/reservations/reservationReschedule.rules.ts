@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { addDaysToIso } from '@/shared/time/dates';
 
-import type { ReservationRow } from './reservation.types';
+import { LIVE_RESERVATION_STATUSES, type ReservationRow } from './reservation.types';
 
 export const GUEST_RESCHEDULE_KINDS: readonly string[] = ['lodging', 'restaurant'];
-const GUEST_RESCHEDULE_STATUSES: readonly string[] = ['pending', 'confirmed'];
+const GUEST_RESCHEDULE_STATUSES: readonly string[] = ['pending', ...LIVE_RESERVATION_STATUSES];
 
 export type RescheduleBlockReason = 'status' | 'price_fixed' | 'kind' | 'limit' | 'too_late';
 

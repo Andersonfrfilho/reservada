@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { LIVE_RESERVATION_STATUSES } from '@/modules/reservations/reservation.types';
 import type { SiteLocale } from '@/shared/i18n/siteLocales';
 import { describeIsoDate } from '@/shared/time/dates';
 
@@ -86,7 +87,7 @@ export const RESERVATION_TEMPLATES: readonly ReservationTemplate[] = [
     label: 'Lembrete da chegada',
     languageCode: 'pt_BR',
     body: 'Oi, {{1}}! Sua estadia começa em {{2}} 🌿 Se precisar de algo antes da chegada, é só responder esta mensagem.',
-    parametersOf: (subject) => (subject.checkOut && subject.status === 'confirmed' ? [firstName(subject.guestName), describeIsoDate(subject.checkIn)] : undefined),
+    parametersOf: (subject) => (subject.checkOut && LIVE_RESERVATION_STATUSES.some((status) => status === subject.status) ? [firstName(subject.guestName), describeIsoDate(subject.checkIn)] : undefined),
   },
 ];
 

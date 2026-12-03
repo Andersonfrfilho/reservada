@@ -41,6 +41,15 @@ das cobranças (`paid_cents`, `balance_due_cents` derivados), para não multipli
   enquanto `payment_confirming`: a reserva não é cancelada sozinha (mesma regra da confirmada), a equipe recebe alerta específico e decide.
   A cobrança no módulo continua `approved` (o módulo funde os dois avisos); o produto acompanha a compensação pelo tipo do aviso guardado.
   Detalhes: `docs/pagamentos-asaas-webhook.md`.
+  **Operação (2026-12-03, alinhado com o dono): `payment_confirming` é pago e vivo, vale como `confirmed` para a operação.** Uma constante só,
+  `LIVE_RESERVATION_STATUSES` (`reservation.types.ts`), serve a lembrete e pedido de avaliação por e-mail, resumo diário de chegadas e saídas,
+  valor estimado do painel, elegibilidade de pedido (hóspede hospedado), plantão do robô, "minha reserva" no WhatsApp (direções, acompanhantes),
+  acompanhantes e remarcação pelo hóspede, busca/ficha de clientes, pedido de estadia no site e fichas técnicas. Ficam de fora, de propósito:
+  o e-mail e o template WhatsApp "reserva confirmada" (dizem "confirmada"; o hóspede de `payment_confirming` recebe o e-mail próprio de
+  "pagamento aprovado, aguardando compensação"), a transição `confirmed` em si, a resposta sugerida do painel (`REPLY_STATUS`) e os dados demo.
+  O PAYMENT_RECEIVED fora de ordem confirma de `awaiting_payment`/`payment_confirming`/`expired`; o gancho do CONFIRMED que chega depois de um
+  RECEIVED verificado da mesma cobrança confirma em vez de estacionar. Dinheiro compensado numa reserva encerrada (cancelada, recusada, pedido)
+  avisa a equipe ("avaliar estorno"), nunca "já confirmada".
 - `channel` ganha `ota` e a reserva ganha `external_source`/`external_reference` (único por tenant) para os portais.
 
 ### D2 — Pagamento: Asaas no SDK, cobrança da reserva no produto

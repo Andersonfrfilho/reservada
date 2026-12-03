@@ -20,7 +20,7 @@ setDefaultTimeout(30_000);
 const HOUR_MILLISECONDS = 3_600_000;
 const KINDS = Object.values(RESERVATION_JOB_KIND);
 // A closed reservation keeps only `cancel_charge`: it is born with the closing and takes the charge off the provider.
-const STATUSES_AFTER_CLOSING = KINDS.map((kind) => (kind === RESERVATION_JOB_KIND.CANCEL_CHARGE ? 'pending' : 'cancelled'));
+const STATUSES_AFTER_CLOSING = KINDS.map((kind) => (kind === RESERVATION_JOB_KIND.CANCEL_CHARGE ? 'pending' : 'cancelled')).sort();
 
 let context: TestContext;
 let ownerToken = '';
@@ -61,7 +61,8 @@ async function scheduleAllKinds(reservationId: string): Promise<void> {
 
 async function jobStatuses(reservationId: string): Promise<string[]> {
   const jobs = await context.application.reservationJobs.queue.listByReference({ type: 'reservation', id: reservationId });
-  return jobs.map((job) => job.status);
+  // The queue lists a reference's jobs in no fixed order: sorted, the comparison checks the statuses, not the order they came back in.
+  return jobs.map((job) => job.status).sort();
 }
 
 describe('reservation timers on the SDK job queue (Postgres)', () => {

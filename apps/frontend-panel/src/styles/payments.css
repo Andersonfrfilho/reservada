@@ -1,0 +1,20 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Payment module screens on the panel palette (the SDK has no colour of its own). */
+.reservada-payments {
+  --apy-surface: #fff;
+  --apy-text: var(--ink);
+  --apy-muted: var(--ink-soft);
+  --apy-border: var(--line);
+  --apy-accent: var(--teal-dark);
+  --apy-on-accent: #fff;
+  --apy-danger: var(--red);
+  --apy-success: var(--green);
+  --apy-warning: var(--amber-ink);
+  --apy-refunded: var(--teal-dark);
+  --apy-chargeback: var(--red);
+  --apy-font-body: inherit;
+  --apy-font-title: inherit;
+  --apy-radius-base: 12px;
+}
+.payment-connection-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.payment-connection-actions { display: flex; justify-content: flex-end; margin-top: 16px; }

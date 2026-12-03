@@ -19,6 +19,7 @@ import { BrandSection } from './company/BrandSection';
 import { BusinessHoursSection } from './company/BusinessHoursSection';
 import { CertificateSection } from './company/CertificateSection';
 import { ContactSection } from './company/ContactSection';
+import { PaymentConnectionSection } from './company/PaymentConnectionSection';
 import { IdentificationSection } from './company/IdentificationSection';
 import { ReservationRulesSection } from './company/ReservationRulesSection';
 import { BirthdaySuggestionsSection } from './company/BirthdaySuggestionsSection';
@@ -109,6 +110,7 @@ export function CompanyPage(): ReactNode {
         {isOwner && activeId === 'reservas' ? <PhoneVerificationSection /> : null}
         {isOwner && activeId === 'reservas' ? <BirthdaySuggestionsSection /> : null}
         {isOwner && activeId === 'pagamento' ? <BookingRulesSection /> : null}
+        {isOwner && activeId === 'pagamento' ? <PaymentConnectionSection /> : null}
         {isOwner && activeId === 'certificado' ? <CertificateSection /> : null}
       </div>
       {resource.data && isProfileTab ? (

@@ -484,7 +484,7 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
    valor fica até Salvar/recarregar (necessário para poder salvar). Pendência de SDK em `tasks.md` (T3.1).
 4. **Primeira gravação concorrente**: `INSERT … ON CONFLICT (tenant_id) DO UPDATE` dentro da transação (auditoria `isNew` por `xmax = 0`). Teste: duas gravações simultâneas → 200/200, 1 linha.
 5. **Resultado do teste só para a chave testada**: o `UPDATE` de `lastTested*` é condicionado a `sealed_api_key` ainda ser o envelope sondado. Teste: chave trocada durante a sondagem (servidor falso segura a resposta) → `lastTested*` continua nulo.
-6. **Sandbox real** (variável `ASAAS_HOMOLOG_SITIO_DA_VEINHA_TOKEN` do ambiente; valor nunca impresso; script em scratchpad, só status e códigos), `GET /v3/payments/pay_credential_probe/refunds` em `api-sandbox.asaas.com`:
+6. **Sandbox real** (variável `ASAAS_HOMOLOG_<CLIENTE>_TOKEN` do ambiente; valor nunca impresso; script em scratchpad, só status e códigos), `GET /v3/payments/pay_credential_probe/refunds` em `api-sandbox.asaas.com`:
    - chave válida do sandbox: **404**, corpo **vazio** (`application/json`, 0 bytes), **sem código de erro** (mesmo com id no formato real `pay_000000000000`: 404 vazio);
    - chave inválida em formato de sandbox (`$aact_hmlg_` + lixo): **401**, código `invalid_access_token_format`;
    - o mesmo resultado pelo `refundCharge` do SDK (`AsaasApiError.httpStatus`/`providerCodes`).

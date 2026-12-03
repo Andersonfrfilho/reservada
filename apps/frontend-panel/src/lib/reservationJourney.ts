@@ -7,7 +7,14 @@ export type JourneyDeviationId = 'expired' | 'cancelled' | 'refused' | 'refunded
 export type JourneyPaymentIssue = 'refunded' | 'chargeback';
 export type JourneyStepState = 'done' | 'current' | 'upcoming' | 'deviation';
 export type JourneyStep = { readonly id: JourneyStepId | JourneyDeviationId; readonly state: JourneyStepState };
-export type JourneyInput = { readonly status: ReservationStatus; readonly isPrepaid: boolean; readonly paymentIssue?: JourneyPaymentIssue | undefined };
+export type JourneyInput = {
+  readonly status: ReservationStatus;
+  readonly isPrepaid: boolean;
+  readonly paymentIssue?: JourneyPaymentIssue | undefined;
+  // True only when it is known that no payment ever happened (the team confirmed straight from the pre-reservation); unknown keeps the full path.
+  readonly isPaymentMissing?: boolean | undefined;
+};
+export type JourneyPaymentFacts = Pick<JourneyInput, 'paymentIssue' | 'isPaymentMissing'>;
 export type Journey = {
   readonly steps: readonly JourneyStep[];
   readonly percent: number;
@@ -18,6 +25,7 @@ export type Journey = {
 
 const PREPAID_PATH: readonly JourneyStepId[] = ['held', 'payment', 'clearing', 'confirmed'];
 const REQUEST_PATH: readonly JourneyStepId[] = ['request', 'confirmed'];
+const UNPAID_PATH: readonly JourneyStepId[] = ['held', 'confirmed'];
 const PREPAID_DONE: Readonly<Partial<Record<ReservationStatus, number>>> = { awaiting_payment: 1, payment_confirming: 2, confirmed: 4 };
 const REQUEST_DONE: Readonly<Partial<Record<ReservationStatus, number>>> = { pending: 0, confirmed: 2 };
 const FINAL_DONE_PERCENT = 100;
@@ -35,11 +43,26 @@ function journeyOfDeviation(path: readonly JourneyStepId[], deviation: JourneyDe
   return { steps, percent: DEVIATION_PERCENT, currentPosition: steps.length, currentId: deviation, isDeviation: true };
 }
 
-export function buildJourney({ status, isPrepaid, paymentIssue }: JourneyInput): Journey {
-  const path = isPrepaid ? PREPAID_PATH : REQUEST_PATH;
-  if (paymentIssue !== undefined && isPrepaid) return journeyOfDeviation(path, paymentIssue, STEPS_DONE_BEFORE_PAYMENT_ISSUE);
+// "Voltar para pré-reserva" keeps the hold's terms but frees its dates: the reservation is a plain request again, not a pre-reservation waiting for money.
+function pathOf({ status, isPrepaid, isPaymentMissing }: JourneyInput): readonly JourneyStepId[] {
+  if (!isPrepaid || status === 'pending') return REQUEST_PATH;
+  return status === 'confirmed' && isPaymentMissing === true ? UNPAID_PATH : PREPAID_PATH;
+}
+
+// A refund or a chargeback only counts while no charge stands approved: an older reversed charge never hides a newer payment.
+export function journeyFactsOfCharges(charges: readonly { readonly status: string }[]): JourneyPaymentFacts {
+  if (charges.some((charge) => charge.status === 'approved')) return { isPaymentMissing: false };
+  if (charges.some((charge) => charge.status === 'chargeback')) return { paymentIssue: 'chargeback', isPaymentMissing: false };
+  if (charges.some((charge) => charge.status === 'refunded')) return { paymentIssue: 'refunded', isPaymentMissing: false };
+  return { isPaymentMissing: true };
+}
+
+export function buildJourney(input: JourneyInput): Journey {
+  const { status, isPrepaid, paymentIssue } = input;
+  const path = pathOf(input);
+  if (paymentIssue !== undefined && path === PREPAID_PATH) return journeyOfDeviation(path, paymentIssue, STEPS_DONE_BEFORE_PAYMENT_ISSUE);
   if (isDeviationStatus(status)) return journeyOfDeviation(path, status, 1);
-  const doneCount = (isPrepaid ? PREPAID_DONE : REQUEST_DONE)[status] ?? 0;
+  const doneCount = (path === REQUEST_PATH ? REQUEST_DONE : PREPAID_DONE)[status] ?? 0;
   const isFinished = doneCount >= path.length;
   const steps = path.map((id, index): JourneyStep => ({ id, state: index < doneCount ? 'done' : index === doneCount ? 'current' : 'upcoming' }));
   const currentIndex = isFinished ? path.length - 1 : doneCount;

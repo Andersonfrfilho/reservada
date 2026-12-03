@@ -15,6 +15,7 @@ type ReservationJourneyProps = {
   readonly isPrepaid: boolean;
   readonly paymentMethod?: JourneyPaymentMethod | undefined;
   readonly paymentIssue?: JourneyPaymentIssue | undefined;
+  readonly isPaymentMissing?: boolean | undefined;
 };
 
 function hintOf(step: JourneyStep, paymentMethod: JourneyPaymentMethod | undefined): string {
@@ -30,8 +31,8 @@ function markerOf(step: JourneyStep, position: number): ReactNode {
 }
 
 // The reservation's way from the request to Confirmada: numbered steps (vertical on narrow screens), a progress bar and a hint on every step.
-export function ReservationJourney({ status, isPrepaid, paymentMethod, paymentIssue }: ReservationJourneyProps): ReactNode {
-  const journey = buildJourney({ status, isPrepaid, paymentIssue });
+export function ReservationJourney({ status, isPrepaid, paymentMethod, paymentIssue, isPaymentMissing }: ReservationJourneyProps): ReactNode {
+  const journey = buildJourney({ status, isPrepaid, paymentIssue, isPaymentMissing });
   const currentStep = journey.steps[journey.currentPosition - 1];
   const currentLabel = JOURNEY_STEP_LABEL[journey.currentId];
   const progressText = journey.isDeviation ? `Encerrada: ${currentLabel}` : `Etapa ${journey.currentPosition} de ${journey.steps.length}: ${currentLabel}`;

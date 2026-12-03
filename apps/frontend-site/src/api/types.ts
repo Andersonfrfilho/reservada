@@ -294,8 +294,6 @@ export type CouponGrant = { readonly outcome: 'created' | 'already-registered'; 
 export type StayQuoteBody = {
   readonly packageId: string; readonly checkIn: string; readonly checkOut: string | null; readonly adults: number; readonly childrenAges: readonly number[];
   readonly hasPet?: boolean | undefined; readonly priceOptionKey?: string | null | undefined; readonly couponCode?: string | undefined;
-  // The contact typed in the form, once complete: the quote then applies the one-use-per-person rule to the price.
-  readonly contactPhone?: string | undefined; readonly contactEmail?: string | undefined;
 };
 // `listPriceCents` is the price before any discount and `totalCents` what is paid; the offer carries only its name and discount.
 export type StayQuoteView =

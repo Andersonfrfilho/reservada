@@ -13,7 +13,7 @@ import type { BookingRequest } from '../BookingContext';
 import { canAskAboutPet, hasAutomaticProfiles, quoteProfile } from '../../../../api/src/shared/booking/packageBookingRules';
 import type { StayQuoteBody } from '../../api/types';
 import { formatBrl } from '../buildOffers';
-import { isHoldQuote, quoteContactOf } from '../holdCopy';
+import { isHoldQuote } from '../holdCopy';
 import { useStayCalendar } from '../hooks/useStayCalendar';
 import { useStayQuote } from '../hooks/useStayQuote';
 import { crossesBlockedDays } from '../bookedNights';
@@ -88,10 +88,9 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   const childrenAges = childrenAgesOf(form.partyState.party);
   const isQuoteComplete = selected !== undefined && values.checkIn !== '' && childrenAges !== undefined && childrenAges.length === party.children;
   const priceOptionKey = isAutomatic ? automaticProfile?.key ?? '' : values.priceOptionKey;
-  const quoteContact = quoteContactOf(values);
   const quote = useStayQuote(isQuoteComplete ? ({
     packageId: selected.id, checkIn: values.checkIn, checkOut: values.checkOut === '' ? null : values.checkOut, adults: party.adults, childrenAges, hasPet: values.hasPet, priceOptionKey: priceOptionKey === '' ? null : priceOptionKey,
-    ...(quotedCouponCode === '' ? {} : { couponCode: quotedCouponCode }), ...quoteContact,
+    ...(quotedCouponCode === '' ? {} : { couponCode: quotedCouponCode }),
   } satisfies StayQuoteBody) : undefined);
   const isPrepaid = isPrepaidSite && isHoldQuote(quote);
   const isEvent = values.kind === 'event';
@@ -184,7 +183,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                       <p className="portal-note" role="status"><Icon name={automaticProfile === undefined ? 'x-circle' : 'heart'} /><span>{automaticProfile === undefined ? t('stay.rules.profileNoMatch') : <>{t('reservation.preReservation.option')}: <strong>{automaticProfile.label}</strong> · <Price cents={automaticProfile.priceCents} /></>}</span></p>
                     </div>
                   )}
-                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} quote={quote} isContactKnown={quoteContact !== undefined} />
+                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} quote={quote} />
                   <CompanionsAccordion idPrefix="res" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={values.isCompany} months={form.partyState.party.months} onChange={form.partyState.setDrafts} onPickHistory={form.partyState.applyHistoryEntry} />
                   <AddonFields idPrefix="res" welcome={form.partyState.welcome} onChange={form.partyState.setWelcome} category={values.kind} packageId={values.packageId} checkIn={values.checkIn} isPrepaidQuote={isPrepaid} />
                   <WelcomeFields idPrefix="res" welcome={form.partyState.welcome} errors={form.partyState.welcomeErrors} onChange={form.partyState.setWelcome} />

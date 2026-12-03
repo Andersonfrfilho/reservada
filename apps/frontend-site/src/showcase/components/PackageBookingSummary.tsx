@@ -15,7 +15,7 @@ import { Icon } from './Icon';
 import { Price } from './Price';
 import { PriceBreakdown } from './PriceBreakdown';
 
-type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly party?: PartyComposition | undefined; readonly quote: StayQuoteView | undefined; readonly isContactKnown?: boolean | undefined };
+type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly party?: PartyComposition | undefined; readonly quote: StayQuoteView | undefined };
 
 // The server's words for what lowered the price (the offer, the coupon, or both); empty when nothing did.
 function describeDiscountLabel(quote: Extract<StayQuoteView, { readonly status: 'priced' }>): string {
@@ -25,7 +25,7 @@ function describeDiscountLabel(quote: Extract<StayQuoteView, { readonly status: 
 }
 
 // Times of the package and the estimate for the chosen dates/profile (spec 006); the team confirms the final value.
-export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, quote, isContactKnown = true }: PackageBookingSummaryProps): ReactNode {
+export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, quote }: PackageBookingSummaryProps): ReactNode {
   const calendar = useStayCalendar();
   const isPrepaidSite = useIsPrepaidBooking();
   const details = offer?.details;
@@ -40,7 +40,7 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
   });
   const estimate = quote?.status !== 'priced' ? undefined : {
     totalCents: quote.listPriceCents, finalCents: quote.totalCents, optionLabel: quote.optionLabel, discountLabel: describeDiscountLabel(quote), depositCents: quote.depositCents,
-    isPrepaid: isPrepaidSite && quote.willHold, isContactKnown,
+    isPrepaid: isPrepaidSite && quote.willHold,
     lines: itemized?.lines !== undefined && itemized.lines.length > 0 ? withAdjustmentLine({ lines: itemized.lines, totalCents: quote.listPriceCents, translate: t }) : undefined,
   };
   if (schedule === '' && estimate === undefined) return null;

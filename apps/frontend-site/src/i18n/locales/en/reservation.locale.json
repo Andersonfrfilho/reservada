@@ -6,8 +6,7 @@
     "estimate": "Estimate [[total]]{option}, our team confirms the final amount",
     "estimateWithDiscount": "Estimate{option}: from [[total]] to [[discounted]] ({label}), our team confirms the final amount",
     "priceFirm": "Price{option}: [[discounted]]. Deposit of [[deposit]] now; the dates are held until the payment deadline.",
-    "priceFirmWithDiscount": "Price{option}: from [[total]] to [[discounted]] ({label}). Deposit of [[deposit]] now; the dates are held until the payment deadline.",
-    "priceFirmWithDiscountPerPerson": "Price{option}: from [[total]] to [[discounted]] ({label}, subject to one use per person; confirmed once you give your contact). Deposit of [[deposit]] now; the dates are held until the payment deadline.",
+    "priceFirmWithDiscountPerPerson": "Price{option}: from [[total]] to [[discounted]] ({label}, subject to one use per person; confirmed on the next screen, after sending). Deposit of [[deposit]] now; the dates are held until the payment deadline.",
     "byOffer": "offer {name}",
     "byCoupon": "coupon {code}"
   },

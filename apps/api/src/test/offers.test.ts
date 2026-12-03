@@ -438,31 +438,41 @@ describe('prepaid on: one use per person, frozen holds, releases, races', () => 
     expect(await rowOf(second)).toMatchObject({ offerCampaignId: null, paymentTotalCents: LIST_CENTS });
   });
 
-  test('the public quote applies the per-person rule from the typed contact and says nothing but the price', async () => {
+  test('the public quote ignores any contact data: the price is the same for a contact that already used the offer', async () => {
     await saveCampaign(OFFER_20);
     const first = holdParams();
     await placeHold(first);
     const { guestPhone, guestEmail } = first.input;
     const anonymous = await quoted();
     expect(anonymous.offer).not.toBeNull();
-    const unknownPerson = await quoted({ contactPhone: '5500990000123', contactEmail: 'ninguem@example.invalid' });
-    expect(unknownPerson.totalCents).toBe(anonymous.totalCents);
-    const samePhone = await quoted({ contactPhone: guestPhone });
-    expect(samePhone).toMatchObject({ offer: null, discountCents: 0, totalCents: LIST_CENTS });
-    expect(samePhone.reasons).toEqual([]);
-    expect(await quoted({ contactPhone: '5500990000123', contactEmail: guestEmail ?? '' })).toMatchObject({ offer: null, totalCents: LIST_CENTS });
-    expect((await quote({ contactEmail: 'sem-telefone@example.invalid' })).status).toBe(400);
-    expect((await quote({ contactPhone: '5500990000123', contactEmail: 'invalido' })).status).toBe(400);
+    const usedPhone = await quoted({ contactPhone: guestPhone, contactEmail: guestEmail });
+    const unknownPhone = await quoted({ contactPhone: '5500990000123', contactEmail: 'ninguem@example.invalid' });
+    expect(usedPhone).toEqual(anonymous);
+    expect(unknownPhone).toEqual(anonymous);
+    expect(JSON.stringify(usedPhone)).not.toContain(guestPhone);
   });
 
-  test('a typed coupon of a person who already used it reads like any refused code on the public quote', async () => {
+  test('a typed coupon on the public quote reads the same for a contact that already used it', async () => {
     await saveCampaign(OFFER_20);
     const first = holdParams();
     await placeHold(first);
-    const unknown = (await quoted({ couponCode: 'NAOEXISTE9' })).coupon?.message;
-    const used = (await quoted({ couponCode: OFFER_20.code, contactPhone: first.input.guestPhone })).coupon;
-    expect(used).toMatchObject({ status: 'invalid', discountCents: 0 });
-    expect(used?.message).toBe(unknown ?? '');
+    const withoutContact = (await quoted({ couponCode: OFFER_20.code })).coupon;
+    const withUsedContact = (await quoted({ couponCode: OFFER_20.code, contactPhone: first.input.guestPhone })).coupon;
+    expect(withUsedContact).toEqual(withoutContact);
+  });
+
+  test('a contact that already used the offer submits: the hold is stored and returned at the full price', async () => {
+    await saveCampaign(OFFER_20);
+    const first = holdParams();
+    await placeHold(first);
+    const again = holdParams();
+    const sameFolk = { ...again, input: { ...again.input, guestPhone: first.input.guestPhone } };
+    const shown = await quoted({ checkIn: sameFolk.input.checkIn, checkOut: sameFolk.input.checkOut });
+    expect(shown.offer).not.toBeNull();
+    const result = await context.application.services.placeHold.holdOrRequest(sameFolk);
+    expect(result.isHold).toBe(true);
+    expect(await rowOf(result.reservation.id)).toMatchObject({ offerCampaignId: null, paymentTotalCents: LIST_CENTS });
+    expect(result.reservation.hold).toMatchObject({ totalCents: LIST_CENTS, offer: null });
   });
 
   test('editing an offer hold keeps its price, discount and snapshot self-consistent', async () => {

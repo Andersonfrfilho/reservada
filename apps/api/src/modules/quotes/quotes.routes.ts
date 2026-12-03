@@ -30,11 +30,7 @@ const quoteBodySchema = z.object({
   hasPet: z.boolean().optional(),
   priceOptionKey: z.string().max(40).nullable().optional(),
   couponCode: z.string().trim().max(40).nullable().optional(),
-  // The guest's contact, once typed: lets the quote apply the one-use-per-person rule. Never logged, never echoed.
-  contactPhone: z.string().trim().min(8, 'Informe o telefone com DDD').max(30).optional(),
-  contactEmail: z.string().trim().email('E-mail inválido').max(254).optional(),
 }).superRefine((body, context) => {
-  if (body.contactEmail !== undefined && body.contactPhone === undefined) context.addIssue({ code: 'custom', path: ['contactPhone'], message: 'Informe o telefone com DDD' });
   if (body.checkOut === null) return;
   const nights = daysBetweenIso({ from: body.checkIn, to: body.checkOut });
   // Only a reversed pair is refused here: the service decides whether a same-day end is a stay (no) or an event (yes).
@@ -73,9 +69,8 @@ export function buildQuotesRoutes(dependencies: { readonly quotes: Pick<QuoteSer
         quoteLimiter.consume(context.ip);
         if (context.body.couponCode) couponLimiter.consume(context.ip);
         const tenant = await tenantsService.findBySlug(context.params['slug'] ?? '');
-        const { packageId, checkIn, checkOut, adults, childrenAges, hasPet, priceOptionKey, couponCode, contactPhone, contactEmail } = context.body;
-        const person = contactPhone === undefined ? undefined : { phone: contactPhone, email: contactEmail, guestAccountId: undefined };
-        const quote = await quotes.quoteStay({ tenantId: tenant.id, channel: QUOTE_CHANNEL.SITE, packageId, checkIn, checkOut, adults, childrenAges, hasPet, priceOptionKey, couponCode, person });
+        const { packageId, checkIn, checkOut, adults, childrenAges, hasPet, priceOptionKey, couponCode } = context.body;
+        const quote = await quotes.quoteStay({ tenantId: tenant.id, channel: QUOTE_CHANNEL.SITE, packageId, checkIn, checkOut, adults, childrenAges, hasPet, priceOptionKey, couponCode });
         return { data: toPublicQuote(quote) };
       },
     }),

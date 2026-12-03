@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { JobRecord } from '@adatechnology/job-queue-contracts';
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import { environment } from '@/config/environment';
@@ -542,6 +542,11 @@ async function sendUnconfirmed(): Promise<{ readonly hold: Hold; readonly provid
 }
 
 describe('stranded notices: recovery with a cap, an alert once, and a way for a person to move them', () => {
+  // Notices left by earlier tests share the company: every recovery pass here would push them toward the cap and add alerts that are not the one under test.
+  beforeEach(async () => {
+    await database.execute(sql`UPDATE payment.payment_webhook_events SET status = 'ignored', hooked_at = now() WHERE tenant_key = ${tenantId} AND status IN ('unmatched', 'failed', 'received', 'applied')`);
+  });
+
   test('a notice no charge answers to is tried again with a growing wait, then given up with one alert; only a person moves it after', async () => {
     const providerEventId = await sendStranger();
     expect(await eventById(providerEventId)).toMatchObject({ status: 'unmatched' });

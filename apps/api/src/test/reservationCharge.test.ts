@@ -7,6 +7,7 @@ import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
 import { companyPaymentConnections, reservations, tenants } from '@/infra/database/schema';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
+import { PlaceHoldService } from '@/modules/reservations/placeHold.service';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import type { GuestPaymentView, StaffPaymentView } from '@/modules/payments/reservationCharge.types';
 import { createStaffUserModule } from '@/modules/staff/staffUserModule';
@@ -263,6 +264,30 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     const failed = await runChargeJob(placed.reservation.id);
     expect(failed).toMatchObject({ status: 'failed' });
     expect(failed.lastError).toContain('PAYMENT_CONFIG_INVALID');
+  });
+
+  test('the process dies after the hold commits and before the provider call: the worker makes exactly one charge later, even with two workers at once', async () => {
+    const services = context.application.services;
+    // A hold whose inline attempt never happens (the process died): only the durable job remains.
+    const dying = new PlaceHoldService({
+      database, reservationsService: services.reservationsService, quotes: services.quotes, tenantsService: services.tenantsService, scheduler: context.application.reservationJobs.scheduler,
+      charges: { isEnabled: (id) => services.reservationCharges.isEnabled(id), scheduleCreation: (params) => services.reservationCharges.scheduleCreation(params), guestViewOfHold: (params) => services.reservationCharges.guestViewOfHold(params), tryCreateNow: async () => undefined },
+    });
+    counter += 1;
+    const placed = await dying.holdOrRequest({
+      tenantId, channel: 'panel', ip: '127.0.0.1', paymentMethod: 'pix',
+      input: { kind: 'lodging', packageId, guestName: GUEST_NAME, guestPhone: `00979${String(counter).padStart(6, '0')}`, guestEmail: null, ...nextDates(), guests: 2, adults: 2, children: 0, childrenAges: [], notes: '' },
+    });
+    const reservationId = placed.reservation.id;
+    expect(await chargesOf(reservationId)).toHaveLength(0);
+    expect(placed.payment?.state).toBe('charge_pending');
+    fakeAsaas.clear();
+    const job = await chargeJobOf(reservationId);
+    await context.application.reservationJobs.queue.reschedule({ idempotencyKey: job.idempotencyKey, runAt: new Date() });
+    await Promise.all([context.application.reservationJobs.worker.runOnce(), context.application.reservationJobs.worker.runOnce()]);
+    expect(await chargesOf(reservationId)).toHaveLength(1);
+    expect(fakeAsaas.countOf('POST', '/payments')).toBe(1);
+    expect((await chargeJobOf(reservationId)).status).toBe('done');
   });
 
   test('a declined card keeps the pre-reservation: the hold, its deadline and its timer stay; the failed charge is no longer offered', async () => {

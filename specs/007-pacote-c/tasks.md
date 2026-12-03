@@ -83,8 +83,16 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
   não deixa a página limpar os campos por si (hoje só por remontagem) e depois de um "Testar" sem salvar o segredo digitado
   segue no estado do formulário até Salvar/recarregar; pedir prop de limpeza (`clearOnSave`/ref) e `onTest` que diga se o valor
   foi guardado. (S3) `verifyCredentials()` removeria a dependência de o 404 do probe vir sem código de erro.
-- [ ] T3.2 Gerar cobrança (sinal ou total) ao criar a pré-reserva, por forma escolhida; boleto só acima do mínimo.
-  Aceite: retry não cria 2ª cobrança (idempotência); cartão recusado mantém a pré-reserva.
+- [x] T3.2 Gerar cobrança (sinal ou total) ao criar a pré-reserva, por forma escolhida; boleto só acima do mínimo.
+  Aceite: retry não cria 2ª cobrança (idempotência); cartão recusado mantém a pré-reserva. Teste: `reservationCharge.test.ts`.
+  Decisões e pendências: (a) job `create_charge` na mesma transação da pré-reserva (fila do SDK: lease, backoff, 5 tentativas, `onExhausted` avisa a equipe);
+  a recuperação de lease vencido e a trava entre instâncias são do worker do SDK `job-queue`, não do produto. (b) Boleto exige CPF/CNPJ e o produto não guarda o
+  CPF (só hash): só sai quando o formulário do site manda o CPF na hora; criado por painel/robô falha de forma visível (`charge_failed`), e a T3.9 precisa pedir o CPF
+  ao hóspede na hora de pagar. (c) Cartão à vista (`CARD_LINK_MAX_INSTALLMENTS = 1`): falta regra por empresa de parcelas (T1.3-like) antes de parcelar.
+  (d) Pré-reserva reaberta e convertida de novo reaproveita a cobrança `<reserva>:<finalidade>` já existente (falhada/vencida): a T3.3/T3.4 decide como gerar outra
+  (ex.: sufixo de tentativa). (e) Aviso ao hóspede de cobrança criada tarde (depois do retry) e o pagamento na Área do hóspede e no robô são da T3.9;
+  recusa de cartão (webhook) é da T3.3, que NÃO pode ligar `onChargeFailed` a liberar a pré-reserva. (f) Reprocesso manual do job falho: `queue.retry` do SDK, na tela da T3.8.
+  Pendências de SDK: S5 `payments-ui`: locales `es` e `zh-CN` (o produto passa `messages` por idioma e usa pt-BR/en para número e data); S4 `payment-module`: nenhum.
 - [ ] T3.3 Webhook Asaas → fila → baixa: aprova cobrança, confirma reserva, cancela `expire_hold`, avisa. Pagamento
   tardio (D1). Aceite: webhook repetido confirma 1×; token errado → 401; sem token configurado → rota não sobe.
 - [ ] T3.4 Saldo: job `charge_balance` no vencimento, `remind_balance` antes; saldo vencido vai para a equipe (não

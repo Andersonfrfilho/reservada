@@ -5,7 +5,7 @@ import type { Database } from '@/infra/database/connection';
 import { guestAccounts, guestSessions, reservations } from '@/infra/database/schema';
 import type { GuestPrincipal } from '@/infra/http/http.types';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
-import { RESERVATION_STATUS_LABEL, type ReservationStatus } from '@/modules/reservations/reservation.types';
+import { RESERVATION_STATUS_DESCRIPTION, RESERVATION_STATUS_LABEL, type ReservationStatus } from '@/modules/reservations/reservation.types';
 import { AUDIT_ACTION, AUDIT_ACTOR, recordAudit } from '@/modules/staff/shared/audit';
 import { generateOpaqueToken, hashToken } from '@/modules/staff/shared/tokens';
 import { LOCKOUT_SCOPE, LoginLockoutService, type LockoutSubject } from '@/modules/security/loginLockout.service';
@@ -56,6 +56,7 @@ export type GuestReservationView = {
   readonly reservedTime: string | null;
   readonly status: ReservationStatus;
   readonly statusLabel: string;
+  readonly statusDescription: string;
   // Company bookings ask a document (and a mobile phone for adults) of every companion.
   readonly billingKind: 'person' | 'company';
   readonly companyTradeName: string | null;
@@ -138,7 +139,7 @@ export class GuestsService {
       const status = row.status as ReservationStatus;
       return {
         code: row.code, kind: row.kind, packageId: row.packageId, packageName: row.packageName, checkIn: row.checkIn, checkOut: row.checkOut,
-        guests: row.guests, adults: row.adults, children: row.children, childrenAges: row.childrenAges, childrenMonths: row.childrenMonths, cribsNeeded: row.cribsNeeded, reservedTime: row.reservedTime, status, statusLabel: RESERVATION_STATUS_LABEL[status],
+        guests: row.guests, adults: row.adults, children: row.children, childrenAges: row.childrenAges, childrenMonths: row.childrenMonths, cribsNeeded: row.cribsNeeded, reservedTime: row.reservedTime, status, statusLabel: RESERVATION_STATUS_LABEL[status], statusDescription: RESERVATION_STATUS_DESCRIPTION[status],
         billingKind: row.billingKind === 'company' ? 'company' : 'person', companyTradeName: row.billingKind === 'company' ? row.billingTradeName : null, hasOffersConsent: row.offersConsentAt !== null, createdAt: row.createdAt.toISOString(),
       };
     });

@@ -7,12 +7,12 @@ import type { PreparedCompanion } from './reservationCompanion.rules';
 import type { Gender, OccasionKind } from '@/shared/booking/welcome';
 import type { PaymentMethod } from '@/shared/booking/paymentTerms';
 
-export const RESERVATION_STATUSES = ['pending', 'awaiting_payment', 'confirmed', 'expired', 'refused', 'cancelled'] as const;
+export const RESERVATION_STATUSES = ['pending', 'awaiting_payment', 'payment_confirming', 'confirmed', 'expired', 'refused', 'cancelled'] as const;
 export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
-// Statuses that occupy the dates (the database constraint counts exactly these): a hold awaiting payment and a confirmed one.
+// Statuses that occupy the dates (the database constraint counts exactly these): a hold awaiting payment, one whose payment is approved but not settled, and a confirmed one.
 // Statuses the panel may set by hand: a hold needs its deadline (placed by the booking flow) and an expiry is the job's.
 export const STAFF_SETTABLE_STATUSES = ['pending', 'confirmed', 'refused', 'cancelled'] as const satisfies readonly ReservationStatus[];
-export const DATE_HOLDING_STATUSES = ['awaiting_payment', 'confirmed'] as const satisfies readonly ReservationStatus[];
+export const DATE_HOLDING_STATUSES = ['awaiting_payment', 'payment_confirming', 'confirmed'] as const satisfies readonly ReservationStatus[];
 export const RESERVATION_CHANNELS = ['whatsapp', 'site', 'panel', 'ota'] as const;
 export type ReservationChannel = (typeof RESERVATION_CHANNELS)[number];
 export type ReservationKind = 'lodging' | 'event' | 'restaurant';
@@ -22,10 +22,22 @@ export type ReservationRequestType = 'reservation' | 'quote';
 export const RESERVATION_STATUS_LABEL: Readonly<Record<ReservationStatus, string>> = {
   pending: 'Pré-reserva (aguardando confirmação)',
   awaiting_payment: 'Pré-reserva (aguardando pagamento)',
+  payment_confirming: 'Em confirmação',
   confirmed: 'Confirmada',
   expired: 'Expirada',
   refused: 'Recusada',
   cancelled: 'Cancelada',
+};
+
+// One short sentence per status for tooltips (pt-BR; the site keeps its translated copies in its own i18n).
+export const RESERVATION_STATUS_DESCRIPTION: Readonly<Record<ReservationStatus, string>> = {
+  pending: 'A equipe ainda vai confirmar este pedido.',
+  awaiting_payment: 'As datas estão reservadas até o prazo para pagar o sinal.',
+  payment_confirming: 'O pagamento foi aprovado e aguarda a compensação. As datas seguem reservadas.',
+  confirmed: 'Reserva confirmada.',
+  expired: 'O prazo para pagar terminou e as datas foram liberadas.',
+  refused: 'A equipe não pôde atender este pedido.',
+  cancelled: 'Reserva cancelada.',
 };
 
 export type ReservationAddonView = { readonly productId: string; readonly label: string; readonly priceCents: number | null };

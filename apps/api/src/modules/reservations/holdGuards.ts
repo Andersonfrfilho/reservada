@@ -14,7 +14,7 @@ import { addDaysToIso } from '@/shared/time/dates';
 import type { ReservationRow } from './reservation.types';
 
 const HOLDABLE_KINDS: readonly string[] = ['lodging', 'event'];
-export const HOLD_STATUS = { AWAITING_PAYMENT: 'awaiting_payment', EXPIRED: 'expired' } as const;
+export const HOLD_STATUS = { AWAITING_PAYMENT: 'awaiting_payment', PAYMENT_CONFIRMING: 'payment_confirming', EXPIRED: 'expired' } as const;
 export const HOLD_SWEEP_ORIGIN = 'hold_deadline';
 // Claims of a stay can reach one day past its check-out (shared space that holds the check-out day): the window is widened, and sweeping an expired hold nearby is harmless.
 const SWEEP_MARGIN_DAYS = 2;

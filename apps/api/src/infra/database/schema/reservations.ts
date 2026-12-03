@@ -169,7 +169,7 @@ export const reservations = pgTable(
   (table) => [
     index('reservations_tenant_status_idx').on(table.tenantId, table.status, table.checkIn),
     index('reservations_guest_idx').on(table.guestAccountId),
-    check('reservations_status_check', sql`${table.status} IN ('pending', 'awaiting_payment', 'confirmed', 'expired', 'refused', 'cancelled')`),
+    check('reservations_status_check', sql`${table.status} IN ('pending', 'awaiting_payment', 'payment_confirming', 'confirmed', 'expired', 'refused', 'cancelled')`),
     check('reservations_hold_expires_check', sql`${table.status} <> 'awaiting_payment' OR ${table.holdExpiresAt} IS NOT NULL`),
     check('reservations_payment_method_check', sql`${table.paymentMethod} IS NULL OR ${table.paymentMethod} IN ('pix', 'card', 'boleto')`),
     check('reservations_payment_terms_check', sql`${table.paymentTotalCents} IS NULL OR (${table.depositCents} IS NOT NULL AND ${table.balanceCents} IS NOT NULL AND ${table.depositCents} >= 0 AND ${table.balanceCents} >= 0 AND ${table.depositCents} + ${table.balanceCents} = ${table.paymentTotalCents})`),

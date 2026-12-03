@@ -77,7 +77,7 @@ function describeDates(reservation: ReservationView): string {
 
 // No dedicated reply text for a hold or an expiry yet: they borrow the closest one.
 const REPLY_STATUS: Readonly<Record<ReservationStatus, ReservationReplyStatus>> = {
-  pending: 'pending', awaiting_payment: 'pending', confirmed: 'confirmed', expired: 'cancelled', refused: 'refused', cancelled: 'cancelled',
+  pending: 'pending', awaiting_payment: 'pending', payment_confirming: 'pending', confirmed: 'confirmed', expired: 'cancelled', refused: 'refused', cancelled: 'cancelled',
 };
 
 export function suggestReply(params: { readonly botTexts: BotTextRenderer; readonly tenantId: string; readonly reservation: ReservationView; readonly tenantName: string }): Promise<string> {

@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 // Every stay the package sells, arrival day by arrival day, from the one stay resolver the site and the bot use.
+import type { ArrivalStay } from '@adatechnology/channel-sync-module';
+
 import { estimatePrice } from '@/shared/booking/packageBookingRules';
 import { PRICING_MODE } from '@/shared/booking/packageDetails.types';
 import { resolveStayPeriod, resolveStayRules } from '@/shared/booking/stayRules';
@@ -7,12 +9,12 @@ import type { StayResolution } from '@/shared/booking/stayRules.types';
 import { addDaysToIso } from '@/shared/time/dates';
 import { daysBetweenIso } from '@/shared/time/holidays';
 
-import type { BuildChannelInventoryParams, ChannelArrivalStay } from './channelInventory.types';
+import type { BuildChannelInventoryParams } from './channelInventory.types';
 
 export type ArrivalOutcome =
   | { readonly kind: 'refused' }
   | { readonly kind: 'unpriced' }
-  | { readonly kind: 'stay'; readonly stay: ChannelArrivalStay };
+  | { readonly kind: 'stay'; readonly stay: ArrivalStay };
 
 type StayPricingParams = Pick<BuildChannelInventoryParams, 'target' | 'basePriceCents' | 'priceOptionKey' | 'party'> & {
   readonly resolution: StayResolution;

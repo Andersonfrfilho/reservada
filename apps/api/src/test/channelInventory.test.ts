@@ -71,7 +71,7 @@ describe('buildChannelInventory', () => {
     const plan = build({ target: targetWith(packageDetails(null)) });
     expect(day(plan, FRIDAY).priceCents).toBe(225_000);
     expect(plan.priceMismatches.map((mismatch) => mismatch.arrival)).toEqual([WEDNESDAY, THURSDAY]);
-    expect(plan.priceMismatches[0]).toMatchObject({ packageCents: 450_000, nights: 4 });
+    expect(plan.priceMismatches[0]).toMatchObject({ productCents: 450_000, nights: 4 });
   });
 
   test('occupied nights and closed dates leave no unit to sell', () => {

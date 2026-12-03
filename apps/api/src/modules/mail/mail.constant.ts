@@ -11,6 +11,7 @@ export const MAIL_TEMPLATE_KEY = {
   GUEST_HOLD_EXPIRED: 'mail.guest.hold-expired',
   GUEST_PAYMENT_CONFIRMING: 'mail.guest.payment-confirming',
   GUEST_PAYMENT_REFUNDED: 'mail.guest.payment-refunded',
+  GUEST_BALANCE_DUE: 'mail.guest.balance-due',
   GUEST_REMINDER: 'mail.guest.reminder',
   GUEST_REVIEW_REQUEST: 'mail.guest.review-request',
   GUEST_COMMUNITY_POST_APPROVED: 'mail.guest.community-post-approved',

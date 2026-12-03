@@ -56,7 +56,7 @@ export function journeyInputOfPayment(params: { readonly hold: boolean; readonly
   if (!hold) return { status: 'pending', isPrepaid: false };
   if (payment?.state === 'clearing') return { status: 'payment_confirming', isPrepaid: true, paymentOutcome: 'received' };
   if (payment?.state === 'refunded') return { status: 'payment_confirming', isPrepaid: true, paymentOutcome: 'issue' };
-  if (payment?.state === 'paid') return { status: 'confirmed', isPrepaid: true, paymentOutcome: 'received' };
+  if (payment?.state === 'paid' || payment?.state === 'balance_due') return { status: 'confirmed', isPrepaid: true, paymentOutcome: 'received' };
   return { status: 'awaiting_payment', isPrepaid: true };
 }
 

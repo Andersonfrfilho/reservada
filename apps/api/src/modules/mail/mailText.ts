@@ -3,7 +3,7 @@
 import { DEFAULT_SITE_LOCALE, isSiteLocale, type SiteLocale } from '@/shared/i18n/siteLocales';
 import { WEEKDAY_NAMES, formatIsoDateBr, weekdayOf } from '@/shared/time/dates';
 
-export type MailPillKey = 'waiting' | 'confirming' | 'confirmed' | 'changed' | 'cancelled' | 'expired' | 'refunded';
+export type MailPillKey = 'waiting' | 'confirming' | 'confirmed' | 'changed' | 'cancelled' | 'expired' | 'refunded' | 'balanceDue';
 export type MailCancelledStatus = 'cancelled' | 'refused';
 
 export type MailTexts = {
@@ -43,7 +43,7 @@ const PORTUGUESE: MailTexts = {
     createOrder: 'Crie sua conta com este e-mail para acompanhar o pedido {code} e tudo o que você reservar, em um só lugar.',
     enterOrder: 'Acesse a sua área do hóspede para acompanhar o pedido {code} e tudo o que você reservar.',
   },
-  pills: { waiting: 'Aguardando confirmação', confirming: 'Em confirmação', confirmed: 'Confirmada', changed: 'Data alterada', cancelled: 'Cancelada', expired: 'Prazo encerrado', refunded: 'Pagamento estornado' },
+  pills: { waiting: 'Aguardando confirmação', confirming: 'Em confirmação', confirmed: 'Confirmada', changed: 'Data alterada', cancelled: 'Cancelada', expired: 'Prazo encerrado', refunded: 'Pagamento estornado', balanceDue: 'Saldo a pagar' },
   footer: {
     guest: 'Você recebeu este e-mail por causa de uma reserva ou pedido feito no site ou no WhatsApp.',
     account: 'Você recebeu este e-mail porque alguém usou o seu endereço na conta do site.',
@@ -74,7 +74,7 @@ const ENGLISH: MailTexts = {
     createOrder: 'Create your account with this e-mail to follow order {code} and everything you book, in one place.',
     enterOrder: 'Open your guest area to follow order {code} and everything you book.',
   },
-  pills: { waiting: 'Awaiting confirmation', confirming: 'Being confirmed', confirmed: 'Confirmed', changed: 'Date changed', cancelled: 'Cancelled', expired: 'Deadline passed', refunded: 'Payment refunded' },
+  pills: { waiting: 'Awaiting confirmation', confirming: 'Being confirmed', confirmed: 'Confirmed', changed: 'Date changed', cancelled: 'Cancelled', expired: 'Deadline passed', refunded: 'Payment refunded', balanceDue: 'Balance due' },
   footer: {
     guest: 'You received this e-mail because of a reservation or request made on the website or on WhatsApp.',
     account: 'You received this e-mail because someone used your address on the website account.',
@@ -107,7 +107,7 @@ const SPANISH: MailTexts = {
     createOrder: 'Crea tu cuenta con este correo para seguir el pedido {code} y todo lo que reserves, en un solo lugar.',
     enterOrder: 'Entra en tu área de huésped para seguir el pedido {code} y todo lo que reserves.',
   },
-  pills: { waiting: 'Pendiente de confirmación', confirming: 'En confirmación', confirmed: 'Confirmada', changed: 'Fecha cambiada', cancelled: 'Cancelada', expired: 'Plazo vencido', refunded: 'Pago reembolsado' },
+  pills: { waiting: 'Pendiente de confirmación', confirming: 'En confirmación', confirmed: 'Confirmada', changed: 'Fecha cambiada', cancelled: 'Cancelada', expired: 'Plazo vencido', refunded: 'Pago reembolsado', balanceDue: 'Saldo pendiente' },
   footer: {
     guest: 'Recibes este correo por una reserva o solicitud hecha en la web o por WhatsApp.',
     account: 'Recibes este correo porque alguien usó tu dirección en la cuenta de la web.',
@@ -140,7 +140,7 @@ const CHINESE: MailTexts = {
     createOrder: '使用此邮箱创建账户，即可在同一处跟进订餐 {code} 和您的所有预订。',
     enterOrder: '进入您的住客专区，跟进订餐 {code} 和您的所有预订。',
   },
-  pills: { waiting: '等待确认', confirming: '确认中', confirmed: '已确认', changed: '日期已更改', cancelled: '已取消', expired: '已逾期', refunded: '付款已退还' },
+  pills: { waiting: '等待确认', confirming: '确认中', confirmed: '已确认', changed: '日期已更改', cancelled: '已取消', expired: '已逾期', refunded: '付款已退还', balanceDue: '待付尾款' },
   footer: {
     guest: '您收到这封邮件，是因为您通过网站或 WhatsApp 提交了预订或申请。',
     account: '您收到这封邮件，是因为有人在网站账户中使用了您的邮箱地址。',

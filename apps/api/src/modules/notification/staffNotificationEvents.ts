@@ -65,7 +65,7 @@ export function buildJobExhaustedNotice(event: { readonly tenantId: string; read
   };
 }
 
-export const PAYMENT_NOTICE_KIND = { CONFIRMED: 'confirmed', CONFIRMING: 'confirming', REOPENED_CONFIRMING: 'reopened_confirming', REFUNDED_CONFIRMING: 'refunded_confirming', REOPENED: 'reopened', DATES_TAKEN: 'dates_taken', NOT_WAITING: 'not_waiting', CLEARED_ON_CLOSED: 'cleared_on_closed', REFUNDED: 'refunded', UNCONFIRMED: 'unconfirmed', UNCONFIRMED_CHANGE: 'unconfirmed_change' } as const;
+export const PAYMENT_NOTICE_KIND = { CONFIRMED: 'confirmed', CONFIRMING: 'confirming', REOPENED_CONFIRMING: 'reopened_confirming', REFUNDED_CONFIRMING: 'refunded_confirming', REOPENED: 'reopened', DATES_TAKEN: 'dates_taken', NOT_WAITING: 'not_waiting', CLEARED_ON_CLOSED: 'cleared_on_closed', REFUNDED: 'refunded', UNCONFIRMED: 'unconfirmed', UNCONFIRMED_CHANGE: 'unconfirmed_change', BALANCE_PAID: 'balance_paid', BALANCE_OVERDUE: 'balance_overdue' } as const;
 export type PaymentNoticeKind = (typeof PAYMENT_NOTICE_KIND)[keyof typeof PAYMENT_NOTICE_KIND];
 
 const PAYMENT_NOTICE_TEXT: Readonly<Record<PaymentNoticeKind, { readonly title: string; readonly message: string }>> = {
@@ -79,6 +79,8 @@ const PAYMENT_NOTICE_TEXT: Readonly<Record<PaymentNoticeKind, { readonly title: 
   cleared_on_closed: { title: 'Dinheiro compensado numa reserva encerrada', message: 'O dinheiro compensou, mas a reserva está cancelada, recusada ou ainda é só um pedido, e nada mudou nela. Avalie o estorno do valor.' },
   unconfirmed: { title: 'Aviso de pagamento não confirmado no Asaas', message: 'Chegou um aviso de pagamento que o Asaas não confirma, e a reserva não foi confirmada. Se o pagamento existe, o sistema tenta de novo; se não, confira o Asaas antes de agir.' },
   unconfirmed_change: { title: 'Aviso de estorno ou falha não confirmado no Asaas', message: 'Chegou um aviso de estorno, contestação ou falha que o Asaas não confirma, e a cobrança foi mantida como estava. Se o aviso é verdadeiro, o sistema tenta de novo; se não, confira o Asaas antes de agir.' },
+  balance_paid: { title: 'Saldo recebido', message: 'O hóspede pagou o saldo da reserva.' },
+  balance_overdue: { title: 'Saldo vencido', message: 'O saldo da reserva venceu sem pagamento. A reserva continua confirmada: fale com o hóspede ou combine o pagamento no balcão.' },
   refunded: { title: 'Estorno ou contestação de pagamento', message: 'O provedor registrou a devolução ou a contestação de um pagamento. Abra a reserva para conferir.' },
 };
 

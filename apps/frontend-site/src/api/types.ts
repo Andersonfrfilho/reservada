@@ -336,7 +336,7 @@ export type GuestCharge = {
   readonly boleto: { readonly url: string | null; readonly identificationField: string | null } | null;
 };
 // Only present when the company charges its pre-reservations (a tested Asaas connection): `charge_pending` is a charge still being made (the team is told if it fails).
-export type GuestPayment = { readonly state: 'none' | 'charge_pending' | 'charge_failed' | 'ready' | 'paid' | 'clearing' | 'refunded'; readonly charges: readonly GuestCharge[] };
+export type GuestPayment = { readonly state: 'none' | 'charge_pending' | 'charge_failed' | 'ready' | 'paid' | 'clearing' | 'refunded' | 'balance_due'; readonly charges: readonly GuestCharge[] };
 // `hold` comes back when the company holds the dates until the deposit is paid; otherwise the request waits for the team.
 export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' | 'awaiting_payment'; readonly hold?: ReservationHold | null; readonly payment?: GuestPayment | null };
 

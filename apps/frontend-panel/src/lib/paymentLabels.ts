@@ -12,6 +12,7 @@ export const PAYMENT_STATE_VIEW: Readonly<Record<string, { readonly label: strin
   ready: { label: 'Aguardando pagamento', tone: 'amber', icon: 'clock' },
   clearing: { label: 'Pago, aguardando compensação', tone: 'teal', icon: 'clock' },
   paid: { label: 'Pago', tone: 'green', icon: 'check' },
+  balance_due: { label: 'Sinal pago, saldo a pagar', tone: 'amber', icon: 'clock' },
   refunded: { label: 'Estornado', tone: 'red', icon: 'close' },
 };
 

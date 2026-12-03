@@ -6,7 +6,7 @@ import type { StoredCharge } from '@adatechnology/payment-module';
 import { HOLD_STATUS } from '@/modules/reservations/holdGuards';
 import type { ReservationRow } from '@/modules/reservations/reservation.types';
 
-import { RESERVATION_PAYMENT_STATE, type ReservationPaymentState } from './reservationCharge.constant';
+import { RESERVATION_CHARGE_PURPOSE, RESERVATION_PAYMENT_STATE, type ReservationPaymentState } from './reservationCharge.constant';
 import type { GuestChargeView, GuestPaymentView } from './reservationCharge.types';
 
 // The pure reading of a hold's money: its charges and its creation job become the state the guest and the team see.
@@ -20,6 +20,8 @@ function isReversedCharge(charge: StoredCharge): boolean {
 
 export function stateOf(params: { readonly row: ReservationRow; readonly charges: readonly StoredCharge[]; readonly creationJob: JobRecord | undefined }): ReservationPaymentState {
   const { row, charges, creationJob } = params;
+  const hasOpenBalance = charges.some((charge) => charge.purpose === RESERVATION_CHARGE_PURPOSE.BALANCE && charge.status === CHARGE_STATUS.PENDING);
+  if (row.status === 'confirmed' && hasOpenBalance) return RESERVATION_PAYMENT_STATE.BALANCE_DUE;
   if (charges.some((charge) => charge.status === CHARGE_STATUS.APPROVED)) return row.status === HOLD_STATUS.PAYMENT_CONFIRMING ? RESERVATION_PAYMENT_STATE.CLEARING : RESERVATION_PAYMENT_STATE.PAID;
   if (row.status === HOLD_STATUS.PAYMENT_CONFIRMING && charges.some(isReversedCharge)) return RESERVATION_PAYMENT_STATE.REFUNDED;
   if (row.status !== HOLD_STATUS.AWAITING_PAYMENT) return RESERVATION_PAYMENT_STATE.NONE;

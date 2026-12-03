@@ -960,3 +960,50 @@ describe('which approvals mean the money cleared', () => {
     expect(await isSettled({ charge: stored, eventId: 'evt_lookup_confirmed' })).toBe(true);
   });
 });
+
+describe('the balance of a pre-reservation paid by deposit (T3.4)', () => {
+  type BalanceCharge = { id: string; provider_charge_id: string; purpose: string; kind: string; status: string; amount_cents: number };
+  const balanceChargeOf = async (reservationId: string) => (await database.execute<BalanceCharge>(sql`SELECT id, provider_charge_id, purpose, kind, status, amount_cents FROM payment.charges WHERE reference = ${`reservation:${reservationId}`} AND purpose = 'balance'`))[0];
+
+  test('the deposit confirms it: the reminder makes the balance charge and tells the guest; the payment only tells the team; nothing is overdue', async () => {
+    const hold = await placeHold();
+    await sendOk(hold);
+    await runWorker();
+    const confirmed = await rowOf(hold.reservationId);
+    expect(confirmed?.status).toBe('confirmed');
+    expect(confirmed?.balanceCents ?? 0).toBeGreaterThan(0);
+    expect(await jobOfKind(hold.reservationId, 'remind_balance')).toBeDefined();
+    expect(await jobOfKind(hold.reservationId, 'charge_balance')).toBeDefined();
+    expect((await runJob(hold.reservationId, 'remind_balance')).status).toBe('done');
+    const balance = await balanceChargeOf(hold.reservationId);
+    expect(balance).toMatchObject({ purpose: 'balance', kind: 'pix', status: 'pending', amount_cents: confirmed?.balanceCents });
+    const reminder = await waitForMail((mail) => mail.subject.includes(hold.code) && mail.subject.includes('Saldo'));
+    expect(reminder.html).not.toContain('{{');
+    const view = await context.request({ method: 'GET', path: `/v1/reservations/${hold.reservationId}/payment`, token: ownerToken });
+    expect(dataOf<{ state: string }>(view.body).state).toBe('balance_due');
+    // A repeated reminder makes no second charge.
+    await context.application.reservationJobs.scheduler.schedule({ kind: 'remind_balance', tenantId, reservationId: hold.reservationId, runAt: new Date(), suffix: 'again' });
+    await runWorker();
+    expect((await database.execute(sql`SELECT id FROM payment.charges WHERE reference = ${`reservation:${hold.reservationId}`} AND purpose = 'balance'`)).length).toBe(1);
+    const created = fakeAsaas.requests.filter((request) => request.method === 'POST' && request.path === '/payments').at(-1)?.body ?? {};
+    const balanceHold: Hold = { ...hold, paymentId: balance?.provider_charge_id ?? '', externalReference: String(created['externalReference']), depositCents: confirmed?.balanceCents ?? 0 };
+    await sendOk(balanceHold);
+    await runWorker();
+    expect((await balanceChargeOf(hold.reservationId))?.status).toBe('approved');
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    expect((await waitForNotice(`Saldo recebido · ${hold.code}`)).title).toContain(hold.code);
+    expect((await runJob(hold.reservationId, 'charge_balance')).status).toBe('done');
+    await settleMail();
+    expect((await noticesOf(ownerToken)).filter((candidate) => candidate.title.includes(`Saldo vencido · ${hold.code}`))).toHaveLength(0);
+  });
+
+  test('due date passed without payment: the team is told the balance is overdue and the reservation stays confirmed', async () => {
+    const hold = await placeHold();
+    await sendOk(hold);
+    await runWorker();
+    expect((await runJob(hold.reservationId, 'charge_balance')).status).toBe('done');
+    expect((await waitForNotice(`Saldo vencido · ${hold.code}`)).title).toContain(hold.code);
+    expect((await rowOf(hold.reservationId))?.status).toBe('confirmed');
+    expect((await balanceChargeOf(hold.reservationId))?.status).toBe('pending');
+  });
+});

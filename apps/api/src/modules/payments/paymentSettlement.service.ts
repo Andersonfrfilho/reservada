@@ -14,14 +14,13 @@ import { ReservationDatesUnavailableError } from '@/shared/errors/AppError';
 import { createLogger } from '@/shared/logging/logger';
 
 import type { RecordPaymentReversal } from './paymentReversalAudit';
-import { RESERVATION_CHARGE_PURPOSE, RESERVATION_CHARGE_REFERENCE_PREFIX } from './reservationCharge.constant';
+import { HOLD_SETTLING_PURPOSES, RESERVATION_CHARGE_PURPOSE, RESERVATION_CHARGE_REFERENCE_PREFIX } from './reservationCharge.constant';
 
 const logger = createLogger('payment-settlement');
-const SETTLING_PURPOSES: ReadonlySet<string> = new Set(Object.values(RESERVATION_CHARGE_PURPOSE));
 const TIMERS_THAT_END_WITH_PAYMENT: ReadonlySet<string> = new Set([RESERVATION_JOB_KIND.EXPIRE_HOLD, RESERVATION_JOB_KIND.CREATE_CHARGE]);
 const KEPT_TIMER_KINDS = Object.values(RESERVATION_JOB_KIND).filter((kind) => !TIMERS_THAT_END_WITH_PAYMENT.has(kind));
 
-export const SETTLEMENT_OUTCOME = { CONFIRMED: 'confirmed', ALREADY_CONFIRMED: 'already_confirmed', CONFIRMING: 'confirming', ALREADY_CONFIRMING: 'already_confirming', REOPENED_CONFIRMING: 'reopened_confirming', REOPENED: 'reopened', DATES_TAKEN: 'dates_taken', NOT_WAITING: 'not_waiting', CLEARED_ON_CLOSED: 'cleared_on_closed', UNRELATED: 'unrelated' } as const;
+export const SETTLEMENT_OUTCOME = { CONFIRMED: 'confirmed', ALREADY_CONFIRMED: 'already_confirmed', CONFIRMING: 'confirming', ALREADY_CONFIRMING: 'already_confirming', REOPENED_CONFIRMING: 'reopened_confirming', REOPENED: 'reopened', DATES_TAKEN: 'dates_taken', NOT_WAITING: 'not_waiting', CLEARED_ON_CLOSED: 'cleared_on_closed', BALANCE_PAID: 'balance_paid', UNRELATED: 'unrelated' } as const;
 export type SettlementOutcome = (typeof SETTLEMENT_OUTCOME)[keyof typeof SETTLEMENT_OUTCOME];
 
 const NOTICE_OF_OUTCOME: Readonly<Partial<Record<SettlementOutcome, PaymentNoticeKind>>> = {
@@ -47,6 +46,8 @@ type Dependencies = {
   readonly recordReversal: RecordPaymentReversal;
   // The guest's e-mail about a refund (deduped per notice); never for a chargeback, which the guest started.
   readonly notifyGuestOfRefund: (params: { readonly row: ReservationRow; readonly eventId: string }) => Promise<void>;
+  // The balance timers of a reservation the deposit just confirmed (idempotent: a repeated notice schedules the same jobs).
+  readonly scheduleBalance: (params: { readonly tenantId: string; readonly reservationId: string }) => Promise<void>;
 };
 
 export function reservationIdOfReference(reference: string): string | undefined {
@@ -63,7 +64,8 @@ export class PaymentSettlementService {
   async settleApproved(params: ChargeHookParams): Promise<SettlementOutcome> {
     const { charge } = params;
     const reservationId = reservationIdOfReference(charge.reference);
-    if (!reservationId || !SETTLING_PURPOSES.has(charge.purpose)) return SETTLEMENT_OUTCOME.UNRELATED;
+    if (reservationId && charge.purpose === RESERVATION_CHARGE_PURPOSE.BALANCE) return this.announceBalancePaid({ tenantId: charge.tenantKey, reservationId, chargeId: charge.id });
+    if (!reservationId || !HOLD_SETTLING_PURPOSES.has(charge.purpose)) return SETTLEMENT_OUTCOME.UNRELATED;
     const tenantId = charge.tenantKey;
     const isSettled = await this.dependencies.isSettledApproval({ charge, eventId: params.eventId });
     const { outcome, row } = isSettled ? await this.confirmOrExplain({ tenantId, reservationId, chargeId: charge.id }) : await this.moveToConfirming({ tenantId, reservationId, chargeId: charge.id });
@@ -77,7 +79,7 @@ export class PaymentSettlementService {
   async settleCleared(params: { readonly charge: StoredCharge }): Promise<SettlementOutcome> {
     const { charge } = params;
     const reservationId = reservationIdOfReference(charge.reference);
-    if (!reservationId || !SETTLING_PURPOSES.has(charge.purpose)) return SETTLEMENT_OUTCOME.UNRELATED;
+    if (!reservationId || !HOLD_SETTLING_PURPOSES.has(charge.purpose)) return SETTLEMENT_OUTCOME.UNRELATED;
     const tenantId = charge.tenantKey;
     const { outcome, row } = await this.confirmOrExplain({ tenantId, reservationId, chargeId: charge.id });
     logger.info('cleared payment settled', { reservationId, chargeId: charge.id, outcome });
@@ -98,6 +100,14 @@ export class PaymentSettlementService {
     await this.dependencies.notifyStaff(buildPaymentNotice({ tenantId: row.tenantId, kind, reservationCode: row.code, dedupeId: params.eventId }));
   }
 
+  // The balance is paid on a reservation that is already confirmed: nothing changes in it, the team is told once per charge and the guest's screens refresh.
+  private async announceBalancePaid(params: { readonly tenantId: string; readonly reservationId: string; readonly chargeId: string }): Promise<SettlementOutcome> {
+    const row = await this.dependencies.reservationsService.findRow({ tenantId: params.tenantId, reservationId: params.reservationId });
+    this.dependencies.reservationsService.publish({ tenantId: params.tenantId, reservationId: params.reservationId });
+    await this.dependencies.notifyStaff(buildPaymentNotice({ tenantId: params.tenantId, kind: PAYMENT_NOTICE_KIND.BALANCE_PAID, reservationCode: row.code, dedupeId: params.chargeId }));
+    return SETTLEMENT_OUTCOME.BALANCE_PAID;
+  }
+
   private async announce(params: { readonly tenantId: string; readonly reservationId: string; readonly outcome: SettlementOutcome; readonly row: ReservationRow; readonly dedupeId: string }): Promise<void> {
     const { tenantId, reservationId, outcome } = params;
     const changesStatus = outcome === SETTLEMENT_OUTCOME.CONFIRMED || outcome === SETTLEMENT_OUTCOME.REOPENED || outcome === SETTLEMENT_OUTCOME.CONFIRMING || outcome === SETTLEMENT_OUTCOME.REOPENED_CONFIRMING;
@@ -105,6 +115,7 @@ export class PaymentSettlementService {
     if (changesStatus || outcome === SETTLEMENT_OUTCOME.ALREADY_CONFIRMED || outcome === SETTLEMENT_OUTCOME.ALREADY_CONFIRMING) this.dependencies.reservationsService.publish({ tenantId, reservationId });
     const kind = NOTICE_OF_OUTCOME[outcome];
     if (kind) await this.dependencies.notifyStaff(buildPaymentNotice({ tenantId, kind, reservationCode: params.row.code, dedupeId: params.dedupeId }));
+    if (outcome === SETTLEMENT_OUTCOME.CONFIRMED || outcome === SETTLEMENT_OUTCOME.REOPENED || outcome === SETTLEMENT_OUTCOME.ALREADY_CONFIRMED) await this.dependencies.scheduleBalance({ tenantId, reservationId });
   }
 
   // Approved, not cleared: the reservation waits for the money with its dates blocked and no deadline running. Already confirmed (the cleared notice came first) or already waiting: nothing changes.

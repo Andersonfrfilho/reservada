@@ -41,6 +41,8 @@ import { CertificateService } from '@/modules/company/certificate.service';
 import { createCertificateVault } from '@/modules/company/certificateVault';
 import { loadGuestPaymentOutcomes } from '@/modules/payments/guestPaymentOutcomes';
 import { createPaymentReversalRecorder } from '@/modules/payments/paymentReversalAudit';
+import { createChargeBalanceHandler, createRemindBalanceHandler } from '@/modules/payments/balanceJobs.handler';
+import { ReservationBalanceService } from '@/modules/payments/reservationBalance.service';
 import { AsaasPaymentVerifier } from '@/modules/payments/asaasPaymentVerifier';
 import { buildPaymentConnectionRoutes } from '@/modules/payments/paymentConnection.routes';
 import { buildStaffChargesRoutes } from '@/modules/payments/staffCharges.routes';
@@ -113,7 +115,7 @@ import { TEMPLATE_LOCALE } from '@/modules/notification/templates.constant';
 import { registerVisitNotifications } from '@/modules/visits/visitNotifications';
 import { registerMailEvents } from '@/modules/mail/mailEvents';
 import { MailJobs } from '@/modules/mail/mailJobs';
-import { describePriceFrom } from '@/modules/mail/mailText';
+import { describeDay, describePriceFrom } from '@/modules/mail/mailText';
 import { staffMailBridge } from '@/modules/mail/staffMailBridge';
 import { MAIL_TEMPLATE_KEY } from '@/modules/mail/mail.constant';
 import { DELETION_RESPONSE_DAYS } from '@/modules/legal/legal.constant';
@@ -323,6 +325,8 @@ export function createApplication(params: CreateApplicationParams): Application 
   const expireHoldRef: { current: JobHandler | undefined } = { current: undefined };
   const createChargeRef: { current: JobHandler | undefined } = { current: undefined };
   const cancelChargeRef: { current: JobHandler | undefined } = { current: undefined };
+  const remindBalanceRef: { current: JobHandler | undefined } = { current: undefined };
+  const chargeBalanceRef: { current: JobHandler | undefined } = { current: undefined };
   const processWebhookRef: { current: JobHandler | undefined } = { current: undefined };
   const reservationJobs = createReservationJobQueue({
     database, notifyStaff: staffNotifier.notifyStaff,
@@ -330,6 +334,8 @@ export function createApplication(params: CreateApplicationParams): Application 
       [RESERVATION_JOB_KIND.EXPIRE_HOLD]: (execution) => (expireHoldRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.CREATE_CHARGE]: (execution) => (createChargeRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.CANCEL_CHARGE]: (execution) => (cancelChargeRef.current ?? failNotReady)(execution),
+      [RESERVATION_JOB_KIND.REMIND_BALANCE]: (execution) => (remindBalanceRef.current ?? failNotReady)(execution),
+      [RESERVATION_JOB_KIND.CHARGE_BALANCE]: (execution) => (chargeBalanceRef.current ?? failNotReady)(execution),
       [CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT]: (execution) => (processWebhookRef.current ?? failNotReady)(execution),
     },
   });
@@ -422,7 +428,9 @@ export function createApplication(params: CreateApplicationParams): Application 
   const paymentSettlement = new PaymentSettlementService({ scheduler: reservationJobs.scheduler, reservationsService, notifyStaff: staffNotifier.notifyStaff, isSettledApproval: createSettledApprovalLookup(database),
     recordReversal: createPaymentReversalRecorder(database),
     notifyGuestOfRefund: ({ row, eventId }) => mail.sendGuestReservationMail({ tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_PAYMENT_REFUNDED, dedupeSuffix: `payment-refunded:${eventId}`, buttons: 'account' }),
+    scheduleBalance: (target) => balanceRef.current?.scheduleTimers(target) ?? Promise.resolve(),
   });
+  const balanceRef: { current: ReservationBalanceService | undefined } = { current: undefined };
   const chargeModule = createChargeModule({
     db: database,
     // The provider's notice is stored and queued here; the worker settles it (the hooks run there). A declined card is `failed` and keeps the hold: no hook releases it.
@@ -440,6 +448,16 @@ export function createApplication(params: CreateApplicationParams): Application 
   guestsService.paymentOutcomesOf = (rows) => loadGuestPaymentOutcomes({ database, rows });
   createChargeRef.current = createCreateChargeHandler({ charges: reservationCharges });
   cancelChargeRef.current = createCancelChargeHandler({ charges: reservationCharges });
+  const balance = new ReservationBalanceService({
+    database, charges: chargeModule.useCases, scheduler: reservationJobs.scheduler, tenantsService, isChargingEnabled: (tenantId) => reservationCharges.isEnabled(tenantId), notifyStaff: staffNotifier.notifyStaff, now: params.now,
+    sendBalanceReminder: (row) => mail.sendGuestReservationMail({
+      tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_BALANCE_DUE, dedupeSuffix: 'balance-due', buttons: 'account', onlyIfStatus: 'confirmed',
+      extra: (locale) => ({ balanceAmount: formatMoney(row.balanceCents ?? 0), balanceDueDate: row.balanceDueOn ? describeDay({ isoDate: row.balanceDueOn, locale }) : '' }),
+    }),
+  });
+  balanceRef.current = balance;
+  remindBalanceRef.current = createRemindBalanceHandler({ balance });
+  chargeBalanceRef.current = createChargeBalanceHandler({ balance });
   const verifiedWebhooks = createVerifiedWebhookProcessor({
     charges: chargeModule, verifier: new AsaasPaymentVerifier({ database, connection: paymentConnection }), settlement: paymentSettlement, reservationsService, notifyStaff: staffNotifier.notifyStaff, now: params.now, jobKind: CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT,
   });

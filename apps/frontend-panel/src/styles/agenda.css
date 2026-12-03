@@ -1,0 +1,12 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* Panel > Agenda: the SDK grid wears the panel palette; status colors follow the legend of the other panels. */
+.agenda-page {
+  --rtl-surface: var(--white); --rtl-text: var(--ink); --rtl-muted: var(--ink-soft); --rtl-accent: var(--teal-dark);
+  --rtl-on-accent: var(--white); --rtl-border: var(--line); --rtl-radius-base: 12px; --rtl-resource-width-base: 13rem; --rtl-surface-alt: var(--surface);
+  min-width: 0;
+}
+.agenda-page .rtl-status--hold { --rtl-status-color: var(--amber); }
+.agenda-page .rtl-status--confirmed { --rtl-status-color: var(--green); }
+.agenda-page .rtl-status--portal { --rtl-status-color: var(--teal); }
+.agenda-page .rtl-status--blocked { --rtl-status-color: var(--ink-soft); }
+.agenda-page .rtl-marker--holiday { --rtl-marker-color: var(--amber); }

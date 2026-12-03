@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
   },
   "dependencies": {
     "@adatechnology/content-contracts": "0.2.0",
@@ -24,6 +25,7 @@
     "@adatechnology/products-ui": "0.7.0",
     "@adatechnology/recipe-contracts": "0.1.0",
     "@adatechnology/recipes-ui": "0.1.0",
+    "@adatechnology/resource-timeline-ui": "0.1.0",
     "@adatechnology/site-preview-ui": "0.1.0",
     "@adatechnology/user-ui": "0.8.0",
     "@sentry/react": "11.21.0",

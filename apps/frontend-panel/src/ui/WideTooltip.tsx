@@ -16,6 +16,8 @@ export function WideTooltip({ text, children, isFocusable }: WideTooltipProps): 
   const triggerRef = useRef<HTMLSpanElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | undefined>(undefined);
+  // Safari on iOS fires the tap's click as a plain MouseEvent (no pointerType): the press that started it says whether it was a touch.
+  const lastPointerType = useRef('');
   const [isOpen, setIsOpen] = useState(false);
   const [host, setHost] = useState<HTMLElement>(document.body);
 
@@ -65,22 +67,38 @@ export function WideTooltip({ text, children, isFocusable }: WideTooltipProps): 
     closeTimer.current = window.setTimeout(() => setIsOpen(false), HOVER_CLOSE_DELAY_MS);
   }
 
+  function isInPopup(node: EventTarget | null): boolean {
+    return node instanceof Node && popupRef.current?.contains(node) === true;
+  }
+
+  function handlePointerDown(event: PointerEvent): void {
+    lastPointerType.current = event.pointerType;
+  }
+
   // A tap focuses the trigger too; only keyboard focus opens, so the tap's own click can toggle.
   function handleFocus(event: FocusEvent): void {
     if ((event.target as Element).matches(':focus-visible')) open();
   }
 
+  // Focus moving into the popup (a press on its text) keeps it open; it closes when focus leaves both.
+  function handleBlur(event: FocusEvent): void {
+    if (!isInPopup(event.relatedTarget) && !(event.relatedTarget instanceof Node && triggerRef.current?.contains(event.relatedTarget) === true)) close();
+  }
+
+  // The popup is portaled but its events still reach the trigger: a tap on the tip's own text never toggles it.
   function handleClick(event: MouseEvent): void {
-    if ((event.nativeEvent as globalThis.PointerEvent).pointerType !== 'touch') return;
+    if (isInPopup(event.target)) return;
+    const pointerType = (event.nativeEvent as Partial<globalThis.PointerEvent>).pointerType || lastPointerType.current;
+    if (pointerType !== 'touch') return;
     if (isOpen) close();
     else open();
   }
 
   return (
     <span ref={triggerRef} className="tip-trigger" tabIndex={isFocusable ? 0 : undefined} aria-describedby={isOpen ? identifier : undefined}
-      onPointerEnter={handlePointerEnter} onPointerLeave={handlePointerLeave} onFocus={handleFocus} onBlur={close} onClick={handleClick}>
+      onPointerEnter={handlePointerEnter} onPointerLeave={handlePointerLeave} onPointerDown={handlePointerDown} onFocus={handleFocus} onBlur={handleBlur} onClick={handleClick}>
       {children}
-      {isOpen ? createPortal(<div ref={popupRef} id={identifier} role="tooltip" className="tip-popup">{text}</div>, host) : null}
+      {isOpen ? createPortal(<div ref={popupRef} id={identifier} role="tooltip" className="tip-popup" tabIndex={-1}>{text}</div>, host) : null}
     </span>
   );
 }

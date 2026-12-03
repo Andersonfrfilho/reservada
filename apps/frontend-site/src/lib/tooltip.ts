@@ -6,6 +6,8 @@ const SHOW_DELAY_MS = 300;
 const VIEWPORT_MARGIN = 8;
 const GAP = 8;
 const SCROLL_HIDE_PX = 24;
+// The pointer crosses the gap between the element and the tip without closing it (WCAG 1.4.13: the tip stays while the pointer is over it).
+const HOVER_HIDE_DELAY_MS = 150;
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
 const TIP_SELECTOR = '[data-tip]';
 // Message keys, not texts: they are translated when the tips are applied, never at import time.
@@ -45,12 +47,17 @@ export function startTooltips(): () => void {
   tip.className = 'ada-tooltip';
   tip.setAttribute('role', 'tooltip');
   tip.hidden = true;
+  // Focusable by script only: a press on the tip's text moves focus into it instead of closing it.
+  tip.tabIndex = -1;
   tip.innerHTML = '<span class="ada-tooltip-text"></span><i class="ada-tooltip-arrow" aria-hidden="true"></i>';
   document.body.append(tip);
   const tipText = tip.querySelector<HTMLElement>('.ada-tooltip-text');
   let current: HTMLElement | undefined;
   let isDescribing = false;
   let showTimer = 0;
+  let hideTimer = 0;
+  // Safari on iOS fires a tap's click as a plain MouseEvent (no pointerType): the press that started it says whether it was a touch.
+  let lastPointerType = '';
   let shownAtScroll = 0;
 
   function place(target: HTMLElement): void {
@@ -75,6 +82,7 @@ export function startTooltips(): () => void {
 
   function hide(): void {
     window.clearTimeout(showTimer);
+    window.clearTimeout(hideTimer);
     releaseDescription();
     current = undefined;
     tip.hidden = true;
@@ -83,6 +91,7 @@ export function startTooltips(): () => void {
 
   function show(target: HTMLElement): void {
     window.clearTimeout(showTimer);
+    window.clearTimeout(hideTimer);
     if (!target.isConnected || !target.dataset['tip']) return;
     releaseDescription();
     current = target;
@@ -97,8 +106,13 @@ export function startTooltips(): () => void {
     requestAnimationFrame(() => tip.classList.add('is-visible'));
   }
 
+  function isInTip(node: EventTarget | null): boolean {
+    return node instanceof Node && tip.contains(node);
+  }
+
   function handlePointerOver(event: PointerEvent): void {
     if (event.pointerType === 'touch') return;
+    if (isInTip(event.target)) { window.clearTimeout(hideTimer); return; }
     const target = elementTarget(event);
     if (target === undefined || target === current) return;
     window.clearTimeout(showTimer);
@@ -106,20 +120,26 @@ export function startTooltips(): () => void {
   }
 
   function handlePointerOut(event: PointerEvent): void {
-    if (event.pointerType === 'touch') return;
-    const target = elementTarget(event);
-    if (target !== undefined && !(event.relatedTarget instanceof Node && target.contains(event.relatedTarget))) hide();
+    if (event.pointerType === 'touch' || current === undefined) return;
+    const isLeavingTip = isInTip(event.target);
+    const target = isLeavingTip ? current : elementTarget(event);
+    if (target === undefined || isInTip(event.relatedTarget) || (event.relatedTarget instanceof Node && target.contains(event.relatedTarget))) return;
+    window.clearTimeout(showTimer);
+    window.clearTimeout(hideTimer);
+    hideTimer = window.setTimeout(hide, HOVER_HIDE_DELAY_MS);
   }
 
+  // A press on the tip's own text (to read or select it) keeps it open.
   function handlePointerDown(event: PointerEvent): void {
-    if (elementTarget(event) === undefined) hide();
+    lastPointerType = event.pointerType;
+    if (elementTarget(event) === undefined && !isInTip(event.target)) hide();
   }
 
   // Touch has no hover: a tap toggles the tip (it never blocks the element's own action).
   function handleClick(event: MouseEvent): void {
     const target = elementTarget(event);
     if (target === undefined) return;
-    if ((event as PointerEvent).pointerType !== 'touch') return;
+    if (((event as Partial<PointerEvent>).pointerType || lastPointerType) !== 'touch') return;
     if (current === target) hide();
     else show(target);
   }
@@ -127,6 +147,10 @@ export function startTooltips(): () => void {
   function handleFocusIn(event: FocusEvent): void {
     const target = elementTarget(event);
     if (target?.matches(':focus-visible')) show(target);
+  }
+
+  function handleFocusOut(event: FocusEvent): void {
+    if (!isInTip(event.relatedTarget)) hide();
   }
 
   function handleKeyDown(event: KeyboardEvent): void {
@@ -149,7 +173,7 @@ export function startTooltips(): () => void {
   document.addEventListener('pointerdown', handlePointerDown, true);
   document.addEventListener('click', handleClick, true);
   document.addEventListener('focusin', handleFocusIn);
-  document.addEventListener('focusout', hide);
+  document.addEventListener('focusout', handleFocusOut);
   document.addEventListener('keydown', handleKeyDown);
   window.addEventListener('scroll', handleScroll, { passive: true, capture: true });
   window.addEventListener('resize', hide);
@@ -160,7 +184,7 @@ export function startTooltips(): () => void {
     document.removeEventListener('pointerdown', handlePointerDown, true);
     document.removeEventListener('click', handleClick, true);
     document.removeEventListener('focusin', handleFocusIn);
-    document.removeEventListener('focusout', hide);
+    document.removeEventListener('focusout', handleFocusOut);
     document.removeEventListener('keydown', handleKeyDown);
     window.removeEventListener('scroll', handleScroll, true);
     window.removeEventListener('resize', hide);

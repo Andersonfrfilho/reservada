@@ -7,3 +7,4 @@
 .tip-trigger { position: relative; display: inline-flex; max-width: 100%; }
 .tip-trigger:focus-visible { outline: 3px solid var(--teal-deep); outline-offset: 2px; border-radius: 8px; }
 .tip-popup { position: fixed; z-index: 4000; width: max-content; max-width: min(280px, calc(100vw - 16px)); padding: 7px 10px; border-radius: 10px; background: var(--teal-deep); color: #fff; font-size: 0.8rem; font-weight: 500; line-height: 1.4; box-shadow: 0 8px 24px rgba(8, 40, 40, 0.28); }
+.tip-popup:focus { outline: none; }

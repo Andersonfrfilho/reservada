@@ -33,7 +33,7 @@ const WEEK_MILLISECONDS = 7 * 86_400_000;
 type Discount = { readonly kind: 'percent'; readonly value: number };
 type CampaignSpec = {
   readonly name: string; readonly percent: number; readonly isAutomatic: boolean; readonly code: string; readonly window?: { validFrom: string; validTo: string };
-  readonly usageLimitTotal?: number | null; readonly productIds?: readonly string[]; readonly isActive?: boolean;
+  readonly usageLimitTotal?: number | null; readonly productIds?: readonly string[]; readonly isActive?: boolean; readonly minSubtotalCents?: number | null;
 };
 type QuoteBody = {
   status: string; listPriceCents: number; subtotalCents: number; discountCents: number; totalCents: number; depositCents: number; balanceCents: number; reasons: string[];
@@ -66,7 +66,7 @@ function campaignBody(spec: CampaignSpec) {
   return {
     name: spec.name, title: spec.name, text: 'Desconto.', terms: '', isActive: spec.isActive ?? true, isAutomatic: spec.isAutomatic,
     ...toModuleWindow({ ...(spec.window ?? OPEN_WINDOW), timezone: TIMEZONE }), usageLimitTotal: spec.usageLimitTotal ?? null,
-    discount: { ...discount, maxDiscountCents: null, minSubtotalCents: null }, fixedCode: spec.code, leadTag: DEFAULT_LEAD_TAG,
+    discount: { ...discount, maxDiscountCents: null, minSubtotalCents: spec.minSubtotalCents ?? null }, fixedCode: spec.code, leadTag: DEFAULT_LEAD_TAG,
     scope: spec.productIds ? { kind: 'products', productIds: spec.productIds } : { kind: 'all' },
     leadCapture: { enabled: !spec.isAutomatic, fields: { name: 'optional', phone: 'required', email: 'required' }, consentText: LEAD_CONSENT_TEXT },
   };
@@ -105,7 +105,7 @@ function holdParams(couponCode?: string): PlaceHoldParams {
   return {
     tenantId, channel: 'panel', ip: '127.0.0.1',
     input: {
-      kind: 'lodging', packageId, guestName: 'Hóspede Fictício', guestPhone: `00997${String(counter).padStart(6, '0')}`, guestEmail: `oferta${counter}@example.invalid`,
+      kind: 'lodging', packageId, guestName: 'Hóspede Fictício', guestPhone: `5500997${String(counter).padStart(6, '0')}`, guestEmail: `oferta${counter}@example.invalid`,
       checkIn: start.toISOString().slice(0, 10), checkOut: new Date(start.getTime() + 2 * 86_400_000).toISOString().slice(0, 10), guests: 2, adults: 2, children: 0, childrenAges: [], notes: '',
       ...(couponCode ? { couponCode } : {}),
     },
@@ -331,5 +331,145 @@ describe('site, bot and panel show the same numbers', () => {
     expect(panel.hold.depositCents).toBe(siteQuote.depositCents);
     expect(panel.hold.balanceCents).toBe(siteQuote.balanceCents);
     expect(percentOf(LIST_CENTS, 20)).toBe(siteQuote.discountCents);
+  });
+});
+
+const ACTOR = { tenantId: '', actorId: '00000000-0000-4000-8000-0000000000aa', ip: 'test' };
+const setPrepaid = async (isEnabled: boolean) => expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: isEnabled } })).status).toBe(200);
+
+async function legacyRequest(params: { readonly couponCode?: string; readonly phone: string }): Promise<{ id: string; quoteTotal: number }> {
+  const base = holdParams(params.couponCode);
+  const input = { ...base.input, guestPhone: params.phone };
+  const quote = await context.application.services.quotes.quoteStay({
+    tenantId, packageId, checkIn: input.checkIn, checkOut: input.checkOut, adults: 2, childrenAges: [], channel: 'panel', couponCode: params.couponCode ?? null,
+    person: { phone: params.phone, email: input.guestEmail, guestAccountId: undefined },
+  });
+  if (quote.status !== 'priced') throw new Error('unreachable');
+  const result = await context.application.services.placeHold.holdOrRequest({ ...base, input });
+  expect(result.isHold).toBe(false);
+  return { id: result.reservation.id, quoteTotal: quote.totalCents };
+}
+
+const storedTotal = async (id: string): Promise<number> => {
+  const row = await rowOf(id);
+  return row?.discountedPriceCents ?? row?.estimatedPriceCents ?? -1;
+};
+
+describe('prepaid off: the quote shows exactly what the request stores', () => {
+  beforeEach(async () => { await setPrepaid(false); });
+
+  test('an offer scoped to another package and an offer over a minimum subtotal never apply, in the quote or in the stored request', async () => {
+    await saveCampaign({ ...OFFER_20, name: 'Escopo', code: 'ESCOPO', productIds: [otherPackageId] });
+    await saveCampaign({ ...OFFER_20, name: 'Minimo', code: 'MINIMO', minSubtotalCents: 10_000_000 });
+    const result = await legacyRequest({ phone: '5500996000001' });
+    expect(await storedTotal(result.id)).toBe(result.quoteTotal);
+    expect(result.quoteTotal).toBe(LIST_CENTS);
+    expect((await rowOf(result.id))?.offerCampaignId).toBeNull();
+  });
+
+  test('an automatic offer: quote total equals the stored total', async () => {
+    await saveCampaign(OFFER_20);
+    const result = await legacyRequest({ phone: '5500996000002' });
+    expect(result.quoteTotal).toBe(160_000);
+    expect(await storedTotal(result.id)).toBe(160_000);
+  });
+
+  test('offer and typed coupon: the coupon wins (one discount, even when the offer is bigger) in both', async () => {
+    await saveCampaign(OFFER_30);
+    await saveCampaign(COUPON_10);
+    const result = await legacyRequest({ phone: '5500996000003', couponCode: 'CUPOM10' });
+    expect(result.quoteTotal).toBe(180_000);
+    expect(await storedTotal(result.id)).toBe(180_000);
+    expect(await rowOf(result.id)).toMatchObject({ couponCode: 'CUPOM10', offerCampaignId: null });
+  });
+
+  test('a person who already used a discount: no offer in the quote, none stored', async () => {
+    await saveCampaign(OFFER_20);
+    const first = await legacyRequest({ phone: '5500996000004' });
+    expect(first.quoteTotal).toBe(160_000);
+    const second = await legacyRequest({ phone: '5500996000004' });
+    expect(second.quoteTotal).toBe(LIST_CENTS);
+    expect(await storedTotal(second.id)).toBe(LIST_CENTS);
+  });
+
+  test('the site quote (no person) and the bot summary read the same legacy number', async () => {
+    await saveCampaign(OFFER_20);
+    const siteQuote = await quoted();
+    expect(siteQuote).toMatchObject({ totalCents: 160_000, offer: { discountCents: 40_000 } });
+  });
+});
+
+describe('prepaid on: one use per person, frozen holds, releases, races', () => {
+  beforeEach(async () => { await setPrepaid(true); });
+
+  test('an offer the person already used is not quoted and not given to a second hold', async () => {
+    await saveCampaign(OFFER_20);
+    const first = holdParams();
+    await placeHold(first);
+    const again = holdParams();
+    const sameFolk = { ...again, input: { ...again.input, guestPhone: first.input.guestPhone } };
+    const quote = await context.application.services.quotes.quoteStay({
+      tenantId, packageId, checkIn: sameFolk.input.checkIn, checkOut: sameFolk.input.checkOut, adults: 2, childrenAges: [], channel: 'panel',
+      person: { phone: sameFolk.input.guestPhone, email: sameFolk.input.guestEmail, guestAccountId: undefined },
+    });
+    expect(quote.status === 'priced' && quote.offer).toBeNull();
+    const second = await placeHold(sameFolk);
+    expect(await rowOf(second)).toMatchObject({ offerCampaignId: null, paymentTotalCents: LIST_CENTS });
+  });
+
+  test('editing an offer hold keeps its price, discount and snapshot self-consistent', async () => {
+    await saveCampaign(OFFER_20);
+    const params = holdParams();
+    const id = await placeHold(params);
+    const before = await rowOf(id);
+    await context.application.services.reservationsService.update({ ...ACTOR, tenantId, reservationId: id, input: { ...params.input, notes: 'ajuste' } });
+    const after = await rowOf(id);
+    expect(after).toMatchObject({ notes: 'ajuste', estimatedPriceCents: before?.estimatedPriceCents, discountedPriceCents: 160_000, listPriceCents: LIST_CENTS, offerDiscountCents: 40_000, paymentTotalCents: 160_000 });
+  });
+
+  test('cancel and refuse give the offer use back; a reopen takes it again', async () => {
+    await saveCampaign(OFFER_20);
+    const service = context.application.services.reservationsService;
+    const id = await placeHold(holdParams());
+    await service.setStatus({ ...ACTOR, tenantId, reservationId: id, status: 'cancelled', note: '' });
+    expect(await useOf({ name: OFFER_20.name, reservationId: id })).toBe('released');
+    await service.setStatus({ ...ACTOR, tenantId, reservationId: id, status: 'pending', note: '' });
+    expect(await useOf({ name: OFFER_20.name, reservationId: id })).toBe('redeemed');
+    await service.setStatus({ ...ACTOR, tenantId, reservationId: id, status: 'refused', note: '' });
+    expect(await useOf({ name: OFFER_20.name, reservationId: id })).toBe('released');
+  });
+
+  test('a hold swept by a newer hold on the same nights gives its offer use back', async () => {
+    await saveCampaign(OFFER_20);
+    const old = holdParams();
+    const oldId = await placeHold(old);
+    await database.update(reservations).set({ holdExpiresAt: sql`now() - interval '1 hour'` }).where(eq(reservations.id, oldId));
+    const next = holdParams();
+    await placeHold({ ...next, input: { ...next.input, checkIn: old.input.checkIn, checkOut: old.input.checkOut } });
+    expect((await rowOf(oldId))?.status).toBe('expired');
+    expect(await useOf({ name: OFFER_20.name, reservationId: oldId })).toBe('released');
+  });
+
+  test('converting a pending request to a hold keeps its stored discount and takes no second offer use', async () => {
+    await setPrepaid(false);
+    await saveCampaign(OFFER_20);
+    const pending = await legacyRequest({ phone: '5500996000009' });
+    await setPrepaid(true);
+    const converted = await context.application.services.placeHold.convertToHold({ ...ACTOR, tenantId, reservationId: pending.id });
+    expect(converted.hold).toMatchObject({ totalCents: 160_000, offer: null });
+    expect(converted.status).toBe('awaiting_payment');
+  });
+
+  test('a real race for the last offer use: one hold wins, the other gets the 409 and nothing stays redeemed for it', async () => {
+    const offerId = await saveCampaign({ name: 'Oferta corrida', percent: 20, isAutomatic: true, code: 'CORRIDA1', usageLimitTotal: 1 });
+    const quote = await context.application.services.quotes.quoteStay({ tenantId, packageId, checkIn: PLAIN.checkIn, checkOut: PLAIN.checkOut, adults: 2, childrenAges: [], channel: 'panel' });
+    if (quote.status !== 'priced') throw new Error('unreachable');
+    const attempts = [holdParams(), holdParams()];
+    const results = await Promise.allSettled(attempts.map((attempt) => context.application.services.placeHold.placeHold({ ...attempt, quote })));
+    const winners = results.filter((result) => result.status === 'fulfilled');
+    expect(winners).toHaveLength(1);
+    const loser = results.find((result) => result.status === 'rejected');
+    expect(loser?.status === 'rejected' && loser.reason).toMatchObject({ code: 'PRICE_CHANGED_MEANWHILE' });
+    expect((await redemptionsOf(offerId)).filter((redemption) => redemption.status === 'redeemed')).toHaveLength(1);
   });
 });

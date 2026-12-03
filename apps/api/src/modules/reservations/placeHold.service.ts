@@ -168,6 +168,7 @@ export class PlaceHoldService {
     const quote = await this.dependencies.quotes.quoteStay({
       tenantId: params.tenantId, packageId: input.packageId, checkIn: input.checkIn, checkOut: input.checkOut, adults: party.adults, childrenAges: party.childrenAges,
       hasPet: input.hasPet, priceOptionKey: input.priceOptionKey, couponCode: input.couponCode, channel: HOLD_CHANNEL_TO_QUOTE[params.channel] ?? QUOTE_CHANNEL.SITE,
+      person: { phone: input.guestPhone, email: input.guestEmail, guestAccountId: params.guestAccountId },
     });
     return quote.status === QUOTE_STATUS.PRICED ? quote : undefined;
   }

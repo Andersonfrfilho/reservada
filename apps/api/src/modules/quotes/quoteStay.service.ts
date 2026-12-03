@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { Database } from '@/infra/database/connection';
-import { INVALID_COUPON_MESSAGE } from '@/modules/campaigns/campaign.constant';
+import { COUPON_ALREADY_USED_BY_PERSON_MESSAGE, INVALID_COUPON_MESSAGE } from '@/modules/campaigns/campaign.constant';
+import { hasPersonUsedCoupon } from '@/modules/campaigns/couponPersonUse';
 import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import { decideDiscounts, DISCOUNT_WINNER, type OfferMatch } from '@/modules/campaigns/offerDecision';
 import type { PackagesService } from '@/modules/catalog/packages.service';
@@ -13,6 +14,7 @@ import { boletoHoldExpiresAt, buildPaymentTerms, PAYMENT_METHOD, QUOTE_CHANNEL }
 import { shiftIsoDate } from '@/shared/booking/packageBookingRules';
 import type { StayPricing } from '@/shared/booking/stayPricing';
 import { ValidationError } from '@/shared/errors/AppError';
+import { canonicalPhone } from '@/shared/text/formatters';
 import { BUSINESS_TIME_ZONE, readLocalClock } from '@/shared/time/dates';
 
 import { BOLETO_ASSUMED_DUE_DAYS, QUOTE_COUPON_STATUS, QUOTE_MESSAGE, QUOTE_MESSAGE_CHECK_OUT, QUOTE_STATUS } from './quote.constant';
@@ -25,7 +27,7 @@ type QuoteServiceDependencies = {
   readonly tenantsService: Pick<TenantsService, 'getSiteSettings'>;
   readonly holidayCalendars: Pick<HolidayCalendarProvider, 'calendarForRange'>;
   // Absent (no coupon module), a typed code is reported as unavailable.
-  readonly campaigns?: Pick<CampaignSiteService, 'resolveCoupon' | 'estimateBooking' | 'findOffer'> | undefined;
+  readonly campaigns?: Pick<CampaignSiteService, 'resolveCoupon' | 'estimateBooking' | 'findOffer' | 'resolveLegacyDiscount'> | undefined;
   readonly now?: (() => Date) | undefined;
 };
 
@@ -58,10 +60,13 @@ export class QuoteService {
     const pricing = params.fixedTotalCents === undefined ? prepared.pricing : fixedPricing(params.fixedTotalCents);
     if (!pricing) return { status: QUOTE_STATUS.ON_REQUEST, packageId: item.id, checkIn: prepared.checkIn, checkOut: prepared.checkOut, reasons: [QUOTE_MESSAGE.ON_REQUEST] };
     const listPriceCents = pricing.subtotalCents;
-    const discounts = params.fixedTotalCents === undefined ? await this.applyDiscounts({ params, listPriceCents, now }) : { offer: null, coupon: null, discountCents: 0, reasons: [] };
+    const rules = resolveBookingRules((await tenantsService.getSiteSettings(params.tenantId)).bookingRules);
+    // The new offer rules (best offer, stacking) only run where the quote becomes the paid hold; everywhere else the quote shows what the request stores.
+    const isHoldable = rules.isPrepaidBookingEnabled && item.category === 'lodging';
+    const discounts = params.fixedTotalCents !== undefined ? { offer: null, coupon: null, discountCents: 0, reasons: [] }
+      : isHoldable ? await this.applyDiscounts({ params, listPriceCents, now }) : await this.applyLegacyDiscounts({ params, listPriceCents });
     const { offer, coupon } = discounts;
     const totalCents = listPriceCents - discounts.discountCents;
-    const rules = resolveBookingRules((await tenantsService.getSiteSettings(params.tenantId)).bookingRules);
     const terms = buildPaymentTerms({ totalCents, rules, depositPercentOverride: prepared.depositPercent, checkIn: prepared.checkIn, today, now, channel: params.channel });
     const hasBoleto = terms.paymentMethods.includes(PAYMENT_METHOD.BOLETO);
     const boletoHold = hasBoleto ? await this.boletoHold({ tenantId: params.tenantId, today, extraBusinessDays: rules.boletoExtraBusinessDays }) : null;
@@ -82,11 +87,40 @@ export class QuoteService {
     return boletoHoldExpiresAt({ dueOn, extraBusinessDays: params.extraBusinessDays, calendar });
   }
 
-  // The automatic offer and the typed coupon over the list price: the module's own rules say what each is worth, the offer's setting says whether they add up.
-  // Nothing is redeemed here (a use is counted when the booking is made).
+  // What a request that does not become a hold stores (`CampaignSiteService.resolveLegacyDiscount`, shared with the creation): the typed coupon, or else the
+  // automatic campaign; one discount, the person's one use included. The automatic campaign is the one the creation would redeem: the probe's pick, if it still holds for this package and price.
+  private async applyLegacyDiscounts(params: { readonly params: QuoteStayParams; readonly listPriceCents: number }): Promise<AppliedDiscounts> {
+    const { campaigns } = this.dependencies;
+    const { tenantId } = params.params;
+    if (params.params.couponCode?.trim()) {
+      const coupon = await this.checkCoupon({ params: params.params, subtotalCents: params.listPriceCents });
+      return { offer: null, coupon, discountCents: coupon?.discountCents ?? 0, reasons: coupon?.message ? [coupon.message] : [] };
+    }
+    if (!campaigns || await this.hasPersonUsed(params.params)) return { offer: null, coupon: null, discountCents: 0, reasons: [] };
+    const chosen = await campaigns.resolveLegacyDiscount({ tenantId, couponCode: null, isAutomaticAllowed: true });
+    const found = chosen ? await campaigns.findOffer({ tenantId, packageId: params.params.packageId, priceCents: params.listPriceCents, ...this.customerRefOf(params.params) }) : undefined;
+    if (!found || found.campaignId !== chosen?.coupon.campaignId) return { offer: null, coupon: null, discountCents: 0, reasons: [] };
+    const discountCents = Math.min(params.listPriceCents, found.discountCents);
+    const offer = { id: found.campaignId, name: found.name, discountCents };
+    return { offer, coupon: null, discountCents, reasons: [describeOfferReason(offer)] };
+  }
+
+  private async hasPersonUsed(params: QuoteStayParams): Promise<boolean> {
+    return params.person !== undefined && await hasPersonUsedCoupon({ executor: this.dependencies.database, tenantId: params.tenantId, person: params.person });
+  }
+
+  private customerRefOf(params: QuoteStayParams): { readonly customerRef?: string } {
+    return params.person ? { customerRef: canonicalPhone(params.person.phone.replace(/\D/g, '')) } : {};
+  }
+
+  // The automatic offer and the typed coupon over the list price (only for a stay that becomes a hold): the module's own rules say what each is worth,
+  // the offer's setting says whether they add up. Nothing is redeemed here (a use is counted when the booking is made).
   private async applyDiscounts(params: { readonly params: QuoteStayParams; readonly listPriceCents: number; readonly now: Date }): Promise<AppliedDiscounts> {
     const { listPriceCents } = params;
-    const found = await this.dependencies.campaigns?.findOffer({ tenantId: params.params.tenantId, packageId: params.params.packageId, priceCents: listPriceCents, at: params.now });
+    const hasUsed = await this.hasPersonUsed(params.params);
+    const found = hasUsed ? undefined : await this.dependencies.campaigns?.findOffer({
+      tenantId: params.params.tenantId, packageId: params.params.packageId, priceCents: listPriceCents, at: params.now, ...this.customerRefOf(params.params),
+    });
     const candidate: OfferMatch | null = found ?? null;
     const couponBase = candidate?.stacksWithCoupon ? listPriceCents - candidate.discountCents : listPriceCents;
     const checked = await this.checkCoupon({ params: params.params, subtotalCents: couponBase });
@@ -111,6 +145,7 @@ export class QuoteService {
     const { campaigns } = this.dependencies;
     const code = params.params.couponCode?.trim();
     if (!code) return null;
+    if (await this.hasPersonUsed(params.params)) return { code, status: QUOTE_COUPON_STATUS.INVALID, discountPercent: null, discountCents: 0, message: COUPON_ALREADY_USED_BY_PERSON_MESSAGE };
     // The site is public: every refusal reads the same, so the answer cannot tell a guesser which codes exist. Staff and the bot get the reason.
     const isPublic = params.params.channel === QUOTE_CHANNEL.SITE;
     const invalid = (message: string): QuoteCoupon => ({ code, status: QUOTE_COUPON_STATUS.INVALID, discountPercent: null, discountCents: 0, message: isPublic ? INVALID_COUPON_MESSAGE : message });

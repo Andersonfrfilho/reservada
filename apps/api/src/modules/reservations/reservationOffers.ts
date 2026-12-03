@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
+import { OfferUnavailableError, type CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import { OFFER_ORDER_KIND } from '@/modules/campaigns/campaign.constant';
-import { PriceChangedMeanwhileError, ValidationError } from '@/shared/errors/AppError';
+import { PriceChangedMeanwhileError } from '@/shared/errors/AppError';
 
 import type { ReservationHoldTerms } from './reservation.types';
 
@@ -24,7 +24,7 @@ export async function redeemQuotedOffer(params: {
     if (discountCents !== offer.discountCents) throw new PriceChangedMeanwhileError();
     return { campaignId: offer.campaignId, name: offer.name, discountCents };
   } catch (error) {
-    if (error instanceof ValidationError) throw new PriceChangedMeanwhileError();
+    if (error instanceof OfferUnavailableError) throw new PriceChangedMeanwhileError();
     throw error;
   }
 }

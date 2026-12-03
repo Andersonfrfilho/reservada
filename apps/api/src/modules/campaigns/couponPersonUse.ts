@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { and, eq, isNotNull, notInArray, sql, type SQL } from 'drizzle-orm';
+import { and, eq, isNotNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { guestAccounts, reservations } from '@/infra/database/schema';
@@ -23,7 +23,7 @@ function phoneKey(phone: string): string {
   return canonicalPhone(phone.replace(/\D/g, ''));
 }
 
-// One use per person: the same phone (ninth digit indifferent), e-mail (any case) or CPF already holding an open redemption.
+// One use per person (a typed coupon, the legacy automatic campaign or a quoted automatic offer alike): the same phone (ninth digit indifferent), e-mail (any case) or CPF already holding an open redemption.
 // A refused or cancelled reservation gave its use back, and a request without a price estimate never redeemed, so neither counts.
 export async function hasPersonUsedCoupon(params: { readonly executor: DatabaseExecutor; readonly tenantId: string; readonly person: PersonIdentity }): Promise<boolean> {
   const { person } = params;
@@ -33,7 +33,7 @@ export async function hasPersonUsedCoupon(params: { readonly executor: DatabaseE
     : undefined;
   const open = await params.executor.select({ phone: reservations.guestPhone, email: reservations.guestEmail, personHash: guestAccounts.cpfPersonHash })
     .from(reservations).leftJoin(guestAccounts, eq(guestAccounts.id, reservations.guestAccountId))
-    .where(and(eq(reservations.tenantId, params.tenantId), isNotNull(reservations.couponDiscountPercent), isNotNull(reservations.discountedPriceCents), notInArray(reservations.status, RELEASED_STATUSES)));
+    .where(and(eq(reservations.tenantId, params.tenantId), or(isNotNull(reservations.couponDiscountPercent), isNotNull(reservations.offerCampaignId)), isNotNull(reservations.discountedPriceCents), notInArray(reservations.status, RELEASED_STATUSES)));
   const wantedPhone = phoneKey(person.phone);
   return open.some((row) => phoneKey(row.phone) === wantedPhone || (email !== undefined && row.email?.toLowerCase() === email) || (requesterPersonHash !== undefined && row.personHash === requesterPersonHash));
 }

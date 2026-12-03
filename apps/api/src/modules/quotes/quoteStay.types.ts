@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { PersonIdentity } from '@/modules/campaigns/couponPersonUse';
 import type { NightPriceLine } from '@/shared/booking/holidayPricing';
 import type { PriceLine } from '@/shared/booking/packageBookingRules';
 import type { PaymentMethod, QuoteChannel } from '@/shared/booking/paymentTerms';
@@ -18,6 +19,8 @@ export type QuoteStayParams = {
   readonly priceOptionKey?: string | null | undefined;
   readonly couponCode?: string | null | undefined;
   readonly channel: QuoteChannel;
+  // Who is asking, when known (bot, hold): the one-use-per-person rule then shows in the quote. The public site route does not know the person.
+  readonly person?: PersonIdentity | undefined;
   // Staff only: a total already settled (the estimate stored on a request, or the value the team set for a package sold on request).
   // It replaces the package price and skips the coupon (its discount is already in the figure).
   readonly fixedTotalCents?: number | undefined;

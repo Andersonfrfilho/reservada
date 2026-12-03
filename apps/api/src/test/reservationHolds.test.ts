@@ -11,7 +11,8 @@ import { PackagesService } from '@/modules/catalog/packages.service';
 
 import { createTestContext, dataOf, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
-setDefaultTimeout(30_000);
+// 20 concurrent transactions against a pool of 10 plus the deadlock timeout make the two race tests slow under load.
+setDefaultTimeout(90_000);
 
 const EXCLUSION_VIOLATION = '23P01';
 const DEADLOCK_DETECTED = '40P01';

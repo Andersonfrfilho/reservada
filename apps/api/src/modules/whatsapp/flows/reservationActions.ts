@@ -76,7 +76,7 @@ function botPartyComposition(context: Readonly<Record<string, unknown>>): { read
 // A stay the quote refuses has no discount lines; the rules that refuse it were already told to the guest.
 async function findDiscount(params: {
   readonly services: Pick<BotFlowServices, 'quotes'>; readonly tenantId: string; readonly context: Readonly<Record<string, unknown>>;
-  readonly packageId: string; readonly checkIn: string; readonly checkOut: string | null;
+  readonly packageId: string; readonly checkIn: string; readonly checkOut: string | null; readonly phone: string;
 }): Promise<SummaryDiscount | undefined> {
   const quotes = params.services.quotes();
   if (!quotes) return undefined;
@@ -85,7 +85,7 @@ async function findDiscount(params: {
   const quote = await quotes.quoteStay({
     tenantId: params.tenantId, packageId: params.packageId, checkIn: params.checkIn, checkOut: params.checkOut, adults: party.adults, childrenAges: party.childrenAges,
     hasPet: readText(context, CONTEXT_KEY.HAS_PET) === 'yes', priceOptionKey: readText(context, CONTEXT_KEY.PRICE_OPTION) ?? null, couponCode: readText(context, CONTEXT_KEY.COUPON_CODE) ?? null,
-    channel: QUOTE_CHANNEL.BOT,
+    channel: QUOTE_CHANNEL.BOT, person: { phone: params.phone, email: undefined, guestAccountId: undefined },
   }).catch((error: unknown) => {
     if (error instanceof ValidationError) return undefined;
     throw error;
@@ -338,7 +338,7 @@ export function createReservationActions(services: BotFlowServices): FlowActions
       const windowNote = exceedsPackageWindow({ window, nights }) && window
         ? await botTexts.renderBotText({ tenantId, key: 'summary_window_note', variables: { windowFrom: window.fromName, windowTo: window.toName } })
         : undefined;
-      const discount = estimate && chosen && checkIn ? await findDiscount({ services, tenantId, context, packageId: chosen.id, checkIn, checkOut: checkOut ?? null }) : undefined;
+      const discount = estimate && chosen && checkIn ? await findDiscount({ services, tenantId, context, packageId: chosen.id, checkIn, checkOut: checkOut ?? null, phone: `+${session.whatsappNumber}` }) : undefined;
       const receipt = buildReservationSummaryText({
         context, item: chosen, kind: kindOf(context), occasions, address: place.address, ...(windowNote ? { windowNote } : {}),
         ...(estimate ? { estimate } : {}), ...(discount ? { discount } : {}), ...(checkOut && kindOf(context) === 'event' ? { eventEnd: checkOut } : {}),

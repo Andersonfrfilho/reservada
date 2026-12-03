@@ -85,9 +85,12 @@ export type BookingCouponParams = {
   readonly customerRef: string;
 };
 
-function bookingOrderRef(reservationId: string, kind: string = BOOKING_ORDER_KIND): { readonly kind: string; readonly id: string } {
-  return { kind, id: reservationId };
+function bookingOrderRef(params: { readonly reservationId: string; readonly kind?: string | undefined }): { readonly kind: string; readonly id: string } {
+  return { kind: params.kind ?? BOOKING_ORDER_KIND, id: params.reservationId };
 }
+
+// The automatic offer of a quoted hold can no longer be redeemed (limit reached, window closed): the price the guest saw is gone.
+export class OfferUnavailableError extends ValidationError {}
 
 function bookingCouponTarget(coupon: BookingCouponTarget): { readonly code?: string; readonly campaignId?: string } {
   return coupon.couponCode ? { code: coupon.couponCode } : { ...(coupon.campaignId ? { campaignId: coupon.campaignId } : {}) };
@@ -147,24 +150,38 @@ export class CampaignSiteService {
   async redeemForBooking(params: BookingCouponParams): Promise<{ readonly discountedPriceCents: number | null }> {
     if (params.priceCents === null) return { discountedPriceCents: null };
     const { redemption } = await this.coupons.useCases.redeemCoupon.execute({
-      companyId: params.tenantId, ...bookingCouponTarget(params.coupon), orderRef: bookingOrderRef(params.reservationId, params.orderKind),
+      companyId: params.tenantId, ...bookingCouponTarget(params.coupon), orderRef: bookingOrderRef({ reservationId: params.reservationId, kind: params.orderKind }),
       items: [bookingItem(params)], customerRef: params.customerRef,
-    }).catch((error: unknown) => { throw toInvalidCouponError(error); });
+    }).catch((error: unknown) => { throw params.orderKind === OFFER_ORDER_KIND && error instanceof CouponError ? new OfferUnavailableError(CAMPAIGN_UNAVAILABLE_MESSAGE) : toInvalidCouponError(error); });
     return { discountedPriceCents: params.priceCents - redemption.discountCents };
   }
 
-  // Idempotent: a request that never redeemed, or was already released, answers the same. Gives back the coupon use and the automatic offer use alike.
-  async releaseBooking(params: { readonly tenantId: string; readonly reservationId: string }): Promise<void> {
-    for (const kind of [BOOKING_ORDER_KIND, OFFER_ORDER_KIND]) {
-      await this.coupons.useCases.releaseRedemption.execute({ companyId: params.tenantId, orderRef: bookingOrderRef(params.reservationId, kind) });
-    }
+  // Idempotent: a request that never redeemed, or was already released, answers the same. The booking use (typed coupon, or the legacy automatic campaign)
+  // is always released; the automatic offer use only when the row has one. One failing never blocks the other: both run, then the failures are rethrown together.
+  async releaseBooking(params: { readonly tenantId: string; readonly reservationId: string; readonly hasOffer?: boolean | undefined }): Promise<void> {
+    const kinds = params.hasOffer === true ? [BOOKING_ORDER_KIND, OFFER_ORDER_KIND] : [BOOKING_ORDER_KIND];
+    const results = await Promise.allSettled(kinds.map((kind) => this.coupons.useCases.releaseRedemption.execute({
+      companyId: params.tenantId, orderRef: bookingOrderRef({ reservationId: params.reservationId, kind }),
+    })));
+    const failures = results.flatMap((result) => (result.status === 'rejected' ? [result.reason as unknown] : []));
+    if (failures.length === 1) throw failures[0];
+    if (failures.length > 1) throw new AggregateError(failures, 'release of the coupon and the offer use both failed');
+  }
+
+  // The coupon or automatic campaign a request without a quote would store (the legacy rule): the typed code wins, otherwise the automatic campaign
+  // found with the probe item (percent offers only). One function for the quote and the creation, so the guest never sees another number than the stored one.
+  async resolveLegacyDiscount(params: { readonly tenantId: string; readonly couponCode: string | null | undefined; readonly isAutomaticAllowed: boolean }): Promise<{ readonly coupon: ValidCoupon; readonly isTyped: boolean } | undefined> {
+    if (params.couponCode) return { coupon: await this.resolveCoupon({ tenantId: params.tenantId, code: params.couponCode }), isTyped: true };
+    if (!params.isAutomaticAllowed) return undefined;
+    const automatic = await this.findAutomatic({ tenantId: params.tenantId });
+    return automatic ? { coupon: automatic, isTyped: false } : undefined;
   }
 
   // The best open automatic offer for this package and price, by the module's own eligibility (window, package scope, limits, minimum subtotal, cap).
   // Read-only: the use is only counted when the booking redeems it.
-  async findOffer(params: { readonly tenantId: string; readonly packageId: string; readonly priceCents: number; readonly at?: Date | undefined }): Promise<OfferMatch | undefined> {
+  async findOffer(params: { readonly tenantId: string; readonly packageId: string; readonly priceCents: number; readonly at?: Date | undefined; readonly customerRef?: string | undefined }): Promise<OfferMatch | undefined> {
     const found = await this.coupons.useCases.findAutomatic.execute({
-      companyId: params.tenantId, items: [bookingItem({ packageId: params.packageId, priceCents: params.priceCents })], ...(params.at ? { at: params.at } : {}),
+      companyId: params.tenantId, items: [bookingItem({ packageId: params.packageId, priceCents: params.priceCents })], ...(params.at ? { at: params.at } : {}), ...(params.customerRef ? { customerRef: params.customerRef } : {}),
     });
     if (!found || found.validation.discountCents <= 0) return undefined;
     return {

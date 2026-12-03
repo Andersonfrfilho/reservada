@@ -166,6 +166,8 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
 
 - [ ] Pendência de SDK (S5 `payments-ui`, rodada 15): (a) `.apy-button` usado como `<a>` perde a cor para o `a { color }` do app host (especificidade): o SDK deve fixar `color` com seletor que vença (ex.: `.apy-root .apy-button`) ou aceitar `--apy-link-color`; (b) documentar o par `--apy-surface`/`--apy-text` como obrigatório para esquemas escuros; (c) bloco "valor para copiar" somente leitura (quebra de linha, monoespaçado, Copiar) em `ProviderConnectionForm`/painel, hoje feito no produto (`ConnectionValue`). O produto já contorna os três pelo tema (`payment.css`) e por `ConnectionValue`.
 
+- [ ] Pendência de SDK (rodada 16, nenhum módulo do catálogo tem stepper de andamento nem barra de progresso; só `resource-timeline-ui`, que é outra coisa): **stepper genérico** em `@adatechnology/*-ui` (ou módulo novo) com etapas numeradas, estado por etapa (feita, atual, futura, desvio com cor própria), barra de progresso, dica por etapa (hover, foco, toque), vertical no celular, `ol` com `aria-current="step"` e `progress` com `aria-valuetext`, tematizado por tokens. O produto tem hoje uma cópia por front (`apps/frontend-site/src/showcase/components/ReservationJourney.tsx` e `apps/frontend-panel/src/ui/ReservationJourney.tsx`, mesma máquina de etapas em `lib/reservationJourney.ts`); ao subir para o SDK, as duas viram configuração (etapas, textos, caminho). Também no SDK: tooltip largo do painel (popup no `dialog` aberto, dentro da viewport) no lugar do `Tooltip` com `isWide`.
+
 ## Prompt de execução
 
 Pendente: dados do cliente do `spec.md` §5 (não bloqueiam a Fase 1).

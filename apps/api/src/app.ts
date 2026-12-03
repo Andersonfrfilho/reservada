@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { FetchLike } from '@adatechnology/asaas-payment-provider';
+import { createAsaasPaymentProvider, type FetchLike } from '@adatechnology/asaas-payment-provider';
+import { createChargeModule } from '@adatechnology/payment-module';
 import { eq } from 'drizzle-orm';
 
 import { reservations } from '@/infra/database/schema';
@@ -40,6 +41,10 @@ import { CertificateService } from '@/modules/company/certificate.service';
 import { createCertificateVault } from '@/modules/company/certificateVault';
 import { buildPaymentConnectionRoutes } from '@/modules/payments/paymentConnection.routes';
 import { PaymentConnectionService } from '@/modules/payments/paymentConnection.service';
+import { PAYMENT_PROVIDER } from '@/modules/payments/paymentConnection.constant';
+import { createCreateChargeHandler } from '@/modules/payments/createChargeJob.handler';
+import { buildReservationChargeStaffRoutes } from '@/modules/payments/reservationCharge.routes';
+import { ReservationChargeService } from '@/modules/payments/reservationCharge.service';
 import { createPaymentConnectionVault } from '@/modules/payments/paymentConnectionVault';
 import { buildCompanyRoutes } from '@/modules/company/company.routes';
 import { buildBookingRulesRoutes } from '@/modules/company/bookingRules.routes';
@@ -235,6 +240,7 @@ export type Application = {
     readonly notifyStaff: NotifyStaff;
     readonly mailService: MailService;
     readonly paymentConnection: PaymentConnectionService;
+    readonly reservationCharges: ReservationChargeService;
     readonly certificateExpiryCheck: CertificateExpiryCheck;
     readonly tenantsService: TenantsService;
     readonly guestPhoneVerification: GuestPhoneVerificationService;
@@ -298,9 +304,13 @@ export function createApplication(params: CreateApplicationParams): Application 
   const reservationsService = new ReservationsService(database, contactsRepository, realtimeHub);
   // The handler needs the mail and WhatsApp services, built further down; the worker only starts after the application is complete.
   const expireHoldRef: { current: JobHandler | undefined } = { current: undefined };
+  const createChargeRef: { current: JobHandler | undefined } = { current: undefined };
   const reservationJobs = createReservationJobQueue({
     database, notifyStaff: staffNotifier.notifyStaff,
-    handlers: { [RESERVATION_JOB_KIND.EXPIRE_HOLD]: (execution) => (expireHoldRef.current ?? failNotReady)(execution) },
+    handlers: {
+      [RESERVATION_JOB_KIND.EXPIRE_HOLD]: (execution) => (expireHoldRef.current ?? failNotReady)(execution),
+      [RESERVATION_JOB_KIND.CREATE_CHARGE]: (execution) => (createChargeRef.current ?? failNotReady)(execution),
+    },
   });
   reservationsService.jobScheduler = reservationJobs.scheduler;
   const visitsService = new VisitsService(database, contactsRepository);
@@ -381,7 +391,17 @@ export function createApplication(params: CreateApplicationParams): Application 
   const suggestions = new SuggestionRulesService(database, addonsService, campaigns);
   const quotes = new QuoteService({ database, packagesService, tenantsService, holidayCalendars, campaigns, now: params.now });
   quotesRef.current = quotes;
-  const placeHold = new PlaceHoldService({ database, reservationsService, quotes, tenantsService, scheduler: reservationJobs.scheduler, now: params.now });
+  // The company's own Asaas account (decrypted per call) is the provider of every charge; the tables are the charge module's, the link is `reservation:<id>`.
+  const chargeModule = createChargeModule({
+    db: database,
+    resolveProvider: async ({ tenantKey, provider }) => {
+      const config = provider === PAYMENT_PROVIDER.ASAAS ? await paymentConnection.loadProviderConfig(tenantKey) : undefined;
+      return config ? createAsaasPaymentProvider(config) : undefined;
+    },
+  });
+  const reservationCharges = new ReservationChargeService({ database, charges: chargeModule.useCases, connection: paymentConnection, tenantsService, scheduler: reservationJobs.scheduler, queue: reservationJobs.queue, now: params.now });
+  createChargeRef.current = createCreateChargeHandler({ charges: reservationCharges });
+  const placeHold = new PlaceHoldService({ database, reservationsService, quotes, tenantsService, scheduler: reservationJobs.scheduler, charges: reservationCharges, now: params.now });
   placeHoldRef.current = placeHold;
   const stayRules = new StayRulesService(database, packagesService, params.now);
   const tenantHolidays = new TenantHolidaysService(database, holidayCalendars);
@@ -456,6 +476,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildWhatsAppConnectionRoutes({ environment, database, whatsapp }),
     ...buildAvailabilityRoutes({ reservationsService, tenantsService }),
     ...buildDashboardRoutes({ dashboardService: new DashboardService(database, { packages: packagesService, reservations: reservationsService, conversations: conversationsService }), tenantsService, now: params.now }),
+    ...buildReservationChargeStaffRoutes({ charges: reservationCharges }),
     ...buildReservationsRoutes({ placeHold,
       reservationsService, conversationsService, tenantsService, botTexts,
       approvedTemplates,
@@ -498,7 +519,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildQuotesRoutes({ quotes, tenantsService }),
     ...buildAttributionRoutes({ attributions, tenantsService }),
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
-    ...buildGuestsRoutes({ placeHold, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ...buildGuestsRoutes({ placeHold, reservationCharges, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, database, isProduction: resolveAppEnvironment(environment) === 'production' }));
@@ -541,7 +562,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',
     listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id) });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { paymentConnection, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { paymentConnection, reservationCharges, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

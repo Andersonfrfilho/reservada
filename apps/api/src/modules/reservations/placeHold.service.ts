@@ -1,9 +1,13 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { randomUUID } from 'node:crypto';
+
 import { eq } from 'drizzle-orm';
 
 import type { Database } from '@/infra/database/connection';
 import { DATABASE_POOL_SIZE } from '@/infra/database/databasePool.constant';
 import { reservations } from '@/infra/database/schema';
+import type { ReservationChargeService } from '@/modules/payments/reservationCharge.service';
+import type { GuestPaymentView } from '@/modules/payments/reservationCharge.types';
 import type { QuoteService } from '@/modules/quotes/quoteStay.service';
 import { QUOTE_STATUS } from '@/modules/quotes/quote.constant';
 import type { PricedStayQuote } from '@/modules/quotes/quoteStay.types';
@@ -45,6 +49,8 @@ export type PlaceHoldParams = {
   readonly input: ReservationInput;
   readonly paymentMethod?: PaymentMethod | undefined;
   readonly guestAccountId?: string | undefined;
+  // The CPF/CNPJ typed on the form, for the charge only: never stored, never in a job or a log.
+  readonly payerDocument?: string | undefined;
   readonly createdByStaffId?: string | undefined;
   readonly ip?: string | undefined;
   readonly locale?: Parameters<ReservationsService['create']>[0]['locale'];
@@ -57,7 +63,8 @@ export type ConvertToHoldParams = ActorParams & {
   readonly totalCents?: number | undefined;
 };
 
-export type HoldOrRequestResult = { readonly reservation: ReservationView; readonly isHold: boolean };
+// `payment` is only present when the company charges its holds (a tested Asaas connection): the guest's own view of the charge, or of its pending creation.
+export type HoldOrRequestResult = { readonly reservation: ReservationView; readonly isHold: boolean; readonly payment?: GuestPaymentView | undefined };
 
 type PlaceHoldDependencies = {
   readonly database: Database;
@@ -65,6 +72,7 @@ type PlaceHoldDependencies = {
   readonly quotes: Pick<QuoteService, 'quoteStay'>;
   readonly tenantsService: Pick<TenantsService, 'getSiteSettings'>;
   readonly scheduler: ReservationJobScheduler;
+  readonly charges?: Pick<ReservationChargeService, 'isEnabled' | 'scheduleCreation' | 'tryCreateNow' | 'guestViewOfHold'> | undefined;
   readonly now?: (() => Date) | undefined;
 };
 
@@ -84,7 +92,9 @@ export class PlaceHoldService {
   async holdOrRequest(params: PlaceHoldParams): Promise<HoldOrRequestResult> {
     const quote = await this.quoteIfHoldable(params);
     if (!quote) return { reservation: await this.dependencies.reservationsService.create({ ...withoutHoldFields(params) }), isHold: false };
-    return { reservation: await this.placeHold({ ...params, quote }), isHold: true };
+    const { view, isChargeEnabled } = await this.placeAndCharge({ ...params, quote });
+    const payment = isChargeEnabled ? await this.dependencies.charges?.guestViewOfHold({ tenantId: params.tenantId, reservationId: view.id }) : undefined;
+    return { reservation: view, isHold: true, ...(payment ? { payment } : {}) };
   }
 
   // A quote request is never priced here: no strict package rules, no stored price or discount, no redeemed use. The team sets the price when it converts the request to a hold.
@@ -93,7 +103,12 @@ export class PlaceHoldService {
   }
 
   async placeHold(params: PlaceHoldParams & { readonly quote: PricedStayQuote }): Promise<ReservationView> {
-    const { reservationsService, database, scheduler } = this.dependencies;
+    return (await this.placeAndCharge(params)).view;
+  }
+
+  private async placeAndCharge(params: PlaceHoldParams & { readonly quote: PricedStayQuote }): Promise<{ readonly view: ReservationView; readonly isChargeEnabled: boolean }> {
+    const { reservationsService, database, scheduler, charges } = this.dependencies;
+    const isChargeEnabled = (await charges?.isEnabled(params.tenantId)) ?? false;
     const terms = buildTerms({ quote: params.quote, paymentMethod: params.paymentMethod });
     const rules = resolveBookingRules((await this.dependencies.tenantsService.getSiteSettings(params.tenantId)).bookingRules);
     const { packageId } = params.input;
@@ -109,6 +124,7 @@ export class PlaceHoldService {
           const created = await reservationsService.create({ ...withoutHoldFields(params), executor: transaction, hold: terms });
           createdId = created.id;
           await scheduleExpiry({ scheduler, tenantId: params.tenantId, reservationId: created.id, terms, transaction });
+          if (isChargeEnabled) await charges?.scheduleCreation({ tenantId: params.tenantId, reservationId: created.id, suffix: randomUUID(), transaction });
           return created;
         });
       } catch (error) {
@@ -119,13 +135,15 @@ export class PlaceHoldService {
     };
     const view = await this.limitConcurrency(() => guardOverlap(attempt));
     await this.releaseSweptCoupons({ tenantId: params.tenantId, reservationIds: sweptIds });
+    if (isChargeEnabled) await charges?.tryCreateNow({ tenantId: params.tenantId, reservationId: view.id, payerDocument: params.payerDocument });
     await reservationsService.announceCreated({ tenantId: params.tenantId, view });
-    return view;
+    return { view, isChargeEnabled };
   }
 
   // The panel turns a `pending` request (an event, a package on request, or a stay the guest asked before the company took paid holds) into a hold.
   async convertToHold(params: ConvertToHoldParams): Promise<ReservationView> {
-    const { reservationsService, database, scheduler } = this.dependencies;
+    const { reservationsService, database, scheduler, charges } = this.dependencies;
+    const isChargeEnabled = (await charges?.isEnabled(params.tenantId)) ?? false;
     const row = await reservationsService.findRow(params);
     const rules = await this.rulesOf(params.tenantId);
     this.assertConvertible({ row, rules, totalCents: params.totalCents });
@@ -146,11 +164,13 @@ export class PlaceHoldService {
       }).where(eq(reservations.id, locked.id)).returning();
       if (!updated) throw new NotFoundError('Reserva');
       await scheduleExpiry({ scheduler, tenantId: params.tenantId, reservationId: updated.id, terms, transaction });
+      if (isChargeEnabled) await charges?.scheduleCreation({ tenantId: params.tenantId, reservationId: updated.id, suffix: randomUUID(), transaction });
       await recordHoldConversion({ executor: transaction, actor: params, before: locked, after: updated });
       return updated;
     });
     const after = await this.limitConcurrency(() => guardOverlap(attempt));
     await this.releaseSweptCoupons({ tenantId: params.tenantId, reservationIds: sweptIds });
+    if (isChargeEnabled) await charges?.tryCreateNow({ tenantId: params.tenantId, reservationId: after.id });
     reservationsService.publish({ tenantId: params.tenantId, reservationId: after.id });
     return reservationsService.toView({ tenantId: params.tenantId, row: after, executor: database });
   }
@@ -216,6 +236,6 @@ function assertNegotiatedQuote(params: { readonly row: ReservationRow; readonly 
 }
 
 function withoutHoldFields(params: PlaceHoldParams) {
-  const { paymentMethod: _paymentMethod, ...rest } = params;
+  const { paymentMethod: _paymentMethod, payerDocument: _payerDocument, ...rest } = params;
   return rest;
 }

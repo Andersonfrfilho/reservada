@@ -1,0 +1,28 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+export const RESERVATION_CHARGE_PURPOSE = { DEPOSIT: 'deposit', FULL: 'full' } as const;
+export type ReservationChargePurpose = (typeof RESERVATION_CHARGE_PURPOSE)[keyof typeof RESERVATION_CHARGE_PURPOSE];
+
+export const RESERVATION_CHARGE_REFERENCE_PREFIX = 'reservation:';
+
+// What the guest and the team read about the charge of a hold; `charge_pending` is the visible "cobrança pendente".
+export const RESERVATION_PAYMENT_STATE = {
+  NONE: 'none',
+  CHARGE_PENDING: 'charge_pending',
+  CHARGE_FAILED: 'charge_failed',
+  READY: 'ready',
+  PAID: 'paid',
+} as const;
+export type ReservationPaymentState = (typeof RESERVATION_PAYMENT_STATE)[keyof typeof RESERVATION_PAYMENT_STATE];
+
+// The site and the robot try the charge right away with the guest's document (never stored); the durable job only takes over after this grace.
+export const CHARGE_CREATION_GRACE_MS = 120_000;
+// No company rule for installments yet: the deposit link is paid in full (a follow-up in tasks.md asks for the rule).
+export const CARD_LINK_MAX_INSTALLMENTS = 1;
+// Mirrors the quote: a boleto falls due this many days after the hold (the hold deadline already counts them).
+export const BOLETO_DUE_DAYS = 3;
+export const BRAZILIAN_CURRENCY = 'BRL';
+
+export const CHARGE_DESCRIPTION = { DEPOSIT: 'Sinal da reserva', FULL: 'Pagamento da reserva' } as const;
+
+export const CHARGE_CREATION_OUTCOME = { CREATED: 'created', EXISTING: 'existing', DISABLED: 'disabled', CLOSED: 'closed', LAPSED: 'lapsed' } as const;
+export type ChargeCreationOutcome = (typeof CHARGE_CREATION_OUTCOME)[keyof typeof CHARGE_CREATION_OUTCOME];

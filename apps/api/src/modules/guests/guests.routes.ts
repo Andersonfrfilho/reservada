@@ -37,6 +37,8 @@ import { buildGuestAuthRoutes } from './guestAuth.routes';
 import { buildGuestAccountSelfServiceRoutes, type GuestAccountSelfServiceRoutesDependencies } from './guestAccountSelfService.routes';
 import type { GuestPasswordAuthService } from './guestPasswordAuth.service';
 import { buildDataDeletionRoutes } from './dataDeletion.routes';
+import { buildGuestReservationChargeRoutes } from '@/modules/payments/reservationCharge.routes';
+import type { ReservationChargeService } from '@/modules/payments/reservationCharge.service';
 import type { PlaceHoldService } from '@/modules/reservations/placeHold.service';
 import { PAYMENT_METHODS } from '@/shared/booking/paymentTerms';
 
@@ -118,6 +120,7 @@ export type GuestsRoutesDependencies = {
   readonly reservationClaimsService: ReservationClaimsService;
   readonly reservationsService: ReservationsService;
   readonly placeHold: Pick<PlaceHoldService, 'holdOrRequest' | 'requestQuote'>;
+  readonly reservationCharges: Pick<ReservationChargeService, 'guestView'>;
   readonly companionsService: ReservationCompanionsService;
   readonly billingService: ReservationBillingService;
   readonly rescheduleService: ReservationRescheduleService;
@@ -135,7 +138,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { suggestions, passwordAuth, guestsService, reservationClaimsService, reservationsService, placeHold, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, marketing, dataDeletionService, accountSelfService, activation } = dependencies;
+  const { suggestions, passwordAuth, reservationCharges, guestsService, reservationClaimsService, reservationsService, placeHold, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, marketing, dataDeletionService, accountSelfService, activation } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -195,9 +198,9 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         const { fields, marketing: marketingFields } = splitMarketing(withMarketing);
         const input = { ...fields, ...(await prepareBooking(context.body, tenant.id)) };
         const { guestAccountId, cookies } = await resolveRequester({ context, tenantId: tenant.id, isCpfRequired: true, fields: context.body });
-        const { reservation } = await placeHold.holdOrRequest({ tenantId: tenant.id, channel: 'site', input, paymentMethod, guestAccountId, ip: context.ip, locale: readRequestLocale(context.url) });
+        const { reservation, payment } = await placeHold.holdOrRequest({ tenantId: tenant.id, channel: 'site', input, paymentMethod, guestAccountId, payerDocument: context.body.guestCpf, ip: context.ip, locale: readRequestLocale(context.url) });
         await marketing.record({ tenant, marketing: marketingFields, eventName: MARKETING_EVENT.RESERVATION_REQUEST_SENT, reservationId: reservation.id });
-        return { status: 201, data: { code: reservation.code, status: reservation.status, hold: reservation.hold }, ...(cookies ? { cookies } : {}) };
+        return { status: 201, data: { code: reservation.code, status: reservation.status, hold: reservation.hold, ...(payment ? { payment } : {}) }, ...(cookies ? { cookies } : {}) };
       },
     }),
     defineRoute({
@@ -299,6 +302,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     ...buildGuestCompanyLookupRoutes({ billingService }),
     ...buildGuestSuggestionsRoutes({ suggestions, tenantsService, guestOf }),
     ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf, activeGuestOf }),
+    ...buildGuestReservationChargeRoutes({ charges: reservationCharges, guestOf }),
     ...buildGuestRescheduleRoutes({ rescheduleService, tenantsService, guestOf, activeGuestOf }),
     ...buildDataDeletionRoutes({ dataDeletionService, guestOf }),
   ];

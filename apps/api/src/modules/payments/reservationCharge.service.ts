@@ -1,0 +1,174 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { JobQueuePort, JobRecord } from '@adatechnology/job-queue-contracts';
+import { CHARGE_KIND, CHARGE_STATUS, type ChargeKind, type ChargePayer } from '@adatechnology/payment-contracts';
+import { toChargeDto, type ChargeModule, type StoredCharge } from '@adatechnology/payment-module';
+import { and, eq } from 'drizzle-orm';
+
+import type { Database, DatabaseExecutor } from '@/infra/database/connection';
+import { reservations } from '@/infra/database/schema';
+import { HOLD_STATUS } from '@/modules/reservations/holdGuards';
+import type { ReservationRow } from '@/modules/reservations/reservation.types';
+import { RESERVATION_JOB_KIND, RESERVATION_JOB_REFERENCE_TYPE } from '@/modules/shared/jobs/reservationJob.constant';
+import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
+import type { TenantsService } from '@/modules/tenants/tenants.service';
+import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
+import { PAYMENT_METHOD, type PaymentMethod } from '@/shared/booking/paymentTerms';
+import { NotFoundError } from '@/shared/errors/AppError';
+import { describeError } from '@/shared/errors/describeError';
+import { createLogger } from '@/shared/logging/logger';
+
+import { PAYMENT_CONNECTION_TEST_STATUS, PAYMENT_PROVIDER } from './paymentConnection.constant';
+import type { PaymentConnectionService } from './paymentConnection.service';
+import {
+  BOLETO_DUE_DAYS, BRAZILIAN_CURRENCY, CARD_LINK_MAX_INSTALLMENTS, CHARGE_CREATION_GRACE_MS, CHARGE_CREATION_OUTCOME, CHARGE_DESCRIPTION, RESERVATION_CHARGE_PURPOSE,
+  RESERVATION_CHARGE_REFERENCE_PREFIX, RESERVATION_PAYMENT_STATE, type ChargeCreationOutcome, type ReservationChargePurpose, type ReservationPaymentState,
+} from './reservationCharge.constant';
+import type { EnsureChargeParams, GuestChargeView, GuestPaymentView, StaffPaymentView } from './reservationCharge.types';
+
+const logger = createLogger('reservation-charge');
+const MILLISECONDS_PER_DAY = 86_400_000;
+const CHARGE_KIND_OF_METHOD: Readonly<Record<PaymentMethod, ChargeKind>> = { [PAYMENT_METHOD.PIX]: CHARGE_KIND.PIX, [PAYMENT_METHOD.CARD]: CHARGE_KIND.PAYMENT_LINK, [PAYMENT_METHOD.BOLETO]: CHARGE_KIND.BOLETO };
+const OPEN_JOB_STATUSES: ReadonlySet<string> = new Set(['pending', 'running']);
+
+type Dependencies = {
+  readonly database: Database;
+  readonly charges: Pick<ChargeModule['useCases'], 'createCharge' | 'listByReference'>;
+  readonly connection: Pick<PaymentConnectionService, 'getSummary'>;
+  readonly tenantsService: Pick<TenantsService, 'getSiteSettings'>;
+  readonly scheduler: ReservationJobScheduler;
+  readonly queue: Pick<JobQueuePort, 'listByReference'>;
+  readonly now?: (() => Date) | undefined;
+};
+
+type PaymentSnapshot = { readonly state: ReservationPaymentState; readonly charges: readonly StoredCharge[]; readonly creationJob: JobRecord | undefined };
+
+export const buildChargeReference = (reservationId: string): string => `${RESERVATION_CHARGE_REFERENCE_PREFIX}${reservationId}`;
+// One charge per reservation and purpose, whatever the retries: the key is what makes a repeated call return the same charge. (The provider joins it to the reference: at most 100 characters.)
+export const buildChargeIdempotencyKey = (params: { readonly reservationId: string; readonly purpose: ReservationChargePurpose }): string => `${params.reservationId}:${params.purpose}`;
+
+// The charge of a pre-reservation (the deposit, or the whole value when the balance date has already passed), in the company's own Asaas account.
+// A company without a tested connection and paid pre-reservations is untouched: no job, no charge, nothing to show.
+export class ReservationChargeService {
+  constructor(private readonly dependencies: Dependencies) {}
+
+  private now(): Date {
+    return this.dependencies.now?.() ?? new Date();
+  }
+
+  async isEnabled(tenantId: string): Promise<boolean> {
+    const summary = await this.dependencies.connection.getSummary(tenantId);
+    // Without the webhook token the provider is not usable (and a payment would never be noticed): the company is not charging yet.
+    if (!summary.isConfigured || summary.lastTestStatus !== PAYMENT_CONNECTION_TEST_STATUS.VALID || !summary.hasWebhookToken) return false;
+    return resolveBookingRules((await this.dependencies.tenantsService.getSiteSettings(tenantId)).bookingRules).isPrepaidBookingEnabled;
+  }
+
+  // Born with the hold, in its transaction: a hold whose charge could not be made right away never loses it. Ids only in the payload.
+  async scheduleCreation(params: { readonly tenantId: string; readonly reservationId: string; readonly suffix: string; readonly transaction: DatabaseExecutor }): Promise<void> {
+    await this.dependencies.scheduler.schedule({
+      kind: RESERVATION_JOB_KIND.CREATE_CHARGE, tenantId: params.tenantId, reservationId: params.reservationId, runAt: new Date(this.now().getTime() + CHARGE_CREATION_GRACE_MS), suffix: params.suffix,
+    }, { transaction: params.transaction });
+  }
+
+  // The right-away attempt: a failure leaves the charge to the durable job and never fails the hold.
+  async tryCreateNow(params: EnsureChargeParams): Promise<void> {
+    try {
+      await this.ensureCharge(params);
+    } catch (error) {
+      logger.warn('charge left to the retry job', { reservationId: params.reservationId, error: describeError(error) });
+    }
+  }
+
+  // Idempotent: a repeat finds the same charge. It re-reads the reservation and does nothing once the hold is closed or lapsed.
+  async ensureCharge(params: EnsureChargeParams): Promise<ChargeCreationOutcome> {
+    const { tenantId, reservationId } = params;
+    const row = await this.findRow({ tenantId, reservationId });
+    if (row.status !== HOLD_STATUS.AWAITING_PAYMENT) return CHARGE_CREATION_OUTCOME.CLOSED;
+    if (!row.holdExpiresAt || row.holdExpiresAt.getTime() <= this.now().getTime()) return CHARGE_CREATION_OUTCOME.LAPSED;
+    if (!(await this.isEnabled(tenantId))) return CHARGE_CREATION_OUTCOME.DISABLED;
+    const amountCents = row.depositCents ?? 0;
+    if (amountCents <= 0) return CHARGE_CREATION_OUTCOME.CLOSED;
+    const purpose = (row.balanceCents ?? 0) > 0 ? RESERVATION_CHARGE_PURPOSE.DEPOSIT : RESERVATION_CHARGE_PURPOSE.FULL;
+    const method = (row.paymentMethod ?? PAYMENT_METHOD.PIX) as PaymentMethod;
+    const kind = CHARGE_KIND_OF_METHOD[method];
+    const { created } = await this.dependencies.charges.createCharge({
+      tenantKey: tenantId, provider: PAYMENT_PROVIDER.ASAAS, kind, amount: { cents: amountCents, currency: BRAZILIAN_CURRENCY }, reference: buildChargeReference(reservationId), purpose,
+      description: `${purpose === RESERVATION_CHARGE_PURPOSE.DEPOSIT ? CHARGE_DESCRIPTION.DEPOSIT : CHARGE_DESCRIPTION.FULL} ${row.code}`,
+      idempotencyKey: buildChargeIdempotencyKey({ reservationId, purpose }), expiresAt: this.expiryOf({ kind, row }),
+      ...(kind === CHARGE_KIND.PAYMENT_LINK ? { maxInstallments: CARD_LINK_MAX_INSTALLMENTS } : {}), payer: payerOf({ row, document: params.payerDocument }),
+    });
+    return created ? CHARGE_CREATION_OUTCOME.CREATED : CHARGE_CREATION_OUTCOME.EXISTING;
+  }
+
+  // Pix and the card link fall due with the hold; a boleto keeps its own due date (the hold deadline already counts the days a boleto takes).
+  private expiryOf(params: { readonly kind: ChargeKind; readonly row: ReservationRow }): Date {
+    if (params.kind === CHARGE_KIND.BOLETO) return new Date(this.now().getTime() + BOLETO_DUE_DAYS * MILLISECONDS_PER_DAY);
+    return params.row.holdExpiresAt ?? this.now();
+  }
+
+  // The hold response: the same guest that just made the request. Every other read goes through a method that proves ownership.
+  async guestViewOfHold(params: { readonly tenantId: string; readonly reservationId: string }): Promise<GuestPaymentView> {
+    return toGuestView(await this.snapshotOf(await this.findRow(params)));
+  }
+
+  // BOLA: the reservation must be this guest's, in this company; anything else is a 404 that does not say whether it exists.
+  async guestView(params: { readonly tenantId: string; readonly guestAccountId: string; readonly code: string }): Promise<GuestPaymentView> {
+    const [row] = await this.dependencies.database.select().from(reservations)
+      .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.code, params.code), eq(reservations.guestAccountId, params.guestAccountId)));
+    if (!row) throw new NotFoundError('Reserva');
+    return toGuestView(await this.snapshotOf(row));
+  }
+
+  async staffView(params: { readonly tenantId: string; readonly reservationId: string }): Promise<StaffPaymentView> {
+    const snapshot = await this.snapshotOf(await this.findRow(params));
+    const job = snapshot.creationJob;
+    return {
+      state: snapshot.state, charges: snapshot.charges.map(toChargeDto),
+      creation: job && OPEN_JOB_STATUSES.has(job.status) ? { attempts: job.attempts, maxAttempts: job.maxAttempts, nextAttemptAt: job.nextRunAt.toISOString() } : null,
+    };
+  }
+
+  private async findRow(params: { readonly tenantId: string; readonly reservationId: string }): Promise<ReservationRow> {
+    const [row] = await this.dependencies.database.select().from(reservations).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.id, params.reservationId)));
+    if (!row) throw new NotFoundError('Reserva');
+    return row;
+  }
+
+  private async snapshotOf(row: ReservationRow): Promise<PaymentSnapshot> {
+    const [charges, jobs] = await Promise.all([
+      this.dependencies.charges.listByReference({ tenantKey: row.tenantId, reference: buildChargeReference(row.id) }),
+      this.dependencies.queue.listByReference({ type: RESERVATION_JOB_REFERENCE_TYPE, id: row.id }),
+    ]);
+    const creationJob = jobs.filter((job) => job.kind === RESERVATION_JOB_KIND.CREATE_CHARGE).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+    return { state: stateOf({ row, charges, creationJob }), charges, creationJob };
+  }
+}
+
+function payerOf(params: { readonly row: ReservationRow; readonly document: string | undefined }): ChargePayer {
+  return { name: params.row.guestName, email: params.row.guestEmail ?? undefined, document: params.document };
+}
+
+function stateOf(params: { readonly row: ReservationRow; readonly charges: readonly StoredCharge[]; readonly creationJob: JobRecord | undefined }): ReservationPaymentState {
+  const { row, charges, creationJob } = params;
+  if (charges.some((charge) => charge.status === CHARGE_STATUS.APPROVED)) return RESERVATION_PAYMENT_STATE.PAID;
+  if (row.status !== HOLD_STATUS.AWAITING_PAYMENT) return RESERVATION_PAYMENT_STATE.NONE;
+  if (charges.some((charge) => charge.status === CHARGE_STATUS.PENDING)) return RESERVATION_PAYMENT_STATE.READY;
+  if (creationJob && OPEN_JOB_STATUSES.has(creationJob.status)) return RESERVATION_PAYMENT_STATE.CHARGE_PENDING;
+  if (creationJob?.status === 'failed') return RESERVATION_PAYMENT_STATE.CHARGE_FAILED;
+  return RESERVATION_PAYMENT_STATE.NONE;
+}
+
+function toGuestView(snapshot: PaymentSnapshot): GuestPaymentView {
+  const payable = snapshot.charges.filter((charge) => charge.status === CHARGE_STATUS.PENDING || charge.status === CHARGE_STATUS.APPROVED);
+  return { state: snapshot.state, charges: payable.map(toGuestChargeView) };
+}
+
+function toGuestChargeView(charge: StoredCharge): GuestChargeView {
+  const isPaid = charge.status === CHARGE_STATUS.APPROVED;
+  return {
+    purpose: charge.purpose, kind: charge.kind as GuestChargeView['kind'], status: charge.status, amountCents: charge.amountCents, currency: charge.currency, dueAt: charge.dueAt?.toISOString() ?? null,
+    // A paid charge has nothing left to pay: its codes are not handed out again.
+    pix: !isPaid && charge.pix ? { copyPaste: charge.pix.copyPaste, qrCodeBase64: charge.pix.qrCodeBase64 } : null,
+    paymentUrl: isPaid ? null : charge.paymentUrl,
+    boleto: !isPaid && charge.boleto ? { url: charge.boleto.url, identificationField: charge.boleto.identificationField } : null,
+  };
+}

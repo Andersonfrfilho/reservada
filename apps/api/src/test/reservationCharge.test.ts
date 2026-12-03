@@ -1,0 +1,351 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { JobRecord } from '@adatechnology/job-queue-contracts';
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { eq, sql } from 'drizzle-orm';
+
+import { environment } from '@/config/environment';
+import { database } from '@/infra/database/connection';
+import { companyPaymentConnections, reservations, tenants } from '@/infra/database/schema';
+import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
+import { PackagesService } from '@/modules/catalog/packages.service';
+import type { GuestPaymentView, StaffPaymentView } from '@/modules/payments/reservationCharge.types';
+import { createStaffUserModule } from '@/modules/staff/staffUserModule';
+import { TenantsService } from '@/modules/tenants/tenants.service';
+import { setLogSink } from '@/shared/logging/logger';
+
+import { buildValidCpf } from './cpfFixture';
+import { FAKE_BOLETO_LINE, FAKE_PIX_PAYLOAD, startFakeAsaas } from './fakeAsaas';
+import { buildExtraTenantParams, createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, signUpGuest, type TestContext } from './testApplication';
+
+setDefaultTimeout(60_000);
+
+const SLUG = environment.DEFAULT_TENANT_SLUG;
+const API_KEY = '$aact_hmlg_FAKE-sandbox-key-for-charge-tests-0001';
+const WEBHOOK_TOKEN = 'webhook-token-for-charge-tests-0123456789abcdef';
+const GUEST_NAME = 'Hóspede Cobrança Fictício';
+const WEEKDAY_PRICING = { mode: 'weekday', weekdayPrices: [{ weekdays: [0, 1, 2, 3, 4], priceCents: 100_000 }, { weekdays: [5, 6], priceCents: 200_000 }] };
+const MILLISECONDS_PER_DAY = 86_400_000;
+
+type HoldResponse = { code: string; status: string; hold: { depositCents: number; totalCents: number } | null; payment?: GuestPaymentView };
+type ChargeRow = { tenant_key: string; reference: string; purpose: string; kind: string; amount_cents: number; status: string; idempotency_key: string; provider_charge_id: string | null };
+
+const fakeAsaas = startFakeAsaas();
+let context: TestContext;
+let ownerToken = '';
+let tenantId = '';
+let packageId = '';
+let counter = 0;
+let dayCursor = 0;
+
+const jobsOf = (reservationId: string) => context.application.reservationJobs.queue.listByReference({ type: 'reservation', id: reservationId });
+const chargeJobOf = async (reservationId: string): Promise<JobRecord> => {
+  const job = (await jobsOf(reservationId)).find((candidate) => candidate.kind === 'create_charge');
+  if (!job) throw new Error('no create_charge job');
+  return job;
+};
+const chargesOf = (reservationId: string) => database.execute<ChargeRow>(sql`SELECT * FROM payment.charges WHERE reference = ${`reservation:${reservationId}`} ORDER BY created_at`);
+const rowOf = async (reservationId: string) => (await database.select().from(reservations).where(eq(reservations.id, reservationId)))[0];
+const idOfCode = async (code: string) => (await database.select({ id: reservations.id }).from(reservations).where(eq(reservations.code, code)))[0]?.id ?? '';
+
+function nextDates(): { checkIn: string; checkOut: string } {
+  dayCursor += 1;
+  const start = new Date(Date.UTC(2032, 0, 1) + dayCursor * 3 * MILLISECONDS_PER_DAY);
+  return { checkIn: start.toISOString().slice(0, 10), checkOut: new Date(start.getTime() + 2 * MILLISECONDS_PER_DAY).toISOString().slice(0, 10) };
+}
+
+function siteHold(params: { readonly method?: string; readonly cookie?: string; readonly dates?: { checkIn: string; checkOut: string }; readonly slug?: string } = {}) {
+  counter += 1;
+  return context.request({
+    method: 'POST', path: `/v1/public/${params.slug ?? SLUG}/reservation-requests`, ip: `charge-site-${counter}`, ...(params.cookie ? { headers: { cookie: params.cookie } } : {}),
+    body: {
+      kind: 'lodging', packageId, guestName: GUEST_NAME, guestPhone: `00977${String(counter).padStart(6, '0')}`, guestEmail: `cobranca${counter}@example.invalid`, ...(params.dates ?? nextDates()),
+      guests: 2, notes: '', guestCpf: buildValidCpf(500 + counter), acceptsPrivacy: true, ...(params.method ? { paymentMethod: params.method } : {}),
+    },
+  });
+}
+
+// The panel and the robot place holds without a CPF: nothing to give the provider but the name.
+function panelHold(method?: string) {
+  counter += 1;
+  return context.application.services.placeHold.holdOrRequest({
+    tenantId, channel: 'panel', ip: '127.0.0.1', ...(method ? { paymentMethod: method as 'pix' | 'card' | 'boleto' } : {}),
+    input: { kind: 'lodging', packageId, guestName: GUEST_NAME, guestPhone: `00978${String(counter).padStart(6, '0')}`, guestEmail: null, ...nextDates(), guests: 2, adults: 2, children: 0, childrenAges: [], notes: '' },
+  });
+}
+
+async function holdOf(response: Awaited<ReturnType<typeof siteHold>>): Promise<{ body: HoldResponse; reservationId: string }> {
+  expect(response.status).toBe(201);
+  const body = dataOf<HoldResponse>(response.body);
+  return { body, reservationId: await idOfCode(body.code) };
+}
+
+// What the worker does when the timer comes due: the job runs through the real queue (retry, backoff and failure included).
+async function runChargeJob(reservationId: string): Promise<JobRecord> {
+  const job = await chargeJobOf(reservationId);
+  await context.application.reservationJobs.queue.reschedule({ idempotencyKey: job.idempotencyKey, runAt: new Date() });
+  await context.application.reservationJobs.worker.runOnce();
+  return chargeJobOf(reservationId);
+}
+
+async function tokenOfNewOwner(slug: string): Promise<string> {
+  const other = await new TenantsService(database).create(buildExtraTenantParams(slug));
+  const email = `dono-${slug}@teste.local`;
+  await context.application.services.staffUsersService.createInitialOwner({ tenantId: other.id, name: 'Dono de outra empresa', email, password: 'senha-forte-123', ip: '127.0.0.1' });
+  const userModule = await createStaffUserModule({ database, environment });
+  return (await userModule.useCases.authenticateLocal.execute({ email, password: 'senha-forte-123', companyId: other.id, ipAddress: '127.0.0.1' })).accessToken;
+}
+
+async function connectAsaas(): Promise<void> {
+  expect((await context.request({ method: 'PUT', path: '/v1/payments/connection', token: ownerToken, body: { apiKey: API_KEY, webhookToken: WEBHOOK_TOKEN } })).status).toBe(200);
+  const tested = await context.request({ method: 'POST', path: '/v1/payments/connection/test', token: ownerToken });
+  expect(dataOf<{ lastTestStatus: string }>(tested.body).lastTestStatus).toBe('valid');
+}
+
+beforeAll(async () => {
+  context = await createTestContext({ paymentProviderFetch: fakeAsaas.fetch });
+  ownerToken = await context.loginAsOwner();
+  tenantId = (await database.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, SLUG)))[0]?.id ?? '';
+  packageId = (await new PackagesService(createReservadaCatalogModule(database)).create({
+    tenantId, input: { category: 'lodging', name: 'Chalé da cobrança', priceCents: null, priceNote: '', includes: '', capacity: '', notes: '', position: 0, isPaused: false },
+  })).id;
+  const rules = await context.request({ method: 'PUT', path: `/v1/package-rules/${packageId}`, token: ownerToken, body: { details: { pricing: WEEKDAY_PRICING }, resourceIds: [], holdsCheckoutDay: false } });
+  expect(rules.status).toBe(204);
+  expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true } })).status).toBe(200);
+}, HOOK_TIMEOUT_MILLISECONDS);
+
+afterAll(async () => {
+  await fakeAsaas.stop();
+  await context.stop();
+}, HOOK_TIMEOUT_MILLISECONDS);
+
+describe('a company without a tested connection: the hold is exactly what it was', () => {
+  test('no connection: no charge, no job, no payment field, no call to the provider', async () => {
+    const placed = await panelHold();
+    expect(placed.isHold).toBe(true);
+    expect(placed).not.toHaveProperty('payment');
+    const reservationId = placed.reservation.id;
+    expect((await jobsOf(reservationId)).map((job) => job.kind)).toEqual(['expire_hold']);
+    expect(await chargesOf(reservationId)).toHaveLength(0);
+    const response = await holdOf(await siteHold());
+    expect(response.body.payment).toBeUndefined();
+    expect(response.body.status).toBe('awaiting_payment');
+    expect(fakeAsaas.requests).toHaveLength(0);
+  });
+
+  test('a saved but untested connection, a refused one, or a tested one without the webhook token does not charge either', async () => {
+    expect((await context.request({ method: 'PUT', path: '/v1/payments/connection', token: ownerToken, body: { apiKey: API_KEY, webhookToken: WEBHOOK_TOKEN } })).status).toBe(200);
+    const untested = await holdOf(await siteHold({ method: 'pix' }));
+    expect(untested.body.payment).toBeUndefined();
+    expect((await jobsOf(untested.reservationId)).map((job) => job.kind)).toEqual(['expire_hold']);
+    await database.update(companyPaymentConnections).set({ lastTestStatus: 'rejected' }).where(eq(companyPaymentConnections.tenantId, tenantId));
+    const rejected = await holdOf(await siteHold({ method: 'pix' }));
+    expect(rejected.body.payment).toBeUndefined();
+    expect(await chargesOf(rejected.reservationId)).toHaveLength(0);
+    await database.update(companyPaymentConnections).set({ lastTestStatus: 'valid', sealedWebhookToken: null }).where(eq(companyPaymentConnections.tenantId, tenantId));
+    const withoutToken = await holdOf(await siteHold({ method: 'pix' }));
+    expect(withoutToken.body.payment).toBeUndefined();
+    expect(await chargesOf(withoutToken.reservationId)).toHaveLength(0);
+    expect(fakeAsaas.requests).toHaveLength(0);
+  });
+});
+
+describe('a company with a tested connection and paid pre-reservations', () => {
+  beforeAll(async () => { await connectAsaas(); });
+
+  test('Pix: the deposit charge is born with the hold; the response carries only what the guest needs to pay', async () => {
+    fakeAsaas.clear();
+    const { body, reservationId } = await holdOf(await siteHold({ method: 'pix' }));
+    expect(body.status).toBe('awaiting_payment');
+    expect(body.payment?.state).toBe('ready');
+    const [charge] = body.payment?.charges ?? [];
+    expect(charge).toMatchObject({ purpose: 'deposit', kind: 'pix', status: 'pending', amountCents: body.hold?.depositCents, currency: 'BRL', pix: { copyPaste: FAKE_PIX_PAYLOAD }, paymentUrl: null, boleto: null });
+    expect(charge?.dueAt).toBeTruthy();
+    expect(Object.keys(charge ?? {}).sort()).toEqual(['amountCents', 'boleto', 'currency', 'dueAt', 'kind', 'paymentUrl', 'pix', 'purpose', 'status']);
+    const text = JSON.stringify(body);
+    for (const secret of ['pay_fake', 'cus_fake', 'idempotency', 'tenantKey', 'providerCharge', reservationId, tenantId, API_KEY]) expect(text).not.toContain(secret);
+    const [row] = await chargesOf(reservationId);
+    expect(row).toMatchObject({ tenant_key: tenantId, reference: `reservation:${reservationId}`, purpose: 'deposit', kind: 'pix', amount_cents: body.hold?.depositCents, status: 'pending', idempotency_key: `${reservationId}:deposit` });
+    expect(fakeAsaas.lastBodyOf('/customers')).toMatchObject({ name: GUEST_NAME });
+    expect(fakeAsaas.lastBodyOf('/payments')).toMatchObject({ billingType: 'PIX', value: (body.hold?.depositCents ?? 0) / 100 });
+    const job = await chargeJobOf(reservationId);
+    expect(job).toMatchObject({ status: 'pending', ownerRef: tenantId, payload: { tenantId, reservationId } });
+    expect(Object.keys(job.payload).sort()).toEqual(['reservationId', 'tenantId']);
+    expect(job.runAt.getTime()).toBeGreaterThan(Date.now() + 60_000);
+  });
+
+  test('card: a payment link paid in full, no customer needed; boleto with the form CPF: slip and line; deposit 100% charges the whole stay', async () => {
+    fakeAsaas.clear();
+    const card = await holdOf(await siteHold({ method: 'card' }));
+    expect(card.body.payment?.charges[0]).toMatchObject({ kind: 'payment_link', purpose: 'deposit', amountCents: card.body.hold?.depositCents, paymentUrl: expect.stringContaining('sandbox.asaas.test/c/'), pix: null });
+    expect(fakeAsaas.countOf('POST', '/customers')).toBe(0);
+    expect(fakeAsaas.lastBodyOf('/paymentLinks')).toMatchObject({ billingType: 'CREDIT_CARD', chargeType: 'DETACHED', value: (card.body.hold?.depositCents ?? 0) / 100 });
+    expect(fakeAsaas.lastBodyOf('/paymentLinks')).not.toHaveProperty('maxInstallmentCount');
+    const boleto = await holdOf(await siteHold({ method: 'boleto' }));
+    expect(boleto.body.payment?.charges[0]).toMatchObject({ kind: 'boleto', amountCents: boleto.body.hold?.depositCents, boleto: { identificationField: FAKE_BOLETO_LINE, url: expect.stringContaining('.pdf') } });
+    const customer = fakeAsaas.lastBodyOf('/customers');
+    expect(String(customer?.['cpfCnpj'])).toMatch(/^\d{11}$/);
+    const dueDate = String(fakeAsaas.lastBodyOf('/payments')?.['dueDate']);
+    const expectedDue = new Date(Date.now() + 3 * MILLISECONDS_PER_DAY - 3 * 3_600_000).toISOString().slice(0, 10);
+    expect(dueDate).toBe(expectedDue);
+    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, depositPercent: 100 } })).status).toBe(200);
+    const full = await holdOf(await siteHold({ method: 'pix' }));
+    expect(full.body.payment?.charges[0]).toMatchObject({ purpose: 'full', amountCents: full.body.hold?.totalCents });
+    expect(full.body.hold?.depositCents).toBe(full.body.hold?.totalCents);
+    expect((await chargesOf(full.reservationId))[0]).toMatchObject({ purpose: 'full', idempotency_key: `${full.reservationId}:full` });
+    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true, depositPercent: 50 } })).status).toBe(200);
+  });
+
+  test('boleto is refused when the check-in is inside the configured minimum: no hold, no charge, no call', async () => {
+    fakeAsaas.clear();
+    const checkIn = new Date(Date.now() + 3 * MILLISECONDS_PER_DAY).toISOString().slice(0, 10);
+    const checkOut = new Date(Date.now() + 5 * MILLISECONDS_PER_DAY).toISOString().slice(0, 10);
+    const response = await siteHold({ method: 'boleto', dates: { checkIn, checkOut } });
+    expect(response.status).toBe(400);
+    expect(fakeAsaas.requests).toHaveLength(0);
+  });
+
+  test('a retry never creates a second charge: repeated and concurrent attempts and the durable job all find the same one', async () => {
+    const { reservationId } = await holdOf(await siteHold({ method: 'pix' }));
+    fakeAsaas.clear();
+    const { reservationCharges } = context.application.services;
+    const outcomes = await Promise.all(Array.from({ length: 5 }, () => reservationCharges.ensureCharge({ tenantId, reservationId })));
+    expect(outcomes.every((outcome) => outcome === 'existing')).toBe(true);
+    const job = await runChargeJob(reservationId);
+    expect(job.status).toBe('done');
+    expect(await chargesOf(reservationId)).toHaveLength(1);
+    expect(fakeAsaas.countOf('POST', '/payments')).toBe(0);
+    expect(fakeAsaas.countOf('POST', '/customers')).toBe(0);
+  });
+
+  test('the hold is created even when the provider is down: the charge goes to the durable retry and the status says so; later it is made once', async () => {
+    fakeAsaas.setMode('down');
+    const { body, reservationId } = await holdOf(await siteHold({ method: 'pix' }));
+    expect(body).toMatchObject({ status: 'awaiting_payment', payment: { state: 'charge_pending', charges: [] } });
+    expect(await chargesOf(reservationId)).toHaveLength(0);
+    expect((await rowOf(reservationId))?.status).toBe('awaiting_payment');
+
+    const retried = await runChargeJob(reservationId);
+    expect(retried).toMatchObject({ status: 'pending', attempts: 1 });
+    expect(retried.lastError).toBeTruthy();
+    expect(retried.nextRunAt.getTime()).toBeGreaterThan(Date.now());
+    const staff = dataOf<StaffPaymentView>((await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: ownerToken })).body);
+    expect(staff).toMatchObject({ state: 'charge_pending', charges: [], creation: { attempts: 1, maxAttempts: 5 } });
+
+    fakeAsaas.setMode('ok');
+    fakeAsaas.clear();
+    expect((await runChargeJob(reservationId)).status).toBe('done');
+    expect(await chargesOf(reservationId)).toHaveLength(1);
+    expect(fakeAsaas.countOf('POST', '/payments')).toBe(1);
+    const after = dataOf<StaffPaymentView>((await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: ownerToken })).body);
+    expect(after).toMatchObject({ state: 'ready', creation: null });
+  });
+
+  test('a refusal that will not improve ends the job failed for the team to see; the hold stays', async () => {
+    fakeAsaas.setMode('rejects');
+    const { body, reservationId } = await holdOf(await siteHold({ method: 'pix' }));
+    expect(body.payment?.state).toBe('charge_pending');
+    const failed = await runChargeJob(reservationId);
+    expect(failed).toMatchObject({ status: 'failed', attempts: 1 });
+    expect(failed.lastError).toContain('charge refused');
+    expect(failed.lastError).not.toContain(GUEST_NAME);
+    const staff = dataOf<StaffPaymentView>((await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: ownerToken })).body);
+    expect(staff).toMatchObject({ state: 'charge_failed', charges: [], creation: null });
+    expect((await rowOf(reservationId))?.status).toBe('awaiting_payment');
+    fakeAsaas.setMode('ok');
+  });
+
+  test('a boleto placed without a CPF (panel, robot) cannot be made by the provider: it fails visibly instead of inventing a document', async () => {
+    fakeAsaas.clear();
+    const placed = await panelHold('boleto');
+    expect(placed.isHold).toBe(true);
+    expect(placed.payment).toMatchObject({ state: 'charge_pending', charges: [] });
+    expect(fakeAsaas.countOf('POST', '/payments')).toBe(0);
+    const failed = await runChargeJob(placed.reservation.id);
+    expect(failed).toMatchObject({ status: 'failed' });
+    expect(failed.lastError).toContain('PAYMENT_CONFIG_INVALID');
+  });
+
+  test('a declined card keeps the pre-reservation: the hold, its deadline and its timer stay; the failed charge is no longer offered', async () => {
+    const { reservationId } = await holdOf(await siteHold({ method: 'card' }));
+    expect((await runChargeJob(reservationId)).status).toBe('done');
+    await database.execute(sql`UPDATE payment.charges SET status = 'failed', status_reason = 'declined' WHERE reference = ${`reservation:${reservationId}`}`);
+    const row = await rowOf(reservationId);
+    expect(row?.status).toBe('awaiting_payment');
+    expect((await jobsOf(reservationId)).find((job) => job.kind === 'expire_hold')?.status).toBe('pending');
+    const staff = dataOf<StaffPaymentView>((await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: ownerToken })).body);
+    expect(staff.charges).toHaveLength(1);
+    expect(staff.charges[0]).toMatchObject({ status: 'failed', kind: 'payment_link' });
+    expect(staff.state).toBe('none');
+  });
+
+  test('the timer does nothing once the hold is closed: no call to the provider, no charge', async () => {
+    fakeAsaas.setMode('down');
+    const { reservationId } = await holdOf(await siteHold({ method: 'pix' }));
+    fakeAsaas.setMode('ok');
+    fakeAsaas.clear();
+    await database.update(reservations).set({ status: 'expired' }).where(eq(reservations.id, reservationId));
+    expect((await runChargeJob(reservationId)).status).toBe('done');
+    expect(fakeAsaas.requests).toHaveLength(0);
+    expect(await chargesOf(reservationId)).toHaveLength(0);
+  });
+
+  test('converting a pending request into a hold charges it too', async () => {
+    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: false } })).status).toBe(200);
+    const pending = await holdOf(await siteHold());
+    expect(pending.body.status).toBe('pending');
+    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: { isPrepaidBookingEnabled: true } })).status).toBe(200);
+    const converted = await context.request({ method: 'POST', path: `/v1/reservations/${pending.reservationId}/hold`, token: ownerToken, body: { paymentMethod: 'pix' } });
+    expect(converted.status).toBe(200);
+    const staff = dataOf<StaffPaymentView>((await context.request({ method: 'GET', path: `/v1/reservations/${pending.reservationId}/payment`, token: ownerToken })).body);
+    expect(staff.state).toBe('ready');
+    expect(staff.charges[0]).toMatchObject({ purpose: 'deposit', kind: 'pix', amountCents: (await rowOf(pending.reservationId))?.depositCents });
+  });
+
+  test('ids only: nothing of the guest reaches a log line or a job', async () => {
+    const lines: string[] = [];
+    setLogSink((line) => lines.push(line));
+    fakeAsaas.setMode('down');
+    const { reservationId, body } = await holdOf(await siteHold({ method: 'pix' }));
+    await runChargeJob(reservationId);
+    fakeAsaas.setMode('ok');
+    await runChargeJob(reservationId);
+    setLogSink(undefined);
+    const logged = lines.join('\n');
+    expect(logged).toContain('reservation-charge');
+    for (const personal of [GUEST_NAME, 'example.invalid', '00977', FAKE_PIX_PAYLOAD, API_KEY, 'cpfCnpj', body.code]) expect(logged).not.toContain(personal);
+    for (const job of await jobsOf(reservationId)) expect(JSON.stringify(job.payload)).not.toContain('Hóspede');
+  });
+});
+
+describe('who may read a charge (BOLA)', () => {
+  test('staff: only the reservation of the token company; another company gets 404 and the provider is never asked', async () => {
+    const { reservationId } = await holdOf(await siteHold({ method: 'pix' }));
+    const otherToken = await tokenOfNewOwner('outra-cobranca');
+    fakeAsaas.clear();
+    expect((await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: otherToken })).status).toBe(404);
+    expect((await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment` })).status).toBe(401);
+    const own = await context.request({ method: 'GET', path: `/v1/reservations/${reservationId}/payment`, token: ownerToken });
+    expect(own.status).toBe(200);
+    expect(JSON.stringify(own.body)).not.toContain('providerChargeId');
+    expect(fakeAsaas.requests).toHaveLength(0);
+  });
+
+  test('guest: only the signed-in guest of that reservation; another guest, no session and another company all fail', async () => {
+    const owner = { phone: '(00) 97777-1001', cpf: buildValidCpf(7001), ip: 'charge-guest-a', name: 'Hospede Dona Da Reserva' };
+    const stranger = { phone: '(00) 97777-1002', cpf: buildValidCpf(7002), ip: 'charge-guest-b', name: 'Hospede Estranho' };
+    const ownerCookie = await signUpGuest({ context, slug: SLUG, ...owner });
+    const strangerCookie = await signUpGuest({ context, slug: SLUG, ...stranger });
+    const { body } = await holdOf(await siteHold({ method: 'pix', cookie: ownerCookie }));
+    const path = (slug: string) => `/v1/public/${slug}/guests/me/reservations/${body.code}/payment`;
+    const read = (cookie: string | undefined, slug = SLUG) => context.request({ method: 'GET', path: path(slug), ip: `charge-read-${counter}`, ...(cookie ? { headers: { cookie } } : {}) });
+    const mine = await read(ownerCookie);
+    expect(mine.status).toBe(200);
+    const view = dataOf<GuestPaymentView>(mine.body);
+    expect(view.state).toBe('ready');
+    expect(view.charges[0]).toMatchObject({ kind: 'pix', pix: { copyPaste: FAKE_PIX_PAYLOAD } });
+    expect((await read(strangerCookie)).status).toBe(404);
+    expect((await read(undefined)).status).toBe(401);
+    const other = await new TenantsService(database).create(buildExtraTenantParams('outra-cobranca-hospede'));
+    expect((await read(ownerCookie, other.slug)).status).toBe(401);
+  });
+});

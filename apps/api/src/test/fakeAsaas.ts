@@ -1,0 +1,83 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { FetchLike } from '@adatechnology/asaas-payment-provider';
+
+export type FakeAsaasRequest = { readonly method: string; readonly path: string; readonly query: Readonly<Record<string, string>>; readonly body: Record<string, unknown> | undefined };
+// `ok`: answers like the account would; `down`: 503 on everything; `rejects`: 400 when a customer or payment is created.
+export type FakeAsaasMode = 'ok' | 'down' | 'rejects';
+
+type StoredPayment = { id: string; status: string; value: number; billingType: string; externalReference: string; dueDate: string; invoiceUrl: string; bankSlipUrl: string };
+type StoredLink = { id: string; url: string; billingType: string; value: number; endDate: string; externalReference: string };
+
+export const FAKE_PIX_PAYLOAD = '00020126580014br.gov.bcb.pix0136FAKE-PIX-COPY-AND-PASTE-FOR-TESTS5204000053039865802BR';
+export const FAKE_BOLETO_LINE = '34191.79001 01043.510047 91020.150008 5 99990000100000';
+const JSON_HEADERS = { 'content-type': 'application/json;charset=utf-8' };
+
+// A local stand-in for the Asaas API: nothing reaches the internet. The stub fetch rewrites the provider's fixed host to this server.
+export function startFakeAsaas() {
+  const requests: FakeAsaasRequest[] = [];
+  const payments = new Map<string, StoredPayment>();
+  const links = new Map<string, StoredLink>();
+  let customerCounter = 0;
+  let mode: FakeAsaasMode = 'ok';
+
+  const server = Bun.serve({
+    port: 0,
+    fetch: async (request) => {
+      const url = new URL(request.url);
+      const body = request.method === 'POST' ? ((await request.json()) as Record<string, unknown>) : undefined;
+      const query = Object.fromEntries(url.searchParams.entries());
+      requests.push({ method: request.method, path: url.pathname, query, body });
+      if (mode === 'down') return Response.json({ errors: [{ code: 'unavailable', description: 'indisponivel' }] }, { status: 503 });
+      if (url.pathname.endsWith('/refunds')) return new Response(null, { status: 404, headers: JSON_HEADERS });
+      if (request.method === 'GET') return answerRead({ pathname: url.pathname, query });
+      if (mode === 'rejects') return Response.json({ errors: [{ code: 'invalid_object', description: 'dados do cliente invalidos' }] }, { status: 400 });
+      return answerWrite({ pathname: url.pathname, body: body ?? {} });
+    },
+  });
+
+  function answerRead(params: { readonly pathname: string; readonly query: Readonly<Record<string, string>> }): Response {
+    const { pathname, query } = params;
+    if (pathname === '/customers') return Response.json({ data: [] });
+    if (pathname === '/payments') return Response.json({ data: [...payments.values()].filter((payment) => payment.externalReference === query['externalReference']).slice(0, 1) });
+    if (pathname === '/paymentLinks') return Response.json({ data: [...links.values()].filter((link) => link.externalReference === query['externalReference']).slice(0, 1) });
+    if (pathname.endsWith('/pixQrCode')) return Response.json({ payload: FAKE_PIX_PAYLOAD, encodedImage: 'iVBORw0KGgoFAKE', expirationDate: '2099-01-01 23:59:59' });
+    if (pathname.endsWith('/identificationField')) return Response.json({ identificationField: FAKE_BOLETO_LINE, barCode: '34199999000010000017900104351004791020150000' });
+    return new Response(null, { status: 404, headers: JSON_HEADERS });
+  }
+
+  function answerWrite(params: { readonly pathname: string; readonly body: Record<string, unknown> }): Response {
+    const { pathname, body } = params;
+    if (pathname === '/customers') {
+      customerCounter += 1;
+      return Response.json({ id: `cus_fake_${customerCounter}` });
+    }
+    if (pathname === '/payments') {
+      const id = `pay_fake_${payments.size + 1}`;
+      const payment: StoredPayment = {
+        id, status: 'PENDING', value: Number(body['value']), billingType: String(body['billingType']), externalReference: String(body['externalReference']), dueDate: String(body['dueDate']),
+        invoiceUrl: `https://sandbox.asaas.test/i/${id}`, bankSlipUrl: `https://sandbox.asaas.test/b/${id}.pdf`,
+      };
+      payments.set(id, payment);
+      return Response.json(payment);
+    }
+    if (pathname === '/paymentLinks') {
+      const id = `lnk_fake_${links.size + 1}`;
+      const link: StoredLink = { id, url: `https://sandbox.asaas.test/c/${id}`, billingType: String(body['billingType']), value: Number(body['value']), endDate: String(body['endDate']), externalReference: String(body['externalReference']) };
+      links.set(id, link);
+      return Response.json(link);
+    }
+    return new Response(null, { status: 404, headers: JSON_HEADERS });
+  }
+
+  const fetch: FetchLike = (input, init) => globalThis.fetch(input.replace(/^https:\/\/[^/]+\/v3/, `http://localhost:${server.port}`), init);
+  return {
+    fetch, requests,
+    setMode: (next: FakeAsaasMode) => { mode = next; },
+    clear: () => { requests.length = 0; },
+    countOf: (method: string, path: string) => requests.filter((request) => request.method === method && request.path === path).length,
+    lastBodyOf: (path: string) => requests.filter((request) => request.method === 'POST' && request.path === path).at(-1)?.body,
+    stop: () => server.stop(true),
+  };
+}
+
+export type FakeAsaas = ReturnType<typeof startFakeAsaas>;

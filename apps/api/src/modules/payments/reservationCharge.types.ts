@@ -1,0 +1,33 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { ChargeDto } from '@adatechnology/payment-contracts';
+
+import type { ReservationPaymentState } from './reservationCharge.constant';
+
+// Only what the guest needs to pay: no charge id, provider id, reference or idempotency key.
+export type GuestChargeView = {
+  readonly purpose: string;
+  readonly kind: ChargeDto['kind'];
+  readonly status: ChargeDto['status'];
+  readonly amountCents: number;
+  readonly currency: string;
+  readonly dueAt: string | null;
+  readonly pix: { readonly copyPaste: string; readonly qrCodeBase64: string | null } | null;
+  readonly paymentUrl: string | null;
+  readonly boleto: { readonly url: string | null; readonly identificationField: string | null } | null;
+};
+
+export type GuestPaymentView = { readonly state: ReservationPaymentState; readonly charges: readonly GuestChargeView[] };
+
+// The team sees the creation retry (how many tries, when the next one runs) next to the charges.
+export type StaffPaymentView = {
+  readonly state: ReservationPaymentState;
+  readonly charges: readonly ChargeDto[];
+  readonly creation: { readonly attempts: number; readonly maxAttempts: number; readonly nextAttemptAt: string | null } | null;
+};
+
+export type EnsureChargeParams = {
+  readonly tenantId: string;
+  readonly reservationId: string;
+  // The guest's CPF/CNPJ typed on the form: lives only in this call (a boleto needs it; the product never stores it).
+  readonly payerDocument?: string | undefined;
+};

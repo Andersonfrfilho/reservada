@@ -17,14 +17,16 @@ type AddonFieldsProps = {
   // Where the booking is (lodging | event), its package and arrival day; tables never offer add-ons.
   readonly category: string;
   readonly packageId: string;
+  // False when the quote says this booking is not paid up front, even though the site is.
+  readonly isPrepaidQuote?: boolean | undefined;
   readonly checkIn: string;
 };
 
 // The company's optional extras for this booking: the ones offered whatever the occasion, plus those tied to the occasion chosen below.
-export function AddonFields({ idPrefix, welcome, onChange, category, packageId, checkIn }: AddonFieldsProps): ReactNode {
+export function AddonFields({ idPrefix, welcome, onChange, category, packageId, checkIn, isPrepaidQuote = true }: AddonFieldsProps): ReactNode {
   const all = useAddons();
   const isWelcomeSurpriseEnabled = useIsWelcomeSurpriseEnabled();
-  const isPrepaid = useIsPrepaidBooking() && category === 'lodging';
+  const isPrepaid = useIsPrepaidBooking() && category === 'lodging' && isPrepaidQuote;
   const target = { category, packageId: packageId === '' ? null : packageId, occasionKind: welcome.occasionKind === '' ? null : welcome.occasionKind };
   const offered = all.filter((addon) => isAddonApplicable(addon, target));
   const isOccasionHintShown = isWelcomeSurpriseEnabled && welcome.occasionKind === '' && all.some((addon) => addon.rules.occasionKinds.length > 0 && isAddonApplicable({ ...addon, rules: { ...addon.rules, occasionKinds: [] } }, target));

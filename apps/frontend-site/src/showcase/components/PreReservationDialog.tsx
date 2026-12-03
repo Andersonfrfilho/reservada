@@ -11,8 +11,10 @@ import { focusNext } from '../../lib/focusNext';
 import { maskPhone } from '../../lib/phoneMask';
 import type { BookingRequest } from '../BookingContext';
 import { canAskAboutPet, hasAutomaticProfiles, quoteProfile } from '../../../../api/src/shared/booking/packageBookingRules';
+import type { StayQuoteBody } from '../../api/types';
 import { formatBrl } from '../buildOffers';
 import { useStayCalendar } from '../hooks/useStayCalendar';
+import { useStayQuote } from '../hooks/useStayQuote';
 import { crossesBlockedDays } from '../bookedNights';
 import { useBookedDays } from '../hooks/useBookedDays';
 import { useScrollLock } from '../hooks/useScrollLock';
@@ -63,7 +65,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   const eventOffers = showcase.status === 'ready' ? showcase.offers.event : [];
   const offers = [...lodgingOffers, ...eventOffers];
   const isUndecidedAllowed = useIsUndecidedPackageAllowed();
-  const isPrepaid = useIsPrepaidBooking() && values.kind === 'lodging';
+  const isPrepaidSite = useIsPrepaidBooking() && values.kind === 'lodging';
   const packageOptions: readonly SelectOption[] = [
     ...(isUndecidedAllowed ? [{ id: '', label: t('reservation.preReservation.notSure') }] : values.packageId === '' ? [{ id: '', label: t('reservation.preReservation.choosePackage') }] : []),
     ...lodgingOffers.map((offer) => ({ id: offer.id, label: offer.title, group: t('reservation.preReservation.groupLodging') })),
@@ -82,6 +84,14 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
   const automaticProfile = automaticQuote?.profile;
   const profiles = pricing?.mode === 'profile' && !isAutomatic ? pricing.profiles : [];
   const { setField } = form;
+  const childrenAges = childrenAgesOf(form.partyState.party);
+  const isQuoteComplete = selected !== undefined && values.checkIn !== '' && childrenAges !== undefined && childrenAges.length === party.children;
+  const priceOptionKey = isAutomatic ? automaticProfile?.key ?? '' : values.priceOptionKey;
+  const quote = useStayQuote(isQuoteComplete ? ({
+    packageId: selected.id, checkIn: values.checkIn, checkOut: values.checkOut === '' ? null : values.checkOut, adults: party.adults, childrenAges, hasPet: values.hasPet, priceOptionKey: priceOptionKey === '' ? null : priceOptionKey,
+    ...(quotedCouponCode === '' ? {} : { couponCode: quotedCouponCode }),
+  } satisfies StayQuoteBody) : undefined);
+  const isPrepaid = isPrepaidSite && (quote === undefined || quote.status !== 'priced' || quote.isPrepaidBookingEnabled);
   const isEvent = values.kind === 'event';
   const isInclusive = isEvent || selected?.holdsCheckoutDay === true;
   // Dates that no longer fit the chosen package (held days, a start day it does not take) are cleared; a fixed length moves the end.
@@ -172,9 +182,9 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                       <p className="portal-note" role="status"><Icon name={automaticProfile === undefined ? 'x-circle' : 'heart'} /><span>{automaticProfile === undefined ? t('stay.rules.profileNoMatch') : <>{t('reservation.preReservation.option')}: <strong>{automaticProfile.label}</strong> · <Price cents={automaticProfile.priceCents} /></>}</span></p>
                     </div>
                   )}
-                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={isAutomatic ? automaticProfile?.key ?? '' : values.priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} childrenAges={childrenAgesOf(form.partyState.party)} couponCode={quotedCouponCode} />
+                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} quote={quote} />
                   <CompanionsAccordion idPrefix="res" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={values.isCompany} months={form.partyState.party.months} onChange={form.partyState.setDrafts} onPickHistory={form.partyState.applyHistoryEntry} />
-                  <AddonFields idPrefix="res" welcome={form.partyState.welcome} onChange={form.partyState.setWelcome} category={values.kind} packageId={values.packageId} checkIn={values.checkIn} />
+                  <AddonFields idPrefix="res" welcome={form.partyState.welcome} onChange={form.partyState.setWelcome} category={values.kind} packageId={values.packageId} checkIn={values.checkIn} isPrepaidQuote={isPrepaid} />
                   <WelcomeFields idPrefix="res" welcome={form.partyState.welcome} errors={form.partyState.welcomeErrors} onChange={form.partyState.setWelcome} />
                   <PortalField id="guestName" label={t('reservation.common.name')} icon="user" error={errors.guestName}>
                     <input id="guestName" autoComplete="name" value={values.guestName} aria-invalid={errors.guestName !== undefined} aria-describedby="guestNameError" onBlur={() => form.setField('guestName', normalizePersonName(values.guestName))} onChange={(event) => form.setField('guestName', event.target.value)} />

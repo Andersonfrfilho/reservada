@@ -4,10 +4,9 @@ import type { ReactNode } from 'react';
 import { describeSchedule, estimatePrice, withAdjustmentLine, type PartyComposition } from '../../../../api/src/shared/booking/packageBookingRules';
 import { t } from '../../i18n/messages';
 import { tNodes } from '../../i18n/tNodes';
-import type { StayQuoteBody, StayQuoteView } from '../../api/types';
+import type { StayQuoteView } from '../../api/types';
 import { useIsPrepaidBooking } from '../../context/SiteContext';
 import { useStayCalendar } from '../hooks/useStayCalendar';
-import { useStayQuote } from '../hooks/useStayQuote';
 import { resolveOfferStay } from '../stayCalendar';
 import { parseIso } from '../stayDates';
 import type { Offer } from '../offer.types';
@@ -15,7 +14,7 @@ import { Icon } from './Icon';
 import { Price } from './Price';
 import { PriceBreakdown } from './PriceBreakdown';
 
-type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly party?: PartyComposition | undefined; readonly childrenAges?: readonly number[] | undefined; readonly couponCode?: string | undefined };
+type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly party?: PartyComposition | undefined; readonly quote: StayQuoteView | undefined };
 
 // The server's words for what lowered the price (the offer, the coupon, or both); empty when nothing did.
 function describeDiscountLabel(quote: Extract<StayQuoteView, { readonly status: 'priced' }>): string {
@@ -32,14 +31,9 @@ function estimateMessageKey(estimate: { readonly isPrepaid: boolean; readonly di
 }
 
 // Times of the package and the estimate for the chosen dates/profile (spec 006); the team confirms the final value.
-export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, childrenAges, couponCode }: PackageBookingSummaryProps): ReactNode {
+export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, quote }: PackageBookingSummaryProps): ReactNode {
   const calendar = useStayCalendar();
   const isPrepaidSite = useIsPrepaidBooking();
-  const isComplete = offer !== undefined && checkIn !== '' && party !== undefined && childrenAges !== undefined && childrenAges.length === party.children;
-  const quote = useStayQuote(isComplete ? ({
-    packageId: offer.id, checkIn, checkOut: checkOut === '' ? null : checkOut, adults: party.adults, childrenAges, hasPet: party.hasPet === true, priceOptionKey: priceOptionKey === '' ? null : priceOptionKey,
-    ...(couponCode === undefined || couponCode === '' ? {} : { couponCode }),
-  } satisfies StayQuoteBody) : undefined);
   const details = offer?.details;
   if (offer === undefined || details === undefined || offer.packageCategory === undefined) return null;
   const schedule = describeSchedule({ rules: details.booking, kind: offer.packageCategory, translate: t });

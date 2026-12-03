@@ -14,6 +14,11 @@ const terms = (overrides: Partial<Parameters<typeof buildPaymentTerms>[0]> = {})
 });
 
 describe('buildPaymentTerms', () => {
+  test('with the company calendar the balance falls due N business days before: weekends and the holidays in between are skipped', () => {
+    // Check-in Friday 22/11/2030; Consciência Negra (Wed 20/11) and Proclamação da República (Fri 15/11) fall in the week before.
+    expect(terms({ checkIn: '2030-11-22', calendar: createHolidayCalendar() })).toMatchObject({ balanceDueOn: '2030-11-11', isFullPaymentDue: false });
+  });
+
   test('the deposit is the company percent and the balance is due N days before check-in', () => {
     expect(terms()).toMatchObject({ depositPercent: 30, depositCents: 30_000, balanceCents: 70_000, balanceDueOn: '2030-07-26', isFullPaymentDue: false });
   });

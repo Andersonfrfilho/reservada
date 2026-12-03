@@ -175,7 +175,7 @@ describe('POST /v1/public/:slug/quotes: payment terms', () => {
   test('the company deposit and the balance date; a package percent replaces the deposit; deposit + balance = total', async () => {
     expect((await bookingRules({ depositPercent: 30, balanceDueDaysBeforeCheckIn: 7, boletoMinDaysBeforeCheckIn: 10 })).status).toBe(200);
     const company = await quoted();
-    expect(company).toMatchObject({ depositCents: 60_000, balanceCents: 140_000, balanceDueOn: '2030-07-29', isFullPaymentDue: false });
+    expect(company).toMatchObject({ depositCents: 60_000, balanceCents: 140_000, balanceDueOn: '2030-07-25', isFullPaymentDue: false });
     const own = await quoted({ packageId: overrideId });
     expect(own).toMatchObject({ depositCents: 40_000, balanceCents: 160_000 });
     for (const result of [company, own]) expect(result.depositCents + result.balanceCents).toBe(result.totalCents);

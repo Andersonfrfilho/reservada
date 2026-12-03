@@ -87,8 +87,8 @@ export function BookingRulesSection(): ReactNode {
           unit={(value) => pluralize(value, 'pré-reserva', 'pré-reservas')} onChange={(maxActiveHoldsPerContact) => change({ maxActiveHoldsPerContact })} />
         <Stepper label="Sinal" hint="Parte do total paga para segurar a data. O pacote poderá ter um valor próprio." value={rules.depositPercent} minimum={1} maximum={100}
           unit={() => '% do total'} onChange={(depositPercent) => change({ depositPercent })} />
-        <Stepper label="Vencimento do saldo" hint="Quantos dias antes da entrada o saldo vence." value={rules.balanceDueDaysBeforeCheckIn} minimum={0} maximum={90}
-          unit={(value) => `${daysUnit(value)} antes`} onChange={(balanceDueDaysBeforeCheckIn) => change({ balanceDueDaysBeforeCheckIn })} />
+        <Stepper label="Vencimento do saldo" hint="Quantos dias úteis antes da entrada o saldo vence (fim de semana e feriado não contam)." value={rules.balanceDueDaysBeforeCheckIn} minimum={0} maximum={90}
+          unit={(value) => (value === 1 ? '1 dia útil antes' : `${value} dias úteis antes`)} onChange={(balanceDueDaysBeforeCheckIn) => change({ balanceDueDaysBeforeCheckIn })} />
         <Stepper label="Lembrete do saldo" hint="Quantos dias antes do vencimento o hóspede é lembrado." value={rules.balanceReminderDaysBeforeDue} minimum={0} maximum={30}
           unit={(value) => `${daysUnit(value)} antes`} onChange={(balanceReminderDaysBeforeDue) => change({ balanceReminderDaysBeforeDue })} />
         <Stepper label="Boleto: dias úteis extras" hint="Prazo da pré-reserva no boleto: vencimento mais estes dias úteis." value={rules.boletoExtraBusinessDays} minimum={0} maximum={10}

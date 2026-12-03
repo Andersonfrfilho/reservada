@@ -107,7 +107,7 @@ describe('site channel', () => {
     expect(response.status).toBe(201);
     const body = dataOf<HoldBody>(response.body);
     expect(body.status).toBe('awaiting_payment');
-    expect(body.hold).toEqual({ expiresAt: '2030-06-16T15:00:00.000Z', paymentMethod: 'pix', totalCents: TOTAL_CENTS, depositCents: 100_000, balanceCents: 100_000, balanceDueOn: '2030-07-29', listPriceCents: TOTAL_CENTS, offer: null, couponDiscountCents: null });
+    expect(body.hold).toEqual({ expiresAt: '2030-06-16T15:00:00.000Z', paymentMethod: 'pix', totalCents: TOTAL_CENTS, depositCents: 100_000, balanceCents: 100_000, balanceDueOn: '2030-07-25', listPriceCents: TOTAL_CENTS, offer: null, couponDiscountCents: null });
     const [row] = await database.select().from(reservations).where(eq(reservations.code, body.code));
     expect(row).toMatchObject({ status: 'awaiting_payment', channel: 'site', paymentTotalCents: TOTAL_CENTS, estimatedPriceCents: TOTAL_CENTS });
     expect(row?.holdExpiresAt?.toISOString()).toBe('2030-06-16T15:00:00.000Z');

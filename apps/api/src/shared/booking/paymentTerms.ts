@@ -43,13 +43,17 @@ export function buildPaymentTerms(params: {
   readonly today: string;
   readonly now: Date;
   readonly channel: QuoteChannel;
+  // The company's calendar: the balance falls due N business days before the check-in (weekends and holidays skipped). Without it, calendar days.
+  readonly calendar?: Pick<HolidayCalendar, 'addBusinessDays'> | undefined;
 }): PaymentTerms {
   const { rules, totalCents } = params;
   if (!rules.isPrepaidBookingEnabled) {
     return { isPrepaidBookingEnabled: false, depositPercent: 0, depositCents: 0, balanceCents: totalCents, balanceDueOn: null, isFullPaymentDue: false, paymentMethods: [], holdExpiresAt: null };
   }
   const depositPercent = params.depositPercentOverride ?? rules.depositPercent;
-  const balanceDueOn = shiftIsoDate(params.checkIn, -rules.balanceDueDaysBeforeCheckIn);
+  const balanceDueOn = params.calendar && rules.balanceDueDaysBeforeCheckIn > 0
+    ? params.calendar.addBusinessDays({ date: params.checkIn, days: -rules.balanceDueDaysBeforeCheckIn })
+    : shiftIsoDate(params.checkIn, -rules.balanceDueDaysBeforeCheckIn);
   const isFullPaymentDue = params.today >= balanceDueOn;
   const depositCents = isFullPaymentDue ? totalCents : Math.round((totalCents * depositPercent) / 100);
   const balanceCents = totalCents - depositCents;

@@ -18,7 +18,7 @@ import { ValidationError } from '@/shared/errors/AppError';
 import { normalizePhone } from '@/shared/text/formatters';
 import { BUSINESS_TIME_ZONE, readLocalClock } from '@/shared/time/dates';
 
-import { BOLETO_ASSUMED_DUE_DAYS, QUOTE_COUPON_STATUS, QUOTE_MESSAGE, QUOTE_MESSAGE_CHECK_OUT, QUOTE_STATUS } from './quote.constant';
+import { BALANCE_CALENDAR_LOOKBACK_DAYS, BOLETO_ASSUMED_DUE_DAYS, QUOTE_COUPON_STATUS, QUOTE_MESSAGE, QUOTE_MESSAGE_CHECK_OUT, QUOTE_STATUS } from './quote.constant';
 import { describeCouponBeatsOfferReason, describeNightReasons, describeOfferBeatsCouponReason, describeOfferReason, describePaymentReasons } from './quoteReasons';
 import type { QuoteCoupon, QuoteOffer, QuoteStayParams, StayQuote } from './quoteStay.types';
 
@@ -68,7 +68,8 @@ export class QuoteService {
       : isHoldable ? await this.applyDiscounts({ params, listPriceCents, now }) : await this.applyLegacyDiscounts({ params, listPriceCents });
     const { offer, coupon } = discounts;
     const totalCents = listPriceCents - discounts.discountCents;
-    const terms = buildPaymentTerms({ totalCents, rules, depositPercentOverride: prepared.depositPercent, checkIn: prepared.checkIn, today, now, channel: params.channel });
+    const calendar = rules.isPrepaidBookingEnabled ? await this.dependencies.holidayCalendars.calendarForRange({ tenantId: params.tenantId, from: shiftIsoDate(prepared.checkIn, -BALANCE_CALENDAR_LOOKBACK_DAYS), to: prepared.checkIn }) : undefined;
+    const terms = buildPaymentTerms({ totalCents, rules, depositPercentOverride: prepared.depositPercent, checkIn: prepared.checkIn, today, now, channel: params.channel, calendar });
     const hasBoleto = terms.paymentMethods.includes(PAYMENT_METHOD.BOLETO);
     const boletoHold = hasBoleto ? await this.boletoHold({ tenantId: params.tenantId, today, extraBusinessDays: rules.boletoExtraBusinessDays }) : null;
     return {

@@ -15,5 +15,7 @@ export const QUOTE_MESSAGE = {
 export const QUOTE_MESSAGE_CHECK_OUT = 'A saída precisa ser depois da entrada';
 // The boleto issue rule belongs to the charges task; until then the quote assumes a boleto issued today and due in this many days.
 export const BOLETO_ASSUMED_DUE_DAYS = 3;
+// The calendar loaded for the balance date: 90 business days (the rule's maximum) stay inside half a year even with holidays.
+export const BALANCE_CALENDAR_LOOKBACK_DAYS = 180;
 export const COUPON_CHECK_RATE_LIMIT = { limit: 20, windowMs: 10 * 60_000 } as const;
 export const QUOTE_RATE_LIMIT = { limit: 60, windowMs: 60_000 } as const;

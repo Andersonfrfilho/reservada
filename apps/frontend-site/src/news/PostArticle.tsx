@@ -54,10 +54,7 @@ export function PostArticle({ post, shareUrl }: PostArticleProps): ReactNode {
             {post.tags.map((tag) => <Link key={tag} className="news-chip" to={getTagHref(tag)}>{formatTagLabel(tag, post.tagLabels)}</Link>)}
           </nav>
         )}
-        <section className="news-share" aria-labelledby="news-share-title">
-          <h2 id="news-share-title">{t('news.share.title')}</h2>
-          <PostShareBar url={shareUrl} title={post.title} {...(post.excerpt === null ? {} : { text: post.excerpt })} />
-        </section>
+        <div className="news-share"><PostShareBar url={shareUrl} title={post.title} {...(post.excerpt === null ? {} : { text: post.excerpt })} /></div>
         {post.origin === 'community' && <GuestPostReport postId={post.id} />}
       </article>
       <RelatedPosts post={post} />

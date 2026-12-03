@@ -29,7 +29,7 @@ export async function redeemQuotedOffer(params: {
   }
 }
 
-// What the reservation row stores of the discounts: the figure after both, and the snapshot columns (only a hold has a quote to snapshot).
+// What the reservation row stores of the discounts: the figure after both, and the snapshot columns (only a request priced by a quote has one to snapshot).
 export function discountColumns(params: {
   readonly estimatedPriceCents: number | null; readonly offer: AppliedOffer | undefined; readonly couponDiscountedPriceCents: number | null | undefined; readonly isHold: boolean;
 }): {

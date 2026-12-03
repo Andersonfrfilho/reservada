@@ -472,4 +472,37 @@ describe('prepaid on: one use per person, frozen holds, releases, races', () => 
     expect(loser?.status === 'rejected' && loser.reason).toMatchObject({ code: 'PRICE_CHANGED_MEANWHILE' });
     expect((await redemptionsOf(offerId)).filter((redemption) => redemption.status === 'redeemed')).toHaveLength(1);
   });
+
+  test.each([[false, 160_000], [true, 144_000]])('quote request, prepaid on, offer + coupon (stacking %p): the stored total is the quote total (%p)', async (isStacking, expectedTotal) => {
+    const offerId = await saveCampaign(OFFER_20);
+    await saveCampaign(COUPON_10);
+    if (isStacking) await stackOffer(offerId);
+    const params = holdParams('CUPOM10');
+    const shown = await quoted({ checkIn: params.input.checkIn, checkOut: params.input.checkOut, couponCode: 'CUPOM10' });
+    expect(shown.totalCents).toBe(expectedTotal);
+    const request = await context.application.services.placeHold.requestQuote(params);
+    const row = await rowOf(request.id);
+    expect(row).toMatchObject({ requestType: 'quote', status: 'pending', listPriceCents: LIST_CENTS, offerCampaignId: offerId, offerDiscountCents: 40_000, discountedPriceCents: shown.totalCents });
+    expect(row?.couponCode).toBe(isStacking ? 'CUPOM10' : null);
+    expect(await useOf({ name: OFFER_20.name, reservationId: request.id })).toBe('redeemed');
+    expect(await useOf({ name: COUPON_10.name, reservationId: request.id })).toBe(isStacking ? 'redeemed' : undefined);
+  });
+
+  test('a refused quote request gives back the offer and the coupon use', async () => {
+    const offerId = await saveCampaign(OFFER_20);
+    await saveCampaign(COUPON_10);
+    await stackOffer(offerId);
+    const request = await context.application.services.placeHold.requestQuote(holdParams('CUPOM10'));
+    await context.application.services.reservationsService.setStatus({ ...ACTOR, tenantId, reservationId: request.id, status: 'refused', note: '' });
+    expect(await useOf({ name: OFFER_20.name, reservationId: request.id })).toBe('released');
+    expect(await useOf({ name: COUPON_10.name, reservationId: request.id })).toBe('released');
+  });
+
+  test('quote request with prepaid off keeps the old storage: no snapshot, no automatic offer', async () => {
+    await setPrepaid(false);
+    await saveCampaign(OFFER_20);
+    const request = await context.application.services.placeHold.requestQuote(holdParams());
+    await setPrepaid(true);
+    expect(await rowOf(request.id)).toMatchObject({ requestType: 'quote', listPriceCents: null, offerCampaignId: null, discountedPriceCents: null });
+  });
 });

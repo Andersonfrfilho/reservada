@@ -68,7 +68,11 @@ export type CreateReservationParams = {
   readonly locale?: SiteLocale | undefined;
   // Set only by `PlaceHoldService`: the request is stored as an `awaiting_payment` hold with the quoted terms.
   readonly hold?: ReservationHoldTerms | undefined;
+  // Set only by `PlaceHoldService`: a request that is not a hold (a quote request) of a company on the new pricing is stored with the discounts its quote showed.
+  readonly quoted?: QuotedDiscounts | undefined;
 };
+
+export type QuotedDiscounts = Pick<ReservationHoldTerms, 'listPriceCents' | 'offer' | 'isCouponSuperseded'>;
 
 export type ListReservationsParams = {
   readonly tenantId: string;
@@ -123,10 +127,12 @@ export class ReservationsService {
   async create(params: CreateReservationParams): Promise<ReservationView> {
     const executor = params.executor ?? this.database;
     const party = resolveParty(params.input);
-    const prepared = await preparePackageBooking({
+    const preparedByRules = await preparePackageBooking({
       executor, tenantId: params.tenantId, input: { ...params.input, guests: party.guests, adults: party.adults, children: party.children }, isQuote: params.requestType === 'quote',
       holidayCalendars: this.holidayCalendars,
     });
+    // A quote request is not priced by the rules; the quote the guest saw is its price (its list price, before the discounts below).
+    const prepared = { ...preparedByRules, estimatedPriceCents: preparedByRules.estimatedPriceCents ?? params.quoted?.listPriceCents ?? null };
     const input = { ...params.input, checkIn: prepared.checkIn, checkOut: prepared.checkOut };
     ensureDateOrder(input);
     const welcome = welcomeColumns(input);
@@ -141,8 +147,9 @@ export class ReservationsService {
     const reservationId = randomUUID();
     const attributionId = await this.resolveAttributionId?.({ tenantId: params.tenantId, phone: contact.phone });
   const { coupon, row } = await withCouponLock({ database: this.database, tenantId: params.tenantId, transaction: params.executor, work: async () => {
-    const { coupon, offer } = await this.redeemDiscounts({ tenantId: params.tenantId, input, requestType: params.requestType, hold: params.hold, prepared, reservationId, customerRef: contact.phone, guestAccountId: params.guestAccountId, executor });
-    const discounts = discountColumns({ estimatedPriceCents: prepared.estimatedPriceCents, offer, couponDiscountedPriceCents: coupon?.discountedPriceCents, isHold: params.hold !== undefined });
+    const quoted: QuotedDiscounts | undefined = params.hold ?? params.quoted;
+    const { coupon, offer } = await this.redeemDiscounts({ tenantId: params.tenantId, input, requestType: params.requestType, quoted, prepared, reservationId, customerRef: contact.phone, guestAccountId: params.guestAccountId, executor });
+    const discounts = discountColumns({ estimatedPriceCents: prepared.estimatedPriceCents, offer, couponDiscountedPriceCents: coupon?.discountedPriceCents, isHold: quoted !== undefined });
     if (params.hold && (discounts.discountedPriceCents ?? prepared.estimatedPriceCents) !== params.hold.paymentTotalCents) {
       await this.campaigns?.releaseBooking({ tenantId: params.tenantId, reservationId, hasOffer: offer !== undefined });
       throw new PriceChangedMeanwhileError();
@@ -187,24 +194,24 @@ export class ReservationsService {
   }
 
   // A hold redeems exactly what its quote applied: the automatic offer (its own order) and the typed coupon over the price after the offer, unless the offer beat the coupon.
-  // Any other request keeps the one discount of the booking (the typed coupon, or the automatic campaign when none was typed).
-  private async redeemDiscounts(params: Omit<RedeemCouponParams, 'isHold'> & { readonly hold: ReservationHoldTerms | undefined }): Promise<{ readonly coupon: AppliedCoupon | undefined; readonly offer: AppliedOffer | undefined }> {
+  // A quote request of a company on the new pricing does the same. Any other request keeps the one discount of the booking (the typed coupon, or the automatic campaign when none was typed).
+  private async redeemDiscounts(params: Omit<RedeemCouponParams, 'isHold'> & { readonly quoted: QuotedDiscounts | undefined }): Promise<{ readonly coupon: AppliedCoupon | undefined; readonly offer: AppliedOffer | undefined }> {
     const { campaigns } = this;
-    const quoted = params.hold?.offer ?? null;
-    if (!campaigns || quoted === null) {
-      const isSuperseded = params.hold?.isCouponSuperseded === true;
-      return { coupon: isSuperseded ? undefined : await this.redeemCoupon({ ...params, isHold: params.hold !== undefined }), offer: undefined };
+    const quotedOffer = params.quoted?.offer ?? null;
+    if (!campaigns || quotedOffer === null) {
+      const isSuperseded = params.quoted?.isCouponSuperseded === true;
+      return { coupon: isSuperseded ? undefined : await this.redeemCoupon({ ...params, isHold: params.quoted !== undefined }), offer: undefined };
     }
     // The quote already left the offer out for a person who used it; a use taken in between makes the quoted price stale.
     const person = { phone: params.customerRef, email: params.input.guestEmail, guestAccountId: params.guestAccountId };
     if (params.prepared.estimatedPriceCents !== null && await hasPersonUsedCoupon({ executor: params.executor, tenantId: params.tenantId, person })) throw new PriceChangedMeanwhileError();
     const offer = await redeemQuotedOffer({
-      campaigns, tenantId: params.tenantId, offer: quoted, reservationId: params.reservationId, packageId: params.input.packageId,
+      campaigns, tenantId: params.tenantId, offer: quotedOffer, reservationId: params.reservationId, packageId: params.input.packageId,
       priceCents: params.prepared.estimatedPriceCents, customerRef: params.customerRef,
     });
     try {
       const afterOffer = { estimatedPriceCents: params.prepared.estimatedPriceCents === null ? null : params.prepared.estimatedPriceCents - offer.discountCents };
-      const coupon = params.hold?.isCouponSuperseded === true ? undefined : await this.redeemCoupon({ ...params, prepared: afterOffer, isHold: true });
+      const coupon = params.quoted?.isCouponSuperseded === true ? undefined : await this.redeemCoupon({ ...params, prepared: afterOffer, isHold: true });
       return { coupon, offer };
     } catch (error) {
       await campaigns.releaseBooking({ tenantId: params.tenantId, reservationId: params.reservationId, hasOffer: true });

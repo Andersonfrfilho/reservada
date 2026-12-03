@@ -13,9 +13,19 @@ import { HoldTimerNotLiveError, ValidationError } from '@/shared/errors/AppError
 
 import { CHANGE_ORIGIN, diffReservationRows } from './reservationChanges';
 import type { ReservationHoldTerms, ReservationRow } from './reservation.types';
+import type { QuotedDiscounts } from './reservations.service';
 
 const PAYMENT_METHOD_UNAVAILABLE = 'Esta forma de pagamento não está disponível para estas datas';
 const PENDING_JOB_STATUS = 'pending';
+
+// The discounts a quote showed, which the stored request must repeat (the same decision, never a second calculation).
+export function quotedDiscountsOf(quote: PricedStayQuote): QuotedDiscounts {
+  return {
+    listPriceCents: quote.listPriceCents,
+    offer: quote.offer === null ? null : { campaignId: quote.offer.id, name: quote.offer.name, discountCents: quote.offer.discountCents },
+    isCouponSuperseded: quote.coupon?.status === QUOTE_COUPON_STATUS.SUPERSEDED,
+  };
+}
 
 export function buildTerms(params: { readonly quote: PricedStayQuote; readonly paymentMethod: PaymentMethod | undefined }): ReservationHoldTerms {
   const { quote } = params;
@@ -25,9 +35,7 @@ export function buildTerms(params: { readonly quote: PricedStayQuote; readonly p
   if (deadline === null) throw new ValidationError(PAYMENT_METHOD_UNAVAILABLE, { field: 'paymentMethod' });
   return {
     holdExpiresAt: new Date(deadline), paymentTotalCents: quote.totalCents, depositCents: quote.depositCents, balanceCents: quote.balanceCents,
-    balanceDueOn: quote.balanceDueOn, paymentMethod, listPriceCents: quote.listPriceCents,
-    offer: quote.offer === null ? null : { campaignId: quote.offer.id, name: quote.offer.name, discountCents: quote.offer.discountCents },
-    isCouponSuperseded: quote.coupon?.status === QUOTE_COUPON_STATUS.SUPERSEDED,
+    balanceDueOn: quote.balanceDueOn, paymentMethod, ...quotedDiscountsOf(quote),
   };
 }
 

@@ -259,3 +259,12 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
 - Baixas: `bookingOrderRef` recebe objeto; `redeemQuotedOffer` só trata `OfferUnavailableError` (erro do módulo para oferta indisponível), outros erros sobem. **`stacksWithCoupon` ainda não tem quem grave no painel** (follow-up: formulário de campanha vem do SDK). Configuração órfã ao apagar campanha **não** limpa: a exclusão passa pelas rotas do SDK, sem gancho no produto (a linha é inofensiva; follow-up).
 - **T1.10 rollout**: `bun --env-file=<env> src/infra/database/listNegativeHolidayPackages.ts` (somente leitura) lista pacotes com percentual de feriado negativo; rodar antes de ligar o piso em staging/produção. Eles leem como 0% até alguém salvar a regra com valor válido.
 - **Flake de `reservationHolds`**: causa = 20 transações simultâneas contra pool de 10 + `deadlock_timeout` sob carga; timeout do arquivo subiu para 90 s. 8/8 verde.
+
+## Revisão, rodada 2: pedido de orçamento grava o que o orçamento mostrou
+
+- Divergência: com pré-pagamento ligado e pacote de hospedagem, o pedido do tipo `quote` (formulário de orçamento do site) era gravado pelo caminho antigo e podia diferir do valor mostrado no caso oferta + cupom.
+- `PlaceHoldService.requestQuote` pede o mesmo orçamento do `holdOrRequest` e passa `quoted` (preço de lista, oferta, cupom superado) ao `ReservationsService.create`; a rota `/quote-requests` passa por ele. Pré-pagamento desligado, outro tipo de pacote ou orçamento sem preço: caminho antigo, sem mudança.
+- `create` usa `hold ?? quoted` como a decisão do orçamento: oferta resgatada sob `reservation_offer`, cupom digitado sobre o preço após a oferta (ou superado), colunas de snapshot gravadas, liberação/reabertura pelos mesmos tipos de pedido. O pedido de orçamento não tinha estimativa (as regras não precificam), então o preço de lista do orçamento vira o `estimatedPriceCents` dele.
+- Efeito: pedido de orçamento com snapshot passa a ser "congelado" na edição de preço (mesma regra do hold, T3.4).
+- Testes (`offers.test.ts`, 30): oferta + cupom com empilhamento desligado (160.000) e ligado (144.000): total do orçamento == total gravado, com os usos corretos; recusa devolve oferta e cupom; pré-pagamento desligado não grava snapshot. `botCoupon.test.ts`: resumo do robô ("Valor com desconto") == valor gravado.
+- Gates: offers 30, quotes 22, siteBookings 9, campaigns 25, botCoupon 3, placeHold 19 (um arquivo por vez); `bun run typecheck` da api limpo (painel e site não mudaram).

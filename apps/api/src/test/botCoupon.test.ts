@@ -103,5 +103,8 @@ describe('coupon in the bot reservation', () => {
     expect(summary).not.toContain('Tem um cupom');
     expect(summary).toContain('Oferta Inauguração: -R$ 400,00');
     expect(summary).toContain('Valor com desconto: R$ 1.600,00');
+    await chat.tap('confirm', 'button');
+    const [row] = await database.select().from(reservations).orderBy(desc(reservations.createdAt)).limit(1);
+    expect(row).toMatchObject({ discountedPriceCents: 160_000, couponDiscountPercent: 20 });
   });
 });

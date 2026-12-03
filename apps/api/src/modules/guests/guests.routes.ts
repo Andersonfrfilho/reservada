@@ -117,7 +117,7 @@ export type GuestsRoutesDependencies = {
   readonly guestsService: GuestsService;
   readonly reservationClaimsService: ReservationClaimsService;
   readonly reservationsService: ReservationsService;
-  readonly placeHold: Pick<PlaceHoldService, 'holdOrRequest'>;
+  readonly placeHold: Pick<PlaceHoldService, 'holdOrRequest' | 'requestQuote'>;
   readonly companionsService: ReservationCompanionsService;
   readonly billingService: ReservationBillingService;
   readonly rescheduleService: ReservationRescheduleService;
@@ -251,7 +251,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
         const { fields, marketing: marketingFields } = splitMarketing(withMarketing);
         const input = { ...fields, ...(await prepareBooking(context.body, tenant.id)) };
         const { guestAccountId, cookies } = await resolveRequester({ context, tenantId: tenant.id, isCpfRequired: false, fields: context.body });
-        const reservation = await reservationsService.create({ tenantId: tenant.id, channel: 'site', requestType: 'quote', input, guestAccountId, ip: context.ip, locale: readRequestLocale(context.url) });
+        const reservation = await placeHold.requestQuote({ tenantId: tenant.id, channel: 'site', input, guestAccountId, ip: context.ip, locale: readRequestLocale(context.url) });
         await marketing.record({ tenant, marketing: marketingFields, eventName: MARKETING_EVENT.RESERVATION_REQUEST_SENT, reservationId: reservation.id });
         return { status: 201, data: { code: reservation.code, status: reservation.status }, ...(cookies ? { cookies } : {}) };
       },

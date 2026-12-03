@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { FetchLike } from '@adatechnology/asaas-payment-provider';
 import { eq } from 'drizzle-orm';
 
 import { reservations } from '@/infra/database/schema';
@@ -37,6 +38,9 @@ import { buildCatalogHttp } from '@/modules/catalog/catalogHttp';
 import { CertificateExpiryCheck } from '@/modules/company/certificateExpiry.service';
 import { CertificateService } from '@/modules/company/certificate.service';
 import { createCertificateVault } from '@/modules/company/certificateVault';
+import { buildPaymentConnectionRoutes } from '@/modules/payments/paymentConnection.routes';
+import { PaymentConnectionService } from '@/modules/payments/paymentConnection.service';
+import { createPaymentConnectionVault } from '@/modules/payments/paymentConnectionVault';
 import { buildCompanyRoutes } from '@/modules/company/company.routes';
 import { buildBookingRulesRoutes } from '@/modules/company/bookingRules.routes';
 import { HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
@@ -202,6 +206,8 @@ export type CreateApplicationParams = {
   readonly emailProvider?: EmailDriverPort;
   // Meta Conversions API transport; tests inject one that records what would leave the server.
   readonly metaConversionsClient?: MetaConversionsClient;
+  // Transport to the payment provider (Asaas); tests point it at a local fake so no real account is ever called.
+  readonly paymentProviderFetch?: FetchLike;
 };
 
 export type Application = {
@@ -228,6 +234,7 @@ export type Application = {
     // `notifyStaff({ tenantId, category, title, link })`: puts a notice in the panel bell of whoever may open the item.
     readonly notifyStaff: NotifyStaff;
     readonly mailService: MailService;
+    readonly paymentConnection: PaymentConnectionService;
     readonly certificateExpiryCheck: CertificateExpiryCheck;
     readonly tenantsService: TenantsService;
     readonly guestPhoneVerification: GuestPhoneVerificationService;
@@ -260,6 +267,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   contactsRepository.onUpserted = (contact) => customersSync.linkQuietly({ tenantId: contact.tenantId, phone: contact.phone, name: contact.name ?? undefined });
   const companyService = new CompanyService(database, tenantsService);
   const certificateService = new CertificateService(database, createCertificateVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), (tenantId) => companyService.findTaxId(tenantId), params.now);
+  const paymentConnection = new PaymentConnectionService(database, createPaymentConnectionVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }), params.paymentProviderFetch, params.now);
   const botSettings = new BotSettingsService(database);
   const pushDriver = params.pushDriver ?? selectPushDriver(environment);
   const deliveryQueue = createDeliveryQueue({ database });
@@ -471,6 +479,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildBotRoutes({ botSettings, onFaqChanged: (tenantId) => syncFaqRoutes({ module: whatsapp.module, botSettings, tenantId }) }),
     ...buildTenantsRoutes({ hasPublishedPosts, tenantsService, packagesService, sitePhotosService, translations: translationsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL, sentryBrowserDsn: environment.SENTRY_BROWSER_DSN }),
     ...buildCompanyRoutes({ companyService, certificateService }),
+    ...buildPaymentConnectionRoutes({ paymentConnection }),
     ...buildCompanySwitchesRoutes({ tenantsService }),
     ...buildBookingRulesRoutes({ tenantsService }),
     ...buildHolidaysRoutes({ tenantHolidays, calendars: holidayCalendars, tenantsService }),
@@ -532,7 +541,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',
     listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id) });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { paymentConnection, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

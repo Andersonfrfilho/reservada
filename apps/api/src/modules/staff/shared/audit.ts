@@ -55,6 +55,10 @@ export const AUDIT_ACTION = {
   COMPANY_REVIEW_LINK_CHANGED: 'company.review_link_changed',
   COMPANY_CERTIFICATE_UPLOADED: 'company.certificate_uploaded',
   COMPANY_CERTIFICATE_REMOVED: 'company.certificate_removed',
+  // Metadata carries the provider, the environment and which secrets changed, never a key or token.
+  PAYMENT_CONNECTION_SAVED: 'payment_connection.saved',
+  PAYMENT_CONNECTION_REMOVED: 'payment_connection.removed',
+  PAYMENT_CONNECTION_TESTED: 'payment_connection.tested',
   GUEST_PASSWORD_CHANGED: 'guest_account.password_changed',
   GUEST_EMAIL_CHANGED: 'guest_account.email_changed',
   GUEST_PHONE_CHANGED: 'guest_account.phone_changed',

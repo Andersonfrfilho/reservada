@@ -47,6 +47,27 @@ das cobranças (`paid_cents`, `balance_due_cents` derivados), para não multipli
 - Credencial é da empresa (`secret-envelope`, como os tokens de WhatsApp): o dinheiro cai na conta dela.
 - Balcão: só registro (débito, dinheiro, transferência com comprovante no bucket); Pix/cartão/boleto à mão → 400.
 
+**Decisão da T3.1 (2026-12-03, `code-standart.md` §2b): o produto NÃO cria `reservation_charges` nem `reservation_refunds`.**
+O `@adatechnology/payment-module` 0.4.1 (migration `0002_payment_charges`) já é dono de `payment.charges`,
+`payment.charge_refunds` e `payment.payment_webhook_events`, com o que a tabela acima descreve (purpose livre, kind
+`pix|payment_link|boleto`, balcão `debit|cash|transfer` com `recorded_by` e `receipt_object_key`, `idempotency_key` único por
+`tenant_key`, estorno proposta → aprovada → enviada com os dois atores). Duplicar seria código à mão no lugar do SDK e duas
+fontes de verdade para o dinheiro. Só o vínculo é do produto: `reference = reservation:<reservationId>` e
+`tenantKey = <tenantId>` (BOLA: toda leitura do módulo é por `tenantKey`, e a rota do produto confere antes que a reserva
+é da empresa do token). Mudanças que a T3.1 faz:
+- `runPaymentMigrations` entra em `migrate.ts` (schema `payment`, diário próprio `payment_migrations`).
+- Tabela do produto `company_payment_connections` (uma linha por empresa): chave de API e token do webhook do Asaas
+  **cifrados** com o `secret-envelope` (mesma chave/AAD por empresa e campo do certificado A1; segredo do §5 já permitido
+  como cifrado em `security.md`), ambiente derivado do prefixo da chave (`$aact_hmlg_` sandbox, `$aact_prod_` produção),
+  resultado do último teste (`last_tested_at`, `last_test_status`). A API só devolve metadado: nunca a chave nem parte dela.
+- Recurso **desligado por padrão**: sem linha em `company_payment_connections` nada muda (sem cobrança, sem webhook, sem
+  tela nova para o hóspede); a T3.2 só gera cobrança com conexão testada e `isPrepaidBookingEnabled` ligado.
+- `resolveProvider` do `createChargeModule` (a T3.2 cria o módulo) usa `PaymentConnectionService.loadProviderConfig`.
+- Tela: `ProviderConnectionForm` do `payments-ui` (SDK) na página Empresa, aba Pagamento, só para o dono.
+- Teste de credencial: o provedor 0.2.1 não tem `verifyCredentials`; o produto faz uma leitura sem efeito pelo próprio
+  SDK (`refundCharge` de um id inexistente começa por `GET /payments/:id/refunds`): 401/403 → chave recusada, 404 → chave
+  aceita. Pendência de SDK registrada em `tasks.md` (S3: `verifyCredentials`), sem HTTP à mão no produto.
+
 ### D3 — Timers da reserva: tabela `reservation_jobs`
 Um job por efeito (`expire_hold`, `charge_balance`, `remind_balance`, `post_sale:<marco>`, `issue_invoice`,
 `channel_push`), com `run_at`, `idempotency_key` único, `attempts`, `lease_until`, `last_error`; worker com

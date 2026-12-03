@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { FetchLike } from '@adatechnology/asaas-payment-provider';
 import type { EmailDriverPort, PushDriverPort } from '@adatechnology/notification-contracts';
 import { sql } from 'drizzle-orm';
 
@@ -89,6 +90,7 @@ export async function resetDatabase(options: { readonly keepPackTableSlots?: boo
   await database.execute(sql`DROP SCHEMA IF EXISTS link_hub CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS exchange_rates CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS job_queue CASCADE`);
+  await database.execute(sql`DROP SCHEMA IF EXISTS payment CASCADE`);
   await database.execute(sql`DROP SCHEMA IF EXISTS drizzle CASCADE`);
   await database.execute(sql`CREATE SCHEMA public`);
   await runMigrations();
@@ -139,7 +141,7 @@ function startFakeGraph(params: { readonly sent: SentMessage[]; readonly graphRe
   });
 }
 
-export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly pushDriver?: PushDriverPort; readonly emailProvider?: EmailDriverPort; readonly metaConversionsClient?: MetaConversionsClient; readonly keepPackTableSlots?: boolean } = {}): Promise<TestContext> {
+export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly pushDriver?: PushDriverPort; readonly emailProvider?: EmailDriverPort; readonly metaConversionsClient?: MetaConversionsClient; readonly paymentProviderFetch?: FetchLike; readonly keepPackTableSlots?: boolean } = {}): Promise<TestContext> {
   const appEnvironment = { ...environment, ...options.environmentOverride };
   await resetDatabase({ keepPackTableSlots: options.keepPackTableSlots === true });
   const sent: SentMessage[] = [];
@@ -163,6 +165,8 @@ export async function createTestContext(options: { readonly now?: () => Date; re
     ...(options.pushDriver ? { pushDriver: options.pushDriver } : {}),
     ...(options.emailProvider ? { emailProvider: options.emailProvider } : {}),
     ...(options.metaConversionsClient ? { metaConversionsClient: options.metaConversionsClient } : {}),
+    // Never reach Asaas from a test: without a stub every call fails like a network error.
+    paymentProviderFetch: options.paymentProviderFetch ?? (async () => { throw new TypeError('no network in tests'); }),
   });
   await application.initialize();
   application.notificationRuntime.start();

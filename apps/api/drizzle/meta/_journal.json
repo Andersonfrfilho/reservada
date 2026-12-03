@@ -372,6 +372,13 @@
       "when": 1796253860837,
       "tag": "0052_offer_snapshot_in_hold",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796300799150,
+      "tag": "0053_company_payment_connections",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,7 @@ import { runJobQueueMigrations } from '@adatechnology/job-queue-module';
 import { runLinkHubMigrations } from '@adatechnology/link-hub-module';
 import { runCustomerMigrations } from '@adatechnology/customer-module';
 import { runRecipeMigrations } from '@adatechnology/recipe-module';
+import { runPaymentMigrations } from '@adatechnology/payment-module';
 import { runNotificationMigrations } from '@adatechnology/notification-module';
 import { runUserMigrations } from '@adatechnology/user-module';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
@@ -31,6 +32,7 @@ export async function runMigrations(): Promise<void> {
   await runCouponMigrations({ db: database, migrate });
   await runRecipeMigrations({ db: database, migrate });
   await runJobQueueMigrations({ db: database, migrate });
+  await runPaymentMigrations({ db: database, migrate });
   await migrate(database, { migrationsFolder: MIGRATIONS_FOLDER });
   // The module keeps its own journal (drizzle.meta_whatsapp_migrations) in the `meta_whatsapp` schema.
   await runMetaWhatsAppMigrations({ db: database, migrate, layout: 'journal' });

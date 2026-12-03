@@ -134,3 +134,26 @@ App: `reservada-wt/spec-008` (branch `work/spec-008`, base `work/news-images` d4
 - História e fotos publicadas ficam públicas no site, e o hóspede é avisado antes de enviar: aviso no topo do editor e ao lado das fotos ("ficarão públicas no site"), dizendo se aparece na hora (modo "Publicar direto") ou depois da aprovação. É também o 1º item dos termos, que passam à versão 2.
 - Fotos de post excluído, arquivado ou recusado (ou retiradas por uma revisão) são apagadas. As fotos de post publicado continuam públicas.
 - Continua pendente: os bytes das fotos estão no Postgres, não no bucket (`code-standart.md` §19). É uma lacuna aceita no design.md e a migração depende de decisão à parte.
+
+## T4.1–T4.3 — revisões e correções
+- Revisão de telas (sonnet), medida em 1366, 768 e 375:
+  - passou: história, foto inteira, revelação ao rolar, visualizador de fotos, galeria, abas, moderação, limites e respostas públicas sem PII;
+  - corrigido: miniaturas bloqueadas pela CSP (`blob:`), contraste do título no celular e contador do menu depois da moderação.
+- Auditoria de segurança: nada crítico nem alto; os 6 médios foram corrigidos no app e no SDK.
+- Revisão de código: 2 altos e 8 médios, corrigidos no PR #99 do SDK (content-module 0.5.0, contracts 0.5.0, ui 0.7.0) e no app.
+- Pendências que não bloqueiam:
+  - contador "Publicados" do painel conta só os posts da equipe (precisa de PR no SDK);
+  - alvos de toque < 44 px em botões e caixas de seleção do SDK;
+  - nome do post na lista de denúncias;
+  - `Retry-After` no 429 do limite diário;
+  - objeto do bucket fica órfão quando a foto é apagada.
+
+## Staging (ok do dono, 2026-12-02)
+- PR #1 (`work/spec-008` → `staging`), CI verde, deploy dos 5 serviços ok.
+- Conteúdo do cliente: só os 3 posts e as 5 fotos, importados por `syncNews`.
+  - O pacote inteiro desfaria edições feitas no painel do staging (estadia, Nossa história, restaurante, redes); isso foi conferido por diferença das chaves antes.
+  - O pacote foi copiado para o contêiner da api, porque o banco não é exposto, e apagado depois.
+- Conferido no ar:
+  - 5 fotos com 200 `image/webp`;
+  - em 1366 e 375: modo história, barra de progresso, título legível, foto do fundador inteira (0,562 contra 0,563), legenda, visualizador de fotos e nada escondido depois de rolar;
+  - 0 erros no console.

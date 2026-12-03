@@ -6,7 +6,7 @@ include envs/env.$(ENV)
 export
 COMPOSE = docker compose -p $(PROJECT_NAME) --env-file envs/env.$(ENV)
 
-.PHONY: up down logs install db-migrate db-seed tenant-import media-to-bucket mail-templates demo-seed demo-clear dev api panel site test typecheck build guard guard-test check e2e
+.PHONY: up down logs install db-migrate db-seed tenant-import media-to-bucket mail-templates demo-seed demo-clear agenda-demo dev api panel site test typecheck build guard guard-test check e2e
 
 up:
 	$(COMPOSE) up -d --wait
@@ -45,6 +45,10 @@ mail-templates:
 demo-seed:
 	@test -n "$(TENANT)" || (echo "Informe TENANT=<slug da empresa>"; exit 2)
 	bun run --cwd apps/api demo:seed --tenant $(TENANT) $(if $(FUTURE_BLOCKING),--future-blocking,)
+# Holds, portal booking and a block around today for the panel Agenda: make agenda-demo TENANT=<slug> [CLEAR=1] [DATABASE_URL=<url>].
+agenda-demo:
+	@test -n "$(TENANT)" || (echo "Informe TENANT=<slug da empresa>"; exit 2)
+	bun run --cwd apps/api agenda:demo --tenant $(TENANT) $(if $(CLEAR),--clear,)
 demo-clear:
 	@test -n "$(TENANT)" || (echo "Informe TENANT=<slug da empresa>"; exit 2)
 	bun run --cwd apps/api demo:clear --tenant $(TENANT)

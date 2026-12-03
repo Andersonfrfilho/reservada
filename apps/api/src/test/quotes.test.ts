@@ -131,6 +131,16 @@ describe('POST /v1/public/:slug/quotes: price', () => {
     expect(result.holdExpiresAt).toBe('2030-06-16T15:00:00.000Z');
   });
 
+  test('the team override is not reachable from the public route: the body fields are ignored and the normal price and rules apply', async () => {
+    const bypass = await quoted({ isTeamOverride: true, fixedTotalCents: 1 });
+    expect(bypass).toMatchObject({ status: 'priced', subtotalCents: PLAIN_TOTAL_CENTS, totalCents: PLAIN_TOTAL_CENTS });
+    const smallId = await createPackage({ tenant: tenantId, name: 'Chalé pequeno do bypass' });
+    const rules = await context.request({ method: 'PUT', path: `/v1/package-rules/${smallId}`, token: ownerToken, body: { details: { pricing: WEEKDAY_PRICING, booking: { maxGuests: 2 } }, resourceIds: [], holdsCheckoutDay: false } });
+    expect(rules.status).toBe(204);
+    const refused = await quote({ packageId: smallId, adults: 3, isTeamOverride: true, fixedTotalCents: 1 });
+    expect(refused.status).toBe(400);
+  });
+
   test('an unbounded or reversed stay is refused fast, before any pricing', async () => {
     const started = performance.now();
     for (const checkOut of ['9999-12-31', '2030-10-05', '2030-08-05', '2030-08-01']) {

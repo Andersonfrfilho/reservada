@@ -69,7 +69,8 @@ export function buildQuotesRoutes(dependencies: { readonly quotes: Pick<QuoteSer
         quoteLimiter.consume(context.ip);
         if (context.body.couponCode) couponLimiter.consume(context.ip);
         const tenant = await tenantsService.findBySlug(context.params['slug'] ?? '');
-        const quote = await quotes.quoteStay({ tenantId: tenant.id, channel: QUOTE_CHANNEL.SITE, ...context.body });
+        const { packageId, checkIn, checkOut, adults, childrenAges, hasPet, priceOptionKey, couponCode } = context.body;
+        const quote = await quotes.quoteStay({ tenantId: tenant.id, channel: QUOTE_CHANNEL.SITE, packageId, checkIn, checkOut, adults, childrenAges, hasPet, priceOptionKey, couponCode });
         return { data: toPublicQuote(quote) };
       },
     }),

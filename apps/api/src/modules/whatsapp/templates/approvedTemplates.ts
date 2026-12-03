@@ -13,6 +13,8 @@ const templatesPageSchema = z.object({ data: z.array(z.object({ name: z.string()
 
 export type ApprovedTemplatesSource = {
   readonly approvedNames: () => Promise<ReadonlySet<string> | undefined>;
+  // The Meta language codes (`pt_BR`, `en_US`) approved for one template name; `undefined` = unknown, like `approvedNames`.
+  readonly approvedLanguages: (templateName: string) => Promise<ReadonlySet<string> | undefined>;
   // Meta's category of each approved template (UTILITY, MARKETING); empty when unknown.
   readonly categories: () => Promise<ReadonlyMap<string, string>>;
 };
@@ -22,10 +24,11 @@ export type ApprovedTemplatesSource = {
 export function createApprovedTemplatesSource(params: {
   readonly wabaId: string | undefined; readonly accessToken: string | undefined; readonly apiVersion: string; readonly fetcher?: typeof fetch;
 }): ApprovedTemplatesSource {
-  let cached: { readonly names: ReadonlySet<string>; readonly categories: ReadonlyMap<string, string>; readonly at: number } | undefined;
+  let cached: { readonly names: ReadonlySet<string>; readonly languages: ReadonlyMap<string, ReadonlySet<string>>; readonly categories: ReadonlyMap<string, string>; readonly at: number } | undefined;
   const fetcher = params.fetcher ?? fetch;
   const source: ApprovedTemplatesSource = {
     categories: async () => ((await source.approvedNames()) === undefined ? new Map() : cached?.categories ?? new Map()),
+    approvedLanguages: async (templateName) => ((await source.approvedNames()) === undefined ? undefined : cached?.languages.get(templateName) ?? new Set()),
     approvedNames: async () => {
       if (!params.wabaId || !params.accessToken) return undefined;
       if (cached && Date.now() - cached.at < CACHE_MILLISECONDS) return cached.names;
@@ -35,7 +38,9 @@ export function createApprovedTemplatesSource(params: {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const page = templatesPageSchema.parse(await response.json());
         const approved = page.data.filter((template) => template.status === APPROVED);
-        cached = { names: new Set(approved.map((template) => template.name)), categories: new Map(approved.map((template) => [template.name, template.category ?? ''])), at: Date.now() };
+        const languages = new Map<string, Set<string>>();
+        for (const template of approved) languages.set(template.name, (languages.get(template.name) ?? new Set()).add(template.language));
+        cached = { names: new Set(approved.map((template) => template.name)), languages, categories: new Map(approved.map((template) => [template.name, template.category ?? ''])), at: Date.now() };
         return cached.names;
       } catch (error: unknown) {
         logger.warn('approved templates not read', { error: describeError(error) });

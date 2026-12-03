@@ -6,7 +6,7 @@ import { reservations } from '@/infra/database/schema';
 import { HOLD_STATUS } from '@/modules/reservations/holdGuards';
 import { isDemoPhoneNumber } from '@/modules/mail/demoRecipients';
 import type { BotTextRenderer } from '@/modules/notification/botTextRenderer';
-import { DEFAULT_SITE_LOCALE, isSiteLocale } from '@/shared/i18n/siteLocales';
+import { DEFAULT_SITE_LOCALE, isSiteLocale, type SiteLocale } from '@/shared/i18n/siteLocales';
 import { createLogger } from '@/shared/logging/logger';
 import { maskPhone } from '@/shared/logging/redact';
 
@@ -36,6 +36,14 @@ type SenderParams = {
   readonly isDeliveryEnabled: boolean;
 };
 
+// The contact's language when Meta approved it; otherwise Portuguese when that one is approved; otherwise none (e-mail only). Unknown approval = try the contact's language.
+function pickApprovedVariant(params: { readonly locale: SiteLocale; readonly approvedLanguages: ReadonlySet<string> | undefined }): (typeof HOLD_EXPIRED_VARIANTS)[SiteLocale] | undefined {
+  const own = HOLD_EXPIRED_VARIANTS[params.locale];
+  if (params.approvedLanguages === undefined || params.approvedLanguages.has(own.languageCode)) return own;
+  const fallback = HOLD_EXPIRED_VARIANTS[DEFAULT_SITE_LOCALE];
+  return params.approvedLanguages.has(fallback.languageCode) ? fallback : undefined;
+}
+
 // The text and the template go out in the language the guest used (same source as the e-mail: the reservation's locale; Portuguese when unknown).
 // Runs when the outbound worker takes the job (the reservation is read now: no personal data in the queue). Inside the 24 h window the company's own text
 // (Robô → Textos) goes out; outside it the approved template does, and without an approved template the guest is reached by e-mail only.
@@ -57,12 +65,12 @@ export function createHoldExpiredSender(params: SenderParams): GuestTemplateSend
     const template = RESERVATION_TEMPLATES.find((candidate) => candidate.name === HOLD_EXPIRED_TEMPLATE);
     const bodyParameters = template?.parametersOf({ guestName: row.guestName, code: row.code, status: row.status, checkIn: row.checkIn, checkOut: row.checkOut });
     if (!template || !bodyParameters) return;
-    const approved = await params.approvedTemplates.approvedNames();
-    if (approved !== undefined && !approved.has(template.name)) {
+    const approvedLanguages = await params.approvedTemplates.approvedLanguages(template.name);
+    const variant = pickApprovedVariant({ locale, approvedLanguages });
+    if (!variant) {
       logger.info('hold expiry notice not sent: template not approved and window closed', { reservationCode: row.code });
       return;
     }
-    const variant = HOLD_EXPIRED_VARIANTS[locale];
     await params.conversationsService.sendSystemTemplate({
       tenantId, phone: row.guestPhone, templateName: template.name, languageCode: variant.languageCode, bodyParameters, renderedBody: fillTemplate({ body: variant.body, parameters: bodyParameters }),
     });

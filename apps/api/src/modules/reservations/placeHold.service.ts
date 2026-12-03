@@ -19,7 +19,7 @@ import { createLogger } from '@/shared/logging/logger';
 
 import { guardOverlap } from './guardOverlap';
 import { buildTerms, recordHoldConversion, scheduleExpiry } from './holdTerms';
-import { assertHoldLimit, expireCollidingHolds, HOLD_STATUS, isConvertibleRequest } from './holdGuards';
+import { assertHoldLimit, expireCollidingHolds, HOLD_STATUS, isConvertibleRequest, isQuoteRequest } from './holdGuards';
 import type { ReservationChannel, ReservationInput, ReservationRow, ReservationView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
 
@@ -35,6 +35,8 @@ const MESSAGE = {
   NO_PACKAGE: 'O pedido não tem pacote: escolha um pacote antes de gerar a pré-reserva',
   PRICE_NEEDED: 'Informe o valor do pacote sob consulta',
   PRICE_ALREADY_SET: 'Este pedido já tem valor: altere o valor pela edição da reserva, não aqui',
+  QUOTE_PRICE_NEEDED: 'Informe o valor negociado para gerar a pré-reserva deste pedido de orçamento',
+  QUOTE_NEEDS_CHECK_OUT: 'Informe a data de saída do pedido antes de gerar a pré-reserva: sem ela as datas não ficam bloqueadas',
 } as const;
 
 export type PlaceHoldParams = {
@@ -51,7 +53,7 @@ export type PlaceHoldParams = {
 export type ConvertToHoldParams = ActorParams & {
   readonly reservationId: string;
   readonly paymentMethod?: PaymentMethod | undefined;
-  // Only for a request without a price (a package sold on request): the value the team set.
+  // The value the team set: for a request without a price (a package sold on request) and, always, for a quote request (the negotiated price).
   readonly totalCents?: number | undefined;
 };
 
@@ -140,7 +142,7 @@ export class PlaceHoldService {
       const [updated] = await transaction.update(reservations).set({
         status: HOLD_STATUS.AWAITING_PAYMENT, holdExpiresAt: terms.holdExpiresAt, paymentTotalCents: terms.paymentTotalCents, depositCents: terms.depositCents,
         balanceCents: terms.balanceCents, balanceDueOn: terms.balanceDueOn, paymentMethod: terms.paymentMethod,
-        estimatedPriceCents: locked.estimatedPriceCents ?? terms.paymentTotalCents, updatedAt: new Date(),
+        ...(isQuoteRequest(locked) ? negotiatedColumns(terms.paymentTotalCents) : { estimatedPriceCents: locked.estimatedPriceCents ?? terms.paymentTotalCents }), updatedAt: new Date(),
       }).where(eq(reservations.id, locked.id)).returning();
       if (!updated) throw new NotFoundError('Reserva');
       await scheduleExpiry({ scheduler, tenantId: params.tenantId, reservationId: updated.id, terms, transaction });
@@ -183,6 +185,7 @@ export class PlaceHoldService {
     if (!params.rules.isPrepaidBookingEnabled) throw new ValidationError(MESSAGE.NOT_ENABLED);
     if (row.packageId === null && row.status === 'pending') throw new ValidationError(MESSAGE.NO_PACKAGE, { field: 'packageId' });
     if (!isConvertibleRequest(row)) throw new ValidationError(MESSAGE.NOT_PENDING);
+    if (isQuoteRequest(row)) return assertNegotiatedQuote({ row, totalCents: params.totalCents });
     const settled = row.discountedPriceCents ?? row.estimatedPriceCents;
     if (settled === null && params.totalCents === undefined) throw new ValidationError(MESSAGE.PRICE_NEEDED, { field: 'totalCents' });
     if (settled !== null && params.totalCents !== undefined) throw new ValidationError(MESSAGE.PRICE_ALREADY_SET, { field: 'totalCents' });
@@ -191,13 +194,25 @@ export class PlaceHoldService {
   // The stored estimate (server-made when the request came in, coupon included) or the value the team set: both are fixed totals.
   private async quoteOf(params: { readonly row: ReservationRow; readonly totalCents: number | undefined }): Promise<PricedStayQuote> {
     const { row } = params;
+    const isNegotiated = isQuoteRequest(row);
     const quote = await this.dependencies.quotes.quoteStay({
       tenantId: row.tenantId, packageId: row.packageId ?? '', checkIn: row.checkIn, checkOut: row.checkOut, adults: row.adults, childrenAges: row.childrenAges,
-      priceOptionKey: row.priceOptionKey, channel: QUOTE_CHANNEL.PANEL, fixedTotalCents: row.discountedPriceCents ?? row.estimatedPriceCents ?? params.totalCents,
+      priceOptionKey: row.priceOptionKey, channel: QUOTE_CHANNEL.PANEL,
+      fixedTotalCents: isNegotiated ? params.totalCents : row.discountedPriceCents ?? row.estimatedPriceCents ?? params.totalCents, isTeamOverride: isNegotiated,
     });
     if (quote.status !== QUOTE_STATUS.PRICED) throw new ValidationError(MESSAGE.PRICE_NEEDED, { field: 'totalCents' });
     return quote;
   }
+}
+
+// The team's negotiated price is the whole price: no stored estimate to compare, and the request becomes a reservation (confirmation mail, reminders and the guest area treat it as one).
+function negotiatedColumns(totalCents: number) {
+  return { requestType: 'reservation' as const, estimatedPriceCents: totalCents, listPriceCents: totalCents, discountedPriceCents: null };
+}
+
+function assertNegotiatedQuote(params: { readonly row: ReservationRow; readonly totalCents: number | undefined }): void {
+  if (params.totalCents === undefined) throw new ValidationError(MESSAGE.QUOTE_PRICE_NEEDED, { field: 'totalCents' });
+  if (params.row.kind === 'lodging' && (params.row.checkOut === null || params.row.checkOut <= params.row.checkIn)) throw new ValidationError(MESSAGE.QUOTE_NEEDS_CHECK_OUT, { field: 'checkOut' });
 }
 
 function withoutHoldFields(params: PlaceHoldParams) {

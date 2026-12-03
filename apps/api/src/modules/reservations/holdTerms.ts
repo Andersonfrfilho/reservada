@@ -17,6 +17,8 @@ import type { QuotedDiscounts } from './reservations.service';
 
 const PAYMENT_METHOD_UNAVAILABLE = 'Esta forma de pagamento não está disponível para estas datas';
 const PENDING_JOB_STATUS = 'pending';
+// Beyond the generic diff: the price the hold fixed and, when a quote request became a reservation, that change of type.
+const PRICE_TRACKED_FIELDS = ['estimatedPriceCents', 'listPriceCents', 'requestType'] as const;
 
 // The discounts a quote showed, which the stored request must repeat (the same decision, never a second calculation).
 export function quotedDiscountsOf(quote: PricedStayQuote): QuotedDiscounts {
@@ -52,7 +54,7 @@ export async function scheduleExpiry(params: {
 
 export async function recordHoldConversion(params: { readonly executor: DatabaseExecutor; readonly actor: ActorParams; readonly before: ReservationRow; readonly after: ReservationRow }): Promise<void> {
   const { before, after } = params;
-  const priceChange = before.estimatedPriceCents === after.estimatedPriceCents ? [] : [{ field: 'estimatedPriceCents', from: before.estimatedPriceCents, to: after.estimatedPriceCents }];
+  const priceChange = PRICE_TRACKED_FIELDS.filter((field) => before[field] !== after[field]).map((field) => ({ field, from: before[field], to: after[field] }));
   await recordAudit({
     executor: params.executor, tenantId: params.actor.tenantId, actorId: params.actor.actorId, ip: params.actor.ip, action: AUDIT_ACTION.RESERVATION_STATUS_CHANGED, targetKind: 'reservation', targetId: after.id,
     metadata: {

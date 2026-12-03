@@ -23,9 +23,14 @@ function contactPhoneOf(rawPhone: string): string {
   return canonicalPhone(normalizePhone(rawPhone) ?? rawPhone.replace(/\D/g, ''));
 }
 
-// A pending request for a stay or an event with a package, not a price request: what the panel can turn into a hold.
+// A pending request for a stay or an event with a package: what the panel can turn into a hold. A quote request qualifies too (the team
+// types the negotiated price); `PlaceHoldService` demands that price for it.
 export function isConvertibleRequest(row: Pick<ReservationRow, 'status' | 'requestType' | 'kind' | 'packageId'>): boolean {
-  return row.status === 'pending' && row.requestType === 'reservation' && HOLDABLE_KINDS.includes(row.kind) && row.packageId !== null;
+  return row.status === 'pending' && HOLDABLE_KINDS.includes(row.kind) && row.packageId !== null;
+}
+
+export function isQuoteRequest(row: Pick<ReservationRow, 'requestType'>): boolean {
+  return row.requestType === 'quote';
 }
 
 // The database clock decides what has lapsed (every process agrees); `now` is only the clock a test injects.

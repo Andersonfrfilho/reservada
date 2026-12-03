@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { JobRecord } from '@adatechnology/job-queue-contracts';
 import { afterAll, beforeAll, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
-import { campaignOfferSettings, reservations, tenants } from '@/infra/database/schema';
+import { auditEvents, campaignOfferSettings, reservations, tenants } from '@/infra/database/schema';
 import { COUPONS_BASE_PATH, DEFAULT_LEAD_TAG, LEAD_CONSENT_TEXT } from '@/modules/campaigns/campaign.constant';
 import { toModuleWindow } from '@/modules/campaigns/campaignWindow';
 import { decideDiscounts, DISCOUNT_WINNER, type OfferMatch } from '@/modules/campaigns/offerDecision';
@@ -524,15 +524,68 @@ describe('prepaid on: one use per person, frozen holds, releases, races', () => 
     expect(await rowOf(request.id)).toMatchObject({ requestType: 'quote', status: 'pending', listPriceCents: null });
   });
 
-  // A quote request is a price request, never convertible (unchanged since before the offers); the team converts a reservation request instead.
-  test('a quote request is not convertible, with or without a team total, and keeps no price', async () => {
-    await saveCampaign(OFFER_20);
-    const request = await context.application.services.placeHold.requestQuote(holdParams());
-    for (const totalCents of [undefined, 150_000]) {
-      await expect(context.application.services.placeHold.convertToHold({ ...ACTOR, tenantId, reservationId: request.id, ...(totalCents === undefined ? {} : { totalCents }) }))
-        .rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
-    }
-    expect((await rowOf(request.id))?.status).toBe('pending');
+  // P5: the team turns a quote request into a paid hold with the price it negotiated; the package rules of the request do not stop it, the dates still do.
+  describe('quote request converted by the team (negotiated price)', () => {
+    const strictRequest = async () => {
+      const strictId = await createPackage('Chalé estrito do orçamento', { booking: { startWeekdays: [5], nights: 3, maxGuests: 2 }, pricing: WEEKDAY_PRICING });
+      const base = holdParams();
+      const params = { ...base, input: { ...base.input, packageId: strictId, guests: 4, adults: 4 } };
+      return { params, request: await context.application.services.placeHold.requestQuote(params) };
+    };
+    const convert = (reservationId: string, totalCents?: number) => context.application.services.placeHold.convertToHold({ ...ACTOR, tenantId, reservationId, ...(totalCents === undefined ? {} : { totalCents }) });
+
+    test('the price is required: without it nothing changes', async () => {
+      const { request } = await strictRequest();
+      await expect(convert(request.id)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      expect(await rowOf(request.id)).toMatchObject({ status: 'pending', requestType: 'quote', paymentTotalCents: null });
+    });
+
+    test('with the price: an awaiting_payment reservation at exactly that price, no offer or coupon, rules overridden, audited with before and after', async () => {
+      await saveCampaign(OFFER_20);
+      const { request } = await strictRequest();
+      const converted = await convert(request.id, 150_000);
+      expect(converted.status).toBe('awaiting_payment');
+      expect(await rowOf(request.id)).toMatchObject({
+        status: 'awaiting_payment', requestType: 'reservation', paymentTotalCents: 150_000, estimatedPriceCents: 150_000, listPriceCents: 150_000, discountedPriceCents: null,
+        offerCampaignId: null, offerDiscountCents: null, couponDiscountCents: null, guests: 4,
+      });
+      expect((await rowOf(request.id))?.holdExpiresAt).not.toBeNull();
+      expect(await useOf({ name: OFFER_20.name, reservationId: request.id })).toBeUndefined();
+      const audit = await database.select().from(auditEvents).where(and(eq(auditEvents.targetId, request.id), eq(auditEvents.action, 'reservation.status_changed')));
+      const metadata = audit[0]?.metadata as { from: string; to: string; changes: { field: string; from?: unknown; to?: unknown }[]; hold: { totalCents: number } };
+      expect(audit[0]?.actorId).toBe(ACTOR.actorId);
+      expect(metadata).toMatchObject({ from: 'pending', to: 'awaiting_payment', hold: { totalCents: 150_000 } });
+      expect(metadata.changes).toContainEqual({ field: 'requestType', from: 'quote', to: 'reservation' });
+      expect(metadata.changes).toContainEqual({ field: 'estimatedPriceCents', from: null, to: 150_000 });
+    });
+
+    test('the converted hold blocks the dates: the same dates again are refused by the database, and a lodging quote without check-out is refused', async () => {
+      const { params, request } = await strictRequest();
+      await convert(request.id, 150_000);
+      const second = await context.application.services.placeHold.requestQuote({ ...params, input: { ...params.input, guestPhone: `5500997${String(counter + 500).padStart(6, '0')}` } });
+      await expect(convert(second.id, 150_000)).rejects.toMatchObject({ status: 409 });
+      expect((await rowOf(second.id))?.status).toBe('pending');
+      const noCheckOut = await context.application.services.placeHold.requestQuote(holdParams());
+      await database.update(reservations).set({ checkOut: null }).where(eq(reservations.id, noCheckOut.id));
+      await expect(convert(noCheckOut.id, 150_000)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    });
+
+    test('with paid pre-reservation off the old behavior stands: refused, nothing changes', async () => {
+      const { request } = await strictRequest();
+      await setPrepaid(false);
+      try {
+        await expect(convert(request.id, 150_000)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      } finally {
+        await setPrepaid(true);
+      }
+      expect(await rowOf(request.id)).toMatchObject({ status: 'pending', requestType: 'quote', paymentTotalCents: null, listPriceCents: null });
+    });
+
+    test('a reservation request that already has a price still refuses a typed price (unchanged)', async () => {
+      const id = await placeHold(holdParams());
+      await database.update(reservations).set({ status: 'pending', holdExpiresAt: null, paymentTotalCents: null, depositCents: null, balanceCents: null, balanceDueOn: null, paymentMethod: null }).where(eq(reservations.id, id));
+      await expect(convert(id, 150_000)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    });
   });
 
   test('an offer whose percent changed between the quote and the hold: 409 and the use count is back to the original', async () => {

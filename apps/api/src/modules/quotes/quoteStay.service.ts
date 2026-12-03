@@ -51,7 +51,7 @@ export class QuoteService {
     if (isReversed) throw new ValidationError(QUOTE_MESSAGE_CHECK_OUT, { field: 'checkOut' });
     const party = resolveParty({ adults: params.adults, children: params.childrenAges.length, childrenAges: params.childrenAges });
     const prepared = await preparePackageBooking({
-      executor: database, tenantId: params.tenantId, holidayCalendars: this.dependencies.holidayCalendars,
+      executor: database, tenantId: params.tenantId, holidayCalendars: this.dependencies.holidayCalendars, isQuote: params.isTeamOverride === true && params.fixedTotalCents !== undefined,
       input: {
         kind: item.category, packageId: item.id, guestName: '', guestPhone: '', guestEmail: null, checkIn: params.checkIn, checkOut: params.checkOut, notes: '',
         guests: party.guests, adults: party.adults, children: party.children, childrenAges: party.childrenAges, hasPet: params.hasPet, priceOptionKey: params.priceOptionKey,

@@ -52,6 +52,8 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
   const [isEditingCompanions, setIsEditingCompanions] = useState(false);
   const [holdTotalCents, setHoldTotalCents] = useState(0);
   const reservation = resource.data;
+  const isQuoteRequest = reservation?.requestType === 'quote';
+  const needsHoldPrice = Boolean(reservation?.canPlaceHold) && (isQuoteRequest || reservation?.estimatedPriceCents === null);
 
   async function handleStatus(status: ReservationStatus, label: string, isDestructive: boolean): Promise<void> {
     if (isDestructive) {
@@ -73,7 +75,8 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
   }
 
   async function handleHold(): Promise<void> {
-    const isConfirmed = await confirm({ title: 'Gerar pré-reserva paga?', message: 'As datas ficam bloqueadas para outros pedidos até o prazo de pagamento da empresa. Passado o prazo sem pagamento, voltam a ficar livres.', confirmLabel: 'Gerar pré-reserva' });
+    const quoteWarning = isQuoteRequest ? ' O valor negociado vale no lugar do cálculo do pacote: a capacidade e o mínimo de noites deste pedido não são conferidos.' : '';
+    const isConfirmed = await confirm({ title: 'Gerar pré-reserva paga?', message: `As datas ficam bloqueadas para outros pedidos até o prazo de pagamento da empresa. Passado o prazo sem pagamento, voltam a ficar livres.${quoteWarning}`, confirmLabel: 'Gerar pré-reserva' });
     if (!isConfirmed) return;
     setIsBusy(true);
     try {
@@ -130,13 +133,13 @@ export function ReservationDetail({ reservationId, onClose, onEdit, onChanged, r
           <section className="detail-section">
             <h3>Ações</h3>
             <div className="field"><label htmlFor="status-note">Observação para o histórico (opcional)</label><input id="status-note" value={note} onChange={(event) => setNote(event.target.value)} /></div>
-            {reservation.canPlaceHold && reservation.estimatedPriceCents === null ? (
-              <Field label="Valor total da pré-reserva" hint="Pacote sob consulta: informe o valor combinado. O sinal e o prazo seguem as regras da empresa.">
+            {needsHoldPrice ? (
+              <Field label="Valor total da pré-reserva" hint={isQuoteRequest ? 'Pedido de orçamento: informe o valor negociado com o hóspede. O sinal e o prazo seguem as regras da empresa; não entra oferta nem cupom.' : 'Pacote sob consulta: informe o valor combinado. O sinal e o prazo seguem as regras da empresa.'}>
                 {(props) => <MoneyInput id={props.id} cents={holdTotalCents} describedBy={props['aria-describedby']} onChange={setHoldTotalCents} />}
               </Field>
             ) : null}
             <div className="action-row">
-              {reservation.canPlaceHold ? <button type="button" className="btn btn-primary" disabled={isBusy || (reservation.estimatedPriceCents === null && holdTotalCents <= 0)} onClick={() => void handleHold()}>Gerar pré-reserva paga</button> : null}
+              {reservation.canPlaceHold ? <button type="button" className="btn btn-primary" disabled={isBusy || (needsHoldPrice && holdTotalCents <= 0)} onClick={() => void handleHold()}>Gerar pré-reserva paga</button> : null}
               {ACTIONS.filter((action) => action.from.includes(reservation.status)).map((action) => (
                 <button key={action.status} type="button" className={action.isDestructive ? 'btn btn-secondary' : 'btn btn-primary'} disabled={isBusy} onClick={() => void handleStatus(action.status, action.label, action.isDestructive)}>{action.label}</button>
               ))}

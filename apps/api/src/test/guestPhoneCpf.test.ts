@@ -122,6 +122,8 @@ describe('reservation links the guest account without signing anyone in', () => 
     expect(emailConflict.status).toBe(409);
     expect(emailConflict.status).toBe(phoneConflict.status);
     expect(emailConflict.body).toEqual(phoneConflict.body);
+    expect(JSON.stringify(emailConflict.body)).toContain('GUEST_IDENTITY_CONFLICT');
+    expect(JSON.stringify(emailConflict.body)).not.toContain('Este telefone');
     expect(cookieOf(emailConflict)).toBe('');
   });
 

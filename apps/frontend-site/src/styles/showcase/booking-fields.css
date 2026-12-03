@@ -5,7 +5,7 @@
 .showcase .field-trigger { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 14px; background: var(--cream); text-align: left; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
 .showcase .field-trigger:hover, .showcase .field-trigger[aria-expanded="true"] { border-color: var(--teal); box-shadow: 0 0 0 4px var(--teal-tint); }
 .showcase .field-trigger > .icon:first-child { color: var(--teal-dark); }
-.showcase .field-value { flex: 1; font-weight: 600; color: var(--teal-deep); }
+.showcase .field-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--teal-deep); }
 .showcase .field-value.is-placeholder { color: var(--ink-soft); font-weight: 400; }
 .showcase .field-trigger .icon-chevron { color: var(--ink-soft); transition: transform 0.2s ease; }
 .showcase .field-trigger[aria-expanded="true"] .icon-chevron { transform: rotate(180deg); }
@@ -13,7 +13,6 @@
 .showcase .icon-button { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--line); border-radius: 50%; background: var(--surface, #fff); color: var(--teal-deep); transition: background-color 0.15s ease, transform 0.15s ease; }
 .showcase .icon-button:hover:not(:disabled) { background: var(--teal-tint); }
 .showcase .icon-button:active:not(:disabled) { transform: scale(0.92); }
-.showcase .icon-button:disabled { opacity: 0.35; cursor: not-allowed; }
 .showcase .btn-small { min-height: 44px; padding: 8px 18px; }
 
 .showcase .popover { position: absolute; top: calc(100% + 8px); left: 0; z-index: 40; padding: 16px; border-radius: 20px; background: var(--surface, #fff); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(8, 40, 40, 0.28); animation: popover-in 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -84,7 +83,6 @@
 .showcase .weekend-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
 .showcase .holiday-ring { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--amber); }
 .showcase .foot-actions { display: flex; gap: 8px; }
-.showcase .foot-actions .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .showcase .stepper-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
 .showcase .stepper-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--teal-tint); color: var(--teal-dark); }

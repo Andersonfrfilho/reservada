@@ -1,8 +1,10 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
 /* Subset of the approved prototype (guest area), scoped under .showcase. */
-.showcase.account-page { background: linear-gradient(180deg, var(--peach) 0, var(--cream) 320px); min-height: 100dvh; padding-bottom: 88px; }
+.showcase.account-page { background: linear-gradient(180deg, var(--peach) 0, var(--cream) 320px); min-height: 100dvh; display: flex; flex-direction: column; }
+.showcase.account-page .account-main { flex: 1 0 auto; width: 100%; }
+.showcase.account-page .site-footer { padding-bottom: 88px; }
 .showcase .account-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; }
-.showcase .account-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--teal-deep); text-decoration: none; }
+.showcase .account-brand { display: inline-flex; align-items: center; min-height: 44px; gap: 10px; font-weight: 700; color: var(--teal-deep); text-decoration: none; }
 .showcase .account-brand img { height: 40px; width: auto; }
 .showcase .account-main { max-width: 920px; margin: 0 auto; padding: 8px 16px 40px; outline: none; }
 
@@ -76,7 +78,7 @@
 .showcase .calendar-option:hover, .showcase .calendar-option:focus-visible { background: var(--teal-tint); }
 .showcase .calendar-option:focus-visible { outline: 2px solid var(--teal-deep); outline-offset: -2px; }
 
-.showcase .stay-action:disabled { opacity: 0.55; cursor: not-allowed; transform: none; background: var(--surface, #fff); }
+.showcase .stay-action:disabled { transform: none; background: var(--surface, #fff); }
 .showcase .stay-hint { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 0; color: var(--ink-soft); font-size: 0.88rem; }
 .showcase .stay-hint .icon { flex: none; margin-top: 2px; }
 .showcase .reschedule-current { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--ink-soft); }

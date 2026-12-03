@@ -31,7 +31,7 @@ export default {
       // Prototype radii: fields 12px, cards 16–18px.
       borderRadius: { md: '10px', lg: '12px', xl: '16px', '2xl': '18px' },
       // The prototype has no monospace: prices and codes use Space Grotesk with tabular figures.
-      fontFamily: { sans: ['"Space Grotesk"', 'system-ui', 'sans-serif'], mono: ['"Space Grotesk"', 'system-ui', 'sans-serif'] },
+      fontFamily: { sans: ['"Space Grotesk"', '"Space Grotesk Fallback"', 'system-ui', 'sans-serif'], mono: ['"Space Grotesk"', '"Space Grotesk Fallback"', 'system-ui', 'sans-serif'] },
     },
   },
   plugins: [],

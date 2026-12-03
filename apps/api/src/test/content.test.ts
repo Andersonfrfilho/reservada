@@ -93,6 +93,20 @@ describe('T2b.5 news (content-module)', () => {
     expect(image?.status).toBe(200);
   });
 
+  test('body images go to the same store, with the cover rules: png ok, svg refused, login required', async () => {
+    const send = (params: { readonly token?: string; readonly mimeType: string; readonly bytes: Uint8Array }) => context.application.router.handle(new Request('http://localhost/v1/content/posts/images', {
+      method: 'POST', body: params.bytes, headers: { ...(params.token ? { authorization: `Bearer ${params.token}` } : {}), 'content-type': params.mimeType },
+    }), 'body-image-ip');
+    const created = await send({ token: ownerToken, mimeType: 'image/png', bytes: new Uint8Array([...PNG_SIGNATURE, 0, 0, 0, 13]) });
+    expect(created?.status).toBe(201);
+    const { url } = ((await created?.json()) as { data: { url: string } }).data;
+    expect(url.startsWith(`${environment.PUBLIC_BASE_URL}/v1/public/product-images/`)).toBe(true);
+    const vector = await send({ token: ownerToken, mimeType: 'image/svg+xml', bytes: new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"></svg>') });
+    expect(vector?.status).toBe(400);
+    const anonymous = await send({ mimeType: 'image/png', bytes: new Uint8Array([...PNG_SIGNATURE, 0, 0, 0, 13]) });
+    expect([401, 403]).toContain(anonymous?.status ?? 0);
+  });
+
   test('the sitemap lists the site pages and published posts only, and the demo posts of the example pack are published', async () => {
     const published = await createPost('Post no sitemap');
     await context.request({ method: 'POST', path: `/v1/content/posts/${published.id}/publish`, token: ownerToken, body: {} });

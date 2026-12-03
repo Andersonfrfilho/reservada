@@ -68,6 +68,8 @@
     "label": "Mi cuenta",
     "bookings": "Reservas",
     "profile": "Perfil",
+    "stories": "Mis historias",
+    "storiesLoading": "Cargando…",
     "yourData": "Tus datos",
     "cpfLine": "CPF {cpf}"
   },
@@ -166,6 +168,7 @@
     "blockedLimit": "Ya usaste los cambios de esta reserva. Habla con el equipo.",
     "blockedTooLateWithDate": "El plazo para cambiar terminó (era hasta el {date}). Habla con el equipo.",
     "blockedTooLate": "El plazo para cambiar terminó. Habla con el equipo.",
-    "blockedNotAllowed": "Esta reserva no admite cambio de fecha por aquí. Habla con el equipo."
+    "blockedNotAllowed": "Esta reserva no admite cambio de fecha por aquí. Habla con el equipo.",
+    "blockedPriceFixed": "El valor de esta reserva ya está acordado y cambia junto con las fechas. Para cambiar la fecha, habla con el equipo."
   }
 }

@@ -1,9 +1,12 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { ReactNode } from 'react';
 
-import { describeSchedule, estimatePrice, type PartyComposition } from '../../../../api/src/shared/booking/packageBookingRules';
+import { describeSchedule, estimatePrice, withAdjustmentLine, type PartyComposition } from '../../../../api/src/shared/booking/packageBookingRules';
 import { t } from '../../i18n/messages';
 import { tNodes } from '../../i18n/tNodes';
+import type { StayQuoteView } from '../../api/types';
+import { useIsPrepaidBooking } from '../../context/SiteContext';
+import { estimateMessageKey } from '../holdCopy';
 import { useStayCalendar } from '../hooks/useStayCalendar';
 import { resolveOfferStay } from '../stayCalendar';
 import { parseIso } from '../stayDates';
@@ -12,20 +15,34 @@ import { Icon } from './Icon';
 import { Price } from './Price';
 import { PriceBreakdown } from './PriceBreakdown';
 
-type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly party?: PartyComposition | undefined; readonly discountPercent?: number | undefined };
+type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly party?: PartyComposition | undefined; readonly quote: StayQuoteView | undefined };
+
+// The server's words for what lowered the price (the offer, the coupon, or both); empty when nothing did.
+function describeDiscountLabel(quote: Extract<StayQuoteView, { readonly status: 'priced' }>): string {
+  const byCoupon = quote.coupon?.status === 'applied' && quote.coupon.discountCents > 0 ? t('reservation.packageSummary.byCoupon', { code: quote.coupon.code }) : '';
+  const byOffer = quote.offer === null ? '' : t('reservation.packageSummary.byOffer', { name: quote.offer.name });
+  return [byOffer, byCoupon].filter((label) => label !== '').join(' + ');
+}
 
 // Times of the package and the estimate for the chosen dates/profile (spec 006); the team confirms the final value.
-export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, discountPercent }: PackageBookingSummaryProps): ReactNode {
+export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey, party, quote }: PackageBookingSummaryProps): ReactNode {
   const calendar = useStayCalendar();
+  const isPrepaidSite = useIsPrepaidBooking();
   const details = offer?.details;
   if (offer === undefined || details === undefined || offer.packageCategory === undefined) return null;
   const schedule = describeSchedule({ rules: details.booking, kind: offer.packageCategory, translate: t });
   const arrival = parseIso(checkIn);
   // The season's own pricing (when it has one) and the package length the profile price is for.
   const pricing = (arrival === undefined ? undefined : resolveOfferStay({ offer, calendar, date: arrival })?.pricing) ?? details.pricing;
-  const estimate = checkIn === '' ? undefined : estimatePrice({
+  // The total is the server's; the itemized lines (in the visitor's language) are kept, with an adjustment line when holiday nights or pro rata move the total.
+  const itemized = checkIn === '' || quote?.status !== 'priced' ? undefined : estimatePrice({
     pricing, kind: offer.packageCategory, checkIn, checkOut: checkOut === '' ? null : checkOut, optionKey: priceOptionKey === '' ? null : priceOptionKey, party, translate: t, baseNights: details.booking.nights,
   });
+  const estimate = quote?.status !== 'priced' ? undefined : {
+    totalCents: quote.listPriceCents, finalCents: quote.totalCents, optionLabel: quote.optionLabel, discountLabel: describeDiscountLabel(quote), depositCents: quote.depositCents,
+    isPrepaid: isPrepaidSite && quote.willHold,
+    lines: itemized?.lines !== undefined && itemized.lines.length > 0 ? withAdjustmentLine({ lines: itemized.lines, totalCents: quote.listPriceCents, translate: t }) : undefined,
+  };
   if (schedule === '' && estimate === undefined) return null;
   return (
     <p className="portal-note package-summary" role="status">
@@ -34,10 +51,11 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
         {schedule}
         {schedule !== '' && estimate !== undefined ? ' · ' : ''}
         {estimate === undefined ? null : <>
-          {tNodes(discountPercent === undefined ? 'reservation.packageSummary.estimate' : 'reservation.packageSummary.estimateWithDiscount', {
+          {tNodes(estimateMessageKey(estimate), {
             total: <strong><Price cents={estimate.totalCents} /></strong>,
-            discounted: <strong><Price cents={Math.round(estimate.totalCents * (100 - (discountPercent ?? 0)) / 100)} /></strong>,
-          }, { option: estimate.optionLabel === null ? '' : ` (${estimate.optionLabel})`, percent: discountPercent ?? 0 })}
+            discounted: <strong><Price cents={estimate.finalCents} /></strong>,
+            deposit: <strong><Price cents={estimate.depositCents} /></strong>,
+          }, { option: estimate.optionLabel === null ? '' : ` (${estimate.optionLabel})`, label: estimate.discountLabel })}
           {estimate.lines !== undefined && estimate.lines.length > 0 ? <PriceBreakdown lines={estimate.lines} totalCents={estimate.totalCents} /> : null}</>}
       </span>
     </p>

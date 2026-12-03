@@ -18,6 +18,7 @@ type NotificationSummary = Parameters<NonNullable<NotificationListProps['onSelec
 const THEME: NotificationTheme = { rootClassName: 'reservada-bell' };
 const FALLBACK_POLL_SECONDS = 60;
 const CREATED_EVENT = 'notification.created';
+export const NOTIFICATION_CREATED_BROWSER_EVENT = 'reservada:notification-created';
 
 // Only paths inside the panel: a notice never sends the person to another site.
 function readPanelLink(notification: NotificationSummary): string | undefined {
@@ -37,6 +38,7 @@ function BellPanel({ preferences, onPreferencesChange }: BellPanelProps): ReactN
 
   const handleStreamEvent = useCallback((event: { event: string; data: unknown }): void => {
     if (event.event !== CREATED_EVENT) return;
+    window.dispatchEvent(new Event(NOTIFICATION_CREATED_BROWSER_EVENT));
     const { isBrowserAlertOn, isSoundOn } = preferencesRef.current;
     const title = typeof event.data === 'object' && event.data !== null && 'title' in event.data ? String((event.data as { title: unknown }).title) : 'Novo aviso';
     if (isSoundOn) playAlertSound();

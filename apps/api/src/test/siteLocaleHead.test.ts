@@ -26,7 +26,7 @@ const TAGLINES: Readonly<Record<SiteLocale, string>> = { 'pt-BR': 'Descanso na p
 
 function bootstrapIn(locale: SiteLocale): SiteBootstrap {
   return {
-    config: { tenantSlug: 'pousada-exemplo', environment: 'production', basePath: '/', publicBaseUrl: 'https://pousada.example' },
+    config: { tenantSlug: 'reservada', environment: 'production', basePath: '/', publicBaseUrl: 'https://pousada.example' },
     site: { name: 'Pousada Exemplo', tagline: TAGLINES[locale], brand: { faviconUrl: null }, photos: { hero: [], gallery: [], restaurant: [] } },
   } as unknown as SiteBootstrap;
 }
@@ -96,7 +96,7 @@ describe('Chinese pages keep the company fonts and add CJK ones', () => {
   test('theme-cjk.css appends CJK families to the company stacks', async () => {
     const handler = createStaticHandler({
       repositoryRoot,
-      loadThemeStyles: async () => ({ css: '', isDark: false, hasDarkPalette: false, fontsStylesheetUrl: null, fontFamilies: { heading: 'Lora, serif', body: 'Inter, sans-serif' } }),
+      loadThemeStyles: async () => ({ css: '', isDark: false, hasDarkPalette: false, fontFamilies: { heading: 'Lora, serif', body: 'Inter, sans-serif' } }),
     });
     const css = await (await handler(new Request('http://localhost/theme-cjk.css')))?.text();
     expect(css).toContain(":root:lang(zh-CN){--font-heading:Lora, serif, 'Noto Sans SC'");

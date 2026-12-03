@@ -1,8 +1,10 @@
 /* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
 /* Subset of the approved prototype (guest area), scoped under .showcase. */
-.showcase.account-page { background: linear-gradient(180deg, var(--peach) 0, var(--cream) 320px); min-height: 100dvh; padding-bottom: 88px; }
+.showcase.account-page { background: linear-gradient(180deg, var(--peach) 0, var(--cream) 320px); min-height: 100dvh; display: flex; flex-direction: column; }
+.showcase.account-page .account-main { flex: 1 0 auto; width: 100%; }
+.showcase.account-page .site-footer { padding-bottom: 88px; }
 .showcase .account-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; }
-.showcase .account-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--teal-deep); text-decoration: none; }
+.showcase .account-brand { display: inline-flex; align-items: center; min-height: 44px; gap: 10px; font-weight: 700; color: var(--teal-deep); text-decoration: none; }
 .showcase .account-brand img { height: 40px; width: auto; }
 .showcase .account-main { max-width: 920px; margin: 0 auto; padding: 8px 16px 40px; outline: none; }
 
@@ -22,25 +24,26 @@
 
 .showcase .stay-section h2 { display: flex; align-items: center; gap: 10px; margin: 22px 0 12px; font-size: 1.15rem; color: var(--teal-deep); }
 .showcase .stay-list { display: grid; gap: 14px; }
-.showcase .stay-card { display: grid; grid-template-columns: 1fr; overflow: hidden; border-radius: 22px; background: var(--surface, #fff); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(13, 74, 76, 0.08); transition: transform 0.3s ease, box-shadow 0.3s ease; }
+.showcase .stay-card { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; border-radius: 22px; background: var(--surface, #fff); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(13, 74, 76, 0.08); transition: transform 0.3s ease, box-shadow 0.3s ease; }
 .showcase .stay-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
 .showcase .stay-card img { width: 100%; height: 150px; object-fit: cover; }
 .showcase .stay-card.is-hero img { height: 210px; }
-.showcase .stay-body { display: grid; gap: 6px; padding: 14px 16px 16px; }
-.showcase .stay-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.showcase .stay-top h3 { margin: 0; font-size: 1.25rem; color: var(--teal-deep); }
-.showcase .stay-line, .showcase .stay-code, .showcase .stay-countdown { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink-soft); }
+.showcase .stay-body { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 6px; padding: 14px 16px 16px; }
+.showcase .stay-top { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; min-width: 0; }
+@media (max-width: 639px) { .showcase .stay-top { flex-wrap: wrap; } }
+.showcase .stay-top h3 { min-width: 0; overflow-wrap: anywhere; margin: 0; font-size: 1.25rem; color: var(--teal-deep); }
+.showcase .stay-line, .showcase .stay-code, .showcase .stay-countdown { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; margin: 0; color: var(--ink-soft); }
 .showcase .stay-countdown { color: var(--teal-deep); font-size: 1.05rem; }
-.showcase .status-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+.showcase .status-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; max-width: 100%; min-width: 0; }
 .showcase .status-chip.is-confirmed { background: var(--state-ok-bg); color: var(--state-ok-fg); }
 .showcase .status-chip.is-pending { background: var(--amber); color: var(--amber-ink); }
 .showcase .status-chip.is-completed { background: var(--state-neutral-bg); color: var(--state-neutral-fg); }
 .showcase .status-chip.is-cancelled { background: var(--state-bad-bg); color: var(--state-bad-fg); }
 .showcase .empty-note { display: flex; align-items: center; gap: 10px; padding: 16px; border-radius: 16px; background: var(--surface, #fff); color: var(--ink-soft); }
 @media (min-width: 720px) {
-  .showcase .stay-card.is-hero { grid-template-columns: 1.1fr 1fr; }
+  .showcase .stay-card.is-hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
   .showcase .stay-card.is-hero img { height: 100%; min-height: 260px; }
-  .showcase .stay-card:not(.is-hero) { grid-template-columns: 200px 1fr; }
+  .showcase .stay-card:not(.is-hero) { grid-template-columns: 200px minmax(0, 1fr); }
   .showcase .stay-card:not(.is-hero) img { height: 100%; }
 }
 
@@ -58,8 +61,8 @@
   .showcase .tab-panel { animation: slide-in var(--motion-base) var(--motion-ease); }
   .showcase .tab-panel .tab-panel { animation: none; }
 }
-.showcase .profile-form { display: grid; gap: 14px; padding: 20px; border-radius: 22px; background: var(--surface, #fff); border: 1px solid var(--line); }
-.showcase .profile-column { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.showcase .profile-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px; border-radius: 22px; background: var(--surface, #fff); border: 1px solid var(--line); }
+.showcase .profile-column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-width: 0; }
 .showcase .profile-column h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.05rem; color: var(--teal-deep); }
 @media (max-width: 719px) {
   .showcase .tabs { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 800; box-shadow: 0 12px 30px rgba(13, 74, 76, 0.28); }
@@ -76,7 +79,7 @@
 .showcase .calendar-option:hover, .showcase .calendar-option:focus-visible { background: var(--teal-tint); }
 .showcase .calendar-option:focus-visible { outline: 2px solid var(--teal-deep); outline-offset: -2px; }
 
-.showcase .stay-action:disabled { opacity: 0.55; cursor: not-allowed; transform: none; background: var(--surface, #fff); }
+.showcase .stay-action:disabled { transform: none; background: var(--surface, #fff); }
 .showcase .stay-hint { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 0; color: var(--ink-soft); font-size: 0.88rem; }
 .showcase .stay-hint .icon { flex: none; margin-top: 2px; }
 .showcase .reschedule-current { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--ink-soft); }
@@ -101,7 +104,7 @@
 .showcase .email-banner p { flex: 1 1 220px; margin: 0; }
 .showcase .email-banner-error { font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .showcase .password-strength-bar i { transition: none; } }
-.showcase .account-section { display: grid; gap: 12px; padding: 16px; border-radius: 16px; background: var(--teal-tint); }
+.showcase .account-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; border-radius: 16px; background: var(--teal-tint); }
 .showcase .account-section h3 { flex-wrap: wrap; }
 .showcase .account-form { display: grid; gap: 12px; }
 .showcase .status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
@@ -130,5 +133,11 @@
 .showcase .activation-detail { margin: 0; color: var(--ink-soft); overflow-wrap: anywhere; }
 .showcase .activation-step .btn { justify-self: start; min-height: 44px; }
 .showcase .activation-step .phone-verification { background: transparent; border: 0; padding: 0; }
+@media (max-width: 380px) { .showcase .phone-verification .btn { padding-inline: 12px; font-size: 0.95rem; white-space: nowrap; } }
 .showcase .activation-success { font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .showcase .activation-bar i { transition: none; } }
+
+/* Guest area: the payment of a prepaid reservation, opened on demand under the card's actions. */
+.stay-payment { margin-top: 12px; }
+.stay-payment-panel { display: grid; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.stay-payment-refresh { justify-self: start; }

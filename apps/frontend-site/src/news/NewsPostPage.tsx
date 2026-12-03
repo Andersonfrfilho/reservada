@@ -30,7 +30,8 @@ function PostLoader({ slug }: { readonly slug: string }): ReactNode {
   if (post && buildPostRef(post) !== slug.toLowerCase()) return <Navigate to={`/novidades/${encodeURIComponent(buildPostRef(post))}`} replace />;
   if (resource.isLoading && !post) return <p className="news-state" role="status">{messages.loading}</p>;
   if (!post) return <p className="news-state"><Icon name="sparkles" />{messages.notFound}</p>;
-  return <PostArticle post={post} shareUrl={shareUrl} />;
+  // Keyed by post: the typing effect rewraps the text, so each post gets a fresh article instead of a patched one.
+  return <PostArticle key={post.id} post={post} shareUrl={shareUrl} />;
 }
 
 // One post: hero, reading column, tags, share block and related posts, with the meta tags in the <head>.

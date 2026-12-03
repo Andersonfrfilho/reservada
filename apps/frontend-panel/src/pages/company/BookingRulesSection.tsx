@@ -1,0 +1,116 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { useState, type ReactNode } from 'react';
+
+import { fetchBookingRules, saveBookingRules, type BookingRules, type SecurityDepositMode } from '@/api/bookingRulesApi';
+import { errorMessage } from '@/api/http';
+import { useResource } from '@/hooks/useResource';
+import { Field, Toggle } from '@/ui/Field';
+import { Icon } from '@/ui/Icon';
+import { SelectMenu, type SelectOption } from '@/ui/SelectMenu';
+import { ErrorState, LoadingState } from '@/ui/StateViews';
+import { Stepper } from '@/ui/Stepper';
+import { useToast } from '@/ui/Toast';
+
+import { CancellationBandsEditor } from './CancellationBandsEditor';
+import { fieldErrorsOf, formatCentsAsReais, hoursToMinutes, MAXIMUM_HOLD_HOURS, minutesToHours, parseReaisToCents, pluralize, type FieldErrors } from './bookingRulesDraft';
+
+const DEPOSIT_MODE_OPTIONS: readonly SelectOption[] = [
+  { id: 'none', label: 'Sem caução' },
+  { id: 'pre_authorization', label: 'Pré-autorização no cartão' },
+  { id: 'pix', label: 'Pix, devolvido depois' },
+];
+const HOLD_CHANNELS = [
+  { key: 'whatsapp', label: 'Prazo da pré-reserva no WhatsApp', hint: 'Quanto tempo o hóspede tem para pagar o sinal quando pede pelo robô.' },
+  { key: 'site', label: 'Prazo da pré-reserva no site', hint: 'O mesmo, para pedidos feitos pelo site.' },
+  { key: 'panel', label: 'Prazo da pré-reserva no painel', hint: 'O mesmo, para pré-reservas criadas pela equipe.' },
+] as const;
+
+function hoursUnit(value: number): string {
+  return pluralize(value, 'hora', 'horas');
+}
+
+function daysUnit(value: number): string {
+  return pluralize(value, 'dia', 'dias');
+}
+
+export function BookingRulesSection(): ReactNode {
+  const toast = useToast();
+  const resource = useResource(fetchBookingRules, []);
+  const [draft, setDraft] = useState<BookingRules | undefined>(undefined);
+  const [depositAmountText, setDepositAmountText] = useState<string | undefined>(undefined);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [isSaving, setIsSaving] = useState(false);
+  const rules = draft ?? resource.data;
+
+  if (resource.error && !rules) return <ErrorState message={resource.error} onRetry={resource.reload} />;
+  if (!rules) return <LoadingState label="Carregando…" />;
+  const amountText = depositAmountText ?? formatCentsAsReais(rules.securityDeposit.defaultAmountCents);
+  const amountCents = parseReaisToCents(amountText);
+
+  function change(changes: Partial<BookingRules>): void {
+    setDraft({ ...rules!, ...changes });
+  }
+
+  async function handleSave(): Promise<void> {
+    if (amountCents === undefined) { setErrors({ 'securityDeposit.defaultAmountCents': 'Informe um valor em reais, como 500,00.' }); return; }
+    setIsSaving(true);
+    setErrors({});
+    try {
+      const saved = await saveBookingRules({ ...rules!, securityDeposit: { ...rules!.securityDeposit, defaultAmountCents: amountCents } });
+      resource.setData(saved);
+      setDraft(undefined);
+      setDepositAmountText(undefined);
+      toast.success('Regras de reserva e pagamento salvas.');
+    } catch (caught) {
+      const fieldErrors = fieldErrorsOf(caught);
+      if (fieldErrors) setErrors(fieldErrors);
+      toast.error(fieldErrors ? 'Confira os campos marcados.' : errorMessage(caught));
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <section id="pagamento" className="card company-card" aria-labelledby="booking-rules-title">
+      <h2 id="booking-rules-title">Regras de reserva e pagamento</h2>
+      <p className="hint">Valem para a pré-reserva paga: o hóspede reserva a data, paga o sinal dentro do prazo e o saldo antes da chegada. Ligue só depois de conectar a conta de pagamento da empresa.</p>
+      <Toggle label="Cobrar sinal para confirmar a reserva" isChecked={rules.isPrepaidBookingEnabled} onChange={(isPrepaidBookingEnabled) => change({ isPrepaidBookingEnabled })} />
+      <div className="form-grid">
+        {HOLD_CHANNELS.map((channel) => (
+          <div key={channel.key}>
+            <Stepper label={channel.label} hint={channel.hint} value={minutesToHours(rules.holdMinutesByChannel[channel.key])} minimum={1} maximum={MAXIMUM_HOLD_HOURS} unit={hoursUnit}
+              onChange={(hours) => change({ holdMinutesByChannel: { ...rules.holdMinutesByChannel, [channel.key]: hoursToMinutes(hours) } })} />
+            {errors[`holdMinutesByChannel.${channel.key}`] ? <small role="alert" className="field-error">{errors[`holdMinutesByChannel.${channel.key}`]}</small> : null}
+          </div>
+        ))}
+        <Stepper label="Pré-reservas ativas por contato" hint="Quantas o mesmo telefone pode manter ao mesmo tempo." value={rules.maxActiveHoldsPerContact} minimum={1} maximum={20}
+          unit={(value) => pluralize(value, 'pré-reserva', 'pré-reservas')} onChange={(maxActiveHoldsPerContact) => change({ maxActiveHoldsPerContact })} />
+        <Stepper label="Sinal" hint="Parte do total paga para segurar a data. O pacote poderá ter um valor próprio." value={rules.depositPercent} minimum={1} maximum={100}
+          unit={() => '% do total'} onChange={(depositPercent) => change({ depositPercent })} />
+        <Stepper label="Vencimento do saldo" hint="Quantos dias úteis antes da entrada o saldo vence (fim de semana e feriado não contam)." value={rules.balanceDueDaysBeforeCheckIn} minimum={0} maximum={90}
+          unit={(value) => (value === 1 ? '1 dia útil antes' : `${value} dias úteis antes`)} onChange={(balanceDueDaysBeforeCheckIn) => change({ balanceDueDaysBeforeCheckIn })} />
+        <Stepper label="Lembrete do saldo" hint="Quantos dias antes do vencimento o hóspede é lembrado." value={rules.balanceReminderDaysBeforeDue} minimum={0} maximum={30}
+          unit={(value) => `${daysUnit(value)} antes`} onChange={(balanceReminderDaysBeforeDue) => change({ balanceReminderDaysBeforeDue })} />
+        <Stepper label="Boleto: dias úteis extras" hint="Prazo da pré-reserva no boleto: vencimento mais estes dias úteis." value={rules.boletoExtraBusinessDays} minimum={0} maximum={10}
+          unit={(value) => pluralize(value, 'dia útil', 'dias úteis')} onChange={(boletoExtraBusinessDays) => change({ boletoExtraBusinessDays })} />
+        <Stepper label="Boleto: antecedência mínima" hint="O boleto só é oferecido com a entrada a esta distância ou mais." value={rules.boletoMinDaysBeforeCheckIn} minimum={0} maximum={365}
+          unit={(value) => `${daysUnit(value)} antes`} onChange={(boletoMinDaysBeforeCheckIn) => change({ boletoMinDaysBeforeCheckIn })} />
+      </div>
+      <div className="form-grid">
+        <Field label="Caução" hint="Garantia contra danos, cobrada à parte e devolvida depois da saída.">
+          {(props) => <SelectMenu id={props.id} label="Caução" value={rules.securityDeposit.mode} options={DEPOSIT_MODE_OPTIONS}
+            onChange={(mode) => change({ securityDeposit: { ...rules.securityDeposit, mode: mode as SecurityDepositMode } })} />}
+        </Field>
+        {rules.securityDeposit.mode === 'none' ? null : (
+          <Field label="Valor padrão da caução (R$)" hint="Cada pacote poderá ter um valor próprio." error={errors['securityDeposit.defaultAmountCents']}>
+            {(props) => <input {...props} inputMode="decimal" autoComplete="off" value={amountText} onChange={(event) => setDepositAmountText(event.target.value)} />}
+          </Field>
+        )}
+      </div>
+      <CancellationBandsEditor bands={rules.cancellationBands} errors={errors} onChange={(cancellationBands) => change({ cancellationBands })} />
+      <div className="company-actions">
+        <button type="button" className="btn btn-primary" aria-busy={isSaving} disabled={isSaving || (!draft && depositAmountText === undefined)} onClick={() => void handleSave()}><Icon name="check" />{isSaving ? 'Salvando…' : 'Salvar regras'}</button>
+      </div>
+    </section>
+  );
+}

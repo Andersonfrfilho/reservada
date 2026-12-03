@@ -40,7 +40,7 @@ export type PublicTheme = {
   readonly onPrimaryColor: string | null;
   readonly dark: PublicDarkTheme | null;
   readonly isLogoFollowingTheme: boolean;
-  readonly fonts: { readonly headingFamily: string; readonly bodyFamily: string; readonly stylesheetUrl: string | null } | null;
+  readonly fonts: { readonly headingFamily: string; readonly bodyFamily: string } | null;
 };
 
 // What the site and panel apply at runtime; everything unset stays the product look.
@@ -65,6 +65,6 @@ export function buildPublicTheme(theme: ThemeSettings | undefined): PublicTheme 
     onPrimaryColor: theme?.onPrimaryColor ?? null,
     dark: buildPublicDarkTheme(theme?.dark),
     isLogoFollowingTheme: theme?.isLogoFollowingTheme === true,
-    fonts: pair ? { headingFamily: pair.headingFamily, bodyFamily: pair.bodyFamily, stylesheetUrl: pair.stylesheetUrl } : null,
+    fonts: pair ? { headingFamily: pair.headingFamily, bodyFamily: pair.bodyFamily } : null,
   };
 }

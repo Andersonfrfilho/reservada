@@ -1,5 +1,5 @@
 {
-  "offerLine": "from [[from]] to [[to]]",
+  "offerLine": "was [[from]], now [[to]]",
   "offer": {
     "periodRange": "from {from} to {to}",
     "periodUntil": "until {date}",
@@ -28,6 +28,7 @@
     "launchRemove": "Remove discount",
     "launchAlreadyRegistered": "You already asked for this discount: type the code sent to your e-mail in the field above.",
     "launchAutomatic": "The {percent}% opening discount is already applied, no coupon needed.",
+    "launchAutomaticByTeam": "The {percent}% opening discount will be taken into account by our team in the amount it confirms, no coupon needed.",
     "alreadyUsed": "You have already used this discount on another booking."
   },
   "dialog": {

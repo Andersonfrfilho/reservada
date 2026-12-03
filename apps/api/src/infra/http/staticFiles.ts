@@ -2,6 +2,8 @@
 import { createHash } from 'node:crypto';
 import { resolve, sep } from 'node:path';
 
+import type { PublicPost } from '@adatechnology/content-contracts';
+
 import { escapeHtml } from '@/modules/legal/legalMarkdown';
 import type { LegalDocument } from '@/modules/legal/legalPageDocument';
 import type { TenantMedia } from '@/modules/media/tenantMedia.store';
@@ -28,6 +30,7 @@ const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
 const SHORT_CACHE = 'public, max-age=300';
 const FAVICON_FILE = 'favicon.svg';
 const INDEX_FILE = 'index.html';
+const NEWS_POST_PATH_PATTERN = /^\/novidades\/([^/]+)$/;
 const faviconTags = new WeakMap<TenantMedia, string>();
 const TENANT_SVG_CONTENT_SECURITY_POLICY = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
 
@@ -45,6 +48,8 @@ export type StaticHandlerParams = {
   readonly loadThemeStyles?: () => Promise<SiteThemeStyles | undefined>;
   // The company's public payloads (site-config, site, showcase), written into the site's first byte so the first render already has its identity.
   readonly loadSiteBootstrap?: (locale: SiteLocale) => Promise<SiteBootstrap | undefined>;
+  // A published news post by its public address (`<shortId>-<slug>`), so its page opens with the post's own head for crawlers.
+  readonly loadSitePost?: (reference: string) => Promise<PublicPost | undefined>;
   // Absolute base for canonical and hreflang links (PUBLIC_BASE_URL); without it they are root-relative.
   readonly publicBaseUrl?: string;
 };
@@ -122,11 +127,13 @@ async function serveFromMount(params: { readonly mount: StaticMount; readonly pa
   // `/en/termos` → the English page of `/termos`; the bundle is the same, the language comes from the path.
   const page = splitLocalePath(`/${relative}`);
   const pagePath = page.path.replace(/(.)\/$/, '$1');
-  const [legal, styles, bootstrap] = await Promise.all([
+  const postReference = NEWS_POST_PATH_PATTERN.exec(pagePath)?.[1];
+  const [legal, styles, bootstrap, post] = await Promise.all([
     params.loadLegalDocument?.(pagePath.slice(1), page.locale), params.loadThemeStyles?.(), params.loadSiteBootstrap?.(page.locale),
+    postReference === undefined ? undefined : params.loadSitePost?.(postReference),
   ]);
   return serveSiteIndex({
-    path: index, siteBasePath: mount.siteBasePath, csp: mount.contentSecurityPolicy, legal, styles, bootstrap, isLanding: pagePath === '/',
+    path: index, siteBasePath: mount.siteBasePath, csp: mount.contentSecurityPolicy, legal, styles, bootstrap, post, isLanding: pagePath === '/',
     isPresetTestingEnabled: params.isEnvironmentMarked === true, isNoindex: params.isEnvironmentMarked === true, locale: page.locale, pagePath, publicBaseUrl: params.publicBaseUrl,
     query: readSitePageQuery(new URL(params.request.url).searchParams),
   });
@@ -135,7 +142,7 @@ async function serveFromMount(params: { readonly mount: StaticMount; readonly pa
 // The bundle is built with base '/', so the deploy's SITE_BASE_PATH is applied here, when the page is served.
 type ServeSiteIndexParams = {
   readonly path: string; readonly siteBasePath: string; readonly csp: string; readonly legal?: LegalDocument | undefined; readonly styles?: SiteThemeStyles | undefined;
-  readonly bootstrap?: SiteBootstrap | undefined; readonly isLanding: boolean; readonly isPresetTestingEnabled: boolean; readonly isNoindex: boolean;
+  readonly bootstrap?: SiteBootstrap | undefined; readonly post?: PublicPost | undefined; readonly isLanding: boolean; readonly isPresetTestingEnabled: boolean; readonly isNoindex: boolean;
   readonly locale: SiteLocale; readonly pagePath: string; readonly publicBaseUrl: string | undefined; readonly query: SitePageQuery;
 };
 
@@ -163,11 +170,11 @@ async function serveSiteIndex(params: ServeSiteIndexParams): Promise<Response> {
     html: (await Bun.file(params.path).text())
       .replace(/(src|href)="\/(?!\/)/g, `$1="${prefix}/`)
       .replace('<head>', `<head><meta name="site-base-path" content="${params.siteBasePath}" />`),
-    styles: params.styles ?? { css: '', isDark: false, hasDarkPalette: false, fontsStylesheetUrl: null },
+    styles: params.styles ?? { css: '', isDark: false, hasDarkPalette: false },
     prefix,
     isPresetTestingEnabled: params.isPresetTestingEnabled,
   });
-  const seoPage = params.bootstrap ? resolveSitePageSafely({ bootstrap: params.bootstrap, locale: params.locale, pagePath: params.pagePath, query: params.query }) : undefined;
+  const seoPage = params.bootstrap ? resolveSitePageSafely({ bootstrap: params.bootstrap, locale: params.locale, pagePath: params.pagePath, query: params.query, post: params.post }) : undefined;
   const localized = withLocaleHead({ html: themed, locale: params.locale, path: seoPage?.canonicalPath ?? params.pagePath, siteBasePath: params.siteBasePath, publicBaseUrl: params.publicBaseUrl ?? params.bootstrap?.config.publicBaseUrl, assetPrefix: prefix });
   const withData = params.bootstrap ? withSiteBootstrap({ html: localized, bootstrap: params.bootstrap, prefix, isLanding: params.isLanding, locale: params.locale, ...(seoPage ? { page: seoPage } : {}) }) : localized;
   const withLegal = withLegalDocument({ html: withData, legal: params.legal });

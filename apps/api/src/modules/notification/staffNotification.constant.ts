@@ -14,9 +14,11 @@ export const STAFF_NOTIFICATION_CATEGORY = {
   ON_CALL: 'on_call',
   CANCELLATION: 'cancellation',
   CERTIFICATE: 'certificate',
+  CONTENT: 'content',
   PRIVACY: 'privacy',
   DELIVERY: 'delivery',
   CONTINGENCY: 'contingency',
+  RESERVATION_JOB: 'reservation_job',
 } as const;
 export type StaffNotificationCategory = (typeof STAFF_NOTIFICATION_CATEGORY)[keyof typeof STAFF_NOTIFICATION_CATEGORY];
 
@@ -30,9 +32,11 @@ export const CATEGORY_PERMISSION: Readonly<Record<StaffNotificationCategory, Per
   on_call: PERMISSION.CONVERSATIONS_MANAGE,
   cancellation: PERMISSION.RESERVATIONS_MANAGE,
   certificate: PERMISSION.COMPANY_MANAGE,
+  content: PERMISSION.CONTENT_MANAGE,
   privacy: PERMISSION.CUSTOMERS_WRITE,
   delivery: PERMISSION.BOT_MANAGE,
   contingency: PERMISSION.CONVERSATIONS_MANAGE,
+  reservation_job: PERMISSION.RESERVATIONS_MANAGE,
 };
 
 export const PANEL_LINK = {
@@ -40,9 +44,12 @@ export const PANEL_LINK = {
   VISIT: (visitCode: string): string => `/visitas?q=${visitCode}`,
   ORDER: (orderCode: string): string => `/pedidos?q=${orderCode}`,
   CONVERSATION: (conversationId: string): string => `/conversas/${conversationId}`,
+  NEWS_PENDING_REVIEW: '/novidades?tab=pending_review&origin=community',
+  NEWS_COMMUNITY: '/novidades?origin=community',
   DATA_DELETION: '/privacidade',
   CUSTOMERS: '/clientes',
   DELIVERY_HISTORY: '/notificacoes',
+  RESERVATIONS: '/reservas',
 } as const;
 
 export const HANDOFF_DEDUPE_WINDOW_MS = 10 * 60 * 1000;

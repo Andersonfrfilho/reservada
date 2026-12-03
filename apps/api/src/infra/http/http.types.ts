@@ -58,6 +58,8 @@ export type RouteDefinition<TBody = unknown, TQuery = unknown> = {
   readonly tag: string;
   readonly bodySchema?: z.ZodType<TBody>;
   readonly querySchema?: z.ZodType<TQuery>;
+  // The `data` of a 200 answer, for the OpenAPI document.
+  readonly responseSchema?: z.ZodType;
   readonly multipart?: boolean;
   readonly handler: (context: RequestContext<TBody, TQuery>) => Promise<HttpResult>;
 };

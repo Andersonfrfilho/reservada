@@ -17,6 +17,7 @@ export * from './reservations';
 export * from './staff';
 export * from './stayRules';
 export * from './suggestionRules';
+export * from './tenantHolidays';
 export * from './tenants';
 export * from './visitRequests';
 export * from './welcomeSticker';

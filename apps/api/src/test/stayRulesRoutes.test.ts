@@ -75,6 +75,16 @@ describe('calendar and seasons routes', () => {
     expect(JSON.stringify(outside.body)).toContain('sexta');
   });
 
+  test('the year holidays come from the company calendar (national names as the robot says them), staff only', async () => {
+    const response = await context.request({ method: 'GET', path: '/v1/stay-rules/holidays?year=2041', token: ownerToken });
+    expect(response.status).toBe(200);
+    const holidays = dataOf<{ date: string; name: string }[]>(response.body);
+    expect(holidays).toContainEqual({ date: '2041-12-25', name: 'Natal' });
+    expect(holidays.map((holiday) => holiday.date)).toEqual([...holidays.map((holiday) => holiday.date)].sort());
+    expect((await context.request({ method: 'GET', path: '/v1/stay-rules/holidays?year=2041' })).status).toBe(401);
+    expect((await context.request({ method: 'GET', path: '/v1/stay-rules/holidays?year=abc', token: ownerToken })).status).toBe(400);
+  });
+
   test('"Testar uma data" answers what the site and the bot offer', async () => {
     const tested = await context.request({ method: 'GET', path: `/v1/stay-rules/test?packageId=${chaletId}&date=${WEDNESDAY_IN}`, token: ownerToken });
     expect(tested.status).toBe(200);

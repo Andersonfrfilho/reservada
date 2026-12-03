@@ -41,7 +41,7 @@ export function WelcomeFields({ idPrefix, welcome, errors, onChange }: WelcomeFi
   return (
     <section className={`welcome-fields accordion-item${isOccasionOpen ? ' is-open' : ''}${hasError ? ' has-error' : ''}`} aria-labelledby={`${idPrefix}WelcomeTitle`}>
       <h4 className="accordion-heading">
-        <button type="button" className="accordion-trigger" id={`${idPrefix}WelcomeTitle`} aria-expanded={isOccasionOpen} aria-controls={panelId} onClick={() => setIsOpen(!isOpen)}>
+        <button type="button" className="accordion-trigger" id={`${idPrefix}WelcomeTitle`} title={t('offers.welcome.title')} aria-expanded={isOccasionOpen} aria-controls={panelId} onClick={() => setIsOpen(!isOpen)}>
           <Icon name="sparkles" />
           <span className="accordion-title">{t('offers.welcome.title')}</span>
           <span className={`accordion-chip${isFilled ? ' is-filled' : ''}${hasError ? ' is-error' : ''}`}>

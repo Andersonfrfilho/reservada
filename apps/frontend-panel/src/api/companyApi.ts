@@ -10,7 +10,7 @@ export type CompanyProfile = {
   email: string; phone: string; address: CompanyAddress;
 };
 
-export type FontPair = { readonly id: string; readonly label: string; readonly headingFamily: string; readonly bodyFamily: string; readonly stylesheetUrl: string | null };
+export type FontPair = { readonly id: string; readonly label: string; readonly headingFamily: string; readonly bodyFamily: string };
 export type CompanyTheme = {
   primaryColor: string | null; accentColor: string | null; backgroundColor: string | null; surfaceColor: string | null;
   inkColor: string | null; lineColor: string | null; onPrimaryColor: string | null; fontPairId: string;

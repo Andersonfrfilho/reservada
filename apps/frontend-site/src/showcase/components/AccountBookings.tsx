@@ -6,17 +6,22 @@ import { publicApi } from '../../api/publicApi';
 import type { GuestReservation, RescheduleState, ReservationStatus } from '../../api/types';
 import { t } from '../../i18n/messages';
 import { describeBlockedReason } from '../../lib/rescheduleRules';
+import { useCompanyTimeZone } from '../../context/useCompanyTimeZone';
+import { formatHoldDeadline } from '../../lib/holdDeadline';
 import { describeCountdown } from '../../lib/stayCountdown';
 import { useShowcase } from '../ShowcaseContext';
 import { formatGuestsLabel, formatRangeLabel, parseIso } from '../stayDates';
 import { useSiteLocation } from '../hooks/useSiteLocation';
 import { AddToCalendarMenu } from './AddToCalendarMenu';
 import { GuestCompanionsDialog } from './GuestCompanionsDialog';
+import { StayPayment } from './StayPayment';
 import { StaySuggestions } from './StaySuggestions';
 import { Icon } from './Icon';
 import { PhotoImage } from './PhotoImage';
 import { RescheduleDialog } from './RescheduleDialog';
+import { ReservationJourney } from './ReservationJourney';
 import { StayOrderDialog } from './StayOrderDialog';
+import { TipTarget } from './TipTarget';
 import { describePartyDraft, partyFromReservation } from '../../lib/party';
 
 type ListState =
@@ -27,13 +32,16 @@ type ListState =
 const STATUS_STYLE: Readonly<Record<ReservationStatus, { readonly className: string; readonly icon: string }>> = {
   pending: { className: 'is-pending', icon: 'clock' },
   awaiting_payment: { className: 'is-pending', icon: 'clock' },
+  payment_confirming: { className: 'is-confirming', icon: 'clock' },
   confirmed: { className: 'is-confirmed', icon: 'check-circle' },
   expired: { className: 'is-cancelled', icon: 'x-circle' },
   refused: { className: 'is-cancelled', icon: 'x-circle' },
   cancelled: { className: 'is-cancelled', icon: 'x-circle' },
 };
 const KIND_TITLE_KEY: Readonly<Record<GuestReservation['kind'], string>> = { lodging: 'showcase.stays.kind.lodging', event: 'showcase.stays.kind.event', restaurant: 'showcase.stays.kind.restaurant' };
-const UPCOMING: readonly ReservationStatus[] = ['pending', 'awaiting_payment', 'confirmed'];
+const UPCOMING: readonly ReservationStatus[] = ['pending', 'awaiting_payment', 'payment_confirming', 'confirmed'];
+// A prepaid hold still waiting for the deposit, or a confirmed stay whose balance may be open.
+const PAYABLE_STATUSES: readonly ReservationStatus[] = ['awaiting_payment', 'confirmed'];
 const RESCHEDULABLE_KINDS: readonly GuestReservation['kind'][] = ['lodging', 'restaurant'];
 const COMPANION_KINDS: readonly GuestReservation['kind'][] = ['lodging', 'event', 'restaurant'];
 
@@ -44,6 +52,7 @@ type StayCardProps = {
 
 function StayCard({ item, photo, isHero, rescheduleState, onOrder, onReschedule, onCompanions, onChanged }: StayCardProps): ReactNode {
   const location = useSiteLocation();
+  const timeZone = useCompanyTimeZone();
   const style = STATUS_STYLE[item.status];
   const checkIn = parseIso(item.checkIn);
   const checkOut = item.checkOut === null ? undefined : parseIso(item.checkOut);
@@ -54,12 +63,13 @@ function StayCard({ item, photo, isHero, rescheduleState, onOrder, onReschedule,
     <article className={isHero ? 'stay-card is-hero' : 'stay-card'}>
       <PhotoImage src={photo} alt="" loading="lazy" decoding="async" width="480" height="320" />
       <div className="stay-body">
-        <div className="stay-top"><h3>{title}</h3><span className={`status-chip ${style.className}`}><Icon name={style.icon} />{item.statusLabel}</span></div>
+        <div className="stay-top"><h3>{title}</h3><TipTarget className={`status-chip ${style.className}`} tip={t(`showcase.stays.statusHint.${item.status}`)}><Icon name={style.icon} />{t(`showcase.stays.status.${item.status}`)}</TipTarget></div>
         {checkIn !== undefined && <p className="stay-line"><Icon name={isTable ? 'utensils' : 'calendar'} />{item.reservedTime === null ? formatRangeLabel(checkIn, checkOut) : t('showcase.stays.rangeAtTime', { range: formatRangeLabel(checkIn, checkOut), time: item.reservedTime })}</p>}
         <p className="stay-line"><Icon name="users" />{describePartyDraft(partyFromReservation(item), t)}</p>
         {countdown !== undefined && <p className="stay-countdown"><Icon name="clock" /><strong>{countdown}</strong></p>}
         {item.companyTradeName !== null && <p className="stay-line"><Icon name="briefcase" />{t('showcase.stays.onBehalf', { company: item.companyTradeName })}</p>}
         <p className="stay-code"><Icon name="receipt" />{item.code}</p>
+        <ReservationJourney status={item.status} isPrepaid={item.paymentMethod !== null} paymentOutcome={item.paymentOutcome} paymentMethod={item.paymentMethod} deadline={formatHoldDeadline({ expiresAt: item.holdExpiresAt, timeZone })} />
         {UPCOMING.includes(item.status) && (
           <div className="stay-actions">
             <AddToCalendarMenu stay={item} />
@@ -82,6 +92,7 @@ function StayCard({ item, photo, isHero, rescheduleState, onOrder, onReschedule,
         {RESCHEDULABLE_KINDS.includes(item.kind) && rescheduleState !== undefined && UPCOMING.includes(item.status) && !rescheduleState.isAllowed && (
           <p className="stay-hint" id={`reschedule-${item.code}`}><Icon name="clock" />{describeBlockedReason(rescheduleState)}</p>
         )}
+        {item.paymentMethod !== null && PAYABLE_STATUSES.includes(item.status) && <StayPayment stay={item} />}
         {UPCOMING.includes(item.status) && <StaySuggestions stay={item} onChanged={onChanged} />}
       </div>
     </article>

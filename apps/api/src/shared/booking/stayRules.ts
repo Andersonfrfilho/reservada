@@ -96,7 +96,10 @@ function dayOffMessage(params: { readonly role: 'arrival' | 'departure'; readonl
 }
 
 // The effective rules for an arrival (or an event) on `date`. `refusal` set = this date cannot be a start for the package.
-export function resolveStayRules(params: { readonly target: StayTarget; readonly date: string; readonly calendar: StayCalendar; readonly translate?: BookingTranslate }): StayResolution {
+// `isTeamOverride` (a negotiated quote the team converts) drops only the start weekday and the minimum nights; closed dates and days off still refuse.
+export function resolveStayRules(params: {
+  readonly target: StayTarget; readonly date: string; readonly calendar: StayCalendar; readonly translate?: BookingTranslate; readonly isTeamOverride?: boolean;
+}): StayResolution {
   const { target, date, calendar } = params;
   const translate = params.translate ?? translateBookingPortuguese;
   const blocked = findBlockedDates({ calendar, target, date });
@@ -108,9 +111,10 @@ export function resolveStayRules(params: { readonly target: StayTarget; readonly
   const dayOff = dayOffBlocking({ daysOff: calendar.daysOff, date, role: 'arrival' });
   const refusal = closed ? closedMessage({ closed, translate })
     : dayOff ? dayOffMessage({ role: 'arrival', weekday: weekdayOfIso(date), label: dayOff.label, translate })
-      : startDayRefusal({ target, rules: shaped.rules, date, seasonName: season?.name ?? special?.label, translate }) ?? shaped.refusal;
+      : params.isTeamOverride === true ? undefined
+        : startDayRefusal({ target, rules: shaped.rules, date, seasonName: season?.name ?? special?.label, translate }) ?? shaped.refusal;
   return {
-    rules: shaped.rules, minNights: shape?.minNights ?? null, pricing: season?.pricing ?? target.details.pricing,
+    rules: shaped.rules, minNights: params.isTeamOverride === true ? null : shape?.minNights ?? null, pricing: season?.pricing ?? target.details.pricing,
     season: season ? { id: season.id, name: season.name, notice: season.notice } : null,
     special: special ? { id: special.id, label: special.label } : null, refusal,
   };
@@ -133,11 +137,14 @@ function crossedClosedDate(params: { readonly calendar: StayCalendar; readonly t
 // day off and the closed dates it would cross. `violation` set = refused (the arrival refusal comes first).
 export function resolveStayPeriod(params: {
   readonly target: StayTarget; readonly calendar: StayCalendar; readonly checkIn: string; readonly checkOut: string | null; readonly resolution?: StayResolution; readonly translate?: BookingTranslate;
+  // Team override: the dates stay exactly as typed (what the hold blocks); no fixed-length or season snapping.
+  readonly isTeamOverride?: boolean;
 }): StayPeriod {
   const { target, calendar } = params;
   const translate = params.translate ?? translateBookingPortuguese;
   const resolution = params.resolution ?? resolveStayRules({ target, date: params.checkIn, calendar, translate });
-  const dates = applyFixedLength({ rules: resolution.rules, kind: target.kind, checkIn: params.checkIn, checkOut: params.checkOut });
+  const dates = params.isTeamOverride === true ? { checkIn: params.checkIn, checkOut: params.checkOut }
+    : applyFixedLength({ rules: resolution.rules, kind: target.kind, checkIn: params.checkIn, checkOut: params.checkOut });
   if (resolution.refusal) return { ...dates, violation: resolution.refusal };
   const nights = dates.checkOut === null ? 0 : Math.round((Date.parse(dates.checkOut) - Date.parse(dates.checkIn)) / 86_400_000);
   if (target.kind === 'lodging' && dates.checkOut !== null && resolution.minNights !== null && nights < resolution.minNights) {

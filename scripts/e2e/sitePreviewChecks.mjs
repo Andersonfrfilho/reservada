@@ -6,8 +6,8 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4120';
-const OWNER_EMAIL = process.env.OWNER_EMAIL ?? 'dono@exemplo.local';
-const OWNER_PASSWORD = process.env.OWNER_PASSWORD ?? 'exemplo-dev-2026';
+const OWNER_EMAIL = process.env.OWNER_EMAIL ?? 'dono@reservada.local';
+const OWNER_PASSWORD = process.env.OWNER_PASSWORD ?? 'reservada-dev-2026';
 const SHOTS_DIR = process.env.SHOTS_DIR ?? 'docs/shots-007';
 const SETTLE_MS = 1300;
 const SCROLL_TOLERANCE_PX = 4;

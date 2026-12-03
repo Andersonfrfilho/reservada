@@ -345,6 +345,18 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Prontinho! 🎉 Seu pedido de reserva foi anotado. O código vem na mensagem abaixo 👇\n\nNossa equipe confere a disponibilidade e te responde por aqui. A data só fica garantida depois da nossa confirmação.',
     placeholders: ['{{reservationCode}}'],
   },
+  reservation_hold_confirmed: {
+    label: 'Pré-reserva paga registrada',
+    description: 'No lugar de "Pré-reserva registrada" quando a empresa recebe pré-reserva paga. {{holdDeadline}} é o prazo para pagar; {{depositAmount}} o sinal; {{totalAmount}} o valor total.',
+    defaultBody: 'Prontinho! 🎉 Sua pré-reserva foi registrada e *as datas ficam reservadas para você até {{holdDeadline}}*.\n\nSinal: *{{depositAmount}}* (valor total: {{totalAmount}}). O código vem na mensagem abaixo 👇\n\nA reserva fica garantida quando o pagamento do sinal for confirmado. Sem pagamento até o prazo, as datas voltam a ficar livres.',
+    placeholders: ['{{holdDeadline}}', '{{depositAmount}}', '{{totalAmount}}'],
+  },
+  reservation_hold_expired: {
+    label: 'Pré-reserva paga: prazo encerrado',
+    description: 'Enviado uma vez ao hóspede quando o prazo do sinal termina sem pagamento e as datas voltam a ficar livres. {{reservationCode}} é o código da reserva; {{bookingUrl}}, o link do site para reservar de novo.',
+    defaultBody: 'O prazo da sua pré-reserva *{{reservationCode}}* terminou e as datas voltaram a ficar livres 🕒\n\nSe ainda quiser, é só reservar de novo por aqui: {{bookingUrl}} — ou responda esta mensagem que a gente te ajuda.',
+    placeholders: ['{{reservationCode}}', '{{bookingUrl}}'],
+  },
   summary_window_note: {
     label: 'Resumo: estadia fora do pacote',
     description: 'No resumo, quando a estadia passa do período do pacote ({{windowFrom}} a {{windowTo}}).',

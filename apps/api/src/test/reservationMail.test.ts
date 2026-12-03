@@ -132,18 +132,21 @@ describe('scheduled mails are idempotent', () => {
     const booked = await createDirect({ checkIn: inDays(2) });
     const notBooked = await createDirect({ checkIn: inDays(3) });
     const pending = await createDirect({ checkIn: inDays(2), status: 'pending' });
+    const clearing = await createDirect({ checkIn: inDays(2), status: 'payment_confirming' });
     await context.application.mailJobs.runDue();
     await context.application.mailJobs.runDue();
     await waitForMail((mail) => mail.toAddress === booked.guestEmail && mail.subject === markedSubject(`Sua reserva ${booked.code} é em breve`));
+    await waitForMail((mail) => mail.toAddress === clearing.guestEmail && mail.subject === markedSubject(`Sua reserva ${clearing.code} é em breve`));
     await context.application.mailJobs.runDue();
     await settleMail();
     expect(await countOf((subject, to) => to === booked.guestEmail && subject.includes('é em breve'))).toBe(1);
+    expect(await countOf((subject, to) => to === clearing.guestEmail && subject.includes('é em breve'))).toBe(1);
     // A panel booking with an address now gets its receipt; the reminder is what must not go to these two.
     expect(await countOf((subject, to) => subject.includes('é em breve') && (to === notBooked.guestEmail || to === pending.guestEmail))).toBe(0);
   });
 
   test('the review request needs the link set by the company and goes once, one day after the check-out', async () => {
-    const stay = await createDirect({ checkIn: inDays(-3), checkOut: inDays(-1), kind: 'lodging' });
+    const stay = await createDirect({ checkIn: inDays(-3), checkOut: inDays(-1), kind: 'lodging', status: 'payment_confirming' });
     await context.application.mailJobs.runDue();
     await settleMail();
     expect(await countOf((subject, to) => to === stay.guestEmail && subject.startsWith(markedSubject('Como foi sua estadia')))).toBe(0);
@@ -160,11 +163,15 @@ describe('scheduled mails are idempotent', () => {
   test('the daily summary lists arrivals and departures once a day for owners and managers', async () => {
     const arrival = await createDirect({ checkIn: TODAY });
     const departure = await createDirect({ checkIn: inDays(-2), checkOut: TODAY, kind: 'lodging' });
+    const clearingArrival = await createDirect({ checkIn: TODAY, status: 'payment_confirming' });
+    const clearingDeparture = await createDirect({ checkIn: inDays(-2), checkOut: TODAY, kind: 'lodging', status: 'payment_confirming' });
     await context.application.mailJobs.runDue();
     await context.application.mailJobs.runDue();
     const summary = await waitForMail((mail) => mail.toAddress === OWNER && mail.subject.startsWith(markedSubject('Hoje no ')));
     expect(summary.html).toContain(arrival.code);
     expect(summary.html).toContain(departure.code);
+    expect(summary.html).toContain(clearingArrival.code);
+    expect(summary.html).toContain(clearingDeparture.code);
     await context.application.mailJobs.runDue();
     await settleMail();
     expect(await countOf((subject, to) => to === OWNER && subject.startsWith(markedSubject('Hoje no ')))).toBe(1);
@@ -213,7 +220,7 @@ describe('the panel list of captured e-mails', () => {
     expect(frame?.headers.get('content-security-policy')).not.toContain('script-src');
     expect(frame?.headers.get('x-frame-options')).toBe('SAMEORIGIN');
     expect(await frame?.text()).toContain('<table');
-    const forged = await context.application.router.handle(new Request(`http://localhost${previewUrl.replace(/sig=[0-9a-f]/, 'sig=0')}`), 'preview-ip');
+    const forged = await context.application.router.handle(new Request(`http://localhost${previewUrl.replace(/sig=([0-9a-f])/, (_match, first: string) => `sig=${first === '0' ? '1' : '0'}`)}`), 'preview-ip');
     expect(forged?.status).toBe(404);
     expect((await context.request({ method: 'GET', path: '/v1/email-outbox' })).status).toBe(401);
   });

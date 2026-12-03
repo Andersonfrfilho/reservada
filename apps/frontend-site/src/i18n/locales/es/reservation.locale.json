@@ -4,7 +4,11 @@
   },
   "packageSummary": {
     "estimate": "Estimación [[total]]{option}, el equipo confirma el valor",
-    "estimateWithDiscount": "Estimación [[total]]{option}, con {percent}% de descuento [[discounted]], el equipo confirma el valor"
+    "estimateWithDiscount": "Estimación{option}: de [[total]] por [[discounted]] ({label}), el equipo confirma el valor",
+    "priceFirm": "Valor{option}: [[discounted]]. Seña de [[deposit]] ahora; las fechas quedan reservadas hasta el plazo de pago.",
+    "priceFirmWithDiscountPerPerson": "Valor{option}: de [[total]] por [[discounted]] ({label}, sujeto a un uso por persona; se confirma en la siguiente pantalla, tras el envío). Seña de [[deposit]] ahora; las fechas quedan reservadas hasta el plazo de pago.",
+    "byOffer": "oferta {name}",
+    "byCoupon": "cupón {code}"
   },
   "common": {
     "close": "Cerrar",
@@ -25,6 +29,8 @@
   "preReservation": {
     "sent": "Prerreserva enviada. El equipo confirma la fecha y el valor, y tú sigues el estado en el Área del huésped; no se ha realizado ningún pago.",
     "sentFor": "Prerreserva de {title} enviada. El equipo confirma la fecha y el valor, y tú sigues el estado en el Área del huésped; no se ha realizado ningún pago.",
+    "held": "Fechas reservadas para ti hasta {deadline}. Seña de {deposit} (valor total: {total}). Cuando se pague la seña, la reserva queda garantizada; sin pago hasta el plazo, las fechas vuelven a quedar libres.",
+    "discountNotApplied": "El descuento no se aplicó a esta reserva.",
     "notSure": "Aún no lo sé",
     "choosePackage": "Elige un paquete",
     "groupLodging": "Alojamiento",
@@ -33,6 +39,8 @@
     "titleEvent": "Reservar la fecha del evento",
     "fallbackTitle": "Solicitud de reserva",
     "intro": "Es una solicitud de prerreserva: el equipo confirma la fecha y el valor, y el estado aparece en tu Área del huésped. Aquí no se realiza ningún pago.",
+    "introPrepaid": "Es una solicitud de prerreserva: con el valor definido, las fechas quedan reservadas para ti hasta el plazo de pago de la seña. El estado aparece en tu Área del huésped.",
+    "introUndecided": "El valor y la forma de reserva aparecen en cuanto elijas las fechas. El estado aparece en tu Área del huésped.",
     "package": "Paquete",
     "eventDate": "Fecha del evento",
     "option": "Opción",

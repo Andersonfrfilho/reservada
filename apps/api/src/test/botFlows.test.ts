@@ -684,7 +684,7 @@ describe('A5 texts edited in the template editor', () => {
     });
     expect(edited.status).toBe(201);
     const first = await openChat().text('oi');
-    expect(first[0]?.body).toBe('Fala, Maria! Bem-vinda ao Pousada Exemplo.');
+    expect(first[0]?.body).toBe('Fala, Maria! Bem-vinda ao Reservada.');
 
     const items = dataOf<{ key: string; isCustomized: boolean; current?: { id: string } }[]>((await asOwner('GET', '/v1/notification-template-definitions')).body);
     const welcome = items.find((item) => item.key === WELCOME_KEY);

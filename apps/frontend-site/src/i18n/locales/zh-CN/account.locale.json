@@ -68,6 +68,8 @@
     "label": "我的账户",
     "bookings": "预订",
     "profile": "个人资料",
+    "stories": "我的故事",
+    "storiesLoading": "加载中…",
     "yourData": "您的资料",
     "cpfLine": "CPF {cpf}"
   },
@@ -166,6 +168,7 @@
     "blockedLimit": "此预订的更改次数已用完，请联系我们的团队。",
     "blockedTooLateWithDate": "更改期限已过（截止至 {date}），请联系我们的团队。",
     "blockedTooLate": "更改期限已过，请联系我们的团队。",
-    "blockedNotAllowed": "此预订无法在此更改日期，请联系我们的团队。"
+    "blockedNotAllowed": "此预订无法在此更改日期，请联系我们的团队。",
+    "blockedPriceFixed": "此预订的价格已经确定，更改日期会影响价格。如需更改日期，请联系我们的团队。"
   }
 }

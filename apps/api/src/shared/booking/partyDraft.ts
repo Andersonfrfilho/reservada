@@ -69,6 +69,12 @@ export function babiesOf(party: PartyDraft): number {
   return party.ages.filter((_age, index) => isBabyAt({ party, index })).length;
 }
 
+// One age per child, as numbers; undefined while any child's age is not told (or not valid) yet.
+export function childrenAgesOf(party: PartyDraft): number[] | undefined {
+  const ages = party.ages.map((age) => (age.trim() === '' ? Number.NaN : Number(age)));
+  return ages.every((age) => Number.isInteger(age) && age >= 0 && age <= MAXIMUM_CHILD_AGE) ? ages : undefined;
+}
+
 export function cribsOf(party: PartyDraft): number {
   return party.cribs.filter((isNeeded, index) => isNeeded && isBabyAt({ party, index })).length;
 }

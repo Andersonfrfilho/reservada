@@ -154,12 +154,41 @@ SiteSettings = { socialLinks: { instagram?, facebook?, tiktok?, youtube?, whatsa
 `StaffUser = { id, name, email, role, status: 'active'|'inactive', lastLoginAt, createdAt }`. Erros: `EMAIL_ALREADY_USED`, `LAST_OWNER`.
 `GET /v1/audit?page=` → `AuditEntry[]` + `targetKind`, `targetId`.
 
+## Conexão de pagamento — Asaas (`company:manage`, só o dono)
+
+Nenhuma rota devolve a chave nem o token do webhook: só metadado (`isConfigured`, `provider`, `environment`, `hasWebhookToken`, `lastTestedAt`, `lastTestStatus`, `updatedAt`).
+
+- `GET /v1/payments/connection`: resumo da conexão da empresa (`{ isConfigured: false }` quando não há).
+- `PUT /v1/payments/connection`: `{ apiKey?, webhookToken? }`; o que ficar de fora continua guardado; chave nova zera o último teste. Primeira gravação concorrente vira uma linha só.
+- `POST /v1/payments/connection/test`: corpo opcional `{ apiKey }`.
+  - Com `apiKey`: prova a chave digitada **sem guardar** e sem mexer em `lastTested*`; o valor nunca volta na resposta, nem vai para auditoria ou log; fora do padrão `$aact_hmlg_`/`$aact_prod_` → 422 sem chamar o Asaas.
+  - Sem corpo: testa a chave guardada e grava `lastTested*` só se a chave guardada ainda é a testada.
+  - Resposta: o resumo da conexão mais `test: { status: valid|rejected|unreachable, environment, isCandidate }`.
+  - Limite de 10 por minuto por usuário: o 11º → 429 com `Retry-After`.
+- `POST /v1/payments/connection/webhook-token` (`company:manage`): o servidor gera o token do webhook (32 bytes aleatórios, base64url) e o devolve **uma única vez** (201, `cache-control: no-store`, resumo + `webhookToken`); guarda só a cópia cifrada, substitui o anterior na hora e audita (`payment_connection.webhook_token_generated`, sem o valor). 409 sem conexão; 5 por minuto por usuário. O painel não oferece mais digitar o token; `PUT` ainda aceita `webhookToken` por compatibilidade.
+- `DELETE /v1/payments/connection`: apaga a chave e o token guardados (409 se não havia conexão).
+
+`GET`/`PUT`/`POST .../test` ganham `webhookUrl` (só com conexão): o endereço que o dono cola no Asaas, `<PUBLIC_BASE_URL>/v1/webhooks/payments/asaas/<id-da-empresa>`. Passo a passo em `docs/pagamentos-asaas-webhook.md`.
+
+### Aviso de pagamento — `POST /v1/webhooks/payments/asaas/:companyId` (público; autenticado pelo token da empresa)
+
+- Cabeçalho `asaas-access-token` = token do webhook guardado da empresa; corpo = evento do Asaas (`{ id, event, dateCreated, payment: { id, value, billingType, externalReference, paymentLink } }`). A empresa vem do endereço, nunca do corpo.
+- 200 `{ data: { received: true, duplicate } }`: gravado uma vez por `id` do evento e enfileirado; a baixa roda no worker. 401 token ausente/errado (30/min por IP, depois 429). 400 corpo que não é um evento do Asaas. 404 empresa desconhecida, id malformado ou **sem token guardado** (a rota não existe para ela). 413 corpo acima do limite do módulo. 503 se o Asaas não puder ser consultado para identificar a cobrança (o Asaas reenvia).
+- O limite de tentativas erradas por IP é consultado **antes** de qualquer consulta (429 mesmo com o token certo; só o 401 o gasta). Em staging e produção `TRUSTED_PROXY_HEADER` precisa estar definido, senão todo cliente tem o IP do proxy.
+- Efeitos (worker; antes de confirmar a reserva o worker consulta o pagamento no Asaas da empresa e só segue se ele confirma, com o mesmo valor e a mesma referência): `PAYMENT_CONFIRMED`/`PAYMENT_RECEIVED` baixam a cobrança e confirmam a pré-reserva (auditoria `origin: asaas`); depois do prazo, reabrem se as datas seguem livres, senão só avisam a equipe; recusa de cartão marca a cobrança `failed` e mantém a pré-reserva; estorno e contestação mudam o status da cobrança e avisam a equipe.
+
+### Avisos de pagamento parados — `/v1/payments/webhook-events` (staff, `settings:manage`)
+
+- `GET ?scope=attention|all&limit=` (padrão `attention`, 50, máx. 100): `WebhookEventView[]` = `{ id, providerEventType, state, reason, isGivenUp, canReprocess, attempts, amountCents, receivedAt, processedAt }`. `state`: `queued|done|ignored|unmatched|amount_mismatch|failed|provider_not_confirming|provider_unreachable|settlement_pending`; `reason` em pt-BR simples (nunca o texto de erro guardado).
+- `POST /:eventId/reprocess`: `{ eventId, outcome: settled|not_settled, state, reason }`; 404 se o aviso não é da empresa do token. `POST /reprocess` com `{ eventIds?: uuid[1..50] }` (sem corpo: todos os pendentes até 50): `{ attempted, settled, results[] }` com `not_found` para id de outra empresa ou inexistente. 10 por minuto por usuário. Cada aviso reprocessado grava `payment_webhook_event.reprocessed` (ator, alvo, IP, hora, estado antes e depois).
+
 ## Público (site) — `/v1/public/:tenantSlug/...` (slug do cliente piloto: `<slug-do-cliente>`)
 
 | Método | Rota | Corpo | Resposta |
 |---|---|---|---|
 | GET | `/v1/public/:slug/site` | — | `{ name, socialLinks, metaPixelId, googleTagId, announcement: Announcement | null, packages: { lodging: PublicPackage[], event: PublicPackage[] } }` (`announcement` só vem dentro do período e ligado) |
-| POST | `/v1/public/:slug/reservation-requests` | `{ kind, packageId, guestName, guestPhone, guestEmail?, guestCpf, checkIn, checkOut, guests, notes, acceptsPrivacy: true }` (`guestEmail` opcional; `guestCpf` obrigatório sem sessão, CPF com dígitos verificadores) | 201 `{ code, status: 'pending' }`. Com sessão liga à conta dela; sem sessão cria a conta (telefone + CPF) ou entra na existente e devolve o cookie. Telefone já existente com outro CPF: 409 `INVALID_CREDENTIALS` genérico ("entre na Área do hóspede com telefone e CPF"); 429 `RATE_LIMITED` após o bloqueio |
+| POST | `/v1/public/:slug/reservation-requests` | `{ kind, packageId, guestName, guestPhone, guestEmail?, guestCpf, checkIn, checkOut, guests, notes, acceptsPrivacy: true }` (`guestEmail` opcional; `guestCpf` obrigatório sem sessão, CPF com dígitos verificadores) | 201 `{ code, status: 'pending' }`. Com sessão liga à conta dela; sem sessão cria a conta (telefone + CPF) ou entra na existente e devolve o cookie. Telefone já existente com outro CPF: 409 `INVALID_CREDENTIALS` genérico ("entre na Área do hóspede com telefone e CPF"); 429 `RATE_LIMITED` após o bloqueio. Cupom digitado: código inexistente, vencido ou **já usado por esse contato** respondem igual (400 `VALIDATION_ERROR`, "Cupom inválido ou fora da validade", campo `couponCode`); a mensagem específica "já foi usado por você" só existe no painel e no WhatsApp (2026-12-03) |
+| POST | `/v1/public/:slug/quotes` | `{ packageId, checkIn, checkOut, adults, childrenAges, hasPet?, priceOptionKey?, couponCode? }` — sem campos de contato (telefone/e-mail são ignorados: a cotação pública não sabe quem pergunta) | 200 `{ status: 'priced' | 'on_request', ... }`; `priced` traz diárias, total, sinal, saldo, `offer`, `coupon` e `willHold` (true só para hospedagem com preço e pré-reserva paga ligada, a mesma regra que o pedido usa para segurar as datas; ausente em `on_request`). Cupom recusado por qualquer motivo lê igual no canal `site` |
 | POST | `/v1/public/:slug/guests` | `{ name, phone, cpf }` | 201 (nova) ou 200 (mesmo telefone + CPF) `GuestMe` + cookie de sessão; 400 CPF inválido; 409 telefone com outro CPF |
 | POST | `/v1/public/:slug/guests/login` | `{ phone, cpf }` | `GuestMe` + cookie. Falha: 401 `INVALID_CREDENTIALS` "Telefone ou CPF não conferem" (igual para telefone inexistente, CPF errado e formato inválido). 5 falhas por telefone (existente ou não) bloqueiam 15 min: 429 `RATE_LIMITED`; também limite por IP e por IP + telefone |
 | POST | `/v1/public/:slug/guests/logout` | — | 204 |
@@ -169,7 +198,20 @@ SiteSettings = { socialLinks: { instagram?, facebook?, tiktok?, youtube?, whatsa
 ```
 PublicPackage = { id, name, priceCents: number | null, priceNote, includes, capacity }
 GuestMe = { id, name, email: string | null, phone, cpfMasked: string | null }  // cpfMasked: "***.***.**9-01"; o login só dá leitura das reservas do próprio hóspede (sem pagar/cancelar)
-GuestReservation = { code, kind, packageName, checkIn, checkOut, guests, status, statusLabel, createdAt }
+GuestReservation = { code, kind, packageName, checkIn, checkOut, guests, status, statusLabel, paymentMethod, holdExpiresAt, createdAt }  (paymentMethod e holdExpiresAt só em pré-reserva paga; null no caminho do pedido: o diagrama de andamento do site usa isso)
 statusLabel: pending → "Pré-reserva (aguardando confirmação)", confirmed → "Confirmada", refused → "Recusada", cancelled → "Cancelada"
 ```
 Aviso no site atual: `<script src="https://<api>/aviso.js" data-tenant="<slug-do-cliente>" async></script>`.
+
+## Cobrança da pré-reserva (spec 007, T3.2)
+
+Só existe para a empresa com conexão do Asaas **testada (`valid`)**, com o token do webhook guardado e `isPrepaidBookingEnabled`; sem isso nada muda (sem campo `payment`, sem job, sem cobrança).
+
+- `POST /v1/public/:slug/reservation-requests` (pré-reserva): a resposta ganha `payment` quando a empresa cobra. `payment = { state, charges[] }`:
+  `state` = `ready` (cobrança pronta para pagar) | `charge_pending` ("cobrança pendente": sendo gerada, com retry durável) | `charge_failed` | `paid` | `clearing` | `none`. `clearing` = cobrança aprovada com a reserva ainda em `payment_confirming` ("aprovado, aguardando compensação"); `paid` só depois da compensação (reserva confirmada). Vale também para `GET /v1/reservations/:id/payment`.
+  `charges[]` (só o que o hóspede precisa): `purpose` (`deposit`|`full`), `kind` (`pix`|`payment_link`|`boleto`), `status`, `amountCents`, `currency`, `dueAt`, `pix {copyPaste, qrCodeBase64}`, `paymentUrl` (link do cartão), `boleto {url, identificationField}`. Nunca id da cobrança, id do provedor, chave de idempotência, referência nem empresa.
+  O CPF digitado no formulário vai ao Asaas só nesta chamada (boleto exige; nunca é guardado, nem em job nem em log).
+- `GET /v1/public/:slug/guests/me/reservations/:code/payment` (sessão do hóspede): mesma forma. Reserva de outro hóspede ou de outra empresa: 404.
+- `GET /v1/reservations/:id/payment` (`reservations:manage`): `{ state, charges: ChargeDto[], creation: { attempts, maxAttempts, nextAttemptAt } | null, failureReason: string | null }` (`failureReason`: código estável do job falho, ex. `PAYMENT_CONFIG_INVALID`, `PAYMENT_CONNECTION_UNAVAILABLE`; só com `state = charge_failed`, nunca texto do provedor); reserva de outra empresa: 404.
+- Valor: sinal (`deposit`) ou total (`full`, quando o saldo é 0) = `depositCents` da pré-reserva; forma: Pix → Pix, `card` → link de cartão (à vista), `boleto` → boleto (vence em 3 dias; só quando a regra de mínimo de dias deixa a pré-reserva usar boleto).
+

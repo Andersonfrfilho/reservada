@@ -57,6 +57,8 @@ export const BOT_TEXTS_EN: BotTextTranslations = {
   invalid_email: 'That e-mail does not look right 🤔 Could you type it again, like this: *name@example.com*? Or tap *Skip*.',
   reservation_ask_notes: 'Would you like to tell us anything else? A pet, a birthday, a special need… If not, tap *No notes*.',
   reservation_confirmed: 'All done! 🎉 Your reservation request has been noted. The code is in the message below 👇\n\nOur team will check availability and reply to you here. The date is only guaranteed after our confirmation.',
+  reservation_hold_confirmed: 'Done! 🎉 Your pre-reservation is registered and *the dates are held for you until {{holdDeadline}}*.\n\nDeposit: *{{depositAmount}}* (total: {{totalAmount}}). The code is in the message below 👇\n\nThe reservation is guaranteed once the deposit payment is confirmed. Without payment by the deadline, the dates become available again.',
+  reservation_hold_expired: 'The deadline for your pre-reservation *{{reservationCode}}* has passed and the dates are available again 🕒\n\nIf you still want them, you can book again here: {{bookingUrl}} — or just reply to this message and we will help.',
   summary_window_note: 'ℹ️ The package runs from {{windowFrom}} to {{windowTo}}; the team will confirm the extra night with you.',
   summary_buttons_question: 'Is everything right? Tap *Confirm* to send or *Fix* to change something.',
   summary_fix_question: 'Sure! What would you like to fix?',

@@ -40,3 +40,4 @@
 .showcase .pay-methods { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
 .showcase .pay-methods li { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface, #fff); color: var(--ink); font-weight: 600; }
 .showcase .pay-methods .icon, .showcase .pay-methods svg { width: 18px; height: 18px; color: var(--teal-deep); }
+.showcase .status-chip.is-confirming { background: var(--teal-tint); color: var(--teal-deep); }

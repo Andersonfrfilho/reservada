@@ -1,10 +1,13 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { Database } from '@/infra/database/connection';
+import { ValidationError } from '@/shared/errors/AppError';
+import { findCalendarOrUndefined, type HolidayCalendarProvider } from '@/modules/holidays/holidayCalendar.provider';
 import type { PackageCategory, PackagesService, PackageView } from '@/modules/catalog/packages.service';
 import type { ReservationsService } from '@/modules/reservations/reservations.service';
 import { loadStayCalendar } from '@/modules/stayRules/stayCalendar.repository';
 import { stayTargetOf } from '@/modules/stayRules/stayTarget';
-import { estimatePrice, lowestPriceCents, matchProfile, type PartyComposition } from '@/shared/booking/packageBookingRules';
+import { lowestPriceCents, matchProfile, type PartyComposition } from '@/shared/booking/packageBookingRules';
+import { priceStay } from '@/shared/booking/stayPricing';
 import { resolveStayPeriod, resolveStayRules } from '@/shared/booking/stayRules';
 import type { StayCalendar } from '@/shared/booking/stayRules.types';
 
@@ -25,6 +28,8 @@ export type PackageOfferServiceDependencies = {
   readonly reservationsService: ReservationsService;
   readonly conversationsService: ConversationsService;
   readonly siteUrl: string;
+  // Absent, no night is a holiday.
+  readonly holidayCalendars?: Pick<HolidayCalendarProvider, 'calendarForRange'> | undefined;
 };
 
 function requestOf(context: Context): OfferRequest {
@@ -39,17 +44,28 @@ function guestsOf(context: Context, request: OfferRequest): number | undefined {
   return readNumber(context, 'guests');
 }
 
-function estimateOf(params: { readonly item: PackageView; readonly request: OfferRequest; readonly party: PartyComposition | undefined; readonly calendar: StayCalendar }): number | undefined {
+async function estimateOf(params: {
+  readonly item: PackageView; readonly request: OfferRequest; readonly party: PartyComposition | undefined; readonly calendar: StayCalendar;
+  readonly holidayCalendars: PackageOfferServiceDependencies['holidayCalendars']; readonly tenantId: string;
+}): Promise<number | undefined> {
   const { item, request } = params;
   if (!request.checkIn) return undefined;
   const target = stayTargetOf(item);
   const resolution = resolveStayRules({ target, date: request.checkIn, calendar: params.calendar });
   const period = resolveStayPeriod({ target, calendar: params.calendar, checkIn: request.checkIn, checkOut: request.checkOut ?? null, resolution });
   const optionKey = params.party ? matchProfile({ pricing: resolution.pricing, party: params.party })?.key ?? null : null;
-  return estimatePrice({
-    pricing: resolution.pricing, kind: item.category, checkIn: period.checkIn, checkOut: period.checkOut, optionKey,
-    baseNights: item.details.booking.nights, ...(params.party ? { party: params.party } : {}),
-  })?.totalCents;
+  const holidays = await findCalendarOrUndefined({ provider: params.holidayCalendars, tenantId: params.tenantId, from: period.checkIn, to: period.checkOut ?? period.checkIn });
+  try {
+    return priceStay({
+      pricing: resolution.pricing, isSeasonal: resolution.pricing !== item.details.pricing, holidayRule: resolution.pricing.holiday ?? item.details.pricing.holiday,
+      kind: item.category, checkIn: period.checkIn, checkOut: period.checkOut, optionKey, baseNights: item.details.booking.nights, calendar: holidays,
+      ...(params.party ? { party: params.party } : {}),
+    })?.subtotalCents;
+  } catch (error) {
+    // A stay the pricing refuses (past its cap) only loses its own estimate; the other packages keep theirs.
+    if (error instanceof ValidationError) return undefined;
+    throw error;
+  }
 }
 
 // "Ainda não sei": the packages that take the group on the dates the robot collected, for the team to send in one tap.
@@ -71,9 +87,11 @@ export class PackageOfferService {
     const free = await Promise.all(items.map((item, index) => (request.checkIn && fitsRules[index]
       ? isPackageFree({ reservationsService, tenantId: params.tenantId, item, checkIn: request.checkIn, checkOut: request.checkOut, calendar })
       : Promise.resolve(fitsRules[index] === true))));
+    const estimates = await Promise.all(items.map((item, index) => (free[index]
+      ? estimateOf({ item, request, party, calendar, holidayCalendars: this.dependencies.holidayCalendars, tenantId: params.tenantId }) : Promise.resolve(undefined))));
     const candidates = items.map((item, index): OfferCandidate => ({
       id: item.id, name: item.name, url: new URL(`detalhe?id=${encodeURIComponent(item.id)}`, this.dependencies.siteUrl).toString(),
-      estimateCents: free[index] ? estimateOf({ item, request, party, calendar }) : undefined,
+      estimateCents: estimates[index],
       fromCents: lowestPriceCents({ pricing: item.details.pricing, basePriceCents: item.priceCents }),
       fits: free[index] === true,
     }));

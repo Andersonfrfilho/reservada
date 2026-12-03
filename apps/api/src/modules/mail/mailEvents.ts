@@ -89,6 +89,10 @@ async function notifyStatus(params: RegisterParams & { readonly tenantId: string
     await params.mail.sendGuestReservationMail({ tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CONFIRMED, dedupeSuffix: 'confirmed', buttons: 'location' });
     return;
   }
+  if (row.status === 'payment_confirming') {
+    await params.mail.sendGuestReservationMail({ tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_PAYMENT_CONFIRMING, dedupeSuffix: 'payment-confirming', buttons: 'account' });
+    return;
+  }
   if (row.status === 'cancelled' || row.status === 'refused') {
     await params.mail.sendGuestReservationMail({
       tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_RESERVATION_CANCELLED, dedupeSuffix: row.status, buttons: 'account',

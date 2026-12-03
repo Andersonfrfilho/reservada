@@ -8,14 +8,12 @@ export class GuestCredentialsError extends DomainError {
   }
 }
 
-const IDENTITY_CONFLICT_MESSAGE = 'Este telefone já tem cadastro. Entre na Área do hóspede com telefone e CPF.';
+// One neutral text for phone, CPF and e-mail collisions, so the reply does not tell them apart; no field path, so the site shows it above the form.
+const IDENTITY_CONFLICT_MESSAGE = 'Não foi possível concluir com estes dados. Se você já tem cadastro, entre na Área do hóspede com telefone e CPF; se não, confira o telefone e use outro e-mail.';
 
 export class GuestIdentityConflictError extends DomainError {
   constructor() {
-    super({
-      code: ERROR_CODES.INVALID_CREDENTIALS, status: 409, details: [{ path: 'guestPhone', message: IDENTITY_CONFLICT_MESSAGE }],
-      message: IDENTITY_CONFLICT_MESSAGE,
-    });
+    super({ code: ERROR_CODES.GUEST_IDENTITY_CONFLICT, status: 409, message: IDENTITY_CONFLICT_MESSAGE });
   }
 }
 

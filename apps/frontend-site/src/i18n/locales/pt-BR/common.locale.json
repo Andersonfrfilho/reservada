@@ -23,6 +23,7 @@
     "NETWORK_ERROR": "Sem conexão com o servidor. Verifique sua internet.",
     "tooManyAttempts": "Muitas tentativas. Aguarde um pouco e tente de novo.",
     "INVALID_CREDENTIALS": "E-mail, telefone ou senha não conferem",
+    "GUEST_IDENTITY_CONFLICT": "Não foi possível concluir com estes dados. Se você já tem cadastro, entre na Área do hóspede com telefone e CPF; se não, confira o telefone e use outro e-mail.",
     "GUEST_PASSWORD_SETUP_REQUIRED": "Crie sua senha para continuar. Vamos confirmar seu CPF uma única vez.",
     "GUEST_EMAIL_ALREADY_USED": "Este e-mail já tem cadastro. Entre com a sua senha ou use \"Esqueci minha senha\".",
     "INVALID_OR_EXPIRED_LINK": "Este link não vale mais. Peça um novo.",

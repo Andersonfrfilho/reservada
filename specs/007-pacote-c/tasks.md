@@ -66,8 +66,18 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
 ## Fase 3 — Cobranças da reserva (M3)
 > 🤖 Modelo: `sonnet`
 
-- [ ] T3.1 `reservation_charges` + `reservation_refunds` + credencial Asaas por empresa (`secret-envelope`) + tela
-  de conexão com teste de credencial. Aceite: credencial nunca volta na API; teste de BOLA.
+- [x] T3.1 Credencial Asaas por empresa (`secret-envelope`) + tela de conexão com teste de credencial. **Sem
+  `reservation_charges`/`reservation_refunds`**: o `payment-module` 0.4.1 já é dono de `payment.charges`,
+  `payment.charge_refunds` e `payment.payment_webhook_events`; o produto liga pela `reference = reservation:<id>` e
+  `tenantKey = <tenantId>` (decisão e motivo em `plan.md` D2, `code-standart.md` §2b). Tabela do produto:
+  `company_payment_connections` (0053). Aceite: credencial nunca volta na API; BOLA; desligado por padrão. Teste:
+  `apps/api/src/test/paymentConnection.test.ts`.
+  Pendências de SDK (não fazer à mão no produto): (a) S3 `asaas-payment-provider`: `verifyCredentials()` (leitura sem
+  efeito, ex. `GET /myAccount`); hoje o produto usa o `GET /payments/:id/refunds` do `refundCharge` com um id inexistente
+  (401/403 recusada, 404 aceita); (b) S5 `payments-ui`: `ProviderConnectionForm` não tem campo de seleção nem mostra
+  "testada em"/ambiente (a tela do produto desenha esses chips em volta) e o botão "Testar" só chama `onTest` com o que
+  foi digitado (o produto salva antes de testar); (c) S4 `payment-module`: nenhum contrato para a credencial por empresa
+  (o host decifra no `resolveProvider`), então a tabela de conexão fica no produto até um pacote de "conexão do provedor".
 - [ ] T3.2 Gerar cobrança (sinal ou total) ao criar a pré-reserva, por forma escolhida; boleto só acima do mínimo.
   Aceite: retry não cria 2ª cobrança (idempotência); cartão recusado mantém a pré-reserva.
 - [ ] T3.3 Webhook Asaas → fila → baixa: aprova cobrança, confirma reserva, cancela `expire_hold`, avisa. Pagamento

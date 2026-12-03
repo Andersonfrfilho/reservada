@@ -417,3 +417,28 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
 
   Os 2 pares do dialogo de mesa (768 e 1366: gatilho do acompanhante x "Continuar", folga 0) sao artefato da medida: com o corpo rolado ao topo os dois ficam abaixo da area visivel do corpo mas dentro da janela; a geometria real (rolado) os separa em 290 px. Larguras acima de 640 px nao mudaram (sem rolagem lateral antes nem depois).
 - Ambiente: API do worktree na 4220 contra `reservada_pacote_c_review` (sem migration, banco `reservada` nao tocado), encerrada no fim.
+
+## T3.1: conexão do Asaas por empresa (2026-12-03)
+
+- **Decisão**: não criar `reservation_charges`/`reservation_refunds`. O `payment-module` 0.4.1 (migration `0002_payment_charges`, `0003`) já traz
+  `payment.charges`, `payment.charge_refunds` e `payment.payment_webhook_events` com idempotência por `tenant_key`, balcão, caução e estorno em duas mãos.
+  O produto só liga por `reference = reservation:<id>`. Detalhe em `plan.md` D2. Pacotes: `payment-module` 0.4.1, `payment-contracts` 0.6.0,
+  `asaas-payment-provider` 0.2.1 (api) e `payments-ui` 0.1.0 (painel), versões exatas.
+- **Migration**: `runPaymentMigrations` no `migrate.ts` (schema `payment`, diário `payment_migrations`) e `0053_company_payment_connections` (aditiva, rollback no topo).
+  `resetDatabase` dos testes também derruba o schema `payment`.
+- **Credencial**: `company_payment_connections` (uma linha por empresa; chave e token do webhook em envelope AES-256-GCM com AAD por empresa e campo; ambiente
+  derivado do prefixo `$aact_hmlg_`/`$aact_prod_`). Rotas `GET/PUT/DELETE /v1/payments/connection` e `POST /v1/payments/connection/test`, só `company:manage` (dono).
+  A API devolve `isConfigured`, `provider`, `environment`, `hasWebhookToken`, `lastTestedAt`, `lastTestStatus`, `updatedAt`. Auditoria sem segredo.
+- **Desligado por padrão**: sem linha nada muda; a T3.2 vai exigir conexão testada + `isPrepaidBookingEnabled`.
+- **Testes** (`paymentConnection.test.ts`, 10 testes, servidor Asaas falso local; nenhuma chamada ao Asaas real): desligado por padrão e tabelas do SDK migradas;
+  chave e token nunca voltam, não ficam em claro no banco, nem em log, nem na auditoria; envelope preso à empresa e ao campo; chave fora do padrão, primeira chave
+  ausente e token curto recusados sem ecoar a chave; teste de credencial só faz GET e usa a chave guardada; recusada x inacessível; trocar só o token mantém chave e
+  último teste, nova chave zera o teste e pode mudar o ambiente; gerente e recepção 403, sem token 401; BOLA (outra empresa não lê, testa, remove nem atualiza,
+  e zero chamadas ao Asaas); desconectar apaga os segredos.
+- **Tela** (`PaymentConnectionSection`, aba Pagamento da Empresa, só dono, `ProviderConnectionForm` do SDK): medida por Playwright com a conexão salva (1366, 1150, 768, 375):
+  overflow horizontal 0, pares de elementos interativos sem sobreposição (folga 4 px), nenhum texto quebrado em campo; alvos de toque em 375 todos >= 44 px; em 768 os campos
+  e botões do SDK têm 42 px e "Desconectar" 36 px (regra de 44 px é do celular; fica para o revisor de telas decidir). Screenshot único do estado conectado conferido. A revisão
+  por agente separado (feature-review §10.2) ainda não foi feita.
+- **Gates**: `bun run typecheck` (3 workspaces) 0 erros; API `paymentConnection.test.ts` 10/10, `company.test.ts` 20/20, `bookingRulesRoutes.test.ts` 5/5; painel 20/20; site 192/192.
+- Ambiente: migrations só em `reservada_test_pacote_c`; API temporária na 4311 e Vite na 5311 contra esse banco, encerrados no fim (conexão de teste apagada).
+

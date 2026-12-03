@@ -220,7 +220,7 @@ describe('the panel list of captured e-mails', () => {
     expect(frame?.headers.get('content-security-policy')).not.toContain('script-src');
     expect(frame?.headers.get('x-frame-options')).toBe('SAMEORIGIN');
     expect(await frame?.text()).toContain('<table');
-    const forged = await context.application.router.handle(new Request(`http://localhost${previewUrl.replace(/sig=[0-9a-f]/, 'sig=0')}`), 'preview-ip');
+    const forged = await context.application.router.handle(new Request(`http://localhost${previewUrl.replace(/sig=([0-9a-f])/, (_match, first: string) => `sig=${first === '0' ? '1' : '0'}`)}`), 'preview-ip');
     expect(forged?.status).toBe(404);
     expect((await context.request({ method: 'GET', path: '/v1/email-outbox' })).status).toBe(401);
   });

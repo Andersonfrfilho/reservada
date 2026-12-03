@@ -13,6 +13,8 @@ export const MAIL_TEMPLATE_KEY = {
   GUEST_PAYMENT_REFUNDED: 'mail.guest.payment-refunded',
   GUEST_REMINDER: 'mail.guest.reminder',
   GUEST_REVIEW_REQUEST: 'mail.guest.review-request',
+  GUEST_COMMUNITY_POST_APPROVED: 'mail.guest.community-post-approved',
+  GUEST_COMMUNITY_POST_REJECTED: 'mail.guest.community-post-rejected',
   GUEST_CAMPAIGN_COUPON: 'mail.guest.campaign-coupon',
   STAFF_NEW_PREBOOKING: 'mail.staff.new-prebooking',
   STAFF_GUEST_RESCHEDULED: 'mail.staff.guest-rescheduled',

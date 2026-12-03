@@ -15,9 +15,9 @@ import { runMigrations } from './migrate';
 const logger = createLogger('database.seed');
 const OWNER_NAME = 'Proprietário';
 
-export const EXAMPLE_TENANT_PACK_DIRECTORY = join(import.meta.dir, 'tenant-packs', 'pousada-exemplo');
+export const EXAMPLE_TENANT_PACK_DIRECTORY = join(import.meta.dir, 'tenant-packs', 'reservada');
 
-// Development and test data: the example company ("Pousada Exemplo"), loaded like any other company pack.
+// Development and test data: the example company ("Reservada"), loaded like any other company pack.
 export async function seedExampleTenant(params: { readonly database: Database; readonly environment: Environment }): Promise<ImportTenantPackResult> {
   const { SEED_OWNER_EMAIL: email, SEED_OWNER_PASSWORD: password } = params.environment;
   if (!email || !password) throw new Error('SEED_OWNER_EMAIL and SEED_OWNER_PASSWORD are required to seed a new tenant');

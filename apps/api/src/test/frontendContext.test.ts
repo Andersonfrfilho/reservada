@@ -8,6 +8,7 @@ const handler = createFrontendContextHandler({
   loadThemeStyles: async () => undefined,
   loadLegalDocument: async (path, locale) => (path === 'termos' ? { title: `Termos ${locale}`, description: '', bodyHtml: '' } : undefined),
   loadTenantFavicon: async () => ({ mime: 'image/png', bytes: Buffer.from([1, 2, 3]) }),
+  loadSitePost: async (reference) => (reference === 'abc123-do-mundo' ? ({ title: 'Do mundo' } as never) : undefined),
 });
 const get = (path: string): Promise<Response | undefined> => handler(new Request(`http://api.internal${path}`));
 
@@ -27,6 +28,11 @@ describe('frontend context (site and panel services ask the api for the first by
     const favicon = await get(FRONTEND_CONTEXT_PATH.FAVICON);
     expect(favicon?.headers.get('content-type')).toBe('image/png');
     expect(new Uint8Array(await favicon!.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+  });
+
+  it('answers the published post of a news page, so a shared link previews the post', async () => {
+    expect(await (await get(`${FRONTEND_CONTEXT_PATH.POST}?reference=abc123-do-mundo`))?.json()).toEqual({ data: { title: 'Do mundo' } });
+    expect((await get(`${FRONTEND_CONTEXT_PATH.POST}?reference=rascunho`))?.status).toBe(204);
   });
 
   it('leaves every other path and method to the router', async () => {

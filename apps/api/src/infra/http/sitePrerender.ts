@@ -72,7 +72,8 @@ function bodyOf(params: RenderParams): string {
     case 'products': return `<p>${escapeHtml(page.description)}</p>${offerList(params)}`;
     case 'detail': return detailBody(params);
     case 'about': return paragraphs(`${bootstrap.site.about.summary}\n\n${bootstrap.site.about.body}`);
-    case 'news': return `<p>${escapeHtml(page.description)}</p>`;
+    case 'news':
+    case 'article': return `<p>${escapeHtml(page.description)}</p>`;
     case 'other': return '';
   }
 }

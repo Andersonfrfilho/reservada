@@ -304,8 +304,8 @@ describe('add-on groups and the company pack', () => {
     expect((await context.request({ method: 'DELETE', path: '/v1/addon-groups/nao-existe', token: ownerToken })).status).toBe(404);
   });
 
-  test('the Pousada Exemplo pack carries three groups and four add-ons', async () => {
-    const directory = new URL('../infra/database/tenant-packs/pousada-exemplo', import.meta.url).pathname;
+  test('the Reservada pack carries three groups and four add-ons', async () => {
+    const directory = new URL('../infra/database/tenant-packs/reservada', import.meta.url).pathname;
     const pack = await readTenantPack({ directory, publicBaseUrl: 'http://localhost' });
     expect(pack.addons.groups.map((group) => group.name)).toEqual(['Comemorações', 'Experiências', 'Gastronomia']);
     expect(pack.addons.addons.map((addon) => [addon.group, addon.name, addon.priceCents])).toEqual([

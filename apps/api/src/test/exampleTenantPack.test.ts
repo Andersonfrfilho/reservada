@@ -22,7 +22,7 @@ afterAll(async () => {
   await context.stop();
 });
 
-describe('T3.2 example pack (Pousada Exemplo)', () => {
+describe('T3.2 example pack (Reservada)', () => {
   test('is a valid tenant-pack/v1 with the content the product shows off', async () => {
     const pack = await readTenantPack({ directory: EXAMPLE_TENANT_PACK_DIRECTORY, publicBaseUrl: environment.PUBLIC_BASE_URL });
     expect(pack.tenant.slug).toBe(environment.DEFAULT_TENANT_SLUG);
@@ -40,7 +40,7 @@ describe('T3.2 example pack (Pousada Exemplo)', () => {
   test('the seeded company comes from the pack: public site has its identity, brand and photos', async () => {
     const response = await context.request({ method: 'GET', path: `/v1/public/${environment.DEFAULT_TENANT_SLUG}/site` });
     const site = dataOf<{ name: string; photos: { hero: string[]; gallery: string[] }; brand: { logoUrl: string | null } }>(response.body);
-    expect(site.name).toBe('Pousada Exemplo');
+    expect(site.name).toBe('Reservada');
     expect(site).toMatchObject({
       restaurant: { openToVisitors: true }, stay: { checkIn: '14h', checkOut: '11h' }, eventSpace: { hours: expect.stringContaining('Reuniões') },
     });

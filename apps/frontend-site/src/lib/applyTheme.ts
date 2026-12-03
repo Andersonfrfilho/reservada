@@ -5,7 +5,6 @@ import { readStorage, removeStorage, writeStorage } from './safeStorage';
 export { isDarkPalette };
 export type { PresetColors, RuntimeTheme };
 
-const FONTS_LINK_ID = 'tenant-theme-fonts';
 export const PRESET_STYLES_STORAGE_KEY = 'reservada-theme-preset-styles';
 export const COLOR_MODE_STORAGE_KEY = 'reservada-color-mode';
 const COLOR_MODE_ATTRIBUTE = 'colorMode';
@@ -56,15 +55,6 @@ export function subscribeToScheme(listener: () => void): () => void {
   return () => { schemeListeners.delete(listener); };
 }
 
-function upsertInHead<TElement extends HTMLElement>(params: { readonly id: string; readonly create: () => TElement }): TElement {
-  const existing = document.getElementById(params.id) as TElement | null;
-  if (existing) return existing;
-  const created = params.create();
-  created.id = params.id;
-  document.head.append(created);
-  return created;
-}
-
 // A constructed stylesheet is not an inline <style>, so the page's `style-src` (no 'unsafe-inline') lets it through.
 const themeSheet = new CSSStyleSheet();
 
@@ -99,9 +89,4 @@ export function applyTheme(theme: RuntimeTheme | undefined): void {
   hasNightPalette = Boolean(theme?.dark);
   publishScheme();
   applyThemeSheet(css);
-  const stylesheetUrl = theme?.fonts?.stylesheetUrl ?? null;
-  const link = document.getElementById(FONTS_LINK_ID) as HTMLLinkElement | null;
-  if (!stylesheetUrl) { link?.remove(); return; }
-  const target = upsertInHead({ id: FONTS_LINK_ID, create: () => Object.assign(document.createElement('link'), { rel: 'stylesheet' }) });
-  if (target.href !== stylesheetUrl) target.href = stylesheetUrl;
 }

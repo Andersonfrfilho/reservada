@@ -9,7 +9,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -60,7 +60,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -111,7 +111,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -172,7 +172,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -218,7 +218,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -397,7 +397,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -443,7 +443,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -484,7 +484,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "reservationCode",
@@ -560,7 +560,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "visitCode",
@@ -606,7 +606,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "reservationCode",
@@ -652,7 +652,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "dayLabel",
@@ -693,7 +693,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "accessKind",
@@ -724,7 +724,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "reservationCode",
@@ -745,7 +745,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "requestedAtText",
@@ -776,7 +776,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "name",
@@ -802,7 +802,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -828,7 +828,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -854,7 +854,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -895,7 +895,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -921,7 +921,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -947,7 +947,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -968,7 +968,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -989,7 +989,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "guestFirstName",
@@ -1010,7 +1010,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "name",
@@ -1036,7 +1036,7 @@
    {
     "name": "tenantName",
     "description": "Nome do estabelecimento",
-    "example": "Pousada Exemplo"
+    "example": "Reservada"
    },
    {
     "name": "name",
@@ -1047,6 +1047,73 @@
     "name": "newEmailMasked",
     "description": "E-mail novo, parcialmente oculto",
     "example": "a***@e***.com"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.guest.community-post-approved",
+  "file": "community-post-approved.html",
+  "label": "E-mail: post do hóspede aprovado",
+  "description": "Enviado ao hóspede quando a equipe aprova o post (ou a edição) dele no blog.",
+  "subject": "Seu post foi publicado",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Reservada"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "postTitle",
+    "description": "Título do post do hóspede",
+    "example": "Um fim de semana no chalé"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
+  "key": "mail.guest.community-post-rejected",
+  "file": "community-post-rejected.html",
+  "label": "E-mail: post do hóspede recusado ou retirado",
+  "description": "Enviado ao hóspede quando a equipe recusa ou retira do ar o post (ou a edição) dele, com o recado da equipe.",
+  "subject": "Uma atualização sobre o seu post",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Reservada"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "postTitle",
+    "description": "Título do post do hóspede",
+    "example": "Um fim de semana no chalé"
+   },
+   {
+    "name": "decisionTitle",
+    "description": "Título do aviso (recusado, edição recusada ou retirado do ar)",
+    "example": "Seu post não foi publicado"
+   },
+   {
+    "name": "decisionText",
+    "description": "Frase que explica a decisão da equipe",
+    "example": "A equipe analisou a sua história e não pôde publicá-la desta vez."
+   },
+   {
+    "name": "reviewNote",
+    "description": "Recado da equipe ao hóspede, escrito na recusa",
+    "example": "Pedimos que retire o nome de outros hóspedes do texto."
    }
   ],
   "calendar": false,

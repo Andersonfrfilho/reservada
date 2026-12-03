@@ -11,7 +11,7 @@ export type RuntimeTheme = {
   // The night palette: complete (the five main colors), applied only while <html data-color-mode="dark">.
   readonly dark?: PresetColors | null;
   readonly isLogoFollowingTheme?: boolean;
-  readonly fonts: { readonly headingFamily: string; readonly bodyFamily: string; readonly stylesheetUrl: string | null } | null;
+  readonly fonts: { readonly headingFamily: string; readonly bodyFamily: string } | null;
 };
 
 export type PresetColors = Required<Pick<RuntimeTheme, 'primaryColor' | 'accentColor' | 'backgroundColor' | 'surfaceColor' | 'inkColor'>> & Pick<RuntimeTheme, 'lineColor' | 'onPrimaryColor'>;

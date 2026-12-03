@@ -10,7 +10,7 @@ import { InboundWorker } from '@/modules/whatsapp/postgresInboundQueue';
 import { buildValidCpf } from './cpfFixture';
 import { createTestContext, dataOf, guestSignUpBody, signUpGuest, type TestContext, HOOK_TIMEOUT_MILLISECONDS } from './testApplication';
 
-const SLUG = 'pousada-exemplo';
+const SLUG = 'reservada';
 const CLAIM_PATH = `/v1/public/${SLUG}/guests/me/reservations/claim`;
 let context: TestContext;
 let tenantId = '';

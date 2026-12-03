@@ -3,6 +3,7 @@ import { buildTagLabels, normalizeTags, type Post, type PostSummary } from '@ada
 
 import { classifyTenantMedia } from '@/modules/media/tenantMedia.store';
 
+import { resolveBodyImages } from './tenantPack.newsImages';
 import { NEWS_STATUS, type NewsFile } from './tenantPack.schema';
 import { inSequence, tally, type SyncContext } from './tenantPack.types';
 
@@ -16,14 +17,13 @@ async function findPostBySlug(params: { readonly context: SyncContext; readonly 
   return page.data.find((item) => item.slug === params.slug);
 }
 
-// The cover is set once: re-uploading would pile up identical images, so an existing cover is left alone.
-async function uploadCover(params: { readonly context: SyncContext; readonly tenantId: string; readonly entry: NewsEntry }): Promise<string | undefined> {
-  const { context, entry, tenantId } = params;
-  const bytes = entry.coverFile ? context.pack.images.get(entry.coverFile) : undefined;
-  const { uploadCoverImage } = context.services.content.useCases;
-  if (!bytes || !uploadCoverImage) return undefined;
+async function uploadPackImage(params: { readonly context: SyncContext; readonly tenantId: string; readonly path: string | undefined; readonly kind: 'cover' | 'body' }): Promise<string | undefined> {
+  const bytes = params.path ? params.context.pack.images.get(params.path) : undefined;
+  const { uploadCoverImage, uploadImage } = params.context.services.content.useCases;
+  const useCase = params.kind === 'cover' ? uploadCoverImage : uploadImage;
+  if (!bytes || !useCase) return undefined;
   const { mime } = classifyTenantMedia({ bytes, allowVector: false });
-  return (await uploadCoverImage.execute({ companyId: tenantId, bytes, mimeType: mime })).url;
+  return (await useCase.execute({ companyId: params.tenantId, bytes, mimeType: mime })).url;
 }
 
 function isSameInstant(left: string | null | undefined, right: string | undefined): boolean {
@@ -65,13 +65,16 @@ async function syncPost(params: { readonly context: SyncContext; readonly tenant
   const { createPost, getPost, updatePost } = context.services.content.useCases;
   const summary = await findPostBySlug({ context, tenantId, slug: entry.slug });
   const existing = summary ? await getPost.execute({ companyId: tenantId, id: summary.id }) : undefined;
-  if (existing && isUpToDate({ existing, entry })) {
+  const upload = (params: { readonly path: string | undefined; readonly kind: 'cover' | 'body' }) => uploadPackImage({ context, tenantId, ...params });
+  const body = await resolveBodyImages({ body: entry.body, existingBody: existing?.body, upload: (path) => upload({ path, kind: 'body' }) });
+  if (existing && isUpToDate({ existing, entry: { ...entry, body } })) {
     tally(context, 'newsPost', 'unchanged');
     return;
   }
-  const coverImageUrl = existing?.coverImageUrl ?? await uploadCover({ context, tenantId, entry });
+  // The cover is set once: re-uploading would pile up identical images, so an existing cover is left alone.
+  const coverImageUrl = existing?.coverImageUrl ?? await upload({ path: entry.coverFile, kind: 'cover' });
   const fields = {
-    title: entry.title, excerpt: entry.excerpt, body: entry.body, tags: entry.tags, authorName: entry.authorName ?? null,
+    title: entry.title, excerpt: entry.excerpt, body, tags: entry.tags, authorName: entry.authorName ?? null,
     coverImageUrl: coverImageUrl ?? null, coverImageAlt: entry.coverAlt ?? null,
   };
   const post = existing

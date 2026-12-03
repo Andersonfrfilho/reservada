@@ -18,3 +18,4 @@
 .grouped-nav-item[aria-current='page'] { background: var(--grouped-nav-current-bg, #fff); color: var(--grouped-nav-current-ink, #111); font-weight: 700; opacity: 1; }
 .grouped-nav-empty { margin: 0; padding: 14px; opacity: 0.75; }
 @media (prefers-reduced-motion: reduce) { .grouped-nav-chevron { transition: none; } }
+.grouped-nav-badge { margin-left: auto; min-width: 22px; padding: 2px 7px; border-radius: 999px; background: var(--red, #c0392b); color: #fff; font-size: 0.75rem; font-weight: 700; line-height: 1.3; text-align: center; }

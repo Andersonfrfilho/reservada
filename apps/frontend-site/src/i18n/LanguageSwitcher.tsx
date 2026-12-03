@@ -9,7 +9,6 @@ import { Icon } from '../showcase/components/Icon';
 import '../styles/language-switcher.css';
 import { CURRENT_LOCALE } from './currentLocale';
 import { LanguageFlag } from './LanguageFlag';
-import { useCjkLabelFont } from './useCjkLabelFont';
 import { switchLocale } from './localeChoice';
 import { t } from './messages';
 
@@ -26,7 +25,6 @@ export function LanguageSwitcher({ id, className }: LanguageSwitcherProps): Reac
   const currentIndex = SITE_LOCALES.indexOf(CURRENT_LOCALE);
   const [activeIndex, setActiveIndex] = useState(currentIndex);
   const listId = `${id}-list`;
-  useCjkLabelFont();
 
   useEffect(() => {
     if (popover.isOpen) listRef.current?.focus();

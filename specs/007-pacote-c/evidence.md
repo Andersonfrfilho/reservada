@@ -268,3 +268,13 @@ e `.cv-workspace-toggle` desabilitado (3,08:1, indistinguível). Corrigir no SDK
 - Efeito: pedido de orçamento com snapshot passa a ser "congelado" na edição de preço (mesma regra do hold, T3.4).
 - Testes (`offers.test.ts`, 30): oferta + cupom com empilhamento desligado (160.000) e ligado (144.000): total do orçamento == total gravado, com os usos corretos; recusa devolve oferta e cupom; pré-pagamento desligado não grava snapshot. `botCoupon.test.ts`: resumo do robô ("Valor com desconto") == valor gravado.
 - Gates: offers 30, quotes 22, siteBookings 9, campaigns 25, botCoupon 3, placeHold 19 (um arquivo por vez); `bun run typecheck` da api limpo (painel e site não mudaram).
+
+## Revisão, rodada 3: pedido de orçamento volta ao comportamento antigo
+
+- **Decisão** (conservadora): `PlaceHoldService.requestQuote` não precifica, não grava preço/desconto/snapshot, não resgata cupom nem oferta e não entra no bloqueio de uso por pessoa; é o `create` antigo com `requestType: 'quote'`. Saiu o parâmetro `quoted` do `create`. A equipe define o preço depois. Observação: pedido `quote` nunca foi convertível (`isConvertibleRequest` exige `requestType: 'reservation'`); isso não mudou, e há teste que prova a recusa com e sem `totalCents`.
+- `redeemQuotedOffer`: quando o desconto resgatado difere do cotado, solta o uso da oferta (`releaseBooking`, `hasOffer: true`) antes do 409.
+- Caminho legado (pré-pagamento desligado) com duas campanhas automáticas: a cotação precifica a campanha que `resolveLegacyDiscount` escolhe (`estimateBooking` agora aceita `campaignId`), em vez de comparar com o palpite de `findOffer`.
+- Edição de pré-reserva congelada que muda pacote, datas ou pessoas: `FrozenPriceEditRefusedError` (`FROZEN_PRICE_EDIT_REFUSED`, 400, pt-BR). Outras edições seguem.
+- `customerRef` da cotação usa `normalizePhone` (mesma chave do `ContactsRepository.upsert` na criação).
+- Follow-up já listado: `campaign_offer_settings.stacksWithCoupon` ainda não tem quem grave (painel).
+- Gates (um arquivo por vez): offers 34, placeHold 19, placeHoldBot 2, quotes 22, holdExpiry 23, reservationRescheduleJobs 1, reservationHolds 8, botCoupon 3, campaigns 25, quoteLimits 4, reservationReschedule 17; typecheck limpo.

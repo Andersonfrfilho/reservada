@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { Database } from '@/infra/database/connection';
-import { COUPON_ALREADY_USED_BY_PERSON_MESSAGE, INVALID_COUPON_MESSAGE } from '@/modules/campaigns/campaign.constant';
+import { COUPON_ALREADY_USED_BY_PERSON_MESSAGE, INVALID_COUPON_MESSAGE, OFFER_FALLBACK_NAME } from '@/modules/campaigns/campaign.constant';
 import { hasPersonUsedCoupon } from '@/modules/campaigns/couponPersonUse';
 import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
 import { decideDiscounts, DISCOUNT_WINNER, type OfferMatch } from '@/modules/campaigns/offerDecision';
@@ -14,7 +14,7 @@ import { boletoHoldExpiresAt, buildPaymentTerms, PAYMENT_METHOD, QUOTE_CHANNEL }
 import { shiftIsoDate } from '@/shared/booking/packageBookingRules';
 import type { StayPricing } from '@/shared/booking/stayPricing';
 import { ValidationError } from '@/shared/errors/AppError';
-import { canonicalPhone } from '@/shared/text/formatters';
+import { normalizePhone } from '@/shared/text/formatters';
 import { BUSINESS_TIME_ZONE, readLocalClock } from '@/shared/time/dates';
 
 import { BOLETO_ASSUMED_DUE_DAYS, QUOTE_COUPON_STATUS, QUOTE_MESSAGE, QUOTE_MESSAGE_CHECK_OUT, QUOTE_STATUS } from './quote.constant';
@@ -27,7 +27,7 @@ type QuoteServiceDependencies = {
   readonly tenantsService: Pick<TenantsService, 'getSiteSettings'>;
   readonly holidayCalendars: Pick<HolidayCalendarProvider, 'calendarForRange'>;
   // Absent (no coupon module), a typed code is reported as unavailable.
-  readonly campaigns?: Pick<CampaignSiteService, 'resolveCoupon' | 'estimateBooking' | 'findOffer' | 'resolveLegacyDiscount'> | undefined;
+  readonly campaigns?: Pick<CampaignSiteService, 'resolveCoupon' | 'estimateBooking' | 'findOffer' | 'resolveLegacyDiscount' | 'describeForSuggestion'> | undefined;
   readonly now?: (() => Date) | undefined;
 };
 
@@ -88,7 +88,7 @@ export class QuoteService {
   }
 
   // What a request that does not become a hold stores (`CampaignSiteService.resolveLegacyDiscount`, shared with the creation): the typed coupon, or else the
-  // automatic campaign; one discount, the person's one use included. The automatic campaign is the one the creation would redeem: the probe's pick, if it still holds for this package and price.
+  // automatic campaign; one discount, the person's one use included. The automatic campaign is the one the creation would redeem: the one `resolveLegacyDiscount` picks, priced by the module for this package and price.
   private async applyLegacyDiscounts(params: { readonly params: QuoteStayParams; readonly listPriceCents: number }): Promise<AppliedDiscounts> {
     const { campaigns } = this.dependencies;
     const { tenantId } = params.params;
@@ -98,10 +98,13 @@ export class QuoteService {
     }
     if (!campaigns || await this.hasPersonUsed(params.params)) return { offer: null, coupon: null, discountCents: 0, reasons: [] };
     const chosen = await campaigns.resolveLegacyDiscount({ tenantId, couponCode: null, isAutomaticAllowed: true });
-    const found = chosen ? await campaigns.findOffer({ tenantId, packageId: params.params.packageId, priceCents: params.listPriceCents, ...this.customerRefOf(params.params) }) : undefined;
-    if (!found || found.campaignId !== chosen?.coupon.campaignId) return { offer: null, coupon: null, discountCents: 0, reasons: [] };
-    const discountCents = Math.min(params.listPriceCents, found.discountCents);
-    const offer = { id: found.campaignId, name: found.name, discountCents };
+    if (!chosen) return { offer: null, coupon: null, discountCents: 0, reasons: [] };
+    const discounted = await campaigns.estimateBooking({
+      tenantId, couponCode: chosen.coupon.couponCode, campaignId: chosen.coupon.campaignId, packageId: params.params.packageId, priceCents: params.listPriceCents, ...this.customerRefOf(params.params),
+    });
+    if (discounted === null || discounted >= params.listPriceCents) return { offer: null, coupon: null, discountCents: 0, reasons: [] };
+    const discountCents = params.listPriceCents - Math.max(0, discounted);
+    const offer = { id: chosen.coupon.campaignId, name: (await campaigns.describeForSuggestion({ tenantId, campaignId: chosen.coupon.campaignId }))?.title ?? OFFER_FALLBACK_NAME, discountCents };
     return { offer, coupon: null, discountCents, reasons: [describeOfferReason(offer)] };
   }
 
@@ -110,7 +113,9 @@ export class QuoteService {
   }
 
   private customerRefOf(params: QuoteStayParams): { readonly customerRef?: string } {
-    return params.person ? { customerRef: canonicalPhone(params.person.phone.replace(/\D/g, '')) } : {};
+    // The creation's key (`ContactsRepository.upsert` phone), so the per-customer limits count the same person.
+    const customerRef = params.person ? normalizePhone(params.person.phone) : undefined;
+    return customerRef ? { customerRef } : {};
   }
 
   // The automatic offer and the typed coupon over the list price (only for a stay that becomes a hold): the module's own rules say what each is worth,

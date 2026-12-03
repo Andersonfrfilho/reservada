@@ -18,7 +18,7 @@ import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
 import { guardOverlap } from './guardOverlap';
-import { buildTerms, quotedDiscountsOf, recordHoldConversion, scheduleExpiry } from './holdTerms';
+import { buildTerms, recordHoldConversion, scheduleExpiry } from './holdTerms';
 import { assertHoldLimit, expireCollidingHolds, HOLD_STATUS, isConvertibleRequest } from './holdGuards';
 import type { ReservationChannel, ReservationInput, ReservationRow, ReservationView } from './reservation.types';
 import type { ReservationsService } from './reservations.service';
@@ -85,10 +85,9 @@ export class PlaceHoldService {
     return { reservation: await this.placeHold({ ...params, quote }), isHold: true };
   }
 
-  // A quote request is never a hold, but a company on the new pricing stores it with the discounts its quote showed (offer included).
+  // A quote request is never priced here: no strict package rules, no stored price or discount, no redeemed use. The team sets the price when it converts the request to a hold.
   async requestQuote(params: PlaceHoldParams): Promise<ReservationView> {
-    const quote = await this.quoteIfHoldable(params);
-    return this.dependencies.reservationsService.create({ ...withoutHoldFields(params), requestType: 'quote', ...(quote ? { quoted: quotedDiscountsOf(quote) } : {}) });
+    return this.dependencies.reservationsService.create({ ...withoutHoldFields(params), requestType: 'quote' });
   }
 
   async placeHold(params: PlaceHoldParams & { readonly quote: PricedStayQuote }): Promise<ReservationView> {

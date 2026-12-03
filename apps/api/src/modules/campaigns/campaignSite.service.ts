@@ -198,9 +198,12 @@ export class CampaignSiteService {
   }
 
   // The estimate after an edit, from the module's own rules (cap, minimum subtotal). Null when the module does not price it (e.g. its own use already filled the limit).
-  async estimateBooking(params: { readonly tenantId: string; readonly couponCode: string; readonly packageId: string | null; readonly priceCents: number }): Promise<number | null> {
+  async estimateBooking(params: {
+    readonly tenantId: string; readonly couponCode: string | null; readonly campaignId?: string | undefined; readonly packageId: string | null; readonly priceCents: number; readonly customerRef?: string | undefined;
+  }): Promise<number | null> {
     const quote = await this.coupons.useCases.quoteCoupon.execute({
-      companyId: params.tenantId, code: params.couponCode, items: [bookingItem({ packageId: params.packageId, priceCents: params.priceCents })],
+      companyId: params.tenantId, ...bookingCouponTarget({ couponCode: params.couponCode, ...(params.campaignId ? { campaignId: params.campaignId } : {}) }),
+      items: [bookingItem({ packageId: params.packageId, priceCents: params.priceCents })], ...(params.customerRef ? { customerRef: params.customerRef } : {}),
     }).catch(() => undefined);
     return quote?.valid ? quote.totalCents : null;
   }

@@ -10,7 +10,7 @@ export type AppliedOffer = { readonly campaignId: string; readonly name: string;
 // Counts the use of the automatic offer the quote applied, under its own order (so a stacked coupon can use the reservation order).
 // The offer ran out or changed between the quote and the hold: the guest sees the new price instead of paying a different one.
 export async function redeemQuotedOffer(params: {
-  readonly campaigns: Pick<CampaignSiteService, 'redeemForBooking'>; readonly tenantId: string; readonly offer: NonNullable<ReservationHoldTerms['offer']>;
+  readonly campaigns: Pick<CampaignSiteService, 'redeemForBooking' | 'releaseBooking'>; readonly tenantId: string; readonly offer: NonNullable<ReservationHoldTerms['offer']>;
   readonly reservationId: string; readonly packageId: string | null; readonly priceCents: number | null; readonly customerRef: string;
 }): Promise<AppliedOffer> {
   const { offer } = params;
@@ -21,7 +21,10 @@ export async function redeemQuotedOffer(params: {
       packageId: params.packageId, priceCents: params.priceCents, customerRef: params.customerRef,
     });
     const discountCents = params.priceCents - (discountedPriceCents ?? params.priceCents);
-    if (discountCents !== offer.discountCents) throw new PriceChangedMeanwhileError();
+    if (discountCents !== offer.discountCents) {
+      await params.campaigns.releaseBooking({ tenantId: params.tenantId, reservationId: params.reservationId, hasOffer: true });
+      throw new PriceChangedMeanwhileError();
+    }
     return { campaignId: offer.campaignId, name: offer.name, discountCents };
   } catch (error) {
     if (error instanceof OfferUnavailableError) throw new PriceChangedMeanwhileError();

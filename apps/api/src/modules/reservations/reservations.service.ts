@@ -14,7 +14,7 @@ import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
-import { NotFoundError, PriceChangedMeanwhileError, ReservationDatesUnavailableError, ValidationError } from '@/shared/errors/AppError';
+import { FrozenPriceEditRefusedError, NotFoundError, PriceChangedMeanwhileError, ReservationDatesUnavailableError, ValidationError } from '@/shared/errors/AppError';
 import { canonicalPhoneSql, formatPhone } from '@/shared/text/formatters';
 import { anyOf, buildOrderBy, type SortDirection } from '@/shared/http/listQuery';
 import { buildSearchCondition } from '@/shared/text/searchFilter';
@@ -68,9 +68,13 @@ export type CreateReservationParams = {
   readonly locale?: SiteLocale | undefined;
   // Set only by `PlaceHoldService`: the request is stored as an `awaiting_payment` hold with the quoted terms.
   readonly hold?: ReservationHoldTerms | undefined;
-  // Set only by `PlaceHoldService`: a request that is not a hold (a quote request) of a company on the new pricing is stored with the discounts its quote showed.
-  readonly quoted?: QuotedDiscounts | undefined;
 };
+
+function changesFrozenPrice(params: { readonly before: ReservationRow; readonly input: ReservationInput; readonly party: ReturnType<typeof resolveParty> }): boolean {
+  const { before, input, party } = params;
+  return input.packageId !== before.packageId || input.checkIn !== before.checkIn || input.checkOut !== before.checkOut
+    || party.adults !== before.adults || party.childrenAges.join(',') !== before.childrenAges.join(',');
+}
 
 export type QuotedDiscounts = Pick<ReservationHoldTerms, 'listPriceCents' | 'offer' | 'isCouponSuperseded'>;
 
@@ -127,12 +131,10 @@ export class ReservationsService {
   async create(params: CreateReservationParams): Promise<ReservationView> {
     const executor = params.executor ?? this.database;
     const party = resolveParty(params.input);
-    const preparedByRules = await preparePackageBooking({
+    const prepared = await preparePackageBooking({
       executor, tenantId: params.tenantId, input: { ...params.input, guests: party.guests, adults: party.adults, children: party.children }, isQuote: params.requestType === 'quote',
       holidayCalendars: this.holidayCalendars,
     });
-    // A quote request is not priced by the rules; the quote the guest saw is its price (its list price, before the discounts below).
-    const prepared = { ...preparedByRules, estimatedPriceCents: preparedByRules.estimatedPriceCents ?? params.quoted?.listPriceCents ?? null };
     const input = { ...params.input, checkIn: prepared.checkIn, checkOut: prepared.checkOut };
     ensureDateOrder(input);
     const welcome = welcomeColumns(input);
@@ -147,7 +149,7 @@ export class ReservationsService {
     const reservationId = randomUUID();
     const attributionId = await this.resolveAttributionId?.({ tenantId: params.tenantId, phone: contact.phone });
   const { coupon, row } = await withCouponLock({ database: this.database, tenantId: params.tenantId, transaction: params.executor, work: async () => {
-    const quoted: QuotedDiscounts | undefined = params.hold ?? params.quoted;
+    const quoted: QuotedDiscounts | undefined = params.hold;
     const { coupon, offer } = await this.redeemDiscounts({ tenantId: params.tenantId, input, requestType: params.requestType, quoted, prepared, reservationId, customerRef: contact.phone, guestAccountId: params.guestAccountId, executor });
     const discounts = discountColumns({ estimatedPriceCents: prepared.estimatedPriceCents, offer, couponDiscountedPriceCents: coupon?.discountedPriceCents, isHold: quoted !== undefined });
     if (params.hold && (discounts.discountedPriceCents ?? prepared.estimatedPriceCents) !== params.hold.paymentTotalCents) {
@@ -194,7 +196,7 @@ export class ReservationsService {
   }
 
   // A hold redeems exactly what its quote applied: the automatic offer (its own order) and the typed coupon over the price after the offer, unless the offer beat the coupon.
-  // A quote request of a company on the new pricing does the same. Any other request keeps the one discount of the booking (the typed coupon, or the automatic campaign when none was typed).
+  // Any other request keeps the one discount of the booking (the typed coupon, or the automatic campaign when none was typed).
   private async redeemDiscounts(params: Omit<RedeemCouponParams, 'isHold'> & { readonly quoted: QuotedDiscounts | undefined }): Promise<{ readonly coupon: AppliedCoupon | undefined; readonly offer: AppliedOffer | undefined }> {
     const { campaigns } = this;
     const quotedOffer = params.quoted?.offer ?? null;
@@ -337,6 +339,7 @@ export class ReservationsService {
     // A stay already past the pricing cap, edited and still past it, keeps the price it has (a longer one asked of a normal stay is refused by the pricing).
     // A hold's price (with its offer and coupon) is frozen: an edit that changes it goes through the price-change flow (T3.4), never silently here.
     const isFrozenHold = before.listPriceCents !== null || before.offerCampaignId !== null;
+    if (isFrozenHold && changesFrozenPrice({ before, input: params.input, party })) throw new FrozenPriceEditRefusedError();
     const isPriceKept = isFrozenHold || (nightsOf(before) > MAXIMUM_STAY_NIGHTS && nightsOf(params.input) > MAXIMUM_STAY_NIGHTS);
     // The panel keeps the profile already chosen unless it sends another one.
     const prepared = await preparePackageBooking({

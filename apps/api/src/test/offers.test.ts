@@ -52,11 +52,11 @@ const campaignIds = new Map<string, string>();
 
 function percentOf(cents: number, percent: number): number { return Math.round((cents * percent) / 100); }
 
-async function createPackage(name: string): Promise<string> {
+async function createPackage(name: string, details: Record<string, unknown> = { pricing: WEEKDAY_PRICING }): Promise<string> {
   const created = await new PackagesService(createReservadaCatalogModule(database)).create({
     tenantId, input: { category: 'lodging', name, priceCents: null, priceNote: '', includes: '', capacity: '', notes: '', position: 0, isPaused: false },
   });
-  const rules = await context.request({ method: 'PUT', path: `/v1/package-rules/${created.id}`, token: ownerToken, body: { details: { pricing: WEEKDAY_PRICING }, resourceIds: [], holdsCheckoutDay: false } });
+  const rules = await context.request({ method: 'PUT', path: `/v1/package-rules/${created.id}`, token: ownerToken, body: { details, resourceIds: [], holdsCheckoutDay: false } });
   expect(rules.status).toBe(204);
   return created.id;
 }
@@ -383,6 +383,14 @@ describe('prepaid off: the quote shows exactly what the request stores', () => {
     expect(await rowOf(result.id)).toMatchObject({ couponCode: 'CUPOM10', offerCampaignId: null });
   });
 
+  test('two automatic campaigns (a global one and a bigger one scoped to the package): the quote prices the one the creation redeems', async () => {
+    await saveCampaign({ ...OFFER_20, name: 'Global', code: 'GLOBAL15', percent: 15 });
+    await saveCampaign({ ...OFFER_20, name: 'Do pacote', code: 'PACOTE25', percent: 25, productIds: [packageId] });
+    const result = await legacyRequest({ phone: '5500996000010' });
+    expect(result.quoteTotal).toBe(await storedTotal(result.id));
+    expect(result.quoteTotal).toBeLessThan(LIST_CENTS);
+  });
+
   test('a person who already used a discount: no offer in the quote, none stored', async () => {
     await saveCampaign(OFFER_20);
     const first = await legacyRequest({ phone: '5500996000004' });
@@ -473,29 +481,67 @@ describe('prepaid on: one use per person, frozen holds, releases, races', () => 
     expect((await redemptionsOf(offerId)).filter((redemption) => redemption.status === 'redeemed')).toHaveLength(1);
   });
 
-  test.each([[false, 160_000], [true, 144_000]])('quote request, prepaid on, offer + coupon (stacking %p): the stored total is the quote total (%p)', async (isStacking, expectedTotal) => {
-    const offerId = await saveCampaign(OFFER_20);
-    await saveCampaign(COUPON_10);
-    if (isStacking) await stackOffer(offerId);
-    const params = holdParams('CUPOM10');
-    const shown = await quoted({ checkIn: params.input.checkIn, checkOut: params.input.checkOut, couponCode: 'CUPOM10' });
-    expect(shown.totalCents).toBe(expectedTotal);
-    const request = await context.application.services.placeHold.requestQuote(params);
-    const row = await rowOf(request.id);
-    expect(row).toMatchObject({ requestType: 'quote', status: 'pending', listPriceCents: LIST_CENTS, offerCampaignId: offerId, offerDiscountCents: 40_000, discountedPriceCents: shown.totalCents });
-    expect(row?.couponCode).toBe(isStacking ? 'CUPOM10' : null);
-    expect(await useOf({ name: OFFER_20.name, reservationId: request.id })).toBe('redeemed');
-    expect(await useOf({ name: COUPON_10.name, reservationId: request.id })).toBe(isStacking ? 'redeemed' : undefined);
+  // The strict rules (Friday start, 3 nights, 2 guests) refuse these stays as a hold; a quote request must still be taken, unpriced and unredeemed.
+  test('quote request, prepaid on, stay outside the package rules: a pending request with no price and no redeemed use', async () => {
+    await saveCampaign(OFFER_20);
+    const strictId = await createPackage('Chalé estrito', { booking: { startWeekdays: [5], nights: 3, maxGuests: 2 }, pricing: WEEKDAY_PRICING });
+    const base = holdParams();
+    const outside = { ...base, input: { ...base.input, packageId: strictId, guests: 4, adults: 4 } };
+    const request = await context.application.services.placeHold.requestQuote(outside);
+    expect(await rowOf(request.id)).toMatchObject({ requestType: 'quote', status: 'pending', listPriceCents: null, offerCampaignId: null, discountedPriceCents: null, paymentTotalCents: null });
+    expect(await useOf({ name: OFFER_20.name, reservationId: request.id })).toBeUndefined();
   });
 
-  test('a refused quote request gives back the offer and the coupon use', async () => {
+  test('quote request, prepaid on, offer + typed coupon: nothing is stored or redeemed', async () => {
     const offerId = await saveCampaign(OFFER_20);
     await saveCampaign(COUPON_10);
     await stackOffer(offerId);
     const request = await context.application.services.placeHold.requestQuote(holdParams('CUPOM10'));
-    await context.application.services.reservationsService.setStatus({ ...ACTOR, tenantId, reservationId: request.id, status: 'refused', note: '' });
-    expect(await useOf({ name: OFFER_20.name, reservationId: request.id })).toBe('released');
-    expect(await useOf({ name: COUPON_10.name, reservationId: request.id })).toBe('released');
+    expect(await rowOf(request.id)).toMatchObject({ requestType: 'quote', status: 'pending', listPriceCents: null, offerCampaignId: null, offerDiscountCents: null });
+    expect(await useOf({ name: OFFER_20.name, reservationId: request.id })).toBeUndefined();
+    expect(await useOf({ name: COUPON_10.name, reservationId: request.id })).toBeUndefined();
+  });
+
+  test('quote request with a typed coupon the person already used is still created', async () => {
+    await saveCampaign(COUPON_10);
+    const first = holdParams('CUPOM10');
+    await placeHold(first);
+    const again = holdParams('CUPOM10');
+    const request = await context.application.services.placeHold.requestQuote({ ...again, input: { ...again.input, guestPhone: first.input.guestPhone } });
+    expect(await rowOf(request.id)).toMatchObject({ requestType: 'quote', status: 'pending', listPriceCents: null });
+  });
+
+  // A quote request is a price request, never convertible (unchanged since before the offers); the team converts a reservation request instead.
+  test('a quote request is not convertible, with or without a team total, and keeps no price', async () => {
+    await saveCampaign(OFFER_20);
+    const request = await context.application.services.placeHold.requestQuote(holdParams());
+    for (const totalCents of [undefined, 150_000]) {
+      await expect(context.application.services.placeHold.convertToHold({ ...ACTOR, tenantId, reservationId: request.id, ...(totalCents === undefined ? {} : { totalCents }) }))
+        .rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    }
+    expect((await rowOf(request.id))?.status).toBe('pending');
+  });
+
+  test('an offer whose percent changed between the quote and the hold: 409 and the use count is back to the original', async () => {
+    const offerId = await saveCampaign(OFFER_20);
+    const quote = await context.application.services.quotes.quoteStay({ tenantId, packageId, checkIn: PLAIN.checkIn, checkOut: PLAIN.checkOut, adults: 2, childrenAges: [], channel: 'panel' });
+    if (quote.status !== 'priced') throw new Error('unreachable');
+    await saveCampaign({ ...OFFER_20, percent: 25 });
+    const before = (await redemptionsOf(offerId)).filter((redemption) => redemption.status === 'redeemed').length;
+    await expect(context.application.services.placeHold.placeHold({ ...holdParams(), quote })).rejects.toMatchObject({ code: 'PRICE_CHANGED_MEANWHILE' });
+    expect((await redemptionsOf(offerId)).filter((redemption) => redemption.status === 'redeemed')).toHaveLength(before);
+  });
+
+  test('editing a frozen hold to another package, dates or guests is refused with a clear error; other edits go through', async () => {
+    await saveCampaign(OFFER_20);
+    const params = holdParams();
+    const id = await placeHold(params);
+    const update = (input: Record<string, unknown>) => context.application.services.reservationsService.update({ ...ACTOR, tenantId, reservationId: id, input: { ...params.input, ...input } });
+    await expect(update({ packageId: otherPackageId })).rejects.toMatchObject({ code: 'FROZEN_PRICE_EDIT_REFUSED', status: 400 });
+    await expect(update({ checkOut: new Date(Date.parse(params.input.checkOut ?? params.input.checkIn) + 86_400_000).toISOString().slice(0, 10) })).rejects.toMatchObject({ code: 'FROZEN_PRICE_EDIT_REFUSED' });
+    await expect(update({ guests: 3, adults: 3 })).rejects.toMatchObject({ code: 'FROZEN_PRICE_EDIT_REFUSED' });
+    await update({ notes: 'só uma observação' });
+    expect(await rowOf(id)).toMatchObject({ notes: 'só uma observação', discountedPriceCents: 160_000 });
   });
 
   test('quote request with prepaid off keeps the old storage: no snapshot, no automatic offer', async () => {

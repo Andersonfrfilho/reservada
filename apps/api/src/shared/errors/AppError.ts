@@ -92,6 +92,15 @@ export class PriceChangedMeanwhileError extends DomainError {
   }
 }
 
+export class FrozenPriceEditRefusedError extends DomainError {
+  constructor() {
+    super({
+      code: ERROR_CODES.FROZEN_PRICE_EDIT_REFUSED, status: 400,
+      message: 'O valor desta reserva já foi fixado. Mudar o pacote, as datas ou o número de pessoas muda o valor: cancele e crie uma nova reserva, ou ajuste o valor com a equipe.',
+    });
+  }
+}
+
 export class TenantHolidayDuplicateError extends DomainError {
   constructor() {
     super({ code: ERROR_CODES.TENANT_HOLIDAY_DUPLICATE, message: 'Já existe um feriado cadastrado nesta data', status: 409 });

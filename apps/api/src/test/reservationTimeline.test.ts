@@ -73,6 +73,10 @@ describe('GET /v1/reservations/timeline', () => {
     expect(view.reservations.find((item) => item.resourceId === spaceId)).toMatchObject({ status: 'confirmed', start: '2036-12-05', end: '2036-12-08' });
     expect(view.blocks).toEqual([expect.objectContaining({ resourceId: spaceId, label: 'Manutenção da piscina', start: '2036-12-18', end: '2036-12-20' })]);
     expect(view.markers).toContainEqual({ date: '2036-12-25', kind: 'holiday', label: 'Natal' });
+    expect(view.markers).toContainEqual({ date: '2036-12-26', kind: 'long-weekend', label: 'Feriadão: Natal' });
+    expect(view.markers).toContainEqual({ date: '2036-12-31', kind: 'high-demand', label: 'Réveillon' });
+    expect(view.occupancy).toHaveLength(31);
+    expect(view.occupancy.find((day) => day.date === '2036-12-18')?.open).toBe(view.resources.length - 1);
   });
 
   test('only the window asked for is read, and a bad window is refused', async () => {

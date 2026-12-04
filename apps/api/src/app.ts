@@ -98,6 +98,11 @@ import { createIssueInvoiceHandler, createSyncInvoiceHandler } from '@/modules/i
 import { ServiceInvoicesService } from '@/modules/invoices/serviceInvoices.service';
 import { buildGuestInvoiceRoutes, buildServiceInvoiceRoutes } from '@/modules/invoices/serviceInvoices.routes';
 import { buildEvolutionLinesRoutes } from '@/modules/whatsapp/evolution/evolutionLines.routes';
+import { buildPostSaleRoutes } from '@/modules/postSale/postSale.routes';
+import { PostSaleService } from '@/modules/postSale/postSale.service';
+import { createPostSaleHandler } from '@/modules/postSale/postSaleJob.handler';
+import { createMetaProfileGateway } from '@/modules/whatsapp/profile/metaProfileGateway';
+import { buildWhatsAppProfileRoutes } from '@/modules/whatsapp/profile/whatsappProfile.routes';
 import { buildGuestChatRoutes, buildSiteChatRoutes } from '@/modules/siteChat/siteChat.routes';
 import { SiteChatService } from '@/modules/siteChat/siteChat.service';
 import { isSiteChatEnabled } from '@/modules/tenants/companySwitches';
@@ -138,6 +143,8 @@ import { registerVisitNotifications } from '@/modules/visits/visitNotifications'
 import { registerMailEvents } from '@/modules/mail/mailEvents';
 import { MailJobs } from '@/modules/mail/mailJobs';
 import { ChannelBookingApplier } from '@/modules/channels/channelBookingApplier';
+import { IntegrationsOverviewService } from '@/modules/integrations/integrationsOverview.service';
+import { buildIntegrationsRoutes } from '@/modules/integrations/integrationsOverview.routes';
 import { buildChannelConnectionRoutes } from '@/modules/channels/channelConnection.routes';
 import { ChannelConnectionService } from '@/modules/channels/channelConnection.service';
 import { createChannelConnectionVault } from '@/modules/channels/channelConnectionVault';
@@ -146,7 +153,7 @@ import { ChannelPushService } from '@/modules/channels/channelPush.service';
 import { createChannelPushScheduler } from '@/modules/channels/channelPushScheduler';
 import { requestChannelPush } from '@/modules/channels/channelPushSignal';
 import { ChannelPullService } from '@/modules/channels/channelPull.service';
-import { createBeds24ProviderFactory, type ChannelProviderFactory } from '@/modules/channels/channelProviderFactory';
+import { createBeds24ProviderFactory, type ChannelProviderFactory, type ChannelRoomCreator } from '@/modules/channels/channelProviderFactory';
 import { createChannelState } from '@/modules/channels/channelState';
 import { createChannelSyncWorker, type ChannelSyncWorker } from '@/modules/channels/channelSync.worker';
 import { buildChannelWebhookRoutes } from '@/modules/channels/channelWebhook.routes';
@@ -274,8 +281,12 @@ export type CreateApplicationParams = {
   // The channel manager (Beds24): tests plug a fake port (or a fake transport); Beds24 itself is never called in tests.
   readonly channelProviderFactory?: ChannelProviderFactory;
   readonly channelProviderFetch?: FetchLike;
+  readonly channelRoomCreator?: ChannelRoomCreator;
   // Tests answer for the Evolution server; without it the real server from the environment is used.
   readonly evolutionFetch?: typeof fetch;
+  // Tests answer the Graph API for the WhatsApp profile; without it the real Graph (or `graphBaseUrl`) is used.
+  readonly metaProfileFetch?: typeof fetch;
+  readonly postSaleSendGapMs?: number;
 };
 
 export type Application = {
@@ -387,6 +398,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const channelPushRef: { current: JobHandler | undefined } = { current: undefined };
   const issueInvoiceRef: { current: JobHandler | undefined } = { current: undefined };
   const syncInvoiceRef: { current: JobHandler | undefined } = { current: undefined };
+  const postSaleRef: { current: JobHandler | undefined } = { current: undefined };
   const reservationJobs = createReservationJobQueue({
     database, notifyStaff: staffNotifier.notifyStaff,
     handlers: {
@@ -399,6 +411,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       [RESERVATION_JOB_KIND.CHANNEL_PUSH]: (execution) => (channelPushRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.ISSUE_INVOICE]: (execution) => (issueInvoiceRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.SYNC_INVOICE]: (execution) => (syncInvoiceRef.current ?? failNotReady)(execution),
+      [RESERVATION_JOB_KIND.POST_SALE]: (execution) => (postSaleRef.current ?? failNotReady)(execution),
       [CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT]: (execution) => (processWebhookRef.current ?? failNotReady)(execution),
     },
   });
@@ -544,7 +557,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const channelNow = params.now ?? (() => new Date());
   const channelConnections = new ChannelConnectionService(
     database, createChannelConnectionVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }),
-    params.channelProviderFactory ?? createBeds24ProviderFactory(params.channelProviderFetch), packagesService, params.channelProviderFetch, channelNow,
+    params.channelProviderFactory ?? createBeds24ProviderFactory(params.channelProviderFetch), packagesService, params.channelProviderFetch, channelNow, params.channelRoomCreator,
   );
   const channelState = createChannelState(database);
   const channelScheduler = createChannelPushScheduler(reservationJobs.queue);
@@ -570,6 +583,11 @@ export function createApplication(params: CreateApplicationParams): Application 
   });
   // The guest's phone or browser hears about the reservation and its orders too (registered in "Minha conta"); the e-mails above keep their own listener.
   const guestPush = new GuestPushService({ database, notification, isPushEnabled: pushDriver !== undefined });
+  const postSale = new PostSaleService({
+    database, tenantsService, botTexts, lines: evolutionLines, scheduler: () => reservationJobs.scheduler, signingSecret: environment.JWT_SECRET, now: params.now, sendGapMs: params.postSaleSendGapMs,
+    siteUrl: (path) => new URL(joinSitePath({ basePath: environment.SITE_BASE_PATH, path }), environment.PUBLIC_BASE_URL).toString(),
+  });
+  postSaleRef.current = createPostSaleHandler({ postSale });
   const mailOnPublish = realtimeHub.onPublish;
   realtimeHub.onPublish = (published) => {
     mailOnPublish?.(published);
@@ -577,6 +595,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     if (typeof id !== 'string') return;
     if (published.event === REALTIME_EVENT.RESERVATION) void guestPush.reservationChanged({ tenantId: published.tenantId, reservationId: id });
     if (published.event === REALTIME_EVENT.ORDER) void guestPush.orderChanged({ tenantId: published.tenantId, orderId: id });
+    if (published.event === REALTIME_EVENT.RESERVATION) void postSale.syncReservation({ tenantId: published.tenantId, reservationId: id }).catch(() => undefined);
   };
   staffMailBridge.passwordResetRequested = async (event) => {
     const member = (await staffUsersService.list(event.tenantId)).find((candidate) => candidate.email.toLowerCase() === event.email.toLowerCase());
@@ -648,6 +667,12 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildWhatsAppDocumentsRoutes({ database, whatsapp }),
     ...buildWhatsAppConnectionRoutes({ environment, database, whatsapp }),
     ...buildEvolutionLinesRoutes({ evolutionLines }),
+    ...buildPostSaleRoutes({ database, postSale, tenantsService }),
+    ...buildWhatsAppProfileRoutes({
+      database, gateway: !whatsapp.isSimulator && environment.META_ACCESS_TOKEN && environment.META_PHONE_NUMBER_ID
+        ? createMetaProfileGateway({ accessToken: environment.META_ACCESS_TOKEN, phoneNumberId: environment.META_PHONE_NUMBER_ID, appId: environment.META_APP_ID, apiVersion: environment.META_API_VERSION, graphBaseUrl: params.graphBaseUrl, fetch: params.metaProfileFetch })
+        : undefined,
+    }),
     ...buildSiteChatRoutes({
       siteChat, defaultTenantId: async () => (await tenantsService.findBySlug(environment.DEFAULT_TENANT_SLUG)).id,
       isEnabled: async (tenantId) => isSiteChatEnabled(await tenantsService.getSiteSettings(tenantId)),
@@ -686,6 +711,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildCompanyRoutes({ companyService, certificateService }),
     ...buildPaymentConnectionRoutes({ paymentConnection, publicBaseUrl: environment.PUBLIC_BASE_URL }),
     ...buildChannelConnectionRoutes({ connections: channelConnections, publicBaseUrl: environment.PUBLIC_BASE_URL }),
+    ...buildIntegrationsRoutes({ overview: new IntegrationsOverviewService({ database, packages: packagesService, connections: channelConnections, now: channelNow }) }),
     ...buildChannelWebhookRoutes({ connections: channelConnections, applier: channelBookings }),
     ...buildStaffChargesRoutes({ staffCharges: new StaffChargesService({
       database, charges: chargeModule.useCases, now: params.now,

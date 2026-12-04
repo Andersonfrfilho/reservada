@@ -109,7 +109,7 @@ export type PublicBusinessHours = {
 
 export type PhotoDetail = { readonly altText: string; readonly focalPoint: { readonly x: number; readonly y: number } };
 
-export type SiteBrand = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>> & { readonly assistantFigureUrl?: string | null };
+export type SiteBrand = Readonly<Record<'logoUrl' | 'markUrl' | 'lightUrl' | 'faviconUrl', string | null>> & { readonly assistantAvatarUrl?: string | null; readonly assistantFigureUrl?: string | null };
 
 // The robot's persona on the public site: its name and whether its figure peeks from the WhatsApp button.
 export type SiteAssistant = { readonly name: string; readonly isFabPeekEnabled: boolean };

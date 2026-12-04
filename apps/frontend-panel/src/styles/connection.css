@@ -24,3 +24,18 @@
 .evolution-qr-frame img { width: 100%; height: auto; }
 .evolution-qr-code { font-family: ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace; font-size: 1.05rem; letter-spacing: 0.08em; }
 @media (max-width: 640px) { .evolution-line { flex-wrap: wrap; } .evolution-line > span { flex: 1 1 100%; } .evolution-line .btn { margin-left: auto; } .evolution-new .btn { width: 100%; } }
+.whatsapp-profile-identity { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.whatsapp-profile-photo { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--line); background: var(--surface); }
+.whatsapp-profile-photo.is-empty { display: grid; place-items: center; color: var(--ink-soft); }
+.whatsapp-profile-name { display: grid; gap: 6px; justify-items: start; min-width: 0; }
+.whatsapp-profile-name strong { font-size: 1.1rem; overflow-wrap: anywhere; }
+.whatsapp-profile-rename { display: grid; gap: 6px; }
+.whatsapp-profile-rename-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.whatsapp-profile-rename-row .field { flex: 1 1 260px; min-width: 0; }
+.whatsapp-profile-form { display: grid; gap: 14px; }
+.evolution-profile { display: grid; gap: 16px; }
+.evolution-profile-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+@media (max-width: 640px) { .whatsapp-profile-rename-row .btn { width: 100%; } }
+.whatsapp-profile-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 640px) { .whatsapp-profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.whatsapp-profile-grid { align-items: start; }

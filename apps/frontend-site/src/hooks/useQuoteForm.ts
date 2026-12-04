@@ -29,7 +29,7 @@ export type QuoteFormValues = {
   readonly couponCode: string;
 };
 
-export type QuoteFieldErrors = { readonly [Key in keyof QuoteFormValues]?: string };
+export type QuoteFieldErrors = { readonly [Key in keyof QuoteFormValues]?: string | undefined };
 
 // The prototype's quoteErrors: the e-mail is optional, the end date too (a stay still needs it to be priced).
 export function validateQuote(values: QuoteFormValues): QuoteFieldErrors {
@@ -58,6 +58,8 @@ export type QuoteFormState = {
   readonly partyState: PartyCompanionsState;
   readonly setPartyLimits: (limits: PartyLimits) => void;
   readonly setField: <TKey extends keyof QuoteFormValues>(key: TKey, value: QuoteFormValues[TKey]) => void;
+  // Shows messages on fields another part of the form checked (the launch discount needs the WhatsApp and the e-mail).
+  readonly flagFields: (found: QuoteFieldErrors) => void;
   readonly submit: () => Promise<void>;
 };
 
@@ -136,5 +138,5 @@ export function useQuoteForm(initial: QuoteFormValues, initialParty: PartyDraft 
     }
   }
 
-  return { draft, values, errors, isSubmitting, submitError, confirmationCode, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setField, submit };
+  return { draft, values, errors, isSubmitting, submitError, confirmationCode, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setField, flagFields: (found) => setErrors((current) => ({ ...current, ...found })), submit };
 }

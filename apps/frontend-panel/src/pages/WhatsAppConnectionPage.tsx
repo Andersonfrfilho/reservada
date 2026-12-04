@@ -13,6 +13,7 @@ import { useToast } from '@/ui/Toast';
 import '@/styles/connection.css';
 
 import { EvolutionLinesSection } from './whatsapp/EvolutionLinesSection';
+import { WhatsAppProfileSection } from './whatsapp/WhatsAppProfileSection';
 
 type Traffic = { readonly lastDay: number; readonly lastAt: string | null };
 type Connection = {
@@ -97,6 +98,7 @@ export function WhatsAppConnectionPage(): ReactNode {
           </section>
           <TrafficCard title="Recebidas" traffic={data.inbound} />
           <TrafficCard title="Enviadas" traffic={data.outbound} />
+          <WhatsAppProfileSection />
           <EvolutionLinesSection />
           <section className="card connection-note" aria-label="Modelos aprovados pela Meta">
             <div className="connection-head"><Icon name="template" /><h3>Modelos aprovados pela Meta</h3><Chip tone="gray">Não usado</Chip></div>

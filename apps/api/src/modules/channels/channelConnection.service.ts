@@ -8,6 +8,7 @@ import { eq } from 'drizzle-orm';
 import type { Database } from '@/infra/database/connection';
 import { channelConnections, channelRoomLinks } from '@/infra/database/schema';
 import type { PackagesService } from '@/modules/catalog/packages.service';
+import { guestLimitOfPackage } from '@/modules/catalog/packageCapacity';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
 import type { ActorParams } from '@/modules/tenants/tenants.service';
 
@@ -17,7 +18,9 @@ import {
 import { ChannelConnectionInvalidError, ChannelConnectionNotConfiguredError } from './channelConnection.errors';
 import type { ChannelConnectionSummary, ChannelRoomLinkView, ChannelTestOutcome, ConnectChannelParams, SaveChannelLinksParams, TestChannelParams } from './channelConnection.types';
 import type { ChannelConnectionVault } from './channelConnectionVault';
-import { exchangeInviteCode, type ChannelProviderFactory } from './channelProviderFactory';
+import { exchangeInviteCode, type ChannelProviderFactory, type ChannelRoomCreator } from './channelProviderFactory';
+import { createBeds24Rooms } from './beds24RoomCreator';
+import { planRoomCreation, type ChannelRoomCreationOutcome } from './channelRoomPlan';
 
 export type ChannelConnectionRow = typeof channelConnections.$inferSelect;
 export type OpenedChannel = { readonly row: ChannelConnectionRow; readonly provider: ChannelSyncPort };
@@ -30,6 +33,8 @@ function classifyFailure(error: unknown): ChannelTestStatus {
 export class ChannelConnectionService {
   // One provider per company keeps the 24 h access token in memory instead of asking Beds24 for a new one on every tick.
   private readonly providers = new Map<string, { readonly stamp: number; readonly provider: ChannelSyncPort }>();
+  // A second click while the first is still talking to Beds24 would create the rooms twice.
+  private readonly creatingRooms = new Set<string>();
 
   constructor(
     private readonly database: Database,
@@ -38,6 +43,7 @@ export class ChannelConnectionService {
     private readonly packages: Pick<PackagesService, 'list'>,
     private readonly providerFetch?: FetchLike,
     private readonly now: () => Date = () => new Date(),
+    private readonly roomCreator?: ChannelRoomCreator,
   ) {}
 
   async getSummary(tenantId: string): Promise<ChannelConnectionSummary> {
@@ -134,6 +140,61 @@ export class ChannelConnectionService {
       });
     });
     return this.getSummary(params.tenantId);
+  }
+
+  // The button "Criar quartos na Beds24": every active lodging package (the category decides; events and the menu never go to the
+  // portals) without a room gets one. A free room with the same name is linked instead of creating a twin (so a retry after
+  // a half-finished click never duplicates), the rest are created in ONE call and linked by the ids Beds24 lists afterwards.
+  // Links are only added: the ones already saved stay. Saving a link drops the push signal, so prices and dates follow.
+  async createRoomsForUnits(params: ActorParams): Promise<ChannelRoomCreationOutcome> {
+    if (this.creatingRooms.has(params.tenantId)) throw new ChannelConnectionInvalidError('Os quartos já estão sendo criados. Aguarde um instante.');
+    this.creatingRooms.add(params.tenantId);
+    try {
+      return await this.createRoomsLocked(params);
+    } finally {
+      this.creatingRooms.delete(params.tenantId);
+    }
+  }
+
+  private async createRoomsLocked(params: ActorParams): Promise<ChannelRoomCreationOutcome> {
+    const credentials = await this.credentialsOf(params.tenantId);
+    const [roomsBefore, units, links] = await Promise.all([this.listRooms(params.tenantId), this.packages.list({ tenantId: params.tenantId, category: 'lodging', onlyActive: true }), this.listLinks(params.tenantId)]);
+    const lodging = units.filter((unit) => unit.category === 'lodging');
+    const first = planRoomCreation({ units: lodging, rooms: roomsBefore, links });
+    const toCreate = first.toCreate.map((unit) => ({ name: unit.name, maximumGuests: guestLimitOfPackage(unit) }));
+    let newLinks = first.toLink;
+    let unmatched: string[] = [];
+    if (toCreate.length > 0) {
+      const knownIds = new Set(roomsBefore.map((room) => room.externalRoomId));
+      await this.createRooms({ ...credentials, rooms: toCreate });
+      const roomsAfter = await this.listRooms(params.tenantId);
+      const second = planRoomCreation({ units: lodging, rooms: roomsAfter.filter((room) => !knownIds.has(room.externalRoomId)), links: [...links, ...first.toLink] });
+      newLinks = [...first.toLink, ...second.toLink];
+      unmatched = second.toCreate.map((unit) => unit.id);
+    }
+    if (newLinks.length > 0) {
+      await this.database.transaction(async (transaction) => {
+        await transaction.insert(channelRoomLinks).values(newLinks.map((link) => ({ tenantId: params.tenantId, packageId: link.packageId, externalRoomId: link.externalRoomId })));
+        await recordAudit({
+          executor: transaction, tenantId: params.tenantId, actorId: params.actorId, ip: params.ip, action: AUDIT_ACTION.CHANNEL_ROOMS_CREATED,
+          targetKind: 'channel_connection', targetId: params.tenantId, metadata: { provider: CHANNEL_PROVIDER.BEDS24, createdCount: toCreate.length, linkedCount: newLinks.length },
+        });
+      });
+    }
+    return {
+      createdCount: toCreate.length - unmatched.length, linkedExistingCount: first.toLink.length, alreadyLinkedCount: first.alreadyLinkedCount,
+      unmatchedPackageIds: unmatched, summary: await this.getSummary(params.tenantId),
+    };
+  }
+
+  private createRooms(params: Parameters<ChannelRoomCreator>[0]): Promise<void> {
+    return this.roomCreator ? this.roomCreator(params) : createBeds24Rooms({ ...params, providerFetch: this.providerFetch });
+  }
+
+  private async credentialsOf(tenantId: string): Promise<{ readonly refreshToken: string; readonly propertyId: number }> {
+    const [row] = await this.database.select().from(channelConnections).where(eq(channelConnections.tenantId, tenantId));
+    if (!row) throw new ChannelConnectionNotConfiguredError();
+    return { refreshToken: await this.vault.open({ tenantId, sealed: row.sealedRefreshToken, field: 'refreshToken' }), propertyId: row.propertyId };
   }
 
   // The new secret appears only in this answer; the old one stops working at once.

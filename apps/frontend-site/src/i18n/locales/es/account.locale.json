@@ -170,5 +170,15 @@
     "blockedTooLate": "El plazo para cambiar terminó. Habla con el equipo.",
     "blockedNotAllowed": "Esta reserva no admite cambio de fecha por aquí. Habla con el equipo.",
     "blockedPriceFixed": "El valor de esta reserva ya está acordado y cambia junto con las fechas. Para cambiar la fecha, habla con el equipo."
+  },
+  "postSaleOptOut": {
+    "docTitle": "No recibir mensajes — {siteName}",
+    "heading": "No recibir más mensajes",
+    "intro": "Al confirmar, este número deja de recibir los mensajes automáticos antes y después de la estadía (recordatorios, bienvenida, pedido de reseña y ofertas). Los avisos de tu reserva y las conversaciones con el equipo continúan.",
+    "confirm": "Confirmar",
+    "working": "Guardando…",
+    "done": "Listo. Ya no recibirás estos mensajes.",
+    "invalidLink": "Este enlace ya no es válido. Habla con el equipo si quieres dejar de recibir estos mensajes.",
+    "backToSite": "Volver a la web"
   }
 }

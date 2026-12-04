@@ -13,6 +13,8 @@ export const evolutionLines = pgTable('evolution_lines', {
   sealedToken: text('sealed_token').notNull(),
   numberLastDigits: varchar('number_last_digits', { length: 4 }),
   connectedAt: timestamp('connected_at', { withTimezone: true }),
+  // Last post-sale message out of this line: the next one waits the gap.
+  lastSentAt: timestamp('last_sent_at', { withTimezone: true }),
   createdBy: uuid('created_by'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

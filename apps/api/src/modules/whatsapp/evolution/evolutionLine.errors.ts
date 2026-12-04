@@ -13,3 +13,9 @@ export class EvolutionUnavailableError extends DomainError {
     super({ code: ERROR_CODES.EVOLUTION_UNAVAILABLE, message: 'O servidor do WhatsApp de pós-venda não respondeu. Tente de novo em instantes', status: 503 });
   }
 }
+
+export class EvolutionLineNotConnectedError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.EVOLUTION_LINE_NOT_CONNECTED, message: 'Conecte o celular da linha antes de trocar o nome ou a foto', status: 409 });
+  }
+}

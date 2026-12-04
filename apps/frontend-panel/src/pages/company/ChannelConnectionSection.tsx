@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react';
 
 import {
-  connectChannel, fetchChannelConnection, fetchChannelRooms, removeChannelConnection, testChannelConnection, type ChannelConnection,
+  connectChannel, createChannelRoomsFromUnits, fetchChannelConnection, fetchChannelRooms, removeChannelConnection, testChannelConnection, type ChannelConnection,
 } from '@/api/channelConnectionApi';
 import { listPackages } from '@/api/catalogApi';
 import { errorMessage } from '@/api/http';
@@ -19,7 +19,7 @@ import '@/styles/channels.css';
 import { ChannelLinksTable } from './ChannelLinksTable';
 import { ChannelStatusCard } from './ChannelStatusCard';
 import { ChannelWebhookSecret } from './ChannelWebhookSecret';
-import { CHANNEL_TEST_MESSAGE } from './channelLabels';
+import { CHANNEL_TEST_MESSAGE, describeRoomCreation } from './channelLabels';
 
 type ConnectedChannel = Extract<ChannelConnection, { isConfigured: true }>;
 
@@ -47,7 +47,7 @@ function ConnectForm({ onConnected }: { readonly onConnected: (connection: Chann
 
   return (
     <>
-      <p className="muted">Na Beds24, em Configurações → Marketplace → API, gere um convite com permissão de reservas, calendário e propriedades. O convite vale 24 horas e é trocado aqui, no servidor: ele não fica guardado.</p>
+      <p className="muted">Na Beds24, em Configurações → Marketplace → API, gere um convite com permissão de reservas, calendário e propriedades (leitura e escrita em propriedades, para o painel criar os quartos). O convite vale 24 horas e é trocado aqui, no servidor: ele não fica guardado.</p>
       <div className="form-grid">
         <Field label="Código da propriedade na Beds24">{(props) => <input {...props} inputMode="numeric" autoComplete="off" maxLength={12} value={propertyId} onChange={(event) => setPropertyId(event.target.value)} />}</Field>
         <Field label="Convite da Beds24" error={error}>{(props) => <input {...props} type="password" autoComplete="off" spellCheck={false} maxLength={400} value={inviteCode} onChange={(event) => { setInviteCode(event.target.value); setError(undefined); }} />}</Field>
@@ -66,6 +66,10 @@ function ConnectedView({ connection, onChanged }: { readonly connection: Connect
   const rooms = useResource(fetchChannelRooms, [connection.updatedAt]);
   const [isBusy, setIsBusy] = useState(false);
   const units = (packages.data ?? []).filter((item) => item.category === 'lodging');
+  const linkedUnits = new Set(connection.links.map((link) => link.packageId));
+  // The category decides: only active lodging units go to the portals (events and the menu never do).
+  const unitsWithoutRoom = units.filter((item) => !item.isPaused && !linkedUnits.has(item.id));
+  const linksKey = `${connection.updatedAt}:${connection.links.map((link) => `${link.packageId}=${link.externalRoomId}`).join(',')}`;
   const packageNames = new Map((packages.data ?? []).map((item) => [item.id, item.name]));
 
   async function handleTest(): Promise<void> {
@@ -75,6 +79,29 @@ function ConnectedView({ connection, onChanged }: { readonly connection: Connect
       const description = CHANNEL_TEST_MESSAGE[outcome.status];
       if (description.isOk) toast.success(description.message(outcome.roomCount));
       else toast.error(description.message(outcome.roomCount));
+    } catch (caught) {
+      toast.error(errorMessage(caught));
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleCreateRooms(): Promise<void> {
+    const names = unitsWithoutRoom.map((item) => item.name).join(', ');
+    const isConfirmed = await confirm({
+      title: `Criar ${unitsWithoutRoom.length === 1 ? '1 quarto' : `${unitsWithoutRoom.length} quartos`} na Beds24?`,
+      message: `Para cada unidade de hospedagem sem quarto (${names}) será criado um quarto com o mesmo nome na sua propriedade da Beds24 e ligado aqui. Se já existir um quarto livre com o mesmo nome, ele é ligado sem criar outro. As datas e os preços seguem sozinhos em cerca de 1 minuto. Depois, ligue cada quarto aos anúncios no Channel Manager da Beds24.`,
+      confirmLabel: 'Criar e ligar',
+    });
+    if (!isConfirmed) return;
+    setIsBusy(true);
+    try {
+      const outcome = await createChannelRoomsFromUnits();
+      onChanged(outcome.summary);
+      rooms.reload();
+      const description = describeRoomCreation(outcome);
+      if (description.isOk) toast.success(description.message);
+      else toast.error(description.message);
     } catch (caught) {
       toast.error(errorMessage(caught));
     } finally {
@@ -104,9 +131,15 @@ function ConnectedView({ connection, onChanged }: { readonly connection: Connect
       </div>
       <h3 className="channel-subtitle">Unidades e quartos</h3>
       <p className="muted">Escolha qual quarto da Beds24 corresponde a cada unidade. Só as unidades ligadas são vendidas nos portais.</p>
+      {packages.data && unitsWithoutRoom.length > 0 ? (
+        <div className="channel-actions">
+          <button type="button" className="btn btn-primary btn-small" aria-busy={isBusy} disabled={isBusy} onClick={() => void handleCreateRooms()}><Icon name="plus" />Criar quartos na Beds24 ({unitsWithoutRoom.length})</button>
+          <span className="muted">Cria e liga um quarto para cada unidade de hospedagem ativa que ainda não tem quarto.</span>
+        </div>
+      ) : null}
       {rooms.error ? <ErrorState message={rooms.error} onRetry={rooms.reload} /> : null}
       {(packages.isLoading || rooms.isLoading) && !rooms.data ? <LoadingState /> : null}
-      {rooms.data && packages.data ? <ChannelLinksTable key={connection.updatedAt} units={units} rooms={rooms.data} links={connection.links} onSaved={() => void fetchChannelConnection().then(onChanged)} /> : null}
+      {rooms.data && packages.data ? <ChannelLinksTable key={linksKey} units={units} rooms={rooms.data} links={connection.links} onSaved={() => void fetchChannelConnection().then(onChanged)} /> : null}
       <ChannelWebhookSecret webhookUrl={connection.webhookUrl} onGenerated={() => undefined} />
     </>
   );

@@ -40,6 +40,15 @@ export const connectChannel = (input: ConnectChannelInput): Promise<ChannelConne
 export const testChannelConnection = (): Promise<{ readonly status: ChannelTestStatus; readonly roomCount: number }> => request('/channels/connection/test', { method: 'POST' });
 export const removeChannelConnection = (): Promise<ChannelConnection> => request('/channels/connection', { method: 'DELETE' });
 export const fetchChannelRooms = (): Promise<readonly ChannelRoom[]> => request('/channels/rooms');
+// Creates in Beds24 one room per active lodging unit still without one (a free room with the same name is linked instead) and links them.
+export type ChannelRoomCreation = {
+  readonly createdCount: number;
+  readonly linkedExistingCount: number;
+  readonly alreadyLinkedCount: number;
+  readonly unmatchedPackageIds: readonly string[];
+  readonly summary: ChannelConnection;
+};
+export const createChannelRoomsFromUnits = (): Promise<ChannelRoomCreation> => request('/channels/rooms/from-units', { method: 'POST' });
 export const saveChannelLinks = (links: readonly ChannelRoomLink[]): Promise<ChannelConnection> => request('/channels/links', { method: 'PUT', body: { links } });
 // The new secret comes back in this answer only; generating again replaces the old one.
 export const generateChannelWebhookSecret = (): Promise<ChannelConnection & { readonly webhookSecret: string }> => request('/channels/connection/webhook-secret', { method: 'POST' });

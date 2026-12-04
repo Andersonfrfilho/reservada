@@ -37,6 +37,8 @@ const environmentSchema = z
   EVOLUTION_GLOBAL_API_KEY: z.string().min(16).optional(),
     // WhatsApp Business Account: with it the panel offers only the templates Meta approved; without it, every template of the catalog.
     META_WABA_ID: z.string().regex(/^\d{5,20}$/).optional(),
+    // The Meta app id: needed only to upload the WhatsApp profile photo (resumable upload is on the app).
+    META_APP_ID: z.string().regex(/^\d{5,20}$/).optional(),
     // Meta Conversions API (server-side Lead events). No token = the feature is off. Never logged; the pixel id comes from each company's site settings.
     META_CONVERSIONS_API_TOKEN: z.string().min(1).optional(),
     META_CONVERSIONS_TEST_EVENT_CODE: z.string().min(1).optional(),

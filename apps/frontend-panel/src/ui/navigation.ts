@@ -21,6 +21,7 @@ export const NAV_GROUPS: readonly NavGroupConfig[] = [
     { to: '/whatsapp/respostas', label: 'Respostas rápidas', icon: 'zap', permission: 'conversations:manage', keywords: 'atalhos modelos' },
     { to: '/robo', label: 'Robô', icon: 'bot', permission: 'bot:manage', keywords: 'fluxos textos faq' },
     { to: '/whatsapp/conexao', label: 'Conexão', icon: 'plug', permission: 'bot:manage', keywords: 'número meta' },
+    { to: '/whatsapp/pos-venda', label: 'Pós\u2011venda', icon: 'send', permission: 'bot:manage', keywords: 'pós-venda pos-venda lembrete avaliação despedida cupom evolution' },
   ] },
   { id: 'site', label: 'Site', entries: [
     { to: '/site', label: 'Site', icon: 'globe', permission: 'settings:manage', keywords: 'fotos aviso redes' },
@@ -32,6 +33,7 @@ export const NAV_GROUPS: readonly NavGroupConfig[] = [
   ] },
   { id: 'company', label: 'Empresa', entries: [
     { to: '/empresa', label: 'Empresa', icon: 'contact', permission: 'settings:manage', keywords: 'marca horário certificado' },
+    { to: '/integracoes', label: 'Integrações', icon: 'plug', permission: 'company:manage', keywords: 'portais beds24 booking airbnb expedia decolar asaas pagamento conectado sincronização' },
     { to: '/usuarios', label: 'Usuários', icon: 'users', permission: 'staff:manage', keywords: 'equipe permissões' },
     { to: '/notificacoes', label: 'Notificações', icon: 'send', permission: 'bot:manage', keywords: 'e-mails envios reenviar modelos falhou' },
     { to: '/privacidade', label: 'Privacidade', icon: 'file', permission: 'customers:write', keywords: 'lgpd exclusão de dados pedidos' },

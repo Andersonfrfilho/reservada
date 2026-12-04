@@ -205,7 +205,7 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                     <input id="guestEmail" type="email" autoComplete="email" value={values.guestEmail} aria-invalid={errors.guestEmail !== undefined} aria-describedby="guestEmailError" onChange={(event) => form.setField('guestEmail', event.target.value)} />
                   </PortalField>
                   <CouponField id="couponCode" value={values.couponCode} onChange={(code) => form.setField('couponCode', code)} onResolved={setCouponPercent} isPriceShown={quote?.status === 'priced'} error={errors.couponCode}
-                    contact={{ name: values.guestName, phone: values.guestPhone, email: values.guestEmail, phoneFieldId: 'guestPhone', emailFieldId: 'guestEmail' }} />
+                    contact={{ name: values.guestName, phone: values.guestPhone, email: values.guestEmail, phoneFieldId: 'guestPhone', emailFieldId: 'guestEmail', onMissing: (missing) => form.flagFields({ guestPhone: missing.phone, guestEmail: missing.email }) }} />
                   <CompanyBookingFields form={form} />
                   <PortalField id="notes" label={t('reservation.common.message')} icon="message" hint={t('reservation.common.optional')} error={undefined}>
                     <textarea id="notes" rows={3} maxLength={1000} value={values.notes} onChange={(event) => form.setField('notes', event.target.value)} />

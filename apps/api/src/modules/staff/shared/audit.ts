@@ -84,6 +84,7 @@ export const AUDIT_ACTION = {
   CHANNEL_CONNECTION_TESTED: 'channel_connection.tested',
   CHANNEL_WEBHOOK_SECRET_GENERATED: 'channel_connection.webhook_secret_generated',
   CHANNEL_ROOM_LINKS_SAVED: 'channel_connection.room_links_saved',
+  CHANNEL_ROOMS_CREATED: 'channel_connection.rooms_created',
   CHANNEL_BOOKING_APPLIED: 'channel_booking.applied',
   EVOLUTION_LINE_CREATED: 'evolution_line.created',
   FISCAL_SETTINGS_SAVED: 'fiscal_settings.saved',
@@ -92,6 +93,11 @@ export const AUDIT_ACTION = {
   SERVICE_INVOICE_CANCELLED: 'service_invoice.cancelled',
   SERVICE_INVOICE_FILE_OPENED: 'service_invoice.file_opened',
   EVOLUTION_LINE_DISCONNECTED: 'evolution_line.disconnected',
+  EVOLUTION_LINE_PROFILE_CHANGED: 'evolution_line.profile_changed',
+  WHATSAPP_PROFILE_CHANGED: 'whatsapp.profile_changed',
+  POST_SALE_SETTINGS_CHANGED: 'post_sale.settings_changed',
+  POST_SALE_MESSAGE_RESENT: 'post_sale.message_resent',
+  WHATSAPP_DISPLAY_NAME_REQUESTED: 'whatsapp.display_name_requested',
   // The server made a new webhook token; metadata only says whether it replaced one, never the value.
   // A person asked for a stuck payment notice to be processed again; metadata carries the state before and after, never the notice's content.
   PAYMENT_WEBHOOK_EVENT_REPROCESSED: 'payment_webhook_event.reprocessed',

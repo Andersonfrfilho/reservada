@@ -5,20 +5,25 @@ import { ResourceTimeline, todayIsoDate, type TimelineItem, type TimelineRange }
 import '@adatechnology/resource-timeline-ui/styles.css';
 
 import { errorMessage } from '@/api/http';
-import { fetchReservationTimeline, type ReservationTimeline } from '@/api/reservationTimelineApi';
+import { fetchAgendaOverview, fetchReservationTimeline, type AgendaOverviewEntry, type ReservationTimeline } from '@/api/reservationTimelineApi';
 import { useRealtime } from '@/hooks/useRealtime';
+import { useResource } from '@/hooks/useResource';
 import { PageHeader } from '@/ui/PageHeader';
 import { ErrorState } from '@/ui/StateViews';
 
 import { ReservationDetail } from './reservations/ReservationDetail';
+import { AgendaDayLegend } from './agenda/AgendaDayLegend';
+import { AgendaLists } from './agenda/AgendaLists';
+import { AgendaSummary } from './agenda/AgendaSummary';
 import { reservationIdOfItem, timelineToItems, timelineToMarkers, TIMELINE_STATUSES } from './agenda/timelineMapping';
 import '@/styles/agenda.css';
 
 const BUSINESS_TIME_ZONE = 'America/Sao_Paulo';
 const MESSAGES = { resourceHeader: 'Unidade' } as const;
 
-// Panel > Agenda: spaces x days with holds (and their countdown), confirmed stays, portal bookings, manual blocks and holidays;
-// a list per day on the phone. The grid is the SDK's `resource-timeline-ui`; the mapping from reservation to bar is `timelineMapping`.
+// Panel > Agenda: a summary of the period, spaces x days (holds with their countdown, confirmed stays, portal bookings, blocks) with
+// the days coloured by holiday and demand, and the lists the team acts on (arrivals/departures, holds, portals, special dates).
+// A list per day on the phone. The grid is the SDK's `resource-timeline-ui`; the mapping from reservation to bar is `timelineMapping`.
 export function AgendaPage(): ReactNode {
   const navigate = useNavigate();
   const [timeline, setTimeline] = useState<ReservationTimeline | undefined>(undefined);
@@ -34,11 +39,21 @@ export function AgendaPage(): ReactNode {
       .catch((caught: unknown) => setError(errorMessage(caught)));
   }, []);
 
-  const reload = useCallback((): void => { if (rangeRef.current) load(rangeRef.current); }, [load]);
+  const overview = useResource(fetchAgendaOverview, []);
+  const reloadOverview = overview.reload;
+  const reload = useCallback((): void => {
+    if (rangeRef.current) load(rangeRef.current);
+    reloadOverview();
+  }, [load, reloadOverview]);
   useRealtime((eventName) => { if (eventName === 'reservation') reload(); });
 
   const items = useMemo(() => (timeline ? timelineToItems(timeline) : []), [timeline]);
   const markers = useMemo(() => (timeline ? timelineToMarkers(timeline) : []), [timeline]);
+
+  function handleEntryOpen(entry: AgendaOverviewEntry): void {
+    setOpenId(entry.reservationId);
+    setOpenCode(entry.code);
+  }
 
   function handleItemClick(item: TimelineItem): void {
     const reservationId = reservationIdOfItem(item.id);
@@ -49,8 +64,10 @@ export function AgendaPage(): ReactNode {
 
   return (
     <>
-      <PageHeader title="Agenda" subtitle="Quem ocupa cada unidade em cada dia: pré-reservas com o tempo que falta, reservas confirmadas, reservas de portais, bloqueios e feriados." />
+      <PageHeader title="Agenda" subtitle="Quem ocupa cada unidade em cada dia, os feriados e os dias de procura alta." />
       {error ? <ErrorState message={error} onRetry={reload} /> : null}
+      <AgendaSummary timeline={timeline} overview={overview.data} />
+      <AgendaDayLegend />
       <div className="agenda-page">
         <ResourceTimeline
           resources={timeline?.resources ?? []}
@@ -64,6 +81,8 @@ export function AgendaPage(): ReactNode {
           onRangeChange={load}
         />
       </div>
+      {overview.error ? <ErrorState message={overview.error} onRetry={overview.reload} /> : null}
+      <AgendaLists overview={overview.data} markers={timeline?.markers ?? []} onOpen={handleEntryOpen} />
       {openId ? (
         <ReservationDetail
           reservationId={openId} refreshToken={0} onClose={() => setOpenId(undefined)} onChanged={reload}

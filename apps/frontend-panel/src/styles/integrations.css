@@ -1,0 +1,22 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.integration-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.integration-card { display: grid; gap: 12px; align-content: start; }
+.integration-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.integration-head h3, .integration-products h3 { margin: 0; color: var(--teal-deep); }
+.integration-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.integration-pills .chip { display: inline-flex; align-items: center; gap: 6px; }
+.integration-pills .chip svg { width: 14px; height: 14px; }
+.integration-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.integration-times dt { color: var(--ink-soft); font-size: 0.88rem; }
+.integration-times dd { margin: 2px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.integration-error { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--surface); color: var(--danger, #9b1c1c); font-weight: 600; overflow-wrap: anywhere; }
+.integration-link { justify-self: start; }
+.integration-products { display: grid; gap: 12px; }
+.integration-push { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.integration-divergence { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.integration-product-card { display: grid; gap: 8px; }
+.integration-card-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.integration-card-row > span:first-child { color: var(--ink-soft); font-size: 0.9rem; }
+.integration-portal-state { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; text-align: right; }
+@media (max-width: 900px) { .integration-cards { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .integration-times { grid-template-columns: minmax(0, 1fr); } .integration-link { width: 100%; } }

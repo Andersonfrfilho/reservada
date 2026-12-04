@@ -10,6 +10,7 @@ import { Icon } from '@/ui/Icon';
 import { ErrorState, LoadingState } from '@/ui/StateViews';
 import { useToast } from '@/ui/Toast';
 
+import { EvolutionProfileDialog } from './EvolutionProfileDialog';
 import { EvolutionQrDialog } from './EvolutionQrDialog';
 import { evolutionLinesApi, type EvolutionLine, type EvolutionLineState } from './evolutionLinesApi';
 
@@ -32,6 +33,7 @@ export function EvolutionLinesSection(): ReactNode {
   const [label, setLabel] = useState('Pós-venda');
   const [isCreating, setIsCreating] = useState(false);
   const [scanning, setScanning] = useState<EvolutionLine | undefined>(undefined);
+  const [editing, setEditing] = useState<EvolutionLine | undefined>(undefined);
   const { reload } = lines;
 
   const handleConnected = useCallback(() => {
@@ -86,7 +88,7 @@ export function EvolutionLinesSection(): ReactNode {
                     <span><strong>{line.label}</strong>{line.numberLastDigits ? ` · final ${line.numberLastDigits}` : ''}{line.connectedAt ? <small className="muted"> · desde {formatDateTime(line.connectedAt)}</small> : null}</span>
                     <Chip tone={view.tone}>{view.label}</Chip>
                     {line.state === 'open'
-                      ? <button type="button" className="btn btn-secondary btn-small" onClick={() => void handleDisconnect(line)}>Desconectar</button>
+                      ? <><button type="button" className="btn btn-secondary btn-small" onClick={() => setEditing(line)}><Icon name="edit" />Nome e foto</button><button type="button" className="btn btn-secondary btn-small" onClick={() => void handleDisconnect(line)}>Desconectar</button></>
                       : <button type="button" className="btn btn-primary btn-small" onClick={() => setScanning(line)}><Icon name="link" />Conectar</button>}
                   </li>
                 );
@@ -101,6 +103,7 @@ export function EvolutionLinesSection(): ReactNode {
           </form>
         </>
       ) : null}
+      {editing ? <EvolutionProfileDialog line={editing} onClose={() => setEditing(undefined)} /> : null}
       {scanning ? <EvolutionQrDialog lineId={scanning.id} label={scanning.label} onConnected={handleConnected} onClose={() => { setScanning(undefined); reload(); }} /> : null}
     </section>
   );

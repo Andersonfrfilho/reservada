@@ -131,7 +131,7 @@ export class ChannelBookingApplier {
             tenantId, code, channel: 'ota', kind: item.category, requestType: 'reservation', packageId: item.id, packageName: item.name,
             guestName: `${CHANNEL_GUEST_NAME_PREFIX} ${portalOf(booking)}`, guestPhone: CHANNEL_PLACEHOLDER_PHONE, checkIn: booking.checkIn, checkOut: booking.checkOut,
             guests: adults, adults, children: 0, childrenAges: [], childrenMonths: [], status: params.status, statusNote: params.statusNote ?? '',
-            notes: describeNotes(booking), estimatedPriceCents: booking.totalCents ?? null, externalSource: CHANNEL_PROVIDER.BEDS24, externalReference: booking.externalBookingId,
+            notes: describeNotes(booking), estimatedPriceCents: booking.totalCents ?? null, externalSource: CHANNEL_PROVIDER.BEDS24, externalReference: booking.externalBookingId, externalChannel: booking.channel,
           }).returning();
           if (!inserted) throw new Error('reservation was not inserted');
           return inserted;
@@ -158,7 +158,7 @@ export class ChannelBookingApplier {
     try {
       const [row] = await guardOverlap(() => this.dependencies.database.update(reservations).set({
         packageId: item.id, packageName: item.name, checkIn: booking.checkIn, checkOut: booking.checkOut, guests: adults, adults, children: 0, childrenAges: [], childrenMonths: [],
-        estimatedPriceCents: booking.totalCents ?? reservation.estimatedPriceCents, notes: describeNotes(booking), updatedAt: new Date(),
+        estimatedPriceCents: booking.totalCents ?? reservation.estimatedPriceCents, notes: describeNotes(booking), externalChannel: booking.channel, updatedAt: new Date(),
       }).where(and(eq(reservations.tenantId, tenantId), eq(reservations.id, reservation.id))).returning());
       if (!row) return 'ignored';
       await recordAudit({

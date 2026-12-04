@@ -4,13 +4,16 @@ import {
   type ChannelBooking, type ChannelInventoryUpdate, type ChannelSyncPort,
 } from '@adatechnology/scheduling-contracts';
 
-import type { ChannelProviderConfig, ChannelProviderFactory } from '@/modules/channels/channelProviderFactory';
+import type { ChannelProviderConfig, ChannelProviderFactory, ChannelRoomCreator } from '@/modules/channels/channelProviderFactory';
 
 export type FakeChannelBehavior = 'works' | 'unauthorized' | 'temporary' | 'rate_limited';
 
 // What Beds24 would hold, in memory: the suite never reaches the real API.
 export type FakeChannel = {
   readonly factory: ChannelProviderFactory;
+  // Creating rooms adds them to the fake account with the next id (what Beds24 would list afterwards).
+  readonly roomCreator: ChannelRoomCreator;
+  readonly createdRoomNames: string[][];
   readonly pushes: ChannelInventoryUpdate[][];
   readonly pullSinces: Date[];
   readonly configs: ChannelProviderConfig[];
@@ -21,6 +24,12 @@ export type FakeChannel = {
 
 export function createFakeChannel(): FakeChannel {
   const channel: FakeChannel = {
+    createdRoomNames: [],
+    roomCreator: async (params) => {
+      channel.createdRoomNames.push(params.rooms.map((room) => room.name));
+      let next = Math.max(2000, ...channel.rooms.map((room) => Number(room.externalRoomId))) + 1;
+      for (const room of params.rooms) { channel.rooms.push({ externalRoomId: String(next), name: room.name, unitCount: 1 }); next += 1; }
+    },
     pushes: [], pullSinces: [], configs: [], bookings: [], rooms: [{ externalRoomId: '1001', name: 'Chalé um', unitCount: 1 }, { externalRoomId: '1002', name: 'Chalé dois', unitCount: 1 }], behavior: 'works',
     factory: (config) => {
       channel.configs.push(config);

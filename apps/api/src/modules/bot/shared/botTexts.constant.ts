@@ -291,6 +291,42 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Quer receber a confirmação por e-mail e o acesso à sua área do hóspede? Escreva o seu e-mail aqui, ou toque em *Pular*. ✉️',
     placeholders: [],
   },
+  post_sale_before_check_in: {
+    label: 'Pós-venda: lembrete antes da entrada',
+    description: 'Linha de pós-venda (Evolution), dias antes da entrada de uma reserva confirmada. O horário e os dias se ajustam em WhatsApp > Pós-venda.',
+    defaultBody: 'Oi, {{guestFirstName}}! Falta pouco para sua estadia no *{{companyName}}*, no dia {{checkInDate}} 🌿 Na sua área do hóspede estão o como chegar, os pagamentos e os detalhes da reserva: {{guestAreaUrl}}',
+    placeholders: ['{{guestFirstName}}', '{{companyName}}', '{{checkInDate}}', '{{checkOutDate}}', '{{reservationCode}}', '{{guestAreaUrl}}'],
+  },
+  post_sale_welcome: {
+    label: 'Pós-venda: boas-vindas na chegada',
+    description: 'Linha de pós-venda (Evolution), no dia da entrada.',
+    defaultBody: 'Seja bem-vindo(a), {{guestFirstName}}! Que bom ter você no *{{companyName}}* 😊 Qualquer coisa durante a estadia, é só chamar a recepção.',
+    placeholders: ['{{guestFirstName}}', '{{companyName}}', '{{checkOutDate}}', '{{guestAreaUrl}}'],
+  },
+  post_sale_farewell: {
+    label: 'Pós-venda: despedida',
+    description: 'Linha de pós-venda (Evolution), no dia da saída.',
+    defaultBody: 'Obrigado pela visita, {{guestFirstName}}! Foi um prazer receber você no *{{companyName}}*. Boa viagem de volta 🌿',
+    placeholders: ['{{guestFirstName}}', '{{companyName}}'],
+  },
+  post_sale_review: {
+    label: 'Pós-venda: pedido de avaliação',
+    description: 'Linha de pós-venda (Evolution), depois da saída. Só sai com o link de avaliação preenchido em Empresa > Reservas.',
+    defaultBody: '{{guestFirstName}}, como foi sua estadia no *{{companyName}}*? Sua avaliação no Google ajuda muito a gente ⭐ {{reviewUrl}}',
+    placeholders: ['{{guestFirstName}}', '{{companyName}}', '{{reviewUrl}}'],
+  },
+  post_sale_return_coupon: {
+    label: 'Pós-venda: cupom para voltar',
+    description: 'Linha de pós-venda (Evolution), semanas depois da saída. Só sai com o cupom preenchido em WhatsApp > Pós-venda.',
+    defaultBody: 'Saudade de você por aqui, {{guestFirstName}}! Para a próxima estadia no *{{companyName}}*, use o cupom *{{couponCode}}* ao reservar 🎁',
+    placeholders: ['{{guestFirstName}}', '{{companyName}}', '{{couponCode}}'],
+  },
+  post_sale_opt_out: {
+    label: 'Pós-venda: como parar de receber',
+    description: 'Linha final de toda mensagem de pós-venda, com o link para não receber mais.',
+    defaultBody: 'Para não receber mais estas mensagens: {{optOutUrl}}',
+    placeholders: ['{{optOutUrl}}'],
+  },
   ask_contact_phone: {
     label: 'WhatsApp de contato (chat do site)',
     description: 'Só no chat do site: antes do resumo, pede o WhatsApp de quem está reservando, para a equipe e a confirmação. No WhatsApp e na área do hóspede o número já é conhecido.',

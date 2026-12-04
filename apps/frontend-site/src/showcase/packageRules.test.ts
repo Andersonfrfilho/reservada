@@ -59,10 +59,11 @@ describe('package rules on the site (spec 006)', () => {
     expect(buildStartRule({ offer: offerOf({ ...CHALET, details: undefined }), blocked: new Set() })).toBeUndefined();
   });
 
-  test('the availability card quotes a start day the package does not take and shows "a partir de" otherwise', () => {
+  test('the availability card keeps the price on a start day the package does not take and shows "a partir de" otherwise', () => {
     const offer = offerOf(CHALET);
-    expect(priceStay({ offer, checkIn: parseIso('2026-12-10') ?? new Date(), checkOut: parseIso('2026-12-12') ?? new Date() }))
-      .toMatchObject({ action: 'quote', note: 'entrada só sexta' });
+    const refused = priceStay({ offer, checkIn: parseIso('2026-12-10') ?? new Date(), checkOut: parseIso('2026-12-12') ?? new Date() });
+    expect(refused).toMatchObject({ action: 'unavailable', note: 'entrada só sexta', caption: 'A partir de' });
+    expect(refused.cents).toBeGreaterThan(0);
     expect(priceStay({ offer, checkIn: parseIso('2026-12-11') ?? new Date(), checkOut: parseIso('2026-12-13') ?? new Date() }))
       .toMatchObject({ action: 'book', caption: 'A partir de' });
   });

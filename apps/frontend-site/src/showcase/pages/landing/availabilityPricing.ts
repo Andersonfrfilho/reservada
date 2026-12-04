@@ -17,8 +17,14 @@ export type StayPricing = {
   // Set when `cents` is the whole stay (not a "from" price): how many nights it covers.
   readonly nights?: number;
   readonly note: string;
-  readonly action: 'book' | 'quote';
+  // `unavailable`: the package does not take these dates (closed, start day, season); the card still shows its price and sends
+  // the visitor to the detail page to pick dates it does take.
+  readonly action: 'book' | 'quote' | 'unavailable';
 };
+
+function listPriceOf(offer: Offer): number | null {
+  return offer.details === undefined ? offer.priceCents ?? null : lowestPriceCents({ pricing: offer.details.pricing, basePriceCents: offer.priceCents ?? null });
+}
 
 // Catalog list price only (no live availability, no weekend surcharge, no total for the stay): the team confirms the final value.
 // Package with its own rules (spec 006) and the company calendar: a start day they do not take is a quote (with the reason);
@@ -31,7 +37,10 @@ function priceByRules(params: { readonly offer: Offer; readonly checkIn: Date; r
     const startDayRefusal = findBookingViolation({ rules: resolution.rules, kind: params.offer.packageCategory ?? 'lodging', checkIn: toIso(params.checkIn), guests: 0, packageName: params.offer.title, translate: t });
     const isPlainStartDay = resolution.season === null && resolution.special === null && resolution.refusal === startDayRefusal;
     const note = isPlainStartDay ? t('landing.pricing.entryOnly', { weekdays: describeWeekdays(resolution.rules.startWeekdays, t) }) : resolution.refusal;
-    return { caption: t('landing.pricing.forTheseDates'), value: t('landing.pricing.onRequest'), note, action: 'quote' };
+    const lowest = listPriceOf(params.offer);
+    return lowest === null
+      ? { caption: t('landing.pricing.forTheseDates'), value: t('landing.pricing.onRequest'), note, action: 'unavailable' }
+      : { caption: t('landing.pricing.from'), value: formatBrl(lowest), cents: lowest, note, action: 'unavailable' };
   }
   const pricing = resolution?.pricing ?? details.pricing;
   if (pricing.mode === 'fixed') return undefined;
@@ -60,5 +69,8 @@ export function priceStay(params: { readonly offer: Offer; readonly checkIn: Dat
   if (isWeekendPackage && listPrice !== undefined) {
     return { caption: t('landing.pricing.weekendPackage'), value: formatBrl(listPrice), cents: listPrice, nights: WEEKEND_PACKAGE_NIGHTS, note: offer.prices[0]?.note ?? '', action: 'book' };
   }
-  return { caption: t('landing.pricing.forTheseDates'), value: t('landing.pricing.onRequest'), note: t('landing.pricing.soldAsWeekend'), action: 'quote' };
+  const lowest = listPriceOf(offer);
+  return lowest === null
+    ? { caption: t('landing.pricing.forTheseDates'), value: t('landing.pricing.onRequest'), note: t('landing.pricing.soldAsWeekend'), action: 'quote' }
+    : { caption: t('landing.pricing.from'), value: formatBrl(lowest), cents: lowest, note: t('landing.pricing.soldAsWeekend'), action: 'quote' };
 }

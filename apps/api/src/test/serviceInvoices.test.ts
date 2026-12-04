@@ -28,7 +28,7 @@ const fetchWithInvoices = (async (input: string | URL | Request, init?: RequestI
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
   const path = url.pathname.replace(/^\/v3/, '');
   if (url.hostname === 'www.asaas.com') return new Response(PDF_BYTES);
-  if (!path.startsWith('/invoices') && !path.startsWith('/fiscalInfo')) return fakeAsaas.fetch(input, init);
+  if (!path.startsWith('/invoices') && !path.startsWith('/fiscalInfo')) return fakeAsaas.fetch(url.href, init);
   const method = init?.method ?? 'GET';
   invoiceCalls.push({ method, path, body: typeof init?.body === 'string' ? JSON.parse(init.body) : init?.body });
   if (path === '/fiscalInfo/municipalOptions') return Response.json({ authenticationType: provider.authenticationType, supportsCancellation: true });

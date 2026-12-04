@@ -52,6 +52,7 @@ export const PANEL_LINK = {
   CUSTOMERS: '/clientes',
   DELIVERY_HISTORY: '/notificacoes',
   RESERVATIONS: '/reservas',
+  CHANNELS: '/empresa#portais',
 } as const;
 
 export const HANDOFF_DEDUPE_WINDOW_MS = 10 * 60 * 1000;

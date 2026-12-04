@@ -54,7 +54,7 @@ import {
   type ReservationHoldTerms, type ReservationRequestType, type ReservationStatus, type ReservationView,
 } from './reservation.types';
 
-const RESERVATION_CODE_PREFIX = 'RES';
+export const RESERVATION_CODE_PREFIX = 'RES';
 
 export type { BookedRange } from './bookedRanges.queries';
 

@@ -1,0 +1,68 @@
+// Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { ChannelSyncError, CHANNEL_SYNC_ERROR_CODES } from '@adatechnology/scheduling-contracts';
+
+import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
+import { createRateLimiter } from '@/infra/http/rateLimiter';
+import { NotFoundError, ValidationError } from '@/shared/errors/AppError';
+import { DomainError } from '@/shared/errors/AppError';
+import { ERROR_CODES } from '@/shared/errors/codes';
+
+import type { ChannelBookingApplier } from './channelBookingApplier';
+import { CHANNEL_WEBHOOK_PATH } from './channelConnection.constant';
+import type { ChannelConnectionService } from './channelConnection.service';
+
+const TAG = 'Portais';
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const WEBHOOK_MAX_BYTES = 64 * 1024;
+const HTTP_PAYLOAD_TOO_LARGE = 413;
+// Beds24 may send a burst when a calendar is edited: a generous ceiling per address. A wrong secret is a guess and spends a tight one.
+const webhookLimiter = createRateLimiter({ limit: 120, windowMs: 60_000 });
+const wrongSecretLimiter = createRateLimiter({ limit: 20, windowMs: 60_000 });
+
+class ChannelWebhookSecretInvalidError extends DomainError {
+  constructor() {
+    super({ code: ERROR_CODES.INVALID_WEBHOOK_SIGNATURE, message: 'Segredo do aviso inválido', status: 401 });
+  }
+}
+
+export const buildChannelWebhookUrl = (params: { readonly publicBaseUrl: string; readonly companyId: string }): string => `${params.publicBaseUrl.replace(/\/$/, '')}${CHANNEL_WEBHOOK_PATH}?company=${params.companyId}`;
+
+type Dependencies = { readonly connections: Pick<ChannelConnectionService, 'open'>; readonly applier: Pick<ChannelBookingApplier, 'apply'> };
+
+// Public and fail-closed. The company comes from the address, the secret is that company's (header `x-beds24-webhook-secret` or `?secret=`); the provider compares it in constant time
+// and reads the booking back from the API (the notice carries no trust), then the booking goes through the same applier as the reconciliation, so a repeated notice changes nothing.
+export function buildChannelWebhookRoutes({ connections, applier }: Dependencies): RouteDefinition[] {
+  return [
+    defineRoute({
+      method: 'POST', path: CHANNEL_WEBHOOK_PATH, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Aviso de reserva da Beds24 (segredo da empresa no cabeçalho x-beds24-webhook-secret ou em ?secret=)',
+      handler: async (context) => {
+        const companyId = context.url.searchParams.get('company') ?? '';
+        if (!UUID_PATTERN.test(companyId)) throw new NotFoundError('Rota');
+        wrongSecretLimiter.check(context.ip);
+        webhookLimiter.consume(context.ip);
+        const opened = await connections.open(companyId);
+        if (!opened) throw new NotFoundError('Rota');
+        if (context.rawBody.length > WEBHOOK_MAX_BYTES) return { status: HTTP_PAYLOAD_TOO_LARGE, data: null };
+        try {
+          const outcome = await opened.provider.handleBookingWebhook({
+            headers: Object.fromEntries(context.request.headers), query: Object.fromEntries(context.url.searchParams), rawBody: context.rawBody,
+          });
+          if (outcome.outcome === 'booking') await applier.apply({ tenantId: companyId, bookings: [outcome.booking] });
+          return { data: { received: true } };
+        } catch (error) {
+          throw translate({ error, ip: context.ip });
+        }
+      },
+    }),
+  ];
+}
+
+function translate(params: { readonly error: unknown; readonly ip: string }): unknown {
+  const { error } = params;
+  if (!(error instanceof ChannelSyncError)) return error;
+  if (error.code === CHANNEL_SYNC_ERROR_CODES.WEBHOOK_REJECTED) {
+    wrongSecretLimiter.consume(params.ip);
+    return new ChannelWebhookSecretInvalidError();
+  }
+  return error.isTemporary ? error : new ValidationError('Aviso inválido');
+}

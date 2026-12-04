@@ -130,6 +130,19 @@ import { TEMPLATE_LOCALE } from '@/modules/notification/templates.constant';
 import { registerVisitNotifications } from '@/modules/visits/visitNotifications';
 import { registerMailEvents } from '@/modules/mail/mailEvents';
 import { MailJobs } from '@/modules/mail/mailJobs';
+import { ChannelBookingApplier } from '@/modules/channels/channelBookingApplier';
+import { buildChannelConnectionRoutes } from '@/modules/channels/channelConnection.routes';
+import { ChannelConnectionService } from '@/modules/channels/channelConnection.service';
+import { createChannelConnectionVault } from '@/modules/channels/channelConnectionVault';
+import { createChannelPushHandler } from '@/modules/channels/channelPush.handler';
+import { ChannelPushService } from '@/modules/channels/channelPush.service';
+import { createChannelPushScheduler } from '@/modules/channels/channelPushScheduler';
+import { requestChannelPush } from '@/modules/channels/channelPushSignal';
+import { ChannelPullService } from '@/modules/channels/channelPull.service';
+import { createBeds24ProviderFactory, type ChannelProviderFactory } from '@/modules/channels/channelProviderFactory';
+import { createChannelState } from '@/modules/channels/channelState';
+import { createChannelSyncWorker, type ChannelSyncWorker } from '@/modules/channels/channelSync.worker';
+import { buildChannelWebhookRoutes } from '@/modules/channels/channelWebhook.routes';
 import { describeChargePurpose, describeDay, describePriceFrom } from '@/modules/mail/mailText';
 import { BUSINESS_TIME_ZONE, readLocalClock } from '@/shared/time/dates';
 import { staffMailBridge } from '@/modules/mail/staffMailBridge';
@@ -251,6 +264,9 @@ export type CreateApplicationParams = {
   readonly metaConversionsClient?: MetaConversionsClient;
   // Transport to the payment provider (Asaas); tests point it at a local fake so no real account is ever called.
   readonly paymentProviderFetch?: FetchLike;
+  // The channel manager (Beds24): tests plug a fake port (or a fake transport); Beds24 itself is never called in tests.
+  readonly channelProviderFactory?: ChannelProviderFactory;
+  readonly channelProviderFetch?: FetchLike;
   // Tests answer for the Evolution server; without it the real server from the environment is used.
   readonly evolutionFetch?: typeof fetch;
 };
@@ -270,6 +286,8 @@ export type Application = {
   readonly reservationJobs: ReservationJobQueue;
   // Finds the provider notices a dead process left unqueued; main.ts runs it on the worker role.
   readonly paymentWebhookRecovery: PaymentWebhookRecovery;
+  // Sends the changes of the agenda to the portals and reads their bookings back; main.ts starts it on the worker.
+  readonly channelSync: ChannelSyncWorker;
   readonly whatsapp: WhatsAppModule;
   // Durable Meta conversions; main.ts starts it on the worker (it only sends when META_CONVERSIONS_API_TOKEN is set).
   readonly marketingConversions: MarketingConversionQueue;
@@ -282,6 +300,9 @@ export type Application = {
     readonly notifyStaff: NotifyStaff;
     readonly mailService: MailService;
     readonly paymentConnection: PaymentConnectionService;
+    readonly packagesService: PackagesService;
+    readonly channelConnections: ChannelConnectionService;
+    readonly channelBookings: ChannelBookingApplier;
     readonly reservationCharges: ReservationChargeService;
     readonly securityDeposit: SecurityDepositService;
     readonly certificateExpiryCheck: CertificateExpiryCheck;
@@ -356,6 +377,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const remindBalanceRef: { current: JobHandler | undefined } = { current: undefined };
   const chargeBalanceRef: { current: JobHandler | undefined } = { current: undefined };
   const processWebhookRef: { current: JobHandler | undefined } = { current: undefined };
+  const channelPushRef: { current: JobHandler | undefined } = { current: undefined };
   const reservationJobs = createReservationJobQueue({
     database, notifyStaff: staffNotifier.notifyStaff,
     handlers: {
@@ -365,6 +387,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       [RESERVATION_JOB_KIND.CANCEL_CHARGE]: (execution) => (cancelChargeRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.REMIND_BALANCE]: (execution) => (remindBalanceRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.CHARGE_BALANCE]: (execution) => (chargeBalanceRef.current ?? failNotReady)(execution),
+      [RESERVATION_JOB_KIND.CHANNEL_PUSH]: (execution) => (channelPushRef.current ?? failNotReady)(execution),
       [CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT]: (execution) => (processWebhookRef.current ?? failNotReady)(execution),
     },
   });
@@ -501,6 +524,22 @@ export function createApplication(params: CreateApplicationParams): Application 
   });
   processWebhookRef.current = verifiedWebhooks.jobHandler;
   const paymentWebhookEvents = new PaymentWebhookEventsService({ database, charges: verifiedWebhooks.useCases });
+  const channelNow = params.now ?? (() => new Date());
+  const channelConnections = new ChannelConnectionService(
+    database, createChannelConnectionVault({ keyId: environment.SECRET_ENVELOPE_KEY_ID, keyBase64: environment.SECRET_ENVELOPE_KEY ?? '' }),
+    params.channelProviderFactory ?? createBeds24ProviderFactory(params.channelProviderFetch), packagesService, params.channelProviderFetch, channelNow,
+  );
+  const channelState = createChannelState(database);
+  const channelScheduler = createChannelPushScheduler(reservationJobs.queue);
+  channelPushRef.current = createChannelPushHandler({
+    push: new ChannelPushService({ database, connections: channelConnections, packages: packagesService, now: channelNow }), state: channelState, scheduler: channelScheduler, notifyStaff: staffNotifier.notifyStaff, now: channelNow,
+  });
+  const channelBookings = new ChannelBookingApplier({ database, packages: packagesService, reservationsService, notifyStaff: staffNotifier.notifyStaff });
+  const channelSync = createChannelSyncWorker({
+    database, scheduler: channelScheduler, now: channelNow,
+    pull: new ChannelPullService({ connections: channelConnections, applier: channelBookings, state: channelState, notifyStaff: staffNotifier.notifyStaff, now: channelNow }),
+  });
+  packagesService.onChanged = (tenantId) => requestChannelPush({ database, tenantId });
   const paymentWebhookRecovery = createPaymentWebhookRecovery({ database, charges: verifiedWebhooks.useCases, notifyStaff: staffNotifier.notifyStaff });
   const securityDeposit = new SecurityDepositService({ database, storage: getObjectStorage(), tenantsService, charges: reservationCharges, chargeModule: chargeModule.useCases, notifyStaff: staffNotifier.notifyStaff, signingSecret: environment.JWT_SECRET, now: params.now });
   const placeHold = new PlaceHoldService({ database, reservationsService, quotes, tenantsService, scheduler: reservationJobs.scheduler, charges: reservationCharges, securityDeposit, now: params.now });
@@ -624,6 +663,8 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildTenantsRoutes({ hasPublishedPosts, tenantsService, packagesService, sitePhotosService, translations: translationsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL, sentryBrowserDsn: environment.SENTRY_BROWSER_DSN }),
     ...buildCompanyRoutes({ companyService, certificateService }),
     ...buildPaymentConnectionRoutes({ paymentConnection, publicBaseUrl: environment.PUBLIC_BASE_URL }),
+    ...buildChannelConnectionRoutes({ connections: channelConnections, publicBaseUrl: environment.PUBLIC_BASE_URL }),
+    ...buildChannelWebhookRoutes({ connections: channelConnections, applier: channelBookings }),
     ...buildStaffChargesRoutes({ staffCharges: new StaffChargesService({
       database, charges: chargeModule.useCases, now: params.now,
       sendPaymentPending: ({ tenantId, reservationId, charge, dedupeSuffix }) => mail.sendGuestReservationMailOrThrow({
@@ -696,7 +737,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',
     listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id) });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { paymentConnection, reservationCharges, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, channelSync, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { paymentConnection, packagesService, channelConnections, channelBookings, reservationCharges, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@adatechnology/asaas-payment-provider": "0.2.1",
+    "@adatechnology/beds24-channel-provider": "0.1.0",
     "@adatechnology/catalog-contracts": "0.4.0",
     "@adatechnology/catalog-module": "0.5.0",
     "@adatechnology/channel-sync-module": "0.1.0",

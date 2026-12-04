@@ -400,6 +400,13 @@
       "when": 1796354610308,
       "tag": "0056_evolution_lines",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796355845554,
+      "tag": "0057_channel_sync",
+      "breakpoints": true
     }
   ]
 }

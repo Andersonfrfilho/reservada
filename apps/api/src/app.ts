@@ -63,6 +63,8 @@ import { PaymentSettlementService } from '@/modules/payments/paymentSettlement.s
 import { createSettledApprovalLookup } from '@/modules/payments/settledApprovalLookup';
 import { createVerifiedWebhookProcessor } from '@/modules/payments/verifiedWebhookProcessor';
 import { buildPaymentWebhookEventsRoutes } from '@/modules/payments/paymentWebhookEvents.routes';
+import { GuestPushService } from '@/modules/guests/guestPush.service';
+import { REALTIME_EVENT } from '@/infra/http/realtimeHub';
 import { buildPaymentSummaryRoutes } from '@/modules/payments/paymentSummary.routes';
 import { PaymentSummaryService } from '@/modules/payments/paymentSummary.service';
 import { PaymentWebhookEventsService } from '@/modules/payments/paymentWebhookEvents.service';
@@ -500,6 +502,16 @@ export function createApplication(params: CreateApplicationParams): Application 
     mail, database, reservationsService, rescheduleService, advanceOrdersService, realtimeHub,
     loadReservation: async (reservationId) => (await database.select().from(reservations).where(eq(reservations.id, reservationId)))[0],
   });
+  // The guest's phone or browser hears about the reservation and its orders too (registered in "Minha conta"); the e-mails above keep their own listener.
+  const guestPush = new GuestPushService({ database, notification, isPushEnabled: pushDriver !== undefined });
+  const mailOnPublish = realtimeHub.onPublish;
+  realtimeHub.onPublish = (published) => {
+    mailOnPublish?.(published);
+    const id = published.payload['id'];
+    if (typeof id !== 'string') return;
+    if (published.event === REALTIME_EVENT.RESERVATION) void guestPush.reservationChanged({ tenantId: published.tenantId, reservationId: id });
+    if (published.event === REALTIME_EVENT.ORDER) void guestPush.orderChanged({ tenantId: published.tenantId, orderId: id });
+  };
   staffMailBridge.passwordResetRequested = async (event) => {
     const member = (await staffUsersService.list(event.tenantId)).find((candidate) => candidate.email.toLowerCase() === event.email.toLowerCase());
     if (!member) return;
@@ -630,7 +642,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildQuotesRoutes({ quotes, tenantsService }),
     ...buildAttributionRoutes({ attributions, tenantsService }),
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
-    ...buildGuestsRoutes({ placeHold, reservationCharges, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ...buildGuestsRoutes({ guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, database, isProduction: resolveAppEnvironment(environment) === 'production' }));

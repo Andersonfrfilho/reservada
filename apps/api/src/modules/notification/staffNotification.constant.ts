@@ -4,6 +4,8 @@ import { PERMISSION, type Permission } from '@/modules/staff/shared/permissions.
 export const STAFF_NOTICE_TEMPLATE_KEY = 'staff.notice';
 export const STAFF_NOTICE_CHANNEL = 'inbox';
 export const STAFF_NOTICE_PUSH_CHANNEL = 'push';
+// The guest's phone or browser (guest area "Avisar no navegador"): push only, no inbox.
+export const GUEST_NOTICE_TEMPLATE_KEY = 'guest.notice';
 
 export const STAFF_NOTIFICATION_CATEGORY = {
   RESERVATION: 'reservation',

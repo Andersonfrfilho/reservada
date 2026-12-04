@@ -7,7 +7,7 @@ import { LOCALE_NATIVE_NAMES, TRANSLATED_SITE_LOCALES } from '@/shared/i18n/site
 
 import { buildMailTemplateDefinitions } from '@/modules/mail/mailTemplateDefinitions';
 
-import { STAFF_NOTICE_CHANNEL, STAFF_NOTICE_PUSH_CHANNEL, STAFF_NOTICE_TEMPLATE_KEY } from './staffNotification.constant';
+import { STAFF_NOTICE_CHANNEL, STAFF_NOTICE_PUSH_CHANNEL, STAFF_NOTICE_TEMPLATE_KEY, GUEST_NOTICE_TEMPLATE_KEY } from './staffNotification.constant';
 import {
   RESERVATION_REPLY_KEY, TEMPLATE_CHANNEL, TEMPLATE_LOCALE, VARIABLE_DETAILS, botTemplateKey, type ReservationReplyStatus,
 } from './templates.constant';
@@ -65,6 +65,12 @@ const STAFF_NOTICE_DEFINITION: TemplateDefinition = {
 // Same two fields on the browser push; the link travels in the payload and opens the item when the notice is clicked.
 const STAFF_NOTICE_PUSH_DEFINITION: TemplateDefinition = { ...STAFF_NOTICE_DEFINITION, channel: STAFF_NOTICE_PUSH_CHANNEL, label: 'Aviso para a equipe (navegador)', description: 'Aviso no navegador de quem ligou "Avisos no navegador" no sino: título e resumo vêm de cada evento.' };
 
+// The guest's own notices on the phone or browser (the reservation or an order changed): title and text come from each event, in the guest's language.
+const GUEST_NOTICE_PUSH_DEFINITION: TemplateDefinition = {
+  ...STAFF_NOTICE_DEFINITION, key: GUEST_NOTICE_TEMPLATE_KEY, channel: STAFF_NOTICE_PUSH_CHANNEL, label: 'Aviso para o hóspede (celular e navegador)',
+  description: 'Aviso no celular ou navegador do hóspede que ligou "Avisar no navegador" na Minha conta: a reserva ou um pedido mudou de situação.',
+};
+
 export const EDITABLE_BOT_TEXT_KEYS: readonly BotTextKey[] = BOT_TEXT_KEYS;
 
 // The same robot texts in the other site languages: a contact who writes in English hears the English version; the label says which language it is.
@@ -85,5 +91,5 @@ export function buildTemplateDefinitions(): TemplateDefinition[] {
     key: RESERVATION_REPLY_KEY[status], label: RESERVATION_REPLIES[status].label,
     description: 'Mensagem sugerida na tela da reserva, antes de enviar ao hóspede.', body: RESERVATION_REPLIES[status].body,
   }));
-  return [...botTexts, ...replies, ...buildTranslatedBotTexts(), STAFF_NOTICE_DEFINITION, STAFF_NOTICE_PUSH_DEFINITION, ...buildMailTemplateDefinitions()];
+  return [...botTexts, ...replies, ...buildTranslatedBotTexts(), STAFF_NOTICE_DEFINITION, STAFF_NOTICE_PUSH_DEFINITION, GUEST_NOTICE_PUSH_DEFINITION, ...buildMailTemplateDefinitions()];
 }

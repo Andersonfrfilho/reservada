@@ -117,6 +117,9 @@ export const publicApi = {
     basePath().then((base) => request<DeletionRequestState>(`${base}/guests/me/data-deletion-request`)),
   requestDeletion: (): Promise<DeletionRequestState> =>
     basePath().then((base) => request<DeletionRequestState>(`${base}/guests/me/data-deletion-request`, { method: 'POST' })),
+  fetchPushPublicKey: (): Promise<{ readonly key: string | null }> => basePath().then((base) => request<{ key: string | null }>(`${base}/push/vapid-public-key`)),
+  registerPushDevice: (subscription: string): Promise<unknown> =>
+    basePath().then((base) => request<unknown>(`${base}/guests/me/push-devices`, { method: 'POST', body: { subscription } })),
   fetchGuestOrders: (): Promise<GuestOrder[]> => basePath().then((base) => request<GuestOrder[]>(`${base}/guests/me/orders`)),
   fetchGuestReservations: (): Promise<GuestReservation[]> =>
     basePath().then((base) => request<GuestReservation[]>(`${base}/guests/me/reservations`)),

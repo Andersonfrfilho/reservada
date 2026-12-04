@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { t } from '../../i18n/messages';
-import { browserNoticeState, enableBrowserNotices, type BrowserNoticeState } from '../../lib/browserNotice';
+import { browserNoticeState, enableBrowserNotices, subscribeToPush, type BrowserNoticeState } from '../../lib/browserNotice';
 import type { LiveChange } from '../../lib/guestLiveChanges';
 import { Icon } from './Icon';
 
@@ -16,6 +16,10 @@ export function describeLiveChange(change: LiveChange): string {
 // What changed while the guest was here (the team confirmed, an order was delivered), announced to screen readers, plus the opt-in to browser notices.
 export function LiveNotices({ changes, onDismiss }: LiveNoticesProps): ReactNode {
   const [noticeState, setNoticeState] = useState<BrowserNoticeState>(browserNoticeState);
+  // Notices turned on earlier: keep this browser's push subscription known to the server (it changes when the browser renews it).
+  useEffect(() => {
+    if (noticeState === 'on') void subscribeToPush();
+  }, [noticeState]);
   return (
     <div className="live-notices">
       <ul className="live-notice-list" aria-live="polite">

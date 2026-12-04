@@ -78,6 +78,8 @@ export const AUDIT_ACTION = {
   PAYMENT_CONNECTION_SAVED: 'payment_connection.saved',
   PAYMENT_CONNECTION_REMOVED: 'payment_connection.removed',
   PAYMENT_CONNECTION_TESTED: 'payment_connection.tested',
+  EVOLUTION_LINE_CREATED: 'evolution_line.created',
+  EVOLUTION_LINE_DISCONNECTED: 'evolution_line.disconnected',
   // The server made a new webhook token; metadata only says whether it replaced one, never the value.
   // A person asked for a stuck payment notice to be processed again; metadata carries the state before and after, never the notice's content.
   PAYMENT_WEBHOOK_EVENT_REPROCESSED: 'payment_webhook_event.reprocessed',

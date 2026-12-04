@@ -149,7 +149,7 @@ function startFakeGraph(params: { readonly sent: SentMessage[]; readonly graphRe
   });
 }
 
-export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly pushDriver?: PushDriverPort; readonly emailProvider?: EmailDriverPort; readonly metaConversionsClient?: MetaConversionsClient; readonly paymentProviderFetch?: FetchLike; readonly keepPackTableSlots?: boolean } = {}): Promise<TestContext> {
+export async function createTestContext(options: { readonly now?: () => Date; readonly environmentOverride?: Partial<typeof environment>; readonly cnpjFetch?: CnpjFetch; readonly pushDriver?: PushDriverPort; readonly emailProvider?: EmailDriverPort; readonly metaConversionsClient?: MetaConversionsClient; readonly paymentProviderFetch?: FetchLike; readonly evolutionFetch?: typeof fetch; readonly keepPackTableSlots?: boolean } = {}): Promise<TestContext> {
   const appEnvironment = { ...environment, ...options.environmentOverride };
   await resetDatabase({ keepPackTableSlots: options.keepPackTableSlots === true });
   const sent: SentMessage[] = [];
@@ -171,6 +171,7 @@ export async function createTestContext(options: { readonly now?: () => Date; re
     // Never reach BrasilAPI from a test: without a stub every lookup is "unavailable".
     cnpjFetch: options.cnpjFetch ?? (async () => { throw new TypeError('no network in tests'); }),
     ...(options.pushDriver ? { pushDriver: options.pushDriver } : {}),
+    ...(options.evolutionFetch ? { evolutionFetch: options.evolutionFetch } : {}),
     ...(options.emailProvider ? { emailProvider: options.emailProvider } : {}),
     ...(options.metaConversionsClient ? { metaConversionsClient: options.metaConversionsClient } : {}),
     // Never reach Asaas from a test: without a stub every call fails like a network error.

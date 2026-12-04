@@ -7,6 +7,7 @@ import type { GuestPayment, GuestReservation } from '../../api/types';
 import { t } from '../../i18n/messages';
 import { paymentStepOf } from '../paymentStep';
 import { Icon } from './Icon';
+import { BoletoCpfForm } from './BoletoCpfForm';
 import { PaymentStepBoundary } from './PaymentStepBoundary';
 
 const PaymentStep = lazy(async () => ({ default: (await import('./PaymentStep')).PaymentStep }));
@@ -31,6 +32,8 @@ export function StayPayment({ stay }: StayPaymentProps): ReactNode {
     return () => { isActive = false; };
   }, [isOpen, stay.code, reloadCount]);
 
+  // A boleto that the hold could not issue (no CPF kept): the guest types the CPF here instead of the "wait" note.
+  const isBoletoWaiting = payment !== undefined && paymentStepOf(payment, stay.paymentMethod ?? undefined).kind === 'boletoLater';
   const isNothingDue = payment !== undefined && paymentStepOf(payment, stay.paymentMethod ?? undefined).kind === 'hidden' && payment.securityDeposit?.status !== 'pending';
   return (
     <div className="stay-payment">
@@ -41,7 +44,8 @@ export function StayPayment({ stay }: StayPaymentProps): ReactNode {
         <section id={panelId} className="stay-payment-panel" aria-label={t('showcase.stays.payment.payTitle')}>
           {error !== undefined && <p className="portal-note" role="alert">{error}</p>}
           {isNothingDue && <p className="portal-note" role="status">{t('showcase.stays.payment.nothingDue')}</p>}
-          {payment !== undefined && !isNothingDue && (
+          {isBoletoWaiting && <BoletoCpfForm code={stay.code} onIssued={setPayment} />}
+          {payment !== undefined && !isNothingDue && !isBoletoWaiting && (
             <PaymentStepBoundary><Suspense fallback={null}><PaymentStep payment={payment} method={stay.paymentMethod ?? undefined} /></Suspense></PaymentStepBoundary>
           )}
           <button type="button" className="stay-action stay-payment-refresh" onClick={() => setReloadCount((count) => count + 1)}>

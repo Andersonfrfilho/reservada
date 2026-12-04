@@ -124,7 +124,7 @@ export type GuestsRoutesDependencies = {
   readonly reservationClaimsService: ReservationClaimsService;
   readonly reservationsService: ReservationsService;
   readonly placeHold: Pick<PlaceHoldService, 'holdOrRequest' | 'requestQuote'>;
-  readonly reservationCharges: Pick<ReservationChargeService, 'guestView'>;
+  readonly reservationCharges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest'>;
   readonly securityDeposit: Pick<SecurityDepositService, 'publicTerm' | 'guestView' | 'acceptAsGuest'>;
   readonly companionsService: ReservationCompanionsService;
   readonly billingService: ReservationBillingService;

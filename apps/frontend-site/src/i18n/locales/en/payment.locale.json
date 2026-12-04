@@ -48,5 +48,9 @@
     "retry": "Try again",
     "pendingHint": "Read and accept the terms to get the security deposit payment.",
     "acceptedOn": "Terms accepted on {when}. The deposit shows under Payment."
+  },
+  "boleto": {
+    "askCpf": "The boleto needs the payer's CPF. It only goes to the bank to issue the boleto and is not stored.",
+    "issue": "Issue the boleto"
   }
 }

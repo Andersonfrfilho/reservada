@@ -29,6 +29,8 @@ export const BOT_LABELS = {
   label_track_reservation: label('Acompanhar reserva', 'Track reservation', 'Seguir la reserva', '跟进预订'),
   label_directions: label('Como chegar', 'Directions', 'Cómo llegar', '查看路线'),
   label_my_area: label('Minha área', 'My area', 'Mi área', '我的账户'),
+  label_pay_card: label('Pagar com cartão', 'Pay by card', 'Pagar con tarjeta', '银行卡支付'),
+  label_accept_term: label('Ler e aceitar', 'Read and accept', 'Leer y aceptar', '阅读并接受'),
   label_view_packages: label('Ver pacotes', 'View packages', 'Ver paquetes', '查看套餐'),
   label_view_categories: label('Ver categorias', 'View categories', 'Ver categorías', '查看分类'),
   label_view_options: label('Ver opções', 'View options', 'Ver opciones', '查看选项'),

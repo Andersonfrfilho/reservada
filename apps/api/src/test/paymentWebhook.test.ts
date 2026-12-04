@@ -376,6 +376,9 @@ describe('payment settles the reservation in the worker, once', () => {
     expect(await reversalsOf(hold.reservationId)).toEqual([{ origin: 'asaas', changes: [{ field: 'payment', from: 'approved', to: 'refunded' }] }]);
     const refundMail = await waitForMail((mail) => mail.subject.includes(hold.code) && mail.subject.includes('estornado'));
     expect(refundMail.html).not.toContain('{{');
+    // The WhatsApp notice goes to the durable queue (sent only inside the 24-hour window, decided when it is sent); one per notice.
+    const refundJobs = await database.execute<{ template_name: string }>(sql`SELECT template_name FROM whatsapp_outbound_jobs WHERE reservation_id = ${hold.reservationId} AND idempotency_key LIKE 'wa:payment-refunded:%'`);
+    expect(refundJobs.map((job) => job.template_name)).toEqual(['aviso_estorno_pagamento']);
     const chargeback = await placeHold();
     await sendOk(chargeback);
     await runWorker();
@@ -389,6 +392,7 @@ describe('payment settles the reservation in the worker, once', () => {
     await settleMail();
     // The guest started the chargeback: no "your payment was refunded" e-mail.
     expect((await listOutbox()).filter((mail) => mail.subject.includes(chargeback.code) && mail.subject.includes('estornado'))).toHaveLength(0);
+    expect(await database.execute(sql`SELECT id FROM whatsapp_outbound_jobs WHERE reservation_id = ${chargeback.reservationId} AND idempotency_key LIKE 'wa:payment-refunded:%'`)).toHaveLength(0);
   });
 });
 

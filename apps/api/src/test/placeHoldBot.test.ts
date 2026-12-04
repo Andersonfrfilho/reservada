@@ -9,12 +9,14 @@ import { parsePackageDetails } from '@/modules/catalog/packageDetails.schema';
 import { PackagesService } from '@/modules/catalog/packages.service';
 
 import { bodiesOf, createChatOpener } from './botChatHarness';
+import { FAKE_PIX_PAYLOAD, startFakeAsaas } from './fakeAsaas';
 import { createTestContext, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
 
 const MONDAY_10_AM_SAO_PAULO = new Date('2026-12-07T13:00:00Z');
 
 setDefaultTimeout(30_000);
 
+const fakeAsaas = startFakeAsaas();
 let context: TestContext;
 let ownerToken = '';
 let packageId = '';
@@ -39,7 +41,7 @@ async function reserveThroughTheBot(): Promise<string> {
 }
 
 beforeAll(async () => {
-  context = await createTestContext({ now: () => MONDAY_10_AM_SAO_PAULO });
+  context = await createTestContext({ now: () => MONDAY_10_AM_SAO_PAULO, paymentProviderFetch: fakeAsaas.fetch });
   ownerToken = await context.loginAsOwner();
   const [tenant] = await database.select({ id: tenants.id }).from(tenants);
   packageId = (await new PackagesService(createReservadaCatalogModule(database)).create({ tenantId: tenant?.id ?? '', input: {
@@ -51,7 +53,7 @@ beforeAll(async () => {
     }),
   } })).id;
 }, 30_000);
-afterAll(async () => { await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);
+afterAll(async () => { await fakeAsaas.stop(); await context.stop(); }, HOOK_TIMEOUT_MILLISECONDS);
 
 describe('bot channel', () => {
   test('without paid pre-reservation the robot records the usual pending request', async () => {
@@ -73,5 +75,20 @@ describe('bot channel', () => {
     expect(row?.holdExpiresAt?.toISOString()).toBe('2026-12-07T15:00:00.000Z');
     const jobs = await context.application.reservationJobs.queue.listByReference({ type: 'reservation', id: row?.id ?? '' });
     expect(jobs.map((job) => [job.kind, job.status])).toEqual([['expire_hold', 'pending']]);
+  });
+
+  test('with the Asaas account connected, the robot hands the Pix code alone to copy; inside the cancellation deadline it also asks for the deposit term', async () => {
+    await database.delete(reservations).where(eq(reservations.packageId, packageId));
+    expect((await context.request({ method: 'PUT', path: '/v1/payments/connection', token: ownerToken, body: { apiKey: '$aact_hmlg_FAKE-sandbox-key-for-robot-tests-0001', webhookToken: 'webhook-token-for-robot-tests-0123456789abcdef' } })).status).toBe(200);
+    expect((await context.request({ method: 'POST', path: '/v1/payments/connection/test', token: ownerToken })).status).toBe(200);
+    const rules = { isPrepaidBookingEnabled: true, securityDeposit: { mode: 'required', defaultAmountCents: 50_000, cancellationDeadlineDays: 7, guestRules: '' } };
+    expect((await context.request({ method: 'PUT', path: '/v1/company/booking-rules', token: ownerToken, body: rules })).status).toBe(200);
+    const answer = await reserveThroughTheBot();
+    expect(answer).toContain('Para pagar por Pix, copie o código da próxima mensagem');
+    expect(answer).toContain(FAKE_PIX_PAYLOAD);
+    expect(answer).toContain('caução de R$ 500,00');
+    expect(answer).not.toContain('{{');
+    const [row] = await database.select().from(reservations).where(eq(reservations.packageId, packageId));
+    expect(row?.securityDepositCents).toBe(50_000);
   });
 });

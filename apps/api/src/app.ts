@@ -153,6 +153,7 @@ import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.const
 import { createExpireHoldHandler } from '@/modules/reservations/holdExpiry.service';
 import { createHoldExpiredNotifier } from '@/modules/reservations/holdExpiredNotifier';
 import { createHoldExpiredSender } from '@/modules/whatsapp/guestHoldExpiredWhatsApp';
+import { createPaymentRefundedSender, enqueuePaymentRefundedWhatsApp, PAYMENT_REFUNDED_NOTICE } from '@/modules/whatsapp/guestRefundWhatsApp';
 import { HOLD_EXPIRED_TEMPLATE } from '@/modules/whatsapp/templates/reservationTemplates';
 import type { JobHandler } from '@adatechnology/job-queue-contracts';
 import { createNotificationRuntime, type NotificationRuntime } from '@/modules/notification/notificationRuntime';
@@ -442,7 +443,15 @@ export function createApplication(params: CreateApplicationParams): Application 
   // The company's own Asaas account (decrypted per call) is the provider of every charge; the tables are the charge module's, the link is `reservation:<id>`.
   const paymentSettlement = new PaymentSettlementService({ scheduler: reservationJobs.scheduler, reservationsService, notifyStaff: staffNotifier.notifyStaff, isSettledApproval: createSettledApprovalLookup(database),
     recordReversal: createPaymentReversalRecorder(database),
-    notifyGuestOfRefund: ({ row, eventId }) => mail.sendGuestReservationMail({ tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_PAYMENT_REFUNDED, dedupeSuffix: `payment-refunded:${eventId}`, buttons: 'account' }),
+    // E-mail always; WhatsApp only inside the 24-hour window (decided when the queue sends it). Both dedupe on the provider's notice.
+    notifyGuestOfRefund: async ({ row, eventId }) => {
+      const results = await Promise.allSettled([
+        mail.sendGuestReservationMail({ tenantId: row.tenantId, reservationId: row.id, templateKey: MAIL_TEMPLATE_KEY.GUEST_PAYMENT_REFUNDED, dedupeSuffix: `payment-refunded:${eventId}`, buttons: 'account' }),
+        enqueuePaymentRefundedWhatsApp({ outbound: whatsapp.outbound, tenantId: row.tenantId, reservationId: row.id, eventId }),
+      ]);
+      const failure = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+      if (failure) throw failure.reason;
+    },
     scheduleBalance: (target) => balanceRef.current?.scheduleTimers(target) ?? Promise.resolve(),
   });
   const balanceRef: { current: ReservationBalanceService | undefined } = { current: undefined };
@@ -532,7 +541,11 @@ export function createApplication(params: CreateApplicationParams): Application 
   const isGuestDeliveryEnabled = isGuestMessagingDelivered(environment.APP_ENV);
   const sendGuestTemplate = createGuestTemplateSender({ database, conversationsService, isDeliveryEnabled: isGuestDeliveryEnabled });
   const sendHoldExpired = createHoldExpiredSender({ database, conversationsService, botTexts, approvedTemplates, bookingUrl: () => mail.siteUrl('/'), isDeliveryEnabled: isGuestDeliveryEnabled });
-  whatsapp.outbound.guestTemplateSender = (job) => (job.templateName === HOLD_EXPIRED_TEMPLATE ? sendHoldExpired(job) : sendGuestTemplate(job));
+  const sendPaymentRefunded = createPaymentRefundedSender({ database, conversationsService, botTexts, isDeliveryEnabled: isGuestDeliveryEnabled });
+  whatsapp.outbound.guestTemplateSender = (job) => {
+    if (job.templateName === HOLD_EXPIRED_TEMPLATE) return sendHoldExpired(job);
+    return job.templateName === PAYMENT_REFUNDED_NOTICE ? sendPaymentRefunded(job) : sendGuestTemplate(job);
+  };
   expireHoldRef.current = createExpireHoldHandler({
     database, scheduler: reservationJobs.scheduler, reservationsService, notifyGuest: createHoldExpiredNotifier({ mail, outbound: whatsapp.outbound }),
   });

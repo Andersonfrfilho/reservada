@@ -68,3 +68,16 @@ export function applyTypedDate(params: { readonly edge: 'in' | 'out'; readonly t
   const keptEnd = range.checkOut !== undefined && range.checkOut > date && !crossesBlockedDays({ checkIn: date, checkOut: range.checkOut, blocked, isInclusive }) && startRule?.refusalOf(date, range.checkOut) === undefined ? range.checkOut : undefined;
   return { range: { checkIn: date, checkOut: keptEnd } };
 }
+
+const SUGGESTION_HORIZON_DAYS = 28;
+
+// The closest date to `from` (later days first on a tie) that `isOk` accepts, so a refusal can offer a one-tap alternative.
+export function nearestValidDate(params: { readonly from: Date; readonly today: Date; readonly isOk: (date: Date) => boolean }): Date | undefined {
+  for (let offset = 1; offset <= SUGGESTION_HORIZON_DAYS; offset += 1) {
+    for (const direction of [1, -1]) {
+      const candidate = new Date(params.from.getFullYear(), params.from.getMonth(), params.from.getDate() + direction * offset);
+      if (candidate >= params.today && params.isOk(candidate)) return candidate;
+    }
+  }
+  return undefined;
+}

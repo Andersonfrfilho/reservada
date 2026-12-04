@@ -5,7 +5,8 @@ import { crossesBlockedDays, type BlockedDays } from './bookedNights';
 import type { Offer } from './offer.types';
 import { describeCalendarDay, isClosedDay, seasonNoticesFor, stayTargetOfOffer } from './stayCalendar';
 import { t } from '../i18n/messages';
-import { parseIso, toIso } from './stayDates';
+import { weekdayNames } from '../i18n/formatters';
+import { formatDayMonth, parseIso, toIso } from './stayDates';
 
 // What the calendar needs from the package rules and the company calendar: which days can be a start, the end a fixed
 // length implies (a season's Sunday end included), which ends a free length accepts, and what to say about a day.
@@ -16,6 +17,8 @@ export type StartRule = {
   readonly isEndAllowed: (start: Date, end: Date) => boolean;
   // Why a typed start (or, with `end`, a typed period) is refused, in the guest's language; undefined = accepted.
   readonly refusalOf: (start: Date, end?: Date) => string | undefined;
+  // Why this start has a fixed end ("Temporada de verão: a saída é sempre domingo, 17 jan"); undefined when the guest picks the end.
+  readonly fixedEndNote: (start: Date) => string | undefined;
   // True when no start can choose its own end (the quick picks are hidden then).
   readonly isAlwaysFixed: boolean;
   readonly isClosed: (date: Date) => boolean;
@@ -61,6 +64,13 @@ export function buildStartRule(params: { readonly offer: Offer | undefined; read
     },
     endFor,
     isEndAllowed: (start, end) => periodOf(start, end).violation === undefined,
+    fixedEndNote: (start) => {
+      const end = endFor(start);
+      if (end === undefined) return undefined;
+      const resolution = resolveStayRules({ target, date: toIso(start), calendar, translate: t });
+      const source = resolution.season?.name ?? resolution.special?.label ?? offer.title;
+      return t('booking.dates.fixedEnd', { source, weekday: weekdayNames('long')[end.getDay()] ?? '', date: formatDayMonth(end) });
+    },
     refusalOf: (start, end) => {
       const refusal = resolveStayRules({ target, date: toIso(start), calendar, translate: t }).refusal;
       if (refusal !== undefined) return refusal;

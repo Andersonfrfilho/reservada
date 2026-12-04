@@ -100,7 +100,12 @@
     "typeHeld": "Some days in that period are taken.",
     "typeNeedsIn": "Type the check-in first.",
     "typeEndAfterIn": "Check-out must be after check-in.",
-    "typeClosed": "We are closed on that date."
+    "typeClosed": "We are closed on that date.",
+    "fixedEnd": "{source}: for this arrival, check-out is always {weekday}, {date}. To leave on another day, pick another arrival.",
+    "refusedStart": "This package does not take arrivals on that day.",
+    "refusedEnd": "This package does not take check-out on that day.",
+    "useDate": "Use {date}",
+    "suggestion": "Closest:"
   },
   "dishes": {
     "ageRule": "Only for guests over {age}",

@@ -100,7 +100,12 @@
     "typeHeld": "该时段内有日期已被占用。",
     "typeNeedsIn": "请先输入入住日期。",
     "typeEndAfterIn": "退房日期必须晚于入住日期。",
-    "typeClosed": "该日期不营业。"
+    "typeClosed": "该日期不营业。",
+    "fixedEnd": "{source}：此入住日期的退房日固定为{weekday}（{date}）。如需其他退房日，请选择其他入住日期。",
+    "refusedStart": "该套餐不接受这一天入住。",
+    "refusedEnd": "该套餐不接受这一天退房。",
+    "useDate": "使用 {date}",
+    "suggestion": "最近的日期："
   },
   "dishes": {
     "ageRule": "仅限 {age} 岁以上",

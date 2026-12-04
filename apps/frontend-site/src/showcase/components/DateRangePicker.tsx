@@ -10,7 +10,7 @@ import { usePopover } from '../hooks/usePopover';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { addDays, diffInDays, formatDayMonth, formatFullDate, formatRangeLabel, toIso, today } from '../stayDates';
 import type { StartRule } from '../packageCalendar';
-import { applyTypedDate, isTypedDateComplete, maskTypedDate } from '../typedDates';
+import { applyTypedDate, isTypedDateComplete, maskTypedDate, nearestValidDate, parseTypedDate } from '../typedDates';
 import { DateRangeMonth } from './DateRangeMonth';
 import { Icon } from './Icon';
 
@@ -86,25 +86,64 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
 
   // Typing dates: the same rules as the calendar, with the reason when one is refused. The fields follow the calendar picks.
   const [typed, setTyped] = useState({ in: typedTextOf(checkIn), out: typedTextOf(checkOut) });
-  const [typedError, setTypedError] = useState('');
+  // Why a day or a typed date was refused, with the closest valid one when there is one.
+  const [refusal, setRefusal] = useState<{ readonly message: string; readonly suggestion?: { readonly date: Date; readonly edge: 'in' | 'out' } | undefined } | undefined>(undefined);
   useEffect(() => {
     setTyped({ in: typedTextOf(checkIn), out: typedTextOf(checkOut) });
-    setTypedError('');
+    setRefusal(undefined);
   }, [checkIn, checkOut]);
+
+  function isStartOk(date: Date): boolean {
+    return isDayClosed?.(date) !== true && !isHeld(date) && (startRule === undefined || startRule.isAllowed(date));
+  }
+
+  function isEndOk(start: Date, date: Date): boolean {
+    return date > start && isDayClosed?.(date) !== true && (startRule === undefined || startRule.isEndAllowed(start, date)) && !crossesBlockedDays({ checkIn: start, checkOut: date, blocked: blockedDays, isInclusive });
+  }
+
+  // The reason in plain words and the closest valid date, for the edge the guest was choosing.
+  function explainRefusal(edgeKey: 'in' | 'out', date: Date, fallback?: string): void {
+    const start = edgeKey === 'out' ? checkIn : undefined;
+    const reason = edgeKey === 'out' && start !== undefined ? startRule?.refusalOf(start, date) : startRule?.refusalOf(date);
+    const message = fallback ?? reason ?? t(edgeKey === 'out' ? 'booking.dates.refusedEnd' : 'booking.dates.refusedStart');
+    const suggested = nearestValidDate({ from: date, today: today(), isOk: (candidate) => (edgeKey === 'out' && start !== undefined ? isEndOk(start, candidate) : isStartOk(candidate)) });
+    setRefusal({ message, suggestion: suggested === undefined ? undefined : { date: suggested, edge: edgeKey } });
+  }
+
+  function handleRefusedDay(date: Date): void {
+    const isChoosingStart = edge === 'in' || checkIn === undefined || checkOut !== undefined || startRule?.endFor(checkIn) !== undefined;
+    explainRefusal(isChoosingStart ? 'in' : 'out', date, !isChoosingStart && lastEnd !== undefined && date > lastEnd ? t('booking.dates.typeHeld') : undefined);
+  }
+
+  function handleUseSuggestion(): void {
+    if (refusal?.suggestion === undefined) return;
+    const { date, edge: suggestedEdge } = refusal.suggestion;
+    setRefusal(undefined);
+    if (suggestedEdge === 'out' && checkIn !== undefined) {
+      setEdge('out');
+      commit({ checkIn, checkOut: date });
+      setViewMonth(startOfMonth(date));
+      return;
+    }
+    handlePick(date);
+    setViewMonth(startOfMonth(date));
+  }
 
   function handleTyped(edgeKey: 'in' | 'out', raw: string): void {
     const text = maskTypedDate(raw);
     setTyped((current) => ({ ...current, [edgeKey]: text }));
     if (!isTypedDateComplete(text)) {
-      setTypedError('');
+      setRefusal(undefined);
       return;
     }
     const outcome = applyTypedDate({ edge: edgeKey, text, context: { range, today: today(), blocked: blockedDays, isInclusive: isCheckOutOptional, isSingleDate, isDayClosed, startRule } });
     if (outcome.error !== undefined) {
-      setTypedError(outcome.error);
+      const typedDate = parseTypedDate(text);
+      if (typedDate !== undefined && typedDate >= today()) explainRefusal(edgeKey, typedDate, outcome.error);
+      else setRefusal({ message: outcome.error });
       return;
     }
-    setTypedError('');
+    setRefusal(undefined);
     const next = outcome.range;
     const shown = next.checkIn ?? today();
     setFocusDate(shown);
@@ -208,6 +247,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
     handleClose();
   }
 
+  const fixedEndNote = checkIn === undefined || startRule === undefined ? undefined : startRule.fixedEndNote(checkIn);
   const selection = { checkIn, checkOut, hover, focusDate };
   const notices = popover.isOpen && startRule !== undefined ? startRule.noticesFor(viewMonth, addDays(addMonths(viewMonth, monthCount), -1)) : [];
   return (
@@ -242,7 +282,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
           <div className="typed-dates">
             <label className="typed-date">
               <span>{isSingleDate ? t('booking.dates.typeDate') : isCheckOutOptional ? t('booking.dates.typeDate') : t('booking.dates.typeIn')}</span>
-              <input type="text" inputMode="numeric" autoComplete="off" placeholder={t('booking.dates.typeHint')} maxLength={10} value={typed.in} aria-invalid={typedError !== '' && typed.in.length === 10 && edge === 'in'}
+              <input type="text" inputMode="numeric" autoComplete="off" placeholder={t('booking.dates.typeHint')} maxLength={10} value={typed.in} aria-invalid={refusal !== undefined && typed.in.length === 10 && edge === 'in'}
                 onChange={(event) => handleTyped('in', event.target.value)} />
             </label>
             {!isSingleDate && (
@@ -252,8 +292,16 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
                   onChange={(event) => handleTyped('out', event.target.value)} />
               </label>
             )}
-            <p className="typed-date-error" role="alert">{typedError}</p>
           </div>
+          {refusal !== undefined && (
+            <p className="date-refusal" role="alert">
+              <span>{refusal.message}</span>
+              {refusal.suggestion !== undefined && (
+                <button type="button" className="btn btn-ghost btn-small" onClick={handleUseSuggestion}>{t('booking.dates.useDate', { date: formatFullDate(refusal.suggestion.date) })}</button>
+              )}
+            </p>
+          )}
+          {fixedEndNote !== undefined && <p className="date-note" role="status"><Icon name="calendar" />{fixedEndNote}</p>}
           {!isSingleDate && <div className="quick-picks" role="group" aria-label={t('booking.dates.suggestions')}>
             {picks.map((pick) => {
               const isSelected = checkIn !== undefined && checkOut !== undefined && diffInDays(pick.checkIn, checkIn) === 0 && diffInDays(pick.checkOut, checkOut) === 0;
@@ -267,7 +315,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
           </div>}
           <div className="months" onMouseLeave={() => setHover(undefined)}>
             {Array.from({ length: monthCount }, (_, index) => addMonths(viewMonth, index)).map((monthStart) => (
-              <DateRangeMonth key={monthStart.getTime()} monthStart={monthStart} selection={selection} onPick={handlePick} onHover={handleHover} isHeld={isHeld} isBlocked={isBlocked}
+              <DateRangeMonth key={monthStart.getTime()} monthStart={monthStart} selection={selection} onPick={handlePick} onRefused={handleRefusedDay} onHover={handleHover} isHeld={isHeld} isBlocked={isBlocked}
                 {...(startRule ? { isClosed: startRule.isClosed, describeDay: startRule.describeDay } : {})} />
             ))}
           </div>

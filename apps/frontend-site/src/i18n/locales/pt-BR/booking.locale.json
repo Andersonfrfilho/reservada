@@ -100,7 +100,12 @@
     "typeHeld": "Há dias ocupados nesse período.",
     "typeNeedsIn": "Digite primeiro a entrada.",
     "typeEndAfterIn": "A saída precisa ser depois da entrada.",
-    "typeClosed": "Não atendemos nessa data."
+    "typeClosed": "Não atendemos nessa data.",
+    "fixedEnd": "{source}: nesta entrada a saída é sempre {weekday}, {date}. Para sair em outro dia, escolha outra entrada.",
+    "refusedStart": "Este pacote não aceita entrada nesse dia.",
+    "refusedEnd": "Este pacote não aceita saída nesse dia.",
+    "useDate": "Usar {date}",
+    "suggestion": "Mais próxima:"
   },
   "dishes": {
     "ageRule": "Só para maiores de {age}",

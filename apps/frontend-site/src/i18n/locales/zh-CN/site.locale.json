@@ -62,6 +62,7 @@
   },
   "chat": {
     "open": "与我们聊天",
-    "subtitle": "即时回复"
+    "subtitle": "即时回复",
+    "shortcuts": "快捷选项"
   }
 }

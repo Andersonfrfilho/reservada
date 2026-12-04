@@ -62,6 +62,7 @@
   },
   "chat": {
     "open": "Conversar com a gente",
-    "subtitle": "Respondemos na hora"
+    "subtitle": "Respondemos na hora",
+    "shortcuts": "Atalhos"
   }
 }

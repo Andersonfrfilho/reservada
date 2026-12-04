@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, type RefObject } from 'react';
 
+import { t } from '../i18n/messages';
+import { attachShortcuts, SHORTCUTS_CSS } from './chatShortcuts';
+
 // Host-side adjustments to the chat widget's open shadow root (SDK 0.2.0; custom properties of the page cross the boundary).
 //
 // Avatar: the SDK draws the image straight over the launcher gradient and only accepts http(s) or relative URLs (no data:),
@@ -74,20 +77,23 @@ export function useWidgetShadowTweaks(hostRef: RefObject<HTMLElement | null>, is
     let sheet: CSSStyleSheet | undefined;
     let root: ShadowRoot | undefined;
     let stopKeeping: (() => void) | undefined;
+    let stopShortcuts: (() => void) | undefined;
     const attach = (): void => {
       const shadowRoot = hostRef.current?.shadowRoot;
       if (!shadowRoot) { frame = requestAnimationFrame(attach); return; }
       root = shadowRoot;
       sheet = new CSSStyleSheet();
-      sheet.replaceSync(WIDGET_CSS);
+      sheet.replaceSync(`${WIDGET_CSS}\n${SHORTCUTS_CSS}`);
       shadowRoot.adoptedStyleSheets = [...shadowRoot.adoptedStyleSheets, sheet];
       const transcript = shadowRoot.querySelector<HTMLElement>('.transcript');
+      stopShortcuts = attachShortcuts(shadowRoot, t('site.chat.shortcuts'));
       if (transcript) stopKeeping = keepEndInView(transcript, shadowRoot.querySelector<HTMLElement>('.options'));
     };
     attach();
     return () => {
       cancelAnimationFrame(frame);
       stopKeeping?.();
+      stopShortcuts?.();
       if (root && sheet) root.adoptedStyleSheets = root.adoptedStyleSheets.filter((item) => item !== sheet);
     };
   }, [hostRef, isActive]);

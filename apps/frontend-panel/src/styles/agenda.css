@@ -85,3 +85,6 @@
 }
 .agenda-day-legend .agenda-tag { min-height: 44px; }
 @media (min-width: 640px) { .agenda-day-legend .agenda-tag { min-height: 32px; } }
+/* A season can span the whole month: a light wash, so holidays and demand still stand out. */
+.agenda-page .rtl-cell.rtl-marker--season { background: color-mix(in srgb, var(--agenda-day-season) 6%, transparent); }
+.agenda-page .rtl-day-head.rtl-marker--season { background: color-mix(in srgb, var(--agenda-day-season) 6%, var(--white)); }

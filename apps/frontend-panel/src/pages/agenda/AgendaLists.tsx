@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import type { AgendaOverview, AgendaOverviewEntry, TimelineMarkerRow } from '@/api/reservationTimelineApi';
 import { Icon, type IconName } from '@/ui/Icon';
 
-import { describeHoldDeadline, describePortal, describeRelativeDay, describeShortDate, describeStay, specialDates } from './agendaInsights';
+import { describeHoldDeadline, describePortal, describeRelativeDay, describeShortDate, describeStay, seasonRanges, specialDates } from './agendaInsights';
 import { movementsOf } from './agendaMovements';
 import { useMinuteClock } from './useMinuteClock';
 
@@ -99,10 +99,18 @@ function PortalPanel({ overview, onOpen }: { readonly overview: AgendaOverview; 
 
 function SpecialDatesPanel({ markers }: { readonly markers: readonly TimelineMarkerRow[] }): ReactNode {
   const days = specialDates(markers);
+  const seasons = seasonRanges(markers);
+  const total = days.length + seasons.length;
   return (
-    <Panel icon="sparkles" title="Feriados e datas de procura alta" total={days.length} shown={days.length}>
-      {days.length === 0 ? <p className="agenda-panel-empty">Nenhuma data especial no período na tela.</p> : (
+    <Panel icon="sparkles" title="Feriados e datas de procura alta" total={total} shown={total}>
+      {total === 0 ? <p className="agenda-panel-empty">Nenhuma data especial no período na tela.</p> : (
         <ul className="agenda-dates">
+          {seasons.map((season) => (
+            <li key={`${season.label}:${season.start}`}>
+              <span className="agenda-date-day">{season.start === season.end ? describeShortDate(season.start) : `${describeShortDate(season.start)} a ${describeShortDate(season.end)}`}</span>
+              <span className="agenda-date-tags"><span className="agenda-tag agenda-tag--season">{season.label}</span></span>
+            </li>
+          ))}
           {days.map((day) => (
             <li key={day.date}>
               <span className="agenda-date-day">{describeShortDate(day.date)}</span>

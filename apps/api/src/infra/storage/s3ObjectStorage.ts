@@ -12,7 +12,7 @@ export type S3ObjectStorageOptions = {
 };
 
 // Railway buckets only answer virtual-hosted-style URLs; other S3-compatible endpoints keep the default path style.
-function isVirtualHostedEndpoint(endpoint: string): boolean {
+export function isVirtualHostedEndpoint(endpoint: string): boolean {
   return new URL(endpoint).hostname.endsWith('.railway.app');
 }
 

@@ -11,6 +11,9 @@ export type EvolutionGateway = {
   readonly qrCodeOf: (instance: EvolutionInstance) => Promise<{ readonly qrBase64: string | null; readonly pairingCode: string | null }>;
   readonly ownerNumberOf: (instance: EvolutionInstance) => Promise<string | null>;
   readonly logout: (instance: EvolutionInstance) => Promise<void>;
+  // The line's own WhatsApp profile (only while connected): name and photo change at once, no review.
+  readonly updateProfileName: (params: { readonly instance: EvolutionInstance; readonly name: string }) => Promise<void>;
+  readonly updateProfilePicture: (params: { readonly instance: EvolutionInstance; readonly base64: string }) => Promise<void>;
 };
 
 const TIMEOUT_MILLISECONDS = 15_000;
@@ -75,6 +78,14 @@ export function createEvolutionGateway(params: { readonly baseUrl: string; reado
     async ownerNumberOf(instance) {
       const found = await call({ method: 'GET', path: `/instance/fetchInstances?instanceName=${encodeURIComponent(instance.instanceName)}`, apiKey: instance.token });
       return found.status < 300 ? readOwnerNumber(found.json) : null;
+    },
+    async updateProfileName({ instance, name }) {
+      const result = await call({ method: 'POST', path: `/chat/updateProfileName/${encodeURIComponent(instance.instanceName)}`, apiKey: instance.token, body: { name } });
+      if (result.status >= 300) throw new Error(`evolution profile name failed (${result.status})`);
+    },
+    async updateProfilePicture({ instance, base64 }) {
+      const result = await call({ method: 'POST', path: `/chat/updateProfilePicture/${encodeURIComponent(instance.instanceName)}`, apiKey: instance.token, body: { picture: base64 } });
+      if (result.status >= 300) throw new Error(`evolution profile picture failed (${result.status})`);
     },
     async logout(instance) {
       const result = await call({ method: 'DELETE', path: `/instance/logout/${encodeURIComponent(instance.instanceName)}`, apiKey: instance.token });

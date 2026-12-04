@@ -92,6 +92,9 @@ export const AUDIT_ACTION = {
   SERVICE_INVOICE_CANCELLED: 'service_invoice.cancelled',
   SERVICE_INVOICE_FILE_OPENED: 'service_invoice.file_opened',
   EVOLUTION_LINE_DISCONNECTED: 'evolution_line.disconnected',
+  EVOLUTION_LINE_PROFILE_CHANGED: 'evolution_line.profile_changed',
+  WHATSAPP_PROFILE_CHANGED: 'whatsapp.profile_changed',
+  WHATSAPP_DISPLAY_NAME_REQUESTED: 'whatsapp.display_name_requested',
   // The server made a new webhook token; metadata only says whether it replaced one, never the value.
   // A person asked for a stuck payment notice to be processed again; metadata carries the state before and after, never the notice's content.
   PAYMENT_WEBHOOK_EVENT_REPROCESSED: 'payment_webhook_event.reprocessed',

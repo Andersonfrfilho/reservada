@@ -84,7 +84,7 @@
         "@adatechnology/recipe-contracts": "0.1.0",
         "@adatechnology/recipes-ui": "0.1.0",
         "@adatechnology/resource-timeline-ui": "0.1.1",
-        "@adatechnology/site-preview-ui": "0.1.0",
+        "@adatechnology/site-preview-ui": "0.2.0",
         "@adatechnology/user-ui": "0.8.0",
         "@sentry/react": "11.21.0",
         "@tanstack/react-query": "5.108.4",
@@ -115,7 +115,7 @@
         "@adatechnology/link-hub-contracts": "0.1.0",
         "@adatechnology/link-hub-ui": "0.1.0",
         "@adatechnology/payments-ui": "0.1.0",
-        "@adatechnology/site-preview-ui": "0.1.0",
+        "@adatechnology/site-preview-ui": "0.2.0",
         "@adatechnology/web-chat-widget": "0.2.0",
         "@sentry/react": "11.21.0",
         "react": "^19.3.1",
@@ -236,7 +236,7 @@
 
     "@adatechnology/secret-envelope": ["@adatechnology/secret-envelope@0.1.0", "", {}, "sha512-opFaXbrisCrqeIqXDjz+KapafRj4g5SfaOIofyrjiuKhSzynm9644lupH0ZrPALnch8Jjp3cSqnXUMOvPAJm2Q=="],
 
-    "@adatechnology/site-preview-ui": ["@adatechnology/site-preview-ui@0.1.0", "", { "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" }, "optionalPeers": ["react", "react-dom"] }, "sha512-UZ7fMI0b++2NjUA2OXmdYVRGct8DpZP07SXKL6S/1mbITa9ebMChFdLpA7KQodogSoJ1f0G6GVyvCNWnvwZsQQ=="],
+    "@adatechnology/site-preview-ui": ["@adatechnology/site-preview-ui@0.2.0", "", { "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" }, "optionalPeers": ["react", "react-dom"] }, "sha512-TVYwqgbStO9umM8IdwyjhX7GKA7aq1iWW2sgmO8sQiqHQh/ejiZP+aBzTFiKqWr/Mp/neCTnqvwRPXyAnNUknA=="],
 
     "@adatechnology/user-contracts": ["@adatechnology/user-contracts@0.7.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-avOv3/CBrShcWKluvdz5StZrxAKYiiqbLmkGLyoscpHnBAZ/1UB/86UGC+9HOYT+e+0DrZ4DD4vz6RJgnVf/3w=="],
 

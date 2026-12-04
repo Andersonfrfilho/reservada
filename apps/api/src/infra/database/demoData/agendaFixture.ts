@@ -5,7 +5,7 @@
 // `--clear` removes exactly those. Never in production.
 import { randomUUID } from 'node:crypto';
 
-import { and, eq, inArray, like } from 'drizzle-orm';
+import { and, eq, inArray, like, notLike } from 'drizzle-orm';
 
 import { environment, resolveAppEnvironment } from '@/config/environment';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
@@ -50,6 +50,17 @@ async function listUnits(tenantId: string): Promise<Unit[]> {
   return units.slice(0, MAXIMUM_UNITS);
 }
 
+// The company's own closed days ("reservas abertas a partir de…", maintenance) are taken: no demo stay lands on top of them.
+async function reserveClosedDays(params: { readonly tenantId: string; readonly units: readonly Unit[] }): Promise<void> {
+  const closed = await database.select({ startsOn: blockedDates.startsOn, endsOn: blockedDates.endsOn, packageIds: blockedDates.packageIds }).from(blockedDates)
+    .where(and(eq(blockedDates.tenantId, params.tenantId), eq(blockedDates.mode, 'closed'), notLike(blockedDates.label, `${LABEL_PREFIX}%`)));
+  for (const unit of params.units) {
+    for (const block of closed.filter((row) => row.packageIds.length === 0 || row.packageIds.includes(unit.packageId))) {
+      unit.stays.push({ checkIn: block.startsOn, checkOut: addDaysToIso({ isoDate: block.endsOn, days: 1 }) });
+    }
+  }
+}
+
 function placePlans(params: { readonly today: string; readonly units: readonly Unit[] }): (typeof reservations.$inferInsert)[] {
   const { units } = params;
   const plans = buildAgendaPlans({ today: params.today, unitCount: units.length });
@@ -58,7 +69,7 @@ function placePlans(params: { readonly today: string; readonly units: readonly U
   return plans.map((plan, index) => {
     const unit = units[(plan.isFixed ? fixedIndex++ : looseIndex++) % units.length] ?? units[0];
     if (!unit) throw new Error('no unit');
-    const checkIn = plan.isFixed ? plan.checkIn : firstFreeCheckIn({ wanted: plan.checkIn, nights: plan.nights, taken: unit.stays });
+    const checkIn = firstFreeCheckIn({ wanted: plan.checkIn, nights: plan.nights, taken: unit.stays });
     const checkOut = addDaysToIso({ isoDate: checkIn, days: plan.nights });
     unit.stays.push({ checkIn, checkOut });
     const isPortal = plan.channel === 'ota';
@@ -92,6 +103,7 @@ async function seed(tenantId: string): Promise<void> {
   const units = await listUnits(tenantId);
   if (units.length === 0) return write('A empresa não tem pacote de hospedagem.');
   const today = readLocalClock({ now: new Date(), timezone: BUSINESS_TIME_ZONE }).date;
+  await reserveClosedDays({ tenantId, units });
   const rows = placePlans({ today, units }).map((row) => ({ ...row, tenantId }));
   const inserted = await insertEach(rows);
   // Two nights of maintenance on the first unit, where it has no stay.

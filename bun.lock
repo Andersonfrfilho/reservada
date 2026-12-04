@@ -68,7 +68,7 @@
       "dependencies": {
         "@adatechnology/content-contracts": "0.6.0",
         "@adatechnology/content-ui": "0.8.0",
-        "@adatechnology/conversations-ui": "0.25.0",
+        "@adatechnology/conversations-ui": "0.25.2",
         "@adatechnology/coupon-contracts": "0.2.0",
         "@adatechnology/coupons-ui": "0.2.0",
         "@adatechnology/customers-ui": "0.2.0",
@@ -116,7 +116,7 @@
         "@adatechnology/link-hub-ui": "0.1.0",
         "@adatechnology/payments-ui": "0.1.0",
         "@adatechnology/site-preview-ui": "0.1.0",
-        "@adatechnology/web-chat-widget": "0.1.0",
+        "@adatechnology/web-chat-widget": "0.2.0",
         "@sentry/react": "11.21.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
@@ -244,7 +244,7 @@
 
     "@adatechnology/user-ui": ["@adatechnology/user-ui@0.8.0", "", { "dependencies": { "@adatechnology/image-cutout": "0.1.0", "lucide-react": "^1.21.0" }, "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-3DJBXGoWpfOLC/ORQBzoem+eILnola8FN8FoBhGaqmusHxUNYh0jmWamr88AnKKxM9ap+vusly2FrwiyMwIvNg=="],
 
-    "@adatechnology/web-chat-widget": ["@adatechnology/web-chat-widget@0.1.0", "", {}, "sha512-EA9+4X3+BypACGRa/QocVihC2M288WyZ4NPZVhquZOVR2xoLnC5W+8dLeItCqMsjRGTb/cXzwKBavmmL1GY9QQ=="],
+    "@adatechnology/web-chat-widget": ["@adatechnology/web-chat-widget@0.2.0", "", {}, "sha512-vNOzc+kWAEZ1hDxOejkgsWMQe4fXndGYwmWUDQ9YV7ux0EFRqJG7zhcgEJCmzCBYBs4NQTbcgj6jTMNdewNF3A=="],
 
     "@alloc/quick-lru": ["@alloc/quick-lru@5.3.0", "", {}, "sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA=="],
 
@@ -978,6 +978,8 @@
 
     "@esbuild-kit/core-utils/esbuild": ["esbuild@0.18.20", "", { "optionalDependencies": { "@esbuild/android-arm": "0.18.20", "@esbuild/android-arm64": "0.18.20", "@esbuild/android-x64": "0.18.20", "@esbuild/darwin-arm64": "0.18.20", "@esbuild/darwin-x64": "0.18.20", "@esbuild/freebsd-arm64": "0.18.20", "@esbuild/freebsd-x64": "0.18.20", "@esbuild/linux-arm": "0.18.20", "@esbuild/linux-arm64": "0.18.20", "@esbuild/linux-ia32": "0.18.20", "@esbuild/linux-loong64": "0.18.20", "@esbuild/linux-mips64el": "0.18.20", "@esbuild/linux-ppc64": "0.18.20", "@esbuild/linux-riscv64": "0.18.20", "@esbuild/linux-s390x": "0.18.20", "@esbuild/linux-x64": "0.18.20", "@esbuild/netbsd-x64": "0.18.20", "@esbuild/openbsd-x64": "0.18.20", "@esbuild/sunos-x64": "0.18.20", "@esbuild/win32-arm64": "0.18.20", "@esbuild/win32-ia32": "0.18.20", "@esbuild/win32-x64": "0.18.20" }, "bin": { "esbuild": "bin/esbuild" } }, "sha512-ceqxoedUrcayh7Y7ZX6NdbbDzGROiyVBgC4PriJThBKSVPWnnFHZAkfI1lJT8QFkOwH4qOS2SJkS4wvpGl8BpA=="],
 
+    "@reservada/frontend-panel/@adatechnology/conversations-ui": ["@adatechnology/conversations-ui@0.25.2", "", { "dependencies": { "@adatechnology/conversation-contracts": "0.7.0", "@adatechnology/meta-whatsapp-contracts": "0.15.0", "clsx": "^2.1.1", "lucide-react": "^1.21.0", "tailwind-merge": "^3.6.0" }, "peerDependencies": { "@xyflow/react": "^12", "react": "^18 || ^19", "react-dom": "^18 || ^19" }, "optionalPeers": ["@xyflow/react"] }, "sha512-UXR7IdnYd34Gr2zA3BF4fqWFiNQxlK4Z0/QpRfH2wFJ3EYsyZ3muUsWEs4jthvu/junDHDMooTYRKnDqERNWug=="],
+
     "anymatch/picomatch": ["picomatch@2.3.2", "", {}, "sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA=="],
 
     "bun-types/undici-types": ["undici-types@8.13.1", "", {}, "sha512-wEtfquPVc1e9umZh73XVwnPauVuGQp20M/u/4ENuWMRkZ8NZx0ut6q3HLLdMUb9awNlxxHcsaGVhaerZu/2SSw=="],
@@ -1049,6 +1051,8 @@
     "@esbuild-kit/core-utils/esbuild/@esbuild/win32-ia32": ["@esbuild/win32-ia32@0.18.20", "", { "os": "win32", "cpu": "ia32" }, "sha512-Wv7QBi3ID/rROT08SABTS7eV4hX26sVduqDOTe1MvGMjNd3EjOz4b7zeexIR62GTIEKrfJXKL9LFxTYgkyeu7g=="],
 
     "@esbuild-kit/core-utils/esbuild/@esbuild/win32-x64": ["@esbuild/win32-x64@0.18.20", "", { "os": "win32", "cpu": "x64" }, "sha512-kTdfRcSiDfQca/y9QIkng02avJ+NCaQvrMejlsB3RRv5sE9rRoeBPISaZpKxHELzRxZyLvNts1P27W3wV+8geQ=="],
+
+    "@reservada/frontend-panel/@adatechnology/conversations-ui/@adatechnology/meta-whatsapp-contracts": ["@adatechnology/meta-whatsapp-contracts@0.15.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-f/BL4dgA0+PweHW5S65EPoM5qpMa6xMUzYO231KX6RrZN8MnkDaf6UyhlBSbtm0alMTW5cJnCwToZvCsdMZpjg=="],
 
     "tsx/esbuild/@esbuild/aix-ppc64": ["@esbuild/aix-ppc64@0.28.2", "", { "os": "aix", "cpu": "ppc64" }, "sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ=="],
 
@@ -1155,5 +1159,7 @@
     "vite/esbuild/@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
 
     "@adatechnology/notification-ui/@adatechnology/conversations-ui/@adatechnology/meta-whatsapp-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
+
+    "@reservada/frontend-panel/@adatechnology/conversations-ui/@adatechnology/meta-whatsapp-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
   }
 }

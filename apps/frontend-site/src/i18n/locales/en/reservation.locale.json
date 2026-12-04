@@ -8,7 +8,20 @@
     "priceFirm": "Price{option}: [[discounted]]. Deposit of [[deposit]] now; the dates are held until the payment deadline.",
     "priceFirmWithDiscountPerPerson": "Price{option}: was [[total]], now [[discounted]] ({label}, subject to one use per person; confirmed on the next screen, after sending). Deposit of [[deposit]] now; the dates are held until the payment deadline.",
     "byOffer": "offer {name}",
-    "byCoupon": "coupon {code}"
+    "byCoupon": "coupon {code}",
+    "table": {
+      "period": "Period",
+      "guests": "Guests",
+      "adults": "{n, plural, one {# adult} other {# adults}}",
+      "children": "{n, plural, one {# child} other {# children}}",
+      "discount": "Discount ({label})",
+      "total": "Total",
+      "deposit": "Deposit now",
+      "balance": "Remaining balance",
+      "noteHeld": "Dates are held until the payment deadline.",
+      "noteCoupon": "Discount confirmed on the next screen, after sending (one use per person).",
+      "noteEstimate": "Our team confirms the final amount."
+    }
   },
   "common": {
     "close": "Close",

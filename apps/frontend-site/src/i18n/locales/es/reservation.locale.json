@@ -8,7 +8,20 @@
     "priceFirm": "Valor{option}: [[discounted]]. Seña de [[deposit]] ahora; las fechas quedan reservadas hasta el plazo de pago.",
     "priceFirmWithDiscountPerPerson": "Valor{option}: de [[total]] por [[discounted]] ({label}, sujeto a un uso por persona; se confirma en la siguiente pantalla, tras el envío). Seña de [[deposit]] ahora; las fechas quedan reservadas hasta el plazo de pago.",
     "byOffer": "oferta {name}",
-    "byCoupon": "cupón {code}"
+    "byCoupon": "cupón {code}",
+    "table": {
+      "period": "Período",
+      "guests": "Huéspedes",
+      "adults": "{n, plural, one {# adulto} other {# adultos}}",
+      "children": "{n, plural, one {# niño} other {# niños}}",
+      "discount": "Descuento ({label})",
+      "total": "Total",
+      "deposit": "Seña ahora",
+      "balance": "Saldo restante",
+      "noteHeld": "Fechas reservadas hasta el plazo de pago.",
+      "noteCoupon": "Descuento confirmado en la siguiente pantalla, tras el envío (un uso por persona).",
+      "noteEstimate": "El equipo confirma el valor final."
+    }
   },
   "common": {
     "close": "Cerrar",

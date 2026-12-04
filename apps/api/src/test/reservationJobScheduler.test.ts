@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import type { JobHandler } from '@adatechnology/job-queue-contracts';
 import { createFakeClock, createInMemoryJobQueue } from '@adatechnology/job-queue-module/testing';
 
-import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
+import { CLOSING_SURVIVOR_JOB_KINDS, RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
 import { buildReservationJobKey, createReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
 
 const TENANT_ID = '11111111-1111-4111-8111-111111111111';
@@ -44,11 +44,11 @@ describe('reservation job scheduler', () => {
     const runAt = new Date(clock.now().getTime() + HOUR_MILLISECONDS);
     for (const kind of Object.values(RESERVATION_JOB_KIND)) await scheduler.schedule({ kind, tenantId: TENANT_ID, reservationId: RESERVATION_ID, runAt });
     await scheduler.schedule({ kind: RESERVATION_JOB_KIND.EXPIRE_HOLD, tenantId: TENANT_ID, reservationId: OTHER_RESERVATION_ID, runAt });
-    // `cancel_charge` is born with the closing and survives it: it is what takes the charge off the provider.
-    expect(await scheduler.cancelPending({ reservationId: RESERVATION_ID })).toBe(Object.values(RESERVATION_JOB_KIND).length - 1);
+    // `cancel_charge` is born with the closing and survives it (it takes the charge off the provider); the NFS-e jobs survive too (received money still gets its note).
+    expect(await scheduler.cancelPending({ reservationId: RESERVATION_ID })).toBe(Object.values(RESERVATION_JOB_KIND).length - CLOSING_SURVIVOR_JOB_KINDS.length);
     const closed = queue.all().filter((job) => job.reference.id === RESERVATION_ID);
-    expect(closed.filter((job) => job.kind !== RESERVATION_JOB_KIND.CANCEL_CHARGE).every((job) => job.status === 'cancelled')).toBe(true);
-    expect(closed.find((job) => job.kind === RESERVATION_JOB_KIND.CANCEL_CHARGE)?.status).toBe('pending');
+    expect(closed.filter((job) => !CLOSING_SURVIVOR_JOB_KINDS.includes(job.kind as never)).every((job) => job.status === 'cancelled')).toBe(true);
+    expect(closed.filter((job) => CLOSING_SURVIVOR_JOB_KINDS.includes(job.kind as never)).every((job) => job.status === 'pending')).toBe(true);
     const statusByReservation = queue.all().map((job) => `${job.reference.id}:${job.status}`);
     expect(statusByReservation).toContain(`${OTHER_RESERVATION_ID}:pending`);
   });

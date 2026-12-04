@@ -52,5 +52,5 @@ export type IntegrationsOverview = {
 };
 
 export async function fetchIntegrationsOverview(): Promise<IntegrationsOverview> {
-  return request<IntegrationsOverview>('/v1/integrations/overview');
+  return request<IntegrationsOverview>('/integrations/overview');
 }

@@ -272,7 +272,7 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     // A hold whose inline attempt never happens (the process died): only the durable job remains.
     const dying = new PlaceHoldService({
       database, reservationsService: services.reservationsService, quotes: services.quotes, tenantsService: services.tenantsService, scheduler: context.application.reservationJobs.scheduler,
-      charges: { isEnabled: (id) => services.reservationCharges.isEnabled(id), scheduleCreation: (params) => services.reservationCharges.scheduleCreation(params), guestViewOfHold: (params) => services.reservationCharges.guestViewOfHold(params), tryCreateNow: async () => undefined },
+      charges: { scheduleSecurityDepositCreation: async () => undefined, trySecurityDepositNow: async () => undefined, isEnabled: (id) => services.reservationCharges.isEnabled(id), scheduleCreation: (params) => services.reservationCharges.scheduleCreation(params), guestViewOfHold: (params) => services.reservationCharges.guestViewOfHold(params), tryCreateNow: async () => undefined },
     });
     counter += 1;
     const placed = await dying.holdOrRequest({
@@ -296,7 +296,7 @@ describe('a company with a tested connection and paid pre-reservations', () => {
     const impatient = new PlaceHoldService({
       database, reservationsService: services.reservationsService, quotes: services.quotes, tenantsService: services.tenantsService, scheduler: context.application.reservationJobs.scheduler,
       charges: {
-        isEnabled: (id) => services.reservationCharges.isEnabled(id), scheduleCreation: (params) => services.reservationCharges.scheduleCreation(params), guestViewOfHold: (params) => services.reservationCharges.guestViewOfHold(params),
+        scheduleSecurityDepositCreation: async () => undefined, trySecurityDepositNow: async () => undefined, isEnabled: (id) => services.reservationCharges.isEnabled(id), scheduleCreation: (params) => services.reservationCharges.scheduleCreation(params), guestViewOfHold: (params) => services.reservationCharges.guestViewOfHold(params),
         tryCreateNow: (params) => services.reservationCharges.tryCreateNow({ ...params, deadlineMs: 300 }),
       },
     });

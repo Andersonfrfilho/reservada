@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 
 import { eq } from 'drizzle-orm';
 
-import type { Database } from '@/infra/database/connection';
+import type { Database, DatabaseExecutor } from '@/infra/database/connection';
 import { DATABASE_POOL_SIZE } from '@/infra/database/databasePool.constant';
 import { reservations } from '@/infra/database/schema';
 import type { ReservationChargeService } from '@/modules/payments/reservationCharge.service';
@@ -11,6 +11,9 @@ import type { GuestPaymentView } from '@/modules/payments/reservationCharge.type
 import type { QuoteService } from '@/modules/quotes/quoteStay.service';
 import { QUOTE_STATUS } from '@/modules/quotes/quote.constant';
 import type { PricedStayQuote } from '@/modules/quotes/quoteStay.types';
+import type { SecurityDepositService } from '@/modules/securityDeposit/securityDeposit.service';
+import { SECURITY_DEPOSIT_CHANNEL } from '@/modules/securityDeposit/securityDeposit.constant';
+import type { SecurityDepositTerm } from '@/modules/securityDeposit/securityDepositTerm';
 import type { ReservationJobScheduler } from '@/modules/shared/jobs/reservationJobScheduler';
 import type { ActorParams, TenantsService } from '@/modules/tenants/tenants.service';
 import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
@@ -54,6 +57,9 @@ export type PlaceHoldParams = {
   readonly createdByStaffId?: string | undefined;
   readonly ip?: string | undefined;
   readonly locale?: Parameters<ReservationsService['create']>[0]['locale'];
+  // The version of the security deposit term the guest read and accepted on the site (T3.5), and the browser it came from (part of the proof).
+  readonly securityDepositTermVersion?: string | undefined;
+  readonly userAgent?: string | undefined;
 };
 
 export type ConvertToHoldParams = ActorParams & {
@@ -72,7 +78,8 @@ type PlaceHoldDependencies = {
   readonly quotes: Pick<QuoteService, 'quoteStay'>;
   readonly tenantsService: Pick<TenantsService, 'getSiteSettings'>;
   readonly scheduler: ReservationJobScheduler;
-  readonly charges?: Pick<ReservationChargeService, 'isEnabled' | 'scheduleCreation' | 'tryCreateNow' | 'guestViewOfHold'> | undefined;
+  readonly charges?: Pick<ReservationChargeService, 'isEnabled' | 'scheduleCreation' | 'tryCreateNow' | 'guestViewOfHold' | 'scheduleSecurityDepositCreation' | 'trySecurityDepositNow'> | undefined;
+  readonly securityDeposit?: Pick<SecurityDepositService, 'assertCurrentVersion' | 'storeTerm' | 'recordAcceptance'> | undefined;
   readonly now?: (() => Date) | undefined;
 };
 
@@ -113,6 +120,7 @@ export class PlaceHoldService {
     const rules = resolveBookingRules((await this.dependencies.tenantsService.getSiteSettings(params.tenantId)).bookingRules);
     const { packageId } = params.input;
     if (packageId === null) throw new ValidationError(MESSAGE.NO_PACKAGE, { field: 'packageId' });
+    const acceptedTerm = await this.acceptedTermOf({ params, amountCents: terms.securityDepositCents });
     let sweptIds: readonly string[] = [];
     const attempt = async (): Promise<ReservationView> => {
       let createdId: string | undefined;
@@ -125,6 +133,7 @@ export class PlaceHoldService {
           createdId = created.id;
           await scheduleExpiry({ scheduler, tenantId: params.tenantId, reservationId: created.id, terms, transaction });
           if (isChargeEnabled) await charges?.scheduleCreation({ tenantId: params.tenantId, reservationId: created.id, suffix: randomUUID(), transaction });
+          if (acceptedTerm) await this.recordSiteAcceptance({ params, reservationId: created.id, amountCents: terms.securityDepositCents ?? 0, term: acceptedTerm, isChargeEnabled, transaction });
           return created;
         });
       } catch (error) {
@@ -136,8 +145,29 @@ export class PlaceHoldService {
     const view = await this.limitConcurrency(() => guardOverlap(attempt));
     await this.releaseSweptCoupons({ tenantId: params.tenantId, reservationIds: sweptIds });
     if (isChargeEnabled) await charges?.tryCreateNow({ tenantId: params.tenantId, reservationId: view.id, payerDocument: params.payerDocument });
+    if (isChargeEnabled && acceptedTerm) await charges?.trySecurityDepositNow({ tenantId: params.tenantId, reservationId: view.id, payerDocument: params.payerDocument });
     await reservationsService.announceCreated({ tenantId: params.tenantId, view });
     return { view, isChargeEnabled };
+  }
+
+  // A site hold inside the cancellation deadline needs the term accepted before it exists (the guest is there, reading it). The robot and the panel place the hold
+  // with the deposit owed and the term waiting: the guest accepts it in "Minha conta". The text is stored before the transaction (idempotent, content-addressed).
+  private async acceptedTermOf(params: { readonly params: PlaceHoldParams; readonly amountCents: number | null }): Promise<SecurityDepositTerm | undefined> {
+    const { securityDeposit } = this.dependencies;
+    if (!securityDeposit || params.amountCents === null || params.params.channel !== 'site') return undefined;
+    const term = await securityDeposit.assertCurrentVersion({ tenantId: params.params.tenantId, amountCents: params.amountCents, version: params.params.securityDepositTermVersion });
+    await securityDeposit.storeTerm({ tenantId: params.params.tenantId, term });
+    return term;
+  }
+
+  private async recordSiteAcceptance(params: {
+    readonly params: PlaceHoldParams; readonly reservationId: string; readonly amountCents: number; readonly term: SecurityDepositTerm; readonly isChargeEnabled: boolean; readonly transaction: DatabaseExecutor;
+  }): Promise<void> {
+    const { tenantId, guestAccountId, ip, userAgent } = params.params;
+    await this.dependencies.securityDeposit?.recordAcceptance({
+      executor: params.transaction, tenantId, reservationId: params.reservationId, amountCents: params.amountCents, term: params.term, proof: { channel: SECURITY_DEPOSIT_CHANNEL.SITE, guestAccountId, ip, userAgent },
+    });
+    if (params.isChargeEnabled) await this.dependencies.charges?.scheduleSecurityDepositCreation({ tenantId, reservationId: params.reservationId, suffix: randomUUID(), transaction: params.transaction });
   }
 
   // The panel turns a `pending` request (an event, a package on request, or a stay the guest asked before the company took paid holds) into a hold.
@@ -159,7 +189,7 @@ export class PlaceHoldService {
       sweptIds = await expireCollidingHolds({ executor: transaction, tenantId: params.tenantId, packageId: locked.packageId, checkIn: locked.checkIn, checkOut: locked.checkOut, now, scheduler });
       const [updated] = await transaction.update(reservations).set({
         status: HOLD_STATUS.AWAITING_PAYMENT, holdExpiresAt: terms.holdExpiresAt, paymentTotalCents: terms.paymentTotalCents, depositCents: terms.depositCents,
-        balanceCents: terms.balanceCents, balanceDueOn: terms.balanceDueOn, paymentMethod: terms.paymentMethod,
+        balanceCents: terms.balanceCents, balanceDueOn: terms.balanceDueOn, paymentMethod: terms.paymentMethod, securityDepositCents: terms.securityDepositCents,
         ...(isQuoteRequest(locked) ? negotiatedColumns(terms.paymentTotalCents) : { estimatedPriceCents: locked.estimatedPriceCents ?? terms.paymentTotalCents }), updatedAt: new Date(),
       }).where(eq(reservations.id, locked.id)).returning();
       if (!updated) throw new NotFoundError('Reserva');
@@ -236,6 +266,6 @@ function assertNegotiatedQuote(params: { readonly row: ReservationRow; readonly 
 }
 
 function withoutHoldFields(params: PlaceHoldParams) {
-  const { paymentMethod: _paymentMethod, payerDocument: _payerDocument, ...rest } = params;
+  const { paymentMethod: _paymentMethod, payerDocument: _payerDocument, securityDepositTermVersion: _securityDepositTermVersion, userAgent: _userAgent, ...rest } = params;
   return rest;
 }

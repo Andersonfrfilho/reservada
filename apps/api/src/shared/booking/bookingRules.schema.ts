@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { z } from 'zod';
 
-import { BOOKING_RULES_DEFAULTS as DEFAULTS, BOOKING_RULES_LIMITS as LIMITS, SECURITY_DEPOSIT_MODES } from './bookingRules.constant';
+import { BOOKING_RULES_DEFAULTS as DEFAULTS, BOOKING_RULES_LIMITS as LIMITS, LEGACY_SECURITY_DEPOSIT_MODES, SECURITY_DEPOSIT_MODES } from './bookingRules.constant';
 
 type Range = { readonly minimum: number; readonly maximum: number };
 
@@ -30,8 +30,10 @@ export const bookingRulesSchema = z.object({
   balanceDueDaysBeforeCheckIn: boundedInteger({ range: LIMITS.balanceDueDaysBeforeCheckIn, fallback: DEFAULTS.balanceDueDaysBeforeCheckIn }),
   balanceReminderDaysBeforeDue: boundedInteger({ range: LIMITS.balanceReminderDaysBeforeDue, fallback: DEFAULTS.balanceReminderDaysBeforeDue }),
   securityDeposit: z.object({
-    mode: z.enum(SECURITY_DEPOSIT_MODES).default(DEFAULTS.securityDeposit.mode),
+    mode: z.preprocess((mode) => (LEGACY_SECURITY_DEPOSIT_MODES.includes(mode as string) ? 'required' : mode), z.enum(SECURITY_DEPOSIT_MODES).default(DEFAULTS.securityDeposit.mode)),
     defaultAmountCents: boundedInteger({ range: LIMITS.securityDepositAmountCents, fallback: DEFAULTS.securityDeposit.defaultAmountCents }),
+    cancellationDeadlineDays: boundedInteger({ range: LIMITS.cancellationDeadlineDays, fallback: DEFAULTS.securityDeposit.cancellationDeadlineDays }),
+    guestRules: z.string().trim().max(LIMITS.securityDepositGuestRulesLength.maximum, `No máximo ${LIMITS.securityDepositGuestRulesLength.maximum} caracteres.`).default(DEFAULTS.securityDeposit.guestRules),
   }).prefault({}),
   cancellationBands: z.array(cancellationBandSchema)
     .min(LIMITS.cancellationBandCount.minimum, 'Informe ao menos uma faixa de cancelamento.')

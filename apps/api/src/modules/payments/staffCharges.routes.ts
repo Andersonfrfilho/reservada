@@ -20,6 +20,7 @@ const STATUSES = Object.values(CHARGE_STATUS) as [string, ...string[]];
 const KINDS = Object.values(CHARGE_KIND) as [string, ...string[]];
 
 const MAXIMUM_REASON_LENGTH = 300;
+const retentionSchema = z.object({ reason: z.string().trim().min(1, 'Escreva o motivo da retenção').max(MAXIMUM_REASON_LENGTH) });
 const proposeRefundSchema = z.object({
   amountCents: z.number().int().positive(),
   reason: z.string().trim().min(3, 'Escreva o motivo do estorno').max(MAXIMUM_REASON_LENGTH),
@@ -93,6 +94,11 @@ export function buildStaffChargesRoutes({ staffCharges, staffRefunds, deskPaymen
         if (!file) throw new NotFoundError('Comprovante');
         return { response: new Response(new Uint8Array(file.bytes), { status: 200, headers: { ...RECEIPT_HEADERS, 'content-type': file.contentType } }) };
       },
+    }),
+    // Keeping what is left of a paid security deposit (nothing refunded): the owner, with the reason in writing.
+    defineRoute({
+      method: 'POST', path: `${PATH}/:id/retention`, auth: ROUTE_AUTH.STAFF, permission: PERMISSION.COMPANY_MANAGE, tag: TAG, summary: 'Reter a caução paga (com o motivo por escrito)', bodySchema: retentionSchema,
+      handler: async (context) => ({ data: await staffRefunds.retain({ actor: actorOf(context), chargeId: chargeIdOf(context.params), reason: context.body.reason }) }),
     }),
     // The team proposes; only the owner (another person than the proposer, the module checks) approves and sends it to the provider.
     defineRoute({

@@ -65,7 +65,7 @@ export function buildJobExhaustedNotice(event: { readonly tenantId: string; read
   };
 }
 
-export const PAYMENT_NOTICE_KIND = { CONFIRMED: 'confirmed', CONFIRMING: 'confirming', REOPENED_CONFIRMING: 'reopened_confirming', REFUNDED_CONFIRMING: 'refunded_confirming', REOPENED: 'reopened', DATES_TAKEN: 'dates_taken', NOT_WAITING: 'not_waiting', CLEARED_ON_CLOSED: 'cleared_on_closed', REFUNDED: 'refunded', UNCONFIRMED: 'unconfirmed', UNCONFIRMED_CHANGE: 'unconfirmed_change', BALANCE_PAID: 'balance_paid', BALANCE_OVERDUE: 'balance_overdue' } as const;
+export const PAYMENT_NOTICE_KIND = { CONFIRMED: 'confirmed', CONFIRMING: 'confirming', REOPENED_CONFIRMING: 'reopened_confirming', REFUNDED_CONFIRMING: 'refunded_confirming', REOPENED: 'reopened', DATES_TAKEN: 'dates_taken', NOT_WAITING: 'not_waiting', CLEARED_ON_CLOSED: 'cleared_on_closed', REFUNDED: 'refunded', UNCONFIRMED: 'unconfirmed', UNCONFIRMED_CHANGE: 'unconfirmed_change', BALANCE_PAID: 'balance_paid', BALANCE_OVERDUE: 'balance_overdue', SECURITY_DEPOSIT_PAID: 'security_deposit_paid', SECURITY_DEPOSIT_TERM_ACCEPTED: 'security_deposit_term_accepted' } as const;
 export type PaymentNoticeKind = (typeof PAYMENT_NOTICE_KIND)[keyof typeof PAYMENT_NOTICE_KIND];
 
 const PAYMENT_NOTICE_TEXT: Readonly<Record<PaymentNoticeKind, { readonly title: string; readonly message: string }>> = {
@@ -80,6 +80,8 @@ const PAYMENT_NOTICE_TEXT: Readonly<Record<PaymentNoticeKind, { readonly title: 
   unconfirmed: { title: 'Aviso de pagamento não confirmado no Asaas', message: 'Chegou um aviso de pagamento que o Asaas não confirma, e a reserva não foi confirmada. Se o pagamento existe, o sistema tenta de novo; se não, confira o Asaas antes de agir.' },
   unconfirmed_change: { title: 'Aviso de estorno ou falha não confirmado no Asaas', message: 'Chegou um aviso de estorno, contestação ou falha que o Asaas não confirma, e a cobrança foi mantida como estava. Se o aviso é verdadeiro, o sistema tenta de novo; se não, confira o Asaas antes de agir.' },
   balance_paid: { title: 'Saldo recebido', message: 'O hóspede pagou o saldo da reserva.' },
+  security_deposit_paid: { title: 'Caução recebida', message: 'O hóspede pagou a caução da reserva. Ela é devolvida depois da saída pelo estorno, com aprovação de outra pessoa.' },
+  security_deposit_term_accepted: { title: 'Termo de caução aceito', message: 'O hóspede aceitou o termo de caução e a cobrança da caução foi pedida.' },
   balance_overdue: { title: 'Saldo vencido', message: 'O saldo da reserva venceu sem pagamento. A reserva continua confirmada: fale com o hóspede ou combine o pagamento no balcão.' },
   refunded: { title: 'Estorno ou contestação de pagamento', message: 'O provedor registrou a devolução ou a contestação de um pagamento. Abra a reserva para conferir.' },
 };

@@ -39,6 +39,7 @@ import { Icon } from './Icon';
 import { SelectMenu, type SelectOption } from './SelectMenu';
 import { PortalField } from './PortalField';
 import { PreReservationSuccess } from './PreReservationSuccess';
+import { SecurityDepositTermField } from './SecurityDepositTermField';
 import { WhatsAppAlt } from './WhatsAppAlt';
 import { PrivacyPolicyNote } from '../../legal/PrivacyPolicyNote';
 import { Price } from './Price';
@@ -93,6 +94,8 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
     ...(quotedCouponCode === '' ? {} : { couponCode: quotedCouponCode }),
   } satisfies StayQuoteBody) : undefined);
   const holdOutcome = holdOutcomeOf({ isPrepaidSite, quote });
+  const securityDeposit = holdOutcome !== 'request' && quote?.status === 'priced' ? quote.securityDeposit ?? undefined : undefined;
+  form.setSecurityDepositTermRequired(securityDeposit !== undefined);
   const isEvent = values.kind === 'event';
   const isInclusive = isEvent || selected?.holdsCheckoutDay === true;
   // Dates that no longer fit the chosen package (held days, a start day it does not take) are cleared; a fixed length moves the end.
@@ -208,6 +211,10 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                     <textarea id="notes" rows={3} maxLength={1000} value={values.notes} onChange={(event) => form.setField('notes', event.target.value)} />
                   </PortalField>
                   <PartyOffersOptIn idPrefix="res" partyState={form.partyState} kind={values.kind} packageId={values.packageId} checkIn={values.checkIn} checkOut={values.checkOut} onUseCoupon={(code) => form.setField('couponCode', code)} />
+                  {securityDeposit !== undefined && (
+                    <SecurityDepositTermField requirement={securityDeposit} acceptedVersion={values.securityDepositTermVersion} error={errors.securityDepositTermVersion}
+                      onChange={(version) => form.setField('securityDepositTermVersion', version)} />
+                  )}
                   <div className="form-field consent-field">
                     <label htmlFor="acceptsPrivacy">
                       <input id="acceptsPrivacy" type="checkbox" checked={values.acceptsPrivacy} aria-invalid={errors.acceptsPrivacy !== undefined} aria-describedby="acceptsPrivacyError" onChange={(event) => form.setField('acceptsPrivacy', event.target.checked)} />

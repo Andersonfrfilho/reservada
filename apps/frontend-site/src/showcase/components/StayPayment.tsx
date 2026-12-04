@@ -31,7 +31,7 @@ export function StayPayment({ stay }: StayPaymentProps): ReactNode {
     return () => { isActive = false; };
   }, [isOpen, stay.code, reloadCount]);
 
-  const isNothingDue = payment !== undefined && paymentStepOf(payment, stay.paymentMethod ?? undefined).kind === 'hidden';
+  const isNothingDue = payment !== undefined && paymentStepOf(payment, stay.paymentMethod ?? undefined).kind === 'hidden' && payment.securityDeposit?.status !== 'pending';
   return (
     <div className="stay-payment">
       <button type="button" className="stay-action" aria-expanded={isOpen} aria-controls={panelId} onClick={() => setIsOpen((open) => !open)}>

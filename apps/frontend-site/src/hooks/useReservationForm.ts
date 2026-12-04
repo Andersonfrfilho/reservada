@@ -40,6 +40,7 @@ const EMPTY_VALUES: ReservationFormValues = {
   priceOptionKey: '',
   hasPet: false,
   couponCode: '',
+  securityDepositTermVersion: '',
 };
 
 // Server paths of the company fields and the field each one belongs to.
@@ -72,6 +73,7 @@ export type ReservationFormState = {
   readonly setPartyLimits: (limits: PartyLimits) => void;
   // The pricing of the chosen package, set by the dialog on every render: profiles that follow the party pick the option and refuse a party none takes.
   readonly setPricing: (pricing: PackagePricing | undefined) => void;
+  readonly setSecurityDepositTermRequired: (isRequired: boolean) => void;
   readonly setField: <TKey extends keyof ReservationFormValues>(key: TKey, value: ReservationFormValues[TKey]) => void;
   readonly setKind: (kind: ReservationKind) => void;
   // Checks the whole form (focusing the first problem).
@@ -88,6 +90,8 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
   const partyState = usePartyCompanions(initialParty ?? DEFAULT_PARTY);
   const limitsRef = useRef<PartyLimits>({});
   const pricingRef = useRef<PackagePricing | undefined>(undefined);
+  // The quote says the stay falls inside the cancellation deadline: the deposit term must be ticked before sending.
+  const isTermRequiredRef = useRef(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);
@@ -106,7 +110,7 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
     extract: (state) => {
       const { safe, documents } = stripCompanionDocuments(state.party.typed);
       const blanked = blankGuestOwnData({ values: state.values, guest });
-      return { safe: { values: { ...blanked, guestCpf: '', cnpj: '', acceptsPrivacy: false }, party: { ...state.party, typed: safe } }, secret: { guestCpf: state.values.guestCpf, cnpj: state.values.cnpj, documents } };
+      return { safe: { values: { ...blanked, guestCpf: '', cnpj: '', acceptsPrivacy: false, securityDepositTermVersion: '' }, party: { ...state.party, typed: safe } }, secret: { guestCpf: state.values.guestCpf, cnpj: state.values.cnpj, documents } };
     },
     merge: ({ safe, secret }) => ({
       values: { ...safe.values, guestCpf: secret?.guestCpf ?? '', cnpj: secret?.cnpj ?? '' },
@@ -138,7 +142,7 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
   }
 
   function validateDetails(): boolean {
-    const found: FieldErrors = { ...validateReservation({ values, isCpfRequired: guest === undefined, isLegalNameRequired, isPackageRequired: !isUndecidedAllowed }) };
+    const found: FieldErrors = { ...validateReservation({ values, isCpfRequired: guest === undefined, isLegalNameRequired, isPackageRequired: !isUndecidedAllowed, isSecurityDepositTermRequired: isTermRequiredRef.current }) };
     const refusedByLookup = values.isCompany && lookup.status === 'done' && lookup.lookup.status === 'found' && !lookup.lookup.isActive;
     const withLookup: FieldErrors = refusedByLookup && found.cnpj === undefined ? { ...found, cnpj: t('forms.validation.cnpjInactive') } : found;
     setErrors(withLookup);
@@ -182,6 +186,7 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
       ...(optionKey === '' ? {} : { priceOptionKey: optionKey }),
       ...(automatic !== undefined ? { hasPet: values.hasPet } : {}),
       ...(values.couponCode === '' ? {} : { couponCode: values.couponCode }),
+      ...(values.securityDepositTermVersion === '' ? {} : { securityDepositTermVersion: values.securityDepositTermVersion }),
       acceptsPrivacy: true as const,
       ...(values.isCompany ? { billing: { kind: 'company' as const, cnpj, ...(isLegalNameRequired && legalName !== '' ? { legalName } : {}) } } : {}),
       ...(partyState.toBodies(values.isCompany).length > 0 ? { companions: partyState.toBodies(values.isCompany) } : {}),
@@ -250,6 +255,6 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
   }
 
   return {
-    draft, values, errors, isSubmitting, submitError, confirmationCode, confirmationHold, confirmationPayment, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setField, setKind, validateDetails, submit, reset,
+    draft, values, errors, isSubmitting, submitError, confirmationCode, confirmationHold, confirmationPayment, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setSecurityDepositTermRequired: (isRequired) => { isTermRequiredRef.current = isRequired; }, setField, setKind, validateDetails, submit, reset,
   };
 }

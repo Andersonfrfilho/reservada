@@ -523,7 +523,7 @@ function welcomeUpdate(params: { readonly input: ReservationInput; readonly befo
 function holdColumns(hold: ReservationHoldTerms) {
   return {
     status: 'awaiting_payment', holdExpiresAt: hold.holdExpiresAt, paymentTotalCents: hold.paymentTotalCents, depositCents: hold.depositCents,
-    balanceCents: hold.balanceCents, balanceDueOn: hold.balanceDueOn, paymentMethod: hold.paymentMethod,
+    balanceCents: hold.balanceCents, balanceDueOn: hold.balanceDueOn, paymentMethod: hold.paymentMethod, securityDepositCents: hold.securityDepositCents,
   };
 }
 

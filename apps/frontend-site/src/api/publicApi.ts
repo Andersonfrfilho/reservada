@@ -2,7 +2,7 @@
 import { resolveTenantSlug } from '../lib/tenant';
 import { request } from './request';
 import type { WelcomeBody } from '../lib/welcome';
-import type { GuestPayment, GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, StayQuoteBody, StayQuoteView, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData, VisitRequestBody, VisitRequestResult } from './types';
+import type { GuestPayment, GuestSecurityDeposit, SecurityDepositTerm, GuestSuggestion, SuggestionPreviewBody, ChangePhoneResult, PhoneVerificationStart, DeletionRequestState, LegalPageData, LegalPageKind, BookedRange, CouponCheck, StayQuoteBody, StayQuoteView, CouponGrant, CouponLeadBody, PublicCampaign, CompanyLookup, GuestCompanion, GuestCompanionBody, GuestMe, GuestReservation, RescheduleBody, RescheduleOptions, RescheduleResult, RescheduleState, MenuSections, PublicBusinessHours, QuoteRequestBody, SiteBookingResult, StayOrderBody, TableBookingBody, ReservationRequestBody, ReservationRequestResult, ShowcaseData, SiteData, VisitRequestBody, VisitRequestResult } from './types';
 
 import type { CompanionHistoryEntry } from '../../../api/src/shared/booking/companionHistory';
 import type { StayCalendar } from '../../../api/src/shared/booking/stayRules.types';
@@ -88,6 +88,11 @@ export const publicApi = {
     basePath().then((base) => request<CompanyLookup>(`${base}/company-lookup/${encodeURIComponent(cnpj)}`)),
   previewSuggestions: (body: SuggestionPreviewBody): Promise<GuestSuggestion[]> =>
     basePath().then((base) => request<GuestSuggestion[]>(`${base}/suggestions/preview`, { method: 'POST', body })),
+  fetchSecurityDepositTerm: (): Promise<SecurityDepositTerm | null> => basePath().then((base) => request<SecurityDepositTerm | null>(`${base}/security-deposit-term`)),
+  fetchReservationSecurityDeposit: (code: string): Promise<GuestSecurityDeposit> =>
+    basePath().then((base) => request<GuestSecurityDeposit>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/security-deposit`)),
+  acceptSecurityDepositTerm: (code: string, termVersion: string): Promise<GuestSecurityDeposit> =>
+    basePath().then((base) => request<GuestSecurityDeposit>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/security-deposit/acceptance`, { method: 'POST', body: { termVersion } })),
   fetchReservationPayment: (code: string): Promise<GuestPayment> =>
     basePath().then((base) => request<GuestPayment>(`${base}/guests/me/reservations/${encodeURIComponent(code)}/payment`)),
   fetchReservationSuggestions: (code: string): Promise<GuestSuggestion[]> =>

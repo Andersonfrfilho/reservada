@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-export const RESERVATION_CHARGE_PURPOSE = { DEPOSIT: 'deposit', FULL: 'full', BALANCE: 'balance' } as const;
+export const RESERVATION_CHARGE_PURPOSE = { DEPOSIT: 'deposit', FULL: 'full', BALANCE: 'balance', SECURITY_DEPOSIT: 'security_deposit' } as const;
 // The charges whose payment confirms the hold; the balance is paid on a reservation that is already confirmed.
 export const HOLD_SETTLING_PURPOSES: ReadonlySet<string> = new Set([RESERVATION_CHARGE_PURPOSE.DEPOSIT, RESERVATION_CHARGE_PURPOSE.FULL]);
 export type ReservationChargePurpose = (typeof RESERVATION_CHARGE_PURPOSE)[keyof typeof RESERVATION_CHARGE_PURPOSE];
@@ -34,10 +34,13 @@ export const CARD_LINK_MAX_INSTALLMENTS = 1;
 // Mirrors the quote: a boleto falls due this many days after the hold (the hold deadline already counts them).
 export const BOLETO_DUE_DAYS = 3;
 export const BRAZILIAN_CURRENCY = 'BRL';
+// A security deposit accepted after the hold (guest area, panel conversion) gets at least this long to be paid by Pix or card.
+export const SECURITY_DEPOSIT_MINIMUM_CHARGE_HOURS = 24;
 
-export const CHARGE_DESCRIPTION = { DEPOSIT: 'Sinal da reserva', FULL: 'Pagamento da reserva', BALANCE: 'Saldo da reserva' } as const;
+export const CHARGE_DESCRIPTION = { DEPOSIT: 'Sinal da reserva', FULL: 'Pagamento da reserva', BALANCE: 'Saldo da reserva', SECURITY_DEPOSIT: 'Caução da reserva' } as const;
 
-export const CHARGE_CREATION_OUTCOME = { CREATED: 'created', EXISTING: 'existing', DISABLED: 'disabled', CLOSED: 'closed', LAPSED: 'lapsed' } as const;
+// `awaiting_acceptance`: the reservation owes a security deposit whose term the guest has not accepted yet: nothing is charged before the acceptance.
+export const CHARGE_CREATION_OUTCOME = { CREATED: 'created', EXISTING: 'existing', DISABLED: 'disabled', CLOSED: 'closed', LAPSED: 'lapsed', AWAITING_ACCEPTANCE: 'awaiting_acceptance' } as const;
 export type ChargeCreationOutcome = (typeof CHARGE_CREATION_OUTCOME)[keyof typeof CHARGE_CREATION_OUTCOME];
 
 // The guest waits for the right-away attempt at most this long; the durable job (and the provider lookup by reference) finishes what the response left behind.

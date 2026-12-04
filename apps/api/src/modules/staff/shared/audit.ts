@@ -39,6 +39,10 @@ export const AUDIT_ACTION = {
   RESERVATION_REFUND_STEP: 'reservation.refund_step',
   // Money taken at the front desk: charge id, method, amount and whether a receipt was attached (never the receipt itself).
   RESERVATION_DESK_PAYMENT: 'reservation.desk_payment',
+  // The guest accepted the security deposit term; metadata carries the channel and the term version, never the text or the IP (that lives in the acceptance row).
+  RESERVATION_SECURITY_DEPOSIT_ACCEPTED: 'reservation.security_deposit_accepted',
+  // Someone opened the card dispute dossier of the reservation (it carries the guest's data out of the panel).
+  RESERVATION_DISPUTE_EVIDENCE_OPENED: 'reservation.dispute_evidence_opened',
   // Metadata carries the code and the status change, never the guest's contact or message.
   VISIT_REQUEST_CREATED: 'visit_request.created',
   VISIT_REQUEST_STATUS_CHANGED: 'visit_request.status_changed',

@@ -5,7 +5,7 @@ import { ChargeInvalidStateError, toChargeDto, type ChargeModule } from '@adatec
 import { and, eq } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
-import { reservations } from '@/infra/database/schema';
+import { reservations, securityDepositAcceptances } from '@/infra/database/schema';
 import { HOLD_STATUS } from '@/modules/reservations/holdGuards';
 import type { ReservationRow } from '@/modules/reservations/reservation.types';
 import { RESERVATION_JOB_KIND, RESERVATION_JOB_REFERENCE_TYPE } from '@/modules/shared/jobs/reservationJob.constant';
@@ -22,7 +22,7 @@ import { PAYMENT_CONNECTION_TEST_STATUS, PAYMENT_PROVIDER } from './paymentConne
 import type { PaymentConnectionService } from './paymentConnection.service';
 import {
   BOLETO_DUE_DAYS, BRAZILIAN_CURRENCY, CARD_LINK_MAX_INSTALLMENTS, CHARGE_CREATION_GRACE_MS, CHARGE_CREATION_OUTCOME, CHARGE_DESCRIPTION, INLINE_CHARGE_DEADLINE_MS, RESERVATION_CHARGE_PURPOSE,
-  RESERVATION_CHARGE_REFERENCE_PREFIX, RESERVATION_PAYMENT_STATE, type ChargeCreationOutcome, type ReservationChargePurpose,
+  RESERVATION_CHARGE_REFERENCE_PREFIX, RESERVATION_PAYMENT_STATE, SECURITY_DEPOSIT_MINIMUM_CHARGE_HOURS, type ChargeCreationOutcome, type ReservationChargePurpose,
 } from './reservationCharge.constant';
 import type { EnsureChargeParams, GuestPaymentView, StaffPaymentView } from './reservationCharge.types';
 import { OPEN_JOB_STATUSES, stateOf, toGuestView, type PaymentSnapshot } from './reservationPaymentState';
@@ -32,6 +32,7 @@ const MILLISECONDS_PER_DAY = 86_400_000;
 const CHARGE_KIND_OF_METHOD: Readonly<Record<PaymentMethod, ChargeKind>> = { [PAYMENT_METHOD.PIX]: CHARGE_KIND.PIX, [PAYMENT_METHOD.CARD]: CHARGE_KIND.PAYMENT_LINK, [PAYMENT_METHOD.BOLETO]: CHARGE_KIND.BOLETO };
 const CLOSED_RESERVATION_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'refused', 'expired']);
 const OPEN_CHARGE_STATUSES: ReadonlySet<string> = new Set([CHARGE_STATUS.PENDING, CHARGE_STATUS.AUTHORIZED]);
+const MILLISECONDS_PER_HOUR = 3_600_000;
 
 type Dependencies = {
   readonly database: Database;
@@ -45,7 +46,9 @@ type Dependencies = {
 
 export const buildChargeReference = (reservationId: string): string => `${RESERVATION_CHARGE_REFERENCE_PREFIX}${reservationId}`;
 // One charge per reservation and purpose, whatever the retries: the key is what makes a repeated call return the same charge. (The provider joins it to the reference: at most 100 characters.)
-export const buildChargeIdempotencyKey = (params: { readonly reservationId: string; readonly purpose: ReservationChargePurpose }): string => `${params.reservationId}:${params.purpose}`;
+// `security_deposit` is too long for that limit with a UUID on both sides: its key uses a short alias (the charge's own purpose stays `security_deposit`).
+const IDEMPOTENCY_ALIAS_OF_PURPOSE: Readonly<Partial<Record<ReservationChargePurpose, string>>> = { security_deposit: 'guarantee' };
+export const buildChargeIdempotencyKey = (params: { readonly reservationId: string; readonly purpose: ReservationChargePurpose }): string => `${params.reservationId}:${IDEMPOTENCY_ALIAS_OF_PURPOSE[params.purpose] ?? params.purpose}`;
 
 // The charge of a pre-reservation (the deposit, or the whole value when the balance date has already passed), in the company's own Asaas account.
 // A company without a tested connection and paid pre-reservations is untouched: no job, no charge, nothing to show.
@@ -68,6 +71,50 @@ export class ReservationChargeService {
     await this.dependencies.scheduler.schedule({
       kind: RESERVATION_JOB_KIND.CREATE_CHARGE, tenantId: params.tenantId, reservationId: params.reservationId, runAt: new Date(this.now().getTime() + CHARGE_CREATION_GRACE_MS), suffix: params.suffix,
     }, { transaction: params.transaction });
+  }
+
+  // The security deposit's charge, once its term is accepted: in the same transaction as the acceptance, so an accepted term never loses its charge.
+  async scheduleSecurityDepositCreation(params: { readonly tenantId: string; readonly reservationId: string; readonly suffix: string; readonly transaction: DatabaseExecutor }): Promise<void> {
+    await this.dependencies.scheduler.schedule({
+      kind: RESERVATION_JOB_KIND.CREATE_SECURITY_DEPOSIT_CHARGE, tenantId: params.tenantId, reservationId: params.reservationId, runAt: new Date(this.now().getTime() + CHARGE_CREATION_GRACE_MS), suffix: params.suffix,
+    }, { transaction: params.transaction });
+  }
+
+  // Same promise as `tryCreateNow`: a failure is left to the durable job and never fails the guest's request.
+  async trySecurityDepositNow(params: EnsureChargeParams): Promise<void> {
+    await this.ensureSecurityDepositCharge(params).catch((error: unknown) => {
+      logger.warn('security deposit charge left to the retry job', { reservationId: params.reservationId, error: describeError(error) });
+    });
+  }
+
+  // Idempotent (one charge per reservation and purpose). Charged by the method the guest chose; a boleto without the document (never stored) becomes a Pix.
+  // Nothing before the term is accepted, and nothing once the reservation is closed.
+  async ensureSecurityDepositCharge(params: EnsureChargeParams): Promise<ChargeCreationOutcome> {
+    const { tenantId, reservationId } = params;
+    const row = await this.findRow({ tenantId, reservationId });
+    const amountCents = row.securityDepositCents ?? 0;
+    if (amountCents <= 0 || CLOSED_RESERVATION_STATUSES.has(row.status)) return CHARGE_CREATION_OUTCOME.CLOSED;
+    const [acceptance] = await this.dependencies.database.select({ id: securityDepositAcceptances.id }).from(securityDepositAcceptances)
+      .where(and(eq(securityDepositAcceptances.tenantId, tenantId), eq(securityDepositAcceptances.reservationId, reservationId)));
+    if (!acceptance) return CHARGE_CREATION_OUTCOME.AWAITING_ACCEPTANCE;
+    if (!(await this.isEnabled(tenantId))) return CHARGE_CREATION_OUTCOME.DISABLED;
+    const chosen = (row.paymentMethod ?? PAYMENT_METHOD.PIX) as PaymentMethod;
+    const method = chosen === PAYMENT_METHOD.BOLETO && !params.payerDocument ? PAYMENT_METHOD.PIX : chosen;
+    const kind = CHARGE_KIND_OF_METHOD[method];
+    const purpose = RESERVATION_CHARGE_PURPOSE.SECURITY_DEPOSIT;
+    const { created } = await this.dependencies.charges.createCharge({
+      tenantKey: tenantId, provider: PAYMENT_PROVIDER.ASAAS, kind, amount: { cents: amountCents, currency: BRAZILIAN_CURRENCY }, reference: buildChargeReference(reservationId), purpose,
+      description: `${CHARGE_DESCRIPTION.SECURITY_DEPOSIT} ${row.code}`, idempotencyKey: buildChargeIdempotencyKey({ reservationId, purpose }), expiresAt: this.securityDepositExpiryOf({ kind, row }),
+      ...(kind === CHARGE_KIND.PAYMENT_LINK ? { maxInstallments: CARD_LINK_MAX_INSTALLMENTS } : {}), payer: payerOf({ row, document: params.payerDocument }),
+    });
+    return created ? CHARGE_CREATION_OUTCOME.CREATED : CHARGE_CREATION_OUTCOME.EXISTING;
+  }
+
+  // Pix and card get at least a day (the hold's deadline when that is later): a term accepted on a confirmed stay still has time to be paid.
+  private securityDepositExpiryOf(params: { readonly kind: ChargeKind; readonly row: ReservationRow }): Date {
+    if (params.kind === CHARGE_KIND.BOLETO) return new Date(this.now().getTime() + BOLETO_DUE_DAYS * MILLISECONDS_PER_DAY);
+    const minimum = this.now().getTime() + SECURITY_DEPOSIT_MINIMUM_CHARGE_HOURS * MILLISECONDS_PER_HOUR;
+    return new Date(Math.max(params.row.holdExpiresAt?.getTime() ?? 0, minimum));
   }
 
   // The right-away attempt: a failure leaves the charge to the durable job and never fails the hold. The guest waits at most `deadlineMs`; an attempt left behind keeps

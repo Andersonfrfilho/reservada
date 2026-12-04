@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { request } from './http';
 
-export type SecurityDepositMode = 'none' | 'pre_authorization' | 'pix';
+// `required`: whoever books inside the cancellation deadline pays the deposit and accepts its term (any payment method).
+export type SecurityDepositMode = 'none' | 'required';
 export type CancellationBand = { minDaysBeforeCheckIn: number; refundPercent: number };
 
 export type BookingRules = {
@@ -12,7 +13,7 @@ export type BookingRules = {
   depositPercent: number;
   balanceDueDaysBeforeCheckIn: number;
   balanceReminderDaysBeforeDue: number;
-  securityDeposit: { mode: SecurityDepositMode; defaultAmountCents: number };
+  securityDeposit: { mode: SecurityDepositMode; defaultAmountCents: number; cancellationDeadlineDays: number; guestRules: string };
   cancellationBands: CancellationBand[];
   maxActiveHoldsPerContact: number;
 };

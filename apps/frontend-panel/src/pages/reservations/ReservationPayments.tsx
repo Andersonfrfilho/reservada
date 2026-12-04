@@ -15,6 +15,9 @@ import { SelectMenu } from '@/ui/SelectMenu';
 
 import '@/styles/payments.css';
 
+import { DisputeEvidenceButton } from './DisputeEvidenceButton';
+import { SecurityDepositBlock } from './SecurityDepositBlock';
+
 type ReservationPaymentsProps = { readonly reservationId: string; readonly reservationCode: string; readonly onChanged: () => void };
 
 const renderSelect: RenderSelect = (props) => (
@@ -28,7 +31,7 @@ export function ReservationPayments({ reservationId, reservationCode, onChanged 
   const [reloadKey, setReloadKey] = useState(0);
   const view = payment.data ? PAYMENT_STATE_VIEW[payment.data.state] : undefined;
   const creation = payment.data?.creation;
-  const { staff } = useAuth();
+  const { staff, can } = useAuth();
   // Refunds show who proposed and approved: the panel knows only the person signed in, never an id on the screen.
   const labels: PaymentsLabels = {
     reference: () => `Reserva ${reservationCode}`, purpose: (purpose) => CHARGE_PURPOSE_LABEL[purpose] ?? purpose,
@@ -52,6 +55,8 @@ export function ReservationPayments({ reservationId, reservationCode, onChanged 
         </p>
       ) : null}
       {payment.data?.state === 'charge_failed' ? <p className="payment-failure" role="status"><Icon name="alert" />{describeChargeFailure(payment.data.failureReason)}</p> : null}
+      <SecurityDepositBlock reservationId={reservationId} reloadKey={reloadKey} onChanged={handleChanged} />
+      {can('company:manage') ? <DisputeEvidenceButton reservationId={reservationId} /> : null}
       <div className="reservada-payments">
         <PaymentsProvider adminApi={paymentsAdminApi} labels={labels} locale="pt-BR" renderSelect={renderSelect} {...(staff ? { actorId: staff.id, timeZone: staff.tenant.timezone } : {})}>
           {openChargeId === undefined

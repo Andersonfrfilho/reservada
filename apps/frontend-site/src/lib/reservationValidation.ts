@@ -25,6 +25,8 @@ export type ReservationFormValues = {
   readonly hasPet: boolean;
   // Coupon of the open campaign; empty when none.
   readonly couponCode: string;
+  // Version of the security deposit term the guest ticked (stay inside the cancellation deadline); empty = not accepted. Never kept in the draft.
+  readonly securityDepositTermVersion: string;
 };
 
 export type FieldErrors = { readonly [Key in keyof ReservationFormValues]?: string | undefined };
@@ -32,7 +34,7 @@ export type FieldErrors = { readonly [Key in keyof ReservationFormValues]?: stri
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // `isLegalNameRequired`: the CNPJ lookup is down, so the booker types the company's legal name.
-export function validateReservation(params: { readonly values: ReservationFormValues; readonly isCpfRequired: boolean; readonly isLegalNameRequired: boolean; readonly isPackageRequired?: boolean }): FieldErrors {
+export function validateReservation(params: { readonly values: ReservationFormValues; readonly isCpfRequired: boolean; readonly isLegalNameRequired: boolean; readonly isPackageRequired?: boolean; readonly isSecurityDepositTermRequired?: boolean }): FieldErrors {
   const { values } = params;
   const errors: { -readonly [Key in keyof ReservationFormValues]?: string } = {};
   const today = todayIso();
@@ -51,6 +53,7 @@ export function validateReservation(params: { readonly values: ReservationFormVa
     if (detectBrazilianDocumentKind(values.cnpj) !== BRAZILIAN_DOCUMENT_KIND.CNPJ || !isValidBrazilianDocument(values.cnpj)) errors.cnpj = t('forms.validation.cnpj');
     else if (params.isLegalNameRequired && values.legalName.trim().length < 2) errors.legalName = t('forms.validation.legalName');
   }
+  if (params.isSecurityDepositTermRequired === true && values.securityDepositTermVersion === '') errors.securityDepositTermVersion = t('payment.securityDeposit.acceptRequired');
   if (!values.acceptsPrivacy) errors.acceptsPrivacy = t('forms.validation.acceptToSend');
   return errors;
 }

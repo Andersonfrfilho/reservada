@@ -29,6 +29,8 @@ export type GuestReservationView = {
   readonly holdExpiresAt: string | null;
   // The money of a prepaid hold that is waiting or already confirmed: `received`, `issue` (refunded or contested, none standing) or `unknown` (unreadable); null when nothing was paid. Lets the diagram stay truthful.
   readonly paymentOutcome: GuestPaymentOutcome | null;
+  // Booked inside the cancellation deadline (T3.5): the deposit the reservation owes; the guest area asks for the term when it is still waiting.
+  readonly securityDepositCents: number | null;
   readonly createdAt: string;
 };
 
@@ -46,6 +48,6 @@ export function toGuestReservationView(params: { readonly row: ReservationRow; r
     guests: row.guests, adults: row.adults, children: row.children, childrenAges: row.childrenAges, childrenMonths: row.childrenMonths, cribsNeeded: row.cribsNeeded, reservedTime: row.reservedTime,
     status, statusLabel: RESERVATION_STATUS_LABEL[status], statusDescription: RESERVATION_STATUS_DESCRIPTION[status],
     billingKind: isCompany ? 'company' : 'person', companyTradeName: isCompany ? row.billingTradeName : null, hasOffersConsent: row.offersConsentAt !== null,
-    paymentMethod: guestPaymentMethodOf(row.paymentMethod), holdExpiresAt: row.holdExpiresAt?.toISOString() ?? null, paymentOutcome, createdAt: row.createdAt.toISOString(),
+    paymentMethod: guestPaymentMethodOf(row.paymentMethod), holdExpiresAt: row.holdExpiresAt?.toISOString() ?? null, paymentOutcome, securityDepositCents: row.securityDepositCents, createdAt: row.createdAt.toISOString(),
   };
 }

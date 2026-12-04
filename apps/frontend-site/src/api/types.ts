@@ -184,6 +184,8 @@ export type GuestReservation = {
   readonly holdExpiresAt: string | null;
   // The money of a prepaid hold that waits or is confirmed: `received`, or `issue` (refunded or contested, none standing); null when nothing was paid.
   readonly paymentOutcome: GuestPaymentOutcome | null;
+  // The security deposit this reservation owes (booked inside the cancellation deadline); null when none.
+  readonly securityDepositCents?: number | null;
   readonly createdAt: string;
 };
 
@@ -276,6 +278,8 @@ export type ReservationRequestBody = {
   // Separate opt-in, unticked by default; absent = no.
   readonly offersConsent?: boolean;
   readonly couponCode?: string;
+  // The security deposit term the guest read and ticked: required by a stay inside the cancellation deadline.
+  readonly securityDepositTermVersion?: string;
   readonly billing?: CompanyBillingBody;
   readonly companions?: readonly GuestCompanionBody[];
 } & Partial<WelcomeBody> & MarketingFields;
@@ -310,6 +314,7 @@ export type StayQuoteView =
   | {
     readonly status: 'priced'; readonly subtotalCents: number; readonly listPriceCents: number; readonly totalCents: number; readonly optionLabel: string | null;
     readonly isPrepaidBookingEnabled: boolean; readonly willHold: boolean; readonly depositCents: number;
+    readonly securityDeposit?: SecurityDepositRequirement | null;
     readonly offer: { readonly name: string; readonly discountCents: number } | null;
     readonly coupon: { readonly code: string; readonly status: 'applied' | 'invalid' | 'superseded'; readonly discountCents: number; readonly message: string | null } | null;
   }
@@ -336,7 +341,15 @@ export type GuestCharge = {
   readonly boleto: { readonly url: string | null; readonly identificationField: string | null } | null;
 };
 // Only present when the company charges its pre-reservations (a tested Asaas connection): `charge_pending` is a charge still being made (the team is told if it fails).
-export type GuestPayment = { readonly state: 'none' | 'charge_pending' | 'charge_failed' | 'ready' | 'paid' | 'clearing' | 'refunded' | 'balance_due'; readonly charges: readonly GuestCharge[] };
+export type GuestPayment = {
+  readonly state: 'none' | 'charge_pending' | 'charge_failed' | 'ready' | 'paid' | 'clearing' | 'refunded' | 'balance_due'; readonly charges: readonly GuestCharge[];
+  // The security deposit's own charge, apart from the stay's.
+  readonly securityDeposit?: GuestCharge | null;
+};
+// A stay booked inside the cancellation deadline owes a security deposit and its term (T3.5).
+export type SecurityDepositRequirement = { readonly amountCents: number; readonly cancellationDeadlineDays: number };
+export type SecurityDepositTerm = { readonly version: string; readonly text: string; readonly amountCents: number; readonly cancellationDeadlineDays: number };
+export type GuestSecurityDeposit = { readonly isRequired: boolean; readonly amountCents: number; readonly acceptedAt: string | null; readonly term: { readonly version: string; readonly text: string } | null };
 // `hold` comes back when the company holds the dates until the deposit is paid; otherwise the request waits for the team.
 export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' | 'awaiting_payment'; readonly hold?: ReservationHold | null; readonly payment?: GuestPayment | null };
 

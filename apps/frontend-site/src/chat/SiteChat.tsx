@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useEffect, useState, type ReactNode } from 'react';
 
-import { useSite } from '../context/SiteContext';
+import { useIsSiteChatEnabled, useSite } from '../context/SiteContext';
 import { CURRENT_LOCALE } from '../i18n/currentLocale';
 import { t } from '../i18n/messages';
 import './chatWidgetElement';
+import { useFramedAvatar } from './useFramedAvatar';
 import '../styles/site-chat.css';
 
 type SiteChatProps = { readonly sessionId?: string | undefined };
@@ -14,7 +15,8 @@ type SiteChatProps = { readonly sessionId?: string | undefined };
 export function SiteChat({ sessionId }: SiteChatProps): ReactNode {
   const state = useSite();
   const site = state.status === 'ready' ? state.site : undefined;
-  const isEnabled = site?.siteChat?.isEnabled ?? false;
+  const isEnabled = useIsSiteChatEnabled();
+  const avatar = useFramedAvatar(site ? (site.brand.assistantAvatarUrl ?? site.brand.assistantFigureUrl ?? site.brand.markUrl ?? undefined) : undefined);
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
@@ -24,8 +26,7 @@ export function SiteChat({ sessionId }: SiteChatProps): ReactNode {
     return () => { isActive = false; };
   }, [isEnabled]);
 
-  if (!site || !isEnabled || !isLoaded) return null;
-  const avatar = site.brand.assistantFigureUrl ?? site.brand.markUrl ?? undefined;
+  if (!site || !isEnabled || !isLoaded || !avatar.isReady) return null;
   return (
     <ada-chat-widget
       key={sessionId ?? 'visitor'}
@@ -35,7 +36,7 @@ export function SiteChat({ sessionId }: SiteChatProps): ReactNode {
       header-title={site.assistant?.name || site.name}
       subtitle={t('site.chat.subtitle')}
       launcher-label={t('site.chat.open')}
-      {...(avatar ? { 'avatar-src': avatar } : {})}
+      {...(avatar.src ? { 'avatar-src': avatar.src } : {})}
       {...(sessionId ? { 'session-id': sessionId } : {})}
     />
   );

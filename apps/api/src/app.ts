@@ -382,6 +382,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const catalogDependencies = { tenantsService, packagesService, addonsService, menuItemsService, resourcesService, translations: translationsService };
   const advanceOrdersService = new AdvanceOrdersService(database, realtimeHub);
   const mediaStore = new DatabaseTenantMediaStore(database);
+  const brandService = new BrandService(tenantsService, mediaStore, params.onFaviconChanged);
   const sitePhotosService = new SitePhotosService(tenantsService, mediaStore, new DatabaseMediaVersionsStore(database));
   const welcomeSticker = new WelcomeStickerService(database, tenantsService, mediaStore);
   const onCall = new OnCallService(database, tenantsService);
@@ -731,7 +732,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildMediaRoutes({ tenantsService, mediaStore }),
     ...buildPhotosRoutes({ sitePhotosService }),
     ...buildAmbientAudioRoutes({ ambientAudioService: new AmbientAudioService(tenantsService, mediaStore) }),
-    ...buildBrandRoutes({ brandService: new BrandService(tenantsService, mediaStore, params.onFaviconChanged) }),
+    ...buildBrandRoutes({ brandService }),
     ...buildShowcaseRoutes(catalogDependencies),
     ...buildCustomerSearchRoutes({ database, customers }),
     ...buildCustomerRecordRoutes({ database, customers }),
@@ -773,6 +774,8 @@ export function createApplication(params: CreateApplicationParams): Application 
     await ensureBotTemplates({ notification, tenantId: tenant.id, database });
     await botFlows.seed(tenant.id);
     await customersSync.backfill(tenant.id);
+    // A failed repair only leaves the figure as it was.
+    await brandService.repairAssistantFigure(tenant.id).catch(() => undefined);
   }
   // The first byte carries the payloads in the page's language (the path's), exactly as the public routes answer with ?lang=.
   const loadSiteBootstrap = async (tenant: Tenant, locale: SiteLocale = 'pt-BR'): Promise<SiteBootstrap> => {

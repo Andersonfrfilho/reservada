@@ -4,6 +4,7 @@ import type { BrandMediaIds } from '@/infra/database/schema';
 import { buildTenantMediaUrl } from '@/modules/media/mediaUrl';
 import type { ActorParams, TenantsService } from '@/modules/tenants/tenants.service';
 
+import { cleanFigureCutout } from './figureCutout';
 import type { TenantMediaStore } from './tenantMedia.store';
 
 // The brand belongs to the company (tenant), not to a unit: a future branch model keeps reading it from the tenant.
@@ -40,10 +41,28 @@ export class BrandService {
   }
 
   async replace(params: ActorParams & { readonly slot: BrandSlot; readonly bytes: Uint8Array }): Promise<BrandUrls> {
+    // The figure peeks over the page: stray bits of its original background are cleared before it is stored.
+    const bytes = params.slot === 'assistantFigure' ? await cleanFigureCutout(params.bytes) : params.bytes;
     return this.assign({
       ...params,
-      resolveMediaId: async (executor) => (await this.mediaStore.save({ tenantId: params.tenantId, bytes: params.bytes, allowVector: true, executor })).id,
+      resolveMediaId: async (executor) => (await this.mediaStore.save({ tenantId: params.tenantId, bytes, allowVector: true, executor })).id,
     });
+  }
+
+  // Figures stored before the clean-up existed: run once at boot, idempotent (a clean figure is left as it is).
+  async repairAssistantFigure(tenantId: string): Promise<boolean> {
+    const tenant = await this.tenantsService.findById(tenantId);
+    const mediaId = tenant.siteSettings.brand?.assistantFigureId;
+    if (!mediaId) return false;
+    const media = await this.mediaStore.find({ tenantId, mediaId });
+    if (!media || !media.mime.startsWith('image/')) return false;
+    const cleaned = await cleanFigureCutout(media.bytes);
+    if (cleaned === media.bytes) return false;
+    await this.assign({
+      tenantId, actorId: undefined, ip: 'system', slot: 'assistantFigure',
+      resolveMediaId: async (executor) => (await this.mediaStore.save({ tenantId, bytes: cleaned, executor })).id,
+    });
+    return true;
   }
 
   async clear(params: ActorParams & { readonly slot: BrandSlot }): Promise<BrandUrls> {
@@ -51,7 +70,7 @@ export class BrandService {
   }
 
   // Save, point the slot at the new image and drop the old one in one transaction under the tenant's row lock.
-  private async assign(params: ActorParams & { readonly slot: BrandSlot; readonly resolveMediaId: (executor: DatabaseExecutor) => Promise<string | undefined> }): Promise<BrandUrls> {
+  private async assign(params: Omit<ActorParams, 'actorId'> & { readonly actorId: string | undefined; readonly slot: BrandSlot; readonly resolveMediaId: (executor: DatabaseExecutor) => Promise<string | undefined> }): Promise<BrandUrls> {
     const key = KEY_BY_SLOT[params.slot];
     const settings = await this.tenantsService.mutateSiteSettings({
       ...params,

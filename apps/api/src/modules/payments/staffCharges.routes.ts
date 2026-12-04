@@ -2,6 +2,7 @@
 import { CHARGE_KIND, CHARGE_STATUS } from '@adatechnology/payment-contracts';
 import { z } from 'zod';
 
+import { createRateLimiter } from '@/infra/http/rateLimiter';
 import { ROUTE_AUTH, defineRoute, type RouteDefinition } from '@/infra/http/http.types';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
@@ -33,6 +34,8 @@ const deskRecordSchema = z.object({
   method: z.string().trim().min(1).max(20),
   receiptObjectKey: z.string().trim().min(1).max(200).optional(),
 });
+// One e-mail per charge each few minutes: "Reenviar" clicked twice never floods the guest.
+const resendLimiter = createRateLimiter({ limit: 3, windowMs: 10 * 60_000 });
 const RECEIPT_HEADERS = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'content-disposition': 'inline' } as const;
 const REFUND_SEND_STEPS = { send: 'sent', retry: 'retried', reconcile: 'reconciled' } as const;
 
@@ -43,6 +46,8 @@ const listQuerySchema = z.object({
   statuses: csvEnumList(STATUSES),
   kinds: csvEnumList(KINDS),
   search: z.string().max(100).optional(),
+  // "Só esta página" of the export: the rows on the screen, by id (at most one page).
+  ids: z.string().transform((text) => text.split(',').filter(Boolean)).pipe(z.array(z.string().uuid()).max(MAXIMUM_PAGE_SIZE)).optional(),
   sort: z.enum(SORT_KEYS).default('createdAt'),
   order: z.enum(['asc', 'desc']).default('desc'),
 });
@@ -59,6 +64,14 @@ export function buildStaffChargesRoutes({ staffCharges, staffRefunds, deskPaymen
       handler: async (context) => {
         const page = await staffCharges.list({ tenantId: actorOf(context).tenantId, ...context.query });
         return { data: page.data, pagination: page.pagination };
+      },
+    }),
+    defineRoute({
+      method: 'POST', path: `${PATH}/:id/resend`, auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Reenviar ao hóspede uma cobrança em aberto (e-mail com o botão para pagar na área do hóspede)',
+      handler: async (context) => {
+        resendLimiter.consume(`${actorOf(context).actorId}:${chargeIdOf(context.params)}`);
+        await staffCharges.resend({ actor: actorOf(context), chargeId: chargeIdOf(context.params) });
+        return { status: 204 };
       },
     }),
     defineRoute({

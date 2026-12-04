@@ -742,3 +742,4 @@ estadias, a ocupação, os dias fechados e as folgas de saída. `channelInventor
 - `paymentWebhook.test.ts`: o estorno põe um job `aviso_estorno_pagamento` na fila durável; a contestação não.
 - Regressão do robô: botFlows, botLanguage, botLinksAndLocation, botParty, botSummaryAndFix, botCoupon, botTableCrossSell e botMyReservation verdes.
 - Forma de pagamento no robô (mesmo dia, pedido do Anderson): `placeHoldBot.test.ts` 4/4 (pergunta "Como prefere pagar?"; Pix manda o código; cartão manda o link do Asaas e grava `paymentMethod: card`); regressão do robô verde (botFlows, botSummaryAndFix, botCoupon, botParty, botMyReservation, botLanguage, botPackageRules, botSeason, placeHold).
+- Reenviar e Exportar das cobranças (2026-12-04): `paymentsDashboard.test.ts` 7/7 (reenvio de cobrança aberta manda o e-mail sem `{{`, auditado; paga = 400; exportação CSV só com os ids da página e sem e-mail do pagador); `mailRenderer` 99/99 com o modelo novo nos 4 idiomas.

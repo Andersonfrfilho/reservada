@@ -7,7 +7,7 @@ import { and, asc, count, desc, eq, ilike, inArray, or, type SQL } from 'drizzle
 
 import type { Database } from '@/infra/database/connection';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
-import { ChargeNotCancellableError, NotFoundError } from '@/shared/errors/AppError';
+import { ChargeNotCancellableError, NotFoundError, ValidationError } from '@/shared/errors/AppError';
 import { escapeLike } from '@/shared/text/escapeLike';
 
 import { toStoredChargeFromRow } from './chargeRow.mapper';
@@ -24,6 +24,7 @@ export type ListStaffChargesParams = {
   readonly statuses?: readonly string[] | undefined;
   readonly kinds?: readonly string[] | undefined;
   readonly search?: string | undefined;
+  readonly ids?: readonly string[] | undefined;
   readonly sort: ChargeSortKey;
   readonly order: 'asc' | 'desc';
 };
@@ -33,13 +34,21 @@ export type StaffChargePage = { readonly data: readonly ChargeDto[]; readonly pa
 const CANCELLED_REASON = 'cancelled';
 type StaffActor = { readonly tenantId: string; readonly actorId: string; readonly ip: string };
 type StoredChargeOf = Awaited<ReturnType<ChargeModule['useCases']['getCharge']>>;
-type Dependencies = { readonly database: Database; readonly charges: Pick<ChargeModule['useCases'], 'getCharge' | 'listRefunds' | 'cancelCharge'> };
+// Sends the guest the e-mail with what is still to pay and the button to the guest area (the charge itself is not touched).
+export type SendPaymentPending = (params: { readonly tenantId: string; readonly reservationId: string; readonly charge: StoredChargeOf; readonly dedupeSuffix: string }) => Promise<void>;
+type Dependencies = {
+  readonly database: Database;
+  readonly charges: Pick<ChargeModule['useCases'], 'getCharge' | 'listRefunds' | 'cancelCharge'>;
+  readonly sendPaymentPending?: SendPaymentPending | undefined;
+  readonly now?: (() => Date) | undefined;
+};
 
 function filtersOf(params: ListStaffChargesParams): SQL[] {
   const filters: SQL[] = [eq(charges.tenantKey, params.tenantId)];
   if (params.reference) filters.push(eq(charges.reference, params.reference));
   if (params.statuses?.length) filters.push(inArray(charges.status, [...params.statuses]));
   if (params.kinds?.length) filters.push(inArray(charges.kind, [...params.kinds]));
+  if (params.ids?.length) filters.push(inArray(charges.id, [...params.ids]));
   const search = params.search?.trim();
   const bySearch = search ? or(ilike(charges.payerName, `%${escapeLike(search)}%`), ilike(charges.reference, `%${escapeLike(search)}%`)) : undefined;
   if (bySearch) filters.push(bySearch);
@@ -83,6 +92,21 @@ export class StaffChargesService {
       metadata: { origin: 'panel', chargeId: before.id, amountCents: before.amountCents, changes: [{ field: 'payment', from: before.status, to: after.statusReason === CANCELLED_REASON ? CANCELLED_REASON : after.status }] },
     });
     return toChargeWithRefundsDto(after, await this.dependencies.charges.listRefunds({ chargeId: after.id, tenantKey: actor.tenantId }));
+  }
+
+  // "Reenviar" (the SDK's resend): an open charge of a reservation goes to the guest again by e-mail, with the button to pay in the guest area. Each resend is a new e-mail, in the history.
+  async resend(params: { readonly actor: StaffActor; readonly chargeId: string }): Promise<void> {
+    const { actor } = params;
+    const charge = await this.findCharge({ tenantId: actor.tenantId, chargeId: params.chargeId });
+    if (charge.status !== CHARGE_STATUS.PENDING) throw new ValidationError('Só uma cobrança em aberto pode ser reenviada');
+    const reservationId = charge.reference.startsWith(RESERVATION_CHARGE_REFERENCE_PREFIX) ? charge.reference.slice(RESERVATION_CHARGE_REFERENCE_PREFIX.length) : undefined;
+    if (!reservationId || !this.dependencies.sendPaymentPending) throw new ValidationError('Esta cobrança não é de uma reserva');
+    const sentAt = (this.dependencies.now?.() ?? new Date()).getTime();
+    await this.dependencies.sendPaymentPending({ tenantId: actor.tenantId, reservationId, charge, dedupeSuffix: `payment-pending:${charge.id}:${sentAt}` });
+    await recordAudit({
+      executor: this.dependencies.database, tenantId: actor.tenantId, actorId: actor.actorId, ip: actor.ip, action: AUDIT_ACTION.RESERVATION_CHARGE_RESENT,
+      targetKind: 'reservation', targetId: reservationId, metadata: { origin: 'panel', chargeId: charge.id },
+    });
   }
 
   private async findCharge(params: { readonly tenantId: string; readonly chargeId: string }): Promise<StoredChargeOf> {

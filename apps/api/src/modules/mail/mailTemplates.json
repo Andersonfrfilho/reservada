@@ -439,6 +439,62 @@
   "hasButton": true
  },
  {
+  "key": "mail.guest.payment-pending",
+  "file": "guest-payment-pending.html",
+  "label": "E-mail: pagamento pendente (reenvio)",
+  "description": "Enviado ao hóspede quando a equipe usa \"Reenviar\" numa cobrança em aberto (sinal, total, saldo ou caução), com o valor, o vencimento e o botão para pagar na área do hóspede.",
+  "subject": "Reserva {{reservationCode}}: {{chargeLabel}} de {{chargeAmount}} a pagar",
+  "variables": [
+   {
+    "name": "tenantName",
+    "description": "Nome do estabelecimento",
+    "example": "Pousada Exemplo"
+   },
+   {
+    "name": "guestFirstName",
+    "description": "Primeiro nome do hóspede",
+    "example": "Maria"
+   },
+   {
+    "name": "reservationCode",
+    "description": "Código da reserva",
+    "example": "RES-2031"
+   },
+   {
+    "name": "reservationDates",
+    "description": "Datas da reserva",
+    "example": "sáb, 12/12/2026 a seg, 14/12/2026"
+   },
+   {
+    "name": "packageName",
+    "description": "Pacote ou espaço reservado",
+    "example": "Chalé Jardim"
+   },
+   {
+    "name": "guestsCount",
+    "description": "Quantidade de pessoas",
+    "example": "3"
+   },
+   {
+    "name": "chargeLabel",
+    "description": "O que se paga (sinal, valor total, saldo ou caução)",
+    "example": "o sinal"
+   },
+   {
+    "name": "chargeAmount",
+    "description": "Valor da cobrança",
+    "example": "R$ 700,00"
+   },
+   {
+    "name": "chargeDueDate",
+    "description": "Vencimento da cobrança",
+    "example": "sex, 11/12/2026"
+   }
+  ],
+  "calendar": false,
+  "hasButton": true
+ },
+ {
   "key": "mail.guest.reminder",
   "file": "guest-reminder.html",
   "label": "E-mail: lembrete 2 dias antes",

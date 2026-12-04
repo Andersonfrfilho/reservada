@@ -125,7 +125,8 @@ import { TEMPLATE_LOCALE } from '@/modules/notification/templates.constant';
 import { registerVisitNotifications } from '@/modules/visits/visitNotifications';
 import { registerMailEvents } from '@/modules/mail/mailEvents';
 import { MailJobs } from '@/modules/mail/mailJobs';
-import { describeDay, describePriceFrom } from '@/modules/mail/mailText';
+import { describeChargePurpose, describeDay, describePriceFrom } from '@/modules/mail/mailText';
+import { BUSINESS_TIME_ZONE, readLocalClock } from '@/shared/time/dates';
 import { staffMailBridge } from '@/modules/mail/staffMailBridge';
 import { MAIL_TEMPLATE_KEY } from '@/modules/mail/mail.constant';
 import { DELETION_RESPONSE_DAYS } from '@/modules/legal/legal.constant';
@@ -600,7 +601,13 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildTenantsRoutes({ hasPublishedPosts, tenantsService, packagesService, sitePhotosService, translations: translationsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, appEnvironment: resolveAppEnvironment(environment), siteBasePath: environment.SITE_BASE_PATH, publicBaseUrl: environment.PUBLIC_BASE_URL, sentryBrowserDsn: environment.SENTRY_BROWSER_DSN }),
     ...buildCompanyRoutes({ companyService, certificateService }),
     ...buildPaymentConnectionRoutes({ paymentConnection, publicBaseUrl: environment.PUBLIC_BASE_URL }),
-    ...buildStaffChargesRoutes({ staffCharges: new StaffChargesService({ database, charges: chargeModule.useCases }), staffRefunds: new StaffRefundsService({ database, charges: chargeModule.useCases }),
+    ...buildStaffChargesRoutes({ staffCharges: new StaffChargesService({
+      database, charges: chargeModule.useCases, now: params.now,
+      sendPaymentPending: ({ tenantId, reservationId, charge, dedupeSuffix }) => mail.sendGuestReservationMailOrThrow({
+        tenantId, reservationId, templateKey: MAIL_TEMPLATE_KEY.GUEST_PAYMENT_PENDING, dedupeSuffix, buttons: 'account',
+        extra: (locale) => ({ chargeLabel: describeChargePurpose({ purpose: charge.purpose, locale }), chargeAmount: formatMoney(charge.amountCents), chargeDueDate: charge.dueAt ? describeDay({ isoDate: readLocalClock({ now: charge.dueAt, timezone: BUSINESS_TIME_ZONE }).date, locale }) : '' }),
+      }),
+    }), staffRefunds: new StaffRefundsService({ database, charges: chargeModule.useCases }),
       deskPayments: new DeskPaymentsService({ database, storage: getObjectStorage(), signingSecret: environment.JWT_SECRET, charges: chargeModule.useCases, now: params.now }) }),
     ...buildPaymentWebhookRoutes({ charges: chargeModule.useCases, paymentConnection }),
     ...buildPaymentWebhookEventsRoutes({ events: paymentWebhookEvents }),

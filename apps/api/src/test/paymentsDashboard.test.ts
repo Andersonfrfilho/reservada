@@ -13,6 +13,7 @@ import { createPaymentRefundedSender } from '@/modules/whatsapp/guestRefundWhats
 import { BUSINESS_TIME_ZONE, readLocalClock } from '@/shared/time/dates';
 
 import { buildValidCpf } from './cpfFixture';
+import { waitForMail } from './mailSupport';
 import { startFakeAsaas } from './fakeAsaas';
 import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, signUpGuest, type TestContext } from './testApplication';
 
@@ -181,5 +182,31 @@ describe('the refund notice by WhatsApp (official number)', () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]).toContain(placed.reservation.code);
     expect(sent[0]).not.toContain('{{');
+  });
+});
+
+describe('resend and export of charges (the SDK buttons)', () => {
+  test('an open charge goes to the guest again by e-mail, audited; a paid one cannot; the export brings the filtered rows or only the page', async () => {
+    counter += 1;
+    const placed = await context.application.services.placeHold.holdOrRequest({
+      tenantId, channel: 'panel', ip: '127.0.0.1', paymentMethod: 'pix',
+      input: { kind: 'lodging', packageId, guestName: 'Hóspede Reenvio Fictício', guestPhone: `00946${String(counter).padStart(6, '0')}`, guestEmail: `reenvio${counter}@example.invalid`, ...nextDates(), guests: 2, adults: 2, children: 0, childrenAges: [], notes: '' },
+    });
+    const [charge] = await database.execute<{ id: string }>(sql`SELECT id FROM payment.charges WHERE reference = ${`reservation:${placed.reservation.id}`}`);
+    const resend = () => context.request({ method: 'POST', path: `/v1/payments/charges/${charge?.id}/resend`, token: ownerToken });
+    expect((await resend()).status).toBe(204);
+    const mail = await waitForMail((candidate) => candidate.subject.includes(placed.reservation.code) && candidate.subject.includes('a pagar'));
+    expect(mail.html).toContain('o sinal');
+    expect(mail.html).not.toContain('{{');
+    const audit = await database.select().from(auditEvents).where(and(eq(auditEvents.targetId, placed.reservation.id), eq(auditEvents.action, 'reservation.charge_resent')));
+    expect(audit).toHaveLength(1);
+    await database.execute(sql`UPDATE payment.charges SET status = 'approved' WHERE id = ${charge?.id}`);
+    expect((await resend()).status).toBe(400);
+    const exported = await context.application.router.handle(new Request(`http://localhost/v1/exports/charges?format=csv&scope=all&ids=${charge?.id}`, { headers: { authorization: `Bearer ${ownerToken}` } }), '127.0.0.1');
+    expect(exported?.status).toBe(200);
+    const csv = await exported?.text() ?? '';
+    expect(csv).toContain('Finalidade');
+    expect(csv.trim().split('\n')).toHaveLength(2);
+    expect(csv).not.toContain('@example.invalid');
   });
 });

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import type { Charge, ChargeDetailData, ListChargesParams, ListWebhookEventsParams, Paginated, PaymentsAdminApi, WebhookEvent } from '@adatechnology/payments-ui';
 
+import { downloadListExport } from './exportApi';
 import { request, requestRaw } from './http';
 
 const CHARGES_PATH = '/payments/charges';
@@ -23,6 +24,14 @@ function noticesQuery(params: ListWebhookEventsParams): Record<string, string | 
 export const paymentsAdminApi: PaymentsAdminApi = {
   listCharges: (params) => requestRaw<Paginated<Charge>>(CHARGES_PATH, { query: listChargesQuery(params) }),
   getCharge: (id) => request<ChargeDetailData>(`${CHARGES_PATH}/${id}`),
+  // The guest gets the e-mail again with the button to pay in the guest area (an open charge only; the API answers 400 otherwise).
+  resendCharge: async (id) => { await request(`${CHARGES_PATH}/${id}/resend`, { method: 'POST' }); },
+  // Generated on the server with the list's own filters; "só esta página" sends the ids on the screen.
+  exportCharges: async (exportRequest) => {
+    const { page: _page, pageSize: _pageSize, ...filters } = listChargesQuery({ ...exportRequest.filters, page: 1, pageSize: 1 });
+    const query = exportRequest.scope === 'page' ? { ...filters, ids: exportRequest.charges.map((charge) => charge.id).join(','), pageSize: Math.max(1, exportRequest.charges.length) } : filters;
+    await downloadListExport({ area: 'charges', format: exportRequest.format, scope: 'all', query });
+  },
   cancelCharge: async (id) => { await request(`${CHARGES_PATH}/${id}/cancel`, { method: 'POST' }); },
   // The team proposes; only the owner approves (another person than the proposer) and sends: the panel hides nothing, the API answers 403.
   proposeRefund: async (chargeId, input) => { await request(`${CHARGES_PATH}/${chargeId}/refunds`, { method: 'POST', body: input }); },

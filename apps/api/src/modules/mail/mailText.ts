@@ -233,3 +233,16 @@ export function describeDayAtTime(params: { readonly isoDate: string; readonly t
   const connector = mailTextsOf(params.locale).at;
   return `${describeDay({ isoDate: params.isoDate, locale: params.locale })} ${connector ? `${connector} ` : ''}${params.time}`;
 }
+
+const CHARGE_PURPOSE_WORDS: Readonly<Record<SiteLocale, Readonly<Record<string, string>>>> = {
+  'pt-BR': { deposit: 'o sinal', full: 'o valor da estadia', balance: 'o saldo', security_deposit: 'a caução' },
+  en: { deposit: 'the deposit', full: 'the stay', balance: 'the balance', security_deposit: 'the security deposit' },
+  es: { deposit: 'la seña', full: 'el valor de la estadía', balance: 'el saldo', security_deposit: 'el depósito de garantía' },
+  'zh-CN': { deposit: '定金', full: '住宿费用', balance: '尾款', security_deposit: '押金' },
+};
+
+// What a charge pays, as the guest reads it in the e-mail ("Falta pagar o sinal…").
+export function describeChargePurpose(params: { readonly purpose: string; readonly locale: SiteLocale | undefined }): string {
+  const words = CHARGE_PURPOSE_WORDS[params.locale ?? DEFAULT_SITE_LOCALE];
+  return words[params.purpose] ?? words['full'] ?? params.purpose;
+}

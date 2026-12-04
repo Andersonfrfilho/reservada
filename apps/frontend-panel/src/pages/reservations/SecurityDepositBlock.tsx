@@ -47,11 +47,13 @@ export function SecurityDepositBlock({ reservationId, reloadKey, onChanged }: Se
         <Chip tone={state.tone}><Icon name={state.icon} />{state.label}</Chip>
       </p>
       {view.acceptance ? (
-        <p className="security-deposit-proof">
-          <Icon name="file" />
-          <span>Termo aceito em {formatDateTime(view.acceptance.acceptedAt)} {CHANNEL_LABEL[view.acceptance.channel]}{view.acceptance.ip ? ` · IP ${view.acceptance.ip}` : ''} · versão {view.acceptance.termVersion}</span>
-          <a className="btn btn-secondary" href={view.acceptance.termUrl} target="_blank" rel="noreferrer">Ver o termo aceito</a>
-        </p>
+        <>
+          <p className="security-deposit-proof">
+            <Icon name="check" />
+            <span>Termo aceito em {formatDateTime(view.acceptance.acceptedAt)} {CHANNEL_LABEL[view.acceptance.channel]}{view.acceptance.ip ? ` · IP ${view.acceptance.ip}` : ''} · versão {view.acceptance.termVersion}</span>
+          </p>
+          <a className="btn btn-secondary" href={view.acceptance.termUrl} target="_blank" rel="noreferrer"><Icon name="file" />Ver o termo aceito</a>
+        </>
       ) : <p className="muted">O hóspede ainda não aceitou o termo: ele aceita na área do hóspede, e a cobrança da caução sai depois do aceite.</p>}
       {canRetain ? <button type="button" className="btn btn-secondary" onClick={() => setIsRetaining(true)}><Icon name="alert" />Reter caução</button> : null}
       {isRetaining && charge ? <RetentionDialog chargeId={charge.id} amountCents={charge.amountCents - charge.refundedCents} onClose={() => setIsRetaining(false)} onDone={() => { setIsRetaining(false); deposit.reload(); onChanged(); }} /> : null}

@@ -56,7 +56,7 @@ export function StaySecurityDeposit({ stay, onAccepted }: StaySecurityDepositPro
         <>
           <p className="stay-hint"><Icon name="clock" />{t('payment.securityDeposit.pendingHint')}</p>
           <button type="button" className="stay-action" aria-expanded={isOpen} aria-controls={`${checkboxId}-text`} onClick={() => setIsOpen((open) => !open)}>
-            <Icon name="file-text" /><span>{t(isOpen ? 'payment.securityDeposit.hideTerm' : 'payment.securityDeposit.readTerm')}</span>
+            <Icon name={isOpen ? "eye-off" : "eye"} /><span>{t(isOpen ? 'payment.securityDeposit.hideTerm' : 'payment.securityDeposit.readTerm')}</span>
           </button>
           {isOpen && <div id={`${checkboxId}-text`} className="security-deposit-term" tabIndex={0} lang="pt-BR">{deposit.term.text}</div>}
           <div className="form-field consent-field">

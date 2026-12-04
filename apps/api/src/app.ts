@@ -55,6 +55,7 @@ import { PAYMENT_PROVIDER } from '@/modules/payments/paymentConnection.constant'
 import { createCancelChargeHandler } from '@/modules/payments/cancelChargeJob.handler';
 import { createCreateChargeHandler, createSecurityDepositChargeHandler } from '@/modules/payments/createChargeJob.handler';
 import { buildSecurityDepositStaffRoutes } from '@/modules/securityDeposit/securityDeposit.routes';
+import { DisputeEvidenceService } from '@/modules/securityDeposit/disputeEvidence.service';
 import { SecurityDepositService } from '@/modules/securityDeposit/securityDeposit.service';
 import { PaymentSettlementService } from '@/modules/payments/paymentSettlement.service';
 import { createSettledApprovalLookup } from '@/modules/payments/settledApprovalLookup';
@@ -553,7 +554,9 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildDashboardRoutes({ dashboardService: new DashboardService(database, { packages: packagesService, reservations: reservationsService, conversations: conversationsService }), tenantsService, now: params.now }),
     ...buildReservationTimelineRoutes({ timeline: new ReservationTimelineService(database, packagesService, holidayCalendars) }),
     ...buildReservationChargeStaffRoutes({ charges: reservationCharges }),
-    ...buildSecurityDepositStaffRoutes({ securityDeposit }),
+    ...buildSecurityDepositStaffRoutes({ securityDeposit, disputeEvidence: new DisputeEvidenceService({
+      database, storage: getObjectStorage(), tenantsService, findTaxId: (tenantId) => companyService.findTaxId(tenantId), charges: chargeModule.useCases, signingSecret: environment.JWT_SECRET, now: params.now,
+    }) }),
     ...buildReservationsRoutes({ placeHold,
       reservationsService, conversationsService, tenantsService, botTexts,
       approvedTemplates,

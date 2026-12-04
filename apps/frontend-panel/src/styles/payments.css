@@ -32,6 +32,9 @@
 /* The security deposit (T3.5): its state, the proof of the accepted term with the link to the exact text, and the owner's retention. */
 .reservation-payments .security-deposit { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
 .reservation-payments .security-deposit .payment-state { margin: 0; }
-.reservation-payments .security-deposit-proof { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--ink-soft); overflow-wrap: anywhere; }
-.reservation-payments .security-deposit-proof .btn, .reservation-payments .security-deposit > .btn { min-height: 40px; }
-@media (max-width: 760px) { .reservation-payments .security-deposit-proof .btn, .reservation-payments .security-deposit > .btn { min-height: 44px; } }
+.reservation-payments .security-deposit-proof { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--ink-soft); overflow-wrap: anywhere; }
+.reservation-payments .security-deposit-proof .icon, .reservation-payments .security-deposit-proof svg { flex: none; margin-top: 2px; color: var(--green); }
+.reservation-payments .security-deposit > .btn { min-height: 40px; }
+@media (max-width: 760px) { .reservation-payments .security-deposit > .btn { min-height: 44px; } }
+.reservation-payments .dispute-evidence-button { min-height: 40px; margin: 0 0 12px; }
+@media (max-width: 760px) { .reservation-payments .dispute-evidence-button { min-height: 44px; } }

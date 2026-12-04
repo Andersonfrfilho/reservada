@@ -13,6 +13,11 @@ export const securityDepositAcceptances = pgTable(
     tenantId: uuid('tenant_id').notNull().references(() => tenants.id),
     reservationId: uuid('reservation_id').notNull().references(() => reservations.id, { onDelete: 'cascade' }),
     guestAccountId: uuid('guest_account_id').references(() => guestAccounts.id, { onDelete: 'set null' }),
+    // Who the guest said they were when accepting (a snapshot: a later edit of the reservation or the account does not change the proof). The CPF is never kept whole.
+    guestName: varchar('guest_name', { length: 120 }).notNull(),
+    guestEmail: varchar('guest_email', { length: 200 }),
+    guestPhone: varchar('guest_phone', { length: 20 }).notNull(),
+    guestDocumentLastDigits: varchar('guest_document_last_digits', { length: 3 }),
     // site | whatsapp | guest_area
     channel: varchar('channel', { length: 20 }).notNull(),
     termVersion: varchar('term_version', { length: 64 }).notNull(),

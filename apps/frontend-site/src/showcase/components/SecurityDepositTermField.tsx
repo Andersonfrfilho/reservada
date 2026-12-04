@@ -36,7 +36,7 @@ export function SecurityDepositTermField({ requirement, acceptedVersion, error, 
       {term !== null && (
         <>
           <button type="button" className="stay-action" aria-expanded={isOpen} aria-controls="securityDepositTermText" onClick={() => setIsOpen((open) => !open)}>
-            <Icon name="file-text" /><span>{t(isOpen ? 'payment.securityDeposit.hideTerm' : 'payment.securityDeposit.readTerm')}</span>
+            <Icon name={isOpen ? "eye-off" : "eye"} /><span>{t(isOpen ? 'payment.securityDeposit.hideTerm' : 'payment.securityDeposit.readTerm')}</span>
           </button>
           {isOpen && <div id="securityDepositTermText" className="security-deposit-term" tabIndex={0} lang="pt-BR">{term.text}</div>}
           <label htmlFor="securityDepositTermVersion">

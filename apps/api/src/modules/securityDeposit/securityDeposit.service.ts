@@ -5,7 +5,7 @@ import type { ChargeModule } from '@adatechnology/payment-module';
 import { and, eq } from 'drizzle-orm';
 
 import type { Database, DatabaseExecutor } from '@/infra/database/connection';
-import { reservations, securityDepositAcceptances } from '@/infra/database/schema';
+import { guestAccounts, reservations, securityDepositAcceptances } from '@/infra/database/schema';
 import type { ObjectStorage } from '@/infra/storage/objectStorage.port';
 import { buildPaymentNotice, PAYMENT_NOTICE_KIND } from '@/modules/notification/staffNotificationEvents';
 import type { NotifyStaff } from '@/modules/notification/staffNotifier';
@@ -60,8 +60,10 @@ export class SecurityDepositService {
   // The term a reservation of `amountCents` accepts, with the company's current deadline and rules.
   async termFor(params: { readonly tenantId: string; readonly amountCents: number }): Promise<SecurityDepositTerm> {
     const tenant = await this.dependencies.tenantsService.findById(params.tenantId);
-    const { securityDeposit } = resolveBookingRules(tenant.siteSettings.bookingRules);
-    return buildSecurityDepositTerm({ companyName: tenant.name, amountCents: params.amountCents, cancellationDeadlineDays: securityDeposit.cancellationDeadlineDays, guestRules: securityDeposit.guestRules });
+    const { securityDeposit, cancellationBands } = resolveBookingRules(tenant.siteSettings.bookingRules);
+    return buildSecurityDepositTerm({
+      companyName: tenant.name, amountCents: params.amountCents, cancellationDeadlineDays: securityDeposit.cancellationDeadlineDays, guestRules: securityDeposit.guestRules, cancellationBands,
+    });
   }
 
   // What the site shows before the hold (the company's default amount); null when the company does not charge a deposit.
@@ -89,8 +91,9 @@ export class SecurityDepositService {
   // One acceptance per reservation: a repeat keeps the first (the proof never moves). Returns whether this call recorded it.
   async recordAcceptance(params: RecordAcceptanceParams): Promise<boolean> {
     const { proof, term } = params;
+    const identity = await this.identityOf(params);
     const inserted = await params.executor.insert(securityDepositAcceptances).values({
-      tenantId: params.tenantId, reservationId: params.reservationId, guestAccountId: proof.guestAccountId ?? null, channel: proof.channel, termVersion: term.version, termSha256: term.sha256,
+      tenantId: params.tenantId, reservationId: params.reservationId, guestAccountId: proof.guestAccountId ?? null, channel: proof.channel, ...identity, termVersion: term.version, termSha256: term.sha256,
       termObjectKey: securityDepositTermObjectKey({ tenantId: params.tenantId, sha256: term.sha256 }), amountCents: params.amountCents, ip: proof.ip ?? null,
       userAgent: proof.userAgent?.slice(0, USER_AGENT_MAXIMUM) ?? null, messageId: proof.messageId ?? null, acceptedAt: this.now(),
     }).onConflictDoNothing().returning({ id: securityDepositAcceptances.id });
@@ -100,6 +103,16 @@ export class SecurityDepositService {
       targetKind: 'reservation', targetId: params.reservationId, metadata: { origin: proof.channel, termVersion: term.version, amountCents: params.amountCents },
     });
     return true;
+  }
+
+  // Who the guest said they were at that moment: the reservation's contact and, for an account, the last digits of its CPF (the whole number is never kept).
+  private async identityOf(params: { readonly executor: DatabaseExecutor; readonly reservationId: string; readonly proof: AcceptanceProof }) {
+    const [row] = await params.executor.select({ name: reservations.guestName, email: reservations.guestEmail, phone: reservations.guestPhone }).from(reservations).where(eq(reservations.id, params.reservationId));
+    if (!row) throw new NotFoundError('Reserva');
+    const [account] = params.proof.guestAccountId
+      ? await params.executor.select({ lastDigits: guestAccounts.cpfLastDigits }).from(guestAccounts).where(eq(guestAccounts.id, params.proof.guestAccountId))
+      : [];
+    return { guestName: row.name, guestEmail: row.email, guestPhone: row.phone, guestDocumentLastDigits: account?.lastDigits ?? null };
   }
 
   async guestView(params: { readonly tenantId: string; readonly guestAccountId: string; readonly code: string }): Promise<GuestSecurityDepositView> {

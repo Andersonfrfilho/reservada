@@ -1,5 +1,5 @@
 {
-  "id": "c8af2eef-2f7a-4102-ae8c-fa5fca45cc65",
+  "id": "1e4a7d47-0372-498c-a924-fdffcbe2eaeb",
   "prevId": "3eb341f1-4acc-4a53-a261-70437fe0f6fd",
   "version": "7",
   "dialect": "postgresql",
@@ -6143,6 +6143,30 @@
         "guest_account_id": {
           "name": "guest_account_id",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "guest_name": {
+          "name": "guest_name",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "guest_email": {
+          "name": "guest_email",
+          "type": "varchar(200)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "guest_phone": {
+          "name": "guest_phone",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "guest_document_last_digits": {
+          "name": "guest_document_last_digits",
+          "type": "varchar(3)",
           "primaryKey": false,
           "notNull": false
         },

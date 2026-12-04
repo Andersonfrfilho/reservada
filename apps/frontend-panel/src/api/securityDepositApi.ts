@@ -24,6 +24,11 @@ export function getSecurityDeposit(reservationId: string): Promise<SecurityDepos
   return request(`/reservations/${reservationId}/security-deposit`);
 }
 
+// A 5-minute signed link to the printable dossier (the owner saves it as PDF for the Asaas dispute answer).
+export async function getDisputeEvidenceLink(reservationId: string): Promise<string> {
+  return (await request<{ url: string }>(`/reservations/${reservationId}/dispute-evidence/link`, { method: 'POST' })).url;
+}
+
 export function retainSecurityDeposit(params: { chargeId: string; reason: string }): Promise<unknown> {
   return request(`/payments/charges/${params.chargeId}/retention`, { method: 'POST', body: { reason: params.reason } });
 }

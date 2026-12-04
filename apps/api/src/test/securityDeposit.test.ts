@@ -104,12 +104,15 @@ describe('the rule: a reservation made inside the cancellation deadline owes the
   });
 
   test('the term version is the hash of the text: amount, deadline or rules change it; the same data gives the same version', () => {
-    const base = { companyName: 'Pousada Fictícia', amountCents: DEPOSIT_CENTS, cancellationDeadlineDays: 7, guestRules: '' };
+    const base = { companyName: 'Pousada Fictícia', amountCents: DEPOSIT_CENTS, cancellationDeadlineDays: 7, guestRules: '', cancellationBands: [{ minDaysBeforeCheckIn: 30, refundPercent: 50 }, { minDaysBeforeCheckIn: 0, refundPercent: 0 }] };
     const term = buildSecurityDepositTerm(base);
     expect(buildSecurityDepositTerm(base).version).toBe(term.version);
     expect(term.text).toContain('R$ 500,00');
     expect(term.text).toContain('7 dias');
-    for (const change of [{ amountCents: 60_000 }, { cancellationDeadlineDays: 10 }, { guestRules: 'Sem festas.' }]) expect(buildSecurityDepositTerm({ ...base, ...change }).version).not.toBe(term.version);
+    expect(term.text).toContain('Com 30 dias ou mais de antecedência da entrada: devolução de 50%');
+    expect(term.text).toContain('sem devolução');
+    expect(term.text).toContain('titular do meio de pagamento');
+    for (const change of [{ amountCents: 60_000 }, { cancellationDeadlineDays: 10 }, { guestRules: 'Sem festas.' }, { cancellationBands: [{ minDaysBeforeCheckIn: 0, refundPercent: 0 }] }]) expect(buildSecurityDepositTerm({ ...base, ...change }).version).not.toBe(term.version);
   });
 });
 
@@ -150,7 +153,8 @@ describe('the site: the term is accepted before the hold exists', () => {
     const [row] = await database.select().from(reservations).where(eq(reservations.id, reservationId));
     expect(row?.securityDepositCents).toBe(DEPOSIT_CENTS);
     const [acceptance] = await acceptancesOf(reservationId);
-    expect(acceptance).toMatchObject({ channel: 'site', termVersion: term?.version, amountCents: DEPOSIT_CENTS, userAgent: USER_AGENT, guestAccountId: row?.guestAccountId });
+    expect(acceptance).toMatchObject({ channel: 'site', termVersion: term?.version, amountCents: DEPOSIT_CENTS, userAgent: USER_AGENT, guestAccountId: row?.guestAccountId, guestName: GUEST_NAME, guestPhone: row?.guestPhone, guestEmail: row?.guestEmail });
+    expect(acceptance?.guestDocumentLastDigits).toMatch(/^\d{3}$/);
     expect(acceptance?.ip).toBeTruthy();
     const stored = await getObjectStorage().get(acceptance?.termObjectKey ?? '');
     expect(stored?.toString('utf8')).toBe(term?.text ?? '');
@@ -260,5 +264,31 @@ describe('the paid deposit: the team is told, the stay does not move, and keepin
     const [audit] = await database.select().from(auditEvents).where(and(eq(auditEvents.targetId, reservationId), eq(auditEvents.action, 'reservation.refund_step')));
     expect(audit?.metadata).toMatchObject({ step: 'retained', retainedCents: DEPOSIT_CENTS, reason });
     expect((await context.request({ method: 'POST', path: `${base}/refunds`, token: ownerToken, body: { amountCents: 20_000, reason, idempotencyKey: `refund-${reservationId}` } })).status).toBe(200);
+  });
+});
+
+describe('the card dispute dossier: what the bank asks, in one printable document', () => {
+  test('the owner opens it by a short signed link: reservation, who booked, the term accepted before paying (exact text, IP, browser), payments with the Asaas ids and the history', async () => {
+    const packageId = await newPackage();
+    const term = await publicTerm();
+    const reservationId = await idOfCode(dataOf<{ code: string }>((await siteHold({ packageId, days: 3, termVersion: term?.version ?? '' })).body).code);
+    const [row] = await database.select().from(reservations).where(eq(reservations.id, reservationId));
+    const linked = await context.request({ method: 'POST', path: `/v1/reservations/${reservationId}/dispute-evidence/link`, token: ownerToken });
+    expect(linked.status).toBe(200);
+    const url = dataOf<{ url: string }>(linked.body).url;
+    const opened = await context.application.router.handle(new Request(`http://localhost${url}`), '127.0.0.1');
+    expect(opened?.status).toBe(200);
+    expect(opened?.headers.get('content-security-policy')).toContain('sandbox');
+    expect(opened?.headers.get('cache-control')).toContain('no-store');
+    const html = await opened?.text() ?? '';
+    for (const expected of [row?.code ?? '-', GUEST_NAME, USER_AGENT, 'TERMO DE CAUÇÃO E POLÍTICA DE CANCELAMENTO', 'Caução', 'R$ 500,00', 'Termo de caução e política de cancelamento aceitos', 'titular do meio de pagamento']) {
+      expect(html).toContain(expected);
+    }
+    expect(html).toMatch(/\*\*\*\.\*\*\*\.\*\*\d-\d{2}/);
+    expect(html).not.toContain('<script');
+    expect((await context.application.router.handle(new Request(`http://localhost${url}x`), '127.0.0.1'))?.status).toBe(404);
+    const audit = await database.select().from(auditEvents).where(and(eq(auditEvents.targetId, reservationId), eq(auditEvents.action, 'reservation.dispute_evidence_opened')));
+    expect(audit).toHaveLength(1);
+    expect((await context.request({ method: 'POST', path: `/v1/reservations/${reservationId}/dispute-evidence/link` })).status).toBe(401);
   });
 });

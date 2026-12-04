@@ -63,7 +63,7 @@ export class QuoteService {
     if (!pricing) return { status: QUOTE_STATUS.ON_REQUEST, packageId: item.id, checkIn: prepared.checkIn, checkOut: prepared.checkOut, reasons: [QUOTE_MESSAGE.ON_REQUEST] };
     const listPriceCents = pricing.subtotalCents;
     const rules = resolveBookingRules((await tenantsService.getSiteSettings(params.tenantId)).bookingRules);
-    // The new offer rules (best offer, stacking) only run where the quote becomes the paid hold; everywhere else the quote shows what the request stores.
+    // The new offer rules (the bigger of offer and coupon, never both) only run where the quote becomes the paid hold; everywhere else the quote shows what the request stores.
     const isHoldable = rules.isPrepaidBookingEnabled && item.category === 'lodging';
     const discounts = params.fixedTotalCents !== undefined ? { offer: null, coupon: null, discountCents: 0, reasons: [] }
       : isHoldable ? await this.applyDiscounts({ params, listPriceCents, now }) : await this.applyLegacyDiscounts({ params, listPriceCents });
@@ -123,7 +123,7 @@ export class QuoteService {
   }
 
   // The automatic offer and the typed coupon over the list price (only for a stay that becomes a hold): the module's own rules say what each is worth,
-  // the offer's setting says whether they add up. Nothing is redeemed here (a use is counted when the booking is made).
+  // and only the bigger one applies (one discount per booking). Nothing is redeemed here (a use is counted when the booking is made).
   private async applyDiscounts(params: { readonly params: QuoteStayParams; readonly listPriceCents: number; readonly now: Date }): Promise<AppliedDiscounts> {
     const { listPriceCents } = params;
     const hasUsed = await this.hasPersonUsed(params.params);
@@ -131,10 +131,9 @@ export class QuoteService {
       tenantId: params.params.tenantId, packageId: params.params.packageId, priceCents: listPriceCents, at: params.now, ...this.customerRefOf(params.params),
     });
     const candidate: OfferMatch | null = found ?? null;
-    const couponBase = candidate?.stacksWithCoupon ? listPriceCents - candidate.discountCents : listPriceCents;
-    const checked = await this.checkCoupon({ params: params.params, subtotalCents: couponBase });
+    const checked = await this.checkCoupon({ params: params.params, subtotalCents: listPriceCents });
     const decision = decideDiscounts({ listPriceCents, offer: candidate, couponDiscountCents: checked?.status === QUOTE_COUPON_STATUS.APPLIED ? checked.discountCents : null });
-    const hasOffer = decision.winner === DISCOUNT_WINNER.OFFER || decision.winner === DISCOUNT_WINNER.BOTH;
+    const hasOffer = decision.winner === DISCOUNT_WINNER.OFFER;
     const offer = hasOffer && candidate ? { id: candidate.campaignId, name: candidate.name, discountCents: decision.offerDiscountCents } : null;
     const reasons = [...(offer ? [describeOfferReason(offer)] : [])];
     let coupon = checked;
@@ -144,7 +143,6 @@ export class QuoteService {
     } else if (checked?.status === QUOTE_COUPON_STATUS.APPLIED && candidate && decision.winner === DISCOUNT_WINNER.COUPON) {
       reasons.push(describeCouponBeatsOfferReason({ couponCode: checked.code, offerName: candidate.name }));
     }
-    if (coupon && decision.winner === DISCOUNT_WINNER.BOTH) coupon = { ...coupon, discountCents: decision.couponDiscountCents };
     if (coupon?.message) reasons.push(coupon.message);
     return { offer, coupon, discountCents: decision.offerDiscountCents + decision.couponDiscountCents, reasons };
   }

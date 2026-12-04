@@ -199,7 +199,7 @@ export class ReservationsService {
     return view;
   }
 
-  // A hold redeems exactly what its quote applied: the automatic offer (its own order) and the typed coupon over the price after the offer, unless the offer beat the coupon.
+  // A hold redeems exactly what its quote applied: the automatic offer or the typed coupon, never both (one discount per booking).
   // Any other request keeps the one discount of the booking (the typed coupon, or the automatic campaign when none was typed).
   private async redeemDiscounts(params: Omit<RedeemCouponParams, 'isHold'> & { readonly quoted: QuotedDiscounts | undefined }): Promise<{ readonly coupon: AppliedCoupon | undefined; readonly offer: AppliedOffer | undefined }> {
     const { campaigns } = this;
@@ -215,6 +215,9 @@ export class ReservationsService {
       campaigns, tenantId: params.tenantId, offer: quotedOffer, reservationId: params.reservationId, packageId: params.input.packageId,
       priceCents: params.prepared.estimatedPriceCents, customerRef: params.customerRef,
     });
+    // One discount per booking: the quote kept the offer only because it beat (or tied) the coupon. A typed coupon the quote did not mark as beaten
+    // is one it refused (invalid, used up), so redeeming it here refuses the hold with the same error; if it ever redeemed, the total would no longer
+    // match the quote and the hold is refused (PriceChangedMeanwhileError) with both uses released, so the booking never carries two discounts.
     try {
       const afterOffer = { estimatedPriceCents: params.prepared.estimatedPriceCents === null ? null : params.prepared.estimatedPriceCents - offer.discountCents };
       const coupon = params.quoted?.isCouponSuperseded === true ? undefined : await this.redeemCoupon({ ...params, prepared: afterOffer, isHold: true });

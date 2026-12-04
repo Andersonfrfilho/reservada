@@ -8,7 +8,7 @@ export type AgendaPlan = {
   readonly nights: number;
   readonly holdHours?: number;
   readonly portal?: string;
-  // Fixed dates (holiday peaks) are placed first and never moved; the others slide forward to the first free nights.
+  // Fixed dates (holiday peaks) are placed first; every plan slides forward past the company's closed days and earlier stays.
   readonly isFixed?: boolean;
 };
 

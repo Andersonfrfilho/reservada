@@ -28,15 +28,26 @@ export function AvailabilitySection(): ReactNode {
   const [searchParams] = useSearchParams();
   // "Ver datas e reservar" of a detail page arrives as ?unidade=<id>[&entrada=&saida=]: that unit's days are the ones struck through.
   const preferredId = searchParams.get('unidade') ?? undefined;
-  const [range, setRange] = useState<DateRange>(() => {
+  const [isDefaultRange, setIsDefaultRange] = useState(() => parseIso(searchParams.get('entrada') ?? '') === undefined || parseIso(searchParams.get('saida') ?? '') === undefined);
+  const [range, setRangeState] = useState<DateRange>(() => {
     const checkIn = parseIso(searchParams.get('entrada') ?? '');
     const checkOut = parseIso(searchParams.get('saida') ?? '');
     return checkIn !== undefined && checkOut !== undefined ? { checkIn, checkOut } : defaultStay();
   });
+  // A range the visitor picked is never moved; only the opening one follows the calendar once it loads.
+  function setRange(next: DateRange): void {
+    setIsDefaultRange(false);
+    setRangeState(next);
+  }
   const [openSignal, setOpenSignal] = useState(0);
   const blockedDays = useBookedDays(preferredId);
   const preferred = showcase.status === 'ready' ? showcase.offers.lodging.find((offer) => offer.id === preferredId) : undefined;
   const stayCalendar = useStayCalendar();
+  useEffect(() => {
+    if (!isDefaultRange) return;
+    const opening = defaultStay(stayCalendar);
+    setRangeState((current) => (current.checkIn?.getTime() === opening.checkIn?.getTime() ? current : { checkIn: opening.checkIn, checkOut: opening.checkOut }));
+  }, [isDefaultRange, stayCalendar]);
   const startRule = buildStartRule({ offer: preferred, blocked: blockedDays, calendar: stayCalendar });
   const occupiedIds = useOccupiedPackageIds(range);
   useEffect(() => {

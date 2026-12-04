@@ -19,7 +19,8 @@
     "missed": "{title} is taken or does not fit the group. See the alternatives.",
     "bookNow": "Book now",
     "requestQuote": "Request a quote",
-    "details": "Details"
+    "details": "Details",
+    "otherDates": "Choose other dates"
   },
   "availability": {
     "title": "Discover our lodging – book your dates here",

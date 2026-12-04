@@ -19,7 +19,8 @@
     "missed": "{title}已被占用或容纳不下该人数，请看看其他选择。",
     "bookNow": "立即预订",
     "requestQuote": "索取报价",
-    "details": "详情"
+    "details": "详情",
+    "otherDates": "选择其他日期"
   },
   "availability": {
     "title": "了解我们的住宿——在这里预订您的日期",

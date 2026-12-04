@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { monthNames, weekdayNames } from '../i18n/formatters';
 import { t } from '../i18n/messages';
+import { BLOCKED_DATE_MODE, type StayCalendar } from '../../../api/src/shared/booking/stayRules.types';
 
 // Intl abbreviations carry a trailing dot in some languages ("sex.", "jan."); the calendars draw them without it.
 function withoutDot(names: readonly string[]): readonly string[] {
@@ -65,8 +66,19 @@ export function formatGuestsLabel(adults: number, children: number): string {
 }
 
 // Same default as the prototype: the first Friday at least four days ahead, two nights, two adults.
-export function defaultStay(): Stay {
+const MAX_WEEKS_AHEAD = 52;
+
+// The weekend the search opens on. With the company calendar, a weekend inside a date closed for every package is skipped
+// (the site would only show it as unavailable), so the first search already shows prices that can be booked.
+export function defaultStay(calendar?: StayCalendar): Stay {
   let checkIn = addDays(today(), FIRST_STAY_OFFSET_DAYS);
   while (checkIn.getDay() !== FRIDAY) checkIn = addDays(checkIn, 1);
+  const closed = (calendar?.blockedDates ?? []).filter((blocked) => blocked.mode === BLOCKED_DATE_MODE.CLOSED && blocked.packageIds.length === 0);
+  const isClosed = (from: Date): boolean => {
+    const start = toIso(from);
+    const end = toIso(addDays(from, DEFAULT_NIGHTS));
+    return closed.some((blocked) => blocked.startsOn <= end && blocked.endsOn >= start);
+  };
+  for (let week = 0; week < MAX_WEEKS_AHEAD && isClosed(checkIn); week += 1) checkIn = addDays(checkIn, 7);
   return { checkIn, checkOut: addDays(checkIn, DEFAULT_NIGHTS), adults: 2, children: 0 };
 }

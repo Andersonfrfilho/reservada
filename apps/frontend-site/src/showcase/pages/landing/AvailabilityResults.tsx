@@ -71,11 +71,15 @@ export function AvailabilityResults({ offers, range, adults, childCount, occupie
                 <p className="offer-price"><small>{pricing.caption}</small><strong>{pricing.cents === undefined ? pricing.value : <Price cents={pricing.cents} />}</strong><span>{pricing.note}</span></p>
                 {pricing.action === 'book' && <CampaignStayOffer stayCents={pricing.cents} nights={pricing.nights} checkIn={checkIn} />}
                 <div className="offer-actions">
-                  <button type="button" className="btn btn-primary btn-small" onClick={() => (pricing.action === 'book'
-                    ? openBooking({ kind: 'lodging', packageId: offer.id, checkIn: toIso(checkIn), checkOut: toIso(checkOut), guests, adults, children: childCount })
-                    : openQuote({ kind: 'lodging', packageId: offer.id, checkIn: toIso(checkIn), checkOut: toIso(checkOut), guests, adults, children: childCount }))}>
-                    <Icon name={pricing.action === 'book' ? 'key' : 'edit'} /><span>{pricing.action === 'book' ? t('landing.results.bookNow') : t('landing.results.requestQuote')}</span>
-                  </button>
+                  {pricing.action === 'unavailable'
+                    ? <Link className="btn btn-primary btn-small" to={href}><Icon name="calendar" /><span>{t('landing.results.otherDates')}</span></Link>
+                    : (
+                      <button type="button" className="btn btn-primary btn-small" onClick={() => (pricing.action === 'book'
+                        ? openBooking({ kind: 'lodging', packageId: offer.id, checkIn: toIso(checkIn), checkOut: toIso(checkOut), guests, adults, children: childCount })
+                        : openQuote({ kind: 'lodging', packageId: offer.id, checkIn: toIso(checkIn), checkOut: toIso(checkOut), guests, adults, children: childCount }))}>
+                        <Icon name={pricing.action === 'book' ? 'key' : 'edit'} /><span>{pricing.action === 'book' ? t('landing.results.bookNow') : t('landing.results.requestQuote')}</span>
+                      </button>
+                    )}
                   <Link className="btn btn-ghost btn-small" to={href}><Icon name="arrow-right" /><span>{t('landing.results.details')}</span></Link>
                   <WhatsAppAlt />
                 </div>

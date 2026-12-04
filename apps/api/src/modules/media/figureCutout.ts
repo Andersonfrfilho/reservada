@@ -3,25 +3,26 @@ import sharp from 'sharp';
 
 // A cut-out figure (the assistant peeking behind the chat button) must be transparent all around. Cut-outs made by hand or by
 // a model often keep chunks of the original pale background glued to the outline; over the page they show as light patches.
-// The background is a pale, neutral-to-greenish tone: it never covers a warm tone (skin, straw, a pink shirt).
-// Only pale pixels CONNECTED to the transparent area are removed, so eyes and teeth inside the figure stay.
+// That background is a pale GREEN-tinted tone. A pale shirt, a white eye or a grey beard are neutral or warm (red at least as
+// high as green), so they are never taken, even when they touch the outline through a notch.
+// Only matching pixels CONNECTED to the transparent area are removed, so nothing inside the figure is touched.
 
-const STRICT = { minimumLightness: 195, maximumSpread: 45, greenMargin: 2, blueMargin: 6 } as const;
-const LOOSE = { minimumLightness: 170, maximumSpread: 50, greenMargin: 6, blueMargin: 10 } as const;
-const HALO_PASSES = 2;
+const MINIMUM_LIGHTNESS = 190;
+const MINIMUM_GREEN_OVER_RED = 3;
+const BLUE_TOLERANCE = 2;
+const MAXIMUM_SPREAD = 40;
 const STRAY_SHARE = 0.005;
 const CHANNELS = 4;
 
-type Tone = typeof STRICT | typeof LOOSE;
 export type CutoutPixels = { readonly data: Uint8Array; readonly width: number; readonly height: number };
 
-function isPaleBackground(data: Uint8Array, index: number, tone: Tone): boolean {
+function isPaleBackground(data: Uint8Array, index: number): boolean {
   const red = data[index * CHANNELS] ?? 0;
   const green = data[index * CHANNELS + 1] ?? 0;
   const blue = data[index * CHANNELS + 2] ?? 0;
   const lightness = (red + green + blue) / 3;
   const spread = Math.max(red, green, blue) - Math.min(red, green, blue);
-  return lightness >= tone.minimumLightness && spread <= tone.maximumSpread && green >= red - tone.greenMargin && green >= blue - tone.blueMargin;
+  return lightness >= MINIMUM_LIGHTNESS && spread <= MAXIMUM_SPREAD && green - red >= MINIMUM_GREEN_OVER_RED && green >= blue - BLUE_TOLERANCE;
 }
 
 function neighboursOf(index: number, width: number, height: number): number[] {
@@ -46,10 +47,10 @@ function touchesOutside(data: Uint8Array, index: number, width: number, height: 
 }
 
 // Grows from the outline inwards through pale pixels only. Returns how many pixels it cleared.
-function eraseConnectedBackground(data: Uint8Array, width: number, height: number, tone: Tone): number {
+function eraseConnectedBackground(data: Uint8Array, width: number, height: number): number {
   const pending: number[] = [];
   for (let index = 0; index < width * height; index++) {
-    if (!isTransparent(data, index) && isPaleBackground(data, index, tone) && touchesOutside(data, index, width, height)) pending.push(index);
+    if (!isTransparent(data, index) && isPaleBackground(data, index) && touchesOutside(data, index, width, height)) pending.push(index);
   }
   let erased = 0;
   while (pending.length > 0) {
@@ -58,7 +59,7 @@ function eraseConnectedBackground(data: Uint8Array, width: number, height: numbe
     clear(data, index);
     erased++;
     for (const other of neighboursOf(index, width, height)) {
-      if (!isTransparent(data, other) && isPaleBackground(data, other, tone)) pending.push(other);
+      if (!isTransparent(data, other) && isPaleBackground(data, other)) pending.push(other);
     }
   }
   return erased;
@@ -95,8 +96,7 @@ function eraseStrayPieces(data: Uint8Array, width: number, height: number): numb
 // Pure and idempotent: a clean cut-out comes back with `changedPixels: 0`.
 export function cleanCutoutPixels(input: CutoutPixels): { readonly data: Uint8Array; readonly changedPixels: number } {
   const data = new Uint8Array(input.data);
-  let changed = eraseConnectedBackground(data, input.width, input.height, STRICT);
-  for (let pass = 0; pass < HALO_PASSES; pass++) changed += eraseConnectedBackground(data, input.width, input.height, LOOSE);
+  let changed = eraseConnectedBackground(data, input.width, input.height);
   changed += eraseStrayPieces(data, input.width, input.height);
   return { data, changedPixels: changed };
 }

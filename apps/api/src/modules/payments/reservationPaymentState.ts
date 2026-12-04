@@ -12,7 +12,7 @@ import type { GuestChargeView, GuestPaymentView } from './reservationCharge.type
 // The pure reading of a hold's money: its charges and its creation job become the state the guest and the team see.
 export const OPEN_JOB_STATUSES: ReadonlySet<string> = new Set(['pending', 'running']);
 
-export type PaymentSnapshot = { readonly state: ReservationPaymentState; readonly charges: readonly StoredCharge[]; readonly creationJob: JobRecord | undefined };
+export type PaymentSnapshot = { readonly state: ReservationPaymentState; readonly charges: readonly StoredCharge[]; readonly creationJob: JobRecord | undefined; readonly holdExpiresAt?: Date | null | undefined };
 
 function isReversedCharge(charge: StoredCharge): boolean {
   return charge.status === CHARGE_STATUS.REFUNDED || charge.status === CHARGE_STATUS.CHARGEBACK;
@@ -40,13 +40,21 @@ export function stateOf(params: { readonly row: ReservationRow; readonly charges
 export function toGuestView(snapshot: PaymentSnapshot): GuestPaymentView {
   const payable = snapshot.charges.filter((charge) => charge.status === CHARGE_STATUS.PENDING || charge.status === CHARGE_STATUS.APPROVED);
   const deposit = payable.filter((charge) => !isStayCharge(charge)).at(-1);
-  return { state: snapshot.state, charges: payable.filter(isStayCharge).map(toGuestChargeView), securityDeposit: deposit ? toGuestChargeView(deposit) : null };
+  const holdExpiresAt = snapshot.state === RESERVATION_PAYMENT_STATE.READY ? snapshot.holdExpiresAt ?? null : null;
+  return { state: snapshot.state, charges: payable.filter(isStayCharge).map((charge) => toGuestChargeView(charge, holdExpiresAt)), securityDeposit: deposit ? toGuestChargeView(deposit, null) : null };
 }
 
-function toGuestChargeView(charge: StoredCharge): GuestChargeView {
+// The Pix QR code the provider returns is valid for a year, but the money is only wanted until the hold falls: that is the deadline the guest sees.
+export function dueAtShownOf(charge: StoredCharge, holdExpiresAt: Date | null): Date | null {
+  const isHoldCharge = charge.purpose === RESERVATION_CHARGE_PURPOSE.DEPOSIT || charge.purpose === RESERVATION_CHARGE_PURPOSE.FULL;
+  if (!isHoldCharge || charge.kind === 'boleto' || holdExpiresAt === null) return charge.dueAt;
+  return charge.dueAt === null || holdExpiresAt.getTime() < charge.dueAt.getTime() ? holdExpiresAt : charge.dueAt;
+}
+
+function toGuestChargeView(charge: StoredCharge, holdExpiresAt: Date | null): GuestChargeView {
   const isPaid = charge.status === CHARGE_STATUS.APPROVED;
   return {
-    purpose: charge.purpose, kind: charge.kind as GuestChargeView['kind'], status: charge.status, amountCents: charge.amountCents, currency: charge.currency, dueAt: charge.dueAt?.toISOString() ?? null,
+    purpose: charge.purpose, kind: charge.kind as GuestChargeView['kind'], status: charge.status, amountCents: charge.amountCents, currency: charge.currency, dueAt: dueAtShownOf(charge, holdExpiresAt)?.toISOString() ?? null,
     // A paid charge has nothing left to pay: its codes are not handed out again.
     pix: !isPaid && charge.pix ? { copyPaste: charge.pix.copyPaste, qrCodeBase64: charge.pix.qrCodeBase64 } : null,
     paymentUrl: isPaid ? null : charge.paymentUrl,

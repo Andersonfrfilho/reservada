@@ -28,6 +28,7 @@ import {
   RESERVATION_CHARGE_REFERENCE_PREFIX, RESERVATION_PAYMENT_STATE, SECURITY_DEPOSIT_MINIMUM_CHARGE_HOURS, type ChargeCreationOutcome, type ReservationChargePurpose,
 } from './reservationCharge.constant';
 import type { EnsureChargeParams, GuestPaymentView, StaffPaymentView } from './reservationCharge.types';
+import { isValidPaymentStatusToken } from './paymentStatusToken';
 import { OPEN_JOB_STATUSES, stateOf, toGuestView, type PaymentSnapshot } from './reservationPaymentState';
 
 const logger = createLogger('reservation-charge');
@@ -220,6 +221,13 @@ export class ReservationChargeService {
     return toGuestView(await this.snapshotOf(row));
   }
 
+  // The status the site polls right after the hold, with no login: the signed token (made for this one reservation) is the proof; anything else is a 404 that says nothing.
+  async statusByToken(params: { readonly tenantId: string; readonly code: string; readonly token: string; readonly secret: string }): Promise<{ readonly status: string; readonly paymentState: string }> {
+    const [row] = await this.dependencies.database.select().from(reservations).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.code, params.code)));
+    if (!row || !isValidPaymentStatusToken({ secret: params.secret, reservationId: row.id, token: params.token })) throw new NotFoundError('Reserva');
+    return { status: row.status, paymentState: toGuestView(await this.snapshotOf(row)).state };
+  }
+
   // BOLA: the reservation must be this guest's, in this company; anything else is a 404 that does not say whether it exists.
   async guestView(params: { readonly tenantId: string; readonly guestAccountId: string; readonly code: string }): Promise<GuestPaymentView> {
     const [row] = await this.dependencies.database.select().from(reservations)
@@ -251,7 +259,7 @@ export class ReservationChargeService {
       this.dependencies.queue.listByReference({ type: RESERVATION_JOB_REFERENCE_TYPE, id: row.id }),
     ]);
     const creationJob = jobs.filter((job) => job.kind === RESERVATION_JOB_KIND.CREATE_CHARGE).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
-    return { state: stateOf({ row, charges, creationJob }), charges, creationJob };
+    return { state: stateOf({ row, charges, creationJob }), charges, creationJob, holdExpiresAt: row.holdExpiresAt };
   }
 }
 

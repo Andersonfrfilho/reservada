@@ -23,3 +23,8 @@
 .showcase .guest-payment .apy-button--danger { color: var(--apy-danger); }
 .showcase .guest-payment .apy-button--done { color: var(--apy-success); }
 .guest-payment .apy-copy-value { overflow-wrap: anywhere; word-break: break-all; }
+
+/* The payer card fills the modal and sits in the middle: the SDK caps it at 26rem and left-aligns it, which left an empty strip on the right. */
+.guest-payment .apy-payer { width: 100%; max-width: none; box-sizing: border-box; }
+.guest-payment .apy-payer-wrap, .guest-payment .apy-root { align-items: stretch; width: 100%; }
+.guest-payment .apy-qr--payer { margin-inline: auto; }

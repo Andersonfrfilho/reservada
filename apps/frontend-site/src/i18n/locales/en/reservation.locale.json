@@ -112,5 +112,10 @@
     "morePeople": "More people",
     "minimumAge": "One of the dishes is only for guests over {age}: we need to check your age.",
     "total": "Total"
+  },
+  "paymentWatch": {
+    "paidTitle": "Payment confirmed!",
+    "paidText": "We received your deposit and your reservation is confirmed. We sent the details by e-mail, and you can follow everything in My account.",
+    "expiredText": "This pre-reservation has expired or was closed. If you still want the dates, make a new reservation."
   }
 }

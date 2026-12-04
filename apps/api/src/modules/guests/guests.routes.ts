@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 import { ROUTE_AUTH, defineRoute, type GuestPrincipal, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
+import { environment } from '@/config/environment';
+import { buildPaymentStatusToken } from '@/modules/payments/paymentStatusToken';
 import { buildGuestSuggestionsRoutes } from '@/modules/suggestions/suggestions.routes';
 import type { SuggestionRulesService } from '@/modules/suggestions/suggestionRules.service';
 import type { CampaignSiteService } from '@/modules/campaigns/campaignSite.service';
@@ -56,6 +58,7 @@ import { GUEST_SESSION_COOKIE, GUEST_SESSION_COOKIE_PATH, GUEST_SESSION_TTL_SECO
 const TAG = 'Público';
 // Site booking requests carry no account, so the limit stays per IP (a shared proxy IP can block a whole lodge; watch for 429s).
 const requestLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
+const statusLimiter = createRateLimiter({ limit: 300, windowMs: 10 * 60_000 });
 // Per IP is only a flood guard (many guests can share one proxy IP); the tight limit is per IP + phone, on top of the per-phone lockout.
 const accountFloodLimiter = createRateLimiter({ limit: 60, windowMs: 10 * 60_000 });
 const accountLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
@@ -129,7 +132,7 @@ export type GuestsRoutesDependencies = {
   readonly reservationClaimsService: ReservationClaimsService;
   readonly reservationsService: ReservationsService;
   readonly placeHold: Pick<PlaceHoldService, 'holdOrRequest' | 'requestQuote'>;
-  readonly reservationCharges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest'>;
+  readonly reservationCharges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest' | 'statusByToken'>;
   readonly securityDeposit: Pick<SecurityDepositService, 'publicTerm' | 'guestView' | 'acceptAsGuest'>;
   readonly guestPush: Pick<GuestPushService, 'register' | 'unregister' | 'isEnabled'>;
   readonly vapidPublicKey: string | undefined;
@@ -214,7 +217,17 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
           securityDepositTermVersion, userAgent: context.request.headers.get('user-agent') ?? undefined,
         });
         await marketing.record({ tenant, marketing: marketingFields, eventName: MARKETING_EVENT.RESERVATION_REQUEST_SENT, reservationId: reservation.id });
-        return { status: 201, data: { code: reservation.code, status: reservation.status, hold: reservation.hold, ...(payment ? { payment } : {}) }, ...(cookies ? { cookies } : {}) };
+        const statusToken = payment ? buildPaymentStatusToken({ secret: environment.JWT_SECRET, reservationId: reservation.id }) : undefined;
+        return { status: 201, data: { code: reservation.code, status: reservation.status, hold: reservation.hold, ...(payment ? { payment, statusToken } : {}) }, ...(cookies ? { cookies } : {}) };
+      },
+    }),
+    // The pay-now modal asks this every few seconds until the money arrives; the token from the response above is the only key.
+    defineRoute({
+      method: 'GET', path: '/v1/public/:slug/reservation-requests/:code/status', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Situação do pedido que acabou de ser feito (pelo token do envio)',
+      handler: async (context) => {
+        statusLimiter.consume(context.ip);
+        const tenant = await tenantOf(context);
+        return { data: await reservationCharges.statusByToken({ tenantId: tenant.id, code: context.params['code'] ?? '', token: context.url.searchParams.get('token') ?? '', secret: environment.JWT_SECRET }) };
       },
     }),
     defineRoute({

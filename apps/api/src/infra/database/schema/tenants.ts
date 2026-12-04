@@ -197,6 +197,12 @@ export type SiteSettings = {
   readonly packageChoice?: { readonly isUndecidedAllowed?: boolean | undefined } | undefined;
   // The robot's chat on the site and in the guest area (off until the company turns it on).
   readonly siteChat?: { readonly isEnabled?: boolean | undefined } | undefined;
+  // Post-sale messages on the Evolution lines (off until the company turns them on); per milestone: on/off, day offset and local time.
+  readonly postSale?: {
+    readonly isEnabled?: boolean | undefined;
+    readonly returnCouponCode?: string | undefined;
+    readonly milestones?: Readonly<Record<string, { readonly isEnabled?: boolean | undefined; readonly dayOffset?: number | undefined; readonly time?: string | undefined }>> | undefined;
+  } | undefined;
   // Messages the platform sends to the guest by itself; each flag is on unless the company turned it off.
   readonly guestNotifications?: { readonly isSiteRequestWhatsAppEnabled?: boolean | undefined } | undefined;
   // How a guest proves a new phone: whatsapp-inbound (default, free), whatsapp-template or sms (off until configured).

@@ -145,7 +145,7 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
 > 🤖 Modelo: `sonnet`
 
 - [x] T5.1 Linhas Evolution por empresa (teste/produção), conexão por QR no painel, estado da linha visível. (2026-12-04: tela em WhatsApp → Conexão; servidor Evolution do staging no projeto do Railway. Pendência de SDK: `createInstance`/`logout`/dono da instância no `evolution-whatsapp-provider`, hoje no adaptador do produto, como no TransportAdA.)
-- [ ] T5.2 Marcos agendados por reserva (lembrete D-N, boas-vindas, despedida, avaliação, pesquisa, cupom de retorno)
+- [x] T5.2 Marcos agendados por reserva (lembrete D-N, boas-vindas, despedida, avaliação, pesquisa, cupom de retorno) (2026-12-04: lembrete antes da entrada, boas-vindas, despedida, avaliação e cupom de retorno, configuráveis em WhatsApp → Pós-venda; saem pela linha Evolution conectada, com intervalo de 30 s por linha, link para não receber e status/Reenviar no painel. A pesquisa fica para a T5.3.)
   com textos no módulo de notificação; liga/desliga por marco. Aceite: reserva cancelada cancela os marcos; opt-out.
 - [ ] T5.3 Pesquisa de satisfação com resultado no painel; histórico do hóspede (estadias, pagamentos, notas).
 

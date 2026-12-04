@@ -94,6 +94,8 @@ export const AUDIT_ACTION = {
   EVOLUTION_LINE_DISCONNECTED: 'evolution_line.disconnected',
   EVOLUTION_LINE_PROFILE_CHANGED: 'evolution_line.profile_changed',
   WHATSAPP_PROFILE_CHANGED: 'whatsapp.profile_changed',
+  POST_SALE_SETTINGS_CHANGED: 'post_sale.settings_changed',
+  POST_SALE_MESSAGE_RESENT: 'post_sale.message_resent',
   WHATSAPP_DISPLAY_NAME_REQUESTED: 'whatsapp.display_name_requested',
   // The server made a new webhook token; metadata only says whether it replaced one, never the value.
   // A person asked for a stuck payment notice to be processed again; metadata carries the state before and after, never the notice's content.

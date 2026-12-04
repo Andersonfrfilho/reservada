@@ -1,0 +1,11 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+.post-sale-page { display: grid; gap: 16px; }
+.post-sale-settings { display: grid; gap: 14px; }
+.post-sale-settings h2 { margin: 0; }
+.post-sale-milestones { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.post-sale-milestone { display: grid; gap: 6px; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; }
+.post-sale-milestone-when { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.post-sale-milestone-when .field { min-width: 140px; }
+.post-sale-messages { display: grid; gap: 12px; }
+.post-sale-messages h2 { margin: 0; }
+.post-sale-milestone-when .field > .time-input { align-self: flex-start; width: fit-content; }

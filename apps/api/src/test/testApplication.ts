@@ -174,6 +174,8 @@ export async function createTestContext(options: { readonly now?: () => Date; re
     ...(options.pushDriver ? { pushDriver: options.pushDriver } : {}),
     ...(options.evolutionFetch ? { evolutionFetch: options.evolutionFetch } : {}),
     ...(options.metaProfileFetch ? { metaProfileFetch: options.metaProfileFetch } : {}),
+    // Post-sale lines pause 30 s between messages in real life; tests do not wait.
+    postSaleSendGapMs: 0,
     ...(options.emailProvider ? { emailProvider: options.emailProvider } : {}),
     ...(options.metaConversionsClient ? { metaConversionsClient: options.metaConversionsClient } : {}),
     // Never reach Asaas from a test: without a stub every call fails like a network error.

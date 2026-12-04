@@ -98,6 +98,9 @@ import { createIssueInvoiceHandler, createSyncInvoiceHandler } from '@/modules/i
 import { ServiceInvoicesService } from '@/modules/invoices/serviceInvoices.service';
 import { buildGuestInvoiceRoutes, buildServiceInvoiceRoutes } from '@/modules/invoices/serviceInvoices.routes';
 import { buildEvolutionLinesRoutes } from '@/modules/whatsapp/evolution/evolutionLines.routes';
+import { buildPostSaleRoutes } from '@/modules/postSale/postSale.routes';
+import { PostSaleService } from '@/modules/postSale/postSale.service';
+import { createPostSaleHandler } from '@/modules/postSale/postSaleJob.handler';
 import { createMetaProfileGateway } from '@/modules/whatsapp/profile/metaProfileGateway';
 import { buildWhatsAppProfileRoutes } from '@/modules/whatsapp/profile/whatsappProfile.routes';
 import { buildGuestChatRoutes, buildSiteChatRoutes } from '@/modules/siteChat/siteChat.routes';
@@ -282,6 +285,7 @@ export type CreateApplicationParams = {
   readonly evolutionFetch?: typeof fetch;
   // Tests answer the Graph API for the WhatsApp profile; without it the real Graph (or `graphBaseUrl`) is used.
   readonly metaProfileFetch?: typeof fetch;
+  readonly postSaleSendGapMs?: number;
 };
 
 export type Application = {
@@ -393,6 +397,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const channelPushRef: { current: JobHandler | undefined } = { current: undefined };
   const issueInvoiceRef: { current: JobHandler | undefined } = { current: undefined };
   const syncInvoiceRef: { current: JobHandler | undefined } = { current: undefined };
+  const postSaleRef: { current: JobHandler | undefined } = { current: undefined };
   const reservationJobs = createReservationJobQueue({
     database, notifyStaff: staffNotifier.notifyStaff,
     handlers: {
@@ -405,6 +410,7 @@ export function createApplication(params: CreateApplicationParams): Application 
       [RESERVATION_JOB_KIND.CHANNEL_PUSH]: (execution) => (channelPushRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.ISSUE_INVOICE]: (execution) => (issueInvoiceRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.SYNC_INVOICE]: (execution) => (syncInvoiceRef.current ?? failNotReady)(execution),
+      [RESERVATION_JOB_KIND.POST_SALE]: (execution) => (postSaleRef.current ?? failNotReady)(execution),
       [CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT]: (execution) => (processWebhookRef.current ?? failNotReady)(execution),
     },
   });
@@ -576,6 +582,11 @@ export function createApplication(params: CreateApplicationParams): Application 
   });
   // The guest's phone or browser hears about the reservation and its orders too (registered in "Minha conta"); the e-mails above keep their own listener.
   const guestPush = new GuestPushService({ database, notification, isPushEnabled: pushDriver !== undefined });
+  const postSale = new PostSaleService({
+    database, tenantsService, botTexts, lines: evolutionLines, scheduler: () => reservationJobs.scheduler, signingSecret: environment.JWT_SECRET, now: params.now, sendGapMs: params.postSaleSendGapMs,
+    siteUrl: (path) => new URL(joinSitePath({ basePath: environment.SITE_BASE_PATH, path }), environment.PUBLIC_BASE_URL).toString(),
+  });
+  postSaleRef.current = createPostSaleHandler({ postSale });
   const mailOnPublish = realtimeHub.onPublish;
   realtimeHub.onPublish = (published) => {
     mailOnPublish?.(published);
@@ -583,6 +594,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     if (typeof id !== 'string') return;
     if (published.event === REALTIME_EVENT.RESERVATION) void guestPush.reservationChanged({ tenantId: published.tenantId, reservationId: id });
     if (published.event === REALTIME_EVENT.ORDER) void guestPush.orderChanged({ tenantId: published.tenantId, orderId: id });
+    if (published.event === REALTIME_EVENT.RESERVATION) void postSale.syncReservation({ tenantId: published.tenantId, reservationId: id }).catch(() => undefined);
   };
   staffMailBridge.passwordResetRequested = async (event) => {
     const member = (await staffUsersService.list(event.tenantId)).find((candidate) => candidate.email.toLowerCase() === event.email.toLowerCase());
@@ -654,6 +666,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildWhatsAppDocumentsRoutes({ database, whatsapp }),
     ...buildWhatsAppConnectionRoutes({ environment, database, whatsapp }),
     ...buildEvolutionLinesRoutes({ evolutionLines }),
+    ...buildPostSaleRoutes({ database, postSale, tenantsService }),
     ...buildWhatsAppProfileRoutes({
       database, gateway: !whatsapp.isSimulator && environment.META_ACCESS_TOKEN && environment.META_PHONE_NUMBER_ID
         ? createMetaProfileGateway({ accessToken: environment.META_ACCESS_TOKEN, phoneNumberId: environment.META_PHONE_NUMBER_ID, appId: environment.META_APP_ID, apiVersion: environment.META_API_VERSION, graphBaseUrl: params.graphBaseUrl, fetch: params.metaProfileFetch })

@@ -12,6 +12,7 @@ export type EvolutionGateway = {
   readonly ownerNumberOf: (instance: EvolutionInstance) => Promise<string | null>;
   readonly logout: (instance: EvolutionInstance) => Promise<void>;
   // The line's own WhatsApp profile (only while connected): name and photo change at once, no review.
+  readonly sendText: (params: { readonly instance: EvolutionInstance; readonly to: string; readonly text: string }) => Promise<void>;
   readonly updateProfileName: (params: { readonly instance: EvolutionInstance; readonly name: string }) => Promise<void>;
   readonly updateProfilePicture: (params: { readonly instance: EvolutionInstance; readonly base64: string }) => Promise<void>;
 };
@@ -78,6 +79,9 @@ export function createEvolutionGateway(params: { readonly baseUrl: string; reado
     async ownerNumberOf(instance) {
       const found = await call({ method: 'GET', path: `/instance/fetchInstances?instanceName=${encodeURIComponent(instance.instanceName)}`, apiKey: instance.token });
       return found.status < 300 ? readOwnerNumber(found.json) : null;
+    },
+    async sendText({ instance, to, text }) {
+      await channelOf(instance).sendText(to, text);
     },
     async updateProfileName({ instance, name }) {
       const result = await call({ method: 'POST', path: `/chat/updateProfileName/${encodeURIComponent(instance.instanceName)}`, apiKey: instance.token, body: { name } });

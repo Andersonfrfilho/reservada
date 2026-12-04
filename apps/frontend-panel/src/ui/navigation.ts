@@ -21,6 +21,7 @@ export const NAV_GROUPS: readonly NavGroupConfig[] = [
     { to: '/whatsapp/respostas', label: 'Respostas rápidas', icon: 'zap', permission: 'conversations:manage', keywords: 'atalhos modelos' },
     { to: '/robo', label: 'Robô', icon: 'bot', permission: 'bot:manage', keywords: 'fluxos textos faq' },
     { to: '/whatsapp/conexao', label: 'Conexão', icon: 'plug', permission: 'bot:manage', keywords: 'número meta' },
+    { to: '/whatsapp/pos-venda', label: 'Pós\u2011venda', icon: 'send', permission: 'bot:manage', keywords: 'pós-venda pos-venda lembrete avaliação despedida cupom evolution' },
   ] },
   { id: 'site', label: 'Site', entries: [
     { to: '/site', label: 'Site', icon: 'globe', permission: 'settings:manage', keywords: 'fotos aviso redes' },

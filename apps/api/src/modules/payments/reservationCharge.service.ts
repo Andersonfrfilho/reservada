@@ -207,6 +207,19 @@ export class ReservationChargeService {
     return toGuestView(await this.snapshotOf(await this.findRow(params)));
   }
 
+  // The boleto the hold could not issue (it needs the CPF, never stored, and the retry job has none): the guest types it in "Minha conta" and the charge is made now,
+  // with the same key (a repeat finds the same charge). The deposit's boleto, when its term is accepted, goes the same way.
+  async issueBoletoForGuest(params: { readonly tenantId: string; readonly guestAccountId: string; readonly code: string; readonly cpf: string }): Promise<GuestPaymentView> {
+    const [row] = await this.dependencies.database.select().from(reservations)
+      .where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.code, params.code), eq(reservations.guestAccountId, params.guestAccountId)));
+    if (!row) throw new NotFoundError('Reserva');
+    if (row.paymentMethod !== PAYMENT_METHOD.BOLETO) throw new ValidationError('Esta reserva não é paga por boleto');
+    const payerDocument = params.cpf.replace(/\D/g, '');
+    await this.ensureCharge({ tenantId: params.tenantId, reservationId: row.id, payerDocument });
+    await this.ensureSecurityDepositCharge({ tenantId: params.tenantId, reservationId: row.id, payerDocument });
+    return toGuestView(await this.snapshotOf(row));
+  }
+
   // BOLA: the reservation must be this guest's, in this company; anything else is a 404 that does not say whether it exists.
   async guestView(params: { readonly tenantId: string; readonly guestAccountId: string; readonly code: string }): Promise<GuestPaymentView> {
     const [row] = await this.dependencies.database.select().from(reservations)

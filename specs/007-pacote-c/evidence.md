@@ -734,3 +734,10 @@ estadias, a ocupação, os dias fechados e as folgas de saída. `channelInventor
 
 - `paymentsDashboard.test.ts` 4/4: resumo (recebido por forma, líquido de estorno; a receber; conversão; saldo a cobrar), permissão e período inválido; "Gerar a cobrança de novo" depois de uma recusa, auditado, e recusado quando a cobrança já existe; avisos por página com total, sem o texto de erro guardado, filtro por situação validado.
 - Tela em 1366, 768 e 375 (servidor local 4235), medida por script: resumo, cobranças e avisos aparecem sem texto cru (`undefined`, `NaN`), sem sobreposição no resumo, sem rolagem lateral. Ajuste feito na revisão: título do resumo no mesmo tamanho do título "Cobranças" do SDK e espaço entre as seções.
+
+## T3.9 parte 2 e aviso de estorno por WhatsApp (2026-12-04)
+
+- `placeHoldBot.test.ts` 3/3: com a conta do Asaas ligada, o robô manda o texto do Pix, o código copia e cola sozinho e, dentro do prazo de cancelamento, o texto da caução com o valor (sem `{{` sobrando); sem conexão o caminho antigo segue igual.
+- `paymentsDashboard.test.ts`: boleto pela Minha conta só do dono da reserva (404 para outro hóspede), CPF inválido = 400, boleto gerado com o CPF digitado e nada guardado na reserva; aviso de estorno por WhatsApp sai dentro da janela e não sai fora dela.
+- `paymentWebhook.test.ts`: o estorno põe um job `aviso_estorno_pagamento` na fila durável; a contestação não.
+- Regressão do robô: botFlows, botLanguage, botLinksAndLocation, botParty, botSummaryAndFix, botCoupon, botTableCrossSell e botMyReservation verdes.

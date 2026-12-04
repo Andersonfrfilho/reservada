@@ -220,7 +220,16 @@ export function buildReservationFlow(texts: BotTexts): BotFlowGraph {
       create: { ...actionNode({ id: 'create', kind: FLOW_ACTION.CREATE_RESERVATION_REQUEST, params: { whenIncomplete: 'restart' }, next: 'confirmed' }), possibleNext: ['restart'] },
       confirmed: messageNode({ id: 'confirmed', text: texts.reservation_confirmed, next: 'confirmed_code' }),
       // The code goes alone, in monospace, so it is easy to copy.
-      confirmed_code: messageNode({ id: 'confirmed_code', text: `\`\`\`{{${CONTEXT_KEY.RESERVATION_CODE}}}\`\`\``, next: 'confirmed_link_gate' }),
+      confirmed_code: messageNode({ id: 'confirmed_code', text: `\`\`\`{{${CONTEXT_KEY.RESERVATION_CODE}}}\`\`\``, next: 'pay_pix_gate' }),
+      // A paid pre-reservation: how to pay right here (Pix code alone, to copy; or the card link), then the deposit term when the stay is inside the cancellation deadline.
+      pay_pix_gate: conditionNode({ id: 'pay_pix_gate', contextKey: CONTEXT_KEY.HAS_PAYMENT_PIX, value: 'true', whenTrue: 'pay_pix', whenFalse: 'pay_card_gate' }),
+      pay_pix: messageNode({ id: 'pay_pix', text: texts.reservation_pay_pix, next: 'pay_pix_code' }),
+      pay_pix_code: messageNode({ id: 'pay_pix_code', text: `{{${CONTEXT_KEY.PAYMENT_PIX_CODE}}}`, next: 'pay_card_gate' }),
+      pay_card_gate: conditionNode({ id: 'pay_card_gate', contextKey: CONTEXT_KEY.HAS_PAYMENT_CARD, value: 'true', whenTrue: 'pay_card', whenFalse: 'deposit_gate' }),
+      pay_card: ctaUrlNode({ id: 'pay_card', body: texts.reservation_pay_card, displayText: LINK_BUTTON.PAY_CARD, url: `{{${CONTEXT_KEY.PAYMENT_CARD_URL}}}`, next: 'deposit_gate' }),
+      deposit_gate: conditionNode({ id: 'deposit_gate', contextKey: CONTEXT_KEY.HAS_SECURITY_DEPOSIT, value: 'true', whenTrue: 'deposit_term', whenFalse: 'confirmed_link_gate' }),
+      // The same one-time link as "Acompanhar reserva": the guest signs in and accepts the term there (with the account, IP and browser as proof).
+      deposit_term: ctaUrlNode({ id: 'deposit_term', body: `{{${CONTEXT_KEY.SECURITY_DEPOSIT_TEXT}}}`, displayText: LINK_BUTTON.ACCEPT_TERM, url: `{{${CONTEXT_KEY.RESERVATION_CLAIM_URL}}}`, next: 'meals_check' }),
       // Someone with an account has the reservation linked already: the button opens the guest area instead of inviting to sign up.
       confirmed_link_gate: conditionNode({ id: 'confirmed_link_gate', contextKey: CONTEXT_KEY.ACCOUNT_LINKED, value: 'true', whenTrue: 'confirmed_link_account', whenFalse: 'confirmed_link' }),
       confirmed_link_account: ctaUrlNode({

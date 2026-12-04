@@ -1,13 +1,19 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import { z } from 'zod';
+
 import { ROUTE_AUTH, defineRoute, type GuestPrincipal, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 
+import { isValidCpf } from '@/shared/text/cpf';
+
 import type { ReservationChargeService } from './reservationCharge.service';
 
 const TAG = 'Pagamentos';
 const readLimiter = createRateLimiter({ limit: 60, windowMs: 10 * 60_000 });
+const boletoLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
+const boletoSchema = z.object({ cpf: z.string().trim().max(20).refine(isValidCpf, 'Informe um CPF válido') });
 
 // Both reads prove the reservation belongs to the caller (the token's company, or the signed-in guest) before the charge module is asked for anything.
 export function buildReservationChargeStaffRoutes({ charges }: { readonly charges: Pick<ReservationChargeService, 'staffView' | 'retryCreation'> }): RouteDefinition[] {
@@ -24,7 +30,7 @@ export function buildReservationChargeStaffRoutes({ charges }: { readonly charge
 }
 
 export function buildGuestReservationChargeRoutes(dependencies: {
-  readonly charges: Pick<ReservationChargeService, 'guestView'>;
+  readonly charges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest'>;
   readonly guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>;
 }): RouteDefinition[] {
   const { charges, guestOf } = dependencies;
@@ -35,6 +41,15 @@ export function buildGuestReservationChargeRoutes(dependencies: {
         const principal = await guestOf(context);
         readLimiter.consume(`${context.ip}:${principal.guestId}`);
         return { data: await charges.guestView({ tenantId: principal.tenantId, guestAccountId: principal.guestId, code: context.params['code'] ?? '' }) };
+      },
+    }),
+    // The CPF goes to the provider for this boleto only: never stored, logged or put in a job.
+    defineRoute({
+      method: 'POST', path: '/v1/public/:slug/guests/me/reservations/:code/payment/boleto', auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Gerar o boleto da minha reserva com o CPF de quem paga', bodySchema: boletoSchema,
+      handler: async (context) => {
+        const principal = await guestOf(context);
+        boletoLimiter.consume(`${context.ip}:${principal.guestId}`);
+        return { data: await charges.issueBoletoForGuest({ tenantId: principal.tenantId, guestAccountId: principal.guestId, code: context.params['code'] ?? '', cpf: context.body.cpf }) };
       },
     }),
   ];

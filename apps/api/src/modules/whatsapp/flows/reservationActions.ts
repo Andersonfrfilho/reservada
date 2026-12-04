@@ -30,6 +30,7 @@ import { botRowLabel } from '@/modules/bot/shared/botLabels.constant';
 import { botBookingTranslate } from '@/modules/bot/shared/botSummaryText';
 import { currentBotLocale } from '@/modules/bot/shared/botLocale';
 import { isReservationOnAccount } from '@/modules/guests/existingGuestAccount';
+import { holdPaymentContext } from './holdPaymentContext';
 import { EMAIL_KEYS_TO_CLEAR, readGuestEmail } from './emailActions';
 import { buildHoldTextVariables } from './holdConfirmation';
 import { partyOfContext } from './partyActions';
@@ -366,7 +367,7 @@ export function createReservationActions(services: BotFlowServices): FlowActions
         },
       };
       // A company that takes paid pre-reservations holds the dates for a priced stay; everything else stays the usual request.
-      const { reservation, isHold } = placeHold ? await placeHold.holdOrRequest(reservationParams) : { reservation: await reservationsService.create(reservationParams), isHold: false };
+      const { reservation, isHold, payment } = placeHold ? await placeHold.holdOrRequest(reservationParams) : { reservation: await reservationsService.create(reservationParams), isHold: false, payment: undefined };
       // Someone who already has an account got the reservation on it when it was created: no sign-up link then, only the way into the guest area.
       const isLinked = await isReservationOnAccount({ executor: database, reservationId: reservation.id });
       const claimUrl = isLinked ? reservationClaimsService.buildAccountPageLink() : reservationClaimsService.buildLink(await reservationClaimsService.issue({ tenantId: session.companyId, reservationId: reservation.id }));
@@ -375,9 +376,15 @@ export function createReservationActions(services: BotFlowServices): FlowActions
         tenantId: session.companyId, key: isHold && hold?.expiresAt ? 'reservation_hold_confirmed' : 'reservation_confirmed',
         variables: { reservationCode: reservation.code, reservationClaimUrl: claimUrl, ...(isHold && hold?.expiresAt ? buildHoldTextVariables({ expiresAt: hold.expiresAt, depositCents: hold.depositCents, totalCents: hold.totalCents }) : {}) },
       });
+      const paymentContext = await holdPaymentContext({ database, tenantId: session.companyId, reservationId: reservation.id, payment });
       return { context: {
         [CONTEXT_KEY.RESERVATION_CODE]: reservation.code, [CONTEXT_KEY.RESERVATION_CLAIM_URL]: claimUrl, [CONTEXT_KEY.ACCOUNT_LINKED]: isLinked,
         [botTextVariable('reservation_confirmed')]: confirmation,
+        ...paymentContext,
+        // Rendered here with its amount: a flow text is filled with the company variables only, never with this turn's.
+        ...(paymentContext.securityDepositAmount ? { [CONTEXT_KEY.SECURITY_DEPOSIT_TEXT]: await botTexts.renderBotText({
+          tenantId: session.companyId, key: 'reservation_security_deposit', variables: { securityDepositAmount: String(paymentContext.securityDepositAmount) },
+        }) } : {}),
       } };
     },
   };

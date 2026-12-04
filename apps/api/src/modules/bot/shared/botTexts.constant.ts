@@ -351,6 +351,12 @@ export const BOT_TEXT_DEFINITIONS = {
     defaultBody: 'Prontinho! 🎉 Sua pré-reserva foi registrada e *as datas ficam reservadas para você até {{holdDeadline}}*.\n\nSinal: *{{depositAmount}}* (valor total: {{totalAmount}}). O código vem na mensagem abaixo 👇\n\nA reserva fica garantida quando o pagamento do sinal for confirmado. Sem pagamento até o prazo, as datas voltam a ficar livres.',
     placeholders: ['{{holdDeadline}}', '{{depositAmount}}', '{{totalAmount}}'],
   },
+  payment_refunded: {
+    label: 'Pagamento estornado',
+    description: 'Enviado ao hóspede quando um estorno da reserva é confirmado pelo Asaas, só dentro das 24 horas desde a última mensagem dele (fora disso vai só o e-mail). {{reservationCode}} é o código da reserva.',
+    defaultBody: 'O estorno do pagamento da sua reserva *{{reservationCode}}* foi feito ✅\n\nO valor volta pela mesma forma de pagamento; no cartão, pode aparecer em até duas faturas. Qualquer dúvida, é só responder aqui.',
+    placeholders: ['{{reservationCode}}'],
+  },
   reservation_hold_expired: {
     label: 'Pré-reserva paga: prazo encerrado',
     description: 'Enviado uma vez ao hóspede quando o prazo do sinal termina sem pagamento e as datas voltam a ficar livres. {{reservationCode}} é o código da reserva; {{bookingUrl}}, o link do site para reservar de novo.',
@@ -410,6 +416,24 @@ export const BOT_TEXT_DEFINITIONS = {
     description: 'Depois de registrar o pedido de mesa.',
     defaultBody: 'Pedido de mesa anotado! 🍽️ O código vem na mensagem abaixo 👇\n\nNossa equipe confirma com você por aqui.',
     placeholders: [],
+  },
+  reservation_pay_pix: {
+    label: 'Pré-reserva paga: Pix',
+    description: 'Logo depois do código da pré-reserva paga, quando a cobrança saiu por Pix. O código Pix copia e cola vai sozinho na mensagem seguinte, para copiar.',
+    defaultBody: 'Para pagar por Pix, copie o código da próxima mensagem e cole no app do seu banco (Pix copia e cola) 👇',
+    placeholders: [],
+  },
+  reservation_pay_card: {
+    label: 'Pré-reserva paga: cartão',
+    description: 'Texto do botão "Pagar com cartão" quando a cobrança da pré-reserva paga saiu como link de cartão.',
+    defaultBody: 'Pague com cartão pelo link seguro 👇',
+    placeholders: [],
+  },
+  reservation_security_deposit: {
+    label: 'Pré-reserva: termo de caução',
+    description: 'Quando a reserva foi feita dentro do prazo de cancelamento e tem caução. {{securityDepositAmount}} é o valor da caução; o botão leva à área do hóspede, onde o hóspede lê e aceita o termo.',
+    defaultBody: 'Esta reserva fica dentro do prazo de cancelamento e tem uma *caução de {{securityDepositAmount}}*, cobrada à parte e devolvida depois da saída. Para concluir, leia e aceite o termo na sua área do hóspede 👇',
+    placeholders: ['{{securityDepositAmount}}'],
   },
   reservation_track: {
     label: 'Reserva: acompanhar no site',

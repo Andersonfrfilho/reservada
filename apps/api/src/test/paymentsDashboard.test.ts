@@ -4,16 +4,17 @@ import { and, eq, sql } from 'drizzle-orm';
 
 import { environment } from '@/config/environment';
 import { database } from '@/infra/database/connection';
-import { auditEvents, reservations, tenants } from '@/infra/database/schema';
+import { auditEvents, guestAccounts, reservations, tenants } from '@/infra/database/schema';
 import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import type { PaymentSummary } from '@/modules/payments/paymentSummary.service';
 import type { StaffPaymentView } from '@/modules/payments/reservationCharge.types';
+import { createPaymentRefundedSender } from '@/modules/whatsapp/guestRefundWhatsApp';
 import { BUSINESS_TIME_ZONE, readLocalClock } from '@/shared/time/dates';
 
 import { buildValidCpf } from './cpfFixture';
 import { startFakeAsaas } from './fakeAsaas';
-import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
+import { createTestContext, dataOf, HOOK_TIMEOUT_MILLISECONDS, signUpGuest, type TestContext } from './testApplication';
 
 setDefaultTimeout(60_000);
 
@@ -133,5 +134,52 @@ describe('payment notices by page (the SDK screen)', () => {
     const failed = await context.request({ method: 'GET', path: '/v1/payments/webhook-notices?statuses=failed', token: ownerToken });
     expect(failed.status).toBe(200);
     expect((await context.request({ method: 'GET', path: '/v1/payments/webhook-notices?statuses=nope', token: ownerToken })).status).toBe(400);
+  });
+});
+
+describe('the boleto the hold could not issue (T3.9)', () => {
+  test('the guest types the CPF in the guest area and the boleto is made with it, never stored; only the owner of a boleto reservation', async () => {
+    counter += 1;
+    const placed = await context.application.services.placeHold.holdOrRequest({
+      tenantId, channel: 'panel', ip: '127.0.0.1', paymentMethod: 'boleto',
+      input: { kind: 'lodging', packageId, guestName: 'Hóspede Boleto Fictício', guestPhone: `00945${String(counter).padStart(6, '0')}`, guestEmail: null, ...nextDates(), guests: 2, adults: 2, children: 0, childrenAges: [], notes: '' },
+    });
+    const ownerCpf = buildValidCpf(1500 + counter);
+    const cookie = await signUpGuest({ context, slug: SLUG, phone: `+55 21 9${String(counter).padStart(8, '0')}`, cpf: ownerCpf, ip: `boleto-guest-${counter}` });
+    const stranger = await signUpGuest({ context, slug: SLUG, phone: `+55 21 8${String(counter).padStart(8, '0')}`, cpf: buildValidCpf(1600 + counter), ip: `boleto-stranger-${counter}` });
+    const [account] = await database.select({ id: guestAccounts.id }).from(guestAccounts).where(eq(guestAccounts.cpfLastDigits, ownerCpf.slice(-3))).orderBy(sql`created_at DESC`).limit(1);
+    await database.update(reservations).set({ guestAccountId: account?.id ?? null }).where(eq(reservations.id, placed.reservation.id));
+    const path = `/v1/public/${SLUG}/guests/me/reservations/${placed.reservation.code}/payment/boleto`;
+    expect((await context.request({ method: 'POST', path, headers: { cookie: stranger }, body: { cpf: ownerCpf } })).status).toBe(404);
+    expect((await context.request({ method: 'POST', path, headers: { cookie }, body: { cpf: '111.111.111-11' } })).status).toBe(400);
+    fakeAsaas.clear();
+    const issued = await context.request({ method: 'POST', path, ip: 'boleto-issue', headers: { cookie }, body: { cpf: ownerCpf } });
+    expect(issued.status).toBe(200);
+    expect(dataOf<{ charges: { kind: string }[] }>(issued.body).charges[0]?.kind).toBe('boleto');
+    expect(String(fakeAsaas.lastBodyOf('/customers')?.['cpfCnpj'])).toBe(ownerCpf.replace(/\D/g, ''));
+    const stored = JSON.stringify(await database.select().from(reservations).where(eq(reservations.id, placed.reservation.id)));
+    expect(stored).not.toContain(ownerCpf.replace(/\D/g, ''));
+  });
+});
+
+describe('the refund notice by WhatsApp (official number)', () => {
+  test('inside the 24-hour window the company text goes out; outside it nothing (the e-mail covers it)', async () => {
+    counter += 1;
+    const placed = await context.application.services.placeHold.holdOrRequest({
+      tenantId, channel: 'panel', ip: '127.0.0.1', paymentMethod: 'pix',
+      input: { kind: 'lodging', packageId, guestName: 'Hóspede Estorno Fictício', guestPhone: `+55 31 9${String(counter).padStart(8, '0')}`, guestEmail: null, ...nextDates(), guests: 2, adults: 2, children: 0, childrenAges: [], notes: '' },
+    });
+    const sent: string[] = [];
+    const senderWith = (isWindowOpen: boolean) => createPaymentRefundedSender({
+      database, isDeliveryEnabled: true,
+      conversationsService: { windowStateForPhone: async () => ({ isWindowOpen }) as never, sendSystemText: async ({ body }) => { sent.push(body); return undefined as never; } },
+      botTexts: { renderBotText: async ({ key, variables }) => `${key} ${String(variables?.['reservationCode'])}` },
+    });
+    await senderWith(false)({ tenantId, reservationId: placed.reservation.id, templateName: 'aviso_estorno_pagamento' });
+    expect(sent).toHaveLength(0);
+    await senderWith(true)({ tenantId, reservationId: placed.reservation.id, templateName: 'aviso_estorno_pagamento' });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain(placed.reservation.code);
+    expect(sent[0]).not.toContain('{{');
   });
 });

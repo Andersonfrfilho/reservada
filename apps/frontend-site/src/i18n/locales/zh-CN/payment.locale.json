@@ -48,5 +48,9 @@
     "retry": "重试",
     "pendingHint": "阅读并接受条款后即可支付押金。",
     "acceptedOn": "已于 {when} 接受条款。押金显示在“付款”中。"
+  },
+  "boleto": {
+    "askCpf": "Boleto 需要付款人的 CPF。它只用于银行开具 boleto，不会被保存。",
+    "issue": "生成 boleto"
   }
 }

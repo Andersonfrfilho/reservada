@@ -48,5 +48,9 @@
     "retry": "Intentar de nuevo",
     "pendingHint": "Lea y acepte el término para recibir el pago del depósito.",
     "acceptedOn": "Término aceptado el {when}. El depósito aparece en Pago."
+  },
+  "boleto": {
+    "askCpf": "El boleto necesita el CPF de quien paga. Solo va al banco para emitir el boleto y no se guarda.",
+    "issue": "Generar el boleto"
   }
 }

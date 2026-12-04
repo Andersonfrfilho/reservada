@@ -48,5 +48,9 @@
     "retry": "Tentar de novo",
     "pendingHint": "Leia e aceite o termo para receber o pagamento da caução.",
     "acceptedOn": "Termo aceito em {when}. A caução aparece em Pagamento."
+  },
+  "boleto": {
+    "askCpf": "O boleto precisa do CPF de quem paga. Ele vai só para o banco emitir o boleto e não fica guardado.",
+    "issue": "Gerar o boleto"
   }
 }

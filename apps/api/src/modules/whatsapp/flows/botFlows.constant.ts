@@ -196,6 +196,14 @@ export const CONTEXT_KEY = {
   ORDER_RESERVATION_ID: 'orderReservationId',
   GUEST_EMAIL: 'guestEmail',
   ACCOUNT_LINKED: 'accountLinked',
+  // The paid pre-reservation's charge, read right after the hold: the Pix copy-and-paste or the card link, and the security deposit the guest still has to accept.
+  PAYMENT_PIX_CODE: 'paymentPixCode',
+  PAYMENT_CARD_URL: 'paymentCardUrl',
+  HAS_PAYMENT_PIX: 'hasPaymentPix',
+  HAS_PAYMENT_CARD: 'hasPaymentCard',
+  HAS_SECURITY_DEPOSIT: 'hasSecurityDeposit',
+  // The deposit text, rendered by the action with its amount (Robô > Textos, "Pré-reserva: termo de caução").
+  SECURITY_DEPOSIT_TEXT: 'securityDepositText',
   GUEST_EMAIL_ASKED: 'guestEmailAsked',
 } as const;
 
@@ -235,7 +243,7 @@ export const PARTY_CONTEXT = {
 } as const;
 export type PartyContext = (typeof PARTY_CONTEXT)[keyof typeof PARTY_CONTEXT];
 // Link button labels (WhatsApp allows 20 characters).
-export const LINK_BUTTON = { SITE: 'Ver no site', MENU: 'Ver cardápio', PACKAGE: 'Ver fotos e detalhes', RESERVATION: 'Acompanhar reserva', DIRECTIONS: 'Como chegar', MY_ACCOUNT: 'Minha área', ON_CALL: 'Falar no WhatsApp' } as const;
+export const LINK_BUTTON = { SITE: 'Ver no site', MENU: 'Ver cardápio', PACKAGE: 'Ver fotos e detalhes', RESERVATION: 'Acompanhar reserva', DIRECTIONS: 'Como chegar', MY_ACCOUNT: 'Minha área', ON_CALL: 'Falar no WhatsApp', PAY_CARD: 'Pagar com cartão', ACCEPT_TERM: 'Ler e aceitar' } as const;
 // Shortcut rows of "quantas pessoas": 1 to 6, then a range and "more than", each of the last two asking the exact number.
 export const PEOPLE_CHOICE = { RANGE_ID: 'range_7_10', MORE_ID: 'more_than_10', RANGE_MINIMUM: 7, RANGE_MAXIMUM: 10 } as const;
 

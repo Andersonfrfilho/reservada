@@ -41,6 +41,8 @@ export const AUDIT_ACTION = {
   RESERVATION_DESK_PAYMENT: 'reservation.desk_payment',
   // Someone asked for a charge that was not made to be made again (a new creation job).
   RESERVATION_CHARGE_RETRIED: 'reservation.charge_retried',
+  // Someone sent an open charge to the guest again (the e-mail with the payment button).
+  RESERVATION_CHARGE_RESENT: 'reservation.charge_resent',
   // The guest accepted the security deposit term; metadata carries the channel and the term version, never the text or the IP (that lives in the acceptance row).
   RESERVATION_SECURITY_DEPOSIT_ACCEPTED: 'reservation.security_deposit_accepted',
   // Someone opened the card dispute dossier of the reservation (it carries the guest's data out of the panel).

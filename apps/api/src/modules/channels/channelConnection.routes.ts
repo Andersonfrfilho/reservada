@@ -62,6 +62,16 @@ export function buildChannelConnectionRoutes({ connections, publicBaseUrl }: { r
       },
     }),
     defineRoute({
+      method: 'POST', path: '/v1/channels/rooms/from-units', auth: ROUTE_AUTH.STAFF, permission, tag: TAG,
+      summary: 'Criar na Beds24 um quarto para cada unidade de hospedagem ainda sem quarto e ligar (as já ligadas ficam como estão)',
+      handler: async (context) => {
+        const actor = actorOf(context);
+        callLimiter.consume(actor.actorId);
+        const outcome = await connections.createRoomsForUnits(actor);
+        return { data: { ...outcome, summary: withWebhookUrl(outcome.summary, actor.tenantId) } };
+      },
+    }),
+    defineRoute({
       method: 'PUT', path: '/v1/channels/links', auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Ligar unidades a quartos da Beds24 (substitui as ligações)', bodySchema: linksBodySchema,
       handler: async (context) => { const actor = actorOf(context); return { data: withWebhookUrl(await connections.saveLinks({ ...actor, links: context.body.links }), actor.tenantId) }; },
     }),

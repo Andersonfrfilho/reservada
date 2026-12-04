@@ -20,7 +20,7 @@ export function BookingBox({ offer }: { readonly offer: Offer }): ReactNode {
   const isHouse = offer.kind === 'lodging' && offer.isWholeHouse;
   return (
     <aside className="booking-box" aria-label={t('showcase.booking.pricesLabel')}>
-      <ul className="price-list">
+      <ul className="booking-prices">
         {offer.prices.map((price) => (
           <li key={`${price.label}-${price.value}`}><span>{price.label}<small>{price.note}</small></span><strong>{price.cents === undefined ? price.value : <Price cents={price.cents} />}</strong></li>
         ))}

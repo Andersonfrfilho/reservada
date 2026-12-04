@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 import { NO_BLOCKED_DAYS } from './bookedNights';
 import type { StartRule } from './packageCalendar';
-import { applyTypedDate, maskTypedDate, parseTypedDate, type TypedDateContext } from './typedDates';
+import { applyTypedDate, maskTypedDate, nearestValidDate, parseTypedDate, type TypedDateContext } from './typedDates';
 
 const TODAY = new Date(2026, 11, 4);
 const BASE: TypedDateContext = { range: { checkIn: undefined, checkOut: undefined }, today: TODAY, blocked: NO_BLOCKED_DAYS, isInclusive: false, isSingleDate: false, isDayClosed: undefined, startRule: undefined };
@@ -54,5 +54,15 @@ describe('typed dates', () => {
     const blocked = new Set(['2026-12-19']);
     const context = { ...BASE, blocked, range: { checkIn: new Date(2026, 11, 18), checkOut: undefined } };
     expect(applyTypedDate({ edge: 'out', text: '21/12/2026', context }).error).toContain('ocupados');
+  });
+
+  test('the closest valid date wins, later days first on a tie, and never before today', () => {
+    const friday = (date: Date) => date.getDay() === 5;
+    // 13/01/2027 is a Wednesday: Fridays 15/01 (+2) and 08/01 (-5) are valid; the closest is 15/01.
+    expect(nearestValidDate({ from: new Date(2027, 0, 13), today: TODAY, isOk: friday })?.getDate()).toBe(15);
+    // Saturday: Friday before (-1) and Friday after (+6): the closest is the one before.
+    expect(nearestValidDate({ from: new Date(2026, 11, 19), today: TODAY, isOk: friday })?.getDate()).toBe(18);
+    // Nothing valid before today is offered.
+    expect(nearestValidDate({ from: new Date(2026, 11, 5), today: new Date(2026, 11, 5), isOk: (date) => date.getDate() === 4 })).toBeUndefined();
   });
 });

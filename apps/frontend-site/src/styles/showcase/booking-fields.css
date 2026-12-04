@@ -62,8 +62,8 @@
 .showcase .day { position: relative; display: grid; place-items: center; height: 42px; min-width: 0; padding: 0; border: 0; background: transparent; font-weight: 600; color: var(--ink); }
 .showcase .day > span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease; }
 .showcase .day:hover:not(:disabled) > span { background: var(--teal-tint); }
-.showcase .day:disabled { color: var(--disabled-fg); cursor: not-allowed; }
-.showcase .day:disabled > span { text-decoration: line-through; }
+.showcase .day:disabled, .showcase .day.is-refused { color: var(--disabled-fg); cursor: not-allowed; }
+.showcase .day:disabled > span, .showcase .day.is-refused > span { text-decoration: line-through; }
 .showcase .day.is-held:disabled > span { text-decoration: none; box-shadow: inset 0 0 0 1.5px var(--disabled-line); background: repeating-linear-gradient(135deg, transparent 0 4px, var(--disabled-bg) 4px 6px); }
 .showcase .quick-pick:disabled { border-color: var(--disabled-line); background: var(--disabled-bg); color: var(--disabled-fg); cursor: not-allowed; }
 .showcase .day.is-today > span { box-shadow: inset 0 0 0 1.5px var(--ink-soft); }
@@ -118,3 +118,8 @@
 }
 .showcase .month-grid .day:focus-visible > span { box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 0 4px var(--teal-deep); }
 .showcase .profile-choice { display: grid; gap: 10px; }
+
+.showcase .date-note, .showcase .date-refusal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; font-size: 0.85rem; line-height: 1.35; }
+.showcase .date-note { background: var(--teal-tint); color: var(--ink); }
+.showcase .date-refusal { background: var(--danger-tint); color: var(--danger); font-weight: 500; }
+.showcase .date-refusal .btn { margin-left: auto; }

@@ -10,6 +10,7 @@ import { PageHeader } from '@/ui/PageHeader';
 import { SelectMenu } from '@/ui/SelectMenu';
 
 import { PaymentSummaryCards } from './payments/PaymentSummaryCards';
+import { ServiceInvoicesSection } from './payments/ServiceInvoicesSection';
 import '@/styles/payments.css';
 
 const RESERVATION_PREFIX = 'reservation:';
@@ -43,6 +44,7 @@ export function PaymentsPage(): ReactNode {
           {can('settings:manage') ? <section className="detail-section" aria-label="Avisos do Asaas"><WebhookEventsPanel reloadKey={reloadKey} /></section> : null}
         </PaymentsProvider>
       </div>
+      {can('reservations:manage') ? <ServiceInvoicesSection canManage={can('company:manage')} /> : null}
     </>
   );
 }

@@ -20,12 +20,30 @@ const wrongTokenLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
 
 export const buildPaymentWebhookUrl = (params: { readonly publicBaseUrl: string; readonly companyId: string }): string => `${params.publicBaseUrl.replace(/\/$/, '')}${WEBHOOK_PATH_PREFIX}/${params.companyId}`;
 
-type Dependencies = { readonly charges: Pick<ChargeModule['useCases'], 'ingestWebhook'>; readonly paymentConnection: Pick<PaymentConnectionService, 'getSummary'> };
+type Dependencies = {
+  readonly charges: Pick<ChargeModule['useCases'], 'ingestWebhook'>;
+  readonly paymentConnection: Pick<PaymentConnectionService, 'getSummary'>;
+  // NFS-e notices come by the same address and token; once the module accepted the notice, the note is read again from the provider (the payload is never trusted).
+  readonly onInvoiceNotice?: ((params: { readonly tenantId: string; readonly providerInvoiceId: string }) => Promise<void>) | undefined;
+};
+
+const INVOICE_EVENT_PREFIX = 'INVOICE_';
+
+export function invoiceIdOfNotice(rawBody: string): string | undefined {
+  try {
+    const body = JSON.parse(rawBody) as { readonly event?: unknown; readonly invoice?: { readonly id?: unknown } };
+    if (typeof body.event !== 'string' || !body.event.startsWith(INVOICE_EVENT_PREFIX)) return undefined;
+    const id = body.invoice?.id;
+    return typeof id === 'string' && /^inv_[A-Za-z0-9]{1,40}$/.test(id) ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 // The company comes from the address (one per company, set in its own Asaas account) and the token is that company's: the payload never picks the company. A company without a stored token
 // answers 404 exactly like an unknown one (fail-closed, nothing to tell apart). The charge module authenticates (constant-time over fixed-size digests), records the notice once per
 // provider event id and enqueues it; the worker does the rest. This route only answers fast.
-export function buildPaymentWebhookRoutes({ charges, paymentConnection }: Dependencies): RouteDefinition[] {
+export function buildPaymentWebhookRoutes({ charges, paymentConnection, onInvoiceNotice }: Dependencies): RouteDefinition[] {
   return [
     defineRoute({
       method: 'POST', path: `${WEBHOOK_PATH_PREFIX}/:companyId`, auth: ROUTE_AUTH.PUBLIC, tag: TAG, summary: 'Aviso de pagamento do Asaas (token da empresa no cabeçalho asaas-access-token)',
@@ -39,6 +57,8 @@ export function buildPaymentWebhookRoutes({ charges, paymentConnection }: Depend
         if (context.rawBody.length > PAYMENT_WEBHOOK_MAX_BYTES) return { status: HTTP_PAYLOAD_TOO_LARGE, data: null };
         try {
           const result = await charges.ingestWebhook({ tenantKey: companyId, provider: PAYMENT_PROVIDER.ASAAS, headers: Object.fromEntries(context.request.headers), rawBody: context.rawBody });
+          const providerInvoiceId = invoiceIdOfNotice(context.rawBody);
+          if (providerInvoiceId && onInvoiceNotice) await onInvoiceNotice({ tenantId: companyId, providerInvoiceId });
           return { data: { ...RECEIVED_ANSWER, duplicate: result.duplicate } };
         } catch (error) {
           throw translateIngestError({ error, ip: context.ip });

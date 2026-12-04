@@ -48,6 +48,8 @@ type Dependencies = {
   readonly notifyGuestOfRefund: (params: { readonly row: ReservationRow; readonly eventId: string }) => Promise<void>;
   // The balance timers of a reservation the deposit just confirmed (idempotent: a repeated notice schedules the same jobs).
   readonly scheduleBalance: (params: { readonly tenantId: string; readonly reservationId: string }) => Promise<void>;
+  // Runs after every approved charge is settled (the NFS-e requested by itself); idempotent like the rest of the hook.
+  readonly onApproved?: ((charge: StoredCharge) => Promise<void>) | undefined;
 };
 
 export function reservationIdOfReference(reference: string): string | undefined {
@@ -62,6 +64,12 @@ export class PaymentSettlementService {
   constructor(private readonly dependencies: Dependencies) {}
 
   async settleApproved(params: ChargeHookParams): Promise<SettlementOutcome> {
+    const outcome = await this.settleApprovedCharge(params);
+    await this.dependencies.onApproved?.(params.charge);
+    return outcome;
+  }
+
+  private async settleApprovedCharge(params: ChargeHookParams): Promise<SettlementOutcome> {
     const { charge } = params;
     const reservationId = reservationIdOfReference(charge.reference);
     if (reservationId && charge.purpose === RESERVATION_CHARGE_PURPOSE.BALANCE) return this.announceSidePayment({ tenantId: charge.tenantKey, reservationId, chargeId: charge.id, kind: PAYMENT_NOTICE_KIND.BALANCE_PAID });

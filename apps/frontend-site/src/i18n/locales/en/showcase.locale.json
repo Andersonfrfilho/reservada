@@ -88,6 +88,11 @@
       "notifyOff": "Browser notices on",
       "notifyBlocked": "The browser blocked notices",
       "updated": "Updated just now"
+    },
+    "invoices": {
+      "title": "Invoices",
+      "number": "Invoice no. {number}",
+      "unnumbered": "Invoice"
     }
   },
   "calendar": {

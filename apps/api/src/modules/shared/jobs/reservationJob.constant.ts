@@ -6,6 +6,8 @@ export const RESERVATION_JOB_KIND = {
   REMIND_BALANCE: 'remind_balance',
   POST_SALE: 'post_sale',
   ISSUE_INVOICE: 'issue_invoice',
+  // Asks the provider how a note is until it settles (authorized, error, cancelled); the webhook only brings it forward.
+  SYNC_INVOICE: 'sync_invoice',
   CHANNEL_PUSH: 'channel_push',
   CANCEL_CHARGE: 'cancel_charge',
   // The security deposit's own charge (T3.5): not ended by the stay's payment, only by the reservation closing.
@@ -16,7 +18,7 @@ export type ReservationJobKind = (typeof RESERVATION_JOB_KIND)[keyof typeof RESE
 export const RESERVATION_JOB_REFERENCE_TYPE = 'reservation';
 
 // Born together with the closing of the reservation, so closing it never cancels it: it is what takes the charge off the provider.
-export const CLOSING_SURVIVOR_JOB_KINDS: readonly ReservationJobKind[] = [RESERVATION_JOB_KIND.CANCEL_CHARGE];
+export const CLOSING_SURVIVOR_JOB_KINDS: readonly ReservationJobKind[] = [RESERVATION_JOB_KIND.CANCEL_CHARGE, RESERVATION_JOB_KIND.ISSUE_INVOICE, RESERVATION_JOB_KIND.SYNC_INVOICE];
 
 // A reservation that reaches one of these no longer needs its timers; the handler of a job already running still re-reads the status.
 export const JOB_CANCELLING_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'refused', 'expired']);

@@ -152,8 +152,8 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
 ## Fase 6 — NFS-e (M6)
 > 🤖 Modelo: `sonnet` (T6.1 ⛔ com os dados fiscais)
 
-- [ ] T6.1 ⛔ Conferir se o município do cliente é atendido pela NFS-e do Asaas; senão, `fiscal-provider`.
-- [ ] T6.2 Emissão por pagamento (automática/manual), cancelamento, PDF/XML no painel e na área do hóspede.
+- [x] T6.1 ⛔ Conferir se o município do cliente é atendido pela NFS-e do Asaas; senão, `fiscal-provider`. (2026-12-04: o município do cliente piloto é conveniado ao Emissor Nacional desde 01/01/2026, planilha oficial de aderentes de 24/11/2026; o Asaas emite pelo Portal Nacional com `municipalServiceCode`. Decisão: Asaas.)
+- [x] T6.2 Emissão por pagamento (automática/manual), cancelamento, PDF/XML no painel e na área do hóspede. (2026-12-04, testado com Asaas simulado; falta a nota real com os dados fiscais do cliente e a conta de produção. Pendências: pagamento no balcão não emite pela integração; lista sem busca e exportação; SDK sem porta de NFS-e, adaptador no produto.)
 
 ## Fase 7 — Site e catálogo (M7)
 > 🤖 Modelo: `sonnet`

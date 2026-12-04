@@ -93,6 +93,10 @@ import { buildCustomerActivityRoutes } from '@/modules/customers/customerActivit
 import { readQueueHealth } from '@/modules/whatsapp/resilience/queueHealth';
 import { buildWhatsAppConnectionRoutes } from '@/modules/whatsapp/whatsappConnection.routes';
 import { createEvolutionGateway } from '@/modules/whatsapp/evolution/evolutionGateway';
+import { FiscalSettingsService, invoiceGatewayOf } from '@/modules/invoices/fiscalSettings.service';
+import { createIssueInvoiceHandler, createSyncInvoiceHandler } from '@/modules/invoices/serviceInvoiceJobs';
+import { ServiceInvoicesService } from '@/modules/invoices/serviceInvoices.service';
+import { buildGuestInvoiceRoutes, buildServiceInvoiceRoutes } from '@/modules/invoices/serviceInvoices.routes';
 import { buildEvolutionLinesRoutes } from '@/modules/whatsapp/evolution/evolutionLines.routes';
 import { EvolutionLinesService } from '@/modules/whatsapp/evolution/evolutionLines.service';
 import { buildWhatsAppDocumentsRoutes } from '@/modules/whatsapp/whatsappDocuments.routes';
@@ -378,6 +382,8 @@ export function createApplication(params: CreateApplicationParams): Application 
   const chargeBalanceRef: { current: JobHandler | undefined } = { current: undefined };
   const processWebhookRef: { current: JobHandler | undefined } = { current: undefined };
   const channelPushRef: { current: JobHandler | undefined } = { current: undefined };
+  const issueInvoiceRef: { current: JobHandler | undefined } = { current: undefined };
+  const syncInvoiceRef: { current: JobHandler | undefined } = { current: undefined };
   const reservationJobs = createReservationJobQueue({
     database, notifyStaff: staffNotifier.notifyStaff,
     handlers: {
@@ -388,6 +394,8 @@ export function createApplication(params: CreateApplicationParams): Application 
       [RESERVATION_JOB_KIND.REMIND_BALANCE]: (execution) => (remindBalanceRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.CHARGE_BALANCE]: (execution) => (chargeBalanceRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.CHANNEL_PUSH]: (execution) => (channelPushRef.current ?? failNotReady)(execution),
+      [RESERVATION_JOB_KIND.ISSUE_INVOICE]: (execution) => (issueInvoiceRef.current ?? failNotReady)(execution),
+      [RESERVATION_JOB_KIND.SYNC_INVOICE]: (execution) => (syncInvoiceRef.current ?? failNotReady)(execution),
       [CHARGE_JOB_KIND.PROCESS_WEBHOOK_EVENT]: (execution) => (processWebhookRef.current ?? failNotReady)(execution),
     },
   });
@@ -477,7 +485,13 @@ export function createApplication(params: CreateApplicationParams): Application 
   const quotes = new QuoteService({ database, packagesService, tenantsService, holidayCalendars, campaigns, now: params.now });
   quotesRef.current = quotes;
   // The company's own Asaas account (decrypted per call) is the provider of every charge; the tables are the charge module's, the link is `reservation:<id>`.
-  const paymentSettlement = new PaymentSettlementService({ scheduler: reservationJobs.scheduler, reservationsService, notifyStaff: staffNotifier.notifyStaff, isSettledApproval: createSettledApprovalLookup(database),
+  // NFS-e by the company's Asaas account (M6): the gateway is opened per call from the same sealed key as the charges.
+  const invoiceGatewayFor = (tenantId: string) => invoiceGatewayOf({ loadProviderConfig: (id) => paymentConnection.loadProviderConfig(id), tenantId });
+  const fiscalSettings = new FiscalSettingsService({ database, gatewayOf: invoiceGatewayFor, certificateOf: (tenantId) => certificateService.openForProvider(tenantId) });
+  const serviceInvoices = new ServiceInvoicesService({ database, storage: getObjectStorage(), scheduler: () => reservationJobs.scheduler, gatewayOf: invoiceGatewayFor, now: params.now });
+  issueInvoiceRef.current = createIssueInvoiceHandler({ invoices: serviceInvoices });
+  syncInvoiceRef.current = createSyncInvoiceHandler({ invoices: serviceInvoices });
+  const paymentSettlement = new PaymentSettlementService({ scheduler: reservationJobs.scheduler, onApproved: (charge) => serviceInvoices.onChargeApproved(charge), reservationsService, notifyStaff: staffNotifier.notifyStaff, isSettledApproval: createSettledApprovalLookup(database),
     recordReversal: createPaymentReversalRecorder(database),
     // E-mail always; WhatsApp only inside the 24-hour window (decided when the queue sends it). Both dedupe on the provider's notice.
     notifyGuestOfRefund: async ({ row, eventId }) => {
@@ -673,7 +687,8 @@ export function createApplication(params: CreateApplicationParams): Application 
       }),
     }), staffRefunds: new StaffRefundsService({ database, charges: chargeModule.useCases }),
       deskPayments: new DeskPaymentsService({ database, storage: getObjectStorage(), signingSecret: environment.JWT_SECRET, charges: chargeModule.useCases, now: params.now }) }),
-    ...buildPaymentWebhookRoutes({ charges: chargeModule.useCases, paymentConnection }),
+    ...buildPaymentWebhookRoutes({ charges: chargeModule.useCases, paymentConnection, onInvoiceNotice: (notice) => serviceInvoices.syncByProviderId(notice) }),
+    ...buildServiceInvoiceRoutes({ database, fiscalSettings, invoices: serviceInvoices, signingSecret: environment.JWT_SECRET, now: params.now }),
     ...buildPaymentWebhookEventsRoutes({ events: paymentWebhookEvents }),
     ...buildPaymentSummaryRoutes({ summary: new PaymentSummaryService(database) }),
     ...buildCompanySwitchesRoutes({ tenantsService }),
@@ -694,7 +709,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildQuotesRoutes({ quotes, tenantsService }),
     ...buildAttributionRoutes({ attributions, tenantsService }),
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
-    ...buildGuestsRoutes({ guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ...buildGuestsRoutes({ guestInvoiceRoutes: (guestOf) => buildGuestInvoiceRoutes({ database, signingSecret: environment.JWT_SECRET, guestOf, now: params.now }), guestPush, vapidPublicKey: environment.VAPID_PUBLIC_KEY, placeHold, reservationCharges, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, database, isProduction: resolveAppEnvironment(environment) === 'production' }));

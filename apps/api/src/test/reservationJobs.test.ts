@@ -10,7 +10,7 @@ import { createReservadaCatalogModule } from '@/modules/catalog/catalogModule';
 import { PackagesService } from '@/modules/catalog/packages.service';
 import { buildJobExhaustedNotice } from '@/modules/notification/staffNotificationEvents';
 import type { NotifyStaffParams } from '@/modules/notification/staffNotifier';
-import { RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
+import { CLOSING_SURVIVOR_JOB_KINDS, RESERVATION_JOB_KIND } from '@/modules/shared/jobs/reservationJob.constant';
 import { createReservationJobQueue } from '@/modules/shared/jobs/reservationJobQueue';
 
 import { createTestContext, HOOK_TIMEOUT_MILLISECONDS, type TestContext } from './testApplication';
@@ -19,8 +19,8 @@ setDefaultTimeout(30_000);
 
 const HOUR_MILLISECONDS = 3_600_000;
 const KINDS = Object.values(RESERVATION_JOB_KIND);
-// A closed reservation keeps only `cancel_charge`: it is born with the closing and takes the charge off the provider.
-const STATUSES_AFTER_CLOSING = KINDS.map((kind) => (kind === RESERVATION_JOB_KIND.CANCEL_CHARGE ? 'pending' : 'cancelled')).sort();
+// A closed reservation keeps `cancel_charge` (born with the closing, takes the charge off the provider) and the NFS-e jobs (money already received still gets its note).
+const STATUSES_AFTER_CLOSING = KINDS.map((kind) => (CLOSING_SURVIVOR_JOB_KINDS.includes(kind) ? 'pending' : 'cancelled')).sort();
 
 let context: TestContext;
 let ownerToken = '';

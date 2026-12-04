@@ -11,6 +11,7 @@ Para o pagamento baixar a reserva sozinho, a conta do Asaas da empresa precisa a
    - **Token de autenticação**: o mesmo token do passo 1 (o Asaas o envia no cabeçalho `asaas-access-token`).
    - **Versão da API**: v3. **Fila de sincronização**: ligada (o Asaas guarda e reenvia o que falhar).
    - **Eventos de cobrança**: marque `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`, `PAYMENT_REFUNDED`, `PAYMENT_CHARGEBACK_REQUESTED`, `PAYMENT_CHARGEBACK_DISPUTE`, `PAYMENT_DELETED`, `PAYMENT_CREDIT_CARD_CAPTURE_REFUSED`, `PAYMENT_REPROVED_BY_RISK_ANALYSIS` (os demais são aceitos e ignorados).
+   - **Eventos de nota fiscal** (NFS-e, M6): marque também `INVOICE_CREATED`, `INVOICE_SYNCHRONIZED`, `INVOICE_AUTHORIZED`, `INVOICE_CANCELED`, `INVOICE_CANCELLATION_DENIED` e `INVOICE_ERROR` no mesmo webhook. O aviso só faz o sistema consultar a nota no Asaas de novo (o conteúdo do aviso nunca é usado); sem eles a nota se atualiza pela consulta periódica.
 4. Teste: pague uma cobrança do sandbox; a reserva passa a **confirmada** em poucos segundos e a equipe recebe o aviso "Pagamento recebido".
 
 Sem token guardado a rota **não existe** para a empresa (404): o aviso nunca é aceito sem autenticação. Trocar o token no painel exige trocar também no Asaas.

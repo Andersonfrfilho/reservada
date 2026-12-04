@@ -55,6 +55,8 @@ import { PAYMENT_PROVIDER } from '@/modules/payments/paymentConnection.constant'
 import { createCancelChargeHandler } from '@/modules/payments/cancelChargeJob.handler';
 import { createCreateChargeHandler, createSecurityDepositChargeHandler } from '@/modules/payments/createChargeJob.handler';
 import { buildSecurityDepositStaffRoutes } from '@/modules/securityDeposit/securityDeposit.routes';
+import { buildStayRecordsRoutes } from '@/modules/reservations/stayRecords.routes';
+import { StayRecordsService } from '@/modules/reservations/stayRecords.service';
 import { DisputeEvidenceService } from '@/modules/securityDeposit/disputeEvidence.service';
 import { SecurityDepositService } from '@/modules/securityDeposit/securityDeposit.service';
 import { PaymentSettlementService } from '@/modules/payments/paymentSettlement.service';
@@ -554,8 +556,10 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildDashboardRoutes({ dashboardService: new DashboardService(database, { packages: packagesService, reservations: reservationsService, conversations: conversationsService }), tenantsService, now: params.now }),
     ...buildReservationTimelineRoutes({ timeline: new ReservationTimelineService(database, packagesService, holidayCalendars) }),
     ...buildReservationChargeStaffRoutes({ charges: reservationCharges }),
+    ...buildStayRecordsRoutes({ stayRecords: new StayRecordsService(database, params.now) }),
     ...buildSecurityDepositStaffRoutes({ securityDeposit, disputeEvidence: new DisputeEvidenceService({
-      database, storage: getObjectStorage(), tenantsService, findTaxId: (tenantId) => companyService.findTaxId(tenantId), charges: chargeModule.useCases, signingSecret: environment.JWT_SECRET, now: params.now,
+      database, storage: getObjectStorage(), tenantsService, findTaxId: (tenantId) => companyService.findTaxId(tenantId), charges: chargeModule.useCases,
+      staffNamesOf: async (tenantId) => new Map((await staffUsersService.list(tenantId)).map((member) => [member.id, member.name])), signingSecret: environment.JWT_SECRET, now: params.now,
     }) }),
     ...buildReservationsRoutes({ placeHold,
       reservationsService, conversationsService, tenantsService, botTexts,

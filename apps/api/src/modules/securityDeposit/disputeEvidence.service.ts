@@ -18,6 +18,7 @@ import { renderDisputeEvidenceDocument } from './disputeEvidenceDocument';
 export const DISPUTE_EVIDENCE_PATH = '/v1/dispute-evidence';
 const LINK_LIFETIME_MS = 5 * 60_000;
 const SIGNING_CONTEXT = 'dispute-evidence-url';
+const STAY_ACTIONS: ReadonlySet<string> = new Set([AUDIT_ACTION.RESERVATION_CHECKED_IN, AUDIT_ACTION.RESERVATION_CHECKED_OUT]);
 const METHOD_LABEL: Readonly<Record<string, string>> = { pix: 'Pix', payment_link: 'Cartão (link de pagamento)', boleto: 'Boleto', debit: 'Débito no balcão', cash: 'Dinheiro no balcão', transfer: 'Transferência' };
 
 type Dependencies = {
@@ -26,6 +27,8 @@ type Dependencies = {
   readonly tenantsService: Pick<TenantsService, 'findById'>;
   readonly findTaxId: (tenantId: string) => Promise<string | undefined>;
   readonly charges: Pick<ChargeModule['useCases'], 'listByReference'>;
+  // Staff id → name, to say who recorded the arrival and departure.
+  readonly staffNamesOf: (tenantId: string) => Promise<ReadonlyMap<string, string>>;
   readonly signingSecret: string;
   readonly now?: (() => Date) | undefined;
 };
@@ -65,11 +68,12 @@ export class DisputeEvidenceService {
 
   async collect(params: { readonly tenantId: string; readonly reservationId: string }): Promise<DisputeEvidence> {
     const row = await this.rowOf(params);
-    const [tenant, taxId, charges, account, acceptance, history] = await Promise.all([
+    const [tenant, taxId, charges, account, acceptance, history, staffNames] = await Promise.all([
       this.dependencies.tenantsService.findById(params.tenantId), this.dependencies.findTaxId(params.tenantId),
       this.dependencies.charges.listByReference({ tenantKey: params.tenantId, reference: buildChargeReference(row.id) }), this.accountOf(row), this.acceptanceOf(params),
-      this.dependencies.database.select({ at: auditEvents.createdAt, action: auditEvents.action, metadata: auditEvents.metadata }).from(auditEvents)
+      this.dependencies.database.select({ at: auditEvents.createdAt, action: auditEvents.action, actorId: auditEvents.actorId, metadata: auditEvents.metadata }).from(auditEvents)
         .where(and(eq(auditEvents.tenantId, params.tenantId), eq(auditEvents.targetKind, 'reservation'), eq(auditEvents.targetId, row.id))).orderBy(asc(auditEvents.createdAt)),
+      this.dependencies.staffNamesOf(params.tenantId),
     ]);
     return {
       company: { name: tenant.name, taxId: taxId ?? null }, generatedAt: this.now(), timeZone: tenant.timezone,
@@ -89,6 +93,10 @@ export class DisputeEvidenceService {
         createdAt: charge.createdAt, updatedAt: charge.updatedAt,
       })),
       history: history.map((entry) => ({ at: entry.at, action: entry.action, origin: typeof entry.metadata['origin'] === 'string' ? entry.metadata['origin'] : null })),
+      stayRecords: history.filter((entry) => STAY_ACTIONS.has(entry.action)).map((entry) => ({
+        kind: entry.action === AUDIT_ACTION.RESERVATION_CHECKED_IN ? 'check_in' as const : 'check_out' as const, at: entry.at, recordedBy: (entry.actorId ? staffNames.get(entry.actorId) : undefined) ?? 'Equipe',
+        isDocumentChecked: entry.metadata['isDocumentChecked'] === true, note: typeof entry.metadata['note'] === 'string' ? entry.metadata['note'] : '',
+      })),
     };
   }
 

@@ -15,6 +15,7 @@ const ACTION_LABEL: Readonly<Record<string, string>> = {
   'reservation.security_deposit_accepted': 'Termo de caução e política de cancelamento aceitos', 'reservation.payment_reversed': 'Pagamento estornado ou contestado',
   'reservation.refund_step': 'Estorno (etapa)', 'reservation.desk_payment': 'Pagamento recebido no balcão', 'reservation.rescheduled_by_guest': 'Data trocada pelo hóspede',
   'reservation.companions_changed': 'Acompanhantes informados', 'reservation.charge_cancelled': 'Cobrança cancelada',
+  'reservation.checked_in': 'Entrada do hóspede registrada', 'reservation.checked_out': 'Saída do hóspede registrada', 'reservation.dispute_evidence_opened': 'Dossiê de contestação aberto',
 };
 const STYLE = `
   @page { size: A4; margin: 16mm; }
@@ -85,6 +86,12 @@ function historySection(evidence: DisputeEvidence): string {
   return `<h2>5. Histórico da reserva</h2>${recent.length === 0 ? '<p>Sem registros.</p>' : `<table class="list"><tr><th>Quando</th><th>O quê</th><th>Origem</th></tr>${body}</table>`}`;
 }
 
+function staySection(evidence: DisputeEvidence): string {
+  if (evidence.stayRecords.length === 0) return '<h2>6. Uso da hospedagem</h2><p class="alert">Sem registro de entrada e saída nesta reserva.</p>';
+  const body = evidence.stayRecords.map((record) => `<tr><td>${record.kind === 'check_in' ? 'Entrada' : 'Saída'}</td><td>${escapeHtml(at({ date: record.at, timeZone: evidence.timeZone }))}</td><td>${escapeHtml(record.recordedBy)}</td><td>${record.kind === 'check_in' ? (record.isDocumentChecked ? 'Documento oficial com foto conferido' : 'Documento não conferido') : ''}${record.note ? ` · ${escapeHtml(record.note)}` : ''}</td></tr>`).join('');
+  return `<h2>6. Uso da hospedagem</h2><table class="list"><tr><th>Registro</th><th>Quando</th><th>Por</th><th>Detalhe</th></tr>${body}</table>`;
+}
+
 // Printable A4 dossier the owner saves as PDF and sends with the dispute answer: reservation, who booked, the term accepted before paying (exact text and proof),
 // the payments with the provider's ids and the reservation history. Everything escaped; no script.
 export function renderDisputeEvidenceDocument(evidence: DisputeEvidence): string {
@@ -93,6 +100,6 @@ export function renderDisputeEvidenceDocument(evidence: DisputeEvidence): string
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>${STYLE}</style></head><body>
 <h1>${escapeHtml(title)}</h1><p class="muted">${escapeHtml(company)} · gerado em ${escapeHtml(at({ date: evidence.generatedAt, timeZone: evidence.timeZone }))}</p>
 ${reservationSection(evidence)}${guestSection(evidence)}${acceptanceSection(evidence)}${chargesSection(evidence)}${historySection(evidence)}
-<h2>6. Uso da hospedagem</h2><p>Anexar à defesa o registro de entrada e saída do hóspede e as conversas com ele, quando houver.</p>
+${staySection(evidence)}
 </body></html>`;
 }

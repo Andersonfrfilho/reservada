@@ -292,3 +292,30 @@ describe('the card dispute dossier: what the bank asks, in one printable documen
     expect((await context.request({ method: 'POST', path: `/v1/reservations/${reservationId}/dispute-evidence/link` })).status).toBe(401);
   });
 });
+
+describe('arrival and departure: the proof that the stay was used', () => {
+  test('only a confirmed stay, from the arrival day, with the photo ID checked, once each, departure after arrival; the dossier shows them', async () => {
+    const packageId = await newPackage();
+    const term = await publicTerm();
+    const reservationId = await idOfCode(dataOf<{ code: string }>((await siteHold({ packageId, days: 2, termVersion: term?.version ?? '' })).body).code);
+    const path = `/v1/reservations/${reservationId}/stay-records`;
+    const record = (body: Record<string, unknown>) => context.request({ method: 'POST', path, token: ownerToken, body });
+    expect((await record({ kind: 'check_in', isDocumentChecked: true })).status).toBe(400);
+    await database.update(reservations).set({ status: 'confirmed', holdExpiresAt: null }).where(eq(reservations.id, reservationId));
+    expect((await record({ kind: 'check_in', isDocumentChecked: true })).status).toBe(400);
+    expect((await record({ kind: 'check_out' })).status).toBe(400);
+    await database.update(reservations).set({ checkIn: today(), checkOut: shiftDays(today(), 2) }).where(eq(reservations.id, reservationId));
+    expect((await record({ kind: 'check_in', isDocumentChecked: false })).status).toBe(400);
+    expect((await record({ kind: 'check_in', isDocumentChecked: true, note: 'Chegou com 2 pessoas.' })).status).toBe(201);
+    expect((await record({ kind: 'check_in', isDocumentChecked: true })).status).toBe(409);
+    expect((await record({ kind: 'check_out' })).status).toBe(201);
+    const listed = dataOf<{ kind: string; isDocumentChecked: boolean; note: string }[]>((await context.request({ method: 'GET', path, token: ownerToken })).body);
+    expect(listed.map((entry) => entry.kind)).toEqual(['check_in', 'check_out']);
+    expect(listed[0]).toMatchObject({ isDocumentChecked: true, note: 'Chegou com 2 pessoas.' });
+    const evidence = await context.application.router.handle(new Request(`http://localhost${dataOf<{ url: string }>((await context.request({ method: 'POST', path: `/v1/reservations/${reservationId}/dispute-evidence/link`, token: ownerToken })).body).url}`), '127.0.0.1');
+    const html = await evidence?.text() ?? '';
+    expect(html).toContain('Documento oficial com foto conferido');
+    expect(html).toContain('Chegou com 2 pessoas.');
+    expect(html).not.toContain('Sem registro de entrada e saída');
+  });
+});

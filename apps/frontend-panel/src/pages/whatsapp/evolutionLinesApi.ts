@@ -21,3 +21,12 @@ export const evolutionLinesApi = {
   qrCode: (lineId: string): Promise<EvolutionQr> => request<EvolutionQr>(`${PATH}/${lineId}/qr-code`),
   disconnect: (lineId: string): Promise<EvolutionLine> => request<EvolutionLine>(`${PATH}/${lineId}/disconnect`, { method: 'POST' }),
 };
+
+export const evolutionLineProfileApi = {
+  rename: (lineId: string, name: string): Promise<EvolutionLine> => request<EvolutionLine>(`${PATH}/${lineId}/profile-name`, { method: 'PUT', body: { name } }),
+  photo: (lineId: string, file: File): Promise<EvolutionLine> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return request<EvolutionLine>(`${PATH}/${lineId}/profile-photo`, { method: 'PUT', formData });
+  },
+};

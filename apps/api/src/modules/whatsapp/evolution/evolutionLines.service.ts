@@ -11,7 +11,7 @@ import { NotFoundError } from '@/shared/errors/AppError';
 import { describeError } from '@/shared/errors/describeError';
 import { createLogger } from '@/shared/logging/logger';
 
-import { EvolutionNotConfiguredError, EvolutionUnavailableError } from './evolutionLine.errors';
+import { EvolutionLineNotConnectedError, EvolutionNotConfiguredError, EvolutionUnavailableError } from './evolutionLine.errors';
 import type { EvolutionGateway, EvolutionInstance, EvolutionLineState } from './evolutionGateway';
 
 export type EvolutionLineView = {
@@ -108,6 +108,20 @@ export class EvolutionLinesService {
     const [updated] = await this.dependencies.database.update(evolutionLines).set({ connectedAt: null, numberLastDigits: null, updatedAt: new Date() }).where(eq(evolutionLines.id, row.id)).returning();
     await recordAudit({ executor: this.dependencies.database, tenantId: actor.tenantId, actorId: actor.actorId, ip: actor.ip, action: AUDIT_ACTION.EVOLUTION_LINE_DISCONNECTED, targetKind: 'evolution_line', targetId: row.id, metadata: { origin: 'panel' } });
     return this.viewOf(updated ?? row, 'close');
+  }
+
+  // The line's WhatsApp name and photo, straight on the phone's account (no review), only while it is connected.
+  async updateProfile(params: { readonly actor: Actor; readonly lineId: string; readonly name?: string | undefined; readonly photo?: { readonly bytes: Uint8Array } | undefined }): Promise<EvolutionLineView> {
+    const gateway = this.gatewayOrFail();
+    const { actor } = params;
+    const row = await this.rowOf({ tenantId: actor.tenantId, lineId: params.lineId });
+    const instance = await this.instanceOf(row);
+    const { state } = await guarded(() => this.refreshState(row));
+    if (state !== 'open') throw new EvolutionLineNotConnectedError();
+    if (params.name) await guarded(() => gateway.updateProfileName({ instance, name: params.name ?? '' }));
+    if (params.photo) await guarded(() => gateway.updateProfilePicture({ instance, base64: Buffer.from(params.photo?.bytes ?? []).toString('base64') }));
+    await recordAudit({ executor: this.dependencies.database, tenantId: actor.tenantId, actorId: actor.actorId, ip: actor.ip, action: AUDIT_ACTION.EVOLUTION_LINE_PROFILE_CHANGED, targetKind: 'evolution_line', targetId: row.id, metadata: { fields: [params.name ? 'name' : undefined, params.photo ? 'photo' : undefined].filter(Boolean) } });
+    return this.viewOf(row, state);
   }
 
   // Asks the server how the line is; the first time it shows connected, keeps the number's last digits and when it connected.

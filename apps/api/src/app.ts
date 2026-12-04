@@ -98,6 +98,8 @@ import { createIssueInvoiceHandler, createSyncInvoiceHandler } from '@/modules/i
 import { ServiceInvoicesService } from '@/modules/invoices/serviceInvoices.service';
 import { buildGuestInvoiceRoutes, buildServiceInvoiceRoutes } from '@/modules/invoices/serviceInvoices.routes';
 import { buildEvolutionLinesRoutes } from '@/modules/whatsapp/evolution/evolutionLines.routes';
+import { createMetaProfileGateway } from '@/modules/whatsapp/profile/metaProfileGateway';
+import { buildWhatsAppProfileRoutes } from '@/modules/whatsapp/profile/whatsappProfile.routes';
 import { buildGuestChatRoutes, buildSiteChatRoutes } from '@/modules/siteChat/siteChat.routes';
 import { SiteChatService } from '@/modules/siteChat/siteChat.service';
 import { isSiteChatEnabled } from '@/modules/tenants/companySwitches';
@@ -276,6 +278,8 @@ export type CreateApplicationParams = {
   readonly channelProviderFetch?: FetchLike;
   // Tests answer for the Evolution server; without it the real server from the environment is used.
   readonly evolutionFetch?: typeof fetch;
+  // Tests answer the Graph API for the WhatsApp profile; without it the real Graph (or `graphBaseUrl`) is used.
+  readonly metaProfileFetch?: typeof fetch;
 };
 
 export type Application = {
@@ -648,6 +652,11 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildWhatsAppDocumentsRoutes({ database, whatsapp }),
     ...buildWhatsAppConnectionRoutes({ environment, database, whatsapp }),
     ...buildEvolutionLinesRoutes({ evolutionLines }),
+    ...buildWhatsAppProfileRoutes({
+      database, gateway: !whatsapp.isSimulator && environment.META_ACCESS_TOKEN && environment.META_PHONE_NUMBER_ID
+        ? createMetaProfileGateway({ accessToken: environment.META_ACCESS_TOKEN, phoneNumberId: environment.META_PHONE_NUMBER_ID, appId: environment.META_APP_ID, apiVersion: environment.META_API_VERSION, graphBaseUrl: params.graphBaseUrl, fetch: params.metaProfileFetch })
+        : undefined,
+    }),
     ...buildSiteChatRoutes({
       siteChat, defaultTenantId: async () => (await tenantsService.findBySlug(environment.DEFAULT_TENANT_SLUG)).id,
       isEnabled: async (tenantId) => isSiteChatEnabled(await tenantsService.getSiteSettings(tenantId)),

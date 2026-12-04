@@ -11,7 +11,7 @@ setDefaultTimeout(30_000);
 
 const GLOBAL_KEY = 'global-key-for-tests-0001';
 const INSTANCE_TOKEN = 'instance-token-for-tests';
-const server = { state: 'close' as 'close' | 'open', calls: [] as { readonly path: string; readonly apiKey: string }[] };
+const server = { state: 'close' as 'close' | 'open', calls: [] as { readonly path: string; readonly apiKey: string }[], profile: [] as Record<string, unknown>[] };
 let context: TestContext;
 let ownerToken = '';
 
@@ -25,6 +25,7 @@ const evolutionFetch = (async (input: string | URL | Request, init?: RequestInit
   if (url.pathname.startsWith('/instance/connect/')) return Response.json({ base64: 'data:image/png;base64,QR', pairingCode: 'ABCD1234' });
   if (url.pathname === '/instance/fetchInstances') return Response.json([{ ownerJid: '5534999990000@s.whatsapp.net' }]);
   if (url.pathname.startsWith('/instance/logout/')) { server.state = 'close'; return Response.json({ status: 'SUCCESS' }); }
+  if (url.pathname.startsWith('/chat/updateProfileName/') || url.pathname.startsWith('/chat/updateProfilePicture/')) { server.profile.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>); return Response.json({ update: 'success' }); }
   return new Response(null, { status: 404 });
 }) as typeof fetch;
 
@@ -60,8 +61,14 @@ describe('post-sale WhatsApp line connected by QR code in the panel', () => {
     expect(listed.lines[0]).toMatchObject({ state: 'open', numberLastDigits: '0000' });
     expect(dataOf<{ state: string }>((await context.request({ method: 'GET', path: `${path}/${line.id}/qr-code`, token: ownerToken })).body).state).toBe('open');
 
+    expect((await context.request({ method: 'PUT', path: `${path}/${line.id}/profile-name`, token: ownerToken, body: { name: 'Pós-venda Fictícia' } })).status).toBe(200);
+    const form = new FormData();
+    form.append('file', new Blob([Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0])], { type: 'image/jpeg' }), 'foto.jpg');
+    expect((await context.application.router.handle(new Request(`http://localhost${path}/${line.id}/profile-photo`, { method: 'PUT', headers: { authorization: `Bearer ${ownerToken}` }, body: form }), '127.0.0.1'))?.status).toBe(200);
+    expect(server.profile).toEqual([{ name: 'Pós-venda Fictícia' }, { picture: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0]).toString('base64') }]);
     const disconnected = await context.request({ method: 'POST', path: `${path}/${line.id}/disconnect`, token: ownerToken });
     expect(dataOf<{ state: string; numberLastDigits: string | null }>(disconnected.body)).toMatchObject({ state: 'close', numberLastDigits: null });
     expect((await context.request({ method: 'GET', path: `${path}/not-a-line/qr-code`, token: ownerToken })).status).toBe(404);
+    expect((await context.request({ method: 'PUT', path: `${path}/${line.id}/profile-name`, token: ownerToken, body: { name: 'Outro nome' } })).status).toBe(409);
   });
 });

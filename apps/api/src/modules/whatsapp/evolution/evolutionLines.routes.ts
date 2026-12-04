@@ -6,6 +6,8 @@ import { createRateLimiter } from '@/infra/http/rateLimiter';
 import { actorOf } from '@/modules/staff/staff.routes';
 import { PERMISSION } from '@/modules/staff/shared/permissions.constant';
 
+import { readProfilePhoto } from '../profile/profileImage';
+
 import type { EvolutionLinesService } from './evolutionLines.service';
 
 const TAG = 'WhatsApp';
@@ -15,6 +17,7 @@ const NO_STORE_HEADERS = { 'cache-control': 'no-store' } as const;
 const createLimiter = createRateLimiter({ limit: 5, windowMs: 60_000 });
 const qrLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 
+const profileNameSchema = z.object({ name: z.string().trim().min(2, 'Escreva o nome').max(25, 'O nome do WhatsApp tem no máximo 25 caracteres') });
 const createBodySchema = z.object({ label: z.string().trim().min(2, 'Dê um nome à linha (ex.: Pós-venda)').max(60) });
 
 export function buildEvolutionLinesRoutes({ evolutionLines }: { readonly evolutionLines: EvolutionLinesService }): RouteDefinition[] {
@@ -43,6 +46,23 @@ export function buildEvolutionLinesRoutes({ evolutionLines }: { readonly evoluti
         qrLimiter.consume(actor.actorId);
         const data = await evolutionLines.qrCode({ tenantId: actor.tenantId, lineId: context.params['lineId'] ?? '' });
         return { response: Response.json({ data }, { headers: NO_STORE_HEADERS }) };
+      },
+    }),
+    defineRoute({
+      method: 'PUT', path: `${PATH}/:lineId/profile-name`, auth: ROUTE_AUTH.STAFF, permission, tag: TAG, summary: 'Trocar o nome do WhatsApp da linha', bodySchema: profileNameSchema,
+      handler: async (context) => {
+        const actor = actorOf(context);
+        createLimiter.consume(actor.actorId);
+        return { data: await evolutionLines.updateProfile({ actor, lineId: context.params['lineId'] ?? '', name: context.body.name }) };
+      },
+    }),
+    defineRoute({
+      method: 'PUT', path: `${PATH}/:lineId/profile-photo`, auth: ROUTE_AUTH.STAFF, permission, tag: TAG, multipart: true, summary: 'Trocar a foto do WhatsApp da linha (JPG ou PNG, até 5 MB, campo "file")',
+      handler: async (context) => {
+        const actor = actorOf(context);
+        createLimiter.consume(actor.actorId);
+        const photo = await readProfilePhoto(context.formData?.get('file'));
+        return { data: await evolutionLines.updateProfile({ actor, lineId: context.params['lineId'] ?? '', photo }) };
       },
     }),
     defineRoute({

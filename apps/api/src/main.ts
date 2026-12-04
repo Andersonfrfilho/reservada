@@ -102,7 +102,7 @@ async function loadSitePost(reference: string): Promise<PublicPost | undefined> 
 const serveFrontendContext = createFrontendContextHandler({ loadSiteBootstrap, loadThemeStyles, loadLegalDocument, loadSitePost, loadTenantFavicon: () => faviconCache.get() });
 const isServingFrontends = environment.SERVE_FRONTENDS === 'true';
 const isEnvironmentMarked = isMarkedEnvironment(resolveAppEnvironment(environment));
-const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, publicBaseUrl: environment.PUBLIC_BASE_URL, loadLegalDocument, loadThemeStyles, loadSiteBootstrap, loadSitePost, siteBasePath: environment.SITE_BASE_PATH, loadTenantFavicon: () => faviconCache.get(), isEnvironmentMarked });
+const serveStatic = createStaticHandler({ repositoryRoot: REPOSITORY_ROOT, publicBaseUrl: environment.PUBLIC_BASE_URL, panelOrigin: environment.PANEL_ORIGIN, loadLegalDocument, loadThemeStyles, loadSiteBootstrap, loadSitePost, siteBasePath: environment.SITE_BASE_PATH, loadTenantFavicon: () => faviconCache.get(), isEnvironmentMarked });
 
 async function handleHttp(request: Request, ip: string): Promise<Response> {
   const contextResponse = await serveFrontendContext(request);

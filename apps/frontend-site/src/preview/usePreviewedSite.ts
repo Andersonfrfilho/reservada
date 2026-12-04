@@ -3,13 +3,14 @@ import { createPreviewGuest } from '@adatechnology/site-preview-ui/guest';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { SiteData } from '../api/types';
+import { fetchSiteConfig } from '../lib/tenant';
 import { isPreviewMode } from './previewMode';
 import { parsePreviewOverrides, type PreviewOverrides } from './previewMessage';
 import './preview.css';
 
 const FIELD_OF_KEY: Record<string, string> = { cityLabel: 'place', regionLabel: 'place' };
 
-// Outside the panel's iframe (?preview=1 and framed, same origin) this does nothing: no listener, no override, nothing persisted.
+// Outside the panel's iframe (?preview=1 and framed by the site's own origin or the panel's) this does nothing: no listener, no override, nothing persisted.
 // Scrolling to and highlighting the section being edited, and keeping the scroll across reloads, is the guest's job (data-preview-field on each section).
 export function usePreviewedSite(site: SiteData | undefined, reload: () => void): SiteData | undefined {
   const [overrides, setOverrides] = useState<PreviewOverrides | undefined>(undefined);
@@ -22,8 +23,24 @@ export function usePreviewedSite(site: SiteData | undefined, reload: () => void)
 
   useEffect(() => {
     if (!isActive) return undefined;
+    let isMounted = true;
+    let stopGuest: (() => void) | undefined;
+    // The panel lives on its own host (site-config.panelOrigin); only it and the site's own origin may drive the preview.
+    void fetchSiteConfig().catch(() => undefined).then((config) => {
+      if (!isMounted) return;
+      const hostOrigins = [window.location.origin, ...(config?.panelOrigin ? [config.panelOrigin] : [])];
+      stopGuest = startGuest(hostOrigins);
+    });
+    return () => {
+      isMounted = false;
+      stopGuest?.();
+    };
+  }, [isActive]);
+
+  function startGuest(hostOrigins: readonly string[]): () => void {
     let previous: Record<string, string> = {};
     const guest = createPreviewGuest({
+      hostOrigins,
       onState: (payload) => {
         const parsed = parsePreviewOverrides(payload);
         if (parsed === undefined) return;
@@ -41,7 +58,7 @@ export function usePreviewedSite(site: SiteData | undefined, reload: () => void)
     });
     guest.start();
     return () => guest.stop();
-  }, [isActive]);
+  }
 
   return useMemo(() => {
     if (!isActive || site === undefined || overrides === undefined) return site;

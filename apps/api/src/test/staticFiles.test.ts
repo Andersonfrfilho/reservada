@@ -217,3 +217,39 @@ describe('indexação por buscadores', () => {
     }
   });
 });
+
+describe('site preview framed by the panel on its own host', () => {
+  const PANEL = 'https://painel.example.test';
+  const SITE = 'https://example.test';
+
+  function directive(response: Response, name: string): string {
+    return (response.headers.get('content-security-policy') ?? '').split('; ').find((entry) => entry.startsWith(`${name} `)) ?? '';
+  }
+
+  test('the site lets only itself and the panel frame it', async () => {
+    const handler = createStaticHandler({ repositoryRoot, panelOrigin: `${PANEL}/painel/` });
+    const response = await handler(new Request('http://localhost/?preview=1'));
+    if (!response) throw new Error('no static response');
+    expect(directive(response, 'frame-ancestors')).toBe(`frame-ancestors 'self' ${PANEL}`);
+  });
+
+  test('without a panel origin the site keeps frame-ancestors self', async () => {
+    const response = await fetchResponse({ path: '/' });
+    expect(directive(response, 'frame-ancestors')).toBe("frame-ancestors 'self'");
+  });
+
+  test('the panel may frame the site, and nothing else; it still cannot be framed', async () => {
+    const handler = createStaticHandler({ repositoryRoot, loadPanelFrameOrigins: async () => [`${SITE}/`] });
+    const response = await handler(new Request('http://localhost/painel/site'));
+    if (!response) throw new Error('no static response');
+    expect(directive(response, 'frame-src')).toBe(`frame-src 'self' ${SITE}`);
+    expect(directive(response, 'frame-ancestors')).toBe("frame-ancestors 'none'");
+  });
+
+  test('a panel that does not know the site yet keeps its default policy', async () => {
+    const handler = createStaticHandler({ repositoryRoot, loadPanelFrameOrigins: async () => [] });
+    const response = await handler(new Request('http://localhost/painel/'));
+    if (!response) throw new Error('no static response');
+    expect(directive(response, 'frame-src')).toBe('');
+  });
+});

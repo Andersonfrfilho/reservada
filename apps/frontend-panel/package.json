@@ -27,7 +27,7 @@
     "@adatechnology/recipe-contracts": "0.1.0",
     "@adatechnology/recipes-ui": "0.1.0",
     "@adatechnology/resource-timeline-ui": "0.1.1",
-    "@adatechnology/site-preview-ui": "0.1.0",
+    "@adatechnology/site-preview-ui": "0.2.0",
     "@adatechnology/user-ui": "0.8.0",
     "@sentry/react": "11.21.0",
     "@tanstack/react-query": "5.108.4",

@@ -248,6 +248,8 @@ export type TenantsRoutesDependencies = {
   readonly siteBasePath: string;
   readonly publicBaseUrl: string;
   readonly sentryBrowserDsn?: string | undefined;
+  // Origin of the panel (PANEL_ORIGIN): the site lets only it drive the live preview inside its frame.
+  readonly panelOrigin?: string | undefined;
   readonly translations?: TranslationSource | undefined;
 };
 
@@ -258,8 +260,8 @@ export function toPublicEnvironment(appEnvironment: AppEnvironment): PublicEnvir
 }
 
 // Single source of GET /v1/public/site-config; the static handler writes the same object into the site's first byte.
-export function buildSiteConfigPayload(params: { readonly defaultTenantSlug: string; readonly appEnvironment: AppEnvironment; readonly siteBasePath: string; readonly publicBaseUrl: string; readonly sentryBrowserDsn?: string | undefined }) {
-  return { tenantSlug: params.defaultTenantSlug, environment: toPublicEnvironment(params.appEnvironment), basePath: params.siteBasePath, publicBaseUrl: params.publicBaseUrl.replace(/\/$/, ''), sentryDsn: params.sentryBrowserDsn ?? null };
+export function buildSiteConfigPayload(params: { readonly defaultTenantSlug: string; readonly appEnvironment: AppEnvironment; readonly siteBasePath: string; readonly publicBaseUrl: string; readonly sentryBrowserDsn?: string | undefined; readonly panelOrigin?: string | undefined }) {
+  return { tenantSlug: params.defaultTenantSlug, environment: toPublicEnvironment(params.appEnvironment), basePath: params.siteBasePath, publicBaseUrl: params.publicBaseUrl.replace(/\/$/, ''), sentryDsn: params.sentryBrowserDsn ?? null, panelOrigin: params.panelOrigin === undefined ? null : new URL(params.panelOrigin).origin };
 }
 
 // Single source of GET /v1/public/:slug/site; the static handler writes the same object into the site's first byte.
@@ -286,13 +288,13 @@ export async function buildPublicSitePayload(params: { readonly tenant: Tenant; 
   } });
 }
 
-export function buildTenantsRoutes({ hasPublishedPosts, tenantsService, packagesService, sitePhotosService, defaultTenantSlug, appEnvironment, siteBasePath, publicBaseUrl, sentryBrowserDsn, translations }: TenantsRoutesDependencies): RouteDefinition[] {
+export function buildTenantsRoutes({ hasPublishedPosts, tenantsService, packagesService, sitePhotosService, defaultTenantSlug, appEnvironment, siteBasePath, publicBaseUrl, sentryBrowserDsn, panelOrigin, translations }: TenantsRoutesDependencies): RouteDefinition[] {
   const permission = PERMISSION.SETTINGS_MANAGE;
   const publicEnvironment = toPublicEnvironment(appEnvironment);
   return [
     defineRoute({
       method: 'GET', path: '/v1/public/site-config', auth: ROUTE_AUTH.PUBLIC, tag: 'Público', summary: 'Qual empresa este deploy atende e em que ambiente',
-      handler: async () => ({ response: new Response(JSON.stringify({ data: buildSiteConfigPayload({ defaultTenantSlug, appEnvironment, siteBasePath, publicBaseUrl, sentryBrowserDsn }) }), { headers: {
+      handler: async () => ({ response: new Response(JSON.stringify({ data: buildSiteConfigPayload({ defaultTenantSlug, appEnvironment, siteBasePath, publicBaseUrl, sentryBrowserDsn, panelOrigin }) }), { headers: {
         'content-type': 'application/json; charset=utf-8',
         'access-control-allow-origin': '*',
         'cache-control': `public, max-age=${PUBLIC_SITE_CACHE_SECONDS}`,

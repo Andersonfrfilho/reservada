@@ -13,6 +13,13 @@ const GOOGLE_TAG_SOURCES = 'https://www.googletagmanager.com https://*.google-an
 // Google Ads conversion pings and remarketing (site only).
 const GOOGLE_ADS_SOURCES = 'https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com/pagead/';
 
+// The live preview frames the site, which lives on its own host when the panel is a separate service.
+export function buildPanelContentSecurityPolicy(params: { readonly frameOrigins?: readonly string[] } = {}): string {
+  const frameOrigins = (params.frameOrigins ?? []).map((origin) => new URL(origin).origin);
+  if (frameOrigins.length === 0) return PANEL_CONTENT_SECURITY_POLICY;
+  return `${PANEL_CONTENT_SECURITY_POLICY}; frame-src 'self' ${frameOrigins.join(' ')}`;
+}
+
 export const PANEL_CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "img-src 'self' data: blob:",
@@ -25,6 +32,14 @@ export const PANEL_CONTENT_SECURITY_POLICY = [
   "base-uri 'self'",
   "form-action 'self'",
 ].join('; ');
+
+// The panel on its own host (painel.<zone>) frames the site for the live preview: only that origin is added, never a wildcard.
+// Browsers ignore X-Frame-Options when frame-ancestors is present, so the DENY in SECURITY_HEADERS stays for old ones.
+export function buildSiteContentSecurityPolicy(params: { readonly panelOrigin?: string | undefined } = {}): string {
+  const panelOrigin = params.panelOrigin === undefined ? undefined : new URL(params.panelOrigin).origin;
+  const frameAncestors = panelOrigin === undefined ? "frame-ancestors 'self'" : `frame-ancestors 'self' ${panelOrigin}`;
+  return SITE_CONTENT_SECURITY_POLICY.replace("frame-ancestors 'self'", frameAncestors);
+}
 
 export const SITE_CONTENT_SECURITY_POLICY = [
   "default-src 'self'",

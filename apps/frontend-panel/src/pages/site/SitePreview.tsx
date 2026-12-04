@@ -8,9 +8,10 @@ import { computePreviewScale, MAX_ZOOM, MIN_ZOOM, PREVIEW_DEVICES, stepPreviewZo
 import { Tooltip } from '@/ui/Tooltip';
 
 import { PreviewDivider } from './preview/PreviewDivider';
+import { joinSiteAddress, usePublicSiteAddress } from './usePublicSiteAddress';
 import type { PreviewSplit } from './preview/usePreviewSplit';
 
-const PREVIEW_SRC = '/?preview=1';
+const PREVIEW_PATH = '/?preview=1';
 const STORAGE_KEY = 'site-page';
 const FOCUSABLE = 'button:not(:disabled), a[href]';
 const DEVICES: readonly { readonly id: PreviewDevice; readonly label: string }[] = [
@@ -37,7 +38,9 @@ export function SitePreview({ payload, focus, refreshKey, split }: SitePreviewPr
   const percent = Math.round(scale * 100);
   const frameHeight = Math.max(stage.height / scale, 200);
   const pan = usePreviewPan({ stageRef, frameRef, scale });
-  useSitePreviewChannel({ frameRef, payload, focus, refreshKey, storageKey: STORAGE_KEY });
+  // The site and the panel live on different hosts: the frame points at the site and talks only to its origin.
+  const siteAddress = usePublicSiteAddress();
+  useSitePreviewChannel({ frameRef, payload, focus, refreshKey, storageKey: STORAGE_KEY, frameOrigin: siteAddress.origin });
 
   function stepZoom(direction: -1 | 1): void {
     setZoom(stepPreviewZoom(percent, direction));
@@ -121,12 +124,12 @@ export function SitePreview({ payload, focus, refreshKey, split }: SitePreviewPr
         </div>
         <div className="site-preview-stage" ref={stageRef}>
           <div className="site-preview-sizer" style={{ width: frameWidth * scale, height: frameHeight * scale }}>
-            <iframe ref={frameRef} className="site-preview-frame" title="Prévia do site" src={PREVIEW_SRC}
-              style={{ width: frameWidth, height: frameHeight, transform: `scale(${scale})` }} />
+            {siteAddress.isLoaded ? <iframe ref={frameRef} className="site-preview-frame" title="Prévia do site" src={joinSiteAddress(siteAddress, PREVIEW_PATH)}
+              style={{ width: frameWidth, height: frameHeight, transform: `scale(${scale})` }} /> : null}
             {pan.isHandOn ? <div className={pan.isPanning ? 'site-preview-pan is-panning' : 'site-preview-pan'} aria-hidden="true" {...pan.overlayHandlers} /> : null}
           </div>
         </div>
-        <a className="btn btn-secondary btn-small" href="/" target="_blank" rel="noopener noreferrer"><Icon name="arrow-right" />Abrir o site em nova aba</a>
+        <a className="btn btn-secondary btn-small" href={joinSiteAddress(siteAddress, '/')} target="_blank" rel="noopener noreferrer"><Icon name="arrow-right" />Abrir o site em nova aba</a>
       </aside>
     </>
   );

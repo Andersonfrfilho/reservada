@@ -353,7 +353,7 @@ export type SecurityDepositRequirement = { readonly amountCents: number; readonl
 export type SecurityDepositTerm = { readonly version: string; readonly text: string; readonly amountCents: number; readonly cancellationDeadlineDays: number };
 export type GuestSecurityDeposit = { readonly isRequired: boolean; readonly amountCents: number; readonly acceptedAt: string | null; readonly term: { readonly version: string; readonly text: string } | null };
 // `hold` comes back when the company holds the dates until the deposit is paid; otherwise the request waits for the team.
-export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' | 'awaiting_payment'; readonly hold?: ReservationHold | null; readonly payment?: GuestPayment | null };
+export type ReservationRequestResult = { readonly code: string; readonly status: 'pending' | 'awaiting_payment'; readonly hold?: ReservationHold | null; readonly payment?: GuestPayment | null; readonly statusToken?: string };
 
 export type PackageCategory = 'lodging' | 'event';
 

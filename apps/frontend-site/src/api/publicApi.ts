@@ -28,6 +28,8 @@ export const publicApi = {
   fetchShowcase: (): Promise<ShowcaseData> => basePath().then((base) => request<ShowcaseData>(`${base}/showcase`)),
   submitReservationRequest: (body: ReservationRequestBody): Promise<ReservationRequestResult> =>
     basePath().then((base) => request<ReservationRequestResult>(`${base}/reservation-requests`, { method: 'POST', body })),
+  fetchReservationRequestStatus: (params: { readonly code: string; readonly token: string }): Promise<{ readonly status: string; readonly paymentState: string }> =>
+    basePath().then((base) => request<{ status: string; paymentState: string }>(`${base}/reservation-requests/${encodeURIComponent(params.code)}/status?token=${encodeURIComponent(params.token)}`)),
   submitQuoteRequest: (body: QuoteRequestBody): Promise<ReservationRequestResult> =>
     basePath().then((base) => request<ReservationRequestResult>(`${base}/quote-requests`, { method: 'POST', body })),
   submitVisitRequest: (body: VisitRequestBody): Promise<VisitRequestResult> =>

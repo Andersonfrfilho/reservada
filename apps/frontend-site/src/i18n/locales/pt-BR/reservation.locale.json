@@ -99,5 +99,10 @@
     "morePeople": "Mais pessoas",
     "minimumAge": "Um dos pratos é só para maiores de {age} anos: precisamos conferir a idade.",
     "total": "Total"
+  },
+  "paymentWatch": {
+    "paidTitle": "Pagamento confirmado!",
+    "paidText": "Recebemos o pagamento do sinal e a sua reserva está confirmada. Enviamos os detalhes por e-mail e você acompanha tudo em Minha conta.",
+    "expiredText": "O prazo desta pré-reserva acabou ou ela foi encerrada. Se ainda quiser as datas, faça uma nova reserva."
   }
 }

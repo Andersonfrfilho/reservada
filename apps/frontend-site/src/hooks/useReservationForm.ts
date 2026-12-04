@@ -67,6 +67,7 @@ export type ReservationFormState = {
   readonly confirmationCode: string | undefined;
   readonly confirmationHold: ReservationHold | undefined;
   readonly confirmationPayment: GuestPayment | undefined;
+  readonly confirmationStatusToken: string | undefined;
   readonly lookup: CompanyLookupState;
   readonly partyState: PartyCompanionsState;
   // What the chosen package takes (minimum and maximum of people); set by the dialog on every render.
@@ -100,6 +101,7 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
   const [confirmationCode, setConfirmationCode] = useState<string | undefined>(undefined);
   const [confirmationHold, setConfirmationHold] = useState<ReservationHold | undefined>(undefined);
   const [confirmationPayment, setConfirmationPayment] = useState<GuestPayment | undefined>(undefined);
+  const [confirmationStatusToken, setConfirmationStatusToken] = useState<string | undefined>(undefined);
   const lookup = useCompanyLookup(values.isCompany ? values.cnpj : '');
   const isLegalNameRequired = lookup.status === 'done' && lookup.lookup.status === 'unavailable';
 
@@ -239,6 +241,7 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
       setConfirmationCode(result.code);
       setConfirmationHold(result.hold ?? undefined);
       setConfirmationPayment(result.payment ?? undefined);
+      setConfirmationStatusToken(result.statusToken);
       draft.clear();
       await refresh().catch(() => undefined);
       return 'sent';
@@ -258,9 +261,10 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
     setConfirmationCode(undefined);
     setConfirmationHold(undefined);
     setConfirmationPayment(undefined);
+    setConfirmationStatusToken(undefined);
   }
 
   return {
-    draft, values, errors, isSubmitting, submitError, confirmationCode, confirmationHold, confirmationPayment, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setSecurityDepositTermRequired: (isRequired) => { isTermRequiredRef.current = isRequired; }, setField, setKind, flagFields, validateDetails, submit, reset,
+    draft, values, errors, isSubmitting, submitError, confirmationCode, confirmationHold, confirmationPayment, confirmationStatusToken, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setSecurityDepositTermRequired: (isRequired) => { isTermRequiredRef.current = isRequired; }, setField, setKind, flagFields, validateDetails, submit, reset,
   };
 }

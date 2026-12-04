@@ -76,7 +76,8 @@ describe('GET /v1/reservations/timeline', () => {
     expect(view.markers).toContainEqual({ date: '2036-12-26', kind: 'long-weekend', label: 'Feriadão: Natal' });
     expect(view.markers).toContainEqual({ date: '2036-12-31', kind: 'high-demand', label: 'Réveillon' });
     expect(view.occupancy).toHaveLength(31);
-    expect(view.occupancy.find((day) => day.date === '2036-12-18')?.open).toBe(view.resources.length - 1);
+    const openOn = (date: string): number => view.occupancy.find((day) => day.date === date)?.open ?? 0;
+    expect(openOn('2036-12-18')).toBe(openOn('2036-12-17') - 1);
   });
 
   test('only the window asked for is read, and a bad window is refused', async () => {

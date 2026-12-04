@@ -113,6 +113,22 @@ type ChannelManager = {
 - Toda mudança na agenda enfileira `channel_push` (coalescido por recurso, 1 por minuto).
 - Fica no produto até existir um segundo channel manager; porta já pensada para o Channex.
 
+Decisões da implementação (T4.2–T4.4, 2026-12-04):
+- **Sinal por trigger, não por chamada no código.** Quem muda disponibilidade ou preço (site, robô, painel, expiração, pagamento, importação) passa por muitos caminhos; um trigger em `reservations`, `blocked_dates`, `booking_seasons`,
+  `staff_days_off`, `package_resources`, `tenant_holidays` e `channel_room_links` grava uma linha em `channel_push_signals` (só insere, nunca atualiza: ninguém espera ninguém) quando a empresa tem conexão. O preço/regra do pacote
+  mora no schema do `catalog-module`, sem trigger nosso: `PackagesService.onChanged` grava o mesmo sinal. O laço do worker (15 s) apaga os sinais e agenda **um** `channel_push` por empresa e minuto
+  (`channel_push:<empresa>:<balde de 60 s>`, roda no fim do balde); o job refaz tudo de hoje a +365 dias e manda **uma** chamada com todos os quartos. Latência medida: 45 s.
+- **Cota:** erro temporário volta para a fila (backoff dela); `ChannelSyncRateLimitedError` agenda um job novo na hora que o provider mandou (`retryAfterSeconds`); recusa permanente marca a conexão `error`, avisa no sino (1×/dia) e para o job.
+- **Rede de segurança:** envio completo a cada 6 h e leitura a cada 10 min, por *lease* em `channel_connections` (`next_full_push_at`, `next_pull_at` avançam ao reservar o trabalho: uma instância executa, queda é refeita no vencimento).
+- **Reserva do portal:** quarto ↔ unidade é **um para um** (`channel_room_links`: único por empresa+pacote e por empresa+quarto); quarto sem ligação não cria reserva e avisa. Entra como `confirmed`, `channel = 'ota'`, `external_source = 'beds24'`,
+  pela mesma tabela e pela mesma constraint de datas (sem `preparePackageBooking`: o portal já validou as regras dele). Hóspede = "Reserva <portal>", sem telefone nem e-mail (a Beds24 não manda dado pessoal); crianças entram
+  somadas nas pessoas (sem idade inventada). **Colisão** (23P01): a reserva do portal fica `pending` (não segura data) com a nota "Conflito de datas com <código>", e o sino leva os dois códigos; nunca descarte silencioso.
+  Cancelamento no portal cancela por `setStatusBySystem` (origem `channel`); cancelada aqui pela equipe não reabre sozinha. Bloqueio da Beds24 e pedido pendente são ignorados com motivo explícito.
+- **Webhook** `POST /v1/channels/beds24/webhook?company=<id>`: público, a empresa vem do endereço, o segredo (cabeçalho `x-beds24-webhook-secret` ou `?secret=`) é da empresa e é conferido pelo provider em tempo constante, que relê a reserva na API;
+  404 para empresa sem conexão, 401 para segredo errado/ausente (limite apertado por IP), mesmo `ChannelBookingApplier` da reconciliação (idempotente).
+- **Convite:** `GET /authentication/setup` (convite de 24 h → refresh token) é a única chamada HTTP no produto (o provider não tem função para ela); lacuna do SDK registrada na lista abaixo.
+- **Local até o SDK publicar:** `planBookingSync` e `nextPushWindow` estão em `modules/channels/channelSync.plan.ts` com o mesmo contrato do `channel-sync-module` (adatechnology-packages#109); depois da publicação a troca é só o import.
+
 ### D5 — Pós-venda pelas linhas Evolution
 `evolution-whatsapp-provider` com 2 instâncias (teste/produção) por empresa, conexão por QR no painel. Envio só para
 reserva ativa, intervalo mínimo entre envios, opt-out por palavra ("SAIR") gravado no contato. Textos editáveis no

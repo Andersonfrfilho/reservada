@@ -19,6 +19,7 @@ import { BrandSection } from './company/BrandSection';
 import { BusinessHoursSection } from './company/BusinessHoursSection';
 import { CertificateSection } from './company/CertificateSection';
 import { ContactSection } from './company/ContactSection';
+import { ChannelConnectionSection } from './company/ChannelConnectionSection';
 import { PaymentConnectionSection } from './company/PaymentConnectionSection';
 import { IdentificationSection } from './company/IdentificationSection';
 import { ReservationRulesSection } from './company/ReservationRulesSection';
@@ -29,7 +30,7 @@ import { PhoneVerificationSection } from './company/PhoneVerificationSection';
 import { ReviewLinkSection } from './company/ReviewLinkSection';
 import { useCompanyProfileForm } from './company/useCompanyProfileForm';
 
-type TabId = 'identificacao' | 'contato' | 'marca' | 'horario' | 'reservas' | 'pagamento' | 'certificado';
+type TabId = 'identificacao' | 'contato' | 'marca' | 'horario' | 'reservas' | 'pagamento' | 'portais' | 'certificado';
 type CompanyTab = { readonly id: TabId; readonly label: string; readonly isOwnerOnly: boolean };
 
 // The hours tab is open to managers too (the hours API allows them); everything else is the owner's, and the API says so per route.
@@ -40,6 +41,7 @@ const TABS: readonly CompanyTab[] = [
   { id: 'horario', label: 'Horário', isOwnerOnly: false },
   { id: 'reservas', label: 'Reservas', isOwnerOnly: true },
   { id: 'pagamento', label: 'Pagamento', isOwnerOnly: true },
+  { id: 'portais', label: 'Portais', isOwnerOnly: true },
   { id: 'certificado', label: 'Certificado', isOwnerOnly: true },
 ];
 
@@ -111,6 +113,7 @@ export function CompanyPage(): ReactNode {
         {isOwner && activeId === 'reservas' ? <BirthdaySuggestionsSection /> : null}
         {isOwner && activeId === 'pagamento' ? <BookingRulesSection /> : null}
         {isOwner && activeId === 'pagamento' ? <PaymentConnectionSection /> : null}
+        {isOwner && activeId === 'portais' ? <ChannelConnectionSection /> : null}
         {isOwner && activeId === 'certificado' ? <CertificateSection /> : null}
       </div>
       {resource.data && isProfileTab ? (

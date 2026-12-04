@@ -35,6 +35,7 @@ export const SITE_CONTENT_SECURITY_POLICY = [
   `script-src 'self' ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES}`,
   `connect-src 'self' ${META_PIXEL_SOURCES} ${GOOGLE_TAG_SOURCES} ${GOOGLE_ADS_SOURCES} ${SENTRY_INGEST_SOURCES}`,
   "frame-src https://maps.google.com https://www.google.com",
+  "worker-src 'self'",
   "frame-ancestors 'self'",
   "base-uri 'self'",
   "form-action 'self'",

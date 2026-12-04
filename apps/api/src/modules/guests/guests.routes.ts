@@ -39,6 +39,9 @@ import type { GuestPasswordAuthService } from './guestPasswordAuth.service';
 import { buildDataDeletionRoutes } from './dataDeletion.routes';
 import { buildGuestReservationChargeRoutes } from '@/modules/payments/reservationCharge.routes';
 import { buildGuestSecurityDepositRoutes } from '@/modules/securityDeposit/securityDeposit.routes';
+
+import { buildGuestPushRoutes } from './guestPush.routes';
+import type { GuestPushService } from './guestPush.service';
 import type { SecurityDepositService } from '@/modules/securityDeposit/securityDeposit.service';
 import type { ReservationChargeService } from '@/modules/payments/reservationCharge.service';
 import type { PlaceHoldService } from '@/modules/reservations/placeHold.service';
@@ -126,6 +129,8 @@ export type GuestsRoutesDependencies = {
   readonly placeHold: Pick<PlaceHoldService, 'holdOrRequest' | 'requestQuote'>;
   readonly reservationCharges: Pick<ReservationChargeService, 'guestView' | 'issueBoletoForGuest'>;
   readonly securityDeposit: Pick<SecurityDepositService, 'publicTerm' | 'guestView' | 'acceptAsGuest'>;
+  readonly guestPush: Pick<GuestPushService, 'register' | 'unregister' | 'isEnabled'>;
+  readonly vapidPublicKey: string | undefined;
   readonly companionsService: ReservationCompanionsService;
   readonly billingService: ReservationBillingService;
   readonly rescheduleService: ReservationRescheduleService;
@@ -143,7 +148,7 @@ function sessionCookie(value: string, maxAgeSeconds: number) {
 }
 
 export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): RouteDefinition[] {
-  const { securityDeposit, suggestions, passwordAuth, reservationCharges, guestsService, reservationClaimsService, reservationsService, placeHold, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, marketing, dataDeletionService, accountSelfService, activation } = dependencies;
+  const { guestPush, vapidPublicKey, securityDeposit, suggestions, passwordAuth, reservationCharges, guestsService, reservationClaimsService, reservationsService, placeHold, companionsService, billingService, rescheduleService, tenantsService, siteBookingsService, campaigns, marketing, dataDeletionService, accountSelfService, activation } = dependencies;
 
   async function tenantOf(context: RequestContext<unknown, unknown>) {
     return tenantsService.findBySlug(context.params['slug'] ?? '');
@@ -323,6 +328,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     ...buildGuestCompanionsRoutes({ companionsService, tenantsService, guestOf, activeGuestOf }),
     ...buildGuestReservationChargeRoutes({ charges: reservationCharges, guestOf }),
     ...buildGuestSecurityDepositRoutes({ securityDeposit, tenantOf, guestOf }),
+    ...buildGuestPushRoutes({ guestPush, vapidPublicKey, guestOf }),
     ...buildGuestRescheduleRoutes({ rescheduleService, tenantsService, guestOf, activeGuestOf }),
     ...buildDataDeletionRoutes({ dataDeletionService, guestOf }),
   ];

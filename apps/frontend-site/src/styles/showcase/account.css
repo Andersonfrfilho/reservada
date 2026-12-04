@@ -141,3 +141,23 @@
 .stay-payment { margin-top: 12px; }
 .stay-payment-panel { display: grid; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .stay-payment-refresh { justify-self: start; }
+
+/* Live guest area: what changed while the guest was here, and the orders of each stay with their status. */
+.showcase .live-notices { display: grid; gap: 8px; margin-bottom: 12px; }
+.showcase .live-notice-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.showcase .live-notice { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--teal-tint); color: var(--ink); font-weight: 600; animation: live-notice-in var(--motion-base, 200ms) ease-out; }
+.showcase .live-notice > span { flex: 1; overflow-wrap: anywhere; }
+.showcase .live-notice .icon { flex: none; color: var(--teal-dark); }
+.showcase .live-notify { justify-self: start; }
+.showcase .status-chip.is-changed { animation: status-changed var(--motion-slow, 600ms) ease-out 2; }
+.showcase .stay-orders { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.showcase .stay-orders h4 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.95rem; }
+.showcase .stay-orders > ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.showcase .stay-order { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.showcase .stay-order-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.showcase .stay-order-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; color: var(--ink-soft); }
+.showcase .stay-order-items { margin: 0; padding-left: 18px; font-size: 0.9rem; color: var(--ink); }
+.showcase .stay-order-total { display: flex; justify-content: space-between; margin: 0; font-size: 0.9rem; }
+@keyframes live-notice-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes status-changed { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--teal) 55%, transparent); } 100% { box-shadow: 0 0 0 12px transparent; } }
+@media (prefers-reduced-motion: reduce) { .showcase .live-notice, .showcase .status-chip.is-changed { animation: none; } }

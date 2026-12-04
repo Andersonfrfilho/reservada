@@ -57,6 +57,8 @@ const NO_ITEMS_MESSAGE = 'Escolha ao menos um prato';
 
 // Table bookings and guest-area orders from the site: same validation the WhatsApp bot applies to its orders
 // (date from today on, time inside the restaurant hours, dishes served that day and hour).
+const GUEST_ORDERS_LIMIT = 50;
+
 export class SiteBookingsService {
   constructor(
     private readonly database: Database,
@@ -65,6 +67,11 @@ export class SiteBookingsService {
     private readonly menuItemsService: MenuItemsService,
     private readonly contactsRepository: ContactsRepository,
   ) {}
+
+  // The guest area's list: the latest 50 orders of the guest's own reservations.
+  ordersOfGuest(params: { readonly tenantId: string; readonly guestAccountId: string }) {
+    return this.advanceOrdersService.list({ tenantId: params.tenantId, guestAccountId: params.guestAccountId, perPage: GUEST_ORDERS_LIMIT, page: 1 });
+  }
 
   async createTableBooking(params: TableBookingParams): Promise<SiteBookingCreated> {
     const { tenant, booking } = params;

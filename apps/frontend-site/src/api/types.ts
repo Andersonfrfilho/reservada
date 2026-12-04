@@ -472,3 +472,11 @@ export type SuggestionPreviewBody = {
   readonly booker: { readonly birthDate: string | null; readonly gender: string | null };
   readonly companions: readonly { readonly birthDate: string | null; readonly gender: string | null }[];
 };
+
+// `GET /guests/me/orders`: the guest's own orders (meals for the stay, table orders), newest first.
+export type GuestOrderStatus = 'pending' | 'confirmed' | 'cancelled' | 'delivered';
+export type GuestOrder = {
+  readonly code: string; readonly reservationCode: string | null; readonly scheduledFor: string; readonly scheduledTime: string; readonly people: number; readonly status: GuestOrderStatus;
+  readonly totalCents: number; readonly createdAt: string;
+  readonly items: readonly { readonly name: string; readonly quantity: number; readonly unitPriceCents: number; readonly note: string }[];
+};

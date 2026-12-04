@@ -66,6 +66,8 @@ export type AdvanceOrderView = {
 export type ListOrdersParams = {
   readonly tenantId: string;
   readonly orderId?: string | undefined;
+  // The orders of this guest's own reservations (the guest area), never anyone else's.
+  readonly guestAccountId?: string | undefined;
   readonly status?: readonly OrderStatus[] | undefined;
   readonly channel?: readonly OrderChannel[] | undefined;
   readonly sortBy?: string | undefined;
@@ -144,6 +146,7 @@ export class AdvanceOrdersService {
   async list(params: ListOrdersParams): Promise<{ items: AdvanceOrderView[]; total: number }> {
     const conditions = [eq(advanceOrders.tenantId, params.tenantId)];
     if (params.orderId) conditions.push(eq(advanceOrders.id, params.orderId));
+    if (params.guestAccountId) conditions.push(inArray(advanceOrders.reservationId, this.database.select({ id: reservations.id }).from(reservations).where(and(eq(reservations.tenantId, params.tenantId), eq(reservations.guestAccountId, params.guestAccountId)))));
     conditions.push(...anyOf(advanceOrders.status, params.status), ...anyOf(advanceOrders.channel, params.channel));
     conditions.push(...dateColumnInRange(advanceOrders.scheduledFor, params));
     const searchCondition = buildSearchCondition({ search: params.search, textColumns: [advanceOrders.customerName, advanceOrders.code], phoneColumn: contacts.phone });

@@ -32,6 +32,7 @@ export const NAV_GROUPS: readonly NavGroupConfig[] = [
   ] },
   { id: 'company', label: 'Empresa', entries: [
     { to: '/empresa', label: 'Empresa', icon: 'contact', permission: 'settings:manage', keywords: 'marca horário certificado' },
+    { to: '/integracoes', label: 'Integrações', icon: 'plug', permission: 'company:manage', keywords: 'portais beds24 booking airbnb expedia decolar asaas pagamento conectado sincronização' },
     { to: '/usuarios', label: 'Usuários', icon: 'users', permission: 'staff:manage', keywords: 'equipe permissões' },
     { to: '/notificacoes', label: 'Notificações', icon: 'send', permission: 'bot:manage', keywords: 'e-mails envios reenviar modelos falhou' },
     { to: '/privacidade', label: 'Privacidade', icon: 'file', permission: 'customers:write', keywords: 'lgpd exclusão de dados pedidos' },

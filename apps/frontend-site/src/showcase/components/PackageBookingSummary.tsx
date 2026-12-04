@@ -3,17 +3,14 @@ import type { ReactNode } from 'react';
 
 import { describeSchedule, estimatePrice, withAdjustmentLine, type PartyComposition } from '../../../../api/src/shared/booking/packageBookingRules';
 import { t } from '../../i18n/messages';
-import { tNodes } from '../../i18n/tNodes';
 import type { StayQuoteView } from '../../api/types';
 import { useIsPrepaidBooking } from '../../context/SiteContext';
-import { estimateMessageKey } from '../holdCopy';
 import { useStayCalendar } from '../hooks/useStayCalendar';
 import { resolveOfferStay } from '../stayCalendar';
 import { parseIso } from '../stayDates';
 import type { Offer } from '../offer.types';
 import { Icon } from './Icon';
 import { Price } from './Price';
-import { PriceBreakdown } from './PriceBreakdown';
 
 type PackageBookingSummaryProps = { readonly offer: Offer | undefined; readonly checkIn: string; readonly checkOut: string; readonly priceOptionKey: string; readonly party?: PartyComposition | undefined; readonly quote: StayQuoteView | undefined };
 
@@ -44,20 +41,33 @@ export function PackageBookingSummary({ offer, checkIn, checkOut, priceOptionKey
     lines: itemized?.lines !== undefined && itemized.lines.length > 0 ? withAdjustmentLine({ lines: itemized.lines, totalCents: quote.listPriceCents, translate: t }) : undefined,
   };
   if (schedule === '' && estimate === undefined) return null;
+  const discountCents = estimate === undefined ? 0 : Math.max(0, estimate.totalCents - estimate.finalCents);
+  const guests = party === undefined ? '' : [t('reservation.packageSummary.table.adults', { n: party.adults }), party.children > 0 ? t('reservation.packageSummary.table.children', { n: party.children }) : ''].filter((part) => part !== '').join(' · ');
+  const notes = estimate === undefined ? [] : [
+    estimate.isPrepaid ? t('reservation.packageSummary.table.noteHeld') : t('reservation.packageSummary.table.noteEstimate'),
+    ...(discountCents > 0 && estimate.isPrepaid ? [t('reservation.packageSummary.table.noteCoupon')] : []),
+  ];
   return (
-    <p className="portal-note package-summary" role="status">
+    <div className="portal-note package-summary" role="status">
       <Icon name="clock" />
-      <span>
-        {schedule}
-        {schedule !== '' && estimate !== undefined ? ' · ' : ''}
-        {estimate === undefined ? null : <>
-          {tNodes(estimateMessageKey(estimate), {
-            total: <strong><Price cents={estimate.totalCents} /></strong>,
-            discounted: <strong><Price cents={estimate.finalCents} /></strong>,
-            deposit: <strong><Price cents={estimate.depositCents} /></strong>,
-          }, { option: estimate.optionLabel === null ? '' : ` (${estimate.optionLabel})`, label: estimate.discountLabel })}
-          {estimate.lines !== undefined && estimate.lines.length > 0 ? <PriceBreakdown lines={estimate.lines} totalCents={estimate.totalCents} /> : null}</>}
-      </span>
-    </p>
+      <div className="summary-table-wrap">
+        <table className="summary-table">
+          <tbody>
+            {schedule === '' ? null : <tr><th scope="row">{t('reservation.packageSummary.table.period')}</th><td>{schedule}</td></tr>}
+            {guests === '' ? null : <tr><th scope="row">{t('reservation.packageSummary.table.guests')}</th><td>{guests}</td></tr>}
+            {estimate?.lines?.map((line, index) => <tr key={index}><th scope="row">{line.label}</th><td><Price cents={line.cents} /></td></tr>)}
+            {estimate === undefined ? null : <>
+              {discountCents > 0 ? <tr className="is-discount"><th scope="row">{t('reservation.packageSummary.table.discount', { label: estimate.discountLabel })}</th><td>−<Price cents={discountCents} /></td></tr> : null}
+              <tr className="is-total"><th scope="row">{t('reservation.packageSummary.table.total')}</th><td><Price cents={estimate.finalCents} /></td></tr>
+              {estimate.isPrepaid ? <>
+                <tr className="is-deposit"><th scope="row">{t('reservation.packageSummary.table.deposit')}</th><td><Price cents={estimate.depositCents} /></td></tr>
+                <tr><th scope="row">{t('reservation.packageSummary.table.balance')}</th><td><Price cents={Math.max(0, estimate.finalCents - estimate.depositCents)} /></td></tr>
+              </> : null}
+            </>}
+          </tbody>
+        </table>
+        {notes.map((note) => <p className="summary-table-note" key={note}>{note}</p>)}
+      </div>
+    </div>
   );
 }

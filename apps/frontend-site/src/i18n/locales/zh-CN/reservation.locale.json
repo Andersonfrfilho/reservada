@@ -8,7 +8,20 @@
     "priceFirm": "费用{option}：[[discounted]]。现在支付定金 [[deposit]]；日期将保留至付款截止时间。",
     "priceFirmWithDiscountPerPerson": "费用{option}：原价 [[total]]，现价 [[discounted]]（{label}，每人限用一次；在发送后的下一个页面确认）。现在支付定金 [[deposit]]；日期将保留至付款截止时间。",
     "byOffer": "优惠 {name}",
-    "byCoupon": "优惠码 {code}"
+    "byCoupon": "优惠码 {code}",
+    "table": {
+      "period": "时段",
+      "guests": "住客",
+      "adults": "{n} 位成人",
+      "children": "{n} 位儿童",
+      "discount": "优惠（{label}）",
+      "total": "合计",
+      "deposit": "现付定金",
+      "balance": "剩余尾款",
+      "noteHeld": "日期将保留至付款截止时间。",
+      "noteCoupon": "优惠将在发送后的下一个页面确认（每人限用一次）。",
+      "noteEstimate": "最终金额由团队确认。"
+    }
   },
   "common": {
     "close": "关闭",

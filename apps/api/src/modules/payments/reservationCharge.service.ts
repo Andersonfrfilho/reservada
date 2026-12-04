@@ -251,7 +251,7 @@ export class ReservationChargeService {
       this.dependencies.queue.listByReference({ type: RESERVATION_JOB_REFERENCE_TYPE, id: row.id }),
     ]);
     const creationJob = jobs.filter((job) => job.kind === RESERVATION_JOB_KIND.CREATE_CHARGE).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
-    return { state: stateOf({ row, charges, creationJob }), charges, creationJob };
+    return { state: stateOf({ row, charges, creationJob }), charges, creationJob, holdExpiresAt: row.holdExpiresAt };
   }
 }
 

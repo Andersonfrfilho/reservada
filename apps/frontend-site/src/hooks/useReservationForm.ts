@@ -76,6 +76,8 @@ export type ReservationFormState = {
   readonly setSecurityDepositTermRequired: (isRequired: boolean) => void;
   readonly setField: <TKey extends keyof ReservationFormValues>(key: TKey, value: ReservationFormValues[TKey]) => void;
   readonly setKind: (kind: ReservationKind) => void;
+  // Shows messages on fields another part of the form checked (the launch discount needs the WhatsApp and the e-mail).
+  readonly flagFields: (found: FieldErrors) => void;
   // Checks the whole form (focusing the first problem).
   readonly validateDetails: () => boolean;
   readonly submit: () => Promise<SubmitOutcome>;
@@ -134,6 +136,10 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
   function setField<TKey extends keyof ReservationFormValues>(key: TKey, value: ReservationFormValues[TKey]): void {
     setValues((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: undefined }));
+  }
+
+  function flagFields(found: FieldErrors): void {
+    setErrors((current) => ({ ...current, ...found }));
   }
 
   function setKind(kind: ReservationKind): void {
@@ -255,6 +261,6 @@ export function useReservationForm(initial: InitialValues = {}, draftKey = 'book
   }
 
   return {
-    draft, values, errors, isSubmitting, submitError, confirmationCode, confirmationHold, confirmationPayment, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setSecurityDepositTermRequired: (isRequired) => { isTermRequiredRef.current = isRequired; }, setField, setKind, validateDetails, submit, reset,
+    draft, values, errors, isSubmitting, submitError, confirmationCode, confirmationHold, confirmationPayment, lookup, partyState, setPartyLimits: (limits) => { limitsRef.current = limits; }, setPricing: (pricing) => { pricingRef.current = pricing; }, setSecurityDepositTermRequired: (isRequired) => { isTermRequiredRef.current = isRequired; }, setField, setKind, flagFields, validateDetails, submit, reset,
   };
 }

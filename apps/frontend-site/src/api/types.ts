@@ -480,3 +480,6 @@ export type GuestOrder = {
   readonly totalCents: number; readonly createdAt: string;
   readonly items: readonly { readonly name: string; readonly quantity: number; readonly unitPriceCents: number; readonly note: string }[];
 };
+
+// An NFS-e already issued for the guest's own stay; the file links last a few minutes.
+export type GuestInvoice = { readonly id: string; readonly number: string | null; readonly amountCents: number; readonly authorizedAt: string | null; readonly pdfUrl: string | null; readonly xmlUrl: string | null };

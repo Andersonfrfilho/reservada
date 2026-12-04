@@ -88,6 +88,11 @@
       "notifyOff": "浏览器提醒已开启",
       "notifyBlocked": "浏览器已阻止提醒",
       "updated": "刚刚更新"
+    },
+    "invoices": {
+      "title": "发票",
+      "number": "发票号 {number}",
+      "unnumbered": "发票"
     }
   },
   "calendar": {

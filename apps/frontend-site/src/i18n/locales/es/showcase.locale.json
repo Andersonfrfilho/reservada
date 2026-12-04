@@ -88,6 +88,11 @@
       "notifyOff": "Avisos del navegador activados",
       "notifyBlocked": "El navegador bloqueó los avisos",
       "updated": "Actualizado ahora"
+    },
+    "invoices": {
+      "title": "Facturas",
+      "number": "Factura n.º {number}",
+      "unnumbered": "Factura"
     }
   },
   "calendar": {

@@ -161,3 +161,8 @@
 @keyframes live-notice-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes status-changed { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--teal) 55%, transparent); } 100% { box-shadow: 0 0 0 12px transparent; } }
 @media (prefers-reduced-motion: reduce) { .showcase .live-notice, .showcase .status-chip.is-changed { animation: none; } }
+.showcase .stay-invoices { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.showcase .stay-invoices h4 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.95rem; }
+.showcase .stay-invoices > ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.showcase .stay-invoice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.showcase .stay-invoice-files { display: flex; flex-wrap: wrap; gap: 8px; }

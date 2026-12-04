@@ -31,6 +31,12 @@ export class CertificateService {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
+  // For the provider's fiscal setup only (NFS-e by certificate): the opened file and password never leave that call.
+  async openForProvider(tenantId: string): Promise<{ readonly pfx: Uint8Array; readonly password: string } | undefined> {
+    const [row] = await this.database.select().from(companyCertificates).where(eq(companyCertificates.tenantId, tenantId));
+    return row ? this.vault.open({ tenantId, sealedPfx: row.sealedPfx, sealedPassword: row.sealedPassword }) : undefined;
+  }
+
   async getSummary(tenantId: string): Promise<CertificateSummary> {
     const [row] = await this.database.select().from(companyCertificates).where(eq(companyCertificates.tenantId, tenantId));
     if (!row) return { hasCertificate: false };

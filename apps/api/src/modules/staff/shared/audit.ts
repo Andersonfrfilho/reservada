@@ -86,6 +86,11 @@ export const AUDIT_ACTION = {
   CHANNEL_ROOM_LINKS_SAVED: 'channel_connection.room_links_saved',
   CHANNEL_BOOKING_APPLIED: 'channel_booking.applied',
   EVOLUTION_LINE_CREATED: 'evolution_line.created',
+  FISCAL_SETTINGS_SAVED: 'fiscal_settings.saved',
+  FISCAL_SETTINGS_REGISTERED: 'fiscal_settings.registered',
+  SERVICE_INVOICE_REQUESTED: 'service_invoice.requested',
+  SERVICE_INVOICE_CANCELLED: 'service_invoice.cancelled',
+  SERVICE_INVOICE_FILE_OPENED: 'service_invoice.file_opened',
   EVOLUTION_LINE_DISCONNECTED: 'evolution_line.disconnected',
   // The server made a new webhook token; metadata only says whether it replaced one, never the value.
   // A person asked for a stuck payment notice to be processed again; metadata carries the state before and after, never the notice's content.

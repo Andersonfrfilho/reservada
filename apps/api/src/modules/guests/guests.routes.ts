@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { z } from 'zod';
 
-import { ROUTE_AUTH, defineRoute, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
+import { ROUTE_AUTH, defineRoute, type GuestPrincipal, type RequestContext, type RouteDefinition } from '@/infra/http/http.types';
 import { createRateLimiter } from '@/infra/http/rateLimiter';
 import { buildGuestSuggestionsRoutes } from '@/modules/suggestions/suggestions.routes';
 import type { SuggestionRulesService } from '@/modules/suggestions/suggestionRules.service';
@@ -121,6 +121,8 @@ const tableBookingSchema = z.object({
 const stayOrderSchema = z.object({ ...marketingFieldsShape, ...slotFields, birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data de nascimento inválida').nullish(), reservationCode: z.string().trim().min(1).max(12), items: z.array(orderLineSchema).min(1, 'Escolha ao menos um prato').max(40) });
 
 export type GuestsRoutesDependencies = {
+  // The guest's issued NFS-e (M6), built by the invoices module with this file's guest check.
+  readonly guestInvoiceRoutes?: ((guestOf: (context: RequestContext<unknown, unknown>) => Promise<GuestPrincipal>) => RouteDefinition[]) | undefined;
   readonly suggestions: SuggestionRulesService;
   readonly siteBookingsService: SiteBookingsService;
   readonly guestsService: GuestsService;
@@ -329,6 +331,7 @@ export function buildGuestsRoutes(dependencies: GuestsRoutesDependencies): Route
     ...buildGuestReservationChargeRoutes({ charges: reservationCharges, guestOf }),
     ...buildGuestSecurityDepositRoutes({ securityDeposit, tenantOf, guestOf }),
     ...buildGuestPushRoutes({ guestPush, vapidPublicKey, guestOf }),
+    ...(dependencies.guestInvoiceRoutes?.(guestOf) ?? []),
     ...buildGuestRescheduleRoutes({ rescheduleService, tenantsService, guestOf, activeGuestOf }),
     ...buildDataDeletionRoutes({ dataDeletionService, guestOf }),
   ];

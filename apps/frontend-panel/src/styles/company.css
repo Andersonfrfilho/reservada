@@ -76,3 +76,10 @@ button.swatch:hover { transform: scale(1.08); }
   .band-title { display: block; flex: none; }
   .band-row .band-remove { width: 100%; margin-left: 0; justify-content: center; }
 }
+.fiscal-form { display: grid; gap: 14px; }
+.fiscal-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 640px) { .fiscal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fiscal-reform { display: grid; gap: 10px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; }
+.fiscal-reform summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.fiscal-city { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: var(--surface); }
+.fiscal-city p { margin: 0; white-space: pre-line; }

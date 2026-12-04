@@ -59,3 +59,13 @@
 .reservation-payments .payment-failure-block { display: grid; justify-items: start; gap: 8px; margin: 0 0 12px; }
 .reservation-payments .payment-failure-block .payment-failure { margin: 0; }
 .reservation-payments .payment-failure-block .btn { min-height: 40px; }
+.service-invoices { display: grid; gap: 12px; }
+.service-invoices h2 { margin: 0; }
+.invoice-pending { display: grid; gap: 8px; }
+.invoice-pending h3 { margin: 0; font-size: 1rem; }
+.invoice-pending .connection-check .btn { flex: none; }
+.invoice-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.invoice-filters .field { min-width: 220px; }
+.invoice-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.invoice-reason { display: block; margin-top: 4px; color: var(--ink-soft); max-width: 32ch; overflow-wrap: anywhere; }
+.service-invoices .chip { justify-self: start; width: fit-content; }

@@ -6,6 +6,7 @@ import { showBrowserNotice } from '../../lib/browserNotice';
 import type { LiveChange } from '../../lib/guestLiveChanges';
 import { useGuestLiveData } from '../hooks/useGuestLiveData';
 import { describeLiveChange, LiveNotices } from './LiveNotices';
+import { StayInvoices } from './StayInvoices';
 import { StayOrders } from './StayOrders';
 
 import { publicApi } from '../../api/publicApi';
@@ -102,6 +103,7 @@ function StayCard({ item, photo, isHero, rescheduleState, orders, changedCodes, 
         )}
         {(item.securityDepositCents ?? 0) > 0 && PAYABLE_STATUSES.includes(item.status) && <StaySecurityDeposit stay={item} onAccepted={onChanged} />}
         {item.paymentMethod !== null && PAYABLE_STATUSES.includes(item.status) && <StayPayment stay={item} />}
+        {['confirmed', 'completed'].includes(item.status) && <StayInvoices code={item.code} />}
         <StayOrders orders={orders.filter((order) => order.reservationCode === item.code)} changedCodes={changedCodes} />
         {UPCOMING.includes(item.status) && <StaySuggestions stay={item} onChanged={onChanged} />}
       </div>

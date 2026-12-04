@@ -199,7 +199,6 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                       <p className="portal-note" role="status"><Icon name={automaticProfile === undefined ? 'x-circle' : 'heart'} /><span>{automaticProfile === undefined ? t('stay.rules.profileNoMatch') : <>{t('reservation.preReservation.option')}: <strong>{automaticProfile.label}</strong> · <Price cents={automaticProfile.priceCents} /></>}</span></p>
                     </div>
                   )}
-                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} quote={quote} />
                   <CompanionsAccordion idPrefix="res" drafts={form.partyState.drafts} errors={form.partyState.companionErrors} isCompany={values.isCompany} months={form.partyState.party.months} onChange={form.partyState.setDrafts} onPickHistory={form.partyState.applyHistoryEntry} />
                   <AddonFields idPrefix="res" welcome={form.partyState.welcome} onChange={form.partyState.setWelcome} category={values.kind} packageId={values.packageId} checkIn={values.checkIn} isPrepaidQuote={holdOutcome !== 'request'} />
                   <WelcomeFields idPrefix="res" welcome={form.partyState.welcome} errors={form.partyState.welcomeErrors} onChange={form.partyState.setWelcome} />
@@ -236,12 +235,13 @@ export function PreReservationDialog({ request, onClose }: PreReservationDialogP
                     <PrivacyPolicyNote />
                     <span className="field-error" id="acceptsPrivacyError" role="alert">{errors.acceptsPrivacy ?? ''}</span>
                   </div>
+                  <PackageBookingSummary offer={selected} checkIn={values.checkIn} checkOut={values.checkOut} priceOptionKey={priceOptionKey} party={{ ...party, hasPet: values.hasPet, babies: babiesOf(form.partyState.party) }} quote={quote} />
                   {form.submitError !== undefined && <p className="portal-note" role="alert"><Icon name="x-circle" /><span>{form.submitError}</span></p>}
                   <div className="checkout-actions">
                     <WhatsAppAlt />
                     <button type="submit" className="btn btn-primary" aria-busy={form.isSubmitting} disabled={form.isSubmitting}>
                       <Icon name="check" />
-                      <span>{t(form.isSubmitting ? 'reservation.common.sending' : 'reservation.common.sendRequest')}</span>
+                      <span>{t(form.isSubmitting ? 'reservation.common.sending' : holdOutcome === 'hold' ? 'reservation.preReservation.reserveAndPay' : 'reservation.common.sendRequest')}</span>
                     </button>
                   </div>
                 </form>

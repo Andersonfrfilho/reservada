@@ -45,7 +45,8 @@
     "eventDate": "活动日期",
     "option": "选项",
     "bringingPet": "我会带宠物",
-    "cpfHint": "用于查看预订进度（CPF 为巴西税号）"
+    "cpfHint": "用于查看预订进度（CPF 为巴西税号）",
+    "reserveAndPay": "预订并支付定金"
   },
   "quote": {
     "title": "申请报价",

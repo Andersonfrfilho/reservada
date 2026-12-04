@@ -45,7 +45,8 @@
     "eventDate": "Event date",
     "option": "Option",
     "bringingPet": "I'm bringing a pet",
-    "cpfHint": "to follow your booking (CPF is the Brazilian tax ID)"
+    "cpfHint": "to follow your booking (CPF is the Brazilian tax ID)",
+    "reserveAndPay": "Reserve and pay the deposit"
   },
   "quote": {
     "title": "Request a quote",

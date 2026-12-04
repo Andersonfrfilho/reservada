@@ -15,7 +15,8 @@ import { DateRangeMonth } from './DateRangeMonth';
 import { Icon } from './Icon';
 
 const WIDE_QUERY = '(min-width: 860px)';
-const CLOSE_DELAY_MS = 260;
+// A single date closes on its own once picked; a range stays open so the guest sees entrada, saída and the nights, and closes with "Pronto".
+const CLOSE_DELAY_MS = 700;
 function typedTextOf(date: Date | undefined): string {
   return date === undefined ? '' : `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
 }
@@ -150,7 +151,7 @@ export function DateRangePicker({ id, label, range, onChange, isCheckOutOptional
     setHover(undefined);
     setEdge('in');
     onChange(next);
-    window.setTimeout(handleClose, CLOSE_DELAY_MS);
+    if (isSingleDate) window.setTimeout(handleClose, CLOSE_DELAY_MS);
   }
 
   function handlePick(date: Date): void {

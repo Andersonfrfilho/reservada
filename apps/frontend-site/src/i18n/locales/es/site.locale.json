@@ -62,6 +62,7 @@
   },
   "chat": {
     "open": "Habla con nosotros",
-    "subtitle": "Respondemos al instante"
+    "subtitle": "Respondemos al instante",
+    "shortcuts": "Atajos"
   }
 }

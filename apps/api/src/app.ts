@@ -138,6 +138,8 @@ import { registerVisitNotifications } from '@/modules/visits/visitNotifications'
 import { registerMailEvents } from '@/modules/mail/mailEvents';
 import { MailJobs } from '@/modules/mail/mailJobs';
 import { ChannelBookingApplier } from '@/modules/channels/channelBookingApplier';
+import { IntegrationsOverviewService } from '@/modules/integrations/integrationsOverview.service';
+import { buildIntegrationsRoutes } from '@/modules/integrations/integrationsOverview.routes';
 import { buildChannelConnectionRoutes } from '@/modules/channels/channelConnection.routes';
 import { ChannelConnectionService } from '@/modules/channels/channelConnection.service';
 import { createChannelConnectionVault } from '@/modules/channels/channelConnectionVault';
@@ -686,6 +688,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildCompanyRoutes({ companyService, certificateService }),
     ...buildPaymentConnectionRoutes({ paymentConnection, publicBaseUrl: environment.PUBLIC_BASE_URL }),
     ...buildChannelConnectionRoutes({ connections: channelConnections, publicBaseUrl: environment.PUBLIC_BASE_URL }),
+    ...buildIntegrationsRoutes({ overview: new IntegrationsOverviewService({ database, packages: packagesService, connections: channelConnections, now: channelNow }) }),
     ...buildChannelWebhookRoutes({ connections: channelConnections, applier: channelBookings }),
     ...buildStaffChargesRoutes({ staffCharges: new StaffChargesService({
       database, charges: chargeModule.useCases, now: params.now,

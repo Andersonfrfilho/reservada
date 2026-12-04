@@ -134,6 +134,8 @@ export const reservations = pgTable(
     // Booking portal (channel `ota`): which portal and its own booking id; one reservation per portal booking and tenant.
     externalSource: varchar('external_source', { length: 40 }),
     externalReference: varchar('external_reference', { length: 80 }),
+    // Which portal the booking came from (booking_com, airbnb, expedia, despegar...); null on bookings received before the portal was kept.
+    externalChannel: varchar('external_channel', { length: 30 }),
     statusNote: text('status_note').notNull().default(''),
     // How many times the guest moved the dates on the site (capped by the company setting).
     guestRescheduleCount: integer('guest_reschedule_count').notNull().default(0),

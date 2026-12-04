@@ -6,7 +6,7 @@ import { CURRENT_LOCALE } from '../i18n/currentLocale';
 import { t } from '../i18n/messages';
 import { ChatPeek } from './ChatPeek';
 import './chatWidgetElement';
-import { useAvatarFrameStyle } from './useAvatarFrameStyle';
+import { useWidgetShadowTweaks } from './useWidgetShadowTweaks';
 import '../styles/site-chat.css';
 
 type SiteChatProps = { readonly sessionId?: string | undefined };
@@ -20,7 +20,7 @@ export function SiteChat({ sessionId }: SiteChatProps): ReactNode {
   const avatarSrc = site ? (site.brand.assistantAvatarUrl ?? site.brand.assistantFigureUrl ?? site.brand.markUrl ?? undefined) : undefined;
   const [isLoaded, setIsLoaded] = useState(false);
   const hostRef = useRef<HTMLElement>(null);
-  useAvatarFrameStyle(hostRef, isEnabled && isLoaded);
+  useWidgetShadowTweaks(hostRef, isEnabled && isLoaded);
 
   useEffect(() => {
     if (!isEnabled) return;

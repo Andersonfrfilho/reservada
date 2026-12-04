@@ -14,6 +14,7 @@ const ClientsPage = lazy(() => import('@/pages/ClientsPage').then((module) => ({
 const DocumentsPage = lazy(() => import('@/pages/DocumentsPage').then((module) => ({ default: module.DocumentsPage })));
 const WhatsAppQuickRepliesPage = lazy(() => import('@/pages/WhatsAppQuickRepliesPage').then((module) => ({ default: module.WhatsAppQuickRepliesPage })));
 const WhatsAppConnectionPage = lazy(() => import('@/pages/WhatsAppConnectionPage').then((module) => ({ default: module.WhatsAppConnectionPage })));
+const PostSalePage = lazy(() => import('@/pages/PostSalePage').then((module) => ({ default: module.PostSalePage })));
 const ReservationsPage = lazy(() => import('@/pages/ReservationsPage').then((module) => ({ default: module.ReservationsPage })));
 const AgendaPage = lazy(() => import('@/pages/AgendaPage').then((module) => ({ default: module.AgendaPage })));
 const OrdersPage = lazy(() => import('@/pages/OrdersPage').then((module) => ({ default: module.OrdersPage })));
@@ -82,6 +83,7 @@ export function App(): ReactNode {
           <Route path="documentos" element={<Protected permission="conversations:manage"><DocumentsPage /></Protected>} />
           <Route path="whatsapp/respostas" element={<Protected permission="conversations:manage"><WhatsAppQuickRepliesPage /></Protected>} />
           <Route path="whatsapp/conexao" element={<Protected permission="bot:manage"><WhatsAppConnectionPage /></Protected>} />
+          <Route path="whatsapp/pos-venda" element={<Protected permission="bot:manage"><PostSalePage /></Protected>} />
           <Route path="clientes/:customerId?" element={<Protected permission="customers:read"><ClientsPage /></Protected>} />
           <Route path="reservas" element={<Protected permission="reservations:manage"><ReservationsPage /></Protected>} />
 <Route path="agenda" element={<Protected permission="reservations:manage"><AgendaPage /></Protected>} />

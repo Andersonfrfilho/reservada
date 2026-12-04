@@ -170,5 +170,15 @@
     "blockedTooLate": "更改期限已过，请联系我们的团队。",
     "blockedNotAllowed": "此预订无法在此更改日期，请联系我们的团队。",
     "blockedPriceFixed": "此预订的价格已经确定，更改日期会影响价格。如需更改日期，请联系我们的团队。"
+  },
+  "postSaleOptOut": {
+    "docTitle": "停止接收消息 — {siteName}",
+    "heading": "不再接收消息",
+    "intro": "确认后，此号码将不再收到入住前后的自动消息（提醒、欢迎、评价邀请和优惠）。有关您预订的通知以及与团队的对话将继续。",
+    "confirm": "确认",
+    "working": "正在保存…",
+    "done": "已完成。您将不再收到这些消息。",
+    "invalidLink": "此链接已失效。如需停止接收这些消息，请联系团队。",
+    "backToSite": "返回网站"
   }
 }

@@ -54,6 +54,8 @@ export const BOT_TEXTS_EN: BotTextTranslations = {
   coupon_invalid: 'I could not validate that coupon 😕 Would you like to try another code or continue without a coupon?',
   coupon_already_used: 'This discount has already been used by you on another booking. I will continue without the coupon 💛',
   ask_email: 'Would you like the confirmation by e-mail and access to your guest area? Type your e-mail here, or tap *Skip*. ✉️',
+  ask_contact_phone: 'What is your WhatsApp number, with area code? The team uses it to confirm the booking with you. 📱',
+  invalid_contact_phone: 'That number does not look right 🤔 Could you type it with the area code, like this: *+55 34 99999-1234*?',
   invalid_email: 'That e-mail does not look right 🤔 Could you type it again, like this: *name@example.com*? Or tap *Skip*.',
   reservation_ask_notes: 'Would you like to tell us anything else? A pet, a birthday, a special need… If not, tap *No notes*.',
   reservation_confirmed: 'All done! 🎉 Your reservation request has been noted. The code is in the message below 👇\n\nOur team will check availability and reply to you here. The date is only guaranteed after our confirmation.',

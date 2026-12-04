@@ -1,0 +1,24 @@
+/* Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved. */
+/* The SDK chat themed by the site's own tokens (rules on the host element win over the component's :host defaults), above the WhatsApp button. */
+ada-chat-widget.site-chat {
+  --ada-blue: var(--teal-dark);
+  --ada-cyan: var(--teal);
+  --ada-navy: var(--teal-deep);
+  --ada-bg: var(--cream);
+  --ada-surface: var(--surface, #fff);
+  --ada-text: var(--ink);
+  --ada-muted: var(--ink-soft);
+  --ada-border: var(--line);
+  --ada-danger: var(--danger);
+  --ada-bubble-bot: var(--surface, #fff);
+  --ada-bubble-visitor: var(--teal-tint, #e3f1ef);
+  --ada-font: var(--font-body);
+  right: 20px;
+  bottom: 92px;
+  z-index: 1450;
+}
+/* On a phone the chat keeps its own place (bottom bar, full-screen panel) and the WhatsApp button moves up above it. */
+@media (max-width: 640px) {
+  ada-chat-widget.site-chat { right: 12px; bottom: 12px; }
+  .showcase:has(> ada-chat-widget.site-chat) .whatsapp-fab { bottom: 72px; }
+}

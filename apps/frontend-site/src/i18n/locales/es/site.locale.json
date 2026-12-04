@@ -59,5 +59,9 @@
   "whatsapp": {
     "greeting": "¡Hola!",
     "codeSuffix": "(cód. {code})"
+  },
+  "chat": {
+    "open": "Habla con nosotros",
+    "subtitle": "Respondemos al instante"
   }
 }

@@ -95,6 +95,8 @@ export type SitePresentation = {
   readonly welcomeSurprise?: { readonly isEnabled: boolean };
   // `isUndecidedAllowed` false removes "Ainda não sei" from every package choice; absent means on.
   readonly packageChoice?: { readonly isUndecidedAllowed: boolean };
+  // The robot's chat on the site and in the guest area; absent means off (older payloads).
+  readonly siteChat?: { readonly isEnabled: boolean };
   readonly booking?: { readonly isPrepaidEnabled: boolean };
 };
 

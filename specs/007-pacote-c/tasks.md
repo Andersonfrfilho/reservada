@@ -158,7 +158,7 @@ desabilitado visível) e reprova antes de a tela ser anunciada.
 ## Fase 7 — Site e catálogo (M7)
 > 🤖 Modelo: `sonnet`
 
-- [ ] T7.1 Chat no site com o mesmo motor do robô (canal `site`), consultando a mesma agenda.
+- [x] T7.1 Chat no site com o mesmo motor do robô (canal `site`), consultando a mesma agenda. (2026-12-04: site e Minha conta, conversas separadas por canal no painel; marca da empresa no widget espera a publicação do adatechnology-packages#111.)
 - [ ] T7.2 Extras/restaurante com capacidade por dia/turno e pausa de venda.
 - [ ] T7.3 Documentos do hóspede no bucket (link assinado) na área do hóspede.
 

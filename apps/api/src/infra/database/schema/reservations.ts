@@ -129,6 +129,8 @@ export const reservations = pgTable(
     balanceDueOn: date('balance_due_on', { mode: 'string' }),
     // What the guest chose to pay with (pix | card | boleto); the charge itself is created by the payments task.
     paymentMethod: varchar('payment_method', { length: 10 }),
+    // Security deposit the hold owes (integer cents): set only when the reservation was made inside the cancellation deadline (T3.5); null = no deposit.
+    securityDepositCents: integer('security_deposit_cents'),
     // Booking portal (channel `ota`): which portal and its own booking id; one reservation per portal booking and tenant.
     externalSource: varchar('external_source', { length: 40 }),
     externalReference: varchar('external_reference', { length: 80 }),

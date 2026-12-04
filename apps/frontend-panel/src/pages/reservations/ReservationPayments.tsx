@@ -15,6 +15,8 @@ import { SelectMenu } from '@/ui/SelectMenu';
 
 import '@/styles/payments.css';
 
+import { SecurityDepositBlock } from './SecurityDepositBlock';
+
 type ReservationPaymentsProps = { readonly reservationId: string; readonly reservationCode: string; readonly onChanged: () => void };
 
 const renderSelect: RenderSelect = (props) => (
@@ -52,6 +54,7 @@ export function ReservationPayments({ reservationId, reservationCode, onChanged 
         </p>
       ) : null}
       {payment.data?.state === 'charge_failed' ? <p className="payment-failure" role="status"><Icon name="alert" />{describeChargeFailure(payment.data.failureReason)}</p> : null}
+      <SecurityDepositBlock reservationId={reservationId} reloadKey={reloadKey} onChanged={handleChanged} />
       <div className="reservada-payments">
         <PaymentsProvider adminApi={paymentsAdminApi} labels={labels} locale="pt-BR" renderSelect={renderSelect} {...(staff ? { actorId: staff.id, timeZone: staff.tenant.timezone } : {})}>
           {openChargeId === undefined

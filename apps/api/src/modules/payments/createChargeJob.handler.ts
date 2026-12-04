@@ -35,6 +35,22 @@ export function createCreateChargeHandler(params: { readonly charges: Pick<Reser
   };
 }
 
+// The `create_security_deposit_charge` timer: the durable path of the deposit's charge once its term is accepted. A closed reservation or a term not accepted ends it quietly.
+export function createSecurityDepositChargeHandler(params: { readonly charges: Pick<ReservationChargeService, 'ensureSecurityDepositCharge'> }): JobHandler {
+  return async ({ job }) => {
+    const tenantId = job.ownerRef;
+    if (!tenantId) throw new PermanentJobError('create_security_deposit_charge job without an owner');
+    let outcome: ChargeCreationOutcome;
+    try {
+      outcome = await params.charges.ensureSecurityDepositCharge({ tenantId, reservationId: job.reference.id });
+    } catch (error) {
+      throw classifyChargeJobError(error);
+    }
+    logger.info('create_security_deposit_charge handled', { reservationId: job.reference.id, outcome });
+    if (outcome === CHARGE_CREATION_OUTCOME.DISABLED) throw new PermanentJobError(buildChargeJobError({ verb: 'unavailable', code: CHARGE_FAILURE_REASON.CONNECTION_UNAVAILABLE }));
+  };
+}
+
 async function ensure(params: { readonly charges: Pick<ReservationChargeService, 'ensureCharge'>; readonly tenantId: string; readonly reservationId: string }): Promise<ChargeCreationOutcome> {
   try {
     return await params.charges.ensureCharge({ tenantId: params.tenantId, reservationId: params.reservationId });

@@ -12,6 +12,7 @@ import { resolveBookingRules } from '@/shared/booking/bookingRules.schema';
 import { resolveParty } from '@/shared/booking/party';
 import { boletoHoldExpiresAt, buildPaymentTerms, PAYMENT_METHOD } from '@/shared/booking/paymentTerms';
 import { isPublicChannel } from '@/shared/booking/publicChannel';
+import { securityDepositRequirementOf } from '@/shared/booking/securityDeposit';
 import { shiftIsoDate } from '@/shared/booking/packageBookingRules';
 import type { StayPricing } from '@/shared/booking/stayPricing';
 import { ValidationError } from '@/shared/errors/AppError';
@@ -76,6 +77,7 @@ export class QuoteService {
       status: QUOTE_STATUS.PRICED, packageId: item.id, checkIn: prepared.checkIn, checkOut: prepared.checkOut,
       nights: pricing.nights, partyLines: pricing.partyLines, optionKey: pricing.optionKey, optionLabel: pricing.optionLabel,
       subtotalCents: listPriceCents, listPriceCents, offer, coupon, discountCents: discounts.discountCents, totalCents, ...terms, willHold: isHoldable, boletoHoldExpiresAt: boletoHold,
+      securityDeposit: isHoldable ? securityDepositRequirementOf({ rules, checkIn: prepared.checkIn, today }) : null,
       reasons: [
         ...describeNightReasons(pricing.nights), ...discounts.reasons,
         ...(terms.isPrepaidBookingEnabled ? describePaymentReasons({ isFullPaymentDue: terms.isFullPaymentDue, hasBoleto }) : []),

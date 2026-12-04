@@ -53,7 +53,9 @@ import { getObjectStorage } from '@/infra/storage/createObjectStorage';
 import { PaymentConnectionService } from '@/modules/payments/paymentConnection.service';
 import { PAYMENT_PROVIDER } from '@/modules/payments/paymentConnection.constant';
 import { createCancelChargeHandler } from '@/modules/payments/cancelChargeJob.handler';
-import { createCreateChargeHandler } from '@/modules/payments/createChargeJob.handler';
+import { createCreateChargeHandler, createSecurityDepositChargeHandler } from '@/modules/payments/createChargeJob.handler';
+import { buildSecurityDepositStaffRoutes } from '@/modules/securityDeposit/securityDeposit.routes';
+import { SecurityDepositService } from '@/modules/securityDeposit/securityDeposit.service';
 import { PaymentSettlementService } from '@/modules/payments/paymentSettlement.service';
 import { createSettledApprovalLookup } from '@/modules/payments/settledApprovalLookup';
 import { createVerifiedWebhookProcessor } from '@/modules/payments/verifiedWebhookProcessor';
@@ -267,6 +269,7 @@ export type Application = {
     readonly mailService: MailService;
     readonly paymentConnection: PaymentConnectionService;
     readonly reservationCharges: ReservationChargeService;
+    readonly securityDeposit: SecurityDepositService;
     readonly certificateExpiryCheck: CertificateExpiryCheck;
     readonly tenantsService: TenantsService;
     readonly guestPhoneVerification: GuestPhoneVerificationService;
@@ -329,6 +332,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   // The handler needs the mail and WhatsApp services, built further down; the worker only starts after the application is complete.
   const expireHoldRef: { current: JobHandler | undefined } = { current: undefined };
   const createChargeRef: { current: JobHandler | undefined } = { current: undefined };
+  const securityDepositChargeRef: { current: JobHandler | undefined } = { current: undefined };
   const cancelChargeRef: { current: JobHandler | undefined } = { current: undefined };
   const remindBalanceRef: { current: JobHandler | undefined } = { current: undefined };
   const chargeBalanceRef: { current: JobHandler | undefined } = { current: undefined };
@@ -338,6 +342,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     handlers: {
       [RESERVATION_JOB_KIND.EXPIRE_HOLD]: (execution) => (expireHoldRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.CREATE_CHARGE]: (execution) => (createChargeRef.current ?? failNotReady)(execution),
+      [RESERVATION_JOB_KIND.CREATE_SECURITY_DEPOSIT_CHARGE]: (execution) => (securityDepositChargeRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.CANCEL_CHARGE]: (execution) => (cancelChargeRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.REMIND_BALANCE]: (execution) => (remindBalanceRef.current ?? failNotReady)(execution),
       [RESERVATION_JOB_KIND.CHARGE_BALANCE]: (execution) => (chargeBalanceRef.current ?? failNotReady)(execution),
@@ -452,6 +457,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   const reservationCharges = new ReservationChargeService({ database, charges: chargeModule.useCases, connection: paymentConnection, tenantsService, scheduler: reservationJobs.scheduler, queue: reservationJobs.queue, now: params.now });
   guestsService.paymentOutcomesOf = (rows) => loadGuestPaymentOutcomes({ database, rows });
   createChargeRef.current = createCreateChargeHandler({ charges: reservationCharges });
+  securityDepositChargeRef.current = createSecurityDepositChargeHandler({ charges: reservationCharges });
   cancelChargeRef.current = createCancelChargeHandler({ charges: reservationCharges });
   const balance = new ReservationBalanceService({
     database, charges: chargeModule.useCases, scheduler: reservationJobs.scheduler, tenantsService, isChargingEnabled: (tenantId) => reservationCharges.isEnabled(tenantId), notifyStaff: staffNotifier.notifyStaff, now: params.now,
@@ -469,7 +475,8 @@ export function createApplication(params: CreateApplicationParams): Application 
   processWebhookRef.current = verifiedWebhooks.jobHandler;
   const paymentWebhookEvents = new PaymentWebhookEventsService({ database, charges: verifiedWebhooks.useCases });
   const paymentWebhookRecovery = createPaymentWebhookRecovery({ database, charges: verifiedWebhooks.useCases, notifyStaff: staffNotifier.notifyStaff });
-  const placeHold = new PlaceHoldService({ database, reservationsService, quotes, tenantsService, scheduler: reservationJobs.scheduler, charges: reservationCharges, now: params.now });
+  const securityDeposit = new SecurityDepositService({ database, storage: getObjectStorage(), tenantsService, charges: reservationCharges, chargeModule: chargeModule.useCases, notifyStaff: staffNotifier.notifyStaff, signingSecret: environment.JWT_SECRET, now: params.now });
+  const placeHold = new PlaceHoldService({ database, reservationsService, quotes, tenantsService, scheduler: reservationJobs.scheduler, charges: reservationCharges, securityDeposit, now: params.now });
   placeHoldRef.current = placeHold;
   const stayRules = new StayRulesService(database, packagesService, params.now);
   const tenantHolidays = new TenantHolidaysService(database, holidayCalendars);
@@ -546,6 +553,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildDashboardRoutes({ dashboardService: new DashboardService(database, { packages: packagesService, reservations: reservationsService, conversations: conversationsService }), tenantsService, now: params.now }),
     ...buildReservationTimelineRoutes({ timeline: new ReservationTimelineService(database, packagesService, holidayCalendars) }),
     ...buildReservationChargeStaffRoutes({ charges: reservationCharges }),
+    ...buildSecurityDepositStaffRoutes({ securityDeposit }),
     ...buildReservationsRoutes({ placeHold,
       reservationsService, conversationsService, tenantsService, botTexts,
       approvedTemplates,
@@ -592,7 +600,7 @@ export function createApplication(params: CreateApplicationParams): Application 
     ...buildQuotesRoutes({ quotes, tenantsService }),
     ...buildAttributionRoutes({ attributions, tenantsService }),
     ...buildLegalRoutes({ legalPagesService, tenantsService, translations: translationsService }),
-    ...buildGuestsRoutes({ placeHold, reservationCharges, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
+    ...buildGuestsRoutes({ placeHold, reservationCharges, securityDeposit, suggestions, campaigns, marketing: siteConversionRecorder, passwordAuth, siteBookingsService, guestsService, reservationClaimsService, reservationsService, companionsService, billingService, rescheduleService, tenantsService, dataDeletionService, activation: guestActivation, accountSelfService: { selfService: accountSelfService, phoneVerification, guestPhonesOfCustomer } }),
   ];
   routes.push(...buildExportRoutes({ routes, dependencies: { database } }));
   routes.push(...buildSystemRoutes({ routes, database, isProduction: resolveAppEnvironment(environment) === 'production' }));
@@ -635,7 +643,7 @@ export function createApplication(params: CreateApplicationParams): Application 
   };
   const handleSitemap = createSitemapHandler({ content, tenantsService, defaultTenantSlug: environment.DEFAULT_TENANT_SLUG, publicBaseUrl: environment.PUBLIC_BASE_URL, siteBasePath: environment.SITE_BASE_PATH, isIndexable: resolveAppEnvironment(environment) === 'production',
     listOfferIds: async (tenantId) => (await packagesService.list({ tenantId, onlyActive: true })).map((item) => item.id) });
-  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { paymentConnection, reservationCharges, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
+  return { router, handleSitemap, content, linkHub, customers, customersSync, mailJobs, notificationRuntime, reservationJobs, paymentWebhookRecovery, whatsapp, marketingConversions, initialize, seedBotFlows: botFlows.seed, services: { paymentConnection, reservationCharges, securityDeposit, notifyStaff: staffNotifier.notifyStaff, mailService: mail, certificateExpiryCheck, tenantsService, guestPhoneVerification: phoneVerification, mediaStore, staffUsersService, reservationsService, placeHold, quotes, conversationsService, reservationClaimsService, legalPagesService, loadSiteBootstrap, translationsService, exchangeRatesJob: exchangeRates?.job } };
 }
 
 type ModuleHttp = NonNullable<Parameters<typeof createRouter>[0]['fallback']>;

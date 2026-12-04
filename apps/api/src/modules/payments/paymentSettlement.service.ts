@@ -20,7 +20,7 @@ const logger = createLogger('payment-settlement');
 const TIMERS_THAT_END_WITH_PAYMENT: ReadonlySet<string> = new Set([RESERVATION_JOB_KIND.EXPIRE_HOLD, RESERVATION_JOB_KIND.CREATE_CHARGE]);
 const KEPT_TIMER_KINDS = Object.values(RESERVATION_JOB_KIND).filter((kind) => !TIMERS_THAT_END_WITH_PAYMENT.has(kind));
 
-export const SETTLEMENT_OUTCOME = { CONFIRMED: 'confirmed', ALREADY_CONFIRMED: 'already_confirmed', CONFIRMING: 'confirming', ALREADY_CONFIRMING: 'already_confirming', REOPENED_CONFIRMING: 'reopened_confirming', REOPENED: 'reopened', DATES_TAKEN: 'dates_taken', NOT_WAITING: 'not_waiting', CLEARED_ON_CLOSED: 'cleared_on_closed', BALANCE_PAID: 'balance_paid', UNRELATED: 'unrelated' } as const;
+export const SETTLEMENT_OUTCOME = { CONFIRMED: 'confirmed', ALREADY_CONFIRMED: 'already_confirmed', CONFIRMING: 'confirming', ALREADY_CONFIRMING: 'already_confirming', REOPENED_CONFIRMING: 'reopened_confirming', REOPENED: 'reopened', DATES_TAKEN: 'dates_taken', NOT_WAITING: 'not_waiting', CLEARED_ON_CLOSED: 'cleared_on_closed', BALANCE_PAID: 'balance_paid', SECURITY_DEPOSIT_PAID: 'security_deposit_paid', UNRELATED: 'unrelated' } as const;
 export type SettlementOutcome = (typeof SETTLEMENT_OUTCOME)[keyof typeof SETTLEMENT_OUTCOME];
 
 const NOTICE_OF_OUTCOME: Readonly<Partial<Record<SettlementOutcome, PaymentNoticeKind>>> = {
@@ -64,7 +64,12 @@ export class PaymentSettlementService {
   async settleApproved(params: ChargeHookParams): Promise<SettlementOutcome> {
     const { charge } = params;
     const reservationId = reservationIdOfReference(charge.reference);
-    if (reservationId && charge.purpose === RESERVATION_CHARGE_PURPOSE.BALANCE) return this.announceBalancePaid({ tenantId: charge.tenantKey, reservationId, chargeId: charge.id });
+    if (reservationId && charge.purpose === RESERVATION_CHARGE_PURPOSE.BALANCE) return this.announceSidePayment({ tenantId: charge.tenantKey, reservationId, chargeId: charge.id, kind: PAYMENT_NOTICE_KIND.BALANCE_PAID });
+    // The security deposit never confirms the stay (it is not the stay's money): the team is told and the screens refresh.
+    if (reservationId && charge.purpose === RESERVATION_CHARGE_PURPOSE.SECURITY_DEPOSIT) {
+      await this.announceSidePayment({ tenantId: charge.tenantKey, reservationId, chargeId: charge.id, kind: PAYMENT_NOTICE_KIND.SECURITY_DEPOSIT_PAID });
+      return SETTLEMENT_OUTCOME.SECURITY_DEPOSIT_PAID;
+    }
     if (!reservationId || !HOLD_SETTLING_PURPOSES.has(charge.purpose)) return SETTLEMENT_OUTCOME.UNRELATED;
     const tenantId = charge.tenantKey;
     const isSettled = await this.dependencies.isSettledApproval({ charge, eventId: params.eventId });
@@ -100,11 +105,11 @@ export class PaymentSettlementService {
     await this.dependencies.notifyStaff(buildPaymentNotice({ tenantId: row.tenantId, kind, reservationCode: row.code, dedupeId: params.eventId }));
   }
 
-  // The balance is paid on a reservation that is already confirmed: nothing changes in it, the team is told once per charge and the guest's screens refresh.
-  private async announceBalancePaid(params: { readonly tenantId: string; readonly reservationId: string; readonly chargeId: string }): Promise<SettlementOutcome> {
+  // The balance (or the security deposit) is paid beside the stay's payment: nothing changes in the reservation, the team is told once per charge and the guest's screens refresh.
+  private async announceSidePayment(params: { readonly tenantId: string; readonly reservationId: string; readonly chargeId: string; readonly kind: PaymentNoticeKind }): Promise<SettlementOutcome> {
     const row = await this.dependencies.reservationsService.findRow({ tenantId: params.tenantId, reservationId: params.reservationId });
     this.dependencies.reservationsService.publish({ tenantId: params.tenantId, reservationId: params.reservationId });
-    await this.dependencies.notifyStaff(buildPaymentNotice({ tenantId: params.tenantId, kind: PAYMENT_NOTICE_KIND.BALANCE_PAID, reservationCode: row.code, dedupeId: params.chargeId }));
+    await this.dependencies.notifyStaff(buildPaymentNotice({ tenantId: params.tenantId, kind: params.kind, reservationCode: row.code, dedupeId: params.chargeId }));
     return SETTLEMENT_OUTCOME.BALANCE_PAID;
   }
 

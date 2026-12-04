@@ -33,5 +33,20 @@
     "copy": "复制"
   },
   "descriptionBalance": "预订尾款",
-  "payerPendingTextBalance": "付款确认后，预订即全部付清。"
+  "payerPendingTextBalance": "付款确认后，预订即全部付清。",
+  "descriptionSecurityDeposit": "预订押金",
+  "payerPendingTextSecurityDeposit": "押金与住宿费用分开，退房后按原支付方式退还。",
+  "securityDeposit": {
+    "title": "押金",
+    "intro": "距离入住不到 {days} 天：此预订已在取消期限内。除住宿费用外，还需支付押金，退房后退还：",
+    "readTerm": "阅读押金条款",
+    "hideTerm": "关闭条款",
+    "accept": "我已阅读并接受押金条款。",
+    "acceptRequired": "在取消期限内预订，需阅读并接受押金条款。",
+    "acceptButton": "接受条款",
+    "loadFailed": "无法加载押金条款。",
+    "retry": "重试",
+    "pendingHint": "阅读并接受条款后即可支付押金。",
+    "acceptedOn": "已于 {when} 接受条款。押金显示在“付款”中。"
+  }
 }

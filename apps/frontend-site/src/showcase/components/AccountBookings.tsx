@@ -15,6 +15,7 @@ import { useSiteLocation } from '../hooks/useSiteLocation';
 import { AddToCalendarMenu } from './AddToCalendarMenu';
 import { GuestCompanionsDialog } from './GuestCompanionsDialog';
 import { StayPayment } from './StayPayment';
+import { StaySecurityDeposit } from './StaySecurityDeposit';
 import { StaySuggestions } from './StaySuggestions';
 import { Icon } from './Icon';
 import { PhotoImage } from './PhotoImage';
@@ -92,6 +93,7 @@ function StayCard({ item, photo, isHero, rescheduleState, onOrder, onReschedule,
         {RESCHEDULABLE_KINDS.includes(item.kind) && rescheduleState !== undefined && UPCOMING.includes(item.status) && !rescheduleState.isAllowed && (
           <p className="stay-hint" id={`reschedule-${item.code}`}><Icon name="clock" />{describeBlockedReason(rescheduleState)}</p>
         )}
+        {(item.securityDepositCents ?? 0) > 0 && PAYABLE_STATUSES.includes(item.status) && <StaySecurityDeposit stay={item} onAccepted={onChanged} />}
         {item.paymentMethod !== null && PAYABLE_STATUSES.includes(item.status) && <StayPayment stay={item} />}
         {UPCOMING.includes(item.status) && <StaySuggestions stay={item} onChanged={onChanged} />}
       </div>

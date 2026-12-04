@@ -58,6 +58,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'reservation.welcome_changed': 'Alterou a surpresa de boas-vindas',
   'reservation.rescheduled_by_guest': 'O hóspede trocou a data da reserva',
   'reservation.payment_reversed': 'Pagamento estornado ou contestado',
+  'reservation.security_deposit_accepted': 'O hóspede aceitou o termo de caução',
   'visit_request.created': 'Pedido de visita ao espaço de eventos',
   'visit_request.status_changed': 'Pedido de visita respondido',
   'order.status_changed': 'Mudou o status de um pedido',

@@ -33,5 +33,20 @@
     "copy": "Copiar"
   },
   "descriptionBalance": "Saldo de la reserva",
-  "payerPendingTextBalance": "En cuanto se confirme el pago, la reserva queda pagada por completo."
+  "payerPendingTextBalance": "En cuanto se confirme el pago, la reserva queda pagada por completo.",
+  "descriptionSecurityDeposit": "Depósito de garantía de la reserva",
+  "payerPendingTextSecurityDeposit": "El depósito de garantía es aparte de la estadía y se devuelve después de la salida, por el mismo medio de pago.",
+  "securityDeposit": {
+    "title": "Depósito de garantía",
+    "intro": "Su entrada es en menos de {days, plural, one {# día} other {# días}}: la reserva ya está dentro del plazo de cancelación. Además de la estadía, hay un depósito de garantía, devuelto después de la salida:",
+    "readTerm": "Leer el término del depósito",
+    "hideTerm": "Cerrar el término",
+    "accept": "Leí y acepto el término del depósito de garantía.",
+    "acceptRequired": "Para reservar dentro del plazo de cancelación, lea y acepte el término del depósito de garantía.",
+    "acceptButton": "Aceptar el término",
+    "loadFailed": "No pudimos cargar el término del depósito de garantía.",
+    "retry": "Intentar de nuevo",
+    "pendingHint": "Lea y acepte el término para recibir el pago del depósito.",
+    "acceptedOn": "Término aceptado el {when}. El depósito aparece en Pago."
+  }
 }

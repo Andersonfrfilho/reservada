@@ -1,12 +1,11 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 import { useState, type ReactNode } from 'react';
 
-import { fetchBookingRules, saveBookingRules, type BookingRules, type SecurityDepositMode } from '@/api/bookingRulesApi';
+import { fetchBookingRules, saveBookingRules, type BookingRules } from '@/api/bookingRulesApi';
 import { errorMessage } from '@/api/http';
 import { useResource } from '@/hooks/useResource';
 import { Field, Toggle } from '@/ui/Field';
 import { Icon } from '@/ui/Icon';
-import { SelectMenu, type SelectOption } from '@/ui/SelectMenu';
 import { ErrorState, LoadingState } from '@/ui/StateViews';
 import { Stepper } from '@/ui/Stepper';
 import { useToast } from '@/ui/Toast';
@@ -14,11 +13,7 @@ import { useToast } from '@/ui/Toast';
 import { CancellationBandsEditor } from './CancellationBandsEditor';
 import { fieldErrorsOf, formatCentsAsReais, hoursToMinutes, MAXIMUM_HOLD_HOURS, minutesToHours, parseReaisToCents, pluralize, type FieldErrors } from './bookingRulesDraft';
 
-const DEPOSIT_MODE_OPTIONS: readonly SelectOption[] = [
-  { id: 'none', label: 'Sem caução' },
-  { id: 'pre_authorization', label: 'Pré-autorização no cartão' },
-  { id: 'pix', label: 'Pix, devolvido depois' },
-];
+const GUEST_RULES_MAXIMUM = 2000;
 const HOLD_CHANNELS = [
   { key: 'whatsapp', label: 'Prazo da pré-reserva no WhatsApp', hint: 'Quanto tempo o hóspede tem para pagar o sinal quando pede pelo robô.' },
   { key: 'site', label: 'Prazo da pré-reserva no site', hint: 'O mesmo, para pedidos feitos pelo site.' },
@@ -96,17 +91,30 @@ export function BookingRulesSection(): ReactNode {
         <Stepper label="Boleto: antecedência mínima" hint="O boleto só é oferecido com a entrada a esta distância ou mais." value={rules.boletoMinDaysBeforeCheckIn} minimum={0} maximum={365}
           unit={(value) => `${daysUnit(value)} antes`} onChange={(boletoMinDaysBeforeCheckIn) => change({ boletoMinDaysBeforeCheckIn })} />
       </div>
-      <div className="form-grid">
-        <Field label="Caução" hint="Garantia contra danos, cobrada à parte e devolvida depois da saída.">
-          {(props) => <SelectMenu id={props.id} label="Caução" value={rules.securityDeposit.mode} options={DEPOSIT_MODE_OPTIONS}
-            onChange={(mode) => change({ securityDeposit: { ...rules.securityDeposit, mode: mode as SecurityDepositMode } })} />}
-        </Field>
+      <fieldset className="bands-editor">
+        <legend>Caução</legend>
+        <Toggle label="Cobrar caução de quem reserva dentro do prazo de cancelamento" isChecked={rules.securityDeposit.mode === 'required'}
+          onChange={(isOn) => change({ securityDeposit: { ...rules.securityDeposit, mode: isOn ? 'required' : 'none' } })} />
         {rules.securityDeposit.mode === 'none' ? null : (
-          <Field label="Valor padrão da caução (R$)" hint="Cada pacote poderá ter um valor próprio." error={errors['securityDeposit.defaultAmountCents']}>
-            {(props) => <input {...props} inputMode="decimal" autoComplete="off" value={amountText} onChange={(event) => setDepositAmountText(event.target.value)} />}
-          </Field>
+          <>
+            <p className="hint">Quem reserva com a entrada a menos dias do que o prazo aceita um termo e paga a caução à parte, por qualquer forma de pagamento. O aceite fica registrado com data, hora e IP, e a caução volta pelo estorno depois da saída.</p>
+            <div className="form-grid">
+              <Field label="Valor da caução (R$)" hint="Cobrado à parte da estadia." error={errors['securityDeposit.defaultAmountCents']}>
+                {(props) => <input {...props} inputMode="decimal" autoComplete="off" value={amountText} onChange={(event) => setDepositAmountText(event.target.value)} />}
+              </Field>
+              <div>
+                <Stepper label="Prazo de cancelamento" hint="Reserva feita com a entrada a menos dias do que isto paga a caução." value={rules.securityDeposit.cancellationDeadlineDays} minimum={0} maximum={365}
+                  unit={(value) => `${daysUnit(value)} antes da entrada`} onChange={(cancellationDeadlineDays) => change({ securityDeposit: { ...rules.securityDeposit, cancellationDeadlineDays } })} />
+                {errors['securityDeposit.cancellationDeadlineDays'] ? <small role="alert" className="field-error">{errors['securityDeposit.cancellationDeadlineDays']}</small> : null}
+              </div>
+            </div>
+            <Field label="Regras da caução para o hóspede (opcional)" hint="Entram no fim do termo: o que a caução cobre, regras da casa." error={errors['securityDeposit.guestRules']}>
+              {(props) => <textarea {...props} rows={4} maxLength={GUEST_RULES_MAXIMUM} value={rules.securityDeposit.guestRules}
+                onChange={(event) => change({ securityDeposit: { ...rules.securityDeposit, guestRules: event.target.value } })} />}
+            </Field>
+          </>
         )}
-      </div>
+      </fieldset>
       <CancellationBandsEditor bands={rules.cancellationBands} errors={errors} onChange={(cancellationBands) => change({ cancellationBands })} />
       <div className="company-actions">
         <button type="button" className="btn btn-primary" aria-busy={isSaving} disabled={isSaving || (!draft && depositAmountText === undefined)} onClick={() => void handleSave()}><Icon name="check" />{isSaving ? 'Salvando…' : 'Salvar regras'}</button>

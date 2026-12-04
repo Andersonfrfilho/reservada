@@ -8,6 +8,8 @@ export const RESERVATION_JOB_KIND = {
   ISSUE_INVOICE: 'issue_invoice',
   CHANNEL_PUSH: 'channel_push',
   CANCEL_CHARGE: 'cancel_charge',
+  // The security deposit's own charge (T3.5): not ended by the stay's payment, only by the reservation closing.
+  CREATE_SECURITY_DEPOSIT_CHARGE: 'create_security_deposit_charge',
 } as const;
 export type ReservationJobKind = (typeof RESERVATION_JOB_KIND)[keyof typeof RESERVATION_JOB_KIND];
 

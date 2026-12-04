@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
+import type { SecurityDepositRequirement } from '@/shared/booking/securityDeposit';
 import type { PersonIdentity } from '@/modules/campaigns/couponPersonUse';
 import type { NightPriceLine } from '@/shared/booking/holidayPricing';
 import type { PriceLine } from '@/shared/booking/packageBookingRules';
@@ -74,6 +75,8 @@ export type PricedStayQuote = {
   readonly isPrepaidBookingEnabled: boolean;
   // True when a request for this stay becomes a paid hold (`PlaceHoldService.holdOrRequest` places it); the site words its promise from this.
   readonly willHold: boolean;
+  // A hold made today for this check-in falls inside the cancellation deadline and owes this deposit (T3.5); the site shows the term. Null otherwise.
+  readonly securityDeposit: SecurityDepositRequirement | null;
   readonly reasons: readonly string[];
 };
 

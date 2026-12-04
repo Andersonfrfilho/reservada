@@ -93,6 +93,8 @@ export type ReservationHoldTerms = {
   readonly balanceCents: number;
   readonly balanceDueOn: string | null;
   readonly paymentMethod: PaymentMethod;
+  // Owed when the hold is made inside the cancellation deadline (T3.5); null otherwise.
+  readonly securityDepositCents: number | null;
   // The discounts the quote applied, so the hold redeems exactly them (the list price, the automatic offer, the coupon's share).
   readonly listPriceCents: number;
   readonly offer: { readonly campaignId: string; readonly name: string; readonly discountCents: number } | null;

@@ -16,7 +16,8 @@ export type GuestChargeView = {
   readonly boleto: { readonly url: string | null; readonly identificationField: string | null } | null;
 };
 
-export type GuestPaymentView = { readonly state: ReservationPaymentState; readonly charges: readonly GuestChargeView[] };
+// `securityDeposit`: the deposit's own charge (T3.5), apart from the stay's charges; null when none is open or paid.
+export type GuestPaymentView = { readonly state: ReservationPaymentState; readonly charges: readonly GuestChargeView[]; readonly securityDeposit: GuestChargeView | null };
 
 // The team sees the creation retry (how many tries, when the next one runs) next to the charges.
 export type StaffPaymentView = {

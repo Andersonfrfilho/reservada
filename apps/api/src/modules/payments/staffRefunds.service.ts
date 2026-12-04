@@ -1,17 +1,21 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
-import type { ChargeWithRefundsDto } from '@adatechnology/payment-contracts';
+import { CHARGE_STATUS, type ChargeWithRefundsDto } from '@adatechnology/payment-contracts';
 import {
   ChargeNotFoundError, RefundConflictError as ModuleRefundConflictError, RefundInvalidError, RefundNotFoundError, RefundSameActorError, toChargeWithRefundsDto, type ChargeModule,
 } from '@adatechnology/payment-module';
 
 import type { Database } from '@/infra/database/connection';
 import { AUDIT_ACTION, recordAudit } from '@/modules/staff/shared/audit';
-import { ForbiddenError, NotFoundError, RefundConflictError, RefundInvalidAmountError } from '@/shared/errors/AppError';
+import { ForbiddenError, NotFoundError, RefundConflictError, RefundInvalidAmountError, ValidationError } from '@/shared/errors/AppError';
 
-import { RESERVATION_CHARGE_REFERENCE_PREFIX } from './reservationCharge.constant';
+import { RESERVATION_CHARGE_PURPOSE, RESERVATION_CHARGE_REFERENCE_PREFIX } from './reservationCharge.constant';
+
+// Keeping part or all of a security deposit is a decision the guest may contest: it always says why, in more than a word (T3.5).
+export const RETENTION_REASON_MINIMUM_LENGTH = 10;
+const RETENTION_REASON_MESSAGE = 'Explique por escrito o motivo da retenção da caução (pelo menos 10 caracteres)';
 
 type StaffActor = { readonly tenantId: string; readonly actorId: string; readonly ip: string };
-type RefundStep = 'proposed' | 'approved' | 'sent' | 'retried' | 'reconciled';
+type RefundStep = 'proposed' | 'approved' | 'sent' | 'retried' | 'reconciled' | 'retained';
 type Dependencies = {
   readonly database: Database;
   readonly charges: Pick<ChargeModule['useCases'], 'getCharge' | 'listRefunds' | 'proposeRefund' | 'approveRefund' | 'sendRefund' | 'retryRefund' | 'reconcileRefund'>;
@@ -34,9 +38,28 @@ export class StaffRefundsService {
 
   async propose(params: { readonly actor: StaffActor; readonly chargeId: string; readonly amountCents: number; readonly reason: string; readonly idempotencyKey: string }): Promise<ChargeWithRefundsDto> {
     const { actor } = params;
+    const retainedCents = await this.retainedCentsOf({ actor, chargeId: params.chargeId, refundCents: params.amountCents });
+    if (retainedCents > 0 && params.reason.trim().length < RETENTION_REASON_MINIMUM_LENGTH) throw new ValidationError(RETENTION_REASON_MESSAGE, { field: 'reason' });
     return this.run({ actor, chargeId: params.chargeId, step: 'proposed', work: () => this.dependencies.charges.proposeRefund({
       chargeId: params.chargeId, tenantKey: actor.tenantId, amountCents: params.amountCents, reason: params.reason, proposedBy: actor.actorId, idempotencyKey: params.idempotencyKey,
-    }), metadata: { amountCents: params.amountCents } });
+    }), metadata: { amountCents: params.amountCents, ...(retainedCents > 0 ? { retainedCents } : {}) } });
+  }
+
+  // The whole security deposit that is left is kept (nothing goes back to the guest): recorded in the reservation history with the reason, by the owner.
+  async retain(params: { readonly actor: StaffActor; readonly chargeId: string; readonly reason: string }): Promise<ChargeWithRefundsDto> {
+    const { actor } = params;
+    if (params.reason.trim().length < RETENTION_REASON_MINIMUM_LENGTH) throw new ValidationError(RETENTION_REASON_MESSAGE, { field: 'reason' });
+    const charge = await this.dependencies.charges.getCharge({ id: params.chargeId, tenantKey: actor.tenantId }).catch((error: unknown) => { throw toDomainError(error); });
+    if (charge.purpose !== RESERVATION_CHARGE_PURPOSE.SECURITY_DEPOSIT || charge.status !== CHARGE_STATUS.APPROVED) throw new ValidationError('Só a caução já paga pode ser retida');
+    const retainedCents = charge.amountCents - charge.refundedCents;
+    return this.run({ actor, chargeId: params.chargeId, step: 'retained', work: async () => undefined, metadata: { retainedCents, reason: params.reason.trim() } });
+  }
+
+  // What stays with the company when a security deposit is refunded by `refundCents`; zero for any other charge.
+  private async retainedCentsOf(params: { readonly actor: StaffActor; readonly chargeId: string; readonly refundCents: number }): Promise<number> {
+    const charge = await this.dependencies.charges.getCharge({ id: params.chargeId, tenantKey: params.actor.tenantId }).catch((error: unknown) => { throw toDomainError(error); });
+    if (charge.purpose !== RESERVATION_CHARGE_PURPOSE.SECURITY_DEPOSIT) return 0;
+    return Math.max(0, charge.amountCents - charge.refundedCents - params.refundCents);
   }
 
   async approve(params: { readonly actor: StaffActor; readonly chargeId: string; readonly refundId: string }): Promise<ChargeWithRefundsDto> {

@@ -33,5 +33,20 @@
     "copy": "Copiar"
   },
   "descriptionBalance": "Saldo da reserva",
-  "payerPendingTextBalance": "Assim que o pagamento for confirmado, a reserva fica quitada."
+  "payerPendingTextBalance": "Assim que o pagamento for confirmado, a reserva fica quitada.",
+  "descriptionSecurityDeposit": "Caução da reserva",
+  "payerPendingTextSecurityDeposit": "A caução é separada da estadia e volta depois da saída, pela mesma forma de pagamento.",
+  "securityDeposit": {
+    "title": "Caução",
+    "intro": "Sua entrada fica a menos de {days, plural, one {# dia} other {# dias}}: a reserva já está dentro do prazo de cancelamento. Além da estadia, há uma caução, devolvida depois da saída:",
+    "readTerm": "Ler o termo de caução",
+    "hideTerm": "Fechar o termo",
+    "accept": "Li e aceito o termo de caução.",
+    "acceptRequired": "Para reservar dentro do prazo de cancelamento, leia e aceite o termo de caução.",
+    "acceptButton": "Aceitar o termo",
+    "loadFailed": "Não conseguimos carregar o termo de caução.",
+    "retry": "Tentar de novo",
+    "pendingHint": "Leia e aceite o termo para receber o pagamento da caução.",
+    "acceptedOn": "Termo aceito em {when}. A caução aparece em Pagamento."
+  }
 }

@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Ada Technology — Reservada. Author: Anderson Fernandes. Proprietary, all rights reserved.
 export const HOLD_CHANNELS = ['whatsapp', 'site', 'panel'] as const;
-export const SECURITY_DEPOSIT_MODES = ['none', 'pre_authorization', 'pix'] as const;
+// `required`: a reservation made inside the cancellation deadline owes the deposit, by any payment method (owner decision 2026-12-04).
+export const SECURITY_DEPOSIT_MODES = ['none', 'required'] as const;
+// Stored before that decision: the old modes named a payment method; any of them now means the deposit is charged.
+export const LEGACY_SECURITY_DEPOSIT_MODES: readonly string[] = ['pre_authorization', 'pix'];
 
 export const BOOKING_RULES_LIMITS = {
   holdMinutes: { minimum: 15, maximum: 10_080 },
@@ -10,6 +13,8 @@ export const BOOKING_RULES_LIMITS = {
   balanceDueDaysBeforeCheckIn: { minimum: 0, maximum: 90 },
   balanceReminderDaysBeforeDue: { minimum: 0, maximum: 30 },
   securityDepositAmountCents: { minimum: 0, maximum: 100_000_000 },
+  cancellationDeadlineDays: { minimum: 0, maximum: 365 },
+  securityDepositGuestRulesLength: { minimum: 0, maximum: 2000 },
   cancellationBandDays: { minimum: 0, maximum: 730 },
   cancellationBandCount: { minimum: 1, maximum: 10 },
   maxActiveHoldsPerContact: { minimum: 1, maximum: 20 },
@@ -25,7 +30,8 @@ export const BOOKING_RULES_DEFAULTS = {
   depositPercent: 50,
   balanceDueDaysBeforeCheckIn: 7,
   balanceReminderDaysBeforeDue: 3,
-  securityDeposit: { mode: 'none', defaultAmountCents: 0 },
+  // Until the client's cancellation rules exist, the cancellation deadline is a number of days before the check-in, set per company.
+  securityDeposit: { mode: 'none', defaultAmountCents: 0, cancellationDeadlineDays: 7, guestRules: '' },
   cancellationBands: [
     { minDaysBeforeCheckIn: 60, refundPercent: 100 },
     { minDaysBeforeCheckIn: 30, refundPercent: 50 },

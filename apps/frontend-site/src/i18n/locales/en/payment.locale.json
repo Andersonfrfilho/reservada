@@ -33,5 +33,20 @@
     "copy": "Copy"
   },
   "descriptionBalance": "Reservation balance",
-  "payerPendingTextBalance": "As soon as the payment is confirmed, the reservation is paid in full."
+  "payerPendingTextBalance": "As soon as the payment is confirmed, the reservation is paid in full.",
+  "descriptionSecurityDeposit": "Reservation security deposit",
+  "payerPendingTextSecurityDeposit": "The security deposit is separate from the stay and is returned after check-out, by the same payment method.",
+  "securityDeposit": {
+    "title": "Security deposit",
+    "intro": "Your check-in is less than {days, plural, one {# day} other {# days}} away: the booking is already inside the cancellation period. Besides the stay, there is a security deposit, returned after check-out:",
+    "readTerm": "Read the security deposit terms",
+    "hideTerm": "Close the terms",
+    "accept": "I have read and accept the security deposit terms.",
+    "acceptRequired": "To book inside the cancellation period, read and accept the security deposit terms.",
+    "acceptButton": "Accept the terms",
+    "loadFailed": "We could not load the security deposit terms.",
+    "retry": "Try again",
+    "pendingHint": "Read and accept the terms to get the security deposit payment.",
+    "acceptedOn": "Terms accepted on {when}. The deposit shows under Payment."
+  }
 }

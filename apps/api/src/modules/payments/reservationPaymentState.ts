@@ -18,8 +18,14 @@ function isReversedCharge(charge: StoredCharge): boolean {
   return charge.status === CHARGE_STATUS.REFUNDED || charge.status === CHARGE_STATUS.CHARGEBACK;
 }
 
+// The security deposit is not the stay's money: it never makes the stay "paid", nor "ready" to pay.
+function isStayCharge(charge: StoredCharge): boolean {
+  return charge.purpose !== RESERVATION_CHARGE_PURPOSE.SECURITY_DEPOSIT;
+}
+
 export function stateOf(params: { readonly row: ReservationRow; readonly charges: readonly StoredCharge[]; readonly creationJob: JobRecord | undefined }): ReservationPaymentState {
-  const { row, charges, creationJob } = params;
+  const { row, creationJob } = params;
+  const charges = params.charges.filter(isStayCharge);
   const hasOpenBalance = charges.some((charge) => charge.purpose === RESERVATION_CHARGE_PURPOSE.BALANCE && charge.status === CHARGE_STATUS.PENDING);
   if (row.status === 'confirmed' && hasOpenBalance) return RESERVATION_PAYMENT_STATE.BALANCE_DUE;
   if (charges.some((charge) => charge.status === CHARGE_STATUS.APPROVED)) return row.status === HOLD_STATUS.PAYMENT_CONFIRMING ? RESERVATION_PAYMENT_STATE.CLEARING : RESERVATION_PAYMENT_STATE.PAID;
@@ -33,7 +39,8 @@ export function stateOf(params: { readonly row: ReservationRow; readonly charges
 
 export function toGuestView(snapshot: PaymentSnapshot): GuestPaymentView {
   const payable = snapshot.charges.filter((charge) => charge.status === CHARGE_STATUS.PENDING || charge.status === CHARGE_STATUS.APPROVED);
-  return { state: snapshot.state, charges: payable.map(toGuestChargeView) };
+  const deposit = payable.filter((charge) => !isStayCharge(charge)).at(-1);
+  return { state: snapshot.state, charges: payable.filter(isStayCharge).map(toGuestChargeView), securityDeposit: deposit ? toGuestChargeView(deposit) : null };
 }
 
 function toGuestChargeView(charge: StoredCharge): GuestChargeView {

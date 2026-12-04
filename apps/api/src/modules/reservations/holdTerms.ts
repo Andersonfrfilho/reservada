@@ -37,7 +37,7 @@ export function buildTerms(params: { readonly quote: PricedStayQuote; readonly p
   if (deadline === null) throw new ValidationError(PAYMENT_METHOD_UNAVAILABLE, { field: 'paymentMethod' });
   return {
     holdExpiresAt: new Date(deadline), paymentTotalCents: quote.totalCents, depositCents: quote.depositCents, balanceCents: quote.balanceCents,
-    balanceDueOn: quote.balanceDueOn, paymentMethod, ...quotedDiscountsOf(quote),
+    balanceDueOn: quote.balanceDueOn, paymentMethod, securityDepositCents: quote.securityDeposit?.amountCents ?? null, ...quotedDiscountsOf(quote),
   };
 }
 

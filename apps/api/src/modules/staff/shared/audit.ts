@@ -78,6 +78,13 @@ export const AUDIT_ACTION = {
   PAYMENT_CONNECTION_SAVED: 'payment_connection.saved',
   PAYMENT_CONNECTION_REMOVED: 'payment_connection.removed',
   PAYMENT_CONNECTION_TESTED: 'payment_connection.tested',
+  // Channel manager (Beds24): metadata carries the provider and which parts changed, never a token or secret.
+  CHANNEL_CONNECTION_SAVED: 'channel_connection.saved',
+  CHANNEL_CONNECTION_REMOVED: 'channel_connection.removed',
+  CHANNEL_CONNECTION_TESTED: 'channel_connection.tested',
+  CHANNEL_WEBHOOK_SECRET_GENERATED: 'channel_connection.webhook_secret_generated',
+  CHANNEL_ROOM_LINKS_SAVED: 'channel_connection.room_links_saved',
+  CHANNEL_BOOKING_APPLIED: 'channel_booking.applied',
   // The server made a new webhook token; metadata only says whether it replaced one, never the value.
   // A person asked for a stuck payment notice to be processed again; metadata carries the state before and after, never the notice's content.
   PAYMENT_WEBHOOK_EVENT_REPROCESSED: 'payment_webhook_event.reprocessed',

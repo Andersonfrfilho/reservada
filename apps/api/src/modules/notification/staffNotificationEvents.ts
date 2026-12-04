@@ -65,6 +65,40 @@ export function buildJobExhaustedNotice(event: { readonly tenantId: string; read
   };
 }
 
+// The portals link broke for good (credentials, mapping): ids only, once a day per company until a person fixes it.
+export function buildChannelErrorNotice(event: { readonly tenantId: string; readonly day: string }): Parameters<NotifyStaff>[0] {
+  return {
+    tenantId: event.tenantId, category: STAFF_NOTIFICATION_CATEGORY.RESERVATION_JOB, title: 'A ligação com os portais precisa de atenção',
+    message: 'A Beds24 recusou o envio ou a leitura. Abra Empresa > Portais de reserva para ver o motivo e corrigir; enquanto isso a agenda dos portais pode ficar desatualizada.',
+    link: PANEL_LINK.CHANNELS, dedupeKey: `channel:error:${event.day}`,
+  };
+}
+
+export const CHANNEL_BOOKING_NOTICE_KIND = { CONFLICT: 'conflict', UNLINKED_ROOM: 'unlinked_room', NEW: 'new' } as const;
+export type ChannelBookingNoticeKind = (typeof CHANNEL_BOOKING_NOTICE_KIND)[keyof typeof CHANNEL_BOOKING_NOTICE_KIND];
+
+// A portal booking: `conflict` carries both codes (the pending copy of the portal booking and the reservation holding the dates), `unlinked_room` has no unit to put it on.
+export function buildChannelBookingNotice(event: {
+  readonly tenantId: string; readonly kind: ChannelBookingNoticeKind; readonly dedupeId: string; readonly portal: string; readonly period: string;
+  readonly portalCode?: string | undefined; readonly otherCodes?: readonly string[] | undefined; readonly packageName?: string | undefined;
+}): Parameters<NotifyStaff>[0] {
+  const base = { tenantId: event.tenantId, category: STAFF_NOTIFICATION_CATEGORY.RESERVATION };
+  if (event.kind === CHANNEL_BOOKING_NOTICE_KIND.CONFLICT) {
+    return {
+      ...base, title: `Conflito de datas · ${event.portalCode ?? event.portal}`,
+      message: `${event.portal} trouxe ${event.period}${event.packageName ? ` em ${event.packageName}` : ''}, mas as datas já estão com ${(event.otherCodes ?? []).join(', ')}. Resolva uma das duas reservas.`,
+      link: PANEL_LINK.RESERVATION(event.portalCode ?? ''), dedupeKey: `channel:conflict:${event.dedupeId}`,
+    };
+  }
+  if (event.kind === CHANNEL_BOOKING_NOTICE_KIND.UNLINKED_ROOM) {
+    return {
+      ...base, title: `Reserva de ${event.portal} em quarto sem unidade`, message: `Chegou ${event.period} num quarto da Beds24 que não está ligado a nenhuma unidade. Ligue em Empresa > Portais de reserva e bloqueie as datas na agenda.`,
+      link: PANEL_LINK.CHANNELS, dedupeKey: `channel:unlinked:${event.dedupeId}`,
+    };
+  }
+  return { ...base, title: `Nova reserva de ${event.portal}`, message: `${event.period}${event.packageName ? ` · ${event.packageName}` : ''}`, link: PANEL_LINK.RESERVATION(event.portalCode ?? ''), dedupeKey: `channel:new:${event.dedupeId}` };
+}
+
 export const PAYMENT_NOTICE_KIND = { CONFIRMED: 'confirmed', CONFIRMING: 'confirming', REOPENED_CONFIRMING: 'reopened_confirming', REFUNDED_CONFIRMING: 'refunded_confirming', REOPENED: 'reopened', DATES_TAKEN: 'dates_taken', NOT_WAITING: 'not_waiting', CLEARED_ON_CLOSED: 'cleared_on_closed', REFUNDED: 'refunded', UNCONFIRMED: 'unconfirmed', UNCONFIRMED_CHANGE: 'unconfirmed_change', BALANCE_PAID: 'balance_paid', BALANCE_OVERDUE: 'balance_overdue', SECURITY_DEPOSIT_PAID: 'security_deposit_paid', SECURITY_DEPOSIT_TERM_ACCEPTED: 'security_deposit_term_accepted' } as const;
 export type PaymentNoticeKind = (typeof PAYMENT_NOTICE_KIND)[keyof typeof PAYMENT_NOTICE_KIND];
 

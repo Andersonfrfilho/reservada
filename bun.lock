@@ -9,6 +9,7 @@
       "name": "@reservada/api",
       "dependencies": {
         "@adatechnology/asaas-payment-provider": "0.2.1",
+        "@adatechnology/beds24-channel-provider": "0.1.0",
         "@adatechnology/catalog-contracts": "0.4.0",
         "@adatechnology/catalog-module": "0.5.0",
         "@adatechnology/channel-sync-module": "0.1.0",
@@ -132,6 +133,8 @@
     "@adatechnology/asaas-payment-provider": ["@adatechnology/asaas-payment-provider@0.2.1", "", { "dependencies": { "@adatechnology/payment-contracts": "0.6.0", "zod": "^3.24.1" } }, "sha512-bwa/ymurLn5GQPGOUc6bA/1pRwFK+1NP56ajsQw0WArMcA3omvCmYE4Mqw1RcYfXfHwluyIXIM3ZZEiVdzZHOw=="],
 
     "@adatechnology/auth-keycloak": ["@adatechnology/auth-keycloak@1.0.0", "", { "peerDependencies": { "@adatechnology/logger": "0.1.0" } }, "sha512-KH5DN/ZszN5GRkH4evELNLGF8gT0RrA/qdW5gvzmGNeCDL5KsG0ykFRBc3AMwfX3tCmr2iOq46KG87thJC0LSA=="],
+
+    "@adatechnology/beds24-channel-provider": ["@adatechnology/beds24-channel-provider@0.1.0", "", { "dependencies": { "@adatechnology/scheduling-contracts": "0.2.0", "zod": "^3.24.1" } }, "sha512-dKOIp9zuomQfk1ilzakMeDJXmRPEPEyV1zSDVvc0RTfNjTAX+rr7S21RyZrf4vHIdwT4HC6yaOmm9o6NZm09lA=="],
 
     "@adatechnology/catalog-contracts": ["@adatechnology/catalog-contracts@0.4.0", "", { "dependencies": { "zod": "^3.24.1" } }, "sha512-oBdzgGZq0oo3C4ZwsjCFq1elu37duIxv+s2FtPKBbfKbPRr6Fq4jIuUeF4ZQWS22LaLGLvk2JTnodot6RSHbPQ=="],
 
@@ -882,6 +885,8 @@
     "zustand": ["zustand@4.5.7", "", { "dependencies": { "use-sync-external-store": "^1.2.2" }, "peerDependencies": { "@types/react": ">=16.8", "immer": ">=9.0.6", "react": ">=16.8" }, "optionalPeers": ["@types/react", "immer", "react"] }, "sha512-CHOUy7mu3lbD6o6LJLfllpjkzhHXSBlX8B9+qPddUsIfeF5S/UZ5q0kmCsnRqT1UHFQZchNFDDzMbQsuesHWlw=="],
 
     "@adatechnology/asaas-payment-provider/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
+
+    "@adatechnology/beds24-channel-provider/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 
     "@adatechnology/catalog-contracts/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 

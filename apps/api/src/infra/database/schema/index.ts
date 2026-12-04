@@ -27,3 +27,4 @@ export * from './whatsappMedia';
 export * from './whatsappResilience';
 export * from './translations';
 export * from './securityDeposit';
+export * from './channels';

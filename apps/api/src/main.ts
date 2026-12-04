@@ -151,6 +151,7 @@ if (isRunningBackground) {
   application.notificationRuntime.start();
   application.reservationJobs.worker.start();
   application.paymentWebhookRecovery.start();
+  application.channelSync.start();
 }
 // Publishes due scheduled posts and recurrences every minute (one cycle at a time; rows locked in Postgres).
 const stopContentScheduler = isRunningBackground ? startContentScheduler({ module: application.content, logger: createLogger('content-scheduler') }) : () => undefined;
@@ -167,6 +168,7 @@ async function shutdown(signal: string): Promise<void> {
   application.marketingConversions.stop();
   await application.notificationRuntime.stop();
   application.paymentWebhookRecovery.stop();
+  application.channelSync.stop();
   await application.reservationJobs.worker.stop();
   application.whatsapp.worker.stop();
   application.whatsapp.outbound.stop();

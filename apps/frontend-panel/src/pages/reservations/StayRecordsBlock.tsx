@@ -55,12 +55,13 @@ function RecordDialog({ reservationId, kind, onClose, onDone }: { readonly reser
   const toast = useToast();
   const [isDocumentChecked, setIsDocumentChecked] = useState(false);
   const [note, setNote] = useState('');
+  const [documentError, setDocumentError] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const [isSaving, setIsSaving] = useState(false);
   const isCheckIn = kind === 'check_in';
 
   async function handleConfirm(): Promise<void> {
-    if (isCheckIn && !isDocumentChecked) { setError('Confira o documento oficial com foto do hóspede antes de registrar a entrada.'); return; }
+    if (isCheckIn && !isDocumentChecked) { setDocumentError('Confira o documento oficial com foto do hóspede antes de registrar a entrada.'); return; }
     setIsSaving(true);
     try {
       await recordStay({ reservationId, kind, isDocumentChecked, note: note.trim() });
@@ -76,10 +77,12 @@ function RecordDialog({ reservationId, kind, onClose, onDone }: { readonly reser
   return (
     <Modal title={isCheckIn ? 'Registrar entrada' : 'Registrar saída'} onClose={onClose}>
       <p>{isCheckIn ? 'O horário de agora fica registrado com o seu usuário.' : 'O horário de agora fica registrado com o seu usuário. A caução, se houver, é devolvida depois pelo estorno.'}</p>
-      {isCheckIn ? <Toggle label="Conferi o documento oficial com foto do hóspede" isChecked={isDocumentChecked} onChange={(checked) => { setIsDocumentChecked(checked); setError(undefined); }} /> : null}
-      <Field label="Observação (opcional)" hint="Ex.: chegou com 3 pessoas, placa do carro." error={error}>
+      {isCheckIn ? <Toggle label="Conferi o documento oficial com foto do hóspede" isChecked={isDocumentChecked} onChange={(checked) => { setIsDocumentChecked(checked); setDocumentError(undefined); }} /> : null}
+      {documentError ? <small role="alert" className="field-error">{documentError}</small> : null}
+      <Field label="Observação (opcional)" hint="Ex.: chegou com 3 pessoas, placa do carro.">
         {(props) => <textarea {...props} rows={3} maxLength={NOTE_MAXIMUM} value={note} onChange={(event) => setNote(event.target.value)} />}
       </Field>
+      {error ? <p role="alert" className="field-error">{error}</p> : null}
       <div className="action-row">
         <button type="button" className="btn btn-secondary" onClick={onClose}>Cancelar</button>
         <button type="button" className="btn btn-primary" aria-busy={isSaving} disabled={isSaving} onClick={() => void handleConfirm()}><Icon name="check" />{isSaving ? 'Registrando…' : isCheckIn ? 'Registrar entrada' : 'Registrar saída'}</button>

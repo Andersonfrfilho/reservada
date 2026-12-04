@@ -43,6 +43,9 @@ export const AUDIT_ACTION = {
   RESERVATION_SECURITY_DEPOSIT_ACCEPTED: 'reservation.security_deposit_accepted',
   // Someone opened the card dispute dossier of the reservation (it carries the guest's data out of the panel).
   RESERVATION_DISPUTE_EVIDENCE_OPENED: 'reservation.dispute_evidence_opened',
+  // The team recorded the guest's arrival or departure (proof that the stay was used); metadata says whether the photo ID was checked, never the document.
+  RESERVATION_CHECKED_IN: 'reservation.checked_in',
+  RESERVATION_CHECKED_OUT: 'reservation.checked_out',
   // Metadata carries the code and the status change, never the guest's contact or message.
   VISIT_REQUEST_CREATED: 'visit_request.created',
   VISIT_REQUEST_STATUS_CHANGED: 'visit_request.status_changed',

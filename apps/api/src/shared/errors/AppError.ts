@@ -104,6 +104,12 @@ export class RefundConflictError extends DomainError {
   }
 }
 
+export class StayRecordAlreadyExistsError extends DomainError {
+  constructor(kind: 'check_in' | 'check_out') {
+    super({ code: ERROR_CODES.STAY_RECORD_ALREADY_EXISTS, message: kind === 'check_in' ? 'A entrada desta reserva já foi registrada.' : 'A saída desta reserva já foi registrada.', status: 409 });
+  }
+}
+
 export class PriceChangedMeanwhileError extends DomainError {
   constructor() {
     super({ code: ERROR_CODES.PRICE_CHANGED_MEANWHILE, message: 'O valor mudou enquanto você reservava (uma oferta acabou ou mudou). Confira o novo valor e tente de novo.', status: 409 });

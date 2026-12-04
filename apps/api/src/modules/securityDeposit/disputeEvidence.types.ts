@@ -47,4 +47,6 @@ export type DisputeEvidence = {
     readonly updatedAt: Date;
   }[];
   readonly history: readonly { readonly at: Date; readonly action: string; readonly origin: string | null }[];
+  // The proof of use: arrival (photo ID checked) and departure as the team recorded them.
+  readonly stayRecords: readonly { readonly kind: 'check_in' | 'check_out'; readonly at: Date; readonly recordedBy: string; readonly isDocumentChecked: boolean; readonly note: string }[];
 };

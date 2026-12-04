@@ -38,3 +38,9 @@
 @media (max-width: 760px) { .reservation-payments .security-deposit > .btn { min-height: 44px; } }
 .reservation-payments .dispute-evidence-button { min-height: 40px; margin: 0 0 12px; }
 @media (max-width: 760px) { .reservation-payments .dispute-evidence-button { min-height: 44px; } }
+
+/* Arrival and departure of the guest (proof that the stay was used). */
+.stay-records .stay-record-list { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.stay-records .stay-record-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink-soft); overflow-wrap: anywhere; }
+.stay-records > .btn { min-height: 40px; }
+@media (max-width: 760px) { .stay-records > .btn { min-height: 44px; } }

@@ -60,6 +60,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'reservation.payment_reversed': 'Pagamento estornado ou contestado',
   'reservation.security_deposit_accepted': 'O hóspede aceitou o termo de caução',
   'reservation.dispute_evidence_opened': 'Abriu o dossiê de contestação',
+  'reservation.checked_in': 'Registrou a entrada do hóspede',
+  'reservation.checked_out': 'Registrou a saída do hóspede',
   'visit_request.created': 'Pedido de visita ao espaço de eventos',
   'visit_request.status_changed': 'Pedido de visita respondido',
   'order.status_changed': 'Mudou o status de um pedido',

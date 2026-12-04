@@ -127,7 +127,7 @@ Decisões da implementação (T4.2–T4.4, 2026-12-04):
 - **Webhook** `POST /v1/channels/beds24/webhook?company=<id>`: público, a empresa vem do endereço, o segredo (cabeçalho `x-beds24-webhook-secret` ou `?secret=`) é da empresa e é conferido pelo provider em tempo constante, que relê a reserva na API;
   404 para empresa sem conexão, 401 para segredo errado/ausente (limite apertado por IP), mesmo `ChannelBookingApplier` da reconciliação (idempotente).
 - **Convite:** `GET /authentication/setup` (convite de 24 h → refresh token) é a única chamada HTTP no produto (o provider não tem função para ela); lacuna do SDK registrada na lista abaixo.
-- **Local até o SDK publicar:** `planBookingSync` e `nextPushWindow` estão em `modules/channels/channelSync.plan.ts` com o mesmo contrato do `channel-sync-module` (adatechnology-packages#109); depois da publicação a troca é só o import.
+- **No SDK:** `planBookingSync` e `nextPushWindow` vêm do `@adatechnology/channel-sync-module` 0.2.0 (adatechnology-packages#109); o Reservada não mantém cópia.
 
 ### D5 — Pós-venda pelas linhas Evolution
 `evolution-whatsapp-provider` com 2 instâncias (teste/produção) por empresa, conexão por QR no painel. Envio só para

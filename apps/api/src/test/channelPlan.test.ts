@@ -3,7 +3,7 @@ import { createFakeClock, createInMemoryJobQueue } from '@adatechnology/job-queu
 import { describe, expect, test } from 'bun:test';
 
 import { createChannelPushScheduler } from '@/modules/channels/channelPushScheduler';
-import { nextPushWindow, planBookingSync, type KnownChannelBooking } from '@/modules/channels/channelSync.plan';
+import { nextPushWindow, planBookingSync, type KnownChannelBooking } from '@adatechnology/channel-sync-module';
 
 import { portalBooking } from './fakeChannelPort';
 
